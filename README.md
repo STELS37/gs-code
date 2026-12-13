@@ -38,6 +38,8 @@ The primary source of observed behavior is code and execution evidence; design i
 
 ## Licensing
 
-Copyright (c) 2026 GlobalSystem. GS Code v0.2.0 and subsequent versions are offered under the [PolyForm Noncommercial License 1.0.0](LICENSE), unless a specific version states otherwise. The source is public; noncommercial use, modification and redistribution are permitted under that license. Commercial use requiring rights beyond those granted by the license may be authorized by a separate written agreement with the relevant rights holders. For commercial licensing inquiries, contact GlobalSystem through the [official upstream repository](https://github.com/STELS37/gs-code).
+Copyright (c) 2026 GlobalSystem. The current source is offered under the [PolyForm Perimeter License 1.0.1](LICENSE). The license permits commercial and noncommercial use, including use in internal development and development of noncompeting commercial software. It also permits modification and redistribution within its terms. Providing a product that competes with GS Code using the licensed software requires separate permission. Copies must preserve the required notices and license terms or their URL. The full license, not this summary, governs the grant.
 
-The original v0.1.0 release was published under MIT; its original license and already granted rights remain unchanged. See the [publication record](docs/ORIGIN.md). Third-party dependencies retain their own licenses.
+For OEM, competitive redistribution or other licensing requests beyond the public grant, contact GlobalSystem through the [official upstream repository](https://github.com/STELS37/gs-code).
+
+Historical releases retain their original terms: [v0.1.0](https://github.com/STELS37/gs-code/releases/tag/v0.1.0) was published under MIT, and [v0.2.0](https://github.com/STELS37/gs-code/releases/tag/v0.2.0) under PolyForm Noncommercial 1.0.0. The original publication record is preserved in [ORIGIN.md](docs/ORIGIN.md). Third-party dependencies retain their own licenses.
