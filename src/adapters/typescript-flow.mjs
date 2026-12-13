@@ -1,0 +1,223 @@
+import ts from "typescript";
+import {createFlowBuilder} from "../flow-model.mjs";
+import {digest} from "../snapshot.mjs";
+
+// A deliberately flow-insensitive candidate analysis based on compiler symbols.
+// The extraction is independent of the declaration graph's traversal algorithms.
+export function buildTypeScriptFlow({sources,declIds,fileId,loc,checker}) {
+  const flow=createFlowBuilder(),declarationPorts=new Map(),functions=new Map(),functionsByOwner=new Map();
+  const expressionPorts=new Map(),visitedFunctions=new Set();
+  const at=n=>({...loc(n),contentHash:digest(n.getText(n.getSourceFile()))});
+  const site=n=>{const p=loc(n);return [p.file,p.start,p.end];};
+  const connect=(from,to,kind,n)=>flow.edge(from,to,kind,loc(n));
+  const guard=(guards,to,n)=>guards.forEach(p=>connect(p,to,"control",n));
+  const gap=(owner,n,kind,detail)=>flow.boundary(owner,kind,detail,loc(n));
+  function register(n) {
+    const owner=declIds.get(n);
+    if(owner&&ts.isFunctionLike(n)&&n.body) {
+      const params=n.parameters.map((p,i)=>{
+        const name=p.name.getText();
+        const id=flow.port(owner,"parameter",name,i,at(p));
+        if(ts.isIdentifier(p.name))declarationPorts.set(p,id);
+        if(!ts.isIdentifier(p.name)||p.dotDotDotToken)
+          gap(owner,p,"parameter","Destructuring or rest parameter requires a richer binding model");
+        return {id,rest:!!p.dotDotDotToken,destructured:!ts.isIdentifier(p.name)};
+      });
+      const info={owner,params,returns:flow.port(owner,"return","return","return",at(n))};
+      functions.set(n,info);functionsByOwner.set(owner,info);
+    }
+    if(owner&&(ts.isVariableDeclaration(n)||ts.isPropertyDeclaration(n)||ts.isPropertyAssignment(n))) {
+      const id=flow.port(owner,"storage",n.name.getText(),"storage",at(n));
+      if(ts.isIdentifier(n.name)||ts.isStringLiteral(n.name)||ts.isNumericLiteral(n.name))
+        declarationPorts.set(n,id);
+      else gap(owner,n,"binding","Computed or destructured storage is not resolved");
+    }
+    ts.forEachChild(n,register);
+  }
+  for(const sf of sources)register(sf);
+  function portsOfSymbol(symbol) {
+    if(symbol&&(symbol.flags&ts.SymbolFlags.Alias)) {
+      try{symbol=checker.getAliasedSymbol(symbol);}catch{return [];}
+    }
+    return [...new Set((symbol?.declarations??[]).map(d=>declarationPorts.get(d)).filter(Boolean))];
+  }
+  const symbolPorts=n=>portsOfSymbol(checker.getSymbolAtLocation(n));
+  function storageTargets(n,owner) {
+    if(ts.isIdentifier(n))return symbolPorts(n);
+    if(ts.isPropertyAccessExpression(n)) {
+      gap(owner,n,"alias","Property storage is a candidate; object identity is not modeled");
+      return symbolPorts(n.name);
+    }
+    gap(owner,n,"binding","Computed or destructured storage target is not modeled");
+    return [];
+  }
+  function read(n,owner,guards=[]) {
+    if(!n)return undefined;
+    if(expressionPorts.has(n))return expressionPorts.get(n);
+    const call=ts.isCallExpression(n)||ts.isNewExpression(n);
+    const id=flow.port(owner,call?"call-result":"expression",
+      ts.isIdentifier(n)?n.text:ts.SyntaxKind[n.kind],site(n),at(n));
+    expressionPorts.set(n,id);
+    const value=child=>connect(read(child,owner,guards),id,"value",n);
+    if(ts.isIdentifier(n)) {
+      const ports=symbolPorts(n);
+      ports.forEach(p=>connect(p,id,"read",n));
+      if(!ports.length)gap(owner,n,"read","Value origin not resolved to a modeled storage or parameter");
+    } else if(ts.isBinaryExpression(n)) {
+      const op=n.operatorToken.kind;
+      if(op>=ts.SyntaxKind.FirstAssignment&&op<=ts.SyntaxKind.LastAssignment) {
+        const rhs=read(n.right,owner,guards);
+        connect(rhs,id,"value",n);
+        if(op!==ts.SyntaxKind.EqualsToken)value(n.left);
+        if(ts.isPropertyAccessExpression(n.left))value(n.left.expression);
+        if(ts.isElementAccessExpression(n.left)){value(n.left.expression);value(n.left.argumentExpression);}
+        const targets=storageTargets(n.left,owner);
+        if(!targets.length)gap(owner,n,"write","Assignment storage is unresolved");
+        targets.forEach(p=>{connect(id,p,"write",n);guard(guards,p,n);});
+      } else {
+        value(n.left);value(n.right);
+        if([ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(op))
+          connect(read(n.left,owner,guards),id,"control",n);
+      }
+    } else if(ts.isTemplateExpression(n)) {
+      for(const span of n.templateSpans)value(span.expression);
+    } else if(ts.isArrayLiteralExpression(n)) {
+      for(const element of n.elements) {
+        if(ts.isOmittedExpression(element))continue;
+        value(element);
+        if(ts.isSpreadElement(element))gap(owner,element,"spread","Array spread element identity is not modeled");
+      }
+    } else if(ts.isObjectLiteralExpression(n)) {
+      for(const property of n.properties) {
+        if(ts.isPropertyAssignment(property)) {
+          const rhs=read(property.initializer,owner,guards);
+          connect(rhs,id,"value",property);
+          const storage=declarationPorts.get(property);
+          if(storage){connect(rhs,storage,"write",property);guard(guards,storage,property);}
+          if(ts.isComputedPropertyName(property.name))value(property.name.expression);
+        } else if(ts.isShorthandPropertyAssignment(property)) {
+          const ports=portsOfSymbol(checker.getShorthandAssignmentValueSymbol(property));
+          ports.forEach(p=>connect(p,id,"read",property));
+          if(!ports.length)gap(owner,property,"read","Shorthand value origin is unresolved");
+          if(property.objectAssignmentInitializer)value(property.objectAssignmentInitializer);
+        } else if(ts.isSpreadAssignment(property)) {
+          value(property.expression);
+          gap(owner,property,"spread","Object spread field identity is not modeled");
+        } else gap(owner,property,"member","Object method, accessor or other member is only partially modeled");
+      }
+      gap(owner,n,"alias","Object construction has candidate aggregate value dependencies, not field-sensitive heap identity");
+    } else if(ts.isConditionalExpression(n)) {
+      const condition=read(n.condition,owner,guards);
+      connect(condition,id,"control",n);
+      for(const branch of [n.whenTrue,n.whenFalse])
+        connect(read(branch,owner,[...guards,condition]),id,"value",n);
+    } else if(call) {
+      const args=(n.arguments??[]).map(a=>read(a,owner,guards));
+      const info=ts.isCallExpression(n)?functions.get(checker.getResolvedSignature(n)?.declaration):undefined;
+      const spread=(n.arguments??[]).some(ts.isSpreadElement);
+      const simple=info&&!spread&&!info.params.some(p=>p.rest||p.destructured)&&args.length<=info.params.length;
+      if(simple) {
+        args.forEach((arg,i)=>connect(arg,info.params[i].id,"argument",n));
+        connect(info.returns,id,"result",n);
+        // Method dispatch may reach a different implementation.
+        if(!ts.isIdentifier(n.expression))
+          gap(owner,n,"dispatch","Call links describe the compiler candidate, not all dynamic targets");
+      } else {
+        args.forEach(arg=>connect(arg,id,"opaque",n));
+        gap(owner,n,"call","Unmodeled call, construction, spread or signature; argument/result relation is opaque");
+      }
+      if(ts.isPropertyAccessExpression(n.expression)||ts.isElementAccessExpression(n.expression))
+        connect(read(n.expression.expression,owner,guards),id,"opaque",n);
+      if(ts.isElementAccessExpression(n.expression))
+        connect(read(n.expression.argumentExpression,owner,guards),id,"opaque",n);
+      guard(guards,id,n);
+    } else if(ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n)) {
+      value(n.expression);
+      if(ts.isPropertyAccessExpression(n))symbolPorts(n.name).forEach(p=>connect(p,id,"read",n));
+      else value(n.argumentExpression);
+      gap(owner,n,"alias","Field/element access has unresolved object identity");
+    } else if((ts.isPrefixUnaryExpression(n)||ts.isPostfixUnaryExpression(n))&&
+      [ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(n.operator)) {
+      value(n.operand);
+      const targets=storageTargets(n.operand,owner);
+      if(!targets.length)gap(owner,n,"write","Update storage is unresolved");
+      targets.forEach(p=>{connect(id,p,"write",n);guard(guards,p,n);});
+    } else if(ts.isFunctionLike(n)) {
+      walk(n,owner,[]);
+      gap(owner,n,"closure","Function value and captured environment are not modeled");
+    } else if(ts.isLiteralExpression(n)||[ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword,
+      ts.SyntaxKind.NullKeyword].includes(n.kind)) {
+      // Literal is a source, not a dependency on a name.
+    } else {
+      ts.forEachChild(n,c=>{if(ts.isExpression(c))value(c);});
+      if(!(ts.isParenthesizedExpression(n)||ts.isAsExpression(n)||ts.isTypeAssertionExpression(n)||
+        ts.isNonNullExpression(n)||ts.isPrefixUnaryExpression(n)||ts.isAwaitExpression(n)))
+        gap(owner,n,"expression","Expression semantics only partially modeled: "+ts.SyntaxKind[n.kind]);
+    }
+    return id;
+  }
+  function walk(n,owner,guards=[]) {
+    if(!n||ts.isTypeNode(n)||ts.isImportDeclaration(n)||ts.isExportDeclaration(n)||
+      ts.isInterfaceDeclaration(n)||ts.isTypeAliasDeclaration(n))return;
+    if(ts.isFunctionLike(n)) {
+      const f=functions.get(n);
+      if(!f||visitedFunctions.has(n))return;
+      visitedFunctions.add(n);
+      for(let i=0;i<n.parameters.length;i++) {
+        const p=n.parameters[i];
+        if(p.initializer) {
+          connect(read(p.initializer,f.owner),f.params[i].id,"value",p);
+          gap(f.owner,p,"default","Default evaluation depends on argument presence");
+        }
+      }
+      if(ts.isBlock(n.body))walk(n.body,f.owner,[]);
+      else connect(read(n.body,f.owner),f.returns,"value",n.body);
+      return;
+    }
+    if(ts.isVariableDeclaration(n)||ts.isPropertyDeclaration(n)||ts.isPropertyAssignment(n)) {
+      const target=declarationPorts.get(n);
+      if(n.initializer) {
+        const rhs=read(n.initializer,owner,guards);
+        if(target){connect(rhs,target,"write",n);guard(guards,target,n);}
+        else gap(owner,n,"binding","Initializer storage is unresolved");
+      }
+      return;
+    }
+    if(ts.isReturnStatement(n)||ts.isThrowStatement(n)) {
+      const isReturn=ts.isReturnStatement(n);
+      const output=isReturn?functionsByOwner.get(owner)?.returns:
+        flow.port(owner,"throw","throw",site(n),at(n));
+      if(output){connect(read(n.expression,owner,guards),output,"value",n);guard(guards,output,n);}
+      return;
+    }
+    if(ts.isIfStatement(n)) {
+      const condition=read(n.expression,owner,guards);
+      walk(n.thenStatement,owner,[...guards,condition]);
+      walk(n.elseStatement,owner,[...guards,condition]);
+      return;
+    }
+    if(ts.isWhileStatement(n)||ts.isDoStatement(n)) {
+      const condition=read(n.expression,owner,guards);
+      gap(owner,n,"control","Loop iterations and reaching definitions are not modeled");
+      walk(n.statement,owner,[...guards,condition]);return;
+    }
+    if(ts.isForStatement(n)) {
+      walk(n.initializer,owner,guards);
+      const condition=read(n.condition,owner,guards);
+      const loopGuards=condition?[...guards,condition]:guards;
+      gap(owner,n,"control","Loop iterations and reaching definitions are not modeled");
+      walk(n.statement,owner,loopGuards);read(n.incrementor,owner,loopGuards);return;
+    }
+    if(ts.isForOfStatement(n)||ts.isForInStatement(n)||ts.isSwitchStatement(n)||ts.isTryStatement(n))
+      gap(owner,n,"control","Complex control flow only partially modeled");
+    if(ts.isExpression(n)){read(n,owner,guards);return;}
+    ts.forEachChild(n,c=>walk(c,owner,guards));
+  }
+  for(const sf of sources) {
+    gap(fileId(sf),sf,"coverage","Flow-insensitive, context-insensitive candidate graph; heap, runtime dispatch and complete control flow are not modeled");
+    ts.forEachChild(sf,n=>walk(n,fileId(sf),[]));
+  }
+  // Function expressions inside unmodeled expression shapes still get a body analysis.
+  for(const [n,f] of functions)walk(n,f.owner,[]);
+  return flow.finish();
+}

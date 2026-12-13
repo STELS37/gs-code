@@ -13,6 +13,9 @@ Generated from actual source via TypeScript Compiler API. This is an observation
 | Effects | 2 |
 | Uncertainty observations | 4 |
 | Compiler errors | 0 |
+| Value-flow ports | 29 |
+| Value-flow edges | 32 |
+| Value-flow boundaries | 5 |
 
 ## Nodes
 
@@ -60,6 +63,55 @@ Generated from actual source via TypeScript Compiler API. This is an observation
 | Category | Code | Message |
 | --- | --- | --- |
 
+## Candidate value and control dependencies
+
+Producer to consumer. These are source-derived candidate paths, not runtime proofs.
+
+| Producer | Relationship | Consumer | Evidence |
+| --- | --- | --- | --- |
+| transfer.ts:transfer:expression:amount | argument | ledger.ts:debit:parameter:amount | transfer.ts:3:10 |
+| transfer.ts:transfer:parameter:balance | read | transfer.ts:transfer:expression:balance | transfer.ts:3:16 |
+| ledger.ts:debit:expression:balance | value | ledger.ts:debit:expression:BinaryExpression | ledger.ts:2:21 |
+| view.ts:preview:expression:balance | argument | transfer.ts:transfer:parameter:balance | view.ts:3:17 |
+| ledger.ts:debit:parameter:balance | read | ledger.ts:debit:expression:balance | ledger.ts:2:30 |
+| ledger.ts:debit:parameter:balance | read | ledger.ts:debit:expression:balance | ledger.ts:3:10 |
+| ledger.ts:debit:expression:BinaryExpression | control | ledger.ts:debit:call-result:NewExpression | ledger.ts:2:45 |
+| ledger.ts:debit:expression:BinaryExpression | control | ledger.ts:debit:throw:throw | ledger.ts:2:39 |
+| view.ts:preview:expression:amount | argument | transfer.ts:transfer:parameter:amount | view.ts:3:17 |
+| ledger.ts:debit:expression:balance | value | ledger.ts:debit:expression:BinaryExpression | ledger.ts:3:10 |
+| transfer.ts:transfer:return:return | result | view.ts:preview:call-result:CallExpression | view.ts:3:17 |
+| transfer.ts:transfer:expression:balance | argument | ledger.ts:debit:parameter:balance | transfer.ts:3:10 |
+| ledger.ts:debit:expression:amount | value | ledger.ts:debit:expression:BinaryExpression | ledger.ts:3:10 |
+| ledger.ts:debit:expression:BinaryExpression | control | ledger.ts:debit:expression:BinaryExpression | ledger.ts:2:7 |
+| ledger.ts:debit:expression:BinaryExpression | value | ledger.ts:debit:expression:BinaryExpression | ledger.ts:2:7 |
+| view.ts:preview:parameter:amount | read | view.ts:preview:expression:amount | view.ts:3:35 |
+| ledger.ts:debit:expression:FirstLiteralToken | value | ledger.ts:debit:expression:BinaryExpression | ledger.ts:2:7 |
+| transfer.ts:transfer:call-result:CallExpression | value | transfer.ts:transfer:return:return | transfer.ts:3:3 |
+| ledger.ts:debit:call-result:NewExpression | value | ledger.ts:debit:throw:throw | ledger.ts:2:39 |
+| ledger.ts:debit:return:return | result | transfer.ts:transfer:call-result:CallExpression | transfer.ts:3:10 |
+| ledger.ts:debit:expression:amount | value | ledger.ts:debit:expression:BinaryExpression | ledger.ts:2:7 |
+| ledger.ts:debit:expression:BinaryExpression | value | ledger.ts:debit:return:return | ledger.ts:3:3 |
+| view.ts:preview:call-result:CallExpression | value | view.ts:preview:return:return | view.ts:3:3 |
+| ledger.ts:debit:expression:amount | value | ledger.ts:debit:expression:BinaryExpression | ledger.ts:2:21 |
+| ledger.ts:debit:parameter:amount | read | ledger.ts:debit:expression:amount | ledger.ts:3:20 |
+| ledger.ts:debit:parameter:amount | read | ledger.ts:debit:expression:amount | ledger.ts:2:7 |
+| ledger.ts:debit:parameter:amount | read | ledger.ts:debit:expression:amount | ledger.ts:2:21 |
+| view.ts:preview:call-result:CallExpression | opaque | view.ts:preview:call-result:CallExpression | view.ts:3:10 |
+| view.ts:preview:parameter:balance | read | view.ts:preview:expression:balance | view.ts:3:26 |
+| transfer.ts:transfer:parameter:amount | read | transfer.ts:transfer:expression:amount | transfer.ts:3:25 |
+| ledger.ts:debit:expression:StringLiteral | opaque | ledger.ts:debit:call-result:NewExpression | ledger.ts:2:45 |
+| ledger.ts:debit:expression:BinaryExpression | value | ledger.ts:debit:expression:BinaryExpression | ledger.ts:2:7 |
+
+### Value-flow uncertainty
+
+| Owner | Kind | Detail | Source |
+| --- | --- | --- | --- |
+| ledger.ts:debit | call | Unmodeled call, construction, spread or signature; argument/result relation is opaque | ledger.ts:2:45 |
+| view.ts:preview | call | Unmodeled call, construction, spread or signature; argument/result relation is opaque | view.ts:3:10 |
+| ledger.ts:ledger.ts | coverage | Flow-insensitive, context-insensitive candidate graph; heap, runtime dispatch and complete control flow are not modeled | ledger.ts:1:1 |
+| transfer.ts:transfer.ts | coverage | Flow-insensitive, context-insensitive candidate graph; heap, runtime dispatch and complete control flow are not modeled | transfer.ts:1:1 |
+| view.ts:view.ts | coverage | Flow-insensitive, context-insensitive candidate graph; heap, runtime dispatch and complete control flow are not modeled | view.ts:1:1 |
+
 ## Executable contract bindings
 
 
@@ -76,6 +128,7 @@ Generated from the formal specification and source bindings; scenario counts are
 | --- | --- |
 | Changed files | ledger.ts |
 | Graph candidates | ledger.ts, transfer.ts, view.ts |
+| Value-flow candidates | ledger.ts, transfer.ts, view.ts |
 | Verification scope | full-project |
 | Verification files | ledger.ts, transfer.ts, view.ts |
 | Reasons | unresolved or external runtime boundaries |

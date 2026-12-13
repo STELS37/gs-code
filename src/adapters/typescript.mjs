@@ -1,6 +1,7 @@
 import ts from "typescript";
 import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
+import {buildTypeScriptFlow} from "./typescript-flow.mjs";
 
 const edgeKey = e => JSON.stringify([e.from,e.kind,e.to]);
 
@@ -220,21 +221,22 @@ function analyze(configPath) {
     edges:[...edges.values()].sort((a,b)=>cmp(edgeKey(a),edgeKey(b))),
     effects:[...effects.values()].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b))),
     boundaries:[...boundaries.values()].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b))),
-    diagnostics};
+    diagnostics,flow:buildTypeScriptFlow({sources,declIds,fileId,loc,checker})};
   return result;
 }
 
 
 export const typescriptProvider={
   descriptor:{
-    id:"typescript",version:"1",title:"TypeScript compiler",tool:"TypeScript Compiler API",
+    id:"typescript",version:"2",title:"TypeScript compiler",tool:"TypeScript Compiler API",
     capabilities:[
       {id:"source-graph",status:"experimental",description:"Compiler declarations, source spans, lexical identities and types."},
       {id:"imports",status:"experimental",description:"Compiler-resolved import and export dependencies."},
       {id:"calls",status:"partial",description:"Static signature resolution and explicit runtime dispatch boundaries."},
-      {id:"effects",status:"partial",description:"Syntactic state writes, await, throw, construction and deletion."}
+      {id:"effects",status:"partial",description:"Syntactic state writes, await, throw, construction and deletion."},
+      {id:"value-flow",status:"partial",description:"Candidate parameter, storage, result and control dependencies from compiler symbols and expressions."}
     ],
-    limitations:["No complete alias or interprocedural effect analysis.","Runtime, cross-service, database and UI behavior not proved."]
+    limitations:["No complete alias or interprocedural effect analysis.","Value-flow is flow-insensitive and context-insensitive; unknown calls and heap identity remain opaque.","Runtime, cross-service, database and UI behavior not proved."]
   },
   analyze
 };

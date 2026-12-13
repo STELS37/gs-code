@@ -5,7 +5,7 @@ This reference is generated from registered provider descriptors. A capability d
 
 ## Python AST
 
-Provider: python · Adapter contract version: 1 · Tool: Python standard-library ast
+Provider: python · Adapter contract version: 2 · Tool: Python standard-library ast
 
 | Capability | Status | Meaning |
 | --- | --- | --- |
@@ -13,13 +13,15 @@ Provider: python · Adapter contract version: 1 · Tool: Python standard-library
 | imports | partial | Absolute local imports in the declared flat source set; other imports are boundaries. |
 | calls | partial | Candidate links for simple module-level names; runtime resolution is not proved. |
 | effects | partial | Syntactic write, await, raise and delete observations. |
+| value-flow | partial | Candidate parameter, lexical storage, result and control dependencies from Python AST and symbol tables. |
 
 - No complete Python name, package, type or runtime dispatch resolution.
+- Value-flow is flow-insensitive and context-insensitive; dynamic dispatch, heap identity and complex scopes remain partial.
 - Call targets are candidates; Python execution, decorators and dynamic state are not inferred.
 
 ## TypeScript compiler
 
-Provider: typescript · Adapter contract version: 1 · Tool: TypeScript Compiler API
+Provider: typescript · Adapter contract version: 2 · Tool: TypeScript Compiler API
 
 | Capability | Status | Meaning |
 | --- | --- | --- |
@@ -27,6 +29,8 @@ Provider: typescript · Adapter contract version: 1 · Tool: TypeScript Compiler
 | imports | experimental | Compiler-resolved import and export dependencies. |
 | calls | partial | Static signature resolution and explicit runtime dispatch boundaries. |
 | effects | partial | Syntactic state writes, await, throw, construction and deletion. |
+| value-flow | partial | Candidate parameter, storage, result and control dependencies from compiler symbols and expressions. |
 
 - No complete alias or interprocedural effect analysis.
+- Value-flow is flow-insensitive and context-insensitive; unknown calls and heap identity remain opaque.
 - Runtime, cross-service, database and UI behavior not proved.

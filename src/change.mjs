@@ -2,6 +2,8 @@
 import path from "node:path";
 import {assertSnapshot} from "./snapshot.mjs";
 import {traverse,affectedNodes} from "./traversal.mjs";
+import {flowChanges} from "./flow-model.mjs";
+import {flowContext} from "./flow.mjs";
 
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const sorted=xs=>[...new Set(xs)].sort(cmp);
@@ -59,14 +61,17 @@ export function compare(before,after) {
   if (errors(before).length||errors(after).length) reasons.push("compiler errors in a snapshot");
   const currentFiles=fileNodes(after).map(n=>n.file);
   const current=new Set(currentFiles);
+  const valueFlow=flowChanges(before.flow,after.flow);
+  const flowFiles=new Set(valueFlow.affectedFiles??[]);
   const removedFiles=fileNodes(before).map(n=>n.file).filter(f=>!current.has(f));
   return {schema:"gs-code/change-v1",before:before.snapshotHash,after:after.snapshotHash,
     changedInputs,changedFiles:sorted(changedFiles),
     addedNodes,removedNodes,modifiedNodes:modifiedNodes.map(n=>({before:a.get(n.id),after:n})),
     addedEdges,removedEdges,removedFiles:sorted(removedFiles),
+    valueFlow,
     graphAffectedFiles:sorted(affected),
     verificationScope:reasons.length?"full-project":"graph-candidates",
-    verificationFiles:sorted(reasons.length?currentFiles:currentFiles.filter(f=>affected.has(f))),
+    verificationFiles:sorted(reasons.length?currentFiles:currentFiles.filter(f=>affected.has(f)||flowFiles.has(f))),
     reasons,baselineErrors:errors(before),candidateErrors:errors(after),
     verificationStatus:"not-run",
     completeness:"experimental; runtime, UI and cross-service behavior not proved"};
@@ -106,5 +111,6 @@ export function context(graph,file,line,column) {
     diagnostics:graph.diagnostics.filter(d=>!d.file||d.file===file),
     potentialImpactFiles:sorted(graph.nodes.filter(n=>affectedNodesResult.has(n.id)).map(n=>n.file)),
     projectBoundaryCount:graph.boundaries.length,
+    valueFlow:flowContext(graph,seeds),
     completeness:"compiler-derived observations; absence of an edge is not proof of independence"};
 }

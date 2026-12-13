@@ -13,6 +13,9 @@ Generated from actual source via Python standard-library ast. This is an observa
 | Effects | 1 |
 | Uncertainty observations | 7 |
 | Compiler errors | 0 |
+| Value-flow ports | 29 |
+| Value-flow edges | 32 |
+| Value-flow boundaries | 7 |
 
 ## Nodes
 
@@ -60,6 +63,57 @@ Generated from actual source via Python standard-library ast. This is an observa
 | Category | Code | Message |
 | --- | --- | --- |
 
+## Candidate value and control dependencies
+
+Producer to consumer. These are source-derived candidate paths, not runtime proofs.
+
+| Producer | Relationship | Consumer | Evidence |
+| --- | --- | --- | --- |
+| transfer.py:transfer:call-result:Call | value | transfer.py:transfer:return:return | transfer.py:5:5 |
+| ledger.py:debit:expression:BinOp | value | ledger.py:debit:return:return | ledger.py:4:5 |
+| view.py:preview:parameter:balance | read | view.py:preview:expression:balance | view.py:5:25 |
+| view.py:preview:call-result:Call | opaque | view.py:preview:call-result:Call | view.py:5:12 |
+| ledger.py:debit:expression:Compare | control | ledger.py:debit:expression:BoolOp | ledger.py:2:8 |
+| ledger.py:debit:expression:Compare | value | ledger.py:debit:expression:BoolOp | ledger.py:2:8 |
+| ledger.py:debit:expression:amount | value | ledger.py:debit:expression:Compare | ledger.py:2:22 |
+| ledger.py:debit:expression:amount | value | ledger.py:debit:expression:BinOp | ledger.py:4:12 |
+| view.py:preview:parameter:amount | read | view.py:preview:expression:amount | view.py:5:34 |
+| ledger.py:debit:parameter:balance | read | ledger.py:debit:expression:balance | ledger.py:2:31 |
+| ledger.py:debit:parameter:balance | read | ledger.py:debit:expression:balance | ledger.py:4:12 |
+| ledger.py:debit:expression:balance | value | ledger.py:debit:expression:Compare | ledger.py:2:22 |
+| ledger.py:debit:parameter:amount | read | ledger.py:debit:expression:amount | ledger.py:2:22 |
+| ledger.py:debit:parameter:amount | read | ledger.py:debit:expression:amount | ledger.py:4:22 |
+| ledger.py:debit:parameter:amount | read | ledger.py:debit:expression:amount | ledger.py:2:8 |
+| view.py:preview:expression:amount | argument | transfer.py:transfer:parameter:amount | view.py:5:16 |
+| transfer.py:transfer:parameter:amount | read | transfer.py:transfer:expression:amount | transfer.py:5:27 |
+| ledger.py:debit:expression:BoolOp | control | ledger.py:debit:call-result:Call | ledger.py:3:15 |
+| ledger.py:debit:expression:BoolOp | control | ledger.py:debit:throw:raise | ledger.py:3:9 |
+| ledger.py:debit:expression:Constant | opaque | ledger.py:debit:call-result:Call | ledger.py:3:15 |
+| ledger.py:debit:expression:amount | value | ledger.py:debit:expression:Compare | ledger.py:2:8 |
+| ledger.py:debit:call-result:Call | value | ledger.py:debit:throw:raise | ledger.py:3:9 |
+| ledger.py:debit:expression:Compare | value | ledger.py:debit:expression:BoolOp | ledger.py:2:8 |
+| transfer.py:transfer:expression:balance | argument | ledger.py:debit:parameter:balance | transfer.py:5:12 |
+| view.py:preview:call-result:Call | value | view.py:preview:return:return | view.py:5:5 |
+| ledger.py:debit:expression:Constant | value | ledger.py:debit:expression:Compare | ledger.py:2:8 |
+| ledger.py:debit:return:return | result | transfer.py:transfer:call-result:Call | transfer.py:5:12 |
+| view.py:preview:expression:balance | argument | transfer.py:transfer:parameter:balance | view.py:5:16 |
+| transfer.py:transfer:return:return | result | view.py:preview:call-result:Call | view.py:5:16 |
+| transfer.py:transfer:expression:amount | argument | ledger.py:debit:parameter:amount | transfer.py:5:12 |
+| ledger.py:debit:expression:balance | value | ledger.py:debit:expression:BinOp | ledger.py:4:12 |
+| transfer.py:transfer:parameter:balance | read | transfer.py:transfer:expression:balance | transfer.py:5:18 |
+
+### Value-flow uncertainty
+
+| Owner | Kind | Detail | Source |
+| --- | --- | --- | --- |
+| view.py:view.py | coverage | Flow-insensitive, context-insensitive candidate graph; heap, runtime dispatch and complete control flow are not modeled | view.py:1:1 |
+| ledger.py:ledger.py | coverage | Flow-insensitive, context-insensitive candidate graph; heap, runtime dispatch and complete control flow are not modeled | ledger.py:1:1 |
+| transfer.py:transfer.py | coverage | Flow-insensitive, context-insensitive candidate graph; heap, runtime dispatch and complete control flow are not modeled | transfer.py:1:1 |
+| transfer.py:transfer | dispatch | Python name binding can change at runtime | transfer.py:5:12 |
+| view.py:preview | call | Unmodeled call, spread or signature; argument/result relation is opaque | view.py:5:12 |
+| ledger.py:debit | call | Unmodeled call, spread or signature; argument/result relation is opaque | ledger.py:3:15 |
+| view.py:preview | dispatch | Python name binding can change at runtime | view.py:5:16 |
+
 ## Executable contract bindings
 
 
@@ -76,6 +130,7 @@ Generated from the formal specification and source bindings; scenario counts are
 | --- | --- |
 | Changed files | ledger.py |
 | Graph candidates | ledger.py, transfer.py, view.py |
+| Value-flow candidates | ledger.py, transfer.py, view.py |
 | Verification scope | full-project |
 | Verification files | ledger.py, transfer.py, view.py |
 | Reasons | unresolved or external runtime boundaries |

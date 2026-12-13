@@ -5,6 +5,11 @@ import json
 import pathlib
 import sys
 
+# Isolated Python mode excludes the script directory; explicitly load the
+# trusted adapter module, never a module from the target repository.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from python_flow import build_python_flow
+
 root = pathlib.Path(sys.argv[1]).resolve(strict=True)
 requested = json.load(sys.stdin)
 nodes, edges, effects, boundaries, diagnostics, inputs = [], {}, [], [], [], []
@@ -42,20 +47,42 @@ for name in sorted(set(requested)):
         modules[p.stem] = name
 
 
+# Cache per-file offsets. Python's AST columns are UTF-8 byte offsets; the
+# public source model uses UTF-16 code units (as TypeScript does).
+source_index = {}
+for name, text in source_files.items():
+    lines = text.split("\n")
+    encoded = [line.encode("utf-8") for line in lines]
+    byte_offsets, utf16_offsets = [0], [0]
+    for line, raw in zip(lines[:-1], encoded[:-1]):
+        byte_offsets.append(byte_offsets[-1] + len(raw) + 1)
+        utf16_offsets.append(utf16_offsets[-1] + utf16_length(line) + 1)
+    source_index[name] = (encoded, byte_offsets, utf16_offsets, text.encode("utf-8"))
+
+
 def location(file, node=None):
-    text = source_files[file]
+    encoded, _, utf16_offsets, _ = source_index[file]
     if node is None:
-        lines = text.split("\n")
-        return dict(file=file, start=0, end=utf16_length(text), line=1, column=1,
-                    endLine=len(lines), endColumn=utf16_length(lines[-1])+1)
-    lines = [line+"\n" for line in text.split("\n")[:-1]] + [text.split("\n")[-1]]
+        end = utf16_offsets[-1] + utf16_length(encoded[-1].decode("utf-8"))
+        return dict(file=file, start=0, end=end, line=1, column=1,
+                    endLine=len(encoded), endColumn=end-utf16_offsets[-1]+1)
     def position(line, byte_col):
-        prefix = lines[line-1].encode("utf-8")[:byte_col].decode("utf-8")
-        return utf16_length("".join(lines[:line-1])+prefix), utf16_length(prefix)+1
+        prefix = encoded[line-1][:byte_col].decode("utf-8")
+        units = utf16_length(prefix)
+        return utf16_offsets[line-1]+units, units+1
     start, col = position(node.lineno, node.col_offset)
     end, endcol = position(node.end_lineno, node.end_col_offset)
     return dict(file=file, start=start, end=end, line=node.lineno, column=col,
                 endLine=node.end_lineno, endColumn=endcol)
+
+
+def source_segment(file, node):
+    _, byte_offsets, _, raw = source_index[file]
+    if node is None:
+        return ""
+    start = byte_offsets[node.lineno-1] + node.col_offset
+    end = byte_offsets[node.end_lineno-1] + node.end_col_offset
+    return raw[start:end].decode("utf-8")
 
 
 def edge(owner, target, kind, file, node):
@@ -104,7 +131,7 @@ for file, text in source_files.items():
             category="type" if isinstance(n,ast.ClassDef) else "function"
             nodes.append(dict(id=identity, owner=parent, kind=kind, category=category,
                               name=name, ordinal=ordinal,
-                              contentHash=digest(ast.get_source_segment(text,n) or ""), **location(file,n)))
+                              contentHash=digest(source_segment(file,n)), **location(file,n)))
             edge(parent,identity,"contains",file,n)
             if parent==owner and n in trees[file].body:
                 top_names[file].setdefault(name,[]).append(identity)
@@ -166,4 +193,5 @@ print(packed(dict(compiler=".".join(map(str,sys.version_info[:3])),
                   configHash=digest(packed({"files":sorted(source_files)})),
                   inputs=inputs,nodes=sorted(nodes,key=lambda n:n["id"]),edges=result_edges,
                   effects=sorted(effects,key=packed),boundaries=sorted(boundaries,key=packed),
-                  diagnostics=diagnostics)))
+                  diagnostics=diagnostics,
+                  flow=build_python_flow(trees,declarations,source_files,modules,location,source_segment))))

@@ -3,14 +3,16 @@ import {fileURLToPath} from "node:url";
 
 export const pythonProvider={
   descriptor:{
-    id:"python",version:"1",title:"Python AST",tool:"Python standard-library ast",
+    id:"python",version:"2",title:"Python AST",tool:"Python standard-library ast",
     capabilities:[
       {id:"source-graph",status:"experimental",description:"Explicit Python source set, lexical declarations and positions."},
       {id:"imports",status:"partial",description:"Absolute local imports in the declared flat source set; other imports are boundaries."},
       {id:"calls",status:"partial",description:"Candidate links for simple module-level names; runtime resolution is not proved."},
-      {id:"effects",status:"partial",description:"Syntactic write, await, raise and delete observations."}
+      {id:"effects",status:"partial",description:"Syntactic write, await, raise and delete observations."},
+      {id:"value-flow",status:"partial",description:"Candidate parameter, lexical storage, result and control dependencies from Python AST and symbol tables."}
     ],
     limitations:["No complete Python name, package, type or runtime dispatch resolution.",
+      "Value-flow is flow-insensitive and context-insensitive; dynamic dispatch, heap identity and complex scopes remain partial.",
       "Call targets are candidates; Python execution, decorators and dynamic state are not inferred."]
   },
   analyze(target,options={}) {

@@ -1,6 +1,7 @@
 import path from "node:path";
 import {assertSnapshot} from "./snapshot.mjs";
 import {affectedNodes} from "./traversal.mjs";
+import {flowImpact} from "./flow-model.mjs";
 const sorted=xs=>[...new Set(xs)].sort();
 export function impact(graph,changedFiles) {
   assertSnapshot(graph);
@@ -13,10 +14,12 @@ export function impact(graph,changedFiles) {
   if(graph.boundaries.length) reasons.push("unresolved or external runtime boundaries");
   if(graph.diagnostics.some(d=>d.category==="Error")) reasons.push("compiler errors");
   const candidates=graph.nodes.filter(n=>affected.has(n.id));
+  const valueFlow=flowImpact(graph.flow,files);
   return {schema:"gs-code/impact-v1",changedFiles:files,unknownFiles,
     graphAffected:sorted(candidates.map(n=>n.id)),
     graphAffectedFiles:sorted(candidates.map(n=>n.file)),
+    valueFlow,
     verificationScope:reasons.length?"full-project":"graph-candidates",
-    verificationFiles:sorted(reasons.length?[...knownFiles]:candidates.map(n=>n.file)),
+    verificationFiles:sorted(reasons.length?[...knownFiles]:[...candidates.map(n=>n.file),...(valueFlow.affectedFiles??[])]),
     reasons,completeness:"experimental; unmodeled runtime dependencies may exist"};
 }

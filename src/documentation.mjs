@@ -21,6 +21,7 @@ export function providerDocument(descriptors) {
 }
 export function graphDocument(title,graph,change,contracts) {
   const names=new Map(graph.nodes.map(n=>[n.id,n.file+":"+n.name]));
+  const flowNames=new Map((graph.flow?.ports??[]).map(p=>[p.id,(names.get(p.owner)??p.owner)+":"+p.kind+":"+p.name]));
   return renderDocument([generated,"# "+escape(title),"",
     "Generated from actual source via "+escape(graph.producer.tool)+". This is an observation, not a correctness proof.","",
     ...table(["Property","Value"],[
@@ -28,7 +29,9 @@ export function graphDocument(title,graph,change,contracts) {
       ["Source files",graph.inputs.filter(i=>i.kind==="source").length],
       ["Nodes",graph.nodes.length],["Edges",graph.edges.length],
       ["Effects",graph.effects.length],["Uncertainty observations",graph.boundaries.length],
-      ["Compiler errors",graph.diagnostics.filter(d=>d.category==="Error").length]
+      ["Compiler errors",graph.diagnostics.filter(d=>d.category==="Error").length],
+      ...(graph.flow?[["Value-flow ports",graph.flow.ports.length],["Value-flow edges",graph.flow.edges.length],
+        ["Value-flow boundaries",graph.flow.boundaries.length]]:[])
     ]),"","## Nodes","",...table(["Category","Native kind","Name","Source","Type"],
       graph.nodes.map(n=>[n.category,n.kind,n.name,location(n),n.type??""])),"",
     "## Dependency evidence","",...table(["Dependent","Relationship","Dependency","Evidence kind","Source"],
@@ -39,6 +42,14 @@ export function graphDocument(title,graph,change,contracts) {
       graph.boundaries.map(e=>[names.get(e.owner),e.kind,e.detail,location(e)])),"",
     "## Diagnostics","",...table(["Category","Code","Message"],
       graph.diagnostics.map(d=>[d.category,d.code,d.message])),"",
+    ...(graph.flow?["## Candidate value and control dependencies","",
+      "Producer to consumer. These are source-derived candidate paths, not runtime proofs.","",
+      ...table(["Producer","Relationship","Consumer","Evidence"],graph.flow.edges.map(e=>[
+        flowNames.get(e.from),e.kind,flowNames.get(e.to),e.evidence.map(location).join(", ")
+      ])),"","### Value-flow uncertainty","",
+      ...table(["Owner","Kind","Detail","Source"],graph.flow.boundaries.map(b=>[
+        names.get(b.owner),b.kind,b.detail,location(b)
+      ])),""]:[]),
     ...(contracts?["## Executable contract bindings","","",
       "Generated from the formal specification and source bindings; scenario counts are planned checks, not execution results.","",
       ...table(["Operation","Finite cases","Binding status","Source"],contracts.bindings.map(b=>[
@@ -49,6 +60,7 @@ export function graphDocument(title,graph,change,contracts) {
       ...table(["Property","Value"],[
         ["Changed files",change.changedFiles.join(", ")],
         ["Graph candidates",change.graphAffectedFiles.join(", ")],
+        ...(change.valueFlow?.status==="observed"?[["Value-flow candidates",change.valueFlow.affectedFiles.join(", ")]]:[]),
         ["Verification scope",change.verificationScope],
         ["Verification files",change.verificationFiles.join(", ")],
         ["Reasons",change.reasons.join("; ")||"no recorded boundary"]
