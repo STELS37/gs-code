@@ -14,5 +14,9 @@
     "impact": [
       "ledger.py"
     ]
+  },
+  "contracts": {
+    "specification": "../contracts/wallet.json",
+    "bindings": "contract-bindings.json"
   }
 }

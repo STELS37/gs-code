@@ -2,15 +2,26 @@ import {readFileSync} from "node:fs";
 import {engine,analyze,impact} from "./graph.mjs";
 import {compare,context} from "./change.mjs";
 import {verifyBehavior} from "./behavior.mjs";
+import {compileContract,contractRequest,verifyContract} from "./contracts.mjs";
+import {assessContractChange} from "./assessment.mjs";
 const [command,input,...args]=process.argv.slice(2);
-const usage="Usage: gs-code providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | compare <before.json> <after.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
+const usage="Usage: gs-code providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | compare <before.json> <after.json> | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
 try {
   if(command==="--help"||command==="help"){console.log(usage);process.exit(0);}
   if(command==="providers"&&!input){console.log(JSON.stringify(engine.listProviders(),null,2));process.exit(0);}
   if (!input) throw new Error(usage);
   let result,diagnostics=[];
   const json=file=>JSON.parse(readFileSync(file,"utf8"));
-  if(command==="verify"&&args.length===4) {
+  if(["plan","request"].includes(command)&&args.length===0) {
+    const plan=compileContract(json(input));
+    result=command==="plan"?plan:contractRequest(plan);
+  } else if(command==="assess-contract"&&(args.length===5||args.length===6)) {
+    result=assessContractChange(json(input),...args.map(json));
+    if(result.status!=="passed") process.exitCode=3;
+  } else if(command==="verify-contract"&&args.length===4) {
+    result=verifyContract(json(input),...args.map(json));
+    if(result.status!=="passed") process.exitCode=3;
+  } else if(command==="verify"&&args.length===4) {
     result=verifyBehavior(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if(command==="compare"&&args.length===1) {

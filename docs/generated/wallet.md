@@ -60,6 +60,16 @@ Generated from actual source via TypeScript Compiler API. This is an observation
 | Category | Code | Message |
 | --- | --- | --- |
 
+## Executable contract bindings
+
+
+Generated from the formal specification and source bindings; scenario counts are planned checks, not execution results.
+
+| Operation | Finite cases | Binding status | Source |
+| --- | --- | --- | --- |
+| wallet.debit | 32 | resolved | ledger.ts:1:1 |
+| wallet.preview | 32 | resolved | view.ts:2:1 |
+
 ## Example impact
 
 | Property | Value |

@@ -1,0 +1,180 @@
+{
+  "schema": "gs-code/contract-v1",
+  "operations": [
+    {
+      "id": "wallet.debit",
+      "inputs": [
+        {
+          "name": "balance",
+          "type": "int",
+          "values": [
+            0,
+            1,
+            100,
+            1000
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "int",
+          "values": [
+            -1,
+            0,
+            1,
+            30,
+            100,
+            101,
+            1000,
+            1001
+          ]
+        }
+      ],
+      "resultType": "int",
+      "before": {
+        "kind": "if",
+        "when": {
+          "op": "or",
+          "args": [
+            {
+              "op": "lt",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "amount"
+                },
+                {
+                  "op": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "op": "gt",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "amount"
+                },
+                {
+                  "op": "var",
+                  "name": "balance"
+                }
+              ]
+            }
+          ]
+        },
+        "then": {
+          "kind": "throw",
+          "name": "InvalidDebit",
+          "message": "invalid debit"
+        },
+        "else": {
+          "kind": "return",
+          "value": {
+            "op": "sub",
+            "args": [
+              {
+                "op": "var",
+                "name": "balance"
+              },
+              {
+                "op": "var",
+                "name": "amount"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "wallet.preview",
+      "inputs": [
+        {
+          "name": "balance",
+          "type": "int",
+          "values": [
+            0,
+            1,
+            100,
+            1000
+          ]
+        },
+        {
+          "name": "amount",
+          "type": "int",
+          "values": [
+            -1,
+            0,
+            1,
+            30,
+            100,
+            101,
+            1000,
+            1001
+          ]
+        }
+      ],
+      "resultType": "string",
+      "before": {
+        "kind": "if",
+        "when": {
+          "op": "or",
+          "args": [
+            {
+              "op": "lt",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "amount"
+                },
+                {
+                  "op": "literal",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "op": "gt",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "amount"
+                },
+                {
+                  "op": "var",
+                  "name": "balance"
+                }
+              ]
+            }
+          ]
+        },
+        "then": {
+          "kind": "throw",
+          "name": "InvalidDebit",
+          "message": "invalid debit"
+        },
+        "else": {
+          "kind": "return",
+          "value": {
+            "op": "to-string",
+            "args": [
+              {
+                "op": "sub",
+                "args": [
+                  {
+                    "op": "var",
+                    "name": "balance"
+                  },
+                  {
+                    "op": "var",
+                    "name": "amount"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

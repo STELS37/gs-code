@@ -19,7 +19,7 @@ export function providerDocument(descriptors) {
       ...d.limitations.map(s=>"- "+escape(s)),""]),""
   ]);
 }
-export function graphDocument(title,graph,change) {
+export function graphDocument(title,graph,change,contracts) {
   const names=new Map(graph.nodes.map(n=>[n.id,n.file+":"+n.name]));
   return renderDocument([generated,"# "+escape(title),"",
     "Generated from actual source via "+escape(graph.producer.tool)+". This is an observation, not a correctness proof.","",
@@ -39,6 +39,12 @@ export function graphDocument(title,graph,change) {
       graph.boundaries.map(e=>[names.get(e.owner),e.kind,e.detail,location(e)])),"",
     "## Diagnostics","",...table(["Category","Code","Message"],
       graph.diagnostics.map(d=>[d.category,d.code,d.message])),"",
+    ...(contracts?["## Executable contract bindings","","",
+      "Generated from the formal specification and source bindings; scenario counts are planned checks, not execution results.","",
+      ...table(["Operation","Finite cases","Binding status","Source"],contracts.bindings.map(b=>[
+        b.id,contracts.plan.cases.filter(c=>c.operation===b.id).length,b.status,
+        b.targets.flatMap(t=>t.nodes.map(location)).join(", ")
+      ])),""]:[]),
     ...(change?["## Example impact","",
       ...table(["Property","Value"],[
         ["Changed files",change.changedFiles.join(", ")],

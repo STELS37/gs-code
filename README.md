@@ -22,6 +22,7 @@ npm run analyze -- examples/wallet/gs-code.json
 npm run impact -- examples/wallet/gs-code.json ledger.ts
 node src/cli.mjs context examples/wallet/gs-code.json ledger.ts
 npm run demo
+node src/cli.mjs plan examples/contracts/wallet.json
 npm run docs
 ```
 
@@ -32,6 +33,7 @@ The CLI emits JSON. See `node src/cli.mjs --help` for the available commands and
 - [Architecture and evidence model](docs/ARCHITECTURE.md)
 - [Roadmap and acceptance criteria](docs/ROADMAP.md)
 - [Generated technical reference](docs/generated/index.md)
+- [Product and ecosystem architecture](docs/PRODUCT.md)
 - [Contributing](CONTRIBUTING.md)
 
 The primary source of observed behavior is code and execution evidence; design intent is represented by explicit contracts. Documentation is a generated projection of observations, with prose reserved for design decisions and requirements that cannot be inferred safely.

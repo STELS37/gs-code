@@ -1,6 +1,6 @@
 {
   "name": "gs-code",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "GlobalSystem Code: code-derived semantic integrity engine for AI-assisted software development",

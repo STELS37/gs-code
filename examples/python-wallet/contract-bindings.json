@@ -1,0 +1,25 @@
+{
+  "schema": "gs-code/contract-bindings-v1",
+  "operations": [
+    {
+      "id": "wallet.debit",
+      "targets": [
+        {
+          "file": "ledger.py",
+          "name": "debit",
+          "category": "function"
+        }
+      ]
+    },
+    {
+      "id": "wallet.preview",
+      "targets": [
+        {
+          "file": "view.py",
+          "name": "preview",
+          "category": "function"
+        }
+      ]
+    }
+  ]
+}

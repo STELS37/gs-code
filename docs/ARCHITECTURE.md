@@ -7,16 +7,16 @@ AI agents can make locally plausible changes that cause distant behavioral or vi
 ## Target architecture
 
 1. **Language adapters:** derive syntax, symbols, types, control/data flow, imports and effect facts from real compiler APIs; preserve source provenance and unresolved boundaries.
-2. **Semantic kernel:** versioned typed graph of declarations, data, effects, interfaces, resources, UI components, contracts and evidence. A snapshot has a source/config/toolchain fingerprint. Future stable semantic IDs and incremental invalidation must be tested across edits.
+2. **Semantic kernel:** versioned typed graph of declarations, data, effects, interfaces, resources, UI components, contracts and evidence. A snapshot has a source/config/toolchain fingerprint. Stable semantic identity and incremental invalidation are evaluated across edits.
 3. **Behavior model:** infer observed properties from code and execution, attach explicit executable contracts for desired properties, and never confuse the two.
 4. **Change engine:** calculate transitive impact on both old and new snapshots, identify removed and added edges and widened effects, then verify candidate changes atomically against a known baseline.
 5. **Verification:** combine type checks, property and differential tests, SMT where supported, protocol/state-machine checks, integration tests, deterministic simulation and browser visual/interaction checks. Distinguish proven, tested, failed and unknown. Preserve assumptions and concrete counterexamples.
 6. **Agent interface:** expose focused code-derived context for any source span, impact analysis and verification evidence via a structured API; MCP is an adapter, not the source of truth.
 7. **Engineering memory:** preserve reproducible regression cases as tests/contracts; use code evidence, not stale prose, for current behavior.
 
-## Level 1 implementation
+## Implementation reference
 
-The TypeScript compiler API resolves declarations and imports. The graph schema is `gs-code/graph-v0`. Node IDs encode source file and declaration start in one snapshot; they are not stable across arbitrary edits. Edges point from dependent to dependency: contains, imports, references, calls. Boundary observations mark unresolved, external and possible dynamic dispatch; impact queries conservatively expand to the whole project when boundaries or compiler errors remain. This initial implementation is deliberately conservative and incomplete: it has no full alias/points-to analysis, interprocedural state model, cross-service dataflow, runtime tracing, or visual checks. No soundness or completeness claim is made. TypeScript resolution evidence is not a proof of runtime behavior.
+The [generated technical reference](generated/index.md) describes the current code-derived graph, capabilities and contract bindings. The provider-neutral kernel exposes semantic snapshots, source-position context, change impact, portable contract compilation and assessment. Runtime adapters consume a deterministic input-only request; observations are compared with an independent specification and linked to the source graph. Dependency paths are evidence of static relationships, not proof of runtime causation. Snapshot and plan fingerprints detect data mismatches, not forged execution attestations.
 
 Code and execution observations answer "what happens." Explicit contracts and human intent answer "what should happen." Generated summaries cannot establish intent or automatically turn existing bugs into requirements.
 

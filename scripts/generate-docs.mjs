@@ -1,4 +1,6 @@
 import {engine,impact} from "../src/graph.mjs";
+import {compileContract} from "../src/contracts.mjs";
+import {resolveBindings} from "../src/assessment.mjs";
 import {providerDocument,graphDocument,indexDocument,isGeneratedDocument} from "../src/documentation.mjs";
 import {existsSync,mkdirSync,readdirSync,readFileSync,writeFileSync,unlinkSync} from "node:fs";
 import {fileURLToPath} from "node:url";
@@ -21,7 +23,15 @@ for(const entry of readdirSync(root,{withFileTypes:true}).sort((a,b)=>a.name<b.n
   if(graph.diagnostics.some(d=>d.category==="Error")) throw new Error("Example has compiler errors: "+entry.name);
   const {title=entry.name,impact:files}=manifest.documentation;
   const filename=entry.name+".md";
-  documents.set(filename,graphDocument(title,graph,files?.length?impact(graph,files):undefined));
+  let contracts;
+  if(manifest.contracts) {
+    const load=relative=>JSON.parse(readFileSync(path.resolve(path.dirname(manifestPath),relative),"utf8"));
+    const specification=load(manifest.contracts.specification);
+    const plan=compileContract(specification);
+    const bindings=resolveBindings(graph,specification,load(manifest.contracts.bindings));
+    contracts={plan,bindings};
+  }
+  documents.set(filename,graphDocument(title,graph,files?.length?impact(graph,files):undefined,contracts));
   examples.push({title,filename});
 }
 documents.set("index.md",indexDocument(providers,examples));

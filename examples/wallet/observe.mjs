@@ -7,7 +7,7 @@ import path from "node:path";
 import {createRequire} from "node:module";
 import {analyze} from "../../src/graph.mjs";
 
-export function observeWallet(config) {
+export function withCompiledWallet(config,run) {
   const graph=analyze(config);
   if(graph.diagnostics.some(d=>d.category==="Error")) throw new Error("Fixture has compiler errors");
   const dir=mkdtempSync(path.join(tmpdir(),"gs-code-wallet-build-"));
@@ -21,6 +21,12 @@ export function observeWallet(config) {
     if(errors.length||program.emit().emitSkipped) throw new Error("Fixture compilation failed");
     const require=createRequire(path.join(dir,"runner.cjs"));
     const {debit}=require("./ledger.js"),{preview}=require("./view.js");
+    return run(graph,{debit,preview});
+  } finally {rmSync(dir,{recursive:true,force:true});}
+}
+
+export function observeWallet(config) {
+  return withCompiledWallet(config,(graph,{debit,preview})=>{
     const cases=[
       ["debit-positive",()=>debit(100,30)],
       ["reject-overdraw",()=>debit(100,101)],
@@ -32,5 +38,5 @@ export function observeWallet(config) {
       catch(e) {return {id,outcome:{kind:"throw",name:e.name,message:e.message}};}
     });
     return {graph,receipt:{schema:"gs-code/observations-v1",snapshotHash:graph.snapshotHash,scenarios}};
-  } finally {rmSync(dir,{recursive:true,force:true});}
+  });
 }
