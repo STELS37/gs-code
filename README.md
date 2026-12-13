@@ -2,6 +2,8 @@
 
 **GlobalSystem Code** is an open-source research and engineering project for AI-native software development.
 
+Official upstream: [STELS37/gs-code](https://github.com/STELS37/gs-code). See the [original source and publication record](docs/ORIGIN.md) and [citation information](CITATION.cff).
+
 The goal is to reduce unintended regressions: changing one part of a program should not silently break another. Rather than asking an AI to remember an entire repository or trust stale Markdown, GS Code aims to derive machine-readable semantics, dependencies and evidence from the actual code and its execution.
 
 ## Current status
