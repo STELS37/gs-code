@@ -1,0 +1,240 @@
+import ts from "typescript";
+import path from "node:path";
+import {digest,hashObject} from "../snapshot.mjs";
+
+const edgeKey = e => JSON.stringify([e.from,e.kind,e.to]);
+
+const slash = p => p.split(path.sep).join("/");
+const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+
+function analyze(configPath) {
+  const config = path.resolve(configPath);
+  const root = path.dirname(config);
+  const rel = p => slash(path.relative(root, p));
+  const loaded = ts.readConfigFile(config, ts.sys.readFile);
+  if (loaded.error) throw new Error(ts.flattenDiagnosticMessageText(loaded.error.messageText, "\n"));
+  const parsed = ts.parseJsonConfigFileContent(loaded.config, ts.sys, root, undefined, config);
+  if (parsed.errors.length) throw new Error(parsed.errors.map(d => ts.flattenDiagnosticMessageText(d.messageText, "\n")).join("\n"));
+  const program = ts.createProgram(parsed.fileNames, parsed.options);
+  const checker = program.getTypeChecker();
+  const sources = program.getSourceFiles().filter(sf => {
+    const p = rel(sf.fileName);
+    return !sf.isDeclarationFile && !p.startsWith("../") && !path.isAbsolute(p) && !p.split("/").includes("node_modules");
+  });
+  const sourceSet = new Set(sources);
+  const nodes = new Map(), edges = new Map(), boundaries = new Map(), declIds = new Map();
+  const effects = new Map(), ordinals = new Map();
+  const loc = n => {
+    const sf = n.getSourceFile();
+    const start = n.getStart(sf);
+    const {line, character} = sf.getLineAndCharacterOfPosition(start);
+    const end=n.getEnd();
+    const finish=sf.getLineAndCharacterOfPosition(end);
+    return {file: rel(sf.fileName), start, end, line: line+1, column: character+1,
+      endLine:finish.line+1,endColumn:finish.character+1};
+  };
+  const fileId = sf => "file:" + rel(sf.fileName);
+  function edge(from,to,kind,n) {
+    if (!from || !to || (from===to && kind!=="calls")) return;
+    const key=edgeKey({from,to,kind});
+    if (!edges.has(key)) edges.set(key,{from,to,kind,certainty:"static-observation",evidence:[]});
+    if (n) {
+      const at=loc(n);
+      const evidence=edges.get(key).evidence;
+      if (!evidence.some(e=>e.file===at.file && e.start===at.start)) evidence.push(at);
+    }
+  }
+  function effect(owner,n,kind,detail) {
+    const e={owner,kind,detail,...loc(n)};
+    effects.set(JSON.stringify(e),e);
+  }
+  function boundary(owner,n,kind,detail) {
+    const b={owner,kind,detail,...loc(n)};
+    boundaries.set(JSON.stringify(b), b);
+  }
+  function declaration(n) {
+    return ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n) ||
+      ts.isConstructorDeclaration(n) || ts.isGetAccessorDeclaration(n) ||
+      ts.isSetAccessorDeclaration(n) || ts.isFunctionExpression(n) ||
+      ts.isArrowFunction(n) || ts.isClassDeclaration(n) ||
+      ts.isVariableDeclaration(n) || ts.isInterfaceDeclaration(n) ||
+      ts.isTypeAliasDeclaration(n) || ts.isEnumDeclaration(n) || ts.isPropertyDeclaration(n) ||
+      ts.isPropertyAssignment(n) || ts.isShorthandPropertyAssignment(n) ||
+      ts.isPropertySignature(n) || ts.isMethodSignature(n);
+  }
+  function label(n) {
+    if (n.name) return n.name.getText(n.getSourceFile());
+    if (ts.isConstructorDeclaration(n)) return "constructor";
+    if (n.parent && ts.isVariableDeclaration(n.parent)) return n.parent.name.getText();
+    return "<anonymous>";
+  }
+  for (const sf of sources) {
+    const id=fileId(sf);
+    const finish=sf.getLineAndCharacterOfPosition(sf.text.length);
+    nodes.set(id,{id,kind:"SourceFile",category:"file",name:rel(sf.fileName),file:rel(sf.fileName),
+      start:0,end:sf.text.length,line:1,column:1,endLine:finish.line+1,endColumn:finish.character+1,
+      contentHash:digest(sf.text)});
+    function register(n,owner) {
+      if (declaration(n)) {
+        const at=loc(n);
+        const kind=ts.SyntaxKind[n.kind], name=label(n);
+        // Lexical identity is independent of offsets. Repeated names and anonymous
+        // declarations use occurrence ordinals; reordering them is not identity proof.
+        const key=JSON.stringify([owner,kind,name]);
+        const ordinal=ordinals.get(key) ?? 0;
+        ordinals.set(key,ordinal+1);
+        const id="decl:"+digest(JSON.stringify([owner,kind,name,ordinal]));
+        declIds.set(n,id);
+        let type;
+        if (n.name || ts.isFunctionExpression(n) || ts.isArrowFunction(n)) {
+          type=checker.typeToString(checker.getTypeAtLocation(n.name ?? n),n,ts.TypeFormatFlags.NoTruncation);
+          type=type.replaceAll(slash(root)+"/","./");
+        }
+        const category=ts.isFunctionLike(n)?"function":
+          ts.isClassDeclaration(n)||ts.isInterfaceDeclaration(n)||ts.isTypeAliasDeclaration(n)||ts.isEnumDeclaration(n)?"type":
+          ts.isVariableDeclaration(n)?"state":"member";
+        nodes.set(id,{id,owner,kind,category,name,ordinal,...at,contentHash:digest(n.getText(sf)),...(type===undefined?{}:{type})});
+        edge(owner,id,"contains",n);
+        owner=id;
+      }
+      ts.forEachChild(n,child=>register(child,owner));
+    }
+    ts.forEachChild(sf,n=>register(n,id));
+  }
+  function targetOfDeclaration(d) {
+    if (!d) return undefined;
+    if (ts.isSourceFile(d) && sourceSet.has(d)) return fileId(d);
+    if (declIds.has(d)) return declIds.get(d);
+    // Binding elements and parameters may resolve to their own enclosing declaration.
+    // Do not invent a dependency on the whole file for unsupported declaration kinds.
+    if (ts.isBindingElement(d)) {
+      for (let p=d.parent;p && !ts.isSourceFile(p);p=p.parent) if (declIds.has(p)) return declIds.get(p);
+    }
+    return undefined;
+  }
+  function resolveSymbol(s) {
+    if (!s) return {ids:[],kind:"unresolved"};
+    if (s.flags & ts.SymbolFlags.Alias) {
+      try { s=checker.getAliasedSymbol(s); } catch { return {ids:[],kind:"unresolved"}; }
+    }
+    const declarations=s.declarations ?? [];
+    const ids=[...new Set(declarations.map(targetOfDeclaration).filter(Boolean))];
+    const kind=declarations.length && declarations.every(d=>!sourceSet.has(d.getSourceFile())) ? "external" : "unresolved";
+    return {ids,kind};
+  }
+  function resolve(n) { return resolveSymbol(checker.getSymbolAtLocation(n)); }
+  function use(owner,n,kind,detail) {
+    const {ids,kind:unknown}=resolve(n);
+    if (ids.length) for (const id of ids) edge(owner,id,kind,n);
+    else boundary(owner,n,unknown,detail);
+  }
+  for (const sf of sources) {
+    function visit(n,owner) {
+      owner=declIds.get(n) ?? owner;
+      if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier) {
+        use(owner,n.moduleSpecifier,"imports","module");
+      }
+      if (ts.isCallExpression(n) || ts.isNewExpression(n)) {
+        const d=checker.getResolvedSignature(n)?.declaration;
+        const direct=targetOfDeclaration(d);
+        const expr=n.expression;
+        if (direct) edge(owner,direct,"calls",n);
+        else use(owner,expr,"calls","call target");
+        if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr) ||
+            expr.kind===ts.SyntaxKind.ImportKeyword || !direct) {
+          boundary(owner,n,"dispatch","runtime target may differ or be unknown");
+        }
+      }
+      // These are syntactic effect observations, not a complete effect system.
+      if (ts.isAwaitExpression(n)) effect(owner,n,"await","await expression");
+      if (ts.isThrowStatement(n)) effect(owner,n,"throw","throw statement");
+      if (ts.isNewExpression(n)) effect(owner,n,"construct","new expression");
+      if (ts.isDeleteExpression(n)) {
+        effect(owner,n,"delete","delete expression");
+        boundary(owner,n,"state","property deletion / aliasing not modeled");
+      }
+      if (ts.isBinaryExpression(n) && n.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+          n.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+        const lhs=n.left;
+        effect(owner,n,"write",ts.tokenToString(n.operatorToken.kind) ?? "assignment");
+        const {ids}=resolve(ts.isPropertyAccessExpression(lhs)?lhs.name:lhs);
+        for (const id of ids) edge(owner,id,"writes",lhs);
+        if (ts.isPropertyAccessExpression(lhs) || ts.isElementAccessExpression(lhs) || !ts.isIdentifier(lhs))
+          boundary(owner,lhs,"state","indirect or destructured write; aliasing not modeled");
+      }
+      if ((ts.isPrefixUnaryExpression(n) || ts.isPostfixUnaryExpression(n)) &&
+          [ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(n.operator)) {
+        effect(owner,n,"write","increment/decrement");
+        const operand=n.operand;
+        const {ids}=resolve(ts.isPropertyAccessExpression(operand)?operand.name:operand);
+        for (const id of ids) edge(owner,id,"writes",operand);
+        if (!ts.isIdentifier(operand)) boundary(owner,operand,"state","indirect write; aliasing not modeled");
+      }
+      if (ts.isElementAccessExpression(n) && !ts.isStringLiteralLike(n.argumentExpression) && !ts.isNumericLiteral(n.argumentExpression))
+        boundary(owner,n,"dispatch","computed property access");
+      if (ts.isPropertyAccessExpression(n)) {
+        const {ids,kind}=resolve(n.name);
+        if (!ids.length) boundary(owner,n,kind,"member access not resolved to a project declaration");
+      }
+      if ((ts.isForInStatement(n)||ts.isForOfStatement(n)) && !ts.isVariableDeclarationList(n.initializer)) {
+        effect(owner,n,"write","loop assignment");
+        const target=n.initializer;
+        const {ids}=resolve(ts.isPropertyAccessExpression(target)?target.name:target);
+        for (const id of ids) edge(owner,id,"writes",target);
+        if(!ts.isIdentifier(target)) boundary(owner,target,"state","indirect loop assignment");
+      }
+      if (ts.isIdentifier(n) && !(n.parent && n.parent.name===n && (declaration(n.parent) || ts.isParameter(n.parent) || ts.isBindingElement(n.parent) || ts.isImportSpecifier(n.parent) || ts.isImportClause(n.parent)))) {
+        const s=checker.getSymbolAtLocation(n);
+        // Local parameters are not cross-declaration dependencies.
+        if (!(s?.declarations?.length && s.declarations.every(ts.isParameter))) {
+          const {ids,kind}=resolveSymbol(s);
+          if (ids.length) for (const id of ids) edge(owner,id,"references",n);
+          else if (s?.declarations?.length && s.declarations.some(d=>sourceSet.has(d.getSourceFile()))) {
+            boundary(owner,n,kind,"unsupported project declaration");
+          }
+        }
+      }
+      ts.forEachChild(n,child=>visit(child,owner));
+    }
+    ts.forEachChild(sf,n=>visit(n,fileId(sf)));
+  }
+  const diagnostics=ts.getPreEmitDiagnostics(program).map(d=>({
+    category:ts.DiagnosticCategory[d.category],code:d.code,
+    ...(d.file ? {file:rel(d.file.fileName),start:d.start??0}:{}),
+    message:ts.flattenDiagnosticMessageText(d.messageText,"\n")
+  })).sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b)));
+  const normalizeOption = value => {
+    if (typeof value === "string" && path.isAbsolute(value)) return rel(value);
+    if (Array.isArray(value)) return value.map(normalizeOption);
+    if (value && typeof value === "object") return Object.fromEntries(
+      Object.entries(value).filter(([k])=>k!=="configFile").map(([k,v])=>[k,normalizeOption(v)]));
+    return value;
+  };
+  const inputs=program.getSourceFiles().map(sf=>({
+    file:rel(sf.fileName),kind:sourceSet.has(sf)?"source":"external",hash:digest(sf.text)
+  })).sort((a,b)=>cmp(a.file,b.file));
+  const configHash=hashObject({options:normalizeOption(parsed.options),
+    references:normalizeOption(parsed.projectReferences??[])});
+  const result={schema:"gs-code/graph-v1",compiler:ts.version,configHash,inputs,
+    nodes:[...nodes.values()].sort((a,b)=>cmp(a.id,b.id)),
+    edges:[...edges.values()].sort((a,b)=>cmp(edgeKey(a),edgeKey(b))),
+    effects:[...effects.values()].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b))),
+    boundaries:[...boundaries.values()].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b))),
+    diagnostics};
+  return result;
+}
+
+
+export const typescriptProvider={
+  descriptor:{
+    id:"typescript",version:"1",title:"TypeScript compiler",tool:"TypeScript Compiler API",
+    capabilities:[
+      {id:"source-graph",status:"experimental",description:"Compiler declarations, source spans, lexical identities and types."},
+      {id:"imports",status:"experimental",description:"Compiler-resolved import and export dependencies."},
+      {id:"calls",status:"partial",description:"Static signature resolution and explicit runtime dispatch boundaries."},
+      {id:"effects",status:"partial",description:"Syntactic state writes, await, throw, construction and deletion."}
+    ],
+    limitations:["No complete alias or interprocedural effect analysis.","Runtime, cross-service, database and UI behavior not proved."]
+  },
+  analyze
+};

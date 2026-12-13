@@ -1,10 +1,29 @@
-import {analyze,impact} from "./graph.mjs";
-const [command,config,...files]=process.argv.slice(2);
+import {readFileSync} from "node:fs";
+import {engine,analyze,impact} from "./graph.mjs";
+import {compare,context} from "./change.mjs";
+import {verifyBehavior} from "./behavior.mjs";
+const [command,input,...args]=process.argv.slice(2);
+const usage="Usage: gs-code providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | compare <before.json> <after.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
 try {
-  if (!config || !["analyze","impact"].includes(command) || (command==="impact" && !files.length)) {
-    throw new Error("Usage: node src/cli.mjs analyze <tsconfig> | impact <tsconfig> <relative-file> [...]");
-  }
-  const graph=analyze(config);
-  console.log(JSON.stringify(command==="analyze"?graph:impact(graph,files),null,2));
-  if (graph.diagnostics.some(d=>d.category==="Error")) process.exitCode=2;
-} catch(e) { console.error(e.message); process.exitCode=1; }
+  if(command==="--help"||command==="help"){console.log(usage);process.exit(0);}
+  if(command==="providers"&&!input){console.log(JSON.stringify(engine.listProviders(),null,2));process.exit(0);}
+  if (!input) throw new Error(usage);
+  let result,diagnostics=[];
+  const json=file=>JSON.parse(readFileSync(file,"utf8"));
+  if(command==="verify"&&args.length===4) {
+    result=verifyBehavior(json(input),...args.map(json));
+    if(result.status!=="passed") process.exitCode=3;
+  } else if(command==="compare"&&args.length===1) {
+    const before=JSON.parse(readFileSync(input,"utf8")),after=JSON.parse(readFileSync(args[0],"utf8"));
+    result=compare(before,after);diagnostics=result.candidateErrors;
+  } else if(["analyze","impact","context"].includes(command)) {
+    if(command==="analyze"&&args.length!==0 || command==="impact"&&!args.length ||
+       command==="context"&&(args.length<1||args.length>3)) throw new Error(usage);
+    const graph=analyze(input);
+    diagnostics=graph.diagnostics;
+    result=command==="analyze"?graph:command==="impact"?impact(graph,args):
+      context(graph,args[0],args[1]===undefined?undefined:Number(args[1]),args[2]===undefined?undefined:Number(args[2]));
+  } else throw new Error(usage);
+  console.log(JSON.stringify(result,null,2));
+  if(diagnostics.some(d=>d.category==="Error")) process.exitCode=2;
+} catch(e) {console.error(e.message);process.exitCode=1;}

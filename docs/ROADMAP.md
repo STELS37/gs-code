@@ -1,5 +1,7 @@
 # Development roadmap
 
+The [generated implementation reference](generated/index.md) is the live capability inventory; this document states long-term goals.
+
 ## North star
 
 Reduce unintended regressions and increase first-pass correct delivery for AI-assisted changes. Token consumption is a secondary metric. Compare equivalent tasks and acceptance criteria against the same baseline agent, model and budget. Use held-out cases and independent oracles; report unknowns rather than claiming perfect verification.
@@ -15,7 +17,7 @@ Reduce unintended regressions and increase first-pass correct delivery for AI-as
 
 ## First experiment
 
-A small open financial-domain example, without production data. Include transitive ledger dependencies, idempotency and transaction invariants, authorization, concurrency and a UI. For each change request, independently assess intended behavior and preserved behavior. Track first-pass acceptance, regressions, escaped critical defects, time to verified result, impact recall/precision, test selection cost and token usage. The current fixture is only the initial graph case, not a full financial service.
+A small open financial-domain example, without production data. Include transitive ledger dependencies, idempotency and transaction invariants, authorization, concurrency and a UI. For each change request, independently assess intended behavior and preserved behavior. Track first-pass acceptance, regressions, escaped critical defects, time to verified result, impact recall/precision, test selection cost and token usage. The examples are isolated experiments rather than a full financial service.
 
 ## Work ordering
 

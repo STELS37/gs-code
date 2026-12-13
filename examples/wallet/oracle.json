@@ -1,0 +1,35 @@
+{
+  "schema": "gs-code/oracle-v1",
+  "scenarios": [
+    {
+      "id": "debit-positive",
+      "before": {
+        "kind": "return",
+        "value": 70
+      }
+    },
+    {
+      "id": "reject-overdraw",
+      "before": {
+        "kind": "throw",
+        "name": "Error",
+        "message": "invalid debit"
+      }
+    },
+    {
+      "id": "reject-negative-amount",
+      "before": {
+        "kind": "throw",
+        "name": "Error",
+        "message": "invalid debit"
+      }
+    },
+    {
+      "id": "preview-reflects-transfer",
+      "before": {
+        "kind": "return",
+        "value": "70"
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "gs-code/project-v1",
+  "provider": "python",
+  "target": ".",
+  "options": {
+    "files": [
+      "ledger.py",
+      "transfer.py",
+      "view.py"
+    ]
+  },
+  "documentation": {
+    "title": "Wallet (Python)",
+    "impact": [
+      "ledger.py"
+    ]
+  }
+}
