@@ -1,0 +1,19 @@
+{
+  "name": "gs-code",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GlobalSystem Code: code-derived semantic integrity engine for AI-assisted software development",
+  "scripts": {
+    "test": "node --test",
+    "docs": "node scripts/generate-docs.mjs",
+    "analyze": "node src/cli.mjs analyze",
+    "impact": "node src/cli.mjs impact"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "typescript": "5.9.3"
+  }
+}
