@@ -6,15 +6,11 @@ import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,nativeEqual,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {lexNative} from "./native-lexer.mjs";
+import {nativeInfix,nativePrefix,nativeConditional} from "./native-syntax.mjs";
 import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,everyNativeGraph,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema,nativeFunctionObject,nativeFunctionIndex,nativeProgramRoot,isNativeProgramGraph,importNativeProgramGraph} from "./native-program-codec.mjs";
 
 const reserved=new Set(["fn","int","bool","text","requires","ensures","true","false","result",...Object.keys(nativePrimitives),...Object.keys(iterationPrimitives)]);
-const binary={
-  "||":[1,"or"],"&&":[2,"and"],"==":[3,"eq"],"!=":[3,"ne"],
-  "<":[4,"lt"],"<=":[4,"lte"],">":[4,"gt"],">=":[4,"gte"],
-  "+":[5,"add"],"-":[5,"sub"],"*":[6,"mul"]
-};
 const types=new Set(nativeTypes);
 const int=(value)=>({op:"literal",type:"int",value:BigInt(value).toString()});
 const bool=(value)=>({op:"literal",type:"bool",value});
@@ -71,7 +67,9 @@ function nativeParser(source,variableName){
     if(depth>384)fail("source expression nesting exceeds 384",ts[Math.min(i,ts.length-1)].pos);
     const token=take(),s=token.s;let left;
     if(s==="("){left=expr(env,0,depth+1,allowCalls);need(")");}
-    else if(s==="!"||s==="-")left=checked(s==="!"?"not":"neg",[expr(env,7,depth+1,allowCalls)],token.pos);
+    else if(Object.hasOwn(nativePrefix,s)){
+      const rule=nativePrefix[s];left=checked(rule.op,[expr(env,rule.right,depth+1,allowCalls)],token.pos);
+    }
     else if(/^\d+$/.test(s))left=int(s);
     else if(s.startsWith('"'))left=text(token.value);
     else if(s==="int"&&peek()==="("){
@@ -111,13 +109,14 @@ function nativeParser(source,variableName){
     }
     else if(env.has(s))left={op:"var",type:env.get(s),name:variableName?variableName(s):s};
     else fail("unknown expression or variable "+JSON.stringify(s),token.pos);
-    while(Object.hasOwn(binary,peek())&&binary[peek()][0]>=min){
-      const t=take(),[p,op]=binary[t.s];
-      left=checked(op,[left,expr(env,p+1,depth+1,allowCalls)],t.pos);
+    while(Object.hasOwn(nativeInfix,peek())&&nativeInfix[peek()].left>=min){
+      const t=take(),rule=nativeInfix[t.s];
+      left=checked(rule.op,[left,expr(env,rule.right,depth+1,allowCalls)],t.pos);
     }
-    if(min===0&&match("?")){
-      const yes=expr(env,0,depth+1,allowCalls);need(":");
-      left=checked("if",[left,yes,expr(env,0,depth+1,allowCalls)],token.pos);
+    const conditional=nativeConditional;
+    if(min<=conditional.left&&match(conditional.token)){
+      const yes=expr(env,conditional.right,depth+1,allowCalls);need(conditional.delimiter);
+      left=checked(conditional.op,[left,yes,expr(env,conditional.right,depth+1,allowCalls)],token.pos);
     }
     return left;
   }

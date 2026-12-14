@@ -1,55 +1,84 @@
-// The generated GS lexical policy is the source of character classification
-// and maximal-munch two-unit operators. Cache the finite character domain;
-// the host driver only manages offsets, token boundaries and JSON escapes.
+// Execute the GS-owned lexical transducer using compact derived tables.
+// The host handles UTF-16 access, token allocation and JSON decoding only.
 import {nativeFunctions as kernel} from "./generated/native-lexical.mjs";
-const classes=new Uint8Array(65536),pairs=new Uint8Array(128*128);
-for(let c=0;c<128;c++)classes[c]=Number(kernel.lexical_class(BigInt(c)))+1;
-function kind(c){
-  if(!Number.isInteger(c))return 0;
-  if(!classes[c])classes[c]=Number(kernel.lexical_class(BigInt(c)))+1;
-  return classes[c]-1;
+// Two four-bit memo fields per UTF-16 unit: symbol and initial mode.
+const units=new Uint8Array(65536);
+const starts=new Uint8Array(128*129);
+for(let c=0;c<128;c++){
+  units[c]=(Number(kernel.lexical_symbol(BigInt(c)))+1)|((Number(kernel.lexical_prefix(BigInt(c)))+1)<<4);
 }
-function pair(a,b){
-  if(!(a>=0&&a<128&&b>=0&&b<128))return false;
-  const key=a*128+b;
-  if(!pairs[key])pairs[key]=kernel.lexical_pair(BigInt(a),BigInt(b))?2:1;
-  return pairs[key]===2;
+const eof=Number(kernel.lexical_symbol(-1n)),symbolCount=eof+1;
+const width=new Uint8Array(8),output=new Uint8Array(8),span=Array(8);
+const follow=Uint8Array.from({length:symbolCount},(_,k)=>Number(kernel.lexical_follow(BigInt(k))));
+for(let mode=1;mode<width.length;mode++){
+  const m=BigInt(mode);
+  width[mode]=Number(kernel.lexical_width(m));output[mode]=Number(kernel.lexical_output(m));
+  const rules=Uint8Array.from({length:symbolCount},(_,k)=>Number(kernel.lexical_span(m,BigInt(k))));
+  if(rules.some(Boolean)){
+    // Specialize a row that consumes every code unit except one singleton
+    // and EOF. Its semantics come entirely from the native transition table.
+    const stop=rules.findIndex((a,k)=>k!==eof&&a===0);
+    const bulk=stop>=0&&rules.every((a,k)=>a===(k===stop||k===eof?0:1))
+      ?Number(kernel.lexical_singleton(BigInt(stop))):-1;
+    span[mode]={
+      rules,ascii:Uint8Array.from({length:128},(_,c)=>rules[(units[c]&15)-1]),
+      simple:rules.every(a=>a<=1),delimiter:bulk<0?null:String.fromCharCode(bulk)
+    };
+  }
+}
+function symbol(c){
+  if(Number.isNaN(c))return eof;
+  let k=units[c]&15;
+  if(!k){k=Number(kernel.lexical_symbol(BigInt(c)))+1;units[c]|=k;}
+  return k-1;
+}
+function prefix(c){
+  const k=Number(kernel.lexical_prefix(BigInt(c)))+1;
+  units[c]|=k<<4;return k-1;
+}
+function startMode(a,b){
+  if(a<128&&(b<128||Number.isNaN(b))){
+    const key=a*129+(Number.isNaN(b)?128:b);
+    if(!starts[key])starts[key]=Number(kernel.lexical_start(BigInt(a),Number.isNaN(b)?-1n:BigInt(b)))+1;
+    return starts[key]-1;
+  }
+  return Number(kernel.lexical_start(BigInt(a),Number.isNaN(b)?-1n:BigInt(b)));
 }
 export function lexNative(source){
   const tokens=[],n=source.length;
-  const code=i=>source.charCodeAt(i);
   const fail=(message,i)=>{throw new Error("GS "+message+" at offset "+i);};
   for(let i=0;i<n;){
-    const start=i,c=code(i),k=kind(c);
-    if(k===1){while(kind(code(++i))===1);continue;}
-    if(c===47&&code(i+1)===47){
-      const end=source.indexOf("\n",i+2);i=end<0?n:end;continue;
-    }
-    if(c===34){
-      i++;let closed=false;
-      while(i<n){
-        const x=code(i++);
-        if(x===34){closed=true;break;}
-        if(x===92)i++;
+    const start=i,c=source.charCodeAt(i);
+    let mode=(units[c]>>4)-1;
+    if(mode<0)mode=prefix(c);
+    if(mode===8)mode=startMode(c,source.charCodeAt(i+1));
+    if(!mode)fail("unexpected character",i);
+    i+=width[mode];
+    const row=span[mode];
+    if(row){
+      const {rules,ascii,simple,delimiter}=row;
+      if(delimiter!==null){
+        const end=source.indexOf(delimiter,i);i=end<0?n:end;
+      }else if(simple){
+        for(let c=source.charCodeAt(i);ascii[c]??rules[symbol(c)];c=source.charCodeAt(++i));
+      }else for(;;){
+        const c=source.charCodeAt(i);
+        let action=ascii[c]??rules[symbol(c)];
+        if(action===1){i++;continue;}
+        if(action===4)action=follow[symbol(source.charCodeAt(i+1))];
+        if(action===0)break;
+        if(action===5)fail("unterminated text literal",start);
+        if(action===3){i++;break;}
+        i+=action;
       }
-      if(!closed)fail("unterminated text literal",start);
-      const s=source.slice(start,i);let value;
-      try{value=JSON.parse(s);}catch{fail("invalid text literal",start);}
-      tokens.push({s,pos:start,value});continue;
     }
-    if(k===2){
-      i++;
-      for(;;){
-        const next=kind(code(i));
-        if(next===2||next===3){i++;continue;}
-        if(code(i)===46&&kind(code(i+1))===2){i+=2;continue;}
-        break;
-      }
-    }else if(k===3){while(kind(code(++i))===3);}
-    else if(pair(c,code(i+1)))i+=2;
-    else if(k===4)i++;
-    else fail("unexpected character",i);
-    tokens.push({s:source.slice(start,i),pos:start});
+    const emit=output[mode];
+    if(!emit)continue;
+    const s=source.slice(start,i);
+    if(emit===2){
+      let value;try{value=JSON.parse(s);}catch{fail("invalid text literal",start);}
+      tokens.push({s,pos:start,value});
+    }else tokens.push({s,pos:start});
   }
   tokens.push({s:"",pos:n});return tokens;
 }

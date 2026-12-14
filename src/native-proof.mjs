@@ -485,11 +485,15 @@ function present(fn,p,result,functions){
   }
   return out;
 }
-function constructClosedTextProof(p,functions){
+// Closed immutable collection and text terms have exactly one valuation.
+// Exact execution checks the whole contract without a symbolic sequence theory.
+function constructClosedValueProof(p,functions){
   const fn={...p.execution,ensures:p.ensures};
-  if(fn.parameters.length||p.hasCalls||!fn.ensures.length||
-    ![...fn.requires,fn.body,...fn.ensures].some(usesText))return;
-  const env=new Map(),base={postconditions:fn.ensures.length,proofMethod:"closed-text-evaluation",proofBackend:"native"};
+  if(fn.parameters.length||p.hasCalls||!fn.ensures.length)return;
+  const terms=[...fn.requires,fn.body,...fn.ensures];
+  const hasText=terms.some(usesText);
+  if(!hasText&&!terms.some(e=>anyExpression(e,n=>n.type==="ints")))return;
+  const env=new Map(),base={postconditions:fn.ensures.length,proofMethod:hasText?"closed-text-evaluation":"closed-collection-evaluation",proofBackend:"native"};
   if(!fn.requires.every(e=>evaluateNative(e,env)))return {...base,status:"unreachable",reason:"Preconditions admit no input"};
   const result=evaluateNative(fn.body,env),post=new Map([["result",result]]);
   if(fn.ensures.every(e=>evaluateNative(e,post)))return {...base,status:"proven"};
@@ -2020,7 +2024,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
         if(!p.ensures.length&&!p.hasCalls)result={postconditions:0,status:"unchecked",reason:"No declared postcondition"};
         else{
           if(solver!=="z3"){
-            result=constructPureProof(p)??constructCollectionProof(p,fn,prepared,established)??constructClosedTextProof(p,prepared.byExecution);
+            result=constructPureProof(p)??constructCollectionProof(p,fn,prepared,established)??constructClosedValueProof(p,prepared.byExecution);
             if(result)constructionChecked++;
             else{
               nativeChecked++;

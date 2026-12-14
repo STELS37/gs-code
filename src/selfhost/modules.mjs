@@ -3,5 +3,6 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/types.gs",output:"generated/native-types.mjs"}),
   Object.freeze({source:"selfhost/linear.gs",output:"generated/native-linear.mjs"}),
   Object.freeze({source:"selfhost/lexical.gs",output:"generated/native-lexical.mjs"}),
+  Object.freeze({source:"selfhost/syntax.gs",output:"generated/native-syntax.mjs"}),
   Object.freeze({source:"selfhost/optimization.gs",output:"generated/native-optimization.mjs"})
 ]);
