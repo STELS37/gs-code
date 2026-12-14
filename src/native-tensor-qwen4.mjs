@@ -5,7 +5,7 @@ import {bindNativeGGUFMoE} from "./native-tensor-moe-gguf.mjs";
 import {bindNativeGGUFQwen4Wide} from "./native-tensor-qwen4-wide.mjs";
 import {bindNativeGGUFQwen4QSA} from "./native-tensor-qwen4-qsa.mjs";
 import {joinNativeTensorRows as joinRows} from "./native-tensor-numeric.mjs";
-import {createNativeLanguageDispatcher} from "./native-language-dispatch.mjs";
+import {createNativeLanguageDispatcher,planNativeLanguageSharedPrefixes} from "./native-language-dispatch.mjs";
 import {createNativeLanguageCheckpointCache} from "./native-language-checkpoint.mjs";
 import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
 import {createNativePipelineFeedback} from "./native-pipeline-feedback.mjs";
@@ -96,20 +96,32 @@ export function openNativeGGUFQwen4(path,options={}){
         component=layerSet.has(layer)?"recurrent":"attention",before=cache.describe();
       // All component checkpoints are private until every result succeeds.
       let offset=0;
-      const staged=requests.map(({block,residual,tokens,expectedRevision})=>{
+      const staged=[];
+      for(const {block,residual,tokens,expectedRevision,parent=null} of requests){
         const handle=blocks.get(block);
         if(!handle||handle.layer!==layer)fail("incompatible block batch");
+        if(parent!==null&&(!Number.isSafeInteger(parent)||parent<0||parent>=staged.length))fail("invalid block parent");
         const stage=handle.stage(residual,tokens,expectedRevision),start=offset;offset+=stage.rows;
-        return {...stage,start,residual,tokens};
-      });
-      const p=staged.map(s=>s.ple?.step(s.residual,s.tokens,{backend})),
+        if(parent!==null){
+          stage.length=staged[parent].length+staged[parent].rows;
+          if(stage.length+stage.rows>maxSequenceLength)fail("block parent context length exceeded");
+        }
+        staged.push(Object.assign(stage,{start,residual,tokens,parent}));
+      }
+      // The PLE history is causal; fork the already completed parent
+      // before applying a child segment. The expensive layer-wide
+      // hyperconnection and expert projections still see all unique rows.
+      const p=staged.map(s=>{
+        if(s.parent!==null&&s.ple)s.ple=staged[s.parent].ple.fork();
+        return s.ple?.step(s.residual,s.tokens,{backend});
+      }),
         x=joinRows(staged.map((s,i)=>p[i]?.data??s.residual)),
         mix=wide.mix(layer,"attn",x,{backend}),
-        attentionInputs=staged.map(s=>({rec:s.rec,hidden:mix.data.subarray(s.start*h,(s.start+s.rows)*h)})),
+        attentionInputs=staged.map(s=>({rec:s.rec,parent:s.parent,hidden:mix.data.subarray(s.start*h,(s.start+s.rows)*h)})),
         recurrentBatch=component==="recurrent"&&staged.length>1?
-          stepNativeTensorRecurrentBatch(attentionInputs.map(({rec,hidden})=>({session:handles.get(rec).session,hidden})),bindings(layer),{backend}):null,
+          stepNativeTensorRecurrentBatch(attentionInputs.map(({rec,hidden,parent})=>({session:handles.get(rec).session,hidden,parent})),bindings(layer),{backend}):null,
         attentionBatch=component==="attention"&&staged.length>1?
-          qsa.stepBatch(layer,attentionInputs.map(({rec,hidden})=>({session:rec,hidden})),{backend}):null,
+          qsa.stepBatch(layer,attentionInputs.map(({rec,hidden,parent})=>({session:rec,hidden,parent})),{backend}):null,
         a=recurrentBatch?.results??attentionBatch?.results??attentionInputs.map(({rec,hidden})=>rec.step(hidden,{backend})),
         afterAttention=wide.combine(x,recurrentBatch?.data??attentionBatch?.data??joinRows(a.map(r=>r.data)),mix.injection),
         mixFFN=wide.mix(layer,"ffn",afterAttention,{backend}),
@@ -159,8 +171,9 @@ export function openNativeGGUFQwen4(path,options={}){
           !(Array.isArray(tokens)||tokens instanceof Uint32Array)||tokens.length!==m||
           !tokens.every(t=>Number.isSafeInteger(t)&&t>=0&&t<geometry.vocabSize))fail("invalid block input");
         const stagedRec=rec.fork(),stagedPLE=ple?.fork()??null,prior=revision;
-        return {rec:stagedRec,ple:stagedPLE,rows:m,length,revision:prior,ensure:()=>checkRevision(prior),
-          commit(){rec=stagedRec;ple=stagedPLE;length+=m;revision++;}};
+        const stage={rec:stagedRec,ple:stagedPLE,rows:m,length,revision:prior,ensure:()=>checkRevision(prior),
+          commit(){rec=stage.rec;ple=stage.ple;length=stage.length+m;revision++;}};
+        return stage;
       }
       blocks.set(api,{layer,snapshot:()=>({rec,ple,length}),stage});return api;
     }
@@ -191,19 +204,28 @@ export function openNativeGGUFQwen4(path,options={}){
       }
       return costGeometries.get(key);
     }
-    const prefixes=new WeakMap();
+    const prefixes=new WeakMap(),emptyLanguageRoot=Object.freeze({});
     const recurrentPrefixLength=recurrentLayers.findIndex(v=>!v)<0?layerCount:recurrentLayers.findIndex(v=>!v);
-    function makePrefix(count,states=Array.from({length:count},(_,l)=>makeBlock(l)),length=0,language=false){
+    function makePrefix(count,states=Array.from({length:count},(_,l)=>makeBlock(l)),length=0,language=false,
+        root=length===0&&language?emptyLanguageRoot:Object.freeze({})){
       let revision=0;
       const checkRevision=expected=>{check();if(expected!==undefined&&expected!==revision)fail("stale revision");};
       const describe=()=>({schema:language?"gs-code/native-qwen4-language-session-v1":"gs-code/native-qwen4-recurrent-prefix-v1",layerCount:count,length,revision,
         layers:states.map(s=>s.describe())});
-      function stageBatch(tokens,expectedRevision){
+      function prepareBatch(tokens,expectedRevision){
         checkRevision(expectedRevision);
         if(!(Array.isArray(tokens)||tokens instanceof Uint32Array)||!tokens.length||length+tokens.length>maxSequenceLength)fail("invalid token batch");
-        const prior=revision,ids=Array.from(tokens),embedding=wide.embed(ids),staged=states.map(s=>s.fork());
-        return {staged,tokens:ids,embedding,length:length+ids.length,revision:prior+1,
-          ensure:()=>checkRevision(prior),commit(){states=staged;length+=ids.length;revision++;}};
+        const prior=revision,ids=Array.from(tokens),vocab=wide.describe().vocabSize;
+        if(!ids.every(t=>Number.isSafeInteger(t)&&t>=0&&t<vocab))fail("invalid token IDs");
+        const endLength=length+ids.length,independentRoot=Object.freeze({});
+        return {base:states,root,tokens:ids,length:endLength,revision:prior+1,
+          ensure:()=>checkRevision(prior),commit(staged,nextRoot=independentRoot){
+            states=staged;length=endLength;root=nextRoot;revision++;
+          }};
+      }
+      function stageBatch(tokens,expectedRevision){
+        const request=prepareBatch(tokens,expectedRevision),embedding=wide.embed(request.tokens),staged=request.base.map(s=>s.fork());
+        return {...request,staged,embedding,commit(){request.commit(staged);}};
       }
       function* evaluate(tokens,{backend="auto",groupTokens=true,expectedRevision,logits="last",tileColumns=8192}={}){
           if(language&&!["last","all"].includes(logits))fail("invalid logits selection");
@@ -238,11 +260,11 @@ export function openNativeGGUFQwen4(path,options={}){
       }
       const api=Object.freeze({
         describe,
-        fork({expectedRevision}={}){checkRevision(expectedRevision);return makePrefix(count,states.map(s=>s.fork()),length,language);},
+        fork({expectedRevision}={}){checkRevision(expectedRevision);return makePrefix(count,states.map(s=>s.fork()),length,language,root);},
         restore(other,{expectedRevision}={}){
           checkRevision(expectedRevision);const saved=prefixes.get(other);
           if(!saved||saved.count!==count||saved.language!==language)fail("incompatible prefix checkpoint");
-          const s=saved.snapshot();states=s.states.map(x=>x.fork());length=s.length;revision++;return describe();
+          const s=saved.snapshot();states=s.states.map(x=>x.fork());length=s.length;root=s.root;revision++;return describe();
         },
         exportState(){check();return {...describe(),layers:states.map(s=>s.exportState())};},
         step(tokens,options){
@@ -270,23 +292,28 @@ export function openNativeGGUFQwen4(path,options={}){
             return stream(ids,{...execution,prefetchBytes,prefetchDepth,prefetchRequests});
           });
         }
-      });prefixes.set(api,{count,language,snapshot:()=>({states,length}),stageBatch});return api;
+      });prefixes.set(api,{count,language,snapshot:()=>({states,length,root}),stageBatch,prepareBatch});return api;
     }
     // Layer-major execution for independent causal sequences. The mixed
     // and expert projections see all rows together; no recurrent, PLE or
     // attention history crosses a request boundary. Commit the entire
     // wave only after the final classifier and all revision checks succeed.
-    function stepBatch(requests,{backend="auto",groupTokens=true,logits="last",tileColumns=8192}={}){
+    function stepBatch(requests,{backend="auto",groupTokens=true,logits="last",tileColumns=8192,sharePrefixes=true}={}){
       pipelineFeedback.invalidate();
       requireWide();
       if(!Array.isArray(requests)||!requests.length||!["last","all"].includes(logits))fail("invalid language batch");
       const seen=new Set(),before=cache.describe(),started=performance.now(),geometry=wide.describe(),width=geometry.width;
-      const staged=Array.from(requests,request=>{
+      if(typeof sharePrefixes!=="boolean")fail("invalid shared prefix selection");
+      const prepared=Array.from(requests,request=>{
         const session=request?.session,handle=prefixes.get(session);
         if(!handle||!handle.language||seen.has(session))fail("invalid or duplicate batch session");
-        seen.add(session);
-        const s=handle.stageBatch(request.tokens,request.expectedRevision);
-        return {...s,data:s.embedding.data,perLayer:[]};
+        seen.add(session);return handle.prepareBatch(request.tokens,request.expectedRevision);
+      });
+      const plan=sharePrefixes&&prepared.length>1?planNativeLanguageSharedPrefixes(prepared):undefined;
+      if(plan?.eliminatedRows)return executeSharedBatch(prepared,plan,{backend,groupTokens,logits,tileColumns},before,started,geometry);
+      const staged=prepared.map(s=>{
+        const staged=s.base.map(b=>b.fork()),embedding=wide.embed(s.tokens);
+        return {...s,staged,data:embedding.data,perLayer:[],commit(){s.commit(staged);}};
       });
       const layers=[];
       for(let layer=0;layer<layerCount;layer++){
@@ -311,6 +338,65 @@ export function openNativeGGUFQwen4(path,options={}){
         layers,head:{mixer:mixed.metrics,classifier:projection.metrics},placement:placement(before,after),
         residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes,wallMs:performance.now()-started};
       for(const s of staged)s.commit();
+      return {schema:"gs-code/native-qwen4-language-batch-v1",results,metrics};
+    }
+    // Layer-major causal forest: one physical row per distinct path,
+    // one classifier projection per demanded row, one state publication
+    // per logical request. No intermediate checkpoint is published.
+    function executeSharedBatch(prepared,plan,{backend,groupTokens,logits,tileColumns},before,started,geometry){
+      const {segments,paths,terminal,logicalRows,evaluatedRows,eliminatedRows}=plan,
+        width=geometry.width,vocab=geometry.vocabSize,ids=new Uint32Array(evaluatedRows);
+      for(const s of segments)ids.set(s.tokens,s.offset);
+      const embedding=wide.embed(ids).data,
+        work=segments.map(s=>({...s,data:embedding.subarray(s.offset*width,(s.offset+s.tokens.length)*width)})),
+        endpoints=new Map([...terminal].map(i=>[i,{states:[],root:Object.freeze({})}])),
+        perRequest=prepared.map(()=>[]),layers=[];
+      for(let layer=0;layer<layerCount;layer++){
+        const batch=work.map(s=>({block:prepared[s.rootIndex].base[layer].fork(),residual:s.data,tokens:s.tokens,parent:s.parent})),
+          r=executeBlocks(layer,batch,{backend,groupTokens});
+        for(const [i,s] of work.entries()){
+          s.data=r.results[i].data;
+          if(endpoints.has(i))endpoints.get(i).states.push(batch[i].block);
+        }
+        for(const [i,path] of paths.entries()){
+          const parts=path.map(j=>r.results[j]),k=parts[0].routing.shape[1],rows=prepared[i].tokens.length,
+            routeIds=new parts[0].routing.ids.constructor(rows*k),weights=new Float32Array(rows*k);
+          let offset=0;
+          for(const p of parts){routeIds.set(p.routing.ids,offset);weights.set(p.routing.weights,offset);offset+=p.routing.ids.length;}
+          perRequest[i].push({layer,routing:{ids:routeIds,weights,shape:[rows,k]},
+            metrics:{tokens:rows,sharedPrefix:true,segmentIndices:path.slice(),segments:parts.map(p=>structuredClone(p.metrics))}});
+        }
+        layers.push({layer,...r.metrics});
+      }
+      // A shorter request can end on an internal node; include its
+      // last row in the classifier demand without duplicating ancestors.
+      const selectedIndices=logits==="all"?work.map((_,i)=>i):[...terminal],
+        outputOffsets=new Map();
+      let headRows=0;
+      const selected=joinRows(selectedIndices.map(i=>{
+        const s=work[i],data=logits==="all"?s.data:s.data.subarray(s.data.length-width);
+        outputOffsets.set(i,headRows);headRows+=data.length/width;return data;
+      })),mixed=wide.mix(null,"head",selected,{backend}),projection=wide.projectLogits(mixed.data,{backend,tileColumns});
+      const results=prepared.map((s,i)=>{
+        const path=paths[i],rows=logits==="last"?1:s.tokens.length,data=new Float32Array(rows*vocab);
+        let offset=0;
+        for(const j of logits==="last"?path.slice(-1):path){
+          const start=outputOffsets.get(j)*vocab,n=(logits==="last"?1:work[j].tokens.length)*vocab;
+          data.set(projection.data.subarray(start,start+n),offset);offset+=n;
+        }
+        return {schema:"gs-code/native-qwen4-language-step-v1",length:s.length,revision:s.revision,layerCount,shape:[rows,vocab],data,
+          metrics:{tokens:s.tokens.length,perLayer:perRequest[i],sharedPrefix:true}};
+      });
+      const after=cache.describe(),metrics={requests:prepared.length,tokens:logicalRows,evaluatedTokens:evaluatedRows,
+        prefixSharing:{schema:"gs-code/native-language-prefix-wave-v1",logicalRows,evaluatedRows,eliminatedRows,
+          eliminatedLayerRows:eliminatedRows*layerCount,rootGroups:plan.rootGroups,segments:segments.length,uniqueEndpoints:terminal.size,
+          logicalOutputRows:logits==="all"?logicalRows:prepared.length,evaluatedOutputRows:headRows},
+        layers,head:{mixer:mixed.metrics,classifier:projection.metrics},placement:placement(before,after),
+        residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes,wallMs:performance.now()-started};
+      // Verify all original revisions before any publication. All
+      // tensors, output copies and terminal state arrays already exist.
+      check();for(const s of prepared)s.ensure();
+      for(const [i,s] of prepared.entries()){const endpoint=endpoints.get(paths[i].at(-1));s.commit(endpoint.states,endpoint.root);}
       return {schema:"gs-code/native-qwen4-language-batch-v1",results,metrics};
     }
     function languageSession(){

@@ -230,18 +230,23 @@ export function stepNativeTensorQSABatch(requests,bindings,{backend="auto"}={}){
   modelState(model);
   const c=model.config,h=c.hiddenSize,seen=new Set();
   let rows=0;
-  const entries=Array.from(requests,request=>{
+  const entries=[];
+  for(const request of requests){
     const handle=request?.session,saved=sessions.get(handle),s=saved?.state,m=request?.hidden?.length/h;
     if(!saved||saved.model!==model||seen.has(handle))fail("incompatible or duplicate QSA session");
     if(request.expectedRevision!==undefined&&request.expectedRevision!==s.revision)fail("stale revision");
-    const prior=s.current,revision=s.revision,start=rows;
-    if(!positive(m)||!Number.isSafeInteger((prior.length+m)*c.kWidth*4)||!Number.isSafeInteger((rows+m)*2*c.qWidth*4))fail("invalid token count");
+    const prior=s.current,revision=s.revision,start=rows,parent=request.parent??null;
+    if(parent!==null&&(!Number.isSafeInteger(parent)||parent<0||parent>=entries.length))fail("invalid QSA parent");
+    const ancestor=parent===null?null:entries[parent],root=ancestor?.root??prior;
+    if(root!==prior&&!(root.length===0&&prior.length===0&&root.identity===null&&prior.identity===null))fail("incompatible QSA parent state");
+    const length=ancestor?ancestor.length+ancestor.m:prior.length;
+    if(!positive(m)||!Number.isSafeInteger((length+m)*c.kWidth*4)||!Number.isSafeInteger((rows+m)*2*c.qWidth*4))fail("invalid token count");
     seen.add(handle);rows+=m;
-    return {s,prior,revision,start,m,x:finiteArray(request.hidden,m*h,"hidden")};
-  });
+    entries.push({s,prior,revision,start,m,length,parent,root,x:finiteArray(request.hidden,m*h,"hidden")});
+  }
   const {p,norms,identity}=bind(model,bindings);
   for(const e of entries)if(e.prior.identity!==null&&e.prior.identity!==identity)fail("state belongs to different parameters");
-  const x=joinNativeTensorRows(entries.map(e=>e.x)),scored=entries.filter(e=>e.prior.length+e.m>c.budget),
+  const x=joinNativeTensorRows(entries.map(e=>e.x)),scored=entries.filter(e=>e.length+e.m>c.budget),
     scoreRows=scored.reduce((n,e)=>n+e.m,0),allScore=scoreRows===rows,
     {pre,post}=graphSet(model,rows,allScore),params=Object.fromEntries(["qGate","k","v","indexK",...(allScore?["indexQ"]:[])].map(n=>[n,p[n]])),
     projected=prepareNativeTensorExecution(pre,params,{backend}).run({x}),
@@ -254,11 +259,13 @@ export function stepNativeTensorQSABatch(requests,bindings,{backend="auto"}={}){
     iq=allScore?projected.outputs.indexQueries.data:queries?.outputs.result.data;
   if(![qg,k,v,raw,...(iq?[iq]:[])].every(a=>a.every(Number.isFinite)))fail("nonfinite projection");
   let at=0;for(const e of scored){e.iq=iq.subarray(at*c.iqWidth,(at+e.m)*c.iqWidth);at+=e.m;}
-  const next=entries.map(e=>{
-    const end=e.start+e.m,view=(a,width)=>a?.subarray(e.start*width,end*width);
-    return transition(model,e.m,{qg:view(qg,2*c.qWidth),k:view(k,c.kWidth),v:view(v,c.vWidth),
-      raw:view(raw,c.indexWidth),iq:e.iq},e.prior,norms,view(gate,c.qWidth),backend);
-  });
+  const next=[];
+  for(const e of entries){
+    const end=e.start+e.m,view=(a,width)=>a?.subarray(e.start*width,end*width),
+      prior=e.parent===null?e.prior:next[e.parent];
+    next.push(transition(model,e.m,{qg:view(qg,2*c.qWidth),k:view(k,c.kWidth),v:view(v,c.vWidth),
+      raw:view(raw,c.indexWidth),iq:e.iq},prior,norms,view(gate,c.qWidth),backend));
+  }
   const context=joinNativeTensorRows(next.map(r=>r.context)),
     result=prepareNativeTensorExecution(post,{out:p.out},{backend}).run({context,gate}),data=result.outputs.result.data;
   if(!data.every(Number.isFinite))fail("nonfinite attention output");

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createNativeLanguageDispatcher} from "../src/native-language-dispatch.mjs";
+import {createNativeLanguageDispatcher,planNativeLanguageSharedPrefixes} from "../src/native-language-dispatch.mjs";
 
 function fixture(options={}){
   const config={vocabSize:8,maxSequenceLength:64},state=new WeakMap(),calls=[];
@@ -93,4 +93,29 @@ test("generation shares waves through the existing greedy driver and handles une
     assert.equal(d.describe().waves,4);assert.equal(d.describe().sourceReadBytes,400);
     assert.deepEqual(calls.map(c=>c.requests.length),[2,2,1,1]);
   }finally{d.close();}
+});
+
+test("compressed causal forest shares only prefixes with an identical proven root",()=>{
+  const a={},b={},requests=[[a,[1,2,3]],[a,[1,2,4]],[a,[1,2]],[a,[1,2,3]],[b,[1,2,3]]].map(([root,tokens])=>({root,tokens})),
+    plan=planNativeLanguageSharedPrefixes(requests);
+  assert.equal(plan.logicalRows,14);assert.equal(plan.evaluatedRows,7);assert.equal(plan.eliminatedRows,7);
+  assert.equal(plan.terminal.size,4);assert.equal(plan.rootGroups,2);
+  for(const [i,path] of plan.paths.entries()){
+    assert.deepEqual(path.flatMap(j=>plan.segments[j].tokens),requests[i].tokens);
+    for(const [k,j] of path.entries()){
+      assert.equal(plan.segments[j].parent,k?path[k-1]:null);
+      assert.equal(requests[plan.segments[j].rootIndex].root,requests[i].root);
+    }
+  }
+  let seed=12345;
+  for(let trial=0;trial<128;trial++){
+    const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;};
+    const rs=Array.from({length:1+random(12)},()=>({root:random(3),tokens:Array.from({length:1+random(20)},()=>random(4))})),
+      unique=new Set();
+    for(const r of rs)for(let i=1;i<=r.tokens.length;i++)unique.add(JSON.stringify([r.root,r.tokens.slice(0,i)]));
+    const p=planNativeLanguageSharedPrefixes(rs);
+    assert.equal(p.evaluatedRows,unique.size);
+    assert.equal(p.logicalRows,rs.reduce((n,r)=>n+r.tokens.length,0));
+    for(const [i,path] of p.paths.entries())assert.deepEqual(path.flatMap(j=>p.segments[j].tokens),rs[i].tokens);
+  }
 });

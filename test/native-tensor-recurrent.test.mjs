@@ -119,3 +119,26 @@ test("recurrent projection batches preserve each sequence and reject partial pub
     }
   }
 });
+
+test("recurrent causal forest projects once and inherits only a proven root state",()=>{
+  const model=compileNativeTensorRecurrent({hiddenSize:5,keyHeads:2,valueHeads:4,headWidth:3,convKernel:3}),p=parameters(model);
+  for(const backend of backends()){
+    const seed=createNativeTensorRecurrentSession(model);seed.step(values(10),p,{backend});
+    const shared=values(15),left=values(10),right=values(5),
+      ref=seed.fork(),a=seed.fork(),b=seed.fork(),c=seed.fork();
+    const prefix=ref.step(shared,p,{backend}),ra=ref.fork(),rb=ref.fork(),
+      expected=[prefix,ra.step(left,p,{backend}),rb.step(right,p,{backend})],
+      requests=[{session:a,hidden:shared},{session:b,hidden:left,parent:0},{session:c,hidden:right,parent:0}];
+    const result=stepNativeTensorRecurrentBatch(requests,p,{backend});
+    assert.equal(result.metrics.tokens,6);
+    for(const [i,s] of [a,b,c].entries()){
+      assert.deepEqual(result.results[i].data,expected[i].data);
+      const actual=s.exportState(),reference=[ref,ra,rb][i].exportState();
+      delete actual.revision;delete reference.revision;assert.deepEqual(actual,reference);
+    }
+    const roots=[a,b,c].map(s=>s.exportState());
+    assert.throws(()=>stepNativeTensorRecurrentBatch([{session:a,hidden:left,parent:1},{session:b,hidden:right}],p,{backend}),/invalid recurrent parent/);
+    assert.throws(()=>stepNativeTensorRecurrentBatch([{session:a,hidden:left},{session:b,hidden:right,parent:0}],p,{backend}),/incompatible recurrent parent state/);
+    assert.deepEqual([a,b,c].map(s=>s.exportState()),roots);
+  }
+});

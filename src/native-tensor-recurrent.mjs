@@ -195,16 +195,23 @@ export function stepNativeTensorRecurrentBatch(requests,bindings,{backend="auto"
   modelState(model);
   const c=model.config,h=c.hiddenSize,H=c.valueHeads,seen=new Set();
   let rows=0;
-  const entries=Array.from(requests,request=>{
+  const entries=[];
+  for(const request of requests){
     const session=request?.session,s=sessions.get(session),m=request?.hidden?.length/h;
     if(!s||s.model!==model||seen.has(session))fail("incompatible or duplicate recurrent session");
     if(request.expectedRevision!==undefined&&request.expectedRevision!==s.revision)fail("stale revision");
-    if(!positive(m)||!Number.isSafeInteger(s.length+m)||!Number.isSafeInteger((rows+m)*c.projectionSize*4))fail("invalid recurrent length");
+    const parent=request.parent??null,prior=s.current,revision=s.revision;
+    if(parent!==null&&(!Number.isSafeInteger(parent)||parent<0||parent>=entries.length))fail("invalid recurrent parent");
+    const ancestor=parent===null?null:entries[parent],root=ancestor?.root??{prior,length:s.length};
+    if(root.length!==s.length||root.prior.matrix!==prior.matrix||root.prior.history!==prior.history||
+      root.prior.parameterIdentity!==prior.parameterIdentity)fail("incompatible recurrent parent state");
+    const length=ancestor?ancestor.length+ancestor.m:s.length;
+    if(!positive(m)||!Number.isSafeInteger(length+m)||!Number.isSafeInteger((rows+m)*c.projectionSize*4))fail("invalid recurrent length");
     seen.add(session);
-    const start=rows,prior=s.current,revision=s.revision,length=s.length;rows+=m;
+    const start=rows;rows+=m;
     const x=finiteArray(request.hidden,m*h,"hidden");
-    return {s,m,start,prior,revision,length,x};
-  });
+    entries.push({s,m,start,prior,revision,length,x,parent,root});
+  }
   const {p,small,identity}=parameters(model,bindings);
   for(const e of entries)if(e.prior.parameterIdentity!==null&&e.prior.parameterIdentity!==identity)fail("state belongs to different parameters");
   const x=joinNativeTensorRows(entries.map(e=>e.x));
@@ -212,12 +219,14 @@ export function stepNativeTensorRecurrentBatch(requests,bindings,{backend="auto"
     projection=prepareNativeTensorExecution(pre,{qkvz:p.qkvz,ba:p.betaAlpha},{backend}).run({x}),
     mixed=projection.outputs.mixed.data,ba=projection.outputs.betaAlpha.data;
   if(!mixed.every(Number.isFinite)||!ba.every(Number.isFinite))fail("nonfinite recurrent projection");
-  const y=new Float32Array(rows*c.valueSize),z=new Float32Array(y.length),
-    transitions=entries.map(e=>{
-      const end=e.start+e.m;
-      return transition(model,e.m,mixed.subarray(e.start*c.projectionSize,end*c.projectionSize),ba.subarray(e.start*2*H,end*2*H),
-        e.prior,small,y.subarray(e.start*c.valueSize,end*c.valueSize),z.subarray(e.start*c.valueSize,end*c.valueSize),backend);
-    });
+  const y=new Float32Array(rows*c.valueSize),z=new Float32Array(y.length),transitions=[];
+  // All projections remain one batch. Only causal transitions follow
+  // the parent topology, using the already evaluated parent's state.
+  for(const e of entries){
+    const end=e.start+e.m,prior=e.parent===null?e.prior:transitions[e.parent];
+    transitions.push(transition(model,e.m,mixed.subarray(e.start*c.projectionSize,end*c.projectionSize),ba.subarray(e.start*2*H,end*2*H),
+      prior,small,y.subarray(e.start*c.valueSize,end*c.valueSize),z.subarray(e.start*c.valueSize,end*c.valueSize),backend));
+  }
   const final=prepareNativeTensorExecution(post,{norm:p.norm,eps:[c.epsilon],out:p.out},{backend}).run({y,z}),
     data=final.outputs.result.data;
   if(!data.every(Number.isFinite))fail("nonfinite recurrent output");
@@ -232,7 +241,7 @@ export function stepNativeTensorRecurrentBatch(requests,bindings,{backend="auto"
   for(const e of entries)if(e.s.revision!==e.revision)fail("stale revision");
   for(let i=0;i<entries.length;i++){
     const e=entries[i],next=transitions[i];
-    e.s.current={matrix:next.matrix,history:next.history,parameterIdentity:identity};e.s.length+=e.m;e.s.revision++;
+    e.s.current={matrix:next.matrix,history:next.history,parameterIdentity:identity};e.s.length=e.length+e.m;e.s.revision++;
   }
   return {data,results,metrics:common};
 }

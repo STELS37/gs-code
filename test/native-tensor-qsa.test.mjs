@@ -153,3 +153,26 @@ test("QSA batch shares projections but preserves independent causal positions an
     assert.deepEqual([one.exportState(),two.exportState()],snapshots);
   }
 });
+
+test("QSA causal forest preserves sparse causal selection and exact branch state",()=>{
+  const model=compileNativeTensorQSA({hiddenSize:5,queryHeads:4,kvHeads:2,headWidth:6,indexHeads:2,indexWidth:4,
+    compressionRatio:4,topK:4,rotaryWidth:4,pageTokens:3}),c=model.config,p=params(model);
+  for(const backend of tensorBackendCapabilities().supported){
+    const seed=createNativeTensorQSASession(model);seed.step(values(5*c.hiddenSize),p,{backend});
+    const prefix=values(3*c.hiddenSize),left=values(2*c.hiddenSize),right=values(4*c.hiddenSize),
+      ref=seed.fork(),a=seed.fork(),b=seed.fork(),d=seed.fork(),first=ref.step(prefix,p,{backend}),
+      ra=ref.fork(),rb=ref.fork(),expected=[first,ra.step(left,p,{backend}),rb.step(right,p,{backend})],
+      batch=stepNativeTensorQSABatch([{session:a,hidden:prefix},{session:b,hidden:left,parent:0},{session:d,hidden:right,parent:0}],p,{backend});
+    assert.equal(batch.metrics.tokens,9);
+    const payload=s=>{const r=s.exportState();return {length:r.length,parameterIdentity:r.parameterIdentity,index:r.index,keys:r.kv.keys,values:r.kv.values};};
+    for(const [i,s] of [a,b,d].entries()){
+      assert.deepEqual(batch.results[i].data,expected[i].data);
+      assert.deepEqual(batch.results[i].selection,expected[i].selection);
+      assert.deepEqual(payload(s),payload([ref,ra,rb][i]));
+    }
+    const snapshots=[a,b,d].map(s=>s.exportState());
+    assert.throws(()=>stepNativeTensorQSABatch([{session:a,hidden:left,parent:1},{session:b,hidden:right}],p,{backend}),/invalid QSA parent/);
+    assert.throws(()=>stepNativeTensorQSABatch([{session:a,hidden:left},{session:b,hidden:right,parent:0}],p,{backend}),/incompatible QSA parent state/);
+    assert.deepEqual([a,b,d].map(s=>s.exportState()),snapshots);
+  }
+});

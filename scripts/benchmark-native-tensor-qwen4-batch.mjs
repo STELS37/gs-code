@@ -7,7 +7,7 @@ import {nativeResources} from "../src/native-resources.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {greedyNativeLanguageToken} from "../src/native-language-model.mjs";
 const [path,backend="auto",capacityText=String(256*1024*1024),modeFlag]=process.argv.slice(2),capacityBytes=Number(capacityText);
-if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||modeFlag!==undefined&&!["--dispatch","--prefix"].includes(modeFlag))throw Error("Usage: <qwen4.gguf> [backend] [capacityBytes] [--dispatch|--prefix]");
+if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||modeFlag!==undefined&&!["--dispatch","--prefix","--shared-prefix"].includes(modeFlag))throw Error("Usage: <qwen4.gguf> [backend] [capacityBytes] [--dispatch|--prefix|--shared-prefix]");
 nativeResources.setBudget(nativeResources.budget()+capacityBytes);
 // Official pinned Qwen4 tokenizer IDs for two unrelated English prompts:
 // "The capital of France is" and "Two plus two equals".
@@ -15,7 +15,49 @@ const prompts=[[760,6511,314,9338,369],[11280,5346,1330,16327]];
 const bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
 const routing=r=>r.metrics.perLayer.map(l=>({ids:[...l.routing.ids],weights:[...l.routing.weights]}));
 const sum=(xs,key)=>xs.reduce((n,x)=>n+x[key],0);
-if(modeFlag==="--prefix"){
+if(modeFlag==="--shared-prefix"){
+  const prefix=prompts[0],requests=[prefix,[...prefix,11751],[...prefix,13],[...prefix,11751]],
+    modes=["independent-rows","causal-forest"],runs=[],reference=[];let checkedLogits=0,checkedExpertChoices=0;
+  for(let pair=0;pair<2;pair++)for(const mode of pair?modes.slice().reverse():modes){
+    const model=openNativeGGUFQwen4(path,{capacityBytes,executionKnowledge:false});
+    try{
+      const geometry=model.describe(),sessions=requests.map(()=>model.languageSession()),
+        cpu=process.cpuUsage(),started=performance.now(),
+        result=model.stepBatch(sessions.map((session,i)=>({session,tokens:requests[i]})),
+          {backend,logits:"all",sharePrefixes:mode==="causal-forest"}),
+        wallMs=performance.now()-started,used=process.cpuUsage(cpu),
+        state=model.describeLanguageSessions(sessions),outputs=result.results.map(r=>({data:r.data,routing:routing(r)}));
+      if(!reference.length)reference.push(...outputs);
+      else for(const [i,r] of outputs.entries()){
+        assert.ok(bits(r.data).equals(bits(reference[i].data)),"FP32 output mismatch");
+        assert.deepEqual(r.routing,reference[i].routing,"MoE routing mismatch");
+        checkedLogits+=r.data.length;checkedExpertChoices+=r.routing.reduce((n,l)=>n+l.ids.length,0);
+      }
+      const m=result.metrics,logicalRows=requests.reduce((n,x)=>n+x.length,0),
+        evaluatedRows=m.evaluatedTokens??logicalRows,selectedExpertEvaluations=sum(m.layers.map(l=>l.moe),"selectedExpertEvaluations");
+      if(mode==="causal-forest"){
+        assert.equal(evaluatedRows,prefix.length+2);
+        assert.equal(m.prefixSharing.eliminatedLayerRows,(logicalRows-evaluatedRows)*geometry.layerCount);
+        assert.equal(m.prefixSharing.evaluatedOutputRows,evaluatedRows);
+        assert.equal(model.describeLanguageSessions([sessions[1],sessions[3]]).physicalStateBytes,
+          model.describeLanguageSessions([sessions[1]]).physicalStateBytes);
+      }
+      runs.push({pair,mode,layerCount:geometry.layerCount,wallMs,cpuMs:(used.user+used.system)/1000,logicalRows,evaluatedRows,
+        selectedExpertEvaluations,sourceReadBytes:m.placement.readBytes,stateBytes:state.physicalStateBytes,
+        evaluatedOutputRows:m.prefixSharing?.evaluatedOutputRows??logicalRows,sharing:m.prefixSharing??null,
+        greedy:result.results.map(r=>greedyNativeLanguageToken(r.data.subarray(r.data.length-geometry.wide.vocabSize)))});
+    }finally{await model.close();}
+  }
+  const summarize=mode=>{
+    const s=runs.filter(r=>r.mode===mode),avg=key=>sum(s,key)/s.length;
+    return {meanWallMs:avg("wallMs"),meanCpuMs:avg("cpuMs"),meanSourceReadBytes:avg("sourceReadBytes"),
+      logicalRows:s[0].logicalRows,evaluatedRows:s[0].evaluatedRows,selectedExpertEvaluations:s[0].selectedExpertEvaluations,
+      stateBytes:s[0].stateBytes,evaluatedOutputRows:s[0].evaluatedOutputRows};
+  };
+  console.log(JSON.stringify({schema:"gs-code/native-qwen4-causal-forest-benchmark-v1",backend,capacityBytes,requests,
+    checkedLogits,checkedExpertChoices,baseline:summarize(modes[0]),shared:summarize(modes[1]),runs,
+    scope:"Two pairs of actual Qwen4 layer-major waves with alternating execution order and cold GS matrix cache; OS cache and host load are uncontrolled. All demanded FP32 outputs and expert routes compared."},null,2));
+}else if(modeFlag==="--prefix"){
   const {createNativeLanguageCheckpointCache}=await import("../src/native-language-checkpoint.mjs");
   const model=openNativeGGUFQwen4(path,{capacityBytes,executionKnowledge:false}),geometry=model.describe(),
     prefix=prompts[0],opts={backend},vocabSize=geometry.wide.vocabSize,

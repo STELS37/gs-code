@@ -62,16 +62,19 @@ export function bindNativeGGUFQwen4QSA(source,cache,{pageTokens=64}={}){
   }
   function stepBatch(layer,requests,{backend="auto"}={}){
     source.assertUnchanged();if(!layers.has(layer)||!Array.isArray(requests)||!requests.length)fail("invalid QSA batch");
-    const seen=new Set(),staged=Array.from(requests,request=>{
+    const seen=new Set(),staged=[];
+    for(const request of requests){
       const handle=request?.session,saved=handles.get(handle);
       if(!saved||saved.layer!==layer||seen.has(handle))fail("incompatible or duplicate QSA session");
-      seen.add(handle);const prior=saved.session.describe(),m=request.hidden?.length/hiddenSize;
-      if(!positive(m)||prior.length+m>maxLength)fail("invalid input or context length");
+      seen.add(handle);const prior=saved.session.describe(),m=request.hidden?.length/hiddenSize,parent=request.parent??null;
+      if(parent!==null&&(!Number.isSafeInteger(parent)||parent<0||parent>=staged.length))fail("invalid QSA parent");
+      const endLength=(parent===null?prior.length:staged[parent].endLength)+m;
+      if(!positive(m)||endLength>maxLength)fail("invalid input or context length");
       if(request.expectedRevision!==undefined&&request.expectedRevision!==prior.revision)fail("stale revision");
-      return {session:saved.session,fork:saved.session.fork(),hidden:request.hidden,revision:prior.revision};
-    });
+      staged.push({session:saved.session,fork:saved.session.fork(),hidden:request.hidden,revision:prior.revision,parent,endLength});
+    }
     const before=cache.describe(),bindings=Object.fromEntries(Object.keys(suffixes).map(k=>[k,cache.get(name(layer,k))])),
-      batch=stepNativeTensorQSABatch(staged.map(s=>({session:s.fork,hidden:s.hidden})),bindings,{backend});
+      batch=stepNativeTensorQSABatch(staged.map(s=>({session:s.fork,hidden:s.hidden,parent:s.parent})),bindings,{backend});
     source.assertUnchanged();const after=cache.describe();
     for(const s of staged)if(s.session.describe().revision!==s.revision)fail("stale revision");
     for(const [i,s] of staged.entries()){

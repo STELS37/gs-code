@@ -579,6 +579,61 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
       const result=model.stepBatch(requests,{backend,tileColumns:3});
       for(let i=0;i<2;i++)assert.deepEqual(result.results[i].data,seq[i].step([1],{backend,tileColumns:3}).data);
     }
+    // One causal forest is evaluated layer by layer. A request ending
+    // inside another path still gets its own demanded classifier row.
+    for(const backend of tensorBackendCapabilities().supported){
+      const wave=[[1,2,6,1],[1,2,4,1],[1,2],[1,2,6,1],[3,1,2]],
+        batched=wave.map(()=>model.languageSession()),seq=wave.map(()=>model.languageSession()),
+        opts={backend,logits:"all",tileColumns:3};
+      const expected=seq.map((s,i)=>s.step(wave[i],opts));
+      const shared=model.stepBatch(batched.map((session,i)=>({session,tokens:wave[i]})),opts);
+      const proof=shared.metrics.prefixSharing;
+      assert.equal(proof.logicalRows,17);assert.equal(proof.evaluatedRows,9);
+      assert.equal(proof.eliminatedRows,8);assert.equal(proof.eliminatedLayerRows,8*L);
+      assert.equal(proof.uniqueEndpoints,4);assert.equal(proof.evaluatedOutputRows,9);
+      assert.equal(shared.metrics.head.classifier.tiles,Math.ceil(V/3));
+      for(const layer of shared.metrics.layers){
+        assert.equal(layer.tokens,9);
+        assert.equal(layer.moe.selectedExpertEvaluations,9*active);
+      }
+      for(let i=0;i<wave.length;i++){
+        assert.deepEqual(shared.results[i].data,expected[i].data);
+        assert.deepEqual(shared.results[i].shape,expected[i].shape);
+        assert.equal(batched[i].describe().length,wave[i].length);
+        assert.equal(batched[i].describe().revision,1);
+        assert.deepEqual(shared.results[i].metrics.perLayer.map(l=>l.routing),expected[i].metrics.perLayer.map(l=>l.routing));
+      }
+      // Logical output buffers do not alias across identical requests.
+      const saved=shared.results[3].data.slice();
+      shared.results[0].data.fill(0);
+      assert.deepEqual(shared.results[3].data,saved);
+      assert.equal(model.describeLanguageSessions([batched[0],batched[3]]).physicalStateBytes,
+        model.describeLanguageSessions([batched[0]]).physicalStateBytes);
+      // Same root for members 0 and 3; member 1 has an equal-length but
+      // different causal history. Its equal suffix must not be merged.
+      const next=[[2,3],[2,4],[2,3]],members=[0,3,1],followOpts={backend,tileColumns:3},
+        old=batched.map(s=>s.exportState()),follow=members.map((i,j)=>({session:batched[i],tokens:next[j],expectedRevision:1}));
+      assert.throws(()=>model.stepBatch(follow,{...followOpts,tileColumns:0}),/classifier input/);
+      assert.deepEqual(batched.map(s=>s.exportState()),old);
+      const out=model.stepBatch(follow,followOpts);
+      assert.equal(out.metrics.prefixSharing.evaluatedRows,5);
+      assert.equal(out.metrics.prefixSharing.rootGroups,2);
+      assert.equal(out.metrics.prefixSharing.evaluatedOutputRows,3);
+      for(const [j,i] of members.entries()){
+        assert.deepEqual(out.results[j].data,seq[i].step(next[j],followOpts).data);
+        assert.equal(batched[i].describe().revision,2);
+      }
+      // A fork and restore preserve the opaque exact state identity.
+      const fork=batched[0].fork(),restored=model.languageSession();restored.restore(batched[0]);
+      const sameWave=model.stepBatch([fork,restored].map(session=>({session,tokens:[5,1]})),followOpts);
+      assert.equal(sameWave.metrics.prefixSharing.evaluatedRows,2);
+      assert.equal(sameWave.metrics.prefixSharing.evaluatedOutputRows,1);
+      assert.deepEqual(sameWave.results[0].data,sameWave.results[1].data);
+      assert.deepEqual(sameWave.results[0].data,seq[0].step([5,1],followOpts).data);
+      // Distinct histories stay separate, even when their suffixes match.
+      const separate=model.stepBatch([batched[0],batched[3]].map(session=>({session,tokens:[1]})),followOpts);
+      assert.equal(separate.metrics.prefixSharing,undefined);
+    }
     // The dispatcher owns one model and independent sessions. Different
     // MCP peers share physical execution but do not share context handles.
     const dispatch=model.createDispatcher({maxWaitMs:50,maxBatchRequests:2});
@@ -641,6 +696,18 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
       assert.equal(continuation.metrics.prefixReuse.reusedTokens,sharedPrompt.length);
       assert.deepEqual(continuation.generatedTokens,model.generate(extended,{...sharedOptions,reusePrefix:false}).generatedTokens);
       assert.equal((await request(clients[0],{op:"prefix-cache",clear:true})).payloadBytes,0);
+      // A cold concurrent request shares execution even when persistent
+      // prefix retention is disabled on both peers.
+      const before=endpoint.describe(),prompts2=[[1,2,3,4],[1,2,3,5]],
+        concurrent=await Promise.all(clients.map((c,i)=>call(c,"gs_language_generate",
+          {promptTokens:prompts2[i],...options,maxNewTokens:1,reusePrefix:false})));
+      for(let i=0;i<2;i++)assert.deepEqual(concurrent[i].generatedTokens,model.generate(prompts2[i],{...options,maxNewTokens:1}).generatedTokens);
+      const after=endpoint.describe();
+      assert.equal(after.totalRows-before.totalRows,8);
+      assert.equal(after.evaluatedRows-before.evaluatedRows,5);
+      assert.equal(after.eliminatedRows-before.eliminatedRows,3);
+      assert.equal(after.eliminatedLayerRows-before.eliminatedLayerRows,3*L);
+      assert.equal(after.prefixSharedWaves-before.prefixSharedWaves,1);
     }finally{await Promise.allSettled(clients.map(c=>c.close()));await endpoint.close();}
     assert.equal(endpoint.connections(),0);assert.equal(endpoint.describe().closed,true);
     const standalone=new Client({name:"gs-model-stdio",version:"1"});
