@@ -57,45 +57,78 @@ function expectedObject(node,checker,loc) {
   fields.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
   return {fields,evidence:loc(node)};
 }
-export function buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,flow,responsePort}) {
-  const facts=[],calls=new Map(),bindings=new Map(),assertions=[];
-  const ports=responsePort?null:new Map(flow.ports.filter(p=>p.kind==="call-result").map(p=>
-    [JSON.stringify([p.file,p.start,p.end]),p]));
+// Gather syntax while the lexical declaration walk already visits every
+// node. Candidates contain no checker state and remain valid with reused
+// resident ASTs; portable fragments regenerate them during rebinding.
+export function createTypeScriptHttpSyntax(){
+  return {calls:[],bindings:[],assertions:[]};
+}
+export function observeTypeScriptHttpSyntax(syntax,n,owner){
+  if(ts.isCallExpression(n)&&ts.isIdentifier(n.expression)&&n.expression.text==="fetch")
+    syntax.calls.push([n,owner]);
+  if(ts.isVariableDeclaration(n)&&ts.isIdentifier(n.name)&&n.initializer&&
+    ts.isVariableDeclarationList(n.parent)&&(n.parent.flags&ts.NodeFlags.Const))
+    syntax.bindings.push(n);
+  if(ts.isAsExpression(n)||ts.isTypeAssertionExpression(n)){
+    const json=unwrap(n.expression);
+    if(json&&ts.isCallExpression(json)&&ts.isPropertyAccessExpression(json.expression)&&
+      json.expression.name.text==="json")syntax.assertions.push([n,json]);
+  }
+}
+export function buildTypeScriptHttp({syntax,loc,checker,program,flow,responsePort,stats}){
+  const facts=[],calls=new Map(),bindings=new Map();
+  let ports;
+  const responseAt=at=>{
+    if(responsePort)return responsePort(at);
+    ports??=new Map(flow.ports.filter(p=>p.kind==="call-result").map(p=>
+      [JSON.stringify([p.file,p.start,p.end]),p]));
+    return ports.get(JSON.stringify([at.file,at.start,at.end]));
+  };
   const platform=symbol=>symbol?.declarations?.length>0&&
     symbol.declarations.every(d=>program.isSourceFileDefaultLibrary(d.getSourceFile()));
-  function visit(n,owner) {
-    owner=declIds.get(n)??owner;
-    if(ts.isCallExpression(n)&&ts.isIdentifier(n.expression)&&n.expression.text==="fetch"&&
-      platform(checker.getSymbolAtLocation(n.expression))) {
+  let bindingQueries=0,fetchCandidates=0,jsonCandidates=0,constCandidates=0;
+  for(const index of syntax){
+    fetchCandidates+=index.calls.length;jsonCandidates+=index.assertions.length;constCandidates+=index.bindings.length;
+    for(const [n,owner] of index.calls){
+      if(!platform(checker.getSymbolAtLocation(n.expression)))continue;
       const at=loc(n),address=text(n.arguments[0])||null,method=requestMethod(n.arguments);
-      const response=responsePort?responsePort(at):ports.get(JSON.stringify([at.file,at.start,at.end]));
+      const response=responseAt(at);
       const fact={owner:response?.owner??owner,protocol:"http",role:"consume",address,method,certainty:"candidate",
         detail:"Platform fetch call; deployment, serialization and runtime behavior are not inferred",
         ...at,...(response?{responsePort:response.id}:{})};
       facts.push(fact);calls.set(n,fact);
     }
-    if(ts.isVariableDeclaration(n)&&ts.isIdentifier(n.name)&&n.initializer&&
-      ts.isVariableDeclarationList(n.parent)&&(n.parent.flags&ts.NodeFlags.Const)) {
+  }
+  // No fetch observation means no possible response shape. In particular,
+  // do not query the checker for thousands of unrelated const bindings.
+  if(calls.size){
+    const assertions=[],receiverNames=new Set();
+    for(const index of syntax)for(const [assertion,json] of index.assertions){
+      if(!platform(checker.getSymbolAtLocation(json.expression.name)))continue;
+      const receiver=unwrap(json.expression.expression);
+      assertions.push({assertion,receiver});
+      if(receiver&&ts.isIdentifier(receiver))receiverNames.add(receiver.text);
+    }
+    // A binding with the same checker symbol has the same identifier
+    // spelling. Retain the original compiler-file/preorder last binding
+    // rule even for erroneous programs with duplicate const declarations.
+    if(receiverNames.size)for(const index of syntax)for(const n of index.bindings){
+      if(!receiverNames.has(n.name.text))continue;
+      bindingQueries++;
       const symbol=checker.getSymbolAtLocation(n.name);
       if(symbol)bindings.set(symbol,unwrap(n.initializer));
     }
-    if(ts.isAsExpression(n)||ts.isTypeAssertionExpression(n))assertions.push(n);
-    ts.forEachChild(n,c=>visit(c,owner));
+    for(const {assertion,receiver} of assertions){
+      const source=receiver&&ts.isIdentifier(receiver)?
+        bindings.get(checker.getSymbolAtLocation(receiver)):receiver;
+      const fact=calls.get(source);
+      if(!fact)continue;
+      const shapes=fact.responseShapes??={schema:"gs-code/http-shapes-v1",kind:"expected",complete:true,objects:[]};
+      const object=expectedObject(assertion.type,checker,loc);
+      if(object)shapes.objects.push(object);
+      else shapes.complete=false;
+    }
   }
-  for(const sf of sources)ts.forEachChild(sf,n=>visit(n,fileId(sf)));
-  for(const assertion of assertions) {
-    const json=unwrap(assertion.expression);
-    if(!json||!ts.isCallExpression(json)||!ts.isPropertyAccessExpression(json.expression)||
-       json.expression.name.text!=="json"||!platform(checker.getSymbolAtLocation(json.expression.name)))continue;
-    const receiver=unwrap(json.expression.expression);
-    const source=receiver&&ts.isIdentifier(receiver)?
-      bindings.get(checker.getSymbolAtLocation(receiver)):receiver;
-    const fact=calls.get(source);
-    if(!fact)continue;
-    const shapes=fact.responseShapes??={schema:"gs-code/http-shapes-v1",kind:"expected",complete:true,objects:[]};
-    const object=expectedObject(assertion.type,checker,loc);
-    if(object)shapes.objects.push(object);
-    else shapes.complete=false;
-  }
+  if(stats)Object.assign(stats,{httpFetchCandidates:fetchCandidates,httpJsonCandidates:jsonCandidates,httpConstCandidates:constCandidates,httpBindingQueries:bindingQueries});
   return interfaceFacts(facts,[{protocol:"http",role:"consume",status:"partial"}]);
 }

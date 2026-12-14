@@ -1,6 +1,6 @@
 // Reuse the compiler's syntax trees within a capture session. The Program,
-// module resolution, type checker and diagnostics remain fresh. Semantic
-// fragments are separately reused over an unchanged dependency domain.
+// module resolution and type checker remain fresh. Semantic fragments and
+// empty semantic-diagnostic results share one observed dependency domain.
 // Compiler trees are not shared across sessions or persisted to disk.
 import ts from "typescript";
 import path from "node:path";
@@ -115,7 +115,7 @@ export function planSemanticReuse(program,sources,previous,{versionOf,relative}=
     resolutions.set(id,hashObject(resolved.sort()));
   }
   const state={files,order,dependencies,resolutions,global,complete};
-  const reuse=new Map(),reasons=[];
+  const reuse=new Map(),reasons=[],clean=new Set();
   if(!previous?.complete||!complete)reasons.push(complete?"no-prior-domain":"incomplete-compiler-domain");
   else if(order.length!==previous.order.length||order.some((f,i)=>f!==previous.order[i]))
     reasons.push("compiler-input-membership-or-order-changed");
@@ -141,27 +141,30 @@ export function planSemanticReuse(program,sources,previous,{versionOf,relative}=
       if(!dirty.has(owner)){dirty.add(owner);pending.push(owner);}
     if([...dirty].some(id=>global.has(id)||previous.global.has(id)))
       reasons.push("shared-compiler-domain-changed");
-    else if(previous.portable){
-      const eligible=sources.filter(sf=>!dirty.has(key(sf)));
-      if(eligible.length)try{
-        const access=previous.openSnapshot();
-        if(access.identity==="fragment"){
-          for(const sf of eligible){
-            const reference=access.fragment(relative(sf.fileName));
-            if(!reference)throw Error("Missing persisted fragment");
-            reuse.set(sf,{source:sf,reference,http:access.httpPorts(relative(sf.fileName))});
+    else {
+      for(const id of order)if(!dirty.has(id))clean.add(id);
+      if(previous.portable){
+        const eligible=sources.filter(sf=>clean.has(key(sf)));
+        if(eligible.length)try{
+          const access=previous.openSnapshot();
+          if(access.identity==="fragment"){
+            for(const sf of eligible){
+              const reference=access.fragment(relative(sf.fileName));
+              if(!reference)throw Error("Missing persisted fragment");
+              reuse.set(sf,{source:sf,reference,http:access.httpPorts(relative(sf.fileName))});
+            }
+          }else{
+            const restored=projectTypeScriptFragments(access,eligible,relative);
+            for(const [sf,fragment] of restored)reuse.set(sf,fragment);
           }
-        }else{
-          const restored=projectTypeScriptFragments(access,eligible,relative);
-          for(const [sf,fragment] of restored)reuse.set(sf,fragment);
-        }
-      }catch{reuse.clear();reasons.push("persisted-fragment-unavailable");}
-    }else for(const sf of sources){
-      const id=key(sf),fragment=previous.fragments?.get(id);
-      if(!dirty.has(id)&&fragment?.source===sf)reuse.set(sf,fragment);
+        }catch{reuse.clear();clean.clear();reasons.push("persisted-fragment-unavailable");}
+      }else for(const sf of sources){
+        const id=key(sf),fragment=previous.fragments?.get(id);
+        if(clean.has(id)&&fragment?.source===sf)reuse.set(sf,fragment);
+      }
     }
   }
-  return {state,reuse,stats:{semanticMode:reuse.size?(previous.portable?"persisted-dependency-fragments":"dependency-fragments"):"full",
+  return {state,reuse,clean,stats:{semanticMode:reuse.size?(previous.portable?"persisted-dependency-fragments":"dependency-fragments"):"full",
     reusedSemanticFiles:reuse.size,analyzedSemanticFiles:sources.length-reuse.size,
     semanticReasons:reasons}};
 }
@@ -180,7 +183,8 @@ export function exportTypeScriptDomain(state){
   }
   return {schema:portableSchema,settings:state.settings,paths:[...state.paths],
     order:domain.order,versions,dependencies:[...domain.dependencies],
-    resolutions:[...domain.resolutions],global:[...domain.global]};
+    resolutions:[...domain.resolutions],global:[...domain.global],
+    zeroSemanticDiagnostics:[...(domain.zeroSemanticDiagnostics??[])].sort()};
 }
 export function restoreTypeScriptDomain(data,openSnapshot){
   if(data?.schema!==portableSchema||typeof data.settings!=="string"||
@@ -188,12 +192,16 @@ export function restoreTypeScriptDomain(data,openSnapshot){
   try{
     const paths=new Set(data.paths),order=data.order,versions=new Map(data.versions),
       dependencies=new Map(data.dependencies),resolutions=new Map(data.resolutions),global=new Set(data.global);
+    const zeroSemanticDiagnostics=new Set(data.zeroSemanticDiagnostics??[]);
+    if(data.zeroSemanticDiagnostics!==undefined&&(!Array.isArray(data.zeroSemanticDiagnostics)||
+      zeroSemanticDiagnostics.size!==data.zeroSemanticDiagnostics.length||
+      [...zeroSemanticDiagnostics].some(id=>!versions.has(id))))return null;
     if(new Set(order).size!==order.length||versions.size!==order.length||dependencies.size!==order.length||
       resolutions.size!==order.length||order.some(id=>!paths.has(id)||typeof versions.get(id)?.textHash!=="string"||
         typeof versions.get(id)?.fileName!=="string"||typeof versions.get(id)?.signature!=="string"||
         !Array.isArray(dependencies.get(id))||dependencies.get(id).some(dep=>!versions.has(dep))||
         typeof resolutions.get(id)!=="string")||[...global].some(id=>!versions.has(id)))return null;
     return {portable:true,settings:data.settings,paths,files:new Map(),
-      semantic:{portable:true,complete:true,order,versions,dependencies,resolutions,global,openSnapshot}};
+      semantic:{portable:true,complete:true,order,versions,dependencies,resolutions,global,zeroSemanticDiagnostics,openSnapshot}};
   }catch{return null;}
 }

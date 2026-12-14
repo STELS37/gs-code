@@ -2,7 +2,9 @@ import ts from "typescript";
 import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
 import {buildTypeScriptFlow,rebindTypeScriptFlowLayout,lexicalTypeScriptLayout} from "./typescript-flow.mjs";
-import {buildTypeScriptHttp} from "./typescript-http.mjs";
+import {buildTypeScriptHttp,createTypeScriptHttpSyntax,observeTypeScriptHttpSyntax} from "./typescript-http.mjs";
+import {captureTypeScriptDiagnostics} from "./typescript-diagnostics.mjs";
+import {performance} from "node:perf_hooks";
 import {installSyntaxCache,planSemanticReuse,exportTypeScriptDomain,restoreTypeScriptDomain} from "./typescript-cache.mjs";
 import {mergeOrderedRecordRuns} from "../ordered-records.mjs";
 import {createTypeDisplayCache} from "./typescript-types.mjs";
@@ -99,7 +101,7 @@ function analyze(configPath,options={},context={}) {
   // The lexical identity rule is shared by extraction and persistent
   // rebinding. An unchanged file is rebound without querying its types.
   function enumerateDeclarations(sf,visit){
-    const ordinals=new Map();
+    const ordinals=new Map(),httpSyntax=createTypeScriptHttpSyntax();
     function walk(n,owner){
       if(declaration(n)){
         const kind=ts.SyntaxKind[n.kind],name=label(n),key=JSON.stringify([owner,kind,name]);
@@ -107,9 +109,11 @@ function analyze(configPath,options={},context={}) {
         const id="decl:"+digest(JSON.stringify([owner,kind,name,ordinal]));
         visit(n,{id,owner,kind,name,ordinal});owner=id;
       }
+      observeTypeScriptHttpSyntax(httpSyntax,n,owner);
       ts.forEachChild(n,child=>walk(child,owner));
     }
     ts.forEachChild(sf,n=>walk(n,fileId(sf)));
+    return httpSyntax;
   }
   if(semantic.stats?.semanticMode==="persisted-dependency-fragments"){
     try{
@@ -117,7 +121,7 @@ function analyze(configPath,options={},context={}) {
         if(fragment.reference){
           if(context.fragmentMode!=="directory")throw Error("Fragment reference requires directory capture");
           fragment.declarations=[];
-          enumerateDeclarations(sf,(n,{id})=>fragment.declarations.push([n,id]));
+          fragment.httpSyntax=enumerateDeclarations(sf,(n,{id})=>fragment.declarations.push([n,id]));
           const {layout,ids}=lexicalTypeScriptLayout(fragment.declarations);
           if(fragmentBindingHash([fileId(sf),...fragment.declarations.map(d=>d[1])],ids)!==fragment.reference.bindingHash)
             throw Error("Persisted lexical binding mismatch");
@@ -128,7 +132,7 @@ function analyze(configPath,options={},context={}) {
         const file=priorNodes.get(fileId(sf));
         if(file?.contentHash!==digest(sf.text))throw Error("Persisted file content mismatch");
         priorNodes.delete(file.id);fragment.declarations=[];
-        enumerateDeclarations(sf,(n,identity)=>{
+        fragment.httpSyntax=enumerateDeclarations(sf,(n,identity)=>{
           const old=priorNodes.get(identity.id),at=loc(n);
           if(!old||Object.entries(identity).some(([key,value])=>old[key]!==value)||
             old.file!==at.file||old.start!==at.start||old.end!==at.end)
@@ -139,7 +143,7 @@ function analyze(configPath,options={},context={}) {
         fragment.layout=rebindTypeScriptFlowLayout(fragment,loc);
       }
     }catch{
-      semantic.reuse.clear();
+      semantic.reuse.clear();semantic.clean.clear();
       Object.assign(semantic.stats,{semanticMode:"full",reusedSemanticFiles:0,analyzedSemanticFiles:sources.length});
       semantic.stats.semanticReasons.push("persisted-layout-unavailable");
     }
@@ -158,7 +162,7 @@ function analyze(configPath,options={},context={}) {
     nodes.set(id,{id,kind:"SourceFile",category:"file",name:rel(sf.fileName),file:rel(sf.fileName),
       start:0,end:sf.text.length,line:1,column:1,endLine:finish.line+1,endColumn:finish.character+1,
       contentHash:digest(sf.text)});
-    enumerateDeclarations(sf,(n,{id,owner,kind,name,ordinal})=>{
+    fragment.httpSyntax=enumerateDeclarations(sf,(n,{id,owner,kind,name,ordinal})=>{
       const at=loc(n);
       declIds.set(n,id);fragment.declarations.push([n,id]);
       let type;
@@ -272,7 +276,9 @@ function analyze(configPath,options={},context={}) {
     }
     ts.forEachChild(sf,n=>visit(n,fileId(sf)));
   }
-  const diagnostics=ts.getPreEmitDiagnostics(program).map(d=>({
+  const checked=captureTypeScriptDiagnostics(program,semantic,saveSyntaxCache.previous);
+  if(saveSyntaxCache.counts)Object.assign(saveSyntaxCache.counts,checked.stats);
+  const diagnostics=checked.diagnostics.map(d=>({
     category:ts.DiagnosticCategory[d.category],code:d.code,
     ...(d.file ? {file:rel(d.file.fileName),start:d.start??0}:{}),
     message:ts.flattenDiagnosticMessageText(d.messageText,"\n")
@@ -291,8 +297,10 @@ function analyze(configPath,options={},context={}) {
     references:normalizeOption(parsed.projectReferences??[])});
   const directoryMode=context.fragmentMode==="directory";
   const flow=buildTypeScriptFlow({sources,declIds,fileId,loc,checker,fragments,reuse:semantic.reuse,fragmentMode:directoryMode});
+  const syntax=[...fragments.values()].map(f=>f.httpSyntax);
+  const httpStart=performance.now();
   let responsePort;
-  if(directoryMode){
+  if(directoryMode&&syntax.some(index=>index.calls.length)){
     const ports=new Map();
     for(const fragment of fragments.values()){
       if(fragment.reference){
@@ -302,7 +310,8 @@ function analyze(configPath,options={},context={}) {
     }
     responsePort=at=>ports.get(JSON.stringify([at.file,at.start,at.end]));
   }
-  const interfaces=buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,flow,responsePort});
+  const interfaces=buildTypeScriptHttp({syntax,loc,checker,program,flow,responsePort,stats:saveSyntaxCache.counts});
+  if(saveSyntaxCache.counts)saveSyntaxCache.counts.httpExtractionMs=Math.round((performance.now()-httpStart)*100)/100;
   // Finalize each edited fragment once, then merge its ordered records
   // with the unchanged runs. No graph-wide duplicate map is constructed.
   const fields={nodes:n=>n.id,edges:edgeKey,effects:e=>JSON.stringify(e),boundaries:b=>JSON.stringify(b)};
@@ -340,7 +349,7 @@ function analyze(configPath,options={},context={}) {
 export const typescriptProvider={
   observedInputs:true,
   persistentReaders,
-  persistentFiles:["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-types.mjs","typescript-fragments.mjs"]
+  persistentFiles:["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-diagnostics.mjs","typescript-types.mjs","typescript-fragments.mjs"]
     .map(file=>new URL(file,import.meta.url).href).concat(import.meta.resolve("typescript")),
   incrementalState:true,fragmentCapture:true,
   exportPersistentState:exportTypeScriptDomain,restorePersistentState:restoreTypeScriptDomain,
