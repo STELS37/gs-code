@@ -88,15 +88,15 @@ export const declarationOperation=fn=>({kind:"declare-function",target:{function
 // contract and dependency identities; no approximate semantic aliasing.
 // Exclude existing declarations which would make the receiving caller
 // recursive. The final ordinary program validator also checks all edges.
-function planNativeComponent(localInput,componentInput,entryName,{caller}={}){
+function planNativeComponent(localInput,componentInput,entryName,{caller,callers=[]}={}){
   const local=localInput===undefined?undefined:validateNativeProgram(localInput),
     component=typeof componentInput==="string"?compileNative(componentInput,{schema:nativeGraphSchema}):validateNativeProgram(componentInput);
   const incoming=nativeComponentIndex(component),existing=local?nativeComponentIndex(local):{functions:new Map(),candidates:()=>[]};
   incoming.get(entryName);
-  const forbidden=new Map(),byIdentity=new Map(),occupied=new Set(existing.functions.keys());
+  const forbidden=new Map(),byIdentity=new Map(),occupied=new Set(existing.functions.keys()),changed=new Set([caller,...callers]);
   function dependsOnCaller(name){
     if(forbidden.has(name))return forbidden.get(name);
-    const yes=name===caller||nativeDependencies(existing.functions.get(name)).some(dep=>dependsOnCaller(dep));
+    const yes=changed.has(name)||nativeDependencies(existing.functions.get(name)).some(dep=>dependsOnCaller(dep));
     forbidden.set(name,yes);return yes;
   }
   const bound=new Map(),declarations=[],bindings=[];

@@ -72,7 +72,20 @@ function editExpression(value){
 export function applyNativeEdits(program,operations){
   if(!Array.isArray(operations)||!operations.length)throw new Error("Expected semantic edits");
   let functions=program.functions.slice(),draftChanged=false;
+  // Linking must not borrow a declaration whose identity is going to
+  // change later in the same atomic edit. Earlier stable edits remain
+  // eligible for exact component reuse.
+  const pending=new Map();
+  for(const op of operations)if(op?.kind!=="declare-function"&&typeof op?.target?.function==="string"){
+    const name=op.target.function;
+    pending.set(name,(pending.get(name)??0)+1);
+  }
   for(const op of operations){
+    const name=op?.target?.function;
+    if(op?.kind!=="declare-function"&&pending.has(name)){
+      const count=pending.get(name)-1;
+      if(count)pending.set(name,count);else pending.delete(name);
+    }
     if(op.kind==="declare-function"){
       object(op,["kind","target","declaration"]);
       object(op.target,["function","section","path"]);
@@ -99,7 +112,7 @@ export function applyNativeEdits(program,operations){
       if(op.target.section!=="body"||!Array.isArray(op.arguments)||typeof op.entry!=="string")
         throw new Error("Expected a body component invocation");
       const local=draftChanged?validateNativeProgram(current,{prior:program}):program;
-      const linked=linkNativeComponent(local,op.component,op.entry,{caller:fn.name});
+      const linked=linkNativeComponent(local,op.component,op.entry,{caller:fn.name,callers:pending.keys()});
       functions.push(...linked.declarations);
       expression={op:"call",callee:linked.entry,args:op.arguments.map(arg=>editExpression(copy(arg)))};
     }else expression=editExpression(copy(op.expression));

@@ -7,18 +7,26 @@ import {mapNativeExpressionGraph,shareNativeExpressionRoots,shareEncodedNativeEx
   encodeNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {transitionRoot,transitionSignature} from "./evolution-chain.mjs";
 import {createNativeUtilityQueue} from "./native-resources.mjs";
+import {componentRecipeSchema} from "./evolution-component.mjs";
+import {linkNativeComponent,declarationOperation} from "./native-components.mjs";
+import {validateNativeProgram} from "./native-language.mjs";
+import {instantiateChainedRecipe} from "./evolution-generalize.mjs";
 
 const parameter=/^\$parameter\d+$/,base="$base",ringSchema="gs-code/evolution-parametric-transition-v1";
 const exhausted=Symbol("portable composition work");
 const compare=(a,b)=>a<b?-1:a>b?1:0;
+const componentSlot=/^gs_portable_component_([a-f0-9]{64})$/;
+const componentSymbol=id=>"gs_portable_component_"+id;
+const componentReference=n=>n.op==="call"?componentSlot.exec(n.callee)?.[1]:undefined;
 export function portablePatternRoot(recipe){
   const graph=recipe.pattern,node=graph?.nodes?.[graph.roots?.[0]];
   return node&&transitionRoot(node);
 }
 function variable(rule,node){
-  return node.op==="var"&&(node.name===base||rule.schema===ringSchema&&parameter.test(node.name));
+  return node.op==="var"&&(node.name===base||rule.schema===ringSchema&&parameter.test(node.name)||
+    rule.schema===componentRecipeSchema&&/^\$\d+$/.test(node.name));
 }
-function substitute(rule,pattern,template,target,tick,fields){
+function substitute(id,rule,pattern,template,target,tick,fields){
   const pending=[[pattern,target]],seen=new Map(),bindings=new Map();
   while(pending.length){
     tick();
@@ -42,7 +50,14 @@ function substitute(rule,pattern,template,target,tick,fields){
     if((ac?.length??0)!==(bc?.length??0)||key(a)!==key(b))return;
     for(let i=0;i<(ac?.length??0);i++)pending.push([ac[i],bc[i]]);
   }
-  const [result]=mapNativeExpressionGraph([template],(n,args)=>{
+  let result;
+  if(rule.schema===componentRecipeSchema){
+    // Every argument of the declaration must be constructively bound.
+    // The local verifier, not the shape match, checks its precondition.
+    const args=rule.inputTypes.map((type,i)=>bindings.get("$"+i));
+    if(args.some((arg,i)=>arg?.type!==rule.inputTypes[i]))return;
+    result={op:"call",type:rule.resultType,callee:componentSymbol(id),args};
+  }else [result]=mapNativeExpressionGraph([template],(n,args)=>{
     tick();
     if(variable(rule,n))return bindings.get(n.name);
     if(args?.some(a=>a===undefined))return;
@@ -97,7 +112,9 @@ export function* composePortableRecipes(goal,fn,available,{step=()=>true,maxIter
     const chain=[];
     for(let p=s.tail;p;p=p.previous)chain.push(p.entry);
     chain.reverse();
+    const components=[...new Set(s.graph.nodes.map(componentReference).filter(Boolean))].sort(compare);
     return {template:s.graph,signature,relative:s.graph.nodes.some(n=>n.op==="var"&&n.name===base),
+      ...(components.length?{components}:{}),
       role:hashObject(["gs-code/evolution-portable-composition-v1",signature,goalIdentity,s.graph]),
       method:"portable-dag",chain,composition:{goal:goalIdentity,nodesBefore:initialSize,nodesAfter:s.graph.nodes.length,steps:chain.length}};
   }
@@ -121,14 +138,14 @@ export function* composePortableRecipes(goal,fn,available,{step=()=>true,maxIter
         if(!known){known=new Map();matches.set(node,known);}
         for(const {id,recipe} of rulesFor(transitionRoot(node))){
           tick();
-          if(recipe.signature!==signature)continue;
+          if(recipe.schema!==componentRecipeSchema&&recipe.signature!==signature)continue;
           let roots=decoded.get(id);
           if(!roots){
             const [pattern]=shareEncodedNativeExpressionGraph(recipe.pattern),
-              [template]=shareEncodedNativeExpressionGraph(recipe.template);
+              [template]=recipe.schema===componentRecipeSchema?[]:shareEncodedNativeExpressionGraph(recipe.template);
             roots=[pattern,template];decoded.set(id,roots);
           }
-          if(!known.has(id))known.set(id,substitute(recipe,...roots,node,tick,fields)??null);
+          if(!known.has(id))known.set(id,substitute(id,recipe,...roots,node,tick,fields)??null);
           const result=known.get(id);
           if(!result||result.root===node)continue;
           const root=replace(current.root,node,result.root,tick);
@@ -148,4 +165,43 @@ export function* composePortableRecipes(goal,fn,available,{step=()=>true,maxIter
   remaining.sort((a,b)=>Number(b.depth>=2)-Number(a.depth>=2)||
     a.graph.nodes.length-b.graph.nodes.length||a.depth-b.depth||compare(a.key,b.key));
   for(const s of remaining)yield candidate(s);
+}
+// Materialize selected component references jointly. The linker is the
+// ordinary native declaration-closure linker, so shared dependencies and
+// already present components retain their canonical identities. No
+// synthetic helper wrapper or duplicate source program is needed.
+export function materializePortableComponents(program,fragments,readRecipe){
+  const selected=fragments.filter(f=>f.componentRecipe);
+  if(!selected.length)return fragments.map(f=>f.operation);
+  const callers=fragments.map(f=>f.operation.target.function),functions=new Map(program.functions.map(f=>[f.name,f]));
+  const ids=[...new Set(selected.flatMap(f=>f.componentRecipe.components))].sort(compare),
+    symbols=new Map(),additions=[];
+  let draft=program;
+  for(const id of ids){
+    const recipe=readRecipe(id);
+    if(!recipe||recipe.schema!==componentRecipeSchema)return;
+    const linked=linkNativeComponent(draft,recipe.component.program,recipe.component.entry,{callers});
+    symbols.set(id,linked.entry);
+    if(linked.declarations.length){
+      additions.push(...linked.declarations.map(declarationOperation));
+      draft=validateNativeProgram({schema:program.schema,functions:[...draft.functions,...linked.declarations]},{prior:draft});
+    }
+  }
+  const operations=[];
+  for(const f of fragments){
+    if(!f.componentRecipe){operations.push(f.operation);continue;}
+    const recipe=f.componentRecipe,fn=functions.get(f.operation.target.function);
+    if(!fn)return;
+    // Resolve only symbolic calls in the abstract graph, before the
+    // actual baseline body is substituted. Local names cannot be mistaken
+    // for a portable component reference.
+    const [root]=mapNativeExpressionGraph(shareEncodedNativeExpressionGraph(recipe.template),(n,args)=>{
+      const id=componentReference(n);
+      return id?{...n,callee:symbols.get(id),args}:args===undefined?n:{...n,args};
+    });
+    const bound=instantiateChainedRecipe({...recipe,template:encodeNativeExpressionGraph([root])},program,fn);
+    if(!bound)return;
+    operations.push(bound.operation);
+  }
+  return [...additions,...operations];
 }

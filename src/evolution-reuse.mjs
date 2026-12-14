@@ -14,7 +14,7 @@ import {shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./na
 import {compileParametricTransitions,instantiateParametricTransition,verifyParametricTransition,learnedTransitionBody} from "./evolution-parametric.mjs";
 import {algorithmSchema,algorithmGoalTransitions,validAlgorithmRecipe,instantiateAlgorithmRecipe} from "./evolution-algorithm.mjs";
 import {componentRecipeSchema,validComponentRecipe,instantiateComponentRecipe} from "./evolution-component.mjs";
-import {composePortableRecipes,portablePatternRoot} from "./evolution-composition.mjs";
+import {composePortableRecipes,portablePatternRoot,materializePortableComponents} from "./evolution-composition.mjs";
 
 const taskKey=goals=>evolutionTaskKey("repair-goal-conjunction",goals);
 function interfaceKey(program,fn){
@@ -79,8 +79,10 @@ function* rankedCombinations(rows){
       queue.push({parent:node,dimension:j});
   }
 }
-function composeFragments(fragments){
-  const operations=fragments.map(f=>f.operation),sources=new Map(),learnedSources=new Map(),chains=[],parametric=[],algorithms=[];
+function composeFragments(fragments,program,readRecipe){
+  const operations=materializePortableComponents(program,fragments,readRecipe);
+  if(!operations)return;
+  const sources=new Map(),learnedSources=new Map(),chains=[],parametric=[],algorithms=[];
   for(const f of fragments){
     const name=f.operation.target.function;
     const steps=f.chain??[{role:f.role,origin:f.origin}];
@@ -114,18 +116,18 @@ function composeFragments(fragments){
 export function createEvolutionRepairLookup({experiments,summary,read,readProgram,evidenceFor,evaluatorIdentity,
   learned=[],learnedActive=()=>true,cacheBytes=4*1024*1024,cacheEntries=256}){
   const byGoal=new Map(),byFamily=new Map(),byRole=new Map(),byTransition=new Map(),recipes=new Map();
-  const byLearned=new Map(),byPortableRoot=new Map();let learnedPosition=0;
+  const byLearned=new Map(),byPortableRoot=new Map(),byComponentRoot=new Map();let learnedPosition=0;
   let position=0,familyPosition=0,transitionPosition=0,residentBytes=0;
   function synchronizeLearned(){
     while(learnedPosition<learned.length){
       const id=learned[learnedPosition++],s=summary(id),key=s.signature+":"+s.root;
       if(!byLearned.has(key))byLearned.set(key,[]);
       byLearned.get(key).push(id);
-      const root=s.component?undefined:s.patternRoot??(s.algorithm?portablePatternRoot(read(id).body):s.root);
+      const root=s.patternRoot??(s.algorithm||s.component?portablePatternRoot(read(id).body):s.root);
       if(root){
-        const shape=s.signature+":"+root;
-        if(!byPortableRoot.has(shape))byPortableRoot.set(shape,[]);
-        byPortableRoot.get(shape).push(id);
+        const index=s.component?byComponentRoot:byPortableRoot,shape=s.component?root:s.signature+":"+root;
+        if(!index.has(shape))index.set(shape,[]);
+        index.get(shape).push(id);
       }
     }
   }
@@ -308,7 +310,7 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
         synchronizeLearned();
         const available=root=>{
           const result=[];
-          for(const id of byPortableRoot.get(signature+":"+root)??[]){
+          for(const id of [...(byPortableRoot.get(signature+":"+root)??[]),...(byComponentRoot.get(root)??[])]){
             if(!step())break;
             if(!learnedActive(id))continue;
             const recipe=localRecipe(id);
@@ -483,7 +485,7 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
             if(!candidate)continue;
             const key=hashObject(candidate.operation);
             if(seen.has(key))continue;
-            seen.add(key);yield candidate;
+            seen.add(key);yield recipe.components?{...candidate,componentRecipe:recipe}:candidate;
           }
         }
       }
@@ -534,8 +536,8 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
     }
     const rows=targets.map(target=>lazyAlternatives(fragments(target),limit));
     for(const selection of rankedCombinations(rows)){
-      const candidate=composeFragments(selection);
-      if(patches.has(candidate.patch))continue;
+      const candidate=composeFragments(selection,program,id=>learnedActive(id)?localRecipe(id):undefined);
+      if(!candidate||patches.has(candidate.patch))continue;
       patches.add(candidate.patch);yielded++;
       yield {goalConjunction:task,match:candidate.chains?"chained":candidate.algorithms?"algorithm":candidate.parametric?"parametric":"composed",...candidate,
         ...(candidate.chains?{chainSearchSteps:chainWork,chainRecipesDerived:derivedRecipes}:{}),operations:structuredClone(candidate.operations)};

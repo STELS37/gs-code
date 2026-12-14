@@ -164,3 +164,74 @@ test("receiver still proves its own domain, contracts and unaffected callers bef
     }finally{await s.close();}
   }
 });
+
+test("different portable declaration components compose inside multiple goals and link shared dependencies only once",async t=>{
+  const root=fixture(t),a=openEvolutionStore(path.join(root,"author-a")),b=openEvolutionStore(path.join(root,"author-b")),
+    receiver=openEvolutionStore(path.join(root,"receiver")),catalog=path.join(root,"catalog");
+  const [two]=(await learn(a,{coefficient:2})).records,[three]=(await learn(b,{coefficient:3})).records;
+  a.publishKnowledge({directory:catalog});b.publishKnowledge({directory:catalog});
+  assert.equal((await receiver.sync({peer:catalog,scope:"knowledge"})).knowledgeChecked,2);
+  noSourceRecords(receiver);
+  const program=graph("fn local_step(s:int,j:int)->int ensures result==s+2=s+2; "+
+    "fn invoice(q:int,extra:int)->int requires q>=0 ensures result>=0=0; "+
+    "fn credit(k:int,other:int)->int requires k>=0 ensures result>=0=0; "+
+    "fn untouched(v:int)->int=v+9;");
+  const goals=["invoice=2*(q+1)+3*q","credit=2*(k+1)+3*k"],
+    request={expectedRevision:0,goals,maxCandidates:1,maxSites:2,maxIterations:5,maxTopologySteps:6000};
+  const s=await createNativeEditSession({program,research:receiver,solver:"native",proofSpace:false});
+  let composed;
+  try{
+    const result=await s.repair(request);
+    assert.equal(result.status,"solution",JSON.stringify(result));
+    assert.equal(result.knowledgeReuse.selected.match,"chained");
+    const selected=result.knowledgeReuse.selected;
+    assert.deepEqual(selected.learnedSources.map(r=>r.record).sort(),[two,three].sort());
+    assert.equal(selected.chains.length,2);assert.equal(selected.chainRecipesDerived,1);
+    assert.ok(selected.chains.every(c=>c.length===2));
+    assert.equal(result.preview.behaviorImpact.added,3);
+    assert.equal(result.operations.filter(op=>op.kind==="declare-function").length,3);
+    const candidate=validateNativeProgram((await s.export({expectedRevision:0,id:result.preview.id,format:"graph"})).program);
+    assert.equal(candidate.functions.length,program.functions.length+3);
+    const one=candidate.functions.find(f=>f.name==="invoice"),second=candidate.functions.find(f=>f.name==="credit");
+    assert.deepEqual(one.body.args.map(a=>a.callee),second.body.args.map(a=>a.callee));
+    const closures=one.body.args.map(a=>candidate.functions.find(f=>f.name===a.callee));
+    assert.equal(closures.filter(f=>f.body.callee==="local_step").length,1);
+    assert.equal(runNativeProgram(candidate,"invoice",{q:17n,extra:99n}),87n);
+    assert.equal(runNativeProgram(candidate,"credit",{k:21n,other:0n}),107n);
+    assert.equal(runNativeProgram(candidate,"untouched",{v:5n}),14n);
+    assert.equal(records(receiver).length,2);
+    const accepted=await s.accept({expectedRevision:0,id:result.preview.id});
+    assert.equal(accepted.learnedKnowledge.status,"recorded",JSON.stringify(accepted.learnedKnowledge));
+    assert.equal(accepted.learnedKnowledge.inserted,1);
+    [composed]=accepted.learnedKnowledge.records;
+    assert.equal(receiver.get(composed).body.schema,componentRecipeSchema);
+    t.diagnostic(JSON.stringify({sourceComponents:2,goalFunctions:2,linkedDeclarations:3,
+      preexistingSharedDeclarations:1,naiveDeclarations:8,derivedRecipes:selected.chainRecipesDerived,
+      checkedCandidates:result.candidatesTried,learnedComponents:records(receiver).length}));
+  }finally{await s.close();}
+  const next=openEvolutionStore(path.join(root,"next"));
+  assert.equal((await next.importBundle(receiver.exportBundle(composed))).knowledgeChecked,1);
+  const fresh=graph("fn f(n:int,other:int)->int requires n>=0 ensures result>=0=0;");
+  const reopened=await createNativeEditSession({program:fresh,research:next,solver:"native",proofSpace:false});
+  try{
+    const r=await reopened.repair({expectedRevision:0,goals:["f=2*(n+1)+3*n"],maxCandidates:1,maxSites:1,maxIterations:1,maxTopologySteps:1});
+    assert.equal(r.status,"solution",JSON.stringify(r));
+    assert.deepEqual(r.knowledgeReuse.selected.learnedSources.map(x=>x.record),[composed]);
+    assert.equal(r.knowledgeReuse.selected.match,"algorithm");
+  }finally{await reopened.close();}
+  noSourceRecords(receiver);noSourceRecords(next);
+});
+
+test("a nested component remains partial on the receiving domain and cannot hide failed preconditions",async t=>{
+  const root=fixture(t),store=openEvolutionStore(path.join(root,"store"));
+  const [id]=(await learn(store)).records;
+  const p=graph("fn f(n:int)->int=0;"),s=await createNativeEditSession({program:p,research:store,solver:"native",proofSpace:false});
+  try{
+    const r=await s.repair({expectedRevision:0,goals:["f=2*n+1"],maxCandidates:1,maxSites:1,maxIterations:3,maxTopologySteps:1000});
+    assert.notEqual(r.status,"solution",JSON.stringify(r));
+    assert.deepEqual(r.attempts[0].learnedSources,[id]);
+    assert.equal(r.attempts[0].match,"chained");
+    assert.equal((await s.status({limit:0})).revision,0);
+    assert.equal(records(store).length,1);
+  }finally{await s.close();}
+});

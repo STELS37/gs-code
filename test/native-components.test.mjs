@@ -165,3 +165,17 @@ test("component linking preserves partial calls and rejects incorrect local cont
     assert.equal((await s.status({limit:0})).revision,0);
   }finally{await s.close();}
 });
+
+test("atomic linking does not borrow a declaration changed by a later edit",()=>{
+  const base=graph("fn f(n:int)->int=0; fn g(n:int)->int=n+1; fn h(n:int)->int=g(n);");
+  const component="fn inner(x:int)->int=x+1; fn out(x:int)->int=inner(x);";
+  const edit={kind:"replace-expression",target:bodyTarget("g"),
+    expectedNode:nativeNode(base,bodyTarget("g")).nodeHash,
+    expression:graph("fn g(n:int)->int=n+2;").functions[0].body};
+  const next=applyNativeEdits(base,[operation(base,"f",component,"out"),edit]);
+  assert.equal(next.functions.length,base.functions.length+2);
+  assert.equal(runNativeProgram(next,"f",{n:5n}),6n);
+  assert.equal(runNativeProgram(next,"g",{n:5n}),7n);
+  assert.equal(runNativeProgram(next,"h",{n:5n}),7n);
+  assert.notEqual(next.functions.find(f=>f.name==="f").body.callee,"h");
+});
