@@ -6,12 +6,15 @@ function capacity(n){
   if(!Number.isSafeInteger(n)||n<0)throw new Error("Invalid native resource capacity");
   return n;
 }
-export function createNativeResourcePool({maxBytes=defaultBudget}={}){
+export function createNativeResourcePool({maxBytes=defaultBudget,policy="adaptive",halfLife=32}={}){
   maxBytes=capacity(maxBytes);
+  if(!["adaptive","lru"].includes(policy)||!Number.isSafeInteger(halfLife)||halfLife<1)throw Error("Invalid resource retention policy");
   const clients=new Map();
   let scopedBudget=Infinity;
   const effectiveBudget=()=>Math.min(maxBytes,scopedBudget);
-  let serial=0,clock=0,used=0,trimming=false,reclaims=0,reclaimedBytes=0,errors=0;
+  let serial=0,clock=0,used=0,trimming=false,reclaims=0,reclaimedBytes=0,errors=0,observations=0,peakAccountedBytes=0,evictedUtilityNs=0;
+  const decayed=entry=>entry.benefit*2**(-(clock-entry.observedAt)/halfLife);
+  const density=entry=>entry.bytes?decayed(entry)/entry.bytes:0;
   function remove(id){
     const entry=clients.get(id);
     if(entry){used-=entry.bytes;clients.delete(id);}
@@ -19,7 +22,8 @@ export function createNativeResourcePool({maxBytes=defaultBudget}={}){
   const registry=new FinalizationRegistry(remove);
   function account(entry,bytes){
     bytes=capacity(bytes);
-    used+=bytes-entry.bytes;entry.bytes=bytes;
+    if(!entry.retainHistory&&bytes<entry.bytes)entry.benefit*=bytes/entry.bytes;
+    used+=bytes-entry.bytes;entry.bytes=bytes;peakAccountedBytes=Math.max(peakAccountedBytes,used);
   }
   function sweep(){
     for(const [id,entry] of clients)if(!entry.ref.deref())remove(id);
@@ -29,11 +33,13 @@ export function createNativeResourcePool({maxBytes=defaultBudget}={}){
     trimming=true;
     try{
       sweep();
-      // Reconstructible acceleration structures are reclaimed before
-      // compact computed evidence. Within a tier use recent demand.
-      // A callback may release indivisible index or pack units.
+      // Explicit semantic priority tiers remain intact. Within a tier,
+      // measured decaying savings per byte determine retention. Unknown
+      // entries retain their previous LRU order. Freeze scores for a pass.
       const candidates=[...clients.values()].filter(c=>!c.pins&&c.bytes)
-        .sort((a,b)=>a.priority-b.priority||a.last-b.last);
+        .map(entry=>({entry,oversize:entry.atomic&&entry.bytes>effectiveBudget(),score:policy==="adaptive"?density(entry):0}))
+        .sort((a,b)=>Number(b.oversize)-Number(a.oversize)||a.entry.priority-b.entry.priority||a.score-b.score||a.entry.last-b.entry.last)
+        .map(c=>c.entry);
       for(const entry of candidates){
         if(used<=effectiveBudget())break;
         if(entry.pins||!clients.has(entry.id))continue;
@@ -44,8 +50,11 @@ export function createNativeResourcePool({maxBytes=defaultBudget}={}){
           const retained=client.reclaim(target);
           if(!Number.isSafeInteger(retained)||retained<0||retained>before)
             throw new Error("Invalid native reclaim accounting");
+          if(retained<before){
+            reclaims++;reclaimedBytes+=before-retained;
+            evictedUtilityNs+=decayed(entry)*(before-retained)/before;
+          }
           account(entry,retained);
-          if(retained<before){reclaims++;reclaimedBytes+=before-retained;}
         }catch{
           // Memory optimization cannot turn a committed transaction into
           // an apparent failure. Retain conservative accounting and expose
@@ -55,16 +64,30 @@ export function createNativeResourcePool({maxBytes=defaultBudget}={}){
       }
     }finally{trimming=false;}
   }
-  function register(kind,reclaim,{priority=0}={}){
+  function register(kind,reclaim,{priority=0,retainHistory=false,atomic=false}={}){
     if(typeof kind!=="string"||!kind||typeof reclaim!=="function")throw new Error("Invalid native resource client");
     if(!Number.isSafeInteger(priority)||priority<0)throw new Error("Invalid native resource priority");
-    const id=++serial,entry={id,kind,priority,bytes:0,pins:0,last:++clock,ref:undefined};
+    if(typeof retainHistory!=="boolean"||typeof atomic!=="boolean")throw Error("Invalid resource retention options");
+    const id=++serial,entry={id,kind,priority,retainHistory,atomic,bytes:0,pins:0,last:++clock,benefit:0,observedAt:clock,observations:0,ref:undefined};
     let closed=false;
     const ensure=()=>{if(closed)throw new Error("Native resource client closed");};
     const client=Object.freeze({
       reclaim,
       begin(){ensure();entry.pins++;},
       update(bytes){ensure();account(entry,bytes);if(!entry.pins)trim();},
+      // A pinned temporary workspace is not a retention decision. Under
+      // ordinary cache pressure compare its utility at release; a scoped
+      // execution budget still trims before the physical allocation.
+      reserve(bytes){
+        ensure();if(!entry.pins)throw Error("Native resource reservation requires a pin");
+        account(entry,bytes);if(scopedBudget!==Infinity)trim();
+      },
+      observe(benefitNs){
+        ensure();
+        if(!Number.isFinite(benefitNs)||benefitNs<0)throw Error("Invalid resource benefit");
+        clock++;entry.benefit=Math.min(Number.MAX_SAFE_INTEGER,decayed(entry)+benefitNs);
+        entry.observedAt=clock;entry.observations++;entry.last=clock;observations++;
+      },
       end(){
         ensure();if(!entry.pins)throw new Error("Unbalanced native resource pin");
         entry.pins--;entry.last=++clock;if(!entry.pins)trim();
@@ -86,11 +109,13 @@ export function createNativeResourcePool({maxBytes=defaultBudget}={}){
     const kinds=Object.create(null);
     let pinnedBytes=0;
     for(const entry of clients.values()){
-      const kind=kinds[entry.kind]??={clients:0,estimatedBytes:0,pinnedBytes:0};
+      const kind=kinds[entry.kind]??={clients:0,estimatedBytes:0,pinnedBytes:0,measuredClients:0,estimatedUtilityNs:0};
       kind.clients++;kind.estimatedBytes+=entry.bytes;
+      if(entry.bytes&&entry.observations){kind.measuredClients++;kind.estimatedUtilityNs+=decayed(entry);}
       if(entry.pins){kind.pinnedBytes+=entry.bytes;pinnedBytes+=entry.bytes;}
     }
     return {maxBytes:effectiveBudget(),...(scopedBudget<maxBytes?{configuredMaxBytes:maxBytes}:{}),estimatedBytes:used,pinnedBytes,overBudgetBytes:Math.max(0,used-effectiveBudget()),
+      policy,halfLife,observations,peakAccountedBytes,evictedUtilityNs,
       clients:clients.size,reclaims,reclaimedBytes,reclaimErrors:errors,kinds};
   }
   // A synchronous workload may temporarily reduce the disposable-cache
@@ -102,13 +127,13 @@ export function createNativeResourcePool({maxBytes=defaultBudget}={}){
     scopedBudget=Math.min(previous,bytes);
     try{trim();return fn();}finally{scopedBudget=previous;trim();}
   }
-  return Object.freeze({register,stats,trim,withBudget,setBudget(bytes){maxBytes=capacity(bytes);trim();return stats();}});
+  return Object.freeze({register,stats,trim,withBudget,budget:effectiveBudget,setBudget(bytes){maxBytes=capacity(bytes);trim();return stats();}});
 }
 // All ordinary sessions in one process share this default pool. A caller
 // can supply an isolated pool for a workload or disable shared accounting.
 export const nativeResources=createNativeResourcePool();
 export function nativeResourceClient(pool,kind,reclaim,options){
-  if(pool===false)return {begin(){},end(){},update(){},run:fn=>fn(),close(){}};
+  if(pool===false)return {begin(){},end(){},update(){},reserve(){},observe(){},run:fn=>fn(),close(){}};
   return (pool??nativeResources).register(kind,reclaim,options);
 }
 

@@ -215,7 +215,10 @@ function createAdaptiveMemo({maxBytes,maxEntries,resources,minGainNs}){
     for(const v of planned)remove(v.key);
     const record={...description,key:candidate.key,payload:output,snapshots:owned,bytes:metadata+payloadSize};
     records.set(record.key,record);priority.set(record.key,score(record,candidate.freq));
-    bytes+=record.bytes;payloadBytes+=payloadSize;resultBytes+=payloadSize;update();
+    bytes+=record.bytes;payloadBytes+=payloadSize;resultBytes+=payloadSize;
+    // Seed global retention with measured potential saving; subsequent
+    // hits contribute the observed net saving of this cache.
+    client.observe(Math.max(0,computeNs-copyCost(payloadSize)));update();
     if(records.get(record.key)===record){metrics.storedBytes+=copied;return true;}return false;
   }
   function describe(){return {schema,policy,maxBytes,maxEntries,entries:records.size,estimatedBytes:bytes,payloadBytes,resultBytes,
@@ -256,7 +259,8 @@ function createAdaptiveMemo({maxBytes,maxEntries,resources,minGainNs}){
         if(record.payload.byteLength!==out.byteLength)fail("invalid cached result extent");
         const start=clock();raw(out).set(record.payload);
         const ns=elapsed(clock,start);metrics.measuredCopyNs+=ns;observeCopy(out.byteLength,ns);
-        metrics.estimatedAvoidedNs+=Math.max(0,record.computeNs-ns);
+        const saved=Math.max(0,record.computeNs-ns);
+        metrics.estimatedAvoidedNs+=saved;client.observe(saved);
         priority.set(key,score(record,freq));hit(metrics,node,out,products);return true;
       }
       metrics.misses++;pending.set(id,{key,operands,freq,start:clock()});return false;

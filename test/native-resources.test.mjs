@@ -157,3 +157,66 @@ test("existing edit-session diagnostics can expose the shared resource account w
   }finally{await session.close();}
   assert.equal(resources.stats().estimatedBytes,0);
 });
+
+test("measured savings protect useful resources against cold scans, independently of recency",()=>{
+  function experiment(policy){
+    const pool=createNativeResourcePool({maxBytes:128,policy,halfLife:32}),live=new Map();
+    function resource(name,cost){
+      const c=pool.register("measured-test",()=>{live.delete(name);return 0;},{retainHistory:true,atomic:true});
+      return ()=>{
+        c.begin();
+        if(!live.has(name)){c.reserve(64);live.set(name,true);}
+        c.observe(cost);c.end();
+      };
+    }
+    const a=resource("hot-a",50000),b=resource("hot-b",40000);
+    for(let i=0;i<8;i++){a();b();}
+    for(let i=0;i<12;i++)resource("scan-"+i,50)();
+    return {live:[...live.keys()].sort(),stats:pool.stats()};
+  }
+  const adaptive=experiment("adaptive"),lru=experiment("lru");
+  assert.deepEqual(adaptive.live,["hot-a","hot-b"]);
+  assert.deepEqual(lru.live,["scan-10","scan-11"]);
+  assert.equal(adaptive.stats.estimatedBytes,128);
+  assert.equal(adaptive.stats.peakAccountedBytes,192);
+  assert.equal(adaptive.stats.kinds["measured-test"].measuredClients,2);
+  assert.ok(adaptive.stats.evictedUtilityNs<lru.stats.evictedUtilityNs);
+});
+test("oversize temporary arenas do not evict useful smaller caches outside a scoped budget",()=>{
+  for(const policy of ["adaptive","lru"]){
+    const pool=createNativeResourcePool({maxBytes:128,policy});
+    let smallLive=true,bigLive=false;
+    const small=pool.register("small",()=>{smallLive=false;return 0;},{atomic:true});
+    const large=pool.register("large",()=>{bigLive=false;return 0;},{atomic:true});
+    small.update(128);small.observe(100);
+    large.begin();large.reserve(256);bigLive=true;large.observe(1e6);
+    assert.equal(pool.stats().pinnedBytes,256);
+    assert.equal(smallLive,true);
+    large.end();assert.equal(smallLive,true);assert.equal(bigLive,false);
+    assert.equal(pool.stats().estimatedBytes,128);
+    pool.withBudget(128,()=>{
+      large.begin();large.reserve(256);bigLive=true;
+      assert.equal(smallLive,false);
+      assert.equal(pool.stats().overBudgetBytes,128);
+      large.end();assert.equal(bigLive,false);
+    });
+    assert.equal(pool.stats().estimatedBytes,0);
+  }
+});
+test("measured utility ages out, and explicit priority and pins remain authoritative",()=>{
+  const pool=createNativeResourcePool({maxBytes:64,halfLife:4});
+  let oldLive=true,newLive=false;
+  const old=pool.register("old",()=>{oldLive=false;return 0;},{retainHistory:true,atomic:true});
+  const fresh=pool.register("fresh",()=>{newLive=false;return 0;},{retainHistory:true,atomic:true});
+  old.update(64);old.observe(10000);
+  for(let i=0;i<30;i++){fresh.begin();fresh.reserve(64);newLive=true;fresh.observe(100);fresh.end();}
+  assert.equal(oldLive,false);assert.equal(newLive,true);
+  const protectedResource=pool.register("protected",()=>0,{priority:2});
+  protectedResource.begin();protectedResource.reserve(64);protectedResource.end();
+  assert.equal(newLive,false);assert.equal(pool.stats().estimatedBytes,64);
+  protectedResource.begin();pool.setBudget(0);assert.equal(pool.stats().pinnedBytes,64);
+  protectedResource.end();assert.equal(pool.stats().estimatedBytes,0);
+  assert.throws(()=>createNativeResourcePool({policy:"invalid"}),/policy/);
+  assert.throws(()=>fresh.observe(-1),/benefit/);
+  assert.throws(()=>fresh.reserve(1),/pin/);
+});

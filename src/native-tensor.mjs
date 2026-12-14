@@ -737,32 +737,32 @@ function buildPreparedWorkspace(model,plan,effective,reuseBuffers,region){
 function preparedWorkspace(model,plan,effective,reuseBuffers,region,resources=nativeResources){
   const cache=region?.workspaces??preparedWorkspaces;
   let pools=cache.get(plan);
-  if(!pools){pools=new Map();cache.set(plan,pools);}
+  if(!pools){pools={registered:new WeakMap(),unmanaged:new Map()};cache.set(plan,pools);}
   // Resident memory contains authoritative parameters. Its scratch cannot
-  // be independently reclaimed from the same linear memory.
+  // be independently reclaimed from the same linear memory. Custom resource
+  // pools are weakly keyed so a retired pool does not outlive its workload.
   const key=region?false:resources;
-  let workspaces=pools.get(key);
-  if(!workspaces){workspaces=new Map();pools.set(key,workspaces);}
+  let workspaces=key===false?pools.unmanaged:pools.registered.get(key);
+  if(!workspaces){workspaces=new Map();pools.registered.set(key,workspaces);}
   if(workspaces.has(effective))return workspaces.get(effective);
   const scratchBytes=planNativeTensorSimdArena(model.graph.nodes,plan,reuseBuffers,transferCandidate).byteLength;
   const reservedBytes=effective==="wasm-simd"?Math.ceil(scratchBytes/wasmPageBytes)*wasmPageBytes:scratchBytes;
-  let body,metadata,builds=0,reclaims=0,busy=false;
+  let body,metadata,builds=0,reclaims=0,busy=false,rebuildNs=0,rebuildSamples=0,acquisitionNs=0,rebuilt=false,estimatedAvoidedNs=0;
   const modules=new Map();
   const client=nativeResourceClient(key,"tensor-prepared-arena",target=>{
     if(!body||busy||target>=reservedBytes)return body?reservedBytes:0;
     body=undefined;reclaims++;return 0;
-  });
+  },{retainHistory:true,atomic:true});
   function acquire(){
     if(busy||region?.busy)fail("reentrant prepared tensor execution");
-    busy=true;client.begin();
+    busy=true;client.begin();rebuilt=false;acquisitionNs=0;
     try{
       if(!body){
-        if(!region){
-          client.update(reservedBytes);
-          if(resources!==false)resources.trim();
-        }
+        if(!region)client.reserve(reservedBytes);
         try{
+          const started=performance.now();
           body=buildPreparedWorkspace(model,plan,effective,reuseBuffers,region);
+          acquisitionNs=Math.max(0,(performance.now()-started)*1e6);rebuilt=true;
           builds++;
           metadata={scratchBytes:body.scratchBytes,layoutEvidence:body.layoutEvidence,kernelCalls:body.instructions.length};
         }catch(e){client.update(0);throw e;}
@@ -770,18 +770,30 @@ function preparedWorkspace(model,plan,effective,reuseBuffers,region,resources=na
       return body;
     }catch(e){busy=false;client.end();throw e;}
   }
-  function release(){busy=false;client.end();}
+  function release(){
+    if(rebuilt){
+      rebuildNs=rebuildSamples ? .75*rebuildNs+.25*acquisitionNs : acquisitionNs;
+      rebuildSamples++;
+    }else estimatedAvoidedNs+=rebuildNs;
+    // The measured recreation estimate excludes computation and first-time
+    // compilation. Repeated use raises its decaying retention value.
+    client.observe(rebuildNs);
+    busy=false;client.end();
+  }
   function bindProgram(work,memo=false){
     // Compiled code is independent of memory. Retain at most the ordinary
     // and memo-guarded modules, never an instance bound to an evicted arena.
     if(!modules.has(memo))modules.set(memo,compileNativeTensorWasmProgram(model.graph.nodes,plan,work.layout,work.instructions,{memo}));
     const program=modules.get(memo);
-    return program?{execute:work.persistentHardware.bindProgram(program),metrics:program.metrics}:null;
+    if(!program)return null;
+    const started=performance.now(),execute=work.persistentHardware.bindProgram(program);
+    if(rebuilt)acquisitionNs+=Math.max(0,(performance.now()-started)*1e6);
+    return {execute,metrics:program.metrics};
   }
   const slot={region,reservedBytes,scratchBytes,acquire,release,bindProgram,
     get residentBytes(){return region?region.memory.buffer.byteLength:body?reservedBytes:0;},
     get metadata(){return metadata;},
-    get stats(){return {resident:Boolean(body),builds,reclaims,compiledModules:[...modules.values()].filter(Boolean).length,residentBytes:slot.residentBytes};}};
+    get stats(){return {resident:Boolean(body),builds,reclaims,rebuildSamples,estimatedRebuildNs:rebuildNs,estimatedAvoidedNs,compiledModules:[...modules.values()].filter(Boolean).length,residentBytes:slot.residentBytes};}};
   workspaces.set(effective,slot);return slot;
 }
 // Admission and execution resolve the same graph, storage classes, demanded
