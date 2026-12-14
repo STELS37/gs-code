@@ -7,7 +7,10 @@ import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {nativeExpressionTransport} from "./native-expression-graph.mjs";
 import {evolutionTaskKey} from "./evolution-analysis.mjs";
 import {generalizedGoalIndex,compileGeneralizedRecipe,instantiateGeneralizedRecipe,
-  createGeneralizedRoleMatcher} from "./evolution-generalize.mjs";
+  createGeneralizedRoleMatcher,compileChainedRecipe,instantiateChainedRecipe} from "./evolution-generalize.mjs";
+import {transitionFamilies,relativeGoalTransitions,transitionSignature,transitionDepth,
+  factorTransitions,isRingTransition,affineTransition,factorAffineTransitions} from "./evolution-chain.mjs";
+import {shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 
 const taskKey=goals=>evolutionTaskKey("repair-goal-conjunction",goals);
 function interfaceKey(program,fn){
@@ -73,15 +76,22 @@ function* rankedCombinations(rows){
   }
 }
 function composeFragments(fragments){
-  const operations=fragments.map(f=>f.operation),sources=new Map();
+  const operations=fragments.map(f=>f.operation),sources=new Map(),chains=[];
   for(const f of fragments){
-    const {experiment,evidence,proofEvaluator,current,sourceTask}=f.origin;
-    if(!sources.has(experiment))sources.set(experiment,{experiment,evidence,proofEvaluator,current,sourceTask,roles:[]});
-    sources.get(experiment).roles.push({function:f.operation.target.function,transformation:f.role});
+    const name=f.operation.target.function;
+    const steps=f.chain??[{role:f.role,origin:f.origin}];
+    if(f.chain)chains.push({function:name,transformation:f.role,length:steps.length,method:f.method});
+    for(const [step,entry] of steps.entries()){
+      const {experiment,evidence,proofEvaluator,current,sourceTask}=entry.origin;
+      if(!sources.has(experiment))sources.set(experiment,{experiment,evidence,proofEvaluator,current,sourceTask,roles:[]});
+      sources.get(experiment).roles.push({function:name,transformation:entry.role,
+        ...(f.chain?{step,relation:entry.relation}:{})});
+    }
   }
   return {operations,patch:hashObject(operations),
     transformation:hashObject(["gs-code/evolution-composition-v1",fragments.map(f=>f.role).sort()]),
     relativeBodies:fragments.filter(f=>f.relative).length,
+    ...(chains.length?{chains}:{}),
     sources:[...sources.values()].sort((a,b)=>a.experiment.localeCompare(b.experiment))};
 }
 // Lazily index only experiments with typed goals. Retain sparse immutable
@@ -89,8 +99,8 @@ function composeFragments(fragments){
 // bounded by serialized size and entry count, and never persisted.
 export function createEvolutionRepairLookup({experiments,summary,read,readProgram,evidenceFor,evaluatorIdentity,
   cacheBytes=4*1024*1024,cacheEntries=256}){
-  const byGoal=new Map(),byFamily=new Map(),byRole=new Map(),recipes=new Map();
-  let position=0,familyPosition=0,residentBytes=0;
+  const byGoal=new Map(),byFamily=new Map(),byRole=new Map(),byTransition=new Map(),recipes=new Map();
+  let position=0,familyPosition=0,transitionPosition=0,residentBytes=0;
   function synchronize(){
     while(position<experiments.length){
       const key=experiments[position],ex=summary(key);
@@ -120,6 +130,24 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
       familyPosition++;
     }
   }
+  // Only build this index when a receiving task has a multi-step relation.
+  // Like the other indexes, it contains summaries, not copied programs.
+  function synchronizeTransitions(){
+    while(transitionPosition<experiments.length){
+      const key=experiments[transitionPosition],ex=summary(key);
+      if(ex.goals?.length){
+        const roots=transitionFamilies(ex.goals);
+        if(roots.length){
+          const entry={key,sourceTask:evolutionTaskKey(ex.baseline,ex.goals)};
+          for(const root of roots){
+            if(!byTransition.has(root))byTransition.set(root,[]);
+            byTransition.get(root).push(entry);
+          }
+        }
+      }
+      transitionPosition++;
+    }
+  }
   function recipeFor(ex,generalized=false){
     const cacheKey=(generalized?"general:":"exact:")+ex.id;
     const known=recipes.get(cacheKey);
@@ -138,7 +166,8 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
     }
     return value;
   }
-  function* lookup({program,goals,maxSites,limit=4,requiredFunctions}){
+  function* lookup({program,goals,maxSites,limit=4,requiredFunctions,
+    maxTopologySteps=limit*128,maxIterations=12}){
     if(limit===0)return;
     synchronize();
     const task=taskKey(goals);let evaluator;
@@ -193,10 +222,98 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
     const required=new Set(requiredFunctions??roles.map(r=>r.name));
     const targets=roles.filter(r=>required.has(r.name));
     if(!targets.length||targets.length>maxSites)return;
+    const byName=new Map(program.functions.map(f=>[f.name,f])),roleMatches=new Map(),chainGoals=new Map(),affineGoals=new Map();
+    if(maxIterations>=2&&maxTopologySteps>0)for(const target of targets){
+      const fn=byName.get(target.name);if(!fn)continue;
+      const roots=relativeGoalTransitions(target.goals,fn).map(t=>shareEncodedNativeExpressionGraph(t.graph)[0]);
+      const structural=roots.filter(root=>transitionDepth(root)>=2),arithmetic=roots.filter(isRingTransition);
+      if(structural.length)chainGoals.set(target.name,structural);
+      if(arithmetic.length)affineGoals.set(target.name,arithmetic);
+    }
+    let chainWork=0;
+    const step=(n=1)=>{
+      if(!Number.isSafeInteger(n)||n<0||n>maxTopologySteps-chainWork){chainWork=maxTopologySteps;return false;}
+      chainWork+=n;return true;
+    };
+    const transitionMatches=new Map(),transitionRules=new Map(),affineRules=new Map(),chainRecipes=new Map(),affineTargets=new Map();
+    let derivedRecipes=0;
+    function* learnedTransitions(root,signature){
+      if(chainWork>=maxTopologySteps)return;
+      synchronizeTransitions();
+      let indexed=transitionMatches.get(root);
+      if(!indexed){indexed=matches(byTransition.get(root));transitionMatches.set(root,indexed);}
+      const seen=new Set();
+      for(const {ex,lead,sourceTask} of indexed){
+        if(!step())return;
+        const recipe=recipeFor(ex,true);
+        for(const role of recipe?.roles??[]){
+          if(!role.relative||role.signature!==signature)continue;
+          for(const relation of role.transitions??[]){
+            if(!step())return;
+            if(root!=="integer-ring"&&relation.root!==root)continue;
+            const key=role.role+":"+relation.identity;
+            if(seen.has(key))continue;
+            const pattern=shareEncodedNativeExpressionGraph(relation.graph)[0];
+            if(root==="integer-ring"&&!isRingTransition(pattern))continue;
+            seen.add(key);
+            yield {role,relation:relation.identity,pattern,origin:{experiment:ex.id,sourceTask,...lead}};
+          }
+        }
+      }
+    }
+    function rulesFor(root,signature){
+      const key=root+":"+signature;
+      if(!transitionRules.has(key))transitionRules.set(key,[...learnedTransitions(root,signature)]);
+      return transitionRules.get(key);
+    }
+    function universalAffineRules(fn,signature){
+      if(affineRules.has(signature))return affineRules.get(signature);
+      const rules=[];
+      for(const rule of rulesFor("integer-ring",signature)){
+        const relation=affineTransition(rule.pattern,fn,step);
+        if(!relation)continue;
+        const [body]=shareEncodedNativeExpressionGraph(rule.role.template);
+        const implementation=affineTransition(body,fn,step);
+        if(implementation?.key===relation.key)rules.push({...rule,affine:relation});
+      }
+      affineRules.set(signature,rules);return rules;
+    }
+    // Identical positional tasks share their derived abstract recipe even
+    // when the receiving functions have unrelated bodies. Preserve lazy
+    // alternatives, so a successful first combination does no extra search.
+    function* recipesForChain(root,fn,signature,method){
+      const structuralKey=signature+":"+nativeExpressionObjectHash(root);
+      let goal,key=method+":"+structuralKey;
+      if(method==="integer-affine"){
+        if(!affineTargets.has(structuralKey))affineTargets.set(structuralKey,affineTransition(root,fn,step));
+        goal=affineTargets.get(structuralKey);
+        if(!goal)return;
+        key=method+":"+signature+":"+goal.key;
+      }
+      if(!chainRecipes.has(key)){
+        function* derive(){
+          let chains;
+          if(method==="structural")chains=factorTransitions(root,k=>rulesFor(k,signature),{step,maxIterations});
+          else chains=factorAffineTransitions(goal,universalAffineRules(fn,signature),{step,maxIterations});
+          const seen=new Set();
+          for(const chain of chains){
+            const recipe=compileChainedRecipe(chain,fn,method);
+            if(!recipe||seen.has(recipe.role))continue;
+            seen.add(recipe.role);derivedRecipes++;yield recipe;
+          }
+        }
+        chainRecipes.set(key,lazyAlternatives(derive(),limit));
+      }
+      const alternatives=chainRecipes.get(key);
+      for(let i=0;i<limit;i++){
+        const recipe=alternatives.at(i);if(!recipe)return;
+        yield recipe;
+      }
+    }
     // With one already emitted complete source and a unique family for
     // each role, composing those same roles cannot yield another patch.
     // Skip the redundant decoding, not any genuinely new combinations.
-    if(targets.length===roles.length&&new Set(roles.map(r=>r.family)).size===roles.length){
+    if(!chainGoals.size&&targets.length===roles.length&&new Set(roles.map(r=>r.family)).size===roles.length){
       const sources=new Set();
       for(const r of targets)for(const entry of byRole.get(r.family)??[])sources.add(entry.key);
       if(sources.size===1){
@@ -204,10 +321,9 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
         if(coverage?.size===targets.length&&targets.every(r=>coverage.has(r.name)))return;
       }
     }
-    const byName=new Map(program.functions.map(f=>[f.name,f])),roleMatches=new Map();
     function* fragments(target){
       const fn=byName.get(target.name);if(!fn)return;
-      const match=createGeneralizedRoleMatcher(program,fn,target.goals),seen=new Set();
+      const match=createGeneralizedRoleMatcher(program,fn,target.goals),seen=new Set();let direct=false;
       let indexed=roleMatches.get(target.family);
       if(!indexed){indexed=matches(byRole.get(target.family));roleMatches.set(target.family,indexed);}
       for(const {ex,lead,sourceTask} of indexed){
@@ -217,8 +333,32 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
           if(!candidate)continue;
           const key=hashObject(candidate.operation);
           if(seen.has(key))continue;
-          seen.add(key);
+          seen.add(key);direct=true;
           yield {...candidate,origin:{experiment:ex.id,sourceTask,...lead}};
+        }
+      }
+      const signature=transitionSignature(fn);
+      for(const root of chainGoals.get(target.name)??[]){
+        for(const recipe of recipesForChain(root,fn,signature,"structural")){
+          const candidate=instantiateChainedRecipe(recipe,program,fn);
+          if(!candidate)continue;
+          const key=hashObject(candidate.operation);
+          if(seen.has(key))continue;
+          seen.add(key);yield candidate;
+        }
+      }
+      // For a flat affine target without a direct fragment, or after
+      // structural factorization, search its algebraic equivalence class.
+      // A source-dependent relation is not a universal affine rule:
+      // normalize the actual implementation independently as well.
+      if(direct&&!chainGoals.has(target.name))return;
+      for(const root of affineGoals.get(target.name)??[]){
+        for(const recipe of recipesForChain(root,fn,signature,"integer-affine")){
+          const candidate=instantiateChainedRecipe(recipe,program,fn);
+          if(!candidate)continue;
+          const key=hashObject(candidate.operation);
+          if(seen.has(key))continue;
+          seen.add(key);yield candidate;
         }
       }
     }
@@ -227,7 +367,8 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
       const candidate=composeFragments(selection);
       if(patches.has(candidate.patch))continue;
       patches.add(candidate.patch);yielded++;
-      yield {goalConjunction:task,match:"composed",...candidate,operations:structuredClone(candidate.operations)};
+      yield {goalConjunction:task,match:candidate.chains?"chained":"composed",...candidate,
+        ...(candidate.chains?{chainSearchSteps:chainWork,chainRecipesDerived:derivedRecipes}:{}),operations:structuredClone(candidate.operations)};
       if(yielded>=limit)return;
     }
   }

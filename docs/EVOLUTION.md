@@ -332,11 +332,64 @@ the successful preview creates a new independently checked experiment; a
 later exact-task lookup can use that result directly. No additional durable
 research record format or program database is necessary.
 
-The current composition works over separate function-goal conjunctions.
-It does not yet infer arbitrary sequences of transformations for the same
-function or transfer proofs without local verification.
+### Sequential transformation synthesis
 
-Run `node --test test/evolution-generalize-structural.test.mjs test/evolution-generalize.test.mjs`
+Independent research recipes can now supply successive transformations of
+one function, as well as parallel replacements of different functions.
+For an unconditional exact result relation over the baseline domain, the
+lookup normalizes the old result to a distinguished typed input and
+arguments to positional coordinates. A lazy index selects source relations
+by root operator and result type. Backward structural matching binds each
+occurrence of the old result to one identical subgraph; the predecessor is
+a strict descendant of the requested expression. Repeated subgoals share
+their discovered edges. Shortest chains are enumerated before longer
+ones, without a Cartesian product of forward transformations.
+
+An additional integer-affine path recognizes relations
+`a * B + P(args)`, where `a` is a nonzero integer and `P` is an exact
+integer polynomial in the positional integer arguments. The existing
+native integer polynomial kernel normalizes both the learned implementation
+and its result relation on independent abstract coordinates. Only equal
+normal forms supply a universal affine rule: a source-dependent
+coincidence does not establish the abstract identity. The backward
+search divides the target scale and the difference of polynomial offsets
+by the suffix scale, requiring exact integer coefficients. It searches
+ordered compositions, avoids cycles along each path and shares inverted
+states. For example, `B+p` followed by `2*B` yields `2*B+2*p`, even when
+the goal is not written as nested substitutions.
+
+Compose the actual learned implementation templates on abstract inputs,
+then substitute the receiving body once. Equivalent positional structural
+goals, and algebraically equal affine targets, share the derived template
+within the lookup. Chains and direct fragments can participate in the
+same multi-function repair. They produce ordinary body replacements:
+the existing independent local verifier checks the complete target,
+contracts and affected callers before returning an unaccepted preview.
+The structural path can consider source-specific experiments as leads;
+neither it nor the affine path transfers authorization to edit the
+receiving program.
+
+The search uses the existing candidate, site, iteration and topology
+budgets. Chain exploration and subsequent ordinary topology search
+have separate accounting under the requested topology budget.
+The topology work of algebraic normalization includes polynomial-kernel
+work charges, not just the number of enumerated paths. As with ordinary
+repair, exhausted search is not proof of impossibility. Structural
+decomposition is attempted for nested relative goals; affine
+factorization also handles flat result formulas when direct fragment
+lookup does not suffice. This implementation does not claim general
+algebraic factorization for nonlinear dependence on the old result,
+conditional relations, or unbound callee substitution.
+
+The response identifies `match: "chained"`, the composed template
+identity, `chains` with method and length, and each source receipt with
+its ordered role steps. `chainSearchSteps` and `chainRecipesDerived`
+report the work and distinct derived templates of this lookup. A
+successful preview can be contributed through the existing evolution
+protocol; no new durable record types, caches or program database are
+introduced.
+
+Run `node --test test/evolution-generalize-structural.test.mjs test/evolution-generalize.test.mjs test/evolution-chain.test.mjs`
 to check the structural and full native-verification paths, including MCP.
 
 The existing benchmark accepts a mode, number of roles and topology budget
@@ -347,6 +400,10 @@ node scripts/benchmark-evolution-reuse.mjs 60 exact 3 200
 node scripts/benchmark-evolution-reuse.mjs 60 generalized 3 200
 node scripts/benchmark-evolution-reuse.mjs 60 composed 6 200
 node scripts/benchmark-evolution-reuse.mjs 20 composed 12 200
+node scripts/benchmark-evolution-reuse.mjs 60 structural-chain 1 200
+node scripts/benchmark-evolution-reuse.mjs 60 structural-chain 6 200
+node scripts/benchmark-evolution-reuse.mjs 20 structural-chain 12 200
+node scripts/benchmark-evolution-reuse.mjs 60 affine-chain 6 5000
 ```
 
 Both phases use the same task, native verifier and search budgets without a
@@ -370,9 +427,10 @@ search in this run, even though it eliminated topology work. The six-role
 case improved median time by about 28%; the twelve-role case established
 a solution within a budget where ordinary search exhausted. The latter
 is a success-rate comparison, not a latency speedup. These results are
-workload-specific, not claims about all program synthesis. A next research
-direction is to reuse normalized bindings and compositional transformations
-across more varied goals, while retaining full local verification.
+workload-specific, not claims about all program synthesis. The sequential and integer-affine paths extend that experiment to new
+relations within a function. The next research direction is independent
+proof and cost selection of learned equivalence rules in the compiler's
+arithmetic planner, beyond source-level repair.
 
 ### The community agenda
 

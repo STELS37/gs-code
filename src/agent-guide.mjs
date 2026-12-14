@@ -7,7 +7,7 @@ const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url)
 const routes=[
   {id:"native",goal:"Author, verify and evolve native GS functions",start:["--native-graph","examples/native-wallet.gs"],workflow:[
     {tool:"gs_native_status",purpose:"Discover the current revision and relevant functions",example:{limit:0}},
-    {tool:"gs_native_repair",purpose:"State typed mathematical goals; automatically reuse, generalize and compose available research solutions before new synthesis"},
+    {tool:"gs_native_repair",purpose:"State typed mathematical goals; automatically reuse, generalize, compose and chain available research transformations before new synthesis"},
     {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
     {tool:"gs_native_export",purpose:"Reuse canonical IR, executable code or available proof evidence"},
     {tool:"gs_native_run",purpose:"Evaluate exact functions; optional workers requests verified ordered affine-fold synthesis and execution"}

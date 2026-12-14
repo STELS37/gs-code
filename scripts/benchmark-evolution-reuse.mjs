@@ -6,23 +6,29 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {performance} from "node:perf_hooks";
 import {compileNative} from "../src/native-language.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph,importNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {nativeExpressionGraphStats,encodeNativeExpressionGraph} from "../src/native-expression-graph.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
 
 const n=Number(process.argv[2]??60),mode=process.argv[3]??"exact",
   count=Number(process.argv[4]??3),topology=Number(process.argv[5]??200);
 if(!Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(count)||count<1||
-   !Number.isSafeInteger(topology)||topology<1||!["exact","generalized","composed"].includes(mode)||
-   mode==="composed"&&count<2)throw new Error("Expected repeats, exact/generalized/composed, role count and topology budget");
+   !Number.isSafeInteger(topology)||topology<1||!["exact","generalized","composed","structural-chain","affine-chain"].includes(mode)||
+   mode==="composed"&&count<2)throw new Error("Expected repeats, reuse mode, role count and topology budget");
+const chained=mode.endsWith("-chain");
 const increments=[3,5,7],indices=Array.from({length:count},(_,i)=>i);
 const graph=s=>compileNative(s,{schema:nativeGraphSchema}),wire=s=>exportNativeProgramGraph(graph(s));
 const delta=i=>increments[i%increments.length],name=i=>mode==="exact"?"f"+i:"target"+i;
 const targetBody=i=>mode==="exact"?"q+0":["q*q+1","q+20","q*3+1"][i%3];
+const chainBody=b=>mode==="structural-chain"?"(("+b+")+1)*(("+b+")+1)+3":
+  "(("+b+")+3)+(("+b+")+3)";
 const target=(i,changed)=>"fn "+name(i)+"(q:int)->int "+(mode==="exact"?"":"requires q>=0 ")+
-  "ensures result>=q = "+(changed?"("+targetBody(i)+")+"+delta(i):targetBody(i))+";";
+  "ensures result>="+(chained?"0":"q")+" = "+(changed?chained?chainBody(targetBody(i)):"("+targetBody(i)+")+"+delta(i):targetBody(i))+";";
 const baseline=indices.map(i=>target(i,false)).join("\n");
-const program=graph(baseline),goals=indices.map(i=>name(i)+" = before.result+"+delta(i));
+const program=graph(baseline),goals=indices.map(i=>name(i)+" = "+(
+  mode==="structural-chain"?"(before.result*before.result+2*before.result+1)+3":
+  mode==="affine-chain"?"2*before.result+6":"before.result+"+delta(i)));
 const expected=indices.map(i=>mode==="exact"?"fn "+name(i)+"(q:int)->int ensures result>=q = q+"+delta(i)+";":target(i,true)).join("\n");
 const candidate=graph(expected),root=mkdtempSync(path.join(tmpdir(),"gs-reuse-bench-"));
 const median=x=>[...x].sort((a,b)=>a-b)[Math.floor(x.length/2)];
@@ -38,7 +44,13 @@ try{
     writeEvolutionCatalog(catalog,author.exportBundle(c.proposal));
   }
   if(mode==="exact")await train(baseline,expected,goals);
-  else{
+  else if(chained){
+    const source="fn f(x:int)->int requires x>=0 ensures result>=0 = x+1;";
+    const changed=body=>source.replace("x+1;",body+";");
+    await train(source,changed("(x+1)+3"),["f = before.result+3"]);
+    if(mode==="structural-chain")await train(source,changed("((x+1)+1)*((x+1)+1)"),["f = before.result*before.result+2*before.result+1"]);
+    else await train(source,changed("(x+1)+(x+1)"),["f = 2*before.result"]);
+  }else{
     const trainFn=(i,changed)=>"fn f"+i+"(x:int)->int ensures result>=x = "+
       (changed?"(x+"+(i+1)+")+"+delta(i):"x+"+(i+1))+";";
     const trainGoals=rows=>rows.map(i=>"f"+i+" = before.result+"+delta(i));
@@ -49,7 +61,7 @@ try{
   }
   const receipt=await peer.sync({peer:catalog});
   assert.equal(receipt.divergentReceipts,0);assert.equal(receipt.receiptsCompared,contributions.length);
-  const phases={cold:[],reuse:[]},expectedMatch={exact:"exact-task",generalized:"generalized",composed:"composed"}[mode];
+  const phases={cold:[],reuse:[]},expectedMatch=chained?"chained":{exact:"exact-task",generalized:"generalized",composed:"composed"}[mode];
   for(let i=0;i<n;i++)for(const phase of i%2?["reuse","cold"]:["cold","reuse"]){
     const session=await createNativeEditSession({program,research:peer,solver:"native",proofSpace:false});
     try{
@@ -64,16 +76,26 @@ try{
       if(phase==="reuse"){
         assert.equal(solved,true);assert.equal(r.knowledgeReuse.selected.match,expectedMatch);
       }
+      let bodyGraphNodes=0;
+      if(solved){
+        const preview=await session.export({expectedRevision:0,id:r.preview.id,format:"ir"});
+        const p=importNativeProgramGraph(preview.program);
+        bodyGraphNodes=nativeExpressionGraphStats(encodeNativeExpressionGraph(p.functions.map(f=>f.body))).nodes;
+      }
+      if(chained&&phase==="reuse")assert.ok(r.knowledgeReuse.selected.chains.every(c=>
+        c.method===(mode==="structural-chain"?"structural":"integer-affine")));
       phases[phase].push({status:r.status,elapsedMs,candidates:r.candidatesTried,topologySteps:r.joint?.topologySteps??0,
-        verified:r.verified,nativeChecked:r.nativeChecked,externalChecked:r.externalChecked});
+        chainSearchSteps:r.knowledgeReuse?.selected?.chainSearchSteps??0,
+        chainRecipesDerived:r.knowledgeReuse?.selected?.chainRecipesDerived??0,
+        ...(solved?{bodyGraphNodes}:{}),verified:r.verified,nativeChecked:r.nativeChecked,externalChecked:r.externalChecked});
     }finally{await session.close();}
   }
-  const metrics=Object.keys(phases.cold[0]).filter(k=>k!=="status"),summary=rows=>{
+  const metrics=Object.keys(phases.cold[0]).filter(k=>k!=="status"&&k!=="bodyGraphNodes"),summary=rows=>{
     const solved=rows.filter(r=>r.status==="solution"),statusCounts={};
     for(const r of rows)statusCounts[r.status]=(statusCounts[r.status]??0)+1;
     return {solved:solved.length,statusCounts,firstMs:rows[0].elapsedMs,
       median:Object.fromEntries(metrics.map(key=>[key,median(rows.map(r=>r[key]))])),
-      ...(solved.length?{solvedMedianMs:median(solved.map(r=>r.elapsedMs))}:{})};
+      ...(solved.length?{solvedMedianMs:median(solved.map(r=>r.elapsedMs)),bodyGraphNodes:median(solved.map(r=>r.bodyGraphNodes))}:{})};
   };
   const results=Object.fromEntries(Object.entries(phases).map(([phase,rows])=>[phase,summary(rows)]));
   console.log(JSON.stringify({schema:"gs-code/evolution-reuse-benchmark-v2",mode,runsPerMode:n,roles:count,search,

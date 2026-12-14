@@ -20,7 +20,7 @@
         },
         {
           "tool": "gs_native_repair",
-          "purpose": "State typed mathematical goals; automatically reuse, generalize and compose available research solutions before new synthesis"
+          "purpose": "State typed mathematical goals; automatically reuse, generalize, compose and chain available research transformations before new synthesis"
         },
         {
           "tool": "gs_native_accept",
@@ -463,5 +463,5 @@
       ]
     ]
   },
-  "identity": "aad4ad496b23e4b015f8505a4b7b2405eafb1e6ec273cd4ef3da0073ce66f76e"
+  "identity": "50fb89bebf9aba63b59c54ccad09c27f076c5ce0998801c264902d27be13e35a"
 }

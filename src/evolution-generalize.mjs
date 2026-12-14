@@ -9,8 +9,9 @@ import {encodeNativeExpressionGraph,mapNativeExpressionGraph,nativeExpressionGra
   nativeExpressionObject,nativeExpressionObjectHash,nativeExpressionTransport,
   shareEncodedNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
+import {transitionBase,transitionSignature,relativeGoalTransitions} from "./evolution-chain.mjs";
 
-const schema="gs-code/evolution-body-recipe-v1",baseSlot="$base";
+const schema="gs-code/evolution-body-recipe-v1",baseSlot=transitionBase;
 const unique=values=>[...new Set(values)].sort();
 const compare=(a,b)=>a<b?-1:a>b?1:0;
 function groups(goals){
@@ -98,7 +99,8 @@ export function compileGeneralizedRecipe(before,after,goals,exactPatch){
     // Relative recipes are independent of the original return expression;
     // absolute replacements retain its normalized structural identity.
     const role=hashObject([profile,shape,template?.graph??null]);
-    roles.push({profile,shape,role,relative,template:template?.graph??null});
+    roles.push({profile,shape,role,relative,template:template?.graph??null,
+      ...(relative?{signature:transitionSignature(a),transitions:relativeGoalTransitions(list,a)}:{})});
   }
   roles.sort((a,b)=>compare(a.profile,b.profile)||Number(a.relative)-Number(b.relative)||
     compare(a.role,b.role));
@@ -127,6 +129,28 @@ function roleOperation(role,program,fn){
   return {kind:"replace-expression",target:{function:fn.name,section:"body",path:[]},
     expectedNode:nativeNodeIdentity(program,fn.body),
     expression:program.schema===nativeGraphSchema?nativeExpressionTransport(expr):expr};
+}
+// Compose the positional templates before substituting the receiving body.
+// This retains a canonical reusable transformation rather than copying
+// the local body through each intermediate step.
+export function compileChainedRecipe(chain,fn,method="structural"){
+  const signature=transitionSignature(fn);
+  let body={op:"var",type:fn.resultType,name:baseSlot};
+  const parameters=fn.parameters.map((p,i)=>({...p,name:"$"+i}));
+  for(const {role} of chain){
+    if(!role.relative||role.signature!==signature)return;
+    body=instantiate(role.template,{parameters,body});
+  }
+  const template=encodeNativeExpressionGraph([body]);
+  return {template,signature,role:hashObject(["gs-code/evolution-chain-recipe-v1",signature,template]),
+    relative:true,method,chain:chain.map(({role,origin,relation})=>({role:role.role,origin,relation}))};
+}
+export function instantiateChainedRecipe(recipe,program,fn){
+  if(recipe.signature!==transitionSignature(fn))return;
+  const operation=roleOperation(recipe,program,fn);
+  if(!operation)return;
+  const {template,signature,...provenance}=recipe;
+  return {operation,...provenance};
 }
 // A fragment of a previously verified joint experiment is just a candidate
 // for one role. Its source proof may depend on the other source roles.
