@@ -7,6 +7,7 @@ const fail=m=>{throw Error("GS device placement: "+m);};
 const size=n=>Number.isSafeInteger(n)&&n>=0;
 const cost=n=>Number.isFinite(n)&&n>=0;
 const name=s=>typeof s==="string"&&s.length>0;
+const transferCost=(link,bytes)=>link.extents?.get(bytes)??(link.latencyNs+link.nsPerByte*bytes);
 const key=(...xs)=>JSON.stringify(xs);
 const add=(a,b)=>{const n=a+b;if(!Number.isSafeInteger(n))fail("byte extent overflow");return n;};
 function normalize(input){
@@ -25,7 +26,15 @@ function normalize(input){
   }
   for(const l of input.links){
     if(!domains.has(l.from)||!domains.has(l.to)||l.from===l.to||!cost(l.latencyNs)||!cost(l.nsPerByte)||links.has(key(l.from,l.to)))fail("invalid transfer link");
-    links.set(key(l.from,l.to),l);
+    const extents=new Map();
+    if(l.extents!==undefined){
+      if(!Array.isArray(l.extents))fail("invalid measured transfer extents");
+      for(const e of l.extents){
+        if(!size(e.bytes)||!e.bytes||!cost(e.ns)||extents.has(e.bytes))fail("invalid measured transfer extent");
+        extents.set(e.bytes,e.ns);
+      }
+    }
+    links.set(key(l.from,l.to),{...l,extents});
   }
   const define=(id,bytes)=>{if(!name(id)||values.has(id)||!size(bytes)||bytes===0)fail("invalid value");values.set(id,bytes);};
   for(const v of input.inputs){define(v.id,v.bytes);if(!domains.has(v.domain))fail("invalid input domain");last.set(v.id,-1);}
@@ -62,22 +71,30 @@ function put(p,s,id,d){
   if(s.resident.get(id)?.has(d))return false;
   if(!reserve(p,s,d,p.values.get(id)))return false;
   if(!s.resident.has(id))s.resident.set(id,new Set());
-  s.resident.get(id).add(d);return true;
+  s.resident.get(id).add(d);
+  s.trace?.push({kind:"allocate",id,domain:d,bytes:p.values.get(id)});
+  return true;
 }
 function drop(p,s,id,d){
   const ds=s.resident.get(id);if(!ds?.delete(d))fail("release of absent value");
   release(s,d,p.values.get(id));if(!ds.size)s.resident.delete(id);
+  s.trace?.push({kind:"release",id,domain:d});
 }
 function copy(p,s,id,from,to){
   const l=p.links.get(key(from,to)),bytes=p.values.get(id);
   if(!l||!s.resident.get(id)?.has(from)||!put(p,s,id,to))return false;
-  const ns=l.latencyNs+l.nsPerByte*bytes;
+  const ns=transferCost(l,bytes);
   if(!cost(ns))fail("transfer cost overflow");
-  s.copyBytes=add(s.copyBytes,bytes);s.copyNs+=ns;s.ns+=ns;if(!cost(s.ns))fail("total cost overflow");return true;
+  s.copyBytes=add(s.copyBytes,bytes);s.copyNs+=ns;s.ns+=ns;if(!cost(s.ns))fail("total cost overflow");
+  s.trace?.push({kind:"copy",id,from,to,bytes});
+  return true;
 }
-function initial(p){
-  const s=empty(p);
-  for(const v of p.input.inputs)if(!put(p,s,v.id,v.domain))fail("initial memory capacity");
+function initial(p,trace){
+  const s=empty(p);s.trace=trace;
+  for(const v of p.input.inputs){
+    if(!put(p,s,v.id,v.domain))fail("initial memory capacity");
+    trace?.push({kind:"input",id:v.id,domain:v.domain});
+  }
   for(const [id,ds] of s.resident)if(p.last.get(id)<0)for(const d of [...ds])drop(p,s,id,d);
   return s;
 }
@@ -90,7 +107,7 @@ function access(p,s,id,domains){
   const candidates=[];
   for(const from of current)for(const to of domains){
     const l=p.links.get(key(from,to)),bytes=p.values.get(id);
-    if(l&&s.memory.get(to)+bytes<=p.domains.get(to).capacityBytes)candidates.push({from,to,ns:l.latencyNs+l.nsPerByte*bytes});
+    if(l&&s.memory.get(to)+bytes<=p.domains.get(to).capacityBytes)candidates.push({from,to,ns:transferCost(l,bytes)});
   }
   candidates.sort((a,b)=>a.ns-b.ns||a.to.localeCompare(b.to)||a.from.localeCompare(b.from));
   const c=candidates[0];if(!c||!copy(p,s,id,c.from,c.to))return;
@@ -114,7 +131,14 @@ function step(p,base,i,choice,retain){
   }
   s.tail={action:{id:op.id,engine:engine.id,reads,copies,releases},previous:s.tail};return s;
 }
-function stateKey(s){return key([...s.resident].sort(([a],[b])=>a.localeCompare(b)).map(([v,ds])=>[v,[...ds].sort()]));}
+function stateKey(s,physical=false){
+  const resident=[...s.resident].sort(([a],[b])=>a.localeCompare(b)).map(([v,ds])=>[v,[...ds].sort()]);
+  // A physical consumer can distinguish otherwise equivalent live
+  // frontiers by their accumulated arena demand. Keep those alternatives
+  // within the same bounded search, instead of losing a smaller layout
+  // simply because a faster route reached the same final values.
+  return physical?key(resident,[...s.peak]):key(resident);
+}
 function finish(p,base){
   const s=clone(base),exports=[];
   for(const o of p.input.outputs){
@@ -127,14 +151,15 @@ function finish(p,base){
 // Fixed topological order, direct links, retained or transient new replicas.
 // Equivalent resident frontiers are coalesced. A bounded beam keeps planning
 // independent of tensor payload size; a failed search is not infeasibility.
-export function planNativeDevicePlacement(input,{maxStates=128}={}){
+export function planNativeDevicePlacement(input,{maxStates=128,evaluate}={}){
   if(!Number.isSafeInteger(maxStates)||maxStates<1||maxStates>4096)fail("invalid search budget");
+  if(evaluate!==undefined&&typeof evaluate!=="function")fail("invalid physical evaluation");
   const p=normalize(input);let states=[initial(p)],pruned=0,expanded=0;
   for(let i=0;i<input.operations.length;i++){
     const next=new Map();
     for(const s of states)for(const c of input.operations[i].choices)for(const retain of [true,false]){
       expanded++;const n=step(p,s,i,c,retain);if(!n)continue;
-      const k=stateKey(n),old=next.get(k);
+      const k=stateKey(n,evaluate!==undefined),old=next.get(k);
       if(!old||n.ns<old.ns||n.ns===old.ns&&n.copyBytes<old.copyBytes)next.set(k,n);
     }
     states=[...next.values()].sort((a,b)=>a.ns-b.ns||a.copyBytes-b.copyBytes);
@@ -142,15 +167,36 @@ export function planNativeDevicePlacement(input,{maxStates=128}={}){
     if(!states.length)break;
   }
   const candidates=states.map(s=>finish(p,s)).filter(Boolean).sort((a,b)=>a.estimatedNs-b.estimatedNs||a.transferBytes-b.transferBytes);
-  const selected=candidates[0];
-  if(!selected)return {status:"no-plan-found",expanded,pruned,maxStates};
-  return {status:"planned",...selected,expanded,pruned,maxStates,evidence:verifyNativeDevicePlacement(input,selected)};
+  let selected,objective=Infinity,penaltyNs=0,evaluated=0,rejected=0;
+  for(const candidate of candidates){
+    // A nonnegative physical penalty cannot make a later, more costly
+    // candidate beat an already established objective.
+    if(candidate.estimatedNs>objective)break;
+    const penalty=evaluate===undefined?0:evaluate(candidate,input);
+    evaluated++;
+    if(penalty===undefined){rejected++;continue;}
+    if(!cost(penalty)||!cost(candidate.estimatedNs+penalty))fail("invalid physical penalty");
+    const rank=candidate.estimatedNs+penalty;
+    if(!selected||rank<objective||rank===objective&&candidate.transferBytes<selected.transferBytes){
+      selected=candidate;objective=rank;penaltyNs=penalty;
+    }
+  }
+  const selection=evaluate===undefined?{}:{physicalSelection:{evaluated,rejected,objectiveNs:selected?objective:null,penaltyNs:selected?penaltyNs:null}};
+  if(!selected)return {status:"no-plan-found",expanded,pruned,maxStates,...selection};
+  return {status:"planned",...selected,expanded,pruned,maxStates,...selection,evidence:verifyNativeDevicePlacement(input,selected)};
 }
 // Independent replay of the chosen routes, full-copy extents, live
 // replicas, permitted reads and capacity. Costs do not certify a kernel's
 // implementation: engine availability and numeric policy are premises.
-export function verifyNativeDevicePlacement(input,plan){
-  const p=normalize(input),s=initial(p);
+export function verifyNativeDevicePlacement(input,plan){return replayPlacement(input,plan);}
+// A verified event stream is the bridge from symbolic residency to
+// physical address allocation. No second last-use algorithm in the runner.
+export function traceNativeDevicePlacement(input,plan){
+  const events=[],evidence=replayPlacement(input,plan,events);
+  return {evidence,events};
+}
+function replayPlacement(input,plan,trace){
+  const p=normalize(input),s=initial(p,trace);
   if(!Array.isArray(plan?.actions)||plan.actions.length!==input.operations.length||!Array.isArray(plan.exports)||plan.exports.length!==input.outputs.length)fail("invalid schedule coverage");
   for(let i=0;i<input.operations.length;i++){
     const op=input.operations[i],a=plan.actions[i],choice=op.choices.find(c=>c.engine===a?.engine),e=p.engines.get(a?.engine);
@@ -162,8 +208,13 @@ export function verifyNativeDevicePlacement(input,plan){
       const r=a.reads[j];if(r.id!==op.args[j]||!e.readDomains.includes(r.domain)||!s.resident.get(r.id)?.has(r.domain))fail("unavailable operand");
     }
     const scratch=choice.scratchBytes??0;
-    if(!reserve(p,s,e.outputDomain,scratch)||!put(p,s,op.id,e.outputDomain))fail("kernel memory capacity");
-    release(s,e.outputDomain,scratch);s.ns+=choice.computeNs;s.computeNs+=choice.computeNs;if(!cost(s.ns))fail("total cost overflow");
+    if(!reserve(p,s,e.outputDomain,scratch))fail("kernel memory capacity");
+    if(scratch)trace?.push({kind:"scratch-begin",id:op.id,domain:e.outputDomain,bytes:scratch});
+    if(!put(p,s,op.id,e.outputDomain))fail("kernel memory capacity");
+    trace?.push({kind:"kernel",id:op.id,domain:e.outputDomain,engine:e.id,reads:a.reads.map(r=>({...r}))});
+    release(s,e.outputDomain,scratch);
+    if(scratch)trace?.push({kind:"scratch-end",id:op.id,domain:e.outputDomain});
+    s.ns+=choice.computeNs;s.computeNs+=choice.computeNs;if(!cost(s.ns))fail("total cost overflow");
     pruneDead(p,s,i);
     for(const r of a.releases){
       if((s.resident.get(r.id)?.size??0)<2)fail("release of last live copy");
@@ -175,6 +226,7 @@ export function verifyNativeDevicePlacement(input,plan){
     if(a?.id!==o.id||a.domain!==o.domain)fail("invalid export");
     if(a.from!==undefined&&!copy(p,s,o.id,a.from,o.domain))fail("invalid export transfer");
     if(!s.resident.get(o.id)?.has(o.domain))fail("unavailable export");
+    trace?.push({kind:"export",id:o.id,domain:o.domain,index:i});
   }
   const peakBytes=Object.fromEntries(s.peak);
   for(const [k,v] of Object.entries({estimatedNs:s.ns,computeNs:s.computeNs,transferNs:s.copyNs,transferBytes:s.copyBytes}))

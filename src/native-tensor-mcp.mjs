@@ -4,7 +4,7 @@ import * as z from "zod/v4";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
-import {compileNativeTensor,describeNativeTensor,runNativeTensor,compareNativeTensor,serializeNativeTensorResult,createNativeTensorMemo,planNativeTensorDevices} from "./native-tensor.mjs";
+import {compileNativeTensor,describeNativeTensor,runNativeTensor,compareNativeTensor,serializeNativeTensorResult,createNativeTensorMemo,planNativeTensorDevices,planNativeTensorLocalPlacement,runNativeTensorLocalPlacement,calibrateNativeTensorLocalPlacement} from "./native-tensor.mjs";
 import {tensorBackendNames} from "./native-tensor-backend.mjs";
 import {packNativeTensorWeights,exportNativeTensorWeights,packedTensorFormats} from "./native-tensor-packed.mjs";
 import {calibrateNativeTensorWeights} from "./native-tensor-calibration.mjs";
@@ -15,13 +15,24 @@ const dense=z.array(z.union([z.number(),z.enum(["NaN","Infinity","+Infinity","-I
 const packed=z.strictObject({schema:z.literal("gs-code/native-packed-weights-v1"),shape:z.tuple([z.number().int().positive(),z.number().int().positive()]),format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),data:z.string(),scales:z.string(),identity:z.string()});
 const bindings=z.record(z.string(),z.union([dense,packed]));
 const budget=z.strictObject({maxAbsoluteError:z.number().nonnegative().optional(),rmse:z.number().nonnegative().optional(),relativeL2Error:z.number().nonnegative().optional(),changed:z.number().int().nonnegative().optional(),signedZeroChanges:z.number().int().nonnegative().optional()});
+const link=z.strictObject({from:z.string(),to:z.string(),latencyNs:z.number().nonnegative(),nsPerByte:z.number().nonnegative(),
+  extents:z.array(z.strictObject({bytes:z.number().int().positive(),ns:z.number().nonnegative()})).optional()});
+const kernelCosts=z.record(z.string(),z.array(z.strictObject({engine:z.string(),computeNs:z.number().nonnegative(),scratchBytes:z.number().int().nonnegative().optional()})));
+const localProfile=z.strictObject({schema:z.literal("gs-code/local-tensor-placement-profile-v1"),semanticHash:z.string(),environment:z.string(),
+  linearCapacityBytes:z.number().int().nonnegative(),outputs:z.array(z.string()),kernelCosts,links:z.array(link),
+  samples:z.number().int().min(3).max(31),measuredKernels:z.number().int().nonnegative(),checkedValues:z.number().int().nonnegative(),
+  rejected:z.array(z.strictObject({node:z.number().int().nonnegative(),engine:z.string(),reason:z.string()})),
+  workspaceBytes:z.number().int().nonnegative(),scope:z.string(),identity:z.string()});
+const localPlacement=z.strictObject({profile:localProfile,hostCapacityBytes:z.number().int().nonnegative().optional(),
+  linearCapacityBytes:z.number().int().nonnegative().optional(),workspaceCapacityBytes:z.number().int().nonnegative().optional(),
+  maxStates:z.number().int().min(1).max(4096).optional()});
 const placement=z.strictObject({
   outputs:z.array(z.string()).optional(),
   domains:z.array(z.strictObject({id:z.string(),capacityBytes:z.number().int().nonnegative(),pinnedBytes:z.number().int().nonnegative().optional()})),
   engines:z.array(z.strictObject({id:z.string(),available:z.boolean(),numericPolicy:z.string(),outputDomain:z.string(),readDomains:z.array(z.string())})),
-  links:z.array(z.strictObject({from:z.string(),to:z.string(),latencyNs:z.number().nonnegative(),nsPerByte:z.number().nonnegative()})).optional(),
+  links:z.array(link).optional(),
   inputDomains:z.record(z.string(),z.string()),outputDomain:z.string(),
-  kernelCosts:z.record(z.string(),z.array(z.strictObject({engine:z.string(),computeNs:z.number().nonnegative(),scratchBytes:z.number().int().nonnegative().optional()}))),
+  kernelCosts,
   maxStates:z.number().int().min(1).max(4096).optional()
 });
 export function createNativeTensorMcpServer(input,{research}={}){
@@ -30,11 +41,20 @@ export function createNativeTensorMcpServer(input,{research}={}){
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-tensor",version,mode:"tensor",
     instructions:"Inspect native f32 tensor shapes, shared semantic DAG and execution plans. Run the reference or optimized CPU schedule; compare concrete outputs and live logical buffer costs. No GPU or hardware energy measurement is implied."});
   register("gs_tensor_describe","Inspect canonical tensor identity, shapes and selected schedule; optionally plan explicit physical memory domains.",
-    {baseline:z.boolean().optional(),includeGraph:z.boolean().optional(),placement:placement.optional()},({baseline,includeGraph,placement})=>({
-      ...describeNativeTensor(model,{optimize:!baseline,includeGraph,outputs:placement?.outputs}),
-      ...(placement?{devicePlacement:planNativeTensorDevices(model,placement)}:{})
-    }));
-  register("gs_tensor_run","Evaluate the typed tensor graph with an optional hardware backend.",{bindings,baseline:z.boolean().optional(),outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional(),reuseRows:z.boolean().optional(),reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()},({bindings,baseline,outputs,backend,reuseRows,reuseComputations})=>{
+    {baseline:z.boolean().optional(),includeGraph:z.boolean().optional(),placement:placement.optional(),localPlacement:localPlacement.optional()},({baseline,includeGraph,placement,localPlacement})=>{
+      if(placement&&localPlacement)throw Error("Select one physical placement problem");
+      return {...describeNativeTensor(model,{optimize:!baseline,includeGraph,outputs:placement?.outputs??localPlacement?.profile.outputs}),
+        ...(placement?{devicePlacement:planNativeTensorDevices(model,placement)}:{}),
+        ...(localPlacement?{devicePlacement:planNativeTensorLocalPlacement(model,localPlacement)}:{})};
+    });
+  register("gs_tensor_placement_profile","Measure exact local dense tensor kernels and transfer costs on representative bindings.",
+    {bindings:z.record(z.string(),dense),outputs:z.array(z.string()).optional(),samples:z.number().int().min(3).max(31).optional(),
+      linearCapacityBytes:z.number().int().nonnegative().optional()},({bindings,...options})=>calibrateNativeTensorLocalPlacement(model,bindings,options));
+  register("gs_tensor_run","Evaluate the typed tensor graph with an optional hardware backend.",{bindings,baseline:z.boolean().optional(),outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional(),reuseRows:z.boolean().optional(),reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional(),localPlacement:localPlacement.optional()},({bindings,baseline,outputs,backend,reuseRows,reuseComputations,localPlacement})=>{
+    if(localPlacement){
+      if(baseline||backend!==undefined||reuseRows!==undefined||reuseComputations)throw Error("Local placement selects its own exact dense execution route");
+      return serializeNativeTensorResult(runNativeTensorLocalPlacement(model,bindings,{...localPlacement,outputs}));
+    }
     if(baseline&&backend!==undefined&&backend!=="js")throw new Error("Baseline requires JS reference backend");
     return serializeNativeTensorResult(runNativeTensor(model,bindings,{reuseBuffers:!baseline,outputs,backend:baseline?"js":backend,reuseRows:baseline?false:reuseRows,memo:baseline?undefined:selectMemo(reuseComputations)}));
   });

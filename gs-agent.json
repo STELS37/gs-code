@@ -137,8 +137,12 @@
           "purpose": "Discover the canonical tensor graph, inferred shapes and selected execution plan"
         },
         {
+          "tool": "gs_tensor_placement_profile",
+          "purpose": "Measure eligible exact local CPU/WASM kernels and transfer costs on representative dense bindings"
+        },
+        {
           "tool": "gs_tensor_run",
-          "purpose": "Evaluate explicit inputs with the reference or fused CPU plan"
+          "purpose": "Evaluate explicit inputs with the reference, optimized, or measured local device placement plan"
         },
         {
           "tool": "gs_tensor_compare",
@@ -835,5 +839,5 @@
       ]
     ]
   },
-  "identity": "7d4a66796f31cdbbbd4c85aa7441bcf05f5ff9ae3603943e43d05c36e4965f09"
+  "identity": "26466dd79dcd4cdea2150feda906a0733f504bf7e40b5633fe77b1d679ccf773"
 }

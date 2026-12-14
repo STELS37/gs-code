@@ -10,12 +10,14 @@ import {hashObject} from "./snapshot.mjs";
 import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend,isTensorLinearBackend,nativeTensorThreadBudget} from "./native-tensor-backend.mjs";
 import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
 import {compileNativeTensorWasmProgram} from "./native-tensor-wasm-program.mjs";
-import {planNativeDevicePlacement} from "./native-device-placement.mjs";
+import {planNativeDevicePlacement,traceNativeDevicePlacement} from "./native-device-placement.mjs";
+import {tensorDispatchHost} from "./native-tensor-dispatch.mjs";
+import {nativeExecutionEnvironment} from "./native-execution-knowledge.mjs";
 import {executeTensorRowReuse} from "./native-tensor-row-reuse.mjs";
 import {beginNativeTensorMemoRun} from "./native-tensor-memo.mjs";
 export {createNativeTensorMemo} from "./native-tensor-memo.mjs";
 import {createStorageArena,verifyStorageLifetimes} from "./native-storage-lifetime.mjs";
-import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
+import {nativeResources,nativeResourceClient,reserveNativeWorkspace,quoteNativeWorkspace} from "./native-resources.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights,packedNativeTensorMatmul,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
 import {decodeTensorNumber as decodeNumber,encodeTensorNumber as encodeNumber,softmaxTensorRow as softmaxRow,orderedTensorScores,accumulateTensorWeightedRows} from "./native-tensor-numeric.mjs";
 
@@ -163,7 +165,7 @@ export function describeNativeTensor(source,{optimize=true,includeGraph=true,out
 // Costed placement is a projection of the same semantic tensor graph.
 // Device profiles supply explicit route premises; this does not install
 // a device or authorize execution on an unavailable accelerator.
-export function planNativeTensorDevices(source,{outputs,domains,engines,links=[],inputDomains,kernelCosts,outputDomain,maxStates}={}){
+export function planNativeTensorDevices(source,{outputs,domains,engines,links=[],inputDomains,kernelCosts,outputDomain,maxStates}={},evaluate){
   const model=compileNativeTensor(source),nodes=model.graph.nodes,plan=choosePlan(model,outputs??model.outputs.map(o=>o.name),false,false);
   if(!inputDomains||!kernelCosts)fail("expected device input placements and measured kernel choices");
   const id=n=>String(n),bytes=n=>product(nodes[n].shape)*4;
@@ -177,7 +179,7 @@ export function planNativeTensorDevices(source,{outputs,domains,engines,links=[]
     }
   }
   const problem={numericPolicy:model.numericPolicy,domains,engines,links,inputs,operations,outputs:plan.outputs.map(o=>({id:id(o.node),domain:outputDomain}))};
-  return {semanticHash:model.semanticHash,scope:"dense immutable FP32 graph; explicit device and cost premises; full-copy residency bound, before in-place lowering",problem,...planNativeDevicePlacement(problem,{maxStates})};
+  return {semanticHash:model.semanticHash,scope:"dense immutable FP32 graph; explicit device and cost premises; full-copy residency bound, before in-place lowering",problem,...planNativeDevicePlacement(problem,{maxStates,evaluate})};
 }
 function selectPlan(model,requested,fuseAttention=false){
   if(!Array.isArray(requested)||!requested.length||new Set(requested).size!==requested.length)fail("expected distinct output names");
@@ -432,6 +434,337 @@ function executeTensorKernel(node,data,shapes,out,hardware,packed,gather,rowReus
     for(let i=0;i<indices.length;i++)readNativeTensorGGMLColumn(table,indices[i],out.subarray(i*width,(i+1)*width));
   }else kernel(node,data,shapes,out,hardware);
 }
+// Executable local placement uses only the actual installed engines.
+// A host kernel can read mapped WASM views directly; SIMD itself needs
+// operands and output in the same private linear memory. User-supplied
+// costs rank these routes, but cannot manufacture a device capability.
+function localPlacementEngines(model,caps){
+  const linear=caps.supported.includes("wasm-simd"),result=[];
+  for(const backend of caps.supported.filter(b=>b==="js"||b.startsWith("cpu-"))){
+    const readDomains=linear?["host","linear"]:["host"];
+    result.push({id:backend,backend,available:true,numericPolicy:model.numericPolicy,outputDomain:"host",readDomains});
+    if(linear)result.push({id:backend+"@linear",backend,available:true,numericPolicy:model.numericPolicy,outputDomain:"linear",readDomains});
+  }
+  if(linear)result.push({id:"wasm-simd",backend:"wasm-simd",available:true,numericPolicy:model.numericPolicy,
+    outputDomain:"linear",readDomains:["linear"]});
+  return result;
+}
+function localPlacementEnvironment(caps){
+  return hashObject({schema:"gs-code/local-tensor-placement-v1",runtime:nativeExecutionEnvironment(),host:tensorDispatchHost(caps).identity,
+    supported:caps.supported,wasm:caps.portable?.moduleHash??null,threads:nativeTensorThreadBudget()??null,
+    configuredThreads:process.env.GS_CODE_TENSOR_THREADS??null});
+}
+const placementMatmul=node=>node.op==="matmul"||node.op==="matmul_rows";
+function localPlacementEligible(node,e){
+  return e.backend==="js"||placementMatmul(node);
+}
+const placementProfileSchema="gs-code/local-tensor-placement-profile-v1",placementPage=65536;
+const placementBytes=n=>{const b=product(n.shape)*4;if(!Number.isSafeInteger(b)||b<=0)fail("invalid placement extent");return b;};
+function localPlacementInput(model,node,inputs,out){
+  if(!Object.hasOwn(inputs,node.name))fail("missing input "+node.name);
+  const source=inputs[node.name];
+  if(residentParameters.has(source)){
+    if(!sameShape(source.shape,node.shape))fail("parameter shape mismatch");
+    out.set(parameterView(source));
+  }else inputValue(source,out.length,node.name,out);
+  return out;
+}
+function localPlacementInputs(model,inputs){
+  if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))fail("expected named inputs");
+  const declared=new Set(model.inputs.map(x=>x.name));
+  for(const name of Object.keys(inputs))if(!declared.has(name))fail("unknown input "+name);
+}
+function checkedLocalPlacementCapacity(bytes,name,max=Number.MAX_SAFE_INTEGER){
+  if(!Number.isSafeInteger(bytes)||bytes<0||bytes>max)fail("invalid "+name+" capacity");
+  return bytes;
+}
+function localPlacementPlan(source,{outputs,profile,kernelCosts,links,hostCapacityBytes=64*1024*1024,
+  linearCapacityBytes=64*1024*1024,maxStates,resources=nativeResources,workspaceCapacityBytes=Number.MAX_SAFE_INTEGER}={}){
+  const model=compileNativeTensor(source),caps=tensorBackendCapabilities(),engines=localPlacementEngines(model,caps);
+  if(profile!==undefined){
+    if(profile?.schema!==placementProfileSchema||profile.semanticHash!==model.semanticHash||
+      profile.environment!==localPlacementEnvironment(caps))fail("incompatible local placement profile");
+    if(kernelCosts!==undefined||links!==undefined)fail("select either measured profile or explicit placement costs");
+    const {identity,...body}=profile;
+    if(identity!==hashObject(body))fail("local placement profile identity mismatch");
+    ({kernelCosts,links}=profile);outputs??=profile.outputs;
+    linearCapacityBytes=Math.min(linearCapacityBytes,checkedLocalPlacementCapacity(profile.linearCapacityBytes,"calibrated linear",2**32));
+  }
+  if(!kernelCosts||!Array.isArray(links))fail("expected local placement costs");
+  const domains=[{id:"host",capacityBytes:checkedLocalPlacementCapacity(hostCapacityBytes,"host")},
+    {id:"linear",capacityBytes:checkedLocalPlacementCapacity(linearCapacityBytes,"linear",2**32)}],
+    byEngine=new Map(engines.map(e=>[e.id,e])),costs={},nodes=model.graph.nodes,
+    logical=choosePlan(model,outputs??model.outputs.map(o=>o.name),false,false);
+  for(const id of logical.order){
+    const node=nodes[id];if(node.op==="tensor-input")continue;
+    if(!Array.isArray(kernelCosts[id]))fail("missing local kernel choices "+id);
+    const choices=kernelCosts[id].filter(c=>byEngine.has(c?.engine)&&localPlacementEligible(node,byEngine.get(c.engine)));
+    if(!choices.length)fail("no eligible local kernel "+id);
+    if(choices.some(c=>(c.scratchBytes??0)!==0))fail("local dense kernels do not accept external scratch");
+    costs[id]=choices;
+  }
+  checkedLocalPlacementCapacity(workspaceCapacityBytes,"workspace");
+  const inputDomains=Object.fromEntries(model.inputs.map(i=>[i.name,"host"])),
+    outputBytes=[...new Set(logical.outputs.map(o=>o.node))].reduce((n,id)=>n+placementBytes(nodes[id]),0),
+    layoutsByActions=new WeakMap();
+  // Lower every promising terminal candidate through the same verified
+  // physical allocator. Logical peak is only a lower bound on the actual
+  // arena sizes and WASM page rounding; the shared RAM quote decides fit.
+  function evaluate(candidate,problem){
+    const lowerBound=candidate.peakBytes.host+Math.ceil(candidate.peakBytes.linear/placementPage)*placementPage+outputBytes;
+    if(!Number.isSafeInteger(lowerBound)||lowerBound>workspaceCapacityBytes||
+      !quoteNativeWorkspace(resources,lowerBound).feasible)return;
+    let lowered;
+    try{lowered=lower(candidate,problem);}
+    catch(error){
+      if(String(error.message).endsWith("arena capacity exceeded"))return;
+      throw error;
+    }
+    const bytes=lowered.local.workspaceBytes;
+    if(bytes>workspaceCapacityBytes)return;
+    const quote=quoteNativeWorkspace(resources,bytes);
+    if(!quote.feasible)return;
+    lowered.local.workspaceQuote=quote;
+    layoutsByActions.set(candidate.actions,lowered);
+    return quote.evictedUtilityNs;
+  }
+  function lower(candidate,problem){
+  const trace=traceNativeDevicePlacement(problem,candidate),live=new Map(),instructions=[];
+  const region=new Map(domains.map(d=>[d.id,{allocator:createStorageArena({alignment:4,capacity:d.capacityBytes}),objects:[],placements:[]}]));
+  const key=(id,domain)=>JSON.stringify([id,domain]),get=(id,domain)=>{
+    const r=live.get(key(id,domain));if(!r)fail("invalid lowered residency");return r;
+  };
+  for(const [tick,event] of trace.events.entries()){
+    const {kind,id,domain}=event;
+    if(kind==="allocate"){
+      const r=region.get(domain),offset=r.allocator.allocate(event.bytes),record={
+        id:JSON.stringify([id,domain,tick]),bytes:event.bytes,start:tick,end:trace.events.length+1};
+      r.objects.push(record);r.placements.push({id:record.id,offset});
+      const value={domain,offset,bytes:event.bytes,record};live.set(key(id,domain),value);
+    }else if(kind==="release"){
+      const value=get(id,domain);value.record.end=tick;
+      region.get(domain).allocator.release(value.offset,value.bytes);live.delete(key(id,domain));
+    }else if(kind==="copy")instructions.push({kind,from:get(id,event.from),to:get(id,event.to)});
+    else if(kind==="input")instructions.push({kind,node:nodes[Number(id)],out:get(id,domain)});
+    else if(kind==="kernel")instructions.push({kind,node:nodes[Number(id)],engine:byEngine.get(event.engine),
+      reads:event.reads.map(r=>({node:nodes[Number(r.id)],value:get(r.id,r.domain)})),out:get(id,domain)});
+    else if(kind==="export")instructions.push({kind,output:logical.outputs[event.index],value:get(id,domain)});
+    else fail("unsupported local placement event "+kind);
+  }
+  const layouts=Object.fromEntries([...region].map(([domain,r])=>[domain,{
+    bytes:r.allocator.byteLength,evidence:verifyStorageLifetimes(r.objects,r.placements,{alignment:4,capacity:r.allocator.byteLength})}]));
+  const reservedLinearBytes=Math.ceil(layouts.linear.bytes/placementPage)*placementPage,
+    arenaBytes=layouts.host.bytes+reservedLinearBytes;
+  if(!Number.isSafeInteger(arenaBytes+outputBytes))fail("local workspace extent overflow");
+  return {instructions,local:{environment:localPlacementEnvironment(caps),layouts,
+    arenaBytes,reservedLinearBytes,outputBytes,workspaceBytes:arenaBytes+outputBytes,
+    scope:"actual host/linear backing, distinct logical domains share physical RAM; excludes caller inputs, JS object heap and allocator overhead"}};
+  }
+  const plan=planNativeTensorDevices(model,{outputs,domains,engines,links:structuredClone(links),inputDomains,
+    outputDomain:"host",kernelCosts:structuredClone(costs),maxStates},evaluate);
+  if(plan.status!=="planned")return {model,plan};
+  const lowered=layoutsByActions.get(plan.actions);
+  if(!lowered)fail("missing verified local layout");
+  return {model,instructions:lowered.instructions,plan:{...plan,local:lowered.local}};
+}
+// Explicit measurement on representative dense bindings. Each candidate
+// uses the very same canonical kernel as execution; a failed bit comparison
+// excludes that route. Transfer receipts are measured at exact graph extents.
+// No tuning runs implicitly on a production request.
+export function calibrateNativeTensorLocalPlacement(source,inputs,{outputs,samples=5,
+  linearCapacityBytes=64*1024*1024,resources=nativeResources}={}){
+  return withParameterRead(()=>{
+    if(!Number.isSafeInteger(samples)||samples<3||samples>31)fail("invalid local placement sample count");
+    checkedLocalPlacementCapacity(linearCapacityBytes,"linear",2**32);
+    const model=compileNativeTensor(source),caps=tensorBackendCapabilities(),engines=localPlacementEngines(model,caps),
+      nodes=model.graph.nodes,plan=choosePlan(model,outputs??model.outputs.map(o=>o.name),false,false),
+      sizes=new Set(plan.order.map(id=>placementBytes(nodes[id]))),bytes=id=>placementBytes(nodes[id]);
+    localPlacementInputs(model,inputs);
+    const maxValue=[...sizes].reduce((a,b)=>Math.max(a,b),0);
+    // One bounded linear scratch area suffices for sequential calibration
+    // of every demanded operation. No replica of the entire graph.
+    let linearBytes=0;
+    if(caps.supported.includes("wasm-simd")){
+      for(const id of plan.order){
+        const node=nodes[id];
+        if(node.op==="tensor-input")continue;
+        const total=bytes(id)+[...new Set(node.args)].reduce((n,a)=>n+bytes(a),0);
+        if(total<=linearCapacityBytes)linearBytes=Math.max(linearBytes,total);
+        else if(bytes(id)<=linearCapacityBytes)linearBytes=Math.max(linearBytes,bytes(id));
+      }
+      for(const n of sizes)if(n<=linearCapacityBytes)linearBytes=Math.max(linearBytes,n);
+    }
+    // The calibration uses ordinary immutable reference values and frees
+    // them at their last use. Reserve a conservative full-graph bound
+    // plus reusable candidate and transfer scratch, not hidden RSS claims.
+    const referenceBytes=plan.order.reduce((n,id)=>n+bytes(id),0),
+      workspaceBytes=referenceBytes+maxValue+Math.ceil(linearBytes/placementPage)*placementPage;
+    if(!Number.isSafeInteger(workspaceBytes))fail("placement calibration workspace overflow");
+    const lease=reserveNativeWorkspace(resources,"tensor-placement-calibration",workspaceBytes);
+    if(lease.status!=="reserved")fail("local placement calibration workspace unavailable: "+lease.reason);
+    try{
+      const linear=linearBytes?createTensorBackend("wasm-simd",{arenaBytes:linearBytes}):undefined,
+        reference=createTensorBackend("js"),hardware=new Map([["js",reference]]),
+        values=new Map(),uses=plan.uses.slice(),kernelCosts={},rejected=[],links=[],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)],
+        scratch=new Float32Array(maxValue/4);
+      const bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
+      let checkedValues=0,measuredKernels=0;
+      for(const id of plan.order){
+        const node=nodes[id],expected=new Float32Array(product(node.shape));
+        if(node.op==="tensor-input"){
+          values.set(id,localPlacementInput(model,node,inputs,expected));continue;
+        }
+        const args=node.args.map(a=>values.get(a)),shapes=node.args.map(a=>nodes[a].shape);
+        kernel(node,args,shapes,expected,reference);
+        const offsets=new Map();let used=0;
+        for(const a of node.args)if(!offsets.has(a)){offsets.set(a,used);used+=bytes(a);}
+        const total=used+bytes(id),simd=linear&&total<=linearBytes,
+          mapped=linear&&bytes(id)<=linearBytes;
+        const linearArgs=simd?node.args.map(a=>linear.view(offsets.get(a),bytes(a)/4)):undefined;
+        if(simd)for(let i=0;i<args.length;i++)linearArgs[i].set(args[i]);
+        const linearOut=mapped?linear.view(simd?used:0,expected.length):undefined,
+          hostOut=scratch.subarray(0,expected.length),candidates=[];
+        for(const e of engines){
+          if(!localPlacementEligible(node,e)||e.outputDomain==="linear"&&!mapped||e.backend==="wasm-simd"&&!simd)continue;
+          let h=hardware.get(e.backend);
+          if(!h){h=e.backend==="wasm-simd"?linear:createTensorBackend(e.backend);hardware.set(e.backend,h);}
+          candidates.push({e,h,args:e.backend==="wasm-simd"?linearArgs:args,
+            out:e.outputDomain==="linear"?linearOut:hostOut,times:[],valid:true});
+        }
+        function trial(c,record){
+          if(!c.valid)return;
+          const t=performance.now();c.out.fill(0);kernel(node,c.args,shapes,c.out,c.h);
+          const ns=Math.max(1,(performance.now()-t)*1e6);
+          checkedValues+=expected.length;
+          if(!bits(expected).equals(bits(c.out))){c.valid=false;rejected.push({node:id,engine:c.e.id,reason:"raw-f32-mismatch"});return;}
+          if(record)c.times.push(ns);
+        }
+        for(const c of candidates)for(let i=0;i<2;i++)trial(c,false);
+        for(let i=0;i<samples;i++)for(let j=0;j<candidates.length;j++)trial(candidates[(i+j)%candidates.length],true);
+        kernelCosts[id]=candidates.filter(c=>c.valid&&c.times.length===samples)
+          .map(c=>({engine:c.e.id,computeNs:median(c.times)}));
+        if(!kernelCosts[id].length)fail("no exact measured local kernel "+id);
+        measuredKernels+=kernelCosts[id].length;values.set(id,expected);
+        for(const a of node.args)if(--uses[a]===0)values.delete(a);
+      }
+      if(linear){
+        const directions=[{from:"host",to:"linear",latencyNs:0,nsPerByte:0,extents:[]},
+          {from:"linear",to:"host",latencyNs:0,nsPerByte:0,extents:[]}];
+        for(const n of [...sizes].sort((a,b)=>a-b)){
+          if(n>linearBytes)continue;
+          const a=scratch.subarray(0,n/4),b=linear.view(0,n/4),times=[[],[]];
+          a.fill(1.25);b.fill(-3.5);
+          for(let i=0;i<samples+2;i++)for(let j=0;j<2;j++){
+            const direction=(i+j)%2,src=direction?b:a,dest=direction?a:b,start=performance.now();
+            dest.set(src);const ns=Math.max(1,(performance.now()-start)*1e6);
+            if(i>=2)times[direction].push(ns);
+            if(!bits(dest).equals(bits(src)))fail("local placement calibration copy mismatch");
+          }
+          directions.forEach((d,i)=>d.extents.push({bytes:n,ns:median(times[i])}));
+        }
+        // Unknown extents are not a zero-cost copy. The calibrated
+        // profile's graph and linear capacity are fixed; retain a
+        // conservative measured-rate extrapolation for smaller plans.
+        for(const d of directions){
+          d.nsPerByte=d.extents.reduce((v,x)=>Math.max(v,x.ns/x.bytes),0);
+          links.push(d);
+        }
+      }
+      const body={schema:placementProfileSchema,semanticHash:model.semanticHash,
+        environment:localPlacementEnvironment(caps),linearCapacityBytes,outputs:plan.outputs.map(o=>o.name),
+        kernelCosts,links,samples,measuredKernels,checkedValues,rejected,workspaceBytes,
+        scope:"warmed paired local kernel timings on supplied values; raw FP32 equality per trial; exact-size copies; no claim of universal speed or GPU support"};
+      return immutablePlacement({...body,identity:hashObject(body)});
+    }finally{lease.release();}
+  });
+}
+
+export function planNativeTensorLocalPlacement(source,options){return localPlacementPlan(source,options).plan;}
+function immutablePlacement(value){
+  if(value&&typeof value==="object"&&!Object.isFrozen(value)){
+    for(const child of Object.values(value))immutablePlacement(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+export function prepareNativeTensorLocalPlacement(source,{resources=nativeResources,...options}={}){
+  const config=structuredClone(options);
+  let active=localPlacementPlan(source,{...config,resources});
+  if(active.plan.status!=="planned")fail("no local device placement found");
+  immutablePlacement(active.plan);
+  function run(inputs,{outputFormat="json"}={}){
+  return withParameterRead(()=>{
+    if(!["json","f32"].includes(outputFormat))fail("invalid tensor output format");
+    if(active.plan.local.environment!==localPlacementEnvironment(tensorBackendCapabilities()))fail("local placement execution environment changed");
+    localPlacementInputs(active.model,inputs);
+    let quote=quoteNativeWorkspace(resources,active.plan.local.workspaceBytes),replanned=false;
+    // Reconsider a prepared route if its shared RAM opportunity cost
+    // increased or it no longer fits. No repeated measurement.
+    const prior=active.plan.local.workspaceQuote,
+      moreHeadroom=quote.budget!==undefined&&prior.budget!==undefined&&
+        quote.budget-quote.accountedBytes>prior.budget-prior.accountedBytes;
+    if(!quote.feasible||quote.evictedUtilityNs!==prior.evictedUtilityNs||
+      moreHeadroom&&active.plan.physicalSelection.evaluated>1){
+      const alternative=localPlacementPlan(active.model,{...config,resources});
+      if(alternative.plan.status!=="planned")fail("no local device placement fits current workspace");
+      immutablePlacement(alternative.plan);active=alternative;replanned=true;
+    }
+    const {model,instructions,plan}=active,
+      bytes=plan.local.arenaBytes+(outputFormat==="f32"?plan.local.outputBytes:0),
+      lease=reserveNativeWorkspace(resources,"tensor-placement-workspace",bytes,
+        {maxEvictedUtilityNs:plan.local.workspaceQuote.evictedUtilityNs});
+    if(lease.status!=="reserved")fail("local placement workspace unavailable: "+lease.reason);
+    try{
+      const host=new ArrayBuffer(plan.local.layouts.host.bytes),
+        linear=plan.local.layouts.linear.bytes?createTensorBackend("wasm-simd",{arenaBytes:plan.local.layouts.linear.bytes}):undefined,
+        hardware=new Map(),views=new Map(),result=[],exported=new Map();
+      const view=r=>{
+        let data=views.get(r);
+        if(!data){
+          data=r.domain==="host"?new Float32Array(host,r.offset,r.bytes/4):linear.view(r.offset,r.bytes/4);
+          views.set(r,data);
+        }
+        return data;
+      };
+      let copyBytes=0,inputBytes=0,outputBytes=0,kernelCalls=0;
+      const started=performance.now();
+      for(const op of instructions){
+        if(op.kind==="input"){
+          const out=view(op.out);localPlacementInput(model,op.node,inputs,out);inputBytes+=out.byteLength;
+        }else if(op.kind==="copy"){
+          const out=view(op.to);out.set(view(op.from));copyBytes+=out.byteLength;
+        }else if(op.kind==="kernel"){
+          let engine=hardware.get(op.engine.backend);
+          if(!engine){engine=op.engine.backend==="wasm-simd"?linear:createTensorBackend(op.engine.backend);hardware.set(op.engine.backend,engine);}
+          const out=view(op.out);out.fill(0);
+          // The canonical dense kernel, not a new numerical interpreter.
+          kernel(op.node,op.reads.map(r=>view(r.value)),op.reads.map(r=>r.node.shape),out,engine);kernelCalls++;
+        }else{
+          let data=exported.get(op.output.node);
+          if(!data){
+            const value=view(op.value);
+            data=outputFormat==="json"?Array.from(value,encodeNumber):value.slice();
+            if(outputFormat==="f32")outputBytes+=value.byteLength;
+            exported.set(op.output.node,data);
+          }
+          result.push([op.output.name,{type:"f32",shape:model.graph.nodes[op.output.node].shape,data}]);
+        }
+      }
+      if(copyBytes!==plan.transferBytes)fail("local placement transfer receipt mismatch");
+      return {schema:"gs-code/native-tensor-execution-v1",semanticHash:model.semanticHash,outputs:Object.fromEntries(result),
+        metrics:{kernelCalls,devicePlacement:{...plan.local,placementHash:plan.evidence.placementHash,actions:plan.actions,replanned,
+          transferBytes:copyBytes,inputImportBytes:inputBytes,outputCopyBytes:outputBytes,estimatedNs:plan.estimatedNs,
+          wallMs:performance.now()-started,workspace:lease.quote,
+          hardware:Object.fromEntries([...hardware].map(([id,h])=>[id,h.report()]))}}};
+    }finally{lease.release();}
+  });
+  }
+  return Object.freeze({describe:()=>active.plan,run});
+}
+export function runNativeTensorLocalPlacement(source,inputs,{outputFormat="json",...options}={}){
+  return prepareNativeTensorLocalPlacement(source,options).run(inputs,{outputFormat});
+}
+
 // Ownership is per execution. No input mutation, stale activation cache or
 // hidden numerical reassociation. A buffer may transfer only at its last
 // use and only into an element-local or row-local operation of equal shape.
