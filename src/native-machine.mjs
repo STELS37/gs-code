@@ -32,7 +32,7 @@ function graph(root,width,immediates){
   }
   prepare(result);return {result,order};
 }
-function schedule(fn,root,width,interpretation,immediates,preferLea=false,ordering="source",stack=false,outputRegister){
+function schedule(fn,root,width,interpretation,immediates,preferLea=false,ordering="source",stack=false,outputRegister,reservedRegisters=[]){
   const {result,order:sourceOrder}=graph(root,width,immediates);
   const chosen=ordering==="pressure"?machineScheduleCandidates(sourceOrder,result,{registers:machineRegisters.length}).at(-1):
     {name:"source",order:sourceOrder,...machineSchedulePressure(sourceOrder,result)};
@@ -40,7 +40,7 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
   const emitter=createX86Emitter(width),{constant,move,stackAccess}=emitter;
   const abi=machineTarget("x86_64-sysv"),storage=machineStorage(order,result,{registers:machineRegisters,
     arguments:new Map(fn.parameters.map((p,i)=>[p.name,machineArguments[i]])),
-    preserveRegisters:outputRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),outputRegister],
+    preserveRegisters:outputRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),outputRegister,...reservedRegisters],
     wordBytes:width/8,stackAlignment:abi.stackAlignment,stackCapacity:stack?abi.maxStackBytes:0,constant,
     load:(r,offset)=>stackAccess(true,r,offset),store:(r,offset)=>stackAccess(false,r,offset)});
   for(const n of order){
@@ -56,12 +56,13 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
   return {...frame,schedule:chosen.name,...info,abstractPeakRegisters:chosen.peak};
 }
 function fitsHostResult(range){return machineResultFits(range,64,"signed");}
-export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",rewrites}={}){
+export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",objective="latency",rewrites}={}){
   const abi=machineTarget(target),{program,fn,scale}=machineFunction(input,name,target);
   if(!["auto",32,64].includes(wordWidth))throw new Error("Invalid machine word selection");
   if(!["auto","source"].includes(scheduling))throw new Error("Invalid machine scheduling selection");
   if(!["auto","registers"].includes(storage))throw new Error("Invalid machine storage selection");
-  const key=JSON.stringify([target,name,optimize,wordWidth,scheduling,storage,nativeRewriteIdentity(rewrites)]);
+  if(!["latency","size"].includes(objective))throw new Error("Invalid machine selection objective");
+  const key=JSON.stringify([target,name,optimize,wordWidth,scheduling,storage,objective,nativeRewriteIdentity(rewrites)]);
   let entries=cache.get(program);if(!entries){entries=new Map();cache.set(program,entries);}
   // Only immutable strings/metadata are cached; callers cannot mutate the
   // accepted executable bytes or invalidate the evidence through a view.
@@ -81,17 +82,18 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   if(!representations.length)unsupported("Cannot prove that the exact result fits the requested machine word");
   const controlPlans=control?(optimize?sharedMachineControlPlans(fn,target,plan):[plan]):[];
   const candidates=[],failures=[];
-  const rank=(a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||
+  const rank=(a,b)=>a.cost-b.cost||(a.pathCost??a.cost)-(b.pathCost??b.cost)||(a.shortPathCost??a.cost)-(b.shortPathCost??b.cost)||a.bytes.length-b.bytes.length||
     a.instructions-b.instructions||a.width-b.width||(a.stackBytes??0)-(b.stackBytes??0)||a.peakRegisters-b.peakRegisters;
-  function arithmeticCandidates(body,choices,stack,resultScale=scale,outputRegister){
+  const arithmeticRank=objective==="size"?(a,b)=>a.bytes.length-b.bytes.length||rank(a,b):rank;
+  function arithmeticCandidates(body,choices,stack,resultScale=scale,outputRegister,reservedRegisters=[]){
     const out=[];
     for(const [width,interpretation] of choices)
       for(const {root,method,researchRules} of machineCandidateRoots(resultScale===1n?body:{...body,body:quotientArithmeticRoot(body.body,resultScale,width)},optimize,rewrites))
       for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]])
       for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
         try{
-          const candidate=target==="armv7m-thumb"?scheduleThumb(body,root,{immediates,preferWide:preferLea,ordering,stack,outputRegister}):
-            target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack,outputRegister}):schedule(body,root,width,resultScale===1n?interpretation:"unsigned",immediates,preferLea,ordering,stack,outputRegister);
+          const candidate=target==="armv7m-thumb"?scheduleThumb(body,root,{immediates,preferWide:preferLea,ordering,stack,outputRegister,reservedRegisters}):
+            target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack,outputRegister,reservedRegisters}):schedule(body,root,width,resultScale===1n?interpretation:"unsigned",immediates,preferLea,ordering,stack,outputRegister,reservedRegisters);
           if(ordering==="pressure"&&candidate.schedule==="source")continue;
           out.push({...finishMachineQuotient(candidate,target,width,interpretation,resultScale),width,interpretation,method,immediates,preferLea,...(researchRules?{researchRules}:{})});
         }catch(error){
@@ -99,15 +101,15 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
           failures.push(error.message);
         }
       }
-    return out.sort(rank);
+    return out.sort(arithmeticRank);
   }
   // Reuse the arithmetic scheduler with caller-owned registers pinned.
   // The final move publishes a value into an otherwise unused register;
   // the independent decoder checks every instruction before that move.
-  function preservedKernel(body,terms,domain,outputRegister,modularObservation=false){
-    for(const c of arithmeticCandidates(body,[[abi.abiWidth,"signed"]],false,1n,outputRegister)){
+  function preservedKernel(body,terms,domain,outputRegister,modularObservation=false,reservedRegisters=[]){
+    for(const c of arithmeticCandidates(body,[[abi.abiWidth,"signed"]],false,1n,outputRegister,reservedRegisters)){
       try{
-        const checked=verifyMachineLeaf(body,c.bytes,{target,width:abi.abiWidth,interpretation:"signed",domain,terms,observationRegister:outputRegister,modularObservation});
+        const checked=verifyMachineLeaf(body,c.bytes,{target,width:abi.abiWidth,interpretation:"signed",domain,terms,observationRegister:outputRegister,modularObservation,reservedRegisters});
         const retBytes=target==="x86_64-sysv"?1:target==="armv7m-thumb"?2:4;
         if(checked.consumed+retBytes!==c.bytes.length||checked.stackBytes)continue;
         return {...c,outputRegister};
@@ -118,6 +120,7 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   // Retain each independently checked arithmetic schedule for this
   // compilation, rather than rescheduling it for every control layout.
   const leafKernels=new Map(),preservedKernels=new Map(),framedKernels=new Map();
+  const observedLeafKernels=new Map();
   function leafKernel(n,width,interpretation,stack,domain){
     if(!leafKernels.has(n))leafKernels.set(n,new Map());
     const cache=leafKernels.get(n),key=JSON.stringify([width,interpretation,stack]);
@@ -129,10 +132,30 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     }
     cache.set(key,result);return result;
   }
-  function sharedPreservedKernel(body,terms,domain,register,modular=false){
-    const key=JSON.stringify([body.parameters.map(p=>p.name),register,modular,
+  function observedLeafKernel(n,plan,width,interpretation,stack){
+    const ordinary=leafKernel(n,width,interpretation,stack,plan.domains.get(n)),rewrite=plan.leafBodies?.get(n);
+    if(!rewrite)return ordinary;
+    const layout=plan.observations;
+    if(!observedLeafKernels.has(layout))observedLeafKernels.set(layout,new Map());
+    const cache=observedLeafKernels.get(layout),key=JSON.stringify([n.id,width,interpretation,stack]);
+    if(cache.has(key))return cache.get(key);
+    const body={...fn,parameters:plan.controlParameters,body:rewrite.root},
+      observationBindings=new Map(plan.observations.map(o=>[o.name,o.root]));
+    let result=ordinary;
+    for(const c of arithmeticCandidates(body,[[width,interpretation]],stack)){
+      if(result&&arithmeticRank(result,c)<=0)break;
+      try{
+        verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain:plan.domains.get(n),terms:n.terms,scale,
+          sourceFn:fn,observationBindings});
+        result=c;break;
+      }catch(error){failures.push(error.message);}
+    }
+    cache.set(key,result);return result;
+  }
+  function sharedPreservedKernel(body,terms,domain,register,modular=false,reservedRegisters=[]){
+    const key=JSON.stringify([body.parameters.map(p=>p.name),register,modular,reservedRegisters,
       terms.map(t=>[String(t.coefficient),t.powers])]);
-    if(!preservedKernels.has(key))preservedKernels.set(key,preservedKernel(body,terms,domain,register,modular));
+    if(!preservedKernels.has(key))preservedKernels.set(key,preservedKernel(body,terms,domain,register,modular,reservedRegisters));
     return preservedKernels.get(key);
   }
   let selected,evidence;
@@ -142,13 +165,14 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     else for(const plan of controlPlans)for(const [width,interpretation] of representations){
       const kernels=new Map();
       for(const n of plan.leaves){
-        const k=leafKernel(n,width,interpretation,stack,plan.domains.get(n));
+        const k=observedLeafKernel(n,plan,width,interpretation,stack);
         if(!k)break;kernels.set(n,k);
       }
       if(kernels.size!==plan.leaves.length)continue;
       const observationKernels=[];
       for(const o of plan.observations??[]){
-        const k=sharedPreservedKernel({...fn,body:o.root,parameters:o.parameters},o.terms,plan.domain,o.register,!!o.modular);
+        const k=sharedPreservedKernel({...fn,body:o.root,parameters:plan.observationAt?fn.parameters:o.parameters},o.terms,
+          plan.domain,o.register,!!o.modular,plan.observationAt?plan.observations.map(v=>v.register):[]);
         if(!k)break;observationKernels.push(k);
       }
       if(observationKernels.length!==(plan.observations?.length??0))continue;
@@ -184,9 +208,19 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
       }
       catch(error){failures.push(error.message);}
     }
-    batch.sort(rank);candidates.push(...batch);
+    // A control graph executes one path, not all its blocks. Prefer a
+    // shorter worst weighted path, then the cheaper static layout and
+    // shorter bypass path. Ordinary arithmetic retains its original
+    // cost ordering. The independent verifier still accepts the bytes.
+    const latency=(a,b)=>(a.pathCost??a.cost)-(b.pathCost??b.cost)||rank(a,b);
+    batch.sort(objective==="size"?(a,b)=>a.bytes.length-b.bytes.length||latency(a,b):control?latency:rank);
+    candidates.push(...batch);
     for(const c of batch){
-      try{evidence=verifyNativeMachine(program,name,c.bytes,{...c,target,proofCacheDir});selected=c;return;}
+      try{
+        evidence=verifyNativeMachine(program,name,c.bytes,{...c,target,proofCacheDir});
+        if(evidence.control?.unusedArithmeticObservations)continue;
+        selected=c;return;
+      }
       catch(error){failures.push(error.message);}
     }
   }
@@ -198,12 +232,12 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   const assembly=machineAssembly(target,symbol,selected.bytes);
   const result={schema:"gs-code/native-machine-v1",target,symbol,hex,assembly,
     codeHash:createHash("sha256").update(selected.bytes).digest("hex"),
-    evidence,selection:{method:selected.method,immediates:selected.immediates,estimatedCost:selected.cost,
+    evidence,selection:{objective,method:selected.method,immediates:selected.immediates,estimatedCost:selected.cost,
       ...(selected.researchRules?{researchRules:selected.researchRules}:{}),
-      schedule:selected.schedule,peakRegisters:selected.peakRegisters,abstractPeakRegisters:selected.abstractPeakRegisters,
+      schedule:selected.schedule,estimatedPathCost:selected.pathCost??selected.cost,estimatedShortPathCost:selected.shortPathCost??selected.cost,peakRegisters:selected.peakRegisters,abstractPeakRegisters:selected.abstractPeakRegisters,
       storage:evidence.stackBytes?"private-stack":"registers",stackBytes:evidence.stackBytes,stackReads:evidence.stackReads,stackWrites:evidence.stackWrites,
       peakSlots:selected.peakSlots??0,rematerializations:selected.rematerializations??0,
       costModel:target==="armv7m-thumb"?"thumb-instruction-and-memory-access-count-v1":target==="riscv32-ilp32"?"rv32im-static-weights-v1 (mul=3, stack-access=2, others=1)":"scalar-instruction-weights-v2 (imul=3, stack-access=2, others=1)",candidates:candidates.length,
-      rejected:[...new Set(failures)],alternatives:candidates.map(c=>({width:c.width,interpretation:c.interpretation,method:c.method,immediates:c.immediates,schedule:c.schedule,peakRegisters:c.peakRegisters,abstractPeakRegisters:c.abstractPeakRegisters,stackBytes:c.stackBytes??0,stackReads:c.stackReads??0,stackWrites:c.stackWrites??0,bytes:c.bytes.length,instructions:c.instructions,estimatedCost:c.cost}))}};
+      rejected:[...new Set(failures)],alternatives:candidates.map(c=>({width:c.width,interpretation:c.interpretation,method:c.method,immediates:c.immediates,schedule:c.schedule,peakRegisters:c.peakRegisters,abstractPeakRegisters:c.abstractPeakRegisters,stackBytes:c.stackBytes??0,stackReads:c.stackReads??0,stackWrites:c.stackWrites??0,bytes:c.bytes.length,instructions:c.instructions,estimatedCost:c.cost,estimatedPathCost:c.pathCost??c.cost,estimatedShortPathCost:c.shortPathCost??c.cost}))}};
   if(proofCacheDir===undefined)entries.set(key,result);return structuredClone(result);
 }

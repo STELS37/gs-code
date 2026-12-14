@@ -214,6 +214,15 @@ node src/cli.mjs native-machine examples/native-control-cycle.gs event_threshold
 node --test test/native-recurrence-cycle.test.mjs test/native-machine-riscv.test.mjs
 ```
 
+### Cross-leaf arithmetic residency
+
+The machine compiler discovers common polynomial values across different terminal branches, substitutes them into exact arithmetic, and can publish them at a common dominating block instead of at function entry. Both the control edges and the actual arithmetic bytes are verified against the original program. The default latency objective prioritizes the worst weighted execution path; the size objective prioritizes bytes within the available verified storage and scheduling candidates.
+
+```sh
+node src/cli.mjs native-machine examples/native-control-cycle.gs shared_square --target armv7m-thumb
+node src/cli.mjs native-machine examples/native-control-cycle.gs shared_product --target armv7m-thumb --objective size
+```
+
 ### Cortex-M3 firmware
 
 ```sh

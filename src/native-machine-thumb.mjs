@@ -71,7 +71,7 @@ export function finishThumbFrame(words,instructions,info){
   return {bytes:thumbHalfwords([...prologue,...words,...epilogue,0x4770]),
     instructions:instructions+prologue.length+epilogue.length+1};
 }
-export function scheduleThumb(fn,root,{immediates=true,preferWide=false,ordering="source",stack=false,outputRegister}={}){
+export function scheduleThumb(fn,root,{immediates=true,preferWide=false,ordering="source",stack=false,outputRegister,reservedRegisters=[]}={}){
   const result=makeMachineGraph(root,32),sourceOrder=[],seen=new Set();
   const words=[];let instructions=0;
   function prepare(n){
@@ -91,7 +91,7 @@ export function scheduleThumb(fn,root,{immediates=true,preferWide=false,ordering
   function access(read,r,offset){emitThumbStackAccess(read,r,offset,emit);}
   const storage=machineStorage(order,result,{registers:abi.registers,
     arguments:new Map(fn.parameters.map((p,i)=>[p.name,abi.arguments[i]])),
-    preserveRegisters:outputRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),outputRegister],
+    preserveRegisters:outputRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),outputRegister,...reservedRegisters],
     wordBytes:4,stackAlignment:abi.stackAlignment,stackCapacity:stack?abi.maxStackBytes:0,constant,
     load:(r,offset)=>access(true,r,offset),store:(r,offset)=>access(false,r,offset)});
   for(const n of order){

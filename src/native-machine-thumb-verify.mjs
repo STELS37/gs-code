@@ -6,7 +6,7 @@ import {createMachineStackState} from "./native-machine-memory.mjs";
 const abi=machineTarget("armv7m-thumb"),allowed=new Set(abi.registers);
 const lit=value=>({op:"literal",value:BigInt(value)}),op=(name,...args)=>({op:name,args});
 const fail=reason=>{throw new Error("Invalid GS Thumb machine code: "+reason);};
-export function decodeThumb(bytes,fn,{physical,guardPrefix=false,observationRegister}={}){
+export function decodeThumb(bytes,fn,{physical,guardPrefix=false,observationRegister,reservedRegisters=[],uninitializedRegisters=[]}={}){
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length%2||bytes.length>65536)fail("byte stream");
   const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   let i=0,instructions=0;
@@ -14,7 +14,8 @@ export function decodeThumb(bytes,fn,{physical,guardPrefix=false,observationRegi
   const regs=new Map(fn.parameters.map((p,k)=>[abi.arguments[k],{op:"var",name:p.name}]));
   const read=()=>{if(i>=bytes.length)fail("truncated instruction");const h=data.getUint16(i,true);i+=2;return h;};
   const get=r=>{if(!allowed.has(r)||!regs.has(r))fail("uninitialized or nonvolatile register");return regs.get(r);};
-  const protectedRegisters=new Set(observationRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),observationRegister]);
+  for(const r of uninitializedRegisters)regs.delete(r);
+  const protectedRegisters=new Set(observationRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),observationRegister,...reservedRegisters]);
   const set=(r,v)=>{if(!allowed.has(r)||protectedRegisters.has(r))fail("nonvolatile or preserved register write");regs.set(r,v);};
   function access(isRead,r,offset){
     if(isRead)set(r,stack.read(offset));

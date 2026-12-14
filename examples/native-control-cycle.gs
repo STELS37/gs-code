@@ -101,3 +101,19 @@ fn event_guard_polynomial(x:int,y:int,z:int,w:int)->int
 fn event_guard_equality(x:int,y:int,z:int,w:int)->int
   requires x>=-100 && x<=100 && y>=-100 && y<=100 && z>=-100 && z<=100 && w>=-100 && w<=100 =
   x*y+z==w ? x+2*y+3*z+4*w : x-2*y+3*z-4*w;
+
+// Shared value residency: source spellings need not match.
+fn shared_product(x:int,y:int,m:int)->int
+  requires x>=-1000 && x<=1000 && y>=-1000 && y<=1000 && m>=-10 && m<=10 =
+  m==0?0:m<1?x*y+x:m<2?y*x+y:m<3?x*y-1:x*y+2;
+fn shared_square(x:int,y:int,m:int)->int
+  requires x>=-1000 && x<=1000 && y>=-1000 && y<=1000 && m>=-10 && m<=10 =
+  m==0?0:m<1?(x+y)*(x+y)+x:m<2?x*x+2*x*y+y*y+y:m<3?x*x+y*y+2*y*x-1:(y+x)*(x+y)+2;
+fn shared_factor(x:int,y:int,m:int)->int
+  requires x>=-100 && x<=100 && y>=-100 && y<=100 && m>=-10 && m<=10 =
+  m==0?0:m<1?x*y+x:m<2?x*x*y+y:x*y*y-1;
+fn shared_wrapped(x:int,m:int)->int requires m>=-10 && m<=10 =
+  x<0?0:x>=46340?0:m==0?x*x:m<1?x*x+x:m<2?x*x-1:x*x+2;
+fn shared_bridge(x:int,y:int)->int
+  requires x>=-100 && x<=100 && y>=-100 && y<=100 =
+  x*x+y<0?x*x+y-3:x*x+y<10?2*(x*x+y)+5:x*x+y<20?3*(x*x+y)+7:4*(x*x+y)+11;

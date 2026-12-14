@@ -149,13 +149,24 @@ function rvJump(delta){
 // distances are known before choosing a shortest encodable transfer.
 // Changing an earlier block cannot affect a previously selected edge.
 export function encodeMachineControl(plan,kernels,target,{compact=true,guardKernels=new Map(),observationKernels=[]}={}){
-  const locations=new Map(),parts=[];
+  const locations=new Map(),parts=[],pathCosts=new Map(),shortCosts=new Map();
   let offset=0,instructions=0,cost=0,guardStack=0,guardReads=0,guardWrites=0;
+  if(observationKernels.length!==(plan.observations?.length??0))fail("missing shared observations");
+  const observations=new Map((plan.observations??[]).map((o,i)=>[o,observationKernels[i]])),
+    observationAt=plan.observationAt??new Map([[plan.root,plan.observations??[]]]);
+  function prefixBlock(n,block){
+    const kernels=(observationAt.get(n)??[]).map(o=>observations.get(o));
+    let extra=0;
+    for(const k of kernels){instructions+=k.instructions-1;cost+=k.cost-1;extra+=k.cost-1;}
+    pathCosts.set(n,pathCosts.get(n)+extra);shortCosts.set(n,shortCosts.get(n)+extra);
+    return Buffer.concat([...kernels.map(k=>arithmeticPrefix(k,target)),block]);
+  }
   for(let i=plan.order.length-1;i>=0;i--){
     const n=plan.order[i];
     if(n.kind==="leaf"){
-      const k=kernels.get(n);offset-=k.bytes.length;locations.set(n,offset);
-      parts.push(k.bytes);instructions+=k.instructions;cost+=k.cost;continue;
+      const k=kernels.get(n);pathCosts.set(n,k.cost);shortCosts.set(n,k.cost);
+      const block=prefixBlock(n,k.bytes);offset-=block.length;locations.set(n,offset);
+      parts.push(block);instructions+=k.instructions;cost+=k.cost;continue;
     }
     const p=prefix(n.guard,target,plan.domain.box.size,guardKernels),next=plan.order[i+1],
       fall=next===n.no?"no":next===n.yes?"yes":undefined,inverted=fall==="yes",
@@ -189,18 +200,16 @@ export function encodeMachineControl(plan,kernels,target,{compact=true,guardKern
         counts=fall?2:3;
       }
     }
-    const block=Buffer.concat([p.bytes,branch,jump]);
+    const local=(p.cost??p.instructions)+counts;
+    pathCosts.set(n,local+Math.max(pathCosts.get(n.yes),pathCosts.get(n.no)));
+    shortCosts.set(n,local+Math.min(shortCosts.get(n.yes),shortCosts.get(n.no)));
+    const block=prefixBlock(n,Buffer.concat([p.bytes,branch,jump]));
     offset-=block.length;locations.set(n,offset);parts.push(block);
     instructions+=p.instructions+counts;cost+=(p.cost??p.instructions)+counts;
   }
-  if(observationKernels.length!==(plan.observations?.length??0))fail("missing shared observations");
-  for(const k of observationKernels.slice().reverse()){
-    const bytes=arithmeticPrefix(k,target);parts.push(bytes);offset-=bytes.length;
-    instructions+=k.instructions-1;cost+=k.cost-1;
-  }
   if(-offset>65536)fail("code exceeds machine verification byte budget");
   const ks=[...kernels.values()],all=[...ks,...guardKernels.values(),...observationKernels],peak=Math.max(...all.map(k=>k.peakRegisters??0));
-  return {bytes:Buffer.concat(parts.reverse()),instructions,cost,peakRegisters:peak,
+  return {bytes:Buffer.concat(parts.reverse()),instructions,cost,pathCost:pathCosts.get(plan.root),shortPathCost:shortCosts.get(plan.root),peakRegisters:peak,
     abstractPeakRegisters:Math.max(...all.map(k=>k.abstractPeakRegisters??0)),
     stackBytes:Math.max(guardStack,...ks.map(k=>k.stackBytes??0)),stackReads:guardReads+Math.max(...ks.map(k=>k.stackReads??0)),
     stackWrites:guardWrites+Math.max(...ks.map(k=>k.stackWrites??0)),peakSlots:Math.max(...all.map(k=>k.peakSlots??0)),

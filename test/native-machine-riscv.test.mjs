@@ -1,5 +1,5 @@
 import test from "node:test";
-import {eventProjectionNames,eventCases,dynamicEventNames} from "./native-event-cases.mjs";
+import {eventProjectionNames,eventCases,dynamicEventNames,arithmeticObservationNames} from "./native-event-cases.mjs";
 import assert from "node:assert/strict";
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -344,8 +344,9 @@ test("RV32IM executes verified control-block quotients and residual prefixes",{s
   const rnd=m=>BigInt.asUintN(32,seed=seed*1664525n+1013904223n)%m,
     rot=n=>9n*(n/3n)+[0n,1n,5n][Number(n%3n)],
     edge=[-2147483648n,-2147483647n,-1n,0n,1n,2147483646n,2147483647n];
-  for(const name of names)for(const optimize of [false,true]){
-    const r=compileNativeMachine(program,name,{target,optimize}),symbol=name+(optimize?"_opt":"_base");
+  for(const name of names)for(const [optimize,objective,suffix] of [[false,"latency","_base"],[true,"latency","_opt"],
+    ...(arithmeticObservationNames.includes(name)?[[true,"size","_size"]]:[])]){
+    const r=compileNativeMachine(program,name,{target,optimize,objective}),symbol=name+suffix;
     assert.deepEqual(verifyNativeMachine(program,name,raw(r),options(r)),r.evidence);
     if(!eventProjectionNames.includes(name))assert.equal(r.evidence.recurrences.steps[0].representation,"proved-control-block-residue");
     else if(dynamicEventNames.includes(name))assert.equal(r.evidence.recurrences.steps[0].representation,"proved-dynamic-event-composition");

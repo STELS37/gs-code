@@ -15,7 +15,7 @@ import {machineResidueClass,machineResidueImage} from "../src/native-machine-quo
 import {machineControlPlan,sharedMachineControlPlans} from "../src/native-machine-control.mjs";
 import {machineFunction} from "../src/native-machine-domain.mjs";
 import {eventPhaseCertificate} from "../src/native-recurrence-event.mjs";
-import {dynamicEventNames,eventProjectionNames,eventCases,eventReference} from "./native-event-cases.mjs";
+import {dynamicEventNames,computedGuardNames,arithmeticObservationNames,eventProjectionNames,eventCases,eventReference} from "./native-event-cases.mjs";
 
 const source=readFileSync(new URL("../examples/native-control-cycle.gs",import.meta.url),"utf8"),program=compileNative(source);
 const load=async m=>(await import("data:text/javascript,"+encodeURIComponent(m.source))).nativeFunctions;
@@ -57,7 +57,7 @@ function expected(name,n,c=0n){
   }
 }
 function samples(name,width=32){
-  if(eventProjectionNames.includes(name))return eventCases(name);
+  if(eventProjectionNames.includes(name))return eventCases(name,width);
   let seed=0x16ad13n;
   const rnd=m=>BigInt.asUintN(64,seed=seed*6364136223846793005n+1442695040888963407n)%m;
   const limit=name==="cycle_clock_projection"?50n:name==="cycle_any_clock"?100n:name==="cycle_polynomial"?20n:1000n;
@@ -136,7 +136,7 @@ test("shared polynomial and modular observations refine the entire source decisi
     }
     const a=compileNativeMachine(program,name,{target,optimize:false}),b=compileNativeMachine(program,name,{target,storage:"registers"}),
       v=verifyNativeMachine(program,name,raw(b),options(b));
-    assert.deepEqual(v,b.evidence);assert.equal(v.stackBytes,0);assert.equal(v.control.sharedObservations,2);
+    assert.deepEqual(v,b.evidence);assert.equal(v.stackBytes,0);assert.equal(v.control.guardObservations,2);assert.ok(v.control.sharedObservations>=2);
     assert.ok(v.control.reusedGuardComputations>=20);assert.ok(v.control.decisions<base.decisions.length);
     assert.ok(v.bytes<a.evidence.bytes);assert.ok(v.control.maxPathInstructions<a.evidence.control.maxPathInstructions);
     const corrupt=raw(b);corrupt[0]^=1;assert.throws(()=>verifyNativeMachine(program,name,corrupt,options(b)));
@@ -144,6 +144,53 @@ test("shared polynomial and modular observations refine the entire source decisi
       optimizedPath:v.control.maxPathInstructions,observations:v.control.sharedObservations,stack:v.stackBytes});
   }
   t.diagnostic(JSON.stringify({checkedPaths,metrics}));
+});
+
+test("cross-leaf polynomial residency uses dominating publications and exact decoded substitution",t=>{
+  let paths=0;const metrics=[];
+  const dir=mkdtempSync(join(tmpdir(),"gs-machine-observation-proof-"));
+  try{
+    for(const target of ["x86_64-sysv","armv7m-thumb","riscv32-ilp32"])for(const name of arithmeticObservationNames){
+      const {fn}=machineFunction(program,name,target),base=machineControlPlan(fn,target),
+        variants=sharedMachineControlPlans(fn,target,base),width=target==="x86_64-sysv"?64:32;
+      if(name==="shared_product"){
+        assert.ok(variants.some(p=>p.observationAt&&[...p.observationAt.keys()].some(n=>n!==p.root)));
+      }
+      if(name==="shared_wrapped")assert.ok(variants.some(p=>p.observations?.some(o=>o.leafOnly&&o.modular)));
+      const before=compileNativeMachine(program,name,{target,optimize:false}),
+        after=compileNativeMachine(program,name,{target,storage:"registers",objective:"size",proofCacheDir:dir}),
+        evidence=verifyNativeMachine(program,name,raw(after),options(after)),c=evidence.control;
+      assert.equal(evidence.stackBytes,0);
+      // The size objective may correctly reject an equal-sized hoist
+      // with a longer execution path. Thumb's mixed-degree factor case
+      // exposes precisely that tradeoff; the proposal must still exist.
+      const equalSizeFactor=name==="shared_factor"&&target==="armv7m-thumb";
+      if(equalSizeFactor)assert.ok(variants.some(p=>p.leafBodies?.size>=2));
+      else{
+        assert.ok(c.observedLeaves>=2,name+" "+target);
+        assert.ok(c.leafObservationUses>=c.observedLeaves);
+      }
+      if(name==="shared_product")assert.ok(c.deferredObservations>=1);
+      if(name==="shared_bridge")assert.equal(c.guardObservations,1);
+      assert.ok(evidence.bytes<before.evidence.bytes);
+      const latency=compileNativeMachine(program,name,{target});
+      if(name==="shared_square"||name==="shared_bridge"){
+        assert.ok(latency.evidence.control.observedLeaves>=2);
+        if(name==="shared_square")assert.ok(latency.evidence.control.deferredObservations>=1);
+      }
+      assert.ok(latency.selection.estimatedPathCost<=after.selection.estimatedPathCost);
+      assert.ok(evidence.bytes<=latency.evidence.bytes);
+      assert.equal(compileNativeMachine(program,name,{target,storage:"registers",objective:"size",proofCacheDir:dir}).evidence.cacheStatus,"hit");
+      for(const a of eventCases(name,width))assert.equal(run(name,a.values),a.expected);
+      paths+=eventCases(name,width).length;
+      // A changed first transfer or publication instruction cannot be
+      // justified by the reconstructed placement and decoded semantics.
+      const bad=raw(after);bad[0]^=1;assert.throws(()=>verifyNativeMachine(program,name,bad,options(after)));
+      metrics.push({name,target,before:before.evidence.bytes,after:evidence.bytes,baselinePath:before.evidence.control.maxPathInstructions,
+        path:c.maxPathInstructions,observedLeaves:c.observedLeaves,deferred:c.deferredObservations});
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+  t.diagnostic(JSON.stringify({paths,metrics}));
 });
 
 test("SMT proves arbitrary count residue bounds and multivariate polynomial counts",async()=>{
@@ -282,7 +329,7 @@ test("dynamic event machine proofs bind the phase identity and computed guard fr
     if(dynamicEventNames.includes(name)){
       assert.equal(v.recurrences.steps[0].representation,"proved-dynamic-event-composition");
       assert.match(v.recurrences.steps[0].phaseIdentity,/^[a-f0-9]{64}$/);
-    }else{
+    }else if(computedGuardNames.includes(name)){
       if(target==="armv7m-thumb"){
         assert.ok(v.stackBytes>=16);
         assert.throws(()=>compileNativeMachine(program,name,{target,storage:"registers"}),/private stack frame/);
@@ -308,8 +355,9 @@ test("x86-64 executes verified control-block quotients and residual prefixes",{
   const dir=mkdtempSync(join(tmpdir(),"gs-control-x86-"));let calls=0;
   try{
     const objects=[],decls=[],checks=[];
-    for(const name of allNames)for(const optimize of [false,true]){
-      const r=compileNativeMachine(program,name,{optimize}),symbol=r.symbol+(optimize?"_opt":"_base"),
+    for(const name of allNames)for(const [optimize,objective,suffix] of [[false,"latency","_base"],[true,"latency","_opt"],
+      ...(arithmeticObservationNames.includes(name)?[[true,"size","_size"]]:[])]){
+      const r=compileNativeMachine(program,name,{optimize,objective}),symbol=r.symbol+suffix,
         asm=join(dir,symbol+".s"),obj=join(dir,symbol+".o"),bin=join(dir,symbol+".bin");
       writeFileSync(asm,r.assembly.replaceAll(r.symbol,symbol));execFileSync("gcc",["-c",asm,"-o",obj]);
       execFileSync("objcopy",["-O","binary","-j",".text",obj,bin]);assert.deepEqual(readFileSync(bin),raw(r));
@@ -329,16 +377,17 @@ test("x86-64 executes verified control-block quotients and residual prefixes",{
 test("Cortex-M3 reset image executes verified control-block projections",{
   skip:spawnSync("qemu-system-arm",["--version"]).status!==0,timeout:30000
 },t=>{
-  const dir=mkdtempSync(join(tmpdir(),"gs-control-arm-")),cases=allNames.flatMap(name=>samples(name)),wanted=Buffer.alloc(cases.length*4);
-  cases.forEach((c,i)=>wanted.writeUInt32LE(Number(BigInt.asUintN(32,c.expected)),i*4));
+  const dir=mkdtempSync(join(tmpdir(),"gs-control-arm-"));let calls=0;
   try{
-    for(const optimize of [false,true]){
-      const r=compileNativeFirmware(program,cases.map(c=>({function:c.name,arguments:Object.fromEntries(fn(c.name).parameters.map((p,i)=>[p.name,String(c.values[i])]))})),{optimize,testExit:true}),
+    for(const [optimize,objective,names] of [[false,"latency",allNames],[true,"latency",allNames],[true,"size",arithmeticObservationNames]]){
+      const cases=names.flatMap(name=>samples(name)),wanted=Buffer.alloc(cases.length*4);calls+=cases.length;
+      cases.forEach((c,i)=>wanted.writeUInt32LE(Number(BigInt.asUintN(32,c.expected)),i*4));
+      const r=compileNativeFirmware(program,cases.map(c=>({function:c.name,arguments:Object.fromEntries(fn(c.name).parameters.map((p,i)=>[p.name,String(c.values[i])]))})),{optimize,objective,testExit:true}),
         file=join(dir,"image.bin");writeFileSync(file,r.image);
       const run=spawnSync("qemu-system-arm",["-M","mps2-an385","-display","none","-monitor","none","-serial","stdio",
         "-semihosting-config","enable=on,target=native","-kernel",file],{timeout:20000,maxBuffer:1024*1024});
       assert.equal(run.error,undefined,run.stderr?.toString());assert.equal(run.status,0,run.stderr?.toString());assert.deepEqual(run.stdout,wanted);
     }
   }finally{rmSync(dir,{recursive:true,force:true});}
-  t.diagnostic(JSON.stringify({actualControlCalls:cases.length*2}));
+  t.diagnostic(JSON.stringify({actualControlCalls:calls}));
 });

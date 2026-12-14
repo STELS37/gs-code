@@ -5,6 +5,7 @@ import {machineTarget,machinePolynomial,polynomialIdentity,machineResultRange,ma
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {termExpression} from "./native-recurrence.mjs";
 import {machineResidueImage} from "./native-machine-quotient.mjs";
+import {mineMachineLeafObservations,reduceMachineLeafObservation,machineObservationLeaves,placeMachineObservations} from "./native-machine-observation.mjs";
 const fail=reason=>{throw new MachineLoweringUnsupported("Machine control: "+reason);};
 const operation=(op,args,type="int")=>({op,type,args});
 const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
@@ -311,13 +312,41 @@ export function sharedMachineControlPlans(fn,target,plan){
     const group=groups.get(key);group.uses++;
     group.guards.set(g.key,{op:g.op,value,invert});
   }
-  // Test individual observations and bounded joint residency choices.
-  // The emitter's existing verified cost comparison decides whether
-  // hoisting is profitable; the unmodified graph remains a candidate.
+  // Test the existing guard-only residency choices, then extend the
+  // same space with arithmetic observations mined from distinct leaves.
+  // A leaf-only observation is a word polynomial: unlike a signed
+  // guard, it need not fit the signed domain before modular reduction.
   const selected=[...groups.values()].filter(g=>g.uses>1).sort((a,b)=>b.uses-a.uses||(a.key<b.key?-1:1)).slice(0,Math.max(3,capacity)),
     alternatives=[plan],choices=selected.map(g=>[g]);
   for(let k=2;k<=Math.min(capacity,selected.length);k++)choices.push(selected.slice(0,k));
   if(capacity>=2)for(let i=1;i<selected.length;i++)choices.push([selected[i],selected[0]]);
+  const arity=fn.parameters.length,arithmetic=[];
+  for(const proposal of mineMachineLeafObservations(plan)){
+    const key="polynomial:"+proposal.identity;
+    if(groups.has(key))continue;
+    let uses=0;
+    for(const leaf of plan.leaves){
+      const reduced=reduceMachineLeafObservation(leaf.terms,proposal.terms,arity,arity);
+      if(reduced!==leaf.terms)uses++;
+    }
+    if(uses<2)continue;
+    const range=machineResultRange(fn,plan.domain,proposal.terms),
+      modular=!machineResultFits(range,abi.abiWidth,"signed");
+    arithmetic.push({key,terms:proposal.terms,range:modular?[-limit,limit-1n]:range,uses:0,
+      leafUses:uses,guards:new Map(),leafOnly:true,modular});
+  }
+  arithmetic.sort((a,b)=>b.leafUses-a.leafUses||(a.key<b.key?-1:1));
+  const extra=arithmetic.slice(0,3),seenChoices=new Set(choices.map(c=>c.map(g=>g.key).join("|")));
+  function offer(choice){
+    const key=choice.map(g=>g.key).join("|");
+    if(choice.length>capacity||seenChoices.has(key))return;
+    seenChoices.add(key);choices.push(choice);
+  }
+  for(const g of extra){
+    offer([g]);
+    if(capacity>=2&&selected.length)offer([...selected.slice(0,Math.min(capacity-1,2)),g]);
+  }
+  if(capacity>=2&&extra.length>=2)offer(extra.slice(0,Math.min(capacity,2)));
   for(const choice of choices){
     const parameters=fn.parameters.slice(),observations=[],mapping=new Map(),box=new Map(plan.domain.box);
     for(const group of choice){
@@ -325,6 +354,7 @@ export function sharedMachineControlPlans(fn,target,plan){
       while(parameters.some(p=>p.name===name))name+="_";
       observations.push({root:termExpression(group.terms,fn.parameters.map(p=>p.name)),terms:group.terms,
         register:abi.arguments[index],parameters:parameters.slice(),name,uses:group.uses,range:group.range,
+        ...(group.leafOnly?{leafOnly:true,leafUses:group.leafUses}:{}),
         ...(group.modular?{modular:true}:{})});
       parameters.push({name,type:"int"});box.set(name,group.range);
       for(const [key,g] of group.guards)mapping.set(key,{...g,index});
@@ -355,8 +385,12 @@ export function sharedMachineControlPlans(fn,target,plan){
     const domain={...plan.domain,box},
       {root,reachable}=pruneControlGraph({...fn,parameters},rewrite(plan.root),domain),
       decisions=reachable.filter(n=>n.kind==="branch"),leaves=reachable.filter(n=>n.kind==="leaf");
-    alternatives.push({...plan,root,order:[...decisions,...leaves],decisions,leaves,
-      domain,observations,controlParameters:parameters});
+    const candidate={...plan,root,order:[...decisions,...leaves],decisions,leaves,
+      domain,observations,controlParameters:parameters};
+    candidate.leafBodies=machineObservationLeaves(fn,candidate);
+    if(observations.some(o=>o.leafOnly)&&!candidate.leafBodies.size)continue;
+    alternatives.push(candidate);
+    const placed=placeMachineObservations(candidate,arity);if(placed)alternatives.push(placed);
   }
   return alternatives;
 }

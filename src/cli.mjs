@@ -107,7 +107,7 @@ try {
     for(let i=0;i<values.length;){
       const flag=values[i++];
       if(flag==="--test-exit"&&allowTestExit&&!Object.hasOwn(options,"testExit")){options.testExit=true;continue;}
-      const key=flag==="--proof-cache"?"proofCacheDir":flag==="--target"&&allowTarget?"target":undefined;
+      const key=flag==="--proof-cache"?"proofCacheDir":flag==="--objective"?"objective":flag==="--target"&&allowTarget?"target":undefined;
       if(!key||!values[i]||values[i].startsWith("--")||Object.hasOwn(options,key))throw new Error(usage);
       options[key]=values[i++];
     }

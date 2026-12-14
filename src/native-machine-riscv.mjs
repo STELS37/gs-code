@@ -75,7 +75,7 @@ export function createRiscvEmitter(){
   }
   return {constant,move,stackAccess,physicalAccess,arithmetic,finish};
 }
-export function scheduleRiscv(fn,root,{immediates=true,ordering="source",stack=false,outputRegister}={}){
+export function scheduleRiscv(fn,root,{immediates=true,ordering="source",stack=false,outputRegister,reservedRegisters=[]}={}){
   const result=makeMachineGraph(root,32),sourceOrder=[],seen=new Set();
   function visit(n){if(seen.has(n))return;seen.add(n);prepareRiscvArithmetic(n,immediates);n.inputs.forEach(visit);sourceOrder.push(n);}
   visit(result);
@@ -83,7 +83,7 @@ export function scheduleRiscv(fn,root,{immediates=true,ordering="source",stack=f
     {name:"source",order:sourceOrder,...machineSchedulePressure(sourceOrder,result)};
   const emitter=createRiscvEmitter(),{constant,move,stackAccess}=emitter,order=chosen.order;
   const storage=machineStorage(order,result,{registers:abi.registers,
-    arguments:new Map(fn.parameters.map((p,i)=>[p.name,abi.arguments[i]])),preserveRegisters:outputRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),outputRegister],
+    arguments:new Map(fn.parameters.map((p,i)=>[p.name,abi.arguments[i]])),preserveRegisters:outputRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),outputRegister,...reservedRegisters],
     wordBytes:4,stackAlignment:abi.stackAlignment,
     stackCapacity:stack?abi.maxStackBytes:0,constant,
     load:(r,offset)=>stackAccess(true,r,offset),store:(r,offset)=>stackAccess(false,r,offset)});

@@ -44,7 +44,7 @@ function fingerprint(solver){
   const digest=createHash("sha256");
   const add=(label,data)=>{digest.update(JSON.stringify([label,data.length]));digest.update(data);};
   const sourceFiles=["native-language.mjs","native-expression-graph.mjs","native-program-codec.mjs","native-lexer.mjs","native-syntax.mjs","native-semantics.mjs","native-parser.mjs","native-append.mjs","native-values.mjs","native-proof.mjs","native-computation.mjs","native-linear.mjs","native-polynomial.mjs","native-recurrence.mjs","native-recurrence-state.mjs","native-recurrence-event.mjs","native-recurrence-cycle.mjs","native-recurrence-scaled.mjs","native-quadratic.mjs","native-difference.mjs","native-linear-certificate.mjs","native-proof-cache.mjs","native-memo.mjs","native-work.mjs","native-knowledge.mjs","native-theorem-pattern.mjs","native-theorem-canonical.mjs","native-state.mjs","snapshot.mjs","selfhost/modules.mjs",...selfhostModules.map(m=>m.output)];
-  if(solver==="machine")sourceFiles.push("native-machine-domain.mjs","native-machine-verify.mjs","native-machine-values.mjs","native-machine-thumb-verify.mjs","native-machine-memory.mjs","native-machine-targets.mjs","native-machine-riscv-verify.mjs","native-machine-control.mjs","native-machine-control-verify.mjs","native-machine-quotient.mjs");
+  if(solver==="machine")sourceFiles.push("native-machine-domain.mjs","native-machine-verify.mjs","native-machine-values.mjs","native-machine-thumb-verify.mjs","native-machine-memory.mjs","native-machine-targets.mjs","native-machine-riscv-verify.mjs","native-machine-control.mjs","native-machine-control-verify.mjs","native-machine-quotient.mjs","native-machine-observation.mjs");
   for(const name of sourceFiles)add(name,readFileSync(new URL(name,import.meta.url)));
   // Bind to actual installed solver JavaScript and WebAssembly bytes, not just
   // a version string that might stay the same after a patched installation.
@@ -130,9 +130,12 @@ export function openNativeProofCache(directory,{solver="native",resources}={}){
       !natural(c.sourceDecisions)||!natural(c.sourceLeaves)||c.sourceLeaves<c.leaves)return false;
     if(c.sharedObservations===undefined)
       return c.observationInstructions===undefined&&c.reusedGuardComputations===undefined&&c.decisions<=c.sourceDecisions;
-    const n=c.sharedObservations,i=c.observationInstructions,s=c.reusedGuardComputations;
-    return natural(n)&&n>0&&n<=machineTargets[r.target].arguments.length&&natural(i)&&i>=n&&i<c.maxPathInstructions&&
-      natural(s)&&s>=n&&s<=c.sourceDecisions-n&&c.decisions<=c.sourceDecisions+n+s;
+    const n=c.sharedObservations,i=c.observationInstructions,s=c.reusedGuardComputations,
+      g=c.guardObservations??n,a=c.arithmeticObservations??0,l=c.observedLeaves??0,u=c.leafObservationUses??0;
+    return natural(n)&&n>0&&n<=machineTargets[r.target].arguments.length&&natural(i)&&i>=n&&i<r.instructions&&natural(c.deferredObservations??0)&&(c.deferredObservations??0)<=n&&
+      natural(g)&&natural(a)&&g+a===n&&natural(l)&&l<=c.leaves&&natural(u)&&u>=l&&u<=l*n&&
+      natural(c.unusedArithmeticObservations??0)&&(c.unusedArithmeticObservations??0)<=a&&
+      natural(s)&&s>=g&&s<=c.sourceDecisions-g&&c.decisions<=c.sourceDecisions+g+s;
   }
   const validMachine=r=>r?.status==="verified"&&Object.hasOwn(machineTargets,r.target)&&["integer-polynomial-congruence-and-conservative-exact-range-v1","conditional-dag-and-integer-polynomial-refinement-v1"].includes(r.proof)&&
     hash.test(r.functionHash??"")&&hash.test(r.codeHash??"")&&[32,64].includes(r.width)&&["signed","unsigned"].includes(r.interpretation)&&

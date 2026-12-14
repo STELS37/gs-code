@@ -300,15 +300,32 @@ function decodeDecision(bytes,offset,n,next,target,arity,verifyGuard){
 }
 export function verifyMachineControl(plan,input,{target,verifyLeaf,verifyGuard,verifyObservation}){
   const bytes=Buffer.from(input);
-  let prefixBytes=0,prefixInstructions=0;
-  for(const observation of plan.observations??[]){
-    const checked=verifyObservation(observation,bytes.subarray(prefixBytes));
-    if(checked.stackBytes||!Number.isSafeInteger(checked.consumed)||checked.consumed<=0)fail("shared observation prefix");
-    prefixBytes+=checked.consumed;prefixInstructions+=checked.instructions;
+  const locations=new Map([[plan.root,0]]),owners=new Map([[0,plan.root]]);
+  const abi=machineTarget(target),observations=plan.observations??[],observationAt=plan.observationAt??new Map([[plan.root,observations]]),
+    arity=plan.domain.box.size-observations.length,availableAt=new Map([[plan.root,new Set()]]),published=new Set();
+  let pc=0,instructions=0,stackBytes=0,stackReads=0,stackWrites=0,maxPathInstructions=0,prefixInstructions=0,deferredObservations=0;
+  // Independently derive definite initialization from verified edges.
+  // A join retains only values initialized on every incoming path.
+  // Do not trust the optimizer's dominator/liveness calculation.
+  function propagate(n,live){
+    const before=availableAt.get(n);
+    if(before){for(const name of before)if(!live.has(name))before.delete(name);}
+    else availableAt.set(n,new Set(live));
   }
-  const locations=new Map([[plan.root,prefixBytes]]),owners=new Map([[prefixBytes,plan.root]]);
-  const abi=machineTarget(target);
-  let pc=prefixBytes,instructions=prefixInstructions,stackBytes=0,stackReads=0,stackWrites=0,maxPathInstructions=0;
+  function prefix(n){
+    const incoming=availableAt.get(n);
+    if(!incoming)fail("unreachable observation block");
+    const live=new Set(incoming);let count=0;
+    for(const o of observationAt.get(n)??[]){
+      if(!observations.includes(o)||published.has(o.name)||live.has(o.name))fail("duplicate observation publication");
+      const checked=verifyObservation(o,bytes.subarray(pc));
+      if(checked.stackBytes||!Number.isSafeInteger(checked.consumed)||checked.consumed<=0)fail("shared observation prefix");
+      pc+=checked.consumed;count+=checked.instructions;published.add(o.name);live.add(o.name);
+      if(n!==plan.root)deferredObservations++;
+    }
+    prefixInstructions+=count;instructions+=count;return {count,live};
+  }
+  let observedLeaves=0,leafObservationUses=0;const usedObservations=new Set();
   const costs=new Map(),reads=new Map(),writes=new Map();
   function assign(n,address,start){
     if(!Number.isSafeInteger(address)||address<start||address>=bytes.length||address%abi.codeAlignment)fail("invalid forward block target");
@@ -318,25 +335,37 @@ export function verifyMachineControl(plan,input,{target,verifyLeaf,verifyGuard,v
   for(let i=0;i<plan.decisions.length;i++){
     const n=plan.decisions[i];
     if(locations.get(n)!==pc)fail("gap, overlap or wrong decision target");
-    const d=decodeDecision(bytes,pc,n,plan.order[i+1],target,plan.domain.box.size,verifyGuard);
+    const {count,live}=prefix(n),g=n.guard;
+    if(!g.computed)for(const i of [g.left,g.right.kind==="parameter"?g.right.index:-1]){
+      if(i>=arity&&(!observations[i-arity]||!live.has(observations[i-arity].name)))fail("unpublished decision observation");
+    }
+    const d=decodeDecision(bytes,pc,n,plan.order[i+1],target,plan.domain.box.size,
+      (g,raw,register)=>verifyGuard(g,raw,register,n,live));
     assign(n.yes,d.yes,d.end);assign(n.no,d.no,d.end);
-    pc=d.end;instructions+=d.instructions;costs.set(n,d.instructions);
+    propagate(n.yes,live);propagate(n.no,live);
+    pc=d.end;instructions+=d.instructions;costs.set(n,count+d.instructions);
     stackBytes=Math.max(stackBytes,d.stackBytes);reads.set(n,d.stackReads);writes.set(n,d.stackWrites);
   }
   for(let i=0;i<plan.leaves.length;i++){
     const n=plan.leaves[i],end=i+1===plan.leaves.length?bytes.length:locations.get(plan.leaves[i+1]);
     if(locations.get(n)!==pc||!Number.isSafeInteger(end)||end<=pc||end>bytes.length)fail("invalid leaf boundary");
-    const checked=verifyLeaf(n,bytes.subarray(pc,end));pc=end;
+    const {count,live}=prefix(n);
+    if(pc>=end)fail("observation crosses leaf boundary");
+    const checked=verifyLeaf(n,bytes.subarray(pc,end),live);pc=end;
     instructions+=checked.instructions;stackBytes=Math.max(stackBytes,checked.stackBytes??0);
     stackReads=Math.max(stackReads,checked.stackReads??0);stackWrites=Math.max(stackWrites,checked.stackWrites??0);
-    costs.set(n,checked.instructions);reads.set(n,checked.stackReads??0);writes.set(n,checked.stackWrites??0);
+    costs.set(n,count+checked.instructions);reads.set(n,checked.stackReads??0);writes.set(n,checked.stackWrites??0);
+    if(checked.observationUses){observedLeaves++;leafObservationUses+=checked.observationUses;for(const name of checked.observationNames)usedObservations.add(name);}
   }
-  if(pc!==bytes.length||locations.size!==plan.order.length)fail("unverified code");
+  if(pc!==bytes.length||locations.size!==plan.order.length||published.size!==observations.length)fail("unverified code or observation");
   for(const n of plan.decisions.slice().reverse())for(const map of [costs,reads,writes])map.set(n,map.get(n)+Math.max(map.get(n.yes),map.get(n.no)));
   stackReads=reads.get(plan.root);stackWrites=writes.get(plan.root);
-  maxPathInstructions=prefixInstructions+costs.get(plan.root);
+  maxPathInstructions=costs.get(plan.root);
   return {instructions,stackBytes,stackReads,stackWrites,maxPathInstructions,
     decisions:plan.decisions.length,leaves:plan.leaves.length,
     ...(plan.observations?.length?{sharedObservations:plan.observations.length,observationInstructions:prefixInstructions,
-      reusedGuardComputations:plan.observations.reduce((n,o)=>n+o.uses-1,0)}:{})};
+      reusedGuardComputations:plan.observations.reduce((n,o)=>n+Math.max(0,o.uses-1),0),
+      guardObservations:plan.observations.filter(o=>!o.leafOnly).length,
+      arithmeticObservations:plan.observations.filter(o=>o.leafOnly).length,observedLeaves,leafObservationUses,deferredObservations,
+      unusedArithmeticObservations:plan.observations.filter(o=>o.leafOnly&&!usedObservations.has(o.name)).length}:{})};
 }
