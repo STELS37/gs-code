@@ -273,6 +273,25 @@ lexical identities, processes diagnostics and HTTP observations, and
 reads source texts to establish input equality. This is not a proof
 of all compiler dependency semantics.
 
+Observed DE3 experiment, implementation `db2d502`, on the same isolated
+GreenChat server revision and one-line edit described above: 445 source
+files and 1,696,024 file-owned records (excluding global metadata).
+Initial capture and publication took 68.668 s; replay took 0.389 s.
+A new process updated the edited graph and published it in 17.221 s,
+retaining 443 fragments and hashing 6,115 records; 1,689,909 records
+were referenced without loading or hashing their payloads. Only two
+directory objects were read on that path. The independent materialized
+cold analysis took 68.089 s and produced the identical fragment root,
+with zero compiler errors. An exact `holdAsset` context query matched
+the cold graph, taking 61 ms and reading 79 objects after publication.
+The first snapshot occupied 152,937,217 compressed object bytes versus
+183,580,594 bytes for the earlier global Merkle experiment; these
+measurements are separate executions and server load was not controlled.
+The edited publication added six byte objects including the new directory
+and source text. The remaining major costs are full compiler input
+processing and the global diagnostics pass; directory metadata is still
+rewritten as one object per root.
+
 ### Compiler syntax reuse and source coordinates
 
 The resident TypeScript provider retains compiler-owned source trees from the preceding successful analysis in memory. It reuses a tree only when its complete text, parsing settings and resolution-related observed inputs match. Changed files are parsed again. A fresh compiler program, module resolution, type checker and diagnostics are produced on every component cache miss. Configuration or resolution input changes discard the syntax cache. An unsuccessful capture discards private compiler state while retaining prior graph evidence.
