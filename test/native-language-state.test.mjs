@@ -57,3 +57,79 @@ test("raw equality preserves signed zero, NaN payloads and explicit subranges",(
   assert.equal(equalNativeTensorBits(x,y,2,2,1),true);
   assert.equal(equalNativeTensorBits(x,y,3,3,2),false);
 });
+
+function receipt(values,rows=2){
+  return {shape:[rows,values.length/rows],data:Float32Array.from(values),metrics:{perLayer:[{layer:0,
+    routing:{ids:Uint32Array.from([0,1]),weights:Float32Array.from([0.4,0.6]),shape:[2,1]},metrics:{work:100}}]}};
+}
+test("transition replay uses certified source identity, route and output demand; results are detached",()=>{
+  const g=createNativeLanguageStateGraph({empty:payload(0),equivalent:same,resources:false});
+  try{
+    const p=g.advance(g.root,[1,2]),a=g.intern(p,payload(3)),r=receipt([1,2,3,4]);
+    assert.equal(g.rememberTransition(g.root,p,"ordered-js",a,r,{computeNs:100000}),true);
+    r.data.fill(9);r.metrics.perLayer[0].routing.ids.fill(9);
+    const last=g.findTransition(g.root,p,"ordered-js",1);
+    assert.equal(last.node,a);assert.deepEqual([...last.data],[3,4]);assert.deepEqual(last.shape,[1,2]);
+    assert.deepEqual([...last.perLayer[0].routing.ids],[0,1]);
+    assert.equal(last.perLayer[0].metrics.work,undefined);
+    last.data.fill(7);last.perLayer[0].routing.weights.fill(9);
+    const all=g.findTransition(g.root,p,"ordered-js",2);
+    assert.deepEqual([...all.data],[1,2,3,4]);assert.deepEqual([...all.perLayer[0].routing.weights],[...Float32Array.from([0.4,0.6])]);
+    assert.equal(g.findTransition(g.root,p,"ordered-native",2),undefined);
+    const middle=g.intern(g.advance(g.root,[1]),payload(1));
+    assert.throws(()=>g.findTransition(middle,p,"ordered-js",1),/invalid transition identity/);
+    assert.equal(g.advance(middle,[2]),p);
+    assert.equal(g.findTransition(middle,p,"ordered-js",1),undefined);
+    assert.throws(()=>g.findTransition(g.root,p,"ordered-js",3),/invalid transition output demand/);
+    const other=g.intern(p,payload(4));
+    assert.equal(g.rememberTransition(g.root,p,"ordered-js",other,receipt([1,2,3,4])),false);
+    assert.equal(g.findTransition(g.root,p,"ordered-js",2),undefined);
+    assert.equal(g.rememberTransition(g.root,p,"ordered-js",a,receipt([1,2,3,4])),false);
+    assert.equal(g.describe().transitions.conflicts,1);
+    assert.equal(g.describe().transitions.retainedStateBytes,0);
+    assert.equal(g.describe().transitions.estimatedBytes,0);
+  }finally{g.close();}
+});
+test("a last-row receipt cannot invent earlier logits; a full receipt upgrades the same edge",()=>{
+  const g=createNativeLanguageStateGraph({empty:payload(0),equivalent:same,resources:false});
+  try{
+    const p=g.advance(g.root,[1,2]),a=g.intern(p,payload(3)),last=receipt([3,4],1);
+    assert.equal(g.rememberTransition(g.root,p,"ordered",a,last),true);
+    assert.equal(g.findTransition(g.root,p,"ordered",2),undefined);
+    assert.equal(g.rememberTransition(g.root,p,"ordered",a,receipt([1,2,3,4])),true);
+    assert.equal(g.describe().transitions.entries,1);
+    assert.deepEqual([...g.findTransition(g.root,p,"ordered",2).data],[1,2,3,4]);
+    assert.equal(g.rememberTransition(g.root,p,"ordered",a,last),true);
+    assert.deepEqual([...g.findTransition(g.root,p,"ordered",1).data],[3,4]);
+    assert.equal(g.rememberTransition(g.root,p,"ordered",a,receipt([1,2,NaN,4])),false);
+    assert.equal(g.findTransition(g.root,p,"ordered",1),undefined);
+  }finally{g.close();}
+});
+test("transition result retention shares the resource pool without pinning canonical states",async t=>{
+  const {createNativeResourcePool}=await import("../src/native-resources.mjs"),pool=createNativeResourcePool({maxBytes:4096}),
+    g=createNativeLanguageStateGraph({empty:payload(0),equivalent:same,resources:pool});
+  try{
+    const p=g.advance(g.root,[1,2]),a=g.intern(p,payload(1));
+    assert.equal(g.rememberTransition(g.root,p,"ordered",a,receipt([1,2,3,4])),true);
+    assert.equal(pool.stats().estimatedBytes,g.describe().transitions.estimatedBytes);
+    pool.setBudget(0);
+    assert.equal(g.findTransition(g.root,p,"ordered",2),undefined);
+    assert.equal(g.describe().transitions.entries,0);
+    assert.equal(g.intern(p,payload(1)),a);
+    assert.equal(g.rememberTransition(g.root,p,"ordered",a,receipt([1,2,3,4])),false);
+    pool.setBudget(4096);
+    if(typeof global.gc==="function"){
+      const path=g.advance(g.root,[3,4]);let node=g.intern(path,[new Float32Array(1024*1024)]);
+      assert.equal(g.rememberTransition(g.root,path,"ordered",node,receipt([1,2,3,4])),true);
+      const ref=new WeakRef(node);node=null;
+      for(let i=0;i<30;i++){
+        await new Promise(resolve=>setImmediate(resolve));global.gc();
+        if(ref.deref()===undefined)break;
+      }
+      assert.equal(ref.deref(),undefined);
+      assert.equal(g.findTransition(g.root,path,"ordered",2),undefined);
+      assert.equal(pool.stats().estimatedBytes,0);
+    }
+  }finally{g.close();}
+  assert.equal(pool.stats().estimatedBytes,0);
+});

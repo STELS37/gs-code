@@ -541,7 +541,8 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
   }
   const feedbackReports={requests:0,explorations:0,routes:{}};
   const trackFeedback=r=>{const f=r.metrics.executionFeedback;if(f){feedbackReports.requests++;if(f.phase!=="steady")feedbackReports.explorations++;feedbackReports.routes[f.route]=(feedbackReports.routes[f.route]??0)+1;feedbackReports.last=f;}};
-  let prefill,prefillChunks=0,prefillParameterCopyBytes=0,prefillReadBytes=0,parameterUploadBytes=0,maxPlannedBytes=0,offset=0;
+  let prefill,prefillChunks=0,prefillParameterCopyBytes=0,prefillReadBytes=0,parameterUploadBytes=0,maxPlannedBytes=0,offset=0,
+    prefillTransitionTokens=0,decodeTransitionTokens=0,transitionHits=0;
   const existingKV=()=>storage?storage.total(session):
     stepOptions.externalKVBytes===undefined?undefined:stepOptions.externalKVBytes+session.describe().cache.reservedBytes;
   function* stepWithBudget(tokens,selected){
@@ -596,7 +597,10 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
       }
     }
     prefill=yield* stepWithBudget(ids.subarray(offset,offset+n),selected);
-    prefillChunks++;offset+=n;
+    if(prefill.metrics.transitionReuse){
+      prefillTransitionTokens+=prefill.metrics.transitionReuse.reusedTokens;transitionHits++;
+    }else prefillChunks++;
+    offset+=n;
     prefillParameterCopyBytes+=prefill.metrics.parameterCopyBytes??0;
     prefillReadBytes+=prefill.metrics.placement?.readBytes??0;
     parameterUploadBytes+=prefill.metrics.parameterUploadBytes??0;
@@ -617,7 +621,10 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
       catch(error){if(!bounded||error.code!=="GS_MODEL_MEMORY_BUDGET")throw error;reason="memory-budget";break;}
       parameterUploadBytes+=result.metrics.parameterUploadBytes??0;
       decodeParameterCopyBytes+=result.metrics.parameterCopyBytes??0;
-      decodeReadBytes+=result.metrics.placement?.readBytes??0;decodeSteps++;projected++;
+      decodeReadBytes+=result.metrics.placement?.readBytes??0;decodeSteps++;
+      if(result.metrics.transitionReuse){
+        decodeTransitionTokens+=result.metrics.transitionReuse.reusedTokens;transitionHits++;
+      }else projected++;
     }
   }
   if(reason==="limit"&&budget<maxNewTokens)reason="sequence-capacity";
@@ -641,7 +648,9 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
   }
   return {promptTokens:[...ids],generatedTokens:generated,reason,
     metrics:{prefillMs,decodeMs:performance.now()-begin,prefillTokens:ids.length,decodeSteps,logitRows:projected,
-      ...(prefixReuse?{prefixReuse,computedPrefillTokens:prefixReuse.computedTokens}:{}),
+      ...(prefixReuse?{prefixReuse}:{}),
+      ...(prefixReuse||prefillTransitionTokens?{computedPrefillTokens:(prefixReuse?.computedTokens??ids.length)-prefillTransitionTokens}:{}),
+      ...(transitionHits?{transitionReuse:{hits:transitionHits,prefillTokens:prefillTransitionTokens,decodeTokens:decodeTransitionTokens}}:{}),
       ...(prefill.metrics.parameterCopyBytes===undefined?{}:{prefillParameterCopyBytes,decodeParameterCopyBytes}),
       ...(prefill.metrics.placement?{prefillReadBytes,decodeReadBytes}:{}),
       parameterUploadBytes,...(prefetchReport?{prefetch:prefetchReport}:{}),...(feedbackReports.requests?{executionFeedback:feedbackReports}:{}),...(stepOptions.memo===undefined?{}:{memo:summarizeNativeTensorMemo(stepOptions.memo,[memoReport])}),...(bounded?{prefillChunks,maxPlannedBytes,memoryBudgetBytes:stepOptions.memoryBudgetBytes}:{}),...(result.metrics.residency?{residency:result.metrics.residency}:{})}};

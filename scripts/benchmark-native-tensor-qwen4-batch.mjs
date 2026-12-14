@@ -7,7 +7,7 @@ import {nativeResources} from "../src/native-resources.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {greedyNativeLanguageToken} from "../src/native-language-model.mjs";
 const [path,backend="auto",capacityText=String(256*1024*1024),modeFlag]=process.argv.slice(2),capacityBytes=Number(capacityText);
-if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||modeFlag!==undefined&&!["--dispatch","--prefix","--shared-prefix","--state-graph"].includes(modeFlag))throw Error("Usage: <qwen4.gguf> [backend] [capacityBytes] [--dispatch|--prefix|--shared-prefix|--state-graph]");
+if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||modeFlag!==undefined&&!["--dispatch","--prefix","--shared-prefix","--state-graph","--transition-graph"].includes(modeFlag))throw Error("Usage: <qwen4.gguf> [backend] [capacityBytes] [--dispatch|--prefix|--shared-prefix|--state-graph|--transition-graph]");
 nativeResources.setBudget(nativeResources.budget()+capacityBytes);
 // Official pinned Qwen4 tokenizer IDs for two unrelated English prompts:
 // "The capital of France is" and "Two plus two equals".
@@ -15,7 +15,52 @@ const prompts=[[760,6511,314,9338,369],[11280,5346,1330,16327]];
 const bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
 const routing=r=>r.metrics.perLayer.map(l=>({ids:[...l.routing.ids],weights:[...l.routing.weights]}));
 const sum=(xs,key)=>xs.reduce((n,x)=>n+x[key],0);
-if(modeFlag==="--state-graph"){
+if(modeFlag==="--transition-graph"){
+  const model=openNativeGGUFQwen4(path,{capacityBytes,executionKnowledge:false}),prefix=prompts[0],opts={backend,logits:"all",reuseTransitions:true};
+  function measure(fn){
+    const before=model.describe().cache.readBytes,cpu=process.cpuUsage(),started=performance.now(),result=fn(),
+      wallMs=performance.now()-started,c=process.cpuUsage(cpu);
+    return {result,wallMs,cpuMs:(c.user+c.system)/1000,sourceReadBytes:model.describe().cache.readBytes-before};
+  }
+  try{
+    const a=model.languageSession(),b=model.languageSession(),c=model.languageSession(),vocab=model.describe().wide.vocabSize,
+      seed=measure(()=>model.stepBatch([{session:a,tokens:prefix}],opts)),
+      cold=measure(()=>model.stepBatch([{session:b,tokens:prefix}],{...opts,reuseTransitions:false})),
+      hit=measure(()=>model.stepBatch([{session:c,tokens:prefix}],opts));
+    assert.equal(hit.result.metrics.transitionReuse.hits,1);
+    assert.equal(hit.result.metrics.transitionReuse.evaluatedRows,0);
+    assert.equal(hit.sourceReadBytes,0);
+    for(const x of [cold,hit]){
+      assert.ok(bits(x.result.results[0].data).equals(bits(seed.result.results[0].data)));
+      assert.deepEqual(routing(x.result.results[0]),routing(seed.result.results[0]));
+    }
+    const union=model.describeLanguageSessions([a,b,c]),retained=a.fork(),
+      next=greedyNativeLanguageToken(seed.result.results[0].data.subarray((prefix.length-1)*vocab)),
+      continuation=measure(()=>model.stepBatch([{session:a,tokens:[next]}],opts)),
+      mixed=measure(()=>model.stepBatch([{session:b,tokens:[next]},{session:c,tokens:[13]}],opts)),
+      replay=model.languageSession();
+    assert.equal(mixed.result.metrics.transitionReuse.hits,1);
+    assert.equal(mixed.result.metrics.transitionReuse.evaluatedRows,1);
+    assert.ok(bits(mixed.result.results[0].data).equals(bits(continuation.result.results[0].data)));
+    const other=measure(()=>model.stepBatch([{session:replay,tokens:prefix}],opts));
+    assert.equal(other.result.metrics.transitionReuse.hits,1);assert.equal(other.sourceReadBytes,0);
+    assert.ok(bits(other.result.results[0].data).equals(bits(seed.result.results[0].data)));
+    assert.deepEqual(routing(other.result.results[0]),routing(seed.result.results[0]));
+    const last=measure(()=>model.stepBatch([{session:replay,tokens:[13]}],{...opts,logits:"last"}));
+    assert.equal(last.result.metrics.transitionReuse.hits,1);assert.equal(last.sourceReadBytes,0);
+    assert.ok(bits(last.result.results[0].data).equals(bits(mixed.result.results[1].data)));
+    assert.equal(model.describeLanguageSessions([retained]).physicalStateBytes,union.physicalStateBytes);
+    const report=r=>({wallMs:r.wallMs,cpuMs:r.cpuMs,sourceReadBytes:r.sourceReadBytes,
+      ...r.result.metrics.transitionReuse}),
+      stats=model.describeStateGraph().transitions;
+    console.log(JSON.stringify({schema:"gs-code/native-qwen4-transition-graph-benchmark-v1",backend,capacityBytes,
+      layerCount:model.describe().layerCount,prefix,next,checkedLogits:(3*prefix.length+2)*vocab,
+      seed:report(seed),independent:report(cold),replay:report(hit),
+      continuation:report(continuation),mixed:report(mixed),repeated:report(other),last:report(last),
+      sharedStateBytes:union.physicalStateBytes,uniqueStateNodes:union.uniqueStateNodes,
+      transitionReceipts:stats,scope:"One loaded model, exact source node and execution scope; sequential actual comparisons. Receipt retention excludes state payload; weak endpoint lifetime and pool pressure may cause a miss."},null,2));
+  }finally{await model.close();}
+}else if(modeFlag==="--state-graph"){
   const model=openNativeGGUFQwen4(path,{capacityBytes,executionKnowledge:false}),prefix=prompts[0],opts={backend,logits:"all"};
   function measure(fn){
     const before=model.describe().cache.readBytes,cpu=process.cpuUsage(),started=performance.now(),result=fn(),

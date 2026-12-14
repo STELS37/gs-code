@@ -79,11 +79,12 @@ export async function serveNativeLlama2c({checkpoint,tokenizerPath,weightFormat=
 export function createNativeGGUFLanguageMcpServer(model,{dispatchOptions,research,dispatcher:shared}={}){
   const dispatcher=shared??model.createDispatcher(dispatchOptions),geometry=model.describe(),vocabSize=geometry.wide.vocabSize,
     {register,finish}=createGuidedMcpServer({name:"gs-code-native-gguf-language-model",version,mode:"language-gguf",
-      instructions:"One resident GGUF model executes independent token contexts through a shared dynamic batch queue. Use tokenizer IDs for this model. Concurrent compatible requests share physical projections, never causal context."});
+      instructions:"One resident GGUF model executes independent token contexts through a shared dynamic batch queue. Use tokenizer IDs for this model. Concurrent compatible requests share causal computation and canonical state nodes; independent logical contexts retain their own revisions."});
   const contexts=new Map(),connection=new AbortController();let serial=0;
   const lookup=id=>{const s=contexts.get(id);if(!s)throw Error("GS language model: unknown context "+id);return s;};
   const save=s=>{const context="language-context:"+(++serial);contexts.set(context,s);return {context,state:s.describe()};};
-  const route={backend:z.enum(tensorBackendNames).optional(),groupTokens:z.boolean().optional(),tileColumns:z.number().int().positive().optional()},
+  const route={backend:z.enum(tensorBackendNames).optional(),groupTokens:z.boolean().optional(),tileColumns:z.number().int().positive().optional(),
+    reuseTransitions:z.boolean().optional()},
     handle={context:z.string(),expectedRevision:revision};
   register("gs_language_model","Inspect the shared GGUF dispatcher and manage independent incremental token contexts.",{request:z.discriminatedUnion("op",[
     z.strictObject({op:z.literal("describe"),context:z.string().optional()}),

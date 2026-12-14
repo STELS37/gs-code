@@ -48,22 +48,23 @@ export function planNativeLanguageSharedPrefixes(requests){
 
 export function createNativeLanguageDispatcher({openSession,stepBatch,config,stopTokens=[],checkpointCache},{
   maxBatchRequests=8,maxBatchTokens=128,maxOutputBytes=32*1024*1024,maxWaitMs=2,
-  maxQueuedRequests=256,maxQueuedTokens=config?.maxSequenceLength
+  maxQueuedRequests=256,maxQueuedTokens=config?.maxSequenceLength,reuseTransitions=false
 }={}){
   if(typeof openSession!=="function"||typeof stepBatch!=="function"||!positive(config?.vocabSize)||!positive(config?.maxSequenceLength)||
     ![maxBatchRequests,maxBatchTokens,maxOutputBytes,maxQueuedRequests,maxQueuedTokens].every(positive)||
-    !Number.isFinite(maxWaitMs)||maxWaitMs<0||maxWaitMs>2147483647)fail("invalid configuration");
+    !Number.isFinite(maxWaitMs)||maxWaitMs<0||maxWaitMs>2147483647||typeof reuseTransitions!=="boolean")fail("invalid configuration");
   const c=Object.freeze({...config}),stops=[...stopTokens],owned=new WeakSet(),pending=new WeakMap();
   let queue=[],queuedTokens=0,timer,immediate,closed=false,running=false,serial=0,
     submitted=0,completed=0,failed=0,cancelled=0,waves=0,sharedWaves=0,sharedRequests=0,
     totalRows=0,evaluatedRows=0,eliminatedRows=0,eliminatedLayerRows=0,evaluatedOutputRows=0,prefixSharedWaves=0,
+    transitionHits=0,transitionReusedRows=0,transitionOnlyWaves=0,
     outputBytes=0,peakQueued=0,peakWaveRows=0,peakWaveRequests=0,peakWaveOutputBytes=0,
     totalQueueMs=0,totalExecutionMs=0,sourceReadBytes=0,oversizedWaves=0;
   const limits=Object.freeze({maxBatchRequests,maxBatchTokens,maxOutputBytes,maxWaitMs,maxQueuedRequests,maxQueuedTokens});
   const now=()=>performance.now();
   function describe(){return {schema:"gs-code/native-language-dispatch-v1",limits,closed,running,queuedRequests:queue.length,queuedTokens,
     submitted,completed,failed,cancelled,waves,sharedWaves,sharedRequests,totalRows,evaluatedRows,eliminatedRows,
-    eliminatedLayerRows,evaluatedOutputRows,prefixSharedWaves,outputBytes,peakQueued,
+    eliminatedLayerRows,evaluatedOutputRows,prefixSharedWaves,transitionHits,transitionReusedRows,transitionOnlyWaves,outputBytes,peakQueued,
     peakWaveRows,peakWaveRequests,peakWaveOutputBytes,totalQueueMs,totalExecutionMs,sourceReadBytes,oversizedWaves,
     accounting:"Wave output and row targets; excludes persistent model state, kernel workspace and OS cache. Oversized individual steps run alone."};}
   function checkOwned(session){if(closed)fail("closed dispatcher");if(!owned.has(session))fail("unknown session");}
@@ -127,11 +128,13 @@ export function createNativeLanguageDispatcher({openSession,stepBatch,config,sto
         const begin=now(),batch=stepBatch(valid.map(j=>({session:j.session,tokens:j.tokens,expectedRevision:j.revision})),valid[0].options),
           elapsed=now()-begin;
         if(!Array.isArray(batch.results)||batch.results.length!==valid.length)fail("invalid batch result coverage");
-        const sharing=batch.metrics?.prefixSharing,physicalRows=sharing?.evaluatedRows??rows,
+        const sharing=batch.metrics?.prefixSharing,transition=batch.metrics?.transitionReuse,physicalRows=sharing?.evaluatedRows??rows,
           physicalOutputs=sharing?.evaluatedOutputRows??bytes/(c.vocabSize*4);
         totalExecutionMs+=elapsed;totalRows+=rows;evaluatedRows+=physicalRows;eliminatedRows+=rows-physicalRows;
         eliminatedLayerRows+=sharing?.eliminatedLayerRows??0;evaluatedOutputRows+=physicalOutputs;
-        if(sharing?.eliminatedRows)prefixSharedWaves++;
+        if((sharing?.eliminatedRows??0)>(transition?.reusedTokens??0))prefixSharedWaves++;
+        transitionHits+=transition?.hits??0;transitionReusedRows+=transition?.reusedTokens??0;
+        if(transition?.hits&&!physicalRows)transitionOnlyWaves++;
         outputBytes+=bytes;sourceReadBytes+=batch.metrics?.placement?.readBytes??0;
         for(const [i,job] of valid.entries()){
           const result=batch.results[i],queueMs=Math.max(0,started-job.queuedAt);
@@ -140,13 +143,14 @@ export function createNativeLanguageDispatcher({openSession,stepBatch,config,sto
           // member receipt does not pretend that all weight reads belong
           // to that member; wave ID identifies the common execution.
           settle(job,null,{...result,metrics:{...result.metrics,dispatch:{wave,requests:valid.length,rows,evaluatedRows:physicalRows,eliminatedRows:rows-physicalRows,
-            evaluatedOutputRows:physicalOutputs,outputBytes:bytes,queueMs,executionMs:elapsed,...(sharing?{prefixSharing:structuredClone(sharing)}:{})}}});
+            evaluatedOutputRows:physicalOutputs,outputBytes:bytes,queueMs,executionMs:elapsed,...(sharing?{prefixSharing:structuredClone(sharing)}:{}),
+            ...(transition?{transitionReuse:structuredClone(transition)}:{})}}});
         }
       }
     }catch(error){for(const job of valid)settle(job,error);}
     finally{running=false;schedule();}
   }
-  function step(session,tokens,{backend="auto",groupTokens=true,logits="last",tileColumns=8192,expectedRevision,signal}={}){
+  function step(session,tokens,{backend="auto",groupTokens=true,logits="last",tileColumns=8192,expectedRevision,reuseTransitions:reuse=reuseTransitions,signal}={}){
     return new Promise((resolve,reject)=>{
       checkOwned(session);
       if(pending.has(session))fail("session has a pending step");
@@ -158,10 +162,10 @@ export function createNativeLanguageDispatcher({openSession,stepBatch,config,sto
       const state=session.describe(),revision=expectedRevision??state.revision;
       if(!size(revision)||revision!==state.revision)fail("stale revision");
       if(state.length+tokens.length>c.maxSequenceLength)fail("context length exceeded");
-      if(typeof backend!=="string"||typeof groupTokens!=="boolean"||!["last","all"].includes(logits)||!positive(tileColumns))fail("invalid step options");
+      if(typeof backend!=="string"||typeof groupTokens!=="boolean"||!["last","all"].includes(logits)||!positive(tileColumns)||typeof reuse!=="boolean")fail("invalid step options");
       const bytes=(logits==="last"?1:tokens.length)*c.vocabSize*4;
       if(!positive(bytes)||queue.length>=maxQueuedRequests||queuedTokens+tokens.length>maxQueuedTokens)fail("queue capacity exceeded");
-      const options={backend,groupTokens,logits,tileColumns},key=JSON.stringify(options),job={session,tokens:Uint32Array.from(ids),revision,
+      const options={backend,groupTokens,logits,tileColumns,reuseTransitions:reuse},key=JSON.stringify(options),job={session,tokens:Uint32Array.from(ids),revision,
         signal,options,key,bytes,queuedAt:now(),resolve,reject,done:false};
       job.abort=()=>{if(remove(job)){settle(job,abortError());schedule();}};
       signal?.addEventListener("abort",job.abort,{once:true});
@@ -175,16 +179,18 @@ export function createNativeLanguageDispatcher({openSession,stepBatch,config,sto
     if(job&&remove(job))settle(job,abortError());
     owned.delete(session);schedule();
   }
-  async function generate(prompt,{maxNewTokens=32,stopTokens=stops,backend="auto",groupTokens=true,tileColumns=8192,reusePrefix=false,signal}={}){
+  async function generate(prompt,{maxNewTokens=32,stopTokens=stops,backend="auto",groupTokens=true,tileColumns=8192,reusePrefix=false,reuseTransitions:reuse=reusePrefix&&reuseTransitions,signal}={}){
     if(signal?.aborted)throw abortError();
-    const session=open(),dispatch={waves:0,sharedWaves:0,queueMs:0,executionMs:0};
+    const session=open(),dispatch={waves:0,sharedWaves:0,queueMs:0,executionMs:0,transitionHits:0,transitionReusedRows:0};
     const facade={describe:()=>session.describe(),
       fork:()=>session.fork(),
       restore:saved=>{checkOwned(session);if(signal?.aborted)throw abortError();return session.restore(saved);},
       stepAsync:async(tokens,options)=>{
-      const result=await step(session,tokens,{...options,signal}),d=result.metrics.dispatch;
+      const result=await step(session,tokens,{...options,reuseTransitions:reuse,signal}),d=result.metrics.dispatch;
       dispatch.waves++;if(d.requests>1)dispatch.sharedWaves++;
-      dispatch.queueMs+=d.queueMs;dispatch.executionMs+=d.executionMs;return result;
+      dispatch.queueMs+=d.queueMs;dispatch.executionMs+=d.executionMs;
+      if(result.metrics.transitionReuse){dispatch.transitionHits++;dispatch.transitionReusedRows+=result.metrics.transitionReuse.reusedTokens;}
+      return result;
     }};
     try{
       const result=await generateNativeLanguageSessionTokensAsync(facade,c,prompt,{maxNewTokens,stopTokens,

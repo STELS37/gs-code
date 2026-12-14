@@ -617,6 +617,62 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
       assert.equal(c.describe().revision,2);assert.equal(restored.describe().revision,1);
       assert.equal(model.describeLanguageSessions([a,b,c,different]).uniqueStateNodes,2);
     }
+    // Reuse a completed transition in a later wave without retaining
+    // another full model state or treating equal history as proof.
+    {
+      const opts={backend:"js",logits:"all",tileColumns:3,reuseTransitions:true},tokens=[4,2,1,5],
+        first=model.languageSession(),second=model.languageSession(),different=model.languageSession();
+      const seed=model.stepBatch([{session:first,tokens}],opts),data=seed.results[0].data.slice(),
+        routes=structuredClone(seed.results[0].metrics.perLayer.map(l=>l.routing));
+      assert.equal(seed.metrics.transitionReuse.hits,0);
+      assert.equal(seed.metrics.transitionReuse.evaluatedRows,tokens.length);
+      seed.results[0].data.fill(0);
+      seed.results[0].metrics.perLayer[0].routing.weights.fill(0);
+      const hit=model.stepBatch([{session:second,tokens}],opts);
+      assert.equal(hit.metrics.transitionReuse.hits,1);
+      assert.equal(hit.metrics.transitionReuse.evaluatedRows,0);
+      assert.equal(hit.metrics.prefixSharing.evaluatedOutputRows,0);
+      assert.equal(hit.metrics.placement.readBytes,0);
+      assert.equal(hit.metrics.layers.length,0);assert.equal(hit.metrics.head,null);
+      assert.equal(hit.results[0].metrics.logitRows,0);
+      assert.deepEqual(hit.results[0].data,data);
+      assert.deepEqual(hit.results[0].metrics.perLayer.map(l=>l.routing),routes);
+      assert.ok(hit.results[0].metrics.perLayer.every(l=>l.metrics.reused));
+      assert.equal(model.describeLanguageSessions([first,second]).uniqueStateNodes,1);
+      const last=model.languageSession(),lastHit=model.stepBatch([{session:last,tokens}],{...opts,logits:"last"});
+      assert.equal(lastHit.metrics.transitionReuse.hits,1);
+      assert.deepEqual(lastHit.results[0].data,data.subarray(data.length-V));
+      // Scope change requires actual execution; equal state may still
+      // be interned afterwards by the canonical state graph.
+      const alternate=model.stepBatch([{session:different,tokens}],{...opts,tileColumns:4});
+      assert.equal(alternate.metrics.transitionReuse.hits,0);
+      assert.deepEqual(alternate.results[0].data,data);
+      const repeat=model.languageSession(),miss=model.languageSession(),missTokens=[3,5],
+        refs=model.languageSession().step(missTokens,opts),
+        old=[repeat.exportState(),miss.exportState()];
+      assert.throws(()=>model.stepBatch([{session:repeat,tokens},{session:miss,tokens:missTokens,expectedRevision:1}],opts),/stale revision/);
+      assert.deepEqual([repeat.exportState(),miss.exportState()],old);
+      const mixed=model.stepBatch([{session:repeat,tokens},{session:miss,tokens:missTokens}],opts);
+      assert.equal(mixed.metrics.transitionReuse.hits,1);
+      assert.equal(mixed.metrics.transitionReuse.reusedTokens,tokens.length);
+      assert.equal(mixed.metrics.prefixSharing.evaluatedRows,missTokens.length);
+      assert.equal(mixed.metrics.prefixSharing.evaluatedOutputRows,missTokens.length);
+      assert.deepEqual(mixed.results[0].data,data);assert.deepEqual(mixed.results[1].data,refs.data);
+      assert.equal(repeat.describe().revision,1);assert.equal(miss.describe().revision,1);
+      // The next transition is shared by previously independent cursors.
+      const next=[2],firstNext=model.stepBatch([{session:first,tokens:next}],opts),
+        secondNext=model.stepBatch([{session:second,tokens:next}],opts);
+      assert.equal(secondNext.metrics.transitionReuse.hits,1);
+      assert.deepEqual(secondNext.results[0].data,firstNext.results[0].data);
+      assert.equal(second.describe().revision,2);
+      const saved=first.exportState();
+      pool.setBudget(0);
+      assert.equal(model.describeStateGraph().transitions.estimatedBytes,0);
+      assert.deepEqual(first.exportState(),saved);
+      const recompute=model.languageSession(),again=model.stepBatch([{session:recompute,tokens}],opts);
+      assert.equal(again.metrics.transitionReuse.hits,0);assert.deepEqual(again.results[0].data,data);
+      pool.setBudget(65536);
+    }
     // One causal forest is evaluated layer by layer. A request ending
     // inside another path still gets its own demanded classifier row.
     for(const backend of tensorBackendCapabilities().supported){
@@ -746,6 +802,28 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
       assert.equal(after.eliminatedRows-before.eliminatedRows,3);
       assert.equal(after.eliminatedLayerRows-before.eliminatedLayerRows,3*L);
       assert.equal(after.prefixSharedWaves-before.prefixSharedWaves,1);
+      // Separate MCP clients use an exact previously completed transition
+      // while the producer's cursor is still live, across distinct waves.
+      const producer=await request(clients[0],{op:"open"}),consumer=await request(clients[1],{op:"open"}),
+        tokens=[6,3,2,1,4],route={op:"step",tokens,backend:"js",tileColumns:5,logits:"all",includeLogits:true},
+        produced=await request(clients[0],{...route,context:producer.context}),
+        beforeReplay=endpoint.describe(),
+        replayed=await request(clients[1],{...route,context:consumer.context});
+      assert.deepEqual(replayed.logits,produced.logits);
+      assert.equal(replayed.metrics.transitionReuse.reusedTokens,tokens.length);
+      assert.equal(replayed.metrics.dispatch.evaluatedRows,0);
+      assert.equal(endpoint.describe().sourceReadBytes,beforeReplay.sourceReadBytes);
+      assert.equal(endpoint.describe().transitionOnlyWaves,beforeReplay.transitionOnlyWaves+1);
+      assert.equal(replayed.revision,1);
+      // Generation also counts actual projected rows, not logical calls.
+      const generation=await call(clients[1],"gs_language_generate",{promptTokens:tokens,
+        backend:"js",tileColumns:5,maxNewTokens:1,stopTokens:[],reuseTransitions:true,reusePrefix:false});
+      assert.deepEqual(generation.generatedTokens,[produced.nextToken]);
+      assert.equal(generation.metrics.computedPrefillTokens,0);
+      assert.equal(generation.metrics.logitRows,0);
+      assert.equal(generation.metrics.transitionReuse.prefillTokens,tokens.length);
+      await request(clients[0],{op:"release",context:producer.context});
+      await request(clients[1],{op:"release",context:consumer.context});
     }finally{await Promise.allSettled(clients.map(c=>c.close()));await endpoint.close();}
     assert.equal(endpoint.connections(),0);assert.equal(endpoint.describe().closed,true);
     const standalone=new Client({name:"gs-model-stdio",version:"1"});

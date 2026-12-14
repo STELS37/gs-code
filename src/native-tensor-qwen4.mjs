@@ -8,6 +8,8 @@ import {joinNativeTensorRows as joinRows} from "./native-tensor-numeric.mjs";
 import {createNativeLanguageDispatcher,planNativeLanguageSharedPrefixes} from "./native-language-dispatch.mjs";
 import {createNativeLanguageCheckpointCache} from "./native-language-checkpoint.mjs";
 import {createNativeLanguageStateGraph} from "./native-language-state.mjs";
+import {tensorBackendCapabilities,nativeTensorThreadBudget} from "./native-tensor-backend.mjs";
+import {configuredTensorDispatchPolicy} from "./native-tensor-dispatch.mjs";
 import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
 import {createNativePipelineFeedback} from "./native-pipeline-feedback.mjs";
 import {configuredNativeExecutionKnowledge} from "./native-execution-knowledge.mjs";
@@ -219,6 +221,7 @@ export function openNativeGGUFQwen4(path,options={}){
     function getStateGraph(){
       return stateGraph??=createNativeLanguageStateGraph({
         empty:Array.from({length:layerCount},(_,l)=>makeBlock(l)),
+        resources:options.resources,transitionCapacityBytes:options.transitionCapacityBytes,
         equivalent:(a,b)=>a.every((block,i)=>equalBlockStates(block,b[i]))});
     }
     const recurrentPrefixLength=recurrentLayers.findIndex(v=>!v)<0?layerCount:recurrentLayers.findIndex(v=>!v);
@@ -239,7 +242,7 @@ export function openNativeGGUFQwen4(path,options={}){
         const prior=revision,ids=Array.from(tokens),vocab=wide.describe().vocabSize;
         if(!ids.every(t=>Number.isSafeInteger(t)&&t>=0&&t<vocab))fail("invalid token IDs");
         const endLength=length+ids.length,graph=language?getStateGraph():undefined,path=graph?.advance(root,ids);
-        return {base:states,root,tokens:ids,length:endLength,revision:prior+1,
+        return {base:states,root,path,tokens:ids,length:endLength,revision:prior+1,
           ensure:()=>checkRevision(prior),
           materialize(staged){return graph?graph.intern(path,staged):{states:staged};},
           commit(next){
@@ -329,18 +332,69 @@ export function openNativeGGUFQwen4(path,options={}){
     // and expert projections see all rows together; no recurrent, PLE or
     // attention history crosses a request boundary. Commit the entire
     // wave only after the final classifier and all revision checks succeed.
-    function stepBatch(requests,{backend="auto",groupTokens=true,logits="last",tileColumns=8192,sharePrefixes=true}={}){
+    function transitionScope({backend,groupTokens,tileColumns}){
+      const caps=tensorBackendCapabilities(),profile=backend==="auto"||backend==="wasm-hybrid"?configuredTensorDispatchPolicy(caps)?.describe():undefined;
+      if(backend!=="auto"&&!caps.supported.includes(backend))fail("unavailable tensor backend");
+      return JSON.stringify(["ordered-f32-hybrid-batch-v1",source.fileRevision,backend,groupTokens,tileColumns,
+        caps.buildId??null,caps.supported,nativeTensorThreadBudget()??null,process.env.GS_CODE_TENSOR_THREADS??null,profile??null]);
+    }
+    function stepBatch(requests,{backend="auto",groupTokens=true,logits="last",tileColumns=8192,sharePrefixes=true,reuseTransitions=false}={}){
       pipelineFeedback.invalidate();
       requireWide();
       if(!Array.isArray(requests)||!requests.length||!["last","all"].includes(logits))fail("invalid language batch");
-      const seen=new Set(),before=cache.describe(),started=performance.now(),geometry=wide.describe(),width=geometry.width;
-      if(typeof sharePrefixes!=="boolean")fail("invalid shared prefix selection");
+      const seen=new Set(),before=cache.describe(),started=performance.now(),geometry=wide.describe();
+      if(typeof sharePrefixes!=="boolean"||typeof reuseTransitions!=="boolean"||typeof groupTokens!=="boolean")fail("invalid shared prefix selection");
+      // Validate even when every requested transition can be replayed.
+      if(!positive(tileColumns))fail("invalid classifier input");
+      const opts={backend,groupTokens,logits,tileColumns,sharePrefixes},
+        scope=reuseTransitions?transitionScope(opts):undefined,graph=getStateGraph();
       const prepared=Array.from(requests,request=>{
         const session=request?.session,handle=prefixes.get(session);
         if(!handle||!handle.language||seen.has(session))fail("invalid or duplicate batch session");
         seen.add(session);return handle.prepareBatch(request.tokens,request.expectedRevision);
       });
-      const plan=sharePrefixes&&prepared.length>1?planNativeLanguageSharedPrefixes(prepared):undefined;
+      const hits=[],misses=[],missingIndices=[],results=new Array(prepared.length),materialized=new Array(prepared.length);
+      for(const [i,s] of prepared.entries()){
+        const hit=reuseTransitions?graph.findTransition(s.root,s.path,scope,logits==="last"?1:s.tokens.length):undefined;
+        if(!hit){misses.push(s);missingIndices.push(i);continue;}
+        hits.push(i);materialized[i]=hit.node;
+        results[i]={schema:"gs-code/native-qwen4-language-step-v1",length:s.length,revision:s.revision,layerCount,
+          shape:hit.shape,data:hit.data,metrics:{tokens:s.tokens.length,evaluatedTokens:0,logitRows:0,perLayer:hit.perLayer,
+            transitionReuse:{reusedTokens:s.tokens.length,eliminatedLayerRows:s.tokens.length*layerCount}}};
+      }
+      const physical=misses.length?executePreparedBatch(misses,opts,before,started,geometry):undefined;
+      for(const [j,i] of missingIndices.entries()){results[i]=physical.results[j];materialized[i]=physical.materialized[j];}
+      const logicalRows=prepared.reduce((n,s)=>n+s.tokens.length,0),missRows=misses.reduce((n,s)=>n+s.tokens.length,0),
+        evaluatedRows=physical?.metrics.prefixSharing?.evaluatedRows??missRows,
+        evaluatedOutputRows=physical?.metrics.prefixSharing?.evaluatedOutputRows??(logits==="last"?misses.length:missRows);
+      // Retention is optional, and all original revisions must still agree
+      // before any cursor moves, even when the other requests were hits.
+      check();for(const s of prepared)s.ensure();
+      if(reuseTransitions&&physical){
+        const costNs=Math.max(0,physical.metrics.wallMs*1e6)/Math.max(1,evaluatedRows);
+        for(const [j,i] of missingIndices.entries()){
+          const s=prepared[i];
+          graph.rememberTransition(s.root,s.path,scope,materialized[i],results[i],{computeNs:costNs*s.tokens.length});
+        }
+      }
+      const after=cache.describe(),metrics=physical?.metrics??{layers:[],head:null};
+      Object.assign(metrics,{requests:prepared.length,tokens:logicalRows,placement:placement(before,after),
+        residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes,wallMs:performance.now()-started});
+      if(hits.length){
+        metrics.evaluatedTokens=evaluatedRows;
+        metrics.prefixSharing={schema:"gs-code/native-language-prefix-wave-v1",logicalRows,evaluatedRows,
+          eliminatedRows:logicalRows-evaluatedRows,eliminatedLayerRows:(logicalRows-evaluatedRows)*layerCount,
+          rootGroups:new Set(prepared.map(s=>s.root)).size,segments:physical?.metrics.prefixSharing?.segments??misses.length,
+          uniqueEndpoints:new Set(materialized).size,logicalOutputRows:logits==="last"?prepared.length:logicalRows,evaluatedOutputRows};
+      }
+      if(reuseTransitions)metrics.transitionReuse={hits:hits.length,misses:misses.length,reusedTokens:logicalRows-missRows,
+        eliminatedLayerRows:(logicalRows-missRows)*layerCount,evaluatedRows};
+      check();for(const s of prepared)s.ensure();
+      for(const [i,s] of prepared.entries())s.commit(materialized[i]);
+      return {schema:"gs-code/native-qwen4-language-batch-v1",results,metrics};
+    }
+    function executePreparedBatch(prepared,{backend,groupTokens,logits,tileColumns,sharePrefixes},before,started,geometry){
+      const width=geometry.width,plan=sharePrefixes&&prepared.length>1?planNativeLanguageSharedPrefixes(prepared):undefined;
       if(plan?.eliminatedRows)return executeSharedBatch(prepared,plan,{backend,groupTokens,logits,tileColumns},before,started,geometry);
       const staged=prepared.map(s=>{
         const staged=s.base.map(b=>b.fork()),embedding=wide.embed(s.tokens);
@@ -369,9 +423,7 @@ export function openNativeGGUFQwen4(path,options={}){
         layers,head:{mixer:mixed.metrics,classifier:projection.metrics},placement:placement(before,after),
         residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes,wallMs:performance.now()-started};
       const materialized=staged.map(s=>s.materialize(s.staged));
-      check();for(const s of staged)s.ensure();
-      for(const [i,s] of staged.entries())s.commit(materialized[i]);
-      return {schema:"gs-code/native-qwen4-language-batch-v1",results,metrics};
+      return {results,metrics,materialized};
     }
     // Layer-major causal forest: one physical row per distinct path,
     // one classifier projection per demanded row, one state publication
@@ -432,9 +484,7 @@ export function openNativeGGUFQwen4(path,options={}){
         const endpoint=endpoints.get(paths[i].at(-1));
         return endpoint.node??=s.materialize(endpoint.states);
       });
-      check();for(const s of prepared)s.ensure();
-      for(const [i,s] of prepared.entries())s.commit(materialized[i]);
-      return {schema:"gs-code/native-qwen4-language-batch-v1",results,metrics};
+      return {results,metrics,materialized};
     }
     function languageSession(){
       const geometry=requireWide().describe();
@@ -481,7 +531,8 @@ export function openNativeGGUFQwen4(path,options={}){
     }
     function createDispatcher(options){
       const {vocabSize}=requireWide().describe(),d=createNativeLanguageDispatcher({openSession:languageSession,stepBatch,
-        config:{vocabSize,maxSequenceLength},stopTokens:defaultStops(vocabSize),checkpointCache:getCheckpointCache()},options);
+        config:{vocabSize,maxSequenceLength},stopTokens:defaultStops(vocabSize),checkpointCache:getCheckpointCache()},
+        {reuseTransitions:true,...options});
       dispatchers.add(d);
       return Object.freeze({...d,close(){d.close();dispatchers.delete(d);}});
     }
@@ -532,7 +583,7 @@ export function openNativeGGUFQwen4(path,options={}){
       routeExperts(layer,hidden,options){check();return moe.route(layer,hidden,options);},
       runMoE(layer,hidden,options){check();return moe.run(layer,hidden,options);},
       clear(){check();pipelineFeedback.invalidate();return cache.clear();},
-      close(){if(!closed){checkpointCache?.close();closed=true;for(const d of dispatchers)d.close();dispatchers.clear();moe.close();}return source.close();}
+      close(){if(!closed){checkpointCache?.close();stateGraph?.close();closed=true;for(const d of dispatchers)d.close();dispatchers.clear();moe.close();}return source.close();}
     });
   }catch(e){cache?.close();source.close();throw e;}
 }
