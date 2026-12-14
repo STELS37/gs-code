@@ -37,10 +37,10 @@ function validate(record){
   }else fail("unknown record kind");
   return record;
 }
-export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5}){
+export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
   const index=new Map(),byRevision=new Map(),byFunction=new Map(),byKind=new Map(),byGoal=new Map(),byTask=new Map();
-  const fragments=createNativeMemoryFragments({deduplicateExpressions,preferPackedSize:autoCompact});
+  const fragments=createNativeMemoryFragments({deduplicateExpressions,preferPackedSize:autoCompact,programObjects,shareProgramExpressions});
   if(!rev(indexCheckpointMinRecords)||indexCheckpointMinRecords<1||!Number.isFinite(indexCheckpointMaxRatio)||indexCheckpointMaxRatio<=0)
     fail("invalid index checkpoint configuration");
   let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache;
@@ -160,13 +160,14 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         if(hashObject(old)!==hashObject(record))fail("conflicting record identity");
         return record.id;
       }
-      const payload=deduplicateFragments?fragments.encode(record):record;
+      const programProofs=shareProgramExpressions&&programObjects?new Map():undefined;
+      const payload=deduplicateFragments?fragments.encode(record,programProofs):record;
       // A restored dictionary is a derived acceleration structure. Check
       // every reference it selects against the authoritative record before
       // allowing it to influence a new durable publication.
       const verify=restoredPrefix&&Array.isArray(payload)||fragments.requiresVerification(payload);
       const cache=verify?(publicationCache??=createMemoryReplayCache(256*1024)):undefined;
-      if(verify)fragments.decode(payload,head.revision+1,journal.read,cache);
+      if(verify)fragments.decode(payload,head.revision+1,journal.read,cache,programProofs);
       let entry;
       try{entry=journal.append(head,payload);}
       catch(error){if(error instanceof NativeJournalConflict){refresh();continue;}throw error;}

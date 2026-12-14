@@ -8,7 +8,7 @@ import {hashObject} from "./snapshot.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
 import {openNativeAgentMemory,nativeTaskId} from "./native-agent-memory.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
-import {encodeProgramObjects,decodeProgramObjects,isNativeObjectHash} from "./native-program-codec.mjs";
+import {encodeProgramObjects,decodeProgramObjects,isNativeObjectHash,createNativeObjectReader} from "./native-program-codec.mjs";
 import {nativeObjectRevision,nativeRecoveredLocation,encodeNativeProgramIndex,restoreNativeProgramIndex} from "./native-program-index.mjs";
 import {createNativeJournalIndexRecovery} from "./native-journal-index.mjs";
 
@@ -19,7 +19,7 @@ const stale=revision=>{
   e.code="GS_NATIVE_STALE_REVISION";return e;
 };
 export function openNativeProgramJournal(directory,{reuseFunctions=true,autoCompact=true,indexCheckpoints=true,
-  indexCheckpointMinRecords=128,indexCheckpointMaxRatio=0.5}={}){
+  indexCheckpointMinRecords=128,indexCheckpointMaxRatio=0.5,shareProgramExpressions=true}={}){
   const root=path.resolve(directory);
   const status=exists(root);
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
@@ -256,11 +256,53 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     decoded=Object.freeze({revision,parent:revision===0?null:revision-1,root:prepared.saved.root,program});
     return {revision,...prepared.saved,semanticHash:program.semanticHash};
   }
+  // The program prefix is the authoritative, immutable object namespace
+  // for shared task and handoff references. Publication remains one-way:
+  // a program commit never depends on a separate agent-memory write.
+  const sharedPacks=new WeakMap();
+  function programObjectRevision(hash,through){
+    if(through>=rows.length)refresh();
+    const position=locations.get(hash),revision=nativeObjectRevision(position);
+    return position!==undefined&&revision<=through?revision:undefined;
+  }
+  const programObjects=Object.freeze({
+    has(hash,through){return programObjectRevision(hash,through)!==undefined;},
+    // Positive locations were established by actual journal object-hash
+    // validation or verified durable publication. Recovered locations
+    // remain negative until their authoritative objects have been read.
+    verified(hash,through){
+      const position=locations.get(hash);
+      return position!==undefined&&position>=0&&position<=through;
+    },
+    resolve(hash,through,context){
+      assertOpen();
+      const packs=new Map(),verified=[];
+      const reader=createNativeObjectReader(key=>{
+        const revision=programObjectRevision(key,through);
+        if(revision===undefined)return undefined;
+        if(!packs.has(revision)){
+          const payload=context.loadProgram(revision,journal.read);
+          let objects=sharedPacks.get(payload);
+          if(!objects){
+            objects=revision<=restoredThrough?indexedPack(payload,revision):new Map(payload.objects);
+            sharedPacks.set(payload,objects);
+          }
+          packs.set(revision,objects);
+        }
+        const value=packs.get(revision).get(key);
+        if(locations.get(key)<0&&value!==undefined)verified.push([key,revision]);
+        return value;
+      });
+      const tree=reader.expression(hash).value;
+      for(const [key,revision] of verified)locations.set(key,revision);
+      return tree;
+    }
+  });
   function agentMemory(){
     refresh();
     if(!journal)throw new Error("Native store not initialized");
     return memory??=openNativeAgentMemory(path.join(root,"agent-memory"),{
-      projectIdentity:journal.genesis.recordHash,autoCompact,revisionHash:revision=>{
+      projectIdentity:journal.genesis.recordHash,autoCompact,programObjects,shareProgramExpressions,revisionHash:revision=>{
         // The program and memory journals have independent cursors. A
         // memory record can refer to a program committed by another process.
         if(revision>=rows.length)refresh();

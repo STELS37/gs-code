@@ -105,8 +105,9 @@ export function encodeProgramObjects(input,storeObject,prior=new Map()){
       expressionReferenceHits,expressionObjectsHashed},refs};
 }
 
-export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
-    if(!row)throw new Error("Native store revision not found");
+// Both program decoding and durable task references use the same
+// content-hash, kind, and expression-depth validation.
+export function createNativeObjectReader(loadObject){
     const memo=new Map();
     const get=(hash,kind)=>{
       if(!isHash(hash))throw new Error("Invalid native object reference");
@@ -137,6 +138,11 @@ export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
       const value={...fields,...(args===undefined?{}:{args:args.map(a=>a.value)})};
       const entry={height,value};expressions.set(hash,entry);visiting.delete(hash);return entry;
     };
+    return {get,expression};
+}
+export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
+    if(!row)throw new Error("Native store revision not found");
+    const {get,expression}=createNativeObjectReader(loadObject);
     const {kind,functions,functionsRoot,functionCount,...fields}=get(row.root,"program");
     const graph=fields.schema===nativeGraphSchema;
     if(graph&&(functions!==undefined||fields.semanticHash!==undefined||row.semanticHash!==row.root))
