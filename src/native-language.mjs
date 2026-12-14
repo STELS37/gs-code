@@ -3,10 +3,11 @@
 import {createHash} from "node:crypto";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
-import {nativeTypes,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,nativeEqual,encodeNativeValue} from "./native-values.mjs";
+import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {lexNative} from "./native-lexer.mjs";
-import {nativeInfix,nativePrefix,nativeConditional} from "./native-syntax.mjs";
+import {nativeFollowing,nativePrefix} from "./native-syntax.mjs";
+import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
 import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,everyNativeGraph,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema,nativeFunctionObject,nativeFunctionIndex,nativeProgramRoot,isNativeProgramGraph,importNativeProgramGraph} from "./native-program-codec.mjs";
 
@@ -28,7 +29,6 @@ const operatorRules=Object.freeze({
   text_slice:typeKernel.type_text_slice,text_concat:typeKernel.type_text_concat,
   ints_len:typeKernel.type_ints_len,ints_get:typeKernel.type_ints_get,ints_concat:typeKernel.type_ints_concat
 });
-const typeCode=type=>type==="int"?1n:type==="bool"?2n:type==="text"?3n:type==="ints"?4n:0n;
 function checked(op,args,pos){
   if(op==="ints"){
     if(args.some(a=>a.type!=="int"))fail("incompatible operands for ints",pos);
@@ -39,8 +39,9 @@ function checked(op,args,pos){
   const a=typeCode(args[0].type);
   const code=args.length===1?rule(a):args.length===2?rule(a,typeCode(args[1].type)):
     rule(a,typeCode(args[1].type),typeCode(args[2].type));
-  if(code!==1n&&code!==2n&&code!==3n&&code!==4n)fail("incompatible operands for "+op,pos);
-  return {op,type:code===1n?"int":code===2n?"bool":code===3n?"text":"ints",args};
+  const type=nativeTypeName(code);
+  if(!type)fail("incompatible operands for "+op,pos);
+  return {op,type,args};
 }
 function checkedInvocation(op,callee,args,signature,pos){
   const shape=invocationSignature(op,args);
@@ -60,6 +61,16 @@ function nativeParser(source,variableName){
   const ident=(allowReserved=false)=>{const t=take();if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(t.s)||(!allowReserved&&reserved.has(t.s)))fail("expected identifier",t.pos);return t.s;};
   const type=()=>{const t=take();if(!types.has(t.s))fail("expected native type",t.pos);return t.s;};
   const signatures=new Map();
+  // Execute GS-owned construction plans over the host's typed node storage.
+  function construct(rule,left,env,depth,allowCalls,operatorPos,expressionPos){
+    const plan=rule.construction,args=plan.initial?[left]:[];
+    for(const step of plan.steps){
+      if(step===1)args.push(expr(env,rule.right,depth+1,allowCalls));
+      else if(step===2)need(rule.delimiter);
+      else fail("unknown native construction instruction",operatorPos);
+    }
+    return checked(rule.op,args,plan.origin?expressionPos:operatorPos);
+  }
   function expr(env,min=0,depth=0,allowCalls=false){
     // Parenthesized source can require more parser frames than the
     // canonical expression tree. The canonical depth remains validated by
@@ -68,7 +79,7 @@ function nativeParser(source,variableName){
     const token=take(),s=token.s;let left;
     if(s==="("){left=expr(env,0,depth+1,allowCalls);need(")");}
     else if(Object.hasOwn(nativePrefix,s)){
-      const rule=nativePrefix[s];left=checked(rule.op,[expr(env,rule.right,depth+1,allowCalls)],token.pos);
+      left=construct(nativePrefix[s],undefined,env,depth,allowCalls,token.pos,token.pos);
     }
     else if(/^\d+$/.test(s))left=int(s);
     else if(s.startsWith('"'))left=text(token.value);
@@ -103,20 +114,14 @@ function nativeParser(source,variableName){
       need("(");const args=[];
       if(peek()!==")")do{args.push(expr(env,0,depth+1,allowCalls));}while(match(","));
       need(")");
-      if(args.length!==signature.parameterTypes.length||args.some((a,i)=>a.type!==signature.parameterTypes[i]))
-        fail("argument types do not match "+s,token.pos);
-      left={op:"call",type:signature.resultType,callee:s,args};
+      left=checkedInvocation("call",s,args,signature,token.pos);
     }
     else if(env.has(s))left={op:"var",type:env.get(s),name:variableName?variableName(s):s};
     else fail("unknown expression or variable "+JSON.stringify(s),token.pos);
-    while(Object.hasOwn(nativeInfix,peek())&&nativeInfix[peek()].left>=min){
-      const t=take(),rule=nativeInfix[t.s];
-      left=checked(rule.op,[left,expr(env,rule.right,depth+1,allowCalls)],t.pos);
-    }
-    const conditional=nativeConditional;
-    if(min<=conditional.left&&match(conditional.token)){
-      const yes=expr(env,conditional.right,depth+1,allowCalls);need(conditional.delimiter);
-      left=checked(conditional.op,[left,yes,expr(env,conditional.right,depth+1,allowCalls)],token.pos);
+    for(let rule=nativeFollowing[peek()];rule&&rule.left>=min;rule=nativeFollowing[peek()]){
+      const t=take();
+      left=construct(rule,left,env,depth,allowCalls,t.pos,token.pos);
+      if(rule.construction.finish)break;
     }
     return left;
   }
@@ -802,27 +807,21 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     if(memo.has(key))return memo.get(key);
     const result=invoke(...values);memo.set(key,result);return result;
   }
-  const a=childEvaluator?()=>childEvaluator(e.args[0]):()=>evaluateNative(e.args[0],env,functions,memo);
-  const b=childEvaluator?()=>childEvaluator(e.args[1]):()=>evaluateNative(e.args[1],env,functions,memo);
-  switch(e.op){
-    case "if":return a()?b():childEvaluator?childEvaluator(e.args[2]):evaluateNative(e.args[2],env,functions,memo);
-    case "and":return a()&&b();
-    case "or":return a()||b();
-    case "not":return !a();
-    case "neg":return -a();
-    case "add":return a()+b();
-    case "sub":return a()-b();
-    case "mul":return a()*b();
-    case "eq":return nativeEqual(a(),b());
-    case "ne":return !nativeEqual(a(),b());
-    case "lt":return a()<b();
-    case "lte":return a()<=b();
-    case "gt":return a()>b();
-    case "gte":return a()>=b();
-    default:
-      if(Object.hasOwn(nativePrimitives,e.op))return nativePrimitives[e.op](...e.args.map(childEvaluator??(arg=>evaluateNative(arg,env,functions,memo))));
-      fail("unknown IR operator "+e.op);
+  const read=childEvaluator??(arg=>evaluateNative(arg,env,functions,memo));
+  const selection=nativeLazyOperators[e.op];
+  if(selection){
+    const guard=read(e.args[0]),index=selection[guard?1:0];
+    return index===0?guard:read(e.args[index]);
   }
+  const rule=nativeStrictOperators[e.op];
+  if(rule){
+    const a=read(e.args[0]);
+    if(typeof rule==="function")return rule.length===1?rule(a):rule(a,read(e.args[1]));
+    const evaluate=rule[e.args[0].type??nativeValueType(a)]??rule.int;
+    return evaluate(a,read(e.args[1]));
+  }
+  if(Object.hasOwn(nativePrimitives,e.op))return nativePrimitives[e.op](...e.args.map(read));
+  fail("unknown IR operator "+e.op);
 }
 export class NativeArgumentError extends Error {}
 const argumentError=message=>{throw new NativeArgumentError("GS "+message);};

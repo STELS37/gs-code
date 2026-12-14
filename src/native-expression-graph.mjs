@@ -5,6 +5,8 @@ import {validateNativeExpression,evaluateNative} from "./native-language.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {isNativeInvocation} from "./native-values.mjs";
 
+import {nativeLazyOperators} from "./native-semantics.mjs";
+
 const schema="gs-code/native-expression-dag-v1";
 const invalid=()=>{throw new Error("GS invalid native expression graph");};
 const record=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&
@@ -207,10 +209,12 @@ function graphEvaluator(env,functions,calls){
       if(frame.next<args.length){
         const i=frame.next++;
         let child=args[i];
-        if(i===1&&node.op==="if"){
-          child=args[resolve(args[0])?1:2];frame.next=args.length;
-        }else if(i===1&&(node.op==="and"&&!resolve(args[0])||node.op==="or"&&resolve(args[0]))){
-          child=undefined;
+        if(i===1){
+          const selection=nativeLazyOperators[node.op];
+          if(selection){
+            child=args[selection[resolve(args[0])?1:0]];
+            frame.next=args.length;
+          }
         }
         if(child!==undefined&&!values.has(child))stack.push({node:child,next:0});
         continue;

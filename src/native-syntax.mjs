@@ -1,6 +1,8 @@
 // Both source frontends derive their operator grammar from the same GS module.
 // The host adapts exact code units and binding powers into immutable lookup tables.
 import {nativeFunctions} from "./generated/native-syntax.mjs";
+
+import {nativeConstructionPlans} from "./native-semantics.mjs";
 const infix=Object.create(null),prefix=Object.create(null),byName=Object.create(null);
 let conditional;
 for(const [name,rule] of Object.entries(nativeFunctions)){
@@ -8,7 +10,9 @@ for(const [name,rule] of Object.entries(nativeFunctions)){
   const [a,b,left,right]=rule().map(Number);
   const first=String.fromCharCode(a),second=b<0?"":String.fromCharCode(b);
   const token=kind==="conditional"?first:first+second;
-  const record=Object.freeze({kind,op,token,left,right,...(kind==="conditional"?{delimiter:second}:{})});
+  const construction=nativeConstructionPlans[kind];
+  if(!construction)throw new Error("Missing native construction plan "+kind);
+  const record=Object.freeze({kind,op,token,left,right,construction,...(kind==="conditional"?{delimiter:second}:{})});
   if(Object.hasOwn(byName,op))throw new Error("Duplicate native syntax operation "+op);
   byName[op]=record;
   const table=kind==="infix"?infix:kind==="prefix"?prefix:null;
@@ -21,3 +25,5 @@ for(const [name,rule] of Object.entries(nativeFunctions)){
 if(!conditional)throw new Error("Missing native conditional syntax");
 export const nativeInfix=Object.freeze(infix),nativePrefix=Object.freeze(prefix),
   nativeOperatorSyntax=Object.freeze(byName),nativeConditional=conditional;
+
+export const nativeFollowing=Object.freeze(Object.assign(Object.create(null),infix,{[conditional.token]:conditional}));

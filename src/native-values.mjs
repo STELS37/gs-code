@@ -1,8 +1,13 @@
 // Portable value semantics shared by the interpreter and generated backend.
 // Text is an immutable sequence of UTF-16 code units. Integer collections
 // have value semantics; their host ABI uses read-only arrays of BigInts.
+import {nativeSignaturePlans} from "./native-semantics.mjs";
 export const nativeScalarTypes=Object.freeze(["int","bool","text"]);
 export const nativeTypes=Object.freeze([...nativeScalarTypes,"ints"]);
+
+const nativeTypeCodes=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(nativeTypes.map((type,i)=>[type,BigInt(i+1)]))));
+export const nativeTypeCode=type=>nativeTypeCodes[type]??0n;
+export const nativeTypeName=code=>nativeTypes[Number(code)-1];
 export const nativeValueType=value=>typeof value==="bigint"?"int":typeof value==="boolean"?"bool":typeof value==="string"?"text":Array.isArray(value)?"ints":undefined;
 export const encodeNativeValue=value=>typeof value==="bigint"?value.toString():Array.isArray(value)?value.map(v=>v.toString()):value;
 export function decodeNativeValue(type,value){
@@ -67,12 +72,12 @@ export const isNativeInvocation=e=>e.op==="call"||isNativeIteration(e);
 // The step is a named, statically resolved dependency, never an arbitrary
 // callable value. All captures are evaluated once before iteration begins.
 export function invocationSignature(op,args){
-  if(op==="call")return {parameters:args.map(a=>a.type)};
-  if(op==="map_ints"&&args.length>=1&&args[0].type==="ints")
-    return {parameters:["int","int",...args.slice(1).map(a=>a.type)],stepResult:"int",resultType:"ints"};
-  if(op==="iterate"&&args.length>=2&&args[0].type==="int")
-    return {parameters:[args[1].type,"int",...args.slice(2).map(a=>a.type)],stepResult:args[1].type,resultType:args[1].type};
-  if(op==="fold"&&args.length>=2&&["ints","text"].includes(args[0].type))
-    return {parameters:[args[1].type,"int","int",...args.slice(2).map(a=>a.type)],stepResult:args[1].type,resultType:args[1].type};
-  return undefined;
+  const rule=nativeSignaturePlans[op];
+  if(!rule||args.length<rule.minimum)return;
+  if(rule.firstA&&args[0].type!==nativeTypeName(rule.firstA)&&args[0].type!==nativeTypeName(rule.firstB))return;
+  const resolve=code=>code===-1?args[1].type:nativeTypeName(code);
+  const parameters=rule.prefix.map(resolve);
+  for(let i=rule.minimum;i<args.length;i++)parameters.push(args[i].type);
+  if(!rule.step)return {parameters};
+  return {parameters,stepResult:resolve(rule.step),resultType:resolve(rule.result)};
 }
