@@ -457,10 +457,107 @@ implementation revision `511c406` passed all 100 selected tests and
 the self-bootstrap check. The final generated 60-file benchmark
 also matched its independent cold root (0.555 s edited MCP refresh).
 
-Remaining work includes dependency-index maintenance, repeated input
-observation costs, directory sharing and bounded shared ownership of
-many projects. The live compiler owner does not eliminate the current
-compiler program, module resolution and dependency validation phases.
+### Multi-project capture ownership and shared resource accounting
+
+A configured capture pool hosts independent project/identity domains in
+one process. Each normalized manifest path and identity has one lazy
+capture owner; additional endpoint aliases share it. All owners use one
+content-addressed snapshot database, so identical semantic objects and
+roots need not be stored twice even when their compiler input domains
+differ. Each MCP connection retains its own pinned roots and review
+state. The single-project service and independent capture paths remain
+available.
+
+The existing native resource pool arbitrates reconstructible compiler
+state and the shared snapshot decode cache. The capture operation pins
+its owner until publication finishes. Reclamation discards the resident
+capture session and its compiler state, not committed snapshots, receipts
+or agent baselines. An unchanged root can be replayed without recreating
+a compiler; an edited project can reconstruct eligible fragments from
+its durable receipt. The CLI uses the same process-wide resource pool
+as native computation caches.
+
+Compiler accounting is an estimate, not a hard RSS limit. TypeScript
+weights include UTF-16 source bytes, 192 bytes per compiler syntax node,
+256 bytes per lexical declaration and 4096 bytes per input file.
+Retained materialized component graphs in other capture modes are
+weighted at 320 bytes per semantic record, with observation/source
+allowances. The decode cache retains its existing raw-byte weight.
+These estimates support demand-based reclamation at safe operation
+boundaries; active operations, pinned views and transient compiler
+allocations can consume additional memory.
+
+The snapshot store shares decoded routing structures across live views
+of the same immutable root and directory hash. A weak registry does not
+extend the lifetime of old roots in memory. Full materializations are
+also weakly shared when requested without a separate admission arena.
+The materialized graph is immutable, while each caller receives
+detached summaries, relations and ordinary record results. Explicit
+verification still takes the ordinary directory/block reading path
+rather than accepting a cached full materialization.
+
+A pool configuration uses paths relative to the configuration file:
+
+```json
+{
+  "schema": "gs-code/capture-pool-v1",
+  "snapshotStore": "snapshots.db",
+  "socketDirectory": "private",
+  "maxBytes": 1073741824,
+  "projects": [
+    {"id": "backend", "manifest": "backend.json"},
+    {"id": "workspace", "manifest": "workspace.json", "identity": "merkle"}
+  ]
+}
+```
+
+The owner-private socket directory is created as part of the local
+service setup. Start the service and connect standard MCP clients:
+
+```sh
+node src/mcp-stdio.mjs --capture-pool pool.json
+node src/mcp-stdio.mjs --capture-connect private/backend.sock
+```
+
+The default compiler identity is fragment; Merkle owners also support
+the existing mixed-provider workspace capture. The pool exposes
+`gs_capture_resources` for compiler residency, capture/replay counts,
+evictions, the shared resource account and storage/view statistics.
+Endpoint aliases identify their shared owner. The API permits adjusting
+the resource budget without changing project revisions. The current
+transport is local Unix-domain sockets, and captures execute
+synchronously in one process.
+
+Observed DE3 experiment, implementation `3a66670`: isolated GreenChat
+server and administrative client at source revision
+`12dcb77dd1610753baf1010ac9bac568b0f5631f`. Two project owners and eight
+independent MCP connections shared one store. Six additional backend
+clients reused the already decoded view with zero new view builds.
+Compiler estimates were about 393.58 MB for the server (1,710,117
+syntax nodes) and 36.93 MB for the admin client. Reducing the budget
+to 410,355,564 bytes evicted the least recently used server state
+while the admin state and all pinned snapshots remained usable.
+After an isolated one-line server edit, durable fragment recovery
+took 6.366 s (443 of 445 fragments retained); a subsequent warm edit
+took 2.412 s (one of 1,922 syntax trees parsed). Independent cold
+materialization of the final edited source took 67.687 s, produced
+the identical root, and reported zero compiler errors.
+
+Reducing the budget to zero removed all accounted disposable compiler
+and decode state. After explicit garbage collection, occupied JS heap
+fell from 544,534,096 to 91,381,848 bytes; RSS remained about 1.91 GB.
+Four immutable roots, two capture receipts and pinned agent access
+survived. The experiment does not establish a hard process-memory
+bound or controlled latency comparison. The exact implementation
+revision passed 112 selected regression tests and the self-bootstrap
+check, including mixed-provider workspaces and partial endpoint
+startup rollback.
+
+Remaining work includes incremental dependency-index maintenance,
+repeated input observation costs, and sharing independent compiler
+input representations without sharing mutable checker state.
+Pinned review data and transient compiler allocations are distinct
+from the disposable resource account.
 
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 
