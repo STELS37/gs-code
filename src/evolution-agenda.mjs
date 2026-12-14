@@ -7,7 +7,7 @@ import {evolutionTaskKey} from "./evolution-analysis.mjs";
 
 const id=z.string().regex(/^[a-f0-9]{64}$/),count=z.number().int().nonnegative();
 export const researchAreas=["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"];
-const actionNames=["verify","resolve-conflict","investigate-proof","explore-alternative","measure","reproduce-report","design-experiment"];
+const actionNames=["verify","reassess-evidence","resolve-conflict","investigate-proof","explore-alternative","measure","reproduce-report","design-experiment"];
 const areaFilter=z.array(z.enum(researchAreas)).optional();
 export const agendaFields={areas:areaFilter,actions:z.array(z.enum(actionNames)).optional(),offset:count.optional(),limit:count.optional()};
 export const advanceFields={work:id.optional(),areas:areaFilter};
@@ -15,6 +15,7 @@ const agendaRequest=z.strictObject(agendaFields);
 const unique=values=>[...new Set(values)].sort();
 const add=(map,key,value)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(value);};
 const hints={
+  "reassess-evidence":"Reconsider the locally reviewed result or reproduce it explicitly with fresh evidence.",
   verify:"Independently derive the current evaluator's semantic evidence for this exact candidate.",
   "resolve-conflict":"Investigate inconsistent conclusive receipts. Reproduce the discrepancy before treating either result as established.",
   "investigate-proof":"Identify unresolved obligations and develop a stronger proof or counterexample; repeating the same evaluator is not new evidence.",
@@ -23,7 +24,7 @@ const hints={
   "reproduce-report":"Independently reproduce the reported experiment or develop a runnable native example. Report the actual result, including divergence.",
   "design-experiment":"Turn the hypothesis into a minimal reproducible experiment, independent correctness criterion and comparison baseline."
 };
-export function buildCommunityAgenda(records,evaluator){
+export function buildCommunityAgenda(records,evaluator,{hasInactiveEvidence=()=>false}={}){
   const proposals=new Map(),experiments=new Map(),evidence=new Map(),observations=new Map(),links=new Map(),
     proposalReports=new Map(),signals=new Map(),groups=new Map(),covered=new Set(),items=[];
   for(const r of records){
@@ -74,7 +75,7 @@ export function buildCommunityAgenda(records,evaluator){
     const base={experiment,task:group.task,alternative:group.alternative,equivalentExperiments:members.length,
       semanticStatus:group.verdict,receipts:refs.slice(0,4),receiptCount:refs.length};
     let action;
-    if(group.verdict==="missing")action="verify";
+    if(group.verdict==="missing")action=members.some(hasInactiveEvidence)?"reassess-evidence":"verify";
     else if(group.verdict==="conflict")action="resolve-conflict";
     else if(group.verdict==="inconclusive")action="investigate-proof";
     else if(group.verdict==="negative"){

@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
-import {openEvolutionStore,contributionFields,trialFields,intentFields,intentContextFields} from "./evolution.mjs";
+import {openEvolutionStore,contributionFields,trialFields,intentFields,intentContextFields,knowledgeReviewFields} from "./evolution.mjs";
 import {relatedFields,compareFields} from "./evolution-analysis.mjs";
 import {researchFields} from "./evolution-friction.mjs";
 import {agendaFields,advanceFields} from "./evolution-agenda.mjs";
@@ -17,8 +17,8 @@ const id=z.string().regex(/^[a-f0-9]{64}$/),text=z.string().min(1),object=z.loos
 const area=z.enum(["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"]);
 export function registerEvolutionTools(register,store){
   register("gs_evolution_find","Search compact summaries of existing research and evidence. Filter by linked proposal/experiment, area, kind or text.",{
-    kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction","timing","intent"]).optional(),
-    area:area.optional(),proposal:id.optional(),experiment:id.optional(),query:z.string().optional(),
+    kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction","timing","intent","review"]).optional(),
+    area:area.optional(),proposal:id.optional(),experiment:id.optional(),query:z.string().optional(),includeInactive:z.boolean().optional(),
     offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()},store.find);
   register("gs_evolution_sync","Reconcile published research records from a selected catalog directory or compatible HTTP(S) peer. Transfer deltas on warm pulls and use a verified bulk scan for a near-empty store. Optionally maintain a shareable mirror of the selected catalog.",syncFields,store.sync,true);
   register("gs_evolution_agenda","Find the highest-value unfinished research from local and imported evidence, including unverified candidates, missing experiments and reproducible measurements. Filter by research areas or work type.",agendaFields,store.agenda);
@@ -27,7 +27,8 @@ export function registerEvolutionTools(register,store){
   register("gs_evolution_related","Find exact typed tasks, shared baselines and matching return-computation families. Supply an experiment or native baseline with optional goals. Computation matches are search evidence, not proof transfer.",relatedFields,store.related);
   register("gs_evolution_compare","Compare alternatives for one exact typed task by explicit objectives. Use native metrics or reported observations from an exact measurement context. Return conservative Pareto dominance and missing/conflicting evidence.",compareFields,store.compare);
   register("gs_evolution_intent","Record a goal or engineering decision against actual canonical GS program semantics. Link evidence, prior decisions and optional executable mathematical goals without asserting a proof.",intentFields,store.recordIntent,true);
-  register("gs_evolution_context","Select attributed goals and decisions for a component. Exact current program hash separates current applicability from historical rationale.",intentContextFields,store.intentContext);
+  register("gs_evolution_context","Select attributed goals and decisions for a component. Use the current program to identify unchanged transitive declaration scope or provide its hash for an exact match. Rationale is advisory.",intentContextFields,store.intentContext);
+  register("gs_evolution_review","Question, discard or restore a local knowledge record. Updates active search, agenda and reuse; keeps its immutable history for explicit inspection.",knowledgeReviewFields,store.reviewKnowledge,true);
   register("gs_evolution_get","Read an exact immutable record.",{id},a=>store.get(a.id));
   register("gs_evolution_propose","Record a research hypothesis. The same normalized proposal is reused.",{
     area,problem:text,hypothesis:text,baseline:text.optional()},store.propose,true);
@@ -107,6 +108,7 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
   }
   return Object.freeze(Object.fromEntries(Object.entries(store).map(([key,run])=>[
     key,key==="optimizationRules"?async()=>{await seedLocal();return run();}:
+      key==="reviewKnowledge"?async(...args)=>{await seedLocal();return run(...args);}:
       ["recordFriction","research","seedCatalog","sync","repairCandidates","arithmeticFeedback","tuneArithmetic","tuneArithmeticPortfolio"].includes(key)?run:
       async(...args)=>{
         const synchronization=await prepare(key==="agenda"),result=await run(...args);

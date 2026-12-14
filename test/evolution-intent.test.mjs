@@ -56,7 +56,7 @@ test("intent has a canonical subject, distinct evidence classes and explicit rev
   const goal=peer.recordIntent({component,category:"goal",objective:"Reduce redundant arithmetic",rationale:"Cost matters independently of correctness",program:next}).record;
   const replacement=peer.recordIntent({...decision,program:next,rationale:"Retained after the new program was reviewed",
     supersedes:[first.record.id,first.record.id]}).record;
-  const current=store.intentContext({component,semanticHash:identity(next),functionName:"f"});
+  const current=store.intentContext({component,semanticHash:identity(next),functionName:"f",includeHistory:true});
   assert.equal(current.total,3);
   assert.equal(current.items.at(-1).id,first.record.id);
   assert.equal(current.items.at(-1).applicability,"historical");
@@ -132,6 +132,26 @@ test("a real agent records intent and obtains current goals with compiled self-d
     assert.ok(cli.modules[0].intent.items.some(r=>r.id===record.record.id&&r.applicability==="exact"));
     const noStore=await describeSelfhost({module:"affine",includeIntent:true});
     assert.equal(noStore.modules[0].intent.status,"unavailable");
+    const review=await call("gs_evolution_review",{target:record.record.id,state:"discarded",reason:"The old direction is no longer applicable"});
+    assert.equal(review.disposition,"discarded");
+    const after=await call("gs_code_guide",{topic:"selfhost",module:"affine",functionName:"circle_radius",includeIntent:true});
+    assert.equal(after.modules[0].intent.items.some(r=>r.id===record.record.id),false);
+    assert.ok(after.modules[0].intent.total>0,"unrelated bundled knowledge must remain visible");
+    const peer=new Client({name:"gs-review-peer-test",version:"1"});
+    await peer.connect(new StdioClientTransport({command:process.execPath,
+      args:[fileURLToPath(new URL("src/mcp-stdio.mjs",root)),"--evolution-store",dir],
+      env:{GS_CODE_EVOLUTION_STORE:dir}}));
+    try{
+      const read=await peer.callTool({name:"gs_evolution_context",arguments:{component:record.record.body.component,includeHistory:true,includeInactive:true}});
+      assert.notEqual(read.isError,true,JSON.stringify(read));
+      assert.equal(read.structuredContent.items.find(r=>r.id===record.record.id).disposition,"discarded");
+      const restore=await peer.callTool({name:"gs_evolution_review",arguments:{target:record.record.id,state:"active",reason:"Reconsidered the objective"}});
+      assert.notEqual(restore.isError,true,JSON.stringify(restore));
+      assert.equal(restore.structuredContent.disposition,"active");
+      const again=await call("gs_code_guide",{topic:"selfhost",module:"affine",functionName:"circle_radius",includeIntent:true});
+      assert.ok(again.modules[0].intent.items.some(r=>r.id===record.record.id));
+    }finally{await peer.close();}
+
   }finally{await client.close();}
 });
 
@@ -155,4 +175,125 @@ test("a typed intent directly drives the existing synthesis and independent evid
   const bundle=store.exportBundle(saved.id);
   await assert.rejects(peer.importBundle({...bundle,records:bundle.records.map(r=>r.id===saved.id?bad:r)}),/intent task does not match/);
   assert.equal(peer.find().total,0);
+});
+
+test("knowledge follows the complete declaration closure, not unrelated edits or a bare function hash",async t=>{
+  const store=openEvolutionStore(workspace(t));
+  const component="test/semantic-closure";
+  const original="fn leaf(x:int)->int=x+1; fn mid(x:int)->int=leaf(x); fn f(x:int)->int=mid(x); fn other(x:int)->int=x;";
+  const unrelated=original.replace("other(x:int)->int=x;","other(x:int)->int=x+7;");
+  const dependency=unrelated.replace("leaf(x:int)->int=x+1;","leaf(x:int)->int=x+2;");
+  const contract=unrelated.replace("leaf(x:int)->int=x+1;","leaf(x:int)->int requires x>=0=x+1;");
+  const write=(details)=>store.recordIntent({component,program:original,category:"decision",
+    objective:"Retain exact function semantics",rationale:"A local declaration-scoped design choice",...details}).record;
+  const local=write({functionName:"f"});
+  const whole=write({objective:"A whole-program architecture"});
+  const task=write({category:"goal",functionName:"f",objective:"Change two outputs",goals:["f = before.result+1","other = before.result+1"]});
+  const projected=store.intentContext({component,program:unrelated});
+  assert.deepEqual(projected.items.map(r=>r.id),[local.id]);
+  assert.equal(projected.items[0].applicability,"scope-preserved");
+  assert.equal(projected.items[0].interpretation,"advisory");
+  assert.deepEqual(projected.items[0].scope.changed,[]);
+  const history=store.intentContext({component,program:unrelated,includeHistory:true});
+  assert.equal(history.items.find(r=>r.id===whole.id).applicability,"historical");
+  assert.equal(history.items.find(r=>r.id===task.id).applicability,"historical");
+  assert.deepEqual(history.items.find(r=>r.id===task.id).scope.changed,["other"]);
+  assert.equal(history.items.find(r=>r.id===task.id).task.baseline,identity(original));
+  for(const program of [dependency,contract]){
+    assert.equal(store.intentContext({component,program}).total,0);
+    const previous=store.intentContext({component,program,includeHistory:true}).items.find(r=>r.id===local.id);
+    assert.equal(previous.applicability,"historical");
+    assert.deepEqual(previous.scope.changed,["f"]);
+  }
+  const removed=store.intentContext({component,program:"fn other(x:int)->int=x;",includeHistory:true}).items.find(r=>r.id===local.id);
+  assert.deepEqual(removed.scope.changed,["f"]);
+  assert.throws(()=>store.intentContext({component,program:unrelated,semanticHash:identity(original)}),/identity mismatch/);
+});
+
+test("goals can change across components; discarding a successor never implicitly resurrects an old goal",t=>{
+  const dir=workspace(t),store=openEvolutionStore(dir),peer=openEvolutionStore(dir);
+  const program="fn f(x:int)->int=x;";
+  const goal=(component,objective,supersedes=[])=>store.recordIntent({component,program,category:"goal",functionName:"f",
+    objective,rationale:"A deliberate engineering direction",supersedes}).record;
+  const a=goal("test/old-direction","Minimize computation");
+  const b=goal("test/new-direction","Maximize accuracy even at higher cost",[a.id]);
+  assert.equal(peer.intentContext({component:"test/old-direction",program}).total,0);
+  assert.equal(peer.find({kind:"intent"}).total,1);
+  const discarded=peer.reviewKnowledge({target:b.id,state:"discarded",reason:"Direction changed again"});
+  assert.equal(discarded.disposition,"discarded");
+  assert.equal(store.intentContext({component:"test/new-direction",program}).total,0);
+  assert.equal(store.intentContext({component:"test/old-direction",program}).total,0);
+  const restored=store.reviewKnowledge({target:a.id,state:"active",reason:"Explicitly select the earlier direction"});
+  assert.equal(restored.disposition,"active");
+  const selected=peer.intentContext({component:"test/old-direction",program}).items[0];
+  assert.equal(selected.id,a.id);assert.equal(selected.history,"superseded");assert.equal(selected.selection,"selected");
+  const c=goal("test/third-direction","Optimize cost and accuracy together",[a.id]);
+  assert.equal(peer.intentContext({component:"test/old-direction",program}).total,0);
+  assert.equal(peer.intentContext({component:"test/third-direction",program}).items[0].id,c.id);
+  assert.equal(store.reviewKnowledge({target:a.id,state:"active",reason:"Explicitly select the earlier direction"}).inserted,1);
+  assert.equal(peer.intentContext({component:"test/old-direction",program}).items[0].id,a.id);
+});
+
+test("an unverified blocker opinion is advisory, reversible and never revived by duplicate import",async t=>{
+  const dir=workspace(t),store=openEvolutionStore(join(dir,"local")),second=openEvolutionStore(join(dir,"local"));
+  const remote=openEvolutionStore(join(dir,"remote")),program="fn f(x:int)->int=x;";
+  const details={component:"test/opinion",program,category:"decision",objective:"An agent conjectures that the adapter cannot run",
+    rationale:"An unverified assertion, not a technical test or permission rule",contributor:"test-agent"};
+  const record=store.recordIntent(details).record,bundle=store.exportBundle(record.id);
+  assert.equal(store.intentContext({component:details.component,program}).items[0].interpretation,"advisory");
+  const question=second.reviewKnowledge({target:record.id,state:"questioned",reason:"No reproducible evidence"});
+  assert.equal(store.intentContext({component:details.component,program}).total,0);
+  assert.equal(store.find({kind:"intent"}).total,0);
+  const history=store.intentContext({component:details.component,program,includeInactive:true,includeHistory:true});
+  assert.equal(history.items[0].disposition,"questioned");
+  const discard=store.reviewKnowledge({target:record.id,state:"discarded",reason:"A successful test refuted the conjecture"});
+  assert.equal(discard.record.body.previous,question.record.id);
+  assert.equal(second.reviewKnowledge({target:record.id,state:"discarded",reason:"A successful test refuted the conjecture"}).inserted,0);
+  assert.equal(store.recordIntent(details).disposition,"discarded");
+  assert.equal((await store.importBundle(bundle)).inserted,0);
+  assert.equal(second.intentContext({component:details.component,program}).total,0);
+  await remote.importBundle(bundle);
+  assert.equal(remote.intentContext({component:details.component,program}).total,1,"a local review is not a global peer command");
+  await assert.rejects(remote.importBundle({...bundle,records:[...bundle.records,discard.record]}),/not portable/);
+  assert.equal(store.get(record.id).id,record.id,"explicit historical retrieval remains possible");
+  store.reviewKnowledge({target:record.id,state:"active",reason:"Reconsider based on a new hypothesis"});
+  assert.equal(second.intentContext({component:details.component,program}).total,1);
+});
+
+test("review withdraws live evidence from search, agenda and already-warmed compiler optimization",async t=>{
+  const dir=workspace(t),store=openEvolutionStore(dir),peer=openEvolutionStore(dir);
+  const baseline="fn f(x:int,y:int)->int=x*x-y*y;",candidate="fn f(x:int,y:int)->int=(x-y)*(x+y);";
+  const saved=await store.contribute({proposal:{area:"compiler",problem:"Reviewable rewrite",hypothesis:"Factor the difference of squares"},baseline,candidate});
+  assert.equal(saved.status,"positive");
+  assert.equal(peer.optimizationRules().count,1);
+  const observation=store.observe({proposal:saved.proposal,experiment:saved.experiment,contributor:"test-agent",
+    outcome:"positive",context:"review test",reproduction:"run exact test",metrics:[{name:"elapsed",unit:"ms",baseline:2,candidate:1}]}).record;
+  const intent=store.recordIntent({component:"test/review-evidence",program:baseline,category:"decision",functionName:"f",
+    objective:"Consider this rewrite",rationale:"Evidence must remain independently reviewable",
+    evidence:[{kind:"evidence",id:saved.evidence},{kind:"observation",id:observation.id}]}).record;
+  store.reviewKnowledge({target:saved.evidence,state:"discarded",reason:"Reassess the proof engine"});
+  assert.equal(peer.optimizationRules(),undefined);
+  assert.equal(peer.find({kind:"evidence"}).total,0);
+  assert.equal(peer.agenda({limit:32}).items.find(r=>r.experiment===saved.experiment).action,"reassess-evidence");
+  assert.equal(peer.agenda({limit:32}).items.find(r=>r.experiment===saved.experiment).automatic,false);
+  const explicit=await peer.verify(saved.experiment,{fresh:true});
+  assert.equal(explicit.record.id,saved.evidence);assert.equal(explicit.disposition,"discarded");
+  assert.equal(peer.optimizationRules(),undefined);
+  store.reviewKnowledge({target:observation.id,state:"discarded",reason:"Measurement setup was wrong"});
+  const context=peer.intentContext({component:"test/review-evidence",program:baseline}).items[0];
+  assert.equal(context.id,intent.id);assert.equal(context.support,"review-needed");
+  assert.equal(context.inactiveEvidence,2);assert.deepEqual(context.evidence,[]);
+  assert.equal(peer.find({kind:"observation"}).total,0);
+  store.reviewKnowledge({target:saved.evidence,state:"active",reason:"Independent review restored the proof"});
+  assert.equal(peer.optimizationRules().count,1);
+  store.reviewKnowledge({target:saved.experiment,state:"discarded",reason:"The experiment no longer addresses the task"});
+  assert.equal(peer.optimizationRules(),undefined);
+  assert.equal(peer.related({baseline,limit:32}).items.some(x=>x.experiment===saved.experiment),false);
+  assert.equal(peer.find({kind:"experiment"}).total,0);
+  assert.equal(peer.find({kind:"evidence"}).total,0);
+  store.reviewKnowledge({target:saved.experiment,state:"active",reason:"Reconsider the experiment"});
+  assert.equal(peer.optimizationRules().count,1);
+  store.reviewKnowledge({target:saved.proposal,state:"discarded",reason:"The research question is obsolete"});
+  assert.equal(peer.agenda({limit:32}).items.some(r=>r.proposal===saved.proposal),false);
+  assert.equal(peer.optimizationRules().count,1,"a discarded hypothesis does not invalidate independent mathematical evidence");
 });

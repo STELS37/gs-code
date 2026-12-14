@@ -5,8 +5,8 @@ import {openNativeJournal,NativeJournalConflict,ensureDirectory,publishFile} fro
 import {createEvolutionInventory} from "./evolution-inventory.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {nativeResources,quoteNativeWorkspace,reserveNativeWorkspace} from "./native-resources.mjs";
-import {compileNative,validateNativeProgram} from "./native-language.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph,isNativeProgramGraph} from "./native-program-codec.mjs";
+import {compileNative,validateNativeProgram,nativeDependencies} from "./native-language.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph,isNativeProgramGraph,nativeFunctionObject} from "./native-program-codec.mjs";
 import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
 import {compileNativeModule,nativeArithmeticTuningTarget,nativeArithmeticTuningTargets} from "./native-codegen.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
@@ -58,10 +58,13 @@ const intentTask=z.strictObject({schema:z.literal("gs-code/native-task-definitio
   goalsHash:id,goals:z.array(json).min(1)});
 const intent=z.strictObject({...intentDetails,program:id,task:intentTask.optional()});
 export const intentFields={...intentDetails,program:programInput,goals:z.array(json).min(1).optional()};
-export const intentContextFields={component:componentName,semanticHash:id.optional(),functionName:text.optional(),
-  includeHistory:z.boolean().optional(),offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()};
-const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:arithmeticTimingBody,intent};
-export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing";
+export const intentContextFields={component:componentName,semanticHash:id.optional(),program:programInput.optional(),functionName:text.optional(),
+  includeHistory:z.boolean().optional(),includeInactive:z.boolean().optional(),offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()};
+const reviewable=z.enum(["intent","proposal","experiment","observation","evidence"]);
+export const knowledgeReviewFields={target:id,state:z.enum(["active","questioned","discarded"]),reason:text,contributor:text.optional()};
+const review=z.strictObject({...knowledgeReviewFields,targetKind:reviewable,previous:id.optional()});
+const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:arithmeticTimingBody,intent,review};
+export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kind!=="review";
 const kinds=Object.keys(schemas);
 const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
 const bundleShape=z.strictObject({schema:z.literal(bundleSchema),records:z.array(envelope)});
@@ -88,7 +91,7 @@ function validate(raw){
   if(!equal(record,normalized))fail("invalid record identity or noncanonical body "+record.id);
   return normalized;
 }
-const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3,friction:3,timing:3,intent:4};
+const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3,friction:3,timing:3,intent:4,review:5};
 function ordered(records){
   const sorted=[...records].sort((a,b)=>recordOrder[a.kind]-recordOrder[b.kind]||a.id.localeCompare(b.id));
   // A batch may contain both an intent and its successor in arbitrary ID
@@ -126,6 +129,7 @@ export function evolutionReferences(record){return references(record);}
 function references(record){
   const b=record.body;
   switch(record.kind){
+    case "review":return [[b.target,b.targetKind],...(b.previous?[[b.previous,"review"]]:[])];
     case "intent":return [[b.program,"program"],...b.evidence.map(r=>[r.id,r.kind]),...b.supersedes.map(key=>[key,"intent"])];
     case "experiment":return [[b.baseline,"program"],[b.candidate,"program"]];
     case "link":return [[b.proposal,"proposal"],[b.experiment,"experiment"]];
@@ -232,6 +236,8 @@ async function derive(record,get){
 function validateReferences(record,get){
   for(const [key,kind] of references(record))if(get(key)?.kind!==kind)fail("missing "+kind+" "+key);
   if(record.kind==="program")assertProgram(record);
+  if(record.kind==="review"&&record.body.previous&&get(record.body.previous).body.target!==record.body.target)
+    fail("review predecessor belongs to a different record");
   if(record.kind==="intent"){
     const b=record.body,p=assertProgram(get(b.program));
     if(b.functionName!==undefined&&!p.functions.some(f=>f.name===b.functionName))
@@ -242,7 +248,7 @@ function validateReferences(record,get){
     }
     for(const key of b.supersedes){
       const previous=get(key).body;
-      if(previous.component!==b.component||previous.category!==b.category||previous.functionName!==b.functionName)
+      if(previous.category!==b.category||b.category!=="goal"&&(previous.component!==b.component||previous.functionName!==b.functionName))
         fail("intent predecessor belongs to a different subject or category");
     }
   }
@@ -274,7 +280,17 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
   const experiments=[],byExperiment=new Map(),frictionCases=new Map(),timings=new Map();
-  const intentsByComponent=new Map(),intentSuccessors=new Map();
+  const intentsByComponent=new Map(),intentSuccessors=new Map(),reviews=new Map();
+  const disposition=key=>reviews.get(key)?.state??"active";
+  const active=key=>disposition(key)==="active";
+  const activeSummary=s=>active(s.id)&&(!s.experiment||active(s.experiment))&&
+    (!["link","friction"].includes(s.kind)||active(s.proposal))&&
+    (s.kind!=="intent"||intentSelected(s.id))&&s.kind!=="review";
+  const activeReceipts=(key,kind)=>{
+    if(!active(key))return [];
+    const rows=byExperiment.get(key)?.get(kind)??[];
+    return reviews.size?rows.filter(s=>active(s.id)):rows;
+  };
   const timingEconomy=createArithmeticEconomyIndex();
   let portableInventory,rewriteVersion=0,timingSnapshot;
   const coveredPeerRoots=new Map();
@@ -286,6 +302,10 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const s=summary(r);
       index.set(r.id,{sequence:entry.revision,position,summary:s});
       byKind.get(r.kind).add(r.id);
+      if(r.kind==="review"){
+        if(reviews.get(s.target)?.id!==s.previous)fail("inconsistent local review history");
+        reviews.set(s.target,s);if(s.targetKind==="evidence"||s.targetKind==="experiment")rewriteVersion++;
+      }
       if(r.kind==="intent"){
         if(!intentsByComponent.has(s.component))intentsByComponent.set(s.component,new Set());
         intentsByComponent.get(s.component).add(r.id);
@@ -348,6 +368,8 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         const r=validate(record),old=seen.get(r.id)??read(r.id,batches);
         if(old){if(!equal(old,r))fail("conflicting content identity");continue;}
         validateReferences(r,key=>seen.get(key)??read(key,batches));
+        if(r.kind==="review"&&reviews.get(r.body.target)?.id!==r.body.previous)
+          fail("knowledge review changed concurrently; read the current disposition and reconsider");
         seen.set(r.id,r);pending.push(r);
       }
       if(!pending.length)return {inserted:0,reused:batch.length,revision:head.revision};
@@ -359,7 +381,8 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     }
     fail("concurrent writes require retry");
   }
-  function list({kind,area:filterArea,proposal:proposalId,experiment:experimentId,query,offset=0,limit=32}={}){
+  function list({kind,area:filterArea,proposal:proposalId,experiment:experimentId,query,includeInactive=false,offset=0,limit=32}={}){
+    z.boolean().parse(includeInactive);
     z.number().int().nonnegative().parse(offset);z.number().int().nonnegative().parse(limit);
     if(kind!==undefined)z.enum(kinds).parse(kind);
     if(filterArea!==undefined)area.parse(filterArea);
@@ -369,21 +392,28 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     refresh();
     const linked=new Set();
     if(proposalId)for(const kind of ["link","observation"])for(const key of byKind.get(kind)){
-      const r=index.get(key).summary;if(r.proposal===proposalId&&r.experiment)linked.add(r.experiment);
+      const r=index.get(key).summary;if((includeInactive||activeSummary(r))&&r.proposal===proposalId&&r.experiment)linked.add(r.experiment);
     }
     const items=[];let total=0;
     for(const key of kind?byKind.get(kind):index.keys()){
       const s=index.get(key).summary;
+      if(!includeInactive&&kind!=="review"&&!activeSummary(s))continue;
       if(filterArea!==undefined&&s.area!==filterArea||experimentId&&s.id!==experimentId&&s.experiment!==experimentId||
         proposalId&&s.id!==proposalId&&s.proposal!==proposalId&&!linked.has(s.id)&&!linked.has(s.experiment)||
         query!==undefined&&!JSON.stringify(s).toLowerCase().includes(query.toLowerCase()))continue;
-      if(total++>=offset&&items.length<limit)items.push(structuredClone(s.kind==="evidence"?{...s,verification:s.evaluator===evaluatorIdentity()?"current-evaluator":"historical-report"}:s));
+      if(total++>=offset&&items.length<limit){
+        const row=s.kind==="evidence"?{...s,verification:s.evaluator===evaluatorIdentity()?"current-evaluator":"historical-report"}:s;
+        items.push(structuredClone(includeInactive?{...row,disposition:disposition(s.id),
+          ...(s.kind==="intent"?{selection:intentSelected(s.id)?"selected":"superseded"}:{}),
+          ...(s.experiment&&!active(s.experiment)?{experimentDisposition:disposition(s.experiment)}:{}),
+          ...(reviews.has(s.id)?{review:reviews.get(s.id).id}:{})}:row));
+      }
     }
     return {items,total,offset,remaining:Math.max(0,total-offset-items.length),revision:head.revision};
   }
-  const evidenceFor=key=>byExperiment.get(key)?.get("evidence")??[];
-  const observationsFor=key=>byExperiment.get(key)?.get("observation")??[];
-  const linksFor=key=>[...(byExperiment.get(key)?.get("link")??[]),...observationsFor(key)].map(s=>s.proposal);
+  const evidenceFor=key=>activeReceipts(key,"evidence");
+  const observationsFor=key=>activeReceipts(key,"observation");
+  const linksFor=key=>[...activeReceipts(key,"link"),...observationsFor(key)].map(s=>s.proposal).filter(active);
   function currentEvidence(experimentId,{includeInconclusive=false}={}){
     const current=evidenceFor(experimentId).filter(s=>s.evaluator===evaluatorIdentity());
     const conclusive=current.filter(s=>s.verdict!=="inconclusive");
@@ -393,7 +423,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     const selected=conclusive[0]??(includeInconclusive?current[0]:undefined);
     return selected?read(selected.id):undefined;
   }
-  const analysis=createEvolutionAnalysis({read,experiments,evidenceFor,observationsFor,linksFor,evaluatorIdentity,readProgram:assertProgram,
+  const analysis=createEvolutionAnalysis({read,experiments,evidenceFor,observationsFor,linksFor,evaluatorIdentity,isActiveExperiment:active,readProgram:assertProgram,
     prepare(source,goals){
       const record=programRecord(source),program=assertProgram(record);
       return {baseline:record.id,program,goals:normalizedGoals(program,goals)};
@@ -594,7 +624,9 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const known=!fresh&&currentEvidence(ex.id);
       if(known)return {record:known,inserted:0,revision:head.revision,reused:true};
       const record=await derive(ex,read),{inserted,revision}=append([record]);
-      return {record,inserted,revision,reused:false};
+      return {record,inserted,revision,reused:false,
+        ...(!active(record.id)?{disposition:disposition(record.id)}:{}),
+        ...(!active(ex.id)?{experimentDisposition:disposition(ex.id)}:{})};
     });
     if(!fresh)inFlight.set(key,work);
     try{return await work;}finally{if(inFlight.get(key)===work)inFlight.delete(key);}
@@ -605,7 +637,9 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   function communityItems(){
     refresh();
     if(agendaRevision!==head.revision){
-      agendaItems=buildCommunityAgenda((function*(){for(const r of index.values())yield r.summary;})(),evaluatorIdentity());
+      const evaluator=evaluatorIdentity();
+      agendaItems=buildCommunityAgenda((function*(){for(const r of index.values())if(activeSummary(r.summary))yield r.summary;})(),evaluator,
+        {hasInactiveEvidence:key=>(byExperiment.get(key)?.get("evidence")??[]).some(s=>s.evaluator===evaluator&&!active(s.id))});
       agendaRevision=head.revision;
     }
     return agendaItems;
@@ -732,47 +766,100 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     if((baseline===undefined)!==(candidate===undefined)||goals!==undefined&&baseline===undefined)
       fail("contribution requires both baseline and candidate, or neither");
     const proposalRecord=typeof selection==="string"?required(selection,"proposal"):make("proposal",selection);
-    if(baseline===undefined)return {proposal:proposalRecord.id,status:"hypothesis",...append([proposalRecord])};
+    if(baseline===undefined)return {proposal:proposalRecord.id,status:"hypothesis",...append([proposalRecord]),...(!active(proposalRecord.id)?{proposalDisposition:disposition(proposalRecord.id)}:{})};
     const ex=experimentRecords(proposalRecord.id,baseline,candidate,goals);
     const saved=append([proposalRecord,...ex.records]);
     const verified=await verify(ex.record.id);
     return {proposal:proposalRecord.id,experiment:ex.record.id,association:ex.association.id,
       evidence:verified.record.id,status:verified.record.body.report.verdict,
       metrics:verified.record.body.report.metrics,revision:verified.revision,
-      inserted:saved.inserted+verified.inserted,reusedEvidence:verified.reused};
+      inserted:saved.inserted+verified.inserted,reusedEvidence:verified.reused,
+      ...(!active(proposalRecord.id)?{proposalDisposition:disposition(proposalRecord.id)}:{}),
+      ...(verified.disposition?{evidenceDisposition:verified.disposition}:{}),...(verified.experimentDisposition?{experimentDisposition:verified.experimentDisposition}:{})};
   }
-  function observe(input){const record=make("observation",input);return {record,...append([record])};}
+  function observe(input){const record=make("observation",input);return {record,...append([record]),...(!active(record.id)?{disposition:disposition(record.id)}:{})};}
   function recordIntent(input){
     const {program:source,goals,...details}=z.strictObject(intentFields).parse(input);
     const program=programRecord(source);
     const task=goals===undefined?undefined:compileNativeTask(assertProgram(program),goals);
     const record=make("intent",{...details,program:program.id,...(task?{task}:{})});
-    return {record,...append([program,record])};
+    return {record,...append([program,record]),...(!active(record.id)?{disposition:disposition(record.id)}:{})};
+  }
+  function intentSelected(key){
+    const successors=intentSuccessors.get(key);
+    if(!successors?.size)return true;
+    const last=reviews.get(key);
+    if(last?.state!=="active")return false;
+    const sequence=index.get(last.id).sequence;
+    for(const successor of successors)if(index.get(successor).sequence>=sequence)return false;
+    return true;
+  }
+  function reviewKnowledge(input){
+    const details=z.strictObject(knowledgeReviewFields).parse(input);
+    const target=required(details.target),targetKind=reviewable.parse(target.kind),prior=reviews.get(target.id);
+    if(prior&&prior.state===details.state&&prior.reason===details.reason&&prior.contributor===details.contributor&&
+      (targetKind!=="intent"||details.state!=="active"||intentSelected(target.id)))
+      return {record:read(prior.id),inserted:0,reused:1,revision:head.revision,disposition:prior.state};
+    const record=make("review",{...details,targetKind,...(prior?{previous:prior.id}:{})});
+    return {record,...append([record]),disposition:details.state};
+  }
+  // Canonical function objects are independent of v0/v1 wire encoding.
+  // Include every transitive declaration, not just the return expression.
+  function closureIndex(program){
+    const functions=new Map(program.functions.map(f=>[f.name,f])),hashes=new Map();
+    function visit(name){
+      if(hashes.has(name))return hashes.get(name);
+      const fn=functions.get(name);if(!fn)return undefined;
+      const hash=hashObject(["gs-code/intent-declaration-closure-v1",nativeFunctionObject(fn,{graph:true}),
+        nativeDependencies(fn).sort().map(dep=>[dep,visit(dep)])]);
+      hashes.set(name,hash);return hash;
+    }
+    return {visit};
   }
   function intentContext(input){
-    const {component,semanticHash,functionName,includeHistory=true,offset=0,limit=32}=
+    const {component,semanticHash:requestedHash,program:currentInput,functionName,includeHistory=false,includeInactive=false,offset=0,limit=32}=
       z.strictObject(intentContextFields).parse(input);
+    const current=currentInput===undefined?undefined:typedProgram(currentInput);
+    if(current&&requestedHash&&current.semanticHash!==requestedHash)fail("intent context program identity mismatch");
+    const semanticHash=current?.semanticHash??requestedHash,currentIndex=current&&closureIndex(current);
     refresh();
-    const rows=[];
+    const rows=[],origins=new Map();
     for(const key of intentsByComponent.get(component)??[]){
-      const s=index.get(key).summary;
+      const s=index.get(key).summary,state=disposition(key);
+      if(!includeInactive&&state!=="active")continue;
       if(functionName!==undefined&&s.functionName!==undefined&&s.functionName!==functionName)continue;
       const programHash=index.get(s.program).summary.semanticHash;
-      const applicability=semanticHash===undefined?"unresolved":programHash===semanticHash?"exact":"historical";
+      let applicability=semanticHash===undefined?"unresolved":programHash===semanticHash?"exact":"historical",scope;
+      if(applicability==="historical"&&currentIndex&&s.functionName!==undefined){
+        let origin=origins.get(s.program);
+        if(!origin){origin=closureIndex(assertProgram(read(s.program)));origins.set(s.program,origin);}
+        const roots=[...new Set([s.functionName,...(s.task?.goals??[]).map(g=>g.function)])].sort();
+        const changed=roots.filter(name=>origin.visit(name)!==currentIndex.visit(name));
+        if(!changed.length)applicability="scope-preserved";
+        scope={roots,changed,method:"canonical-transitive-declaration-identity"};
+      }
       const successors=[...(intentSuccessors.get(key)??[])].sort();
-      if(!includeHistory&&(applicability==="historical"||successors.length))continue;
-      rows.push({...s,semanticHash:programHash,applicability,history:successors.length?"superseded":"head",successors});
+      const selected=intentSelected(key);
+      if(!includeHistory&&(applicability==="historical"||!selected))continue;
+      rows.push({...s,semanticHash:programHash,applicability,disposition:state,selection:selected?"selected":"superseded",history:successors.length?"superseded":"head",successors,
+        ...(scope?{scope}:{}),...(reviews.has(key)?{review:reviews.get(key).id}:{})});
     }
-    const rank=r=>Number(r.applicability==="historical")*2+Number(r.history==="superseded");
+    const rank=r=>Number(r.disposition!=="active")*8+Number(r.applicability==="historical")*4+Number(r.selection==="superseded")*2+Number(r.applicability==="scope-preserved");
     rows.sort((a,b)=>rank(a)-rank(b)||a.id.localeCompare(b.id));
-    const items=rows.slice(offset,offset+limit).map(r=>({...r,evidence:r.evidence.map(ref=>{
-      const s=index.get(ref.id).summary;
-      return {...ref,...(s.kind==="evidence"?{verdict:s.verdict,verification:s.evaluator===evaluatorIdentity()?"current-evaluator":"historical-report"}:
-        s.kind==="observation"?{outcome:s.outcome,verification:"reported-measurement"}:{verification:"hypothesis"})};
-    })}));
+    const items=rows.slice(offset,offset+limit).map(r=>{
+      const live=r.evidence.filter(ref=>activeSummary(index.get(ref.id).summary));
+      return {...r,interpretation:"advisory",
+        ...(live.length!==r.evidence.length?{support:"review-needed",inactiveEvidence:r.evidence.length-live.length}:{}),
+        evidence:(includeInactive?r.evidence:live).map(ref=>{
+          const s=index.get(ref.id).summary;
+          return {...ref,disposition:disposition(s.id),applicability:"original-record",...(s.experiment&&!active(s.experiment)?{experimentDisposition:disposition(s.experiment)}:{}),
+            ...(s.kind==="evidence"?{verdict:s.verdict,verification:s.evaluator===evaluatorIdentity()?"current-evaluator":"historical-report"}:
+              s.kind==="observation"?{outcome:s.outcome,verification:"reported-measurement"}:{verification:"hypothesis"})};
+        })};
+    });
     return {schema:"gs-code/intent-context-v1",component,...(semanticHash?{semanticHash}:{}),
       total:rows.length,offset,remaining:Math.max(0,rows.length-offset-items.length),items,revision:head.revision,
-      scope:"Exact applicability matches canonical program identity, not correctness. Intent is attributed rationale; linked proof and measurement records retain their own evidence scope."};
+      scope:"Exact or preserved declaration identity is applicability, not correctness or authority. Rationale is advisory. Typed goals keep their original baseline; linked evidence retains its original scope. Local review changes the working view, not executable permissions."};
   }
   async function trial(input){
     const {proposal,signal,experiment,intent:intentId,baseline,goals,strategies}=z.strictObject(trialFields).parse(input);
@@ -793,16 +880,16 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     const task=compileNativeTask(program,definition),source=signal===undefined?undefined:required(signal,"friction");
     const result=await runRepairTrial({store:{contribute,observe},program,task,proposal:source?.body.proposal??proposal,
       signal:source,strategies,evaluator:evaluatorIdentity()});
-    return intentId===undefined?result:{...result,intent:intentId};
+    return intentId===undefined?result:{...result,intent:intentId,...(!active(intentId)?{intentDisposition:disposition(intentId)}:{})};
   }
   return Object.freeze({
-    propose(input){const record=make("proposal",input);return {record,...append([record])};},
+    propose(input){const record=make("proposal",input);return {record,...append([record]),...(!active(record.id)?{disposition:disposition(record.id)}:{})};},
     experiment({proposal:proposalId,baseline,candidate,goals}){
       required(proposalId,"proposal");
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,recordIntent,intentContext,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,tuneArithmetic,tuneArithmeticPortfolio,
+    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,tuneArithmetic,tuneArithmeticPortfolio,
     resourceStats(){return {coordination:coordinator.stats(),...(resources===false?{}:{resources:resources.stats()})};},
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
@@ -815,7 +902,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     },
     research(input={}){
       refresh();
-      const records=(function*(){for(const id of byKind.get("friction"))yield {id,body:index.get(id).summary};})();
+      const records=(function*(){for(const id of byKind.get("friction"))if(active(index.get(id).summary.proposal))yield {id,body:index.get(id).summary};})();
       return {...summarizeResearch(records,evaluatorIdentity(),input),revision:head.revision};
     },
     get:key=>required(key),find:list,verify,exportBundle,importBundle,

@@ -12,7 +12,7 @@ export const selfhostSelectionFields=Object.freeze({
   detail:z.enum(["summary","signatures","contracts","implementation"]).optional(),
   offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional(),
   verify:z.boolean().optional(),checkTargets:z.boolean().optional(),
-  includeIntent:z.boolean().optional(),intentLimit:z.number().int().nonnegative().optional()
+  includeIntent:z.boolean().optional(),intentHistory:z.boolean().optional(),intentLimit:z.number().int().nonnegative().optional()
 });
 const selectionSchema=z.strictObject(selfhostSelectionFields);
 
@@ -20,7 +20,7 @@ export const selfhostComponent=id=>"gs-code/selfhost/"+id;
 
 export async function describeSelfhost(input={}, {root=src,targets,intentContext}={}){
   const {module,functionName,detail=module||functionName?"contracts":"summary",offset=0,limit=32,verify=false,
-    checkTargets=!!module||verify,includeIntent=false,intentLimit=8}=selectionSchema.parse(input);
+    checkTargets=!!module||verify,includeIntent=false,intentHistory=false,intentLimit=8}=selectionSchema.parse(input);
   const {compileNative,nativeDependencies,nativeFunctionTotal}=await import("../native-language.mjs");
   const {bootstrapTargets,emitBootstrapTarget}=await import("./bootstrap-targets.mjs");
   targets??=bootstrapTargets;
@@ -65,7 +65,7 @@ export async function describeSelfhost(input={}, {root=src,targets,intentContext
           nativeChecked:proof.nativeChecked,externalChecked:proof.externalChecked}: {status:"not-requested"}};
       if(includeIntent){
         const component=selfhostComponent(id);
-        row.intent=intentContext?await intentContext({component,semanticHash:program.semanticHash,
+        row.intent=intentContext?await intentContext({component,program,semanticHash:program.semanticHash,includeHistory:intentHistory,
           ...(functionName===undefined?{}:{functionName}),limit:intentLimit}):{status:"unavailable",component};
       }
       if(detail!=="summary"){

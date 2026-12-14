@@ -23,8 +23,9 @@
       "query": "gs_evolution_context",
       "record": "gs_evolution_intent",
       "execute": "gs_evolution_trial",
+      "review": "gs_evolution_review",
       "component": "gs-code/selfhost/<module>",
-      "scope": "Goals and rationale anchored to canonical program identities; evidence and supersession remain distinct."
+      "scope": "Advisory goals and rationale with transitive semantic scope, independent evidence, explicit supersession and reversible local review."
     },
     "source": "Current compiled GS programs, source-owned target registry and optional native proof replay"
   },
@@ -805,5 +806,5 @@
       ]
     ]
   },
-  "identity": "995ef920de3feb54be10e70826617a0d5417db1b82de63d8aac348d387b2fff1"
+  "identity": "28dd396bd284c37c4107a249937dc5613dbd60aca7fd0a273325ca8c9b7f19dd"
 }

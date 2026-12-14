@@ -114,7 +114,7 @@ function compareBaseline(metrics){
   }
   return better&&worse?"tradeoff":"uncertain";
 }
-export function createEvolutionAnalysis({read,experiments,linksFor,evidenceFor,observationsFor,evaluatorIdentity,prepare,readProgram=r=>r.body.program}){
+export function createEvolutionAnalysis({read,experiments,linksFor,evidenceFor,observationsFor,evaluatorIdentity,prepare,isActiveExperiment=()=>true,readProgram=r=>r.body.program}){
   const cases=new Map(),profiles=new Map(),byTask=new Map(),byBaseline=new Map(),byFamily=new Map(),byComputation=new Map();
   let cursor=0;
   function storedProfile(key,batches){
@@ -164,6 +164,7 @@ export function createEvolutionAnalysis({read,experiments,linksFor,evidenceFor,o
     const qkeys=new Set(query.profile.keys),items=[];
     const ranks={"exact-task":0,"same-baseline":1,"computation-family":2,"shared-computation":3};
     for(const key of found){
+      if(!isActiveExperiment(key))continue;
       const c=cases.get(key);
       const shared=c.profile.keys.filter(k=>qkeys.has(k)).length;
       const relation=c.task===query.task?"exact-task":c.baseline===query.baseline?"same-baseline":
@@ -185,6 +186,7 @@ export function createEvolutionAnalysis({read,experiments,linksFor,evidenceFor,o
       fail("reported metrics require an exact measurement context and reproduction");
     const evaluator=evaluatorIdentity(),items=[],groups=new Map(),batches=new Map();
     for(const key of byTask.get(query.task)??[]){
+      if(!isActiveExperiment(key))continue;
       const c=cases.get(key);
       if(!groups.has(c.alternative))groups.set(c.alternative,[]);
       groups.get(c.alternative).push(key);
