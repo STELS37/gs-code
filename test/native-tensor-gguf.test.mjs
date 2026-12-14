@@ -579,6 +579,44 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
       const result=model.stepBatch(requests,{backend,tileColumns:3});
       for(let i=0;i<2;i++)assert.deepEqual(result.results[i].data,seq[i].step([1],{backend,tileColumns:3}).data);
     }
+    // Independently computed histories and different chunk boundaries
+    // converge on the same physical node only after full-state equality.
+    {
+      const opts={backend:"js",logits:"all",tileColumns:3},tokens=[1,2,4,3,6],
+        a=model.languageSession(),b=model.languageSession(),c=model.languageSession(),empty=model.describeLanguageSessions([a,b,c]);
+      assert.equal(empty.uniqueStateNodes,1);
+      assert.equal(empty.physicalLayerHandles,L);
+      const first=a.step(tokens,opts);
+      b.step(tokens.slice(0,2),opts);
+      const last=b.step(tokens.slice(2),{...opts,backend:"auto"});
+      assert.deepEqual(last.data,first.data.subarray(2*V));
+      c.step(tokens,opts);
+      const graph=model.describeStateGraph(),union=model.describeLanguageSessions([a,b,c]);
+      assert.ok(graph.unifiedMaterializations>=2);
+      assert.equal(union.uniqueStateNodes,1);
+      assert.equal(union.physicalLayerHandles,L);
+      assert.equal(union.logicalLayerHandles,3*L);
+      assert.equal(union.physicalStateBytes,model.describeLanguageSessions([a]).physicalStateBytes);
+      const handles=Array.from({length:64},()=>a.fork()),restored=model.languageSession();
+      restored.restore(b);
+      const copies=model.describeLanguageSessions([a,b,c,...handles,restored]);
+      assert.equal(copies.uniqueStateNodes,1);
+      assert.equal(copies.physicalLayerHandles,L);
+      assert.equal(copies.physicalStateBytes,union.physicalStateBytes);
+      const different=model.languageSession();different.step([1,2,4,3,5],opts);
+      const refs=[a.fork(),different.fork()],old=handles[0].exportState(),requests=[a,b,c,different].map(session=>({session,tokens:[2,3]})),
+        combined=model.stepBatch(requests,opts);
+      assert.equal(combined.metrics.prefixSharing.rootGroups,2);
+      assert.equal(combined.metrics.prefixSharing.evaluatedRows,4);
+      assert.deepEqual(combined.results[0].data,refs[0].step([2,3],opts).data);
+      assert.deepEqual(combined.results[0].data,combined.results[1].data);
+      assert.deepEqual(combined.results[0].data,combined.results[2].data);
+      assert.deepEqual(combined.results[3].data,refs[1].step([2,3],opts).data);
+      assert.deepEqual(handles[0].exportState(),old);
+      assert.equal(a.describe().revision,2);assert.equal(b.describe().revision,3);
+      assert.equal(c.describe().revision,2);assert.equal(restored.describe().revision,1);
+      assert.equal(model.describeLanguageSessions([a,b,c,different]).uniqueStateNodes,2);
+    }
     // One causal forest is evaluated layer by layer. A request ending
     // inside another path still gets its own demanded classifier row.
     for(const backend of tensorBackendCapabilities().supported){

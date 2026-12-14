@@ -3,9 +3,9 @@
 // ordered sum for the incomplete tail. Raw full-block index keys can die.
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution} from "./native-tensor.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
-import {createNativeTensorKVCache,describeNativeTensorKVCaches} from "./native-tensor-kv.mjs";
+import {createNativeTensorKVCache,describeNativeTensorKVCaches,equalNativeTensorKVStates} from "./native-tensor-kv.mjs";
 import {createTensorBackend,isTensorLinearBackend} from "./native-tensor-backend.mjs";
-import {orderedTensorScores,decodeTensorNumber,joinNativeTensorRows} from "./native-tensor-numeric.mjs";
+import {orderedTensorScores,decodeTensorNumber,joinNativeTensorRows,equalNativeTensorBits} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 const f=Math.fround,models=new WeakMap(),sessions=new WeakMap();
 const fail=m=>{throw new Error("GS QSA: "+m);};
@@ -306,6 +306,21 @@ function makeSession(model,current){
 }
 export function createNativeTensorQSASession(model){
   modelState(model);return makeSession(model,{identity:null,index:newIndex(model.config),kv:newKV(model.config,model.semanticHash),length:0});
+}
+export function equalNativeTensorQSAStates(a,b){
+  const x=sessions.get(a),y=sessions.get(b);
+  if(!x||!y)fail("unknown QSA session");
+  if(x.model!==y.model)return false;
+  const p=x.snapshot(),q=y.snapshot(),c=x.model.config;
+  if(p===q)return true;
+  if(p.length!==q.length||p.identity!==q.identity||!equalNativeTensorKVStates(p.kv,q.kv))return false;
+  const i=p.index,j=q.index;
+  if(i.blocks!==j.blocks||i.tailCount!==j.tailCount||!equalNativeTensorBits(i.tail,j.tail))return false;
+  for(let page=0,start=0;start<i.blocks;page++,start+=c.pageTokens){
+    const u=i.pages[page],v=j.pages[page];
+    if(u!==v&&!equalNativeTensorBits(u.data,v.data,0,0,Math.min(c.pageTokens,i.blocks-start)*c.indexWidth))return false;
+  }
+  return true;
 }
 export function describeNativeTensorQSASessions(handles){
   if(!Array.isArray(handles))fail("expected sessions");

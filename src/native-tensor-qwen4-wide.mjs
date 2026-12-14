@@ -1,7 +1,7 @@
 // Architecture bindings for Qwen4's wide residual and PLE. All compact
 // parameters and demanded embedding columns use the caller's GGUF cache.
 import {compileNativeTensorHyperconnection,runNativeTensorHyperconnection,combineNativeTensorHyperconnection} from "./native-tensor-hyperconnection.mjs";
-import {compileNativeTensorPLE,createNativeTensorPLESession,describeNativeTensorPLESessions} from "./native-tensor-ple.mjs";
+import {compileNativeTensorPLE,createNativeTensorPLESession,describeNativeTensorPLESessions,equalNativeTensorPLEStates} from "./native-tensor-ple.mjs";
 import {readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {compileNativeTensor,prepareNativeTensorExecution} from "./native-tensor.mjs";
@@ -144,6 +144,11 @@ export function bindNativeGGUFQwen4Wide(source,cache){
     combine(residual,block,injection){return combineNativeTensorHyperconnection(mixer,residual,block,injection);},
     hasPLE(layer){return pleSet.has(layer);},
     pleSession(layer){source.assertUnchanged();if(!pleSet.has(layer))fail("not a PLE layer");return wrapPLE(layer,createNativeTensorPLESession(ple));},
+    equalPLEStates(a,b){
+      source.assertUnchanged();const x=pleSessions.get(a),y=pleSessions.get(b);
+      if(!x||!y)fail("unknown PLE session");
+      return x.layer===y.layer&&equalNativeTensorPLEStates(x.session,y.session);
+    },
     describePLESessions(list){
       source.assertUnchanged();if(!Array.isArray(list))fail("expected PLE sessions");
       return describeNativeTensorPLESessions(list.map(h=>{const s=pleSessions.get(h);if(!s)fail("unknown PLE session");return s.session;}));

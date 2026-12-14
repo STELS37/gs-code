@@ -3,7 +3,7 @@
 // shared prefix is safe; overwriting a previously populated slot forks only
 // the visible tail. No query copies the complete key/value history.
 import {createTensorBackend,tensorBackendCapabilities,isTensorLinearBackend} from "./native-tensor-backend.mjs";
-import {decodeTensorNumber,encodeTensorNumber,softmaxTensorRow,orderedTensorScores,accumulateTensorWeightedRows} from "./native-tensor-numeric.mjs";
+import {decodeTensorNumber,encodeTensorNumber,softmaxTensorRow,orderedTensorScores,accumulateTensorWeightedRows,equalNativeTensorBits} from "./native-tensor-numeric.mjs";
 
 const owned=new WeakMap(),f=Math.fround;
 const schema="gs-code/native-kv-cache-v1",fail=m=>{throw new Error("GS KV: "+m);};
@@ -114,6 +114,24 @@ function makeCache(config,pages=[],length=0){
 }
 export function createNativeTensorKVCache(config){return makeCache(configuration(config));}
 
+// Ignore unused tail capacity and counters. Compare only the immutable
+// visible prefix, preserving every f32 bit and the logical geometry.
+export function equalNativeTensorKVStates(a,b){
+  const x=getState(a),y=getState(b),c=x.config;
+  if(x===y)return true;
+  if(x.length!==y.length||Object.keys(c).some(k=>c[k]!==y.config[k]))return false;
+  for(let p=0,start=0;start<x.length;p++,start+=c.pageTokens){
+    const u=x.pages[p],v=y.pages[p];
+    if(u===v)continue;
+    const rows=Math.min(c.pageTokens,x.length-start);
+    for(let h=0;h<c.kvHeads;h++){
+      const ks=h*c.pageTokens*c.keyWidth,vs=h*c.pageTokens*c.valueWidth;
+      if(!equalNativeTensorBits(u.keys,v.keys,ks,ks,rows*c.keyWidth)||
+        !equalNativeTensorBits(u.values,v.values,vs,vs,rows*c.valueWidth))return false;
+    }
+  }
+  return true;
+}
 // Count physical page objects once across forks, not once per logical handle.
 export function describeNativeTensorKVCaches(caches){
   if(!Array.isArray(caches))fail("expected cache handles");

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {runNativeTensor} from "../src/native-tensor.mjs";
-import {createNativeTensorKVCache,describeNativeTensorKVCaches,serializeNativeTensorKVResult,nativeTensorKVCapabilities} from "../src/native-tensor-kv.mjs";
+import {createNativeTensorKVCache,describeNativeTensorKVCaches,serializeNativeTensorKVResult,nativeTensorKVCapabilities,equalNativeTensorKVStates} from "../src/native-tensor-kv.mjs";
 let seed=0x61788;
 const values=n=>Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.fround((seed/2**32-.5)*4);});
 const dims=(...d)=>"("+d.join(",")+")";
@@ -101,4 +101,24 @@ test("full pages are shared across many speculative branches without copying his
   assert.equal(report.reservedBytes,16*4*128);
   assert.equal(report.sharedSavingsBytes,8*8*4*128);
   assert.ok(branches.every(b=>b.describe().copiedPrefixBytes===0));
+});
+
+test("physical state equality compares visible page bits, not tail capacity or append counters",()=>{
+  const config={kvHeads:2,keyWidth:2,valueWidth:3,pageTokens:4,scope:"exact"},
+    a=createNativeTensorKVCache(config),b=createNativeTensorKVCache(config),
+    keys=Float32Array.from([1,-0,2,3,4,5,6,7]),values=Float32Array.from({length:12},(_,i)=>i/8);
+  a.append(keys,values);b.append(keys.subarray(0,4),values.subarray(0,6));b.append(keys.subarray(4),values.subarray(6));
+  assert.equal(equalNativeTensorKVStates(a,b),true);
+  const branch=a.fork();branch.append([20,21,22,23],[1,2,3,4,5,6]);
+  assert.equal(equalNativeTensorKVStates(a,b),true);
+  assert.equal(equalNativeTensorKVStates(a,branch),false);
+  const sameBranch=b.fork();sameBranch.append([20,21,22,23],[1,2,3,4,5,6]);
+  assert.equal(equalNativeTensorKVStates(branch,sameBranch),true);
+  sameBranch.truncate(2);sameBranch.append([20,21,22,24],[1,2,3,4,5,6]);
+  assert.equal(equalNativeTensorKVStates(branch,sameBranch),false);
+  const different=createNativeTensorKVCache(config),plus=keys.slice();plus[1]=0;
+  different.append(plus,values);
+  assert.equal(equalNativeTensorKVStates(a,different),false);
+  const foreign=createNativeTensorKVCache({...config,scope:"other"});foreign.append(keys,values);
+  assert.equal(equalNativeTensorKVStates(a,foreign),false);
 });

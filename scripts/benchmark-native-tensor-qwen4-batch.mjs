@@ -7,7 +7,7 @@ import {nativeResources} from "../src/native-resources.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {greedyNativeLanguageToken} from "../src/native-language-model.mjs";
 const [path,backend="auto",capacityText=String(256*1024*1024),modeFlag]=process.argv.slice(2),capacityBytes=Number(capacityText);
-if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||modeFlag!==undefined&&!["--dispatch","--prefix","--shared-prefix"].includes(modeFlag))throw Error("Usage: <qwen4.gguf> [backend] [capacityBytes] [--dispatch|--prefix|--shared-prefix]");
+if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||modeFlag!==undefined&&!["--dispatch","--prefix","--shared-prefix","--state-graph"].includes(modeFlag))throw Error("Usage: <qwen4.gguf> [backend] [capacityBytes] [--dispatch|--prefix|--shared-prefix|--state-graph]");
 nativeResources.setBudget(nativeResources.budget()+capacityBytes);
 // Official pinned Qwen4 tokenizer IDs for two unrelated English prompts:
 // "The capital of France is" and "Two plus two equals".
@@ -15,7 +15,49 @@ const prompts=[[760,6511,314,9338,369],[11280,5346,1330,16327]];
 const bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
 const routing=r=>r.metrics.perLayer.map(l=>({ids:[...l.routing.ids],weights:[...l.routing.weights]}));
 const sum=(xs,key)=>xs.reduce((n,x)=>n+x[key],0);
-if(modeFlag==="--shared-prefix"){
+if(modeFlag==="--state-graph"){
+  const model=openNativeGGUFQwen4(path,{capacityBytes,executionKnowledge:false}),prefix=prompts[0],opts={backend,logits:"all"};
+  function measure(fn){
+    const before=model.describe().cache.readBytes,cpu=process.cpuUsage(),started=performance.now(),result=fn(),
+      wallMs=performance.now()-started,c=process.cpuUsage(cpu);
+    return {result,wallMs,cpuMs:(c.user+c.system)/1000,sourceReadBytes:model.describe().cache.readBytes-before};
+  }
+  try{
+    const a=model.languageSession(),b=model.languageSession(),empty=model.describeLanguageSessions([a,b]),
+      one=measure(()=>a.step(prefix,opts)),graphBefore=model.describeStateGraph(),
+      first=measure(()=>b.step(prefix.slice(0,2),opts)),second=measure(()=>b.step(prefix.slice(2),opts)),
+      vocab=model.describe().wide.vocabSize,after=model.describeStateGraph(),union=model.describeLanguageSessions([a,b]),
+      single=model.describeLanguageSessions([a]);
+    assert.ok(bits(one.result.data.subarray(0,2*vocab)).equals(bits(first.result.data)));
+    assert.ok(bits(one.result.data.subarray(2*vocab)).equals(bits(second.result.data)));
+    assert.equal(union.uniqueStateNodes,1);assert.equal(union.physicalLayerHandles,model.describe().layerCount);
+    assert.equal(union.physicalStateBytes,single.physicalStateBytes);
+    const started=performance.now(),cursors=Array.from({length:128},()=>a.fork()),cursorCreationMs=performance.now()-started,
+      aliases=model.describeLanguageSessions([a,b,...cursors]);
+    assert.equal(aliases.uniqueStateNodes,1);assert.equal(aliases.physicalLayerHandles,single.physicalLayerHandles);
+    assert.equal(aliases.physicalStateBytes,single.physicalStateBytes);
+    const next=greedyNativeLanguageToken(one.result.data.subarray(one.result.data.length-vocab)),
+      wave=measure(()=>model.stepBatch([a,b].map(session=>({session,tokens:[next]})),{backend})),
+      reference=measure(()=>cursors[0].step([next],{backend}));
+    assert.equal(wave.result.metrics.prefixSharing.logicalRows,2);
+    assert.equal(wave.result.metrics.prefixSharing.evaluatedRows,1);
+    for(const r of wave.result.results)assert.ok(bits(r.data).equals(bits(reference.result.data)));
+    assert.equal(model.describeLanguageSessions([a,b,cursors[0]]).uniqueStateNodes,1);
+    const report=({wallMs,cpuMs,sourceReadBytes})=>({wallMs,cpuMs,sourceReadBytes}),
+      summary=s=>({sessions:s.sessions,uniqueStateNodes:s.uniqueStateNodes,logicalLayerHandles:s.logicalLayerHandles,
+        physicalLayerHandles:s.physicalLayerHandles,physicalStateBytes:s.physicalStateBytes});
+    console.log(JSON.stringify({schema:"gs-code/native-qwen4-state-graph-benchmark-v1",backend,capacityBytes,prefix,next,
+      layerCount:model.describe().layerCount,checkedLogits:(prefix.length+2)*vocab,
+      empty:summary(empty),independentRequests:{whole:report(one),first:report(first),second:report(second),
+        unifiedMaterializations:after.unifiedMaterializations-graphBefore.unifiedMaterializations,
+        stateComparisonNs:after.comparisonNs-graphBefore.comparisonNs,historyTokenBytes:after.historyTokenBytes},
+      union:summary(union),separatelyCountedStateBytes:single.physicalStateBytes*2,
+      cursors:{...summary(aliases),newCursors:cursors.length,creationMs:cursorCreationMs},
+      continuation:{shared:report(wave),reference:report(reference),sharing:wave.result.metrics.prefixSharing},
+      stateGraph:model.describeStateGraph(),
+      scope:"Independent whole and partitioned execution, exact visible state interning after evaluation, then a later shared wave. Physical state counts exclude temporary duplicate candidates, model weights, JS metadata and RSS."},null,2));
+  }finally{await model.close();}
+}else if(modeFlag==="--shared-prefix"){
   const prefix=prompts[0],requests=[prefix,[...prefix,11751],[...prefix,13],[...prefix,11751]],
     modes=["independent-rows","causal-forest"],runs=[],reference=[];let checkedLogits=0,checkedExpertChoices=0;
   for(let pair=0;pair<2;pair++)for(const mode of pair?modes.slice().reverse():modes){

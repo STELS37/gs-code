@@ -2,7 +2,8 @@
 // row demand, gated grouped projections and fixed-size dilated history.
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution} from "./native-tensor.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
-import {compileNativeTensorCausalConv,createNativeTensorCausalConvSession,describeNativeTensorCausalConvSessions} from "./native-tensor-causal-conv.mjs";
+import {compileNativeTensorCausalConv,createNativeTensorCausalConvSession,describeNativeTensorCausalConvSessions,equalNativeTensorCausalConvStates} from "./native-tensor-causal-conv.mjs";
+import {equalNativeTensorBits} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 const f=Math.fround,models=new WeakMap(),sessions=new WeakMap();
 const fail=m=>{throw new Error("GS PLE: "+m);};
@@ -153,6 +154,15 @@ function makeSession(model,current,length=0){
   });sessions.set(api,s);return api;
 }
 export function createNativeTensorPLESession(model){modelState(model);return makeSession(model,{conv:null,tail:new Uint32Array(0),identity:null});}
+export function equalNativeTensorPLEStates(a,b){
+  const x=sessions.get(a),y=sessions.get(b);
+  if(!x||!y)fail("unknown PLE session");
+  if(x===y)return true;
+  if(x.model!==y.model||x.length!==y.length||x.current.identity!==y.current.identity)return false;
+  const p=x.current,q=y.current;
+  return p===q||p.tail.length===q.tail.length&&equalNativeTensorBits(p.tail,q.tail)&&
+    (p.conv===q.conv||Boolean(p.conv&&q.conv&&equalNativeTensorCausalConvStates(p.conv,q.conv)));
+}
 export function describeNativeTensorPLESessions(handles){
   if(!Array.isArray(handles))fail("expected sessions");
   const all=handles.map(h=>{const s=sessions.get(h);if(!s)fail("unknown session");return s;});

@@ -3,7 +3,7 @@
 // native kernels only change physical placement of independent value lanes.
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution} from "./native-tensor.mjs";
 import {createTensorBackend,isTensorLinearBackend} from "./native-tensor-backend.mjs";
-import {decodeTensorNumber,encodeTensorNumber,joinNativeTensorRows} from "./native-tensor-numeric.mjs";
+import {decodeTensorNumber,encodeTensorNumber,joinNativeTensorRows,equalNativeTensorBits} from "./native-tensor-numeric.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
 import {hashObject} from "./snapshot.mjs";
 const schema="gs-code/native-tensor-recurrent-v1",models=new WeakMap(),sessions=new WeakMap(),f=Math.fround;
@@ -269,6 +269,12 @@ function makeSession(model,current,length=0){
 export function createNativeTensorRecurrentSession(model){
   const zero=modelState(model).zero;
   return makeSession(model,{...zero,parameterIdentity:null});
+}
+export function equalNativeTensorRecurrentStates(a,b){
+  const x=sessions.get(a),y=sessions.get(b);
+  if(!x||!y)fail("unknown recurrent session");
+  return x===y||x.model===y.model&&x.length===y.length&&x.current.parameterIdentity===y.current.parameterIdentity&&
+    equalNativeTensorBits(x.current.matrix,y.current.matrix)&&equalNativeTensorBits(x.current.history,y.current.history);
 }
 export function describeNativeTensorRecurrentSessions(handles){
   const buffers=new Set();let logicalStateBytes=0;

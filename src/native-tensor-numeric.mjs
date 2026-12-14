@@ -2,6 +2,20 @@
 // attention. All arithmetic follows the original ordered f32 contract.
 const f=Math.fround;
 const special=Object.freeze({"NaN":NaN,"Infinity":Infinity,"+Infinity":Infinity,"-Infinity":-Infinity,"-0":-0});
+// Compare visible typed-array elements by their representation, not by
+// JS numeric equality (which conflates signed zero and NaN payloads).
+// Buffer views borrow the existing storage; no tensor payload is copied.
+export function equalNativeTensorBits(a,b,aStart=0,bStart=0,count){
+  if(!ArrayBuffer.isView(a)||!ArrayBuffer.isView(b)||!a.BYTES_PER_ELEMENT||
+    a.BYTES_PER_ELEMENT!==b.BYTES_PER_ELEMENT)return false;
+  if(count===undefined){if(a.length-aStart!==b.length-bStart)return false;count=a.length-aStart;}
+  if(![aStart,bStart,count].every(Number.isSafeInteger)||aStart<0||bStart<0||count<0||
+    aStart+count>a.length||bStart+count>b.length)return false;
+  if(a===b&&aStart===bStart)return true;
+  const width=a.BYTES_PER_ELEMENT,bytes=count*width;
+  return Buffer.from(a.buffer,a.byteOffset+aStart*width,bytes).equals(
+    Buffer.from(b.buffer,b.byteOffset+bStart*width,bytes));
+}
 export function decodeTensorNumber(x){
   if(typeof x==="number")return x;
   if(typeof x==="string"&&Object.hasOwn(special,x))return special[x];

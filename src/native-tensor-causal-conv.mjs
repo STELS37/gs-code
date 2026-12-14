@@ -1,5 +1,6 @@
 // Fixed-size immutable chronological rows. A fork shares history payloads;
 // a step allocates only the newly surviving rows, not an old-state copy.
+import {equalNativeTensorBits} from "./native-tensor-numeric.mjs";
 const f=Math.fround,models=new WeakMap(),sessions=new WeakMap();
 const fail=m=>{throw new Error("GS causal convolution: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
@@ -58,6 +59,16 @@ function makeSession(model,current,length=0){
 }
 export function createNativeTensorCausalConvSession(model){
   const p=models.get(model);if(!p)fail("expected compiled convolution");return makeSession(model,p.zero);
+}
+export function equalNativeTensorCausalConvStates(a,b){
+  const x=sessions.get(a),y=sessions.get(b);
+  if(!x||!y)fail("unknown convolution session");
+  if(x===y)return true;
+  if(x.length!==y.length)return false;
+  const m=x.model,n=y.model;
+  if(m!==n&&(["channels","taps","dilation","historyRows"].some(k=>m[k]!==n[k])||
+    !equalNativeTensorBits(models.get(m).weights,models.get(n).weights)))return false;
+  return x.current===y.current||x.current.every((row,i)=>equalNativeTensorBits(row,y.current[i]));
 }
 export function describeNativeTensorCausalConvSessions(handles){
   if(!Array.isArray(handles))fail("expected sessions");

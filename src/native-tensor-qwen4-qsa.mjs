@@ -1,6 +1,6 @@
 // Original Qwen4 parameter bindings for the shared compressed-attention
 // component. One source and one compact cache serve every hybrid layer.
-import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions,stepNativeTensorQSABatch} from "./native-tensor-qsa.mjs";
+import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions,stepNativeTensorQSABatch,equalNativeTensorQSAStates} from "./native-tensor-qsa.mjs";
 const fail=m=>{throw new Error("GS Qwen4 QSA: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -93,6 +93,11 @@ export function bindNativeGGUFQwen4QSA(source,cache,{pageTokens=64}={}){
       scope:"Causal single-sequence text positions, original projected K/V with a pooled block index"}),
     staticMatrices(layer){if(!layers.has(layer))fail("not a QSA layer");return Object.keys(suffixes).map(k=>name(layer,k));},
     session(layer){source.assertUnchanged();const found=layers.get(layer);if(!found)fail("not a QSA layer");return wrap(layer,createNativeTensorQSASession(found.model));},
+    equalStates(a,b){
+      source.assertUnchanged();const x=handles.get(a),y=handles.get(b);
+      if(!x||!y)fail("unknown QSA session");
+      return x.layer===y.layer&&equalNativeTensorQSAStates(x.session,y.session);
+    },
     describeSessions(list){
       source.assertUnchanged();if(!Array.isArray(list))fail("expected QSA session list");
       return describeNativeTensorQSASessions(list.map(h=>{const s=handles.get(h);if(!s)fail("unknown QSA session");return s.session;}));
