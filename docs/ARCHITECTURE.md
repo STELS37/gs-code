@@ -621,12 +621,73 @@ cover renamed identical source with different resolved types and
 HTTP symbols, and dependency tests cover redirecting an import and
 subsequent edits to both the detached and attached dependencies.
 
-Remaining work includes reducing repeated input observations and
-compiler program construction. Independent compiler sessions still
-parse their own TypeScript trees; the shared plan is not a shared
-mutable AST or a durable parser representation. Pinned review data
-and transient compiler allocations remain distinct from the disposable
-resource account.
+### Exact observation epochs and retained compiler structure
+
+Standalone durable fragment captures now share a capture-scoped input
+epoch across receipt validation and compiler observations. Every
+distinct reader and losslessly encoded argument tuple is sampled live
+on first use. Later requests during the same capture reuse that exact
+value and fingerprint; mutable results are detached. No modification
+time or previous capture's cached file content is used as freshness
+evidence. Repeated observations are sampled again before publication.
+If their values changed, a fresh ordinary analysis replaces the
+attempt before publication. This is not an atomic filesystem snapshot:
+inputs sampled once and edits after the final validation remain subject
+to the ordinary observed-input capture contract.
+
+The resident compiler uses TypeScript's official oldProgram construction
+path when the previously observed non-source resolution domain still
+matches. Skipped host queries, including negative lookup observations,
+are inherited only after current validation. If complete structural
+reuse fails, a fresh program resolution pass drops inherited-only
+observations and reuses already parsed syntax from this capture.
+The current checker, dependency facts and diagnostic admission remain
+live. The exact observation epoch is cleared at capture completion.
+
+Retaining an entire checked Program proved too expensive. The final
+implementation retains a separate structural Program that is never asked
+for a checker, then uses a second official Program constructed from
+that structure for semantic checking. Retention requires complete
+structure handoff with identical ordered source object membership.
+Compiler host callbacks are separated from prior analysis closures and
+closed after extraction so the retained structure does not keep a chain
+of old analysis contexts alive. A later compiler exception during
+resident reuse can retry through the ordinary fresh provider path.
+
+Observed DE3 experiment on the isolated GreenChat server source revision
+`12dcb77dd1610753baf1010ac9bac568b0f5631f`, with three sequential
+one-line edits replacing the same literal with 1n, 2n and 3n. Both
+implementation revisions `bd52bed` and `5598fd7` used archived
+implementations and the same dependency installation. Initial and
+each edited root matched across the two runs. The first implementation
+retained a full checked Program: edited capture times were 2.285,
+2.333 and 2.276 s; occupied heap reported after the third capture was
+1,584,759,656 bytes (GC performed before capture). An independent cold
+analysis of its final root took 65.253 s and reported zero errors.
+
+The separated structure implementation's edited captures took 2.113,
+2.181 and 2.900 s, with 59.82, 59.65 and 90.81 ms for compiler
+structure construction and a further 34.44, 50.59 and 46.50 ms for
+semantic Program handoff. Each parsed one of 1,922 compiler inputs
+and retained 443 of 445 semantic fragments. The unchanged capture
+took 0.229 s. After the third edit the observation epoch recorded
+26,881 logical requests, 8,467 live first samples, 18,414 reused
+requests and 8,467 verification reads. Thus it issued 16,934 reader
+invocations including verification, not just the first-sample count.
+These are reader invocations, not disk I/O operations or a measured
+before/after physical-read comparison. Occupied heap after explicit
+GC was 530,053,312 bytes initially and 565,462,520 after the third
+edit. RSS at that point was 2,060,701,696 bytes. Heap figures across
+the two experiments use different GC timing; they are not a controlled
+peak-memory comparison. Server load was not controlled.
+The final exact revision passed 125 selected regression tests and
+the self-bootstrap check.
+
+Independent compiler sessions still parse their own TypeScript trees.
+Pinned views and transient compiler allocations remain distinct from
+the disposable resource estimate. Remaining work includes physical
+directory sharing, retained source-object references, and demand-routed
+incremental review without whole-graph materialization.
 
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 
