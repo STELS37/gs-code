@@ -106,3 +106,70 @@ test("whole-workload admission rejects regressions and non-reproducible gains",a
   assert.equal(rankTensorDispatchTrials(base,trials.slice(0,3)).selected,null);
   assert.throws(()=>rankTensorDispatchTrials(base,[{name:"wrong",samples:[...base.slice(0,2),{...base[2],mismatches:1}]}]),/invalid candidate receipts/);
 });
+
+test("online step feedback learns from real requests, rechecks and respects the objective",async()=>{
+  const {createTensorExecutionFeedback}=await import("../src/native-tensor-dispatch.mjs");
+  const routes=["auto","avx","linear"],policy=createTensorExecutionFeedback({samples:3,recheckEvery:4,maxCases:2});
+  let costs={auto:[100,90],avx:[70,140],linear:[105,40]};
+  function run(objective="latency",key="shape"){
+    const t=policy.acquire(key,routes,objective),[wallNs,cpuNs]=costs[t.route];
+    return policy.observe(t,{wallNs:t.phase==="warmup"?wallNs*100:wallNs,cpuNs});
+  }
+  const first=Array.from({length:18},()=>run());
+  assert.deepEqual(first.slice(0,3).map(r=>r.phase),["warmup","warmup","warmup"]);
+  assert.equal(first.at(-1).selected,"avx");
+  assert.equal(first.at(-1).decision.baselineNs,100);
+  for(let i=0;i<4;i++){const r=run();assert.equal(r.route,"avx");assert.equal(r.phase,"steady");}
+  costs={auto:[80,90],avx:[100,140],linear:[50,40]};
+  const second=Array.from({length:15},()=>run());
+  assert.equal(second.at(-1).selected,"linear");
+  assert.equal(second.at(-1).epoch,1);
+  const cpu=Array.from({length:18},()=>run("cpu-time"));
+  assert.equal(cpu.at(-1).selected,"linear");
+  assert.equal(policy.describe().decisions,3);
+  assert.equal(policy.describe().requests,55);
+  const stale=policy.acquire("shape",routes,"latency");
+  policy.observe(policy.acquire("other",routes,"latency"),{wallNs:10,cpuNs:10});
+  policy.observe(policy.acquire("new",routes,"latency"),{wallNs:10,cpuNs:10});
+  assert.equal(policy.observe(stale,{wallNs:10,cpuNs:10}).discarded,"stale-case");
+  assert.equal(policy.describe().cases.length,2);
+  assert.throws(()=>policy.acquire("shape",routes,"unknown"),/invalid online/);
+});
+test("online selection requires a median gain and a majority of rotated observations",async()=>{
+  const {createTensorExecutionFeedback}=await import("../src/native-tensor-dispatch.mjs");
+  const policy=createTensorExecutionFeedback(),routes=["auto","candidate"],costs={auto:[100,100,100],candidate:[1,101,102]};
+  for(let i=0;i<8;i++){
+    const t=policy.acquire("noisy",routes,"latency"),wallNs=t.phase==="warmup"?100:costs[t.route].shift();
+    policy.observe(t,{wallNs,cpuNs:wallNs});
+  }
+  const result=policy.describe();
+  assert.equal(result.cases[0].selected,"auto");
+  assert.equal(result.cases[0].decision.candidates[0].accepted,false);
+  assert.equal(result.requests,8);
+  assert.equal(result.decisions,1);
+});
+
+test("online nomination is rejected by independent validation and unequal executed work",async()=>{
+  const {createTensorExecutionFeedback}=await import("../src/native-tensor-dispatch.mjs");
+  for(const unequal of [false,true]){
+    const policy=createTensorExecutionFeedback(),routes=["auto","candidate"];
+    for(let i=0;i<14;i++){
+      const ticket=policy.acquire("whole-request",routes,"latency"),validation=ticket.phase==="validate",
+        wallNs=ticket.route==="auto"?100:validation&&!unequal?130:50,
+        work=validation&&unequal&&ticket.route==="candidate"?2:3;
+      const result=policy.observe(ticket,{wallNs,cpuNs:wallNs,work});
+      if(i===7){
+        assert.equal(result.decision.stage,"nominated");
+        assert.equal(result.selected,"auto");
+      }
+      if(i===13){
+        assert.equal(result.decision.stage,"rejected");
+        assert.equal(result.selected,"auto");
+        assert.equal(result.decision.validation.accepted,false);
+        if(unequal)assert.equal(result.decision.validation.comparable,false);
+      }
+    }
+    const next=policy.acquire("whole-request",routes,"latency");
+    assert.equal(next.phase,"steady");assert.equal(next.route,"auto");
+  }
+});

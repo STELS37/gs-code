@@ -106,10 +106,11 @@ export function configuredTensorDispatchPolicy(caps){
 // Paired runs rotate their execution order outside this deterministic
 // selector. A median improvement and a strict majority of paired gains
 // are both required; no timing evidence is a numerical proof.
-export function rankTensorDispatchTrials(baseline,trials,{objective="latency",minGainBps=500}={}){
+function rankExecutionCostTrials(baseline,trials,{objective="latency",minGainBps=500}={},requireParity=false){
   if(!objectives.includes(objective)||!size(minGainBps)||minGainBps>=10000)fail("invalid trial objective");
   const metric=objective==="latency"?"wallNs":"cpuNs";
-  const valid=s=>s&&time(s.wallNs)&&s.wallNs>0&&time(s.cpuNs)&&s.mismatches===0;
+  const valid=s=>s&&time(s.wallNs)&&s.wallNs>0&&time(s.cpuNs)&&(!requireParity||s.mismatches===0)&&
+    (s.work===undefined||positive(s.work));
   if(!Array.isArray(baseline)||baseline.length<3||!baseline.every(valid)||!Array.isArray(trials))fail("invalid baseline receipts");
   const median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
   const base=median(baseline.map(s=>s[metric])),seen=new Set(),reports=[];
@@ -118,9 +119,116 @@ export function rankTensorDispatchTrials(baseline,trials,{objective="latency",mi
        !trial.samples.every(valid))fail("invalid candidate receipts");
     seen.add(trial.name);
     const cost=median(trial.samples.map(s=>s[metric])),wins=trial.samples.filter((s,i)=>s[metric]<baseline[i][metric]).length;
+    const comparable=trial.samples.every((s,i)=>s.work===baseline[i].work);
     reports.push({name:trial.name,cost,baseline:base,wins,samples:baseline.length,
-      accepted:cost<base*(1-minGainBps/10000)&&wins>baseline.length/2});
+      ...(!comparable?{comparable:false}:{}),
+      accepted:comparable&&cost<base*(1-minGainBps/10000)&&wins>baseline.length/2});
   }
   reports.sort((a,b)=>a.cost-b.cost||a.name.localeCompare(b.name));
   return {objective,minGainBps,selected:reports.find(r=>r.accepted)?.name??null,reports};
+}
+
+export function rankTensorDispatchTrials(baseline,trials,options){
+  return rankExecutionCostTrials(baseline,trials,options,true);
+}
+
+// Online whole-step feedback. This is an economic selector over existing
+// exact execution routes, not a new kernel, proof, or speculative rerun.
+// Cases retain only a bounded number of timing receipts. Each observation
+// comes from one successful real request.
+export function createTensorExecutionFeedback({maxCases=32,samples=3,validationSamples=3,recheckEvery=32,minGainBps=500}={}){
+  if(!positive(maxCases)||!positive(samples)||samples<3||!positive(validationSamples)||validationSamples<3||!positive(recheckEvery)||!size(minGainBps)||minGainBps>=10000)
+    fail("invalid online feedback configuration");
+  const cases=new Map(),pending=new WeakMap();
+  let requests=0,explorations=0,decisions=0,evictions=0;
+  function acquire(key,choices,objective){
+    if(typeof key!=="string"||!Array.isArray(choices)||!choices.length||choices.some(c=>typeof c!=="string")||
+      new Set(choices).size!==choices.length||!objectives.includes(objective))fail("invalid online execution choices");
+    const identity=JSON.stringify([key,choices,objective]);
+    let entry=cases.get(identity);
+    if(!entry){
+      entry={key,choices:[...choices],objective,baseline:choices[0],selected:choices[0],
+        warm:0,position:0,settled:0,epoch:0,serial:0,requests:0,explorations:0,
+        samples:Object.fromEntries(choices.map(c=>[c,[]])),nomination:null,validationPosition:0,validation:null,decision:null};
+      if(cases.size>=maxCases){cases.delete(cases.keys().next().value);evictions++;}
+    }
+    cases.delete(identity);cases.set(identity,entry);
+    const count=choices.length;
+    let phase="steady",route=entry.selected;
+    if(count>1){
+      if(entry.warm<count){phase="warmup";route=choices[entry.warm];}
+      else if(entry.position<count*samples){
+        phase="measure";
+        const round=Math.floor(entry.position/count),offset=entry.position%count;
+        route=choices[(round+offset)%count];
+      }else if(entry.nomination&&entry.validationPosition<2*validationSamples){
+        phase="validate";
+        const pair=[entry.baseline,entry.nomination],round=Math.floor(entry.validationPosition/2),offset=entry.validationPosition%2;
+        route=pair[(round+offset)%2];
+      }
+    }
+    const ticket=Object.freeze({route,phase,epoch:entry.epoch,objective});
+    pending.set(ticket,{identity,entry,serial:entry.serial});return ticket;
+  }
+  function decide(entry){
+    // Share the cost ranking with offline dispatch calibration, but do
+    // not invent per-request parity receipts for a live observation.
+    const ranked=rankExecutionCostTrials(entry.samples[entry.baseline],
+      entry.choices.filter(name=>name!==entry.baseline).map(name=>({name,samples:entry.samples[name]})),
+      {objective:entry.objective,minGainBps});
+    entry.nomination=ranked.selected;
+    const candidates=ranked.reports.map(r=>({route:r.name,costNs:r.cost,wins:r.wins,samples:r.samples,accepted:r.accepted,...(r.comparable===false?{comparable:false}:{})}));
+    if(entry.nomination){
+      entry.validation=Object.fromEntries([entry.baseline,entry.nomination].map(c=>[c,[]]));
+      entry.validationPosition=0;
+      entry.decision=freeze({stage:"nominated",baseline:entry.baseline,baselineNs:ranked.reports[0].baseline,
+        nominated:entry.nomination,selected:entry.selected,candidates});
+    }else{
+      entry.selected=entry.baseline;
+      entry.decision=freeze({stage:"baseline",baseline:entry.baseline,baselineNs:ranked.reports[0].baseline,
+        selected:entry.selected,candidates});
+      decisions++;
+    }
+  }
+  function validate(entry){
+    const nominated=entry.nomination,ranked=rankExecutionCostTrials(entry.validation[entry.baseline],
+      [{name:nominated,samples:entry.validation[nominated]}],{objective:entry.objective,minGainBps});
+    entry.selected=ranked.selected??entry.baseline;
+    entry.decision=freeze({...entry.decision,stage:ranked.selected?"validated":"rejected",
+      selected:entry.selected,validation:ranked.reports[0]});
+    entry.nomination=null;entry.validation=null;decisions++;
+  }
+  function observe(ticket,receipt){
+    const p=pending.get(ticket);pending.delete(ticket);
+    if(!p)fail("unknown online execution observation");
+    if(!receipt||!time(receipt.wallNs)||!time(receipt.cpuNs)||receipt.wallNs<=0||receipt.work!==undefined&&!positive(receipt.work))fail("invalid online execution receipt");
+    // A completed computation must not become an apparent failed
+    // transaction because a nested demand changed or evicted its case.
+    if(cases.get(p.identity)!==p.entry||p.serial!==p.entry.serial)
+      return {...ticket,selected:p.entry.selected,...receipt,discarded:"stale-case"};
+    const e=p.entry;e.serial++;e.requests++;requests++;
+    let decision;
+    if(ticket.phase!=="steady"){explorations++;e.explorations++;}
+    if(ticket.phase==="warmup")e.warm++;
+    else if(ticket.phase==="measure"){
+      e.samples[ticket.route].push({wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,work:receipt.work});e.position++;
+      if(e.position===e.choices.length*samples){decide(e);e.settled=0;decision=e.decision;}
+    }else if(ticket.phase==="validate"){
+      e.validation[ticket.route].push({wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,work:receipt.work});e.validationPosition++;
+      if(e.validationPosition===2*validationSamples){validate(e);e.settled=0;decision=e.decision;}
+    }else if(e.choices.length>1&&++e.settled===recheckEvery){
+      e.position=0;e.epoch++;e.settled=0;e.nomination=null;e.validation=null;e.validationPosition=0;
+      e.samples=Object.fromEntries(e.choices.map(c=>[c,[]]));
+    }
+    return {route:ticket.route,phase:ticket.phase,epoch:ticket.epoch,objective:e.objective,
+      selected:e.selected,wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,
+      ...(decision?{decision}:{})};
+  }
+  function describe(){
+    return {schema:"gs-code/native-execution-feedback-v1",maxCases,samples,validationSamples,recheckEvery,minGainBps,requests,explorations,decisions,evictions,
+      cases:[...cases.values()].map(e=>({key:e.key,choices:[...e.choices],objective:e.objective,selected:e.selected,
+        epoch:e.epoch,requests:e.requests,explorations:e.explorations,measuredSamples:e.position,validationSamples:e.validationPosition,
+        decision:e.decision?structuredClone(e.decision):null}))};
+  }
+  return Object.freeze({acquire,observe,describe});
 }

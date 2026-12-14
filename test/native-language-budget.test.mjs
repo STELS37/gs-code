@@ -105,3 +105,48 @@ test("budgeted prefill splits a prompt, keeps exact generation and can stop at t
   assert.equal(short.reason,"memory-budget");assert.equal(short.generatedTokens.length,1);
   assert.throws(()=>generateNativeLanguageTokens(model,[1],{...options,memoryBudgetBytes:0}),e=>e.code==="GS_MODEL_MEMORY_BUDGET");
 });
+
+test("measured model dispatch learns from committed requests and only uses budget-feasible routes",async()=>{
+  const {describeNativeLanguageExecutionFeedback,createNativeLanguagePrefixCache}=await import("../src/native-language-model.mjs");
+  for(const packed of [false,true]){
+    const model=fixture(packed),caps=tensorBackendCapabilities(),oracle=createNativeLanguageModelSession(model).step([1,2],{backend:"js"});
+    const initial=describeNativeLanguageExecutionFeedback(model);
+    const plan=planNativeLanguageModelStep(model,{tokens:2,backend:"auto-measured"});
+    assert.ok(plan.candidates.length>=1);
+    assert.equal(describeNativeLanguageExecutionFeedback(model).requests,initial.requests);
+    const budget=Math.min(...plan.candidates.map(p=>p.peakBytes));
+    const rejected=createNativeLanguageModelSession(model);
+    assert.throws(()=>rejected.step([1,2],{backend:"auto-measured",memoryBudgetBytes:0}),/no execution plan fits/);
+    assert.equal(rejected.describe().length,0);
+    assert.equal(describeNativeLanguageExecutionFeedback(model).requests,initial.requests);
+    const bounded=createNativeLanguageModelSession(model).step([1,2],{backend:"auto-measured",memoryBudgetBytes:budget});
+    assert.deepEqual(bounded.data,oracle.data);
+    assert.equal(bounded.metrics.executionFeedback.route,bounded.metrics.memoryPlan.backend);
+    assert.ok(bounded.metrics.memoryPlan.peakBytes<=budget);
+    for(let i=0;i<26;i++){
+      const session=createNativeLanguageModelSession(model),r=session.step([1,2],{backend:"auto-measured"});
+      assert.deepEqual(r.data,oracle.data);
+      assert.ok(["auto",...caps.supported].includes(r.metrics.executionFeedback.route));
+      assert.equal(session.describe().length,2);
+      assert.equal(r.revision,1);
+    }
+    const learned=describeNativeLanguageExecutionFeedback(model);
+    assert.equal(learned.requests,27);
+    if(plan.candidates.length>1)assert.ok(learned.decisions>=1);
+    const explicit=createNativeLanguageModelSession(model).step([1,2],{backend:"js"});
+    assert.equal(explicit.metrics.executionFeedback,undefined);
+    assert.equal(describeNativeLanguageExecutionFeedback(model).requests,27);
+    const cache=createNativeLanguagePrefixCache(model);
+    const first=cache.prefill([1,2],{backend:"auto-measured"});
+    const hit=cache.prefill([1,2],{backend:"auto-measured"});
+    assert.equal(hit.cache.exactHit,true);
+    assert.deepEqual(first.result.data,hit.result.data);
+    assert.equal(describeNativeLanguageExecutionFeedback(model).requests,28);
+    const generated=generateNativeLanguageTokens(model,[1,2],{backend:"auto-measured",maxNewTokens:3,stopTokens:[]});
+    const reference=generateNativeLanguageTokens(model,[1,2],{backend:"js",maxNewTokens:3,stopTokens:[]});
+    assert.deepEqual(generated.generatedTokens,reference.generatedTokens);
+    assert.equal(generated.metrics.executionFeedback.requests,1);
+    assert.equal(generated.metrics.executionFeedback.scope,"generation");
+    assert.equal(generated.metrics.executionFeedback.executedSteps,3);
+  }
+});

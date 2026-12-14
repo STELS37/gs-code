@@ -5,11 +5,13 @@ import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareN
 import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,acquireNativeTensorDecoderWasmResidency,nativeTensorDecoderNormalizationParameter,planNativeTensorDecoderExecution} from "./native-tensor-decoder.mjs";
 import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {tensorBackendCapabilities,isTensorLinearBackend} from "./native-tensor-backend.mjs";
+import {tensorBackendCapabilities,tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
+import {createTensorExecutionFeedback,tensorDispatchHost} from "./native-tensor-dispatch.mjs";
 import {planNativeLanguageWorkingSet} from "./native-language-budget.mjs";
 import {nativeResources} from "./native-resources.mjs";
 import {describeNativeTensorMemo,summarizeNativeTensorMemo} from "./native-tensor-memo.mjs";
 const schema="gs-code/native-language-model-v1",models=new WeakMap(),sessions=new WeakMap();
+export const nativeLanguageBackendNames=Object.freeze([...tensorBackendNames,"auto-measured"]);
 const fail=m=>{throw new Error("GS language model: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 export function compileNativeLanguageModel({config,layers,embedding,finalNorm,classifier}={}){
@@ -33,6 +35,47 @@ export function compileNativeLanguageModel({config,layers,embedding,finalNorm,cl
   models.set(model,{decoder,table,norm,head,unique,epsilon:nativeTensorDecoderNormalizationParameter(decoder),embedGraphs:new Map(),headGraphs:new Map(),prepared:new WeakMap()});return model;
 }
 function state(model){const s=models.get(model);if(!s)fail("expected compiled model");return s;}
+function measuredRoutes(p,caps,execution){
+  const hasPacked=p.unique.some(w=>w.schema==="gs-code/native-ggml-weights-v1"||w.schema==="gs-code/native-packed-weights-v1"),
+    native=caps.supported.filter(b=>b==="cpu-avx2"||b==="cpu-avx512"),
+    linear=hasPacked&&caps.supported.includes("wasm-hybrid")?"wasm-hybrid":caps.supported.includes("wasm-simd")?"wasm-simd":null;
+  if(execution==="prepared-resident")return linear?[linear]:[];
+  return ["auto",...native,...(linear?[linear]:[])];
+}
+function measuredExecution(p,caps,choices,scope,{execution,attentionBackend,memo,memoryBudgetBytes}={}){
+  if(!choices.length)fail("no available measured execution route");
+  const objective=process.env.GS_CODE_TENSOR_OBJECTIVE??"latency",
+    memoInfo=memo===undefined?undefined:describeNativeTensorMemo(memo),
+    key=JSON.stringify({...scope,execution,attentionBackend:attentionBackend??null,
+      host:tensorDispatchHost(caps).identity,supported:caps.supported,
+      threads:process.env.GS_CODE_TENSOR_THREADS??null,profile:process.env.GS_CODE_TENSOR_DISPATCH_PROFILE??null,
+      memo:memoInfo?{policy:memoInfo.policy??"memo",maxBytes:memoInfo.maxBytes}:null,
+      cacheBudget:nativeResources.budget(),memoryBudgetBytes:memoryBudgetBytes??null,resident:Boolean(p.wasmResidency)});
+  const feedback=p.executionFeedback??=createTensorExecutionFeedback();
+  return {feedback,ticket:feedback.acquire(key,choices,objective)};
+}
+function measuredReceipt(feedback,ticket,started,cpuStart,work){
+  const wallNs=Math.max(1,(performance.now()-started)*1e6),cpu=process.cpuUsage(cpuStart);
+  return feedback.observe(ticket,{wallNs,cpuNs:1000*(cpu.user+cpu.system),...(work===undefined?{}:{work})});
+}
+// One coherent route for the entire ordinary generation. The callback
+// executes the real request once and returns its actual model-step count.
+// Benchmarking can inspect the same execution path without extra probes.
+export function executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens=32,stopTokens=[],execution="prepared",attentionBackend}={},execute){
+  const ids=tokensOf(model,prompt),p=state(model),c=model.config;
+  if(typeof execute!=="function"||!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
+    !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid measured generation");
+  if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
+  const caps=tensorBackendCapabilities(),choices=measuredRoutes(p,caps,execution),
+    {feedback,ticket}=measuredExecution(p,caps,choices,{scope:"generation",tokens:ids.length,maxNewTokens:Math.min(maxNewTokens,c.maxSequenceLength-ids.length),
+      stopTokens:[...new Set(stopTokens)].sort((a,b)=>a-b)},{execution,attentionBackend});
+  const started=performance.now(),cpuStart=process.cpuUsage(),result=execute(ticket.route,ids);
+  const work=result.metrics.logitRows;
+  return {result,feedback:measuredReceipt(feedback,ticket,started,cpuStart,work)};
+}
+export function describeNativeLanguageExecutionFeedback(model){
+  return state(model).executionFeedback?.describe()??{schema:"gs-code/native-execution-feedback-v1",requests:0,explorations:0,decisions:0,cases:[]};
+}
 function graph(cache,rows,build){
   if(cache.has(rows)){const g=cache.get(rows);cache.delete(rows);cache.set(rows,g);return g;}
   const g=compileNativeTensor(build());cache.set(rows,g);if(cache.size>4)cache.delete(cache.keys().next().value);return g;
@@ -108,9 +151,10 @@ export function planNativeLanguageModelStep(model,{tokens,contextLength=0,backen
   if(memoryBudgetBytes!==undefined&&(!Number.isSafeInteger(memoryBudgetBytes)||memoryBudgetBytes<0))fail("invalid memory budget");
   if(existingKVBytes!==undefined&&(!Number.isSafeInteger(existingKVBytes)||existingKVBytes<0))fail("invalid existing KV bytes");
   const caps=tensorBackendCapabilities();
-  if(backend!=="auto"&&!caps.supported.includes(backend))fail("unavailable planned backend "+backend);
+  if(backend!=="auto"&&backend!=="auto-measured"&&!caps.supported.includes(backend))fail("unavailable planned backend "+backend);
   if(execution!==undefined&&!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid planned execution strategy");
-  const requests=execution!==undefined?[{backend:execution==="prepared-resident"&&backend==="auto"?"wasm-simd":backend,execution}]:
+  const requests=backend==="auto-measured"?measuredRoutes(p,caps,execution??"prepared").map(backend=>({backend,execution:execution??"prepared"})):
+    execution!==undefined?[{backend:execution==="prepared-resident"&&backend==="auto"?"wasm-simd":backend,execution}]:
     backend==="auto"?[{backend:caps.supported.some(b=>b.startsWith("cpu-"))?"auto":"js",execution:"prepared"},...(caps.portable.available?[{backend:"wasm-simd",execution:"prepared-resident"}]:[])]:
     isTensorLinearBackend(backend)?[{backend,execution:"prepared"},{backend,execution:"prepared-resident"}]:[{backend,execution:"prepared"}];
   const memoBytes=memo===undefined?0:describeNativeTensorMemo(memo).maxBytes,disposableResources=nativeResources.stats();
@@ -145,16 +189,32 @@ function planSession(s,options={}){
 function step(s,tokens,{expectedRevision,backend="auto",attentionBackend,logits="last",execution,memoryBudgetBytes,existingKVBytes,memo}={}){
   check(s,expectedRevision);
   const model=s.model,c=model.config,p=state(model),ids=tokensOf(model,tokens),n=ids.length,h=c.hiddenSize,v=c.vocabSize;
-  let memoryPlan;
+  let memoryPlan,measuredTicket,feedback;
+  const adapt=backend==="auto-measured",caps=adapt?tensorBackendCapabilities():undefined;
+  let feasiblePlans;
   if(memoryBudgetBytes!==undefined){
     const planned=planSession(s,{tokens:n,backend,execution,logits,memoryBudgetBytes,existingKVBytes,memo});
     if(!planned.selected){const error=Error("GS language model: no execution plan fits memory budget");error.code="GS_MODEL_MEMORY_BUDGET";error.plan=planned;throw error;}
-    memoryPlan=planned.selected;({backend,execution}=memoryPlan);
+    memoryPlan=planned.selected;
+    if(adapt)feasiblePlans=planned.candidates.filter(c=>c.fits);
+    else ({backend,execution}=memoryPlan);
   }
-  execution??="prepared";attentionBackend??=isTensorLinearBackend(backend)?"auto":backend;
+  execution??="prepared";
   if(!["last","all"].includes(logits))fail("invalid logits demand");
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
-  if(s.decoder.describe().length+n>c.maxSequenceLength)fail("sequence capacity exceeded");
+  const contextLength=s.decoder.describe().length;
+  if(contextLength+n>c.maxSequenceLength)fail("sequence capacity exceeded");
+  if(adapt){
+    const choices=measuredRoutes(p,caps,execution).filter(b=>!feasiblePlans||feasiblePlans.some(plan=>plan.backend===b));
+    // Group similar KV lengths by physical page count and exact incoming
+    // shape, preserving the separate resource and numerical regimes.
+    ({feedback,ticket:measuredTicket}=measuredExecution(p,caps,choices,
+      {scope:"step",tokens:n,contextPages:Math.ceil(contextLength/c.pageTokens),logits},
+      {execution,attentionBackend,memo,memoryBudgetBytes}));
+    backend=measuredTicket.route;
+    if(feasiblePlans)memoryPlan=feasiblePlans.find(plan=>plan.backend===backend);
+  }
+  attentionBackend??=isTensorLinearBackend(backend)?"auto":backend;
   const perform=()=>{
   let wasmResidency,parameterUploadBytes=0,parameterPlacement;
   if(execution==="prepared-resident"){
@@ -182,14 +242,23 @@ function step(s,tokens,{expectedRevision,backend="auto",attentionBackend,logits=
       embedding:embedding.metrics,decoder:hidden.metrics,head:output.metrics,parameterBytes:model.parameterBytes,
       ...(memo===undefined?{}:{memo:summarizeNativeTensorMemo(memo,[embedding.metrics.memo,hidden.metrics.memo,output.metrics.memo])})}};
   };
-  if(!memoryPlan)return perform();
-  const before=nativeResources.stats();
-  const result=nativeResources.withBudget(memoryPlan.resources.cacheBudgetBytes,perform);
-  const after=nativeResources.stats();
-  result.metrics.resourcePressure={cacheBudgetBytes:memoryPlan.resources.cacheBudgetBytes,beforeBytes:before.estimatedBytes,
-    afterBytes:after.estimatedBytes,reclaimedBytes:after.reclaimedBytes-before.reclaimedBytes,
-    reclaims:after.reclaims-before.reclaims,pinnedBytes:after.pinnedBytes,
-    remainingPressureBytes:Math.max(0,after.estimatedBytes-memoryPlan.resources.cacheBudgetBytes)};
+  // A trial is the caller's actual step, including ordinary allocation,
+  // projection, attention and publication. Never run the same step twice.
+  const started=measuredTicket?performance.now():0,cpuStart=measuredTicket?process.cpuUsage():undefined;
+  let result;
+  if(!memoryPlan)result=perform();
+  else{
+    const before=nativeResources.stats();
+    result=nativeResources.withBudget(memoryPlan.resources.cacheBudgetBytes,perform);
+    const after=nativeResources.stats();
+    result.metrics.resourcePressure={cacheBudgetBytes:memoryPlan.resources.cacheBudgetBytes,beforeBytes:before.estimatedBytes,
+      afterBytes:after.estimatedBytes,reclaimedBytes:after.reclaimedBytes-before.reclaimedBytes,
+      reclaims:after.reclaims-before.reclaims,pinnedBytes:after.pinnedBytes,
+      remainingPressureBytes:Math.max(0,after.estimatedBytes-memoryPlan.resources.cacheBudgetBytes)};
+  }
+  if(measuredTicket){
+    result.metrics.executionFeedback=measuredReceipt(feedback,measuredTicket,started,cpuStart);
+  }
   return result;
 }
 export function serializeNativeLanguageModelStep(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}
@@ -202,6 +271,7 @@ export function greedyNativeLanguageToken(logits){
   }
   return best;
 }
+
 // An explicitly owned prefix cache, scoped to one immutable model and
 // numerical execution configuration. Snapshots are never exposed directly.
 // Reuse arbitrary common prefixes by truncating a private COW fork;
@@ -212,10 +282,10 @@ function prefixExecution(options={}){
   const supported=tensorBackendCapabilities().supported;
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
   if(execution==="prepared-resident"&&backend==="auto")backend="wasm-simd";
-  if(execution==="prepared-resident"&&!isTensorLinearBackend(backend))fail("prepared-resident requires wasm-simd");
-  attentionBackend??=isTensorLinearBackend(backend)?"auto":backend;
-  if(backend!=="auto"&&!supported.includes(backend))fail("unavailable prefix backend "+backend);
-  if(isTensorLinearBackend(attentionBackend)||attentionBackend!=="auto"&&!supported.includes(attentionBackend))fail("unavailable prefix attention backend "+attentionBackend);
+  if(execution==="prepared-resident"&&backend!=="auto-measured"&&!isTensorLinearBackend(backend))fail("prepared-resident requires wasm-simd");
+  if(backend!=="auto-measured")attentionBackend??=isTensorLinearBackend(backend)?"auto":backend;
+  if(backend!=="auto"&&backend!=="auto-measured"&&!supported.includes(backend))fail("unavailable prefix backend "+backend);
+  if(attentionBackend!==undefined&&(isTensorLinearBackend(attentionBackend)||attentionBackend!=="auto"&&!supported.includes(attentionBackend)))fail("unavailable prefix attention backend "+attentionBackend);
   return {backend,attentionBackend,execution};
 }
 function commonTokenPrefix(a,b){
@@ -313,15 +383,17 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     prefetchReport.requests++;
     for(const k of Object.keys(prefetchReport))if(k!=="requests")prefetchReport[k]+=p[k]??0;
   }
+  const feedbackReports={requests:0,explorations:0,routes:{}};
+  const trackFeedback=r=>{const f=r.metrics.executionFeedback;if(f){feedbackReports.requests++;if(f.phase!=="steady")feedbackReports.explorations++;feedbackReports.routes[f.route]=(feedbackReports.routes[f.route]??0)+1;feedbackReports.last=f;}};
   let prefill,prefillChunks=0,prefillParameterCopyBytes=0,prefillReadBytes=0,parameterUploadBytes=0,maxPlannedBytes=0,offset=0;
   function* stepWithBudget(tokens,selected){
     const options={...stepOptions};
     if(bounded){
       if(stepOptions.externalKVBytes!==undefined)options.existingKVBytes=stepOptions.externalKVBytes+session.describe().cache.reservedBytes;
       delete options.externalKVBytes;
-      if(selected){options.backend=selected.backend;options.execution=selected.execution;}
+      if(selected&&stepOptions.backend!=="auto-measured"){options.backend=selected.backend;options.execution=selected.execution;}
     }
-    const r=yield {session,tokens,options};trackPrefetch(r);
+    const r=yield {session,tokens,options};trackFeedback(r);trackPrefetch(r);
     if(r.metrics.memo)memoReport=summarizeNativeTensorMemo(stepOptions.memo,[memoReport,r.metrics.memo]);
     if(bounded)maxPlannedBytes=Math.max(maxPlannedBytes,r.metrics.memoryPlan.peakBytes);
     return r;
@@ -329,7 +401,7 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
   let prefixReuse;
   if(prefillCache&&!bounded){
     const prepared=prefillCache.prefill(ids,stepOptions);
-    session=prepared.session;prefill=prepared.result;prefixReuse=prepared.cache;
+    session=prepared.session;prefill=prepared.result;prefixReuse=prepared.cache;trackFeedback(prefill);
     if(prefill.metrics.memo)memoReport=summarizeNativeTensorMemo(stepOptions.memo,[memoReport,prefill.metrics.memo]);
     offset=ids.length;prefillChunks=prefixReuse.computedTokens?1:0;
     prefillParameterCopyBytes=prefill.metrics.parameterCopyBytes??0;
@@ -342,7 +414,7 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     if(bounded){
       for(;;){
         const existingKVBytes=stepOptions.externalKVBytes===undefined?undefined:stepOptions.externalKVBytes+session.describe().cache.reservedBytes;
-        const plan=session.plan({tokens:n,backend:stepOptions.backend,execution:stepOptions.execution,memoryBudgetBytes:stepOptions.memoryBudgetBytes,existingKVBytes});
+        const plan=session.plan({tokens:n,backend:stepOptions.backend,execution:stepOptions.execution,memoryBudgetBytes:stepOptions.memoryBudgetBytes,existingKVBytes,memo:stepOptions.memo});
         if(plan.selected){selected=plan.selected;break;}
         if(n===1){const error=Error("GS language model: no prefill plan fits memory budget");error.code="GS_MODEL_MEMORY_BUDGET";error.plan=plan;throw error;}
         n=Math.max(1,Math.floor(n/2));
@@ -382,7 +454,7 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
       ...(prefixReuse?{prefixReuse,computedPrefillTokens:prefixReuse.computedTokens}:{}),
       ...(prefill.metrics.parameterCopyBytes===undefined?{}:{prefillParameterCopyBytes,decodeParameterCopyBytes}),
       ...(prefill.metrics.placement?{prefillReadBytes,decodeReadBytes}:{}),
-      parameterUploadBytes,...(prefetchReport?{prefetch:prefetchReport}:{}),...(stepOptions.memo===undefined?{}:{memo:summarizeNativeTensorMemo(stepOptions.memo,[memoReport])}),...(bounded?{prefillChunks,maxPlannedBytes,memoryBudgetBytes:stepOptions.memoryBudgetBytes}:{}),...(result.metrics.residency?{residency:result.metrics.residency}:{})}};
+      parameterUploadBytes,...(prefetchReport?{prefetch:prefetchReport}:{}),...(feedbackReports.requests?{executionFeedback:feedbackReports}:{}),...(stepOptions.memo===undefined?{}:{memo:summarizeNativeTensorMemo(stepOptions.memo,[memoReport])}),...(bounded?{prefillChunks,maxPlannedBytes,memoryBudgetBytes:stepOptions.memoryBudgetBytes}:{}),...(result.metrics.residency?{residency:result.metrics.residency}:{})}};
 }
 // The generation state machine has one implementation. Synchronous and
 // asynchronous execution differ only in how a yielded model step completes.
@@ -406,13 +478,22 @@ export async function generateNativeLanguageSessionTokensAsync(session,c,prompt,
   }
   return next.value;
 }
-export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution,memoryBudgetBytes,externalKVBytes,memo,prefixCache,stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
+export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution,memoryBudgetBytes,externalKVBytes,prefixCache,memo,stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
   if(prefixCache!==undefined&&prefixCaches.get(prefixCache)?.model!==model)fail("incompatible prefix cache model");
   // Budgeted generation retains its existing adaptive chunk planner.
   // Account for cache payload conservatively but do not introduce a
   // different prefill path while the caller has an explicit working-set budget.
   if(prefixCache&&memoryBudgetBytes!==undefined)externalKVBytes=(externalKVBytes??0)+prefixCache.describe().payloadBytes;
-  const generated=generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,prompt,{maxNewTokens,stopTokens,prefillCache:prefixCache,stepOptions:{backend,attentionBackend,execution,memoryBudgetBytes,externalKVBytes,memo}});
+  const run=(route,ids=prompt)=>generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,ids,
+    {maxNewTokens,stopTokens,prefillCache:prefixCache,stepOptions:{backend:route,attentionBackend,execution,memoryBudgetBytes,externalKVBytes,memo}});
+  let generated;
+  if(backend==="auto-measured"&&memoryBudgetBytes===undefined&&prefixCache===undefined&&memo===undefined){
+    const measured=executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens,stopTokens,execution,attentionBackend},run);
+    generated=measured.result;
+    const f=measured.feedback;
+    generated.metrics.executionFeedback={scope:"generation",requests:1,explorations:f.phase==="steady"?0:1,
+      executedSteps:generated.metrics.logitRows,routes:{[f.route]:generated.metrics.logitRows},last:f};
+  }else generated=run(backend);
   return {schema:"gs-code/native-language-generation-v1",modelIdentity:model.identity,...generated,
     metrics:{execution:execution??(memoryBudgetBytes===undefined?"prepared":"budgeted"),...generated.metrics,parameterBytes:model.parameterBytes}};
 }
