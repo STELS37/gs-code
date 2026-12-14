@@ -220,3 +220,105 @@ test("measured utility ages out, and explicit priority and pins remain authorita
   assert.throws(()=>fresh.observe(-1),/benefit/);
   assert.throws(()=>fresh.reserve(1),/pin/);
 });
+
+test("feedback selects both policies when demand changes and replays fixed-policy misses exactly",()=>{
+  function experiment(policy){
+    const pool=createNativeResourcePool({maxBytes:128,policy}),live=new Set(),handles=new Map();
+    let misses=0,costNs=0;const phases=[];
+    function use(key,cost){
+      if(!handles.has(key))handles.set(key,pool.register("feedback-test",()=>{live.delete(key);return 0;},{retainHistory:true,atomic:true}));
+      const c=handles.get(key);c.begin();
+      if(!live.has(key)){misses++;costNs+=cost;c.reserve(64);live.add(key);}
+      c.observe(cost);c.end();
+      assert.ok(live.size<=2);
+    }
+    const save=()=>{const s=pool.stats();phases.push({misses,costNs,selected:s.selectedPolicy,feedback:s.feedback});misses=costNs=0;};
+    for(let i=0;i<24;i++){use("a",100000);use("b",100000);}
+    for(let i=0;i<24;i++){use("scan"+i,100);use("a",100000);use("b",100000);}
+    save();
+    for(let i=0;i<48;i++){use("c",5000);use("d",5000);}
+    save();
+    for(let i=0;i<36;i++){use("scan"+i,100);use("c",5000);use("d",5000);}
+    save();
+    const f=pool.stats().feedback;
+    for(const c of handles.values())c.close();
+    assert.equal(pool.stats().estimatedBytes,0);
+    if(f)assert.equal(pool.stats().feedback.metadataEntries,0);
+    return {phases,feedback:f,costNs:phases.reduce((n,p)=>n+p.costNs,0)};
+  }
+  const auto=experiment("auto"),adaptive=experiment("adaptive"),lru=experiment("lru");
+  assert.deepEqual(auto.phases.map(p=>p.selected),["adaptive","lru","adaptive"]);
+  assert.equal(auto.feedback.switches,2);
+  // From the first over-budget event, both alternatives replay exactly the
+  // same fixed-size demand stream. Two initial hits/misses and that seed
+  // request were not sampled; their cost is 200100 ns.
+  assert.equal(auto.feedback.alternatives.adaptive.misses,adaptive.phases.reduce((n,p)=>n+p.misses,0)-3);
+  assert.equal(auto.feedback.alternatives.lru.misses,lru.phases.reduce((n,p)=>n+p.misses,0)-3);
+  assert.equal(auto.feedback.alternatives.adaptive.estimatedMissNs,adaptive.costNs-200100);
+  assert.equal(auto.feedback.alternatives.lru.estimatedMissNs,lru.costNs-200100);
+  assert.ok(auto.costNs<adaptive.costNs);assert.ok(auto.costNs<lru.costNs);
+  assert.ok(auto.feedback.metadataEntries<=4);
+});
+test("feedback uses bounded metadata, is lazy without contention, and resets on invalid replay conditions",()=>{
+  const pool=createNativeResourcePool({maxBytes:64,feedbackEntries:2}),live=new Map();
+  function make(name){
+    const c=pool.register(name,()=>{live.delete(name);return 0;},{atomic:true,retainHistory:true});
+    return {c,use(bytes=32){c.begin();if(!live.has(name)||live.get(name)!==bytes){c.reserve(bytes);live.set(name,bytes);}c.observe(100);c.end();}};
+  }
+  const a=make("a"),b=make("b"),c=make("c"),d=make("d");
+  for(let i=0;i<20;i++){a.use();b.use();}
+  assert.equal(pool.stats().feedback.active,false);
+  assert.equal(pool.stats().feedback.metadataEntries,0);
+  c.use();d.use();assert.equal(pool.stats().feedback.active,false); // seed exceeds metadata cap
+  pool.setBudget(32);a.use();b.use();assert.equal(pool.stats().feedback.active,true);
+  for(let i=0;i<8;i++){a.use();b.use();}
+  assert.ok(pool.stats().feedback.samples>0);
+  let samples=pool.stats().feedback.samples;
+  a.c.begin();b.use();a.c.observe(100);a.c.end();
+  assert.equal(pool.stats().feedback.active,false);
+  assert.equal(pool.stats().feedback.samples,samples);
+  assert.equal(pool.stats().feedback.metadataEntries,0);
+  for(let i=0;i<3;i++){a.use();b.use();}
+  assert.equal(pool.stats().feedback.active,true);
+  a.use(64);assert.equal(pool.stats().feedback.active,false);
+  a.use(64);b.use();assert.ok(pool.stats().feedback.metadataEntries<=4);
+  pool.withBudget(0,()=>{a.use();b.use();assert.equal(pool.stats().feedback.active,false);});
+  assert.equal(pool.stats().feedback.metadataEntries,0);
+  assert.equal(pool.stats().pinnedBytes,0);
+  assert.equal(pool.stats().maxBytes,32);
+  const other=pool.register("partial",()=>0,{priority:2});
+  other.update(8);a.use();b.use();assert.equal(pool.stats().kinds.partial.estimatedBytes,8);
+  assert.equal(pool.stats().feedback.active,false);
+  other.close();
+  for(const x of [a,b,c,d])x.c.close();
+  assert.equal(pool.stats().estimatedBytes,0);
+});
+
+test("counterfactual replay agrees with real eviction for variable-sized atomic resources and priority tiers",()=>{
+  const sizes=[16,32,48,64,80,144],costs=[17,150,350,90,220,500],priorities=[0,0,1,0,1,2];
+  const trace=[0,1,2,3];
+  let seed=0x4387;
+  for(let i=0;i<512;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;trace.push((seed>>>16)%sizes.length);}
+  const run=policy=>{
+    const pool=createNativeResourcePool({maxBytes:128,policy}),resident=new Set();
+    const handles=sizes.map((_,i)=>pool.register("varied",()=>{resident.delete(i);return 0;},{priority:priorities[i],atomic:true,retainHistory:true}));
+    let misses=0,costNs=0;
+    for(const i of trace){
+      const c=handles[i];c.begin();if(!resident.has(i)){misses++;costNs+=costs[i];c.reserve(sizes[i]);resident.add(i);}
+      c.observe(costs[i]);c.end();
+    }
+    const stats=pool.stats();
+    assert.equal(stats.estimatedBytes,[...resident].reduce((n,i)=>n+sizes[i],0));
+    assert.ok(stats.estimatedBytes<=128);assert.equal(stats.pinnedBytes,0);
+    for(const c of handles)c.close();
+    return {misses,costNs,feedback:stats.feedback};
+  };
+  const auto=run("auto"),adaptive=run("adaptive"),lru=run("lru");
+  assert.equal(auto.feedback.samples,trace.length-4);
+  assert.equal(auto.feedback.resets,0);
+  for(const [name,result] of [["adaptive",adaptive],["lru",lru]]){
+    assert.equal(auto.feedback.alternatives[name].misses,result.misses-4);
+    assert.equal(auto.feedback.alternatives[name].estimatedMissNs,result.costNs-costs.slice(0,4).reduce((n,x)=>n+x,0));
+    assert.ok(auto.feedback.alternatives[name].residentBytes<=128);
+  }
+});
