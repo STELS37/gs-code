@@ -129,7 +129,15 @@ node src/cli.mjs native-tensor-compare examples/native-tensor-transformer.gs exa
 node scripts/benchmark-native-tensor-cpu.mjs 256 64 7
 ```
 
-The backend is selected separately from tensor semantics. This is a CPU execution foundation, not a complete LLM runtime or GPU/NPU implementation. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
+Matrix weights can be stored as FP16, BF16, groupwise INT8 or packed INT4 with an explicit conversion error report. Demanded right-hand matmuls consume the compact weights directly; other uses retain the decoded FP32 semantics. The calibration API selects the smallest tested representation within the declared output error budget, with FP32 as the fallback.
+
+```sh
+node src/cli.mjs native-tensor-pack examples/native-tensor-transformer.gs examples/native-tensor-input.json v int8 /tmp/gs-packed-input.json
+node src/cli.mjs native-tensor-compare examples/native-tensor-transformer.gs /tmp/gs-packed-input.json
+node scripts/benchmark-native-tensor-packed.mjs 1024 2048 1 7
+```
+
+The backend and weight storage are selected separately from tensor semantics. This is a CPU execution foundation, not a complete LLM runtime or GPU/NPU implementation. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
 
 ### Native programs
 

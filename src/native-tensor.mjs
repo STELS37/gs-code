@@ -7,6 +7,7 @@ import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "./native-e
 import {hashObject} from "./snapshot.mjs";
 import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend} from "./native-tensor-backend.mjs";
 import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
+import {resolveNativeTensorWeight,decodeNativeTensorWeights,packedNativeTensorMatmul} from "./native-tensor-packed.mjs";
 
 const schema="gs-code/native-tensor-v1",numericPolicy="f32-rne-ordered-no-fma-host-exp-v1";
 const owned=new WeakSet(),f=Math.fround;
@@ -170,8 +171,17 @@ function transferCandidate(nodes,id,args,uses,reuseBuffers,fusion){
   const frequencies=new Map();for(const arg of args)frequencies.set(arg,(frequencies.get(arg)??0)+1);
   return args.find(arg=>uses[arg]===frequencies.get(arg)&&sameShape(nodes[arg].shape,node.shape));
 }
+function directPackedInputs(model,plan,packed){
+  const nodes=model.graph.nodes,direct=new Set(packed.keys());
+  for(const o of plan.outputs)direct.delete(o.node);
+  for(const id of plan.order){
+    const node=nodes[id],fusion=plan.fusions.get(id),args=fusion?.args??node.args??[];
+    for(let i=0;i<args.length;i++)if(fusion||node.op!=="matmul"||i!==1)direct.delete(args[i]);
+  }
+  return direct;
+}
 function estimatePlan(model,plan,reuseBuffers){
-  const nodes=model.graph.nodes,uses=plan.uses.slice(),bytes=id=>product(nodes[id].shape)*4;
+  const nodes=model.graph.nodes,uses=plan.uses.slice(),bytes=id=>plan.directPacked?.has(id)?0:product(nodes[id].shape)*4;
   let live=0,peakLiveBytes=0,allocatedBytes=0;
   const allocate=n=>{live+=n;allocatedBytes+=n;peakLiveBytes=Math.max(peakLiveBytes,live);};
   for(const id of plan.order){
@@ -185,20 +195,24 @@ function estimatePlan(model,plan,reuseBuffers){
   return {peakLiveBytes,allocatedBytes};
 }
 const planCache=new WeakMap();
-function choosePlan(model,requested,reuseBuffers,fuseAttention){
+function choosePlan(model,requested,reuseBuffers,fuseAttention,packed){
   if(![true,false,"auto"].includes(fuseAttention))fail("invalid attention strategy");
   let cache=planCache.get(model);if(!cache){cache=new Map();planCache.set(model,cache);}
   const key=JSON.stringify([requested,reuseBuffers,fuseAttention]);
-  if(cache.has(key))return cache.get(key);
-  const plain=selectPlan(model,requested,false);plain.cost=estimatePlan(model,plain,reuseBuffers);
+  if(!packed?.size&&cache.has(key))return cache.get(key);
+  function prepare(plan){
+    if(packed?.size)plan.directPacked=directPackedInputs(model,plan,packed);
+    plan.cost=estimatePlan(model,plan,reuseBuffers);return plan;
+  }
+  const plain=prepare(selectPlan(model,requested,false));
   let selected=plain;
   if(fuseAttention!==false){
-    const fused=selectPlan(model,requested,true);fused.cost=estimatePlan(model,fused,reuseBuffers);
+    const fused=prepare(selectPlan(model,requested,true));
     // Prefer the fused schedule only if it does not increase peak residency
     // or total allocation, unless the caller explicitly requests streaming.
     if(fuseAttention===true||fused.cost.peakLiveBytes<=plain.cost.peakLiveBytes&&fused.cost.allocatedBytes<=plain.cost.allocatedBytes)selected=fused;
   }
-  cache.set(key,selected);return selected;
+  if(!packed?.size)cache.set(key,selected);return selected;
 }
 const special=Object.freeze({"NaN":NaN,"Infinity":Infinity,"+Infinity":Infinity,"-Infinity":-Infinity,"-0":-0});
 function decodeNumber(x){
@@ -316,19 +330,29 @@ function kernel(node,args,argShapes,out,hardware){
 // Ownership is per execution. No input mutation, stale activation cache or
 // hidden numerical reassociation. A buffer may transfer only at its last
 // use and only into an element-local or row-local operation of equal shape.
-export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto"}={}){
+export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto",directPackedWeights=reuseBuffers}={}){
   const model=compileNativeTensor(source),{nodes}=model.graph;
   if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))fail("expected named inputs");
   const declared=new Set(model.inputs.map(x=>x.name));
   for(const name of Object.keys(inputs))if(!declared.has(name))fail("unknown input "+name);
-  const plan=choosePlan(model,outputs??model.outputs.map(o=>o.name),reuseBuffers,fuseAttention);
+  const requested=outputs??model.outputs.map(o=>o.name),packed=new Map();
+  // Only demanded bindings are decoded or validated. Packing is explicit;
+  // the same f32 graph may be bound to dense or compact decoded values.
+  for(const id of choosePlan(model,requested,reuseBuffers,false).order){
+    const node=nodes[id];if(node.op!=="tensor-input"||!Object.hasOwn(inputs,node.name))continue;
+    const weight=resolveNativeTensorWeight(inputs[node.name]);
+    if(weight){if(!sameShape(weight.shape,node.shape))fail("packed input shape mismatch for "+node.name);packed.set(id,weight);}
+  }
+  const plan=choosePlan(model,requested,reuseBuffers,fuseAttention,directPackedWeights?packed:undefined),direct=plan.directPacked??new Set();
+  const uniqueWeights=new Set(packed.values());
+  const packedWeightBytes=[...uniqueWeights].reduce((s,w)=>s+w.storageBytes,0),denseEquivalentWeightBytes=[...uniqueWeights].reduce((s,w)=>s+w.denseBytes,0);
   let vectorProducts=0;
   if(backend==="auto")for(const id of plan.order){
     const node=nodes[id],fusion=plan.fusions.get(id);
     if(fusion){
       const [q,k,v]=fusion.args.map(a=>nodes[a].shape),[m,d]=q,[n]=k,dv=v[1];
       vectorProducts+=m*n*(d-d%4+dv-dv%4);
-    }else if(node.op==="matmul"){
+    }else if(node.op==="matmul"&&!direct.has(node.args[1])){
       const [m,n]=node.shape,k=nodes[node.args[0]].shape[1];
       vectorProducts+=m*k*(n-n%4);
     }
@@ -342,7 +366,7 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
   }else hardware=createTensorBackend(effective);
   const values=new Map(),uses=plan.uses.slice(),operations={};
   const buffer=(id,clear=false)=>layout?hardware.view(layout.offsets.get(id),product(nodes[id].shape),clear):new Float32Array(product(nodes[id].shape));
-  let allocatedBytes=0,liveBytes=0,peakLiveBytes=0,inPlaceReuses=0,kernelCalls=0,matmulScalarProducts=0,fusedAttention=0;
+  let allocatedBytes=0,liveBytes=0,peakLiveBytes=0,inPlaceReuses=0,kernelCalls=0,matmulScalarProducts=0,fusedAttention=0,packedMatmulCalls=0;
   const allocate=value=>{
     allocatedBytes+=value.byteLength;liveBytes+=value.byteLength;
     peakLiveBytes=Math.max(peakLiveBytes,liveBytes);return value;
@@ -351,7 +375,9 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
     const node=nodes[id],fusion=plan.fusions.get(id),args=fusion?.args??node.args??[];
     if(node.op==="tensor-input"){
       if(!Object.hasOwn(inputs,node.name))fail("missing input "+node.name);
-      values.set(id,allocate(inputValue(inputs[node.name],product(node.shape),node.name,buffer(id))));continue;
+      if(direct.has(id))values.set(id,packed.get(id));
+      else if(packed.has(id))values.set(id,allocate(decodeNativeTensorWeights(packed.get(id),buffer(id))));
+      else values.set(id,allocate(inputValue(inputs[node.name],product(node.shape),node.name,buffer(id))));continue;
     }
     const frequencies=new Map();for(const arg of args)frequencies.set(arg,(frequencies.get(arg)??0)+1);
     const transfer=transferCandidate(nodes,id,args,uses,reuseBuffers,fusion);
@@ -363,7 +389,10 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
       matmulScalarProducts+=streamAttention(data,shapes,out,allocate,a=>{liveBytes-=a.byteLength;},fusion.masked,hardware,scratch);
       fusedAttention++;operations.stream_attention=(operations.stream_attention??0)+1;
     }else{
-      kernel(node,data,shapes,out,hardware);
+      if(node.op==="matmul"&&direct.has(args[1])){
+        packedNativeTensorMatmul(data[1],data[0],out,node.shape[0],shapes[0][1],node.shape[1],hardware);
+        packedMatmulCalls++;
+      }else kernel(node,data,shapes,out,hardware);
       operations[node.op]=(operations[node.op]??0)+1;
       if(node.op==="matmul")matmulScalarProducts+=node.shape[0]*node.shape[1]*nodes[args[0]].shape[1];
     }
@@ -371,7 +400,7 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
     for(const [arg,count] of frequencies){
       uses[arg]-=count;
       if(uses[arg]===0){
-        if(arg!==transfer)liveBytes-=values.get(arg).byteLength;
+        if(arg!==transfer&&!direct.has(arg))liveBytes-=values.get(arg).byteLength;
         values.delete(arg);
       }
     }
@@ -380,13 +409,13 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
   const result=Object.fromEntries(plan.outputs.map(({name,node})=>[name,{type:"f32",shape:nodes[node].shape,data:Array.from(values.get(node),encodeNumber)}]));
   return {schema:"gs-code/native-tensor-execution-v1",semanticHash:model.semanticHash,outputs:result,
     metrics:{reachableNodes:plan.order.length,kernelCalls,operations,matmulScalarProducts,allocatedBytes,peakLiveBytes,inPlaceReuses,fusedAttention,
-      estimated:plan.cost,hardware:hardware.report(),accounting:"owned f32 tensor buffers only; excludes host heap, input/output JSON and allocator/GC overhead"}};
+      estimated:plan.cost,hardware:hardware.report(),...(packed.size?{packedWeights:{storageBytes:packedWeightBytes,denseEquivalentBytes:denseEquivalentWeightBytes,directInputs:direct.size,materializedInputs:packed.size-direct.size,matmulCalls:packedMatmulCalls,peakWorkingSetBytes:peakLiveBytes+packedWeightBytes,identities:[...uniqueWeights].map(w=>w.identity)}}:{}),accounting:"owned f32 tensor buffers only; excludes host heap, input/output JSON and allocator/GC overhead"}};
 }
 
 // Compare concrete execution, not a universal floating-point proof.
 export function compareNativeTensor(source,inputs,{outputs,fuseAttention="auto",backend="auto"}={}){
   const model=compileNativeTensor(source);
-  const baseline=runNativeTensor(model,inputs,{outputs,reuseBuffers:false,fuseAttention:false,backend:"js"});
+  const baseline=runNativeTensor(model,inputs,{outputs,reuseBuffers:false,fuseAttention:false,backend:"js",directPackedWeights:false});
   const candidate=runNativeTensor(model,inputs,{outputs,fuseAttention,backend});
   let elements=0,mismatches=0,firstMismatch;
   for(const [name,value] of Object.entries(baseline.outputs)){

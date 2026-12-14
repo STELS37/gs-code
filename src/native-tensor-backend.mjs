@@ -12,6 +12,14 @@ export function tensorCpuBuildId(){
   return createHash("sha256").update(readFileSync(tensorCpuSource)).update(JSON.stringify([process.platform,process.arch,tensorCpuFlags,"gs-cpu-v1"])).digest("hex");
 }
 const require=createRequire(import.meta.url);
+// Only backends created here may receive the private packed payload.
+const packedDispatch=new WeakMap();
+function sealBackend(api){packedDispatch.set(api,api.packedMatmul);return Object.freeze(api);}
+export function dispatchPackedTensorMatmul(backend,...args){
+  const execute=packedDispatch.get(backend);
+  if(!execute)throw new Error("GS invalid packed tensor backend");
+  return execute(...args);
+}
 const modes=Object.freeze({"cpu-scalar":0,"cpu-avx2":1,"cpu-avx512":2});
 export const tensorBackendNames=Object.freeze(["auto","js","wasm-simd",...Object.keys(modes)]);
 let inspected;
@@ -44,9 +52,11 @@ export function selectTensorExecutionBackend(request,{vectorProducts,arenaUpperB
 export function createTensorBackend(request="auto",{arenaBytes,requested=request}={}){
   if(request==="wasm-simd"){
     const arena=createNativeTensorSimdArena(arenaBytes);
-    return {view:arena.view,matmul(...args){arena.matmul(...args);return true;},
+    let packedReferenceCalls=0;
+    return sealBackend({view:arena.view,matmul(...args){arena.matmul(...args);return true;},
       scores(...args){arena.scores(...args);return true;},
-      report(){const metrics=arena.metrics();return {requested,availability:"available",...metrics,dispatch:{"wasm-simd":metrics.simdMatmulCalls+metrics.simdScoreCalls}};}};
+      packedMatmul(){packedReferenceCalls++;return false;},
+      report(){const metrics=arena.metrics();return {requested,availability:"available",...metrics,dispatch:{"wasm-simd":metrics.simdMatmulCalls+metrics.simdScoreCalls,...(packedReferenceCalls?{js:packedReferenceCalls}:{})},...(packedReferenceCalls?{packedReferenceCalls}:{})};}});
   }
   if(!tensorBackendNames.includes(request))throw new Error("GS unknown tensor backend "+request);
   const counts={};
@@ -65,7 +75,7 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
     return info.supported.includes("cpu-scalar")?"cpu-scalar":"js";
   }
   function use(mode){counts[mode]=(counts[mode]??0)+1;}
-  return {
+  return sealBackend({
     matmul(a,b,out,m,k,n){
       const mode=choose(m*k*n,n);use(mode);
       if(mode==="js")return false;
@@ -76,6 +86,11 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
       if(mode==="js")return false;
       addon.scores(q,k,row,d,n,count,scale,modes[mode]);return true;
     },
+    packedMatmul(a,data,scales,out,m,k,n,format,group){
+      const mode=choose(m*k*n,n);use(mode);
+      if(mode==="js")return false;
+      addon.packedMatmul(a,data,scales,out,m,k,n,["fp16","bf16","int8","int4"].indexOf(format),group,modes[mode]);return true;
+    },
     report(){return {requested:request,availability:info.status,dispatch:{...counts},...(info.buildId?{buildId:info.buildId}:{})};}
-  };
+  });
 }

@@ -20,7 +20,9 @@ const routes=[
   {id:"tensor",goal:"Execute and optimize native tensor graphs for AI workloads",start:["--native-tensor","examples/native-tensor-transformer.gs"],workflow:[
     {tool:"gs_tensor_describe",purpose:"Discover the canonical tensor graph, inferred shapes and selected execution plan"},
     {tool:"gs_tensor_run",purpose:"Evaluate explicit inputs with the reference or fused CPU plan"},
-    {tool:"gs_tensor_compare",purpose:"Compare exact concrete outputs and logical working-buffer cost"}
+    {tool:"gs_tensor_compare",purpose:"Compare exact concrete outputs and logical working-buffer cost"},
+    {tool:"gs_tensor_pack",purpose:"Explicitly convert a matrix binding to compact FP16, BF16, INT8 or INT4 storage and measure its conversion error"},
+    {tool:"gs_tensor_calibrate",purpose:"Select the smallest representation that meets declared output error budgets on supplied calibration cases"}
   ],docs:"docs/ARCHITECTURE.md#native-tensor-computation"},
   {id:"state",goal:"Build transactional stateful applications",start:["--native-state","examples/native-ledger-state.gs","--state-store","<directory-or-database>"],workflow:[
     {tool:"gs_state_describe",purpose:"Discover the typed state, operation effects and proof coverage"},
@@ -66,6 +68,7 @@ const portability={
   physicalModelFormat:"gs-code/native-physical-v1",
   indexedPhysicalModelFormat:"gs-code/native-physical-v2",
   tensorModelFormat:"gs-code/native-tensor-v1",
+  tensorWeightFormat:"gs-code/native-packed-weights-v1",
   exchange:"Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
   currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",

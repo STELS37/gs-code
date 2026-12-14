@@ -170,14 +170,14 @@ export function planNativeTensorSimdArena(nodes,plan,reuseBuffers,selectTransfer
   const bytes=id=>nodes[id].shape.reduce((a,b)=>a*b,1)*4;
   for(const id of plan.order){
     const node=nodes[id],fusion=plan.fusions.get(id),args=fusion?.args??node.args??[];
-    if(node.op==="tensor-input"){offsets.set(id,allocator.allocate(bytes(id)));continue;}
+    if(node.op==="tensor-input"){if(!plan.directPacked?.has(id))offsets.set(id,allocator.allocate(bytes(id)));continue;}
     const transfer=selectTransfer(nodes,id,args,uses,reuseBuffers,fusion);
     offsets.set(id,transfer===undefined?allocator.allocate(bytes(id)):offsets.get(transfer));
     if(fusion){
       const n=nodes[args[1]].shape[0]*4,offset=allocator.allocate(n);
       scratch.set(id,offset);allocator.release(offset,n);
     }
-    for(const arg of args)if(--uses[arg]===0&&arg!==transfer)allocator.release(offsets.get(arg),bytes(arg));
+    for(const arg of args)if(--uses[arg]===0&&arg!==transfer&&!plan.directPacked?.has(arg))allocator.release(offsets.get(arg),bytes(arg));
   }
   return {byteLength:allocator.byteLength,offsets,scratch};
 }

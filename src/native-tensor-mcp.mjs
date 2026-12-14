@@ -6,8 +6,13 @@ import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
 import {compileNativeTensor,describeNativeTensor,runNativeTensor,compareNativeTensor,serializeNativeTensorResult} from "./native-tensor.mjs";
 import {tensorBackendNames} from "./native-tensor-backend.mjs";
+import {packNativeTensorWeights,exportNativeTensorWeights,packedTensorFormats} from "./native-tensor-packed.mjs";
+import {calibrateNativeTensorWeights} from "./native-tensor-calibration.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
-const bindings=z.record(z.string(),z.array(z.union([z.number(),z.enum(["NaN","Infinity","+Infinity","-Infinity","-0"])])));
+const dense=z.array(z.union([z.number(),z.enum(["NaN","Infinity","+Infinity","-Infinity","-0"])]));
+const packed=z.strictObject({schema:z.literal("gs-code/native-packed-weights-v1"),shape:z.tuple([z.number().int().positive(),z.number().int().positive()]),format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),data:z.string(),scales:z.string(),identity:z.string()});
+const bindings=z.record(z.string(),z.union([dense,packed]));
+const budget=z.strictObject({maxAbsoluteError:z.number().nonnegative().optional(),rmse:z.number().nonnegative().optional(),relativeL2Error:z.number().nonnegative().optional(),changed:z.number().int().nonnegative().optional(),signedZeroChanges:z.number().int().nonnegative().optional()});
 export function createNativeTensorMcpServer(input,{research}={}){
   const model=compileNativeTensor(input);
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-tensor",version,mode:"tensor",
@@ -18,6 +23,16 @@ export function createNativeTensorMcpServer(input,{research}={}){
     return serializeNativeTensorResult(runNativeTensor(model,bindings,{reuseBuffers:!baseline,outputs,backend:baseline?"js":backend}));
   });
   register("gs_tensor_compare","Compare reference JS and optimized hardware execution including logical working memory.",{bindings,outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional()},({bindings,outputs,backend})=>compareNativeTensor(model,bindings,{outputs,backend}));
+  register("gs_tensor_pack","Explicitly convert a rank-two input into compact weights with measured error.",{binding:z.string(),weights:dense,format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),budget:budget.optional()},({binding,weights,...options})=>{
+    const input=model.inputs.find(i=>i.name===binding);
+    if(!input)throw new Error("Unknown weight input "+binding);
+    const w=packNativeTensorWeights(weights,{shape:input.shape,...options});
+    return {binding,weights:w,packed:exportNativeTensorWeights(w)};
+  });
+  register("gs_tensor_calibrate","Select the smallest weight representation satisfying explicit output error budgets across supplied cases.",{binding:z.string(),weights:dense,cases:z.array(bindings),candidates:z.array(z.strictObject({format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional()})).optional(),weightBudget:budget.optional(),outputBudget:budget,outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional()},args=>{
+    const {packed,...report}=calibrateNativeTensorWeights(model,args);
+    return {...report,...(packed?{packed:exportNativeTensorWeights(packed)}:{})};
+  });
   if(research)registerEvolutionTools(register,research);
   return finish({research});
 }
