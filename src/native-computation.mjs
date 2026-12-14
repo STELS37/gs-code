@@ -18,7 +18,12 @@ const forwards=fn=>fn.body.op==="call"&&fn.body.args.length===fn.parameters.leng
 // Z/(2^32) at one fixed point. Other operations deliberately lose information:
 // commutative mixing also covers reversed comparisons and renamed callees.
 // Collisions go to the full typed normal form, including the whole call DAG.
+const projections=new WeakMap();
 function projection(e){
+  if(projections.has(e))return projections.get(e);
+  const value=project(e);projections.set(e,value);return value;
+}
+function project(e){
   if(e.op==="var")return 3;
   if(e.op==="literal"){
     if(e.type!=="int")return e.type==="bool"?Number(e.value):e.value.length;

@@ -2,7 +2,7 @@
 // Function signatures and clause positions are stable in the current edit API.
 // Concurrent replacement of the same semantic region is reported, not guessed.
 import {hashObject} from "./snapshot.mjs";
-import {validateNativeProgram} from "./native-language.mjs";
+import {validateNativeProgram,nativeNodeIdentity} from "./native-language.mjs";
 
 const same=(a,b)=>a===b||hashObject(a)===hashObject(b);
 const shape=e=>{const {args,...fields}=e;return {...fields,arity:args?.length??null};};
@@ -14,8 +14,10 @@ export function mergeNativePrograms(base,current,candidate){
   current=validateNativeProgram(current);
   candidate=validateNativeProgram(candidate);
   const conflicts=[];
+  const equalExpression=(a,b)=>a===b||nativeNodeIdentity(base,a)===nativeNodeIdentity(base,b);
   function conflict(target,b,c,p){
-    conflicts.push({target,base:hashObject(b),current:hashObject(c),candidate:hashObject(p)});
+    const identity=target.section==="program"?hashObject:e=>nativeNodeIdentity(base,e);
+    conflicts.push({target,base:identity(b),current:identity(c),candidate:identity(p)});
     return c;
   }
   if(!same(base.functions.map(signature),current.functions.map(signature))||
@@ -24,8 +26,8 @@ export function mergeNativePrograms(base,current,candidate){
     return {status:"conflict",conflicts};
   }
   function mergeExpression(b,c,p,target){
-    if(same(c,p)||same(b,p))return c;
-    if(same(b,c))return p;
+    if(equalExpression(c,p)||equalExpression(b,p))return c;
+    if(equalExpression(b,c))return p;
     // A parent replacement may change the meaning of descendants; never
     // splice a concurrent child edit into a differently shaped expression.
     if(!Array.isArray(b.args)||!same(shape(b),shape(c))||!same(shape(b),shape(p)))
@@ -45,5 +47,5 @@ export function mergeNativePrograms(base,current,candidate){
       ensures:b.ensures.map((e,j)=>mergeExpression(e,c.ensures[j],p.ensures[j],{...target,section:"ensures",clause:j}))};
   });
   if(conflicts.length)return {status:"conflict",conflicts};
-  return {status:"merged",program:validateNativeProgram({schema:base.schema,functions})};
+  return {status:"merged",program:validateNativeProgram({schema:base.schema,functions},{prior:current})};
 }

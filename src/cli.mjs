@@ -1,7 +1,7 @@
 import {nativeValueType,encodeNativeValue} from "./native-values.mjs";
 import {readFileSync} from "node:fs";
 const [command,input,...args]=process.argv.slice(2);
-const usage="Usage: gs-code native-relations-ir <model.gs-or-json> | native-relations-init <model.gs-or-json> <directory> <initial.json> | native-relations-checkpoint <model.gs-or-json> <directory> | native-app-init <model.gs-or-json> <database> <state.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-app-serve <model.gs-or-json> <database> <port> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-check <model.gs-or-json> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-run <model.gs-or-json> <state.json> <operation> <arguments.json> | native-state-init <model.gs-or-json> <directory-or-database> <state.json> | native-state-migrate <model.gs-or-json> <source-store> <destination-directory> | native-state-checkpoint <model.gs-or-json> <directory> | native-state-status <model.gs-or-json> <database> | native-state-preview <model.gs-or-json> <database> <request.json> | native-state-apply <model.gs-or-json> <database> <request.json> | native-store-init <directory-or-database> <source.gs> | native-store-migrate <source-store> <destination-directory> | native-store-export <database> [revision] | native-store-stats <database> | native-ir <source.gs> | native-certificate <source.gs> <function> | native-certificate-check <source.gs> <function> <certificate.json> | native-relation-certificate-check <before.gs> <after.gs> <bundle.json> | native-render <program.json> | native-machine <source.gs> <function> [--proof-cache private-directory] | native-emit-x86 <source.gs> <function> [--proof-cache private-directory] | native-machine-check <source.gs> <function> <raw.bin> <32|64> <signed|unsigned> [--proof-cache private-directory] | native-emit-js <source.gs> [other.gs ...] | native-optimization <source.gs> [other.gs ...] | native-check-ir <program.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-check <source.gs> [--proof-cache private-directory] [--solver auto|native|z3] | native-run <source.gs> <function> <arguments.json> | providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | test-catalog <snapshot.json> <coverage.json> | test-plan <before.json> <after.json> <catalog.json> [baseline-catalog.json] | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
+const usage="Usage: gs-code native-relations-ir <model.gs-or-json> | native-relations-init <model.gs-or-json> <directory> <initial.json> | native-relations-checkpoint <model.gs-or-json> <directory> | native-app-init <model.gs-or-json> <database> <state.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-app-serve <model.gs-or-json> <database> <port> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-check <model.gs-or-json> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-run <model.gs-or-json> <state.json> <operation> <arguments.json> | native-state-init <model.gs-or-json> <directory-or-database> <state.json> | native-state-migrate <model.gs-or-json> <source-store> <destination-directory> | native-state-checkpoint <model.gs-or-json> <directory> | native-state-status <model.gs-or-json> <database> | native-state-preview <model.gs-or-json> <database> <request.json> | native-state-apply <model.gs-or-json> <database> <request.json> | native-store-init <directory-or-database> <source.gs-or-json> [--graph|--ir] | native-store-migrate <source-store> <destination-directory> | native-store-export <database> [revision] | native-store-stats <database> | native-ir <source.gs> [--graph] | native-certificate <source.gs> <function> | native-certificate-check <source.gs> <function> <certificate.json> | native-relation-certificate-check <before.gs> <after.gs> <bundle.json> | native-render <program.json> | native-machine <source.gs> <function> [--proof-cache private-directory] | native-emit-x86 <source.gs> <function> [--proof-cache private-directory] | native-machine-check <source.gs> <function> <raw.bin> <32|64> <signed|unsigned> [--proof-cache private-directory] | native-emit-js <source.gs> [other.gs ...] | native-optimization <source.gs> [other.gs ...] | native-check-ir <program.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-check <source.gs> [--proof-cache private-directory] [--solver auto|native|z3] | native-run <source.gs> <function> <arguments.json> | providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | test-catalog <snapshot.json> <coverage.json> | test-plan <before.json> <after.json> <catalog.json> [baseline-catalog.json] | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
 try {
   if(command==="--help"||command==="help"){console.log(usage+"\n       evolution <store> <operation> (see evolution --help)");process.exit(0);}
   if(command==="evolution"){
@@ -74,24 +74,29 @@ try {
   } else if(command==="native-store-migrate"&&args.length===1){
     const {migrateNativeStore}=await import("./native-store.mjs");
     result=migrateNativeStore(input,args[0]);
-  } else if((command==="native-store-init"&&args.length===1)||(command==="native-store-export"&&args.length<=1)||(command==="native-store-stats"&&args.length===0)){
+  } else if((command==="native-store-init"&&(args.length===1||args.length===2&&["--graph","--ir"].includes(args[1])))||(command==="native-store-export"&&args.length<=1)||(command==="native-store-stats"&&args.length===0)){
     const {openNativeStore}=await import("./native-store.mjs");
     const store=openNativeStore(input);
     try{
       if(command==="native-store-init"){
-        const {compileNative}=await import("./native-language.mjs");
-        result=store.initialize(compileNative(readFileSync(args[0],"utf8")));
+        const {compileNative,validateNativeProgram}=await import("./native-language.mjs");
+        const {nativeGraphSchema}=await import("./native-program-codec.mjs");
+        result=store.initialize(args[1]==="--ir"?validateNativeProgram(json(args[0])):
+          compileNative(readFileSync(args[0],"utf8"),args[1]==="--graph"?{schema:nativeGraphSchema}:undefined));
       }else if(command==="native-store-stats")result=store.stats();
       else{
         if(args.length&&(!/^\d+$/.test(args[0])||!Number.isSafeInteger(Number(args[0]))))throw new Error("Invalid native revision");
         const selected=args.length?store.checkout(Number(args[0])):store.head();
         if(!selected)throw new Error("Native store not initialized");
-        result=selected.program;
+        const {nativeGraphSchema,exportNativeProgramGraph}=await import("./native-program-codec.mjs");
+        result=selected.program.schema===nativeGraphSchema?exportNativeProgramGraph(selected.program):selected.program;
       }
     }finally{store.close();}
-  } else if(command==="native-ir"&&args.length===0){
+  } else if(command==="native-ir"&&(args.length===0||args.length===1&&args[0]==="--graph")){
     const {compileNative}=await import("./native-language.mjs");
-    result=compileNative(readFileSync(input,"utf8"));
+    const {nativeGraphSchema,exportNativeProgramGraph}=await import("./native-program-codec.mjs");
+    const program=compileNative(readFileSync(input,"utf8"),args.length?{schema:nativeGraphSchema}:undefined);
+    result=args.length?exportNativeProgramGraph(program):program;
   } else if(command==="native-render"&&args.length===0){
     const {renderNativeSource}=await import("./native-source.mjs");
     result=renderNativeSource(json(input));raw=true;

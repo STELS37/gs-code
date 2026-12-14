@@ -13,7 +13,7 @@ const record=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&
 // Postorder over object identities, not over occurrences in the expanded tree.
 // The callback receives already mapped children and may return any value.
 export function mapNativeExpressionGraph(roots,visit,reuse){
-  const values=new Map();
+  const values=new Map(),active=new Set();
   for(const root of roots){
     const stack=[[root,false]];
     while(stack.length){
@@ -22,8 +22,10 @@ export function mapNativeExpressionGraph(roots,visit,reuse){
       if(reuse?.(node)){values.set(node,node);continue;}
       if(ready){
         values.set(node,visit(node,node.args?.map(child=>values.get(child))));
-        continue;
+        active.delete(node);continue;
       }
+      if(active.has(node))throw new Error("GS expression graph cycle");
+      active.add(node);
       stack.push([node,true]);
       for(let i=(node.args?.length??0)-1;i>=0;i--)
         if(!values.has(node.args[i]))stack.push([node.args[i],false]);
@@ -65,6 +67,35 @@ export function shareNativeExpressionRoots(roots,{occurrences=false}={}){
     return intern(node,args);
   },reuse);
 }
+const objectHashes=new WeakMap();
+export function nativeExpressionObject(node,children){
+  const {args,...fields}=node;
+  return {kind:"expression",...fields,...(children===undefined?{}:{children})};
+}
+// Hash unique vertices, not paths. Cache exclusively on immutable interned
+// nodes; external objects can never supply their own validation provenance.
+export function nativeExpressionObjectHash(root){
+  const local=new WeakMap(),active=new Set(),stack=[[root,false]];
+  const get=node=>local.get(node)??objectHashes.get(node);
+  while(stack.length){
+    const [node,ready]=stack.pop();
+    if(get(node)!==undefined)continue;
+    if(!node||typeof node!=="object"||Array.isArray(node))invalid();
+    if(ready){
+      const hash=hashObject(nativeExpressionObject(node,node.args?.map(get)));
+      local.set(node,hash);
+      if(identities.has(node))objectHashes.set(node,hash);
+      active.delete(node);
+      continue;
+    }
+    if(active.has(node))throw new Error("GS expression graph cycle");
+    active.add(node);stack.push([node,true]);
+    for(let i=(node.args?.length??0)-1;i>=0;i--)if(get(node.args[i])===undefined)
+      stack.push([node.args[i],false]);
+  }
+  return get(root);
+}
+
 export function nativeExpressionReferenceStats(roots){
   const counts=new Map();
   const totals=mapNativeExpressionGraph(roots,(node,args)=>{
@@ -118,36 +149,49 @@ export function shareEncodedNativeExpressionGraph(graph){
   return graph.roots.map(id=>nodes[id]);
 }
 
-// Validate a flat external graph one node at a time using the same typed
-// operator frontend. References must point backwards, so no cycles or
-// recursively expanded untrusted expressions can enter the compiler.
-export function decodeNativeExpressionGraph(graph,bindings){
-  if(!record(graph,["schema","nodes","roots"])||graph.schema!==schema||
+// Decode references and shape once. Read-only goals then validate each
+// operator locally; program edits instead validate the entire function in
+// its real signature and call environment.
+export function isNativeExpressionGraph(input){return input?.schema===schema;}
+function readExpressionGraph(graph,visit){
+  if(!record(graph,["schema","nodes","roots"])||!isNativeExpressionGraph(graph)||
     !Array.isArray(graph.nodes)||!Array.isArray(graph.roots)||!graph.roots.length)invalid();
   const nodes=[];
   const ref=(id,limit)=>Number.isSafeInteger(id)&&id>=0&&id<limit;
   for(const n of graph.nodes){
     if(!n||typeof n!=="object"||Array.isArray(n))invalid();
     if(Object.hasOwn(n,"args")){
-      if(!record(n,["op","type","args"])||!Array.isArray(n.args)||
-        !n.args.every(id=>ref(id,nodes.length)))invalid();
-      const args=n.args.map(id=>nodes[id]);
-      const local=new Map(args.map((a,i)=>["$"+i,a.type]));
-      const validated=validateNativeExpression({...n,args:args.map((a,i)=>({op:"var",type:a.type,name:"$"+i}))},local);
-      nodes.push(intern(validated,args));
+      if(!record(n,isNativeInvocation(n)?["op","type","callee","args"]:["op","type","args"])||
+        !Array.isArray(n.args)||!n.args.every(id=>ref(id,nodes.length)))invalid();
+      nodes.push(visit({...n,args:n.args.map(id=>nodes[id])}));
     }else{
       if(!record(n,n.op==="literal"?["op","type","value"]:["op","type","name"])||
         !["literal","var"].includes(n.op))invalid();
-      nodes.push(validateNativeExpression(n,bindings));
+      nodes.push(visit({...n}));
     }
   }
   if(!graph.roots.every(id=>ref(id,nodes.length)))invalid();
   return graph.roots.map(id=>nodes[id]);
 }
+export function unpackNativeExpressionGraph(graph){return readExpressionGraph(graph,n=>n);}
+export function decodeNativeExpressionGraph(graph,bindings){
+  return readExpressionGraph(graph,n=>{
+    if(isNativeInvocation(n))throw new Error("GS function calls in contracts are not implemented in this fragment");
+    if(!n.args)return validateNativeExpression(n,bindings);
+    const local=new Map(n.args.map((a,i)=>["$"+i,a.type]));
+    const validated=validateNativeExpression({...n,args:n.args.map((a,i)=>({op:"var",type:a.type,name:"$"+i}))},local);
+    return intern(validated,n.args);
+  });
+}
+export function nativeExpressionTransport(node){
+  const graph=encodeNativeExpressionGraph([node]);
+  const stats=nativeExpressionGraphStats(graph);
+  return stats.expandedBytes>2*stats.graphBytes?graph:node;
+}
 
 // Demand-driven and memoized for the current immutable binding environment.
 // The canonical evaluator still owns all operators and lazy branch semantics.
-export function evaluateNativeGraph(roots,env,functions=new Map(),calls=new Map()){
+function graphEvaluator(env,functions,calls){
   const values=new Map();
   const resolve=node=>{
     if(!values.has(node))throw new Error("GS missing evaluated graph child");
@@ -155,7 +199,7 @@ export function evaluateNativeGraph(roots,env,functions=new Map(),calls=new Map(
   };
   // Demand stack, not recursive expansion. Only the selected conditional
   // branch and necessary short-circuit operand become live dependencies.
-  for(const root of roots){
+  return root=>{
     const stack=[{node:root,next:0}];
     while(stack.length){
       const frame=stack.at(-1),{node}=frame,args=node.args??[];
@@ -174,6 +218,12 @@ export function evaluateNativeGraph(roots,env,functions=new Map(),calls=new Map(
       values.set(node,evaluateNative(node,env,functions,calls,resolve));
       stack.pop();
     }
-  }
-  return roots.map(resolve);
+    return resolve(root);
+  };
+}
+export function evaluateNativeGraph(roots,env,functions=new Map(),calls=new Map()){
+  return roots.map(graphEvaluator(env,functions,calls));
+}
+export function everyNativeGraph(roots,env,functions=new Map(),calls=new Map()){
+  return roots.every(graphEvaluator(env,functions,calls));
 }

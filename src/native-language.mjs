@@ -1,11 +1,12 @@
 // Native GS Code v0: compact typed, pure expression functions.
 // The compiler emits position-independent semantic IR; int is mathematical BigInt.
 import {createHash} from "node:crypto";
-import {canonical} from "./snapshot.mjs";
+import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,nativeEqual,encodeNativeValue} from "./native-values.mjs";
 import {lexNative} from "./native-lexer.mjs";
-import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,mapNativeExpressionGraph} from "./native-expression-graph.mjs";
+import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,everyNativeGraph,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {nativeGraphSchema,nativeFunctionObject,nativeFunctionIndex,nativeProgramRoot,isNativeProgramGraph,importNativeProgramGraph} from "./native-program-codec.mjs";
 
 const reserved=new Set(["fn","int","bool","text","requires","ensures","true","false","result",...Object.keys(nativePrimitives),...Object.keys(iterationPrimitives)]);
 const binary={
@@ -165,7 +166,8 @@ export function nativeExactGoalResults(e){
   }
   return out;
 }
-export function compileNative(source){
+export function compileNative(source,{schema:version=schema}={}){
+  if(version!==schema&&version!==nativeGraphSchema)fail("unknown native program schema");
   const {peek,take,match,need,ident,type,expr,signatures,reset,position}=nativeParser(source);
   // Discover signatures before parsing bodies so declaration order is irrelevant.
   while(peek()!==""){
@@ -200,9 +202,9 @@ export function compileNative(source){
     }
     need("=");const body=expr(env,0,0,true);need(";");
     if(body.type!==resultType)fail("body type differs from result type of "+name);
-    functions.push(canonicalFunction({name,parameters,resultType,requires,ensures,body}));
+    functions.push(canonicalFunction({name,parameters,resultType,requires,ensures,body},version));
   }
-  return finalizeNative(functions);
+  return finalizeNative(functions,undefined,version);
 }
 // State declarations are another frontend of the same expression parser.
 export function parseNativeStateSource(source,{withViews=false}={}){
@@ -398,26 +400,31 @@ function functionFragments(fn){
   parts.push('],"resultType":'+JSON.stringify(fn.resultType));
   return parts;
 }
-function canonicalFunction(fn){
+function canonicalFunction(fn,version=schema){
   const roots=shareNativeExpressionRoots([fn.body,...fn.requires,...fn.ensures],{occurrences:true});
   for(const root of roots)registerExpression(root);
   const body=roots[0],requires=roots.slice(1,1+fn.requires.length),ensures=roots.slice(1+fn.requires.length);
   const value={...fn,body,requires,ensures};
+  if(version===nativeGraphSchema){
+    const result={...value,semanticHash:hashObject(nativeFunctionObject(value,{graph:true}))};
+    registerFunction(result,undefined,version);
+    return result;
+  }
   const fragments=functionFragments(value),digest=createHash("sha256");
   for(const part of fragments)digest.update(part);
   const result={...value,semanticHash:digest.update("}").digest("hex")};
-  registerFunction(result,fragments);
+  registerFunction(result,fragments,version);
   return result;
 }
-function registerFunction(fn,fragments){
+function registerFunction(fn,fragments,version=schema){
   let info=functionInfo.get(fn);
   if(info)return info;
   const calls=new Map();
   for(const e of [fn.body,...fn.requires,...fn.ensures])
     for(const [name,signature] of registerExpression(e).calls)calls.set(name,signature);
   freezeTree(fn);
-  info={calls,fragments:Object.freeze([...(fragments??functionFragments(fn)),
-    ',"semanticHash":'+JSON.stringify(fn.semanticHash)+'}'])};
+  info={calls,version,...(version===nativeGraphSchema?{}:{fragments:Object.freeze([...(fragments??functionFragments(fn)),
+    ',"semanticHash":'+JSON.stringify(fn.semanticHash)+'}'])})};
   functionInfo.set(fn,info);
   return info;
 }
@@ -456,11 +463,11 @@ function matchingCalls(info,signatures){
   }
   return true;
 }
-function finalizeNative(functions,stats={mode:"source",functionsValidated:functions.length,functionsReused:0,expressionsValidated:null,expressionSubtreesReused:0}){
+function finalizeNative(functions,stats={mode:"source",functionsValidated:functions.length,functionsReused:0,expressionsValidated:null,expressionSubtreesReused:0},version=schema,prior){
   if(!functions.length)fail("expected at least one function");
   // The graph walk uses validated call summaries, not every unchanged AST.
   const byName=new Map(functions.map(f=>[f.name,f])),visiting=new Set(),total=new Map();
-  for(const f of functions)registerFunction(f);
+  for(const f of functions)registerFunction(f,undefined,version);
   function visit(name){
     if(total.has(name))return total.get(name);
     if(visiting.has(name))fail("recursive function dependency not implemented: "+name);
@@ -474,17 +481,25 @@ function finalizeNative(functions,stats={mode:"source",functionsValidated:functi
     return yes;
   }
   for(const f of functions)visit(f.name);
-  // Stream the identical canonical v0 hash from cached canonical function
-  // encodings. No compatibility break for existing program fingerprints.
-  const digest=createHash("sha256");
-  digest.update('{"functions":[');
-  for(let i=0;i<functions.length;i++){
-    if(i)digest.update(",");
-    for(const part of functionInfo.get(functions[i]).fragments)digest.update(part);
+  let semanticHash,index;
+  if(version===nativeGraphSchema){
+    const refs=functions.map(f=>f.semanticHash);
+    index=nativeFunctionIndex(refs,programInfo.get(prior)?.index);
+    semanticHash=hashObject(nativeProgramRoot(version,refs,index));
+    stats={...stats,indexNodesRehashed:index.rehashed,indexNodesReused:index.reused};
+  }else{
+    // Stream the identical historical v0 canonical byte fingerprint.
+    const digest=createHash("sha256");
+    digest.update('{"functions":[');
+    for(let i=0;i<functions.length;i++){
+      if(i)digest.update(",");
+      for(const part of functionInfo.get(functions[i]).fragments)digest.update(part);
+    }
+    digest.update('],"schema":'+JSON.stringify(schema)+'}');
+    semanticHash=digest.digest("hex");
   }
-  digest.update('],"schema":'+JSON.stringify(schema)+'}');
-  const program=Object.freeze({schema,functions:Object.freeze(functions),semanticHash:digest.digest("hex")});
-  programInfo.set(program,{stats:Object.freeze({...stats}),total});
+  const program=Object.freeze({schema:version,functions:Object.freeze(functions),semanticHash});
+  programInfo.set(program,{stats:Object.freeze({...stats}),total,index});
   return program;
 }
 
@@ -557,10 +572,24 @@ export function validateNativeExpression(expression,bindings,resultType){
   registerExpression(typed);
   return typed;
 }
-export function validateNativeProgram(input){
+export function nativeProgramIdentityIndex(program){
+  const index=programInfo.get(program)?.index;
+  if(!index)fail("expected canonical graph-native program");
+  return index;
+}
+export function nativeNodeIdentity(program,node){
+  return program.schema===nativeGraphSchema?nativeExpressionObjectHash(node):hashObject(node);
+}
+export function upgradeNativeProgram(input){
+  const program=validateNativeProgram(input);
+  if(program.schema===nativeGraphSchema)return program;
+  return validateNativeProgram({schema:nativeGraphSchema,functions:program.functions.map(({semanticHash,...fn})=>fn)});
+}
+export function validateNativeProgram(input,{prior}={}){
   if(isCanonicalNativeProgram(input))return input;
+  if(isNativeProgramGraph(input))return importNativeProgramGraph(input);
   shape(input,["schema","functions"],["semanticHash"]);
-  if(input.schema!=="gs-code/native-v0"||!Array.isArray(input.functions))fail("invalid native IR program");
+  if((input.schema!==schema&&input.schema!==nativeGraphSchema)||!Array.isArray(input.functions))fail("invalid native IR program");
   const signatures=new Map();
   for(const f of input.functions){
     shape(f,["name","parameters","resultType","requires","ensures","body"],["semanticHash"]);
@@ -579,7 +608,7 @@ export function validateNativeProgram(input){
   const validated=new WeakMap();
   const functions=input.functions.map(f=>{
     const info=functionInfo.get(f);
-    if(info&&matchingCalls(info,signatures)){stats.functionsReused++;return f;}
+    if(info?.version===input.schema&&matchingCalls(info,signatures)){stats.functionsReused++;return f;}
     stats.functionsValidated++;
     const parameters=f.parameters.map(({name,type})=>({name,type}));
     const env=new Map(parameters.map(({name,type})=>[name,type]));
@@ -590,9 +619,9 @@ export function validateNativeProgram(input){
     const body=checkExpression(f.body,env,signatures,true,stats,0,validated);
     if(body.type!==f.resultType)fail("body type differs from result type of "+f.name);
     const fn={name:f.name,parameters,resultType:f.resultType,requires,ensures,body};
-    const result=canonicalFunction(fn);matchHash(f,result);return result;
+    const result=canonicalFunction(fn,input.schema);matchHash(f,result);return result;
   });
-  const program=finalizeNative(functions,stats);matchHash(input,program);return program;
+  const program=finalizeNative(functions,stats,input.schema,prior);matchHash(input,program);return program;
 }
 
 export class NativePreconditionError extends Error {
@@ -621,8 +650,14 @@ function sharedBody(fn){
   bodyPlans.set(fn,plan);
   return plan;
 }
+function evaluateNativePreconditions(fn,env,functions,memo=new Map()){
+  return functionInfo.get(fn)?.version===nativeGraphSchema||fn.schema==="gs-code/native-execution-graph-v1"?
+    everyNativeGraph(fn.requires,env,functions,memo):fn.requires.every(e=>evaluateNative(e,env,functions,memo));
+}
 export function evaluateNativeFunctionBody(fn,env,functions,memo=new Map()){
   // Only validated immutable declarations may retain an execution plan.
+  if(fn.schema==="gs-code/native-execution-graph-v1")
+    return evaluateNativeGraph([fn.body],env,functions,memo)[0];
   let root=bodyPlans.get(fn);
   if(root===undefined)root=functionInfo.has(fn)?sharedBody(fn):null;
   return root?evaluateNativeGraph([root],env,functions,memo)[0]:evaluateNative(fn.body,env,functions,memo);
@@ -636,7 +671,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     const values=e.args.map(childEvaluator??(a=>evaluateNative(a,env,functions,memo)));
     const invoke=(...args)=>{
       const local=new Map(fn.parameters.map(({name},i)=>[name,args[i]]));
-      if(!fn.requires.every(r=>evaluateNative(r,local,functions,memo)))
+      if(!evaluateNativePreconditions(fn,local,functions,memo))
         throw new NativePreconditionError(e.callee,local);
       return evaluateNativeFunctionBody(fn,local,functions,memo);
     };
@@ -699,6 +734,6 @@ function executeNative(program,name,args){
   const fn=functions.get(name);
   if(!fn)fail("unknown function "+name);
   const env=nativeArguments(fn,args);
-  if(!fn.requires.every(e=>evaluateNative(e,env)))fail("precondition failed for "+name);
+  if(!evaluateNativePreconditions(fn,env,functions))fail("precondition failed for "+name);
   return evaluateNativeFunctionBody(fn,env,functions);
 }

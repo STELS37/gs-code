@@ -1,11 +1,58 @@
 // Compare resident immutable IR editing with cold validation of equivalent IR.
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
-import {compileNative,nativeValidationStats,nativeProgramGraphStats,evaluateNative,evaluateNativeFunctionBody} from "../src/native-language.mjs";
-import {encodeProgramObjects,decodeProgramObjects} from "../src/native-program-codec.mjs";
+import {compileNative,validateNativeProgram,nativeValidationStats,nativeProgramGraphStats,runNativeProgram,evaluateNative,evaluateNativeFunctionBody} from "../src/native-language.mjs";
+import {encodeProgramObjects,decodeProgramObjects,nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
 const shared=process.argv.find(arg=>arg.startsWith("--shared-expressions="));
-if(shared!==undefined){
+const graph=process.argv.find(arg=>arg.startsWith("--graph-functions="));
+if(graph!==undefined){
+  const count=Number(graph.split("=")[1]),depth=Number(process.argv.find(a=>a.startsWith("--depth="))?.split("=")[1]??80);
+  const rounds=Number(process.argv.find(a=>a.startsWith("--rounds="))?.split("=")[1]??9);
+  if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(depth)||depth<1||!Number.isSafeInteger(rounds)||rounds<1)
+    throw new Error("Expected positive graph benchmark dimensions");
+  const measure=f=>{const start=performance.now(),value=f();return {value,ms:performance.now()-start};};
+  let body={op:"var",name:"x",type:"int"};
+  for(let i=0;i<depth;i++)body={op:"add",type:"int",args:[body,body]};
+  const raw={schema:nativeGraphSchema,functions:Array.from({length:count},(_,i)=>({
+    name:"f"+i,parameters:[{name:"x",type:"int"}],resultType:"int",requires:[],ensures:[],body}))};
+  const compiled=measure(()=>validateNativeProgram(raw));
+  const first=compiled.value,objects=new Map(),storeObject=(hash,value)=>{
+    if(objects.has(hash))return false;
+    objects.set(hash,value);return true;
+  };
+  let publication=encodeProgramObjects(first,storeObject),head=first;
+  const wire=exportNativeProgramGraph(first);
+  const restored=measure(()=>validateNativeProgram(JSON.parse(JSON.stringify(wire))));
+  assert.equal(restored.value.semanticHash,first.semanticHash);
+  const edits=[],commits=[],stats=[],insertions=[];
+  for(let i=0;i<rounds;i++){
+    const index=i%count,target={function:"f"+index,section:"body",path:Array(depth).fill(0)},node=nativeNode(head,target);
+    const edit=measure(()=>applyNativeEdits(head,[{kind:"replace-expression",target,expectedNode:node.nodeHash,
+      expression:{op:"literal",value:String(i+1)}}]));
+    const next=edit.value;
+    assert.equal(runNativeProgram(next,target.function,{x:2}),2n**BigInt(depth+1)-2n+BigInt(i+1));
+    assert.equal(runNativeProgram(first,target.function,{x:2}),2n**BigInt(depth+1));
+    const commit=measure(()=>encodeProgramObjects(next,storeObject,publication.refs));
+    publication=commit.value;
+    assert.equal(publication.saved.root,next.semanticHash);
+    assert.equal(publication.saved.serializedFunctions,1);
+    const reopened=decodeProgramObjects({root:next.semanticHash,semanticHash:next.semanticHash,revision:i+1,parent:i},h=>objects.get(h),{prior:head});
+    assert.equal(reopened.program.semanticHash,next.semanticHash);
+    edits.push(edit.ms);commits.push(commit.ms);stats.push(nativeValidationStats(next));insertions.push(publication.saved.inserted);
+    head=next;
+  }
+  const median=xs=>xs.toSorted((a,b)=>a-b)[Math.floor(xs.length/2)];
+  console.log(JSON.stringify({functions:count,depth,rounds,
+    logicalExpressionOccurrences:(BigInt(count)*(2n**BigInt(depth+1)-1n)).toString(),
+    initialGraph:nativeProgramGraphStats(first),initialIndex:nativeValidationStats(first),
+    initialWireBytes:Buffer.byteLength(JSON.stringify(wire)),initialObjects:wire.objects.length,
+    compileMs:compiled.ms,restoreMs:restored.ms,medianEditMs:median(edits),medianInMemoryPublicationMs:median(commits),
+    firstEdit:stats[0],insertedPerEdit:insertions,finalObjectCount:objects.size,
+    parity:"All revisions independently reconstructed from the same graph objects and checked at x=2.",
+    scope:"Synthetic structured DAG, not expanded source. Occurrence count is mathematical. Timings exclude filesystem I/O, proof and agent inference; publication uses the production object codec in memory."
+  },null,2));
+}else if(shared!==undefined){
   const count=Number(shared.split("=")[1]),depth=Number(process.argv.find(a=>a.startsWith("--depth="))?.split("=")[1]??6);
   const iterations=Number(process.argv.find(a=>a.startsWith("--iterations="))?.split("=")[1]??10000);
   if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(depth)||depth<0||

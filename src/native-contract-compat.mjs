@@ -3,12 +3,13 @@
 // previous guarantees were preserved. This is diagnostic, not an edit policy.
 import {validateNativeProgram} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 
 const same=(a,b)=>a===b||hashObject(a)===hashObject(b);
 const signature=f=>[f.resultType,f.parameters.map(p=>p.type)];
 function rename(e,names){
-  if(e.op==="var")return {...e,name:names.get(e.name)??e.name};
-  return e.args?{...e,args:e.args.map(a=>rename(a,names))}:e;
+  return mapNativeExpressionGraph([e],(node,args)=>node.op==="var"?{...node,name:names.get(node.name)??node.name}:
+    args===undefined?node:{...node,args})[0];
 }
 const truth={op:"literal",value:true};
 
@@ -26,7 +27,8 @@ export async function compareNativeContracts(verifier,baseline,candidate){
     // The edit API preserves names; normalize parameter renames for other clients.
     const aligned=new Map(next.parameters.map((p,i)=>[p.name,old.parameters[i].name]));
     const newPre=next.requires.map(e=>rename(e,aligned)),newPost=next.ensures.map(e=>rename(e,aligned));
-    const preChanged=!same(old.requires,newPre),postChanged=!same(old.ensures,newPost);
+    const sameClauses=(a,b)=>a.length===b.length&&a.every((e,i)=>nativeExpressionObjectHash(e)===nativeExpressionObjectHash(b[i]));
+    const preChanged=!sameClauses(old.requires,newPre),postChanged=!sameClauses(old.ensures,newPost);
     if(!preChanged&&!postChanged)continue;
     let name="gs_compat_"+hashObject(old.name).slice(0,16);
     while(occupied.has(name))name+="_";

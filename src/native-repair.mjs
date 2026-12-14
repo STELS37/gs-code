@@ -1,9 +1,10 @@
 // Source-level single-site repair space, derived from typed semantics.
 // Discovery is deliberately separate from proof: ranking is a heuristic,
 // while acceptance of a proposed repair uses the existing verifier.
-import {nativeDependencies,nativeExactGoalResults} from "./native-language.mjs";
+import {nativeDependencies,nativeExactGoalResults,nativeNodeIdentity} from "./native-language.mjs";
+import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
+import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,nativeExpressionTransport} from "./native-expression-graph.mjs";
 
 const arithmetic=["add","sub","mul"];
 const comparison=["eq","ne","lt","lte","gt","gte"];
@@ -46,7 +47,7 @@ function substitute(e,fn){
 // The program-body IR still uses trees. Construct small candidates from
 // either task encoding, and report costly body materialization as deferred
 // search work. The graph task itself is neither limited nor discarded.
-function* goalExpressions(fn,goal,construction){
+function* goalExpressions(fn,goal,construction,graph=false){
   let {when,ensures}=goal;
   if(goal.graph){
     const bindings=new Map([...fn.parameters.map(p=>["arg."+p.name,p.type]),
@@ -61,12 +62,14 @@ function* goalExpressions(fn,goal,construction){
     const body=condition.op==="literal"&&condition.value===true?expression:
       {op:"if",type:fn.resultType,args:[condition,expression,fn.body]};
     const cost=nativeExpressionGraphStats(encodeNativeExpressionGraph([body]));
-    if(cost.depth>128||cost.expandedNodes>262144){construction.deferred++;continue;}
+    if(cost.depth>128||!graph&&cost.expandedNodes>262144){construction.deferred++;continue;}
     yield body;
   }
 }
 
 export function discoverNativeRepairs(program,task,goalReport){
+  const identity=e=>nativeNodeIdentity(program,e),graph=program.schema===nativeGraphSchema;
+  const transport=e=>graph?nativeExpressionTransport(e):e;
   const functions=new Map(program.functions.map(f=>[f.name,f]));
   const failed=new Set(goalReport.goals.filter(g=>g.status==="failed").map(g=>g.function));
   const reach=new Map(),deps=new Map();
@@ -94,22 +97,32 @@ export function discoverNativeRepairs(program,task,goalReport){
   const ordered=[...reach].filter(([,ranking])=>ranking.coverage===failed.size)
     .sort((a,b)=>a[1].distance-b[1].distance||a[0].localeCompare(b[0]));
   let sites=0;
-  const local=[],derived=[],construction={deferred:0};
-  for(const [name,ranking] of ordered){
-    const fn=functions.get(name);
-    const queue=[[fn.body,[]]];
+  const local=[],derived=[],construction={deferred:0,sharedOccurrencesDeferred:0};
+  // Preserve exact source paths for normal-sized expressions. When a
+  // graph has an enormous number of paths, enumerate one representative
+  // of each node and explicitly report the remaining occurrence search.
+  function* sitesOf(root){
+    const compact=graph&&nativeExpressionGraphStats(encodeNativeExpressionGraph([root])).expandedNodes>262144;
+    const queue=[[root,[]]],seen=new Set();
     for(let i=0;i<queue.length;i++){
       const [node,path]=queue[i];
+      if(compact&&seen.has(node)){construction.sharedOccurrencesDeferred++;continue;}
+      seen.add(node);yield [node,path];
+      for(let j=0;j<(node.args?.length??0);j++)queue.push([node.args[j],[...path,j]]);
+    }
+  }
+  for(const [name,ranking] of ordered){
+    const fn=functions.get(name);
+    for(const [node,path] of sitesOf(fn.body)){
       const target={function:name,section:"body",path};
       const variants=positional(node,fn);
       if(node.op==="literal"||variants.length){
         sites++;
         local.push({target,node,variants,literal:node.op==="literal",...ranking});
       }
-      for(let j=0;j<(node.args?.length??0);j++)queue.push([node.args[j],[...path,j]]);
     }
     for(const goal of task.goals)if(goal.function===name&&failed.has(name)){
-      for(const expression of goalExpressions(fn,goal,construction))
+      for(const expression of goalExpressions(fn,goal,construction,graph))
         derived.push({target:{function:name,section:"body",path:[]},node:fn.body,
           expression,...ranking});
     }
@@ -119,16 +132,16 @@ export function discoverNativeRepairs(program,task,goalReport){
     // restructurings, then whole-result expressions derived from the goal.
     // Prioritize common dependencies within each tier.
     for(const site of local)if(site.literal)
-      yield {kind:"literal",target:site.target,expectedNode:hashObject(site.node)};
+      yield {kind:"literal",target:site.target,expectedNode:identity(site.node)};
     const seen=new Set();
     function* concrete(site,expression,kind){
-      const expectedNode=hashObject(site.node),replacement=hashObject(expression);
+      const expectedNode=identity(site.node),replacement=identity(expression);
       if(expectedNode===replacement)return;
       const key=hashObject([site.target,replacement]);
       if(seen.has(key))return;
       seen.add(key);
       yield {kind,target:site.target,expectedNode,operation:{kind:"replace-expression",
-        target:site.target,expectedNode,expression}};
+        target:site.target,expectedNode,expression:transport(expression)}};
     }
     for(const site of local)for(const expression of site.variants)
       yield* concrete(site,expression,"local-expression");
@@ -150,12 +163,9 @@ export function discoverNativeRepairs(program,task,goalReport){
     const literalSites=[];
     for(const [name,ranking] of [...region].sort((a,b)=>b[1].coverage-a[1].coverage||
       a[1].distance-b[1].distance||a[0].localeCompare(b[0]))){
-      const todo=[[functions.get(name).body,[]]];
-      for(let i=0;i<todo.length;i++){
-        const [node,path]=todo[i];
+      for(const [node,path] of sitesOf(functions.get(name).body)){
         if(node.op==="literal")literalSites.push({target:{function:name,section:"body",path},
-          expectedNode:hashObject(node),mask:ranking.mask});
-        for(let j=0;j<(node.args?.length??0);j++)todo.push([node.args[j],[...path,j]]);
+          expectedNode:identity(node),mask:ranking.mask});
       }
     }
     const suffix=Array(literalSites.length+1).fill(0n);
@@ -193,11 +203,11 @@ export function discoverNativeRepairs(program,task,goalReport){
       const groups=[];
       for(const name of failed){
         const fn=functions.get(name),variants=new Map();
-        const expectedNode=hashObject(fn.body),target={function:name,section:"body",path:[]};
+        const expectedNode=identity(fn.body),target={function:name,section:"body",path:[]};
         for(const goal of task.goals)if(goal.function===name)
-          for(const expression of goalExpressions(fn,goal,construction)){
-            const key=hashObject(expression);
-            if(key!==expectedNode)variants.set(key,{kind:"replace-expression",target,expectedNode,expression});
+          for(const expression of goalExpressions(fn,goal,construction,graph)){
+            const key=identity(expression);
+            if(key!==expectedNode)variants.set(key,{kind:"replace-expression",target,expectedNode,expression:transport(expression)});
           }
         if(!variants.size)return;
         groups.push([...variants.values()]);

@@ -3,11 +3,12 @@ import {renderNativeSource} from "./native-source.mjs";
 import {emitNativeModule,describeNativeOptimization} from "./native-codegen.mjs";
 // Semantic transactions edit canonical typed nodes, not source text.
 // Each preview is bound to a revision; only explicit acceptance changes the head.
-import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments} from "./native-language.mjs";
+import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments,nativeNodeIdentity} from "./native-language.mjs";
 import {createNativeVerifier,compileNativeTask,describeNativeGoals,createNativeRepairScreen,nativeTaskGoalViews,restoreNativeTask} from "./native-proof.mjs";
-import {encodeNativeExpressionGraph,nativeExpressionGraphHash,evaluateNativeGraph} from "./native-expression-graph.mjs";
+import {encodeNativeExpressionGraph,nativeExpressionGraphHash,evaluateNativeGraph,nativeExpressionTransport,isNativeExpressionGraph,unpackNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {discoverNativeRepairs} from "./native-repair.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {exportNativeProgramGraph,nativeGraphSchema} from "./native-program-codec.mjs";
 import {nativeTaskId} from "./native-agent-memory.mjs";
 import {mergeNativePrograms} from "./native-merge.mjs";
 import {compareNativeContracts} from "./native-contract-compat.mjs";
@@ -53,7 +54,14 @@ function targetNode(program,target){
 }
 export function nativeNode(program,target){
   const node=targetNode(program,target);
-  return {...copy(target),node:copy(node),nodeHash:hashObject(node)};
+  return {...copy(target),node:copy(program.schema===nativeGraphSchema?nativeExpressionTransport(node):node),
+    nodeHash:nativeNodeIdentity(program,node)};
+}
+function editExpression(value){
+  if(!isNativeExpressionGraph(value))return value;
+  const roots=unpackNativeExpressionGraph(value);
+  if(roots.length!==1)throw new Error("Expected one replacement expression root");
+  return roots[0];
 }
 export function applyNativeEdits(program,operations){
   if(!Array.isArray(operations)||!operations.length)throw new Error("Expected semantic edits");
@@ -64,14 +72,14 @@ export function applyNativeEdits(program,operations){
     else throw new Error("Unknown native edit "+op.kind);
     const current={schema:program.schema,functions};
     const node=targetNode(current,op.target);
-    if(hashObject(node)!==op.expectedNode)throw new Error("Stale native expression");
+    if(nativeNodeIdentity(program,node)!==op.expectedNode)throw new Error("Stale native expression");
     const index=functions.findIndex(f=>f.name===op.target.function);
     const {semanticHash,...fn}=functions[index];
     let expression;
     if(op.kind==="replace-operator"){
       if(!Array.isArray(node.args)||typeof op.operator!=="string")throw new Error("Expected operator expression");
       expression={op:op.operator,args:node.args};
-    }else expression=copy(op.expression);
+    }else expression=editExpression(copy(op.expression));
     const root=replace(rootOf(fn,op.target),op.target.path,expression);
     if(op.target.section==="body")fn.body=root;
     else{
@@ -80,7 +88,7 @@ export function applyNativeEdits(program,operations){
     }
     functions[index]=fn;
   }
-  return validateNativeProgram({schema:program.schema,functions});
+  return validateNativeProgram({schema:program.schema,functions},{prior:program});
 }
 // Existing edit operations are the durable handoff format. A changed
 // subtree is recorded once, with its exact old node identity.
@@ -88,14 +96,30 @@ export function nativeEditDelta(before,after){
   const operations=[];
   const replace=(a,b,target)=>{
     if(a===b)return;
-    const expectedNode=hashObject(a);
-    if(expectedNode===hashObject(b))return;
+    const expectedNode=nativeNodeIdentity(before,a);
+    if(expectedNode===nativeNodeIdentity(before,b))return;
     const {args:aa,...left}=a,{args:bb,...right}=b;
     if(aa&&bb&&aa.length===bb.length&&hashObject(left)===hashObject(right)){
-      aa.forEach((child,i)=>replace(child,bb[i],{...target,path:[...target.path,i]}));
-      return;
+      let repeated=false;
+      if(before.schema===nativeGraphSchema){
+        const pairs=new Set();
+        for(let i=0;i<aa.length;i++){
+          const old=nativeNodeIdentity(before,aa[i]),next=nativeNodeIdentity(before,bb[i]);
+          if(old===next)continue;
+          const key=old+next;
+          if(pairs.has(key)){repeated=true;break;}
+          pairs.add(key);
+        }
+      }
+      // A shared change can affect an exponential number of source paths.
+      // Record one compact parent replacement rather than enumerate them.
+      if(!repeated){
+        aa.forEach((child,i)=>replace(child,bb[i],{...target,path:[...target.path,i]}));
+        return;
+      }
     }
-    operations.push({kind:"replace-expression",target,expectedNode,expression:copy(b)});
+    operations.push({kind:"replace-expression",target,expectedNode,
+      expression:copy(before.schema===nativeGraphSchema?nativeExpressionTransport(b):b)});
   };
   if(before.functions.length!==after.functions.length)throw new Error("Handoff function structure changed");
   for(let i=0;i<before.functions.length;i++){
@@ -479,6 +503,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         totalFunctions:head.functions.length,reachableFunctions:discovery?.reachableFunctions??0,eligibleFunctions:discovery?.eligibleFunctions??0,
         candidateSites:discovery?.sites??0,failedFunctions:discovery?.failedFunctions??[],maxSites,
         deferredGoalBodies:discovery?.construction.deferred??0,
+        deferredSharedOccurrences:discovery?.construction.sharedOccurrencesDeferred??0,
         ...(joint?{joint:{...joint.stats}}:{}),
         candidatesTried:attempts.length,screened,screenRejected,verified,unresolved,
         sampleCount:samples.size,nativeChecked,externalChecked,
@@ -500,7 +525,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       for(const operation of operations){
         const {function:name,path}=operation.target;
         const body=bodies.get(name)??source.get(name).body;
-        bodies.set(name,replace(body,path,operation.expression));
+        bodies.set(name,replace(body,path,editExpression(operation.expression)));
       }
       const screen=screenCandidate(bodies,samples.values());
       screened++;
@@ -564,6 +589,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       if(joint.stats.exhausted)return result("search-exhausted",
         {reason:"Topology budget exhausted; the joint repair space has not been exhausted"});
     }
+    if(discovery.construction.sharedOccurrencesDeferred)return result("search-exhausted",
+      {reason:"Further occurrence-specific edits remain outside the visited shared-node representatives"});
     if(discovery.construction.deferred)return result("search-exhausted",
       {reason:"Some goal-derived source bodies require shared program expressions or further materialization work"});
     return result(unresolved?"not-established":"no-solution-in-search-space",
@@ -641,7 +668,9 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       return serialize(async()=>{
         ensure(expectedRevision);
         const program=id===undefined?head:checkPending(id).program;
-        if(format==="ir")return {revision,program:copy(program),...(id!==undefined?{id}:{})};
+        if(format==="ir"||format==="graph")return {revision,
+          program:format==="graph"||program.schema===nativeGraphSchema?exportNativeProgramGraph(program):copy(program),
+          ...(id!==undefined?{id}:{})};
         const base={revision,semanticHash:program.semanticHash,format,...(id!==undefined?{id}:{})};
         if(format==="relation-certificate"){
           const selected=checkPending(id);

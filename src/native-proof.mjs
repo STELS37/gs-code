@@ -10,8 +10,9 @@ import {nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCan
 // postconditions, which are checked independently and are not runtime effects.
 import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,evaluateNative,evaluateNativeFunctionBody,NativePreconditionError} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
-import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph,shareEncodedNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
+import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph,everyNativeGraph,shareEncodedNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 
 function buildPlans(program,previous){
   const source=new Map(program.functions.map(f=>[f.name,f]));
@@ -30,12 +31,17 @@ function buildPlans(program,previous){
         if(isNativeInvocation(e))return {...e,callee:deps.get(e.callee),args};
         return args===undefined?e:{...e,args};
       }));
-      const execution={schema:"gs-code/native-execution-v1",
+      const graph=program.schema===nativeGraphSchema;
+      const execution={schema:graph?"gs-code/native-execution-graph-v1":"gs-code/native-execution-v1",
         parameters:fn.parameters.map(({type},i)=>({name:"$"+i,type})),
         resultType:fn.resultType,requires:roots.slice(1,1+fn.requires.length),body:roots[0]};
-      const executionHash=hashObject(execution);
+      const executionHash=graph?hashObject(["gs-code/native-execution-graph-v1",
+        execution.parameters,execution.resultType,execution.requires.map(nativeExpressionObjectHash),
+        nativeExpressionObjectHash(execution.body)]):hashObject(execution);
       const proof={schema:"gs-code/native-obligation-v2",executionHash,ensures:roots.slice(1+fn.requires.length)};
-      p={execution,executionHash,proofHash:hashObject(proof),ensures:proof.ensures,hasCalls:deps.size>0};
+      const proofHash=graph?hashObject(["gs-code/native-obligation-graph-v1",executionHash,
+        proof.ensures.map(nativeExpressionObjectHash)]):hashObject(proof);
+      p={execution,executionHash,proofHash,ensures:proof.ensures,hasCalls:deps.size>0,graph};
     }
     next.set(key,p);byName.set(name,p);
     byExecution.set(p.executionHash,p.execution);
@@ -52,7 +58,10 @@ function contractInterface(p){
   if(p.contractInterface)return p.contractInterface;
   const contract={parameters:p.execution.parameters,resultType:p.execution.resultType,
     requires:p.execution.requires,ensures:p.ensures};
-  return p.contractInterface={...contract,hash:hashObject(["gs-code/contract-interface-v1",contract])};
+  const hash=p.graph?hashObject(["gs-code/contract-interface-graph-v1",contract.parameters,contract.resultType,
+    contract.requires.map(nativeExpressionObjectHash),contract.ensures.map(nativeExpressionObjectHash)]):
+    hashObject(["gs-code/contract-interface-v1",contract]);
+  return p.contractInterface={...contract,hash};
 }
 function compositionPlan(fn,p,established,prepared,memo){
   if(!p.hasCalls||!p.ensures.length||containsIteration(fn.body))return;
@@ -82,8 +91,10 @@ function compositionPlan(fn,p,established,prepared,memo){
     return e.args?{...e,args:e.args.map(normalize)}:e;
   };
   const body=normalize(fn.body);
-  const hash=hashObject(["gs-code/composed-obligation-v1",p.execution.parameters,
-    p.execution.resultType,p.execution.requires,p.ensures,body]);
+  const hash=p.graph?hashObject(["gs-code/composed-obligation-graph-v1",p.execution.parameters,p.execution.resultType,
+    p.execution.requires.map(nativeExpressionObjectHash),p.ensures.map(nativeExpressionObjectHash),nativeExpressionObjectHash(body)]):
+    hashObject(["gs-code/composed-obligation-v1",p.execution.parameters,
+      p.execution.resultType,p.execution.requires,p.ensures,body]);
   const plan={hash,body,parameters,contracts,slots,p};
   memo.set(fn,{key,plan});
   return {...plan,usesExternal};
@@ -91,21 +102,23 @@ function compositionPlan(fn,p,established,prepared,memo){
 // Small constructive rules over compiler-owned, typed expressions.
 // Unlike search, each rule establishes its conclusion by substitution or
 // direct application of an already established contract.
-function containsIteration(e){
-  return isNativeIteration(e)||(e.args??[]).some(containsIteration);
+function anyExpression(root,predicate){
+  const seen=new Set(),pending=[root];
+  while(pending.length){
+    const e=pending.pop();
+    if(seen.has(e))continue;
+    if(predicate(e))return true;
+    seen.add(e);for(const a of e.args??[])pending.push(a);
+  }
+  return false;
 }
+function containsIteration(e){return anyExpression(e,isNativeIteration);}
 function sameExpression(a,b){
-  if(a===b)return true;
-  if(!a||!b||a.op!==b.op||a.type!==b.type)return false;
-  if(a.op==="literal")return a.value===b.value;
-  if(a.op==="var")return a.name===b.name;
-  if(isNativeInvocation(a)&&a.callee!==b.callee)return false;
-  return !!a.args&&!!b.args&&a.args.length===b.args.length&&
-    a.args.every((arg,i)=>sameExpression(arg,b.args[i]));
+  return a===b||!!a&&!!b&&nativeExpressionObjectHash(a)===nativeExpressionObjectHash(b);
 }
 function substituteResult(e,body){
-  if(e.op==="var"&&e.name==="result")return body;
-  return e.args?{...e,args:e.args.map(arg=>substituteResult(arg,body))}:e;
+  return mapNativeExpressionGraph([e],(node,args)=>node.op==="var"&&node.name==="result"?body:
+    args===undefined?node:{...node,args})[0];
 }
 // Equational laws of total immutable text operations. They are used only
 // for call-free terms (contracts and pure bodies), never to discard a
@@ -212,7 +225,7 @@ function structurallyTrue(e,extended=false){
     return e.op==="eq"?e.args[0].value===e.args[1].value:e.args[0].value!==e.args[1].value;
   return false;
 }
-function usesText(e){return e.type==="text"||(e.args??[]).some(usesText);}
+function usesText(e){return anyExpression(e,n=>n.type==="text");}
 function normalizeCollection(e){
   if(!e.args)return e;
   const args=e.args.map(normalizeCollection),out={...e,args};
@@ -233,7 +246,7 @@ function normalizeCollection(e){
   }
   return out;
 }
-function usesCollection(e){return e.type==="ints"||(e.args??[]).some(usesCollection);}
+function usesCollection(e){return anyExpression(e,n=>n.type==="ints");}
 function establishTotal(e){
   return structurallyTrue(e)||(usesText(e)&&structurallyTrue(normalizeText(e),true))||
     (usesCollection(e)&&structurallyTrue(normalizeCollection(e),true));
@@ -406,17 +419,17 @@ const theoryUnknown=error=>({status:"unknown",reason:error.message,theoryUnsuppo
 const jsonValue=encodeNativeValue;
 const argsJSON=values=>Object.fromEntries([...values].map(([k,v])=>[k,jsonValue(v)]));
 function witness(fn,values,functions){
-  if(!fn.requires.every(e=>evaluateNative(e,values,functions)))
+  if(!everyNativeGraph(fn.requires,values,functions))
     throw new Error("Solver witness disagrees with native precondition semantics");
   let result;
-  try{result=evaluateNative(fn.body,values,functions);}
+  try{result=evaluateNativeFunctionBody(fn,values,functions);}
   catch(e){
     if(!(e instanceof NativePreconditionError))throw e;
     return {arguments:argsJSON(values),failure:"call-precondition",
       callee:e.callee,callArguments:argsJSON(e.argumentsMap),failedPostconditions:[]};
   }
   const post=new Map(values);post.set("result",result);
-  const failedPostconditions=fn.ensures.flatMap((e,i)=>evaluateNative(e,post,functions)?[]:[i+1]);
+  const failedPostconditions=evaluateNativeGraph(fn.ensures,post,functions).flatMap((value,i)=>value?[]:[i+1]);
   if(!failedPostconditions.length)throw new Error("Solver witness disagrees with native postcondition semantics");
   return {arguments:argsJSON(values),result:jsonValue(result),failedPostconditions};
 }
@@ -592,7 +605,7 @@ async function compareExecutionWith(algebra,old,next,functions,key){
   }finally{algebra.close?.();}
 }
 function observed(fn,values,functions){
-  if(!fn.requires.every(e=>evaluateNative(e,values,functions)))
+  if(!everyNativeGraph(fn.requires,values,functions))
     return {status:"precondition"};
   try{return {status:"ok",value:jsonValue(evaluateNativeFunctionBody(fn,values,functions))};}
   catch(error){
@@ -1020,7 +1033,7 @@ export function createNativeRepairScreen(before,task){
     for(const [name,body] of replacements){
       const fn=a.get(name);
       if(!fn)throw new Error("Unknown repair function "+name);
-      changed.set(name,{...fn,body});
+      changed.set(name,{...fn,body,...(before.schema===nativeGraphSchema?{schema:"gs-code/native-execution-graph-v1"}:{})});
     }
     const b={get:name=>changed.get(name)??a.get(name)};
     let checked=0;
