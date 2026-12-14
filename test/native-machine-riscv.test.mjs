@@ -274,3 +274,24 @@ test("RV32IM runs both verified lifetime placements in their certified memory ex
     },[{address:base,size:report.evidence.allocation.requiredBytes}]);
   }
 });
+
+test("RV32IM executes verified projections of coupled state recurrences",{skip:!qemu,timeout:30000},t=>{
+  const program=compileNative(readFileSync(new URL("../examples/native-state-recurrence.gs",import.meta.url),"utf8")),
+    names=["position","velocity","integral_position","clock_position"],kernels=[],cases=[];
+  for(const name of names)for(const optimize of [false,true]){
+    const r=compileNativeMachine(program,name,{target,optimize}),symbol=name+(optimize?"_opt":"_base");
+    assert.deepEqual(verifyNativeMachine(program,name,raw(r),options(r)),r.evidence);
+    assert.equal(r.evidence.recurrences.method,"checked-polynomial-state-refinement-v1");
+    kernels.push([symbol,r]);
+    const max=name==="clock_position"?1000n:10000n;let seed=0x4c671d0bn;
+    for(let j=0;j<64;j++){
+      seed=BigInt.asUintN(64,seed*6364136223846793005n+1442695040888963407n);
+      const n=j===0?0n:j===1?1n:j===2?2n:j===3?max:seed%(max+1n),
+        expected=({position:()=>3n*n*(n-1n)/2n,velocity:()=>3n*n,
+          integral_position:()=>n*(n-1n),clock_position:()=>n*(n-1n)*(n-2n)/6n})[name]();
+      cases.push({name:symbol,values:[n],expected});
+    }
+  }
+  executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.values,c.expected)));
+  t.diagnostic(JSON.stringify({actualStateProjectionCalls:cases.length}));
+});

@@ -17,7 +17,7 @@ function addTerms(out,powers,value){
   const coefficient=(old?.coefficient??0n)+value;
   if(coefficient)out.set(key,{powers,coefficient});else out.delete(key);
 }
-function sameTerms(a,b){
+export function sameTerms(a,b){
   if(a.length!==b.length)return false;
   const map=new Map(a.map(t=>[t.powers.join(","),t.coefficient]));
   return b.every(t=>map.get(t.powers.join(","))===t.coefficient);
@@ -30,7 +30,7 @@ function balancedSum(xs){
   }
   return xs[0];
 }
-function termExpression(terms,names){
+export function termExpression(terms,names){
   const vars=names.map(variable),powers=new Map();
   function pow(i,n){
     const key=i+":"+n;

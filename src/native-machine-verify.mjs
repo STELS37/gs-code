@@ -166,7 +166,7 @@ export function verifyNativeMachine(input,name,bytes,{width,interpretation,proof
       }catch{cacheStatus="unavailable";memo?.close();memo=undefined;}
     }
     const result={...verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi,scale}),
-      ...(iterations?{executionHash,recurrences:{method:"checked-discrete-antiderivative-v1",loops:iterations.length,scale:String(scale),resultBits:machineScale(scale,width).bits,steps:iterations}}:{})};
+      ...(iterations?{executionHash,recurrences:{method:iterations.some(r=>r.kind==="affine-state")?"checked-polynomial-state-refinement-v1":"checked-discrete-antiderivative-v1",loops:iterations.length,scale:String(scale),resultBits:machineScale(scale,width).bits,steps:iterations}}:{})};
     if(memo){
       const {semanticHash,function:ignored,...record}=result;
       try{memo.writeMachine(key,record);}catch{cacheStatus="unavailable";}

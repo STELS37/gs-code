@@ -1,4 +1,6 @@
 import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
+import {countedRecurrence} from "./native-recurrence-state.mjs";
+import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
 import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 import {checkLinearRefutation} from "./native-linear-certificate.mjs";
@@ -347,6 +349,20 @@ function lower(algebra,e,env,functions,memo){
 }
 function lowerNode(algebra,e,env,functions,memo){
   requireNumericTheory(e.type);
+  // A fixed-shape pure vector projection has a proved scalar polynomial
+  // representation. The shared scaled lowerer rejects partial operands
+  // and shape-changing initial states, so no safety obligation is erased.
+  if(e.op==="ints_get"||e.op==="ints_len"||
+    e.op==="iterate"&&!additivePolynomialRecurrence(functions.get(e.callee))){
+    const parameters=[...env.keys()].map(name=>({name,type:"int"}));
+    const projected=lowerScaledRecurrences(e,parameters,n=>countedRecurrence(functions.get(n.callee)));
+    if(projected?.root){
+      const exact=lower(algebra,projected.root,env,functions,memo);
+      if(projected.scale===1n)return exact;
+      if(!algebra.exactDivide)throw new NativeTheoryUndecided("Rational polynomial recurrence needs integer quotient reasoning");
+      return {value:algebra.exactDivide(exact.value,projected.scale),safe:exact.safe};
+    }
+  }
   if(isNativeIteration(e)&&e.op!=="iterate")throw new NativeTheoryUndecided("Symbolic iteration theory not implemented");
   const truth=()=>algebra.constant("bool",true);
   const all=xs=>{const xs2=xs.filter(x=>x!==null);return xs2.length===0?null:xs2.length===1?xs2[0]:algebra.and(...xs2);};

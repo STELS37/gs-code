@@ -3,6 +3,7 @@
 // may be virtualized; an eager partial producer remains an operand.
 import {nativeDependencies,nativeFunctionTotal} from "./native-language.mjs";
 import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
+import {countedRecurrence} from "./native-recurrence-state.mjs";
 
 const programCache=new WeakMap(),functionCache=new WeakMap(),foldDependencies=new WeakMap();
 class PlanBudget extends Error {}
@@ -33,6 +34,11 @@ function extract(root,isTotal,recurrenceFor){
   if(op==="iterate"){
     const recurrence=recurrenceFor(root.callee,op);
     if(!recurrence)return;
+    if(recurrence.schema==="gs-code/affine-state-recurrence-v1"){
+      return Object.freeze({sink:Object.freeze({kind:"state-power",recurrence,step:root.callee}),
+        operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze(recurrence.vector?[root.callee]:[]),
+        demand:"state-power",removedMaterializations:0,removedFullPasses:1,finalMaterialization:recurrence.vector});
+    }
     return Object.freeze({sink:Object.freeze({kind:"counted-polynomial",recurrence}),
       operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([]),
       demand:"counted-polynomial",removedMaterializations:0,removedFullPasses:1,finalMaterialization:false});
@@ -97,11 +103,14 @@ function functionPlan(fn,isTotal,recurrenceFor){
     const plan=extract(e,isTotal,recurrenceFor);
     if(plan){
       selected.set(e,plan);
-      changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.demand==="counted-polynomial"?"iteration-recurrence":plan.demand==="affine-fold"?"collection-recurrence":"collection-demand",
+      changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.demand==="state-power"?"state-recurrence":plan.demand==="counted-polynomial"?"iteration-recurrence":plan.demand==="affine-fold"?"collection-recurrence":"collection-demand",
         operation:e.op,demand:plan.demand,beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0,
         removedMaterializations:plan.removedMaterializations,removedFullPasses:plan.removedFullPasses,
         finalMaterialization:plan.finalMaterialization,
-        ...(plan.sink.recurrence?plan.demand==="counted-polynomial"?{
+        ...(plan.demand==="state-power"?{recurrence:"checked-affine-state-transition",width:plan.sink.recurrence.width,
+          indexDegree:plan.sink.recurrence.degree,strategy:plan.sink.recurrence.nilpotentDepth!==undefined?"finite-binomial":"binary-power",
+          ...(plan.sink.recurrence.nilpotentDepth!==undefined?{nilpotentDepth:plan.sink.recurrence.nilpotentDepth}:{})}:
+          plan.sink.recurrence?plan.demand==="counted-polynomial"?{
           recurrence:"checked-discrete-antiderivative",degree:plan.sink.recurrence.degree,
           denominator:String(plan.sink.recurrence.denominator)}:{recurrence:"accumulator+base+index*slope",zeroBase:plan.sink.recurrence.zeroBase,
           zeroSlope:plan.sink.recurrence.zeroSlope}:{})}));
@@ -124,7 +133,7 @@ function functionPlan(fn,isTotal,recurrenceFor){
 export function nativeCollectionPlans(program){
   if(programCache.has(program))return programCache.get(program);
   const isTotal=name=>nativeFunctionTotal(program,name),byName=new Map(program.functions.map(f=>[f.name,f]));
-  const recurrenceFor=(name,op)=>isTotal(name)?op==="iterate"?additivePolynomialRecurrence(byName.get(name)):affineRecurrence(byName.get(name)):undefined;
+  const recurrenceFor=(name,op)=>isTotal(name)?op==="iterate"?countedRecurrence(byName.get(name)):affineRecurrence(byName.get(name)):undefined;
   const result=Object.freeze({get(fn){
     const deps=nativeDependencies(fn).map(isTotal);
     const folds=usedFolds(fn).map(key=>{const i=key.indexOf(":");return recurrenceFor(key.slice(i+1),key.slice(0,i))?.key;});
@@ -140,7 +149,14 @@ export function nativeCollectionPlans(program){
 // The entire operand list is evaluated eagerly, once, and in source order
 // before any delayed total transformation. This includes ignored captures,
 // a fold seed and an indexed access fallback. No lazy expression escapes.
-export function renderNativeCollection(plan,{expression,stepCall}){
+export function renderNativeCollection(plan,{expression,stepCall,statePlan=JSON.stringify}){
+  if(plan.sink.kind==="state-power"){
+    const r=plan.sink.recurrence,args=plan.operands.map(expression);
+    const step=r.vector?"(a,i,...cs)=>"+stepCall(plan.sink.step,["a","i","...cs"]):"undefined";
+    return "executeStateRecurrence("+args[0]+","+args[1]+",["+args.slice(2).join(",")+"],"+
+      statePlan(r)+","+step+")";
+  }
+
   if(plan.sink.kind==="counted-polynomial"){
     const r=plan.sink.recurrence,names=new Map([[r.parameters[r.index],"q0"],...r.parameters.slice(r.index+1).map((p,i)=>[p,"q"+(i+2)])]);
     // Emit shared polynomial subexpressions once, after the empty-count

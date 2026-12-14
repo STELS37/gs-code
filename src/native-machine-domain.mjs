@@ -1,7 +1,7 @@
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {validateNativeProgram, nativeArguments} from "./native-language.mjs";
 import {evaluateNativeGraph,nativeExpressionObjectHash,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
-import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
+import {countedRecurrence,polynomialStateRecurrence} from "./native-recurrence-state.mjs";
 import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
 import {hashObject} from "./snapshot.mjs";
 
@@ -35,13 +35,17 @@ function lowerIterations(program,source){
   if(plans.has(source))return plans.get(source);
   const byName=new Map(program.functions.map(f=>[f.name,f])),iterations=[];
   const scaled=lowerScaledRecurrences(source.body,source.parameters,e=>{
-    const step=byName.get(e.callee),recurrence=additivePolynomialRecurrence(step);
-    if(recurrence)iterations.push(Object.freeze({step:step.name,stepHash:step.semanticHash,degree:recurrence.degree,
-      denominator:String(recurrence.denominator),identity:recurrence.key}));
+    const step=byName.get(e.callee),recurrence=countedRecurrence(step);
+    if(!recurrence)return;
+    const state=recurrence.schema==="gs-code/affine-state-recurrence-v1";
+    if(state&&!polynomialStateRecurrence(recurrence))return;
+    iterations.push(Object.freeze({step:step.name,stepHash:step.semanticHash,
+      ...(state?{kind:"affine-state",width:recurrence.width,degree:recurrence.nilpotentDepth}:
+        {degree:recurrence.degree,denominator:String(recurrence.denominator)}),identity:recurrence.key}));
     return recurrence;
   });
   let result={fn:source,scale:1n};
-  if(scaled&&iterations.length){
+  if(scaled?.root&&iterations.length){
     const body=shareNativeExpressionRoots([scaled.root])[0];
     result={fn:Object.freeze({...source,body}),scale:scaled.scale,iterations:Object.freeze(iterations),
       executionHash:hashObject(["gs-code/recurrence-lowering-v1",String(scaled.scale),nativeExpressionObjectHash(body)])};

@@ -87,7 +87,23 @@ node src/cli.mjs native-machine examples/native-recurrence.gs squares --target r
 node --test test/native-recurrence.test.mjs test/native-machine-riscv.test.mjs
 ```
 
-`iterate(step,count,seed,captures...)` applies the named step to the accumulator and each index from zero through count minus one; a nonpositive count returns the seed. The interpreter, JavaScript optimizer and machine compiler share checked polynomial recurrence identities. Supported additive polynomial steps can execute without a loop, including integer-valued rational polynomials. Other steps retain exact iterative execution in the interpreter and JavaScript backend.
+`iterate(step,count,seed,captures...)` applies the named step to the accumulator and each index from zero through count minus one; a nonpositive count returns the seed. The interpreter, JavaScript optimizer and machine compiler share checked polynomial recurrence identities. Supported additive polynomial steps can execute without a loop, including integer-valued rational polynomials. Other steps retain exact iterative execution unless an affine state transition can be established.
+
+### Coupled state recurrences
+
+```gs
+fn step(s:ints,i:int,c:int)->ints =
+  ints(ints_get(s,0,0)+ints_get(s,1,0),ints_get(s,1,0)+c);
+fn motion(n:int,c:int)->ints = iterate(step,n,ints(0,0),c);
+```
+
+The same counted-iteration primitive supports fixed-shape vector state. GS Code extracts a sparse exact affine transition, augments it with polynomial clock coordinates, and evaluates its powers by binary composition. When the difference from the identity is nilpotent, a finite binomial expansion replaces the sequential steps. Polynomial components can be projected into verified scalar machine code without allocating the vector at runtime.
+
+```sh
+node src/cli.mjs native-machine examples/native-state-recurrence.gs position --target armv7m-thumb
+node src/cli.mjs native-machine examples/native-state-recurrence.gs clock_position --target riscv32-ilp32
+node --test test/native-recurrence-state.test.mjs test/native-machine-riscv.test.mjs
+```
 
 ### Cortex-M3 firmware
 

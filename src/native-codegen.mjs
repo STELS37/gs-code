@@ -6,6 +6,7 @@ import {nativeImplementationPlan,nativeCallSharing} from "./native-computation.m
 import {nativeDependencies,validateNativeProgram} from "./native-language.mjs";
 import {nativeConditionalProgram} from "./native-condition-opt.mjs";
 import {nativeCollectionPlans,renderNativeCollection} from "./native-collection-opt.mjs";
+import {executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
 import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,nativeEqual} from "./native-values.mjs";
 
@@ -55,6 +56,13 @@ function emit(original,options,link){
   // Repeated call sites share invocation-local results. Pure scalar values
   // are exact keys; independent invocations share no mutable state.
   const calls=new Map(),incoming=new Map(),parents=new Map(),primitives=new Set(),iterationSteps=new Set(),admittedTargets=new Set();
+  // A canonical transition is resident once per generated module, not
+  // allocated or serialized at every recurrence invocation.
+  const statePlans=new Map();
+  function statePlan(plan){
+    if(!statePlans.has(plan.key))statePlans.set(plan.key,{name:"sr"+statePlans.size,plan});
+    return statePlans.get(plan.key).name;
+  }
   const leaves=new Set(program.functions.filter(f=>!nativeDependencies(f).length).map(f=>f.name));
   for(const fn of program.functions){
     // Analyze the graph actually emitted. Several source names can now
@@ -87,6 +95,7 @@ function emit(original,options,link){
       }
       const sequence=collection?.get(e);
       if(sequence){
+        if(sequence.demand==="state-power"){primitives.add("executeStateRecurrence");statePlan(sequence.sink.recurrence);}
         for(const operand of sequence.operands)visit(operand);
         for(const step of sequence.steps)invocation(step,true);
         return;
@@ -138,7 +147,8 @@ function emit(original,options,link){
     "  constructor(callee,values"+(link?",programIndex":"")+"){super(\"GS precondition failed for \"+callee);this.name=\"NativeCompiledPreconditionError\";this.callee=callee;this.argumentsMap=values;"+(link?"this.programIndex=programIndex;":"")+"}",
     "}"
   ];
-  for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?nativeEqual:nativePrimitives[op]??iterationPrimitives[op]).toString());
+  for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?nativeEqual:op==="executeStateRecurrence"?executeStateRecurrence:nativePrimitives[op]??iterationPrimitives[op]).toString());
+  for(const {name,plan} of statePlans.values())lines.push("const "+name+"="+JSON.stringify(plan)+";");
   for(const fn of program.functions){
     if(implementation(fn.name)!==fn.name)continue;
     const names=new Map(fn.parameters.map((p,i)=>[p.name,"p"+i]));
@@ -150,7 +160,7 @@ function emit(original,options,link){
     }
     function expression(e){
       const sequence=collection?.get(e);
-      if(sequence)return renderNativeCollection(sequence,{expression,stepCall});
+      if(sequence)return renderNativeCollection(sequence,{expression,stepCall,statePlan});
       const plan=arithmetic?.get(e);
       if(plan){
         const rendered=renderNativeArithmetic(plan,names);
@@ -247,7 +257,7 @@ function summarize(program,changes){
     removedMaterializations:changes.reduce((sum,r)=>sum+(r.removedMaterializations??0),0),
     removedFullPasses:changes.reduce((sum,r)=>sum+(r.removedFullPasses??0),0),
     collectionRegions:changes.filter(r=>r.method==="collection-demand"||r.method==="collection-recurrence").length,
-    closedFormFolds:changes.filter(r=>r.method==="collection-recurrence").length,closedFormIterations:changes.filter(r=>r.method==="iteration-recurrence").length,changes};
+    closedFormFolds:changes.filter(r=>r.method==="collection-recurrence").length,closedFormIterations:changes.filter(r=>r.method==="iteration-recurrence").length,acceleratedStateIterations:changes.filter(r=>r.method==="state-recurrence").length,changes};
 }
 export function describeNativeOptimization(input,{functionName}={}){
   return lowerModule(validateNativeProgram(input),{},functionName).optimization;
