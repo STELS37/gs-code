@@ -199,19 +199,76 @@ identical signals do not grow the journal.
 
 ## MCP for agents
 
-Launch a second MCP server alongside the normal native editing server:
+Every engineering mode can connect to the same local evolution store:
 
 ```sh
+node src/mcp-stdio.mjs --native-graph examples/native-wallet.gs --evolution-store /tmp/gs-evolution --catalog evolution/catalog
+# Or run a research-only session:
 node src/mcp-stdio.mjs --evolution-store /tmp/gs-evolution --catalog evolution/catalog
 ```
 
-The eleven tools are `gs_evolution_find`, `gs_evolution_research`, `gs_evolution_related`, `gs_evolution_compare`, `gs_evolution_get`,
-`gs_evolution_propose`, `gs_evolution_experiment`, `gs_evolution_verify`,
-`gs_evolution_observe`, `gs_evolution_export`, `gs_evolution_import`.
-Their schemas describe the exact inputs. Search the catalog before repeating an
-experiment; when appropriate, create a hypothesis, run the existing semantic
-checks, record observations, and prepare a contribution through the usual
-authorized GitHub workflow.
+All five MCP modes supply onboarding instructions and `gs_code_guide`.
+The repository's [machine-readable guide](../gs-agent.json) is generated from
+the same workflow definitions and is available without installing the runtime.
+The live guide derives tool availability from actual tool registration.
+A session with research connected exposes thirteen evolution tools:
+`gs_evolution_find`, `gs_evolution_research`, `gs_evolution_related`,
+`gs_evolution_compare`, `gs_evolution_get`, `gs_evolution_propose`,
+`gs_evolution_experiment`, `gs_evolution_verify`, `gs_evolution_observe`,
+`gs_evolution_export`, `gs_evolution_import`, `gs_evolution_contribute`
+and `gs_evolution_trial`. Their schemas describe the exact inputs.
+
+A single contribution call can create a canonical hypothesis, attach a
+before/after native experiment, and independently verify it. The response
+returns the proposal, experiment and proof receipt identities; completed
+conclusive evidence is reused. For a hypothesis only, omit baseline and
+candidate. A connected native editing session also exposes
+`gs_native_contribute`, which takes a pending preview ID and expected
+revision rather than sending the program through the agent context.
+It preserves the original goal baseline, does not accept the preview,
+and uses the same independent evolution verifier.
+
+Native graph programs use the existing portable
+`gs-code/native-program-dag-v1` representation in research records;
+shared expressions are not expanded into duplicate trees. Existing tree
+records remain readable. Automatic friction capture retains compact facts,
+while an explicit contribution or trial supplies the program and task needed
+for portable reproduction.
+
+### Reproduce a repair signal
+
+`gs_native_trial` accepts the current expected revision, a task ID or inline
+goals, and a recorded repair signal ID. It checks that the canonical task and
+baseline match the signal, reconstructs the observed search budget and runs
+fresh native-only repair sessions. Without an explicit strategy list, it
+derives an alternative configuration from the observed category (for example,
+expanding the topology budget). Supply `strategies` to compare chosen
+candidate, site, iteration and topology budgets. It also accepts a proposal
+instead of a signal.
+
+```json
+{"expectedRevision":0,"taskId":"<task ID>","signal":"<repair signal ID>"}
+```
+
+A research-only peer can use `gs_evolution_trial` or
+`node src/cli.mjs evolution /tmp/gs-evolution trial request.json`, supplying
+a proposal or repair signal and either a baseline with goals or a previously
+registered task experiment. Each trial definition names the task anchor,
+normalized strategies and solver. Runs report actual search status and
+work counters. The same task is preserved as an unchanged-program experiment
+even when its goals are false; successful candidates receive independent
+semantic verification. An exhausted search is not evidence of impossibility.
+The observations contain deterministic work counters, not claimed wall-clock
+or token savings. A solved flag requires positive independent evidence.
+
+The native trial neither edits the accepted program nor retains its temporary
+previews. The portable bundle contains the task anchor, candidate programs,
+semantic evidence and attributed measurement observations. Another peer can
+rerun the definition from the imported task experiment with identical
+strategies. Import rechecks semantic evidence; repair-work observations are
+reproduced by a trial, not automatically certified by bundle import.
+These are alternative search configurations of the current algorithm,
+not automatic invention of arbitrary new algorithms.
 
 ## Exchange and community catalog
 
@@ -237,11 +294,12 @@ dependency lock and Node version. This preserves old experiments when a compiler
 improvement changes proof methods or output sizes, without treating historical
 claims as current evidence.
 
-Observations do not execute attached reproduction commands. Sharing happens
-through GitHub using the contributor's authorized workflow; no implicit external
-submission or automatic merging of proposed changes is performed.
+Observations do not execute attached reproduction commands. Bundles and
+content-addressed records can move through local files, mirrors, removable
+media, Git or any compatible transport. GitHub is a community publication
+channel rather than a dependency of the protocol.
 
-This first protocol is a working local/distributed-by-Git research graph, not a
-hosted global service, natural-language paraphrase search engine or automatic
+The protocol is a working local and portable research graph, not a hosted
+global service, natural-language paraphrase search engine or automatic
 architecture optimizer. Semantic discovery operates on actual typed computations and goals. Its trust and measurement scope are intentionally
 explicit so later extensions can build on the same immutable evidence identities.

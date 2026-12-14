@@ -109,7 +109,7 @@ test("CLI and real MCP client share the same store and export portable evidence"
   };
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--evolution-store",store]}));
-    assert.equal((await client.listTools()).tools.length,11);
+    assert.equal((await client.listTools()).tools.length,14);
     assert.equal((await call("gs_evolution_find",{kind:"proposal"})).items[0].id,result.record.id);
     const ex=await call("gs_evolution_experiment",{proposal:result.record.id,baseline:before,candidate:after});
     const e=await call("gs_evolution_verify",{experiment:ex.record.id});

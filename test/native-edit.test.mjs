@@ -61,7 +61,7 @@ test("native semantic editing works over a standard MCP client without rewriting
   };
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native",file]}));
-    assert.equal((await client.listTools()).tools.length,10);
+    assert.equal((await client.listTools()).tools.length,11);
     const before=await call("gs_native_status");
     assert.equal(before.status,"proven");
     const node=await call("gs_native_inspect",{expectedRevision:0,target});

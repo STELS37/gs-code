@@ -114,11 +114,11 @@ function compareBaseline(metrics){
   }
   return better&&worse?"tradeoff":"uncertain";
 }
-export function createEvolutionAnalysis({read,experiments,linksFor,evidenceFor,observationsFor,evaluatorIdentity,prepare}){
+export function createEvolutionAnalysis({read,experiments,linksFor,evidenceFor,observationsFor,evaluatorIdentity,prepare,readProgram=r=>r.body.program}){
   const cases=new Map(),profiles=new Map(),byTask=new Map(),byBaseline=new Map(),byFamily=new Map(),byComputation=new Map();
   let cursor=0;
   function storedProfile(key,batches){
-    if(!profiles.has(key))profiles.set(key,profile(read(key,batches).body.program));
+    if(!profiles.has(key))profiles.set(key,profile(readProgram(read(key,batches))));
     return profiles.get(key);
   }
   function synchronize(){

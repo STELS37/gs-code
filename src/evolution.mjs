@@ -4,9 +4,11 @@ import {canonical,hashObject,digest} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {compileNative,validateNativeProgram} from "./native-language.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph,isNativeProgramGraph} from "./native-program-codec.mjs";
 import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
+import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
 import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
 import {readFileSync,readdirSync,mkdirSync,writeFileSync} from "node:fs";
 import path from "node:path";
@@ -18,6 +20,11 @@ const id=z.string().regex(/^[a-f0-9]{64}$/);
 const text=z.string().trim().min(1),json=z.json();
 const area=z.enum(["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"]);
 const proposal=z.strictObject({area,problem:text,hypothesis:text,baseline:text.optional()});
+export const contributionProposal=z.union([id,proposal]);
+const programInput=z.union([text,z.looseObject({})]);
+export const contributionFields={proposal:contributionProposal,baseline:programInput.optional(),candidate:programInput.optional(),goals:z.array(json).optional()};
+export const trialSelectionFields={proposal:contributionProposal.optional(),signal:id.optional(),strategies:repairStrategies.optional()};
+export const trialFields={...trialSelectionFields,experiment:id.optional(),baseline:programInput.optional(),goals:z.array(json).min(1).optional()};
 const metric=z.strictObject({name:text,unit:text,baseline:z.number().finite(),candidate:z.number().finite()});
 const observation=z.strictObject({proposal:id,experiment:id.optional(),contributor:text,
   outcome:z.enum(["positive","negative","inconclusive"]),context:text,reproduction:text.optional(),
@@ -74,10 +81,14 @@ function references(record){
 function typedProgram(input){
   return typeof input==="string"?compileNative(input):validateNativeProgram(input);
 }
-function programRecord(input){return make("program",{program:typedProgram(input)});}
+function programRecord(input){
+  const program=typedProgram(input);
+  return make("program",{program:program.schema===nativeGraphSchema?exportNativeProgramGraph(program):program});
+}
 function assertProgram(record){
   const p=validateNativeProgram(record.body.program);
-  if(!equal(p,record.body.program))fail("program is not canonical");
+  const wire=isNativeProgramGraph(record.body.program)?exportNativeProgramGraph(p):p;
+  if(!equal(wire,record.body.program))fail("program is not canonical");
   return p;
 }
 // Hash the actual implementation and dependency lock, not just an editable
@@ -293,10 +304,10 @@ export function openEvolutionStore(directory){
     const selected=conclusive[0]??(includeInconclusive?current[0]:undefined);
     return selected?read(selected.id):undefined;
   }
-  const analysis=createEvolutionAnalysis({read,experiments,evidenceFor,observationsFor,linksFor,evaluatorIdentity,
+  const analysis=createEvolutionAnalysis({read,experiments,evidenceFor,observationsFor,linksFor,evaluatorIdentity,readProgram:assertProgram,
     prepare(source,goals){
-      const record=programRecord(source);
-      return {baseline:record.id,program:record.body.program,goals:normalizedGoals(record.body.program,goals)};
+      const record=programRecord(source),program=assertProgram(record);
+      return {baseline:record.id,program,goals:normalizedGoals(program,goals)};
     }});
   const inFlight=new Map();
   async function verify(experimentId,{fresh=false}={}){
@@ -366,17 +377,52 @@ export function openEvolutionStore(directory){
     for(const local of checks.values())all.set(local.id,local);
     return {...append([...all.values()]),reproductions};
   }
+  function experimentRecords(proposalId,baseline,candidate,goals){
+    const a=programRecord(baseline),b=programRecord(candidate);
+    const g=normalizedGoals(assertProgram(a),goals);
+    const record=make("experiment",{baseline:a.id,candidate:b.id,...(g?{goals:g}:{})});
+    const association=make("link",{proposal:proposalId,experiment:record.id});
+    return {record,association,records:[a,b,record,association]};
+  }
+  async function contribute(input){
+    const {proposal:selection,baseline,candidate,goals}=z.strictObject(contributionFields).parse(input);
+    if((baseline===undefined)!==(candidate===undefined)||goals!==undefined&&baseline===undefined)
+      fail("contribution requires both baseline and candidate, or neither");
+    const proposalRecord=typeof selection==="string"?required(selection,"proposal"):make("proposal",selection);
+    if(baseline===undefined)return {proposal:proposalRecord.id,status:"hypothesis",...append([proposalRecord])};
+    const ex=experimentRecords(proposalRecord.id,baseline,candidate,goals);
+    const saved=append([proposalRecord,...ex.records]);
+    const verified=await verify(ex.record.id);
+    return {proposal:proposalRecord.id,experiment:ex.record.id,association:ex.association.id,
+      evidence:verified.record.id,status:verified.record.body.report.verdict,
+      metrics:verified.record.body.report.metrics,revision:verified.revision,
+      inserted:saved.inserted+verified.inserted,reusedEvidence:verified.reused};
+  }
+  function observe(input){const record=make("observation",input);return {record,...append([record])};}
+  async function trial(input){
+    const {proposal,signal,experiment,baseline,goals,strategies}=z.strictObject(trialFields).parse(input);
+    if((proposal===undefined)===(signal===undefined))fail("supply exactly one proposal or repair signal");
+    if((experiment===undefined)===(baseline===undefined)||experiment!==undefined&&goals!==undefined)
+      fail("supply an existing task experiment or a baseline with typed goals");
+    let program,definition;
+    if(experiment!==undefined){
+      const record=required(experiment,"experiment");
+      program=assertProgram(required(record.body.baseline,"program"));
+      definition=record.body.goals;
+    }else{program=typedProgram(baseline);definition=goals;}
+    if(!definition?.length)fail("repair trial requires a mathematical task");
+    const task=compileNativeTask(program,definition),source=signal===undefined?undefined:required(signal,"friction");
+    return runRepairTrial({store:{contribute,observe},program,task,proposal:source?.body.proposal??proposal,
+      signal:source,strategies,evaluator:evaluatorIdentity()});
+  }
   return Object.freeze({
     propose(input){const record=make("proposal",input);return {record,...append([record])};},
     experiment({proposal:proposalId,baseline,candidate,goals}){
       required(proposalId,"proposal");
-      const a=programRecord(baseline),b=programRecord(candidate);
-      const g=normalizedGoals(a.body.program,goals);
-      const record=make("experiment",{baseline:a.id,candidate:b.id,...(g?{goals:g}:{})});
-      const association=make("link",{proposal:proposalId,experiment:record.id});
-      return {record,association:association.id,...append([a,b,record,association])};
+      const ex=experimentRecords(proposalId,baseline,candidate,goals);
+      return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    observe(input){const record=make("observation",input);return {record,...append([record])};},
+    contribute,trial,observe,
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
       const record=make("friction",{...event,proposal:proposal.id,evaluator:evaluatorIdentity()});

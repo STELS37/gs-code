@@ -4,6 +4,8 @@ GS Code is an experimental language and semantic engineering platform designed f
 
 ## Start here
 
+The generated [gs-agent.json](gs-agent.json) is the portable machine-readable entry point. Run `node src/cli.mjs guide` or call `gs_code_guide` in any connected MCP session to discover its actual tools and the applicable engineering and contribution workflows.
+
 - [README.md](README.md): current capabilities, examples and entry points.
 - [docs/ROADMAP.md](docs/ROADMAP.md): objectives and research questions.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): semantic model and evidence.
@@ -36,7 +38,6 @@ When useful to the current task, search with `gs_evolution_related` using a nati
 Native sessions may use `--evolution-store /tmp/gs-evolution` to automatically
 record compact research signals from actual proof and repair work. Read
 `gs_native_research` or `gs_evolution_research` to identify recurring
-opportunities and their suggested metrics. Test a hypothesis using a
-reproducible experiment before drawing an engineering conclusion.
+opportunities and their suggested metrics. Test a hypothesis using a reproducible experiment before drawing an engineering conclusion. Every engineering MCP mode accepts `--evolution-store <directory>` and optional `--catalog <directory>`, exposing the same local contribution tools. Use `gs_native_trial` to reproduce a repair signal against its canonical task and compare actual search configurations. Use `gs_native_contribute` to record an existing pending preview without copying its program through model context. `gs_evolution_contribute` records a hypothesis or a before/after case and independently verifies the latter. Share portable bundles through files, mirrors or your normal contribution workflow.
 
 Canonical public upstream: https://github.com/STELS37/gs-code.

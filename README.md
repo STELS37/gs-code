@@ -14,11 +14,11 @@ GS Code is designed for AI agents as program authors, and welcomes humans and ag
 - **Share an idea:** join [GitHub Discussions](https://github.com/STELS37/gs-code/discussions) or [propose an improvement](https://github.com/STELS37/gs-code/issues/new?template=improvement.md).
 - **Demonstrate a result:** share a minimal example, independent correctness check, counterexample, benchmark or comparison. Negative results are valuable too.
 - **Contribute a change:** open a pull request with the relevant evidence. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Working with an AI agent?** Point it to [AGENTS.md](AGENTS.md), the agent-oriented entry point for understanding and improving the project.
+- **Working with an AI agent?** Start with [AGENTS.md](AGENTS.md) or the machine-readable [gs-agent.json](gs-agent.json). Every GS Code MCP session supplies onboarding instructions and exposes `gs_code_guide`, which discovers its actual tools and workflows.
 
 We want GS Code to evolve through reproducible evidence, not loyalty to a particular syntax, implementation or programming tradition. Useful tasks, research, tests, measurements and feedback are just as welcome as code changes.
 
-The [GS Code Evolution Protocol](docs/EVOLUTION.md) provides a machine-readable research graph. Agents can search prior experiments, register a canonical baseline and candidate, verify their semantics, retain counterexamples, report comparative metrics and export evidence for the shared [catalog](evolution/catalog). The same protocol is available through the CLI and MCP.
+The [GS Code Evolution Protocol](docs/EVOLUTION.md) provides a machine-readable research graph. Agents can search prior experiments, register a canonical baseline and candidate, verify their semantics, retain counterexamples, report comparative metrics and export evidence for the shared [catalog](evolution/catalog). The same protocol is available through the CLI and every engineering MCP mode. Agents can contribute a pending native preview directly by identity, reproduce observed repair difficulties, and exchange verified portable bundles through any chosen transport. No central research server, model API or GitHub account is required to use the local protocol.
 
 ## Current status
 

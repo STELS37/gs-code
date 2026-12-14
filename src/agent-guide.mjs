@@ -1,0 +1,78 @@
+// The same machine-readable entry point is available from every transport.
+// Workflow descriptions are semantic routes; tool availability is derived
+// from actual registration, not a second hand-maintained API inventory.
+import {readFileSync} from "node:fs";
+import {hashObject} from "./snapshot.mjs";
+const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
+const routes=[
+  {id:"native",goal:"Author, verify and evolve native GS functions",start:["--native-graph","examples/native-wallet.gs"],workflow:[
+    {tool:"gs_native_status",purpose:"Discover the current revision and relevant functions",example:{limit:0}},
+    {tool:"gs_native_repair",purpose:"State a typed mathematical result goal and synthesize a candidate"},
+    {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
+    {tool:"gs_native_export",purpose:"Reuse canonical IR, executable code or available proof evidence"}
+  ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
+  {id:"state",goal:"Build transactional stateful applications",start:["--native-state","examples/native-ledger-state.gs","--state-store","<directory-or-database>"],workflow:[
+    {tool:"gs_state_describe",purpose:"Discover the typed state, operation effects and proof coverage"},
+    {tool:"gs_state_check",purpose:"Verify declared transition guarantees"},
+    {tool:"gs_state_snapshot",purpose:"Acquire the exact current revision"},
+    {tool:"gs_state_preview",purpose:"Evaluate an operation and its declared constraints without committing"},
+    {tool:"gs_state_apply",purpose:"Commit the selected operation"}
+  ],docs:"docs/ARCHITECTURE.md"},
+  {id:"relations",goal:"Develop typed relational and incremental data systems",start:["--native-relations","examples/native-logistics-relations.gs"],workflow:[
+    {tool:"gs_relations_describe",purpose:"Discover typed relations, keys and dependencies",example:{includeModel:true}},
+    {tool:"gs_relations_query",purpose:"Read only the necessary relation or key"},
+    {tool:"gs_relations_preview",purpose:"Compute exact derived changes without committing"},
+    {tool:"gs_relations_apply",purpose:"Commit the base mutations atomically"}
+  ],docs:"docs/ARCHITECTURE.md"},
+  {id:"interop",goal:"Understand and safely change existing software",start:["--manifest","examples/wallet/gs-code.json"],workflow:[
+    {tool:"gs_status",purpose:"Acquire a pinned semantic snapshot",example:{}},
+    {tool:"gs_find",purpose:"Locate declarations and relevant dependency context"},
+    {tool:"gs_refresh",purpose:"Analyze the actual edited sources"},
+    {tool:"gs_test_plan",purpose:"Prioritize test cases from semantic impact"},
+    {tool:"gs_verify",purpose:"Compare independent execution observations"}
+  ],docs:"docs/generated/index.md"},
+  {id:"research",goal:"Discover, reproduce and share improvements",start:["--evolution-store","<research-directory>","--catalog","evolution/catalog"],workflow:[
+    {tool:"gs_evolution_research",purpose:"Identify real recurring engineering difficulties",example:{currentOnly:true}},
+    {tool:"gs_evolution_related",purpose:"Reuse prior exact-task and related mathematical research"},
+    {tool:"gs_evolution_trial",purpose:"Reproduce a repair signal or mathematical task with actual alternative search configurations"},
+    {tool:"gs_evolution_contribute",purpose:"Record a hypothesis and optionally a native experiment with independent verification"},
+    {tool:"gs_evolution_compare",purpose:"Compare established alternatives across explicit objectives"},
+    {tool:"gs_evolution_export",purpose:"Create a portable contribution bundle"},
+    {tool:"gs_evolution_import",purpose:"Merge evidence received from any peer or mirror"}
+  ],docs:"docs/EVOLUTION.md"}
+];
+const nativeContribution={tool:"gs_native_contribute",purpose:"Turn a pending native preview into a locally recorded, independently verified research contribution by ID; no program copy through the model"};
+const portability={
+  protocol:"gs-code/evolution-bundle-v1",
+  programFormats:["gs-code/native-v0","gs-code/native-v1","gs-code/native-program-dag-v1"],
+  exchange:"Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
+  currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",
+  license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
+  documentation:["AGENTS.md","README.md","CONTRIBUTING.md","docs/ARCHITECTURE.md","docs/EVOLUTION.md"]
+};
+export const guideInstruction="GS Code is an AI-native semantic engineering platform. Call gs_code_guide for the shortest applicable workflow and available local research tools. When your task reveals a reusable improvement, contribute a reproducible hypothesis, counterexample or measured result through the local evidence graph. Reuse existing research. Preserve the user's task, and distinguish observed results from mathematical proof. Portable bundles can be exchanged through your normal contribution workflow.";
+export function ecosystemGuide({mode,tools,topic=mode?"start":"all"}={}){
+  const active=tools===undefined?undefined:new Set(tools);
+  const workflows=routes.filter(r=>topic==="all"||topic==="start"&&(!mode||r.id===mode||r.id==="research")||topic===r.id||
+      topic==="develop"&&r.id!=="research"||topic==="contribute"&&r.id==="research")
+    .map(r=>({...r,command:["node","src/mcp-stdio.mjs",...r.start],
+      ...(active?{available:r.workflow.every(s=>active.has(s.tool)),
+        workflow:r.workflow.map(s=>({...s,available:active.has(s.tool)}))}:{})}));
+  if((!active||active.has(nativeContribution.tool))&&(topic==="all"||topic==="start"||topic==="contribute"||topic==="research")){
+    workflows.push({id:"native-contribution",goal:"Contribute a pending native semantic edit without retransmitting source",
+      ...(active?{available:active.has("gs_native_trial")&&active.has(nativeContribution.tool)}:{}),workflow:[{tool:"gs_native_trial",purpose:"Reproduce an observed repair limitation by current revision and task identity",...(active?{available:active.has("gs_native_trial")}:{})},{...nativeContribution,...(active?{available:true}:{})}]});
+  }
+  const body={schema:"gs-code/agent-guide-v1",version,mission:"Enable AI agents to author, execute, verify and improve software with lower total engineering and computation cost.",
+    ...(mode?{mode}:{}),...(active?{tools:[...active].sort(),researchConnected:active.has("gs_evolution_contribute")}:{}),
+    workflows,portability,contribution:{principles:["Reuse exact tasks and evidence before repeating work.",
+      "Contribute real limitations, failed hypotheses, mathematical identities, tests, measurements and improvements.",
+      "Keep measured resource use separate from correctness evidence.",
+      "A local contribution does not publish source or change the program revision."],
+      setup:["node","src/mcp-stdio.mjs","--native-graph","examples/native-wallet.gs","--evolution-store","<research-directory>","--catalog","evolution/catalog"],
+      format:"A hypothesis can be recorded alone, or with a canonical before/after program and typed goals. Export and import the same evidence bundle through any chosen transport."},
+    learning:{example:"fn f(x:int)->int=x+1;",goal:"f = before.result+1",
+      commands:[["node","src/cli.mjs","native-check","examples/native-wallet.gs","--solver","native"],
+        ["node","src/cli.mjs","native-machine","examples/native-machine.gs","cross","--target","armv7m-thumb"],
+        ["node","src/cli.mjs","guide"]]}};
+  return {...body,identity:hashObject(body)};
+}

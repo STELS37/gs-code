@@ -1,6 +1,7 @@
 // MCP is a transport adapter around the same in-process agent API.
 import {readFileSync} from "node:fs";
-import {McpServer} from "@modelcontextprotocol/server";
+import {createGuidedMcpServer} from "./guided-mcp.mjs";
+import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 import {engine} from "./graph.mjs";
@@ -16,23 +17,11 @@ const sourceChars=z.number().int().min(0).max(16000).optional();
 const object=z.looseObject({});
 const contextOptions=z.strictObject({count:z.number().int().min(1).max(5).optional(),depth,limit:pagination.limit,sourceChars}).optional();
 
-export function createAgentMcpServer({manifest,analysisEngine=engine}) {
+export function createAgentMcpServer({manifest,analysisEngine=engine,research}) {
   const session=createAgentSession({engine:analysisEngine,manifest});
-  const server=new McpServer({name:"gs-code",version},{
+  const {register,finish}=createGuidedMcpServer({name:"gs-code",version,mode:"interop",
     instructions:"Use gs_status or gs_find to acquire a pinned snapshot. Request context in gs_find to combine search and evidence in one call, or use gs_context and gs_source separately. Edit through your normal coding tools. Call gs_refresh after edits, inspect gs_changes (declaration-impact-after and declaration-impact-before give source-linked symbol witnesses), prioritize catalogued tests using gs_test_plan, and verify independent test outcomes using gs_verify. A static report is not a passing runtime test. Retain the baseline until you explicitly choose to checkpoint."
   });
-  function register(name,description,schema,run,{stateful=false}={}) {
-    server.registerTool(name,{description,inputSchema:z.strictObject(schema),outputSchema:object,
-      annotations:{readOnlyHint:!stateful,destructiveHint:false,idempotentHint:!stateful,openWorldHint:false}},
-      async args=>{
-        try {
-          const result=JSON.parse(JSON.stringify(run(args)));
-          return {content:[{type:"text",text:JSON.stringify(result)}],structuredContent:result};
-        } catch(error) {
-          return {isError:true,content:[{type:"text",text:String(error?.message??error)}]};
-        }
-      });
-  }
   register("gs_status","Get current and baseline snapshot IDs, analysis coverage, session scan count and component reuse statistics.",{},session.status);
   register("gs_find","Find source declarations by name, file, category or one-based line and UTF-16 column in a pinned snapshot. Optionally include source and dependency context for the first matches in one call.",{
     snapshot:snapshot.optional(),query:z.string().optional(),file:z.string().optional(),line:z.number().int().min(1).optional(),column:z.number().int().min(1).optional(),category:z.string().optional(),
@@ -58,9 +47,11 @@ export function createAgentMcpServer({manifest,analysisEngine=engine}) {
     contract:object,maxCases:z.number().int().min(1).max(100000).optional(),...pagination},session.plan);
   register("gs_verify","Compare externally collected baseline and candidate observations against one independent oracle or contract; return exact counterexamples.",{
     ...reviewPair,oracle:object.optional(),contract:object.optional(),baselineReceipt:object,candidateReceipt:object,...pagination},session.verify);
-  return server;
+  if(research)registerEvolutionTools(register,research);
+  return finish();
 }
 
-export function serveAgent(manifest) {
-  return serveStdio(()=>createAgentMcpServer({manifest}));
+export async function serveAgent(manifest,options={}) {
+  const research=await openConfiguredEvolution(options);
+  return serveStdio(()=>createAgentMcpServer({manifest,research}));
 }

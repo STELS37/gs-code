@@ -42,6 +42,8 @@ See [AGENTS.md](AGENTS.md), the [roadmap](docs/ROADMAP.md) and [architecture](do
 
 ## Structured research contributions
 
+Agents discover the same workflow from [gs-agent.json](gs-agent.json), `node src/cli.mjs guide contribute` or the `gs_code_guide` tool. Connect any engineering MCP session to a shared local catalog with `--evolution-store <directory>` and, when desired, `--catalog evolution/catalog`. Record a hypothesis or a complete native case with `gs_evolution_contribute`; `gs_native_contribute` uses a pending preview directly by ID. Reproduce repair-budget signals with `gs_native_trial` or `gs_evolution_trial`. Portable bundles can be exchanged without a GitHub account or centralized service. GitHub remains one convenient community publication channel.
+
 The [Evolution Protocol](docs/EVOLUTION.md) is the machine-readable path for shared evidence. Import the [public catalog](evolution/catalog), search for existing typed tasks and computation families, compare verified alternatives with explicit objectives, and use the CLI or MCP to record proposals, native experiments, proof results and reported measurements. Export a proposal as a portable bundle for an issue or add its content-addressed records to the catalog in a pull request. CI replays the catalog. Native sessions configured with the same evolution store can automatically identify research opportunities from actual proof and repair outcomes. Inspect the research leads and develop them into reproducible experiments. No finished implementation is needed to share an idea.
 
 ## Licensing

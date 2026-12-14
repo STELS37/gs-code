@@ -1,6 +1,8 @@
 // Standard MCP transport for the native semantic edit session.
 import {readFileSync} from "node:fs";
-import {McpServer} from "@modelcontextprotocol/server";
+import {createGuidedMcpServer} from "./guided-mcp.mjs";
+import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
+import {contributionProposal,trialSelectionFields} from "./evolution.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 import {createNativeEditSession} from "./native-edit-session.mjs";
@@ -20,20 +22,10 @@ const goal=z.union([z.string().min(1).describe("function = GS expression over pa
   z.strictObject({function:name,domain:z.enum(["baseline","inputs"]).optional(),graph:obj})]);
 const brief=z.boolean().optional().describe("Summarize proven task results. Keep full diagnostics on failure.");
 const pagination={offset:z.number().int().min(0).optional(),limit:z.number().int().min(0).optional()};
-export function createNativeMcpServer(session){
-  const server=new McpServer({name:"gs-code-native",version},{
+export function createNativeMcpServer(session,{research}={}){
+  const {register,finish}=createGuidedMcpServer({name:"gs-code-native",version,mode:"native",
     instructions:"Read gs_native_status (limit:0 for summary, query to locate a function), inspect an expression by function and path, preview a structured replacement against the exact revision and node hash. For operator-only edits use replace-operator. Fetch additional affected or nonproven functions using gs_native_status with the preview id. Preview returns affected proofs, concrete counterexamples, independent compatibility evidence when a declared contract changes, and actual behavior impact compared to the previous revision. Optionally name intendedChanges to distinguish expected behavior changes from others. Define independent mathematical task goals with gs_native_task and reference the returned taskId in previews, or supply inline goals. For a target result write 'price = before.result + fee'. Write 'price => before.result + fee' to also derive exact goals for transitive direct result forwarders with call-free arguments. Unrelated computations are not selected. Structured predicates use arg.<parameter>, before.result and after.result. Use gs_native_repair with a goal to discover and verify an edit. Set brief:true on repair and accept for compact success reports. Inspect a pending preview with gs_native_status, then accept or discard it explicitly. In store mode acceptance atomically publishes a durable revision; use gs_native_merge to combine concurrent previews or refresh on revision conflicts. Export the accepted program as canonical typed IR or graph when needed. Graph-native inspection and replacement may use the compact expression DAG object directly. Native directory stores share a local proof memo automatically; use gs_native_memory to find durable tasks, gs_native_checkpoint to save a pending edit for another agent, and gs_native_resume to reconstruct it without accepting it."+(session.research?" Local research capture is enabled. Read gs_native_research to inspect canonical improvement hypotheses derived from actual unresolved verification and repair work. Treat them as leads for experiments, not as established improvements.":"")
   });
-  function register(tool,description,fields,run,stateful=false){
-    server.registerTool(tool,{description,inputSchema:z.strictObject(fields),outputSchema:obj,
-      annotations:{readOnlyHint:!stateful,destructiveHint:false,idempotentHint:!stateful,openWorldHint:false}},
-      async args=>{
-        try{
-          const result=await run(args);
-          return {content:[{type:"text",text:JSON.stringify(result)}],structuredContent:result};
-        }catch(error){return {isError:true,content:[{type:"text",text:String(error?.message??error)}]};}
-      });
-  }
   register("gs_native_status","Get a paginated head or preview summary. Filter by name, issues or affected functions. limit:0 returns only metadata. includeResources:true reports shared disposable memory accounting.",{
     expectedRevision:revision.optional(),id:hash.optional(),query:z.string().optional(),issuesOnly:z.boolean().optional(),
     affectedOnly:z.boolean().optional(),includeResources:z.boolean().optional(),...pagination},session.status);
@@ -66,10 +58,13 @@ export function createNativeMcpServer(session){
     register("gs_native_refresh","Refresh the head from persistent storage and invalidate stale previews.",{},session.refresh,true);
     register("gs_native_history","Read an exact historical structured program without changing the current head.",{expectedRevision:revision,revision},session.history);
   }
-  return server;
+  if(session.trial)register("gs_native_trial","Reproduce the current revision and typed task in isolated repair sessions. Compare actual work counters and preserve independently verified contributions without changing the head.",{expectedRevision:revision,taskId:hash.optional(),goals:z.array(goal).min(1).optional(),...trialSelectionFields},session.trial,true);
+  if(session.contribute)register("gs_native_contribute","Record a pending native preview and its original typed task as local research evidence. Verify independently without accepting or changing the program.",{expectedRevision:revision,id:hash,proposal:contributionProposal},session.contribute,true);
+  if(research)registerEvolutionTools(register,research);
+  return finish();
 }
-export async function serveNative({path,format,proofCacheDir,evolutionStore}){
-  const research=evolutionStore===undefined?undefined:(await import("./evolution.mjs")).openEvolutionStore(evolutionStore);
+export async function serveNative({path,format,proofCacheDir,evolutionStore,catalog}){
+  const research=await openConfiguredEvolution({evolutionStore,catalog});
   let session;
   if(format==="store"){
     const {openNativeStore}=await import("./native-store.mjs");
@@ -88,5 +83,5 @@ export async function serveNative({path,format,proofCacheDir,evolutionStore}){
   }
   const close=()=>{session.close().catch(e=>{console.error(e.message);process.exitCode=1;});};
   process.stdin.once("end",close);process.stdin.once("close",close);
-  return serveStdio(()=>createNativeMcpServer(session));
+  return serveStdio(()=>createNativeMcpServer(session,{research}));
 }

@@ -173,7 +173,7 @@ function changes(before,after){
     ...(f.counterexample?{counterexample:copy(f.counterexample)}:{})
   }));
 }
-export async function createNativeEditSession({source,program,store,timeoutMs,proofCacheDir,proofSpace=!!store&&proofCacheDir===undefined,resources,coordination,research}={}){
+export async function createNativeEditSession({source,program,store,timeoutMs,proofCacheDir,proofSpace=!!store&&proofCacheDir===undefined,resources,coordination,research,solver}={}){
   const capture=createNativeResearchCapture(research);
   const supplied=Number(source!==undefined)+Number(program!==undefined);
   if(store?supplied>0:supplied!==1)throw new Error("Supply a store or exactly one source or program");
@@ -182,7 +182,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   let head=stored?stored.program:source!==undefined?compileNative(source):validateNativeProgram(program);
   const memory=store?.agentMemory?.();
   if(proofCacheDir===undefined&&proofSpace===false)proofCacheDir=store?.proofCacheDirectory?.();
-  const verifier=await createNativeVerifier({timeoutMs,proofCacheDir,proofSpace,resources,coordination});
+  const verifier=await createNativeVerifier({timeoutMs,proofCacheDir,proofSpace,resources,coordination,solver});
   let report;
   try{report=await verifier.checkProgram(head);}catch(e){await verifier.close();throw e;}
   capture?.proofs("initial-check",{baseline:head.semanticHash},{contracts:report});
@@ -630,6 +630,34 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   return {
     status:(request={})=>{const captured=copy(request);return serialize(()=>status(captured));},
     ...(capture?{research:request=>{const captured=copy(request??{});return serialize(()=>capture.status(captured));}}:{}),
+    ...(typeof research?.trial==="function"?{
+      trial:request=>{
+        const captured=copy(request);
+        return serialize(()=>{
+          ensure(captured.expectedRevision);
+          const task=resolveGoals(captured);
+          if(!task)throw new Error("Repair trial requires a mathematical task");
+          const {proposal,signal,strategies}=captured;
+          return research.trial({...(proposal===undefined?{}:{proposal}),...(signal===undefined?{}:{signal}),
+            ...(strategies===undefined?{}:{strategies}),
+            baseline:head.schema===nativeGraphSchema?exportNativeProgramGraph(head):head,goals:task.goals});
+        });
+      }
+    }:{}),
+    ...(typeof research?.contribute==="function"?{
+      contribute:request=>{
+        const {expectedRevision,id,proposal}=copy(request);
+        return serialize(()=>{
+          ensure(expectedRevision);
+          const selected=checkPending(id),baseline=selected.goalBaseline??head;
+          // Only explicit contributions contain program content. The automatic
+          // signal observer continues to retain compact non-source facts.
+          return research.contribute({proposal,baseline:baseline.schema===nativeGraphSchema?exportNativeProgramGraph(baseline):baseline,
+            candidate:selected.program.schema===nativeGraphSchema?exportNativeProgramGraph(selected.program):selected.program,
+            ...(selected.goals?{goals:selected.goals.goals}:{})});
+        });
+      }
+    }:{}),
     inspect:request=>serialize(()=>{
       const {expectedRevision,target}=request;
       ensure(expectedRevision);return {revision,...nativeNode(head,target)};

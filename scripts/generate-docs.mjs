@@ -1,4 +1,5 @@
 import {engine,impact} from "../src/graph.mjs";
+import {ecosystemGuide} from "../src/agent-guide.mjs";
 import {compileContract} from "../src/contracts.mjs";
 import {resolveBindings} from "../src/assessment.mjs";
 import {providerDocument,graphDocument,indexDocument,isGeneratedDocument} from "../src/documentation.mjs";
@@ -47,4 +48,5 @@ for(const entry of readdirSync(out,{withFileTypes:true})) {
       isGeneratedDocument(readFileSync(path.join(out,entry.name),"utf8")))
     unlinkSync(path.join(out,entry.name));
 }
-console.log("Generated "+documents.size+" documents from "+providers.length+" providers and "+examples.length+" examples.");
+writeFileSync(new URL("../gs-agent.json",import.meta.url),JSON.stringify(ecosystemGuide(),null,2)+"\n");
+console.log("Generated "+documents.size+" documents and the agent guide from "+providers.length+" providers and "+examples.length+" examples.");

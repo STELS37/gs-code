@@ -42,7 +42,7 @@ test("standard MCP client completes a cross-language edit/review/verify cycle ag
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--manifest",manifest]}));
     const tools=await client.listTools();
     assert.deepEqual(tools.tools.map(t=>t.name).sort(),
-      ["gs_changes","gs_checkpoint","gs_context","gs_find","gs_plan","gs_refresh","gs_review","gs_source","gs_status","gs_test_plan","gs_trace","gs_verify"]);
+      ["gs_changes","gs_checkpoint","gs_code_guide","gs_context","gs_find","gs_plan","gs_refresh","gs_review","gs_source","gs_status","gs_test_plan","gs_trace","gs_verify"]);
     const initial=await call("gs_status");
     const before=initial.current.snapshot;
     assert.equal(initial.baseline.snapshot,before);
