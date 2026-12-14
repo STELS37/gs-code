@@ -294,7 +294,7 @@ rewritten as one object per root.
 
 ### Compiler syntax reuse and source coordinates
 
-The resident TypeScript provider retains compiler-owned source trees from the preceding successful analysis in memory. It reuses a tree only when its complete text, parsing settings and resolution-related observed inputs match. Changed files are parsed again. A fresh compiler program, module resolution, type checker and diagnostics are produced on every component cache miss. Configuration or resolution input changes discard the syntax cache. An unsuccessful capture discards private compiler state while retaining prior graph evidence.
+The resident TypeScript provider retains compiler-owned source trees from the preceding successful analysis in memory. It reuses a tree only when its complete text, parsing settings and resolution-related observed inputs match. Changed files are parsed again. A fresh compiler program, module resolution and type checker are produced on every component cache miss. Semantic diagnostics may reuse an established empty result over an unchanged compiler dependency domain; the other diagnostic phases remain live. Configuration or resolution input changes discard the syntax cache. An unsuccessful capture discards private compiler state while retaining prior graph evidence.
 
 ### Dependency-closed incremental semantic extraction
 
@@ -327,14 +327,73 @@ canonicalizes parseable union-type display alternatives recursively,
 preserving ordered intersections, overloads, tuple positions and all other
 type text. Type allocation order in a lazy compiler checker otherwise makes
 identical union observations depend on earlier extraction queries. Older
-provider snapshots retain their own identities. Full compiler diagnostics
-and HTTP interface extraction still run on each component cache miss. Metrics in `providerDetails` distinguish
+provider snapshots retain their own identities. Compiler diagnostics and
+HTTP interface observations are now demand-routed as described below.
+Metrics in `providerDetails` distinguish
 reused syntax trees from reused semantic files, declarations and flow
 ports, and report full-domain invalidation reasons. The existing
 `scripts/benchmark-incremental.mjs` compares a root edit with a leaf edit
 and checks every incremental result against a fresh full analysis.
-The resident mode supports this reuse; the durable snapshot reader remains
-independent of compiler state.
+The resident and persistent capture modes support this reuse; the durable
+snapshot reader remains independent of compiler state.
+
+### Dependency-closed diagnostic emptiness and HTTP demand routing
+
+The compiler dependency domain also identifies unchanged inputs for which
+the preceding semantic-diagnostic query returned an empty result.
+The portable compiler receipt retains these file identities, not
+serialized diagnostic objects or another copy of compiler messages.
+The current compiler domain must agree on input membership, source
+versions, parsing and configuration settings, resolution observations and
+shared/global input dependencies. A changed shared domain or an
+incomplete dependency domain uses full diagnostics.
+
+TypeScript's own `getPreEmitDiagnostics` still composes configuration,
+option, syntax, global, semantic and declaration diagnostics. The
+semantic phase skips only eligible prior empty queries and checks the
+remaining files with the public compiler API. If any checked file yields
+a semantic diagnostic, the ordinary whole-program semantic query
+supplies the complete positive result, preserving the compiler's
+canonical message ordering and deduplication. Other diagnostic phases
+remain fresh. This reuses an empty observation under the existing
+compiler dependency model; it is not a proof of general TypeScript
+diagnostic equivalence. No compiler options are changed and no emitted
+JavaScript, declarations or build-info files are needed.
+
+The declaration enumeration also collects HTTP syntax candidates in
+compiler-file and lexical traversal order. Actual fetch and JSON
+symbols are resolved with the current checker. The const binding pass
+runs only when a platform fetch observation and a relevant JSON
+receiver exist; identifier names select candidate declarations, and
+compiler symbol identity determines the actual binding. This preserves
+the prior binding semantics, including cross-file script bindings and
+escaped identifiers. Unrelated const declarations no longer require
+checker lookups for HTTP extraction. Resident fragments share the
+syntax index with their AST; independent captures regenerate it during
+the existing lexical rebinding walk. Response shape inference remains
+live, with the original candidate observation contract.
+
+`providerDetails` exposes `checkedDiagnosticFiles`,
+`reusedDiagnosticFiles`, `semanticDiagnosticFallback`,
+`diagnosticsMs`, `httpConstCandidates`, `httpBindingQueries` and
+`httpExtractionMs`. Full graph identities are preserved, including
+the existing response-shape representation.
+
+Observed DE3 experiment, implementation `98b1871` compared with
+`51dc2ec`, on the isolated GreenChat source revision and one-line
+edit used above. Both variants used the same fixture location,
+separate databases, and independent processes for initial and edited
+captures. Initial capture plus publication took 78.289 s before and
+70.625 s after. Edited capture plus publication took 16.353 s before
+and 7.319 s after (2.23x). The new edited capture parsed 1,922 compiler
+inputs and reused 443 of 445 project fragments, skipped 1,920 empty
+semantic-diagnostic queries, checked two files, and returned zero
+compiler errors. Diagnostics took 60.31 ms; HTTP extraction took
+8.20 ms with no checker queries for 21,501 const candidates. Both
+initial and edited root hashes and physical directory hashes matched
+the earlier implementation exactly. The server load was not controlled.
+The full compiler input parse, dependency analysis and lexical rebinding
+remain live after an edit.
 
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 
