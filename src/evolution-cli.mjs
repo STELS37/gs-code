@@ -3,7 +3,7 @@ import path from "node:path";
 import {tmpdir} from "node:os";
 import {openEvolutionStore,readEvolutionCatalog,writeEvolutionCatalog} from "./evolution.mjs";
 import {createEvolutionPeerServer} from "./evolution-exchange.mjs";
-export const evolutionUsage="evolution <store> contribute <request.json> | trial <request.json> | propose <request.json> | experiment <request.json> | verify <experiment-id> [--fresh] | observe <request.json> | intent <request.json> | review <request.json> | context <request.json> | find [query.json] | research [query.json] | agenda [query.json] | advance [query.json] | related <request.json> | compare <request.json> | get <id> | export <proposal-id> | import <bundle.json> | catalog-import <directory> | catalog-export <proposal-id> <directory> | catalog-check <directory> | sync <peer-directory-or-url> [--mirror directory] | peer-serve <catalog-directory> [port] [host]";
+export const evolutionUsage="evolution <store> contribute <request.json> | trial <request.json> | propose <request.json> | experiment <request.json> | verify <experiment-id> [--fresh] | observe <request.json> | intent <request.json> | review <request.json> | retain [--apply] | context <request.json> | find [query.json] | research [query.json] | agenda [query.json] | advance [query.json] | related <request.json> | compare <request.json> | get <id> | export <proposal-id> | import <bundle.json> [--recall <record-id> ...] | catalog-import <directory> | catalog-export <proposal-id> <directory> | catalog-check <directory> | sync <peer-directory-or-url> [--mirror directory] | peer-serve <catalog-directory> [port] [host]";
 export async function runEvolutionCli(directory,args){
   const [command,...rest]=args;
   const json=file=>JSON.parse(readFileSync(file,"utf8"));
@@ -30,7 +30,7 @@ export async function runEvolutionCli(directory,args){
   if(command==="sync"&&(rest.length===1||rest.length===3&&rest[1]==="--mirror")){
     return openEvolutionStore(directory).sync({peer:rest[0],...(rest[2]===undefined?{}:{mirror:rest[2]})});
   }
-  const valid=(["contribute","trial","propose","experiment","observe","intent","review","context","related","compare","get","export","import","catalog-import"].includes(command)&&rest.length===1)||
+  const valid=command==="import"&&rest.length>=3&&rest[1]==="--recall"||command==="retain"&&(rest.length===0||rest.length===1&&rest[0]==="--apply")||(["contribute","trial","propose","experiment","observe","intent","review","context","related","compare","get","export","import","catalog-import"].includes(command)&&rest.length===1)||
     ["find","research","agenda","advance"].includes(command)&&rest.length<=1||command==="verify"&&(rest.length===1||rest.length===2&&rest[1]==="--fresh")||
     command==="catalog-export"&&rest.length===2;
   if(!valid)throw new Error(evolutionUsage);
@@ -43,6 +43,7 @@ export async function runEvolutionCli(directory,args){
     case "observe":return store.observe(json(rest[0]));
     case "intent":return store.recordIntent(json(rest[0]));
     case "review":return store.reviewKnowledge(json(rest[0]));
+    case "retain":return store.retainKnowledge({apply:rest[0]==="--apply"});
     case "context":return store.intentContext(json(rest[0]));
     case "verify":return store.verify(rest[0],{fresh:rest[1]==="--fresh"});
     case "find":return store.find(rest.length?json(rest[0]):{});
@@ -53,7 +54,7 @@ export async function runEvolutionCli(directory,args){
     case "compare":return store.compare(json(rest[0]));
     case "get":return store.get(rest[0]);
     case "export":return store.exportBundle(rest[0]);
-    case "import":return store.importBundle(json(rest[0]));
+    case "import":return store.importBundle(json(rest[0]),{recall:rest.slice(2)});
     case "catalog-import":return store.importBundle(readEvolutionCatalog(rest[0]));
     case "catalog-export":return writeEvolutionCatalog(rest[1],store.exportBundle(rest[0]));
   }

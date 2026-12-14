@@ -2,7 +2,7 @@
 // write+fsync a private file, atomic no-replace hard link, fsync directory.
 // The link is the compare-and-swap point. No external lock service, database,
 // wall-clock lease or mutable head pointer participates in publication.
-import {mkdirSync,openSync,closeSync,fsyncSync,writeFileSync,linkSync,unlinkSync,readdirSync,statSync} from "node:fs";
+import {mkdirSync,openSync,closeSync,fsyncSync,writeFileSync,linkSync,unlinkSync,renameSync,readdirSync,statSync} from "node:fs";
 import {randomUUID} from "node:crypto";
 import path from "node:path";
 import {canonical,hashObject} from "./snapshot.mjs";
@@ -10,7 +10,7 @@ import {readNativeJournalRecord,nativeJournalPackSize,nativeJournalStorage,compa
   readNativeJournalObjectPage,pageNativeJournalGenesis} from "./native-journal-pack.mjs";
 import {encodeNativeObjectRecord} from "./native-journal-object-pages.mjs";
 
-const schema="gs-code/native-journal-v1",checkpointSchema="gs-code/native-checkpoint-v1";
+const schema="gs-code/native-journal-v1",checkpointSchema="gs-code/native-checkpoint-v1",retiredSchema="gs-code/native-retired-slot-v1";
 const missing=e=>e?.code==="ENOENT";
 const hash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const validRevision=n=>Number.isSafeInteger(n)&&n>=0;
@@ -72,7 +72,9 @@ export function publishFile(directory,file,value,encoded){
   }
 }
 
-export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false,objectPages=false}){
+export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false,objectPages=false,retainedPrefixSchema}){
+  if(retainedPrefixSchema!==undefined&&(typeof retainedPrefixSchema!=="string"||!retainedPrefixSchema))
+    throw new Error("Invalid native journal retention schema");
   if(typeof kind!=="string"||!kind||!hash(identity))throw new Error("Invalid journal identity");
   const root=path.resolve(directory),commits=path.join(root,"commits"),checkpoints=path.join(root,"checkpoints");
   const first=path.join(commits,fileName(0)),issued=new WeakSet();
@@ -90,6 +92,11 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
   function read(n){
     if(!validRevision(n))throw new Error("Invalid journal revision");
     const value=readRecord(path.join(commits,fileName(n)),n);
+    if(value?.schema===retiredSchema){
+      if(!retainedPrefixSchema||value.kind!==kind||value.identity!==identity||n===0||n>=checkpointRevision())
+        throw new Error("Native journal retired slot outside retained prefix");
+      return undefined;
+    }
     return value===undefined?undefined:validate(value,n);
   }
   let genesis=read(0);
@@ -126,18 +133,37 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
   syncDirectory(path.dirname(root));
   // Detect missing commit names once on open. Checkpointing accelerates
   // replay, but must not silently turn a missing history entry into a branch.
-  const inventory=readdirSync(commits).filter(n=>/^\d{16}\.json$/.test(n)).sort();
-  let expected=0;
-  for(const name of inventory){
-    const revision=Number(name.slice(0,-5));
-    if(!validRevision(revision))throw new Error("Invalid native journal filename");
-    while(expected<revision){
-      if(!read(expected))throw new Error("Native journal history gap at revision "+expected);
-      expected++;
+  // A materialized replacement commit can be the durable base of a
+  // retained suffix. Ordinary journals still require their entire chain.
+  const checkpointNames=()=>readdirSync(checkpoints).filter(n=>/^\d{16}\.json$/.test(n)).sort();
+  const checkpointRevision=()=>Number(checkpointNames().at(-1)?.slice(0,-5)??0);
+  function scanInventory(){
+    for(;;){
+      const anchor=retainedPrefixSchema?latestCheckpoint():undefined;
+      const floor=anchor?.head.revision??0;
+      const inventory=readdirSync(commits).filter(n=>/^\d{16}\.json$/.test(n)).sort();
+      let expected=floor,retry=false;
+      for(const name of inventory){
+        const revision=Number(name.slice(0,-5));
+        if(!validRevision(revision))throw new Error("Invalid native journal filename");
+        if(revision<floor)continue;
+        while(expected<revision){
+          if(!read(expected)){
+            if(retainedPrefixSchema&&checkpointRevision()>floor){retry=true;break;}
+            throw new Error("Native journal history gap at revision "+expected);
+          }
+          expected++;
+        }
+        if(retry)break;
+        if(revision!==expected)throw new Error("Invalid native journal inventory");
+        expected++;
+      }
+      if(retry||retainedPrefixSchema&&checkpointRevision()>floor)continue;
+      if(expected===floor)throw new Error("Native journal missing retained base");
+      return expected;
     }
-    if(revision!==expected)throw new Error("Invalid native journal inventory");
-    expected++;
   }
+  const expected=scanInventory();
   let nextPackStart=1,compactionError;
   const stage=(file,n)=>validate(readRecord(file,n),n);
   function pageGenesis(){
@@ -176,7 +202,12 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     if(!issued.has(head)||head.revision===Number.MAX_SAFE_INTEGER)throw new Error("Invalid journal cursor");
     // The cursor has already been decoded and checked. Do not deserialize
     // the entire previous batch (or a large genesis) on every small update.
-    if(!statSync(path.join(commits,fileName(head.revision))).isFile())throw new Error("Native journal cursor mismatch");
+    try{
+      if(!statSync(path.join(commits,fileName(head.revision))).isFile())throw new Error("Native journal cursor mismatch");
+    }catch(error){
+      if(missing(error)&&retainedPrefixSchema&&checkpointRevision()>head.revision)throw new NativeJournalConflict();
+      throw error;
+    }
     const revision=head.revision+1;
     const entry=record({schema,kind,identity,revision,previous:head.recordHash,payload});
     if(!publishFile(commits,path.join(commits,fileName(revision)),entry,objectPages?encodeNativeObjectRecord(entry):undefined))
@@ -184,21 +215,29 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     Object.freeze(entry);issued.add(entry);maybeCompact(revision);return entry;
   }
   function latestCheckpoint(){
-    // Checkpoints are optional accelerators, anchored to an existing
-    // immutable commit and the genesis identity. Corruption is not ignored.
-    const files=readdirSync(checkpoints).filter(n=>/^\d{16}\.json$/.test(n)).sort().reverse();
-    for(const file of files){
-      const value=readRecord(path.join(checkpoints,file));
-      if(!value)continue; // older checkpoint concurrently retired
-      const revision=Number(file.slice(0,-5)),head=read(revision);
-      if(!head||!validRevision(revision)||value.schema!==checkpointSchema||
-        value.kind!==kind||value.identity!==identity||value.genesis!==genesis.recordHash||
-        value.revision!==revision||value.head!==head.recordHash||!Object.hasOwn(value,"payload"))
-        throw new Error("Invalid native journal checkpoint");
-      syncDirectory(checkpoints);
-      return {head:cursor(head),payload:value.payload};
+    // A retired checkpoint or its anchor may disappear during a read.
+    // Only a strictly newer durable retention anchor justifies retrying.
+    for(;;){
+      const files=checkpointNames().reverse();
+      let retry=false;
+      for(const file of files){
+        const value=readRecord(path.join(checkpoints,file));
+        if(!value)continue;
+        const revision=Number(file.slice(0,-5)),head=read(revision);
+        if(!head&&retainedPrefixSchema&&checkpointRevision()>revision){retry=true;break;}
+        if(!head||!validRevision(revision)||value.schema!==checkpointSchema||
+          value.kind!==kind||value.identity!==identity||value.genesis!==genesis.recordHash||
+          value.revision!==revision||value.head!==head.recordHash||!Object.hasOwn(value,"payload"))
+          throw new Error("Invalid native journal checkpoint");
+        if(retainedPrefixSchema&&(value.payload?.schema!==retainedPrefixSchema||
+          head.payload?.schema!==retainedPrefixSchema||value.payload.snapshot!==head.recordHash))
+          throw new Error("Invalid native journal retention anchor");
+        syncDirectory(checkpoints);
+        return {head:cursor(head),payload:value.payload,...(retainedPrefixSchema?{entry:head}:{})};
+      }
+      if(retry||retainedPrefixSchema&&files.length&&checkpointRevision()>Number(files[0].slice(0,-5)))continue;
+      return undefined;
     }
-    return undefined;
   }
   function checkpoint(head,payload){
     if(!issued.has(head))throw new Error("Invalid journal cursor");
@@ -207,7 +246,11 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     // A stale writer may checkpoint an earlier revision. Its data is still
     // valid, but must not delete any newer checkpoint.
     const anchor=read(head.revision);
-    if(anchor?.recordHash!==head.recordHash)throw new Error("Checkpoint cursor mismatch");
+    if(anchor?.recordHash!==head.recordHash){
+      if(retainedPrefixSchema&&checkpointRevision()>head.revision)
+        return {revision:head.revision,created:false,retired:0,superseded:true};
+      throw new Error("Checkpoint cursor mismatch");
+    }
     const file=path.join(checkpoints,fileName(head.revision));
     const created=publishFile(checkpoints,file,value);
     if(!created){
@@ -235,10 +278,52 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     if(removed)syncDirectory(checkpoints);
     return {revision:head.revision,headHash:head.recordHash,created,retired:removed};
   }
+  // Publication of a replacement commit precedes the checkpoint, and
+  // durable checkpoint publication precedes replacing obsolete prefix
+  // files. Recovery can always resume from a complete committed state.
+  function retirePrefix(head){
+    if(!retainedPrefixSchema||!issued.has(head)||head.revision<1)throw new Error("Invalid native journal retention cursor");
+    if(checkpointRevision()<head.revision){
+      const entry=read(head.revision);
+      if(entry?.payload?.schema!==retainedPrefixSchema||entry.recordHash!==head.recordHash)
+        throw new Error("Expected materialized retention commit");
+      checkpoint(head,{schema:retainedPrefixSchema,snapshot:head.recordHash});
+    }
+    const anchor=latestCheckpoint();
+    if(!anchor||anchor.head.revision<head.revision)throw new Error("Retention checkpoint was not published");
+    const floor=anchor.head.revision;
+    // Never reopen an old CAS slot. A writer that observed an earlier
+    // head may still attempt link(head+1) after retirement. Replace every
+    // obsolete body atomically with a hard link to one small sentinel inode.
+    // The filenames remain occupied even across crashes and stale writers.
+    const sentinel=path.join(commits,".retired-prefix");
+    const tombstone=record({schema:retiredSchema,kind,identity});
+    publishFile(commits,sentinel,tombstone);
+    if(readRecord(sentinel)?.recordHash!==tombstone.recordHash)throw new Error("Invalid native journal retired sentinel");
+    const shared=statSync(sentinel,{bigint:true});
+    let removed=0;
+    for(const name of readdirSync(commits)){
+      const match=/^(\d{16})\.json$/.exec(name),pack=/^\.pack-(\d{16})\.bin$/.exec(name);
+      if(match){
+        const n=Number(match[1]);if(n===0||n>=floor)continue;
+        const file=path.join(commits,name),current=statSync(file,{bigint:true});
+        if(current.dev===shared.dev&&current.ino===shared.ino)continue;
+        const temporary=path.join(commits,".stage-retire-"+randomUUID());
+        try{linkSync(sentinel,temporary);renameSync(temporary,file);removed++;}
+        finally{try{unlinkSync(temporary);}catch(error){if(!missing(error))throw error;}}
+      }else if(pack&&Number(pack[1])+nativeJournalPackSize<=floor){
+        try{unlinkSync(path.join(commits,name));removed++;}
+        catch(error){if(!missing(error))throw error;}
+      }
+    }
+    if(removed)syncDirectory(commits);
+    return {anchor:floor,removed};
+  }
   return Object.freeze({genesis,takeGenesisPayload,cursor,read,next,append,latestCheckpoint,checkpoint,
+    ...(retainedPrefixSchema?{checkpointRevision,retirePrefix}:{}),
     openedRevision:expected-1,prefixDigest:revision=>nativeJournalPrefixDigest(commits,revision),
     readObjectPage(revision,ordinal,count){
-      if(kind!=="program-objects"||!validRevision(revision)||!validRevision(ordinal)||!validRevision(count))
+      if(!["program-objects","evolution"].includes(kind)||!validRevision(revision)||!validRevision(ordinal)||!validRevision(count))
         throw new Error("Invalid native journal object query");
       return readNativeJournalObjectPage(path.join(commits,fileName(revision)),revision,ordinal,count);
     },

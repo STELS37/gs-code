@@ -171,7 +171,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
   const root=verifyInventorySummary(advertised.root,{prefix:""});
   const view=mirrorIndex??knowledge;
   const stats={root:root.hash,sourceRecords:root.count,nodesReceived:0,recordsReceived:0,
-    reusedLocal:0,inserted:0,mirrored:0,receiptsCompared:0,divergentReceipts:0,batches:0,
+    reusedLocal:0,inserted:0,skippedForgotten:0,mirrored:0,receiptsCompared:0,divergentReceipts:0,batches:0,
     descriptorBytes:bytes(advertised),recordBytes:0,requestBodyBytes:0,requests:1,skippedSubtrees:0};
   const pending=new Set(),descriptors=new Map();
   const result=()=>({schema:"gs-code/evolution-sync-result-v1",...stats,
@@ -212,7 +212,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
       const missing=[...received.values()].filter(r=>!knowledge.has(r.id));
       if(missing.length){
         const receipt=await importBundle({schema:bundleSchema,records:missing});
-        stats.batches++;stats.inserted+=receipt.inserted;stats.receiptsCompared+=receipt.reproductions.length;
+        stats.batches++;stats.inserted+=receipt.inserted;stats.skippedForgotten+=receipt.skippedForgotten??0;stats.receiptsCompared+=receipt.reproductions.length;
         stats.divergentReceipts+=receipt.reproductions.filter(r=>!r.matched).length;
       }
       if(mirrorIndex){
@@ -278,7 +278,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
     if(!all.size)return;
     const bundle={schema:bundleSchema,records:[...all.values()]};
     const receipt=await importBundle(bundle);
-    stats.batches++;stats.inserted+=receipt.inserted;
+    stats.batches++;stats.inserted+=receipt.inserted;stats.skippedForgotten+=receipt.skippedForgotten??0;
     stats.receiptsCompared+=receipt.reproductions.length;
     stats.divergentReceipts+=receipt.reproductions.filter(r=>!r.matched).length;
     if(mirrorIndex){

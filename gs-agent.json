@@ -24,6 +24,8 @@
       "record": "gs_evolution_intent",
       "execute": "gs_evolution_trial",
       "review": "gs_evolution_review",
+      "retain": "gs_evolution_retain",
+      "recall": "gs_evolution_import",
       "component": "gs-code/selfhost/<module>",
       "scope": "Advisory goals and rationale with transitive semantic scope, independent evidence, explicit supersession and reversible local review."
     },
@@ -829,5 +831,5 @@
       ]
     ]
   },
-  "identity": "99db55ce51e4cdd5ac86fd616d5d0a637e0d4e5346bedde9560aaa8457a6d009"
+  "identity": "f0fad2c8219d324eeeab11bd96af05f0c970097e8de601fcee50b39035298f99"
 }

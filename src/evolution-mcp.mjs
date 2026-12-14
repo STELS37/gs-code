@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
-import {openEvolutionStore,contributionFields,trialFields,intentFields,intentContextFields,knowledgeReviewFields} from "./evolution.mjs";
+import {openEvolutionStore,contributionFields,trialFields,intentFields,intentContextFields,knowledgeReviewFields,retentionFields} from "./evolution.mjs";
 import {relatedFields,compareFields} from "./evolution-analysis.mjs";
 import {researchFields} from "./evolution-friction.mjs";
 import {agendaFields,advanceFields} from "./evolution-agenda.mjs";
@@ -29,6 +29,7 @@ export function registerEvolutionTools(register,store){
   register("gs_evolution_intent","Record a goal or engineering decision against actual canonical GS program semantics. Link evidence, prior decisions and optional executable mathematical goals without asserting a proof.",intentFields,store.recordIntent,true);
   register("gs_evolution_context","Select attributed goals and decisions for a component. Use the current program to identify unchanged transitive declaration scope or provide its hash for an exact match. Rationale is advisory.",intentContextFields,store.intentContext);
   register("gs_evolution_review","Question, discard or restore a local knowledge record. Updates active search, agenda and reuse; keeps its immutable history for explicit inspection.",knowledgeReviewFields,store.reviewKnowledge,true);
+  register("gs_evolution_retain","Plan or apply physical reclamation of discarded local knowledge while preserving referenced records and exact identities. Apply true publishes a new durable retained base.",retentionFields,store.retainKnowledge,true);
   register("gs_evolution_get","Read an exact immutable record.",{id},a=>store.get(a.id));
   register("gs_evolution_propose","Record a research hypothesis. The same normalized proposal is reused.",{
     area,problem:text,hypothesis:text,baseline:text.optional()},store.propose,true);
@@ -40,7 +41,7 @@ export function registerEvolutionTools(register,store){
     proposal:id,experiment:id.optional(),contributor:text,outcome:z.enum(["positive","negative","inconclusive"]),
     context:text,reproduction:text.optional(),metrics:z.array(z.strictObject({name:text,unit:text,baseline:z.number(),candidate:z.number()})).optional(),notes:text.optional()},store.observe,true);
   register("gs_evolution_export","Export a proposal or intent and its transitive evidence graph as a portable bundle.",{proposal:id},a=>store.exportBundle(a.proposal));
-  register("gs_evolution_import","Validate a portable bundle and independently reproduce native evidence before atomic import.",{bundle:object},a=>store.importBundle(a.bundle),true);
+  register("gs_evolution_import","Validate a portable bundle and independently reproduce native evidence before atomic import. Explicit recall can restore selected physically forgotten portable records.",{bundle:object,recall:z.array(id).optional()},a=>store.importBundle(a.bundle,{recall:a.recall}),true);
   register("gs_evolution_trial","Reproduce a repair task with actual bounded search configurations and independently verify solved candidates. A repair signal can supply the original budget; an intent can supply the original typed task.",trialFields,store.trial,true);
   register("gs_evolution_contribute","Record a reusable hypothesis or a complete native before/after experiment and independently verify it. Returns compact local receipt IDs.",contributionFields,store.contribute,true);
 }
@@ -108,7 +109,7 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
   }
   return Object.freeze(Object.fromEntries(Object.entries(store).map(([key,run])=>[
     key,key==="optimizationRules"?async()=>{await seedLocal();return run();}:
-      key==="reviewKnowledge"?async(...args)=>{await seedLocal();return run(...args);}:
+      ["reviewKnowledge","retainKnowledge"].includes(key)?async(...args)=>{await seedLocal();return run(...args);}:
       ["recordFriction","research","seedCatalog","sync","repairCandidates","learnAccepted","arithmeticFeedback","machineFeedback","tuneMachine","tuneArithmetic","tuneArithmeticPortfolio"].includes(key)?run:
       async(...args)=>{
         const synchronization=await prepare(key==="agenda"),result=await run(...args);

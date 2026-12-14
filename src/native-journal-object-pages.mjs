@@ -1,4 +1,4 @@
-// Seekable physical representation of a large program journal record.
+// Seekable physical representation of a large semantic journal record.
 // The logical record, ordered object array and recordHash are unchanged.
 // Fixed-size ordinal pages use independent zlib streams; ordinary replay
 // still reconstructs and verifies the complete logical record.
@@ -8,6 +8,7 @@ import {deflateSync,inflateSync} from "node:zlib";
 export const nativeObjectPageSize=64;
 export const nativeObjectRecordMagic=Buffer.from("GSJOBJ01");
 const headerSize=32,indexSize=24,minObjects=nativeObjectPageSize*2;
+const objectField=kind=>kind==="program-objects"?"objects":kind==="evolution"?"records":undefined;
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const fail=message=>{throw new Error("Native object page "+message);};
 function exact(fd,size,offset){
@@ -28,10 +29,10 @@ function integer(buffer,offset){
 const put=(buffer,offset,value)=>buffer.writeBigUInt64LE(BigInt(value),offset);
 
 export function encodeNativeObjectRecord(entry){
-  const objects=entry?.payload?.objects;
-  if(entry?.kind!=="program-objects"||!Array.isArray(objects)||objects.length<minObjects||
+  const field=objectField(entry?.kind),objects=field&&entry.payload?.[field];
+  if(!Array.isArray(objects)||objects.length<minObjects||
     objects.length>0xffffffff||!natural(entry.revision))return undefined;
-  const {objects:discarded,...payload}=entry.payload;
+  const {[field]:discarded,...payload}=entry.payload;
   const metadata=Buffer.from(JSON.stringify({...entry,payload}),"utf8");
   const pages=Math.ceil(objects.length/nativeObjectPageSize);
   const header=Buffer.alloc(headerSize+pages*indexSize);
@@ -88,8 +89,9 @@ export function readNativeObjectRecord(fd,base,length,revision){
   // independently compressed pages in order. Selective reads never do so.
   const body=exact(fd,length-headerSize,base+headerSize);
   const metadata=JSON.parse(body.toString("utf8",record.metadataOffset-headerSize,record.dataOffset-headerSize));
-  if(!metadata||metadata.kind!=="program-objects"||metadata.revision!==revision||
-    !metadata.payload||Object.hasOwn(metadata.payload,"objects"))fail("invalid record metadata");
+  const field=objectField(metadata?.kind);
+  if(!field||metadata.revision!==revision||
+    !metadata.payload||Object.hasOwn(metadata.payload,field))fail("invalid record metadata");
   const objects=[];let offset=record.dataOffset;
   for(let page=0;page<record.pages;page++){
     const row=indexRow(record,body,page*indexSize);
@@ -98,5 +100,5 @@ export function readNativeObjectRecord(fd,base,length,revision){
     offset+=row.length;
   }
   if(offset!==length)fail("trailing record bytes");
-  return {...metadata,payload:{...metadata.payload,objects}};
+  return {...metadata,payload:{...metadata.payload,[field]:objects}};
 }

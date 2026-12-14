@@ -3,6 +3,7 @@
 import {canonical,hashObject,digest} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict,ensureDirectory,publishFile} from "./native-journal.mjs";
 import {createEvolutionInventory} from "./evolution-inventory.mjs";
+import {nativeObjectPageSize} from "./native-journal-object-pages.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {nativeResources,quoteNativeWorkspace,reserveNativeWorkspace} from "./native-resources.mjs";
 import {compileNative,validateNativeProgram,nativeDependencies} from "./native-language.mjs";
@@ -73,6 +74,12 @@ export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kin
 const kinds=Object.keys(schemas);
 const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
 const bundleShape=z.strictObject({schema:z.literal(bundleSchema),records:z.array(envelope)});
+const journalBatchShape=bundleShape.extend({recalled:z.array(id).optional()});
+const retentionSchema="gs-code/evolution-retention-v1";
+const forgottenIdentity=z.strictObject({id,kind:z.enum(kinds),experiment:id.optional(),evaluator:id.optional()});
+const retentionShape=z.strictObject({schema:z.literal(retentionSchema),records:z.array(envelope),
+  forgotten:z.array(forgottenIdentity),suppressed:z.array(id)});
+export const retentionFields={apply:z.boolean().optional()};
 const enc=x=>JSON.stringify(canonical(x));
 const equal=(a,b)=>enc(a)===enc(b);
 const fail=msg=>{throw new Error("GS evolution: "+msg);};
@@ -284,14 +291,17 @@ function validateReferences(record,get){
   }
 }
 export function openEvolutionStore(directory,{resources=nativeResources,coordination}={}){
-  const journal=openNativeJournal(directory,{kind:"evolution",identity,initial:{schema:bundleSchema}});
+  const journal=openNativeJournal(directory,{kind:"evolution",identity,initial:{schema:bundleSchema},
+    retainedPrefixSchema:retentionSchema,objectPages:true});
   journal.takeGenesisPayload();
   const coordinator=createNativeWorkCoordinator(directory,coordination);
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
   const experiments=[],learned=[],byExperiment=new Map(),frictionCases=new Map(),timings=new Map();
   const intentsByComponent=new Map(),intentSuccessors=new Map(),reviews=new Map();
-  const disposition=key=>reviews.get(key)?.state??"active";
+  const forgotten=new Map(),suppressed=new Set(),forgottenEvidence=new Map();
+  let retentionHead,ordinal=0,suppressionOrdinal=0;
+  const disposition=key=>forgotten.has(key)?"forgotten":reviews.get(key)?.state??"active";
   const active=key=>disposition(key)==="active";
   const activeSummary=s=>active(s.id)&&(!s.experiment||active(s.experiment))&&
     (!["link","friction"].includes(s.kind)||active(s.proposal))&&
@@ -299,18 +309,52 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   const activeReceipts=(key,kind)=>{
     if(!active(key))return [];
     const rows=byExperiment.get(key)?.get(kind)??[];
-    return reviews.size?rows.filter(s=>active(s.id)):rows;
+    return reviews.size||forgotten.size?rows.filter(s=>active(s.id)):rows;
   };
-  const timingEconomy=createArithmeticEconomyIndex();
-  let portableInventory,rewriteVersion=0,timingSnapshot;
+  let timingEconomy=createArithmeticEconomyIndex();
+  let portableInventory,mirrorInventory,rewriteVersion=0,timingSnapshot;
+  let analysis,repairLookup,rewriteLookup;
+  function resetRetainedState(snapshot){
+    index.clear();for(const keys of byKind.values())keys.clear();
+    experiments.length=0;learned.length=0;byExperiment.clear();frictionCases.clear();timings.clear();
+    intentsByComponent.clear();intentSuccessors.clear();reviews.clear();
+    forgotten.clear();forgottenEvidence.clear();suppressed.clear();
+    for(const item of snapshot.forgotten){
+      if(forgotten.has(item.id))fail("duplicate forgotten identity");
+      forgotten.set(item.id,item);
+      if(item.kind==="evidence"&&item.experiment&&item.evaluator){
+        if(!forgottenEvidence.has(item.experiment))forgottenEvidence.set(item.experiment,new Set());
+        forgottenEvidence.get(item.experiment).add(item.evaluator);
+      }
+    }
+    for(const key of snapshot.suppressed)suppressed.add(key);
+    ordinal=0;portableInventory=mirrorInventory=undefined;coveredPeerRoots.clear();
+    timingEconomy=createArithmeticEconomyIndex();timingSnapshot=undefined;rewriteVersion++;
+    agendaRevision=-1;agendaItems=[];resetLookups();
+  }
   const coveredPeerRoots=new Map();
   function indexBatch(entry){
-    const records=bundleShape.parse(entry.payload).records;
+    const snapshot=entry.payload.schema===retentionSchema?retentionShape.parse(entry.payload):undefined;
+    const batch=snapshot??journalBatchShape.parse(entry.payload),records=batch.records;
+    if(snapshot)resetRetainedState(snapshot);
+    else if(batch.recalled?.length){
+      coveredPeerRoots.clear();
+      const keys=new Set(records.map(r=>r.id));
+      for(const key of batch.recalled){
+        const mark=forgotten.get(key);
+        if(!mark||!keys.has(key))fail("invalid knowledge recall "+key);
+        forgotten.delete(key);
+        if(mark.experiment&&mark.evaluator){
+          const remaining=[...forgotten.values()].some(r=>r.experiment===mark.experiment&&r.evaluator===mark.evaluator);
+          if(!remaining)forgottenEvidence.get(mark.experiment)?.delete(mark.evaluator);
+        }
+      }
+    }
     for(const [position,record] of records.entries()){
       const r=validate(record);
-      if(index.has(r.id))fail("duplicate journal record "+r.id);
+      if(index.has(r.id)||forgotten.has(r.id))fail("duplicate or forgotten journal record "+r.id);
       const s=summary(r);
-      index.set(r.id,{sequence:entry.revision,position,summary:s});
+      index.set(r.id,{sequence:entry.revision,position,count:records.length,ordinal:ordinal++,summary:s});
       byKind.get(r.kind).add(r.id);
       if(r.kind==="review"){
         if(reviews.get(s.target)?.id!==s.previous)fail("inconsistent local review history");
@@ -324,7 +368,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
           intentSuccessors.get(predecessor).add(r.id);
         }
       }
-      if(portableEvolutionKind(r.kind))portableInventory?.add(r.id);
+      if(portableEvolutionKind(r.kind)){portableInventory?.add(r.id);mirrorInventory?.add(r.id);}
       if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;if(!r.body.schema)timingEconomy.add(r);}
       if(r.kind==="learned")learned.push(r.id);
       if(r.kind==="experiment"){
@@ -345,37 +389,77 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       }
     }
     head=journal.cursor(entry);
+    if(snapshot){
+      for(const record of records)for(const [key,kind] of references(record))
+        if(index.get(key)?.summary.kind!==kind)fail("retention snapshot missing dependency "+key);
+      if([...suppressed].some(key=>index.get(key)?.summary.kind!=="intent"))fail("invalid retained goal selection");
+      suppressionOrdinal=ordinal-1;retentionHead=head;
+    }
   }
   function refresh(){
     let changed=false;
-    for(let entry=journal.next(head);entry;entry=journal.next(head)){indexBatch(entry);changed=true;}
+    for(;;){
+      if(journal.checkpointRevision()>(retentionHead?.revision??0)){
+        const base=journal.latestCheckpoint();
+        if(!base)fail("retention anchor disappeared");
+        indexBatch(base.entry);changed=true;
+      }
+      for(let entry=journal.next(head);entry;entry=journal.next(head)){indexBatch(entry);changed=true;}
+      if(journal.checkpointRevision()>(retentionHead?.revision??0))continue;
+      break;
+    }
     if(changed)journal.sync();
   }
   function read(key,batches){
-    const item=index.get(key);
-    if(!item)return undefined;
-    let records=batches?.get(item.sequence);
-    if(!records){
-      records=journal.read(item.sequence)?.payload.records;
-      if(records&&batches)batches.set(item.sequence,records);
+    for(;;){
+      const item=index.get(key);
+      if(!item)return undefined;
+      let record;
+      try{
+        if(item.count>=nativeObjectPageSize*2){
+          const pageKey=item.sequence+":"+Math.floor(item.position/nativeObjectPageSize);
+          let page=batches?.get(pageKey);
+          if(page===undefined){page=journal.readObjectPage(item.sequence,item.position,item.count);batches?.set(pageKey,page);}
+          if(page)record=page.objects[item.position-page.start];
+        }
+        if(!record){
+          let records=batches?.get(item.sequence);
+          if(!records){records=journal.read(item.sequence)?.payload.records;if(records)batches?.set(item.sequence,records);}
+          record=records?.[item.position];
+        }
+      }catch(error){
+        if(error.code!=="ENOENT")throw error;
+      }
+      if(record?.id===key)return validate(record);
+      if(journal.checkpointRevision()>item.sequence){refresh();continue;}
+      fail("missing journal record "+key);
     }
-    const record=records?.[item.position];
-    if(record?.id!==key)fail("missing journal record "+key);
-    return validate(record);
   }
   function required(key,kind){
     id.parse(key);refresh();
+    if(forgotten.has(key))fail("forgotten record "+key);
     const record=read(key);
     if(!record||kind&&record.kind!==kind)fail("unknown "+(kind??"record")+" "+key);
     return record;
   }
-  function append(records,{frictionKey}={}){
+  function withoutForgotten(records,recall=new Set()){
+    const omitted=new Set(),accepted=[];
+    for(const r of records){
+      if(forgotten.has(r.id)&&!recall.has(r.id)||references(r).some(([key])=>forgotten.has(key)&&!recall.has(key)||omitted.has(key)))omitted.add(r.id);
+      else accepted.push(r);
+    }
+    return {accepted,omitted};
+  }
+  function append(records,{frictionKey,skipForgotten=false,recall=new Set()}={}){
     const batch=ordered(records);
     for(let attempt=0;attempt<16;attempt++){
-      refresh();
+      refresh();const expected=head;
       if(frictionKey&&frictionCases.has(frictionKey))return {inserted:0,reused:batch.length,revision:head.revision};
       const seen=new Map(),pending=[],batches=new Map();
-      for(const record of batch){
+      const {accepted,omitted}=withoutForgotten(batch,recall);
+      if([...recall].some(key=>omitted.has(key)))fail("recalled knowledge requires a complete surviving dependency graph");
+      if(omitted.size&&!skipForgotten)fail("record or dependency was physically forgotten: "+[...omitted][0]);
+      for(const record of accepted){
         const r=validate(record),old=seen.get(r.id)??read(r.id,batches);
         if(old){if(!equal(old,r))fail("conflicting content identity");continue;}
         validateReferences(r,key=>seen.get(key)??read(key,batches));
@@ -383,12 +467,16 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
           fail("knowledge review changed concurrently; read the current disposition and reconsider");
         seen.set(r.id,r);pending.push(r);
       }
-      if(!pending.length)return {inserted:0,reused:batch.length,revision:head.revision};
+      if(head!==expected)continue;
+      if(!pending.length)return {inserted:0,reused:accepted.length,revision:head.revision,...(omitted.size?{skippedForgotten:omitted.size}:{})};
       let entry;
-      try{entry=journal.append(head,{schema:bundleSchema,records:pending});}
+      try{
+        const recalled=pending.filter(r=>recall.has(r.id)&&forgotten.has(r.id)).map(r=>r.id);
+        entry=journal.append(expected,{schema:bundleSchema,records:pending,...(recalled.length?{recalled}:{})});
+      }
       catch(error){if(error instanceof NativeJournalConflict)continue;throw error;}
       indexBatch(entry);
-      return {inserted:pending.length,reused:batch.length-pending.length,revision:head.revision};
+      return {inserted:pending.length,reused:accepted.length-pending.length,revision:head.revision,...(omitted.size?{skippedForgotten:omitted.size}:{})};
     }
     fail("concurrent writes require retry");
   }
@@ -434,13 +522,18 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     const selected=conclusive[0]??(includeInconclusive?current[0]:undefined);
     return selected?read(selected.id):undefined;
   }
-  const analysis=createEvolutionAnalysis({read,experiments,evidenceFor,observationsFor,linksFor,evaluatorIdentity,isActiveExperiment:active,readProgram:assertProgram,
+  function resetLookups(){
+  analysis=createEvolutionAnalysis({read,experiments,evidenceFor,observationsFor,linksFor,evaluatorIdentity,isActiveExperiment:active,readProgram:assertProgram,
     prepare(source,goals){
       const record=programRecord(source),program=assertProgram(record);
       return {baseline:record.id,program,goals:normalizedGoals(program,goals)};
     }});
-  const repairLookup=createEvolutionRepairLookup({experiments,learned,learnedActive:active,summary:key=>index.get(key)?.summary,read,
+  repairLookup=createEvolutionRepairLookup({experiments,learned,learnedActive:active,summary:key=>index.get(key)?.summary,read,
     readProgram:assertProgram,evidenceFor,evaluatorIdentity});
+  rewriteLookup=createEvolutionRewriteLookup({experiments,summary:key=>index.get(key)?.summary,read,
+    readProgram:assertProgram,evidenceFor,evaluatorIdentity});
+  }
+  resetLookups();
   // Local semantic lookup only. Neither private task content nor the
   // ordinary repair path causes network synchronization or publication.
   function repairCandidates(input){refresh();return repairLookup.lookup(input);}
@@ -457,13 +550,14 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         for(const body of alternatives){
           const record=make("learned",body),key=record.id;
           if(selected.has(key))break;
-          if(rejected.has(key))continue;
+          if(rejected.has(key)||forgotten.has(key))continue;
           // Fast path for an already published identity. Only a missing
           // identity claims work; unrelated rules can proceed concurrently.
           if(!index.has(key)){
             const established=await coordinator.exclusive("batch",["evolution-learned",key],async()=>{
               refresh();
               if(index.has(key))return true;
+              if(forgotten.has(key))return false;
               checks++;
               if(!repairLookup.certifyTransition(body))return false;
               inserted+=append([record]).inserted;
@@ -480,8 +574,6 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       inserted,reused:selected.size-inserted,revision:head.revision,
       inactive:[...selected].filter(id=>!active(id)).sort()};
   }
-  const rewriteLookup=createEvolutionRewriteLookup({experiments,summary:key=>index.get(key)?.summary,read,
-    readProgram:assertProgram,evidenceFor,evaluatorIdentity});
   function optimizationRules(){refresh();return rewriteLookup.snapshot(rewriteVersion);}
   // The immutable latest receipt per context is derived from local
   // measurements. No portable record can assert that it ran here.
@@ -717,7 +809,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       refresh();
       const known=!fresh&&currentEvidence(ex.id);
       if(known)return {record:known,inserted:0,revision:head.revision,reused:true};
-      const record=await derive(ex,read),{inserted,revision}=append([record]);
+      const record=await derive(ex,read),{inserted,revision}=append([record],{skipForgotten:true});
       return {record,inserted,revision,reused:false,
         ...(!active(record.id)?{disposition:disposition(record.id)}:{}),
         ...(!active(ex.id)?{experimentDisposition:disposition(ex.id)}:{})};
@@ -733,7 +825,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     if(agendaRevision!==head.revision){
       const evaluator=evaluatorIdentity();
       agendaItems=buildCommunityAgenda((function*(){for(const r of index.values())if(activeSummary(r.summary))yield r.summary;})(),evaluator,
-        {hasInactiveEvidence:key=>(byExperiment.get(key)?.get("evidence")??[]).some(s=>s.evaluator===evaluator&&!active(s.id))});
+        {hasInactiveEvidence:key=>forgottenEvidence.get(key)?.has(evaluator)||(byExperiment.get(key)?.get("evidence")??[]).some(s=>s.evaluator===evaluator&&!active(s.id))});
       agendaRevision=head.revision;
     }
     return agendaItems;
@@ -776,9 +868,13 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     // Other peers may still progress concurrently; the journal deduplicates.
     return coordinator.exclusive("batch",["evolution-peer-sync",peer,mirror??null],async()=>{
       refresh();
-      portableInventory??=createEvolutionInventory((function*(){for(const [key,v] of index)
-        if(portableEvolutionKind(v.summary.kind))yield key;})());
-      const result=await pullEvolution({peer,mirror,knowledge:portableInventory,read:key=>required(key),
+      const stored=function*(){for(const [key,v] of index)if(portableEvolutionKind(v.summary.kind))yield key;};
+      let knowledge;
+      if(mirror!==undefined)knowledge=mirrorInventory??=createEvolutionInventory(stored());
+      else knowledge=portableInventory??=createEvolutionInventory((function*(){
+        yield* stored();for(const item of forgotten.values())if(portableEvolutionKind(item.kind))yield item.id;
+      })());
+      const result=await pullEvolution({peer,mirror,knowledge,read:key=>required(key),
         importBundle,coveredRoots:coveredPeerRoots});
       refresh();
       return {...result,revision:head.revision};
@@ -817,12 +913,16 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     const batches=new Map();
     return {schema:bundleSchema,records:ordered([...selected].map(key=>read(key,batches)))};
   }
-  async function importBundle(input){
-    const records=ordered(bundleShape.parse(input).records.map(validate));
+  async function importBundle(input,{recall=[]}={}){
+    let records=ordered(bundleShape.parse(input).records.map(validate));
     // Local observations are derived from this runtime, not accepted as
     // self-reported instrumentation from a portable research bundle.
     if(records.some(r=>!portableEvolutionKind(r.kind)))fail("local research signals are not portable evidence records");
     refresh();
+    const requested=new Set(z.array(id).parse(recall)),available=new Set(records.map(r=>r.id));
+    for(const key of requested)if(!available.has(key))fail("recall requires the original record "+key);
+    const selected=withoutForgotten(records,requested);records=selected.accepted;
+    if([...requested].some(key=>selected.omitted.has(key)))fail("recalled knowledge requires a complete surviving dependency graph");
     const incoming=new Map(),checks=new Map(),reproductions=[],batches=new Map();
     const get=key=>incoming.get(key)??read(key,batches);
     for(const r of records){
@@ -846,7 +946,8 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     // reports are distinguishable by evaluator identity, even after export.
     const all=new Map(records.map(r=>[r.id,r]));
     for(const local of checks.values())all.set(local.id,local);
-    return {...append([...all.values()]),reproductions};
+    const result=append([...all.values()],{skipForgotten:true,recall:requested}),skipped=selected.omitted.size+(result.skippedForgotten??0);
+    return {...result,reproductions,...(skipped?{skippedForgotten:skipped}:{})};
   }
   function experimentRecords(proposalId,baseline,candidate,goals){
     const a=programRecord(baseline),b=programRecord(candidate);
@@ -881,12 +982,84 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   }
   function intentSelected(key){
     const successors=intentSuccessors.get(key);
-    if(!successors?.size)return true;
+    if(!successors?.size&&!suppressed.has(key))return true;
     const last=reviews.get(key);
     if(last?.state!=="active")return false;
-    const sequence=index.get(last.id).sequence;
-    for(const successor of successors)if(index.get(successor).sequence>=sequence)return false;
+    const order=index.get(last.id).ordinal;
+    if(suppressed.has(key)&&order<=suppressionOrdinal)return false;
+    for(const successor of successors??[])if(index.get(successor).ordinal>=order)return false;
     return true;
+  }
+  function retentionPlan(){
+    const expected=head,batches=new Map(),records=[...index.keys()].map(key=>read(key,batches));
+    if(head!==expected||records.some(r=>!r))return undefined;
+    const byId=new Map(records.map(r=>[r.id,r])),discarded=new Set(records.filter(r=>disposition(r.id)==="discarded").map(r=>r.id));
+    const candidates=new Set(discarded);
+    for(const r of records){
+      const b=r.body;
+      if(r.kind==="review"&&discarded.has(b.target)||
+        ["link","friction"].includes(r.kind)&&discarded.has(b.proposal)||
+        ["link","evidence","observation"].includes(r.kind)&&discarded.has(b.experiment))candidates.add(r.id);
+    }
+    // A program object is collectible only if it was retained by a
+    // collectible record and no surviving knowledge requires it.
+    for(const key of [...candidates])for(const [dep,kind] of references(byId.get(key)))
+      if(kind==="program")candidates.add(dep);
+    const retained=new Set(),todo=records.filter(r=>!candidates.has(r.id)).map(r=>r.id);
+    function close(){
+      while(todo.length){
+        const key=todo.pop();if(retained.has(key))continue;
+        const r=byId.get(key);if(!r)fail("retention plan missing dependency "+key);
+        retained.add(key);
+        for(const [dep] of references(r))if(!retained.has(dep))todo.push(dep);
+      }
+    }
+    close();
+    // An explicitly discarded record may still be referenced by live
+    // knowledge. Keep its disposition and review chain while it is needed.
+    for(const r of records)if(r.kind==="review"&&retained.has(r.body.target))todo.push(r.id);
+    close();
+    const remaining=records.filter(r=>retained.has(r.id)),removed=records.filter(r=>!retained.has(r.id));
+    const marks=new Map(forgotten);
+    for(const r of removed)if(discarded.has(r.id)){
+      const {kind,id}=r, b=r.body;
+      marks.set(id,{id,kind,...(kind==="evidence"?{experiment:b.experiment,evaluator:b.evaluator}:{})});
+    }
+    const snapshot=retentionShape.parse({schema:retentionSchema,records:remaining,
+      forgotten:[...marks.values()].sort((a,b)=>a.id.localeCompare(b.id)),
+      suppressed:remaining.filter(r=>r.kind==="intent"&&!intentSelected(r.id)).map(r=>r.id).sort()});
+    return {snapshot,removed:removed.length,discarded:removed.filter(r=>discarded.has(r.id)).length,
+      retained:remaining.length,referencedDiscarded:[...discarded].filter(key=>retained.has(key)).sort(),
+      forgotten:marks.size};
+  }
+  function retentionStorage(){
+    const commits=journal.storage(head.revision),checkpoints=journal.checkpointStorage();
+    return {...commits,checkpointFiles:checkpoints.files,
+      storedBytes:commits.storedBytes+checkpoints.storedBytes,allocatedBytes:commits.allocatedBytes+checkpoints.allocatedBytes};
+  }
+  function retainKnowledge(input={}){
+    const {apply=false}=z.strictObject(retentionFields).parse(input);
+    for(let attempt=0;attempt<16;attempt++){
+      refresh();
+      const expected=head,plan=retentionPlan();
+      if(!plan||head!==expected)continue;
+      const {snapshot,...counts}=plan,before=retentionStorage();
+      if(!apply)return {status:"planned",revision:head.revision,...counts,before};
+      if(!plan.removed){
+        // Resume maintenance if a crash occurred after the replacement
+        // commit or checkpoint but before physical retirement.
+        const retired=retentionHead?journal.retirePrefix(retentionHead):undefined;
+        return {status:retired?.removed?"reclaimed":"unchanged",revision:head.revision,...counts,
+          ...(retired?{retired}:{}),before,after:retentionStorage()};
+      }
+      let entry;
+      try{entry=journal.append(expected,snapshot);}
+      catch(error){if(error instanceof NativeJournalConflict)continue;throw error;}
+      indexBatch(entry);
+      const retired=journal.retirePrefix(retentionHead),after=retentionStorage();
+      return {status:"reclaimed",revision:head.revision,...counts,retired,before,after};
+    }
+    fail("concurrent retention requires retry");
   }
   function reviewKnowledge(input){
     const details=z.strictObject(knowledgeReviewFields).parse(input);
@@ -935,7 +1108,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const successors=[...(intentSuccessors.get(key)??[])].sort();
       const selected=intentSelected(key);
       if(!includeHistory&&(applicability==="historical"||!selected))continue;
-      rows.push({...s,semanticHash:programHash,applicability,disposition:state,selection:selected?"selected":"superseded",history:successors.length?"superseded":"head",successors,
+      rows.push({...s,semanticHash:programHash,applicability,disposition:state,selection:selected?"selected":"superseded",history:successors.length||suppressed.has(key)?"superseded":"head",successors,
         ...(scope?{scope}:{}),...(reviews.has(key)?{review:reviews.get(key).id}:{})});
     }
     const rank=r=>Number(r.disposition!=="active")*8+Number(r.applicability==="historical")*4+Number(r.selection==="superseded")*2+Number(r.applicability==="scope-preserved");
@@ -983,13 +1156,14 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,agenda,advance,seedCatalog,sync,repairCandidates,learnAccepted,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
+    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,retainKnowledge,agenda,advance,seedCatalog,sync,repairCandidates,learnAccepted,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
     resourceStats(){return {coordination:coordinator.stats(),...(resources===false?{}:{resources:resources.stats()})};},
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
       const record=make("friction",{...event,proposal:proposal.id,evaluator:evaluatorIdentity()});
       const key=frictionIdentity(record.body);
-      const result=append([proposal,record],{frictionKey:key});
+      const result=append([proposal,record],{frictionKey:key,skipForgotten:true});
+      if(result.skippedForgotten)return {...result,status:"forgotten"};
       // First observation wins atomically, even when a peer records the
       // same case with different work counters. Retain the existing fact.
       return {record:read(frictionCases.get(key)),proposal:proposal.id,...result};
