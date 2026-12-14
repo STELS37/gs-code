@@ -22,7 +22,7 @@ The [GS Code Evolution Protocol](docs/EVOLUTION.md) provides a machine-readable 
 
 ## Current status
 
-GS Code combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.
+GS Code combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Its experimental x86-64 backend also synthesizes and verifies actual machine bytes for integer arithmetic kernels without a managed runtime in the generated functions. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.
 
 See the [generated implementation reference](docs/generated/index.md) for the current providers, capabilities, examples and known analysis gaps. See the [roadmap](docs/ROADMAP.md) for planned capabilities.
 
@@ -42,6 +42,19 @@ npm run demo
 node src/cli.mjs plan examples/contracts/wallet.json
 npm run docs
 ```
+
+### Verified machine code
+
+```sh
+node src/cli.mjs native-machine examples/native-machine.gs cross
+node src/cli.mjs native-emit-x86 examples/native-machine.gs cross > /tmp/gs-cross.s
+gcc -c /tmp/gs-cross.s -o /tmp/gs-cross.o
+objcopy -O binary -j .text /tmp/gs-cross.o /tmp/gs-cross.bin
+node src/cli.mjs native-machine-check examples/native-machine.gs cross /tmp/gs-cross.bin 32 unsigned
+node scripts/benchmark-native-machine.mjs 1000000 5
+```
+
+The first machine target is x86-64 SysV. Machine refinement is conditional on the original GS preconditions and signed 64-bit ABI arguments; the caller may use the admission API. The compiler selects 32- or 64-bit arithmetic using mathematical range evidence. Unsupported source expressions or unproved result ranges remain available through the exact GS execution path. See [machine semantics and proof-directed lowering](docs/ARCHITECTURE.md#machine-semantics-and-proof-directed-lowering).
 
 ### Native programs
 

@@ -1,0 +1,127 @@
+// Independent decoder for the emitted x86-64 integer subset. Verification
+// derives the expression from actual bytes, not the emitter's instruction log.
+// No memory operands, branches, calls or nonvolatile registers are admitted.
+import {createHash} from "node:crypto";
+import {openNativeProofCache} from "./native-proof-cache.mjs";
+import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits} from "./native-machine-domain.mjs";
+const regSet=new Set(machineRegisters);
+const lit=value=>({op:"literal",value}),variable=name=>({op:"var",name});
+const op=(name,...args)=>({op:name,args});
+const invalid=reason=>{throw new Error("Invalid GS machine code: "+reason);};
+
+export function decodeNativeMachine(bytes,fn,width,interpretation){
+  if(![32,64].includes(width)||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
+  if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
+  let i=0,instructions=0,extended=false;
+  const regs=new Map(fn.parameters.map((p,index)=>[machineArguments[index],variable(p.name)]));
+  const take=()=>{if(i>=bytes.length)invalid("truncated instruction");return bytes[i++];};
+  const immediate=(n,signed=false)=>{
+    let v=0n;
+    for(let j=0;j<n;j++)v|=BigInt(take())<<BigInt(j*8);
+    return signed?BigInt.asIntN(n*8,v):v;
+  };
+  const get=r=>{if(!regSet.has(r)||!regs.has(r))invalid("uninitialized or nonvolatile register");return regs.get(r);};
+  const set=(r,v)=>{if(!regSet.has(r))invalid("nonvolatile register write");regs.set(r,v);};
+  while(i<bytes.length){
+    let opcode=take(),rex=0;
+    if(opcode>=0x40&&opcode<=0x4f){rex=opcode;opcode=take();}
+    instructions++;
+    if(opcode===0xc3){
+      if(rex||i!==bytes.length||extended!==(width===32&&interpretation==="signed"))invalid("return or result extension");
+      // All 32-bit destination writes zero the high half. RAX is not an
+      // incoming argument register, so a decoded write is mandatory.
+      return {root:get(0),instructions};
+    }
+    if(extended)invalid("operation after result extension");
+    if(opcode===0x63&&rex===0x48&&width===32&&interpretation==="signed"){
+      if(take()!==0xc0)invalid("sign extension");get(0);extended=true;continue;
+    }
+    if(Boolean(rex&8)!==(width===64))invalid("operand size");
+    if(opcode===0x8d){
+      const m=take(),mode=m>>6;if(mode===3)invalid("LEA addressing mode");
+      const dest=((m>>3)&7)+((rex&4)?8:0);
+      let address;
+      if((m&7)===4){
+        const sib=take(),base=(sib&7)+((rex&1)?8:0),index=((sib>>3)&7)+((rex&2)?8:0);
+        if((sib&7)===5||((sib>>3)&7)===4)invalid("LEA base or index encoding");
+        address=op("add",get(base),op("mul",get(index),lit(1n<<BigInt(sib>>6))));
+      }else{
+        if((m&7)===5||rex&2)invalid("LEA base encoding");
+        address=get((m&7)+((rex&1)?8:0));
+      }
+      const displacement=mode===0?0n:immediate(mode===1?1:4,true);
+      set(dest,op("add",address,lit(displacement)));continue;
+    }
+    if(rex&2)invalid("unsupported REX.X");
+    const modrm=()=>{
+      const m=take();if((m&0xc0)!==0xc0)invalid("memory operand");
+      return {r:((m>>3)&7)+((rex&4)?8:0),b:(m&7)+((rex&1)?8:0),group:(m>>3)&7};
+    };
+    if(opcode>=0xb8&&opcode<=0xbf){
+      if(rex&4)invalid("unexpected immediate REX.R");
+      set((opcode-0xb8)+((rex&1)?8:0),lit(immediate(width/8)));continue;
+    }
+    if(opcode===0x89||opcode===0x01||opcode===0x29){
+      const {r,b}=modrm(),source=get(r);
+      set(b,opcode===0x89?source:op(opcode===0x01?"add":"sub",get(b),source));continue;
+    }
+    if(opcode===0x0f){
+      if(take()!==0xaf)invalid("unsupported two-byte opcode");
+      const {r,b}=modrm();set(r,op("mul",get(r),get(b)));continue;
+    }
+    if(opcode===0x69||opcode===0x6b){
+      const {r,b}=modrm();set(r,op("mul",get(b),lit(immediate(opcode===0x6b?1:4,true))));continue;
+    }
+    if(opcode===0x81||opcode===0x83){
+      const {b,group}=modrm();if(rex&4||group!==0)invalid("unsupported immediate arithmetic group");
+      set(b,op("add",get(b),lit(immediate(opcode===0x83?1:4,true))));continue;
+    }
+    if(opcode===0xf7||opcode===0xc1){
+      const {b,group}=modrm();if(rex&4)invalid("unexpected group REX.R");
+      if(opcode===0xf7&&group===3){set(b,op("neg",get(b)));continue;}
+      if(opcode===0xc1&&group===4){
+        const shift=take();if(shift>=width)invalid("masked shift");
+        set(b,op("mul",get(b),lit(1n<<BigInt(shift))));continue;
+      }
+    }
+    invalid("unsupported opcode "+opcode.toString(16));
+  }
+  invalid("missing return");
+}
+
+export function verifyNativeMachine(input,name,bytes,{width,interpretation,proofCacheDir}){
+  const {program,fn}=machineFunction(input,name);
+  if(![32,64].includes(width)||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
+  if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
+  const codeHash=createHash("sha256").update(bytes).digest("hex"),functionHash=fn.semanticHash;
+  const key=createHash("sha256").update(JSON.stringify(["gs-code/machine-refinement-v1","x86_64-sysv",functionHash,codeHash,width,interpretation])).digest("hex");
+  let memo,cacheStatus="miss";
+  try{
+    if(proofCacheDir!==undefined){
+      try{
+        memo=openNativeProofCache(proofCacheDir,{solver:"machine"});
+        const hit=memo.readMachine(key).result;
+        if(hit?.functionHash===functionHash&&hit.codeHash===codeHash&&hit.width===width&&hit.interpretation===interpretation&&hit.bytes===bytes.length)
+          return {...hit,semanticHash:program.semanticHash,function:name,cacheStatus:"hit"};
+      }catch{cacheStatus="unavailable";memo?.close();memo=undefined;}
+    }
+    const result=verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash});
+    if(memo){
+      const {semanticHash,function:ignored,...record}=result;
+      try{memo.writeMachine(key,record);}catch{cacheStatus="unavailable";}
+    }
+    return proofCacheDir===undefined?result:{...result,cacheStatus};
+  }finally{memo?.close();}
+}
+
+function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash}){
+  const decoded=decodeNativeMachine(bytes,fn,width,interpretation);
+  const [original,machine]=machinePolynomial(fn,[fn.body,decoded.root]);
+  if(polynomialIdentity(original,width)!==polynomialIdentity(machine,width))invalid("modular result differs from source");
+  const domain=machineDomain(fn),range=machineResultRange(fn,domain,original);
+  if(!machineResultFits(range,width,interpretation))invalid("exact result does not fit selected representation");
+  return {status:"verified",semanticHash:program.semanticHash,function:fn.name,functionHash,width,interpretation,
+    proof:"integer-polynomial-congruence-and-conservative-exact-range-v1",
+    abi:"sysv-amd64-signed-i64-arguments/conditional-on-gs-requires",instructions:decoded.instructions,
+    bytes:bytes.length,codeHash,range:range.map(String),domain:Object.fromEntries([...domain.box].map(([n,r])=>[n,r.map(String)]))};
+}

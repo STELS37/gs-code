@@ -43,10 +43,11 @@ function fingerprint(solver){
   const digest=createHash("sha256");
   const add=(label,data)=>{digest.update(JSON.stringify([label,data.length]));digest.update(data);};
   const sourceFiles=["native-language.mjs","native-lexer.mjs","native-values.mjs","native-proof.mjs","native-computation.mjs","native-linear.mjs","native-polynomial.mjs","native-quadratic.mjs","native-difference.mjs","native-linear-certificate.mjs","native-proof-cache.mjs","native-memo.mjs","native-work.mjs","native-knowledge.mjs","native-theorem-pattern.mjs","native-theorem-canonical.mjs","native-state.mjs","snapshot.mjs","selfhost/modules.mjs",...selfhostModules.map(m=>m.output)];
+  if(solver==="machine")sourceFiles.push("native-machine-domain.mjs","native-machine-verify.mjs","native-machine-values.mjs","native-expression-graph.mjs");
   for(const name of sourceFiles)add(name,readFileSync(new URL(name,import.meta.url)));
   // Bind to actual installed solver JavaScript and WebAssembly bytes, not just
   // a version string that might stay the same after a patched installation.
-  const build=solver==="native"?null:path.dirname(require.resolve("z3-solver"));
+  const build=solver==="z3"?path.dirname(require.resolve("z3-solver")):null;
   function walk(dir){
     for(const e of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){
       const file=path.join(dir,e.name);
@@ -71,7 +72,7 @@ function validResult(result){
 export function openNativeProofCache(directory,{solver="native",resources}={}){
   if(typeof directory!=="string"||!directory)throw new Error("Expected local proof cache directory");
   if(solver==="auto")solver="native";
-  if(!["native","z3"].includes(solver))throw new Error("Unknown proof cache backend "+solver);
+  if(!["native","z3","machine"].includes(solver))throw new Error("Unknown proof cache backend "+solver);
   const dir=path.resolve(directory);
   mkdirSync(dir,{recursive:true,mode:0o700});
   const info=lstatSync(dir);
@@ -116,8 +117,14 @@ export function openNativeProofCache(directory,{solver="native",resources}={}){
   const validTheorem=r=>r?.schema===nativeTheoremSchema&&typeof r.reference==="string"&&hash.test(r.reference)&&
     (r.references===undefined||Array.isArray(r.references)&&r.references.length<=6&&
       r.references.every(id=>typeof id==="string"&&hash.test(id))&&r.references[0]===r.reference);
+  const validMachine=r=>r?.status==="verified"&&r.proof==="integer-polynomial-congruence-and-conservative-exact-range-v1"&&
+    hash.test(r.functionHash??"")&&hash.test(r.codeHash??"")&&[32,64].includes(r.width)&&["signed","unsigned"].includes(r.interpretation)&&
+    Number.isSafeInteger(r.instructions)&&r.instructions>0&&Number.isSafeInteger(r.bytes)&&r.bytes>0&&
+    Array.isArray(r.range)&&r.range.length===2&&r.range.every(v=>typeof v==="string"&&/^-?\d+$/.test(v))&&r.domain&&typeof r.domain==="object";
   return {
     namespace,
+    readMachine(id,options){return readValue(relationKey("machine",id),validMachine,options);},
+    writeMachine(id,result){return writeValues([[relationKey("machine",id),result]],validMachine);},
     readKnowledge(id,options){return readValue(knowledgeKey(id),validKnowledge,options);},
     readTheorem(id,options){return readValue(id,validTheorem,options);},
     writeKnowledge(entries,references){
