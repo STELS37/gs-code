@@ -392,7 +392,7 @@ class DesktopView:
             canvas = tk.Canvas(root, width=1, height=1, highlightthickness=0, borderwidth=0)
             self.paint.append((canvas, role, None))
             canvas.pack(fill="x")
-            if any(shape["kind"]=="bezier" or "gradient" in shape or "opacity" in shape for shape in spec["children"]):
+            if any(shape["kind"] in ("bezier","path") or "gradient" in shape or "opacity" in shape for shape in spec["children"]):
                 scene = RasterCanvasScene(canvas,spec,self)
                 self.raster_scenes[ident] = scene
                 for shape in spec["children"]:

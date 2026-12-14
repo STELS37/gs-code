@@ -3,6 +3,7 @@
 // weights. Only emitted endpoints are rounded, never intermediate controls.
 import {nativeFunctions as k,semanticHash} from "./generated/native-curve.mjs";
 import {nativeFunctions as affine} from "./generated/native-affine.mjs";
+import {nativePathTopology} from "./native-path.mjs";
 export const curveKernelHash=semanticHash;
 // Scene curves use the coordinate ordering exported by native-vector.mjs.
 const abs=n=>n<0n?-n:n;
@@ -113,4 +114,44 @@ export function projectNativeCurve(command,fit,width,height){
   }
   if(points.length>1&&same(points[0],points.at(-1)))points.pop();
   return {points,metrics,clip};
+}
+
+export function projectNativePath(command,fit,width,height,previous){
+  const topology=nativePathTopology(command.segments),p=command.coords.map(v=>BigInt(v*Number(unit)));
+  const {map,clip,singular}=deviceProjector(command,fit,width,height);
+  const w=BigInt(width)*256n,h=BigInt(height)*256n;
+  const parts=[],contours=[],metrics={leaves:0,subdivisions:0,culled:0,builtSegments:0,reusedSegments:0};
+  if(singular)return {contours,parts,metrics,clip};
+  let end,vertices=[],dependencies=[];
+  function part(index,kind,controls){
+    const old=previous?.parts[index];
+    let next;
+    if(old?.kind===kind&&old.controls.length===controls.length&&old.controls.every((v,i)=>same(v,controls[i]))){
+      next=old;metrics.reusedSegments++;
+    }else{
+      const result=kind==="cubic"?flattenNativeCubic(controls,w,h):{points:controls,metrics:{leaves:0,subdivisions:0,culled:0}};
+      next={kind,controls,...result};metrics.builtSegments++;
+    }
+    parts[index]=next;
+    for(const key of ["leaves","subdivisions","culled"])metrics[key]+=next.metrics[key];
+    dependencies.push(next);
+    for(const point of next.points)if(!vertices.length||!same(vertices.at(-1),point))vertices.push(point);
+  }
+  for(let i=0;i<topology.steps.length;i++){
+    const {kind,offset,count}=topology.steps[i];
+    const controls=[];
+    for(let j=0;j<count;j+=2)controls.push(map(p[offset+j],p[offset+j+1]));
+    if(kind==="move"){
+      end=controls[0];part(i,kind,controls);
+    }else if(kind==="close"){
+      if(vertices.length>1&&same(vertices[0],vertices.at(-1)))vertices.pop();
+      const old=previous?.contours[contours.length];
+      const unchanged=old&&old.dependencies.length===dependencies.length&&old.dependencies.every((v,j)=>v===dependencies[j]);
+      contours.push(unchanged?old:{points:vertices.flat(),dependencies});
+      vertices=[];dependencies=[];end=undefined;
+    }else{
+      part(i,kind,[end,...controls]);end=controls.at(-1);
+    }
+  }
+  return {contours,parts,metrics,clip};
 }

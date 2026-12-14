@@ -404,7 +404,33 @@ try{
   assert.ok(await evaluate("window.curveWrites.length>0 && window.curveWrites.length<32"));
   assert.equal(await evaluate("window.curveCanvas==="+curveCanvas),true);
   assert.equal((await(await fetch(curve+"/api/state")).json()).revision,3);
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion","automatic material framebuffer","material preview and sparse opacity","saturated material update suppression","reactive gradient axis and geometry","physical framebuffer follows density","resize retains application revision and identity","sparse updates at adaptive resolution","cubic curve preview isolation","animated control points and affine translation","retained gradient curve with sparse paint updates"],models:9,scenariosPassed:45}));
+  const pathSource=readFileSync(new URL("../../examples/native-path-app.gs",import.meta.url),"utf8");
+  const compound=await launchApp(pathSource,{bend:"112",alpha:"255",shift:"0"},"compound");
+  await command("Emulation.setDeviceMetricsOverride",{width:480,height:900,deviceScaleFactor:1,mobile:false});
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"reduce"}]});
+  await command("Page.navigate",{url:compound+"/#resolution=logical"});
+  await wait("document.location.origin==="+JSON.stringify(compound)+" && document.querySelector('[data-node=drawing] canvas[data-raster-kernel]') && document.getElementById('status').textContent==='Application loaded'");
+  const compoundPixel=(x,y)=>evaluate("Array.from("+curveCanvas+".getContext('2d').getImageData("+x+","+y+",1,1).data)");
+  assert.deepEqual(await compoundPixel(56,64),outside);
+  assert.deepEqual(await compoundPixel(160,64),outside);
+  assert.notDeepEqual(await compoundPixel(220,64),outside);
+  await evaluate("window.compoundCanvas="+curveCanvas+";window.compoundWrites=[];const ctx=window.compoundCanvas.getContext('2d');const original=ctx.putImageData.bind(ctx);ctx.putImageData=(im,x,y)=>{window.compoundWrites.push([x,y]);original(im,x,y)}");
+  await affineSubmit("change_bend","180","preview");
+  assert.deepEqual(await compoundPixel(140,64),outside);
+  assert.equal(await evaluate("window.compoundWrites.length"),0);
+  await affineSubmit("change_bend","180");
+  assert.notDeepEqual(await compoundPixel(140,64),outside);
+  assert.deepEqual(await compoundPixel(56,64),outside);
+  assert.ok(await evaluate("window.compoundWrites.length>0 && window.compoundWrites.every(([x,y])=>x<192)"));
+  await evaluate("window.compoundWrites=[]");
+  const materialBefore=await compoundPixel(220,64);
+  await affineSubmit("change_alpha","128");
+  assert.notDeepEqual(await compoundPixel(220,64),materialBefore);
+  assert.deepEqual(await compoundPixel(56,64),outside);
+  await affineSubmit("change_shift","8");
+  assert.equal(await evaluate("window.compoundCanvas==="+curveCanvas),true);
+  assert.equal((await(await fetch(compound+"/api/state")).json()).revision,3);
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion","automatic material framebuffer","material preview and sparse opacity","saturated material update suppression","reactive gradient axis and geometry","physical framebuffer follows density","resize retains application revision and identity","sparse updates at adaptive resolution","cubic curve preview isolation","animated control points and affine translation","retained gradient curve with sparse paint updates","compound holes and independent contours","preview isolation and contour-local updates","compound material and transform"],models:10,scenariosPassed:48}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

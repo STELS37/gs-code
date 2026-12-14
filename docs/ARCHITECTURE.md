@@ -2477,6 +2477,79 @@ algorithm uses 30 vertices (sampled maximum Euclidean error
 tradeoff, not raster image error, end-to-end performance, or measured
 execution on a physical 8K display.
 
+### Compound paths
+
+A path declaration combines closed contours under one paint layer. Its
+immutable topology consists of move, line, cubic and close instructions.
+A move consumes one coordinate pair, a line one endpoint pair, and a
+cubic two control pairs and one endpoint pair. Close joins the last
+endpoint to the contour start. Contours explicitly close before the
+next move; different contours never acquire connecting edges. Coordinates
+are stored separately as canonical indexed p0x/p0y, p1x/p1y and subsequent
+typed slots. All operands share existing literal and state/view binding
+semantics, saturation, motion and scene-space affine projection. The
+default fill is evenodd; nonzero is also supported. Both fill the compound
+shape once rather than blending overlapping subpaths separately.
+
+The self-hosted src/selfhost/path.gs defines oriented half-open crossing,
+reversal cancellation and parity-transition contracts. The raster target
+groups scanline crossings by exact quantized sample index. Even-odd
+fill toggles parity; nonzero fill accumulates signed winding. Grouping
+coincident crossings avoids false gaps and double compositing. Every
+closed contour participates in the same winding calculation, including
+holes with opposite orientation for nonzero fill. Cubic parts use the
+adaptive device-space subdivision described above.
+
+The projection retains per-segment projected controls and subdivision
+results. A segment whose controls match its previous projection reuses
+the result; a contour whose segment identities are unchanged retains
+its contour identity. Geometry/paint separation also retains contours
+during material-only changes. Contour bounds determine tile membership
+without filling the empty gap between disconnected contours. With the
+same fill rule and paint, changing a contour can alter coverage only
+inside the union of its old and new bounds. Only those tiles need
+replay, including all overlapping layers and relevant contours. This
+is conservative contour-local invalidation, not a minimal per-edge
+dirty region. The current projection still visits the topology to
+compare projected controls and rebuilds the tile-membership union;
+unchanged segments are not retessellated. Physical resize rebuilds
+the device projection at the new resolution.
+
+Path scenes automatically use the shared software raster target in
+Chromium and native Tk, and support terminal description and headless
+PNG export. The presentation carries a path-kernel identity separately
+from durable state identity. This is closed filled line/cubic geometry;
+general open-path strokes, quadratic path syntax, font shaping and
+glyph parsing are not part of this implementation.
+
+Reproduce:
+
+~~~sh
+npm run bootstrap:check
+node --test test/native-path.test.mjs
+node scripts/benchmark-native-path.mjs 24
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+~~~
+
+Independent scanline calculations matched 60 randomized compound
+geometries under both fill rules, including overlap and self-intersection.
+Tests verify 40 incremental changes against full frame replay, coincident
+and reversed edges, holes, single-layer opacity, typed bindings,
+segment reuse, preview isolation, resize during motion and the desktop
+protocol. The DE3 selected regression suite passed 101 tests; Chromium
+passed 48 scenarios and native Tk passed 42 scenarios.
+
+A 512-by-512 test of one compound path with 64 disconnected contours
+and 256 retained move/line/cubic elements alternated one cubic control
+pair update 24 times. Each update rebuilt one element and reused 255.
+Full invalidation processed 6,291,456 pixels; contour-local invalidation
+processed 24,576. Every full RGBA framebuffer matched byte-for-byte.
+Median update-plus-flush times were 50.515397 ms and 1.2937745 ms
+(39.04 times). Both runs use the same renderer and retained segment
+projection. This is a scoped invalidation comparison, excluding
+frame comparison copies, IPC and display blits.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

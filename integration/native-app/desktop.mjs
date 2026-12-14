@@ -58,4 +58,14 @@ try{
   app.close();app=await createNativeApplication({model:curveModel,storePath:curveStore,solver:"native"});
   assert.equal(app.snapshot().revision,3);
   console.log(JSON.stringify({status:"passed",target:"native-tk-curve",durableRevision:3,reopenParity:true}));
+  app.close();app=undefined;
+  const pathModel=readFileSync(new URL("../../examples/native-path-app.gs",import.meta.url),"utf8");
+  const pathStore=join(dir,"path.sqlite");
+  app=await createNativeApplication({model:pathModel,storePath:pathStore,initialState:{bend:"112",alpha:"255",shift:"0"},solver:"native"});
+  const compound=await runNativeDesktop(app,{renderer:fileURLToPath(new URL("./desktop.py",import.meta.url)),rendererArgs:["path"]});
+  assert.equal(compound.revision,3);
+  assert.deepEqual(app.snapshot().state,{bend:"180",alpha:"128",shift:"8"});
+  app.close();app=await createNativeApplication({model:pathModel,storePath:pathStore,solver:"native"});
+  assert.equal(app.snapshot().revision,3);
+  console.log(JSON.stringify({status:"passed",target:"native-tk-path",durableRevision:3,reopenParity:true}));
 }finally{app?.close();rmSync(dir,{recursive:true,force:true});}

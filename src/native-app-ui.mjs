@@ -5,7 +5,7 @@ import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "/native-motion.mjs";
 import {createNativeAffineShape,affineSlots,affineKernelHash} from "/native-affine.mjs";
-import {createNativeRasterScene,rasterKernelHash,curveKernelHash,needsNativeRasterScene} from "/native-raster-scene.mjs";
+import {createNativeRasterScene,rasterKernelHash,curveKernelHash,pathKernelHash,needsNativeRasterScene} from "/native-raster-scene.mjs";
 import {materialKernelHash} from "/native-material.mjs";
 import {planNativeRasterResolution,interactiveRasterMemoryBudget} from "/native-raster-resolution.mjs";
 const $=id=>document.getElementById(id);
@@ -276,6 +276,7 @@ function buildPresentation(){
   if(presentation.affineKernel!==undefined&&presentation.affineKernel!==affineKernelHash)throw new Error("Incompatible GS affine kernel");
   if(presentation.materialKernel!==undefined&&presentation.materialKernel!==materialKernelHash)throw new Error("Incompatible GS material kernel");
   if(presentation.curveKernel!==undefined&&presentation.curveKernel!==curveKernelHash)throw new Error("Incompatible GS curve kernel");
+  if(presentation.pathKernel!==undefined&&presentation.pathKernel!==pathKernelHash)throw new Error("Incompatible GS path kernel");
   document.title=presentation.title;
   $("title").textContent=presentation.title;
   $("description").textContent=presentation.description;

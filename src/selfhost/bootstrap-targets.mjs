@@ -17,6 +17,7 @@ export const bootstrapTargets=Object.freeze([
   {"source":"selfhost/raster.gs","output":"generated/native-raster.mjs","target":"javascript"},
   {"source":"selfhost/material.gs","output":"generated/native-material.mjs","target":"javascript"},
   {"source":"selfhost/curve.gs","output":"generated/native-curve.mjs","target":"javascript"},
+  {"source":"selfhost/path.gs","output":"generated/native-path.mjs","target":"javascript"},
  ].map(Object.freeze));
 
 export function emitBootstrapTarget(program,target){

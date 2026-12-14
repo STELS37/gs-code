@@ -311,6 +311,63 @@ def run_curve():
     check(view.revision==3,"durable curve revision")
     print(json.dumps({"status":"passed","target":"native-tk-curve","scenarios":["native curve coverage and preview","animated controls during adaptive resize","affine curve and retained material tiles"],"scenariosPassed":3}),file=sys.stderr)
 
+def run_path():
+    root.geometry("520x760")
+    settle()
+    scene = view.nodes["drawing"]["scene"]
+    def idle():
+        deadline = time.monotonic()+10
+        while time.monotonic()<deadline:
+            settle()
+            if view.raster_pending is not None:
+                receive()
+            elif not view.raster_timer and not view.raster_sizes and not scene.active:
+                return
+            else:
+                time.sleep(.01)
+        raise AssertionError("path raster did not settle")
+    idle()
+    def pixel(x,y):
+        scale=min(scene.width/256,scene.height/128)
+        x=int((scene.width-256*scale)/2+(x+.5)*scale)
+        y=int((scene.height-128*scale)/2+(y+.5)*scale)
+        key=(x//32*32,y//32*32)
+        return scene.tiles[key][1].get(x-key[0],y-key[1])
+    def submit(ident,value,mode="apply"):
+        action=view.nodes[ident]
+        action["controls"]["value"].set(value)
+        action[mode].invoke()
+        reply=receive()
+        while reply["type"]=="raster-frame":
+            reply=receive()
+        check(reply["status"]==("preview" if mode=="preview" else "applied"),"path operation")
+        return reply
+    base=pixel(160,64)
+    check(base==(21,53,74) and pixel(56,64)==base and pixel(220,64)!=base,"compound contours and hole")
+    preview=submit("change_bend","180","preview")
+    check("raster" not in preview and pixel(140,64)==base,"path preview")
+    submit("change_bend","180")
+    root.geometry("740x760")
+    idle()
+    check(pixel(140,64)!=base and pixel(56,64)==base,"animated compound path with hole")
+    handles={key:handle for key,(handle,image) in scene.tiles.items()}
+    old=pixel(220,64)
+    submit("change_alpha","128")
+    check(pixel(220,64)!=old and pixel(56,64)==base,"path material once")
+    submit("change_shift","8")
+    idle()
+    check(handles=={key:handle for key,(handle,image) in scene.tiles.items()},"stable native path tiles")
+    check(view.revision==3,"durable path revision")
+    print(json.dumps({"status":"passed","target":"native-tk-path","scenarios":["compound holes and preview","animated compound path during resize","material and matrix with retained tiles"],"scenariosPassed":3}),file=sys.stderr)
+
+if sys.argv[1:] == ["path"]:
+    try:
+        run_path()
+    finally:
+        root.destroy()
+    sys.exit(0)
+
+
 if sys.argv[1:] == ["curve"]:
     try:
         run_curve()

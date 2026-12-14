@@ -22,7 +22,7 @@ export function createNativeTerminalSession(app){
         lines.push(prefix+label+" ("+node.width+" x "+node.height+")");
         for(const shape of node.children){
           let command=createNativeVectorShape(node,shape,session.value).resolve(),kind=shape.kind;
-          const matrix=shape.transform&&kind==="bezier"?createNativeAffineMatrix(shape,session.value).current():null;
+          const matrix=shape.transform&&(kind==="bezier"||kind==="path")?createNativeAffineMatrix(shape,session.value).current():null;
           if(shape.transform&&!matrix){
             command=createNativeAffineShape(node,shape,session.value).resolve(command);
             if(kind!=="line")kind="polygon";
@@ -30,7 +30,7 @@ export function createNativeTerminalSession(app){
           if(command.visible){
             const paint=hasNativeMaterial(shape)?createNativeMaterial(node,shape,session.value).current():null;
             const description=paint?.gradient?"gradient "+paint.gradient.coords.join(" ")+" "+paint.gradient.from+" "+paint.gradient.to:shape.color;
-            lines.push(prefix+"  "+safe(shape.id)+": "+kind+" "+command.coords.join(" ")+ " "+description+(paint?" opacity "+paint.opacity:"")+(matrix?" transform "+matrix.join(" "):""));
+            lines.push(prefix+"  "+safe(shape.id)+": "+kind+" "+(kind==="path"?shape.fill+" "+shape.segments.join(" ")+" ":"")+command.coords.join(" ")+ " "+description+(paint?" opacity "+paint.opacity:"")+(matrix?" transform "+matrix.join(" "):""));
           }
         }
       }else if(node.kind==="value")lines.push(prefix+label+": "+safe(session.value(node.binding)));

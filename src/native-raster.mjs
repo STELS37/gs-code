@@ -4,7 +4,9 @@
 import {nativeFunctions as k,semanticHash} from "./generated/native-raster.mjs";
 import {createNativeGradientRamp,createNativeGradientAxis,rgbColor} from "./native-material.mjs";
 import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-resolution.mjs";
-import {projectNativeCurve} from "./native-curve.mjs";
+import {projectNativeCurve,projectNativePath} from "./native-curve.mjs";
+import {nativePathTopology,pathFillRules} from "./native-path.mjs";
+import {nativeFunctions as pathKernel} from "./generated/native-path.mjs";
 export const rasterKernelHash=semanticHash;
 const Q=256n,H=128n,C=64n,TILE=32;
 const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -44,12 +46,17 @@ function boundsFor(kind,points,width,height){
   const r=Math.min(width,Math.floor(Number(x1)/256)+1),b=Math.min(height,Math.floor(Number(y1)/256)+1);
   return l<r&&t<b?{l,t,r,b}:null;
 }
-function makeGeometry(command,fit,width,height){
+function makeGeometry(command,fit,width,height,previous){
   const {kind,coords,visible}=command;
   if(!visible)return null;
   const q=(x,i)=>BigInt(Math.round((x*fit.scale+(i%2?fit.y:fit.x))*256));
-  let points,type=kind,clip,curveMetrics;
-  if(kind==="bezier"||kind==="ellipse"&&command.transform){
+  let points,type=kind,clip,curveMetrics,path;
+  if(kind==="path"){
+    path=projectNativePath(command,fit,width,height,previous?.path);
+    clip=path.clip;curveMetrics=path.metrics;type="polygon";
+    points=path.contours.flatMap(c=>c.points);
+    if(points.length<6)return null;
+  }else if(kind==="bezier"||kind==="ellipse"&&command.transform){
     const curve=projectNativeCurve(command,fit,width,height);
     points=curve.points.flat();clip=curve.clip;curveMetrics=curve.metrics;type="polygon";
     if(points.length<6)return null;
@@ -74,7 +81,20 @@ function makeGeometry(command,fit,width,height){
     bounds.b=Math.min(bounds.b,Math.ceil(Number(clip[3])/256));
     if(bounds.l>=bounds.r||bounds.t>=bounds.b)return null;
   }
-  return {type,points,bounds,clip,curveMetrics};
+  // A compound path covers only the union of its contour bounds. Keep
+  // independently reusable contours and avoid scanning disjoint Y ranges.
+  const oldContours=new Map(previous?.contours?.map(c=>[c.source,c])??[]);
+  const contours=path?.contours.map(c=>{
+    const old=oldContours.get(c);
+    if(old)return old;
+    const b=boundsFor(type,c.points,width,height);
+    if(b&&clip){
+      b.l=Math.max(b.l,Math.floor(Number(clip[0])/256));b.t=Math.max(b.t,Math.floor(Number(clip[1])/256));
+      b.r=Math.min(b.r,Math.ceil(Number(clip[2])/256));b.b=Math.min(b.b,Math.ceil(Number(clip[3])/256));
+    }
+    return {source:c,points:c.points,bounds:b&&b.l<b.r&&b.t<b.b?b:null};
+  });
+  return {type,points,bounds,clip,curveMetrics,path,contours,fill:command.fill??"evenodd"};
 }
 function scanSpan(g,sy,width){
   const y=BigInt(sy)*H+C,p=g.points;
@@ -93,20 +113,42 @@ function scanSpan(g,sy,width){
   }else{
     // Even-odd filling, including concave paths. Crossing positions are
     // exact rational values projected onto the discrete sample lattice.
-    const crossings=[];
-    for(let i=0;i<p.length;i+=2){
-      const j=(i+2)%p.length,x0=p[i],y0=p[i+1],x1=p[j],y1=p[j+1];
-      if((y0<=y&&y<y1)||(y1<=y&&y<y0)){
-        const den=y1-y0,n=k.raster_crossing(x0,y0,x1,y1,y);
-        const s=ceilDiv(n-C*den,H*den);
-        crossings.push(s);
+    const crossings=[],nonzero=g.fill==="nonzero";
+    function edges(points){
+      for(let i=0;i<points.length;i+=2){
+        const j=(i+2)%points.length,x0=points[i],y0=points[i+1],x1=points[j],y1=points[j+1];
+        // The existing fast half-open filter is equivalent to the proved
+        // oriented rule; use the GS sign for winding accumulation.
+        if((y0<=y&&y<y1)||(y1<=y&&y<y0)){
+          const den=y1-y0,n=k.raster_crossing(x0,y0,x1,y1,y),s=ceilDiv(n-C*den,H*den);
+          crossings.push({s,delta:nonzero?Number(pathKernel.path_crossing_sign(y0,y1,y)):1});
+        }
       }
     }
-    crossings.sort((a,b)=>a<b?-1:a>b?1:0);
+    if(g.contours){
+      for(const contour of g.contours){
+        const b=contour.bounds;
+        // A contour outside the horizontal viewport contributes cancelling
+        // crossings, but a containing contour must still participate.
+        if(b&&sy>=b.t*2&&sy<b.b*2)edges(contour.points);
+      }
+    }else edges(p);
+    crossings.sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
     const spans=[];
-    for(let i=0;i+1<crossings.length;i+=2){
-      const a=Math.max(minX,Number(crossings[i])),b=Math.min(maxX,Number(crossings[i+1]));
-      if(a<b)spans.push([a,b]);
+    let winding=0,inside=false,start=0n;
+    for(let i=0;i<crossings.length;){
+      const s=crossings[i].s,was=inside;
+      do{
+        if(nonzero)winding+=crossings[i].delta;
+        else inside=g.contours?pathKernel.path_even_crossing(inside,1n):!inside;
+        i++;
+      }while(i<crossings.length&&crossings[i].s===s);
+      if(nonzero)inside=winding!==0;
+      if(!was&&inside)start=s;
+      else if(was&&!inside){
+        const a=Math.max(minX,Number(start)),b=Math.min(maxX,Number(s));
+        if(a<b)spans.push([a,b]);
+      }
     }
     return spans.length?spans:null;
   }
@@ -114,13 +156,15 @@ function scanSpan(g,sy,width){
   return lo<hi?[[lo,hi]]:null;
 }
 function validate(command){
-  if(!command||!["rect","ellipse","line","polygon","bezier"].includes(command.kind)||typeof command.visible!=="boolean"||
+  const path=command?.kind==="path",expected=path?nativePathTopology(command.segments).keys.length:command?.kind==="bezier"?8:4;
+  if(path&&!pathFillRules.includes(command.fill??"evenodd"))throw new Error("Invalid raster path fill");
+  if(!command||!["rect","ellipse","line","polygon","bezier","path"].includes(command.kind)||typeof command.visible!=="boolean"||
     !Array.isArray(command.coords)||!command.coords.every(Number.isFinite)||
-    (command.visible?(command.kind==="polygon"?(command.coords.length<6||command.coords.length%2):command.coords.length!==(command.kind==="bezier"?8:4)):
-      command.coords.length!==0&&command.coords.length!==(command.kind==="bezier"?8:4)&&command.kind!=="polygon")||
-    (command.transform!==undefined&&(!["ellipse","bezier"].includes(command.kind)||!Array.isArray(command.transform)||command.transform.length!==6||
+    (command.visible?(command.kind==="polygon"?(command.coords.length<6||command.coords.length%2):command.coords.length!==expected):
+      command.coords.length!==0&&command.coords.length!==expected&&command.kind!=="polygon")||
+    (command.transform!==undefined&&(!["ellipse","bezier","path"].includes(command.kind)||!Array.isArray(command.transform)||command.transform.length!==6||
       !command.transform.every(v=>typeof v==="string"&&/^(0|-?[1-9][0-9]*)$/.test(v))))||
-    (command.kind==="bezier"||command.transform)&&!command.coords.every(v=>Number.isInteger(v*2048))||
+    (path||command.kind==="bezier"||command.transform)&&!command.coords.every(v=>Number.isInteger(v*2048))||
     !integer(command.opacity??255,0)||(command.opacity??255)>255||
     (command.kind==="line"&&(!Number.isFinite(command.stroke??2)||(command.stroke??2)<=0)))throw new Error("Invalid raster command");
   const gradient=command.gradient;
@@ -128,12 +172,13 @@ function validate(command){
     if(command.color!==undefined||!gradient||!Array.isArray(gradient.coords)||gradient.coords.length!==4||
       !gradient.coords.every(Number.isFinite)||!rgbColor(gradient.from)||!rgbColor(gradient.to))throw new Error("Invalid raster gradient");
   }else color(command.color);
-  return {kind:command.kind,visible:command.visible,coords:[...command.coords],...(command.transform?{transform:[...command.transform]}:{}),
+  return {kind:command.kind,visible:command.visible,coords:[...command.coords],...(path?{segments:[...command.segments],fill:command.fill??"evenodd"}:{}),...(command.transform?{transform:[...command.transform]}:{}),
     ...(gradient?{gradient:{coords:[...gradient.coords],from:gradient.from.toLowerCase(),to:gradient.to.toLowerCase()}}:{color:command.color.toLowerCase()}),
     opacity:command.opacity??255,...(command.kind==="line"?{stroke:command.stroke??2}:{})};
 }
 const sameGradient=(a,b)=>a===undefined?b===undefined:b!==undefined&&a.from===b.from&&a.to===b.to&&equal(a.coords,b.coords);
-const sameGeometry=(a,b)=>a&&a.kind===b.kind&&a.visible===b.visible&&a.stroke===b.stroke&&equal(a.coords,b.coords)&&
+const sameGeometry=(a,b)=>a&&a.kind===b.kind&&a.visible===b.visible&&a.stroke===b.stroke&&equal(a.coords,b.coords)&&a.fill===b.fill&&
+  (a.segments===undefined?b.segments===undefined:b.segments!==undefined&&equal(a.segments,b.segments))&&
   (a.transform===undefined?b.transform===undefined:b.transform!==undefined&&equal(a.transform,b.transform));
 const sameCommand=(a,b)=>sameGeometry(a,b)&&a.color===b.color&&sameGradient(a.gradient,b.gradient)&&a.opacity===b.opacity;
 
@@ -150,25 +195,28 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   const bg=makePaint(color(background),255).premul;
   let sequence=0,geometryBuilds=0;
   for(let i=0;i<count;i++)dirty.add(i);
+  function addBoundsTiles(out,bounds){
+    if(!bounds)return;
+    const {l,t,r,b}=bounds;
+    for(let y=Math.floor(t/TILE);y<=Math.floor((b-1)/TILE);y++)
+      for(let x=Math.floor(l/TILE);x<=Math.floor((r-1)/TILE);x++)out.add(y*columns+x);
+  }
   function tileKeys(g){
-    const out=[];
-    if(g){
-      const {l,t,r,b}=g.bounds;
-      for(let y=Math.floor(t/TILE);y<=Math.floor((b-1)/TILE);y++)
-        for(let x=Math.floor(l/TILE);x<=Math.floor((r-1)/TILE);x++)out.push(y*columns+x);
-    }
+    const out=new Set();
+    if(g?.contours){for(const c of g.contours)addBoundsTiles(out,c.bounds);}
+    else addBoundsTiles(out,g?.bounds);
     return out;
   }
-  function remove(entry){
+  function remove(entry,mark=true){
     for(const tile of entry.tiles){
-      dirty.add(tile);
+      if(mark)dirty.add(tile);
       const bucket=buckets.get(tile);bucket.delete(entry);
       if(!bucket.size)buckets.delete(tile);
     }
   }
-  function add(entry){
+  function add(entry,mark=true){
     for(const tile of entry.tiles){
-      dirty.add(tile);
+      if(mark)dirty.add(tile);
       let bucket=buckets.get(tile);
       if(!bucket)buckets.set(tile,bucket=new Set());
       bucket.add(entry);
@@ -203,14 +251,22 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     try{
       if(paint.paint.a){
         if(old?.paint.paint.a&&sameGeometry(old.command,next))geometry=old.geometry;
-        else{geometry=makeGeometry(next,fit,width,height);geometryBuilds++;}
+        else{geometry=makeGeometry(next,fit,width,height,old?.geometry);geometryBuilds++;}
       }else geometry=null;
     }
     catch(e){releasePaint(paint);throw e;}
     const tiles=tileKeys(geometry);
-    if(old){remove(old);releasePaint(old.paint);}
+    // A change to one closed contour can affect the winding only inside
+    // its old/new support. Other contours remain in the same paint layer.
+    const local=old?.geometry?.contours&&geometry?.contours&&old.paint===paint&&old.command.fill===next.fill;
+    if(local){
+      const before=new Set(old.geometry.contours),after=new Set(geometry.contours);
+      for(const c of before)if(!after.has(c))addBoundsTiles(dirty,c.bounds);
+      for(const c of after)if(!before.has(c))addBoundsTiles(dirty,c.bounds);
+    }
+    if(old){remove(old,!local);releasePaint(old.paint);}
     const entry={id,rank:old?.rank??sequence++,command:next,geometry,tiles,paint};
-    entries.set(id,entry);add(entry);
+    entries.set(id,entry);add(entry,!local);
     return true;
   }
   function region(index){

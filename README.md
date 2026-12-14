@@ -629,6 +629,20 @@ gradients, opacity and an adaptive rational ellipse. Use the existing
 application commands with its [initial state](examples/native-curve-app.initial.json).
 See [adaptive mathematical curves](docs/ARCHITECTURE.md#adaptive-mathematical-curves).
 
+Compound paths combine independently retained closed contours with one
+material and even-odd or nonzero winding fill:
+
+~~~gs
+path ring "#176f67" fill evenodd;
+  move 0 0; line 100 0; line 100 100; line 0 100; close;
+  move 25 25; line 75 25; line 75 75; line 25 75; close;
+end;
+~~~
+
+The [path studio](examples/native-path-app.gs) combines reactive cubic
+segments, a hole, disconnected geometry, materials, transforms and motion.
+See [compound paths](docs/ARCHITECTURE.md#compound-paths).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

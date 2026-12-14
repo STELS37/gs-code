@@ -5,6 +5,8 @@ import {hashObject} from "./snapshot.mjs";
 import {gridDefaults,layoutKernelHash} from "./native-layout.mjs";
 import {vectorCoordinateKeys,vectorKinds,vectorKernelHash} from "./native-vector.mjs";
 import {semanticHash as curveKernelHash} from "./generated/native-curve.mjs";
+import {semanticHash as pathKernelHash} from "./generated/native-path.mjs";
+import {pathFillRules} from "./native-path.mjs";
 import {motionEasings,motionKernelHash} from "./native-motion.mjs";
 import {affineSlots,affineKernelHash} from "./native-affine.mjs";
 import {gradientSlots,materialKernelHash,rgbColor} from "./native-material.mjs";
@@ -35,7 +37,7 @@ export function compileNativePresentation(state,graph,input){
   if(typeof accent!=="string"||!/^#[0-9a-fA-F]{6}$/.test(accent))fail("expected RGB accent color");
   const fields=new Map([...state.fields.map(f=>["state."+f.name,f.type]),...graph.views.map(v=>["view."+v.name,v.type])]);
   const operations=new Map(state.operations.map(o=>[o.name,o]));
-  const ids=new Set(),consumers=new Map();let hasVector=false,hasMotion=false,hasAffine=false,hasMaterial=false,hasCurve=false;
+  const ids=new Set(),consumers=new Map();let hasVector=false,hasMotion=false,hasAffine=false,hasMaterial=false,hasCurve=false,hasPath=false;
   function identity(id){
     if(!name(id)||ids.has(id))fail("invalid or duplicate node "+id);
     ids.add(id);
@@ -44,7 +46,7 @@ export function compileNativePresentation(state,graph,input){
   function vector(item){
     if(!object(item)||!vectorKinds.includes(item.kind))fail("unknown vector shape");
     const {kind,id}=item;
-    shape(item,["kind","id","coordinates"],["color","gradient","opacity","when","motion","transform",...(kind==="line"?["stroke"]:[])]);
+    shape(item,["kind","id","coordinates",...(kind==="path"?["segments"]:[])],["color","gradient","opacity","when","motion","transform",...(kind==="line"?["stroke"]:[]),...(kind==="path"?["fill"]:[])]);
     identity(id);
     if(own(item,"color")===own(item,"gradient"))fail("expected exactly one vector material");
     function component(value,key){
@@ -59,8 +61,13 @@ export function compileNativePresentation(state,graph,input){
       shape(input,keys);
       return Object.fromEntries(keys.map(key=>[key,component(input[key],key)]));
     }
-    const node={kind,id,coordinates:components(item.coordinates,vectorCoordinateKeys(kind))};
-    if(kind==="bezier"||kind==="ellipse"&&own(item,"transform"))hasCurve=true;
+    const node={kind,id,coordinates:components(item.coordinates,vectorCoordinateKeys(kind,item.segments))};
+    if(kind==="path"){
+      const fill=own(item,"fill")?item.fill:"evenodd";
+      if(!pathFillRules.includes(fill))fail("unknown path fill rule");
+      node.segments=[...item.segments];node.fill=fill;hasPath=true;
+    }
+    if(kind==="path"||kind==="bezier"||kind==="ellipse"&&own(item,"transform"))hasCurve=true;
     if(own(item,"gradient")){
       const g=item.gradient;
       shape(g,[...gradientSlots,"from","to"]);
@@ -133,7 +140,7 @@ export function compileNativePresentation(state,graph,input){
     });
   }
   const layout=children(spec.children,0);
-  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),layoutKernel:layoutKernelHash,...(hasVector?{vectorKernel:vectorKernelHash}:{}),...(hasMotion?{motionKernel:motionKernelHash}:{}),...(hasAffine?{affineKernel:affineKernelHash}:{}),...(hasMaterial?{materialKernel:materialKernelHash}:{}),...(hasCurve?{curveKernel:curveKernelHash}:{}),children:layout,
+  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),layoutKernel:layoutKernelHash,...(hasVector?{vectorKernel:vectorKernelHash}:{}),...(hasMotion?{motionKernel:motionKernelHash}:{}),...(hasAffine?{affineKernel:affineKernelHash}:{}),...(hasMaterial?{materialKernel:materialKernelHash}:{}),...(hasCurve?{curveKernel:curveKernelHash}:{}),...(hasPath?{pathKernel:pathKernelHash}:{}),children:layout,
     bindings:[...consumers].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([binding,targets])=>({binding,targets}))};
   return freeze({...body,presentationHash:hashObject(body)});
 }

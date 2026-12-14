@@ -1,6 +1,7 @@
 // Native GS Code v0: compact typed, pure expression functions.
 // The compiler emits position-independent semantic IR; int is mathematical BigInt.
 import {createHash} from "node:crypto";
+import {pathSegmentArity,pathCoordinateKey,nativePathTopology} from "./native-path.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
@@ -221,21 +222,32 @@ export function parseNativeStateSource(source,{withViews=false}={}){
       const children=[];
       while(peek()!=="end"){
         const kind=ident(true),id=ident(true);
-        if(!["rect","ellipse","line","bezier"].includes(kind))fail("unknown vector shape "+kind);
-        const keys=kind==="bezier"?["x1","y1","cx1","cy1","cx2","cy2","x2","y2"]:["x1","y1","x2","y2"];
+        if(!["rect","ellipse","line","bezier","path"].includes(kind))fail("unknown vector shape "+kind);
+        const keys=kind==="path"?[]:kind==="bezier"?["x1","y1","cx1","cy1","cx2","cy2","x2","y2"]:["x1","y1","x2","y2"];
         const coordinates=Object.fromEntries(keys.map(key=>[key,coordinate()]));
         const item={kind,id,coordinates};
         if(match("gradient")){
           item.gradient={gx1:coordinate(),gy1:coordinate(),gx2:coordinate(),gy2:coordinate(),from:literal(),to:literal()};
         }else item.color=literal();
-        while(["when","stroke","animate","transform","opacity"].includes(peek())){
+        while(["when","stroke","animate","transform","opacity","fill"].includes(peek())){
           const clause=take().s,key=clause==="animate"?"motion":clause;
           if(Object.hasOwn(item,key))fail("duplicate vector "+clause);
           item[key]=clause==="when"?binding():clause==="animate"?
             {duration:natural("motion duration"),easing:ident(true)}:clause==="transform"?
-            Object.fromEntries(["m11","m12","m21","m22","tx","ty"].map(k=>[k,coordinate()])):clause==="opacity"?coordinate():natural("vector stroke width");
+            Object.fromEntries(["m11","m12","m21","m22","tx","ty"].map(k=>[k,coordinate()])):clause==="opacity"?coordinate():clause==="fill"?ident(true):natural("vector stroke width");
         }
-        need(";");children.push(item);
+        need(";");
+        if(kind==="path"){
+          const segments=[];let offset=0;
+          while(peek()!=="end"){
+            const segment=ident(true),count=pathSegmentArity(segment);
+            segments.push(segment);
+            for(let i=0;i<count;i++)coordinates[pathCoordinateKey(offset++)]=coordinate();
+            need(";");
+          }
+          nativePathTopology(segments);item.segments=segments;need("end");need(";");
+        }
+        children.push(item);
       }
       need("end");need(";");return children;
     };
