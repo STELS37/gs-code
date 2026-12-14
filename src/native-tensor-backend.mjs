@@ -6,6 +6,7 @@ import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {availableParallelism} from "node:os";
 import {nativeTensorSimdCapability,createNativeTensorSimdArena} from "./native-tensor-simd.mjs";
+import {configuredTensorDispatchPolicy,tensorDispatchKey} from "./native-tensor-dispatch.mjs";
 export const tensorCpuSource=new URL("./native-tensor-cpu.c",import.meta.url);
 export const tensorCpuArtifact=new URL("../node_modules/.cache/gs-code/tensor-cpu.node",import.meta.url);
 export const tensorCpuFlags=Object.freeze(["-std=c11","-O3","-fPIC","-shared","-fno-fast-math","-ffp-contract=off","-fno-tree-vectorize","-fexcess-precision=standard","-fopenmp"]);
@@ -52,7 +53,8 @@ export function selectTensorExecutionBackend(request,{vectorProducts,arenaUpperB
   if(caps.supported.some(x=>x.startsWith("cpu-")))return request;
   return caps.supported.includes("wasm-simd")&&vectorProducts>=65536&&arenaUpperBytes<=2**32?"wasm-simd":"auto";
 }
-export function createTensorBackend(request="auto",{arenaBytes,requested=request,wasmMemory}={}){
+export function createTensorBackend(request="auto",{arenaBytes,requested=request,wasmMemory,threads:threadBudget}={}){
+  if(threadBudget!==undefined&&(!Number.isSafeInteger(threadBudget)||threadBudget<1))throw Error("GS invalid tensor thread budget");
   if(request==="wasm-simd"){
     const arena=createNativeTensorSimdArena(arenaBytes,{memory:wasmMemory});
     let packedReferenceCalls=0;
@@ -64,9 +66,12 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
   }
   if(!tensorBackendNames.includes(request))throw new Error("GS unknown tensor backend "+request);
   const counts={};
+  let calibratedCalls=0,calibratedChanges=0;
   let packedParallelCalls=0,maxPackedThreads=1,packedColumnTileCalls=0;
   const info=request==="js"?{supported:["js"],status:"reference"}:tensorBackendCapabilities();
   const addon=info.status==="available"?inspect().addon:undefined;
+  const policy=request==="auto"?configuredTensorDispatchPolicy(info):undefined;
+  const dispatchProfile=policy?.describe();
   if(request!=="auto"&&request!=="js"&&!info.supported.includes(request))
     throw new Error("GS unavailable tensor backend "+request+" ("+info.status+")");
   // Conservative dispatch: small operations avoid native-call overhead.
@@ -79,45 +84,70 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
     if(lanes>=8&&info.supported.includes("cpu-avx2"))return "cpu-avx2";
     return info.supported.includes("cpu-scalar")?"cpu-scalar":"js";
   }
+  function measured(key,mode,threads=1,maxThreads=threads){
+    // Profiles never turn a small reference fallback into an unmeasured
+    // native call. Explicit backends are not silently overridden.
+    if(!policy||mode==="js")return {backend:mode,threads};
+    const result=policy.choose(key,{backend:mode,threads},maxThreads);
+    if(!result)return {backend:mode,threads};
+    calibratedCalls++;
+    if(result.backend!==mode||result.threads!==threads)calibratedChanges++;
+    return result;
+  }
   function use(mode){counts[mode]=(counts[mode]??0)+1;}
   return sealBackend({
     matmul(a,b,out,m,k,n){
-      const mode=choose(m*k*n,n);use(mode);
+      let mode=choose(m*k*n,n);
+      if(policy)mode=measured(tensorDispatchKey("matmul",m,k,n),mode).backend;
+      use(mode);
       if(mode==="js")return false;
       addon.matmul(a,b,out,m,k,n,modes[mode]);return true;
     },
     accumulateMatmul(a,b,out,m,k,n){
-      const mode=choose(m*k*n,n);use(mode);
+      let mode=choose(m*k*n,n);
+      if(policy)mode=measured(tensorDispatchKey("accumulate",m,k,n),mode).backend;
+      use(mode);
       if(mode==="js")return false;
       addon.matmul(a,b,out,m,k,n,modes[mode],true);return true;
     },
     scores(q,k,row,d,n,count,scale){
-      const mode=choose(d*count,d);use(mode);
+      let mode=choose(d*count,d);
+      if(policy&&count>0)mode=measured(tensorDispatchKey("scores",d,n,count),mode).backend;
+      use(mode);
       if(mode==="js")return false;
       addon.scores(q,k,row,d,n,count,scale,modes[mode]);return true;
     },
     deltaHead(q,k,v,prior,next,out,coeff,variant=0){
       if(variant!==0&&variant!==1)throw new Error("GS invalid delta policy");
-      const d=q.length,mode=choose(2*d*d,d);use(mode);
+      const d=q.length;
+      let mode=choose(2*d*d,d);
+      if(policy)mode=measured(tensorDispatchKey("delta",d,d,variant+1),mode).backend;
+      use(mode);
       if(mode==="js")return false;
       addon.deltaHead(q,k,v,prior,next,out,coeff,modes[mode],variant);return true;
     },
     packedMatmul(a,data,scales,out,m,k,n,format,group){
       const formats=["fp16","bf16","int8","int4","ggml-f32","ggml-f16","ggml-q8_0","ggml-q4_k","ggml-iq4_nl","ggml-bf16"],index=formats.indexOf(format);
       if(index<0)throw new Error("GS unknown packed format "+format);
-      const mode=choose(m*k*n,index>=4?k:n);use(mode);
-      if(mode==="js")return false;
+      let mode=choose(m*k*n,index>=4?k:n);
+      if(mode==="js"){use(mode);return false;}
       const capacity=availableParallelism(),configured=process.env.GS_CODE_TENSOR_THREADS;
-      const budget=configured===undefined?Math.min(m===1?2:4,capacity):Number(configured);
+      const budget=threadBudget??(configured===undefined?Math.min(m===1?2:4,capacity):Number(configured));
       if(!Number.isSafeInteger(budget)||budget<1)throw new Error("GS invalid GS_CODE_TENSOR_THREADS");
-      const threads=index>=4?Math.max(1,Math.min(capacity,budget,Math.floor(m*k*n/524288),Math.floor(n/32))):1;
+      const maxThreads=index>=4?Math.max(1,Math.min(capacity,budget,Math.floor(n/32))):1;
+      let threads=index>=4?(threadBudget===undefined?Math.max(1,Math.min(maxThreads,Math.floor(m*k*n/524288))):maxThreads):1;
+      if(policy){
+        const selected=measured(tensorDispatchKey("packed",m,k,n,format,group,data.byteLength+scales.byteLength),mode,threads,maxThreads);
+        mode=selected.backend;threads=selected.threads;
+      }
+      use(mode);
       const used=addon.packedMatmul(a,data,scales,out,m,k,n,index,group,modes[mode],threads);
       if(used.threads>1)packedParallelCalls++;
       maxPackedThreads=Math.max(maxPackedThreads,used.threads);
       if(used.tileColumns)packedColumnTileCalls++;
       return true;
     },
-    resetMetrics(){for(const key of Object.keys(counts))delete counts[key];packedParallelCalls=0;maxPackedThreads=1;packedColumnTileCalls=0;},
-    report(){return {requested:request,availability:info.status,dispatch:{...counts},...(packedParallelCalls?{packedParallelCalls,maxPackedThreads}:{}),...(packedColumnTileCalls?{packedColumnTileCalls,packedColumnTile:"avx2-8x8"}:{}),...(info.buildId?{buildId:info.buildId}:{})};}
+    resetMetrics(){for(const key of Object.keys(counts))delete counts[key];packedParallelCalls=0;maxPackedThreads=1;packedColumnTileCalls=0;calibratedCalls=0;calibratedChanges=0;},
+    report(){return {requested:request,availability:info.status,dispatch:{...counts},...(dispatchProfile?{dispatchProfile,calibratedCalls,calibratedChanges}:{}),...(packedParallelCalls?{packedParallelCalls,maxPackedThreads}:{}),...(packedColumnTileCalls?{packedColumnTileCalls,packedColumnTile:"avx2-8x8"}:{}),...(info.buildId?{buildId:info.buildId}:{})};}
   });
 }

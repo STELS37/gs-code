@@ -333,6 +333,17 @@ node scripts/benchmark-native-language-memo.mjs /path/to/Qwen3-0.6B-Q8_0.gguf '[
 node scripts/benchmark-native-language-memo.mjs /path/to/Qwen3-0.6B-Q8_0.gguf '[785,6722,315,9625,374]' 4 3 cpu-avx2 compare 16
 ```
 
+### Calibrated physical tensor dispatch
+
+Automatic native CPU dispatch accepts a local, hardware-bound cost profile through `GS_CODE_TENSOR_DISPATCH_PROFILE`. The profile ranks existing ordered-f32 kernels for exact operation shapes, storage formats and thread budgets; it does not change weights or numerical intent. The calibration tool compares local kernel measurements with coherent thread regimes on full Qwen3 requests, then admits the selected plan only after a separate held-out request. If no trial demonstrates a repeatable gain, the generated profile is empty and ordinary dispatch remains available.
+
+```sh
+node scripts/calibrate-native-tensor-dispatch.mjs /path/to/Qwen3-0.6B-Q8_0.gguf '[785,6722,315,9625,374]' 3 calibrate > tensor-dispatch.json
+GS_CODE_TENSOR_DISPATCH_PROFILE=./tensor-dispatch.json node scripts/benchmark-native-language-memo.mjs /path/to/Qwen3-0.6B-Q8_0.gguf '[785,6722,315,9625,374]' 4 3 auto
+```
+
+Use `compare` instead of `calibrate` to inspect trial evidence, or `verify` with an existing profile path. A configured profile is read once per process/path/objective/host. Explicit backends keep their existing semantics and selection.
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh
