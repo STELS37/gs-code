@@ -1,19 +1,17 @@
 // Cost-directed lowering of total integer regions. Canonical source IR
 // stays intact; the execution plan shares the verifier's polynomial theory.
-import {createPolynomialKernel} from "./native-polynomial.mjs";
+import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {integerSquareRoot} from "./native-quadratic.mjs";
 import {nativeDependencies} from "./native-language.mjs";
-const weights={add:1,sub:1,neg:1,mul:3};
+import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
+const simpleCost=Number(costModel.arithmetic_cost(1n,0n,0n,0n));
+const weights={add:simpleCost,sub:simpleCost,neg:simpleCost,mul:Number(costModel.arithmetic_cost(0n,1n,0n,0n))};
+const bindingCost=Number(costModel.arithmetic_cost(0n,0n,1n,0n));
+const callCost=Number(costModel.arithmetic_cost(0n,0n,0n,1n));
 const operation=op=>Object.hasOwn(weights,op);
 class BudgetExhausted extends Error {}
-const plans=new WeakMap(),regions=new WeakMap();
-
-export function isNativeArithmeticRegion(e){
-  if(regions.has(e))return regions.get(e);
-  const yes=e.type==="int"&&(e.op==="literal"||e.op==="var"||
-    operation(e.op)&&e.args.every(isNativeArithmeticRegion));
-  regions.set(e,yes);return yes;
-}
+const plans=new WeakMap();
+export {isNativeArithmeticRegion};
 function graphCost(root){
   const seen=new Set(),uses=new Map(),order=[];
   let arithmetic=0,operations=0;
@@ -26,9 +24,8 @@ function graphCost(root){
   }
   visit(root);
   const shared=order.filter(n=>uses.get(n)>1);
-  return {cost:arithmetic+shared.length,operations,shared};
+  return {cost:arithmetic+shared.length*bindingCost,operations,shared};
 }
-const callCost=3;
 function buildPlan(expression,resolveCall){
   let work=0,serial=0,originalCost=0,originalOperations=0,originalCalls=0,reusedTemplates=0;
   const tick=(n=1)=>{work+=n;if(work>20000)throw new BudgetExhausted();};
@@ -125,31 +122,8 @@ function buildPlan(expression,resolveCall){
     // Exact sparse normalization is a second candidate, not an obligatory
     // expansion. The cheap factored DAG remains available on exhaustion.
     try{
-      const names=[...variables].sort(),indices=new Map(names.map((name,i)=>[name,i]));
-      const width=names.length,affines=new Map();let algebraId=0;
-      const affine=(coeff,constant)=>{
-        const key=coeff.join(",")+";"+constant;
-        if(!affines.has(key))affines.set(key,{kind:"affine",id:++algebraId,coeff,constant});
-        return affines.get(key);
-      };
-      const kernel=createPolynomialKernel({width,tick,affine,node:(kind,fields)=>({kind,id:++algebraId,...fields})});
-      const number=n=>affine(Array(width).fill(0n),n),lowered=new Map();
-      function symbolic(n){
-        if(lowered.has(n))return lowered.get(n);
-        tick();
-        let result;
-        if(n.op==="literal")result=number(n.value);
-        else if(n.op==="var"){
-          const coeff=Array(width).fill(0n);coeff[indices.get(n.name)]=1n;result=affine(coeff,0n);
-        }else if(n.op==="neg")result=kernel.arithmetic("sub",number(0n),symbolic(n.args[0]));
-        else result=kernel.arithmetic(n.op,...n.args.map(symbolic));
-        lowered.set(n,result);return result;
-      }
-      const normal=kernel.normalForm(symbolic(original));
-      const terms=normal.kind==="polynomial"?normal.terms:[
-        ...(normal.constant===0n?[]:[{powers:[],coefficient:normal.constant}]),
-        ...normal.coeff.flatMap((coefficient,i)=>coefficient===0n?[]:[{powers:[i,1],coefficient}])
-      ];
+      const names=[...variables].sort(),basis=createNativeIntegerBasis(names,tick);
+      const normal=basis.normalForm(original),terms=basis.terms(normal);
       // Multivariate Horner extraction groups terms on one variable at a
       // time. Prefer repeated variables; try the opposite order as well.
       // Powers use a shared squaring DAG rather than repeated multiplication.
@@ -190,7 +164,7 @@ function buildPlan(expression,resolveCall){
       function checkCandidate(candidate,label){
         // Same canonical normal form establishes exact ring equality. No
         // search or approximate samples participate in accepting a plan.
-        if(candidate&&graphCost(candidate).cost<score.cost&&kernel.normalForm(symbolic(candidate))===normal)
+        if(candidate&&graphCost(candidate).cost<score.cost&&basis.normalForm(candidate)===normal)
           consider(candidate,label);
       }
       function squareCandidate(){
@@ -218,7 +192,7 @@ function buildPlan(expression,resolveCall){
         if(root===0n||root*root!==diagonal/factor)return;
         const divisor=2n*factor*root;
         const linear=[];
-        for(let i=0;i<width;i++){
+        for(let i=0;i<names.length;i++){
           let coefficient;
           if(i===pivot)coefficient=root;
           else{

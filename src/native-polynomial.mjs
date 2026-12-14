@@ -174,5 +174,47 @@ export function createPolynomialKernel({width,tick,affine,node}){
     }
     return bounds(normalized);
   }
-  return {arithmetic,bounds,normalForm,refineBounds};
+  return {arithmetic,bounds,normalForm,refineBounds,terms};
+}
+
+const regions=new WeakMap(),ringOperators=new Set(["neg","add","sub","mul"]);
+export function isNativeArithmeticRegion(e){
+  if(regions.has(e))return regions.get(e);
+  const yes=e.type==="int"&&(e.op==="literal"||e.op==="var"||
+    ringOperators.has(e.op)&&e.args.every(isNativeArithmeticRegion));
+  regions.set(e,yes);return yes;
+}
+
+// One exact integer basis for executable cost selection and computation
+// identities. Callers choose the coordinate order and supply a work budget.
+// The optimizer's DAG and the typed IR have the same ring operations.
+export function createNativeIntegerBasis(names,tick){
+  const indices=new Map(names.map((name,i)=>[name,i]));
+  const width=names.length,affines=new Map();let algebraId=0;
+  const affine=(coeff,constant)=>{
+    const key=coeff.join(",")+";"+constant;
+    if(!affines.has(key))affines.set(key,{kind:"affine",id:++algebraId,coeff,constant});
+    return affines.get(key);
+  };
+  const kernel=createPolynomialKernel({width,tick,affine,node:(kind,fields)=>({kind,id:++algebraId,...fields})});
+  const number=n=>affine(Array(width).fill(0n),n),lowered=new Map();
+  function symbolic(n){
+    if(lowered.has(n))return lowered.get(n);
+    tick();
+    let result;
+    if(n.op==="literal"){
+      tick(width+1+(typeof n.value==="string"?Math.ceil(n.value.length/16):0));
+      result=number(BigInt(n.value));
+    }
+    else if(n.op==="var"){
+      tick(width+1);
+      const index=indices.get(n.name);
+      if(index===undefined)throw new Error("Unbound integer input "+n.name);
+      const coeff=Array(width).fill(0n);coeff[index]=1n;result=affine(coeff,0n);
+    }else if(n.op==="neg")result=kernel.arithmetic("sub",number(0n),symbolic(n.args[0]));
+    else if(n.op==="sub"||n.op==="add"||n.op==="mul")result=kernel.arithmetic(n.op,...n.args.map(symbolic));
+    else throw new Error("Expected an integer ring expression");
+    lowered.set(n,result);return result;
+  }
+  return {normalForm:root=>kernel.normalForm(symbolic(root)),terms:kernel.terms};
 }

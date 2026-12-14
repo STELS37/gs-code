@@ -1,41 +1,91 @@
 // Deterministic executable lowering of the canonical GS scalar IR.
 // Only compiler-validated nodes reach the emitter. Source identifiers never
 // become executable JS identifiers; generated positional names are private.
-import {validateNativeProgram} from "./native-language.mjs";
+import {linkNativePrograms} from "./native-link.mjs";
+import {nativeImplementationPlan,nativeCallSharing} from "./native-computation.mjs";
+import {nativeDependencies,validateNativeProgram} from "./native-language.mjs";
 import {nativeConditionalProgram} from "./native-condition-opt.mjs";
 import {nativeCollectionPlans,renderNativeCollection} from "./native-collection-opt.mjs";
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
 import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,nativeEqual} from "./native-values.mjs";
 
 const binary={add:"+",sub:"-",mul:"*",eq:"===",ne:"!==",lt:"<",lte:"<=",gt:">",gte:">=",and:"&&",or:"||"};
-export function compileNativeModule(input,{optimize=true,interprocedural=true,conditions=true,collections=true}={}){
-  const original=validateNativeProgram(input);
+function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,sharing=true}={},functionName){
   const control=optimize&&conditions?nativeConditionalProgram(original):{program:original,changes:[]};
-  const program=control.program,optimization=[...control.changes],changedFunctions=new Set(control.changes.map(c=>c.function));
+  const program=control.program;
+  const sharingPlan=optimize&&sharing?nativeImplementationPlan(original):undefined;
+  const implementation=sharingPlan?.implementation??(name=>name);
   const plans=optimize?(interprocedural?nativeProgramArithmeticPlans(program):{get:nativeFunctionArithmeticPlan}):undefined;
-  const arithmeticPlans=new Map(program.functions.map(f=>[f.name,plans?.get(f)]));
-  const sequencePlans=optimize&&collections?nativeCollectionPlans(program):undefined;
-  const collectionPlans=new Map(program.functions.map(f=>[f.name,sequencePlans?.get(f)]));
+  const sequences=optimize&&collections?nativeCollectionPlans(program):undefined;
+  const selected=functionName===undefined?program.functions:program.functions.filter(f=>f.name===functionName);
+  if(!selected.length)throw new Error("Unknown native function "+functionName);
+  const changes=[...control.changes,...(sharingPlan?.changes??[])]
+    .filter(r=>functionName===undefined||r.function===functionName);
+  const changedFunctions=new Set(control.changes.map(r=>r.function));
+  const lowered=new Map();
+  for(const fn of selected){
+    // Shared leaves need no separate extraction. For callers retain the
+    // source-level accounting of dispatch and iteration elimination.
+    const alias=implementation(fn.name)!==fn.name;
+    if(alias&&!nativeDependencies(fn).length)continue;
+    const arithmetic=plans?.get(fn),collection=sequences?.get(fn);
+    for(const plan of [arithmetic,collection])
+      for(const change of plan?.changes??[])changes.push(changedFunctions.has(fn.name)?{...change,pathSpace:"residual"}:change);
+    if(alias)continue;
+    const slots=nativeCallSharing(fn,sharingPlan,arithmetic,collection);
+    if(slots)changes.push(slots.change);
+    lowered.set(fn.name,{arithmetic,collection,slots});
+  }
+  return {control,program,implementation,lowered,optimization:summarize(original,changes),optimize,interprocedural};
+}
+export function compileNativeModule(input,options){
+  return emit(validateNativeProgram(input),options);
+}
+export function compileNativeBundle(inputs,options){
+  const link=linkNativePrograms(inputs);
+  return emit(link.program,options,link);
+}
+export function describeNativeBundle(inputs,options){
+  const link=linkNativePrograms(inputs);
+  return link.report(lowerModule(link.program,options).optimization);
+}
+function emit(original,options,link){
+  const {control,program,implementation,lowered,optimization,optimize,interprocedural}=lowerModule(original,options);
   const functions=new Map(program.functions.map((f,i)=>[f.name,"f"+i]));
   // Repeated call sites share invocation-local results. Pure scalar values
   // are exact keys; independent invocations share no mutable state.
   const calls=new Map(),incoming=new Map(),parents=new Map(),primitives=new Set(),iterationSteps=new Set(),admittedTargets=new Set();
+  const leaves=new Set(program.functions.filter(f=>!nativeDependencies(f).length).map(f=>f.name));
   for(const fn of program.functions){
-    const dependencies=new Set();
-    function invocation(callee,iteration,admitted=false){
+    // Analyze the graph actually emitted. Several source names can now
+    // reach the same implementation within a single entry invocation.
+    if(implementation(fn.name)!==fn.name)continue;
+    const {arithmetic,collection,slots}=lowered.get(fn.name);
+    const dependencies=new Set(),seenSlots=new Set();
+    function invocation(symbol,iteration,admitted=false){
+      const callee=implementation(symbol);
+      // Leaves cannot be intermediate vertices in the reverse walk.
+      // Keep their original incoming edges separate. Two independent
+      // symbols can share code without introducing a dynamic memo.
+      const edge=leaves.has(callee)?symbol:callee;
       if(iteration)iterationSteps.add(callee);
       else{
-        incoming.set(callee,(incoming.get(callee)??0)+1);
+        incoming.set(edge,(incoming.get(edge)??0)+1);
         if(admitted)admittedTargets.add(callee);
       }
       dependencies.add(callee);
-      if(!parents.has(callee))parents.set(callee,new Map());
-      const callers=parents.get(callee);
+      if(!parents.has(edge))parents.set(edge,new Map());
+      const callers=parents.get(edge);
       callers.set(fn.name,Math.min(2,(callers.get(fn.name)??0)+(iteration?2:1)));
     }
     function visit(e){
-      if(arithmeticPlans.get(fn.name)?.get(e))return;
-      const sequence=collectionPlans.get(fn.name)?.get(e);
+      if(arithmetic?.get(e))return;
+      const slot=slots?.get(e);
+      if(slot){
+        if(seenSlots.has(slot))return;
+        seenSlots.add(slot);
+      }
+      const sequence=collection?.get(e);
       if(sequence){
         for(const operand of sequence.operands)visit(operand);
         for(const step of sequence.steps)invocation(step,true);
@@ -67,7 +117,15 @@ export function compileNativeModule(input,{optimize=true,interprocedural=true,co
     }
     return false;
   }
-  const memoized=new Set([...incoming].filter(([name,count])=>count>1&&!iterationSteps.has(name)&&repeatedWithinEntry(name)).map(([name])=>name));
+  // Linking different symbols alone does not justify a runtime map at
+  // a leaf. Identical local inputs already share a slot. For non-leaves,
+  // retain the memo frontier that bounds work on convergent call paths.
+  const memoized=new Set();
+  for(const [edge,count] of incoming){
+    const name=implementation(edge);
+    if(count<2||iterationSteps.has(name)||memoized.has(name))continue;
+    if(repeatedWithinEntry(edge))memoized.add(name);
+  }
   const contexts=new Map();
   function needsContext(name){
     if(!contexts.has(name))contexts.set(name,memoized.has(name)||[...calls.get(name)].some(needsContext));
@@ -75,18 +133,18 @@ export function compileNativeModule(input,{optimize=true,interprocedural=true,co
   }
   const lines=[
     "// Generated from canonical GS Code IR. Regenerate from the GS source.",
-    "export const semanticHash="+JSON.stringify(original.semanticHash)+";",
+    "export const semanticHash="+JSON.stringify(link?.semanticHash??original.semanticHash)+";",
     "export class NativeCompiledPreconditionError extends Error {",
-    "  constructor(callee,values){super(\"GS precondition failed for \"+callee);this.name=\"NativeCompiledPreconditionError\";this.callee=callee;this.argumentsMap=values;}",
+    "  constructor(callee,values"+(link?",programIndex":"")+"){super(\"GS precondition failed for \"+callee);this.name=\"NativeCompiledPreconditionError\";this.callee=callee;this.argumentsMap=values;"+(link?"this.programIndex=programIndex;":"")+"}",
     "}"
   ];
   for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?nativeEqual:nativePrimitives[op]??iterationPrimitives[op]).toString());
   for(const fn of program.functions){
+    if(implementation(fn.name)!==fn.name)continue;
     const names=new Map(fn.parameters.map((p,i)=>[p.name,"p"+i]));
-    const arithmetic=arithmeticPlans.get(fn.name),collection=collectionPlans.get(fn.name);
-    for(const plan of [arithmetic,collection])
-      for(const change of plan?.changes??[])optimization.push(changedFunctions.has(fn.name)?{...change,pathSpace:"residual"}:change);
+    const {arithmetic,collection,slots}=lowered.get(fn.name);
     function stepCall(name,args){
+      name=implementation(name);
       return functions.get(name)+"("+[...(needsContext(name)?["ctx"]:[]),
         ...(admittedTargets.has(name)?["false"]:[]),...args].join(",")+")";
     }
@@ -101,10 +159,16 @@ export function compileNativeModule(input,{optimize=true,interprocedural=true,co
       if(e.op==="literal")return e.type==="int"?"("+e.value+"n)":e.type==="text"?JSON.stringify(e.value):String(e.value);
       if(e.op==="var")return names.get(e.name);
       const args=e.args.map(expression);
-      if(e.op==="call")return functions.get(e.callee)+"("+
-        [...(needsContext(e.callee)?["ctx"]:[]),...(admittedTargets.has(e.callee)?[control.isAdmitted?.(e)?"true":"false"]:[]),...args].join(",")+")";
+      if(e.op==="call"){
+        const callee=implementation(e.callee);
+        const call=functions.get(callee)+"("+[...(needsContext(callee)?["ctx"]:[]),
+          ...(admittedTargets.has(callee)?[control.isAdmitted?.(e)?"true":"false"]:[]),...args].join(",")+")";
+        const slot=slots?.get(e);
+        return slot?"("+slot+"??="+call+")":call;
+      }
       if(isNativeIteration(e)){
-        const name=functions.get(e.callee),prefix=[...(needsContext(e.callee)?["ctx"]:[]),...(admittedTargets.has(e.callee)?["false"]:[])];
+        const callee=implementation(e.callee);
+        const name=functions.get(callee),prefix=[...(needsContext(callee)?["ctx"]:[]),...(admittedTargets.has(callee)?["false"]:[])];
         const step=prefix.length?"(...xs)=>"+name+"("+[...prefix,"...xs"].join(",")+")":name;
         return e.op+"("+[step,...args].join(",")+")";
       }
@@ -129,10 +193,12 @@ export function compileNativeModule(input,{optimize=true,interprocedural=true,co
         "  const key="+key+";if(cache.has(key))return cache.get(key);");
     }
     if(fn.requires.length){
+      const origin=link?.origins.get(fn.name);
       const pairs=fn.parameters.map(p=>"["+JSON.stringify(p.name)+","+names.get(p.name)+"]");
       lines.push("  if("+(admittedTargets.has(fn.name)?"!admitted&&":"")+"!("+fn.requires.map(expression).join("&&")+"))throw new NativeCompiledPreconditionError("+
-        JSON.stringify(fn.name)+",new Map(["+pairs.join(",")+"]));");
+        JSON.stringify(origin?.name??fn.name)+",new Map(["+pairs.join(",")+"])"+(origin?","+origin.programIndex:"")+");");
     }
+    if(slots)lines.push("  let "+Array.from({length:slots.size},(_,i)=>"s"+i).join(",")+";");
     let body;
     const plan=arithmetic?.get(fn.body);
     if(plan){
@@ -143,23 +209,33 @@ export function compileNativeModule(input,{optimize=true,interprocedural=true,co
     if(memo)lines.push("  const value="+body+";cache.set(key,value);return value;","}");
     else lines.push("  return "+body+";","}");
   }
-  // Internal typed ABI: inputs are already BigInt or boolean. No postcondition
-  // evaluation is added here, matching the native interpreter's execution.
-  lines.push("export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(["+
-    program.functions.map(f=>{
-      const name=functions.get(f.name),args=f.parameters.map((_,i)=>"p"+i);
-      const prefix=[...(needsContext(f.name)?["new Map()"]:[]),...(admittedTargets.has(f.name)?["false"]:[])];
+  // All entries preserve positional arity and the original public name.
+  // Shared code can have a context, but every external call gets its own.
+  const byName=new Map(program.functions.map(f=>[f.name,f]));
+  function table(symbols){
+    const entries=symbols.map(id=>{
+      const f=byName.get(id),target=implementation(id),name=functions.get(target);
+      const args=f.parameters.map((_,i)=>"p"+i);
+      const prefix=[...(needsContext(target)?["new Map()"]:[]),...(admittedTargets.has(target)?["false"]:[])];
       const entry=prefix.length?"("+args.join(",")+")=>"+name+"("+[...prefix,...args].join(",")+")":name;
-      return "["+JSON.stringify(f.name)+","+entry+"]";
-    }).join(",")+"])));","");
-  return {source:lines.join("\n"),optimization:summarize(original,optimization)};
+      return "["+JSON.stringify(link?.origins.get(id).name??id)+","+entry+"]";
+    });
+    return "Object.freeze(Object.assign(Object.create(null),Object.fromEntries(["+entries.join(",")+"])))";
+  }
+  if(link){
+    const units=link.units.map(u=>"Object.freeze({semanticHash:"+JSON.stringify(u.semanticHash)+",nativeFunctions:"+table(u.symbols)+"})");
+    lines.push("export const nativePrograms=Object.freeze(["+units.join(",")+"]);","");
+  }else lines.push("export const nativeFunctions="+table([...byName.keys()])+";","");
+  return {source:lines.join("\n"),optimization:link?link.report(optimization):optimization};
 }
 function summarize(program,changes){
   return {schema:"gs-code/native-optimization-v1",semanticHash:program.semanticHash,regions:changes.length,
+    sharedFunctions:changes.filter(r=>r.method==="computation-sharing").length,
+    sharedCalls:changes.reduce((n,r)=>n+(r.method==="call-sharing"?r.beforeCalls-r.afterCalls:0),0),
     costModel:"weighted-arithmetic-and-call-dispatch-v2",
     beforeCost:changes.reduce((sum,r)=>sum+r.beforeCost,0),afterCost:changes.reduce((sum,r)=>sum+r.afterCost,0),
     beforeOperations:changes.reduce((sum,r)=>sum+r.beforeOperations,0),afterOperations:changes.reduce((sum,r)=>sum+r.afterOperations,0),
-    beforeCalls:changes.reduce((sum,r)=>sum+(r.beforeCalls??0),0),afterCalls:0,
+    beforeCalls:changes.reduce((sum,r)=>sum+(r.beforeCalls??0),0),afterCalls:changes.reduce((sum,r)=>sum+(r.afterCalls??0),0),
     beforeConditions:changes.reduce((sum,r)=>sum+(r.beforeConditions??0),0),afterConditions:0,
     pathRefutations:changes.filter(r=>r.method==="path-refutation").length,
     admittedCalls:changes.filter(r=>r.operation==="call-precondition").length,
@@ -170,14 +246,6 @@ function summarize(program,changes){
     closedFormFolds:changes.filter(r=>r.method==="collection-recurrence").length,changes};
 }
 export function describeNativeOptimization(input,{functionName}={}){
-  const original=validateNativeProgram(input),control=nativeConditionalProgram(original),program=control.program;
-  const changes=control.changes.filter(r=>functionName===undefined||r.function===functionName);
-  const changedFunctions=new Set(control.changes.map(r=>r.function));
-  const functions=functionName===undefined?program.functions:program.functions.filter(f=>f.name===functionName);
-  if(functionName!==undefined&&!functions.length)throw new Error("Unknown native function "+functionName);
-  const plans=nativeProgramArithmeticPlans(program),collections=nativeCollectionPlans(program);
-  for(const fn of functions)for(const plan of [plans.get(fn),collections.get(fn)])
-    for(const change of plan.changes)changes.push(changedFunctions.has(fn.name)?{...change,pathSpace:"residual"}:change);
-  return summarize(original,changes);
+  return lowerModule(validateNativeProgram(input),{},functionName).optimization;
 }
 export function emitNativeModule(input,options){return compileNativeModule(input,options).source;}

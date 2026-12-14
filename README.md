@@ -8,7 +8,9 @@ The goal is to reduce unintended regressions: changing one part of a program sho
 
 ## Current status
 
-GS Code is an experimental semantic integrity engine. It is not a new programming language, a complete dependency analyzer or a proof of program correctness. See the [generated implementation reference](docs/generated/index.md) for the current providers, capabilities, examples and known analysis gaps. See the [roadmap](docs/ROADMAP.md) for planned capabilities.
+This development branch combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.
+
+See the [generated implementation reference](docs/generated/index.md) for the current providers, capabilities, examples and known analysis gaps. See the [roadmap](docs/ROADMAP.md) for planned capabilities.
 
 ## Quick start
 
@@ -27,7 +29,16 @@ node src/cli.mjs plan examples/contracts/wallet.json
 npm run docs
 ```
 
-The CLI emits JSON. See `node src/cli.mjs --help` for the available commands and the generated reference for provider-specific details.
+### Native programs
+
+```sh
+npm run bootstrap:check
+node src/cli.mjs native-check examples/native-wallet.gs --solver native
+node src/cli.mjs native-optimization examples/native-wallet.gs src/selfhost/linear.gs
+node src/cli.mjs native-emit-js examples/native-wallet.gs src/selfhost/linear.gs
+```
+
+The last command emits a JavaScript module with one entry table per input program. The other CLI reports use JSON. See `node src/cli.mjs --help` for the available commands and the generated reference for provider-specific details.
 
 ## Design and development
 

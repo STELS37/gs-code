@@ -1,28 +1,12 @@
 // Demand-directed finite-sequence lowering. The accepted typed program
 // remains unchanged. Only producers with total element transformations
 // may be virtualized; an eager partial producer remains an operand.
-import {nativeDependencies} from "./native-language.mjs";
-import {isNativeArithmeticRegion} from "./native-arithmetic-opt.mjs";
+import {nativeDependencies,nativeFunctionTotal} from "./native-language.mjs";
+import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 
-const programCache=new WeakMap(),functionCache=new WeakMap(),totalityCache=new WeakMap(),recurrences=new WeakMap(),foldDependencies=new WeakMap();
+const programCache=new WeakMap(),functionCache=new WeakMap(),recurrences=new WeakMap(),foldDependencies=new WeakMap();
 class PlanBudget extends Error {}
-
-// All current non-invocation IR operations are total on the typed domain.
-// A call or iteration is total only if every reachable callee is total.
-// These are structural facts, not postconditions or a successful test run.
-function totality(program){
-  const source=new Map(program.functions.map(f=>[f.name,f])),current=new Map();
-  function visit(name){
-    if(current.has(name))return current.get(name);
-    const fn=source.get(name),deps=nativeDependencies(fn).map(visit);
-    const cached=totalityCache.get(fn);
-    const yes=cached&&deps.length===cached.deps.length&&deps.every((d,i)=>d===cached.deps[i])?
-      cached.yes:!fn.requires.length&&deps.every(Boolean);
-    totalityCache.set(fn,{deps,yes});current.set(name,yes);return yes;
-  }
-  return visit;
-}
 
 // Recognize an additive recurrence by exact polynomial equality, not by
 // sampling or an unverified recurrence guess:
@@ -168,7 +152,7 @@ function functionPlan(fn,isTotal,recurrenceFor){
 }
 export function nativeCollectionPlans(program){
   if(programCache.has(program))return programCache.get(program);
-  const isTotal=totality(program),byName=new Map(program.functions.map(f=>[f.name,f]));
+  const isTotal=name=>nativeFunctionTotal(program,name),byName=new Map(program.functions.map(f=>[f.name,f]));
   const recurrenceFor=name=>isTotal(name)?affineRecurrence(byName.get(name)):undefined;
   const result=Object.freeze({get(fn){
     const deps=nativeDependencies(fn).map(isTotal);

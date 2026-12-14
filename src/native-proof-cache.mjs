@@ -42,7 +42,7 @@ function fingerprint(solver){
   if(toolchains.has(solver))return toolchains.get(solver);
   const digest=createHash("sha256");
   const add=(label,data)=>{digest.update(JSON.stringify([label,data.length]));digest.update(data);};
-  const sourceFiles=["native-language.mjs","native-lexer.mjs","native-values.mjs","native-proof.mjs","native-linear.mjs","native-polynomial.mjs","native-quadratic.mjs","native-difference.mjs","native-linear-certificate.mjs","native-proof-cache.mjs","native-memo.mjs","native-work.mjs","native-knowledge.mjs","native-theorem-pattern.mjs","native-theorem-canonical.mjs","native-state.mjs","snapshot.mjs","selfhost/modules.mjs",...selfhostModules.map(m=>m.output)];
+  const sourceFiles=["native-language.mjs","native-lexer.mjs","native-values.mjs","native-proof.mjs","native-computation.mjs","native-linear.mjs","native-polynomial.mjs","native-quadratic.mjs","native-difference.mjs","native-linear-certificate.mjs","native-proof-cache.mjs","native-memo.mjs","native-work.mjs","native-knowledge.mjs","native-theorem-pattern.mjs","native-theorem-canonical.mjs","native-state.mjs","snapshot.mjs","selfhost/modules.mjs",...selfhostModules.map(m=>m.output)];
   for(const name of sourceFiles)add(name,readFileSync(new URL(name,import.meta.url)));
   // Bind to actual installed solver JavaScript and WebAssembly bytes, not just
   // a version string that might stay the same after a patched installation.

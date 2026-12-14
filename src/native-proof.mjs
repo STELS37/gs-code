@@ -10,6 +10,7 @@ import {nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCan
 // postconditions, which are checked independently and are not runtime effects.
 import {compileNative,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,evaluateNative,NativePreconditionError} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {nativeComputationIndex} from "./native-computation.mjs";
 
 function buildPlans(program,previous){
   const source=new Map(program.functions.map(f=>[f.name,f]));
@@ -726,7 +727,17 @@ async function checkGoalWith(algebra,old,current,functions,goal,key){
       values=>goalAdmissible(old,goal,values,functions));
   }finally{algebra.close?.();}
 }
-function relationSpec(before,after,a,b,selector){
+// Equality here is constructive. Both transitive computations have a
+// defined result for every typed input. This rule never proves task intent.
+function sharedComputation(before,after,name){
+  const left=nativeComputationIndex(before),bucket=left.bucket(name);
+  if(bucket===undefined)return;
+  const right=nativeComputationIndex(after);
+  if(bucket!==right.bucket(name))return;
+  const key=left.get(name)?.key;
+  if(key&&right.get(name)?.key===key)return key;
+}
+function relationSpec(before,after,a,b,selector,computationIdentity){
   if(!selector||!["behavior","goal"].includes(selector.kind))throw new Error("Unknown relation certificate kind");
   const goal=selector.kind==="goal"?taskDefinitions.get(compileNativeTask(before,[selector.goal]))[0]:undefined;
   const name=goal?.function??selector.function;
@@ -736,10 +747,13 @@ function relationSpec(before,after,a,b,selector){
   const left=behaviorRepresentative(a,a.byName.get(name).executionHash);
   const right=behaviorRepresentative(b,b.byName.get(name).executionHash);
   return {kind:selector.kind,goal,key:goal?goalKey(left,right,goal):behaviorKey(left,right),
+    computationHash:computationIdentity&&!goal&&left!==right?sharedComputation(before,after,name):undefined,
     identical:!goal&&left===right,old:a.byExecution.get(left),current:b.byExecution.get(right)};
 }
 function identityEvidence(spec){
-  return {...relationEvidence("behavior",spec.key,"preserved"),method:"execution-identity"};
+  const evidence=relationEvidence("behavior",spec.key,"preserved");
+  return spec.computationHash?{...evidence,method:"computation-identity",computationHash:spec.computationHash}:
+    {...evidence,method:"execution-identity"};
 }
 // The certificate is an untrusted mathematical object. Reconstruct its
 // exact obligation from both programs and the independent goal definition.
@@ -748,9 +762,17 @@ export function verifyNativeRelationCertificate(before,after,selector,certificat
     before=typeof before==="string"?compileNative(before):validateNativeProgram(before);
     after=typeof after==="string"?compileNative(after):validateNativeProgram(after);
     const a=buildPlans(before,new Map()),b=buildPlans(after,new Map());
-    const spec=relationSpec(before,after,a,b,selector),{kind,key,old,current,goal}=spec;
+    const spec=relationSpec(before,after,a,b,selector,certificate?.method==="computation-identity");
+    const {kind,key,old,current,goal}=spec;
     if(!certificate||certificate.schema!==relationCertificateSchema||certificate.kind!==kind||
       certificate.obligationHash!==key)throw new Error("Relation certificate obligation identity mismatch");
+    if(certificate.method==="computation-identity"){
+      if(!spec.computationHash||certificate.computationHash!==spec.computationHash||
+        certificate.claim!=="preserved"||certificate.refutation!==undefined||certificate.domainWitness!==undefined)
+        throw new Error("Invalid computation identity evidence");
+      return {status:"verified",claim:"preserved",obligationHash:key,method:"computation-identity",
+        computationHash:spec.computationHash,branches:0,steps:0,work:0};
+    }
     if(certificate.method==="execution-identity"){
       if(!spec.identical||certificate.claim!=="preserved"||certificate.refutation!==undefined||
         certificate.domainWitness!==undefined)throw new Error("Invalid execution identity evidence");
@@ -972,7 +994,8 @@ async function solveLiteralWith(algebra,template,goals,samples,excluded){
   }finally{algebra.close?.();}
 }
 
-export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSpace=false,knowledge=proofSpace!==false,theoremTransfer=true,theoremAbstraction=true,theoremCanonical=theoremAbstraction,solver="auto",resources=nativeResources,coordination}={}){
+export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSpace=false,knowledge=proofSpace!==false,theoremTransfer=true,theoremAbstraction=true,theoremCanonical=theoremAbstraction,computationIdentity=true,solver="auto",resources=nativeResources,coordination}={}){
+  if(typeof computationIdentity!=="boolean")throw new Error("Invalid native computation identity policy");
   if(typeof knowledge!=="boolean"||typeof theoremTransfer!=="boolean"||typeof theoremAbstraction!=="boolean"||typeof theoremCanonical!=="boolean")throw new Error("Invalid native knowledge policy");
   if(proofCacheDir===undefined&&proofSpace!==false)proofCacheDir=nativeProofSpaceDirectory(proofSpace);
   if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1)throw new Error("Expected positive proof timeout in milliseconds");
@@ -1590,7 +1613,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     let functions;
     const executions=()=>functions??=new Map([...a.byExecution,...b.byExecution]);
     const results=[],nextCache=new Map(),roots=new Set(),persistent=relationPersistence("behavior");
-    let identical=0,checked=0,reused=0,nativeChecked=0,externalChecked=0,forwardingCanonicalized=0,forwardingEquivalent=0,constructionChecked=0;
+    let identical=0,checked=0,reused=0,nativeChecked=0,externalChecked=0,forwardingCanonicalized=0,forwardingEquivalent=0,computationEquivalent=0,constructionChecked=0;
     const tasks=[];
     for(const old of before.functions){
       const current=b.source.get(old.name);
@@ -1611,6 +1634,13 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       if(left===right){
         forwardingEquivalent++;
         results.push({name:old.name,...intent,status:"preserved",method:"transparent-forwarding",comparisonHash:key,certificateAvailable:true});
+        continue;
+      }
+      const computationHash=computationIdentity&&sharedComputation(before,after,old.name);
+      if(computationHash){
+        computationEquivalent++;
+        results.push({name:old.name,...intent,status:"preserved",method:"computation-identity",
+          comparisonHash:key,computationHash,certificateAvailable:true});
         continue;
       }
       const i=results.length;results.push(undefined);
@@ -1669,10 +1699,10 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     const unexpected=intendedChanges===undefined?undefined:changed.filter(f=>!f.intended).length;
     return {schema:"gs-code/native-behavior-impact-v1",baseline:before.semanticHash,candidate:after.semanticHash,
       status:changed.length?"changed":unresolved.length?"not-established":"preserved",
-      identical,checked,reused,nativeChecked,externalChecked,constructionChecked,forwardingCanonicalized,forwardingEquivalent,...await persistent.finish(),changed:changed.length,
+      identical,checked,reused,nativeChecked,externalChecked,constructionChecked,forwardingCanonicalized,forwardingEquivalent,computationEquivalent,...await persistent.finish(),changed:changed.length,
       preserved:results.filter(f=>f.status==="preserved").length,unresolved:unresolved.length,added:results.filter(f=>f.status==="added").length,
       ...(unexpected!==undefined?{unexpectedChanges:unexpected}:{}),functions:results,
-      scope:"Return values and definedness on all previously admissible, defined inputs of existing scalar pure functions. Additional inputs, new functions and unstated requirements are not compared."};
+      scope:"Return values and definedness on previously defined inputs of existing pure functions. Typed computation identities include collection steps. General symbolic comparison covers the supported scalar fragment."};
   }
   async function check(program){
     const prepared=prepare(program);
@@ -1973,8 +2003,8 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       }catch(error){return Promise.reject(error);}
       const run=queue.then(()=>{
         const old=validateNativeProgram(a),next=validateNativeProgram(b);
-        const spec=relationSpec(old,next,prepare(old),prepare(next),request);
-        if(spec.identical)return {status:"available",certificate:identityEvidence(spec)};
+        const spec=relationSpec(old,next,prepare(old),prepare(next),request,computationIdentity);
+        if(spec.identical||spec.computationHash)return {status:"available",certificate:identityEvidence(spec)};
         const local=behaviorCache.get(spec.key)?.result;
         if(local?.certificate)return {status:"available",certificate:structuredClone(local.certificate)};
         const disk=diskFor("native");

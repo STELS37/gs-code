@@ -349,9 +349,16 @@ function registerFunction(fn){
 }
 export function isCanonicalNativeProgram(input){return programInfo.has(input);}
 export function nativeValidationStats(program){
-  const stats=programInfo.get(program);
-  if(!stats)fail("expected compiler-owned native program");
-  return {...stats};
+  const info=programInfo.get(program);
+  if(!info)fail("expected compiler-owned native program");
+  return {...info.stats};
+}
+// Structural totality is a property of a declaration in its current
+// dependency graph. Non-call primitives are total on their typed domain.
+export function nativeFunctionTotal(program,name){
+  const info=programInfo.get(program);
+  if(!info)fail("expected compiler-owned native program");
+  return info.total.get(name)===true;
 }
 export function nativeDependencies(fn){
   const info=functionInfo.get(fn);
@@ -370,16 +377,19 @@ function matchingCalls(info,signatures){
 function finalizeNative(functions,stats={mode:"source",functionsValidated:functions.length,functionsReused:0,expressionsValidated:null,expressionSubtreesReused:0}){
   if(!functions.length)fail("expected at least one function");
   // The graph walk uses validated call summaries, not every unchanged AST.
-  const byName=new Map(functions.map(f=>[f.name,f])),visiting=new Set(),done=new Set();
+  const byName=new Map(functions.map(f=>[f.name,f])),visiting=new Set(),total=new Map();
   for(const f of functions)registerFunction(f);
   function visit(name){
-    if(done.has(name))return;
+    if(total.has(name))return total.get(name);
     if(visiting.has(name))fail("recursive function dependency not implemented: "+name);
     const fn=byName.get(name);
     if(!fn)fail("unknown function "+name);
     visiting.add(name);
-    for(const dep of functionInfo.get(fn).calls.keys())visit(dep);
-    visiting.delete(name);done.add(name);
+    let yes=fn.requires.length===0;
+    // Visit every edge even after finding a partial callee, for cycle checks.
+    for(const dep of functionInfo.get(fn).calls.keys())if(!visit(dep))yes=false;
+    visiting.delete(name);total.set(name,yes);
+    return yes;
   }
   for(const f of functions)visit(f.name);
   // Stream the identical canonical v0 hash from cached canonical function
@@ -392,7 +402,7 @@ function finalizeNative(functions,stats={mode:"source",functionsValidated:functi
   }
   digest.update('],"schema":'+JSON.stringify(schema)+'}');
   const program=Object.freeze({schema,functions:Object.freeze(functions),semanticHash:digest.digest("hex")});
-  programInfo.set(program,Object.freeze({...stats}));
+  programInfo.set(program,{stats:Object.freeze({...stats}),total});
   return program;
 }
 
