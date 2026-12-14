@@ -134,7 +134,24 @@ export function createNativeTensorSimdArena(bytes){
     executeScores(q.byteOffset,k.byteOffset,row.byteOffset,d,n,count,scale);
     scoreCalls++;scoreVectorProducts+=count*(d-d%4);scoreScalarProducts+=count*(d%4);
   }
-  return {view,matmul,scores,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:pages*page,
+  // Bind a complete generated schedule to the same private memory and
+  // native SIMD exports. Host callbacks are scoped to the active invocation.
+  function bindProgram(program){
+    let active;
+    const {run}=new WebAssembly.Instance(program.module,{gs:{memory,matmul:execute,scores:executeScores,
+      host:index=>active(index),exp:Math.exp}}).exports;
+    const m=program.metrics;
+    return host=>{
+      if(active)throw Error("GS reentrant WASM program");
+      active=host;
+      try{
+        run();
+        calls+=m.matmulCalls;vectorProducts+=m.vectorProducts;scalarProducts+=m.scalarProducts;
+        scoreCalls+=m.scoreCalls;scoreVectorProducts+=m.scoreVectorProducts;scoreScalarProducts+=m.scoreScalarProducts;
+      }finally{active=undefined;}
+    };
+  }
+  return {view,matmul,scores,bindProgram,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:pages*page,
     simdMatmulCalls:calls,simdLaneProducts:vectorProducts,scalarTailProducts:scalarProducts,
     simdScoreCalls:scoreCalls,scoreLaneProducts:scoreVectorProducts,scoreScalarTailProducts:scoreScalarProducts})};
 }

@@ -55,7 +55,7 @@ int main(int argc,char **argv) {
   for(const prompt of prompts){
     const reference=JSON.parse(execFileSync(exe,[resolve(checkpoint),resolve(tokenizerPath),prompt,String(steps)],{encoding:"utf8",maxBuffer:64*1024*1024}));
     assert.deepEqual(tokenizer.encode(prompt),reference.prompt);
-    const backends=["js",...tensorBackendCapabilities().supported.filter(x=>x.startsWith("cpu-")),"auto"];
+    const backends=[...tensorBackendCapabilities().supported,"auto"];
     let firstValues,maxAbsoluteError=0,sumError=0,sumReference=0,matchedArgmax=0,elements=0,allBackendsEqual=true;
     for(const backend of backends){
       const s=createNativeLanguageModelSession(model),values=[];
@@ -79,14 +79,16 @@ int main(int argc,char **argv) {
     const batch=createNativeLanguageModelSession(model).step(reference.prompt,{backend:"js",logits:"all"});
     assert.deepEqual([...batch.data],firstValues.slice(0,batch.data.length));
     // Warm both schedules, then alternate order to reduce timing bias.
-    const timings={prepared:[],dynamic:[]},referenceTimes=[];
-    for(const execution of ["prepared","dynamic"]){
+    const strategies=backend==="wasm-simd"?["prepared","prepared-host","dynamic"]:["prepared","dynamic"];
+    const timings=Object.fromEntries(strategies.map(s=>[s,[]])),referenceTimes=[];
+    for(const execution of strategies){
       const r=generateLlama2cText(model,tokenizer,prompt,{maxNewTokens:steps,backend,execution});
       assert.deepEqual(r.generatedTokens,expected);
     }
     for(let i=0;i<rounds;i++){
       const c=JSON.parse(execFileSync(exe,[resolve(checkpoint),resolve(tokenizerPath),prompt,String(steps),"timing"],{encoding:"utf8"}));
-      for(const execution of i%2?["prepared","dynamic"]:["dynamic","prepared"]){
+      const order=strategies.map((_,j)=>strategies[(i+j)%strategies.length]);
+      for(const execution of order){
         const r=generateLlama2cText(model,tokenizer,prompt,{maxNewTokens:steps,backend,execution});
         assert.deepEqual(r.generatedTokens,expected);assert.equal(c.decodeSteps,r.metrics.decodeSteps);
         timings[execution].push(r.metrics);
@@ -97,12 +99,18 @@ int main(int argc,char **argv) {
     const session=createNativeLanguageModelSession(model),prefill=session.step(reference.prompt,{backend});
     const step=session.step([greedyNativeLanguageToken(prefill.data)],{backend});
     const storage=step.metrics.decoder.preparedStorage;
+    const programs=[step.metrics.head,...step.metrics.decoder.perLayer.flatMap(l=>[l.projection,l.feedForward])].map(m=>m.prepared?.wasmProgram).filter(Boolean);
+    const unique=new Map(programs.map(p=>[p.moduleHash,p]));
+    const compiled=programs.length?{invocations:programs.length,uniqueModules:unique.size,moduleBytes:[...unique.values()].reduce((s,p)=>s+p.moduleBytes,0),
+      ...Object.fromEntries(["nativeOperations","hostOperations","inputLoads","hostExpCalls","simdElementwiseElements"].map(k=>[k,programs.reduce((s,p)=>s+p[k],0)]))}:undefined;
     reports.push({prompt,text:generation.text,promptTokens:reference.prompt.length,generatedTokens:expected.length,
       comparedLogits:elements,maxAbsoluteError,relativeL2Error:Math.sqrt(sumError/sumReference),
       argmaxMatches:matchedArgmax,argmaxTotal:reference.rows.length,allBackendsEqual,backends,
       referencePrefillMedianMs:median(referenceTimes.map(t=>t.prefillMs)),referenceDecodeMedianMs:median(referenceTimes.map(t=>t.decodeMs)),
       prefillMedianMs:median(times.map(t=>t.prefillMs)),decodeMedianMs:median(times.map(t=>t.decodeMs)),
       dynamicPrefillMedianMs:median(dynamic.map(t=>t.prefillMs)),dynamicDecodeMedianMs:median(dynamic.map(t=>t.decodeMs)),
+      ...(timings["prepared-host"]?{preparedHostPrefillMedianMs:median(timings["prepared-host"].map(t=>t.prefillMs)),preparedHostDecodeMedianMs:median(timings["prepared-host"].map(t=>t.decodeMs))}:{}),
+      ...(compiled?{compiled}:{}),
       preparedDecodeStorage:{...storage,embeddingArenaBytes:step.metrics.embedding.prepared.reservedArenaBytes,headArenaBytes:step.metrics.head.prepared.reservedArenaBytes},
       decodeSteps:times[0].decodeSteps});
   }

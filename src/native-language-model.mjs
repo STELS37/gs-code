@@ -33,10 +33,11 @@ function graph(cache,rows,build){
   if(cache.has(rows)){const g=cache.get(rows);cache.delete(rows);cache.set(rows,g);return g;}
   const g=compileNativeTensor(build());cache.set(rows,g);if(cache.size>4)cache.delete(cache.keys().next().value);return g;
 }
-function preparedGraph(state,graph,backend,parameters){
+function preparedGraph(state,graph,backend,parameters,compileWasm){
   let choices=state.prepared.get(graph);if(!choices){choices=new Map();state.prepared.set(graph,choices);}
-  if(!choices.has(backend))choices.set(backend,prepareNativeTensorExecution(graph,parameters,{backend}));
-  return choices.get(backend);
+  const key=JSON.stringify([backend,compileWasm]);
+  if(!choices.has(key))choices.set(key,prepareNativeTensorExecution(graph,parameters,{backend,compileWasm}));
+  return choices.get(key);
 }
 function tokensOf(model,tokens){
   if(!(Array.isArray(tokens)||tokens instanceof Int32Array||tokens instanceof Uint32Array)||!tokens.length)fail("expected nonempty token IDs");
@@ -80,17 +81,17 @@ function step(s,tokens,{expectedRevision,backend="auto",attentionBackend=backend
   check(s,expectedRevision);
   const model=s.model,c=model.config,p=state(model),ids=tokensOf(model,tokens),n=ids.length,h=c.hiddenSize,v=c.vocabSize;
   if(!["last","all"].includes(logits))fail("invalid logits demand");
-  if(!["prepared","dynamic"].includes(execution))fail("invalid model execution strategy");
+  if(!["prepared","prepared-host","dynamic"].includes(execution))fail("invalid model execution strategy");
   if(s.decoder.describe().length+n>c.maxSequenceLength)fail("sequence capacity exceeded");
   const tableColumns=p.table.schema==="gs-code/native-ggml-weights-v1",headColumns=p.head.schema==="gs-code/native-ggml-weights-v1";
   const embed=graph(p.embedGraphs,n,()=>`input table:f32(${p.table.shape.join(",")});input ids:f32(${n});output x=${tableColumns?"gather_columns":"gather_rows"}(table,ids);`);
   // A CPU gather reads only the requested rows from the resident table.
   const inputIds=Float32Array.from(ids);
-  const embedding=execution==="prepared"?preparedGraph(p,embed,"js",{table:p.table}).run({ids:inputIds}):runNativeTensor(embed,{table:p.table,ids:inputIds},{backend:"js",outputFormat:"f32"});
+  const embedding=execution!=="dynamic"?preparedGraph(p,embed,"js",{table:p.table},execution==="prepared").run({ids:inputIds}):runNativeTensor(embed,{table:p.table,ids:inputIds},{backend:"js",outputFormat:"f32"});
   const staged=s.decoder.fork(),hidden=staged.step(embedding.outputs.x.data,{backend,attentionBackend,execution});
   const rows=logits==="last"?1:n,values=rows===n?hidden.data:hidden.data.subarray((n-1)*h);
   const outGraph=graph(p.headGraphs,rows,()=>`input x:f32(${rows},${h});input norm:f32(${h});input eps:f32();input head:f32(${p.head.shape.join(",")});output y=${headColumns?"matmul":"matmul_rows"}(rmsnorm(x,norm,eps),head);`);
-  const output=execution==="prepared"?preparedGraph(p,outGraph,backend,{norm:p.norm,eps:[c.epsilon],head:p.head}).run({x:values}):runNativeTensor(outGraph,{x:values,norm:p.norm,eps:[c.epsilon],head:p.head},{backend,outputFormat:"f32"});
+  const output=execution!=="dynamic"?preparedGraph(p,outGraph,backend,{norm:p.norm,eps:[c.epsilon],head:p.head},execution==="prepared").run({x:values}):runNativeTensor(outGraph,{x:values,norm:p.norm,eps:[c.epsilon],head:p.head},{backend,outputFormat:"f32"});
   s.decoder=staged;s.revision++;s.evaluatedTokenRows+=hidden.metrics.evaluatedLayerRows;
   return {schema:"gs-code/native-language-model-step-v1",modelIdentity:model.identity,revision:s.revision,
     length:staged.describe().length,shape:[rows,v],data:output.outputs.y.data,metrics:{execution,newTokens:n,logitRows:rows,

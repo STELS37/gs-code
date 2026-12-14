@@ -9,6 +9,7 @@ import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "./native-e
 import {hashObject} from "./snapshot.mjs";
 import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend} from "./native-tensor-backend.mjs";
 import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
+import {compileNativeTensorWasmProgram} from "./native-tensor-wasm-program.mjs";
 import {verifyStorageLifetimes} from "./native-storage-lifetime.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights,packedNativeTensorMatmul,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
 import {decodeTensorNumber as decodeNumber,encodeTensorNumber as encodeNumber,softmaxTensorRow as softmaxRow,orderedTensorScores,accumulateTensorWeightedRows} from "./native-tensor-numeric.mjs";
@@ -543,7 +544,7 @@ function preparedWorkspace(model,plan,effective,reuseBuffers){
 }
 export function prepareNativeTensorExecution(source,parameters={},{
   outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto",
-  directPackedWeights=reuseBuffers,outputFormat="f32"
+  directPackedWeights=reuseBuffers,outputFormat="f32",compileWasm=true
 }={}){
   const model=compileNativeTensor(source),{nodes}=model.graph;
   if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))fail("expected named parameters");
@@ -553,6 +554,7 @@ export function prepareNativeTensorExecution(source,parameters={},{
     if(!declared.has(name))fail("unknown parameter "+name);
     bindings.set(name,createNativeTensorParameter(declared.get(name).shape,parameters[name]));
   }
+  if(typeof compileWasm!=="boolean")fail("invalid WASM compilation option");
   const dynamic=new Set([...declared.keys()].filter(n=>!bindings.has(n)));
   const requested=outputs??model.outputs.map(o=>o.name),packed=new Map(),resident=new Map();
   for(const id of choosePlan(model,requested,reuseBuffers,false).order){
@@ -591,10 +593,15 @@ export function prepareNativeTensorExecution(source,parameters={},{
   });
   const byId=new Map([...loads.map(load=>[load.id,{load}]),...work.instructions.map(op=>[op.id,{op}])]);
   const steps=plan.order.map(id=>byId.get(id));
+  if(compileWasm&&effective==="wasm-simd"&&work.program===undefined){
+    const program=compileNativeTensorWasmProgram(nodes,plan,work.layout,work.instructions);
+    work.program=program?{execute:work.persistentHardware.bindProgram(program),metrics:program.metrics}:null;
+  }
+  const program=compileWasm?work.program:undefined;
   let executions=0;
   const describe=()=>({schema:"gs-code/native-tensor-prepared-v1",semanticHash:model.semanticHash,backend:effective,
     outputs:plan.outputs.map(o=>o.name),arenaBytes:work.layout.byteLength,reservedArenaBytes:work.reservedBytes,logicalCost:{...plan.cost},executions,
-    kernelCalls:work.instructions.length,parameters:bindings.size,layoutEvidence:work.layoutEvidence});
+    kernelCalls:work.instructions.length,parameters:bindings.size,layoutEvidence:work.layoutEvidence,...(program?{wasmProgram:program.metrics}:{})});
   function run(inputs){
     if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))fail("expected named inputs");
     if(work.busy)fail("reentrant prepared tensor execution");
@@ -607,14 +614,15 @@ export function prepareNativeTensorExecution(source,parameters={},{
       hardware.resetMetrics?.();
       // Input lifetimes begin at their actual graph instruction, not at run
       // entry: a late input can reuse an earlier dead intermediate slot.
-      for(const {load:slot,op} of steps){
+      function runStep(index){
+        const {load:slot,op}=steps[index];
         if(slot){
           const {id,name,size,view}=slot;
           if(slot.borrow)values[id]=slot.borrow;
           else if(slot.copy){view.set(slot.copy);parameterCopyBytes+=view.byteLength;}
           else if(slot.decode)decodeNativeTensorWeights(slot.decode,view);
           else{if(!Object.hasOwn(inputs,name))fail("missing input "+name);inputValue(inputs[name],size,name,view);}
-          continue;
+          return;
         }
         for(let i=0;i<op.args.length;i++)op.data[i]=values[op.args[i]];
         const {node,data,shapes,out,fusion}=op;
@@ -622,6 +630,7 @@ export function prepareNativeTensorExecution(source,parameters={},{
         if(fusion)products+=streamAttention(data,shapes,out,a=>a,()=>{},fusion.masked,hardware,op.scratch);
         else executeTensorKernel(node,data,shapes,out,hardware,op.packed,op.gather);
       }
+      if(program)program.execute(runStep);else for(let i=0;i<steps.length;i++)runStep(i);
       const exported=new Map(),result=Object.fromEntries(plan.outputs.map(({name,node})=>{
         if(!exported.has(node)){
           const value=values[node],data=outputFormat==="json"?Array.from(value,encodeNumber):value.slice();
@@ -634,7 +643,7 @@ export function prepareNativeTensorExecution(source,parameters={},{
       return {schema:"gs-code/native-tensor-execution-v1",semanticHash:model.semanticHash,outputs:result,
         metrics:{reachableNodes:plan.order.length,kernelCalls:instructions.length,operations:work.operations,matmulScalarProducts:products,
           allocatedBytes:plan.cost.allocatedBytes,peakLiveBytes:plan.cost.peakLiveBytes,inPlaceReuses:work.inPlaceReuses,fusedAttention:work.fusedAttention,
-          estimated:{...plan.cost},hardware:{...hardware.report(),requested:backend},prepared:{arenaBytes:work.layout.byteLength,reservedArenaBytes:work.reservedBytes,layoutHash:work.layoutEvidence.layoutHash,outputCopyBytes,executions},
+          estimated:{...plan.cost},hardware:{...hardware.report(),requested:backend},prepared:{arenaBytes:work.layout.byteLength,reservedArenaBytes:work.reservedBytes,layoutHash:work.layoutEvidence.layoutHash,outputCopyBytes,executions,...(program?{wasmProgram:program.metrics}:{})},
           ...(resident.size?{residentParameters:{storageBytes:residentBytes,borrowedInputs:readOnly.size,copiedInputs:resident.size-readOnly.size,parameterCopyBytes,parameterOutputCopyBytes,workingSetBytes:residentBytes+plan.cost.peakLiveBytes+packedWeightBytes}}:{}),
           ...(packed.size?{packedWeights:{storageBytes:packedWeightBytes,denseEquivalentBytes:denseEquivalentWeightBytes,directInputs:direct.size,materializedInputs:packed.size-direct.size,matmulCalls:work.packedMatmulCalls,peakWorkingSetBytes:plan.cost.peakLiveBytes+packedWeightBytes,identities:uniqueWeights.map(w=>w.identity)}}:{}),
           accounting:"logical live f32 buffers; prepared arena reused, exported typed arrays are detached copies; excludes host heap and allocator overhead"}};

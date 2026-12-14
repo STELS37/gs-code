@@ -72,16 +72,17 @@ function graphs(model,tokens){
   if(tokens===1)s.single=result;else s.recent=result;
   return result;
 }
-function preparedLayers(model,graphs,backend){
-  if(graphs.prepared.has(backend))return graphs.prepared.get(backend);
+function preparedLayers(model,graphs,backend,compileWasm){
+  const key=JSON.stringify([backend,compileWasm]);
+  if(graphs.prepared.has(key))return graphs.prepared.get(key);
   const eps=createNativeTensorParameter([],[model.config.epsilon]);
   const layers=getModel(model).parameters.map(p=>{
     const pre=Object.fromEntries(["attentionNorm","wq","wk","wv",...(model.config.qkNorm?["qNorm","kNorm"]:[])].map(k=>[k,p[k]]));
     const post=Object.fromEntries(["wo","ffnNorm","gate","up","down"].map(k=>[k,p[k]]));
-    return {pre:prepareNativeTensorExecution(graphs.pre,{...pre,eps},{backend}),post:prepareNativeTensorExecution(graphs.post,{...post,eps},{backend})};
+    return {pre:prepareNativeTensorExecution(graphs.pre,{...pre,eps},{backend,compileWasm}),post:prepareNativeTensorExecution(graphs.post,{...post,eps},{backend,compileWasm})};
   });
   const result={layers,storage:describeNativeTensorPreparedExecutions(layers.flatMap(l=>[l.pre,l.post]))};
-  graphs.prepared.set(backend,result);return result;
+  graphs.prepared.set(key,result);return result;
 }
 function positionalTables(model,start,tokens){
   const frequency=getModel(model).frequency,cos=new Float32Array(tokens*frequency.length),sin=new Float32Array(cos.length);
@@ -135,13 +136,13 @@ export function describeNativeTensorDecoderSessions(handles){
 }
 function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=backend==="wasm-simd"?"auto":backend,execution="prepared"}={}){
   check(s,expectedRevision);
-  if(!["prepared","dynamic"].includes(execution))fail("invalid decoder execution strategy");
+  if(!["prepared","prepared-host","dynamic"].includes(execution))fail("invalid decoder execution strategy");
   const model=s.model,c=model.config,n=hidden?.length/c.hiddenSize;
   if(!(Array.isArray(hidden)||hidden instanceof Float32Array)||!positive(n)||
     !Number.isSafeInteger(s.length+n)||!Number.isSafeInteger(n*c.hiddenSize*4))fail("invalid hidden rows");
   let x=hidden instanceof Float32Array?hidden:Float32Array.from(hidden,decodeTensorNumber);
   const graphSet=graphs(model,n),{pre,post}=graphSet,tables=positionalTables(model,s.length,n),eps=[c.epsilon],staged=s.caches.map(cache=>cache.fork());
-  const prepared=execution==="prepared"?preparedLayers(model,graphSet,backend):undefined;
+  const prepared=execution!=="dynamic"?preparedLayers(model,graphSet,backend,execution==="prepared"):undefined;
   const perLayer=[];let qkvScalarProducts=0,postScalarProducts=0,parameterCopyBytes=0,packedMatmulCalls=0,scoreProducts=0,valueProducts=0;
   for(let l=0;l<model.layerCount;l++){
     const p=getModel(model).parameters[l];

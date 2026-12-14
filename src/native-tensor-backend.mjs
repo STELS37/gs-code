@@ -56,7 +56,7 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
   if(request==="wasm-simd"){
     const arena=createNativeTensorSimdArena(arenaBytes);
     let packedReferenceCalls=0;
-    return sealBackend({view:arena.view,matmul(...args){arena.matmul(...args);return true;},
+    return sealBackend({view:arena.view,bindProgram:arena.bindProgram,matmul(...args){arena.matmul(...args);return true;},
       scores(...args){arena.scores(...args);return true;},
       packedMatmul(){packedReferenceCalls++;return false;},
       resetMetrics(){packedReferenceCalls=0;arena.resetMetrics();},
