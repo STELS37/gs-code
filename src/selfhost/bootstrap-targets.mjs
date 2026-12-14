@@ -4,6 +4,8 @@ import {selfhostModules} from "./modules.mjs";
 import {emitNativeModule} from "../native-codegen.mjs";
 import {emitNativePythonScalarModule} from "../native-python-codegen.mjs";
 
+import {emitNativePhysicalBufferModule} from "../native-physical-buffer.mjs";
+
 export const bootstrapTargets=Object.freeze([
   ...selfhostModules.map(m=>({...m,target:"javascript"})),
   {"source":"selfhost/layout.gs","output":"generated/native-layout.mjs","target":"javascript"},
@@ -20,8 +22,15 @@ export const bootstrapTargets=Object.freeze([
   {"source":"selfhost/path.gs","output":"generated/native-path.mjs","target":"javascript"},
  ].map(Object.freeze));
 
+// Physical programs have effect/address certificates rather than scalar
+// function contracts; both families participate in the same fixed point.
+export const physicalBootstrapTargets=Object.freeze([
+  Object.freeze({source:"selfhost/storage-rotate.gs",output:"generated/native-storage-rotate.mjs",target:"physical-buffer"})
+]);
 export function emitBootstrapTarget(program,target){
   if(target.target==="javascript")return emitNativeModule(program);
   if(target.target==="python")return emitNativePythonScalarModule(program);
+
+  if(target.target==="physical-buffer")return emitNativePhysicalBufferModule(program);
   throw new Error("Unknown bootstrap target "+target.target);
 }

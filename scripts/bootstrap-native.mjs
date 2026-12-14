@@ -3,23 +3,33 @@
 import {readFileSync,writeFileSync,renameSync,rmSync} from "node:fs";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
+import {bootstrapTargets,physicalBootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
+import {compileNativePhysical} from "../src/native-physical.mjs";
+import {compileNativePhysicalCode} from "../src/native-physical-codegen.mjs";
 const mode=process.argv[2]??"--build";
 if(!["--build","--check"].includes(mode))throw new Error("Expected --build or --check");
-for(const target of bootstrapTargets){
+for(const target of [...bootstrapTargets,...physicalBootstrapTargets]){
   const source="../src/"+target.source,output="../src/"+target.output;
-  const file=new URL(output,import.meta.url),program=compileNative(readFileSync(new URL(source,import.meta.url),"utf8"));
+  const physical=target.target==="physical-buffer";
+  const file=new URL(output,import.meta.url),program=(physical?compileNativePhysical:compileNative)(readFileSync(new URL(source,import.meta.url),"utf8"));
   const generated=emitBootstrapTarget(program,target);
   let old;
   try{old=readFileSync(file,"utf8");}catch(error){if(error.code!=="ENOENT")throw error;}
   if(old===generated){console.log("unchanged",output,program.semanticHash);continue;}
   if(mode==="--check")throw new Error("Bootstrap output is stale: "+output);
-  const verifier=await createNativeVerifier({solver:"native"});
-  try{
-    const proof=await verifier.checkProgram(program);
-    if(proof.status!=="proven")throw new Error("Bootstrap module does not establish its contracts: "+output);
-    console.log("established",proof.functions.length,"contracts; solver obligations:",proof.nativeChecked);
-  }finally{await verifier.close();}
+  if(physical){
+    for(const machine of ["x86_64-sysv","armv7m-thumb","riscv32-ilp32"]){
+      const code=compileNativePhysicalCode(program,{target:machine});
+      console.log("verified physical projection",machine,code.evidence.bytes,"bytes");
+    }
+  }else{
+    const verifier=await createNativeVerifier({solver:"native"});
+    try{
+      const proof=await verifier.checkProgram(program);
+      if(proof.status!=="proven")throw new Error("Bootstrap module does not establish its contracts: "+output);
+      console.log("established",proof.functions.length,"contracts; solver obligations:",proof.nativeChecked);
+    }finally{await verifier.close();}
+  }
 
   const temporary=new URL(output+".tmp-"+process.pid,import.meta.url);
   try{writeFileSync(temporary,generated,{flag:"wx"});renameSync(temporary,file);}

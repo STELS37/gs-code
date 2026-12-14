@@ -39,3 +39,34 @@ for(const strategy of ["first-fit","best-fit"])for(const n of [16,256,2000,10000
   assert.deepEqual(run(current,true),run(previous,true));
   console.log(JSON.stringify({baseline:base,strategy,holes:n,...measure(()=>run(previous),()=>run(current),n<=256?25:n<=2000?5:1)}));
 }
+
+
+// Optional retained-memory experiment. Report the host heap separately
+// from the explicit packed region; WASM pages are not consistently
+// attributed to process.memoryUsage().arrayBuffers on every Node build.
+if(global.gc){
+  function heap(){global.gc();return process.memoryUsage().heapUsed;}
+  function retained(create,strategy,n){
+    const samples=[];
+    for(let i=0;i<3;i++){
+      const before=heap();
+      let arena=create({alignment:16,capacity:2**32,strategy});
+      const build=()=>{
+        const holes=Array(n);
+        for(let j=0;j<n;j++){holes[j]=arena.allocate(16*(1+j%7));arena.allocate(16);}
+        for(let j=0;j<n;j++)arena.release(holes[j],16*(1+j%7));
+      };
+      build();
+      const after=heap(),metadata=arena.metadata;
+      samples.push({heapBytes:after-before,packedReservedBytes:metadata?.reservedBytes??0,metadata});
+      arena=null;
+    }
+    const median=xs=>xs.sort((a,b)=>a-b)[1];
+    return {heapBytes:median(samples.map(s=>s.heapBytes)),
+      packedReservedBytes:median(samples.map(s=>s.packedReservedBytes)),samples};
+  }
+  for(const strategy of ["first-fit","best-fit"]){
+    const n=50000,before=retained(previous,strategy,n),after=retained(current,strategy,n);
+    console.log(JSON.stringify({workload:"retained-metadata",baseline:base,strategy,holes:n,before,after}));
+  }
+}

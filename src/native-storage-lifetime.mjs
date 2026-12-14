@@ -3,6 +3,7 @@
 // half-open intervals; the allocator never materializes the region.
 import {hashObject} from "./snapshot.mjs";
 import {nativeFunctions as storage} from "./generated/native-storage.mjs";
+import {executeBuffer as rotateBuffer,wasmHex,parameterLimits as rotationLimits} from "./generated/native-storage-rotate.mjs";
 const fail=reason=>{throw new Error("GS storage: "+reason);};
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const positive=n=>natural(n)&&n>0;
@@ -25,135 +26,183 @@ const orderTable=Array.from({length:2},(_,size)=>Array.from({length:3},(_,l)=>
 const choices=Uint8Array.from({length:8},(_,i)=>Number(storage.storage_choice(facts(i,2),facts(i,1),facts(i,0))));
 const summaries=Uint8Array.from({length:8},(_,i)=>Number(storage.storage_summary_slot(facts(i,2),facts(i,1),facts(i,0))));
 const rotations=Array.from({length:5},(_,i)=>Uint8Array.from({length:3},(_,j)=>Number(storage.storage_rotation(BigInt(i-2),BigInt(j-1)))));
-const height=n=>n?.height??0,maximum=n=>n?.maximum??0;
-const balance=n=>height(n.left)-height(n.right);
 const compareSign=(a,b)=>a<b?0:a>b?2:1;
-function refresh(n){
-  const a=n.slot.length,b=maximum(n.left),c=maximum(n.right);
-  const slot=summaries[(a>=b?4:0)|(a>=c?2:0)|(b>=c?1:0)];
-  n.maximum=slot===0?a:slot===1?b:c;
-  n.height=1+Math.max(height(n.left),height(n.right));return n;
-}
-function rotateLeft(n){
-  const r=n.right;n.right=r.left;r.left=refresh(n);return refresh(r);
-}
-function rotateRight(n){
-  const l=n.left;n.left=l.right;l.right=refresh(n);return refresh(l);
-}
-function repair(n){
-  refresh(n);
-  const b=balance(n);
-  if(b>=-1&&b<=1)return n;
-  const child=balance(b>0?n.left:n.right),rotation=rotations[b+2]?.[child+1];
-  switch(rotation){
-    case 1:return rotateRight(n);
-    case 2:n.left=rotateLeft(n.left);return rotateRight(n);
-    case 3:return rotateLeft(n);
-    case 4:n.right=rotateRight(n.right);return rotateLeft(n);
-    default:fail("invalid free extent index balance");
-  }
-}
-function createFreeExtentIndex(bySize){
-  // Contiguous small indexes have lower constant costs. Best-fit scans
-  // the entire vector, whereas first-fit can often stop much earlier.
-  // Hysteresis drops the obsolete representation without thrashing.
+let rotationModule;
+
+// Packed records have stable numerical handles while live. Index zero
+// is the null record. Recycled slots form an intrusive free list in the
+// unused link field; no per-node host object survives promotion.
+function createFreeExtentIndex(bySize,maximumCoordinate){
   const promoteAt=bySize?1024:4096,demoteAt=promoteAt/4;
-  let flat=[],root=null,starts=null,ends=null;
+  const width=Number(storage.storage_coordinate_width(BigInt(maximumCoordinate)));
+  const Coordinate=width===4?Uint32Array:Float64Array,recordBytes=3*width+9;
   const order=orderTable[bySize?1:0];
-  const compare=(a,b)=>order[compareSign(a.length,b.length)][compareSign(a.offset,b.offset)];
-  function insert(n,slot){
-    if(!n)return {slot,left:null,right:null,height:1,maximum:slot.length};
-    const c=compare(slot,n.slot);
+  let flat=[],root=0,starts=null,ends=null;
+  let offsets,lengths,maximums,links,heights,buffer,wasmRotate,linkBase,recordCapacity=0;
+  let next=1,recycled=0,count=0;
+  function compare(a,b){return order[compareSign(a.length,b.length)][compareSign(a.offset,b.offset)];}
+  const compareNodes=bySize?(a,b)=>order[compareSign(lengths[a],lengths[b])][1]||
+    order[1][compareSign(offsets[a],offsets[b])]:
+    (a,b)=>order[1][compareSign(offsets[a],offsets[b])];
+  function resize(size,preserve=false){
+    const [o,l,m,k,h,total]=storage.storage_record_layout(BigInt(size),BigInt(width)).map(Number);
+    const old=preserve?[offsets,lengths,maximums,links,heights]:null;
+    // The native physical projection is admitted for the declared board
+    // region. Larger host buffers retain the same affine word operations
+    // via the portable projection rather than imposing that target limit.
+    const memory=size<=rotationLimits[0]?new WebAssembly.Memory({initial:Math.ceil(total/65536)}):null;
+    buffer=memory?memory.buffer:new ArrayBuffer(total);
+    offsets=new Coordinate(buffer,o,size);lengths=new Coordinate(buffer,l,size);
+    maximums=new Coordinate(buffer,m,size);links=new Uint32Array(buffer,k,2*size);
+    heights=new Uint8Array(buffer,h,size);
+    recordCapacity=size;linkBase=k;
+    if(old)[offsets,lengths,maximums,links,heights].forEach((view,i)=>view.set(old[i]));
+    if(memory){
+      rotationModule??=new WebAssembly.Module(Buffer.from(wasmHex,"hex"));
+      wasmRotate=new WebAssembly.Instance(rotationModule,{env:{memory}}).exports.run;
+    }else wasmRotate=undefined;
+  }
+  function newNode(offset,length){
+    let id;
+    if(recycled){id=recycled;recycled=links[2*id];}
+    else{if(next===recordCapacity)resize(recordCapacity*2,true);id=next++;}
+    offsets[id]=offset;lengths[id]=length;maximums[id]=length;
+    links[2*id]=0;links[2*id+1]=0;heights[id]=1;count++;
+    return id;
+  }
+  function refresh(n){
+    const left=links[2*n],right=links[2*n+1],a=lengths[n],b=maximums[left],c=maximums[right];
+    const slot=summaries[(a>=b?4:0)|(a>=c?2:0)|(b>=c?1:0)];
+    maximums[n]=slot===0?a:slot===1?b:c;
+    heights[n]=1+Math.max(heights[left],heights[right]);return n;
+  }
+  function balance(n){return heights[links[2*n]]-heights[links[2*n+1]];}
+  function rotate(n,side){
+    const pivot=links[2*n+side];
+    if(wasmRotate)wasmRotate(n,pivot,side,linkBase);
+    else rotateBuffer(links,n,pivot,side);
+    refresh(n);return refresh(pivot);
+  }
+  function repair(n){
+    refresh(n);
+    const b=balance(n);if(b>=-1&&b<=1)return n;
+    const child=balance(links[2*n+(b>0?0:1)]),rotation=rotations[b+2]?.[child+1];
+    switch(rotation){
+      case 1:return rotate(n,0);
+      case 2:links[2*n]=rotate(links[2*n],1);return rotate(n,0);
+      case 3:return rotate(n,1);
+      case 4:links[2*n+1]=rotate(links[2*n+1],0);return rotate(n,1);
+      default:fail("invalid free extent index balance");
+    }
+  }
+  function insert(n,id){
+    if(!n)return id;
+    const c=compareNodes(id,n);
     if(!c)fail("duplicate free extent");
-    if(c<0)n.left=insert(n.left,slot);else n.right=insert(n.right,slot);
+    // Recursive calls can repair links but cannot resize the record pool.
+    const field=2*n+(c<0?0:1);links[field]=insert(links[field],id);
     return repair(n);
   }
-  function remove(n,slot){
+  function remove(n,id){
     if(!n)fail("missing free extent");
-    const c=compare(slot,n.slot);
-    if(c<0)n.left=remove(n.left,slot);
-    else if(c>0)n.right=remove(n.right,slot);
+    const c=compareNodes(id,n);
+    if(c<0)links[2*n]=remove(links[2*n],id);
+    else if(c>0)links[2*n+1]=remove(links[2*n+1],id);
     else{
-      if(!n.left)return n.right;
-      if(!n.right)return n.left;
-      let successor=n.right;while(successor.left)successor=successor.left;
-      n.slot=successor.slot;n.right=remove(n.right,n.slot);
+      const left=links[2*n],right=links[2*n+1];
+      if(!left)return right;
+      if(!right)return left;
+      // Move the successor's record handle, not its key. Boundary maps
+      // keep their original identity even when a two-child node expires.
+      let successor=right;while(links[2*successor])successor=links[2*successor];
+      const rest=remove(right,successor);
+      links[2*successor]=left;links[2*successor+1]=rest;
+      return repair(successor);
     }
     return repair(n);
   }
-  function insertTree(slot){
-    root=insert(root,slot);
-    starts.set(slot.offset,slot);ends.set(slot.offset+slot.length,slot);
+  function insertTree(offset,length){
+    const id=newNode(offset,length);
+    root=insert(root,id);starts.set(offset,id);ends.set(offset+length,id);
   }
-  function promote(){
-    const slots=flat;
-    if(bySize)slots.sort(compare);
-    starts=new Map();ends=new Map();
+  function slotAt(id){return id?{offset:offsets[id],length:lengths[id]}:undefined;}
+  function collect(){return Array.from(starts.values(),slotAt);}
+  function rebuild(slots){
+    if(bySize)slots.sort(compare);else slots.sort((a,b)=>a.offset-b.offset);
+    starts=new Map();ends=new Map();next=1;recycled=0;count=0;
+    resize(2**Math.ceil(Math.log2(slots.length+1)));
     function build(lo,hi){
-      if(lo===hi)return null;
-      const mid=lo+Math.floor((hi-lo)/2),slot=slots[mid];
-      starts.set(slot.offset,slot);ends.set(slot.offset+slot.length,slot);
-      return refresh({slot,left:build(lo,mid),right:build(mid+1,hi),height:1,maximum:slot.length});
+      if(lo===hi)return 0;
+      const mid=lo+Math.floor((hi-lo)/2),slot=slots[mid],id=newNode(slot.offset,slot.length);
+      starts.set(slot.offset,id);ends.set(slot.offset+slot.length,id);
+      links[2*id]=build(lo,mid);links[2*id+1]=build(mid+1,hi);
+      return refresh(id);
     }
     root=build(0,slots.length);flat=null;
   }
   function demote(){
-    flat=[...starts.values()].sort((a,b)=>a.offset-b.offset);
-    root=null;starts=null;ends=null;
+    flat=collect().sort((a,b)=>a.offset-b.offset);
+    root=0;starts=null;ends=null;offsets=lengths=maximums=links=heights=buffer=wasmRotate=undefined;
+    recordCapacity=0;next=1;recycled=0;count=0;
   }
   function lowerOffset(offset){
     let lo=0,hi=flat.length;
     while(lo<hi){const mid=lo+Math.floor((hi-lo)/2);if(flat[mid].offset<offset)lo=mid+1;else hi=mid;}
     return lo;
   }
-  function add(slot){
+  function add(offset,length){
     if(flat){
-      flat.splice(lowerOffset(slot.offset),0,slot);
-      if(flat.length>=promoteAt)promote();
-    }else insertTree(slot);
+      flat.splice(lowerOffset(offset),0,{offset,length});
+      if(flat.length>=promoteAt)rebuild(flat);
+    }else insertTree(offset,length);
   }
-  function drop(slot){
+  function dropId(id){
+    const offset=offsets[id],length=lengths[id];
+    root=remove(root,id);starts.delete(offset);ends.delete(offset+length);
+    links[2*id]=recycled;recycled=id;count--;
+    if(count<=demoteAt)demote();
+    else if(count*4<recordCapacity)rebuild(collect());
+  }
+  function dropAt(offset,length){
     if(flat){
-      const i=flat.indexOf(slot);if(i<0)fail("missing free extent");
+      const i=lowerOffset(offset);
+      if(flat[i]?.offset!==offset||flat[i].length!==length)fail("missing free extent");
       flat.splice(i,1);
     }else{
-      root=remove(root,slot);starts.delete(slot.offset);ends.delete(slot.offset+slot.length);
-      if(starts.size<=demoteAt)demote();
+      const id=starts.get(offset);
+      if(!id||lengths[id]!==length)fail("missing free extent");
+      dropId(id);
     }
   }
+  function drop(slot){dropAt(slot.offset,slot.length);}
   function take(length){
     if(flat){
       let best=-1;
       for(let i=0;i<flat.length;i++){
-        const slot=flat[i];
-        if(slot.length<length)continue;
+        const slot=flat[i];if(slot.length<length)continue;
         if(best<0||slot.length<flat[best].length)best=i;
         if(!bySize)break;
       }
       if(best<0)return;
       const slot=flat[best],offset=slot.offset;
-      // Exact safe-integer lowering of the GS partition law: the
-      // selected length is nonnegative and no larger than the extent.
       slot.offset+=length;slot.length-=length;
       if(!slot.length)flat.splice(best,1);
       return offset;
     }
     for(let n=root;n;){
-      const c=choices[(maximum(n.left)>=length?4:0)|(n.slot.length>=length?2:0)|(maximum(n.right)>=length?1:0)];
+      const left=links[2*n],right=links[2*n+1];
+      const c=choices[(maximums[left]>=length?4:0)|(lengths[n]>=length?2:0)|(maximums[right]>=length?1:0)];
       if(c===2){
-        const slot=n.slot,offset=slot.offset;
-        const remaining=Number(storage.storage_remaining(BigInt(slot.length),BigInt(length)));
-        drop(slot);
-        if(remaining)add({offset:offset+length,length:remaining});
+        const offset=offsets[n],remaining=lengths[n]-length;
+        dropId(n);if(remaining)add(offset+length,remaining);
         return offset;
       }
       if(c===0)return;
-      n=c===1?n.left:n.right;
+      n=c===1?left:right;
     }
   }
   function endingAt(end){
-    if(!flat)return ends.get(end);
-    // This is used for the high-water tail, which can only be last.
+    if(!flat)return slotAt(ends.get(end));
     const slot=flat.at(-1);return slot&&slot.offset+slot.length===end?slot:undefined;
   }
   function release(offset,length){
@@ -166,28 +215,37 @@ function createFreeExtentIndex(bySize){
       }else if(after&&after.offset===end){after.offset=offset;after.length+=length;}
       else{
         flat.splice(i,0,{offset,length});
-        if(flat.length>=promoteAt)promote();
+        if(flat.length>=promoteAt)rebuild(flat);
       }
       return;
     }
-    const before=ends.get(offset),after=starts.get(end);
-    if(before){drop(before);offset=before.offset;length+=before.length;}
-    if(after){drop(after);length+=after.length;}
-    add({offset,length});
+    // Snapshot both extents because dropping one can compact or demote.
+    const before=ends.get(offset),after=starts.get(end),
+      beforeOffset=offsets[before],beforeLength=lengths[before],afterLength=lengths[after];
+    if(before){dropId(before);offset=beforeOffset;length+=beforeLength;}
+    if(after){dropAt(end,afterLength);length+=afterLength;}
+    add(offset,length);
   }
-  return {drop,take,endingAt,release};
+  function metadata(){
+    return flat?{representation:"vector",freeExtents:flat.length,packedPayloadBytes:0,reservedBytes:0}:
+      {representation:"packed-avl",freeExtents:count,coordinateBytes:width,recordBytes,recordCapacity,
+        liveRecordBytes:count*recordBytes,packedPayloadBytes:recordCapacity*recordBytes,
+        reservedBytes:buffer.byteLength,rotationBackend:wasmRotate?"wasm":"typed-buffer"};
+  }
+  return {drop,take,endingAt,release,metadata};
 }
 
 export function createStorageArena({alignment=4,capacity=Number.MAX_SAFE_INTEGER,strategy="best-fit",reuse=true}={}){
   if(!positive(alignment)||!natural(capacity)||!["first-fit","best-fit"].includes(strategy))fail("invalid arena parameters");
-  const free=reuse?createFreeExtentIndex(strategy==="best-fit"):null,active=new Map();let high=0;
+  const free=reuse?createFreeExtentIndex(strategy==="best-fit",Math.floor(capacity/alignment)):null,active=new Map();let high=0;
   function allocate(bytes){
     if(!positive(bytes))fail("invalid allocation size");
     const length=aligned(bytes,alignment);
-    let offset=free?.take(length);
+    const unitOffset=free?.take(length/alignment);
+    let offset=unitOffset===undefined?undefined:unitOffset*alignment;
     if(offset===undefined){
-      const tail=free?.endingAt(high);
-      offset=tail?tail.offset:high;
+      const tail=free?.endingAt(high/alignment);
+      offset=tail?tail.offset*alignment:high;
       if(!storage.storage_fits(BigInt(offset),BigInt(length),BigInt(capacity)))fail("arena capacity exceeded");
       if(tail)free.drop(tail);high=offset+length;
     }
@@ -197,9 +255,9 @@ export function createStorageArena({alignment=4,capacity=Number.MAX_SAFE_INTEGER
   function release(offset,bytes){
     if(!positive(bytes)||active.get(offset)!==aligned(bytes,alignment))fail("unknown or mismatched live allocation");
     const length=active.get(offset);active.delete(offset);
-    free?.release(offset,length);
+    free?.release(offset/alignment,length/alignment);
   }
-  return {allocate,release,get byteLength(){return high;}};
+  return {allocate,release,get byteLength(){return high;},get metadata(){return free?.metadata()??{representation:"separate",freeExtents:0,packedPayloadBytes:0,reservedBytes:0};}};
 }
 function checkedObjects(objects,alignment){
   if(!Array.isArray(objects)||!positive(alignment))fail("invalid lifetime domain");

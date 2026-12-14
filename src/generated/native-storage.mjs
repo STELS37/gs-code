@@ -1,8 +1,9 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="97e57678e3a7683926e2d57367bb8690c3d5cdf17e11c72f8be74d93a86e832d";
+export const semanticHash="d557942f9aff4cd1a07077bed994f09fd7b9dd125ea9b4cddc2c6a8120798053";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
+function ints(...values){return Object.freeze(values);}
 function ints_get(values,index,fallback){
   // For compiler-owned host arrays, converting a valid index is exact.
   const i=Number(index);
@@ -55,4 +56,15 @@ function f11(p0,p1,p2,p3){
   if(!(((((p0>=(0n))&&(p1>=(0n)))&&(p2>=(0n)))&&(p3>=(0n)))&&(((p1-p2)<=(1n))&&((p2-p1)<=(1n)))&&(((((p1>=p2)?p1:p2)+(1n))-p0)===(1n))&&(((((p1>=p2)?p1:p2)+(2n))-p3)===(2n))))throw new NativeCompiledPreconditionError("storage_double_rotation_law",new Map([["a",p0],["b",p1],["c",p2],["d",p3]]));
   return true;
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11]])));
+function f12(p0){
+  if(!((p0>=(0n))))throw new NativeCompiledPreconditionError("storage_coordinate_width",new Map([["maximum",p0]]));
+  return ((p0<=(4294967295n))?(4n):(8n));
+}
+function f13(p0,p1){
+  return ints((0n),(p0*p1),(((2n)*p0)*p1),(((3n)*p0)*p1),(p0*(((3n)*p1)+(8n))),(p0*(((3n)*p1)+(9n))));
+}
+function f14(p0,p1,p2){
+  if(!(((((p0>=(0n))&&(p0<p2))&&(p1>=(0n)))&&(p1<=(1n)))))throw new NativeCompiledPreconditionError("storage_link_index",new Map([["node",p0],["side",p1],["records",p2]]));
+  return (((2n)*p0)+p1);
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11],["storage_coordinate_width",f12],["storage_record_layout",f13],["storage_link_index",f14]])));

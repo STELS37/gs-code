@@ -92,3 +92,21 @@ fn storage_double_rotation_law(a:int,b:int,c:int,d:int) -> bool
   ensures result
   = a-b <= 1 && b-a <= 1 && c-d <= 1 && d-c <= 1 &&
     (a >= b ? a : b) == (c >= d ? c : d);
+
+// Numeric free-extent records store aligned address units, not host objects.
+// Three coordinates, two interleaved uint32 links, and one byte of height.
+fn storage_coordinate_width(maximum:int) -> int
+  requires maximum >= 0
+  ensures result == 4 || result == 8
+  ensures maximum <= 4294967295 ? result == 4 : result == 8
+  = maximum <= 4294967295 ? 4 : 8;
+
+fn storage_record_layout(records:int,width:int) -> ints
+  ensures result == ints(0,records*width,2*records*width,3*records*width,records*(3*width+8),records*(3*width+9))
+  = ints(0,records*width,2*records*width,3*records*width,records*(3*width+8),records*(3*width+9));
+
+fn storage_link_index(node:int,side:int,records:int) -> int
+  requires node >= 0 && node < records && side >= 0 && side <= 1
+  ensures result >= 0 && result < 2*records
+  ensures result-2*node == side
+  = 2*node+side;

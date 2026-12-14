@@ -253,3 +253,40 @@ test("large free indexes survive promotions, rotations, splits and full coalesci
     assert.equal(arena.byteLength,options.capacity);
   }
 });
+
+test("packed numeric records grow, recycle, compact and release their physical region",()=>{
+  const arena=createStorageArena({alignment:16,capacity:2**32}),holes=[],guards=[];
+  for(let i=0;i<5000;i++){holes.push(arena.allocate(16));guards.push(arena.allocate(16));}
+  for(let i=0;i<holes.length;i++)arena.release(holes[i],16);
+  const full=arena.metadata;
+  assert.equal(full.representation,"packed-avl");assert.equal(full.rotationBackend,"wasm");
+  assert.equal(full.freeExtents,5000);assert.equal(full.coordinateBytes,4);assert.equal(full.recordBytes,21);
+  assert.equal(full.packedPayloadBytes,full.recordCapacity*21);
+  assert.ok(full.reservedBytes>=full.packedPayloadBytes&&full.reservedBytes-full.packedPayloadBytes<65536);
+  const reused=[];
+  for(let i=0;i<4100;i++){const x=arena.allocate(16);assert.equal(x,holes[i]);reused.push(x);}
+  const reduced=arena.metadata;
+  assert.equal(reduced.freeExtents,900);assert.ok(reduced.recordCapacity<full.recordCapacity);
+  assert.ok(reduced.reservedBytes<full.reservedBytes);
+  for(const x of reused)arena.release(x,16);
+  assert.equal(arena.metadata.freeExtents,5000);
+  for(const x of guards)arena.release(x,16);
+  assert.equal(arena.metadata.representation,"vector");assert.equal(arena.metadata.reservedBytes,0);
+  assert.equal(arena.allocate(arena.byteLength),0);
+});
+test("wide packed coordinates preserve exact addresses beyond uint32 units",()=>{
+  const arena=createStorageArena({alignment:16}),prefix=2**52,holes=[],guards=[];
+  assert.equal(arena.allocate(prefix),0);
+  for(let i=0;i<1200;i++){
+    holes.push(arena.allocate(16));guards.push(arena.allocate(16));
+    assert.equal(holes[i],prefix+32*i);
+  }
+  for(const x of holes)arena.release(x,16);
+  assert.equal(arena.metadata.coordinateBytes,8);assert.equal(arena.metadata.recordBytes,33);
+  for(const x of holes)assert.equal(arena.allocate(16),x);
+  for(const x of holes)arena.release(x,16);
+  for(const x of guards)arena.release(x,16);
+  arena.release(0,prefix);
+  assert.equal(arena.allocate(prefix+32*1200),0);
+  assert.equal(arena.metadata.reservedBytes,0);
+});
