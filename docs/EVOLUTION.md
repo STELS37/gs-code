@@ -142,6 +142,61 @@ The lookup benchmark is reproducible with
 `node scripts/benchmark-evolution-lookup.mjs 64 4 200`. It measures a synthetic
 catalog's cold indexing, warm searches and incremental update separately.
 
+## Automatic engineering research
+
+A native editing session can share the same local evolution store with other
+sessions, the CLI and the evolution MCP server:
+
+```sh
+node src/mcp-stdio.mjs --native examples/native-wallet.gs --evolution-store /tmp/gs-evolution
+# For a graph-native source or a durable project use --native-graph or --native-store.
+node src/cli.mjs evolution /tmp/gs-evolution research
+```
+
+Use the actual source path for the project. An in-process caller can supply
+`research: openEvolutionStore(directory)` to `createNativeEditSession`.
+Without the research option the native session retains its original behavior.
+
+The observer receives structured native outcomes before output pagination or
+brief formatting. It derives thirteen categories of research leads from
+unknown contract, behavior and goal obligations; exhausted candidate, topology
+or iteration budgets; deferred shared-expression edits; misses in an explored
+repair space; unresolved synthesis or repair; and successful work requiring
+multiple attempts. A bounded search miss is not a proof of impossibility.
+A conflicting task, failed program contract or stale revision is not by itself
+a research defect.
+
+A local signal stores a canonical hypothesis reference, engine fingerprint,
+hashed case identity, stage and compact numerical counters. It contains no
+source, names, task expressions, runtime argument values or counterexample
+payloads. The case identity uses the same canonical task conjunction as semantic
+discovery; without a task it identifies the baseline/candidate pair. One
+observation is retained per case, category, stage and evaluator, even across
+processes. Its first counters are preserved. Research summaries rank by
+distinct cases, not retries, and distinguish current-evaluator observations
+from historical observations. The categories propose measurable hypotheses,
+not automatically established remedies. A later successful repair does not
+erase the evidence of earlier bounded search work.
+
+The native session exposes `gs_native_research` and compact capture counters
+in its status. The evolution server exposes `gs_evolution_research`, and the
+CLI supports `research [query.json]`. Queries accept `code`, `currentOnly`,
+`offset` and `limit`. The observer uses the existing atomic journal; write
+failures are visible through its error counter and do not change program
+verification or accepted revisions.
+
+Generated hypotheses are ordinary evolution proposals. They can be connected
+to controlled experiments and measurements, compared using the existing
+Pareto analysis, and shared with the community. The portable proposal bundle
+contains the hypothesis and deliberately attached evidence; local signal
+records remain in the local journal. No additional network service is needed.
+
+The actual bounded-repair workload benchmark is
+`node scripts/benchmark-evolution-friction.mjs 200`. It checks that
+captured and uncaptured operations return the same result, measures first
+observation and warm repeated calls separately, and verifies that repeated
+identical signals do not grow the journal.
+
 ## MCP for agents
 
 Launch a second MCP server alongside the normal native editing server:
@@ -150,7 +205,7 @@ Launch a second MCP server alongside the normal native editing server:
 node src/mcp-stdio.mjs --evolution-store /tmp/gs-evolution --catalog evolution/catalog
 ```
 
-The ten tools are `gs_evolution_find`, `gs_evolution_related`, `gs_evolution_compare`, `gs_evolution_get`,
+The eleven tools are `gs_evolution_find`, `gs_evolution_research`, `gs_evolution_related`, `gs_evolution_compare`, `gs_evolution_get`,
 `gs_evolution_propose`, `gs_evolution_experiment`, `gs_evolution_verify`,
 `gs_evolution_observe`, `gs_evolution_export`, `gs_evolution_import`.
 Their schemas describe the exact inputs. Search the catalog before repeating an

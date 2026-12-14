@@ -7,6 +7,7 @@ import {compileNative,validateNativeProgram} from "./native-language.mjs";
 import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
+import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
 import {readFileSync,readdirSync,mkdirSync,writeFileSync} from "node:fs";
 import path from "node:path";
 import * as z from "zod/v4";
@@ -31,7 +32,7 @@ const evidence=z.strictObject({experiment:id,evaluator:id,report:z.strictObject(
   goals:z.strictObject({status:text,goals:z.array(json)}).optional(),
   contracts:z.strictObject({status:text,functions:z.array(json)}),
   certificates:z.array(json),metrics:z.array(metric),scope:text})});
-const schemas={proposal,program,experiment,link,evidence,observation};
+const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody};
 const kinds=Object.keys(schemas);
 const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
 const bundleShape=z.strictObject({schema:z.literal(bundleSchema),records:z.array(envelope)});
@@ -49,7 +50,7 @@ function validate(raw){
   if(!equal(record,normalized))fail("invalid record identity or noncanonical body "+record.id);
   return normalized;
 }
-const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3};
+const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3,friction:3};
 const ordered=records=>[...records].sort((a,b)=>recordOrder[a.kind]-recordOrder[b.kind]||a.id.localeCompare(b.id));
 function summary({id,kind,body}){
   if(kind==="program")return {id,kind,semanticHash:body.program.semanticHash};
@@ -65,6 +66,7 @@ function references(record){
     case "experiment":return [[b.baseline,"program"],[b.candidate,"program"]];
     case "link":return [[b.proposal,"proposal"],[b.experiment,"experiment"]];
     case "evidence":return [[b.experiment,"experiment"]];
+    case "friction":return [[b.proposal,"proposal"]];
     case "observation":return [[b.proposal,"proposal"],...(b.experiment?[[b.experiment,"experiment"]]:[])];
     default:return [];
   }
@@ -162,6 +164,8 @@ async function derive(record,get){
 function validateReferences(record,get){
   for(const [key,kind] of references(record))if(get(key)?.kind!==kind)fail("missing "+kind+" "+key);
   if(record.kind==="program")assertProgram(record);
+  if(record.kind==="friction"&&record.body.proposal!==make("proposal",researchDescription(record.body.code).proposal).id)
+    fail("research signal does not match its canonical proposal");
   if(record.kind==="experiment"){
     const before=assertProgram(get(record.body.baseline));
     const goals=record.body.goals;
@@ -187,7 +191,7 @@ export function openEvolutionStore(directory){
   const coordinator=createNativeWorkCoordinator(directory);
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
-  const experiments=[],byExperiment=new Map();
+  const experiments=[],byExperiment=new Map(),frictionCases=new Map();
   function indexBatch(entry){
     const records=bundleShape.parse(entry.payload).records;
     for(const [position,record] of records.entries()){
@@ -197,6 +201,11 @@ export function openEvolutionStore(directory){
       index.set(r.id,{sequence:entry.revision,position,summary:s});
       byKind.get(r.kind).add(r.id);
       if(r.kind==="experiment")experiments.push(r.id);
+      if(r.kind==="friction"){
+        const key=frictionIdentity(r.body);
+        if(frictionCases.has(key))fail("duplicate local research case "+key);
+        frictionCases.set(key,r.id);
+      }
       if(s.experiment){
         if(!byExperiment.has(s.experiment))byExperiment.set(s.experiment,new Map());
         const refs=byExperiment.get(s.experiment);
@@ -229,10 +238,11 @@ export function openEvolutionStore(directory){
     if(!record||kind&&record.kind!==kind)fail("unknown "+(kind??"record")+" "+key);
     return record;
   }
-  function append(records){
+  function append(records,{frictionKey}={}){
     const batch=ordered(records);
     for(let attempt=0;attempt<16;attempt++){
       refresh();
+      if(frictionKey&&frictionCases.has(frictionKey))return {inserted:0,reused:batch.length,revision:head.revision};
       const seen=new Map(),pending=[],batches=new Map();
       for(const record of batch){
         const r=validate(record),old=seen.get(r.id)??read(r.id,batches);
@@ -327,6 +337,9 @@ export function openEvolutionStore(directory){
   }
   async function importBundle(input){
     const records=ordered(bundleShape.parse(input).records.map(validate));
+    // Local observations are derived from this runtime, not accepted as
+    // self-reported instrumentation from a portable research bundle.
+    if(records.some(r=>r.kind==="friction"))fail("local research signals are not portable evidence records");
     refresh();
     const incoming=new Map(),checks=new Map(),reproductions=[],batches=new Map();
     const get=key=>incoming.get(key)??read(key,batches);
@@ -364,6 +377,20 @@ export function openEvolutionStore(directory){
       return {record,association:association.id,...append([a,b,record,association])};
     },
     observe(input){const record=make("observation",input);return {record,...append([record])};},
+    recordFriction(input){
+      const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
+      const record=make("friction",{...event,proposal:proposal.id,evaluator:evaluatorIdentity()});
+      const key=frictionIdentity(record.body);
+      const result=append([proposal,record],{frictionKey:key});
+      // First observation wins atomically, even when a peer records the
+      // same case with different work counters. Retain the existing fact.
+      return {record:read(frictionCases.get(key)),proposal:proposal.id,...result};
+    },
+    research(input={}){
+      refresh();
+      const records=(function*(){for(const id of byKind.get("friction"))yield {id,body:index.get(id).summary};})();
+      return {...summarizeResearch(records,evaluatorIdentity(),input),revision:head.revision};
+    },
     get:key=>required(key),find:list,verify,exportBundle,importBundle,
     related(input){refresh();return {...analysis.related(input),revision:head.revision};},
     compare(input){refresh();return {...analysis.compare(input),revision:head.revision};}
@@ -382,6 +409,7 @@ export function readEvolutionCatalog(directory){
 }
 export function writeEvolutionCatalog(directory,bundle){
   const records=bundleShape.parse(bundle).records.map(validate);
+  if(records.some(r=>r.kind==="friction"))fail("local research signals are not portable evidence records");
   mkdirSync(directory,{recursive:true});
   let inserted=0;
   for(const record of records){

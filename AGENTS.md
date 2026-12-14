@@ -33,4 +33,10 @@ node src/mcp-stdio.mjs --evolution-store /tmp/gs-evolution --catalog evolution/c
 
 When useful to the current task, search with `gs_evolution_related` using a native baseline and goals, or `gs_evolution_find` for text and record filters. Reuse existing exact-task evidence; investigate related computation families without assuming their contracts or costs transfer. Use `gs_evolution_compare` with explicit objectives and matching measurement contexts to compare verified alternatives. Record counterexamples and negative results as well as successful improvements.
 
+Native sessions may use `--evolution-store /tmp/gs-evolution` to automatically
+record compact research signals from actual proof and repair work. Read
+`gs_native_research` or `gs_evolution_research` to identify recurring
+opportunities and their suggested metrics. Test a hypothesis using a
+reproducible experiment before drawing an engineering conclusion.
+
 Canonical public upstream: https://github.com/STELS37/gs-code.
