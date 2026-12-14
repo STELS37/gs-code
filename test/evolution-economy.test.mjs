@@ -7,6 +7,7 @@ import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {openEvolutionStore} from "../src/evolution.mjs";
 import {nativeModuleClosure} from "../src/native-module-identity.mjs";
+import {buildEvaluatorScope} from "../src/evolution-evaluator-identity.mjs";
 import {verificationPortfolio,verificationEnvironment} from "../src/evolution-economy.mjs";
 
 function workspace(t){
@@ -102,6 +103,9 @@ test("unrelated runtime edits preserve persisted evidence across processes; proo
   cpSync(join(root,"package-lock.json"),join(copy,"package-lock.json"));
   cpSync(join(root,"package.json"),join(copy,"package.json"));
   symlinkSync(join(root,"node_modules"),join(copy,"node_modules"),"junction");
+  // Measure incremental invalidation from the exact copied source
+  // snapshot, independently of the age of the shipped acceleration index.
+  writeFileSync(join(copy,"src/generated/evolution-evaluator-index.json"),JSON.stringify(buildEvaluatorScope().index)+"\n");
   const script="import {openEvolutionStore} from './src/evolution.mjs';"+
     "const store=openEvolutionStore(process.argv[1]);"+
     "const p=store.propose("+JSON.stringify(proposal)+").record.id;"+
@@ -121,10 +125,10 @@ test("unrelated runtime edits preserve persisted evidence across processes; proo
   const changed=run();
   assert.notEqual(changed.scope.identity,first.scope.identity);
   assert.notEqual(changed.record,first.record);assert.equal(changed.reused,false);
-  // The shipped acceleration index may be older than the checkout.
-  // Exactly one additional dependency must be parsed after the proof edit.
-  assert.equal(unrelated.scope.parsed,first.scope.parsed);
-  assert.equal(changed.scope.parsed,unrelated.scope.parsed+1);
+  // Only the edited reachable dependency requires parsing.
+  assert.equal(first.scope.parsed,0);
+  assert.equal(unrelated.scope.parsed,0);
+  assert.equal(changed.scope.parsed,1);
   assert.equal(changed.plan.measuredCandidates[0].basis,"historical-evaluator");
   assert.ok(changed.plan.selected.length);
   t.diagnostic(JSON.stringify({scopeFiles:first.scope.files.length,reparsedAfterProofChange:changed.scope.parsed,
