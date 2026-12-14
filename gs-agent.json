@@ -49,7 +49,7 @@
       "workflow": [
         {
           "tool": "gs_physical_describe",
-          "purpose": "Discover canonical physical words, bounded index domains, address provenance, SSA dependencies and ordered observable effects"
+          "purpose": "Discover canonical physical words, bounded index domains, object lifetimes, verified storage placement, SSA dependencies and ordered observable effects"
         },
         {
           "tool": "gs_physical_compile",
@@ -379,6 +379,7 @@
     ],
     "physicalModelFormat": "gs-code/native-physical-v1",
     "indexedPhysicalModelFormat": "gs-code/native-physical-v2",
+    "allocatedPhysicalModelFormat": "gs-code/native-physical-v3",
     "tensorModelFormat": "gs-code/native-tensor-v1",
     "tensorWeightFormat": "gs-code/native-packed-weights-v1",
     "tensorDecoderFormat": "gs-code/native-tensor-decoder-v1",
@@ -446,5 +447,5 @@
       ]
     ]
   },
-  "identity": "71b2381ea0db3a5395d78bb7f9364dc642bcd350296fce55e5b7af0bdef803df"
+  "identity": "da845cebcb355f3a19487548a42f45180cfcb4fe8f9ae04ecf450c053bb9dc1d"
 }

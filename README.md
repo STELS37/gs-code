@@ -144,6 +144,31 @@ node src/mcp-stdio.mjs --native-physical examples/native-physical-indexed.gs
 
 The v2 physical model extends the original fixed-word model with array extents, overlapping views and affine indices over explicitly bounded inputs. The compiler proves source address bounds and decodes the actual computed machine addresses. The raw ABI assumes the admitted input bounds; reference execution checks them. Memory refinement is symbolic and does not enumerate array capacity. See [bounded indexed memory](docs/ARCHITECTURE.md#bounded-indexed-memory).
 
+### Verified local object placement
+
+```gs
+arena = 536870912 count 2048;
+local first count 1024;
+local second count 1024;
+physical reuse(i:index(1024),j:index(1024),x)->word32
+  store first(i)=x;
+  store first(j)=x+1;
+  load v=first(i);
+  store second(i)=v;
+  store second(j)=v+2;
+  load w=second(i);
+  return w;
+```
+
+```sh
+node src/cli.mjs native-physical-ir examples/native-physical-lifetime.gs
+node src/cli.mjs native-physical examples/native-physical-lifetime.gs --placement separate
+node src/cli.mjs native-physical examples/native-physical-lifetime.gs --placement reuse
+node src/mcp-stdio.mjs --native-physical examples/native-physical-lifetime.gs
+```
+
+The v3 model derives local lifetimes from actual effects and checks initialization, bounds and simultaneous-live storage disjointness. The two layouts preserve one semantic identity and carry distinct placement certificates. The caller supplies the certified scratch extent; its final contents are not observable. The shared arena allocator also serves tensor SIMD layouts. See [verified object lifetimes](docs/ARCHITECTURE.md#verified-object-lifetimes-and-shared-storage).
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh

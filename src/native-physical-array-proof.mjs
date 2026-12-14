@@ -68,7 +68,7 @@ export function createIndexedPhysicalProofState(model){
   }
   return {load:address=>access("load",address),store:(address,value)=>access("store",address,value),
     symbolicAddress:createPhysicalAddressResolver(model),
-    snapshot:()=>({state:new Map(),writes:writes.slice(),trace:trace.slice(),loads,stores,symbolicAtoms:atoms.size})};
+    snapshot:()=>({state:new Map(),writes:writes.filter(w=>physicalAddressCell(model,w.address).mode==="exclusive"),trace:trace.slice(),loads,stores,symbolicAtoms:atoms.size})};
 }
 export function verifyIndexedPhysicalObservation(model,expected,actual){
   const mismatch=reason=>{throw new Error("GS physical refinement differs: "+reason);};
@@ -83,5 +83,5 @@ export function verifyIndexedPhysicalObservation(model,expected,actual){
     parameterLimits:model.parameterLimits,exclusiveWords:model.cells.filter(c=>c.mode==="exclusive").reduce((n,c)=>n+(c.count??1),0),
     symbolicWrites:expected.writes.length,symbolicAtoms:Math.max(expected.symbolicAtoms,actual.symbolicAtoms),
     observableEffects:expected.trace.length,sourceLoads:expected.loads,sourceStores:expected.stores,loads:actual.loads,stores:actual.stores,
-    observations:pairs.length};
+    observations:pairs.length,...(model.allocation?{allocation:model.allocation.evidence}:{} )};
 }

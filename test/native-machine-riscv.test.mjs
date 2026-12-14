@@ -258,3 +258,19 @@ test("RV32IM executes certified polynomial recurrences and modular quotients",{s
   executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.values,c.expected)));
   t.diagnostic(JSON.stringify({actualRecurrenceCalls:cases.length}));
 });
+
+test("RV32IM runs both verified lifetime placements in their certified memory extents",{skip:!qemu},()=>{
+  const source=readFileSync(new URL("../examples/native-physical-lifetime.gs",import.meta.url),"utf8");
+  for(const placement of ["reuse","separate"]){
+    const model=compileNativePhysical(source,{placement}),report=compileNativePhysicalCode(model,{target});
+    assert.equal(report.evidence.allocation.requiredBytes,placement==="reuse"?4096:8192);
+    let seed=0x63ab1n;const next=()=>seed=u(seed*1664525n+1013904223n);
+    executeFixture([["kernel",report]],({call,put,check})=>{
+      for(let n=0;n<128;n++){
+        const i=n===0?1023:Number(next()%1024n),j=n%2===0?i:Number(next()%1024n),x=n===0?4294967295n:next();
+        put(base+4*i,0xdeadbeef);
+        call("kernel",[i,j,x],u(x+(i===j?3n:0n)));
+      }
+    },[{address:base,size:report.evidence.allocation.requiredBytes}]);
+  }
+});

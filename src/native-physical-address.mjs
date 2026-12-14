@@ -4,6 +4,7 @@
 // accepted only when its modular address agrees with a proved address.
 import {machinePolynomial,polynomialIdentity} from "./native-machine-domain.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {verifyStorageLifetimes} from "./native-storage-lifetime.mjs";
 const fail=reason=>{throw new Error("GS physical address: "+reason);};
 const literal=value=>({op:"literal",type:"int",value:String(value)});
 const variable=name=>({op:"var",type:"int",name});
@@ -44,6 +45,13 @@ export function indexedPhysicalAddress(base,count,index,names,limits){
   const form=reduce(affine(names,index),limits),[lo,hi]=bounds(form,limits);
   if(lo<0n||hi>=BigInt(count))fail("cannot establish index bounds [0,"+count+"): inferred ["+lo+","+hi+"]");
   return canonical({constant:BigInt(base)+4n*form.constant,coefficients:form.coefficients.map(c=>4n*c)},limits);
+}
+// Translate an already proved object-relative address into an allocated
+// region. Canonical exact bounds are recomputed, not copied from metadata.
+export function relocatePhysicalAddress(address,base,limits){
+  if(!Number.isSafeInteger(base)||base<0||base%4)fail("invalid object placement base");
+  const form=fromAddress(address,limits.length);
+  return canonical({constant:form.constant+BigInt(base),coefficients:form.coefficients},limits);
 }
 export function addressBounds(address){return typeof address==="number"?[address,address]:[address.min,address.max];}
 export function addressKey(address){return typeof address==="number"?"c:"+address:"a:"+address.constant+":"+address.coefficients.join(",");}
@@ -119,4 +127,37 @@ export function physicalValueKey(root){
   ]).filter(([,coefficient])=>coefficient!=="0");
   normalized.sort((a,b)=>{const x=JSON.stringify(a[0]),y=JSON.stringify(b[0]);return x<y?-1:x>y?1:0;});
   return hashObject(normalized);
+}
+
+// Check object-relative effects against concrete placement. Lifetimes
+// and initialization are rederived from the logical program, not from
+// the allocation strategy's annotations.
+export function verifyPhysicalObjectLayout(model){
+  const {objects,logicalSteps,steps,arena,allocation,parameterLimits}=model;
+  if(!objects||!logicalSteps||!arena||!allocation||logicalSteps.length!==steps.length)fail("invalid object layout");
+  const declarations=new Map(objects.map(o=>[o.id,o])),observed=new Map(),offsets=new Map(allocation.placements.map(p=>[p.id,p.offset]));
+  let initializedReads=0;
+  for(let i=0;i<logicalSteps.length;i++){
+    const source=logicalSteps[i],actual=steps[i];
+    if(!source.object){if(source!==actual)fail("placement changed an external effect");continue;}
+    const object=declarations.get(source.object);
+    if(!object||!offsets.has(source.object)||!["load","store"].includes(source.op))fail("unknown logical object");
+    let life=observed.get(object.id);
+    if(!life){life={id:object.id,bytes:object.bytes,start:i,end:i+1,initialized:new Set()};observed.set(object.id,life);}
+    life.end=i+1;
+    const relative=relocatePhysicalAddress(source.address,0,parameterLimits);
+    const [lo,hi]=addressBounds(relative),key=addressKey(relative);
+    if(hashObject(relative)!==hashObject(source.address)||lo<0||hi+4>object.bytes||lo%4||hi%4)
+      fail("object-relative access outside allocation");
+    if(source.op==="load"){if(!life.initialized.has(key))fail("object read before initialization");initializedReads++;}
+    else life.initialized.add(key);
+    const expected=relocatePhysicalAddress(source.address,arena.address+offsets.get(object.id),parameterLimits);
+    if(actual.op!==source.op||actual.bind!==source.bind||actual.value!==source.value||
+       hashObject(expected)!==hashObject(actual.address))fail("incorrect logical-to-physical address refinement");
+  }
+  if(observed.size!==objects.length||objects.some(o=>{
+    const life=observed.get(o.id);return !life||o.start!==life.start||o.end!==life.end;
+  }))fail("object lifetime annotation differs from actual effects");
+  const certificate=verifyStorageLifetimes([...observed.values()].map(({initialized,...o})=>o),allocation.placements,{capacity:arena.count*4});
+  return {...certificate,initializedReads};
 }

@@ -5,7 +5,8 @@ import {addressKey,addressRelation,addressDependencies,physicalAddressCell} from
 import {verifyPhysicalPlan} from "./native-physical-proof.mjs";
 const variable=name=>({op:"var",type:"int",name});
 export function planNativePhysical(model,{optimize=true}={}){
-  const exclusive=address=>physicalAddressCell(model,address).mode==="exclusive",
+  const exclusive=address=>physicalAddressCell(model,address).mode!=="observable",
+    scratch=address=>physicalAddressCell(model,address).mode==="scratch",
     relation=(a,b)=>addressRelation(a,b,model.parameterLimits??[]),
     dynamic=model.steps.some(s=>s.address!==undefined&&typeof s.address!=="number");
   if(!optimize)return {steps:model.steps,evidence:verifyPhysicalPlan(model,model.steps),forwardedLoads:0,deadStores:0,unusedLoads:0,deadValues:0};
@@ -27,14 +28,21 @@ export function planNativePhysical(model,{optimize=true}={}){
   // Exit observes every exclusive word. An earlier write is dead only
   // when a retained later write definitely covers it and no needed
   // intervening read can observe that address.
-  const covered=new Map(),live=physicalDependencies(model.result),kept=[];
+  const covered=new Map(),neededScratch=new Map(),live=physicalDependencies(model.result),kept=[];
   for(let i=forward.length-1;i>=0;i--){
     const s=forward[i];
     if(s.op==="store"){
       if(exclusive(s.address)){
         const key=addressKey(s.address);
-        if(covered.has(key)){deadStores++;continue;}
-        covered.set(key,s.address);
+        if(scratch(s.address)){
+          // A local object's final contents are not observable. A store
+          // is live only if a retained future read may see its value.
+          if(![...neededScratch.values()].some(a=>relation(a,s.address)!=="disjoint")){deadStores++;continue;}
+          neededScratch.delete(key);
+        }else{
+          if(covered.has(key)){deadStores++;continue;}
+          covered.set(key,s.address);
+        }
       }
       physicalDependencies(s.value,live);
       addressDependencies(s.address,model.parameters).forEach(p=>live.add(p));
@@ -42,6 +50,7 @@ export function planNativePhysical(model,{optimize=true}={}){
       const used=live.delete(s.bind);
       if(exclusive(s.address)){
         if(!used){unusedLoads++;continue;}
+        if(scratch(s.address))neededScratch.set(addressKey(s.address),s.address);
         if(dynamic){for(const [key,address] of covered)if(relation(address,s.address)!=="disjoint")covered.delete(key);}
         else covered.delete(addressKey(s.address));
       }

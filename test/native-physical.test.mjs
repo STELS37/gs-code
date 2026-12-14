@@ -491,3 +491,55 @@ test("independent SMT array oracle confirms the selected indexed memory transfor
   const wrong=new ctx.Solver();wrong.add(i.ult(bv(512)),j.ult(bv(512)),i.eq(j),x.neq(expected.select(ai)));
   assert.equal(await wrong.check(),"sat");
 });
+
+const lifetimeSource=readFileSync(new URL("../examples/native-physical-lifetime.gs",import.meta.url),"utf8");
+test("Cortex-M3 executes both lifetime layouts with reused scratch and untouched guard words",{skip:!qemu,timeout:30000},()=>{
+  const dir=mkdtempSync(join(tmpdir(),"gs-lifetime-arm-"));
+  try{
+    for(const placement of ["reuse","separate"]){
+      const m=compileNativePhysical(lifetimeSource,{placement}),r=compileNativePhysicalCode(m),cases=[],expected=[];
+      const used=r.evidence.allocation.requiredBytes,guard=base+used;
+      let seed=0x361cbe43n;const next=()=>u(seed=seed*1664525n+1013904223n);
+      for(let n=0;n<128;n++){
+        const i=n===0?1023:Number(next()%1024n),j=n%2===0?i:Number(next()%1024n),x=n===0?word.mask:next();
+        cases.push({args:{i,j,x:String(x)},ram:{[base+4*i]:"99",[guard]:"3735928559"},observe:[guard]});
+        for(const value of [u(x+(i===j?3n:0n)),3735928559n]){const b=Buffer.alloc(4);b.writeUInt32LE(Number(value));expected.push(b);}
+      }
+      const file=join(dir,"image.bin"),uartFile=join(dir,"uart.bin");
+      writeFileSync(file,testImage(m,r,cases));
+      const run=spawnSync("qemu-system-arm",["-M","mps2-an385","-display","none","-monitor","none","-serial","file:"+uartFile,"-semihosting-config","enable=on,target=native","-kernel",file],{timeout:15000,maxBuffer:1024*1024});
+      assert.equal(run.error,undefined,run.stderr?.toString());assert.equal(run.status,0,run.stderr?.toString());
+      assert.ok(readFileSync(uartFile).equals(Buffer.concat(expected)));
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("native x86 executes lifetime layouts with only the certified scratch extent mapped",{
+  skip:process.platform!=="linux"||process.arch!=="x64"||spawnSync("gcc",["--version"]).status!==0
+},()=>{
+  const dir=mkdtempSync(join(tmpdir(),"gs-lifetime-x86-"));
+  try{
+    const objects=[],decls=[];
+    for(const placement of ["reuse","separate"]){
+      const m=compileNativePhysical(lifetimeSource,{placement}),r=compileNativePhysicalCode(m,{target:x86Target}),symbol=r.symbol+"_"+placement;
+      const asm=join(dir,symbol+".s"),obj=join(dir,symbol+".o"),raw=join(dir,symbol+".bin");
+      writeFileSync(asm,r.assembly.replaceAll(r.symbol,symbol));execFileSync("gcc",["-c",asm,"-o",obj]);execFileSync("objcopy",["-O","binary","-j",".text",obj,raw]);
+      assert.equal(readFileSync(raw).toString("hex"),r.hex);objects.push(obj);
+      assert.deepEqual(verifyNativePhysicalCode(m,readFileSync(raw),{target:x86Target}),r.evidence);
+      decls.push("extern uint32_t "+symbol+"(uint32_t,uint32_t,uint32_t);");
+    }
+    const c=join(dir,"check.c"),exe=join(dir,"check");
+    writeFileSync(c,["#define _GNU_SOURCE","#include <stdint.h>","#include <sys/mman.h>","#include <stdio.h>",...decls,
+      "int main(void){",
+      "uint32_t (*functions[])(uint32_t,uint32_t,uint32_t)={gs_physical_reuse_reuse,gs_physical_reuse_separate};",
+      "for(unsigned layout=0;layout<2;layout++){size_t size=4096*(layout+1);",
+      "void *p=mmap((void*)(uintptr_t)"+base+"u,12288,PROT_NONE,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE,-1,0);",
+      "if(p==MAP_FAILED){perror(\"mmap\");return 2;}if(mprotect(p,size,PROT_READ|PROT_WRITE))return 3;",
+      "uint32_t seed=0xabc183u;for(unsigned n=0;n<256;n++){",
+      "seed=seed*1664525u+1013904223u;uint32_t i=n==0?1023:seed%1024;",
+      "seed=seed*1664525u+1013904223u;uint32_t j=(n%2)?seed%1024:i;",
+      "seed=seed*1664525u+1013904223u;uint32_t x=n==0?UINT32_MAX:seed;",
+      "if(functions[layout](i,j,x)!=x+(i==j?3u:0u))return 4;",
+      "}munmap(p,12288);}return 0;}"].join("\n"));
+    execFileSync("gcc",["-O2",c,...objects,"-o",exe]);execFileSync(exe);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

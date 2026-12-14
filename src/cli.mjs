@@ -229,7 +229,7 @@ try {
       if(flag==="--baseline"&&["native-physical","native-physical-emit"].includes(command)&&!Object.hasOwn(options,"optimize")){
         options.optimize=false;continue;
       }
-      const key=flag==="--memory"?"memory":flag==="--target"&&["native-physical","native-physical-emit","native-physical-check"].includes(command)?"target":undefined;
+      const key=flag==="--memory"?"memory":flag==="--placement"?"placement":flag==="--target"&&["native-physical","native-physical-emit","native-physical-check"].includes(command)?"target":undefined;
       if(!key||!flags[i]||flags[i].startsWith("--")||Object.hasOwn(options,key))throw new Error(usage);
       options[key]=key==="memory"?createMachineMemory(json(flags[i++])):flags[i++];
     }
@@ -243,7 +243,7 @@ try {
       const report=compileNativePhysicalCode(model,options);
       if(command==="native-physical-emit"){
         writeFileSync(args[0],Buffer.from(report.hex,"hex"));
-        result={target:report.target,symbol:report.symbol,evidence:report.evidence,optimization:report.optimization};
+        result={target:report.target,symbol:report.symbol,evidence:report.evidence,optimization:report.optimization,...(report.allocation?{allocation:report.allocation}:{})};
       }else result=report;
     }
   } else if(["native-machine","native-emit-x86","native-emit-thumb"].includes(command)&&args.length>=1){

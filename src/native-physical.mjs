@@ -5,9 +5,11 @@ import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {mps2An385} from "./native-machine-memory.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {machineWord} from "./native-machine-values.mjs";
-import {indexedPhysicalAddress,addressBounds,addressKey,addressDependencies,evaluateAddress,physicalCellExtent,physicalAddressCell} from "./native-physical-address.mjs";
+import {indexedPhysicalAddress,addressBounds,addressKey,addressDependencies,evaluateAddress,physicalCellExtent,physicalAddressCell,relocatePhysicalAddress,verifyPhysicalObjectLayout} from "./native-physical-address.mjs";
+import {planStorageLifetimes,verifyStorageLifetimes} from "./native-storage-lifetime.mjs";
 export const physicalSchema="gs-code/native-physical-v1";
 export const indexedPhysicalSchema="gs-code/native-physical-v2";
+export const allocatedPhysicalSchema="gs-code/native-physical-v3";
 const models=new WeakMap(),word=machineWord(32);
 const fail=reason=>{throw new Error("GS physical: "+reason);};
 const identifier=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
@@ -16,12 +18,17 @@ const array=x=>{if(!Array.isArray(x))fail("expected physical array");return x;};
 const variable=name=>({op:"var",type:"int",name});
 const freeze=x=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 
-export function compileNativePhysical(input,{memory=mps2An385.memory}={}){
-  if(models.has(input)){if(models.get(input)!==memory)fail("physical memory map differs");return input;}
+export function compileNativePhysical(input,{memory=mps2An385.memory,placement}={}){
+  if(models.has(input)){
+    if(models.get(input)!==memory)fail("physical memory map differs");
+    if(placement!==undefined&&input.allocation?.mode!==placement)fail("physical placement differs");
+    return input;
+  }
   if(typeof input==="string")input=input.trimStart().startsWith("{")?JSON.parse(input):parseNativePhysicalSource(input);
-  shape(input,["schema","name","parameters","cells","steps","result"]);
-  const indexed=input.schema===indexedPhysicalSchema;
-  if(![physicalSchema,indexedPhysicalSchema].includes(input.schema)||!identifier(input.name))fail("invalid physical program");
+  const allocated=input?.schema===allocatedPhysicalSchema,indexed=allocated||input?.schema===indexedPhysicalSchema;
+  shape(input,["schema","name","parameters","cells","steps","result",...(allocated?["arena","locals"]:[])]);
+  if(![physicalSchema,indexedPhysicalSchema,allocatedPhysicalSchema].includes(input.schema)||!identifier(input.name))fail("invalid physical program");
+  if(placement!==undefined&&(!allocated||!["reuse","separate"].includes(placement)))fail("invalid placement mode");
   const parameterNames=[],parameterLimits=[],bindings=new Map(),types=new Map();
   function bind(name,id){if(!identifier(name)||bindings.has(name))fail("invalid or duplicate binding "+name);bindings.set(name,id);types.set(name,"int");}
   for(const raw of array(input.parameters)){
@@ -49,6 +56,24 @@ export function compileNativePhysical(input,{memory=mps2An385.memory}={}){
     if(previous&&previous.mode!==c.mode)fail("physical aliases disagree about ownership");
     cells.set(key,descriptor);aliases.set(c.name,descriptor);
   }
+  const objects=[],localAliases=new Map();let arena;
+  if(allocated){
+    shape(input.arena,["address","count"]);
+    const {address,count}=input.arena,bytes=count*4;
+    if(!Number.isSafeInteger(address)||address<0||address%4||!Number.isSafeInteger(count)||count<1||
+       !Number.isSafeInteger(bytes)||address+bytes>4294967296)fail("invalid local arena");
+    const region=memory.range(address,bytes,"r",4);
+    if(region.kind!=="ram"||region.permissions.includes("x"))fail("local arena needs nonexecutable RAM");
+    memory.range(address,bytes,"w",4);
+    for(const c of cells.values())if(address<c.address+physicalCellExtent(c)&&c.address<address+bytes)fail("local arena overlaps external memory");
+    arena={address,count,region:region.name,kind:region.kind};
+    for(const l of array(input.locals)){
+      shape(l,["name","count"]);
+      if(!identifier(l.name)||aliases.has(l.name)||localAliases.has(l.name)||!Number.isSafeInteger(l.count)||l.count<1||l.count>1073741824)
+        fail("invalid local object");
+      localAliases.set(l.name,{count:l.count,initialized:new Map()});
+    }
+  }
   function expression(raw){
     const checked=validateNativeExpression(raw,types,"int");
     if(!isNativeArithmeticRegion(checked))fail("physical word arithmetic currently uses total integer ring operators");
@@ -64,10 +89,23 @@ export function compileNativePhysical(input,{memory=mps2An385.memory}={}){
   for(const s of array(input.steps)){
     if(s?.op==="load"||s?.op==="store"){
       shape(s,s.op==="load"?["op","cell","bind"]:["op","cell","value"],indexed?["index"]:[]);
-      const c=aliases.get(s.cell);if(!c)fail("unknown physical cell "+s.cell);
+      const local=localAliases.get(s.cell),c=local??aliases.get(s.cell);if(!c)fail("unknown physical cell "+s.cell);
       const count=c.count??1,mode=s.op==="load"?"r":"w";
       if(!Object.hasOwn(s,"index")&&count!==1)fail("array access requires an index");
-      const address=Object.hasOwn(s,"index")?indexedPhysicalAddress(c.address,count,expression(s.index),parameters,parameterLimits):c.address;
+      const base=local?0:c.address;
+      const address=Object.hasOwn(s,"index")?indexedPhysicalAddress(base,count,expression(s.index),parameters,parameterLimits):base;
+      if(local){
+        if(local.id===undefined){local.id="o"+objects.length;local.start=steps.length;objects.push(local);}
+        local.end=steps.length+1;
+        if(s.op==="load"){
+          if(!local.initialized.has(addressKey(address)))fail("local read has no definite initialization: "+s.cell);
+          const id="v"+steps.length;bind(s.bind,id);steps.push({op:"load",object:local.id,address,bind:id});
+        }else{
+          steps.push({op:"store",object:local.id,address,value:expression(s.value)});
+          local.initialized.set(addressKey(address),address);
+        }
+        continue;
+      }
       const [lo,hi]=addressBounds(address);
       // The full inferred span stays within the declared mapping. Device
       // arrays are not inferred from adjacent addresses or registers.
@@ -94,21 +132,43 @@ export function compileNativePhysical(input,{memory=mps2An385.memory}={}){
     }else physicalCells.push({...c});
   }
   const memoryHash=hashObject({addressBits:memory.addressBits,regions:memory.regions,registers:memory.registers});
-  const semantics={schema:input.schema,width:32,memoryHash,parameters,...(indexed?{parameterLimits}:{}),cells:physicalCells,steps,result};
+  // Identity is based on object-relative effects. Concrete storage
+  // offsets and allocator strategy are a separate verified refinement.
+  const logicalObjects=objects.map(o=>({id:o.id,bytes:o.count*4,start:o.start,end:o.end}));
+  const semantics={schema:input.schema,width:32,memoryHash,parameters,...(indexed?{parameterLimits}:{}),cells:physicalCells,steps,result,
+    ...(allocated?{arena,objects:logicalObjects}:{})};
   const hashes=new Map();
   function expressionHash(e){
     if(!hashes.has(e))hashes.set(e,hashObject(e.op==="literal"?[e.op,e.type,e.value]:e.op==="var"?[e.op,e.type,e.name]:[e.op,e.type,e.args.map(expressionHash)]));
     return hashes.get(e);
   }
   const identity={...semantics,result:expressionHash(result),steps:steps.map(s=>s.value?{...s,value:expressionHash(s.value)}:s)};
-  const model=freeze({...semantics,name:input.name,parameterNames:[...parameterNames],semanticHash:hashObject(identity)});
+  const semanticHash=hashObject(identity);
+  let concrete=semantics;
+  if(allocated){
+    const mode=placement??"reuse",plan=planStorageLifetimes(logicalObjects,{capacity:arena.count*4,reuse:mode==="reuse"});
+    const certificate=verifyStorageLifetimes(logicalObjects,plan.placements,{capacity:arena.count*4});
+    const offsets=new Map(plan.placements.map(p=>[p.id,p.offset]));
+    const mapped=steps.map(s=>{
+      if(!s.object)return s;
+      const {object,...rest}=s;
+      return {...rest,address:relocatePhysicalAddress(s.address,arena.address+offsets.get(object),parameterLimits)};
+    });
+    // The whole caller-owned arena is private; only actual accesses
+    // survive into the machine graph. Final contents are not observations.
+    const mappedCells=[...physicalCells,...(certificate.requiredBytes?[{address:arena.address,count:certificate.requiredBytes/4,mode:"scratch",region:arena.region,kind:arena.kind}]:[])].sort((a,b)=>a.address-b.address);
+    concrete={...semantics,cells:mappedCells,steps:mapped,logicalSteps:steps,
+      allocation:{mode,strategy:plan.strategy,placements:plan.placements,evidence:certificate}};
+    concrete.allocation.evidence=verifyPhysicalObjectLayout(concrete);
+  }
+  const model=freeze({...concrete,name:input.name,parameterNames:[...parameterNames],semanticHash});
   models.set(model,memory);return model;
 }
 // Explicit value dependencies, per-address memory versions and one
 // observable effect chain are derived from the canonical typed graph.
-export function describeNativePhysical(input,{memory=mps2An385.memory}={}){
-  const model=compileNativePhysical(input,{memory}),indexed=model.schema===indexedPhysicalSchema,
-    versions=new Map(model.cells.filter(c=>c.mode==="exclusive").map(c=>[c.address,"m"+c.address])),nodes=[];
+export function describeNativePhysical(input,{memory=mps2An385.memory,placement}={}){
+  const model=compileNativePhysical(input,{memory,placement}),indexed=Boolean(model.parameterLimits),
+    versions=new Map(model.cells.filter(c=>c.mode!=="observable").map(c=>[c.address,"m"+c.address])),nodes=[];
   let external="entry";
   for(let index=0;index<model.steps.length;index++){
     const s=model.steps[index],id="s"+index,node={id,op:s.op,...(s.bind?{bind:s.bind}:{}),
@@ -117,7 +177,8 @@ export function describeNativePhysical(input,{memory=mps2An385.memory}={}){
       node.address=s.address;
       const cell=physicalAddressCell(model,s.address);
       if(indexed){node.addressKey=addressKey(s.address);node.addressDependencies=addressDependencies(s.address,model.parameters);node.addressBounds=addressBounds(s.address);}
-      if(cell.mode==="exclusive"){
+      if(cell.mode!=="observable"){
+        if(model.logicalSteps?.[index]?.object)node.object=model.logicalSteps[index].object;
         node.memoryIn=versions.get(cell.address);
         if(s.op==="store"){node.memoryOut=id;versions.set(cell.address,id);}
       }else{node.observableIn=external;node.observableOut=id;external=id;}
@@ -126,7 +187,8 @@ export function describeNativePhysical(input,{memory=mps2An385.memory}={}){
   }
   return {schema:"gs-code/physical-effect-graph-v1",name:model.name,semanticHash:model.semanticHash,memoryHash:model.memoryHash,width:32,
     parameters:model.parameterNames.map((name,i)=>({name,id:model.parameters[i],...(indexed?{limit:model.parameterLimits[i]}:{})})),cells:model.cells,nodes,
-    resultDependencies:[...physicalDependencies(model.result)].sort(),finalMemory:Object.fromEntries(versions),observableTail:external};
+    resultDependencies:[...physicalDependencies(model.result)].sort(),finalMemory:Object.fromEntries([...versions].filter(([address])=>physicalAddressCell(model,address).mode==="exclusive")),observableTail:external,
+    ...(model.allocation?{objects:model.objects,arena:model.arena,allocation:model.allocation}:{})};
 }
 export function physicalMemory(model){const memory=models.get(model);if(!memory)fail("expected canonical physical model");return memory;}
 export function physicalWord(value){
@@ -166,7 +228,7 @@ export function createPhysicalState(model,initial,readObservable){
     memory.access(address,4,op==="load"?"r":"w");
     if(op==="store"&&memory.regions.find(r=>r.name===cell.region).permissions.includes("x"))fail("self-modifying physical access");
     if(op==="load")loads++;else stores++;
-    if(cell.mode==="exclusive"){
+    if(cell.mode!=="observable"){
       if(op==="load"){if(!state.has(address))fail("missing initial word");return state.get(address);}
       state.set(address,value);
     }else if(op==="load"){
@@ -174,7 +236,7 @@ export function createPhysicalState(model,initial,readObservable){
     }else trace.push({op,address,value});
   };
   return {load:address=>access("load",address),store:(address,value)=>access("store",address,value),
-    snapshot:()=>({state:new Map(state),trace:trace.slice(),loads,stores})};
+    snapshot:()=>({state:new Map([...state].filter(([a])=>physicalAddressCell(model,a).mode==="exclusive")),trace:trace.slice(),loads,stores})};
 }
 export function executePhysical(model,steps,{parameters,initial,readObservable,algebra,physical=createPhysicalState(model,initial,readObservable),resolveAddress=address=>evaluateAddress(address,parameters)}){
   const env=new Map(model.parameters.map((p,i)=>[p,parameters[i]]));
@@ -187,10 +249,10 @@ export function executePhysical(model,steps,{parameters,initial,readObservable,a
   }
   return {result:expression(model.result),...physical.snapshot()};
 }
-export function runNativePhysical(input,args,{initial={},reads=[],memory=mps2An385.memory}={}){
-  const model=compileNativePhysical(input,{memory}),parameters=physicalArguments(model,args);
+export function runNativePhysical(input,args,{initial={},reads=[],memory=mps2An385.memory,placement}={}){
+  const model=compileNativePhysical(input,{memory,placement}),parameters=physicalArguments(model,args);
   let state;
-  if(model.schema===indexedPhysicalSchema){
+  if(model.parameterLimits){
     // Sparse concrete initial memory: only words actually read before a
     // write need values. The symbolic proof still covers the entire array.
     state=new Map(Object.entries(initial).map(([key,value])=>{

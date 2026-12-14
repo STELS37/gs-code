@@ -1,7 +1,7 @@
 // Translation validation compares the complete symbolic observation:
 // returned word, final exclusive RAM, and ordered observable reads/writes.
 import {machinePolynomial,polynomialIdentity} from "./native-machine-domain.mjs";
-import {executePhysical,createPhysicalState,indexedPhysicalSchema} from "./native-physical.mjs";
+import {executePhysical,createPhysicalState} from "./native-physical.mjs";
 import {createIndexedPhysicalProofState,verifyIndexedPhysicalObservation} from "./native-physical-array-proof.mjs";
 const variable=name=>({op:"var",name}),literal=value=>({op:"literal",value}),
   operator=name=>(...args)=>({op:name,args});
@@ -13,17 +13,17 @@ export function physicalSymbols(model){
   return {parameters,initial,readObservable,algebra};
 }
 export function symbolicPhysicalState(model){
-  if(model.schema===indexedPhysicalSchema)return createIndexedPhysicalProofState(model);
+  if(model.parameterLimits)return createIndexedPhysicalProofState(model);
   const s=physicalSymbols(model);return createPhysicalState(model,s.initial,s.readObservable);
 }
 function symbolicExecution(model,steps){
   const symbols=physicalSymbols(model);
-  return executePhysical(model,steps,model.schema===indexedPhysicalSchema?
+  return executePhysical(model,steps,model.parameterLimits?
     {...symbols,physical:createIndexedPhysicalProofState(model),resolveAddress:address=>address}:symbols);
 }
 export function verifyPhysicalObservation(model,actual){
   const expected=symbolicExecution(model,model.steps);
-  if(model.schema===indexedPhysicalSchema)return verifyIndexedPhysicalObservation(model,expected,actual);
+  if(model.parameterLimits)return verifyIndexedPhysicalObservation(model,expected,actual);
   const mismatch=reason=>{throw new Error("GS physical refinement differs: "+reason);};
   if(actual.trace.length!==expected.trace.length||actual.trace.some((e,i)=>e.op!==expected.trace[i].op||e.address!==expected.trace[i].address))
     mismatch("ordered observable trace");

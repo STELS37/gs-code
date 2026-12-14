@@ -268,14 +268,21 @@ export function parseNativeStateSource(source,{withViews=false}={}){
 // remain unchanged. Load bindings and lets are immutable SSA values.
 export function parseNativePhysicalSource(source){
   const {peek,take,match,need,ident,expr}=nativeParser(source);
-  const cells=[],steps=[],env=new Map();let indexed=false;
+  const cells=[],locals=[],steps=[],env=new Map();let indexed=false,arena;
   const natural=()=>{const token=take();if(!/^\d+$/.test(token.s))fail("expected natural number",token.pos);return Number(token.s);};
-  while(match("cell")){
-    const name=ident(true);need(":");const mode=ident(true);need("=");
-    const token=take(),address=/^\d+$/.test(token.s)?Number(token.s):token.s;
-    const cell={name,mode,address};
-    if(match("count")){cell.count=natural();indexed=true;}
-    need(";");cells.push(cell);
+  for(;;){
+    if(match("cell")){
+      const name=ident(true);need(":");const mode=ident(true);need("=");
+      const token=take(),address=/^\d+$/.test(token.s)?Number(token.s):token.s;
+      const cell={name,mode,address};
+      if(match("count")){cell.count=natural();indexed=true;}
+      need(";");cells.push(cell);
+    }else if(match("arena")){
+      if(arena)fail("duplicate physical arena");
+      need("=");const address=natural();need("count");const count=natural();need(";");arena={address,count};
+    }else if(match("local")){
+      const name=ident(true);need("count");const count=natural();need(";");locals.push({name,count});
+    }else break;
   }
   need("physical");const name=ident(true);need("(");const parameters=[];
   if(peek()!==")")do{
@@ -301,6 +308,7 @@ export function parseNativePhysicalSource(source){
     }else fail("expected physical load, let, store or return");
   }
   need("return");const result=expr(env);need(";");need("");
+  if(arena||locals.length)return {schema:"gs-code/native-physical-v3",name,parameters,cells,arena,locals,steps,result};
   return {schema:indexed?"gs-code/native-physical-v2":"gs-code/native-physical-v1",name,parameters,cells,steps,result};
 }
 // Declarative relations use the same typed expression frontend. Discover

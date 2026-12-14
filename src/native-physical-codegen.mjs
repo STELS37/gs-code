@@ -1,7 +1,7 @@
 // Target extraction from the physical SSA graph. Hardware-specific encoders
 // share the same graph, liveness allocator and semantic effect checker.
 import {createHash} from "node:crypto";
-import {compileNativePhysical,indexedPhysicalSchema} from "./native-physical.mjs";
+import {compileNativePhysical} from "./native-physical.mjs";
 import {addressExpression,physicalCellExtent} from "./native-physical-address.mjs";
 import {planNativePhysical} from "./native-physical-opt.mjs";
 import {verifyPhysicalObservation,symbolicPhysicalState} from "./native-physical-proof.mjs";
@@ -128,20 +128,20 @@ function physicalTarget(model,memory,target){
   if(model.parameters.length>abi.arguments.length)unsupported("physical ABI needs up to "+abi.arguments.length+" register arguments");
   return abi;
 }
-export function verifyNativePhysicalCode(input,bytes,{memory=mps2An385.memory,target=defaultTarget}={}){
-  const model=compileNativePhysical(input,{memory});
+export function verifyNativePhysicalCode(input,bytes,{memory=mps2An385.memory,target=defaultTarget,placement}={}){
+  const model=compileNativePhysical(input,{memory,placement});
   physicalTarget(model,memory,target);
   const physical=symbolicPhysicalState(model),fn={parameters:model.parameters.map(name=>({name}))};
   const decoded=target==="armv7m-thumb"?decodeThumb(bytes,fn,{physical}):target==="riscv32-ilp32"?decodeRiscv(bytes,fn,{physical}):decodeNativeMachine(bytes,fn,32,"unsigned",{physical});
   const observation=verifyPhysicalObservation(model,{result:decoded.root,...physical.snapshot()});
   return {...observation,target,codeHash:sha(bytes),bytes:bytes.length,instructions:decoded.instructions,
     stackBytes:decoded.stackBytes,stackReads:decoded.stackReads,stackWrites:decoded.stackWrites,
-    abi:(target==="armv7m-thumb"?"AAPCS32":target==="riscv32-ilp32"?"RV32IM ILP32 uint32 arguments/result":"SysV AMD64 uint32 arguments/result")+"; exclusive cells and private frame disjoint from code and externally mutable memory"+(model.schema===indexedPhysicalSchema?"; index arguments satisfy parameterLimits (exclusive upper bounds)":""),
-    ...(model.schema===indexedPhysicalSchema?{admission:{parameterLimits:model.parameterLimits,addressWidth:32}}:{}),
-    scope:"Actual "+target+" bytes, modular word values, final exclusive words and ordered observable instruction trace; assumes declared mappings, appropriate device memory ordering, valid aligned private stack if used, and exclusive ownership."};
+    abi:(target==="armv7m-thumb"?"AAPCS32":target==="riscv32-ilp32"?"RV32IM ILP32 uint32 arguments/result":"SysV AMD64 uint32 arguments/result")+"; exclusive cells and private frame disjoint from code and externally mutable memory"+(Boolean(model.parameterLimits)?"; index arguments satisfy parameterLimits (exclusive upper bounds)":""),
+    ...(Boolean(model.parameterLimits)?{admission:{parameterLimits:model.parameterLimits,addressWidth:32}}:{}),
+    scope:"Actual "+target+" bytes, modular word values, final exclusive words and ordered observable instruction trace; assumes declared mappings, appropriate device memory ordering, valid aligned private stack if used, and exclusive ownership."+(model.allocation?" The caller-owned local arena has no observable final contents; its object placement is independently checked.":"")};
 }
-export function compileNativePhysicalCode(input,{memory=mps2An385.memory,optimize=true,target=defaultTarget}={}){
-  const model=compileNativePhysical(input,{memory});
+export function compileNativePhysicalCode(input,{memory=mps2An385.memory,optimize=true,target=defaultTarget,placement}={}){
+  const model=compileNativePhysical(input,{memory,placement});
   physicalTarget(model,memory,target);
   const baseline=planNativePhysical(model,{optimize:false}),optimized=optimize?planNativePhysical(model):baseline;
   const candidates=[],rejected=[],seen=new Set();
@@ -164,6 +164,7 @@ export function compileNativePhysicalCode(input,{memory=mps2An385.memory,optimiz
   const symbol="gs_physical_"+model.name,hex=Buffer.from(selected.bytes).toString("hex"),
     assembly=machineAssembly(target,symbol,selected.bytes);
   return {schema:"gs-code/native-physical-code-v1",target,symbol,hex,assembly,evidence:selected.evidence,
+    ...(model.allocation?{allocation:model.allocation}:{}),
     optimization:{forwardedLoads:plan.forwardedLoads,deadStores:plan.deadStores,unusedLoads:plan.unusedLoads,deadValues:plan.deadValues,
       physicalLoads:selected.physicalLoads,physicalStores:selected.physicalStores,peakRegisters:selected.peakRegisters,
       stackBytes:selected.stackBytes,stackReads:selected.stackReads,stackWrites:selected.stackWrites,
@@ -173,8 +174,8 @@ export function compileNativePhysicalCode(input,{memory=mps2An385.memory,optimiz
 }
 // At a concrete board call site, establish the private-stack obligation
 // and code residency against the same declared physical memory.
-export function checkNativePhysicalPlacement(input,report,{codeBase,stackTop,memory=mps2An385.memory,target=report.target??report.evidence?.target??defaultTarget}){
-  const model=compileNativePhysical(input,{memory}),raw=Buffer.from(report.hex,"hex"),abi=physicalTarget(model,memory,target),
+export function checkNativePhysicalPlacement(input,report,{codeBase,stackTop,memory=mps2An385.memory,target=report.target??report.evidence?.target??defaultTarget,placement=report.allocation?.mode}){
+  const model=compileNativePhysical(input,{memory,placement}),raw=Buffer.from(report.hex,"hex"),abi=physicalTarget(model,memory,target),
     evidence=verifyNativePhysicalCode(model,raw,{memory,target});
   if(report.evidence?.codeHash!==evidence.codeHash)throw new Error("Physical code hash differs");
   memory.range(codeBase,raw.length,"x",abi.codeAlignment);
@@ -195,5 +196,5 @@ export function checkNativePhysicalPlacement(input,report,{codeBase,stackTop,mem
     if(overlap(bottom,evidence.stackBytes,codeBase,raw.length)||model.cells.some(c=>overlap(c.address,physicalCellExtent(c),bottom,evidence.stackBytes)))
       throw new Error("Physical stack aliases code or declared word");
   }
-  return {target,codeBase,codeBytes:raw.length,stackTop,stackBytes:evidence.stackBytes,semanticHash:model.semanticHash,codeHash:evidence.codeHash};
+  return {target,codeBase,codeBytes:raw.length,stackTop,stackBytes:evidence.stackBytes,semanticHash:model.semanticHash,codeHash:evidence.codeHash,...(model.allocation?{allocation:evidence.allocation}:{})};
 }

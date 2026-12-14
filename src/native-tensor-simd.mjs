@@ -3,6 +3,7 @@
 // Each lane is an independent output column. The k reduction order is
 // unchanged, with separate f32 mul/add and no relaxed SIMD or FMA.
 import {createHash} from "node:crypto";
+import {createStorageArena} from "./native-storage-lifetime.mjs";
 const page=65536;
 const uleb=n=>{
   if(!Number.isSafeInteger(n)||n<0)throw new Error("Invalid unsigned WASM integer");
@@ -97,34 +98,7 @@ export function nativeTensorSimdCapability(){
 // A reusable static layout. All buffers and scratch are addressed in one
 // fixed memory; no memory.grow can detach a live typed-array view.
 export function createTensorArenaAllocator(){
-  const free=[];let high=0;
-  const aligned=n=>Math.ceil(n/16)*16;
-  function allocate(bytes){
-    if(!Number.isSafeInteger(bytes)||bytes<=0)throw new Error("Invalid tensor arena allocation");
-    const length=aligned(bytes);
-    let best=-1;
-    for(let i=0;i<free.length;i++)if(free[i].length>=length&&(best<0||free[i].length<free[best].length))best=i;
-    if(best>=0){
-      const slot=free[best],offset=slot.offset;
-      slot.offset+=length;slot.length-=length;if(!slot.length)free.splice(best,1);
-      return offset;
-    }
-    const offset=high;high+=length;
-    if(high>2**32)throw new Error("Tensor arena exceeds wasm32 address space");
-    return offset;
-  }
-  function release(offset,bytes){
-    const length=aligned(bytes);
-    let i=0;while(i<free.length&&free[i].offset<offset)i++;
-    free.splice(i,0,{offset,length});
-    if(i&&free[i-1].offset+free[i-1].length===free[i].offset){
-      free[i-1].length+=free[i].length;free.splice(i,1);i--;
-    }
-    if(i+1<free.length&&free[i].offset+free[i].length===free[i+1].offset){
-      free[i].length+=free[i+1].length;free.splice(i+1,1);
-    }
-  }
-  return {allocate,release,get byteLength(){return high;}};
+  return createStorageArena({alignment:16,capacity:2**32});
 }
 export function createNativeTensorSimdArena(bytes){
   if(!Number.isSafeInteger(bytes)||bytes<0||bytes>2**32)throw new Error("Invalid wasm32 tensor arena size");

@@ -12,7 +12,7 @@ const routes=[
     {tool:"gs_native_export",purpose:"Reuse canonical IR, executable code or available proof evidence"}
   ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
   {id:"physical",goal:"Synthesize and verify machine code with physical memory and observable device effects",start:["--native-physical","examples/native-physical.gs"],workflow:[
-    {tool:"gs_physical_describe",purpose:"Discover canonical physical words, bounded index domains, address provenance, SSA dependencies and ordered observable effects"},
+    {tool:"gs_physical_describe",purpose:"Discover canonical physical words, bounded index domains, object lifetimes, verified storage placement, SSA dependencies and ordered observable effects"},
     {tool:"gs_physical_compile",purpose:"Compare verified memory and register allocation candidates for the discovered machine targets"},
     {tool:"gs_physical_check",purpose:"Verify actual executable bytes independently of the emitter"},
     {tool:"gs_physical_run",purpose:"Evaluate exact word and effect semantics against explicit initial words and observable input values"}
@@ -74,6 +74,7 @@ const portability={
   programFormats:["gs-code/native-v0","gs-code/native-v1","gs-code/native-program-dag-v1"],
   physicalModelFormat:"gs-code/native-physical-v1",
   indexedPhysicalModelFormat:"gs-code/native-physical-v2",
+  allocatedPhysicalModelFormat:"gs-code/native-physical-v3",
   tensorModelFormat:"gs-code/native-tensor-v1",
   tensorWeightFormat:"gs-code/native-packed-weights-v1",
   tensorDecoderFormat:"gs-code/native-tensor-decoder-v1",
