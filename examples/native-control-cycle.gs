@@ -6,7 +6,7 @@ fn cycle_even(n:int,c:int)->int requires n>=-10 && n<=1000 && c>=-1000 && c<=100
   ints_get(iterate(cycle_alt_step,2*n,ints(1,0),c),1,0);
 fn cycle_odd(n:int,c:int)->int requires n>=-10 && n<=1000 && c>=-1000 && c<=1000 =
   ints_get(iterate(cycle_alt_step,2*n+1,ints(1,0),c),1,0);
-fn cycle_arbitrary(n:int)->int requires n>=0 && n<=1000 =
+fn cycle_arbitrary(n:int)->int requires n>=-10 && n<=1000 =
   ints_get(iterate(cycle_alt_step,n,ints(1,0),1),1,0);
 fn cycle_clock_step(s:ints,i:int,c:int)->ints =
   ints(-ints_get(s,0,1),ints_get(s,1,0)+(ints_get(s,0,1)<0?c*i*i:i+c));
@@ -37,3 +37,25 @@ fn cycle_pulse(n:int,s:ints,c:int)->ints=iterate(cycle_pulse_step,n,s,c);
 fn cycle_reset_step(s:ints,i:int)->ints =
   ints(-ints_get(s,0,1),ints_get(s,0,1)<0?0:ints_get(s,1,0)*ints_get(s,1,0)+1);
 fn cycle_reset(n:int,s:ints)->ints=iterate(cycle_reset_step,n,s);
+
+// Arbitrary residues, including a polynomial count over two inputs.
+fn cycle_any_three(n:int)->int requires n>=-10 && n<=1000 =
+  ints_get(iterate(cycle_rot_step,n,ints(0,1,2,0)),3,0);
+fn cycle_four_step(s:ints,i:int)->ints =
+  ints(-ints_get(s,1,0),ints_get(s,0,0),ints_get(s,2,0)+(ints_get(s,0,0)<0?1:4));
+fn cycle_any_four(n:int)->int requires n>=-10 && n<=1000 =
+  ints_get(iterate(cycle_four_step,n,ints(1,0,0)),2,0);
+fn cycle_six_step(s:ints,i:int)->ints =
+  ints(-ints_get(s,1,0),ints_get(s,0,0)+ints_get(s,1,0),ints_get(s,2,0)+(ints_get(s,0,0)<0?1:4));
+fn cycle_any_six(n:int)->int requires n>=-10 && n<=1000 =
+  ints_get(iterate(cycle_six_step,n,ints(-1,0,0)),2,0);
+fn cycle_dynamic_entry(n:int,x:int,c:int)->int requires n>=-10 && n<=1000 && c>=-1000 && c<=1000 =
+  ints_get(iterate(cycle_alt_step,n,ints(x,0),c),1,0);
+fn cycle_polynomial(n:int,k:int)->int requires n>=-20 && n<=20 && k>=-20 && k<=20 =
+  ints_get(iterate(cycle_rot_step,n*n+k*k,ints(0,1,2,0)),3,0);
+fn cycle_signed_residue(x:int)->int =
+  ints_get(iterate(cycle_rot_step,x*x,ints(0,1,2,0)),0,0);
+fn cycle_full_abi(n:int,x:int,y:int,z:int)->int requires n>=-10 && n<=1000 && x>=-100 && x<=100 && y>=-100 && y<=100 && z>=-100 && z<=100 =
+  ints_get(iterate(cycle_rot_step,n,ints(0,1,2,x+y+z)),3,0);
+fn cycle_any_clock(n:int)->int requires n>=-10 && n<=100 =
+  ints_get(iterate(cycle_clock_step,n,ints(1,0),3),1,0);

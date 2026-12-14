@@ -1,14 +1,14 @@
 // A canonical ordered decision DAG over pure integer expressions. Arithmetic
 // leaves use the existing exact polynomial kernel, including cancellation.
 // Decisions compare original signed ABI inputs, never truncated intermediates.
-import {machinePolynomial,polynomialIdentity,machineResultRange,machineDomain,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
+import {machineTarget,machinePolynomial,polynomialIdentity,machineResultRange,machineDomain,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 const fail=reason=>{throw new MachineLoweringUnsupported("Machine control: "+reason);};
 const operation=(op,args,type="int")=>({op,type,args});
 const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
 const floor=(n,d)=>{const q=n/d;return n<0n&&n%d!==0n?q-1n:q;};
 const ceil=(n,d)=>-floor(-n,d);
-const compareKey=g=>[g.op,g.left,g.right.kind==="parameter"?"p"+g.right.index:"c"+g.right.value].join(":");
+const compareKey=g=>[g.op,g.left,g.right.kind==="parameter"?"p"+g.right.index:g.op==="residue"?"m"+g.right.modulus+"r"+g.right.value:"c"+g.right.value].join(":");
 const withSide=(n,g,yes)=>n.kind==="branch"&&n.guard.key===g.key?(yes?n.yes:n.no):n;
 function copyDomain(domain){return {box:new Map(domain.box),extracted:domain.extracted};}
 function hull(a,b){
@@ -16,6 +16,16 @@ function hull(a,b){
   return {box:new Map([...a.box].map(([n,[lo,hi]])=>{const [l,h]=b.box.get(n);return [n,[min(lo,l),max(hi,h)]];})),extracted:a.extracted};
 }
 function refine(fn,domain,g,truth){
+  if(g.op==="residue"){
+    const name=fn.parameters[g.left].name,[lo,hi]=domain.box.get(name),
+      p=BigInt(g.right.modulus),r=BigInt(g.right.value),mod=x=>(x%p+p)%p;
+    let l=lo,h=hi;
+    if(truth){l+=mod(r-l);h-=mod(h-r);}
+    else{if(mod(l)===r)l++;if(mod(h)===r)h--;}
+    if(l>h)return;
+    const out=copyDomain(domain);out.box.set(name,[l,h]);return out;
+  }
+
   const a=fn.parameters[g.left].name,b=g.right.kind==="parameter"?fn.parameters[g.right.index].name:undefined,
     x=domain.box.get(a),y=b?domain.box.get(b):[BigInt(g.right.value),BigInt(g.right.value)];
   let l=x[0],h=x[1],m=y[0],n=y[1];
@@ -162,7 +172,15 @@ export function machineControlPlan(fn,target){
     if(memo.has(e))return memo.get(e);
     tick();
     let result;
-    if(discovered.has(e))result=discovered.get(e);
+    if(e.op==="residue_eq"){
+      const [v,p,r]=e.args;
+      const i=fn.parameters.findIndex(a=>v.op==="var"&&a.name===v.name);
+      if(i<0||p.op!=="literal"||r.op!=="literal")fail("residue needs a direct input and constant class");
+      const modulus=BigInt(p.value),residue=BigInt(r.value);
+      if(modulus<2n||modulus>=(1n<<BigInt(machineTarget(target).abiWidth))||
+        residue<0n||residue>=modulus||modulus%2n===0n&&(modulus&(modulus-1n))!==0n)fail("invalid residue class");
+      result=atom("residue",i,{kind:"residue",modulus:String(modulus),value:String(residue)});
+    }else if(discovered.has(e))result=discovered.get(e);
     else if(e.type==="int"&&isNativeArithmeticRegion(e))result=leaf(e);
     else if(e.op==="literal"&&e.type==="bool")result=e.value?yes:no;
     else if(e.op==="if"){

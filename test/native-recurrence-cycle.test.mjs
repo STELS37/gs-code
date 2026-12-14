@@ -11,6 +11,7 @@ import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {compileNativeFirmware} from "../src/native-machine-firmware.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
+import {machineResidueClass} from "../src/native-machine-quotient.mjs";
 
 const source=readFileSync(new URL("../examples/native-control-cycle.gs",import.meta.url),"utf8"),program=compileNative(source);
 const load=async m=>(await import("data:text/javascript,"+encodeURIComponent(m.source))).nativeFunctions;
@@ -22,7 +23,25 @@ const T=n=>n*(n-1n)/2n,S2=n=>n*(n-1n)*(2n*n-1n)/6n;
 const max0=n=>n>0n?n:0n;
 const altSum=n=>3n*(n/2n)+2n*(n%2n);
 const clockSum=(n,start,k)=>n*(start+k)+2n*T(n)+k*(n*(start+1n)**2n+4n*(start+1n)*T(n)+4n*S2(n));
-const names=["cycle_even","cycle_odd","cycle_clock_projection","cycle_rot_projection"];
+const names=["cycle_even","cycle_odd","cycle_clock_projection","cycle_rot_projection","cycle_arbitrary","cycle_any_three",
+  "cycle_any_four","cycle_any_six","cycle_dynamic_entry","cycle_polynomial","cycle_signed_residue","cycle_full_abi","cycle_any_clock"];
+const rotSum=n=>9n*(n/3n)+[0n,1n,5n][Number(n%3n)];
+function reference(name,values){
+  const [n,c=0n,y=0n,z=0n]=values,k=max0(n);
+  if(name==="cycle_arbitrary")return altSum(k);
+  if(name==="cycle_any_three")return rotSum(k);
+  if(name==="cycle_any_four"||name==="cycle_any_six"){
+    let x=name==="cycle_any_four"?1n:-1n,y=0n,a=0n;
+    for(let i=0n;i<k;i++){a+=x<0n?1n:4n;[x,y]=[-y,name==="cycle_any_four"?x:x+y];}
+    return a;
+  }
+  if(name==="cycle_dynamic_entry")return c===0n?2n*k*y:(3n*(k/2n)+(k%2n)*(c<0n?1n:2n))*y;
+  if(name==="cycle_polynomial")return rotSum(n*n+c*c);
+  if(name==="cycle_signed_residue")return n*n%3n;
+  if(name==="cycle_full_abi")return rotSum(k)+c+y+z;
+  if(name==="cycle_any_clock"){const b=k/2n;return clockSum(b,0n,3n)+(k%2n)*(2n*b+3n);}
+  return expected(name,n,c);
+}
 function expected(name,n,c=0n){
   switch(name){
     case "cycle_even":return 3n*max0(n)*c;
@@ -32,16 +51,41 @@ function expected(name,n,c=0n){
     default:throw Error(name);
   }
 }
-function samples(name){
+function samples(name,width=32){
   let seed=0x16ad13n;
-  const rnd=m=>BigInt.asUintN(32,seed=seed*1664525n+1013904223n)%m;
-  const limit=name==="cycle_clock_projection"?50n:1000n;
+  const rnd=m=>BigInt.asUintN(64,seed=seed*6364136223846793005n+1442695040888963407n)%m;
+  const limit=name==="cycle_clock_projection"?50n:name==="cycle_any_clock"?100n:name==="cycle_polynomial"?20n:1000n;
   return Array.from({length:64},(_,j)=>{
     const n=j===0?-10n:j===1?-1n:j===2?0n:j===3?1n:j===4?limit:rnd(limit+11n)-10n,
-      c=j===0?-1000n:j===1?1000n:j===2?0n:rnd(2001n)-1000n;
-    return {name,values:fn(name).parameters.length===2?[n,c]:[n],expected:expected(name,n,c)};
+      c=j===0?-1000n:j===1?1000n:j===2?0n:rnd(2001n)-1000n,
+      bound=1n<<BigInt(width-1),edge=[-bound,-bound+1n,-1n,0n,1n,bound-2n,bound-1n],
+      signed=j<edge.length?edge[j]:BigInt.asIntN(width,rnd(1n<<BigInt(width))),
+      values=name==="cycle_signed_residue"?[signed]:name==="cycle_dynamic_entry"?[n,signed,c]:
+        name==="cycle_polynomial"?[n,rnd(41n)-20n]:name==="cycle_full_abi"?[n,rnd(201n)-100n,rnd(201n)-100n,rnd(201n)-100n]:
+        fn(name).parameters.length===2?[n,c]:[n];
+    return {name,values,expected:reference(name,values)};
   });
 }
+
+test("machine residue permutation is exact on the full signed byte domain",()=>{
+  for(let p=2n;p<=31n;p++)if(p%2n!==0n||(p&(p-1n))===0n)for(let r=0n;r<p;r++){
+    const c=machineResidueClass(p,r,8);
+    for(let x=-128n;x<128n;x++){
+      const want=(x%p+p)%p===r,actual=c.mask!==undefined?
+        (x&c.mask)===c.limit:BigInt.asUintN(8,(x+c.offset)*c.inverse)<=c.limit;
+      assert.equal(actual,want);
+    }
+  }
+});
+
+test("SMT proves arbitrary count residue bounds and multivariate polynomial counts",async()=>{
+  const src=source+"\nfn arbitrary_proof(n:int)->int requires n>=0 ensures 2*result>=3*n && 2*result<=3*n+1=ints_get(iterate(cycle_alt_step,n,ints(1,0),1),1,0);";
+  const r=await verifyNative(src,{solver:"auto"});
+  assert.equal(r.functions.find(f=>f.name==="arbitrary_proof").status,"proven");
+  for(const name of ["cycle_polynomial","cycle_dynamic_entry","cycle_any_clock"])for(const c of samples(name)){
+    assert.equal(run(name,c.values),c.expected);
+  }
+});
 
 test("control repetition separates growing data from exact branch words",async t=>{
   const a=await load(compileNativeModule(program)),n=10n**12n,b=n/2n,m={},c={},r={},q={},z={};
@@ -103,7 +147,7 @@ test("control certificates agree with original execution on signed seeds, captur
   }
 });
 
-test("fixed polynomial count residues reach symbolic contracts and machine proof; arbitrary residue remains unproved",async t=>{
+test("fixed and dynamic count residues reach symbolic contracts and machine proof",async t=>{
   const proof=await verifyNative(source+"\nfn verified(n:int,c:int)->int requires n>=0 ensures result==(3*n+2)*c=ints_get(iterate(cycle_alt_step,2*n+1,ints(1,0),c),1,0);",{solver:"auto"});
   assert.equal(proof.functions.find(f=>f.name==="verified").status,"proven");
   const dir=mkdtempSync(join(tmpdir(),"gs-control-proof-")),metrics=[];
@@ -116,7 +160,16 @@ test("fixed polynomial count residues reach symbolic contracts and machine proof
         const corrupt=raw(r);corrupt[corrupt.length-1]^=0x80;assert.throws(()=>verifyNativeMachine(program,name,corrupt,options(r)));
         metrics.push({target,name,bytes:v.bytes,instructions:v.instructions});
       }
-      assert.throws(()=>compileNativeMachine(program,"cycle_arbitrary",{target}),/Machine lowering/);
+      const full=compileNativeMachine(program,"cycle_full_abi",{target});
+      if(target==="armv7m-thumb"){
+        assert.equal(full.evidence.stackBytes,8);
+        assert.equal(full.evidence.stackReads,4);assert.equal(full.evidence.stackWrites,4);
+        assert.throws(()=>compileNativeMachine(program,"cycle_full_abi",{target,storage:"registers"}),/private stack/);
+      }
+      const parity=compileNativeMachine(program,"cycle_arbitrary",{target}),broken=raw(parity);
+      const needle=target==="x86_64-sysv"?Buffer.from([0x48,0xf7,0xc7,1]):target==="armv7m-thumb"?Buffer.from([0x10,0xf0,1,0x0f]):Buffer.from([0x13,0x7f,0x15,0]);
+      const offset=broken.indexOf(needle);assert.ok(offset>=0,target);broken[offset+needle.length-2]^=1;
+      assert.throws(()=>verifyNativeMachine(program,"cycle_arbitrary",broken,options(parity)));
     }
     const changed=compileNative(source.replace("ints_get(s,0,1)<0?c:2*c","ints_get(s,0,1)<0?c:3*c"));
     const old=compileNativeMachine(program,"cycle_odd",{proofCacheDir:dir}),next=compileNativeMachine(changed,"cycle_odd",{proofCacheDir:dir});
@@ -138,7 +191,10 @@ test("x86-64 executes verified control-block quotients and residual prefixes",{
       writeFileSync(asm,r.assembly.replaceAll(r.symbol,symbol));execFileSync("gcc",["-c",asm,"-o",obj]);
       execFileSync("objcopy",["-O","binary","-j",".text",obj,bin]);assert.deepEqual(readFileSync(bin),raw(r));
       objects.push(obj);decls.push("extern int64_t "+symbol+"("+fn(name).parameters.map(()=>"int64_t").join(",")+");");
-      for(const c of samples(name)){checks.push("if("+symbol+"("+c.values.join(",")+")!="+c.expected+")return "+(calls%250+1)+";");calls++;}
+      for(const c of samples(name,64)){
+        const literal=v=>v===-(1n<<63n)?"(-9223372036854775807LL-1LL)":String(v)+"LL";
+        checks.push("if("+symbol+"("+c.values.map(literal).join(",")+")!="+c.expected+")return "+(calls%250+1)+";");calls++;
+      }
     }
     const file=join(dir,"test.c"),exe=join(dir,"test");
     writeFileSync(file,["#include <stdint.h>",...decls,"int main(void){",...checks,"return 0;}"].join("\n"));
@@ -150,7 +206,7 @@ test("x86-64 executes verified control-block quotients and residual prefixes",{
 test("Cortex-M3 reset image executes verified control-block projections",{
   skip:spawnSync("qemu-system-arm",["--version"]).status!==0,timeout:30000
 },t=>{
-  const dir=mkdtempSync(join(tmpdir(),"gs-control-arm-")),cases=names.flatMap(samples),wanted=Buffer.alloc(cases.length*4);
+  const dir=mkdtempSync(join(tmpdir(),"gs-control-arm-")),cases=names.flatMap(name=>samples(name)),wanted=Buffer.alloc(cases.length*4);
   cases.forEach((c,i)=>wanted.writeUInt32LE(Number(BigInt.asUintN(32,c.expected)),i*4));
   try{
     for(const optimize of [false,true]){

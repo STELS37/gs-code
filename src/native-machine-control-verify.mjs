@@ -1,5 +1,6 @@
 // Independently decode branch comparisons and concrete control edges.
 // No emitter imports: source semantic graph and actual bytes are the inputs.
+import {machineResidueClass} from "./native-machine-quotient.mjs";
 import {machineTarget} from "./native-machine-targets.mjs";
 const fail=reason=>{throw new Error("Invalid GS machine control: "+reason);};
 const signed=(n,bits)=>Number(BigInt.asIntN(bits,BigInt(n)));
@@ -102,13 +103,94 @@ function rvJump(r){
   if((w&0xfff)!==0x6f)fail("RV32 non-linking jump");
   r.count();return pc+signed((w>>>31)<<20|(w>>>12&255)<<12|(w>>>20&1)<<11|(w>>>21&1023)<<1,21);
 }
-function decodeDecision(bytes,offset,n,next,target){
+// Decode the actual residue computation, independently checking its
+// source input, constants, scratch registers, comparison and restored
+// frame. The arithmetic identity is shared, not the emitter bytes.
+function decodeResidue(r,g,abi,target,arity){
+  const a=abi.arguments[g.left],p=BigInt(g.right.modulus),v=BigInt(g.right.value),
+    c=machineResidueClass(p,v,abi.abiWidth),mask=c.mask;
+  function require(ok,reason){if(!ok)fail("residue "+reason);}
+  function bytes(...xs){for(const x of xs)require(r.u8()===x,"instruction");r.count();}
+  function half(...xs){for(const x of xs)require(r.u16()===x,"instruction");r.count();}
+  function word(w){require(r.u32()===(w>>>0),"instruction");r.count();}
+  if(target==="x86_64-sysv"){
+    if(mask!==undefined&&v===0n&&mask<=2147483647n){
+      require(r.u8()===(0x48|(a>=8?1:0))&&r.u8()===0xf7&&r.u8()===(0xc0|(a&7)),"test input");
+      require(BigInt(r.i32())===mask,"test mask");r.count();return {condition:0x84};
+    }
+    bytes(0x48|(a>=8?4:0),0x89,0xc0|((a&7)<<3));
+    function load(n){require(r.u8()===0x49&&r.u8()===0xbb,"constant register");require(r.i64()===BigInt.asIntN(64,n),"constant");r.count();}
+    if(mask!==undefined){load(mask);bytes(0x4c,0x21,0xd8);}
+    else{load(c.offset);bytes(0x4c,0x01,0xd8);load(c.inverse);bytes(0x49,0x0f,0xaf,0xc3);}
+    load(c.limit);bytes(0x4c,0x39,0xd8);
+    return {condition:mask!==undefined?0x84:0x86};
+  }
+  if(target==="armv7m-thumb"){
+    if(mask!==undefined&&v===0n&&mask<=255n){
+      half(0xf010|a,0x0f00|Number(mask));return {condition:0};
+    }
+    if(mask!==undefined&&mask<=255n){
+      half(0xf000|a,0x0c00|Number(mask));half(0xf1bc,0x0f00|Number(v));return {condition:0};
+    }
+    const saved=arity>=abi.arguments.length,tmp=saved?0:abi.arguments[arity];
+    if(saved)half(0xb403);
+    // MOV r12, original ABI argument.
+    const move=r.u16();
+    require((move&0xff00)===0x4600&&((move&7)|(move>>4&8))===12&&(move>>3&15)===a,"input move");r.count();
+    function load(n){
+      let h=r.u16(),value;
+      if((h&0xff00)===(0x2000|tmp<<8))value=BigInt(h&255);
+      else{
+        require((h&0xfbf0)===0xf240,"MOVW");
+        const l=r.u16();require((l&0x8f00)===(tmp<<8),"constant register");
+        value=BigInt(((h&15)<<12)|((h>>10&1)<<11)|((l>>12&7)<<8)|(l&255));
+        if((r.peek16()&0xfbf0)===0xf2c0){
+          r.count();h=r.u16();const l=r.u16();require((l&0x8f00)===(tmp<<8),"MOVT register");
+          value|=BigInt(((h&15)<<12)|((h>>10&1)<<11)|((l>>12&7)<<8)|(l&255))<<16n;
+        }
+      }
+      require(value===BigInt.asUintN(32,n),"constant");r.count();
+    }
+    if(mask!==undefined){load(mask);half(0xea0c,0x0c00|tmp);}
+    else{load(c.offset);half(0xeb0c,0x0c00|tmp);load(c.inverse);half(0xfb0c,0xfc00|tmp);}
+    load(c.limit);half(0x4584|tmp<<3);if(saved)half(0xbc03);
+    return {condition:mask!==undefined?0:9,...(saved?{stackBytes:8,stackReads:2,stackWrites:2}:{})};
+  }
+  if(target==="riscv32-ilp32"){
+    let registers,condition;
+    if(mask!==undefined&&mask<=2047n&&v===0n){
+      word(Number(mask)<<20|a<<15|7<<12|30<<7|0x13);registers=[30,0];condition=0;
+    }else{
+      function load(n){
+        let value=0n,base=0,first=r.peek32();
+        if(first!==undefined&&(first&127)===0x37){
+          const w=r.u32();require((w>>>7&31)===31,"LUI register");r.count();value=BigInt(w&0xfffff000);base=31;
+        }
+        const w=r.peek32();
+        if(w!==undefined&&(w&0x707f)===0x13){
+          require((w>>>7&31)===31&&(w>>>15&31)===base,"ADDI register");r.u32();r.count();value+=BigInt(w>>20);base=31;
+        }
+        require(base===31&&BigInt.asUintN(32,value)===BigInt.asUintN(32,n),"constant");
+      }
+      function arithmetic(funct,rs1,f7=0){word(f7<<25|31<<20|rs1<<15|funct<<12|30<<7|0x33);}
+      if(mask!==undefined){load(mask);arithmetic(7,a);registers=[30,31];condition=0;}
+      else{load(c.offset);arithmetic(0,a);load(c.inverse);arithmetic(0,30,1);registers=[31,30];condition=7;}
+      load(c.limit);
+    }
+    const pc=r.pc,w=r.u32(),ra=w>>>15&31,rb=w>>>20&31,funct=w>>>12&7,
+      delta=signed(((w>>>31)<<12)|((w>>>7&1)<<11)|((w>>>25&63)<<5)|((w>>>8&15)<<1),13);
+    require((w&127)===0x63&&ra===registers[0]&&rb===registers[1],"branch operands");
+    r.count();return {condition,funct,pc,delta};
+  }
+  fail("unknown residue target");
+}
+function decodeDecision(bytes,offset,n,next,target,arity){
   const r=reader(bytes,offset),abi=machineTarget(target),g=n.guard,
     fall=next===n.no?"no":next===n.yes?"yes":undefined,inverted=fall==="yes";
-  let decoded,dest,other;
+  let decoded,dest,other,residue=g.op==="residue";
   if(target==="x86_64-sysv"){
-    decoded=x86Compare(r,abi);checkGuard(decoded,g,abi);
-    const cond=(g.op==="lt"?0x8c:0x84)^(inverted?1:0);
+    decoded=residue?decodeResidue(r,g,abi,target,arity):x86Compare(r,abi);if(!residue)checkGuard(decoded,g,abi);
+    const cond=(decoded.condition??(g.op==="lt"?0x8c:0x84))^(inverted?1:0);
     let op=r.u8(),delta;
     if(op===cond-16)delta=signed(r.u8(),8);
     else{if(op!==0x0f||r.u8()!==cond)fail("x86 condition differs");delta=r.i32();}
@@ -118,12 +200,12 @@ function decodeDecision(bytes,offset,n,next,target){
       other=r.pc+delta;r.count();
     }
   }else if(target==="armv7m-thumb"){
-    decoded=thumbCompare(r,abi);checkGuard(decoded,g,abi);
-    dest=thumbTransfer(r,(g.op==="lt"?11:0)^(inverted?1:0));
+    decoded=residue?decodeResidue(r,g,abi,target,arity):thumbCompare(r,abi);if(!residue)checkGuard(decoded,g,abi);
+    dest=thumbTransfer(r,(decoded.condition??(g.op==="lt"?11:0))^(inverted?1:0));
     if(!fall)other=thumbTransfer(r);
   }else if(target==="riscv32-ilp32"){
-    decoded=rvCompare(r,abi);checkGuard(decoded,g,abi);
-    const cond=(g.op==="lt"?4:0)^(inverted?1:0);
+    decoded=residue?decodeResidue(r,g,abi,target,arity):rvCompare(r,abi);if(!residue)checkGuard(decoded,g,abi);
+    const cond=(decoded.condition??(g.op==="lt"?4:0))^(inverted?1:0);
     if(decoded.funct===cond)dest=decoded.pc+decoded.delta;
     else{
       if(decoded.funct!==(cond^1)||decoded.delta!==8)fail("RV32 condition differs");
@@ -132,13 +214,13 @@ function decodeDecision(bytes,offset,n,next,target){
     if(!fall)other=rvJump(r);
   }else fail("unknown target");
   const end=r.pc;
-  return {yes:inverted?end:dest,no:inverted?dest:fall?end:other,end,instructions:r.instructions};
+  return {yes:inverted?end:dest,no:inverted?dest:fall?end:other,end,instructions:r.instructions,stackBytes:decoded.stackBytes??0,stackReads:decoded.stackReads??0,stackWrites:decoded.stackWrites??0};
 }
 export function verifyMachineControl(plan,input,{target,verifyLeaf}){
   const bytes=Buffer.from(input),locations=new Map([[plan.root,0]]),owners=new Map([[0,plan.root]]);
   const abi=machineTarget(target);
   let pc=0,instructions=0,stackBytes=0,stackReads=0,stackWrites=0,maxPathInstructions=0;
-  const costs=new Map();
+  const costs=new Map(),reads=new Map(),writes=new Map();
   function assign(n,address,start){
     if(!Number.isSafeInteger(address)||address<start||address>=bytes.length||address%abi.codeAlignment)fail("invalid forward block target");
     if(locations.has(n)&&locations.get(n)!==address||owners.has(address)&&owners.get(address)!==n)fail("inconsistent block identity");
@@ -147,9 +229,10 @@ export function verifyMachineControl(plan,input,{target,verifyLeaf}){
   for(let i=0;i<plan.decisions.length;i++){
     const n=plan.decisions[i];
     if(locations.get(n)!==pc)fail("gap, overlap or wrong decision target");
-    const d=decodeDecision(bytes,pc,n,plan.order[i+1],target);
+    const d=decodeDecision(bytes,pc,n,plan.order[i+1],target,plan.domain.box.size);
     assign(n.yes,d.yes,d.end);assign(n.no,d.no,d.end);
     pc=d.end;instructions+=d.instructions;costs.set(n,d.instructions);
+    stackBytes=Math.max(stackBytes,d.stackBytes);reads.set(n,d.stackReads);writes.set(n,d.stackWrites);
   }
   for(let i=0;i<plan.leaves.length;i++){
     const n=plan.leaves[i],end=i+1===plan.leaves.length?bytes.length:locations.get(plan.leaves[i+1]);
@@ -157,10 +240,11 @@ export function verifyMachineControl(plan,input,{target,verifyLeaf}){
     const checked=verifyLeaf(n,bytes.subarray(pc,end));pc=end;
     instructions+=checked.instructions;stackBytes=Math.max(stackBytes,checked.stackBytes??0);
     stackReads=Math.max(stackReads,checked.stackReads??0);stackWrites=Math.max(stackWrites,checked.stackWrites??0);
-    costs.set(n,checked.instructions);
+    costs.set(n,checked.instructions);reads.set(n,checked.stackReads??0);writes.set(n,checked.stackWrites??0);
   }
   if(pc!==bytes.length||locations.size!==plan.order.length)fail("unverified code");
-  for(const n of plan.decisions.slice().reverse())costs.set(n,costs.get(n)+Math.max(costs.get(n.yes),costs.get(n.no)));
+  for(const n of plan.decisions.slice().reverse())for(const map of [costs,reads,writes])map.set(n,map.get(n)+Math.max(map.get(n.yes),map.get(n.no)));
+  stackReads=reads.get(plan.root);stackWrites=writes.get(plan.root);
   maxPathInstructions=costs.get(plan.root);
   return {instructions,stackBytes,stackReads,stackWrites,maxPathInstructions,
     decisions:plan.decisions.length,leaves:plan.leaves.length};

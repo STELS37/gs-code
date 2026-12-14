@@ -118,7 +118,9 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
       if(kernels.size!==plan.leaves.length)continue;
       try{
         const researchRules=[...new Map([...kernels.values()].flatMap(k=>(k.researchRules??[]).map(r=>[r.rule,r]))).values()];
-        batch.push({...encodeMachineControl(plan,kernels,target,{compact:optimize}),width,interpretation,method:"conditional-dag",immediates:optimize,
+        const controlCandidate=encodeMachineControl(plan,kernels,target,{compact:optimize});
+        if(!stack&&controlCandidate.stackBytes){failures.push("Control decision requires a private stack frame");continue;}
+        batch.push({...controlCandidate,width,interpretation,method:"conditional-dag",immediates:optimize,
           ...(researchRules.length?{researchRules}:{})});
       }
       catch(error){failures.push(error.message);}

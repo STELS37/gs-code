@@ -21,6 +21,19 @@ export function machineInverseOdd(odd,width){
     inverse=BigInt.asUintN(width,inverse*(2n-odd*inverse));
   return BigInt.asIntN(width,inverse);
 }
+// Signed input x belongs to a residue class iff its biased unsigned
+// representation y=x+2^(W-1) belongs to the shifted class. For odd d,
+// modular multiplication is a permutation: y=r+d*k in the unsigned
+// interval exactly when inverse(d)*(y-r) mod 2^W <= floor((2^W-1-r)/d).
+// Powers of two instead use the exact low bits.
+export function machineResidueClass(modulus,residue,width){
+  const size=1n<<BigInt(width),mod=(x,d)=>(x%d+d)%d;
+  if(modulus<2n||modulus>=size||residue<0n||residue>=modulus)throw new Error("Invalid machine residue class");
+  if((modulus&(modulus-1n))===0n)return {mask:modulus-1n,limit:residue};
+  if(modulus%2n===0n)throw new Error("Expected coprime residue factors");
+  const bias=size/2n,r=mod(residue+bias,modulus);
+  return {offset:BigInt.asIntN(width,bias-r),inverse:machineInverseOdd(modulus,width),limit:(size-1n-r)/modulus};
+}
 export function quotientArithmeticRoot(root,scale,width){
   const {odd}=machineScale(scale,width),inverse=machineInverseOdd(odd,width);
   return inverse===1n?root:{op:"mul",type:"int",args:[root,{op:"literal",type:"int",value:String(inverse)}]};

@@ -336,23 +336,43 @@ test("RV32IM executes verified event-directed scalar and vector projections",{sk
 
 test("RV32IM executes verified control-block quotients and residual prefixes",{skip:!qemu,timeout:30000},t=>{
   const program=compileNative(readFileSync(new URL("../examples/native-control-cycle.gs",import.meta.url),"utf8")),
-    names=["cycle_even","cycle_odd","cycle_clock_projection","cycle_rot_projection"],kernels=[],cases=[];
+    names=["cycle_even","cycle_odd","cycle_clock_projection","cycle_rot_projection","cycle_arbitrary","cycle_any_three",
+      "cycle_any_four","cycle_any_six","cycle_dynamic_entry","cycle_polynomial","cycle_signed_residue","cycle_full_abi","cycle_any_clock"],
+    kernels=[],cases=[];
   let seed=0x16ad13n;
-  const rnd=m=>BigInt.asUintN(32,seed=seed*1664525n+1013904223n)%m;
+  const rnd=m=>BigInt.asUintN(32,seed=seed*1664525n+1013904223n)%m,
+    rot=n=>9n*(n/3n)+[0n,1n,5n][Number(n%3n)],
+    edge=[-2147483648n,-2147483647n,-1n,0n,1n,2147483646n,2147483647n];
   for(const name of names)for(const optimize of [false,true]){
     const r=compileNativeMachine(program,name,{target,optimize}),symbol=name+(optimize?"_opt":"_base");
     assert.deepEqual(verifyNativeMachine(program,name,raw(r),options(r)),r.evidence);
     assert.equal(r.evidence.recurrences.steps[0].representation,"proved-control-block-residue");
     kernels.push([symbol,r]);
-    const limit=name==="cycle_clock_projection"?50n:1000n;
+    const limit=name==="cycle_clock_projection"?50n:name==="cycle_any_clock"?100n:name==="cycle_polynomial"?20n:1000n;
     for(let j=0;j<64;j++){
       const n=j===0?-10n:j===1?-1n:j===2?0n:j===3?1n:j===4?limit:rnd(limit+11n)-10n,
-        c=j===0?-1000n:j===1?1000n:j===2?0n:rnd(2001n)-1000n;
+        c=j===0?-1000n:j===1?1000n:j===2?0n:rnd(2001n)-1000n,k=n>0n?n:0n,
+        signed=j<edge.length?edge[j]:BigInt.asIntN(32,rnd(1n<<32n));
       let values,expected;
-      if(name==="cycle_even"){values=[n,c];expected=n<0n?0n:3n*n*c;}
+      if(name==="cycle_even"){values=[n,c];expected=3n*k*c;}
       else if(name==="cycle_odd"){values=[n,c];expected=n<0n?0n:(3n*n+2n)*c;}
       else if(name==="cycle_rot_projection"){values=[n];expected=n<0n?0n:9n*n+5n;}
-      else{values=[n];expected=0n;for(let i=0n;i<2n*n+1n;i++)expected+=i%2n===0n?i+3n:3n*i*i;}
+      else if(name==="cycle_arbitrary"){values=[n];expected=3n*(k/2n)+2n*(k%2n);}
+      else if(name==="cycle_any_three"){values=[n];expected=rot(k);}
+      else if(name==="cycle_any_four"||name==="cycle_any_six"){
+        values=[n];let x=name==="cycle_any_four"?1n:-1n,y=0n;expected=0n;
+        for(let i=0n;i<k;i++){expected+=x<0n?1n:4n;[x,y]=[-y,name==="cycle_any_four"?x:x+y];}
+      }else if(name==="cycle_dynamic_entry"){
+        values=[n,signed,c];expected=signed===0n?2n*k*c:(3n*(k/2n)+(k%2n)*(signed<0n?1n:2n))*c;
+      }else if(name==="cycle_polynomial"){
+        const a=rnd(41n)-20n;values=[n,a];expected=rot(n*n+a*a);
+      }else if(name==="cycle_signed_residue"){values=[signed];expected=signed*signed%3n;}
+      else if(name==="cycle_full_abi"){
+        const x=rnd(201n)-100n,y=rnd(201n)-100n,z=rnd(201n)-100n;values=[n,x,y,z];expected=rot(k)+x+y+z;
+      }else{
+        values=[n];expected=0n;const count=name==="cycle_any_clock"?k:2n*n+1n;
+        for(let i=0n;i<count;i++)expected+=i%2n===0n?i+3n:3n*i*i;
+      }
       cases.push({name:symbol,values,expected});
     }
   }

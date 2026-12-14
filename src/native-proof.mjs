@@ -408,6 +408,10 @@ function lowerNode(algebra,e,env,functions,memo){
     }
     case "and":return {value:algebra.and(a,b),safe:all([args[0].safe,guard(a,args[1].safe)])};
     case "or":return {value:algebra.or(a,b),safe:all([args[0].safe,guard(algebra.not(a),args[1].safe)])};
+    case "residue_eq":{
+      if(!algebra.residue)throw new LinearUndecided("Exact residue needs integer congruence reasoning");
+      return {value:algebra.residue(a,b,c),safe};
+    }
     case "not":case "neg":return {value:algebra.unary(e.op,a),safe};
     default:return {value:algebra.binary(e.op,a,b),safe};
   }
@@ -423,6 +427,7 @@ function z3Algebra(ctx,parameters,timeoutMs){
     implies:(a,b)=>ctx.Implies(a,b),select:(a,b,c)=>ctx.If(a,b,c),identity:a=>a.id(),
     unary:(op,a)=>op==="not"?ctx.Not(a):ctx.Int.val(0).sub(a),
     exactDivide:(a,d)=>a.div(ctx.Int.val(d)),
+    residue:(a,b,c)=>a.mod(b).eq(c),
     binary(op,a,b){
       switch(op){
         case "add":return a.add(b);case "sub":return a.sub(b);case "mul":return a.mul(b);

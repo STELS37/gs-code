@@ -15,7 +15,7 @@ const literal=e=>e.op==="literal"&&e.type==="int"?BigInt(e.value):
   e.op==="neg"&&e.args[0].op==="literal"?-BigInt(e.args[0].value):undefined;
 
 // Pure total word expressions and conditionals share the native typed DAG.
-const machineControlRegions=new WeakMap(),machineControlOperators=new Set(["literal","var","add","sub","mul","neg","if","and","or","not","eq","ne","lt","lte","gt","gte"]);
+const machineControlRegions=new WeakMap(),machineControlOperators=new Set(["literal","var","add","sub","mul","neg","if","and","or","not","eq","ne","lt","lte","gt","gte","residue_eq"]);
 export function isMachineControlRegion(root){
   if(machineControlRegions.has(root))return machineControlRegions.get(root);
   const seen=new Set(),pending=[root];

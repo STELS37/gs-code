@@ -1,7 +1,8 @@
 // Native control transfer encodings. The plan contains only exact signed
 // input comparisons; argument registers survive every decision.
 import {machineTarget} from "./native-machine-targets.mjs";
-import {thumbConstant} from "./native-machine-thumb.mjs";
+import {machineResidueClass} from "./native-machine-quotient.mjs";
+import {thumbConstant,thumbMove} from "./native-machine-thumb.mjs";
 const fail=reason=>{throw new Error("Machine control encoding: "+reason);};
 const bytes16=(...words)=>{const b=Buffer.alloc(words.length*2);words.forEach((w,i)=>b.writeUInt16LE(w&65535,i*2));return b;};
 const bytes32=(...words)=>{const b=Buffer.alloc(words.length*4);words.forEach((w,i)=>b.writeUInt32LE(w>>>0,i*4));return b;};
@@ -14,7 +15,52 @@ function riscvConstant(dst,value){
   return hi===0n?bytes32(add(0,lo)):lo===0n?bytes32((Number(hi)&0xfffff)<<12|dst<<7|0x37):
     bytes32((Number(hi)&0xfffff)<<12|dst<<7|0x37,add(dst,lo));
 }
-function prefix(guard,target){
+// Residue guards preserve all ABI arguments and compare the exact
+// modular-permutation image as unsigned. A low-bit test needs no frame.
+function residuePrefix(g,target,arity){
+  const abi=machineTarget(target),a=abi.arguments[g.left],p=BigInt(g.right.modulus),r=BigInt(g.right.value),
+    c=machineResidueClass(p,r,abi.abiWidth),mask=c.mask;
+  if(target==="x86_64-sysv"){
+    if(mask!==undefined&&r===0n&&mask<=2147483647n)return {bytes:Buffer.concat([
+      Buffer.from([0x48|(a>=8?1:0),0xf7,0xc0|(a&7)]),i32(Number(mask))]),instructions:1,condition:0x84};
+    const parts=[Buffer.from([0x48|(a>=8?4:0),0x89,0xc0|((a&7)<<3)])];
+    let instructions=1;
+    const load=v=>{parts.push(Buffer.from([0x49,0xbb]),i64(BigInt.asIntN(64,v)));instructions++;};
+    const ins=(...bs)=>{parts.push(Buffer.from(bs));instructions++;};
+    if(mask!==undefined){load(mask);ins(0x4c,0x21,0xd8);}
+    else{load(c.offset);ins(0x4c,0x01,0xd8);load(c.inverse);ins(0x49,0x0f,0xaf,0xc3);}
+    load(c.limit);ins(0x4c,0x39,0xd8);
+    return {bytes:Buffer.concat(parts),instructions,condition:mask!==undefined?0x84:0x86};
+  }
+  if(target==="armv7m-thumb"){
+    if(mask!==undefined&&r===0n&&mask<=255n)return {bytes:bytes16(0xf010|a,0x0f00|Number(mask)),instructions:1,condition:0};
+    if(mask!==undefined&&mask<=255n)return {bytes:bytes16(0xf000|a,0x0c00|Number(mask),0xf1bc,0x0f00|Number(r)),
+      instructions:2,condition:0};
+    const saved=arity>=abi.arguments.length,tmp=saved?0:abi.arguments[arity],words=[...(saved?[0xb403]:[]),thumbMove(12,a)];
+    let instructions=saved?2:1;
+    const load=v=>{const hs=thumbConstant(tmp,v);words.push(...hs);instructions+=hs.length===1?1:hs.length/2;};
+    const ins=(...hs)=>{words.push(...hs);instructions++;};
+    if(mask!==undefined){load(mask);ins(0xea0c,0x0c00|tmp);}
+    else{load(c.offset);ins(0xeb0c,0x0c00|tmp);load(c.inverse);ins(0xfb0c,0xfc00|tmp);}
+    load(c.limit);ins(0x4584|tmp<<3);if(saved)ins(0xbc03);
+    return {bytes:bytes16(...words),instructions,condition:mask!==undefined?0:9,
+      ...(saved?{stackBytes:8,stackReads:2,stackWrites:2}:{})};
+  }
+  if(target==="riscv32-ilp32"){
+    if(mask!==undefined&&mask<=2047n&&r===0n)return {bytes:bytes32(Number(mask)<<20|a<<15|7<<12|30<<7|0x13),
+      instructions:1,registers:[30,0],condition:0};
+    const parts=[];let instructions=0;
+    const load=v=>{const b=riscvConstant(31,v);parts.push(b);instructions+=b.length/4;};
+    const ins=(funct,rs1,f7=0)=>{parts.push(bytes32(f7<<25|31<<20|rs1<<15|funct<<12|30<<7|0x33));instructions++;};
+    if(mask!==undefined){load(mask);ins(7,a);}
+    else{load(c.offset);ins(0,a);load(c.inverse);ins(0,30,1);}
+    load(c.limit);
+    return {bytes:Buffer.concat(parts),instructions,registers:mask!==undefined?[30,31]:[31,30],condition:mask!==undefined?0:7};
+  }
+  fail("unknown residue target");
+}
+function prefix(guard,target,arity){
+  if(guard.op==="residue")return residuePrefix(guard,target,arity);
   const abi=machineTarget(target),a=abi.arguments[guard.left],b=guard.right.kind==="parameter"?abi.arguments[guard.right.index]:undefined,
     k=b===undefined?BigInt(guard.right.value):undefined;
   if(target==="x86_64-sysv"){
@@ -60,23 +106,24 @@ function rvJump(delta){
 // Changing an earlier block cannot affect a previously selected edge.
 export function encodeMachineControl(plan,kernels,target,{compact=true}={}){
   const locations=new Map(),parts=[];
-  let offset=0,instructions=0,cost=0;
+  let offset=0,instructions=0,cost=0,guardStack=0,guardReads=0,guardWrites=0;
   for(let i=plan.order.length-1;i>=0;i--){
     const n=plan.order[i];
     if(n.kind==="leaf"){
       const k=kernels.get(n);offset-=k.bytes.length;locations.set(n,offset);
       parts.push(k.bytes);instructions+=k.instructions;cost+=k.cost;continue;
     }
-    const p=prefix(n.guard,target),next=plan.order[i+1],
+    const p=prefix(n.guard,target,plan.domain.box.size),next=plan.order[i+1],
       fall=next===n.no?"no":next===n.yes?"yes":undefined,inverted=fall==="yes",
       dest=locations.get(inverted?n.no:n.yes),other=locations.get(n.no);
+    guardStack=Math.max(guardStack,p.stackBytes??0);guardReads+=p.stackReads??0;guardWrites+=p.stackWrites??0;
     let jump=Buffer.alloc(0),branch,counts;
     if(target==="x86_64-sysv"){
       if(!fall){
         const delta=other-offset;
         jump=compact&&delta<=127?Buffer.from([0xeb,delta]):Buffer.concat([Buffer.from([0xe9]),i32(delta)]);
       }
-      const cond=(n.guard.op==="lt"?0x8c:0x84)^(inverted?1:0),delta=dest-offset+jump.length;
+      const cond=(p.condition??(n.guard.op==="lt"?0x8c:0x84))^(inverted?1:0),delta=dest-offset+jump.length;
       branch=compact&&delta<=127?Buffer.from([cond-16,delta]):Buffer.concat([Buffer.from([0x0f,cond]),i32(delta)]);
       counts=fall?1:2;
     }else if(target==="armv7m-thumb"){
@@ -84,11 +131,11 @@ export function encodeMachineControl(plan,kernels,target,{compact=true}={}){
         const delta=other-offset;
         jump=compact&&delta-2<=2046?bytes16(0xe000|((delta-2)>>1&2047)):thumbBranch(delta);
       }
-      const cond=(n.guard.op==="lt"?11:0)^(inverted?1:0),delta=dest-offset+jump.length;
+      const cond=(p.condition??(n.guard.op==="lt"?11:0))^(inverted?1:0),delta=dest-offset+jump.length;
       branch=compact&&delta-2<=254?bytes16(0xd000|cond<<8|((delta-2)>>1&255)):thumbBranch(delta,cond);
       counts=fall?1:2;
     }else{
-      const [ra,rb]=p.registers,cond=(n.guard.op==="lt"?4:0)^(inverted?1:0);
+      const [ra,rb]=p.registers,cond=(p.condition??(n.guard.op==="lt"?4:0))^(inverted?1:0);
       if(!fall)jump=rvJump(other-(offset-4));
       const delta=dest-offset+jump.length+4;
       if(compact&&delta<=4094){
@@ -106,7 +153,7 @@ export function encodeMachineControl(plan,kernels,target,{compact=true}={}){
   const ks=[...kernels.values()],peak=Math.max(...ks.map(k=>k.peakRegisters??0));
   return {bytes:Buffer.concat(parts.reverse()),instructions,cost,peakRegisters:peak,
     abstractPeakRegisters:Math.max(...ks.map(k=>k.abstractPeakRegisters??0)),
-    stackBytes:Math.max(...ks.map(k=>k.stackBytes??0)),stackReads:Math.max(...ks.map(k=>k.stackReads??0)),
-    stackWrites:Math.max(...ks.map(k=>k.stackWrites??0)),peakSlots:Math.max(...ks.map(k=>k.peakSlots??0)),
+    stackBytes:Math.max(guardStack,...ks.map(k=>k.stackBytes??0)),stackReads:guardReads+Math.max(...ks.map(k=>k.stackReads??0)),
+    stackWrites:guardWrites+Math.max(...ks.map(k=>k.stackWrites??0)),peakSlots:Math.max(...ks.map(k=>k.peakSlots??0)),
     rematerializations:ks.reduce((n,k)=>n+(k.rematerializations??0),0),schedule:"decision-dag"};
 }

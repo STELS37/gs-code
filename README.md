@@ -184,6 +184,16 @@ node src/cli.mjs native-machine examples/native-control-cycle.gs cycle_clock_pro
 node --test test/native-recurrence-cycle.test.mjs test/native-machine-riscv.test.mjs
 ```
 
+### Arbitrary control-block residues
+
+The compiler also handles arbitrary integer iteration counts when the repeating control words cover the entry region. A finite congruence partition selects the exact residual prefix; independently decoded machine residue guards preserve the signed ABI inputs.
+
+```sh
+node src/cli.mjs native-machine examples/native-control-cycle.gs cycle_any_three --target x86_64-sysv
+node src/cli.mjs native-machine examples/native-control-cycle.gs cycle_dynamic_entry --target armv7m-thumb
+node --test test/native-recurrence-cycle.test.mjs test/native-machine-riscv.test.mjs
+```
+
 ### Cortex-M3 firmware
 
 ```sh
