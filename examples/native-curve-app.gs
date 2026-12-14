@@ -1,0 +1,22 @@
+// A closed cubic contour and a rational transformed ellipse.
+state reach:int;
+state pose:int;
+state alpha:int;
+invariant before.reach >= 40;
+op extend(value:int) requires arg.value >= 40 set reach = arg.value;
+op move(value:int) set pose = arg.value;
+op fade(value:int) set alpha = arg.value;
+screen "Adaptive curve studio";
+description "One exact curve, adaptive physical detail and retained materials.";
+accent "#176f67";
+scene drawing "Curve composition" 240 128;
+  rect base 0 0 240 128 "#15354a";
+  bezier ribbon 16 100 35 4 state.reach 4 192 100 gradient 16 20 192 100 "#ffd083" "#e97a56" opacity state.alpha transform 1024 0 0 1024 state.pose 0 animate 600 smooth;
+  ellipse badge 168 40 208 80 "#90d9d0" transform 1024 256 -256 1024 0 0;
+end;
+grid controls "Controls" 3;
+  action change_reach "Bend" extend;
+  action change_pose "Translate" move;
+  action change_alpha "Opacity" fade;
+end;
+end;

@@ -2366,6 +2366,90 @@ under the 16 MiB interactive buffer budget yields 2729 by 1535 pixels:
 scratch. This last example is a planner result, not a rendering speed
 measurement or a total process memory measurement.
 
+### Adaptive mathematical curves
+
+A bezier primitive declares eight ordered coordinate operands: start
+x/y, first control x/y, second control x/y, end x/y. The closed contour
+consists of the cubic and its endpoint chord, filled by the existing
+even-odd raster rule. Typed bindings, explicit visibility, materials,
+affine matrices and local-coordinate motion share the presentation
+graph. Unlike rectangle bounds, curve controls are not reordered.
+Coordinates retain the existing scene-bound saturation semantics.
+A curve-only scene automatically selects the software framebuffer in
+browser and native Tk; the terminal reports its ordered controls and
+matrix. The new presentation kernel identity affects no state model hash.
+
+The four contracts in src/selfhost/curve.gs establish exact cubic chord
+defects, the half-subdivision numerator, the Bernstein chord-difference
+identity, and the homogeneous quadratic midpoint numerator. The cubic
+algorithm stores controls over a common dyadic denominator, and
+subdivides by de Casteljau until each coordinate defect is at most
+four times the error budget. For a parameter t and u=1-t, the exact
+difference from the chord is t*u times a convex combination of the
+two defects. Since t*u <= 1/4, the coordinate error is bounded by the
+chosen tolerance. An exactly collinear control hull inside the endpoint
+segment has the same geometric image as that segment regardless of
+parameter speed; it requires no subdivision.
+
+The raster target also replaces the fixed transformed-ellipse contour
+with four exact rational quadratic arcs. Positive homogeneous weights
+1, 1, 2 realize the quarter-circle parameterization
+(1-t*t, 2*t)/(1+t*t), then affine mapping yields the ellipse. Subdivision
+retains homogeneous integer controls. When the Cartesian middle
+control lies within the chosen L-infinity tolerance of the chord
+midpoint, the rational curve and a continuous chord parametrization
+differ by at most that tolerance. The shared device projector computes
+the aspect-preserving fit and affine mapping using exact integers,
+rounding control positions to a 1/256-device-pixel lattice. The
+31-unit subdivision tolerance leaves one unit for input and endpoint
+rounding, targeting a 1/8-device-pixel L-infinity geometric bound.
+The verifier establishes the stated algebraic identities; the bound
+also uses the convexity arguments above, not a proof of all raster
+pixels or continuous area coverage.
+
+Subsegments whose entire control hull lies outside one device viewport
+plane can use their endpoint chord without changing in-viewport fill.
+This culling does not claim a geometric error bound outside the viewport.
+Raster sampling clips the resulting contour to the logical viewport
+within the physical framebuffer. Geometry is retained independently of
+paint; nonzero-opacity paint-only changes reuse the existing contour and
+tile coverage. Physical resolution changes retessellate the retained
+logical curve, without resetting its state or motion. The previous
+SVG and ordinary Tk affine adapters retain their existing contour
+projection for compatibility; adaptive rational ellipses are used
+by the software raster target, including mixed curve/material scenes.
+Untransformed axis-aligned ellipses still use analytic raster coverage.
+
+Reproduce the tests and measured comparison:
+
+~~~sh
+npm run bootstrap:check
+node --test test/native-curve.test.mjs
+node scripts/benchmark-native-curve.mjs
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+~~~
+
+The independent geometric tests sample 50 cubic curves (including loops)
+and four transformed-ellipse scales. Tests check straight and offscreen
+simplification, typed control slots, clipping, paint-only geometry
+reuse, and frame parity after resize during motion. Real window
+integrations verify preview isolation, animated control changes,
+affine translation, opacity and retained display tiles. The DE3
+selected regression suite passed 95 tests, Chromium 45 scenarios and
+native Tk 39 scenarios.
+
+The geometry-only comparison uses the previous fixed 128-vertex
+rational affine contour and 4,096 independently evaluated analytic
+ellipse points per resolution. At 30 by 20 pixels the adaptive
+algorithm uses 30 vertices (sampled maximum Euclidean error
+0.0520 px versus 0.0031 px); at 240 by 160 it uses 88 vertices
+(0.0646 px versus 0.0245 px); at 3840 by 2560 it uses 346 vertices
+(0.0685 px versus 0.3927 px); at 7680 by 5120 it uses 460 vertices
+(0.0710 px versus 0.7854 px). This measures a precision/detail
+tradeoff, not raster image error, end-to-end performance, or measured
+execution on a physical 8K display.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

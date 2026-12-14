@@ -71,19 +71,31 @@ function area(points){
   }
   return sum;
 }
-export function createNativeAffineShape(scene,spec,read){
-  const values=affineSlots.map(key=>{
+export function createNativeAffineMatrix(spec,read){
+  let values=Object.freeze(affineSlots.map(key=>{
     const p=spec.transform[key];return parse(p.binding===undefined?p.literal:read(p.binding));
-  });
-  const width=BigInt(scene.width)*D,height=BigInt(scene.height)*D,line=spec.kind==="line";
-  let dirty=true,local,previous,vertices,localBounds;
+  }));
+  let serialized;
   return Object.freeze({
+    values:()=>values,
+    current:()=>serialized??=Object.freeze(values.map(String)),
     set(slot,value){
       const i=affineSlots.indexOf(slot);
       if(i<0)throw new Error("Invalid affine slot");
       const next=parse(value);
       if(next===values[i])return false;
-      values[i]=next;dirty=true;return true;
+      const copy=[...values];copy[i]=next;values=Object.freeze(copy);serialized=undefined;return true;
+    }
+  });
+}
+export function createNativeAffineShape(scene,spec,read){
+  const matrix=createNativeAffineMatrix(spec,read);
+  const width=BigInt(scene.width)*D,height=BigInt(scene.height)*D,line=spec.kind==="line";
+  let dirty=true,local,previous,vertices,localBounds;
+  return Object.freeze({
+    set(slot,value){
+      if(!matrix.set(slot,value))return false;
+      dirty=true;return true;
     },
     current:()=>previous,
     resolve(command){
@@ -92,7 +104,7 @@ export function createNativeAffineShape(scene,spec,read){
       if(!dirty&&local&&local.visible===command.visible&&equal(local.coords,command.coords))return null;
       if(!local||!equal(local.coords,command.coords)){vertices=undefined;localBounds=undefined;}
       local=command;dirty=false;
-      const [a,b,c,d,tx,ty]=values;
+      const [a,b,c,d,tx,ty]=matrix.values();
       let points=[];
       if(command.visible&&(line||k.affine_det(a,b,c,d)!==0n)){
         const map=([x,y])=>[k.affine_component(a,b,x,y,tx),k.affine_component(c,d,x,y,ty)];

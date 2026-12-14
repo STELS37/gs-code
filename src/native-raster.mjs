@@ -4,6 +4,7 @@
 import {nativeFunctions as k,semanticHash} from "./generated/native-raster.mjs";
 import {createNativeGradientRamp,createNativeGradientAxis,rgbColor} from "./native-material.mjs";
 import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-resolution.mjs";
+import {projectNativeCurve} from "./native-curve.mjs";
 export const rasterKernelHash=semanticHash;
 const Q=256n,H=128n,C=64n,TILE=32;
 const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -47,7 +48,12 @@ function makeGeometry(command,fit,width,height){
   const {kind,coords,visible}=command;
   if(!visible)return null;
   const q=(x,i)=>BigInt(Math.round((x*fit.scale+(i%2?fit.y:fit.x))*256));
-  let points=coords.map(q),type=kind;
+  let points,type=kind,clip,curveMetrics;
+  if(kind==="bezier"||kind==="ellipse"&&command.transform){
+    const curve=projectNativeCurve(command,fit,width,height);
+    points=curve.points.flat();clip=curve.clip;curveMetrics=curve.metrics;type="polygon";
+    if(points.length<6)return null;
+  }else points=coords.map(q);
   if(kind==="line"){
     const [a,b,c,d]=coords,dx=c-a,dy=d-b,len=Math.hypot(dx,dy);
     if(!len)return null;
@@ -61,10 +67,19 @@ function makeGeometry(command,fit,width,height){
   }
   const bounds=boundsFor(type,points,width,height);
   if(!bounds)return null;
-  return {type,points,bounds};
+  if(clip){
+    bounds.l=Math.max(bounds.l,Math.floor(Number(clip[0])/256));
+    bounds.t=Math.max(bounds.t,Math.floor(Number(clip[1])/256));
+    bounds.r=Math.min(bounds.r,Math.ceil(Number(clip[2])/256));
+    bounds.b=Math.min(bounds.b,Math.ceil(Number(clip[3])/256));
+    if(bounds.l>=bounds.r||bounds.t>=bounds.b)return null;
+  }
+  return {type,points,bounds,clip,curveMetrics};
 }
 function scanSpan(g,sy,width){
   const y=BigInt(sy)*H+C,p=g.points;
+  if(g.clip&&(y<g.clip[1]||y>=g.clip[3]))return null;
+  const minX=g.clip?Math.max(0,sampleStart(g.clip[0])):0,maxX=g.clip?Math.min(width*2,sampleStart(g.clip[2])):width*2;
   let lo,hi;
   if(g.type==="rect"){
     if(y<p[1]||y>=p[3])return null;
@@ -90,18 +105,22 @@ function scanSpan(g,sy,width){
     crossings.sort((a,b)=>a<b?-1:a>b?1:0);
     const spans=[];
     for(let i=0;i+1<crossings.length;i+=2){
-      const a=Math.max(0,Number(crossings[i])),b=Math.min(width*2,Number(crossings[i+1]));
+      const a=Math.max(minX,Number(crossings[i])),b=Math.min(maxX,Number(crossings[i+1]));
       if(a<b)spans.push([a,b]);
     }
     return spans.length?spans:null;
   }
-  lo=Math.max(0,lo);hi=Math.min(width*2,hi);
+  lo=Math.max(minX,lo);hi=Math.min(maxX,hi);
   return lo<hi?[[lo,hi]]:null;
 }
 function validate(command){
-  if(!command||!["rect","ellipse","line","polygon"].includes(command.kind)||typeof command.visible!=="boolean"||
+  if(!command||!["rect","ellipse","line","polygon","bezier"].includes(command.kind)||typeof command.visible!=="boolean"||
     !Array.isArray(command.coords)||!command.coords.every(Number.isFinite)||
-    (command.visible?(command.kind==="polygon"?(command.coords.length<6||command.coords.length%2):command.coords.length!==4):command.coords.length!==0&&command.coords.length!==4&&command.kind!=="polygon")||
+    (command.visible?(command.kind==="polygon"?(command.coords.length<6||command.coords.length%2):command.coords.length!==(command.kind==="bezier"?8:4)):
+      command.coords.length!==0&&command.coords.length!==(command.kind==="bezier"?8:4)&&command.kind!=="polygon")||
+    (command.transform!==undefined&&(!["ellipse","bezier"].includes(command.kind)||!Array.isArray(command.transform)||command.transform.length!==6||
+      !command.transform.every(v=>typeof v==="string"&&/^(0|-?[1-9][0-9]*)$/.test(v))))||
+    (command.kind==="bezier"||command.transform)&&!command.coords.every(v=>Number.isInteger(v*2048))||
     !integer(command.opacity??255,0)||(command.opacity??255)>255||
     (command.kind==="line"&&(!Number.isFinite(command.stroke??2)||(command.stroke??2)<=0)))throw new Error("Invalid raster command");
   const gradient=command.gradient;
@@ -109,25 +128,27 @@ function validate(command){
     if(command.color!==undefined||!gradient||!Array.isArray(gradient.coords)||gradient.coords.length!==4||
       !gradient.coords.every(Number.isFinite)||!rgbColor(gradient.from)||!rgbColor(gradient.to))throw new Error("Invalid raster gradient");
   }else color(command.color);
-  return {kind:command.kind,visible:command.visible,coords:[...command.coords],
+  return {kind:command.kind,visible:command.visible,coords:[...command.coords],...(command.transform?{transform:[...command.transform]}:{}),
     ...(gradient?{gradient:{coords:[...gradient.coords],from:gradient.from.toLowerCase(),to:gradient.to.toLowerCase()}}:{color:command.color.toLowerCase()}),
     opacity:command.opacity??255,...(command.kind==="line"?{stroke:command.stroke??2}:{})};
 }
 const sameGradient=(a,b)=>a===undefined?b===undefined:b!==undefined&&a.from===b.from&&a.to===b.to&&equal(a.coords,b.coords);
-const sameCommand=(a,b)=>a&&a.kind===b.kind&&a.visible===b.visible&&a.color===b.color&&sameGradient(a.gradient,b.gradient)&&a.opacity===b.opacity&&a.stroke===b.stroke&&equal(a.coords,b.coords);
+const sameGeometry=(a,b)=>a&&a.kind===b.kind&&a.visible===b.visible&&a.stroke===b.stroke&&equal(a.coords,b.coords)&&
+  (a.transform===undefined?b.transform===undefined:b.transform!==undefined&&equal(a.transform,b.transform));
+const sameCommand=(a,b)=>sameGeometry(a,b)&&a.color===b.color&&sameGradient(a.gradient,b.gradient)&&a.opacity===b.opacity;
 
 export function createNativeRasterSurface({width,height,logicalWidth=width,logicalHeight=height,background="#00000000",memoryBudget=defaultRasterMemoryBudget}){
   if(!integer(width,1)||!integer(height,1)||!integer(logicalWidth,1)||!integer(logicalHeight,1)||
      !integer(memoryBudget,1)||rasterFrameBytes(width,height)>BigInt(memoryBudget))
     throw new Error("Raster dimensions exceed frame allocation budget");
-  const fit={scale:Math.min(width/logicalWidth,height/logicalHeight)};
+  const fit={logicalWidth,logicalHeight,scale:Math.min(width/logicalWidth,height/logicalHeight)};
   fit.x=(width-logicalWidth*fit.scale)/2;fit.y=(height-logicalHeight*fit.scale)/2;
   const pixels=new Uint8Array(width*height*4),scratch=new Uint8Array(TILE*TILE*16);
   const columns=Math.ceil(width/TILE),rows=Math.ceil(height/TILE),count=columns*rows;
   const entries=new Map(),buckets=new Map(),dirty=new Set();
   const paintCache=new Map(),paletteCache=new Map();
   const bg=makePaint(color(background),255).premul;
-  let sequence=0;
+  let sequence=0,geometryBuilds=0;
   for(let i=0;i<count;i++)dirty.add(i);
   function tileKeys(g){
     const out=[];
@@ -179,7 +200,12 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     if(sameCommand(old?.command,next))return false;
     const paint=retainPaint(next);
     let geometry;
-    try{geometry=paint.paint.a?makeGeometry(next,fit,width,height):null;}
+    try{
+      if(paint.paint.a){
+        if(old?.paint.paint.a&&sameGeometry(old.command,next))geometry=old.geometry;
+        else{geometry=makeGeometry(next,fit,width,height);geometryBuilds++;}
+      }else geometry=null;
+    }
     catch(e){releasePaint(paint);throw e;}
     const tiles=tileKeys(geometry);
     if(old){remove(old);releasePaint(old.paint);}
@@ -267,6 +293,10 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       for(let row=0;row<h;row++){const a=((y+row)*width+x)*4;bytes.set(pixels.subarray(a,a+w*4),row*w*4);}
       return bytes;
     },
-    stats:()=>({shapes:entries.size,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,paletteEntries:paletteCache.size,frameBytes:pixels.byteLength,scratchBytes:scratch.byteLength})
+    curveStats(id){
+      const g=entries.get(id)?.geometry;
+      return g?.curveMetrics?{vertices:g.points.length/2,...g.curveMetrics}:null;
+    },
+    stats:()=>({shapes:entries.size,geometryBuilds,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,paletteEntries:paletteCache.size,frameBytes:pixels.byteLength,scratchBytes:scratch.byteLength})
   });
 }

@@ -374,7 +374,37 @@ try{
   await affineSubmit("change_alpha","999");
   assert.equal(await evaluate("window.adaptiveWrites.length"),0);
   assert.equal((await(await fetch(adaptive+"/api/state")).json()).revision,2);
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion","automatic material framebuffer","material preview and sparse opacity","saturated material update suppression","reactive gradient axis and geometry","physical framebuffer follows density","resize retains application revision and identity","sparse updates at adaptive resolution"],models:8,scenariosPassed:42}));
+  const curveSource=readFileSync(new URL("../../examples/native-curve-app.gs",import.meta.url),"utf8");
+  const curve=await launchApp(curveSource,{reach:"128",pose:"0",alpha:"255"},"curve");
+  await command("Emulation.setDeviceMetricsOverride",{width:480,height:900,deviceScaleFactor:1,mobile:false});
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"reduce"}]});
+  await command("Page.navigate",{url:curve+"/#resolution=logical"});
+  await wait("document.location.origin==="+JSON.stringify(curve)+" && document.querySelector('[data-node=drawing] canvas[data-raster-kernel]') && document.getElementById('status').textContent==='Application loaded'");
+  const curveCanvas="document.querySelector('[data-node=drawing] canvas')";
+  const curvePixel=(x,y)=>evaluate("Array.from("+curveCanvas+".getContext('2d').getImageData("+x+","+y+",1,1).data)");
+  const outside=[21,53,74,255];
+  assert.deepEqual(await curvePixel(115,30),outside);
+  assert.deepEqual(await curvePixel(80,70),[246,173,112,255]);
+  await evaluate("window.curveCanvas="+curveCanvas+";window.curveWrites=[];const ctx=window.curveCanvas.getContext('2d');const original=ctx.putImageData.bind(ctx);ctx.putImageData=(im,x,y)=>{window.curveWrites.push([x,y]);original(im,x,y)}");
+  await affineSubmit("change_reach","180","preview");
+  assert.equal(await evaluate("window.curveWrites.length"),0);
+  assert.deepEqual(await curvePixel(115,30),outside);
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"no-preference"}]});
+  await wait("!matchMedia('(prefers-reduced-motion: reduce)').matches");
+  await affineSubmit("change_reach","180");
+  await wait(curveCanvas+".getContext('2d').getImageData(115,30,1,1).data[0]===244");
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"reduce"}]});
+  await wait("matchMedia('(prefers-reduced-motion: reduce)').matches");
+  await evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  await affineSubmit("change_pose","20");
+  assert.deepEqual(await curvePixel(25,90),outside);
+  await evaluate("window.curveWrites=[]");
+  await affineSubmit("change_alpha","128");
+  assert.deepEqual(await curvePixel(80,70),[134,113,93,255]);
+  assert.ok(await evaluate("window.curveWrites.length>0 && window.curveWrites.length<32"));
+  assert.equal(await evaluate("window.curveCanvas==="+curveCanvas),true);
+  assert.equal((await(await fetch(curve+"/api/state")).json()).revision,3);
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion","automatic material framebuffer","material preview and sparse opacity","saturated material update suppression","reactive gradient axis and geometry","physical framebuffer follows density","resize retains application revision and identity","sparse updates at adaptive resolution","cubic curve preview isolation","animated control points and affine translation","retained gradient curve with sparse paint updates"],models:9,scenariosPassed:45}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

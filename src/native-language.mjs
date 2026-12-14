@@ -221,8 +221,9 @@ export function parseNativeStateSource(source,{withViews=false}={}){
       const children=[];
       while(peek()!=="end"){
         const kind=ident(true),id=ident(true);
-        if(!["rect","ellipse","line"].includes(kind))fail("unknown vector shape "+kind);
-        const coordinates={x1:coordinate(),y1:coordinate(),x2:coordinate(),y2:coordinate()};
+        if(!["rect","ellipse","line","bezier"].includes(kind))fail("unknown vector shape "+kind);
+        const keys=kind==="bezier"?["x1","y1","cx1","cy1","cx2","cy2","x2","y2"]:["x1","y1","x2","y2"];
+        const coordinates=Object.fromEntries(keys.map(key=>[key,coordinate()]));
         const item={kind,id,coordinates};
         if(match("gradient")){
           item.gradient={gx1:coordinate(),gy1:coordinate(),gx2:coordinate(),gy2:coordinate(),from:literal(),to:literal()};

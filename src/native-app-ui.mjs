@@ -5,8 +5,8 @@ import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "/native-motion.mjs";
 import {createNativeAffineShape,affineSlots,affineKernelHash} from "/native-affine.mjs";
-import {createNativeRasterScene,rasterKernelHash} from "/native-raster-scene.mjs";
-import {hasNativeMaterialScene,materialKernelHash} from "/native-material.mjs";
+import {createNativeRasterScene,rasterKernelHash,curveKernelHash,needsNativeRasterScene} from "/native-raster-scene.mjs";
+import {materialKernelHash} from "/native-material.mjs";
 import {planNativeRasterResolution,interactiveRasterMemoryBudget} from "/native-raster-resolution.mjs";
 const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
@@ -153,7 +153,7 @@ function updateVector(target,now){
 function renderScene(spec){
   const figure=node("figure",undefined,"surface vector-scene");
   figure.append(node("figcaption",spec.label,"value-label"));
-  if(rasterMode||hasNativeMaterialScene(spec)){
+  if(rasterMode||needsNativeRasterScene(spec)){
     const size=fixedRaster?planNativeRasterResolution({width:spec.width,height:spec.height}):{width:1,height:1};
     const renderer=createNativeRasterScene(spec,replica.value,{...size,memoryBudget:interactiveRasterMemoryBudget,reduceMotion:motionPreference.matches});
     const canvas=node("canvas");
@@ -275,6 +275,7 @@ function buildPresentation(){
   if(presentation.motionKernel!==undefined&&presentation.motionKernel!==motionKernelHash)throw new Error("Incompatible GS motion kernel");
   if(presentation.affineKernel!==undefined&&presentation.affineKernel!==affineKernelHash)throw new Error("Incompatible GS affine kernel");
   if(presentation.materialKernel!==undefined&&presentation.materialKernel!==materialKernelHash)throw new Error("Incompatible GS material kernel");
+  if(presentation.curveKernel!==undefined&&presentation.curveKernel!==curveKernelHash)throw new Error("Incompatible GS curve kernel");
   document.title=presentation.title;
   $("title").textContent=presentation.title;
   $("description").textContent=presentation.description;

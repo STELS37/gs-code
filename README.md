@@ -608,6 +608,18 @@ ratio without restarting logical geometry, material state or animations.
 Use `#renderer=raster&resolution=logical` for a fixed logical-size browser
 framebuffer. See [adaptive raster resolution](docs/ARCHITECTURE.md#adaptive-raster-resolution).
 
+Cubic curves retain four ordered control points and adapt their contours
+to the physical raster grid. For example:
+
+~~~gs
+bezier ribbon 16 100 35 4 state.reach 4 192 100 "#ffd083" animate 600 smooth;
+~~~
+
+The [curve studio](examples/native-curve-app.gs) adds reactive matrices,
+gradients, opacity and an adaptive rational ellipse. Use the existing
+application commands with its [initial state](examples/native-curve-app.initial.json).
+See [adaptive mathematical curves](docs/ARCHITECTURE.md#adaptive-mathematical-curves).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

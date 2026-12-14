@@ -1,14 +1,13 @@
 // Host-owned raster scenes for native window adapters. Only changed PNG
 // tiles cross the renderer boundary; all coverage and paint remain canonical.
-import {createNativeRasterScene} from "./native-raster-scene.mjs";
-import {hasNativeMaterialScene} from "./native-material.mjs";
+import {createNativeRasterScene,needsNativeRasterScene} from "./native-raster-scene.mjs";
 import {encodeNativeRasterPNG} from "./native-raster-png.mjs";
 import {planNativeRasterResolution,interactiveRasterMemoryBudget} from "./native-raster-resolution.mjs";
 
 export function createNativeRasterBridge(presentation,read,{reduced=false,adaptive=false}={}){
   const scenes=new Map(),owners=new Map(),active=new Set();
   function visit(node){
-    if(node.kind==="scene"&&hasNativeMaterialScene(node)){
+    if(node.kind==="scene"&&needsNativeRasterScene(node)){
       const size=adaptive?{width:1,height:1}:planNativeRasterResolution({width:node.width,height:node.height});
       const renderer=createNativeRasterScene(node,read,{...size,memoryBudget:interactiveRasterMemoryBudget,reduceMotion:reduced});
       const item={id:node.id,renderer};scenes.set(node.id,item);

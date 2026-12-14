@@ -2,7 +2,13 @@
 import {nativeFunctions as k,semanticHash} from "./generated/native-vector.mjs";
 export const vectorKernelHash=semanticHash;
 export const vectorCoordinates=Object.freeze(["x1","y1","x2","y2"]);
-export const vectorKinds=Object.freeze(["rect","ellipse","line"]);
+export const vectorKinds=Object.freeze(["rect","ellipse","line","bezier"]);
+export const curveCoordinates=Object.freeze(["x1","y1","cx1","cy1","cx2","cy2","x2","y2"]);
+export const vectorCoordinateKeys=kind=>kind==="bezier"?curveCoordinates:vectorCoordinates;
+export function vectorGeometryVisible(kind,coords){
+  if(kind==="bezier")return coords.some((v,i)=>v!==coords[i%2]);
+  return kind==="line"?(coords[0]!==coords[2]||coords[1]!==coords[3]):coords[0]!==coords[2]&&coords[1]!==coords[3];
+}
 const valid=value=>typeof value==="string"&&/^(0|-?[1-9][0-9]*)$/.test(value);
 export function boundedVectorCoordinate(value,limit){
   if(!valid(value))throw new Error("Invalid exact vector coordinate");
@@ -12,20 +18,21 @@ export function boundedVectorCoordinate(value,limit){
   return k.vector_coord(representative,limit);
 }
 export function createNativeVectorShape(scene,spec,read){
-  const values=Object.fromEntries(vectorCoordinates.map(key=>{
+  const keys=vectorCoordinateKeys(spec.kind);
+  const values=Object.fromEntries(keys.map(key=>{
     const v=spec.coordinates[key];return [key,v.binding===undefined?v.literal:read(v.binding)];
   }));
   let visible=spec.when===undefined||read(spec.when),previous;
   const width=BigInt(scene.width),height=BigInt(scene.height);
   function resolve(){
-    const p=vectorCoordinates.map((key,i)=>boundedVectorCoordinate(values[key],i%2?height:width));
-    if(spec.kind!=="line"){
+    const p=keys.map((key,i)=>boundedVectorCoordinate(values[key],i%2?height:width));
+    if(spec.kind!=="line"&&spec.kind!=="bezier"){
       const [a,b,c,d]=p;
       p[0]=k.vector_lower(a,c);p[1]=k.vector_lower(b,d);
       p[2]=k.vector_upper(a,c);p[3]=k.vector_upper(b,d);
     }
     const coords=p.map(Number);
-    const shown=visible&&(spec.kind==="line"?(coords[0]!==coords[2]||coords[1]!==coords[3]):coords[0]!==coords[2]&&coords[1]!==coords[3]);
+    const shown=visible&&vectorGeometryVisible(spec.kind,coords);
     if(previous&&previous.visible===shown&&previous.coords.every((v,i)=>v===coords[i]))return null;
     return previous=Object.freeze({coords:Object.freeze(coords),visible:shown});
   }

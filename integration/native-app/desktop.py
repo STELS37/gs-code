@@ -260,6 +260,65 @@ def run_material():
     print(json.dumps({"status":"passed","target":"native-tk-material","scenarios":["native PNG tile projection","gradient and sparse opacity","preview and saturation","reactive gradient axis","native material motion and stable handles","native physical resolution","resize during motion and idle","shrink retires obsolete tiles"],"scenariosPassed":8}),file=sys.stderr)
 
 
+def run_curve():
+    root.geometry("520x760")
+    settle()
+    scene = view.nodes["drawing"]["scene"]
+    def idle():
+        deadline = time.monotonic()+10
+        while time.monotonic()<deadline:
+            settle()
+            if view.raster_pending is not None:
+                receive()
+            elif not view.raster_timer and not view.raster_sizes and not scene.active:
+                return
+            else:
+                time.sleep(.01)
+        raise AssertionError("curve raster did not settle")
+    idle()
+    check(scene.width==scene.canvas.winfo_width() and scene.width>240,"adaptive native curve surface")
+    def pixel(x,y):
+        scale=min(scene.width/240,scene.height/128)
+        x=int((scene.width-240*scale)/2+(x+.5)*scale)
+        y=int((scene.height-128*scale)/2+(y+.5)*scale)
+        key=(x//32*32,y//32*32)
+        return scene.tiles[key][1].get(x-key[0],y-key[1])
+    def submit(ident,value,mode="apply"):
+        action=view.nodes[ident]
+        action["controls"]["value"].set(value)
+        action[mode].invoke()
+        reply=receive()
+        while reply["type"]=="raster-frame":
+            reply=receive()
+        check(reply["status"]==("preview" if mode=="preview" else "applied"),"curve operation")
+        return reply
+    base=pixel(5,70)
+    check(base==(21,53,74) and pixel(80,70)!=base,"native curve coverage")
+    check(pixel(115,30)==base,"initial curve boundary")
+    preview=submit("change_reach","180","preview")
+    check("raster" not in preview and pixel(115,30)==base,"preview no pixels")
+    submit("change_reach","180")
+    root.geometry("740x760")
+    idle()
+    check(pixel(115,30)!=base and not scene.active,"curve animated through native resize")
+    handles={key:handle for key,(handle,image) in scene.tiles.items()}
+    submit("change_pose","20")
+    check(pixel(25,90)==base,"transformed curve")
+    before=pixel(80,70)
+    reply=submit("change_alpha","128")
+    check(pixel(80,70)!=before and 0<len(reply["raster"][0]["tiles"])<len(scene.tiles),"sparse curve material")
+    check(handles=={key:handle for key,(handle,image) in scene.tiles.items()},"retained curve tiles")
+    check(view.revision==3,"durable curve revision")
+    print(json.dumps({"status":"passed","target":"native-tk-curve","scenarios":["native curve coverage and preview","animated controls during adaptive resize","affine curve and retained material tiles"],"scenariosPassed":3}),file=sys.stderr)
+
+if sys.argv[1:] == ["curve"]:
+    try:
+        run_curve()
+    finally:
+        root.destroy()
+    sys.exit(0)
+
+
 if sys.argv[1:] == ["material"]:
     try:
         run_material()

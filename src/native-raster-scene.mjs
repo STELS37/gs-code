@@ -3,15 +3,19 @@
 import {createNativeRasterSurface,rasterKernelHash} from "./native-raster.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "./native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "./native-motion.mjs";
-import {createNativeAffineShape,affineSlots,affineKernelHash} from "./native-affine.mjs";
-import {createNativeMaterial,materialSlots,materialKernelHash} from "./native-material.mjs";
-export {rasterKernelHash};
+import {createNativeAffineShape,createNativeAffineMatrix,affineSlots,affineKernelHash} from "./native-affine.mjs";
+import {curveKernelHash} from "./native-curve.mjs";
+import {createNativeMaterial,materialSlots,materialKernelHash,hasNativeMaterialScene} from "./native-material.mjs";
+export {rasterKernelHash,curveKernelHash};
+export const needsNativeRasterScene=scene=>hasNativeMaterialScene(scene)||scene.children.some(shape=>shape.kind==="bezier");
 export function createNativeRasterScene(scene,read,{width=scene.width,height=scene.height,background="#00000000",memoryBudget,reduceMotion=false}={}){
   const makeSurface=(width,height)=>createNativeRasterSurface({width,height,logicalWidth:scene.width,logicalHeight:scene.height,background,memoryBudget});
   let surface=makeSurface(width,height);
   const shapes=new Map(),active=createNativeMotionIndex();
-  function rasterCommand(spec,command,material){
-    return {...command,kind:spec.transform&&spec.kind!=="line"?"polygon":spec.kind,...material,
+  function rasterCommand(item,command,material){
+    const spec=item.spec;
+    return {...command,kind:item.matrix?spec.kind:spec.transform&&spec.kind!=="line"?"polygon":spec.kind,...material,
+      ...(item.matrix?{transform:item.matrix.current()}:{}),
       ...(spec.kind==="line"?{stroke:spec.stroke}:{})};
   }
   function paint(item,command){
@@ -19,14 +23,15 @@ export function createNativeRasterScene(scene,read,{width=scene.width,height=sce
     if(item.affine){item.affine.resolve(item.local);command=item.affine.current();}
     else command=item.local;
     const spec=item.spec,material=item.material.current();
-    if(item.paintedCommand===command&&item.paintedMaterial===material)return;
-    surface.set(spec.id,rasterCommand(spec,command,material));
-    item.paintedCommand=command;item.paintedMaterial=material;
+    const matrix=item.matrix?.current();
+    if(item.paintedCommand===command&&item.paintedMaterial===material&&item.paintedMatrix===matrix)return;
+    surface.set(spec.id,rasterCommand(item,command,material));
+    item.paintedCommand=command;item.paintedMaterial=material;item.paintedMatrix=matrix;
   }
   for(const spec of scene.children){
     const vector=createNativeVectorShape(scene,spec,read),initial=vector.resolve();
     const item={spec,vector,local:initial,material:createNativeMaterial(scene,spec,read),
-      ...(spec.transform?{affine:createNativeAffineShape(scene,spec,read)}:{}),
+      ...(spec.transform?(["bezier","ellipse"].includes(spec.kind)?{matrix:createNativeAffineMatrix(spec,read)}:{affine:createNativeAffineShape(scene,spec,read)}):{}),
       ...(spec.motion?{motion:createNativeMotion(spec,initial,vector.enabled())}:{})};
     shapes.set(spec.id,item);paint(item,initial);
   }
@@ -35,7 +40,7 @@ export function createNativeRasterScene(scene,read,{width=scene.width,height=sce
     for(const {id,slot,value} of updates){
       const item=shapes.get(id);
       if(!item)continue;
-      const model=materialSlots.includes(slot)?item.material:affineSlots.includes(slot)?item.affine:item.vector;
+      const model=materialSlots.includes(slot)?item.material:affineSlots.includes(slot)?item.matrix??item.affine:item.vector;
       if(!model)throw new Error("Unknown raster scene slot "+slot);
       if(model.set(slot,value))changed.add(item);
     }
@@ -60,7 +65,7 @@ export function createNativeRasterScene(scene,read,{width=scene.width,height=sce
     const next=makeSurface(width,height);
     for(const item of shapes.values()){
       const spec=item.spec;
-      next.set(spec.id,rasterCommand(spec,item.paintedCommand,item.paintedMaterial));
+      next.set(spec.id,rasterCommand(item,item.paintedCommand,item.paintedMaterial));
     }
     surface=next;return true;
   }
@@ -73,7 +78,8 @@ export function createNativeRasterPresentation(presentation,sceneId,read,options
   if(presentation.vectorKernel!==vectorKernelHash||
     presentation.motionKernel!==undefined&&presentation.motionKernel!==motionKernelHash||
     presentation.affineKernel!==undefined&&presentation.affineKernel!==affineKernelHash||
-    presentation.materialKernel!==undefined&&presentation.materialKernel!==materialKernelHash)throw new Error("Incompatible raster presentation geometry");
+    presentation.materialKernel!==undefined&&presentation.materialKernel!==materialKernelHash||
+    presentation.curveKernel!==undefined&&presentation.curveKernel!==curveKernelHash)throw new Error("Incompatible raster presentation geometry");
   let found,conditions=[];
   function visit(node,parents){
     const path=node.when===undefined?parents:[...parents,node.when];

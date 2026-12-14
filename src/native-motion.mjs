@@ -1,6 +1,7 @@
 // Exact, time-indexed motion independent of render frequency. All intermediate
 // coordinates are fixed-point logical units, never persisted application state.
 import {nativeFunctions as k,semanticHash} from "./generated/native-motion.mjs";
+import {vectorGeometryVisible} from "./native-vector.mjs";
 export const motionKernelHash=semanticHash;
 export const motionEasings=Object.freeze(["linear","smooth"]);
 const unit=1024n,den=unit**3n;
@@ -29,7 +30,7 @@ export function createNativeMotion(spec,initial,enabled=true){
   }
   function publish(){
     const coords=current.map(x=>Number(x)/Number(unit));
-    const visible=enabled&&(spec.kind==="line"?(coords[0]!==coords[2]||coords[1]!==coords[3]):coords[0]!==coords[2]&&coords[1]!==coords[3]);
+    const visible=enabled&&vectorGeometryVisible(spec.kind,coords);
     if(last.visible===visible&&same(last.coords,coords))return null;
     return last=Object.freeze({coords:Object.freeze(coords),visible});
   }
