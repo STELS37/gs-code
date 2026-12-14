@@ -11,7 +11,7 @@ import {machineScheduleCandidates,machineSchedulePressure} from "./native-machin
 import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,machineResultRange,machineResultFits,MachineLoweringUnsupported,machineTarget} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {nativeRewriteIdentity} from "./native-rewrite.mjs";
-import {machineControlPlan} from "./native-machine-control.mjs";
+import {machineControlPlan,sharedMachineControlPlans} from "./native-machine-control.mjs";
 import {encodeMachineControl} from "./native-machine-control-codegen.mjs";
 import {machineScale,machineQuotientRange,quotientArithmeticRoot,finishMachineQuotient} from "./native-machine-quotient.mjs";
 import {verifyNativeMachine,verifyMachineLeaf} from "./native-machine-verify.mjs";
@@ -32,7 +32,7 @@ function graph(root,width,immediates){
   }
   prepare(result);return {result,order};
 }
-function schedule(fn,root,width,interpretation,immediates,preferLea=false,ordering="source",stack=false){
+function schedule(fn,root,width,interpretation,immediates,preferLea=false,ordering="source",stack=false,outputRegister){
   const {result,order:sourceOrder}=graph(root,width,immediates);
   const chosen=ordering==="pressure"?machineScheduleCandidates(sourceOrder,result,{registers:machineRegisters.length}).at(-1):
     {name:"source",order:sourceOrder,...machineSchedulePressure(sourceOrder,result)};
@@ -40,6 +40,7 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
   const emitter=createX86Emitter(width),{constant,move,stackAccess}=emitter;
   const abi=machineTarget("x86_64-sysv"),storage=machineStorage(order,result,{registers:machineRegisters,
     arguments:new Map(fn.parameters.map((p,i)=>[p.name,machineArguments[i]])),
+    preserveRegisters:outputRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),outputRegister],
     wordBytes:width/8,stackAlignment:abi.stackAlignment,stackCapacity:stack?abi.maxStackBytes:0,constant,
     load:(r,offset)=>stackAccess(true,r,offset),store:(r,offset)=>stackAccess(false,r,offset)});
   for(const n of order){
@@ -50,7 +51,7 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
     const dst=emitter.arithmetic(n,inputs,allocation,{immediates,preferLea,result:n===result});
     allocation.finish(dst);
   }
-  move(0,storage.result());
+  move(outputRegister??0,storage.result());
   const info=storage.describe(),frame=emitter.finish(info,interpretation);
   return {...frame,schedule:chosen.name,...info,abstractPeakRegisters:chosen.peak};
 }
@@ -78,18 +79,19 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   }
   if(wordWidth!==32&&abi.abiWidth===64&&fits(64,"signed"))representations.push([64,"signed"]);
   if(!representations.length)unsupported("Cannot prove that the exact result fits the requested machine word");
+  const controlPlans=control?(optimize?sharedMachineControlPlans(fn,target,plan):[plan]):[];
   const candidates=[],failures=[];
   const rank=(a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||
     a.instructions-b.instructions||a.width-b.width||(a.stackBytes??0)-(b.stackBytes??0)||a.peakRegisters-b.peakRegisters;
-  function arithmeticCandidates(body,choices,stack,resultScale=scale){
+  function arithmeticCandidates(body,choices,stack,resultScale=scale,outputRegister){
     const out=[];
     for(const [width,interpretation] of choices)
       for(const {root,method,researchRules} of machineCandidateRoots(resultScale===1n?body:{...body,body:quotientArithmeticRoot(body.body,resultScale,width)},optimize,rewrites))
       for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]])
       for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
         try{
-          const candidate=target==="armv7m-thumb"?scheduleThumb(body,root,{immediates,preferWide:preferLea,ordering,stack}):
-            target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack}):schedule(body,root,width,resultScale===1n?interpretation:"unsigned",immediates,preferLea,ordering,stack);
+          const candidate=target==="armv7m-thumb"?scheduleThumb(body,root,{immediates,preferWide:preferLea,ordering,stack,outputRegister}):
+            target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack,outputRegister}):schedule(body,root,width,resultScale===1n?interpretation:"unsigned",immediates,preferLea,ordering,stack,outputRegister);
           if(ordering==="pressure"&&candidate.schedule==="source")continue;
           out.push({...finishMachineQuotient(candidate,target,width,interpretation,resultScale),width,interpretation,method,immediates,preferLea,...(researchRules?{researchRules}:{})});
         }catch(error){
@@ -99,39 +101,83 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
       }
     return out.sort(rank);
   }
+  // Reuse the arithmetic scheduler with caller-owned registers pinned.
+  // The final move publishes a value into an otherwise unused register;
+  // the independent decoder checks every instruction before that move.
+  function preservedKernel(body,terms,domain,outputRegister,modularObservation=false){
+    for(const c of arithmeticCandidates(body,[[abi.abiWidth,"signed"]],false,1n,outputRegister)){
+      try{
+        const checked=verifyMachineLeaf(body,c.bytes,{target,width:abi.abiWidth,interpretation:"signed",domain,terms,observationRegister:outputRegister,modularObservation});
+        const retBytes=target==="x86_64-sysv"?1:target==="armv7m-thumb"?2:4;
+        if(checked.consumed+retBytes!==c.bytes.length||checked.stackBytes)continue;
+        return {...c,outputRegister};
+      }catch(error){failures.push(error.message);}
+    }
+  }
+  // All layout alternatives refer to the same immutable source leaves.
+  // Retain each independently checked arithmetic schedule for this
+  // compilation, rather than rescheduling it for every control layout.
+  const leafKernels=new Map(),preservedKernels=new Map(),framedKernels=new Map();
+  function leafKernel(n,width,interpretation,stack,domain){
+    if(!leafKernels.has(n))leafKernels.set(n,new Map());
+    const cache=leafKernels.get(n),key=JSON.stringify([width,interpretation,stack]);
+    if(cache.has(key))return cache.get(key);
+    const body={...fn,body:n.root};let result;
+    for(const c of arithmeticCandidates(body,[[width,interpretation]],stack)){
+      try{verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain,terms:n.terms,scale});result=c;break;}
+      catch(error){failures.push(error.message);}
+    }
+    cache.set(key,result);return result;
+  }
+  function sharedPreservedKernel(body,terms,domain,register,modular=false){
+    const key=JSON.stringify([body.parameters.map(p=>p.name),register,modular,
+      terms.map(t=>[String(t.coefficient),t.powers])]);
+    if(!preservedKernels.has(key))preservedKernels.set(key,preservedKernel(body,terms,domain,register,modular));
+    return preservedKernels.get(key);
+  }
   let selected,evidence;
   function search(stack){
     const batch=[];
     if(!control)batch.push(...arithmeticCandidates(fn,representations,stack));
-    else for(const [width,interpretation] of representations){
+    else for(const plan of controlPlans)for(const [width,interpretation] of representations){
       const kernels=new Map();
       for(const n of plan.leaves){
-        const body={...fn,body:n.root};
-        for(const c of arithmeticCandidates(body,[[width,interpretation]],stack)){
-          try{
-            verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain:plan.domains.get(n),terms:n.terms,scale});
-            kernels.set(n,c);break;
-          }catch(error){failures.push(error.message);}
-        }
-        if(!kernels.has(n))break;
+        const k=leafKernel(n,width,interpretation,stack,plan.domains.get(n));
+        if(!k)break;kernels.set(n,k);
       }
       if(kernels.size!==plan.leaves.length)continue;
+      const observationKernels=[];
+      for(const o of plan.observations??[]){
+        const k=sharedPreservedKernel({...fn,body:o.root,parameters:o.parameters},o.terms,plan.domain,o.register,!!o.modular);
+        if(!k)break;observationKernels.push(k);
+      }
+      if(observationKernels.length!==(plan.observations?.length??0))continue;
       const guardKernels=new Map(),computed=plan.decisions.filter(n=>n.guard.computed);
-      if(computed.length&&!stack){failures.push("Computed decision requires a private stack frame");continue;}
       for(const n of computed){
-        const guard=n.guard,body={...fn,body:guard.root},width=abi.abiWidth;
+        const guard=n.guard,body={...fn,parameters:plan.controlParameters??fn.parameters,body:guard.root},width=abi.abiWidth;
         if(guardKernels.has(guard.key))continue;
-        for(const c of arithmeticCandidates(body,[[width,"signed"]],stack,1n)){
-          try{
-            verifyMachineLeaf(body,c.bytes,{target,width,interpretation:"signed",domain:plan.domain,terms:guard.terms});
-            guardKernels.set(guard.key,c);break;
-          }catch(error){failures.push(error.message);}
+        const reg=target==="x86_64-sysv"?0:target==="armv7m-thumb"?12:31,
+          preserved=optimize||storage==="registers"?sharedPreservedKernel(body,guard.terms,plan.domain,reg):undefined;
+        if(preserved){guardKernels.set(guard.key,preserved);continue;}
+        if(!stack){failures.push("Computed decision requires a private stack frame");break;}
+        const key=JSON.stringify([guard.key,body.parameters.map(p=>p.name),stack]);
+        if(!framedKernels.has(key)){
+          let result;
+          for(const c of arithmeticCandidates(body,[[width,"signed"]],stack,1n)){
+            try{
+              verifyMachineLeaf(body,c.bytes,{target,width,interpretation:"signed",domain:plan.domain,terms:guard.terms});
+              result=c;break;
+            }catch(error){failures.push(error.message);}
+          }
+          framedKernels.set(key,result);
         }
+        const framed=framedKernels.get(key);
+        if(framed)guardKernels.set(guard.key,framed);
       }
       if(computed.some(n=>!guardKernels.has(n.guard.key)))continue;
       try{
         const researchRules=[...new Map([...kernels.values()].flatMap(k=>(k.researchRules??[]).map(r=>[r.rule,r]))).values()];
-        const controlCandidate=encodeMachineControl(plan,kernels,target,{compact:optimize,guardKernels});
+        const controlCandidate=encodeMachineControl(plan,kernels,target,{compact:optimize,guardKernels,observationKernels});
         if(!stack&&controlCandidate.stackBytes){failures.push("Control decision requires a private stack frame");continue;}
         batch.push({...controlCandidate,width,interpretation,method:"conditional-dag",immediates:optimize,
           ...(researchRules.length?{researchRules}:{})});

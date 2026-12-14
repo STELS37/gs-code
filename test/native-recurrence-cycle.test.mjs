@@ -11,7 +11,9 @@ import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {compileNativeFirmware} from "../src/native-machine-firmware.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
-import {machineResidueClass} from "../src/native-machine-quotient.mjs";
+import {machineResidueClass,machineResidueImage} from "../src/native-machine-quotient.mjs";
+import {machineControlPlan,sharedMachineControlPlans} from "../src/native-machine-control.mjs";
+import {machineFunction} from "../src/native-machine-domain.mjs";
 import {eventPhaseCertificate} from "../src/native-recurrence-event.mjs";
 import {dynamicEventNames,eventProjectionNames,eventCases,eventReference} from "./native-event-cases.mjs";
 
@@ -80,6 +82,68 @@ test("machine residue permutation is exact on the full signed byte domain",()=>{
       assert.equal(actual,want);
     }
   }
+});
+
+test("one signed modular image partitions every odd residue on the complete byte domain",t=>{
+  let checks=0;
+  for(let p=3n;p<=31n;p+=2n)for(let r=0n;r<p;r++){
+    const c=machineResidueImage(p,r,8);
+    for(let x=-128n;x<128n;x++){
+      const v=BigInt.asIntN(8,c.coefficient*x+c.constant);
+      assert.equal(v>=c.lo&&v<c.hi,(x%p+p)%p===r);
+      checks++;
+    }
+  }
+  t.diagnostic(JSON.stringify({residueImageChecks:checks}));
+});
+
+test("shared polynomial and modular observations refine the entire source decision graph",t=>{
+  const names=["event_threshold","event_down","event_stride","event_reverse"],metrics=[];
+  const polynomial=(ts,values)=>ts.reduce((sum,t)=>{
+    let v=t.coefficient;
+    for(let j=0;j<t.powers.length;j+=2)v*=values[t.powers[j]]**BigInt(t.powers[j+1]);
+    return sum+v;
+  },0n);
+  function leaf(plan,inputs,width){
+    const values=inputs.slice();
+    for(const o of plan.observations??[]){
+      const v=polynomial(o.terms,values);
+      values.push(o.modular?BigInt.asIntN(width,v):v);
+    }
+    let n=plan.root;
+    while(n.kind==="branch"){
+      const g=n.guard;
+      let truth;
+      if(g.computed){
+        const v=polynomial(g.terms,values);truth=g.op==="lt"?v<0n:v===0n;
+      }else if(g.op==="residue"){
+        const p=BigInt(g.right.modulus);truth=(values[g.left]%p+p)%p===BigInt(g.right.value);
+      }else{
+        const a=values[g.left],b=g.right.kind==="parameter"?values[g.right.index]:BigInt(g.right.value);
+        truth=g.op==="lt"?a<b:a===b;
+      }
+      n=truth?n.yes:n.no;
+    }
+    return n;
+  }
+  let checkedPaths=0;
+  for(const target of ["x86_64-sysv","armv7m-thumb","riscv32-ilp32"])for(const name of names){
+    const {fn}=machineFunction(program,name,target),base=machineControlPlan(fn,target),
+      variants=sharedMachineControlPlans(fn,target,base),width=target==="x86_64-sysv"?64:32;
+    assert.ok(variants.some(p=>p.observations?.length===2));
+    for(const v of variants.slice(1))for(const c of eventCases(name)){
+      assert.equal(leaf(v,c.values,width),leaf(base,c.values,width));checkedPaths++;
+    }
+    const a=compileNativeMachine(program,name,{target,optimize:false}),b=compileNativeMachine(program,name,{target,storage:"registers"}),
+      v=verifyNativeMachine(program,name,raw(b),options(b));
+    assert.deepEqual(v,b.evidence);assert.equal(v.stackBytes,0);assert.equal(v.control.sharedObservations,2);
+    assert.ok(v.control.reusedGuardComputations>=20);assert.ok(v.control.decisions<base.decisions.length);
+    assert.ok(v.bytes<a.evidence.bytes);assert.ok(v.control.maxPathInstructions<a.evidence.control.maxPathInstructions);
+    const corrupt=raw(b);corrupt[0]^=1;assert.throws(()=>verifyNativeMachine(program,name,corrupt,options(b)));
+    metrics.push({name,target,baselineBytes:a.evidence.bytes,optimizedBytes:v.bytes,baselinePath:a.evidence.control.maxPathInstructions,
+      optimizedPath:v.control.maxPathInstructions,observations:v.control.sharedObservations,stack:v.stackBytes});
+  }
+  t.diagnostic(JSON.stringify({checkedPaths,metrics}));
 });
 
 test("SMT proves arbitrary count residue bounds and multivariate polynomial counts",async()=>{
@@ -219,10 +283,15 @@ test("dynamic event machine proofs bind the phase identity and computed guard fr
       assert.equal(v.recurrences.steps[0].representation,"proved-dynamic-event-composition");
       assert.match(v.recurrences.steps[0].phaseIdentity,/^[a-f0-9]{64}$/);
     }else{
-      assert.ok(v.stackBytes>=16);
-      assert.throws(()=>compileNativeMachine(program,name,{target,storage:"registers"}),/private stack frame/);
-      // Alter a genuine argument-save instruction. The independent
-      // decoder must reject the damaged frame before trusting the guard.
+      if(target==="armv7m-thumb"){
+        assert.ok(v.stackBytes>=16);
+        assert.throws(()=>compileNativeMachine(program,name,{target,storage:"registers"}),/private stack frame/);
+      }else{
+        assert.equal(v.stackBytes,0);
+        assert.equal(compileNativeMachine(program,name,{target,storage:"registers"}).hex,r.hex);
+      }
+      // Mutate the actual argument-preserving arithmetic prefix or
+      // its private frame; the independent decoder must reject it.
       bytes[0]^=1;assert.throws(()=>verifyNativeMachine(program,name,bytes,options(r)));
     }
     metrics.push({target,name,bytes:v.bytes,maxPath:v.control.maxPathInstructions,stack:v.stackBytes});

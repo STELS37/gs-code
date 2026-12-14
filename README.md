@@ -204,6 +204,16 @@ node src/cli.mjs native-machine examples/native-control-cycle.gs event_sparse_pu
 node --test test/native-recurrence-cycle.test.mjs test/native-machine-riscv.test.mjs
 ```
 
+### Shared machine observations
+
+The verified control optimizer factors repeated polynomial comparisons and odd-modulus membership tests into common register-resident observations. It independently proves the observation arithmetic, compares canonical bounds, and eliminates implied comparisons. Register-preserving computed guards use the same arithmetic scheduler without private stack traffic when registers suffice; the ordinary checked frame remains available.
+
+```sh
+node src/cli.mjs native-machine examples/native-control-cycle.gs event_threshold --target x86_64-sysv
+node src/cli.mjs native-machine examples/native-control-cycle.gs event_threshold --target armv7m-thumb
+node --test test/native-recurrence-cycle.test.mjs test/native-machine-riscv.test.mjs
+```
+
 ### Cortex-M3 firmware
 
 ```sh

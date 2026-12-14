@@ -6,7 +6,7 @@ import {createMachineStackState} from "./native-machine-memory.mjs";
 const abi=machineTarget("armv7m-thumb"),allowed=new Set(abi.registers);
 const lit=value=>({op:"literal",value:BigInt(value)}),op=(name,...args)=>({op:name,args});
 const fail=reason=>{throw new Error("Invalid GS Thumb machine code: "+reason);};
-export function decodeThumb(bytes,fn,{physical,guardPrefix=false}={}){
+export function decodeThumb(bytes,fn,{physical,guardPrefix=false,observationRegister}={}){
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length%2||bytes.length>65536)fail("byte stream");
   const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   let i=0,instructions=0;
@@ -14,12 +14,20 @@ export function decodeThumb(bytes,fn,{physical,guardPrefix=false}={}){
   const regs=new Map(fn.parameters.map((p,k)=>[abi.arguments[k],{op:"var",name:p.name}]));
   const read=()=>{if(i>=bytes.length)fail("truncated instruction");const h=data.getUint16(i,true);i+=2;return h;};
   const get=r=>{if(!allowed.has(r)||!regs.has(r))fail("uninitialized or nonvolatile register");return regs.get(r);};
-  const set=(r,v)=>{if(!allowed.has(r))fail("nonvolatile register write");regs.set(r,v);};
+  const protectedRegisters=new Set(observationRegister===undefined?[]:[...abi.arguments.slice(0,fn.parameters.length),observationRegister]);
+  const set=(r,v)=>{if(!allowed.has(r)||protectedRegisters.has(r))fail("nonvolatile or preserved register write");regs.set(r,v);};
   function access(isRead,r,offset){
     if(isRead)set(r,stack.read(offset));
     else stack.write(offset,get(r));
   }
   while(i<bytes.length){
+    if(observationRegister!==undefined){
+      const h=data.getUint16(i,true);
+      if((h&0xff00)===0x4600&&((h&7)|(h>>4&8))===observationRegister){
+        if(physical||abi.arguments.slice(0,fn.parameters.length).includes(observationRegister))fail("observation representation");
+        return {root:get(h>>3&15),instructions:instructions+1,consumed:i+2,...stack.finish()};
+      }
+    }
     if(guardPrefix&&data.getUint16(i,true)===0x2800){
       if(physical)fail("physical computed guard");
       return {root:get(0),instructions,consumed:i,...stack.finish()};
@@ -29,7 +37,7 @@ export function decodeThumb(bytes,fn,{physical,guardPrefix=false}={}){
     if((h&0xff80)===0xb080){stack.allocate((h&127)*4);continue;}
     if((h&0xff80)===0xb000){stack.release((h&127)*4);continue;}
     if(h===0x4770){
-      if(guardPrefix||i!==bytes.length)fail("trailing bytes");
+      if(guardPrefix||observationRegister!==undefined||i!==bytes.length)fail("trailing bytes");
       return {root:get(0),instructions,...stack.finish()};
     }
     stack.beginBody();

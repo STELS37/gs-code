@@ -34,6 +34,21 @@ export function machineResidueClass(modulus,residue,width){
   const bias=size/2n,r=mod(residue+bias,modulus);
   return {offset:BigInt.asIntN(width,bias-r),inverse:machineInverseOdd(modulus,width),limit:(size-1n-r)/modulus};
 }
+// One common signed image serves every residue of the same odd modulus.
+// For y=x+B, the unsigned image of y=r'+p*k is inv(p)*r'+k
+// (mod 2^W). The class for r'=0 includes zero, hence bijectivity
+// rules out any other interval wrapping through zero. The checked
+// endpoint also provides a direct certificate for the chosen class.
+export function machineResidueImage(modulus,residue,width){
+  const size=1n<<BigInt(width),bias=size/2n;
+  if(modulus<3n||modulus>=size||modulus%2n===0n||residue<0n||residue>=modulus)
+    throw new Error("Invalid odd machine residue image");
+  const coefficient=machineInverseOdd(modulus,width),shifted=(residue+bias)%modulus,
+    lo=BigInt.asUintN(width,coefficient*shifted),hi=lo+(size-1n-shifted)/modulus+1n;
+  if(BigInt.asUintN(width,coefficient*modulus)!==1n||hi>size)
+    throw new Error("Invalid machine residue interval certificate");
+  return {coefficient,constant:BigInt.asIntN(width,coefficient*bias+bias),lo:lo-bias,hi:hi-bias};
+}
 export function quotientArithmeticRoot(root,scale,width){
   const {odd}=machineScale(scale,width),inverse=machineInverseOdd(odd,width);
   return inverse===1n?root:{op:"mul",type:"int",args:[root,{op:"literal",type:"int",value:String(inverse)}]};

@@ -188,6 +188,26 @@ function decodeResidue(r,g,abi,target,arity){
 // decoder at its actual instruction boundary. The surrounding frame is
 // decoded separately and must preserve every incoming argument.
 function decodeComputed(r,g,abi,target,arity,verifyGuard){
+  const framed=target==="x86_64-sysv"?r.peek()===0x48&&r.remaining()[1]===0x83&&r.remaining()[2]===0xec:
+    target==="armv7m-thumb"?r.peek16()===0xb40f:(r.peek32()&0xfffff)===0x10113;
+  if(!framed){
+    const register=target==="x86_64-sysv"?0:target==="armv7m-thumb"?12:31,
+      checked=verifyGuard(g,r.remaining(),register);
+    if(checked.stackBytes||!Number.isSafeInteger(checked.consumed)||checked.consumed<=0)fail("preserved guard prefix");
+    r.skip(checked.consumed);r.count(checked.instructions);
+    if(target==="x86_64-sysv"){
+      if(r.u8()!==0x48||r.u8()!==0x83||r.u8()!==0xf8||r.u8()!==0)fail("preserved x86 guard comparison");
+      r.count();return {};
+    }
+    if(target==="armv7m-thumb"){
+      if(r.u16()!==0xf1bc||r.u16()!==0x0f00)fail("preserved Thumb guard comparison");
+      r.count();return {};
+    }
+    const pc=r.pc,w=r.u32(),ra=w>>>15&31,rb=w>>>20&31,funct=w>>>12&7,
+      delta=signed(((w>>>31)<<12)|((w>>>7&1)<<11)|((w>>>25&63)<<5)|((w>>>8&15)<<1),13);
+    if((w&127)!==0x63||ra!==31||rb!==0)fail("preserved RV32 guard operands");
+    r.count();return {funct,pc,delta};
+  }
   const args=abi.arguments.slice(0,arity);
   let frame,traffic,checked;
   function require(ok,reason){if(!ok)fail("computed guard "+reason);}
@@ -278,10 +298,17 @@ function decodeDecision(bytes,offset,n,next,target,arity,verifyGuard){
   const end=r.pc;
   return {yes:inverted?end:dest,no:inverted?dest:fall?end:other,end,instructions:r.instructions,stackBytes:decoded.stackBytes??0,stackReads:decoded.stackReads??0,stackWrites:decoded.stackWrites??0};
 }
-export function verifyMachineControl(plan,input,{target,verifyLeaf,verifyGuard}){
-  const bytes=Buffer.from(input),locations=new Map([[plan.root,0]]),owners=new Map([[0,plan.root]]);
+export function verifyMachineControl(plan,input,{target,verifyLeaf,verifyGuard,verifyObservation}){
+  const bytes=Buffer.from(input);
+  let prefixBytes=0,prefixInstructions=0;
+  for(const observation of plan.observations??[]){
+    const checked=verifyObservation(observation,bytes.subarray(prefixBytes));
+    if(checked.stackBytes||!Number.isSafeInteger(checked.consumed)||checked.consumed<=0)fail("shared observation prefix");
+    prefixBytes+=checked.consumed;prefixInstructions+=checked.instructions;
+  }
+  const locations=new Map([[plan.root,prefixBytes]]),owners=new Map([[prefixBytes,plan.root]]);
   const abi=machineTarget(target);
-  let pc=0,instructions=0,stackBytes=0,stackReads=0,stackWrites=0,maxPathInstructions=0;
+  let pc=prefixBytes,instructions=prefixInstructions,stackBytes=0,stackReads=0,stackWrites=0,maxPathInstructions=0;
   const costs=new Map(),reads=new Map(),writes=new Map();
   function assign(n,address,start){
     if(!Number.isSafeInteger(address)||address<start||address>=bytes.length||address%abi.codeAlignment)fail("invalid forward block target");
@@ -307,7 +334,9 @@ export function verifyMachineControl(plan,input,{target,verifyLeaf,verifyGuard})
   if(pc!==bytes.length||locations.size!==plan.order.length)fail("unverified code");
   for(const n of plan.decisions.slice().reverse())for(const map of [costs,reads,writes])map.set(n,map.get(n)+Math.max(map.get(n.yes),map.get(n.no)));
   stackReads=reads.get(plan.root);stackWrites=writes.get(plan.root);
-  maxPathInstructions=costs.get(plan.root);
+  maxPathInstructions=prefixInstructions+costs.get(plan.root);
   return {instructions,stackBytes,stackReads,stackWrites,maxPathInstructions,
-    decisions:plan.decisions.length,leaves:plan.leaves.length};
+    decisions:plan.decisions.length,leaves:plan.leaves.length,
+    ...(plan.observations?.length?{sharedObservations:plan.observations.length,observationInstructions:prefixInstructions,
+      reusedGuardComputations:plan.observations.reduce((n,o)=>n+o.uses-1,0)}:{})};
 }

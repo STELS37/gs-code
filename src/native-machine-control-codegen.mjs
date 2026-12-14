@@ -62,8 +62,20 @@ function residuePrefix(g,target,arity){
 // A computed guard is an ordinary independently verified arithmetic
 // kernel, surrounded by an aligned frame preserving the original ABI.
 // The compare observes the exact signed result, not wrapped arithmetic.
+function arithmeticPrefix(kernel,target){
+  const raw=Buffer.from(kernel.bytes),ret=target==="x86_64-sysv"?Buffer.from([0xc3]):
+    target==="armv7m-thumb"?bytes16(0x4770):bytes32(0x8067);
+  if(!raw.subarray(-ret.length).equals(ret))fail("invalid inline arithmetic return");
+  return raw.subarray(0,-ret.length);
+}
 function computedPrefix(g,target,arity,kernel){
   if(!kernel)fail("missing computed guard kernel");
+  if(kernel.outputRegister!==undefined){
+    const suffix=target==="x86_64-sysv"?Buffer.from([0x48,0x83,0xf8,0]):
+      target==="armv7m-thumb"?bytes16(0xf1bc,0x0f00):Buffer.alloc(0);
+    return {bytes:Buffer.concat([arithmeticPrefix(kernel,target),suffix]),instructions:kernel.instructions-1+(suffix.length?1:0),
+      cost:kernel.cost-1+(suffix.length?1:0),...(target==="riscv32-ilp32"?{registers:[31,0]}:{})};
+  }
   const abi=machineTarget(target),args=abi.arguments.slice(0,arity),raw=Buffer.from(kernel.bytes);
   let before,after,ret,frame,traffic,overhead,registers;
   if(target==="x86_64-sysv"){
@@ -136,7 +148,7 @@ function rvJump(delta){
 // Every edge is forward. Lay out from the end so all destination
 // distances are known before choosing a shortest encodable transfer.
 // Changing an earlier block cannot affect a previously selected edge.
-export function encodeMachineControl(plan,kernels,target,{compact=true,guardKernels=new Map()}={}){
+export function encodeMachineControl(plan,kernels,target,{compact=true,guardKernels=new Map(),observationKernels=[]}={}){
   const locations=new Map(),parts=[];
   let offset=0,instructions=0,cost=0,guardStack=0,guardReads=0,guardWrites=0;
   for(let i=plan.order.length-1;i>=0;i--){
@@ -181,8 +193,13 @@ export function encodeMachineControl(plan,kernels,target,{compact=true,guardKern
     offset-=block.length;locations.set(n,offset);parts.push(block);
     instructions+=p.instructions+counts;cost+=(p.cost??p.instructions)+counts;
   }
+  if(observationKernels.length!==(plan.observations?.length??0))fail("missing shared observations");
+  for(const k of observationKernels.slice().reverse()){
+    const bytes=arithmeticPrefix(k,target);parts.push(bytes);offset-=bytes.length;
+    instructions+=k.instructions-1;cost+=k.cost-1;
+  }
   if(-offset>65536)fail("code exceeds machine verification byte budget");
-  const ks=[...kernels.values()],all=[...ks,...guardKernels.values()],peak=Math.max(...all.map(k=>k.peakRegisters??0));
+  const ks=[...kernels.values()],all=[...ks,...guardKernels.values(),...observationKernels],peak=Math.max(...all.map(k=>k.peakRegisters??0));
   return {bytes:Buffer.concat(parts.reverse()),instructions,cost,peakRegisters:peak,
     abstractPeakRegisters:Math.max(...all.map(k=>k.abstractPeakRegisters??0)),
     stackBytes:Math.max(guardStack,...ks.map(k=>k.stackBytes??0)),stackReads:guardReads+Math.max(...ks.map(k=>k.stackReads??0)),

@@ -4,6 +4,7 @@
 import {machineTarget,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineDomain,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {termExpression} from "./native-recurrence.mjs";
+import {machineResidueImage} from "./native-machine-quotient.mjs";
 const fail=reason=>{throw new MachineLoweringUnsupported("Machine control: "+reason);};
 const operation=(op,args,type="int")=>({op,type,args});
 const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
@@ -218,7 +219,17 @@ export function machineControlPlan(fn,target){
     }
     memo.set(e,result);return result;
   }
-  const original=expression(fn.body),order=topological(original),domains=new Map([[original,domain]]),aliases=new Map();
+  const original=expression(fn.body),order=topological(original),
+    {root,reachable,domains}=pruneControlGraph(fn,original,domain),
+    decisions=reachable.filter(n=>n.kind==="branch"),results=reachable.filter(n=>n.kind==="leaf");
+  if(!results.length||reachable.length!==decisions.length+results.length)fail("noninteger control result");
+  const ranges=results.map(n=>machineResultRange(fn,domains.get(n),n.terms)),
+    range=ranges.reduce(([l,h],[a,b])=>[min(l,a),max(h,b)]);
+  return {root,decisions,leaves:results,order:[...decisions,...results],domains,domain,range,work,
+    sourceDecisions:order.filter(n=>n.kind==="branch").length,sourceLeaves:order.filter(n=>n.kind==="leaf").length};
+}
+function pruneControlGraph(fn,original,domain){
+  const order=topological(original),domains=new Map([[original,domain]]),aliases=new Map();
   for(const n of order){
     const d=domains.get(n);if(!d||n.kind!=="branch")continue;
     const a=refine(fn,d,n.guard,true),b=refine(fn,d,n.guard,false);
@@ -244,11 +255,108 @@ export function machineControlPlan(fn,target){
     }
     pruned.set(n,out);return out;
   }
-  const root=resolve(original),reachable=topological(root),
-    decisions=reachable.filter(n=>n.kind==="branch"),results=reachable.filter(n=>n.kind==="leaf");
-  if(!results.length||reachable.length!==decisions.length+results.length)fail("noninteger control result");
-  const ranges=results.map(n=>machineResultRange(fn,domains.get(n),n.terms)),
-    range=ranges.reduce(([l,h],[a,b])=>[min(l,a),max(h,b)]);
-  return {root,decisions,leaves:results,order:[...decisions,...results],domains,domain,range,work,
-    sourceDecisions:order.filter(n=>n.kind==="branch").length,sourceLeaves:order.filter(n=>n.kind==="leaf").length};
+  const root=resolve(original);
+  return {root,reachable:topological(root),domains};
+}
+
+// Extract repeated polynomial observations from the *proved* comparison
+// graph, not from instruction text. The original difference is a signed
+// multiple of a primitive observation plus a constant. A range proof
+// establishes that the observation itself fits the full signed ABI.
+// The transformed graph retains the original arithmetic leaves and
+// independently equivalent decisions, including residue intervals.
+export function sharedMachineControlPlans(fn,target,plan){
+  const abi=machineTarget(target),capacity=abi.arguments.length-fn.parameters.length;
+  if(capacity<=0)return [plan];
+  const groups=new Map(),abs=x=>x<0n?-x:x,
+    gcd=(a,b)=>{a=abs(a);b=abs(b);while(b)[a,b]=[b,a%b];return a;},
+    limit=1n<<BigInt(abi.abiWidth-1);
+  for(const n of plan.decisions){
+    const g=n.guard;
+    if(g.op==="residue"){
+      const p=BigInt(g.right.modulus),r=BigInt(g.right.value);
+      // For odd p, multiplication by inv(p) permutes the W-bit word.
+      // The unsigned image of y=r'+p*k is exactly one integer interval
+      // beginning at inv(p)*r' mod 2^W. Bias the image for signed compares.
+      // Low-bit tests are already a single cheap instruction.
+      if(p%2n===0n)continue;
+      const {coefficient,constant,lo,hi}=machineResidueImage(p,r,abi.abiWidth);
+      const key="residue-image:"+g.left+":"+p;
+      if(!groups.has(key)){
+        const terms=[{coefficient,powers:[g.left,1]},...(constant?[{coefficient:constant,powers:[]}]:[])];
+        groups.set(key,{key,terms,range:[-limit,limit-1n],uses:0,guards:new Map(),modular:true});
+      }
+      const group=groups.get(key);group.uses++;
+      group.guards.set(g.key,{lo,hi});
+      continue;
+    }
+    if(!g.computed)continue;
+    const vars=g.terms.filter(t=>t.powers.length);
+    if(!vars.length)continue;
+    const factor=vars.reduce((d,t)=>gcd(d,t.coefficient),0n)*(vars[0].coefficient<0n?-1n:1n),
+      terms=vars.map(t=>({...t,coefficient:t.coefficient/factor})),
+      key="polynomial:"+polynomialIdentity(terms),constant=g.terms.find(t=>!t.powers.length)?.coefficient??0n;
+    let value,invert=false;
+    if(g.op==="eq"){
+      if((-constant)%factor!==0n)continue;
+      value=-constant/factor;
+    }else if(factor>0n)value=ceil(-constant,factor);
+    else{value=floor(constant,-factor)+1n;invert=true;}
+    if(value< -limit||value>=limit)continue;
+    if(!groups.has(key)){
+      const range=machineResultRange(fn,plan.domain,terms);
+      if(!machineResultFits(range,abi.abiWidth,"signed"))continue;
+      groups.set(key,{key,terms,range,uses:0,guards:new Map()});
+    }
+    const group=groups.get(key);group.uses++;
+    group.guards.set(g.key,{op:g.op,value,invert});
+  }
+  // Test individual observations and bounded joint residency choices.
+  // The emitter's existing verified cost comparison decides whether
+  // hoisting is profitable; the unmodified graph remains a candidate.
+  const selected=[...groups.values()].filter(g=>g.uses>1).sort((a,b)=>b.uses-a.uses||(a.key<b.key?-1:1)).slice(0,Math.max(3,capacity)),
+    alternatives=[plan],choices=selected.map(g=>[g]);
+  for(let k=2;k<=Math.min(capacity,selected.length);k++)choices.push(selected.slice(0,k));
+  if(capacity>=2)for(let i=1;i<selected.length;i++)choices.push([selected[i],selected[0]]);
+  for(const choice of choices){
+    const parameters=fn.parameters.slice(),observations=[],mapping=new Map(),box=new Map(plan.domain.box);
+    for(const group of choice){
+      const index=parameters.length;let name="$machineObservation"+index;
+      while(parameters.some(p=>p.name===name))name+="_";
+      observations.push({root:termExpression(group.terms,fn.parameters.map(p=>p.name)),terms:group.terms,
+        register:abi.arguments[index],parameters:parameters.slice(),name,uses:group.uses,range:group.range,
+        ...(group.modular?{modular:true}:{})});
+      parameters.push({name,type:"int"});box.set(name,group.range);
+      for(const [key,g] of group.guards)mapping.set(key,{...g,index});
+    }
+    const memo=new Map(),canonical=new Map();let serial=Math.max(...plan.order.map(n=>n.id??0))+1;
+    const direct=(op,left,value)=>{
+      const guard={op,left,right:{kind:"constant",value:String(value)}};
+      guard.key=compareKey(guard);return guard;
+    };
+    function branch(guard,yes,no){
+      if(yes===no)return yes;
+      const key=guard.key+"|"+yes.id+"|"+no.id;
+      if(!canonical.has(key))canonical.set(key,{kind:"branch",id:serial++,guard,yes,no});
+      return canonical.get(key);
+    }
+    function rewrite(n){
+      if(n.kind==="leaf")return n;
+      if(memo.has(n))return memo.get(n);
+      const g=mapping.get(n.guard.key),yes=rewrite(n.yes),no=rewrite(n.no);
+      let result;
+      if(!g)result=branch(n.guard,yes,no);
+      else if(g.lo!==undefined){
+        const upper=g.hi===limit?yes:branch(direct("lt",g.index,g.hi),yes,no);
+        result=g.lo===-limit?upper:branch(direct("lt",g.index,g.lo),no,upper);
+      }else result=branch(direct(g.op,g.index,g.value),g.invert?no:yes,g.invert?yes:no);
+      memo.set(n,result);return result;
+    }
+    const domain={...plan.domain,box},
+      {root,reachable}=pruneControlGraph({...fn,parameters},rewrite(plan.root),domain),
+      decisions=reachable.filter(n=>n.kind==="branch"),leaves=reachable.filter(n=>n.kind==="leaf");
+    alternatives.push({...plan,root,order:[...decisions,...leaves],decisions,leaves,
+      domain,observations,controlParameters:parameters});
+  }
+  return alternatives;
 }

@@ -5,7 +5,8 @@
 import {MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 
 export function machineStorage(order,result,{registers,arguments:argumentRegisters,wordBytes,stackAlignment,
-  stackCapacity=0,store,load,constant}){
+  stackCapacity=0,store,load,constant,preserveRegisters=[]}){
+  const preserved=new Set(preserveRegisters);
   const positions=new Map(order.map((n,i)=>[n,i])),future=new Map(order.map(n=>[n,[]]));
   for(const n of order)for(const a of n.inputs)future.get(a).push(positions.get(n));
   future.get(result).push(order.length);
@@ -41,14 +42,14 @@ export function machineStorage(order,result,{registers,arguments:argumentRegiste
     slots.set(n,offset);peakSlots=Math.max(peakSlots,slots.size);return offset;
   }
   function acquire(pinned){
-    const free=registers.find(r=>!occupants.has(r));
+    const free=registers.find(r=>!preserved.has(r)&&!occupants.has(r));
     if(free!==undefined)return free;
     if(!stackCapacity)unsupported("Machine register pressure exceeds the current stack-free ABI");
     // Prefer inexpensive rematerialization and values with an existing
     // RAM copy. Otherwise use farthest next use; ties are deterministic.
     let victim,score;
     for(const [r,n] of occupants){
-      if(pinned.has(n))continue;
+      if(pinned.has(n)||preserved.has(r))continue;
       const next=future.get(n)[cursor.get(n)]??Infinity,
         candidate=[n.op==="literal"||slots.has(n)?1:0,next,-r];
       if(!score||candidate[0]>score[0]||candidate[0]===score[0]&&
@@ -77,9 +78,9 @@ export function machineStorage(order,result,{registers,arguments:argumentRegiste
     const counts=new Map(),pinned=new Set(n.inputs);
     for(const a of n.inputs)counts.set(a,(counts.get(a)??0)+1);
     for(const a of pinned)ensure(a,pinned);
-    const dies=a=>future.get(a).length-cursor.get(a)===counts.get(a);
+    const dies=a=>!preserved.has(resident.get(a))&&future.get(a).length-cursor.get(a)===counts.get(a);
     return {register:a=>resident.get(a),dies,
-      available:r=>!occupants.has(r)||counts.has(occupants.get(r))&&dies(occupants.get(r)),
+      available:r=>!preserved.has(r)&&(!occupants.has(r)||counts.has(occupants.get(r))&&dies(occupants.get(r))),
       acquire:()=>acquire(pinned),
       finish(dst){
         for(const [a,count] of counts){

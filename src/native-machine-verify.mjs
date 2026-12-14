@@ -6,7 +6,7 @@
 import {createHash} from "node:crypto";
 import {openNativeProofCache} from "./native-proof-cache.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
-import {machineControlPlan} from "./native-machine-control.mjs";
+import {machineControlPlan,sharedMachineControlPlans} from "./native-machine-control.mjs";
 import {verifyMachineControl} from "./native-machine-control-verify.mjs";
 import {machineScale,machineQuotientRange} from "./native-machine-quotient.mjs";
 import {decodeRiscv} from "./native-machine-riscv-verify.mjs";
@@ -18,7 +18,7 @@ const lit=value=>({op:"literal",value}),variable=name=>({op:"var",name});
 const op=(name,...args)=>({op:name,args});
 const invalid=reason=>{throw new Error("Invalid GS machine code: "+reason);};
 
-export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guardPrefix=false}={}){
+export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guardPrefix=false,observationRegister}={}){
   if(physical&&(width!==32||interpretation!=="unsigned"))invalid("physical word representation");
   if(![32,64].includes(width)||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
@@ -34,8 +34,19 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guar
   };
   const allowed=r=>regSet.has(r)&&(!physical||r!==11);
   const get=r=>{if(!allowed(r)||!regs.has(r))invalid("uninitialized or nonvolatile register");return regs.get(r);};
-  const set=(r,v)=>{if(!allowed(r))invalid("nonvolatile register write");regs.set(r,v);};
+  const protectedRegisters=new Set(observationRegister===undefined?[]:[...machineArguments.slice(0,fn.parameters.length),observationRegister]);
+  const set=(r,v)=>{if(!allowed(r)||protectedRegisters.has(r))invalid("nonvolatile or preserved register write");regs.set(r,v);};
   while(i<bytes.length){
+    if(observationRegister!==undefined){
+      const rex=bytes[i],m=bytes[i+2];
+      if(rex>=0x48&&rex<=0x4f&&!(rex&2)&&bytes[i+1]===0x89&&m>>>6===3&&
+        ((m&7)+(rex&1?8:0))===observationRegister){
+        if(width!==64||physical||extended||machineArguments.slice(0,fn.parameters.length).includes(observationRegister))
+          invalid("observation representation");
+        return {root:get(((m>>>3)&7)+(rex&4?8:0)),instructions:instructions+1,consumed:i+3,...stack.finish()};
+      }
+    }
+
     if(guardPrefix&&bytes[i]===0x48&&bytes[i+1]===0x83&&bytes[i+2]===0xf8&&bytes[i+3]===0){
       if(width!==64||physical||extended)invalid("computed guard representation");
       return {root:get(0),instructions,consumed:i,...stack.finish()};
@@ -58,7 +69,7 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guar
       continue;
     }
     if(opcode===0xc3){
-      if(guardPrefix||rex||i!==bytes.length||extended!==(width===32&&interpretation==="signed"))invalid("return or result extension");
+      if(guardPrefix||observationRegister!==undefined||rex||i!==bytes.length||extended!==(width===32&&interpretation==="signed"))invalid("return or result extension");
       // All 32-bit destination writes zero the high half. RAX is not an
       // incoming argument register, so a decoded write is mandatory.
       return {root:get(0),instructions,...stack.finish()};
@@ -219,18 +230,19 @@ function decodeQuotientTail(input,target,width,interpretation,shift){
 
 // Both ordinary arithmetic and terminal control blocks use precisely
 // the same byte decoder and polynomial/range validation.
-export function verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,terms,scale=1n,guardPrefix=false}){
-  if(guardPrefix&&scale!==1n)invalid("scaled computed guard");
+export function verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,terms,scale=1n,guardPrefix=false,observationRegister,modularObservation=false}){
+  if(modularObservation&&(observationRegister===undefined||scale!==1n||width!==machineTarget(target).abiWidth||interpretation!=="signed"))invalid("modular observation representation");
+  if((guardPrefix||observationRegister!==undefined)&&scale!==1n)invalid("scaled computed guard");
   const {odd,shift,bits}=machineScale(scale,width),tail=scale===1n?{bytes,instructions:0}:decodeQuotientTail(bytes,target,width,interpretation,shift);
-  const decoded=target==="armv7m-thumb"?decodeThumb(tail.bytes,fn,{guardPrefix}):target==="riscv32-ilp32"?decodeRiscv(tail.bytes,fn,{guardPrefix}):
-    decodeNativeMachine(tail.bytes,fn,width,scale===1n||width===64?interpretation:"unsigned",{guardPrefix});
+  const decoded=target==="armv7m-thumb"?decodeThumb(tail.bytes,fn,{guardPrefix,observationRegister}):target==="riscv32-ilp32"?decodeRiscv(tail.bytes,fn,{guardPrefix,observationRegister}):
+    decodeNativeMachine(tail.bytes,fn,width,scale===1n||width===64?interpretation:"unsigned",{guardPrefix,observationRegister});
   const [original,machine]=terms?[terms,machinePolynomial(fn,[decoded.root])[0]]:machinePolynomial(fn,[fn.body,decoded.root]);
   // If odd*machine == N (mod 2^W), odd is invertible and N=D*Q.
   // Therefore machine is 2^s*Q modulo the word. Checked shifting
   // reconstructs Q exactly once its signed/unsigned W-s fit is proved.
   const scaled=odd===1n?machine:machine.map(t=>({...t,coefficient:t.coefficient*odd}));
   if(polynomialIdentity(original,width)!==polynomialIdentity(scaled,width))invalid("modular result differs from source");
-  const range=machineQuotientRange(machineResultRange(fn,domain,original),scale);
+  const range=modularObservation?[-(1n<<BigInt(width-1)),(1n<<BigInt(width-1))-1n]:machineQuotientRange(machineResultRange(fn,domain,original),scale);
   if(!machineResultFits(range,bits,interpretation))invalid("exact result does not fit selected representation");
   return {...decoded,instructions:decoded.instructions+tail.instructions,range};
 }
@@ -238,10 +250,26 @@ export function verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,t
 function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi,scale=1n}){
   const control=!isNativeArithmeticRegion(fn.body),domain=machineDomain(fn,target);
   const plan=control?machineControlPlan(fn,target):undefined;
-  const decoded=control?verifyMachineControl(plan,bytes,{target,verifyLeaf:(n,raw)=>
-    verifyMachineLeaf({...fn,body:n.root},raw,{width,interpretation,target,domain:plan.domains.get(n),terms:n.terms,scale}),
-    verifyGuard:(g,raw)=>verifyMachineLeaf({...fn,body:g.root},raw,{width:abi.abiWidth,interpretation:"signed",target,domain:plan.domain,terms:g.terms,guardPrefix:true})}):
-    verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,scale});
+  let decoded;
+  if(control){
+    let firstError;
+    // Reconstruct every permitted shared-observation layout from source.
+    // Do not trust the emitter's chosen layout, register assignment or
+    // prefix length. Acceptance is solely a decoded refinement.
+    for(const candidate of sharedMachineControlPlans(fn,target,plan)){
+      try{
+        decoded=verifyMachineControl(candidate,bytes,{target,verifyLeaf:(n,raw)=>
+          verifyMachineLeaf({...fn,body:n.root},raw,{width,interpretation,target,domain:candidate.domains.get(n),terms:n.terms,scale}),
+          verifyGuard:(g,raw,observationRegister)=>verifyMachineLeaf({...fn,parameters:candidate.controlParameters??fn.parameters,body:g.root},raw,
+            {width:abi.abiWidth,interpretation:"signed",target,domain:candidate.domain,terms:g.terms,
+              guardPrefix:observationRegister===undefined,observationRegister}),
+          verifyObservation:(o,raw)=>verifyMachineLeaf({...fn,parameters:o.parameters,body:o.root},raw,
+            {width:abi.abiWidth,interpretation:"signed",target,domain:candidate.domain,terms:o.terms,observationRegister:o.register,modularObservation:!!o.modular})});
+        break;
+      }catch(error){firstError??=error;}
+    }
+    if(!decoded)throw firstError;
+  }else decoded=verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,scale});
   const range=control?machineQuotientRange(plan.range,scale):decoded.range;
   if(!machineResultFits(range,machineScale(scale,width).bits,interpretation))invalid("exact result does not fit selected representation");
   return {status:"verified",semanticHash:program.semanticHash,function:fn.name,functionHash,target,width,interpretation,
@@ -251,6 +279,8 @@ function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,func
     ...(decoded.stackBytes?{stackContract:"exclusive aligned writable frame below entry SP; restored on return"}:{}),
     ...(control?{control:{decisions:decoded.decisions,leaves:decoded.leaves,maxPathInstructions:decoded.maxPathInstructions,
       sourceDecisions:plan.sourceDecisions,sourceLeaves:plan.sourceLeaves,
+      ...(decoded.sharedObservations?{sharedObservations:decoded.sharedObservations,observationInstructions:decoded.observationInstructions,
+        reusedGuardComputations:decoded.reusedGuardComputations}:{}),
       instructionCounts:"static code totals; maxPathInstructions and stack traffic are conservative per-call path upper bounds"}}:{}),
     bytes:bytes.length,codeHash,range:range.map(String),domain:Object.fromEntries([...domain.box].map(([n,r])=>[n,r.map(String)]))};
 }
