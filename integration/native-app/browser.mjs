@@ -274,7 +274,48 @@ try{
   assert.equal(await evaluate(points("arm")),"80,20 80,120 60,120 60,20");
   assert.equal(await evaluate("window.affineNodes.every((n,i)=>n===document.querySelectorAll('[data-shape]')[i])"),true);
   assert.equal((await(await fetch(affine+"/api/state")).json()).revision,7);
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize"],models:5,scenariosPassed:31}));
+  const raster=await launchApp(affineSource,{shift:"80",reach:"100",reflected:false},"raster");
+  await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"reduce"}]});
+  await command("Page.navigate",{url:raster+"/#renderer=raster"});
+  await wait("document.location.origin==="+JSON.stringify(raster)+" && document.querySelector('[data-node=drawing] canvas[data-raster-kernel]') && document.getElementById('status').textContent==='Application loaded'");
+  const canvas="document.querySelector('[data-node=drawing] canvas')";
+  const pixel=(x,y)=>evaluate("Array.from("+canvas+".getContext('2d').getImageData("+x+","+y+",1,1).data)");
+  assert.equal(await evaluate(canvas+".width"),200);assert.equal(await evaluate(canvas+".height"),140);
+  assert.equal(await evaluate("document.querySelectorAll('[data-node=drawing] svg').length"),0);
+  assert.deepEqual(await pixel(50,30),[23,111,103,255]);
+  assert.deepEqual(await pixel(8,8),[83,115,124,255]);
+  await evaluate("window.rasterCanvas="+canvas+";window.rasterWrites=[];window.rasterContext=window.rasterCanvas.getContext('2d');window.originalBlit=window.rasterContext.putImageData.bind(window.rasterContext);window.rasterContext.putImageData=(image,x,y)=>{window.rasterWrites.push([x,y,image.width,image.height]);window.originalBlit(image,x,y)}");
+  await affineSubmit("move_arm","30","preview");
+  assert.equal(await evaluate("window.rasterWrites.length"),0);
+  assert.deepEqual(await pixel(50,30),[23,111,103,255]);
+  await affineSubmit("move_arm","30");
+  assert.deepEqual(await pixel(50,30),[0,0,0,0]);
+  assert.deepEqual(await pixel(5,30),[23,111,103,255]);
+  const writes=await evaluate("window.rasterWrites");
+  assert.ok(writes.length>0&&writes.length<35);
+  assert.ok(writes.every(([x,y,w,h])=>x%32===0&&y%32===0&&w<=32&&h<=32));
+  await affineSubmit("move_arm","-999");
+  await evaluate("window.rasterWrites=[]");
+  await affineSubmit("move_arm","-1000");
+  assert.equal(await evaluate("window.rasterWrites.length"),0);
+  await affineSubmit("move_arm","80");
+  assert.deepEqual(await pixel(50,30),[23,111,103,255]);
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"no-preference"}]});
+  await wait("!matchMedia('(prefers-reduced-motion: reduce)').matches");
+  await evaluate("window.rasterFrames=[];const prior=window.rasterContext.putImageData;window.rasterContext.putImageData=(im,x,y)=>{if(x<=50&&x+im.width>50&&y<=104&&y+im.height>118){const alpha=p=>im.data[((p-y)*im.width+50-x)*4+3];window.rasterFrames.push([alpha(104),alpha(118)]);}prior(im,x,y)}");
+  await affineSubmit("resize_arm","120");
+  try{await wait("window.rasterFrames.some(([a,b])=>a>0&&b===0)");}
+  catch(error){throw new Error(error.message+"; recorded frames: "+JSON.stringify(await evaluate("window.rasterFrames"))+"; state: "+JSON.stringify(await(await fetch(raster+"/api/state")).json()));}
+  await evaluate("window.rasterPreferenceApplied=false;matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{if(e.matches)requestAnimationFrame(()=>window.rasterPreferenceApplied=true)},{once:true})");
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"reduce"}]});
+  await wait("window.rasterPreferenceApplied && "+canvas+".getContext('2d').getImageData(50,118,1,1).data[3]===255");
+  await evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+  await evaluate("window.rasterWrites=[]");
+  await delay(120);assert.equal(await evaluate("window.rasterWrites.length"),0);
+  assert.equal(await evaluate("window.rasterCanvas==="+canvas),true);
+  assert.equal((await(await fetch(raster+"/api/state")).json()).revision,5);
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion"],models:6,scenariosPassed:35}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

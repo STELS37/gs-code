@@ -536,6 +536,19 @@ commands and [initial state](examples/native-affine-app.initial.json).
 See [affine geometry](docs/ARCHITECTURE.md#affine-geometry) for coordinate
 semantics, clipping, retained path reuse and measured evidence.
 
+The same GS scenes also run on a dependency-free software pixel backend
+(apart from the current Node runtime). Export a committed scene to PNG:
+
+~~~sh
+node src/cli.mjs native-app-init examples/native-affine-app.gs drawing.sqlite examples/native-affine-app.initial.json
+node src/cli.mjs native-app-raster examples/native-affine-app.gs drawing.sqlite drawing frame.png --width 400 --height 280
+~~~
+
+The browser application can select its CPU raster presentation on page
+load with the URL fragment #renderer=raster. Canvas is used only to
+copy changed RGBA tiles to the display. See
+[software rasterization](docs/ARCHITECTURE.md#software-rasterization).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

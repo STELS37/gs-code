@@ -1797,6 +1797,81 @@ logical commands, and median times of 0.0343725 ms and 0.027802 ms
 (1.24 times). Both cases use broad-phase culling; this measures
 construction and projection, not rasterization or whole-frame latency.
 
+### Software rasterization
+
+The headless scene target consumes the same vector commands, affine
+paths, typed sparse slots and time-indexed motion as the existing
+presentation adapters. It retains stable shape order, geometry, paints
+and a spatial tile index. src/selfhost/raster.gs defines three exact
+numerator contracts for source-over composition, scanline intersections
+and ellipse coverage. Bootstrap verifies and generates the JavaScript
+projection; the reference traversal and framebuffer storage are still
+implemented in JavaScript.
+
+The raster surface fits logical geometry into an explicit device
+resolution and quantizes coordinates to 1/256 device pixel. Rectangles
+and even-odd polygons use half-open scanline coverage; axis-aligned
+ellipses use exact integer bounds of their quadratic inequality.
+Lines have quantized butt-cap stroke quadrilaterals. Transformed curves
+use the affine target's existing approximated contour. Each pixel uses
+four fixed coverage samples. Each sample composites ordered premultiplied
+RGBA8 using the GS source-over numerator and integer rounding; samples
+are averaged and converted to straight RGBA8. This is a defined discrete
+sampling and color model, not exact continuous-area integration or
+linear-light color management. The surface API accepts RGBA colors and
+opacity; portable GS presentation syntax currently still specifies RGB.
+
+A changed shape invalidates the union of old and new intersected
+32-by-32 tiles. Tiles replay all relevant layers in source order, not
+only the changed shape, so removal and transparency are correct.
+Unchanged commands generate no tile work. Paint lookup tables are
+reference-counted by color and opacity; scanlines are reused horizontally
+within a tile row. Persistent pixel storage is four bytes per pixel,
+with one reusable 16 KiB sample buffer. The configurable allocation
+budget covers these two buffers, not the complete JS heap, spatial
+index, output copies or temporary PNG compression buffers.
+
+The native-app-raster CLI opens committed application state and exports
+a selected scene with optional width, height and background, without a
+window, browser or external imaging library. A hidden scene or hidden
+ancestor produces the background alone. PNG encoding uses the standard
+Node compression library and checked chunk CRCs. The optional browser
+mode is selected on page load with #renderer=raster; it uses Canvas
+only for pixel blits, including during sparse motion frames. Its initial
+framebuffer size equals the scene's logical dimensions and CSS controls
+display size; it is not yet a dynamic device-pixel-resolution backend.
+The default SVG and desktop Tk renderers remain available.
+
+Verification and reproduction:
+
+~~~sh
+npm run bootstrap:check
+node --test test/native-raster.test.mjs
+node scripts/benchmark-native-raster.mjs 100
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+~~~
+
+Tests compare an independent four-sample reference across 35 mixed
+coverage/composition scenes, 100 incremental changes against a
+full-frame replay, exact known pixels, real application transitions
+and motion, and decoded PNG scanlines and CRCs. On DE3 a CLI export
+was independently decoded using Pillow at 400 by 280 pixels and
+matched the expected opaque pixel. The selected regression suite
+passed 81 tests. Chromium passed 35 integration scenarios, including
+real software pixel blits, previews, local invalidation, offscreen
+suppression, animation and reduced motion. The existing Tk target
+passed 28 scenarios.
+
+The 512-by-512 experiment with 256 shapes and 100 local changes
+processed 26,214,400 pixels with full invalidation versus 102,400
+with dirty tiles, with byte-identical RGBA frames after every update.
+The measured median was 43.583 ms versus 0.203938 ms (213.7 times).
+The resident framebuffer used 1,048,576 bytes plus 16,384 bytes of
+sample scratch. This comparison uses the same CPU rasterizer and
+excludes application execution, display blit, PNG encoding and
+comparison copies; it is not a comparison against GPU frameworks.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

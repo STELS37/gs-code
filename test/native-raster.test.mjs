@@ -1,0 +1,176 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {inflateSync} from "node:zlib";
+import {compileNative} from "../src/native-language.mjs";
+import {createNativeVerifier} from "../src/native-proof.mjs";
+import {emitNativeModule} from "../src/native-codegen.mjs";
+import {nativeFunctions as k} from "../src/generated/native-raster.mjs";
+import {createNativeRasterSurface,rasterKernelHash} from "../src/native-raster.mjs";
+import {createNativeRasterScene,createNativeRasterPresentation} from "../src/native-raster-scene.mjs";
+import {encodeNativeRasterPNG} from "../src/native-raster-png.mjs";
+import {createNativeApplication} from "../src/native-application.mjs";
+import {createNativeLocalAppSession} from "../src/native-app-session.mjs";
+
+const pixel=(surface,x,y)=>Array.from(surface.pixels().subarray((y*surface.width+x)*4,(y*surface.width+x)*4+4));
+const rect=(coords,color,extra={})=>({kind:"rect",coords,color,visible:true,...extra});
+const src=readFileSync(new URL("../src/selfhost/raster.gs",import.meta.url),"utf8");
+
+test("native raster algebra is proved and reproducibly compiled",async()=>{
+  const p=compileNative(src);
+  assert.equal(p.semanticHash,rasterKernelHash);
+  assert.equal(emitNativeModule(p),readFileSync(new URL("../src/generated/native-raster.mjs",import.meta.url),"utf8"));
+  const v=await createNativeVerifier({solver:"native"});
+  try{const r=await v.checkProgram(p);assert.equal(r.status,"proven");assert.equal(r.functions.length,3);}finally{await v.close();}
+  for(let a=0n;a<=255n;a++)for(const s of [0n,1n,127n,255n])for(const d of [0n,64n,255n]){
+    const n=k.raster_over(s,d,a);
+    assert.equal(n,s*a+d*(255n-a));assert.ok(n>=0n&&n<=65025n);
+  }
+});
+
+test("known coverage, alpha composition, paint order and line butt caps",()=>{
+  const s=createNativeRasterSurface({width:5,height:5});
+  s.set("a",rect([.5,.5,2,2],"#ff0000"));
+  s.flush();
+  assert.deepEqual(pixel(s,0,0),[255,0,0,64]);
+  assert.deepEqual(pixel(s,1,0),[255,0,0,128]);
+  assert.deepEqual(pixel(s,1,1),[255,0,0,255]);
+  assert.deepEqual(pixel(s,2,2),[0,0,0,0]);
+  s.set("a",rect([0,0,2,2],"#ff000080"));
+  s.set("b",rect([1,0,3,2],"#0000ff80"));
+  s.flush();assert.deepEqual(pixel(s,1,1),[85,0,170,192]);
+  s.set("a",rect([0,0,3,2],"#ff000080"));s.flush();
+  assert.deepEqual(pixel(s,1,1),[85,0,170,192]);
+  s.delete("a");s.delete("b");
+  s.set("line",{kind:"line",coords:[1,2,4,2],visible:true,color:"#00ff00",stroke:2});
+  s.flush();
+  assert.deepEqual(pixel(s,1,1),[0,255,0,255]);
+  assert.deepEqual(pixel(s,3,2),[0,255,0,255]);
+  assert.deepEqual(pixel(s,0,2),[0,0,0,0]);
+  assert.deepEqual(pixel(s,4,2),[0,0,0,0]);
+  s.set("line",{kind:"line",coords:[],visible:false,color:"#00ff00",stroke:2});
+  s.flush();assert.deepEqual(pixel(s,1,1),[0,0,0,0]);
+});
+
+function reference(width,height,commands){
+  const out=new Uint8Array(width*height*4);
+  const covered=(c,x,y)=>{
+    if(!c.visible)return false;
+    const [a,b,d,e]=c.coords;
+    if(c.kind==="rect")return a<=x&&x<d&&b<=y&&y<e;
+    if(c.kind==="ellipse"){
+      const w=d-a,h=e-b;
+      return w>0&&h>0&&((2*x-a-d)*h)**2+((2*y-b-e)*w)**2<=w*w*h*h;
+    }
+    let inside=false;
+    for(let i=0,j=c.coords.length-2;i<c.coords.length;j=i,i+=2){
+      const x0=c.coords[i],y0=c.coords[i+1],x1=c.coords[j],y1=c.coords[j+1];
+      if((y0>y)!==(y1>y)&&x<x0+(x1-x0)*(y-y0)/(y1-y0))inside=!inside;
+    }
+    return inside;
+  };
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const sums=[0,0,0,0];
+    for(const dy of [.25,.75])for(const dx of [.25,.75]){
+      let p=[0,0,0,0];
+      for(const c of commands)if(covered(c,x+dx,y+dy)){
+        const rgba=[1,3,5,7].map(i=>i===7&&c.color.length===7?255:parseInt(c.color.slice(i,i+2),16));
+        const a=Math.round(rgba[3]*(c.opacity??255)/255);
+        p=[...rgba.slice(0,3),255].map((v,i)=>Math.round((v*a+p[i]*(255-a))/255));
+      }
+      for(let i=0;i<4;i++)sums[i]+=p[i];
+    }
+    const alpha=Math.round(sums[3]/4),offset=(y*width+x)*4;
+    out[offset+3]=alpha;
+    for(let i=0;i<3;i++)out[offset+i]=alpha?Math.min(255,Math.round(sums[i]*255/sums[3])):0;
+  }
+  return out;
+}
+test("independent per-sample reference matches exact ellipse and concave polygon coverage and compositing",()=>{
+  let seed=231;const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+  for(let round=0;round<35;round++){
+    const w=13,h=11,s=createNativeRasterSurface({width:w,height:h});
+    const commands=[];
+    for(let i=0;i<8;i++){
+      const a=rand(20)/2-2,b=rand(20)/2-2,c=a+(1+rand(20))/2,d=b+(1+rand(20))/2;
+      const color="#"+[rand(256),rand(256),rand(256),rand(256)].map(v=>v.toString(16).padStart(2,"0")).join("");
+      const kind=["rect","ellipse","polygon"][i%3];
+      const coords=kind==="polygon"?[a,b,c,b,c,(b+d)/2,(a+c)/2,(b+d)/2,(a+c)/2,d,a,d]:[a,b,c,d];
+      commands.push({kind,coords,color,visible:rand(5)!==0,opacity:rand(256)});
+      s.set(String(i),commands.at(-1));
+    }
+    s.flush();assert.deepEqual(s.pixels(),reference(w,h,commands),"case "+round);
+  }
+});
+
+test("dirty tile union preserves unchanged pixels, source order, deletion and re-entry",()=>{
+  const w=131,h=99,s=createNativeRasterSurface({width:w,height:h}),full=createNativeRasterSurface({width:w,height:h});
+  const bg=rect([0,0,w,h],"#224466"),a=rect([2,2,10,10],"#ffaa88");
+  for(const x of [s,full]){x.set("bg",bg);x.set("a",a);x.flush();}
+  assert.equal(s.flush().tiles.length,0);assert.equal(s.set("a",a),false);
+  const next=rect([73,4,84,14],"#00ccdd80");
+  s.set("a",next);full.set("a",next);full.invalidateAll();
+  const update=s.flush(),all=full.flush();
+  assert.equal(update.tiles.length,2);assert.equal(update.pixels,2048);assert.equal(all.pixels,w*h);
+  assert.deepEqual(s.pixels(),full.pixels());assert.deepEqual(pixel(s,3,3),[34,68,102,255]);
+  for(const tile of update.tiles){
+    const bytes=s.readTile(tile),frame=s.pixels();
+    for(let y=0;y<tile.height;y++)assert.deepEqual(bytes.subarray(y*tile.width*4,(y+1)*tile.width*4),frame.subarray(((tile.y+y)*w+tile.x)*4,((tile.y+y)*w+tile.x+tile.width)*4));
+  }
+  let seed=43;const rand=n=>{seed=(Math.imul(seed,1103515245)+12345)>>>0;return seed%n;};
+  for(let i=0;i<100;i++){
+    const id="n"+rand(11);
+    if(i%7===0){s.delete(id);full.delete(id);}
+    else{
+      const x=rand(w),y=rand(h),c=rect([x,y,x+3+rand(21),y+2+rand(19)],i%2?"#238f9f":"#b1529180",{visible:i%5!==0});
+      s.set(id,c);full.set(id,c);
+    }
+    s.flush();full.invalidateAll();full.flush();assert.deepEqual(s.pixels(),full.pixels());
+  }
+  assert.throws(()=>createNativeRasterSurface({width:10000,height:10000,memoryBudget:100000}),/budget/);
+});
+
+test("real application sparse slots drive motion and affine raster paths; preview cannot paint",async()=>{
+  const model=readFileSync(new URL("../examples/native-affine-app.gs",import.meta.url),"utf8");
+  const app=await createNativeApplication({model,storePath:":memory:",initialState:{shift:"80",reach:"100",reflected:false},solver:"native"});
+  try{
+    const session=createNativeLocalAppSession(app),presentation=app.contract.presentation;
+    const {renderer}=createNativeRasterPresentation(presentation,"drawing",session.value);
+    const s=renderer.surface;s.flush();const initial=s.pixels();
+    const preview=session.invoke("preview","move_arm",{value:"30"});
+    renderer.update(preview.updates,0);assert.equal(s.flush().tiles.length,0);assert.deepEqual(s.pixels(),initial);
+    const applied=session.invoke("apply","move_arm",{value:"30"});
+    assert.equal(renderer.update(applied.updates,0),2);assert.ok(s.flush().tiles.length>0);
+    const fresh=()=>{const r=createNativeRasterPresentation(presentation,"drawing",session.value).renderer.surface;r.flush();return r.pixels();};
+    assert.deepEqual(s.pixels(),fresh());
+    const resize=session.invoke("apply","resize_arm",{value:"120"});
+    renderer.update(resize.updates,10);assert.equal(renderer.active(),1);assert.equal(s.flush().tiles.length,0);
+    renderer.tick(310);assert.ok(s.flush().tiles.length>0);assert.notDeepEqual(s.pixels(),fresh());
+    renderer.setReducedMotion(true,320);s.flush();assert.equal(renderer.active(),0);assert.deepEqual(s.pixels(),fresh());
+    const hidden=session.invoke("apply","move_arm",{value:"-999"});
+    renderer.update(hidden.updates,400);s.flush();assert.deepEqual(s.pixels(),fresh());
+    assert.equal(s.flush().tiles.length,0);
+  }finally{app.close();}
+});
+
+test("PNG encoder round-trips RGBA scanlines with correct dimensions and CRCs",()=>{
+  const s=createNativeRasterSurface({width:9,height:7,background:"#00224480"});
+  s.set("shape",rect([2,1,7,5],"#c84154aa"));s.flush();
+  const png=encodeNativeRasterPNG(s.width,s.height,s.pixels());
+  assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+  const names=[],idat=[];
+  for(let p=8;p<png.length;){
+    const len=png.readUInt32BE(p),name=png.toString("ascii",p+4,p+8),data=png.subarray(p+8,p+8+len);
+    let crc=0xffffffff;
+    for(const byte of png.subarray(p+4,p+8+len)){
+      crc^=byte;for(let i=0;i<8;i++)crc=(crc&1)?(crc>>>1)^0xedb88320:crc>>>1;
+    }
+    assert.equal(png.readUInt32BE(p+8+len),(crc^0xffffffff)>>>0);
+    names.push(name);
+    if(name==="IHDR"){assert.equal(data.readUInt32BE(0),9);assert.equal(data.readUInt32BE(4),7);assert.equal(data[8],8);assert.equal(data[9],6);}
+    if(name==="IDAT")idat.push(data);p+=len+12;
+  }
+  assert.deepEqual(names,["IHDR","IDAT","IEND"]);
+  const raw=inflateSync(Buffer.concat(idat)),pixels=s.pixels();
+  for(let y=0;y<7;y++){assert.equal(raw[y*37],0);assert.deepEqual(new Uint8Array(raw.subarray(y*37+1,(y+1)*37)),pixels.subarray(y*36,(y+1)*36));}
+});

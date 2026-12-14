@@ -5,6 +5,7 @@ import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "/native-motion.mjs";
 import {createNativeAffineShape,affineSlots,affineKernelHash} from "/native-affine.mjs";
+import {createNativeRasterScene,rasterKernelHash} from "/native-raster-scene.mjs";
 const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
 const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
@@ -46,7 +47,18 @@ function updateText(element,value){
 }
 const svgNode=tag=>document.createElementNS("http://www.w3.org/2000/svg",tag);
 const motionIndex=createNativeMotionIndex(),motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+const rasterMode=new URLSearchParams(location.hash.slice(1)).get("renderer")==="raster";
+const rasterViews=new Set(),rasterActive=new Set();
 let motionFrame=null;
+function flushRaster(view){
+  const {surface}=view.renderer,result=surface.flush();
+  for(const tile of result.tiles){
+    const image=new ImageData(new Uint8ClampedArray(surface.readTile(tile)),tile.width,tile.height);
+    view.context.putImageData(image,tile.x,tile.y);
+  }
+  if(view.renderer.active())rasterActive.add(view);else rasterActive.delete(view);
+}
+function hasMotion(){return motionIndex.size()||rasterActive.size;}
 function paintVector(target,command){
   if(command)target.local=command;
   let attributes;
@@ -69,14 +81,17 @@ function paintVector(target,command){
   }
 }
 function scheduleMotion(){
-  if(motionIndex.size()&&motionFrame===null)
+  if(hasMotion()&&motionFrame===null)
     motionFrame=requestAnimationFrame(time=>{motionFrame=null;tickMotion(Math.floor(time));});
 }
 function tickMotion(now){
   for(const {id,command} of motionIndex.tick(now,motionPreference.matches))paintVector(targets.get(id),command);
+  for(const view of rasterActive){view.renderer.tick(now,motionPreference.matches);flushRaster(view);}
   scheduleMotion();
 }
 motionPreference.addEventListener("change",()=>{
+  const now=Math.floor(performance.now());
+  for(const view of rasterViews){view.renderer.setReducedMotion(motionPreference.matches,now);flushRaster(view);}
   if(motionPreference.matches){
     if(motionFrame!==null)cancelAnimationFrame(motionFrame);
     motionFrame=null;tickMotion(Math.floor(performance.now()));
@@ -91,6 +106,19 @@ function updateVector(target,now){
 function renderScene(spec){
   const figure=node("figure",undefined,"surface vector-scene");
   figure.append(node("figcaption",spec.label,"value-label"));
+  if(rasterMode){
+    const renderer=createNativeRasterScene(spec,replica.value,{reduceMotion:motionPreference.matches});
+    const canvas=node("canvas");
+    canvas.width=renderer.surface.width;canvas.height=renderer.surface.height;
+    canvas.setAttribute("role","img");canvas.setAttribute("aria-label",spec.label);
+    canvas.dataset.rasterKernel=rasterKernelHash;
+    const context=canvas.getContext("2d");
+    if(!context)throw new Error("Raster framebuffer blit unavailable");
+    const view={renderer,context};
+    rasterViews.add(view);
+    for(const shape of spec.children)targets.set(shape.id,{raster:view});
+    flushRaster(view);figure.append(canvas);return figure;
+  }
   const svg=svgNode("svg");
   svg.setAttribute("viewBox","0 0 "+spec.width+" "+spec.height);
   svg.setAttribute("role","img");svg.setAttribute("aria-label",spec.label);
@@ -110,9 +138,14 @@ function renderScene(spec){
   figure.append(svg);return figure;
 }
 function updateSlots(updates){
-  const dirty=new Set(),shapes=new Set();
+  const dirty=new Set(),shapes=new Set(),rasterUpdates=new Map();
   for(const {id,slot,value} of updates){
     const target=targets.get(id);
+    if(target.raster){
+      let batch=rasterUpdates.get(target.raster);
+      if(!batch)rasterUpdates.set(target.raster,batch=[]);
+      batch.push({id,slot,value});continue;
+    }
     if(target.vector){
       const model=affineSlots.includes(slot)?target.affine:target.vector;
       if(model.set(slot,value))shapes.add(target);
@@ -125,10 +158,14 @@ function updateSlots(updates){
     }else if(slot==="value")updateText(target.value,value);
   }
   for(const grid of dirty)reflow(grid);
-  if(shapes.size){
+  if(shapes.size||rasterUpdates.size){
     const now=Math.floor(performance.now());
     for(const target of shapes)updateVector(target,now);
-    if(!motionIndex.size()&&motionFrame!==null){cancelAnimationFrame(motionFrame);motionFrame=null;}
+    for(const [view,batch] of rasterUpdates){
+      view.renderer.setReducedMotion(motionPreference.matches,now);
+      view.renderer.update(batch,now);flushRaster(view);
+    }
+    if(!hasMotion()&&motionFrame!==null){cancelAnimationFrame(motionFrame);motionFrame=null;}
     scheduleMotion();
   }
 }
@@ -181,7 +218,7 @@ function operationForm(spec,operation,proven){
 function buildPresentation(){
   resizeObserver?.disconnect();
   if(motionFrame!==null)cancelAnimationFrame(motionFrame);
-  motionFrame=null;motionIndex.clear();
+  motionFrame=null;motionIndex.clear();rasterViews.clear();rasterActive.clear();
   targets.clear();grids.clear();parents.clear();byContent.clear();
   const presentation=contract.presentation;
   if(presentation.layoutKernel!==layoutKernelHash)throw new Error("Incompatible GS layout kernel");

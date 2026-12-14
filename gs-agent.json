@@ -550,6 +550,36 @@
         ],
         "docs": "docs/ARCHITECTURE.md#affine-geometry"
       },
+      "raster": {
+        "source": "src/selfhost/raster.gs",
+        "example": "examples/native-affine-app.gs",
+        "targets": [
+          "rgba-framebuffer",
+          "png",
+          "browser-pixel-blit"
+        ],
+        "browserFragment": "#renderer=raster",
+        "export": [
+          "node",
+          "src/cli.mjs",
+          "native-app-raster",
+          "examples/native-affine-app.gs",
+          "drawing.sqlite",
+          "drawing",
+          "frame.png"
+        ],
+        "test": [
+          "node",
+          "--test",
+          "test/native-raster.test.mjs"
+        ],
+        "benchmark": [
+          "node",
+          "scripts/benchmark-native-raster.mjs",
+          "100"
+        ],
+        "docs": "docs/ARCHITECTURE.md#software-rasterization"
+      },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
     "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
@@ -614,5 +644,5 @@
       ]
     ]
   },
-  "identity": "fb402cd6a683c0ea92865b533a8f0268eaab9834a92e5cda5e9c1765d83a09e4"
+  "identity": "7b338c875b363c8c99d28340ca906317149d987eb21cf7a8972b9896c6011eaf"
 }
