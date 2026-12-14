@@ -739,6 +739,40 @@ or change the machine instruction verifier. For reproducible held-out
 measurements and a deliberately mispriced calibration recovery case,
 run `node scripts/benchmark-native-arithmetic-feedback.mjs 60 256`.
 
+Observed on AMD EPYC Genoa, Linux x64, Node 22.23.5 / V8 12.4,
+source commit `f82a5ea`. Tuning used 256 deterministic inputs and
+15 alternating measurements; the held-out comparison used 60
+alternating batches of 256 independent signed input pairs.
+
+| Case / operand bits | Calibrated median (ms) | Feedback median (ms) | Decision |
+| --- | ---: | ---: | --- |
+| Calibrated / 32 | 0.017306 | 0.017306 | retained |
+| Calibrated / 64 | 0.021042 | 0.021042 | retained |
+| Calibrated / 128 | 0.024127 | 0.024127 | retained |
+| Calibrated / 256 | 0.036186 | 0.036186 | retained |
+| Calibrated / 1024 | 0.162936 | 0.162936 | retained |
+| Calibrated / 8192 | 4.892513 | 4.892513 | retained |
+| Fault injection / 8192 | 9.820198 | 5.124904 | improved |
+
+In this run the unmodified calibration already chose the fastest
+measured plan at every width; feedback confirmed it rather than
+claiming further speedup. The deliberately incorrect cost table
+favored squaring over general multiplication. Measurement restored
+the factored alternative, giving a 1.92x held-out speed ratio relative
+to that incorrect incumbent. This is a controlled recovery test,
+not a measured hardware profile or a universal performance claim.
+The fault-injection tuning request took 392.06 ms, and reuse after
+reopening the journal and renaming the function took 7.35 ms.
+All seven records were reused without further measurement or
+journal growth; the serialized receipt sizes were 1235–1261 bytes
+(excluding journal envelope overhead). In 100 alternating warm
+compilation measurements, calibrated and resident-feedback medians
+were 0.014562 and 0.015684 ms respectively. All concrete outputs
+were checked exactly. The calibration itself took 5.378 seconds.
+These numbers describe one workload and environment; the next
+experiment is amortization-aware tuning admission and transfer of
+cost corrections between distinct but related computation graphs.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.
