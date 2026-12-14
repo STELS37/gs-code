@@ -21,7 +21,7 @@ export function createGuidedMcpServer({name,version,mode,instructions}){
   }
   function finish(){
     register("gs_code_guide","Discover GS Code, applicable engineering workflows, live community research opportunities and portable formats for this connected session.",{
-      topic:z.enum(["all","start","develop","contribute","native","physical","state","relations","interop","research"]).optional()
+      topic:z.enum(["all","start","develop","contribute","native","physical","tensor","state","relations","interop","research"]).optional()
     },async args=>{
       const topic=args.topic??"start";
       let community;
@@ -30,6 +30,7 @@ export function createGuidedMcpServer({name,version,mode,instructions}){
         try{
           const agenda=await getAgenda({limit:2});
           community={status:"available",total:agenda.total,automatic:agenda.automatic,byArea:agenda.byArea,
+            ...(agenda.synchronization?{synchronization:agenda.synchronization}:{}),
             opportunities:agenda.items.map(({id,action,area,proposal,experiment,problem,next})=>
               ({id,action,area,proposal,...(experiment?{experiment}:{}),problem,next}))};
         }catch(error){community={status:"unavailable",reason:String(error?.message??error)};}

@@ -54,6 +54,16 @@ The initial x86-64 and ARMv7-M scalar refinement paths are implemented. A verifi
 
 Relevant research baselines include [MLIR's multi-level representation](https://mlir.llvm.org/docs/Rationale/Rationale/), [Alive2 translation validation](https://github.com/AliveToolkit/alive2) and [egg equality saturation](https://github.com/egraphs-good/egg). Evaluate them as interchangeable techniques or independent references where they improve the full system, rather than adopting their abstractions as the definition of GS Code.
 
+## AI execution on heterogeneous hardware
+
+Extend the existing machine and mathematical tracks through the shared native tensor graph, rather than creating an independent AI language or compiler. The initial f32 CPU reference implementation supports shape inference, shared expressions, ordered reductions, RMSNorm, Softmax, causal Attention, demand, buffer reuse, and adaptive row streaming. It has differential tests and a reproducible attention benchmark.
+
+1. Lower verified tensor schedules to actual machine kernels, beginning with CPU SIMD and cache-aware layouts. Keep numeric intent distinct from target representation and measure compile cost, latency, memory bandwidth and physical allocation.
+2. Model FP16, BF16 and quantized weight/activation representations, scale and calibration metadata, and error budgets. Compare exact and approximate transformations using independent reference outputs and model-quality evidence.
+3. Add multi-head and tiled attention, persistent KV cache, model parameters and model import. Execute a real Transformer block and then a small end-to-end model; benchmark prefill and decode separately against optimized baselines.
+4. Extend placement and physical memory scheduling to ARM64, GPU, NPU and multi-device execution. Use measured transfer, energy, thermal and memory costs when choosing a target; reuse the graph and machine-level semantics.
+5. Extend the same compute model to training and distributed model execution as the inference foundation matures.
+
 ## Native architecture development sequence
 
 The native prototype already has a typed semantic representation, an expression compiler/interpreter, semantic edits and revisions, persistent storage and verification reuse, an independent linear proof kernel, and deterministic state transactions with derived effects. These are foundations rather than a complete application platform.

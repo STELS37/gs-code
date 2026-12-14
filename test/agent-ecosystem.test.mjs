@@ -54,7 +54,7 @@ test("repository discovery manifest is generated from the canonical guide and ma
   const manifest=JSON.parse(readFileSync(path.join(root,"gs-agent.json"),"utf8"));
   assert.deepEqual(manifest,ecosystemGuide());
   assert.deepEqual(JSON.parse(execFileSync(process.execPath,[cli,"guide"],{encoding:"utf8"})),manifest);
-  assert.deepEqual(manifest.workflows.filter(w=>w.command).map(w=>w.id),["native","physical","state","relations","interop","research"]);
+  assert.deepEqual(manifest.workflows.filter(w=>w.command).map(w=>w.id),["native","physical","tensor","state","relations","interop","research"]);
   for(const workflow of manifest.workflows)if(workflow.docs)
     assert.ok(existsSync(path.join(root,workflow.docs.split("#")[0])));
   assert.equal(manifest.portability.protocol,"gs-code/evolution-bundle-v1");
@@ -69,6 +69,7 @@ test("every engineering mode discovers its real tools and shares the default loc
   const modes=[
     ["native",["--native-graph",native]],
     ["physical",["--native-physical",path.join(root,"examples/native-physical.gs")]],
+    ["tensor",["--native-tensor",path.join(root,"examples/native-tensor-transformer.gs")]],
     ["state",["--native-state",modelPath,"--state-store",stateFile]],
     ["relations",["--native-relations",path.join(root,"examples/native-logistics-relations.gs")]],
     ["interop",["--manifest",path.join(root,"examples/wallet/gs-code.json")]],
@@ -82,6 +83,16 @@ test("every engineering mode discovers its real tools and shares the default loc
       assert.equal(onboarding.community.status,"available");
       assert.ok(onboarding.tools.includes("gs_evolution_agenda"));
       assert.ok(onboarding.tools.includes("gs_evolution_advance"));
+      if(mode==="tensor"){
+        const graph=await call(client,"gs_tensor_describe",{includeGraph:true});
+        const bindings=JSON.parse(readFileSync(path.join(root,"examples/native-tensor-input.json"),"utf8"));
+        const comparison=await call(client,"gs_tensor_compare",{bindings});
+        assert.equal(comparison.semanticHash,graph.semanticHash);
+        assert.equal(comparison.equal,true);
+        assert.equal(comparison.candidate.fusedAttention,graph.execution.fusedAttention);
+        const result=await call(client,"gs_tensor_run",{bindings});
+        assert.equal(result.outputs.result.data.length,9);
+      }
       if(mode==="physical"){
         const graph=await call(client,"gs_physical_describe",{}),code=await call(client,"gs_physical_compile",{});
         assert.equal(graph.semanticHash,code.evidence.semanticHash);

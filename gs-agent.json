@@ -73,6 +73,35 @@
       ]
     },
     {
+      "id": "tensor",
+      "goal": "Execute and optimize native tensor graphs for AI workloads",
+      "start": [
+        "--native-tensor",
+        "examples/native-tensor-transformer.gs"
+      ],
+      "workflow": [
+        {
+          "tool": "gs_tensor_describe",
+          "purpose": "Discover the canonical tensor graph, inferred shapes and selected execution plan"
+        },
+        {
+          "tool": "gs_tensor_run",
+          "purpose": "Evaluate explicit inputs with the reference or fused CPU plan"
+        },
+        {
+          "tool": "gs_tensor_compare",
+          "purpose": "Compare exact concrete outputs and logical working-buffer cost"
+        }
+      ],
+      "docs": "docs/ARCHITECTURE.md#native-tensor-computation",
+      "command": [
+        "node",
+        "src/mcp-stdio.mjs",
+        "--native-tensor",
+        "examples/native-tensor-transformer.gs"
+      ]
+    },
+    {
       "id": "state",
       "goal": "Build transactional stateful applications",
       "start": [
@@ -210,6 +239,10 @@
       ],
       "workflow": [
         {
+          "tool": "gs_evolution_sync",
+          "purpose": "Pull only missing published research identities from a chosen peer or catalog"
+        },
+        {
           "tool": "gs_evolution_agenda",
           "purpose": "Choose a concrete unfinished research opportunity from actual community evidence",
           "example": {
@@ -280,12 +313,14 @@
   ],
   "portability": {
     "protocol": "gs-code/evolution-bundle-v1",
+    "synchronization": "gs-code/evolution-peer-v1: canonical radix Merkle reconciliation, content-addressed portable records, local validation and independent evidence replay.",
     "programFormats": [
       "gs-code/native-v0",
       "gs-code/native-v1",
       "gs-code/native-program-dag-v1"
     ],
     "physicalModelFormat": "gs-code/native-physical-v1",
+    "tensorModelFormat": "gs-code/native-tensor-v1",
     "exchange": "Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
     "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",
     "license": "PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
@@ -312,7 +347,7 @@
       "Measure and contribute",
       "Exchange portable evidence"
     ],
-    "localStore": "Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE.",
+    "localStore": "Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE. Configure GS_CODE_EVOLUTION_PEERS as a JSON array of chosen peer URLs or catalog directories for demand-driven synchronization.",
     "setup": [
       "node",
       "src/mcp-stdio.mjs",
@@ -349,5 +384,5 @@
       ]
     ]
   },
-  "identity": "c7a9e05d2c365e30ef77d48395d1f8c4b64c6a29b97f04b1b9e95689ced02e41"
+  "identity": "1f5c53f38cf7dd290c697cd4cce65022b608c01e984cda120d49ec04c888ad09"
 }

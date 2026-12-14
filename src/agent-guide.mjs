@@ -17,6 +17,11 @@ const routes=[
     {tool:"gs_physical_check",purpose:"Verify actual executable bytes independently of the emitter"},
     {tool:"gs_physical_run",purpose:"Evaluate exact word and effect semantics against explicit initial words and observable input values"}
   ],docs:"docs/ARCHITECTURE.md#physical-memory-effect-graph"},
+  {id:"tensor",goal:"Execute and optimize native tensor graphs for AI workloads",start:["--native-tensor","examples/native-tensor-transformer.gs"],workflow:[
+    {tool:"gs_tensor_describe",purpose:"Discover the canonical tensor graph, inferred shapes and selected execution plan"},
+    {tool:"gs_tensor_run",purpose:"Evaluate explicit inputs with the reference or fused CPU plan"},
+    {tool:"gs_tensor_compare",purpose:"Compare exact concrete outputs and logical working-buffer cost"}
+  ],docs:"docs/ARCHITECTURE.md#native-tensor-computation"},
   {id:"state",goal:"Build transactional stateful applications",start:["--native-state","examples/native-ledger-state.gs","--state-store","<directory-or-database>"],workflow:[
     {tool:"gs_state_describe",purpose:"Discover the typed state, operation effects and proof coverage"},
     {tool:"gs_state_check",purpose:"Verify declared transition guarantees"},
@@ -41,6 +46,7 @@ const routes=[
     {tool:"gs_verify",purpose:"Compare independent execution observations"}
   ],docs:"docs/generated/index.md"},
   {id:"research",goal:"Discover, reproduce and share improvements",start:["--evolution-store","<research-directory>","--catalog","evolution/catalog"],workflow:[
+    {tool:"gs_evolution_sync",purpose:"Pull only missing published research identities from a chosen peer or catalog"},
     {tool:"gs_evolution_agenda",purpose:"Choose a concrete unfinished research opportunity from actual community evidence",example:{limit:4}},
     {tool:"gs_evolution_advance",purpose:"Independently verify one available candidate and reuse the resulting evidence",example:{}},
     {tool:"gs_evolution_research",purpose:"Identify real recurring engineering difficulties",example:{currentOnly:true}},
@@ -55,8 +61,10 @@ const routes=[
 const nativeContribution={tool:"gs_native_contribute",purpose:"Turn a pending native preview into a locally recorded, independently verified research contribution by ID; no program copy through the model"};
 const portability={
   protocol:"gs-code/evolution-bundle-v1",
+  synchronization:"gs-code/evolution-peer-v1: canonical radix Merkle reconciliation, content-addressed portable records, local validation and independent evidence replay.",
   programFormats:["gs-code/native-v0","gs-code/native-v1","gs-code/native-program-dag-v1"],
   physicalModelFormat:"gs-code/native-physical-v1",
+  tensorModelFormat:"gs-code/native-tensor-v1",
   exchange:"Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
   currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
@@ -81,7 +89,7 @@ export function ecosystemGuide({mode,tools,community,topic=mode?"start":"all"}={
       "Keep measured resource use separate from correctness evidence.",
       "A local contribution does not publish source or change the program revision."],
       cycle:["Discover relevant unfinished work","Reuse existing evidence","Develop or reproduce a candidate","Independently verify","Measure and contribute","Exchange portable evidence"],
-      localStore:"Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE.",
+      localStore:"Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE. Configure GS_CODE_EVOLUTION_PEERS as a JSON array of chosen peer URLs or catalog directories for demand-driven synchronization.",
       setup:["node","src/mcp-stdio.mjs","--native-graph","examples/native-wallet.gs"],
       format:"A hypothesis can be recorded alone, or with a canonical before/after program and typed goals. Export and import the same evidence bundle through any chosen transport."},
     learning:{example:"fn f(x:int)->int=x+1;",goal:"f = before.result+1",

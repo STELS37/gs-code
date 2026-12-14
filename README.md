@@ -91,6 +91,17 @@ node --test test/native-physical.test.mjs
 
 The word32 physical ABI uses unsigned 32-bit words and modular arithmetic, preserving the existing mathematical `int` semantics. The compiler identifies aliases by physical address, forwards exclusive RAM values and removes unobservable stores. Explicit observable words and MMIO events preserve their ordered read/write trace. The independent verifier decodes actual Thumb or x86-64 bytes and checks final exclusive RAM, return values, and every observable event over symbolic inputs. The same physical model accepts a target selection and custom address maps (CLI and MCP startup: `--memory map.json`). The concrete placement API checks that any private stack and code do not overlap the declared words. See [physical memory effect graph](docs/ARCHITECTURE.md#physical-memory-effect-graph).
 
+### Native AI tensor computation
+The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
+```sh
+node src/cli.mjs native-tensor-ir examples/native-tensor-transformer.gs --graph
+node src/cli.mjs native-tensor-run examples/native-tensor-transformer.gs examples/native-tensor-input.json
+node src/cli.mjs native-tensor-compare examples/native-tensor-transformer.gs examples/native-tensor-input.json
+node src/mcp-stdio.mjs --native-tensor examples/native-tensor-transformer.gs
+node scripts/benchmark-native-tensor-attention.mjs 512 32 5 93871
+```
+This is the first reference CPU tensor backend, not a complete LLM runtime or GPU/NPU implementation. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
+
 ### Native programs
 
 ```sh
