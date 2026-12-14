@@ -4,7 +4,7 @@ import {emitNativeModule,describeNativeOptimization} from "./native-codegen.mjs"
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 // Semantic transactions edit canonical typed nodes, not source text.
 // Each preview is bound to a revision; only explicit acceptance changes the head.
-import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments,nativeNodeIdentity} from "./native-language.mjs";
+import {compileNative,compileNativeDelta,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments,nativeNodeIdentity} from "./native-language.mjs";
 import {createNativeVerifier,compileNativeTask,describeNativeGoals,createNativeRepairScreen,createNativeRepairConjunction,nativeTaskGoalViews,restoreNativeTask} from "./native-proof.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {encodeNativeExpressionGraph,nativeExpressionGraphHash,evaluateNativeGraph,nativeExpressionTransport,isNativeExpressionGraph,unpackNativeExpressionGraph} from "./native-expression-graph.mjs";
@@ -524,7 +524,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       affected:affected.items,
       affectedTotal:affected.total,affectedOffset:affected.offset,affectedRemaining:affected.remaining,
       editedFunctions:candidate.functions.filter((f,i)=>head.functions[i]?.semanticHash!==f.semanticHash).map(f=>f.name),
-      sourceParses:0,validation:nativeValidationStats(candidate),solverInitialized:nextReport.solverInitialized,
+      sourceParses:captured.source===undefined?0:1,validation:nativeValidationStats(candidate),solverInitialized:nextReport.solverInitialized,
       ...(compatibility?{contractCompatibility:copy(compatibility)}:{}),
       behaviorImpact:behaviorPage(behavior,offset,limit),
       ...(goalsReport?{taskGoals:goalPage(goalsReport,offset,limit)}:{}),...(taskId?{taskId}:{}),
@@ -1430,9 +1430,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     preview:request=>{
       const captured=copy(request);
       return serialize(async()=>{
-        const {expectedRevision,operations}=captured;ensure(expectedRevision);
+        const {expectedRevision,operations,source}=captured;ensure(expectedRevision);
+        if((operations===undefined)===(source===undefined))throw new Error("Supply operations or a GS source delta");
         const goals=resolveGoals(captured);
-        const candidate=applyNativeEdits(head,operations);
+        const candidate=source===undefined?applyNativeEdits(head,operations):compileNativeDelta(head,source);
         const intendedChanges=normalizeIntent(captured.intendedChanges,candidate);
         captured.intendedChanges=intendedChanges;
         // Publish a sparse, typed proposal before expensive proof work. A
@@ -1442,7 +1443,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const compatibility=await compareNativeContracts(verifier,head,candidate);
         const behavior=await verifier.compareBehavior(head,candidate,{intendedChanges});
         const goalsReport=goals===undefined?undefined:await verifier.verifyGoals(head,candidate,goals);
-        return registerPreview(candidate,nextReport,compatibility,behavior,goalsReport,goals,captured,{handoffId});
+        const preview=registerPreview(candidate,nextReport,compatibility,behavior,goalsReport,goals,captured,{handoffId});
+        const proof=captured.brief===true&&briefEvidence(preview.status,goalsReport,behavior,compatibility);
+        if(proof)return {revision:preview.revision,id:preview.id,semanticHash:preview.semanticHash,
+          ...(preview.handoffId?{handoffId:preview.handoffId}:{}),...(preview.taskId?{taskId:preview.taskId}:{}),
+          editedFunctions:preview.editedFunctions,affectedTotal:preview.affectedTotal,sourceParses:preview.sourceParses,...proof};
+        return preview;
       });
     },
     synthesize:request=>{

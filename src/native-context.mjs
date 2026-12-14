@@ -5,6 +5,7 @@
 import {createNativeObjectReader,createNativeFunctionDirectory,isNativeObjectHash} from "./native-program-codec.mjs";
 import {encodeNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {isNativeInvocation} from "./native-values.mjs";
+import {renderNativeDeclaration,NativeSourceProjectionOverflow} from "./native-source.mjs";
 
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const text=s=>typeof s==="string"&&s.length>0;
@@ -25,7 +26,7 @@ export function createNativeContextQuery({nameOf,activeGoals}={}){
       query!==undefined&&typeof query!=="string"||
       [names,indices,query].filter(x=>x!==undefined).length>1||
       !Array.isArray(knownObjects)||!knownObjects.every(isNativeObjectHash)||
-      !["dag","objects"].includes(transport)||transport==="dag"&&knownObjects.length)
+      !["dag","objects","source"].includes(transport)||transport!=="objects"&&knownObjects.length)
       fail("invalid selection");
     const known=new Set(knownObjects),objects=new Map(),reader=createNativeObjectReader(loadObject);
     const get=(key,kind)=>reader.get(key,kind);
@@ -118,13 +119,41 @@ export function createNativeContextQuery({nameOf,activeGoals}={}){
       }
     }
     const selectedNames=new Set(functions.map(f=>f.name)),rootHashes=[...emittedRoots];
-    const graph=transport==="dag"?encodeNativeExpressionGraph(rootHashes.map(key=>reader.expression(key).value)):undefined;
-    return {schema,revision:row.revision,semanticHash:row.semanticHash,root:row.root,programSchema:root.schema,transport,
+    const graph=transport!=="objects"?encodeNativeExpressionGraph(rootHashes.map(key=>reader.expression(key).value)):undefined;
+    let projection=graph?{graph,rootHashes}:{objects:[...objects]},actualTransport=transport,sourceCharacters;
+    if(transport==="source"){
+      // The expression DAG is the lossless fallback. Bound rendering by
+      // its wire size so highly shared graphs are never expanded just
+      // to present a textual view to the model.
+      const budget=Buffer.byteLength(JSON.stringify(projection)),pieces=[];
+      let used=0;
+      try{
+        for(const fn of functions){
+          const f={name:fn.name,parameters:fn.parameters,resultType:fn.resultType,
+            requires:fn.mode==="signatures"?[]:fn.requires.map(k=>reader.expression(k).value),
+            ensures:fn.mode==="signatures"?[]:fn.ensures.map(k=>reader.expression(k).value),
+            ...(fn.mode==="implementation"?{body:reader.expression(fn.body).value}:{})};
+          const piece=renderNativeDeclaration(f,{mode:fn.mode,compact:true,maxCharacters:budget-used});
+          used+=piece.length+(pieces.length?2:0);
+          if(used>budget)throw new NativeSourceProjectionOverflow();
+          pieces.push(piece);
+        }
+        const source=pieces.join("\n\n");
+        if(Buffer.byteLength(JSON.stringify({source}))<budget){
+          projection={source};sourceCharacters=source.length;
+        }else actualTransport="dag";
+      }catch(error){
+        if(!(error instanceof NativeSourceProjectionOverflow))throw error;
+        actualTransport="dag";
+      }
+    }
+    return {schema,revision:row.revision,semanticHash:row.semanticHash,root:row.root,programSchema:root.schema,transport:actualTransport,
       functionCount:count,total,offset,remaining:Math.max(0,total-offset-selected.length),
-      selected: selected.length,functions,...(graph?{graph,rootHashes}:{objects:[...objects]}),
+      selected: selected.length,functions,...projection,
       unexpandedDependencies:[...deferred].filter(n=>!selectedNames.has(n)).sort(),
       ...(includeActiveGoals?{goalEvidence:activeGoals?.(selectedNames,row)??{status:"unavailable"}}:{}),
-      selection:{expressionObjects,reusedObjects,emittedObjects:graph?.nodes.length??objects.size}};
+      selection:{expressionObjects,reusedObjects,emittedObjects:actualTransport==="source"?0:graph?.nodes.length??objects.size,
+        ...(sourceCharacters!==undefined?{sourceCharacters}:{})}};
   }
   return Object.freeze({read,clear(){catalog=undefined;}});
 }

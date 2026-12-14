@@ -88,7 +88,13 @@ export function parseNativeGoal(source,functions){
 // An exact result equality supplies a target expression independent of
 // the candidate result. Repair and consistency use the same extraction.
 export function nativeExactGoalResults(e){
-  const result=n=>n.op==="var"&&n.name==="after.result";
+  return exactResultExpressions(e,"after.result");
+}
+// Exact constructive clauses use the same extractor as repair. This
+// is a definition of the result, not a heuristic proof or a second
+// implementation of the expression.
+function exactResultExpressions(e,resultName){
+  const result=n=>n.op==="var"&&n.name===resultName;
   const independent=root=>{
     const seen=new Set(),pending=[root];
     while(pending.length){
@@ -113,13 +119,42 @@ export function nativeExactGoalResults(e){
   }
   return out;
 }
+// Deterministically select a constructively specified result. The
+// ordinary verifier must still establish all other contract clauses.
+export function nativeConstructiveBody(ensures){
+  for(const predicate of ensures){
+    const value=exactResultExpressions(predicate,"result")[0];
+    if(value)return value;
+  }
+}
 export function compileNative(source,{schema:version=schema}={}){
+  return compileNativeDeclarations(source,version);
+}
+// The source delta is another projection of the same canonical language.
+// Existing signatures and contracts are retained, and only the supplied
+// declarations/expressions are parsed. Publication is still a typed edit.
+export function compileNativeDelta(input,source){
+  const baseline=validateNativeProgram(input);
+  return compileNativeDeclarations(source,baseline.schema,baseline);
+}
+function compileNativeDeclarations(source,version,baseline){
   if(version!==schema&&version!==nativeGraphSchema)fail("unknown native program schema");
   const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position}=nativeParser(source);
+  const existing=new Map((baseline?.functions??[]).map(f=>[f.name,f])),changed=new Set();
+  for(const f of existing.values())signatures.set(f.name,{parameterTypes:f.parameters.map(p=>p.type),resultType:f.resultType});
   // Discover each signature once. Body offsets retain forward references
   // without re-reading or re-allocating the declaration's parameter syntax.
   const declarations=[];
   while(peek()!==""){
+    if(baseline&&peek()!=="fn"){
+      const name=ident(),fn=existing.get(name);
+      if(!fn)fail("Unknown delta function "+name);
+      if(changed.has(name))fail("duplicate delta function "+name);
+      changed.add(name);need("=");
+      declarations.push({name,fn,bodyStart:mark()});
+      while(peek()!==";"&&peek()!=="")take();
+      need(";");continue;
+    }
     need("fn");const name=ident();need("(");
     if(signatures.has(name))fail("duplicate function "+name);
     const parameters=[],parameterTypes=[],env=new Map();
@@ -137,8 +172,15 @@ export function compileNative(source,{schema:version=schema}={}){
     while(peek()!==";"&&peek()!=="")take();
     need(";");
   }
-  const functions=[];
-  for(const {name,parameters,resultType,env,duplicate,bodyStart} of declarations){
+  const functions=[],replacements=new Map();
+  for(const {name,fn,parameters,resultType,env,duplicate,bodyStart} of declarations){
+    if(fn){
+      restore(bodyStart);
+      const body=expr(new Map(fn.parameters.map(p=>[p.name,p.type])),0,0,true);need(";");
+      if(body.type!==fn.resultType)fail("body type differs from result type of "+name);
+      const {semanticHash,...descriptor}=fn;
+      replacements.set(name,{...descriptor,body});continue;
+    }
     if(duplicate)fail("duplicate parameter "+duplicate.name,duplicate.pos);
     restore(bodyStart);
     const postEnv=new Map(env);postEnv.set("result",resultType);
@@ -148,9 +190,22 @@ export function compileNative(source,{schema:version=schema}={}){
       if(x.type!=="bool")fail(kind.s+" must be bool",kind.pos);
       (kind.s==="requires"?requires:ensures).push(x);
     }
-    need("=");const body=expr(env,0,0,true);need(";");
+    let body;
+    if(match("="))body=expr(env,0,0,true);
+    else if(peek()===";"){
+      body=nativeConstructiveBody(ensures);
+      if(!body)fail("expected a body or an exact constructive result of "+name);
+    }else need("=");
+    need(";");
     if(body.type!==resultType)fail("body type differs from result type of "+name);
-    functions.push(canonicalFunction({name,parameters,resultType,requires,ensures,body},version));
+    const declaration={name,parameters,resultType,requires,ensures,body};
+    functions.push(baseline?declaration:canonicalFunction(declaration,version));
+  }
+  if(baseline){
+    if(!declarations.length)fail("empty native delta");
+    return validateNativeProgram({schema:version,functions:[
+      ...baseline.functions.map(f=>replacements.get(f.name)??f),...functions
+    ]},{prior:baseline});
   }
   return finalizeNative(functions,undefined,version);
 }

@@ -6,9 +6,10 @@ import {hashObject} from "./snapshot.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const routes=[
   {id:"native",goal:"Author, verify and evolve native GS functions",start:["--native-graph","examples/native-wallet.gs"],workflow:[
-    {tool:"gs_native_context",purpose:"Discover the current revision and select only relevant committed functions, contracts and dependency graphs; native directory stores can answer without starting full verification",example:{limit:0}},
+    {tool:"gs_native_context",purpose:"Discover the current revision and select only relevant committed functions, contracts and dependency graphs; request source transport for compact GS declarations with automatic DAG fallback",example:{limit:0,transport:"source"}},
     {tool:"gs_native_status",purpose:"Inspect verification evidence and pending previews when needed",example:{limit:0}},
     {tool:"gs_native_repair",purpose:"State typed mathematical goals; reuse and compose portable identities directly inside shared goal graphs, independently verify the receiving program, then search new solutions when needed"},
+    {tool:"gs_native_preview",purpose:"Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result equalities can define new functions without repeating their bodies. Inline goals remain independent; the same canonical proofs and handoffs apply."},
     {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
     {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code; optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"},
     {tool:"gs_native_run",purpose:"Evaluate exact functions; optional workers requests verified ordered affine-fold synthesis and execution"}

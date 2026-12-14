@@ -4,8 +4,9 @@ import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
-import {compileNative,validateNativeProgram,runNativeProgram} from "../src/native-language.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {compileNative,compileNativeDelta,validateNativeProgram,runNativeProgram,nativeValidationStats} from "../src/native-language.mjs";
+import {createNativeEditSession,nativeEditDelta,applyNativeEdits} from "../src/native-edit-session.mjs";
+import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 const file=fileURLToPath(new URL("../examples/native-wallet.gs",import.meta.url));
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
 const source=readFileSync(file,"utf8");
@@ -115,4 +116,89 @@ test("agent context is paginated without losing proof issues beyond the first pa
     await assert.rejects(session.status({expectedRevision:1,id:bad.id}),/Stale native revision/);
     await assert.rejects(session.preview({expectedRevision:0,operations:[{kind:"replace-operator",target,expectedNode:node.nodeHash,operator:"not"}]}),/arity/);
   }finally{await session.close();}
+});
+
+test("constructive declarations and compact source deltas share canonical semantic identities",()=>{
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const initial=compileNative("fn subtotal(x:int)->int requires x>=0 ensures result==3*x; fn total(x:int)->int requires x>=0 ensures result>=0 = subtotal(x)+1; fn display(x:int)->int requires x>=0 ensures result>=0 = total(x); fn untouched(x:int)->int ensures result==x*x;",{schema}),
+      patch="total = subtotal(x)+fee(x); fn fee(x:int)->int ensures result==2*x;",
+      candidate=compileNativeDelta(initial,patch),
+      explicit=compileNative("fn subtotal(x:int)->int requires x>=0 ensures result==3*x = 3*x; fn total(x:int)->int requires x>=0 ensures result>=0 = subtotal(x)+fee(x); fn display(x:int)->int requires x>=0 ensures result>=0 = total(x); fn untouched(x:int)->int ensures result==x*x = x*x; fn fee(x:int)->int ensures result==2*x = 2*x;",{schema});
+    assert.equal(candidate.semanticHash,explicit.semanticHash);
+    assert.equal(candidate.functions[0],initial.functions[0]);
+    assert.equal(candidate.functions[2],initial.functions[2]);
+    assert.equal(candidate.functions[3],initial.functions[3]);
+    assert.equal(candidate.functions[4].body,candidate.functions[4].ensures[0].args[1]);
+    assert.equal(nativeValidationStats(candidate).functionsValidated,2);
+    assert.equal(nativeValidationStats(candidate).functionsReused,3);
+    const operations=nativeEditDelta(initial,candidate);
+    assert.equal(applyNativeEdits(initial,operations).semanticHash,candidate.semanticHash);
+    for(let x=0;x<=30;x++)assert.equal(runNativeProgram(candidate,"display",{x}),5n*BigInt(x));
+    for(const invalid of ["total = true;","total = missing(x);","missing = x;","total=x; total=x+1;",
+      "fn subtotal(x:int)->int ensures result==x;","total = total(x);","total=x; fn a(x:int)->int=b(x); fn b(x:int)->int=a(x);",
+      "fn bad(x:int)->int ensures result>=x;","fn bad(x:int)->int ensures result==result+x;",""])
+      assert.throws(()=>compileNativeDelta(initial,invalid));
+    assert.equal(compileNativeDelta(initial,patch).semanticHash,candidate.semanticHash);
+  }
+  const types=compileNative('fn positive(x:int)->bool ensures result==(x>0); fn phrase(x:text)->text ensures result==text_concat(x,"!"); fn pair(x:int)->ints ensures result==ints(x,x+1);');
+  assert.equal(runNativeProgram(types,"positive",{x:2}),true);
+  assert.equal(runNativeProgram(types,"phrase",{x:"GS"}),"GS!");
+  assert.deepEqual(runNativeProgram(types,"pair",{x:3}),[3n,4n]);
+});
+
+test("source delta preview verifies independent goals, preserves contracts and matches typed preview",async()=>{
+  const initial=compileNative("fn subtotal(x:int)->int requires x>=0 ensures result==3*x; fn total(x:int)->int requires x>=0 ensures result>=0 = subtotal(x)+1; fn display(x:int)->int requires x>=0 ensures result>=0 = total(x); fn untouched(x:int)->int ensures result==x*x;",{schema:nativeGraphSchema}),
+    session=await createNativeEditSession({program:initial}),patch="total = subtotal(x)+fee(x); fn fee(x:int)->int ensures result==2*x;",
+    goals=["total => 5*x"],intendedChanges=["total","display"];
+  try{
+    const candidate=compileNativeDelta(initial,patch),operations=nativeEditDelta(initial,candidate),
+      compact={expectedRevision:0,source:patch,goals,intendedChanges},
+      structured={expectedRevision:0,operations,goals,intendedChanges};
+    const a=await session.preview(compact),b=await session.preview(structured);
+    assert.equal(a.status,"proven",JSON.stringify(a));
+    assert.equal(a.taskGoals.status,"proven");assert.equal(a.taskGoals.goals.length,2);
+    assert.equal(a.semanticHash,b.semanticHash);assert.equal(a.id,b.id);
+    assert.equal(a.sourceParses,1);assert.equal(b.sourceParses,0);
+    assert.equal(a.behaviorImpact.identical,2);
+    assert.ok(!a.behaviorImpact.functions.some(f=>f.name==="untouched"));
+    assert.equal(a.behaviorImpact.unexpectedChanges,0);
+    assert.equal((await session.status()).revision,0);
+    const shortRequest={...compact,source:"total=5*x;",brief:true},
+      short=await session.preview(shortRequest);
+    assert.equal(short.status,"proven");assert.equal(short.taskGoals.status,"proven");
+    assert.equal(short.sourceParses,1);assert.equal(short.taskGoals.goals,undefined);
+    const detailed=await session.preview({...shortRequest,brief:false});
+    assert.equal(short.id,detailed.id);assert.ok(detailed.taskGoals.goals.length);
+    const wrong=await session.preview({...compact,source:"total = x;",brief:true});
+    assert.equal(wrong.taskGoals.status,"failed");
+    assert.ok(wrong.taskGoals.goals.some(g=>g.status==="failed"&&g.counterexample));
+    const contradictory=await session.preview({...compact,source:patch+" fn bad(x:int)->int ensures result==x ensures result==x+1;"});
+    assert.equal(contradictory.status,"failed");
+    await assert.rejects(session.preview({...compact,operations}),/Supply operations or a GS source delta/);
+    await assert.rejects(session.preview({...compact,expectedRevision:1}),/Stale native revision/);
+    await assert.rejects(session.preview({...compact,source:"total=true;"}),/body type/);
+    assert.equal((await session.accept({expectedRevision:0,id:a.id})).revision,1);
+    assert.equal((await session.run({expectedRevision:1,function:"display",arguments:{x:7}})).value,"35");
+    assert.equal((await session.export({expectedRevision:1})).program.semanticHash,candidate.semanticHash);
+  }finally{await session.close();}
+});
+
+test("standard MCP accepts a compact declaration and body edit without inspecting or serializing nodes",async()=>{
+  const client=new Client({name:"native-compact-edit-test",version:"1.0.0"});
+  const call=async(name,arguments_)=>{
+    const r=await client.callTool({name,arguments:arguments_});
+    assert.notEqual(r.isError,true,JSON.stringify(r));return r.structuredContent;
+  };
+  try{
+    await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native",file]}));
+    const context=await call("gs_native_context",{names:["checkout"],transport:"source"});
+    assert.equal(context.transport,"source");assert.match(context.source,/fn checkout\(/);
+    const delta="checkout = remaining(balance,amount); fn remaining(balance:int,amount:int)->int requires balance>=0 && amount>=0 ensures result==(amount<=balance?balance-amount:balance);";
+    const r=await call("gs_native_preview",{expectedRevision:context.revision,source:delta,goals:["checkout = before.result"],intendedChanges:[]});
+    assert.equal(r.status,"proven");assert.equal(r.taskGoals.status,"proven");
+    assert.equal(r.sourceParses,1);
+    assert.equal((await call("gs_native_accept",{expectedRevision:0,id:r.id})).revision,1);
+    assert.equal((await call("gs_native_run",{expectedRevision:1,function:"checkout",arguments:{balance:10,amount:3}})).value,"7");
+    assert.equal(readFileSync(file,"utf8"),source);
+  }finally{await client.close();}
 });

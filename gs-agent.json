@@ -43,9 +43,10 @@
       "workflow": [
         {
           "tool": "gs_native_context",
-          "purpose": "Discover the current revision and select only relevant committed functions, contracts and dependency graphs; native directory stores can answer without starting full verification",
+          "purpose": "Discover the current revision and select only relevant committed functions, contracts and dependency graphs; request source transport for compact GS declarations with automatic DAG fallback",
           "example": {
-            "limit": 0
+            "limit": 0,
+            "transport": "source"
           }
         },
         {
@@ -58,6 +59,10 @@
         {
           "tool": "gs_native_repair",
           "purpose": "State typed mathematical goals; reuse and compose portable identities directly inside shared goal graphs, independently verify the receiving program, then search new solutions when needed"
+        },
+        {
+          "tool": "gs_native_preview",
+          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result equalities can define new functions without repeating their bodies. Inline goals remain independent; the same canonical proofs and handoffs apply."
         },
         {
           "tool": "gs_native_accept",
@@ -930,5 +935,5 @@
       ]
     ]
   },
-  "identity": "9f74de09fe16a1cbf2c8e8fdff0edf78a80e6e29bea53e2ef71e3cc55b06cfb5"
+  "identity": "c9271b0c3cde3a81031654b3b76c26faa8201fd0d259ba489b588dd8a597352d"
 }

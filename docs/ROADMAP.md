@@ -212,6 +212,10 @@ The native prototype already has a typed semantic representation, an expression 
 
 Development proceeds across these related tracks rather than waiting for each to be complete. Use reproducible end-to-end evidence to reprioritize work.
 
+### Constructive agent authoring
+
+Exact result contracts can now define executable functions without a duplicated body. The native preview path accepts compact revision-pinned GS deltas and preserves the same semantic handoffs and independent verification as typed edits. Selective source context uses the shared renderer with size-based DAG fallback, and the existing brief evidence projection avoids repeatedly transmitting successful proof details. Prioritize measuring complete agent changes on representative applications, including actual model tokens, correctness and accepted semantic outcomes, before adding complexity to optimization or authoring machinery.
+
 ## Work ordering
 
 1. **Machine-level foundations and GS Code language for agents.** Develop the bit-exact machine semantics, proof-directed representation and machine lowering described above as a foundational priority. Build the language and compiler on the same shared semantic representation; typed interfaces, executable contracts, state and effects supply information to the low-level optimizer.

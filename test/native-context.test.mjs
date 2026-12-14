@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
-import {compileNative} from "../src/native-language.mjs";
+import {compileNative,validateNativeProgram} from "../src/native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {unpackNativeExpressionGraph,nativeExpressionObjectHash} from "../src/native-expression-graph.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
@@ -207,4 +207,34 @@ test("projection never emits a corrupted canonical object supplied by an adapter
   const body=nativeExpressionObjectHash(program.functions[3].body),value=objects.get(body);
   objects.set(body,{...value,op:"sub"});
   assert.throws(()=>reader.read({root:graph.root,semanticHash:graph.semanticHash,revision:0},{indices:[3]},key=>objects.get(key)),/fingerprint mismatch/);
+});
+
+test("selected GS source views preserve exact declarations and never expand a larger shared graph",t=>{
+  const {store}=create(t);
+  try{
+    const options={names:["entry"],dependencyDepth:4,dependencyMode:"implementation"},
+      dag=store.context(options),compact=store.context({...options,transport:"source"});
+    assert.equal(compact.transport,"source");
+    assert.equal(compact.graph,undefined);assert.equal(compact.selection.emittedObjects,0);
+    assert.equal(compact.semanticHash,program.semanticHash);
+    assert.ok(Buffer.byteLength(JSON.stringify(compact))<Buffer.byteLength(JSON.stringify(dag)));
+    const reconstructed=compileNative(compact.source,{schema});
+    for(const f of reconstructed.functions)assert.equal(f.semanticHash,program.functions.find(g=>g.name===f.name).semanticHash);
+    assert.doesNotMatch(compact.source,/unrelated/);
+    const contract=store.context({names:["entry"],mode:"contracts",transport:"source"});
+    assert.equal(contract.transport,"source");assert.match(contract.source,/ensures result >= x/);
+    assert.doesNotMatch(contract.source,/bridge\(x\)/);
+  }finally{store.close();}
+  const initial=compileNative("fn shared(x:int)->int=x;",{schema});
+  let body=initial.functions[0].body;
+  for(let i=0;i<30;i++)body={op:"add",type:"int",args:[body,body]};
+  const {semanticHash,...f}=initial.functions[0],p=validateNativeProgram({schema,functions:[{...f,body}]});
+  const large=create(t,p).store;
+  try{
+    const result=large.context({names:["shared"],transport:"source"});
+    assert.equal(result.transport,"dag");
+    assert.equal(result.source,undefined);
+    assert.ok(result.graph.nodes.length<=31);
+    validateContext(result,p);
+  }finally{large.close();}
 });

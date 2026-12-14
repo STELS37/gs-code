@@ -530,6 +530,22 @@ A forward-result goal such as `fee=>x>=100?x+5:before.result` additionally deriv
 
 The target applies to the original input domain. The [resulting GS function](examples/native-posting.gs) uses zero for a missing bid. It computes a decision without sending a message. The preview carries its own ID, which `gs_native_accept` takes with the same expected revision. The [task protocol](docs/ARCHITECTURE.md#independent-task-intent) describes the evidence and how to reproduce the comparison.
 
+### Compact constructive development
+
+A function with an exact constructive result does not need to repeat its implementation:
+
+```gs
+fn square(x:int)->int ensures result==x*x;
+```
+
+The compiler creates the same typed declaration as the explicit body `= x*x`. Other contract clauses still require ordinary verification. To update an existing program, request `gs_native_context` with `transport:"source"` for selected declarations, then submit only the changed bodies and new declarations to the existing preview tool:
+
+```json
+{"expectedRevision":0,"source":"total = subtotal(x)+fee(x); fn fee(x:int)->int ensures result==2*x;","goals":["total => 5*x"],"intendedChanges":["total","display"]}
+```
+
+The delta is parsed against the exact existing signatures. It retains existing contracts, supports forward references to new declarations, and produces the same canonical proposal as structured edits. Use `brief:true` for a compact successful proof report where the existing brief-evidence conditions hold; complete diagnostics remain available. The ordinary acceptance and multi-agent composition paths are unchanged.
+
 ### Collaborative native development without working copies
 
 Initialize one shared directory store and connect independent agents to it:

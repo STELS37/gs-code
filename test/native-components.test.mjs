@@ -179,3 +179,36 @@ test("atomic linking does not borrow a declaration changed by a later edit",()=>
   assert.equal(runNativeProgram(next,"h",{n:5n}),7n);
   assert.notEqual(next.functions.find(f=>f.name==="f").body.callee,"h");
 });
+
+test("independent agents compose compact source deltas as ordinary durable semantic handoffs",async t=>{
+  const {dir}=fixture(t),base=graph("fn f(n:int)->int requires n>=0 ensures result>=0=0; fn g(n:int)->int requires n>=0 ensures result>=0=0;");
+  initialize(dir,base);
+  const a=await connect(dir),b=await connect(dir);let left,right;
+  try{
+    const context=await a.call("gs_native_context",{names:["f"],transport:"source"});
+    assert.equal(context.revision,0);assert.equal(context.transport,"source");
+    left=await a.call("gs_native_preview",{expectedRevision:context.revision,
+      source:"f = twice(n); fn twice(n:int)->int ensures result==2*n;",goals:["f = 2*n"],intendedChanges:["f"]});
+    right=await b.call("gs_native_preview",{expectedRevision:0,
+      source:"g = plus(n); fn plus(n:int)->int ensures result==n+3;",goals:["g = n+3"],intendedChanges:["g"]});
+    for(const r of [left,right]){
+      assert.equal(r.status,"proven");assert.equal(r.taskGoals.status,"proven");
+      assert.ok(r.handoffId);assert.equal(r.sourceParses,1);
+    }
+    const handoff=await a.call("gs_native_memory",{id:left.handoffId});
+    assert.ok(JSON.stringify(handoff).includes("declare-function"));
+    assert.ok(JSON.stringify(handoff).includes("expectedNode"));
+    assert.equal((await a.call("gs_native_status",{limit:0})).revision,0);
+  }finally{await Promise.all([a.close(),b.close()]);}
+  const c=await connect(dir);
+  try{
+    const request={handoffIds:[left.handoffId,right.handoffId]},combined=await c.call("gs_native_compose",request);
+    assert.equal(combined.status,"composed",JSON.stringify(combined));
+    assert.equal(combined.revision,1);assert.equal(combined.taskGoals.length,2);
+    assert.ok(combined.taskGoals.every(g=>g.status==="proven"));
+    assert.equal(combined.behaviorImpact.unexpectedChanges,0);
+    assert.equal((await c.call("gs_native_run",{expectedRevision:1,function:"f",arguments:{n:7}})).value,"14");
+    assert.equal((await c.call("gs_native_run",{expectedRevision:1,function:"g",arguments:{n:7}})).value,"10");
+    assert.equal((await c.call("gs_native_compose",request)).status,"already-integrated");
+  }finally{await c.close();}
+});
