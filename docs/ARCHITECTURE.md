@@ -132,9 +132,13 @@ checker behavior.
 
 All fragments are merged in the original canonical record order by a
 stable ordered-run merge. Flow-edge evidence is merged without modifying
-earlier snapshots. The output remains graph-v1 with its existing
-fingerprint. Full compiler diagnostics and HTTP interface extraction still
-run on each component cache miss. Metrics in `providerDetails` distinguish
+earlier snapshots. The output remains graph-v1. TypeScript adapter contract version 4
+canonicalizes parseable union-type display alternatives recursively,
+preserving ordered intersections, overloads, tuple positions and all other
+type text. Type allocation order in a lazy compiler checker otherwise makes
+identical union observations depend on earlier extraction queries. Older
+provider snapshots retain their own identities. Full compiler diagnostics
+and HTTP interface extraction still run on each component cache miss. Metrics in `providerDetails` distinguish
 reused syntax trees from reused semantic files, declarations and flow
 ports, and report full-domain invalidation reasons. The existing
 `scripts/benchmark-incremental.mjs` compares a root edit with a leaf edit

@@ -9,6 +9,7 @@ import {createEngine} from "../src/engine.mjs";
 import {recordObservations,observationsMatch} from "../src/observations.mjs";
 import {digest} from "../src/snapshot.mjs";
 import {mergeOrderedRecordRuns} from "../src/ordered-records.mjs";
+import {canonicalTypeDisplay} from "../src/adapters/typescript-types.mjs";
 
 function temp(t) {
   const root=mkdtempSync(path.join(tmpdir(),"gs-code-incremental-"));
@@ -324,4 +325,34 @@ test("ordered fragment merge preserves canonical order and immutable evidence",(
   assert.deepEqual(a[1].evidence,["third"]);
   assert.throws(()=>mergeOrderedRecordRuns([a,b],x=>x.id),/Duplicate ordered record/);
   assert.throws(()=>mergeOrderedRecordRuns([[{id:"b"},{id:"a"}]],x=>x.id),/Unordered record run/);
+});
+
+test("canonical type observations remove checker-dependent union order without reordering ordered type constructs",()=>{
+  const a='Set<"pos" | "stable-lending" | "stable-liquidity" | "rwa" | "directional" | "unsecured-credit" | "unknown">';
+  const b='Set<"unknown" | "pos" | "rwa" | "stable-lending" | "stable-liquidity" | "directional" | "unsecured-credit">';
+  assert.equal(canonicalTypeDisplay(a),canonicalTypeDisplay(b));
+  assert.equal(canonicalTypeDisplay('readonly ("z" | "a" | "m")[]'),'readonly ("a" | "m" | "z")[]');
+  assert.equal(canonicalTypeDisplay('(x: Z | A) => B | A'),'(x: A | Z) => A | B');
+  assert.equal(canonicalTypeDisplay('[Z | A, B, A]'),'[A | Z, B, A]');
+  assert.equal(canonicalTypeDisplay('Z & (B | A) & A'),'Z & (A | B) & A');
+  assert.equal(canonicalTypeDisplay('{b: Z | A; a: "x|y"}'),'{b: A | Z; a: "x|y"}');
+  assert.equal(canonicalTypeDisplay('"literal | pipe"'),'"literal | pipe"');
+  assert.equal(canonicalTypeDisplay('T extends Z | A ? C | B : F | E'),'T extends A | Z ? B | C : E | F');
+  assert.equal(canonicalTypeDisplay(canonicalTypeDisplay(a)),canonicalTypeDisplay(a));
+});
+
+test("changing an independent declaration cannot change the fingerprint through union allocation order",t=>{
+  const root=temp(t),manifest=path.join(root,"gs-code.json");
+  const put=(name,text)=>writeFileSync(path.join(root,name),text);
+  json(manifest,{schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"});
+  json(path.join(root,"tsconfig.json"),{compilerOptions:{strict:true,target:"ES2022",module:"ESNext",moduleResolution:"Bundler",types:[]},files:["first.ts","later.ts"]});
+  put("first.ts",'export const values=["unknown","pos","rwa"] as const;');
+  put("later.ts",'export type Mode="pos"|"stable-lending"|"rwa"|"unknown"; export function get(x:Mode){return x;}');
+  const session=engine.createCaptureSession();
+  const before=parity(manifest,session,1,0);
+  put("first.ts",'export const values=["rwa","pos","unknown"] as const;');
+  const after=parity(manifest,session,1,0);
+  assert.equal(after.analysis.providerDetails[0].reusedSemanticFiles,1);
+  const old=before.graph.nodes.find(n=>n.name==="get"),next=after.graph.nodes.find(n=>n.name==="get");
+  assert.equal(old.type,next.type);
 });

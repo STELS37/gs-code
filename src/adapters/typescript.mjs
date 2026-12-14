@@ -5,6 +5,7 @@ import {buildTypeScriptFlow} from "./typescript-flow.mjs";
 import {buildTypeScriptHttp} from "./typescript-http.mjs";
 import {installSyntaxCache,planSemanticReuse} from "./typescript-cache.mjs";
 import {mergeOrderedRecordRuns} from "../ordered-records.mjs";
+import {createTypeDisplayCache} from "./typescript-types.mjs";
 
 const edgeKey = e => JSON.stringify([e.from,e.kind,e.to]);
 
@@ -32,6 +33,7 @@ function analyze(configPath,options={},context={}) {
   const saveSyntaxCache=installSyntaxCache(host,parsed,context.incremental);
   const program = ts.createProgram(parsed.fileNames, parsed.options, host);
   const checker = program.getTypeChecker();
+  const canonicalType=createTypeDisplayCache();
   const sources = program.getSourceFiles().filter(sf => {
     const p = rel(sf.fileName);
     return !sf.isDeclarationFile && !p.startsWith("../") && !path.isAbsolute(p) && !p.split("/").includes("node_modules");
@@ -120,7 +122,7 @@ function analyze(configPath,options={},context={}) {
         let type;
         if (n.name || ts.isFunctionExpression(n) || ts.isArrowFunction(n)) {
           type=checker.typeToString(checker.getTypeAtLocation(n.name ?? n),n,ts.TypeFormatFlags.NoTruncation);
-          type=type.replaceAll(slash(root)+"/","./");
+          type=canonicalType(type.replaceAll(slash(root)+"/","./"));
         }
         const category=ts.isFunctionLike(n)?"function":
           ts.isClassDeclaration(n)||ts.isInterfaceDeclaration(n)||ts.isTypeAliasDeclaration(n)||ts.isEnumDeclaration(n)?"type":
@@ -281,7 +283,7 @@ export const typescriptProvider={
   observedInputs:true,
   incrementalState:true,
   descriptor:{
-    id:"typescript",version:"3",title:"TypeScript compiler",tool:"TypeScript Compiler API",
+    id:"typescript",version:"4",title:"TypeScript compiler",tool:"TypeScript Compiler API",
     capabilities:[
       {id:"source-graph",status:"experimental",description:"Compiler declarations, source spans, lexical identities and types."},
       {id:"imports",status:"experimental",description:"Compiler-resolved import and export dependencies."},

@@ -22,7 +22,7 @@ Provider: python · Adapter contract version: 3 · Tool: Python standard-library
 
 ## TypeScript compiler
 
-Provider: typescript · Adapter contract version: 3 · Tool: TypeScript Compiler API
+Provider: typescript · Adapter contract version: 4 · Tool: TypeScript Compiler API
 
 | Capability | Status | Meaning |
 | --- | --- | --- |
