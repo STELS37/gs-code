@@ -14,6 +14,32 @@ const parseSettings=options=>typeof options==="object"?
   [options.languageVersion,options.impliedNodeFormat,options.jsDocParsingMode]:
   [options,undefined,undefined];
 
+// The compiler retains its host. Keep this closure independent from
+// incremental.previous and the semantic extraction's lexical environment.
+function createSyntaxReader(read,old,next,counts){
+  let failedRead=false;
+  const getSourceFile=(fileName,options,onError,shouldCreateNewSourceFile)=>{
+    let text;
+    try{if(!read)throw Error("Compiler source reader closed");text=read(fileName);}
+    catch(error){failedRead=true;onError?.(error.message);text="";}
+    if(text===undefined)return undefined;
+    const key=path.resolve(fileName),signature=JSON.stringify(parseSettings(options));
+    const current=next.get(key),cached=old.get(key);
+    const matches=e=>!shouldCreateNewSourceFile&&e?.signature===signature&&
+      e.file.fileName===fileName&&e.file.text===text;
+    const local=matches(current),hit=local?current.hit:matches(cached);
+    const file=local?current.file:hit?cached.file:ts.createSourceFile(fileName,text,options,false);
+    if(!local){
+      if(hit)counts.reusedSyntaxTrees++;
+      else counts.parsedSyntaxTrees++;
+    }else counts.sameCaptureSyntaxHits=(counts.sameCaptureSyntaxHits??0)+1;
+    next.set(key,{file,signature,hit});
+    return file;
+  };
+  return {getSourceFile,failed:()=>failedRead,
+    close(){read=undefined;old=undefined;}};
+}
+
 export function installSyntaxCache(host,parsed,incremental) {
   if(!incremental)return ()=>{};
   const settings=hashObject({options:{...parsed.options,configFile:undefined},
@@ -31,25 +57,8 @@ export function installSyntaxCache(host,parsed,incremental) {
   const old=reusable&&!previous.portable?previous.files:new Map(),next=new Map();
   const counts={parsedSyntaxTrees:0,reusedSyntaxTrees:0,parsedProjectFiles:0,reusedProjectFiles:0,
     reuseMode:reusable&&!previous.portable?"syntax":"cold"};
-  let failedRead=false;
-  host.getSourceFile=(fileName,options,onError,shouldCreateNewSourceFile)=>{
-    let text;
-    try{text=host.readFile(fileName);}
-    catch(error){failedRead=true;onError?.(error.message);text="";}
-    if(text===undefined)return undefined;
-    const key=path.resolve(fileName),signature=JSON.stringify(parseSettings(options));
-    const current=next.get(key),cached=old.get(key);
-    const matches=e=>!shouldCreateNewSourceFile&&e?.signature===signature&&
-      e.file.fileName===fileName&&e.file.text===text;
-    const local=matches(current),hit=local?current.hit:matches(cached);
-    const file=local?current.file:hit?cached.file:ts.createSourceFile(fileName,text,options,false);
-    if(!local){
-      if(hit)counts.reusedSyntaxTrees++;
-      else counts.parsedSyntaxTrees++;
-    }else counts.sameCaptureSyntaxHits=(counts.sameCaptureSyntaxHits??0)+1;
-    next.set(key,{file,signature,hit});
-    return file;
-  };
+  const reader=createSyntaxReader(host.readFile.bind(host),old,next,counts);
+  host.getSourceFile=reader.getSourceFile;
   const save=(program,projectSources,semantic)=>{
     counts.compilerProgramReuse=save.usedOldProgram?"complete":"none";
     const sourceFiles=new Set(program.getSourceFiles());
@@ -59,7 +68,7 @@ export function installSyntaxCache(host,parsed,incremental) {
       if(!sourceFiles.has(entry.file)){next.delete(key);continue;}
       if(project.has(entry.file))counts[entry.hit?"reusedProjectFiles":"parsedProjectFiles"]++;
     }
-    if(!failedRead){
+    if(!reader.failed()){
       // These are observable workload quantities, not a measurement of V8
       // retained heap. The shared resource owner uses a documented estimate.
       const syntaxNodes=program.getNodeCount(),sourceUtf16Bytes=[...next.values()].reduce((n,e)=>n+e.file.text.length*2,0);
@@ -70,8 +79,9 @@ export function installSyntaxCache(host,parsed,incremental) {
       const residency={compilerInputs:next.size,syntaxNodes,sourceUtf16Bytes,lexicalDeclarations,
         estimatedBytes:sourceUtf16Bytes+syntaxNodes*192+lexicalDeclarations*256+next.size*4096+dependencyBytes};
       incremental.save({settings,files:next,paths:new Set(next.keys()),semantic,residency,
-        ...(incremental.inherit?{program}:{})},counts);
+        ...(save.structure?{program:save.structure}:{})},counts);
     }
+    reader.close();
   };
   save.previous=reusable?previous?.semantic:undefined;
   save.oldProgram=oldProgram;

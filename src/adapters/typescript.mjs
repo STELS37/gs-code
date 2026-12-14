@@ -20,15 +20,25 @@ const edgeKey = e => JSON.stringify([e.from,e.kind,e.to]);
 const slash = p => p.split(path.sep).join("/");
 const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 
+// A retained structure program owns its compiler host. The observation
+// closures must not retain an entire preceding analysis or its checker.
+function observedSystem(observe){
+  const sys={...ts.sys};
+  if(observe)for(const name of io)if(typeof ts.sys[name]==="function")
+    sys[name]=(...args)=>{
+      if(!observe)throw Error("Compiler observation scope closed");
+      return observe("ts."+name,args,ts.sys[name]);
+    };
+  return {sys,close(){observe=undefined;}};
+}
+
 function analyze(configPath,options={},context={}) {
   const config = path.resolve(configPath);
   const root = path.dirname(config);
   const rel = p => slash(path.relative(root, p));
   // Use the public compiler host so the observation log includes both source
   // contents and resolution decisions, not only previously discovered files.
-  const sys={...ts.sys};
-  if(context.observe)for(const name of io)if(typeof ts.sys[name]==="function")
-    sys[name]=(...args)=>context.observe("ts."+name,args,ts.sys[name]);
+  const observed=observedSystem(context.observe),{sys}=observed;
   const loaded = ts.readConfigFile(config, sys.readFile);
   if (loaded.error) throw new Error(ts.flattenDiagnosticMessageText(loaded.error.messageText, "\n"));
   const parsed = ts.parseJsonConfigFileContent(loaded.config, sys, root, undefined, config);
@@ -53,6 +63,18 @@ function analyze(configPath,options={},context={}) {
     }
   }
   if(saveSyntaxCache.counts)saveSyntaxCache.counts.compilerProgramMs=Math.round((performance.now()-programStart)*100)/100;
+  if(context.incremental?.inherit){
+    // The retained Program is deliberately never asked for a type checker.
+    // A second official Program reuses its source trees and resolutions
+    // for this capture's checking/extraction, and is then discarded.
+    const structure=program,started=performance.now();
+    program=ts.createProgram(parsed.fileNames,parsed.options,host,structure);
+    const before=structure.getSourceFiles(),after=program.getSourceFiles();
+    if(program.structureIsReused===2&&before.length===after.length&&before.every((sf,i)=>sf===after[i]))
+      saveSyntaxCache.structure=structure;
+    Object.assign(saveSyntaxCache.counts,{compilerStructureRetained:!!saveSyntaxCache.structure,
+      compilerStructureHandoffMs:Math.round((performance.now()-started)*100)/100});
+  }
   const checker = program.getTypeChecker();
   const canonicalType=createTypeDisplayCache();
   const sources = program.getSourceFiles().filter(sf => {
@@ -348,6 +370,7 @@ function analyze(configPath,options={},context={}) {
     });
   }
   saveSyntaxCache(program,sources,semantic.state);
+  observed.close();
   return result;
 }
 
