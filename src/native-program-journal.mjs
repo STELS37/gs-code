@@ -16,7 +16,7 @@ const stale=revision=>{
   const e=new Error("Stale native store revision; current="+(revision??"none"));
   e.code="GS_NATIVE_STALE_REVISION";return e;
 };
-export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
+export function openNativeProgramJournal(directory,{reuseFunctions=true,autoCompact=true}={}){
   const root=path.resolve(directory);
   const status=exists(root);
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
@@ -150,7 +150,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
     try{
       if(!journal){
         if(!exists(path.join(root,"commits","0000000000000000.json")))return;
-        attach(openNativeJournal(root,{kind,identity}));
+        attach(openNativeJournal(root,{kind,identity,autoCompact}));
       }
       let replayed=0;
       for(let entry=journal.next(head);entry;entry=journal.next(head)){
@@ -193,6 +193,25 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
     decoded=Object.freeze({revision,parent:revision===0?null:revision-1,root:prepared.saved.root,program});
     return {revision,...prepared.saved,semanticHash:program.semanticHash};
   }
+  function agentMemory(){
+    refresh();
+    if(!journal)throw new Error("Native store not initialized");
+    return memory??=openNativeAgentMemory(path.join(root,"agent-memory"),{
+      projectIdentity:journal.genesis.recordHash,autoCompact,revisionHash:revision=>{
+        // The program and memory journals have independent cursors. A
+        // memory record can refer to a program committed by another process.
+        if(revision>=rows.length)refresh();
+        return rows[revision]?.semanticHash;
+      },
+      handoffSnapshot:()=>{
+        refresh();const revision=head.revision;
+        return {revision,receipt:id=>{
+          const first=handoffReceipts.get(id)?.[0];
+          return first&&first.revision<=revision?first:undefined;
+        }};
+      }
+    });
+  }
   refresh();
   return {
     initialize(input){
@@ -203,7 +222,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
       // by comparing the canonical initial payload. Identical creation is
       // idempotent; a different genesis cannot overwrite the winner.
       try{
-        attach(openNativeJournal(root,{kind,identity,initial:prepared.payload}));
+        attach(openNativeJournal(root,{kind,identity,initial:prepared.payload,autoCompact}));
         return remember(prepared,program,0);
       }catch(error){poisoned=true;throw error;}
     },
@@ -235,27 +254,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
       if(!receipt)return undefined;
       return structuredClone(receipt);
     },
-    agentMemory(){
-      refresh();
-      if(!journal)throw new Error("Native store not initialized");
-      return memory??=openNativeAgentMemory(path.join(root,"agent-memory"),{
-        projectIdentity:journal.genesis.recordHash,revisionHash:revision=>{
-          // The program and memory journals have independent cursors. A
-          // memory record can refer to a program committed by another process.
-          if(revision>=rows.length)refresh();
-          return rows[revision]?.semanticHash;
-        },
-        // Capture one committed prefix for the entire paginated memory query.
-        // No per-record journal refresh, duplicate status journal or full graph.
-        handoffSnapshot:()=>{
-          refresh();const revision=head.revision;
-          return {revision,receipt:id=>{
-            const first=handoffReceipts.get(id)?.[0];
-            return first&&first.revision<=revision?first:undefined;
-          }};
-        }
-      });
-    },
+    agentMemory,
     taskReceipts(taskId,{offset=0,limit=32}={}){
       refresh();
       if(!isNativeObjectHash(taskId)||!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<0)
@@ -286,6 +285,18 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
         throw new Error("Invalid native handoff receipt query");
       const all=handoffReceipts.get(handoffId)??[],items=all.slice(offset,offset+limit);
       return {items:structuredClone(items),total:all.length,offset,remaining:Math.max(0,all.length-offset-items.length)};
+    },
+    storage(){
+      refresh();
+      if(!journal)throw new Error("Native store not initialized");
+      const revision=head.revision;
+      return {revision,program:journal.storage(revision),agentMemory:agentMemory().storage()};
+    },
+    compact(){
+      refresh();
+      if(!journal)throw new Error("Native store not initialized");
+      const cursor=head;
+      return {revision:cursor.revision,program:journal.compact(cursor),agentMemory:agentMemory().compact()};
     },
     stats(){refresh();return {objects:locations.size,revisions:rows.length,headRevision:head?.revision??null};},
     close(){

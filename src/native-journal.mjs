@@ -2,10 +2,11 @@
 // write+fsync a private file, atomic no-replace hard link, fsync directory.
 // The link is the compare-and-swap point. No external lock service, database,
 // wall-clock lease or mutable head pointer participates in publication.
-import {mkdirSync,openSync,closeSync,fsyncSync,writeFileSync,readFileSync,linkSync,unlinkSync,readdirSync,statSync} from "node:fs";
+import {mkdirSync,openSync,closeSync,fsyncSync,writeFileSync,linkSync,unlinkSync,readdirSync,statSync} from "node:fs";
 import {randomUUID} from "node:crypto";
 import path from "node:path";
 import {canonical,hashObject} from "./snapshot.mjs";
+import {readNativeJournalBytes,nativeJournalPackSize,nativeJournalStorage,compactNativeJournalRange} from "./native-journal-pack.mjs";
 
 const schema="gs-code/native-journal-v1",checkpointSchema="gs-code/native-checkpoint-v1";
 const missing=e=>e?.code==="ENOENT";
@@ -34,10 +35,9 @@ function ensureDirectory(directory){
     }
   }
 }
-function readRecord(file){
-  let bytes;
-  try{bytes=readFileSync(file,"utf8");}
-  catch(error){if(missing(error))return undefined;throw error;}
+function readRecord(file,revision){
+  const bytes=readNativeJournalBytes(file,revision);
+  if(bytes===undefined)return undefined;
   const value=JSON.parse(bytes);
   if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("Invalid native journal record "+file);
   const {recordHash,...body}=value;
@@ -67,7 +67,7 @@ function publishFile(directory,file,value){
   }
 }
 
-export function openNativeJournal(directory,{kind,identity,initial}){
+export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false}){
   if(typeof kind!=="string"||!kind||!hash(identity))throw new Error("Invalid journal identity");
   const root=path.resolve(directory),commits=path.join(root,"commits"),checkpoints=path.join(root,"checkpoints");
   const first=path.join(commits,fileName(0)),issued=new WeakSet();
@@ -84,7 +84,7 @@ export function openNativeJournal(directory,{kind,identity,initial}){
   }
   function read(n){
     if(!validRevision(n))throw new Error("Invalid journal revision");
-    const value=readRecord(path.join(commits,fileName(n)));
+    const value=readRecord(path.join(commits,fileName(n)),n);
     return value===undefined?undefined:validate(value,n);
   }
   let genesis=read(0);
@@ -133,6 +133,29 @@ export function openNativeJournal(directory,{kind,identity,initial}){
     if(revision!==expected)throw new Error("Invalid native journal inventory");
     expected++;
   }
+  let nextPackStart=1,compactionError;
+  function compactThrough(revision,{from=nextPackStart}={}){
+    if(!validRevision(revision))throw new Error("Invalid native journal compaction revision");
+    const counts={packed:0,alreadyPacked:0,notBeneficial:0};
+    for(let start=from;start<=revision-nativeJournalPackSize+1;start+=nativeJournalPackSize){
+      const result=compactNativeJournalRange(commits,start,{read,
+        readStage:(file,n)=>validate(readRecord(file,n),n),syncDirectory});
+      if(result.status==="packed")counts.packed++;
+      else if(result.status==="already-packed")counts.alreadyPacked++;
+      else counts.notBeneficial++;
+      nextPackStart=Math.max(nextPackStart,start+nativeJournalPackSize);
+    }
+    compactionError=undefined;
+    return counts;
+  }
+  function maybeCompact(revision){
+    if(!autoCompact||revision<nextPackStart+nativeJournalPackSize-1)return;
+    // The commit is already durable. Maintenance failure cannot change the
+    // publication outcome; the next write/open can retry the sealed range.
+    try{compactThrough(revision);}
+    catch(error){compactionError=String(error.message??error);}
+  }
+  maybeCompact(expected-1);
   function next(head){
     if(!issued.has(head))throw new Error("Invalid journal cursor");
     if(head.revision===Number.MAX_SAFE_INTEGER)return undefined;
@@ -148,7 +171,7 @@ export function openNativeJournal(directory,{kind,identity,initial}){
     const revision=head.revision+1;
     const entry=record({schema,kind,identity,revision,previous:head.recordHash,payload});
     if(!publishFile(commits,path.join(commits,fileName(revision)),entry))throw new NativeJournalConflict();
-    Object.freeze(entry);issued.add(entry);return entry;
+    Object.freeze(entry);issued.add(entry);maybeCompact(revision);return entry;
   }
   function latestCheckpoint(){
     // Checkpoints are optional accelerators, anchored to an existing
@@ -202,5 +225,12 @@ export function openNativeJournal(directory,{kind,identity,initial}){
     if(removed)syncDirectory(checkpoints);
     return {revision:head.revision,headHash:head.recordHash,created,retired:removed};
   }
-  return Object.freeze({genesis,takeGenesisPayload,cursor,read,next,append,latestCheckpoint,checkpoint,sync:()=>syncDirectory(commits)});
+  return Object.freeze({genesis,takeGenesisPayload,cursor,read,next,append,latestCheckpoint,checkpoint,
+    storage:(revision=Number.MAX_SAFE_INTEGER)=>({...nativeJournalStorage(commits,revision),
+      ...(compactionError?{compactionError}:{})}),
+    compact:head=>{
+      if(!issued.has(head))throw new Error("Invalid journal cursor");
+      const before=nativeJournalStorage(commits,head.revision),counts=compactThrough(head.revision,{from:1});
+      return {revision:head.revision,...counts,before,after:nativeJournalStorage(commits,head.revision)};
+    },sync:()=>syncDirectory(commits)});
 }

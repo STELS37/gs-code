@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
-import {mkdtempSync,rmSync,readdirSync,statSync} from "node:fs";
+import {mkdtempSync,rmSync,statSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {nativeJournalStorage} from "../src/native-journal-pack.mjs";
 
 const count=Number(process.argv[2]??32),repeats=Number(process.argv[3]??3);
 if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(repeats)||repeats<1)
@@ -16,9 +17,8 @@ const source=offset=>Array.from({length:count},(_,i)=>"fn f"+i+"(x:int) -> int e
 const program=compileNative(source(false),{schema:nativeGraphSchema});
 const expected=compileNative(source(true),{schema:nativeGraphSchema});
 function commitSize(directory){
-  const files=readdirSync(directory).filter(n=>n.endsWith(".json")&&n!=="0000000000000000.json");
-  const stats=files.map(n=>statSync(path.join(directory,n)));
-  return {files:files.length,logicalBytes:stats.reduce((n,s)=>n+s.size,0),allocatedBytes:stats.reduce((n,s)=>n+s.blocks*512,0)};
+  const stats=nativeJournalStorage(directory),genesis=statSync(path.join(directory,"0000000000000000.json"));
+  return {files:stats.entries-1,physicalFiles:stats.physicalFiles-1,logicalBytes:stats.storedBytes-genesis.size,allocatedBytes:stats.allocatedBytes-genesis.blocks*512};
 }
 async function run(mode,index){
   const dir=path.join(root,mode+"-"+index),proofCacheDir=path.join(root,"proof-"+mode+"-"+index);
@@ -61,5 +61,5 @@ try{
   const median=values=>{const a=values.slice().sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
   console.log(JSON.stringify({proposals:count,repeats,finalSemanticHash:expected.semanticHash,
     medianMs:Object.fromEntries(Object.entries(runs).map(([mode,rs])=>[mode,median(rs.map(r=>r.elapsedMs))])),
-    runs,scope:"Synthetic independent graph-native tasks in one process, fresh directory stores and separate proof memo paths, alternating mode order. Timed integration only; proposal preparation, opening, independent final checks and cleanup excluded. Journal bytes exclude genesis, proof memo and directory metadata; allocated bytes use filesystem blocks."},null,2));
+    runs,scope:"Synthetic independent graph-native tasks in one process, fresh directory stores and separate proof memo paths, alternating mode order. Timed integration only; proposal preparation, opening, independent final checks and cleanup excluded. Journal bytes count each physical inode once and exclude genesis, proof memo and directory metadata; allocated bytes use filesystem blocks. Automatic packing is enabled."},null,2));
 }finally{rmSync(root,{recursive:true,force:true});}

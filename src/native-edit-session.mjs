@@ -1240,6 +1240,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
             handoffId:record.id,baseRevision:record.revision,resumed:true};
         });
       },
+      storage:request=>{const {compact=false}=copy(request??{});return serialize(()=>{
+        if(typeof compact!=="boolean")throw new Error("Expected boolean storage compaction flag");
+        return compact?store.compact():store.storage();
+      });},
       activeGoals:request=>{const {offset=0,limit=defaultPage}=copy(request??{});return serialize(()=>{
         const snapshot=store.activeGoals(),selected=page(snapshot.items,offset,limit);
         return {schema:"gs-code/native-active-goals-v1",revision:snapshot.revision,...selected};

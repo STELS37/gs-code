@@ -34,7 +34,7 @@ function validate(record){
   }else fail("unknown record kind");
   return record;
 }
-export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot}){
+export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
   const index=new Map(),byRevision=new Map(),byFunction=new Map(),byKind=new Map(),byGoal=new Map(),byTask=new Map();
   let journal,head,closed=false;
@@ -61,7 +61,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     if(closed)fail("closed");
     if(!journal){
       if(!create&&!exists(path.join(root,"commits","0000000000000000.json")))return;
-      journal=openNativeJournal(root,{kind:"agent-memory",identity,...(create?{initial:{schema:"gs-code/native-agent-memory-v1"}}:{})});
+      journal=openNativeJournal(root,{kind:"agent-memory",identity,autoCompact,...(create?{initial:{schema:"gs-code/native-agent-memory-v1"}}:{})});
       const genesis=journal.takeGenesisPayload();
       if(genesis?.schema!=="gs-code/native-agent-memory-v1")fail("invalid genesis");
       head=journal.genesis;
@@ -136,6 +136,17 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       }
       return {records,total,offset,remaining:Math.max(0,total-offset-records.length),memoryRevision:head?.revision??0,
         ...(snapshot?{headRevision:snapshot.revision}:{})};
+    },
+    storage(){
+      refresh();
+      return journal?{revision:head.revision,...journal.storage(head.revision)}:
+        {revision:null,entries:0,physicalFiles:0,storedBytes:0,allocatedBytes:0,packAnchors:0};
+    },
+    compact(){
+      refresh();
+      if(journal)return journal.compact(head);
+      const empty={entries:0,physicalFiles:0,storedBytes:0,allocatedBytes:0,packAnchors:0};
+      return {revision:null,packed:0,alreadyPacked:0,notBeneficial:0,before:empty,after:empty};
     },
     *records({throughRevision=Number.MAX_SAFE_INTEGER}={}){
       if(!rev(throughRevision))fail("invalid export revision");

@@ -38,9 +38,13 @@ try{
   assert.deepEqual(store.head().program,program);
   const stats=store.stats();
   store.close();store=null;
+  const seen=new Set();
   function measure(file){
-    const stat=statSync(file);
-    const result={bytes:stat.isFile()?stat.size:0,allocated:stat.blocks*512};
+    const stat=statSync(file,{bigint:true});
+    const identity=stat.dev+":"+stat.ino;
+    if(seen.has(identity))return {bytes:0,allocated:0};
+    seen.add(identity);
+    const result={bytes:stat.isFile()?Number(stat.size):0,allocated:Number(stat.blocks)*512};
     if(stat.isDirectory())for(const name of readdirSync(file)){
       const child=measure(path.join(file,name));result.bytes+=child.bytes;result.allocated+=child.allocated;
     }
