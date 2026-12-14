@@ -5,6 +5,7 @@ import {bindNativeGGUFMoE} from "./native-tensor-moe-gguf.mjs";
 import {bindNativeGGUFQwen4Wide} from "./native-tensor-qwen4-wide.mjs";
 import {bindNativeGGUFQwen4QSA} from "./native-tensor-qwen4-qsa.mjs";
 import {joinNativeTensorRows as joinRows} from "./native-tensor-numeric.mjs";
+import {createNativeLanguageDispatcher} from "./native-language-dispatch.mjs";
 import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,stepNativeTensorRecurrentBatch} from "./native-tensor-recurrent.mjs";
 const fail=m=>{throw new Error("GS Qwen4: "+m);};
@@ -41,7 +42,7 @@ export function openNativeGGUFQwen4(path,options={}){
       layers.push(Object.freeze({layer,parameterBytes,stateBytes:recurrent.stateBytes}));
     }
     const layerIds=Object.freeze(layers.map(l=>l.layer)),layerSet=new Set(layerIds);
-    let closed=false;
+    let closed=false;const dispatchers=new Set();
     function check(){if(closed)fail("model is closed");source.assertUnchanged();}
     function bindings(layer){
       return Object.fromEntries(Object.keys(names).map(k=>[k,cache.get(name(layer,k))]));
@@ -284,9 +285,17 @@ export function openNativeGGUFQwen4(path,options={}){
       if(!geometry.classifierBytes||(!qsa&&recurrentPrefixLength!==layerCount))fail("incomplete language geometry");
       return makePrefix(layerCount,undefined,0,true);
     }
+    function defaultStops(vocabSize){return [meta["tokenizer.ggml.eos_token_id"],meta["tokenizer.ggml.bos_token_id"]]
+      .filter(id=>Number.isSafeInteger(id)&&id>=0&&id<vocabSize);}
+    function createDispatcher(options){
+      const {vocabSize}=requireWide().describe(),d=createNativeLanguageDispatcher({openSession:languageSession,stepBatch,
+        config:{vocabSize,maxSequenceLength},stopTokens:defaultStops(vocabSize)},options);
+      dispatchers.add(d);
+      return Object.freeze({...d,close(){d.close();dispatchers.delete(d);}});
+    }
     function generate(prompt,{maxNewTokens=32,backend="auto",groupTokens=true,tileColumns=8192,stopTokens,prefetchBytes,prefetchRequests}={},async=false){
       const geometry=requireWide().describe(),vocabSize=geometry.vocabSize,
-        stops=stopTokens??[meta["tokenizer.ggml.eos_token_id"],meta["tokenizer.ggml.bos_token_id"]].filter(id=>Number.isSafeInteger(id)&&id>=0&&id<vocabSize),
+        stops=stopTokens??defaultStops(vocabSize),
         options={maxNewTokens,stopTokens:stops,stepOptions:{backend,groupTokens,tileColumns,prefetchBytes,prefetchRequests}},
         session=languageSession(),config={vocabSize,maxSequenceLength},
         wrap=generated=>({schema:"gs-code/native-language-generation-v1",architecture:"qwen4exp",...generated,cache:cache.describe()});
@@ -302,7 +311,7 @@ export function openNativeGGUFQwen4(path,options={}){
       recurrentSession,
       attentionSession,
       describeAttentionSessions(list){check();if(!qsa)fail("missing QSA geometry");return qsa.describeSessions(list);},
-      languageSession,stepBatch,
+      languageSession,stepBatch,createDispatcher,
       generate(prompt,options){return generate(prompt,options,false);},
       generateAsync(prompt,options){return generate(prompt,options,true);},
       embedTokens(tokens){return requireWide().embed(tokens);},
@@ -326,7 +335,7 @@ export function openNativeGGUFQwen4(path,options={}){
       routeExperts(layer,hidden,options){check();return moe.route(layer,hidden,options);},
       runMoE(layer,hidden,options){check();return moe.run(layer,hidden,options);},
       clear(){check();return cache.clear();},
-      close(){if(!closed){closed=true;moe.close();}return source.close();}
+      close(){if(!closed){closed=true;for(const d of dispatchers)d.close();dispatchers.clear();moe.close();}return source.close();}
     });
   }catch(e){cache?.close();source.close();throw e;}
 }

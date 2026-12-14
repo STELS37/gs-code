@@ -540,6 +540,68 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
       const result=model.stepBatch(requests,{backend,tileColumns:3});
       for(let i=0;i<2;i++)assert.deepEqual(result.results[i].data,seq[i].step([1],{backend,tileColumns:3}).data);
     }
+    // The dispatcher owns one model and independent sessions. Different
+    // MCP peers share physical execution but do not share context handles.
+    const dispatch=model.createDispatcher({maxWaitMs:50,maxBatchRequests:2});
+    try{
+      const a=dispatch.open(),b=dispatch.open(),opts={backend:"js",logits:"all",tileColumns:3},
+        ref=[model.languageSession().step([1,2],opts),model.languageSession().step([3],opts)],
+        result=await Promise.all([dispatch.step(a,[1,2],opts),dispatch.step(b,[3],opts)]);
+      for(let i=0;i<2;i++)assert.deepEqual(result[i].data,ref[i].data);
+      assert.equal(result[0].metrics.dispatch.wave,result[1].metrics.dispatch.wave);
+      assert.equal(dispatch.describe().sharedWaves,1);
+      const snapshots=[a.exportState(),b.exportState()],cancel=new AbortController(),
+        waiting=dispatch.step(a,[1],{signal:cancel.signal}),rejected=assert.rejects(waiting,{name:"AbortError"});
+      cancel.abort();await rejected;assert.deepEqual([a.exportState(),b.exportState()],snapshots);
+      const options={backend:"js",maxNewTokens:3,stopTokens:[],tileColumns:3},
+        prompts=[[1,2],[3,4,5]],reference=prompts.map(ids=>model.generate(ids,options)),
+        generated=await Promise.all(prompts.map(ids=>dispatch.generate(ids,options)));
+      for(let i=0;i<2;i++)assert.deepEqual(generated[i].generatedTokens,reference[i].generatedTokens);
+      assert.ok(generated.every(g=>g.metrics.dispatch.sharedWaves>0));
+    }finally{dispatch.close();}
+    const {openSharedGGUFLanguage}=await import("../src/native-language-model-mcp.mjs"),
+      {Client}=await import("@modelcontextprotocol/client"),{StdioClientTransport}=await import("../scripts/stdio-fixture.mjs"),
+      endpoint=await openSharedGGUFLanguage(model,{socket:join(pdir,"language.sock"),dispatchOptions:{maxBatchRequests:2,maxWaitMs:1000}});
+    const clients=[];
+    try{
+      const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
+      for(let i=0;i<2;i++){
+        const c=new Client({name:"gs-model-peer-"+i,version:"1"});
+        await c.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--connect",endpoint.address]}));clients.push(c);
+      }
+      const call=async(c,name,args)=>{const r=await c.callTool({name,arguments:args});assert.notEqual(r.isError,true,JSON.stringify(r));return r.structuredContent;},
+        request=(c,r)=>call(c,"gs_language_model",{request:r});
+      const guide=await call(clients[0],"gs_code_guide",{});
+      assert.equal(guide.mode,"language-gguf");assert.ok(guide.workflows.find(w=>w.id==="language-gguf").available);
+      const a=await request(clients[0],{op:"open"}),b=await request(clients[1],{op:"open"});
+      const opts={op:"step",backend:"js",includeLogits:true,tileColumns:3},p=[1,2],q=[3];
+      const [r,s]=await Promise.all([request(clients[0],{...opts,context:a.context,tokens:p}),
+        request(clients[1],{...opts,context:b.context,tokens:q})]);
+      assert.deepEqual(r.logits,[...model.languageSession().step(p,{backend:"js",tileColumns:3}).data]);
+      assert.deepEqual(s.logits,[...model.languageSession().step(q,{backend:"js",tileColumns:3}).data]);
+      assert.equal(r.metrics.dispatch.wave,s.metrics.dispatch.wave);assert.equal(r.metrics.dispatch.requests,2);
+      assert.equal((await request(clients[0],{op:"describe",context:a.context})).state.length,2);
+      assert.equal((await request(clients[1],{op:"describe",context:b.context})).state.length,1);
+      const fork=await request(clients[0],{op:"fork",context:a.context,expectedRevision:1});
+      const absent=await clients[1].callTool({name:"gs_language_model",arguments:{request:{op:"describe",context:fork.context}}});
+      assert.equal(absent.isError,true);
+      const options={backend:"js",maxNewTokens:2,stopTokens:[],tileColumns:3},prompts=[[1,4],[6,2,3]],
+        generated=await Promise.all(clients.map((c,i)=>call(c,"gs_language_generate",{promptTokens:prompts[i],...options})));
+      for(let i=0;i<2;i++)assert.deepEqual(generated[i].generatedTokens,model.generate(prompts[i],options).generatedTokens);
+      assert.ok(generated.every(g=>g.metrics.dispatch.sharedWaves===2));assert.equal(endpoint.describe().sharedWaves,3);
+      await request(clients[0],{op:"release",context:a.context});await request(clients[1],{op:"release",context:b.context});
+    }finally{await Promise.allSettled(clients.map(c=>c.close()));await endpoint.close();}
+    assert.equal(endpoint.connections(),0);assert.equal(endpoint.describe().closed,true);
+    const standalone=new Client({name:"gs-model-stdio",version:"1"});
+    try{
+      await standalone.connect(new StdioClientTransport({command:process.execPath,args:[
+        fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url)),"--native-gguf",path,
+        "--resource-budget-bytes","65536","--max-wait-ms","0","--evolution-store",join(pdir,"research")]}));
+      const args={promptTokens:[1,2],maxNewTokens:2,stopTokens:[],backend:"js",tileColumns:3},
+        response=await standalone.callTool({name:"gs_language_generate",arguments:args});
+      assert.notEqual(response.isError,true,JSON.stringify(response));
+      assert.deepEqual(response.structuredContent.generatedTokens,model.generate(args.promptTokens,args).generatedTokens);
+    }finally{await standalone.close();}
     // Fresh streaming contexts: the lookahead must work even when the
     // retention cache is zero and all ordinary requests are misses.
     const streamPool=createNativeResourcePool({maxBytes:65536}),stream=openNativeGGUFQwen4(path,{capacityBytes:0,resources:streamPool});

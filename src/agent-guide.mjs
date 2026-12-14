@@ -37,6 +37,11 @@ const routes=[
     {tool:"gs_language_generate",purpose:"Generate greedy text with exact common token prefix reuse; reusePrefix:false enables a cold comparison",example:{prompt:"Once upon a time",maxNewTokens:16}},
     {tool:"gs_language_model",purpose:"Inspect or release retained token checkpoints and logit payload",example:{request:{op:"prefix-cache"}}}
   ],docs:"docs/ARCHITECTURE.md#pretrained-language-model-execution"},
+  {id:"language-gguf",goal:"Serve original GGUF hybrid models through shared dynamic execution waves",start:["--native-gguf","<model.gguf>"],workflow:[
+    {tool:"gs_language_model",purpose:"Discover the resident model and wave admission counters; open, step, fork and release independent token contexts",example:{request:{op:"describe"}}},
+    {tool:"gs_language_generate",purpose:"Generate from model-specific token IDs; concurrent compatible requests are automatically grouped",example:{promptTokens:[760,6511,314,9338,369],maxNewTokens:16}},
+    {tool:"gs_language_model",purpose:"Inspect measured shared execution without attributing the same weight reads to each request",example:{request:{op:"dispatch"}}}
+  ],docs:"docs/ARCHITECTURE.md#dynamic-language-dispatch"},
   {id:"state",goal:"Build transactional stateful applications",start:["--native-state","examples/native-ledger-state.gs","--state-store","<directory-or-database>"],workflow:[
     {tool:"gs_state_describe",purpose:"Discover the typed state, operation effects and proof coverage"},
     {tool:"gs_state_check",purpose:"Verify declared transition guarantees"},

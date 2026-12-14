@@ -54,7 +54,7 @@ test("repository discovery manifest is generated from the canonical guide and ma
   const manifest=JSON.parse(readFileSync(path.join(root,"gs-agent.json"),"utf8"));
   assert.deepEqual(manifest,ecosystemGuide());
   assert.deepEqual(JSON.parse(execFileSync(process.execPath,[cli,"guide"],{encoding:"utf8"})),manifest);
-  assert.deepEqual(manifest.workflows.filter(w=>w.command).map(w=>w.id),["native","physical","tensor","language","state","relations","interop","research"]);
+  assert.deepEqual(manifest.workflows.filter(w=>w.command).map(w=>w.id),["native","physical","tensor","language","language-gguf","state","relations","interop","research"]);
   for(const workflow of manifest.workflows)if(workflow.docs)
     assert.ok(existsSync(path.join(root,workflow.docs.split("#")[0])));
   assert.equal(manifest.portability.protocol,"gs-code/evolution-bundle-v1");

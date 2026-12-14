@@ -13,8 +13,8 @@ function options(fields){
   }
   return result;
 }
-if(!input||!["--capture-pool","--capture-server","--capture-connect","--evolution-store","--manifest","--native-relations","--native-state","--native-physical","--native-tensor","--native-llama2c",...native].includes(mode)){
-  console.error("Usage: node src/mcp-stdio.mjs --capture-pool pool.json | --capture-server project.json --snapshot-store database --socket path | --capture-connect path | --evolution-store directory [--catalog directory] | --manifest project.json [--snapshot-identity legacy|merkle|fragment] [--snapshot-store database [--snapshot sha256]] | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | --native-physical model.gs-or-json [--memory map.json] | --native-tensor model.gs | --native-llama2c checkpoint.bin --tokenizer tokenizer.bin [--weight-format name] [--group-size N] | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes share a default local evolution store; override it with [--evolution-store directory] or GS_CODE_EVOLUTION_STORE and optionally select [--catalog directory]. Native scalar sessions accept [--arithmetic-profile profile.json] or GS_CODE_ARITHMETIC_PROFILE for calibrated JavaScript arithmetic selection.");
+if(!input||!["--capture-pool","--capture-server","--capture-connect","--connect","--evolution-store","--manifest","--native-relations","--native-state","--native-physical","--native-tensor","--native-llama2c","--native-gguf",...native].includes(mode)){
+  console.error("Usage: node src/mcp-stdio.mjs --capture-pool pool.json | --capture-server project.json --snapshot-store database --socket path | --connect path | --capture-connect path | --evolution-store directory [--catalog directory] | --manifest project.json [--snapshot-identity legacy|merkle|fragment] [--snapshot-store database [--snapshot sha256]] | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | --native-physical model.gs-or-json [--memory map.json] | --native-tensor model.gs | --native-llama2c checkpoint.bin --tokenizer tokenizer.bin [--weight-format name] [--group-size N] | --native-gguf model.gguf [--socket path] [--capacity-bytes N] [--resource-budget-bytes N] [--max-batch-requests N] [--max-batch-tokens N] [--max-output-bytes N] [--max-wait-ms N] | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes share a default local evolution store; override it with [--evolution-store directory] or GS_CODE_EVOLUTION_STORE and optionally select [--catalog directory]. Native scalar sessions accept [--arithmetic-profile profile.json] or GS_CODE_ARITHMETIC_PROFILE for calibrated JavaScript arithmetic selection.");
   process.exitCode=1;
 }else if(mode==="--capture-pool"){
   const {serveSharedCapturePool}=await import("./shared-capture.mjs");
@@ -22,10 +22,10 @@ if(!input||!["--capture-pool","--capture-server","--capture-connect","--evolutio
 }else if(mode==="--capture-server"){
   const {serveSharedCapture}=await import("./shared-capture.mjs");
   await serveSharedCapture(input,options({...common,"--snapshot-store":"snapshotStore","--socket":"socket","--snapshot-identity":"identity"}));
-}else if(mode==="--capture-connect"){
+}else if(mode==="--capture-connect"||mode==="--connect"){
   options({});
-  const {connectSharedCapture}=await import("./shared-capture.mjs");
-  await connectSharedCapture(input);
+  const {connectSharedMcp}=await import("./shared-mcp.mjs");
+  await connectSharedMcp(input);
 }else if(mode==="--evolution-store"){
   const {serveEvolution}=await import("./evolution-mcp.mjs");
   await serveEvolution({directory:input,...options({"--catalog":"catalog"})});
@@ -44,6 +44,12 @@ if(!input||!["--capture-pool","--capture-server","--capture-connect","--evolutio
 }else if(mode==="--native-llama2c"){
   const {serveNativeLlama2c}=await import("./native-language-model-mcp.mjs");
   await serveNativeLlama2c({checkpoint:input,...options({...common,"--tokenizer":"tokenizerPath","--weight-format":"weightFormat","--group-size":"groupSize"})});
+}else if(mode==="--native-gguf"){
+  const {serveNativeGGUFLanguage}=await import("./native-language-model-mcp.mjs");
+  await serveNativeGGUFLanguage({checkpoint:input,...options({...common,
+    "--socket":"socket","--capacity-bytes":"capacityBytes","--resource-budget-bytes":"resourceBudgetBytes","--max-batch-requests":"maxBatchRequests",
+    "--max-batch-tokens":"maxBatchTokens","--max-output-bytes":"maxOutputBytes","--max-wait-ms":"maxWaitMs",
+    "--max-queued-requests":"maxQueuedRequests","--max-queued-tokens":"maxQueuedTokens"})});
 }else if(mode==="--native-state"){
   const configured=options({...common,"--state-store":"storePath","--proof-cache":"proofCacheDir"});
   if(!configured.storePath)throw new Error("Native state requires --state-store");

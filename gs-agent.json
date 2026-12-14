@@ -192,6 +192,55 @@
       ]
     },
     {
+      "id": "language-gguf",
+      "goal": "Serve original GGUF hybrid models through shared dynamic execution waves",
+      "start": [
+        "--native-gguf",
+        "<model.gguf>"
+      ],
+      "workflow": [
+        {
+          "tool": "gs_language_model",
+          "purpose": "Discover the resident model and wave admission counters; open, step, fork and release independent token contexts",
+          "example": {
+            "request": {
+              "op": "describe"
+            }
+          }
+        },
+        {
+          "tool": "gs_language_generate",
+          "purpose": "Generate from model-specific token IDs; concurrent compatible requests are automatically grouped",
+          "example": {
+            "promptTokens": [
+              760,
+              6511,
+              314,
+              9338,
+              369
+            ],
+            "maxNewTokens": 16
+          }
+        },
+        {
+          "tool": "gs_language_model",
+          "purpose": "Inspect measured shared execution without attributing the same weight reads to each request",
+          "example": {
+            "request": {
+              "op": "dispatch"
+            }
+          }
+        }
+      ],
+      "docs": "docs/ARCHITECTURE.md#dynamic-language-dispatch",
+      "command": [
+        "node",
+        "src/mcp-stdio.mjs",
+        "--native-gguf",
+        "<model.gguf>"
+      ]
+    },
+    {
       "id": "state",
       "goal": "Build transactional stateful applications",
       "start": [
@@ -683,5 +732,5 @@
       ]
     ]
   },
-  "identity": "35f7569531b5284c1741af672710dbd9441808ec203ff6c337c1eb17e54e67c1"
+  "identity": "100fd28bbb4aa3c2e63acd91c39e2efa90c416ecb5e3cc5b62382b515f03b9b1"
 }
