@@ -25,6 +25,46 @@ Investigate native semantic identities and incremental compilation, proof-carryi
 | 5. Agent integration | Structured API/MCP, isolated change transactions, evidence receipts, parallel work | Controlled benchmark versus normal agent workflow, with reproducible result bundles |
 | 6. Broader language support | Rust, Go, Java and other compiler adapters; shared semantic IR and GS Code language for agents | Equivalent semantic and impact fixtures across languages; GS Code compiler and interoperability tests |
 
+## Visual synthesis: open compositional representation
+
+Research direction: compile a partially specified visual program from the
+application's semantic graph and the agent's creative intent, rather than
+select a predefined screen design. The current presentation IR (sections,
+grids, values, action forms, and vector scenes) is a useful executable
+subset. Investigate a more general, typed visual graph with independent
+identity for semantic objects, appearance, geometry, spatial relationships,
+interaction, and reactive state bindings. Composition, transforms, text,
+arbitrary geometry, layering, clipping, data-driven repetition, and
+interaction regions are candidates for composable operators. Custom GS
+functions can express new visual constructions. Existing layouts can be
+lowered into this graph as special cases; preserve the verified operation,
+state, projection, and incremental execution contracts.
+
+Use progressive specification: an agent may supply a task goal, narrative
+design direction, reference relationships, direct visual expressions, or
+a combination. Unspecified visual properties remain synthesis variables.
+Explore constraint solving, graph transformations and candidate search for
+those variables, with explicit semantic and user-specified obligations and
+a multi-objective comparison of task usability, visual preference, resource
+cost and responsiveness. Aesthetic preference is contextual and empirical,
+not a theorem or a fixed universal score. Model-based creative reasoning
+can propose genuinely new compositions and evaluate rendered candidates;
+the selected executable representation, rather than repeated inference,
+drives normal interaction and frame updates. Reuse proven visual fragments
+and learned search evidence by semantic identity where useful.
+
+First compare a small open composition IR and relational layout experiment
+against the existing hand-authored presentation on distinct tasks, including
+a novel composition outside conventional cards and dashboards. Follow with
+shared text measurement, hit testing, focus and event routing, typed
+collections and data-dependent visual structure, live render/interaction
+feedback, and incremental design edits. Measure actual authoring token and
+tool costs, completion of user tasks, binding and operation correctness,
+responsive geometry, independent visual judgments and runtime costs. Include
+held-out design briefs and compare with the same agent generating a
+conventional frontend. The proposed synthesis and creativity gains are
+hypotheses until demonstrated by these experiments.
+
 ## First experiment
 
 A small open financial-domain example, without production data. Include transitive ledger dependencies, idempotency and transaction invariants, authorization, concurrency and a UI. For each change request, independently assess intended behavior and preserved behavior. Track first-pass acceptance, regressions, escaped critical defects, time to verified result, impact recall/precision, test selection cost and token usage. The examples are isolated experiments rather than a full financial service.
