@@ -735,6 +735,20 @@ multiple viewport, theme, density and state combinations; optional
 profiles and isolated application stores are discarded by default.
 See [rendered visual evidence](docs/ARCHITECTURE.md#rendered-visual-evidence).
 
+A revision round uses actual selected-render observations to propose
+localized algebraic repairs, compare their real rendering against the
+same cases, and return a revised typed application model. For example:
+
+~~~sh
+printf '%s\n' '[{"id":"wide","width":1280,"height":900,"state":{"count":"0"}},{"id":"narrow","width":390,"height":850,"state":{"count":"0"}}]' |
+  node scripts/revise-native-visual.mjs examples/native-visual-repair.gs - lab
+~~~
+
+An agent can also supply arbitrary preference-bundle edits through
+`--proposals proposals.json`. The report identifies retained and changed
+relations, the per-case observations and the recommended model, when
+an improvement was observed. See [visual revision](docs/ARCHITECTURE.md#counterexample-guided-visual-revision).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

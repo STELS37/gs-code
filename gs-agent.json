@@ -807,6 +807,31 @@
               "integration/native-app/visual-review.mjs"
             ],
             "docs": "docs/ARCHITECTURE.md#rendered-visual-evidence"
+          },
+          "revision": {
+            "source": "src/native-visual-revision.mjs",
+            "example": "examples/native-visual-repair.gs",
+            "command": [
+              "node",
+              "scripts/revise-native-visual.mjs",
+              "<model.gs>",
+              "<cases.json>",
+              "<composition-id>"
+            ],
+            "proposalOption": [
+              "--proposals",
+              "<proposals.json>"
+            ],
+            "integration": [
+              "node",
+              "integration/native-app/visual-revision.mjs"
+            ],
+            "test": [
+              "node",
+              "--test",
+              "test/native-visual-revision.test.mjs"
+            ],
+            "docs": "docs/ARCHITECTURE.md#counterexample-guided-visual-revision"
           }
         },
         "test": [
@@ -886,5 +911,5 @@
       ]
     ]
   },
-  "identity": "7a35c7b1f6c866acc9fa805a043819aa316371d4c34f5f7d72b68edd6e5e2084"
+  "identity": "36ad2946365634e5d0a0c6390ab77f9b112a0967e28e5679edf2829b81a2122d"
 }

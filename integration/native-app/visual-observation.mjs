@@ -75,7 +75,9 @@ export function observeNativeVisual(expected){
       const slot=e.parentElement;
       if(slot?.dataset.occurrence===id)entry.slot=box(slot);
       if(kind==="compose"){
-        entry.arrangement=e.querySelector(":scope > .composition-content")?.dataset.arrangement??null;
+        const content=e.querySelector(":scope > .composition-content");
+        entry.arrangement=content?.dataset.arrangement??null;
+        entry.selection=content?.dataset.selection??null;
       }
       if(kind==="value")entry.value=e.querySelector(":scope > .value")?.textContent??null;
       if(kind==="action")entry.operation=e.dataset.operation??null;

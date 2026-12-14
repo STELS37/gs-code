@@ -6,42 +6,44 @@ import {hashObject} from "./snapshot.mjs";
 
 const fail=m=>{throw new Error("GS visual review "+m);};
 const order=(a,b)=>a<b?-1:a>b?1:0;
-function find(nodes,id){
+export function findNativeVisualOccurrence(nodes,id){
   for(const n of nodes){
     if(n.id===id)return n;
-    if(n.kind!=="scene"&&n.children){const result=find(n.children,id);if(result)return result;}
+    if(n.kind!=="scene"&&n.children){const result=findNativeVisualOccurrence(n.children,id);if(result)return result;}
   }
 }
-function parse(model){
+export function nativeVisualSource(model){
   return typeof model==="string"?(model.trimStart().startsWith("{")?JSON.parse(model):parseNativeStateSource(model,{withViews:true})):structuredClone(model);
 }
-function semantics(p,compositionId){
+export function nativeVisualSemanticIdentity(p,compositionId){
   const copy=structuredClone(p);
   delete copy.presentationHash;
-  delete find(copy.children,compositionId).composition;
+  const target=findNativeVisualOccurrence(copy.children,compositionId);
+  if(target?.kind!=="compose")fail("unknown composition "+compositionId);
+  delete target.composition;
   return hashObject(copy);
 }
-export function prepareNativeVisualReview(model,compositionId){
-  const source=parse(model),original=compileNativeApplicationModel(source);
-  const raw=find(source.presentation?.children??[],compositionId),compiled=find(original.presentation.children,compositionId);
+export function prepareNativeVisualReview(model,compositionId,{alternatives=true}={}){
+  const source=nativeVisualSource(model),original=compileNativeApplicationModel(source);
+  const raw=findNativeVisualOccurrence(source.presentation?.children??[],compositionId),compiled=findNativeVisualOccurrence(original.presentation.children,compositionId);
   if(raw?.kind!=="compose"||compiled?.kind!=="compose")fail("unknown composition "+compositionId);
-  const semanticHash=semantics(original.presentation,compositionId);
+  const semanticHash=nativeVisualSemanticIdentity(original.presentation,compositionId);
   const variants=[];
-  for(const layout of compiled.composition.layouts){
+  for(const layout of alternatives?compiled.composition.layouts:[]){
     const declaration=raw.arrangements?.find(a=>a.minWidth===layout.minWidth)??{minWidth:layout.minWidth,relations:[]};
     const variantsForWidth=[...(layout.synthesis?.candidates??[]),{id:"",score:"0",preferences:[],horizontalPlan:0,verticalPlan:0}];
     for(const candidate of variantsForWidth){
-      const model=structuredClone(source),target=find(model.presentation.children,compositionId);
+      const model=structuredClone(source),target=findNativeVisualOccurrence(model.presentation.children,compositionId);
       const selected=new Set(candidate.preferences);
       const preferences=(declaration.preferences??[]).filter(p=>selected.has(p.id)).sort((a,b)=>a.weight-b.weight||order(a.id,b.id));
       if(preferences.length!==selected.size)fail("missing preference provenance");
       target.arrangements=[{minWidth:layout.minWidth,relations:[...declaration.relations,...preferences.flatMap(p=>p.relations)]}];
-      const isolated=compileNativeApplicationModel(model),plan=find(isolated.presentation.children,compositionId).composition.layouts[0];
+      const isolated=compileNativeApplicationModel(model),plan=findNativeVisualOccurrence(isolated.presentation.children,compositionId).composition.layouts[0];
       const h=candidate.horizontalPlan?layout.synthesis.horizontalPlans[candidate.horizontalPlan-1]:layout.horizontal;
       const v=candidate.verticalPlan?layout.synthesis.verticalPlans[candidate.verticalPlan-1]:layout.vertical;
       if(hashObject([plan.horizontal,plan.vertical])!==hashObject([h,v])||
         original.state.modelHash!==isolated.state.modelHash||hashObject(original.graph)!==hashObject(isolated.graph)||
-        semantics(isolated.presentation,compositionId)!==semanticHash)fail("isolated candidate changed semantic identity or equations");
+        nativeVisualSemanticIdentity(isolated.presentation,compositionId)!==semanticHash)fail("isolated candidate changed semantic identity or equations");
       variants.push({id:layout.minWidth+":"+candidate.id,minWidth:layout.minWidth,
         score:candidate.score,preferences:[...candidate.preferences],model,
         presentationHash:isolated.presentation.presentationHash,
@@ -49,7 +51,7 @@ export function prepareNativeVisualReview(model,compositionId){
     }
   }
   return {schema:"gs-code/native-visual-review-plan-v1",compositionId,modelHash:original.state.modelHash,
-    presentationHash:original.presentation.presentationHash,semanticHash,
+    presentationHash:original.presentation.presentationHash,sourceHash:hashObject(source),semanticHash,
     searchComplete:compiled.composition.layouts.every(l=>l.synthesis?.complete!==false),variants};
 }
 

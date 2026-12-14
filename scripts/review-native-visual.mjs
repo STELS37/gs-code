@@ -8,7 +8,7 @@ import {pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
 import {createNativeHttpServer} from "../src/native-http.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {prepareNativeVisualReview,expectedNativeVisual,assessNativeVisualObservation,recommendNativeVisualCandidate} from "../src/native-visual-review.mjs";
+import {prepareNativeVisualReview,nativeVisualSource,expectedNativeVisual,assessNativeVisualObservation,recommendNativeVisualCandidate} from "../src/native-visual-review.mjs";
 import {createChromiumSession} from "../integration/native-app/chromium.mjs";
 import {observeNativeVisual} from "../integration/native-app/visual-observation.mjs";
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
@@ -44,19 +44,22 @@ async function rendererIdentity(browser,origin){
   }
   return {identity:hashObject(assets),assets};
 }
-export async function runNativeVisualReview({model,compositionId,cases,imageSink}){
-  const plan=prepareNativeVisualReview(model,compositionId),inputs=reviewCases(cases);
-  const dir=mkdtempSync(path.join(tmpdir(),"gs-visual-review-"));
-  let browser;
+export async function runNativeVisualReview({model,compositionId,cases,imageSink,mode="alternatives",session}){
+  if(!["alternatives","selected"].includes(mode))fail("invalid review mode");
+  const plan=prepareNativeVisualReview(model,compositionId,{alternatives:mode==="alternatives"}),inputs=reviewCases(cases);
+  const dir=session?null:mkdtempSync(path.join(tmpdir(),"gs-visual-review-"));
+  let browser=session;
   try{
-    browser=await createChromiumSession(path.join(dir,"chromium"));
+    if(!browser)browser=await createChromiumSession(path.join(dir,"chromium"));
     const version=await browser.command("Browser.getVersion");
     const renderers=new Map(),results=[];
     for(const c of inputs){
       await browser.command("Emulation.setDeviceMetricsOverride",{width:c.width,height:c.height,deviceScaleFactor:c.density,mobile:false});
       await browser.command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:c.theme},{name:"prefers-reduced-motion",value:"reduce"}]});
       const trials=[];
-      for(const [index,variant] of plan.variants.entries()){
+      const variants=mode==="selected"?[{id:"selected",minWidth:0,score:"0",preferences:[],
+        model:nativeVisualSource(model),presentationHash:plan.presentationHash,planHash:plan.presentationHash}]:plan.variants;
+      for(const [index,variant] of variants.entries()){
         const app=await createNativeHttpServer({model:variant.model,initialState:c.state,storePath:":memory:",solver:"native"});
         try{
           await new Promise((resolve,reject)=>{app.server.once("error",reject);app.server.listen(0,"127.0.0.1",resolve);});
@@ -102,14 +105,14 @@ export async function runNativeVisualReview({model,compositionId,cases,imageSink
         mathematicalSelection:mathematical?.id??null,recommendation,
         differsFromMathematicalSelection:recommendation?.id!==(mathematical?.id??undefined),trials});
     }
-    const body={schema:"gs-code/native-visual-review-v1",compositionId,modelHash:plan.modelHash,
-      presentationHash:plan.presentationHash,semanticHash:plan.semanticHash,searchComplete:plan.searchComplete,
+    const body={schema:"gs-code/native-visual-review-v1",mode,compositionId,modelHash:plan.modelHash,
+      presentationHash:plan.presentationHash,sourceHash:plan.sourceHash,semanticHash:plan.semanticHash,searchComplete:plan.searchComplete,
       environment:{browser:version.product,protocol:version.protocolVersion,platform:process.platform,architecture:process.arch},
       renderers:[...renderers].map(([identity,assets])=>({identity,assets})),cases:results,
       scope:"Real Chromium viewport capture and sampled DOM geometry, text and input hit testing. No subjective aesthetic score, full accessibility certification, or production changes."};
     return {...body,identity:hashObject(body)};
   }finally{
-    try{await browser?.close();}finally{await rm(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
+    if(!session)try{await browser?.close();}finally{await rm(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
   }
 }
 async function main(){

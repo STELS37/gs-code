@@ -3009,7 +3009,98 @@ single selected composition at a time on Chromium. The visual compiler
 does not yet synthesize artistic programs from prose, optimize arbitrary
 continuous constraints, project dynamic keyed collections, or implement
 a general interaction calculus. The report provides concrete evidence
-for subsequent model-driven design generation and revision.
+for model-driven design generation and revision.
+
+### Counterexample-guided visual revision
+
+A revision experiment uses the ordinary renderer's automatically selected
+composition, rather than substituting an isolated candidate at runtime.
+The review records both the selected arrangement and preference subset.
+Selected-mode reviews avoid constructing independent alternative models;
+each case executes the original model with its real selection algorithm.
+The same Chromium session can be reused for successive experiments.
+
+The semantic editing API describes the parsed source identity, compiled
+presentation identity, arrangement widths, required relations and hashed
+preference bundles. A proposal addresses the composition, arrangement
+and bundle by identity; it carries the expected source, presentation and
+bundle fingerprints. An edit may add, replace or remove a bundle, and
+may express any supported affine relations and weight. Multiple edits
+are compiled atomically in a separate typed model. The compiled state
+identity, projection graph, presentation semantics outside the targeted
+composition and original required relations are compared independently.
+The result records the source and presentation identities and counts
+retained, added and removed relations, without editing the original
+source or deployed application.
+
+For an observed collision, the automatic generator maps obstructed
+occurrences and blockers to direct children of the composition, then
+locates alignment equalities in selected preference bundles. It proposes
+separation along the orthogonal axis while retaining the alignment, or
+replaces the alignment with ordered separation. Both child orders are
+considered. These are local algebraic transformations over existing
+anchors, not application templates. Other relations and preference
+weights remain intact. The round reports attempted, rejected and
+budget-truncated hypotheses; explicit agent proposals can introduce
+different relationships beyond those automatic transformations.
+Compiled-equivalent revisions are not treated as improvements.
+
+The round renders the baseline and proposed revisions on the same cases,
+using fresh in-memory stores. Comparisons bind to the original and
+revised source and presentation identities, renderer assets, browser
+environment, viewport, theme, density, revision and state fingerprint.
+Localized findings are compared as multisets per case: removing a defect
+in one environment cannot compensate for a newly observed defect in
+another. The current ranking favors clean cases and removed findings,
+then preservation of original relations, actual use of the edited
+preferences, and smaller edits. It returns the recommended typed model
+and the complete evidence for the alternatives, or no recommendation.
+This is a measured local design improvement, not a proof of usability
+or an aesthetic judgment.
+
+Reproduce:
+
+~~~sh
+node --test test/native-visual-revision.test.mjs
+node integration/native-app/visual-revision.mjs
+printf '%s\n' '[{"id":"wide","width":1280,"height":900,"state":{"count":"0"}},{"id":"narrow","width":390,"height":850,"state":{"count":"0"}}]' |
+  node scripts/revise-native-visual.mjs examples/native-visual-repair.gs - lab
+~~~
+
+The optional --proposals JSON file contains an array of
+gs-code/native-visual-proposal-v1 objects. Use
+describeNativeVisualRevision from src/native-visual-revision.mjs to obtain
+the current identities and typed bundles. Each proposal has compositionId,
+baseSourceHash, basePresentationHash and edits; each edit has minWidth,
+id, expectedHash (null for an addition) and replacement (a bundle
+containing id, weight and relations, or null for removal). The script
+returns its recommendation and recommendedModel in the JSON report.
+The typed model is accepted by the existing GS application compiler.
+The API also exposes applyNativeVisualProposal for a single semantic
+revision. Screenshot bytes and temporary browser profiles are discarded
+by default.
+
+The DE3 integration evaluated 21 actual renders: a baseline and six
+proposed revisions in three environments. The baseline had eight
+findings at each of two widths and no findings at the narrow width.
+Four automatically generated local repairs and an explicit agent
+proposal with a novel 2:3 width relation removed all 16 findings, without
+new findings in the three cases. A deliberately defective high-weight
+agent proposal introduced eight new findings and was not recommended.
+The chosen 2:3 composition preserved all three original preference
+relations and added four. At the narrower widths its original width
+obligations cause the normal synthesis algorithm to choose the base
+arrangement. All isolated review states remained unchanged.
+A separate browser task on the recommended model used actual mouse
+and keyboard events: draft input and focus survived both resize
+transitions, preview retained revision zero, increment produced 17
+and reset produced 4 at revision two.
+
+Automatic discovery currently concerns collisions traceable to a
+selected alignment relation. An agent can supply arbitrary supported
+preference edits; other classes of automatic revision, model-based
+artistic exploration and reusable evidence across multiple revision
+rounds remain research directions.
 
 ## Compatibility
 
