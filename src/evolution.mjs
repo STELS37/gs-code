@@ -15,7 +15,7 @@ import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
 import {acceptedTransitionAlternatives} from "./evolution-parametric.mjs";
 import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
 import {arithmeticTimingBody,arithmeticTimingContext,prepareArithmeticTiming,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
-import {machineTimingBody,machineTimingContextFor,benchmarkMachine,applyMachineTimingFeedback} from "./native-machine-feedback.mjs";
+import {machineTimingBody,machineTimingContextFor,benchmarkMachine,applyMachineTimingFeedback,createMachineEconomyIndex} from "./native-machine-feedback.mjs";
 import {machineFunction} from "./native-machine-domain.mjs";
 import {createArithmeticEconomyIndex,forecastArithmeticTuning,selectOptimizationPortfolio,arithmeticTimingWorkspace} from "./native-arithmetic-economy.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
@@ -311,7 +311,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     const rows=byExperiment.get(key)?.get(kind)??[];
     return reviews.size||forgotten.size?rows.filter(s=>active(s.id)):rows;
   };
-  let timingEconomy=createArithmeticEconomyIndex();
+  let timingEconomy=createArithmeticEconomyIndex(),machineEconomy=createMachineEconomyIndex();
   let portableInventory,mirrorInventory,rewriteVersion=0,timingSnapshot;
   let analysis,repairLookup,rewriteLookup;
   function resetRetainedState(snapshot){
@@ -329,7 +329,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     }
     for(const key of snapshot.suppressed)suppressed.add(key);
     ordinal=0;portableInventory=mirrorInventory=undefined;coveredPeerRoots.clear();
-    timingEconomy=createArithmeticEconomyIndex();timingSnapshot=undefined;rewriteVersion++;
+    timingEconomy=createArithmeticEconomyIndex();machineEconomy=createMachineEconomyIndex();timingSnapshot=undefined;rewriteVersion++;
     agendaRevision=-1;agendaItems=[];resetLookups();
   }
   const coveredPeerRoots=new Map();
@@ -369,7 +369,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         }
       }
       if(portableEvolutionKind(r.kind)){portableInventory?.add(r.id);mirrorInventory?.add(r.id);}
-      if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;if(!r.body.schema)timingEconomy.add(r);}
+      if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;if(r.body.schema==="gs-code/machine-timing-v1")machineEconomy.add(r);else timingEconomy.add(r);}
       if(r.kind==="learned")learned.push(r.id);
       if(r.kind==="experiment"){
         experiments.push(r.id);
@@ -633,7 +633,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         const lease=reserveNativeWorkspace(resourcePool,"optimization-workspace",bytes,{maxEvictedUtilityNs:quote.evictedUtilityNs});
         if(lease.status!=="reserved")return {status:"deferred",reason:lease.reason,workspace:lease.quote,function:functionName};
         let result;
-        try{result=benchmarkMachine(p,functionName,options);}
+        try{result=benchmarkMachine(p,functionName,{...options,machineEconomy:fresh?undefined:machineEconomy.lookup});}
         finally{lease.release();}
         if(!result.body)return {...result,function:functionName};
         const record=make("timing",result.body),saved=append([record]);

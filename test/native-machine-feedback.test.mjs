@@ -8,9 +8,9 @@ import {performance} from "node:perf_hooks";
 import {compileNative} from "../src/native-language.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
-import {machineTimingContextFor,machineTimingBody,benchmarkMachine,selectConfirmedMachineTiming} from "../src/native-machine-feedback.mjs";
+import {machineTimingContextFor,machineTimingBody,benchmarkMachine,selectConfirmedMachineTiming,createMachineEconomyIndex,guideMachineNominees} from "../src/native-machine-feedback.mjs";
 import {openEvolutionStore,portableEvolutionKind,writeEvolutionCatalog} from "../src/evolution.mjs";
-import {digest} from "../src/snapshot.mjs";
+import {digest,hashObject} from "../src/snapshot.mjs";
 
 const supported=process.platform==="linux"&&process.arch==="x64"&&spawnSync("gcc",["--version"]).status===0,
   source="fn f(x:int,y:int,m:int)->int requires x>=-1000 && x<=1000 && y>=-1000 && y<=1000 && m>=-10 && m<=10 = m==0?0:m<1?(x+y)*(x+y)+x:m<2?x*x+2*x*y+y*y+y:m<3?x*x+y*y+2*y*x-1:(y+x)*(x+y)+2;",
@@ -130,4 +130,111 @@ test("CLI uses the same local receipt and authenticated proof in a new process",
   const repeated=execute(["--tune-machine"]);
   assert.equal(repeated.timing.reused,true);
   assert.equal(openEvolutionStore(root).find({kind:"timing"}).total,1);
+});
+
+const familySource=(constant,factored=false)=>compileNative(
+  "fn f(x:int,y:int)->int requires x>=-100 && x<=100 && y>=-100 && y<=100 = "+
+  (factored?"(x+y)*(x+y)":"x*x+2*x*y+y*y")+"+"+constant+";");
+
+test("exact machine identities normalize algebra without conflating cost-related computations",{skip:!supported},()=>{
+  const a=machineTimingContextFor(familySource(11),"f"),b=machineTimingContextFor(familySource(11,true),"f"),
+    c=machineTimingContextFor(familySource(13),"f");
+  assert.deepEqual(a,b);
+  assert.equal(a.family,c.family);assert.notEqual(a.computation,c.computation);assert.notEqual(a.key,c.key);
+  assert.notEqual(a.family,machineTimingContextFor(familySource(128),"f").family);
+  const condition=machineTimingContextFor(p,"f"),rewritten=compileNative(source.replace("(x+y)*(x+y)+x","x*x+2*x*y+y*y+x"));
+  assert.deepEqual(condition,machineTimingContextFor(rewritten,"f"));
+  assert.notEqual(condition.family,machineTimingContextFor(compileNative(source.replace("m<2","m<3")),"f").family);
+  assert.notEqual(condition.family,machineTimingContextFor(compileNative(source.replaceAll("1000","999")),"f").family);
+});
+
+test("family evidence deduplicates computations, replaces old contexts, and preserves exploration on conflicting leads",()=>{
+  // Synthetic timing ratios exercise indexing and nomination only.
+  // Actual machine performance is measured in the following test.
+  const key=x=>hashObject(["machine-family-test",x]),
+    context={family:key("family"),environment:key("environment"),computation:key("new")},
+    base={shape:key("base")},candidates=["a","b","c","d","e"].map(x=>({shape:key(x)})),
+    index=createMachineEconomyIndex();
+  function receipt(caseName,variant,upper){
+    const shape=candidates[0].shape;
+    return {id:key([caseName,variant,upper]),body:{...context,key:key([caseName,variant]),computation:key(caseName),
+      incumbent:key("base-code"),measurements:[
+        {plan:key("base-code"),shape:base.shape,lowerPs:100,upperRatioBps:10000,confirmationUpperRatioBps:10000},
+        {plan:key("alt-code"),shape,lowerPs:80,upperRatioBps:upper,confirmationUpperRatioBps:upper}
+      ],elapsedMs:10,samples:512,repeats:9}};
+  }
+  const choose=()=>guideMachineNominees(context,base,candidates,index.lookup);
+  index.add(receipt("first",1,9000));index.add(receipt("first",2,8900));
+  assert.equal(choose().nominees.length,5);
+  index.add(receipt("second",1,9200));
+  let r=choose();assert.equal(r.nominees.length,2);assert.equal(r.nominees[0],candidates[0]);
+  assert.equal(r.guidance.relatedComputations,2);assert.equal(r.guidance.nominees,6);
+  // Replacing a context removes its old evidence; the more pessimistic
+  // ratio of another rule snapshot is not hidden by a faster receipt.
+  index.add(receipt("second",1,12000));
+  assert.equal(choose().nominees.length,5);
+  index.add(receipt("second",1,9200));
+  index.add(receipt("first",2,13000));
+  assert.equal(choose().nominees.length,5);
+  assert.equal(guideMachineNominees({...context,environment:key("other-env")},base,candidates,index.lookup).guidance,undefined);
+});
+
+test("actual journal-guided machine experiments learn a distinct computation family and reprove algebraic artifact reuse",{skip:!supported,timeout:30000},async t=>{
+  const root=dir(t),store=openEvolutionStore(root);
+  const training=[];
+  for(const n of [11,13]){
+    const result=await store.tuneMachine({program:familySource(n),functionName:"f"});
+    assert.equal(result.status,"measured",result.reason);assert.equal(result.reused,false);
+    assert.equal(result.record.body.measurements.length,6);assert.equal(result.record.body.guidance,undefined);
+    training.push(result.record);
+  }
+  assert.equal(training[0].body.family,training[1].body.family);
+  assert.notEqual(training[0].body.computation,training[1].body.computation);
+  const reopened=openEvolutionStore(root),third=familySource(17),learned=await reopened.tuneMachine({program:third,functionName:"f"});
+  assert.equal(learned.status,"measured",learned.reason);assert.equal(learned.reused,false);
+  const body=learned.record.body;
+  assert.equal(body.guidance.mode,"family-guided");assert.equal(body.guidance.nominees,6);
+  assert.equal(body.guidance.measured,3);assert.equal(body.guidance.relatedComputations,2);
+  assert.deepEqual(body.guidance.receipts,training.map(r=>r.id).sort());
+  assert.equal(body.measurements.length,3);
+  // Old machine receipts remain readable after the additive schema
+  // extension; they lack family provenance and cannot guide a trial.
+  const legacy=structuredClone(training[0].body);
+  delete legacy.family;delete legacy.artifact.shape;
+  for(const m of legacy.measurements)delete m.shape;
+  assert.ok(machineTimingBody.safeParse(legacy).success);
+  const equivalent=familySource(11,true),restored=compileNativeMachine(equivalent,"f",{machineFeedback:reopened.machineFeedback()});
+  assert.equal(restored.selection.timing.receipt,training[0].id);
+  assert.equal(restored.evidence.semanticHash,equivalent.semanticHash);
+  assert.equal(verifyNativeMachine(equivalent,"f",raw(restored),{width:restored.evidence.width,interpretation:restored.evidence.interpretation}).status,"verified");
+  const fresh=await reopened.tuneMachine({program:third,functionName:"f",fresh:true});
+  assert.equal(fresh.status,"measured");assert.equal(fresh.record.body.guidance,undefined);
+  assert.equal(fresh.record.body.measurements.length,6);
+  t.diagnostic(JSON.stringify({trainingMs:training.map(r=>r.body.elapsedMs),guidedMs:body.elapsedMs,
+    freshMs:fresh.record.body.elapsedMs,guidedCandidates:body.measurements.length,freshCandidates:fresh.record.body.measurements.length}));
+});
+
+test("conditional scheduling families guide new guarded polynomials without changing the admitted guards",{skip:!supported,timeout:30000},t=>{
+  const source=n=>compileNative(
+    "fn f(x:int,y:int,m:int)->int requires x>=-100 && x<=100 && y>=-100 && y<=100 && m>=-10 && m<=10 = "+
+    "m==0?0:m<1?(x+y)*(x+y)+"+n+":m<2?x*x+2*x*y+y*y+"+(n+2)+
+    ":m<3?x*x+y*y+2*y*x-"+(n+6)+":(y+x)*(x+y)+"+(n+8)+";");
+  const index=createMachineEconomyIndex(),ids=[];
+  for(const n of [35,37]){
+    const r=benchmarkMachine(source(n),"f");
+    assert.equal(r.status,"measured",r.reason);assert.equal(r.body.measurements.length,6);
+    ids.push(r.body.key);index.add({id:r.body.key,body:r.body});
+  }
+  const program=source(39),r=benchmarkMachine(program,"f",{machineEconomy:index.lookup});
+  assert.equal(r.status,"measured",r.reason);
+  assert.equal(r.body.guidance.relatedComputations,2);
+  assert.equal(r.body.guidance.measured,3);assert.deepEqual(r.body.guidance.receipts,ids.sort());
+  const artifact=r.body.artifact;
+  assert.equal(verifyNativeMachine(program,"f",raw(artifact),{width:artifact.width,interpretation:artifact.interpretation}).status,"verified");
+  // A changed branch condition is a new cost family, even if its
+  // arithmetic leaves retain precisely the same term footprint.
+  const original="fn f(x:int,y:int,m:int)->int requires x>=-100 && x<=100 && y>=-100 && y<=100 && m>=-10 && m<=10 = m<1?x*x+y*y+39:x*x+y*y+41;",
+    changed=compileNative(original.replace("m<1","m<2"));
+  assert.notEqual(machineTimingContextFor(compileNative(original),"f").family,machineTimingContextFor(changed,"f").family);
+  t.diagnostic(JSON.stringify({nominees:r.body.guidance.nominees,measured:r.body.guidance.measured,elapsedMs:r.body.elapsedMs}));
 });

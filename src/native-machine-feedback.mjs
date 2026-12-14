@@ -9,7 +9,7 @@ import {performance} from "node:perf_hooks";
 import * as z from "zod/v4";
 import {hashObject,digest} from "./snapshot.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,evaluateNativeGraph} from "./native-expression-graph.mjs";
-import {machineFunction,machineDomain,machinePolynomial} from "./native-machine-domain.mjs";
+import {machineFunction,machineDomain,machinePolynomial,polynomialIdentity,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineControlPlan} from "./native-machine-control.mjs";
 import {machineAssembly} from "./native-machine-targets.mjs";
@@ -17,6 +17,7 @@ import {nativeRewriteIdentity} from "./native-rewrite.mjs";
 import {verifyNativeMachine} from "./native-machine-verify.mjs";
 import {compileNativeMachine} from "./native-machine.mjs";
 import {selectMeasuredArithmetic} from "./native-arithmetic-feedback.mjs";
+import {createTimingFamilyIndex} from "./native-arithmetic-economy.mjs";
 
 const schema="gs-code/machine-timing-v1",sampleCount=256,repeatCount=9,minGainBps=500;
 const corpusCount=2;
@@ -26,14 +27,16 @@ const artifactShape=z.strictObject({
   hex:z.string().regex(/^(?:[a-f0-9]{2})+$/).max(32768),codeHash:id,
   width:z.union([z.literal(32),z.literal(64)]),interpretation:z.enum(["signed","unsigned"]),
   bytes:positive.max(16384),stackBytes:natural,instructions:positive,
-  estimatedCost:positive,estimatedPathCost:positive,estimatedShortPathCost:positive
+  estimatedCost:positive,estimatedPathCost:positive,estimatedShortPathCost:positive,shape:id.optional()
 });
 export const machineTimingBody=z.strictObject({
-  schema:z.literal(schema),key:id,environment:id,computation:id,workload:id,target:z.literal("x86_64-sysv"),
+  schema:z.literal(schema),key:id,environment:id,computation:id,workload:id,family:id.optional(),target:z.literal("x86_64-sysv"),
   incumbent:id,selected:id,outcome:z.enum(["retained","improved"]),artifact:artifactShape,
   samples:z.literal(sampleCount*corpusCount),repeats:z.literal(repeatCount),distribution:z.literal("admitted-abi-box"),
   measurements:z.array(z.strictObject({plan:id,medianPs:ps,lowerPs:ps,upperPs:ps,
-    medianRatioBps:ps,upperRatioBps:ps,confirmationMedianRatioBps:ps,confirmationUpperRatioBps:ps,bytes:positive,estimatedCost:positive,estimatedPathCost:positive})).min(2).max(6),
+    medianRatioBps:ps,upperRatioBps:ps,confirmationMedianRatioBps:ps,confirmationUpperRatioBps:ps,bytes:positive,estimatedCost:positive,estimatedPathCost:positive,shape:id.optional()})).min(2).max(6),
+  guidance:z.strictObject({mode:z.literal("family-guided"),nominees:positive.max(6),measured:positive.max(6),
+    relatedComputations:positive,receipts:z.array(id).max(12)}).optional(),
   elapsedMs:z.number().finite().nonnegative()
 }).superRefine((r,c)=>{
   const ids=new Set(r.measurements.map(m=>m.plan)),selected=r.measurements.find(m=>m.plan===r.selected);
@@ -44,7 +47,9 @@ export const machineTimingBody=z.strictObject({
      selected.estimatedPathCost!==r.artifact.estimatedPathCost||
      (r.selected!==r.incumbent)!==(r.outcome==="improved")||
      (r.outcome==="improved"&&(Math.max(selected.upperRatioBps,selected.confirmationUpperRatioBps)>10000-minGainBps||Math.max(selected.medianRatioBps,selected.confirmationMedianRatioBps)>=10000))||
-     r.measurements.some(m=>m.lowerPs>m.medianPs||m.medianPs>m.upperPs))
+     r.measurements.some(m=>m.lowerPs>m.medianPs||m.medianPs>m.upperPs||!!m.shape!==!!r.family)||
+     !!r.artifact.shape!==!!r.family||selected.shape!==r.artifact.shape||
+     r.guidance&&(r.guidance.measured!==r.measurements.length||r.guidance.measured>r.guidance.nominees||!r.family))
     c.addIssue({code:"custom",message:"Inconsistent local machine timing receipt"});
 });
 let environment;
@@ -61,21 +66,129 @@ function localEnvironment(){
     process.versions.node,cc.stdout,files.map(f=>[f,digest(readFileSync(new URL(f,root)))])]);
   return environment;
 }
+// Exact normalized arithmetic and control identity. The proof checker
+// still validates actual bytes against the original source function.
+const computationCache=new WeakMap();
+function coefficientClass(value){
+  const x=value<0n?-value:value,sign=value<0n?-1:1;
+  // Encoding-relevant classes: unit, power of two, LEA scale, and
+  // signed-immediate width. Constants of distinct magnitude may share
+  // a cost footprint but never an exact executable identity.
+  const kind=x===0n?"zero":x===1n?"unit":(x&(x-1n))===0n?"pow2:"+x.toString(2).length:
+    [3n,5n,9n].includes(x)?"lea:"+x:x<=127n?"small":x<=2147483647n?"i32":x<=9223372036854775807n?"i64":"wide";
+  return [sign,kind];
+}
+function termFootprint(terms){
+  return terms.map(t=>[t.powers.join(","),coefficientClass(t.coefficient)]).sort(([a],[b])=>a<b?-1:a>b?1:0);
+}
+function machineComputation(fn,scale,target){
+  let entries=computationCache.get(fn);
+  if(!entries){entries=new Map();computationCache.set(fn,entries);}
+  const k=target+":"+scale;
+  if(entries.has(k))return entries.get(k);
+  try{
+    const names=new Map(fn.parameters.map((p,i)=>[p.name,"$"+i])),
+      requirements=mapNativeExpressionGraph(fn.requires,(n,args)=>{
+        if(n.op==="var"&&names.has(n.name))return {...n,name:names.get(n.name)};
+        return args===undefined?n:{...n,args};
+      }),
+      contract=encodeNativeExpressionGraph(requirements),domain=machineDomain(fn,target),
+      box=fn.parameters.map(p=>domain.box.get(p.name).map(String)),
+      plan=isNativeArithmeticRegion(fn.body)?undefined:machineControlPlan(fn,target);
+    let exact,shape;
+    if(!plan){
+      const [terms]=machinePolynomial(fn,[fn.body]);
+      exact=polynomialIdentity(terms);shape=termFootprint(terms);
+    }else{
+      // Hash bottom-up, so construction IDs, traversal order and
+      // redundant equivalent arithmetic spellings cannot change a key.
+      // Keep actual guards in BOTH identities: their thresholds affect
+      // the sampled distribution of taken control paths.
+      const exactNodes=new Map(),shapeNodes=new Map();
+      for(const n of plan.order.slice().reverse()){
+        exactNodes.set(n,n.kind==="leaf"?hashObject(["leaf",polynomialIdentity(n.terms)]):
+          hashObject(["branch",n.guard.key,exactNodes.get(n.yes),exactNodes.get(n.no)]));
+        shapeNodes.set(n,n.kind==="leaf"?hashObject(["leaf",termFootprint(n.terms)]):
+          hashObject(["branch",n.guard.key,shapeNodes.get(n.yes),shapeNodes.get(n.no)]));
+      }
+      exact=exactNodes.get(plan.root);shape=shapeNodes.get(plan.root);
+    }
+    const header=[target,fn.parameters.length,String(scale),contract,box,!!plan],
+      computation=hashObject(["gs-code/machine-canonical-computation-v1",header,exact]),
+      family=hashObject(["gs-code/machine-cost-family-v1",header,shape]);
+    const result=Object.freeze({computation,family,box});
+    entries.set(k,result);return result;
+  }catch(error){
+    if(!(error instanceof MachineLoweringUnsupported))throw error;
+    entries.set(k,undefined);
+  }
+}
+// Cost-family projection of the common local timing journal. Multiple
+// variants with the same footprint are conservatively combined; the
+// family identifies an opportunity, not transferable correctness.
+function machinePairKey(context,family,from,to){
+  return hashObject(["gs-code/machine-cost-pair-v1",context.environment,family,from,to]);
+}
+function machinePairs(record){
+  const r=record.body;if(!r.family)return [];
+  const base=r.measurements.find(m=>m.plan===r.incumbent);
+  if(!base?.shape)return [];
+  const result=new Map();
+  for(const m of r.measurements){
+    if(m.plan===base.plan||!m.shape||m.shape===base.shape)continue;
+    const key=machinePairKey(r,r.family,base.shape,m.shape),upper=Math.max(m.upperRatioBps,m.confirmationUpperRatioBps),old=result.get(key);
+    if(old&&old.upperRatioBps>=upper)continue;
+    result.set(key,{context:r.key,computation:r.computation,receipt:record.id,lowerPs:base.lowerPs,
+      upperRatioBps:upper,elapsedMs:r.elapsedMs,samples:r.samples,repeats:r.repeats,candidates:r.measurements.length});
+  }
+  return [...result];
+}
+export function createMachineEconomyIndex(){return createTimingFamilyIndex(machinePairs,machinePairKey);}
+export function machineScheduleFootprint(c){
+  return hashObject(["gs-code/machine-schedule-footprint-v1",c.width,c.interpretation,c.method,c.immediates??null,c.preferLea??null,
+    c.schedule??null,c.bytes.length,c.instructions,c.cost,c.pathCost??c.cost,c.shortPathCost??c.cost,
+    c.stackBytes??0,c.peakRegisters??0,c.abstractPeakRegisters??0,c.peakSlots??0,c.rematerializations??0,c.layoutFootprint??null]);
+}
+// Keep incumbent and fresh evidence in every experiment. Two distinct
+// computations are needed to narrow a trial; weak or contradictory
+// histories rank opportunities conservatively, not as certain winners.
+export function guideMachineNominees(context,base,nominees,lookup){
+  if(!context?.family||!lookup)return {nominees};
+  const rows=nominees.map(c=>{
+    const related=lookup(context,context.family,base.shape,c.shape)??[],
+      support=related.length,upper=support?Math.max(...related.map(r=>r.upperRatioBps)):undefined;
+    return {c,related,support,upper};
+  });
+  const known=rows.filter(r=>r.support>=2),positive=known.filter(r=>r.upper<=10000-minGainBps)
+    .sort((a,b)=>a.upper-b.upper||b.support-a.support);
+  // If no strong lead exists, narrow only when two distinct candidate
+  // footprints are covered. Preserve an unmeasured/weak alternative
+  // as an exploration lane, rather than treating absence of gain as
+  // a universal negative proof.
+  if(!positive.length&&new Set(known.map(r=>r.c.shape)).size<2)return {nominees};
+  const chosen=[],used=new Set();
+  function add(row){
+    if(!row||used.has(row.c.shape))return;
+    chosen.push(row.c);used.add(row.c.shape);
+  }
+  add(positive[0]??known.slice().sort((a,b)=>a.upper-b.upper||b.support-a.support)[0]);
+  add(rows.find(r=>r.support<2&&!used.has(r.c.shape))??rows.find(r=>!used.has(r.c.shape)));
+  if(chosen.length>=nominees.length||!chosen.length)return {nominees};
+  const computations=new Set(known.flatMap(r=>r.related.map(x=>x.computation))),
+    receipts=[...new Set(known.flatMap(r=>r.related.map(x=>x.receipt)))].sort().slice(0,12);
+  return {nominees:chosen,guidance:{mode:"family-guided",nominees:nominees.length+1,
+    relatedComputations:computations.size,receipts}};
+}
 export function machineTimingContext(fn,scale,{target="x86_64-sysv",optimize=true,wordWidth="auto",scheduling="auto",storage="auto",objective="latency",rewrites}={}){
   // This experiment measures the default execution policy, not an
   // explicit size/width/storage choice or a cross-architecture emulator.
   if(target!=="x86_64-sysv"||!optimize||wordWidth!=="auto"||scheduling!=="auto"||storage!=="auto"||objective!=="latency")return;
   const env=localEnvironment();if(!env)return;
-  const names=new Map(fn.parameters.map((p,i)=>[p.name,"$"+i]));
-  const roots=mapNativeExpressionGraph([fn.body,...fn.requires],(n,args)=>{
-    if(n.op==="var"&&names.has(n.name))return {...n,name:names.get(n.name)};
-    return args===undefined?n:{...n,args};
-  });
-  const computation=hashObject([schema,fn.parameters.length,String(scale),encodeNativeExpressionGraph(roots)]),
-    box=machineDomain(fn,target).box,workload=hashObject(["gs-code/machine-admitted-samples-v1",sampleCount,corpusCount,
-      fn.parameters.map(p=>box.get(p.name).map(String)),computation]),
+  const canonical=machineComputation(fn,scale,target);if(!canonical)return;
+  const {computation,family,box}=canonical,
+    workload=hashObject(["gs-code/machine-admitted-samples-v1",sampleCount,corpusCount,box,computation]),
     key=hashObject([schema,env,computation,workload,nativeRewriteIdentity(rewrites)??null]);
-  return {key,environment:env,computation,workload,target};
+  return {key,environment:env,computation,family,workload,target};
 }
 export function machineTimingContextFor(program,name,options={}){
   const {fn,scale}=machineFunction(program,name,options.target);
@@ -209,8 +322,10 @@ export function benchmarkMachine(program,name,options={}){
     if(a&&b)inputs=[...a,...b];
   }catch(error){return {status:"not-applicable",reason:error.message};}
   if(!inputs)return {status:"not-applicable",reason:"Could not produce two complete admitted deterministic sample corpora"};
-  let artifacts;
-  const incumbent=compileNativeMachine(program,name,{...options,machineFeedback:undefined,collectCandidates:rows=>{artifacts=rows;}});
+  let artifacts,guidance;
+  const incumbent=compileNativeMachine(program,name,{...options,machineFeedback:undefined,
+    guideCandidates:(base,nominees)=>guideMachineNominees(context,base,nominees,options.machineEconomy),
+    collectCandidates:(rows,learned)=>{artifacts=rows;guidance=learned;}});
   if(!artifacts||artifacts.length<2||artifacts[0].bytes>16384)return {status:"not-applicable",reason:"No distinct bounded verified alternatives"};
   const dir=mkdtempSync(join(tmpdir(),"gs-machine-timing-"));
   try{
@@ -237,12 +352,13 @@ export function benchmarkMachine(program,name,options={}){
     const body=machineTimingBody.parse({schema,...context,incumbent:incumbent.codeHash,selected:selected.id,
       outcome:selected.id===incumbent.codeHash?"retained":"improved",artifact:selected.artifact,
       samples:sampleCount*corpusCount,repeats:repeatCount,distribution:"admitted-abi-box",elapsedMs:performance.now()-start,
+      ...(guidance?{guidance:{...guidance,measured:artifacts.length}}:{}),
       measurements:paired.map(({entry,ratio,upper,confirmation})=>{
         const times=[...entry.times,...confirmation.entry.times];
         return {plan:entry.id,medianPs:quantile(times,.5),lowerPs:quantile(times,.25),upperPs:quantile(times,.75),
           medianRatioBps:positiveInteger(ratio),upperRatioBps:positiveInteger(upper),
           confirmationMedianRatioBps:positiveInteger(confirmation.ratio),confirmationUpperRatioBps:positiveInteger(confirmation.upper),
-          bytes:entry.artifact.bytes,estimatedCost:entry.artifact.estimatedCost,estimatedPathCost:entry.artifact.estimatedPathCost};
+          bytes:entry.artifact.bytes,estimatedCost:entry.artifact.estimatedCost,estimatedPathCost:entry.artifact.estimatedPathCost,shape:entry.artifact.shape};
       })});
     return {status:"measured",body};
   }finally{rmSync(dir,{recursive:true,force:true});}

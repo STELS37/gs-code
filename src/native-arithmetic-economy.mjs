@@ -28,6 +28,12 @@ function pairs(record){
 // removes its old pair observations. Repeated measurements or rule-set
 // changes never multiply the number of distinct computation examples.
 export function createArithmeticEconomyIndex(){
+  return createTimingFamilyIndex(pairs,pairKey);
+}
+// The same replaceable projection supports any verified executable cost
+// family. A fresh receipt replaces its context; distinct computations,
+// not repeated trials or compiler rule snapshots, count as corroboration.
+export function createTimingFamilyIndex(pairs,pairKey){
   const families=new Map(),contexts=new Map();
   function add(record){
     const context=record.body.key;

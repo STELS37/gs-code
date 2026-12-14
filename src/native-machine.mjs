@@ -16,7 +16,7 @@ import {encodeMachineControl} from "./native-machine-control-codegen.mjs";
 import {machineScale,machineQuotientRange,quotientArithmeticRoot,finishMachineQuotient} from "./native-machine-quotient.mjs";
 import {verifyNativeMachine,verifyMachineLeaf} from "./native-machine-verify.mjs";
 import {createHash} from "node:crypto";
-import {applyMachineTimingFeedback} from "./native-machine-feedback.mjs";
+import {applyMachineTimingFeedback,machineScheduleFootprint} from "./native-machine-feedback.mjs";
 const commutative=new Set(["add","mul"]);
 const cache=new WeakMap();
 const unsupported=reason=>{throw new MachineLoweringUnsupported(reason);};
@@ -57,7 +57,7 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
   return {...frame,schedule:chosen.name,...info,abstractPeakRegisters:chosen.peak};
 }
 function fitsHostResult(range){return machineResultFits(range,64,"signed");}
-export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",objective="latency",rewrites,machineFeedback,collectCandidates}={}){
+export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",objective="latency",rewrites,machineFeedback,collectCandidates,guideCandidates}={}){
   const abi=machineTarget(target),{program,fn,scale}=machineFunction(input,name,target);
   if(!["auto",32,64].includes(wordWidth))throw new Error("Invalid machine word selection");
   if(!["auto","source"].includes(scheduling))throw new Error("Invalid machine scheduling selection");
@@ -209,7 +209,15 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
         const researchRules=[...new Map([...kernels.values()].flatMap(k=>(k.researchRules??[]).map(r=>[r.rule,r]))).values()];
         const controlCandidate=encodeMachineControl(plan,kernels,target,{compact:optimize,guardKernels,observationKernels});
         if(!stack&&controlCandidate.stackBytes){failures.push("Control decision requires a private stack frame");continue;}
-        batch.push({...controlCandidate,width,interpretation,method:"conditional-dag",immediates:optimize,
+        const positions=collectCandidates?new Map(plan.order.map((n,i)=>[n,i])):undefined;
+        const layoutFootprint=collectCandidates?[
+          (plan.observations??[]).map(o=>[!!o.modular,!!o.leafOnly,o.terms.map(t=>t.powers)]),
+          plan.order.map(n=>n.kind==="leaf"?["leaf",machineScheduleFootprint(kernels.get(n))]:
+            ["branch",n.guard.op,!!n.guard.computed,n.guard.left,n.guard.right?.kind,
+              positions.get(n.yes),positions.get(n.no)]),
+          [...(plan.observationAt??new Map())].map(([n,os])=>[positions.get(n),os.map(o=>o.register)]),
+          observationKernels.map(machineScheduleFootprint)]:undefined;
+        batch.push({...controlCandidate,width,interpretation,method:"conditional-dag",immediates:optimize,layoutFootprint,
           ...(researchRules.length?{researchRules}:{})});
       }
       catch(error){failures.push(error.message);}
@@ -244,24 +252,48 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
         width:c.width,interpretation:c.interpretation,
         bytes:proof.bytes,stackBytes:proof.stackBytes,instructions:proof.instructions,
         estimatedCost:c.cost,estimatedPathCost:c.pathCost??c.cost,
-        estimatedShortPathCost:c.shortPathCost??c.cost});
-      const measured=[artifact(selected,evidence)],seen=new Set([evidence.codeHash]);
+        estimatedShortPathCost:c.shortPathCost??c.cost,shape:machineScheduleFootprint(c)});
+      const base=artifact(selected,evidence),measured=[base],seen=new Set([evidence.codeHash]);
       const orders=[(a,b)=>a.bytes.length-b.bytes.length||latency(a,b),rank,
         (a,b)=>(a.shortPathCost??a.cost)-(b.shortPathCost??b.cost)||latency(a,b),latency];
-      const queues=orders.map(compare=>batch.slice().sort(compare));
-      const cursors=queues.map(()=>0);let attempts=0;
-      while(measured.length<6&&attempts<18&&cursors.some((i,k)=>i<queues[k].length)){
-        for(let k=0;k<queues.length&&measured.length<6&&attempts<18;k++){
-          for(let i=cursors[k];i<queues[k].length&&attempts<18;i++){
-            cursors[k]=i+1;
-            const c=queues[k][i],hash=createHash("sha256").update(c.bytes).digest("hex");
-            if(seen.has(hash)||c.bytes.length>16384)continue;
-            seen.add(hash);attempts++;const proof=verify(c);
-            if(proof){measured.push(artifact(c,proof));break;}
+      const queues=orders.map(compare=>batch.slice().sort(compare)),cursors=queues.map(()=>0);
+      function* nominations(){
+        while(cursors.some((i,k)=>i<queues[k].length)){
+          for(let k=0;k<queues.length;k++){
+            for(let i=cursors[k];i<queues[k].length;i++){
+              cursors[k]=i+1;
+              const c=queues[k][i],hash=createHash("sha256").update(c.bytes).digest("hex");
+              if(seen.has(hash)||c.bytes.length>16384)continue;
+              seen.add(hash);yield {candidate:c,codeHash:hash,shape:machineScheduleFootprint(c)};break;
+            }
           }
         }
       }
-      collectCandidates(measured);
+      const candidates=nominations(),nominees=[];
+      for(let i=0;i<5;i++){const next=candidates.next();if(next.done)break;nominees.push(next.value);}
+      const learned=guideCandidates?.(base,nominees),
+        guided=Array.isArray(learned?.nominees)&&learned.nominees.length>0&&
+          learned.nominees.length<nominees.length&&new Set(learned.nominees).size===learned.nominees.length&&
+          learned.nominees.every(row=>nominees.includes(row))&&learned.guidance,
+        ordered=guided?learned.nominees:nominees;
+      let attempts=0,guidance=guided?learned.guidance:undefined;
+      const tried=new Set();
+      function check(row){
+        if(tried.has(row)||attempts>=18)return;
+        tried.add(row);attempts++;
+        const proof=verify(row.candidate);
+        if(proof)measured.push(artifact(row.candidate,proof));
+      }
+      for(const row of ordered)check(row);
+      // If a nominated family member cannot be proved for this exact
+      // program, fall back to ordinary bounded discovery. History never
+      // relaxes byte verification or removes the static incumbent.
+      if(!guidance||measured.length!==ordered.length+1||measured.length<2){
+        guidance=undefined;
+        for(const row of nominees){if(measured.length>=6)break;check(row);}
+        for(const row of candidates){if(measured.length>=6||attempts>=18)break;check(row);}
+      }
+      collectCandidates(measured,guidance);
     }
   }
   // RAM is a fallback when no register-only candidate can be verified.
