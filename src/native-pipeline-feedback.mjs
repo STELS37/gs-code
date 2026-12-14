@@ -6,6 +6,7 @@ import {tensorBackendCapabilities,nativeTensorThreadBudget,withNativeTensorThrea
 import {nativeResources} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {nativeExecutionEnvironment} from "./native-execution-knowledge.mjs";
+import {hashObject} from "./snapshot.mjs";
 const inferenceWork=createNativeWorkCoordinator();
 const fail=m=>{throw Error("GS pipeline feedback: "+m);};
 const size=n=>Number.isSafeInteger(n)&&n>=0;
@@ -60,18 +61,22 @@ export function createNativePipelineFeedback({resources=nativeResources,feedback
   async function run(scope,policy,execute){
     const caps=tensorBackendCapabilities(),{routes,objective}=nativePipelineRoutes(policy,{...scope,caps,resources}),
       host=tensorDispatchHost(caps),pool=resources===false?null:resources.stats(),coordination=work.stats(),
-      key=JSON.stringify({...(knowledge&&modelRevision?{environment:nativeExecutionEnvironment(),modelRevision,layout:layout??null}:{}),
+      regime={...(knowledge&&modelRevision?{environment:nativeExecutionEnvironment(),layout:layout??null}:{}),
         coordination:{enabled:coordination.enabled,mode:coordination.mode,slots:coordination.maxConcurrent,
           ioSlots:coordination.maxConcurrentIO,waitMs:coordination.waitBudgetMs},
-        layers:scope.layerCount,language:scope.language,tokens:scope.tokens,
+        layers:scope.layerCount,language:scope.language,
         contextBand:band(scope.contextLength+1),backend:scope.backend,logits:scope.logits,
         tileColumns:scope.tileColumns,groupTokens:scope.groupTokens,
         host:host.identity,supported:caps.supported,profile:["auto","wasm-hybrid"].includes(scope.backend)?configuredTensorDispatchPolicy(caps)?.describe()??null:null,
         environmentThreads:process.env.GS_CODE_TENSOR_THREADS??null,outerThreads:nativeTensorThreadBudget()??null,
         resourceBudget:pool?.maxBytes??null,headroomBand:pool?band(Math.max(0,pool.maxBytes-pool.estimatedBytes)):null,
         cacheCapacity:scope.cacheCapacity,cachePolicy:scope.cachePolicy,residentBand:band(scope.residentBytes),
-        resident:scope.residentBytes>0});
-    const choices=routes.map(routeId),ticket=feedback.acquire(key,choices,objective),route=routes[choices.indexOf(ticket.route)],
+        resident:scope.residentBytes>0},
+      key=JSON.stringify({...regime,tokens:scope.tokens,...(knowledge&&modelRevision?{modelRevision}:{}),costGeometry:scope.costGeometry??null}),
+      affinity=knowledge&&modelRevision&&scope.costGeometry?{
+        family:hashObject(["gs-code/streaming-language-cost-v1",scope.costGeometry,regime,band(scope.tokens)]),
+        subject:modelRevision}:undefined;
+    const choices=routes.map(routeId),ticket=feedback.acquire(key,choices,objective,affinity),route=routes[choices.indexOf(ticket.route)],
       requested=requestedThreads(scope,route,caps),activity=enter(),queued=performance.now();
     try{
       const attempt=await work.computeGroup(requested,async(granted,permit)=>{

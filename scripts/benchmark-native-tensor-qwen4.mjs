@@ -15,11 +15,13 @@ import {createNativeWorkCoordinator} from "../src/native-work.mjs";
 const [path,backend="auto",...flags]=process.argv.slice(2);
 const numberFlag=(key,fallback)=>{const flag=flags.find(f=>f.startsWith(key+"="));return flag?Number(flag.slice(key.length+1)):fallback;};
 const pipelineObjective=flags.find(f=>f.startsWith("--pipeline-objective="))?.split("=")[1]??"latency";
+const learnPrompt=JSON.parse(flags.find(f=>f.startsWith("--prompt-tokens="))?.slice(16)??"[760,6511,314,9338,369]");
+if(!Array.isArray(learnPrompt)||!learnPrompt.length||learnPrompt.some(n=>!Number.isSafeInteger(n)||n<0))throw Error("invalid learning prompt tokens");
 const capacityBytes=numberFlag("--capacity-bytes",256*1024*1024),prefetchBytes=numberFlag("--prefetch-bytes",32*1024*1024),
   prefetchRounds=numberFlag("--prefetch-rounds",3),prefixLayers=numberFlag("--prefix-layers",0);
 if(!path||![capacityBytes,prefetchBytes,prefetchRounds,prefixLayers].every(n=>Number.isSafeInteger(n)&&n>=0)||prefetchRounds<1||!["latency","cpu-time"].includes(pipelineObjective)||
-  flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels","--compare-residency","--compare-prefetch","--learn-pipeline","--compare-admission"].includes(f)&&
-    !["--capacity-bytes=","--prefetch-bytes=","--prefetch-rounds=","--prefix-layers=","--pipeline-objective="].some(k=>f.startsWith(k))))
+  flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels","--compare-residency","--compare-prefetch","--learn-pipeline","--compare-admission","--prefix-only"].includes(f)&&
+    !["--capacity-bytes=","--prefetch-bytes=","--prefetch-rounds=","--prefix-layers=","--pipeline-objective=","--prompt-tokens="].some(k=>f.startsWith(k))))
   throw Error("Usage: <qwen4.gguf> [backend] [--compare-admission|--learn-pipeline|--compare-prefetch|--verify-qsa|--qsa-only|--compare-cache|--compare-kernels|--compare-residency] [--capacity-bytes=N] [--prefetch-bytes=N] [--prefetch-rounds=N] [--prefix-layers=N] [--pipeline-objective=latency|cpu-time]");
 const arenaAllowance=nativeResources.budget();
 const setCapacity=bytes=>nativeResources.setBudget(bytes+arenaAllowance);
@@ -95,7 +97,7 @@ if(flags.includes("--compare-admission")){
   // Fixed source, shape and independent causal context. Cache residency is
   // cleared before each request; OS page cache and hardware are not reset.
   const resources=createNativeResourcePool({maxBytes:capacityBytes+prefetchBytes}),
-    model=openNativeGGUFQwen4(path,{capacityBytes,resources}),prompt=[760,6511,314,9338,369],
+    model=openNativeGGUFQwen4(path,{capacityBytes,resources}),prompt=learnPrompt,
     policy={maxBytes:prefetchBytes,maxDepth:2,maxThreads:4,maxRequests:64,objective:pipelineObjective},
     samples=[],byRoute=new Map(),bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
   let reference,referenceRouting,referenceHash,checkedValues=0;
@@ -117,7 +119,7 @@ if(flags.includes("--compare-admission")){
       assert.equal(resources.stats().pinnedBytes,0);
       const row={phase:p.phase,route:p.configuration,wallMs:p.wallNs/1e6,cpuMs:p.cpuNs/1e6,
         consumedBytes:r.metrics.prefetch?.consumedBytes??0,peakLookahead:r.metrics.prefetch?.peakLookahead??0,
-        ...(p.decision?{decision:p.decision}:{})};
+        ...(p.guidance?{guidance:p.guidance}:{}),...(p.discarded?{discarded:p.discarded}:{}),...(p.decision?{decision:p.decision}:{})};
       samples.push(row);
       const k=JSON.stringify(p.configuration),a=byRoute.get(k)??[];a.push(row);byRoute.set(k,a);
       steady=p.phase==="steady";
@@ -134,7 +136,7 @@ if(flags.includes("--compare-admission")){
     // A prefix experiment is not authority for full-model latency. The
     // selected route can nevertheless be checked on all original layers.
     let full=null;
-    if(prefixLayers&&candidate){
+    if(prefixLayers&&candidate&&!flags.includes("--prefix-only")){
       const results=[];let expected;
       for(const route of [{prefetchBytes:0,prefetchDepth:0,prefetchRequests:0,threads:4},candidate]){
         model.clear();const session=model.languageSession(),started=performance.now(),cpu=process.cpuUsage();
@@ -150,7 +152,7 @@ if(flags.includes("--compare-admission")){
       full={scope:"One measured pair, nominated prefix route tested for parity only",results};
     }
     console.log(JSON.stringify({scope:"Live selector; original weights, same prompt, independent contexts, retention cleared per step; host contention and OS page cache not controlled.",
-      backend,policy,layerCount:prefixLayers||model.describe().layerCount,capacityBytes,requests:samples.length,steady,checkedValues,referenceHash,
+      backend,policy,prompt,layerCount:prefixLayers||model.describe().layerCount,capacityBytes,requests:samples.length,steady,checkedValues,referenceHash,
       summary,selected,feedback,full,samples},null,2));
   }finally{await model.close();}
 }else if(flags.includes("--compare-prefetch")){

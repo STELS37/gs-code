@@ -116,3 +116,84 @@ test("persistent local identity is lazy and separates source environment",t=>{
   assert.equal(store.lookup(context()),undefined);
   assert.equal(store.lookup(other).decision.selected,"overlap");
 });
+
+const routes=["ordinary","overlap","alternative","deep","economy"];
+const family=hashObject(["physical-workload",5]),subject=name=>hashObject(["checkpoint",name]);
+function relatedCase(key,name,extra={}){
+  return context(key,{choices:routes,family,subject:subject(name),...extra});
+}
+function independentEvidence(c,selected="overlap"){
+  const costs=c.choices.map(route=>series(route===c.choices[0]?100:route===selected?60:130));
+  return {context:c,measurements:costs,validation:selected===c.choices[0]?null:
+    {route:selected,samples:[series(100),series(65)]}};
+}
+function driveRelated(f,c,cost){
+  const phases=[];let decision;
+  for(let i=0;i<60;i++){
+    const ticket=f.acquire(c.key,c.choices,c.objective,c);
+    phases.push(ticket.phase);
+    if(ticket.phase==="steady")return {ticket,phases,decision};
+    const result=f.observe(ticket,sample(cost(ticket)));
+    if(result.decision)decision=result.decision;
+  }
+  assert.fail("related learning did not finish");
+}
+test("related models nominate a locally validated route using eight exploratory requests",t=>{
+  const dir=directory(t),store=openNativeExecutionKnowledge(dir),a=relatedCase("donor","first"),b=relatedCase("target","second");
+  const source=store.record(independentEvidence(a));
+  const f=createTensorExecutionFeedback({knowledge:store}),result=driveRelated(f,b,t=>t.route==="overlap"?70:100);
+  assert.deepEqual(result.phases,["guided-warmup","guided-warmup",...Array(6).fill("guided-validate"),"steady"]);
+  assert.equal(result.ticket.route,"overlap");assert.equal(f.describe().explorations,8);
+  assert.equal(result.decision.guidance.outcome,"accepted");assert.deepEqual(result.decision.guidance.sources,[source.id]);
+  assert.equal(f.describe().knowledge.guidedAccepted,1);
+  const saved=store.lookup(b),reopened=openNativeExecutionKnowledge(dir);
+  assert.deepEqual(saved.decision,result.decision);
+  const again=createTensorExecutionFeedback({knowledge:reopened});
+  const ticket=again.acquire(b.key,b.choices,b.objective,b);
+  assert.equal(ticket.phase,"steady");assert.equal(ticket.route,"overlap");
+  const entry=JSON.parse(readFileSync(join(dir,"commits","0000000000000002.json"),"utf8"));
+  assert.equal(entry.payload.body.measurements,null);
+  assert.equal(entry.payload.body.guidance.samples.flat().length,6);
+  const next=store.related(relatedCase("third","third"));
+  assert.deepEqual(next.sources,[source.id]); // guided results are not donor votes
+});
+test("rejected transfer performs complete exploration, finds an alternative and retains negative evidence",t=>{
+  const dir=directory(t),store=openNativeExecutionKnowledge(dir),a=relatedCase("donor","first"),b=relatedCase("target","second");
+  store.record(independentEvidence(a));
+  const f=createTensorExecutionFeedback({knowledge:store}),result=driveRelated(f,b,t=>t.route==="ordinary"?100:t.route==="alternative"?60:130);
+  assert.equal(result.phases.length,35);assert.equal(result.ticket.route,"alternative");
+  assert.equal(f.describe().knowledge.guidedRejected,1);
+  const saved=store.lookup(b);assert.equal(saved.decision.selected,"alternative");
+  assert.equal(saved.decision.guidance.outcome,"rejected");
+  assert.deepEqual(saved.decision,result.decision);
+  assert.equal(store.related(relatedCase("conflict","third")),undefined);
+});
+test("family index separates objectives, geometries and routes, ignores stale and conflicting donors",t=>{
+  let now=1000;const store=openNativeExecutionKnowledge(directory(t),{now:()=>now,maxAgeMs:100}),
+    a=relatedCase("a","first"),b=relatedCase("b","second");
+  const first=store.record(independentEvidence(a));
+  assert.deepEqual(store.related(b).sources,[first.id]);
+  assert.equal(store.related({...b,objective:"cpu-time"}),undefined);
+  assert.equal(store.related({...b,family:hashObject("different")}),undefined);
+  assert.equal(store.related({...b,choices:routes.slice(0,4)}),undefined);
+  assert.equal(store.related(a),undefined);
+  now=1010;
+  const second=store.record(independentEvidence(relatedCase("a2","first")));
+  assert.deepEqual(store.related(b).sources,[second.id]); // one vote per subject
+  const independent=store.record(independentEvidence(relatedCase("c","third")));
+  assert.deepEqual(new Set(store.related(b).sources),new Set([second.id,independent.id]));
+  store.record(independentEvidence(relatedCase("d","fourth"),"ordinary"));
+  assert.equal(store.related(b),undefined);
+  now=1110;assert.equal(store.related(b),undefined);
+});
+test("a related receipt cannot become an exact decision without comparable local validation",t=>{
+  const store=openNativeExecutionKnowledge(directory(t)),a=relatedCase("a","first"),b=relatedCase("b","second"),donor=store.record(independentEvidence(a));
+  const guided={context:b,measurements:null,validation:null,
+    guidance:{route:"overlap",sources:[donor.id],samples:[series(100),series(120)]}};
+  assert.throws(()=>store.record(guided),/unvalidated related execution route/);
+  guided.guidance.samples[1]=series(60);guided.guidance.samples[1][0].work=6;
+  assert.throws(()=>store.record(guided),/unvalidated related execution route/);
+  assert.equal(store.describe().revision,1);
+  guided.guidance.samples[1]=series(60);
+  const saved=store.record(guided);assert.equal(saved.decision.selected,"overlap");
+});

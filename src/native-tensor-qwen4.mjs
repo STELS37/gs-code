@@ -10,6 +10,7 @@ import {createNativeLanguageCheckpointCache} from "./native-language-checkpoint.
 import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
 import {createNativePipelineFeedback} from "./native-pipeline-feedback.mjs";
 import {configuredNativeExecutionKnowledge} from "./native-execution-knowledge.mjs";
+import {hashObject} from "./snapshot.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {runNativeLayerSerial,runNativeLayerPipeline,validateNativeLayerPipeline} from "./native-layer-pipeline.mjs";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,stepNativeTensorRecurrentBatch} from "./native-tensor-recurrent.mjs";
@@ -175,6 +176,21 @@ export function openNativeGGUFQwen4(path,options={}){
       }
       return layerMatrices.get(layer);
     }
+    // Weight values and file names are not physical cost geometry.
+    // Include operator roles, representation and adapter configuration.
+    const costGeometries=new Map();
+    function costGeometry(count,language){
+      const key=JSON.stringify([count,language]);
+      if(!costGeometries.has(key)){
+        const geometry=source.tensors.filter(t=>{
+          const match=/^blk\.(\d+)\./.exec(t.name);
+          return !match||Number(match[1])<count;
+        }).map(t=>[t.name,t.dimensions,t.format,t.bytes]).sort((a,b)=>a[0].localeCompare(b[0]));
+        const configuration=Object.fromEntries(Object.entries(meta).filter(([k])=>k.startsWith("qwen4exp.")));
+        costGeometries.set(key,hashObject(["gs-code/qwen4-cost-geometry-v1",count,language,configuration,geometry]));
+      }
+      return costGeometries.get(key);
+    }
     const prefixes=new WeakMap();
     const recurrentPrefixLength=recurrentLayers.findIndex(v=>!v)<0?layerCount:recurrentLayers.findIndex(v=>!v);
     function makePrefix(count,states=Array.from({length:count},(_,l)=>makeBlock(l)),length=0,language=false){
@@ -242,6 +258,7 @@ export function openNativeGGUFQwen4(path,options={}){
           if(pipeline!==undefined){
             const c=cache.describe();
             return pipelineFeedback.run({...scope,layerCount:count,language,contextLength:length,
+              ...(knowledge?{costGeometry:costGeometry(count,language)}:{}),
               logits:options.logits??"last",tileColumns:options.tileColumns??8192,groupTokens:options.groupTokens??true,
               cacheCapacity:c.capacityBytes,cachePolicy:c.policy,residentBytes:c.residentBytes},pipeline,route=>{
               checkRevision(expectedRevision);

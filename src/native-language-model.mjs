@@ -6,7 +6,8 @@ import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNati
 import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {tensorBackendCapabilities,tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
-import {createTensorExecutionFeedback,tensorDispatchHost} from "./native-tensor-dispatch.mjs";
+import {createTensorExecutionFeedback,tensorDispatchHost,configuredTensorDispatchPolicy} from "./native-tensor-dispatch.mjs";
+import {configuredNativeExecutionKnowledge,nativeExecutionEnvironment} from "./native-execution-knowledge.mjs";
 import {planNativeLanguageWorkingSet,planNativeLanguageEndpointWorkingSet,nativeDecoderKVWorkingSet} from "./native-language-budget.mjs";
 import {nativeResources} from "./native-resources.mjs";
 import {describeNativeTensorMemo,summarizeNativeTensorMemo} from "./native-tensor-memo.mjs";
@@ -14,7 +15,7 @@ const schema="gs-code/native-language-model-v1",models=new WeakMap(),sessions=ne
 export const nativeLanguageBackendNames=Object.freeze([...tensorBackendNames,"auto-measured"]);
 const fail=m=>{throw new Error("GS language model: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
-export function compileNativeLanguageModel({config,layers,embedding,finalNorm,classifier}={}){
+export function compileNativeLanguageModel({config,layers,embedding,finalNorm,classifier,executionKnowledge=false,evolutionStore}={}){
   const decoder=compileNativeTensorDecoder({config,layers}),h=decoder.config.hiddenSize;
   const {vocabSize,maxSequenceLength,bosToken=1,eosToken=2}=config??{};
   if(!positive(vocabSize)||vocabSize>2**24||!positive(maxSequenceLength)||!Number.isSafeInteger(vocabSize*h*4)||
@@ -32,7 +33,8 @@ export function compileNativeLanguageModel({config,layers,embedding,finalNorm,cl
   const model=Object.freeze({schema,identity,config:Object.freeze({...decoder.config,vocabSize,maxSequenceLength,bosToken,eosToken}),
     layerCount:decoder.layerCount,tiedEmbeddings:head===table,uniqueParameters:unique.length,
     parameterBytes:unique.reduce((n,p)=>n+p.storageBytes,0),denseEquivalentBytes:unique.reduce((n,p)=>n+p.denseBytes,0)});
-  models.set(model,{decoder,table,norm,head,unique,epsilon:nativeTensorDecoderNormalizationParameter(decoder),embedGraphs:new Map(),headGraphs:new Map(),prepared:new WeakMap()});return model;
+  const knowledge=executionKnowledge===true?configuredNativeExecutionKnowledge(evolutionStore):executionKnowledge||undefined;
+  models.set(model,{decoder,table,norm,head,unique,identity,knowledge,epsilon:nativeTensorDecoderNormalizationParameter(decoder),embedGraphs:new Map(),headGraphs:new Map(),prepared:new WeakMap()});return model;
 }
 function state(model){const s=models.get(model);if(!s)fail("expected compiled model");return s;}
 function measuredRoutes(p,caps,execution){
@@ -42,17 +44,36 @@ function measuredRoutes(p,caps,execution){
   if(execution==="prepared-resident")return linear?[linear]:[];
   return ["auto",...native,...(linear?[linear]:[])];
 }
+// Preserve binding roles and storage aliasing without using parameter
+// contents as a cost-family identity. Exact decisions remain model-bound.
+function languageCostGeometry(p){
+  if(p.costGeometry)return p.costGeometry;
+  const aliases=new Map(),physical=w=>{
+    if(!aliases.has(w.identity))aliases.set(w.identity,aliases.size);
+    return [aliases.get(w.identity),w.schema,w.shape,w.format??null,w.groupSize??null,w.storageBytes,w.denseBytes];
+  };
+  return p.costGeometry=hashObject(["gs-code/decoder-cost-geometry-v1",p.decoder.config,
+    p.decoder.parameters.map(layer=>Object.keys(layer).sort().map(k=>[k,physical(layer[k])])),
+    physical(p.table),physical(p.norm),physical(p.head)]);
+}
 function measuredExecution(p,caps,choices,scope,{execution,attentionBackend,memo,memoryBudgetBytes}={}){
   if(!choices.length)fail("no available measured execution route");
   const objective=process.env.GS_CODE_TENSOR_OBJECTIVE??"latency",
     memoInfo=memo===undefined?undefined:describeNativeTensorMemo(memo),
-    key=JSON.stringify({...scope,execution,attentionBackend:attentionBackend??null,
+    regime={...scope,execution,attentionBackend:attentionBackend??null,
       host:tensorDispatchHost(caps).identity,supported:caps.supported,
       threads:process.env.GS_CODE_TENSOR_THREADS??null,profile:process.env.GS_CODE_TENSOR_DISPATCH_PROFILE??null,
       memo:memoInfo?{policy:memoInfo.policy??"memo",maxBytes:memoInfo.maxBytes,maxEntries:memoInfo.maxEntries,warm:memoInfo.entries>0}:null,
-      cacheBudget:nativeResources.budget(),memoryBudgetBytes:memoryBudgetBytes??null,resident:Boolean(p.wasmResidency)});
-  const feedback=p.executionFeedback??=createTensorExecutionFeedback();
-  return {feedback,ticket:feedback.acquire(key,choices,objective)};
+      cacheBudget:nativeResources.budget(),memoryBudgetBytes:memoryBudgetBytes??null,resident:Boolean(p.wasmResidency),
+      ...(p.knowledge?{environment:nativeExecutionEnvironment(),geometry:languageCostGeometry(p),
+        dispatchProfile:configuredTensorDispatchPolicy(caps)?.describe()??null}: {})},
+    // The exact persistent key is opaque; even cache metadata does not
+    // expose request-specific identities as local research data.
+    key=p.knowledge?hashObject(["gs-code/decoder-cost-case-v1",p.identity,regime]):JSON.stringify(regime),
+    affinity=p.knowledge?{family:hashObject(["gs-code/decoder-cost-family-v1",regime]),
+      subject:p.identity}:undefined;
+  const feedback=p.executionFeedback??=createTensorExecutionFeedback({knowledge:p.knowledge});
+  return {feedback,ticket:feedback.acquire(key,choices,objective,affinity)};
 }
 function measuredReceipt(feedback,ticket,started,cpuStart,work){
   const wallNs=Math.max(1,(performance.now()-started)*1e6),cpu=process.cpuUsage(cpuStart);

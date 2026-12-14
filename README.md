@@ -416,6 +416,14 @@ To reproduce reuse across two independent processes, run the same command twice 
 GS_CODE_EVOLUTION_STORE=/path/to/local-research node scripts/benchmark-native-tensor-qwen4.mjs /path/to/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf cpu-avx2 --learn-pipeline --capacity-bytes=0 --prefetch-bytes=67108864 --prefix-layers=3
 ```
 
+### Related execution cost families
+
+The same feedback controller can nominate a previously measured route for a related but distinct model execution. A physical cost family describes operator roles, tensor geometry and representation, storage aliasing where applicable, execution environment, workload and resource regime. Exact decisions still belong to the actual model and request case. Qwen4 streaming uses a physical geometry plus a token-count band; the ordinary resident decoder uses its ordered parameter binding geometry and measured request shape. Imported Qwen3 GGUF models use the local knowledge store on measured execution. Programmatic decoder compilation accepts `executionKnowledge:true` or an explicit store (ordinary compilation leaves durable cost learning disabled).
+
+A related candidate receives two warmup calls and three rotated local comparison pairs. Only a reproducible gain on the new case can settle the route. A failed comparison returns to the full candidate search. Related evidence is indexed from independently explored cases and never replaces numerical model data.
+
+To compare a new Qwen4 token extent with prior experience, run `--learn-pipeline` with `--prompt-tokens='[760,6511,314,9338,369]'`, then with `--prompt-tokens='[760,6511,314,9338,369,13]'` using the same fresh `GS_CODE_EVOLUTION_STORE`; repeat the second request with an independent store for a cold control. The options `--prefix-layers=3 --prefix-only --pipeline-objective=cpu-time --capacity-bytes=0 --prefetch-bytes=67108864` reproduce the measured prefix experiment.
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh

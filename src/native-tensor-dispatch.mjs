@@ -141,27 +141,56 @@ export function rankTensorDispatchTrials(baseline,trials,options){
 export function tensorExecutionCaseId(context){
   return hashObject(["gs-code/execution-cost-case-v1",context]);
 }
+const costId=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+function validAffinity(c){
+  return c.family===undefined&&c.subject===undefined||costId(c.family)&&costId(c.subject);
+}
+// A family is a physical-cost premise, never a numerical equivalence.
+export function tensorExecutionFamilyId(c){
+  if(!validAffinity(c))fail("invalid execution cost family");
+  return c.family===undefined?undefined:hashObject(["gs-code/execution-cost-family-v1",c.family,c.choices,c.objective,c.samples,c.validationSamples,c.minGainBps]);
+}
+function candidateReceipt(r){
+  return {route:r.name,costNs:r.cost,wins:r.wins,samples:r.samples,accepted:r.accepted,...(r.comparable===false?{comparable:false}:{})};
+}
+function validatePair(c,v,route){
+  if(!v||v.route!==route||!Array.isArray(v.samples)||v.samples.length!==2||
+    v.samples.some(a=>!Array.isArray(a)||a.length!==c.validationSamples))fail("incomplete durable execution validation");
+  return rankExecutionCostTrials(v.samples[0],[{name:v.route,samples:v.samples[1]}],{objective:c.objective,minGainBps:c.minGainBps});
+}
 export function replayTensorExecutionEvidence(body){
   const c=body?.context;
   if(!c||typeof c.key!=="string"||!Array.isArray(c.choices)||c.choices.length<2||
     c.choices.some(x=>typeof x!=="string")||new Set(c.choices).size!==c.choices.length||
     !objectives.includes(c.objective)||!positive(c.samples)||c.samples<3||
-    !positive(c.validationSamples)||c.validationSamples<3||!size(c.minGainBps)||c.minGainBps>=10000||
-    !Array.isArray(body.measurements)||body.measurements.length!==c.choices.length||
+    !positive(c.validationSamples)||c.validationSamples<3||!size(c.minGainBps)||c.minGainBps>=10000||!validAffinity(c))
+    fail("invalid durable execution evidence");
+  const baseline=c.choices[0],options={objective:c.objective,minGainBps:c.minGainBps};
+  let guidance;
+  if(body.guidance!==undefined){
+    const g=body.guidance;
+    if(!c.family||!g||g.route===baseline||!c.choices.includes(g.route)||!Array.isArray(g.sources)||
+      !g.sources.length||g.sources.length>8||!g.sources.every(costId)||new Set(g.sources).size!==g.sources.length)
+      fail("invalid related execution evidence");
+    const checked=validatePair(c,g,g.route),v=checked.reports[0];
+    guidance={route:g.route,sources:[...g.sources],outcome:checked.selected?"accepted":"rejected",validation:v};
+    if(body.measurements===null){
+      if(!checked.selected||body.validation!==null)fail("unvalidated related execution route");
+      return {baseline,baselineNs:v.baseline,candidates:[candidateReceipt(v)],nominated:g.route,
+        stage:"validated",selected:g.route,validation:v,guidance};
+    }
+    if(checked.selected)fail("unexpected full exploration after accepted guidance");
+  }
+  if(!Array.isArray(body.measurements)||body.measurements.length!==c.choices.length||
     body.measurements.some(a=>!Array.isArray(a)||a.length!==c.samples))fail("invalid durable execution evidence");
-  const baseline=c.choices[0],options={objective:c.objective,minGainBps:c.minGainBps},
-    ranked=rankExecutionCostTrials(body.measurements[0],c.choices.slice(1).map((name,i)=>({name,samples:body.measurements[i+1]})),options),
-    candidates=ranked.reports.map(r=>({route:r.name,costNs:r.cost,wins:r.wins,samples:r.samples,accepted:r.accepted,...(r.comparable===false?{comparable:false}:{})})),
-    common={baseline,baselineNs:ranked.reports[0].baseline,candidates};
+  const ranked=rankExecutionCostTrials(body.measurements[0],c.choices.slice(1).map((name,i)=>({name,samples:body.measurements[i+1]})),options),
+    common={baseline,baselineNs:ranked.reports[0].baseline,candidates:ranked.reports.map(candidateReceipt),...(guidance?{guidance}:{})};
   if(!ranked.selected){
     if(body.validation!==null)fail("unexpected durable validation");
     return {...common,stage:"baseline",selected:baseline};
   }
-  const v=body.validation;
-  if(!v||v.route!==ranked.selected||!Array.isArray(v.samples)||v.samples.length!==2||
-    v.samples.some(a=>!Array.isArray(a)||a.length!==c.validationSamples))fail("incomplete durable execution validation");
-  const checked=rankExecutionCostTrials(v.samples[0],[{name:v.route,samples:v.samples[1]}],options);
-  return {...common,nominated:v.route,stage:checked.selected?"validated":"rejected",
+  const checked=validatePair(c,body.validation,ranked.selected);
+  return {...common,nominated:ranked.selected,stage:checked.selected?"validated":"rejected",
     selected:checked.selected??baseline,validation:checked.reports[0]};
 }
 
@@ -169,8 +198,25 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
   if(!positive(maxCases)||!positive(samples)||samples<3||!positive(validationSamples)||validationSamples<3||!positive(recheckEvery)||!size(minGainBps)||minGainBps>=10000)
     fail("invalid online feedback configuration");
   const cases=new Map(),pending=new WeakMap();
-  let requests=0,explorations=0,decisions=0,evictions=0,knowledgeHits=0,knowledgeWrites=0,knowledgeErrors=0,knowledgeConflicts=0;
-  function durableContext(key,choices,objective){return {key,choices:[...choices],objective,samples,validationSamples,minGainBps};}
+  let requests=0,explorations=0,decisions=0,evictions=0,knowledgeHits=0,knowledgeWrites=0,knowledgeErrors=0,knowledgeConflicts=0,
+    guided=0,guidedAccepted=0,guidedRejected=0;
+  function durableContext(key,choices,objective,affinity={}){
+    if(!validAffinity(affinity))fail("invalid execution cost family");
+    return {key,choices:[...choices],objective,samples,validationSamples,minGainBps,
+      ...(affinity.family?{family:affinity.family,subject:affinity.subject}:{})};
+  }
+  function guide(entry){
+    if(!knowledge?.related||!entry.context.family||entry.choices.length<2||entry.knowledgeId)return;
+    try{
+      const hint=knowledge.related(entry.context);
+      if(!hint)return;
+      if(hint.route===entry.baseline||!entry.choices.includes(hint.route)||!Array.isArray(hint.sources)||
+        !hint.sources.length||hint.sources.length>8||!hint.sources.every(costId)||new Set(hint.sources).size!==hint.sources.length)
+        fail("invalid related execution nomination");
+      entry.guide={route:hint.route,sources:[...hint.sources],warm:0,position:0,samples:[[],[]]};
+      guided++;
+    }catch{knowledgeErrors++;}
+  }
   function reuse(entry,context){
     if(!knowledge||entry.choices.length<2)return;
     try{
@@ -184,16 +230,20 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
       entry.decision=saved.expired?null:freeze(structuredClone(saved.decision));
       entry.warm=saved.expired?0:entry.choices.length;
       entry.position=saved.expired?0:entry.choices.length*samples;
+      entry.guide=null;entry.rejectedGuide=null;entry.guidedComplete=!saved.expired&&saved.decision.guidance?.outcome==="accepted";
+      if(entry.guidedComplete)entry.position=0;
       entry.nomination=null;entry.validation=null;entry.validationPosition=0;entry.settled=0;entry.serial++;
       entry.samples=Object.fromEntries(entry.choices.map(c=>[c,[]]));
       if(!saved.expired)knowledgeHits++;
     }catch{knowledgeErrors++;}
   }
-  function retain(entry,validation){
+  function retain(entry,validation,acceptedGuide){
     if(!knowledge)return;
     try{
-      const context=durableContext(entry.key,entry.choices,entry.objective),
-        evidence={context,measurements:entry.choices.map(c=>entry.samples[c]),validation};
+      const evidence={context:entry.context,measurements:acceptedGuide?null:entry.choices.map(c=>entry.samples[c]),validation,
+        ...((acceptedGuide??entry.rejectedGuide)?{guidance:acceptedGuide??entry.rejectedGuide}:{})};
+      // The same replayed decision is exposed live and after restart.
+      if(evidence.guidance)entry.decision=freeze(replayTensorExecutionEvidence(evidence));
       const saved=knowledge.record(evidence,entry.knowledgeId);
       if(saved.status==="stored"||saved.status==="reused"){
         entry.knowledgeId=saved.id;entry.knowledgeRevision=saved.revision;entry.knowledgeExpired=false;
@@ -201,26 +251,32 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
       }else if(saved.status==="conflict")knowledgeConflicts++;
     }catch{knowledgeErrors++;}
   }
-  function acquire(key,choices,objective){
+  function acquire(key,choices,objective,affinity){
     if(typeof key!=="string"||!Array.isArray(choices)||!choices.length||choices.some(c=>typeof c!=="string")||
       new Set(choices).size!==choices.length||!objectives.includes(objective))fail("invalid online execution choices");
-    const identity=JSON.stringify([key,choices,objective]);
+    const context=durableContext(key,choices,objective,affinity),identity=JSON.stringify(context);
     let entry=cases.get(identity);
-    if(!entry){
-      entry={key,choices:[...choices],objective,baseline:choices[0],selected:choices[0],
+    const fresh=!entry;
+    if(fresh){
+      entry={key,context,choices:[...choices],objective,baseline:choices[0],selected:choices[0],
         warm:0,position:0,settled:0,epoch:0,serial:0,requests:0,explorations:0,
         samples:Object.fromEntries(choices.map(c=>[c,[]])),nomination:null,validationPosition:0,validation:null,decision:null};
       if(cases.size>=maxCases){cases.delete(cases.keys().next().value);evictions++;}
     }
     // Refresh a local case on demand: another process may have completed
     // its experiment since this model was opened.
-    reuse(entry,durableContext(key,choices,objective));
+    reuse(entry,context);
+    if(fresh&&!entry.knowledgeId)guide(entry);
     cases.delete(identity);cases.set(identity,entry);
     const count=choices.length;
     let phase="steady",route=entry.selected;
     if(count>1){
-      if(entry.warm<count){phase="warmup";route=choices[entry.warm];}
-      else if(entry.position<count*samples){
+      if(entry.guide){
+        const g=entry.guide,pair=[entry.baseline,g.route];
+        if(g.warm<2){phase="guided-warmup";route=pair[g.warm];}
+        else{phase="guided-validate";route=pair[(Math.floor(g.position/2)+g.position%2)%2];}
+      }else if(entry.warm<count){phase="warmup";route=choices[entry.warm];}
+      else if(!entry.guidedComplete&&entry.position<count*samples){
         phase="measure";
         const round=Math.floor(entry.position/count),offset=entry.position%count;
         route=choices[(round+offset)%count];
@@ -230,7 +286,8 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
         route=pair[(round+offset)%2];
       }
     }
-    const ticket=Object.freeze({route,phase,epoch:entry.epoch,objective});
+    const ticket=Object.freeze({route,phase,epoch:entry.epoch,objective,
+      ...(entry.guide?{guidance:freeze({route:entry.guide.route,sources:[...entry.guide.sources]})}:{})});
     pending.set(ticket,{identity,entry,serial:entry.serial});return ticket;
   }
   function decide(entry){
@@ -273,7 +330,28 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
     const e=p.entry;e.serial++;e.requests++;requests++;
     let decision;
     if(ticket.phase!=="steady"){explorations++;e.explorations++;}
-    if(ticket.phase==="warmup")e.warm++;
+    if(ticket.phase==="guided-warmup")e.guide.warm++;
+    else if(ticket.phase==="guided-validate"){
+      const g=e.guide;
+      g.samples[ticket.route===e.baseline?0:1].push({wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,work:receipt.work});g.position++;
+      if(g.position===2*validationSamples){
+        const guidance={route:g.route,sources:g.sources,samples:g.samples},
+          checked=validatePair(e.context,guidance,g.route);
+        e.guide=null;
+        if(checked.selected){
+          e.selected=g.route;e.warm=e.choices.length;e.guidedComplete=true;e.settled=0;
+          e.decision=freeze(replayTensorExecutionEvidence({context:e.context,measurements:null,validation:null,guidance}));
+          guidedAccepted++;decisions++;retain(e,null,guidance);decision=e.decision;
+        }else{
+          // The new workload did not confirm the related observation.
+          // Retain this negative evidence with the ordinary experiment.
+          e.rejectedGuide=guidance;guidedRejected++;
+          e.warm=0;e.position=0;
+          decision=freeze({stage:"guidance-rejected",selected:e.baseline,
+            guidance:{route:g.route,sources:g.sources,outcome:"rejected",validation:checked.reports[0]}});
+        }
+      }
+    }else if(ticket.phase==="warmup")e.warm++;
     else if(ticket.phase==="measure"){
       e.samples[ticket.route].push({wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,work:receipt.work});e.position++;
       if(e.position===e.choices.length*samples){decide(e);e.settled=0;decision=e.decision;}
@@ -282,18 +360,19 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
       if(e.validationPosition===2*validationSamples){validate(e);e.settled=0;decision=e.decision;}
     }else if(e.choices.length>1&&++e.settled===recheckEvery){
       e.position=0;e.epoch++;e.settled=0;e.nomination=null;e.validation=null;e.validationPosition=0;
+      e.guidedComplete=false;e.rejectedGuide=null;
       e.samples=Object.fromEntries(e.choices.map(c=>[c,[]]));
     }
     return {route:ticket.route,phase:ticket.phase,epoch:ticket.epoch,objective:e.objective,
-      selected:e.selected,wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,
+      selected:e.selected,wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,...(ticket.guidance?{guidance:ticket.guidance}:{}),
       ...(decision?{decision}:{}),...(e.knowledgeId?{knowledge:{id:e.knowledgeId,revision:e.knowledgeRevision}}:{})};
   }
   function describe(){
     return {schema:"gs-code/native-execution-feedback-v1",maxCases,samples,validationSamples,recheckEvery,minGainBps,requests,explorations,decisions,evictions,
-      ...(knowledge?{knowledge:{hits:knowledgeHits,writes:knowledgeWrites,errors:knowledgeErrors,conflicts:knowledgeConflicts}}:{}),
+      ...(knowledge?{knowledge:{hits:knowledgeHits,writes:knowledgeWrites,errors:knowledgeErrors,conflicts:knowledgeConflicts,guided,guidedAccepted,guidedRejected}}:{}),
       cases:[...cases.values()].map(e=>({key:e.key,choices:[...e.choices],objective:e.objective,selected:e.selected,
         epoch:e.epoch,requests:e.requests,explorations:e.explorations,measuredSamples:e.position,validationSamples:e.validationPosition,
-        decision:e.decision?structuredClone(e.decision):null,...(e.knowledgeId?{knowledge:{id:e.knowledgeId,revision:e.knowledgeRevision}}:{})}))};
+        decision:e.decision?structuredClone(e.decision):null,...(e.context.family?{family:e.context.family,subject:e.context.subject}:{}),...(e.knowledgeId?{knowledge:{id:e.knowledgeId,revision:e.knowledgeRevision}}:{})}))};
   }
   return Object.freeze({acquire,observe,describe});
 }

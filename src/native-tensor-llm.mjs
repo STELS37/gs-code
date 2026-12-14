@@ -8,7 +8,7 @@ const fail=m=>{throw new Error("GS GGUF model: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const suffixes=Object.freeze({attentionNorm:"attn_norm",qNorm:"attn_q_norm",kNorm:"attn_k_norm",wq:"attn_q",wk:"attn_k",wv:"attn_v",wo:"attn_output",ffnNorm:"ffn_norm",gate:"ffn_gate",up:"ffn_up",down:"ffn_down"});
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
-export function importNativeGGUFLanguageModel(path,{pageTokens=64}={}){
+export function importNativeGGUFLanguageModel(path,{pageTokens=64,executionKnowledge=true,evolutionStore}={}){
   const source=openNativeGGUF(path);
   try{
     const meta=source.metadata,get=k=>meta["qwen3."+k],descriptors=new Map(source.tensors.map(t=>[t.name,t]));
@@ -39,7 +39,7 @@ export function importNativeGGUFLanguageModel(path,{pageTokens=64}={}){
       classifier=descriptors.has("output.weight")?parameter("output.weight",[h,vocabSize]):undefined,
       finalNorm=parameter("output_norm.weight",[h]);
     const layers=Array.from({length:L},(_,l)=>Object.fromEntries(Object.entries(shapes).map(([name,shape])=>[name,parameter("blk."+l+"."+suffixes[name]+".weight",shape)])));
-    const model=compileNativeLanguageModel({config,layers,embedding,finalNorm,classifier});
+    const model=compileNativeLanguageModel({config,layers,embedding,finalNorm,classifier,executionKnowledge,evolutionStore});
     return {model,source:{format:"gguf",architecture:"qwen3",name:meta["general.name"]??"Qwen3",bytes:source.describe().fileBytes,
       tensorCount:used.size,formats:source.describe().formats,tiedEmbeddings:model.tiedEmbeddings,
       declaredBosToken:meta["tokenizer.ggml.bos_token_id"]??null,tokenizerModel:meta["tokenizer.ggml.model"]??null}};

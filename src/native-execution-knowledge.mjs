@@ -7,7 +7,7 @@ import {readFileSync,readdirSync} from "node:fs";
 import {defaultEvolutionDirectory} from "./native-local-paths.mjs";
 import {hashObject,digest} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
-import {tensorExecutionCaseId,replayTensorExecutionEvidence} from "./native-tensor-dispatch.mjs";
+import {tensorExecutionCaseId,tensorExecutionFamilyId,replayTensorExecutionEvidence} from "./native-tensor-dispatch.mjs";
 const schema="gs-code/native-execution-knowledge-v1";
 const identity=hashObject(schema);
 const fail=m=>{throw Error("GS execution knowledge: "+m);};
@@ -30,12 +30,13 @@ export function nativeExecutionEnvironment(){
 // not a second mutable authority or a duplicate persistent payload.
 function normalizeEvidence(input){
   replayTensorExecutionEvidence(input);
-  const {key,choices,objective,samples,validationSamples,minGainBps}=input.context,
-    context={key,choices:[...choices],objective,samples,validationSamples,minGainBps};
+  const {key,choices,objective,samples,validationSamples,minGainBps,family,subject}=input.context,
+    context={key,choices:[...choices],objective,samples,validationSamples,minGainBps,...(family===undefined?{}:{family,subject})};
   const receipt=r=>({wallNs:r.wallNs,cpuNs:r.cpuNs,...(r.work===undefined?{}:{work:r.work})}),
     rows=a=>a.map(row=>row.map(receipt));
-  return {context,measurements:rows(input.measurements),validation:input.validation===null?null:
-    {route:input.validation.route,samples:rows(input.validation.samples)}};
+  return {context,measurements:input.measurements===null?null:rows(input.measurements),validation:input.validation===null?null:
+    {route:input.validation.route,samples:rows(input.validation.samples)},
+    ...(input.guidance?{guidance:{route:input.guidance.route,sources:[...input.guidance.sources],samples:rows(input.guidance.samples)}}:{})};
 }
 function validate(record){
   if(!record||typeof record!=="object"||!validId(record.id)||!record.body||
@@ -51,11 +52,29 @@ export function openNativeExecutionKnowledge(directory,{maxAgeMs=24*60*60*1000,n
   const journal=openNativeJournal(directory,{kind:"execution-knowledge",identity,initial:{schema},autoCompact:true});
   journal.takeGenesisPayload();
   let head=journal.genesis;
-  const latest=new Map();
+  const latest=new Map(),families=new Map();
+  // A small recent frontier per family, derived from the same journal.
+  // Only independently explored cases can nominate a related route.
+  // Guided results never recursively amplify their donor's evidence.
+  const maxFamilyCases=64;
+  const expired=r=>{const age=now()-r.recordedAtMs;return age<0||age>=maxAgeMs;};
+  function index(key,r){
+    if(!r.family)return;
+    let entries=families.get(r.family);
+    if(entries)entries.delete(key);
+    if(r.independent){
+      if(!entries){entries=new Set();families.set(r.family,entries);}
+      entries.add(key);
+      if(entries.size>maxFamilyCases)entries.delete(entries.values().next().value);
+    }
+    if(entries&&!entries.size)families.delete(r.family);
+  }
   function ingest(entry){
     const r=validate(entry.payload),b=r.body,previous=latest.get(b.key);
     if((previous?.id??null)!==b.previous)fail("timing history successor mismatch");
-    latest.set(b.key,{id:r.id,revision:entry.revision,recordedAtMs:b.recordedAtMs,decision:r.decision});
+    const value={id:r.id,revision:entry.revision,recordedAtMs:b.recordedAtMs,decision:r.decision,
+      family:tensorExecutionFamilyId(b.context),subject:b.context.subject,independent:b.measurements!==null};
+    latest.set(b.key,value);index(b.key,value);
     head=journal.cursor(entry);
   }
   function refresh(){
@@ -64,11 +83,30 @@ export function openNativeExecutionKnowledge(directory,{maxAgeMs=24*60*60*1000,n
     if(changed)journal.sync();
   }
   function lookup(context){
-    refresh();const r=latest.get(tensorExecutionCaseId(context)),age=r?now()-r.recordedAtMs:Infinity;
+    refresh();const r=latest.get(tensorExecutionCaseId(context));
     if(!r)return undefined;
     // Preserve the predecessor identity even if measurements have aged
     // out. A new calibration can replace that observation by CAS.
-    return {...copy(r),expired:age<0||age>=maxAgeMs};
+    return {id:r.id,revision:r.revision,recordedAtMs:r.recordedAtMs,decision:copy(r.decision),expired:expired(r)};
+  }
+  function related(context){
+    refresh();
+    const family=tensorExecutionFamilyId(context),key=tensorExecutionCaseId(context),entries=families.get(family);
+    if(!entries)return undefined;
+    const bySubject=new Map();
+    for(const k of [...entries].reverse()){
+      if(k===key)continue;
+      const r=latest.get(k);
+      if(!r?.independent||expired(r)||bySubject.has(r.subject))continue;
+      bySubject.set(r.subject,r);
+    }
+    const donors=[...bySubject.values()];
+    if(!donors.length)return undefined;
+    const route=donors[0].decision.selected;
+    // Contradictory measurements are a reason to explore locally,
+    // not a reason to cherry-pick a favorable donor.
+    if(route===context.choices[0]||!context.choices.includes(route)||donors.some(r=>r.decision.selected!==route))return undefined;
+    return {route,sources:donors.slice(0,8).map(r=>r.id),relatedSubjects:donors.length};
   }
   function record(evidence,expectedId){
     const data=normalizeEvidence(evidence),key=tensorExecutionCaseId(data.context),decision=replayTensorExecutionEvidence(data);
@@ -86,7 +124,7 @@ export function openNativeExecutionKnowledge(directory,{maxAgeMs=24*60*60*1000,n
     return {status:"conflict"};
   }
   refresh();
-  return Object.freeze({lookup,record,describe(){refresh();return {schema,revision:head.revision,cases:latest.size,...journal.storage(head.revision)};}});
+  return Object.freeze({lookup,related,record,describe(){refresh();return {schema,revision:head.revision,cases:latest.size,families:families.size,...journal.storage(head.revision)};}});
 }
 // The default store is opened on the first measured request, never on a
 // normal model open. It holds cost receipts only, not inputs or logits.
@@ -97,7 +135,7 @@ export function configuredNativeExecutionKnowledge(directory=defaultEvolutionDir
   if(!value){
     let store;
     const open=()=>store??=openNativeExecutionKnowledge(root);
-    value=Object.freeze({lookup:context=>open().lookup(context),record:(body,prior)=>open().record(body,prior),describe:()=>open().describe()});
+    value=Object.freeze({lookup:context=>open().lookup(context),related:context=>open().related(context),record:(body,prior)=>open().record(body,prior),describe:()=>open().describe()});
     configured.set(root,value);
   }
   return value;

@@ -9,12 +9,12 @@ const caps=tensorBackendCapabilities(),f=Math.fround;
 const config={hiddenSize:16,intermediateSize:48,queryHeads:4,kvHeads:2,headWidth:4,pageTokens:16,vocabSize:64,maxSequenceLength:160,qkNorm:true};
 let seed=293;
 const data=n=>Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return f((seed/2**32-.5)*.4);});
-function fixture(packed=false){
+function fixture(packed=false,executionKnowledge=false){
   const layers=Array.from({length:3},()=>Object.fromEntries(Object.entries(nativeTensorDecoderParameterShapes(config)).map(([name,shape])=>{
     const a=data(shape.reduce((n,d)=>n*d,1));
     return [name,shape.length===1?a.map(x=>f(1+x)):packed?packNativeTensorWeights(a,{shape,format:"int8",groupSize:8}):a];
   })));
-  return compileNativeLanguageModel({config,layers,embedding:data(config.vocabSize*config.hiddenSize),finalNorm:data(config.hiddenSize).map(x=>f(1+x))});
+  return compileNativeLanguageModel({config,layers,embedding:data(config.vocabSize*config.hiddenSize),finalNorm:data(config.hiddenSize).map(x=>f(1+x)),executionKnowledge});
 }
 test("tensor preflight uses actual prepared lifetime layout and physical binding classes",()=>{
   const graph=compileNativeTensor("input x:f32(4,8);input w:f32(8,16);input b:f32(16);let z=add(matmul(x,w),b);output a=z;output alias=z;");
@@ -197,4 +197,42 @@ test("whole generation admission falls back to the existing incremental chunk pl
   assert.ok(measured.metrics.prefillChunks>1);
   assert.ok(measured.metrics.maxPlannedBytes<=budget);
   assert.notEqual(measured.metrics.executionFeedback.scope,"generation");
+});
+
+test("distinct immutable models share physical cost guidance but not numerical results",async t=>{
+  const {openNativeExecutionKnowledge}=await import("../src/native-execution-knowledge.mjs"),
+    {mkdtempSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
+  const dir=mkdtempSync(join(tmpdir(),"gs-model-cost-family-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const store=openNativeExecutionKnowledge(dir),contexts=[];
+  const knowledge={lookup(c){contexts.push(structuredClone(c));return store.lookup(c);},
+    related:c=>store.related(c),record:(...args)=>store.record(...args)};
+  const a=fixture(false,knowledge),b=fixture(false,knowledge),tokens=[1,2,3];
+  assert.notEqual(a.identity,b.identity);
+  const expectedA=createNativeLanguageModelSession(a).step(tokens,{backend:"js",logits:"all"}),
+    expectedB=createNativeLanguageModelSession(b).step(tokens,{backend:"js",logits:"all"});
+  assert.notDeepEqual(expectedA.data,expectedB.data);
+  const actualA=createNativeLanguageModelSession(a).step(tokens,{backend:"auto-measured",logits:"all"});
+  assert.deepEqual(actualA.data,expectedA.data);
+  const donor=contexts[0];
+  if(donor.choices.length<2){t.skip("one available numerical route");return;}
+  // Synthetic cost premises exercise the selector; all executed
+  // numerical outputs below come from the actual distinct models.
+  const sample=n=>Array.from({length:3},()=>({wallNs:n,cpuNs:n,work:tokens.length})),
+    saved=store.record({context:donor,measurements:donor.choices.map((_,i)=>sample(i===0?100:i===1?60:130)),
+      validation:{route:donor.choices[1],samples:[sample(100),sample(65)]}});
+  const target=createNativeLanguageModelSession(b).step(tokens,{backend:"auto-measured",logits:"all"});
+  const c=contexts.at(-1);
+  assert.equal(c.family,donor.family);assert.notEqual(c.subject,donor.subject);assert.notEqual(c.key,donor.key);
+  assert.deepEqual(target.data,expectedB.data);
+  assert.equal(target.metrics.executionFeedback.phase,"guided-warmup");
+  assert.deepEqual(target.metrics.executionFeedback.guidance.sources,[saved.id]);
+  assert.equal(target.metrics.executionFeedback.route,donor.choices[0]);
+  const candidate=createNativeLanguageModelSession(b).step(tokens,{backend:"auto-measured",logits:"all"});
+  assert.equal(candidate.metrics.executionFeedback.route,donor.choices[1]);
+  assert.deepEqual(candidate.data,expectedB.data);
+  const different=fixture(true,knowledge),result=createNativeLanguageModelSession(different).step(tokens,{backend:"auto-measured",logits:"all"});
+  assert.notEqual(contexts.at(-1).family,donor.family);
+  assert.ok(!result.metrics.executionFeedback.guidance);
+  assert.deepEqual(result.data,createNativeLanguageModelSession(different).step(tokens,{backend:"js",logits:"all"}).data);
 });
