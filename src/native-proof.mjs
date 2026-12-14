@@ -8,10 +8,10 @@ import {nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCan
 // Symbolic verifier for pure native programs. Proof identity is distinct from
 // source identity; the execution identity of a dependency excludes its own
 // postconditions, which are checked independently and are not runtime effects.
-import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,evaluateNative,NativePreconditionError} from "./native-language.mjs";
+import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,evaluateNative,evaluateNativeFunctionBody,NativePreconditionError} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
-import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph,shareEncodedNativeExpressionGraph} from "./native-expression-graph.mjs";
+import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph,shareEncodedNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 
 function buildPlans(program,previous){
   const source=new Map(program.functions.map(f=>[f.name,f]));
@@ -25,17 +25,16 @@ function buildPlans(program,previous){
     if(!p){
       const names=new Map(fn.parameters.map(({name},i)=>[name,"$"+i]));
       names.set("result","result");
-      const normalize=e=>{
+      const roots=shareNativeExpressionRoots(mapNativeExpressionGraph([fn.body,...fn.requires,...fn.ensures],(e,args)=>{
         if(e.op==="var")return {...e,name:names.get(e.name)};
-        if(isNativeInvocation(e))return {...e,callee:deps.get(e.callee),args:e.args.map(normalize)};
-        if(e.args)return {...e,args:e.args.map(normalize)};
-        return {...e};
-      };
+        if(isNativeInvocation(e))return {...e,callee:deps.get(e.callee),args};
+        return args===undefined?e:{...e,args};
+      }));
       const execution={schema:"gs-code/native-execution-v1",
         parameters:fn.parameters.map(({type},i)=>({name:"$"+i,type})),
-        resultType:fn.resultType,requires:fn.requires.map(normalize),body:normalize(fn.body)};
+        resultType:fn.resultType,requires:roots.slice(1,1+fn.requires.length),body:roots[0]};
       const executionHash=hashObject(execution);
-      const proof={schema:"gs-code/native-obligation-v2",executionHash,ensures:fn.ensures.map(normalize)};
+      const proof={schema:"gs-code/native-obligation-v2",executionHash,ensures:roots.slice(1+fn.requires.length)};
       p={execution,executionHash,proofHash:hashObject(proof),ensures:proof.ensures,hasCalls:deps.size>0};
     }
     next.set(key,p);byName.set(name,p);
@@ -318,8 +317,21 @@ async function proveComposition(algebra,plan){
 // It is not a source language operation and cannot enter validated IR.
 // Every expression yields both its mathematical value and its definedness.
 // In particular &&, || and ?: check only the branches actually evaluated.
+const loweredScopes=Symbol("lowered expressions by binding environment");
 function lower(algebra,e,env,functions,memo){
+  // Explicit synthesis holes and goal graph lowering provide their own
+  // substitutions. Ordinary shared nodes retain both value AND safety,
+  // scoped to this exact symbolic binding environment.
   if(memo.has(e))return {value:memo.get(e),safe:null};
+  let scopes=memo.get(loweredScopes);
+  if(!scopes){scopes=new WeakMap();memo.set(loweredScopes,scopes);}
+  let nodes=scopes.get(env);
+  if(!nodes){nodes=new WeakMap();scopes.set(env,nodes);}
+  if(nodes.has(e))return nodes.get(e);
+  const result=lowerNode(algebra,e,env,functions,memo);
+  nodes.set(e,result);return result;
+}
+function lowerNode(algebra,e,env,functions,memo){
   requireNumericTheory(e.type);
   if(isNativeIteration(e))throw new NativeTheoryUndecided("Symbolic iteration theory not implemented");
   const truth=()=>algebra.constant("bool",true);
@@ -582,7 +594,7 @@ async function compareExecutionWith(algebra,old,next,functions,key){
 function observed(fn,values,functions){
   if(!fn.requires.every(e=>evaluateNative(e,values,functions)))
     return {status:"precondition"};
-  try{return {status:"ok",value:jsonValue(evaluateNative(fn.body,values,functions))};}
+  try{return {status:"ok",value:jsonValue(evaluateNativeFunctionBody(fn,values,functions))};}
   catch(error){
     if(!(error instanceof NativePreconditionError))throw error;
     return {status:"call-precondition",callee:error.callee,arguments:argsJSON(error.argumentsMap)};

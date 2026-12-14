@@ -1,10 +1,11 @@
 // Native GS Code v0: compact typed, pure expression functions.
 // The compiler emits position-independent semantic IR; int is mathematical BigInt.
 import {createHash} from "node:crypto";
-import {canonical,hashObject} from "./snapshot.mjs";
+import {canonical} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,nativeEqual,encodeNativeValue} from "./native-values.mjs";
 import {lexNative} from "./native-lexer.mjs";
+import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 
 const reserved=new Set(["fn","int","bool","text","requires","ensures","true","false","result",...Object.keys(nativePrimitives),...Object.keys(iterationPrimitives)]);
 const binary={
@@ -199,8 +200,7 @@ export function compileNative(source){
     }
     need("=");const body=expr(env,0,0,true);need(";");
     if(body.type!==resultType)fail("body type differs from result type of "+name);
-    const fn={name,parameters,resultType,requires,ensures,body};
-    functions.push({...fn,semanticHash:hashObject(fn)});
+    functions.push(canonicalFunction({name,parameters,resultType,requires,ensures,body}));
   }
   return finalizeNative(functions);
 }
@@ -350,48 +350,86 @@ function freezeTree(value){
   }
   return value;
 }
-const scopeKey=(env,allowCalls)=>JSON.stringify([allowCalls,[...env]]);
-// Cache structural validation evidence on immutable compiler-owned nodes only.
-// Each record is qualified by its variable bindings, call permissions, callee
-// signatures and subtree height. A changed enclosing context cannot reuse it.
-function registerExpression(e,key){
+// Shared structural facts are independent of the enclosing scope. A
+// cached node is usable only if every free binding and callable signature
+// is valid in the new context. This avoids per-scope copies of pure nodes.
+function registerExpression(e){
   let info=expressionInfo.get(e);
-  if(info?.scopeKey===key)return info;
-  const calls=new Map();
+  if(info)return info;
+  const calls=new Map(),variables=new Map();
   let height=0;
+  if(e.op==="var")variables.set(e.name,e.type);
   if(isNativeInvocation(e)){
     const shape=invocationSignature(e.op,e.args);
     calls.set(e.callee,{parameters:shape.parameters,resultType:shape.stepResult??e.type});
   }
   for(const child of e.args??[]){
-    const nested=registerExpression(child,key);
+    const nested=registerExpression(child);
     height=Math.max(height,nested.height+1);
     for(const [name,signature] of nested.calls)calls.set(name,signature);
+    for(const [name,type] of nested.variables)variables.set(name,type);
   }
   if(height>128)fail("expression nesting exceeds 128");
   freezeTree(e);
-  info={scopeKey:key,calls,height};
+  info={calls,variables,height};
   expressionInfo.set(e,info);return info;
 }
-function registerFunction(fn){
+// Preserve the public v0 canonical byte identity without keeping a
+// duplicate expanded function JSON string for every declaration. Each
+// immutable root owns one encoding, and function fragments refer to it.
+const expressionBytes=new WeakMap();
+function encodedExpression(e){
+  if(!expressionBytes.has(e))
+    expressionBytes.set(e,Buffer.from(JSON.stringify(canonical(e))));
+  return expressionBytes.get(e);
+}
+function functionFragments(fn){
+  const parts=['{"body":',encodedExpression(fn.body),',"ensures":['];
+  const append=expressions=>{
+    for(let i=0;i<expressions.length;i++){
+      if(i)parts.push(",");
+      parts.push(encodedExpression(expressions[i]));
+    }
+  };
+  append(fn.ensures);
+  parts.push('],"name":'+JSON.stringify(fn.name)+',"parameters":'+
+    JSON.stringify(canonical(fn.parameters))+',"requires":[');
+  append(fn.requires);
+  parts.push('],"resultType":'+JSON.stringify(fn.resultType));
+  return parts;
+}
+function canonicalFunction(fn){
+  const roots=shareNativeExpressionRoots([fn.body,...fn.requires,...fn.ensures],{occurrences:true});
+  for(const root of roots)registerExpression(root);
+  const body=roots[0],requires=roots.slice(1,1+fn.requires.length),ensures=roots.slice(1+fn.requires.length);
+  const value={...fn,body,requires,ensures};
+  const fragments=functionFragments(value),digest=createHash("sha256");
+  for(const part of fragments)digest.update(part);
+  const result={...value,semanticHash:digest.update("}").digest("hex")};
+  registerFunction(result,fragments);
+  return result;
+}
+function registerFunction(fn,fragments){
   let info=functionInfo.get(fn);
   if(info)return info;
-  const env=new Map(fn.parameters.map(({name,type})=>[name,type]));
-  const postEnv=new Map(env);postEnv.set("result",fn.resultType);
   const calls=new Map();
-  const register=(e,key)=>{
-    for(const [name,signature] of registerExpression(e,key).calls)calls.set(name,signature);
-  };
-  register(fn.body,scopeKey(env,true));
-  const pre=scopeKey(env,false),post=scopeKey(postEnv,false);
-  for(const e of fn.requires)register(e,pre);
-  for(const e of fn.ensures)register(e,post);
+  for(const e of [fn.body,...fn.requires,...fn.ensures])
+    for(const [name,signature] of registerExpression(e).calls)calls.set(name,signature);
   freezeTree(fn);
-  info={calls,json:JSON.stringify(canonical(fn))};
+  info={calls,fragments:Object.freeze([...(fragments??functionFragments(fn)),
+    ',"semanticHash":'+JSON.stringify(fn.semanticHash)+'}'])};
   functionInfo.set(fn,info);
   return info;
 }
 export function isCanonicalNativeProgram(input){return programInfo.has(input);}
+// Inspect the resident source representation and the canonical execution
+// graph separately; source paths remain independently addressable.
+export function nativeProgramGraphStats(input){
+  const program=validateNativeProgram(input);
+  const roots=program.functions.flatMap(f=>[f.body,...f.requires,...f.ensures]);
+  return {source:nativeExpressionReferenceStats(roots),
+    computation:nativeExpressionReferenceStats(shareNativeExpressionRoots(roots))};
+}
 export function nativeValidationStats(program){
   const info=programInfo.get(program);
   if(!info)fail("expected compiler-owned native program");
@@ -442,7 +480,7 @@ function finalizeNative(functions,stats={mode:"source",functionsValidated:functi
   digest.update('{"functions":[');
   for(let i=0;i<functions.length;i++){
     if(i)digest.update(",");
-    digest.update(functionInfo.get(functions[i]).json);
+    for(const part of functionInfo.get(functions[i]).fragments)digest.update(part);
   }
   digest.update('],"schema":'+JSON.stringify(schema)+'}');
   const program=Object.freeze({schema,functions:Object.freeze(functions),semanticHash:digest.digest("hex")});
@@ -464,15 +502,17 @@ function matchHash(input,output){
   if(Object.hasOwn(input,"semanticHash")&&input.semanticHash!==output.semanticHash)
     fail("native IR fingerprint mismatch");
 }
-function checkExpression(e,env,signatures,allowCalls,stats,depth=0,key=scopeKey(env,allowCalls)){
+function checkExpression(e,env,signatures,allowCalls,stats,depth=0,validated=new WeakMap()){
   if(depth>128)fail("expression nesting exceeds 128");
   if(!e||typeof e!=="object"||Array.isArray(e))fail("invalid native IR expression");
-  const cached=expressionInfo.get(e);
-  if(cached?.scopeKey===key&&depth+cached.height<=128&&matchingCalls(cached,signatures)){
-    stats.expressionSubtreesReused++;return e;
+  const known=validated.get(e)??e,cached=expressionInfo.get(known);
+  if(cached&&depth+cached.height<=128&&(allowCalls||!cached.calls.size)&&
+    [...cached.variables].every(([name,type])=>env.get(name)===type)&&
+    [...cached.calls.keys()].every(name=>!env.has(name))&&matchingCalls(cached,signatures)){
+    stats.expressionSubtreesReused++;return known;
   }
   stats.expressionsValidated++;
-  const sub=a=>checkExpression(a,env,signatures,allowCalls,stats,depth+1,key);
+  const sub=a=>checkExpression(a,env,signatures,allowCalls,stats,depth+1,validated);
   let out;
   if(e.op==="literal"){
     shape(e,["op","value"],["type"]);
@@ -501,16 +541,21 @@ function checkExpression(e,env,signatures,allowCalls,stats,depth=0,key=scopeKey(
     out=checked(e.op,e.args.map(sub));
   }
   if(Object.hasOwn(e,"type")&&e.type!==out.type)fail("native IR type annotation mismatch");
+  // Validate a raw stored shared node once. Keep invocation occurrences
+  // separate so code generation cannot inherit another path's evidence.
+  const info=registerExpression(out);
+  if(!info.calls.size)validated.set(e,out);
   return out;
 }
 // Shared typed, total expression frontend for read-only semantic projections.
 export function validateNativeExpression(expression,bindings,resultType){
   if(resultType!==undefined&&!types.has(resultType))fail("invalid expression result type");
   const stats={expressionsValidated:0,expressionSubtreesReused:0};
-  // No provenance reuse across arbitrary caller-provided binding environments.
-  const typed=checkExpression(expression,bindings,new Map(),false,stats,0,null);
+  const checked=checkExpression(expression,bindings,new Map(),false,stats);
+  const [typed]=shareNativeExpressionRoots([checked],{occurrences:true});
   if(resultType!==undefined&&typed.type!==resultType)fail("expression type differs from declared result type");
-  return freezeTree(typed);
+  registerExpression(typed);
+  return typed;
 }
 export function validateNativeProgram(input){
   if(isCanonicalNativeProgram(input))return input;
@@ -531,6 +576,7 @@ export function validateNativeProgram(input){
     signatures.set(f.name,f);
   }
   const stats={mode:"structured",functionsValidated:0,functionsReused:0,expressionsValidated:0,expressionSubtreesReused:0};
+  const validated=new WeakMap();
   const functions=input.functions.map(f=>{
     const info=functionInfo.get(f);
     if(info&&matchingCalls(info,signatures)){stats.functionsReused++;return f;}
@@ -538,13 +584,13 @@ export function validateNativeProgram(input){
     const parameters=f.parameters.map(({name,type})=>({name,type}));
     const env=new Map(parameters.map(({name,type})=>[name,type]));
     const postEnv=new Map(env);postEnv.set("result",f.resultType);
-    const requires=f.requires.map(e=>checkExpression(e,env,signatures,false,stats));
-    const ensures=f.ensures.map(e=>checkExpression(e,postEnv,signatures,false,stats));
+    const requires=f.requires.map(e=>checkExpression(e,env,signatures,false,stats,0,validated));
+    const ensures=f.ensures.map(e=>checkExpression(e,postEnv,signatures,false,stats,0,validated));
     if([...requires,...ensures].some(e=>e.type!=="bool"))fail("native contract must be bool");
-    const body=checkExpression(f.body,env,signatures,true,stats);
+    const body=checkExpression(f.body,env,signatures,true,stats,0,validated);
     if(body.type!==f.resultType)fail("body type differs from result type of "+f.name);
     const fn={name:f.name,parameters,resultType:f.resultType,requires,ensures,body};
-    const result={...fn,semanticHash:hashObject(fn)};matchHash(f,result);return result;
+    const result=canonicalFunction(fn);matchHash(f,result);return result;
   });
   const program=finalizeNative(functions,stats);matchHash(input,program);return program;
 }
@@ -554,6 +600,32 @@ export class NativePreconditionError extends Error {
     super("GS precondition failed for "+callee);
     this.callee=callee;this.argumentsMap=argumentsMap;
   }
+}
+const bodyPlans=new WeakMap();
+function sharedBody(fn){
+  if(bodyPlans.has(fn))return bodyPlans.get(fn);
+  const [root]=shareNativeExpressionRoots([fn.body]);
+  let uniqueWork=0,uniqueOperations=0;
+  const [expandedWork]=mapNativeExpressionGraph([root],(node,children)=>{
+    const operation=node.args!==undefined;
+    // Scalar dispatch is cheap; iteration and materialized text/collection
+    // work can dominate it. Weigh the eliminated work against graph
+    // bookkeeping instead of dispatching every repeated leaf via a map.
+    const weight=operation?(isNativeIteration(node)?8:
+      node.type==="text"||node.type==="ints"||node.args.some(a=>a.type==="text"||a.type==="ints")?4:1):0;
+    uniqueWork+=weight;
+    if(operation)uniqueOperations++;
+    return Math.min(Number.MAX_SAFE_INTEGER,weight+(children??[]).reduce((a,b)=>a+b,0));
+  });
+  const plan=uniqueOperations>0&&expandedWork-uniqueWork>=2*uniqueOperations?root:null;
+  bodyPlans.set(fn,plan);
+  return plan;
+}
+export function evaluateNativeFunctionBody(fn,env,functions,memo=new Map()){
+  // Only validated immutable declarations may retain an execution plan.
+  let root=bodyPlans.get(fn);
+  if(root===undefined)root=functionInfo.has(fn)?sharedBody(fn):null;
+  return root?evaluateNativeGraph([root],env,functions,memo)[0]:evaluateNative(fn.body,env,functions,memo);
 }
 export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEvaluator){
   if(e.op==="literal")return e.type==="int"?BigInt(e.value):e.value;
@@ -566,7 +638,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
       const local=new Map(fn.parameters.map(({name},i)=>[name,args[i]]));
       if(!fn.requires.every(r=>evaluateNative(r,local,functions,memo)))
         throw new NativePreconditionError(e.callee,local);
-      return evaluateNative(fn.body,local,functions,memo);
+      return evaluateNativeFunctionBody(fn,local,functions,memo);
     };
     if(isNativeIteration(e))return iterationPrimitives[e.op](invoke,...values);
     const key=JSON.stringify([e.callee,values.map(encodeNativeValue)]);
@@ -628,5 +700,5 @@ function executeNative(program,name,args){
   if(!fn)fail("unknown function "+name);
   const env=nativeArguments(fn,args);
   if(!fn.requires.every(e=>evaluateNative(e,env)))fail("precondition failed for "+name);
-  return evaluateNative(fn.body,env,functions);
+  return evaluateNativeFunctionBody(fn,env,functions);
 }

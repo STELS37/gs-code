@@ -3,6 +3,7 @@
 // language. Types and execution remain owned by the native frontend.
 import {validateNativeExpression,evaluateNative} from "./native-language.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
+import {isNativeInvocation} from "./native-values.mjs";
 
 const schema="gs-code/native-expression-dag-v1";
 const invalid=()=>{throw new Error("GS invalid native expression graph");};
@@ -11,13 +12,14 @@ const record=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&
 
 // Postorder over object identities, not over occurrences in the expanded tree.
 // The callback receives already mapped children and may return any value.
-export function mapNativeExpressionGraph(roots,visit){
+export function mapNativeExpressionGraph(roots,visit,reuse){
   const values=new Map();
   for(const root of roots){
     const stack=[[root,false]];
     while(stack.length){
       const [node,ready]=stack.pop();
       if(values.has(node))continue;
+      if(reuse?.(node)){values.set(node,node);continue;}
       if(ready){
         values.set(node,visit(node,node.args?.map(child=>values.get(child))));
         continue;
@@ -29,6 +31,49 @@ export function mapNativeExpressionGraph(roots,visit){
   }
   return roots.map(root=>values.get(root));
 }
+// Process-wide structural interning of compiler-owned typed nodes. The
+// pool is weak: program lifetime, not a global history, owns expressions.
+// Integer IDs name live child objects only; exact shallow keys avoid
+// repeatedly hashing expanded expression trees or relying on hash equality.
+const identities=new WeakMap(),invocationFree=new WeakSet(),pool=new Map();
+let serial=0;
+const reclaimed=new FinalizationRegistry(({key,ref})=>{
+  if(pool.get(key)===ref)pool.delete(key);
+});
+function intern(node,args){
+  if(identities.has(node)&&(!args||args.every((a,i)=>a===node.args[i])))return node;
+  const {args:children,...fields}=node;
+  const key=JSON.stringify(canonical({...fields,...(args===undefined?{}:{args:args.map(a=>identities.get(a))})}));
+  let value=pool.get(key)?.deref();
+  if(value)return value;
+  value=Object.freeze({...fields,...(args===undefined?{}:{args:Object.freeze(args)})});
+  identities.set(value,++serial);
+  if(!isNativeInvocation(value)&&(args??[]).every(a=>invocationFree.has(a)))invocationFree.add(value);
+  const ref=new WeakRef(value);pool.set(key,ref);reclaimed.register(value,{key,ref});
+  return value;
+}
+// Source occurrences containing calls are retained for path-local proof
+// annotations. The execution view can share even those nodes: it carries
+// no assertion about which path admits a call.
+export function shareNativeExpressionRoots(roots,{occurrences=false}={}){
+  const reuse=occurrences?node=>invocationFree.has(node):node=>identities.has(node);
+  if(roots.every(reuse))return roots;
+  return mapNativeExpressionGraph(roots,(node,args)=>{
+    if(occurrences&&(isNativeInvocation(node)||args?.some(a=>!invocationFree.has(a)))){
+      return !args||args.every((a,i)=>a===node.args[i])?node:{...node,args};
+    }
+    return intern(node,args);
+  },reuse);
+}
+export function nativeExpressionReferenceStats(roots){
+  const counts=new Map();
+  const totals=mapNativeExpressionGraph(roots,(node,args)=>{
+    counts.set(node,1);
+    return (args??[]).reduce((sum,n)=>Math.min(Number.MAX_SAFE_INTEGER,sum+n),1);
+  });
+  return {uniqueNodes:counts.size,occurrences:totals.reduce((sum,n)=>Math.min(Number.MAX_SAFE_INTEGER,sum+n),0)};
+}
+
 export function encodeNativeExpressionGraph(roots){
   const nodes=[],byKey=new Map();
   const indices=mapNativeExpressionGraph(roots,(node,args)=>{
@@ -68,8 +113,7 @@ export function shareEncodedNativeExpressionGraph(graph){
   const nodes=[];
   for(const n of graph.nodes){
     const {args,...fields}=n;
-    nodes.push(Object.freeze({...fields,...(args===undefined?{}:
-      {args:Object.freeze(args.map(id=>nodes[id]))})}));
+    nodes.push(intern(fields,args?.map(id=>nodes[id])));
   }
   return graph.roots.map(id=>nodes[id]);
 }
@@ -90,7 +134,7 @@ export function decodeNativeExpressionGraph(graph,bindings){
       const args=n.args.map(id=>nodes[id]);
       const local=new Map(args.map((a,i)=>["$"+i,a.type]));
       const validated=validateNativeExpression({...n,args:args.map((a,i)=>({op:"var",type:a.type,name:"$"+i}))},local);
-      nodes.push(Object.freeze({...validated,args:Object.freeze(args)}));
+      nodes.push(intern(validated,args));
     }else{
       if(!record(n,n.op==="literal"?["op","type","value"]:["op","type","name"])||
         !["literal","var"].includes(n.op))invalid();
@@ -103,8 +147,8 @@ export function decodeNativeExpressionGraph(graph,bindings){
 
 // Demand-driven and memoized for the current immutable binding environment.
 // The canonical evaluator still owns all operators and lazy branch semantics.
-export function evaluateNativeGraph(roots,env){
-  const values=new Map(),functions=new Map(),calls=new Map();
+export function evaluateNativeGraph(roots,env,functions=new Map(),calls=new Map()){
+  const values=new Map();
   const resolve=node=>{
     if(!values.has(node))throw new Error("GS missing evaluated graph child");
     return values.get(node);

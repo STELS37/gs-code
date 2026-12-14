@@ -2,6 +2,7 @@
 // A revision root is independent of the physical storage format.
 import {hashObject} from "./snapshot.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
+import {shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 
 export const isNativeObjectHash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const isHash=isNativeObjectHash;
@@ -21,9 +22,13 @@ export function encodeProgramObjects(input,storeObject,prior=new Map()){
     const refs=new Map();
     let reusedFunctions=0;
     const state={seen:new Set(),inserted:0,reused:0};
+    const expressions=new WeakMap();
+    let expressionReferenceHits=0,expressionObjectsHashed=0;
     const expression=e=>{
+      if(expressions.has(e)){expressionReferenceHits++;return expressions.get(e);}
       const {args,...fields}=e;
-      return put({kind:"expression",...fields,...(args?{children:args.map(expression)}:{})},state);
+      const hash=put({kind:"expression",...fields,...(args?{children:args.map(expression)}:{})},state);
+      expressions.set(e,hash);expressionObjectsHashed++;return hash;
     };
     const functions=program.functions.map(f=>{
       let ref=prior.get(f.semanticHash);
@@ -32,8 +37,10 @@ export function encodeProgramObjects(input,storeObject,prior=new Map()){
         if(!state.seen.has(ref)){state.seen.add(ref);state.reused++;}
       }else{
         const {body,requires,ensures,...fields}=f;
-        ref=put({kind:"function",...fields,body:expression(body),
-          requires:requires.map(expression),ensures:ensures.map(expression)},state);
+        const roots=shareNativeExpressionRoots([body,...requires,...ensures]);
+        ref=put({kind:"function",...fields,body:expression(roots[0]),
+          requires:roots.slice(1,1+requires.length).map(expression),
+          ensures:roots.slice(1+requires.length).map(expression)},state);
       }
       refs.set(f.semanticHash,ref);
       return ref;
@@ -52,7 +59,8 @@ export function encodeProgramObjects(input,storeObject,prior=new Map()){
       functionCount:functions.length,functionsRoot:layer[0]},state);
     programFunctions.set(program,new Map(program.functions.map((f,i)=>[functions[i],f])));
     return {saved:{root,inserted:state.inserted,reused:state.reused,reusedFunctions,
-      serializedFunctions:program.functions.length-reusedFunctions,objectsVisited:state.seen.size},refs};
+      serializedFunctions:program.functions.length-reusedFunctions,objectsVisited:state.seen.size,
+      expressionReferenceHits,expressionObjectsHashed},refs};
 }
 
 export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
@@ -70,10 +78,22 @@ export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
       if(value.kind!==kind)throw new Error("Native object kind mismatch");
       return value;
     };
+    const expressions=new Map(),visiting=new Set();
     const expression=(hash,depth=0)=>{
       if(depth>128)throw new Error("Native stored expression nesting exceeds 128");
+      if(expressions.has(hash)){
+        const entry=expressions.get(hash);
+        if(depth+entry.height>128)throw new Error("Native stored expression nesting exceeds 128");
+        return entry;
+      }
+      if(visiting.has(hash))throw new Error("Native stored expression cycle");
+      visiting.add(hash);
       const {kind,children,...fields}=get(hash,"expression");
-      return {...fields,...(children===undefined?{}:{args:children.map(h=>expression(h,depth+1))})};
+      if(children!==undefined&&!Array.isArray(children))throw new Error("Invalid native stored expression children");
+      const args=children?.map(h=>expression(h,depth+1));
+      const height=args?.reduce((n,a)=>Math.max(n,a.height+1),0)??0;
+      const value={...fields,...(args===undefined?{}:{args:args.map(a=>a.value)})};
+      const entry={height,value};expressions.set(hash,entry);visiting.delete(hash);return entry;
     };
     const {kind,functions,functionsRoot,functionCount,...fields}=get(row.root,"program");
     // Also understand the previous flat root representation.
@@ -94,7 +114,7 @@ export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
       const old=reusable?.get(hash);
       if(old)return old;
       const {kind,body,requires,ensures,...f}=get(hash,"function");
-      return {...f,body:expression(body),requires:requires.map(h=>expression(h)),ensures:ensures.map(h=>expression(h))};
+      return {...f,body:expression(body).value,requires:requires.map(h=>expression(h).value),ensures:ensures.map(h=>expression(h).value)};
     })});
     if(program.semanticHash!==row.semanticHash)throw new Error("Native revision fingerprint mismatch");
     programFunctions.set(program,new Map(program.functions.map((f,i)=>[refs[i],f])));
