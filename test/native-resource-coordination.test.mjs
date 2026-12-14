@@ -172,7 +172,7 @@ test("arithmetic trials share memory and CPU admission, reuse evidence before ad
     const reused=await store.tuneArithmetic(opts);
     assert.equal(reused.reused,true);assert.equal(reused.record.id,measured.record.id);
   }finally{pinnedAgain.release();}
-  assert.equal(store.find({kind:"timing"}).total,1);
+  assert.equal(store.find({kind:"timing",timingType:"arithmetic"}).total,1);
   // A favorable timing lead can still be unprofitable once evicting
   // resident evidence is priced. This test uses deterministic receipt
   // summaries, not fabricated benchmark measurements.

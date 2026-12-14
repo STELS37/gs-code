@@ -26,7 +26,8 @@ test("the same locally evaluated proof has one cost observation and zero durable
   assert.equal(measured.economics.mode,"evaluated");
   assert.ok(measured.economics.wallNs>0);
   assert.ok(measured.economics.evidenceBytes>0);
-  const count=()=>peer.find({kind:"timing",experiment}).total;
+  const count=()=>peer.find({kind:"timing",timingType:"verification",experiment}).total;
+  assert.equal(peer.find({timingType:"verification"}).items[0].timingType,"verification");
   assert.equal(count(),1);
   const reused=await peer.verify(experiment);
   assert.equal(reused.reused,true);
@@ -120,7 +121,10 @@ test("unrelated runtime edits preserve persisted evidence across processes; proo
   const changed=run();
   assert.notEqual(changed.scope.identity,first.scope.identity);
   assert.notEqual(changed.record,first.record);assert.equal(changed.reused,false);
-  assert.equal(changed.scope.parsed,1);
+  // The shipped acceleration index may be older than the checkout.
+  // Exactly one additional dependency must be parsed after the proof edit.
+  assert.equal(unrelated.scope.parsed,first.scope.parsed);
+  assert.equal(changed.scope.parsed,unrelated.scope.parsed+1);
   assert.equal(changed.plan.measuredCandidates[0].basis,"historical-evaluator");
   assert.ok(changed.plan.selected.length);
   t.diagnostic(JSON.stringify({scopeFiles:first.scope.files.length,reparsedAfterProofChange:changed.scope.parsed,

@@ -146,7 +146,7 @@ test("real timing receipts guide new computations without selecting code until l
     assert.notEqual(high.record.body.computation,a.record.body.computation);
     const reused=await reopened.tuneArithmetic({...opts,program:target,expectedCalls:0});
     assert.equal(reused.reused,true);assert.equal(reused.record.id,high.record.id);
-    assert.equal(reopened.find({kind:"timing"}).total,3);
+    assert.equal(reopened.find({kind:"timing",timingType:"arithmetic"}).total,3);
   }
   const final=compileNativeModule(target,{...options,arithmeticFeedback:reopened.arithmeticFeedback()});
   const fn=(await import("data:text/javascript,"+encodeURIComponent(final.source))).nativeFunctions.f;
@@ -197,7 +197,7 @@ test("CLI and MCP expose a nonmutating forecast and optional amortized admission
     "--arithmetic-profile",costFile,"--tune","f","--timing-plan","--expected-calls","0"],{encoding:"utf8"});
   assert.equal(result.status,0,result.stderr);
   assert.equal(JSON.parse(result.stdout).timing.status,"forecast");
-  assert.equal(store.find({kind:"timing"}).total,0);
+  assert.equal(store.find({kind:"timing",timingType:"arithmetic"}).total,0);
   const portfolio=spawnSync(process.execPath,[cli,"native-optimization",source,"--evolution-store",storePath,
     "--arithmetic-profile",costFile,"--tune-workload",workloadFile,"--timing-budget-ms","0","--timing-plan"],{encoding:"utf8"});
   assert.equal(portfolio.status,0,portfolio.stderr);
@@ -211,12 +211,12 @@ test("CLI and MCP expose a nonmutating forecast and optional amortized admission
     assert.notEqual(first.isError,true,JSON.stringify(first));assert.equal(first.structuredContent.timing.status,"forecast");
     const next=await client.callTool({name:"gs_native_export",arguments:{expectedRevision:0,format:"optimization",function:"f",tune:true,expectedCalls:0}});
     assert.notEqual(next.isError,true,JSON.stringify(next));assert.equal(next.structuredContent.timing.status,"deferred");
-    assert.equal(next.structuredContent.revision,0);assert.equal(store.find({kind:"timing"}).total,0);
+    assert.equal(next.structuredContent.revision,0);assert.equal(store.find({kind:"timing",timingType:"arithmetic"}).total,0);
     const portfolio=await client.callTool({name:"gs_native_export",arguments:{expectedRevision:0,format:"optimization",tune:true,
       timingWorkload:[{function:"f",expectedCalls:1e6}],timingBudgetMs:0,timingPlanOnly:true}});
     assert.notEqual(portfolio.isError,true,JSON.stringify(portfolio));
     assert.equal(portfolio.structuredContent.timing.schema,"gs-code/arithmetic-tuning-portfolio-v1");
     assert.equal(portfolio.structuredContent.revision,0);
-    assert.equal(store.find({kind:"timing"}).total,0);
+    assert.equal(store.find({kind:"timing",timingType:"arithmetic"}).total,0);
   }finally{await client.close();}
 });

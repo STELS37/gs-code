@@ -66,7 +66,11 @@ test("whole-body measurements are durable, independently checked and reusable ac
     rewrites:options.rewrites,samples:128,repeats:11});
   assert.equal(measured.status,"measured");assert.equal(measured.reused,false);
   assert.equal(measured.record.kind,"timing");assert.equal(measured.record.body.measurements.length,2);
-  assert.equal(store.find({kind:"timing"}).total,1);
+  assert.equal(store.find({kind:"timing",timingType:"arithmetic"}).total,1);
+  assert.equal(store.find({timingType:"verification"}).total,1);
+  assert.equal(store.find({kind:"timing"}).total,2);
+  assert.equal(store.find({timingType:"machine"}).total,0);
+  assert.equal(store.find({timingType:"arithmetic"}).items[0].timingType,"arithmetic");
   const previous=store.arithmeticFeedback();
   assert.equal(previous,store.arithmeticFeedback());
   const reopened=openEvolutionStore(root),r=graph(renamed),revision=reopened.find({limit:0}).revision;
@@ -149,7 +153,7 @@ test("CLI and MCP tuning share the existing local journal and preserve program r
     assert.notEqual(normal.isError,true,JSON.stringify(normal));
     const fn=(await load(normal.structuredContent.source)).nativeFunctions.diff;
     assert.equal(fn(100n,10n),9900n);
-    const list=await client.callTool({name:"gs_evolution_find",arguments:{kind:"timing",limit:1}});
+    const list=await client.callTool({name:"gs_evolution_find",arguments:{kind:"timing",timingType:"arithmetic",limit:1}});
     assert.notEqual(list.isError,true,JSON.stringify(list));assert.equal(list.structuredContent.total,1);
   }finally{await client.close();}
 });

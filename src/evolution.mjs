@@ -143,9 +143,12 @@ function summary({id,kind,body}){
   if(kind==="observation")return {id,kind,proposal:body.proposal,experiment:body.experiment,
     contributor:body.contributor,outcome:body.outcome,metricCount:body.metrics.length,reproducible:body.reproduction!==undefined,
     ...(body.metrics.length&&(body.reproduction||body.measurementScope)?{measurement:observationMeasurement(body)}:{})};
-  if(kind==="timing"&&body.schema==="gs-code/machine-timing-v1"){
-    const {artifact,...receipt}=body;
-    return {id,kind,...receipt,bytes:artifact.bytes};
+  if(kind==="timing"){
+    if(body.schema==="gs-code/machine-timing-v1"){
+      const {artifact,...receipt}=body;
+      return {id,kind,timingType:"machine",...receipt,bytes:artifact.bytes};
+    }
+    return {id,kind,timingType:body.schema===verificationTimingSchema?"verification":"arithmetic",...body};
   }
   return {id,kind,...body};
 }
@@ -427,10 +430,15 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     }
     fail("concurrent writes require retry");
   }
-  function list({kind,area:filterArea,proposal:proposalId,experiment:experimentId,query,includeInactive=false,offset=0,limit=32}={}){
+  function list({kind,timingType,area:filterArea,proposal:proposalId,experiment:experimentId,query,includeInactive=false,offset=0,limit=32}={}){
     z.boolean().parse(includeInactive);
     z.number().int().nonnegative().parse(offset);z.number().int().nonnegative().parse(limit);
     if(kind!==undefined)z.enum(kinds).parse(kind);
+    if(timingType!==undefined){
+      z.enum(["arithmetic","machine","verification"]).parse(timingType);
+      if(kind!==undefined&&kind!=="timing")fail("timingType requires timing records");
+      kind="timing";
+    }
     if(filterArea!==undefined)area.parse(filterArea);
     if(proposalId!==undefined)id.parse(proposalId);
     if(experimentId!==undefined)id.parse(experimentId);
@@ -444,7 +452,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     for(const key of kind?byKind.get(kind):index.keys()){
       const s=index.get(key).summary;
       if(!includeInactive&&kind!=="review"&&!activeSummary(s))continue;
-      if(filterArea!==undefined&&s.area!==filterArea||experimentId&&s.id!==experimentId&&s.experiment!==experimentId||
+      if(timingType!==undefined&&s.timingType!==timingType||filterArea!==undefined&&s.area!==filterArea||experimentId&&s.id!==experimentId&&s.experiment!==experimentId||
         proposalId&&s.id!==proposalId&&s.proposal!==proposalId&&!linked.has(s.id)&&!linked.has(s.experiment)||
         query!==undefined&&!JSON.stringify(s).toLowerCase().includes(query.toLowerCase()))continue;
       if(total++>=offset&&items.length<limit){
