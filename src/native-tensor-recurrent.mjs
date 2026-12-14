@@ -15,14 +15,14 @@ const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 const sigmoid=x=>f(1/f(1+f(Math.exp(-x))));
 const silu=x=>f(x/f(1+f(Math.exp(-x))));
 const softplus=x=>x>20?x:f(Math.log(f(1+f(Math.exp(x)))));
-function configuration({hiddenSize,keyHeads,valueHeads,headWidth,convKernel=4,epsilon=1e-6}={}){
-  if(![hiddenSize,keyHeads,valueHeads,headWidth,convKernel].every(positive)||valueHeads%keyHeads||
+function configuration({hiddenSize,keyHeads,valueHeads,headWidth,convKernel=4,epsilon=1e-6,variant="gdn-contiguous-v1"}={}){
+  if(![hiddenSize,keyHeads,valueHeads,headWidth,convKernel].every(positive)||valueHeads%keyHeads||!['gdn-contiguous-v1','ik-grouped-v1'].includes(variant)||
     !(typeof epsilon==="number"&&f(epsilon)>0&&Number.isFinite(f(epsilon))))fail("invalid recurrent dimensions");
   const keySize=keyHeads*headWidth,valueSize=valueHeads*headWidth,convWidth=2*keySize+valueSize,
     stateSize=valueHeads*headWidth*headWidth,historySize=(convKernel-1)*convWidth,projectionSize=convWidth+valueSize;
   if(![keySize,valueSize,convWidth,stateSize,historySize,projectionSize,hiddenSize*projectionSize,hiddenSize*2*valueHeads,convKernel*convWidth,
     hiddenSize*valueSize,stateSize+historySize].every(n=>Number.isSafeInteger(n*4)))fail("recurrent dimensions overflow");
-  return Object.freeze({hiddenSize,keyHeads,valueHeads,headWidth,convKernel,epsilon:f(epsilon),keySize,valueSize,convWidth,stateSize,historySize,projectionSize});
+  return Object.freeze({hiddenSize,keyHeads,valueHeads,headWidth,convKernel,variant,epsilon:f(epsilon),keySize,valueSize,convWidth,stateSize,historySize,projectionSize});
 }
 export function nativeTensorRecurrentParameterShapes(config){
   const c=configuration(config),h=c.hiddenSize;
@@ -31,7 +31,7 @@ export function nativeTensorRecurrentParameterShapes(config){
 }
 export function compileNativeTensorRecurrent(config){
   const c=configuration(config),parameterShapes=nativeTensorRecurrentParameterShapes(c),
-    numericPolicy="ordered-f32-grouped-qkvz-l2-delta-clamped-sigmoid-v1",
+    numericPolicy=c.variant==="gdn-contiguous-v1"?"ordered-f32-contiguous-qkvz-modulo-head-gdn-sigmoid-v1":"ordered-f32-grouped-qkvz-l2-delta-clamped-sigmoid-v1",
     semanticHash=hashObject({schema,config:c,numericPolicy});
   const model=Object.freeze({schema,semanticHash,config:c,parameterShapes,numericPolicy,
     stateBytes:(c.stateSize+c.historySize)*4});
@@ -97,6 +97,27 @@ export function orderedNativeDeltaHead(q,k,v,prior,next,out,coeff){
     for(let row=0;row<d;row++)next[col*d+row]=Math.max(-1e6,Math.min(1e6,f(f(decay*prior[col*d+row])+f(vk[row]*kc))));
   }
 }
+// Canonical gated delta: decay, retrieve, correct, then read updated
+// state. State is key-major so vector lanes are independent value elements.
+export function orderedNativeGDNHead(q,k,v,prior,next,out,coeff){
+  const d=q.length,beta=coeff[0],decay=coeff[1],scale=coeff[4],delta=new Float32Array(d);
+  for(let col=0;col<d;col++)for(let row=0;row<d;row++){
+    const i=col*d+row,s=f(prior[i]*decay);
+    next[i]=s;delta[row]=f(delta[row]+f(s*k[col]));
+  }
+  for(let row=0;row<d;row++)delta[row]=f(f(v[row]-delta[row])*beta);
+  out.fill(0);
+  for(let col=0;col<d;col++)for(let row=0;row<d;row++){
+    const i=col*d+row,s=f(next[i]+f(k[col]*delta[row]));next[i]=s;
+    out[row]=f(out[row]+f(s*q[col]));
+  }
+  for(let row=0;row<d;row++)out[row]=f(out[row]*scale);
+}
+function gdnL2(row,eps){
+  let sum=0;for(const x of row)sum=f(sum+f(x*x));
+  const n=row.length,den=f(Math.sqrt(f(f(sum/n)+f(eps/n)))),scale=f(1/f(Math.sqrt(n)));
+  for(let i=0;i<n;i++)row[i]=f(f(row[i]/den)*scale);
+}
 function l2(row,eps){
   let sum=0;
   // GGML's scalar L2 norm accumulates rounded products in a wider sum.
@@ -119,12 +140,16 @@ function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
   const history=prior.history.slice(),matrix=new Float32Array(c.stateSize),raw=new Float32Array(c.convWidth),activated=new Float32Array(c.convWidth),
     z=new Float32Array(m*c.valueSize),result=new Float32Array(m*c.valueSize),coeff=new Float32Array(6);
   const hardware=createTensorBackend(backend==="wasm-simd"?"js":backend);
-  const scale=f(1/f(Math.sqrt(d))),hist=c.convKernel-1,groupWidth=2*d+2*ratio*d;
+  const scale=f(1/f(Math.sqrt(d))),hist=c.convKernel-1,groupWidth=2*d+2*ratio*d,canonical=c.variant==="gdn-contiguous-v1";
   let state=prior.matrix;
   for(let i=0;i<m;i++){
-    // Decode grouped Q/K/V/Z projections into the conventional contiguous
-    // causal convolution channels. Z bypasses the convolution.
-    for(let g=0;g<G;g++){
+    // Official GGUF merges contiguous projections [Q|K|V|Z], not
+    // per-key-group interleaving. Preserve the old IK layout only as an
+    // explicit distinct semantic variant.
+    if(canonical){
+      const base=i*c.projectionSize;raw.set(mixed.subarray(base,base+c.convWidth));
+      z.set(mixed.subarray(base+c.convWidth,base+c.projectionSize),i*c.valueSize);
+    }else for(let g=0;g<G;g++){
       const base=i*c.projectionSize+g*groupWidth,vd=ratio*d;
       raw.set(mixed.subarray(base,base+d),g*d);
       raw.set(mixed.subarray(base+d,base+2*d),c.keySize+g*d);
@@ -141,19 +166,22 @@ function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
     // each value head. Compute them once for all dependent head updates.
     for(let g=0;g<G;g++){
       const q=activated.subarray(g*d,(g+1)*d),k=activated.subarray(c.keySize+g*d,c.keySize+(g+1)*d);
-      l2(q,c.epsilon);l2(k,c.epsilon);
-      const qInv=secondNorm(q),kInv=secondNorm(k),b=i*2*H+g*2*ratio;
+      const normalize=canonical?gdnL2:l2;normalize(q,c.epsilon);normalize(k,c.epsilon);
+      const qInv=canonical?1:secondNorm(q),kInv=canonical?1:secondNorm(k),b=i*2*H+g*2*ratio;
       let score=0;
-      for(let j=0;j<d;j++)score=f(score+f(f(k[j]*kInv)*f(f(q[j]*qInv)*scale)));
+      if(!canonical)for(let j=0;j<d;j++)score=f(score+f(f(k[j]*kInv)*f(f(q[j]*qInv)*scale)));
       coeff[2]=qInv;coeff[3]=kInv;coeff[4]=scale;coeff[5]=score;
       for(let r=0;r<ratio;r++){
-        const head=g*ratio+r,v=activated.subarray(2*c.keySize+head*d,2*c.keySize+(head+1)*d),
-          beta=sigmoid(ba[b+r]),gate=f(softplus(f(ba[b+ratio+r]+small.dt[head]))*small.a[head]),
-          decay=f(Math.exp(Math.min(gate,50)));
+        const head=canonical?g+r*G:g*ratio+r,v=activated.subarray(2*c.keySize+head*d,2*c.keySize+(head+1)*d),
+          beta=sigmoid(ba[canonical?i*2*H+head:b+r]),
+          alpha=f(ba[canonical?i*2*H+H+head:b+ratio+r]+small.dt[head]),
+          gate=f((canonical?(alpha>20?alpha:f(Math.log1p(f(Math.exp(alpha))))):softplus(alpha))*small.a[head]),
+          decay=f(Math.exp(canonical?gate:Math.min(gate,50)));
         coeff[0]=beta;coeff[1]=decay;
         const start=head*d*d,old=state.subarray(start,start+d*d),next=matrix.subarray(start,start+d*d),
           out=result.subarray(i*c.valueSize+head*d,i*c.valueSize+(head+1)*d);
-        if(!hardware.deltaHead?.(q,k,v,old,next,out,coeff))orderedNativeDeltaHead(q,k,v,old,next,out,coeff);
+        if(!hardware.deltaHead?.(q,k,v,old,next,out,coeff,canonical?1:0))
+          (canonical?orderedNativeGDNHead:orderedNativeDeltaHead)(q,k,v,old,next,out,coeff);
       }
     }
     state=matrix;

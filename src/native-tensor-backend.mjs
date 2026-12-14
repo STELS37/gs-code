@@ -96,10 +96,11 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
       if(mode==="js")return false;
       addon.scores(q,k,row,d,n,count,scale,modes[mode]);return true;
     },
-    deltaHead(q,k,v,prior,next,out,coeff){
+    deltaHead(q,k,v,prior,next,out,coeff,variant=0){
+      if(variant!==0&&variant!==1)throw new Error("GS invalid delta policy");
       const d=q.length,mode=choose(2*d*d,d);use(mode);
       if(mode==="js")return false;
-      addon.deltaHead(q,k,v,prior,next,out,coeff,modes[mode]);return true;
+      addon.deltaHead(q,k,v,prior,next,out,coeff,modes[mode],variant);return true;
     },
     packedMatmul(a,data,scales,out,m,k,n,format,group){
       const formats=["fp16","bf16","int8","int4","ggml-f32","ggml-f16","ggml-q8_0","ggml-q4_k","ggml-iq4_nl","ggml-bf16"],index=formats.indexOf(format);

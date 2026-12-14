@@ -4,6 +4,7 @@ import {compileNativeTensorHyperconnection,runNativeTensorHyperconnection,combin
 import {compileNativeTensorPLE,createNativeTensorPLESession,describeNativeTensorPLESessions} from "./native-tensor-ple.mjs";
 import {readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {compileNativeTensor,prepareNativeTensorExecution} from "./native-tensor.mjs";
 const fail=m=>{throw new Error("GS Qwen4 wide: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -35,6 +36,34 @@ export function bindNativeGGUFQwen4Wide(source,cache){
   const tokenTable=descriptors.get("token_embd.weight"),vocabSize=tokenTable?.dimensions[1];
   if(!positive(vocabSize))fail("invalid vocabulary");
   check("token_embd.weight",[h,vocabSize]);
+  const classifier=check(descriptors.has("output.weight")?"output.weight":"token_embd.weight",[h,vocabSize]),headGraphs=new Map();
+  // Output vocabulary columns are independently computable. Select a
+  // bounded tile from the shared cache rather than materializing a second
+  // dense classifier. The original column order and dot contract remain.
+  function projectLogits(hidden,{backend="auto",tileColumns=8192}={}){
+    source.assertUnchanged();
+    if(!classifier)fail("missing output classifier");
+    if(!(hidden instanceof Float32Array)||!positive(hidden.length/h)||!positive(tileColumns))fail("invalid classifier input");
+    const m=hidden.length/h,logits=new Float32Array(m*vocabSize),before=cache.describe();
+    let tiles=0,packedCalls=0,parameterCopyBytes=0,materialized=0;
+    for(let j=0;j<vocabSize;){
+      const count=Math.min(tileColumns,vocabSize-j),key=m+":"+count;
+      let graph=headGraphs.get(key);
+      if(!graph){
+        graph=compileNativeTensor("input x:f32("+m+","+h+");input w:f32("+h+","+count+");output logits=matmul(x,w);");
+        headGraphs.set(key,graph);if(headGraphs.size>6)headGraphs.delete(headGraphs.keys().next().value);
+      }
+      const w=cache.get(classifier.name,{columns:[j,count]}),
+        result=prepareNativeTensorExecution(graph,{w},{backend}).run({x:hidden}),data=result.outputs.logits.data;
+      for(let i=0;i<m;i++)logits.set(data.subarray(i*count,(i+1)*count),i*vocabSize+j);
+      packedCalls+=result.metrics.packedWeights?.matmulCalls??0;parameterCopyBytes+=result.metrics.residentParameters?.parameterCopyBytes??0;
+      materialized+=result.metrics.packedWeights?.materializedInputs??0;tiles++;j+=count;
+    }
+    source.assertUnchanged();
+    if(!logits.every(Number.isFinite))fail("nonfinite logits");
+    return {data:logits,shape:[m,vocabSize],metrics:{tiles,tileColumns,classifierBytes:classifier.bytes,
+      packedMatmulCalls:packedCalls,parameterCopyBytes,materializedPackedInputs:materialized,readBytes:cache.describe().readBytes-before.readBytes}};
+  }
   const pleLayers=get("ple.layers")??[];
   if(!Array.isArray(pleLayers)||new Set(pleLayers).size!==pleLayers.length||
     pleLayers.some(l=>!Number.isSafeInteger(l)||l<0||l>=layerCount))fail("invalid PLE layers");
@@ -90,9 +119,10 @@ export function bindNativeGGUFQwen4Wide(source,cache){
     });pleSessions.set(api,{layer,session});return api;
   }
   return Object.freeze({
-    describe:()=>({hiddenSize:h,streams,rank,width,vocabSize,mixerCount:2*layerCount+1,mixerParameterBytes,
+    describe:()=>({hiddenSize:h,streams,rank,width,vocabSize,mixerCount:2*layerCount+1,mixerParameterBytes,classifierBytes:classifier?.bytes??null,
       ple:ple?{layers:[...pleLayers],config:ple.config,tableBytes:table.bytes,parameterBytes:pleParameterBytes,
         stateBytes:ple.stateBytes*pleLayers.length}:null}),
+    projectLogits,
     embed(tokens){
       source.assertUnchanged();tokenIds(tokens);
       const data=new Float32Array(tokens.length*width),memo=new Map();

@@ -129,21 +129,28 @@ export function greedyNativeLanguageToken(logits){
   }
   return best;
 }
-export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution="prepared",stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
-  const c=model.config,ids=tokensOf(model,prompt),session=createNativeLanguageModelSession(model);
+// Generation is independent of the architecture that implements step().
+export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={}}={}){
+  const ids=tokensOf({config:c},prompt);
   if(!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid generation configuration");
-  const started=performance.now(),options={backend,attentionBackend,execution},prefill=session.step(ids,options),prefillMs=performance.now()-started;
-  let result=prefill,reason="limit",decodeSteps=0,projected=1,decodeParameterCopyBytes=0;const generated=[],stops=new Set(stopTokens),begin=performance.now();
+  const started=performance.now(),prefill=session.step(ids,stepOptions),prefillMs=performance.now()-started;
+  let result=prefill,reason="limit",decodeSteps=0,projected=1,decodeParameterCopyBytes=0,decodeReadBytes=0;const generated=[],stops=new Set(stopTokens),begin=performance.now();
   const budget=Math.min(maxNewTokens,c.maxSequenceLength-ids.length);
   for(let i=0;i<budget;i++){
     const next=greedyNativeLanguageToken(result.data);if(stops.has(next)){reason="stop-token";break;}
     generated.push(next);
-    if(i+1<budget){result=session.step([next],options);decodeParameterCopyBytes+=result.metrics.parameterCopyBytes;decodeSteps++;projected++;}
+    if(i+1<budget){result=session.step([next],stepOptions);decodeParameterCopyBytes+=result.metrics.parameterCopyBytes??0;decodeReadBytes+=result.metrics.placement?.readBytes??0;decodeSteps++;projected++;}
   }
   if(reason==="limit"&&budget<maxNewTokens)reason="sequence-capacity";
-  return {schema:"gs-code/native-language-generation-v1",modelIdentity:model.identity,promptTokens:[...ids],generatedTokens:generated,reason,
-    metrics:{execution,prefillMs,decodeMs:performance.now()-begin,prefillTokens:ids.length,decodeSteps,logitRows:projected,parameterBytes:model.parameterBytes,
-      prefillParameterCopyBytes:prefill.metrics.parameterCopyBytes,decodeParameterCopyBytes,
+  return {promptTokens:[...ids],generatedTokens:generated,reason,
+    metrics:{prefillMs,decodeMs:performance.now()-begin,prefillTokens:ids.length,decodeSteps,logitRows:projected,
+      ...(prefill.metrics.parameterCopyBytes===undefined?{}:{prefillParameterCopyBytes:prefill.metrics.parameterCopyBytes,decodeParameterCopyBytes}),
+      ...(prefill.metrics.placement?{prefillReadBytes:prefill.metrics.placement.readBytes,decodeReadBytes}:{}),
       parameterUploadBytes:prefill.metrics.parameterUploadBytes??0,...(result.metrics.residency?{residency:result.metrics.residency}:{})}};
+}
+export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution="prepared",stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
+  const generated=generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,prompt,{maxNewTokens,stopTokens,stepOptions:{backend,attentionBackend,execution}});
+  return {schema:"gs-code/native-language-generation-v1",modelIdentity:model.identity,...generated,
+    metrics:{execution,...generated.metrics,parameterBytes:model.parameterBytes}};
 }

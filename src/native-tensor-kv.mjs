@@ -89,6 +89,16 @@ function makeCache(config,pages=[],length=0){
       return snapshot(s);
     },
     attend:(queries,options)=>attend(s,queries,options),
+    exportState(){
+      const c=s.config,keys=new Float32Array(s.length*c.kvHeads*c.keyWidth),values=new Float32Array(s.length*c.kvHeads*c.valueWidth);
+      for(let t=0;t<s.length;t++)for(let h=0;h<c.kvHeads;h++){
+        const page=s.pages[Math.floor(t/c.pageTokens)],slot=t%c.pageTokens,
+          k=(h*c.pageTokens+slot)*c.keyWidth,v=(h*c.pageTokens+slot)*c.valueWidth;
+        keys.set(page.keys.subarray(k,k+c.keyWidth),(t*c.kvHeads+h)*c.keyWidth);
+        values.set(page.values.subarray(v,v+c.valueWidth),(t*c.kvHeads+h)*c.valueWidth);
+      }
+      return {...snapshot(s),keys,values};
+    },
     step(keys,values,queries,{expectedRevision,...options}={}){
       checkRevision(s,expectedRevision);
       // Publish the new length and result together. Failed queries cannot
@@ -116,7 +126,24 @@ export function describeNativeTensorKVCaches(caches){
   return {caches:caches.length,uniquePages:pages.size,logicalBytes,reservedBytes,unsharedReservedBytes,
     sharedSavingsBytes:unsharedReservedBytes-reservedBytes};
 }
-function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,backend="auto",expectedRevision,maskMode="dense"}={}){
+// A range is [first inclusive, end exclusive]. Selection describes the
+// actual mathematical domain, not a dense mask with zero-valued products.
+// Split only at page boundaries, keeping the same chronological reduction.
+function selectedRanges(ranges,active,pageTokens){
+  if(!Array.isArray(ranges)||!ranges.length)fail("invalid selected ranges");
+  let previous=0,count=0;const runs=[];
+  for(const range of ranges){
+    if(!Array.isArray(range)||range.length!==2||!range.every(Number.isSafeInteger)||
+      range[0]<previous||range[1]<=range[0]||range[1]>active)fail("invalid or noncausal selected range");
+    previous=range[1];
+    for(let pos=range[0];pos<range[1];){
+      const page=Math.floor(pos/pageTokens),slot=pos%pageTokens,take=Math.min(range[1]-pos,pageTokens-slot);
+      runs.push({page,slot,take,offset:count});count+=take;pos+=take;
+    }
+  }
+  return {runs,count};
+}
+function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,backend="auto",expectedRevision,maskMode="dense",selection}={}){
   checkRevision(s,expectedRevision);
   const c=s.config,d=c.keyWidth,dv=c.valueWidth,n=s.length;
   if(!n)fail("empty cache");
@@ -133,18 +160,37 @@ function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,
   if(backend==="wasm-simd")fail("resident WASM page placement is not implemented");
   const hardware=createTensorBackend(backend);
   const q=queries instanceof Float32Array?queries:Float32Array.from(queries,decodeTensorNumber);
-  const row=new Float32Array(n),out=new Float32Array(m*queryHeads*dv),group=queryHeads/c.kvHeads;
-  let scoreProducts=0,valueProducts=0,scorePageCalls=0;
+  if(selection!==undefined&&(!Array.isArray(selection)||selection.length!==m||maskMode!=="prefix"))fail("selection requires one range list per query and prefix semantics");
+  const activeFor=i=>causal?Math.max(0,Math.min(n,i+offset+1)):n;
+  const selected=selection?.map((ranges,i)=>selectedRanges(ranges,activeFor(i),c.pageTokens));
+  const row=new Float32Array(selected?selected.reduce((max,r)=>Math.max(max,r.count),0):n),out=new Float32Array(m*queryHeads*dv),group=queryHeads/c.kvHeads;
+  let scoreProducts=0,valueProducts=0,scorePageCalls=0,selectedTokens=0;
   for(let i=0;i<m;i++){
-    const active=causal?Math.max(0,Math.min(n,i+offset+1)):n;
+    const active=activeFor(i);
     // Prefix semantics evaluates the actual causal domain, not a dense
     // matrix with zero weights multiplied by future non-finite values.
     // Keep the original dense-mask contract as the default for graph parity.
-    const visible=maskMode==="prefix"?active:n;
+    const visible=selected?selected[i].count:maskMode==="prefix"?active:n;
+    selectedTokens+=selected?visible:active;
     for(let h=0;h<queryHeads;h++){
       const kh=Math.floor(h/group),query=q.subarray((i*queryHeads+h)*d,(i*queryHeads+h+1)*d);
       const dest=out.subarray((i*queryHeads+h)*dv,(i*queryHeads+h+1)*dv);
       if(!visible){dest.fill(NaN);continue;}
+      if(selected){
+        const {runs}=selected[i];
+        for(const run of runs){
+          const {page,slot,take,offset:at}=run,base=(kh*c.pageTokens+slot)*d,key=s.pages[page].keys.subarray(base,base+take*d),scores=row.subarray(at,at+take);
+          if(!hardware.scores(query,key,scores,d,take,take,scale))orderedTensorScores(query,key,scores,d,take,take,scale);
+          scorePageCalls++;scoreProducts+=take*d;
+        }
+        softmaxTensorRow(row,0,row,0,visible);
+        for(const {page,slot,take,offset:at} of runs){
+          const base=(kh*c.pageTokens+slot)*dv,weights=row.subarray(at,at+take),values=s.pages[page].values.subarray(base,base+take*dv);
+          if(!hardware.accumulateMatmul(weights,values,dest,1,take,dv))accumulateTensorWeightedRows(weights,values,dest);
+          valueProducts+=take*dv;
+        }
+        continue;
+      }
       for(let p=0,start=0;start<visible;p++,start+=c.pageTokens){
         const rows=Math.min(c.pageTokens,visible-start),page=s.pages[p],base=kh*c.pageTokens*d;
         const key=page.keys.subarray(base,base+rows*d),scores=row.subarray(start,start+rows);
@@ -167,7 +213,7 @@ function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,
   return {schema:"gs-code/native-kv-attention-v1",revision:s.revision,shape:[m,queryHeads,dv],data:out,
     metrics:{cacheLength:n,queryTokens:m,queryHeads,kvHeads:c.kvHeads,maskMode,scoreProducts,valueProducts,scorePageCalls,
       scratchBytes:row.byteLength,outputBytes:out.byteLength,queryCopyBytes:q===queries?0:q.byteLength,
-      denseContextMaterializedBytes:0,hardware:hardware.report()}};
+      denseContextMaterializedBytes:0,...(selected?{selectedTokens,selectedRanges:selection.reduce((n,r)=>n+r.length,0)}:{}),hardware:hardware.report()}};
 }
 export function serializeNativeTensorKVResult(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}
 export function nativeTensorKVCapabilities(){

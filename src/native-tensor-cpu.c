@@ -427,10 +427,53 @@ static TARGET(ATTR) void delta_##NAME(const float *q,const float *k,const float 
 }
 DELTA_VECTOR(avx2,"avx2",8,__m256,_mm256_setzero_ps,_mm256_set1_ps,_mm256_loadu_ps,_mm256_storeu_ps,_mm256_mul_ps,_mm256_add_ps,_mm256_sub_ps,_mm256_min_ps,_mm256_max_ps)
 DELTA_VECTOR(avx512,"avx512f",16,__m512,_mm512_setzero_ps,_mm512_set1_ps,_mm512_loadu_ps,_mm512_storeu_ps,_mm512_mul_ps,_mm512_add_ps,_mm512_sub_ps,_mm512_min_ps,_mm512_max_ps)
+/* Canonical GDN: each value lane updates its own state row. Decay is
+ * rounded before retrieval, and readout uses the updated state. */
+static void gdn_scalar_rows(const float *q,const float *k,const float *v,const float *prior,float *next,float *out,const float *c,size_t d,size_t begin){
+  const float beta=c[0],decay=c[1],scale=c[4];
+  for(size_t row=begin;row<d;row++){
+    float sum=0.0f;
+    for(size_t col=0;col<d;col++){
+      const size_t at=col*d+row;
+      const float s=prior[at]*decay;
+      next[at]=s;sum=sum+s*k[col];
+    }
+    const float delta=(v[row]-sum)*beta;
+    float y=0.0f;
+    for(size_t col=0;col<d;col++){
+      const size_t at=col*d+row;
+      const float s=next[at]+k[col]*delta;
+      next[at]=s;y=y+s*q[col];
+    }
+    out[row]=y*scale;
+  }
+}
+#define GDN_VECTOR(NAME,ATTR,W,VEC,ZERO,SET,LOAD,STORE,MUL,ADD,SUB) \
+static TARGET(ATTR) void gdn_##NAME(const float *q,const float *k,const float *v,const float *prior,float *next,float *out,const float *c,size_t d){ \
+  const VEC beta=SET(c[0]),decay=SET(c[1]),scale=SET(c[4]); \
+  size_t row=0; \
+  for(;d-row>=W;row+=W){ \
+    VEC sum=ZERO(); \
+    for(size_t col=0;col<d;col++){ \
+      const size_t at=col*d+row;const VEC s=MUL(LOAD(prior+at),decay); \
+      STORE(next+at,s);sum=ADD(sum,MUL(s,SET(k[col]))); \
+    } \
+    const VEC delta=MUL(SUB(LOAD(v+row),sum),beta);VEC y=ZERO(); \
+    for(size_t col=0;col<d;col++){ \
+      const size_t at=col*d+row;const VEC s=ADD(LOAD(next+at),MUL(SET(k[col]),delta)); \
+      STORE(next+at,s);y=ADD(y,MUL(s,SET(q[col]))); \
+    } \
+    STORE(out+row,MUL(y,scale)); \
+  } \
+  gdn_scalar_rows(q,k,v,prior,next,out,c,d,row); \
+}
+GDN_VECTOR(avx2,"avx2",8,__m256,_mm256_setzero_ps,_mm256_set1_ps,_mm256_loadu_ps,_mm256_storeu_ps,_mm256_mul_ps,_mm256_add_ps,_mm256_sub_ps)
+GDN_VECTOR(avx512,"avx512f",16,__m512,_mm512_setzero_ps,_mm512_set1_ps,_mm512_loadu_ps,_mm512_storeu_ps,_mm512_mul_ps,_mm512_add_ps,_mm512_sub_ps)
 static napi_value delta_head(napi_env env,napi_callback_info info){
-  size_t argc=8,d,kl,vl,pl,nl,ol,cl,mode;
-  napi_value argv[8];float *q,*k,*v,*prior,*next,*out,*coeff;
-  if(napi_get_cb_info(env,info,&argc,argv,NULL,NULL)!=napi_ok||argc!=8||
+  size_t argc=9,d,kl,vl,pl,nl,ol,cl,mode,variant=0;
+  napi_value argv[9];float *q,*k,*v,*prior,*next,*out,*coeff;
+  if(napi_get_cb_info(env,info,&argc,argv,NULL,NULL)!=napi_ok||(argc!=8&&argc!=9)||
+     (argc==9&&(!dimension(env,argv[8],&variant,1)||variant>1))||
      !view(env,argv[0],&q,&d)||!view(env,argv[1],&k,&kl)||!view(env,argv[2],&v,&vl)||
      !view(env,argv[3],&prior,&pl)||!view(env,argv[4],&next,&nl)||!view(env,argv[5],&out,&ol)||!view(env,argv[6],&coeff,&cl)||
      !dimension(env,argv[7],&mode,1)||mode>2||!available((int)mode)||
@@ -441,7 +484,11 @@ static napi_value delta_head(napi_env env,napi_callback_info info){
      overlap(next,nl,q,d)||overlap(next,nl,k,d)||overlap(next,nl,v,d)||overlap(next,nl,coeff,cl))
     return error(env,"GS invalid recurrent delta buffers, shape or CPU target");
   if(!environment_ok())return error(env,"GS incompatible CPU floating-point environment");
-  if(mode==2)delta_avx512(q,k,v,prior,next,out,coeff,d);
+  if(variant==1){
+    if(mode==2)gdn_avx512(q,k,v,prior,next,out,coeff,d);
+    else if(mode==1)gdn_avx2(q,k,v,prior,next,out,coeff,d);
+    else gdn_scalar_rows(q,k,v,prior,next,out,coeff,d,0);
+  }else if(mode==2)delta_avx512(q,k,v,prior,next,out,coeff,d);
   else if(mode==1)delta_avx2(q,k,v,prior,next,out,coeff,d);
   else delta_scalar_rows(q,k,v,prior,next,out,coeff,d,0);
   return result_void(env);

@@ -297,11 +297,15 @@ test("Qwen4 recurrent and sparse FFN components share one bounded GGUF source",t
   assert.throws(()=>openNativeGGUFQwen4(path),/missing or incompatible recurrent tensor/);
 });
 
-test("column-range cache and atomic hybrid prefix with PLE",t=>{
-  const pdir=dir(t),path=join(pdir,"wide.gguf"),h=4,G=1,H=2,d=2,K=3,L=2,E=3,active=2,ff=3,shared=2,S=2,R=3,V=8,W=h*S;
+test("column-range cache and atomic hybrid language session with PLE and QSA",t=>{
+  const pdir=dir(t),path=join(pdir,"wide.gguf"),h=4,G=1,H=2,d=2,K=3,L=3,E=3,active=2,ff=3,shared=2,S=2,R=3,V=8,W=h*S;
   const config={hiddenSize:h,keyHeads:G,valueHeads:H,headWidth:d,convKernel:K,epsilon:1e-6},rec=compileNativeTensorRecurrent(config);
   const meta={"general.architecture":[8,"qwen4exp"],"qwen4exp.embedding_length":[4,h],"qwen4exp.block_count":[4,L],
-    "qwen4exp.context_length":[4,32],"qwen4exp.attention.recurrent_layers":[9,[true,true]],
+    "qwen4exp.context_length":[4,32],"qwen4exp.attention.recurrent_layers":[9,[true,true,false]],
+    "qwen4exp.attention.compress_ratios":[9,[0,0,2]],"qwen4exp.attention.head_count":[4,2],"qwen4exp.attention.head_count_kv":[4,1],
+    "qwen4exp.attention.key_length":[4,2],"qwen4exp.attention.value_length":[4,2],
+    "qwen4exp.attention.indexer.head_count":[4,1],"qwen4exp.attention.indexer.key_length":[4,2],"qwen4exp.attention.indexer.top_k":[4,2],
+    "qwen4exp.rope.dimension_count":[4,2],"qwen4exp.rope.dimension_sections":[9,[1,0,0,0]],"qwen4exp.rope.freq_base":[6,10000],
     "qwen4exp.attention.layer_norm_rms_epsilon":[6,1e-6],"qwen4exp.ssm.group_count":[4,G],"qwen4exp.ssm.time_step_rank":[4,H],
     "qwen4exp.ssm.state_size":[4,d],"qwen4exp.ssm.conv_kernel":[4,K],"qwen4exp.ssm.inner_size":[4,H*d],
     "qwen4exp.expert_count":[4,E],"qwen4exp.expert_used_count":[4,active],
@@ -318,7 +322,9 @@ test("column-range cache and atomic hybrid prefix with PLE",t=>{
   const names={qkvz:"attn_qkv_gate.weight",betaAlpha:"ssm_beta_alpha.weight",conv:"ssm_conv1d.weight",dt:"ssm_dt.bias",
     a:"ssm_a",norm:"ssm_norm.weight",out:"ssm_out.weight"};
   for(let l=0;l<L;l++){
-    for(const [key,shape] of Object.entries(rec.parameterShapes))put("blk."+l+"."+names[key],shape);
+    if(l<2)for(const [key,shape] of Object.entries(rec.parameterShapes))put("blk."+l+"."+names[key],shape);
+    else for(const [name,shape] of Object.entries({"attn_q":[h,8],"attn_k":[h,2],"attn_v":[h,2],"attn_q_norm":[2],"attn_k_norm":[2],
+      "indexer.q_proj":[h,2],"indexer.k_proj":[h,2],"indexer.q_norm":[2],"indexer.k_norm":[2],"attn_output":[4,h]}))put("blk."+l+"."+name+".weight",shape);
     for(const [key,shape] of Object.entries({ffn_gate_inp:[h,E],ffn_gate_exps:[h,ff,E],ffn_up_exps:[h,ff,E],ffn_down_exps:[ff,h,E],
       ffn_gate_shexp:[h,shared],ffn_up_shexp:[h,shared],ffn_down_shexp:[shared,h],ffn_gate_inp_shexp:[h]}))put("blk."+l+"."+key+".weight",shape);
     for(const kind of ["attn","ffn"]){
@@ -339,7 +345,8 @@ test("column-range cache and atomic hybrid prefix with PLE",t=>{
   }finally{source.close();}
   const model=openNativeGGUFQwen4(path,{capacityBytes:65536});
   try{
-    assert.equal(model.describe().wide.mixerCount,5);assert.equal(model.describe().wide.ple.tableBytes,112);
+    assert.equal(model.describe().wide.mixerCount,7);assert.equal(model.describe().wide.ple.tableBytes,112);
+    assert.deepEqual(model.describe().qsa.layers,[2]);
     const ids=[1,2,6,1,2],emb=model.embedTokens(ids);
     assert.deepEqual([...emb.data.subarray(0,W)],[...embedding.slice(h,2*h),...embedding.slice(h,2*h)]);
     const ple=model.pleSession(1),p=ple.step(emb.data,ids,{backend:"js"});
@@ -360,6 +367,20 @@ test("column-range cache and atomic hybrid prefix with PLE",t=>{
     writeFileSync(req,JSON.stringify({steps:[ids],backend:"js"}));
     const report=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-qwen4-prefix",path,req],{encoding:"utf8"}));
     assert.equal(report.session.length,ids.length);assert.deepEqual(report.runs[0].data,[...r.data]);
+    const all=model.languageSession(),one=model.languageSession(),whole=all.step(ids,{backend:"js",logits:"all",tileColumns:3}),single=[];
+    assert.deepEqual(whole.shape,[ids.length,V]);assert.equal(whole.layerCount,L);
+    assert.ok(whole.metrics.perLayer[2].metrics.attention.skippedTokens>0);
+    for(const id of ids)single.push(...one.step([id],{backend:"js"}).data);
+    assert.deepEqual([...whole.data],single);
+    const branch=all.fork(),branchSave=branch.exportState(),nextAll=all.step([3],{backend:"js"});
+    assert.deepEqual(branch.exportState(),branchSave);
+    all.restore(branch);assert.deepEqual(all.step([3],{backend:"js"}).data,nextAll.data);
+    const savedFull=all.exportState();
+    assert.throws(()=>all.step([4],{backend:"js",tileColumns:0}),/classifier input/);
+    assert.deepEqual(all.exportState(),savedFull);
+    writeFileSync(req,JSON.stringify({promptTokens:ids,maxNewTokens:1,backend:"js",stopTokens:[],tileColumns:3}));
+    const generated=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-generate",path,req],{encoding:"utf8"})),last=single.slice(-V);
+    assert.deepEqual(generated.generatedTokens,[last.indexOf(Math.max(...last))]);
   }finally{model.close();}
   const bad=tensors.map(t=>t.name==="blk.1.ffn_gate_inp.weight"?{...t,data:f32Buffer(Array(h*E).fill(Infinity))}:t);
   writeFileSync(path,fixture(meta,bad));

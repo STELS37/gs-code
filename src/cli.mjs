@@ -199,11 +199,20 @@ try {
       const request=json(args[0]);
       if(!request||typeof request!=="object"||Array.isArray(request))throw Error("Expected GGUF request object");
       if(command==="native-gguf-generate"){
-        if(Object.keys(request).some(k=>!["promptTokens","maxNewTokens","backend","attentionBackend","stopTokens","pageTokens"].includes(k)))throw Error("Unknown GGUF generation option");
-        const {importNativeGGUFLanguageModel}=await import("./native-tensor-llm.mjs");
-        const {generateNativeLanguageTokens}=await import("./native-language-model.mjs");
-        const {promptTokens,pageTokens,...options}=request,imported=importNativeGGUFLanguageModel(input,{pageTokens});
-        result={...imported,...generateNativeLanguageTokens(imported.model,promptTokens,options)};
+        const source=openNativeGGUF(input);let architecture;
+        try{architecture=source.metadata["general.architecture"];}finally{source.close();}
+        if(architecture==="qwen4exp"){
+          if(Object.keys(request).some(k=>!["promptTokens","maxNewTokens","backend","stopTokens","pageTokens","capacityBytes","tileColumns","groupTokens"].includes(k)))throw Error("Unknown Qwen4 generation option");
+          const {openNativeGGUFQwen4}=await import("./native-tensor-qwen4.mjs");
+          const {promptTokens,pageTokens,capacityBytes,...options}=request,model=openNativeGGUFQwen4(input,{pageTokens,capacityBytes});
+          try{result={model:model.describe(),...model.generate(promptTokens,options)};}finally{model.close();}
+        }else{
+          if(Object.keys(request).some(k=>!["promptTokens","maxNewTokens","backend","attentionBackend","stopTokens","pageTokens"].includes(k)))throw Error("Unknown GGUF generation option");
+          const {importNativeGGUFLanguageModel}=await import("./native-tensor-llm.mjs");
+          const {generateNativeLanguageTokens}=await import("./native-language-model.mjs");
+          const {promptTokens,pageTokens,...options}=request,imported=importNativeGGUFLanguageModel(input,{pageTokens});
+          result={...imported,...generateNativeLanguageTokens(imported.model,promptTokens,options)};
+        }
       }else{
         if(Object.keys(request).some(k=>!["tensor","slice","input","backend"].includes(k)))throw Error("Unknown GGUF projection option");
         const {runNativeTensor}=await import("./native-tensor.mjs"),model=openNativeGGUF(input);

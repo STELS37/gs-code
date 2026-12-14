@@ -1,0 +1,76 @@
+// Original Qwen4 parameter bindings for the shared compressed-attention
+// component. One source and one compact cache serve every hybrid layer.
+import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions} from "./native-tensor-qsa.mjs";
+const fail=m=>{throw new Error("GS Qwen4 QSA: "+m);};
+const positive=n=>Number.isSafeInteger(n)&&n>0;
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+export function bindNativeGGUFQwen4QSA(source,cache,{pageTokens=64}={}){
+  const get=k=>source.metadata["qwen4exp."+k],
+    layerCount=get("block_count"),hiddenSize=get("embedding_length"),maxLength=get("context_length"),
+    recurrent=get("attention.recurrent_layers"),ratios=get("attention.compress_ratios"),
+    queryHeads=get("attention.head_count"),kvHeads=get("attention.head_count_kv"),headWidth=get("attention.key_length"),
+    valueWidth=get("attention.value_length"),indexHeads=get("attention.indexer.head_count"),indexWidth=get("attention.indexer.key_length"),
+    topK=get("attention.indexer.top_k"),rotaryWidth=get("rope.dimension_count"),ropeTheta=get("rope.freq_base"),
+    epsilon=get("attention.layer_norm_rms_epsilon"),sections=get("rope.dimension_sections");
+  if(!positive(layerCount)||!positive(maxLength)||!Array.isArray(recurrent)||recurrent.length!==layerCount||
+    !Array.isArray(ratios)||ratios.length!==layerCount||ratios.some((r,i)=>recurrent[i]?r!==0:!positive(r))||
+    !Array.isArray(sections)||sections.length!==4||sections.some(n=>!Number.isSafeInteger(n)||n<0)||
+    sections.reduce((n,v)=>n+v,0)!==rotaryWidth/2)fail("incompatible QSA layer or rotary geometry");
+  const scale=get("attention.scale"),common={hiddenSize,queryHeads,kvHeads,headWidth,valueWidth,indexHeads,indexWidth,
+    topK,rotaryWidth,ropeTheta,epsilon,pageTokens,...(scale?{scale}:{})};
+  const descriptors=new Map(source.tensors.map(t=>[t.name,t])),models=new Map(),layers=new Map(),handles=new WeakMap();
+  const suffixes={qGate:"attn_q.weight",k:"attn_k.weight",v:"attn_v.weight",qNorm:"attn_q_norm.weight",kNorm:"attn_k_norm.weight",
+    indexQ:"indexer.q_proj.weight",indexK:"indexer.k_proj.weight",indexQNorm:"indexer.q_norm.weight",indexKNorm:"indexer.k_norm.weight",
+    out:"attn_output.weight"};
+  const name=(l,k)=>"blk."+l+"."+suffixes[k];
+  for(let layer=0;layer<layerCount;layer++){
+    if(recurrent[layer])continue;
+    const ratio=ratios[layer];
+    if(!models.has(ratio))models.set(ratio,compileNativeTensorQSA({...common,compressionRatio:ratio}));
+    const model=models.get(ratio);let parameterBytes=0;
+    for(const [key,shape] of Object.entries(model.parameterShapes)){
+      const t=descriptors.get(name(layer,key));
+      if(!t||t.bytes===null||!same(t.dimensions,shape))fail("missing or incompatible parameter "+name(layer,key));
+      parameterBytes+=t.bytes;
+    }
+    layers.set(layer,{model,parameterBytes});
+  }
+  function wrap(layer,session){
+    const describe=()=>({...session.describe(),layer});
+    const api=Object.freeze({
+      describe,
+      exportState(){source.assertUnchanged();return {...session.exportState(),layer};},
+      fork(options){source.assertUnchanged();return wrap(layer,session.fork(options));},
+      restore(other,options){
+        source.assertUnchanged();const saved=handles.get(other);
+        if(!saved||saved.layer!==layer)fail("incompatible QSA checkpoint");
+        session.restore(saved.session,options);return describe();
+      },
+      step(hidden,{backend="auto",expectedRevision}={}){
+        source.assertUnchanged();const prior=session.describe(),m=hidden?.length/hiddenSize;
+        if(!positive(m)||prior.length+m>maxLength)fail("invalid input or context length");
+        if(expectedRevision!==undefined&&expectedRevision!==prior.revision)fail("stale revision");
+        const before=cache.describe(),staged=session.fork(),
+          bindings=Object.fromEntries(Object.keys(suffixes).map(k=>[k,cache.get(name(layer,k))])),
+          result=staged.step(hidden,bindings,{backend});
+        source.assertUnchanged();const after=cache.describe(),now=session.restore(staged,{expectedRevision:prior.revision});
+        return {...result,layer,length:now.length,revision:now.revision,metrics:{...result.metrics,
+          placement:Object.fromEntries(["hits","misses","readBytes","evictions","bypasses"].map(k=>[k,after[k]-before[k]])),
+          residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes}};
+      }
+    });handles.set(api,{layer,session});return api;
+  }
+  return Object.freeze({
+    describe:()=>({layers:[...layers.keys()],configs:[...models.values()].map(m=>m.config),
+      layerInfo:[...layers].map(([layer,{model,parameterBytes}])=>({layer,compressionRatio:model.config.compressionRatio,parameterBytes})),
+      totalParameterBytes:[...layers.values()].reduce((n,l)=>n+l.parameterBytes,0),
+      kvBytesPerToken:layers.size*kvHeads*(headWidth+valueWidth)*4,
+      pooledIndexBytesPerBlock:layers.size*indexWidth*4,
+      scope:"Causal single-sequence text positions, original projected K/V with a pooled block index"}),
+    session(layer){source.assertUnchanged();const found=layers.get(layer);if(!found)fail("not a QSA layer");return wrap(layer,createNativeTensorQSASession(found.model));},
+    describeSessions(list){
+      source.assertUnchanged();if(!Array.isArray(list))fail("expected QSA session list");
+      return describeNativeTensorQSASessions(list.map(h=>{const s=handles.get(h);if(!s)fail("unknown QSA session");return s.session;}));
+    }
+  });
+}

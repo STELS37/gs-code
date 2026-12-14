@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,orderedNativeDeltaHead} from "../src/native-tensor-recurrent.mjs";
+import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,orderedNativeDeltaHead,orderedNativeGDNHead} from "../src/native-tensor-recurrent.mjs";
 import {createTensorBackend,tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
 const f=Math.fround;
 let seed=0x4532e13;
@@ -34,9 +34,27 @@ test("delta SIMD preserves each ordered value-row recurrence, exact alias and ta
     }
   }
 });
-test("recurrent grouped projections, causal convolution and full state are batch/split/backend invariant",()=>{
-  for(const config of [{hiddenSize:4,keyHeads:2,valueHeads:4,headWidth:3,convKernel:3},{hiddenSize:5,keyHeads:1,valueHeads:2,headWidth:17,convKernel:1}]){
-    const model=compileNativeTensorRecurrent(config),p=parameters(model),x=values(5*config.hiddenSize);
+test("official GDN decay, retrieval, update and readout preserve ordered arithmetic and aliases",()=>{
+  for(const d of [1,7,8,15,16,17,128]){
+    const q=values(d),k=values(d),v=values(d),prior=values(d*d,3e6),coeff=new Float32Array([.7,.8,0,0,.3,0]);
+    const [beta,decay,,,scale]=coeff,next=prior.map(x=>f(x*decay)),out=new Float32Array(d);
+    for(let row=0;row<d;row++){
+      let retrieved=0;for(let col=0;col<d;col++)retrieved=f(retrieved+f(next[col*d+row]*k[col]));
+      const delta=f(f(v[row]-retrieved)*beta);
+      let y=0;for(let col=0;col<d;col++){const j=col*d+row;next[j]=f(next[j]+f(k[col]*delta));y=f(y+f(next[j]*q[col]));}
+      out[row]=f(y*scale);
+    }
+    for(const backend of backends().filter(b=>b!=="wasm-simd"))for(const alias of [false,true]){
+      const old=prior.slice(),actual=alias?old:new Float32Array(d*d),y=new Float32Array(d),hw=createTensorBackend(backend);
+      if(!hw.deltaHead?.(q,k,v,old,actual,y,coeff,1))orderedNativeGDNHead(q,k,v,old,actual,y,coeff);
+      assert.deepEqual(actual,next,backend+" d="+d);assert.deepEqual(y,out);
+      if(!alias)assert.deepEqual(old,prior);
+    }
+  }
+});
+test("recurrent explicit layouts, causal convolution and full state are batch/split/backend invariant",()=>{
+  for(const variant of ["gdn-contiguous-v1","ik-grouped-v1"])for(const config of [{hiddenSize:4,keyHeads:2,valueHeads:4,headWidth:3,convKernel:3},{hiddenSize:5,keyHeads:1,valueHeads:2,headWidth:17,convKernel:1}]){
+    const model=compileNativeTensorRecurrent({...config,variant}),p=parameters(model),x=values(5*config.hiddenSize);
     const reference=createNativeTensorRecurrentSession(model),r=reference.step(x,p,{backend:"js"}),expected=reference.exportState();
     for(const backend of backends()){
       const b=createNativeTensorRecurrentSession(model),actual=b.step(x,p,{backend});

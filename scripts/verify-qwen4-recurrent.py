@@ -44,7 +44,7 @@ def read(key):
 f = np.float32
 c = got["config"]
 h, G, H, d, K = [c[k] for k in ("hiddenSize", "keyHeads", "valueHeads", "headWidth", "convKernel")]
-V, C, R, M = H*d, 2*G*d+H*d, H//G, args.rows
+V, C, M = H*d, 2*G*d+H*d, args.rows
 x = read("x").reshape(M,h)
 def w(name):
     tensor = lookup[f"blk.{args.layer}.{name}"]
@@ -55,11 +55,11 @@ def project(inp, weights):
     for t in range(inp.shape[-1]):
         out = out + inp[:,t,None]*rows[:,t][None,:]
     return out
-mixed = project(x,w("attn_qkv_gate.weight")).reshape(M,G,2*d+2*R*d)
-ba = project(x,w("ssm_beta_alpha.weight")).reshape(M,G,2*R)
-qkv = np.concatenate([mixed[:,:,:d].reshape(M,-1),mixed[:,:,d:2*d].reshape(M,-1),
-                      mixed[:,:,2*d:2*d+R*d].reshape(M,-1)],axis=1)
-z = mixed[:,:,2*d+R*d:].reshape(M,V)
+assert c["variant"] == "gdn-contiguous-v1"
+mixed = project(x,w("attn_qkv_gate.weight"))
+ba = project(x,w("ssm_beta_alpha.weight"))
+# Official qwen4exp layout (llama.cpp b13001): [Q all | K all | V all | Z all].
+qkv, z = mixed[:,:C], mixed[:,C:]
 conv = w("ssm_conv1d.weight").reshape(C,K).T
 dt, a, norm = [w(name).reshape(-1) for name in ("ssm_dt.bias","ssm_a","ssm_norm.weight")]
 hist = np.zeros((K-1,C),np.float32)
@@ -69,14 +69,12 @@ def sigmoid(v):
     return f(1/f(1+f(math.exp(-float(v)))))
 def silu(v):
     return f(v/f(1+f(math.exp(-float(v)))))
-def first_norm(row):
-    total = sum(float(f(v*v)) for v in row)
-    return row*f(1/max(f(math.sqrt(f(total))),eps))
-def second_norm(row):
+def l2(row):
     total = f(0)
     for v in row:
         total = f(total+f(v*v))
-    return f(1/f(math.sqrt(f(total+f(1e-12)))))
+    denom = f(math.sqrt(f(f(total/d)+f(eps/d))))
+    return (row/denom)*scale
 for i in range(M):
     act = np.zeros(C,np.float32)
     for tap in range(K-1):
@@ -85,27 +83,24 @@ for i in range(M):
     act = np.array([silu(v) for v in act],np.float32)
     if K > 1:
         hist = np.concatenate([hist[1:],qkv[i:i+1]],axis=0)
-    for g in range(G):
-        q = first_norm(act[g*d:(g+1)*d])
-        k = first_norm(act[G*d+g*d:G*d+(g+1)*d])
-        qi, ki = second_norm(q), second_norm(k)
-        score = f(0)
+    for j in range(H):
+        g = j % G
+        q = l2(act[g*d:(g+1)*d])
+        k = l2(act[G*d+g*d:G*d+(g+1)*d])
+        v = act[2*G*d+j*d:2*G*d+(j+1)*d]
+        beta, alpha = sigmoid(ba[i,j]), f(ba[i,H+j]+dt[j])
+        soft = alpha if alpha > 20 else f(math.log1p(f(math.exp(float(alpha)))))
+        decay = f(math.exp(float(f(soft*a[j]))))
+        decayed = S[j]*decay
+        retrieved = np.zeros(d,np.float32)
         for col in range(d):
-            score = f(score+f(f(k[col]*ki)*f(f(q[col]*qi)*scale)))
-        for r in range(R):
-            j = g*R+r
-            v = act[2*G*d+j*d:2*G*d+(j+1)*d]
-            beta, alpha = sigmoid(ba[i,g,r]), f(ba[i,g,R+r]+dt[j])
-            soft = alpha if alpha > 20 else f(math.log(f(1+f(math.exp(float(alpha))))))
-            decay = f(math.exp(min(float(f(soft*a[j])),50)))
-            vk, vq = np.zeros(d,np.float32), np.zeros(d,np.float32)
-            for col in range(d):
-                vk = vk + S[j,col]*k[col]
-                vq = vq + S[j,col]*q[col]
-            update = v*beta-((vk*beta)*decay)*ki
-            ys[i,j] = ((vq*decay)*qi)*scale+update*score
-            for col in range(d):
-                S[j,col] = np.clip(decay*S[j,col]+update*f(k[col]*ki),-1e6,1e6)
+            retrieved = retrieved+decayed[col]*k[col]
+        delta = (v-retrieved)*beta
+        S[j] = decayed+k[:,None]*delta[None,:]
+        y = np.zeros(d,np.float32)
+        for col in range(d):
+            y = y+S[j,col]*q[col]
+        ys[i,j] = y*scale
 gated = np.empty_like(ys)
 for i in range(M):
     for j in range(H):
@@ -121,6 +116,6 @@ for name, expected in [("out",out),("matrix",S),("history",hist)]:
     diff = int(np.count_nonzero(expected.view(np.uint32)!=actual.view(np.uint32)))
     summary[name] = {"values":len(actual), "bitMismatches":diff,
                      "maxAbs":float(np.max(np.abs(expected-actual))) if len(actual) else 0}
-print(json.dumps({"independent":"GGUFReader/NumPy ordered scalar-compatible recurrence",
+print(json.dumps({"independent":"GGUFReader/NumPy ordered GDN, contiguous Qwen4 layout",
                   "layer":args.layer,"rows":args.rows,"results":summary},indent=2))
 assert all(x["bitMismatches"]==0 for x in summary.values())
