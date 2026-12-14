@@ -1299,6 +1299,62 @@ request and runtime/rendering latency. Native integration separately checks
 14 scenarios including durable reopen parity, adaptive window geometry,
 widget identity, preview, rejection, visibility, and event-pump shutdown.
 
+### Canonical responsive geometry
+
+The presentation compiler validates grid maximum columns, minimum track
+width, gap and child span. A span is a positive count of tracks in its
+parent grid; it is reduced to the available track count on smaller
+displays. The canonical default track minimum and gap come from
+src/selfhost/layout.gs. The same source defines exact required width,
+responsive span and the skip to the next row. Five functions and their
+declared postconditions are established by the native verifier during
+bootstrap. The width polynomial is kept separate from the measured-width
+comparison, allowing the native solver to establish the algebraic identity.
+
+The ordinary GS JavaScript compiler and a new exact int/bool scalar Python
+projection generate the executable geometry primitives with the same
+semantic hash. The latter preserves scalar calls, preconditions and
+short-circuit semantics, and uses arbitrary-precision integers. It is a
+reusable scalar lowering, not a complete Python backend for the language.
+Bootstrap check regenerates both projections deterministically.
+
+Browser and native Tk adapters consume the same grid policy and geometry
+primitives, including a versioned kernel identity in the presentation
+contract. Track selection uses exact integer thresholds and caps unused
+tracks by visible span demand. Placement preserves source order and wraps
+spans to the next row when required. A resident per-grid index tracks
+visibility and prior placements; a resize within the same track band
+does not traverse the children. Visibility and track-count changes only
+replan the affected groups and publish changed placements. Native text
+measurement, actual track pixel widths, heights and painting remain
+toolkit responsibilities; identical logical placement does not imply
+pixel-identical appearance across devices.
+
+Reproduce the native proof, generated-source parity, randomized independent
+packing comparisons and actual renderers:
+
+~~~sh
+npm run bootstrap:check
+node --test test/native-layout.test.mjs
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+node scripts/benchmark-native-layout.mjs 10000 300
+~~~
+
+The DE3 verification compared 2,560 deterministic generated width and
+visibility transitions across the JavaScript and Python planners and an
+independent packing reference; all matched, including non-overlap and
+track bounds. The integration example adds a two-track primary card that
+collapses to a single track on narrow displays, and compacts hidden
+operation siblings. The regression run passed 58 tests, 18 Chromium
+scenarios and 15 native Tk scenarios. The synthetic resident planner
+experiment with 10,000 children and 300 same-band resizes visited zero
+children per resize instead of 10,000 with forced invalidation of the
+same planner. Measured medians were 0.000876 ms versus 2.949878 ms.
+Identical placements were checked. These timings exclude toolkit sizing,
+painting and initial setup; they are not end-to-end GUI performance or
+comparisons against other UI frameworks.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

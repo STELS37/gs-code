@@ -424,8 +424,8 @@ change does not change the database identity.
 
 ~~~gs
 screen "Ledger";
-grid summary "Portfolio" 3;
-  value total "Total funds" view.total tone hero;
+grid summary "Portfolio" 4 min 180 gap 16;
+  value total "Total funds" view.total span 2 tone hero;
   value cash "Available balance" state.balance;
   value savings "Savings" state.savings;
 end;
@@ -444,6 +444,8 @@ node src/cli.mjs native-app-desktop examples/native-ledger-app.gs ledger.sqlite
 node --test test/native-presentation.test.mjs
 node integration/native-app/browser.mjs
 node scripts/benchmark-native-presentation.mjs 10000 1000
+node --test test/native-layout.test.mjs
+node scripts/benchmark-native-layout.mjs 10000 300
 ~~~
 
 The browser implements responsive composition, system light/dark themes,
@@ -454,7 +456,11 @@ browser or HTTP; Python with Tk is the reference presentation dependency.
 Use GS_CODE_DESKTOP_PYTHON to select the interpreter if needed. The portable
 client replica validates revision-bound deltas and updates only affected
 presentation slots. Additional native desktop, mobile and device-specific
-renderers can consume the same versioned local renderer protocol. See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
+renderers can consume the same versioned local renderer protocol.
+Grid minimum widths, gaps and child spans are typed presentation geometry.
+The common GS geometry kernel is compiled to JavaScript and exact scalar
+Python, with incremental placement reused across same-band resizes.
+See [canonical responsive geometry](docs/ARCHITECTURE.md#canonical-responsive-geometry). See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
 
 ## Design and development
 

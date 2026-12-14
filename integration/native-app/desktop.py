@@ -6,6 +6,7 @@ import sys
 import tkinter as tk
 
 path = pathlib.Path(__file__).resolve().parents[2] / "src" / "native-app-desktop.py"
+sys.path.insert(0, str(path.parent))
 spec = importlib.util.spec_from_file_location("native_desktop", path)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
@@ -39,15 +40,18 @@ try:
     total = view.nodes["total"]["value_widget"]
     cash = view.nodes["cash"]["value_widget"]
     grid = view.nodes["summary"]["children"]
-    check(grid.last[0]==3, "three-column wide layout")
+    check(grid.last[0]==4, "four-track wide layout")
+    check(int(view.nodes["total"]["root"].grid_info()["columnspan"])==2, "hero spans two tracks")
     root.geometry("390x760")
     settle()
     check(grid.last[0]==1, "single-column narrow layout")
+    check(int(view.nodes["total"]["root"].grid_info()["columnspan"])==1, "hero collapses to one track")
     check(view.toolbar_compact, "compact toolbar")
     check(view.nodes["total"]["root"].winfo_width() <= root.winfo_width(), "narrow layout overflow")
     root.geometry("960x760")
     settle()
-    check(grid.last[0]==3, "restored desktop layout")
+    check(grid.last[0]==4, "restored desktop layout")
+    check(int(view.nodes["total"]["root"].grid_info()["columnspan"])==2, "restored hero span")
     check(not view.toolbar_compact, "wide toolbar")
     check(view.nodes["cash"]["value_widget"] is cash, "stable widget after resizing")
     view.toggle_theme()
@@ -91,12 +95,14 @@ try:
     reply = receive()
     check(reply["status"]=="applied" and view.revision==2, "freeze")
     check(not view.nodes["move"]["root"].winfo_ismapped(), "hidden operation")
+    check(view.nodes["activity"]["children"].last[0]==1, "hidden sibling compacts tracks")
     check(view.nodes["notice"]["visible"], "visible notification")
     freeze["controls"]["value"].set(False)
     freeze["apply"].invoke()
     reply = receive()
     check(reply["status"]=="applied" and view.revision==3, "unfreeze")
     check(view.nodes["move"]["root"].winfo_ismapped(), "restored operation")
+    check(view.nodes["activity"]["children"].last[0]==2, "visible sibling restores tracks")
     check(not view.nodes["notice"]["root"].winfo_ismapped(), "hidden notification")
     view.refresh_button.invoke()
     reply = receive()
@@ -124,8 +130,8 @@ try:
     module.run_message_loop(view, source)
     check(not loop_failures, str(loop_failures))
     print(json.dumps({"status":"passed","tk":tk_version,
-                      "scenarios":["native window","desktop grid","mobile-size grid","restored geometry","theme switch","nonmutating preview","lazy execution details","durable apply","stable widgets","sparse slots","rejection","reactive visibility","refresh","production event pump and close"],
-                      "scenariosPassed":14}),file=sys.stderr)
+                      "scenarios":["native window","desktop grid","mobile-size grid","restored geometry","theme switch","nonmutating preview","lazy execution details","durable apply","stable widgets","sparse slots","rejection","reactive visibility","refresh","production event pump and close","canonical spanning and track compaction"],
+                      "scenariosPassed":15}),file=sys.stderr)
 finally:
     try:
         root.destroy()

@@ -447,6 +447,26 @@
         "examples/native-ledger-app.gs",
         "ledger.sqlite"
       ],
+      "geometry": {
+        "source": "src/selfhost/layout.gs",
+        "targets": [
+          "javascript",
+          "python"
+        ],
+        "syntax": "grid id label columns min width gap size; child ... span tracks;",
+        "test": [
+          "node",
+          "--test",
+          "test/native-layout.test.mjs"
+        ],
+        "benchmark": [
+          "node",
+          "scripts/benchmark-native-layout.mjs",
+          "10000",
+          "300"
+        ],
+        "docs": "docs/ARCHITECTURE.md#canonical-responsive-geometry"
+      },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
     "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
@@ -511,5 +531,5 @@
       ]
     ]
   },
-  "identity": "b0b179bdc20dd959469abf6cf367667cbac5a9ef9604f3ece6731522d40b8720"
+  "identity": "51bdb12dc96298ebf9aa665e0dac077192c4916433ebac25088e3c4c431134d9"
 }

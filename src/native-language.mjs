@@ -265,6 +265,7 @@ export function parseNativeStateSource(source,{withViews=false}={}){
   if(withViews&&match("screen")){
     const literal=()=>{const t=take();if(!t.s.startsWith('"'))fail("expected presentation text",t.pos);return t.value;};
     const binding=()=>take().s;
+    const natural=label=>{const t=take();if(!/^\d+$/.test(t.s))fail("expected "+label,t.pos);return Number(t.s);};
     const nodes=(depth=0)=>{
       if(depth>128)fail("presentation nesting exceeds 128");
       const children=[];
@@ -272,13 +273,15 @@ export function parseNativeStateSource(source,{withViews=false}={}){
         const kind=ident(true),id=ident(true),label=literal();
         const item={kind,id,label};
         if(kind==="grid"){
-          const count=take();if(!/^\d+$/.test(count.s))fail("expected grid column count",count.pos);
-          item.columns=Number(count.s);
+          item.columns=natural("grid column count");
         }else if(kind==="value")item.binding=binding();
         else if(kind==="action")item.operation=ident(true);
         else if(kind!=="section"&&kind!=="text")fail("unknown presentation node "+kind);
-        if(match("when"))item.when=binding();
-        if(match("tone"))item.tone=ident(true);
+        while(["when","tone","min","gap","span"].includes(peek())){
+          const clause=take().s,key=clause==="min"?"minWidth":clause;
+          if(Object.hasOwn(item,key))fail("duplicate presentation "+clause);
+          item[key]=clause==="when"?binding():clause==="tone"?ident(true):natural("presentation "+clause);
+        }
         need(";");
         if(kind==="section"||kind==="grid"){item.children=nodes(depth+1);need("end");need(";");}
         children.push(item);

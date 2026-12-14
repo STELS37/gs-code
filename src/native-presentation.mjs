@@ -2,6 +2,7 @@
 // The contract contains no platform widget, DOM reference or duplicated
 // transition logic. Renderers may implement the same semantic tree.
 import {hashObject} from "./snapshot.mjs";
+import {gridDefaults,layoutKernelHash} from "./native-layout.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const own=(x,k)=>Object.hasOwn(x,k);
 const name=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
@@ -38,14 +39,14 @@ export function compileNativePresentation(state,graph,input){
     consumers.get(binding).push({id,slot});
     return actual;
   }
-  function children(items,depth){
+  function children(items,depth,parentColumns){
     if(!Array.isArray(items)||depth>128)fail("invalid layout children");
     return items.map(item=>{
       if(!object(item))fail("invalid node");
       const {kind,id}=item;
       const specifics=kind==="grid"?["columns","children"]:kind==="section"?["children"]:kind==="value"?["binding"]:kind==="action"?["operation"]:kind==="text"?[]:null;
       if(!specifics)fail("unknown node kind "+kind);
-      shape(item,["kind","id","label",...specifics],["when","tone"]);
+      shape(item,["kind","id","label",...specifics],["when","tone",...(kind==="grid"?["minWidth","gap"]:[]),...(parentColumns!==undefined?["span"]:[])]);
       if(!name(id)||ids.has(id))fail("invalid or duplicate node "+id);
       ids.add(id);
       const node={kind,id,label:label(item.label,"node label")};
@@ -53,11 +54,18 @@ export function compileNativePresentation(state,graph,input){
       const tone=item.tone??"normal";
       if(!["normal","hero","subtle"].includes(tone))fail("unknown tone "+tone);
       node.tone=tone;
+      if(own(item,"span")){
+        if(!Number.isSafeInteger(item.span)||item.span<1||item.span>parentColumns)fail("invalid grid span");
+        if(item.span!==1)node.span=item.span;
+      }
       if(kind==="grid"){
         if(!Number.isSafeInteger(item.columns)||item.columns<1)fail("invalid grid column count");
         node.columns=item.columns;
+        const minWidth=own(item,"minWidth")?item.minWidth:gridDefaults.minWidth,gap=own(item,"gap")?item.gap:gridDefaults.gap;
+        if(!Number.isSafeInteger(minWidth)||minWidth<1||!Number.isSafeInteger(gap)||gap<0)fail("invalid grid geometry");
+        node.minWidth=minWidth;node.gap=gap;
       }
-      if(kind==="grid"||kind==="section")node.children=children(item.children,depth+1);
+      if(kind==="grid"||kind==="section")node.children=children(item.children,depth+1,kind==="grid"?node.columns:undefined);
       if(kind==="value"){node.binding=item.binding;node.type=link(item.binding,id,"value");}
       if(kind==="action"){
         if(!operations.has(item.operation))fail("unknown operation "+item.operation);
@@ -67,7 +75,7 @@ export function compileNativePresentation(state,graph,input){
     });
   }
   const layout=children(spec.children,0);
-  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),children:layout,
+  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),layoutKernel:layoutKernelHash,children:layout,
     bindings:[...consumers].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([binding,targets])=>({binding,targets}))};
   return freeze({...body,presentationHash:hashObject(body)});
 }

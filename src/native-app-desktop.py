@@ -7,6 +7,7 @@ import threading
 import tkinter as tk
 from tkinter import ttk
 from tkinter import font as tkfont
+from native_layout import GridLayout, DEFAULT_MINIMUM, DEFAULT_GAP, semantic_hash as LAYOUT_HASH
 
 
 SCHEMA = "gs-code/native-renderer-v1"
@@ -30,43 +31,42 @@ def text_value(value):
 
 
 class Layout:
-    """Resize/reflow the existing widget instances, never rebuild them."""
-    def __init__(self, frame, columns=1, minimum=220, gap=12):
+    """Project canonical placements onto native widgets, changing only deltas."""
+    def __init__(self, frame, columns=1, minimum=DEFAULT_MINIMUM, gap=DEFAULT_GAP):
         self.frame = frame
-        self.columns = columns
-        self.minimum = minimum
         self.gap = gap
-        self.items = []
+        self.plan = GridLayout(columns, minimum, gap)
+        self.items = {}
         self.last = None
         self.used_columns = 0
         frame.bind("<Configure>", self.reflow, add="+")
 
     def add(self, item):
-        self.items.append(item)
+        self.items[item["id"]] = item
+        self.plan.add(item["id"], item.get("span", 1), item["visible"])
+
+    def set_visible(self, item, visible):
+        item["visible"] = visible
+        self.plan.set_visible(item["id"], visible)
 
     def reflow(self, event=None):
-        width = self.frame.winfo_width()
-        cols = max(1, min(self.columns, len(self.items) or 1,
-                          (width+self.gap)//(self.minimum+self.gap)))
-        shown = tuple(item["id"] for item in self.items if item["visible"])
-        signature = (cols, shown)
-        if signature == self.last:
-            return
-        self.last = signature
-        for col in range(max(cols, self.used_columns)):
-            self.frame.grid_columnconfigure(col, weight=int(col < cols), uniform="gs" if col < cols else "")
-        self.used_columns = cols
-        i = 0
-        for item in self.items:
-            widget = item["root"]
-            if not item["visible"]:
-                widget.grid_remove()
-                continue
-            row, col = divmod(i, cols)
-            widget.grid(row=row, column=col, sticky="nsew",
-                        padx=(0 if col == 0 else self.gap//2, 0 if col == cols-1 else self.gap//2),
-                        pady=(0 if row == 0 else self.gap, 0))
-            i += 1
+        delta = self.plan.reflow(self.frame.winfo_width())
+        cols = delta["columns"]
+        if delta["tracksChanged"]:
+            for col in range(max(cols, self.used_columns)):
+                self.frame.grid_columnconfigure(col, weight=int(col < cols), uniform="gs" if col < cols else "")
+            self.used_columns = cols
+        for ident in delta["removed"]:
+            self.items[ident]["root"].grid_remove()
+        # A track-count change can also change the last-column padding of
+        # otherwise stable placements, so refresh those native geometry hints.
+        places = self.plan.previous.values() if delta["tracksChanged"] else delta["placements"]
+        for p in places:
+            row, col, span = p["row"], p["column"], p["span"]
+            self.items[p["id"]]["root"].grid(row=row, column=col, columnspan=span, sticky="nsew",
+                padx=(0 if col == 0 else self.gap//2, 0 if col+span == cols else self.gap-self.gap//2),
+                pady=(0 if row == 0 else self.gap, 0))
+        self.last = (cols,)
 
 
 class DesktopView:
@@ -76,6 +76,8 @@ class DesktopView:
         self.root = root
         self.send = send
         self.presentation = init["presentation"]
+        if self.presentation.get("layoutKernel") != LAYOUT_HASH:
+            raise ValueError("Incompatible GS layout kernel")
         self.operations = {o["name"]: o for o in init["operations"]}
         self.slots = {(s["id"], s["slot"]): s["value"] for s in init["slots"]}
         self.revision = init["revision"]
@@ -184,7 +186,7 @@ class DesktopView:
         tone = spec["tone"]
         role = "background" if is_layout or tone == "subtle" else "hero" if tone == "hero" else "surface"
         root = self.frame(layout.frame, role, **({} if is_layout else {"padx": 16, "pady": 14}))
-        item = dict(id=ident, label=spec["label"], root=root, layout=layout,
+        item = dict(id=ident, label=spec["label"], root=root, layout=layout, span=spec.get("span", 1),
                     visible=self.slots.get((ident, "visible"), True))
         self.nodes[ident] = item
         layout.add(item)
@@ -192,7 +194,7 @@ class DesktopView:
             self.label(root, spec["label"], "ink", role, "heading", wrap=True).pack(fill="x", pady=(0, 8))
             content = self.frame(root, role)
             content.pack(fill="x")
-            child_layout = Layout(content, spec.get("columns", 1))
+            child_layout = Layout(content, spec.get("columns", 1), spec.get("minWidth", DEFAULT_MINIMUM), spec.get("gap", DEFAULT_GAP))
             item["children"] = child_layout
             for child in spec["children"]:
                 self.build(child, child_layout)
@@ -328,7 +330,7 @@ class DesktopView:
             self.slots[key] = value
             item = self.nodes[ident]
             if slot == "visible":
-                item["visible"] = value
+                item["layout"].set_visible(item, value)
                 dirty.add(item["layout"])
             elif slot == "value":
                 item["variable"].set(text_value(value))

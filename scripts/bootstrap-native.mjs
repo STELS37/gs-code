@@ -5,13 +5,17 @@ import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 
+import {emitNativePythonScalarModule} from "../src/native-python-codegen.mjs";
 import {selfhostModules} from "../src/selfhost/modules.mjs";
-const entries=selfhostModules.map(({source,output})=>["../src/"+source,"../src/"+output]);
+// Presentation mathematics is not a dependency of the proof toolchain.
+const entries=[...selfhostModules.map(({source,output})=>["../src/"+source,"../src/"+output,emitNativeModule]),
+  ["../src/selfhost/layout.gs","../src/generated/native-layout.mjs",emitNativeModule],
+  ["../src/selfhost/layout.gs","../src/generated/native_layout.py",emitNativePythonScalarModule]];
 const mode=process.argv[2]??"--build";
 if(!["--build","--check"].includes(mode))throw new Error("Expected --build or --check");
-for(const [source,output] of entries){
+for(const [source,output,emit] of entries){
   const file=new URL(output,import.meta.url),program=compileNative(readFileSync(new URL(source,import.meta.url),"utf8"));
-  const generated=emitNativeModule(program);
+  const generated=emit(program);
   let old;
   try{old=readFileSync(file,"utf8");}catch(error){if(error.code!=="ENOENT")throw error;}
   if(old===generated){console.log("unchanged",output,program.semanticHash);continue;}

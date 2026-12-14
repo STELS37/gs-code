@@ -1,9 +1,25 @@
 // Browser target for the portable GS presentation graph. Business semantics
 // and argument types are supplied by the application contract.
 import {createNativeAppReplica} from "/app-client.mjs";
+import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
 const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
-const targets=new Map();
+const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
+let resizeObserver;
+function reflow(grid){
+  const width=grid.content.clientWidth;
+  if(!width)return; // Hidden or not mounted: wait for the real measurement.
+  const delta=grid.plan.reflow(width);
+  if(delta.tracksChanged){
+    grid.content.style.gridTemplateColumns="repeat("+delta.columns+",minmax(0,1fr))";
+    grid.content.dataset.columns=String(delta.columns);
+  }
+  for(const p of delta.placements){
+    const element=targets.get(p.id).root;
+    element.style.gridRow=String(p.row+1);
+    element.style.gridColumn=(p.column+1)+" / span "+p.span;
+  }
+}
 function node(tag,text,className){
   const e=document.createElement(tag);
   if(text!==undefined)e.textContent=String(text);
@@ -26,11 +42,16 @@ function updateText(element,value){
   if(element.textContent!==text)element.textContent=text;
 }
 function updateSlots(updates){
+  const dirty=new Set();
   for(const {id,slot,value} of updates){
     const target=targets.get(id);
-    if(slot==="visible")target.root.hidden=!value;
-    else if(slot==="value")updateText(target.value,value);
+    if(slot==="visible"){
+      target.root.hidden=!value;
+      const grid=parents.get(id);
+      if(grid&&grid.plan.setVisible(id,value))dirty.add(grid);
+    }else if(slot==="value")updateText(target.value,value);
   }
+  for(const grid of dirty)reflow(grid);
 }
 function setBusy(value){
   busy=value;
@@ -79,8 +100,10 @@ function operationForm(spec,operation,proven){
   actions.append(preview,apply);form.append(actions);return form;
 }
 function buildPresentation(){
-  targets.clear();
+  resizeObserver?.disconnect();
+  targets.clear();grids.clear();parents.clear();byContent.clear();
   const presentation=contract.presentation;
+  if(presentation.layoutKernel!==layoutKernelHash)throw new Error("Incompatible GS layout kernel");
   document.title=presentation.title;
   $("title").textContent=presentation.title;
   $("description").textContent=presentation.description;
@@ -94,8 +117,13 @@ function buildPresentation(){
       const heading=node("h"+Math.min(6,level),spec.label);
       heading.id="heading-"+spec.id;root.setAttribute("aria-labelledby",heading.id);
       const content=node("div",undefined,"layout-content");
-      if(spec.kind==="grid")content.style.setProperty("--columns",String(spec.columns));
       content.append(...spec.children.map(child=>render(child,level+1)));
+      if(spec.kind==="grid"){
+        const plan=createNativeGridLayout(spec,spec.children.map(child=>({id:child.id,span:child.span??1,visible:!targets.get(child.id).root.hidden})));
+        const grid={content,plan};
+        content.style.gap=spec.gap+"px";grids.set(spec.id,grid);byContent.set(content,grid);
+        for(const child of spec.children)parents.set(child.id,grid);
+      }
       root.append(heading,content);
     }else if(spec.kind==="value"){
       root=node("div",undefined,"surface field");
@@ -114,6 +142,12 @@ function buildPresentation(){
     return root;
   }
   $("presentation").replaceChildren(...presentation.children.map(spec=>render(spec)));
+  resizeObserver=new ResizeObserver(entries=>{
+    // Observers deliver a batch of actual container measurements; only
+    // groups whose column capacity changed rewrite their placements.
+    for(const entry of entries){const grid=byContent.get(entry.target);if(grid)reflow(grid);}
+  });
+  for(const grid of grids.values()){reflow(grid);resizeObserver.observe(grid.content);}
 }
 async function refresh(){
   if(busy)return;

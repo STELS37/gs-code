@@ -133,10 +133,14 @@ try{
   assert.equal(await evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()"),"#176f67");
   const layout="Array.from(document.querySelectorAll('[data-node=summary] .field'),x=>({x:x.getBoundingClientRect().x,y:x.getBoundingClientRect().y,width:x.getBoundingClientRect().width}))";
   const wide=await evaluate(layout);
+  assert.equal(await evaluate("document.querySelector('[data-node=summary]>.layout-content').dataset.columns"),"4");
+  assert.equal(await evaluate("document.querySelector('[data-node=total]').style.gridColumn"),"1 / span 2");
+  assert.ok(wide[0].width>wide[1].width*1.9);
   assert.ok(wide.every(x=>Math.abs(x.y-wide[0].y)<1)&&wide[0].x<wide[1].x&&wide[1].x<wide[2].x);
   assert.ok(wide.every(x=>x.width>200));
   await command("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await wait("window.innerWidth===390");
+  await wait("window.innerWidth===390 && document.querySelector('[data-node=summary]>.layout-content').dataset.columns==='1'");
+  assert.equal(await evaluate("document.querySelector('[data-node=total]').style.gridColumn"),"1 / span 1");
   const narrow=await evaluate(layout);
   assert.ok(narrow.every(x=>Math.abs(x.x-narrow[0].x)<1)&&narrow[0].y<narrow[1].y&&narrow[1].y<narrow[2].y);
   assert.equal(await evaluate("document.documentElement.scrollWidth<=window.innerWidth"),true);
@@ -150,6 +154,7 @@ try{
   await evaluate("document.querySelector('[data-node=freeze] input').checked=true;document.querySelector('[data-node=freeze] [data-mode=apply]').click()");
   await wait("document.querySelector('[data-node=move]').hidden && !document.querySelector('[data-node=notice]').hidden");
   assert.equal(await evaluate("document.querySelector('[data-node=status] span').textContent"),"true");
+  assert.equal(await evaluate("document.querySelector('[data-node=activity]>.layout-content').dataset.columns"),"1");
   const final=await(await fetch(custom+"/api/state")).json();
   assert.equal(final.revision,2);assert.equal(final.state.frozen,true);
   if(process.env.GS_APP_CAPTURE==="1"){
@@ -160,7 +165,7 @@ try{
     const screenshot=await command("Page.captureScreenshot",{format:"jpeg",quality:30,fromSurface:true});
     console.log("GS_APP_JPEG:"+screenshot.data);
   }
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility"],models:3,scenariosPassed:17}));
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction"],models:3,scenariosPassed:18}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

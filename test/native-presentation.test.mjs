@@ -34,7 +34,7 @@ test("presentation compiler rejects unresolved or mistyped links and ambiguous i
   assert.throws(()=>compile(source.replace("transfer when view.available","missing when view.available")),/unknown operation/);
   assert.throws(()=>compile(source.replace('value cash "Available balance"','value total "Available balance"')),/duplicate node/);
   assert.throws(()=>compile(source.replace('accent "#176f67"','accent "url(bad)"')),/RGB accent/);
-  assert.throws(()=>compile(source.replace('grid summary "Portfolio" 3','grid summary "Portfolio" 0')),/column count/);
+  assert.throws(()=>compile(source.replace('grid summary "Portfolio" 4','grid summary "Portfolio" 0')),/column count/);
 });
 test("portable replica fans one change out to bound slots, validates unrendered fields and atomically rejects bad deltas",async()=>{
   const model=source.replace('value status "Account frozen" state.frozen tone subtle;','value status "Account frozen" state.frozen tone subtle;\n  value second "Account frozen again" state.frozen;');

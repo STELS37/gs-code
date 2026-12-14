@@ -33,7 +33,8 @@ const routes=[
   ],docs:"docs/ARCHITECTURE.md#native-tensor-computation"},
   {id:"language",goal:"Run pretrained language models on shared resident weights and token contexts",start:["--native-llama2c","<checkpoint.bin>","--tokenizer","<tokenizer.bin>"],workflow:[
     {tool:"gs_language_model",purpose:"Discover a loaded model, tokenize and detokenize, open, advance, fork and release resident token contexts",example:{request:{op:"describe"}}},
-    {tool:"gs_language_generate",purpose:"Generate greedy text directly using the native decoder and tokenizer",example:{prompt:"Once upon a time",maxNewTokens:16}}
+    {tool:"gs_language_generate",purpose:"Generate greedy text with exact common token prefix reuse; reusePrefix:false enables a cold comparison",example:{prompt:"Once upon a time",maxNewTokens:16}},
+    {tool:"gs_language_model",purpose:"Inspect or release retained token checkpoints and logit payload",example:{request:{op:"prefix-cache"}}}
   ],docs:"docs/ARCHITECTURE.md#pretrained-language-model-execution"},
   {id:"state",goal:"Build transactional stateful applications",start:["--native-state","examples/native-ledger-state.gs","--state-store","<directory-or-database>"],workflow:[
     {tool:"gs_state_describe",purpose:"Discover the typed state, operation effects and proof coverage"},
@@ -91,6 +92,11 @@ const portability={
     browser:["node","src/cli.mjs","native-app-serve","examples/native-ledger-app.gs","ledger.sqlite","8080"],
     terminal:["node","src/cli.mjs","native-app-terminal","examples/native-ledger-app.gs","ledger.sqlite"],
     desktop:["node","src/cli.mjs","native-app-desktop","examples/native-ledger-app.gs","ledger.sqlite"],
+    geometry:{source:"src/selfhost/layout.gs",targets:["javascript","python"],
+      syntax:"grid id label columns min width gap size; child ... span tracks;",
+      test:["node","--test","test/native-layout.test.mjs"],
+      benchmark:["node","scripts/benchmark-native-layout.mjs","10000","300"],
+      docs:"docs/ARCHITECTURE.md#canonical-responsive-geometry"},
     docs:"docs/ARCHITECTURE.md#portable-semantic-presentation"},
   currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",

@@ -6,7 +6,9 @@ import {createNativeApplication,classifyNativeApplicationError,NativeApplication
 const assets={
   "/":{type:"text/html; charset=utf-8",body:readFileSync(new URL("native-app-ui.html",import.meta.url))},
   "/app.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-app-ui.mjs",import.meta.url))},
-  "/app-client.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-app-client.mjs",import.meta.url))}
+  "/app-client.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-app-client.mjs",import.meta.url))},
+  "/native-layout.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-layout.mjs",import.meta.url))},
+  "/generated/native-layout.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-layout.mjs",import.meta.url))}
 };
 const maxBytes=1024*1024;
 function send(res,status,type,body,headers={}){
