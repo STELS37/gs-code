@@ -65,6 +65,75 @@ held-out design briefs and compare with the same agent generating a
 conventional frontend. The proposed synthesis and creativity gains are
 hypotheses until demonstrated by these experiments.
 
+### Visual synthesis: architecture review and experimental evidence
+
+The common semantic space is a typed graph of related identities, not a
+single mutable global object. Distinguish semantic entity identity (which
+object an operation acts on), visual occurrence identity (which depiction
+or control retains focus and interaction), immutable content identity
+(which computations can be reused), and the revisions of business state,
+visual specification, device environment and published frame. A current
+application contract hashes presentation together with operation metadata;
+evaluate separating these compatibility identities while preserving
+revision-bound operation validation. Layout changes, local view state and
+animation samples have different lifetimes from durable domain data.
+
+Investigate a small compositional visual calculus before settling surface
+syntax. Combine typed pure visual functions, arbitrary geometry, transforms,
+layers, relational placement, text, and event-to-operation bindings. A
+collection projection retains occurrence keys by semantic entity rather
+than list position. The existing scalar application model, fixed
+presentation tree and grid policy are executable subsets, not the final
+expressiveness boundary. Retain provenance from authored expressions and
+creative goals to synthesized choices; local edits should preserve
+unaffected authoring decisions and identities. Compare compiling a direct
+visual expression and synthesizing an incomplete one into the same IR.
+
+Separate the creative search phase from interactive execution. Candidate
+generation may use models, algorithms, measurements and reusable
+compositions. Once selected, a versioned visual program is executable
+without requiring creative inference at every event or animation frame.
+Treat preferred appearance and alternative compositions as optimization
+variables; test explicit semantic obligations separately from subjective
+visual preference. Compare compositional specialization and incremental
+linear layout solving (including Cassowary as an established baseline)
+before investing in a general solver. Distinguish cyclic simultaneous
+spatial relations from cyclic dataflow; investigate explicit fixed-point
+or time-stepped semantics where feedback is intended. Report
+infeasible relations and preserve an explicit coherent alternative
+rather than silently discarding a user's specified goal.
+
+Evaluate frame coherence by constructing layout, hit-test geometry,
+paint and accessibility projections from the same input snapshot.
+Publish a coherent frame only after the relevant updates are prepared;
+retain the previous coherent frame during asynchronous preparation.
+Resolve user events against the originating occurrence and presented
+geometry, then validate against current operation and state identities;
+investigate safe handling of a removed or changed target, gesture capture,
+out-of-order results, retries and idempotent effects. Distinguish draft
+input, focus, hover, scroll and timeline state from committed domain
+changes. Include text shaping, bidi, line breaking, font fallback,
+intrinsic measurement, accessibility roles and keyboard/touch navigation
+as semantic concerns. Compare reuse of validated target facilities with
+self-hosted implementations; a pixel-only renderer is insufficient for
+equivalent interactive behavior.
+
+Exercise the first vertical slice with two radically different
+compositions of the same application behavior, including a free-form
+data-driven design outside the existing grid/card vocabulary. Use a
+typed collection with stable item keys, selection, an actual mutation,
+conditional details and resize. Test concurrent presentation/state
+changes, insertion/reorder/removal during interaction, stale events,
+layout conflict, long localized text, empty/large data sets, reduced
+motion, and equivalent task execution on multiple targets. Use
+independent expected-operation/state traces and full-versus-incremental
+frame/interaction comparisons, not merely tests generated from the
+same compiler. Measure end-to-end authoring cost, creative diversity,
+task correctness and execution cost. Determine the scope of any kernel
+replacement from these experiments; the design review is an architectural
+hypothesis, not a claim of completed implementation or proof of
+bug-free behavior.
+
 ## First experiment
 
 A small open financial-domain example, without production data. Include transitive ledger dependencies, idempotency and transaction invariants, authorization, concurrency and a UI. For each change request, independently assess intended behavior and preserved behavior. Track first-pass acceptance, regressions, escaped critical defects, time to verified result, impact recall/precision, test selection cost and token usage. The examples are isolated experiments rather than a full financial service.
