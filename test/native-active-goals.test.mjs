@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
-import {compileNative} from "../src/native-language.mjs";
+import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 
@@ -317,4 +317,192 @@ test("derived goal selection agrees with exhaustive fingerprints including multi
   }
   index.clear();
   assert.deepEqual(index.select(new Map()).ids,[]);
+});
+
+const variable=name=>({op:"var",name}),literal=value=>({op:"literal",value}),expr=(op,...args)=>({op,args});
+const condition=(fn,op,value)=>({function:fn,ensures:[expr(op,variable("after.result"),literal(value))]});
+
+test("repair uses failing active goals as new synthesis objectives and publishes only the verified handoff",async t=>{
+  const code="fn f(x:int) -> int ensures result >= 0 = 0;\nfn g(x:int) -> int ensures result >= 0 = 0;";
+  const goals=[condition("f","gte",1)],ordinary=await createNativeEditSession({source:code,solver:"native"});
+  let first;
+  try{
+    const result=await ordinary.repair({expectedRevision:0,goals});
+    assert.equal(result.status,"solution");
+    const candidate=(await ordinary.export({expectedRevision:0,id:result.preview.id,format:"ir"})).program;
+    first=Number(runNativeProgram(candidate,"f",{x:0}));
+    assert.ok(first>=1);
+  }finally{await ordinary.close();}
+  const f=fixture(t,code),a=await f.open();
+  try{
+    const old=await a.defineTask({expectedRevision:0,goals:[condition("f","ne",first)]});
+    const unrelated=await a.defineTask({expectedRevision:0,goals:["g=before.result"]});
+    await a.updateGoals({expectedRevision:0,goalChanges:{activate:[old.taskId,unrelated.taskId]}});
+    const task=await a.defineTask({expectedRevision:1,goals});
+    const before=(await a.memory({kind:"handoff"})).total;
+    const exhausted=await a.repair({expectedRevision:1,taskId:task.taskId,maxCandidates:1});
+    assert.equal(exhausted.status,"unproven-active-goals",JSON.stringify(exhausted));
+    assert.equal(exhausted.activeRepair.status,"search-exhausted");
+    assert.equal(exhausted.activeRepair.candidatesTried,1);
+    assert.equal((await a.memory({kind:"handoff"})).total,before);
+    const repaired=await a.repair({expectedRevision:1,taskId:task.taskId,brief:true});
+    assert.equal(repaired.status,"solution",JSON.stringify(repaired));
+    assert.deepEqual(repaired.activeRepair.taskIds,[old.taskId]);
+    assert.equal(repaired.activeRepair.rounds,1);
+    assert.equal(repaired.activeGoals.status,"proven");
+    assert.equal(repaired.activeGoals.checked,1);
+    assert.equal(repaired.activeGoals.reused,1);
+    assert.equal(repaired.preview.taskGoals.status,"proven");
+    const candidate=(await a.export({expectedRevision:1,id:repaired.preview.id,format:"ir"})).program;
+    const actual=Number(runNativeProgram(candidate,"f",{x:0}));
+    assert.ok(actual>=1&&actual!==first);
+    assert.equal((await a.memory({kind:"handoff"})).total,before+1);
+    const store=openNativeStore(f.storePath);
+    try{
+      const handoff=store.agentMemory().get(repaired.preview.handoffId);
+      assert.equal(handoff.taskId,task.taskId);
+      assert.equal(store.stats().headRevision,1);
+    }finally{store.close();}
+    const accepted=await a.accept({expectedRevision:1,id:repaired.preview.id});
+    assert.equal(accepted.revision,2);assert.equal(accepted.activeGoals.status,"proven");
+    assert.equal((await a.activeGoals({})).total,2);
+  }finally{await a.close();}
+});
+
+test("compose resolves a newly active historic goal without changing proposal identity or unrelated exact edits",async t=>{
+  const f=fixture(t,"fn f(x:int) -> int ensures result >= 0 = 0;\nfn g(x:int) -> int ensures result >= 0 = 0;");
+  const a=await connect(f),b=await connect(f);
+  try{
+    const old=await a.call("gs_native_task",{expectedRevision:0,goals:[condition("f","lte",4)]});
+    const proposed=await edit(b,"f",8,0,{goals:[condition("f","gte",3)]});
+    const exact=await edit(b,"g",9,0);
+    await a.call("gs_native_goal_update",{expectedRevision:0,goalChanges:{activate:[old.taskId]}});
+    const request={handoffIds:[proposed.handoffId,exact.handoffId]};
+    const noRepair=await b.call("gs_native_compose",{...request,synthesize:false});
+    assert.equal(noRepair.status,"unproven-active-goals");
+    const preview=await b.call("gs_native_compose",{...request,previewOnly:true});
+    assert.equal(preview.status,"composition-preview",JSON.stringify(preview));
+    assert.equal(preview.method,"synthesized");assert.deepEqual(preview.activeRepair.taskIds,[old.taskId]);
+    assert.equal(preview.activeGoals.status,"proven");
+    const store=openNativeStore(f.storePath);
+    try{assert.equal(store.stats().headRevision,1);assert.equal(store.handoffReceipts(proposed.handoffId).total,0);}
+    finally{store.close();}
+    const [left,right]=await Promise.all([a.call("gs_native_compose",request),b.call("gs_native_compose",request)]);
+    assert.deepEqual([left.status,right.status].sort(),["already-integrated","composed"]);
+    const result=[left,right].find(r=>r.status==="composed");
+    assert.equal(result.semanticHash,preview.semanticHash);
+    await b.call("gs_native_refresh");
+    const value=Number((await b.call("gs_native_run",{expectedRevision:2,function:"f",arguments:{x:0}})).value);
+    assert.ok(value>=3&&value<=4);
+    assert.equal((await b.call("gs_native_run",{expectedRevision:2,function:"g",arguments:{x:0}})).value,"9");
+    const saved=openNativeStore(f.storePath);
+    try{
+      const receipt=saved.revisionReceipt(2);
+      assert.equal(receipt.acceptance.method,"synthesized");assert.equal(receipt.rechecked[0].taskId,old.taskId);
+      assert.ok(receipt.acceptance.items.find(item=>item.handoffId===proposed.handoffId).replacedOperations.length);
+      assert.equal(receipt.acceptance.items.find(item=>item.handoffId===exact.handoffId).replacedOperations,undefined);
+      assert.equal(saved.handoffReceipts(proposed.handoffId).total,1);
+      assert.equal(saved.handoffReceipts(exact.handoffId).total,1);
+    }finally{saved.close();}
+  }finally{await Promise.all([a.close(),b.close()]);}
+});
+
+test("active repair preserves explicit retirement, checks prospective activation and reports contradictions without publication",async t=>{
+  const f=fixture(t,"fn f(x:int) -> int ensures result >= 0 = 0;");
+  const a=await f.open();
+  try{
+    const old=await a.defineTask({expectedRevision:0,goals:["f=before.result"]});
+    const next=await a.defineTask({expectedRevision:0,goals:[condition("f","lte",4)]});
+    await a.updateGoals({expectedRevision:0,goalChanges:{activate:[old.taskId]}});
+    const impossible=await edit(a,"f",8,1,{goals:["f=before.result+8"]});
+    const rejected=await a.compose({handoffIds:[impossible.handoffId]});
+    assert.equal(rejected.status,"unproven-active-goals");
+    assert.equal(rejected.activeRepair.status,"conflicting-goals");
+    assert.deepEqual(rejected.activeRepair.conflict.requiredValues.slice().sort(),["0","8"]);
+    assert.equal((await a.status({limit:0})).revision,1);
+    const possible=await edit(a,"f",8,1,{goals:[condition("f","gte",3)]});
+    const accepted=await a.compose({handoffIds:[possible.handoffId],goalChanges:{retire:[old.taskId],activate:[next.taskId]}});
+    assert.equal(accepted.status,"composed",JSON.stringify(accepted));
+    assert.deepEqual(accepted.activeRepair.taskIds,[next.taskId]);
+    assert.deepEqual(accepted.activeGoals.retired,[old.taskId]);assert.deepEqual(accepted.activeGoals.activated,[next.taskId]);
+    const value=Number((await a.run({expectedRevision:2,function:"f",arguments:{x:0}})).value);
+    assert.ok(value>=3&&value<=4);
+    const saved=openNativeStore(f.storePath);
+    try{assert.equal(saved.activeGoals().items[0].taskId,next.taskId);assert.equal(saved.handoffReceipts(impossible.handoffId).total,0);}
+    finally{saved.close();}
+  }finally{await a.close();}
+});
+
+test("objective closure discovers a second active task only after the first repair changes its result",async t=>{
+  const code=value=>"fn f(x:int) -> int ensures result >= 0 = "+value+";";
+  const f=fixture(t,code(0)),a=await f.open();
+  try{
+    const upper=await a.defineTask({expectedRevision:0,goals:[condition("f","lte",4)]});
+    await a.updateGoals({expectedRevision:0,goalChanges:{activate:[upper.taskId]}});
+    const proposal=await edit(a,"f",8,1,{goals:[condition("f","gte",3)]});
+    const request={handoffIds:[proposal.handoffId],previewOnly:true};
+    const one=await a.compose(request);
+    assert.equal(one.status,"composition-preview",JSON.stringify(one));
+    assert.deepEqual(one.activeRepair.taskIds,[upper.taskId]);
+    const first=[3,4].find(n=>compileNative(code(n)).semanticHash===one.semanticHash);
+    assert.ok(first!==undefined);
+    const second=await a.defineTask({expectedRevision:1,goals:[condition("f","ne",first)]});
+    await a.updateGoals({expectedRevision:1,goalChanges:{activate:[second.taskId]}});
+    const both=await a.compose(request);
+    assert.equal(both.status,"composition-preview",JSON.stringify(both));
+    assert.equal(both.activeRepair.rounds,2);
+    assert.deepEqual(both.activeRepair.taskIds,[upper.taskId,second.taskId].sort());
+    assert.equal(both.semanticHash,compileNative(code(first===3?4:3)).semanticHash);
+    assert.equal(both.activeGoals.status,"proven");
+    const result=await a.compose({handoffIds:[proposal.handoffId]});
+    assert.equal(result.status,"composed",JSON.stringify(result));assert.equal(result.semanticHash,both.semanticHash);
+    assert.equal(result.revision,3);
+  }finally{await a.close();}
+});
+
+test("historical agents can still repair their original task and defer the latest lifecycle to integration",async t=>{
+  const f=fixture(t,"fn f(x:int) -> int ensures result >= 0 = 0;"),old=await f.open(),current=await f.open();
+  try{
+    const active=await current.defineTask({expectedRevision:0,goals:["f=before.result"]});
+    await current.updateGoals({expectedRevision:0,goalChanges:{activate:[active.taskId]}});
+    const historical=await old.repair({expectedRevision:0,goals:["f=before.result+8"],brief:true});
+    assert.equal(historical.status,"solution",JSON.stringify(historical));
+    assert.equal(historical.activeGoals.status,"deferred-to-publication");
+    const result=await old.compose({handoffIds:[historical.preview.handoffId]});
+    assert.equal(result.status,"unproven-active-goals");
+    assert.equal(result.activeRepair.status,"conflicting-goals");
+    const store=openNativeStore(f.storePath);
+    try{
+      assert.equal(store.stats().headRevision,1);assert.equal(store.handoffReceipts(historical.preview.handoffId).total,0);
+      assert.equal(store.agentMemory().get(historical.preview.handoffId).revision,0);
+    }finally{store.close();}
+  }finally{await Promise.all([old.close(),current.close()]);}
+});
+
+test("explicit literal synthesis shares its iteration budget with active objective repair",async t=>{
+  const f=fixture(t,"fn f(x:int) -> int ensures result >= 0 = 0;"),a=await f.open();
+  try{
+    const target={function:"f",section:"body",path:[]},goals=[condition("f","gte",1)];
+    const node=await a.inspect({expectedRevision:0,target});
+    const ordinary=await a.synthesize({expectedRevision:0,target,expectedNode:node.nodeHash,goals});
+    assert.equal(ordinary.status,"solution");
+    const first=Number(ordinary.operation.expression.value);
+    assert.ok(first>=1);
+    const task=await a.defineTask({expectedRevision:0,goals:[condition("f","ne",first)]});
+    await a.updateGoals({expectedRevision:0,goalChanges:{activate:[task.taskId]}});
+    const request={expectedRevision:1,target,expectedNode:node.nodeHash,goals};
+    const insufficient=await a.synthesize({...request,maxIterations:1});
+    assert.equal(insufficient.status,"unproven-active-goals",JSON.stringify(insufficient));
+    assert.equal(insufficient.iterations,1);assert.equal(insufficient.activeRepair.remainingCandidates,0);
+    const repaired=await a.synthesize({...request,maxIterations:3});
+    assert.equal(repaired.status,"solution",JSON.stringify(repaired));
+    assert.equal(repaired.schema,"gs-code/native-literal-synthesis-v1");
+    assert.equal(repaired.iterations,2);
+    assert.deepEqual(repaired.operation.target,target);
+    assert.notEqual(Number(repaired.operation.expression.value),first);
+    assert.deepEqual(repaired.activeRepair.taskIds,[task.taskId]);
+    assert.equal(repaired.activeGoals.status,"proven");
+    const accepted=await a.accept({expectedRevision:1,id:repaired.preview.id});
+    assert.equal(accepted.revision,2);assert.equal(accepted.activeGoals.status,"proven");
+  }finally{await a.close();}
 });

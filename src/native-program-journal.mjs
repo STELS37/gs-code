@@ -463,9 +463,10 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       const all=receipts.get(taskId)??[],items=all.slice(offset,offset+limit);
       return {items:structuredClone(items),total:all.length,offset,remaining:Math.max(0,all.length-offset-items.length)};
     },
-    activeGoals(expectedRevision){
+    activeGoals(expectedRevision,{countOnly=false}={}){
       refresh();
       if(expectedRevision!==undefined&&head?.revision!==expectedRevision)throw stale(head?.revision);
+      if(countOnly)return {revision:head?.revision??null,total:activeGoals.size};
       return {revision:head?.revision??null,items:structuredClone([...activeGoals.values()].sort((a,b)=>a.taskId<b.taskId?-1:1))};
     },
     activeGoalSelection(expectedRevision,executions,{activate=[],retire=[]}={}){
