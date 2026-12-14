@@ -787,8 +787,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       if(!Number.isSafeInteger(requested)||requested<0)throw new Error("Invalid research candidate budget");
       const limit=Math.min(requested,maxCandidates>1?maxCandidates-1:1);
       let iterator;
-      try{iterator=research.repairCandidates({program:head,goals:goals.goals,maxSites,limit,maxTopologySteps,maxIterations,
-        requiredFunctions:[...new Set(baselineGoals.goals.filter(g=>g.status!=="proven").map(g=>g.function))]})[Symbol.iterator]();}
+      try{iterator=(await research.repairCandidates({program:head,goals:goals.goals,maxSites,limit,maxTopologySteps,maxIterations,
+        requiredFunctions:[...new Set(baselineGoals.goals.filter(g=>g.status!=="proven").map(g=>g.function))]}))[Symbol.iterator]();}
       catch{knowledge={considered:0,lookupUnavailable:true};}
       while(iterator&&attempts.length<limit){
         let item;

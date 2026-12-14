@@ -5,7 +5,7 @@ import {fileURLToPath} from "node:url";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
-import {openEvolutionStore,contributionFields,trialFields,intentFields,intentContextFields,knowledgeReviewFields,retentionFields} from "./evolution.mjs";
+import {openEvolutionStore,contributionFields,trialFields,intentFields,intentContextFields,knowledgeReviewFields,retentionFields,knowledgePublicationFields} from "./evolution.mjs";
 import {relatedFields,compareFields} from "./evolution-analysis.mjs";
 import {researchFields} from "./evolution-friction.mjs";
 import {agendaFields,advanceFields} from "./evolution-agenda.mjs";
@@ -19,7 +19,8 @@ export function registerEvolutionTools(register,store){
     kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction","timing","intent","review","learned"]).optional(),
     area:area.optional(),proposal:id.optional(),experiment:id.optional(),query:z.string().optional(),includeInactive:z.boolean().optional(),
     offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()},store.find);
-  register("gs_evolution_sync","Reconcile published research records from a selected catalog directory or compatible HTTP(S) peer. Transfer deltas on warm pulls and use a verified bulk scan for a near-empty store. Optionally maintain a shareable mirror of the selected catalog.",syncFields,store.sync,true);
+  register("gs_evolution_sync","Reconcile published research records from a selected catalog directory or compatible HTTP(S) peer. Scope knowledge accepts only independently checked abstract mathematical transformations. Transfer deltas on warm pulls and use a verified bulk scan for a near-empty store. Optionally maintain a shareable mirror of the selected catalog.",syncFields,store.sync,true);
+  register("gs_evolution_publish_knowledge","Publish selected active learned transformations to a catalog directory, or all active learned identities if records is omitted. No source programs or task definitions are included.",knowledgePublicationFields,store.publishKnowledge,true);
   register("gs_evolution_agenda","Find the highest-value unfinished research from local and imported evidence, including unverified candidates, missing experiments and reproducible measurements. Filter by research areas or work type.",agendaFields,store.agenda);
   register("gs_evolution_advance","Independently verify one pending candidate from the community agenda. Claim the semantic work item locally and reuse a completed receipt; return manual research directions when appropriate.",advanceFields,store.advance,true);
   register("gs_evolution_research","Inspect automatically observed local engineering signals and canonical research hypotheses, ranked by distinct cases. Signals are not proofs.",researchFields,store.research);
@@ -39,8 +40,8 @@ export function registerEvolutionTools(register,store){
   register("gs_evolution_observe","Record an attributed reported experiment, including comparison metrics and negative results. Does not run commands or certify measurements.",{
     proposal:id,experiment:id.optional(),contributor:text,outcome:z.enum(["positive","negative","inconclusive"]),
     context:text,reproduction:text.optional(),metrics:z.array(z.strictObject({name:text,unit:text,baseline:z.number(),candidate:z.number()})).optional(),notes:text.optional()},store.observe,true);
-  register("gs_evolution_export","Export a proposal or intent and its transitive evidence graph as a portable bundle.",{proposal:id},a=>store.exportBundle(a.proposal));
-  register("gs_evolution_import","Validate a portable bundle and independently reproduce native evidence before atomic import. Explicit recall can restore selected physically forgotten portable records.",{bundle:object,recall:z.array(id).optional()},a=>store.importBundle(a.bundle,{recall:a.recall}),true);
+  register("gs_evolution_export","Export a proposal or intent and its transitive evidence graph, or a standalone learned mathematical transformation, as a portable bundle.",{proposal:id},a=>store.exportBundle(a.proposal));
+  register("gs_evolution_import","Validate a portable bundle and independently reproduce native evidence and universal mathematical identities before atomic import. Explicit recall can restore selected physically forgotten portable records.",{bundle:object,recall:z.array(id).optional()},a=>store.importBundle(a.bundle,{recall:a.recall}),true);
   register("gs_evolution_trial","Reproduce a repair task with actual bounded search configurations and independently verify solved candidates. A repair signal can supply the original budget; an intent can supply the original typed task.",trialFields,store.trial,true);
   register("gs_evolution_contribute","Record a reusable hypothesis or a complete native before/after experiment and independently verify it. Returns compact local receipt IDs.",contributionFields,store.contribute,true);
 }
@@ -72,8 +73,15 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
     try{peers=[...new Set(z.array(z.string().min(1)).parse(JSON.parse(process.env.GS_CODE_EVOLUTION_PEERS)))];}
     catch{configurationError="GS_CODE_EVOLUTION_PEERS must be a JSON array of peer URLs or catalog directories";}
   }
+  let knowledgePeers=[],knowledgeConfigurationError;
+  const knowledgeCatalog=process.env.GS_CODE_EVOLUTION_KNOWLEDGE_CATALOG||undefined;
+  if(process.env.GS_CODE_EVOLUTION_KNOWLEDGE_PEERS){
+    try{knowledgePeers=[...new Set(z.array(z.string().min(1)).parse(JSON.parse(process.env.GS_CODE_EVOLUTION_KNOWLEDGE_PEERS)))];}
+    catch{knowledgeConfigurationError="GS_CODE_EVOLUTION_KNOWLEDGE_PEERS must be a JSON array of knowledge catalog URLs or directories";}
+  }
   const seed=defaulted&&catalog===undefined;
-  if(!seed&&!peers.length&&!configurationError)return store;
+  if(!seed&&!peers.length&&!configurationError&&!knowledgePeers.length&&!knowledgeCatalog&&!knowledgeConfigurationError)return store;
+
   const bundled=fileURLToPath(new URL("../evolution/catalog",import.meta.url));
   let pending,seeded,latest;
   function seedLocal(){
@@ -100,10 +108,68 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
     })().finally(()=>{pending=undefined;});
     return pending;
   }
+  let knowledgePending,knowledgeLatest,catalogReady=false;
+  function publishLocal(records){
+    if(knowledgeCatalog===undefined)return undefined;
+    try{
+      const result=store.publishKnowledge({directory:knowledgeCatalog,...(catalogReady&&records!==undefined?{records}:{})});
+      catalogReady=true;
+      return {status:"published",...result};
+    }catch(error){
+      // Local learning and the accepted program remain available even if
+      // the chosen publication directory is temporarily unavailable.
+      catalogReady=false;
+      return {status:"failed",reason:String(error?.message??error)};
+    }
+  }
+  function prepareKnowledge(fresh=false){
+    if(knowledgePending)return knowledgePending;
+    if(knowledgeLatest&&!fresh)return Promise.resolve(knowledgeLatest);
+    knowledgePending=(async()=>{
+      const results=[];
+      let changed=false;
+      if(knowledgeConfigurationError)results.push({status:"failed",reason:knowledgeConfigurationError});
+      for(const peer of knowledgePeers){
+        try{
+          const r=await store.sync({peer,scope:"knowledge"});
+          changed ||= r.inserted>0;
+          results.push({status:"received",root:r.root,recordsReceived:r.recordsReceived,inserted:r.inserted,
+            knowledgeChecked:r.knowledgeChecked});
+        }catch(e){results.push({status:"failed",reason:String(e?.message??e)});}
+      }
+      const publication=knowledgeCatalog!==undefined&&(!catalogReady||changed)?publishLocal():undefined;
+      knowledgeLatest={configuredPeers:knowledgePeers.length,results,...(publication?{publication}:{})};
+      return knowledgeLatest;
+    })().finally(()=>{knowledgePending=undefined;});
+    return knowledgePending;
+  }
+  const configuredKnowledge=knowledgePeers.length||knowledgeCatalog!==undefined||knowledgeConfigurationError;
+  async function repairWithExchange(run,args){
+    if(!knowledgeLatest){await prepareKnowledge();return run(...args);}
+    const iterator=run(...args)[Symbol.iterator](),first=iterator.next();
+    if(!first.done)return (function*(){yield first.value;yield* iterator;})();
+    // A long-lived agent discovers new remote knowledge on a local
+    // miss, without delaying useful local hits or running a poller.
+    if(knowledgePeers.length){
+      const received=await prepareKnowledge(true);
+      if(received.results.some(r=>r.inserted>0))return run(...args);
+    }
+    return iterator;
+  }
   return Object.freeze(Object.fromEntries(Object.entries(store).map(([key,run])=>[
     key,key==="optimizationRules"?async()=>{await seedLocal();return run();}:
+      key==="repairCandidates"&&configuredKnowledge?(...args)=>repairWithExchange(run,args):
+      key==="learnAccepted"&&knowledgeCatalog!==undefined?async(...args)=>{
+        const result=await run(...args);
+        const publication=publishLocal(result.records??[]);
+        return {...result,publication};
+      }:
+      key==="agenda"&&configuredKnowledge?async(...args)=>{
+        const [synchronization,knowledgeExchange]=await Promise.all([prepare(true),prepareKnowledge(true)]);
+        return {...await run(...args),synchronization,knowledgeExchange};
+      }:
       ["reviewKnowledge","retainKnowledge"].includes(key)?async(...args)=>{await seedLocal();return run(...args);}:
-      ["recordFriction","research","seedCatalog","sync","repairCandidates","learnAccepted","arithmeticFeedback","machineFeedback","tuneMachine","tuneArithmetic","tuneArithmeticPortfolio"].includes(key)?run:
+      ["recordFriction","research","seedCatalog","sync","publishKnowledge","repairCandidates","learnAccepted","arithmeticFeedback","machineFeedback","tuneMachine","tuneArithmetic","tuneArithmeticPortfolio"].includes(key)?run:
       async(...args)=>{
         const synchronization=await prepare(key==="agenda"),result=await run(...args);
         return key==="agenda"&&(peers.length||configurationError)?{...result,synchronization}:result;

@@ -6,7 +6,7 @@ import path from "node:path";
 import * as z from "zod/v4";
 import {canonical} from "./snapshot.mjs";
 import {createEvolutionInventory,verifyInventoryNode,verifyInventorySummary,inventoryIdentity,inventorySchema} from "./evolution-inventory.mjs";
-import {bundleSchema,validateEvolutionRecord,evolutionReferences,writeEvolutionCatalog,portableEvolutionKind} from "./evolution.mjs";
+import {bundleSchema,validateEvolutionRecord,evolutionReferences,writeEvolutionCatalog,portableEvolutionKind,exchangeEvolutionKind} from "./evolution.mjs";
 
 export const evolutionPeerSchema="gs-code/evolution-peer-v1";
 const version=evolutionPeerSchema,batchSize=64,pinnedRoots=8;
@@ -18,7 +18,7 @@ const id=z.string().regex(/^[0-9a-f]{64}$/),prefix=z.string().regex(/^[0-9a-f]{0
 const batch=z.strictObject({root:id,ids:z.array(id).min(1).max(batchSize)});
 const scanInput=z.strictObject({root:id,after:id.optional()});
 const nodeInput=z.strictObject({root:id,prefix});
-export const syncFields={peer:z.string().min(1),mirror:z.string().min(1).optional()};
+export const syncFields={peer:z.string().min(1),mirror:z.string().min(1).optional(),scope:z.enum(["research","knowledge"]).optional()};
 const bytes=value=>Buffer.byteLength(JSON.stringify(canonical(value)));
 const error=message=>{throw new Error("GS evolution exchange: "+message);};
 export class EvolutionSnapshotChanged extends Error{
@@ -144,13 +144,13 @@ export function openEvolutionPeer(address){
     records:input=>request("v1/records",input),
     scan:({root,after})=>request("v1/scan?"+new URLSearchParams({root,...(after?{after}:{})}))};
 }
-function validateBatch(value,ids){
+function validateBatch(value,ids,scope){
   if(value?.schema!==bundleSchema||!Array.isArray(value.records)||value.records.length!==ids.length)
     error("invalid peer record batch");
   const expected=new Set(ids),result=[];
   for(const item of value.records){
     const record=validateEvolutionRecord(item);
-    if(!portableEvolutionKind(record.kind)||!expected.delete(record.id))error("unexpected peer record");
+    if(!exchangeEvolutionKind(record.kind,scope)||!expected.delete(record.id))error("unexpected peer record");
     result.push(record);
   }
   if(expected.size)error("missing peer record");
@@ -160,7 +160,7 @@ function validateBatch(value,ids){
 // published prefixes and identities are sent to the peer. Local knowledge
 // never appears in requests. Missing dependency closures are fetched in
 // bounded batches and verified by the existing import transaction.
-export async function pullEvolution({peer,knowledge,importBundle,read,mirror,coveredRoots}){
+export async function pullEvolution({peer,knowledge,importBundle,read,mirror,coveredRoots,scope="research"}){
   const source=typeof peer==="string"?openEvolutionPeer(peer):peer;
   // A preexisting mirror is not evidence that the private store has
   // imported it. Compare only identities present in both places.
@@ -171,10 +171,11 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
   const root=verifyInventorySummary(advertised.root,{prefix:""});
   const view=mirrorIndex??knowledge;
   const stats={root:root.hash,sourceRecords:root.count,nodesReceived:0,recordsReceived:0,
-    reusedLocal:0,inserted:0,skippedForgotten:0,mirrored:0,receiptsCompared:0,divergentReceipts:0,batches:0,
+    reusedLocal:0,inserted:0,skippedForgotten:0,mirrored:0,receiptsCompared:0,divergentReceipts:0,knowledgeChecked:0,batches:0,
     descriptorBytes:bytes(advertised),recordBytes:0,requestBodyBytes:0,requests:1,skippedSubtrees:0};
   const pending=new Set(),descriptors=new Map();
   const result=()=>({schema:"gs-code/evolution-sync-result-v1",...stats,
+    ...(scope==="knowledge"?{selection:"knowledge"}:{}),
     scope:"Reconciled a selected published catalog. Warm Merkle pulls transfer missing identities; a near-empty receiver can use a verified bulk scan. Native evidence is independently checked; reported measurements remain observations. Byte counters cover JSON response bodies and record-request JSON, excluding HTTP headers. Optional mirror contains selected published records, not the private journal."});
   function covered(){
     const h=view.summary();
@@ -194,7 +195,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
         error("invalid peer scan page");
       for(const raw of reply.records){
         const record=validateEvolutionRecord(raw);
-        if(!portableEvolutionKind(record.kind)||after!==undefined&&record.id<=after)
+        if(!exchangeEvolutionKind(record.kind,scope)||after!==undefined&&record.id<=after)
           error("invalid or unordered peer scan record");
         after=record.id;scanInventory.add(record.id);received.set(record.id,record);
       }
@@ -214,6 +215,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
         const receipt=await importBundle({schema:bundleSchema,records:missing});
         stats.batches++;stats.inserted+=receipt.inserted;stats.skippedForgotten+=receipt.skippedForgotten??0;stats.receiptsCompared+=receipt.reproductions.length;
         stats.divergentReceipts+=receipt.reproductions.filter(r=>!r.matched).length;
+        stats.knowledgeChecked+=receipt.knowledgeChecked??0;
       }
       if(mirrorIndex){
         const publication={schema:bundleSchema,records:[...received.values()]};
@@ -255,7 +257,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
         if(knowledge.has(key)){
           if(!mirrorIndex)continue;
           const record=read(key);
-          if(record?.id!==key||!portableEvolutionKind(record.kind))error("invalid local portable record");
+          if(record?.id!==key||!exchangeEvolutionKind(record.kind,scope))error("invalid local portable record");
           all.set(key,record);stats.reusedLocal++;
           for(const [dep] of evolutionReferences(record))if(!mirrorIndex.has(dep))todo.add(dep);
         }else{
@@ -267,7 +269,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
       const request={root:root.hash,ids:fetchIds};
       const reply=await source.records(request);
       stats.requests++;stats.requestBodyBytes+=bytes(request);
-      const records=validateBatch(reply,fetchIds);
+      const records=validateBatch(reply,fetchIds,scope);
       stats.recordsReceived+=records.length;stats.recordBytes+=bytes(reply);
       for(const record of records){
         all.set(record.id,record);
@@ -281,6 +283,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
     stats.batches++;stats.inserted+=receipt.inserted;stats.skippedForgotten+=receipt.skippedForgotten??0;
     stats.receiptsCompared+=receipt.reproductions.length;
     stats.divergentReceipts+=receipt.reproductions.filter(r=>!r.matched).length;
+    stats.knowledgeChecked+=receipt.knowledgeChecked??0;
     if(mirrorIndex){
       const result=writeEvolutionCatalog(mirror,bundle);
       stats.mirrored+=result.inserted;

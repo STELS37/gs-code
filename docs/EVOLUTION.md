@@ -481,9 +481,9 @@ identities. A successful repair can attribute a local rule through
 `gs_evolution_find` using `kind:"learned"`; existing local knowledge
 review can question, discard or restore them without losing immutable
 history. Repeating an accepted task does not silently restore an inactive
-rule. Automatic learning is local to the configured shared research
-store; explicit experiment contributions remain the portable evidence
-exchange mechanism. Learning follows rather than participates in the
+rule. Learning occurs in the configured shared research store; learned
+identities can also be exchanged independently of any source experiment
+as described below. Learning follows rather than participates in the
 program journal's atomic publication. A storage error is reported as
 unavailable without undoing the program commit. An interrupted learning
 operation may therefore miss a useful rule until it is encountered again.
@@ -503,7 +503,74 @@ tests cover process restart, cross-project reuse, concurrent first
 publication, fixed identities, review, integration/composition and
 advisory learning failure.
 
-Run `node --test test/evolution-generalize-structural.test.mjs test/evolution-generalize.test.mjs test/evolution-chain.test.mjs test/evolution-parametric.test.mjs test/evolution-learned.test.mjs`
+### Distributed abstract knowledge
+
+The existing evolution record and Merkle exchange protocol also carries
+standalone `learned` identities. They have no program, experiment, task
+or receipt dependencies. Import checks the typed graph shape, canonical
+encoding, parameter binding metadata and integer-ring equality locally;
+a correct content hash or a publisher's assertion alone cannot establish
+the identity. New records are checked before the import transaction is
+committed. Existing content identities avoid repeated imports; the ordinary
+receiving task verification still establishes local contracts and behavior.
+
+`gs_evolution_publish_knowledge` takes a catalog `directory` and optionally
+a list of learned record IDs. Without IDs it publishes all active learned
+identities. This projection writes no source programs or project/task
+records. It uses the same atomic content-addressed catalog files as other
+research contributions. A single learned ID can also be exported with
+`gs_evolution_export` and imported as an ordinary portable bundle.
+
+For knowledge-only exchange, select a dedicated knowledge catalog with
+`gs_evolution_sync` and `scope:"knowledge"`. The local membership inventory
+is scoped to learned identities; mixed record types are rejected by
+the receiving import path. A configured mirror can serve the same
+published rules to additional peers. There is no dependency on the
+original producer. Review and physical retention remain local; previously
+published files are not remotely erased by a local review, and forgotten
+identities are not implicitly recalled by a pull. Explicit recall can
+reverify and restore a selected identity.
+
+CLI equivalents, with explicitly selected directories:
+
+```sh
+node src/cli.mjs evolution /tmp/gs-local knowledge-publish /tmp/gs-knowledge
+node src/cli.mjs evolution - peer-serve /tmp/gs-knowledge 8765 127.0.0.1
+node src/cli.mjs evolution /tmp/gs-receiver sync http://127.0.0.1:8765 --knowledge
+```
+
+For ordinary MCP engineering sessions, `GS_CODE_EVOLUTION_KNOWLEDGE_CATALOG`
+selects a publication directory. Accepted tasks automatically publish
+their learned identities there; the first publication also includes
+existing active learned records. `GS_CODE_EVOLUTION_KNOWLEDGE_PEERS` is a
+JSON array of selected knowledge catalog URLs or directories. The first
+repair lookup reconciles those peers; a later local lookup miss or
+agenda request refreshes them on demand. Local hits do not require a
+fresh network round trip. A configured publication catalog also republishes
+newly received knowledge, enabling multi-hop exchange. These settings do
+not automatically send project sources or publish to a remote repository.
+The records contain mathematical expressions, including any fixed
+constants retained in the abstract identity. Local work remains usable
+when a peer or publication directory is unavailable. Agenda reports
+include `knowledgeExchange`, and accepted-task learning reports the
+configured publication outcome. No poller or additional network protocol
+is necessary.
+
+In the real HTTP regression
+`node --test test/evolution-knowledge-exchange.test.mjs`, 70 learned
+identities from actual accepted tasks were published. A receiver with one
+known identity fetched the 70-record cold scan and checked 69 new rules.
+The stable pull needed one root response (189 JSON bytes), zero records
+and zero checks. After one new rule was published, Merkle exchange
+transferred one rule and performed one local check. Cold and delta
+traffic were 61,403 and 3,467 bytes respectively, counting JSON request
+and response bodies without HTTP headers. A third installation received
+the 71-rule replica and used the new identity for a fresh verified task.
+No program, experiment or evidence records were added to either receiver.
+Regression tests also exercise rehashed false identities, malformed graphs,
+local review/recall and configured MCP publication and repair-time pulls.
+
+Run `node --test test/evolution-generalize-structural.test.mjs test/evolution-generalize.test.mjs test/evolution-chain.test.mjs test/evolution-parametric.test.mjs test/evolution-learned.test.mjs test/evolution-knowledge-exchange.test.mjs`
 to check the structural and full native-verification paths, including MCP.
 
 The existing benchmark accepts a mode, number of roles and topology budget
@@ -1145,6 +1212,95 @@ The current implementation coordinates local cooperative CPU
 and speculative I/O; it does not yet provide a validated GPU
 execution backend, physical memory quotas across processes, or
 distributed network execution placement.
+
+### Executable local device placement
+
+The ordered immutable residency planner now supports exact-size measured
+transfer receipts in addition to linear link estimates. Its independent
+verifier emits allocation, copy, kernel, release and export events.
+Local execution lowers these verified live ranges through the existing
+GS storage allocator and checks the resulting byte-address lifetimes
+independently. The physical consumer keeps distinct peak-residency
+alternatives in the same bounded search and evaluates terminal layouts
+against the shared RAM pool, including WASM page rounding, output copies,
+and the estimated utility of displaced resident data. A smaller verified
+layout can therefore win over an apparently faster but unaffordable
+one. The bounded search does not establish infeasibility of all possible
+layouts when no plan is found.
+
+The executable catalogue is derived from installed capabilities, not
+assertions in a user cost profile. Native CPU and JavaScript kernels
+can read ordinary host and mapped WASM views, including when their
+output is placed in linear memory. The existing WASM SIMD kernels
+consume operands in the private linear arena. The same dense numerical
+kernel implementations execute every operation; there is no additional
+numerical interpreter or hidden device installation. The current
+projection is the unmodified demanded dense FP32 DAG, with whole-value
+copies and distinct output buffers, before fusion and in-place lowering.
+Packed weight bindings continue to use the established tensor executor.
+
+Use `gs_tensor_placement_profile` with representative dense bindings
+to measure warmed kernel choices and both directions of copying at the
+actual graph extents. Raw FP32 parity with the reference is checked on
+each measured route. The profile is immutable and content-identified,
+specific to the semantic graph, local execution environment and covered
+outputs. Its timing data are performance premises, not proof that an
+arbitrary device implements the numerical contract. Calibration is
+explicit; ordinary production requests do not trigger it.
+
+Pass `localPlacement:{"profile":profile}` to
+`gs_tensor_describe` or `gs_tensor_run`. The optional
+`hostCapacityBytes`, `linearCapacityBytes` and
+`workspaceCapacityBytes` fields express the intended accounting
+allowance. The prepared library route
+`prepareNativeTensorLocalPlacement` retains its checked address
+schedule, checks the execution environment and quotes current shared
+RAM on every run. It can choose another verified schedule when the
+previous allocation no longer fits or the opportunity cost changes,
+without repeating calibration. Workspaces are allocated for each
+execution and released from accounting on every exit. Caller-owned
+inputs and returned outputs outside the execution are not disposable
+cache entries.
+
+CLI equivalents:
+
+```sh
+node src/cli.mjs native-tensor-placement-profile model.gs inputs.json --samples 5 > profile.json
+node src/cli.mjs native-tensor-ir model.gs --placement-profile profile.json
+node src/cli.mjs native-tensor-run model.gs inputs.json --placement-profile profile.json
+```
+
+The benchmark
+`node scripts/benchmark-native-local-device-placement.mjs 1024 64 20`
+uses two matrix products and two ReLU operations on independent
+1024 x 64 dense activations and 64 x 64 weights. The DE3 run
+compared five real execution routes, with two warmups and twenty
+rotated held-out measurements per route. All 7208960 compared
+output values had identical raw FP32 bits. Calibration measured
+22 kernel choices and checked 12976128 values, taking 480.72 ms.
+
+| Route | Median complete run (ms) | Explicit domain transfers (bytes) |
+| --- | ---: | ---: |
+| Forced separate intermediate buffers | 2.518 | 557056 |
+| Forced mapped intermediate | 2.489 | 294912 |
+| Measured local placement | 1.416 | 0 |
+| Established prepared automatic backend | 1.034 | not compared by the new transfer ledger |
+| Established prepared WASM hybrid | 2.067 | not compared by the new transfer ledger |
+
+Sharing the intermediate removes exactly 262144 bytes of domain
+copies per evaluation, a 47.1% reduction against the forced separate
+route. The measured route chose two native AVX512 products and mapped
+activation operations. It required 1048576 arena bytes and 262144
+bytes for the returned FP32 value. Preparation took 13.87 ms.
+The existing prepared automatic backend remains faster for this
+workload and reuses a smaller resident arena. This negative result
+matters: operator timing plus transfer and live-range costs is not
+yet a complete model of the existing optimized execution schedules.
+The next research opportunity is whole-graph competition between
+verified placement, fusion, in-place lowering and resident arenas,
+using the existing measured execution evidence. This experiment does
+not establish a GPU backend, distributed execution or physical RSS
+improvement.
 
 ### The community agenda
 

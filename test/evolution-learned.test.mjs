@@ -51,7 +51,7 @@ test("only publication learns one abstract rule, another process reuses it, and 
   assert.equal(records(research).length,1);
   const body=research.get(record).body;
   assert.equal(verifyParametricTransition(body),true);assert.equal(body.parameters,1);
-  assert.equal(portableEvolutionKind("learned"),false);
+  assert.equal(portableEvolutionKind("learned"),true);
   assert.ok(!JSON.stringify(body).includes("before.result"));noPrograms(research);
   const source=code("invoice","q*q+10","q:int,p:int"),file=path.join(f.root,"other.gs");
   writeFileSync(file,source);
@@ -78,7 +78,14 @@ test("only publication learns one abstract rule, another process reuses it, and 
   assert.equal(reopened.get(record).body.identity,body.identity);
   const proposal=reopened.propose({area:"agent",problem:"Local recipe",hypothesis:"Only explicit experiments are shared."});
   assert.deepEqual(reopened.exportBundle(proposal.record.id).records.map(r=>r.kind),["proposal"]);
-  await assert.rejects(reopened.importBundle({schema:"gs-code/evolution-bundle-v1",records:[reopened.get(record)]}),/local research signals/);
+  // Publishing an ordinary proposal never copies unrelated learned rules.
+  // An explicitly selected learned identity is independently portable.
+  const bundle=reopened.exportBundle(record);
+  assert.deepEqual(bundle.records,[reopened.get(record)]);
+  const remote=openEvolutionStore(path.join(f.root,"remote"));
+  const imported=await remote.importBundle(bundle);
+  assert.equal(imported.knowledgeChecked,1);assert.equal(imported.inserted,1);
+  assert.deepEqual(records(remote),records(reopened));noPrograms(remote);
 });
 
 test("fixed universal identities survive review and a local proof cache is not authority to reuse discarded knowledge",async t=>{

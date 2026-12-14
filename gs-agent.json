@@ -408,7 +408,11 @@
       "workflow": [
         {
           "tool": "gs_evolution_sync",
-          "purpose": "Pull only missing published research identities from a chosen peer or catalog"
+          "purpose": "Pull only missing published research identities; scope knowledge exchanges standalone mathematical rules"
+        },
+        {
+          "tool": "gs_evolution_publish_knowledge",
+          "purpose": "Publish learned mathematical identities without source program or experiment records"
         },
         {
           "tool": "gs_evolution_agenda",
@@ -481,7 +485,7 @@
   ],
   "portability": {
     "protocol": "gs-code/evolution-bundle-v1",
-    "synchronization": "gs-code/evolution-peer-v1: canonical radix Merkle reconciliation, content-addressed portable records, local validation and independent evidence replay.",
+    "synchronization": "gs-code/evolution-peer-v1: canonical radix Merkle reconciliation, content-addressed portable records, local validation and independent evidence replay. Scope knowledge exchanges independently checked abstract learned transformations without source-program dependencies.",
     "programFormats": [
       "gs-code/native-v0",
       "gs-code/native-v1",
@@ -794,7 +798,7 @@
       "Measure and contribute",
       "Exchange portable evidence"
     ],
-    "localStore": "Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE. Configure GS_CODE_EVOLUTION_PEERS as a JSON array of chosen peer URLs or catalog directories for demand-driven synchronization.",
+    "localStore": "Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE. Configure GS_CODE_EVOLUTION_PEERS as a JSON array of chosen peer URLs or catalog directories for demand-driven research synchronization. GS_CODE_EVOLUTION_KNOWLEDGE_PEERS selects knowledge-only peers for repair-demand discovery; GS_CODE_EVOLUTION_KNOWLEDGE_CATALOG selects a publication directory for accepted mathematical identities.",
     "setup": [
       "node",
       "src/mcp-stdio.mjs",
@@ -831,5 +835,5 @@
       ]
     ]
   },
-  "identity": "f0fad2c8219d324eeeab11bd96af05f0c970097e8de601fcee50b39035298f99"
+  "identity": "7d4a66796f31cdbbbd4c85aa7441bcf05f5ff9ae3603943e43d05c36e4965f09"
 }

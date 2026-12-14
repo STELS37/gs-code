@@ -6,7 +6,7 @@
 import {hashObject} from "./snapshot.mjs";
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,
-  shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+  shareEncodedNativeExpressionGraph,nativeExpressionObjectHash,decodeNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {isRingTransition,transitionSignature,transitionRoot} from "./evolution-chain.mjs";
 import {instantiateChainedRecipe,compileGeneralizedRecipe} from "./evolution-generalize.mjs";
 
@@ -21,8 +21,19 @@ const identityOf=({signature,pattern,template})=>hashObject([schema,signature,pa
 // behavior remain obligations of the ordinary local program verifier.
 export function verifyParametricTransition(recipe){
   if(recipe?.schema!==schema||recipe.identity!==identityOf(recipe))return false;
-  const [pattern]=shareEncodedNativeExpressionGraph(recipe.pattern),
-    [body]=shareEncodedNativeExpressionGraph(recipe.template);
+  // Received identities are untrusted typed graphs, not internal shared
+  // expression objects. Validate node shape, edges, arity and canonical
+  // integer literals before asking the polynomial kernel.
+  let pattern,body;
+  try{
+    const bindings=new Map();
+    for(const graph of [recipe.pattern,recipe.template]){
+      if(graph?.roots?.length!==1||!Array.isArray(graph.nodes))return false;
+      for(const node of graph.nodes)if(node.op==="var")bindings.set(node.name,"int");
+    }
+    [pattern]=decodeNativeExpressionGraph(recipe.pattern,bindings);
+    [body]=decodeNativeExpressionGraph(recipe.template,bindings);
+  }catch{return false;}
   if(!isRingTransition(pattern)||!isRingTransition(body)||
     recipe.root!==undefined&&recipe.root!==transitionRoot(pattern)||
     hashObject(encodeNativeExpressionGraph([pattern]))!==hashObject(recipe.pattern)||

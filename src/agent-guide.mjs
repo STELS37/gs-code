@@ -66,7 +66,8 @@ const routes=[
     {tool:"gs_verify",purpose:"Compare independent execution observations"}
   ],docs:"docs/generated/index.md"},
   {id:"research",goal:"Discover, reproduce and share improvements",start:["--evolution-store","<research-directory>","--catalog","evolution/catalog"],workflow:[
-    {tool:"gs_evolution_sync",purpose:"Pull only missing published research identities from a chosen peer or catalog"},
+    {tool:"gs_evolution_sync",purpose:"Pull only missing published research identities; scope knowledge exchanges standalone mathematical rules"},
+    {tool:"gs_evolution_publish_knowledge",purpose:"Publish learned mathematical identities without source program or experiment records"},
     {tool:"gs_evolution_agenda",purpose:"Choose a concrete unfinished research opportunity from actual community evidence",example:{limit:4}},
     {tool:"gs_evolution_advance",purpose:"Independently verify one available candidate and reuse the resulting evidence",example:{}},
     {tool:"gs_evolution_research",purpose:"Identify real recurring engineering difficulties",example:{currentOnly:true}},
@@ -88,7 +89,7 @@ const selfDescription={tool:"gs_code_guide",request:{topic:"selfhost"},
 const nativeContribution={tool:"gs_native_contribute",purpose:"Turn a pending native preview into a locally recorded, independently verified research contribution by ID; no program copy through the model"};
 const portability={
   protocol:"gs-code/evolution-bundle-v1",
-  synchronization:"gs-code/evolution-peer-v1: canonical radix Merkle reconciliation, content-addressed portable records, local validation and independent evidence replay.",
+  synchronization:"gs-code/evolution-peer-v1: canonical radix Merkle reconciliation, content-addressed portable records, local validation and independent evidence replay. Scope knowledge exchanges independently checked abstract learned transformations without source-program dependencies.",
   programFormats:["gs-code/native-v0","gs-code/native-v1","gs-code/native-program-dag-v1"],
   physicalModelFormat:"gs-code/native-physical-v1",
   indexedPhysicalModelFormat:"gs-code/native-physical-v2",
@@ -180,7 +181,7 @@ export function ecosystemGuide({mode,tools,community,topic=mode?"start":"all"}={
       "Keep measured resource use separate from correctness evidence.",
       "A local contribution does not publish source or change the program revision."],
       cycle:["Discover relevant unfinished work","Reuse existing evidence","Develop or reproduce a candidate","Independently verify","Measure and contribute","Exchange portable evidence"],
-      localStore:"Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE. Configure GS_CODE_EVOLUTION_PEERS as a JSON array of chosen peer URLs or catalog directories for demand-driven synchronization.",
+      localStore:"Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE. Configure GS_CODE_EVOLUTION_PEERS as a JSON array of chosen peer URLs or catalog directories for demand-driven research synchronization. GS_CODE_EVOLUTION_KNOWLEDGE_PEERS selects knowledge-only peers for repair-demand discovery; GS_CODE_EVOLUTION_KNOWLEDGE_CATALOG selects a publication directory for accepted mathematical identities.",
       setup:["node","src/mcp-stdio.mjs","--native-graph","examples/native-wallet.gs"],
       format:"A hypothesis can be recorded alone, or with a canonical before/after program and typed goals. Export and import the same evidence bundle through any chosen transport."},
     learning:{example:"fn f(x:int)->int=x+1;",goal:"f = before.result+1",

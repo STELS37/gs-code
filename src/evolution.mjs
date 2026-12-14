@@ -70,7 +70,9 @@ const reviewable=z.enum(["intent","proposal","experiment","observation","evidenc
 export const knowledgeReviewFields={target:id,state:z.enum(["active","questioned","discarded"]),reason:text,contributor:text.optional()};
 const review=z.strictObject({...knowledgeReviewFields,targetKind:reviewable,previous:id.optional()});
 const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:z.union([arithmeticTimingBody,machineTimingBody]),intent,review,learned:learnedRecipe};
-export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kind!=="review"&&kind!=="learned";
+export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kind!=="review";
+export const exchangeEvolutionKind=(kind,scope="research")=>scope==="knowledge"?kind==="learned":portableEvolutionKind(kind);
+export const knowledgePublicationFields={directory:text,records:z.array(id).optional()};
 const kinds=Object.keys(schemas);
 const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
 const bundleShape=z.strictObject({schema:z.literal(bundleSchema),records:z.array(envelope)});
@@ -312,7 +314,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     return reviews.size||forgotten.size?rows.filter(s=>active(s.id)):rows;
   };
   let timingEconomy=createArithmeticEconomyIndex(),machineEconomy=createMachineEconomyIndex();
-  let portableInventory,mirrorInventory,rewriteVersion=0,timingSnapshot;
+  let portableInventory,mirrorInventory,knowledgeInventory,knowledgeMirrorInventory,rewriteVersion=0,timingSnapshot;
   let analysis,repairLookup,rewriteLookup;
   function resetRetainedState(snapshot){
     index.clear();for(const keys of byKind.values())keys.clear();
@@ -328,11 +330,12 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       }
     }
     for(const key of snapshot.suppressed)suppressed.add(key);
-    ordinal=0;portableInventory=mirrorInventory=undefined;coveredPeerRoots.clear();
+    ordinal=0;portableInventory=mirrorInventory=knowledgeInventory=knowledgeMirrorInventory=undefined;
+    coveredPeerRoots.clear();coveredKnowledgeRoots.clear();
     timingEconomy=createArithmeticEconomyIndex();machineEconomy=createMachineEconomyIndex();timingSnapshot=undefined;rewriteVersion++;
     agendaRevision=-1;agendaItems=[];resetLookups();
   }
-  const coveredPeerRoots=new Map();
+  const coveredPeerRoots=new Map(),coveredKnowledgeRoots=new Map();
   function indexBatch(entry){
     const snapshot=entry.payload.schema===retentionSchema?retentionShape.parse(entry.payload):undefined;
     const batch=snapshot??journalBatchShape.parse(entry.payload),records=batch.records;
@@ -370,7 +373,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       }
       if(portableEvolutionKind(r.kind)){portableInventory?.add(r.id);mirrorInventory?.add(r.id);}
       if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;if(r.body.schema==="gs-code/machine-timing-v1")machineEconomy.add(r);else timingEconomy.add(r);}
-      if(r.kind==="learned")learned.push(r.id);
+      if(r.kind==="learned"){learned.push(r.id);knowledgeInventory?.add(r.id);knowledgeMirrorInventory?.add(r.id);}
       if(r.kind==="experiment"){
         experiments.push(r.id);
         if(!s.goals?.length)rewriteVersion++;
@@ -863,19 +866,26 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   }
   async function sync(input){
     const {syncFields,pullEvolution}=await import("./evolution-exchange.mjs");
-    const {peer,mirror}=z.strictObject(syncFields).parse(input);
+    const {peer,mirror,scope="research"}=z.strictObject(syncFields).parse(input);
     // Serialize pulls from the same source in a shared local journal.
     // Other peers may still progress concurrently; the journal deduplicates.
-    return coordinator.exclusive("batch",["evolution-peer-sync",peer,mirror??null],async()=>{
+    return coordinator.exclusive("batch",["evolution-peer-sync",peer,mirror??null,scope],async()=>{
       refresh();
-      const stored=function*(){for(const [key,v] of index)if(portableEvolutionKind(v.summary.kind))yield key;};
+      const stored=function*(){
+        if(scope==="knowledge"){yield* learned;return;}
+        for(const [key,v] of index)if(portableEvolutionKind(v.summary.kind))yield key;
+      };
+      const withForgotten=function*(){
+        yield* stored();for(const item of forgotten.values())if(exchangeEvolutionKind(item.kind,scope))yield item.id;
+      };
       let knowledge;
-      if(mirror!==undefined)knowledge=mirrorInventory??=createEvolutionInventory(stored());
-      else knowledge=portableInventory??=createEvolutionInventory((function*(){
-        yield* stored();for(const item of forgotten.values())if(portableEvolutionKind(item.kind))yield item.id;
-      })());
-      const result=await pullEvolution({peer,mirror,knowledge,read:key=>required(key),
-        importBundle,coveredRoots:coveredPeerRoots});
+      if(scope==="knowledge")knowledge=mirror!==undefined?
+        knowledgeMirrorInventory??=createEvolutionInventory(stored()):
+        knowledgeInventory??=createEvolutionInventory(withForgotten());
+      else knowledge=mirror!==undefined?mirrorInventory??=createEvolutionInventory(stored()):
+        portableInventory??=createEvolutionInventory(withForgotten());
+      const result=await pullEvolution({peer,mirror,knowledge,scope,read:key=>required(key),
+        importBundle,coveredRoots:scope==="knowledge"?coveredKnowledgeRoots:coveredPeerRoots});
       refresh();
       return {...result,revision:head.revision};
     });
@@ -887,6 +897,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   }
   function exportBundle(proposalId){
     const root=required(proposalId);
+    if(root.kind==="learned")return {schema:bundleSchema,records:[root]};
     if(root.kind==="intent"){
       const selected=new Set(),todo=[root.id],batches=new Map();
       while(todo.length){
@@ -895,7 +906,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       }
       return {schema:bundleSchema,records:ordered([...selected].map(key=>read(key,batches)))};
     }
-    if(root.kind!=="proposal")fail("expected a proposal or intent record");
+    if(root.kind!=="proposal")fail("expected a proposal, intent or learned record");
     const selected=new Set([proposalId]),experiments=new Set();
     for(const key of byKind.get("link")){
       const s=index.get(key).summary;
@@ -913,6 +924,22 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     const batches=new Map();
     return {schema:bundleSchema,records:ordered([...selected].map(key=>read(key,batches)))};
   }
+  function publishKnowledge(input){
+    const {directory,records}=z.strictObject(knowledgePublicationFields).parse(input);
+    refresh();
+    const selected=records===undefined?[...byKind.get("learned")]:[...new Set(records)];
+    const bundle={schema:bundleSchema,records:[]},batches=new Map();
+    for(const key of selected){
+      const item=index.get(key);
+      if(item?.summary.kind!=="learned"){
+        if(forgotten.get(key)?.kind==="learned")continue;
+        fail("expected learned record "+key);
+      }
+      if(active(key))bundle.records.push(read(key,batches));
+    }
+    const result=writeEvolutionCatalog(directory,bundle);
+    return {...result,selected:bundle.records.length,revision:head.revision};
+  }
   async function importBundle(input,{recall=[]}={}){
     let records=ordered(bundleShape.parse(input).records.map(validate));
     // Local observations are derived from this runtime, not accepted as
@@ -924,11 +951,18 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     const selected=withoutForgotten(records,requested);records=selected.accepted;
     if([...requested].some(key=>selected.omitted.has(key)))fail("recalled knowledge requires a complete surviving dependency graph");
     const incoming=new Map(),checks=new Map(),reproductions=[],batches=new Map();
+    let knowledgeChecked=0;
     const get=key=>incoming.get(key)??read(key,batches);
     for(const r of records){
       const old=get(r.id);
       if(old&&!equal(old,r))fail("conflicting record "+r.id);
       if(!old)validateReferences(r,get);
+      if(!old&&r.kind==="learned"){
+        // A portable rule is its own mathematical claim. It has no source
+        // experiment dependencies and no trusted publisher or evaluator.
+        if(!repairLookup.certifyTransition(r.body))fail("learned transformation did not reproduce "+r.id);
+        knowledgeChecked++;
+      }
       if(r.kind==="evidence"){
         let local=checks.get(r.body.experiment)??currentEvidence(r.body.experiment,{includeInconclusive:true});
         if(old&&local)continue;
@@ -947,7 +981,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     const all=new Map(records.map(r=>[r.id,r]));
     for(const local of checks.values())all.set(local.id,local);
     const result=append([...all.values()],{skipForgotten:true,recall:requested}),skipped=selected.omitted.size+(result.skippedForgotten??0);
-    return {...result,reproductions,...(skipped?{skippedForgotten:skipped}:{})};
+    return {...result,reproductions,...(knowledgeChecked?{knowledgeChecked}:{}),...(skipped?{skippedForgotten:skipped}:{})};
   }
   function experimentRecords(proposalId,baseline,candidate,goals){
     const a=programRecord(baseline),b=programRecord(candidate);
@@ -1156,7 +1190,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,retainKnowledge,agenda,advance,seedCatalog,sync,repairCandidates,learnAccepted,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
+    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,retainKnowledge,agenda,advance,seedCatalog,sync,publishKnowledge,repairCandidates,learnAccepted,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
     resourceStats(){return {coordination:coordinator.stats(),...(resources===false?{}:{resources:resources.stats()})};},
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);

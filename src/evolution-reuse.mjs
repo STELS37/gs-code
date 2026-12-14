@@ -181,8 +181,12 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
   function certifyTransition(recipe){
     // Include derived binding metadata in the cache identity as well as
     // the mathematical graphs. A malformed record cannot borrow a check.
+    // A complete portable record already carries its derived root. Check
+    // its untrusted graph through the typed decoder, never share it first.
+    if(recipe.root!==undefined)return cachedRecipe("universal:"+hashObject({
+      schema:recipe.schema,identity:recipe.identity,signature:recipe.signature,pattern:recipe.pattern,
+      template:recipe.template,parameters:recipe.parameters,root:recipe.root}),()=>verifyParametricTransition(recipe));
     const canonical=learnedTransitionBody(recipe);
-    if(recipe.root!==undefined&&recipe.root!==canonical.root)return false;
     return cachedRecipe("universal:"+hashObject(canonical),()=>verifyParametricTransition(canonical));
   }
   function localRecipe(id){
