@@ -83,6 +83,9 @@ test("every engineering mode discovers its real tools and shares one optional lo
         const graph=await call(client,"gs_physical_describe",{}),code=await call(client,"gs_physical_compile",{});
         assert.equal(graph.semanticHash,code.evidence.semanticHash);
         assert.equal((await call(client,"gs_physical_check",{hex:code.hex})).status,"verified");
+        const x86=await call(client,"gs_physical_compile",{target:"x86_64-sysv"});
+        assert.equal(x86.evidence.semanticHash,code.evidence.semanticHash);
+        assert.equal((await call(client,"gs_physical_check",{hex:x86.hex,target:x86.target})).status,"verified");
         const placed=await call(client,"gs_physical_place",{hex:code.hex,codeBase:256,stackTop:536936448});
         assert.equal(placed.codeHash,code.evidence.codeHash);
         const run=await call(client,"gs_physical_run",{arguments:{x:"7",y:"3"},initial:{"536870912":"17","536870916":"23"},reads:["2","4"]});

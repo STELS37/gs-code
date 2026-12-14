@@ -82,13 +82,14 @@ physical increment(x)->word32
 ```sh
 node src/cli.mjs native-physical-ir examples/native-physical.gs
 node src/cli.mjs native-physical examples/native-physical.gs
+node src/cli.mjs native-physical examples/native-physical.gs --target x86_64-sysv
 node src/cli.mjs native-physical-emit examples/native-physical.gs /tmp/gs-physical.bin
 node src/cli.mjs native-physical-check examples/native-physical.gs /tmp/gs-physical.bin
 node src/mcp-stdio.mjs --native-physical examples/native-physical.gs
 node --test test/native-physical.test.mjs
 ```
 
-The word32 physical ABI uses unsigned 32-bit words and modular arithmetic, preserving the existing mathematical `int` semantics. The compiler identifies aliases by physical address, forwards exclusive RAM values and removes unobservable stores. Explicit observable words and MMIO events preserve their ordered read/write trace. The independent verifier decodes actual Thumb bytes and checks final exclusive RAM, return values, and every observable event over symbolic inputs. The concrete placement API checks that any private stack and code do not overlap the declared words. See [physical memory effect graph](docs/ARCHITECTURE.md#physical-memory-effect-graph).
+The word32 physical ABI uses unsigned 32-bit words and modular arithmetic, preserving the existing mathematical `int` semantics. The compiler identifies aliases by physical address, forwards exclusive RAM values and removes unobservable stores. Explicit observable words and MMIO events preserve their ordered read/write trace. The independent verifier decodes actual Thumb or x86-64 bytes and checks final exclusive RAM, return values, and every observable event over symbolic inputs. The same physical model accepts a target selection and custom address maps (CLI and MCP startup: `--memory map.json`). The concrete placement API checks that any private stack and code do not overlap the declared words. See [physical memory effect graph](docs/ARCHITECTURE.md#physical-memory-effect-graph).
 
 ### Native programs
 

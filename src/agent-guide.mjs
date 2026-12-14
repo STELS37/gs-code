@@ -13,7 +13,7 @@ const routes=[
   ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
   {id:"physical",goal:"Synthesize and verify machine code with physical memory and observable device effects",start:["--native-physical","examples/native-physical.gs"],workflow:[
     {tool:"gs_physical_describe",purpose:"Discover canonical physical words, SSA dependencies and ordered observable effects"},
-    {tool:"gs_physical_compile",purpose:"Compare verified memory and register allocation candidates and obtain Thumb machine bytes"},
+    {tool:"gs_physical_compile",purpose:"Compare verified memory and register allocation candidates for ARM Thumb or x86-64"},
     {tool:"gs_physical_check",purpose:"Verify actual executable bytes independently of the emitter"},
     {tool:"gs_physical_run",purpose:"Evaluate exact word and effect semantics against explicit initial words and observable input values"}
   ],docs:"docs/ARCHITECTURE.md#physical-memory-effect-graph"},

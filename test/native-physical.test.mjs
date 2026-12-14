@@ -9,8 +9,9 @@ import {compileNativePhysical,describeNativePhysical,runNativePhysical,executePh
 import {planNativePhysical} from "../src/native-physical-opt.mjs";
 import {verifyPhysicalPlan} from "../src/native-physical-proof.mjs";
 import {compileNativePhysicalCode,verifyNativePhysicalCode,checkNativePhysicalPlacement} from "../src/native-physical-codegen.mjs";
+import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {machineWord} from "../src/native-machine-values.mjs";
-import {mps2An385 as board} from "../src/native-machine-memory.mjs";
+import {createMachineMemory,mps2An385 as board} from "../src/native-machine-memory.mjs";
 import {thumbConstant,thumbHalfwords} from "../src/native-machine-thumb.mjs";
 const source=readFileSync(new URL("../examples/native-physical.gs",import.meta.url),"utf8");
 const model=compileNativePhysical(source),base=board.resultBase,uart=0x40004000;
@@ -170,5 +171,114 @@ test("Cortex-M3 executes physical kernels and preserves actual RAM and UART outp
         assert.deepEqual(run.stdout,Buffer.concat(expected));
       }
     }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+// An architecture-independent model and a custom address map above 4 GiB.
+// The CPU execution test maps only its own anonymous pages, never real MMIO.
+const hostBase=0x100020000,hostDevice=0x100040000,hostStack=0x100060000,hostCode=0x100000000;
+const hostMapSpec={addressBits:48,regions:[
+  {name:"code",base:hostCode,size:4096,kind:"rom",permissions:"rx"},
+  {name:"data",base:hostBase,size:4096,kind:"ram",permissions:"rw"},
+  {name:"device-proxy",base:hostDevice,size:4096,kind:"device",permissions:"rw"},
+  {name:"stack",base:hostStack,size:4096,kind:"ram",permissions:"rw"}
+],registers:[{name:"uart0.data",address:hostDevice,bytes:4,permissions:"rw",volatile:true}]};
+const hostMemory=createMachineMemory(hostMapSpec),x86Target="x86_64-sysv",
+  hostSource=source.replaceAll(String(base+8),String(hostBase+8)).replaceAll(String(base+4),String(hostBase+4)).replaceAll(String(base),String(hostBase)),
+  hostPressure=Array.from({length:10},(_,i)=>"cell c"+i+": exclusive = "+(hostBase+i*4)+";").join("\n")+
+    "\nphysical widehost(a,b,c,d,e,f)->word32 "+Array.from({length:10},(_,i)=>"load v"+i+"=c"+i+";").join(" ")+
+    " return v0*v1+v2*v3+v4*v5+v6*v7+v8*v9+a*b+c*d+e*f;";
+test("one canonical physical graph has independently verified ARM and x86 implementations",()=>{
+  const arm=compileNativePhysicalCode(model),x86=compileNativePhysicalCode(model,{target:x86Target}),baseline=compileNativePhysicalCode(model,{target:x86Target,optimize:false});
+  assert.equal(x86.evidence.semanticHash,arm.evidence.semanticHash);assert.equal(x86.evidence.memoryHash,arm.evidence.memoryHash);
+  for(const key of ["exclusiveWords","observableEffects","loads","stores","observations"])assert.equal(x86.evidence[key],arm.evidence[key]);
+  assert.ok(x86.evidence.bytes<baseline.evidence.bytes);assert.ok(x86.evidence.instructions<baseline.evidence.instructions);
+  assert.deepEqual(verifyNativePhysicalCode(model,Buffer.from(x86.hex,"hex"),{target:x86Target}),x86.evidence);
+  assert.throws(()=>verifyNativePhysicalCode(model,Buffer.from(x86.hex,"hex"),{target:"armv7m-thumb"}));
+  assert.throws(()=>verifyNativePhysicalCode(model,Buffer.from(arm.hex,"hex"),{target:x86Target}));
+  assert.throws(()=>verifyNativeMachine(compileNative("fn f(x:int)->int=x;"),"f",Buffer.from(x86.hex,"hex"),{width:32,interpretation:"unsigned"}));
+  const changed=Buffer.from(x86.hex,"hex");
+  changed.writeBigUInt64LE(BigInt(base+4096),2);
+  assert.throws(()=>verifyNativePhysicalCode(model,changed,{target:x86Target}),/address|cell/);
+  const custom=compileNativePhysical(hostSource,{memory:hostMemory});
+  assert.throws(()=>compileNativePhysicalCode(custom,{memory:hostMemory}),/32-bit address space/);
+  const r=compileNativePhysicalCode(custom,{memory:hostMemory,target:x86Target});
+  assert.equal(Buffer.from(r.hex,"hex").readBigUInt64LE(2),BigInt(hostBase));
+  assert.deepEqual(verifyNativePhysicalCode(custom,Buffer.from(r.hex,"hex"),{memory:hostMemory,target:x86Target}),r.evidence);
+  const placement=checkNativePhysicalPlacement(custom,r,{memory:hostMemory,codeBase:hostCode,stackTop:hostStack+4088});
+  assert.equal(placement.target,x86Target);
+  assert.throws(()=>checkNativePhysicalPlacement(custom,r,{memory:hostMemory,codeBase:hostCode,stackTop:hostStack+4080}),/alignment/);
+  assert.throws(()=>checkNativePhysicalPlacement(custom,r,{memory:hostMemory,codeBase:hostCode,stackTop:hostBase+8}),/aliases/);
+  // Private stack and actual address materialization remain separate.
+  const pressure=compileNativePhysicalCode(hostPressure,{target:x86Target,memory:hostMemory});
+  assert.ok(pressure.evidence.stackBytes>0);
+  assert.ok(pressure.evidence.stackReads>0&&pressure.evidence.stackWrites>0);
+  assert.equal(checkNativePhysicalPlacement(hostPressure,pressure,{memory:hostMemory,codeBase:hostCode,stackTop:hostStack+4088}).stackBytes,pressure.evidence.stackBytes);
+});
+
+test("actual x86 CPU executes physical kernels over owned high-address pages",{
+  skip:process.platform!=="linux"||process.arch!=="x64"||spawnSync("gcc",["--version"]).status!==0
+},t=>{
+  const dir=mkdtempSync(join(tmpdir(),"gs-physical-x86-"));
+  try{
+    const programs=[compileNativePhysical(hostSource,{memory:hostMemory}),compileNativePhysical(hostPressure,{memory:hostMemory})];
+    const cases=256,checks=[],objects=[],decls=[],data=[],metrics=[];
+    let seed=0xc6a4a793n;const next=()=>u(seed=seed*1664525n+1013904223n);
+    for(const m of programs){
+      for(const optimize of [false,true]){
+        const r=compileNativePhysicalCode(m,{target:x86Target,memory:hostMemory,optimize}),symbol=r.symbol+(optimize?"_opt":"_base");
+        const asm=join(dir,symbol+".s"),obj=join(dir,symbol+".o"),raw=join(dir,symbol+".bin");
+        writeFileSync(asm,r.assembly.replaceAll(r.symbol,symbol));
+        execFileSync("gcc",["-c",asm,"-o",obj]);execFileSync("objcopy",["-O","binary","-j",".text",obj,raw]);
+        assert.equal(readFileSync(raw).toString("hex"),r.hex);objects.push(obj);
+        assert.deepEqual(verifyNativePhysicalCode(m,readFileSync(raw),{target:x86Target,memory:hostMemory}),r.evidence);
+        decls.push("extern uint32_t "+symbol+"("+m.parameters.map(()=>"uint32_t").join(",")+");");
+        const cells=m.cells.filter(c=>c.mode==="exclusive");
+        const hostWords=cells.map(c=>(c.address-hostBase)/4),observable=m.cells.find(c=>c.mode==="observable"&&c.kind==="ram");
+        const rows=[];
+        for(let i=0;i<cases;i++){
+          const args=m.parameterNames.map((_,j)=>i===0?j%2?1n:word.mask:next()),initial=cells.map(()=>next()),sample=next();
+          const expected=runNativePhysical(m,Object.fromEntries(m.parameterNames.map((n,j)=>[n,args[j].toString()])),{
+            memory:hostMemory,initial:Object.fromEntries(cells.map((c,j)=>[c.address,initial[j].toString()])),
+            reads:observable?[sample.toString(),sample.toString()]:[]});
+          rows.push([...args,...initial,sample,BigInt(expected.result),...cells.map(c=>BigInt(expected.state[c.address])),
+            BigInt(expected.trace.filter(e=>e.op==="store"&&e.address===hostDevice).at(-1)?.value??0)]);
+        }
+        const n=m.parameters.length,k=cells.length,rowName=symbol+"_data";
+        data.push("static const uint32_t "+rowName+"["+cases+"]["+(n+2*k+3)+"]={"+
+          rows.map(row=>"{"+row.map(v=>v+"u").join(",")+"}").join(",")+"};");
+        checks.push("for(int i=0;i<"+cases+";i++){const uint32_t *row="+rowName+"[i];",
+          ...hostWords.map((offset,j)=>"mem["+offset+"]=row["+(n+j)+"];"),
+          ...(observable?["mem["+((observable.address-hostBase)/4)+"]=row["+(n+k)+"];"]:[]),
+          "dev[0]=0; uint32_t result="+symbol+"("+Array.from({length:n},(_,j)=>"row["+j+"]").join(",")+");",
+          "if(result!=row["+(n+k+1)+"])return 11;",
+          ...hostWords.map((offset,j)=>"if(mem["+offset+"]!=row["+(n+k+2+j)+"])return 12;"),
+          "if(dev[0]!=row["+(n+2*k+2)+"])return 13;}");
+        metrics.push({function:m.name,optimize,bytes:r.evidence.bytes,instructions:r.evidence.instructions,
+          stackBytes:r.evidence.stackBytes,loads:r.evidence.loads,stores:r.evidence.stores});
+      }
+    }
+    const c=join(dir,"check.c"),exe=join(dir,"check");
+    writeFileSync(c,["#define _GNU_SOURCE","#include <stdint.h>","#include <sys/mman.h>","#include <stdio.h>",
+      ...decls,...data,"int main(void){",
+      "volatile uint32_t *mem=mmap((void *)(uintptr_t)"+hostBase+"ULL,4096,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE,-1,0);",
+      "volatile uint32_t *dev=mmap((void *)(uintptr_t)"+hostDevice+"ULL,4096,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE,-1,0);",
+      'if(mem==MAP_FAILED||dev==MAP_FAILED){perror("mmap");return 1;}',
+      ...checks,"munmap((void *)mem,4096);munmap((void *)dev,4096);return 0;}"].join("\n"));
+    execFileSync("gcc",["-O2",c,...objects,"-o",exe]);execFileSync(exe);
+    t.diagnostic(JSON.stringify({calls:programs.length*2*cases,addresses:[hostBase,hostDevice],metrics}));
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("physical CLI supports explicit target and external address maps",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"gs-physical-map-"));
+  try{
+    const modelPath=join(dir,"model.gs"),map=join(dir,"map.json"),raw=join(dir,"kernel.bin");
+    writeFileSync(modelPath,hostSource);writeFileSync(map,JSON.stringify(hostMapSpec));
+    const cli=new URL("../src/cli.mjs",import.meta.url).pathname,run=args=>JSON.parse(execFileSync(process.execPath,[cli,...args],{encoding:"utf8"}));
+    const report=run(["native-physical-emit",modelPath,raw,"--target",x86Target,"--memory",map]);
+    assert.equal(report.target,x86Target);
+    assert.deepEqual(run(["native-physical-check",modelPath,raw,"--memory",map,"--target",x86Target]),report.evidence);
+    assert.equal(run(["native-physical-ir",modelPath,"--memory",map]).semanticHash,report.evidence.semanticHash);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });

@@ -12,10 +12,11 @@ const lit=value=>({op:"literal",value}),variable=name=>({op:"var",name});
 const op=(name,...args)=>({op:name,args});
 const invalid=reason=>{throw new Error("Invalid GS machine code: "+reason);};
 
-export function decodeNativeMachine(bytes,fn,width,interpretation){
+export function decodeNativeMachine(bytes,fn,width,interpretation,{physical}={}){
+  if(physical&&(width!==32||interpretation!=="unsigned"))invalid("physical word representation");
   if(![32,64].includes(width)||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
-  let i=0,instructions=0,extended=false;
+  let i=0,instructions=0,extended=false,addressBase;
   const abi=machineTarget("x86_64-sysv"),stack=createMachineStackState({wordBytes:width/8,
     alignment:abi.stackAlignment,maxBytes:abi.maxStackBytes,reject:invalid});
   const regs=new Map(fn.parameters.map((p,index)=>[machineArguments[index],variable(p.name)]));
@@ -25,8 +26,9 @@ export function decodeNativeMachine(bytes,fn,width,interpretation){
     for(let j=0;j<n;j++)v|=BigInt(take())<<BigInt(j*8);
     return signed?BigInt.asIntN(n*8,v):v;
   };
-  const get=r=>{if(!regSet.has(r)||!regs.has(r))invalid("uninitialized or nonvolatile register");return regs.get(r);};
-  const set=(r,v)=>{if(!regSet.has(r))invalid("nonvolatile register write");regs.set(r,v);};
+  const allowed=r=>regSet.has(r)&&(!physical||r!==11);
+  const get=r=>{if(!allowed(r)||!regs.has(r))invalid("uninitialized or nonvolatile register");return regs.get(r);};
+  const set=(r,v)=>{if(!allowed(r))invalid("nonvolatile register write");regs.set(r,v);};
   while(i<bytes.length){
     let opcode=take(),rex=0;
     if(opcode>=0x40&&opcode<=0x4f){rex=opcode;opcode=take();}
@@ -49,6 +51,14 @@ export function decodeNativeMachine(bytes,fn,width,interpretation){
     stack.beginBody();
     if(opcode===0x63&&rex===0x48&&width===32&&interpretation==="signed"){
       if(take()!==0xc0)invalid("sign extension");get(0);extended=true;continue;
+    }
+    // R11 is a dedicated address register only in the effect-aware ABI.
+    // The address is decoded as a full unsigned 64-bit immediate and
+    // checked in the physical map; it never enters word arithmetic.
+    if(physical&&rex===0x49&&opcode===0xbb){
+      addressBase=immediate(8);
+      if(addressBase>BigInt(Number.MAX_SAFE_INTEGER)||addressBase%4096n)invalid("physical address base");
+      continue;
     }
     if(Boolean(rex&8)!==(width===64))invalid("operand size");
     if(opcode===0x8d){
@@ -77,9 +87,17 @@ export function decodeNativeMachine(bytes,fn,width,interpretation){
     }
     if((opcode===0x89||opcode===0x8b)&&bytes[i]!==undefined&&(bytes[i]&0xc0)!==0xc0){
       const m=take(),mode=m>>6,r=((m>>3)&7)+((rex&4)?8:0);
-      if((m&7)!==4||rex&1||take()!==0x24)invalid("memory operand outside private stack");
-      const offset=mode===0?0:Number(immediate(mode===1?1:4,true));
-      if(opcode===0x8b)set(r,stack.read(offset));else stack.write(offset,get(r));
+      if(physical&&(m&7)===3&&(rex&1)){
+        const offset=mode===0?0n:immediate(mode===1?1:4,true);
+        if(addressBase===undefined||offset<0n||offset>=4096n||addressBase+offset>BigInt(Number.MAX_SAFE_INTEGER))
+          invalid("unverified physical address");
+        const address=Number(addressBase+offset);
+        if(opcode===0x8b)set(r,physical.load(address));else physical.store(address,get(r));
+      }else{
+        if((m&7)!==4||rex&1||take()!==0x24)invalid("memory operand outside private stack");
+        const offset=mode===0?0:Number(immediate(mode===1?1:4,true));
+        if(opcode===0x8b)set(r,stack.read(offset));else stack.write(offset,get(r));
+      }
       continue;
     }
     if(opcode===0x89||opcode===0x01||opcode===0x29){
