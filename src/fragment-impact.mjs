@@ -76,45 +76,60 @@ function locate(blocks,ordinal,read){
   }
   fail("record ordinal outside topology");
 }
-export function createFragmentImpactDomain(parts,read){
-  const membership=new Map(),byFile=new Map(),foreign=new Map(),fileIds=new Set();
+// Exact membership inside a local topology is sorted by original
+// declaration identity. Resolve witness ordinals without a second map.
+function ordinalOf(ids,id){
+  let lo=0,hi=ids.length;
+  while(lo<hi){const mid=(lo+hi)>>>1;if(ids[mid]<id)lo=mid+1;else hi=mid;}
+  return ids[lo]===id?lo:-1;
+}
+export function createFragmentImpactDomain(fragments,getPart,router,read,absent){
+  const byFile=new Map(fragments.map((f,i)=>[f.file,i])),parts=new Map();
   const forward=new Map(),reverse=new Map();
-  for(const part of parts){
-    const {file,index}=part;
-    byFile.set(file,index.nodes);
-    for(const id of index.fileIds)fileIds.add(id);
-    index.nodes.forEach((id,ordinal)=>{
-      if(membership.has(id))fail("duplicate node membership");
-      membership.set(id,{part,ordinal});
-    });
-    for(const id of index.externalNodes){
-      if(!foreign.has(id))foreign.set(id,[]);
-      foreign.get(id).push(part);
-    }
+  function part(i){
+    if(parts.has(i))return parts.get(i);
+    const p=getPart(i);
+    for(const id of p.index.nodes)router.remember(id,i);
+    parts.set(i,p);return p;
   }
-  for(const id of foreign.keys())if(!membership.has(id))fail("dangling topology endpoint");
+  function ownerOf(id){
+    if(absent.has(id))return undefined;
+    const i=router.ownerOf(id);
+    if(i!==undefined&&ordinalOf(part(i).index.nodes,id)<0)fail("boundary owner does not contain declaration");
+    return i;
+  }
   function neighbors(id,outgoing){
     const cache=outgoing?forward:reverse;
     if(cache.has(id))return cache.get(id);
-    const local=membership.get(id)?.part;
-    if(!local)return [];
+    if(ownerOf(id)===undefined)return [];
     const row=[];
-    // Every endpoint of a file-owned arc is either a member of that
-    // file or in its admitted external-node boundary.
-    for(const part of [local,...(foreign.get(id)??[])])
-      for(const entry of part.index.neighbors(id,outgoing))
-        row.push({to:entry.to,edge:{...entry.edge,table:part.table}});
+    // Every endpoint is either a member of the local file or an exact
+    // external reference. Load only local and foreign evidence domains.
+    for(const i of router.rows(id)){
+      const p=part(i);
+      for(const entry of p.index.neighbors(id,outgoing)){
+        router.observeEdge(entry.edge,i);
+        row.push({to:entry.to,edge:{...entry.edge,table:p.table}});
+      }
+    }
     row.sort((a,b)=>cmp(a.edge.key,b.edge.key));
     cache.set(id,row);
     return row;
   }
-  const fileOf=id=>membership.get(id)?.part.file;
-  const isFile=id=>fileIds.has(id);
+  const fileOf=id=>{
+    const i=ownerOf(id);
+    return i===undefined?undefined:fragments[i].file;
+  };
+  const isFile=id=>{
+    const i=ownerOf(id);
+    return i!==undefined&&part(i).index.fileIds.includes(id);
+  };
   const node=id=>{
-    const entry=membership.get(id);
-    if(!entry)return undefined;
-    const r=locate(entry.part.table.nodes,entry.ordinal,read);
-    if(r?.id!==id||r.file!==entry.part.file)fail("node ordinal mismatch");
+    const i=ownerOf(id);
+    if(i===undefined)return undefined;
+    const p=part(i),ordinal=ordinalOf(p.index.nodes,id);
+    const r=locate(p.table.nodes,ordinal,read);
+    if(r?.id!==id||r.file!==p.file)fail("node ordinal mismatch");
     return structuredClone(r);
   };
   const step=edge=>{
@@ -125,6 +140,11 @@ export function createFragmentImpactDomain(parts,read){
   };
   const impact=createImpactIndex(null,{forward:id=>neighbors(id,true),
     reverse:id=>neighbors(id,false),isFile,step});
-  return {files:[...byFile.keys()],hasNode:id=>membership.has(id),fileOf,node,impact,
-    *nodesInFiles(files){for(const file of files)yield* byFile.get(file)??[];}};
+  return {files:[...byFile.keys()],hasNode:id=>ownerOf(id)!==undefined,fileOf,node,impact,
+    *nodesInFiles(files){
+      for(const file of files){
+        const i=byFile.get(file);
+        if(i!==undefined)yield* part(i).index.nodes;
+      }
+    }};
 }

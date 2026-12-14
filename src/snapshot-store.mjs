@@ -12,6 +12,7 @@ import {fragmentIdentity,fragmentDirectorySchema,fragmentCollections,fragmentRoo
 import {assertFlow} from "./flow-model.mjs";
 import {fragmentTopology,validateFragmentTopology,indexFragmentTopology,createFragmentImpactDomain} from "./fragment-impact.mjs";
 import {assertInterfaces} from "./interfaces.mjs";
+import {boundaryRouting,validateBoundaryRouting,createFragmentRouter} from "./fragment-routing.mjs";
 import {nativeResourceClient} from "./native-resources.mjs";
 
 const schema="gs-code/snapshot-block-directory-v1",hashRE=/^[a-f0-9]{64}$/;
@@ -129,7 +130,8 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
   // the existing cache weight, not a measurement of JS object heap.
   const decodeResource=nativeResourceClient(resources,"snapshot-decode",reclaimDecoded);
   const counters={objectsRead:0,rawBytesRead:0,storedBytesRead:0,cacheHits:0,viewBuilds:0,viewHits:0,
-    materializationBuilds:0,materializationHits:0,directoryObjectsRead:0,directoryRawBytesRead:0,fragmentRouteBuilds:0,fragmentRouteHits:0,impactTopologyReads:0,impactTopologyBytes:0,impactTopologyBuilds:0,impactTopologyHits:0,impactLegacyBuilds:0,impactAdjacencyBuilds:0,impactWitnessReads:0,impactWitnessBytes:0};
+    materializationBuilds:0,materializationHits:0,directoryObjectsRead:0,directoryRawBytesRead:0,fragmentRouteBuilds:0,fragmentRouteHits:0,impactTopologyReads:0,impactTopologyBytes:0,impactTopologyBuilds:0,impactTopologyHits:0,impactLegacyBuilds:0,impactAdjacencyBuilds:0,impactWitnessReads:0,impactWitnessBytes:0,
+    boundaryRoutingReads:0,boundaryRoutingBytes:0,flowRoutedEdgeBlocks:0,flowRoutedPortBlocks:0,flowSharedCandidateRows:0,flowOwnerSearchBlocks:0,impactOwnerSearchBlocks:0};
   // Views own decoded immutable directory and routing structures. The
   // weak registry never extends a pinned root's lifetime. Each caller
   // still receives detached mutable summary/relations and record results.
@@ -238,29 +240,30 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       encodedObjects:0,reusedKnownObjects:0,reusedRoutes:0,reusedFragments:0,writtenFragments:0,
       hashedRecords:0,referenceRecords:0,reusedSources:0,encodedSources:0,
       directoryPagesReused:0,directoryPagesEncoded:0,directoryRawBytesWritten:0,directoryStoredBytesWritten:0,
-      topologyObjectsWritten:0,topologyObjectsReused:0,topologyRawBytesWritten:0,topologyStoredBytesWritten:0};
+      topologyObjectsWritten:0,topologyObjectsReused:0,topologyRawBytesWritten:0,topologyStoredBytesWritten:0,
+      boundaryRoutingObjectsWritten:0,boundaryRoutingObjectsReused:0,boundaryRoutingRawBytesWritten:0,boundaryRoutingStoredBytesWritten:0};
     const previousSources=fragmentViews.get(previous)?.refs,retainedSources=new Map();
     db.exec("BEGIN IMMEDIATE");
     try{
-      const nodeIds=new Set(),portIds=new Set(),expressionIds=new Set(),responsePorts=[],fresh=[],pendingTopologies=[];
-      const register=(nodes,ports)=>{
+      const nodeIds=new Map(),portIds=new Map(),expressionIds=new Set(),responsePorts=[],fresh=[],pendingTopologies=[];
+      const register=(nodes,ports,row)=>{
         for(const id of nodes){
           if(typeof id!=="string"||nodeIds.has(id))fail("duplicate declaration identity");
-          nodeIds.add(id);
+          nodeIds.set(id,row);
         }
         for(const id of ports){
           if(typeof id!=="string"||portIds.has(id)||expressionIds.has(id))fail("duplicate lexical port identity");
-          portIds.add(id);
+          portIds.set(id,row);
         }
       };
-      const admitted=fragments.map(entry=>{
+      const admitted=fragments.map((entry,row)=>{
         if(entry.reference){
           const retained=fragmentHandles.get(entry.reference),prior=retained?.descriptor;
           if(!prior||prior.file!==entry.file||prior.sourceHash!==inputs.get(entry.file)||
             !Array.isArray(entry.bindings?.nodes)||!Array.isArray(entry.bindings?.ports)||
             fragmentBindingHash(entry.bindings.nodes,entry.bindings.ports)!==prior.bindingHash)
             fail("invalid retained fragment binding");
-          register(entry.bindings.nodes,entry.bindings.ports);
+          register(entry.bindings.nodes,entry.bindings.ports,row);
           responsePorts.push(...retained.http);
           retainedSources.set(entry.file,retained.source);
           stats.reusedFragments++;
@@ -293,7 +296,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
           }
         }
         const {nodes,ports,bindingHash,externalNodes,externalPorts}=fragmentBindings(records);
-        register(nodes,ports);
+        register(nodes,ports,row);
         const local=new Set(nodes),fileNode=records.nodes.find(n=>n.id==="file:"+entry.file);
         if(fileNode?.contentHash!==inputs.get(entry.file)||fileNode.category!=="file"||
           records.nodes.some(n=>typeof n.category!=="string"||n.owner!==undefined&&!local.has(n.owner))||
@@ -344,6 +347,12 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
         stats.encodedSources++;
         return {file,sourceHash,object:put(text,stats)};
       });
+      const routingRawBefore=stats.rawBytes,routingStoredBefore=stats.storedBytes;
+      const boundaryRoutingRef=put(boundaryRouting(admitted,nodeIds,portIds),stats);
+      stats.boundaryRoutingObjectsWritten=Number(stats.rawBytes!==routingRawBefore);
+      stats.boundaryRoutingObjectsReused=1-stats.boundaryRoutingObjectsWritten;
+      stats.boundaryRoutingRawBytesWritten=stats.rawBytes-routingRawBefore;
+      stats.boundaryRoutingStoredBytesWritten=stats.storedBytes-routingStoredBefore;
       const counts={};
       for(const f of admitted)for(const [name,n] of Object.entries(countsFor(f)))counts[name]=(counts[name]??0)+n;
       const relations=[...new Set(admitted.flatMap(f=>f.relations))].sort();
@@ -354,7 +363,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
         graphBoundaries:counts.boundaries??0,flowBoundaries:counts["flow.boundaries"]??0};
       let directory;
       if(admitted.length<=pageCapacity){
-        directory={schema:fragmentDirectorySchema,snapshotHash,header,fragments:admitted,sources:sourceRefs,summary,relations};
+        directory={schema:fragmentDirectorySchema,snapshotHash,header,fragments:admitted,sources:sourceRefs,summary,relations,boundaryRouting:boundaryRoutingRef};
       }else{
         const pages=[],byFile=new Map(sourceRefs.map(s=>[s.file,s]));
         for(let start=0;start<admitted.length;start+=pageCapacity){
@@ -372,7 +381,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
           }
           pages.push({hash,count:fragments.length});
         }
-        directory={schema:pagedDirectorySchema,snapshotHash,header,pages,summary,relations};
+        directory={schema:pagedDirectorySchema,snapshotHash,header,pages,summary,relations,boundaryRouting:boundaryRoutingRef};
       }
       const directoryHash=putDirectoryObject(directory,stats);addRoot.run(snapshotHash,directoryHash);
       db.exec("COMMIT");return {...stats,snapshot:snapshotHash,directory:directoryHash,reusedSnapshot:false};
@@ -432,6 +441,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
   }
   function openFragmentDirectory(directory,snapshot,fresh){
     const {header,fragments}=directory;
+    if(directory.boundaryRouting!==undefined&&!hashRE.test(directory.boundaryRouting))fail("invalid boundary routing reference");
     if(directory.snapshotHash!==snapshot||directory.summary?.snapshot!==snapshot||
        !Array.isArray(fragments)||fragmentRoot(header,fragments)!==snapshot)fail("fragment root fingerprint mismatch");
     const refs=new Map(directory.sources.map(s=>[s.file,s])),inputs=new Map(header.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
@@ -489,6 +499,29 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
     function mayMatch(block,ps){
       return ps.length>0&&(!block.filter||ps.length>=block.count||ps.some(p=>bits(block.filter,p,false)));
     }
+    function makeRouter(field,collection){
+      return createFragmentRouter(fragments,field,()=>{
+        if(directory.boundaryRouting===undefined)return undefined;
+        const count=counters.objectsRead,bytes=counters.rawBytesRead;
+        const routes=load(directory.boundaryRouting);
+        counters.boundaryRoutingReads+=counters.objectsRead-count;
+        counters.boundaryRoutingBytes+=counters.rawBytesRead-bytes;
+        return validateBoundaryRouting(routes,fragments)[field];
+      },(id,external)=>{
+        const probe=pair("id",id);
+        for(let i=0;i<tables.length;i++){
+          if(external[i].has(id))continue;
+          for(const block of tables[i][collection]){
+            if(block.filter&&!bits(block.filter,probe,false))continue;
+            counters[collection==="nodes"?"impactOwnerSearchBlocks":"flowOwnerSearchBlocks"]++;
+            if(read(block).some(p=>p.id===id))return i;
+          }
+        }
+      });
+    }
+    const makeFlowRouter=()=>makeRouter("externalPorts","flow.ports");
+    const makeImpactRouter=()=>makeRouter("externalNodes","nodes");
+    const domain={refs,tables,header,snapshot,fragments,makeFlowRouter,makeImpactRouter};
     function changedRecords(previous,name,sharedKey,sharedField){
         const a=previous.tables,b=tables;
         const hashes=rows=>new Set(rows.flatMap(row=>row[name].map(r=>r.hash)));
@@ -499,14 +532,35 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
         if(sharedKey&&before.length+after.length){
           // A semantic fact can have more than one evidence record.
           // A matching common block prevents a false addition/removal.
-          const key=sharedKey,oldKeys=new Set(before.map(key)),newKeys=new Set(after.map(key));
-          const candidates=new Map();
-          for(const [records,otherKeys] of [[before,newKeys],[after,oldKeys]])
-            for(const e of records)if(!otherKeys.has(key(e)))candidates.set(key(e),e[sharedField]);
-          const values=new Set(candidates.values()),ps=probes(sharedField,values),shared=new Set();
-          if(candidates.size)for(const row of a)for(const block of row[name])
-            if(newHashes.has(block.hash)&&mayMatch(block,ps))
-              for(const e of read(block))if(values.has(e[sharedField])&&candidates.has(key(e)))shared.add(key(e));
+          const key=sharedKey,oldKeys=new Set(before.map(key)),newKeys=new Set(after.map(key)),shared=new Set();
+          // Search common blocks only in rows that could own the fact.
+          // An external endpoint can occur outside its owner only in a
+          // fragment whose exact external boundary contains that endpoint.
+          for(const [side,records,otherKeys,commonHashes] of
+            [[previous,before,newKeys,newHashes],[domain,after,oldKeys,oldHashes]]){
+            const candidates=records.filter(r=>!otherKeys.has(key(r)));
+            if(!candidates.length)continue;
+            const router=name==="flow.edges"?side.makeFlowRouter():null;
+            const fileRows=router?null:new Map(side.fragments.map((f,i)=>[f.file,i]));
+            const rows=new Map();
+            for(const record of candidates){
+              let locations;
+              if(router){
+                router.observeEvidence(record);locations=router.rows(record.from);
+                if(!locations.length)fail("missing shared-edge endpoint");
+              }else locations=[fileRows.get(record.file)];
+              for(const i of locations){
+                if(!rows.has(i))rows.set(i,{keys:new Set(),values:new Set()});
+                const row=rows.get(i);row.keys.add(key(record));row.values.add(record[sharedField]);
+              }
+            }
+            if(router)counters.flowSharedCandidateRows+=rows.size;
+            for(const [i,row] of rows){
+              const ps=probes(sharedField,row.values);
+              for(const block of side.tables[i][name])if(commonHashes.has(block.hash)&&mayMatch(block,ps))
+                for(const e of read(block))if(row.values.has(e[sharedField])&&row.keys.has(key(e)))shared.add(key(e));
+            }
+          }
           if(shared.size){
             before=before.filter(r=>!shared.has(key(r)));
             after=after.filter(r=>!shared.has(key(r)));
@@ -525,37 +579,58 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
           after:tables.reduce((n,row)=>n+row["flow.boundaries"].reduce((a,b)=>a+b.count,0),0)}});
     }
     function reachableFlow(seeds){
-      const reached=new Set(seeds);
-      if(!reached.size)return [];
-      let remaining=tables.flatMap(t=>t["flow.edges"]),frontier=[...reached];
-      // Decode a selected edge block at most once per traversal. Store
-      // only the adjacency IDs; evidence and record payloads are not retained.
-      const adjacency=new Map();
+      const starts=[...new Set(seeds)];if(!starts.length)return [];
+      const router=makeFlowRouter(),reached=new Set(starts.filter(id=>router.ownerOf(id)!==undefined));
+      let frontier=[...reached];
+      const remaining=new Map(),adjacency=new Map();
       while(frontier.length){
-        const ps=probes("from",frontier),pending=[];
-        for(const block of remaining){
-          if(!mayMatch(block,ps)){pending.push(block);continue;}
-          for(const e of read(block)){
-            if(!adjacency.has(e.from))adjacency.set(e.from,[]);
-            adjacency.get(e.from).push(e.to);
-          }
+        const rows=new Map();
+        for(const id of frontier)for(const i of router.rows(id)){
+          if(!rows.has(i))rows.set(i,[]);
+          rows.get(i).push(id);
         }
-        remaining=pending;
+        for(const [i,ids] of rows){
+          const ps=probes("from",ids),pending=[];
+          for(const block of remaining.get(i)??tables[i]["flow.edges"]){
+            if(!mayMatch(block,ps)){pending.push(block);continue;}
+            counters.flowRoutedEdgeBlocks++;
+            for(const e of read(block)){
+              router.observeEdge(e,i);
+              if(!adjacency.has(e.from))adjacency.set(e.from,[]);
+              adjacency.get(e.from).push(e.to);
+            }
+          }
+          remaining.set(i,pending);
+        }
         const next=[];
         for(const id of frontier)for(const target of adjacency.get(id)??[])if(!reached.has(target)){
           reached.add(target);next.push(target);
         }
         frontier=next;
       }
-      const ps=probes("id",reached),result=[];
-      for(const row of tables)for(const block of row["flow.ports"])if(mayMatch(block,ps))
-        for(const p of read(block))if(reached.has(p.id))result.push({owner:p.owner,file:p.file});
+      // A port record belongs to exactly one file. Never read a foreign
+      // port block merely because a large frontier shares its Bloom bits.
+      const rows=new Map(),result=[];
+      for(const id of reached){
+        const owner=router.ownerOf(id);
+        if(owner===undefined)fail("missing reached flow port");
+        if(!rows.has(owner))rows.set(owner,new Set());
+        rows.get(owner).add(id);
+      }
+      for(const [i,ids] of [...rows].sort(([a],[b])=>a-b)){
+        const ps=probes("id",ids);
+        for(const block of tables[i]["flow.ports"])if(mayMatch(block,ps)){
+          counters.flowRoutedPortBlocks++;
+          for(const p of read(block))if(ids.has(p.id))result.push({owner:p.owner,file:p.file});
+        }
+      }
+      if(result.length!==reached.size)fail("incomplete flow route");
       return result;
     }
     function reviewDomains(other){
       const previous=fragmentViews.get(other);
       if(!previous)fail("expected a fragment view from this store");
-      const current={header,tables,snapshot,fragments};
+      const current=domain;
       const decoded=new Map(),indexes=new Map();
       // Share compact immutable projections and demanded witness blocks
       // for exactly the lifetime of this comparison, not every pinned root.
@@ -569,9 +644,16 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
         }
         return records;
       }
-      function project(domain){
-        const parts=domain.fragments.map((descriptor,i)=>{
-          const table=domain.tables[i];
+      function project(domain,records,other){
+        const router=domain.makeImpactRouter();
+        const present=new Set(records.nodes.map(n=>n.id));
+        const absent=new Set(other.nodes.filter(n=>!present.has(n.id)).map(n=>n.id));
+        for(const n of records.nodes)router.observeRecord(n);
+        for(const e of records.edges)router.observeEvidence(e);
+        for(const name of ["effects","boundaries"])
+          for(const fact of records[name])router.observeRecord({id:fact.owner,file:fact.file});
+        const getPart=i=>{
+          const descriptor=domain.fragments[i],table=domain.tables[i];
           // Old directories have no topology object. Their canonical
           // record block identities still permit reuse within this review.
           const key=descriptor.impactTopology??JSON.stringify([descriptor.file,
@@ -599,8 +681,8 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
             entry.externalNodes.some((id,j)=>id!==descriptor.externalNodes[j])||
             !entry.fileIds.includes("file:"+descriptor.file))fail("impact topology binding mismatch");
           return {file:descriptor.file,table,index:entry};
-        });
-        return createFragmentImpactDomain(parts,readWitness);
+        };
+        return createFragmentImpactDomain(domain.fragments,getPart,router,readWitness,absent);
       }
       const before=structuredClone(previous.header),after=structuredClone(header);
       before.snapshotHash=previous.snapshot;after.snapshotHash=snapshot;
@@ -613,8 +695,17 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       const emptyDomain=domain=>({files:domain.header.fragmentOrder.slice(),hasNode:()=>false,fileOf:()=>undefined,node:()=>undefined,
         nodesInFiles:()=>[],impact:{walk:()=>new Map(),closure:()=>({extend(){}})}});
       const same=previous.snapshot===snapshot;
-      return {before,after,oldDomain:same?emptyDomain(previous):project(previous),newDomain:same?emptyDomain(current):project(current),
+      return {before,after,oldDomain:same?emptyDomain(previous):project(previous,before,after),
+        newDomain:same?emptyDomain(current):project(current,after,before),
         boundaryCounts:{before:boundaryCount(previous),after:boundaryCount(current)}};
+    }
+    function verifyBoundaryRouting(graph){
+      if(directory.boundaryRouting===undefined)return;
+      const routes=load(directory.boundaryRouting),rows=new Map(fragments.map((f,i)=>[f.file,i]));
+      validateBoundaryRouting(routes,fragments);
+      const expected=boundaryRouting(fragments,new Map(graph.nodes.map(n=>[n.id,rows.get(n.file)])),
+        new Map(graph.flow.ports.map(p=>[p.id,rows.get(p.file)])));
+      if(digest(encode(expected))!==directory.boundaryRouting)fail("boundary routing fingerprint mismatch");
     }
     function verifyTopologies(){
       for(let i=0;i<fragments.length;i++){
@@ -642,7 +733,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
     const access=Object.freeze({snapshotHash:snapshot,identity:"fragment",summary:structuredClone(directory.summary),
       relations:directory.relations.slice(),hasFlow:true,
       fragment:file=>byFile.get(file),httpPorts:file=>structuredClone(httpByFile.get(file)??[]),
-      changedFlow,reachableFlow,reviewDomains,verifyTopologies,canCompare:other=>fragmentViews.has(other),
+      changedFlow,reachableFlow,reviewDomains,verifyTopologies,verifyBoundaryRouting,canCompare:other=>fragmentViews.has(other),
       all:name=>structuredClone(collect(name)),scan:function*(name){yield* structuredClone(collect(name));},
       select(name,field,key){
         if(!(snapshotLookupFields[name]??[]).includes(field)||typeof key!=="string")fail("invalid exact lookup");
@@ -650,7 +741,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       },
       hasSource:file=>refs.has(file),sourceHash:file=>refs.get(file)?.sourceHash,source,
       sources:()=>new Map([...refs.keys()].map(file=>[file,source(file)])),materialize});
-    fragmentViews.set(access,{refs,tables,header,snapshot,fragments});
+    fragmentViews.set(access,domain);
     return access;
   }
   function open(snapshot){return openView(snapshot,false);}
@@ -782,7 +873,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
         fail("snapshot source set mismatch");
       // Check canonical partitioning as well as legacy whole-stream identity.
       if(view.identity==="fragment"){
-        view.verifyTopologies();
+        view.verifyTopologies();view.verifyBoundaryRouting(graph);
         return {status:"verified",snapshot,files:sources.size,graphHash:graph.snapshotHash};
       }
       const actual=snapshotMerkleDirectory(graph).root;

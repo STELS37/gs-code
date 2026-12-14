@@ -43,6 +43,7 @@ test("large fragment catalogs retain unchanged pages, routes and source objects"
     const edited=session.captureAccess(m),storage=edited.analysis.persistentSnapshot,next=store.stats();
     assert.equal(storage.reusedSources,47);assert.equal(storage.encodedSources,1);
     assert.equal(storage.topologyObjectsWritten,0);assert.equal(storage.topologyObjectsReused,48);
+    assert.equal(storage.boundaryRoutingObjectsWritten,0);assert.equal(storage.boundaryRoutingObjectsReused,1);
     assert.equal(storage.directoryPagesReused,2);assert.equal(storage.directoryPagesEncoded,1);
     assert.equal(next.fragmentRouteHits-first.fragmentRouteHits,32);
     assert.equal(next.directoryObjectsRead-first.directoryObjectsRead,2);
@@ -55,8 +56,8 @@ test("large fragment catalogs retain unchanged pages, routes and source objects"
     assert.equal(unchanged.before,unchanged.after);
     assert.equal(store.stats().objectsRead,beforeReview.objectsRead);
     const review=compareAccess(initial.access,edited.access),afterReview=store.stats();
-    assert.equal(afterReview.impactTopologyBuilds-beforeReview.impactTopologyBuilds,48);
-    assert.equal(afterReview.impactTopologyHits-beforeReview.impactTopologyHits,48);
+    assert.equal(afterReview.impactTopologyBuilds-beforeReview.impactTopologyBuilds,1);
+    assert.equal(afterReview.impactTopologyHits-beforeReview.impactTopologyHits,1);
     assert.equal(afterReview.impactAdjacencyBuilds-beforeReview.impactAdjacencyBuilds,1);
     assert.deepEqual(review.graphAffectedFiles,["f20.ts"]);
     assert.equal(afterReview.materializationBuilds,0);
@@ -77,7 +78,7 @@ test("legacy inline large directories remain readable and migrate on a new root"
   const sql=new DatabaseSync(db);
   try{
     const directory=rootDirectory(sql,snapshot),pages=directory.pages.map(p=>readObject(sql,p.hash));
-    const {pages:discard,...header}=directory;
+    const {pages:discard,boundaryRouting:discardRouting,...header}=directory;
     const old={...header,schema:"gs-code/snapshot-fragment-directory-v1",fragments:pages.flatMap(p=>p.fragments.map(({impactTopology,...descriptor})=>descriptor)),
       sources:pages.flatMap(p=>p.sources).sort((a,b)=>a.file.localeCompare(b.file))};
     const raw=Buffer.from([...jsonChunks(old)].join(""),"utf8"),hash=digest(raw);
@@ -95,7 +96,7 @@ test("legacy inline large directories remain readable and migrate on a new root"
     assert.equal(edited.access.snapshotHash,engine.captureManifest(m,{identity:"fragment"}).graph.snapshotHash);
     assert.equal(store.verify(snapshot).status,"verified");
     assert.deepEqual(compareAccess(legacy,edited.access),compare(legacy.materialize(),edited.access.materialize()));
-    assert.ok(store.stats().impactLegacyBuilds>=48);
+    assert.ok(store.stats().impactLegacyBuilds>=1);
   }finally{store.close();}
 });
 test("corrupted directory page cannot be admitted after reopening the store",t=>{
@@ -217,5 +218,73 @@ test("duplicate semantic effects in common blocks do not become false declaratio
     assert.deepEqual(report.declarationImpact.before,[]);
     assert.deepEqual(report.declarationImpact.after,[]);
     assert.deepEqual(compareAccess(b,a),compare(after,before));
+  }finally{store.close();}
+});
+
+test("boundary ownership routes cross-file dependencies and reads legacy roots without the sidecar",t=>{
+  const {m,db,put}=fixture(t,{
+    "a.ts":"export function twice(n:number){return n*2;}",
+    "b.ts":'import {twice} from "./a";export function wrap(n:number){return twice(n);}',
+    "c.ts":'import {wrap} from "./b";export const result=wrap(4);',
+    "independent.ts":"export function independent(n:number){return n+100;}"
+  });
+  let store=openSnapshotStore(db,{cacheBytes:0}),before,after,oldGraph,newGraph;
+  try{
+    const session=capture(store);
+    before=session.captureAccess(m).access.snapshotHash;
+    oldGraph=engine.captureManifest(m,{identity:"fragment"}).graph;
+    put("a.ts","export function twice(n:number){return n*3;}");
+    after=session.captureAccess(m).access.snapshotHash;
+    newGraph=engine.captureManifest(m,{identity:"fragment"}).graph;
+    const expected=compare(oldGraph,newGraph);
+    assert.deepEqual(compareAccess(store.open(before),store.open(after)),expected);
+    assert.ok(expected.valueFlow.affectedFiles.includes("c.ts"));
+    assert.ok(!expected.valueFlow.affectedFiles.includes("independent.ts"));
+    assert.ok(store.stats().boundaryRoutingReads>0);
+    assert.equal(store.verify(after).status,"verified");
+  }finally{store.close();}
+  const sql=new DatabaseSync(db);
+  try{
+    const directory=rootDirectory(sql,before);
+    const {boundaryRouting:discard,...legacy}=directory;
+    assert.ok(discard);
+    const raw=Buffer.from([...jsonChunks(legacy)].join(""),"utf8"),hash=digest(raw);
+    sql.prepare("INSERT OR IGNORE INTO gs_snapshot_objects VALUES (?,?,?)").run(hash,raw.length,deflateRawSync(raw,{level:3}));
+    sql.prepare("UPDATE gs_snapshot_roots SET directory=? WHERE snapshot=?").run(hash,before);
+  }finally{sql.close();}
+  store=openSnapshotStore(db,{cacheBytes:0});
+  try{
+    const a=store.open(before),b=store.open(after);
+    assert.deepEqual(compareAccess(a,b),compare(oldGraph,newGraph));
+    assert.deepEqual(compareAccess(b,a),compare(newGraph,oldGraph));
+    assert.equal(store.verify(before).status,"verified");
+    assert.deepEqual(a.reachableFlow(new Set(["missing-port"])),[]);
+  }finally{store.close();}
+});
+
+test("boundary owner sidecar is verified independently of semantic identity",t=>{
+  const {m,db}=fixture(t,{
+    "a.ts":"export function id(n:number){return n;}",
+    "b.ts":'import {id} from "./a";export const value=id(1);'
+  });
+  let store=openSnapshotStore(db),snapshot;
+  try{
+    snapshot=capture(store).captureAccess(m).access.snapshotHash;
+    assert.equal(store.verify(snapshot).status,"verified");
+  }finally{store.close();}
+  const sql=new DatabaseSync(db);
+  try{
+    const directory=rootDirectory(sql,snapshot);
+    assert.ok(directory.boundaryRouting);
+    const routes=readObject(sql,directory.boundaryRouting);
+    assert.ok(routes.externalPorts.owners.length>0);
+    // Change a byte in the acceleration object, not in the semantic graph.
+    sql.prepare("UPDATE gs_snapshot_objects SET data=? WHERE hash=?").run(Buffer.from("broken boundary"),directory.boundaryRouting);
+  }finally{sql.close();}
+  store=openSnapshotStore(db,{cacheBytes:0});
+  try{
+    const a=store.open(snapshot);
+    assert.equal(a.snapshotHash,snapshot);
+    assert.throws(()=>store.verify(snapshot),/decompression failed|fingerprint mismatch/);
   }finally{store.close();}
 });
