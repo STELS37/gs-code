@@ -167,21 +167,16 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
       if(now.size!==s.stat.size||now.mtimeMs!==s.stat.mtimeMs||now.ctimeMs!==s.stat.ctimeMs)fail("model file changed");
       return readExact(s.fd,Buffer.allocUnsafe(length),t.position+offset);
     }
-    function matrix(name,{slice=[]}={}){
+    function matrix(name,{slice=[],columns}={}){
       const t=tensor(name),[k,n=1,...outer]=t.dimensions;
       if(!Array.isArray(slice)||slice.length!==outer.length||slice.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>=outer[i]))fail("invalid matrix slice for "+name);
       let index=0,stride=1;
       for(let i=0;i<outer.length;i++){index+=slice[i]*stride;stride*=outer[i];}
-      const layout=nativeTensorGGMLType(t.type),length=k/layout.elements*layout.bytes*n;
-      return createNativeTensorGGMLWeights(bytes(t,index*length,length),{shape:[k,n],format:t.format});
+      const [start,count]=columnRange(n,columns),layout=nativeTensorGGMLType(t.type),rowBytes=k/layout.elements*layout.bytes;
+      return createNativeTensorGGMLWeights(bytes(t,(index*n+start)*rowBytes,count*rowBytes),{shape:[k,count],format:t.format});
     }
     function row(name,column,{slice=[]}={}){
-      const t=tensor(name),[k,n=1,...outer]=t.dimensions;
-      if(!Number.isSafeInteger(column)||column<0||column>=n||!Array.isArray(slice)||slice.length!==outer.length||slice.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>=outer[i]))fail("invalid row or slice");
-      let index=0,stride=1;
-      for(let i=0;i<outer.length;i++){index+=slice[i]*stride;stride*=outer[i];}
-      const layout=nativeTensorGGMLType(t.type),length=k/layout.elements*layout.bytes;
-      return readNativeTensorGGMLColumn(createNativeTensorGGMLWeights(bytes(t,(index*n+column)*length,length),{shape:[k,1],format:t.format}),0);
+      return readNativeTensorGGMLColumn(matrix(name,{slice,columns:[column,1]}),0);
     }
     const descriptors=Object.freeze([...lookup.values()]);
     const formats=Object.create(null);
@@ -196,6 +191,12 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
   }catch(e){for(const s of shards)closeSync(s.fd);throw e;}
 }
 
+function columnRange(n,columns){
+  if(columns===undefined)return [0,n];
+  if(!Array.isArray(columns)||columns.length!==2||!columns.every(Number.isSafeInteger)||columns[0]<0||columns[1]<=0||columns[0]>n-columns[1])fail("invalid row or slice column range");
+  return columns;
+}
+
 // Read-through placement of immutable source matrices. Byte accounting
 // covers compact payloads retained by this cache, not OS page cache.
 export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024}={}){
@@ -208,21 +209,22 @@ export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024}=
     if(--item.refs===0){contents.delete(item.weight.identity);residentBytes-=item.weight.storageBytes;}
     if(evict)evictions++;
   }
-  function get(name,{slice=[]}={}){
+  function get(name,{slice=[],columns}={}){
     source.assertUnchanged();
     const desc=descriptors.get(name);
     if(!desc||desc.bytes===null)fail("unknown or unsupported matrix "+name);
     const outer=desc.dimensions.slice(2);
     if(!Array.isArray(slice)||slice.length!==outer.length||slice.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>=outer[i]))fail("invalid matrix slice");
-    const key=JSON.stringify([name,slice]);
+    const n=desc.dimensions[1]??1,[start,count]=columnRange(n,columns);
+    const key=JSON.stringify([name,slice,start,count]);
     if(entries.has(key)){
       const item=entries.get(key);entries.delete(key);entries.set(key,item);hits++;return item.weight;
     }
     misses++;
-    const bytes=desc.bytes/outer.reduce((a,b)=>a*b,1);
+    const bytes=desc.bytes/outer.reduce((a,b)=>a*b,1)/n*count;
     // Do not evict useful residents for an oversized, one-shot matrix.
     if(bytes<=capacityBytes)while(residentBytes+bytes>capacityBytes&&entries.size)remove(entries.keys().next().value,true);
-    const weight=source.matrix(name,{slice});
+    const weight=source.matrix(name,{slice,columns:[start,count]});
     readBytes+=weight.storageBytes;
     if(weight.storageBytes!==bytes)fail("unexpected compact storage size");
     if(weight.storageBytes>capacityBytes){bypasses++;return weight;}

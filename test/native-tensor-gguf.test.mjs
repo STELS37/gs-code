@@ -21,7 +21,7 @@ const fp32=n=>{const b=Buffer.alloc(4);b.writeFloatLE(n);return b;};
 const str=s=>{const b=Buffer.from(s);return Buffer.concat([u64(b.length),b]);};
 const align=n=>Math.ceil(n/32)*32;
 function fixture(meta,tensors){
-  const fields=Object.entries(meta).map(([name,[type,v]])=>Buffer.concat([str(name),u32(type),type===8?str(v):type===6?fp32(v):type===9?Buffer.concat(v.every(x=>typeof x==="boolean")?[u32(7),u64(v.length),Buffer.from(v.map(Number))]:[u32(8),u64(v.length),...v.map(str)]):u32(v)]));
+  const fields=Object.entries(meta).map(([name,[type,v]])=>Buffer.concat([str(name),u32(type),type===8?str(v):type===6?fp32(v):type===9?Buffer.concat(v.every(x=>typeof x==="boolean")?[u32(7),u64(v.length),Buffer.from(v.map(Number))]:v.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=0xffffffff)?[u32(4),u64(v.length),...v.map(u32)]:[u32(8),u64(v.length),...v.map(str)]):u32(v)]));
   const infos=[],payloads=[];let offset=0;
   for(const {name,shape,type,data} of tensors){
     infos.push(Buffer.concat([str(name),u32(shape.length),...shape.map(u64),u32(type),u64(offset)]));
@@ -295,4 +295,78 @@ test("Qwen4 recurrent and sparse FFN components share one bounded GGUF source",t
   }finally{model.close();}
   writeFileSync(path,fixture(meta,tensors.filter(t=>t.name!=="blk.2.ssm_a")));
   assert.throws(()=>openNativeGGUFQwen4(path),/missing or incompatible recurrent tensor/);
+});
+
+test("column-range cache and atomic hybrid prefix with PLE",t=>{
+  const pdir=dir(t),path=join(pdir,"wide.gguf"),h=4,G=1,H=2,d=2,K=3,L=2,E=3,active=2,ff=3,shared=2,S=2,R=3,V=8,W=h*S;
+  const config={hiddenSize:h,keyHeads:G,valueHeads:H,headWidth:d,convKernel:K,epsilon:1e-6},rec=compileNativeTensorRecurrent(config);
+  const meta={"general.architecture":[8,"qwen4exp"],"qwen4exp.embedding_length":[4,h],"qwen4exp.block_count":[4,L],
+    "qwen4exp.context_length":[4,32],"qwen4exp.attention.recurrent_layers":[9,[true,true]],
+    "qwen4exp.attention.layer_norm_rms_epsilon":[6,1e-6],"qwen4exp.ssm.group_count":[4,G],"qwen4exp.ssm.time_step_rank":[4,H],
+    "qwen4exp.ssm.state_size":[4,d],"qwen4exp.ssm.conv_kernel":[4,K],"qwen4exp.ssm.inner_size":[4,H*d],
+    "qwen4exp.expert_count":[4,E],"qwen4exp.expert_used_count":[4,active],
+    "qwen4exp.expert_feed_forward_length":[4,ff],"qwen4exp.expert_shared_feed_forward_length":[4,shared],
+    "qwen4exp.hyper_connection.count":[4,S],"qwen4exp.hyper_connection.low_rank":[4,R],
+    "qwen4exp.ple.layers":[9,[1]],"qwen4exp.ple.ngram_size":[4,3],"qwen4exp.ple.heads_per_ngram":[4,1],
+    "qwen4exp.ple.conv_kernel":[4,3],"qwen4exp.ple.eos_token_id":[4,6],"qwen4exp.embedding_length_per_layer_input":[4,2],
+    "qwen4exp.ple.layer_multipliers":[9,[11,13,17]],"qwen4exp.ple.head_offsets":[9,[0,7]],"qwen4exp.ple.head_vocab_sizes":[9,[7,7]]};
+  let seed=0x4a74;
+  const values=n=>Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return f((seed/2**32-.5)*.4);});
+  const tensors=[],put=(name,shape,data=values(shape.reduce((a,b)=>a*b,1)))=>tensors.push({name,shape,type:0,data:f32Buffer(data)});
+  const embedding=values(h*V),table=values(2*14);
+  put("token_embd.weight",[h,V],embedding);put("per_layer_token_embd.weight",[2,14],table);
+  const names={qkvz:"attn_qkv_gate.weight",betaAlpha:"ssm_beta_alpha.weight",conv:"ssm_conv1d.weight",dt:"ssm_dt.bias",
+    a:"ssm_a",norm:"ssm_norm.weight",out:"ssm_out.weight"};
+  for(let l=0;l<L;l++){
+    for(const [key,shape] of Object.entries(rec.parameterShapes))put("blk."+l+"."+names[key],shape);
+    for(const [key,shape] of Object.entries({ffn_gate_inp:[h,E],ffn_gate_exps:[h,ff,E],ffn_up_exps:[h,ff,E],ffn_down_exps:[ff,h,E],
+      ffn_gate_shexp:[h,shared],ffn_up_shexp:[h,shared],ffn_down_shexp:[shared,h],ffn_gate_inp_shexp:[h]}))put("blk."+l+"."+key+".weight",shape);
+    for(const kind of ["attn","ffn"]){
+      const prefix="blk."+l+".hc_"+kind;put(prefix+"_norm.weight",[W]);put(prefix+"_down_inject.weight",[W,R+S]);put(prefix+"_up.weight",[R,W]);
+    }
+  }
+  put("output_hc_norm.weight",[W]);put("output_hc_down.weight",[W,R]);put("output_hc_up.weight",[R,W]);
+  for(const [key,shape] of Object.entries({key:[4,W],value:[4,h],norm_key:[W],norm_query:[W],norm_conv:[W],conv1d:[3,W]}))put("blk.1.ple_"+key+".weight",shape);
+  writeFileSync(path,fixture(meta,tensors));
+  const source=openNativeGGUF(path);
+  try{
+    const cache=createNativeGGUFMatrixCache(source,{capacityBytes:1024}),a=cache.get("per_layer_token_embd.weight",{columns:[2,2]});
+    assert.deepEqual(a.shape,[2,2]);assert.deepEqual([...readNativeTensorGGMLColumn(a,0)],table.slice(4,6));
+    assert.equal(a.storageBytes,16);assert.equal(cache.describe().readBytes,16);
+    assert.equal(cache.get("per_layer_token_embd.weight",{columns:[2,2]}),a);
+    assert.throws(()=>cache.get("per_layer_token_embd.weight",{columns:[13,2]}),/column range/);
+    assert.equal(cache.describe().readBytes,16);
+  }finally{source.close();}
+  const model=openNativeGGUFQwen4(path,{capacityBytes:65536});
+  try{
+    assert.equal(model.describe().wide.mixerCount,5);assert.equal(model.describe().wide.ple.tableBytes,112);
+    const ids=[1,2,6,1,2],emb=model.embedTokens(ids);
+    assert.deepEqual([...emb.data.subarray(0,W)],[...embedding.slice(h,2*h),...embedding.slice(h,2*h)]);
+    const ple=model.pleSession(1),p=ple.step(emb.data,ids,{backend:"js"});
+    assert.equal(p.metrics.embeddingLookups,10);
+    assert.equal(p.metrics.embeddingReadBytes,p.metrics.distinctEmbeddingRows*8);
+    assert.equal(model.pleSession(1).step(emb.data,ids,{backend:"js"}).metrics.embeddingReadBytes,0);
+    const a=model.recurrentPrefixSession(),b=model.recurrentPrefixSession(),r=a.step(ids,{backend:"js"}),split=[];
+    for(const id of ids)split.push(...b.step([id],{backend:"js"}).data);
+    assert.deepEqual([...r.data],split);
+    assert.deepEqual(a.exportState().layers[1].ple.history,b.exportState().layers[1].ple.history);
+    const checkpoint=a.fork(),before=checkpoint.exportState(),next=a.step([3],{backend:"js"});
+    assert.deepEqual(checkpoint.exportState(),before);
+    a.restore(checkpoint);assert.deepEqual(a.step([3],{backend:"js"}).data,next.data);
+    const saved=a.exportState();assert.throws(()=>a.step([8]),/token IDs/);assert.deepEqual(a.exportState(),saved);
+    assert.equal(model.describe().cache.readBytes,model.describe().moe.cache.readBytes);
+    assert.throws(()=>model.recurrentPrefixSession({layerCount:3}),/prefix includes/);
+    const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url)),req=join(pdir,"prefix.json");
+    writeFileSync(req,JSON.stringify({steps:[ids],backend:"js"}));
+    const report=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-qwen4-prefix",path,req],{encoding:"utf8"}));
+    assert.equal(report.session.length,ids.length);assert.deepEqual(report.runs[0].data,[...r.data]);
+  }finally{model.close();}
+  const bad=tensors.map(t=>t.name==="blk.1.ffn_gate_inp.weight"?{...t,data:f32Buffer(Array(h*E).fill(Infinity))}:t);
+  writeFileSync(path,fixture(meta,bad));
+  const broken=openNativeGGUFQwen4(path);
+  try{
+    const session=broken.recurrentPrefixSession(),before=session.exportState();
+    assert.throws(()=>session.step([1],{backend:"js"}),/nonfinite|invalid/);
+    assert.deepEqual(session.exportState(),before);
+  }finally{broken.close();}
 });
