@@ -17,8 +17,8 @@ const sourceChars=z.number().int().min(0).max(16000).optional();
 const object=z.looseObject({});
 const contextOptions=z.strictObject({count:z.number().int().min(1).max(5).optional(),depth,limit:pagination.limit,sourceChars}).optional();
 
-export function createAgentMcpServer({manifest,analysisEngine=engine,research}) {
-  const session=createAgentSession({engine:analysisEngine,manifest});
+export function createAgentMcpServer({manifest,analysisEngine=engine,research,snapshotStore,resumeSnapshot}) {
+  const session=createAgentSession({engine:analysisEngine,manifest,snapshotStore,resumeSnapshot});
   const {register,finish}=createGuidedMcpServer({name:"gs-code",version,mode:"interop",
     instructions:"Use gs_status or gs_find to acquire a pinned snapshot. Request context in gs_find to combine search and evidence in one call, or use gs_context and gs_source separately. Edit through your normal coding tools. Call gs_refresh after edits, inspect gs_changes (declaration-impact-after and declaration-impact-before give source-linked symbol witnesses), prioritize catalogued tests using gs_test_plan, and verify independent test outcomes using gs_verify. A static report is not a passing runtime test. Retain the baseline until you explicitly choose to checkpoint. Use gs_migration_plan, gs_migration_preview and gs_migration_verify to discover, extract and compare supported exact value computations against their original pinned declarations."
   });
@@ -69,5 +69,13 @@ export function createAgentMcpServer({manifest,analysisEngine=engine,research}) 
 
 export async function serveAgent(manifest,options={}) {
   const research=await openConfiguredEvolution(options);
-  return serveStdio(()=>createAgentMcpServer({manifest,research}));
+  if(options.resumeSnapshot&&!options.snapshotStore)throw new Error("Resume requires --snapshot-store");
+  const snapshotStore=options.snapshotStore?
+    (await import("./snapshot-store.mjs")).openSnapshotStore(options.snapshotStore):undefined;
+  // The stdio helper resolves after connecting the transport, not after
+  // its lifetime. Keep the backing store alive until the input closes.
+  const close=()=>snapshotStore?.close();
+  if(snapshotStore){process.stdin.once("end",close);process.stdin.once("close",close);}
+  try{return await serveStdio(()=>createAgentMcpServer({manifest,research,snapshotStore,resumeSnapshot:options.resumeSnapshot}));}
+  catch(error){process.stdin.off("end",close);process.stdin.off("close",close);close();throw error;}
 }

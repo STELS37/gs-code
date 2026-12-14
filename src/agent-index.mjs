@@ -4,19 +4,10 @@
 import {assertSnapshot,digest} from "./snapshot.mjs";
 import {createTraversalIndex} from "./traversal.mjs";
 import {sourceFocus} from "./source-location.mjs";
+import {residentSnapshotAccess} from "./snapshot-access.mjs";
 import {planMigration,previewPinnedMigration,createMigrationWorkspace} from "./migration.mjs";
 
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
-const byKey=(xs,key)=>new Map(xs.map(x=>[key(x),x]));
-function group(xs,key) {
-  const map=new Map();
-  for(const x of xs) {
-    const k=key(x);
-    if(!map.has(k))map.set(k,[]);
-    map.get(k).push(x);
-  }
-  return map;
-}
 const clip=(s,n=320)=>typeof s==="string"&&s.length>n?s.slice(0,n)+"…":s;
 export function page(items,offset=0,limit=20) {
   if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>100)
@@ -55,40 +46,35 @@ export function bundleContexts(items,options,describe) {
   const contexts=items.slice(0,count).map(n=>describe({id:n.id,depth,limit,sourceChars}));
   return {contexts,contextRemaining:items.length-contexts.length};
 }
-export function createAgentIndex({graph,sources=new Map()}) {
-  assertSnapshot(graph);
-  const nodes=byKey(graph.nodes,n=>n.id),ordered=[...graph.nodes].sort(nodeSort);
-  const names=group(ordered,n=>n.name),files=group(ordered,n=>n.file),children=group(ordered,n=>n.owner);
-  const sourceHashes=byKey(graph.inputs.filter(i=>i.kind==="source"),i=>i.file);
-  const sourceTexts=new Map();
-  for(const [file,text] of sources) {
-    if(typeof text!=="string"||sourceHashes.get(file)?.hash!==digest(text))
-      throw new Error("Invalid captured source: "+file);
-    sourceTexts.set(file,text);
+export function createAgentIndex({graph,sources=new Map(),access}){
+  if(!access){
+    assertSnapshot(graph);
+    const hashes=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
+    const texts=new Map();
+    for(const [file,text] of sources){
+      if(typeof text!=="string"||hashes.get(file)!==digest(text))
+        throw new Error("Invalid captured source: "+file);
+      texts.set(file,text);
+    }
+    access=residentSnapshotAccess(graph,texts);
   }
-  const graphIndex=createTraversalIndex(graph),flowIndex=graph.flow?createTraversalIndex(graph.flow):null;
-  const relations=[...new Set(graph.edges.map(e=>e.kind).filter(k=>k!=="contains"))];
-  const ports=byKey(graph.flow?.ports??[],p=>p.id),ownerPorts=group([...ports.values()],p=>p.owner);
-  const effects=group(graph.effects,e=>e.owner),boundaries=group(graph.boundaries,e=>e.owner);
-  const flowBoundaries=group(graph.flow?.boundaries??[],e=>e.owner);
-  const facts=byKey(graph.interfaces?.facts??[],f=>f.id),ownerFacts=group([...facts.values()],f=>f.owner);
-  const factLinks=new Map(),factChecks=new Map();
-  for(const l of graph.interfaces?.links??[])for(const id of [l.consumer,...l.providers]) {
-    if(!factLinks.has(id))factLinks.set(id,[]);
-    factLinks.get(id).push(l);
-  }
-  for(const c of graph.interfaces?.checks??[])for(const id of [c.consumer,c.provider]) {
-    if(!factChecks.has(id))factChecks.set(id,[]);
-    factChecks.get(id).push(c);
-  }
+  const {snapshotHash,relations,hasFlow,summary}=access;
+  const select=(collection,field,key)=>access.select(collection,field,key);
+  const graphIndex=createTraversalIndex(null,{select:(field,key)=>select("edges",field,key)});
+  const flowIndex=hasFlow?createTraversalIndex(null,{select:(field,key)=>select("flow.edges",field,key)}):null;
   const node=id=>{
-    const found=nodes.get(id);
+    const found=select("nodes","id",id)[0];
     if(!found)throw new Error("Node absent from pinned snapshot: "+id);
     return found;
   };
+  const owned=(collection,id)=>select(collection,"owner",id);
+  const children=id=>owned("nodes",id).slice().sort(nodeSort);
+  let ordered,materialized,sourceTexts;
+  const fullGraph=()=>materialized??=access.materialize();
+  const fullSources=()=>sourceTexts??=access.sources();
   function readSource({file,start=0,end,maxChars=4000}) {
-    if(!sourceTexts.has(file))throw new Error("Source text unavailable in pinned snapshot: "+file);
-    const text=sourceTexts.get(file);
+    if(!access.hasSource(file))throw new Error("Source text unavailable in pinned snapshot: "+file);
+    const text=access.source(file);
     if(!Number.isSafeInteger(start)||start<0||start>text.length||
       (end!==undefined&&(!Number.isSafeInteger(end)||end<start||end>text.length))||
       !Number.isSafeInteger(maxChars)||maxChars<1||maxChars>16000)throw new Error("Invalid source range");
@@ -100,14 +86,15 @@ export function createAgentIndex({graph,sources=new Map()}) {
       if(stop-start===1)stop++;
       else stop--;
     }
-    return {snapshot:graph.snapshotHash,file,hash:sourceHashes.get(file).hash,start,end:stop,
+    return {snapshot:snapshotHash,file,hash:access.sourceHash(file),start,end:stop,
       requestedEnd,length:text.length,text:text.slice(start,stop),nextStart:stop<requestedEnd?stop:null};
   }
   function find({query="",file,line,column,category,match="exact",offset=0,limit=20,context:contextOptions}) {
     if(typeof query!=="string"||!["exact","prefix","contains"].includes(match))
       throw new Error("Invalid symbol query");
-    let candidates=file!==undefined?(files.get(file)??[]):
-      query&&match==="exact"?(names.get(query)??[]):ordered;
+    let candidates=file!==undefined?select("nodes","file",file).slice().sort(nodeSort):
+      query&&match==="exact"?select("nodes","name",query).slice().sort(nodeSort):
+      (ordered??=access.all("nodes").slice().sort(nodeSort));
     if(line!==undefined||column!==undefined) {
       if(typeof file!=="string"||!file)throw new Error("Source position requires a file");
       candidates=sourceFocus(candidates,line,column);
@@ -117,7 +104,7 @@ export function createAgentIndex({graph,sources=new Map()}) {
     if(category!==undefined)candidates=candidates.filter(n=>n.category===category);
     const result=page(candidates,offset,limit);
     const items=result.items.map(compactNode);
-    const response={snapshot:graph.snapshotHash,query,file,line,column,match,...result,items};
+    const response={snapshot:snapshotHash,query,file,line,column,match,...result,items};
     if(contextOptions!==undefined)Object.assign(response,bundleContexts(items,contextOptions,context));
     return response;
   }
@@ -136,15 +123,15 @@ export function createAgentIndex({graph,sources=new Map()}) {
       return {truncated:result.truncated,items:[...result.reached.values()].filter(r=>r.distance>0)
         .map(r=>({node:compactNode(node(r.id)),distance:r.distance,via:r.via,edge:compactEdge(r.edge)}))};
     };
-    const relatedFacts=[...new Map(seeds.flatMap(id=>ownerFacts.get(id)??[]).map(f=>[f.id,f])).values()];
-    const links=[...new Map(relatedFacts.flatMap(f=>factLinks.get(f.id)??[]).map(l=>[l.consumer,l])).values()];
-    const checks=[...new Map(relatedFacts.flatMap(f=>factChecks.get(f.id)??[]).map(c=>[c.consumer+":"+c.provider,c])).values()];
-    const selectedPorts=seeds.flatMap(id=>ownerPorts.get(id)??[]);
-    return {snapshot:graph.snapshotHash,focus:compactNode(focus),scopeTruncated:scope.truncated,
-      children:page(children.get(id)??[],0,limit).items.map(compactNode),
-      childCount:(children.get(id)??[]).length,dependencies:describe("dependencies"),dependents:describe("dependents"),
-      effects:page(seeds.flatMap(id=>effects.get(id)??[]).map(observed),0,limit),
-      boundaries:page(seeds.flatMap(id=>[...(boundaries.get(id)??[]),...(flowBoundaries.get(id)??[])]).map(observed),0,limit),
+    const relatedFacts=[...new Map(seeds.flatMap(id=>owned("interfaces.facts",id)).map(f=>[f.id,f])).values()];
+    const links=[...new Map(relatedFacts.flatMap(f=>select("interfaces.links","endpoint",f.id)).map(l=>[l.consumer,l])).values()];
+    const checks=[...new Map(relatedFacts.flatMap(f=>select("interfaces.checks","endpoint",f.id)).map(c=>[c.consumer+":"+c.provider,c])).values()];
+    const selectedPorts=seeds.flatMap(id=>owned("flow.ports",id)),lexicalChildren=children(id);
+    return {snapshot:snapshotHash,focus:compactNode(focus),scopeTruncated:scope.truncated,
+      children:page(lexicalChildren,0,limit).items.map(compactNode),
+      childCount:lexicalChildren.length,dependencies:describe("dependencies"),dependents:describe("dependents"),
+      effects:page(seeds.flatMap(id=>owned("effects",id)).map(observed),0,limit),
+      boundaries:page(seeds.flatMap(id=>[...owned("boundaries",id),...owned("flow.boundaries",id)]).map(observed),0,limit),
       valuePorts:page(selectedPorts.map(portInfo),0,limit),
       interfaces:{facts:page(relatedFacts.map(f=>({id:f.id,role:f.role,protocol:f.protocol,
         method:f.method,address:clip(f.address),...position(f)})),0,limit),
@@ -152,41 +139,42 @@ export function createAgentIndex({graph,sources=new Map()}) {
           providerCount:l.providers.length,providers:l.providers.slice(0,limit)})),0,limit),
         checks:page(checks.map(c=>({consumer:c.consumer,provider:c.provider,status:c.status,
           issueCount:c.issues.length,issues:c.issues.slice(0,limit)})),0,limit)},
-      ...(sourceChars&&sourceTexts.has(focus.file)?{source:readSource({
+      ...(sourceChars&&access.hasSource(focus.file)?{source:readSource({
         file:focus.file,start:focus.start,end:focus.end,maxChars:sourceChars})}:{}),
       scope:"Pinned static observations; bounded results and unresolved behavior are not proof of independence."};
   }
   function trace({port,direction="forward",depth=4,limit=30}) {
     budget(depth,limit);
-    if(!flowIndex||!ports.has(port))throw new Error("Value-flow port absent from pinned snapshot");
+    if(!flowIndex||!select("flow.ports","id",port).length)throw new Error("Value-flow port absent from pinned snapshot");
     if(!["forward","backward"].includes(direction))throw new Error("Invalid flow direction");
     const result=flowIndex.walk([port],direction==="forward"?"dependencies":"dependents",
       {maxDepth:depth,maxNodes:limit});
-    return {snapshot:graph.snapshotHash,status:"candidate",direction,truncated:result.truncated,
+    return {snapshot:snapshotHash,status:"candidate",direction,truncated:result.truncated,
       items:[...result.reached.values()].map(r=>{
-        const p=ports.get(r.id);
+        const p=select("flow.ports","id",r.id)[0];
         return {port:portInfo(p),owner:compactNode(node(p.owner)),distance:r.distance,
           ...(r.edge?{via:r.via,edge:compactEdge(r.edge)}:{})};
-      }),projectBoundaryCount:graph.flow.boundaries.length};
+      }),projectBoundaryCount:summary.flowBoundaries};
   }
   // The migration frontend shares this exact captured source version.
   // Cache the complete inventory at most once per snapshot; file-scoped
   // inventories are built on demand rather than retaining duplicate graphs.
   let migrationInventory;
   let migrationWorkspace;
-  const pinnedMigration=()=>migrationWorkspace??=createMigrationWorkspace({graph,sources:sourceTexts});
+  const pinnedMigration=()=>migrationWorkspace??=createMigrationWorkspace({graph:fullGraph(),sources:fullSources()});
   function migrationPlan({file,offset=0,limit=20}={}){
     const workspace=pinnedMigration();
-    const report=file===undefined?(migrationInventory??=planMigration({graph,sources:sourceTexts},{migrationWorkspace:workspace})):
-      planMigration({graph,sources:sourceTexts},{file,migrationWorkspace:workspace});
+    const report=file===undefined?(migrationInventory??=planMigration({graph:fullGraph(),sources:fullSources()},{migrationWorkspace:workspace})):
+      planMigration({graph:fullGraph(),sources:fullSources()},{file,migrationWorkspace:workspace});
     const {entries,unavailable,receiptHash,...summary}=report;
     return {...summary,planHash:receiptHash,...page(entries,offset,limit),
       unavailable:page(unavailable,offset,limit)};
   }
   function migrationPreview({id,cases}){
     const n=node(id);
-    return previewPinnedMigration({node:n,source:sourceTexts.get(n.file),
-      sourceHash:sourceHashes.get(n.file)?.hash,snapshot:graph.snapshotHash,migrationWorkspace:pinnedMigration()},{cases});
+    return previewPinnedMigration({node:n,source:access.source(n.file),
+      sourceHash:access.sourceHash(n.file),snapshot:snapshotHash,migrationWorkspace:pinnedMigration()},{cases});
   }
-  return Object.freeze({graph,find,context,trace,readSource,migrationPlan,migrationPreview,sourceCount:sourceTexts.size});
+  return Object.freeze({get graph(){return fullGraph();},snapshotHash,summary,
+    find,context,trace,readSource,migrationPlan,migrationPreview,sourceCount:summary.capturedSources});
 }

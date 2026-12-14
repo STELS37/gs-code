@@ -1,0 +1,237 @@
+// Durable content-addressed snapshot blocks. SQLite is the transitional
+// transactional byte-object adapter (also used by native program storage).
+// The block identities and directory are independent of this physical ABI.
+import {DatabaseSync} from "node:sqlite";
+import {openSync,closeSync} from "node:fs";
+import {deflateRawSync,inflateRawSync} from "node:zlib";
+import {digest,jsonChunks,assertSnapshot,createSnapshot,snapshotRecordBlocks,snapshotCollectionPaths} from "./snapshot.mjs";
+import {snapshotLookupFields,recordKeys,collectionAt,graphSummary} from "./snapshot-access.mjs";
+
+const schema="gs-code/snapshot-block-directory-v1",hashRE=/^[a-f0-9]{64}$/;
+const encode=value=>Buffer.from([...jsonChunks(value)].join(""),"utf8");
+const fail=message=>{throw new Error("GS snapshot store: "+message);};
+const at=(object,path,value)=>{
+  const keys=path.split(".");
+  let owner=object;
+  for(const key of keys.slice(0,-1))owner=owner[key];
+  owner[keys.at(-1)]=value;
+};
+// Double hashing over exact UTF-16 field/value keys. Bloom filters are
+// disposable routing metadata: every candidate is tested against the
+// decoded, SHA-256-verified record, never accepted by filter membership.
+function pair(field,value){
+  let a=2166136261,b=0x9e3779b9;
+  for(const text of [field,"\u0000",value])for(let i=0;i<text.length;i++){
+    const c=text.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,0x85ebca6b);
+  }
+  return [a>>>0,(b|1)>>>0];
+}
+function bits(bytes,[a,b],write){
+  const n=bytes.length*8;
+  for(let i=0;i<6;i++){
+    const bit=((a+Math.imul(i,b))>>>0)%n,offset=bit>>>3,mask=1<<(bit&7);
+    if(write)bytes[offset]|=mask;
+    else if(!(bytes[offset]&mask))return false;
+  }
+  return true;
+}
+function routing(collection,records){
+  const fields=snapshotLookupFields[collection]??[],keys=new Map();
+  for(const record of records)for(const field of fields)for(const key of recordKeys(collection,field,record)){
+    if(!keys.has(field))keys.set(field,new Set());
+    keys.get(field).add(key);
+  }
+  const count=[...keys.values()].reduce((n,s)=>n+s.size,0);
+  if(!count)return undefined;
+  const buffer=Buffer.alloc(Math.max(32,Math.ceil(count*14/8)));
+  for(const [field,values] of keys)for(const key of values)bits(buffer,pair(field,key),true);
+  return buffer.toString("base64");
+}
+export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
+  if(!Number.isSafeInteger(cacheBytes)||cacheBytes<0)fail("invalid cache budget");
+  // Source snapshots may contain private application data. Preserve an
+  // existing file's permissions; a new local database is owner-private.
+  if(filename!==":memory:"){
+    try{closeSync(openSync(filename,"wx",0o600));}
+    catch(error){if(error.code!=="EEXIST")throw error;}
+  }
+  const db=new DatabaseSync(filename);
+  let closed=false;
+  try{
+    db.exec("PRAGMA busy_timeout=30000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;");
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS gs_snapshot_meta (id INTEGER PRIMARY KEY CHECK(id=1), format TEXT NOT NULL);
+      INSERT OR IGNORE INTO gs_snapshot_meta VALUES (1,'gs-code/snapshot-store-v1');
+      CREATE TABLE IF NOT EXISTS gs_snapshot_objects (
+        hash TEXT PRIMARY KEY, raw_bytes INTEGER NOT NULL, data BLOB NOT NULL
+      ) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS gs_snapshot_roots (
+        snapshot TEXT PRIMARY KEY, directory TEXT NOT NULL REFERENCES gs_snapshot_objects(hash)
+      ) WITHOUT ROWID;
+    `);
+    if(db.prepare("SELECT format FROM gs_snapshot_meta WHERE id=1").get()?.format!=="gs-code/snapshot-store-v1")
+      fail("unsupported format");
+  }catch(error){db.close();throw error;}
+  const object=db.prepare("SELECT raw_bytes,data FROM gs_snapshot_objects WHERE hash=?");
+  const exists=db.prepare("SELECT raw_bytes FROM gs_snapshot_objects WHERE hash=?");
+  const insert=db.prepare("INSERT INTO gs_snapshot_objects(hash,raw_bytes,data) VALUES (?,?,?)");
+  const root=db.prepare("SELECT directory FROM gs_snapshot_roots WHERE snapshot=?");
+  const addRoot=db.prepare("INSERT INTO gs_snapshot_roots(snapshot,directory) VALUES (?,?)");
+  const assertOpen=()=>{if(closed)fail("closed");};
+  const cache=new Map();let cachedBytes=0;
+  const counters={objectsRead:0,rawBytesRead:0,storedBytesRead:0,cacheHits:0};
+  function load(hash){
+    assertOpen();
+    if(!hashRE.test(hash))fail("invalid object identity");
+    if(cache.has(hash)){
+      const entry=cache.get(hash);cache.delete(hash);cache.set(hash,entry);counters.cacheHits++;
+      return entry.value;
+    }
+    const row=object.get(hash);
+    if(!row)fail("missing object "+hash);
+    let raw;
+    try{raw=inflateRawSync(row.data,{maxOutputLength:row.raw_bytes});}
+    catch(error){throw new Error("GS snapshot store: object decompression failed "+hash,{cause:error});}
+    if(raw.length!==row.raw_bytes||digest(raw)!==hash)fail("object fingerprint mismatch "+hash);
+    const value=JSON.parse(raw.toString("utf8"));
+    counters.objectsRead++;counters.rawBytesRead+=raw.length;counters.storedBytesRead+=row.data.length;
+    if(raw.length<=cacheBytes){
+      while(cachedBytes+raw.length>cacheBytes&&cache.size){
+        const k=cache.keys().next().value;cachedBytes-=cache.get(k).bytes;cache.delete(k);
+      }
+      cache.set(hash,{value,bytes:raw.length});cachedBytes+=raw.length;
+    }
+    return value;
+  }
+  function put(value,stats){
+    const raw=encode(value),hash=digest(raw),old=exists.get(hash);
+    if(old){
+      if(old.raw_bytes!==raw.length)fail("object size collision "+hash);
+      stats.reusedObjects++;return hash;
+    }
+    const data=deflateRawSync(raw,{level:3});
+    insert.run(hash,raw.length,data);
+    stats.newObjects++;stats.rawBytes+=raw.length;stats.storedBytes+=data.length;
+    return hash;
+  }
+  function save({graph,sources}){
+    assertOpen();assertSnapshot(graph);
+    if(!(sources instanceof Map))fail("expected captured sources");
+    const inputs=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
+    if(inputs.size!==sources.size)fail("capture source set is incomplete");
+    for(const [file,text] of sources)
+      if(typeof text!=="string"||inputs.get(file)!==digest(text))fail("captured source mismatch "+file);
+    const stats={newObjects:0,reusedObjects:0,rawBytes:0,storedBytes:0,blocks:0,records:0};
+    db.exec("BEGIN IMMEDIATE");
+    try{
+      const known=root.get(graph.snapshotHash);
+      if(known){
+        db.exec("COMMIT");return {...stats,snapshot:graph.snapshotHash,directory:known.directory,reusedSnapshot:true};
+      }
+      const {snapshotHash,...fields}=graph,header={...fields,
+        ...(fields.flow?{flow:{...fields.flow}}:{}),...(fields.interfaces?{interfaces:{...fields.interfaces}}:{})};
+      const collections={};
+      for(const collection of snapshotCollectionPaths){
+        const records=collectionAt(graph,collection);
+        if(records===undefined)continue;
+        if(!Array.isArray(records))fail("invalid collection "+collection);
+        at(header,collection,undefined);
+        const blocks=[];
+        for(const block of snapshotRecordBlocks(records)){
+          const hash=put(block,stats),filter=routing(collection,block);
+          blocks.push({hash,count:block.length,...(filter?{filter}:{})});
+          stats.blocks++;stats.records+=block.length;
+        }
+        collections[collection]=blocks;
+      }
+      const sourceRefs=[...sources].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([file,text])=>({
+        file,sourceHash:inputs.get(file),object:put(text,stats)
+      }));
+      const directory={schema,snapshotHash,header,collections,sources:sourceRefs,
+        summary:graphSummary(graph,sources.size),
+        relations:[...new Set(graph.edges.map(e=>e.kind).filter(k=>k!=="contains"))]};
+      const directoryHash=put(directory,stats);
+      addRoot.run(snapshotHash,directoryHash);
+      db.exec("COMMIT");return {...stats,snapshot:snapshotHash,directory:directoryHash,reusedSnapshot:false};
+    }catch(error){db.exec("ROLLBACK");throw error;}
+  }
+  function open(snapshot){
+    assertOpen();
+    if(typeof snapshot!=="string"||!hashRE.test(snapshot))fail("invalid snapshot identity");
+    const row=root.get(snapshot);
+    if(!row)fail("unknown snapshot "+snapshot);
+    const directory=load(row.directory);
+    if(directory?.schema!==schema||directory.snapshotHash!==snapshot||directory.summary?.snapshot!==snapshot||
+      !directory.collections||!Array.isArray(directory.sources)||!Array.isArray(directory.relations))
+      fail("invalid block directory");
+    const refs=new Map(directory.sources.map(s=>[s.file,s]));
+    if(refs.size!==directory.sources.length)fail("duplicate captured source");
+    const tables=new Map();
+    for(const [collection,blocks] of Object.entries(directory.collections)){
+      if(!snapshotCollectionPaths.includes(collection)||!Array.isArray(blocks))fail("invalid block collection");
+      tables.set(collection,blocks.map(block=>{
+        if(!hashRE.test(block.hash)||!Number.isSafeInteger(block.count)||block.count<1||block.count>512)
+          fail("invalid block reference");
+        const filter=block.filter===undefined?null:Buffer.from(block.filter,"base64");
+        if(filter&&(!filter.length||filter.toString("base64")!==block.filter))fail("invalid routing filter");
+        return {...block,filter};
+      }));
+    }
+    function read(block){
+      const records=load(block.hash);
+      if(!Array.isArray(records)||records.length!==block.count)fail("block record count mismatch");
+      return records;
+    }
+    function all(collection){
+      const result=[];
+      for(const block of tables.get(collection)??[])for(const record of read(block))result.push(record);
+      return result;
+    }
+    function select(collection,field,key){
+      if(!(snapshotLookupFields[collection]??[]).includes(field))fail("unindexed lookup field");
+      if(typeof key!=="string")fail("invalid lookup key");
+      const result=[],probe=pair(field,key);
+      for(const block of tables.get(collection)??[]){
+        if(block.filter&&!bits(block.filter,probe,false))continue;
+        for(const record of read(block))if(recordKeys(collection,field,record).includes(key))result.push(record);
+      }
+      return result;
+    }
+    function source(file){
+      const ref=refs.get(file);
+      if(!ref)return undefined;
+      const text=load(ref.object);
+      if(typeof text!=="string"||digest(text)!==ref.sourceHash)fail("source fingerprint mismatch "+file);
+      return text;
+    }
+    function materialize(){
+      const body=structuredClone(directory.header);
+      for(const collection of tables.keys())at(body,collection,all(collection));
+      const graph=createSnapshot(body,{immutable:true});
+      if(graph.snapshotHash!==snapshot)fail("snapshot fingerprint mismatch");
+      // A full consumer can share validated immutable records with the
+      // decoded cache instead of allocating a second entire graph.
+      return graph;
+    }
+    return Object.freeze({snapshotHash:snapshot,summary:structuredClone(directory.summary),
+      relations:directory.relations.slice(),hasFlow:!!directory.header.flow,
+      all:collection=>structuredClone(all(collection)),
+      select:(...args)=>structuredClone(select(...args)),
+      hasSource:file=>refs.has(file),sourceHash:file=>refs.get(file)?.sourceHash,source,
+      sources:()=>new Map([...refs.keys()].map(file=>[file,source(file)])),materialize});
+  }
+  return Object.freeze({save,open,
+    verify(snapshot){
+      const view=open(snapshot);
+      const graph=view.materialize(),sources=view.sources();
+      const expected=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
+      if(sources.size!==expected.size||[...sources].some(([file,text])=>expected.get(file)!==digest(text)))
+        fail("snapshot source set mismatch");
+      return {status:"verified",snapshot,files:sources.size,graphHash:graph.snapshotHash};
+    },
+    list(){assertOpen();return db.prepare("SELECT snapshot,directory FROM gs_snapshot_roots ORDER BY snapshot").all();},
+    stats(){assertOpen();return {...db.prepare("SELECT count(*) AS objects,coalesce(sum(raw_bytes),0) AS rawBytes,coalesce(sum(length(data)),0) AS storedBytes FROM gs_snapshot_objects").get(),
+      snapshots:db.prepare("SELECT count(*) AS count FROM gs_snapshot_roots").get().count,...counters,cachedBytes};},
+    close(){if(!closed){closed=true;cache.clear();db.close();}}
+  });
+}

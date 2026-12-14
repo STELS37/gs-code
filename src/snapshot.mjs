@@ -135,8 +135,20 @@ function blockBoundary(record){
   }
   return (h&127)===0;
 }
-const collections=new Set(["inputs","nodes","edges","effects","boundaries","diagnostics","components",
+export const snapshotCollectionPaths=Object.freeze(["inputs","nodes","edges","effects","boundaries","diagnostics","components",
   "flow.ports","flow.edges","flow.boundaries","interfaces.facts","interfaces.links","interfaces.checks"]);
+const collections=new Set(snapshotCollectionPaths);
+export function* snapshotRecordBlocks(records){
+  for(let start=0;start<records.length;){
+    let end=start;
+    while(end<records.length){
+      end++;
+      if(end-start>=512||end-start>=32&&blockBoundary(records[end-1]))break;
+    }
+    yield records.slice(start,end);
+    start=end;
+  }
+}
 
 // One resident arena serves successive immutable captures. Weak block
 // references and snapshot-owned leases retain only live snapshot data.
@@ -180,16 +192,12 @@ function admitSnapshotBody(body,{pool,leases}){
     if(Array.isArray(value)&&collections.has(location)){
       const result=new Array(value.length);
       emit("[");
-      for(let start=0;start<value.length;){
-        let end=start;
-        while(end<value.length){
-          end++;
-          if(end-start>=512||end-start>=32&&blockBoundary(value[end-1]))break;
-        }
+      let start=0;
+      for(const chunk of snapshotRecordBlocks(value)){
         if(start)emit(",");
-        const records=encodeBlock(value.slice(start,end));
+        const records=encodeBlock(chunk);
         for(let i=0;i<records.length;i++)result[start+i]=records[i];
-        start=end;
+        start+=records.length;
       }
       emit("]");Object.freeze(result);sealedArrays.add(result);return result;
     }

@@ -11,16 +11,7 @@ import {verifyBehavior} from "./behavior.mjs";
 import {compileContract,contractRequest,verifyContract} from "./contracts.mjs";
 
 const clone=x=>structuredClone(x);
-const summarizeGraph=index=>{
-  const g=index.graph;
-  return {snapshot:g.snapshotHash,producer:g.producer,components:g.components?.map(c=>({
-    id:c.id,provider:c.producer.id,snapshot:c.snapshotHash
-  })),
-  files:g.inputs.filter(i=>i.kind==="source").length,capturedSources:index.sourceCount,
-  nodes:g.nodes.length,edges:g.edges.length,flowPorts:g.flow?.ports.length??0,
-  interfaces:g.interfaces?.facts.length??0,compilerErrors:g.diagnostics.filter(d=>d.category==="Error").length,
-  graphBoundaries:g.boundaries.length,flowBoundaries:g.flow?.boundaries.length??0};
-};
+const summarizeGraph=index=>index.summary;
 const compactChangedEdge=e=>({from:e.from,to:e.to,kind:e.kind,certainty:e.certainty,
   evidence:e.evidence.slice(0,2),evidenceCount:e.evidence.length});
 const compactImpact=({node,...witness})=>({...witness,node:compactNode(node)});
@@ -46,32 +37,44 @@ const sections=Object.freeze({
   "baseline-errors":[d=>d.baselineErrors]
 });
 export const changeSections=Object.freeze(Object.keys(sections));
-export function createAgentSession({engine,manifest}) {
+export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot}) {
   if(typeof engine?.captureManifest!=="function"||typeof manifest!=="string"||!manifest)
     throw new Error("Expected analysis engine and project manifest");
   const filename=path.resolve(manifest);
-  const analyzer=engine.createCaptureSession?.({immutableSnapshots:true})??engine;
+  if(resumeSnapshot!==undefined&&!snapshotStore)throw new Error("Resume requires a snapshot store");
+  // A persistent session releases the transient full capture after publication.
+  // The default resident session retains its incremental compiler cache.
+  const analyzer=snapshotStore?engine:engine.createCaptureSession?.({immutableSnapshots:true})??engine;
   let baseline,current,review,testPlanCache,scans=0,lastAnalysisMs=0,lastAnalysis;
   function capture() {
     const started=performance.now();
     const captured=analyzer.captureManifest(filename);
-    lastAnalysis=captured.analysis??null;
+    let index;
+    if(snapshotStore){
+      const storage=snapshotStore.save(captured);
+      lastAnalysis={...(captured.analysis??{}),persistentSnapshot:storage};
+      index=createAgentIndex({access:snapshotStore.open(storage.snapshot)});
+    }else{
+      lastAnalysis=captured.analysis??null;
+      index=createAgentIndex(captured);
+    }
     scans++;
     lastAnalysisMs=Math.round((performance.now()-started)*100)/100;
-    return captured;
+    return index;
   }
   function ensure() {
-    if(!current)baseline=current=createAgentIndex(capture());
+    if(!current)baseline=current=resumeSnapshot===undefined?capture():
+      createAgentIndex({access:snapshotStore.open(resumeSnapshot)});
   }
   function pinned(snapshot) {
     ensure();
-    if(snapshot===current.graph.snapshotHash)return current;
-    if(snapshot===baseline.graph.snapshotHash)return baseline;
+    if(snapshot===current.snapshotHash)return current;
+    if(snapshot===baseline.snapshotHash)return baseline;
     throw new Error("Snapshot is not retained; obtain the current status before querying");
   }
   function expectCurrent(expected) {
     ensure();
-    if(expected!==current.graph.snapshotHash)throw new Error("Current snapshot changed; refresh status");
+    if(expected!==current.snapshotHash)throw new Error("Current snapshot changed; refresh status");
   }
   function getReview() {
     ensure();
@@ -102,11 +105,12 @@ export function createAgentSession({engine,manifest}) {
     ensure();
     return {schema:"gs-code/agent-session-v1",current:summarizeGraph(current),
       baseline:summarizeGraph(baseline),analysisRuns:scans,lastAnalysisMs,lastAnalysis,
+      ...(snapshotStore?{storage:{mode:"persistent",...(resumeSnapshot!==undefined?{resumedFrom:resumeSnapshot}:{})}}:{}),
       freshness:"Pinned source version. Refresh after edits before reviewing or verifying."};
   }
   const api={
     status,
-    find({snapshot,...args}={}){ensure();return pinned(snapshot??current.graph.snapshotHash).find(args);},
+    find({snapshot,...args}={}){ensure();return pinned(snapshot??current.snapshotHash).find(args);},
     context({snapshot,...args}){return pinned(snapshot).context(args);},
     source({snapshot,...args}){return pinned(snapshot).readSource(args);},
     trace({snapshot,...args}){return pinned(snapshot).trace(args);},
@@ -117,21 +121,21 @@ export function createAgentSession({engine,manifest}) {
       // Failed analysis leaves both existing indices intact. An analysis
       // containing compiler diagnostics is retained as evidence, not accepted.
       const next=capture();
-      const hash=next.graph.snapshotHash;
-      if(hash!==current.graph.snapshotHash) {
-        const nextIndex=hash===baseline.graph.snapshotHash?baseline:createAgentIndex(next);
-        current=nextIndex;review=undefined;testPlanCache=undefined;
+      const hash=next.snapshotHash;
+      if(hash!==current.snapshotHash) {
+        current=hash===baseline.snapshotHash?baseline:next;
+        review=undefined;testPlanCache=undefined;
       }
       return {...status(),review:reviewSummary()};
     },
     review({expectedCurrent,expectedBaseline}) {
       expectCurrent(expectedCurrent);
-      if(expectedBaseline!==baseline.graph.snapshotHash)throw new Error("Baseline changed; refresh status");
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
       return reviewSummary();
     },
     changes({expectedCurrent,expectedBaseline,section,offset=0,limit=20,context:contextOptions}) {
       expectCurrent(expectedCurrent);
-      if(expectedBaseline!==baseline.graph.snapshotHash)throw new Error("Baseline changed; refresh status");
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
       const d=getReview();
       if(!Object.hasOwn(sections,section))throw new Error("Unknown change section");
       const [select,compact]=sections[section],result=page(select(d),offset,limit);
@@ -146,7 +150,7 @@ export function createAgentSession({engine,manifest}) {
     },
     testPlan({expectedCurrent,expectedBaseline,catalog,coverage,baselineCatalog,baselineCoverage,offset=0,removedOffset=0,limit=20}) {
       expectCurrent(expectedCurrent);
-      if(expectedBaseline!==baseline.graph.snapshotHash)throw new Error("Baseline changed; refresh status");
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
       if((catalog===undefined)===(coverage===undefined))throw new Error("Supply exactly one catalog or coverage receipt");
       if(baselineCatalog!==undefined&&baselineCoverage!==undefined)throw new Error("Supply at most one baseline catalog or coverage receipt");
       const key=hashObject({expectedCurrent,expectedBaseline,catalog,coverage,baselineCatalog,baselineCoverage});
@@ -164,7 +168,7 @@ export function createAgentSession({engine,manifest}) {
     },
     checkpoint({expectedCurrent,expectedBaseline}) {
       expectCurrent(expectedCurrent);
-      if(expectedBaseline!==baseline.graph.snapshotHash)throw new Error("Baseline changed; refresh status");
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
       baseline=current;review=undefined;testPlanCache=undefined;
       return status();
     },
@@ -175,7 +179,7 @@ export function createAgentSession({engine,manifest}) {
     },
     verify({expectedCurrent,expectedBaseline,oracle,contract,baselineReceipt,candidateReceipt,offset=0,limit=20}) {
       expectCurrent(expectedCurrent);
-      if(expectedBaseline!==baseline.graph.snapshotHash)throw new Error("Baseline changed; refresh status");
+      if(expectedBaseline!==baseline.snapshotHash)throw new Error("Baseline changed; refresh status");
       if((oracle===undefined)===(contract===undefined))throw new Error("Supply exactly one oracle or contract");
       const report=contract===undefined?
         verifyBehavior(baseline.graph,current.graph,oracle,baselineReceipt,candidateReceipt):

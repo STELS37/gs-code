@@ -46,12 +46,59 @@ default. The resident agent explicitly uses the shared immutable view.
 `analysis.snapshotStorage` reports admitted and reused blocks/records,
 including an unchanged snapshot reuse.
 
-This storage representation reduces retention and serialization overhead,
-but is not yet persistent or demand-paged. A changed component still
-rebuilds its compiler-derived graph, and computing the legacy snapshot
-fingerprint still reads the entire canonical byte sequence. Persistent
-Merkle-indexed graph objects, incremental semantic fact production and
-streaming import of large legacy JSON files are further work.
+The resident representation reduces retention and serialization overhead.
+A changed component still rebuilds its compiler-derived graph, and computing
+the legacy snapshot fingerprint still reads the entire canonical byte sequence.
+
+### Durable semantic snapshots and demand-routed access
+
+`snapshot-store.mjs` persists the same ordered record blocks and captured
+source text as canonical SHA-256-addressed objects. SQLite is the current
+transactional physical adapter, not an additional graph semantics. New
+objects are compressed independently; identical objects are stored once
+across snapshots. The block directory binds ordered record references,
+source fingerprints, graph metadata and exact-query routing filters.
+Publishing the directory and its root is one transaction. Each loaded object
+is decompressed and checked against its content identity. The explicit
+`verify(snapshot)` API reconstructs and checks the historical whole-graph
+fingerprint and complete captured source set.
+
+The resident and persistent agents share one record selection and traversal
+implementation. Exact declaration name, ID, file, owner, edge endpoints and
+interface endpoints use per-block Bloom routing followed by exact record
+matching. Source range reads access the captured source object. The decoded
+object LRU accounts for canonical uncompressed byte sizes (not JavaScript
+heap size). Neither a bounded context query nor a bounded flow trace requires
+whole-graph materialization. Prefix and substring searches currently scan
+the node collection. Whole-graph comparison, migration and verification
+still materialize graph arrays when requested.
+
+Run the persistent mode explicitly:
+
+```sh
+node src/mcp-stdio.mjs --manifest project.json --snapshot-store project-snapshots.db
+node src/mcp-stdio.mjs --manifest project.json --snapshot-store project-snapshots.db --snapshot <snapshot-sha256>
+```
+
+The first mode captures and publishes a snapshot. The second restores a
+specific captured version as the current and baseline without invoking a
+compiler. Refresh captures live sources into a new snapshot. Checkpoint
+advances the session baseline; prior persisted roots remain available by
+identity. Persistent capture deliberately releases the full compiler graph
+rather than retaining the resident syntax cache. The ordinary in-memory
+mode continues to use incremental component and syntax reuse.
+
+The store is local, with one immutable content-addressed directory per
+published snapshot. It detects accidental data corruption, not adversarial
+rewriting of the entire database and its trusted root mappings. Storage
+statistics distinguish actual compressed object bytes from logical canonical
+bytes. A separate process can reproduce cold snapshot access with
+`node scripts/benchmark-snapshot-store.mjs <manifest> [exact-symbol]`.
+The benchmark uses a temporary database and removes it after measurement.
+
+Further work includes incremental semantic fact production, persistent
+routing directory sharing, retained-root reclamation, and blockwise
+whole-graph comparison without materializing both versions.
 
 ### Compiler syntax reuse and source coordinates
 
