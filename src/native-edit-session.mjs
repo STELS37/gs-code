@@ -1214,7 +1214,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       return status();
     }),
     export:request=>{
-      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true,arithmeticProfile,tune=false,freshTiming=false,timingSamples,timingRepeats}=copy(request);
+      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true,arithmeticProfile,tune=false,freshTiming=false,timingSamples,timingRepeats,expectedCalls,timingPlanOnly=false,timingWorkload,timingBudgetMs}=copy(request);
       return serialize(async()=>{
         ensure(expectedRevision);
         const program=id===undefined?head:checkPending(id).program;
@@ -1253,10 +1253,16 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const selectedProfile=arithmeticProfile===null?undefined:arithmeticProfile??defaultProfile;
         let timing,arithmeticFeedback;
         if(tune){
-          if(typeof functionName!=="string")throw new Error("Arithmetic tuning requires a function name");
           if(reuseResearch===false||!research?.tuneArithmetic)throw new Error("Arithmetic tuning requires a local research store");
-          timing=await research.tuneArithmetic({program,functionName,arithmeticProfile:selectedProfile,rewrites,
-            fresh:freshTiming,samples:timingSamples,repeats:timingRepeats});
+          const input={program,arithmeticProfile:selectedProfile,rewrites,fresh:freshTiming,
+            samples:timingSamples,repeats:timingRepeats,planOnly:timingPlanOnly,budgetMs:timingBudgetMs};
+          if(timingWorkload!==undefined){
+            if(expectedCalls!==undefined)throw new Error("Provide execution counts in the timing workload");
+            timing=await research.tuneArithmeticPortfolio({...input,workload:timingWorkload});
+          }else{
+            if(typeof functionName!=="string")throw new Error("Arithmetic tuning requires a function name");
+            timing=await research.tuneArithmetic({...input,functionName,expectedCalls});
+          }
         }
         if(selectedProfile&&reuseResearch!==false&&research?.arithmeticFeedback){
           try{arithmeticFeedback=await research.arithmeticFeedback();}catch{researchUnavailable=true;}

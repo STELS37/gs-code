@@ -43,13 +43,30 @@ try {
   // An explicit local research store can supply a pinned rule set to
   // all executable lowering commands. Compilation never synchronizes peers.
   const compilationResearch=async(values,{allowArithmeticProfile=false}={})=>{
-    const rest=[],options={};let directory,profileFile,tune,freshTiming=false,store;
+    const rest=[],options={};let directory,profileFile,tune,freshTiming=false,store,expectedCalls,planOnly=false,timingWorkload,budgetMs;
     for(let i=0;i<values.length;i++){
       if(values[i]==="--tune"&&allowArithmeticProfile){
         if(tune!==undefined||!values[i+1]||values[i+1].startsWith("--"))throw new Error("Expected one tuning function");
         tune=values[++i];continue;
       }
       if(values[i]==="--fresh-timing"&&allowArithmeticProfile){freshTiming=true;continue;}
+      if(values[i]==="--timing-plan"&&allowArithmeticProfile){planOnly=true;continue;}
+      if(values[i]==="--tune-workload"&&allowArithmeticProfile){
+        if(timingWorkload!==undefined||!values[i+1]||values[i+1].startsWith("--"))throw new Error("Expected one timing workload file");
+        timingWorkload=json(values[++i]);continue;
+      }
+      if(values[i]==="--timing-budget-ms"&&allowArithmeticProfile){
+        const value=values[++i];
+        if(budgetMs!==undefined||!/^\d+$/.test(value??"")||!Number.isSafeInteger(Number(value)))
+          throw new Error("Expected one nonnegative integer timing budget in milliseconds");
+        budgetMs=Number(value);continue;
+      }
+      if(values[i]==="--expected-calls"&&allowArithmeticProfile){
+        const value=values[++i];
+        if(expectedCalls!==undefined||!/^\d+$/.test(value??"")||!Number.isSafeInteger(Number(value)))
+          throw new Error("Expected one nonnegative safe integer execution forecast");
+        expectedCalls=Number(value);continue;
+      }
       if(values[i]==="--arithmetic-profile"&&allowArithmeticProfile){
         if(profileFile!==undefined||!values[i+1]||values[i+1].startsWith("--"))throw new Error("Expected one arithmetic cost profile");
         profileFile=values[++i];continue;
@@ -66,8 +83,13 @@ try {
     const configuredProfile=profileFile??(allowArithmeticProfile?process.env.GS_CODE_ARITHMETIC_PROFILE:undefined);
     if(configuredProfile)options.arithmeticProfile=json(configuredProfile);
     if(allowArithmeticProfile&&store&&options.arithmeticProfile)options.arithmeticFeedback=store.arithmeticFeedback();
-    if(tune!==undefined&&(!store||!options.arithmeticProfile))throw new Error("Arithmetic tuning requires --evolution-store and an arithmetic profile");
-    return {args:rest,options,store,tune,freshTiming};
+    if((tune!==undefined||timingWorkload!==undefined)&&(!store||!options.arithmeticProfile))
+      throw new Error("Arithmetic tuning requires --evolution-store and an arithmetic profile");
+    if(timingWorkload!==undefined&&(tune!==undefined||expectedCalls!==undefined||budgetMs===undefined))
+      throw new Error("Provide a timing workload and budget, or a single tuning function");
+    if((planOnly||expectedCalls!==undefined||budgetMs!==undefined)&&tune===undefined&&timingWorkload===undefined)
+      throw new Error("Timing forecast requires --tune or --tune-workload");
+    return {args:rest,options,store,tune,freshTiming,expectedCalls,planOnly,timingWorkload,budgetMs};
   };
   const machineOptions=(values,{allowTarget=false,allowTestExit=false}={})=>{
     const options={};
@@ -439,10 +461,13 @@ try {
     const research=await compilationResearch(args,{allowArithmeticProfile:true});
     const programs=[input,...research.args].map(file=>compileNative(readFileSync(file,"utf8")));
     let timing;
-    if(research.tune!==undefined){
+    if(research.tune!==undefined||research.timingWorkload!==undefined){
       if(programs.length!==1)throw new Error("Select a single program for arithmetic tuning");
-      timing=await research.store.tuneArithmetic({program:programs[0],functionName:research.tune,
-        arithmeticProfile:research.options.arithmeticProfile,rewrites:research.options.rewrites,fresh:research.freshTiming});
+      const input={program:programs[0],arithmeticProfile:research.options.arithmeticProfile,
+        rewrites:research.options.rewrites,fresh:research.freshTiming,planOnly:research.planOnly,budgetMs:research.budgetMs};
+      timing=research.timingWorkload!==undefined?
+        await research.store.tuneArithmeticPortfolio({...input,workload:research.timingWorkload}):
+        await research.store.tuneArithmetic({...input,functionName:research.tune,expectedCalls:research.expectedCalls});
       research.options.arithmeticFeedback=research.store.arithmeticFeedback();
     }
     if(command==="native-emit-js"){

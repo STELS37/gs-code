@@ -19,18 +19,19 @@ const id=z.string().regex(/^[a-f0-9]{64}$/),ps=z.number().int().min(1).max(Numbe
 const policy=z.enum(["raw","ordinary","learned","calibrated","calibrated-ordinary"]);
 const measurement=z.strictObject({plan:id,policies:z.array(policy).min(1).max(5),medianPs:ps,
   lowerPs:ps,upperPs:ps,medianRatioBps:ps,upperRatioBps:ps,payload:z.string().regex(/^\d+$/),
-  peak:z.string().regex(/^\d+$/)});
+  peak:z.string().regex(/^\d+$/),shape:id.optional(),predictedPs:z.string().regex(/^\d+$/).optional()});
 export const arithmeticTimingBody=z.strictObject({
   key:id,environment:id,profile:id,computation:id,incumbent:id,selected:id,policy,
   samples:z.number().int().min(32).max(1024),repeats:z.number().int().min(5).max(31),
-  distribution:z.enum(["contract-box","necessary-box"]),
+  distribution:z.enum(["contract-box","necessary-box"]),workload:id.optional(),
   measurements:z.array(measurement).min(2).max(5),
   outcome:z.enum(["improved","retained"]),elapsedMs:z.number().finite().nonnegative()
 }).superRefine((r,c)=>{
   const ids=new Set(r.measurements.map(m=>m.plan)),selected=r.measurements.find(m=>m.plan===r.selected);
   if(ids.size!==r.measurements.length||!ids.has(r.incumbent)||!selected?.policies.includes(r.policy)||
       (r.selected!==r.incumbent)!==(r.outcome==="improved")||
-      r.measurements.some(m=>m.lowerPs>m.medianPs||m.medianPs>m.upperPs))
+      r.measurements.some(m=>m.lowerPs>m.medianPs||m.medianPs>m.upperPs||
+        (r.workload!==undefined)!==(m.shape!==undefined)||(r.workload!==undefined)!==(m.predictedPs!==undefined)))
     c.addIssue({code:"custom",message:"Inconsistent local arithmetic timing receipt"});
 });
 let environment;
@@ -38,7 +39,7 @@ function localEnvironment(){
   if(!environment){
     const files=["native-arithmetic-feedback.mjs","native-arithmetic-opt.mjs","native-arithmetic-cost.mjs",
       "native-integer-box.mjs","native-polynomial.mjs","native-quadratic.mjs","native-expression-graph.mjs",
-      "native-rewrite.mjs","native-codegen.mjs","native-language.mjs","generated/native-optimization.mjs"];
+      "native-rewrite.mjs","native-codegen.mjs","native-language.mjs","native-arithmetic-economy.mjs","generated/native-optimization.mjs"];
     environment=hashObject(["gs-code/arithmetic-timing-environment-v1",hostname(),cpus()[0]?.model??"",
       process.platform,process.arch,process.versions.node,process.versions.v8,cachedDataVersionTag(),
       files.map(file=>[file,digest(readFileSync(new URL(file,import.meta.url)))])]);
@@ -154,12 +155,21 @@ export function selectMeasuredArithmetic(rows,incumbent,minGainBps){
   eligible.sort((a,b)=>a.ratio-b.ratio||a.upper-b.upper||a.entry.id.localeCompare(b.entry.id));
   return {selected:eligible[0]?.entry??base,ranked};
 }
-function generatedInputs(fn,model,samples){
+function workload(fn,model,samples){
   const bounds=nativeIntegerBox(fn);
   if(bounds.empty)return;
   const estimate=model.measure(fn.body),inputs=model.describe(estimate,estimate).inputs;
   if(estimate.resultBits>131072||inputs.some(p=>p.bits>16384)||
       samples*inputs.reduce((n,p)=>n+p.bits,0)>64*1024*1024)return;
+  const distribution=bounds.complete?"contract-box":"necessary-box";
+  // Use the exact positional argument box and width assumptions, rather
+  // than assuming two equally wide but differently distributed workloads
+  // are interchangeable. Residual predicates remain a source of uncertainty.
+  const identity=hashObject(["gs-code/arithmetic-workload-v1",distribution,
+    inputs.map(({name,bits,source})=>[bits,source,...bounds.box.get(name).map(v=>v===undefined?null:v.toString())])]);
+  return {bounds,inputs,distribution,identity};
+}
+function generatedInputs({bounds,inputs},samples){
   let state=0x4382bd9f7a39e7d5n;
   function word(){
     state=BigInt.asUintN(64,state^(state<<13n));state^=state>>7n;
@@ -182,12 +192,12 @@ function generatedInputs(fn,model,samples){
     }
     return v;
   }));
-  return {values,distribution:bounds.complete?"contract-box":"necessary-box"};
+  return values;
 }
-export function benchmarkArithmetic(input,functionName,profileInput,rewrites,{samples=128,repeats=11}={}){
-  const start=performance.now(),profile=normalizeArithmeticProfile(profileInput);
-  const fn=validateNativeProgram(input).functions.find(f=>f.name===functionName);
-  if(!fn)throw new Error("Unknown tuning function "+functionName);
+// Discovery and measurement share the exact same candidate set. Admission
+// can inspect this immutable preparation without generating sample inputs
+// or executing any candidate.
+export function prepareArithmeticTiming(fn,profile,rewrites,{samples=128,repeats=11}={}){
   z.number().int().min(32).max(1024).parse(samples);
   z.number().int().min(5).max(31).parse(repeats);
   const context=arithmeticTimingContext(fn,profile,rewrites);
@@ -195,9 +205,8 @@ export function benchmarkArithmetic(input,functionName,profileInput,rewrites,{sa
   const stats=nativeExpressionReferenceStats([fn.body]);
   if(stats.uniqueNodes>256||stats.occurrences>8192)
     return {status:"not-applicable",reason:"Graph exceeds this tuning run's evaluation budget"};
-  const model=nativeArithmeticCostModel(fn,profile),generated=generatedInputs(fn,model,samples);
-  if(!generated)return {status:"not-applicable",reason:"Operand or intermediate magnitude exceeds this tuning run's work budget, or the input box is empty"};
-  const {values:inputs,distribution}=generated;
+  const model=nativeArithmeticCostModel(fn,profile),work=workload(fn,model,samples);
+  if(!work)return {status:"not-applicable",reason:"Operand or intermediate magnitude exceeds this tuning run's work budget, or the input box is empty"};
   const unique=new Map();
   let incumbent;
   for(const mode of ["calibrated","ordinary","learned","calibrated-ordinary","raw"]){
@@ -207,13 +216,22 @@ export function benchmarkArithmetic(input,functionName,profileInput,rewrites,{sa
     const estimate=model.measure(c.plan?.root??fn.body,{shared:!!c.plan});
     if(estimate.resultBits>131072)continue;
     const penalty=Number(BigInt(profile.memoryWeight)*estimate.payload+BigInt(profile.peakMemoryWeight)*estimate.peak);
-    // Source is solely produced by the validated integer-ring renderer,
-    // with positional identifiers, integer literals and ring operators.
-    const run=Function('"use strict";return '+c.source)();
-    unique.set(c.id,{...c,run,policies:[mode],times:[],estimate,penalty});
+    const shape=model.timingShape(c.plan?.root??fn.body,{shared:!!c.plan});
+    unique.set(c.id,{...c,policies:[mode],estimate,penalty,shape});
   }
   if(unique.size<2||!unique.has(incumbent))return {status:"no-alternatives",key:context.key,candidates:unique.size};
-  const rows=[...unique.values()];
+  return {status:"prepared",context,work,incumbent,rows:[...unique.values()],samples,repeats};
+}
+export function benchmarkArithmetic(input,functionName,profileInput,rewrites,{samples=128,repeats=11}={}){
+  const start=performance.now(),profile=normalizeArithmeticProfile(profileInput);
+  const fn=validateNativeProgram(input).functions.find(f=>f.name===functionName);
+  if(!fn)throw new Error("Unknown tuning function "+functionName);
+  const data=prepareArithmeticTiming(fn,profile,rewrites,{samples,repeats});
+  if(data.status!=="prepared")return data;
+  const {context,work,incumbent}=data,inputs=generatedInputs(work,samples);
+  const rows=data.rows.map(c=>({...c,
+    // The candidate is generated by the validated integer-ring renderer.
+    run:Function('"use strict";return '+c.source)(),times:[]}));
   let expected=0n;
   for(const args of inputs){
     const value=evaluateNativeGraph([fn.body],new Map(fn.parameters.map((p,i)=>[p.name,args[i]])))[0];
@@ -239,10 +257,11 @@ export function benchmarkArithmetic(input,functionName,profileInput,rewrites,{sa
   }
   const {selected,ranked}=selectMeasuredArithmetic(rows,incumbent,profile.minGainBps);
   const body=arithmeticTimingBody.parse({...context,incumbent,selected:selected.id,policy:selected.mode,
-    outcome:selected.id===incumbent?"retained":"improved",samples,repeats,distribution,elapsedMs:performance.now()-start,
+    outcome:selected.id===incumbent?"retained":"improved",samples,repeats,distribution:work.distribution,workload:work.identity,elapsedMs:performance.now()-start,
     measurements:ranked.map(({entry,ratio,upper})=>({plan:entry.id,policies:entry.policies,
       medianPs:median(entry.times),lowerPs:quantile(entry.times,0.25),upperPs:quantile(entry.times,0.75),
       medianRatioBps:boundedPs(ratio),upperRatioBps:boundedPs(upper),
-      payload:entry.estimate.payload.toString(),peak:entry.estimate.peak.toString()}))});
+      payload:entry.estimate.payload.toString(),peak:entry.estimate.peak.toString(),
+      shape:entry.shape,predictedPs:entry.estimate.work.toString()}))});
   return {status:"measured",body};
 }

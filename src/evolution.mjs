@@ -7,11 +7,12 @@ import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {compileNative,validateNativeProgram} from "./native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph,isNativeProgramGraph} from "./native-program-codec.mjs";
 import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
-import {compileNativeModule,nativeArithmeticTuningTarget} from "./native-codegen.mjs";
+import {compileNativeModule,nativeArithmeticTuningTarget,nativeArithmeticTuningTargets} from "./native-codegen.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
 import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
-import {arithmeticTimingBody,arithmeticTimingContext,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
+import {arithmeticTimingBody,arithmeticTimingContext,prepareArithmeticTiming,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
+import {createArithmeticEconomyIndex,forecastArithmeticTuning,selectOptimizationPortfolio} from "./native-arithmetic-economy.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {buildCommunityAgenda,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
 import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
@@ -214,6 +215,7 @@ export function openEvolutionStore(directory){
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
   const experiments=[],byExperiment=new Map(),frictionCases=new Map(),timings=new Map();
+  const timingEconomy=createArithmeticEconomyIndex();
   let portableInventory,rewriteVersion=0,timingSnapshot;
   const coveredPeerRoots=new Map();
   function indexBatch(entry){
@@ -225,7 +227,7 @@ export function openEvolutionStore(directory){
       index.set(r.id,{sequence:entry.revision,position,summary:s});
       byKind.get(r.kind).add(r.id);
       if(portableEvolutionKind(r.kind))portableInventory?.add(r.id);
-      if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;}
+      if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;timingEconomy.add(r);}
       if(r.kind==="experiment"){
         experiments.push(r.id);
         if(!s.goals?.length)rewriteVersion++;
@@ -357,24 +359,137 @@ export function openEvolutionStore(directory){
     }
     return timingSnapshot;
   }
-  async function tuneArithmetic({program,functionName,arithmeticProfile,rewrites,fresh=false,samples,repeats}){
+  function knownArithmeticTiming(fn,profile,rewrites,context,{fresh,samples,repeats}){
+    if(!context||fresh)return;
+    const known=timings.get(context.key),previous=known?read(known):undefined;
+    if(previous&&previous.body.samples>=(samples??0)&&previous.body.repeats>=(repeats??0)&&
+        reusableArithmeticTiming(fn,profile,rewrites,previous))return previous;
+  }
+  function checkTimingBudget(budgetMs){
+    if(budgetMs!==undefined&&(!Number.isSafeInteger(budgetMs)||budgetMs<0))fail("budgetMs must be a nonnegative safe integer");
+  }
+  async function tuneArithmetic({program,functionName,arithmeticProfile,rewrites,fresh=false,samples,repeats,expectedCalls,planOnly=false,budgetMs}){
+    const start=performance.now();
     const {program:p,functionName:target}=nativeArithmeticTuningTarget(typedProgram(program),functionName);
     const fn=p.functions.find(f=>f.name===target);
     const profile=normalizeArithmeticProfile(arithmeticProfile),context=arithmeticTimingContext(fn,profile,rewrites);
     if(!context)return {status:"not-applicable",reason:"Requires a configured arithmetic profile and total integer-ring body"};
-    return coordinator.exclusive("batch",["arithmetic-timing-runtime",context.environment],()=>{
+    if(expectedCalls!==undefined&&(!Number.isSafeInteger(expectedCalls)||expectedCalls<0))
+      fail("expectedCalls must be a nonnegative safe integer");
+    checkTimingBudget(budgetMs);
+    const run=()=>{
       refresh();
-      const known=timings.get(context.key);
-      const previous=known&&!fresh?read(known):undefined;
-      if(previous&&previous.body.samples>=(samples??0)&&previous.body.repeats>=(repeats??0)&&
-          reusableArithmeticTiming(fn,profile,rewrites,previous))return {
+      const previous=knownArithmeticTiming(fn,profile,rewrites,context,{fresh,samples,repeats});
+      if(previous)return {
         status:"measured",reused:true,record:previous,revision:head.revision,function:functionName,implementation:target};
+      let forecast;
+      if(planOnly||expectedCalls!==undefined||budgetMs!==undefined){
+        const prepared=prepareArithmeticTiming(fn,profile,rewrites,{samples,repeats});
+        if(prepared.status!=="prepared")return {...prepared,function:functionName,implementation:target};
+        forecast=forecastArithmeticTuning(prepared,profile,{expectedCalls,lookup:timingEconomy.lookup});
+        // Time spent preparing or waiting for a shared timing lease
+        // consumes the allowance too. A running experiment remains a
+        // soft estimate rather than a cancellable real-time deadline.
+        const available=budgetMs===undefined?undefined:planOnly?budgetMs:
+          Math.max(0,Math.floor(budgetMs-(performance.now()-start)));
+        if(forecast.status==="admitted"&&available!==undefined&&BigInt(forecast.estimatedTuningPs)>BigInt(available)*1000000000n)
+          forecast={...forecast,status:"deferred",reason:"estimated-cost-exceeds-budget",budgetMs:available};
+        if(planOnly||forecast.status!=="admitted")return {status:planOnly?"forecast":"deferred",forecast,
+          function:functionName,implementation:target,revision:head.revision};
+      }
       const result=benchmarkArithmetic(p,target,profile,rewrites,{samples,repeats});
       if(!result.body)return {...result,function:functionName,implementation:target};
       const record=make("timing",result.body);
       const saved=append([record]);
-      return {status:"measured",...saved,record,reused:false,function:functionName,implementation:target};
-    });
+      return {status:"measured",...saved,record,reused:false,function:functionName,implementation:target,
+        ...(forecast?{forecast}:{})};
+    };
+    // Preview does not benchmark or reserve the timing resource.
+    return planOnly?run():coordinator.exclusive("batch",["arithmetic-timing-runtime",context.environment],run);
+  }
+  // The caller supplies expected executions of emitted implementations,
+  // not inferred source-level call counts. Resolve shared implementations
+  // before ranking, then coalesce equal positional executable spaces.
+  async function tuneArithmeticPortfolio({program,workload,budgetMs,arithmeticProfile,rewrites,
+      fresh=false,samples,repeats,planOnly=false}){
+    const start=performance.now(),profile=normalizeArithmeticProfile(arithmeticProfile);
+    checkTimingBudget(budgetMs);
+    if(budgetMs===undefined||!profile)fail("Portfolio requires budgetMs and an arithmetic profile");
+    if(!Array.isArray(workload)||!workload.length)fail("Expected a nonempty timing workload");
+    const calls=new Map();
+    for(const entry of workload){
+      if(!entry||typeof entry.function!=="string"||!Number.isSafeInteger(entry.expectedCalls)||entry.expectedCalls<0||
+          calls.has(entry.function))fail("Expected distinct functions and nonnegative safe integer execution forecasts");
+      calls.set(entry.function,entry.expectedCalls);
+    }
+    const {program:p,targets}=nativeArithmeticTuningTargets(typedProgram(program),[...calls.keys()]);
+    const functions=new Map(p.functions.map(fn=>[fn.name,fn])),byImplementation=new Map(),groups=new Map();
+    const sum=(a,b)=>{const n=a+b;if(!Number.isSafeInteger(n))fail("Combined execution forecast exceeds safe integer range");return n;};
+    for(const target of targets){
+      const n=calls.get(target.function),found=byImplementation.get(target.implementation);
+      if(found){found.functions.push(target.function);found.expectedCalls=sum(found.expectedCalls,n);}
+      else byImplementation.set(target.implementation,{functions:[target.function],implementations:[target.implementation],
+        expectedCalls:n,fn:functions.get(target.implementation)});
+    }
+    for(const g of byImplementation.values()){
+      const context=arithmeticTimingContext(g.fn,profile,rewrites),
+        prepared=prepareArithmeticTiming(g.fn,profile,rewrites,{samples,repeats});
+      const key=prepared.status==="prepared"?hashObject([context.key,prepared.incumbent,
+        prepared.rows.map(r=>[r.id,r.policies])]):hashObject(["arithmetic-implementation",g.fn.name]);
+      const old=groups.get(key);
+      if(old){old.functions.push(...g.functions);old.implementations.push(...g.implementations);old.expectedCalls=sum(old.expectedCalls,g.expectedCalls);}
+      else groups.set(key,{...g,key,context,prepared});
+    }
+    const pending=new Set(groups.keys()),reports=new Map(),methods=new Set(),execution=[];
+    const report=(g,fields)=>({key:g.key,functions:g.functions,implementations:g.implementations,
+      expectedCalls:g.expectedCalls,...fields});
+    const remaining=()=>planOnly?budgetMs:Math.max(0,Math.floor(budgetMs-(performance.now()-start)));
+    function rank(budget){
+      refresh();const opportunities=[];
+      for(const key of pending){
+        const g=groups.get(key),previous=knownArithmeticTiming(g.fn,profile,rewrites,g.context,{fresh,samples,repeats});
+        if(previous){
+          reports.set(key,report(g,{status:"reused",receipt:previous.id,outcome:previous.body.outcome}));
+          pending.delete(key);continue;
+        }
+        if(g.prepared.status!=="prepared"){
+          reports.set(key,report(g,{status:g.prepared.status,reason:g.prepared.reason}));
+          pending.delete(key);continue;
+        }
+        const forecast=forecastArithmeticTuning(g.prepared,profile,{expectedCalls:g.expectedCalls,lookup:timingEconomy.lookup});
+        reports.set(key,report(g,{status:"deferred",reason:forecast.reason,forecast}));
+        if(forecast.status==="admitted"){
+          const cost=BigInt(forecast.estimatedTuningPs),benefit=BigInt(forecast.estimatedSavingPsPerCall)*BigInt(g.expectedCalls);
+          opportunities.push({key,cost,benefit});
+          reports.set(key,report(g,{status:"deferred",reason:benefit===cost?"no-positive-net-gain":"portfolio-budget",forecast}));
+        }
+      }
+      const selection=selectOptimizationPortfolio(opportunities,BigInt(budget)*1000000000n);
+      methods.add(selection.method);return selection;
+    }
+    let selection=rank(remaining());
+    const initial={selected:selection.selected,estimatedTuningPs:selection.cost.toString(),estimatedNetPs:selection.net.toString()};
+    if(planOnly){
+      for(const key of selection.selected)reports.set(key,{...reports.get(key),status:"planned",reason:"estimated-payback"});
+    }else while(selection.selected.length){
+      const key=selection.selected[0],g=groups.get(key);
+      const budget=remaining();
+      const result=await tuneArithmetic({program,functionName:g.functions[0],arithmeticProfile:profile,rewrites,
+        fresh,samples,repeats,expectedCalls:g.expectedCalls,budgetMs:budget});
+      const {record,forecast,status,reused,reason}=result;
+      reports.set(key,report(g,{status:reused?"reused":status,...(reason||forecast?.reason?{reason:reason??forecast.reason}:{}),
+        ...(forecast?{forecast}:{}),...(record?{receipt:record.id,outcome:record.body.outcome,
+          ...(!reused?{measurementMs:record.body.elapsedMs}:{})}:{})}));
+      pending.delete(key);execution.push(key);
+      // Subsequent decisions see newly measured related computations
+      // and the actual remaining wall-clock allowance.
+      selection=rank(remaining());
+    }
+    const elapsedMs=performance.now()-start;
+    return {status:planOnly?"forecast":"completed",schema:"gs-code/arithmetic-tuning-portfolio-v1",
+      budgetMs,elapsedMs,...(!planOnly?{budgetOverrunMs:Math.max(0,elapsedMs-budgetMs)}:{}),
+      initial,methods:[...methods],execution,groups:[...reports.values()],revision:head.revision,
+      scope:"Expected execution counts refer to emitted bodies. A soft wall-clock tuning allowance admits estimated experiments; a running measurement can exceed its estimate. Forecasts never establish semantic equality."};
   }
   const inFlight=new Map();
   async function verify(experimentId,{fresh=false}={}){
@@ -551,7 +666,7 @@ export function openEvolutionStore(directory){
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,tuneArithmetic,
+    contribute,trial,observe,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,tuneArithmetic,tuneArithmeticPortfolio,
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
       const record=make("friction",{...event,proposal:proposal.id,evaluator:evaluatorIdentity()});

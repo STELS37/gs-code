@@ -773,6 +773,117 @@ These numbers describe one workload and environment; the next
 experiment is amortization-aware tuning admission and transfer of
 cost corrections between distinct but related computation graphs.
 
+### Amortized tuning and program-level portfolios
+
+Arithmetic feedback also supports forecasting the economic value of
+an experiment before executing it. The forecast is local to a runtime,
+profile and workload. Its cost footprint preserves operation topology,
+estimated widths, alias patterns, square versus product operations,
+evaluation multiplicity and numerical payload costs while abstracting
+literal values of the same magnitude class and names. Related
+measurements are indexed by the two competing cost footprints, not
+claimed mathematical equivalence of their source programs.
+
+Timing receipts now optionally carry the workload identity and each
+candidate's footprint and primitive time estimate. Old receipts remain
+readable. The local index derives pair observations from the existing
+journal and replaces superseded observations for a context; repeated
+rule snapshots of one computation do not count as additional distinct
+examples. Transfer uses complete integer contract boxes and the same
+local environment/profile. It does not transfer selected code, inputs or
+semantic proof. A single related case is a discounted exploration lead;
+multiple distinct related cases use the least favorable recorded
+upper-quartile paired ratio and minimum baseline lower-quartile time.
+Contradictory observations can remove an estimated gain. Without
+related measurements, a deliberately optimistic model opportunity
+serves as an explicitly heuristic exploration forecast.
+
+Experiment cost estimates include verification, warmup and repeated
+batches. When all candidate pairs have related timing evidence, the
+forecast uses related elapsed time (scaled for measurement work, with
+a 25% margin), rather than letting an already inaccurate primitive
+model veto its correction. Partial coverage retains the primitive
+forecast for unmeasured work. The estimated break-even count is
+ceil(estimated experiment cost / estimated objective saving per call).
+The same configured time and memory objective is used for comparison.
+
+The existing tuning operation accepts `expectedCalls` and
+`timingPlanOnly:true` on `gs_native_export`. A forecast does not
+execute a timing trial. A tuning request with an expected execution
+count measures only when the estimated saving justifies the
+experiment. Existing compatible receipts are reused first. A request
+without an execution forecast retains explicit measurement behavior.
+A single request can also supply `timingBudgetMs`.
+
+A portfolio compares multiple emitted implementations at once:
+
+```json
+{
+  "expectedRevision": 0,
+  "format": "optimization",
+  "tune": true,
+  "timingWorkload": [
+    {"function": "first", "expectedCalls": 1000000},
+    {"function": "second", "expectedCalls": 20000000}
+  ],
+  "timingBudgetMs": 1000,
+  "timingPlanOnly": true
+}
+```
+
+Use the actual function names and expected invocation counts of the
+emitted bodies in the application workload. These are forecasts, not
+inferred call counts. Shared implementations and matching positional
+candidate spaces are coalesced before their forecast counts are
+summed. The selector maximizes estimated net utility under the shared
+allowance using an exact sparse Pareto frontier when manageable; on
+state or work growth it compares the best partial frontier result, a
+density schedule and a best singleton. It reports which method was
+used. Actual tuning re-ranks the remaining groups after each
+measurement, using the updated evidence and remaining wall-clock
+allowance, including preparation and timing-lease waits. The
+allowance is soft: a running measurement can exceed its estimate and
+the result reports overrun. No benchmark executes for a preview.
+Timing selections never mutate the program revision.
+
+CLI equivalents, with the existing local profile and journal:
+
+```sh
+node src/cli.mjs native-optimization source.gs --evolution-store research --arithmetic-profile profile.json --tune f --expected-calls 1000000 --timing-plan
+node src/cli.mjs native-optimization source.gs --evolution-store research --arithmetic-profile profile.json --tune-workload workload.json --timing-budget-ms 1000 --timing-plan
+```
+
+The workload file contains the array of function/count records shown
+above. Omit the preview flag for a tuning request. The derived
+portfolio and pair index require no additional persistent store.
+
+Reproduce the experiment with
+`node scripts/benchmark-native-arithmetic-economy.mjs 60 256`.
+In a DE3 run on AMD EPYC Genoa / Node 22, two measured seed
+computations supplied a cost-footprint lead for a previously unmeasured
+integer function with a distinct constant. With the intentionally
+mispriced square/product profile, the primitive experiment estimate
+was 5.915 s; the related-elapsed estimate was 489.13 ms. Forecast
+payback was 33791 calls. The actual tuning request took 400.57 ms,
+and 60 alternating held-out batches of 256 exact signed 8192-bit
+inputs took 9.98276 versus 5.12986 ms (1.95x), corresponding to a
+measured-workload payback estimate of 21131 calls.
+
+The portfolio used five named functions, four distinct implementation
+groups, and a 516 ms shared allowance. A known implementation was
+reused, a ten-call workload deferred for insufficient gain, a
+million-call workload deferred for budget, and a shared two-function
+20-million-call forecast selected for measurement. Total portfolio
+elapsed time was 397.42 ms, including a 389.51 ms measurement;
+one new timing record was written. Held-out hot-body medians were
+10.12957 versus 5.29683 ms (1.91x). The ordinary calibrated case added
+no portfolio timing records and preserved its existing plan.
+All tested function outputs matched the exact mathematical result.
+These are workload-specific measurements and controlled error-recovery
+results, not a universal gain over a correct cost model. The mechanism
+currently tunes pure integer-ring JavaScript bodies, not arbitrary
+application workflows or machine/accelerator execution.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.

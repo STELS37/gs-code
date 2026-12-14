@@ -19,6 +19,36 @@ import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteratio
 import {nativeFunctions as emitter} from "./generated/native-emitter.mjs";
 import {nativeOperatorSyntax} from "./native-syntax.mjs";
 const operators=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(Object.keys(nativeOperatorSyntax).map(op=>[op,emitter["js_"+op]]))));
+// One rendering path for pure operators in ordinary and specialized loops.
+function literalExpression(e){
+  return e.type==="int"?emitter.js_int(e.value):e.type==="text"?JSON.stringify(e.value):String(e.value);
+}
+function pureExpression(e,args){
+  if((e.op==="eq"||e.op==="ne")&&e.args[0].type==="ints")
+    return emitter["js_"+e.op+"_ints"](...args);
+  if(Object.hasOwn(nativePrimitives,e.op))return emitter.emit_call(e.op,args.join(","));
+  const render=operators[e.op];
+  if(render)return render(...args);
+  throw new Error("Unsupported canonical operation "+e.op);
+}
+function appendExpression(e,names){
+  if(e.op==="literal")return literalExpression(e);
+  if(e.op==="var")return names.get(e.name);
+  return pureExpression(e,e.args.map(a=>appendExpression(a,names)));
+}
+function recordPrimitive(e,primitives){
+  if(Object.hasOwn(nativePrimitives,e.op)||isNativeIteration(e))primitives.add(e.op);
+  if((e.op==="eq"||e.op==="ne")&&e.args[0].type==="ints")primitives.add("nativeEqual");
+}
+function appendPrimitives(plan,primitives){
+  const pending=plan.suffix.slice(),seen=new Set();
+  while(pending.length){
+    const e=pending.pop();
+    if(seen.has(e))continue;
+    seen.add(e);recordPrimitive(e,primitives);
+    for(const a of e.args??[])pending.push(a);
+  }
+}
 function compilationView(original,{optimize=true,conditions=true,sharing=true}={}){
   const control=optimize&&conditions?nativeConditionalProgram(original):{program:original,changes:[]};
   const program=control.program;
@@ -26,11 +56,15 @@ function compilationView(original,{optimize=true,conditions=true,sharing=true}={
   const implementation=sharingPlan?.implementation??(name=>name);
   return {control,program,sharingPlan,implementation};
 }
-export function nativeArithmeticTuningTarget(input,name){
-  const original=validateNativeProgram(input);
-  if(!original.functions.some(fn=>fn.name===name))throw new Error("Unknown native function "+name);
+export function nativeArithmeticTuningTargets(input,names){
+  const original=validateNativeProgram(input),known=new Set(original.functions.map(fn=>fn.name));
+  for(const name of names)if(!known.has(name))throw new Error("Unknown native function "+name);
   const {program,implementation}=compilationView(original);
-  return {program,functionName:implementation(name)};
+  return {program,targets:names.map(name=>({function:name,implementation:implementation(name)}))};
+}
+export function nativeArithmeticTuningTarget(input,name){
+  const {program,targets}=nativeArithmeticTuningTargets(input,[name]);
+  return {program,functionName:targets[0].implementation};
 }
 function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,sharing=true,rewrites,arithmeticProfile,arithmeticFeedback}={},functionName){
   const profile=optimize?normalizeArithmeticProfile(arithmeticProfile):undefined;
@@ -119,6 +153,8 @@ function emit(original,options,link){
       }
       const sequence=collection?.get(e);
       if(sequence){
+
+        if(sequence.demand==="append-builder")appendPrimitives(sequence.sink.append,primitives);
         if(sequence.demand==="affine-composition")for(const name of Object.keys(affineFoldRuntime))primitives.add(name);
         if(sequence.demand==="vector-affine-composition"){
           for(const name of [...Object.keys(vectorFoldRuntime),...Object.keys(exactMatrixRuntime)])primitives.add(name);
@@ -133,9 +169,7 @@ function emit(original,options,link){
         for(const step of sequence.steps)invocation(step,true);
         return;
       }
-      if(Object.hasOwn(nativePrimitives,e.op))primitives.add(e.op);
-      if(isNativeIteration(e))primitives.add(e.op);
-      if((e.op==="eq"||e.op==="ne")&&e.args[0].type==="ints")primitives.add("nativeEqual");
+      recordPrimitive(e,primitives);
       if(isNativeInvocation(e))invocation(e.callee,isNativeIteration(e),control.isAdmitted?.(e));
       for(const arg of e.args??[])visit(arg);
     }
@@ -193,13 +227,13 @@ function emit(original,options,link){
     }
     function expression(e){
       const sequence=collection?.get(e);
-      if(sequence)return renderNativeCollection(sequence,{expression,stepCall,statePlan});
+      if(sequence)return renderNativeCollection(sequence,{expression,stepCall,appendExpression,statePlan});
       const plan=arithmetic?.get(e);
       if(plan){
         const rendered=renderNativeArithmetic(plan,names);
         return rendered.declarations.length?"(()=>{"+rendered.declarations.join("")+"return "+rendered.expression+";})()":rendered.expression;
       }
-      if(e.op==="literal")return e.type==="int"?emitter.js_int(e.value):e.type==="text"?JSON.stringify(e.value):String(e.value);
+      if(e.op==="literal")return literalExpression(e);
       if(e.op==="var")return names.get(e.name);
       const args=e.args.map(expression);
       if(e.op==="call"){
@@ -215,12 +249,7 @@ function emit(original,options,link){
         const step=prefix.length?emitter.js_step(name,[...prefix,"...xs"].join(",")):name;
         return emitter.emit_call(e.op,[step,...args].join(","));
       }
-      if((e.op==="eq"||e.op==="ne")&&e.args[0].type==="ints")
-        return emitter["js_"+e.op+"_ints"](...args);
-      if(Object.hasOwn(nativePrimitives,e.op))return emitter.emit_call(e.op,args.join(","));
-      const render=operators[e.op];
-      if(render)return render(...args);
-      throw new Error("Unsupported canonical operation "+e.op);
+      return pureExpression(e,args);
     }
     const args=[...names.values()];
     const internalArgs=[...(needsContext(fn.name)?["ctx"]:[]),...(admittedTargets.has(fn.name)?["admitted"]:[]),...args];

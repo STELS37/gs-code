@@ -69,6 +69,11 @@ function model(profile,inputs){
     const [i,j,x,s]=position(widths,a),[k,l,y,t]=position(widths,b),m=costs.multiply;
     return charge(lerp(lerp(m[i][k],m[j][k],x),lerp(m[i][l],m[j][l],x),y)*s*t);
   }
+  function squareOperands(node){
+    const [x,y]=node.args;
+    return x===y||x.op==="var"&&y.op==="var"&&x.name===y.name||
+      x.op==="literal"&&y.op==="literal"&&BigInt(x.value)===BigInt(y.value);
+  }
   function own(node,children){
     if(nodes.has(node))return nodes.get(node);
     let bits,work=0n,payload=0n;
@@ -82,10 +87,7 @@ function model(profile,inputs){
         work=linear(op,Math.max(a.bits,b.bits));
       }else if(op==="mul"){
         bits=capWidth(a.bits+b.bits);
-        const [x,y]=node.args;
-        const same=x===y||x.op==="var"&&y.op==="var"&&x.name===y.name||
-          x.op==="literal"&&y.op==="literal"&&BigInt(x.value)===BigInt(y.value);
-        work=same?linear("square",Math.max(a.bits,b.bits)):product(a.bits,b.bits);
+        work=squareOperands(node)?linear("square",Math.max(a.bits,b.bits)):product(a.bits,b.bits);
       }else throw new Error("Arithmetic profile received non-ring operation "+op);
       payload=BigInt(Math.ceil(bits/limbBits)*(limbBits/8));
     }
@@ -135,13 +137,38 @@ function model(profile,inputs){
     if(Object.isFrozen(root))cache.set(root,result);
     return result;
   }
+  // Transferable cost footprint, not a semantic identity. Erase names
+  // and literal values while keeping exact estimated widths, numerical
+  // operation kinds, dependency topology, alias pattern and evaluation
+  // multiplicity. Equal cost footprints are only empirical search leads.
+  function timingShape(root,{shared=false}={}){
+    const estimate=measure(root,{shared});
+    const aliases=new Map(),footprints=[];
+    const indices=mapNativeExpressionGraph([root],(node,children)=>{
+      const {bits}=nodes.get(node);
+      let row;
+      if(node.op==="var"){
+        const key="v:"+node.name;
+        if(!aliases.has(key))aliases.set(key,aliases.size);
+        row=["var",bits,aliases.get(key)];
+      }else if(node.op==="literal"){
+        const key="l:"+BigInt(node.value);
+        if(!aliases.has(key))aliases.set(key,aliases.size);
+        const k=BigInt(node.value);
+        row=["literal",bits,k===0n?"zero":k===1n?"one":k===-1n?"minus-one":k<0n?"negative":"positive",aliases.get(key)];
+      }else row=[node.op==="mul"&&squareOperands(node)?"square":node.op,bits,...children];
+      footprints.push(row);return footprints.length-1;
+    });
+    return hashObject(["gs-code/arithmetic-cost-footprint-v1",footprints,indices,
+      estimate.work.toString(),estimate.payload.toString(),estimate.peak.toString()]);
+  }
   function describe(before,after){
     const encode=v=>({workPs:v.work.toString(),temporaryPayloadBytes:v.payload.toString(),
       peakLivePayloadBytes:v.peak.toString(),objective:v.rank.toString(),resultBits:v.resultBits});
     return freeze({profile:profile.identity,target:profile.target,inputs,defaultBits:profile.defaultBits,
       memoryWeight,peakMemoryWeight,minGainBps,before:encode(before),after:encode(after)});
   }
-  return Object.freeze({profile,measure,describe,
+  return Object.freeze({profile,measure,describe,timingShape,
     improves:(candidate,baseline)=>candidate.rank<baseline.rank&&
       candidate.rank*10000n<=baseline.rank*BigInt(10000-minGainBps)});
 }

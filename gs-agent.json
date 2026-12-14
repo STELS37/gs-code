@@ -35,7 +35,7 @@
         },
         {
           "tool": "gs_native_export",
-          "purpose": "Reuse canonical IR, proof evidence or executable code; optionally use a calibrated arithmeticProfile and tune:true with a function name to measure exact alternative arithmetic plans and reuse local timing feedback"
+          "purpose": "Reuse canonical IR, proof evidence or executable code; optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"
         },
         {
           "tool": "gs_native_run",
@@ -668,5 +668,5 @@
       ]
     ]
   },
-  "identity": "4b96ca7f80fa60fbb5e6b1f4af1ebfc991eecb853a35fe03430b27c000a22596"
+  "identity": "ccf52e7d2b9127a29f8b7af50ea044a8c546e07bb965c6ed39b0c91ed630aa5c"
 }
