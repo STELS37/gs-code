@@ -11,7 +11,7 @@ import {createNativeLanguageModelSession,describeNativeLanguageModelSessions,gre
 import {importLlama2cCheckpoint,loadLlama2cTokenizer,generateLlama2cText} from "./native-llama2c.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const token=z.number().int().nonnegative(),revision=z.number().int().nonnegative().optional(),backend=z.enum(tensorBackendNames).optional();
-const attentionBackend=z.enum(tensorBackendNames.filter(b=>b!=="wasm-simd")).optional(),execution={backend,attentionBackend,execution:z.enum(["prepared","prepared-host","dynamic"]).optional()};
+const attentionBackend=z.enum(tensorBackendNames.filter(b=>b!=="wasm-simd")).optional(),execution={backend,attentionBackend,execution:z.enum(["prepared","prepared-host","prepared-resident","dynamic"]).optional()};
 export function createNativeLanguageModelMcpServer({model,tokenizer,source},{research}={}){
   if(tokenizer.vocabSize!==model.config.vocabSize)throw Error("GS tokenizer/model vocabulary mismatch");
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-language-model",version,mode:"language",

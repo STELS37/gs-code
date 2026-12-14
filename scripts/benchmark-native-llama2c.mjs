@@ -71,6 +71,16 @@ int main(int argc,char **argv) {
       }
       if(firstValues)assert.deepEqual(values,firstValues,backend+" "+prompt);else firstValues=values;
     }
+    const residentParity=backends.includes("wasm-simd");
+    if(residentParity){
+      const s=createNativeLanguageModelSession(model),values=[];
+      for(const row of reference.rows){
+        const actual=s.step([row.token],{backend:"wasm-simd",execution:"prepared-resident"});
+        assert.equal(actual.metrics.parameterCopyBytes,0);
+        values.push(...actual.data);
+      }
+      assert.deepEqual(values,firstValues,"resident WASM "+prompt);
+    }
     assert.equal(matchedArgmax,reference.rows.length,"reference argmax parity "+prompt);
     const generation=generateLlama2cText(model,tokenizer,prompt,{maxNewTokens:steps});
     const expected=reference.rows.slice(reference.prompt.length-1).map(r=>r.argmax).filter(t=>t!==1&&t!==2);
@@ -78,8 +88,8 @@ int main(int argc,char **argv) {
     // Check prefill and sequential decode equivalence for every input logit.
     const batch=createNativeLanguageModelSession(model).step(reference.prompt,{backend:"js",logits:"all"});
     assert.deepEqual([...batch.data],firstValues.slice(0,batch.data.length));
-    // Warm both schedules, then alternate order to reduce timing bias.
-    const strategies=backend==="wasm-simd"?["prepared","prepared-host","dynamic"]:["prepared","dynamic"];
+    // Warm schedules, then rotate order to reduce timing bias.
+    const strategies=backend==="wasm-simd"?["prepared","prepared-resident","prepared-host","dynamic"]:["prepared","dynamic"];
     const timings=Object.fromEntries(strategies.map(s=>[s,[]])),referenceTimes=[];
     for(const execution of strategies){
       const r=generateLlama2cText(model,tokenizer,prompt,{maxNewTokens:steps,backend,execution});
@@ -99,18 +109,34 @@ int main(int argc,char **argv) {
     const session=createNativeLanguageModelSession(model),prefill=session.step(reference.prompt,{backend});
     const step=session.step([greedyNativeLanguageToken(prefill.data)],{backend});
     const storage=step.metrics.decoder.preparedStorage;
+    const residentTimes=timings["prepared-resident"];
     const programs=[step.metrics.head,...step.metrics.decoder.perLayer.flatMap(l=>[l.projection,l.feedForward])].map(m=>m.prepared?.wasmProgram).filter(Boolean);
     const unique=new Map(programs.map(p=>[p.moduleHash,p]));
     const compiled=programs.length?{invocations:programs.length,uniqueModules:unique.size,moduleBytes:[...unique.values()].reduce((s,p)=>s+p.moduleBytes,0),
       ...Object.fromEntries(["nativeOperations","hostOperations","inputLoads","hostExpCalls","simdElementwiseElements"].map(k=>[k,programs.reduce((s,p)=>s+p[k],0)]))}:undefined;
+    let resident;
+    if(residentTimes){
+      const s=createNativeLanguageModelSession(model),p=s.step(reference.prompt,{backend,execution:"prepared-resident"}),
+        r=s.step([greedyNativeLanguageToken(p.data)],{backend,execution:"prepared-resident"});
+      assert.deepEqual(r.data,step.data);
+      const programs=[r.metrics.head,...r.metrics.decoder.perLayer.flatMap(l=>[l.projection,l.feedForward])].map(m=>m.prepared?.wasmProgram).filter(Boolean);
+      const unique=new Map(programs.map(p=>[p.moduleHash,p]));
+      resident={allLogitsEqual:residentParity,prefillMedianMs:median(residentTimes.map(t=>t.prefillMs)),
+        decodeMedianMs:median(residentTimes.map(t=>t.decodeMs)),decodeParameterCopyBytes:residentTimes[0].decodeParameterCopyBytes,
+        parameterCopyBytesPerStep:r.metrics.parameterCopyBytes,baselineParameterCopyBytesPerStep:step.metrics.parameterCopyBytes,
+        warmUploadBytes:residentTimes[0].parameterUploadBytes,pool:r.metrics.residency,
+        programs:{invocations:programs.length,uniqueModules:unique.size,moduleBytes:[...unique.values()].reduce((n,p)=>n+p.moduleBytes,0),
+          ...Object.fromEntries(["residentInputs","nativeOperations","hostOperations","inputLoads","hostExpCalls"].map(k=>[k,programs.reduce((n,p)=>n+p[k],0)]))}};
+    }
     reports.push({prompt,text:generation.text,promptTokens:reference.prompt.length,generatedTokens:expected.length,
       comparedLogits:elements,maxAbsoluteError,relativeL2Error:Math.sqrt(sumError/sumReference),
-      argmaxMatches:matchedArgmax,argmaxTotal:reference.rows.length,allBackendsEqual,backends,
+      argmaxMatches:matchedArgmax,argmaxTotal:reference.rows.length,allBackendsEqual,backends,residentParity,
       referencePrefillMedianMs:median(referenceTimes.map(t=>t.prefillMs)),referenceDecodeMedianMs:median(referenceTimes.map(t=>t.decodeMs)),
       prefillMedianMs:median(times.map(t=>t.prefillMs)),decodeMedianMs:median(times.map(t=>t.decodeMs)),
       dynamicPrefillMedianMs:median(dynamic.map(t=>t.prefillMs)),dynamicDecodeMedianMs:median(dynamic.map(t=>t.decodeMs)),
       ...(timings["prepared-host"]?{preparedHostPrefillMedianMs:median(timings["prepared-host"].map(t=>t.prefillMs)),preparedHostDecodeMedianMs:median(timings["prepared-host"].map(t=>t.decodeMs))}:{}),
       ...(compiled?{compiled}:{}),
+      baselineDecodeParameterCopyBytes:times[0].decodeParameterCopyBytes,...(resident?{resident}:{}),
       preparedDecodeStorage:{...storage,embeddingArenaBytes:step.metrics.embedding.prepared.reservedArenaBytes,headArenaBytes:step.metrics.head.prepared.reservedArenaBytes},
       decodeSteps:times[0].decodeSteps});
   }

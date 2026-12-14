@@ -102,14 +102,15 @@ export function nativeTensorSimdCapability(){
 export function createTensorArenaAllocator(){
   return createStorageArena({alignment:16,capacity:2**32});
 }
-export function createNativeTensorSimdArena(bytes){
+export function createNativeTensorSimdArena(bytes,{memory:sharedMemory}={}){
   if(!Number.isSafeInteger(bytes)||bytes<0||bytes>2**32)throw new Error("Invalid wasm32 tensor arena size");
   if(!module){
     const binary=emitNativeTensorSimd();
     if(typeof WebAssembly==="undefined"||!WebAssembly.validate(binary))throw new Error("WebAssembly SIMD is unavailable");
     module=new WebAssembly.Module(binary);
   }
-  const pages=Math.ceil(bytes/page),memory=new WebAssembly.Memory({initial:pages,maximum:pages});
+  const pages=Math.ceil(bytes/page),memory=sharedMemory??new WebAssembly.Memory({initial:pages,maximum:pages});
+  if(!(memory instanceof WebAssembly.Memory)||memory.buffer.byteLength<bytes)throw Error("Invalid shared WASM tensor memory");
   const {matmul:execute,scores:executeScores}=new WebAssembly.Instance(module,{gs:{memory}}).exports;
   let calls=0,vectorProducts=0,scalarProducts=0,scoreCalls=0,scoreVectorProducts=0,scoreScalarProducts=0;
   function view(offset,length,clear=false){
@@ -141,17 +142,18 @@ export function createNativeTensorSimdArena(bytes){
     const {run}=new WebAssembly.Instance(program.module,{gs:{memory,matmul:execute,scores:executeScores,
       host:index=>active(index),exp:Math.exp}}).exports;
     const m=program.metrics;
-    return host=>{
+    return (host,addresses=[])=>{
       if(active)throw Error("GS reentrant WASM program");
+      if(addresses.length!==(m.residentInputs??0))throw Error("GS invalid WASM resident arguments");
       active=host;
       try{
-        run();
+        run(...addresses);
         calls+=m.matmulCalls;vectorProducts+=m.vectorProducts;scalarProducts+=m.scalarProducts;
         scoreCalls+=m.scoreCalls;scoreVectorProducts+=m.scoreVectorProducts;scoreScalarProducts+=m.scoreScalarProducts;
       }finally{active=undefined;}
     };
   }
-  return {view,matmul,scores,bindProgram,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:pages*page,
+  return {view,matmul,scores,bindProgram,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:memory.buffer.byteLength,
     simdMatmulCalls:calls,simdLaneProducts:vectorProducts,scalarTailProducts:scalarProducts,
     simdScoreCalls:scoreCalls,scoreLaneProducts:scoreVectorProducts,scoreScalarTailProducts:scoreScalarProducts})};
 }

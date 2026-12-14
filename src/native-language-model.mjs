@@ -2,7 +2,7 @@
 // parameters and resident decoder. Tied embeddings remain one row table;
 // output projection consumes it in its original layout.
 import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution} from "./native-tensor.mjs";
-import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions} from "./native-tensor-decoder.mjs";
+import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,createNativeTensorDecoderWasmResidency} from "./native-tensor-decoder.mjs";
 import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 const schema="gs-code/native-language-model-v1",models=new WeakMap(),sessions=new WeakMap();
@@ -33,10 +33,10 @@ function graph(cache,rows,build){
   if(cache.has(rows)){const g=cache.get(rows);cache.delete(rows);cache.set(rows,g);return g;}
   const g=compileNativeTensor(build());cache.set(rows,g);if(cache.size>4)cache.delete(cache.keys().next().value);return g;
 }
-function preparedGraph(state,graph,backend,parameters,compileWasm){
+function preparedGraph(state,graph,backend,parameters,compileWasm,wasmResidency){
   let choices=state.prepared.get(graph);if(!choices){choices=new Map();state.prepared.set(graph,choices);}
-  const key=JSON.stringify([backend,compileWasm]);
-  if(!choices.has(key))choices.set(key,prepareNativeTensorExecution(graph,parameters,{backend,compileWasm}));
+  const key=JSON.stringify([backend,compileWasm,Boolean(wasmResidency)]);
+  if(!choices.has(key))choices.set(key,prepareNativeTensorExecution(graph,parameters,{backend,compileWasm,wasmResidency}));
   return choices.get(key);
 }
 function tokensOf(model,tokens){
@@ -48,7 +48,7 @@ function tokensOf(model,tokens){
 function describe(s){
   const d=s.decoder.describe();
   return {schema,modelIdentity:s.model.identity,length:d.length,revision:s.revision,parameterBytes:s.model.parameterBytes,
-    evaluatedTokenRows:s.evaluatedTokenRows,cache:d.cache};
+    evaluatedTokenRows:s.evaluatedTokenRows,cache:d.cache,...(state(s.model).wasmResidency?{wasmResidency:state(s.model).wasmResidency.describe()}: {})};
 }
 function check(s,revision){if(revision!==undefined&&revision!==s.revision)fail("stale revision");}
 function makeSession(model,decoder=createNativeTensorDecoderSession(state(model).decoder)){
@@ -67,34 +67,47 @@ function makeSession(model,decoder=createNativeTensorDecoderSession(state(model)
 export function createNativeLanguageModelSession(model){state(model);return makeSession(model);}
 export function describeNativeLanguageModelSessions(handles){
   if(!Array.isArray(handles))fail("expected session handles");
-  const parameters=new Set(),decoders=[];let logicalParameterBytes=0;
+  const parameters=new Set(),decoders=[],residencies=new Set();let logicalParameterBytes=0;
   for(const handle of handles){
     const s=sessions.get(handle);if(!s)fail("unknown session");
     decoders.push(s.decoder);logicalParameterBytes+=s.model.parameterBytes;
-    for(const p of state(s.model).unique)parameters.add(p);
+    const m=state(s.model);
+    for(const p of m.unique)parameters.add(p);
+    if(m.wasmResidency)residencies.add(m.wasmResidency);
   }
   const parameterBytes=[...parameters].reduce((n,p)=>n+p.storageBytes,0);
   return {sessions:handles.length,parameterBytes,logicalParameterBytes,sharedParameterSavingsBytes:logicalParameterBytes-parameterBytes,
-    cache:describeNativeTensorDecoderSessions(decoders).cache};
+    cache:describeNativeTensorDecoderSessions(decoders).cache,...(residencies.size?{wasmResidencies:[...residencies].map(r=>r.describe())}:{})};
 }
 function step(s,tokens,{expectedRevision,backend="auto",attentionBackend=backend==="wasm-simd"?"auto":backend,logits="last",execution="prepared"}={}){
   check(s,expectedRevision);
   const model=s.model,c=model.config,p=state(model),ids=tokensOf(model,tokens),n=ids.length,h=c.hiddenSize,v=c.vocabSize;
   if(!["last","all"].includes(logits))fail("invalid logits demand");
-  if(!["prepared","prepared-host","dynamic"].includes(execution))fail("invalid model execution strategy");
+  if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
   if(s.decoder.describe().length+n>c.maxSequenceLength)fail("sequence capacity exceeded");
+  let wasmResidency,parameterUploadBytes=0;
+  if(execution==="prepared-resident"){
+    if(backend==="auto")backend="wasm-simd";
+    if(backend!=="wasm-simd")fail("prepared-resident requires wasm-simd");
+    if(!p.wasmResidency){
+      p.wasmResidency=createNativeTensorDecoderWasmResidency(p.decoder,[p.table,p.norm,p.head]);
+      parameterUploadBytes=p.wasmResidency.describe().initialUploadBytes;
+    }
+    wasmResidency=p.wasmResidency;
+  }
   const tableColumns=p.table.schema==="gs-code/native-ggml-weights-v1",headColumns=p.head.schema==="gs-code/native-ggml-weights-v1";
   const embed=graph(p.embedGraphs,n,()=>`input table:f32(${p.table.shape.join(",")});input ids:f32(${n});output x=${tableColumns?"gather_columns":"gather_rows"}(table,ids);`);
   // A CPU gather reads only the requested rows from the resident table.
   const inputIds=Float32Array.from(ids);
-  const embedding=execution!=="dynamic"?preparedGraph(p,embed,"js",{table:p.table},execution==="prepared").run({ids:inputIds}):runNativeTensor(embed,{table:p.table,ids:inputIds},{backend:"js",outputFormat:"f32"});
-  const staged=s.decoder.fork(),hidden=staged.step(embedding.outputs.x.data,{backend,attentionBackend,execution});
+  const embedding=execution!=="dynamic"?preparedGraph(p,embed,wasmResidency?"wasm-simd":"js",{table:p.table},execution!=="prepared-host",wasmResidency).run({ids:inputIds}):runNativeTensor(embed,{table:p.table,ids:inputIds},{backend:"js",outputFormat:"f32"});
+  const staged=s.decoder.fork(),hidden=staged.step(embedding.outputs.x.data,{backend,attentionBackend,execution,wasmResidency});
   const rows=logits==="last"?1:n,values=rows===n?hidden.data:hidden.data.subarray((n-1)*h);
   const outGraph=graph(p.headGraphs,rows,()=>`input x:f32(${rows},${h});input norm:f32(${h});input eps:f32();input head:f32(${p.head.shape.join(",")});output y=${headColumns?"matmul":"matmul_rows"}(rmsnorm(x,norm,eps),head);`);
-  const output=execution!=="dynamic"?preparedGraph(p,outGraph,backend,{norm:p.norm,eps:[c.epsilon],head:p.head},execution==="prepared").run({x:values}):runNativeTensor(outGraph,{x:values,norm:p.norm,eps:[c.epsilon],head:p.head},{backend,outputFormat:"f32"});
+  const output=execution!=="dynamic"?preparedGraph(p,outGraph,backend,{norm:p.norm,eps:[c.epsilon],head:p.head},execution!=="prepared-host",wasmResidency).run({x:values}):runNativeTensor(outGraph,{x:values,norm:p.norm,eps:[c.epsilon],head:p.head},{backend,outputFormat:"f32"});
   s.decoder=staged;s.revision++;s.evaluatedTokenRows+=hidden.metrics.evaluatedLayerRows;
   return {schema:"gs-code/native-language-model-step-v1",modelIdentity:model.identity,revision:s.revision,
-    length:staged.describe().length,shape:[rows,v],data:output.outputs.y.data,metrics:{execution,newTokens:n,logitRows:rows,
+    length:staged.describe().length,shape:[rows,v],data:output.outputs.y.data,metrics:{execution,...(wasmResidency?{residency:wasmResidency.describe(),parameterUploadBytes}:{}),newTokens:n,logitRows:rows,
+      parameterCopyBytes:hidden.metrics.parameterCopyBytes+(embedding.metrics.residentParameters?.parameterCopyBytes??0)+(output.metrics.residentParameters?.parameterCopyBytes??0),
       embedding:embedding.metrics,decoder:hidden.metrics,head:output.metrics,parameterBytes:model.parameterBytes}};
 }
 export function serializeNativeLanguageModelStep(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}
@@ -112,14 +125,16 @@ export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backe
   if(!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid generation configuration");
   const started=performance.now(),options={backend,attentionBackend,execution},prefill=session.step(ids,options),prefillMs=performance.now()-started;
-  let result=prefill,reason="limit",decodeSteps=0,projected=1;const generated=[],stops=new Set(stopTokens),begin=performance.now();
+  let result=prefill,reason="limit",decodeSteps=0,projected=1,decodeParameterCopyBytes=0;const generated=[],stops=new Set(stopTokens),begin=performance.now();
   const budget=Math.min(maxNewTokens,c.maxSequenceLength-ids.length);
   for(let i=0;i<budget;i++){
     const next=greedyNativeLanguageToken(result.data);if(stops.has(next)){reason="stop-token";break;}
     generated.push(next);
-    if(i+1<budget){result=session.step([next],options);decodeSteps++;projected++;}
+    if(i+1<budget){result=session.step([next],options);decodeParameterCopyBytes+=result.metrics.parameterCopyBytes;decodeSteps++;projected++;}
   }
   if(reason==="limit"&&budget<maxNewTokens)reason="sequence-capacity";
   return {schema:"gs-code/native-language-generation-v1",modelIdentity:model.identity,promptTokens:[...ids],generatedTokens:generated,reason,
-    metrics:{execution,prefillMs,decodeMs:performance.now()-begin,prefillTokens:ids.length,decodeSteps,logitRows:projected,parameterBytes:model.parameterBytes}};
+    metrics:{execution,prefillMs,decodeMs:performance.now()-begin,prefillTokens:ids.length,decodeSteps,logitRows:projected,parameterBytes:model.parameterBytes,
+      prefillParameterCopyBytes:prefill.metrics.parameterCopyBytes,decodeParameterCopyBytes,
+      parameterUploadBytes:prefill.metrics.parameterUploadBytes??0,...(result.metrics.residency?{residency:result.metrics.residency}:{})}};
 }

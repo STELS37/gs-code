@@ -52,9 +52,9 @@ export function selectTensorExecutionBackend(request,{vectorProducts,arenaUpperB
   if(caps.supported.some(x=>x.startsWith("cpu-")))return request;
   return caps.supported.includes("wasm-simd")&&vectorProducts>=65536&&arenaUpperBytes<=2**32?"wasm-simd":"auto";
 }
-export function createTensorBackend(request="auto",{arenaBytes,requested=request}={}){
+export function createTensorBackend(request="auto",{arenaBytes,requested=request,wasmMemory}={}){
   if(request==="wasm-simd"){
-    const arena=createNativeTensorSimdArena(arenaBytes);
+    const arena=createNativeTensorSimdArena(arenaBytes,{memory:wasmMemory});
     let packedReferenceCalls=0;
     return sealBackend({view:arena.view,bindProgram:arena.bindProgram,matmul(...args){arena.matmul(...args);return true;},
       scores(...args){arena.scores(...args);return true;},

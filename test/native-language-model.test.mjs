@@ -126,6 +126,13 @@ test("CLI and independent MCP client generate and manage a resident imported mod
     assert.equal((await request({op:"describe"})).model.identity,result.model.identity);
     const gen=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3});
     assert.deepEqual(gen.generatedTokens,result.generatedTokens);
+    if(tensorBackendCapabilities().supported.includes("wasm-simd")){
+      const resident=JSON.parse(execFileSync(process.execPath,[join(root,"src/cli.mjs"),"native-llama2c",modelPath,tokenizerPath,"ab","--tokens","3","--execution","prepared-resident"],{encoding:"utf8"}));
+      const remote=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,execution:"prepared-resident"});
+      assert.deepEqual(resident.generatedTokens,result.generatedTokens);assert.deepEqual(remote.generatedTokens,gen.generatedTokens);
+      assert.equal(resident.metrics.decodeParameterCopyBytes,0);assert.equal(remote.metrics.decodeParameterCopyBytes,0);
+      assert.ok(remote.metrics.residency.initialUploadBytes>0);
+    }
     const tokens=(await request({op:"tokenize",text:"ab"})).tokens,ctx=await request({op:"open"});
     const step=await request({op:"step",context:ctx.context,tokens,expectedRevision:0,includeLogits:true});
     assert.equal(step.logits.length,V);assert.equal(step.revision,1);

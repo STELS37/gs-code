@@ -17,7 +17,7 @@ export function registerNativeTensorDecoderTools(register,{bindings,dense}){
     z.strictObject({op:z.literal("load"),config,layers:z.array(bindings)}),
     z.strictObject({op:z.literal("open"),model:z.string()}),
     z.strictObject({op:z.literal("describe"),context:z.string().optional()}),
-    z.strictObject({op:z.literal("step"),...handle,hidden:dense,backend:z.enum(tensorBackendNames).optional(),attentionBackend:z.enum(tensorBackendNames.filter(b=>b!=="wasm-simd")).optional(),execution:z.enum(["prepared","prepared-host","dynamic"]).optional()}),
+    z.strictObject({op:z.literal("step"),...handle,hidden:dense,backend:z.enum(tensorBackendNames).optional(),attentionBackend:z.enum(tensorBackendNames.filter(b=>b!=="wasm-simd")).optional(),execution:z.enum(["prepared","prepared-host","prepared-resident","dynamic"]).optional()}),
     z.strictObject({op:z.literal("fork"),...handle}),
     z.strictObject({op:z.literal("truncate"),...handle,length:z.number().int().nonnegative()}),
     z.strictObject({op:z.literal("releaseContext"),context:z.string()}),

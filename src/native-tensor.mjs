@@ -10,7 +10,7 @@ import {hashObject} from "./snapshot.mjs";
 import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend} from "./native-tensor-backend.mjs";
 import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
 import {compileNativeTensorWasmProgram} from "./native-tensor-wasm-program.mjs";
-import {verifyStorageLifetimes} from "./native-storage-lifetime.mjs";
+import {createStorageArena,verifyStorageLifetimes} from "./native-storage-lifetime.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights,packedNativeTensorMatmul,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
 import {decodeTensorNumber as decodeNumber,encodeTensorNumber as encodeNumber,softmaxTensorRow as softmaxRow,orderedTensorScores,accumulateTensorWeightedRows} from "./native-tensor-numeric.mjs";
 
@@ -495,14 +495,63 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
 // of buffer-addressed operations, and reuse one arena across executions with
 // the same shape and storage classes. The numerical kernels and last-use
 // decisions are shared with the dynamic reference scheduler above.
-const preparedWorkspaces=new WeakMap(),preparedExecutions=new WeakMap();
-function preparedWorkspace(model,plan,effective,reuseBuffers){
-  let workspaces=preparedWorkspaces.get(plan);
-  if(!workspaces){workspaces=new Map();preparedWorkspaces.set(plan,workspaces);}
+const preparedWorkspaces=new WeakMap(),preparedExecutions=new WeakMap(),wasmResidencies=new WeakMap();
+const wasmPageBytes=65536;
+function residencyReport(region){
+  return {schema:"gs-code/native-tensor-wasm-residency-v1",identity:region.identity,
+    uniqueParameters:region.records.size,deviceParameterBytes:region.parameterBytes,
+    parameterRegionBytes:region.base,initialUploadBytes:region.parameterBytes,
+    scratchHighWaterBytes:region.scratchHighWaterBytes,reservedBytes:region.memory.buffer.byteLength,
+    layoutHash:region.evidence.layoutHash};
+}
+// Immutable content-addressed parameters are uploaded once. Packed weights
+// stay in their original storage class; this pool never expands them.
+export function createNativeTensorWasmResidency(parameters){
+  if(!Array.isArray(parameters)||!tensorBackendCapabilities().portable.available)fail("expected parameters and available WASM SIMD");
+  const unique=new Map();
+  for(const p of parameters){
+    if(residentParameters.has(p))unique.set(p.identity,p);
+    else if(!p||resolveNativeTensorWeight(p)!==p)fail("expected immutable parameter handle");
+  }
+  const allocator=createStorageArena({alignment:16,capacity:2**32}),records=new Map(),objects=[],placements=[];
+  let parameterBytes=0;
+  for(const [identity,p] of [...unique].sort(([a],[b])=>a.localeCompare(b))){
+    const offset=allocator.allocate(p.storageBytes);
+    records.set(identity,{offset,bytes:p.storageBytes});
+    objects.push({id:identity,bytes:p.storageBytes,start:0,end:1});placements.push({id:identity,offset});
+    parameterBytes+=p.storageBytes;
+  }
+  const base=allocator.byteLength,evidence=verifyStorageLifetimes(objects,placements,{alignment:16,capacity:base});
+  const memory=new WebAssembly.Memory({initial:Math.ceil(base/wasmPageBytes),maximum:65536});
+  for(const [id,p] of unique){const r=records.get(id);new Float32Array(memory.buffer,r.offset,r.bytes/4).set(residentParameters.get(p));}
+  const region={identity:hashObject({schema:"gs-code/native-tensor-wasm-residency-v1",layoutHash:evidence.layoutHash}),
+    memory,records,base,evidence,parameterBytes,scratchHighWaterBytes:0,workspaces:new WeakMap(),busy:false};
+  const handle=Object.freeze({describe:()=>residencyReport(region)});
+  wasmResidencies.set(handle,region);return handle;
+}
+function ensureResidentScratch(region,bytes){
+  if(region.busy)fail("reentrant WASM resident preparation");
+  const required=region.base+bytes;
+  if(!Number.isSafeInteger(required)||required>2**32)fail("WASM resident arena capacity exceeded");
+  const pages=Math.ceil(required/wasmPageBytes),current=region.memory.buffer.byteLength/wasmPageBytes;
+  if(pages>current)region.memory.grow(pages-current);
+  region.scratchHighWaterBytes=Math.max(region.scratchHighWaterBytes,bytes);
+}
+const workReservedBytes=work=>work.region?work.region.memory.buffer.byteLength:work.reservedBytes;
+function preparedWorkspace(model,plan,effective,reuseBuffers,region){
+  const cache=region?.workspaces??preparedWorkspaces;
+  let workspaces=cache.get(plan);
+  if(!workspaces){workspaces=new Map();cache.set(plan,workspaces);}
   if(workspaces.has(effective))return workspaces.get(effective);
-  const {nodes}=model.graph,layout=planNativeTensorSimdArena(nodes,plan,reuseBuffers,transferCandidate),
-    wasm=effective==="wasm-simd",arena=wasm?undefined:new ArrayBuffer(layout.byteLength),
-    persistentHardware=wasm?createTensorBackend(effective,{arenaBytes:layout.byteLength}):undefined;
+  const {nodes}=model.graph,layout=planNativeTensorSimdArena(nodes,plan,reuseBuffers,transferCandidate),scratchBytes=layout.byteLength;
+  if(region){
+    ensureResidentScratch(region,scratchBytes);
+    layout.residentBase=region.base;layout.residentIds=plan.order.filter(id=>plan.readOnly?.has(id));
+    for(const locations of [layout.offsets,layout.scratch])for(const [id,offset] of locations)locations.set(id,offset+region.base);
+    layout.byteLength+=region.base;
+  }
+  const wasm=effective==="wasm-simd",arena=wasm?undefined:new ArrayBuffer(layout.byteLength),
+    persistentHardware=wasm?createTensorBackend(effective,{arenaBytes:layout.byteLength,wasmMemory:region?.memory}):undefined;
   const view=(offset,count)=>wasm?persistentHardware.view(offset,count):new Float32Array(arena,offset,count);
   const values=new Array(nodes.length),inputs=[],instructions=[],uses=plan.uses.slice(),operations={};
   const owners=new Map(),objects=[],placements=[];
@@ -516,7 +565,7 @@ function preparedWorkspace(model,plan,effective,reuseBuffers){
     if(!direct.has(id)&&!readOnly.has(id))values[id]=view(offset,size);
     if(node.op==="tensor-input"){
       if(values[id])owners.set(id,addLifetime(id,size*4,tick,offset));
-      inputs.push({id,name:node.name,size,view:values[id]});continue;
+      inputs.push({id,name:node.name,size});continue;
     }
     const fusion=plan.fusions.get(id),args=fusion?.args??node.args??[],shapes=args.map(a=>nodes[a].shape);
     const transfer=transferCandidate(nodes,id,args,uses,reuseBuffers,fusion,readOnly);
@@ -538,13 +587,24 @@ function preparedWorkspace(model,plan,effective,reuseBuffers){
   }
   const layoutEvidence=Object.freeze(verifyStorageLifetimes(objects,placements,{alignment:16,capacity:layout.byteLength}));
   const reservedBytes=wasm?persistentHardware.report().arenaReservedBytes:layout.byteLength;
-  const workspace={layout,layoutEvidence,reservedBytes,values,inputs,instructions,operations:Object.freeze(operations),persistentHardware,
+  let buffer=region?.memory.buffer;
+  function refresh(){
+    if(!region||buffer===region.memory.buffer)return;
+    // memory.grow detaches old JS views; code addresses are unchanged.
+    buffer=region.memory.buffer;
+    for(const [id,offset] of layout.offsets)values[id]=view(offset,product(nodes[id].shape));
+    for(const op of instructions){
+      op.out=values[op.id];
+      if(op.fusion)op.scratch=view(layout.scratch.get(op.id),op.shapes[1][0]);
+    }
+  }
+  const workspace={layout,layoutEvidence,reservedBytes,scratchBytes,region,refresh,values,inputs,instructions,operations:Object.freeze(operations),persistentHardware,
     inPlaceReuses,matmulScalarProducts,packedMatmulCalls,fusedAttention,busy:false};
   workspaces.set(effective,workspace);return workspace;
 }
 export function prepareNativeTensorExecution(source,parameters={},{
   outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto",
-  directPackedWeights=reuseBuffers,outputFormat="f32",compileWasm=true
+  directPackedWeights=reuseBuffers,outputFormat="f32",compileWasm=true,wasmResidency
 }={}){
   const model=compileNativeTensor(source),{nodes}=model.graph;
   if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))fail("expected named parameters");
@@ -555,6 +615,9 @@ export function prepareNativeTensorExecution(source,parameters={},{
     bindings.set(name,createNativeTensorParameter(declared.get(name).shape,parameters[name]));
   }
   if(typeof compileWasm!=="boolean")fail("invalid WASM compilation option");
+  const region=wasmResidency===undefined?undefined:wasmResidencies.get(wasmResidency);
+  if(wasmResidency!==undefined&&(!region||backend!=="wasm-simd"))fail("WASM residency requires a valid pool and wasm-simd backend");
+  if(region?.busy)fail("reentrant WASM resident preparation");
   const dynamic=new Set([...declared.keys()].filter(n=>!bindings.has(n)));
   const requested=outputs??model.outputs.map(o=>o.name),packed=new Map(),resident=new Map();
   for(const id of choosePlan(model,requested,reuseBuffers,false).order){
@@ -572,9 +635,14 @@ export function prepareNativeTensorExecution(source,parameters={},{
     else if(node.op==="matmul"&&!plan.directPacked?.has(node.args[1])){const [m,n]=node.shape,k=nodes[node.args[0]].shape[1];vectorProducts+=m*k*(n-n%4);}
   }
   let effective=selectTensorExecutionBackend(backend,{vectorProducts,arenaUpperBytes:plan.cost.allocatedBytes+32*plan.order.length});
-  if(effective!=="wasm-simd"&&resident.size)plan=choosePlan(model,requested,reuseBuffers,fuseAttention,packedPlan,new Set(resident.keys()));
+  if(region)for(const p of resident.values()){
+    const r=region.records.get(p.identity);
+    if(!r)fail("parameter absent from WASM residency");
+    if(r.bytes!==p.storageBytes||r.offset%16||r.offset+r.bytes>region.base)fail("invalid immutable WASM placement");
+  }
+  if((effective!=="wasm-simd"||region)&&resident.size)plan=choosePlan(model,requested,reuseBuffers,fuseAttention,packedPlan,new Set(resident.keys()));
   let work;
-  try{work=preparedWorkspace(model,plan,effective,reuseBuffers);}
+  try{work=preparedWorkspace(model,plan,effective,reuseBuffers,region);}
   catch(e){
     if(backend!=="auto"||effective!=="wasm-simd"||!(e instanceof RangeError))throw e;
     effective="js";plan=choosePlan(model,requested,reuseBuffers,fuseAttention,packedPlan,new Set(resident.keys()));
@@ -585,12 +653,13 @@ export function prepareNativeTensorExecution(source,parameters={},{
     residentBytes=[...new Set(resident.values())].reduce((sum,p)=>sum+p.storageBytes,0);
   const loads=work.inputs.map(slot=>{
     const {id,name}=slot;
-    if(readOnly.has(id))return {...slot,borrow:residentParameters.get(resident.get(id))};
+    if(readOnly.has(id))return region?{...slot,deviceOffset:region.records.get(resident.get(id).identity).offset}:{...slot,borrow:residentParameters.get(resident.get(id))};
     if(direct.has(id))return {...slot,borrow:packed.get(id)};
     if(resident.has(id))return {...slot,copy:residentParameters.get(resident.get(id))};
     if(packed.has(id))return {...slot,decode:packed.get(id)};
     return slot;
   });
+  const addresses=(work.layout.residentIds??[]).map(id=>region.records.get(resident.get(id).identity).offset);
   const byId=new Map([...loads.map(load=>[load.id,{load}]),...work.instructions.map(op=>[op.id,{op}])]);
   const steps=plan.order.map(id=>byId.get(id));
   if(compileWasm&&effective==="wasm-simd"&&work.program===undefined){
@@ -600,14 +669,20 @@ export function prepareNativeTensorExecution(source,parameters={},{
   const program=compileWasm?work.program:undefined;
   let executions=0;
   const describe=()=>({schema:"gs-code/native-tensor-prepared-v1",semanticHash:model.semanticHash,backend:effective,
-    outputs:plan.outputs.map(o=>o.name),arenaBytes:work.layout.byteLength,reservedArenaBytes:work.reservedBytes,logicalCost:{...plan.cost},executions,
+    outputs:plan.outputs.map(o=>o.name),arenaBytes:work.scratchBytes,reservedArenaBytes:workReservedBytes(work),logicalCost:{...plan.cost},executions,
+    ...(region?{residency:residencyReport(region)}:{}),
     kernelCalls:work.instructions.length,parameters:bindings.size,layoutEvidence:work.layoutEvidence,...(program?{wasmProgram:program.metrics}:{})});
   function run(inputs){
     if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))fail("expected named inputs");
-    if(work.busy)fail("reentrant prepared tensor execution");
-    work.busy=true;
+    if(work.busy||region?.busy)fail("reentrant prepared tensor execution");
+    work.busy=true;if(region)region.busy=true;
     const {values,instructions}=work;
     try{
+      work.refresh();
+      for(const slot of loads)if(slot.deviceOffset!==undefined){
+        if(slot.deviceView?.buffer!==region.memory.buffer)slot.deviceView=work.persistentHardware.view(slot.deviceOffset,slot.size);
+        values[slot.id]=slot.deviceView;
+      }
       for(const name of Object.keys(inputs))if(!dynamic.has(name))fail("unknown or fixed input "+name);
       let parameterCopyBytes=0,parameterOutputCopyBytes=0,outputCopyBytes=0,products=work.matmulScalarProducts;
       const hardware=work.persistentHardware??createTensorBackend(effective);
@@ -617,7 +692,8 @@ export function prepareNativeTensorExecution(source,parameters={},{
       function runStep(index){
         const {load:slot,op}=steps[index];
         if(slot){
-          const {id,name,size,view}=slot;
+          const {id,name,size}=slot,view=values[id];
+          if(slot.deviceOffset!==undefined)return;
           if(slot.borrow)values[id]=slot.borrow;
           else if(slot.copy){view.set(slot.copy);parameterCopyBytes+=view.byteLength;}
           else if(slot.decode)decodeNativeTensorWeights(slot.decode,view);
@@ -630,7 +706,7 @@ export function prepareNativeTensorExecution(source,parameters={},{
         if(fusion)products+=streamAttention(data,shapes,out,a=>a,()=>{},fusion.masked,hardware,op.scratch);
         else executeTensorKernel(node,data,shapes,out,hardware,op.packed,op.gather);
       }
-      if(program)program.execute(runStep);else for(let i=0;i<steps.length;i++)runStep(i);
+      if(program)program.execute(runStep,addresses);else for(let i=0;i<steps.length;i++)runStep(i);
       const exported=new Map(),result=Object.fromEntries(plan.outputs.map(({name,node})=>{
         if(!exported.has(node)){
           const value=values[node],data=outputFormat==="json"?Array.from(value,encodeNumber):value.slice();
@@ -643,28 +719,33 @@ export function prepareNativeTensorExecution(source,parameters={},{
       return {schema:"gs-code/native-tensor-execution-v1",semanticHash:model.semanticHash,outputs:result,
         metrics:{reachableNodes:plan.order.length,kernelCalls:instructions.length,operations:work.operations,matmulScalarProducts:products,
           allocatedBytes:plan.cost.allocatedBytes,peakLiveBytes:plan.cost.peakLiveBytes,inPlaceReuses:work.inPlaceReuses,fusedAttention:work.fusedAttention,
-          estimated:{...plan.cost},hardware:{...hardware.report(),requested:backend},prepared:{arenaBytes:work.layout.byteLength,reservedArenaBytes:work.reservedBytes,layoutHash:work.layoutEvidence.layoutHash,outputCopyBytes,executions,...(program?{wasmProgram:program.metrics}:{})},
+          estimated:{...plan.cost},hardware:{...hardware.report(),requested:backend},prepared:{arenaBytes:work.scratchBytes,reservedArenaBytes:workReservedBytes(work),layoutHash:work.layoutEvidence.layoutHash,outputCopyBytes,executions,...(region?{residency:residencyReport(region)}:{}),...(program?{wasmProgram:program.metrics}:{})},
           ...(resident.size?{residentParameters:{storageBytes:residentBytes,borrowedInputs:readOnly.size,copiedInputs:resident.size-readOnly.size,parameterCopyBytes,parameterOutputCopyBytes,workingSetBytes:residentBytes+plan.cost.peakLiveBytes+packedWeightBytes}}:{}),
           ...(packed.size?{packedWeights:{storageBytes:packedWeightBytes,denseEquivalentBytes:denseEquivalentWeightBytes,directInputs:direct.size,materializedInputs:packed.size-direct.size,matmulCalls:work.packedMatmulCalls,peakWorkingSetBytes:plan.cost.peakLiveBytes+packedWeightBytes,identities:uniqueWeights.map(w=>w.identity)}}:{}),
           accounting:"logical live f32 buffers; prepared arena reused, exported typed arrays are detached copies; excludes host heap and allocator overhead"}};
     }finally{
       // Never retain another model's immutable parameters in a shared workspace.
-      for(const slot of loads)if(slot.borrow)values[slot.id]=undefined;
+      for(const slot of loads)if(slot.borrow||slot.deviceOffset!==undefined)values[slot.id]=undefined;
       for(const op of instructions)op.data.fill(undefined);
-      work.busy=false;
+      work.busy=false;if(region)region.busy=false;
     }
   }
   const api=Object.freeze({describe,run});preparedExecutions.set(api,work);return api;
 }
 export function describeNativeTensorPreparedExecutions(executions){
   if(!Array.isArray(executions))fail("expected prepared execution handles");
-  const unique=new Set();let separateArenaBytes=0,reservedArenaBytes=0,arenaBytes=0;
+  const unique=new Set(),regions=new Set(),workspaces=new Set();let separateArenaBytes=0,reservedArenaBytes=0,arenaBytes=0;
   for(const e of executions){
     const work=preparedExecutions.get(e);if(!work)fail("unknown prepared execution");
-    separateArenaBytes+=work.reservedBytes;
-    if(!unique.has(work)){unique.add(work);reservedArenaBytes+=work.reservedBytes;arenaBytes+=work.layout.byteLength;}
+    const key=work.region??work;workspaces.add(work);separateArenaBytes+=workReservedBytes(work);
+    if(!unique.has(key)){
+      unique.add(key);reservedArenaBytes+=workReservedBytes(work);
+      if(work.region){regions.add(work.region);arenaBytes+=work.region.base+work.region.scratchHighWaterBytes;}
+      else arenaBytes+=work.layout.byteLength;
+    }
   }
-  return {executions:executions.length,uniqueArenas:unique.size,arenaBytes,reservedArenaBytes,separateArenaBytes,sharedSavingsBytes:separateArenaBytes-reservedArenaBytes};
+  return {executions:executions.length,uniqueArenas:unique.size,arenaBytes,reservedArenaBytes,separateArenaBytes,sharedSavingsBytes:separateArenaBytes-reservedArenaBytes,
+    ...(regions.size?{uniqueWorkspaces:workspaces.size,residencies:[...regions].map(residencyReport)}:{})};
 }
 
 // Compare concrete execution, not a universal floating-point proof.
