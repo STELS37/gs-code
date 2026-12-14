@@ -13,6 +13,7 @@ import {nativeObjectOrdinal,nativeRecoveredLocation,encodeNativeProgramIndex,res
 import {createNativeJournalIndexRecovery} from "./native-journal-index.mjs";
 import {createMemoryReplayCache} from "./native-memory-fragments.mjs";
 import {createNativeContextQuery} from "./native-context.mjs";
+import {createNativeActiveGoalIndex,nativeActiveGoalFingerprint} from "./native-active-goal-index.mjs";
 
 const kind="program-objects",identity=hashObject("gs-code/native-program-journal-v1");
 const exists=file=>{try{return statSync(file);}catch(error){if(error.code==="ENOENT")return undefined;throw error;}};
@@ -26,7 +27,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   const status=exists(root);
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
   const locations=new Map(),rows=[],receipts=new Map(),handoffReceipts=new Map(),receiptByRevision=new Map();
-  const activeGoals=new Map(),functionNames=new Map();
+  const activeGoals=new Map(),functionNames=new Map(),goalIndex=createNativeActiveGoalIndex();
   let journal,head,decoded,memory,knownFunctions=new Map(),closed=false,poisoned=false;
   let indexRecovery,lastReplay,lastObjectRow,restoredThrough=-1;
   const assertOpen=()=>{
@@ -101,15 +102,48 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     for(const item of rechecked)
       if(!activeGoals.has(item.taskId)||retired.has(item.taskId)||!isNativeObjectHash(item.fingerprint))
         throw new Error("Invalid native goal recheck");
+    // Optional shared bindings extend the existing lifecycle schema.
+    // Their union is exact: each name appears once even when thousands
+    // of tasks use the same established function execution.
+    if(receipt.executionBindings!==undefined){
+      const binding=receipt.executionBindings,functions=binding?.functions,reused=binding?.reused;
+      if(!Array.isArray(functions)||functions.some((row,i)=>!Array.isArray(row)||row.length!==2||
+        typeof row[0]!=="string"||!row[0]||!isNativeObjectHash(row[1])||i>0&&functions[i-1][0]>=row[0])||
+        !ordered(reused,x=>x))throw new Error("Invalid native goal execution bindings");
+      const executions=new Map(functions),names=new Set(),changed=new Set(rechecked.map(item=>item.taskId));
+      const items=[...activate,...rechecked.map(item=>({...activeGoals.get(item.taskId),fingerprint:item.fingerprint}))];
+      for(const id of reused){
+        if(!activeGoals.has(id)||retired.has(id)||changed.has(id)||goalIndex.bound(id))
+          throw new Error("Invalid native reused goal binding");
+        items.push(activeGoals.get(id));
+      }
+      for(const item of items){
+        for(const name of item.functions)names.add(name);
+        if(nativeActiveGoalFingerprint(item,executions)!==item.fingerprint)
+          throw new Error("Native goal execution binding fingerprint mismatch");
+      }
+      if(names.size!==executions.size)throw new Error("Unused native goal execution binding");
+    }
     if(receipt.acceptance!==undefined)validAcceptance(receipt.acceptance,revision);
   }
   function applyGoalReceipt(body,revision){
     if(body?.schema!=="gs-code/native-goal-lifecycle-v1")return body;
-    for(const id of body.retire)activeGoals.delete(id);
-    for(const item of body.activate)
-      activeGoals.set(item.taskId,Object.freeze({...item,activatedRevision:revision,verifiedRevision:revision}));
-    for(const {taskId,fingerprint} of body.rechecked)
-      activeGoals.set(taskId,Object.freeze({...activeGoals.get(taskId),fingerprint,verifiedRevision:revision}));
+    const executions=body.executionBindings?new Map(body.executionBindings.functions):undefined;
+    for(const id of body.retire){
+      goalIndex.remove(activeGoals.get(id));activeGoals.delete(id);
+    }
+    for(const item of body.activate){
+      const record=Object.freeze({...item,activatedRevision:revision,verifiedRevision:revision});
+      activeGoals.set(item.taskId,record);goalIndex.add(record,executions);
+    }
+    for(const {taskId,fingerprint} of body.rechecked){
+      const previous=activeGoals.get(taskId),record=Object.freeze({...previous,fingerprint,verifiedRevision:revision});
+      goalIndex.remove(previous);activeGoals.set(taskId,record);goalIndex.add(record,executions);
+    }
+    for(const id of body.executionBindings?.reused??[]){
+      const item=activeGoals.get(id);
+      goalIndex.remove(item);goalIndex.add(item,executions);
+    }
     return body.acceptance;
   }
   function index(payload,revision){
@@ -166,7 +200,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     return row;
   }
   function clearIndexes(){
-    activeGoals.clear();receipts.clear();handoffReceipts.clear();receiptByRevision.clear();locations.clear();rows.length=0;
+    activeGoals.clear();goalIndex.clear();receipts.clear();handoffReceipts.clear();receiptByRevision.clear();locations.clear();rows.length=0;
     functionNames.clear();
     restoredThrough=-1;lastObjectRow=undefined;
   }
@@ -335,7 +369,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   }
   const contextQuery=createNativeContextQuery({nameOf:key=>functionNames.get(key),
     activeGoals:(names,row)=>row.revision===head.revision?{status:"recorded",revision:row.revision,
-      items:[...activeGoals.values()].filter(g=>g.functions.some(name=>names.has(name))).sort((a,b)=>a.taskId.localeCompare(b.taskId))}:
+      items:goalIndex.forNames(names).map(id=>activeGoals.get(id))}:
       {status:"historical-unavailable",revision:row.revision}});
   const programObjects=Object.freeze({
     has(hash,through){return programObjectPosition(hash,through)!==undefined;},
@@ -433,6 +467,18 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       refresh();
       if(expectedRevision!==undefined&&head?.revision!==expectedRevision)throw stale(head?.revision);
       return {revision:head?.revision??null,items:structuredClone([...activeGoals.values()].sort((a,b)=>a.taskId<b.taskId?-1:1))};
+    },
+    activeGoalSelection(expectedRevision,executions,{activate=[],retire=[]}={}){
+      refresh();
+      if(head?.revision!==expectedRevision)throw stale(head?.revision);
+      if(!(executions instanceof Map)||!Array.isArray(activate)||!Array.isArray(retire)||
+        [...activate,...retire].some(id=>!isNativeObjectHash(id)))throw new Error("Invalid native active goal selection");
+      const retired=retire.filter(id=>activeGoals.has(id)),excluded=new Set(retired);
+      const {ids,...selection}=goalIndex.select(executions,excluded);
+      return {revision:expectedRevision,total:activeGoals.size,
+        retired:[...excluded].sort(),existing:[...new Set(activate.filter(id=>activeGoals.has(id)))].sort(),
+        items:structuredClone(ids.map(id=>activeGoals.get(id))),unbound:ids.filter(id=>!goalIndex.bound(id)),
+        selection};
     },
     firstHandoffReceipts(ids,throughRevision){
       refresh();

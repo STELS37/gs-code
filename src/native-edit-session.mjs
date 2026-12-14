@@ -15,6 +15,7 @@ import {mergeNativePrograms} from "./native-merge.mjs";
 import {compareNativeContracts} from "./native-contract-compat.mjs";
 import {createNativeResearchCapture} from "./evolution-friction.mjs";
 import {createNativeContextQuery} from "./native-context.mjs";
+import {nativeActiveGoalFingerprint} from "./native-active-goal-index.mjs";
 
 const own=(o,k)=>Object.hasOwn(o,k);
 function object(value,required,optional=[]){
@@ -344,26 +345,21 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     if(activate.some(id=>retire.includes(id)))throw new Error("Conflicting goal lifecycle change");
     return {activate,retire};
   }
-  function goalFingerprint(item,executions){
-    const hashes=item.functions.map(name=>executions.get(name));
-    if(hashes.some(h=>typeof h!=="string"))throw new Error("Missing active goal function execution identity");
-    return hashObject(["gs-code/native-active-goal-execution-v1",item.taskId,hashes]);
-  }
   async function verifyLifecycle(baseRevision,candidate,candidateReport,request){
     const {activate,retire}=lifecycleRequest(request);
     if(!memory){
       if(activate.length||retire.length)throw new Error("Goal lifecycle requires a native directory store");
       return {ok:true};
     }
-    const snapshot=store.activeGoals(baseRevision),active=new Map(snapshot.items.map(item=>[item.taskId,item]));
-    if(!active.size&&!activate.length&&!retire.length)return {ok:true};
-    const removed=[],added=[],rechecked=[],issues=[],historical=new Map();
-    let reused=0,checked=0,proofObligations=0;
-    for(const id of retire){
-      if(memory.get(id)?.kind!=="task")throw new Error("Native task not found: "+id);
-      if(active.delete(id))removed.push(id);
-    }
     const executions=new Map(candidateReport.functions.map(f=>[f.name,f.executionHash]));
+    const snapshot=store.activeGoalSelection(baseRevision,executions,{activate,retire});
+    if(!snapshot.total&&!activate.length&&!retire.length)return {ok:true};
+    const removed=snapshot.retired,existing=new Set(snapshot.existing),unbound=new Set(snapshot.unbound),
+      added=[],rechecked=[],rebound=[],bindingNames=new Set(),issues=[],historical=new Map();
+    const activeCount=snapshot.total-removed.length;
+    let reused=activeCount-snapshot.items.length,checked=0,proofObligations=0;
+    for(const id of retire)if(memory.get(id)?.kind!=="task")throw new Error("Native task not found: "+id);
+    const bind=item=>{for(const name of item.functions)bindingNames.add(name);};
     const descriptor=(record)=>({taskId:record.id,baselineRevision:record.revision,baseline:record.baseline,
       goalsHash:record.goalsHash,functions:[...new Set(record.goals.map(g=>g.function))].sort()});
     async function check(item,record){
@@ -385,26 +381,34 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       }
       return true;
     }
-    for(const item of active.values()){
-      const fingerprint=goalFingerprint(item,executions);
-      if(fingerprint===item.fingerprint){reused++;continue;}
-      if(await check(item))rechecked.push({taskId:item.taskId,fingerprint});
+    for(const item of snapshot.items){
+      const fingerprint=nativeActiveGoalFingerprint(item,executions);
+      if(fingerprint===item.fingerprint){
+        reused++;
+        if(unbound.has(item.taskId)){rebound.push(item.taskId);bind(item);}
+        continue;
+      }
+      if(await check(item)){rechecked.push({taskId:item.taskId,fingerprint});bind(item);}
     }
     for(const id of activate){
-      if(active.has(id))continue;
+      if(existing.has(id))continue;
       const record=memory.get(id);
       if(record?.kind!=="task")throw new Error("Native task not found: "+id);
       const item=descriptor(record);
-      if(await check(item,record))added.push({...item,fingerprint:goalFingerprint(item,executions)});
+      if(await check(item,record)){
+        added.push({...item,fingerprint:nativeActiveGoalFingerprint(item,executions)});bind(item);
+      }
     }
     const sortById=(a,b)=>a.taskId<b.taskId?-1:a.taskId>b.taskId?1:0;
-    const evidence={status:issues.length?"not-established":"proven",active:active.size+added.length,
+    const evidence={status:issues.length?"not-established":"proven",active:activeCount+added.length,
       checked,reused,proofObligations,activated:added.map(x=>x.taskId),retired:removed,
+      selection:{...snapshot.selection,selectedTasks:snapshot.items.length,legacyTasks:unbound.size,reboundTasks:rebound.length},
       ...(issues.length?{issues}:{})};
     return {ok:!issues.length,evidence,
       receipt:{schema:"gs-code/native-goal-lifecycle-v1",parentRevision:baseRevision,candidate:candidate.semanticHash,
         activate:added.sort(sortById),
-        retire:removed.sort(),rechecked:rechecked.sort(sortById)}};
+        retire:removed.sort(),rechecked:rechecked.sort(sortById),
+        ...(bindingNames.size?{executionBindings:{functions:[...bindingNames].sort().map(name=>[name,executions.get(name)]),reused:rebound.sort()}}:{})}};
   }
   const lifecycleReceipt=(lifecycle,acceptance)=>lifecycle.receipt?
     {...lifecycle.receipt,...(acceptance!==undefined?{acceptance}:{})}:acceptance;
