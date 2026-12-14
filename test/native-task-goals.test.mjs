@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNative} from "../src/native-language.mjs";
-import {createNativeVerifier,compileNativeTask,describeNativeGoals} from "../src/native-proof.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {compileNative,runNativeProgram} from "../src/native-language.mjs";
+import {createNativeVerifier,compileNativeTask,describeNativeGoals,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
+import {createNativeEditSession,nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
 import {fileURLToPath} from "node:url";
-import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 
@@ -160,5 +160,105 @@ test("standard MCP defines a goal separately and returns task evidence with pagi
     assert.equal(detail.taskGoals.goals[0].function,"g");
     assert.equal(detail.taskGoals.goalsHash,task.goalsHash);
     assert.equal(detail.taskId,task.taskId);
+    const mixed=await call("gs_native_task",{expectedRevision:0,goals:["f=before.result+1",{...increment(),function:"g"}]});
+    assert.equal(mixed.taskId,task.taskId);
+    const solved=await call("gs_native_repair",{expectedRevision:0,goals:["f=x+2","g=x+2"],brief:true});
+    assert.equal(solved.status,"solution");assert.equal(solved.attempts,undefined);
+    const commit=await call("gs_native_accept",{expectedRevision:0,id:solved.preview.id,brief:true});
+    assert.equal(commit.revision,1);assert.equal(commit.functions,undefined);
+    assert.equal(commit.taskGoals.status,"proven");
   }finally{await client.close();}
+});
+
+test("GS result goals compile into the existing typed task identity with strict scope",()=>{
+  const p=compileNative(source);
+  assert.deepEqual(compileNativeTask(p,["f = before.result + 1;"]),compileNativeTask(p,[increment()]));
+  const mixed=compileNativeTask(p,[increment(),"g=x+2*3"]);
+  assert.deepEqual(mixed,compileNativeTask(p,[increment(),{function:"g",ensures:[
+    op("eq",after,op("add",x,op("mul",literal(2),literal(3))))]}]));
+  assert.deepEqual(compileNativeTask(p,mixed.goals),mixed);
+  assert.ok(Object.isFrozen(mixed.goals[1].ensures[0].args));
+  for(const bad of ["","missing=0","f==0","f=x+true","f=true","f=after.result","f=result",
+    "f=other","f=g(x)","f=x;g=2","f=x extra","f=1; fn bad()->int=1;"]){
+    assert.throws(()=>compileNativeTask(p,[bad]),/GS /,bad);
+  }
+  const typed=compileNative('fn t(before:text)->text=before; fn n()->int=0;');
+  const task=compileNativeTask(typed,['t=text_concat(before,"x;=y")',"n=9007199254740993123"]);
+  assert.equal(task.goals[0].ensures[0].args[1].args[0].name,"arg.before");
+  assert.equal(task.goals[1].ensures[0].args[1].value,"9007199254740993123");
+});
+
+test("a compact posting goal finds the missing bid and retains independently checkable evidence",async()=>{
+  const expected=compileNative(readFileSync(new URL("../examples/native-posting.gs",import.meta.url),"utf8"));
+  const site={function:"can_post",section:"body",path:[]};
+  const old=applyNativeEdits(expected,[{kind:"replace-expression",target:site,
+    expectedNode:nativeNode(expected,site).nodeHash,expression:variable("confirmed")}]);
+  const goals=["can_post=before.result||bid>0&&bid<offer"];
+  const v=await createNativeVerifier({solver:"native"});
+  try{
+    assert.equal((await v.checkProgram(old)).status,"proven");
+    const initial=await v.verifyGoals(old,old,goals);
+    assert.equal(initial.status,"failed");
+    const args=initial.goals[0].counterexample.arguments;
+    assert.equal(args.confirmed,false);
+    assert.ok(BigInt(args.bid)>0n&&BigInt(args.bid)<BigInt(args.offer));
+    const fixed=await v.verifyGoals(old,expected,goals);
+    assert.equal(fixed.status,"proven");
+    assert.equal(fixed.externalChecked,0);
+  }finally{await v.close();}
+  const s=await createNativeEditSession({program:old});
+  try{
+    const input={expectedRevision:0,goals};
+    const full=await s.repair(input),short=await s.repair({...input,brief:true});
+    assert.equal(short.status,"solution");
+    assert.equal(short.preview.id,full.preview.id);
+    assert.equal(short.preview.status,"proven");
+    assert.equal(short.preview.taskGoals.status,"proven");
+    assert.equal(short.preview.behaviorImpact.unexpectedChanges,0);
+    assert.ok(JSON.stringify(short).length<JSON.stringify(full).length);
+    const pending={expectedRevision:0,id:short.preview.id};
+    const detail=await s.status(pending);
+    assert.equal(detail.semanticHash,expected.semanticHash);
+    assert.equal(detail.taskGoals.goals[0].status,"proven");
+    const bundle=await s.export({...pending,format:"relation-certificate",relation:"goal",goalIndex:0});
+    assert.equal(verifyNativeRelationCertificate(old,expected,bundle.selector,bundle.certificate).status,"verified");
+    assert.equal(verifyNativeRelationCertificate(old,old,bundle.selector,bundle.certificate).status,"rejected");
+    assert.equal((await s.status()).revision,0);
+    const accepted=await s.accept({...pending,brief:true});
+    assert.equal(accepted.revision,1);
+    assert.equal(accepted.semanticHash,expected.semanticHash);
+    assert.equal(accepted.taskGoals.status,"proven");
+    await assert.rejects(s.accept({...pending,brief:true}),/Stale native revision/);
+    for(const [confirmed,bid,offer,value] of [
+      [false,0,150,false],[true,0,150,true],[false,145,150,true],
+      [false,150,150,false],[false,160,150,false],[true,160,150,true],
+      [false,"9007199254740992","9007199254740993",true]]){
+      const result=await s.run({expectedRevision:1,function:"can_post",arguments:{confirmed,bid,offer}});
+      assert.equal(result.value,value);
+    }
+    for(const [bid,offer] of [[-1,150],[10,0]])
+      assert.throws(()=>runNativeProgram(expected,"can_post",{confirmed:false,bid,offer}),/precondition/);
+    const unchanged=await s.repair({...input,expectedRevision:1,brief:true});
+    assert.equal(unchanged.status,"already-achieved");
+    assert.equal(unchanged.taskGoals.status,"proven");
+    assert.deepEqual((await s.status()).pending,[]);
+  }finally{await s.close();}
+});
+
+test("brief requests preserve unsuccessful repair details and unexpected behavior witnesses",async()=>{
+  const session=await createNativeEditSession({source});
+  try{
+    const request={expectedRevision:0,goals:["f=x+2"],brief:true};
+    const r=await session.repair(request);
+    assert.notEqual(r.status,"solution");
+    assert.ok(r.attempts.length>0);
+    assert.deepEqual((await session.status()).pending,[]);
+    const node=await session.inspect({expectedRevision:0,target});
+    const p=await session.preview({expectedRevision:0,goals:request.goals,intendedChanges:["f"],operations:[replace(node,2)]});
+    const accepted=await session.accept({expectedRevision:0,id:p.id,brief:true});
+    assert.equal(accepted.taskGoals.status,"proven");
+    assert.equal(accepted.behaviorImpact.unexpectedChanges,1);
+    assert.equal(accepted.behaviorImpact.functions.find(f=>f.name==="g").status,"changed");
+    assert.ok(accepted.functions.length);
+  }finally{await session.close();}
 });

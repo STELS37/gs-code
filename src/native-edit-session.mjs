@@ -131,6 +131,14 @@ function goalPage(report,offset=0,limit=defaultPage){
   const {goals,...metadata}=report,selected=page(goals,offset,limit);
   return {...metadata,goals:copy(selected.items),total:selected.total,offset:selected.offset,remaining:selected.remaining};
 }
+// Compact replies project existing evidence only. Keep diagnostics intact
+// for changed contracts, incomplete proofs and edits outside the task.
+function briefEvidence(status,goals,behavior,compatibility){
+  if(status!=="proven"||goals?.status!=="proven"||compatibility||
+     behavior?.unexpectedChanges!==0||behavior.unresolved!==0||behavior.added!==0)return;
+  return {status,taskGoals:{status:goals.status},behaviorImpact:{status:behavior.status,
+    changed:behavior.changed,unexpectedChanges:behavior.unexpectedChanges,unresolved:behavior.unresolved}};
+}
 function changes(before,after){
   const old=new Map(before.functions.map(f=>[f.name,f]));
   return after.functions.filter(f=>old.get(f.name)?.proofHash!==f.proofHash||
@@ -410,6 +418,15 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     collectGoalSamples(baselineGoals,add);
     const shared={goals,previous,baselineGoals,samples};
     const result=(status,extra={})=>{
+      if(captured.brief===true){
+        if(status==="already-achieved"&&extra.programStatus==="proven")
+          return {revision,status,programStatus:extra.programStatus,taskGoals:{status:extra.taskGoals.status}};
+        const p=extra.preview;
+        const proof=p&&briefEvidence(p.status,p.taskGoals,p.behaviorImpact,p.contractCompatibility);
+        if(status==="solution"&&proof)return {revision,status,candidatesTried:attempts.length,
+          ...(p.taskId?{taskId:p.taskId}:{}),preview:{id:p.id,editedFunctions:p.editedFunctions,
+            affectedTotal:p.affectedTotal,...proof}};
+      }
       const offset=options.offset??0,limit=options.limit??defaultPage,details=page(attempts,offset,limit);
       return {schema:"gs-code/native-repair-v1",revision,baseline:head.semanticHash,goalsHash:goals.goalsHash,
         ...(captured.taskId?{taskId:captured.taskId}:{}),intendedChanges:copy(intendedChanges),status,
@@ -548,17 +565,20 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       const captured=copy(request);
       return serialize(()=>repair(captured));
     },
-    accept:request=>serialize(()=>{
-      const {expectedRevision,id}=request;ensure(expectedRevision);
+    accept:({expectedRevision,id,brief})=>serialize(()=>{
+      ensure(expectedRevision);
       const selected=checkPending(id);
       // Publish first: a concurrent writer must not change the local head on failure.
       const receipt=taskReceipt(selected,selected.goalsReport,selected.report,selected.behavior);
       const saved=store?.commit(revision,selected.program,receipt);
       head=selected.program;report=selected.report;pending.clear();tasks.clear();revision=saved?.revision??revision+1;
+      const taskId=receipt?.taskId??selected.taskId;
+      const proof=brief===true&&briefEvidence(report.status,selected.goalsReport,selected.behavior,selected.compatibility);
+      if(proof)return {revision,semanticHash:head.semanticHash,...proof,...(taskId?{taskId}:{}),...(saved?{persistent:true}:{})};
       return {...status(),...(saved?{storage:saved}:{}),
         ...(selected.compatibility?{contractCompatibility:copy(selected.compatibility)}:{}),
         ...(selected.behavior?{behaviorImpact:behaviorPage(selected.behavior)}:{}),
-        ...(selected.goalsReport?{taskGoals:goalPage(selected.goalsReport)}:{}),...((receipt?.taskId??selected.taskId)?{taskId:receipt?.taskId??selected.taskId}:{})};
+        ...(selected.goalsReport?{taskGoals:goalPage(selected.goalsReport)}:{}),...(taskId?{taskId}:{})};
     }),
     discard:request=>serialize(()=>{
       const {expectedRevision,id}=request;ensure(expectedRevision);checkPending(id);pending.delete(id);

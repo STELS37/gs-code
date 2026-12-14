@@ -51,7 +51,7 @@ function checkedInvocation(op,callee,args,signature,pos){
     fail("argument types do not match "+callee,pos);
   return {op,type:shape.resultType??signature.resultType,callee,args};
 }
-function nativeParser(source){
+function nativeParser(source,variableName){
   if(typeof source!=="string")fail("expected source text");
   const ts=lexNative(source);let i=0;
   const peek=()=>ts[Math.min(i,ts.length-1)].s;
@@ -106,7 +106,7 @@ function nativeParser(source){
         fail("argument types do not match "+s,token.pos);
       left={op:"call",type:signature.resultType,callee:s,args};
     }
-    else if(env.has(s))left={op:"var",type:env.get(s),name:s};
+    else if(env.has(s))left={op:"var",type:env.get(s),name:variableName?variableName(s):s};
     else fail("unknown expression or variable "+JSON.stringify(s),token.pos);
     while(Object.hasOwn(binary,peek())&&binary[peek()][0]>=min){
       const t=take(),[p,op]=binary[t.s];
@@ -119,6 +119,20 @@ function nativeParser(source){
     return left;
   }
   return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;},reset:()=>{i=0;},position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos};
+}
+// An agent can state a result directly against the baseline signature. Parse
+// one GS expression in contract scope, then use the ordinary task compiler.
+export function parseNativeGoal(source,functions){
+  const {ident,need,match,expr}=nativeParser(source,s=>s==="before.result"?s:"arg."+s);
+  const name=ident(),fn=functions.get(name);
+  if(!fn)fail("Unknown goal function "+name);
+  need("=");
+  const inputs=new Map(fn.parameters.map(p=>[p.name,p.type]));
+  inputs.set("before.result",fn.resultType);
+  const value=expr(inputs);
+  match(";");need("");
+  if(value.type!==fn.resultType)fail("goal type differs from result type of "+name);
+  return {function:name,ensures:[{op:"eq",args:[{op:"var",name:"after.result"},value]}]};
 }
 export function compileNative(source){
   const {peek,take,match,need,ident,type,expr,signatures,reset,position}=nativeParser(source);

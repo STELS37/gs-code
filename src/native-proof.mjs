@@ -8,7 +8,7 @@ import {nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCan
 // Symbolic verifier for pure native programs. Proof identity is distinct from
 // source identity; the execution identity of a dependency excludes its own
 // postconditions, which are checked independently and are not runtime effects.
-import {compileNative,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,evaluateNative,NativePreconditionError} from "./native-language.mjs";
+import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,evaluateNative,NativePreconditionError} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
 
@@ -691,7 +691,10 @@ export function compileNativeTask(program,goals){
   }
   if(!Array.isArray(goals)||!goals.length)throw new Error("Expected nonempty native task goals");
   const byName=new Map(program.functions.map(f=>[f.name,f]));
-  const compiled=goals.map(raw=>compileGoal(raw,byName.get(raw?.function)));
+  const compiled=goals.map(input=>{
+    const raw=typeof input==="string"?parseNativeGoal(input,byName):input;
+    return compileGoal(raw,byName.get(raw?.function));
+  });
   const task=Object.freeze({schema:"gs-code/native-task-definition-v1",baseline:program.semanticHash,
     goalsHash:hashObject(compiled.map(g=>g.goalHash)),goals:Object.freeze(compiled.map(g=>g.definition))});
   taskDefinitions.set(task,compiled);

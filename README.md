@@ -8,7 +8,7 @@ The goal is to reduce unintended regressions: changing one part of a program sho
 
 ## Current status
 
-This development branch combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.
+GS Code combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.
 
 See the [generated implementation reference](docs/generated/index.md) for the current providers, capabilities, examples and known analysis gaps. See the [roadmap](docs/ROADMAP.md) for planned capabilities.
 
@@ -39,6 +39,16 @@ node src/cli.mjs native-emit-js examples/native-wallet.gs src/selfhost/linear.gs
 ```
 
 The last command emits a JavaScript module with one entry table per input program. The other CLI reports use JSON. See `node src/cli.mjs --help` for the available commands and the generated reference for provider-specific details.
+
+### A change in GS Code
+
+An agent can state the difference from an existing result. Suppose `can_post` initially returns `confirmed`. A positive client bid below the quoted rate should also qualify. The agent can request a verified preview from `gs_native_repair` with these arguments.
+
+```json
+{"expectedRevision":0,"goals":["can_post=before.result||bid>0&&bid<offer"],"brief":true}
+```
+
+The target applies to the original input domain. The [resulting GS function](examples/native-posting.gs) uses zero for a missing bid. It computes a decision without sending a message. The preview carries its own ID, which `gs_native_accept` takes with the same expected revision. The [task protocol](docs/ARCHITECTURE.md#independent-task-intent) describes the evidence and how to reproduce the comparison.
 
 ## Design and development
 

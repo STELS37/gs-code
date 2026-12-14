@@ -4,7 +4,7 @@ The [generated implementation reference](generated/index.md) is the live capabil
 
 ## North star
 
-Maximize the effectiveness of software engineering for AI agents and humans, from intent to a correct, efficient running application. First-pass correctness, elapsed delivery time, token and tool-call cost, runtime latency and throughput, memory, storage, energy where measurable, and ease of interoperability are explicit dimensions of success. Compare equivalent tasks and acceptance criteria against the same baseline agent, model and budget. Use held-out cases and independent oracles; distinguish measured results from hypotheses.
+Design GS Code for AI agents as the sole authors of programs. Optimize the full path from user intent to a correct, efficient running application. First-pass correctness, elapsed delivery time, token and tool-call cost, runtime latency and throughput, memory, storage, energy where measurable, and ease of interoperability are explicit dimensions of success. Compare equivalent tasks and acceptance criteria against the same baseline agent, model and budget. Use held-out cases and independent oracles; distinguish measured results from hypotheses.
 
 ### First-principles engineering
 
@@ -43,8 +43,8 @@ Development proceeds across these related tracks rather than waiting for each to
 
 ## Work ordering
 
-1. Agent effectiveness first: persistent indexed context, incremental parsing and semantic invalidation, focused impact witnesses, change transactions, automatic verification and reproducible comparisons of completed tasks, correctness, time, tokens and tool calls on held-out repositories.
-2. Universal compatibility: one versioned semantic representation, adapter SDK and conformance suite; compiler-backed adapters for additional languages, then cross-language protocols, databases, and browser/UI evidence on the same graph.
-3. GS Code language for agents: a formal specification and compiler over the semantic representation, explicit state and effects, typed interfaces and executable contracts, deterministic diagnostics, and interoperability with existing languages. Test end-to-end programs and measure agent outcomes against conventional languages.
+1. **GS Code language for agents.** Build the language and compiler on the shared semantic representation. Prioritize typed interfaces, executable contracts, state, effects, deterministic diagnostics and interoperability.
+2. **Agent effectiveness.** Measure completed changes with held-out tasks, independent checks and equivalent acceptance criteria. Track correctness, elapsed time, tokens and tool calls as the language, verification and context selection evolve.
+3. **Universal compatibility.** Develop an adapter SDK and conformance suite for the versioned semantic representation. Extend compiler adapters, cross-language protocols and verification across databases and browser interfaces.
 
 Develop these tracks together where they share infrastructure. Prioritize correctness and real agent outcomes over frequent version publication.

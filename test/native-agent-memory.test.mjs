@@ -27,8 +27,9 @@ async function preview(session,path,value,taskId,expectedRevision=0){
 test("durable typed task and sparse handoff are reused by independent sessions",async t=>{
   const {open,storePath}=fixture(t),a=await open(),b=await open();
   try{
-    const task=await a.defineTask({expectedRevision:0,goals});
+    const task=await a.defineTask({expectedRevision:0,goals:["f=before.result+1"]});
     assert.deepEqual(await b.defineTask({expectedRevision:0,taskId:task.taskId}),task);
+    assert.deepEqual(await b.defineTask({expectedRevision:0,goals}),task);
     const candidate=await a.preview({expectedRevision:0,taskId:task.taskId,operations:[
       {kind:"replace-expression",target:{function:"f",section:"body",path:[1]},
         expectedNode:(await a.inspect({expectedRevision:0,target:{function:"f",section:"body",path:[1]}})).nodeHash,
