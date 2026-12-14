@@ -167,3 +167,116 @@ test("structurally independent fragment of a goal-owned body survives joint repa
     assert.ok(result.taskGoals.every(g=>g.status==="proven"));
   }finally{await a.close();await b.close();}
 });
+
+const arg=name=>({op:"var",name}),lit=value=>({op:"literal",value}),op=(name,...args)=>({op:name,args});
+const deltaBound=(fn,comparison,delta)=>({function:fn,ensures:[op(comparison,arg("after.result"),op("add",arg("before.result"),lit(delta)))]});
+
+test("different historical executions synthesize a joint third value and preserve unrelated proposals",async t=>{
+  const f=fixture(t,scalar+"\nfn g(x:int) -> int ensures result >= 0 = 0;"),early=await f.open(),late=await f.open();
+  try{
+    const a=await edit(early,"f",5,{goals:[deltaBound("f","gte",4)]});
+    const setup=await edit(late,"f",1);
+    assert.equal((await late.integrate({handoffId:setup.handoffId})).revision,1);
+    const b=await edit(late,"f",2,{revision:1,goals:[deltaBound("f","lte",3)]});
+    const c=await edit(late,"g",7,{revision:1});
+    const ids=[a.handoffId,b.handoffId,c.handoffId];
+    assert.equal((await early.compose({handoffIds:ids,synthesize:false})).status,"conflict");
+    const preview=await early.compose({handoffIds:ids,previewOnly:true});
+    assert.equal(preview.status,"composition-preview",JSON.stringify(preview));
+    assert.equal(preview.method,"synthesized");
+    assert.equal(preview.synthesis.origins,2);
+    assert.ok(preview.taskGoals.every(g=>g.status==="proven"));
+    const result=await late.compose({handoffIds:ids.slice().reverse()});
+    assert.equal(result.status,"composed",JSON.stringify(result));
+    assert.equal(result.semanticHash,preview.semanticHash);assert.equal(result.revision,2);
+    assert.deepEqual(result.taskGoals.map(g=>g.baselineRevision).sort(),[0,1]);
+    assert.equal((await late.run({expectedRevision:2,function:"f",arguments:{x:0}})).value,"4");
+    assert.equal((await late.run({expectedRevision:2,function:"g",arguments:{x:0}})).value,"7");
+    assert.equal((await early.compose({handoffIds:ids})).status,"already-integrated");
+    const store=openNativeStore(f.storePath);
+    try{
+      const receipt=store.revisionReceipt(2);
+      assert.equal(receipt.method,"synthesized");
+      assert.equal(receipt.items.length,3);
+      assert.deepEqual(receipt.items.filter(x=>x.taskId).map(x=>x.baselineRevision).sort(),[0,1]);
+      assert.equal(receipt.items.filter(x=>x.replacedOperations?.length).length,2);
+    }finally{store.close();}
+  }finally{await Promise.all([early.close(),late.close()]);}
+});
+
+test("mixed-origin samples evaluate historical callees rather than the latest implementation",async t=>{
+  const f=fixture(t,"fn base(x:int) -> int ensures result >= 0 = 0;\nfn f(x:int) -> int ensures result >= 0 = base(x)+0;"),
+    early=await f.open(),late=await f.open();
+  try{
+    const a=await edit(early,"f",6,{path:[1],goals:[deltaBound("f","gte",4)]});
+    const setup=await edit(late,"base",1,{intendedChanges:["base","f"]});
+    assert.equal((await late.integrate({handoffId:setup.handoffId})).revision,1);
+    const b=await edit(late,"f",1,{revision:1,path:[1],goals:[deltaBound("f","lte",3)]});
+    const result=await early.compose({handoffIds:[a.handoffId,b.handoffId]});
+    assert.equal(result.status,"composed",JSON.stringify(result));assert.equal(result.method,"synthesized");
+    assert.equal((await early.run({expectedRevision:2,function:"f",arguments:{x:17}})).value,"4");
+    assert.equal((await early.run({expectedRevision:2,function:"base",arguments:{x:17}})).value,"1");
+    const store=openNativeStore(f.storePath);
+    try{
+      const {createNativeVerifier,restoreNativeTask,verifyNativeRelationCertificate}=await import("../src/native-proof.mjs");
+      const verifier=await createNativeVerifier({solver:"native"});
+      try{
+        const p=store.head().program;
+        for(const id of [a.handoffId,b.handoffId]){
+          const handoff=store.agentMemory().get(id),task=store.agentMemory().get(handoff.taskId),before=store.checkout(task.revision).program;
+          const definition=restoreNativeTask(before,task.goals,task.goalsHash);
+          const report=await verifier.verifyGoals(before,p,definition);assert.equal(report.status,"proven");
+          const selector={kind:"goal",goal:task.goals[0]},cert=await verifier.relationCertificate(before,p,selector);
+          assert.equal(cert.status,"available");
+          assert.equal(verifyNativeRelationCertificate(before,p,selector,cert.certificate).status,"verified");
+        }
+      }finally{await verifier.close();}
+    }finally{store.close();}
+  }finally{await Promise.all([early.close(),late.close()]);}
+});
+
+test("mixed-origin incompatible equalities cannot publish a partial result",async t=>{
+  const f=fixture(t,scalar),a=await f.open(),b=await f.open();
+  try{
+    const early=await edit(a,"f",4,{goals:["f=before.result+4"]});
+    const setup=await edit(b,"f",1);await b.integrate({handoffId:setup.handoffId});
+    const late=await edit(b,"f",5,{revision:1,goals:["f=before.result+4"]});
+    const result=await a.compose({handoffIds:[early.handoffId,late.handoffId],maxCandidates:16});
+    assert.equal(result.status,"conflicting-goals",JSON.stringify(result));
+    assert.deepEqual(result.conflict.requiredValues.slice().sort(),["4","5"]);
+    assert.deepEqual(result.conflict.goals.flat().map(g=>g.handoffId).sort(),[early.handoffId,late.handoffId].sort());
+    assert.equal(new Set(result.conflict.counterexample.historical.map(w=>w.baseline)).size,2);
+    const store=openNativeStore(f.storePath);
+    try{
+      assert.equal(store.stats().headRevision,1);
+      assert.equal(store.handoffReceipts(early.handoffId).total,0);assert.equal(store.handoffReceipts(late.handoffId).total,0);
+    }finally{store.close();}
+  }finally{await Promise.all([a.close(),b.close()]);}
+});
+
+test("different historical preconditions become separate branches of one synthesized function",async t=>{
+  const f=fixture(t,"fn f(x:int) -> int requires x >= 0 ensures result >= 0 = 0;"),a=await f.open(),b=await f.open();
+  try{
+    const early=await edit(a,"f",4,{goals:["f=before.result+4"]});
+    const target={function:"f",section:"requires",clause:0,path:[]};
+    const pre=await b.inspect({expectedRevision:0,target});
+    const setup=await edit(b,"f",1,{intendedChanges:["f"],extra:[{kind:"replace-expression",target,expectedNode:pre.nodeHash,
+      expression:op("lt",arg("x"),lit(0))}]});
+    assert.equal((await b.integrate({handoffId:setup.handoffId})).revision,1);
+    const late=await edit(b,"f",5,{revision:1,goals:["f=before.result+4"]});
+    const widened=await b.inspect({expectedRevision:1,target});
+    const domain=await b.preview({expectedRevision:1,operations:[{kind:"replace-expression",target,expectedNode:widened.nodeHash,expression:lit(true)}],
+      intendedChanges:["f"]});
+    const result=await a.compose({handoffIds:[early.handoffId,late.handoffId,domain.handoffId]});
+    assert.equal(result.status,"composed",JSON.stringify(result));assert.equal(result.method,"synthesized");
+    assert.equal((await a.run({expectedRevision:2,function:"f",arguments:{x:-5}})).value,"5");
+    assert.equal((await a.run({expectedRevision:2,function:"f",arguments:{x:0}})).value,"4");
+    assert.equal((await a.run({expectedRevision:2,function:"f",arguments:{x:7}})).value,"4");
+    assert.ok(result.taskGoals.every(g=>g.status==="proven"));
+    const store=openNativeStore(f.storePath);
+    try{
+      assert.equal(store.revisionReceipt(2).items.length,3);
+      assert.equal(store.head().program.functions[0].requires[0].value,true);
+    }finally{store.close();}
+  }finally{await Promise.all([a.close(),b.close()]);}
+});

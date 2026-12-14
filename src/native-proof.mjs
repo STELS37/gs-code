@@ -15,7 +15,7 @@ import {nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCan
 // Symbolic verifier for pure native programs. Proof identity is distinct from
 // source identity; the execution identity of a dependency excludes its own
 // postconditions, which are checked independently and are not runtime effects.
-import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,evaluateNative,evaluateNativeFunctionBody,NativePreconditionError} from "./native-language.mjs";
+import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,nativeExactGoalResults,evaluateNative,evaluateNativeFunctionBody,NativePreconditionError} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
@@ -928,7 +928,7 @@ export function createNativeRepairConjunction(program,groups){
       const old=source.get(goal.function),next=current.get(goal.function);
       if(!next||old.resultType!==next.resultType||old.parameters.length!==next.parameters.length||
         old.parameters.some((p,i)=>p.type!==next.parameters[i].type))throw new Error("Goal function signature changed: "+goal.function);
-      entries.push({goal,old,source});definitions.push(goal.definition);origins.push(old);
+      entries.push({goal,old,source,baseline});definitions.push(goal.definition);origins.push(old);
     }
     return Object.freeze({baseline,goals:task});
   });
@@ -1880,6 +1880,65 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     }
     return {result,nativeChecked,externalChecked,backend,persistentHit,published};
   }
+  async function checkConjunctionConflict(conjunction){
+    // Only a common admissible input with two different required exact
+    // results establishes a contradiction. No solver miss is evidence.
+    const groups=new Map();
+    for(const [index,entry] of repairConjunctions.get(conjunction).entries()){
+      const {goal,old,baseline}=entry;
+      const names=new Map([...old.parameters.map((p,i)=>["arg."+p.name,"$"+i]),["before.result","$before"]]);
+      const plan=prepare(baseline),execution=plan.byExecution.get(plan.byName.get(old.name).executionHash);
+      for(const rhs of goal.typed.slice(1).flatMap(nativeExactGoalResults)){
+        const expression=mapNativeExpressionGraph([rhs],(node,args)=>node.op==="var"?
+          {...node,name:names.get(node.name)}:args===undefined?node:{...node,args})[0];
+        const rows=groups.get(old.name)??[];
+        rows.push({...entry,index,expression,execution,functions:plan.byExecution});groups.set(old.name,rows);
+      }
+    }
+    let nativeChecked=0,externalChecked=0;
+    for(const [name,rows] of groups)for(let i=0;i<rows.length;i++)for(let j=0;j<i;j++){
+      const a=rows[j],b=rows[i];
+      if(a.baseline.semanticHash===b.baseline.semanticHash)continue;
+      const parameters=a.execution.parameters;
+      const solved=await solveRelation(parameters,async algebra=>{
+        try{
+          const env=new Map(parameters.map(p=>[p.name,algebra.variable(p.type,p.name)]));
+          function obligation(row){
+            const {goal,execution,functions}=row,memo=new Map(),post=new Map(env);
+            const guard=lowerGoalPredicates(algebra,[goal.when],env,functions,goal,memo)[0];
+            let domain=guard;
+            if(goal.domain==="baseline"||goal.usesBefore){
+              const old=lowerExecution(algebra,execution,env,functions,memo);
+              domain=algebra.and(domain,old.domain);post.set("$before",old.value);
+            }
+            return {domain,value:lowerGoalPredicates(algebra,[row.expression],post,functions,goal,memo)[0]};
+          }
+          const left=obligation(a),right=obligation(b);
+          return await algebra.solve(algebra.and(left.domain,right.domain,algebra.binary("ne",left.value,right.value)));
+        }finally{algebra.close?.();}
+      });
+      nativeChecked+=solved.nativeChecked;externalChecked+=solved.externalChecked;
+      if(solved.result.status!=="sat")continue;
+      // Independently replay the historical input and both required values
+      // using the ordinary interpreter before reporting an impossibility.
+      const values=solved.result.values;
+      const witnesses=[a,b].map(row=>{
+        const input=new Map(row.old.parameters.map((p,k)=>[p.name,values.get("$"+k)]));
+        const before=observed(row.old,input,row.source),env=new Map(values);
+        if(!evaluateGoalPredicates([row.goal.when],env,row.goal)[0]||
+          (row.goal.domain==="baseline"||row.goal.usesBefore)&&before.status!=="ok")
+          throw new Error("Historical goal conflict witness outside domain");
+        if(before.status==="ok")env.set("$before",decodeNativeValue(row.old.resultType,before.value));
+        const [value]=evaluateNativeGraph([row.expression],env);
+        return {value,baseline:row.baseline.semanticHash,arguments:argsJSON(input),before};
+      });
+      if(nativeEqual(witnesses[0].value,witnesses[1].value))throw new Error("Historical goal conflict witness agrees");
+      return {nativeChecked,externalChecked,conflict:{function:name,goalIndices:[a.index,b.index],
+        requiredValues:witnesses.map(w=>jsonValue(w.value)),
+        counterexample:{arguments:witnesses[0].arguments,historical:witnesses.map(({value,...row})=>row)}}};
+    }
+    return {nativeChecked,externalChecked};
+  }
   async function solveLiteralSetSamples(program,task,targets,samples,excluded){
     const compiled=repairGoalEntries(program,task);
     const template=literalTemplate(prepare(program).source,targets);
@@ -2381,6 +2440,12 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       });
       queue=run.catch(()=>{});
       return run;
+    },
+    checkConjunctionConflict(conjunction){
+      if(closed)return Promise.reject(new Error("Native verifier is closed"));
+      if(!repairConjunctions.has(conjunction))return Promise.reject(new Error("Expected compiled repair conjunction"));
+      const run=queue.then(()=>checkConjunctionConflict(conjunction));
+      queue=run.catch(()=>{});return run;
     },
     solveLiteralSetSamples(input,task,targets,samples,excluded=[]){
       if(closed)return Promise.reject(new Error("Native verifier is closed"));

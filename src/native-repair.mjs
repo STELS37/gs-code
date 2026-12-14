@@ -36,9 +36,14 @@ const positional=(node,fn)=>{
   return out;
 };
 
-function substitute(e,fn){
-  const names=new Map(fn.parameters.map(p=>["arg."+p.name,{op:"var",type:p.type,name:p.name}]));
-  names.set("before.result",fn.body);
+function substitute(e,fn,origin=fn){
+  const names=new Map(origin.parameters.map((p,i)=>["arg."+p.name,{op:"var",type:p.type,name:fn.parameters[i].name}]));
+  const rename=new Map(origin.parameters.map((p,i)=>[p.name,fn.parameters[i].name]));
+  // These are candidate expressions only. Historical call results are
+  // checked by the original goal verifier, never assumed from this seed.
+  const before=origin===fn?fn.body:mapNativeExpressionGraph([origin.body],(node,args)=>
+    node.op==="var"?{...node,name:rename.get(node.name)}:args===undefined?node:{...node,args})[0];
+  names.set("before.result",before);
   return mapNativeExpressionGraph([e],(node,args)=>{
     if(node.op==="var")return names.get(node.name);
     return args===undefined?node:args.every(Boolean)?{...node,args}:undefined;
@@ -47,24 +52,59 @@ function substitute(e,fn){
 // The program-body IR still uses trees. Construct small candidates from
 // either task encoding, and report costly body materialization as deferred
 // search work. The graph task itself is neither limited nor discarded.
-function* goalExpressions(fn,goal,construction,graph=false){
+function* goalClauses(fn,goal,origin=fn){
   let {when,ensures}=goal;
   if(goal.graph){
-    const bindings=new Map([...fn.parameters.map(p=>["arg."+p.name,p.type]),
-      ["before.result",fn.resultType],["after.result",fn.resultType]]);
+    const bindings=new Map([...origin.parameters.map(p=>["arg."+p.name,p.type]),
+      ["before.result",origin.resultType],["after.result",origin.resultType]]);
     [when,...ensures]=decodeNativeExpressionGraph(goal.graph,bindings);
   }
   for(const predicate of ensures)for(const rhs of nativeExactGoalResults(predicate)){
-    const expression=substitute(rhs,fn);
+    const expression=substitute(rhs,fn,origin);
     if(!expression||expression.type!==fn.resultType)continue;
-    const condition=substitute(when,fn);
-    if(!condition)continue;
-    const body=condition.op==="literal"&&condition.value===true?expression:
-      {op:"if",type:fn.resultType,args:[condition,expression,fn.body]};
-    const cost=nativeExpressionGraphStats(encodeNativeExpressionGraph([body]));
-    if(cost.depth>128||!graph&&cost.expandedNodes>262144){construction.deferred++;continue;}
-    yield body;
+    let condition=substitute(when,fn,origin);
+    if(condition&&origin!==fn&&goal.domain!=="inputs"){
+      const rename=new Map(origin.parameters.map((p,i)=>[p.name,fn.parameters[i].name]));
+      for(const requirement of origin.requires){
+        const guard=mapNativeExpressionGraph([requirement],(node,args)=>
+          node.op==="var"?{...node,name:rename.get(node.name)}:args===undefined?node:{...node,args})[0];
+        condition={op:"and",type:"bool",args:[guard,condition]};
+      }
+    }
+    if(condition)yield {condition,expression};
   }
+}
+function guardedBody(fn,{condition,expression},fallback=fn.body){
+  return condition.op==="literal"&&condition.value===true?expression:
+    {op:"if",type:fn.resultType,args:[condition,expression,fallback]};
+}
+function affordableBody(body,construction,graph){
+  const cost=nativeExpressionGraphStats(encodeNativeExpressionGraph([body]));
+  if(cost.depth>128||!graph&&cost.expandedNodes>262144){construction.deferred++;return false;}
+  return true;
+}
+function* goalExpressions(fn,goal,construction,graph=false,origin=fn){
+  for(const clause of goalClauses(fn,goal,origin)){
+    const body=guardedBody(fn,clause);
+    if(affordableBody(body,construction,graph))yield body;
+  }
+}
+// Different historical input domains may require one piecewise result
+// rather than a globally constant replacement. Each guard retains its
+// own historical preconditions. The complete candidate is still proved
+// against every original goal; overlapping guards are not assumed disjoint.
+function* conjunctiveGoalExpressions(fn,task,construction,graph){
+  if(!task.origins)return;
+  const clauses=[];
+  for(const [index,goal] of task.goals.entries()){
+    if(goal.function!==fn.name)continue;
+    const first=goalClauses(fn,goal,task.origins[index]).next().value;
+    if(first)clauses.push(first);
+  }
+  if(clauses.length<2)return;
+  let body=fn.body;
+  for(let i=clauses.length-1;i>=0;i--)body=guardedBody(fn,clauses[i],body);
+  if(affordableBody(body,construction,graph))yield body;
 }
 
 export function discoverNativeRepairs(program,task,goalReport){
@@ -121,11 +161,13 @@ export function discoverNativeRepairs(program,task,goalReport){
         local.push({target,node,variants,literal:node.op==="literal",...ranking});
       }
     }
-    for(const goal of task.goals)if(goal.function===name&&failed.has(name)){
-      for(const expression of goalExpressions(fn,goal,construction,graph))
+    for(const [index,goal] of task.goals.entries())if(goal.function===name&&failed.has(name)){
+      for(const expression of goalExpressions(fn,goal,construction,graph,task.origins?.[index]??fn))
         derived.push({target:{function:name,section:"body",path:[]},node:fn.body,
           expression,...ranking});
     }
+    if(failed.has(name))for(const expression of conjunctiveGoalExpressions(fn,task,construction,graph))
+      derived.push({target:{function:name,section:"body",path:[]},node:fn.body,expression,...ranking});
   }
   function* candidates(){
     // Prefer small symbolic literal replacements, then typed local
@@ -204,11 +246,15 @@ export function discoverNativeRepairs(program,task,goalReport){
       for(const name of failed){
         const fn=functions.get(name),variants=new Map();
         const expectedNode=identity(fn.body),target={function:name,section:"body",path:[]};
-        for(const goal of task.goals)if(goal.function===name)
-          for(const expression of goalExpressions(fn,goal,construction,graph)){
+        for(const [index,goal] of task.goals.entries())if(goal.function===name)
+          for(const expression of goalExpressions(fn,goal,construction,graph,task.origins?.[index]??fn)){
             const key=identity(expression);
             if(key!==expectedNode)variants.set(key,{kind:"replace-expression",target,expectedNode,expression:transport(expression)});
           }
+        for(const expression of conjunctiveGoalExpressions(fn,task,construction,graph)){
+          const key=identity(expression);
+          if(key!==expectedNode)variants.set(key,{kind:"replace-expression",target,expectedNode,expression:transport(expression)});
+        }
         if(!variants.size)return;
         groups.push([...variants.values()]);
       }
