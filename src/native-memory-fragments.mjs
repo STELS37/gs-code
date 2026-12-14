@@ -2,6 +2,8 @@
 // and handoff format stays unchanged. Physical references point to a first
 // inline occurrence in an earlier immutable record, never to another ref.
 import {hashObject} from "./snapshot.mjs";
+import {deflateRawSync} from "node:zlib";
+import {createNativeMemoryExpressions,memoryExpressionSchema,isPackedMemoryGoal} from "./native-memory-expressions.mjs";
 
 const schema="gs-code/native-memory-fragments-v1";
 const fieldFor=kind=>kind==="task"?"goals":kind==="handoff"?"operations":undefined;
@@ -12,9 +14,11 @@ const bytes=value=>Buffer.byteLength(JSON.stringify(value));
 const inline=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
 function unpack(payload){
   if(!Array.isArray(payload))return {record:payload};
-  if(payload.length!==3||payload[0]!==schema||!inline(payload[1])||!hash(payload[2]))
+  const pooled=payload[0]===memoryExpressionSchema;
+  if(!(pooled?payload.length===4&&Array.isArray(payload[3])&&payload[3].length:
+      payload.length===3&&payload[0]===schema)||!inline(payload[1])||!hash(payload[2]))
     fail("invalid referenced record envelope");
-  return {record:payload[1],logicalHash:payload[2]};
+  return {record:payload[1],logicalHash:payload[2],...(pooled?{pool:payload[3]}:{})};
 }
 function parts(record){
   const field=fieldFor(record?.kind);
@@ -24,8 +28,8 @@ function parts(record){
 function fingerprint(kind,fragment){
   return hashObject(["gs-code/native-memory-fragment-v1",kind,fragment]);
 }
-// Cache only during a replay/read operation. The resident dictionary holds
-// locations and fingerprints, never all historical object bodies.
+// Bounded source cache for replay, export or publication. The resident
+// dictionary holds locations and fingerprints, never all historical bodies.
 export function createMemoryReplayCache(maxBytes=2*1024*1024){
   const entries=new Map();let used=0,loaded=0,hits=0;
   function remember(sequence,payload,knownSize){
@@ -48,29 +52,39 @@ export function createMemoryReplayCache(maxBytes=2*1024*1024){
       if(!entry||entry.revision!==sequence)fail("missing referenced revision");
       loaded++;remember(sequence,entry.payload);return entry.payload;
     },
-    stats:()=>({sourceReads:loaded,sourceCacheHits:hits,cacheBytes:used})
+    stats:()=>({sourceReads:loaded,sourceCacheHits:hits,cacheBytes:used}),
+    clear(){entries.clear();used=loaded=hits=0;}
   };
 }
-export function createNativeMemoryFragments(){
+export function createNativeMemoryFragments({deduplicateExpressions=true,preferPackedSize=false}={}){
   let locations=new Map();
+  const expressions=createNativeMemoryExpressions();
   let records=0,referencedRecords=0,references=0,inlineOccurrences=0,logicalBytes=0,encodedBytes=0;
   function decode(payload,sequence,read,cache=createMemoryReplayCache()){
-    const {record,logicalHash}=unpack(payload),{field,items}=parts(record);
+    const source=unpack(payload),{record,logicalHash}=source,{field,items}=parts(record);
     if(logicalHash===undefined){
       if(items.some(item=>!inline(item)))fail("invalid inline fragment");
       return record;
     }
     let used=0;
+    const load=n=>cache.load(n,read);
+    if(source.pool&&record.kind!=="task")fail("expression pool requires a task");
+    const pool=source.pool?expressions.decodePool(payload,source.pool,sequence,load,unpack,cache):undefined;
     const decoded=items.map(item=>{
       if(inline(item))return item;
+      if(pool&&isPackedMemoryGoal(item)){used++;return expressions.expandGoal(item,pool);}
       if(!Array.isArray(item)||item.length!==2||!validIndex(item[0])||item[0]<1||
         item[0]>=sequence||!validIndex(item[1]))fail("invalid backward fragment reference");
       used++;
-      const source=cache.load(item[0],read),{record:original}=unpack(source);
-      if(original.kind!==record.kind)fail("fragment kind mismatch");
-      const value=parts(original).items[item[1]];
-      if(!inline(value))fail("reference must address an inline fragment");
-      return value;
+      const prior=load(item[0]),original=unpack(prior);
+      if(original.record.kind!==record.kind)fail("fragment kind mismatch");
+      const value=parts(original.record).items[item[1]];
+      if(inline(value))return value;
+      // A packed goal owns a local plan, never a whole-goal reference.
+      // Its node field references remain one-hop into earlier inline data.
+      if(original.pool&&isPackedMemoryGoal(value))
+        return expressions.expandGoal(value,expressions.decodePool(prior,original.pool,item[0],load,unpack,cache));
+      fail("reference must address an inline fragment");
     });
     if(!used)fail("empty reference envelope");
     const logical={...record,[field]:decoded};
@@ -88,30 +102,47 @@ export function createNativeMemoryFragments(){
       if(bytes(ref)>=bytes(item))return item;
       reused++;return ref;
     });
-    if(!reused)return record;
-    const encoded=[schema,{...record,[field]:refs},hashObject(record)];
-    // Unique or very small goals retain the original representation when
-    // the explicit reference envelope would cost more bytes.
-    return bytes(encoded)<bytes(record)?encoded:record;
+    const base={...record,[field]:refs},logicalHash=reused?hashObject(record):undefined;
+    let best=record,bestBytes=bytes(record);
+    if(reused){
+      const encoded=[schema,base,logicalHash],size=bytes(encoded);
+      if(size<bestBytes){best=encoded;bestBytes=size;}
+    }
+    if(deduplicateExpressions&&record.kind==="task"){
+      const pooled=expressions.encode(record,base,logicalHash);
+      if(pooled&&bytes(pooled)<bestBytes){
+        pooled[2]=logicalHash??hashObject(record);
+        // Sealed journals already compress repeated fields. A smaller raw
+        // payload is not necessarily a smaller packed representation.
+        if(!preferPackedSize||deflateRawSync(JSON.stringify(pooled)).length<deflateRawSync(JSON.stringify(best)).length)
+          best=pooled;
+      }
+    }
+    return best;
   }
-  function observe(payload,logical,sequence,cache){
-    const {record,logicalHash}=unpack(payload),{items}=parts(record),{items:expanded}=parts(logical);
+  function observe(payload,logical,sequence,cache,read,rememberSource=true){
+    const source=unpack(payload),{record,logicalHash}=source,{items}=parts(record),{items:expanded}=parts(logical);
     if(record.kind!==logical.kind||items.length!==expanded.length)fail("fragment observation mismatch");
     const physicalBytes=bytes(payload);
     records++;logicalBytes+=logicalHash===undefined?physicalBytes:bytes(logical);encodedBytes+=physicalBytes;
-    if(logicalHash!==undefined)referencedRecords++;
-    let hasInline=false;
+    let hasInline=false,hasWholeReference=false;const firstFragments=[];
     for(let slot=0;slot<items.length;slot++){
-      if(!inline(items[slot])){references++;continue;}
+      if(!inline(items[slot])&&!(source.pool&&isPackedMemoryGoal(items[slot]))){references++;hasWholeReference=true;continue;}
       hasInline=true;inlineOccurrences++;
-      const key=fingerprint(record.kind,items[slot]);
-      if(!locations.has(key))locations.set(key,{sequence,slot});
+      const key=fingerprint(record.kind,expanded[slot]);
+      if(!locations.has(key)){locations.set(key,{sequence,slot});firstFragments.push(slot);}
     }
-    if(hasInline)cache?.remember(sequence,payload,physicalBytes);
+    if(hasWholeReference)referencedRecords++;
+    if(deduplicateExpressions||source.pool){
+      const context=cache??createMemoryReplayCache();
+      expressions.observe(payload,source,logical,sequence,firstFragments,n=>context.load(n,read),unpack,context);
+    }
+    if(hasInline&&rememberSource)cache?.remember(sequence,payload,physicalBytes);
   }
-  function stats(){return {records,referencedRecords,references,inlineOccurrences,uniqueFragments:locations.size,logicalBytes,encodedBytes};}
+  function stats(){return {records,referencedRecords,references,inlineOccurrences,uniqueFragments:locations.size,logicalBytes,encodedBytes,
+    expressions:expressions.stats()};}
   function reset(){
-    locations.clear();records=referencedRecords=references=inlineOccurrences=logicalBytes=encodedBytes=0;
+    locations.clear();expressions.reset();records=referencedRecords=references=inlineOccurrences=logicalBytes=encodedBytes=0;
   }
   function restore(snapshot,summaries){
     if(!snapshot||!Array.isArray(snapshot.locations)||!snapshot.stats)fail("invalid fragment index snapshot");
@@ -135,8 +166,10 @@ export function createNativeMemoryFragments(){
     }
     reset();locations=restored;
     ({records,referencedRecords,references,inlineOccurrences,logicalBytes,encodedBytes}=s);
+    expressions.restore(snapshot.expressions,summaries);
   }
   return Object.freeze({encode,decode,observe,stats,reset,restore,
-    snapshot:()=>({stats:stats(),locations:[...locations].map(([key,location])=>[key,location.sequence,location.slot])}),
+    snapshot:()=>({stats:stats(),locations:[...locations].map(([key,location])=>[key,location.sequence,location.slot]),expressions:expressions.snapshot()}),
+    requiresVerification:payload=>Array.isArray(payload)&&payload[0]===memoryExpressionSchema,
     close:reset});
 }

@@ -16,7 +16,7 @@ if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(functions)||func
 const root=mkdtempSync(path.join(tmpdir(),"gs-memory-fragments-bench-"));
 const program=compileNative(Array.from({length:functions},(_,i)=>"fn f"+i+"(x:int)->int ensures result >= x = x+"+i+";").join("\n")+"\nfn unique(x:int)->int ensures result >= x = x;");
 const identity=hashObject("gs-code/native-memory-fragment-bench-v1");
-const options={projectIdentity:identity,revisionHash:()=>program.semanticHash,indexCheckpoints:false};
+const options={projectIdentity:identity,revisionHash:()=>program.semanticHash,indexCheckpoints:false,deduplicateExpressions:false};
 const common=Array.from({length:functions},(_,i)=>"f"+i+"=before.result+1");
 const tasks=Array.from({length:count},(_,i)=>{
   // Identical historical definitions on multiple metadata revisions,

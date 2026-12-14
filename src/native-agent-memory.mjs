@@ -37,20 +37,20 @@ function validate(record){
   }else fail("unknown record kind");
   return record;
 }
-export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5}){
+export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
   const index=new Map(),byRevision=new Map(),byFunction=new Map(),byKind=new Map(),byGoal=new Map(),byTask=new Map();
-  const fragments=createNativeMemoryFragments();
+  const fragments=createNativeMemoryFragments({deduplicateExpressions,preferPackedSize:autoCompact});
   if(!rev(indexCheckpointMinRecords)||indexCheckpointMinRecords<1||!Number.isFinite(indexCheckpointMaxRatio)||indexCheckpointMaxRatio<=0)
     fail("invalid index checkpoint configuration");
-  let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix;
+  let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache;
   function addIndex(map,key,id){
     if(!map.has(key))map.set(key,new Set());
     map.get(key).add(id);
   }
   function clearIndexes(){
     index.clear();byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();
-    fragments.reset();restoredPrefix=undefined;
+    fragments.reset();restoredPrefix=undefined;publicationCache?.clear();publicationCache=undefined;
   }
   function indexSummary(summary,sequence,restored=false){
     const {kind,revision,baseline,taskId,functions}=summary;
@@ -125,7 +125,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       for(let entry=journal.next(head);entry;entry=journal.next(head)){
         const record=fragments.decode(entry.payload,entry.revision,journal.read,cache);
         indexRecord(record,entry.revision);
-        fragments.observe(entry.payload,record,entry.revision,cache);
+        fragments.observe(entry.payload,record,entry.revision,cache,journal.read);
         head=journal.cursor(entry);replayed++;
         if(opened)indexRecovery.atRevision(head,encodeIndex);
       }
@@ -164,12 +164,14 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       // A restored dictionary is a derived acceleration structure. Check
       // every reference it selects against the authoritative record before
       // allowing it to influence a new durable publication.
-      if(restoredPrefix&&Array.isArray(payload))fragments.decode(payload,head.revision+1,journal.read);
+      const verify=restoredPrefix&&Array.isArray(payload)||fragments.requiresVerification(payload);
+      const cache=verify?(publicationCache??=createMemoryReplayCache(256*1024)):undefined;
+      if(verify)fragments.decode(payload,head.revision+1,journal.read,cache);
       let entry;
       try{entry=journal.append(head,payload);}
       catch(error){if(error instanceof NativeJournalConflict){refresh();continue;}throw error;}
       try{
-        indexRecord(record,entry.revision);fragments.observe(entry.payload,record,entry.revision);
+        indexRecord(record,entry.revision);fragments.observe(entry.payload,record,entry.revision,cache,journal.read,false);
         head=journal.cursor(entry);return record.id;
       }catch(error){poisoned=true;throw error;}
     }
