@@ -5,10 +5,11 @@ import {fileURLToPath} from "node:url";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
-import {openEvolutionStore,contributionFields,trialFields,intentFields,intentContextFields,knowledgeReviewFields,retentionFields,knowledgePublicationFields} from "./evolution.mjs";
+import {openEvolutionStore,contributionFields,trialFields,intentFields,intentContextFields,knowledgeReviewFields,retentionFields,knowledgePublicationFields,observationFields} from "./evolution.mjs";
 import {relatedFields,compareFields} from "./evolution-analysis.mjs";
 import {researchFields} from "./evolution-friction.mjs";
 import {agendaFields,advanceFields} from "./evolution-agenda.mjs";
+import {qualityFields} from "./evolution-quality.mjs";
 import {syncFields} from "./evolution-exchange.mjs";
 
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
@@ -22,6 +23,7 @@ export function registerEvolutionTools(register,store){
   register("gs_evolution_sync","Reconcile published research records from a selected catalog directory or compatible HTTP(S) peer. Scope knowledge accepts only independently checked abstract mathematical transformations. Transfer deltas on warm pulls and use a verified bulk scan for a near-empty store. Optionally maintain a shareable mirror of the selected catalog.",syncFields,store.sync,true);
   register("gs_evolution_publish_knowledge","Publish selected active learned transformations to a catalog directory, or all active learned identities if records is omitted. No source programs or task definitions are included.",knowledgePublicationFields,store.publishKnowledge,true);
   register("gs_evolution_agenda","Find the highest-value unfinished research from local and imported evidence, including unverified candidates, missing experiments and reproducible measurements. Filter by research areas or work type.",agendaFields,store.agenda);
+  register("gs_evolution_quality","Inspect derived evidence disagreements, unsupported decisions, historical proof and alternative goals. Findings are review opportunities, not automatic truth or permission rules.",qualityFields,store.quality);
   register("gs_evolution_advance","Independently verify one pending candidate from the community agenda. Claim the semantic work item locally and reuse a completed receipt; return manual research directions when appropriate.",advanceFields,store.advance,true);
   register("gs_evolution_research","Inspect automatically observed local engineering signals and canonical research hypotheses, ranked by distinct cases. Signals are not proofs.",researchFields,store.research);
   register("gs_evolution_related","Find exact typed tasks, shared baselines and matching return-computation families. Supply an experiment or native baseline with optional goals. Computation matches are search evidence, not proof transfer.",relatedFields,store.related);
@@ -37,9 +39,7 @@ export function registerEvolutionTools(register,store){
     proposal:id,baseline:z.union([text,object]),candidate:z.union([text,object]),goals:z.array(z.json()).optional()},store.experiment,true);
   register("gs_evolution_verify","Run native semantic comparison, goal and candidate contract verification, check available certificates and record positive, negative or inconclusive evidence. Reuse completed results for the same evaluator.",{
     experiment:id,fresh:z.boolean().optional()},a=>store.verify(a.experiment,{fresh:a.fresh}),true);
-  register("gs_evolution_observe","Record an attributed reported experiment, including comparison metrics and negative results. Does not run commands or certify measurements.",{
-    proposal:id,experiment:id.optional(),contributor:text,outcome:z.enum(["positive","negative","inconclusive"]),
-    context:text,reproduction:text.optional(),metrics:z.array(z.strictObject({name:text,unit:text,baseline:z.number(),candidate:z.number()})).optional(),notes:text.optional()},store.observe,true);
+  register("gs_evolution_observe","Record attributed results. Optional native measurement scope names an exact evaluator and experiment for comparison against independently derived deterministic metrics; arbitrary reproduction text is not executed.",observationFields,store.observe,true);
   register("gs_evolution_export","Export a proposal or intent and its transitive evidence graph, or a standalone learned mathematical transformation, as a portable bundle.",{proposal:id},a=>store.exportBundle(a.proposal));
   register("gs_evolution_import","Validate a portable bundle and independently reproduce native evidence and universal mathematical identities before atomic import. Explicit recall can restore selected physically forgotten portable records.",{bundle:object,recall:z.array(id).optional()},a=>store.importBundle(a.bundle,{recall:a.recall}),true);
   register("gs_evolution_trial","Reproduce a repair task with actual bounded search configurations and independently verify solved candidates. A repair signal can supply the original budget; an intent can supply the original typed task.",trialFields,store.trial,true);

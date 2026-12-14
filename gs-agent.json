@@ -26,6 +26,7 @@
       "review": "gs_evolution_review",
       "retain": "gs_evolution_retain",
       "recall": "gs_evolution_import",
+      "quality": "gs_evolution_quality",
       "component": "gs-code/selfhost/<module>",
       "scope": "Advisory goals and rationale with transitive semantic scope, independent evidence, explicit supersession and reversible local review."
     },
@@ -421,6 +422,13 @@
         {
           "tool": "gs_evolution_agenda",
           "purpose": "Choose a concrete unfinished research opportunity from actual community evidence",
+          "example": {
+            "limit": 4
+          }
+        },
+        {
+          "tool": "gs_evolution_quality",
+          "purpose": "Detect evidence disagreements and reconsider advisory conclusions and alternative objectives",
           "example": {
             "limit": 4
           }
@@ -839,5 +847,5 @@
       ]
     ]
   },
-  "identity": "26466dd79dcd4cdea2150feda906a0733f504bf7e40b5633fe77b1d679ccf773"
+  "identity": "048300b75376b0d0aeea891d0017b36ccd5482038b8065b41f0908885c90d48e"
 }

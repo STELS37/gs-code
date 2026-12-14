@@ -70,6 +70,7 @@ const routes=[
     {tool:"gs_evolution_sync",purpose:"Pull only missing published research identities; scope knowledge exchanges standalone mathematical rules"},
     {tool:"gs_evolution_publish_knowledge",purpose:"Publish learned mathematical identities without source program or experiment records"},
     {tool:"gs_evolution_agenda",purpose:"Choose a concrete unfinished research opportunity from actual community evidence",example:{limit:4}},
+    {tool:"gs_evolution_quality",purpose:"Detect evidence disagreements and reconsider advisory conclusions and alternative objectives",example:{limit:4}},
     {tool:"gs_evolution_advance",purpose:"Independently verify one available candidate and reuse the resulting evidence",example:{}},
     {tool:"gs_evolution_research",purpose:"Identify real recurring engineering difficulties",example:{currentOnly:true}},
     {tool:"gs_evolution_related",purpose:"Reuse prior exact-task and related mathematical research"},
@@ -84,7 +85,7 @@ export const guideTopics=Object.freeze(["all","start","develop","contribute",...
 const selfDescription={tool:"gs_code_guide",request:{topic:"selfhost"},
   cli:["node","src/cli.mjs","guide","selfhost"],
   select:{module:"affine",detail:"contracts",verify:true,includeIntent:true},
-  intent:{query:"gs_evolution_context",record:"gs_evolution_intent",execute:"gs_evolution_trial",review:"gs_evolution_review",retain:"gs_evolution_retain",recall:"gs_evolution_import",component:"gs-code/selfhost/<module>",
+  intent:{query:"gs_evolution_context",record:"gs_evolution_intent",execute:"gs_evolution_trial",review:"gs_evolution_review",retain:"gs_evolution_retain",recall:"gs_evolution_import",quality:"gs_evolution_quality",component:"gs-code/selfhost/<module>",
     scope:"Advisory goals and rationale with transitive semantic scope, independent evidence, explicit supersession and reversible local review."},
   source:"Current compiled GS programs, source-owned target registry and optional native proof replay"};
 const nativeContribution={tool:"gs_native_contribute",purpose:"Turn a pending native preview into a locally recorded, independently verified research contribution by ID; no program copy through the model"};

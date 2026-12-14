@@ -19,7 +19,8 @@ import {machineTimingBody,machineTimingContextFor,benchmarkMachine,applyMachineT
 import {machineFunction} from "./native-machine-domain.mjs";
 import {createArithmeticEconomyIndex,forecastArithmeticTuning,selectOptimizationPortfolio,arithmeticTimingWorkspace} from "./native-arithmetic-economy.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
-import {buildCommunityAgenda,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
+import {buildCommunityAssessment,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
+import {observationMeasurement,nativeMeasurementScope,nativeMetricValues,selectKnowledgeQuality} from "./evolution-quality.mjs";
 import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
 import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
 import {readFileSync,readdirSync} from "node:fs";
@@ -38,9 +39,11 @@ export const contributionFields={proposal:contributionProposal,baseline:programI
 export const trialSelectionFields={proposal:contributionProposal.optional(),signal:id.optional(),strategies:repairStrategies.optional()};
 export const trialFields={...trialSelectionFields,experiment:id.optional(),intent:id.optional(),baseline:programInput.optional(),goals:z.array(json).min(1).optional()};
 const metric=z.strictObject({name:text,unit:text,baseline:z.number().finite(),candidate:z.number().finite()});
-const observation=z.strictObject({proposal:id,experiment:id.optional(),contributor:text,
+export const observationFields={proposal:id,experiment:id.optional(),contributor:text,
   outcome:z.enum(["positive","negative","inconclusive"]),context:text,reproduction:text.optional(),
-  metrics:z.array(metric).default([]),notes:text.optional()});
+  metrics:z.array(metric).default([]),notes:text.optional(),measurementScope:nativeMeasurementScope.optional()};
+const observation=z.strictObject(observationFields).refine(b=>!b.measurementScope||b.experiment&&b.metrics.length,
+  "Native measurement scope requires an exact experiment and metrics");
 const program=z.strictObject({program:json});
 const experiment=z.strictObject({baseline:id,candidate:id,goals:z.array(json).optional()});
 const link=z.strictObject({proposal:id,experiment:id});
@@ -135,9 +138,10 @@ function summary({id,kind,body}){
   if(kind==="program")return {id,kind,semanticHash:body.program.semanticHash};
   if(kind==="learned")return {id,kind,identity:body.identity,signature:body.signature,root:body.root,parameters:body.parameters};
   if(kind==="evidence")return {id,kind,experiment:body.experiment,evaluator:body.evaluator,
-    verdict:body.report.verdict};
+    verdict:body.report.verdict,nativeMetrics:nativeMetricValues(body)};
   if(kind==="observation")return {id,kind,proposal:body.proposal,experiment:body.experiment,
-    contributor:body.contributor,outcome:body.outcome,metricCount:body.metrics.length,reproducible:body.reproduction!==undefined};
+    contributor:body.contributor,outcome:body.outcome,metricCount:body.metrics.length,reproducible:body.reproduction!==undefined,
+    ...(body.metrics.length&&(body.reproduction||body.measurementScope)?{measurement:observationMeasurement(body)}:{})};
   if(kind==="timing"&&body.schema==="gs-code/machine-timing-v1"){
     const {artifact,...receipt}=body;
     return {id,kind,...receipt,bytes:artifact.bytes};
@@ -333,7 +337,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     ordinal=0;portableInventory=mirrorInventory=knowledgeInventory=knowledgeMirrorInventory=undefined;
     coveredPeerRoots.clear();coveredKnowledgeRoots.clear();
     timingEconomy=createArithmeticEconomyIndex();machineEconomy=createMachineEconomyIndex();timingSnapshot=undefined;rewriteVersion++;
-    agendaRevision=-1;agendaItems=[];resetLookups();
+    agendaRevision=-1;agendaItems=[];qualityFindings=[];intentIssues=new Map();resetLookups();
   }
   const coveredPeerRoots=new Map(),coveredKnowledgeRoots=new Map();
   function indexBatch(entry){
@@ -822,13 +826,22 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   }
   // The agenda is a projection of the same journal, invalidated only by
   // newly committed records. A repeated guide query never rebuilds it.
-  let agendaRevision=-1,agendaItems=[];
-  function communityItems(){
-    refresh();
+  let agendaRevision=-1,agendaItems=[],qualityFindings=[],intentIssues=new Map();
+  function communityItems({refreshStore=true}={}){
+    if(refreshStore)refresh();
     if(agendaRevision!==head.revision){
       const evaluator=evaluatorIdentity();
-      agendaItems=buildCommunityAgenda((function*(){for(const r of index.values())if(activeSummary(r.summary))yield r.summary;})(),evaluator,
+      const assessment=buildCommunityAssessment((function*(){for(const r of index.values())if(activeSummary(r.summary))yield r.summary;})(),evaluator,
         {hasInactiveEvidence:key=>forgottenEvidence.get(key)?.has(evaluator)||(byExperiment.get(key)?.get("evidence")??[]).some(s=>s.evaluator===evaluator&&!active(s.id))});
+      agendaItems=assessment.items;qualityFindings=assessment.findings;intentIssues=new Map();
+      for(const finding of qualityFindings){
+        const subjects=finding.kind==="parallel-goals"?finding.intents:
+          ["inactive-support","historical-support","disputed-support","unsupported-decision"].includes(finding.kind)?[finding.subject]:[];
+        for(const key of subjects){
+          if(!intentIssues.has(key))intentIssues.set(key,[]);
+          intentIssues.get(key).push({id:finding.id,kind:finding.kind});
+        }
+      }
       agendaRevision=head.revision;
     }
     return agendaItems;
@@ -836,6 +849,10 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   function agenda(input={}){
     const items=communityItems();
     return selectCommunityAgenda(items,evaluatorIdentity(),head.revision,input);
+  }
+  function quality(input={}){
+    communityItems();
+    return selectKnowledgeQuality(qualityFindings,evaluatorIdentity(),head.revision,input);
   }
   async function advance(input={}){
     const {work,areas}=z.strictObject(advanceFields).parse(input);
@@ -1147,10 +1164,13 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     }
     const rank=r=>Number(r.disposition!=="active")*8+Number(r.applicability==="historical")*4+Number(r.selection==="superseded")*2+Number(r.applicability==="scope-preserved");
     rows.sort((a,b)=>rank(a)-rank(b)||a.id.localeCompare(b.id));
+    if(rows.length)communityItems({refreshStore:false});
     const items=rows.slice(offset,offset+limit).map(r=>{
-      const live=r.evidence.filter(ref=>activeSummary(index.get(ref.id).summary));
+      const live=r.evidence.filter(ref=>activeSummary(index.get(ref.id).summary)),issues=intentIssues.get(r.id)??[];
+      const reviewNeeded=live.length!==r.evidence.length||issues.some(x=>x.kind==="disputed-support"||x.kind==="historical-support");
       return {...r,interpretation:"advisory",
-        ...(live.length!==r.evidence.length?{support:"review-needed",inactiveEvidence:r.evidence.length-live.length}:{}),
+        ...(reviewNeeded?{support:"review-needed",inactiveEvidence:r.evidence.length-live.length}:{}),
+        ...(issues.length?{quality:structuredClone(issues.slice(0,8)),qualityCount:issues.length}:{}),
         evidence:(includeInactive?r.evidence:live).map(ref=>{
           const s=index.get(ref.id).summary;
           return {...ref,disposition:disposition(s.id),applicability:"original-record",...(s.experiment&&!active(s.experiment)?{experimentDisposition:disposition(s.experiment)}:{}),
@@ -1190,7 +1210,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,retainKnowledge,agenda,advance,seedCatalog,sync,publishKnowledge,repairCandidates,learnAccepted,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
+    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,retainKnowledge,agenda,quality,advance,seedCatalog,sync,publishKnowledge,repairCandidates,learnAccepted,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
     resourceStats(){return {coordination:coordinator.stats(),...(resources===false?{}:{resources:resources.stats()})};},
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);

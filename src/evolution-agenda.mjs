@@ -4,10 +4,11 @@
 import * as z from "zod/v4";
 import {hashObject} from "./snapshot.mjs";
 import {evolutionTaskKey} from "./evolution-analysis.mjs";
+import {assessSemanticEvidence,measurementDisagreements,nativeMeasurementDisagreements,qualityFinding} from "./evolution-quality.mjs";
 
 const id=z.string().regex(/^[a-f0-9]{64}$/),count=z.number().int().nonnegative();
 export const researchAreas=["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"];
-const actionNames=["verify","reassess-evidence","resolve-conflict","investigate-proof","explore-alternative","measure","reproduce-report","design-experiment"];
+const actionNames=["verify","reassess-evidence","resolve-conflict","investigate-proof","explore-alternative","reconcile-measurements","measure","reproduce-report","design-experiment"];
 const areaFilter=z.array(z.enum(researchAreas)).optional();
 export const agendaFields={areas:areaFilter,actions:z.array(z.enum(actionNames)).optional(),offset:count.optional(),limit:count.optional()};
 export const advanceFields={work:id.optional(),areas:areaFilter};
@@ -20,14 +21,17 @@ const hints={
   "resolve-conflict":"Investigate inconsistent conclusive receipts. Reproduce the discrepancy before treating either result as established.",
   "investigate-proof":"Identify unresolved obligations and develop a stronger proof or counterexample; repeating the same evaluator is not new evidence.",
   "explore-alternative":"Use the recorded negative result or unproved target to construct a different candidate and test the same mathematical task.",
+  "reconcile-measurements":"Reproduce the disputed metric with a controlled common workload; retain both results and investigate the differing assumptions.",
   measure:"Measure an established candidate under a reproducible comparable workload, including the resource tradeoffs that matter.",
   "reproduce-report":"Independently reproduce the reported experiment or develop a runnable native example. Report the actual result, including divergence.",
   "design-experiment":"Turn the hypothesis into a minimal reproducible experiment, independent correctness criterion and comparison baseline."
 };
-export function buildCommunityAgenda(records,evaluator,{hasInactiveEvidence=()=>false}={}){
+export function buildCommunityAssessment(records,evaluator,{hasInactiveEvidence=()=>false}={}){
   const proposals=new Map(),experiments=new Map(),evidence=new Map(),observations=new Map(),links=new Map(),
-    proposalReports=new Map(),signals=new Map(),groups=new Map(),covered=new Set(),items=[];
+    proposalReports=new Map(),signals=new Map(),groups=new Map(),covered=new Set(),items=[],findings=[],intents=[],activeRecords=new Set();
   for(const r of records){
+    activeRecords.add(r.id);
+    if(r.kind==="intent")intents.push(r);
     if(r.kind==="proposal")proposals.set(r.id,r);
     else if(r.kind==="experiment")experiments.set(r.id,r);
     else if(r.kind==="evidence")add(evidence,r.experiment,r);
@@ -53,9 +57,27 @@ export function buildCommunityAgenda(records,evaluator,{hasInactiveEvidence=()=>
     for(const k of group.proposals)covered.add(k);
     group.evidence=group.members.flatMap(k=>evidence.get(k)??[]);
     group.reports=group.members.flatMap(k=>observations.get(k)??[]);
-    group.current=group.evidence.filter(r=>r.evaluator===evaluator);
-    const conclusive=unique(group.current.filter(r=>r.verdict!=="inconclusive").map(r=>r.verdict));
-    group.verdict=conclusive.length>1?"conflict":conclusive[0]??(group.current.length?"inconclusive":"missing");
+    const assessment=assessSemanticEvidence(group.evidence,evaluator);
+    group.current=assessment.current;group.verdict=assessment.status;
+    const common={task:group.task,experiments:unique(group.members),proposals:group.proposals};
+    if(group.verdict==="conflict")findings.push(qualityFinding("semantic-conflict",group.alternative,
+      assessment.current.filter(r=>r.verdict!=="inconclusive").map(r=>r.id),{...common,
+        next:"Independently investigate conflicting conclusive receipts for the same typed alternative."}));
+    if(assessment.divergent.length)findings.push(qualityFinding("evaluator-disagreement",group.alternative,
+      [...assessment.current.filter(r=>r.verdict===group.verdict),...assessment.divergent].map(r=>r.id),
+      {...common,currentVerdict:group.verdict,historical:unique(assessment.divergent.map(r=>r.id)),
+        next:"Inspect the changed proof obligations or counterexamples. Historical verdicts do not override a current result."}));
+    if(assessment.historical.length&&["missing","inconclusive"].includes(assessment.status))
+      findings.push(qualityFinding("historical-evidence",group.alternative,assessment.historical.map(r=>r.id),
+        {...common,next:assessment.status==="missing"?"Re-derive current semantic evidence for this exact alternative.":
+          "Current replay is inconclusive; seek a stronger proof or counterexample instead of relying on the historical verdict."}));
+    group.measurementIssues=measurementDisagreements(group.reports);
+    group.nativeMeasurementIssues=nativeMeasurementDisagreements(group.reports,group.evidence,evaluator);
+    for(const issue of group.nativeMeasurementIssues)findings.push(qualityFinding("native-metric-disagreement",group.alternative,
+      [issue.observation,...issue.receipts],{...common,...issue,
+        next:"The reported deterministic metric differs from the current independently computed value. Review or correct the observation; keep semantic validity separate."}));
+    for(const issue of group.measurementIssues)findings.push(qualityFinding("measurement-disagreement",group.alternative,
+      [...issue.increase,...issue.decrease],{...common,...issue,next:hints["reconcile-measurements"]}));
     if(group.verdict==="positive")establishedTasks.add(group.task);
   }
   function work(action,key,proposalIds,extra={}){
@@ -80,8 +102,10 @@ export function buildCommunityAgenda(records,evaluator,{hasInactiveEvidence=()=>
     else if(group.verdict==="inconclusive")action="investigate-proof";
     else if(group.verdict==="negative"){
       if(!establishedTasks.has(group.task))action="explore-alternative";
-    }else if(!group.reports.some(r=>r.reproducible&&r.metricCount>0&&r.outcome!=="inconclusive"))action="measure";
-    if(action)work(action,group.alternative,group.proposals,{...base,reportedMeasurements:group.reports.filter(r=>r.metricCount>0).length});
+    }else if(group.measurementIssues.length||group.nativeMeasurementIssues.length)action="reconcile-measurements";
+    else if(!group.reports.some(r=>r.reproducible&&r.metricCount>0&&r.outcome!=="inconclusive"))action="measure";
+    if(action)work(action,group.alternative,group.proposals,{...base,reportedMeasurements:group.reports.filter(r=>r.metricCount>0).length,
+      ...(group.measurementIssues.length||group.nativeMeasurementIssues.length?{measurementDisagreements:group.measurementIssues.length,nativeMetricDisagreements:group.nativeMeasurementIssues.length}:{})});
   }
   for(const p of proposals.values()){
     if(covered.has(p.id))continue;
@@ -90,10 +114,45 @@ export function buildCommunityAgenda(records,evaluator,{hasInactiveEvidence=()=>
     if(reports.length)work("reproduce-report",p.id,[p.id],{observation:reports[0].id,reportedObservations:reports.length});
     else work("design-experiment",p.id,[p.id],{});
   }
+  const issuesByRecord=new Map(),historicalByRecord=new Map(),goalGroups=new Map();
+  for(const finding of findings){
+    const keys=finding.kind==="native-metric-disagreement"?[finding.observation]:
+      finding.kind==="evaluator-disagreement"?finding.historical:finding.records;
+    for(const key of keys)add(finding.kind==="historical-evidence"?historicalByRecord:issuesByRecord,key,finding.id);
+  }
+  for(const intent of intents){
+    const refs=intent.evidence??[],inactive=refs.filter(ref=>!activeRecords.has(ref.id)).map(ref=>ref.id);
+    const issues=unique(refs.flatMap(ref=>issuesByRecord.get(ref.id)??[]));
+    if(inactive.length)findings.push(qualityFinding("inactive-support",intent.id,inactive,
+      {next:"Reconsider this rationale using its surviving evidence or new experiments."}));
+    const historical=refs.filter(ref=>historicalByRecord.has(ref.id));
+    if(historical.length)findings.push(qualityFinding("historical-support",intent.id,historical.map(ref=>ref.id),
+      {issues:unique(historical.flatMap(ref=>historicalByRecord.get(ref.id))),
+        next:"The linked proof has not been reproduced by the current evaluator; verify its exact alternative."}));
+    if(issues.length)findings.push(qualityFinding("disputed-support",intent.id,refs.filter(ref=>issuesByRecord.has(ref.id)).map(ref=>ref.id),
+      {issues,next:"Review the linked evidence disagreement before relying on this rationale."}));
+    if(intent.category==="decision"&&!refs.length)findings.push(qualityFinding("unsupported-decision",intent.id,[],
+      {next:"Treat the rationale as an attributed engineering opinion; seek evidence when the decision matters."}));
+    if(intent.category==="goal"){
+      const key=hashObject(["gs-code/parallel-goals-v1",intent.component,intent.program,intent.functionName??null]);
+      add(goalGroups,key,intent);
+    }
+  }
+  for(const [key,rows] of goalGroups){
+    if(new Set(rows.map(r=>r.task?.goalsHash??r.objective)).size<2)continue;
+    const ids=unique(rows.map(r=>r.id));
+    findings.push(qualityFinding("parallel-goals",key,ids,{intents:ids,component:rows[0].component,
+      next:"Compare independently selected objectives. They may be complementary, alternatives or incompatible; do not infer priority from record counts."}));
+  }
   const rank=new Map(actionNames.map((a,i)=>[a,i]));
   items.sort((a,b)=>Number(b.automatic)-Number(a.automatic)||b.localCases-a.localCases||
     rank.get(a.action)-rank.get(b.action)||a.id.localeCompare(b.id));
-  return items;
+  const distinct=[...new Map(findings.map(f=>[f.id,f])).values()];
+  distinct.sort((a,b)=>a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
+  return {items,findings:distinct};
+}
+export function buildCommunityAgenda(records,evaluator,options){
+  return buildCommunityAssessment(records,evaluator,options).items;
 }
 export function selectCommunityAgenda(items,evaluator,revision,input={}){
   const {areas,actions,offset=0,limit=8}=agendaRequest.parse(input);
