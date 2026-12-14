@@ -841,11 +841,80 @@ These are end-of-review measurements, not peak allocations or
 controlled repeated performance trials. The archived implementation
 passed all 132 selected tests and self-bootstrap verification.
 
-A narrow source delta does not imply a narrow affected closure.
-The first changed-root comparison still loads compact membership and
-topology objects for the domain; only adjacency expansion and detailed
-witness reads are demand-driven. These transient allocations are
-distinct from the disposable compiler resource weights.
+### Exact fragment-boundary routing
+
+A changed-root comparison no longer loads every compact topology.
+The immutable fragment descriptors already identify every external
+declaration and lexical port referenced by each file. A new root
+optionally references one compact boundary-routing object: the
+canonical order of these existing external identifiers is bound by
+hash, and their owner file ordinals are recorded without duplicating
+the identifiers. The object also binds the compiler fragment order.
+It is derived from the currently admitted lexical bindings and does
+not change the semantic root. Old roots without it retain exact
+owner lookup through the original semantic blocks. Explicit store
+verification reconstructs and verifies the routing object from the
+materialized graph.
+
+Each query-local router resolves a node or port to its owner and
+the fragments with an external reference to that identity. Changed
+records and file-owned edge evidence establish local ownership.
+Declaration membership and adjacency are loaded only for reached
+files; their original witness ordinals remain checked. Flow closure
+routes outgoing-edge blocks to the exact candidate files and port
+records to their owners. Shared edge evidence is checked in common
+blocks of the same routed domain. Effect and boundary duplicates
+need only their owner file. These are routing accelerators over
+the original semantic records, not a replacement semantic graph.
+
+Observed DE3 experiment on GreenChat revision
+`12dcb77dd1610753baf1010ac9bac568b0f5631f`, implementation `ee31c99`.
+The 445-source initial capture took 85.740 s and wrote one routing
+object of 36,989 raw / 14,998 compressed bytes. The one-line edit
+took 1.773 s, reused that routing object and all 445 topology
+objects, and wrote seven new objects (338,964 compressed bytes).
+The two semantic roots matched previous experiments exactly.
+
+Independent processes compared the same pinned roots, disabling
+the disposable decoded cache in both implementations. The new
+review took 184 ms versus 2,670 ms in `c8bb5ec`. It read 127
+objects and 6,871,951 raw bytes, versus 6,103 objects and 218,357,598
+raw bytes. Fifteen declaration topologies were loaded rather than
+445. Isolated downstream flow closure took 54 ms versus 2,221 ms,
+with 5,066,664 versus 207,940,284 raw bytes decoded. The complete
+report hash was unchanged
+(`af1d338844786eca05a7dcc7c0740b3e5511459ff1a49854f0b136f49d86d920`).
+The declaration and flow impact remained seven and two files,
+respectively; verification still included 445 files. The observed
+ratios are single comparisons, not controlled latency guarantees.
+The archived implementation passed 134 selected tests and
+self-bootstrap verification.
+
+The next refinement (`acdf953`) passes changed port records and
+edge evidence directly to the internal downstream traversal.
+Their already established local ownership and port facts eliminate
+redundant owner lookups and repeated projection of known ports.
+The public arbitrary-ID reachability query does not accept these
+internal hints. Cross-file tests exercise both the internal seeded
+path and ordinary external-port lookup, and verify older roots
+without the sidecar. No additional physical metadata is required.
+
+A second experiment used the same GreenChat source revision and the
+`acdf953` implementation. The initial and edited semantic roots
+again matched. Four independently reopened reviews with decoded
+caching disabled ran in old/new/new/old order (521.07, 300.16,
+206.60, 369.81 ms). The preceding routing implementation read
+127 objects / 6,871,951 raw bytes in each trial; the seeded
+implementation read 93 objects / 4,733,117 raw bytes. All 34
+owner-search block reads were eliminated, six port facts reused,
+and all complete report hashes matched. This removes 31.1% of the
+previously decoded bytes without new storage metadata. Timing
+samples are limited and server load was not controlled.
+
+A narrow source delta does not guarantee a narrow affected closure.
+Query-local indexes and transient allocations remain distinct from
+disposable compiler resource weights. The directory itself is still
+admitted against the full semantic manifest.
 
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 
