@@ -128,7 +128,7 @@ test("local caller behavior is not authorized by a foreign proof",async t=>{
   });
 });
 
-test("negative evidence, different typed goals and contract-changing experiments do not become repair patches",async t=>{
+test("negative evidence, nonmatching typed goals and contract-changing experiments do not become repair patches",async t=>{
   const store=openEvolutionStore(path.join(workspace(t),"research"));
   const baseline="fn f(x:int)->int ensures result >= x = x;";
   const task=["f = before.result+1"];
@@ -136,7 +136,7 @@ test("negative evidence, different typed goals and contract-changing experiments
     candidate:"fn f(x:int)->int ensures result >= x = x+2;",goals:task});
   assert.equal(wrong.status,"negative");
   const other=await store.contribute({proposal:hypothesis("Other task"),baseline,
-    candidate:"fn f(x:int)->int ensures result >= x = x+2;",goals:["f = before.result+2"]});
+    candidate:"fn f(x:int)->int ensures result >= x = x+2;",goals:["f = before.result+1+1"]});
   assert.equal(other.status,"positive");
   const changed=await store.contribute({proposal:hypothesis("Changed contract"),baseline,
     candidate:"fn f(x:int)->int ensures result == x+1 = x+1;",goals:task});

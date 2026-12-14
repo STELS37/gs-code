@@ -301,9 +301,10 @@ contract verification, and unaffected-behavior checks. A previous proof is
 provenance, not a proof for the receiving program. The repair response records
 `match: "generalized"`, the transformation identity and number of relative
 body substitutions in `knowledgeReuse.selected`. The structural matcher
-preserves literal values; arbitrary algebraic anti-unification, independent
-binding of residual call dependencies and automatic algorithm invention are
-not established by this implementation.
+preserves literal values. The independently checked parametric path below
+can abstract integer literals from exact relative result goals; independent
+binding of residual call dependencies and general algorithm invention remain
+open work.
 
 ### Composition of learned task fragments
 
@@ -389,7 +390,61 @@ successful preview can be contributed through the existing evolution
 protocol; no new durable record types, caches or program database are
 introduced.
 
-Run `node --test test/evolution-generalize-structural.test.mjs test/evolution-generalize.test.mjs test/evolution-chain.test.mjs`
+### Parametric transformation identities
+
+A positively verified relative body experiment may contain a rule for an
+entire family of future tasks. The derived lookup abstracts integer
+literals in an unconditional exact relative result relation into typed
+symbolic parameters, and abstracts the corresponding literals in its
+actual implementation template. Equal original literal values share one
+slot. Both graphs are normalized by the existing exact integer polynomial
+kernel with independent coordinates for the original result, positional
+arguments and every parameter. A recipe is admitted only when their
+canonical normal forms agree. This establishes an integer-ring identity
+for the abstract return computation, not just agreement at the original
+literal values. Coincidental source equalities cannot establish it.
+
+The existing transition index supplies candidates for the receiving
+relative result graph. A structural DAG match binds each parameter to a
+typed integer-ring expression, including positional arguments and
+nonlinear coefficients; repeated parameters must bind to the identical
+canonical subgraph. The instantiated implementation uses the local
+original body. The existing repair screen and local verification establish
+the receiving goals, contracts and collateral behavior. The abstract
+identity alone does not establish the receiving program's definedness or
+contract compatibility. Parametric fragments can compose with other
+learned fragments in the ordinary ranked candidate enumeration.
+
+The canonical recipe identity depends on the signature, abstract relation
+and implementation graphs, not the training literal values or source
+names. Universal checks and derived recipes share the existing bounded
+recipe cache; there is no additional durable record type. Positive
+experiment provenance is still required. The receiving response includes
+`match: "parametric"` (or the existing chained classification for a
+mixed chain), the per-function `parametric` identities and binding hashes,
+and source experiment/receipt attribution. Imported evidence is verified
+locally, and the abstract identity is derived on demand. The current
+parametric derivation covers exact unconditional relative integer-ring
+relations; other mathematical theories and conditional parameter
+abstraction remain opportunities.
+
+The reference experiment
+`node scripts/benchmark-evolution-reuse.mjs 7 parametric 3 10000`
+uses one verified source rule `(B+3)*3` for three different local bodies
+and coefficient expressions. Both phases use identical search budgets
+(128 candidates, 3 sites, 10,000 topology steps, 12 iterations) and
+fresh native-only verifiers without persistent proof caches. All seven
+ordinary searches returned not-established; all seven reuse searches
+established the complete goal conjunction in one candidate. Median
+candidate attempts were 13/1, native checks 16/9 and topology steps 3/0.
+Median elapsed time was 7.944/6.433 ms; because the fresh searches did not
+solve the task, this is not an elapsed speedup claim. The reference
+workload has exact nonlinear result goals and no declared postconditions;
+its contract report is unchecked, with relational goals and unaffected
+behavior verified. Independent regression checks also reject receiving
+contract or caller violations and verify portable relational certificates.
+
+Run `node --test test/evolution-generalize-structural.test.mjs test/evolution-generalize.test.mjs test/evolution-chain.test.mjs test/evolution-parametric.test.mjs`
 to check the structural and full native-verification paths, including MCP.
 
 The existing benchmark accepts a mode, number of roles and topology budget
@@ -404,6 +459,7 @@ node scripts/benchmark-evolution-reuse.mjs 60 structural-chain 1 200
 node scripts/benchmark-evolution-reuse.mjs 60 structural-chain 6 200
 node scripts/benchmark-evolution-reuse.mjs 20 structural-chain 12 200
 node scripts/benchmark-evolution-reuse.mjs 60 affine-chain 6 5000
+node scripts/benchmark-evolution-reuse.mjs 7 parametric 3 10000
 ```
 
 Both phases use the same task, native verifier and search budgets without a

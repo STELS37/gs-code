@@ -14,21 +14,25 @@ import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
 const n=Number(process.argv[2]??60),mode=process.argv[3]??"exact",
   count=Number(process.argv[4]??3),topology=Number(process.argv[5]??200);
 if(!Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(count)||count<1||
-   !Number.isSafeInteger(topology)||topology<1||!["exact","generalized","composed","structural-chain","affine-chain"].includes(mode)||
+   !Number.isSafeInteger(topology)||topology<1||!["exact","generalized","composed","structural-chain","affine-chain","parametric"].includes(mode)||
    mode==="composed"&&count<2)throw new Error("Expected repeats, reuse mode, role count and topology budget");
-const chained=mode.endsWith("-chain");
+const chained=mode.endsWith("-chain"),parametric=mode==="parametric";
 const increments=[3,5,7],indices=Array.from({length:count},(_,i)=>i);
 const graph=s=>compileNative(s,{schema:nativeGraphSchema}),wire=s=>exportNativeProgramGraph(graph(s));
 const delta=i=>increments[i%increments.length],name=i=>mode==="exact"?"f"+i:"target"+i;
 const targetBody=i=>mode==="exact"?"q+0":["q*q+1","q+20","q*3+1"][i%3];
 const chainBody=b=>mode==="structural-chain"?"(("+b+")+1)*(("+b+")+1)+3":
   "(("+b+")+3)+(("+b+")+3)";
-const target=(i,changed)=>"fn "+name(i)+"(q:int)->int "+(mode==="exact"?"":"requires q>=0 ")+
+const coefficient=i=>["p+1","p*2+1",String(i+11)][i%3];
+const transform=(body,i)=>"(("+body+")+("+coefficient(i)+"))*("+coefficient(i)+")";
+const target=(i,changed)=>parametric?"fn "+name(i)+"(q:int,p:int)->int = "+
+  (changed?transform(targetBody(i),i):targetBody(i))+";":
+  "fn "+name(i)+"(q:int)->int "+(mode==="exact"?"":"requires q>=0 ")+
   "ensures result>="+(chained?"0":"q")+" = "+(changed?chained?chainBody(targetBody(i)):"("+targetBody(i)+")+"+delta(i):targetBody(i))+";";
 const baseline=indices.map(i=>target(i,false)).join("\n");
 const program=graph(baseline),goals=indices.map(i=>name(i)+" = "+(
   mode==="structural-chain"?"(before.result*before.result+2*before.result+1)+3":
-  mode==="affine-chain"?"2*before.result+6":"before.result+"+delta(i)));
+  mode==="affine-chain"?"2*before.result+6":parametric?transform("before.result",i):"before.result+"+delta(i)));
 const expected=indices.map(i=>mode==="exact"?"fn "+name(i)+"(q:int)->int ensures result>=q = q+"+delta(i)+";":target(i,true)).join("\n");
 const candidate=graph(expected),root=mkdtempSync(path.join(tmpdir(),"gs-reuse-bench-"));
 const median=x=>[...x].sort((a,b)=>a-b)[Math.floor(x.length/2)];
@@ -44,6 +48,8 @@ try{
     writeEvolutionCatalog(catalog,author.exportBundle(c.proposal));
   }
   if(mode==="exact")await train(baseline,expected,goals);
+  else if(parametric)await train("fn f(x:int,k:int)->int = x+1;",
+    "fn f(x:int,k:int)->int = ((x+1)+3)*3;",["f=(before.result+3)*3"]);
   else if(chained){
     const source="fn f(x:int)->int requires x>=0 ensures result>=0 = x+1;";
     const changed=body=>source.replace("x+1;",body+";");
@@ -61,7 +67,7 @@ try{
   }
   const receipt=await peer.sync({peer:catalog});
   assert.equal(receipt.divergentReceipts,0);assert.equal(receipt.receiptsCompared,contributions.length);
-  const phases={cold:[],reuse:[]},expectedMatch=chained?"chained":{exact:"exact-task",generalized:"generalized",composed:"composed"}[mode];
+  const phases={cold:[],reuse:[]},expectedMatch=chained?"chained":{exact:"exact-task",generalized:"generalized",composed:"composed",parametric:"parametric"}[mode];
   for(let i=0;i<n;i++)for(const phase of i%2?["reuse","cold"]:["cold","reuse"]){
     const session=await createNativeEditSession({program,research:peer,solver:"native",proofSpace:false});
     try{
@@ -69,7 +75,7 @@ try{
         reuseResearch:phase==="reuse",limit:0});
       const elapsedMs=performance.now()-start,solved=r.status==="solution";
       if(solved){
-        assert.equal(r.preview.taskGoals.status,"proven");assert.equal(r.preview.status,"proven");
+        assert.equal(r.preview.taskGoals.status,"proven");assert.equal(r.preview.status,parametric?"unchecked":"proven");
         assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
         if(phase==="reuse"||mode==="exact")assert.equal(r.preview.semanticHash,candidate.semanticHash);
       }
@@ -81,6 +87,10 @@ try{
         const preview=await session.export({expectedRevision:0,id:r.preview.id,format:"ir"});
         const p=importNativeProgramGraph(preview.program);
         bodyGraphNodes=nativeExpressionGraphStats(encodeNativeExpressionGraph(p.functions.map(f=>f.body))).nodes;
+      }
+      if(parametric&&phase==="reuse"){
+        assert.equal(r.knowledgeReuse.selected.parametric.length,count);
+        assert.equal(new Set(r.knowledgeReuse.selected.parametric.map(p=>p.identity)).size,1);
       }
       if(chained&&phase==="reuse")assert.ok(r.knowledgeReuse.selected.chains.every(c=>
         c.method===(mode==="structural-chain"?"structural":"integer-affine")));
@@ -101,5 +111,5 @@ try{
   console.log(JSON.stringify({schema:"gs-code/evolution-reuse-benchmark-v2",mode,runsPerMode:n,roles:count,search,
     experiments:contributions,baseline:program.semanticHash,expected:candidate.semanticHash,results,
     ...(results.cold.solved===n&&results.reuse.solved===n?{elapsedSpeedup:results.cold.solvedMedianMs/results.reuse.solvedMedianMs}:{}),
-    scope:"Actual graph-native repair, imported independently verified evidence, fresh native-only verifiers, no persistent proof cache. Both phases have identical search budgets. All successes are checked. Failed searches are counted separately and never used to claim speedup. Timings exclude session creation and initial catalog import."},null,2));
+    scope:"Actual graph-native repair, imported independently verified evidence, fresh native-only verifiers, no persistent proof cache. Both phases have identical search budgets. All successes are checked. Failed searches are counted separately and never used to claim speedup. The parametric workload has exact nonlinear result goals but no declared function postconditions (unchecked contract report); its relational goals and unaffected behavior are checked. Timings exclude session creation and initial catalog import."},null,2));
 }finally{rmSync(root,{recursive:true,force:true});}

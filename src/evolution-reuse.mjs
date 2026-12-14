@@ -11,6 +11,7 @@ import {generalizedGoalIndex,compileGeneralizedRecipe,instantiateGeneralizedReci
 import {transitionFamilies,relativeGoalTransitions,transitionSignature,transitionDepth,
   factorTransitions,isRingTransition,affineTransition,factorAffineTransitions} from "./evolution-chain.mjs";
 import {shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {compileParametricTransitions,instantiateParametricTransition,verifyParametricTransition} from "./evolution-parametric.mjs";
 
 const taskKey=goals=>evolutionTaskKey("repair-goal-conjunction",goals);
 function interfaceKey(program,fn){
@@ -76,22 +77,23 @@ function* rankedCombinations(rows){
   }
 }
 function composeFragments(fragments){
-  const operations=fragments.map(f=>f.operation),sources=new Map(),chains=[];
+  const operations=fragments.map(f=>f.operation),sources=new Map(),chains=[],parametric=[];
   for(const f of fragments){
     const name=f.operation.target.function;
     const steps=f.chain??[{role:f.role,origin:f.origin}];
     if(f.chain)chains.push({function:name,transformation:f.role,length:steps.length,method:f.method});
+    if(f.parametric)parametric.push({function:name,...f.parametric});
     for(const [step,entry] of steps.entries()){
       const {experiment,evidence,proofEvaluator,current,sourceTask}=entry.origin;
       if(!sources.has(experiment))sources.set(experiment,{experiment,evidence,proofEvaluator,current,sourceTask,roles:[]});
       sources.get(experiment).roles.push({function:name,transformation:entry.role,
-        ...(f.chain?{step,relation:entry.relation}:{})});
+        ...(f.chain?{step,relation:entry.relation}:{}),...(f.parametric?{parametric:f.parametric}:{})});
     }
   }
   return {operations,patch:hashObject(operations),
     transformation:hashObject(["gs-code/evolution-composition-v1",fragments.map(f=>f.role).sort()]),
     relativeBodies:fragments.filter(f=>f.relative).length,
-    ...(chains.length?{chains}:{}),
+    ...(chains.length?{chains}:{}),...(parametric.length?{parametric}:{}),
     sources:[...sources.values()].sort((a,b)=>a.experiment.localeCompare(b.experiment))};
 }
 // Lazily index only experiments with typed goals. Retain sparse immutable
@@ -148,14 +150,10 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
       transitionPosition++;
     }
   }
-  function recipeFor(ex,generalized=false){
-    const cacheKey=(generalized?"general:":"exact:")+ex.id;
+  function cachedRecipe(cacheKey,build){
     const known=recipes.get(cacheKey);
     if(known){recipes.delete(cacheKey);recipes.set(cacheKey,known);return known.value;}
-    const batches=new Map();
-    const before=readProgram(read(ex.baseline,batches)),after=readProgram(read(ex.candidate,batches));
-    const exact=compilePatch(before,after,ex.goals);
-    const value=generalized?compileGeneralizedRecipe(before,after,ex.goals,exact):exact;
+    const value=build();
     // Negative structural matches are cheap to cache as well.
     const size=value?Buffer.byteLength(JSON.stringify(value)):1;
     if(size<=cacheBytes&&cacheEntries>0){
@@ -165,6 +163,17 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
       recipes.set(cacheKey,{value,size});residentBytes+=size;
     }
     return value;
+  }
+  function recipeFor(ex,generalized=false){
+    const kind=generalized==="parametric"?"parametric":generalized?"general":"exact";
+    return cachedRecipe(kind+":"+ex.id,()=>{
+      if(kind==="parametric")return compileParametricTransitions(recipeFor(ex,true),recipe=>
+        cachedRecipe("universal:"+recipe.identity,()=>verifyParametricTransition(recipe)));
+      const batches=new Map();
+      const before=readProgram(read(ex.baseline,batches)),after=readProgram(read(ex.candidate,batches));
+      const exact=compilePatch(before,after,ex.goals);
+      return generalized?compileGeneralizedRecipe(before,after,ex.goals,exact):exact;
+    });
   }
   function* lookup({program,goals,maxSites,limit=4,requiredFunctions,
     maxTopologySteps=limit*128,maxIterations=12}){
@@ -222,10 +231,15 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
     const required=new Set(requiredFunctions??roles.map(r=>r.name));
     const targets=roles.filter(r=>required.has(r.name));
     if(!targets.length||targets.length>maxSites)return;
-    const byName=new Map(program.functions.map(f=>[f.name,f])),roleMatches=new Map(),chainGoals=new Map(),affineGoals=new Map();
-    if(maxIterations>=2&&maxTopologySteps>0)for(const target of targets){
+    const byName=new Map(program.functions.map(f=>[f.name,f])),roleMatches=new Map(),chainGoals=new Map(),affineGoals=new Map(),
+      parametricGoals=new Map();
+    for(const target of targets){
       const fn=byName.get(target.name);if(!fn)continue;
-      const roots=relativeGoalTransitions(target.goals,fn).map(t=>shareEncodedNativeExpressionGraph(t.graph)[0]);
+      const relations=relativeGoalTransitions(target.goals,fn);
+      const ring=relations.filter(t=>isRingTransition(shareEncodedNativeExpressionGraph(t.graph)[0]));
+      if(ring.length)parametricGoals.set(target.name,ring);
+      if(maxIterations<2||maxTopologySteps<=0)continue;
+      const roots=relations.map(t=>shareEncodedNativeExpressionGraph(t.graph)[0]);
       const structural=roots.filter(root=>transitionDepth(root)>=2),arithmetic=roots.filter(isRingTransition);
       if(structural.length)chainGoals.set(target.name,structural);
       if(arithmetic.length)affineGoals.set(target.name,arithmetic);
@@ -361,13 +375,34 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
           seen.add(key);yield candidate;
         }
       }
+      // A new literal or coefficient expression can instantiate a
+      // previously established universal return transformation. Reuse the
+      // existing transition index and bounded derived-recipe cache; this
+      // is direct pattern matching rather than another chain search.
+      for(const relation of parametricGoals.get(target.name)??[]){
+        synchronizeTransitions();
+        let indexed=transitionMatches.get(relation.root);
+        if(!indexed){indexed=matches(byTransition.get(relation.root));transitionMatches.set(relation.root,indexed);}
+        const identities=new Set();
+        for(const {ex,lead,sourceTask} of indexed){
+          for(const recipe of recipeFor(ex,"parametric")){
+            if(recipe.signature!==signature||recipe.root!==relation.root||identities.has(recipe.identity))continue;
+            identities.add(recipe.identity);
+            const candidate=instantiateParametricTransition(recipe,program,fn,relation);
+            if(!candidate)continue;
+            const key=hashObject(candidate.operation);
+            if(seen.has(key))continue;
+            seen.add(key);yield {...candidate,origin:{experiment:ex.id,sourceTask,...lead}};
+          }
+        }
+      }
     }
     const rows=targets.map(target=>lazyAlternatives(fragments(target),limit));
     for(const selection of rankedCombinations(rows)){
       const candidate=composeFragments(selection);
       if(patches.has(candidate.patch))continue;
       patches.add(candidate.patch);yielded++;
-      yield {goalConjunction:task,match:candidate.chains?"chained":"composed",...candidate,
+      yield {goalConjunction:task,match:candidate.chains?"chained":candidate.parametric?"parametric":"composed",...candidate,
         ...(candidate.chains?{chainSearchSteps:chainWork,chainRecipesDerived:derivedRecipes}:{}),operations:structuredClone(candidate.operations)};
       if(yielded>=limit)return;
     }
