@@ -245,6 +245,47 @@ records remain readable. Automatic friction capture retains compact facts,
 while an explicit contribution or trial supplies the program and task needed
 for portable reproduction.
 
+### Reuse of verified research in ordinary repair
+
+A native repair session with a local evolution store searches the canonical
+typed goal conjunction before generating new candidates. Goal order and
+repetition do not create separate searches. The lookup is a lazy index over
+existing experiment summaries, not another stored program database. It
+prioritizes an exact task and current positive receipts; historical positive
+receipts can supply a candidate, not a proof under the current evaluator.
+A conflicting or negative applicable receipt is not a positive lead.
+
+A candidate contributes body replacements with exact original node identities.
+It can be adapted to another program containing the same goal functions and
+changed declarations, while preserving unrelated local declarations. Research
+reuse does not import new declarations or contract changes as repair edits.
+These are ordinary semantic replacements, so the existing local counterexample
+screen, typed validation, independent task/contract verification and
+unaffected-behavior checks apply. A changed dependency or new local caller can
+invalidate a previously proven candidate. The ordinary search then continues.
+
+The repair result reports `knowledgeReuse` with the source experiment,
+receipt and patch identities when a lead is used, including in a brief
+response. Accepting the preview remains a distinct revision operation.
+The same `maxSites` and `maxCandidates` govern the repair; the first four
+research alternatives are considered by default, with capacity reserved for
+ordinary search when the candidate budget permits. Tune this with
+`maxReuseCandidates`, or use `reuseResearch:false` for independent search
+comparisons. A lookup failure leaves the native repair engine usable.
+
+The lookup operates only on already available local knowledge. Normal repair
+does not transmit program or task contents to a peer, initiate peer
+synchronization or publish an experiment. The guide/agenda and explicit
+synchronization populate the local research graph; explicit contributions
+select results to retain and exchange. The first implementation uses exact
+goal and changed-function identities, rather than general alpha-renaming,
+arbitrary algorithm invention or unverified proof transfer.
+
+Run `node scripts/benchmark-evolution-reuse.mjs 60` to compare fresh
+graph-native repair sessions against an imported, independently verified
+three-function solution, with identical search budgets and no persistent
+proof cache.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.

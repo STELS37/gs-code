@@ -636,7 +636,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     const baselineGoals=await verifier.verifyGoals(head,head,goals);
     const samples=new Map(),attempts=[];
     let nativeChecked=baselineGoals.nativeChecked,externalChecked=baselineGoals.externalChecked;
-    let screened=0,screenRejected=0,verified=0,unresolved=0,discovery,joint;
+    let screened=0,screenRejected=0,verified=0,unresolved=0,discovery,joint,knowledge;
     const add=sample=>{
       if(sample.kind!=="contract"||previous.get(sample.function)?.status==="proven")
         samples.set(hashObject(sample),sample);
@@ -661,6 +661,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const p=extra.preview;
         const proof=p&&briefEvidence(p.status,p.taskGoals,p.behaviorImpact,p.contractCompatibility);
         if(status==="solution"&&proof)return {revision,status,candidatesTried:attempts.length,
+          ...(knowledge?{knowledgeReuse:copy(knowledge)}:{}),
           ...(p.taskId?{taskId:p.taskId}:{}),preview:{id:p.id,...(p.handoffId?{handoffId:p.handoffId}:{}),editedFunctions:p.editedFunctions,
             affectedTotal:p.affectedTotal,...proof}};
       }
@@ -674,6 +675,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         ...(joint?{joint:{...joint.stats}}:{}),
         candidatesTried:attempts.length,screened,screenRejected,verified,unresolved,
         sampleCount:samples.size,nativeChecked,externalChecked,
+        ...(knowledge?{knowledgeReuse:copy(knowledge)}:{}),
         attempts:copy(details.items),attemptOffset:details.offset,attemptsRemaining:details.remaining,...extra};
     };
     if(baselineGoals.status==="proven")return result("already-achieved",
@@ -681,11 +683,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     const consistency=await checkGoalConflict(goals);
     nativeChecked+=consistency.nativeChecked;externalChecked+=consistency.externalChecked;
     if(consistency.conflict)return result("conflicting-goals",{conflict:consistency.conflict});
-    if(!samples.size)return result("not-established",{reason:"No concrete task counterexample",
-      taskGoals:goalPage(baselineGoals,options.offset,options.limit)});
-    discovery=discoverNativeRepairs(head,goals,baselineGoals);
     let screenCandidate,source;
-    async function tryConcrete(operations,attempt){
+    async function tryConcrete(operations,attempt,prepared){
       screenCandidate??=createNativeRepairScreen(head,goals);
       source??=new Map(head.functions.map(f=>[f.name,f]));
       const bodies=new Map();
@@ -699,7 +698,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       if(screen.status==="rejected"){
         screenRejected++;attempt.status="sample-rejected";attempt.sample=screen.sample;return;
       }
-      const program=applyNativeEdits(head,operations);
+      const program=prepared??applyNativeEdits(head,operations);
       verified++;
       const evidence=await assessRepair(program,goals,intendedChanges,previous,"repair");
       nativeChecked+=evidence.nativeChecked;externalChecked+=evidence.externalChecked;
@@ -717,6 +716,39 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       attempt.status=counterexample?"rejected":"not-established";
       if(!counterexample)unresolved++;
     }
+    // The normal screen, contract checks, task proof and collateral
+    // behavior verification apply to every reused candidate. Reserve
+    // part of the existing search budget for novel synthesis if no lead
+    // succeeds. A lookup failure is advisory, not a failed engineering task.
+    if(captured.reuseResearch!==false&&typeof research?.repairCandidates==="function"){
+      const requested=captured.maxReuseCandidates??4;
+      if(!Number.isSafeInteger(requested)||requested<0)throw new Error("Invalid research candidate budget");
+      const limit=Math.min(requested,maxCandidates>1?maxCandidates-1:1);
+      let iterator;
+      try{iterator=research.repairCandidates({program:head,goals:goals.goals,maxSites,limit})[Symbol.iterator]();}
+      catch{knowledge={considered:0,lookupUnavailable:true};}
+      while(iterator&&attempts.length<limit){
+        let item;
+        try{const next=iterator.next();if(next.done)break;item=next.value;}
+        catch{knowledge??={considered:0};knowledge.lookupUnavailable=true;break;}
+        const {operations,...origin}=item;
+        knowledge??={considered:0};knowledge.considered++;
+        const attempt={kind:"research-reuse",experiment:origin.experiment,match:origin.match,
+          sites:operations.map(op=>copy(op.target))};
+        attempts.push(attempt);
+        let candidate;
+        try{candidate=applyNativeEdits(head,operations);}
+        catch{attempt.status="incompatible";continue;}
+        const preview=await tryConcrete(operations,attempt,candidate);
+        if(preview){
+          knowledge.selected=origin;
+          return result("solution",{...(operations.length===1?{operation:operations[0]}:{operations}),preview});
+        }
+      }
+    }
+    if(!samples.size)return result("not-established",{reason:"No concrete task counterexample",
+      taskGoals:goalPage(baselineGoals,options.offset,options.limit)});
+    discovery=discoverNativeRepairs(head,goals,baselineGoals);
     for(const candidate of discovery.candidates()){
       if(attempts.length>=maxCandidates)return result("search-exhausted",
         {reason:"Candidate budget exhausted; the repair space has not been exhausted"},"candidate-budget");

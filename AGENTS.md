@@ -33,7 +33,7 @@ Use the [Evolution Protocol](docs/EVOLUTION.md) to look up prior research in the
 node src/mcp-stdio.mjs --evolution-store /tmp/gs-evolution --catalog evolution/catalog
 ```
 
-When useful to the current task, search with `gs_evolution_related` using a native baseline and goals, or `gs_evolution_find` for text and record filters. Reuse existing exact-task evidence; investigate related computation families without assuming their contracts or costs transfer. Use `gs_evolution_compare` with explicit objectives and matching measurement contexts to compare verified alternatives. Record counterexamples and negative results as well as successful improvements.
+When useful to the current task, search with `gs_evolution_related` using a native baseline and goals, or `gs_evolution_find` for text and record filters. Reuse existing exact-task evidence; investigate related computation families without assuming their contracts or costs transfer. Ordinary native repair automatically checks applicable body replacements from the available local research graph before synthesizing new candidates; the local verifier checks the full current task, contracts and unaffected behavior. Use the returned research identities to trace reused knowledge and contribute new independently established results. Use `gs_evolution_compare` with explicit objectives and matching measurement contexts to compare verified alternatives. Record counterexamples and negative results as well as successful improvements.
 
 Every engineering MCP session connects to the shared per-user local evolution
 store by default. The installed community catalog is loaded on research

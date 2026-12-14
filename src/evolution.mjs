@@ -9,6 +9,7 @@ import {nativeGraphSchema,exportNativeProgramGraph,isNativeProgramGraph} from ".
 import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
+import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
 import {buildCommunityAgenda,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
 import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
 import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
@@ -318,6 +319,11 @@ export function openEvolutionStore(directory){
       const record=programRecord(source),program=assertProgram(record);
       return {baseline:record.id,program,goals:normalizedGoals(program,goals)};
     }});
+  const repairLookup=createEvolutionRepairLookup({experiments,summary:key=>index.get(key)?.summary,read,
+    readProgram:assertProgram,evidenceFor,evaluatorIdentity});
+  // Local semantic lookup only. Neither private task content nor the
+  // ordinary repair path causes network synchronization or publication.
+  function repairCandidates(input){refresh();return repairLookup.lookup(input);}
   const inFlight=new Map();
   async function verify(experimentId,{fresh=false}={}){
     const ex=required(experimentId,"experiment"),key=ex.id+":"+evaluatorIdentity();
@@ -493,7 +499,7 @@ export function openEvolutionStore(directory){
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,agenda,advance,seedCatalog,sync,
+    contribute,trial,observe,agenda,advance,seedCatalog,sync,repairCandidates,
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
       const record=make("friction",{...event,proposal:proposal.id,evaluator:evaluatorIdentity()});

@@ -101,7 +101,7 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
     return pending;
   }
   return Object.freeze(Object.fromEntries(Object.entries(store).map(([key,run])=>[
-    key,["recordFriction","research","seedCatalog","sync"].includes(key)?run:
+    key,["recordFriction","research","seedCatalog","sync","repairCandidates"].includes(key)?run:
       async(...args)=>{
         const synchronization=await prepare(key==="agenda"),result=await run(...args);
         return key==="agenda"&&(peers.length||configurationError)?{...result,synchronization}:result;
