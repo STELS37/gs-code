@@ -392,11 +392,11 @@ function tensorMemoRun(memo,hardware,reuseRows){
   return beginNativeTensorMemoRun(memo,[numericPolicy,h.backend??h.requested,h.buildId??null,caps?.supported??null,reuseRows,
     process.env.GS_CODE_TENSOR_THREADS??null]);
 }
-function tensorMemoBefore(memo,id,node,args,shapes,out,{packed,gather,fusion,native=false}={}){
+function tensorMemoBefore(memo,id,node,args,shapes,out,{packed,gather,fusion,native=false,data}={}){
   if(!memo)return false;
   const products=!fusion&&(node.op==="matmul"||node.op==="matmul_rows")?node.shape[0]*node.shape[1]*shapes[0][1]:0;
   return memo.before(id,node,args,shapes,out,{variant:fusion?["stream",fusion.masked]:[native?"wasm-native":"host",Boolean(packed),Boolean(gather)],
-    cacheable:!fusion,products});
+    cacheable:!fusion,products,values:data});
 }
 function executeTensorKernel(node,data,shapes,out,hardware,packed,gather,rowReuse){
   if(node.op==="matmul"){
@@ -492,7 +492,7 @@ function runNativeTensorRead(source,inputs,{outputs,reuseBuffers=true,fuseAttent
     if(transfer!==undefined)inPlaceReuses++;
     const data=args.map(arg=>values.get(arg)),shapes=args.map(arg=>nodes[arg].shape),
       packedOp=node.op==="matmul"&&direct.has(args[1]),gather=node.op==="gather_columns"&&direct.has(args[0]),
-      hit=tensorMemoBefore(memoRun,id,node,args,shapes,out,{packed:packedOp,gather,fusion});
+      hit=tensorMemoBefore(memoRun,id,node,args,shapes,out,{packed:packedOp,gather,fusion,data});
     if(fusion){
       const scratch=layout?hardware.view(layout.scratch.get(id),shapes[1][0]):undefined;
       matmulScalarProducts+=streamAttention(data,shapes,out,allocate,a=>{liveBytes-=a.byteLength;},fusion.masked,hardware,scratch);
@@ -885,7 +885,9 @@ export function prepareNativeTensorExecution(source,parameters={},options={}){
         memoRun?.after(op.id,out);
       }
       const hooks=memoRun?{before(index){
-        const {op}=steps[index];return Number(tensorMemoBefore(memoRun,op.id,op.node,op.args,op.shapes,op.out,{...op,native:true}));
+        const {op}=steps[index];
+        if(memoRun.valueAnchored)for(let i=0;i<op.args.length;i++)op.data[i]=values[op.args[i]];
+        return Number(tensorMemoBefore(memoRun,op.id,op.node,op.args,op.shapes,op.out,{...op,native:true}));
       },after(index){const {op}=steps[index];memoRun.after(op.id,op.out);}}:undefined;
       if(activeProgram)activeProgram.execute(runStep,addresses,rowReuse,hooks);else for(let i=0;i<steps.length;i++)runStep(i);
       const exported=new Map(),result=Object.fromEntries(plan.outputs.map(({name,node})=>{

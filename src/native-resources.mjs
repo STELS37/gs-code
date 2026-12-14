@@ -100,3 +100,41 @@ export function nativeResourceClient(pool,kind,reclaim,options){
   if(pool===false)return {begin(){},end(){},update(){},run:fn=>fn(),close(){}};
   return (pool??nativeResources).register(kind,reclaim,options);
 }
+
+// Indexed minimum-priority queue for reconstructible storage. Clients
+// choose their own utility units; the queue only implements ordering.
+// Stable tie order avoids retaining a growing history of stale heap keys.
+export function createNativeUtilityQueue(){
+  const heap=[],positions=new Map();let serial=0;
+  const less=(a,b)=>a.priority<b.priority||a.priority===b.priority&&a.order<b.order;
+  function swap(a,b){
+    [heap[a],heap[b]]=[heap[b],heap[a]];
+    positions.set(heap[a].key,a);positions.set(heap[b].key,b);
+  }
+  function repair(i){
+    while(i>0){
+      const p=(i-1)>>1;if(!less(heap[i],heap[p]))break;
+      swap(i,p);i=p;
+    }
+    while(i*2+1<heap.length){
+      let j=i*2+1;if(j+1<heap.length&&less(heap[j+1],heap[j]))j++;
+      if(!less(heap[j],heap[i]))break;
+      swap(i,j);i=j;
+    }
+  }
+  function set(key,priority){
+    if(!Number.isFinite(priority))throw Error("Invalid native utility priority");
+    const i=positions.get(key);
+    if(i===undefined){
+      positions.set(key,heap.length);heap.push({key,priority,order:++serial});repair(heap.length-1);
+    }else{heap[i].priority=priority;heap[i].order=++serial;repair(i);}
+  }
+  function remove(key){
+    const i=positions.get(key);if(i===undefined)return;
+    const entry=heap[i],last=heap.pop();positions.delete(key);
+    if(i<heap.length){heap[i]=last;positions.set(last.key,i);repair(i);}
+    return {key:entry.key,priority:entry.priority};
+  }
+  const peek=()=>heap.length?{key:heap[0].key,priority:heap[0].priority}:undefined;
+  return Object.freeze({set,remove,peek,pop(){return heap.length?remove(heap[0].key):undefined;},get size(){return heap.length;}});
+}

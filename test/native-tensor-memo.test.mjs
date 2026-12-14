@@ -156,5 +156,102 @@ test("tensor MCP explicitly opts in to scoped reuse and retains uncached baselin
     const run=async options=>{const r=await client.callTool({name:"gs_tensor_run",arguments:{bindings,backend:"js",...options}});assert.ok(!r.isError,JSON.stringify(r));return r.structuredContent;};
     const a=await run({reuseComputations:true}),b=await run({reuseComputations:true}),c=await run({baseline:true,reuseComputations:true});
     assert.deepEqual(a.outputs,b.outputs);assert.deepEqual(a.outputs,c.outputs);assert.equal(b.metrics.memo.hits,3);assert.equal(c.metrics.memo,undefined);
+    const adaptive=await run({reuseComputations:"auto"});assert.deepEqual(adaptive.outputs,a.outputs);assert.equal(adaptive.metrics.memo.cache.policy,"adaptive");
   }finally{await client.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test("indexed resource utility queue has bounded identity and exact minimum order",async()=>{
+  const {createNativeUtilityQueue}=await import("../src/native-resources.mjs");
+  const q=createNativeUtilityQueue(),ref=new Map();let seed=31,order=0;
+  const next=()=>seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  for(let i=0;i<3000;i++){
+    const key=next()%97,op=next()%3;
+    if(op===0){const priority=next()%33;q.set(key,priority);ref.set(key,{key,priority,order:++order});}
+    else if(op===1){q.remove(key);ref.delete(key);}
+    else{
+      const low=[...ref.values()].sort((a,b)=>a.priority-b.priority||a.order-b.order)[0];
+      assert.deepEqual(q.pop(),low?{key:low.key,priority:low.priority}:undefined);
+      if(low)ref.delete(low.key);
+    }
+    const low=[...ref.values()].sort((a,b)=>a.priority-b.priority||a.order-b.order)[0];
+    assert.equal(q.size,ref.size);assert.deepEqual(q.peek(),low?{key:low.key,priority:low.priority}:undefined);
+  }
+});
+test("adaptive contractions retain exact operand evidence independent of graph-local identities",async()=>{
+  const {beginNativeTensorMemoRun}=await import("../src/native-tensor-memo.mjs");
+  const pool=createNativeResourcePool({maxBytes:16384}),memo=createNativeTensorMemo({policy:"adaptive",maxBytes:16384,resources:pool});
+  let now=0;
+  const weight=createNativeTensorParameter([4,256],new Float32Array(1024).fill(1));
+  function evaluate(value=[1,2,3,4],offset=0){
+    const r=beginNativeTensorMemoRun(memo,["test-ordered"],{clock:()=>now}),x=Float32Array.from(value),cheap=new Float32Array(4),out=new Float32Array(256);
+    r.bind(offset,[4],x);
+    r.bind(offset+3,[4,256],undefined,weight);
+    assert.equal(r.before(offset+1,{op:"relu",shape:[4]},[offset],[[4]],cheap,{variant:"test",values:[x]}),false);
+    cheap.set(x);now+=100;r.after(offset+1,cheap);
+    if(!r.before(offset+2,{op:"matmul",shape:[1,256]},[offset+1,offset+3],[[1,4],[4,256]],out,{variant:"test",products:1024,values:[cheap,undefined]})){
+      out.fill(value.reduce((a,b)=>a+b,0));now+=300000;r.after(offset+2,out);
+    }
+    assert.ok(out.every(x=>x===value.reduce((a,b)=>a+b,0)));
+    return r.finish();
+  }
+  try{
+    const cold=evaluate(),warm=evaluate([1,2,3,4],20);
+    assert.equal(cold.storedKernels,1);
+    assert.deepEqual(warm.hitOperations,{matmul:1});assert.equal(warm.scalarProductsEliminated,1024);
+    assert.equal(warm.measuredKernelNs,0);
+    assert.equal(memo.describe().operandSnapshots,1);
+    const changed=evaluate([2,2,3,4]);assert.equal(changed.hits,0);
+    assert.equal(evaluate([1,2,3,4],40).hits,1);
+    pool.setBudget(0);assert.equal(memo.describe().estimatedBytes,0);
+    assert.equal(memo.describe().operandSnapshots,0);
+    pool.setBudget(16384);assert.equal(evaluate().hits,0);assert.equal(evaluate().hits,1);
+    assert.equal(memo.clear().estimatedBytes,0);
+  }finally{memo.close();}
+});
+test("adaptive admission preserves valuable results and accounts shared operand evidence",async()=>{
+  const {beginNativeTensorMemoRun}=await import("../src/native-tensor-memo.mjs");
+  const memo=createNativeTensorMemo({policy:"adaptive",maxBytes:6500,maxEntries:64,resources:false});
+  let now=0;const input=new Float32Array(16).fill(1),parameters=new Map();
+  function run(name,length,cost){
+    if(!parameters.has(name))parameters.set(name,createNativeTensorParameter([16,length],new Float32Array(16*length).fill(length/16)));
+    const r=beginNativeTensorMemoRun(memo,["test-ordered"],{clock:()=>now});
+    r.bind(0,[1,16],input);r.bind(1,[16,length],undefined,parameters.get(name));
+    const out=new Float32Array(length);
+    if(!r.before(2,{op:"matmul",shape:[1,length]},[0,1],[[1,16],[16,length]],out,{variant:"test",products:16*length,values:[input,undefined]})){
+      out.fill(length);now+=cost;r.after(2,out);
+    }
+    assert.ok(out.every(x=>x===length));return r.finish();
+  }
+  try{
+    assert.equal(run("expensive-a",256,1e6).storedKernels,1);
+    assert.equal(run("expensive-b",256,1e6).storedKernels,1);
+    const prior=memo.describe();assert.equal(prior.operandSnapshots,1);
+    const candidate=run("low-density",1024,10000);
+    assert.equal(candidate.retentionRejected,1);assert.equal(candidate.storedKernels,0);
+    assert.equal(memo.describe().resultBytes,prior.resultBytes);
+    assert.equal(memo.describe().resultEvictions,prior.resultEvictions);
+    assert.equal(run("expensive-a",256,1e6).hits,1);assert.equal(run("expensive-b",256,1e6).hits,1);
+    assert.equal(run("valuable-large",1024,1e8).storedKernels,1);
+    assert.ok(memo.describe().resultEvictions>prior.resultEvictions);
+    assert.equal(memo.describe().operandSnapshots,1);
+    assert.ok(memo.describe().estimatedBytes<=6500);
+    assert.equal(memo.clear().operandSnapshots,0);
+  }finally{memo.close();}
+});
+test("adaptive retention is bit-exact under real backend execution, mutation and bounded pressure",()=>{
+  const source="input a:f32(8,64);input w:f32(64,128);input b:f32(128);let p=matmul(a,w);output y=relu(add(p,b));",
+    w=createNativeTensorParameter([64,128],data(8192)),a=data(512),b=data(128);
+  for(const backend of backends){
+    const memo=createNativeTensorMemo({policy:"adaptive",maxBytes:24000,maxEntries:32,resources:false}),
+      baseline=prepareNativeTensorExecution(source,{w},{backend}),fast=prepareNativeTensorExecution(source,{w},{backend,memo});
+    try{
+      for(let i=0;i<8;i++){
+        const input=a.slice();input[0]=i%3;
+        const args={a:input,b},r=fast.run(args),ref=baseline.run(args);
+        exact(r.outputs.y.data,ref.outputs.y.data);
+        assert.equal(r.metrics.memo.cache.policy,"adaptive");assert.ok(r.metrics.matmulScalarProducts>=0);
+        assert.ok(memo.describe().estimatedBytes<=24000);assert.ok(memo.describe().entries<=32);
+      }
+    }finally{memo.close();}
+  }
 });

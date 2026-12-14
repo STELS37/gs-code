@@ -166,5 +166,13 @@ test("CLI and independent MCP client generate and manage a resident imported mod
     await request({op:"step",context:fork.context,tokens:[260]});
     assert.equal((await request({op:"describe",context:ctx.context})).state.length,tokens.length);
     assert.equal((await request({op:"release",context:fork.context})).released,true);
+    const adaptive=await request({op:"open"});
+    const plannedMemo=await request({op:"plan",context:adaptive.context,tokens:tokens.length,backend:"js",reuseComputations:"auto"});
+    assert.ok(plannedMemo.selected.bytes.memoReservationBytes>0);
+    const adaptiveStep=await request({op:"step",context:adaptive.context,tokens,backend:"js",includeLogits:true,reuseComputations:"auto"});
+    assert.deepEqual(adaptiveStep.logits,step.logits);
+    assert.equal(adaptiveStep.metrics.memo.cache.policy,"adaptive");
+    assert.equal((await request({op:"computation-cache",policy:"adaptive",clear:true})).estimatedBytes,0);
+    await request({op:"release",context:adaptive.context});
   }finally{await client.close();}
 });

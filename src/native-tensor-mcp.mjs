@@ -16,15 +16,16 @@ const packed=z.strictObject({schema:z.literal("gs-code/native-packed-weights-v1"
 const bindings=z.record(z.string(),z.union([dense,packed]));
 const budget=z.strictObject({maxAbsoluteError:z.number().nonnegative().optional(),rmse:z.number().nonnegative().optional(),relativeL2Error:z.number().nonnegative().optional(),changed:z.number().int().nonnegative().optional(),signedZeroChanges:z.number().int().nonnegative().optional()});
 export function createNativeTensorMcpServer(input,{research}={}){
-  const model=compileNativeTensor(input),memo=createNativeTensorMemo();
+  const model=compileNativeTensor(input),memo=createNativeTensorMemo(),adaptiveMemo=createNativeTensorMemo({policy:"adaptive"});
+  const selectMemo=value=>value==="auto"?adaptiveMemo:value?memo:undefined;
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-tensor",version,mode:"tensor",
     instructions:"Inspect native f32 tensor shapes, shared semantic DAG and execution plans. Run the reference or optimized CPU schedule; compare concrete outputs and live logical buffer costs. No GPU or hardware energy measurement is implied."});
   register("gs_tensor_describe","Inspect canonical tensor identity, shapes and selected schedule.",{baseline:z.boolean().optional(),includeGraph:z.boolean().optional()},({baseline,includeGraph})=>describeNativeTensor(model,{optimize:!baseline,includeGraph}));
-  register("gs_tensor_run","Evaluate the typed tensor graph with an optional hardware backend.",{bindings,baseline:z.boolean().optional(),outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional(),reuseRows:z.boolean().optional(),reuseComputations:z.boolean().optional()},({bindings,baseline,outputs,backend,reuseRows,reuseComputations})=>{
+  register("gs_tensor_run","Evaluate the typed tensor graph with an optional hardware backend.",{bindings,baseline:z.boolean().optional(),outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional(),reuseRows:z.boolean().optional(),reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()},({bindings,baseline,outputs,backend,reuseRows,reuseComputations})=>{
     if(baseline&&backend!==undefined&&backend!=="js")throw new Error("Baseline requires JS reference backend");
-    return serializeNativeTensorResult(runNativeTensor(model,bindings,{reuseBuffers:!baseline,outputs,backend:baseline?"js":backend,reuseRows:baseline?false:reuseRows,memo:!baseline&&reuseComputations?memo:undefined}));
+    return serializeNativeTensorResult(runNativeTensor(model,bindings,{reuseBuffers:!baseline,outputs,backend:baseline?"js":backend,reuseRows:baseline?false:reuseRows,memo:baseline?undefined:selectMemo(reuseComputations)}));
   });
-  register("gs_tensor_compare","Compare reference JS and optimized hardware execution including logical working memory.",{bindings,outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional(),reuseRows:z.boolean().optional(),reuseComputations:z.boolean().optional()},({bindings,outputs,backend,reuseRows,reuseComputations})=>compareNativeTensor(model,bindings,{outputs,backend,reuseRows,memo:reuseComputations?memo:undefined}));
+  register("gs_tensor_compare","Compare reference JS and optimized hardware execution including logical working memory.",{bindings,outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional(),reuseRows:z.boolean().optional(),reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()},({bindings,outputs,backend,reuseRows,reuseComputations})=>compareNativeTensor(model,bindings,{outputs,backend,reuseRows,memo:selectMemo(reuseComputations)}));
   register("gs_tensor_pack","Explicitly convert a rank-two input into compact weights with measured error.",{binding:z.string(),weights:dense,format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),budget:budget.optional()},({binding,weights,...options})=>{
     const input=model.inputs.find(i=>i.name===binding);
     if(!input)throw new Error("Unknown weight input "+binding);
@@ -36,7 +37,7 @@ export function createNativeTensorMcpServer(input,{research}={}){
     return {...report,...(packed?{packed:exportNativeTensorWeights(packed)}:{})};
   });
   registerNativeTensorKVTools(register,{scope:model.semanticHash});
-  registerNativeTensorDecoderTools(register,{bindings,dense,memo});
+  registerNativeTensorDecoderTools(register,{bindings,dense,selectMemo});
   if(research)registerEvolutionTools(register,research);
   return finish({research});
 }
