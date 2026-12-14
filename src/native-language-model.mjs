@@ -7,6 +7,7 @@ import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {tensorBackendCapabilities} from "./native-tensor-backend.mjs";
 import {planNativeLanguageWorkingSet} from "./native-language-budget.mjs";
+import {nativeResources} from "./native-resources.mjs";
 import {describeNativeTensorMemo,summarizeNativeTensorMemo} from "./native-tensor-memo.mjs";
 const schema="gs-code/native-language-model-v1",models=new WeakMap(),sessions=new WeakMap();
 const fail=m=>{throw new Error("GS language model: "+m);};
@@ -112,7 +113,7 @@ export function planNativeLanguageModelStep(model,{tokens,contextLength=0,backen
   const requests=execution!==undefined?[{backend:execution==="prepared-resident"&&backend==="auto"?"wasm-simd":backend,execution}]:
     backend==="auto"?[{backend:caps.supported.some(b=>b.startsWith("cpu-"))?"auto":"js",execution:"prepared"},...(caps.portable.available?[{backend:"wasm-simd",execution:"prepared-resident"}]:[])]:
     backend==="wasm-simd"?[{backend,execution:"prepared"},{backend,execution:"prepared-resident"}]:[{backend,execution:"prepared"}];
-  const memoBytes=memo===undefined?0:describeNativeTensorMemo(memo).maxBytes;
+  const memoBytes=memo===undefined?0:describeNativeTensorMemo(memo).maxBytes,disposableResources=nativeResources.stats();
   const primary=describeNativeLanguageModelParameterStorage(model),existingResidency=p.wasmResidency?.describe(),candidates=[],unavailable=[];
   for(const request of requests){
     const resident=request.execution==="prepared-resident";
@@ -124,7 +125,7 @@ export function planNativeLanguageModelStep(model,{tokens,contextLength=0,backen
       const embedding=planNativeTensorPreparedExecution(embeddingSource(p,tokens),{table:p.table},{backend:resident?"wasm-simd":"js",...(resident?{predictResidency:true}:{})});
       const head=planNativeTensorPreparedExecution(headSource(model,p,rows),{norm:p.norm,eps:p.epsilon,head:p.head},options);
       const layers=planNativeTensorDecoderExecution(p.decoder,tokens,options);
-      candidates.push(planNativeLanguageWorkingSet({config:c,layerCount:model.layerCount,contextLength,tokens,existingKVBytes,primary,existingResidency,placement,embedding,head,layers,...request,logits,memoryBudgetBytes,memoBytes}));
+      candidates.push(planNativeLanguageWorkingSet({config:c,layerCount:model.layerCount,contextLength,tokens,existingKVBytes,primary,existingResidency,placement,embedding,head,layers,...request,logits,memoryBudgetBytes,memoBytes,disposableResources}));
     }catch(error){
       if(requests.length===1)throw error;
       unavailable.push({...request,reason:error.message});
@@ -135,7 +136,7 @@ export function planNativeLanguageModelStep(model,{tokens,contextLength=0,backen
   const selected=candidates.find(c=>c.fits)??null;
   return {schema:"gs-code/native-language-step-plan-v1",modelIdentity:model.identity,contextLength,tokens,selected,candidates,unavailable,
     ...(memoryBudgetBytes===undefined?{}:{memoryBudgetBytes}),
-    scope:"Selected step live tensor payloads, planned graph reservations, current parameter regions, supplied KV pages and optional memo reservation; excludes unselected cached arenas, external arrays, allocator/JS/native overhead and other process allocations. Not a process RSS limit."};
+    scope:"Selected step live tensor payloads, planned graph reservations, current parameter regions, supplied KV pages, optional memo reservation and other pinned disposable resources. Retained disposable caches share a scoped pressure target. Excludes external arrays, allocator/JS/native overhead, unrelated authoritative state and other process allocations. Not a hard process RSS limit."};
 }
 function planSession(s,options={}){
   const current=s.decoder.describe();
@@ -154,6 +155,7 @@ function step(s,tokens,{expectedRevision,backend="auto",attentionBackend,logits=
   if(!["last","all"].includes(logits))fail("invalid logits demand");
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
   if(s.decoder.describe().length+n>c.maxSequenceLength)fail("sequence capacity exceeded");
+  const perform=()=>{
   let wasmResidency,parameterUploadBytes=0,parameterPlacement;
   if(execution==="prepared-resident"){
     if(backend==="auto")backend="wasm-simd";
@@ -179,6 +181,16 @@ function step(s,tokens,{expectedRevision,backend="auto",attentionBackend,logits=
       parameterCopyBytes:hidden.metrics.parameterCopyBytes+(embedding.metrics.residentParameters?.parameterCopyBytes??0)+(output.metrics.residentParameters?.parameterCopyBytes??0),
       embedding:embedding.metrics,decoder:hidden.metrics,head:output.metrics,parameterBytes:model.parameterBytes,
       ...(memo===undefined?{}:{memo:summarizeNativeTensorMemo(memo,[embedding.metrics.memo,hidden.metrics.memo,output.metrics.memo])})}};
+  };
+  if(!memoryPlan)return perform();
+  const before=nativeResources.stats();
+  const result=nativeResources.withBudget(memoryPlan.resources.cacheBudgetBytes,perform);
+  const after=nativeResources.stats();
+  result.metrics.resourcePressure={cacheBudgetBytes:memoryPlan.resources.cacheBudgetBytes,beforeBytes:before.estimatedBytes,
+    afterBytes:after.estimatedBytes,reclaimedBytes:after.reclaimedBytes-before.reclaimedBytes,
+    reclaims:after.reclaims-before.reclaims,pinnedBytes:after.pinnedBytes,
+    remainingPressureBytes:Math.max(0,after.estimatedBytes-memoryPlan.resources.cacheBudgetBytes)};
+  return result;
 }
 export function serializeNativeLanguageModelStep(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}
 export function greedyNativeLanguageToken(logits){

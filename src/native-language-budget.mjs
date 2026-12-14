@@ -16,7 +16,7 @@ export function nativeDecoderKVWorkingSet(config,layerCount,contextLength,tokens
     maxAdditionalBytes:bytes(addedPages*pageBytes),tailCopyBytes:contextLength%config.pageTokens?pageBytes:0};
 }
 export function planNativeLanguageWorkingSet({config,layerCount,contextLength,tokens,existingKVBytes,primary,existingResidency,placement,
-    embedding,head,layers,backend,execution,logits,memoryBudgetBytes,memoBytes=0}){
+    embedding,head,layers,backend,execution,logits,memoryBudgetBytes,memoBytes=0,disposableResources}){
   const plans=[embedding,head,...layers.flatMap(l=>[l.projection,l.feedForward])];
   const unique=new Map(plans.map(p=>[p.layoutKey,p]));
   const separateArenaBytes=sum([...unique.values()].filter(p=>!p.residentWasm).map(p=>p.reservedArenaBytes));
@@ -57,11 +57,19 @@ export function planNativeLanguageWorkingSet({config,layerCount,contextLength,to
   const transientBytes=sum([positionBytes,tokenBytes,embedding.outputBytes,hiddenBytes,Math.max(layerBytes,head.outputBytes),bytes(tokens*4)]);
   const executionPeakBytes=sum([parameterAndRegionBytes,separateArenaBytes,peakKVBytes,transientBytes,memoBytes]);
   const placementPeakBytes=sum([coldPlacementPeakBytes,existing,memoBytes]);
-  const peakBytes=Math.max(executionPeakBytes,placementPeakBytes);
+  const pinnedBytes=bytes(disposableResources?.pinnedBytes??0);
+  const peakBytes=sum([Math.max(executionPeakBytes,placementPeakBytes),pinnedBytes]);
+  const fixedPeakBytes=Math.max(executionPeakBytes-separateArenaBytes-memoBytes,placementPeakBytes-memoBytes);
+  const cacheBudgetBytes=memoryBudgetBytes===undefined?disposableResources?.maxBytes:
+    Math.min(disposableResources?.maxBytes??memoryBudgetBytes,Math.max(0,memoryBudgetBytes-fixedPeakBytes));
+  const resourcePressure=disposableResources?{retainedBytes:disposableResources.estimatedBytes,pinnedBytes,
+    configuredCacheBudgetBytes:disposableResources.configuredMaxBytes??disposableResources.maxBytes,
+    cacheBudgetBytes,reclaimTargetBytes:Math.max(0,disposableResources.estimatedBytes-cacheBudgetBytes),
+    fixedPeakBytes}:undefined;
   return {backend,execution,logits,tokens,contextLength,resultLength:contextLength+tokens,peakBytes,
     fits:memoryBudgetBytes===undefined||peakBytes<=memoryBudgetBytes,
     ...(memoryBudgetBytes===undefined?{}:{memoryBudgetBytes,headroomBytes:memoryBudgetBytes-peakBytes}),
-    placement,bytes:{currentPrimaryBytes,parameterAndRegionBytes,coldPlacementPeakBytes,separateArenaBytes,residentScratchBytes,regionGrowthBytes,
+    placement,...(resourcePressure?{resources:resourcePressure}:{}),bytes:{currentPrimaryBytes,parameterAndRegionBytes,coldPlacementPeakBytes,separateArenaBytes,residentScratchBytes,regionGrowthBytes,
       existingKVBytes:existing,additionalKVBytes:kv.maxAdditionalBytes,peakKVBytes,transientBytes,executionPeakBytes,placementPeakBytes,...(memoBytes?{memoReservationBytes:memoBytes}:{})},
     kv,layouts:[...unique.values()],parameterCopyBytesPerStep:sum(plans.map(p=>p.parameterCopyBytes))};
 }

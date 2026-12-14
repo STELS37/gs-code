@@ -9,6 +9,8 @@ function capacity(n){
 export function createNativeResourcePool({maxBytes=defaultBudget}={}){
   maxBytes=capacity(maxBytes);
   const clients=new Map();
+  let scopedBudget=Infinity;
+  const effectiveBudget=()=>Math.min(maxBytes,scopedBudget);
   let serial=0,clock=0,used=0,trimming=false,reclaims=0,reclaimedBytes=0,errors=0;
   function remove(id){
     const entry=clients.get(id);
@@ -23,7 +25,7 @@ export function createNativeResourcePool({maxBytes=defaultBudget}={}){
     for(const [id,entry] of clients)if(!entry.ref.deref())remove(id);
   }
   function trim(){
-    if(trimming||used<=maxBytes)return;
+    if(trimming||used<=effectiveBudget())return;
     trimming=true;
     try{
       sweep();
@@ -33,11 +35,11 @@ export function createNativeResourcePool({maxBytes=defaultBudget}={}){
       const candidates=[...clients.values()].filter(c=>!c.pins&&c.bytes)
         .sort((a,b)=>a.priority-b.priority||a.last-b.last);
       for(const entry of candidates){
-        if(used<=maxBytes)break;
+        if(used<=effectiveBudget())break;
         if(entry.pins||!clients.has(entry.id))continue;
         const client=entry.ref.deref();
         if(!client){remove(entry.id);continue;}
-        const before=entry.bytes,target=Math.max(0,before-(used-maxBytes));
+        const before=entry.bytes,target=Math.max(0,before-(used-effectiveBudget()));
         try{
           const retained=client.reclaim(target);
           if(!Number.isSafeInteger(retained)||retained<0||retained>before)
@@ -88,10 +90,19 @@ export function createNativeResourcePool({maxBytes=defaultBudget}={}){
       kind.clients++;kind.estimatedBytes+=entry.bytes;
       if(entry.pins){kind.pinnedBytes+=entry.bytes;pinnedBytes+=entry.bytes;}
     }
-    return {maxBytes,estimatedBytes:used,pinnedBytes,overBudgetBytes:Math.max(0,used-maxBytes),
+    return {maxBytes:effectiveBudget(),...(scopedBudget<maxBytes?{configuredMaxBytes:maxBytes}:{}),estimatedBytes:used,pinnedBytes,overBudgetBytes:Math.max(0,used-effectiveBudget()),
       clients:clients.size,reclaims,reclaimedBytes,reclaimErrors:errors,kinds};
   }
-  return Object.freeze({register,stats,trim,setBudget(bytes){maxBytes=capacity(bytes);trim();return stats();}});
+  // A synchronous workload may temporarily reduce the disposable-cache
+  // allowance without changing the persistent pool configuration.
+  function withBudget(bytes,fn){
+    bytes=capacity(bytes);
+    if(typeof fn!=="function")throw Error("Invalid native resource operation");
+    const previous=scopedBudget;
+    scopedBudget=Math.min(previous,bytes);
+    try{trim();return fn();}finally{scopedBudget=previous;trim();}
+  }
+  return Object.freeze({register,stats,trim,withBudget,setBudget(bytes){maxBytes=capacity(bytes);trim();return stats();}});
 }
 // All ordinary sessions in one process share this default pool. A caller
 // can supply an isolated pool for a workload or disable shared accounting.

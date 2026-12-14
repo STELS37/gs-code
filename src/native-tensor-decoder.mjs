@@ -102,8 +102,7 @@ function preparedLayers(model,graphs,backend,compileWasm,wasmResidency){
     return {pre:prepareNativeTensorExecution(graphs.pre,b.pre,{backend,compileWasm,wasmResidency}),post:prepareNativeTensorExecution(graphs.post,b.post,{backend,compileWasm,wasmResidency})};
   });
   const executions=layers.flatMap(l=>[l.pre,l.post]);
-  const result=wasmResidency?{layers,get storage(){return describeNativeTensorPreparedExecutions(executions);}}:
-    {layers,storage:describeNativeTensorPreparedExecutions(executions)};
+  const result={layers,get storage(){return describeNativeTensorPreparedExecutions(executions);}};
   cache.set(key,result);return result;
 }
 export function nativeTensorDecoderNormalizationParameter(model){return getModel(model).epsilon;}

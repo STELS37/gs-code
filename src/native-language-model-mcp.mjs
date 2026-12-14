@@ -8,6 +8,7 @@ import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
 import {tensorBackendNames} from "./native-tensor-backend.mjs";
 import {createNativeTensorMemo} from "./native-tensor-memo.mjs";
+import {nativeResources} from "./native-resources.mjs";
 import {createNativeLanguageModelSession,describeNativeLanguageModelSessions,describeNativeLanguageModelParameterStorage,planNativeLanguageModelStep,greedyNativeLanguageToken,serializeNativeLanguageModelStep,createNativeLanguagePrefixCache,describeNativeLanguagePrefixStorage} from "./native-language-model.mjs";
 import {importLlama2cCheckpoint,loadLlama2cTokenizer,generateLlama2cText} from "./native-llama2c.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
@@ -40,7 +41,7 @@ export function createNativeLanguageModelMcpServer({model,tokenizer,source},{res
     if(op==="describe"){
       if(context!==undefined)return {context,state:lookup(context).describe()};
       return {model,source,tokenizer:{schema:tokenizer.schema,identity:tokenizer.identity,vocabSize:tokenizer.vocabSize},
-        contexts:[...contexts.keys()],parameterStorage:describeNativeLanguageModelParameterStorage(model),sharing:describeNativeLanguageModelSessions([...contexts.values()]),prefixCache:prefixCache.describe(),computationCache:memo.describe(),adaptiveComputationCache:adaptiveMemo.describe()};
+        contexts:[...contexts.keys()],parameterStorage:describeNativeLanguageModelParameterStorage(model),sharing:describeNativeLanguageModelSessions([...contexts.values()]),prefixCache:prefixCache.describe(),computationCache:memo.describe(),adaptiveComputationCache:adaptiveMemo.describe(),resources:nativeResources.stats()};
     }
     if(op==="tokenize"){const {text,...options}=args;return {tokens:tokenizer.encode(text,options)};}
     if(op==="detokenize"){const {tokens,...options}=args;return {text:tokenizer.decode(tokens,options)};}
