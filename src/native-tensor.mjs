@@ -10,6 +10,7 @@ import {hashObject} from "./snapshot.mjs";
 import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend} from "./native-tensor-backend.mjs";
 import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
 import {compileNativeTensorWasmProgram} from "./native-tensor-wasm-program.mjs";
+import {executeTensorRowReuse} from "./native-tensor-row-reuse.mjs";
 import {createStorageArena,verifyStorageLifetimes} from "./native-storage-lifetime.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights,packedNativeTensorMatmul,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
 import {decodeTensorNumber as decodeNumber,encodeTensorNumber as encodeNumber,softmaxTensorRow as softmaxRow,orderedTensorScores,accumulateTensorWeightedRows} from "./native-tensor-numeric.mjs";
@@ -383,9 +384,15 @@ function kernel(node,args,argShapes,out,hardware){
   }else fail("unsupported kernel "+op);
 }
 // One operation dispatch shared by dynamic and prepared schedules.
-function executeTensorKernel(node,data,shapes,out,hardware,packed,gather){
-  if(packed)packedNativeTensorMatmul(data[1],data[0],out,node.shape[0],shapes[0][1],node.shape[1],hardware);
-  else if(gather){
+function executeTensorKernel(node,data,shapes,out,hardware,packed,gather,rowReuse){
+  if(node.op==="matmul"){
+    const [m,k]=shapes[0],n=node.shape[1];
+    executeTensorRowReuse(data[0],out,m,k,n,(a,dest,rows)=>{
+      if(packed)packedNativeTensorMatmul(data[1],a,dest,rows,k,n,hardware);
+      else if(rows===m)kernel(node,data,shapes,dest,hardware);
+      else kernel({...node,shape:[rows,n]},[a,data[1]],[[rows,k],shapes[1]],dest,hardware);
+    },rowReuse);
+  }else if(gather){
     const [table,indices]=data,width=node.shape[1];
     for(let i=0;i<indices.length;i++)readNativeTensorGGMLColumn(table,indices[i],out.subarray(i*width,(i+1)*width));
   }else kernel(node,data,shapes,out,hardware);
@@ -396,7 +403,8 @@ function executeTensorKernel(node,data,shapes,out,hardware,packed,gather){
 export function runNativeTensor(source,inputs,options){
   return withParameterRead(()=>runNativeTensorRead(source,inputs,options));
 }
-function runNativeTensorRead(source,inputs,{outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto",directPackedWeights=reuseBuffers,outputFormat="json"}={}){
+function runNativeTensorRead(source,inputs,{outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto",directPackedWeights=reuseBuffers,outputFormat="json",reuseRows=reuseBuffers}={}){
+  if(typeof reuseRows!=="boolean")fail("invalid exact row reuse option");
   const model=compileNativeTensor(source),{nodes}=model.graph;
   if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))fail("expected named inputs");
   if(!["json","f32"].includes(outputFormat))fail("invalid tensor output format");
@@ -444,7 +452,7 @@ function runNativeTensorRead(source,inputs,{outputs,reuseBuffers=true,fuseAttent
   // into that arena. Host backends borrow their immutable buffers directly.
   if(!layout&&resident.size)plan=choosePlan(model,requested,reuseBuffers,fuseAttention,packedPlan,new Set(resident.keys()));
   const direct=plan.directPacked??new Set(),readOnly=plan.readOnly??new Set();
-  const values=new Map(),uses=plan.uses.slice(),operations={};
+  const values=new Map(),uses=plan.uses.slice(),operations={},rowReuse=reuseRows?{}:undefined;
   const buffer=(id,clear=false)=>layout?hardware.view(layout.offsets.get(id),product(nodes[id].shape),clear):new Float32Array(product(nodes[id].shape));
   let allocatedBytes=0,liveBytes=0,peakLiveBytes=0,inPlaceReuses=0,kernelCalls=0,matmulScalarProducts=0,fusedAttention=0,packedMatmulCalls=0,parameterCopyBytes=0,parameterOutputCopyBytes=0;
   const allocate=value=>{
@@ -474,7 +482,7 @@ function runNativeTensorRead(source,inputs,{outputs,reuseBuffers=true,fuseAttent
       fusedAttention++;operations.stream_attention=(operations.stream_attention??0)+1;
     }else{
       const packedOp=node.op==="matmul"&&direct.has(args[1]);
-      executeTensorKernel(node,data,shapes,out,hardware,packedOp,node.op==="gather_columns"&&direct.has(args[0]));
+      executeTensorKernel(node,data,shapes,out,hardware,packedOp,node.op==="gather_columns"&&direct.has(args[0]),rowReuse);
       if(packedOp)packedMatmulCalls++;
       operations[node.op]=(operations[node.op]??0)+1;
       if(node.op==="matmul"||node.op==="matmul_rows")matmulScalarProducts+=node.shape[0]*node.shape[1]*nodes[args[0]].shape[1];
@@ -501,7 +509,8 @@ function runNativeTensorRead(source,inputs,{outputs,reuseBuffers=true,fuseAttent
   }));
   const residentBytes=[...new Set(resident.values())].reduce((sum,p)=>sum+p.storageBytes,0);
   return {schema:"gs-code/native-tensor-execution-v1",semanticHash:model.semanticHash,outputs:result,
-    metrics:{reachableNodes:plan.order.length,kernelCalls,operations,matmulScalarProducts,allocatedBytes,peakLiveBytes,inPlaceReuses,fusedAttention,
+    metrics:{reachableNodes:plan.order.length,kernelCalls,operations,matmulScalarProducts:matmulScalarProducts-(rowReuse?.scalarProductsEliminated??0),
+      ...(rowReuse?.kernels?{rowReuse}:{}),allocatedBytes,peakLiveBytes,inPlaceReuses,fusedAttention,
       estimated:plan.cost,hardware:hardware.report(),...(resident.size?{residentParameters:{storageBytes:residentBytes,borrowedInputs:readOnly.size,copiedInputs:resident.size-readOnly.size,parameterCopyBytes,parameterOutputCopyBytes,workingSetBytes:residentBytes+peakLiveBytes+packedWeightBytes}}:{}),...(packed.size?{packedWeights:{storageBytes:packedWeightBytes,denseEquivalentBytes:denseEquivalentWeightBytes,directInputs:direct.size,materializedInputs:packed.size-direct.size,matmulCalls:packedMatmulCalls,peakWorkingSetBytes:peakLiveBytes+packedWeightBytes,identities:[...uniqueWeights].map(w=>w.identity)}}:{}),accounting:"owned f32 tensor buffers only; excludes host heap, input/output JSON and allocator/GC overhead"}};
 }
 
@@ -707,8 +716,9 @@ function preparedWorkspace(model,plan,effective,reuseBuffers,region){
 }
 export function prepareNativeTensorExecution(source,parameters={},{
   outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto",
-  directPackedWeights=reuseBuffers,outputFormat="f32",compileWasm=true,wasmResidency
+  directPackedWeights=reuseBuffers,outputFormat="f32",compileWasm=true,wasmResidency,reuseRows=reuseBuffers
 }={}){
+  if(typeof reuseRows!=="boolean")fail("invalid exact row reuse option");
   const model=compileNativeTensor(source),{nodes}=model.graph;
   if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))fail("expected named parameters");
   if(!["json","f32"].includes(outputFormat))fail("invalid tensor output format");
@@ -788,6 +798,7 @@ export function prepareNativeTensorExecution(source,parameters={},{
       }
       for(const name of Object.keys(inputs))if(!dynamic.has(name))fail("unknown or fixed input "+name);
       let parameterCopyBytes=0,parameterOutputCopyBytes=0,outputCopyBytes=0,products=work.matmulScalarProducts;
+      const rowReuse=reuseRows?{}:undefined;
       const hardware=work.persistentHardware??createTensorBackend(effective);
       hardware.resetMetrics?.();
       // Input lifetimes begin at their actual graph instruction, not at run
@@ -811,9 +822,9 @@ export function prepareNativeTensorExecution(source,parameters={},{
         const {node,data,shapes,out,fusion}=op;
         if(op.clear)out.fill(0);
         if(fusion)products+=streamAttention(data,shapes,out,a=>a,()=>{},fusion.masked,hardware,op.scratch);
-        else executeTensorKernel(node,data,shapes,out,hardware,op.packed,op.gather);
+        else executeTensorKernel(node,data,shapes,out,hardware,op.packed,op.gather,rowReuse);
       }
-      if(program)program.execute(runStep,addresses);else for(let i=0;i<steps.length;i++)runStep(i);
+      if(program)program.execute(runStep,addresses,rowReuse);else for(let i=0;i<steps.length;i++)runStep(i);
       const exported=new Map(),result=Object.fromEntries(plan.outputs.map(({name,node})=>{
         if(!exported.has(node)){
           const value=values[node],data=outputFormat==="json"?Array.from(value,encodeNumber):value.slice();
@@ -824,7 +835,8 @@ export function prepareNativeTensorExecution(source,parameters={},{
       }));
       executions++;
       return {schema:"gs-code/native-tensor-execution-v1",semanticHash:model.semanticHash,outputs:result,
-        metrics:{reachableNodes:plan.order.length,kernelCalls:instructions.length,operations:work.operations,matmulScalarProducts:products,
+        metrics:{reachableNodes:plan.order.length,kernelCalls:instructions.length,operations:work.operations,matmulScalarProducts:products-(rowReuse?.scalarProductsEliminated??0),
+          ...(rowReuse?.kernels?{rowReuse}:{}),
           allocatedBytes:plan.cost.allocatedBytes,peakLiveBytes:plan.cost.peakLiveBytes,inPlaceReuses:work.inPlaceReuses,fusedAttention:work.fusedAttention,
           estimated:{...plan.cost},hardware:{...hardware.report(),requested:backend},prepared:{arenaBytes:work.scratchBytes,reservedArenaBytes:workReservedBytes(work),layoutHash:work.layoutEvidence.layoutHash,outputCopyBytes,executions,...(region?{residency:residencyReport(region)}:{}),...(program?{wasmProgram:program.metrics}:{})},
           ...(resident.size?{residentParameters:{storageBytes:residentBytes,borrowedInputs:readOnly.size,copiedInputs:resident.size-readOnly.size,parameterCopyBytes,parameterOutputCopyBytes,workingSetBytes:residentBytes+plan.cost.peakLiveBytes+packedWeightBytes}}:{}),
@@ -856,10 +868,10 @@ export function describeNativeTensorPreparedExecutions(executions){
 }
 
 // Compare concrete execution, not a universal floating-point proof.
-export function compareNativeTensor(source,inputs,{outputs,fuseAttention="auto",backend="auto"}={}){
+export function compareNativeTensor(source,inputs,{outputs,fuseAttention="auto",backend="auto",reuseRows=true}={}){
   const model=compileNativeTensor(source);
   const baseline=runNativeTensor(model,inputs,{outputs,reuseBuffers:false,fuseAttention:false,backend:"js",directPackedWeights:false});
-  const candidate=runNativeTensor(model,inputs,{outputs,fuseAttention,backend});
+  const candidate=runNativeTensor(model,inputs,{outputs,fuseAttention,backend,reuseRows});
   let elements=0,mismatches=0,firstMismatch;
   for(const [name,value] of Object.entries(baseline.outputs)){
     const other=candidate.outputs[name].data;

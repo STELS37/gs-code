@@ -4,6 +4,7 @@
 // unchanged, with separate f32 mul/add and no relaxed SIMD or FMA.
 import {createHash} from "node:crypto";
 import {createStorageArena} from "./native-storage-lifetime.mjs";
+import {executeTensorRowReuse,tensorRowReuseEligible} from "./native-tensor-row-reuse.mjs";
 const page=65536;
 const uleb=n=>{
   if(!Number.isSafeInteger(n)||n<0)throw new Error("Invalid unsigned WASM integer");
@@ -138,19 +139,30 @@ export function createNativeTensorSimdArena(bytes,{memory:sharedMemory}={}){
   // Bind a complete generated schedule to the same private memory and
   // native SIMD exports. Host callbacks are scoped to the active invocation.
   function bindProgram(program){
-    let active;
-    const {run}=new WebAssembly.Instance(program.module,{gs:{memory,matmul:execute,scores:executeScores,
+    let active,rowReuse;
+    // Compiled schedules enter the same exact row quotient as the
+    // dynamic/prepared host path. Keep actual SIMD work accounting.
+    const dispatchMatmul=(a,b,out,m,k,n)=>{
+      m=m>>>0;k=k>>>0;n=n>>>0;
+      if(rowReuse&&tensorRowReuseEligible(m,k,n)){
+        const av=view(a>>>0,m*k),bv=view(b>>>0,k*n),cv=view(out>>>0,m*n);
+        executeTensorRowReuse(av,cv,m,k,n,(rows,dest,count)=>matmul(rows,bv,dest,count,k,n),rowReuse);
+      }else{
+        execute(a,b,out,m,k,n);
+        calls++;vectorProducts+=m*k*(n-n%4);scalarProducts+=m*k*(n%4);
+      }
+    };
+    const {run}=new WebAssembly.Instance(program.module,{gs:{memory,matmul:dispatchMatmul,scores:executeScores,
       host:index=>active(index),exp:Math.exp}}).exports;
     const m=program.metrics;
-    return (host,addresses=[])=>{
+    return (host,addresses=[],reuse)=>{
       if(active)throw Error("GS reentrant WASM program");
       if(addresses.length!==(m.residentInputs??0))throw Error("GS invalid WASM resident arguments");
-      active=host;
+      active=host;rowReuse=reuse;
       try{
         run(...addresses);
-        calls+=m.matmulCalls;vectorProducts+=m.vectorProducts;scalarProducts+=m.scalarProducts;
         scoreCalls+=m.scoreCalls;scoreVectorProducts+=m.scoreVectorProducts;scoreScalarProducts+=m.scoreScalarProducts;
-      }finally{active=undefined;}
+      }finally{active=undefined;rowReuse=undefined;}
     };
   }
   return {view,matmul,scores,bindProgram,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:memory.buffer.byteLength,

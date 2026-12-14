@@ -293,6 +293,16 @@ node scripts/benchmark-native-tensor-row-reuse.mjs 5
 node scripts/benchmark-native-tensor-row-reuse.mjs 5 /path/to/Qwen3-0.6B-Q8_0.gguf
 ```
 
+### Exact tensor row reuse
+
+Identical binary32 rows in a matrix multiplication can share the result of one original kernel execution. The compiler/runtime verifies every reused row word-for-word, preserves the reduction order and existing weight representation, and copies the resulting bits. This optimization works with dense and existing compact weights in dynamic, prepared and compiled WASM execution. No extra quantization is performed. Use `--no-row-reuse` (or `reuseRows:false` through the existing tensor API) to isolate the optimization in an A/B comparison.
+
+```sh
+node scripts/benchmark-native-tensor-row-reuse.mjs 5
+# Optional existing Qwen3-0.6B-Q8_0 checkpoint for a trained projection
+node scripts/benchmark-native-tensor-row-reuse.mjs 5 /path/to/Qwen3-0.6B-Q8_0.gguf
+```
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh

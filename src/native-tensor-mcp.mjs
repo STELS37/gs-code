@@ -20,11 +20,11 @@ export function createNativeTensorMcpServer(input,{research}={}){
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-tensor",version,mode:"tensor",
     instructions:"Inspect native f32 tensor shapes, shared semantic DAG and execution plans. Run the reference or optimized CPU schedule; compare concrete outputs and live logical buffer costs. No GPU or hardware energy measurement is implied."});
   register("gs_tensor_describe","Inspect canonical tensor identity, shapes and selected schedule.",{baseline:z.boolean().optional(),includeGraph:z.boolean().optional()},({baseline,includeGraph})=>describeNativeTensor(model,{optimize:!baseline,includeGraph}));
-  register("gs_tensor_run","Evaluate the typed tensor graph with an optional hardware backend.",{bindings,baseline:z.boolean().optional(),outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional()},({bindings,baseline,outputs,backend})=>{
+  register("gs_tensor_run","Evaluate the typed tensor graph with an optional hardware backend.",{bindings,baseline:z.boolean().optional(),outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional(),reuseRows:z.boolean().optional()},({bindings,baseline,outputs,backend,reuseRows})=>{
     if(baseline&&backend!==undefined&&backend!=="js")throw new Error("Baseline requires JS reference backend");
-    return serializeNativeTensorResult(runNativeTensor(model,bindings,{reuseBuffers:!baseline,outputs,backend:baseline?"js":backend}));
+    return serializeNativeTensorResult(runNativeTensor(model,bindings,{reuseBuffers:!baseline,outputs,backend:baseline?"js":backend,reuseRows:baseline?false:reuseRows}));
   });
-  register("gs_tensor_compare","Compare reference JS and optimized hardware execution including logical working memory.",{bindings,outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional()},({bindings,outputs,backend})=>compareNativeTensor(model,bindings,{outputs,backend}));
+  register("gs_tensor_compare","Compare reference JS and optimized hardware execution including logical working memory.",{bindings,outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional(),reuseRows:z.boolean().optional()},({bindings,outputs,backend,reuseRows})=>compareNativeTensor(model,bindings,{outputs,backend,reuseRows}));
   register("gs_tensor_pack","Explicitly convert a rank-two input into compact weights with measured error.",{binding:z.string(),weights:dense,format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),budget:budget.optional()},({binding,weights,...options})=>{
     const input=model.inputs.find(i=>i.name===binding);
     if(!input)throw new Error("Unknown weight input "+binding);
