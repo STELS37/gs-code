@@ -313,6 +313,14 @@ node scripts/benchmark-native-tensor-row-reuse.mjs 5
 node scripts/benchmark-native-tensor-row-reuse.mjs 5 /path/to/Qwen3-0.6B-Q8_0.gguf
 ```
 
+### Exact reusable tensor computations
+
+`createNativeTensorMemo({maxBytes})` supplies an explicitly shared, bounded RAM cache to dynamic or prepared tensor executions and token-model sessions. Pass the same `memo` handle to independent requests. The runtime interns admitted FP32 input bits and ordered dependency tuples, restores private copies of successful results and recomputes changed dependencies. Immutable parameter handles need no weight copy. A guarded compiled WASM program skips native kernels on hits. The tensor and language MCP tools opt in via `reuseComputations:true`; the language tool's `computation-cache` operation describes or clears it. Existing attention state remains context-owned.
+
+```sh
+node scripts/benchmark-native-language-memo.mjs /path/to/Qwen3-0.6B-Q8_0.gguf '[785,6722,315,9625,374]' 4 3 cpu-avx2
+```
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh

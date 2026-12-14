@@ -139,7 +139,7 @@ export function createNativeTensorSimdArena(bytes,{memory:sharedMemory}={}){
   // Bind a complete generated schedule to the same private memory and
   // native SIMD exports. Host callbacks are scoped to the active invocation.
   function bindProgram(program){
-    let active,rowReuse;
+    let active,rowReuse,memoHooks;
     // Compiled schedules enter the same exact row quotient as the
     // dynamic/prepared host path. Keep actual SIMD work accounting.
     const dispatchMatmul=(a,b,out,m,k,n)=>{
@@ -152,17 +152,21 @@ export function createNativeTensorSimdArena(bytes,{memory:sharedMemory}={}){
         calls++;vectorProducts+=m*k*(n-n%4);scalarProducts+=m*k*(n%4);
       }
     };
-    const {run}=new WebAssembly.Instance(program.module,{gs:{memory,matmul:dispatchMatmul,scores:executeScores,
-      host:index=>active(index),exp:Math.exp}}).exports;
+    const dispatchScores=(q,k,row,d,n,count,scale)=>{
+      executeScores(q,k,row,d,n,count,scale);
+      d=d>>>0;count=count>>>0;
+      scoreCalls++;scoreVectorProducts+=count*(d-d%4);scoreScalarProducts+=count*(d%4);
+    };
+    const {run}=new WebAssembly.Instance(program.module,{gs:{memory,matmul:dispatchMatmul,scores:dispatchScores,
+      host:index=>active(index),exp:Math.exp,memoBefore:index=>memoHooks.before(index),memoAfter:index=>memoHooks.after(index)}}).exports;
     const m=program.metrics;
-    return (host,addresses=[],reuse)=>{
+    return (host,addresses=[],reuse,hooks)=>{
       if(active)throw Error("GS reentrant WASM program");
+      if(m.guardedMemo&&!hooks)throw Error("GS missing WASM memo hooks");
       if(addresses.length!==(m.residentInputs??0))throw Error("GS invalid WASM resident arguments");
-      active=host;rowReuse=reuse;
-      try{
-        run(...addresses);
-        scoreCalls+=m.scoreCalls;scoreVectorProducts+=m.scoreVectorProducts;scoreScalarProducts+=m.scoreScalarProducts;
-      }finally{active=undefined;rowReuse=undefined;}
+      active=host;rowReuse=reuse;memoHooks=hooks;
+      try{run(...addresses);}
+      finally{active=undefined;rowReuse=undefined;memoHooks=undefined;}
     };
   }
   return {view,matmul,scores,bindProgram,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:memory.buffer.byteLength,

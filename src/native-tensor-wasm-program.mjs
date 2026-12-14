@@ -124,7 +124,7 @@ function emitKernel(node,shapes,offsets,out,index,metrics,pointerCount){
   }
   fail("unsupported native kernel "+op);
 }
-export function compileNativeTensorWasmProgram(nodes,plan,layout,operations){
+export function compileNativeTensorWasmProgram(nodes,plan,layout,operations,{memo=false}={}){
   const pointers=new Map((layout.residentIds??[]).map((id,index)=>[id,index]));
   const byId=new Map(operations.map(op=>[op.id,op])),metrics={residentInputs:pointers.size,nativeOperations:0,hostOperations:0,inputLoads:0,hostExpCalls:0,
     matmulCalls:0,vectorProducts:0,scalarProducts:0,scoreCalls:0,scoreVectorProducts:0,scoreScalarProducts:0,
@@ -151,7 +151,11 @@ export function compileNativeTensorWasmProgram(nodes,plan,layout,operations){
       if(a<end&&out<b&&(op.clear||a!==out||b!==end))fail("unsafe native output alias");
     }
     metrics.nativeOperations++;
-    code.push(...emitKernel(node,op.shapes,offsets,out,index,metrics,pointers.size));
+    const kernel=emitKernel(node,op.shapes,offsets,out,index,metrics,pointers.size);
+    // A hit restores the complete output before the original kernel runs.
+    // Misses execute identical instructions and then publish the result.
+    if(memo)code.push(...ic(index),...call(4),0x45,0x04,0x40,...kernel,...ic(index),...call(5),0x0b);
+    else code.push(...kernel);
   }
   if(!metrics.nativeOperations)return undefined;
   const i32=0x7f,f32=0x7d,f64=0x7c;
@@ -159,11 +163,12 @@ export function compileNativeTensorWasmProgram(nodes,plan,layout,operations){
   const imp=(name,t)=>[...str("gs"),...str(name),0,...uleb(t)];
   const body=[...vec([[4,i32],[5,f32]]),...code,0x0b];
   const binary=Uint8Array.from([0,97,115,109,1,0,0,0,
-    ...sec(1,vec([type(Array(6).fill(i32)),type([...Array(6).fill(i32),f32]),type([i32]),type([f64],[f64]),type(Array(pointers.size).fill(i32))])),
-    ...sec(2,vec([[...str("gs"),...str("memory"),2,0,0],imp("matmul",0),imp("scores",1),imp("host",2),imp("exp",3)])),
-    ...sec(3,vec([[4]])),...sec(7,vec([[...str("run"),0,4]])),
+    ...sec(1,vec([type(Array(6).fill(i32)),type([...Array(6).fill(i32),f32]),type([i32]),type([f64],[f64]),type(Array(pointers.size).fill(i32)),...(memo?[type([i32],[i32])]:[])])),
+    ...sec(2,vec([[...str("gs"),...str("memory"),2,0,0],imp("matmul",0),imp("scores",1),imp("host",2),imp("exp",3),
+      ...(memo?[imp("memoBefore",5),imp("memoAfter",2)]:[])])),
+    ...sec(3,vec([[4]])),...sec(7,vec([[...str("run"),0,memo?6:4]])),
     ...sec(10,vec([[...uleb(body.length),...body]]))
   ]);
   const module=new WebAssembly.Module(binary);
-  return {module,metrics:Object.freeze({...metrics,moduleBytes:binary.length,moduleHash:createHash("sha256").update(binary).digest("hex")})};
+  return {module,metrics:Object.freeze({...metrics,...(memo?{guardedMemo:true}:{}),moduleBytes:binary.length,moduleHash:createHash("sha256").update(binary).digest("hex")})};
 }

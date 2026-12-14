@@ -5,6 +5,7 @@ import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareN
 import {createNativeTensorKVCache,describeNativeTensorKVCaches} from "./native-tensor-kv.mjs";
 import {decodeTensorNumber,encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {summarizeNativeTensorMemo} from "./native-tensor-memo.mjs";
 const schema="gs-code/native-tensor-decoder-v1",f=Math.fround,models=new WeakMap(),sessions=new WeakMap();
 const fail=m=>{throw new Error("GS decoder: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
@@ -161,7 +162,7 @@ export function describeNativeTensorDecoderSessions(handles){
   return {sessions:handles.length,parameterBytes,logicalParameterBytes,sharedParameterSavingsBytes:logicalParameterBytes-parameterBytes,
     cache:describeNativeTensorKVCaches(caches)};
 }
-function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=backend==="wasm-simd"?"auto":backend,execution="prepared",wasmResidency}={}){
+function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=backend==="wasm-simd"?"auto":backend,execution="prepared",wasmResidency,memo}={}){
   check(s,expectedRevision);
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid decoder execution strategy");
   let parameterUploadBytes=0,parameterPlacement;
@@ -187,11 +188,11 @@ function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=backend
   const perLayer=[];let qkvScalarProducts=0,postScalarProducts=0,parameterCopyBytes=0,packedMatmulCalls=0,scoreProducts=0,valueProducts=0;
   for(let l=0;l<model.layerCount;l++){
     const p=getModel(model).parameters[l];
-    const projection=prepared?prepared.layers[l].pre.run({x,...tables}):runNativeTensor(pre,{x,attentionNorm:p.attentionNorm,wq:p.wq,wk:p.wk,wv:p.wv,...(c.qkNorm?{qNorm:p.qNorm,kNorm:p.kNorm}:{}),...tables,eps},{backend,outputFormat:"f32"});
+    const projection=prepared?prepared.layers[l].pre.run({x,...tables},{memo}):runNativeTensor(pre,{x,attentionNorm:p.attentionNorm,wq:p.wq,wk:p.wk,wv:p.wv,...(c.qkNorm?{qNorm:p.qNorm,kNorm:p.kNorm}:{}),...tables,eps},{backend,outputFormat:"f32",memo});
     const {q,k,v}=projection.outputs;
     // Staged pages and results are committed only after all layers succeed.
     const att=staged[l].step(k.data,v.data,q.data,{queryHeads:c.queryHeads,backend:attentionBackend,maskMode:"prefix"});
-    const feed=prepared?prepared.layers[l].post.run({x,context:att.attention.data}):runNativeTensor(post,{x,context:att.attention.data,wo:p.wo,ffnNorm:p.ffnNorm,gate:p.gate,up:p.up,down:p.down,eps},{backend,outputFormat:"f32"});
+    const feed=prepared?prepared.layers[l].post.run({x,context:att.attention.data},{memo}):runNativeTensor(post,{x,context:att.attention.data,wo:p.wo,ffnNorm:p.ffnNorm,gate:p.gate,up:p.up,down:p.down,eps},{backend,outputFormat:"f32",memo});
     x=feed.outputs.y.data;
     const a=projection.metrics,b=feed.metrics,t=att.attention.metrics;
     qkvScalarProducts+=a.matmulScalarProducts;postScalarProducts+=b.matmulScalarProducts;
@@ -204,6 +205,7 @@ function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=backend
   return {schema:"gs-code/native-tensor-decoder-step-v1",modelIdentity:model.identity,revision:s.revision,
     length:s.length,shape:[n,c.hiddenSize],data:x,metrics:{execution,...(prepared?{preparedStorage:prepared.storage}:{}),...(wasmResidency?{residency:wasmResidency.describe(),parameterUploadBytes,...(parameterPlacement?{parameterPlacement}:{})}:{}),newTokens:n,evaluatedLayerRows:n*model.layerCount,
       qkvScalarProducts,postScalarProducts,scoreProducts,valueProducts,parameterCopyBytes,packedMatmulCalls,
+      ...(memo===undefined?{}:{memo:summarizeNativeTensorMemo(memo,perLayer.flatMap(l=>[l.projection.memo,l.feedForward.memo]))}),
       parameterBytes:model.parameterBytes,cache:describeNativeTensorKVCaches(s.caches),perLayer,
       scope:"New hidden rows only; logical weight/cache storage, not process RSS."}};
 }
