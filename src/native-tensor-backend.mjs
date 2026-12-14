@@ -4,10 +4,11 @@ import {createRequire} from "node:module";
 import {readFileSync,existsSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
+import {availableParallelism} from "node:os";
 import {nativeTensorSimdCapability,createNativeTensorSimdArena} from "./native-tensor-simd.mjs";
 export const tensorCpuSource=new URL("./native-tensor-cpu.c",import.meta.url);
 export const tensorCpuArtifact=new URL("../node_modules/.cache/gs-code/tensor-cpu.node",import.meta.url);
-export const tensorCpuFlags=Object.freeze(["-std=c11","-O3","-fPIC","-shared","-fno-fast-math","-ffp-contract=off","-fno-tree-vectorize","-fexcess-precision=standard"]);
+export const tensorCpuFlags=Object.freeze(["-std=c11","-O3","-fPIC","-shared","-fno-fast-math","-ffp-contract=off","-fno-tree-vectorize","-fexcess-precision=standard","-fopenmp"]);
 export function tensorCpuBuildId(){
   return createHash("sha256").update(readFileSync(tensorCpuSource)).update(JSON.stringify([process.platform,process.arch,tensorCpuFlags,"gs-cpu-v1"])).digest("hex");
 }
@@ -63,6 +64,7 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
   }
   if(!tensorBackendNames.includes(request))throw new Error("GS unknown tensor backend "+request);
   const counts={};
+  let packedParallelCalls=0,maxPackedThreads=1,packedColumnTileCalls=0;
   const info=request==="js"?{supported:["js"],status:"reference"}:tensorBackendCapabilities();
   const addon=info.status==="available"?inspect().addon:undefined;
   if(request!=="auto"&&request!=="js"&&!info.supported.includes(request))
@@ -99,9 +101,17 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
       if(index<0)throw new Error("GS unknown packed format "+format);
       const mode=choose(m*k*n,index>=4?k:n);use(mode);
       if(mode==="js")return false;
-      addon.packedMatmul(a,data,scales,out,m,k,n,index,group,modes[mode]);return true;
+      const capacity=availableParallelism(),configured=process.env.GS_CODE_TENSOR_THREADS;
+      const budget=configured===undefined?Math.min(m===1?2:4,capacity):Number(configured);
+      if(!Number.isSafeInteger(budget)||budget<1)throw new Error("GS invalid GS_CODE_TENSOR_THREADS");
+      const threads=index>=4?Math.max(1,Math.min(capacity,budget,Math.floor(m*k*n/524288),Math.floor(n/32))):1;
+      const used=addon.packedMatmul(a,data,scales,out,m,k,n,index,group,modes[mode],threads);
+      if(used.threads>1)packedParallelCalls++;
+      maxPackedThreads=Math.max(maxPackedThreads,used.threads);
+      if(used.tileColumns)packedColumnTileCalls++;
+      return true;
     },
-    resetMetrics(){for(const key of Object.keys(counts))delete counts[key];},
-    report(){return {requested:request,availability:info.status,dispatch:{...counts},...(info.buildId?{buildId:info.buildId}:{})};}
+    resetMetrics(){for(const key of Object.keys(counts))delete counts[key];packedParallelCalls=0;maxPackedThreads=1;packedColumnTileCalls=0;},
+    report(){return {requested:request,availability:info.status,dispatch:{...counts},...(packedParallelCalls?{packedParallelCalls,maxPackedThreads}:{}),...(packedColumnTileCalls?{packedColumnTileCalls,packedColumnTile:"avx2-8x8"}:{}),...(info.buildId?{buildId:info.buildId}:{})};}
   });
 }

@@ -76,6 +76,44 @@ test("GGML codecs use exact original bytes and direct ordered multiplication on 
     }
   }
 });
+test("column SIMD and independent worker partitions preserve ordered GGML arithmetic",{skip:!tensorBackendCapabilities().supported.includes("cpu-avx2")},()=>{
+  const previous=process.env.GS_CODE_TENSOR_THREADS;
+  let seed=0x7642d103;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};
+  const backends=tensorBackendCapabilities().supported.filter(x=>x==="cpu-avx2"||x==="cpu-avx512");
+  try{
+    for(const [format,elements,bytes] of [["ggml-q8_0",32,34],["ggml-q4_k",256,144],["ggml-iq4_nl",32,18]]){
+      for(const [m,k,n,edge] of [[1,512,9,true],[3,512,19,false],[5,512,17,true],[17,256,11,false],[1,2048,1031,false]]){
+        const blockCount=k/elements*n,raw=Buffer.alloc(blockCount*bytes);
+        const halves=[0x2c00,0xb000,0x3800,0x0001,0x8000,0x0000,0x3c00];
+        for(let b=0;b<blockCount;b++){
+          const pos=b*bytes;
+          for(let j=0;j<bytes;j++)raw[pos+j]=random()>>>24;
+          raw.writeUInt16LE(halves[random()%halves.length],pos);
+          if(format==="ggml-q4_k")raw.writeUInt16LE(halves[random()%halves.length],pos+2);
+        }
+        const w=createNativeTensorGGMLWeights(raw,{shape:[k,n],format});
+        const a=Float32Array.from({length:m*k},()=>f((random()/4294967296-.5)*4));
+        if(edge)a.set([-0,0,Infinity,-Infinity,NaN,2**-149,2**-126,-(2**-149),3.4028234663852886e38]);
+        const model=compileNativeTensor("input a:f32("+m+","+k+");input w:f32("+k+","+n+");output y=matmul(a,w);");
+        const expected=runNativeTensor(model,{a,w},{backend:"js",directPackedWeights:false});
+        for(const backend of backends)for(const threads of [1,4]){
+          process.env.GS_CODE_TENSOR_THREADS=String(threads);
+          const result=runNativeTensor(model,{a,w},{backend});
+          assert.deepEqual(result.outputs,expected.outputs,format+" "+[m,k,n,backend,threads]);
+          assert.equal(result.metrics.packedWeights.materializedInputs,0);
+          assert.equal(result.metrics.hardware.packedColumnTileCalls??0,m<=16?1:0);
+          if(threads===1)assert.equal(result.metrics.hardware.packedParallelCalls??0,0);
+          if(result.metrics.hardware.packedParallelCalls)assert.ok(result.metrics.hardware.maxPackedThreads<=threads);
+        }
+      }
+    }
+  }finally{
+    if(previous===undefined)delete process.env.GS_CODE_TENSOR_THREADS;
+    else process.env.GS_CODE_TENSOR_THREADS=previous;
+  }
+});
+
 test("GGUF split index, bounded expert slices and rows, metadata omission and malformed layouts",t=>{
   const p=dir(t),a=join(p,"model-00001-of-00002.gguf"),b=join(p,"model-00002-of-00002.gguf"),common={"split.count":[4,2],"split.tensors.count":[4,1]};
   writeFileSync(a,fixture({...common,"split.no":[4,0],"general.architecture":[8,"test"],"tokenizer.ggml.tokens":[9,Array(300).fill("token")]},[]));

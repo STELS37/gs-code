@@ -9,6 +9,8 @@
 #include <math.h>
 #include <string.h>
 #include <immintrin.h>
+#include <omp.h>
+#include <limits.h>
 
 #ifndef GS_TENSOR_BUILD_ID
 #error Missing build identity
@@ -215,14 +217,105 @@ static TARGET(ATTR) float ggml_acc_##NAME(float sum,const float *a,const float *
 }
 GGML_ACC(avx2,"avx2",8,__m256,_mm256_loadu_ps,_mm256_storeu_ps,_mm256_mul_ps)
 GGML_ACC(avx512,"avx512f",16,__m512,_mm512_loadu_ps,_mm512_storeu_ps,_mm512_mul_ps)
-static void ggml_mm(const float *a,const uint8_t *data,float *out,size_t m,size_t k,size_t n,int format,int mode,size_t elements,size_t bytes){
+/* Exact quantized projection: eight output columns are independent SIMD lanes.
+ * Decode the original 32-value blocks in registers, transpose eight products
+ * at a time, and add t=0..k-1 to each lane. Unlike a horizontal dot reduction
+ * this retains the specified rounding sequence even for cancellation,
+ * subnormals, signed zero and non-finite operands. No weight repacking. */
+static TARGET("avx2") inline void transpose8(__m256 v[8]){
+  __m256 a0=_mm256_unpacklo_ps(v[0],v[1]),a1=_mm256_unpackhi_ps(v[0],v[1]);
+  __m256 a2=_mm256_unpacklo_ps(v[2],v[3]),a3=_mm256_unpackhi_ps(v[2],v[3]);
+  __m256 a4=_mm256_unpacklo_ps(v[4],v[5]),a5=_mm256_unpackhi_ps(v[4],v[5]);
+  __m256 a6=_mm256_unpacklo_ps(v[6],v[7]),a7=_mm256_unpackhi_ps(v[6],v[7]);
+  __m256 b0=_mm256_shuffle_ps(a0,a2,0x44),b1=_mm256_shuffle_ps(a0,a2,0xee);
+  __m256 b2=_mm256_shuffle_ps(a1,a3,0x44),b3=_mm256_shuffle_ps(a1,a3,0xee);
+  __m256 b4=_mm256_shuffle_ps(a4,a6,0x44),b5=_mm256_shuffle_ps(a4,a6,0xee);
+  __m256 b6=_mm256_shuffle_ps(a5,a7,0x44),b7=_mm256_shuffle_ps(a5,a7,0xee);
+  v[0]=_mm256_permute2f128_ps(b0,b4,0x20);v[4]=_mm256_permute2f128_ps(b0,b4,0x31);
+  v[1]=_mm256_permute2f128_ps(b1,b5,0x20);v[5]=_mm256_permute2f128_ps(b1,b5,0x31);
+  v[2]=_mm256_permute2f128_ps(b2,b6,0x20);v[6]=_mm256_permute2f128_ps(b2,b6,0x31);
+  v[3]=_mm256_permute2f128_ps(b3,b7,0x20);v[7]=_mm256_permute2f128_ps(b3,b7,0x31);
+}
+/* A physical group of 32 weights is shared by all three block codecs.
+ * Keep the format-specific addressing and scale decoding outside the
+ * eight-position inner loop. In multi-row prefill the transpose of the
+ * decoded tile is shared by up to four activation rows. */
+static TARGET("avx2") __attribute__((always_inline)) inline void ggml_quant_tile(const float *a,const uint8_t *data,float *out,size_t m,size_t k,size_t n,size_t j,int format){
+  const size_t rowbytes=format==GS_GGML_Q8_0?k/32*34:format==GS_GGML_IQ4_NL?k/32*18:k/256*144;
+  const __m256i nibble=_mm256_set1_epi32(15);
+  const __m128i iq4=_mm_setr_epi8(-127,-104,-83,-65,-49,-35,-22,-10,1,13,25,38,53,69,89,113);
+  for(size_t i=0;i<m;i+=4){
+    const size_t batch=m-i<4?m-i:4;
+    __m256 sum[4]={_mm256_setzero_ps(),_mm256_setzero_ps(),_mm256_setzero_ps(),_mm256_setzero_ps()};
+    const float *x=a+i*k;
+    for(size_t t=0;t<k;t+=32){
+      const uint8_t *rows[8];__m256 scale[8],minimum[8];
+      const unsigned q4group=(unsigned)(t%256/32);
+      for(size_t c=0;c<8;c++){
+        const uint8_t *row=data+(j+c)*rowbytes;
+        if(format==GS_GGML_Q4_K){
+          const uint8_t *b=row+t/256*144,*s=b+4;
+          const unsigned g=q4group;
+          const unsigned sc=g<4?s[g]&63u:(s[g+4]&15u)|((unsigned)(s[g-4]>>6)<<4);
+          const unsigned mn=g<4?s[g+4]&63u:(s[g+4]>>4)|((unsigned)(s[g]>>6)<<4);
+          scale[c]=_mm256_set1_ps(packed_word(ggml_le16(b),GS_FP16)*(float)sc);
+          minimum[c]=_mm256_set1_ps(packed_word(ggml_le16(b+2),GS_FP16)*(float)mn);
+          rows[c]=b+16+(g/2)*32;
+        }else{
+          const uint8_t *b=row+t/32*(format==GS_GGML_Q8_0?34:18);
+          scale[c]=_mm256_set1_ps(packed_word(ggml_le16(b),GS_FP16));rows[c]=b+2;
+        }
+      }
+      for(size_t g=0;g<32;g+=8){
+        const __m256 xv=batch==1?_mm256_loadu_ps(x+t+g):_mm256_setzero_ps();
+        __m256 p[8];
+        for(size_t c=0;c<8;c++){
+          const size_t offset=format==GS_GGML_IQ4_NL?g%16:g;
+          const __m128i q=_mm_loadl_epi64((const __m128i*)(rows[c]+offset));
+          __m256 w;
+          if(format==GS_GGML_Q8_0){
+            w=_mm256_mul_ps(scale[c],_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q)));
+          }else if(format==GS_GGML_IQ4_NL){
+            const __m128i code=_mm_and_si128(g>=16?_mm_srli_epi16(q,4):q,_mm_set1_epi8(15));
+            const __m128i decoded=_mm_shuffle_epi8(iq4,code);
+            w=_mm256_mul_ps(scale[c],_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(decoded)));
+          }else{
+            const __m256i q32=_mm256_cvtepu8_epi32(q);
+            const __m256i code=_mm256_and_si256(q4group%2?_mm256_srli_epi32(q32,4):q32,nibble);
+            w=_mm256_sub_ps(_mm256_mul_ps(scale[c],_mm256_cvtepi32_ps(code)),minimum[c]);
+          }
+          p[c]=batch==1?_mm256_mul_ps(xv,w):w;
+        }
+        transpose8(p);
+        if(batch==1)for(size_t t0=0;t0<8;t0++)sum[0]=_mm256_add_ps(sum[0],p[t0]);
+        else for(size_t r=0;r<batch;r++)for(size_t t0=0;t0<8;t0++)
+          sum[r]=_mm256_add_ps(sum[r],_mm256_mul_ps(_mm256_set1_ps(x[r*k+t+g+t0]),p[t0]));
+      }
+    }
+    for(size_t r=0;r<batch;r++)_mm256_storeu_ps(out+(i+r)*n+j,sum[r]);
+  }
+}
+#define GGML_TILE(NAME,FORMAT) \
+static TARGET("avx2") void ggml_##NAME##_tile(const float *a,const uint8_t *data,float *out,size_t m,size_t k,size_t n,size_t j){ggml_quant_tile(a,data,out,m,k,n,j,FORMAT);}
+GGML_TILE(q8,GS_GGML_Q8_0)
+GGML_TILE(q4k,GS_GGML_Q4_K)
+GGML_TILE(iq4,GS_GGML_IQ4_NL)
+typedef void (*ggml_tile_fn)(const float*,const uint8_t*,float*,size_t,size_t,size_t,size_t);
+static ggml_tile_fn ggml_tile_for(int format,int mode,size_t m,size_t n){
+  if(!mode||m>16||n<8||!__builtin_cpu_supports("avx2"))return NULL;
+  return format==GS_GGML_Q8_0?ggml_q8_tile:format==GS_GGML_Q4_K?ggml_q4k_tile:format==GS_GGML_IQ4_NL?ggml_iq4_tile:NULL;
+}
+
+static void ggml_range(const float *a,const uint8_t *data,float *out,size_t m,size_t k,size_t n,int format,int mode,size_t elements,size_t bytes,size_t begin,size_t end,ggml_tile_fn tile){
   const size_t rowbytes=k/elements*bytes;
   const ggml_acc_fn acc=mode==2?ggml_acc_avx512:mode==1?ggml_acc_avx2:ggml_acc_scalar;
-  memset(out,0,m*n*sizeof(float));
+  size_t j=begin;
+  if(tile)for(;end-j>=8;j+=8)tile(a,data,out,m,k,n,j);
   // A single bounded decoded tile per output column; accumulate across
   // tiles in original index order. Never allocate a dense weight matrix.
   float block[256];
-  for(size_t j=0;j<n;j++){
+  for(;j<end;j++){
+    for(size_t i=0;i<m;i++)out[i*n+j]=0.0f;
     const uint8_t *row=data+j*rowbytes;
     for(size_t t=0;t<k;){
       size_t width=k-t<256?k-t:256;
@@ -233,10 +326,35 @@ static void ggml_mm(const float *a,const uint8_t *data,float *out,size_t m,size_
   }
 }
 
+/* Resource placement is independent of numeric policy. Each worker owns
+ * complete output columns; no partial reductions or cross-worker sums. */
+static unsigned ggml_mm(const float *a,const uint8_t *data,float *out,size_t m,size_t k,size_t n,int format,int mode,size_t elements,size_t bytes,unsigned threads,ggml_tile_fn tile){
+  const size_t width=tile?8:1,units=n/width+(n%width!=0);
+  if(threads>units)threads=(unsigned)units;
+  if(threads<=1){ggml_range(a,data,out,m,k,n,format,mode,elements,bytes,0,n,tile);return 1;}
+  unsigned actual=1;
+  const unsigned mxcsr=_mm_getcsr();
+  #pragma omp parallel num_threads(threads) shared(actual)
+  {
+    const unsigned id=(unsigned)omp_get_thread_num(),team=(unsigned)omp_get_num_threads();
+    const unsigned prior=_mm_getcsr();
+    _mm_setcsr(mxcsr);
+    if(id==0)actual=team;
+    // Partition units using quotient/remainder, avoiding intermediate
+    // multiplication overflow and retaining contiguous column ownership.
+    const size_t q=units/team,r=units%team,start=(id*q+(id<r?id:r))*width,
+      finish=start+(q+(id<r))*width;
+    ggml_range(a,data,out,m,k,n,format,mode,elements,bytes,start<n?start:n,finish<n?finish:n,tile);
+    _mm_setcsr(prior);
+  }
+  return actual;
+}
+
 static napi_value packed_matmul(napi_env env,napi_callback_info info){
-  size_t argc=10,m,k,n,format,group,mode,al,dl,sl,ol,total;
-  napi_value argv[10];float *a,*out;void *data,*scales;
-  if(napi_get_cb_info(env,info,&argc,argv,NULL,NULL)!=napi_ok||argc!=10||
+  size_t argc=11,m,k,n,format,group,mode,al,dl,sl,ol,total,threads=1;
+  napi_value argv[11];float *a,*out;void *data,*scales;
+  if(napi_get_cb_info(env,info,&argc,argv,NULL,NULL)!=napi_ok||(argc!=10&&argc!=11)||
+     (argc==11&&(!dimension(env,argv[10],&threads,0)||threads>INT_MAX))||
      !view(env,argv[0],&a,&al)||!typed_view(env,argv[1],napi_uint8_array,&data,&dl)||
      !typed_view(env,argv[2],napi_float32_array,&scales,&sl)||!view(env,argv[3],&out,&ol)||
      !dimension(env,argv[4],&m,0)||!dimension(env,argv[5],&k,0)||!dimension(env,argv[6],&n,0)||
@@ -257,11 +375,16 @@ static napi_value packed_matmul(napi_env env,napi_callback_info info){
      byte_overlap(data,dl,out,ol*sizeof(float))||byte_overlap(scales,sl*sizeof(float),out,ol*sizeof(float)))
     return error(env,"GS invalid packed matmul storage layout");
   if(!environment_ok())return error(env,"GS incompatible CPU floating-point environment");
-  if(format>=GS_GGML_F32)ggml_mm(a,data,out,m,k,n,(int)format,(int)mode,block_elements,block_bytes);
+  unsigned used=1;
+  ggml_tile_fn tile=ggml_tile_for((int)format,(int)mode,m,n);
+  if(format>=GS_GGML_F32)used=ggml_mm(a,data,out,m,k,n,(int)format,(int)mode,block_elements,block_bytes,(unsigned)threads,tile);
   else if(mode==2)packed_mm_avx512(a,data,scales,out,m,k,n,(int)format,group);
   else if(mode==1)packed_mm_avx2(a,data,scales,out,m,k,n,(int)format,group);
   else packed_mm_scalar(a,data,scales,out,m,k,n,(int)format,group);
-  return result_void(env);
+  napi_value result,v;napi_create_object(env,&result);
+  napi_create_uint32(env,used,&v);napi_set_named_property(env,result,"threads",v);
+  napi_create_uint32(env,tile?8:0,&v);napi_set_named_property(env,result,"tileColumns",v);
+  return result;
 }
 
 static napi_value capabilities(napi_env env,napi_callback_info info){

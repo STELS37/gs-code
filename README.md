@@ -240,7 +240,10 @@ node src/cli.mjs native-gguf-info model.gguf --tensors
 node src/cli.mjs native-gguf-project model.gguf projection.json
 node src/cli.mjs native-gguf-generate model.gguf generation.json
 node scripts/benchmark-native-tensor-llm.mjs model.gguf '[785,6722,315,9625,374]' 4 auto
+OMP_WAIT_POLICY=PASSIVE node scripts/benchmark-native-tensor-llm.mjs model.gguf '[785,6722,315,9625,374]' 4 auto --thread-sweep 1,2,4,8,4,2,1
 ```
+
+The native Linux x64 build uses OpenMP for independent GGML output-column partitions. `GS_CODE_TENSOR_THREADS` sets a process thread budget; small projections may use fewer threads. The sweep compares every output logit against one-thread scalar execution, not just generated token IDs.
 
 The projection request contains `tensor`, optional `slice` (outer indices, e.g. expert number), flat `input` values and optional `backend`. The generation request contains `promptTokens`, optional `maxNewTokens`, `backend`, `attentionBackend`, `stopTokens` and `pageTokens`. GGUF generation currently accepts token IDs from an external local tokenizer. Existing weights are read without downloads, conversions or persistent copies.
 
