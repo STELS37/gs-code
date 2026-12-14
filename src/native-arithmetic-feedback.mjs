@@ -39,7 +39,7 @@ function localEnvironment(){
   if(!environment){
     const files=["native-arithmetic-feedback.mjs","native-arithmetic-opt.mjs","native-arithmetic-cost.mjs",
       "native-integer-box.mjs","native-polynomial.mjs","native-quadratic.mjs","native-expression-graph.mjs",
-      "native-rewrite.mjs","native-codegen.mjs","native-language.mjs","native-arithmetic-economy.mjs","generated/native-optimization.mjs"];
+      "native-rewrite.mjs","native-codegen.mjs","native-collection-opt.mjs","native-append.mjs","native-language.mjs","native-arithmetic-economy.mjs","generated/native-optimization.mjs"];
     environment=hashObject(["gs-code/arithmetic-timing-environment-v1",hostname(),cpus()[0]?.model??"",
       process.platform,process.arch,process.versions.node,process.versions.v8,cachedDataVersionTag(),
       files.map(file=>[file,digest(readFileSync(new URL(file,import.meta.url)))])]);

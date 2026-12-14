@@ -5,6 +5,8 @@ import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvoca
 import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
+
+import {nativeAppendPlan} from "./native-append.mjs";
 import {checkLinearRefutation} from "./native-linear-certificate.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
@@ -261,9 +263,9 @@ function structurallyTrue(e,extended=false){
   return false;
 }
 function usesText(e){return anyExpression(e,n=>n.type==="text");}
-function normalizeCollection(e){
+function normalizeCollection(e,appendFor){
   if(!e.args)return e;
-  const args=e.args.map(normalizeCollection),out={...e,args};
+  const args=e.args.map(a=>normalizeCollection(a,appendFor)),out={...e,args};
   const [a,b,c]=args;
   if(e.op==="ints_concat"){
     if(a.op==="ints"&&!a.args.length)return b;
@@ -272,8 +274,19 @@ function normalizeCollection(e){
   }
   if(e.op==="ints_len"){
     if(a.op==="ints")return intTerm(a.args.length);
-    if(a.op==="map_ints")return normalizeCollection({op:"ints_len",type:"int",args:[a.args[0]]});
-    if(a.op==="ints_concat")return {op:"add",type:"int",args:a.args.map(arg=>normalizeCollection({op:"ints_len",type:"int",args:[arg]}))};
+    if(a.op==="map_ints")return normalizeCollection({op:"ints_len",type:"int",args:[a.args[0]]},appendFor);
+    if(a.op==="ints_concat")return {op:"add",type:"int",args:a.args.map(arg=>normalizeCollection({op:"ints_len",type:"int",args:[arg]},appendFor))};
+    // Induction on a structurally certified, total append recurrence:
+    // each admitted step adds exactly width elements, regardless of values.
+    if((a.op==="fold"||a.op==="iterate")&&typeof appendFor==="function"){
+      const plan=appendFor(a.callee);
+      if(plan){
+        const [source,seed]=a.args,op=(op,type,...args)=>({op,type,args});
+        const iterations=a.op==="fold"?op(source.type==="text"?"text_len":"ints_len","int",source):
+          op("if","int",op("gt","bool",source,intTerm(0)),source,intTerm(0));
+        return normalizeCollection(op("add","int",op("ints_len","int",seed),op("mul","int",intTerm(plan.width),iterations)),appendFor);
+      }
+    }
   }
   if(e.op==="ints_get"&&a.op==="ints"){
     const index=exactInt(b);
@@ -282,9 +295,9 @@ function normalizeCollection(e){
   return out;
 }
 function usesCollection(e){return anyExpression(e,n=>n.type==="ints");}
-function establishTotal(e){
+function establishTotal(e,appendFor){
   return structurallyTrue(e)||(usesText(e)&&structurallyTrue(normalizeText(e),true))||
-    (usesCollection(e)&&structurallyTrue(normalizeCollection(e),true));
+    (usesCollection(e)&&structurallyTrue(normalizeCollection(e,appendFor),true));
 }
 function constructPureProof(p){
   // All operators in the call-free scalar fragment are total. A tautological
@@ -303,7 +316,8 @@ function constructCollectionProof(p,fn,prepared,established){
     const proof=established.get(dep),callee=prepared.byName.get(dep);
     if(!proof||!callee.execution.requires.every(establishTotal))return;
   }
-  if(!p.ensures.every(e=>establishTotal(substituteResult(e,p.execution.body))))return;
+  const appendFor=name=>nativeAppendPlan(prepared.byExecution.get(name));
+  if(!p.ensures.every(e=>establishTotal(substituteResult(e,p.execution.body),appendFor)))return;
   const backend=nativeDependencies(fn).some(name=>established.get(name).proofBackend==="z3")?"z3":"native";
   return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",proofMethod:"collection-construction",
     obligationHash:p.proofHash,proofBackend:backend};

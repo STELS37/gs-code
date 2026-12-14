@@ -7,6 +7,10 @@ import {isNativeInvocation} from "./native-values.mjs";
 
 import {nativeLazyOperators} from "./native-semantics.mjs";
 
+import {nativeFunctions as graphKernel} from "./generated/native-graph.mjs";
+
+import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
+
 const schema="gs-code/native-expression-dag-v1";
 const invalid=()=>{throw new Error("GS invalid native expression graph");};
 const record=(x,keys)=>x&&typeof x==="object"&&!Array.isArray(x)&&
@@ -191,9 +195,85 @@ export function nativeExpressionTransport(node){
   return stats.expandedBytes>2*stats.graphBytes?graph:node;
 }
 
+// Compact indexed execution view. Canonical semantic nodes are shared,
+// never copied into another IR. GS computes the CSR offsets and physical
+// index widths. Typed buffers are private, so callers cannot mutate edges.
+function packedIndices(values,maximum){
+  const width=Number(graphKernel.graph_reference_width(BigInt(maximum)));
+  const Storage=width===1?Uint8Array:width===2?Uint16Array:width===4?Uint32Array:Float64Array;
+  return Storage.from(values,Number);
+}
+export function prepareNativeExpressionGraph(roots,{budget=Infinity,maxNodes=Infinity}={}){
+  const nodes=[],degrees=[],references=[],exhausted=Symbol("packed topology budget");
+  let rootIds;
+  try{
+    rootIds=mapNativeExpressionGraph(shareNativeExpressionRoots(roots),(node,args)=>{
+      const id=nodes.length;
+      // Stop speculative preparation if even the smallest packed index
+      // would exceed the disposable working-set estimate.
+      if(id>=maxNodes||9*(id+1)+references.length+(args?.length??0)+roots.length+1>budget)throw exhausted;
+      nodes.push(node);degrees.push(BigInt(args?.length??0));
+      for(const ref of args??[])references.push(ref);
+      return id;
+    });
+  }catch(error){if(error===exhausted)return;throw error;}
+  const offsets=packedIndices(graphKernel.graph_offsets(degrees),references.length);
+  const edges=packedIndices(references,Math.max(0,nodes.length-1));
+  const entries=packedIndices(rootIds,Math.max(0,nodes.length-1));
+  const topologyBytes=offsets.byteLength+edges.byteLength+entries.byteLength;
+
+  if(topologyBytes+8*nodes.length>budget)return;
+  const stats=Object.freeze({nodes:nodes.length,edges:edges.length,roots:entries.length,
+    offsetWidth:offsets.BYTES_PER_ELEMENT,referenceWidth:edges.BYTES_PER_ELEMENT,topologyBytes,
+    estimatedBytes:topologyBytes+8*nodes.length});
+  function evaluator(env,functions,calls){
+    // Values and demand state are invocation-local. Only the read-only
+    // topology survives execution, including exceptional or nested calls.
+    const values=Array(nodes.length),ready=new Uint8Array(nodes.length),stack=[],next=[];
+    let current;
+    const resolve=(child,index)=>{
+      const ordinal=index??nodes[current].args.indexOf(child);
+      const id=edges[offsets[current]+ordinal];
+      if(!ready[id])throw new Error("GS missing evaluated graph child");
+      return values[id];
+    };
+    return id=>{
+      let level=0;stack[0]=id;next[0]=0;
+      while(level>=0){
+        const vertex=stack[level];
+        if(ready[vertex]){level--;continue;}
+        const node=nodes[vertex],start=offsets[vertex],length=offsets[vertex+1]-start;
+        if(next[level]<length){
+          let index=next[level]++;
+          if(index===1){
+            const selection=nativeLazyOperators[node.op];
+            if(selection){index=selection[values[edges[start]]?1:0];next[level]=length;}
+          }
+          const child=edges[start+index];
+          if(!ready[child]){stack[++level]=child;next[level]=0;}
+          continue;
+        }
+        current=vertex;values[vertex]=evaluateNative(node,env,functions,calls,resolve);
+        ready[vertex]=1;level--;
+      }
+      return values[id];
+    };
+  }
+  return Object.freeze({stats,
+    evaluate(env,functions=new Map(),calls=new Map()){
+      const run=evaluator(env,functions,calls);
+      return Array.from(entries,run);
+    },
+    every(env,functions=new Map(),calls=new Map()){
+      const run=evaluator(env,functions,calls);
+      return entries.every(run);
+    }
+  });
+}
+
 // Demand-driven and memoized for the current immutable binding environment.
 // The canonical evaluator still owns all operators and lazy branch semantics.
-function graphEvaluator(env,functions,calls){
+function graphEvaluator(env,functions,calls,metrics){
   const values=new Map();
   const resolve=node=>{
     if(!values.has(node))throw new Error("GS missing evaluated graph child");
@@ -222,10 +302,61 @@ function graphEvaluator(env,functions,calls){
       values.set(node,evaluateNative(node,env,functions,calls,resolve));
       stack.pop();
     }
+    if(metrics)metrics.visited=values.size;
     return resolve(root);
   };
 }
+// A packed plan is a disposable execution view, not another authoritative
+// graph. Only live, repeated, call-free roots are retained automatically.
+// The reference path also remains available after resource eviction.
+const hotGraphs=new WeakMap();
+
+const medianTiming=xs=>{const ordered=xs.slice().sort((a,b)=>a-b),middle=ordered.length>>1;return (ordered[middle-1]+ordered[middle])/2;};
+function hotGraphResult(root,env,functions,calls){
+  if(!identities.has(root)||!invocationFree.has(root)||!root.args?.some(a=>a.args?.length))return;
+  let entry=hotGraphs.get(root);
+  if(!entry){entry={uses:0,plan:null,resource:null,baseline:0,reference:[],samples:[]};hotGraphs.set(root,entry);}
+  if(entry.plan){
+    const plan=entry.plan,started=performance.now();
+    const result=entry.resource.run(()=>{
+      const value=plan.evaluate(env,functions,calls);
+      entry.resource.observe(Math.max(0,(entry.baseline-(performance.now()-started))*1e6));
+      return value;
+    });
+    // Include lease overhead when checking whether the prepared path
+    // actually pays off. Reconsider a loss rather than retaining it forever.
+    if(entry.samples.length<8){
+      entry.samples.push(performance.now()-started);
+      if(entry.plan&&entry.samples.length===8&&medianTiming(entry.samples)>=entry.baseline*0.95){
+        entry.plan=null;entry.uses=-32;entry.resource.update(0);
+      }
+    }
+    return result;
+  }
+  if(++entry.uses<25)return;
+  if(nativeResources.budget()===0){entry.uses=0;entry.reference.length=0;return;}
+  const metrics={},started=performance.now(),value=graphEvaluator(env,functions,calls,metrics)(root);
+  entry.reference.push(performance.now()-started);
+  if(entry.reference.length<8)return [value];
+  const baseline=medianTiming(entry.reference);
+  entry.uses=0;entry.reference.length=0;
+  if(metrics.visited>=128){
+    const plan=prepareNativeExpressionGraph([root],{budget:nativeResources.budget(),maxNodes:metrics.visited*4});
+    if(plan){
+      entry.resource??=nativeResourceClient(nativeResources,"expression-execution-plan",()=>{
+        entry.plan=null;entry.uses=0;return 0;
+      },{atomic:true,retainHistory:true});
+      entry.plan=plan;entry.baseline=baseline;entry.samples.length=0;
+      entry.resource.run(()=>entry.resource.reserve(plan.stats.estimatedBytes));
+    }
+  }else entry.uses=-128;
+  return [value];
+}
 export function evaluateNativeGraph(roots,env,functions=new Map(),calls=new Map()){
+  if(roots.length===1){
+    const packed=hotGraphResult(roots[0],env,functions,calls);
+    if(packed)return packed;
+  }
   return roots.map(graphEvaluator(env,functions,calls));
 }
 export function everyNativeGraph(roots,env,functions=new Map(),calls=new Map()){

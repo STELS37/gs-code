@@ -5,6 +5,8 @@ import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
+
+import {nativeAppendPlan,executeNativeAppend} from "./native-append.mjs";
 import {lexNative} from "./native-lexer.mjs";
 import {createNativeExpressionParser} from "./native-parser.mjs";
 import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
@@ -731,6 +733,10 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
         throw new NativePreconditionError(e.callee,local);
       return evaluateNativeFunctionBody(fn,local,functions,memo);
     };
+    if((e.op==="iterate"||e.op==="fold")&&functionInfo.has(fn)){
+      const append=nativeAppendPlan(fn);
+      if(append?.inline)return executeNativeAppend(append,e.op,values[0],values[1],values.slice(2),(term,local)=>evaluateNative(term,local,functions,memo));
+    }
     if(e.op==="iterate"){
       const [count,seed,...captures]=values;
       if(count<=0n)return seed;

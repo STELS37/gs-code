@@ -7,6 +7,8 @@ import {countedRecurrence} from "./native-recurrence-state.mjs";
 import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold} from "./native-vector-fold.mjs";
 
+import {nativeAppendPlan} from "./native-append.mjs";
+
 const programCache=new WeakMap(),functionCache=new WeakMap(),foldDependencies=new WeakMap();
 class PlanBudget extends Error {}
 
@@ -31,8 +33,14 @@ function usedFolds(fn){
   return foldDependencies.get(fn);
 }
 
-function extract(root,isTotal,recurrenceFor){
+function extract(root,isTotal,recurrenceFor,appendFor){
   const op=root.op;
+  if(op==="fold"||op==="iterate"){
+    const append=appendFor(root.callee);
+    if(append)return Object.freeze({sink:Object.freeze({kind:"append-builder",op,append}),
+      operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([]),
+      demand:"append-builder",removedMaterializations:1,removedFullPasses:0,finalMaterialization:true});
+  }
   if(op==="iterate"){
     const recurrence=recurrenceFor(root.callee,op);
     if(!recurrence)return;
@@ -107,17 +115,19 @@ function extract(root,isTotal,recurrenceFor){
   }catch(error){if(!(error instanceof PlanBudget))throw error;}
 }
 
-function functionPlan(fn,isTotal,recurrenceFor){
+function functionPlan(fn,isTotal,recurrenceFor,appendFor){
   const selected=new Map(),changes=[];
   let work=0;
   function visit(e,section,path){
     if(++work>20000)return;
-    const plan=extract(e,isTotal,recurrenceFor);
+    const plan=extract(e,isTotal,recurrenceFor,appendFor);
     if(plan){
       selected.set(e,plan);
       changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.demand==="state-power"?"state-recurrence":plan.demand==="counted-polynomial"?"iteration-recurrence":plan.demand==="affine-fold"?"collection-recurrence":(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition")?"fold-composition":"collection-demand",
         operation:e.op,demand:plan.demand,beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0,
         removedMaterializations:plan.removedMaterializations,removedFullPasses:plan.removedFullPasses,
+
+        ...(plan.demand==="append-builder"?{strategy:"private-linear-append",appendWidth:plan.sink.append.width}:{}),
         finalMaterialization:plan.finalMaterialization,
         ...(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition"?{composition:plan.sink.composition.evidence.proof,planHash:plan.sink.composition.key,
           fixedMultiplier:plan.sink.composition.fixedMultiplier,zeroOffset:plan.sink.composition.zeroOffset,
@@ -154,6 +164,8 @@ function functionPlan(fn,isTotal,recurrenceFor){
 export function nativeCollectionPlans(program){
   if(programCache.has(program))return programCache.get(program);
   const isTotal=name=>nativeFunctionTotal(program,name),byName=new Map(program.functions.map(f=>[f.name,f]));
+
+  const appendFor=name=>{const plan=nativeAppendPlan(byName.get(name));return plan?.inline?plan:undefined;};
   const recurrenceFor=(name,op)=>{
     if(!isTotal(name))return;
     const fn=byName.get(name);
@@ -171,11 +183,11 @@ export function nativeCollectionPlans(program){
   };
   const result=Object.freeze({get(fn){
     const deps=nativeDependencies(fn).map(isTotal);
-    const folds=usedFolds(fn).map(key=>{const i=key.indexOf(":");return recurrenceFor(key.slice(i+1),key.slice(0,i))?.key;});
+    const folds=usedFolds(fn).map(key=>{const i=key.indexOf(":"),name=key.slice(i+1);return appendFor(name)?"append:"+byName.get(name).semanticHash:recurrenceFor(name,key.slice(0,i))?.key;});
     const old=functionCache.get(fn);
     if(old&&deps.length===old.deps.length&&deps.every((d,i)=>d===old.deps[i])&&
       folds.length===old.folds.length&&folds.every((d,i)=>d===old.folds[i]))return old.plan;
-    const plan=functionPlan(fn,isTotal,recurrenceFor);
+    const plan=functionPlan(fn,isTotal,recurrenceFor,appendFor);
     functionCache.set(fn,{deps,folds,plan});return plan;
   }});
   programCache.set(program,result);return result;
@@ -184,7 +196,15 @@ export function nativeCollectionPlans(program){
 // The entire operand list is evaluated eagerly, once, and in source order
 // before any delayed total transformation. This includes ignored captures,
 // a fold seed and an indexed access fallback. No lazy expression escapes.
-export function renderNativeCollection(plan,{expression,stepCall,statePlan=JSON.stringify}){
+export function renderNativeCollection(plan,{expression,stepCall,appendExpression,statePlan=JSON.stringify}){
+  if(plan.sink.kind==="append-builder"){
+    const {op,append}=plan.sink,counted=op==="iterate",args=plan.operands.map((_,i)=>"q"+i);
+    const names=new Map(append.parameters.map((name,i)=>[name,["r",...(counted?["i"]:["v","i"]),...args.slice(2)][i]]));
+    const suffix=append.suffix.map(e=>appendExpression(e,names));
+    const loop=counted?"for(let i=0n;i<q0;i++){":"for(let j=0;j<q0.length;j++){const i=BigInt(j),v=typeof q0===\"string\"?BigInt(q0.charCodeAt(j)):q0[j];";
+    return "(("+args.join(",")+")=>{if("+(counted?"q0<=0n":"q0.length===0")+")return q1;const r=q1.slice();"+
+      loop+"r.push("+suffix.join(",")+");}return Object.freeze(r);})("+plan.operands.map(expression).join(",")+")";
+  }
   if(plan.sink.kind==="vector-affine-composition"){
     const args=plan.operands.map(expression),p=plan.sink.composition;
     return "executeVectorFold((a,v,i,...cs)=>"+stepCall(plan.sink.step,["a","v","i","...cs"])+","+args[0]+","+args[1]+",["+args.slice(2).join(",")+"],"+statePlan(p)+")";
