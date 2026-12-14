@@ -1,7 +1,7 @@
 import {nativeValueType,encodeNativeValue} from "./native-values.mjs";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync} from "node:fs";
 const [command,input,...args]=process.argv.slice(2);
-const usage="Usage: gs-code native-relations-ir <model.gs-or-json> | native-relations-init <model.gs-or-json> <directory> <initial.json> | native-relations-checkpoint <model.gs-or-json> <directory> | native-app-init <model.gs-or-json> <database> <state.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-app-serve <model.gs-or-json> <database> <port> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-check <model.gs-or-json> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-run <model.gs-or-json> <state.json> <operation> <arguments.json> | native-state-init <model.gs-or-json> <directory-or-database> <state.json> | native-state-migrate <model.gs-or-json> <source-store> <destination-directory> | native-state-checkpoint <model.gs-or-json> <directory> | native-state-status <model.gs-or-json> <database> | native-state-preview <model.gs-or-json> <database> <request.json> | native-state-apply <model.gs-or-json> <database> <request.json> | native-store-init <directory-or-database> <source.gs-or-json> [--graph|--ir] | native-store-migrate <source-store> <destination-directory> | native-store-export <database> [revision] | native-store-stats <database> | native-ir <source.gs> [--graph] | native-certificate <source.gs> <function> | native-certificate-check <source.gs> <function> <certificate.json> | native-relation-certificate-check <before.gs> <after.gs> <bundle.json> | native-render <program.json> | native-machine <source.gs> <function> [--proof-cache private-directory] | native-emit-x86 <source.gs> <function> [--proof-cache private-directory] | native-machine-check <source.gs> <function> <raw.bin> <32|64> <signed|unsigned> [--proof-cache private-directory] | native-emit-js <source.gs> [other.gs ...] | native-optimization <source.gs> [other.gs ...] | native-check-ir <program.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-check <source.gs> [--proof-cache private-directory] [--solver auto|native|z3] | native-run <source.gs> <function> <arguments.json> | providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | test-catalog <snapshot.json> <coverage.json> | test-plan <before.json> <after.json> <catalog.json> [baseline-catalog.json] | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
+const usage="Usage: gs-code native-relations-ir <model.gs-or-json> | native-relations-init <model.gs-or-json> <directory> <initial.json> | native-relations-checkpoint <model.gs-or-json> <directory> | native-app-init <model.gs-or-json> <database> <state.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-app-serve <model.gs-or-json> <database> <port> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-check <model.gs-or-json> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-run <model.gs-or-json> <state.json> <operation> <arguments.json> | native-state-init <model.gs-or-json> <directory-or-database> <state.json> | native-state-migrate <model.gs-or-json> <source-store> <destination-directory> | native-state-checkpoint <model.gs-or-json> <directory> | native-state-status <model.gs-or-json> <database> | native-state-preview <model.gs-or-json> <database> <request.json> | native-state-apply <model.gs-or-json> <database> <request.json> | native-store-init <directory-or-database> <source.gs-or-json> [--graph|--ir] | native-store-migrate <source-store> <destination-directory> | native-store-export <database> [revision] | native-store-stats <database> | native-ir <source.gs> [--graph] | native-certificate <source.gs> <function> | native-certificate-check <source.gs> <function> <certificate.json> | native-relation-certificate-check <before.gs> <after.gs> <bundle.json> | native-render <program.json> | native-machine <source.gs> <function> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-emit-thumb <source.gs> <function> [--proof-cache private-directory] | native-emit-x86 <source.gs> <function> [--proof-cache private-directory] | native-machine-check <source.gs> <function> <raw.bin> <32|64> <signed|unsigned> [--target x86_64-sysv|armv7m-thumb] [--proof-cache private-directory] | native-firmware <source.gs> <invocations.json> <image.bin> [--test-exit] [--proof-cache private-directory] | native-firmware-check <source.gs> <invocations.json> <image.bin> <manifest.json> [--proof-cache private-directory] | native-emit-js <source.gs> [other.gs ...] | native-optimization <source.gs> [other.gs ...] | native-check-ir <program.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-check <source.gs> [--proof-cache private-directory] [--solver auto|native|z3] | native-run <source.gs> <function> <arguments.json> | providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | test-catalog <snapshot.json> <coverage.json> | test-plan <before.json> <after.json> <catalog.json> [baseline-catalog.json] | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
 try {
   if(command==="--help"||command==="help"){console.log(usage+"\n       evolution <store> <operation> (see evolution --help)");process.exit(0);}
   if(command==="evolution"){
@@ -21,6 +21,17 @@ try {
       options[key]=values[i+1];
     }
     return {...options,proofSpace:options.proofCacheDir===undefined};
+  };
+  const machineOptions=(values,{allowTarget=false,allowTestExit=false}={})=>{
+    const options={};
+    for(let i=0;i<values.length;){
+      const flag=values[i++];
+      if(flag==="--test-exit"&&allowTestExit&&!Object.hasOwn(options,"testExit")){options.testExit=true;continue;}
+      const key=flag==="--proof-cache"?"proofCacheDir":flag==="--target"&&allowTarget?"target":undefined;
+      if(!key||!values[i]||values[i].startsWith("--")||Object.hasOwn(options,key))throw new Error(usage);
+      options[key]=values[i++];
+    }
+    return options;
   };
   if(command==="native-relations-ir"&&args.length===0){
     const {compileNativeRelations}=await import("./native-relations.mjs");
@@ -100,16 +111,32 @@ try {
   } else if(command==="native-render"&&args.length===0){
     const {renderNativeSource}=await import("./native-source.mjs");
     result=renderNativeSource(json(input));raw=true;
-  } else if((command==="native-machine"||command==="native-emit-x86")&&(args.length===1||args.length===3&&args[1]==="--proof-cache")){
+  } else if(["native-machine","native-emit-x86","native-emit-thumb"].includes(command)&&args.length>=1){
     const {compileNative}=await import("./native-language.mjs");
     const {compileNativeMachine}=await import("./native-machine.mjs");
-    const report=compileNativeMachine(compileNative(readFileSync(input,"utf8")),args[0],{proofCacheDir:args[2]});
-    if(command==="native-emit-x86"){result=report.assembly;raw=true;}else result=report;
-  } else if(command==="native-machine-check"&&(args.length===4||args.length===6&&args[4]==="--proof-cache")){
+    const options=machineOptions(args.slice(1),{allowTarget:command==="native-machine"});
+    if(command==="native-emit-thumb")options.target="armv7m-thumb";
+    const report=compileNativeMachine(compileNative(readFileSync(input,"utf8")),args[0],options);
+    if(command!=="native-machine"){result=report.assembly;raw=true;}else result=report;
+  } else if(command==="native-machine-check"&&args.length>=4){
     const {compileNative}=await import("./native-language.mjs");
     const {verifyNativeMachine}=await import("./native-machine-verify.mjs");
     result=verifyNativeMachine(compileNative(readFileSync(input,"utf8")),args[0],readFileSync(args[1]),
-      {width:Number(args[2]),interpretation:args[3],proofCacheDir:args[5]});
+      {width:Number(args[2]),interpretation:args[3],...machineOptions(args.slice(4),{allowTarget:true})});
+  } else if(command==="native-firmware"&&args.length>=2){
+    const {compileNative}=await import("./native-language.mjs");
+    const {compileNativeFirmware}=await import("./native-machine-firmware.mjs");
+    const firmware=compileNativeFirmware(compileNative(readFileSync(input,"utf8")),json(args[0]),
+      machineOptions(args.slice(2),{allowTestExit:true}));
+    writeFileSync(args[1],firmware.image);
+    result=firmware.manifest;
+  } else if(command==="native-firmware-check"&&args.length>=3){
+    const {compileNative}=await import("./native-language.mjs");
+    const {verifyNativeFirmware}=await import("./native-machine-firmware-verify.mjs");
+    const manifest=json(args[2]);
+    result=verifyNativeFirmware(compileNative(readFileSync(input,"utf8")),json(args[0]),readFileSync(args[1]),
+      {kernels:manifest.kernels,testExit:manifest.testExit,...machineOptions(args.slice(3))});
+    if(result.imageHash!==manifest.imageHash)throw new Error("Firmware hash differs from supplied manifest");
   } else if(command==="native-optimization"||command==="native-emit-js"){
     const {compileNative}=await import("./native-language.mjs");
     const {emitNativeModule,describeNativeOptimization,compileNativeBundle,describeNativeBundle}=await import("./native-codegen.mjs");

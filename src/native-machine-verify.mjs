@@ -3,7 +3,8 @@
 // No memory operands, branches, calls or nonvolatile registers are admitted.
 import {createHash} from "node:crypto";
 import {openNativeProofCache} from "./native-proof-cache.mjs";
-import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits} from "./native-machine-domain.mjs";
+import {decodeThumb} from "./native-machine-thumb-verify.mjs";
+import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineTarget} from "./native-machine-domain.mjs";
 const regSet=new Set(machineRegisters);
 const lit=value=>({op:"literal",value}),variable=name=>({op:"var",name});
 const op=(name,...args)=>({op:name,args});
@@ -89,23 +90,23 @@ export function decodeNativeMachine(bytes,fn,width,interpretation){
   invalid("missing return");
 }
 
-export function verifyNativeMachine(input,name,bytes,{width,interpretation,proofCacheDir}){
-  const {program,fn}=machineFunction(input,name);
-  if(![32,64].includes(width)||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
+export function verifyNativeMachine(input,name,bytes,{width,interpretation,proofCacheDir,target="x86_64-sysv"}){
+  const abi=machineTarget(target),{program,fn}=machineFunction(input,name,target);
+  if(![32,64].includes(width)||width>abi.abiWidth||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
   const codeHash=createHash("sha256").update(bytes).digest("hex"),functionHash=fn.semanticHash;
-  const key=createHash("sha256").update(JSON.stringify(["gs-code/machine-refinement-v1","x86_64-sysv",functionHash,codeHash,width,interpretation])).digest("hex");
+  const key=createHash("sha256").update(JSON.stringify(["gs-code/machine-refinement-v1",target,functionHash,codeHash,width,interpretation])).digest("hex");
   let memo,cacheStatus="miss";
   try{
     if(proofCacheDir!==undefined){
       try{
         memo=openNativeProofCache(proofCacheDir,{solver:"machine"});
         const hit=memo.readMachine(key).result;
-        if(hit?.functionHash===functionHash&&hit.codeHash===codeHash&&hit.width===width&&hit.interpretation===interpretation&&hit.bytes===bytes.length)
+        if(hit?.functionHash===functionHash&&hit.target===target&&hit.codeHash===codeHash&&hit.width===width&&hit.interpretation===interpretation&&hit.bytes===bytes.length)
           return {...hit,semanticHash:program.semanticHash,function:name,cacheStatus:"hit"};
       }catch{cacheStatus="unavailable";memo?.close();memo=undefined;}
     }
-    const result=verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash});
+    const result=verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi});
     if(memo){
       const {semanticHash,function:ignored,...record}=result;
       try{memo.writeMachine(key,record);}catch{cacheStatus="unavailable";}
@@ -114,14 +115,14 @@ export function verifyNativeMachine(input,name,bytes,{width,interpretation,proof
   }finally{memo?.close();}
 }
 
-function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash}){
-  const decoded=decodeNativeMachine(bytes,fn,width,interpretation);
+function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi}){
+  const decoded=target==="armv7m-thumb"?decodeThumb(bytes,fn):decodeNativeMachine(bytes,fn,width,interpretation);
   const [original,machine]=machinePolynomial(fn,[fn.body,decoded.root]);
   if(polynomialIdentity(original,width)!==polynomialIdentity(machine,width))invalid("modular result differs from source");
-  const domain=machineDomain(fn),range=machineResultRange(fn,domain,original);
+  const domain=machineDomain(fn,target),range=machineResultRange(fn,domain,original);
   if(!machineResultFits(range,width,interpretation))invalid("exact result does not fit selected representation");
-  return {status:"verified",semanticHash:program.semanticHash,function:fn.name,functionHash,width,interpretation,
+  return {status:"verified",semanticHash:program.semanticHash,function:fn.name,functionHash,target,width,interpretation,
     proof:"integer-polynomial-congruence-and-conservative-exact-range-v1",
-    abi:"sysv-amd64-signed-i64-arguments/conditional-on-gs-requires",instructions:decoded.instructions,
+    abi:abi.abi,instructions:decoded.instructions,
     bytes:bytes.length,codeHash,range:range.map(String),domain:Object.fromEntries([...domain.box].map(([n,r])=>[n,r.map(String)]))};
 }

@@ -1,0 +1,27 @@
+[
+  {
+    "function": "sensor",
+    "arguments": {
+      "x": 10
+    }
+  },
+  {
+    "function": "cross",
+    "arguments": {
+      "x": 23,
+      "y": 89
+    }
+  },
+  {
+    "function": "identity",
+    "arguments": {
+      "x": -1234567
+    }
+  },
+  {
+    "function": "scaled",
+    "arguments": {
+      "x": 1048575
+    }
+  }
+]

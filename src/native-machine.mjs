@@ -1,8 +1,10 @@
 // Target-specific extraction from the existing canonical integer graph.
 // Candidate schedules never alter the source program. Each accepted byte
 // sequence is independently decoded and checked before it can be exported.
-import {planNativeArithmetic} from "./native-arithmetic-opt.mjs";
-import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,machineResultRange,machineResultFits,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
+import {machineCandidateRoots,makeMachineGraph} from "./native-machine-plan.mjs";
+import {scheduleThumb} from "./native-machine-thumb.mjs";
+import {machineScheduleCandidates,machineSchedulePressure} from "./native-machine-schedule.mjs";
+import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,machineResultRange,machineResultFits,MachineLoweringUnsupported,machineTarget} from "./native-machine-domain.mjs";
 import {verifyNativeMachine} from "./native-machine-verify.mjs";
 import {createHash} from "node:crypto";
 const commutative=new Set(["add","mul"]);
@@ -10,19 +12,7 @@ const cache=new WeakMap();
 const unsupported=reason=>{throw new MachineLoweringUnsupported(reason);};
 
 function graph(root,width,immediates){
-  const intern=new Map(),seen=new Map(),order=[];let id=0;
-  const mask=(1n<<BigInt(width))-1n;
-  function visit(e){
-    if(seen.has(e))return seen.get(e);
-    const args=(e.args??[]).map(visit);
-    const value=e.op==="literal"?BigInt(e.value)&mask:undefined;
-    const key=e.op==="literal"?"i:"+value:e.op==="var"?"v:"+e.name:
-      e.op+":"+args.map(a=>a.id).join(",");
-    let n=intern.get(key);
-    if(!n){n={id:++id,op:e.op,args,value,name:e.name};intern.set(key,n);}
-    seen.set(e,n);return n;
-  }
-  const result=visit(root);
+  const result=makeMachineGraph(root,width),order=[];
   // Immediate multiplication and shifts do not make their constant a live
   // register value. Preserve the ordinary schedule as an alternative.
   const reachable=new Set();
@@ -61,14 +51,18 @@ function graph(root,width,immediates){
   }
   prepare(result);return {result,order};
 }
-function schedule(fn,root,width,interpretation,immediates,preferLea=false){
-  const {result,order}=graph(root,width,immediates),uses=new Map(),locations=new Map(),occupied=new Set(),bytes=[];
-  let instructions=0,cost=0;
+function schedule(fn,root,width,interpretation,immediates,preferLea=false,ordering="source"){
+  const {result,order:sourceOrder}=graph(root,width,immediates);
+  const chosen=ordering==="pressure"?machineScheduleCandidates(sourceOrder,result,{registers:machineRegisters.length}).at(-1):
+    {name:"source",order:sourceOrder,...machineSchedulePressure(sourceOrder,result)};
+  const {order}=chosen,uses=new Map(),locations=new Map(),occupied=new Set(),bytes=[];
+  let instructions=0,cost=0,peakRegisters=0;
+  function reserve(r){occupied.add(r);peakRegisters=Math.max(peakRegisters,occupied.size);}
   const use=n=>uses.set(n,(uses.get(n)??0)+1);
   order.forEach(n=>n.inputs.forEach(use));use(result);
   for(const n of order)if(n.op==="var"){
     const r=machineArguments[fn.parameters.findIndex(p=>p.name===n.name)];
-    locations.set(n,r);occupied.add(r);
+    locations.set(n,r);reserve(r);
   }
   function emit(parts,weight=1){bytes.push(...parts);instructions++;cost+=weight;}
   function rex(r,b,x=0){const p=0x40+(width===64?8:0)+(r>=8?4:0)+(b>=8?1:0)+(x>=8?2:0);return p===0x40?[]:[p];}
@@ -90,7 +84,7 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false){
     // Prefer RAX for early results and low registers for smaller encodings.
     const r=machineRegisters.find(r=>!occupied.has(r));
     if(r===undefined)unsupported("Machine register pressure exceeds the current stack-free allocator");
-    occupied.add(r);return r;
+    reserve(r);return r;
   }
   for(const n of order){
     if(n.op==="var")continue;
@@ -107,8 +101,8 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false){
     const offsetLea=immediates&&preferLea&&n.displacement!==undefined&&!useLea;
     const separate=useLea||offsetLea||n.immediate!==undefined&&n.shift===undefined;
     let dst;
-    if((n===result||preferLea&&separate)&&(!occupied.has(0)||ra===0&&dies(a)||separate&&b&&rb===0&&dies(b))){dst=0;occupied.add(0);}
-    else dst=dies(a)?ra:acquire();
+    if((n===result||preferLea&&separate)&&(!occupied.has(0)||ra===0&&dies(a)||separate&&b&&rb===0&&dies(b))){dst=0;reserve(0);}
+    else dst=dies(a)?ra:separate&&b&&dies(b)?rb:acquire();
     if(useLea){lea(dst,ra,n.affineScale!==undefined||scale!==undefined?ra:rb,n.affineScale??scale??0,n.affineScale!==undefined?n.displacement:0n);}
     else if(offsetLea){leaOffset(dst,ra,n.displacement);}
     else if(n.displacement!==undefined){
@@ -137,68 +131,57 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false){
   move(0,locations.get(result));
   if(width===32&&interpretation==="signed")emit([0x48,0x63,0xc0]);
   emit([0xc3]);
-  return {bytes:Uint8Array.from(bytes),instructions,cost};
+  return {bytes:Uint8Array.from(bytes),instructions,cost,schedule:chosen.name,peakRegisters,abstractPeakRegisters:chosen.peak};
 }
 function fitsHostResult(range){return machineResultFits(range,64,"signed");}
-export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir}={}){
-  const {program,fn}=machineFunction(input,name);
+export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto"}={}){
+  const abi=machineTarget(target),{program,fn}=machineFunction(input,name,target);
   if(!["auto",32,64].includes(wordWidth))throw new Error("Invalid machine word selection");
-  const key=JSON.stringify([name,optimize,wordWidth]);
+  if(!["auto","source"].includes(scheduling))throw new Error("Invalid machine scheduling selection");
+  const key=JSON.stringify([target,name,optimize,wordWidth,scheduling]);
   let entries=cache.get(program);if(!entries){entries=new Map();cache.set(program,entries);}
   // Only immutable strings/metadata are cached; callers cannot mutate the
   // accepted executable bytes or invalidate the evidence through a view.
   if(proofCacheDir===undefined&&entries.has(key))return structuredClone(entries.get(key));
-  const domain=machineDomain(fn),[terms]=machinePolynomial(fn,[fn.body]),range=machineResultRange(fn,domain,terms);
-  if(!fitsHostResult(range))unsupported("Cannot prove that the exact result fits the signed 64-bit ABI");
+  const domain=machineDomain(fn,target),[terms]=machinePolynomial(fn,[fn.body]),range=machineResultRange(fn,domain,terms);
+  if(target==="x86_64-sysv"&&!fitsHostResult(range))unsupported("Cannot prove that the exact result fits the signed 64-bit ABI");
   const representations=[];
   if(wordWidth!==64){
     if(machineResultFits(range,32,"unsigned"))representations.push([32,"unsigned"]);
     else if(machineResultFits(range,32,"signed"))representations.push([32,"signed"]);
   }
-  if(wordWidth!==32)representations.push([64,"signed"]);
+  if(wordWidth!==32&&abi.abiWidth===64)representations.push([64,"signed"]);
   if(!representations.length)unsupported("Cannot prove that the exact result fits the requested machine word");
-  const roots=[{root:fn.body,method:"canonical"}];
-  if(optimize){
-    const plan=planNativeArithmetic(fn.body);
-    if(plan)roots.push({root:plan.root,method:plan.method});
-  }
-  // Explore an associative multiplication form with the literal factor
-  // applied last, allowing an instruction selector to use a final shift.
-  if(optimize){
-    for(const {root,method} of roots.slice()){
-      if(root.op!=="mul")continue;
-      for(const [a,b] of [[root.args[0],root.args[1]],[root.args[1],root.args[0]]]){
-        if(a.op!=="mul"||b.op==="literal")continue;
-        const k=a.args.find(x=>x.op==="literal");
-        if(k)roots.push({root:{op:"mul",args:[{op:"mul",args:[a.args[0]===k?a.args[1]:a.args[0],b]},k]},method:method+"+factor-last"});
-      }
-    }
-  }
+  const roots=machineCandidateRoots(fn,optimize);
   const candidates=[],failures=[];
-  for(const {root,method} of roots)for(const [width,interpretation] of representations)for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]]){
+  for(const {root,method} of roots)for(const [width,interpretation] of representations)for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]])
+  for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
     try{
-      const candidate=schedule(fn,root,width,interpretation,immediates,preferLea);
+      const candidate=target==="armv7m-thumb"?scheduleThumb(fn,root,{immediates,preferWide:preferLea,ordering}):
+        schedule(fn,root,width,interpretation,immediates,preferLea,ordering);
+      if(ordering==="pressure"&&candidate.schedule==="source")continue;
       candidates.push({...candidate,width,interpretation,method,immediates,preferLea});
     }catch(error){
       if(!(error instanceof MachineLoweringUnsupported))throw error;
       failures.push(error.message);
     }
   }
-  candidates.sort((a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||a.instructions-b.instructions||a.width-b.width);
+  candidates.sort((a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||a.instructions-b.instructions||a.width-b.width||a.peakRegisters-b.peakRegisters);
   let selected,evidence;
   for(const c of candidates){
-    try{evidence=verifyNativeMachine(program,name,c.bytes,{...c,proofCacheDir});selected=c;break;}
+    try{evidence=verifyNativeMachine(program,name,c.bytes,{...c,target,proofCacheDir});selected=c;break;}
     catch(error){failures.push(error.message);}
   }
   if(!selected)unsupported("No verified machine schedule: "+[...new Set(failures)].join("; "));
   const hex=Buffer.from(selected.bytes).toString("hex"),symbol="gs_machine_"+name;
-  const assembly=[".text",".globl "+symbol,".type "+symbol+", @function",symbol+":",
+  const assembly=[...(target==="armv7m-thumb"?[".syntax unified",".thumb",".cpu cortex-m3"]:[]),".text",".globl "+symbol,".type "+symbol+(target==="armv7m-thumb"?", %function":", @function"),...(target==="armv7m-thumb"?[".thumb_func"]:[]),symbol+":",
     ...Array.from({length:Math.ceil(selected.bytes.length/16)},(_,i)=>"  .byte "+Array.from(selected.bytes.slice(i*16,i*16+16),b=>"0x"+b.toString(16).padStart(2,"0")).join(", ")),
-    ".size "+symbol+", .-"+symbol,'.section .note.GNU-stack,"",@progbits',""].join("\n");
-  const result={schema:"gs-code/native-machine-v1",target:"x86_64-sysv",symbol,hex,assembly,
+    ".size "+symbol+", .-"+symbol,...(target==="armv7m-thumb"?[]:['.section .note.GNU-stack,"",@progbits']),""].join("\n");
+  const result={schema:"gs-code/native-machine-v1",target,symbol,hex,assembly,
     codeHash:createHash("sha256").update(selected.bytes).digest("hex"),
     evidence,selection:{method:selected.method,immediates:selected.immediates,estimatedCost:selected.cost,
-      costModel:"scalar-instruction-weights-v1 (imul=3, others=1)",candidates:candidates.length,
-      rejected:[...new Set(failures)],alternatives:candidates.map(c=>({width:c.width,interpretation:c.interpretation,method:c.method,immediates:c.immediates,bytes:c.bytes.length,instructions:c.instructions,estimatedCost:c.cost}))}};
+      schedule:selected.schedule,peakRegisters:selected.peakRegisters,abstractPeakRegisters:selected.abstractPeakRegisters,
+      costModel:target==="armv7m-thumb"?"thumb-instruction-count-v1":"scalar-instruction-weights-v1 (imul=3, others=1)",candidates:candidates.length,
+      rejected:[...new Set(failures)],alternatives:candidates.map(c=>({width:c.width,interpretation:c.interpretation,method:c.method,immediates:c.immediates,schedule:c.schedule,peakRegisters:c.peakRegisters,abstractPeakRegisters:c.abstractPeakRegisters,bytes:c.bytes.length,instructions:c.instructions,estimatedCost:c.cost}))}};
   if(proofCacheDir===undefined)entries.set(key,result);return structuredClone(result);
 }

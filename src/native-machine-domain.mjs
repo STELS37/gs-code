@@ -5,26 +5,35 @@ import {evaluateNativeGraph} from "./native-expression-graph.mjs";
 export const machineArguments=Object.freeze([7,6,2,1,8,9]); // SysV AMD64
 export const machineRegisters=Object.freeze([0,1,2,6,7,8,9,10,11]); // caller-saved only
 export const signed64Min=-(1n<<63n),signed64Max=(1n<<63n)-1n;
+export const machineTargets=Object.freeze({
+  "x86_64-sysv":Object.freeze({id:"x86_64-sysv",arguments:machineArguments,registers:machineRegisters,abiWidth:64,abi:"sysv-amd64-signed-i64-arguments/conditional-on-gs-requires"}),
+  "armv7m-thumb":Object.freeze({id:"armv7m-thumb",arguments:Object.freeze([0,1,2,3]),registers:Object.freeze([0,1,2,3,12]),abiWidth:32,abi:"aapcs32-signed-i32-arguments/word-result/conditional-on-gs-requires"})
+});
+export function machineTarget(id="x86_64-sysv"){
+  if(!Object.hasOwn(machineTargets,id))throw new Error("Unknown machine target "+id);return machineTargets[id];
+}
 export class MachineLoweringUnsupported extends Error {}
 const unsupported=reason=>{throw new MachineLoweringUnsupported(reason);};
 const min=xs=>xs.reduce((a,b)=>a<b?a:b),max=xs=>xs.reduce((a,b)=>a>b?a:b);
 const literal=e=>e.op==="literal"&&e.type==="int"?BigInt(e.value):
   e.op==="neg"&&e.args[0].op==="literal"?-BigInt(e.args[0].value):undefined;
 
-export function machineFunction(input,name){
+export function machineFunction(input,name,target="x86_64-sysv"){
+  const abi=machineTarget(target);
   const program=validateNativeProgram(input),fn=program.functions.find(f=>f.name===name);
   if(!fn)throw new Error("Unknown GS function "+name);
-  if(fn.resultType!=="int"||fn.parameters.some(p=>p.type!=="int")||fn.parameters.length>machineArguments.length||
+  if(fn.resultType!=="int"||fn.parameters.some(p=>p.type!=="int")||fn.parameters.length>abi.arguments.length||
      !isNativeArithmeticRegion(fn.body))
-    unsupported("Machine lowering currently supports pure integer ring functions with up to six SysV register arguments");
+    unsupported("Machine lowering currently supports pure integer ring functions with up to "+abi.arguments.length+" register arguments for "+abi.id);
   return {program,fn};
 }
 
 // The domain is a conservative box over representable ABI inputs. Each
 // extracted inequality is a necessary consequence of a required conjunct.
 // Ignoring a more complex predicate widens the box and cannot prove a false fit.
-export function machineDomain(fn){
-  const box=new Map(fn.parameters.map(p=>[p.name,[signed64Min,signed64Max]]));
+export function machineDomain(fn,target="x86_64-sysv"){
+  const width=machineTarget(target).abiWidth,limit=1n<<BigInt(width-1);
+  const box=new Map(fn.parameters.map(p=>[p.name,[-limit,limit-1n]]));
   const seen=new Set(),pending=[...fn.requires];let extracted=0;
   while(pending.length){
     const e=pending.pop();
@@ -82,9 +91,9 @@ export function machineResultFits([lo,hi],width,interpretation){
 }
 // The machine ABI is a partial function over admitted signed 64-bit inputs.
 // This helper enforces the original GS preconditions before host dispatch.
-export function admitNativeMachineArguments(input,name,args){
-  const {fn}=machineFunction(input,name),env=nativeArguments(fn,args);
-  if([...env.values()].some(x=>x<signed64Min||x>signed64Max))throw new Error("GS machine ABI argument outside signed 64-bit range");
+export function admitNativeMachineArguments(input,name,args,{target="x86_64-sysv"}={}){
+  const {fn}=machineFunction(input,name,target),env=nativeArguments(fn,args),width=machineTarget(target).abiWidth,limit=1n<<BigInt(width-1);
+  if([...env.values()].some(x=>x< -limit||x>=limit))throw new Error("GS machine ABI argument outside signed "+width+"-bit range");
   if(!evaluateNativeGraph(fn.requires,env).every(Boolean))throw new Error("GS precondition failed for "+name);
   return fn.parameters.map(p=>env.get(p.name));
 }

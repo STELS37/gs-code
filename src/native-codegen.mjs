@@ -229,13 +229,17 @@ function emit(original,options,link){
   return {source:lines.join("\n"),optimization:link?link.report(optimization):optimization};
 }
 function summarize(program,changes){
+  const sum=(name)=>{
+    const n=changes.reduce((total,r)=>total+BigInt(r[name+"Exact"]??r[name]??0),0n);
+    return n<=BigInt(Number.MAX_SAFE_INTEGER)?{[name]:Number(n)}:
+      {[name]:Number.MAX_SAFE_INTEGER,[name+"Exact"]:n.toString()};
+  };
   return {schema:"gs-code/native-optimization-v1",semanticHash:program.semanticHash,regions:changes.length,
     sharedFunctions:changes.filter(r=>r.method==="computation-sharing").length,
     sharedCalls:changes.reduce((n,r)=>n+(r.method==="call-sharing"?r.beforeCalls-r.afterCalls:0),0),
     costModel:"weighted-arithmetic-and-call-dispatch-v2",
-    beforeCost:changes.reduce((sum,r)=>sum+r.beforeCost,0),afterCost:changes.reduce((sum,r)=>sum+r.afterCost,0),
-    beforeOperations:changes.reduce((sum,r)=>sum+r.beforeOperations,0),afterOperations:changes.reduce((sum,r)=>sum+r.afterOperations,0),
-    beforeCalls:changes.reduce((sum,r)=>sum+(r.beforeCalls??0),0),afterCalls:changes.reduce((sum,r)=>sum+(r.afterCalls??0),0),
+    ...sum("beforeCost"),...sum("afterCost"),...sum("beforeOperations"),...sum("afterOperations"),
+    ...sum("beforeCalls"),...sum("afterCalls"),
     beforeConditions:changes.reduce((sum,r)=>sum+(r.beforeConditions??0),0),afterConditions:0,
     pathRefutations:changes.filter(r=>r.method==="path-refutation").length,
     admittedCalls:changes.filter(r=>r.operation==="call-precondition").length,

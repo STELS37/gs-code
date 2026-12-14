@@ -22,7 +22,7 @@ The [GS Code Evolution Protocol](docs/EVOLUTION.md) provides a machine-readable 
 
 ## Current status
 
-GS Code combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Its experimental x86-64 backend also synthesizes and verifies actual machine bytes for integer arithmetic kernels without a managed runtime in the generated functions. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.
+GS Code combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Its experimental x86-64 and ARMv7-M backends synthesize and verify actual machine bytes for integer arithmetic kernels. The ARM backend also composes a verified freestanding Cortex-M3 reset image with RAM and memory-mapped UART effects, without a managed runtime on the target. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.
 
 See the [generated implementation reference](docs/generated/index.md) for the current providers, capabilities, examples and known analysis gaps. See the [roadmap](docs/ROADMAP.md) for planned capabilities.
 
@@ -54,7 +54,19 @@ node src/cli.mjs native-machine-check examples/native-machine.gs cross /tmp/gs-c
 node scripts/benchmark-native-machine.mjs 1000000 5
 ```
 
-The first machine target is x86-64 SysV. Machine refinement is conditional on the original GS preconditions and signed 64-bit ABI arguments; the caller may use the admission API. The compiler selects 32- or 64-bit arithmetic using mathematical range evidence. Unsupported source expressions or unproved result ranges remain available through the exact GS execution path. See [machine semantics and proof-directed lowering](docs/ARCHITECTURE.md#machine-semantics-and-proof-directed-lowering).
+The machine targets share one semantic graph and proof kernel. Refinement is conditional on the original GS preconditions and signed ABI inputs (64-bit x86-64 or 32-bit ARMv7-M); the caller may use the admission API. The compiler selects representable signed or unsigned results using mathematical range evidence. Unsupported source expressions or unproved result ranges remain available through the exact GS execution path. See [machine semantics and proof-directed lowering](docs/ARCHITECTURE.md#machine-semantics-and-proof-directed-lowering).
+
+### Cortex-M3 firmware
+
+```sh
+node src/cli.mjs native-machine examples/native-machine.gs cross --target armv7m-thumb
+node src/cli.mjs native-firmware examples/native-machine.gs examples/native-firmware-invocations.json /tmp/gs-firmware.bin --test-exit > /tmp/gs-firmware.json
+node src/cli.mjs native-firmware-check examples/native-machine.gs examples/native-firmware-invocations.json /tmp/gs-firmware.bin /tmp/gs-firmware.json
+qemu-system-arm -M mps2-an385 -display none -monitor none -serial stdio -semihosting-config enable=on,target=native -kernel /tmp/gs-firmware.bin | od -An -tx4
+node --test test/native-machine-thumb.test.mjs
+```
+
+The default reset image uses no semihosting. It calculates the requested admitted invocations, stores the results in RAM, transmits their little-endian words through UART0, and sleeps. The optional test exit is only for automated QEMU execution. The generated binary needs neither a cross assembler nor a linker. The board protocol and kernel bytes are independently checked; general source-language memory and interrupt programming are the next development stage.
 
 ### Native programs
 

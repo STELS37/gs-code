@@ -27,7 +27,7 @@ function graphCost(root){
   return {cost:arithmetic+shared.length*bindingCost,operations,shared};
 }
 function buildPlan(expression,resolveCall){
-  let work=0,serial=0,originalCost=0,originalOperations=0,originalCalls=0,reusedTemplates=0;
+  let work=0,serial=0,reusedTemplates=0;
   const tick=(n=1)=>{work+=n;if(work>20000)throw new BudgetExhausted();};
   const charge=n=>tick(1+Math.ceil((n<0n?-n:n).toString(2).length/64));
   const nodes=new Map(),variables=new Set();
@@ -66,16 +66,28 @@ function buildPlan(expression,resolveCall){
   // A global candidate is compared with locally optimized arguments and
   // direct operations, plus a conservative dispatch estimate. Callee body
   // costs are deliberately omitted: this discourages indiscriminate inlining.
+  // The baseline is a count of occurrences, not a traversal of them.
+  // Accumulate exact BigInt costs over the DAG once. A node referenced
+  // twice contributes twice to the expanded baseline but is visited once.
+  const baselines=new Map();
   function baseline(e){
+    if(baselines.has(e))return baselines.get(e);
     tick();
-    if(isNativeArithmeticRegion(e)){
+    let result;
+    if(resolveCall&&isNativeArithmeticRegion(e)){
       const local=planNativeArithmetic(e);
-      if(local){originalCost+=local.afterCost;originalOperations+=local.afterOperations;return;}
+      if(local)result=[BigInt(local.afterCost),BigInt(local.afterOperations),0n];
     }
-    if(e.op==="call"){originalCost+=callCost;originalCalls++;}
-    else if(operation(e.op)){originalCost+=weights[e.op];originalOperations++;}
-    for(const child of e.args??[])baseline(child);
+    if(!result){
+      result=e.op==="call"?[BigInt(callCost),0n,1n]:operation(e.op)?[BigInt(weights[e.op]),1n,0n]:[0n,0n,0n];
+      for(const child of e.args??[]){
+        const cost=baseline(child);
+        for(let i=0;i<3;i++)result[i]+=cost[i];
+      }
+    }
+    baselines.set(e,result);return result;
   }
+  const [originalCost,originalOperations,originalCalls]=baseline(expression);
   const instances=new Map();
   function instantiate(root,env){
     // A previously established callee plan is a compact, immutable
@@ -90,28 +102,36 @@ function buildPlan(expression,resolveCall){
     }
     return visit(root);
   }
-  function lower(e,env,depth=0){
+  const rootBindings=new Map();
+  const lowered=new WeakMap();
+  function lower(e,env=rootBindings,depth=0){
+    // A shared source node may only reuse its value under the same
+    // argument substitution. Each callee instance owns its bindings.
+    let memo=lowered.get(env);
+    if(!memo){memo=new Map();lowered.set(env,memo);}
+    if(memo.has(e))return memo.get(e);
     tick();
-    if(e.op==="literal")return lit(BigInt(e.value));
-    if(e.op==="var")return env?env.get(e.name):variable(e.name);
-    if(e.op==="call"){
+    let result;
+    if(e.op==="literal")result=lit(BigInt(e.value));
+    else if(e.op==="var")result=env===rootBindings?variable(e.name):env.get(e.name);
+    else if(e.op==="call"){
       if(!resolveCall||depth>=128)throw new BudgetExhausted();
       const resolved=resolveCall(e.callee);
       if(!resolved)throw new Error("Ineligible arithmetic invocation");
       const {fn,plan}=resolved;
       const args=e.args.map(a=>lower(a,env,depth));
-      let memo=instances.get(fn);
-      if(!memo){memo=new Map();instances.set(fn,memo);}
+      let instancesOf=instances.get(fn);
+      if(!instancesOf){instancesOf=new Map();instances.set(fn,instancesOf);}
       const key=args.map(a=>a.id).join(",");
-      if(memo.has(key))return memo.get(key);
-      const bindings=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
-      const result=plan?(reusedTemplates++,instantiate(plan.root,bindings)):lower(fn.body,bindings,depth+1);
-      memo.set(key,result);return result;
-    }
-    if(!resolveCall){originalCost+=weights[e.op];originalOperations++;}
-    return make(e.op,...e.args.map(a=>lower(a,env,depth)));
+      if(instancesOf.has(key))result=instancesOf.get(key);
+      else{
+        const bindings=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
+        result=plan?(reusedTemplates++,instantiate(plan.root,bindings)):lower(fn.body,bindings,depth+1);
+        instancesOf.set(key,result);
+      }
+    }else result=make(e.op,...e.args.map(a=>lower(a,env,depth)));
+    memo.set(e,result);return result;
   }
-  if(resolveCall)baseline(expression);
   const original=lower(expression);
   let best=original,score=graphCost(best),method="total-region-dag";
   function consider(candidate,label){
@@ -219,9 +239,11 @@ function buildPlan(expression,resolveCall){
   // No-cost increase for this static arithmetic cost model. Never change
   // the source representation, or force an expensive algebraic candidate.
   if(score.cost>=originalCost)return undefined;
+  const count=(name,n)=>n<=BigInt(Number.MAX_SAFE_INTEGER)?{[name]:Number(n)}:
+    {[name]:Number.MAX_SAFE_INTEGER,[name+"Exact"]:n.toString()};
   return Object.freeze({root:best,shared:Object.freeze(score.shared),method,
-    beforeCost:originalCost,afterCost:score.cost,beforeOperations:originalOperations,afterOperations:score.operations,
-    ...(resolveCall?{beforeCalls:originalCalls,afterCalls:0,instantiatedCalls:[...instances.values()].reduce((n,m)=>n+m.size,0),reusedTemplates}:{})});
+    ...count("beforeCost",originalCost),afterCost:score.cost,...count("beforeOperations",originalOperations),afterOperations:score.operations,
+    ...(resolveCall?{...count("beforeCalls",originalCalls),afterCalls:0,instantiatedCalls:[...instances.values()].reduce((n,m)=>n+m.size,0),reusedTemplates}:{})});
 }
 export function planNativeArithmetic(expression){
   if(!isNativeArithmeticRegion(expression)||!operation(expression.op))return undefined;
@@ -254,7 +276,10 @@ function functionPlan(fn,classify,resolveCall){
     changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.method,
       beforeCost:plan.beforeCost,afterCost:plan.afterCost,
       beforeOperations:plan.beforeOperations,afterOperations:plan.afterOperations,
-      ...(plan.beforeCalls===undefined?{}:{beforeCalls:plan.beforeCalls,afterCalls:0,instantiatedCalls:plan.instantiatedCalls,reusedTemplates:plan.reusedTemplates})}));
+      ...(plan.beforeCostExact===undefined?{}:{beforeCostExact:plan.beforeCostExact}),
+      ...(plan.beforeOperationsExact===undefined?{}:{beforeOperationsExact:plan.beforeOperationsExact}),
+      ...(plan.beforeCalls===undefined?{}:{beforeCalls:plan.beforeCalls,afterCalls:0,instantiatedCalls:plan.instantiatedCalls,reusedTemplates:plan.reusedTemplates,
+        ...(plan.beforeCallsExact===undefined?{}:{beforeCallsExact:plan.beforeCallsExact})})}));
   }
   fn.requires.forEach((e,i)=>visit(e,"requires",[i]));
   visit(fn.body,"body",[]);

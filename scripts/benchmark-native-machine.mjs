@@ -6,20 +6,79 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
 import {performance} from "node:perf_hooks";
-import {compileNative,runNativeProgram} from "../src/native-language.mjs";
+import {compileNative,validateNativeProgram,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
-import {admitNativeMachineArguments} from "../src/native-machine-domain.mjs";
+import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {admitNativeMachineArguments,MachineLoweringUnsupported} from "../src/native-machine-domain.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 
+const schedulingArg=process.argv.find(a=>a.startsWith("--schedule-cases="));
+if(schedulingArg){
+  const cases=Number(schedulingArg.split("=")[1]);
+  if(!Number.isSafeInteger(cases)||cases<1)throw new Error("Expected positive schedule case count");
+  let seed=0x839b42d1;const rng=n=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)%n;};
+  const expression=(names,d)=>d===0||rng(7)===0?[...names,"2","3","5","17","-1"][rng(names.length+5)]:
+    "("+expression(names,d-1)+["+","-","*"][rng(3)]+expression(names,d-1)+")";
+  const report=[];
+  for(const target of ["x86_64-sysv","armv7m-thumb"]){
+    const stats={target,cases,both:0,sourceOnly:0,autoOnly:0,neither:0,costLower:0,costHigher:0,
+      bytesLower:0,bytesHigher:0,peakLower:0,sourceBytes:0,autoBytes:0,sourceMs:0,autoMs:0};
+    const names=target==="x86_64-sysv"?["a","b","c","d","e","f"]:["a","b","c","d"];
+    for(let i=0;i<cases;i++){
+      const e=expression(names,i%2?4:5),source="fn f("+names.map(n=>n+":int").join(",")+")->int requires "+
+        names.map(n=>n+">=-2 && "+n+"<=2").join(" && ")+" = "+e+";";
+      const program=compileNative(source);
+      const build=scheduling=>{
+        try{return compileNativeMachine(program,"f",{target,scheduling});}
+        catch(error){if(!(error instanceof MachineLoweringUnsupported))throw error;}
+      };
+      const outputs={};
+      for(const mode of i%2?["auto","source"]:["source","auto"]){
+        const start=performance.now();outputs[mode]=build(mode);stats[mode+"Ms"]+=performance.now()-start;
+      }
+      const {source:a,auto:b}=outputs;
+      if(a&&b){
+        stats.both++;stats.sourceBytes+=a.evidence.bytes;stats.autoBytes+=b.evidence.bytes;
+        for(const [name,old,value] of [["cost",a.selection.estimatedCost,b.selection.estimatedCost],
+          ["bytes",a.evidence.bytes,b.evidence.bytes],["peak",a.selection.peakRegisters,b.selection.peakRegisters]]){
+          if(value<old)stats[name+"Lower"]++;
+          else if(value>old&&name!=="peak")stats[name+"Higher"]++;
+        }
+      }else if(b){
+        stats.autoOnly++;stats.firstRescued??={source,bytes:b.evidence.bytes,instructions:b.evidence.instructions,
+          schedule:b.selection.schedule,peakRegisters:b.selection.peakRegisters};
+      }else if(a)stats.sourceOnly++;else stats.neither++;
+      if(b)assert.equal(verifyNativeMachine(program,"f",Buffer.from(b.hex,"hex"),{
+        target,width:b.evidence.width,interpretation:b.evidence.interpretation}).status,"verified");
+    }
+    assert.equal(stats.sourceOnly,0);
+    assert.equal(stats.costHigher,0);
+    report.push(stats);
+  }
+  console.log(JSON.stringify({schema:"gs-code/native-machine-schedule-experiment-v1",seed:"839b42d1",results:report,
+    scope:"Seeded synthetic exact integer expressions; both modes use the same algebra and instruction-selection alternatives. Selected bytes independently verified. Compilation time includes proof and shared in-process warming; no physical ARM timing. Static weighted cost and byte counts are not latency."},null,2));
+  process.exit(0);
+}
 if(process.platform!=="linux"||process.arch!=="x64")throw new Error("Requires Linux x86-64");
 const count=Number(process.argv[2]??1000000),rounds=Number(process.argv[3]??5);
 if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(rounds)||rounds<1)throw new Error("Expected positive count and rounds");
 const gcc=process.env.CC??"gcc",run=(cmd,args)=>execFileSync(cmd,args,{encoding:"utf8",maxBuffer:8*1024*1024});
-const program=compileNative(readFileSync(new URL("../examples/native-machine.gs",import.meta.url),"utf8"));
+const graphArg=process.argv.find(a=>a.startsWith("--graph-depth="));
+let program,graphDepth;
+if(graphArg){
+  graphDepth=Number(graphArg.split("=")[1]);
+  if(!Number.isSafeInteger(graphDepth)||graphDepth<1)throw new Error("Expected positive graph depth");
+  const variable=name=>({op:"var",type:"int",name}),op=(op,...args)=>({op,type:"int",args});
+  const double=node=>{for(let i=0;i<graphDepth;i++)node=op("add",node,node);return node;};
+  const x=variable("x"),y=variable("y");
+  program=validateNativeProgram({schema:nativeGraphSchema,functions:[{name:"graph_cancel",parameters:[
+    {name:"x",type:"int"},{name:"y",type:"int"}],resultType:"int",requires:[],ensures:[],
+    body:op("add",op("sub",op("sub",double(op("add",x,y)),double(x)),double(y)),x)}]});
+}else program=compileNative(readFileSync(new URL("../examples/native-machine.gs",import.meta.url),"utf8"));
 const tmp=mkdtempSync(join(tmpdir(),"gs-machine-bench-"));
 const c64=v=>"(int64_t)UINT64_C("+BigInt.asUintN(64,v)+")";
 const median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
-const variants=["gs","gs_fixed","gcc_o3","gcc_os","gcc_narrow_o3","gcc_narrow_os"];
+const variants=graphArg?["gs","gs_fixed"]:["gs","gs_fixed","gcc_o3","gcc_os","gcc_narrow_o3","gcc_narrow_os"];
 const rows=[],objects=[],harness=["#include <stdint.h>","#include <stdio.h>","#include <stdlib.h>","#include <time.h>",
   "static volatile uint64_t sink;",
   "static uint64_t now(void){struct timespec t;clock_gettime(CLOCK_THREAD_CPUTIME_ID,&t);return (uint64_t)t.tv_sec*1000000000+t.tv_nsec;}",
@@ -107,7 +166,7 @@ try{
   const totals=Object.fromEntries(variants.map(name=>[name,{bytes:rows.reduce((n,r)=>n+r.variants[name].bytes,0),
     instructions:rows.reduce((n,r)=>n+r.variants[name].instructions,0)}]));
   console.log(JSON.stringify({schema:"gs-code/native-machine-experiment-v1",semanticHash:program.semanticHash,
-    compiler:run(gcc,["--version"]).split("\n")[0],count,rounds,kernels:rows.length,independentInputsPerKernel:256,
+    compiler:run(gcc,["--version"]).split("\n")[0],...(graphArg?{graphDepth,logicalArithmeticOperations:(4n*2n**BigInt(graphDepth)).toString()}:{}),count,rounds,kernels:rows.length,independentInputsPerKernel:256,
     checkedCalls:256*rows.length*variants.length,totals,results:rows,
     measurement:"CPU-thread time including indirect call, array loads and checksum; rotated order, median. GS compile includes in-process proof, GCC compile includes process and object creation. Static totals exclude padding and harness. No claim of global superiority."},null,2));
 }finally{rmSync(tmp,{recursive:true,force:true});}
