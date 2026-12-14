@@ -1,0 +1,73 @@
+// Portable, typed presentation projection of the existing application model.
+// The contract contains no platform widget, DOM reference or duplicated
+// transition logic. Renderers may implement the same semantic tree.
+import {hashObject} from "./snapshot.mjs";
+const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const own=(x,k)=>Object.hasOwn(x,k);
+const name=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
+const fail=m=>{throw new Error("GS presentation "+m);};
+const freeze=x=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))freeze(v);Object.freeze(x);}return x;};
+function shape(x,required,optional=[]){
+  if(!object(x)||required.some(k=>!own(x,k))||Object.keys(x).some(k=>!required.includes(k)&&!optional.includes(k)))
+    fail("invalid declaration");
+}
+const label=(x,kind)=>{if(typeof x!=="string"||!x.trim())fail("expected "+kind+" text");return x;};
+function defaultLayout(state,graph){
+  const values=(fields,scope)=>fields.map(f=>({kind:"value",id:scope+"_"+f.name,label:f.name+" · "+f.type,binding:scope+"."+f.name}));
+  return {title:"GS Code application",description:"Live state and verified operations",children:[
+    {kind:"grid",id:"layout_state",label:"Current state",columns:3,children:values(state.fields,"state")},
+    ...(graph.views.length?[{kind:"grid",id:"layout_views",label:"Derived values",columns:3,children:values(graph.views,"view")}]:[]),
+    {kind:"grid",id:"layout_operations",label:"Operations",columns:2,children:state.operations.map(o=>({kind:"action",id:"operation_"+o.name,label:o.name,operation:o.name}))}
+  ]};
+}
+export function compileNativePresentation(state,graph,input){
+  const spec=input===undefined?defaultLayout(state,graph):input;
+  shape(spec,["title","children"],["description","accent"]);
+  const title=label(spec.title,"screen title");
+  const description=own(spec,"description")?label(spec.description,"description"):"";
+  const accent=own(spec,"accent")?spec.accent:"#0f766e";
+  if(typeof accent!=="string"||!/^#[0-9a-fA-F]{6}$/.test(accent))fail("expected RGB accent color");
+  const fields=new Map([...state.fields.map(f=>["state."+f.name,f.type]),...graph.views.map(v=>["view."+v.name,v.type])]);
+  const operations=new Map(state.operations.map(o=>[o.name,o]));
+  const ids=new Set(),consumers=new Map();
+  function link(binding,id,slot,type){
+    if(!fields.has(binding))fail("unknown binding "+binding);
+    const actual=fields.get(binding);
+    if(type&&actual!==type)fail("binding "+binding+" must be "+type);
+    if(!consumers.has(binding))consumers.set(binding,[]);
+    consumers.get(binding).push({id,slot});
+    return actual;
+  }
+  function children(items,depth){
+    if(!Array.isArray(items)||depth>128)fail("invalid layout children");
+    return items.map(item=>{
+      if(!object(item))fail("invalid node");
+      const {kind,id}=item;
+      const specifics=kind==="grid"?["columns","children"]:kind==="section"?["children"]:kind==="value"?["binding"]:kind==="action"?["operation"]:kind==="text"?[]:null;
+      if(!specifics)fail("unknown node kind "+kind);
+      shape(item,["kind","id","label",...specifics],["when","tone"]);
+      if(!name(id)||ids.has(id))fail("invalid or duplicate node "+id);
+      ids.add(id);
+      const node={kind,id,label:label(item.label,"node label")};
+      if(own(item,"when")){link(item.when,id,"visible","bool");node.when=item.when;}
+      const tone=item.tone??"normal";
+      if(!["normal","hero","subtle"].includes(tone))fail("unknown tone "+tone);
+      node.tone=tone;
+      if(kind==="grid"){
+        if(!Number.isSafeInteger(item.columns)||item.columns<1)fail("invalid grid column count");
+        node.columns=item.columns;
+      }
+      if(kind==="grid"||kind==="section")node.children=children(item.children,depth+1);
+      if(kind==="value"){node.binding=item.binding;node.type=link(item.binding,id,"value");}
+      if(kind==="action"){
+        if(!operations.has(item.operation))fail("unknown operation "+item.operation);
+        node.operation=item.operation;
+      }
+      return node;
+    });
+  }
+  const layout=children(spec.children,0);
+  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),children:layout,
+    bindings:[...consumers].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([binding,targets])=>({binding,targets}))};
+  return freeze({...body,presentationHash:hashObject(body)});
+}

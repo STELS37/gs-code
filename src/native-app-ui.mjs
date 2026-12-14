@@ -1,10 +1,13 @@
-// Generic UI: no application-specific names, constraints or calculations.
+// Browser target for the portable GS presentation graph. Business semantics
+// and argument types are supplied by the application contract.
+import {createNativeAppReplica} from "/app-client.mjs";
 const $=id=>document.getElementById(id);
-let contract,snapshot,busy=false;
-const fieldNodes=new Map(),viewNodes=new Map();
-function node(tag,text){
+let contract,replica,busy=false,ready=false;
+const targets=new Map();
+function node(tag,text,className){
   const e=document.createElement(tag);
   if(text!==undefined)e.textContent=String(text);
+  if(className)e.className=className;
   return e;
 }
 async function fetchJSON(path,options={}){
@@ -16,58 +19,24 @@ function required(result){
   return result.body;
 }
 function revisionView(){
-  $("revision").textContent="Revision "+snapshot.revision+" · "+contract.modelHash.slice(0,12);
+  $("revision").textContent="Revision "+replica.revision()+" · "+contract.modelHash.slice(0,12);
 }
-function renderValues(target,definitions,values,nodes,kind,rebuild){
-  if(rebuild){
-    nodes.clear();
-    $(target).replaceChildren(...definitions.map(field=>{
-      const box=node("div");box.className="field";box.dataset[kind]=field.name;
-      const value=node("span",values[field.name]);
-      nodes.set(field.name,value);
-      box.append(node("small",field.name+" · "+field.type),value);
-      return box;
-    }));
-  }else for(const [name,value] of Object.entries(values)){
-    const element=nodes.get(name),text=String(value);
-    if(element.textContent!==text)element.textContent=text;
-  }
+function updateText(element,value){
+  const text=String(value);
+  if(element.textContent!==text)element.textContent=text;
 }
-function stateView(rebuild){
-  revisionView();
-  $("derived").hidden=!contract.views.length;
-  renderValues("state",contract.fields,snapshot.state,fieldNodes,"field",rebuild);
-  renderValues("views",contract.views,snapshot.views??{},viewNodes,"view",rebuild);
-}
-function applyDelta(body){
-  if(body.contractHash!==contract.contractHash||body.modelHash!==contract.modelHash||
-     body.baseRevision!==snapshot.revision||body.baseStateHash!==snapshot.stateHash||
-     body.revision!==snapshot.revision+1||typeof body.stateHash!=="string")
-    throw new Error("Delta does not match the current application snapshot");
-  const state=body.delta?.state,views=body.delta?.views;
-  const validate=(patch,nodes)=>{
-    if(!patch||typeof patch!=="object"||Array.isArray(patch)||Object.keys(patch).some(name=>!nodes.has(name)))
-      throw new Error("Delta contains an unknown field or view");
-  };
-  validate(state,fieldNodes);validate(views,viewNodes);
-  // The base identity and both sets of keys are checked before any DOM mutation.
-  for(const [name,value] of Object.entries(state)){
-    snapshot.state[name]=value;
-    const element=fieldNodes.get(name),text=String(value);
-    if(element.textContent!==text)element.textContent=text;
+function updateSlots(updates){
+  for(const {id,slot,value} of updates){
+    const target=targets.get(id);
+    if(slot==="visible")target.root.hidden=!value;
+    else if(slot==="value")updateText(target.value,value);
   }
-  for(const [name,value] of Object.entries(views)){
-    snapshot.views[name]=value;
-    const element=viewNodes.get(name),text=String(value);
-    if(element.textContent!==text)element.textContent=text;
-  }
-  snapshot.revision=body.revision;snapshot.stateHash=body.stateHash;
-  revisionView();
 }
 function setBusy(value){
   busy=value;
-  for(const button of document.querySelectorAll("button"))
-    button.disabled=value||(!snapshot&&button.id!=="refresh");
+  for(const button of document.querySelectorAll("button[data-mode],#refresh"))
+    button.disabled=value||(!ready&&button.id!=="refresh");
+  $("presentation").setAttribute("aria-busy",String(value));
 }
 function report(status,result){
   $("status").textContent=status;
@@ -75,43 +44,76 @@ function report(status,result){
 }
 function error(e){report("Request failed",{message:String(e?.message??e)});}
 async function invoke(mode,operation,controls){
-  if(busy||!snapshot)return;
+  if(busy||!ready)return;
   setBusy(true);
   try{
     const args=Object.fromEntries(controls.map(({parameter,input})=>[parameter.name,parameter.type==="bool"?input.checked:input.value]));
-    const payload={contractHash:contract.contractHash,expectedRevision:snapshot.revision,
-      expectedStateHash:snapshot.stateHash,operation:operation.name,arguments:args,
-      ...(mode==="apply"?{response:"delta"}:{})};
+    const payload=replica.request(operation.name,args,mode);
     const {httpStatus,body}=await fetchJSON("/api/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     if(httpStatus===200&&mode==="apply"&&body.status==="applied"){
-      applyDelta(body);
+      updateSlots(replica.applyDelta(body));revisionView();
     }
-    if(httpStatus===409)snapshot=null;
+    if(httpStatus===409)ready=false;
     report(httpStatus===409?"State or model changed. Refresh before retrying.":
       httpStatus===422?"Operation rejected; saved state unchanged.":
       httpStatus===200?(mode==="preview"?"Preview only; saved state unchanged.":"Applied successfully."):"Request rejected.",body);
-  }catch(e){snapshot=null;error(e);}finally{setBusy(false);}
+  }catch(e){ready=false;error(e);}finally{setBusy(false);}
 }
-function operationView(){
+function operationForm(spec,operation,proven){
+  const form=node("form",undefined,"surface operation");
+  form.dataset.operation=operation.name;
+  form.append(node("h3",spec.label),node("small",proven.has(operation.name)?"Compile-time guarantees proven":"Runtime guarantees checked","proof-label"));
+  const controls=operation.parameters.map(parameter=>{
+    const label=node("label",parameter.name+" ("+parameter.type+")"),input=node("input");
+    input.name=parameter.name;
+    if(parameter.type==="bool")input.type="checkbox";
+    else if(parameter.type==="int"){input.type="text";input.inputMode="numeric";input.required=true;input.value="0";}
+    else{input.type="text";input.value="";}
+    label.append(input);form.append(label);return {parameter,input};
+  });
+  const actions=node("div",undefined,"actions");
+  const preview=node("button","Preview","secondary");preview.type="button";preview.dataset.mode="preview";
+  preview.addEventListener("click",()=>{if(form.reportValidity())void invoke("preview",operation,controls);});
+  const apply=node("button","Apply","primary");apply.type="submit";apply.dataset.mode="apply";
+  form.addEventListener("submit",event=>{event.preventDefault();void invoke("apply",operation,controls);});
+  actions.append(preview,apply);form.append(actions);return form;
+}
+function buildPresentation(){
+  targets.clear();
+  const presentation=contract.presentation;
+  document.title=presentation.title;
+  $("title").textContent=presentation.title;
+  $("description").textContent=presentation.description;
+  document.documentElement.style.setProperty("--accent",presentation.accent);
+  const operations=new Map(contract.operations.map(o=>[o.name,o]));
   const proven=new Set(contract.optimization.provenOperations);
-  $("operations").replaceChildren(...contract.operations.map(operation=>{
-    const form=node("form");form.dataset.operation=operation.name;
-    form.append(node("h3",operation.name),node("small",proven.has(operation.name)?"Compile-time guarantees proven":"Runtime guarantees checked"));
-    const controls=operation.parameters.map(parameter=>{
-      const label=node("label",parameter.name+" ("+parameter.type+")"),input=node("input");
-      input.name=parameter.name;
-      if(parameter.type==="bool")input.type="checkbox";
-      else if(parameter.type==="int"){input.type="text";input.inputMode="numeric";input.required=true;input.value="0";}
-      else{input.type="text";input.value="";}
-      label.append(input);form.append(label);return {parameter,input};
-    });
-    const actions=node("div");actions.className="actions";
-    const preview=node("button","Preview");preview.type="button";preview.dataset.mode="preview";
-    preview.addEventListener("click",()=>{if(form.reportValidity())void invoke("preview",operation,controls);});
-    const apply=node("button","Apply");apply.type="submit";apply.dataset.mode="apply";
-    form.addEventListener("submit",event=>{event.preventDefault();void invoke("apply",operation,controls);});
-    actions.append(preview,apply);form.append(actions);return form;
-  }));
+  function render(spec,level=2){
+    let root,value;
+    if(spec.kind==="section"||spec.kind==="grid"){
+      root=node("section",undefined,"layout "+spec.kind);
+      const heading=node("h"+Math.min(6,level),spec.label);
+      heading.id="heading-"+spec.id;root.setAttribute("aria-labelledby",heading.id);
+      const content=node("div",undefined,"layout-content");
+      if(spec.kind==="grid")content.style.setProperty("--columns",String(spec.columns));
+      content.append(...spec.children.map(child=>render(child,level+1)));
+      root.append(heading,content);
+    }else if(spec.kind==="value"){
+      root=node("div",undefined,"surface field");
+      const [scope,name]=spec.binding.split(".");
+      root.dataset[scope==="state"?"field":"view"]=name;
+      value=node("span",replica.value(spec.binding),"value");
+      root.append(node("small",spec.label,"value-label"),value);
+    }else if(spec.kind==="action"){
+      root=operationForm(spec,operations.get(spec.operation),proven);
+    }else if(spec.kind==="text"){
+      root=node("p",spec.label,"surface note");
+    }else throw new Error("Unknown presentation node "+spec.kind);
+    root.dataset.node=spec.id;root.dataset.tone=spec.tone;
+    if(spec.when!==undefined)root.hidden=!replica.value(spec.when);
+    targets.set(spec.id,{root,value});
+    return root;
+  }
+  $("presentation").replaceChildren(...presentation.children.map(spec=>render(spec)));
 }
 async function refresh(){
   if(busy)return;
@@ -121,10 +123,14 @@ async function refresh(){
     if(next.modelHash!==nextContract.modelHash||next.contractHash!==nextContract.contractHash)
       throw new Error("Model changed during refresh");
     const rebuild=contract?.contractHash!==nextContract.contractHash;
-    contract=nextContract;snapshot={...next,views:next.views??{}};
-    stateView(rebuild);if(rebuild)operationView();
-    report("Application loaded",{contractHash:contract.contractHash,revision:snapshot.revision});
-  }catch(e){snapshot=null;error(e);}finally{setBusy(false);}
+    if(rebuild){
+      const nextReplica=createNativeAppReplica(nextContract,next);
+      contract=nextContract;replica=nextReplica;
+      try{buildPresentation();}catch(error){contract=undefined;throw error;}
+    }else updateSlots(replica.replace(next));
+    ready=true;revisionView();
+    report("Application loaded",{contractHash:contract.contractHash,revision:replica.revision()});
+  }catch(e){ready=false;error(e);}finally{setBusy(false);}
 }
 $("refresh").addEventListener("click",()=>void refresh());
 void refresh();

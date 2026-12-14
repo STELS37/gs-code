@@ -32,6 +32,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
   const semanticContract={
     schema:"gs-code/native-application-v1",modelHash:descriptor.modelHash,
     fields:descriptor.fields,views:compiled.graph.views,operations:descriptor.operations,invariantCount:descriptor.invariantCount,
+    presentation:compiled.presentation,
     encoding:{int:"decimal-string",bool:"boolean",
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="text")?{text:"string"}:{})},
     transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true}

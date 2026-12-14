@@ -1008,9 +1008,9 @@ The application boundary in `src/native-application.mjs` compiles the state mode
 
 `src/native-http.mjs` maps this boundary to standard HTTP with contract, state, proof, preview and apply endpoints. The generic browser view builds state displays and input forms from the application contract; it contains no application-specific field names or business rules. Integer values travel as exact decimal strings. Preview is nonmutating; failed transitions and stale revisions preserve stored state. The runtime automatically uses compile-time discharge of proven guarantees, retaining checks for unresolved properties and external inputs.
 
-For the local example, initialize a database with `native-state-init`, then use `node src/cli.mjs native-app-serve examples/native-ledger-state.gs state.sqlite 8080`. The command serves the generic interface on loopback. The current browser frontend is a functional schema-derived prototype; richer presentation semantics, authentication, authorization, external effects and persistent model evolution are subsequent application-platform work.
+For the local example, initialize a database with `native-state-init`, then use `node src/cli.mjs native-app-serve examples/native-ledger-state.gs state.sqlite 8080`. The command serves the generic interface on loopback. The browser frontend derives its layout from the typed presentation graph described below. Authentication, authorization, external effects and persistent model evolution are subsequent application-platform work.
 
-Run `node --test test/native-application.test.mjs` for contract and HTTP parity, and `node integration/native-app/browser.mjs` for a real Chromium integration experiment. The latter checks two different application models with the same frontend, exact large integer values, preview, persistence, rejection, stale state and refresh, using a temporary database and browser profile.
+Run `node --test test/native-application.test.mjs` for contract and HTTP parity, and `node integration/native-app/browser.mjs` for a real Chromium integration experiment. The latter checks three application models with the same renderer, exact large integer values, preview, persistence, rejection, stale state, refresh and responsive custom layout, using a temporary database and browser profile.
 
 ### Reactive application projections
 
@@ -1018,9 +1018,65 @@ Application sources can declare typed read-only values after state fields and in
 
 The projection compiler builds a topologically ranked graph and reverse dependency index. A resident projection evaluates each affected node at most once per patch and propagates invalidation only when the node's value actually changes. Preview evaluates a private overlay and does not modify the committed projection. The application reconciles its resident projection with the committed database revision, including commits from another connection, before calculating an exact delta. A client can request `response:"delta"` for an apply operation using the contract hash, expected revision and expected state fingerprint. Successful delta responses identify the base and new revisions and fingerprints, and contain only changed state fields and derived values, plus execution metadata. Full responses remain available. Browser rendering updates existing changed text nodes without rebuilding unaffected elements.
 
-Initialize application sources containing views with `native-app-init <model> <database> <state.json>`, and serve them with the existing `native-app-serve` command. Current projections are pure scalar integer/Boolean expressions. The delta path is request/response based; cross-client push subscriptions and richer declarative layout and collection projections are subsequent work. Persistence still reads a complete state snapshot at its transaction boundary.
+Initialize application sources containing views with `native-app-init <model> <database> <state.json>`, and serve them with the existing `native-app-serve` command. Current projections are pure scalar integer/Boolean expressions. The delta path is request/response based; cross-client push subscriptions and collection projections are subsequent work. Persistence still reads a complete state snapshot at its transaction boundary.
 
 Run `node --test test/native-projection.test.mjs`, `node integration/native-app/browser.mjs` and `node scripts/benchmark-native-projection.mjs 1000 200` for dependency propagation, exact revision reconciliation, browser DOM identity and a reproducible full-recomputation versus incremental-patch comparison. The benchmark excludes compilation, storage, browser and solver time, and measures JSON payload bytes separately.
+
+### Portable semantic presentation
+
+Application sources can declare a screen after the operation declarations, or
+provide the equivalent presentation object in structured input. The existing
+parser and application compiler derive an immutable
+gs-code/native-presentation-v1 graph with an independent presentation hash.
+Layout nodes include sections, responsive grids, exact value bindings,
+text and operation actions, with optional typed Boolean visibility bindings
+and presentation emphasis. The compiler resolves each reference against the
+canonical state and projection types and rejects missing operations, type
+mismatches and ambiguous node identities. The default screen is synthesized
+from the same model when no custom screen is supplied.
+
+The presentation hash participates in the application contract identity, not
+the state-model identity. Renaming or rearranging visual elements therefore
+does not require a database migration or change the state proof. Existing
+clients must acquire the new application contract after a presentation edit.
+
+The graph contains a reverse index from each canonical state/view binding
+to its consumer slots. A portable client replica validates both halves of a
+revision-bound delta before changing any value, retains unrendered state,
+and dispatches updates only to affected slots without copying the complete
+client state. A renderer is independent of the business rules; it supplies
+typed operation arguments to the existing transactional runtime. Conditional
+visibility affects presentation, while the runtime retains its original
+operation contracts and checks.
+
+The browser adapter renders the graph as responsive DOM composition with
+system theme and reduced-motion support. Stable elements and unchanged text
+nodes are retained after commits. The terminal adapter consumes the same
+graph, handles the same typed actions through the same replica, and runs
+directly on the application runtime without HTTP. These are two implemented
+targets of one presentation model, not separate application frameworks.
+The graph and portable replica are intended to support additional desktop,
+mobile, embedded and other display/input targets; platform-specific native
+lowering and device execution require their own evidence.
+
+Reproduce the integration and sparse-update comparisons:
+
+~~~sh
+node src/cli.mjs native-app-ir examples/native-ledger-app.gs
+node --test test/native-presentation.test.mjs
+node integration/native-app/browser.mjs
+node scripts/benchmark-native-presentation.mjs 10000 1000
+~~~
+
+On the DE3 Node 22.23.5 run, 14 December 2026, the sparse client experiment
+compared 1,000 single-field changes across 10,000 bindings. The full binding
+scan visited 10,000 keys per change and the indexed path visited one. Median
+dispatch was 0.731991 ms versus 0.007631 ms (about 95.9 times), with identical
+emitted slot updates and final values. This is a synthetic resident client
+comparison, not whole-application latency or a comparison against another
+UI framework. The browser integration separately checks desktop and mobile
+geometry, theme and reduced-motion preferences, visibility, stable DOM
+identity and real durable operation effects.
 
 ## Compatibility
 

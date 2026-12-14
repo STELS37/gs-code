@@ -123,7 +123,44 @@ try{
   await evaluate("document.querySelector('form input').value='3'; document.querySelector('[data-mode=apply]').click()");
   await wait("document.getElementById('status').textContent==='Applied successfully.'");
   assert.equal(await evaluate("document.querySelector('[data-field=count] span').textContent"),"5");
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops"],models:2,scenariosPassed:11}));
+  const customSource=readFileSync(new URL("../../examples/native-ledger-app.gs",import.meta.url),"utf8");
+  const custom=await launchApp(customSource,{balance:"120000",savings:"80000",frozen:false},"designed-ledger");
+  await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await open(custom,2);
+  assert.equal(await evaluate("document.querySelector('h1').textContent"),"Ledger");
+  assert.equal(await evaluate("document.querySelector('[data-node=total] span').textContent"),"200000");
+  assert.equal(await evaluate("document.querySelector('[data-node=notice]').hidden"),true);
+  assert.equal(await evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()"),"#176f67");
+  const layout="Array.from(document.querySelectorAll('[data-node=summary] .field'),x=>({x:x.getBoundingClientRect().x,y:x.getBoundingClientRect().y,width:x.getBoundingClientRect().width}))";
+  const wide=await evaluate(layout);
+  assert.ok(wide.every(x=>Math.abs(x.y-wide[0].y)<1)&&wide[0].x<wide[1].x&&wide[1].x<wide[2].x);
+  assert.ok(wide.every(x=>x.width>200));
+  await command("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await wait("window.innerWidth===390");
+  const narrow=await evaluate(layout);
+  assert.ok(narrow.every(x=>Math.abs(x.x-narrow[0].x)<1)&&narrow[0].y<narrow[1].y&&narrow[1].y<narrow[2].y);
+  assert.equal(await evaluate("document.documentElement.scrollWidth<=window.innerWidth"),true);
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"dark"},{name:"prefers-reduced-motion",value:"reduce"}]});
+  assert.equal(await evaluate("getComputedStyle(document.documentElement).getPropertyValue('--background').trim()"),"#101a1e");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('button')).transitionDuration"),"0s");
+  await evaluate("window.customStable=document.querySelector('[data-node=total] span').firstChild; window.cashStable=document.querySelector('[data-node=cash] span').firstChild;document.querySelector('[data-node=move] input').value='3000';document.querySelector('[data-node=move] [data-mode=apply]').click()");
+  await wait("document.getElementById('status').textContent==='Applied successfully.'");
+  assert.equal(await evaluate("document.querySelector('[data-node=cash] span').textContent"),"117000");
+  assert.equal(await evaluate("window.customStable===document.querySelector('[data-node=total] span').firstChild && window.cashStable!==document.querySelector('[data-node=cash] span').firstChild"),true);
+  await evaluate("document.querySelector('[data-node=freeze] input').checked=true;document.querySelector('[data-node=freeze] [data-mode=apply]').click()");
+  await wait("document.querySelector('[data-node=move]').hidden && !document.querySelector('[data-node=notice]').hidden");
+  assert.equal(await evaluate("document.querySelector('[data-node=status] span').textContent"),"true");
+  const final=await(await fetch(custom+"/api/state")).json();
+  assert.equal(final.revision,2);assert.equal(final.state.frozen,true);
+  if(process.env.GS_APP_CAPTURE==="1"){
+    await command("Emulation.setDeviceMetricsOverride",{width:900,height:720,deviceScaleFactor:0.7,mobile:false});
+    await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"}]});
+    await evaluate("document.querySelector('[data-node=freeze] input').checked=false;document.querySelector('[data-node=freeze] [data-mode=apply]').click()");
+    await wait("!document.querySelector('[data-node=move]').hidden");
+    const screenshot=await command("Page.captureScreenshot",{format:"jpeg",quality:30,fromSurface:true});
+    console.log("GS_APP_JPEG:"+screenshot.data);
+  }
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility"],models:3,scenariosPassed:17}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

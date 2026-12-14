@@ -1,4 +1,5 @@
 import {createDataflowQueue} from "./native-dataflow.mjs";
+import {compileNativePresentation} from "./native-presentation.mjs";
 import {nativeScalarTypes} from "./native-values.mjs";
 // A read-only semantic graph derived from the same typed expression IR as
 // native state. Only changed values invalidate their direct consumers.
@@ -21,13 +22,13 @@ function references(expression,result){
 }
 export function compileNativeApplicationModel(input){
   if(typeof input==="string")input=input.trimStart().startsWith("{")?JSON.parse(input):parseNativeStateSource(input,{withViews:true});
-  let stateInput=input,views=[];
-  if(isObject(input)&&Object.hasOwn(input,"views")){
-    const {views:declarations,...rest}=input;
-    views=declarations;stateInput=rest;
+  let stateInput=input,views=[],presentation;
+  if(isObject(input)&&(Object.hasOwn(input,"views")||Object.hasOwn(input,"presentation"))){
+    const {views:declarations=[],presentation:layout,...rest}=input;
+    views=declarations;presentation=layout;stateInput=rest;
   }
-  const state=compileNativeState(stateInput);
-  return {state,graph:compileNativeProjection(state,views)};
+  const state=compileNativeState(stateInput),graph=compileNativeProjection(state,views);
+  return {state,graph,presentation:compileNativePresentation(state,graph,presentation)};
 }
 export function compileNativeProjection(state,declarations){
   const model=compileNativeState(state);

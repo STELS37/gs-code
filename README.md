@@ -384,6 +384,45 @@ node src/mcp-stdio.mjs --native-store /tmp/gs-project
 
 Native directory previews are saved as content-addressed semantic deltas, with a durable `handoffId`. Other agents can discover outstanding work via `gs_native_memory` with `{"state":"pending"}` and integrate a selected proposal via `gs_native_integrate` with `{"handoffId":"<id>"}`. The integration verifies the combined program and declared intent against the latest head; conflicting proposals remain recoverable. An atomic receipt makes repeating the same integration idempotent. For a group of proposals, call `gs_native_compose` with `{"handoffIds":["<id1>","<id2>"]}`; the kernel verifies the original goals together and publishes a single revision. When necessary, it attempts common-baseline goal-directed synthesis, preserves independently mergeable edits, and reports replaced or provably redundant operations. Use `previewOnly:true` to inspect the composition without publishing. No Git branches or duplicate project trees are required for this native workflow. A completed task remains historical by default. Use `gs_native_active_goals` to discover ongoing mathematical obligations and `gs_native_goal_update` to activate or retire an explicitly selected task. The native publication tools also accept `goalChanges`, for example `{"activate":["<new-task-id>"],"retire":["<previous-task-id>"]}`, to change the implementation and its ongoing goals in the same revision. The native program and agent-memory journals automatically pack sealed ranges of 32 revisions into verified compressed records while retaining every logical revision and task identity. Identical canonical goal definitions and edit operations are shared across distinct durable records. Distinct typed goals and typed edit operations can also share canonical expression subgraphs through references to earlier materialized roots, including already committed program objects. On larger histories, compact verified-prefix indexes can restore the agent-memory and program-object catalogs without replaying the sealed record bodies; new records are indexed incrementally. Use `gs_native_storage`, `node src/cli.mjs native-store-storage <directory>` or `node src/cli.mjs native-store-compact <directory>` to inspect and compact physical history. See [durable semantic agent memory](docs/ARCHITECTURE.md#durable-semantic-agent-memory) and [native semantic storage](docs/ARCHITECTURE.md#native-semantic-storage).
 
+### Portable semantic applications
+
+A single GS source can describe exact state transitions, derived values and a
+typed visual composition. The compiler validates all presentation bindings
+against the same state and operation model. Browser and terminal targets
+consume the same presentation graph and transaction contract; a design-only
+change does not change the database identity.
+
+~~~gs
+screen "Ledger";
+grid summary "Portfolio" 3;
+  value total "Total funds" view.total tone hero;
+  value cash "Available balance" state.balance;
+  value savings "Savings" state.savings;
+end;
+section activity "Manage account";
+  action move "Move funds" transfer when view.available;
+end;
+end;
+~~~
+
+~~~sh
+node src/cli.mjs native-app-ir examples/native-ledger-app.gs
+node src/cli.mjs native-app-init examples/native-ledger-app.gs ledger.sqlite examples/native-ledger-app.initial.json
+node src/cli.mjs native-app-serve examples/native-ledger-app.gs ledger.sqlite 8080
+node src/cli.mjs native-app-terminal examples/native-ledger-app.gs ledger.sqlite
+node --test test/native-presentation.test.mjs
+node integration/native-app/browser.mjs
+node scripts/benchmark-native-presentation.mjs 10000 1000
+~~~
+
+The browser implements responsive composition, system light/dark themes,
+reduced-motion preferences and selective DOM updates. The terminal provides a
+second interactive target with the same operation semantics and conditional
+presentation. The portable client replica validates revision-bound deltas and
+updates only their affected presentation slots. Native desktop/mobile UI
+lowering and broader device-specific renderers are subsequent targets of the
+same graph. See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

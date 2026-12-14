@@ -240,7 +240,7 @@ export function parseNativeStateSource(source,{withViews=false}={}){
       views.push({name,type:t,expression});
     }
   }
-  while(peek()!==""){
+  while(peek()!==""&&!(withViews&&peek()==="screen")){
     need("op");const name=ident(true);need("(");
     const parameters=[],inputEnv=new Map(fieldEnv);
     if(peek()!==")")do{
@@ -261,7 +261,39 @@ export function parseNativeStateSource(source,{withViews=false}={}){
     need(";");
     operations.push({name,parameters,requires,updates,ensures});
   }
-  return {schema:"gs-code/native-state-v1",fields,invariants,operations,...(withViews?{views}:{})};
+  let presentation;
+  if(withViews&&match("screen")){
+    const literal=()=>{const t=take();if(!t.s.startsWith('"'))fail("expected presentation text",t.pos);return t.value;};
+    const binding=()=>take().s;
+    const nodes=(depth=0)=>{
+      if(depth>128)fail("presentation nesting exceeds 128");
+      const children=[];
+      while(peek()!=="end"){
+        const kind=ident(true),id=ident(true),label=literal();
+        const item={kind,id,label};
+        if(kind==="grid"){
+          const count=take();if(!/^\d+$/.test(count.s))fail("expected grid column count",count.pos);
+          item.columns=Number(count.s);
+        }else if(kind==="value")item.binding=binding();
+        else if(kind==="action")item.operation=ident(true);
+        else if(kind!=="section"&&kind!=="text")fail("unknown presentation node "+kind);
+        if(match("when"))item.when=binding();
+        if(match("tone"))item.tone=ident(true);
+        need(";");
+        if(kind==="section"||kind==="grid"){item.children=nodes(depth+1);need("end");need(";");}
+        children.push(item);
+      }
+      return children;
+    };
+    presentation={title:literal()};need(";");
+    while(peek()==="description"||peek()==="accent"){
+      const key=take().s;if(Object.hasOwn(presentation,key))fail("duplicate screen "+key);
+      presentation[key]=literal();need(";");
+    }
+    presentation.children=nodes();need("end");need(";");
+    if(peek()!=="")fail("unexpected declaration after screen");
+  }
+  return {schema:"gs-code/native-state-v1",fields,invariants,operations,...(withViews?{views}:{}),...(presentation?{presentation}:{})};
 }
 // Physical word/effect declarations reuse the native expression parser.
 // Word32 is explicit at this ABI boundary; exact mathematical fn semantics

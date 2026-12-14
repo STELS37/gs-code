@@ -1,0 +1,65 @@
+// The application replica is portable JavaScript, with no DOM, network or Node
+// dependency. Desktop, mobile and browser renderers consume the same updates.
+const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const own=(x,k)=>Object.hasOwn(x,k);
+const fail=m=>{throw new Error("GS application replica: "+m);};
+const fingerprint=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+const validValue=(type,value)=>type==="int"?typeof value==="string"&&/^(0|-?[1-9]\d*)$/.test(value):
+  type==="bool"?typeof value==="boolean":type==="text"?typeof value==="string":false;
+export function createNativeAppReplica(contract,initial){
+  const definitions={state:new Map(contract.fields.map(f=>[f.name,f.type])),view:new Map(contract.views.map(v=>[v.name,v.type]))};
+  const index=new Map(contract.presentation.bindings.map(b=>[b.binding,b.targets]));
+  let head;
+  function values(scope,input,full){
+    if(!object(input))fail("invalid "+scope+" values");
+    const expected=definitions[scope],keys=Object.keys(input);
+    if(full&&(keys.length!==expected.size||[...expected.keys()].some(key=>!own(input,key))))fail("incomplete "+scope+" values");
+    for(const key of keys)if(!expected.has(key)||!validValue(expected.get(key),input[key]))fail("invalid "+scope+" value "+key);
+    return new Map(Object.entries(input));
+  }
+  function identity(value){
+    if(!object(value)||value.contractHash!==contract.contractHash||value.modelHash!==contract.modelHash||
+      !Number.isSafeInteger(value.revision)||value.revision<0||!fingerprint(value.stateHash))fail("snapshot identity mismatch");
+  }
+  function changes(patch){
+    const updates=[];
+    for(const scope of ["state","view"]){
+      const old=head?.[scope];
+      for(const [key,value] of patch[scope]){
+        if(old&&old.get(key)===value)continue;
+        for(const target of index.get(scope+"."+key)??[])updates.push({...target,value});
+      }
+    }
+    return updates;
+  }
+  function replace(snapshot){
+    identity(snapshot);
+    const state=values("state",snapshot.state,true),view=values("view",snapshot.views??{},true);
+    const updates=changes({state,view});
+    head={revision:snapshot.revision,stateHash:snapshot.stateHash,state,view};return updates;
+  }
+  replace(initial);
+  return Object.freeze({
+    revision:()=>head.revision,
+    value(binding){const dot=binding.indexOf("."),scope=binding.slice(0,dot),key=binding.slice(dot+1);return head[scope]?.get(key);},
+    replace,
+    applyDelta(body){
+      identity(body);
+      if(body.status!=="applied"||body.baseRevision!==head.revision||body.baseStateHash!==head.stateHash||
+        body.revision!==head.revision+1||!object(body.delta))fail("delta base mismatch");
+      // Validate the entire patch before publishing any part of it.
+      const state=values("state",body.delta.state,false),view=values("view",body.delta.views,false);
+      const updates=changes({state,view});
+      // Commit only changed entries after validating both patches; a sparse
+      // update does not copy the entire client state or presentation tree.
+      for(const [key,value] of state)head.state.set(key,value);
+      for(const [key,value] of view)head.view.set(key,value);
+      head.revision=body.revision;head.stateHash=body.stateHash;
+      return updates;
+    },
+    request(operation,args,mode){
+      return {contractHash:contract.contractHash,expectedRevision:head.revision,expectedStateHash:head.stateHash,
+        operation,arguments:args,...(mode==="apply"?{response:"delta"}:{})};
+    }
+  });
+}
