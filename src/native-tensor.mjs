@@ -8,6 +8,7 @@ import {hashObject} from "./snapshot.mjs";
 import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend} from "./native-tensor-backend.mjs";
 import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights,packedNativeTensorMatmul} from "./native-tensor-packed.mjs";
+import {decodeTensorNumber as decodeNumber,encodeTensorNumber as encodeNumber,softmaxTensorRow as softmaxRow,orderedTensorScores,accumulateTensorWeightedRows} from "./native-tensor-numeric.mjs";
 
 const schema="gs-code/native-tensor-v1",numericPolicy="f32-rne-ordered-no-fma-host-exp-v1";
 const owned=new WeakSet(),f=Math.fround;
@@ -214,15 +215,6 @@ function choosePlan(model,requested,reuseBuffers,fuseAttention,packed){
   }
   if(!packed?.size)cache.set(key,selected);return selected;
 }
-const special=Object.freeze({"NaN":NaN,"Infinity":Infinity,"+Infinity":Infinity,"-Infinity":-Infinity,"-0":-0});
-function decodeNumber(x){
-  if(typeof x==="number")return x;
-  if(typeof x==="string"&&Object.hasOwn(special,x))return special[x];
-  fail("tensor elements must be numbers or explicit non-finite/signed-zero tags");
-}
-function encodeNumber(x){
-  return Object.is(x,-0)?"-0":Number.isNaN(x)?"NaN":x===Infinity?"Infinity":x===-Infinity?"-Infinity":x;
-}
 function inputValue(data,size,name,out=new Float32Array(size)){
   if(!(Array.isArray(data)||data instanceof Float32Array)||data.length!==size)fail("wrong input length for "+name+": expected "+size);
   for(let i=0;i<size;i++)out[i]=decodeNumber(data[i]);
@@ -243,15 +235,6 @@ function broadcastOffset(shape,result){
   };
 }
 // One ordered f32 row kernel shared by the reference and streaming schedule.
-function softmaxRow(a,start,out,dest,width){
-  let max=-Infinity,total=0;
-  for(let j=0;j<width;j++)max=Math.max(max,a[start+j]);
-  for(let j=0;j<width;j++){
-    const value=f(Math.exp(f(a[start+j]-max)));
-    out[dest+j]=value;total=f(total+value);
-  }
-  for(let j=0;j<width;j++)out[dest+j]=f(out[dest+j]/total);
-}
 function causalOffset(value){
   const offset=value[0];if(!Number.isSafeInteger(offset))fail("causal offset must be an exact integer");return offset;
 }
@@ -261,21 +244,10 @@ function streamAttention(args,argShapes,out,allocate,release,masked,hardware,scr
   let products=0;
   for(let i=0;i<m;i++){
     const count=Math.max(0,Math.min(n,i+limit+1));
-    if(!hardware.scores(q.subarray(i*d,(i+1)*d),k,row,d,n,count,scale[0])){
-      for(let j=0;j<n;j++){
-        if(j>=count){row[j]=-Infinity;continue;}
-        let sum=0;
-        for(let t=0;t<d;t++)sum=f(sum+f(q[i*d+t]*k[j*d+t]));
-        row[j]=f(sum*scale[0]);
-      }
-    }
+    const query=q.subarray(i*d,(i+1)*d),dest=out.subarray(i*dv,(i+1)*dv);
+    if(!hardware.scores(query,k,row,d,n,count,scale[0]))orderedTensorScores(query,k,row,d,n,count,scale[0]);
     softmaxRow(row,0,row,0,n);
-    if(!hardware.matmul(row,v,out.subarray(i*dv,(i+1)*dv),1,n,dv)){
-      for(let t=0;t<n;t++){
-        const x=row[t];
-        for(let j=0;j<dv;j++)out[i*dv+j]=f(out[i*dv+j]+f(x*v[t*dv+j]));
-      }
-    }
+    if(!hardware.matmul(row,v,dest,1,n,dv))accumulateTensorWeightedRows(row,v,dest);
     products+=count*d+n*dv;
   }
   release(row);return products;

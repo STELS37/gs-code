@@ -81,6 +81,11 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
       if(mode==="js")return false;
       addon.matmul(a,b,out,m,k,n,modes[mode]);return true;
     },
+    accumulateMatmul(a,b,out,m,k,n){
+      const mode=choose(m*k*n,n);use(mode);
+      if(mode==="js")return false;
+      addon.matmul(a,b,out,m,k,n,modes[mode],true);return true;
+    },
     scores(q,k,row,d,n,count,scale){
       const mode=choose(d*count,d);use(mode);
       if(mode==="js")return false;

@@ -137,6 +137,12 @@ node src/cli.mjs native-tensor-compare examples/native-tensor-transformer.gs /tm
 node scripts/benchmark-native-tensor-packed.mjs 1024 2048 1 7
 ```
 
+The tensor session also supports resident paged KV caches with grouped-query attention, append-and-attend transactions, shared prefixes, copy-on-write divergent tails and explicit release. Agents use `gs_tensor_kv` and `gs_tensor_kv_attention` without retransmitting the cached history. Reproduce sequential decode and prefix sharing measurements:
+
+```sh
+node scripts/benchmark-native-tensor-kv.mjs 512 128 64 64 5 8
+```
+
 The backend and weight storage are selected separately from tensor semantics. This is a CPU execution foundation, not a complete LLM runtime or GPU/NPU implementation. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
 
 ### Native programs

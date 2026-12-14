@@ -14,10 +14,10 @@
 #error Missing build identity
 #endif
 #define TARGET(x) __attribute__((target(x)))
-typedef void (*mm_fn)(const float*,const float*,float*,size_t,size_t,size_t);
+typedef void (*mm_fn)(const float*,const float*,float*,size_t,size_t,size_t,int);
 typedef float (*dot_fn)(const float*,const float*,size_t);
-static void mm_scalar(const float *a,const float *b,float *out,size_t m,size_t k,size_t n){
-  memset(out,0,m*n*sizeof(float));
+static void mm_scalar(const float *a,const float *b,float *out,size_t m,size_t k,size_t n,int accumulate){
+  if(!accumulate)memset(out,0,m*n*sizeof(float));
   for(size_t i=0;i<m;i++)for(size_t t=0;t<k;t++){
     float x=a[i*k+t];
     for(size_t j=0;j<n;j++)out[i*n+j]=out[i*n+j]+x*b[t*n+j];
@@ -27,15 +27,15 @@ static float dot_scalar(const float *a,const float *b,size_t n){
   float x=0.0f;for(size_t i=0;i<n;i++)x=x+a[i]*b[i];return x;
 }
 #define MM_VECTOR(NAME,ATTR,VEC,W,ZERO,SET,LOAD,STORE,MUL,ADD) \
-static TARGET(ATTR) void mm_##NAME(const float *a,const float *b,float *out,size_t m,size_t k,size_t n){ \
+static TARGET(ATTR) void mm_##NAME(const float *a,const float *b,float *out,size_t m,size_t k,size_t n,int accumulate){ \
   for(size_t i=0;i<m;i++){ \
     size_t j=0; \
     for(;n-j>=W;j+=W){ \
-      VEC sum=ZERO(); \
+      VEC sum=accumulate?LOAD(out+i*n+j):ZERO(); \
       for(size_t t=0;t<k;t++)sum=ADD(sum,MUL(SET(a[i*k+t]),LOAD(b+t*n+j))); \
       STORE(out+i*n+j,sum); \
     } \
-    for(;j<n;j++){float sum=0.0f;for(size_t t=0;t<k;t++)sum=sum+a[i*k+t]*b[t*n+j];out[i*n+j]=sum;} \
+    for(;j<n;j++){float sum=accumulate?out[i*n+j]:0.0f;for(size_t t=0;t<k;t++)sum=sum+a[i*k+t]*b[t*n+j];out[i*n+j]=sum;} \
   } \
 }
 #define DOT_VECTOR(NAME,ATTR,VEC,W,LOAD,STORE,MUL) \
@@ -79,8 +79,9 @@ static int overlap(const float *a,size_t an,const float *b,size_t bn){
 }
 static napi_value result_void(napi_env env){napi_value v;napi_get_undefined(env,&v);return v;}
 static napi_value matmul(napi_env env,napi_callback_info info){
-  size_t argc=7,m,k,n,mode,al,bl,ol; napi_value argv[7]; float *a,*b,*out;
-  if(napi_get_cb_info(env,info,&argc,argv,NULL,NULL)!=napi_ok||argc!=7||
+  size_t argc=8,m,k,n,mode,al,bl,ol; napi_value argv[8]; float *a,*b,*out;bool accumulate=false;
+  if(napi_get_cb_info(env,info,&argc,argv,NULL,NULL)!=napi_ok||(argc!=7&&argc!=8)||
+     (argc==8&&napi_get_value_bool(env,argv[7],&accumulate)!=napi_ok)||
      !view(env,argv[0],&a,&al)||!view(env,argv[1],&b,&bl)||!view(env,argv[2],&out,&ol)||
      !dimension(env,argv[3],&m,0)||!dimension(env,argv[4],&k,0)||!dimension(env,argv[5],&n,0)||
      !dimension(env,argv[6],&mode,1)||mode>2||!available((int)mode)||
@@ -88,7 +89,7 @@ static napi_value matmul(napi_env env,napi_callback_info info){
      overlap(a,al,out,ol)||overlap(b,bl,out,ol))
     return error(env,"GS invalid native matmul buffers, shape or CPU target");
   if(!environment_ok())return error(env,"GS incompatible CPU floating-point environment");
-  mm_fn fn=mode==2?mm_avx512:mode==1?mm_avx2:mm_scalar;fn(a,b,out,m,k,n);
+  mm_fn fn=mode==2?mm_avx512:mode==1?mm_avx2:mm_scalar;fn(a,b,out,m,k,n,accumulate);
   return result_void(env);
 }
 /* q is one query row, k is row-major keys, out is one score row.

@@ -8,6 +8,7 @@ import {compileNativeTensor,describeNativeTensor,runNativeTensor,compareNativeTe
 import {tensorBackendNames} from "./native-tensor-backend.mjs";
 import {packNativeTensorWeights,exportNativeTensorWeights,packedTensorFormats} from "./native-tensor-packed.mjs";
 import {calibrateNativeTensorWeights} from "./native-tensor-calibration.mjs";
+import {registerNativeTensorKVTools} from "./native-tensor-kv-mcp.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const dense=z.array(z.union([z.number(),z.enum(["NaN","Infinity","+Infinity","-Infinity","-0"])]));
 const packed=z.strictObject({schema:z.literal("gs-code/native-packed-weights-v1"),shape:z.tuple([z.number().int().positive(),z.number().int().positive()]),format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),data:z.string(),scales:z.string(),identity:z.string()});
@@ -33,6 +34,7 @@ export function createNativeTensorMcpServer(input,{research}={}){
     const {packed,...report}=calibrateNativeTensorWeights(model,args);
     return {...report,...(packed?{packed:exportNativeTensorWeights(packed)}:{})};
   });
+  registerNativeTensorKVTools(register,{scope:model.semanticHash});
   if(research)registerEvolutionTools(register,research);
   return finish({research});
 }

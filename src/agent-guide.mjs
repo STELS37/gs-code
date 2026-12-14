@@ -22,7 +22,9 @@ const routes=[
     {tool:"gs_tensor_run",purpose:"Evaluate explicit inputs with the reference or fused CPU plan"},
     {tool:"gs_tensor_compare",purpose:"Compare exact concrete outputs and logical working-buffer cost"},
     {tool:"gs_tensor_pack",purpose:"Explicitly convert a matrix binding to compact FP16, BF16, INT8 or INT4 storage and measure its conversion error"},
-    {tool:"gs_tensor_calibrate",purpose:"Select the smallest representation that meets declared output error budgets on supplied calibration cases"}
+    {tool:"gs_tensor_calibrate",purpose:"Select the smallest representation that meets declared output error budgets on supplied calibration cases"},
+    {tool:"gs_tensor_kv",purpose:"Manage shared resident key/value pages, fork context and perform atomic decode steps"},
+    {tool:"gs_tensor_kv_attention",purpose:"Evaluate grouped-query attention over a resident context without copying the full history"}
   ],docs:"docs/ARCHITECTURE.md#native-tensor-computation"},
   {id:"state",goal:"Build transactional stateful applications",start:["--native-state","examples/native-ledger-state.gs","--state-store","<directory-or-database>"],workflow:[
     {tool:"gs_state_describe",purpose:"Discover the typed state, operation effects and proof coverage"},

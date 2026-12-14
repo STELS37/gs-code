@@ -92,6 +92,17 @@ test("every engineering mode discovers its real tools and shares the default loc
         assert.equal(comparison.candidate.fusedAttention,graph.execution.fusedAttention);
         const result=await call(client,"gs_tensor_run",{bindings});
         assert.equal(result.outputs.result.data.length,9);
+        const kv=await call(client,"gs_tensor_kv",{request:{op:"create",kvHeads:1,keyWidth:2,pageTokens:2}});
+        const appended=await call(client,"gs_tensor_kv",{request:{op:"append",cache:kv.cache,keys:[1,2],values:[3,4],expectedRevision:0}});
+        const fork=await call(client,"gs_tensor_kv",{request:{op:"fork",cache:kv.cache,expectedRevision:appended.revision}});
+        const step=await call(client,"gs_tensor_kv",{request:{op:"step",cache:kv.cache,keys:[2,3],values:[4,5],queries:[1,1],expectedRevision:appended.revision,backend:"js"}});
+        assert.equal(step.state.length,2);
+        const old=await call(client,"gs_tensor_kv_attention",{cache:fork.cache,queries:[1,1],backend:"js"});
+        assert.deepEqual(old.data,[3,4]);
+        const group=await call(client,"gs_tensor_kv",{request:{op:"describe"}});
+        assert.equal(group.uniquePages,1);
+        assert.equal(group.caches,2);
+        assert.equal((await call(client,"gs_tensor_kv",{request:{op:"release",cache:fork.cache}})).released,true);
       }
       if(mode==="physical"){
         const graph=await call(client,"gs_physical_describe",{}),code=await call(client,"gs_physical_compile",{});

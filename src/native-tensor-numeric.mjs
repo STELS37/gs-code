@@ -1,0 +1,38 @@
+// Shared numerical primitives for materialized, streaming and resident KV
+// attention. All arithmetic follows the original ordered f32 contract.
+const f=Math.fround;
+const special=Object.freeze({"NaN":NaN,"Infinity":Infinity,"+Infinity":Infinity,"-Infinity":-Infinity,"-0":-0});
+export function decodeTensorNumber(x){
+  if(typeof x==="number")return x;
+  if(typeof x==="string"&&Object.hasOwn(special,x))return special[x];
+  throw new Error("GS tensor: tensor elements must be numbers or explicit non-finite/signed-zero tags");
+}
+export function encodeTensorNumber(x){
+  return Object.is(x,-0)?"-0":Number.isNaN(x)?"NaN":x===Infinity?"Infinity":x===-Infinity?"-Infinity":x;
+}
+export function softmaxTensorRow(a,start,out,dest,width){
+  let max=-Infinity,total=0;
+  for(let j=0;j<width;j++)max=Math.max(max,a[start+j]);
+  for(let j=0;j<width;j++){
+    const value=f(Math.exp(f(a[start+j]-max)));
+    out[dest+j]=value;total=f(total+value);
+  }
+  for(let j=0;j<width;j++)out[dest+j]=f(out[dest+j]/total);
+}
+export function orderedTensorScores(q,k,row,d,n,count,scale){
+  for(let j=0;j<n;j++){
+    if(j>=count){row[j]=-Infinity;continue;}
+    let sum=0;
+    for(let t=0;t<d;t++)sum=f(sum+f(q[t]*k[j*d+t]));
+    row[j]=f(sum*scale);
+  }
+}
+// Accumulate into an existing output row, not a rounded sum of page sums.
+// Thus splitting a sequence into pages never changes reduction order.
+export function accumulateTensorWeightedRows(weights,v,out){
+  const width=out.length;
+  for(let t=0;t<weights.length;t++){
+    const x=weights[t];
+    for(let j=0;j<width;j++)out[j]=f(out[j]+f(x*v[t*width+j]));
+  }
+}

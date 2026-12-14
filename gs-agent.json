@@ -99,6 +99,14 @@
         {
           "tool": "gs_tensor_calibrate",
           "purpose": "Select the smallest representation that meets declared output error budgets on supplied calibration cases"
+        },
+        {
+          "tool": "gs_tensor_kv",
+          "purpose": "Manage shared resident key/value pages, fork context and perform atomic decode steps"
+        },
+        {
+          "tool": "gs_tensor_kv_attention",
+          "purpose": "Evaluate grouped-query attention over a resident context without copying the full history"
         }
       ],
       "docs": "docs/ARCHITECTURE.md#native-tensor-computation",
@@ -394,5 +402,5 @@
       ]
     ]
   },
-  "identity": "f6f701cf7ed3d06ec0936c3262f2a8900d1db72be397ecd4cd2d9082918526c2"
+  "identity": "14c81f2d00ae3bbb0ee47e9a0864e8662e7f70b460f0df0cf9e90b786d068975"
 }
