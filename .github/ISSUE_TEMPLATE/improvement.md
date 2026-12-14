@@ -15,5 +15,7 @@ What semantics or architecture would you change? Alternatives and early ideas ar
 ### Evidence (if available)
 Reference commit, minimal example, reproduction command, correctness check, benchmark, counterexample or related work.
 
+Optional: use the [Evolution Protocol](https://github.com/STELS37/gs-code/blob/main/docs/EVOLUTION.md) to attach a portable evidence bundle or reference existing experiment IDs.
+
 ### Expected benefit and tradeoffs
 Correctness, token/time cost, runtime, memory, storage, interoperability or another meaningful metric. What remains unknown?

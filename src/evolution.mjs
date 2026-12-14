@@ -1,0 +1,358 @@
+// A portable evidence graph for collaborative research. Immutable facts share
+// content identities; native experiments are re-derived, not trusted receipts.
+import {canonical,hashObject,digest} from "./snapshot.mjs";
+import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
+import {createNativeWorkCoordinator} from "./native-work.mjs";
+import {compileNative,validateNativeProgram} from "./native-language.mjs";
+import {compileNativeTask,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
+import {compileNativeModule} from "./native-codegen.mjs";
+import {readFileSync,readdirSync,mkdirSync,writeFileSync} from "node:fs";
+import path from "node:path";
+import * as z from "zod/v4";
+
+export const recordSchema="gs-code/evolution-record-v1",bundleSchema="gs-code/evolution-bundle-v1";
+const identity=hashObject(["gs-code/evolution-journal-v1"]);
+const id=z.string().regex(/^[a-f0-9]{64}$/);
+const text=z.string().trim().min(1),json=z.json();
+const area=z.enum(["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"]);
+const proposal=z.strictObject({area,problem:text,hypothesis:text,baseline:text.optional()});
+const metric=z.strictObject({name:text,unit:text,baseline:z.number().finite(),candidate:z.number().finite()});
+const observation=z.strictObject({proposal:id,experiment:id.optional(),contributor:text,
+  outcome:z.enum(["positive","negative","inconclusive"]),context:text,reproduction:text.optional(),
+  metrics:z.array(metric).default([]),notes:text.optional()});
+const program=z.strictObject({program:json});
+const experiment=z.strictObject({baseline:id,candidate:id,goals:z.array(json).optional()});
+const link=z.strictObject({proposal:id,experiment:id});
+const verdict=z.enum(["positive","negative","inconclusive"]);
+const evidence=z.strictObject({experiment:id,evaluator:id,report:z.strictObject({
+  verdict,behavior:z.strictObject({status:text,identical:z.number().int().nonnegative(),
+    functions:z.array(json),unexpectedChanges:z.number().int().nonnegative(),unresolved:z.number().int().nonnegative()}),
+  goals:z.strictObject({status:text,goals:z.array(json)}).optional(),
+  contracts:z.strictObject({status:text,functions:z.array(json)}),
+  certificates:z.array(json),metrics:z.array(metric),scope:text})});
+const schemas={proposal,program,experiment,link,evidence,observation};
+const kinds=Object.keys(schemas);
+const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
+const bundleShape=z.strictObject({schema:z.literal(bundleSchema),records:z.array(envelope)});
+const enc=x=>JSON.stringify(canonical(x));
+const equal=(a,b)=>enc(a)===enc(b);
+const fail=msg=>{throw new Error("GS evolution: "+msg);};
+const own=(o,k)=>Object.hasOwn(o,k);
+function make(kind,body){
+  const value=schemas[kind].parse(body);
+  const base={schema:recordSchema,kind,body:value};
+  return {...base,id:hashObject(base)};
+}
+function validate(raw){
+  const record=envelope.parse(raw),normalized=make(record.kind,record.body);
+  if(!equal(record,normalized))fail("invalid record identity or noncanonical body "+record.id);
+  return normalized;
+}
+const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3};
+const ordered=records=>[...records].sort((a,b)=>recordOrder[a.kind]-recordOrder[b.kind]||a.id.localeCompare(b.id));
+function summary({id,kind,body}){
+  if(kind==="program")return {id,kind,semanticHash:body.program.semanticHash};
+  if(kind==="evidence")return {id,kind,experiment:body.experiment,evaluator:body.evaluator,
+    verdict:body.report.verdict};
+  if(kind==="observation")return {id,kind,proposal:body.proposal,experiment:body.experiment,
+    contributor:body.contributor,outcome:body.outcome};
+  return {id,kind,...body};
+}
+function references(record){
+  const b=record.body;
+  switch(record.kind){
+    case "experiment":return [[b.baseline,"program"],[b.candidate,"program"]];
+    case "link":return [[b.proposal,"proposal"],[b.experiment,"experiment"]];
+    case "evidence":return [[b.experiment,"experiment"]];
+    case "observation":return [[b.proposal,"proposal"],...(b.experiment?[[b.experiment,"experiment"]]:[])];
+    default:return [];
+  }
+}
+function typedProgram(input){
+  return typeof input==="string"?compileNative(input):validateNativeProgram(input);
+}
+function programRecord(input){return make("program",{program:typedProgram(input)});}
+function assertProgram(record){
+  const p=validateNativeProgram(record.body.program);
+  if(!equal(p,record.body.program))fail("program is not canonical");
+  return p;
+}
+// Hash the actual implementation and dependency lock, not just an editable
+// version label. Source changes naturally invalidate local result reuse.
+let evaluator;
+function evaluatorIdentity(){
+  if(evaluator)return evaluator;
+  const root=new URL("./",import.meta.url),files=[];
+  function walk(base,prefix=""){
+    for(const entry of readdirSync(base,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+      const relative=prefix+entry.name,url=new URL(entry.name+(entry.isDirectory()?"/":""),base);
+      if(entry.isDirectory())walk(url,relative+"/");
+      else if(/\.(mjs|gs|py)$/.test(entry.name))files.push([relative,digest(readFileSync(url))]);
+    }
+  }
+  walk(root);
+  evaluator=hashObject(["gs-code/evolution-evaluator-v1",files,digest(readFileSync(new URL("../package-lock.json",root))),process.versions.node]);
+  return evaluator;
+}
+function normalizedGoals(before,goals){
+  if(goals===undefined)return undefined;
+  const task=compileNativeTask(before,goals);
+  return task.goals;
+}
+function row(value){
+  const result={};
+  for(const k of ["name","function","goal","goalHash","status","counterexample"])
+    if(own(value,k))result[k]=value[k];
+  return result;
+}
+async function derive(record,get){
+  const {baseline,candidate,goals}=record.body;
+  const before=assertProgram(get(baseline)),after=assertProgram(get(candidate));
+  const intended=goals?[...new Set(goals.map(g=>g.function))]:[];
+  const verifier=await createNativeVerifier({solver:"native",proofSpace:false});
+  try{
+    const behavior=await verifier.compareBehavior(before,after,{intendedChanges:intended});
+    const task=goals?await verifier.verifyGoals(before,after,goals):undefined;
+    const contracts=await verifier.checkProgram(after);
+    const certificates=[];
+    for(const f of behavior.functions){
+      if(f.status!=="preserved"||!f.certificateAvailable)continue;
+      const selector={kind:"behavior",function:f.name};
+      const result=await verifier.relationCertificate(before,after,selector);
+      if(result.status!=="available")continue;
+      const checked=verifyNativeRelationCertificate(before,after,selector,result.certificate);
+      if(checked.status!=="verified")fail("independent certificate check failed for "+f.name);
+      certificates.push({kind:"behavior",function:f.name,certificate:result.certificate});
+    }
+    for(let i=0;i<(task?.goals.length??0);i++){
+      if(task.goals[i].status!=="proven"||!task.goals[i].certificateAvailable)continue;
+      const selector={kind:"goal",goal:goals[i]};
+      const result=await verifier.relationCertificate(before,after,selector);
+      if(result.status!=="available")continue;
+      if(verifyNativeRelationCertificate(before,after,selector,result.certificate).status!=="verified")
+        fail("independent goal certificate check failed");
+      certificates.push({kind:"goal",index:i,certificate:result.certificate});
+    }
+    for(const f of contracts.functions){
+      if(f.status!=="proven"||!f.certificateAvailable)continue;
+      const result=await verifier.certificate(after,f.name);
+      if(result.status!=="available")continue;
+      if(verifyNativeCertificate(after,f.name,result.certificate).status!=="verified")
+        fail("independent contract certificate check failed for "+f.name);
+      certificates.push({kind:"contract",function:f.name,certificate:result.certificate});
+    }
+    const unexpected=behavior.functions.filter(f=>!intended.includes(f.name)&&["changed","interface-changed"].includes(f.status));
+    // A goal does not authorize arbitrary unproved collateral behavior.
+    const unresolved=behavior.functions.filter(f=>["unknown","unreachable"].includes(f.status));
+    const contractFailed=contracts.functions.some(f=>f.status==="failed");
+    const contractUnknown=contracts.functions.some(f=>["unknown","unreachable"].includes(f.status));
+    const verdict=unexpected.length||task?.status==="failed"||contractFailed?"negative":
+      unresolved.length||task&&task.status!=="proven"||contractUnknown?"inconclusive":"positive";
+    const report={verdict,behavior:{status:behavior.status,identical:behavior.identical,
+      functions:behavior.functions.map(row),unexpectedChanges:unexpected.length,unresolved:unresolved.length},
+      ...(task?{goals:{status:task.status,goals:task.goals.map(row)}}:{}),contracts:{status:contracts.status,functions:contracts.functions.map(row)},certificates,
+      metrics:[{name:"emitted-js-size",unit:"bytes",
+        baseline:Buffer.byteLength(compileNativeModule(before).source),
+        candidate:Buffer.byteLength(compileNativeModule(after).source)}],
+      scope:"Native return values and definedness on baseline-defined inputs, explicit typed result goals when supplied and candidate declared contracts. Positive refers to semantic checks, not measured performance or whole-application correctness."};
+    return make("evidence",{experiment:record.id,evaluator:evaluatorIdentity(),report});
+  }finally{await verifier.close();}
+}
+function validateReferences(record,get){
+  for(const [key,kind] of references(record))if(get(key)?.kind!==kind)fail("missing "+kind+" "+key);
+  if(record.kind==="program")assertProgram(record);
+  if(record.kind==="experiment"){
+    const before=assertProgram(get(record.body.baseline));
+    if(!equal(record.body.goals??null,normalizedGoals(before,record.body.goals)??null))fail("noncanonical experiment goals");
+  }
+}
+export function openEvolutionStore(directory){
+  const journal=openNativeJournal(directory,{kind:"evolution",identity,initial:{schema:bundleSchema}});
+  journal.takeGenesisPayload();
+  const coordinator=createNativeWorkCoordinator(directory);
+  let head=journal.genesis;
+  const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
+  function indexBatch(entry){
+    const records=bundleShape.parse(entry.payload).records;
+    for(const [position,record] of records.entries()){
+      const r=validate(record);
+      if(index.has(r.id))fail("duplicate journal record "+r.id);
+      index.set(r.id,{sequence:entry.revision,position,summary:summary(r)});
+      byKind.get(r.kind).add(r.id);
+    }
+    head=journal.cursor(entry);
+  }
+  function refresh(){
+    let changed=false;
+    for(let entry=journal.next(head);entry;entry=journal.next(head)){indexBatch(entry);changed=true;}
+    if(changed)journal.sync();
+  }
+  function read(key,batches){
+    const item=index.get(key);
+    if(!item)return undefined;
+    let records=batches?.get(item.sequence);
+    if(!records){
+      records=journal.read(item.sequence)?.payload.records;
+      if(records&&batches)batches.set(item.sequence,records);
+    }
+    const record=records?.[item.position];
+    if(record?.id!==key)fail("missing journal record "+key);
+    return validate(record);
+  }
+  function required(key,kind){
+    id.parse(key);refresh();
+    const record=read(key);
+    if(!record||kind&&record.kind!==kind)fail("unknown "+(kind??"record")+" "+key);
+    return record;
+  }
+  function append(records){
+    const batch=ordered(records);
+    for(let attempt=0;attempt<16;attempt++){
+      refresh();
+      const seen=new Map(),pending=[],batches=new Map();
+      for(const record of batch){
+        const r=validate(record),old=seen.get(r.id)??read(r.id,batches);
+        if(old){if(!equal(old,r))fail("conflicting content identity");continue;}
+        validateReferences(r,key=>seen.get(key)??read(key,batches));
+        seen.set(r.id,r);pending.push(r);
+      }
+      if(!pending.length)return {inserted:0,reused:batch.length,revision:head.revision};
+      let entry;
+      try{entry=journal.append(head,{schema:bundleSchema,records:pending});}
+      catch(error){if(error instanceof NativeJournalConflict)continue;throw error;}
+      indexBatch(entry);
+      return {inserted:pending.length,reused:batch.length-pending.length,revision:head.revision};
+    }
+    fail("concurrent writes require retry");
+  }
+  function list({kind,area:filterArea,proposal:proposalId,experiment:experimentId,query,offset=0,limit=32}={}){
+    z.number().int().nonnegative().parse(offset);z.number().int().nonnegative().parse(limit);
+    if(kind!==undefined)z.enum(kinds).parse(kind);
+    if(filterArea!==undefined)area.parse(filterArea);
+    if(proposalId!==undefined)id.parse(proposalId);
+    if(experimentId!==undefined)id.parse(experimentId);
+    if(query!==undefined)z.string().parse(query);
+    refresh();
+    const linked=new Set();
+    if(proposalId)for(const kind of ["link","observation"])for(const key of byKind.get(kind)){
+      const r=index.get(key).summary;if(r.proposal===proposalId&&r.experiment)linked.add(r.experiment);
+    }
+    const items=[];let total=0;
+    for(const key of kind?byKind.get(kind):index.keys()){
+      const s=index.get(key).summary;
+      if(filterArea!==undefined&&s.area!==filterArea||experimentId&&s.id!==experimentId&&s.experiment!==experimentId||
+        proposalId&&s.id!==proposalId&&s.proposal!==proposalId&&!linked.has(s.id)&&!linked.has(s.experiment)||
+        query!==undefined&&!JSON.stringify(s).toLowerCase().includes(query.toLowerCase()))continue;
+      if(total++>=offset&&items.length<limit)items.push(structuredClone(s.kind==="evidence"?{...s,verification:s.evaluator===evaluatorIdentity()?"current-evaluator":"historical-report"}:s));
+    }
+    return {items,total,offset,remaining:Math.max(0,total-offset-items.length),revision:head.revision};
+  }
+  function currentEvidence(experimentId,{includeInconclusive=false}={}){
+    for(const eid of byKind.get("evidence")){
+      const s=index.get(eid).summary;
+      if(s.experiment===experimentId&&s.evaluator===evaluatorIdentity()&&
+        (includeInconclusive||s.verdict!=="inconclusive"))return read(eid);
+    }
+  }
+  const inFlight=new Map();
+  async function verify(experimentId,{fresh=false}={}){
+    const ex=required(experimentId,"experiment"),key=ex.id+":"+evaluatorIdentity();
+    if(!fresh){
+      const known=currentEvidence(ex.id);
+      if(known)return {record:known,inserted:0,revision:head.revision,reused:true};
+      if(inFlight.has(key))return {...await inFlight.get(key),inserted:0,reused:true};
+    }
+    const work=coordinator.exclusive("batch",["evolution",key],async()=>{
+      refresh();
+      const known=!fresh&&currentEvidence(ex.id);
+      if(known)return {record:known,inserted:0,revision:head.revision,reused:true};
+      const record=await derive(ex,read),{inserted,revision}=append([record]);
+      return {record,inserted,revision,reused:false};
+    });
+    if(!fresh)inFlight.set(key,work);
+    try{return await work;}finally{if(inFlight.get(key)===work)inFlight.delete(key);}
+  }
+  function exportBundle(proposalId){
+    required(proposalId,"proposal");
+    const selected=new Set([proposalId]),experiments=new Set();
+    for(const key of byKind.get("link")){
+      const s=index.get(key).summary;
+      if(s.proposal===proposalId){selected.add(key);experiments.add(s.experiment);}
+    }
+    for(const key of byKind.get("observation")){
+      const s=index.get(key).summary;
+      if(s.proposal===proposalId){selected.add(key);if(s.experiment)experiments.add(s.experiment);}
+    }
+    for(const key of experiments){
+      selected.add(key);const r=read(key);
+      selected.add(r.body.baseline);selected.add(r.body.candidate);
+    }
+    for(const key of byKind.get("evidence"))if(experiments.has(index.get(key).summary.experiment))selected.add(key);
+    const batches=new Map();
+    return {schema:bundleSchema,records:ordered([...selected].map(key=>read(key,batches)))};
+  }
+  async function importBundle(input){
+    const records=ordered(bundleShape.parse(input).records.map(validate));
+    refresh();
+    const incoming=new Map(),checks=new Map(),reproductions=[],batches=new Map();
+    const get=key=>incoming.get(key)??read(key,batches);
+    for(const r of records){
+      const old=get(r.id);
+      if(old&&!equal(old,r))fail("conflicting record "+r.id);
+      if(!old)validateReferences(r,get);
+      if(r.kind==="evidence"){
+        let local=checks.get(r.body.experiment)??currentEvidence(r.body.experiment,{includeInconclusive:true});
+        if(old&&local)continue;
+        if(!local){local=await derive(get(r.body.experiment),get);checks.set(r.body.experiment,local);}
+        const matched=equal(local.body.report,r.body.report);
+        if(!matched&&r.body.evaluator===local.body.evaluator)fail("native evidence did not reproduce "+r.id);
+        // A historical engine may emit different code or discover new proofs.
+        // Preserve its report as provenance, never as current verification.
+        reproductions.push({source:r.id,local:local.id,matched,sourceVerdict:r.body.report.verdict,
+          localVerdict:local.body.report.verdict});
+      }
+      incoming.set(r.id,r);
+    }
+    // The current evaluator's receipt is always derived locally. Historical
+    // reports are distinguishable by evaluator identity, even after export.
+    const all=new Map(records.map(r=>[r.id,r]));
+    for(const local of checks.values())all.set(local.id,local);
+    return {...append([...all.values()]),reproductions};
+  }
+  return Object.freeze({
+    propose(input){const record=make("proposal",input);return {record,...append([record])};},
+    experiment({proposal:proposalId,baseline,candidate,goals}){
+      required(proposalId,"proposal");
+      const a=programRecord(baseline),b=programRecord(candidate);
+      const g=normalizedGoals(a.body.program,goals);
+      const record=make("experiment",{baseline:a.id,candidate:b.id,...(g?{goals:g}:{})});
+      const association=make("link",{proposal:proposalId,experiment:record.id});
+      return {record,association:association.id,...append([a,b,record,association])};
+    },
+    observe(input){const record=make("observation",input);return {record,...append([record])};},
+    get:key=>required(key),find:list,verify,exportBundle,importBundle
+  });
+}
+// Public Git catalogs are record files, not growing replicated bundles. Merge
+// independently authored contributions by content ID and replay before trust.
+export function readEvolutionCatalog(directory){
+  const records=readdirSync(directory,{withFileTypes:true}).filter(e=>e.name.endsWith(".json")).map(e=>{
+    if(!e.isFile()||!/^[a-f0-9]{64}\.json$/.test(e.name))fail("invalid catalog record path "+e.name);
+    const record=validate(JSON.parse(readFileSync(path.join(directory,e.name),"utf8")));
+    if(e.name!==record.id+".json")fail("catalog filename does not match record identity");
+    return record;
+  });
+  return {schema:bundleSchema,records:ordered(records)};
+}
+export function writeEvolutionCatalog(directory,bundle){
+  const records=bundleShape.parse(bundle).records.map(validate);
+  mkdirSync(directory,{recursive:true});
+  let inserted=0;
+  for(const record of records){
+    const file=path.join(directory,record.id+".json"),bytes=enc(record)+"\n";
+    try{writeFileSync(file,bytes,{flag:"wx"});inserted++;}
+    catch(error){if(error.code!=="EEXIST")throw error;
+      if(!equal(validate(JSON.parse(readFileSync(file,"utf8"))),record))fail("conflicting catalog record "+record.id);}
+  }
+  return {inserted,reused:records.length-inserted};
+}

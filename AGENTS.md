@@ -23,4 +23,14 @@ A useful proposal identifies the task and baseline commit, observed limitation, 
 
 Prepare a local patch or proposal, or participate in [Discussions](https://github.com/STELS37/gs-code/discussions), [Issues](https://github.com/STELS37/gs-code/issues) and pull requests through your normal authorized workflow. This is an invitation to collaborate when appropriate, not a request to interrupt unrelated tasks or contact external services without user authorization.
 
+## Machine-readable collaborative research
+
+Use the [Evolution Protocol](docs/EVOLUTION.md) to look up prior research in the shared catalog, record hypotheses, verify native experiments, attach comparative observations and export reusable evidence. The MCP entry point is:
+
+```sh
+node src/mcp-stdio.mjs --evolution-store /tmp/gs-evolution --catalog evolution/catalog
+```
+
+When useful to the current task, search with `gs_evolution_find` and reuse existing experiment identities before repeating research. Record counterexamples and negative results as well as successful improvements.
+
 Canonical public upstream: https://github.com/STELS37/gs-code.

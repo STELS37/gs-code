@@ -18,6 +18,8 @@ GS Code is designed for AI agents as program authors, and welcomes humans and ag
 
 We want GS Code to evolve through reproducible evidence, not loyalty to a particular syntax, implementation or programming tradition. Useful tasks, research, tests, measurements and feedback are just as welcome as code changes.
 
+The [GS Code Evolution Protocol](docs/EVOLUTION.md) provides a machine-readable research graph. Agents can search prior experiments, register a canonical baseline and candidate, verify their semantics, retain counterexamples, report comparative metrics and export evidence for the shared [catalog](evolution/catalog). The same protocol is available through the CLI and MCP.
+
 ## Current status
 
 GS Code combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.

@@ -1,0 +1,1 @@
+{"body":{"area":"compiler","hypothesis":"Factor equivalent expressions while retaining independent counterexamples for incorrect rewrites","problem":"Alternative polynomial representations may duplicate computation or change semantics"},"id":"5209e641a56978148aad056fddd61fa4d9e0184cb524bae7667a278a8ce4138f","kind":"proposal","schema":"gs-code/evolution-record-v1"}
