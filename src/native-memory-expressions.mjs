@@ -15,7 +15,7 @@ const hash=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
 const bytes=value=>Buffer.byteLength(JSON.stringify(value));
 const fail=message=>{throw new Error("GS agent memory expressions "+message);};
 const ref=(n,limit)=>natural(n)&&n<limit;
-export const isPackedMemoryFragment=item=>Array.isArray(item)&&["t","g","et","eg"].includes(item[0]);
+export const isPackedMemoryFragment=item=>Array.isArray(item)&&["t","g","et","eg","dg"].includes(item[0]);
 function nodeFields(value){
   if(!inline(value)||typeof value.op!=="string"||typeof value.type!=="string"||
     Object.hasOwn(value,"args")||Object.hasOwn(value,"children")||Object.hasOwn(value,"kind"))
@@ -84,6 +84,11 @@ function fragmentGraph(item,kind){
     }
     return treeDescriptor([expression],"et",metadata);
   }
+  if(kind==="handoff"&&item.kind==="declare-function"&&typeof item.target?.function==="string"&&inline(item.declaration)){
+    const {graph,...declaration}=item.declaration;
+    if(!natural(declaration.requiresCount)||graph?.roots?.length<=declaration.requiresCount)return undefined;
+    return graphDescriptor(graph,"dg",{...item,declaration});
+  }
 }
 function expandGoal(item,pool,kind){
   if(!isPackedMemoryFragment(item)||item.length!==3)fail("invalid packed fragment");
@@ -92,12 +97,16 @@ function expandGoal(item,pool,kind){
   if(!inline(metadata)||!Array.isArray(ids)||!ids.every(n=>ref(n,pool.length))||
     (task?(!["t","g"].includes(tag)||typeof metadata.function!=="string"||ids.length<2||
       ["when","ensures","graph"].some(k=>Object.hasOwn(metadata,k))):
-      (kind!=="handoff"||!["et","eg"].includes(tag)||metadata.kind!=="replace-expression"||
-        typeof metadata.target?.function!=="string"||ids.length!==1||Object.hasOwn(metadata,"expression"))))
+      (kind!=="handoff"||typeof metadata.target?.function!=="string"||
+        (tag==="dg"?(metadata.kind!=="declare-function"||metadata.target.section!=="declaration"||
+          !inline(metadata.declaration)||Object.hasOwn(metadata.declaration,"graph")||
+          !natural(metadata.declaration.requiresCount)||ids.length<=metadata.declaration.requiresCount):
+          (!["et","eg"].includes(tag)||metadata.kind!=="replace-expression"||ids.length!==1||Object.hasOwn(metadata,"expression"))))))
     fail("invalid packed fragment plan");
   const roots=ids.map(n=>pool[n].tree);
   if(tag==="t"){const [when,...ensures]=roots;return {...metadata,when,ensures};}
   if(tag==="g")return {...metadata,graph:encodeNativeExpressionGraph(roots)};
+  if(tag==="dg")return {...metadata,declaration:{...metadata.declaration,graph:encodeNativeExpressionGraph(roots)}};
   return {...metadata,expression:tag==="et"?roots[0]:encodeNativeExpressionGraph(roots)};
 }
 

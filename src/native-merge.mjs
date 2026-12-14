@@ -1,5 +1,6 @@
 // Three-way merge of typed native expressions, independent of textual layout.
-// Function signatures and clause positions are stable in the current edit API.
+// Existing function signatures and clause positions are stable; concurrent
+// append-only declaration additions merge by name and exact identity.
 // Concurrent replacement of the same semantic region is reported, not guessed.
 import {hashObject} from "./snapshot.mjs";
 import {validateNativeProgram,nativeNodeIdentity} from "./native-language.mjs";
@@ -20,8 +21,9 @@ export function mergeNativePrograms(base,current,candidate){
     conflicts.push({target,base:identity(b),current:identity(c),candidate:identity(p)});
     return c;
   }
-  if(!same(base.functions.map(signature),current.functions.map(signature))||
-     !same(base.functions.map(signature),candidate.functions.map(signature))){
+  const count=base.functions.length;
+  if(!same(base.functions.map(signature),current.functions.slice(0,count).map(signature))||
+     !same(base.functions.map(signature),candidate.functions.slice(0,count).map(signature))){
     conflict({section:"program"},base.functions.map(signature),current.functions.map(signature),candidate.functions.map(signature));
     return {status:"conflict",conflicts};
   }
@@ -46,6 +48,15 @@ export function mergeNativePrograms(base,current,candidate){
       requires:b.requires.map((e,j)=>mergeExpression(e,c.requires[j],p.requires[j],{...target,section:"requires",clause:j})),
       ensures:b.ensures.map((e,j)=>mergeExpression(e,c.ensures[j],p.ensures[j],{...target,section:"ensures",clause:j}))};
   });
+  const additions=new Map(current.functions.slice(count).map(fn=>[fn.name,fn]));
+  for(const proposed of candidate.functions.slice(count)){
+    const existing=additions.get(proposed.name);
+    if(!existing){additions.set(proposed.name,proposed);continue;}
+    if(existing.semanticHash!==proposed.semanticHash)conflicts.push({
+      target:{function:proposed.name,section:"declaration",path:[]},base:null,
+      current:existing.semanticHash,candidate:proposed.semanticHash});
+  }
   if(conflicts.length)return {status:"conflict",conflicts};
+  functions.push(...additions.values());
   return {status:"merged",program:validateNativeProgram({schema:base.schema,functions},{prior:current})};
 }

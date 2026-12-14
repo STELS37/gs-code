@@ -1943,6 +1943,50 @@ The program location index retains one signed global first-occurrence ordinal pe
 
 The experiment `node scripts/benchmark-native-object-pages.mjs 192 16 48 3 sealed` compares the same 19,016-object historical revision inside a sealed range and 16 distinct compiled task records. Both modes pack physical history, share the same semantic identities and disable derived checkpoints. Median independent task reads take 1,524/24.7 ms and memory replay 1,718/39.7 ms (whole-record/paged). The replay inflates an estimated 61,412,224 versus 516,128 program bytes, with 40 page loads and 1,512 page hits in the paged sample. Program journal allocation is 851,968 versus 921,600 bytes; combined program and memory allocation is 921,600 versus 991,232 bytes. Median full open is 261/233 ms, history creation 584/653 ms, task publication 136/166 ms and full historical checkout 318/370 ms. These alternating local synthetic measurements show the random-access tradeoff; they do not measure proof or model inference, and opening the store still validates/reconstructs its catalog. Storage telemetry separates legacy full program reads and page reads, page hits, encoded page bytes and decoded page bytes. The benchmark and storage tests preserve all logical identities, exercise mixed physical layouts and concurrent CAS, and remove temporary stores.
 
+#### Canonical declaration components
+
+Native semantic transactions can append a typed declaration using
+`declare-function` (a declaration target and one canonical multi-root DAG
+containing body, preconditions and postconditions). A `link-component`
+operation replaces a body expression by a call to a selected entry in a
+typed program graph or GS source, with explicit typed arguments. It
+computes the reachable declaration closure, including named iteration
+steps. The declaration identity binds positional parameter/result types,
+all contracts, body vertices and transitive callee identities. Local
+names and parameter spelling do not participate. Exact matching local
+declarations are reused unless they would introduce a dependency cycle;
+new declarations receive stable identity-derived names. Interface
+buckets and immutable declaration/dependency summaries avoid repeated
+normalization in independent previews. This is exact alpha-equivalence
+with canonical transitive bindings, not arbitrary theorem equivalence.
+
+Export a selected accepted or pending function with
+`gs_native_export`, `format:"component"`. The result contains its
+canonical entry, identity and ordinary portable program DAG with only
+reachable declarations. Linking that graph in a new project uses the
+same native validator, proof engine and original task/behavior checks.
+The durable handoff contains only materialized declaration additions and
+expression deltas, not the input source or an independent component
+store. Its declaration DAG uses the existing cross-record expression and
+fragment pool. Three-way integration retains the stable existing
+declaration prefix, appends distinct additions and coalesces identical
+same-name additions. Distinct same-name definitions produce explicit
+declaration conflicts. This does not yet generalize declaration removal,
+signature replacement or arbitrary recursive definitions.
+
+Run `node scripts/benchmark-native-components.mjs 32 5`. Each of 32
+independent previews links or explicitly copies the same two-declaration
+counted-iteration implementation. Both paths prove the same conjunction
+and publish one revision. Median preview preparation is 411.8/410.4 ms,
+composition and publication 99.7/99.7 ms (named copies/canonical links).
+The final function count is 97/35, helper count 64/2, exported program
+DAG size 64,191/21,056 bytes. The combined journal allocation is 102,400
+bytes in both samples; canonical linking reduces the portable graph
+and repeated agent-memory fragments, not necessarily physical allocation.
+All final functions are executed on four inputs, including a large
+count. The benchmark uses the ordinary typed proof and durable
+publication paths; it is not a model-token measurement.
+
 #### Selective native agent context
 
 The read-only `gs_native_context` query projects the committed program through the same canonical ordered function index and content-addressed object reader used by ordinary decoding. Select names, zero-based ordinals or a name substring with pagination; an empty page reports the revision and function count. Signature, contract and implementation views control which expressions are returned. Outgoing invocation dependencies can be expanded to a requested depth, with separate dependency views and explicitly reported unexpanded dependencies. The default transport is the existing compact expression DAG with root hashes; object transport accepts known content hashes and omits their bodies from the response. Each returned function is reached through the selected program root, and every loaded object is checked against its canonical fingerprint. Historical requests retain their exact revision and identities.

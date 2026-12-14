@@ -17,6 +17,7 @@ import {compareNativeContracts} from "./native-contract-compat.mjs";
 import {createNativeResearchCapture} from "./evolution-friction.mjs";
 import {createNativeContextQuery} from "./native-context.mjs";
 import {nativeActiveGoalFingerprint} from "./native-active-goal-index.mjs";
+import {declarationOperation,decodeNativeDeclaration,linkNativeComponent,exportNativeComponent} from "./native-components.mjs";
 
 const own=(o,k)=>Object.hasOwn(o,k);
 function object(value,required,optional=[]){
@@ -70,9 +71,19 @@ function editExpression(value){
 }
 export function applyNativeEdits(program,operations){
   if(!Array.isArray(operations)||!operations.length)throw new Error("Expected semantic edits");
-  let functions=program.functions.slice();
+  let functions=program.functions.slice(),draftChanged=false;
   for(const op of operations){
-    if(op.kind==="replace-expression")object(op,["kind","target","expectedNode","expression"]);
+    if(op.kind==="declare-function"){
+      object(op,["kind","target","declaration"]);
+      object(op.target,["function","section","path"]);
+      if(op.target.section!=="declaration"||!Array.isArray(op.target.path)||op.target.path.length||
+        typeof op.target.function!=="string"||functions.some(f=>f.name===op.target.function))
+        throw new Error("Invalid or occupied native declaration");
+      functions.push(decodeNativeDeclaration(op.target.function,op.declaration));
+      draftChanged=true;continue;
+    }
+    if(op.kind==="link-component")object(op,["kind","target","expectedNode","component","entry","arguments"]);
+    else if(op.kind==="replace-expression")object(op,["kind","target","expectedNode","expression"]);
     else if(op.kind==="replace-operator")object(op,["kind","target","expectedNode","operator"]);
     else throw new Error("Unknown native edit "+op.kind);
     const current={schema:program.schema,functions};
@@ -84,6 +95,13 @@ export function applyNativeEdits(program,operations){
     if(op.kind==="replace-operator"){
       if(!Array.isArray(node.args)||typeof op.operator!=="string")throw new Error("Expected operator expression");
       expression={op:op.operator,args:node.args};
+    }else if(op.kind==="link-component"){
+      if(op.target.section!=="body"||!Array.isArray(op.arguments)||typeof op.entry!=="string")
+        throw new Error("Expected a body component invocation");
+      const local=draftChanged?validateNativeProgram(current,{prior:program}):program;
+      const linked=linkNativeComponent(local,op.component,op.entry,{caller:fn.name});
+      functions.push(...linked.declarations);
+      expression={op:"call",callee:linked.entry,args:op.arguments.map(arg=>editExpression(copy(arg)))};
     }else expression=editExpression(copy(op.expression));
     const root=replace(rootOf(fn,op.target),op.target.path,expression);
     if(op.target.section==="body")fn.body=root;
@@ -91,7 +109,7 @@ export function applyNativeEdits(program,operations){
       const clauses=fn[op.target.section].slice();clauses[op.target.clause]=root;
       fn[op.target.section]=clauses;
     }
-    functions[index]=fn;
+    functions[index]=fn;draftChanged=true;
   }
   return validateNativeProgram({schema:program.schema,functions},{prior:program});
 }
@@ -126,7 +144,7 @@ export function nativeEditDelta(before,after){
     operations.push({kind:"replace-expression",target,expectedNode,
       expression:copy(before.schema===nativeGraphSchema?nativeExpressionTransport(b):b)});
   };
-  if(before.functions.length!==after.functions.length)throw new Error("Handoff function structure changed");
+  if(before.functions.length>after.functions.length)throw new Error("Handoff removed an existing function");
   for(let i=0;i<before.functions.length;i++){
     const a=before.functions[i],b=after.functions[i];
     if(a===b||a.semanticHash===b.semanticHash)continue;
@@ -137,6 +155,7 @@ export function nativeEditDelta(before,after){
     for(const section of ["requires","ensures"])a[section].forEach((e,clause)=>
       replace(e,b[section][clause],{function:a.name,section,clause,path:[]}));
   }
+  for(const fn of after.functions.slice(before.functions.length))operations.push(declarationOperation(fn));
   return operations;
 }
 function summary(f,proof){
@@ -290,10 +309,13 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     }
     return {taskId,description,goals};
   }
-  function normalizeIntent(intent){
+  function normalizeIntent(intent,candidate,baseline=head){
     if(intent===undefined)return undefined;
     if(!Array.isArray(intent)||intent.some(n=>typeof n!=="string"))throw new Error("Expected intended function names");
-    return [...new Set(intent)].sort();
+    // Explicitly requested declarations have no previous behavior. Add
+    // their names to the scope without widening any existing-function intent.
+    const added=candidate?candidate.functions.slice(baseline.functions.length).map(f=>f.name):[];
+    return [...new Set([...intent,...added])].sort();
   }
   function saveHandoff(candidate,goals,intendedChanges,origin={}){
     if(!memory)return undefined;
@@ -472,7 +494,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   function registerPreview(candidate,nextReport,compatibility,behavior,goalsReport,goals,captured,origin={}){
     const {offset=0,limit=defaultPage,intendedChanges,taskId}=captured;
     // The same semantic candidate can be evaluated under different intents.
-    const intent=normalizeIntent(intendedChanges);
+    const intent=normalizeIntent(intendedChanges,candidate);
     const handoffId=origin.handoffId??saveHandoff(candidate,goals,intent,origin);
     const id=hashObject([revision,candidate.semanticHash,...(intent===undefined?[]:[intent]),
       ...(goalsReport?[{goalsHash:goalsReport.goalsHash,taskId:taskId??null}]:[]),
@@ -488,7 +510,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       composition:{checked:nextReport.compositionChecked,reused:nextReport.compositionReused,fallback:nextReport.compositionFallback},
       affected:affected.items,
       affectedTotal:affected.total,affectedOffset:affected.offset,affectedRemaining:affected.remaining,
-      editedFunctions:candidate.functions.filter((f,i)=>head.functions[i].semanticHash!==f.semanticHash).map(f=>f.name),
+      editedFunctions:candidate.functions.filter((f,i)=>head.functions[i]?.semanticHash!==f.semanticHash).map(f=>f.name),
       sourceParses:0,validation:nativeValidationStats(candidate),solverInitialized:nextReport.solverInitialized,
       ...(compatibility?{contractCompatibility:copy(compatibility)}:{}),
       behaviorImpact:behaviorPage(behavior,offset,limit),
@@ -568,7 +590,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       const affected=nextReport.functions.filter(f=>previous.get(f.name)?.proofHash!==f.proofHash);
       Object.assign(result,{nextReport,affected});
       if(affected.every(f=>["proven","unchecked"].includes(f.status))){
-        const behavior=await verifier.compareBehavior(head,candidate,{intendedChanges});count(behavior);
+        const behavior=await verifier.compareBehavior(head,candidate,{intendedChanges:normalizeIntent(intendedChanges,candidate)});count(behavior);
         const outside=behavior.functions.filter(f=>!f.intended);
         Object.assign(result,{behavior,outside,accepted:outside.every(f=>f.status==="preserved")});
       }
@@ -1064,7 +1086,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     const isolated=await createNativeEditSession({program:baseline,timeoutMs,proofCacheDir,proofSpace,resources,coordination,solver});
     let result,program;
     try{
-      result=await isolated.repair({expectedRevision:0,goals:goals.goals,intendedChanges:scope,
+      const known=new Set(baseline.functions.map(f=>f.name));
+      result=await isolated.repair({expectedRevision:0,goals:goals.goals,intendedChanges:scope.filter(name=>known.has(name)),
         maxCandidates:options.maxCandidates,maxSites:options.maxSites??Math.max(1,new Set(goals.goals.map(g=>g.function)).size),
         maxTopologySteps:options.maxTopologySteps,maxIterations:options.maxIterations,limit:0});
       if(result.status==="solution")program=(await isolated.export({expectedRevision:0,id:result.preview.id,format:"ir"})).program;
@@ -1399,9 +1422,11 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     preview:request=>{
       const captured=copy(request);
       return serialize(async()=>{
-        const {expectedRevision,operations,intendedChanges}=captured;ensure(expectedRevision);
+        const {expectedRevision,operations}=captured;ensure(expectedRevision);
         const goals=resolveGoals(captured);
         const candidate=applyNativeEdits(head,operations);
+        const intendedChanges=normalizeIntent(captured.intendedChanges,candidate);
+        captured.intendedChanges=intendedChanges;
         // Publish a sparse, typed proposal before expensive proof work. A
         // terminated agent no longer owns the only copy of a valid edit.
         const handoffId=saveHandoff(candidate,goals,intendedChanges);
@@ -1462,6 +1487,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           program:format==="graph"||program.schema===nativeGraphSchema?exportNativeProgramGraph(program):copy(program),
           ...(id!==undefined?{id}:{})};
         const base={revision,semanticHash:program.semanticHash,format,...(id!==undefined?{id}:{})};
+        if(format==="component"){
+          if(typeof functionName!=="string")throw new Error("Component export requires a function name");
+          return {...base,...exportNativeComponent(program,functionName)};
+        }
         if(format==="relation-certificate"){
           const selected=checkPending(id);
           let baseline=head,selector,expectedKey;
