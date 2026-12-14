@@ -1969,6 +1969,76 @@ sample scratch. This comparison uses the same CPU rasterizer and
 excludes application execution, display blit, PNG encoding and
 comparison copies; it is not a comparison against GPU frameworks.
 
+### Semantic materials
+
+A primitive declares either an RGB color or a linear gradient with
+four scene-space coordinates and two RGB endpoint colors. An optional
+opacity operand is an exact integer literal or typed state/view binding;
+the effective value saturates to 0 through 255. Gradient coordinates
+use the same bounded logical coordinate semantics as vector geometry.
+Their bindings and opacity use distinct indexed slots, so a material
+change does not change persistent state identity or require a geometry
+change. A zero-length axis selects the first color. Matrices transform
+the local shape; gradient axes are defined in scene space, independent
+of those transforms. Paint changes take effect immediately; the existing
+animate declaration interpolates local coordinates, not material values.
+
+The self-hosted src/selfhost/material.gs defines two verified numerator
+contracts for gradient projection and saturated phase. The generated
+kernel projects sample positions onto the quantized device axis using
+exact integer arithmetic. Each phase is rounded to one of 256 positions;
+the palette uses the existing verified raster source-over numerator to
+interpolate encoded RGB8 channels. This is a deterministic two-stop
+gradient, not linear-light color management or arbitrary gradient stops.
+The software target composes opacity and edge coverage with the existing
+four-sample framebuffer. Palettes are reference-counted by endpoint
+colors and reused independently of axis, opacity and geometry.
+Horizontal gradients reuse their phase field across sample rows;
+vertical gradients reuse a phase within a row. Material and geometry
+commands unchanged by normalization cause no dirty tile replay.
+
+Scenes containing materials automatically select the shared raster target
+in the browser; ordinary scenes retain the default SVG path. Native Tk
+material scenes use the same host-owned raster engine rather than
+reimplementing materials in Python. The local renderer bridge sends
+initial PNG tiles, subsequent changed tiles and active timeline
+state; one outstanding independent raster-frame request samples motion
+while operations remain on the existing revision-bound request channel.
+Previews never change the committed framebuffer. The desktop image
+handles are retained and only changed tiles replace their images.
+Headless PNG uses the same raster semantics, and terminal output
+describes the committed material. Browser and desktop framebuffers
+currently use the declared logical dimensions; device-resolution
+resampling and native window clipping at smaller sizes are further
+work. Browser display scaling is handled by CSS.
+
+Reproduce the proof, pixel parity, integration tests and measurement:
+
+~~~sh
+npm run bootstrap:check
+node --test test/native-material.test.mjs
+node scripts/benchmark-native-material.mjs 40
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+~~~
+
+Independent per-sample calculations match 50 mixed gradient directions,
+degenerate axes and opacity values. The desktop bridge test independently
+decodes its PNG tiles and matches complete headless RGBA buffers after
+committed changes, intermediate motion and reduced motion. The real
+browser and native Tk integrations check retained image identities,
+preview isolation, sparse opacity updates, clamped no-op suppression
+and reactive gradient axes and geometry. The DE3 run passed 86 selected
+regression tests, 39 Chromium scenarios and 33 native Tk scenarios.
+
+The 320-by-192 experiment used 61 shapes, two shared palettes and 40
+local opacity changes. Full invalidation processed 2,457,600 pixels;
+local invalidation processed 40,960, with byte-identical RGBA frames.
+Median times were 13.3808175 ms and 0.253273 ms (52.83 times). This is
+an identical CPU implementation and paint workload, comparing only
+full and local invalidation; frame comparison copies, PNG compression,
+IPC and display blits are excluded.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

@@ -549,6 +549,20 @@ load with the URL fragment #renderer=raster. Canvas is used only to
 copy changed RGBA tiles to the display. See
 [software rasterization](docs/ARCHITECTURE.md#software-rasterization).
 
+Materials are part of GS scene semantics. For example, a gradient axis
+and opacity may both depend on typed application state:
+
+~~~gs
+rect fill 16 16 state.reach 54 gradient 16 16 state.endpoint 54 "#ffd083" "#e97a56" opacity state.alpha animate 600 smooth;
+~~~
+
+[Material studio](examples/native-material-app.gs) runs on the shared
+software framebuffer in the browser and Tk desktop (and exports PNG).
+Use the existing native-app-init, native-app-serve, native-app-desktop
+and native-app-raster commands with its
+[initial state](examples/native-material-app.initial.json).
+See [semantic materials](docs/ARCHITECTURE.md#semantic-materials).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

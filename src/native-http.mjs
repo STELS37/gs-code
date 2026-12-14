@@ -17,7 +17,9 @@ const assets={
   "/generated/native-affine.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-affine.mjs",import.meta.url))},
   "/native-raster-scene.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-raster-scene.mjs",import.meta.url))},
   "/native-raster.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-raster.mjs",import.meta.url))},
-  "/generated/native-raster.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-raster.mjs",import.meta.url))}
+  "/generated/native-raster.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-raster.mjs",import.meta.url))},
+  "/native-material.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-material.mjs",import.meta.url))},
+  "/generated/native-material.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-material.mjs",import.meta.url))}
 };
 const maxBytes=1024*1024;
 function send(res,status,type,body,headers={}){

@@ -38,4 +38,14 @@ try{
   app.close();app=await createNativeApplication({model:affineModel,storePath:affineStore,solver:"native"});
   assert.equal(app.snapshot().revision,7);
   console.log(JSON.stringify({status:"passed",target:"native-tk-affine",durableRevision:7,reopenParity:true}));
+  app.close();app=undefined;
+  const materialModel=readFileSync(new URL("../../examples/native-material-app.gs",import.meta.url),"utf8");
+  const materialStore=join(dir,"material.sqlite");
+  app=await createNativeApplication({model:materialModel,storePath:materialStore,initialState:{alpha:"128",endpoint:"180",reach:"112"},solver:"native"});
+  const material=await runNativeDesktop(app,{renderer:fileURLToPath(new URL("./desktop.py",import.meta.url)),rendererArgs:["material"]});
+  assert.equal(material.revision,4);
+  assert.deepEqual(app.snapshot().state,{alpha:"999",endpoint:"40",reach:"160"});
+  app.close();app=await createNativeApplication({model:materialModel,storePath:materialStore,solver:"native"});
+  assert.equal(app.snapshot().revision,4);
+  console.log(JSON.stringify({status:"passed",target:"native-tk-material",durableRevision:4,reopenParity:true}));
 }finally{app?.close();rmSync(dir,{recursive:true,force:true});}

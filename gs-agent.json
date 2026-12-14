@@ -580,6 +580,30 @@
         ],
         "docs": "docs/ARCHITECTURE.md#software-rasterization"
       },
+      "material": {
+        "source": "src/selfhost/material.gs",
+        "example": "examples/native-material-app.gs",
+        "initialState": "examples/native-material-app.initial.json",
+        "targets": [
+          "rgba-framebuffer",
+          "png",
+          "browser-pixel-blit",
+          "tk-png-tiles",
+          "terminal"
+        ],
+        "syntax": "gradient gx1 gy1 gx2 gy2 from_rgb to_rgb [opacity int_operand] or color [opacity int_operand]",
+        "test": [
+          "node",
+          "--test",
+          "test/native-material.test.mjs"
+        ],
+        "benchmark": [
+          "node",
+          "scripts/benchmark-native-material.mjs",
+          "40"
+        ],
+        "docs": "docs/ARCHITECTURE.md#semantic-materials"
+      },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
     "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
@@ -644,5 +668,5 @@
       ]
     ]
   },
-  "identity": "7b338c875b363c8c99d28340ca906317149d987eb21cf7a8972b9896c6011eaf"
+  "identity": "4b96ca7f80fa60fbb5e6b1f4af1ebfc991eecb853a35fe03430b27c000a22596"
 }

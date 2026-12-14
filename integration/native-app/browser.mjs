@@ -315,7 +315,34 @@ try{
   await delay(120);assert.equal(await evaluate("window.rasterWrites.length"),0);
   assert.equal(await evaluate("window.rasterCanvas==="+canvas),true);
   assert.equal((await(await fetch(raster+"/api/state")).json()).revision,5);
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion"],models:6,scenariosPassed:35}));
+  const materialSource=readFileSync(new URL("../../examples/native-material-app.gs",import.meta.url),"utf8");
+  const material=await launchApp(materialSource,{alpha:"128",endpoint:"180",reach:"112"},"material");
+  await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await open(material,3);
+  const materialCanvas="document.querySelector('[data-node=material] canvas')";
+  const readPixel=(x,y)=>evaluate("Array.from("+materialCanvas+".getContext('2d').getImageData("+x+","+y+",1,1).data)");
+  const first=await readPixel(24,24);
+  assert.equal(first[3],255);
+  assert.notDeepEqual(await readPixel(0,0),await readPixel(239,111));
+  await evaluate("window.materialCanvas="+materialCanvas+";window.materialWrites=[];const ctx=window.materialCanvas.getContext('2d');const original=ctx.putImageData.bind(ctx);ctx.putImageData=(image,x,y)=>{window.materialWrites.push([x,y,image.width,image.height]);original(image,x,y)}");
+  await affineSubmit("change_alpha","255","preview");
+  assert.deepEqual(await readPixel(24,24),first);
+  assert.equal(await evaluate("window.materialWrites.length"),0);
+  await affineSubmit("change_alpha","255");
+  assert.notDeepEqual(await readPixel(24,24),first);
+  assert.equal(await evaluate("window.materialWrites.length"),8);
+  await evaluate("window.materialWrites=[]");
+  await affineSubmit("change_alpha","999");
+  assert.equal(await evaluate("window.materialWrites.length"),0);
+  const axisBefore=await readPixel(80,32);
+  await affineSubmit("change_axis","40");
+  assert.notDeepEqual(await readPixel(80,32),axisBefore);
+  const beforeExtend=await readPixel(145,32);
+  await affineSubmit("change_reach","160");
+  assert.notDeepEqual(await readPixel(145,32),beforeExtend);
+  assert.equal(await evaluate("window.materialCanvas==="+materialCanvas),true);
+  assert.equal((await(await fetch(material+"/api/state")).json()).revision,4);
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion","automatic material framebuffer","material preview and sparse opacity","saturated material update suppression","reactive gradient axis and geometry"],models:7,scenariosPassed:39}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

@@ -17,7 +17,8 @@ const entries=[...selfhostModules.map(({source,output})=>["../src/"+source,"../s
   ["../src/selfhost/motion.gs","../src/generated/native_motion.py",emitNativePythonScalarModule],
   ["../src/selfhost/affine.gs","../src/generated/native-affine.mjs",emitNativeModule],
   ["../src/selfhost/affine.gs","../src/generated/native_affine.py",emitNativePythonScalarModule],
-  ["../src/selfhost/raster.gs","../src/generated/native-raster.mjs",emitNativeModule]];
+  ["../src/selfhost/raster.gs","../src/generated/native-raster.mjs",emitNativeModule],
+  ["../src/selfhost/material.gs","../src/generated/native-material.mjs",emitNativeModule]];
 const mode=process.argv[2]??"--build";
 if(!["--build","--check"].includes(mode))throw new Error("Expected --build or --check");
 for(const [source,output,emit] of entries){

@@ -195,6 +195,56 @@ def run_affine():
     print(json.dumps({"status":"passed","target":"native-tk-affine","scenarios":["affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize"],"scenariosPassed":5}),file=sys.stderr)
 
 
+def run_material():
+    settle()
+    scene = view.nodes["material"]["scene"]
+    check(len(scene.tiles)==32, "native PNG tile projection")
+    handles = {key:handle for key,(handle,image) in scene.tiles.items()}
+    def pixel(x,y):
+        key = (x//32*32,y//32*32)
+        return scene.tiles[key][1].get(x-key[0],y-key[1])
+    def submit(ident,value,mode="apply"):
+        action = view.nodes[ident]
+        action["controls"]["value"].set(value)
+        action[mode].invoke()
+        reply = receive()
+        check(reply["status"]==("preview" if mode=="preview" else "applied"), "material operation")
+        return reply
+    first = pixel(24,24)
+    check(pixel(0,0)!=pixel(239,111), "gradient visible")
+    reply = submit("change_alpha","255","preview")
+    check("raster" not in reply and pixel(24,24)==first, "preview leaves framebuffer unchanged")
+    reply = submit("change_alpha","255")
+    check(len(reply["raster"][0]["tiles"])==8 and pixel(24,24)!=first, "sparse opacity tiles")
+    reply = submit("change_alpha","999")
+    check(not reply["raster"][0]["tiles"], "clamped opacity no paint")
+    before = pixel(80,32)
+    submit("change_axis","40")
+    check(pixel(80,32)!=before, "reactive gradient endpoint")
+    before = pixel(145,32)
+    submit("change_reach","160")
+    deadline = time.monotonic()+5
+    while scene.active and time.monotonic()<deadline:
+        settle()
+        if view.raster_pending is not None:
+            receive()
+        else:
+            time.sleep(.01)
+    check(not scene.active and pixel(145,32)!=before, "native raster motion completed")
+    check(view.raster_timer is None, "idle raster scheduler")
+    check({key:handle for key,(handle,image) in scene.tiles.items()}==handles, "retained native image handles")
+    check(view.revision==4, "durable material revision")
+    print(json.dumps({"status":"passed","target":"native-tk-material","scenarios":["native PNG tile projection","gradient and sparse opacity","preview and saturation","reactive gradient axis","native material motion and stable handles"],"scenariosPassed":5}),file=sys.stderr)
+
+
+if sys.argv[1:] == ["material"]:
+    try:
+        run_material()
+    finally:
+        root.destroy()
+    sys.exit(0)
+
+
 if sys.argv[1:] == ["affine"]:
     try:
         run_affine()

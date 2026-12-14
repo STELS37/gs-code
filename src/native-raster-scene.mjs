@@ -4,25 +4,24 @@ import {createNativeRasterSurface,rasterKernelHash} from "./native-raster.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "./native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "./native-motion.mjs";
 import {createNativeAffineShape,affineSlots,affineKernelHash} from "./native-affine.mjs";
+import {createNativeMaterial,materialSlots,materialKernelHash} from "./native-material.mjs";
 export {rasterKernelHash};
 export function createNativeRasterScene(scene,read,{width=scene.width,height=scene.height,background="#00000000",memoryBudget,reduceMotion=false}={}){
   const surface=createNativeRasterSurface({width,height,logicalWidth:scene.width,logicalHeight:scene.height,background,memoryBudget});
   const shapes=new Map(),active=createNativeMotionIndex();
   function paint(item,command){
     if(command)item.local=command;
-    if(item.affine){
-      const next=item.affine.resolve(item.local);
-      if(!next)return;
-      command=next;
-    }
-    if(!command)return;
-    const spec=item.spec;
-    surface.set(spec.id,{...command,kind:spec.transform&&spec.kind!=="line"?"polygon":spec.kind,color:spec.color,
-      ...(spec.kind==="line"?{stroke:spec.stroke}:{}),opacity:spec.opacity??255});
+    if(item.affine){item.affine.resolve(item.local);command=item.affine.current();}
+    else command=item.local;
+    const spec=item.spec,material=item.material.current();
+    if(item.paintedCommand===command&&item.paintedMaterial===material)return;
+    surface.set(spec.id,{...command,kind:spec.transform&&spec.kind!=="line"?"polygon":spec.kind,...material,
+      ...(spec.kind==="line"?{stroke:spec.stroke}:{})});
+    item.paintedCommand=command;item.paintedMaterial=material;
   }
   for(const spec of scene.children){
     const vector=createNativeVectorShape(scene,spec,read),initial=vector.resolve();
-    const item={spec,vector,local:initial,
+    const item={spec,vector,local:initial,material:createNativeMaterial(scene,spec,read),
       ...(spec.transform?{affine:createNativeAffineShape(scene,spec,read)}:{}),
       ...(spec.motion?{motion:createNativeMotion(spec,initial,vector.enabled())}:{})};
     shapes.set(spec.id,item);paint(item,initial);
@@ -32,7 +31,7 @@ export function createNativeRasterScene(scene,read,{width=scene.width,height=sce
     for(const {id,slot,value} of updates){
       const item=shapes.get(id);
       if(!item)continue;
-      const model=affineSlots.includes(slot)?item.affine:item.vector;
+      const model=materialSlots.includes(slot)?item.material:affineSlots.includes(slot)?item.affine:item.vector;
       if(!model)throw new Error("Unknown raster scene slot "+slot);
       if(model.set(slot,value))changed.add(item);
     }
@@ -58,7 +57,8 @@ export function createNativeRasterScene(scene,read,{width=scene.width,height=sce
 export function createNativeRasterPresentation(presentation,sceneId,read,options){
   if(presentation.vectorKernel!==vectorKernelHash||
     presentation.motionKernel!==undefined&&presentation.motionKernel!==motionKernelHash||
-    presentation.affineKernel!==undefined&&presentation.affineKernel!==affineKernelHash)throw new Error("Incompatible raster presentation geometry");
+    presentation.affineKernel!==undefined&&presentation.affineKernel!==affineKernelHash||
+    presentation.materialKernel!==undefined&&presentation.materialKernel!==materialKernelHash)throw new Error("Incompatible raster presentation geometry");
   let found,conditions=[];
   function visit(node,parents){
     const path=node.when===undefined?parents:[...parents,node.when];

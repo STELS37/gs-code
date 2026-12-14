@@ -3,6 +3,7 @@
 import {createNativeLocalAppSession} from "./native-app-session.mjs";
 import {createNativeVectorShape} from "./native-vector.mjs";
 import {createNativeAffineShape} from "./native-affine.mjs";
+import {createNativeMaterial,hasNativeMaterial} from "./native-material.mjs";
 import {createInterface} from "node:readline";
 const safe=value=>String(value).replace(/[\u0000-\u001f\u007f-\u009f]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
 export function createNativeTerminalSession(app){
@@ -25,7 +26,11 @@ export function createNativeTerminalSession(app){
             command=createNativeAffineShape(node,shape,session.value).resolve(command);
             if(kind!=="line")kind="polygon";
           }
-          if(command.visible)lines.push(prefix+"  "+safe(shape.id)+": "+kind+" "+command.coords.join(" ")+ " "+shape.color);
+          if(command.visible){
+            const paint=hasNativeMaterial(shape)?createNativeMaterial(node,shape,session.value).current():null;
+            const description=paint?.gradient?"gradient "+paint.gradient.coords.join(" ")+" "+paint.gradient.from+" "+paint.gradient.to:shape.color;
+            lines.push(prefix+"  "+safe(shape.id)+": "+kind+" "+command.coords.join(" ")+ " "+description+(paint?" opacity "+paint.opacity:""));
+          }
         }
       }else if(node.kind==="value")lines.push(prefix+label+": "+safe(session.value(node.binding)));
       else if(node.kind==="text")lines.push(prefix+label);

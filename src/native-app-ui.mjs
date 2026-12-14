@@ -6,6 +6,7 @@ import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "/native-motion.mjs";
 import {createNativeAffineShape,affineSlots,affineKernelHash} from "/native-affine.mjs";
 import {createNativeRasterScene,rasterKernelHash} from "/native-raster-scene.mjs";
+import {hasNativeMaterialScene,materialKernelHash} from "/native-material.mjs";
 const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
 const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
@@ -106,7 +107,7 @@ function updateVector(target,now){
 function renderScene(spec){
   const figure=node("figure",undefined,"surface vector-scene");
   figure.append(node("figcaption",spec.label,"value-label"));
-  if(rasterMode){
+  if(rasterMode||hasNativeMaterialScene(spec)){
     const renderer=createNativeRasterScene(spec,replica.value,{reduceMotion:motionPreference.matches});
     const canvas=node("canvas");
     canvas.width=renderer.surface.width;canvas.height=renderer.surface.height;
@@ -225,6 +226,7 @@ function buildPresentation(){
   if(presentation.vectorKernel!==undefined&&presentation.vectorKernel!==vectorKernelHash)throw new Error("Incompatible GS vector kernel");
   if(presentation.motionKernel!==undefined&&presentation.motionKernel!==motionKernelHash)throw new Error("Incompatible GS motion kernel");
   if(presentation.affineKernel!==undefined&&presentation.affineKernel!==affineKernelHash)throw new Error("Incompatible GS affine kernel");
+  if(presentation.materialKernel!==undefined&&presentation.materialKernel!==materialKernelHash)throw new Error("Incompatible GS material kernel");
   document.title=presentation.title;
   $("title").textContent=presentation.title;
   $("description").textContent=presentation.description;

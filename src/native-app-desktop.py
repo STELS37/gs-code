@@ -158,6 +158,40 @@ class CanvasScene:
                 item["stroke"] = stroke
 
 
+class RasterCanvasScene:
+    """Display host-rasterized PNG tiles without duplicating paint semantics."""
+    def __init__(self, canvas, spec):
+        self.canvas = canvas
+        self.width = spec["width"]
+        self.height = spec["height"]
+        self.tiles = {}
+        self.active = False
+        canvas.configure(width=self.width,height=self.height)
+        canvas.bind("<Configure>", self.resize, add="+")
+
+    def resize(self, event):
+        offset = max(0, (event.width-self.width)//2)
+        for (x,y),(handle,image) in self.tiles.items():
+            self.canvas.coords(handle,x+offset,y)
+
+    def apply(self, frame):
+        if frame["width"]!=self.width or frame["height"]!=self.height:
+            raise ValueError("Incompatible raster framebuffer dimensions")
+        self.active = frame["active"]
+        offset = max(0,(self.canvas.winfo_width()-self.width)//2)
+        for tile in frame["tiles"]:
+            key = (tile["x"],tile["y"])
+            image = tk.PhotoImage(master=self.canvas,data=tile["png"],format="png")
+            if image.width()!=tile["width"] or image.height()!=tile["height"]:
+                raise ValueError("Invalid raster tile")
+            if key in self.tiles:
+                handle,_ = self.tiles[key]
+                self.canvas.itemconfigure(handle,image=image)
+            else:
+                handle = self.canvas.create_image(key[0]+offset,key[1],image=image,anchor="nw")
+            self.tiles[key] = (handle,image)
+
+
 class DesktopView:
     def __init__(self, root, init, send):
         if init.get("type") != "init" or init.get("schema") != SCHEMA:
@@ -194,6 +228,10 @@ class DesktopView:
         self.refresh_required = False
         self.details = None
         self.nodes = {}
+        self.raster_scenes = {}
+        self.raster_pending = None
+        self.raster_timer = None
+        self.raster_preference_dirty = False
         self.buttons = []
         self.paint = []
         self.mode = "light"
@@ -263,6 +301,7 @@ class DesktopView:
         self.details_button = ttk.Button(outcome, text="Execution details", command=self.show_details, state="disabled")
         self.details_button.pack(anchor="w")
         self.apply_theme("light")
+        self.apply_raster(init.get("raster",[]))
         self.update_revision()
         root.protocol("WM_DELETE_WINDOW", root.destroy)
 
@@ -317,10 +356,16 @@ class DesktopView:
             canvas = tk.Canvas(root, width=1, height=1, highlightthickness=0, borderwidth=0)
             self.paint.append((canvas, role, None))
             canvas.pack(fill="x")
-            scene = CanvasScene(canvas, spec, self)
+            if any("gradient" in shape or "opacity" in shape for shape in spec["children"]):
+                scene = RasterCanvasScene(canvas,spec)
+                self.raster_scenes[ident] = scene
+                for shape in spec["children"]:
+                    self.nodes[shape["id"]] = {"raster":scene,"label":shape["id"]}
+            else:
+                scene = CanvasScene(canvas, spec, self)
+                for shape in spec["children"]:
+                    self.nodes[shape["id"]] = scene.add(shape, self.slots)
             item["scene"] = scene
-            for shape in spec["children"]:
-                self.nodes[shape["id"]] = scene.add(shape, self.slots)
         elif kind == "action":
             operation = self.operations[spec["operation"]]
             self.label(root, spec["label"], "ink", role, "action", wrap=True).pack(fill="x")
@@ -397,7 +442,32 @@ class DesktopView:
             item["scene"].paint(item)
         self.schedule_motion()
 
+    def apply_raster(self, frames):
+        for frame in frames:
+            self.raster_scenes[frame["id"]].apply(frame)
+        self.schedule_raster()
+
+    def schedule_raster(self):
+        needed = self.raster_preference_dirty or any(scene.active for scene in self.raster_scenes.values())
+        if self.raster_pending is None and needed and self.raster_timer is None:
+            self.raster_timer = self.root.after(16,self.raster_frame)
+        elif not needed and self.raster_timer is not None:
+            self.root.after_cancel(self.raster_timer)
+            self.raster_timer = None
+
+    def raster_frame(self):
+        self.raster_timer = None
+        if self.raster_pending is not None:
+            return
+        self.request_id += 1
+        self.raster_pending = self.request_id
+        self.raster_preference_dirty = False
+        self.send({"type":"raster-frame","id":self.request_id,"reduced":self.motion_reduced.get()})
+
     def motion_preference_changed(self):
+        if self.raster_scenes:
+            self.raster_preference_dirty = True
+            self.schedule_raster()
         if self.motion_reduced.get():
             if self.motion_timer is not None:
                 self.root.after_cancel(self.motion_timer)
@@ -450,6 +520,12 @@ class DesktopView:
                       "action": ident, "arguments": {k: v.get() for k, v in item["controls"].items()}})
 
     def receive(self, message):
+        if message.get("id") == self.raster_pending and self.raster_pending is not None:
+            if message.get("type")!="raster-frame" or message.get("revision")!=self.revision:
+                raise ValueError("Invalid raster frame response")
+            self.raster_pending = None
+            self.apply_raster(message["raster"])
+            return
         if message.get("type") != "response" or message.get("id") != self.pending or self.pending is None:
             raise ValueError("Unexpected renderer response")
         revision = message["revision"]
@@ -474,6 +550,8 @@ class DesktopView:
                 continue
             self.slots[key] = value
             item = self.nodes[ident]
+            if "raster" in item:
+                continue
             if "vector" in item:
                 model = item["affine"] if slot in AFFINE_SLOTS else item["vector"]
                 if model.set(slot, value):
@@ -492,6 +570,7 @@ class DesktopView:
                 item["scene"].update(item, now)
             self.schedule_motion()
         self.revision = revision
+        self.apply_raster(message.get("raster",[]))
         self.update_revision()
         kind = self.pending_kind
         self.pending = None

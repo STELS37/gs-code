@@ -2,6 +2,7 @@
 // Coverage: 2x2 sample grid; geometry quantized to 1/256 device pixel.
 // Color: RGBA8 premultiplied per sample, ordered source-over, straight RGBA output.
 import {nativeFunctions as k,semanticHash} from "./generated/native-raster.mjs";
+import {createNativeGradientRamp,createNativeGradientAxis,rgbColor} from "./native-material.mjs";
 export const rasterKernelHash=semanticHash;
 const Q=256n,H=128n,C=64n,TILE=32;
 const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -102,11 +103,17 @@ function validate(command){
     (command.visible?(command.kind==="polygon"?(command.coords.length<6||command.coords.length%2):command.coords.length!==4):command.coords.length!==0&&command.coords.length!==4&&command.kind!=="polygon")||
     !integer(command.opacity??255,0)||(command.opacity??255)>255||
     (command.kind==="line"&&(!Number.isFinite(command.stroke??2)||(command.stroke??2)<=0)))throw new Error("Invalid raster command");
-  color(command.color);
-  return {kind:command.kind,visible:command.visible,coords:[...command.coords],color:command.color.toLowerCase(),
+  const gradient=command.gradient;
+  if(gradient!==undefined){
+    if(command.color!==undefined||!gradient||!Array.isArray(gradient.coords)||gradient.coords.length!==4||
+      !gradient.coords.every(Number.isFinite)||!rgbColor(gradient.from)||!rgbColor(gradient.to))throw new Error("Invalid raster gradient");
+  }else color(command.color);
+  return {kind:command.kind,visible:command.visible,coords:[...command.coords],
+    ...(gradient?{gradient:{coords:[...gradient.coords],from:gradient.from.toLowerCase(),to:gradient.to.toLowerCase()}}:{color:command.color.toLowerCase()}),
     opacity:command.opacity??255,...(command.kind==="line"?{stroke:command.stroke??2}:{})};
 }
-const sameCommand=(a,b)=>a&&a.kind===b.kind&&a.visible===b.visible&&a.color===b.color&&a.opacity===b.opacity&&a.stroke===b.stroke&&equal(a.coords,b.coords);
+const sameGradient=(a,b)=>a===undefined?b===undefined:b!==undefined&&a.from===b.from&&a.to===b.to&&equal(a.coords,b.coords);
+const sameCommand=(a,b)=>a&&a.kind===b.kind&&a.visible===b.visible&&a.color===b.color&&sameGradient(a.gradient,b.gradient)&&a.opacity===b.opacity&&a.stroke===b.stroke&&equal(a.coords,b.coords);
 
 export function createNativeRasterSurface({width,height,logicalWidth=width,logicalHeight=height,background="#00000000",memoryBudget=128*1024*1024}){
   if(!integer(width,1)||!integer(height,1)||!integer(logicalWidth,1)||!integer(logicalHeight,1)||
@@ -117,7 +124,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   const pixels=new Uint8Array(width*height*4),scratch=new Uint8Array(TILE*TILE*16);
   const columns=Math.ceil(width/TILE),rows=Math.ceil(height/TILE),count=columns*rows;
   const entries=new Map(),buckets=new Map(),dirty=new Set();
-  const paintCache=new Map();
+  const paintCache=new Map(),paletteCache=new Map();
   const bg=makePaint(color(background),255).premul;
   let sequence=0;
   for(let i=0;i<count;i++)dirty.add(i);
@@ -146,12 +153,25 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     }
   }
   function retainPaint(c){
-    const key=c.color+":"+c.opacity;
+    const g=c.gradient,key=g?"gradient:"+g.coords.join(",")+":"+g.from+":"+g.to+":"+c.opacity:c.color+":"+c.opacity;
     let entry=paintCache.get(key);
-    if(!entry){entry={key,paint:makePaint(color(c.color),c.opacity),refs:0};paintCache.set(key,entry);}
+    if(!entry){
+      if(g){
+        const paletteKey=g.from+":"+g.to;
+        let palette=paletteCache.get(paletteKey);
+        if(!palette){palette={key:paletteKey,refs:0,ramp:createNativeGradientRamp(g.from,g.to)};paletteCache.set(paletteKey,palette);}
+        palette.refs++;
+        entry={key,refs:0,palette,paint:{a:c.opacity,axis:createNativeGradientAxis(g.coords,fit),ramp:palette.ramp}};
+      }else entry={key,paint:makePaint(color(c.color),c.opacity),refs:0};
+      paintCache.set(key,entry);
+    }
     entry.refs++;return entry;
   }
-  function releasePaint(entry){if(!--entry.refs)paintCache.delete(entry.key);}
+  function releasePaint(entry){
+    if(--entry.refs)return;
+    paintCache.delete(entry.key);
+    if(entry.palette&&!--entry.palette.refs)paletteCache.delete(entry.palette.key);
+  }
   function set(id,command){
     if(typeof id!=="string"||!id)throw new Error("Invalid raster shape identity");
     const next=validate(command),old=entries.get(id);
@@ -179,6 +199,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     for(const item of items){
       stats.shapeVisits++;
       const g=item.geometry,p=item.paint.paint;
+      // The horizontal phase field is identical for every sample row of this tile.
+      const horizontal=p.axis?.horizontal?Uint8Array.from({length:sw},p.axis.row(x*2,y*2)):null;
       let cache=rowCache.get(item);
       if(!cache)rowCache.set(item,cache=new Map());
       const minY=Math.max(y*2,g.bounds.t*2),maxY=Math.min((y+h)*2,g.bounds.b*2);
@@ -190,7 +212,20 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
           const start=Math.max(x*2,lo),end=Math.min((x+w)*2,hi);
           if(start>=end)continue;
           let offset=((sy-y*2)*sw+start-x*2)*4;
-          for(let sx=start;sx<end;sx++,offset+=4){
+          if(p.axis){
+            const phase=horizontal?null:p.axis.row(start,sy);
+            for(let sx=start;sx<end;sx++,offset+=4){
+              const index=(horizontal?horizontal[sx-x*2]:phase())*3;
+              if(p.a===255){
+                scratch[offset]=p.ramp[index];scratch[offset+1]=p.ramp[index+1];scratch[offset+2]=p.ramp[index+2];scratch[offset+3]=255;
+              }else{
+                // Same bounded integer source-over numerator as the verified GS
+                // kernel, without allocating a 256x256 table for each gradient.
+                for(let c=0;c<3;c++)scratch[offset+c]=Math.floor((p.ramp[index+c]*p.a+scratch[offset+c]*(255-p.a)+127)/255);
+                scratch[offset+3]=Math.floor((255*p.a+scratch[offset+3]*(255-p.a)+127)/255);
+              }
+            }
+          }else for(let sx=start;sx<end;sx++,offset+=4){
             if(p.a===255){scratch[offset]=p.premul[0];scratch[offset+1]=p.premul[1];scratch[offset+2]=p.premul[2];scratch[offset+3]=255;}
             else for(let c=0;c<4;c++)scratch[offset+c]=p.tables[c][scratch[offset+c]];
           }
@@ -231,6 +266,6 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       for(let row=0;row<h;row++){const a=((y+row)*width+x)*4;bytes.set(pixels.subarray(a,a+w*4),row*w*4);}
       return bytes;
     },
-    stats:()=>({shapes:entries.size,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,frameBytes:pixels.byteLength,scratchBytes:scratch.byteLength})
+    stats:()=>({shapes:entries.size,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,paletteEntries:paletteCache.size,frameBytes:pixels.byteLength,scratchBytes:scratch.byteLength})
   });
 }

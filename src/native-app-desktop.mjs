@@ -5,14 +5,17 @@ import {createInterface} from "node:readline";
 import {fileURLToPath} from "node:url";
 import {createNativeLocalAppSession} from "./native-app-session.mjs";
 import {classifyNativeApplicationError} from "./native-application.mjs";
+import {createNativeRasterBridge} from "./native-raster-bridge.mjs";
 const schema="gs-code/native-renderer-v1";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x,keys)=>object(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-export function createNativeRendererProtocol(app){
+export function createNativeRendererProtocol(app,{reduced=process.env.GS_CODE_REDUCED_MOTION==="1",clock=()=>Math.floor(performance.now())}={}){
   const session=createNativeLocalAppSession(app);
+  const raster=createNativeRasterBridge(app.contract.presentation,session.value,{reduced});
+  const frames=updates=>raster.size&&updates.length?{raster:raster.update(updates,clock())}:{};
   let refreshRequired=false,lastRequest=0,lastReceipt;
   return Object.freeze({
-    initialize:()=>({type:"init",schema,...session.describe()}),
+    initialize:()=>({type:"init",schema,...session.describe(),...(raster.size?{raster:raster.initialize()}: {})}),
     receive(message){
       const id=message?.id;
       const reply=(status,extra={})=>({type:"response",id:Number.isSafeInteger(id)?id:null,
@@ -20,11 +23,13 @@ export function createNativeRendererProtocol(app){
       if(!Number.isSafeInteger(id)||id<=lastRequest)return reply("invalid",{message:"Invalid or repeated request identity"});
       lastRequest=id;
       try{
+        if(message.type==="raster-frame"&&exact(message,["id","type","reduced"])&&typeof message.reduced==="boolean")
+          return {type:"raster-frame",id,revision:session.revision(),raster:raster.tick(clock(),message.reduced)};
         if(message.type==="details"&&exact(message,["id","type"]))
           return reply("details",{receipt:lastReceipt??null});
         if(message.type==="refresh"&&exact(message,["id","type"])){
           const {updates}=session.refresh();refreshRequired=false;
-          return reply("refreshed",{updates});
+          return reply("refreshed",{updates,...frames(updates)});
         }
         if(message.type!=="invoke"||!exact(message,["id","type","revision","mode","action","arguments"])||
           !["preview","apply"].includes(message.mode)||typeof message.action!=="string"||!object(message.arguments)||
@@ -39,7 +44,7 @@ export function createNativeRendererProtocol(app){
         const {result,updates,preview}=session.invoke(message.mode,message.action,message.arguments);
         lastReceipt=result;
         return reply(result.status==="rejected"?"rejected":message.mode==="preview"?"preview":"applied",
-          {updates,...(preview.length?{preview}:{}),...(result.status==="rejected"?{message:result.reason??"Operation rejected"}:{})});
+          {updates,...frames(updates),...(preview.length?{preview}:{}),...(result.status==="rejected"?{message:result.reason??"Operation rejected"}:{})});
       }catch(error){
         const classified=classifyNativeApplicationError(error);
         if(classified.status===409){refreshRequired=true;return reply("conflict",{message:classified.message});}
