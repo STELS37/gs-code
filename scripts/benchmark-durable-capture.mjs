@@ -85,7 +85,7 @@ if(mode==="--child"){
     }else{
       const initial=child("--child"),replay=child("--child");
       assert.equal(initial.snapshot,replay.snapshot);assert.ok(replay.analysis.persistentCapture.hit);
-      assert.equal(replay.analysis.analyzed,0);assert.equal(replay.storage.objectsRead,1);
+      assert.equal(replay.analysis.analyzed,0);assert.equal(replay.storage.objectsRead,replay.storage.directoryObjectsRead);
       const report={schema:"gs-code/durable-capture-benchmark-v1",identity,initial,replay,
         replaySpeedup:initial.ms/replay.ms};
       if(edited){
@@ -96,7 +96,7 @@ if(mode==="--child"){
         assert.equal(report.edited.analysis.providerDetails[0].analyzedSemanticFiles,1);
         if(identity==="fragment"){
           assert.equal(report.edited.analysis.persistentSnapshot.reusedFragments,59);
-          assert.equal(report.edited.storage.objectsRead,2);
+          assert.equal(report.edited.storage.objectsRead,report.edited.storage.directoryObjectsRead);
         }
       }
       console.log(JSON.stringify({...report,parity:true},null,2));

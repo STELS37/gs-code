@@ -3,7 +3,7 @@
 import path from "node:path";
 import {performance} from "node:perf_hooks";
 import {createAgentIndex,compactNode,page,bundleContexts} from "./agent-index.mjs";
-import {compare} from "./change.mjs";
+import {compare,compareAccess} from "./change.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {prioritizeTests} from "./verification-priority.mjs";
 import {catalogFromCoverage} from "./coverage-catalog.mjs";
@@ -92,7 +92,8 @@ export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot
   }
   function getReview() {
     ensure();
-    if(!review)review=compare(baseline.graph,current.graph);
+    if(!review)review=baseline.access.reviewProjections&&current.access.changedFlow?
+      compareAccess(baseline.access,current.access):compare(baseline.graph,current.graph);
     return review;
   }
   function reviewSummary() {

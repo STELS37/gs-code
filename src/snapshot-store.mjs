@@ -14,6 +14,10 @@ import {assertInterfaces} from "./interfaces.mjs";
 import {nativeResourceClient} from "./native-resources.mjs";
 
 const schema="gs-code/snapshot-block-directory-v1",hashRE=/^[a-f0-9]{64}$/;
+// The semantic identity is unchanged. Pages are a physical representation
+// of the original ordered descriptors, with an inline single-page form.
+const pagedDirectorySchema="gs-code/snapshot-fragment-directory-v2";
+const fragmentPageSchema="gs-code/snapshot-fragment-page-v1",pageCapacity=16;
 const encode=value=>Buffer.from([...jsonChunks(value)].join(""),"utf8");
 const fail=message=>{throw new Error("GS snapshot store: "+message);};
 const at=(object,path,value)=>{
@@ -124,11 +128,15 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
   // the existing cache weight, not a measurement of JS object heap.
   const decodeResource=nativeResourceClient(resources,"snapshot-decode",reclaimDecoded);
   const counters={objectsRead:0,rawBytesRead:0,storedBytesRead:0,cacheHits:0,viewBuilds:0,viewHits:0,
-    materializationBuilds:0,materializationHits:0};
+    materializationBuilds:0,materializationHits:0,directoryObjectsRead:0,directoryRawBytesRead:0,fragmentRouteBuilds:0,fragmentRouteHits:0};
   // Views own decoded immutable directory and routing structures. The
   // weak registry never extends a pinned root's lifetime. Each caller
   // still receives detached mutable summary/relations and record results.
-  const views=new Map(),materializedViews=new WeakMap();
+  const views=new Map(),materializedViews=new WeakMap(),fragmentViews=new WeakMap();
+  const pageViews=new Map(),pageMembership=new WeakMap(),fragmentRoutes=new WeakMap();
+  const pageRegistry=new FinalizationRegistry(({hash,entry})=>{
+    if(pageViews.get(hash)===entry)pageViews.delete(hash);
+  });
   const viewRegistry=new FinalizationRegistry(({snapshot,entry})=>{
     if(views.get(snapshot)===entry)views.delete(snapshot);
   });
@@ -154,6 +162,38 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       decodeResource.run(()=>decodeResource.update(cachedBytes));
     }
     return value;
+  }
+  function loadDirectoryObject(hash){
+    const reads=counters.objectsRead,bytes=counters.rawBytesRead;
+    const value=load(hash);
+    counters.directoryObjectsRead+=counters.objectsRead-reads;
+    counters.directoryRawBytesRead+=counters.rawBytesRead-bytes;
+    return value;
+  }
+  function readFragmentPage(ref,fresh){
+    if(!hashRE.test(ref?.hash)||!Number.isSafeInteger(ref.count)||ref.count<1||ref.count>pageCapacity)
+      fail("invalid fragment directory page reference");
+    let page=!fresh&&sharedViews?pageViews.get(ref.hash)?.deref():undefined;
+    if(!page){
+      const value=loadDirectoryObject(ref.hash);
+      if(value?.schema!==fragmentPageSchema||!Array.isArray(value.fragments)||!Array.isArray(value.sources)||
+        value.fragments.length!==value.sources.length||value.fragments.length!==ref.count||
+        value.fragments.some((f,i)=>f.file!==value.sources[i]?.file))fail("invalid fragment directory page");
+      page={hash:ref.hash,fragments:value.fragments,sources:value.sources};
+      if(sharedViews&&!fresh){
+        const entry=new WeakRef(page);pageViews.set(ref.hash,entry);pageRegistry.register(page,{hash:ref.hash,entry});
+      }
+    }
+    if(page.fragments.length!==ref.count)fail("fragment directory page count mismatch");
+    for(const f of page.fragments)pageMembership.set(f,page);
+    return page;
+  }
+  function putDirectoryObject(value,stats){
+    const bytes=stats.rawBytes,stored=stats.storedBytes;
+    const hash=put(value,stats);
+    stats.directoryRawBytesWritten+=stats.rawBytes-bytes;
+    stats.directoryStoredBytesWritten+=stats.storedBytes-stored;
+    return hash;
   }
   function put(value,stats,expectedHash){
     // Only a sealed, internally admitted block can supply expectedHash.
@@ -186,7 +226,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
   function countsFor(fragment){
     return Object.fromEntries(fragmentCollections.map(name=>[name,fragment.collections[name].reduce((n,r)=>n+r.count,0)]));
   }
-  function saveFragments({header,fragments,sources}){
+  function saveFragments({header,fragments,sources,previous}){
     assertOpen();
     if(!(sources instanceof Map))fail("expected captured sources");
     const inputs=new Map(header.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
@@ -195,7 +235,9 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       if(typeof text!=="string"||inputs.get(file)!==digest(text))fail("captured source mismatch "+file);
     const stats={newObjects:0,reusedObjects:0,rawBytes:0,storedBytes:0,blocks:0,records:0,
       encodedObjects:0,reusedKnownObjects:0,reusedRoutes:0,reusedFragments:0,writtenFragments:0,
-      hashedRecords:0,referenceRecords:0};
+      hashedRecords:0,referenceRecords:0,reusedSources:0,encodedSources:0,
+      directoryPagesReused:0,directoryPagesEncoded:0,directoryRawBytesWritten:0,directoryStoredBytesWritten:0};
+    const previousSources=fragmentViews.get(previous)?.refs,retainedSources=new Map();
     db.exec("BEGIN IMMEDIATE");
     try{
       const nodeIds=new Set(),portIds=new Set(),expressionIds=new Set(),responsePorts=[],fresh=[];
@@ -218,6 +260,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
             fail("invalid retained fragment binding");
           register(entry.bindings.nodes,entry.bindings.ports);
           responsePorts.push(...retained.http);
+          retainedSources.set(entry.file,retained.source);
           stats.reusedFragments++;
           for(const name of fragmentCollections)for(const ref of prior.collections[name]){
             stats.reusedObjects++;stats.reusedKnownObjects++;stats.reusedRoutes++;
@@ -276,9 +319,17 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       assertInterfaces(header.interfaces,nodeIds,{ports:responsePorts});
       const snapshotHash=fragmentRoot(header,admitted),known=root.get(snapshotHash);
       if(known){db.exec("COMMIT");return {...stats,snapshot:snapshotHash,directory:known.directory,reusedSnapshot:true};}
-      const sourceRefs=[...sources].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([file,text])=>({
-        file,sourceHash:inputs.get(file),object:put(text,stats)
-      }));
+      const sourceRefs=[...sources].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([file,text])=>{
+        const sourceHash=inputs.get(file),prior=previousSources?.get(file)??retainedSources.get(file);
+        // The text has already been checked against the current input
+        // hash above. The object capability comes only from this store.
+        if(prior?.sourceHash===sourceHash){
+          stats.reusedSources++;stats.reusedObjects++;stats.reusedKnownObjects++;
+          return prior;
+        }
+        stats.encodedSources++;
+        return {file,sourceHash,object:put(text,stats)};
+      });
       const counts={};
       for(const f of admitted)for(const [name,n] of Object.entries(countsFor(f)))counts[name]=(counts[name]??0)+n;
       const relations=[...new Set(admitted.flatMap(f=>f.relations))].sort();
@@ -287,8 +338,29 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
         flowPorts:counts["flow.ports"]??0,interfaces:header.interfaces?.facts.length??0,
         compilerErrors:header.diagnostics.filter(d=>d.category==="Error").length,
         graphBoundaries:counts.boundaries??0,flowBoundaries:counts["flow.boundaries"]??0};
-      const directory={schema:fragmentDirectorySchema,snapshotHash,header,fragments:admitted,sources:sourceRefs,summary,relations};
-      const directoryHash=put(directory,stats);addRoot.run(snapshotHash,directoryHash);
+      let directory;
+      if(admitted.length<=pageCapacity){
+        directory={schema:fragmentDirectorySchema,snapshotHash,header,fragments:admitted,sources:sourceRefs,summary,relations};
+      }else{
+        const pages=[],byFile=new Map(sourceRefs.map(s=>[s.file,s]));
+        for(let start=0;start<admitted.length;start+=pageCapacity){
+          const fragments=admitted.slice(start,start+pageCapacity),sources=fragments.map(f=>byFile.get(f.file));
+          const prior=pageMembership.get(fragments[0]);
+          const reusable=prior&&prior.fragments.length===fragments.length&&
+            fragments.every((f,i)=>f===prior.fragments[i]&&sources[i].object===prior.sources[i].object&&
+              sources[i].sourceHash===prior.sources[i].sourceHash);
+          let hash;
+          if(reusable&&exists.get(prior.hash)){
+            hash=prior.hash;stats.directoryPagesReused++;stats.reusedObjects++;stats.reusedKnownObjects++;
+          }else{
+            hash=putDirectoryObject({schema:fragmentPageSchema,fragments,sources},stats);
+            stats.directoryPagesEncoded++;
+          }
+          pages.push({hash,count:fragments.length});
+        }
+        directory={schema:pagedDirectorySchema,snapshotHash,header,pages,summary,relations};
+      }
+      const directoryHash=putDirectoryObject(directory,stats);addRoot.run(snapshotHash,directoryHash);
       db.exec("COMMIT");return {...stats,snapshot:snapshotHash,directory:directoryHash,reusedSnapshot:false};
     }catch(error){db.exec("ROLLBACK");throw error;}
   }
@@ -344,7 +416,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       return {...stats,snapshot:snapshotHash,merkleRoot,directory:directoryHash,reusedSnapshot:false};
     }catch(error){db.exec("ROLLBACK");throw error;}
   }
-  function openFragmentDirectory(directory,snapshot){
+  function openFragmentDirectory(directory,snapshot,fresh){
     const {header,fragments}=directory;
     if(directory.snapshotHash!==snapshot||directory.summary?.snapshot!==snapshot||
        !Array.isArray(fragments)||fragmentRoot(header,fragments)!==snapshot)fail("fragment root fingerprint mismatch");
@@ -359,15 +431,22 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
     for(const f of fragments){
       if(f.sourceHash!==inputs.get(f.file))fail("fragment source fingerprint mismatch");
       const handle=Object.freeze({file:f.file,bindingHash:f.bindingHash,counts:Object.freeze(countsFor(f))});
-      fragmentHandles.set(handle,{descriptor:f,http:httpByFile.get(f.file)??[]});byFile.set(f.file,handle);
+      fragmentHandles.set(handle,{descriptor:f,http:httpByFile.get(f.file)??[],source:refs.get(f.file)});byFile.set(f.file,handle);
     }
     // Routing filters are only a physical index; all loaded record objects
     // still undergo the ordinary byte hash and exact lookup checks.
-    const tables=fragments.map(f=>Object.fromEntries(fragmentCollections.map(name=>[name,f.collections[name].map(block=>{
-      const filter=block.filter===undefined?null:Buffer.from(block.filter,"base64");
-      if(filter&&(!filter.length||filter.toString("base64")!==block.filter))fail("invalid routing filter");
-      return {...block,filter};
-    })])));
+    const tables=fragments.map(f=>{
+      const prior=!fresh&&sharedViews?fragmentRoutes.get(f):undefined;
+      if(prior){counters.fragmentRouteHits++;return prior;}
+      const table=Object.fromEntries(fragmentCollections.map(name=>[name,f.collections[name].map(block=>{
+        const filter=block.filter===undefined?null:Buffer.from(block.filter,"base64");
+        if(filter&&(!filter.length||filter.toString("base64")!==block.filter))fail("invalid routing filter");
+        return {...block,filter};
+      })]));
+      counters.fragmentRouteBuilds++;
+      if(sharedViews&&!fresh)fragmentRoutes.set(f,table);
+      return table;
+    });
     function read(block){
       const data=load(block.hash);
       if(!Array.isArray(data)||data.length!==block.count)fail("fragment block count mismatch");
@@ -389,6 +468,94 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       }
       return mergeFragmentRuns(name,runs);
     }
+    // Batch probes operate on the verified physical index. A large
+    // frontier can scan a block more cheaply than testing each key.
+    const probes=(field,keys)=>[...keys].map(k=>pair(field,k));
+    function mayMatch(block,ps){
+      return ps.length>0&&(!block.filter||ps.length>=block.count||ps.some(p=>bits(block.filter,p,false)));
+    }
+    function changedFlow(other){
+      const previous=fragmentViews.get(other);
+      if(!previous)fail("expected a fragment view from this store");
+      function delta(name){
+        const a=previous.tables,b=tables;
+        const hashes=rows=>new Set(rows.flatMap(row=>row[name].map(r=>r.hash)));
+        const oldHashes=hashes(a),newHashes=hashes(b);
+        const changed=(rows,against)=>mergeFragmentRuns(name,rows.map(row=>
+          row[name].filter(block=>!against.has(block.hash)).flatMap(read)));
+        let before=changed(a,newHashes),after=changed(b,oldHashes);
+        if(name==="flow.edges"&&before.length+after.length){
+          // Flow edges may have evidence in multiple file-owned runs.
+          // A key also present in a common block is not an addition or
+          // removal even if a changed run adds or drops evidence for it.
+          const key=r=>fragmentRecordKey(name,r),oldKeys=new Set(before.map(key)),newKeys=new Set(after.map(key));
+          const candidates=new Map();
+          for(const [records,otherKeys] of [[before,newKeys],[after,oldKeys]])
+            for(const e of records)if(!otherKeys.has(key(e)))candidates.set(key(e),e.from);
+          const from=new Set(candidates.values()),ps=probes("from",from),shared=new Set();
+          if(candidates.size)for(const row of a)for(const block of row[name])
+            if(newHashes.has(block.hash)&&mayMatch(block,ps))
+              for(const e of read(block))if(from.has(e.from)&&candidates.has(key(e)))shared.add(key(e));
+          if(shared.size){
+            before=before.filter(r=>!shared.has(key(r)));
+            after=after.filter(r=>!shared.has(key(r)));
+          }
+        }
+        return {before,after};
+      }
+      const ports=delta("flow.ports"),edges=delta("flow.edges");
+      return structuredClone({before:{ports:ports.before,edges:edges.before},
+        after:{ports:ports.after,edges:edges.after},
+        boundaryCounts:{before:previous.tables.reduce((n,row)=>n+row["flow.boundaries"].reduce((a,b)=>a+b.count,0),0),
+          after:tables.reduce((n,row)=>n+row["flow.boundaries"].reduce((a,b)=>a+b.count,0),0)}});
+    }
+    function reachableFlow(seeds){
+      const reached=new Set(seeds);
+      if(!reached.size)return [];
+      let remaining=tables.flatMap(t=>t["flow.edges"]),frontier=[...reached];
+      // Decode a selected edge block at most once per traversal. Store
+      // only the adjacency IDs; evidence and record payloads are not retained.
+      const adjacency=new Map();
+      while(frontier.length){
+        const ps=probes("from",frontier),pending=[];
+        for(const block of remaining){
+          if(!mayMatch(block,ps)){pending.push(block);continue;}
+          for(const e of read(block)){
+            if(!adjacency.has(e.from))adjacency.set(e.from,[]);
+            adjacency.get(e.from).push(e.to);
+          }
+        }
+        remaining=pending;
+        const next=[];
+        for(const id of frontier)for(const target of adjacency.get(id)??[])if(!reached.has(target)){
+          reached.add(target);next.push(target);
+        }
+        frontier=next;
+      }
+      const ps=probes("id",reached),result=[];
+      for(const row of tables)for(const block of row["flow.ports"])if(mayMatch(block,ps))
+        for(const p of read(block))if(reached.has(p.id))result.push({owner:p.owner,file:p.file});
+      return result;
+    }
+    function reviewProjections(other){
+      const previous=fragmentViews.get(other);
+      if(!previous)fail("expected a fragment view from this store");
+      const decoded=new Map();
+      function projection(domain){
+        const body=structuredClone(domain.header);
+        // A comparison owns detached records, but identical immutable
+        // blocks need to be decoded and copied only once across versions.
+        for(const name of ["nodes","edges","effects","boundaries"]){
+          body[name]=mergeFragmentRuns(name,domain.tables.map(row=>row[name].flatMap(block=>{
+            let records=decoded.get(block.hash);
+            if(!records){records=structuredClone(read(block));decoded.set(block.hash,records);}
+            return records;
+          })));
+        }
+        return {...body,snapshotHash:domain.snapshot};
+      }
+      return {before:projection(previous),after:projection({header,tables,snapshot})};
+    }
     function source(file){
       const ref=refs.get(file);if(!ref)return undefined;
       const text=load(ref.object);
@@ -402,9 +569,10 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       if(graph.snapshotHash!==snapshot)fail("fragment materialization fingerprint mismatch");
       return graph;
     }
-    return Object.freeze({snapshotHash:snapshot,identity:"fragment",summary:structuredClone(directory.summary),
+    const access=Object.freeze({snapshotHash:snapshot,identity:"fragment",summary:structuredClone(directory.summary),
       relations:directory.relations.slice(),hasFlow:true,
       fragment:file=>byFile.get(file),httpPorts:file=>structuredClone(httpByFile.get(file)??[]),
+      changedFlow,reachableFlow,reviewProjections,
       all:name=>structuredClone(collect(name)),scan:function*(name){yield* structuredClone(collect(name));},
       select(name,field,key){
         if(!(snapshotLookupFields[name]??[]).includes(field)||typeof key!=="string")fail("invalid exact lookup");
@@ -412,6 +580,8 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       },
       hasSource:file=>refs.has(file),sourceHash:file=>refs.get(file)?.sourceHash,source,
       sources:()=>new Map([...refs.keys()].map(file=>[file,source(file)])),materialize});
+    fragmentViews.set(access,{refs,tables,header,snapshot});
+    return access;
   }
   function open(snapshot){return openView(snapshot,false);}
   function openView(snapshot,fresh){
@@ -423,7 +593,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       const prior=views.get(snapshot),core=prior?.directory===row.directory?prior.ref.deref():undefined;
       if(core){counters.viewHits++;return detachedView(core);}
     }
-    const core=buildView(snapshot,row.directory);
+    const core=buildView(snapshot,row.directory,fresh);
     counters.viewBuilds++;
     if(!sharedViews||fresh)return core;
     const entry={directory:row.directory,ref:new WeakRef(core)};
@@ -432,7 +602,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
   }
   function detachedView(core){
     // Keep the shared core alive for precisely the lifetime of a facade.
-    return Object.freeze({...core,summary:structuredClone(core.summary),relations:core.relations.slice(),
+    const access=Object.freeze({...core,summary:structuredClone(core.summary),relations:core.relations.slice(),
       materialize(options){
         assertOpen();
         // An explicitly supplied arena retains its own admission contract.
@@ -443,10 +613,25 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
         materializedViews.set(core,new WeakRef(graph));counters.materializationBuilds++;
         return graph;
       }});
+    if(fragmentViews.has(core))fragmentViews.set(access,fragmentViews.get(core));
+    return access;
   }
-  function buildView(snapshot,directoryHash){
-    const directory=load(directoryHash);
-    if(directory?.schema===fragmentDirectorySchema)return openFragmentDirectory(directory,snapshot);
+  function buildView(snapshot,directoryHash,fresh){
+    const directory=loadDirectoryObject(directoryHash);
+    if(directory?.schema===fragmentDirectorySchema)return openFragmentDirectory(directory,snapshot,fresh);
+    if(directory?.schema===pagedDirectorySchema){
+      if(directory.snapshotHash!==snapshot||!Array.isArray(directory.pages)||directory.pages.length<2)
+        fail("invalid paged fragment directory");
+      const fragments=[],sources=[];
+      for(let i=0;i<directory.pages.length;i++){
+        const ref=directory.pages[i];
+        if(i<directory.pages.length-1&&ref.count!==pageCapacity)fail("noncanonical fragment directory page");
+        const page=readFragmentPage(ref,fresh);
+        fragments.push(...page.fragments);sources.push(...page.sources);
+      }
+      sources.sort((a,b)=>a.file<b.file?-1:a.file>b.file?1:0);
+      return openFragmentDirectory({...directory,fragments,sources},snapshot,fresh);
+    }
     if(directory?.schema!==schema||directory.snapshotHash!==snapshot||directory.summary?.snapshot!==snapshot||
       !directory.collections||!Array.isArray(directory.sources)||!Array.isArray(directory.relations))
       fail("invalid block directory");
@@ -535,6 +720,6 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
     stats(){assertOpen();return {...db.prepare("SELECT count(*) AS objects,coalesce(sum(raw_bytes),0) AS rawBytes,coalesce(sum(length(data)),0) AS storedBytes FROM gs_snapshot_objects").get(),
       snapshots:db.prepare("SELECT count(*) AS count FROM gs_snapshot_roots").get().count,
       captureReceipts:db.prepare("SELECT count(*) AS count FROM gs_snapshot_capture_cache").get().count,...counters,cachedBytes,liveViews:[...views.values()].filter(e=>e.ref.deref()).length};},
-    close(){if(!closed){closed=true;decodeResource.close();cache.clear();views.clear();db.close();}}
+    close(){if(!closed){closed=true;decodeResource.close();cache.clear();views.clear();pageViews.clear();db.close();}}
   });
 }

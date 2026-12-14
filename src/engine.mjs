@@ -154,7 +154,9 @@ export function createEngine(providers) {
       // the durable store remains the authority for immutable record runs.
       const resident=old&&fragmentResident?.key===componentKey&&fragmentResident.snapshot===prior.snapshot&&
         fragmentResident.receiptHash===record.receiptHash?fragmentResident.state:undefined;
-      const previous=resident??(old?provider.restorePersistentState(prior.project.state,()=>snapshotStore.open(prior.snapshot)):undefined);
+      let priorAccess=resident?fragmentResident.access:undefined;
+      const openPrior=()=>priorAccess??=snapshotStore.open(prior.snapshot);
+      const previous=resident??(old?provider.restorePersistentState(prior.project.state,openPrior):undefined);
       // Compiler objects may be mutated even by an unsuccessful analysis.
       // Publish a new resident state only after the durable root succeeds.
       fragmentResident=undefined;
@@ -181,7 +183,7 @@ export function createEngine(providers) {
       epoch?.close();
       const {fragments,sourceTexts,...observations}=data;
       const header=fragmentHeader(providerBody(provider,data,observations)),sources=new Map(Object.entries(sourceTexts));
-      const storage=snapshotStore.saveFragments({header,fragments,sources});
+      const storage=snapshotStore.saveFragments({header,fragments,sources,previous:priorAccess});
       const entries=portableObservations(recorder.finish(),provider.persistentReaders);
       const portable=provider.exportPersistentState(state);
       const receipt=makeCaptureReceipt({key,implementation,snapshot:storage.snapshot,manifest:manifestRecorder.finish(),
@@ -189,7 +191,7 @@ export function createEngine(providers) {
       const saved=receipt?snapshotStore.rememberCapture(key,storage.snapshot,receipt):null;
       const access=snapshotStore.open(storage.snapshot);
       if(saved&&portable&&provider.retainFragmentState?.(state,access))
-        fragmentResident={key:componentKey,snapshot:storage.snapshot,receiptHash:saved.hash,state};
+        fragmentResident={key:componentKey,snapshot:storage.snapshot,receiptHash:saved.hash,state,access};
       return {access,analysis:{analyzed:1,reused:0,
         providers:[{provider:id,mode:"analyzed"}],providerDetails:details?[{provider:id,...details}]:[],
         persistentSnapshot:storage,persistentCapture:{hit:false,reason:prior?"observed-input-changed":

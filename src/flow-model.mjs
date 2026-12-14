@@ -72,6 +72,17 @@ export function flowImpact(flow,changedFiles) {
 }
 export function flowChanges(before,after) {
   if(!before||!after)return {status:"unavailable"};
+  return flowChangesFromRecords(before,after,(graph,ports,edges)=>{
+    const ids=new Set(graph.ports.map(p=>p.id));
+    const seeds=[...ports.map(p=>p.id),...edges.flatMap(e=>[e.from,e.to])].filter(id=>ids.has(id));
+    const reached=traverse(graph,seeds,"dependencies");
+    return graph.ports.filter(p=>reached.has(p.id));
+  },{before:before.boundaries.length,after:after.boundaries.length});
+}
+// The same change semantics apply to a complete graph and to an exact
+// difference of its immutable physical records. Reachability is supplied
+// by the consumer of the corresponding full snapshot, not the delta.
+export function flowChangesFromRecords(before,after,downstream,boundaryCounts) {
   const a=new Map(before.edges.map(e=>[key(e),e])),b=new Map(after.edges.map(e=>[key(e),e]));
   const oldPorts=new Map(before.ports.map(p=>[p.id,p])),newPorts=new Map(after.ports.map(p=>[p.id,p]));
   const addedPorts=after.ports.filter(p=>!oldPorts.has(p.id));
@@ -82,17 +93,11 @@ export function flowChanges(before,after) {
   });
   const addedEdges=after.edges.filter(e=>!a.has(key(e)));
   const removedEdges=before.edges.filter(e=>!b.has(key(e)));
-  function downstream(graph,ports,edges) {
-    const ids=new Set(graph.ports.map(p=>p.id));
-    const seeds=[...ports.map(p=>p.id),...edges.flatMap(e=>[e.from,e.to])].filter(id=>ids.has(id));
-    const reached=traverse(graph,seeds,"dependencies");
-    return graph.ports.filter(p=>reached.has(p.id));
-  }
   const affected=[...downstream(before,[...removedPorts,...modifiedPorts.map(p=>p.before)],removedEdges),
     ...downstream(after,[...addedPorts,...modifiedPorts.map(p=>p.after)],addedEdges)];
   return {status:"observed",addedPorts,removedPorts,modifiedPorts,addedEdges,removedEdges,
     affectedFiles:[...new Set(affected.map(p=>p.file))].sort(cmp),
     affectedOwners:[...new Set(affected.map(p=>p.owner))].sort(cmp),
-    boundaryCounts:{before:before.boundaries.length,after:after.boundaries.length},
+    boundaryCounts,
     scope:"Conservative candidate propagation in the modeled old and new value-flow graphs; not a complete behavioral delta."};
 }

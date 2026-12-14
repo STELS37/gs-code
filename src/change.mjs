@@ -2,7 +2,7 @@
 import path from "node:path";
 import {assertSnapshot} from "./snapshot.mjs";
 import {traverse,affectedNodes,createImpactIndex} from "./traversal.mjs";
-import {flowChanges} from "./flow-model.mjs";
+import {flowChanges,flowChangesFromRecords} from "./flow-model.mjs";
 import {flowContext} from "./flow.mjs";
 import {interfaceContext,interfaceChanges} from "./interfaces.mjs";
 import {sourceFocus} from "./source-location.mjs";
@@ -54,6 +54,21 @@ function declarationImpact(before,after,changes,oldIndex,newIndex) {
 }
 export function compare(before,after) {
   assertSnapshot(before);assertSnapshot(after);
+  return compareObservations(before,after,()=>flowChanges(before.flow,after.flow));
+}
+// Only the durable fragment access path provides exact physical deltas.
+// Legacy/workspace and ordinary in-memory callers retain the full path.
+export function compareAccess(before,after){
+  if(!before.reviewProjections||!after.changedFlow)
+    return compare(before.materialize(),after.materialize());
+  const delta=after.changedFlow(before);
+  const valueFlow=flowChangesFromRecords(delta.before,delta.after,(records,ports,edges)=>
+    (records===delta.before?before:after).reachableFlow(
+      [...ports.map(p=>p.id),...edges.flatMap(e=>[e.from,e.to])]),delta.boundaryCounts);
+  const projection=after.reviewProjections(before);
+  return compareObservations(projection.before,projection.after,()=>valueFlow);
+}
+function compareObservations(before,after,flowDifference) {
   const a=index(before.nodes,n=>n.id),b=index(after.nodes,n=>n.id);
   const addedNodes=after.nodes.filter(n=>!a.has(n.id));
   const removedNodes=before.nodes.filter(n=>!b.has(n.id));
@@ -98,7 +113,7 @@ export function compare(before,after) {
   if (errors(before).length||errors(after).length) reasons.push("compiler errors in a snapshot");
   const currentFiles=fileNodes(after).map(n=>n.file);
   const current=new Set(currentFiles);
-  const valueFlow=flowChanges(before.flow,after.flow);
+  const valueFlow=flowDifference();
   const flowFiles=new Set(valueFlow.affectedFiles??[]);
   const removedFiles=fileNodes(before).map(n=>n.file).filter(f=>!current.has(f));
   return {schema:"gs-code/change-v1",before:before.snapshotHash,after:after.snapshotHash,

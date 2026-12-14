@@ -175,6 +175,6 @@ export function createAgentIndex({graph,sources=new Map(),access}){
     return previewPinnedMigration({node:n,source:access.source(n.file),
       sourceHash:access.sourceHash(n.file),snapshot:snapshotHash,migrationWorkspace:pinnedMigration()},{cases});
   }
-  return Object.freeze({get graph(){return fullGraph();},snapshotHash,summary,
+  return Object.freeze({get graph(){return fullGraph();},access,snapshotHash,summary,
     find,context,trace,readSource,migrationPlan,migrationPreview,sourceCount:summary.capturedSources});
 }
