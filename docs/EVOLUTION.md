@@ -1448,6 +1448,21 @@ pattern and exceptional-value class. Raw input values and their content
 digests are not saved in the timing journal. Recurrence is a performance
 feature, not an assumption authorizing a numerical transformation.
 
+The common execution path now quotients complete requests by their
+already established per-input equivalence classes. Each distinct
+demanded binding is evaluated once, and duplicate requests receive
+separate FP32 output copies in their original order. Aliased outputs
+within a single result remain aliased; different requests never share
+mutable output buffers. A demanded input with all distinct values
+proves there are no duplicate requests, so this path needs no tuple
+interning. The independent reference used for explicit experiments
+still evaluates every request. Memo candidates now address recurrence
+between distinct full requests rather than repeated complete requests.
+No calibration, additional payload hashing, memo lookup or persistent
+cache is required for this elimination. Timing cases use the new
+whole-batch quotient protocol so measurements of the old lifecycle
+do not rank the new one. The existing journal remains readable.
+
 The initial input lease conservatively admits the full snapshot bound.
 After exact deduplication, its pinned extent shrinks to the actual retained
 payload. Each execution quotes the same shared resource pool for its
@@ -1496,9 +1511,9 @@ local placement profile. Options also include `outputs`,
 node src/cli.mjs native-tensor-batch model.gs request.json --evolution-store research
 ```
 
-The reproducible experiment
-`node scripts/benchmark-native-tensor-portfolio.mjs 256 256 8 7`
-compares eight-request batches of two 256 x 256 matrix products and
+The historical pre-quotient experiment (commit `ca85dd6`),
+`node scripts/benchmark-native-tensor-portfolio.mjs 256 256 8 7`,
+compared eight-request batches of two 256 x 256 matrix products and
 ReLU operations with two distinct activation bindings, shared weights,
 and six repeated requests. Calibration, held-out validation and the
 seven alternating benchmark batches use different numerical values.
@@ -1531,6 +1546,36 @@ and lack of a universal speed advantage are part of the result.
 Packed and resident language-model routes retain their existing
 specialized execution. GPU and distributed execution have not been
 demonstrated by this experiment.
+
+#### Removing redundant work before measuring routes
+
+A subsequent side-by-side DE3 comparison used the former portfolio
+module and the simplified module with the same remaining runtime code.
+There were three warmup batches and 21 rotated held-out batches for
+each route and workload. The former tuned route used independently
+measured eager memo evidence; the new quotient route used no training
+or timing store. All outputs were compared word-for-word against
+unoptimized JS execution.
+
+| Matrix size / distinct requests out of eight | Former baseline (ms) | Exact request quotient (ms) |
+| --- | ---: | ---: |
+| 256 x 256 / 2 | 38.133 | 10.285 |
+| 256 x 256 / 8 | 47.946 | 34.497 |
+| 16 x 16 / 2 | 0.718 | 0.353 |
+| 16 x 16 / 8 | 0.711 | 0.422 |
+
+For the large recurring batch the former tuned eager memo took
+19.530 ms after 6902 ms of research. Both the memo and quotient
+eliminated 201326592 scalar products, but the quotient reserved
+2883584 bytes of route workspace instead of 11272192 and did not
+use memo hits. Across the four workloads the comparison checked
+63111168 output words, including warmups. No bit differences were
+observed. A preliminary run showed a 5.7 percent regression on large
+unique batches; it did not reproduce after the distinct-input
+shortcut. Unique-workload timings are variable, and do not support
+a universal speedup claim. The reliable structural gain is six
+eliminated complete evaluations when only two of eight bindings
+are distinct. No new runtime module or persistent store is needed.
 
 ### The community agenda
 

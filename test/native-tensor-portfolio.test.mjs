@@ -36,6 +36,14 @@ test("whole batch admission projects demanded inputs and preserves raw results a
   verify(result,cases);assert.equal(result.selected,"prepared-auto");
   assert.deepEqual(result.inputRecurrence,[[0,0,2],[0,0,2],[0,0,2]]);
   assert.equal(result.metrics.memoHits,0);assert.equal(pool.stats().pinnedBytes,0);assert.equal(pool.stats().estimatedBytes,0);
+  assert.equal(result.uniqueRequests,2);assert.equal(result.metrics.requestEvaluations,2);assert.equal(result.metrics.requestReuses,1);
+  assert.equal(result.metrics.requestScalarProductsEliminated,8*16*32);
+  assert.equal(result.results[1].metrics.batchReuse.sourceIndex,0);
+  assert.equal(result.results[1].metrics.kernelCalls,0);
+  assert.ok(result.routes.every(r=>!r.name.includes("memo")));
+  const unchanged=result.results[1].outputs.y.data[0];
+  result.results[0].outputs.y.data[0]=1234;
+  assert.equal(result.results[1].outputs.y.data[0],unchanged);
   assert.equal(result.metrics.admittedInputBytes,2*portfolio.describe().inputBytes);
   assert.equal(result.metrics.inputSnapshotBytesAvoided,portfolio.describe().inputBytes);
   for(const name of Object.keys(before))assert.ok(raw(before[name]).equals(raw(cases[0][name])));
@@ -55,6 +63,24 @@ test("whole batch admission projects demanded inputs and preserves raw results a
   assert.equal(changed.results[0].outputs.y.data[0],1);
   assert.equal(changed.results[1].outputs.y.data[0],0);
   assert.equal(pool.stats().estimatedBytes,0);
+});
+test("request equivalence is bit-exact on the demanded projection and preserves output ownership",()=>{
+  const graph=compileNativeTensor("input x:f32(2);input ignored:f32(2);output a=x;output b=x;output c=relu(ignored);"),
+    portfolio=createNativeTensorBatchPortfolio(graph,{outputs:["a","b"],knowledge:false,resources:false});
+  const value=(zero,nan)=>new Float32Array(new Uint32Array([zero,nan]).buffer);
+  const a=value(0,0x7fc00001),b=value(0x80000000,0x7fc00001),c=value(0,0x7fc00002);
+  const cases=[a,b,new Float32Array(a),c,new Float32Array(b)].map((x,i)=>({x,ignored:[i,i]}));
+  const result=portfolio.run(cases);
+  verify(result,cases,graph,["a","b"]);
+  assert.equal(result.uniqueRequests,3);assert.equal(result.metrics.requestEvaluations,3);
+  assert.equal(result.metrics.requestReuses,2);
+  assert.equal(result.results[2].metrics.batchReuse.sourceIndex,0);
+  assert.equal(result.results[4].metrics.batchReuse.sourceIndex,1);
+  for(const r of result.results)assert.equal(r.outputs.a.data,r.outputs.b.data);
+  assert.notEqual(result.results[0].outputs.a.data,result.results[2].outputs.a.data);
+  result.results[0].outputs.a.data[0]=9;
+  assert.equal(result.results[2].outputs.a.data[0],0);
+  assert.equal(result.results[4].outputs.a.data[0],-0);
 });
 test("actual paired whole-batch experiments persist and replay without storing input payloads",async t=>{
   const dir=fixture(t),pool=createNativeResourcePool({maxBytes:8*1024*1024}),knowledge=openNativeExecutionKnowledge(dir),
@@ -82,9 +108,13 @@ test("actual paired whole-batch experiments persist and replay without storing i
 test("verified timing fixtures rank a memo route, but shared memory utility can make baseline preferable",t=>{
   // Synthetic receipts only test deterministic replay/ranking mechanics;
   // actual timing and numerical validation are tested independently above.
+  // Distinct full requests share an actual contraction; a quotient
+  // alone cannot eliminate it, so the existing memo still has a role.
+  const common=bindings(7),cases=[common,{...common,b:bindings(8).b},{...common,b:bindings(9).b}];
   const dir=fixture(t),pool=createNativeResourcePool({maxBytes:256*1024,policy:"adaptive",halfLife:100000}),
     knowledge=openNativeExecutionKnowledge(dir),portfolio=createNativeTensorBatchPortfolio(model,{resources:pool,knowledge,memoBytes:65536}),
-    cases=batch(7),initial=portfolio.run(cases),base=initial.routes.find(r=>r.name==="prepared-auto"),candidate=initial.routes.find(r=>r.name==="prepared-auto-eager-memo");
+    initial=portfolio.run(cases),base=initial.routes.find(r=>r.name==="prepared-auto"),candidate=initial.routes.find(r=>r.name==="prepared-auto-eager-memo");
+  assert.equal(initial.uniqueRequests,3);
   const context={key:initial.caseKey,choices:[base.id,candidate.id],objective:"latency",samples:3,validationSamples:3,minGainBps:500},
     receipt=ns=>Array.from({length:3},()=>({wallNs:ns,cpuNs:ns,work:cases.length}));
   const saved=knowledge.record({context,measurements:[receipt(1000000),receipt(100000)],validation:{route:candidate.id,samples:[receipt(1000000),receipt(100000)]}});
@@ -95,6 +125,7 @@ test("verified timing fixtures rank a memo route, but shared memory utility can 
   assert.equal(knowledge.lookup(context).decision.selected,candidate.id);
   const selected=portfolio.run(cases);verify(selected,cases);assert.equal(selected.selected,candidate.name);
   assert.equal(selected.selection,"validated-whole-batch");assert.ok(selected.metrics.memoHits>0);
+  assert.equal(selected.metrics.requestReuses,0);
   assert.ok(selected.metrics.scalarProductsEliminated>0);
   const hot=pool.register("expensive-existing-cache",()=>0,{atomic:true,retainHistory:true});
   try{

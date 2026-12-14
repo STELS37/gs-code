@@ -12,7 +12,7 @@ import {nativeResources,createNativeResourcePool,quoteNativeWorkspace,reserveNat
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 
 const fail=m=>{throw Error("GS tensor portfolio: "+m);};
-const schema="gs-code/native-tensor-batch-v1",protocol="whole-batch-preparation-and-exact-reuse-v1";
+const schema="gs-code/native-tensor-batch-v1",protocol="whole-batch-quotient-v2";
 const bytes=n=>{if(!Number.isSafeInteger(n)||n<0)fail("invalid byte extent");return n;};
 const count=(n,min,max)=>{if(!Number.isSafeInteger(n)||n<min||n>max)fail("invalid measurement count");return n;};
 const median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
@@ -97,9 +97,31 @@ export function createNativeTensorBatchPortfolio(source,{
       execution:{outputs:demand.outputs,backend:"js",reuseBuffers:false,fuseAttention:false,reuseRows:false,outputFormat:"f32"},
       arenaBytes:referencePlan.reservedArenaBytes,retentionBytes:0};
   const workspace=(route,length)=>bytes(route.arenaBytes+route.retentionBytes+bytes(demand.outputBytes*length)),
-    batchKey=batch=>hashObject({schema,protocol,graph:model.semanticHash,outputs:demand.outputs,environment:env,length:batch.cases.length,pattern:batch.pattern,exceptional:batch.exceptional}),
-    context=(batch,route)=>({key:batchKey(batch),choices:[baseline.id,route.id],objective:"latency",samples,validationSamples,minGainBps});
-  const eligible=batch=>routes.filter(r=>!r.memo||batch.repeated);
+    context=(batch,route)=>({key:batch.key,choices:[baseline.id,route.id],objective:"latency",samples,validationSamples,minGainBps});
+  function admit(cases){
+    const batch=admission.snapshotBatch(cases),length=batch.cases.length;
+    // A unique demanded input proves every complete binding is unique.
+    // This ordinary path needs no tuple interning or result map.
+    let representatives,uniqueRequests=length,partialReuse=length>1&&batch.repeated;
+    if(length>1&&!batch.pattern.some(p=>p.every((v,i)=>v===i))){
+      // Admission already proved exact input equivalence. Reuse its
+      // class IDs rather than comparing tensor payloads again.
+      const classes=new Map(),unique=[];
+      representatives=Array.from({length},(_,i)=>{
+        const key=batch.pattern.map(p=>p[i]).join(",");
+        const representative=classes.get(key);
+        if(representative!==undefined)return representative;
+        classes.set(key,i);unique.push(i);return i;
+      });
+      uniqueRequests=unique.length;
+      // Memo candidates address reuse BETWEEN distinct evaluations.
+      partialReuse=uniqueRequests>1&&batch.pattern.some(p=>new Set(unique.map(i=>p[i])).size<uniqueRequests);
+    }
+    return {...batch,representatives,uniqueRequests,partialReuse,
+      key:hashObject({schema,protocol,graph:model.semanticHash,outputs:demand.outputs,environment:env,
+        length,pattern:batch.pattern,exceptional:batch.exceptional})};
+  }
+  const eligible=batch=>routes.filter(r=>!r.memo||batch.partialReuse);
   const snapshotBytes=length=>bytes(demand.inputBytes*length);
   function checkEnvironment(){if(environment()!==env)fail("execution environment changed");}
   function quote(route,length){
@@ -129,8 +151,25 @@ export function createNativeTensorBatchPortfolio(source,{
         if(prepared.describe().evidence.placementHash!==route.placementHash)fail("placement route changed");
       }
       const results=[];
-      let kernels=0,products=0,eliminated=0,hits=0,transferBytes=0,peakResident=0;
-      for(const input of batch.cases){
+      let kernels=0,products=0,eliminated=0,hits=0,transferBytes=0,peakResident=0,reuses=0,requestProducts=0;
+      for(const [i,input] of batch.cases.entries()){
+        const source=batch.representatives?.[i]??i;
+        // Keep the independent unoptimized verification path exhaustive.
+        // Every production route executes the same exact request quotient.
+        if(route!==reference&&source!==i){
+          const prior=results[source],copies=new Map();
+          const outputs=Object.fromEntries(Object.entries(prior.outputs).map(([name,o])=>{
+            if(!copies.has(o.data))copies.set(o.data,o.data.slice());
+            return [name,{...o,data:copies.get(o.data)}];
+          }));
+          const avoided=(prior.metrics.matmulScalarProducts??0)+(prior.metrics.memo?.scalarProductsEliminated??0)+
+            (prior.metrics.rowReuse?.scalarProductsEliminated??0);
+          requestProducts+=avoided;eliminated+=avoided;reuses++;
+          results.push({schema:prior.schema,semanticHash:prior.semanticHash,outputs,metrics:{kernelCalls:0,
+            ...(route.kind==="prepared"?{matmulScalarProducts:0}:{}),
+            batchReuse:{sourceIndex:source,outputCopyBytes:demand.outputBytes}}});
+          continue;
+        }
         const r=prepared.run(input,{outputFormat:"f32",memo});
         const m=r.metrics;
         if(route.kind==="prepared"&&m.prepared.reservedArenaBytes>route.arenaBytes)fail("prepared arena exceeded its plan");
@@ -146,7 +185,9 @@ export function createNativeTensorBatchPortfolio(source,{
       return {status:"executed",results,receipt:{wallNs,cpuNs:(cpu.user+cpu.system)*1000,work:batch.cases.length},
         metrics:{route:route.name,routeId:route.id??null,workspaceBytes:extent,workspace:lease.quote,
           kernelCalls:kernels,matmulScalarProducts:route.kind==="prepared"?products:null,scalarProductsEliminated:eliminated,
-          memoHits:hits,explicitDomainTransferBytes:route.kind==="placement"?transferBytes:null,peakResidentBytes:peakResident}};
+          memoHits:hits,requestEvaluations:batch.cases.length-reuses,requestReuses:reuses,
+          requestScalarProductsEliminated:route.kind==="prepared"?requestProducts:null,
+          explicitDomainTransferBytes:route.kind==="placement"?transferBytes:null,peakResidentBytes:peakResident}};
     }finally{memo?.close();child?.setBudget(0);lease.release();}
   }
   function localLookup(ctx){
@@ -161,10 +202,10 @@ export function createNativeTensorBatchPortfolio(source,{
     if(knowledge!==false)try{
       saved=knowledge.lookupMany?knowledge.lookupMany(contexts):contexts.map(ctx=>knowledge.lookup(ctx));
     }catch{knowledgeErrors++;}
-    return contexts.map((ctx,i)=>saved?.[i]??localLookup(ctx));
+    return residentEvidence.size?contexts.map((ctx,i)=>saved?.[i]??localLookup(ctx)):saved??contexts.map(()=>undefined);
   }
   const safeLookup=ctx=>lookupMany([ctx])[0];
-  function qualifyKey(batch,route){return hashObject([batchKey(batch),route.id]);}
+  function qualifyKey(batch,route){return batch.key+":"+route.id;}
   function allowed(batch,route){return !disqualified.has(qualifyKey(batch,route));}
   function rank(batch){
     const available=eligible(batch),observations=new Map(),baselines=[],
@@ -204,7 +245,7 @@ export function createNativeTensorBatchPortfolio(source,{
     return {selected,baselineNs,rows};
   }
   function report(batch,ranking){
-    return {schema,semanticHash:model.semanticHash,caseKey:batchKey(batch),requests:batch.cases.length,
+    return {schema,semanticHash:model.semanticHash,caseKey:batch.key,requests:batch.cases.length,uniqueRequests:batch.uniqueRequests,
       inputRecurrence:batch.pattern,numericClass:batch.exceptional,selected:ranking.selected?.route.name??null,
       selection:ranking.selected?.evidence?"validated-whole-batch":ranking.selected?.route===baseline?"baseline":ranking.selected?.route===reference?"semantic-reference":ranking.selected?"memory-fallback":"unavailable",
       baselineNs:ranking.baselineNs,knowledgeErrors,routes:ranking.rows.map(r=>({name:r.route.name,id:r.route.id,
@@ -215,7 +256,7 @@ export function createNativeTensorBatchPortfolio(source,{
     checkEnvironment();const length=validateBatch(cases),lease=reserveNativeWorkspace(resources,"tensor-batch-input",snapshotBytes(length));
     if(lease.status!=="reserved")fail("batch input admission: "+lease.reason);
     try{
-      const batch=admission.snapshotBatch(cases);lease.shrink(batch.inputBytes);
+      const batch=admit(cases);lease.shrink(batch.inputBytes);
       const ranking=rank(batch),selected=ranking.selected;
       if(!selected)fail("no admitted tensor batch route");
       const actual=execute(selected.route,batch,{allowance:selected.quote.evictedUtilityNs??Infinity});
@@ -234,9 +275,9 @@ export function createNativeTensorBatchPortfolio(source,{
       lease=reserveNativeWorkspace(resources,"tensor-batch-trial-inputs",extent,{maxEvictedUtilityNs:0});
     if(lease.status!=="reserved")return {status:"deferred",reason:lease.reason,workspace:lease.quote};
     try{
-      const batch=admission.snapshotBatch(cases),validation=admission.snapshotBatch(validationCases);
+      const batch=admit(cases),validation=admit(validationCases);
       lease.shrink(bytes(batch.inputBytes+validation.inputBytes+2*demand.outputBytes*length));
-      if(batchKey(batch)!==batchKey(validation)||batch.content===validation.content)fail("expected distinct validation values with matching recurrence");
+      if(batch.key!==validation.key||batch.content===validation.content)fail("expected distinct validation values with matching recurrence");
       const attempt=await work.tryCompute(()=>{
         checkEnvironment();
         const results=[],available=eligible(batch).slice(1),receipts=lookupMany(available.map(route=>context(batch,route))),

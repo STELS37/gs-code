@@ -58,7 +58,9 @@ try{
     medianCpuMs:median(r.map(x=>x.receipt.cpuNs/1e6)),routes:[...new Set(r.map(x=>x.selected))],
     workspaceBytes:r[0].metrics.workspaceBytes,admittedInputBytes:r[0].metrics.admittedInputBytes,
     inputSnapshotBytesAvoided:r[0].metrics.inputSnapshotBytesAvoided,scalarProductsEliminated:r[0].metrics.scalarProductsEliminated,
-    kernelCalls:r[0].metrics.kernelCalls,memoHits:r[0].metrics.memoHits,matmulScalarProducts:r[0].metrics.matmulScalarProducts
+    kernelCalls:r[0].metrics.kernelCalls,memoHits:r[0].metrics.memoHits,matmulScalarProducts:r[0].metrics.matmulScalarProducts,
+    requestEvaluations:r[0].metrics.requestEvaluations,requestReuses:r[0].metrics.requestReuses,
+    requestScalarProductsEliminated:r[0].metrics.requestScalarProductsEliminated
   }]));
   const savings=summary.baseline.medianCompleteMs-summary.learned.medianCompleteMs;
   const replay=await reopened.tune(makeBatch(3),makeBatch(47),{work});
@@ -71,5 +73,5 @@ try{
     summary,completeSpeedup:summary.baseline.medianCompleteMs/summary.learned.medianCompleteMs,
     observedBreakEvenBatches:savings>0?Math.ceil((researchMs+calibration.ms)/savings):null,
     replay:{status:replay.status,researchMs:replay.researchMs,records:knowledge.describe().cases},
-    scope:"Dense exact request batches with two distinct activation bindings repeated, common weights, disjoint tuning/validation/held-out values. Whole API includes admission, journal lookup, preparation, execution and output copies. CPU and WASM only. The learned route competes against the existing prepared-auto route under the same batch lifecycle; not a comparison with a permanently resident externally managed model."},null,2));
+    scope:"Dense exact request batches with two distinct activation bindings repeated, common weights, disjoint tuning/validation/held-out values. Whole API includes admission, journal lookup, preparation, execution and output copies. CPU and WASM only. Both the learned route and prepared-auto first quotient exactly equal full requests; tuning only measures additional benefit under the same batch lifecycle; not a comparison with a permanently resident externally managed model."},null,2));
 }finally{rmSync(directory,{recursive:true,force:true});}
