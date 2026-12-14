@@ -41,10 +41,17 @@ test("standard MCP client completes a cross-language edit/review/verify cycle ag
   try {
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--manifest",manifest]}));
     const tools=await client.listTools();
-    assert.deepEqual(tools.tools.map(t=>t.name).sort(),
-      ["gs_changes","gs_checkpoint","gs_code_guide","gs_context","gs_find","gs_plan","gs_refresh","gs_review","gs_source","gs_status","gs_test_plan","gs_trace","gs_verify"]);
+    assert.deepEqual(tools.tools.map(t=>t.name).filter(name=>!name.startsWith("gs_evolution_")).sort(),
+      ["gs_changes","gs_checkpoint","gs_code_guide","gs_context","gs_find","gs_migration_plan","gs_migration_preview","gs_migration_verify","gs_plan","gs_refresh","gs_review","gs_source","gs_status","gs_test_plan","gs_trace","gs_verify"]);
     const initial=await call("gs_status");
     const before=initial.current.snapshot;
+    const migration=await call("gs_migration_plan",{snapshot:before,limit:10});
+    assert.ok(migration.counts.unavailableFiles>0);
+    const retained=migration.items.find(x=>x.nodeId&&x.status==="retained-host");
+    assert.ok(retained);
+    const preview=await call("gs_migration_preview",{snapshot:before,id:retained.nodeId});
+    assert.equal(preview.evidence.status,"retained-host");
+    assert.equal(preview.snapshot,before);
     assert.equal(initial.baseline.snapshot,before);
     assert.equal(initial.analysisRuns,1);
     assert.equal(initial.lastAnalysis.analyzed,2);

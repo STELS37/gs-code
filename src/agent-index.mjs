@@ -4,6 +4,7 @@
 import {assertSnapshot,digest} from "./snapshot.mjs";
 import {createTraversalIndex} from "./traversal.mjs";
 import {sourceFocus} from "./source-location.mjs";
+import {planMigration,previewPinnedMigration} from "./migration.mjs";
 
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const byKey=(xs,key)=>new Map(xs.map(x=>[key(x),x]));
@@ -168,5 +169,21 @@ export function createAgentIndex({graph,sources=new Map()}) {
           ...(r.edge?{via:r.via,edge:compactEdge(r.edge)}:{})};
       }),projectBoundaryCount:graph.flow.boundaries.length};
   }
-  return Object.freeze({graph,find,context,trace,readSource,sourceCount:sourceTexts.size});
+  // The migration frontend shares this exact captured source version.
+  // Cache the complete inventory at most once per snapshot; file-scoped
+  // inventories are built on demand rather than retaining duplicate graphs.
+  let migrationInventory;
+  function migrationPlan({file,offset=0,limit=20}={}){
+    const report=file===undefined?(migrationInventory??=planMigration({graph,sources:sourceTexts})):
+      planMigration({graph,sources:sourceTexts},{file});
+    const {entries,unavailable,receiptHash,...summary}=report;
+    return {...summary,planHash:receiptHash,...page(entries,offset,limit),
+      unavailable:page(unavailable,offset,limit)};
+  }
+  function migrationPreview({id,cases}){
+    const n=node(id);
+    return previewPinnedMigration({node:n,source:sourceTexts.get(n.file),
+      sourceHash:sourceHashes.get(n.file)?.hash,snapshot:graph.snapshotHash},{cases});
+  }
+  return Object.freeze({graph,find,context,trace,readSource,migrationPlan,migrationPreview,sourceCount:sourceTexts.size});
 }

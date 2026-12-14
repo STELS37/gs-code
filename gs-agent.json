@@ -167,6 +167,18 @@
           "purpose": "Locate declarations and relevant dependency context"
         },
         {
+          "tool": "gs_migration_plan",
+          "purpose": "Classify closed, exact scalar TypeScript functions using the pinned semantic graph"
+        },
+        {
+          "tool": "gs_migration_preview",
+          "purpose": "Translate a supported pinned declaration into canonical native GS without editing source"
+        },
+        {
+          "tool": "gs_migration_verify",
+          "purpose": "Compare original TypeScript, exact GS interpretation and compiled output on independent cases"
+        },
+        {
           "tool": "gs_refresh",
           "purpose": "Analyze the actual edited sources"
         },
@@ -320,5 +332,5 @@
       ]
     ]
   },
-  "identity": "0b83512e52b3c53c279a028dc07b5ae8b045ea8b3f2c17d299861c16b753708e"
+  "identity": "3eb71dcc62d2380f3ce9d4812e66437b1cda5ce09730feaa48a1d93939d5a1b2"
 }

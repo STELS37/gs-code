@@ -110,6 +110,8 @@ export function createAgentSession({engine,manifest}) {
     context({snapshot,...args}){return pinned(snapshot).context(args);},
     source({snapshot,...args}){return pinned(snapshot).readSource(args);},
     trace({snapshot,...args}){return pinned(snapshot).trace(args);},
+    migrationPlan({snapshot,...args}){return pinned(snapshot).migrationPlan(args);},
+    migrationPreview({snapshot,...args}){return pinned(snapshot).migrationPreview(args);},
     refresh({expectedCurrent}) {
       expectCurrent(expectedCurrent);
       // Failed analysis leaves both existing indices intact. An analysis
@@ -188,5 +190,8 @@ export function createAgentSession({engine,manifest}) {
   // Do not let in-process consumers mutate a retained snapshot through a
   // returned diagnostics array, source fact or comparison result.
   return Object.freeze(Object.fromEntries(Object.entries(api).map(([name,fn])=>
-    [name,(...args)=>clone(fn(...args))])));
+    [name,(...args)=>{
+      const result=fn(...args);
+      return result instanceof Promise?result.then(clone):clone(result);
+    }])));
 }

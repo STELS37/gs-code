@@ -20,7 +20,7 @@ const contextOptions=z.strictObject({count:z.number().int().min(1).max(5).option
 export function createAgentMcpServer({manifest,analysisEngine=engine,research}) {
   const session=createAgentSession({engine:analysisEngine,manifest});
   const {register,finish}=createGuidedMcpServer({name:"gs-code",version,mode:"interop",
-    instructions:"Use gs_status or gs_find to acquire a pinned snapshot. Request context in gs_find to combine search and evidence in one call, or use gs_context and gs_source separately. Edit through your normal coding tools. Call gs_refresh after edits, inspect gs_changes (declaration-impact-after and declaration-impact-before give source-linked symbol witnesses), prioritize catalogued tests using gs_test_plan, and verify independent test outcomes using gs_verify. A static report is not a passing runtime test. Retain the baseline until you explicitly choose to checkpoint."
+    instructions:"Use gs_status or gs_find to acquire a pinned snapshot. Request context in gs_find to combine search and evidence in one call, or use gs_context and gs_source separately. Edit through your normal coding tools. Call gs_refresh after edits, inspect gs_changes (declaration-impact-after and declaration-impact-before give source-linked symbol witnesses), prioritize catalogued tests using gs_test_plan, and verify independent test outcomes using gs_verify. A static report is not a passing runtime test. Retain the baseline until you explicitly choose to checkpoint. Use gs_migration_plan, gs_migration_preview and gs_migration_verify to discover, extract and compare supported exact scalar functions against their original pinned declarations."
   });
   register("gs_status","Get current and baseline snapshot IDs, analysis coverage, session scan count and component reuse statistics.",{},session.status);
   register("gs_find","Find source declarations by name, file, category or one-based line and UTF-16 column in a pinned snapshot. Optionally include source and dependency context for the first matches in one call.",{
@@ -34,6 +34,22 @@ export function createAgentMcpServer({manifest,analysisEngine=engine,research}) 
     maxChars:z.number().int().min(1).max(16000).optional()},session.source);
   register("gs_trace","Trace candidate value/control dependencies from a value port, forward or backward.",{
     snapshot,port:id,direction:z.enum(["forward","backward"]).optional(),depth,limit:pagination.limit},session.trace);
+  register("gs_migration_plan","Classify top-level TypeScript declarations in a pinned snapshot for exact scalar migration. Returns a paged inventory; unsupported code remains in the host.",{
+    snapshot,file:z.string().optional(),...pagination},session.migrationPlan);
+  register("gs_migration_preview","Produce canonical GS source for the exact pinned declaration without editing the project.",{
+    snapshot,id},session.migrationPreview);
+  register("gs_migration_verify","Compare the original TypeScript declaration, GS interpreter and emitted JavaScript on supplied independent cases. Bigint arguments are decimal strings; booleans are JSON booleans. Does not deploy.",{
+    snapshot,id,cases:z.array(z.array(z.union([z.string(),z.boolean()]))).min(1).max(1000),
+    includeObservations:z.boolean().optional()},async({includeObservations=false,...args})=>{
+      const report=await session.migrationPreview(args);
+      if(includeObservations||!report.evidence.observations)return report;
+      const {receiptHash:pinnedReceiptHash,evidence,...binding}=report;
+      const {observations,receiptHash:verificationReceiptHash,...summary}=evidence;
+      const failures=observations.filter(o=>!o.passed);
+      return {...binding,schema:"gs-code/pinned-migration-summary-v1",pinnedReceiptHash,
+        evidence:{...summary,verificationReceiptHash,passedCount:observations.length-failures.length,
+          failedCount:failures.length,failures:failures.slice(0,20),remainingFailures:Math.max(0,failures.length-20)}};
+    });
   register("gs_refresh","Analyze files after edits, retain the original baseline, and return a change summary. Does not edit source.",{
     expectedCurrent:snapshot},session.refresh,{stateful:true});
   register("gs_review","Summarize static changes, impact scope and interface findings between the retained baseline and current snapshot.",reviewPair,session.review);

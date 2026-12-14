@@ -33,6 +33,9 @@ const routes=[
   {id:"interop",goal:"Understand and safely change existing software",start:["--manifest","examples/wallet/gs-code.json"],workflow:[
     {tool:"gs_status",purpose:"Acquire a pinned semantic snapshot",example:{}},
     {tool:"gs_find",purpose:"Locate declarations and relevant dependency context"},
+    {tool:"gs_migration_plan",purpose:"Classify closed, exact scalar TypeScript functions using the pinned semantic graph"},
+    {tool:"gs_migration_preview",purpose:"Translate a supported pinned declaration into canonical native GS without editing source"},
+    {tool:"gs_migration_verify",purpose:"Compare original TypeScript, exact GS interpretation and compiled output on independent cases"},
     {tool:"gs_refresh",purpose:"Analyze the actual edited sources"},
     {tool:"gs_test_plan",purpose:"Prioritize test cases from semantic impact"},
     {tool:"gs_verify",purpose:"Compare independent execution observations"}
