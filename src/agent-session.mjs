@@ -49,10 +49,10 @@ export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot
   if(identity!==undefined&&resumed&&identity!==resumed.identity)
     throw new Error("Resume snapshot identity mode mismatch");
   identity??=resumed?.identity??"legacy";
-  if(!["legacy","merkle"].includes(identity))throw new Error("Unknown snapshot identity mode");
-  const retain=!snapshotStore||identity==="merkle";
+  if(!["legacy","merkle","fragment"].includes(identity))throw new Error("Unknown snapshot identity mode");
+  const retain=!snapshotStore||identity!=="legacy";
   const analyzer=retain?engine.createCaptureSession?.({immutableSnapshots:true,identity,
-    ...(snapshotStore&&identity==="merkle"?{snapshotStore}:{})})??engine:engine;
+    ...(snapshotStore&&identity!=="legacy"?{snapshotStore}:{})})??engine:engine;
   let baseline,current,review,testPlanCache,scans=0,lastAnalysisMs=0,lastAnalysis;
   function capture() {
     const started=performance.now();
@@ -130,7 +130,7 @@ export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot
     trace({snapshot,...args}){return pinned(snapshot).trace(args);},
     migrationPlan({snapshot,...args}){return pinned(snapshot).migrationPlan(args);},
     migrationPreview({snapshot,...args}){return pinned(snapshot).migrationPreview(args);},
-    refresh({expectedCurrent}) {
+    refresh({expectedCurrent,review:includeReview=true}) {
       expectCurrent(expectedCurrent);
       // Failed analysis leaves both existing indices intact. An analysis
       // containing compiler diagnostics is retained as evidence, not accepted.
@@ -140,7 +140,8 @@ export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot
         current=hash===baseline.snapshotHash?baseline:next;
         review=undefined;testPlanCache=undefined;
       }
-      return {...status(),review:reviewSummary()};
+      return {...status(),review:includeReview?reviewSummary():{
+        baseline:baseline.snapshotHash,current:current.snapshotHash,changed:baseline.snapshotHash!==current.snapshotHash,status:"deferred"}};
     },
     review({expectedCurrent,expectedBaseline}) {
       expectCurrent(expectedCurrent);

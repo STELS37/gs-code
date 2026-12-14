@@ -50,8 +50,8 @@ export function createAgentMcpServer({manifest,analysisEngine=engine,research,sn
         evidence:{...summary,verificationReceiptHash,passedCount:observations.length-failures.length,
           failedCount:failures.length,failures:failures.slice(0,20),remainingFailures:Math.max(0,failures.length-20)}};
     });
-  register("gs_refresh","Analyze files after edits, retain the original baseline, and return a change summary. Does not edit source.",{
-    expectedCurrent:snapshot},session.refresh,{stateful:true});
+  register("gs_refresh","Analyze files after edits and retain the original baseline. Use review:false to defer whole-graph comparison until gs_review. Does not edit source.",{
+    expectedCurrent:snapshot,review:z.boolean().optional()},session.refresh,{stateful:true});
   register("gs_review","Summarize static changes, impact scope and interface findings between the retained baseline and current snapshot.",reviewPair,session.review);
   register("gs_changes","Retrieve a page of change evidence, declaration impact witnesses or affected files for the exact baseline/current pair. For declaration impact, optionally bundle pinned source and dependency context.",{
     ...reviewPair,section:z.enum(changeSections),...pagination,context:contextOptions},session.changes);

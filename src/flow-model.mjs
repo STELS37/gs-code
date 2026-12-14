@@ -37,7 +37,7 @@ export function createFlowBuilder() {
     }
   };
 }
-export function assertFlow(flow,nodeIds) {
+export function assertFlow(flow,nodeIds,externalPorts) {
   if(flow===undefined)return;
   if(flow?.schema!=="gs-code/flow-v1"||!["ports","edges","boundaries"].every(k=>Array.isArray(flow[k])))
     throw new Error("Expected gs-code/flow-v1");
@@ -50,7 +50,7 @@ export function assertFlow(flow,nodeIds) {
   }
   const seen=new Set();
   for(const e of flow.edges) {
-    if(!ports.has(e.from)||!ports.has(e.to)||e.from===e.to||!edgeKinds.has(e.kind)||
+    if(!(ports.has(e.from)||externalPorts?.has(e.from))||!(ports.has(e.to)||externalPorts?.has(e.to))||e.from===e.to||!edgeKinds.has(e.kind)||
       e.certainty!=="candidate"||!Array.isArray(e.evidence)||!e.evidence.length||
       !e.evidence.every(atValid)||seen.has(key(e)))throw new Error("Invalid value-flow edge");
     seen.add(key(e));

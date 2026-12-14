@@ -4,6 +4,7 @@ import {createSnapshot,createSnapshotArena,digest,hashObject} from "./snapshot.m
 import {analyzeWorkspace} from "./workspace.mjs";
 import {recordObservations,observationsMatch,portableObservations} from "./observations.mjs";
 import {captureImplementation,captureKey,makeCaptureReceipt,bindCaptureReceipt} from "./capture-receipt.mjs";
+import {fragmentHeader} from "./fragment-snapshot.mjs";
 
 export function createEngine(providers) {
   const registry=new Map();
@@ -15,15 +16,21 @@ export function createEngine(providers) {
       throw new Error("Invalid or duplicate analysis provider: "+id);
     registry.set(id,provider);
   }
-  function capture(providerId,target,options={},captureSources=false,recorder,incremental,immutable=false,arena,identity="legacy") {
-    const provider=registry.get(providerId);
-    if(!provider)throw new Error("Unknown analysis provider: "+providerId);
-    const data=provider.analyze(path.resolve(target),options,{captureSources,...(recorder?{observe:recorder.observe}:{}),...(incremental?{incremental}:{})});
-    const {snapshotHash:discard,sourceTexts,...observations}=data;
-    const body={...observations,schema:"gs-code/graph-v1",
+  function providerBody(provider,data,observations){
+    return {...observations,schema:"gs-code/graph-v1",
       producer:{id:provider.descriptor.id,version:provider.descriptor.version,
         tool:provider.descriptor.tool,toolVersion:data.compiler},
       capabilities:structuredClone(provider.descriptor.capabilities)};
+  }
+  function capture(providerId,target,options={},captureSources=false,recorder,incremental,immutable=false,arena,identity="legacy") {
+    const provider=registry.get(providerId);
+    if(!provider)throw new Error("Unknown analysis provider: "+providerId);
+    if(identity==="fragment"&&!provider.fragmentCapture)throw Error("Provider does not yet support fragment snapshots");
+    const data=provider.analyze(path.resolve(target),options,{captureSources,
+      ...(identity==="fragment"?{fragmentMode:"materialized"}:{}),
+      ...(recorder?{observe:recorder.observe}:{}),...(incremental?{incremental}:{})});
+    const {snapshotHash:discard,sourceTexts,...observations}=data;
+    const body=providerBody(provider,data,observations);
     const graph=createSnapshot(body,{immutable,arena,identity});
     const sources=new Map();
     if(captureSources) {
@@ -40,6 +47,7 @@ export function createEngine(providers) {
     providerCapture??=((id,target,options,sources)=>capture(id,target,options,sources,undefined,undefined,immutable,arena,identity));
     const manifest=JSON.parse(observe("gs.manifest",[filename,"utf8"],readFileSync));
     if(manifest.schema==="gs-code/workspace-v1") {
+      if(identity==="fragment")throw Error("Fragment composition of workspaces is not implemented yet");
       const sources=captureSources?new Map():undefined;
       const scoped={
         captureManifest:file=>loadManifest(file,true,providerCapture,immutable,arena,identity,observe),
@@ -53,11 +61,11 @@ export function createEngine(providers) {
     return providerCapture(manifest.provider,path.resolve(path.dirname(filename),manifest.target),manifest.options??{},captureSources);
   }
   function createCaptureSession({immutableSnapshots=false,identity="legacy",snapshotStore}={}) {
-    if(!["legacy","merkle"].includes(identity))throw new Error("Unknown snapshot identity mode");
+    if(!["legacy","merkle","fragment"].includes(identity))throw new Error("Unknown snapshot identity mode");
     // Keep only the previous successful capture's components. Providers which
     // do not advertise complete observations always use the ordinary path.
     let previous=new Map(),lastRoot;
-    const arena=immutableSnapshots||identity==="merkle"?createSnapshotArena():undefined;
+    const arena=identity!=="fragment"&&(immutableSnapshots||identity==="merkle")?createSnapshotArena():undefined;
     const implementation=snapshotStore?captureImplementation(registry.values()):undefined;
     let lastReceipt;
     function captureManifest(filename,durablePrior) {
@@ -131,6 +139,36 @@ export function createEngine(providers) {
           throw error;
         }
     }
+    // The directory capture never assembles the global semantic arrays.
+    // It publishes only fresh runs and store-owned references.
+    function captureFragments(filename,prior,key,record,unreadable){
+      const manifestRecorder=recordObservations(),recorder=recordObservations();
+      const manifest=JSON.parse(manifestRecorder.observe("gs.manifest",[filename,"utf8"],readFileSync));
+      const id=manifest.provider,provider=registry.get(id);
+      if(manifest.schema!=="gs-code/project-v1"||typeof manifest.target!=="string"||!provider?.fragmentCapture)
+        throw Error("Fragment capture currently expects a standalone TypeScript project");
+      const target=path.resolve(path.dirname(filename),manifest.target),options=manifest.options??{};
+      const componentKey=hashObject({id,target,options,captureSources:true});
+      const old=prior?.project?.key===componentKey?prior.components.get(componentKey):undefined;
+      const previous=old?provider.restorePersistentState(prior.project.state,()=>snapshotStore.open(prior.snapshot)):undefined;
+      let state,details;
+      const data=provider.analyze(target,options,{captureSources:true,fragmentMode:"directory",observe:recorder.observe,
+        incremental:{previous,matchesExcept:except=>observationsMatch(old?.observations,except),
+          save(value,stats){state=value;details=stats;}}});
+      const {fragments,sourceTexts,...observations}=data;
+      const header=fragmentHeader(providerBody(provider,data,observations)),sources=new Map(Object.entries(sourceTexts));
+      const storage=snapshotStore.saveFragments({header,fragments,sources});
+      const entries=portableObservations(recorder.finish(),provider.persistentReaders);
+      const portable=provider.exportPersistentState(state);
+      const receipt=makeCaptureReceipt({key,implementation,snapshot:storage.snapshot,manifest:manifestRecorder.finish(),
+        components:[{key:componentKey,provider:id,observations:entries}],project:portable?{key:componentKey,state:portable}:undefined});
+      const saved=receipt?snapshotStore.rememberCapture(key,storage.snapshot,receipt):null;
+      return {access:snapshotStore.open(storage.snapshot),analysis:{analyzed:1,reused:0,
+        providers:[{provider:id,mode:"analyzed"}],providerDetails:details?[{provider:id,...details}]:[],
+        persistentSnapshot:storage,persistentCapture:{hit:false,reason:prior?"observed-input-changed":
+          unreadable?"receipt-unreadable":record?"implementation-or-receipt-changed":"not-cached",
+          ...(saved?{receipt:saved}:{}),replayable:!!saved}}};
+    }
     function captureAccess(filename){
       if(!snapshotStore)throw Error("Persistent capture requires a snapshot store");
       filename=path.resolve(filename);
@@ -147,6 +185,7 @@ export function createEngine(providers) {
           persistentCapture:{hit:true,snapshot:prior.snapshot,validatedObservations:prior.manifest.length+
             [...prior.components.values()].reduce((n,c)=>n+c.observations.length,0)}}};
       }
+      if(identity==="fragment")return captureFragments(filename,prior,key,record,unreadable);
       const captured=captureManifest(filename,prior),storage=snapshotStore.save(captured);
       const receipt=lastReceipt?snapshotStore.rememberCapture(key,storage.snapshot,lastReceipt):null;
       return {access:snapshotStore.open(storage.snapshot),analysis:{...captured.analysis,persistentSnapshot:storage,

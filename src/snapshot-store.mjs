@@ -7,6 +7,10 @@ import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {digest,jsonChunks,assertSnapshot,createSnapshot,snapshotRecordBlocks,snapshotCollectionPaths,snapshotBlockDirectory,snapshotIdentityMode} from "./snapshot.mjs";
 import {snapshotMerkleIdentity,snapshotSemanticHeader,snapshotMerkleDirectory} from "./snapshot-merkle.mjs";
 import {snapshotLookupFields,recordKeys,collectionAt,graphSummary} from "./snapshot-access.mjs";
+import {fragmentIdentity,fragmentDirectorySchema,fragmentCollections,fragmentRoot,fragmentBindingHash,
+  fragmentRecordKey,mergeFragmentRuns,partitionFragmentGraph,fragmentBindings,lexicalPort} from "./fragment-snapshot.mjs";
+import {assertFlow} from "./flow-model.mjs";
+import {assertInterfaces} from "./interfaces.mjs";
 
 const schema="gs-code/snapshot-block-directory-v1",hashRE=/^[a-f0-9]{64}$/;
 const encode=value=>Buffer.from([...jsonChunks(value)].join(""),"utf8");
@@ -156,8 +160,121 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     priorRoutes=new Map(Object.entries(collections).map(([name,blocks])=>
       [name,new Map(blocks.map(block=>[block.hash,block.filter]))]));
   }
+  // Capabilities for immutable fragment references belong to this store
+  // instance. A caller cannot substitute an arbitrary block directory.
+  const fragmentHandles=new WeakMap();
+  function countsFor(fragment){
+    return Object.fromEntries(fragmentCollections.map(name=>[name,fragment.collections[name].reduce((n,r)=>n+r.count,0)]));
+  }
+  function saveFragments({header,fragments,sources}){
+    assertOpen();
+    if(!(sources instanceof Map))fail("expected captured sources");
+    const inputs=new Map(header.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
+    if(inputs.size!==sources.size)fail("capture source set is incomplete");
+    for(const [file,text] of sources)
+      if(typeof text!=="string"||inputs.get(file)!==digest(text))fail("captured source mismatch "+file);
+    const stats={newObjects:0,reusedObjects:0,rawBytes:0,storedBytes:0,blocks:0,records:0,
+      encodedObjects:0,reusedKnownObjects:0,reusedRoutes:0,reusedFragments:0,writtenFragments:0,
+      hashedRecords:0,referenceRecords:0};
+    db.exec("BEGIN IMMEDIATE");
+    try{
+      const nodeIds=new Set(),portIds=new Set(),expressionIds=new Set(),responsePorts=[],fresh=[];
+      const register=(nodes,ports)=>{
+        for(const id of nodes){
+          if(typeof id!=="string"||nodeIds.has(id))fail("duplicate declaration identity");
+          nodeIds.add(id);
+        }
+        for(const id of ports){
+          if(typeof id!=="string"||portIds.has(id)||expressionIds.has(id))fail("duplicate lexical port identity");
+          portIds.add(id);
+        }
+      };
+      const admitted=fragments.map(entry=>{
+        if(entry.reference){
+          const retained=fragmentHandles.get(entry.reference),prior=retained?.descriptor;
+          if(!prior||prior.file!==entry.file||prior.sourceHash!==inputs.get(entry.file)||
+            !Array.isArray(entry.bindings?.nodes)||!Array.isArray(entry.bindings?.ports)||
+            fragmentBindingHash(entry.bindings.nodes,entry.bindings.ports)!==prior.bindingHash)
+            fail("invalid retained fragment binding");
+          register(entry.bindings.nodes,entry.bindings.ports);
+          responsePorts.push(...retained.http);
+          stats.reusedFragments++;
+          for(const name of fragmentCollections)for(const ref of prior.collections[name]){
+            stats.reusedObjects++;stats.reusedKnownObjects++;stats.reusedRoutes++;
+            stats.blocks++;stats.records+=ref.count;stats.referenceRecords+=ref.count;
+          }
+          return prior;
+        }
+        const records=entry.records,collections={};
+        if(!records)fail("missing fragment data");
+        for(const name of fragmentCollections){
+          const run=records[name];
+          if(!Array.isArray(run))fail("missing fragment collection");
+          let last;
+          for(const record of run){
+            const key=fragmentRecordKey(name,record);
+            if(typeof key!=="string"||last!==undefined&&key<=last)fail("unordered fragment collection");
+            if(name==="edges"||name==="flow.edges"){
+              if(!record.evidence?.length||record.evidence.some(at=>at.file!==entry.file))fail("nonlocal fragment evidence");
+            }else if(record.file!==entry.file)fail("nonlocal fragment record");
+            last=key;
+          }
+          collections[name]=[];
+          for(const block of snapshotRecordBlocks(run)){
+            const hash=put(block,stats),filter=routing(name,block);
+            collections[name].push({hash,count:block.length,...(filter?{filter}:{})});
+            stats.blocks++;stats.records+=block.length;stats.hashedRecords+=block.length;
+          }
+        }
+        const {nodes,ports,bindingHash,externalNodes,externalPorts}=fragmentBindings(records);
+        register(nodes,ports);
+        const local=new Set(nodes),fileNode=records.nodes.find(n=>n.id==="file:"+entry.file);
+        if(fileNode?.contentHash!==inputs.get(entry.file)||fileNode.category!=="file"||
+          records.nodes.some(n=>typeof n.category!=="string"||n.owner!==undefined&&!local.has(n.owner))||
+          [...records.effects,...records.boundaries,...records["flow.boundaries"],...records["flow.ports"]].some(r=>!local.has(r.owner)))
+          fail("invalid local fragment ownership");
+        for(const p of records["flow.ports"])if(!lexicalPort(p)){
+          if(portIds.has(p.id)||expressionIds.has(p.id))fail("duplicate expression port identity");
+          expressionIds.add(p.id);
+          if(p.kind==="call-result")responsePorts.push(p);
+        }
+        fresh.push(records);
+        stats.writtenFragments++;
+        return {file:entry.file,sourceHash:inputs.get(entry.file),bindingHash,externalNodes,externalPorts,collections,
+          relations:[...new Set(records.edges.map(e=>e.kind).filter(k=>k!=="contains"))]};
+      });
+      // Check both new and retained inter-file references against the
+      // currently admitted lexical identities, without reading old records.
+      for(const f of admitted)
+        if(f.externalNodes.some(id=>!nodeIds.has(id))||f.externalPorts.some(id=>!portIds.has(id)))
+          fail("dangling fragment reference boundary");
+      for(const r of fresh){
+        if(r.edges.some(e=>!nodeIds.has(e.from)||!nodeIds.has(e.to)||e.certainty!=="static-observation"))
+          fail("invalid declaration dependency");
+        assertFlow({schema:"gs-code/flow-v1",ports:r["flow.ports"],edges:r["flow.edges"],boundaries:r["flow.boundaries"]},nodeIds,portIds);
+      }
+      assertInterfaces(header.interfaces,nodeIds,{ports:responsePorts});
+      const snapshotHash=fragmentRoot(header,admitted),known=root.get(snapshotHash);
+      if(known){db.exec("COMMIT");return {...stats,snapshot:snapshotHash,directory:known.directory,reusedSnapshot:true};}
+      const sourceRefs=[...sources].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([file,text])=>({
+        file,sourceHash:inputs.get(file),object:put(text,stats)
+      }));
+      const counts={};
+      for(const f of admitted)for(const [name,n] of Object.entries(countsFor(f)))counts[name]=(counts[name]??0)+n;
+      const relations=[...new Set(admitted.flatMap(f=>f.relations))].sort();
+      const summary={snapshot:snapshotHash,snapshotIdentity:fragmentIdentity,producer:header.producer,
+        files:sources.size,capturedSources:sources.size,nodes:counts.nodes??0,edges:counts.edges??0,
+        flowPorts:counts["flow.ports"]??0,interfaces:header.interfaces?.facts.length??0,
+        compilerErrors:header.diagnostics.filter(d=>d.category==="Error").length,
+        graphBoundaries:counts.boundaries??0,flowBoundaries:counts["flow.boundaries"]??0};
+      const directory={schema:fragmentDirectorySchema,snapshotHash,header,fragments:admitted,sources:sourceRefs,summary,relations};
+      const directoryHash=put(directory,stats);addRoot.run(snapshotHash,directoryHash);
+      db.exec("COMMIT");return {...stats,snapshot:snapshotHash,directory:directoryHash,reusedSnapshot:false};
+    }catch(error){db.exec("ROLLBACK");throw error;}
+  }
   function save({graph,sources}){
     assertOpen();assertSnapshot(graph);
+    if(snapshotIdentityMode(graph)==="fragment")return saveFragments({...partitionFragmentGraph(graph),sources});
     if(!(sources instanceof Map))fail("expected captured sources");
     const inputs=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
     if(inputs.size!==sources.size)fail("capture source set is incomplete");
@@ -207,12 +324,82 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
       return {...stats,snapshot:snapshotHash,merkleRoot,directory:directoryHash,reusedSnapshot:false};
     }catch(error){db.exec("ROLLBACK");throw error;}
   }
+  function openFragmentDirectory(directory,snapshot){
+    const {header,fragments}=directory;
+    if(directory.snapshotHash!==snapshot||directory.summary?.snapshot!==snapshot||
+       !Array.isArray(fragments)||fragmentRoot(header,fragments)!==snapshot)fail("fragment root fingerprint mismatch");
+    const refs=new Map(directory.sources.map(s=>[s.file,s])),inputs=new Map(header.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
+    if(refs.size!==inputs.size||directory.sources.length!==refs.size||
+      [...refs].some(([file,ref])=>inputs.get(file)!==ref.sourceHash))fail("fragment source references mismatch");
+    const byFile=new Map(),httpByFile=new Map();
+    for(const fact of header.interfaces?.facts??[])if(fact.responsePort){
+      if(!httpByFile.has(fact.file))httpByFile.set(fact.file,[]);
+      httpByFile.get(fact.file).push({id:fact.responsePort,owner:fact.owner,kind:"call-result",file:fact.file,start:fact.start,end:fact.end});
+    }
+    for(const f of fragments){
+      if(f.sourceHash!==inputs.get(f.file))fail("fragment source fingerprint mismatch");
+      const handle=Object.freeze({file:f.file,bindingHash:f.bindingHash,counts:Object.freeze(countsFor(f))});
+      fragmentHandles.set(handle,{descriptor:f,http:httpByFile.get(f.file)??[]});byFile.set(f.file,handle);
+    }
+    // Routing filters are only a physical index; all loaded record objects
+    // still undergo the ordinary byte hash and exact lookup checks.
+    const tables=fragments.map(f=>Object.fromEntries(fragmentCollections.map(name=>[name,f.collections[name].map(block=>{
+      const filter=block.filter===undefined?null:Buffer.from(block.filter,"base64");
+      if(filter&&(!filter.length||filter.toString("base64")!==block.filter))fail("invalid routing filter");
+      return {...block,filter};
+    })])));
+    function read(block){
+      const data=load(block.hash);
+      if(!Array.isArray(data)||data.length!==block.count)fail("fragment block count mismatch");
+      return data;
+    }
+    function collect(name,field,key){
+      if(!fragmentCollections.includes(name)){
+        const data=collectionAt(header,name)??[];
+        return field===undefined?data:data.filter(r=>recordKeys(name,field,r).includes(key));
+      }
+      const runs=[],probe=field===undefined?null:pair(field,key);
+      for(const table of tables){
+        const records=[];
+        for(const block of table[name]){
+          if(probe&&block.filter&&!bits(block.filter,probe,false))continue;
+          for(const r of read(block))if(field===undefined||recordKeys(name,field,r).includes(key))records.push(r);
+        }
+        if(records.length)runs.push(records);
+      }
+      return mergeFragmentRuns(name,runs);
+    }
+    function source(file){
+      const ref=refs.get(file);if(!ref)return undefined;
+      const text=load(ref.object);
+      if(typeof text!=="string"||digest(text)!==ref.sourceHash)fail("source fingerprint mismatch "+file);
+      return text;
+    }
+    function materialize(){
+      const body=structuredClone(header);
+      for(const name of fragmentCollections)at(body,name,collect(name));
+      const graph=createSnapshot(body,{immutable:true});
+      if(graph.snapshotHash!==snapshot)fail("fragment materialization fingerprint mismatch");
+      return graph;
+    }
+    return Object.freeze({snapshotHash:snapshot,identity:"fragment",summary:structuredClone(directory.summary),
+      relations:directory.relations.slice(),hasFlow:true,
+      fragment:file=>byFile.get(file),httpPorts:file=>structuredClone(httpByFile.get(file)??[]),
+      all:name=>structuredClone(collect(name)),scan:function*(name){yield* structuredClone(collect(name));},
+      select(name,field,key){
+        if(!(snapshotLookupFields[name]??[]).includes(field)||typeof key!=="string")fail("invalid exact lookup");
+        return structuredClone(collect(name,field,key));
+      },
+      hasSource:file=>refs.has(file),sourceHash:file=>refs.get(file)?.sourceHash,source,
+      sources:()=>new Map([...refs.keys()].map(file=>[file,source(file)])),materialize});
+  }
   function open(snapshot){
     assertOpen();
     if(typeof snapshot!=="string"||!hashRE.test(snapshot))fail("invalid snapshot identity");
     const row=root.get(snapshot);
     if(!row)fail("unknown snapshot "+snapshot);
     const directory=load(row.directory);
+    if(directory?.schema===fragmentDirectorySchema)return openFragmentDirectory(directory,snapshot);
     if(directory?.schema!==schema||directory.snapshotHash!==snapshot||directory.summary?.snapshot!==snapshot||
       !directory.collections||!Array.isArray(directory.sources)||!Array.isArray(directory.relations))
       fail("invalid block directory");
@@ -282,7 +469,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
       hasSource:file=>refs.has(file),sourceHash:file=>refs.get(file)?.sourceHash,source,
       sources:()=>new Map([...refs.keys()].map(file=>[file,source(file)])),materialize});
   }
-  return Object.freeze({save,open,readCapture,rememberCapture,
+  return Object.freeze({save,saveFragments,open,readCapture,rememberCapture,
     verify(snapshot){
       const view=open(snapshot);
       const graph=view.materialize(),sources=view.sources();
@@ -290,6 +477,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
       if(sources.size!==expected.size||[...sources].some(([file,text])=>expected.get(file)!==digest(text)))
         fail("snapshot source set mismatch");
       // Check canonical partitioning as well as legacy whole-stream identity.
+      if(view.identity==="fragment")return {status:"verified",snapshot,files:sources.size,graphHash:graph.snapshotHash};
       const actual=snapshotMerkleDirectory(graph).root;
       if(actual!==view.merkleRoot)fail("noncanonical semantic block directory");
       return {status:"verified",snapshot,files:sources.size,graphHash:graph.snapshotHash,merkleRoot:actual};

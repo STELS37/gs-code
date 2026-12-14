@@ -27,6 +27,13 @@ function declareLayout(declarations,{port,gap}){
   }
   return {storage,functions};
 }
+export function lexicalTypeScriptLayout(declarations){
+  const ids=[];
+  const layout=declareLayout(declarations,{port(owner,kind,name,identity){
+    const id=flowPortId(owner,kind,identity);ids.push(id);return id;
+  },gap(){}});
+  return {layout,ids};
+}
 export function rebindTypeScriptFlowLayout(fragment,loc){
   const ports=new Map(fragment.flow.ports.filter(p=>["parameter","return","storage"].includes(p.kind)).map(p=>[p.id,p]));
   const layout=declareLayout(fragment.declarations,{
@@ -43,7 +50,7 @@ export function rebindTypeScriptFlowLayout(fragment,loc){
 
 // A deliberately flow-insensitive candidate analysis based on compiler symbols.
 // The extraction is independent of the declaration graph's traversal algorithms.
-export function buildTypeScriptFlow({sources,declIds,fileId,loc,checker,fragments,reuse=new Map()}) {
+export function buildTypeScriptFlow({sources,declIds,fileId,loc,checker,fragments,reuse=new Map(),fragmentMode=false}) {
   let flow=createFlowBuilder();
   const declarationPorts=new Map(),functions=new Map(),functionsByOwner=new Map();
   let expressionPorts,visitedFunctions;
@@ -256,6 +263,7 @@ export function buildTypeScriptFlow({sources,declIds,fileId,loc,checker,fragment
     for(const [n,f] of fragment.layout.functions)walk(n,f.owner,[]);
     fragment.flow=flow.finish();
   }
+  if(fragmentMode)return;
   const runs=[...fragments.values()].map(f=>f.flow);
   const combineEdges=(a,b)=>{
     // Keep immutable prior evidence and the original observation order.

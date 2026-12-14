@@ -223,8 +223,55 @@ The edited capture including publication took 129.942 s, versus
 roots matched and the cold analysis reported zero compiler errors.
 This demonstrates cross-process semantic reuse, not an edited-capture
 latency improvement: recovering and rehashing the globally ordered
-records still dominates the changed path. A native fragment-oriented
-directory and incremental graph assembly are promising next experiments.
+records still dominates the changed path.
+
+### File-owned fragment roots and lazy graph assembly
+
+The explicit `fragment` snapshot identity removes the globally sorted
+physical layout from the changed-capture path. A root commits the
+compiler source order, global metadata (inputs, diagnostics, interfaces),
+and each file's ordered semantic block references. The immutable blocks
+use the existing content-addressed object table, compression and routing
+mechanism, rather than a second copy of the global graph. A full logical
+graph can still be independently materialized by merging the file-owned
+runs. Cross-file flow evidence is joined in the original compiler source
+order; the ordinary graph-v1 observations retain their existing meaning.
+
+For an eligible unchanged file, the dependency receipt establishes
+source and compiler-domain equality. A fresh AST enumerates its
+lexical declaration and port identities, without reading its old
+record blocks. The directory commits a binding hash and the external
+node and port identities actually referenced by each fragment. Both
+fresh and retained reference boundaries are checked against current
+lexical bindings before a new root is published. An unchanged
+fragment is represented by a store-owned reference, not a caller-
+supplied block list. Existing HTTP response ports can be recovered
+from the prior committed interface facts; global HTTP observations
+and compiler diagnostics are still computed freshly.
+
+The persistent exact selection API reads candidate blocks only and
+merges matching runs; prefix search, full verification, migration and
+whole-graph change review may still materialize larger views. An agent
+can call `gs_refresh` with `review:false` to update the pinned root
+without immediately constructing a complete change report. Existing
+review semantics are preserved by the default or a subsequent
+`gs_review` call.
+
+Run:
+
+```sh
+node src/mcp-stdio.mjs --manifest project.json --snapshot-identity fragment --snapshot-store project-snapshots.db
+node scripts/benchmark-durable-capture.mjs --fragment
+```
+
+The current fragment identity supports standalone TypeScript provider
+roots. The existing legacy and Merkle formats remain readable and keep
+their identities; multi-component workspace composition continues to
+use those existing modes. Fragment admission avoids rehashing old
+payloads, but still parses the current compiler input domain, verifies
+lexical identities, processes diagnostics and HTTP observations, and
+reads source texts to establish input equality. This is not a proof
+of all compiler dependency semantics.
 
 ### Compiler syntax reuse and source coordinates
 

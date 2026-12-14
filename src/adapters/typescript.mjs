@@ -1,11 +1,12 @@
 import ts from "typescript";
 import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
-import {buildTypeScriptFlow,rebindTypeScriptFlowLayout} from "./typescript-flow.mjs";
+import {buildTypeScriptFlow,rebindTypeScriptFlowLayout,lexicalTypeScriptLayout} from "./typescript-flow.mjs";
 import {buildTypeScriptHttp} from "./typescript-http.mjs";
 import {installSyntaxCache,planSemanticReuse,exportTypeScriptDomain,restoreTypeScriptDomain} from "./typescript-cache.mjs";
 import {mergeOrderedRecordRuns} from "../ordered-records.mjs";
 import {createTypeDisplayCache} from "./typescript-types.mjs";
+import {fragmentRecords,fragmentBindingHash} from "../fragment-snapshot.mjs";
 
 const io=["readFile","fileExists","directoryExists","getDirectories","readDirectory",
   "realpath","getCurrentDirectory","getEnvironmentVariable"];
@@ -113,6 +114,16 @@ function analyze(configPath,options={},context={}) {
   if(semantic.stats?.semanticMode==="persisted-dependency-fragments"){
     try{
       for(const [sf,fragment] of semantic.reuse){
+        if(fragment.reference){
+          if(context.fragmentMode!=="directory")throw Error("Fragment reference requires directory capture");
+          fragment.declarations=[];
+          enumerateDeclarations(sf,(n,{id})=>fragment.declarations.push([n,id]));
+          const {layout,ids}=lexicalTypeScriptLayout(fragment.declarations);
+          if(fragmentBindingHash([fileId(sf),...fragment.declarations.map(d=>d[1])],ids)!==fragment.reference.bindingHash)
+            throw Error("Persisted lexical binding mismatch");
+          fragment.layout=layout;fragment.lexicalIds=ids;
+          continue;
+        }
         const priorNodes=new Map(fragment.nodes.map(n=>[n.id,n]));
         const file=priorNodes.get(fileId(sf));
         if(file?.contentHash!==digest(sf.text))throw Error("Persisted file content mismatch");
@@ -278,8 +289,20 @@ function analyze(configPath,options={},context={}) {
   })).sort((a,b)=>cmp(a.file,b.file));
   const configHash=hashObject({options:normalizeOption(parsed.options),
     references:normalizeOption(parsed.projectReferences??[])});
-  const flow=buildTypeScriptFlow({sources,declIds,fileId,loc,checker,fragments,reuse:semantic.reuse});
-  const interfaces=buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,flow});
+  const directoryMode=context.fragmentMode==="directory";
+  const flow=buildTypeScriptFlow({sources,declIds,fileId,loc,checker,fragments,reuse:semantic.reuse,fragmentMode:directoryMode});
+  let responsePort;
+  if(directoryMode){
+    const ports=new Map();
+    for(const fragment of fragments.values()){
+      if(fragment.reference){
+        for(const p of fragment.http)ports.set(JSON.stringify([p.file,p.start,p.end]),p);
+      }else for(const p of fragment.flow.ports)
+        if(p.kind==="call-result")ports.set(JSON.stringify([p.file,p.start,p.end]),p);
+    }
+    responsePort=at=>ports.get(JSON.stringify([at.file,at.start,at.end]));
+  }
+  const interfaces=buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,flow,responsePort});
   // Finalize each edited fragment once, then merge its ordered records
   // with the unchanged runs. No graph-wide duplicate map is constructed.
   const fields={nodes:n=>n.id,edges:edgeKey,effects:e=>JSON.stringify(e),boundaries:b=>JSON.stringify(b)};
@@ -291,14 +314,22 @@ function analyze(configPath,options={},context={}) {
   function assemble(field){
     return mergeOrderedRecordRuns([...fragments.values()].map(f=>f[field]),fields[field]);
   }
-  const result={schema:"gs-code/graph-v1",compiler:ts.version,configHash,inputs,
-    nodes:assemble("nodes"),edges:assemble("edges"),effects:assemble("effects"),boundaries:assemble("boundaries"),
-    diagnostics,flow,interfaces,...(context.captureSources?{sourceTexts:Object.fromEntries(sources.map(sf=>[rel(sf.fileName),sf.text]))}:{})};
+  const common={schema:"gs-code/graph-v1",compiler:ts.version,configHash,inputs,diagnostics,interfaces,
+    ...(context.fragmentMode?{fragmentOrder:sources.map(sf=>rel(sf.fileName))}:{}),
+    ...(context.captureSources?{sourceTexts:Object.fromEntries(sources.map(sf=>[rel(sf.fileName),sf.text]))}:{})};
+  let result;
+  if(directoryMode){
+    result={...common,flow:{schema:"gs-code/flow-v1"},
+      fragments:[...fragments].map(([sf,f])=>({file:rel(sf.fileName),
+        ...(f.reference?{reference:f.reference,bindings:{nodes:[fileId(sf),...f.declarations.map(d=>d[1])],ports:f.lexicalIds}}:
+          {records:fragmentRecords(f)})}))};
+  }else result={...common,nodes:assemble("nodes"),edges:assemble("edges"),effects:assemble("effects"),
+    boundaries:assemble("boundaries"),flow};
   if(semantic.state){
     semantic.state.fragments=new Map([...fragments].map(([sf,f])=>[path.resolve(sf.fileName),f]));
     Object.assign(saveSyntaxCache.counts,semantic.stats,{
-      reusedSemanticNodes:[...semantic.reuse.values()].reduce((n,f)=>n+f.nodes.length,0),
-      reusedSemanticFlowPorts:[...semantic.reuse.values()].reduce((n,f)=>n+f.flow.ports.length,0)
+      reusedSemanticNodes:[...semantic.reuse.values()].reduce((n,f)=>n+(f.reference?.counts.nodes??f.nodes.length),0),
+      reusedSemanticFlowPorts:[...semantic.reuse.values()].reduce((n,f)=>n+(f.reference?.counts["flow.ports"]??f.flow.ports.length),0)
     });
   }
   saveSyntaxCache(program,sources,semantic.state);
@@ -311,7 +342,7 @@ export const typescriptProvider={
   persistentReaders,
   persistentFiles:["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-types.mjs","typescript-fragments.mjs"]
     .map(file=>new URL(file,import.meta.url).href).concat(import.meta.resolve("typescript")),
-  incrementalState:true,
+  incrementalState:true,fragmentCapture:true,
   exportPersistentState:exportTypeScriptDomain,restorePersistentState:restoreTypeScriptDomain,
   descriptor:{
     id:"typescript",version:"4",title:"TypeScript compiler",tool:"TypeScript Compiler API",

@@ -57,9 +57,9 @@ function expectedObject(node,checker,loc) {
   fields.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
   return {fields,evidence:loc(node)};
 }
-export function buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,flow}) {
+export function buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,flow,responsePort}) {
   const facts=[],calls=new Map(),bindings=new Map(),assertions=[];
-  const ports=new Map(flow.ports.filter(p=>p.kind==="call-result").map(p=>
+  const ports=responsePort?null:new Map(flow.ports.filter(p=>p.kind==="call-result").map(p=>
     [JSON.stringify([p.file,p.start,p.end]),p]));
   const platform=symbol=>symbol?.declarations?.length>0&&
     symbol.declarations.every(d=>program.isSourceFileDefaultLibrary(d.getSourceFile()));
@@ -68,7 +68,7 @@ export function buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,
     if(ts.isCallExpression(n)&&ts.isIdentifier(n.expression)&&n.expression.text==="fetch"&&
       platform(checker.getSymbolAtLocation(n.expression))) {
       const at=loc(n),address=text(n.arguments[0])||null,method=requestMethod(n.arguments);
-      const response=ports.get(JSON.stringify([at.file,at.start,at.end]));
+      const response=responsePort?responsePort(at):ports.get(JSON.stringify([at.file,at.start,at.end]));
       const fact={owner:response?.owner??owner,protocol:"http",role:"consume",address,method,certainty:"candidate",
         detail:"Platform fetch call; deployment, serialization and runtime behavior are not inferred",
         ...at,...(response?{responsePort:response.id}:{})};

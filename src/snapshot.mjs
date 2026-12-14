@@ -4,6 +4,7 @@ import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {isProxy} from "node:util/types";
 import {snapshotMerkleSchema,snapshotMerkleIdentity,snapshotMerkleDirectory,snapshotSemanticHeader} from "./snapshot-merkle.mjs";
+import {fragmentIdentity,snapshotFragmentRoot} from "./fragment-snapshot.mjs";
 export const digest=value=>createHash("sha256").update(value).digest("hex");
 export const canonical=value=>{
   if(Array.isArray(value)) return value.map(canonical);
@@ -93,6 +94,7 @@ const sealedSnapshots=new WeakSet(),sealedData=new WeakSet(),arenaStates=new Wea
 export function snapshotIdentityMode(graph){
   if(graph.snapshotIdentity===undefined)return "legacy";
   if(graph.snapshotIdentity===snapshotMerkleSchema)return "merkle";
+  if(graph.snapshotIdentity===fragmentIdentity)return "fragment";
   throw new Error("Unknown snapshot identity scheme");
 }
 export function snapshotBlockDirectory(graph){
@@ -119,7 +121,7 @@ export function assertSnapshot(g) {
   assertSnapshotShape(g);
   const {snapshotHash,...body}=g;
   const identity=snapshotIdentityMode(body);
-  const actual=identity==="merkle"?snapshotMerkleDirectory(body).root:hashObject(body);
+  const actual=identity==="fragment"?snapshotFragmentRoot(body):identity==="merkle"?snapshotMerkleDirectory(body).root:hashObject(body);
   if(actual!==snapshotHash)throw new Error("Snapshot fingerprint mismatch");
 }
 // Identity reuse is sound only for deeply immutable, ordinary JSON data.
@@ -284,9 +286,15 @@ function admitSnapshotBody(body,{pool,leases,byFirst},identity){
 export function createSnapshot(body,{immutable=false,arena,identity}={}) {
   if(immutable)freezeSnapshotData(body);
   identity??=snapshotIdentityMode(body);
-  if(identity!=="legacy"&&identity!=="merkle")throw new Error("Unknown snapshot identity mode");
+  if(!["legacy","merkle","fragment"].includes(identity))throw new Error("Unknown snapshot identity mode");
   if(body.snapshotIdentity!==undefined&&identity!==snapshotIdentityMode(body))
     throw new Error("Snapshot identity mode mismatch");
+  if(identity==="fragment"){
+    const graph={...body,snapshotIdentity:fragmentIdentity,snapshotHash:snapshotFragmentRoot(body)};
+    assertSnapshotShape(graph);
+    if(immutable){freezeSnapshotData(graph);sealedSnapshots.add(graph);}
+    return graph;
+  }
   if(identity==="merkle"&&body.snapshotIdentity===undefined)body={...body,snapshotIdentity:snapshotMerkleSchema};
   if(immutable&&identity==="merkle"&&!arena)arena=createSnapshotArena();
   const state=immutable&&arena?arenaStates.get(arena):undefined;

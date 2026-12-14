@@ -8,7 +8,7 @@ const schema="gs-code/capture-receipt-v1";
 export const manifestReaders=Object.freeze({"gs.manifest":readFileSync,"gs.realpath":realpathSync});
 // All shared implementation dependencies of the current analysis kernel.
 // Provider-specific dependencies and actual compiler binaries are added below.
-const kernelFiles=["engine.mjs","capture-receipt.mjs","observations.mjs","workspace.mjs","snapshot.mjs","snapshot-merkle.mjs",
+const kernelFiles=["engine.mjs","capture-receipt.mjs","observations.mjs","workspace.mjs","snapshot.mjs","snapshot-merkle.mjs","fragment-snapshot.mjs",
   "flow-model.mjs","interfaces.mjs","http-shapes.mjs","traversal.mjs","ordered-records.mjs"];
 export function captureImplementation(providers){
   const files=new Set(kernelFiles.map(file=>new URL(file,import.meta.url).href));

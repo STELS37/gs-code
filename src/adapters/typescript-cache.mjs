@@ -144,9 +144,18 @@ export function planSemanticReuse(program,sources,previous,{versionOf,relative}=
     else if(previous.portable){
       const eligible=sources.filter(sf=>!dirty.has(key(sf)));
       if(eligible.length)try{
-        const restored=projectTypeScriptFragments(previous.openSnapshot(),eligible,relative);
-        for(const [sf,fragment] of restored)reuse.set(sf,fragment);
-      }catch{reasons.push("persisted-fragment-unavailable");}
+        const access=previous.openSnapshot();
+        if(access.identity==="fragment"){
+          for(const sf of eligible){
+            const reference=access.fragment(relative(sf.fileName));
+            if(!reference)throw Error("Missing persisted fragment");
+            reuse.set(sf,{source:sf,reference,http:access.httpPorts(relative(sf.fileName))});
+          }
+        }else{
+          const restored=projectTypeScriptFragments(access,eligible,relative);
+          for(const [sf,fragment] of restored)reuse.set(sf,fragment);
+        }
+      }catch{reuse.clear();reasons.push("persisted-fragment-unavailable");}
     }else for(const sf of sources){
       const id=key(sf),fragment=previous.fragments?.get(id);
       if(!dirty.has(id)&&fragment?.source===sf)reuse.set(sf,fragment);
