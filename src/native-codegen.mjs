@@ -7,6 +7,7 @@ import {nativeDependencies,validateNativeProgram} from "./native-language.mjs";
 import {nativeConditionalProgram} from "./native-condition-opt.mjs";
 import {nativeCollectionPlans,renderNativeCollection} from "./native-collection-opt.mjs";
 import {executeStateRecurrence} from "./native-recurrence-state.mjs";
+import {executeEventRecurrence,eventAffineFlip} from "./native-recurrence-event.mjs";
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
 import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,nativeEqual} from "./native-values.mjs";
 
@@ -95,7 +96,10 @@ function emit(original,options,link){
       }
       const sequence=collection?.get(e);
       if(sequence){
-        if(sequence.demand==="state-power"){primitives.add("executeStateRecurrence");statePlan(sequence.sink.recurrence);}
+        if(sequence.demand==="state-power"){
+          primitives.add("executeStateRecurrence");statePlan(sequence.sink.recurrence);
+          if(sequence.sink.recurrence.events){primitives.add("executeEventRecurrence");primitives.add("eventAffineFlip");}
+        }
         for(const operand of sequence.operands)visit(operand);
         for(const step of sequence.steps)invocation(step,true);
         return;
@@ -147,7 +151,7 @@ function emit(original,options,link){
     "  constructor(callee,values"+(link?",programIndex":"")+"){super(\"GS precondition failed for \"+callee);this.name=\"NativeCompiledPreconditionError\";this.callee=callee;this.argumentsMap=values;"+(link?"this.programIndex=programIndex;":"")+"}",
     "}"
   ];
-  for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?nativeEqual:op==="executeStateRecurrence"?executeStateRecurrence:nativePrimitives[op]??iterationPrimitives[op]).toString());
+  for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?nativeEqual:op==="executeStateRecurrence"?executeStateRecurrence:op==="executeEventRecurrence"?executeEventRecurrence:op==="eventAffineFlip"?eventAffineFlip:nativePrimitives[op]??iterationPrimitives[op]).toString());
   for(const {name,plan} of statePlans.values())lines.push("const "+name+"="+JSON.stringify(plan)+";");
   for(const fn of program.functions){
     if(implementation(fn.name)!==fn.name)continue;

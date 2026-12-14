@@ -36,7 +36,7 @@ function extract(root,isTotal,recurrenceFor){
     if(!recurrence)return;
     if(recurrence.schema==="gs-code/affine-state-recurrence-v1"){
       return Object.freeze({sink:Object.freeze({kind:"state-power",recurrence,step:root.callee}),
-        operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze(recurrence.vector?[root.callee]:[]),
+        operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze(recurrence.vector||recurrence.events?[root.callee]:[]),
         demand:"state-power",removedMaterializations:0,removedFullPasses:1,finalMaterialization:recurrence.vector});
     }
     return Object.freeze({sink:Object.freeze({kind:"counted-polynomial",recurrence}),
@@ -107,9 +107,9 @@ function functionPlan(fn,isTotal,recurrenceFor){
         operation:e.op,demand:plan.demand,beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0,
         removedMaterializations:plan.removedMaterializations,removedFullPasses:plan.removedFullPasses,
         finalMaterialization:plan.finalMaterialization,
-        ...(plan.demand==="state-power"?{recurrence:plan.sink.recurrence.observables?"checked-polynomial-observable-closure":"checked-affine-state-transition",width:plan.sink.recurrence.width,
-          operatorWidth:plan.sink.recurrence.rows.length,
-          indexDegree:plan.sink.recurrence.degree,strategy:plan.sink.recurrence.nilpotentDepth!==undefined?"finite-binomial":plan.sink.recurrence.period!==undefined?"period-reduction":"binary-power",
+        ...(plan.demand==="state-power"?{recurrence:plan.sink.recurrence.events?"checked-event-guard-drift":plan.sink.recurrence.observables?"checked-polynomial-observable-closure":"checked-affine-state-transition",width:plan.sink.recurrence.width,
+          operatorWidth:plan.sink.recurrence.events?Math.max(0,...plan.sink.recurrence.events.nodes.filter(n=>n.kernel).map(n=>n.kernel.rows.length)):plan.sink.recurrence.rows.length,
+          indexDegree:plan.sink.recurrence.degree,strategy:plan.sink.recurrence.events?"event-directed":plan.sink.recurrence.nilpotentDepth!==undefined?"finite-binomial":plan.sink.recurrence.period!==undefined?"period-reduction":"binary-power",
           ...(plan.sink.recurrence.period!==undefined?{period:plan.sink.recurrence.period,transient:plan.sink.recurrence.transient}:{}),
           ...(plan.sink.recurrence.nilpotentDepth!==undefined?{nilpotentDepth:plan.sink.recurrence.nilpotentDepth}:{})}:
           plan.sink.recurrence?plan.demand==="counted-polynomial"?{
@@ -154,7 +154,7 @@ export function nativeCollectionPlans(program){
 export function renderNativeCollection(plan,{expression,stepCall,statePlan=JSON.stringify}){
   if(plan.sink.kind==="state-power"){
     const r=plan.sink.recurrence,args=plan.operands.map(expression);
-    const step=r.vector?"(a,i,...cs)=>"+stepCall(plan.sink.step,["a","i","...cs"]):"undefined";
+    const step=r.vector||r.events?"(a,i,...cs)=>"+stepCall(plan.sink.step,["a","i","...cs"]):"undefined";
     return "executeStateRecurrence("+args[0]+","+args[1]+",["+args.slice(2).join(",")+"],"+
       statePlan(r)+","+step+")";
   }

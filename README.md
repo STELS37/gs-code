@@ -121,6 +121,21 @@ node src/cli.mjs native-machine examples/native-nonlinear-recurrence.gs cascade_
 node --test test/native-recurrence-state.test.mjs test/native-machine-riscv.test.mjs
 ```
 
+### Event-directed conditional iteration
+
+```gs
+fn step(a:int,i:int,c:int)->int=a<c?a+1:a;
+fn counter(n:int,c:int)->int=iterate(step,n,0,c);
+```
+
+GS Code derives a decision graph for a pure conditional transition. A polynomial guard whose finite difference is invariant under the selected transition has an exact first-change distance. The runtime can apply the already verified state operator over that entire region. Static clock schedules and proved single crossings also support symbolic and machine projection.
+
+```sh
+node src/cli.mjs native-machine examples/native-event-recurrence.gs saturated --target armv7m-thumb
+node src/cli.mjs native-machine examples/native-event-recurrence.gs dynamic_time --target riscv32-ilp32
+node --test test/native-recurrence-event.test.mjs test/native-machine-riscv.test.mjs
+```
+
 ### Cortex-M3 firmware
 
 ```sh

@@ -1,10 +1,11 @@
 // Canonical affine state transitions for scalar and fixed-shape vector
 // iterations. The polynomial kernel proves the transition on independent
 // state coordinates, the exact index and captured integer inputs.
-import {createNativeIntegerBasis} from "./native-polynomial.mjs";
+import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {sameTerms,termExpression,reduceRecurrenceScale,additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {extractEventRecurrence,executeEventRecurrence} from "./native-recurrence-event.mjs";
 const cache=new WeakMap();
 class StateBudget extends Error {}
 const literal=n=>({op:"literal",type:"int",value:String(n)});
@@ -56,14 +57,18 @@ function extract(fn){
     if(shapes.has(e))return shapes.get(e);
     let result;
     if(e.op==="ints")result=e.args.length;
-    else if(e.op==="ints_concat"){
+    else if(e.op==="var"&&e.name===state.name)result=-1;
+    else if(e.op==="if"){
+      const a=shape(e.args[1]),b=shape(e.args[2]);
+      if(a===b)result=a;else if(a===-1)result=b;else if(b===-1)result=a;
+    }else if(e.op==="ints_concat"){
       const a=shape(e.args[0]),b=shape(e.args[1]);
-      if(a!==undefined&&b!==undefined)result=Math.min(129,a+b);
+      if(a!==undefined&&b!==undefined&&a>=0&&b>=0)result=Math.min(129,a+b);
     }
     shapes.set(e,result);return result;
   }
   const width=vector?shape(fn.body):1;
-  if(width===undefined||width>128)return;
+  if(width===undefined||width<0||width>128)return;
   let work=0;
   const tick=(n=1)=>{if((work+=n)>100000)throw new StateBudget();};
   const stateNames=Array.from({length:width},(_,i)=>"$state"+i),indexName="$index",
@@ -75,9 +80,20 @@ function extract(fn){
   const normalized=mapNativeExpressionGraph([fn.body],(e,args)=>{
     tick();
     if(e.op==="var")return bindings.get(e.name);
-    if(e.op==="literal")return e.type==="int"?e:undefined;
+    if(e.op==="literal")return e.type==="int"||e.type==="bool"?e:undefined;
     if(!args||args.some(a=>!a))return;
     if(ring.has(e.op)&&args.every(a=>a.type==="int"))return operation(e.op,...args);
+    if(e.op==="if"&&args[0].type==="bool"){
+      const [c,y,n]=args;
+      if(y.kind==="vector"&&n.kind==="vector"&&y.items.length===n.items.length)
+        return {kind:"vector",items:y.items.map((v,i)=>({op:"if",type:"int",args:[c,v,n.items[i]]}))};
+      if(y.type===n.type&&["int","bool"].includes(y.type))return {op:"if",type:y.type,args};
+    }
+    if(["lt","lte","gt","gte","eq","ne"].includes(e.op)&&args.every(a=>a.type==="int"))
+      return {op:e.op,type:"bool",args};
+    if(["eq","ne","and","or","not"].includes(e.op)&&args.every(a=>a.type==="bool"))
+      return {op:e.op,type:"bool",args};
+
     if(e.op==="ints"&&args.every(a=>a.type==="int")){
       tick(args.length);if(args.length>128)return;return {kind:"vector",items:args};
     }
@@ -92,7 +108,22 @@ function extract(fn){
     }
   })[0];
   if(!normalized||vector&&normalized.kind!=="vector"||!vector&&normalized.type!=="int")return;
-  const roots=vector?normalized.items:[normalized];
+  const roots=shareNativeExpressionRoots(vector?normalized.items:[normalized]);
+  if(vector&&roots.length!==width)return;
+  const context={vector,width,captures:captures.length,names,basis,tick,terms,indexName};
+  if(roots.every(isNativeArithmeticRegion))return stateOperator(roots,context);
+  return extractEventRecurrence(roots,context,rs=>{
+    // A non-closing leaf must not discard proved operators of its
+    // sibling branches. Each leaf gets bounded independent proof work.
+    let local=0;
+    const charge=(n=1)=>{tick(n);if((local+=n)>20000)throw new StateBudget();};
+    const b=createNativeIntegerBasis(names,charge);
+    try{return stateOperator(rs,{...context,tick:charge,basis:b,terms:r=>b.terms(b.normalForm(r))});}
+    catch(error){if(!(error instanceof StateBudget))throw error;}
+  });
+}
+
+function stateOperator(roots,{vector,width,captures,names,basis,tick,terms,indexName}){
   function affineRows(){
     const rows=[];
     let degree=0;
@@ -143,13 +174,13 @@ function extract(fn){
   const transition=affineRows()??liftedStateRows(roots,names,width,basis,tick);
   if(!transition)return;
   const {rows,degree,observables}=transition;
-  const depth=nilpotentDepth(rows),period=depth===undefined?statePowerPeriod(rows,captures.length):undefined;
+  const depth=nilpotentDepth(rows),period=depth===undefined?statePowerPeriod(rows,captures):undefined;
   if(observables){for(const p of observables)Object.freeze(p);Object.freeze(observables);}
 
   for(const row of rows){for(const entry of row){
     for(const t of entry[1]){Object.freeze(t[1]);Object.freeze(t);}Object.freeze(entry[1]);Object.freeze(entry);
   }Object.freeze(row);}Object.freeze(rows);
-  const body={schema:"gs-code/affine-state-recurrence-v1",vector,width,degree,captures:captures.length,rows,
+  const body={schema:"gs-code/affine-state-recurrence-v1",vector,width,degree,captures,rows,
     ...(observables?{observables}:{}),
     ...(depth!==undefined?{nilpotentDepth:depth}:{}),...period};
   return Object.freeze({...body,key:hashObject(body)});
@@ -271,11 +302,12 @@ function statePowerPeriod(rows,captureCount){
 // Rows are sparse. Coefficients are evaluated once per invocation, then
 // the exact integer operator is applied by binary powering or by a finite
 // binomial sum when its nilpotence certificate is available.
-export function executeStateRecurrence(count,seed,captures,plan,step,metrics){
+export function executeStateRecurrence(count,seed,captures,plan,step,metrics,start=0n){
   if(count<=0n)return seed;
-  let start=0n;
-  if(plan.vector&&seed.length!==plan.width){
-    seed=step(seed,0n,...captures);count--;start=1n;
+  if(plan.events)return executeEventRecurrence(count,seed,captures,plan,step,metrics,start,executeStateRecurrence);
+
+  while(plan.vector&&seed.length!==plan.width){
+    seed=step(seed,start,...captures);count--;start++;
     if(metrics)metrics.initialSteps=(metrics.initialSteps??0)+1;
     if(count===0n)return seed;
   }
@@ -305,7 +337,7 @@ export function executeStateRecurrence(count,seed,captures,plan,step,metrics){
     let value=1n;
     for(let j=0;j<p.length;j+=2)value*=coordinates[p[j]]**BigInt(p[j+1]);
     return value;
-  }):[...initial,1n,...Array(plan.degree).fill(start)];
+  }):[...initial,1n,...Array.from({length:plan.degree},(_,i)=>start**BigInt(i+1))];
   function apply(matrix,values){
     if(metrics)metrics.matrixVectorProducts=(metrics.matrixVectorProducts??0)+1;
     return matrix.map(row=>row.reduce((sum,[j,c])=>sum+(c===1n?values[j]:c===-1n?-values[j]:c*values[j]),0n));
@@ -347,16 +379,19 @@ const closedForms=new WeakMap();
 // Check the entire augmented state, including its clock coordinates:
 // N(0)=D*v0 and N(n+1)=M*N(n). This verifies the generated expressions
 // independently of the binomial construction before scalar projection.
-export function polynomialStateRecurrence(plan){
+export function polynomialStateRecurrence(plan,start=0n){
   if(!plan||plan.nilpotentDepth===undefined)return;
-  if(closedForms.has(plan))return closedForms.get(plan);
+  let forms=closedForms.get(plan);
+  if(!forms){forms=new Map();if(Object.isFrozen(plan))closedForms.set(plan,forms);}
+  const symbolicStart=start===null&&plan.degree>0,clock=symbolicStart?"symbolic":plan.degree?String(start):"0";
+  if(forms.has(clock))return forms.get(clock);
   let result;
   try{
     let work=0;
     const tick=(n=1)=>{if((work+=n)>200000)throw new StateBudget();};
     const countName="$count",seedNames=Array.from({length:plan.width},(_,i)=>"$seed"+i),
       captureNames=Array.from({length:plan.captures},(_,i)=>"$capture"+i),
-      names=[countName,...seedNames,...captureNames],count=variable(countName);
+      startName="$start",names=[countName,...seedNames,...captureNames,...(symbolicStart?[startName]:[])],count=variable(countName);
     const matrix=plan.rows.map(row=>row.map(([j,ts])=>[j,termExpression(ts.map(([c,powers])=>({coefficient:BigInt(c),powers})),captureNames)])),
       difference=matrix.map((row,i)=>row.filter(([j])=>j!==i));
     const zero=literal(0),one=literal(1),z=e=>e.op==="literal"&&e.value==="0",u=e=>e.op==="literal"&&e.value==="1",
@@ -372,9 +407,13 @@ export function polynomialStateRecurrence(plan){
       return mapNativeExpressionGraph(roots,(e,args)=>e.op==="var"&&e.name===countName?value:args===undefined?e:{...e,args});
     }
     const initial=plan.observables?plan.observables.map(p=>{
-      if(p.some((v,i)=>i%2===0&&v===plan.width))return zero;
-      return termExpression([{coefficient:1n,powers:p}],seedNames);
-    }):[...seedNames.map(variable),one,...Array(plan.degree).fill(zero)];
+      if(symbolicStart)return termExpression([{coefficient:1n,powers:p}],[...seedNames,startName]);
+      const powers=p.slice(),i=powers.findIndex((v,j)=>j%2===0&&v===plan.width);
+      const coefficient=i<0?1n:(start??0n)**BigInt(powers[i+1]);
+      if(i>=0)powers.splice(i,2);
+      return coefficient===0n?zero:termExpression([{coefficient,powers}],seedNames);
+    }):[...seedNames.map(variable),one,...Array.from({length:plan.degree},(_,i)=>
+      symbolicStart?termExpression([{coefficient:1n,powers:[0,i+1]}],[startName]):literal((start??0n)**BigInt(i+1)))];
     let denominator=1n;
     for(let k=2;k<=plan.nilpotentDepth;k++)denominator*=BigInt(k);
     let numerators=initial.map(e=>mul(literal(denominator),e)),delta=initial,falling=one,factorial=1n;
@@ -400,8 +439,8 @@ export function polynomialStateRecurrence(plan){
       });
     result=Object.freeze({schema:"gs-code/polynomial-state-recurrence-v1",
       degree:plan.nilpotentDepth,countName,seedNames:Object.freeze(seedNames),captureNames:Object.freeze(captureNames),
-      components:Object.freeze(components)});
+      components:Object.freeze(components),...(symbolicStart?{startName}:{})});
   }catch(error){if(!(error instanceof StateBudget))throw error;}
-  if(Object.isFrozen(plan))closedForms.set(plan,result);
+  forms.set(clock,result);
   return result;
 }

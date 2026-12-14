@@ -300,3 +300,36 @@ test("RV32IM executes verified projections of coupled state recurrences",{skip:!
   executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.values,c.expected)));
   t.diagnostic(JSON.stringify({actualStateProjectionCalls:cases.length}));
 });
+
+test("RV32IM executes verified event-directed scalar and vector projections",{skip:!qemu,timeout:30000},t=>{
+  const program=compileNative(readFileSync(new URL("../examples/native-event-recurrence.gs",import.meta.url),"utf8")),
+    names=["saturated","down_fixed","timed","dynamic_time","charged_sum","pulse","depart"],kernels=[],cases=[];
+  const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b,T=n=>n*(n-1n)/2n,
+    edges=[-10n,-1n,0n,1n,2n,9n,10n,11n,19n,20n,21n,22n,29n,30n,31n,999n,1000n];
+  let seed=0x8ac5fe2bn;
+  const next=m=>(seed=BigInt.asUintN(32,seed*1664525n+1013904223n))%m;
+  for(const name of names)for(const optimize of [false,true]){
+    const r=compileNativeMachine(program,name,{target,optimize}),symbol=name+(optimize?"_opt":"_base");
+    assert.deepEqual(verifyNativeMachine(program,name,raw(r),options(r)),r.evidence);
+    assert.equal(r.evidence.recurrences.steps[0].representation,name==="timed"?"clock-event-phases":"proved-single-crossing");
+    kernels.push([symbol,r]);
+    for(let j=0;j<64;j++){
+      const n=j<edges.length?edges[j]:next(name==="saturated"?1000011n:1011n)-10n,
+        c=j<edges.length?edges[edges.length-1-j]:next(name==="saturated"?1000011n:1011n)-10n,
+        k=max(0n,n),m=min(k,max(0n,c));
+      let values,expected;
+      if(name==="saturated"){values=[n,c];expected=m;}
+      else if(name==="down_fixed"){values=[n];expected=-min(k,11n);}
+      else if(name==="timed"){
+        values=[n];expected=0n;
+        for(let i=0n;i<k;i++)expected+=i<10n?i*i:i===20n?7n:i<30n?2n*i:3n;
+      }else if(name==="dynamic_time"){values=[n,c];expected=T(k)+T(m);}
+      else if(name==="charged_sum"){values=[n,c];expected=T(m)+(k-m)*m;}
+      else if(name==="pulse"){const v=c%11n;values=[n,v];expected=k>0n&&v===0n?1n:0n;}
+      else{const v=c%11n;values=[n,v];expected=v>0n?-k:k;}
+      cases.push({name:symbol,values,expected});
+    }
+  }
+  executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.values,c.expected)));
+  t.diagnostic(JSON.stringify({actualEventCalls:cases.length}));
+});

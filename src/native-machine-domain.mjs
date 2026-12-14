@@ -38,9 +38,12 @@ function lowerIterations(program,source){
     const step=byName.get(e.callee),recurrence=countedRecurrence(step);
     if(!recurrence)return;
     const state=recurrence.schema==="gs-code/affine-state-recurrence-v1";
-    if(state&&!polynomialStateRecurrence(recurrence))return;
+    if(state&&(recurrence.events?!recurrence.events.staticPhases&&!recurrence.events.oneCrossing:!polynomialStateRecurrence(recurrence)))return;
     iterations.push(Object.freeze({step:step.name,stepHash:step.semanticHash,
-      ...(state?{kind:"affine-state",width:recurrence.width,degree:recurrence.nilpotentDepth,
+      ...(state?{kind:"affine-state",width:recurrence.width,
+        degree:recurrence.events?Math.max(0,...recurrence.events.nodes.filter(n=>n.kernel).map(n=>n.kernel.nilpotentDepth??0)):recurrence.nilpotentDepth,
+        ...(recurrence.events?{representation:recurrence.events.staticPhases?"clock-event-phases":"proved-single-crossing",
+          phaseCount:recurrence.events.staticPhases?.length??2}:{}),
         ...(recurrence.observables?{operatorWidth:recurrence.rows.length,representation:"polynomial-observables"}:{})}:
         {degree:recurrence.degree,denominator:String(recurrence.denominator)}),identity:recurrence.key}));
     return recurrence;
