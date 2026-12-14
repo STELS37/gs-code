@@ -21,7 +21,7 @@ let environment;
 export function nativeExecutionEnvironment(){
   if(environment)return environment;
   const files=readdirSync(new URL("./",import.meta.url)).filter(f=>
-    /^native-(tensor(?:-|\.)|language(?:-|\.)|matrix-prefetch\.|layer-pipeline\.|pipeline-feedback\.|execution-knowledge\.|work\.|resources\.|storage-lifetime\.)/.test(f)&&/\.(mjs|c)$/.test(f)).sort();
+    /^native-(tensor(?:-|\.)|language(?:-|\.)|matrix-prefetch\.|layer-pipeline\.|pipeline-feedback\.|physical-cost\.|device-placement\.|execution-knowledge\.|work\.|resources\.|storage-lifetime\.)/.test(f)&&/\.(mjs|c)$/.test(f)).sort();
   return environment=hashObject(["gs-code/execution-environment-v1",hostname(),process.platform,process.arch,
     process.versions.node,process.versions.v8,process.env.UV_THREADPOOL_SIZE??null,
     files.map(f=>[f,digest(readFileSync(new URL(f,import.meta.url)))])]);

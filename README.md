@@ -424,6 +424,20 @@ A related candidate receives two warmup calls and three rotated local comparison
 
 To compare a new Qwen4 token extent with prior experience, run `--learn-pipeline` with `--prompt-tokens='[760,6511,314,9338,369]'`, then with `--prompt-tokens='[760,6511,314,9338,369,13]'` using the same fresh `GS_CODE_EVOLUTION_STORE`; repeat the second request with an independent store for a cold control. The options `--prefix-layers=3 --prefix-only --pipeline-objective=cpu-time --capacity-bytes=0 --prefetch-bytes=67108864` reproduce the measured prefix experiment.
 
+### Calibrated physical cost laws
+
+The existing tensor dispatch measurements can now derive a nonnegative physical cost law, `launchNs + nsPerWork * work + nsPerByte * bytes`, for related unmeasured contraction extents. The host-bound profile remains the source of measurements. Fits use relative-error weighting, leave-one-shape-out checks, and physical shape, alignment and intensity support. `createTensorDispatchPolicy(...).forecast(key, fallback, maxThreads)` reports estimates and empirical uncertainty; ordinary `choose` still uses measured exact-shape cases.
+
+The same law estimates missing in-range transfer extents in the verified device placement problem. Measured transfer extents take precedence, and unsupported predictions retain the explicit link cost.
+
+The existing calibration script can compare a predicted trial frontier with an independent full search on original compact checkpoint bytes:
+
+```sh
+GS_CODE_TENSOR_OBJECTIVE=cpu-time node scripts/calibrate-native-tensor-dispatch.mjs /path/to/Qwen3-0.6B-Q8_0.gguf '[785,6722,315,9625,374]' 5 forecast
+```
+
+The `forecast-calibrate` mode omits the independent cold control and emits a measured kernel profile. Unknown and overlapping candidates remain in the local trial frontier. If local results contradict the forecast, deferred alternatives are measured with a shared baseline in a separate rotated cohort, without repeating earlier alternatives. Any nominated route change receives an independent numerical and timing comparison. The optional profile path writes measured cases, not predicted costs. The existing `verify` mode compares the profile on complete model contexts.
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh

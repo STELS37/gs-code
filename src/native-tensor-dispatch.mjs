@@ -4,6 +4,7 @@
 import {availableParallelism,cpus} from "node:os";
 import {readFileSync,statSync} from "node:fs";
 import {hashObject} from "./snapshot.mjs";
+import {fitNativePhysicalCost,nativeTensorCostFootprint} from "./native-physical-cost.mjs";
 
 export const tensorDispatchSchema="gs-code/native-tensor-dispatch-v1";
 const cpuModes=Object.freeze(["cpu-scalar","cpu-avx2","cpu-avx512"]);
@@ -87,7 +88,70 @@ export function createTensorDispatchPolicy(input,caps,{objective="latency",minGa
     if(base&&best[metric]>=base[metric]*(1-minGainBps/10000))best=base;
     return {backend:best.backend,threads:best.threads,wallNs:best.wallNs,cpuNs:best.cpuNs};
   }
-  return Object.freeze({choose,describe});
+  // Lazy derivation from the same canonical measurements. Predicted
+  // shapes do not enter choose(): they nominate a local experiment,
+  // and only its measured receipt may become an exact dispatch case.
+  let groups;
+  const fitted=new Map(),routeKey=c=>JSON.stringify([c.backend,c.threads]);
+  function collect(){
+    if(groups)return groups;
+    groups=new Map();
+    for(const entry of profile.cases){
+      const footprint=nativeTensorCostFootprint(JSON.parse(entry.key));
+      if(!footprint)continue;
+      let group=groups.get(footprint.regime);
+      if(!group)groups.set(footprint.regime,group=new Map());
+      for(const c of entry.choices){
+        const id=routeKey(c);let row=group.get(id);
+        if(!row)group.set(id,row={backend:c.backend,threads:c.threads,observations:[]});
+        row.observations.push({...footprint,ns:c[metric]});
+      }
+    }
+    return groups;
+  }
+  function forecast(key,fallback,maxThreads=host.parallelism){
+    if(!fallback||!cpuModes.includes(fallback.backend)||!positive(fallback.threads)||!positive(maxThreads))
+      fail("invalid forecast route");
+    const shape=validateKey(key),footprint=nativeTensorCostFootprint(shape),
+      common={schema:"gs-code/native-tensor-cost-forecast-v1",profile:profile.identity,objective,key};
+    if(!compatible)return {...common,status:"different-host",estimates:[]};
+    const allowed=c=>caps.supported.includes(c.backend)&&c.threads<=maxThreads&&
+      (shape[0]!=="packed"||!shape[4].startsWith("ggml-")?c.threads===1:c.threads<=Math.max(1,Math.floor(shape[3]/32)));
+    const entry=index.get(key);
+    if(entry){
+      const estimates=entry.choices.filter(allowed).map(c=>({backend:c.backend,threads:c.threads,
+        ns:c[metric],lowerNs:c[metric],upperNs:c[metric],measured:true}));
+      const limit=shape[0]==="packed"&&shape[4].startsWith("ggml-")?Math.min(maxThreads,Math.max(1,Math.floor(shape[3]/32))):1;
+      return {...common,status:"measured",estimates,selected:choose(key,fallback,limit)??null};
+    }
+    if(!footprint)return {...common,status:"unsupported-operation",estimates:[]};
+    const group=collect().get(footprint.regime),estimates=[];
+    for(const [id,row] of group??[]){
+      if(!allowed(row))continue;
+      const cacheKey=JSON.stringify([footprint.regime,id]);
+      if(!fitted.has(cacheKey)){
+        // A zero CPU-time sample is below timer resolution, not free
+        // computation. Ambiguous same-shape storage receipts cannot fit
+        // a single physical law; retain exact lookup for those cases.
+        const unique=new Set(row.observations.map(x=>JSON.stringify(x.shape)));
+        fitted.set(cacheKey,row.observations.some(x=>x.ns<=0)||unique.size!==row.observations.length?null:
+          fitNativePhysicalCost(row.observations)??null);
+      }
+      const model=fitted.get(cacheKey),estimate=model?.estimate(footprint);
+      if(estimate)estimates.push({backend:row.backend,threads:row.threads,...estimate,
+        model:model.describe()});
+    }
+    estimates.sort((a,b)=>a.ns-b.ns||routeKey(a).localeCompare(routeKey(b)));
+    const baseline=estimates.find(c=>routeKey(c)===routeKey(fallback)),best=estimates[0],
+      nominee=baseline&&best&&routeKey(best)!==routeKey(baseline)&&best.ns<baseline.ns*(1-minGainBps/10000)?best:undefined;
+    return {...common,status:estimates.length?"estimated":"insufficient-support",footprint,estimates,
+      ...(baseline?{baseline:{backend:baseline.backend,threads:baseline.threads,ns:baseline.ns}}:{}),
+      nomination:nominee?{backend:nominee.backend,threads:nominee.threads,
+        predictedGainBps:Math.round(10000*(1-nominee.ns/baseline.ns)),
+        uncertainty:nominee.upperNs<baseline.lowerNs?"separated":"overlapping"}:null,
+      scope:"Empirical local interpolation; nominate for independent exact numerical and cost validation"};
+  }
+  return Object.freeze({choose,forecast,describe});
 }
 let loaded;
 export function configuredTensorDispatchPolicy(caps){
@@ -130,6 +194,89 @@ function rankExecutionCostTrials(baseline,trials,{objective="latency",minGainBps
 
 export function rankTensorDispatchTrials(baseline,trials,options){
   return rankExecutionCostTrials(baseline,trials,options,true);
+}
+
+export function tensorCostTrialName(route){
+  if(!route||!cpuModes.includes(route.backend)||!positive(route.threads))fail("invalid physical trial route");
+  return route.backend+":"+route.threads;
+}
+// Predictions can postpone obviously expensive candidates, but never
+// remove unknown routes or the ordinary incumbent. The returned frontier
+// is a research plan, not a dispatch profile or a proof of optimality.
+export function planTensorForecastTrials(forecast,routes,fallback,{minGainBps=500}={}){
+  if(!Array.isArray(routes)||!routes.length||!size(minGainBps)||minGainBps>=10000||
+    !objectives.includes(forecast?.objective)||!Array.isArray(forecast.estimates))fail("invalid forecast trial plan");
+  const names=routes.map(tensorCostTrialName),baseline=tensorCostTrialName(fallback);
+  if(new Set(names).size!==names.length||!names.includes(baseline))fail("invalid forecast candidates");
+  const estimates=new Map(),margin=1-minGainBps/10000;
+  if(forecast.status==="estimated")for(const e of forecast.estimates){
+    const name=tensorCostTrialName(e);
+    if(!names.includes(name))continue;
+    if(estimates.has(name)||![e.ns,e.lowerNs,e.upperNs].every(n=>time(n)&&n>0)||
+      e.lowerNs>e.ns||e.upperNs<e.ns)fail("invalid forecast interval");
+    estimates.set(name,{name,ns:e.ns,lowerNs:e.lowerNs,upperNs:e.upperNs});
+  }
+  const bestUpper=Math.min(Infinity,...[...estimates.values()].map(e=>e.upperNs)),
+    kept=new Set(names.filter(n=>n===baseline||!estimates.has(n)||estimates.get(n).lowerNs*margin<=bestUpper));
+  // Even a predicted incumbent advantage is tested against a challenger.
+  if(kept.size===1&&names.length>1){
+    const next=names.filter(n=>n!==baseline).sort((a,b)=>
+      (estimates.get(a)?.lowerNs??0)-(estimates.get(b)?.lowerNs??0)||a.localeCompare(b))[0];
+    kept.add(next);
+  }
+  const ordered=routes.map((r,i)=>({backend:r.backend,threads:r.threads,name:names[i]}));
+  return freeze({schema:"gs-code/native-tensor-forecast-trials-v1",objective:forecast.objective,minGainBps,baseline,
+    routes:ordered.filter(r=>kept.has(r.name)),deferred:ordered.filter(r=>!kept.has(r.name)),
+    estimates:[...estimates.values()]});
+}
+// Reuse the established rotated-pair ranker. A violated optimistic bound
+// or a slow/noisy local incumbent reopens the complete search. These
+// bounds are empirical, so an admitted frontier is still a cost choice,
+// not a transferable claim that every skipped route is slower.
+export function assessTensorForecastTrials(plan,trials){
+  const {objective,minGainBps,baseline,routes,deferred,estimates}=plan;
+  if(!Array.isArray(trials)||!Array.isArray(routes)||!Array.isArray(deferred))fail("invalid forecast trial receipts");
+  const byName=new Map(trials.map(t=>[t.name,t]));
+  if(byName.size!==trials.length||trials.length!==routes.length||routes.some(r=>!byName.has(r.name)))
+    return {status:"expand",reason:"incomplete-local-routes"};
+  const base=byName.get(baseline),ranking=rankTensorDispatchTrials(base.samples,trials.filter(t=>t.name!==baseline),{objective,minGainBps}),
+    selected=ranking.selected??baseline,metric=objective==="latency"?"wallNs":"cpuNs";
+  if(!deferred.length)return {status:"complete",selected,ranking};
+  const indexed=new Map(estimates.map(e=>[e.name,e]));
+  for(const t of trials){
+    const e=indexed.get(t.name);
+    if(e){
+      const median=t.samples.map(s=>s[metric]).sort((a,b)=>a-b)[Math.floor(t.samples.length/2)];
+      if(median<e.lowerNs)return {status:"expand",reason:"optimistic-bound-violated",selected,ranking};
+    }
+  }
+  const localUpper=Math.max(...byName.get(selected).samples.map(s=>s[metric])),
+    deferredLower=Math.min(...deferred.map(r=>indexed.get(r.name).lowerNs)),
+    qualified=localUpper<deferredLower*(1-minGainBps/10000);
+  return {status:qualified?"qualified":"expand",...(!qualified?{reason:"local-cost-overlaps-deferred-routes"}:{}),
+    selected,ranking,localUpperNs:localUpper,deferredLowerNs:deferredLower};
+}
+
+// Incremental search compares alternatives only with the baseline
+// measured in the same rotated cohort. Relative ratios can nominate a
+// winner across cohorts with different absolute costs; a final local
+// pair must still confirm the nomination. No earlier trial is replayed.
+export function rankTensorDispatchCohorts(cohorts,{baseline,objective="latency",minGainBps=500}={}){
+  if(typeof baseline!=="string"||!Array.isArray(cohorts)||!cohorts.length)fail("invalid forecast cohorts");
+  const seen=new Set(),reports=[],candidates=[];
+  for(const trials of cohorts){
+    if(!Array.isArray(trials)||trials.filter(t=>t.name===baseline).length!==1)fail("missing cohort baseline");
+    const alternatives=trials.filter(t=>t.name!==baseline);
+    for(const t of alternatives){
+      if(seen.has(t.name))fail("duplicate cohort alternative");
+      seen.add(t.name);
+    }
+    const ranking=rankTensorDispatchTrials(trials.find(t=>t.name===baseline).samples,alternatives,{objective,minGainBps});
+    reports.push(ranking);
+    for(const r of ranking.reports)if(r.accepted&&r.baseline>0)candidates.push({...r,ratio:r.cost/r.baseline});
+  }
+  candidates.sort((a,b)=>a.ratio-b.ratio||a.name.localeCompare(b.name));
+  return {selected:candidates[0]?.name??baseline,candidates,cohorts:reports};
 }
 
 // Online whole-step feedback. This is an economic selector over existing

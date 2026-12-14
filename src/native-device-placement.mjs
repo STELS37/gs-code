@@ -3,11 +3,17 @@
 // Distinct domains require an explicit whole-value transfer. This module
 // plans existing ordered operations; it never grants device capabilities.
 import {hashObject} from "./snapshot.mjs";
+import {fitNativePhysicalCost} from "./native-physical-cost.mjs";
 const fail=m=>{throw Error("GS device placement: "+m);};
 const size=n=>Number.isSafeInteger(n)&&n>=0;
 const cost=n=>Number.isFinite(n)&&n>=0;
 const name=s=>typeof s==="string"&&s.length>0;
-const transferCost=(link,bytes)=>link.extents?.get(bytes)??(link.latencyNs+link.nsPerByte*bytes);
+function transferCost(link,bytes){
+  if(link.extents.has(bytes))return link.extents.get(bytes);
+  if(!link.estimated.has(bytes))link.estimated.set(bytes,
+    link.costModel?.estimate({shape:[bytes],work:0,bytes})?.upperNs??(link.latencyNs+link.nsPerByte*bytes));
+  return link.estimated.get(bytes);
+}
 const key=(...xs)=>JSON.stringify(xs);
 const add=(a,b)=>{const n=a+b;if(!Number.isSafeInteger(n))fail("byte extent overflow");return n;};
 function normalize(input){
@@ -34,7 +40,9 @@ function normalize(input){
         extents.set(e.bytes,e.ns);
       }
     }
-    links.set(key(l.from,l.to),{...l,extents});
+    const costModel=extents.size>=6&&[...extents.values()].every(ns=>ns>0)?
+      fitNativePhysicalCost([...extents].map(([bytes,ns])=>({shape:[bytes],work:0,bytes,ns}))):undefined;
+    links.set(key(l.from,l.to),{...l,extents,costModel,estimated:new Map()});
   }
   const define=(id,bytes)=>{if(!name(id)||values.has(id)||!size(bytes)||bytes===0)fail("invalid value");values.set(id,bytes);};
   for(const v of input.inputs){define(v.id,v.bytes);if(!domains.has(v.domain))fail("invalid input domain");last.set(v.id,-1);}
