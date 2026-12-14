@@ -146,6 +146,13 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
       }
     }
     if(metadata["split.tensors.count"]!==undefined&&metadata["split.tensors.count"]!==lookup.size)fail("split tensor count mismatch");
+    function assertUnchanged(){
+      if(closed)fail("model is closed");
+      for(const s of shards){
+        const now=fstatSync(s.fd);
+        if(now.size!==s.stat.size||now.mtimeMs!==s.stat.mtimeMs||now.ctimeMs!==s.stat.ctimeMs)fail("model file changed");
+      }
+    }
     function tensor(name){
       if(closed)fail("model is closed");
       const t=lookup.get(name);if(!t)fail("unknown tensor "+name);
@@ -185,6 +192,49 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
         fileBytes:shards.reduce((sum,s)=>sum+s.stat.size,0),tensorCount:descriptors.length,formats,
         supportedTensorCount:descriptors.filter(t=>t.bytes!==null).length,
         metadata:Object.fromEntries(Object.entries(metadata).filter(([k])=>!k.startsWith("tokenizer.")))};},
-      matrix,row,close(){if(!closed){closed=true;for(const s of shards)closeSync(s.fd);}}});
+      matrix,row,assertUnchanged,close(){if(!closed){closed=true;for(const s of shards)closeSync(s.fd);}}});
   }catch(e){for(const s of shards)closeSync(s.fd);throw e;}
+}
+
+// Read-through placement of immutable source matrices. Byte accounting
+// covers compact payloads retained by this cache, not OS page cache.
+export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024}={}){
+  if(!Number.isSafeInteger(capacityBytes)||capacityBytes<0)fail("invalid compact cache capacity");
+  const descriptors=new Map(source.tensors.map(t=>[t.name,t])),entries=new Map(),contents=new Map();
+  let residentBytes=0,peakResidentBytes=0,hits=0,misses=0,evictions=0,bypasses=0,readBytes=0,sharedBytes=0;
+  function remove(key,evict){
+    const item=entries.get(key);
+    entries.delete(key);
+    if(--item.refs===0){contents.delete(item.weight.identity);residentBytes-=item.weight.storageBytes;}
+    if(evict)evictions++;
+  }
+  function get(name,{slice=[]}={}){
+    source.assertUnchanged();
+    const desc=descriptors.get(name);
+    if(!desc||desc.bytes===null)fail("unknown or unsupported matrix "+name);
+    const outer=desc.dimensions.slice(2);
+    if(!Array.isArray(slice)||slice.length!==outer.length||slice.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>=outer[i]))fail("invalid matrix slice");
+    const key=JSON.stringify([name,slice]);
+    if(entries.has(key)){
+      const item=entries.get(key);entries.delete(key);entries.set(key,item);hits++;return item.weight;
+    }
+    misses++;
+    const bytes=desc.bytes/outer.reduce((a,b)=>a*b,1);
+    // Do not evict useful residents for an oversized, one-shot matrix.
+    if(bytes<=capacityBytes)while(residentBytes+bytes>capacityBytes&&entries.size)remove(entries.keys().next().value,true);
+    const weight=source.matrix(name,{slice});
+    readBytes+=weight.storageBytes;
+    if(weight.storageBytes!==bytes)fail("unexpected compact storage size");
+    if(weight.storageBytes>capacityBytes){bypasses++;return weight;}
+    let item=contents.get(weight.identity);
+    if(item)sharedBytes+=weight.storageBytes;
+    else{
+      item={weight,refs:0};contents.set(weight.identity,item);
+      residentBytes+=weight.storageBytes;peakResidentBytes=Math.max(peakResidentBytes,residentBytes);
+    }
+    item.refs++;entries.set(key,item);return item.weight;
+  }
+  function describe(){return {capacityBytes,residentBytes,peakResidentBytes,entries:entries.size,uniqueMatrices:contents.size,hits,misses,evictions,bypasses,
+    readBytes,contentDeduplicatedBytes:sharedBytes,accounting:"Compact payloads retained by this cache; excludes live caller handles, temporary reads and OS page cache."};}
+  return Object.freeze({get,describe,clear(){for(const key of entries.keys())remove(key,false);return describe();}});
 }

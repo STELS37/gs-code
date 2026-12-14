@@ -34,7 +34,7 @@ function broadcast(a,b){
   return shapeOf(result);
 }
 const binary=Object.freeze({add:(a,b)=>f(a+b),sub:(a,b)=>f(a-b),mul:(a,b)=>f(a*b),div:(a,b)=>f(a/b)});
-const unary=Object.freeze({relu:a=>Math.max(a,0),silu:a=>f(a/f(1+f(Math.exp(-a))))});
+const unary=Object.freeze({relu:a=>Math.max(a,0),silu:a=>f(a/f(1+f(Math.exp(-a)))),sigmoid:a=>f(1/f(1+f(Math.exp(-a))))});
 function operation(op,args){
   const shapes=args.map(n=>n.shape);
   const arity=n=>{if(args.length!==n)fail(op+" expects "+n+" arguments");};

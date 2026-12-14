@@ -5,7 +5,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {openNativeGGUF} from "../src/native-tensor-gguf.mjs";
+import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-gguf.mjs";
+import {openNativeGGUFMoE} from "../src/native-tensor-moe-gguf.mjs";
 import {createNativeTensorGGMLWeights,decodeNativeTensorWeights,exportNativeTensorWeights,importNativeTensorWeights,encodeTensorFP16,encodeTensorBF16,readNativeTensorGGMLColumn} from "../src/native-tensor-packed.mjs";
 import {compileNativeTensor,runNativeTensor} from "../src/native-tensor.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
@@ -169,4 +170,69 @@ test("GGUF Qwen3 adapter shares the token runtime, Q/K norm and tied compact voc
   assert.deepEqual(call("native-gguf-project",path,req).outputs.y.data,embedding.filter((_,i)=>i%h===0));
   const branch=a.fork();assert.equal(describeNativeLanguageModelSessions([a,branch]).sharedParameterSavingsBytes,model.parameterBytes);
   assert.deepEqual([...a.step([4],{backend:"js"}).data],[...b.step([4],{backend:"js"}).data]);assert.equal(branch.describe().length,3);
+});
+
+test("GGUF matrix cache owns a bounded content-addressed working set",t=>{
+  const p=dir(t),path=join(p,"cache.gguf"),a=f32Buffer([1,2,3,4]),b=f32Buffer([5,6,7,8]);
+  writeFileSync(path,fixture({"general.architecture":[8,"test"]},[
+    {name:"a",shape:[2,2],type:0,data:a},{name:"alias",shape:[2,2],type:0,data:a},{name:"b",shape:[2,2],type:0,data:b}
+  ]));
+  const source=openNativeGGUF(path);
+  try{
+    const cache=createNativeGGUFMatrixCache(source,{capacityBytes:32}),first=cache.get("a");
+    assert.equal(cache.get("alias"),first);
+    assert.equal(cache.get("a"),first);
+    assert.equal(cache.describe().residentBytes,16);
+    assert.equal(cache.describe().contentDeduplicatedBytes,16);
+    cache.get("b");assert.equal(cache.describe().residentBytes,32);
+    assert.equal(cache.describe().readBytes,48);
+    const tight=createNativeGGUFMatrixCache(source,{capacityBytes:16});
+    tight.get("a");tight.get("b");assert.equal(tight.describe().evictions,1);
+    assert.equal(tight.describe().residentBytes,16);
+    const bypass=createNativeGGUFMatrixCache(source,{capacityBytes:0});
+    bypass.get("a");bypass.get("a");assert.equal(bypass.describe().bypasses,2);assert.equal(bypass.describe().readBytes,32);
+    cache.clear();assert.equal(cache.describe().residentBytes,0);
+    cache.get("a");
+    writeFileSync(path,Buffer.alloc(64));
+    assert.throws(()=>cache.get("a"),/model file changed/);
+  }finally{source.close();}
+});
+test("Qwen4 sparse GGUF adapter validates all layer bindings, loads selected slices and reuses residents",t=>{
+  const p=dir(t),path=join(p,"moe.gguf"),h=4,d=3,E=4,K=2,s=2,L=2;
+  const meta={"general.architecture":[8,"qwen4exp"],"qwen4exp.embedding_length":[4,h],"qwen4exp.expert_feed_forward_length":[4,d],
+    "qwen4exp.expert_count":[4,E],"qwen4exp.expert_used_count":[4,K],"qwen4exp.expert_shared_feed_forward_length":[4,s],"qwen4exp.block_count":[4,L]};
+  let seed=0xd14c;
+  const values=n=>Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return f((seed/2**32-.5)*2);});
+  const tensors=[];
+  for(let l=0;l<L;l++)for(const [key,shape] of Object.entries({ffn_gate_inp:[h,E],ffn_gate_exps:[h,d,E],ffn_up_exps:[h,d,E],ffn_down_exps:[d,h,E],
+    ffn_gate_shexp:[h,s],ffn_up_shexp:[h,s],ffn_down_shexp:[s,h],ffn_gate_inp_shexp:[h]})){
+    tensors.push({name:"blk."+l+"."+key+".weight",shape,type:0,data:f32Buffer(values(shape.reduce((a,b)=>a*b,1)))});
+  }
+  writeFileSync(path,fixture(meta,tensors));
+  const model=openNativeGGUFMoE(path,{capacityBytes:16384}),cold=openNativeGGUFMoE(path,{capacityBytes:0}),tiny=openNativeGGUFMoE(path,{capacityBytes:64});
+  try{
+    assert.equal(model.describe().layerCount,L);
+    assert.equal(model.describe().cache.readBytes,0);
+    const x=values(h),a=model.run(0,x,{backend:"js"}),b=model.run(0,x,{backend:"js"});
+    assert.equal(a.metrics.distinctExperts,K);assert.equal(a.metrics.placement.misses,3*K+5);
+    assert.equal(a.metrics.placement.readBytes,a.metrics.selectedParameterBytes);
+    assert.equal(b.metrics.placement.readBytes,0);
+    assert.equal(b.metrics.placement.hits,3*K+5);
+    assert.deepEqual(a.data,b.data);
+    assert.deepEqual(a.data,cold.run(0,x,{backend:"js"}).data);
+    assert.deepEqual(a.data,tiny.run(0,x,{backend:"js"}).data);
+    assert.ok(tiny.describe().cache.residentBytes<=64);
+    assert.equal(a.metrics.peakPendingExpertOutputBytes,h*4);
+    assert.equal(a.metrics.materializedInputs,0);
+    assert.equal(a.metrics.parameterCopyBytes,0);
+    assert.throws(()=>model.run(L,x),/invalid sparse layer/);
+    model.run(1,x,{backend:"js"});
+    const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url)),req=join(p,"moe-request.json");
+    writeFileSync(req,JSON.stringify({layer:0,input:x,backend:"js",repeat:2}));
+    const report=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-moe",path,req],{encoding:"utf8"}));
+    assert.deepEqual(report.data,[...a.data]);assert.equal(report.runs[1].metrics.placement.readBytes,0);
+  }finally{model.close();cold.close();tiny.close();}
+  assert.throws(()=>model.run(0,values(h)),/source is closed/);
+  writeFileSync(path,fixture(meta,tensors.slice(0,-1)));
+  assert.throws(()=>openNativeGGUFMoE(path),/missing or incompatible sparse parameter/);
 });
