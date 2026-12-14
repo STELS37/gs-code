@@ -3,7 +3,7 @@
 // boundary. A shared inode replaces the physical representation, not history.
 import {openSync,closeSync,readSync,readFileSync,writeFileSync,writeSync,fsyncSync,
   fstatSync,statSync,renameSync,linkSync,unlinkSync,readdirSync} from "node:fs";
-import {randomUUID} from "node:crypto";
+import {randomUUID,createHash} from "node:crypto";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import path from "node:path";
 
@@ -76,6 +76,35 @@ export function nativeJournalStorage(commits,throughRevision=Number.MAX_SAFE_INT
   const anchors=names.filter(n=>/^\.pack-\d{16}\.bin$/.test(n)&&Number(n.slice(6,-4))<=throughRevision);
   const physical=storageOf([...records,...anchors].map(n=>path.join(commits,n)));
   return {...physical,entries:records.length,packAnchors:anchors.length};
+}
+// Fingerprint the exact physical prefix, including each logical slot's
+// representation. Hash a shared packed inode once and never inflate it.
+// An open descriptor couples the inode identity to the bytes being read;
+// concurrent physical replacement can only invalidate the optional cache.
+export function nativeJournalPrefixDigest(directory,revision){
+  if(!Number.isSafeInteger(revision)||revision<0)throw new Error("Invalid native journal digest revision");
+  const digest=createHash("sha256"),seen=new Map(),buffer=Buffer.allocUnsafe(64*1024);
+  let bytes=0;
+  for(let n=0;n<=revision;n++){
+    const fd=openSync(path.join(directory,fileName(n)),"r");
+    try{
+      const s=fstatSync(fd,{bigint:true}),key=inode(s)+":"+s.size+":"+s.mtimeNs+":"+s.birthtimeNs;
+      if(!s.isFile())throw new Error("Invalid native journal digest slot");
+      let value=seen.get(key);
+      if(value===undefined){
+        const h=createHash("sha256");let length=0;
+        for(let size=readSync(fd,buffer,0,buffer.length,null);size;size=readSync(fd,buffer,0,buffer.length,null)){
+          h.update(buffer.subarray(0,size));length+=size;
+        }
+        const after=fstatSync(fd,{bigint:true});
+        if(BigInt(length)!==s.size||after.size!==s.size||after.mtimeNs!==s.mtimeNs)
+          throw new Error("Native journal representation changed during digest");
+        value=h.digest("hex");seen.set(key,value);bytes+=length;
+      }
+      digest.update(String(n)+":"+value+"\n");
+    }finally{closeSync(fd);}
+  }
+  return {digest:digest.digest("hex"),physicalFiles:seen.size,bytes};
 }
 function replaceLink(anchor,file,directory){
   const temporary=path.join(directory,".stage-pack-link-"+randomUUID());

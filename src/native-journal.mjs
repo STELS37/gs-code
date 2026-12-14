@@ -6,7 +6,7 @@ import {mkdirSync,openSync,closeSync,fsyncSync,writeFileSync,linkSync,unlinkSync
 import {randomUUID} from "node:crypto";
 import path from "node:path";
 import {canonical,hashObject} from "./snapshot.mjs";
-import {readNativeJournalBytes,nativeJournalPackSize,nativeJournalStorage,compactNativeJournalRange} from "./native-journal-pack.mjs";
+import {readNativeJournalBytes,nativeJournalPackSize,nativeJournalStorage,compactNativeJournalRange,nativeJournalPrefixDigest} from "./native-journal-pack.mjs";
 
 const schema="gs-code/native-journal-v1",checkpointSchema="gs-code/native-checkpoint-v1";
 const missing=e=>e?.code==="ENOENT";
@@ -226,6 +226,16 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     return {revision:head.revision,headHash:head.recordHash,created,retired:removed};
   }
   return Object.freeze({genesis,takeGenesisPayload,cursor,read,next,append,latestCheckpoint,checkpoint,
+    openedRevision:expected-1,prefixDigest:revision=>nativeJournalPrefixDigest(commits,revision),
+    checkpointStorage(){
+      const files=readdirSync(checkpoints).filter(n=>/^\d{16}\.json$/.test(n));
+      let storedBytes=0,allocatedBytes=0,count=0;
+      for(const name of files){
+        let s;try{s=statSync(path.join(checkpoints,name));}catch(error){if(missing(error))continue;throw error;}
+        storedBytes+=s.size;allocatedBytes+=s.blocks*512;count++;
+      }
+      return {files:count,storedBytes,allocatedBytes};
+    },
     storage:(revision=Number.MAX_SAFE_INTEGER)=>({...nativeJournalStorage(commits,revision),
       ...(compactionError?{compactionError}:{})}),
     compact:head=>{

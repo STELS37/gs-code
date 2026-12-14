@@ -290,7 +290,8 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       refresh();
       if(!journal)throw new Error("Native store not initialized");
       const revision=head.revision;
-      return {revision,program:journal.storage(revision),agentMemory:agentMemory().storage()};
+      return {revision,program:journal.storage(revision),agentMemory:agentMemory().storage(),
+        agentFragments:agentMemory().fragmentStats()};
     },
     compact(){
       refresh();
