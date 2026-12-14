@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
-import {openEvolutionStore,contributionFields,trialFields} from "./evolution.mjs";
+import {openEvolutionStore,contributionFields,trialFields,intentFields,intentContextFields} from "./evolution.mjs";
 import {relatedFields,compareFields} from "./evolution-analysis.mjs";
 import {researchFields} from "./evolution-friction.mjs";
 import {agendaFields,advanceFields} from "./evolution-agenda.mjs";
@@ -17,7 +17,7 @@ const id=z.string().regex(/^[a-f0-9]{64}$/),text=z.string().min(1),object=z.loos
 const area=z.enum(["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"]);
 export function registerEvolutionTools(register,store){
   register("gs_evolution_find","Search compact summaries of existing research and evidence. Filter by linked proposal/experiment, area, kind or text.",{
-    kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction","timing"]).optional(),
+    kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction","timing","intent"]).optional(),
     area:area.optional(),proposal:id.optional(),experiment:id.optional(),query:z.string().optional(),
     offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()},store.find);
   register("gs_evolution_sync","Reconcile published research records from a selected catalog directory or compatible HTTP(S) peer. Transfer deltas on warm pulls and use a verified bulk scan for a near-empty store. Optionally maintain a shareable mirror of the selected catalog.",syncFields,store.sync,true);
@@ -26,6 +26,8 @@ export function registerEvolutionTools(register,store){
   register("gs_evolution_research","Inspect automatically observed local engineering signals and canonical research hypotheses, ranked by distinct cases. Signals are not proofs.",researchFields,store.research);
   register("gs_evolution_related","Find exact typed tasks, shared baselines and matching return-computation families. Supply an experiment or native baseline with optional goals. Computation matches are search evidence, not proof transfer.",relatedFields,store.related);
   register("gs_evolution_compare","Compare alternatives for one exact typed task by explicit objectives. Use native metrics or reported observations from an exact measurement context. Return conservative Pareto dominance and missing/conflicting evidence.",compareFields,store.compare);
+  register("gs_evolution_intent","Record a goal or engineering decision against actual canonical GS program semantics. Link evidence, prior decisions and optional executable mathematical goals without asserting a proof.",intentFields,store.recordIntent,true);
+  register("gs_evolution_context","Select attributed goals and decisions for a component. Exact current program hash separates current applicability from historical rationale.",intentContextFields,store.intentContext);
   register("gs_evolution_get","Read an exact immutable record.",{id},a=>store.get(a.id));
   register("gs_evolution_propose","Record a research hypothesis. The same normalized proposal is reused.",{
     area,problem:text,hypothesis:text,baseline:text.optional()},store.propose,true);
@@ -36,9 +38,9 @@ export function registerEvolutionTools(register,store){
   register("gs_evolution_observe","Record an attributed reported experiment, including comparison metrics and negative results. Does not run commands or certify measurements.",{
     proposal:id,experiment:id.optional(),contributor:text,outcome:z.enum(["positive","negative","inconclusive"]),
     context:text,reproduction:text.optional(),metrics:z.array(z.strictObject({name:text,unit:text,baseline:z.number(),candidate:z.number()})).optional(),notes:text.optional()},store.observe,true);
-  register("gs_evolution_export","Export a proposal and its transitive evidence graph as a portable bundle.",{proposal:id},a=>store.exportBundle(a.proposal));
+  register("gs_evolution_export","Export a proposal or intent and its transitive evidence graph as a portable bundle.",{proposal:id},a=>store.exportBundle(a.proposal));
   register("gs_evolution_import","Validate a portable bundle and independently reproduce native evidence before atomic import.",{bundle:object},a=>store.importBundle(a.bundle),true);
-  register("gs_evolution_trial","Reproduce a repair task with actual bounded search configurations and independently verify solved candidates. A repair signal can supply the original budget.",trialFields,store.trial,true);
+  register("gs_evolution_trial","Reproduce a repair task with actual bounded search configurations and independently verify solved candidates. A repair signal can supply the original budget; an intent can supply the original typed task.",trialFields,store.trial,true);
   register("gs_evolution_contribute","Record a reusable hypothesis or a complete native before/after experiment and independently verify it. Returns compact local receipt IDs.",contributionFields,store.contribute,true);
 }
 export function createEvolutionMcpServer(store){

@@ -11,13 +11,16 @@ export const selfhostSelectionFields=Object.freeze({
   module:z.string().min(1).optional(),functionName:z.string().min(1).optional(),
   detail:z.enum(["summary","signatures","contracts","implementation"]).optional(),
   offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional(),
-  verify:z.boolean().optional(),checkTargets:z.boolean().optional()
+  verify:z.boolean().optional(),checkTargets:z.boolean().optional(),
+  includeIntent:z.boolean().optional(),intentLimit:z.number().int().nonnegative().optional()
 });
 const selectionSchema=z.strictObject(selfhostSelectionFields);
 
-export async function describeSelfhost(input={}, {root=src,targets}={}){
+export const selfhostComponent=id=>"gs-code/selfhost/"+id;
+
+export async function describeSelfhost(input={}, {root=src,targets,intentContext}={}){
   const {module,functionName,detail=module||functionName?"contracts":"summary",offset=0,limit=32,verify=false,
-    checkTargets=!!module||verify}=selectionSchema.parse(input);
+    checkTargets=!!module||verify,includeIntent=false,intentLimit=8}=selectionSchema.parse(input);
   const {compileNative,nativeDependencies,nativeFunctionTotal}=await import("../native-language.mjs");
   const {bootstrapTargets,emitBootstrapTarget}=await import("./bootstrap-targets.mjs");
   targets??=bootstrapTargets;
@@ -60,6 +63,11 @@ export async function describeSelfhost(input={}, {root=src,targets}={}){
         dependencyEdges:program.functions.reduce((sum,fn)=>sum+nativeDependencies(fn).length,0),
         targets,verification:proof?{status:proof.status,semanticHash:proof.semanticHash,solver:proof.solver,scope:proof.scope,
           nativeChecked:proof.nativeChecked,externalChecked:proof.externalChecked}: {status:"not-requested"}};
+      if(includeIntent){
+        const component=selfhostComponent(id);
+        row.intent=intentContext?await intentContext({component,semanticHash:program.semanticHash,
+          ...(functionName===undefined?{}:{functionName}),limit:intentLimit}):{status:"unavailable",component};
+      }
       if(detail!=="summary"){
         row.functions=[];
         for(const fn of matching){

@@ -27,7 +27,7 @@ export function createGuidedMcpServer({name,version,mode,instructions}){
       const topic=args.topic??"start";
       if(topic==="selfhost"){
         const {topic:_,...selection}=args;
-        return describeSelfhost(selection);
+        return describeSelfhost(selection,{intentContext:registered.get("gs_evolution_context")});
       }
       if(Object.keys(args).some(key=>key!=="topic"))throw new Error("Self-host selection requires topic selfhost");
       let community;

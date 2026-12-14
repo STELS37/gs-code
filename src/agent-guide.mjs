@@ -81,7 +81,9 @@ const routes=[
 export const guideTopics=Object.freeze(["all","start","develop","contribute",...routes.map(r=>r.id),"selfhost"]);
 const selfDescription={tool:"gs_code_guide",request:{topic:"selfhost"},
   cli:["node","src/cli.mjs","guide","selfhost"],
-  select:{module:"affine",detail:"contracts",verify:true},
+  select:{module:"affine",detail:"contracts",verify:true,includeIntent:true},
+  intent:{query:"gs_evolution_context",record:"gs_evolution_intent",execute:"gs_evolution_trial",component:"gs-code/selfhost/<module>",
+    scope:"Goals and rationale anchored to canonical program identities; evidence and supersession remain distinct."},
   source:"Current compiled GS programs, source-owned target registry and optional native proof replay"};
 const nativeContribution={tool:"gs_native_contribute",purpose:"Turn a pending native preview into a locally recorded, independently verified research contribution by ID; no program copy through the model"};
 const portability={

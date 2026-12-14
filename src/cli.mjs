@@ -8,7 +8,12 @@ try {
     if(args.length>1)throw new Error("Expected optional self-host selection JSON or file");
     const {describeSelfhost}=await import("./selfhost/describe.mjs");
     const selection=args.length?JSON.parse(args[0].trimStart().startsWith("{")?args[0]:readFileSync(args[0],"utf8")):{};
-    console.log(JSON.stringify(await describeSelfhost(selection),null,2));process.exit(0);
+    let intentContext;
+    if(selection.includeIntent===true){
+      const {openConfiguredEvolution}=await import("./evolution-mcp.mjs");
+      intentContext=(await openConfiguredEvolution())?.intentContext;
+    }
+    console.log(JSON.stringify(await describeSelfhost(selection,{intentContext}),null,2));process.exit(0);
   }
   if(command==="guide"&&args.length===0){
     const {ecosystemGuide,guideTopics}=await import("./agent-guide.mjs");

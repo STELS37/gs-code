@@ -32,7 +32,7 @@ export const contributionProposal=z.union([id,proposal]);
 const programInput=z.union([text,z.looseObject({})]);
 export const contributionFields={proposal:contributionProposal,baseline:programInput.optional(),candidate:programInput.optional(),goals:z.array(json).optional()};
 export const trialSelectionFields={proposal:contributionProposal.optional(),signal:id.optional(),strategies:repairStrategies.optional()};
-export const trialFields={...trialSelectionFields,experiment:id.optional(),baseline:programInput.optional(),goals:z.array(json).min(1).optional()};
+export const trialFields={...trialSelectionFields,experiment:id.optional(),intent:id.optional(),baseline:programInput.optional(),goals:z.array(json).min(1).optional()};
 const metric=z.strictObject({name:text,unit:text,baseline:z.number().finite(),candidate:z.number().finite()});
 const observation=z.strictObject({proposal:id,experiment:id.optional(),contributor:text,
   outcome:z.enum(["positive","negative","inconclusive"]),context:text,reproduction:text.optional(),
@@ -47,7 +47,20 @@ const evidence=z.strictObject({experiment:id,evaluator:id,report:z.strictObject(
   goals:z.strictObject({status:text,goals:z.array(json)}).optional(),
   contracts:z.strictObject({status:text,functions:z.array(json)}),
   certificates:z.array(json),metrics:z.array(metric),scope:text})});
-const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:arithmeticTimingBody};
+// Intent is an attributed engineering choice, not a proof result. Its subject
+// is the actual canonical program record, not a mutable filename or revision.
+const componentName=text, intentCategory=z.enum(["goal","decision"]);
+const intentReference=z.strictObject({kind:z.enum(["proposal","observation","evidence"]),id});
+const intentDetails={component:componentName,functionName:text.optional(),category:intentCategory,
+  objective:text,rationale:text,provenance:text.optional(),contributor:text.optional(),alternatives:z.array(text).default([]),
+  evidence:z.array(intentReference).default([]),supersedes:z.array(id).default([])};
+const intentTask=z.strictObject({schema:z.literal("gs-code/native-task-definition-v1"),baseline:id,
+  goalsHash:id,goals:z.array(json).min(1)});
+const intent=z.strictObject({...intentDetails,program:id,task:intentTask.optional()});
+export const intentFields={...intentDetails,program:programInput,goals:z.array(json).min(1).optional()};
+export const intentContextFields={component:componentName,semanticHash:id.optional(),functionName:text.optional(),
+  includeHistory:z.boolean().optional(),offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()};
+const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:arithmeticTimingBody,intent};
 export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing";
 const kinds=Object.keys(schemas);
 const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
@@ -58,6 +71,12 @@ const fail=msg=>{throw new Error("GS evolution: "+msg);};
 const own=(o,k)=>Object.hasOwn(o,k);
 function make(kind,body){
   const value=schemas[kind].parse(body);
+  if(kind==="intent"){
+    value.alternatives=[...new Set(value.alternatives)].sort();
+    value.supersedes=[...new Set(value.supersedes)].sort();
+    value.evidence=[...new Map(value.evidence.map(r=>[r.kind+":"+r.id,r])).values()]
+      .sort((a,b)=>a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
+  }
   const base={schema:recordSchema,kind,body:value};
   return {...base,id:hashObject(base)};
 }
@@ -69,8 +88,32 @@ function validate(raw){
   if(!equal(record,normalized))fail("invalid record identity or noncanonical body "+record.id);
   return normalized;
 }
-const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3,friction:3,timing:3};
-const ordered=records=>[...records].sort((a,b)=>recordOrder[a.kind]-recordOrder[b.kind]||a.id.localeCompare(b.id));
+const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3,friction:3,timing:3,intent:4};
+function ordered(records){
+  const sorted=[...records].sort((a,b)=>recordOrder[a.kind]-recordOrder[b.kind]||a.id.localeCompare(b.id));
+  // A batch may contain both an intent and its successor in arbitrary ID
+  // order. Keep all other legacy ordering unchanged and visit predecessor
+  // references first. Iterative traversal avoids stack growth on long histories.
+  const pending=new Map(sorted.filter(r=>r.kind==="intent").map(r=>[r.id,r]));
+  if(!pending.size)return sorted;
+  const out=sorted.filter(r=>r.kind!=="intent"),done=new Set(),visiting=new Set();
+  for(const r of pending.values()){
+    if(done.has(r.id))continue;
+    const stack=[[r,false]];
+    while(stack.length){
+      const [item,exit]=stack.pop();
+      if(done.has(item.id))continue;
+      if(exit){visiting.delete(item.id);done.add(item.id);out.push(item);continue;}
+      if(visiting.has(item.id))fail("cyclic intent history");
+      visiting.add(item.id);stack.push([item,true]);
+      for(const key of [...item.body.supersedes].reverse()){
+        const previous=pending.get(key);
+        if(previous&&!done.has(key))stack.push([previous,false]);
+      }
+    }
+  }
+  return out;
+}
 function summary({id,kind,body}){
   if(kind==="program")return {id,kind,semanticHash:body.program.semanticHash};
   if(kind==="evidence")return {id,kind,experiment:body.experiment,evaluator:body.evaluator,
@@ -83,6 +126,7 @@ export function evolutionReferences(record){return references(record);}
 function references(record){
   const b=record.body;
   switch(record.kind){
+    case "intent":return [[b.program,"program"],...b.evidence.map(r=>[r.id,r.kind]),...b.supersedes.map(key=>[key,"intent"])];
     case "experiment":return [[b.baseline,"program"],[b.candidate,"program"]];
     case "link":return [[b.proposal,"proposal"],[b.experiment,"experiment"]];
     case "evidence":return [[b.experiment,"experiment"]];
@@ -188,6 +232,20 @@ async function derive(record,get){
 function validateReferences(record,get){
   for(const [key,kind] of references(record))if(get(key)?.kind!==kind)fail("missing "+kind+" "+key);
   if(record.kind==="program")assertProgram(record);
+  if(record.kind==="intent"){
+    const b=record.body,p=assertProgram(get(b.program));
+    if(b.functionName!==undefined&&!p.functions.some(f=>f.name===b.functionName))
+      fail("intent subject function is absent from its program");
+    if(b.task){
+      const task=compileNativeTask(p,b.task.goals);
+      if(!equal(b.task,task))fail("intent task does not match canonical subject and goals");
+    }
+    for(const key of b.supersedes){
+      const previous=get(key).body;
+      if(previous.component!==b.component||previous.category!==b.category||previous.functionName!==b.functionName)
+        fail("intent predecessor belongs to a different subject or category");
+    }
+  }
   if(record.kind==="friction"&&record.body.proposal!==make("proposal",researchDescription(record.body.code).proposal).id)
     fail("research signal does not match its canonical proposal");
   if(record.kind==="experiment"){
@@ -216,6 +274,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
   const experiments=[],byExperiment=new Map(),frictionCases=new Map(),timings=new Map();
+  const intentsByComponent=new Map(),intentSuccessors=new Map();
   const timingEconomy=createArithmeticEconomyIndex();
   let portableInventory,rewriteVersion=0,timingSnapshot;
   const coveredPeerRoots=new Map();
@@ -227,6 +286,14 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const s=summary(r);
       index.set(r.id,{sequence:entry.revision,position,summary:s});
       byKind.get(r.kind).add(r.id);
+      if(r.kind==="intent"){
+        if(!intentsByComponent.has(s.component))intentsByComponent.set(s.component,new Set());
+        intentsByComponent.get(s.component).add(r.id);
+        for(const predecessor of s.supersedes){
+          if(!intentSuccessors.has(predecessor))intentSuccessors.set(predecessor,new Set());
+          intentSuccessors.get(predecessor).add(r.id);
+        }
+      }
       if(portableEvolutionKind(r.kind))portableInventory?.add(r.id);
       if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;timingEconomy.add(r);}
       if(r.kind==="experiment"){
@@ -595,7 +662,16 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     return coordinator.exclusive("batch",["evolution-community-catalog",key,evaluatorIdentity()],()=>importBundle(bundle));
   }
   function exportBundle(proposalId){
-    required(proposalId,"proposal");
+    const root=required(proposalId);
+    if(root.kind==="intent"){
+      const selected=new Set(),todo=[root.id],batches=new Map();
+      while(todo.length){
+        const key=todo.pop();if(selected.has(key))continue;selected.add(key);
+        for(const [dep] of references(read(key,batches)))todo.push(dep);
+      }
+      return {schema:bundleSchema,records:ordered([...selected].map(key=>read(key,batches)))};
+    }
+    if(root.kind!=="proposal")fail("expected a proposal or intent record");
     const selected=new Set([proposalId]),experiments=new Set();
     for(const key of byKind.get("link")){
       const s=index.get(key).summary;
@@ -666,21 +742,58 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       inserted:saved.inserted+verified.inserted,reusedEvidence:verified.reused};
   }
   function observe(input){const record=make("observation",input);return {record,...append([record])};}
+  function recordIntent(input){
+    const {program:source,goals,...details}=z.strictObject(intentFields).parse(input);
+    const program=programRecord(source);
+    const task=goals===undefined?undefined:compileNativeTask(assertProgram(program),goals);
+    const record=make("intent",{...details,program:program.id,...(task?{task}:{})});
+    return {record,...append([program,record])};
+  }
+  function intentContext(input){
+    const {component,semanticHash,functionName,includeHistory=true,offset=0,limit=32}=
+      z.strictObject(intentContextFields).parse(input);
+    refresh();
+    const rows=[];
+    for(const key of intentsByComponent.get(component)??[]){
+      const s=index.get(key).summary;
+      if(functionName!==undefined&&s.functionName!==undefined&&s.functionName!==functionName)continue;
+      const programHash=index.get(s.program).summary.semanticHash;
+      const applicability=semanticHash===undefined?"unresolved":programHash===semanticHash?"exact":"historical";
+      const successors=[...(intentSuccessors.get(key)??[])].sort();
+      if(!includeHistory&&(applicability==="historical"||successors.length))continue;
+      rows.push({...s,semanticHash:programHash,applicability,history:successors.length?"superseded":"head",successors});
+    }
+    const rank=r=>Number(r.applicability==="historical")*2+Number(r.history==="superseded");
+    rows.sort((a,b)=>rank(a)-rank(b)||a.id.localeCompare(b.id));
+    const items=rows.slice(offset,offset+limit).map(r=>({...r,evidence:r.evidence.map(ref=>{
+      const s=index.get(ref.id).summary;
+      return {...ref,...(s.kind==="evidence"?{verdict:s.verdict,verification:s.evaluator===evaluatorIdentity()?"current-evaluator":"historical-report"}:
+        s.kind==="observation"?{outcome:s.outcome,verification:"reported-measurement"}:{verification:"hypothesis"})};
+    })}));
+    return {schema:"gs-code/intent-context-v1",component,...(semanticHash?{semanticHash}:{}),
+      total:rows.length,offset,remaining:Math.max(0,rows.length-offset-items.length),items,revision:head.revision,
+      scope:"Exact applicability matches canonical program identity, not correctness. Intent is attributed rationale; linked proof and measurement records retain their own evidence scope."};
+  }
   async function trial(input){
-    const {proposal,signal,experiment,baseline,goals,strategies}=z.strictObject(trialFields).parse(input);
+    const {proposal,signal,experiment,intent:intentId,baseline,goals,strategies}=z.strictObject(trialFields).parse(input);
     if((proposal===undefined)===(signal===undefined))fail("supply exactly one proposal or repair signal");
-    if((experiment===undefined)===(baseline===undefined)||experiment!==undefined&&goals!==undefined)
-      fail("supply an existing task experiment or a baseline with typed goals");
+    if([experiment,intentId,baseline].filter(x=>x!==undefined).length!==1||baseline===undefined&&goals!==undefined)
+      fail("supply an existing task experiment, executable intent, or a baseline with typed goals");
     let program,definition;
     if(experiment!==undefined){
       const record=required(experiment,"experiment");
       program=assertProgram(required(record.body.baseline,"program"));
       definition=record.body.goals;
+    }else if(intentId!==undefined){
+      const record=required(intentId,"intent");
+      program=assertProgram(required(record.body.program,"program"));
+      definition=record.body.task?.goals;
     }else{program=typedProgram(baseline);definition=goals;}
     if(!definition?.length)fail("repair trial requires a mathematical task");
     const task=compileNativeTask(program,definition),source=signal===undefined?undefined:required(signal,"friction");
-    return runRepairTrial({store:{contribute,observe},program,task,proposal:source?.body.proposal??proposal,
+    const result=await runRepairTrial({store:{contribute,observe},program,task,proposal:source?.body.proposal??proposal,
       signal:source,strategies,evaluator:evaluatorIdentity()});
+    return intentId===undefined?result:{...result,intent:intentId};
   }
   return Object.freeze({
     propose(input){const record=make("proposal",input);return {record,...append([record])};},
@@ -689,7 +802,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,tuneArithmetic,tuneArithmeticPortfolio,
+    contribute,trial,observe,recordIntent,intentContext,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,tuneArithmetic,tuneArithmeticPortfolio,
     resourceStats(){return {coordination:coordinator.stats(),...(resources===false?{}:{resources:resources.stats()})};},
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);

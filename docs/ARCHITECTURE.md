@@ -2142,12 +2142,11 @@ singular maps, clipping, independent direct-coordinate calculations,
 and 1,200 JavaScript/Python mixed cases, including 5,001-digit matrix
 inputs. Integration tests use a live affine application with a preview,
 translation, clipping and re-entry, reflection, animated local geometry
-under matrix changes, and responsive sizing. The 1,000-update ellipse
-experiment compared the same algorithm with fresh model construction
-versus resident local contour reuse: 857 visible, 143 hidden, identical
-logical commands, and median times of 0.0343725 ms and 0.027802 ms
-(1.24 times). Both cases use broad-phase culling; this measures
-construction and projection, not rasterization or whole-frame latency.
+under matrix changes, and responsive sizing. Affine design rationale and
+historical and current contour-reuse measurements are retained in the
+Evolution graph. The current component's semantic context and evidence
+references are available through the existing agent guide:
+`node src/cli.mjs guide selfhost '{"module":"affine","includeIntent":true}'`.
 
 ### Software rasterization
 

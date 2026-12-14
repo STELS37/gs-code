@@ -16,7 +16,15 @@
     "select": {
       "module": "affine",
       "detail": "contracts",
-      "verify": true
+      "verify": true,
+      "includeIntent": true
+    },
+    "intent": {
+      "query": "gs_evolution_context",
+      "record": "gs_evolution_intent",
+      "execute": "gs_evolution_trial",
+      "component": "gs-code/selfhost/<module>",
+      "scope": "Goals and rationale anchored to canonical program identities; evidence and supersession remain distinct."
     },
     "source": "Current compiled GS programs, source-owned target registry and optional native proof replay"
   },
@@ -773,5 +781,5 @@
       ]
     ]
   },
-  "identity": "76ff3c8983dee3515accdf20d647ed5668c6840365dd08da91a99c91523aa2d8"
+  "identity": "d85b3e4068d381bfa443eaa71ec5e102f4674da6f56ad95d62f46c3ba31cc5a7"
 }
