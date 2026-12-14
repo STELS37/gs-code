@@ -40,7 +40,11 @@ store by default. The installed community catalog is loaded on research
 demand; `--evolution-store <directory>` or `GS_CODE_EVOLUTION_STORE` selects
 another location, and `--catalog <directory>` selects a catalog for an explicit
 store. Native sessions automatically record compact research signals from actual
-proof and repair work. Read `gs_native_research` or `gs_evolution_research`
+proof and repair work. Successful native publications also learn independently
+established universal return transformations in the same local store, without
+duplicating the source programs. Inspect them with `gs_evolution_find` and
+`kind:"learned"`; repair uses applicable local identities automatically.
+Read `gs_native_research` or `gs_evolution_research`
 to identify recurring opportunities and suggested metrics.
 
 Make relevant community research a natural part of engineering work. The live

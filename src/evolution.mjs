@@ -11,6 +11,7 @@ import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeC
 import {compileNativeModule,nativeArithmeticTuningTarget,nativeArithmeticTuningTargets} from "./native-codegen.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
+import {acceptedTransitionAlternatives} from "./evolution-parametric.mjs";
 import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
 import {arithmeticTimingBody,arithmeticTimingContext,prepareArithmeticTiming,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
 import {machineTimingBody,machineTimingContextFor,benchmarkMachine,applyMachineTimingFeedback} from "./native-machine-feedback.mjs";
@@ -62,11 +63,13 @@ const intent=z.strictObject({...intentDetails,program:id,task:intentTask.optiona
 export const intentFields={...intentDetails,program:programInput,goals:z.array(json).min(1).optional()};
 export const intentContextFields={component:componentName,semanticHash:id.optional(),program:programInput.optional(),functionName:text.optional(),
   includeHistory:z.boolean().optional(),includeInactive:z.boolean().optional(),offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()};
-const reviewable=z.enum(["intent","proposal","experiment","observation","evidence"]);
+const learnedRecipe=z.strictObject({schema:z.literal("gs-code/evolution-parametric-transition-v1"),
+  identity:id,signature:id,pattern:json,template:json,parameters:z.number().int().nonnegative(),root:text});
+const reviewable=z.enum(["intent","proposal","experiment","observation","evidence","learned"]);
 export const knowledgeReviewFields={target:id,state:z.enum(["active","questioned","discarded"]),reason:text,contributor:text.optional()};
 const review=z.strictObject({...knowledgeReviewFields,targetKind:reviewable,previous:id.optional()});
-const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:z.union([arithmeticTimingBody,machineTimingBody]),intent,review};
-export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kind!=="review";
+const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:z.union([arithmeticTimingBody,machineTimingBody]),intent,review,learned:learnedRecipe};
+export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kind!=="review"&&kind!=="learned";
 const kinds=Object.keys(schemas);
 const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
 const bundleShape=z.strictObject({schema:z.literal(bundleSchema),records:z.array(envelope)});
@@ -93,7 +96,7 @@ function validate(raw){
   if(!equal(record,normalized))fail("invalid record identity or noncanonical body "+record.id);
   return normalized;
 }
-const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3,friction:3,timing:3,intent:4,review:5};
+const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3,friction:3,timing:3,learned:3,intent:4,review:5};
 function ordered(records){
   const sorted=[...records].sort((a,b)=>recordOrder[a.kind]-recordOrder[b.kind]||a.id.localeCompare(b.id));
   // A batch may contain both an intent and its successor in arbitrary ID
@@ -121,6 +124,7 @@ function ordered(records){
 }
 function summary({id,kind,body}){
   if(kind==="program")return {id,kind,semanticHash:body.program.semanticHash};
+  if(kind==="learned")return {id,kind,identity:body.identity,signature:body.signature,root:body.root,parameters:body.parameters};
   if(kind==="evidence")return {id,kind,experiment:body.experiment,evaluator:body.evaluator,
     verdict:body.report.verdict};
   if(kind==="observation")return {id,kind,proposal:body.proposal,experiment:body.experiment,
@@ -285,7 +289,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   const coordinator=createNativeWorkCoordinator(directory,coordination);
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
-  const experiments=[],byExperiment=new Map(),frictionCases=new Map(),timings=new Map();
+  const experiments=[],learned=[],byExperiment=new Map(),frictionCases=new Map(),timings=new Map();
   const intentsByComponent=new Map(),intentSuccessors=new Map(),reviews=new Map();
   const disposition=key=>reviews.get(key)?.state??"active";
   const active=key=>disposition(key)==="active";
@@ -322,6 +326,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       }
       if(portableEvolutionKind(r.kind))portableInventory?.add(r.id);
       if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;if(!r.body.schema)timingEconomy.add(r);}
+      if(r.kind==="learned")learned.push(r.id);
       if(r.kind==="experiment"){
         experiments.push(r.id);
         if(!s.goals?.length)rewriteVersion++;
@@ -434,11 +439,47 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const record=programRecord(source),program=assertProgram(record);
       return {baseline:record.id,program,goals:normalizedGoals(program,goals)};
     }});
-  const repairLookup=createEvolutionRepairLookup({experiments,summary:key=>index.get(key)?.summary,read,
+  const repairLookup=createEvolutionRepairLookup({experiments,learned,learnedActive:active,summary:key=>index.get(key)?.summary,read,
     readProgram:assertProgram,evidenceFor,evaluatorIdentity});
   // Local semantic lookup only. Neither private task content nor the
   // ordinary repair path causes network synchronization or publication.
   function repairCandidates(input){refresh();return repairLookup.lookup(input);}
+  // Called after a native publication. The abstract identity is checked
+  // independently; no program record, task record or experiment replay is
+  // required. Repeated completion of the same rule has one durable ID.
+  async function learnAccepted({origins,candidate}){
+    refresh();
+    const after=typedProgram(candidate),selected=new Set(),rejected=new Set();
+    let checks=0,inserted=0;
+    for(const origin of origins){
+      const before=typedProgram(origin.baseline),task=compileNativeTask(before,origin.goals);
+      for(const alternatives of acceptedTransitionAlternatives(before,after,task.goals)){
+        for(const body of alternatives){
+          const record=make("learned",body),key=record.id;
+          if(selected.has(key))break;
+          if(rejected.has(key))continue;
+          // Fast path for an already published identity. Only a missing
+          // identity claims work; unrelated rules can proceed concurrently.
+          if(!index.has(key)){
+            const established=await coordinator.exclusive("batch",["evolution-learned",key],async()=>{
+              refresh();
+              if(index.has(key))return true;
+              checks++;
+              if(!repairLookup.certifyTransition(body))return false;
+              inserted+=append([record]).inserted;
+              return true;
+            });
+            if(!established){rejected.add(key);continue;}
+          }
+          selected.add(key);break;
+        }
+      }
+    }
+    if(!selected.size)return {status:"no-recipe",checks};
+    return {status:inserted?"recorded":"reused",records:[...selected].sort(),checks,
+      inserted,reused:selected.size-inserted,revision:head.revision,
+      inactive:[...selected].filter(id=>!active(id)).sort()};
+  }
   const rewriteLookup=createEvolutionRewriteLookup({experiments,summary:key=>index.get(key)?.summary,read,
     readProgram:assertProgram,evidenceFor,evaluatorIdentity});
   function optimizationRules(){refresh();return rewriteLookup.snapshot(rewriteVersion);}
@@ -942,7 +983,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
+    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,agenda,advance,seedCatalog,sync,repairCandidates,learnAccepted,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
     resourceStats(){return {coordination:coordinator.stats(),...(resources===false?{}:{resources:resources.stats()})};},
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);

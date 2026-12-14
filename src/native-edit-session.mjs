@@ -301,6 +301,21 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     return memory.putHandoff({revision,baseline:head.semanticHash,candidate:candidate.semanticHash,
       taskId:task?.taskId,operations:nativeEditDelta(head,candidate),intendedChanges:normalizeIntent(intendedChanges)});
   }
+  // Learning is a consequence of successful publication, never part of
+  // speculative proof or the program journal's atomic commit decision.
+  // Research failure cannot undo an already committed program revision.
+  async function learnPublished(origins,candidate,programReport,behavior){
+    if(typeof research?.learnAccepted!=="function"||
+      programReport.functions.some(f=>!["proven","unchecked"].includes(f.status))||
+      behavior?.functions.some(f=>!f.intended&&f.status!=="preserved"))return {};
+    const established=origins.filter(origin=>origin.goals&&origin.report?.status==="proven")
+      .map(({baseline,goals})=>({baseline,goals}));
+    if(!established.length)return {};
+    try{
+      const learned=await research.learnAccepted({origins:established,candidate});
+      return learned.status==="no-recipe"?{}:{learnedKnowledge:learned};
+    }catch{return {learnedKnowledge:{status:"unavailable"}};}
+  }
   function acceptanceReceipt(selected,goalsReport,programReport,behavior){
     if(!memory||!selected.goals&&!selected.handoffId)return undefined;
     const result={programStatus:programReport.status,behaviorStatus:behavior.status,
@@ -783,6 +798,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         knowledge??={considered:0};knowledge.considered++;
         const attempt={kind:"research-reuse",match:origin.match,
           ...(origin.experiment?{experiment:origin.experiment}:{sources:origin.sources?.map(s=>s.experiment)}),
+          ...(origin.learnedSources?{learnedSources:origin.learnedSources.map(s=>s.record)}:{}),
           sites:operations.map(op=>copy(op.target))};
         attempts.push(attempt);
         let candidate;
@@ -1245,7 +1261,9 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       try{saved=store.commit(latest.revision,candidate,lifecycleReceipt(lifecycle,receipt));}
       catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
       head=candidate;report=assessment.checked;revision=saved.revision;pending.clear();tasks.clear();
-      return {status:"composed",...finalResult,revision,storage:saved,integrated:pendingProposals.map(p=>p.record.id)};
+      const learning=await learnPublished(pendingProposals.filter(p=>p.task).map(p=>({baseline:p.goalBaseline,
+        goals:p.task.goals,report:assessment.reports.get(p.task.taskId)})),head,report,assessment.behavior);
+      return {status:"composed",...finalResult,revision,storage:saved,integrated:pendingProposals.map(p=>p.record.id),...learning};
     }
     return {status:"retry",compositionId:identity,handoffIds:members,currentRevision:store.stats().headRevision};
   }
@@ -1303,7 +1321,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       try{saved=store.commit(latest.revision,combined.program,lifecycleReceipt(lifecycle,receipt));}
       catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
       head=combined.program;report=checked;revision=saved.revision;pending.clear();tasks.clear();
-      return {status:"merged",...evidence,revision,semanticHash:head.semanticHash,storage:saved,...(receipt?.taskId?{taskId:receipt.taskId}:{})};
+      const learning=await learnPublished([{baseline:selected.goalBaseline??base,goals:selected.goals,report:goalsReport}],head,checked,behavior);
+      return {status:"merged",...evidence,revision,semanticHash:head.semanticHash,storage:saved,...(receipt?.taskId?{taskId:receipt.taskId}:{}),...learning};
     }
     return {status:"retry",baseRevision,currentRevision:store.stats().headRevision,...(selected.handoffId?{handoffId:selected.handoffId}:{})};
   }
@@ -1416,13 +1435,15 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       const lifecycle=await verifyLifecycle(revision,selected.program,selected.report,goalChanges);
       if(!lifecycle.ok)return {status:"unproven-active-goals",revision,id,...lifecycleEvidence(lifecycle)};
       // Publish first: a concurrent writer must not change the local head on failure.
-      const receipt=acceptanceReceipt(selected,selected.goalsReport,selected.report,selected.behavior);
+      const receipt=acceptanceReceipt(selected,selected.goalsReport,selected.report,selected.behavior),
+        baseline=selected.goalBaseline??head;
       const saved=store?.commit(revision,selected.program,lifecycleReceipt(lifecycle,receipt));
       head=selected.program;report=selected.report;pending.clear();tasks.clear();revision=saved?.revision??revision+1;
+      const learning=await learnPublished([{baseline,goals:selected.goals,report:selected.goalsReport}],head,report,selected.behavior);
       const taskId=receipt?.taskId??selected.taskId;
       const proof=brief===true&&briefEvidence(report.status,selected.goalsReport,selected.behavior,selected.compatibility);
-      if(proof)return {revision,semanticHash:head.semanticHash,...proof,...lifecycleEvidence(lifecycle),...(taskId?{taskId}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),...(saved?{persistent:true}:{})};
-      return {...status(),...lifecycleEvidence(lifecycle),...(saved?{storage:saved}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),
+      if(proof)return {revision,semanticHash:head.semanticHash,...proof,...lifecycleEvidence(lifecycle),...(taskId?{taskId}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),...(saved?{persistent:true}:{}),...learning};
+      return {...status(),...lifecycleEvidence(lifecycle),...learning,...(saved?{storage:saved}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),
         ...(selected.compatibility?{contractCompatibility:copy(selected.compatibility)}:{}),
         ...(selected.behavior?{behaviorImpact:behaviorPage(selected.behavior)}:{}),
         ...(selected.goalsReport?{taskGoals:goalPage(selected.goalsReport)}:{}),...(taskId?{taskId}:{})};

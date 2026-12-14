@@ -11,7 +11,7 @@ import {generalizedGoalIndex,compileGeneralizedRecipe,instantiateGeneralizedReci
 import {transitionFamilies,relativeGoalTransitions,transitionSignature,transitionDepth,
   factorTransitions,isRingTransition,affineTransition,factorAffineTransitions} from "./evolution-chain.mjs";
 import {shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {compileParametricTransitions,instantiateParametricTransition,verifyParametricTransition} from "./evolution-parametric.mjs";
+import {compileParametricTransitions,instantiateParametricTransition,verifyParametricTransition,learnedTransitionBody} from "./evolution-parametric.mjs";
 
 const taskKey=goals=>evolutionTaskKey("repair-goal-conjunction",goals);
 function interfaceKey(program,fn){
@@ -77,14 +77,19 @@ function* rankedCombinations(rows){
   }
 }
 function composeFragments(fragments){
-  const operations=fragments.map(f=>f.operation),sources=new Map(),chains=[],parametric=[];
+  const operations=fragments.map(f=>f.operation),sources=new Map(),learnedSources=new Map(),chains=[],parametric=[];
   for(const f of fragments){
     const name=f.operation.target.function;
     const steps=f.chain??[{role:f.role,origin:f.origin}];
     if(f.chain)chains.push({function:name,transformation:f.role,length:steps.length,method:f.method});
     if(f.parametric)parametric.push({function:name,...f.parametric});
     for(const [step,entry] of steps.entries()){
-      const {experiment,evidence,proofEvaluator,current,sourceTask}=entry.origin;
+      const {experiment,evidence,proofEvaluator,current,sourceTask,learned}=entry.origin;
+      if(learned){
+        if(!learnedSources.has(learned))learnedSources.set(learned,{record:learned,roles:[]});
+        learnedSources.get(learned).roles.push({function:name,transformation:entry.role});
+        continue;
+      }
       if(!sources.has(experiment))sources.set(experiment,{experiment,evidence,proofEvaluator,current,sourceTask,roles:[]});
       sources.get(experiment).roles.push({function:name,transformation:entry.role,
         ...(f.chain?{step,relation:entry.relation}:{}),...(f.parametric?{parametric:f.parametric}:{})});
@@ -94,15 +99,24 @@ function composeFragments(fragments){
     transformation:hashObject(["gs-code/evolution-composition-v1",fragments.map(f=>f.role).sort()]),
     relativeBodies:fragments.filter(f=>f.relative).length,
     ...(chains.length?{chains}:{}),...(parametric.length?{parametric}:{}),
-    sources:[...sources.values()].sort((a,b)=>a.experiment.localeCompare(b.experiment))};
+    sources:[...sources.values()].sort((a,b)=>a.experiment.localeCompare(b.experiment)),
+    ...(learnedSources.size?{learnedSources:[...learnedSources.values()].sort((a,b)=>a.record.localeCompare(b.record))}:{})};
 }
 // Lazily index only experiments with typed goals. Retain sparse immutable
 // recipes rather than reparsing whole programs on each lookup. The cache is
 // bounded by serialized size and entry count, and never persisted.
 export function createEvolutionRepairLookup({experiments,summary,read,readProgram,evidenceFor,evaluatorIdentity,
-  cacheBytes=4*1024*1024,cacheEntries=256}){
+  learned=[],learnedActive=()=>true,cacheBytes=4*1024*1024,cacheEntries=256}){
   const byGoal=new Map(),byFamily=new Map(),byRole=new Map(),byTransition=new Map(),recipes=new Map();
+  const byLearned=new Map();let learnedPosition=0;
   let position=0,familyPosition=0,transitionPosition=0,residentBytes=0;
+  function synchronizeLearned(){
+    while(learnedPosition<learned.length){
+      const id=learned[learnedPosition++],s=summary(id),key=s.signature+":"+s.root;
+      if(!byLearned.has(key))byLearned.set(key,[]);
+      byLearned.get(key).push(id);
+    }
+  }
   function synchronize(){
     while(position<experiments.length){
       const key=experiments[position],ex=summary(key);
@@ -164,11 +178,23 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
     }
     return value;
   }
+  function certifyTransition(recipe){
+    // Include derived binding metadata in the cache identity as well as
+    // the mathematical graphs. A malformed record cannot borrow a check.
+    const canonical=learnedTransitionBody(recipe);
+    if(recipe.root!==undefined&&recipe.root!==canonical.root)return false;
+    return cachedRecipe("universal:"+hashObject(canonical),()=>verifyParametricTransition(canonical));
+  }
+  function localRecipe(id){
+    return cachedRecipe("learned:"+id,()=>{
+      const recipe=read(id).body;
+      return certifyTransition(recipe)?recipe:undefined;
+    });
+  }
   function recipeFor(ex,generalized=false){
     const kind=generalized==="parametric"?"parametric":generalized?"general":"exact";
     return cachedRecipe(kind+":"+ex.id,()=>{
-      if(kind==="parametric")return compileParametricTransitions(recipeFor(ex,true),recipe=>
-        cachedRecipe("universal:"+recipe.identity,()=>verifyParametricTransition(recipe)));
+      if(kind==="parametric")return compileParametricTransitions(recipeFor(ex,true),certifyTransition);
       const batches=new Map();
       const before=readProgram(read(ex.baseline,batches)),after=readProgram(read(ex.candidate,batches));
       const exact=compilePatch(before,after,ex.goals);
@@ -327,7 +353,7 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
     // With one already emitted complete source and a unique family for
     // each role, composing those same roles cannot yield another patch.
     // Skip the redundant decoding, not any genuinely new combinations.
-    if(!chainGoals.size&&targets.length===roles.length&&new Set(roles.map(r=>r.family)).size===roles.length){
+    if(!learned.length&&!chainGoals.size&&targets.length===roles.length&&new Set(roles.map(r=>r.family)).size===roles.length){
       const sources=new Set();
       for(const r of targets)for(const entry of byRole.get(r.family)??[])sources.add(entry.key);
       if(sources.size===1){
@@ -352,6 +378,25 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
         }
       }
       const signature=transitionSignature(fn);
+      // A completed local task may already have established a universal
+      // identity. Fetch its compact recipe directly, without reading an
+      // experiment's program pair or running transformation search.
+      if(learned.length){
+        synchronizeLearned();
+        for(const relation of parametricGoals.get(target.name)??[]){
+          for(const id of byLearned.get(signature+":"+relation.root)??[]){
+            if(!learnedActive(id))continue;
+            const recipe=localRecipe(id);
+            if(!recipe)continue;
+            const candidate=instantiateParametricTransition(recipe,program,fn,relation);
+            if(!candidate)continue;
+            const key=hashObject(candidate.operation);
+            if(seen.has(key))continue;
+            seen.add(key);direct=true;
+            yield {...candidate,origin:{learned:id}};
+          }
+        }
+      }
       for(const root of chainGoals.get(target.name)??[]){
         for(const recipe of recipesForChain(root,fn,signature,"structural")){
           const candidate=instantiateChainedRecipe(recipe,program,fn);
@@ -407,5 +452,5 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
       if(yielded>=limit)return;
     }
   }
-  return Object.freeze({lookup});
+  return Object.freeze({lookup,certifyTransition});
 }

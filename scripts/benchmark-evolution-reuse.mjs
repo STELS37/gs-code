@@ -14,9 +14,11 @@ import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
 const n=Number(process.argv[2]??60),mode=process.argv[3]??"exact",
   count=Number(process.argv[4]??3),topology=Number(process.argv[5]??200);
 if(!Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(count)||count<1||
-   !Number.isSafeInteger(topology)||topology<1||!["exact","generalized","composed","structural-chain","affine-chain","parametric"].includes(mode)||
+   !Number.isSafeInteger(topology)||topology<1||!["exact","generalized","composed","structural-chain","affine-chain","parametric","learned"].includes(mode)||
    mode==="composed"&&count<2)throw new Error("Expected repeats, reuse mode, role count and topology budget");
-const chained=mode.endsWith("-chain"),parametric=mode==="parametric";
+const chained=mode.endsWith("-chain"),learnedMode=mode==="learned",parametric=mode==="parametric"||learnedMode;
+const trainingCases=Number(process.argv[6]??32);
+if(!Number.isSafeInteger(trainingCases)||trainingCases<1)throw new Error("Expected positive training case count");
 const increments=[3,5,7],indices=Array.from({length:count},(_,i)=>i);
 const graph=s=>compileNative(s,{schema:nativeGraphSchema}),wire=s=>exportNativeProgramGraph(graph(s));
 const delta=i=>increments[i%increments.length],name=i=>mode==="exact"?"f"+i:"target"+i;
@@ -47,7 +49,32 @@ try{
     assert.equal(c.status,"positive");contributions.push(c.experiment);
     writeEvolutionCatalog(catalog,author.exportBundle(c.proposal));
   }
-  if(mode==="exact")await train(baseline,expected,goals);
+  let learning;
+  if(learnedMode){
+    const start=performance.now();let checks=0,inserted=0,reused=0;
+    for(let i=0;i<trainingCases;i++){
+      const name="training"+i,k=i+3,prefix="fn "+name+"(x:int,k:int)->int = ",
+        source=prefix+"x+1;",after=graph(prefix+"((x+1)+"+k+")*"+k+";");
+      const session=await createNativeEditSession({program:graph(source),research:peer,solver:"native",proofSpace:false});
+      try{
+        const target={function:name,section:"body",path:[]},node=await session.inspect({expectedRevision:0,target});
+        const preview=await session.preview({expectedRevision:0,intendedChanges:[name],
+          goals:[name+"=(before.result+"+k+")*"+k],operations:[{kind:"replace-expression",
+            target,expectedNode:node.nodeHash,expression:after.functions[0].body}]});
+        assert.equal(preview.taskGoals.status,"proven");
+        const accepted=await session.accept({expectedRevision:0,id:preview.id});
+        assert.ok(["recorded","reused"].includes(accepted.learnedKnowledge.status));
+        checks+=accepted.learnedKnowledge.checks;inserted+=accepted.learnedKnowledge.inserted;reused+=accepted.learnedKnowledge.reused;
+      }finally{await session.close();}
+    }
+    const records=peer.find({kind:"learned",limit:100}).items;
+    assert.equal(records.length,1);assert.equal(inserted,1);assert.equal(checks,1);assert.equal(reused,trainingCases-1);
+    const counts=Object.fromEntries(["program","experiment","evidence"].map(kind=>[kind,peer.find({kind,limit:0}).total]));
+    assert.deepEqual(counts,{program:0,experiment:0,evidence:0});
+    learning={acceptedCases:trainingCases,checks,inserted,reused,...counts,
+      recordBytes:Buffer.byteLength(JSON.stringify(peer.get(records[0].id))),
+      trainingMs:performance.now()-start};
+  }else if(mode==="exact")await train(baseline,expected,goals);
   else if(parametric)await train("fn f(x:int,k:int)->int = x+1;",
     "fn f(x:int,k:int)->int = ((x+1)+3)*3;",["f=(before.result+3)*3"]);
   else if(chained){
@@ -65,9 +92,11 @@ try{
     else for(const i of indices.slice(0,Math.min(count,increments.length)))
       await train(trainFn(i,false),trainFn(i,true),trainGoals([i]));
   }
-  const receipt=await peer.sync({peer:catalog});
-  assert.equal(receipt.divergentReceipts,0);assert.equal(receipt.receiptsCompared,contributions.length);
-  const phases={cold:[],reuse:[]},expectedMatch=chained?"chained":{exact:"exact-task",generalized:"generalized",composed:"composed",parametric:"parametric"}[mode];
+  if(!learnedMode){
+    const receipt=await peer.sync({peer:catalog});
+    assert.equal(receipt.divergentReceipts,0);assert.equal(receipt.receiptsCompared,contributions.length);
+  }
+  const phases={cold:[],reuse:[]},expectedMatch=chained?"chained":{exact:"exact-task",generalized:"generalized",composed:"composed",parametric:"parametric",learned:"parametric"}[mode];
   for(let i=0;i<n;i++)for(const phase of i%2?["reuse","cold"]:["cold","reuse"]){
     const session=await createNativeEditSession({program,research:peer,solver:"native",proofSpace:false});
     try{
@@ -109,7 +138,7 @@ try{
   };
   const results=Object.fromEntries(Object.entries(phases).map(([phase,rows])=>[phase,summary(rows)]));
   console.log(JSON.stringify({schema:"gs-code/evolution-reuse-benchmark-v2",mode,runsPerMode:n,roles:count,search,
-    experiments:contributions,baseline:program.semanticHash,expected:candidate.semanticHash,results,
+    experiments:contributions,...(learning?{learning}:{}),baseline:program.semanticHash,expected:candidate.semanticHash,results,
     ...(results.cold.solved===n&&results.reuse.solved===n?{elapsedSpeedup:results.cold.solvedMedianMs/results.reuse.solvedMedianMs}:{}),
-    scope:"Actual graph-native repair, imported independently verified evidence, fresh native-only verifiers, no persistent proof cache. Both phases have identical search budgets. All successes are checked. Failed searches are counted separately and never used to claim speedup. The parametric workload has exact nonlinear result goals but no declared function postconditions (unchecked contract report); its relational goals and unaffected behavior are checked. Timings exclude session creation and initial catalog import."},null,2));
+    scope:"Actual graph-native repair, imported independently verified evidence or automatically learned abstract identities, fresh native-only verifiers, no persistent proof cache. Both phases have identical search budgets. All successes are checked. Failed searches are counted separately and never used to claim speedup. The parametric workload has exact nonlinear result goals but no declared function postconditions (unchecked contract report); its relational goals and unaffected behavior are checked. Timings exclude session creation and initial catalog import."},null,2));
 }finally{rmSync(root,{recursive:true,force:true});}

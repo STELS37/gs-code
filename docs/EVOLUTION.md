@@ -418,8 +418,9 @@ learned fragments in the ordinary ranked candidate enumeration.
 The canonical recipe identity depends on the signature, abstract relation
 and implementation graphs, not the training literal values or source
 names. Universal checks and derived recipes share the existing bounded
-recipe cache; there is no additional durable record type. Positive
-experiment provenance is still required. The receiving response includes
+recipe cache. For imported experiments, positive experiment provenance
+is required; automatically learned local identities are described below.
+The receiving response includes
 `match: "parametric"` (or the existing chained classification for a
 mixed chain), the per-function `parametric` identities and binding hashes,
 and source experiment/receipt attribution. Imported evidence is verified
@@ -444,7 +445,65 @@ its contract report is unchecked, with relational goals and unaffected
 behavior verified. Independent regression checks also reject receiving
 contract or caller violations and verify portable relational certificates.
 
-Run `node --test test/evolution-generalize-structural.test.mjs test/evolution-generalize.test.mjs test/evolution-chain.test.mjs test/evolution-parametric.test.mjs`
+### Automatic accumulation from accepted tasks
+
+After successful native acceptance, integration or composition, the local
+research store can extract universal relative integer-ring transformations
+from the final established task and its original immutable baseline. The
+existing role generalizer abstracts the original return computation and
+positional arguments; the same exact polynomial checker establishes
+identity for all abstract coordinates. It tries parametric abstraction
+first, then a fixed relation if literal abstraction is not universally
+valid. Fixed relations with no literal parameters can be learned as well.
+A concrete successful task is not itself proof of a universal identity.
+Unproved previews, rejected proposals and unrelated operations do not
+become learned recipes.
+
+A local `learned` record retains the canonical abstract relation and
+implementation DAGs, signature, parameter count and derived matching
+root. It does not duplicate source programs, task definitions or
+experimental proof receipts. Its content identity excludes project names,
+task IDs and source provenance. Distinct successful projects deriving
+the same abstract rule share one durable record in the existing evolution
+journal. The normal kernel work coordinator claims a missing record
+identity, refreshes the journal, checks the universal equality and
+publishes the record before releasing the claim; unrelated identities
+do not serialize on that claim. Existing records skip the learning
+check. A new process independently rechecks the abstract rule when
+first materializing it, using the existing bounded recipe cache for
+subsequent lookups. The receiving task still passes ordinary local
+screening, goal, contract and unaffected-behavior verification.
+
+The native publication response exposes `learnedKnowledge` with record
+identities, check requests, inserted/reused records and any inactive
+identities. A successful repair can attribute a local rule through
+`knowledgeReuse.selected.learnedSources`. Inspect these records with
+`gs_evolution_find` using `kind:"learned"`; existing local knowledge
+review can question, discard or restore them without losing immutable
+history. Repeating an accepted task does not silently restore an inactive
+rule. Automatic learning is local to the configured shared research
+store; explicit experiment contributions remain the portable evidence
+exchange mechanism. Learning follows rather than participates in the
+program journal's atomic publication. A storage error is reported as
+unavailable without undoing the program commit. An interrupted learning
+operation may therefore miss a useful rule until it is encountered again.
+
+Run `node scripts/benchmark-evolution-reuse.mjs 7 learned 3 10000 32`.
+In the reference run, 32 independently accepted tasks with different
+coefficients produced one 872-byte serialized record, one universal
+check request and 31 reuses, with zero program, experiment or evidence
+records added. Seven new three-role searches with that local rule all
+succeeded in one candidate; the seven ordinary searches established
+none within the same budgets (median attempts 13/1, native checks 16/9,
+topology steps 3/0). As in the parametric workload, exact relational
+goals are proved; no declared postconditions are present. The byte count
+is for the learned record, not the entire journal, and the comparison
+does not establish an elapsed speedup for successful search. Regression
+tests cover process restart, cross-project reuse, concurrent first
+publication, fixed identities, review, integration/composition and
+advisory learning failure.
+
+Run `node --test test/evolution-generalize-structural.test.mjs test/evolution-generalize.test.mjs test/evolution-chain.test.mjs test/evolution-parametric.test.mjs test/evolution-learned.test.mjs`
 to check the structural and full native-verification paths, including MCP.
 
 The existing benchmark accepts a mode, number of roles and topology budget
@@ -460,6 +519,7 @@ node scripts/benchmark-evolution-reuse.mjs 60 structural-chain 6 200
 node scripts/benchmark-evolution-reuse.mjs 20 structural-chain 12 200
 node scripts/benchmark-evolution-reuse.mjs 60 affine-chain 6 5000
 node scripts/benchmark-evolution-reuse.mjs 7 parametric 3 10000
+node scripts/benchmark-evolution-reuse.mjs 7 learned 3 10000 32
 ```
 
 Both phases use the same task, native verifier and search budgets without a

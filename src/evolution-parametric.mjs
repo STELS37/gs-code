@@ -7,8 +7,8 @@ import {hashObject} from "./snapshot.mjs";
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,
   shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {isRingTransition,transitionSignature} from "./evolution-chain.mjs";
-import {instantiateChainedRecipe} from "./evolution-generalize.mjs";
+import {isRingTransition,transitionSignature,transitionRoot} from "./evolution-chain.mjs";
+import {instantiateChainedRecipe,compileGeneralizedRecipe} from "./evolution-generalize.mjs";
 
 const schema="gs-code/evolution-parametric-transition-v1",prefix="$parameter";
 const exhausted=Symbol("parametric polynomial work");
@@ -23,7 +23,10 @@ export function verifyParametricTransition(recipe){
   if(recipe?.schema!==schema||recipe.identity!==identityOf(recipe))return false;
   const [pattern]=shareEncodedNativeExpressionGraph(recipe.pattern),
     [body]=shareEncodedNativeExpressionGraph(recipe.template);
-  if(!isRingTransition(pattern)||!isRingTransition(body))return false;
+  if(!isRingTransition(pattern)||!isRingTransition(body)||
+    recipe.root!==undefined&&recipe.root!==transitionRoot(pattern)||
+    hashObject(encodeNativeExpressionGraph([pattern]))!==hashObject(recipe.pattern)||
+    hashObject(encodeNativeExpressionGraph([body]))!==hashObject(recipe.template))return false;
   const names=new Set(),slots=new Set(),used=new Set();
   mapNativeExpressionGraph([pattern],node=>{
     if(node.op==="var"){names.add(node.name);if(node.name.startsWith(prefix))slots.add(node.name);}
@@ -31,8 +34,9 @@ export function verifyParametricTransition(recipe){
   mapNativeExpressionGraph([body],node=>{
     if(node.op==="var"){names.add(node.name);if(node.name.startsWith(prefix))used.add(node.name);}
   });
-  if(!used.size||[...used].some(name=>!slots.has(name))||
-    slots.size!==recipe.parameters||[...slots].some((_,i)=>!slots.has(prefix+i)))return false;
+  if((slots.size>0&&!used.size)||[...used].some(name=>!slots.has(name))||
+    slots.size!==recipe.parameters||[...slots].some((_,i)=>!slots.has(prefix+i))||
+    [...names].some(name=>name!=="$base"&&!/^\$\d+$/.test(name)&&!slots.has(name)))return false;
   let work=0;
   const tick=(n=1)=>{if(!Number.isSafeInteger(n)||n<0||(work+=n)>100000)throw exhausted;};
   try{
@@ -41,8 +45,7 @@ export function verifyParametricTransition(recipe){
   }catch(error){if(error===exhausted||error instanceof RangeError)return false;throw error;}
 }
 
-export function compileParametricTransitions(generalized,certify=verifyParametricTransition){
-  const results=[];
+function* parametricTransitionAlternatives(generalized,{includeFixed=false}={}){
   for(const role of generalized?.roles??[]){
     if(!role.relative||!role.template)continue;
     const [body]=shareEncodedNativeExpressionGraph(role.template);
@@ -55,7 +58,7 @@ export function compileParametricTransitions(generalized,certify=verifyParametri
       const slots=new Map();
       for(const node of relation.graph.nodes)if(node.op==="literal"&&node.type==="int"&&!slots.has(node.value))
         slots.set(node.value,prefix+slots.size);
-      if(!slots.size)continue;
+      if(!slots.size&&!includeFixed)continue;
       const abstract=root=>mapNativeExpressionGraph([root],(node,args)=>
         node.op==="literal"&&node.type==="int"&&slots.has(node.value)?
           {op:"var",type:"int",name:slots.get(node.value)}:
@@ -63,10 +66,56 @@ export function compileParametricTransitions(generalized,certify=verifyParametri
       const value={schema,signature:role.signature,pattern:encodeNativeExpressionGraph([abstract(pattern)]),
         template:encodeNativeExpressionGraph([abstract(body)]),parameters:slots.size};
       value.identity=identityOf(value);
-      if(certify(value))results.push({...value,sourceRole:role.role,sourceRelation:relation.identity,root:relation.root});
+      const provenance={sourceRole:role.role,sourceRelation:relation.identity,root:relation.root};
+      const alternatives=[{...value,...provenance}];
+      if(includeFixed&&slots.size){
+        // A fixed relation can still be universally valid in the base
+        // and arguments even when abstracting equal literals is invalid.
+        const fixed={schema,signature:role.signature,pattern:relation.graph,template:role.template,parameters:0};
+        fixed.identity=identityOf(fixed);
+        alternatives.push({...fixed,...provenance});
+      }
+      yield alternatives;
     }
   }
+}
+export function compileParametricTransitions(generalized,certify=verifyParametricTransition,options={}){
+  const results=[];
+  for(const alternatives of parametricTransitionAlternatives(generalized,options)){
+    const selected=alternatives.find(recipe=>certify(recipe));
+    if(selected)results.push(selected);
+  }
   return results;
+}
+
+// The durable learned value contains only the abstract mathematical
+// transformation. Neither project identity, concrete program nor source
+// task provenance enters its content identity.
+export function learnedTransitionBody(recipe){
+  const {schema,identity,signature,pattern,template,parameters}=recipe;
+  return {schema,identity,signature,pattern,template,parameters,
+    root:transitionRoot(shareEncodedNativeExpressionGraph(pattern)[0])};
+}
+export function* acceptedTransitionAlternatives(before,after,goals){
+  const old=new Map(before.functions.map(fn=>[fn.name,fn])),next=new Map(after.functions.map(fn=>[fn.name,fn]));
+  const groups=new Map();
+  for(const goal of goals){
+    if(!groups.has(goal.function))groups.set(goal.function,[]);
+    groups.get(goal.function).push(goal);
+  }
+  for(const [name,list] of groups){
+    const a=old.get(name),b=next.get(name);
+    if(!a||!b||transitionSignature(a)!==transitionSignature(b)||
+      a.parameters.some((p,i)=>p.name!==b.parameters[i].name)||
+      nativeExpressionObjectHash(a.body)===nativeExpressionObjectHash(b.body))continue;
+    // Only the goal role is relevant. Its captured base is abstracted
+    // by the existing generalizer; residual invocations cannot enter an
+    // integer-ring identity. Unrelated committed edits are not copied.
+    const generalized=compileGeneralizedRecipe({functions:[a]},{functions:[b]},list,
+      {operations:[{target:{function:name,section:"body",path:[]}}]});
+    for(const alternatives of parametricTransitionAlternatives(generalized,{includeFixed:true}))
+      yield alternatives.map(learnedTransitionBody);
+  }
 }
 
 // Match the pattern DAG to a receiving exact relation without expanding
@@ -107,6 +156,7 @@ export function instantiateParametricTransition(recipe,program,fn,target){
   const bound=encodeNativeExpressionGraph([body]);
   const result=instantiateChainedRecipe({template:bound,signature:recipe.signature,role:recipe.identity,relative:true},program,fn);
   if(!result)return;
-  return {...result,parametric:{identity:recipe.identity,sourceRole:recipe.sourceRole,sourceRelation:recipe.sourceRelation,
+  return {...result,parametric:{identity:recipe.identity,
+    ...(recipe.sourceRole?{sourceRole:recipe.sourceRole,sourceRelation:recipe.sourceRelation}:{}),
     parameters:recipe.parameters,proof:"integer-ring",binding:hashObject([...bindings].sort(([a],[b])=>compare(a,b)).map(([name,value])=>[name,value.hash]))}};
 }
