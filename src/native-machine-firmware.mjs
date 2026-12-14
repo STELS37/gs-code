@@ -7,12 +7,12 @@ import {compileNativeMachine} from "./native-machine.mjs";
 import {admitNativeMachineArguments} from "./native-machine-domain.mjs";
 import {verifyNativeFirmware} from "./native-machine-firmware-verify.mjs";
 import {thumbConstant,thumbMove} from "./native-machine-thumb.mjs";
-import {mps2An385} from "./native-machine-memory.mjs";
+import {mps2An385,planMachineMemoryFlow} from "./native-machine-memory.mjs";
 const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
 const board=mps2An385;
 const fail=reason=>{throw new Error("GS firmware: "+reason);};
 
-export function compileNativeFirmware(input,invocations,{testExit=false,optimize=true,proofCacheDir}={}){
+export function compileNativeFirmware(input,invocations,{testExit=false,optimize=true,optimizeMemory=optimize,proofCacheDir}={}){
   const program=validateNativeProgram(input);
   if(!Array.isArray(invocations)||!invocations.length)fail("expected nonempty invocation list");
   const memory=board.memory,resultsBytes=invocations.length*4;
@@ -28,6 +28,14 @@ export function compileNativeFirmware(input,invocations,{testExit=false,optimize
     if(!kernels.has(name))kernels.set(name,compileNativeMachine(program,name,{target:board.target,optimize,proofCacheDir}));
     calls.push({name,args});
   }
+  // Every call result is a distinct SSA word. This reset protocol owns
+  // its allocated result area; a kernel or a device call is a barrier
+  // between adjacent result transfers. Preserve every stored result.
+  const transfers=calls.flatMap((_,i)=>[
+    {kind:"barrier"},{kind:"write",address:board.resultBase+i*4,bytes:4,value:"result:"+i},
+    {kind:"read",address:board.resultBase+i*4,bytes:4}]);
+  const plan=planMachineMemoryFlow(memory,transfers,{exclusive:[{address:board.resultBase,bytes:resultsBytes}]});
+  const forwarded=new Set(optimizeMemory?plan.forwarded:[]);
   const half=[],labels=new Map(),fixups=[];
   const pc=()=>board.vectorBytes+half.length*2;
   const emit=(...hs)=>half.push(...hs);
@@ -45,10 +53,15 @@ export function compileNativeFirmware(input,invocations,{testExit=false,optimize
   constant(1,uart);constant(0,16);store(0,1,baud.address-uart);
   constant(0,1);store(0,1,control.address-uart);
   constant(4,board.resultBase);
-  for(const call of calls){
+  for(let index=0;index<calls.length;index++){
+    const call=calls[index];
     call.args.forEach((value,r)=>constant(r,value));
     bl("kernel:"+call.name);
-    store(0,4,0);load(0,4,0);emit(0x3404); // result word round trip, advance pointer
+    store(0,4,0);
+    // A forwarded load uses the already resident result in r0. STR and
+    // pointer advancement do not change that register.
+    if(!forwarded.has(index*3+2))load(0,4,0);
+    emit(0x3404);
     bl("uart.word");
   }
   // Drain transmitter before completion; hardware images then sleep forever.

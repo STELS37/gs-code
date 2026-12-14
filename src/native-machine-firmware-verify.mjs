@@ -79,6 +79,7 @@ export function verifyNativeFirmware(input,invocations,image,{kernels,testExit=f
     return {...accessed,repeat:"until TXFULL clear"};
   }
   const effects=[],uartCalls=[];
+  let resultLoads=0,forwardedLoads=0;
   constant(1,uart);constant(0,16);effects.push({...access("w",0,1,uart,baud),value:"16"});
   constant(0,1);effects.push({...access("w",0,1,uart,ctrl),value:"1"});
   constant(4,board.resultBase);
@@ -86,8 +87,14 @@ export function verifyNativeFirmware(input,invocations,image,{kernels,testExit=f
     const call=calls[index],address=board.resultBase+4*index;
     call.args.forEach((v,r)=>constant(r,v));
     if(branchLink()!==entries.get(call.function).offset)fail("kernel call relocation");
-    effects.push({...access("w",0,4,address,address),result:index},
-      {...access("r",0,4,address,address),result:index});
+    effects.push({...access("w",0,4,address,address),result:index});
+    // Independently decode the two equivalent result-delivery forms.
+    // STR does not change r0, the exact matching LDR would recover that
+    // same word, and ADD r4,#4 leaves r0 intact. No intervening operation
+    // or volatile access is permitted by this reset protocol.
+    if((peek()&0xf800)===0x6800){
+      effects.push({...access("r",0,4,address,address),result:index});resultLoads++;
+    }else forwardedLoads++;
     expect(0x3404,"result pointer increment");uartCalls.push(branchLink());
     effects.push({uartResult:index});
   }
@@ -115,14 +122,24 @@ export function verifyNativeFirmware(input,invocations,image,{kernels,testExit=f
     if(k.offset!==pc)fail("unverified gap or overlapping kernel");
     const raw=data.subarray(pc,pc+k.bytes);
     const evidence=verifyNativeMachine(program,k.function,raw,{target:board.target,width:32,interpretation:k.interpretation,proofCacheDir});
+    if(evidence.stackBytes>board.stackBytes)fail("kernel stack exceeds reserved board frame");
+    if(evidence.stackBytes){
+      memory.range(board.stackTop-evidence.stackBytes,evidence.stackBytes,"w",8);
+      memory.range(board.stackTop-evidence.stackBytes,evidence.stackBytes,"r",8);
+    }
     verified.push({function:k.function,offset:pc,bytes:k.bytes,interpretation:k.interpretation,codeHash:evidence.codeHash,evidence});pc+=k.bytes;
   }
   if(pc!==data.length)fail("unverified trailing bytes");
+  const byName=new Map(verified.map(k=>[k.function,k.evidence]));
   return {imageHash:digest(data),imageBytes:data.length,reset:board.vectorBytes,stackTop:board.stackTop,
-    stackBytes:board.stackBytes,vectorBytes:board.vectorBytes,resultRegion:resultRegion.name,resultBase:board.resultBase,resultBytes,
+    stackBytes:board.stackBytes,maxKernelStackBytes:verified.reduce((max,k)=>Math.max(max,k.evidence.stackBytes),0),
+    kernelStackReads:calls.reduce((n,c)=>n+byName.get(c.function).stackReads,0),
+    kernelStackWrites:calls.reduce((n,c)=>n+byName.get(c.function).stackWrites,0),
+    vectorBytes:board.vectorBytes,resultRegion:resultRegion.name,resultBase:board.resultBase,resultBytes,
+    resultMemory:{writes:calls.length,reads:resultLoads,forwardedLoads},
     output:"UART0 little-endian 32-bit result words",testExit,
     invocations:calls.map(c=>({function:c.function,arguments:c.args.map(String),interpretation:entries.get(c.function).interpretation})),
     kernels:verified,effects:effects.map(e=>Object.hasOwn(e,"uartResult")?{result:e.uartResult,order:"least-significant-byte first",steps:"uartWord"}:e),
     uartWord:uartSteps,verification:"verified-reset-protocol-and-scalar-kernel-refinement-v1",
-    scope:"Decoded reset/control flow, declared physical accesses, ordered volatile UART protocol and kernel refinement. Assumes the AN385 memory map, Cortex-M3 instruction semantics and device readiness; asynchronous hardware behavior is not proved."};
+    scope:"Decoded reset/control flow, declared physical accesses, private stack bounds and restoration, stored results, ordered volatile UART protocol and kernel refinement. Assumes the AN385 memory map, exclusive allocated data and stack, Cortex-M3 instruction semantics and device readiness; asynchronous hardware behavior is not proved."};
 }

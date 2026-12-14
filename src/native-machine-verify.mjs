@@ -1,9 +1,11 @@
 // Independent decoder for the emitted x86-64 integer subset. Verification
 // derives the expression from actual bytes, not the emitter's instruction log.
-// No memory operands, branches, calls or nonvolatile registers are admitted.
+// Private stack accesses are decoded separately; no other memory operands,
+// branches, calls or nonvolatile register modifications are admitted.
 import {createHash} from "node:crypto";
 import {openNativeProofCache} from "./native-proof-cache.mjs";
 import {decodeThumb} from "./native-machine-thumb-verify.mjs";
+import {createMachineStackState} from "./native-machine-memory.mjs";
 import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineTarget} from "./native-machine-domain.mjs";
 const regSet=new Set(machineRegisters);
 const lit=value=>({op:"literal",value}),variable=name=>({op:"var",name});
@@ -14,6 +16,8 @@ export function decodeNativeMachine(bytes,fn,width,interpretation){
   if(![32,64].includes(width)||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
   let i=0,instructions=0,extended=false;
+  const abi=machineTarget("x86_64-sysv"),stack=createMachineStackState({wordBytes:width/8,
+    alignment:abi.stackAlignment,maxBytes:abi.maxStackBytes,reject:invalid});
   const regs=new Map(fn.parameters.map((p,index)=>[machineArguments[index],variable(p.name)]));
   const take=()=>{if(i>=bytes.length)invalid("truncated instruction");return bytes[i++];};
   const immediate=(n,signed=false)=>{
@@ -31,9 +35,18 @@ export function decodeNativeMachine(bytes,fn,width,interpretation){
       if(rex||i!==bytes.length||extended!==(width===32&&interpretation==="signed"))invalid("return or result extension");
       // All 32-bit destination writes zero the high half. RAX is not an
       // incoming argument register, so a decoded write is mandatory.
-      return {root:get(0),instructions};
+      return {root:get(0),instructions,...stack.finish()};
+    }
+    // SP adjustments have 64-bit operand size even for 32-bit values.
+    // Only the exact ADD/SUB RSP immediate encodings are accepted here.
+    if(rex===0x48&&(opcode===0x81||opcode===0x83)&&(bytes[i]===0xec||bytes[i]===0xc4)){
+      const group=take(),amount=Number(immediate(opcode===0x83?1:4,true));
+      if(group===0xec){if(extended)invalid("allocation after result extension");stack.allocate(amount);}
+      else stack.release(amount);
+      continue;
     }
     if(extended)invalid("operation after result extension");
+    stack.beginBody();
     if(opcode===0x63&&rex===0x48&&width===32&&interpretation==="signed"){
       if(take()!==0xc0)invalid("sign extension");get(0);extended=true;continue;
     }
@@ -61,6 +74,13 @@ export function decodeNativeMachine(bytes,fn,width,interpretation){
     if(opcode>=0xb8&&opcode<=0xbf){
       if(rex&4)invalid("unexpected immediate REX.R");
       set((opcode-0xb8)+((rex&1)?8:0),lit(immediate(width/8)));continue;
+    }
+    if((opcode===0x89||opcode===0x8b)&&bytes[i]!==undefined&&(bytes[i]&0xc0)!==0xc0){
+      const m=take(),mode=m>>6,r=((m>>3)&7)+((rex&4)?8:0);
+      if((m&7)!==4||rex&1||take()!==0x24)invalid("memory operand outside private stack");
+      const offset=mode===0?0:Number(immediate(mode===1?1:4,true));
+      if(opcode===0x8b)set(r,stack.read(offset));else stack.write(offset,get(r));
+      continue;
     }
     if(opcode===0x89||opcode===0x01||opcode===0x29){
       const {r,b}=modrm(),source=get(r);
@@ -124,5 +144,7 @@ function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,func
   return {status:"verified",semanticHash:program.semanticHash,function:fn.name,functionHash,target,width,interpretation,
     proof:"integer-polynomial-congruence-and-conservative-exact-range-v1",
     abi:abi.abi,instructions:decoded.instructions,
+    stackBytes:decoded.stackBytes??0,stackReads:decoded.stackReads??0,stackWrites:decoded.stackWrites??0,
+    ...(decoded.stackBytes?{stackContract:"exclusive aligned writable frame below entry SP; restored on return"}:{}),
     bytes:bytes.length,codeHash,range:range.map(String),domain:Object.fromEntries([...domain.box].map(([n,r])=>[n,r.map(String)]))};
 }

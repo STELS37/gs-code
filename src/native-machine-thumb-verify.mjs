@@ -1,21 +1,46 @@
-// Independent ARMv7-M decoder. Reconstruct only register expressions from
-// real little-endian instruction halfwords. No loads/stores/control effects
-// (other than the single terminal BX LR) belong to the scalar kernel ABI.
+// Independent ARMv7-M decoder. Reconstruct register and private stack
+// values from actual little-endian halfwords. A verified frame is aligned,
+// initialized before use, and fully released at the sole terminal BX LR.
 import {machineTarget} from "./native-machine-domain.mjs";
+import {createMachineStackState} from "./native-machine-memory.mjs";
 const abi=machineTarget("armv7m-thumb"),allowed=new Set(abi.registers);
 const lit=value=>({op:"literal",value:BigInt(value)}),op=(name,...args)=>({op:name,args});
 const fail=reason=>{throw new Error("Invalid GS Thumb machine code: "+reason);};
-export function decodeThumb(bytes,fn){
+export function decodeThumb(bytes,fn,{physical}={}){
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length%2||bytes.length>65536)fail("byte stream");
   const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   let i=0,instructions=0;
+  const stack=createMachineStackState({wordBytes:4,alignment:abi.stackAlignment,maxBytes:abi.maxStackBytes,reject:fail});
   const regs=new Map(fn.parameters.map((p,k)=>[abi.arguments[k],{op:"var",name:p.name}]));
   const read=()=>{if(i>=bytes.length)fail("truncated instruction");const h=data.getUint16(i,true);i+=2;return h;};
   const get=r=>{if(!allowed.has(r)||!regs.has(r))fail("uninitialized or nonvolatile register");return regs.get(r);};
   const set=(r,v)=>{if(!allowed.has(r))fail("nonvolatile register write");regs.set(r,v);};
+  function access(isRead,r,offset){
+    if(isRead)set(r,stack.read(offset));
+    else stack.write(offset,get(r));
+  }
   while(i<bytes.length){
     const h=read();instructions++;
-    if(h===0x4770){if(i!==bytes.length)fail("trailing bytes");return {root:get(0),instructions};}
+    if((h&0xff80)===0xb080){stack.allocate((h&127)*4);continue;}
+    if((h&0xff80)===0xb000){stack.release((h&127)*4);continue;}
+    if(h===0x4770){
+      if(i!==bytes.length)fail("trailing bytes");
+      return {root:get(0),instructions,...stack.finish()};
+    }
+    stack.beginBody();
+    if((h&0xf000)===0x9000){access(Boolean(h&0x800),h>>8&7,(h&255)*4);continue;}
+    if(h===0xf8cd||h===0xf8dd){const l=read();access(h===0xf8dd,l>>12,l&4095);continue;}
+    // A physical decoder is an explicit extension of the same instruction
+    // semantics. Scalar callers still reject every non-stack memory access.
+    if(physical&&((h&0xfff0)===0xf8c0||(h&0xfff0)===0xf8d0)){
+      const l=read(),base=get(h&15),r=l>>12;
+      if(base.op!=="literal")fail("physical address is not a verified constant");
+      const address=BigInt.asUintN(32,base.value)+BigInt(l&4095);
+      if(address>0xffffffffn)fail("physical address overflow");
+      if(h&0x10)set(r,physical.load(Number(address)));
+      else physical.store(Number(address),get(r));
+      continue;
+    }
     if((h&0xf800)===0x2000){set(h>>8&7,lit(h&255));continue;}
     if((h&0xff00)===0x4600){set((h&7)|(h>>4&8),get(h>>3&15));continue;}
     if((h&0xf800)===0x0000){set(h&7,op("mul",get(h>>3&7),lit(1n<<BigInt(h>>6&31))));continue;}

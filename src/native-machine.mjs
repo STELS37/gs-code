@@ -3,6 +3,7 @@
 // sequence is independently decoded and checked before it can be exported.
 import {machineCandidateRoots,makeMachineGraph} from "./native-machine-plan.mjs";
 import {scheduleThumb} from "./native-machine-thumb.mjs";
+import {machineStorage} from "./native-machine-storage.mjs";
 import {machineScheduleCandidates,machineSchedulePressure} from "./native-machine-schedule.mjs";
 import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,machineResultRange,machineResultFits,MachineLoweringUnsupported,machineTarget} from "./native-machine-domain.mjs";
 import {verifyNativeMachine} from "./native-machine-verify.mjs";
@@ -51,19 +52,12 @@ function graph(root,width,immediates){
   }
   prepare(result);return {result,order};
 }
-function schedule(fn,root,width,interpretation,immediates,preferLea=false,ordering="source"){
+function schedule(fn,root,width,interpretation,immediates,preferLea=false,ordering="source",stack=false){
   const {result,order:sourceOrder}=graph(root,width,immediates);
   const chosen=ordering==="pressure"?machineScheduleCandidates(sourceOrder,result,{registers:machineRegisters.length}).at(-1):
     {name:"source",order:sourceOrder,...machineSchedulePressure(sourceOrder,result)};
-  const {order}=chosen,uses=new Map(),locations=new Map(),occupied=new Set(),bytes=[];
-  let instructions=0,cost=0,peakRegisters=0;
-  function reserve(r){occupied.add(r);peakRegisters=Math.max(peakRegisters,occupied.size);}
-  const use=n=>uses.set(n,(uses.get(n)??0)+1);
-  order.forEach(n=>n.inputs.forEach(use));use(result);
-  for(const n of order)if(n.op==="var"){
-    const r=machineArguments[fn.parameters.findIndex(p=>p.name===n.name)];
-    locations.set(n,r);reserve(r);
-  }
+  const {order}=chosen,bytes=[];
+  let instructions=0,cost=0;
   function emit(parts,weight=1){bytes.push(...parts);instructions++;cost+=weight;}
   function rex(r,b,x=0){const p=0x40+(width===64?8:0)+(r>=8?4:0)+(b>=8?1:0)+(x>=8?2:0);return p===0x40?[]:[p];}
   function modrm(r,b){return 0xc0+((r&7)<<3)+(b&7);}
@@ -80,20 +74,22 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
     const mode=displacement===0n?0:displacement>=-128n&&displacement<=127n?1:2;
     emit([...rex(dst,base),0x8d,(mode<<6)+(modrm(dst,base)&0x3f),...imm(displacement,mode===0?0:mode===1?1:4)]);
   }
-  function acquire(){
-    // Prefer RAX for early results and low registers for smaller encodings.
-    const r=machineRegisters.find(r=>!occupied.has(r));
-    if(r===undefined)unsupported("Machine register pressure exceeds the current stack-free allocator");
-    reserve(r);return r;
+  function access(read,r,offset){
+    // SIB with RSP base and no index, fixed-width word load/store.
+    const mode=offset===0?0:offset<=127?1:2;
+    emit([...rex(r,4),read?0x8b:0x89,(mode<<6)+((r&7)<<3)+4,0x24,
+      ...imm(BigInt(offset),mode===0?0:mode===1?1:4)],2);
   }
+  const abi=machineTarget("x86_64-sysv"),storage=machineStorage(order,result,{registers:machineRegisters,
+    arguments:new Map(fn.parameters.map((p,i)=>[p.name,machineArguments[i]])),
+    wordBytes:width/8,stackAlignment:abi.stackAlignment,stackCapacity:stack?abi.maxStackBytes:0,constant,
+    load:(r,offset)=>access(true,r,offset),store:(r,offset)=>access(false,r,offset)});
   for(const n of order){
     if(n.op==="var")continue;
-    if(n.op==="literal"){const r=acquire();constant(r,n.value);locations.set(n,r);continue;}
-    const inputs=n.inputs.slice(),consumed=new Map();
-    for(const a of inputs)consumed.set(a,(consumed.get(a)??0)+1);
-    const dies=a=>uses.get(a)===consumed.get(a);
-    if(commutative.has(n.op)&&inputs.length===2&&dies(inputs[1])&&(!dies(inputs[0])||locations.get(inputs[1])===0&&locations.get(inputs[0])!==0))inputs.reverse();
-    const a=inputs[0],b=inputs[1],ra=locations.get(a),rb=b===undefined?undefined:locations.get(b);
+    if(n.op==="literal"){storage.literal(n);continue;}
+    const allocation=storage.operands(n),{dies,register,available}=allocation,inputs=n.inputs.slice();
+    if(commutative.has(n.op)&&inputs.length===2&&dies(inputs[1])&&(!dies(inputs[0])||register(inputs[1])===0&&register(inputs[0])!==0))inputs.reverse();
+    const a=inputs[0],b=inputs[1],ra=register(a),rb=b===undefined?undefined:register(b);
     const scale=immediates&&n.immediate!==undefined&&[3n,5n,9n].includes(n.immediate)?Math.log2(Number(n.immediate-1n)):undefined;
     const useLea=immediates&&(n.affineScale!==undefined||scale!==undefined||n.op==="add"&&inputs.length===2&&(!dies(a)||preferLea));
     // A final LEA or immediate multiply can target RAX directly; for
@@ -101,8 +97,8 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
     const offsetLea=immediates&&preferLea&&n.displacement!==undefined&&!useLea;
     const separate=useLea||offsetLea||n.immediate!==undefined&&n.shift===undefined;
     let dst;
-    if((n===result||preferLea&&separate)&&(!occupied.has(0)||ra===0&&dies(a)||separate&&b&&rb===0&&dies(b))){dst=0;reserve(0);}
-    else dst=dies(a)?ra:separate&&b&&dies(b)?rb:acquire();
+    if((n===result||preferLea&&separate)&&available(0)&&(rb!==0||ra===0||separate))dst=0;
+    else dst=dies(a)?ra:separate&&b&&dies(b)?rb:allocation.acquire();
     if(useLea){lea(dst,ra,n.affineScale!==undefined||scale!==undefined?ra:rb,n.affineScale??scale??0,n.affineScale!==undefined?n.displacement:0n);}
     else if(offsetLea){leaOffset(dst,ra,n.displacement);}
     else if(n.displacement!==undefined){
@@ -122,23 +118,26 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
       else if(n.op==="mul")emit([...rex(dst,rb),0x0f,0xaf,modrm(dst,rb)],3);
       else unsupported("Unknown machine arithmetic operation "+n.op);
     }
-    for(const [input,count] of consumed){
-      const remaining=uses.get(input)-count;uses.set(input,remaining);
-      if(!remaining){const r=locations.get(input);locations.delete(input);if(r!==dst)occupied.delete(r);}
-    }
-    locations.set(n,dst);
+    allocation.finish(dst);
   }
-  move(0,locations.get(result));
+  move(0,storage.result());
   if(width===32&&interpretation==="signed")emit([0x48,0x63,0xc0]);
+  const info=storage.describe(),prologue=[];
+  if(info.stackBytes){
+    const short=info.stackBytes<=127,amount=imm(BigInt(info.stackBytes),short?1:4);
+    prologue.push(0x48,short?0x83:0x81,0xec,...amount);instructions++;cost++;
+    emit([0x48,short?0x83:0x81,0xc4,...amount]);
+  }
   emit([0xc3]);
-  return {bytes:Uint8Array.from(bytes),instructions,cost,schedule:chosen.name,peakRegisters,abstractPeakRegisters:chosen.peak};
+  return {bytes:Uint8Array.from([...prologue,...bytes]),instructions,cost,schedule:chosen.name,...info,abstractPeakRegisters:chosen.peak};
 }
 function fitsHostResult(range){return machineResultFits(range,64,"signed");}
-export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto"}={}){
+export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto"}={}){
   const abi=machineTarget(target),{program,fn}=machineFunction(input,name,target);
   if(!["auto",32,64].includes(wordWidth))throw new Error("Invalid machine word selection");
   if(!["auto","source"].includes(scheduling))throw new Error("Invalid machine scheduling selection");
-  const key=JSON.stringify([target,name,optimize,wordWidth,scheduling]);
+  if(!["auto","registers"].includes(storage))throw new Error("Invalid machine storage selection");
+  const key=JSON.stringify([target,name,optimize,wordWidth,scheduling,storage]);
   let entries=cache.get(program);if(!entries){entries=new Map();cache.set(program,entries);}
   // Only immutable strings/metadata are cached; callers cannot mutate the
   // accepted executable bytes or invalidate the evidence through a view.
@@ -154,24 +153,34 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   if(!representations.length)unsupported("Cannot prove that the exact result fits the requested machine word");
   const roots=machineCandidateRoots(fn,optimize);
   const candidates=[],failures=[];
-  for(const {root,method} of roots)for(const [width,interpretation] of representations)for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]])
-  for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
-    try{
-      const candidate=target==="armv7m-thumb"?scheduleThumb(fn,root,{immediates,preferWide:preferLea,ordering}):
-        schedule(fn,root,width,interpretation,immediates,preferLea,ordering);
-      if(ordering==="pressure"&&candidate.schedule==="source")continue;
-      candidates.push({...candidate,width,interpretation,method,immediates,preferLea});
-    }catch(error){
-      if(!(error instanceof MachineLoweringUnsupported))throw error;
-      failures.push(error.message);
+  let selected,evidence;
+  function search(stack){
+    const start=candidates.length;
+    for(const {root,method} of roots)for(const [width,interpretation] of representations)
+      for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]])
+      for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
+        try{
+          const candidate=target==="armv7m-thumb"?scheduleThumb(fn,root,{immediates,preferWide:preferLea,ordering,stack}):
+            schedule(fn,root,width,interpretation,immediates,preferLea,ordering,stack);
+          if(ordering==="pressure"&&candidate.schedule==="source")continue;
+          candidates.push({...candidate,width,interpretation,method,immediates,preferLea});
+        }catch(error){
+          if(!(error instanceof MachineLoweringUnsupported))throw error;
+          failures.push(error.message);
+        }
+      }
+    const ranked=candidates.slice(start).sort((a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||
+      a.instructions-b.instructions||a.width-b.width||(a.stackBytes??0)-(b.stackBytes??0)||a.peakRegisters-b.peakRegisters);
+    candidates.splice(start,ranked.length,...ranked);
+    for(const c of ranked){
+      try{evidence=verifyNativeMachine(program,name,c.bytes,{...c,target,proofCacheDir});selected=c;return;}
+      catch(error){failures.push(error.message);}
     }
   }
-  candidates.sort((a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||a.instructions-b.instructions||a.width-b.width||a.peakRegisters-b.peakRegisters);
-  let selected,evidence;
-  for(const c of candidates){
-    try{evidence=verifyNativeMachine(program,name,c.bytes,{...c,target,proofCacheDir});selected=c;break;}
-    catch(error){failures.push(error.message);}
-  }
+  // RAM is a fallback when no register-only candidate can be verified.
+  // Do not pay the stack-search cost for already successful kernels.
+  search(false);
+  if(!selected&&storage==="auto")search(true);
   if(!selected)unsupported("No verified machine schedule: "+[...new Set(failures)].join("; "));
   const hex=Buffer.from(selected.bytes).toString("hex"),symbol="gs_machine_"+name;
   const assembly=[...(target==="armv7m-thumb"?[".syntax unified",".thumb",".cpu cortex-m3"]:[]),".text",".globl "+symbol,".type "+symbol+(target==="armv7m-thumb"?", %function":", @function"),...(target==="armv7m-thumb"?[".thumb_func"]:[]),symbol+":",
@@ -181,7 +190,9 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     codeHash:createHash("sha256").update(selected.bytes).digest("hex"),
     evidence,selection:{method:selected.method,immediates:selected.immediates,estimatedCost:selected.cost,
       schedule:selected.schedule,peakRegisters:selected.peakRegisters,abstractPeakRegisters:selected.abstractPeakRegisters,
-      costModel:target==="armv7m-thumb"?"thumb-instruction-count-v1":"scalar-instruction-weights-v1 (imul=3, others=1)",candidates:candidates.length,
-      rejected:[...new Set(failures)],alternatives:candidates.map(c=>({width:c.width,interpretation:c.interpretation,method:c.method,immediates:c.immediates,schedule:c.schedule,peakRegisters:c.peakRegisters,abstractPeakRegisters:c.abstractPeakRegisters,bytes:c.bytes.length,instructions:c.instructions,estimatedCost:c.cost}))}};
+      storage:evidence.stackBytes?"private-stack":"registers",stackBytes:evidence.stackBytes,stackReads:evidence.stackReads,stackWrites:evidence.stackWrites,
+      peakSlots:selected.peakSlots??0,rematerializations:selected.rematerializations??0,
+      costModel:target==="armv7m-thumb"?"thumb-instruction-and-memory-access-count-v1":"scalar-instruction-weights-v2 (imul=3, stack-access=2, others=1)",candidates:candidates.length,
+      rejected:[...new Set(failures)],alternatives:candidates.map(c=>({width:c.width,interpretation:c.interpretation,method:c.method,immediates:c.immediates,schedule:c.schedule,peakRegisters:c.peakRegisters,abstractPeakRegisters:c.abstractPeakRegisters,stackBytes:c.stackBytes??0,stackReads:c.stackReads??0,stackWrites:c.stackWrites??0,bytes:c.bytes.length,instructions:c.instructions,estimatedCost:c.cost}))}};
   if(proofCacheDir===undefined)entries.set(key,result);return structuredClone(result);
 }

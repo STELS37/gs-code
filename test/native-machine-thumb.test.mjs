@@ -8,7 +8,7 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {admitNativeMachineArguments,MachineLoweringUnsupported} from "../src/native-machine-domain.mjs";
-import {createMachineMemory,mps2An385} from "../src/native-machine-memory.mjs";
+import {createMachineMemory,mps2An385,planMachineMemoryFlow} from "../src/native-machine-memory.mjs";
 import {compileNativeFirmware} from "../src/native-machine-firmware.mjs";
 import {verifyNativeFirmware} from "../src/native-machine-firmware-verify.mjs";
 const source=readFileSync(new URL("../examples/native-machine.gs",import.meta.url),"utf8"),p=compileNative(source);
@@ -151,5 +151,106 @@ test("freestanding Cortex-M3 boots and emits exact interpreter results via physi
       assert.equal(result.stdout.length,n*4);
       for(let i=0;i<n;i++)assert.equal(BigInt(result.stdout.readUInt32LE(i*4)),BigInt.asUintN(32,expected[i]),"case "+i+" "+selected[i].function);
     }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("memory value provenance distinguishes exact aliases, overlap, barriers and device effects",()=>{
+  const memory=mps2An385.memory,address=mps2An385.resultBase,uart=memory.device("uart0.state","r").address;
+  const store=(a,bytes,value)=>({kind:"write",address:a,bytes,value}),load=(a,bytes)=>({kind:"read",address:a,bytes});
+  const ops=[store(address,4,"x"),load(address,4),store(address+2,2,"y"),load(address,4),load(address,4),
+    {kind:"barrier"},load(address,4),load(uart,4),load(uart,4),load(address,4),load(address+8,4),load(address+8,4)];
+  const flow=planMachineMemoryFlow(memory,ops,{exclusive:[{address,bytes:8}]});
+  assert.deepEqual(flow.forwarded,[1,4]);
+  assert.equal(flow.nodes[1].valueFrom,0);assert.equal(flow.nodes[4].valueFrom,3);
+  assert.ok(flow.nodes[7].volatile&&flow.nodes[8].volatile);
+  assert.deepEqual(flow.nodes[2].value,{kind:"input",id:"y"});assert.deepEqual(flow.nodes[9].value,{kind:"read",index:9});
+  assert.throws(()=>planMachineMemoryFlow(memory,[load(uart,4)],{exclusive:[{address:uart,bytes:4}]}),/exclusive RAM/);
+  // Check arbitrary overlapping writes and reads against independent byte
+  // memory, including writes across an ownership boundary and barriers.
+  let seed=0x6dab13e1;const rng=n=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)%n;};
+  const steps=[],values=new Map(),data=new Uint8Array(64);
+  for(let i=0;i<3000;i++){
+    const width=[1,2,4,8][rng(4)],offset=rng(64/width)*width;
+    if(rng(13)===0){steps.push({kind:"barrier"});continue;}
+    if(rng(3)===0){
+      const value="w"+i;values.set(value,BigInt(rng(65536))*65536n+BigInt(rng(65536)));
+      steps.push(store(address+offset,width,value));
+    }else steps.push(load(address+offset,width));
+  }
+  const plan=planMachineMemoryFlow(memory,steps,{exclusive:[{address,bytes:32}]}),skip=new Set(plan.forwarded);
+  for(let i=0;i<steps.length;i++){
+    const op=steps[i];if(op.kind==="barrier"){data[rng(32)]=rng(256);continue;}
+    const offset=op.address-address,mask=(1n<<BigInt(op.bytes*8))-1n;
+    if(op.kind==="write"){
+      const v=values.get(op.value)&mask;values.set(op.value,v);
+      for(let j=0;j<op.bytes;j++)data[offset+j]=Number(v>>BigInt(j*8)&255n);
+    }else{
+      let expected=0n;for(let j=0;j<op.bytes;j++)expected|=BigInt(data[offset+j])<<BigInt(j*8);
+      if(skip.has(i)){
+        assert.ok(offset+op.bytes<=32);const token=plan.nodes[i].value;assert.equal(values.get(token.kind==="input"?token.id:"read:"+token.index),expected);
+      }else values.set("read:"+i,expected);
+    }
+  }
+  assert.ok(skip.size>0);
+});
+
+test("independent Thumb decoder rejects stack overrun, undefined values and an unbalanced SP",()=>{
+  const check=hex=>verifyNativeMachine(p,"identity",Buffer.from(hex,"hex"),{target,width:32,interpretation:"signed"});
+  const valid=check("82b00090009802b07047");
+  assert.equal(valid.stackBytes,8);assert.equal(valid.stackReads,1);assert.equal(valid.stackWrites,1);
+  assert.throws(()=>check("82b00090019802b07047"),/uninitialized stack/);
+  assert.throws(()=>check("82b00090029802b07047"),/outside aligned private frame/);
+  assert.throws(()=>check("82b0009000987047"),/unbalanced stack/);
+  assert.throws(()=>check("81b00090009801b07047"),/alignment/);
+  assert.throws(()=>check("82b00094009802b07047"),/nonvolatile register/);
+  assert.throws(()=>check("82b00090009802b000207047"),/after stack release/);
+});
+
+test("spilled ARM kernels run on emulated Cortex-M3 and RAM load forwarding preserves UART words",{
+  skip:!qemu,timeout:30000
+},t=>{
+  // Reproduce the earlier schedule corpus; only the previously unsupported
+  // functions are selected for the additional independent execution test.
+  let seed=0x839b42d1;const rng=n=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)%n;};
+  const expression=(names,d)=>d===0||rng(7)===0?[...names,"2","3","5","17","-1"][rng(names.length+5)]:
+    "("+expression(names,d-1)+["+","-","*"][rng(3)]+expression(names,d-1)+")";
+  for(let i=0;i<180;i++)expression(["a","b","c","d","e","f"],i%2?4:5);
+  const names=["a","b","c","d"],declarations=Array.from({length:180},(_,i)=>
+    "fn f"+i+"("+names.map(n=>n+":int").join(",")+")->int requires "+
+    names.map(n=>n+">=-2 && "+n+"<=2").join(" && ")+" = "+expression(names,i%2?4:5)+";");
+  const program=compileNative(declarations.join("\n")),cases=[],expected=[];
+  let count=0,maxFrame=0;
+  for(const fn of program.functions){
+    try{compileNativeMachine(program,fn.name,{target,storage:"registers"});continue;}
+    catch(error){if(!(error instanceof MachineLoweringUnsupported))throw error;}
+    const r=compileNativeMachine(program,fn.name,{target});
+    assert.ok(r.evidence.stackBytes>0);maxFrame=Math.max(maxFrame,r.evidence.stackBytes);count++;
+    for(let i=0;i<81;i++){
+      let k=i;const args=Object.fromEntries(names.map(n=>{const v=(k%3-1)*2;k=Math.floor(k/3);return [n,v];}));
+      cases.push({function:fn.name,arguments:args});expected.push(runNativeProgram(program,fn.name,args));
+    }
+  }
+  assert.equal(count,35);assert.equal(cases.length,2835);
+  const dir=mkdtempSync(join(tmpdir(),"gs-thumb-storage-"));
+  try{
+    const reference=compileNativeFirmware(program,cases,{testExit:true,optimizeMemory:false});
+    const optimized=compileNativeFirmware(program,cases,{testExit:true});
+    assert.deepEqual(reference.manifest.resultMemory,{writes:cases.length,reads:cases.length,forwardedLoads:0});
+    assert.deepEqual(optimized.manifest.resultMemory,{writes:cases.length,reads:0,forwardedLoads:cases.length});
+    assert.equal(reference.image.length-optimized.image.length,cases.length*2);
+    assert.equal(optimized.manifest.maxKernelStackBytes,maxFrame);
+    assert.equal(optimized.manifest.resultBytes,cases.length*4);
+    assert.equal(optimized.manifest.kernelStackReads,reference.manifest.kernelStackReads);
+    assert.equal(optimized.manifest.kernelStackWrites,reference.manifest.kernelStackWrites);
+    for(const f of [reference,optimized]){
+      const file=join(dir,"image.bin");writeFileSync(file,f.image);
+      const run=spawnSync("qemu-system-arm",["-M","mps2-an385","-display","none","-monitor","none","-serial","stdio",
+        "-semihosting-config","enable=on,target=native","-kernel",file],{timeout:15000,maxBuffer:1024*1024});
+      assert.equal(run.error,undefined,run.stderr?.toString());assert.equal(run.status,0,run.stderr?.toString());
+      assert.equal(run.stdout.length,cases.length*4);
+      expected.forEach((v,i)=>assert.equal(BigInt(run.stdout.readUInt32LE(i*4)),BigInt.asUintN(32,v)));
+    }
+    t.diagnostic(JSON.stringify({functions:count,cases:cases.length,maxFrame,referenceBytes:reference.image.length,
+      optimizedBytes:optimized.image.length,removedLoads:optimized.manifest.resultMemory.forwardedLoads}));
   }finally{rmSync(dir,{recursive:true,force:true});}
 });

@@ -230,9 +230,55 @@ test("small graph pressure search matches independent exhaustive topological sch
 test("pressure-directed scheduling makes a formerly unsupported stack-free Thumb kernel verifiable",()=>{
   const graph=compileNative("fn f(a:int,b:int,c:int,d:int)->int requires a>=-2 && a<=2 && b>=-2 && b<=2 && c>=-2 && c<=2 && d>=-2 && d<=2 = (((17-(5*a))-((a-c)+(d+-1)))*5);");
   const target="armv7m-thumb";
-  assert.throws(()=>compileNativeMachine(graph,"f",{target,scheduling:"source"}),/register pressure/);
+  assert.throws(()=>compileNativeMachine(graph,"f",{target,scheduling:"source",storage:"registers"}),/register pressure/);
   const result=compileNativeMachine(graph,"f",{target});
   assert.notEqual(result.selection.schedule,"source");
   assert.ok(result.selection.peakRegisters<=5);
   assert.equal(verifyNativeMachine(graph,"f",bytes(result),{...options(result),target}).status,"verified");
+});
+
+test("independent x86 decoder derives private stack bounds, initialization and restoration from bytes",()=>{
+  const check=(hex,width=64)=>verifyNativeMachine(p,"identity",Buffer.from(hex,"hex"),{width,interpretation:"signed"});
+  const valid=check("4883ec1048893c24488b04244883c410c3");
+  assert.equal(valid.stackBytes,16);assert.equal(valid.stackReads,1);assert.equal(valid.stackWrites,1);
+  assert.throws(()=>check("4883ec1048893c24488b4424084883c410c3"),/uninitialized stack/);
+  assert.throws(()=>check("4883ec1048893c24488b4424104883c410c3"),/outside aligned private frame/);
+  assert.throws(()=>check("4883ec1048893c24488b0424c3"),/unbalanced stack/);
+  assert.throws(()=>check("4883ec0848893c24488b04244883c408c3"),/alignment/);
+  assert.throws(()=>check("4883ec1049893c24488b04244883c410c3"),/outside private stack/);
+  assert.throws(()=>check("4883ec1048893c24488b04244883c4104889f8c3"),/after stack release/);
+  // The return address is outside the allocated frame.
+  assert.throws(()=>check("4883ec1048897c2410488b04244883c410c3"),/outside aligned private frame/);
+  const bounded=compileNative("fn f(x:int)->int requires x>=-100 && x<=100=x;");
+  const narrow=verifyNativeMachine(bounded,"f",Buffer.from("4883ec10893c248b04244863c04883c410c3","hex"),{width:32,interpretation:"signed"});
+  assert.equal(narrow.stackBytes,16);assert.equal(narrow.stackReads,1);
+});
+
+test("physical storage fallback executes independently verified x86 stack code on the CPU",{
+  skip:process.platform!=="linux"||process.arch!=="x64"||spawnSync("gcc",["--version"]).status!==0
+},()=>{
+  const expression="(d+((((3-((f+-1)-(-1*17)))*(((2-b)*(3*c))-((3*c)*(2-a))))+((((c+c)*(5-b))+((d*a)+(c-3)))*(((b*17)+(c-b))+((f+2)+(5-e)))))*(e*((((2-5)-(5*17))-((e+e)-(2-5)))-a))))";
+  const names=["a","b","c","d","e","f"],source="fn f("+names.map(n=>n+":int").join(",")+")->int requires "+
+    names.map(n=>n+">=-1 && "+n+"<=1").join(" && ")+" = "+expression+";";
+  const program=compileNative(source);
+  assert.throws(()=>compileNativeMachine(program,"f",{storage:"registers"}),/register pressure/);
+  const r=compileNativeMachine(program,"f");
+  assert.ok(r.evidence.stackBytes>0);assert.equal(r.evidence.stackBytes%16,0);
+  assert.ok(r.evidence.stackReads>0&&r.evidence.stackWrites>0);
+  assert.deepEqual(verifyNativeMachine(program,"f",bytes(r),options(r)),r.evidence);
+  const dir=mkdtempSync(join(tmpdir(),"gs-x86-stack-"));
+  try{
+    const asm=join(dir,"kernel.s"),c=join(dir,"check.c"),obj=join(dir,"kernel.o"),raw=join(dir,"kernel.bin"),exe=join(dir,"check");
+    writeFileSync(asm,r.assembly);execFileSync("gcc",["-c",asm,"-o",obj]);
+    execFileSync("objcopy",["-O","binary","-j",".text",obj,raw]);assert.deepEqual(readFileSync(raw),bytes(r));
+    const checks=[];
+    for(let i=0;i<729;i++){
+      let v=i;const vals=names.map(()=>{const x=v%3-1;v=Math.floor(v/3);return x;});
+      const expected=runNativeProgram(program,"f",Object.fromEntries(names.map((name,j)=>[name,vals[j]])));
+      checks.push("if("+r.symbol+"("+vals.join(",")+")!=("+expected+"))return 1;");
+    }
+    writeFileSync(c,["#include <stdint.h>","extern int64_t "+r.symbol+"(int64_t,int64_t,int64_t,int64_t,int64_t,int64_t);","int main(void){",
+      ...checks,"return 0;}"].join("\n"));
+    execFileSync("gcc",["-O0",c,obj,"-o",exe]);execFileSync(exe);
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

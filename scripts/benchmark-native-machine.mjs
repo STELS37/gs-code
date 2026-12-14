@@ -12,24 +12,80 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {admitNativeMachineArguments,MachineLoweringUnsupported} from "../src/native-machine-domain.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 
+// Deterministic expression families shared by the scheduling and storage
+// experiments. The storage experiment retains the previous ARM corpus.
+function expressionGenerator(initialSeed,leafChance){
+  let seed=initialSeed;
+  const rng=n=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)%n;};
+  function expression(names,d){
+    return d===0||rng(leafChance)===0?[...names,"2","3","5","17","-1"][rng(names.length+5)]:
+      "("+expression(names,d-1)+["+","-","*"][rng(3)]+expression(names,d-1)+")";
+  }
+  return expression;
+}
+const scheduleSeed=0x839b42d1,storageSeed=0x4c6d09e3;
+const x86Names=["a","b","c","d","e","f"],thumbNames=["a","b","c","d"];
+const sourceOf=(names,bound,expression)=>"fn f("+names.map(n=>n+":int").join(",")+")->int requires "+
+  names.map(n=>n+">=-"+bound+" && "+n+"<="+bound).join(" && ")+" = "+expression+";";
+if(process.argv.includes("--storage-cases")){
+  const arm=expressionGenerator(scheduleSeed,7);
+  for(let i=0;i<180;i++)arm(x86Names,i%2?4:5);
+  const x86=expressionGenerator(storageSeed,13),reports=[];
+  for(const {target,names,cases,bound,depth,expression} of [
+    {target:"armv7m-thumb",names:thumbNames,cases:180,bound:2,depth:4,expression:arm},
+    {target:"x86_64-sysv",names:x86Names,cases:240,bound:1,depth:6,expression:x86}]){
+    const stats={target,cases,registerOnly:0,automatic:0,additional:0,stackKernels:0,rematerializedWithoutStack:0,
+      failures:{},maxFrameBytes:0,stackReads:0,stackWrites:0,maxLiveSlots:0,slotReuses:0,
+      registersMs:0,autoMs:0,verifiedBytes:0};
+    for(let i=0;i<cases;i++){
+      const program=compileNative(sourceOf(names,bound,expression(names,i%2?depth:depth+1)));
+      let a,b,error;
+      const build=storage=>{
+        const start=performance.now();
+        try{return compileNativeMachine(program,"f",{target,storage});}
+        catch(e){if(!(e instanceof MachineLoweringUnsupported))throw e;error=e.message;}
+        finally{stats[storage+"Ms"]+=performance.now()-start;}
+      };
+      for(const mode of i%2?["auto","registers"]:["registers","auto"]){
+        const r=build(mode);if(mode==="registers")a=r;else b=r;
+        if(mode==="auto"&&!r){stats.failures[error]=(stats.failures[error]??0)+1;}
+      }
+      if(a)stats.registerOnly++;
+      if(!b){assert.ok(!a);continue;}
+      stats.automatic++;stats.verifiedBytes+=b.evidence.bytes;
+      if(!a)stats.additional++;
+      else assert.equal(a.hex,b.hex);
+      if(b.evidence.stackBytes){
+        stats.stackKernels++;
+        stats.maxFrameBytes=Math.max(stats.maxFrameBytes,b.evidence.stackBytes);
+        stats.maxLiveSlots=Math.max(stats.maxLiveSlots,b.selection.peakSlots);
+        stats.stackReads+=b.evidence.stackReads;stats.stackWrites+=b.evidence.stackWrites;
+        stats.slotReuses+=b.evidence.stackWrites-b.selection.peakSlots;
+      }else if(!a)stats.rematerializedWithoutStack++;
+      assert.equal(verifyNativeMachine(program,"f",Buffer.from(b.hex,"hex"),{
+        target,width:b.evidence.width,interpretation:b.evidence.interpretation}).status,"verified");
+    }
+    reports.push(stats);
+  }
+  console.log(JSON.stringify({schema:"gs-code/native-machine-storage-experiment-v1",seeds:{arm:"839b42d1",x86:"4c6d09e3"},results:reports,
+    scope:"Synthetic fixed-seed pure integer kernels, same algebra/scheduling candidates in each mode. Actual emitted bytes are independently verified. Stack accesses and frame bytes are decoded evidence; no universal performance or physical ARM timing claim."},null,2));
+  process.exit(0);
+}
 const schedulingArg=process.argv.find(a=>a.startsWith("--schedule-cases="));
 if(schedulingArg){
   const cases=Number(schedulingArg.split("=")[1]);
   if(!Number.isSafeInteger(cases)||cases<1)throw new Error("Expected positive schedule case count");
-  let seed=0x839b42d1;const rng=n=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)%n;};
-  const expression=(names,d)=>d===0||rng(7)===0?[...names,"2","3","5","17","-1"][rng(names.length+5)]:
-    "("+expression(names,d-1)+["+","-","*"][rng(3)]+expression(names,d-1)+")";
+  const expression=expressionGenerator(scheduleSeed,7);
   const report=[];
   for(const target of ["x86_64-sysv","armv7m-thumb"]){
     const stats={target,cases,both:0,sourceOnly:0,autoOnly:0,neither:0,costLower:0,costHigher:0,
       bytesLower:0,bytesHigher:0,peakLower:0,sourceBytes:0,autoBytes:0,sourceMs:0,autoMs:0};
-    const names=target==="x86_64-sysv"?["a","b","c","d","e","f"]:["a","b","c","d"];
+    const names=target==="x86_64-sysv"?x86Names:thumbNames;
     for(let i=0;i<cases;i++){
-      const e=expression(names,i%2?4:5),source="fn f("+names.map(n=>n+":int").join(",")+")->int requires "+
-        names.map(n=>n+">=-2 && "+n+"<=2").join(" && ")+" = "+e+";";
+      const source=sourceOf(names,2,expression(names,i%2?4:5));
       const program=compileNative(source);
       const build=scheduling=>{
-        try{return compileNativeMachine(program,"f",{target,scheduling});}
+        try{return compileNativeMachine(program,"f",{target,scheduling,storage:"registers"});}
         catch(error){if(!(error instanceof MachineLoweringUnsupported))throw error;}
       };
       const outputs={};

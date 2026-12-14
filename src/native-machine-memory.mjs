@@ -46,6 +46,97 @@ export function createMachineMemory({addressBits=32,regions,registers=[]}){
   }
   return Object.freeze({addressBits,regions:Object.freeze(rs),registers:Object.freeze([...regs.values()]),range,access,device});
 }
+// Ordered, byte-addressed value provenance for ordinary exclusive memory.
+// Values are symbolic SSA identities, not sampled machine values. The
+// retained access list preserves the actual volatile operations. Only a
+// read whose complete byte sequence is already represented by the same
+// value can be replaced. Overlaps, barriers and device accesses break the
+// appropriate knowledge; no writes are removed by this pass.
+export function planMachineMemoryFlow(memory,operations,{exclusive=[]}={}){
+  const privateRanges=exclusive.map(({address,bytes})=>{
+    const region=memory.range(address,bytes,"r");
+    if(region.kind!=="ram")throw new Error("Expected exclusive RAM range");
+    memory.range(address,bytes,"w");
+    return {address,end:address+bytes};
+  });
+  const known=new Map(),nodes=[],retained=[],forwarded=[];
+  const owned=(address,bytes)=>privateRanges.some(r=>address>=r.address&&address+bytes<=r.end);
+  function remember(address,bytes,source,value){
+    for(let i=0;i<bytes;i++)known.set(address+i,{source,value,bytes,index:i});
+  }
+  for(let index=0;index<operations.length;index++){
+    const op=operations[index];
+    if(op?.kind==="barrier"){
+      known.clear();nodes.push({index,kind:"barrier"});retained.push(index);continue;
+    }
+    if(!op||!["read","write"].includes(op.kind))throw new Error("Invalid memory effect operation");
+    const {address,bytes}=op,mode=op.kind==="read"?"r":"w",access=memory.access(address,bytes,mode);
+    if(op.kind==="write"&&(typeof op.value!=="string"||!op.value))throw new Error("Expected symbolic memory value identity");
+    const value=op.kind==="write"?{kind:"input",id:op.value}:{kind:"read",index};
+    const node={index,kind:op.kind,...access,value};
+    if(access.volatile){
+      known.clear();nodes.push(node);retained.push(index);continue;
+    }
+    if(!owned(address,bytes)){
+      // An access crossing a declared exclusive boundary is conservatively
+      // treated as unknown, including any bytes overlapping known memory.
+      for(let i=0;i<bytes;i++)known.delete(address+i);
+      nodes.push(node);retained.push(index);continue;
+    }
+    if(op.kind==="write"){
+      remember(address,bytes,index,value);
+    }else{
+      const first=known.get(address);
+      if(first&&first.bytes===bytes&&Array.from({length:bytes},(_,i)=>{
+        const fragment=known.get(address+i);
+        return fragment?.source===first.source&&fragment.index===i;
+      }).every(Boolean)){
+        node.value=first.value;node.valueFrom=first.source;
+        forwarded.push(index);nodes.push(node);continue;
+      }
+      remember(address,bytes,index,value);
+    }
+    nodes.push(node);retained.push(index);
+  }
+  return {nodes,retained,forwarded};
+}
+
+// Independent symbolic semantics of a function-private stack frame.
+// Decoders supply actual decoded SP adjustments and word access offsets,
+// never allocator locations or asserted contents.
+export function createMachineStackState({wordBytes,alignment,maxBytes,reject}){
+  const fail=reject??(reason=>{throw new Error("Invalid machine stack: "+reason);});
+  const values=new Map();
+  let stackBytes=0,released=0,stackReads=0,stackWrites=0,phase="prologue";
+  const validAmount=n=>Number.isSafeInteger(n)&&n>0&&n%alignment===0;
+  function access(offset){
+    if(phase!=="body"||!Number.isSafeInteger(offset)||offset<0||offset%wordBytes||
+      offset+wordBytes>stackBytes)fail("stack access outside aligned private frame");
+  }
+  return Object.freeze({
+    allocate(amount){
+      if(phase!=="prologue")fail("stack allocation after prologue");
+      if(!validAmount(amount)||stackBytes+amount>maxBytes)fail("stack allocation size or alignment");
+      stackBytes+=amount;
+    },
+    beginBody(){if(phase==="epilogue")fail("operation after stack release");phase="body";},
+    release(amount){
+      if(!validAmount(amount)||released+amount>stackBytes)fail("stack release size or alignment");
+      phase="epilogue";released+=amount;
+    },
+    read(offset){
+      access(offset);
+      if(!values.has(offset))fail("uninitialized stack read");
+      stackReads++;return values.get(offset);
+    },
+    write(offset,value){access(offset);values.set(offset,value);stackWrites++;},
+    finish(){
+      if(released!==stackBytes)fail("unbalanced stack frame");
+      return {stackBytes,stackReads,stackWrites};
+    }
+  });
+}
+
 // AN385 board memory model. Use the documented, implemented SRAM subset,
 // not its larger alias/reserved windows. Firmware image starts at reset 0.
 export const mps2An385=Object.freeze({id:"mps2-an385",target:"armv7m-thumb",vectorBase:0,vectorBytes:256,
