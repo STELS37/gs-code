@@ -116,11 +116,12 @@ export function describeNativeTensorKVCaches(caches){
   return {caches:caches.length,uniquePages:pages.size,logicalBytes,reservedBytes,unsharedReservedBytes,
     sharedSavingsBytes:unsharedReservedBytes-reservedBytes};
 }
-function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,backend="auto",expectedRevision}={}){
+function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,backend="auto",expectedRevision,maskMode="dense"}={}){
   checkRevision(s,expectedRevision);
   const c=s.config,d=c.keyWidth,dv=c.valueWidth,n=s.length;
   if(!n)fail("empty cache");
   if(!positive(queryHeads)||queryHeads%c.kvHeads!==0||typeof causal!=="boolean")fail("incompatible query heads");
+  if(!["dense","prefix"].includes(maskMode))fail("invalid attention mask mode");
   const queryStride=queryHeads*d,m=queries?.length/queryStride;
   if(!positive(m)||!Number.isSafeInteger(m*queryHeads*dv*4))fail("invalid query length");
   verifyArray(queries,m*queryStride,"queries");
@@ -136,10 +137,16 @@ function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,
   let scoreProducts=0,valueProducts=0,scorePageCalls=0;
   for(let i=0;i<m;i++){
     const active=causal?Math.max(0,Math.min(n,i+offset+1)):n;
+    // Prefix semantics evaluates the actual causal domain, not a dense
+    // matrix with zero weights multiplied by future non-finite values.
+    // Keep the original dense-mask contract as the default for graph parity.
+    const visible=maskMode==="prefix"?active:n;
     for(let h=0;h<queryHeads;h++){
       const kh=Math.floor(h/group),query=q.subarray((i*queryHeads+h)*d,(i*queryHeads+h+1)*d);
-      for(let p=0,start=0;start<n;p++,start+=c.pageTokens){
-        const rows=Math.min(c.pageTokens,n-start),page=s.pages[p],base=kh*c.pageTokens*d;
+      const dest=out.subarray((i*queryHeads+h)*dv,(i*queryHeads+h+1)*dv);
+      if(!visible){dest.fill(NaN);continue;}
+      for(let p=0,start=0;start<visible;p++,start+=c.pageTokens){
+        const rows=Math.min(c.pageTokens,visible-start),page=s.pages[p],base=kh*c.pageTokens*d;
         const key=page.keys.subarray(base,base+rows*d),scores=row.subarray(start,start+rows);
         const count=Math.max(0,Math.min(rows,active-start));
         if(!count)scores.fill(-Infinity);
@@ -148,10 +155,9 @@ function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,
           scorePageCalls++;scoreProducts+=count*d;
         }
       }
-      softmaxTensorRow(row,0,row,0,n);
-      const dest=out.subarray((i*queryHeads+h)*dv,(i*queryHeads+h+1)*dv);
-      for(let p=0,start=0;start<n;p++,start+=c.pageTokens){
-        const rows=Math.min(c.pageTokens,n-start),page=s.pages[p],base=kh*c.pageTokens*dv;
+      softmaxTensorRow(row,0,row,0,visible);
+      for(let p=0,start=0;start<visible;p++,start+=c.pageTokens){
+        const rows=Math.min(c.pageTokens,visible-start),page=s.pages[p],base=kh*c.pageTokens*dv;
         const weights=row.subarray(start,start+rows),values=page.values.subarray(base,base+rows*dv);
         if(!hardware.accumulateMatmul(weights,values,dest,1,rows,dv))accumulateTensorWeightedRows(weights,values,dest);
         valueProducts+=rows*dv;
@@ -159,13 +165,13 @@ function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,
     }
   }
   return {schema:"gs-code/native-kv-attention-v1",revision:s.revision,shape:[m,queryHeads,dv],data:out,
-    metrics:{cacheLength:n,queryTokens:m,queryHeads,kvHeads:c.kvHeads,scoreProducts,valueProducts,scorePageCalls,
+    metrics:{cacheLength:n,queryTokens:m,queryHeads,kvHeads:c.kvHeads,maskMode,scoreProducts,valueProducts,scorePageCalls,
       scratchBytes:row.byteLength,outputBytes:out.byteLength,queryCopyBytes:q===queries?0:q.byteLength,
       denseContextMaterializedBytes:0,hardware:hardware.report()}};
 }
 export function serializeNativeTensorKVResult(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}
 export function nativeTensorKVCapabilities(){
   return {schema,layout:"head-major fixed-capacity pages; token-major external bindings",
-    semantics:"ordered f32 causal or unmasked attention with grouped-query head mapping",backends:["auto",...tensorBackendCapabilities().supported.filter(x=>x!=="wasm-simd")],
+    semantics:"ordered f32 causal or unmasked attention with grouped-query head mapping",maskModes:["dense","prefix"],backends:["auto",...tensorBackendCapabilities().supported.filter(x=>x!=="wasm-simd")],
     prefixSharing:"copy-on-write visible tails; shared immutable prefixes within a process"};
 }

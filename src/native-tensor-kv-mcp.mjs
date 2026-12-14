@@ -5,7 +5,7 @@ import {tensorBackendNames} from "./native-tensor-backend.mjs";
 const positive=z.number().int().positive(),revision=z.number().int().nonnegative().optional();
 const element=z.union([z.number(),z.enum(["NaN","Infinity","+Infinity","-Infinity","-0"])]),dense=z.array(element);
 const cache=z.string(),handle={cache,expectedRevision:revision};
-const attention={queries:dense,queryHeads:positive.optional(),causal:z.boolean().optional(),offset:z.number().int().optional(),scale:element.optional(),backend:z.enum(tensorBackendNames.filter(b=>b!=="wasm-simd")).optional()};
+const attention={maskMode:z.enum(["dense","prefix"]).optional(),queries:dense,queryHeads:positive.optional(),causal:z.boolean().optional(),offset:z.number().int().optional(),scale:element.optional(),backend:z.enum(tensorBackendNames.filter(b=>b!=="wasm-simd")).optional()};
 export function registerNativeTensorKVTools(register,{scope=""}={}){
   const caches=new Map();let serial=0;
   const find=id=>{const value=caches.get(id);if(!value)throw new Error("GS KV: unknown cache "+id);return value;};

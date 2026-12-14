@@ -160,7 +160,14 @@ The tensor session also supports resident paged KV caches with grouped-query att
 node scripts/benchmark-native-tensor-kv.mjs 512 128 64 64 5 8
 ```
 
-The backend and weight storage are selected separately from tensor semantics. This is a CPU execution foundation, not a complete LLM runtime or GPU/NPU implementation. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
+The resident decoder composes the same tensor DAG and paged KV cache into a stack of RMSNorm, rotary position embeddings, grouped-query attention, residual connections and SwiGLU layers. Parameters are loaded once and shared across decoder contexts. New hidden rows are processed incrementally, with atomic context updates and copy-on-write forks. Dense and compact matrix parameters use the existing tensor backends.
+
+```sh
+node scripts/benchmark-native-tensor-decoder.mjs 128 16 128 2 5 8
+node src/cli.mjs native-tensor-decoder model.json steps.json
+```
+
+Agents can discover parameter shapes, load a model and manage contexts with `gs_tensor_decoder`. The JSON model supplies `config` and `layers`; the steps array supplies `hidden` rows and optional backends. The backend and weight storage are selected separately from tensor semantics. This is a CPU hidden-state decoder foundation; token embeddings, tokenizer, language-model output head, pretrained-model import and GPU/NPU execution remain separate development stages. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
 
 ### Native programs
 
