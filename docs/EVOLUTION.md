@@ -566,6 +566,80 @@ of squares experiment and the reported measurements (experiment
 A fresh default native MCP compilation can derive the law from the
 bundled records without a connected peer.
 
+### Calibrated arithmetic extraction
+
+A single arithmetic planner can rank mathematically equivalent plans
+against a measured target/workload profile instead of using only the
+static operation weights. The optional
+`gs-code/arithmetic-cost-profile-v1` profile records the V8/Node
+runtime, architecture, operand-width grid, numerical limb width,
+separate addition, subtraction, negation and square timings, and a
+symmetric rectangular multiplication cost table. The calibration script
+uses warmed, alternating primitive and array-write control timings with
+deterministic integer inputs. Costs are estimated picoseconds per
+operation. The calibration is local measurement, not a portable timing
+guarantee.
+
+The profile includes a default operand magnitude in bits, an estimated
+allocation-payload weight, an estimated peak-live-payload weight, and a
+minimum relative improvement threshold. These settings are part of the
+immutable profile identity. Finite integer bounds from necessary
+precondition conjuncts supply operand-width estimates after successful
+admission; unbounded arguments use the workload assumption (raised by a
+known one-sided minimum when relevant). Machine ABI admission and
+profile estimation share the same integer-box extractor. Compound
+expressions propagate magnitude estimates through their DAG. The
+planner distinguishes repeated operands (squares) from general
+products, interpolates measured costs, and estimates both aggregate
+numerical temporary payload and peak live numerical payload of its
+canonical dependency schedule. Estimates saturate at a large finite
+width and exclude JS object headers, allocator behavior, GC and
+hardware counters. They are not measured heap or proof bounds.
+
+The selection objective is estimated primitive time plus the two
+explicit memory penalties. Candidate expressions come from the existing
+exact polynomial, DAG and learned rewrite paths; the cost profile
+does not establish equality, narrow the function's accepted domain or
+insert runtime width guards. The improvement threshold (default 10%)
+avoids some noisy decisions but cannot guarantee a faster measured
+implementation. Existing call-dispatch and implementation-sharing
+decisions remain static; a selected inlined pure region can be ranked
+again under the profile, with its estimate scoped to that region.
+Budget exhaustion preserves the ordinary compiler path. Machine
+backends retain their existing target-specific extraction and independent
+instruction verification; this profile currently ranks JavaScript
+BigInt arithmetic.
+
+Use a local reusable profile, for example:
+
+```sh
+node scripts/calibrate-native-arithmetic.mjs 1024 > profile.json
+node src/cli.mjs native-optimization source.gs --evolution-store research --arithmetic-profile profile.json
+node src/cli.mjs native-emit-js source.gs --evolution-store research --arithmetic-profile profile.json
+node src/mcp-stdio.mjs --native-graph source.gs --arithmetic-profile profile.json
+```
+
+The calibration arguments are default operand bits, aggregate payload
+weight, minimum improvement in basis points, and peak payload weight.
+The last three are optional. The memory weights express an explicit
+optimization trade-off in picoseconds per estimated byte, not measured
+memory latency. `GS_CODE_ARITHMETIC_PROFILE` can select the same file
+for native sessions and JS compilation. For individual
+`gs_native_export` calls, provide `arithmeticProfile` to override
+the session profile or `null` to use static arithmetic costs.
+The JS optimization report keeps the legacy static accounting and
+adds the profile identity, workload assumptions, estimated time and
+payload metrics for selected profiled regions. No new persistent store
+is needed; compiled plans and estimates use immutable weak cache
+contexts scoped to the relevant profile and rewrite snapshot.
+
+Run `node scripts/benchmark-native-arithmetic-cost.mjs 60 256` to
+compare distinct emitted implementations on held-out exact integer
+inputs at several widths. Calibration and whole-function timing use
+different deterministic samples. The benchmark reports which plan
+was chosen and the ratio to the fastest measured candidate, including
+incorrect choices and compilation overhead.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.

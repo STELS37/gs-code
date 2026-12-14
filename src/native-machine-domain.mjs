@@ -1,4 +1,5 @@
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
+import {nativeIntegerBox} from "./native-integer-box.mjs";
 import {validateNativeProgram, nativeArguments} from "./native-language.mjs";
 import {evaluateNativeGraph,nativeExpressionObjectHash,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {countedRecurrence,polynomialStateRecurrence} from "./native-recurrence-state.mjs";
@@ -11,8 +12,6 @@ export const signed64Min=-(1n<<63n),signed64Max=(1n<<63n)-1n;
 export class MachineLoweringUnsupported extends Error {}
 const unsupported=reason=>{throw new MachineLoweringUnsupported(reason);};
 const min=xs=>xs.reduce((a,b)=>a<b?a:b),max=xs=>xs.reduce((a,b)=>a>b?a:b);
-const literal=e=>e.op==="literal"&&e.type==="int"?BigInt(e.value):
-  e.op==="neg"&&e.args[0].op==="literal"?-BigInt(e.args[0].value):undefined;
 
 // Pure total word expressions and conditionals share the native typed DAG.
 const machineControlRegions=new WeakMap(),machineControlOperators=new Set(["literal","var","add","sub","mul","neg","if","and","or","not","eq","ne","lt","lte","gt","gte","residue_eq"]);
@@ -75,23 +74,8 @@ export function machineFunction(input,name,target="x86_64-sysv"){
 // Ignoring a more complex predicate widens the box and cannot prove a false fit.
 export function machineDomain(fn,target="x86_64-sysv"){
   const width=machineTarget(target).abiWidth,limit=1n<<BigInt(width-1);
-  const box=new Map(fn.parameters.map(p=>[p.name,[-limit,limit-1n]]));
-  const seen=new Set(),pending=[...fn.requires];let extracted=0;
-  while(pending.length){
-    const e=pending.pop();
-    if(seen.has(e))continue;seen.add(e);
-    if(e.op==="and"){pending.push(...e.args);continue;}
-    if(!["lt","lte","gt","gte","eq"].includes(e.op))continue;
-    let [a,b]=e.args,op=e.op,k=literal(b);
-    if(a.op!=="var"||k===undefined){
-      [a,b]=[b,a];k=literal(b);op=({lt:"gt",lte:"gte",gt:"lt",gte:"lte",eq:"eq"})[op];
-    }
-    if(a.op!=="var"||k===undefined||!box.has(a.name))continue;
-    const [lo,hi]=box.get(a.name);
-    box.set(a.name,[op==="gt"?max([lo,k+1n]):op==="gte"||op==="eq"?max([lo,k]):lo,
-      op==="lt"?min([hi,k-1n]):op==="lte"||op==="eq"?min([hi,k]):hi]);extracted++;
-  }
-  if([...box.values()].some(([lo,hi])=>lo>hi))unsupported("Empty machine ABI input box");
+  const {box,extracted,empty}=nativeIntegerBox(fn,[-limit,limit-1n]);
+  if(empty)unsupported("Empty machine ABI input box");
   return {box,extracted};
 }
 export function machinePolynomial(fn,roots){

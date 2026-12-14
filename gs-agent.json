@@ -28,7 +28,7 @@
         },
         {
           "tool": "gs_native_export",
-          "purpose": "Reuse canonical IR, proof evidence or executable code with independently certified local research optimizations"
+          "purpose": "Reuse canonical IR, proof evidence or executable code; optionally select a calibrated arithmeticProfile for operand-width and numerical-memory cost estimation"
         },
         {
           "tool": "gs_native_run",
@@ -540,5 +540,5 @@
       ]
     ]
   },
-  "identity": "1d597f249b3102679fca38f32dcd66a9cfcb993d3af4de7f975ebdb57147b9e0"
+  "identity": "5e4f4269d8aac1ebcedcc61a10dde96bef3927a6f9b9eee7ff920f36861b7648"
 }

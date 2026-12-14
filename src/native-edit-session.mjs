@@ -1,6 +1,7 @@
 import {nativeValueType,encodeNativeValue,decodeNativeValue} from "./native-values.mjs";
 import {renderNativeSource} from "./native-source.mjs";
 import {emitNativeModule,describeNativeOptimization} from "./native-codegen.mjs";
+import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 // Semantic transactions edit canonical typed nodes, not source text.
 // Each preview is bound to a revision; only explicit acceptance changes the head.
 import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments,nativeNodeIdentity} from "./native-language.mjs";
@@ -173,7 +174,8 @@ function changes(before,after){
     ...(f.counterexample?{counterexample:copy(f.counterexample)}:{})
   }));
 }
-export async function createNativeEditSession({source,program,store,timeoutMs,proofCacheDir,proofSpace=!!store&&proofCacheDir===undefined,resources,coordination,research,solver}={}){
+export async function createNativeEditSession({source,program,store,timeoutMs,proofCacheDir,proofSpace=!!store&&proofCacheDir===undefined,resources,coordination,research,solver,arithmeticProfile:configuredProfile}={}){
+  const defaultProfile=normalizeArithmeticProfile(configuredProfile);
   const capture=createNativeResearchCapture(research);
   const supplied=Number(source!==undefined)+Number(program!==undefined);
   if(store?supplied>0:supplied!==1)throw new Error("Supply a store or exactly one source or program");
@@ -1183,7 +1185,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       return status();
     }),
     export:request=>{
-      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true}=copy(request);
+      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true,arithmeticProfile}=copy(request);
       return serialize(async()=>{
         ensure(expectedRevision);
         const program=id===undefined?head:checkPending(id).program;
@@ -1218,9 +1220,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         }
         const researchInfo=rewrites?{research:{identity:rewrites.identity,rules:rewrites.count}}:
           researchUnavailable?{research:{unavailable:true}}:{};
-        if(format==="js")return {...base,...researchInfo,source:emitNativeModule(program,{rewrites})};
+        const selectedProfile=arithmeticProfile===null?undefined:arithmeticProfile??defaultProfile;
+        if(format==="js")return {...base,...researchInfo,source:emitNativeModule(program,{rewrites,arithmeticProfile:selectedProfile})};
         if(format==="optimization"){
-          const {changes,...summary}=describeNativeOptimization(program,{functionName,rewrites});
+          const {changes,...summary}=describeNativeOptimization(program,{functionName,rewrites,arithmeticProfile:selectedProfile});
           const selected=page(changes,offset,limit);
           return {...base,...researchInfo,optimization:{...summary,changes:selected.items,total:selected.total,offset:selected.offset,remaining:selected.remaining}};
         }

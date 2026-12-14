@@ -4,6 +4,7 @@ import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polyno
 import {integerSquareRoot} from "./native-quadratic.mjs";
 import {nativeDependencies} from "./native-language.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
+import {nativeArithmeticCostModel} from "./native-arithmetic-cost.mjs";
 import {nativeRewriteIdentity,nativeRewritesFor,matchNativeRewrite} from "./native-rewrite.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
 const simpleCost=Number(costModel.arithmetic_cost(1n,0n,0n,0n));
@@ -16,8 +17,15 @@ class BudgetExhausted extends Error {}
 // cannot return an execution plan compiled under a different rule set.
 const contexts=new WeakMap(),context=()=>({plans:new WeakMap(),functionPlans:new WeakMap(),
   summaries:new WeakMap(),programPlans:new WeakMap(),globalPlans:new WeakMap()});
-const ordinary=context();
-function planContext(rewrites){
+const ordinary=context(),profileContexts=new WeakMap();
+function planContext(rewrites,profile){
+  if(profile){
+    if(!profileContexts.has(profile))profileContexts.set(profile,{ordinary:context(),rewrites:new WeakMap()});
+    const c=profileContexts.get(profile);
+    if(!nativeRewriteIdentity(rewrites))return c.ordinary;
+    if(!c.rewrites.has(rewrites))c.rewrites.set(rewrites,context());
+    return c.rewrites.get(rewrites);
+  }
   if(!nativeRewriteIdentity(rewrites))return ordinary;
   if(!contexts.has(rewrites))contexts.set(rewrites,context());
   return contexts.get(rewrites);
@@ -37,7 +45,7 @@ function graphCost(root,tick=()=>{}){
   const shared=order.filter(n=>uses.get(n)>1);
   return {cost:arithmetic+shared.length*bindingCost,operations,shared};
 }
-function buildPlan(expression,resolveCall,rewrites){
+function buildPlan(expression,resolveCall,rewrites,model,baselineShared=false){
   let work=0,serial=0,reusedTemplates=0;
   const tick=(n=1)=>{work+=n;if(work>20000)throw new BudgetExhausted();};
   const charge=n=>tick(1+Math.ceil((n<0n?-n:n).toString(2).length/64));
@@ -145,11 +153,20 @@ function buildPlan(expression,resolveCall,rewrites){
     memo.set(e,result);return result;
   }
   const original=lower(expression);
-  let best=original,score=graphCost(best),method="total-region-dag",researchRules=[...inheritedRules.values()];
-  function consider(candidate,label,rules=researchRules,proposed=graphCost(candidate)){
-    if(proposed.cost<score.cost){best=candidate;score=proposed;method=label;researchRules=rules;}
+  const estimateBefore=model?.measure(expression,{shared:baselineShared,tick});
+  const scores=model?new WeakMap():undefined;
+  function scoreGraph(root,chargeWork=()=>{}){
+    if(scores?.has(root)){chargeWork();return scores.get(root);}
+    const score=graphCost(root,chargeWork);
+    if(model){score.estimate=model.measure(root,{shared:true,tick:chargeWork});scores.set(root,score);}
+    return score;
   }
-  if(score.cost!==0&&originalCost>=4){
+  const rank=s=>model?s.estimate.rank:s.cost;
+  let best=original,score=scoreGraph(best),method="total-region-dag",researchRules=[...inheritedRules.values()];
+  function consider(candidate,label,rules=researchRules,proposed=scoreGraph(candidate)){
+    if(rank(proposed)<rank(score)){best=candidate;score=proposed;method=label;researchRules=rules;}
+  }
+  if(score.cost!==0&&(model||originalCost>=4)){
     // Exact sparse normalization is a second candidate, not an obligatory
     // expansion. The cheap factored DAG remains available on exhaustion.
     try{
@@ -195,8 +212,11 @@ function buildPlan(expression,resolveCall,rewrites){
       function checkCandidate(candidate,label){
         // Same canonical normal form establishes exact ring equality. No
         // search or approximate samples participate in accepting a plan.
-        if(candidate&&graphCost(candidate).cost<score.cost&&basis.normalForm(candidate)===normal)
-          consider(candidate,label);
+        if(candidate){
+          const proposed=scoreGraph(candidate,model?tick:undefined);
+          if(rank(proposed)<rank(score)&&basis.normalForm(candidate)===normal)
+            consider(candidate,label,researchRules,proposed);
+        }
       }
       function squareCandidate(){
         const coefficients=new Map(terms.map(t=>[t.powers.join(","),t.coefficient]));
@@ -260,7 +280,7 @@ function buildPlan(expression,resolveCall,rewrites){
           if(!operation(selected.op))return selected;
           const applicable=nativeRewritesFor(rewrites,selected);
           if(!applicable.length)return selected;
-          let local=graphCost(selected,tick).cost;
+          let local=rank(scoreGraph(selected,tick));
           // Only strict cost improvements are adopted at a vertex. No
           // cycles or speculative equal-cost rewrite expansion.
           for(const {rule,info} of applicable){
@@ -270,7 +290,7 @@ function buildPlan(expression,resolveCall,rewrites){
                 return e.op==="literal"?lit(BigInt(e.value)):e.op==="var"?bindings.get(e.name):
                   make(e.op,...children);
               })[0];
-              const cost=graphCost(candidate,tick).cost;
+              const cost=rank(scoreGraph(candidate,tick));
               if(cost<local){
                 selected=candidate;local=cost;used.set(info.rule,info);break;
               }
@@ -280,50 +300,70 @@ function buildPlan(expression,resolveCall,rewrites){
         })[0];
       }
       for(const initial of new Set([original,best])){
-        let root=initial,previous=graphCost(root,tick).cost;
+        let root=initial,previous=rank(scoreGraph(root,tick));
         const used=new Map(inheritedRules);
         if(initial===best)for(const info of researchRules)used.set(info.rule,info);
         while(previous>0){
-          const candidate=rewrite(root,used),proposed=graphCost(candidate,tick);
-          if(proposed.cost>=previous)break;
+          const candidate=rewrite(root,used),proposed=scoreGraph(candidate,tick);
+          if(rank(proposed)>=previous)break;
           consider(candidate,"research-polynomial",[...used.values()],proposed);
-          root=candidate;previous=proposed.cost;
+          root=candidate;previous=rank(proposed);
         }
       }
     }catch(error){if(!(error instanceof BudgetExhausted))throw error;}
   }
   // No-cost increase for this static arithmetic cost model. Never change
   // the source representation, or force an expensive algebraic candidate.
-  if(score.cost>=originalCost)return undefined;
+  if(model?!model.improves(score.estimate,estimateBefore):score.cost>=originalCost)return undefined;
   const count=(name,n)=>n<=BigInt(Number.MAX_SAFE_INTEGER)?{[name]:Number(n)}:
     {[name]:Number.MAX_SAFE_INTEGER,[name+"Exact"]:n.toString()};
   return Object.freeze({root:best,shared:Object.freeze(score.shared),method,
+    ...(model?{arithmeticEstimate:model.describe(estimateBefore,score.estimate)}:{}),
     ...(researchRules.length?{researchRules:Object.freeze(researchRules.sort((a,b)=>a.rule.localeCompare(b.rule)))}:{}),
     ...count("beforeCost",originalCost),afterCost:score.cost,...count("beforeOperations",originalOperations),afterOperations:score.operations,
     ...(resolveCall?{...count("beforeCalls",originalCalls),afterCalls:0,instantiatedCalls:[...instances.values()].reduce((n,m)=>n+m.size,0),reusedTemplates}:{})});
 }
-export function planNativeArithmetic(expression,rewrites){
+export function planNativeArithmetic(expression,rewrites,model){
   if(!isNativeArithmeticRegion(expression)||!operation(expression.op))return undefined;
-  const {plans}=planContext(rewrites);
+  const {plans}=planContext(rewrites,model);
   if(plans.has(expression))return plans.get(expression);
   let result;
-  try{result=buildPlan(expression,undefined,rewrites);}catch(error){if(!(error instanceof BudgetExhausted))throw error;}
+  try{result=buildPlan(expression,undefined,rewrites,model);}catch(error){
+    if(!(error instanceof BudgetExhausted))throw error;
+    // A profile does not make a failed estimate evidence of a benefit.
+    if(model)result=planNativeArithmetic(expression,rewrites);
+  }
   plans.set(expression,result);return result;
 }
 
 // Compile a function's maximal eligible regions once. Both executable
 // lowering and the agent report consume the same immutable plan.
-function functionPlan(fn,classify,resolveCall,rewrites){
+function functionPlan(fn,classify,resolveCall,rewrites,profile){
   const selected=new Map(),changes=[];
   function visit(e,section,path){
+    const model=profile?nativeArithmeticCostModel(fn,profile,{admitted:section==="body"}):undefined;
     if(isNativeArithmeticRegion(e)){
-      record(e,section,path,planNativeArithmetic(e,rewrites));
+      record(e,section,path,planNativeArithmetic(e,rewrites,model));
       return;
     }
     if(resolveCall&&classify(e)){
       let plan;
-      try{plan=buildPlan(e,resolveCall,rewrites);}catch(error){if(!(error instanceof BudgetExhausted))throw error;}
-      if(plan){record(e,section,path,plan);return;}
+      try{plan=buildPlan(e,resolveCall,model?undefined:rewrites);}catch(error){if(!(error instanceof BudgetExhausted))throw error;}
+      if(plan){
+        // The existing call-dispatch selection stays intact. Re-rank
+        // the now-pure inlined graph without charging its shared vertices
+        // twice; the estimate is explicitly scoped to that lowered graph.
+        if(model){
+          try{
+            const refined=buildPlan(plan.root,undefined,rewrites,model,true);
+            if(refined)plan=Object.freeze({...plan,root:refined.root,shared:refined.shared,
+              afterCost:refined.afterCost,afterOperations:refined.afterOperations,method:refined.method,
+              researchRules:Object.freeze([...new Map([...(plan.researchRules??[]),...(refined.researchRules??[])].map(r=>[r.rule,r])).values()]),
+              arithmeticEstimate:Object.freeze({...refined.arithmeticEstimate,scope:"inlined-region"})});
+          }catch(error){if(!(error instanceof BudgetExhausted))throw error;}
+        }
+        record(e,section,path,plan);return;
+      }
     }
     for(let i=0;i<(e.args?.length??0);i++)visit(e.args[i],section,[...path,i]);
   }
@@ -333,7 +373,8 @@ function functionPlan(fn,classify,resolveCall,rewrites){
     changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.method,
       beforeCost:plan.beforeCost,afterCost:plan.afterCost,
       beforeOperations:plan.beforeOperations,afterOperations:plan.afterOperations,
-      ...(plan.researchRules?{researchRules:plan.researchRules}:{}),
+      ...(plan.researchRules?.length?{researchRules:plan.researchRules}:{}),
+      ...(plan.arithmeticEstimate?{arithmeticEstimate:plan.arithmeticEstimate}:{}),
       ...(plan.beforeCostExact===undefined?{}:{beforeCostExact:plan.beforeCostExact}),
       ...(plan.beforeOperationsExact===undefined?{}:{beforeOperationsExact:plan.beforeOperationsExact}),
       ...(plan.beforeCalls===undefined?{}:{beforeCalls:plan.beforeCalls,afterCalls:0,instantiatedCalls:plan.instantiatedCalls,reusedTemplates:plan.reusedTemplates,
@@ -343,17 +384,17 @@ function functionPlan(fn,classify,resolveCall,rewrites){
   visit(fn.body,"body",[]);
   return Object.freeze({get:e=>selected.get(e),changes:Object.freeze(changes)});
 }
-export function nativeFunctionArithmeticPlan(fn,rewrites){
-  const {functionPlans}=planContext(rewrites);
-  if(!functionPlans.has(fn))functionPlans.set(fn,functionPlan(fn,undefined,undefined,rewrites));
+export function nativeFunctionArithmeticPlan(fn,rewrites,profile){
+  const {functionPlans}=planContext(rewrites,profile);
+  if(!functionPlans.has(fn))functionPlans.set(fn,functionPlan(fn,undefined,undefined,rewrites,profile));
   return functionPlans.get(fn);
 }
 
 // A summary depends on the compiler-owned function and its direct child
 // summaries, not the current whole-program hash. Editing a callee therefore
 // invalidates affected callers transitively, while unrelated plans survive.
-export function nativeProgramArithmeticPlans(program,rewrites){
-  const {programPlans,summaries,globalPlans}=planContext(rewrites);
+export function nativeProgramArithmeticPlans(program,rewrites,profile){
+  const {programPlans,summaries,globalPlans}=planContext(rewrites,profile);
   if(programPlans.has(program))return programPlans.get(program);
   const byName=new Map(program.functions.map(f=>[f.name,f])),current=new Map();
   function summarize(name){
@@ -382,7 +423,7 @@ export function nativeProgramArithmeticPlans(program,rewrites){
     while(pending.length){
       const [s,ready]=pending.pop();
       if(globalPlans.has(s))continue;
-      if(!s.callable.size){globalPlans.set(s,nativeFunctionArithmeticPlan(s.fn,rewrites));continue;}
+      if(!s.callable.size){globalPlans.set(s,nativeFunctionArithmeticPlan(s.fn,rewrites,profile));continue;}
       if(!ready){
         pending.push([s,true]);
         for(const d of s.deps)if(d.total&&!globalPlans.has(d))pending.push([d,false]);
@@ -395,13 +436,13 @@ export function nativeProgramArithmeticPlans(program,rewrites){
         // template, even if a learned callee plan has a different shape.
         // The same learned rules are considered after inlining, against
         // the optimized local-argument baseline and ordinary candidates.
-        const plan=nativeRewriteIdentity(rewrites)?nativeProgramArithmeticPlans(program).get(d.fn):globalPlans.get(d);
+        const plan=nativeRewriteIdentity(rewrites)||profile?nativeProgramArithmeticPlans(program).get(d.fn):globalPlans.get(d);
         // Every transitively total callee is a dependency of one of the
         // already prepared direct callees. Fall back to its body if its
         // executable plan retained the original root.
         return {fn:d.fn,plan:plan?.get(d.fn.body)};
       };
-      globalPlans.set(s,functionPlan(s.fn,s.classify,resolve,rewrites));
+      globalPlans.set(s,functionPlan(s.fn,s.classify,resolve,rewrites,profile));
     }
     return globalPlans.get(summary);
   }

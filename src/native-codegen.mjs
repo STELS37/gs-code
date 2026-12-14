@@ -12,15 +12,17 @@ import {vectorFoldRuntime} from "./native-vector-fold.mjs";
 import {executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {executeEventRecurrence,eventAffineFlip} from "./native-recurrence-event.mjs";
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
+import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,nativeEqual} from "./native-values.mjs";
 
 const binary={add:"+",sub:"-",mul:"*",eq:"===",ne:"!==",lt:"<",lte:"<=",gt:">",gte:">=",and:"&&",or:"||"};
-function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,sharing=true,rewrites}={},functionName){
+function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,sharing=true,rewrites,arithmeticProfile}={},functionName){
+  const profile=optimize?normalizeArithmeticProfile(arithmeticProfile):undefined;
   const control=optimize&&conditions?nativeConditionalProgram(original):{program:original,changes:[]};
   const program=control.program;
   const sharingPlan=optimize&&sharing?nativeImplementationPlan(original):undefined;
   const implementation=sharingPlan?.implementation??(name=>name);
-  const plans=optimize?(interprocedural?nativeProgramArithmeticPlans(program,rewrites):{get:fn=>nativeFunctionArithmeticPlan(fn,rewrites)}):undefined;
+  const plans=optimize?(interprocedural?nativeProgramArithmeticPlans(program,rewrites,profile):{get:fn=>nativeFunctionArithmeticPlan(fn,rewrites,profile)}):undefined;
   const sequences=optimize&&collections?nativeCollectionPlans(program):undefined;
   const selected=functionName===undefined?program.functions:program.functions.filter(f=>f.name===functionName);
   if(!selected.length)throw new Error("Unknown native function "+functionName);
@@ -41,7 +43,7 @@ function lowerModule(original,{optimize=true,interprocedural=true,conditions=tru
     if(slots)changes.push(slots.change);
     lowered.set(fn.name,{arithmetic,collection,slots});
   }
-  return {control,program,implementation,lowered,optimization:summarize(original,changes),optimize,interprocedural};
+  return {control,program,implementation,lowered,optimization:summarize(original,changes,profile),optimize,interprocedural};
 }
 export function compileNativeModule(input,options){
   return emit(validateNativeProgram(input),options);
@@ -251,7 +253,7 @@ function emit(original,options,link){
   }else lines.push("export const nativeFunctions="+table([...byName.keys()])+";","");
   return {source:lines.join("\n"),optimization:link?link.report(optimization):optimization};
 }
-function summarize(program,changes){
+function summarize(program,changes,profile){
   const sum=(name)=>{
     const n=changes.reduce((total,r)=>total+BigInt(r[name+"Exact"]??r[name]??0),0n);
     return n<=BigInt(Number.MAX_SAFE_INTEGER)?{[name]:Number(n)}:
@@ -261,6 +263,9 @@ function summarize(program,changes){
     sharedFunctions:changes.filter(r=>r.method==="computation-sharing").length,
     sharedCalls:changes.reduce((n,r)=>n+(r.method==="call-sharing"?r.beforeCalls-r.afterCalls:0),0),
     costModel:"weighted-arithmetic-and-call-dispatch-v2",
+    ...(profile?{arithmeticProfile:{identity:profile.identity,target:profile.target,runtime:profile.runtime,
+      defaultBits:profile.defaultBits,memoryWeight:profile.memoryWeight,peakMemoryWeight:profile.peakMemoryWeight,minGainBps:profile.minGainBps,
+      selectedRegions:changes.filter(r=>r.arithmeticEstimate).length}}:{}),
     ...sum("beforeCost"),...sum("afterCost"),...sum("beforeOperations"),...sum("afterOperations"),
     ...sum("beforeCalls"),...sum("afterCalls"),
     beforeConditions:changes.reduce((sum,r)=>sum+(r.beforeConditions??0),0),afterConditions:0,

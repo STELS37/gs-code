@@ -29,17 +29,24 @@ try {
   };
   // An explicit local research store can supply a pinned rule set to
   // all executable lowering commands. Compilation never synchronizes peers.
-  const compilationResearch=async values=>{
-    const rest=[];let directory;
+  const compilationResearch=async(values,{allowArithmeticProfile=false}={})=>{
+    const rest=[],options={};let directory,profileFile;
     for(let i=0;i<values.length;i++){
+      if(values[i]==="--arithmetic-profile"&&allowArithmeticProfile){
+        if(profileFile!==undefined||!values[i+1]||values[i+1].startsWith("--"))throw new Error("Expected one arithmetic cost profile");
+        profileFile=values[++i];continue;
+      }
       if(values[i]!=="--evolution-store"){rest.push(values[i]);continue;}
       if(directory!==undefined||!values[i+1]||values[i+1].startsWith("--"))throw new Error("Expected one local evolution store");
       directory=values[++i];
     }
-    if(directory===undefined)return {args:rest,options:{}};
-    const {openEvolutionStore}=await import("./evolution.mjs");
-    const rewrites=openEvolutionStore(directory).optimizationRules();
-    return {args:rest,options:{rewrites}};
+    if(directory!==undefined){
+      const {openEvolutionStore}=await import("./evolution.mjs");
+      options.rewrites=openEvolutionStore(directory).optimizationRules();
+    }
+    const configuredProfile=profileFile??(allowArithmeticProfile?process.env.GS_CODE_ARITHMETIC_PROFILE:undefined);
+    if(configuredProfile)options.arithmeticProfile=json(configuredProfile);
+    return {args:rest,options};
   };
   const machineOptions=(values,{allowTarget=false,allowTestExit=false}={})=>{
     const options={};
@@ -383,7 +390,7 @@ try {
   } else if(command==="native-optimization"||command==="native-emit-js"){
     const {compileNative}=await import("./native-language.mjs");
     const {emitNativeModule,describeNativeOptimization,compileNativeBundle,describeNativeBundle}=await import("./native-codegen.mjs");
-    const research=await compilationResearch(args);
+    const research=await compilationResearch(args,{allowArithmeticProfile:true});
     const programs=[input,...research.args].map(file=>compileNative(readFileSync(file,"utf8")));
     if(command==="native-emit-js"){
       result=programs.length>1?compileNativeBundle(programs,research.options).source:emitNativeModule(programs[0],research.options);

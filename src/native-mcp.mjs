@@ -5,6 +5,7 @@ import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mj
 import {contributionProposal,trialSelectionFields} from "./evolution.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
+import {arithmeticProfileFields} from "./native-arithmetic-cost.mjs";
 import {createNativeEditSession} from "./native-edit-session.mjs";
 import {researchFields} from "./evolution-friction.mjs";
 
@@ -45,7 +46,7 @@ export function createNativeMcpServer(session,{research}={}){
     maxReuseCandidates:z.number().int().nonnegative().optional(),brief,...pagination},session.repair,true);
   register("gs_native_accept","Accept a preview; advances revision and invalidates other previews. Store mode persists the revision atomically.",{expectedRevision:revision,id:hash,brief,...(session.activeGoals?{goalChanges:goalChanges.optional()}:{})},session.accept,true);
   register("gs_native_discard","Discard one session-local preview. A directory store retains the already-saved handoff for independent recovery.",{expectedRevision:revision,id:hash},session.discard,true);
-  register("gs_native_export","Export accepted or pending canonical IR, lossless GS source, generated JavaScript, or an already available mathematical certificate for a specified function. For a pending preview use relation-certificate with relation behavior and a function, or relation goal and a zero-based goalIndex. Format optimization pages through shared implementations, repeated calls, arithmetic, control flow and collection plans. JavaScript and optimization exports use independently certified local research identities when available; reuseResearch:false selects the ordinary compiler. Export preserves the current revision. Certificate export uses existing evidence or reconstructs a computation identity.",{expectedRevision:revision,id:hash.optional(),format:z.enum(["ir","graph","source","js","certificate","relation-certificate","optimization"]).optional(),function:name.optional(),relation:z.enum(["behavior","goal"]).optional(),goalIndex:z.number().int().min(0).optional(),reuseResearch:z.boolean().optional(),...pagination},session.export);
+  register("gs_native_export","Export accepted or pending canonical IR, lossless GS source, generated JavaScript, or an already available mathematical certificate for a specified function. For a pending preview use relation-certificate with relation behavior and a function, or relation goal and a zero-based goalIndex. Format optimization pages through shared implementations, repeated calls, arithmetic, control flow and collection plans. JavaScript and optimization exports use independently certified local research identities when available; reuseResearch:false selects the ordinary compiler. Optional arithmeticProfile supplies a calibrated BigInt cost table and operand-width workload assumptions for cost selection, not for proof. Omit it to use the session profile; null selects static arithmetic costs. Export preserves the current revision. Certificate export uses existing evidence or reconstructs a computation identity.",{expectedRevision:revision,id:hash.optional(),format:z.enum(["ir","graph","source","js","certificate","relation-certificate","optimization"]).optional(),function:name.optional(),relation:z.enum(["behavior","goal"]).optional(),goalIndex:z.number().int().min(0).optional(),reuseResearch:z.boolean().optional(),arithmeticProfile:arithmeticProfileFields.nullable().optional(),...pagination},session.export);
   register("gs_native_run","Evaluate a function in the accepted program; optional workers enables proved ordered affine-fold synthesis and execution.",{expectedRevision:revision,function:name,arguments:obj,workers:z.union([z.literal("auto"),z.number().int().positive()]).optional()},session.run);
   if(session.memory){
     register("gs_native_memory","Find durable task definitions and handoffs by program revision or function; state filters outstanding or integrated handoffs. Read one record by id, including atomic acceptance receipts; pagination limits returned context.",{
@@ -77,13 +78,14 @@ export function createNativeMcpServer(session,{research}={}){
   if(research)registerEvolutionTools(register,research);
   return finish();
 }
-export async function serveNative({path,format,proofCacheDir,evolutionStore,catalog}){
+export async function serveNative({path,format,proofCacheDir,evolutionStore,catalog,arithmeticProfilePath=process.env.GS_CODE_ARITHMETIC_PROFILE}){
+  const arithmeticProfile=arithmeticProfilePath?JSON.parse(readFileSync(arithmeticProfilePath,"utf8")):undefined;
   const research=await openConfiguredEvolution({evolutionStore,catalog});
   let session;
   if(format==="store"){
     const {openNativeStore}=await import("./native-store.mjs");
     const store=openNativeStore(path);
-    try{session=await createNativeEditSession({store,proofCacheDir,proofSpace:proofCacheDir===undefined,research});}catch(error){store.close();throw error;}
+    try{session=await createNativeEditSession({store,proofCacheDir,proofSpace:proofCacheDir===undefined,research,arithmeticProfile});}catch(error){store.close();throw error;}
   }else{
     const data=readFileSync(path,"utf8");
     let input;
@@ -93,7 +95,7 @@ export async function serveNative({path,format,proofCacheDir,evolutionStore,cata
       const {nativeGraphSchema}=await import("./native-program-codec.mjs");
       input={program:compileNative(data,{schema:nativeGraphSchema})};
     }else input={source:data};
-    session=await createNativeEditSession({...input,proofCacheDir,proofSpace:proofCacheDir===undefined,research});
+    session=await createNativeEditSession({...input,proofCacheDir,proofSpace:proofCacheDir===undefined,research,arithmeticProfile});
   }
   const close=()=>{session.close().catch(e=>{console.error(e.message);process.exitCode=1;});};
   process.stdin.once("end",close);process.stdin.once("close",close);
