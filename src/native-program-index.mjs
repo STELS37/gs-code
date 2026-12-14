@@ -5,27 +5,30 @@
 const hash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
 const fail=message=>{throw new Error("Native program index "+message);};
-// Negative locations are recovered, but not yet checked by a live object
-// lookup. Flipping the sign never changes first-occurrence insertion order.
-export const nativeObjectRevision=position=>position<0?-position-1:position;
-export const nativeRecoveredLocation=revision=>-revision-1;
+// One signed integer per hash names its global first-occurrence ordinal.
+// Negative locations are recovered but not yet checked by a live lookup.
+// Revision rows delimit the ordinal ranges; no second hash index is needed.
+export const nativeObjectOrdinal=position=>position<0?-position-1:position;
+export const nativeRecoveredLocation=ordinal=>-ordinal-1;
 
 export function encodeNativeProgramIndex(rows,locations,receiptByRevision){
-  const counts=new Array(rows.length).fill(0),hashes=Buffer.allocUnsafe(locations.size*32);
-  let offset=0,previous=0;
+  const hashes=Buffer.allocUnsafe(locations.size*32);
+  let offset=0,ordinal=0;
   for(const [key,position] of locations){
-    const revision=nativeObjectRevision(position);
-    if(!hash(key)||!natural(revision)||revision<previous||revision>=rows.length)fail("invalid location order");
-    counts[revision]++;previous=revision;
+    if(!hash(key)||nativeObjectOrdinal(position)!==ordinal++)fail("invalid location order");
     if(hashes.write(key,offset,32,"hex")!==32)fail("invalid object hash");
     offset+=32;
   }
+  let count=0;
   const metadata=Buffer.from(JSON.stringify(rows.map((row,revision)=>{
-    if(row.revision!==revision||!hash(row.root)||!hash(row.semanticHash))fail("invalid revision metadata");
+    if(row.revision!==revision||!hash(row.root)||!hash(row.semanticHash)||
+      !natural(row.objectCount)||row.objectStart!==count)fail("invalid revision metadata");
+    count+=row.objectCount;
     const receipt=receiptByRevision.get(revision);
-    return [counts[revision],row.root,row.semanticHash===row.root?null:row.semanticHash,
+    return [row.objectCount,row.root,row.semanticHash===row.root?null:row.semanticHash,
       ...(receipt===undefined?[]:[receipt])];
   })),"utf8");
+  if(count!==locations.size)fail("invalid location count");
   const header=Buffer.alloc(8);header.writeBigUInt64LE(BigInt(metadata.length));
   return Buffer.concat([header,metadata,hashes]);
 }

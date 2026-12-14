@@ -3,6 +3,7 @@
 // inline occurrence in an earlier immutable record, never to another ref.
 import {hashObject} from "./snapshot.mjs";
 import {deflateRawSync} from "node:zlib";
+import {nativeObjectPageSize} from "./native-journal-object-pages.mjs";
 import {createNativeMemoryExpressions,memoryExpressionSchema,memorySharedExpressionSchema,isPackedMemoryFragment} from "./native-memory-expressions.mjs";
 
 const schema="gs-code/native-memory-fragments-v1";
@@ -32,6 +33,7 @@ function fingerprint(kind,fragment){
 // dictionary holds locations and fingerprints, never all historical bodies.
 export function createMemoryReplayCache(maxBytes=2*1024*1024){
   const entries=new Map();let used=0,loaded=0,hits=0,programReads=0,programCacheHits=0;
+  let programPageReads=0,programPageHits=0,programPageStoredBytes=0,programPageRawBytes=0;
   function remember(sequence,payload,knownSize){
     if(entries.has(sequence))return;
     const size=knownSize??bytes(payload);
@@ -53,12 +55,29 @@ export function createMemoryReplayCache(maxBytes=2*1024*1024){
     if(program)programReads++;else loaded++;
     remember(key,entry.payload);return entry.payload;
   }
+  function loadProgramPage(revision,ordinal,read){
+    const legacy="program-legacy:"+revision;
+    if(entries.has(legacy))return null;
+    const key="program-page:"+revision+":"+Math.floor(ordinal/nativeObjectPageSize),cached=entries.get(key);
+    if(cached){
+      entries.delete(key);entries.set(key,cached);programPageHits++;return cached.payload;
+    }
+    const page=read(ordinal);
+    if(!page){remember(legacy,null,1);return null;}
+    programPageReads++;programPageStoredBytes+=page.storedBytes;programPageRawBytes+=page.rawBytes;
+    remember(key,page,page.rawBytes);
+    return page;
+  }
   return {
-    remember,load,
+    remember,load,loadProgramPage,
     loadProgram:(sequence,read)=>load(sequence,read,true),
     stats:()=>({sourceReads:loaded,sourceCacheHits:hits,cacheBytes:used,
-      ...(programReads||programCacheHits?{programReads,programCacheHits}:{})}),
-    clear(){entries.clear();used=loaded=hits=programReads=programCacheHits=0;}
+      ...(programReads||programCacheHits?{programReads,programCacheHits}:{}),
+      ...(programPageReads||programPageHits?{programPageReads,programPageHits,programPageStoredBytes,programPageRawBytes}:{})}),
+    clear(){
+      entries.clear();used=loaded=hits=programReads=programCacheHits=0;
+      programPageReads=programPageHits=programPageStoredBytes=programPageRawBytes=0;
+    }
   };
 }
 export function createNativeMemoryFragments({deduplicateExpressions=true,preferPackedSize=false,programObjects,shareProgramExpressions=true}={}){

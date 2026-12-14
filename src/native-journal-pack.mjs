@@ -6,9 +6,10 @@ import {openSync,closeSync,readSync,readFileSync,writeFileSync,writeSync,fsyncSy
 import {randomUUID,createHash} from "node:crypto";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import path from "node:path";
+import {nativeObjectPageSize,nativeObjectRecordMagic,encodeNativeObjectRecord,readNativeObjectRecord,readNativeObjectPage} from "./native-journal-object-pages.mjs";
 
 export const nativeJournalPackSize=32;
-const magic=Buffer.from("GSJPACK1"),headerSize=24,indexSize=24;
+const magic=Buffer.from("GSJPACK1"),pagedMagic=Buffer.from("GSJPACK2"),headerSize=24,indexSize=24;
 const fileName=n=>String(n).padStart(16,"0")+".json";
 const packName=n=>".pack-"+String(n).padStart(16,"0")+".bin";
 const missing=e=>e?.code==="ENOENT";
@@ -29,35 +30,99 @@ function readNumber(buffer,offset){
   return Number(value);
 }
 function number(buffer,offset,value){buffer.writeBigUInt64LE(BigInt(value),offset);}
-function packed(fd,revision){
+function packFrame(fd,revision){
   // One small positioned read covers the fixed header and index. Only the
   // requested compressed frame is read and inflated afterwards.
   const h=readExact(fd,headerSize+nativeJournalPackSize*indexSize,0),start=readNumber(h,8),count=h.readUInt32LE(16);
-  if(!h.subarray(0,8).equals(magic)||count!==nativeJournalPackSize||
+  const paged=h.subarray(0,8).equals(pagedMagic);
+  if(!(paged||h.subarray(0,8).equals(magic))||count!==nativeJournalPackSize||
     start<1||(start-1)%count!==0||h.readUInt32LE(20)!==0||
     !Number.isSafeInteger(revision)||revision<start||revision-start>=count)
     throw new Error("Invalid native journal pack range");
   const row=headerSize+(revision-start)*indexSize;
   const offset=readNumber(h,row),length=readNumber(h,row+8),rawLength=readNumber(h,row+16);
-  if(offset<headerSize+count*indexSize||length===0||rawLength===0||
+  if(offset<headerSize+count*indexSize||length===0||rawLength===0&&!paged||
     offset>fstatSync(fd).size-length)
     throw new Error("Invalid native journal pack index");
+  return {offset,length,rawLength};
+}
+function packed(fd,revision){
+  const {offset,length,rawLength}=packFrame(fd,revision);
+  if(rawLength===0)return readNativeObjectRecord(fd,offset,length,revision);
   let result;
   try{result=inflateRawSync(readExact(fd,length,offset),{maxOutputLength:rawLength});}
   catch(error){throw new Error("Native journal pack decompression failed",{cause:error});}
   if(result.length!==rawLength)throw new Error("Native journal pack length mismatch");
-  return result.toString("utf8");
+  return JSON.parse(result.toString("utf8"));
 }
-export function readNativeJournalBytes(file,revision){
+export function readNativeJournalRecord(file,revision){
   let fd;
   try{fd=openSync(file,"r");}
   catch(error){if(missing(error))return undefined;throw error;}
   try{
     const prefix=Buffer.alloc(magic.length),length=readSync(fd,prefix,0,prefix.length,0);
-    if(length===magic.length&&prefix.equals(magic))return packed(fd,revision);
+    if(length===magic.length){
+      if(prefix.equals(magic)||prefix.equals(pagedMagic))return packed(fd,revision);
+      if(prefix.equals(nativeObjectRecordMagic))return readNativeObjectRecord(fd,0,fstatSync(fd).size,revision);
+    }
     // Positioned reads do not change the descriptor's current file position.
-    return readFileSync(fd,"utf8");
+    return JSON.parse(readFileSync(fd,"utf8"));
   }finally{closeSync(fd);}
+}
+// Null denotes a legacy physical representation, not an absent object.
+export function readNativeJournalObjectPage(file,revision,ordinal,objectCount){
+  const fd=openSync(file,"r");
+  try{
+    const prefix=Buffer.alloc(magic.length),length=readSync(fd,prefix,0,prefix.length,0);
+    if(length!==prefix.length)return null;
+    if(prefix.equals(nativeObjectRecordMagic))
+      return readNativeObjectPage(fd,0,fstatSync(fd).size,revision,ordinal,objectCount);
+    if(prefix.equals(pagedMagic)){
+      const frame=packFrame(fd,revision);
+      if(frame.rawLength===0)
+        return readNativeObjectPage(fd,frame.offset,frame.length,revision,ordinal,objectCount);
+    }
+    return null;
+  }finally{closeSync(fd);}
+}
+// A sealed range can retain an already paged frame byte-for-byte. Its
+// staged logical hash will be checked together with every other frame.
+function existingObjectFrame(file,revision){
+  const fd=openSync(file,"r");
+  try{
+    const prefix=Buffer.alloc(nativeObjectRecordMagic.length);
+    if(readSync(fd,prefix,0,prefix.length,0)!==prefix.length)return undefined;
+    if(prefix.equals(nativeObjectRecordMagic))return readExact(fd,fstatSync(fd).size,0);
+    if(prefix.equals(pagedMagic)){
+      const frame=packFrame(fd,revision);
+      if(frame.rawLength===0)return readExact(fd,frame.length,frame.offset);
+    }
+  }finally{closeSync(fd);}
+}
+// Genesis never belongs to a sealed range. Convert a legacy large genesis
+// in place through the same verified staging + durable rename discipline.
+export function pageNativeJournalGenesis(directory,entry,{readStage,syncDirectory}){
+  if(entry?.revision!==0||entry.kind!=="program-objects")return false;
+  const file=path.join(directory,fileName(0)),fd=openSync(file,"r");
+  try{
+    const prefix=Buffer.alloc(nativeObjectRecordMagic.length);
+    if(readSync(fd,prefix,0,prefix.length,0)===prefix.length&&prefix.equals(nativeObjectRecordMagic))return false;
+  }finally{closeSync(fd);}
+  const encoded=encodeNativeObjectRecord(entry);
+  if(!encoded||encoded.length>=statSync(file).size)return false;
+  const temporary=path.join(directory,".stage-object-genesis-"+randomUUID());
+  let stage;
+  try{
+    stage=openSync(temporary,"wx",0o600);writeFileSync(stage,encoded);
+    fsyncSync(stage);closeSync(stage);stage=undefined;
+    if(readStage(temporary,0)?.recordHash!==entry.recordHash)
+      throw new Error("Native object genesis verification mismatch");
+    if(!statSync(file).isFile())throw new Error("Native journal genesis missing");
+    renameSync(temporary,file);syncDirectory(directory);return true;
+  }finally{
+    if(stage!==undefined)closeSync(stage);
+    try{unlinkSync(temporary);}catch(error){if(!missing(error))throw error;}
+  }
 }
 function storageOf(files){
   let storedBytes=0,allocatedBytes=0,entries=0;
@@ -115,7 +180,7 @@ function replaceLink(anchor,file,directory){
 }
 // read(revision) validates the original journal record and readStage validates
 // the exact encoded bytes. No trusted mutable manifest or secondary index.
-export function compactNativeJournalRange(directory,start,{read,readStage,syncDirectory}){
+export function compactNativeJournalRange(directory,start,{read,readStage,syncDirectory,objectPages=false}){
   const count=nativeJournalPackSize;
   if(!Number.isSafeInteger(start)||start<1||(start-1)%count!==0||!Number.isSafeInteger(start+count-1))
     throw new Error("Invalid native journal pack start");
@@ -137,9 +202,12 @@ export function compactNativeJournalRange(directory,start,{read,readStage,syncDi
       if(!entry||entry.previous!==previous.recordHash)throw new Error("Native journal pack chain mismatch");
       // Compression preserves the entire canonical record and every hash.
       if(fd!==undefined){
-        const raw=Buffer.from(JSON.stringify(entry)+"\n","utf8"),encoded=deflateRawSync(raw);
-        const row=headerSize+i*indexSize;
-        number(header,row,offset);number(header,row+8,encoded.length);number(header,row+16,raw.length);
+        const largeProgram=entry.kind==="program-objects"&&entry.payload?.objects?.length>=nativeObjectPageSize*2;
+        const paged=largeProgram?(existingObjectFrame(files[i],start+i)??(objectPages?encodeNativeObjectRecord(entry):undefined)):undefined;
+        const raw=paged?undefined:Buffer.from(JSON.stringify(entry)+"\n","utf8");
+        const encoded=paged??deflateRawSync(raw),row=headerSize+i*indexSize;
+        if(paged)pagedMagic.copy(header);
+        number(header,row,offset);number(header,row+8,encoded.length);number(header,row+16,raw?.length??0);
         writeFileSync(fd,encoded);offset+=encoded.length;
       }
       hashes.push(entry.recordHash);previous=entry;

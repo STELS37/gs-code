@@ -1,0 +1,102 @@
+// Seekable physical representation of a large program journal record.
+// The logical record, ordered object array and recordHash are unchanged.
+// Fixed-size ordinal pages use independent zlib streams; ordinary replay
+// still reconstructs and verifies the complete logical record.
+import {readSync,fstatSync} from "node:fs";
+import {deflateSync,inflateSync} from "node:zlib";
+
+export const nativeObjectPageSize=64;
+export const nativeObjectRecordMagic=Buffer.from("GSJOBJ01");
+const headerSize=32,indexSize=24,minObjects=nativeObjectPageSize*2;
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+const fail=message=>{throw new Error("Native object page "+message);};
+function exact(fd,size,offset){
+  const result=Buffer.allocUnsafe(size);
+  let done=0;
+  while(done<size){
+    const n=readSync(fd,result,done,size-done,offset+done);
+    if(!n)fail("truncated");
+    done+=n;
+  }
+  return result;
+}
+function integer(buffer,offset){
+  const value=buffer.readBigUInt64LE(offset);
+  if(value>BigInt(Number.MAX_SAFE_INTEGER))fail("invalid integer");
+  return Number(value);
+}
+const put=(buffer,offset,value)=>buffer.writeBigUInt64LE(BigInt(value),offset);
+
+export function encodeNativeObjectRecord(entry){
+  const objects=entry?.payload?.objects;
+  if(entry?.kind!=="program-objects"||!Array.isArray(objects)||objects.length<minObjects||
+    objects.length>0xffffffff||!natural(entry.revision))return undefined;
+  const {objects:discarded,...payload}=entry.payload;
+  const metadata=Buffer.from(JSON.stringify({...entry,payload}),"utf8");
+  const pages=Math.ceil(objects.length/nativeObjectPageSize);
+  const header=Buffer.alloc(headerSize+pages*indexSize);
+  nativeObjectRecordMagic.copy(header);put(header,8,entry.revision);
+  header.writeUInt32LE(objects.length,16);header.writeUInt32LE(nativeObjectPageSize,20);
+  put(header,24,metadata.length);
+  const chunks=[header,metadata];let offset=header.length+metadata.length,rawTotal=metadata.length;
+  for(let page=0;page<pages;page++){
+    const start=page*nativeObjectPageSize,raw=Buffer.from(JSON.stringify(objects.slice(start,start+nativeObjectPageSize)),"utf8");
+    const compressed=deflateSync(raw),row=headerSize+page*indexSize;
+    put(header,row,offset);put(header,row+8,compressed.length);put(header,row+16,raw.length);
+    chunks.push(compressed);offset+=compressed.length;rawTotal+=raw.length;
+  }
+  // Very unusual, incompressible records keep their ordinary representation.
+  if(offset>=rawTotal)return undefined;
+  return Buffer.concat(chunks,offset);
+}
+function layout(fd,base,length,revision,expectedCount){
+  if(!natural(base)||!natural(length)||length<headerSize||base>fstatSync(fd).size-length)
+    fail("invalid record bounds");
+  const header=exact(fd,headerSize,base),count=header.readUInt32LE(16),size=header.readUInt32LE(20);
+  if(!header.subarray(0,8).equals(nativeObjectRecordMagic)||integer(header,8)!==revision||
+    count<minObjects||size!==nativeObjectPageSize||expectedCount!==undefined&&count!==expectedCount)
+    fail("invalid record header");
+  const pages=Math.ceil(count/size),metadataLength=integer(header,24),metadataOffset=headerSize+pages*indexSize;
+  if(!metadataLength||metadataOffset>length-metadataLength)fail("invalid metadata bounds");
+  return {base,length,count,pages,metadataOffset,metadataLength,dataOffset:metadataOffset+metadataLength};
+}
+function indexRow(record,row,at=0){
+  const offset=integer(row,at),length=integer(row,at+8),rawLength=integer(row,at+16);
+  if(!length||!rawLength||offset<record.dataOffset||offset>record.length-length)fail("invalid page bounds");
+  return {offset,length,rawLength};
+}
+function decodePage(record,page,row,encoded){
+  let raw;
+  try{raw=inflateSync(encoded,{maxOutputLength:row.rawLength});}
+  catch(error){throw new Error("Native object page decompression failed",{cause:error});}
+  if(raw.length!==row.rawLength)fail("length mismatch");
+  const objects=JSON.parse(raw.toString("utf8")),start=page*nativeObjectPageSize;
+  if(!Array.isArray(objects)||objects.length!==Math.min(nativeObjectPageSize,record.count-start))
+    fail("invalid object count");
+  return {start,objects,storedBytes:row.length+headerSize+indexSize,rawBytes:row.rawLength};
+}
+export function readNativeObjectPage(fd,base,length,revision,ordinal,expectedCount){
+  const record=layout(fd,base,length,revision,expectedCount);
+  if(!natural(ordinal)||ordinal>=record.count)fail("invalid object ordinal");
+  const page=Math.floor(ordinal/nativeObjectPageSize);
+  const row=indexRow(record,exact(fd,indexSize,base+headerSize+page*indexSize));
+  return decodePage(record,page,row,exact(fd,row.length,base+row.offset));
+}
+export function readNativeObjectRecord(fd,base,length,revision){
+  const record=layout(fd,base,length,revision);
+  // Whole-record replay uses a single contiguous read, then decodes its
+  // independently compressed pages in order. Selective reads never do so.
+  const body=exact(fd,length-headerSize,base+headerSize);
+  const metadata=JSON.parse(body.toString("utf8",record.metadataOffset-headerSize,record.dataOffset-headerSize));
+  if(!metadata||metadata.kind!=="program-objects"||metadata.revision!==revision||
+    !metadata.payload||Object.hasOwn(metadata.payload,"objects"))fail("invalid record metadata");
+  const objects=[];let offset=record.dataOffset;
+  for(let page=0;page<record.pages;page++){
+    const row=indexRow(record,body,page*indexSize);
+    if(row.offset!==offset)fail("noncontiguous page layout");
+    objects.push(...decodePage(record,page,row,body.subarray(row.offset-headerSize,row.offset-headerSize+row.length)).objects);
+    offset+=row.length;
+  }
+  if(offset!==length)fail("trailing record bytes");
+  return {...metadata,payload:{...metadata.payload,objects}};
+}

@@ -47,8 +47,10 @@ function build(dir,count=70){
 
 test("binary derived index preserves first-occurrence locations and ordered receipts",()=>{
   const a=hashObject("a"),b=hashObject("b"),c=hashObject("c"),s=hashObject("semantic"),r={programStatus:"proven"};
-  const rows=[{revision:0,root:a,semanticHash:a},{revision:1,root:b,semanticHash:s},{revision:2,root:b,semanticHash:s}];
-  const locations=new Map([[a,nativeRecoveredLocation(0)],[c,0],[b,1]]),receipts=new Map([[2,r]]);
+  const rows=[{revision:0,root:a,semanticHash:a,objectStart:0,objectCount:2},
+    {revision:1,root:b,semanticHash:s,objectStart:2,objectCount:1},
+    {revision:2,root:b,semanticHash:s,objectStart:3,objectCount:0}];
+  const locations=new Map([[a,nativeRecoveredLocation(0)],[c,1],[b,2]]),receipts=new Map([[2,r]]);
   const raw=encodeNativeProgramIndex(rows,locations,receipts),restored=[];
   restoreNativeProgramIndex(raw,2,(payload,revision,objects,recovered)=>restored.push({payload,revision,objects:[...objects],recovered}));
   assert.deepEqual(restored,[{payload:{root:a,semanticHash:a},revision:0,objects:[a,c],recovered:true},

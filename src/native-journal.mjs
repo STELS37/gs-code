@@ -6,7 +6,9 @@ import {mkdirSync,openSync,closeSync,fsyncSync,writeFileSync,linkSync,unlinkSync
 import {randomUUID} from "node:crypto";
 import path from "node:path";
 import {canonical,hashObject} from "./snapshot.mjs";
-import {readNativeJournalBytes,nativeJournalPackSize,nativeJournalStorage,compactNativeJournalRange,nativeJournalPrefixDigest} from "./native-journal-pack.mjs";
+import {readNativeJournalRecord,nativeJournalPackSize,nativeJournalStorage,compactNativeJournalRange,nativeJournalPrefixDigest,
+  readNativeJournalObjectPage,pageNativeJournalGenesis} from "./native-journal-pack.mjs";
+import {encodeNativeObjectRecord} from "./native-journal-object-pages.mjs";
 
 const schema="gs-code/native-journal-v1",checkpointSchema="gs-code/native-checkpoint-v1";
 const missing=e=>e?.code==="ENOENT";
@@ -36,21 +38,24 @@ export function ensureDirectory(directory){
   }
 }
 function readRecord(file,revision){
-  const bytes=readNativeJournalBytes(file,revision);
-  if(bytes===undefined)return undefined;
-  const value=JSON.parse(bytes);
+  const value=readNativeJournalRecord(file,revision);
+  if(value===undefined)return undefined;
   if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("Invalid native journal record "+file);
   const {recordHash,...body}=value;
   if(!hash(recordHash)||hashObject(body)!==recordHash)throw new Error("Native journal checksum mismatch "+file);
   return value;
 }
-export function publishFile(directory,file,value){
+export function publishFile(directory,file,value,encoded){
   const temporary=path.join(directory,".stage-"+randomUUID());
   let fd,linked=false;
   try{
     fd=openSync(temporary,"wx",0o600);
-    writeFileSync(fd,JSON.stringify(canonical(value))+"\n","utf8");
+    writeFileSync(fd,encoded??JSON.stringify(canonical(value))+"\n","utf8");
     fsyncSync(fd);closeSync(fd);fd=undefined;
+    // A new physical layout must decode to the original immutable record
+    // before it can win publication. The ordinary JSON path is unchanged.
+    if(encoded&&readRecord(temporary,value.revision)?.recordHash!==value.recordHash)
+      throw new Error("Native journal object page publication mismatch");
     try{linkSync(temporary,file);linked=true;}
     catch(error){if(error.code==="EEXIST")return false;throw error;}
     unlinkSync(temporary);
@@ -67,7 +72,7 @@ export function publishFile(directory,file,value){
   }
 }
 
-export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false}){
+export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false,objectPages=false}){
   if(typeof kind!=="string"||!kind||!hash(identity))throw new Error("Invalid journal identity");
   const root=path.resolve(directory),commits=path.join(root,"commits"),checkpoints=path.join(root,"checkpoints");
   const first=path.join(commits,fileName(0)),issued=new WeakSet();
@@ -99,7 +104,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       if(!genesis)throw new Error("Native journal history gap at revision 0");
     }else{
       const candidate=record({schema,kind,identity,revision:0,previous:null,payload:initial});
-      publishFile(commits,first,candidate);
+      publishFile(commits,first,candidate,objectPages?encodeNativeObjectRecord(candidate):undefined);
       genesis=read(0);
     }
     if(!genesis)throw new Error("Native journal initialization outcome uncertain");
@@ -134,12 +139,16 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     expected++;
   }
   let nextPackStart=1,compactionError;
+  const stage=(file,n)=>validate(readRecord(file,n),n);
+  function pageGenesis(){
+    if(!objectPages)return;
+    pageNativeJournalGenesis(commits,read(0),{readStage:stage,syncDirectory});
+  }
   function compactThrough(revision,{from=nextPackStart}={}){
     if(!validRevision(revision))throw new Error("Invalid native journal compaction revision");
     const counts={packed:0,alreadyPacked:0,notBeneficial:0};
     for(let start=from;start<=revision-nativeJournalPackSize+1;start+=nativeJournalPackSize){
-      const result=compactNativeJournalRange(commits,start,{read,
-        readStage:(file,n)=>validate(readRecord(file,n),n),syncDirectory});
+      const result=compactNativeJournalRange(commits,start,{read,readStage:stage,syncDirectory,objectPages});
       if(result.status==="packed")counts.packed++;
       else if(result.status==="already-packed")counts.alreadyPacked++;
       else counts.notBeneficial++;
@@ -170,7 +179,8 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     if(!statSync(path.join(commits,fileName(head.revision))).isFile())throw new Error("Native journal cursor mismatch");
     const revision=head.revision+1;
     const entry=record({schema,kind,identity,revision,previous:head.recordHash,payload});
-    if(!publishFile(commits,path.join(commits,fileName(revision)),entry))throw new NativeJournalConflict();
+    if(!publishFile(commits,path.join(commits,fileName(revision)),entry,objectPages?encodeNativeObjectRecord(entry):undefined))
+      throw new NativeJournalConflict();
     Object.freeze(entry);issued.add(entry);maybeCompact(revision);return entry;
   }
   function latestCheckpoint(){
@@ -227,6 +237,11 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
   }
   return Object.freeze({genesis,takeGenesisPayload,cursor,read,next,append,latestCheckpoint,checkpoint,
     openedRevision:expected-1,prefixDigest:revision=>nativeJournalPrefixDigest(commits,revision),
+    readObjectPage(revision,ordinal,count){
+      if(kind!=="program-objects"||!validRevision(revision)||!validRevision(ordinal)||!validRevision(count))
+        throw new Error("Invalid native journal object query");
+      return readNativeJournalObjectPage(path.join(commits,fileName(revision)),revision,ordinal,count);
+    },
     checkpointStorage(){
       const files=readdirSync(checkpoints).filter(n=>/^\d{16}\.json$/.test(n));
       let storedBytes=0,allocatedBytes=0,count=0;
@@ -240,7 +255,9 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       ...(compactionError?{compactionError}:{})}),
     compact:head=>{
       if(!issued.has(head))throw new Error("Invalid journal cursor");
-      const before=nativeJournalStorage(commits,head.revision),counts=compactThrough(head.revision,{from:1});
+      const before=nativeJournalStorage(commits,head.revision);
+      pageGenesis();
+      const counts=compactThrough(head.revision,{from:1});
       return {revision:head.revision,...counts,before,after:nativeJournalStorage(commits,head.revision)};
     },sync:()=>syncDirectory(commits)});
 }
