@@ -128,13 +128,19 @@ function physicalTarget(model,memory,target){
   if(model.parameters.length>abi.arguments.length)unsupported("physical ABI needs up to "+abi.arguments.length+" register arguments");
   return abi;
 }
-export function verifyNativePhysicalCode(input,bytes,{memory=mps2An385.memory,target=defaultTarget,placement}={}){
+export function verifyNativePhysicalCode(input,bytes,{memory=mps2An385.memory,target=defaultTarget,placement,includeAccesses=false}={}){
   const model=compileNativePhysical(input,{memory,placement});
   physicalTarget(model,memory,target);
-  const physical=symbolicPhysicalState(model),fn={parameters:model.parameters.map(name=>({name}))};
+  const state=symbolicPhysicalState(model),accesses=[],fn={parameters:model.parameters.map(name=>({name}))};
+  // Record the real decoded address operands, not emitter annotations.
+  const physical=includeAccesses?{...state,
+    load(address){const value=state.load(address);accesses.push({op:"load",address});return value;},
+    store(address,value){state.store(address,value);accesses.push({op:"store",address});}
+  }:state;
   const decoded=target==="armv7m-thumb"?decodeThumb(bytes,fn,{physical}):target==="riscv32-ilp32"?decodeRiscv(bytes,fn,{physical}):decodeNativeMachine(bytes,fn,32,"unsigned",{physical});
   const observation=verifyPhysicalObservation(model,{result:decoded.root,...physical.snapshot()});
   return {...observation,target,codeHash:sha(bytes),bytes:bytes.length,instructions:decoded.instructions,
+    ...(includeAccesses?{accesses}:{}),
     stackBytes:decoded.stackBytes,stackReads:decoded.stackReads,stackWrites:decoded.stackWrites,
     abi:(target==="armv7m-thumb"?"AAPCS32":target==="riscv32-ilp32"?"RV32IM ILP32 uint32 arguments/result":"SysV AMD64 uint32 arguments/result")+"; exclusive cells and private frame disjoint from code and externally mutable memory"+(Boolean(model.parameterLimits)?"; index arguments satisfy parameterLimits (exclusive upper bounds)":""),
     ...(Boolean(model.parameterLimits)?{admission:{parameterLimits:model.parameterLimits,addressWidth:32}}:{}),

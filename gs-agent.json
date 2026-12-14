@@ -62,6 +62,18 @@
         {
           "tool": "gs_physical_run",
           "purpose": "Evaluate exact word and effect semantics against explicit initial words and observable input values"
+        },
+        {
+          "tool": "gs_physical_batch_plan",
+          "purpose": "Derive independent invocation waves and conflict components from actual machine memory effects"
+        },
+        {
+          "tool": "gs_physical_batch_check",
+          "purpose": "Verify a candidate parallel schedule against the ordered source invocations"
+        },
+        {
+          "tool": "gs_physical_batch_run",
+          "purpose": "Evaluate the certified schedule or execute it on a hosted native worker team"
         }
       ],
       "docs": "docs/ARCHITECTURE.md#physical-memory-effect-graph",
@@ -447,5 +459,5 @@
       ]
     ]
   },
-  "identity": "da845cebcb355f3a19487548a42f45180cfcb4fe8f9ae04ecf450c053bb9dc1d"
+  "identity": "ee335992c21f571060c21f864213922818babee10ac765388530fee2c5379b06"
 }

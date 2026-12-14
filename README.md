@@ -201,6 +201,25 @@ node src/mcp-stdio.mjs --native-physical examples/native-physical-lifetime.gs
 
 The v3 model derives local lifetimes from actual effects and checks initialization, bounds and simultaneous-live storage disjointness. The two layouts preserve one semantic identity and carry distinct placement certificates. The caller supplies the certified scratch extent; its final contents are not observable. The shared arena allocator also serves tensor SIMD layouts. See [verified object lifetimes](docs/ARCHITECTURE.md#verified-object-lifetimes-and-shared-storage).
 
+### Verified parallel physical invocations
+
+A batch is specified in serial order. GS Code specializes each bounded address to the admitted call arguments, checks the actual machine bytes, and schedules only operations whose memory effects commute.
+
+```json
+{"calls":[{"arguments":{"i":0,"delta":5}},{"arguments":{"i":1,"delta":7}},{"arguments":{"i":0,"delta":3}}],
+ "initial":{"536870912":10,"536870916":20},"backend":"native","workers":2}
+```
+
+Save the request as a JSON file and use:
+
+```sh
+node src/cli.mjs native-physical-batch-plan examples/native-physical-batch.gs request.json
+node src/cli.mjs native-physical-batch-run examples/native-physical-batch.gs request.json
+node src/mcp-stdio.mjs --native-physical examples/native-physical-batch.gs
+```
+
+The plan contains independently verified waves and conflict components. A check request adds the proposed `waves`; `native-physical-batch-check` validates their ordering. The reference backend preserves explicit observable input/trace semantics. The hosted native backend executes x86-64 kernel bytes on anonymous RAM in a separate process; `workers` may be an integer or `"auto"`, and `strategy` may select serial, waves, components or auto. See [verified effect scheduling](docs/ARCHITECTURE.md#verified-effect-scheduling).
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh

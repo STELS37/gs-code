@@ -15,7 +15,10 @@ const routes=[
     {tool:"gs_physical_describe",purpose:"Discover canonical physical words, bounded index domains, object lifetimes, verified storage placement, SSA dependencies and ordered observable effects"},
     {tool:"gs_physical_compile",purpose:"Compare verified memory and register allocation candidates for the discovered machine targets"},
     {tool:"gs_physical_check",purpose:"Verify actual executable bytes independently of the emitter"},
-    {tool:"gs_physical_run",purpose:"Evaluate exact word and effect semantics against explicit initial words and observable input values"}
+    {tool:"gs_physical_run",purpose:"Evaluate exact word and effect semantics against explicit initial words and observable input values"},
+    {tool:"gs_physical_batch_plan",purpose:"Derive independent invocation waves and conflict components from actual machine memory effects"},
+    {tool:"gs_physical_batch_check",purpose:"Verify a candidate parallel schedule against the ordered source invocations"},
+    {tool:"gs_physical_batch_run",purpose:"Evaluate the certified schedule or execute it on a hosted native worker team"}
   ],docs:"docs/ARCHITECTURE.md#physical-memory-effect-graph"},
   {id:"tensor",goal:"Execute and optimize native tensor graphs for AI workloads",start:["--native-tensor","examples/native-tensor-transformer.gs"],workflow:[
     {tool:"gs_tensor_describe",purpose:"Discover the canonical tensor graph, inferred shapes and selected execution plan"},

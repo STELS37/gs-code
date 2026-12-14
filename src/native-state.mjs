@@ -4,6 +4,7 @@ import {nativeScalarTypes} from "./native-values.mjs";
 import {parseNativeStateSource,validateNativeProgram,nativeArguments,evaluateNative} from "./native-language.mjs";
 import {createNativeVerifier} from "./native-proof.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {planEffectWaves} from "./native-effect-schedule.mjs";
 
 const schema="gs-code/native-state-v1";
 const irSchema="gs-code/native-v0";
@@ -254,23 +255,17 @@ export function batchNativeState(input,state,steps,{retainState=false}={}){
 export function planNativeStateBatch(input,steps){
   const model=compileNativeState(input);
   if(!Array.isArray(steps)||!steps.length)fail("expected a nonempty transaction");
-  const runtime=plans.get(model).runtime,lastWriter=new Map(),lastReader=new Map(),waves=[];
-  let maxWidth=0;
-  for(let i=0;i<steps.length;i++){
-    const step=steps[i];shape(step,["operation","arguments"]);
+  const runtime=plans.get(model).runtime;
+  const effects=steps.map(step=>{
+    shape(step,["operation","arguments"]);
     const plan=runtime.get(step.operation);
     if(!plan)fail("unknown operation "+step.operation);
     nativeArguments(plan.op,step.arguments);
-    let wave=0;
-    for(const f of plan.reads)wave=Math.max(wave,(lastWriter.get(f)??-1)+1);
-    for(const f of plan.writes)wave=Math.max(wave,(lastWriter.get(f)??-1)+1,(lastReader.get(f)??-1)+1);
-    for(const f of plan.reads)lastReader.set(f,Math.max(lastReader.get(f)??-1,wave));
-    for(const f of plan.writes)lastWriter.set(f,wave);
-    if(!waves[wave])waves[wave]=[];
-    waves[wave].push(i+1);maxWidth=Math.max(maxWidth,waves[wave].length);
-  }
-  return {schema:"gs-code/native-state-schedule-v1",modelHash:model.modelHash,steps:steps.length,waves,maxWidth,
-    dependencyDepth:waves.length,method:"static read/write hazards including affected invariants and declared postconditions"};
+    return {reads:[...plan.reads],writes:[...plan.writes]};
+  });
+  const {waves,evidence}=planEffectWaves(effects);
+  return {schema:"gs-code/native-state-schedule-v1",modelHash:model.modelHash,steps:steps.length,waves,maxWidth:evidence.maxWidth,
+    dependencyDepth:evidence.dependencyDepth,method:"static read/write hazards including affected invariants and declared postconditions"};
 }
 export function prepareNativeStateRequest(input,state,request,{retainState=false}={}){
   if(own(request,"steps")){
