@@ -6,6 +6,7 @@ import {nativeImplementationPlan,nativeCallSharing} from "./native-computation.m
 import {nativeDependencies,validateNativeProgram} from "./native-language.mjs";
 import {nativeConditionalProgram} from "./native-condition-opt.mjs";
 import {nativeCollectionPlans,renderNativeCollection} from "./native-collection-opt.mjs";
+import {affineFoldRuntime} from "./native-fold-synthesis.mjs";
 import {executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {executeEventRecurrence,eventAffineFlip} from "./native-recurrence-event.mjs";
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
@@ -96,6 +97,7 @@ function emit(original,options,link){
       }
       const sequence=collection?.get(e);
       if(sequence){
+        if(sequence.demand==="affine-composition")for(const name of Object.keys(affineFoldRuntime))primitives.add(name);
         if(sequence.demand==="state-power"){
           primitives.add("executeStateRecurrence");statePlan(sequence.sink.recurrence);
           if(sequence.sink.recurrence.events){primitives.add("executeEventRecurrence");primitives.add("eventAffineFlip");}
@@ -151,7 +153,7 @@ function emit(original,options,link){
     "  constructor(callee,values"+(link?",programIndex":"")+"){super(\"GS precondition failed for \"+callee);this.name=\"NativeCompiledPreconditionError\";this.callee=callee;this.argumentsMap=values;"+(link?"this.programIndex=programIndex;":"")+"}",
     "}"
   ];
-  for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?nativeEqual:op==="executeStateRecurrence"?executeStateRecurrence:op==="executeEventRecurrence"?executeEventRecurrence:op==="eventAffineFlip"?eventAffineFlip:nativePrimitives[op]??iterationPrimitives[op]).toString());
+  for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?nativeEqual:op==="executeStateRecurrence"?executeStateRecurrence:op==="executeEventRecurrence"?executeEventRecurrence:op==="eventAffineFlip"?eventAffineFlip:affineFoldRuntime[op]??nativePrimitives[op]??iterationPrimitives[op]).toString());
   for(const {name,plan} of statePlans.values())lines.push("const "+name+"="+JSON.stringify(plan)+";");
   for(const fn of program.functions){
     if(implementation(fn.name)!==fn.name)continue;
@@ -260,7 +262,8 @@ function summarize(program,changes){
     normalizedPredicates:changes.filter(r=>r.operation==="predicate-normalization").length,
     removedMaterializations:changes.reduce((sum,r)=>sum+(r.removedMaterializations??0),0),
     removedFullPasses:changes.reduce((sum,r)=>sum+(r.removedFullPasses??0),0),
-    collectionRegions:changes.filter(r=>r.method==="collection-demand"||r.method==="collection-recurrence").length,
+    collectionRegions:changes.filter(r=>r.method==="collection-demand"||r.method==="collection-recurrence"||r.method==="fold-composition").length,
+    composedFolds:changes.filter(r=>r.method==="fold-composition").length,
     closedFormFolds:changes.filter(r=>r.method==="collection-recurrence").length,closedFormIterations:changes.filter(r=>r.method==="iteration-recurrence").length,acceleratedStateIterations:changes.filter(r=>r.method==="state-recurrence").length,changes};
 }
 export function describeNativeOptimization(input,{functionName}={}){

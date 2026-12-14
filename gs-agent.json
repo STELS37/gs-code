@@ -29,6 +29,10 @@
         {
           "tool": "gs_native_export",
           "purpose": "Reuse canonical IR, executable code or available proof evidence"
+        },
+        {
+          "tool": "gs_native_run",
+          "purpose": "Evaluate exact functions; optional workers requests verified ordered affine-fold synthesis and execution"
         }
       ],
       "docs": "docs/ARCHITECTURE.md#independent-task-intent",
@@ -459,5 +463,5 @@
       ]
     ]
   },
-  "identity": "105b36b96c14637589abb16365ca4919861a426e3ff48cc485c231c22411e5d8"
+  "identity": "aad4ad496b23e4b015f8505a4b7b2405eafb1e6ec273cd4ef3da0073ce66f76e"
 }

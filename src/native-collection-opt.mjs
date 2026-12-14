@@ -4,6 +4,7 @@
 import {nativeDependencies,nativeFunctionTotal} from "./native-language.mjs";
 import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {countedRecurrence} from "./native-recurrence-state.mjs";
+import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
 
 const programCache=new WeakMap(),functionCache=new WeakMap(),foldDependencies=new WeakMap();
 class PlanBudget extends Error {}
@@ -44,8 +45,9 @@ function extract(root,isTotal,recurrenceFor){
       demand:"counted-polynomial",removedMaterializations:0,removedFullPasses:1,finalMaterialization:false});
   }
   if(!["map_ints","fold","ints_len","ints_get","ints_concat"].includes(op))return;
-  const recurrence=op==="fold"?recurrenceFor(root.callee,op):undefined;
-  if(root.args[0].type!=="ints"&&!(recurrence&&root.args[0].type==="text"))return;
+  const candidate=op==="fold"?recurrenceFor(root.callee,op):undefined;
+  const composition=candidate?.schema==="gs-code/affine-fold-v1"?candidate:undefined,recurrence=composition?undefined:candidate;
+  if(root.args[0].type!=="ints"&&!((recurrence||composition)&&root.args[0].type==="text"))return;
   const operands=[],nodes=[];
   let removed=0,work=0;
   const tick=()=>{if(++work>192)throw new PlanBudget();};
@@ -84,6 +86,11 @@ function extract(root,isTotal,recurrenceFor){
       else if(op==="ints_get")sink={kind:"get",index:operand(root.args[1]),fallback:operand(root.args[2])};
       else sink={kind:"length"};
     }
+    // Preserve stream fusion when it already removes materializations.
+    // Direct folds can instead use the proved ordered composition.
+    if(composition&&removed===0)return Object.freeze({sink:Object.freeze({kind:"affine-composition",step:root.callee,composition}),
+      operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([root.callee]),
+      demand:"affine-composition",removedMaterializations:0,removedFullPasses:0,finalMaterialization:false});
     if(removed<=0&&!recurrence||operands.length>64)return;
     if(sink.captures)Object.freeze(sink.captures);
     const demand=sink.kind==="length"?"length":sink.kind==="get"?"element":recurrence?"affine-fold":"stream";
@@ -103,10 +110,12 @@ function functionPlan(fn,isTotal,recurrenceFor){
     const plan=extract(e,isTotal,recurrenceFor);
     if(plan){
       selected.set(e,plan);
-      changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.demand==="state-power"?"state-recurrence":plan.demand==="counted-polynomial"?"iteration-recurrence":plan.demand==="affine-fold"?"collection-recurrence":"collection-demand",
+      changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.demand==="state-power"?"state-recurrence":plan.demand==="counted-polynomial"?"iteration-recurrence":plan.demand==="affine-fold"?"collection-recurrence":plan.demand==="affine-composition"?"fold-composition":"collection-demand",
         operation:e.op,demand:plan.demand,beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0,
         removedMaterializations:plan.removedMaterializations,removedFullPasses:plan.removedFullPasses,
         finalMaterialization:plan.finalMaterialization,
+        ...(plan.demand==="affine-composition"?{composition:plan.sink.composition.evidence.proof,planHash:plan.sink.composition.key,
+          fixedMultiplier:true,zeroOffset:plan.sink.composition.zeroOffset,strategy:"cost-aware-balanced-ordered-composition"}:{}),
         ...(plan.demand==="state-power"?{recurrence:plan.sink.recurrence.events?"checked-event-guard-drift":plan.sink.recurrence.observables?"checked-polynomial-observable-closure":"checked-affine-state-transition",width:plan.sink.recurrence.width,
           operatorWidth:plan.sink.recurrence.events?Math.max(0,...plan.sink.recurrence.events.nodes.filter(n=>n.kernel).map(n=>n.kernel.rows.length)):plan.sink.recurrence.rows.length,
           indexDegree:plan.sink.recurrence.degree,strategy:plan.sink.recurrence.events?"event-directed":plan.sink.recurrence.nilpotentDepth!==undefined?"finite-binomial":plan.sink.recurrence.period!==undefined?"period-reduction":"binary-power",
@@ -138,7 +147,16 @@ function functionPlan(fn,isTotal,recurrenceFor){
 export function nativeCollectionPlans(program){
   if(programCache.has(program))return programCache.get(program);
   const isTotal=name=>nativeFunctionTotal(program,name),byName=new Map(program.functions.map(f=>[f.name,f]));
-  const recurrenceFor=(name,op)=>isTotal(name)?op==="iterate"?countedRecurrence(byName.get(name)):affineRecurrence(byName.get(name)):undefined;
+  const recurrenceFor=(name,op)=>{
+    if(!isTotal(name))return;
+    const fn=byName.get(name);
+    if(op==="iterate")return countedRecurrence(fn);
+    const closed=affineRecurrence(fn);if(closed)return closed;
+    const composition=synthesizeAffineFold(fn);
+    // Simple additive folds already use a cheap serial loop. Variable
+    // multipliers are eligible for the explicit parallel execution path.
+    if(composition?.fixedMultiplier&&!composition.unitMultiplier)return composition;
+  };
   const result=Object.freeze({get(fn){
     const deps=nativeDependencies(fn).map(isTotal);
     const folds=usedFolds(fn).map(key=>{const i=key.indexOf(":");return recurrenceFor(key.slice(i+1),key.slice(0,i))?.key;});
@@ -155,6 +173,10 @@ export function nativeCollectionPlans(program){
 // before any delayed total transformation. This includes ignored captures,
 // a fold seed and an indexed access fallback. No lazy expression escapes.
 export function renderNativeCollection(plan,{expression,stepCall,statePlan=JSON.stringify}){
+  if(plan.sink.kind==="affine-composition"){
+    const args=plan.operands.map(expression),p=plan.sink.composition,flags=Number(p.fixedMultiplier)+2*Number(p.zeroOffset);
+    return "executeAffineFold((a,v,i,...cs)=>"+stepCall(plan.sink.step,["a","v","i","...cs"])+","+args[0]+","+args[1]+",["+args.slice(2).join(",")+"],"+flags+")";
+  }
   if(plan.sink.kind==="state-power"){
     const r=plan.sink.recurrence,args=plan.operands.map(expression);
     const step=r.vector||r.events?"(a,i,...cs)=>"+stepCall(plan.sink.step,["a","i","...cs"]):"undefined";

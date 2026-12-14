@@ -74,6 +74,23 @@ node --test test/native-machine-control.test.mjs test/native-machine-riscv.test.
 
 The compiler reduces pure conditional integer expressions to a shared decision DAG, normalizes exact affine thresholds and input comparisons, refines the result range along reachable paths, and independently verifies actual comparisons, branch destinations and terminal arithmetic bytes. Equivalent leaves share code and unreachable decisions disappear. The generated control graph has no managed runtime. General loops and effectful conditional control are subsequent semantic extensions.
 
+### Ordered affine fold synthesis
+
+```gs
+fn digit(a:int,v:int,i:int,k:int)->int = k*a+v+i;
+fn pack(x:ints,k:int)->int = fold(digit,x,3,k);
+```
+
+The compiler can prove that a data-dependent integer fold step is an affine transformation of its accumulator. An input block becomes an exact transfer, and ordered composition of transfers removes dependencies between blocks without assuming the original step is commutative. The portable JS compiler automatically uses balanced composition for growing fixed power-of-two transfers, direct exponentiation for homogeneous fixed transfers, and cheap serial execution when appropriate. The existing eager operand semantics are preserved.
+
+```sh
+node src/cli.mjs native-optimization examples/native-affine-fold.gs
+node src/cli.mjs native-run examples/native-affine-fold.gs pack args.json --workers auto
+node scripts/benchmark-native-affine-fold.mjs 16384 3
+```
+
+The arguments file contains the function's ordinary typed arguments, for example `{"x":[1,2,3],"k":"4294967296"}`. `--workers N` (also the optional `workers` field of `gs_native_run`) enables actual ordered worker execution for a proved direct affine fold, including data-dependent multipliers. Auto uses the optimized local algorithm while worker-launch costs are uncalibrated. See [ordered affine folds](docs/ARCHITECTURE.md#ordered-affine-fold-synthesis).
+
 ### Counted iteration and certified closed forms
 
 ```gs

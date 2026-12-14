@@ -1221,8 +1221,13 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         throw new Error("Unknown native export format");
       });
     },
-    run:request=>serialize(()=>{
+    run:request=>serialize(async()=>{
       ensure(request.expectedRevision);
+      if(request.workers!==undefined){
+        const {runNativeAffineFold}=await import("./native-fold-parallel.mjs");
+        const {result,...report}=await runNativeAffineFold(head,request.function,request.arguments,{workers:request.workers});
+        return {revision,type:nativeValueType(result),value:encodeNativeValue(result),...report};
+      }
       const result=runNativeProgram(head,request.function,request.arguments);
       return {revision,type:nativeValueType(result),value:encodeNativeValue(result)};
     }),
