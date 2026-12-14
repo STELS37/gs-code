@@ -75,10 +75,12 @@ export function compare(before,after) {
 export function compareAccess(before,after){
   if(!after.reviewDomains||!after.canCompare?.(before))
     return compare(before.materialize(),after.materialize());
-  const delta=after.changedFlow(before);
-  const valueFlow=flowChangesFromRecords(delta.before,delta.after,(records,ports,edges)=>
-    (records===delta.before?before:after).reachableFlow(
-      [...ports.map(p=>p.id),...edges.flatMap(e=>[e.from,e.to])]),delta.boundaryCounts);
+  const valueFlow=after.reviewFlow?after.reviewFlow(before):(()=>{
+    const delta=after.changedFlow(before);
+    return flowChangesFromRecords(delta.before,delta.after,(records,ports,edges)=>
+      (records===delta.before?before:after).reachableFlow(
+        [...ports.map(p=>p.id),...edges.flatMap(e=>[e.from,e.to])]),delta.boundaryCounts);
+  })();
   const projection=after.reviewDomains(before);
   return compareObservations(projection.before,projection.after,()=>valueFlow,projection);
 }

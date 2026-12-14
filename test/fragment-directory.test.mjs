@@ -236,11 +236,31 @@ test("boundary ownership routes cross-file dependencies and reads legacy roots w
     put("a.ts","export function twice(n:number){return n*3;}");
     after=session.captureAccess(m).access.snapshotHash;
     newGraph=engine.captureManifest(m,{identity:"fragment"}).graph;
-    const expected=compare(oldGraph,newGraph);
-    assert.deepEqual(compareAccess(store.open(before),store.open(after)),expected);
+    const expected=compare(oldGraph,newGraph),a=store.open(before),b=store.open(after);
+    const prior=store.stats(),valueFlow=b.reviewFlow(a),next=store.stats();
+    assert.deepEqual(valueFlow,expected.valueFlow);
+    assert.ok(next.flowSeedPortHints>prior.flowSeedPortHints);
+    assert.ok(next.flowPortFactsReused>prior.flowPortFactsReused);
+    assert.equal(next.flowOwnerSearchBlocks,prior.flowOwnerSearchBlocks);
+    assert.deepEqual(compareAccess(a,b),expected);
     assert.ok(expected.valueFlow.affectedFiles.includes("c.ts"));
     assert.ok(!expected.valueFlow.affectedFiles.includes("independent.ts"));
-    assert.ok(store.stats().boundaryRoutingReads>0);
+    // Exact seed records can eliminate even the boundary-sidecar load.
+    // Exercise the arbitrary external-port query separately, without
+    // any trusted delta hints.
+    const ports=new Map(oldGraph.flow.ports.map(p=>[p.id,p]));
+    const external=oldGraph.flow.edges.flatMap(e=>[e.from,e.to].filter(id=>
+      e.evidence.some(at=>at.file!==ports.get(id).file)))[0];
+    assert.ok(external);
+    const reached=new Set([external]);
+    for(const id of reached)for(const edge of oldGraph.flow.edges)
+      if(edge.from===id)reached.add(edge.to);
+    const priorRoute=store.stats();
+    const affected=a.reachableFlow(new Set([external]));
+    const wanted=oldGraph.fragmentOrder.flatMap(file=>oldGraph.flow.ports.filter(p=>p.file===file&&reached.has(p.id))
+      .map(p=>({owner:p.owner,file:p.file})));
+    assert.deepEqual(affected,wanted);
+    assert.ok(store.stats().boundaryRoutingReads>priorRoute.boundaryRoutingReads);
     assert.equal(store.verify(after).status,"verified");
   }finally{store.close();}
   const sql=new DatabaseSync(db);

@@ -9,7 +9,7 @@ import {snapshotMerkleIdentity,snapshotSemanticHeader,snapshotMerkleDirectory} f
 import {snapshotLookupFields,recordKeys,collectionAt,graphSummary} from "./snapshot-access.mjs";
 import {fragmentIdentity,fragmentDirectorySchema,fragmentCollections,fragmentRoot,fragmentBindingHash,
   fragmentRecordKey,mergeFragmentRuns,partitionFragmentGraph,fragmentBindings,lexicalPort} from "./fragment-snapshot.mjs";
-import {assertFlow} from "./flow-model.mjs";
+import {assertFlow,flowChangesFromRecords} from "./flow-model.mjs";
 import {fragmentTopology,validateFragmentTopology,indexFragmentTopology,createFragmentImpactDomain} from "./fragment-impact.mjs";
 import {assertInterfaces} from "./interfaces.mjs";
 import {boundaryRouting,validateBoundaryRouting,createFragmentRouter} from "./fragment-routing.mjs";
@@ -131,7 +131,8 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
   const decodeResource=nativeResourceClient(resources,"snapshot-decode",reclaimDecoded);
   const counters={objectsRead:0,rawBytesRead:0,storedBytesRead:0,cacheHits:0,viewBuilds:0,viewHits:0,
     materializationBuilds:0,materializationHits:0,directoryObjectsRead:0,directoryRawBytesRead:0,fragmentRouteBuilds:0,fragmentRouteHits:0,impactTopologyReads:0,impactTopologyBytes:0,impactTopologyBuilds:0,impactTopologyHits:0,impactLegacyBuilds:0,impactAdjacencyBuilds:0,impactWitnessReads:0,impactWitnessBytes:0,
-    boundaryRoutingReads:0,boundaryRoutingBytes:0,flowRoutedEdgeBlocks:0,flowRoutedPortBlocks:0,flowSharedCandidateRows:0,flowOwnerSearchBlocks:0,impactOwnerSearchBlocks:0};
+    boundaryRoutingReads:0,boundaryRoutingBytes:0,flowRoutedEdgeBlocks:0,flowRoutedPortBlocks:0,flowSharedCandidateRows:0,flowOwnerSearchBlocks:0,impactOwnerSearchBlocks:0,
+    flowSeedPortHints:0,flowSeedEdgeHints:0,flowPortFactsReused:0};
   // Views own decoded immutable directory and routing structures. The
   // weak registry never extends a pinned root's lifetime. Each caller
   // still receives detached mutable summary/relations and record results.
@@ -499,7 +500,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
     function mayMatch(block,ps){
       return ps.length>0&&(!block.filter||ps.length>=block.count||ps.some(p=>bits(block.filter,p,false)));
     }
-    function makeRouter(field,collection){
+    function makeRouter(field,collection,onRecord){
       return createFragmentRouter(fragments,field,()=>{
         if(directory.boundaryRouting===undefined)return undefined;
         const count=counters.objectsRead,bytes=counters.rawBytesRead;
@@ -514,14 +515,15 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
           for(const block of tables[i][collection]){
             if(block.filter&&!bits(block.filter,probe,false))continue;
             counters[collection==="nodes"?"impactOwnerSearchBlocks":"flowOwnerSearchBlocks"]++;
-            if(read(block).some(p=>p.id===id))return i;
+            const record=read(block).find(p=>p.id===id);
+            if(record){onRecord?.(record);return i;}
           }
         }
       });
     }
-    const makeFlowRouter=()=>makeRouter("externalPorts","flow.ports");
+    const makeFlowRouter=onRecord=>makeRouter("externalPorts","flow.ports",onRecord);
     const makeImpactRouter=()=>makeRouter("externalNodes","nodes");
-    const domain={refs,tables,header,snapshot,fragments,makeFlowRouter,makeImpactRouter};
+    const domain={refs,tables,header,snapshot,fragments,makeFlowRouter,makeImpactRouter,reachableFlow};
     function changedRecords(previous,name,sharedKey,sharedField){
         const a=previous.tables,b=tables;
         const hashes=rows=>new Set(rows.flatMap(row=>row[name].map(r=>r.hash)));
@@ -578,9 +580,15 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
         boundaryCounts:{before:previous.tables.reduce((n,row)=>n+row["flow.boundaries"].reduce((a,b)=>a+b.count,0),0),
           after:tables.reduce((n,row)=>n+row["flow.boundaries"].reduce((a,b)=>a+b.count,0),0)}});
     }
-    function reachableFlow(seeds){
+    function reachableFlow(seeds,knownPorts=[],knownEdges=[]){
       const starts=[...new Set(seeds)];if(!starts.length)return [];
-      const router=makeFlowRouter(),reached=new Set(starts.filter(id=>router.ownerOf(id)!==undefined));
+      const facts=new Map(),rememberFact=p=>facts.set(p.id,{owner:p.owner,file:p.file});
+      const router=makeFlowRouter(rememberFact);
+      // Only the internal review path passes facts. Their exact immutable
+      // record provenance is already established by changedFlow.
+      for(const p of knownPorts){router.observeRecord(p);rememberFact(p);counters.flowSeedPortHints++;}
+      for(const e of knownEdges){router.observeEvidence(e);counters.flowSeedEdgeHints++;}
+      const reached=new Set(starts.filter(id=>router.ownerOf(id)!==undefined));
       let frontier=[...reached];
       const remaining=new Map(),adjacency=new Map();
       while(frontier.length){
@@ -614,18 +622,33 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       for(const id of reached){
         const owner=router.ownerOf(id);
         if(owner===undefined)fail("missing reached flow port");
-        if(!rows.has(owner))rows.set(owner,new Set());
-        rows.get(owner).add(id);
+        if(!rows.has(owner))rows.set(owner,{known:[],unknown:new Set()});
+        const row=rows.get(owner),fact=facts.get(id);
+        if(fact){
+          if(fact.file!==fragments[owner].file)fail("conflicting reached port fact");
+          row.known.push([id,fact]);counters.flowPortFactsReused++;
+        }else row.unknown.add(id);
       }
-      for(const [i,ids] of [...rows].sort(([a],[b])=>a-b)){
-        const ps=probes("id",ids);
+      for(const [i,{known,unknown}] of [...rows].sort(([a],[b])=>a-b)){
+        const ps=probes("id",unknown);
         for(const block of tables[i]["flow.ports"])if(mayMatch(block,ps)){
           counters.flowRoutedPortBlocks++;
-          for(const p of read(block))if(ids.has(p.id))result.push({owner:p.owner,file:p.file});
+          for(const p of read(block))if(unknown.has(p.id))known.push([p.id,{owner:p.owner,file:p.file}]);
         }
+        known.sort(([a],[b])=>a<b?-1:a>b?1:0);
+        for(const [,fact] of known)result.push(fact);
       }
       if(result.length!==reached.size)fail("incomplete flow route");
       return result;
+    }
+    function reviewFlow(other){
+      const previous=fragmentViews.get(other);
+      if(!previous)fail("expected a fragment view from this store");
+      const delta=changedFlow(other);
+      return flowChangesFromRecords(delta.before,delta.after,(records,ports,edges)=>
+        (records===delta.before?previous:domain).reachableFlow(
+          [...ports.map(p=>p.id),...edges.flatMap(e=>[e.from,e.to])],ports,edges),
+        delta.boundaryCounts);
     }
     function reviewDomains(other){
       const previous=fragmentViews.get(other);
@@ -733,7 +756,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
     const access=Object.freeze({snapshotHash:snapshot,identity:"fragment",summary:structuredClone(directory.summary),
       relations:directory.relations.slice(),hasFlow:true,
       fragment:file=>byFile.get(file),httpPorts:file=>structuredClone(httpByFile.get(file)??[]),
-      changedFlow,reachableFlow,reviewDomains,verifyTopologies,verifyBoundaryRouting,canCompare:other=>fragmentViews.has(other),
+      changedFlow,reachableFlow:seeds=>reachableFlow(seeds),reviewFlow,reviewDomains,verifyTopologies,verifyBoundaryRouting,canCompare:other=>fragmentViews.has(other),
       all:name=>structuredClone(collect(name)),scan:function*(name){yield* structuredClone(collect(name));},
       select(name,field,key){
         if(!(snapshotLookupFields[name]??[]).includes(field)||typeof key!=="string")fail("invalid exact lookup");
