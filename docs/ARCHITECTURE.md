@@ -751,9 +751,20 @@ the earlier experiments. Demand-routed review took 18.119 s, decoded
 362,979,420 raw object bytes (9,809 reads), and did not materialize
 either full snapshot. It found three modified flow ports, no added
 or removed flow edges, and two flow-affected files. The ordinary
-verification scope remained all 445 files. The exact archived
-implementation passed all 130 selected tests and the self-bootstrap
-check.
+verification scope remained all 445 files. The independent full-review
+reference materialized both snapshots in a separate process and took
+453.274 s, reading 26,618 objects and 1,183,117,000 raw object bytes.
+Its complete change-report hash exactly matched the demand-routed
+report (af1d338844786eca05a7dcc7c0740b3e5511459ff1a49854f0b136f49d86d920).
+The observed time ratio was about 25x; this was not a controlled
+server-load comparison. Decoded byte counts were 69.3% lower. A
+separate full-flow-array reference also exactly matched the sparse
+flow delta and closure: 32.080 s versus 2.823 s, with 873,813,554
+raw object bytes read by the full-flow reference. A separate cold
+capture in 78.598 s reproduced the edited root exactly with zero
+compiler errors. The exact archived implementation passed all 130
+selected tests and the
+self-bootstrap check.
 
 The current page partition follows compiler source order, so insertion
 or removal can shift later page boundaries. This is a physical layout
