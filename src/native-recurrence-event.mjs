@@ -6,6 +6,7 @@ import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {sameTerms,termExpression} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {discoverControlCycles} from "./native-recurrence-cycle.mjs";
 
 const literal=(value,type="int")=>({op:"literal",type,value:type==="int"?String(value):value});
 const op=(name,...args)=>({op:name,type:"int",args});
@@ -156,7 +157,6 @@ export function extractEventRecurrence(roots,context,operatorFor){
     }));
     return Object.freeze({kernel:n.kernel,drifts});
   });
-  if(!certified&&!clockIndependent)return;
   // When every atom is affine in the clock alone, the complete schedule
   // is independent of runtime values. Retain it for symbolic projection.
   function clockSchedule(){
@@ -208,9 +208,12 @@ export function extractEventRecurrence(roots,context,operatorFor){
     }
   }
   const staticPhases=clockSchedule(),crossing=staticPhases?undefined:oneCrossing(),
-    events=Object.freeze({root:nodeMap.get(root),nodes:Object.freeze(actualNodes),
-    guards:actualGuards,clockIndependent,certifiedDrifts:certified,
-    ...(staticPhases?{staticPhases}:{}),...(crossing?{oneCrossing:crossing}:{})});
+    decision={root:nodeMap.get(root),nodes:Object.freeze(actualNodes),
+      guards:actualGuards,clockIndependent,certifiedDrifts:certified},
+    control=staticPhases||crossing?undefined:discoverControlCycles(decision,context,id=>leafRoots.get(nodeOrder[id]),operatorFor);
+  if(!certified&&!clockIndependent&&!control?.cycles.length)return;
+  const events=Object.freeze({...decision,
+    ...(staticPhases?{staticPhases}:{}),...(crossing?{oneCrossing:crossing}:{}),...(control?.cycles.length?control:{})});
   const body={schema:"gs-code/affine-state-recurrence-v1",vector,width,captures,degree:0,events};
   return Object.freeze({...body,key:hashObject(body)});
 }
@@ -262,11 +265,39 @@ export function executeEventRecurrence(count,seed,captures,plan,step,metrics,sta
       const flip=eventAffineFlip(events.guards[g].kind,values.get(g),evaluate(d));
       if(flip!==undefined&&flip<length)length=flip;
     }
+    // Compare certified complete control blocks with the current leaf's
+    // stable interval. A block's guard drifts bound its valid repetitions.
+    let kernel=leaf.kernel,repetitions=length,selected;
+    if(length<count&&events.cycles){
+      for(const cycle of events.cycles){
+        if(cycle.firstLeaf!==id)continue;
+        const period=BigInt(cycle.period);let blocks=count/period;
+        if(blocks<2n||blocks*period<=length)continue;
+        for(const g of cycle.conditions){
+          const v=evaluate(g.terms);
+          if((g.kind==="lt"?v<0n:v===0n)!==g.truth){blocks=0n;break;}
+          if(g.drift!==undefined){
+            const flip=eventAffineFlip(g.kind,v,evaluate(g.drift));
+            if(flip!==undefined&&flip<blocks)blocks=flip;
+          }
+        }
+        const span=blocks*period;
+        if(blocks<2n||span<=length)continue;
+        kernel=events.cycleKernels[cycle.kernel];repetitions=blocks;length=span;selected=cycle;
+        if(span===count)break;
+      }
+    }
+    if(selected&&metrics){
+      metrics.controlPeriod=selected.period;
+      metrics.controlBlocks=String(BigInt(metrics.controlBlocks??"0")+repetitions);
+      metrics.controlSteps=String(BigInt(metrics.controlSteps??"0")+length);
+      metrics.controlRuns=(metrics.controlRuns??0)+1;
+    }
     if(metrics)metrics.phases++;
-    if(!leaf.kernel||length===1n&&step){direct(1n);singles++;}
+    if(!kernel||length===1n&&step){direct(1n);singles++;}
     else{
       const m=metrics?{}:undefined;
-      seed=applyKernel(length,seed,captures,leaf.kernel,undefined,m,start);
+      seed=applyKernel(repetitions,seed,captures,kernel,undefined,m,start);
       start+=length;count-=length;singles=0;probe=16n;
       if(metrics){
         metrics.operatorRuns=(metrics.operatorRuns??0)+1;

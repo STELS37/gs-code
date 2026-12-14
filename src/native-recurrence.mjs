@@ -17,6 +17,13 @@ function addTerms(out,powers,value){
   const coefficient=(old?.coefficient??0n)+value;
   if(coefficient)out.set(key,{powers,coefficient});else out.delete(key);
 }
+// A canonical polynomial observation, sharing the same bounded exact
+// normal form as the recurrence certificates. Failure means unknown.
+export function recurrencePolynomialTerms(root,parameters){
+  if(!isNativeArithmeticRegion(root))return;
+  try{return basisFor(parameters.map(p=>p.name)).terms(root);}
+  catch(e){if(!(e instanceof RecurrenceBudget))throw e;}
+}
 export function sameTerms(a,b){
   if(a.length!==b.length)return false;
   const map=new Map(a.map(t=>[t.powers.join(","),t.coefficient]));

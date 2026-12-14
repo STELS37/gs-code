@@ -1,7 +1,7 @@
 // Exact rational expression transport inside the integer machine model.
 // A record n/d represents an integer-valued source expression; positivity
 // of d preserves ordering. All expressions remain ordinary typed GS DAGs.
-import {reduceRecurrenceScale,termExpression} from "./native-recurrence.mjs";
+import {reduceRecurrenceScale,termExpression,recurrencePolynomialTerms} from "./native-recurrence.mjs";
 import {polynomialStateRecurrence} from "./native-recurrence-state.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 const lit=n=>({op:"literal",type:"int",value:String(n)});
@@ -83,6 +83,77 @@ function selectState(condition,a,b){
   }
   return combine("if",[condition,a,b],"int");
 }
+// A single exact row transition can be projected even if that leaf is
+// not unipotent (for example, one residual sign flip). Its rows have
+// already been checked against the original polynomial transition.
+function scaledStateStep(plan,seed,captures,clock,parameters){
+  const initial=plan.vector?seed?.items:[seed];
+  if(!initial||initial.length!==plan.width||[...initial,clock,...captures].some(a=>!a?.root))return;
+  const inputs=[...initial,clock,...captures],names=inputs.map((_,i)=>"$row"+i),
+    env=new Map(names.map((n,i)=>[n,inputs[i]])),items=[];
+  for(let i=0;i<plan.width;i++){
+    const terms=[];
+    for(const [col,cs] of plan.rows[i]){
+      const dynamic=plan.observables?plan.observables[col]:
+        col<plan.width?[col,1]:col===plan.width?[]:[plan.width,col-plan.width];
+      for(const [c,p] of cs)terms.push({coefficient:BigInt(c),powers:[...dynamic,...p.map((v,j)=>j%2?v:v+plan.width+1)]});
+    }
+    const value=substituteScaled(termExpression(terms,names),env);
+    if(!value)return;
+    const reduced=reduce(value,parameters);if(!reduced)return;
+    items.push(reduced);
+  }
+  return plan.vector?{items}:items[0];
+}
+// Prove a fixed count residue in the polynomial ring. This is a
+// sufficient congruence test, not an assumed divisibility of an input.
+function fixedResidue(count,period,parameters){
+  const terms=recurrencePolynomialTerms(count.root,parameters);if(!terms)return;
+  const modulus=count.scale*period;let constant=0n;
+  for(const t of terms){
+    if(t.powers.length){if(t.coefficient%modulus)return;}
+    else constant=t.coefficient;
+  }
+  if(constant%count.scale)return;
+  return ((constant/count.scale)%period+period)%period;
+}
+function scaledControlCycle(plan,args,parameters){
+  const [count,seed,...captures]=args,initial=plan.vector?seed?.items:[seed];
+  if(!count?.root||!initial||initial.length!==plan.width||[...initial,...captures].some(a=>!a?.root))return;
+  const inputs=[...initial,plain(lit(0)),...captures],names=inputs.map((_,i)=>"$control"+i),
+    env=new Map(names.map((n,i)=>[n,inputs[i]]));
+  for(const cycle of plan.events.cycles??[]){
+    if(cycle.finite)continue;
+    const period=BigInt(cycle.period),residue=fixedResidue(count,period,parameters);
+    if(residue===undefined)continue;
+    // The entry predicates must be known for every admitted input.
+    // A symbolic or data-dependent schedule stays in the event runtime.
+    if(!cycle.conditions.every(g=>{
+      const v=substituteScaled(termExpression(g.terms.map(([c,powers])=>({coefficient:BigInt(c),powers})),names),env);
+      if(!v)return false;
+      const ts=recurrencePolynomialTerms(v.root,parameters);
+      if(!ts||ts.some(t=>t.powers.length))return false;
+      const n=ts[0]?.coefficient??0n;
+      return (g.kind==="lt"?n<0n:n===0n)===g.truth;
+    }))continue;
+    const prefix=combine("sub",[count,plain(lit(residue))],"int"),
+      blocks=reduce({root:prefix.root,scale:prefix.scale*period},parameters),
+      kernel=plan.events.cycleKernels[cycle.kernel];
+    if(!blocks)continue;
+    let result=scaledStateRecurrence(kernel,[blocks,seed,...captures],parameters,0n,true);
+    if(!result)continue;
+    // Complete blocks preserve entry conditions; hence the certified
+    // word's initial remainder is precisely the original residual path.
+    for(let i=0;i<Number(residue);i++){
+      const leaf=plan.events.nodes[cycle.word[i]].kernel;
+      if(!leaf){result=undefined;break;}
+      const clock=combine("add",[prefix,plain(lit(i))],"int");
+      result=scaledStateStep(leaf,result,captures,clock,parameters);
+      if(!result)break;
+    }
+    if(result)return selectState(combine("gte",[count,plain(lit(0))],"bool"),result,seed);
+  }
+}
 function scaledEventRecurrence(plan,args,parameters){
   const [count,initial,...captures]=args;
   if(!count?.root||!initial)return;
@@ -129,7 +200,7 @@ function scaledEventRecurrence(plan,args,parameters){
       else no=selectState(relation("lte",count,distance),no,tail);
     }
     result=selectState(relation(g.kind,value,zero),yes,no);
-  }
+  }else return scaledControlCycle(plan,args,parameters);
   return result?selectState(relation("gte",count,zero),result,initial):undefined;
 }
 function constantInteger(a){

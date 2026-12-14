@@ -112,18 +112,18 @@ function extract(fn){
   if(vector&&roots.length!==width)return;
   const context={vector,width,captures:captures.length,names,basis,tick,terms,indexName};
   if(roots.every(isNativeArithmeticRegion))return stateOperator(roots,context);
-  return extractEventRecurrence(roots,context,rs=>{
+  return extractEventRecurrence(roots,context,(rs,clockStride=1n,optional=false)=>{
     // A non-closing leaf must not discard proved operators of its
     // sibling branches. Each leaf gets bounded independent proof work.
     let local=0;
-    const charge=(n=1)=>{tick(n);if((local+=n)>20000)throw new StateBudget();};
+    const charge=(n=1)=>{if(!optional)tick(n);if((local+=n)>20000)throw new StateBudget();};
     const b=createNativeIntegerBasis(names,charge);
-    try{return stateOperator(rs,{...context,tick:charge,basis:b,terms:r=>b.terms(b.normalForm(r))});}
+    try{return stateOperator(rs,{...context,tick:charge,basis:b,terms:r=>b.terms(b.normalForm(r)),clockStride});}
     catch(error){if(!(error instanceof StateBudget))throw error;}
   });
 }
 
-function stateOperator(roots,{vector,width,captures,names,basis,tick,terms,indexName}){
+function stateOperator(roots,{vector,width,captures,names,basis,tick,terms,indexName,clockStride=1n}){
   function affineRows(){
     const rows=[];
     let degree=0;
@@ -157,21 +157,21 @@ function stateOperator(roots,{vector,width,captures,names,basis,tick,terms,index
       rows.push(row);
     }
     // Include the clock coordinates [1,i,...,i^degree]. The binomial
-    // expansion advances all of them simultaneously from i to i+1.
+    // expansion advances all of them simultaneously by the block stride.
     const i=variable(indexName);
     let next=literal(1);
     for(let k=0;k<=degree;k++){
       const expected=terms(next),row=[];let coefficient=1n;
       for(let j=0;j<=k;j++){
-        row.push([width+j,[[String(coefficient),[]]]]);coefficient=coefficient*BigInt(k-j)/BigInt(j+1);tick();
+        row.push([width+j,[[String(coefficient*clockStride**BigInt(k-j)),[]]]]);coefficient=coefficient*BigInt(k-j)/BigInt(j+1);tick();
       }
       const recovered=row.map(([col,ts])=>({coefficient:BigInt(ts[0][0]),powers:col===width?[]:[width,col-width]}));
       if(!sameTerms(expected,recovered))throw new Error("Invalid affine clock certificate");
-      rows.push(row);next=operation("mul",next,operation("add",i,literal(1)));
+      rows.push(row);next=operation("mul",next,operation("add",i,literal(clockStride)));
     }
     return {rows,degree};
   }
-  const transition=affineRows()??liftedStateRows(roots,names,width,basis,tick);
+  const transition=affineRows()??liftedStateRows(roots,names,width,basis,tick,clockStride);
   if(!transition)return;
   const {rows,degree,observables}=transition;
   const depth=nilpotentDepth(rows),period=depth===undefined?statePowerPeriod(rows,captures):undefined;
@@ -188,7 +188,7 @@ function stateOperator(roots,{vector,width,captures,names,basis,tick,terms,index
 
 // Close the requested coordinates under polynomial pullback.
 // Monomials of captures are coefficients, not dynamic coordinates.
-function liftedStateRows(roots,names,width,basis,tick){
+function liftedStateRows(roots,names,width,basis,tick,clockStride=1n){
   const observables=[],ids=new Map(),rows=[],powersCache=new Map();
   let degree=0;
   const add=powers=>{
@@ -201,7 +201,7 @@ function liftedStateRows(roots,names,width,basis,tick){
     return id;
   };
   for(let i=0;i<width;i++)add([i,1]);
-  const next=[...roots,operation("add",variable(names[width]),literal(1))];
+  const next=[...roots,operation("add",variable(names[width]),literal(clockStride))];
   function power(i,n){
     const key=i+":"+n;
     if(!powersCache.has(key)){

@@ -110,6 +110,9 @@ function functionPlan(fn,isTotal,recurrenceFor){
         ...(plan.demand==="state-power"?{recurrence:plan.sink.recurrence.events?"checked-event-guard-drift":plan.sink.recurrence.observables?"checked-polynomial-observable-closure":"checked-affine-state-transition",width:plan.sink.recurrence.width,
           operatorWidth:plan.sink.recurrence.events?Math.max(0,...plan.sink.recurrence.events.nodes.filter(n=>n.kernel).map(n=>n.kernel.rows.length)):plan.sink.recurrence.rows.length,
           indexDegree:plan.sink.recurrence.degree,strategy:plan.sink.recurrence.events?"event-directed":plan.sink.recurrence.nilpotentDepth!==undefined?"finite-binomial":plan.sink.recurrence.period!==undefined?"period-reduction":"binary-power",
+          ...(plan.sink.recurrence.events?.cycles?{controlCycles:plan.sink.recurrence.events.cycles.length,
+            controlOperators:plan.sink.recurrence.events.cycleKernels.length,
+            finiteControlCycles:plan.sink.recurrence.events.cycles.filter(c=>c.finite).length}:{}),
           ...(plan.sink.recurrence.period!==undefined?{period:plan.sink.recurrence.period,transient:plan.sink.recurrence.transient}:{}),
           ...(plan.sink.recurrence.nilpotentDepth!==undefined?{nilpotentDepth:plan.sink.recurrence.nilpotentDepth}:{})}:
           plan.sink.recurrence?plan.demand==="counted-polynomial"?{

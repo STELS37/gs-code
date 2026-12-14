@@ -333,3 +333,29 @@ test("RV32IM executes verified event-directed scalar and vector projections",{sk
   executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.values,c.expected)));
   t.diagnostic(JSON.stringify({actualEventCalls:cases.length}));
 });
+
+test("RV32IM executes verified control-block quotients and residual prefixes",{skip:!qemu,timeout:30000},t=>{
+  const program=compileNative(readFileSync(new URL("../examples/native-control-cycle.gs",import.meta.url),"utf8")),
+    names=["cycle_even","cycle_odd","cycle_clock_projection","cycle_rot_projection"],kernels=[],cases=[];
+  let seed=0x16ad13n;
+  const rnd=m=>BigInt.asUintN(32,seed=seed*1664525n+1013904223n)%m;
+  for(const name of names)for(const optimize of [false,true]){
+    const r=compileNativeMachine(program,name,{target,optimize}),symbol=name+(optimize?"_opt":"_base");
+    assert.deepEqual(verifyNativeMachine(program,name,raw(r),options(r)),r.evidence);
+    assert.equal(r.evidence.recurrences.steps[0].representation,"proved-control-block-residue");
+    kernels.push([symbol,r]);
+    const limit=name==="cycle_clock_projection"?50n:1000n;
+    for(let j=0;j<64;j++){
+      const n=j===0?-10n:j===1?-1n:j===2?0n:j===3?1n:j===4?limit:rnd(limit+11n)-10n,
+        c=j===0?-1000n:j===1?1000n:j===2?0n:rnd(2001n)-1000n;
+      let values,expected;
+      if(name==="cycle_even"){values=[n,c];expected=n<0n?0n:3n*n*c;}
+      else if(name==="cycle_odd"){values=[n,c];expected=n<0n?0n:(3n*n+2n)*c;}
+      else if(name==="cycle_rot_projection"){values=[n];expected=n<0n?0n:9n*n+5n;}
+      else{values=[n];expected=0n;for(let i=0n;i<2n*n+1n;i++)expected+=i%2n===0n?i+3n:3n*i*i;}
+      cases.push({name:symbol,values,expected});
+    }
+  }
+  executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.values,c.expected)));
+  t.diagnostic(JSON.stringify({actualControlCalls:cases.length}));
+});

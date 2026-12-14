@@ -136,6 +136,22 @@ node src/cli.mjs native-machine examples/native-event-recurrence.gs dynamic_time
 node --test test/native-recurrence-event.test.mjs test/native-machine-riscv.test.mjs
 ```
 
+### Periodic control and finite block events
+
+```gs
+fn step(s:ints,i:int,c:int)->ints =
+  ints(-ints_get(s,0,1),ints_get(s,1,0)+(ints_get(s,0,1)<0?c:2*c));
+fn run(n:int,c:int)->ints=iterate(step,n,ints(1,0),c);
+```
+
+The compiler can compose a repeated decision word into one operator even when its accumulated data never repeats. Every word predicate is proved invariant or given an exact first-change distance in units of complete blocks. The runtime uses the longest certified interval, advances the absolute clock by its full length and handles any remaining steps or new phases. Identical block operators are shared. Known polynomial count residues also enable symbolic and native machine projection.
+
+```sh
+node src/cli.mjs native-machine examples/native-control-cycle.gs cycle_odd --target armv7m-thumb
+node src/cli.mjs native-machine examples/native-control-cycle.gs cycle_clock_projection --target riscv32-ilp32
+node --test test/native-recurrence-cycle.test.mjs test/native-machine-riscv.test.mjs
+```
+
 ### Cortex-M3 firmware
 
 ```sh

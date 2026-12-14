@@ -94,23 +94,25 @@ test("proved events and exact autonomous orbit repeats eliminate enormous condit
   assert.equal(metrics.stable_step.phases,1);
   const huge=10n**40n+1n;
   assert.equal(execute("toggle_step",0n,[],huge),1n);
-  assert.equal(metrics.toggle_step.orbitPeriod,"2");
-  assert.ok(BigInt(metrics.toggle_step.orbitSkipped)>huge-20n);
-  assert.ok(metrics.toggle_step.originalSteps<10);
+  assert.equal(metrics.toggle_step.controlPeriod,2);
+  assert.ok(BigInt(metrics.toggle_step.controlSteps)>huge-20n);
+  assert.ok((metrics.toggle_step.originalSteps??0)<10);
+  const orbit=compileNative("fn step(a:int,i:int)->int=a<10?a+1:0;"),om={};
+  assert.equal(executeStateRecurrence(huge,0n,[],countedRecurrence(orbit.functions[0]),a=>a<10n?a+1n:0n,om),huge%11n);
+  assert.equal(om.orbitPeriod,"11");
   assert.equal(a.toggle(huge),1n);assert.equal(call("toggle",[huge]),1n);
   assert.deepEqual(a.charge(n,[0n,0n],1000n),[1000n,T(1000n)+(n-1000n)*1000n]);
   assert.equal(a.timed_full(n),execute("timed_step",0n,[]));
   t.diagnostic(JSON.stringify({logicalIterations:String(n),metrics}));
 });
 
-test("adaptive direct windows amortize unprofitable alternating guards without losing semantics",async()=>{
-  const p=compileNative("fn step(s:ints,i:int)->ints=ints(-ints_get(s,0,1),ints_get(s,1,0)+(ints_get(s,0,1)<0?1:2)); fn f(n:int)->ints=iterate(step,n,ints(1,0));"),
-    plan=countedRecurrence(p.functions[0]),a=await load(compileNativeModule(p)),
-    b=await load(compileNativeModule(p,{optimize:false})),n=20000n,m={};
-  const result=executeStateRecurrence(n,[1n,0n],[],plan,s=>Object.freeze([-s[0],s[1]+(s[0]<0n?1n:2n)]),m);
-  assert.deepEqual(result,[1n,30000n]);assert.deepEqual(a.f(n),b.f(n));
-  assert.equal(m.originalSteps,Number(n));assert.ok(m.directWindows>=8);
-  assert.ok(m.phases<2000);assert.equal(m.orbitSkipped,undefined);
+test("unproved changing boundaries retain adaptive direct execution",async()=>{
+  const p=compileNative("fn step(s:ints,i:int)->ints=ints(ints_get(s,0,0)+(ints_get(s,0,0)<i*i?i:2*i+1),ints_get(s,1,0)+(ints_get(s,0,0)<i*i?1:2)); fn f(n:int)->ints=iterate(step,n,ints(-1,0));"),
+    plan=countedRecurrence(p.functions[0]),a=await load(compileNativeModule(p)),b=await load(compileNativeModule(p,{optimize:false})),n=20000n,m={};
+  const step=(s,i)=>Object.freeze([s[0]+(s[0]<i*i?i:2n*i+1n),s[1]+(s[0]<i*i?1n:2n)]);
+  assert.deepEqual(executeStateRecurrence(n,[-1n,0n],[],plan,step,m),[n*(n-1n)/2n-1n,n]);
+  assert.deepEqual(a.f(n),b.f(n));assert.equal(m.originalSteps,Number(n));assert.ok(m.directWindows>=8);
+  assert.ok(m.phases<2000);assert.equal(m.controlSteps,undefined);assert.equal(m.orbitSkipped,undefined);
 });
 
 // Independent scalar expectations shared across the real native
