@@ -7,7 +7,7 @@ import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
 import {tensorBackendNames} from "./native-tensor-backend.mjs";
-import {createNativeLanguageModelSession,describeNativeLanguageModelSessions,greedyNativeLanguageToken,serializeNativeLanguageModelStep} from "./native-language-model.mjs";
+import {createNativeLanguageModelSession,describeNativeLanguageModelSessions,describeNativeLanguageModelParameterStorage,greedyNativeLanguageToken,serializeNativeLanguageModelStep} from "./native-language-model.mjs";
 import {importLlama2cCheckpoint,loadLlama2cTokenizer,generateLlama2cText} from "./native-llama2c.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const token=z.number().int().nonnegative(),revision=z.number().int().nonnegative().optional(),backend=z.enum(tensorBackendNames).optional();
@@ -34,7 +34,7 @@ export function createNativeLanguageModelMcpServer({model,tokenizer,source},{res
     if(op==="describe"){
       if(context!==undefined)return {context,state:lookup(context).describe()};
       return {model,source,tokenizer:{schema:tokenizer.schema,identity:tokenizer.identity,vocabSize:tokenizer.vocabSize},
-        contexts:[...contexts.keys()],sharing:describeNativeLanguageModelSessions([...contexts.values()])};
+        contexts:[...contexts.keys()],parameterStorage:describeNativeLanguageModelParameterStorage(model),sharing:describeNativeLanguageModelSessions([...contexts.values()])};
     }
     if(op==="tokenize"){const {text,...options}=args;return {tokens:tokenizer.encode(text,options)};}
     if(op==="detokenize"){const {tokens,...options}=args;return {text:tokenizer.decode(tokens,options)};}

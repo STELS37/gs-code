@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensor,createNativeTensorParameter,createNativeTensorWasmResidency,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,runNativeTensor} from "../src/native-tensor.mjs";
+import {compileNativeTensor,createNativeTensorParameter,createNativeTensorWasmResidency,acquireNativeTensorWasmResidency,planNativeTensorWasmResidency,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,describeNativeTensorParameterStorage,runNativeTensor} from "../src/native-tensor.mjs";
 import {nativeTensorSimdCapability} from "../src/native-tensor-simd.mjs";
+import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
 import {packNativeTensorWeights} from "../src/native-tensor-packed.mjs";
 import {compileNativeTensorDecoder,nativeTensorDecoderParameterShapes,createNativeTensorDecoderSession} from "../src/native-tensor-decoder.mjs";
-import {compileNativeLanguageModel,createNativeLanguageModelSession,describeNativeLanguageModelSessions,generateNativeLanguageTokens} from "../src/native-language-model.mjs";
+import {compileNativeLanguageModel,createNativeLanguageModelSession,describeNativeLanguageModelSessions,describeNativeLanguageModelParameterStorage,generateNativeLanguageTokens} from "../src/native-language-model.mjs";
 const skip=!nativeTensorSimdCapability().available,backend="wasm-simd",resident={backend,execution:"prepared-resident"},normal={backend,execution:"prepared"};
 const f=Math.fround;
 test("content-addressed WASM parameters relocate one compiled graph without per-call copies",{skip},()=>{
@@ -35,6 +36,62 @@ test("content-addressed WASM parameters relocate one compiled graph without per-
   assert.equal(out.metrics.residentParameters.parameterCopyBytes,0);
   assert.throws(()=>prepareNativeTensorExecution(model,{w:createNativeTensorParameter([2,2],[0,0,0,0])},opts),/absent from WASM residency/);
   assert.throws(()=>prepareNativeTensorExecution(model,{w:p},{...opts,backend:"js"}),/wasm-simd/);
+});
+test("CPU schedules prepared before migration resolve one canonical backing after migration and memory growth",{skip},()=>{
+  const model=compileNativeTensor("input w:f32(2,2);input x:f32(1,2);output y=matmul(x,w);output original=w;");
+  const w=createNativeTensorParameter([2,2],[1,2,3,4]),alias=createNativeTensorParameter([2,2],[1,2,3,4]);
+  const hostBackends=tensorBackendCapabilities().supported.filter(b=>b!=="wasm-simd");
+  const cpu=hostBackends.map(backend=>prepareNativeTensorExecution(model,{w},{backend}));
+  const before=describeNativeTensorParameterStorage([w,alias]);
+  assert.equal(before.hostDenseBytes,32);
+  const inputs={x:[1,2]},expected=cpu[0].run(inputs).outputs;
+  const plan=planNativeTensorWasmResidency([w,alias]);
+  assert.equal(plan.decision,"shared");assert.equal(plan.parameterUploadBytes,16);
+  assert.deepEqual(describeNativeTensorParameterStorage([w,alias]),before);
+  const {residency:pool,placement}=acquireNativeTensorWasmResidency([w,alias]),primary=describeNativeTensorParameterStorage([w,alias]);
+  assert.deepEqual(placement,plan);
+  assert.equal(pool.describe().storageMode,"shared");assert.equal(pool.describe().replicaParameterBytes,0);
+  assert.equal(primary.hostDenseBytes,0);assert.equal(primary.wasmDenseBytes,16);
+  assert.equal(primary.canonicalPayloadBytes,16);assert.equal(primary.wasmAllocations,1);
+  assert.equal(primary.deduplicatedBytes,16);
+  const wasm=prepareNativeTensorExecution(model,{w:alias},{backend,wasmResidency:pool});
+  for(const execution of [...cpu,wasm])assert.deepEqual(execution.run(inputs).outputs,expected);
+  const wide=prepareNativeTensorExecution("input x:f32(70000);output y=relu(x);",{},{backend,wasmResidency:pool});
+  assert.equal(wide.run({x:new Float32Array(70000)}).outputs.y.data.length,70000);
+  for(const [i,execution] of cpu.entries()){
+    assert.deepEqual(execution.run(inputs).outputs,expected);
+    assert.deepEqual(runNativeTensor(model,{...inputs,w},{backend:hostBackends[i],outputFormat:"f32"}).outputs,expected);
+  }
+  assert.deepEqual(wasm.run(inputs).outputs,expected);
+  assert.deepEqual(describeNativeTensorParameterStorage([w,alias]).canonicalPayloadBytes,16);
+  const newAlias=createNativeTensorParameter([2,2],[1,2,3,4]);
+  const reused=acquireNativeTensorWasmResidency([w,newAlias]);
+  assert.equal(reused.residency,pool);assert.equal(reused.placement.decision,"reuse");
+  assert.equal(reused.placement.parameterUploadBytes,0);assert.equal(reused.placement.additionalReservedBytes,0);
+  assert.equal(describeNativeTensorParameterStorage([w,alias,newAlias]).canonicalPayloadBytes,16);
+  // A host callback must not detach a live borrowed WASM view or relocate
+  // the source of an in-flight operation.
+  const bigger="input x:f32(1000000);output y=relu(x);";
+  assert.throws(()=>cpu[0].run({get x(){prepareNativeTensorExecution(bigger,{},{backend,wasmResidency:pool});return [1,2];}}),/active tensor read/);
+  assert.throws(()=>runNativeTensor(model,{w,get x(){createNativeTensorWasmResidency([w]);return [1,2];}},{backend:"js"}),/reentrant WASM parameter placement/);
+  assert.deepEqual(cpu[0].run(inputs).outputs,expected);
+});
+test("overlapping incompatible pools retain primary locations and report replicas explicitly",{skip},()=>{
+  const a=createNativeTensorParameter([2],[1,2]),b=createNativeTensorParameter([2],[3,4]),c=createNativeTensorParameter([2],[5,6]);
+  const first=createNativeTensorWasmResidency([a,b]),before=describeNativeTensorParameterStorage([a,b,c]);
+  assert.equal(createNativeTensorWasmResidency([a]),first);
+  const candidate=planNativeTensorWasmResidency([a,c]);
+  assert.equal(candidate.decision,"replicated");assert.equal(candidate.replicaParameterBytes,16);
+  const {residency:overlapping,placement}=acquireNativeTensorWasmResidency([a,c]);
+  assert.deepEqual(placement,candidate);
+  assert.equal(overlapping.describe().storageMode,"replicated");assert.equal(overlapping.describe().replicaParameterBytes,16);
+  assert.deepEqual(describeNativeTensorParameterStorage([a,b,c]),before);
+  const explicit=createNativeTensorWasmResidency([b],{storage:"replicated"});
+  assert.equal(explicit.describe().sharedParameterBytes,0);assert.equal(explicit.describe().replicaParameterBytes,8);
+  const graph="input a:f32(2);input b:f32(2);output y=add(a,b);";
+  const x=prepareNativeTensorExecution(graph,{a,b},{backend,wasmResidency:first}),y=prepareNativeTensorExecution(graph,{a,b:c},{backend,wasmResidency:overlapping});
+  assert.deepEqual([...x.run({}).outputs.y.data],[4,6]);assert.deepEqual([...y.run({}).outputs.y.data],[6,8]);
+  assert.deepEqual([...x.run({}).outputs.y.data],[4,6]);
 });
 test("shared linear memory can grow for a larger graph and refresh older views without exposing weights",{skip},()=>{
   const w=createNativeTensorParameter([2,2],[1,2,3,4]),s=createNativeTensorParameter([],[2]),pool=createNativeTensorWasmResidency([w,s]);
@@ -86,9 +143,14 @@ test("model-wide pool shares tied parameters, shapes and contexts with exact tok
     assert.equal(first.metrics.parameterCopyBytes,0);
     assert.ok(ref.metrics.parameterCopyBytes>0);
     assert.equal(first.metrics.parameterUploadBytes,first.metrics.residency.deviceParameterBytes);
+    assert.equal(first.metrics.parameterPlacement.decision,"shared");
     if(packed)assert.ok(first.metrics.residency.deviceParameterBytes<model.parameterBytes);
     else assert.equal(first.metrics.residency.deviceParameterBytes,model.parameterBytes+4);
     assert.equal(first.metrics.decoder.preparedStorage.uniqueArenas,1);
+    const storage=describeNativeLanguageModelParameterStorage(model);
+    assert.equal(storage.hostDenseBytes,0);assert.equal(storage.replicaParameterBytes,0);
+    assert.equal(storage.canonicalPayloadBytes,model.parameterBytes+4);
+    assert.equal(storage.physicalPayloadBytes,storage.canonicalPayloadBytes);
     assert.equal(first.metrics.decoder.preparedStorage.uniqueWorkspaces,2);
     const fork=a.fork(),oracle=b.fork();
     for(const [session,reference,tokens] of [[a,b,[12]],[fork,oracle,[4,5]],[a,b,[7]],[fork,oracle,[11]]]){
@@ -118,4 +180,21 @@ test("standalone decoder allocates one resident pool lazily and reuses it after 
   const fork=a.fork(),ref=b.fork(),y=data(8),next=fork.step(y,resident);
   assert.deepEqual(next.data,ref.step(y,normal).data);assert.equal(next.metrics.parameterUploadBytes,0);
   assert.equal(next.metrics.parameterCopyBytes,0);assert.equal(next.metrics.residency.identity,first.metrics.residency.identity);
+});
+test("independently compiled models with the same parameter handles reuse the primary pool without a second upload",{skip},()=>{
+  const source=fixture(),layers=source.layers.map(layer=>Object.fromEntries(Object.entries(nativeTensorDecoderParameterShapes(cfg)).map(([name,shape])=>[name,createNativeTensorParameter(shape,layer[name])]))),
+    embedding=createNativeTensorParameter([cfg.vocabSize,cfg.hiddenSize],source.embedding),
+    finalNorm=createNativeTensorParameter([cfg.hiddenSize],source.finalNorm);
+  const bindings={config:cfg,layers,embedding,finalNorm},a=compileNativeLanguageModel(bindings),b=compileNativeLanguageModel(bindings);
+  const sa=createNativeLanguageModelSession(a),sb=createNativeLanguageModelSession(b),tokens=[1,4,5];
+  const first=sa.step(tokens,resident),second=sb.step(tokens,resident);
+  assert.deepEqual(second.data,first.data);
+  assert.equal(second.metrics.parameterPlacement.decision,"reuse");
+  assert.equal(second.metrics.parameterUploadBytes,0);
+  const storage=describeNativeLanguageModelSessions([sa,sb]);
+  assert.equal(storage.wasmResidencies.length,1);
+  assert.equal(storage.parameterStorage.hostDenseBytes,0);
+  assert.equal(storage.parameterStorage.canonicalPayloadBytes,a.parameterBytes+4);
+  assert.equal(storage.parameterStorage.primaryRegions,1);
+  assert.equal(describeNativeLanguageModelParameterStorage(b).replicaParameterBytes,0);
 });

@@ -16,6 +16,17 @@ import {decodeTensorNumber as decodeNumber,encodeTensorNumber as encodeNumber,so
 
 const schema="gs-code/native-tensor-v1",numericPolicy="f32-rne-ordered-no-fma-host-exp-v1";
 const owned=new WeakSet(),residentParameters=new WeakMap(),f=Math.fround;
+// A synchronous reader lease pins physical parameter locations while a graph
+// runs, including callbacks from getters and imported WASM host operations.
+let activeParameterReads=0;
+function withParameterRead(fn){activeParameterReads++;try{return fn();}finally{activeParameterReads--;}}
+function parameterView(handle){
+  const record=residentParameters.get(handle);
+  if(!record.region)return record.data;
+  const buffer=record.region.memory.buffer;
+  if(record.view?.buffer!==buffer)record.view=new Float32Array(buffer,record.offset,handle.storageBytes/4);
+  return record.view;
+}
 const fail=message=>{throw new Error("GS tensor: "+message);};
 const product=shape=>shape.reduce((n,d)=>n*d,1);
 const sameShape=(a,b)=>a.length===b.length&&a.every((d,i)=>d===b[i]);
@@ -269,7 +280,7 @@ export function createNativeTensorParameter(shape,source){
   const schema="gs-code/native-resident-parameter-v1",type="f32";
   const identity=createHash("sha256").update(JSON.stringify({schema,type,shape:dims})).update(bytes).digest("hex");
   const handle=Object.freeze({schema,type,shape:dims,identity,storageBytes:values.byteLength,denseBytes:values.byteLength});
-  residentParameters.set(handle,values);return handle;
+  residentParameters.set(handle,{data:values});return handle;
 }
 // Map a flattened row-major result index to a broadcast operand offset.
 function broadcastOffset(shape,result){
@@ -382,7 +393,10 @@ function executeTensorKernel(node,data,shapes,out,hardware,packed,gather){
 // Ownership is per execution. No input mutation, stale activation cache or
 // hidden numerical reassociation. A buffer may transfer only at its last
 // use and only into an element-local or row-local operation of equal shape.
-export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto",directPackedWeights=reuseBuffers,outputFormat="json"}={}){
+export function runNativeTensor(source,inputs,options){
+  return withParameterRead(()=>runNativeTensorRead(source,inputs,options));
+}
+function runNativeTensorRead(source,inputs,{outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto",directPackedWeights=reuseBuffers,outputFormat="json"}={}){
   const model=compileNativeTensor(source),{nodes}=model.graph;
   if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))fail("expected named inputs");
   if(!["json","f32"].includes(outputFormat))fail("invalid tensor output format");
@@ -441,9 +455,9 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
     const node=nodes[id],fusion=plan.fusions.get(id),args=fusion?.args??node.args??[];
     if(node.op==="tensor-input"){
       if(!Object.hasOwn(inputs,node.name))fail("missing input "+node.name);
-      if(readOnly.has(id))values.set(id,residentParameters.get(resident.get(id)));
+      if(readOnly.has(id))values.set(id,parameterView(resident.get(id)));
       else if(resident.has(id)){
-        const source=residentParameters.get(resident.get(id)),dest=buffer(id);dest.set(source);
+        const source=parameterView(resident.get(id)),dest=buffer(id);dest.set(source);
         parameterCopyBytes+=dest.byteLength;values.set(id,allocate(dest));
       }else if(direct.has(id))values.set(id,packed.get(id));
       else if(packed.has(id))values.set(id,allocate(decodeNativeTensorWeights(packed.get(id),buffer(id))));
@@ -501,18 +515,71 @@ function residencyReport(region){
   return {schema:"gs-code/native-tensor-wasm-residency-v1",identity:region.identity,
     uniqueParameters:region.records.size,deviceParameterBytes:region.parameterBytes,
     parameterRegionBytes:region.base,initialUploadBytes:region.parameterBytes,
+    storageMode:region.storageMode,sharedParameterBytes:region.storageMode==="shared"?region.parameterBytes:0,
+    replicaParameterBytes:region.storageMode==="shared"?0:region.parameterBytes,
     scratchHighWaterBytes:region.scratchHighWaterBytes,reservedBytes:region.memory.buffer.byteLength,
     layoutHash:region.evidence.layoutHash};
 }
+// Physical accounting follows actual immutable backing records, not semantic
+// identities alone. Multiple handles may refer to one WASM extent.
+export function describeNativeTensorParameterStorage(parameters){
+  if(!Array.isArray(parameters))fail("expected parameter handles");
+  const handles=new Set(parameters),host=new Set(),regions=new Map(),packed=new Set();
+  let logicalParameterBytes=0,hostDenseBytes=0,wasmDenseBytes=0,packedBytes=0;
+  for(const p of handles){
+    const record=residentParameters.get(p);
+    if(record){
+      logicalParameterBytes+=p.storageBytes;
+      if(record.region){
+        let offsets=regions.get(record.region);
+        if(!offsets){offsets=new Set();regions.set(record.region,offsets);}
+        if(!offsets.has(record.offset)){offsets.add(record.offset);wasmDenseBytes+=p.storageBytes;}
+      }else if(!host.has(record.data)){
+        host.add(record.data);hostDenseBytes+=record.data.byteLength;
+      }
+    }else if(p&&resolveNativeTensorWeight(p)===p){
+      logicalParameterBytes+=p.storageBytes;
+      if(!packed.has(p)){packed.add(p);packedBytes+=p.storageBytes;}
+    }else fail("expected immutable parameter handle");
+  }
+  const canonicalPayloadBytes=hostDenseBytes+wasmDenseBytes+packedBytes;
+  return {logicalParameterBytes,canonicalPayloadBytes,hostDenseBytes,wasmDenseBytes,packedBytes,
+    deduplicatedBytes:logicalParameterBytes-canonicalPayloadBytes,hostAllocations:host.size,
+    wasmAllocations:[...regions.values()].reduce((n,o)=>n+o.size,0),
+    primaryRegions:regions.size,primaryRegionReservedBytes:[...regions.keys()].reduce((n,r)=>n+r.memory.buffer.byteLength,0),
+    scope:"Primary immutable payloads of supplied handles; excludes separate replica pools, transient arrays and process overhead."};
+}
 // Immutable content-addressed parameters are uploaded once. Packed weights
 // stay in their original storage class; this pool never expands them.
-export function createNativeTensorWasmResidency(parameters){
+function planWasmParameterPlacement(parameters,storage){
   if(!Array.isArray(parameters)||!tensorBackendCapabilities().portable.available)fail("expected parameters and available WASM SIMD");
-  const unique=new Map();
-  for(const p of parameters){
-    if(residentParameters.has(p))unique.set(p.identity,p);
-    else if(!p||resolveNativeTensorWeight(p)!==p)fail("expected immutable parameter handle");
+  if(!["auto","replicated"].includes(storage))fail("invalid WASM parameter placement");
+  const unique=new Map(),aliases=new Map(),existing=new Set();
+  // Snapshot the collection before inspecting its physical locations.
+  const requested=Array.from(parameters);
+  for(const p of requested){
+    if(residentParameters.has(p)){
+      unique.set(p.identity,p);
+      if(!aliases.has(p.identity))aliases.set(p.identity,new Set());
+      aliases.get(p.identity).add(p);
+      const region=residentParameters.get(p).region;
+      if(region)existing.add(region);
+    }else if(!p||resolveNativeTensorWeight(p)!==p)fail("expected immutable parameter handle");
   }
+  // Existing shared regions cannot be arbitrarily merged: live compiled
+  // scratch addresses are fixed. Reuse a compatible region; otherwise leave
+  // its primary records intact and use an explicitly reported replica.
+  if(storage==="auto"&&existing.size===1){
+    const [region]=existing;
+    if([...unique.keys()].every(id=>region.records.has(id))){
+      const report={schema:"gs-code/native-wasm-parameter-placement-v1",decision:"reuse",reason:"compatible-primary-region",
+        requestedDenseBytes:[...unique.values()].reduce((n,p)=>n+p.storageBytes,0),
+        parameterUploadBytes:0,replicaParameterBytes:0,additionalReservedBytes:0,
+        regionReservedBytes:region.memory.buffer.byteLength};
+      return {unique,aliases,region,report};
+    }
+  }
+  const storageMode=storage==="auto"&&existing.size===0?"shared":"replicated";
   const allocator=createStorageArena({alignment:16,capacity:2**32}),records=new Map(),objects=[],placements=[];
   let parameterBytes=0;
   for(const [identity,p] of [...unique].sort(([a],[b])=>a.localeCompare(b))){
@@ -521,20 +588,56 @@ export function createNativeTensorWasmResidency(parameters){
     objects.push({id:identity,bytes:p.storageBytes,start:0,end:1});placements.push({id:identity,offset});
     parameterBytes+=p.storageBytes;
   }
-  const base=allocator.byteLength,evidence=verifyStorageLifetimes(objects,placements,{alignment:16,capacity:base});
-  const memory=new WebAssembly.Memory({initial:Math.ceil(base/wasmPageBytes),maximum:65536});
-  for(const [id,p] of unique){const r=records.get(id);new Float32Array(memory.buffer,r.offset,r.bytes/4).set(residentParameters.get(p));}
-  const region={identity:hashObject({schema:"gs-code/native-tensor-wasm-residency-v1",layoutHash:evidence.layoutHash}),
-    memory,records,base,evidence,parameterBytes,scratchHighWaterBytes:0,workspaces:new WeakMap(),busy:false};
-  const handle=Object.freeze({describe:()=>residencyReport(region)});
-  wasmResidencies.set(handle,region);return handle;
+  const base=allocator.byteLength,evidence=verifyStorageLifetimes(objects,placements,{alignment:16,capacity:base}),
+    reservedBytes=Math.ceil(base/wasmPageBytes)*wasmPageBytes;
+  const report={schema:"gs-code/native-wasm-parameter-placement-v1",decision:storageMode,
+    reason:storage==="replicated"?"explicit-replica":storageMode==="shared"?"new-primary-region":"incompatible-primary-regions",
+    requestedDenseBytes:parameterBytes,parameterUploadBytes:parameterBytes,
+    replicaParameterBytes:storageMode==="replicated"?parameterBytes:0,
+    additionalReservedBytes:reservedBytes,regionReservedBytes:reservedBytes};
+  return {unique,aliases,records,base,evidence,parameterBytes,storageMode,report};
 }
+export function planNativeTensorWasmResidency(parameters,{storage="auto"}={}){
+  return planWasmParameterPlacement(parameters,storage).report;
+}
+export function acquireNativeTensorWasmResidency(parameters,{storage="auto"}={}){
+  if(activeParameterReads)fail("reentrant WASM parameter placement during tensor read");
+  const plan=planWasmParameterPlacement(parameters,storage),{unique,aliases,report}=plan;
+  if(plan.region){
+    const region=plan.region;
+    for(const [id,handles] of aliases){
+      const record=region.records.get(id),location={region,offset:record.offset};
+      for(const p of handles)residentParameters.set(p,location);
+    }
+    return {residency:region.handle,placement:report};
+  }
+  const {records,base,evidence,parameterBytes,storageMode}=plan;
+  const memory=new WebAssembly.Memory({initial:Math.ceil(base/wasmPageBytes),maximum:65536});
+  // Complete every allocation and upload before publishing new primary
+  // locations. Failed allocation leaves all original handles unchanged.
+  for(const [id,p] of unique){const r=records.get(id);new Float32Array(memory.buffer,r.offset,r.bytes/4).set(parameterView(p));}
+  const region={identity:hashObject({schema:"gs-code/native-tensor-wasm-residency-v1",layoutHash:evidence.layoutHash}),
+    memory,records,base,evidence,parameterBytes,storageMode,scratchHighWaterBytes:0,workspaces:new WeakMap(),busy:false};
+  const handle=Object.freeze({describe:()=>residencyReport(region)});
+  region.handle=handle;
+  if(storageMode==="shared")for(const [id,handles] of aliases){
+    const record=records.get(id);
+    // All passed equal-content handles now resolve the same allocation.
+    const location={region,offset:record.offset};
+    for(const p of handles)residentParameters.set(p,location);
+  }
+  wasmResidencies.set(handle,region);return {residency:handle,placement:report};
+}
+export function createNativeTensorWasmResidency(parameters,options){return acquireNativeTensorWasmResidency(parameters,options).residency;}
 function ensureResidentScratch(region,bytes){
   if(region.busy)fail("reentrant WASM resident preparation");
   const required=region.base+bytes;
   if(!Number.isSafeInteger(required)||required>2**32)fail("WASM resident arena capacity exceeded");
   const pages=Math.ceil(required/wasmPageBytes),current=region.memory.buffer.byteLength/wasmPageBytes;
-  if(pages>current)region.memory.grow(pages-current);
+  if(pages>current){
+    if(activeParameterReads)fail("cannot grow WASM storage during active tensor read");
+    region.memory.grow(pages-current);
+  }
   region.scratchHighWaterBytes=Math.max(region.scratchHighWaterBytes,bytes);
 }
 const workReservedBytes=work=>work.region?work.region.memory.buffer.byteLength:work.reservedBytes;
@@ -653,9 +756,9 @@ export function prepareNativeTensorExecution(source,parameters={},{
     residentBytes=[...new Set(resident.values())].reduce((sum,p)=>sum+p.storageBytes,0);
   const loads=work.inputs.map(slot=>{
     const {id,name}=slot;
-    if(readOnly.has(id))return region?{...slot,deviceOffset:region.records.get(resident.get(id).identity).offset}:{...slot,borrow:residentParameters.get(resident.get(id))};
+    if(readOnly.has(id))return region?{...slot,deviceOffset:region.records.get(resident.get(id).identity).offset}:{...slot,parameter:resident.get(id),readOnly:true};
     if(direct.has(id))return {...slot,borrow:packed.get(id)};
-    if(resident.has(id))return {...slot,copy:residentParameters.get(resident.get(id))};
+    if(resident.has(id))return {...slot,parameter:resident.get(id)};
     if(packed.has(id))return {...slot,decode:packed.get(id)};
     return slot;
   });
@@ -675,7 +778,7 @@ export function prepareNativeTensorExecution(source,parameters={},{
   function run(inputs){
     if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))fail("expected named inputs");
     if(work.busy||region?.busy)fail("reentrant prepared tensor execution");
-    work.busy=true;if(region)region.busy=true;
+    work.busy=true;if(region)region.busy=true;activeParameterReads++;
     const {values,instructions}=work;
     try{
       work.refresh();
@@ -695,7 +798,11 @@ export function prepareNativeTensorExecution(source,parameters={},{
           const {id,name,size}=slot,view=values[id];
           if(slot.deviceOffset!==undefined)return;
           if(slot.borrow)values[id]=slot.borrow;
-          else if(slot.copy){view.set(slot.copy);parameterCopyBytes+=view.byteLength;}
+          else if(slot.parameter){
+            const source=parameterView(slot.parameter);
+            if(slot.readOnly)values[id]=source;
+            else{view.set(source);parameterCopyBytes+=view.byteLength;}
+          }
           else if(slot.decode)decodeNativeTensorWeights(slot.decode,view);
           else{if(!Object.hasOwn(inputs,name))fail("missing input "+name);inputValue(inputs[name],size,name,view);}
           return;
@@ -725,9 +832,9 @@ export function prepareNativeTensorExecution(source,parameters={},{
           accounting:"logical live f32 buffers; prepared arena reused, exported typed arrays are detached copies; excludes host heap and allocator overhead"}};
     }finally{
       // Never retain another model's immutable parameters in a shared workspace.
-      for(const slot of loads)if(slot.borrow||slot.deviceOffset!==undefined)values[slot.id]=undefined;
+      for(const slot of loads)if(slot.borrow||slot.readOnly||slot.deviceOffset!==undefined)values[slot.id]=undefined;
       for(const op of instructions)op.data.fill(undefined);
-      work.busy=false;if(region)region.busy=false;
+      activeParameterReads--;work.busy=false;if(region)region.busy=false;
     }
   }
   const api=Object.freeze({describe,run});preparedExecutions.set(api,work);return api;

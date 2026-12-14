@@ -132,6 +132,9 @@ test("CLI and independent MCP client generate and manage a resident imported mod
       assert.deepEqual(resident.generatedTokens,result.generatedTokens);assert.deepEqual(remote.generatedTokens,gen.generatedTokens);
       assert.equal(resident.metrics.decodeParameterCopyBytes,0);assert.equal(remote.metrics.decodeParameterCopyBytes,0);
       assert.ok(remote.metrics.residency.initialUploadBytes>0);
+      const storage=(await request({op:"describe"})).parameterStorage;
+      assert.equal(storage.hostDenseBytes,0);assert.equal(storage.replicaParameterBytes,0);
+      assert.equal(storage.physicalPayloadBytes,result.model.parameterBytes+4);
     }
     const tokens=(await request({op:"tokenize",text:"ab"})).tokens,ctx=await request({op:"open"});
     const step=await request({op:"step",context:ctx.context,tokens,expectedRevision:0,includeLogits:true});

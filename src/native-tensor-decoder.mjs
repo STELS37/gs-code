@@ -1,7 +1,7 @@
 // Stateful Transformer decoder composition on the native tensor DAG and the
 // shared resident KV cache. Parameter ownership belongs to the model, not to
 // a context or a token. Each step evaluates only the newly supplied rows.
-import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,createNativeTensorWasmResidency} from "./native-tensor.mjs";
+import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,acquireNativeTensorWasmResidency} from "./native-tensor.mjs";
 import {createNativeTensorKVCache,describeNativeTensorKVCaches} from "./native-tensor-kv.mjs";
 import {decodeTensorNumber,encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -50,7 +50,7 @@ export function compileNativeTensorDecoder({config,layers}={}){
   const unique=[...pool.values()],model=Object.freeze({schema,identity,config:c,layerCount:parameters.length,
     parameterBytes:unique.reduce((n,p)=>n+p.storageBytes,0),denseEquivalentBytes:unique.reduce((n,p)=>n+p.denseBytes,0),
     uniqueParameters:unique.length,parameters});
-  models.set(model,{parameters,shapes,unique,frequency:Float64Array.from({length:c.headWidth/2},(_,i)=>c.ropeTheta**(-2*i/c.headWidth)),single:undefined,recent:undefined});
+  models.set(model,{parameters,shapes,unique,epsilon:createNativeTensorParameter([],[c.epsilon]),frequency:Float64Array.from({length:c.headWidth/2},(_,i)=>c.ropeTheta**(-2*i/c.headWidth)),single:undefined,recent:undefined});
   return model;
 }
 const decl=(name,shape)=>"input "+name+":f32("+shape.join(",")+");";
@@ -80,7 +80,7 @@ function preparedLayers(model,graphs,backend,compileWasm,wasmResidency){
   }
   const key=JSON.stringify([backend,compileWasm]);
   if(cache.has(key))return cache.get(key);
-  const eps=createNativeTensorParameter([],[model.config.epsilon]);
+  const eps=getModel(model).epsilon;
   const layers=getModel(model).parameters.map(p=>{
     const pre=Object.fromEntries(["attentionNorm","wq","wk","wv",...(model.config.qkNorm?["qNorm","kNorm"]:[])].map(k=>[k,p[k]]));
     const post=Object.fromEntries(["wo","ffnNorm","gate","up","down"].map(k=>[k,p[k]]));
@@ -91,10 +91,12 @@ function preparedLayers(model,graphs,backend,compileWasm,wasmResidency){
     {layers,storage:describeNativeTensorPreparedExecutions(executions)};
   cache.set(key,result);return result;
 }
-export function createNativeTensorDecoderWasmResidency(model,extra=[]){
-  const s=getModel(model),eps=createNativeTensorParameter([],[model.config.epsilon]);
-  return createNativeTensorWasmResidency([...s.unique,eps,...extra]);
+export function nativeTensorDecoderNormalizationParameter(model){return getModel(model).epsilon;}
+export function acquireNativeTensorDecoderWasmResidency(model,extra=[],options){
+  const s=getModel(model);
+  return acquireNativeTensorWasmResidency([...s.unique,s.epsilon,...extra],options);
 }
+export function createNativeTensorDecoderWasmResidency(model,extra,options){return acquireNativeTensorDecoderWasmResidency(model,extra,options).residency;}
 function positionalTables(model,start,tokens){
   const frequency=getModel(model).frequency,cos=new Float32Array(tokens*frequency.length),sin=new Float32Array(cos.length);
   for(let i=0;i<tokens;i++)for(let j=0;j<frequency.length;j++){
@@ -148,15 +150,16 @@ export function describeNativeTensorDecoderSessions(handles){
 function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=backend==="wasm-simd"?"auto":backend,execution="prepared",wasmResidency}={}){
   check(s,expectedRevision);
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid decoder execution strategy");
-  let parameterUploadBytes=0;
+  let parameterUploadBytes=0,parameterPlacement;
   if(execution==="prepared-resident"){
     if(backend==="auto")backend="wasm-simd";
     if(backend!=="wasm-simd")fail("prepared-resident requires wasm-simd");
     const modelState=getModel(s.model);
     if(!wasmResidency){
       if(!modelState.wasmResidency){
-        modelState.wasmResidency=createNativeTensorDecoderWasmResidency(s.model);
-        parameterUploadBytes=modelState.wasmResidency.describe().initialUploadBytes;
+        const acquired=acquireNativeTensorDecoderWasmResidency(s.model);
+        modelState.wasmResidency=acquired.residency;parameterPlacement=acquired.placement;
+        parameterUploadBytes=parameterPlacement.parameterUploadBytes;
       }
       wasmResidency=modelState.wasmResidency;
     }
@@ -185,7 +188,7 @@ function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=backend
   }
   s.caches=staged;s.length+=n;s.revision++;s.evaluatedTokenRows+=n*model.layerCount;
   return {schema:"gs-code/native-tensor-decoder-step-v1",modelIdentity:model.identity,revision:s.revision,
-    length:s.length,shape:[n,c.hiddenSize],data:x,metrics:{execution,...(prepared?{preparedStorage:prepared.storage}:{}),...(wasmResidency?{residency:wasmResidency.describe(),parameterUploadBytes}:{}),newTokens:n,evaluatedLayerRows:n*model.layerCount,
+    length:s.length,shape:[n,c.hiddenSize],data:x,metrics:{execution,...(prepared?{preparedStorage:prepared.storage}:{}),...(wasmResidency?{residency:wasmResidency.describe(),parameterUploadBytes,...(parameterPlacement?{parameterPlacement}:{})}:{}),newTokens:n,evaluatedLayerRows:n*model.layerCount,
       qkvScalarProducts,postScalarProducts,scoreProducts,valueProducts,parameterCopyBytes,packedMatmulCalls,
       parameterBytes:model.parameterBytes,cache:describeNativeTensorKVCaches(s.caches),perLayer,
       scope:"New hidden rows only; logical weight/cache storage, not process RSS."}};
