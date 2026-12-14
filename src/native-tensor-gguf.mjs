@@ -225,7 +225,7 @@ function columnRange(n,columns){
 // only when it can replace enough lower-frequency payload. A bounded,
 // periodically aged history learns demand without retaining cold weights.
 // Content aliases share a physical payload and are considered as one victim.
-export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024,policy="reuse",metadataCapacity=32768,historyCapacity=65536,resources=nativeResources}={}){
+export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024,policy="reuse",metadataCapacity=32768,historyCapacity=65536,resources=nativeResources,prefetchWork}={}){
   if(!Number.isSafeInteger(capacityBytes)||capacityBytes<0||!["reuse","lru"].includes(policy)||
     ![metadataCapacity,historyCapacity].every(n=>Number.isSafeInteger(n)&&n>0))fail("invalid compact cache configuration");
   if(resources!==false&&(!resources||typeof resources.budget!=="function"||typeof resources.register!=="function"))fail("invalid compact cache resource pool");
@@ -318,7 +318,7 @@ export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024,p
     source.assertUnchanged();
     if(!Array.isArray(requests))fail("expected matrix prefetch requests");
     const ranges=requests.map(r=>typeof r==="string"?request(r):request(r.name,r));
-    prefetcher??=createNativeMatrixPrefetch(source,{resources,onRead:bytes=>{readBytes+=bytes;}});
+    prefetcher??=createNativeMatrixPrefetch(source,{resources,work:prefetchWork,onRead:bytes=>{readBytes+=bytes;}});
     return prefetcher.start(ranges.filter(r=>!entries.has(r.key)),options);
   }
   function get(name,options){

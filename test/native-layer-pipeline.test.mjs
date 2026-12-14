@@ -6,6 +6,8 @@ import {nativeTensorThreadBudget,withNativeTensorThreadBudget,createTensorBacken
 import {createNativeTensorGGMLWeights,packedNativeTensorMatmul} from "../src/native-tensor-packed.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 import {availableParallelism} from "node:os";
+import {createNativeWorkCoordinator} from "../src/native-work.mjs";
+import {createNativeMatrixPrefetch} from "../src/native-matrix-prefetch.mjs";
 test("lookahead schedules only future stages, awaits their data and drains all batches",async()=>{
   const events=[],open=new Set();
   function* program(){try{for(let i=0;i<4;i++){yield i;events.push("run"+i);}return 42;}finally{events.push("return");}}
@@ -52,7 +54,8 @@ test("pipeline candidates honor available resources, enclosing caps, and explici
   assert.throws(()=>nativePipelineRoutes({maxBytes:-1},{...scope,resources}),/route budget/);
 });
 test("live feedback observes one execution, drops overlapping or failed receipts, and separates budget changes",async()=>{
-  const resources=createNativeResourcePool({maxBytes:64}),f=createNativePipelineFeedback({resources});
+  const resources=createNativeResourcePool({maxBytes:64}),f=createNativePipelineFeedback({resources,
+    work:createNativeWorkCoordinator(undefined,false)});
   let calls=0;const execute=async route=>{calls++;return {metrics:{},value:route.prefetchBytes};};
   for(let i=0;i<12;i++){const r=await f.run(scope,{maxBytes:64},execute);assert.equal(r.value,r.metrics.pipeline.configuration.prefetchBytes);}
   assert.equal(calls,12);assert.equal(f.describe().requests,12);
@@ -69,4 +72,107 @@ test("live feedback observes one execution, drops overlapping or failed receipts
   const changed=await f.run(scope,{maxBytes:64},execute);
   assert.equal(changed.metrics.pipeline.phase,"warmup");
   assert.ok(changed.metrics.pipeline.candidates.every(r=>r.prefetchBytes<=16));assert.equal(f.describe().cases.length,2);
+});
+
+test("pipeline routes spend only free shared memory, without evicting useful resident data",()=>{
+  const resources=createNativeResourcePool({maxBytes:64}),resident=resources.register("resident",()=>0);
+  resident.update(48);
+  try{
+    const r=nativePipelineRoutes({maxBytes:128,maxDepth:2},{...scope,resources});
+    assert.equal(r.budget,16);assert.ok(r.routes.every(x=>x.prefetchBytes<=16));
+    assert.equal(resources.stats().estimatedBytes,48);
+  }finally{resident.close();}
+});
+test("CPU and I/O lanes have independent permits and optional reads release on denial",async()=>{
+  const work=createNativeWorkCoordinator(undefined,{maxConcurrent:1,maxConcurrentIO:1,waitMs:1000}),
+    pool=createNativeResourcePool({maxBytes:128}),events=[];
+  const source={async matrixAsync(name){events.push(name);return {storageBytes:32,name};}};
+  const prefetch=createNativeMatrixPrefetch(source,{resources:pool,work});
+  const requests=["a","b","c"].map(name=>({name,key:name,bytes:32,slice:[],columns:[0,1]}));
+  try{
+    const owner=await work.tryIOGroup(1,async()=>{
+      const cpu=await work.tryCompute(()=>42);assert.equal(cpu.value,42);
+      const denied=prefetch.start(requests,{maxBytes:128});
+      await denied.admitted();await denied.wait();
+      assert.equal(pool.stats().pinnedBytes,0);
+      assert.equal(prefetch.describe().deferredReads,3);
+      assert.deepEqual(events,[]);
+      await denied.close();
+      return true;
+    });
+    assert.equal(owner.ran,true);
+    const batch=prefetch.start(requests,{maxBytes:128});
+    await batch.admitted();assert.equal(events[0],"a");
+    await batch.wait();
+    assert.deepEqual(events,["a","b","c"]);
+    assert.equal(prefetch.describe().peakActiveReads,1);
+    assert.equal(prefetch.take("b").name,"b");
+    await batch.close();
+    assert.equal(pool.stats().pinnedBytes,0);
+    assert.equal(work.stats().activeIOPermits,0);
+    assert.equal(work.stats().activePermits,0);
+    assert.equal(work.stats().ioKinds["matrix-prefetch"].deferred,1);
+  }finally{await prefetch.close();}
+});
+test("read-ahead admission precedes synchronous work but does not wait for completion",async()=>{
+  const work=createNativeWorkCoordinator(undefined,false),events=[];
+  let release;
+  const waiting=new Promise(r=>release=r);
+  const prefetch=createNativeMatrixPrefetch({async matrixAsync(name){
+    events.push("read-"+name);await waiting;events.push("done-"+name);return {storageBytes:16};
+  }},{resources:false,work});
+  function* runner(){
+    yield 0;assert.deepEqual(events,["read-b"]);events.push("compute");release();
+    yield 1;assert.deepEqual(events,["read-b","compute","done-b"]);return 9;
+  }
+  try{
+    const result=await runNativeLayerPipeline(runner(),{layerCount:2,
+      prefetch:()=>prefetch.start([{name:"b",key:"b",bytes:16,slice:[],columns:[0,1]}]),prefetchBytes:64});
+    assert.equal(result.result,9);
+    assert.equal(prefetch.describe().stagedBytes,0);
+  }finally{release();await prefetch.close();}
+});
+test("inference receives actual CPU grants and constrained routes are not learned",{skip:availableParallelism()<2||!tensorBackendCapabilities().supported.includes("cpu-avx2")},async()=>{
+  const work=createNativeWorkCoordinator(undefined,{maxConcurrent:2,waitMs:1000}),
+    f=createNativePipelineFeedback({resources:false,work});
+  let ready,release;const started=new Promise(r=>ready=r),held=new Promise(r=>release=r);
+  const proof=work.compute(async()=>{ready();await held;});await started;
+  try{
+    const r=await f.run({...scope,backend:"cpu-avx2"},{maxBytes:0,maxThreads:2},route=>{
+      assert.equal(nativeTensorThreadBudget(),1);assert.equal(route.threads,1);
+      return {metrics:{},value:7};
+    });
+    assert.equal(r.value,7);assert.equal(r.metrics.pipeline.permit.granted,1);
+    assert.equal(r.metrics.pipeline.discarded,"resource-constrained-route");
+    assert.equal(f.describe().requests,0);
+  }finally{release();await proof;}
+  assert.equal(work.stats().activePermits,0);
+});
+test("storage deferral does not train the nominal pipeline route",async()=>{
+  const f=createNativePipelineFeedback({resources:false,work:createNativeWorkCoordinator(undefined,false)});
+  const policy={maxBytes:64,maxThreads:1};
+  await f.run(scope,policy,()=>({metrics:{}}));
+  const r=await f.run(scope,policy,route=>{
+    assert.ok(route.prefetchBytes>0);
+    return {metrics:{prefetch:{deferredReads:1}}};
+  });
+  assert.equal(r.metrics.pipeline.discarded,"storage-admission-deferred");
+  assert.equal(f.describe().requests,1);
+});
+
+test("obsolete queued prefetch reads are not issued after a demand fallback",async()=>{
+  const work=createNativeWorkCoordinator(undefined,{maxConcurrentIO:1}),pool=createNativeResourcePool({maxBytes:64}),
+    events=[];
+  let release,ready;
+  const waiting=new Promise(r=>release=r),started=new Promise(r=>ready=r);
+  const prefetch=createNativeMatrixPrefetch({async matrixAsync(name){
+    events.push(name);if(name==="a"){ready();await waiting;}return {storageBytes:32};
+  }},{resources:pool,work});
+  const batch=prefetch.start(["a","b"].map(name=>({name,key:name,bytes:32,slice:[],columns:[0,1]})));
+  try{
+    await started;assert.equal(prefetch.take("b"),undefined);release();
+    await batch.wait();assert.deepEqual(events,["a"]);
+    assert.equal(prefetch.describe().cancelledReads,1);assert.equal(prefetch.describe().cancelledBytes,32);
+  }finally{release();await batch.close();await prefetch.close();}
+  assert.equal(pool.stats().pinnedBytes,0);assert.equal(work.stats().activeIOPermits,0);
 });

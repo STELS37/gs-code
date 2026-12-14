@@ -80,6 +80,7 @@ export function createNativeWorkCoordinator(directory,options={}){
   const enabled=options!==false;
   if(enabled&&(!options||typeof options!=="object"||Array.isArray(options)))throw new Error("Invalid native work options");
   const slots=enabled?integer(options.maxConcurrent??defaultSlots,"maxConcurrent",1):1;
+  const ioSlots=enabled?integer(options.maxConcurrentIO??Math.min(4,defaultSlots),"maxConcurrentIO",1):1;
   const waitMs=enabled?integer(options.waitMs??30000,"waitMs",0):0;
   let domain,domainError=false;
   if(enabled&&directory!==undefined){
@@ -91,16 +92,21 @@ export function createNativeWorkCoordinator(directory,options={}){
   // across independent project caches. Cooperating agents use the same
   // slot settings. Claims are resource hints, not semantic evidence.
   const cpuDomain=digest(["gs-code/solver-cpu-v1",user]);
-  const counters={claims:0,waits:0,waitMs:0,bypasses:0,errors:Number(domainError),solverClaims:0,solverWaits:0,publicationClaims:0,batchClaims:0,obligationClaims:0,nativeGroupClaims:0,formulaClaims:0,deferred:0};
-  let round=process.pid%slots,activePermits=0,peakPermits=0;
-  const computeKinds=Object.create(null);
-  const cpuKeys=()=>{
-    const start=round;round=(round+1)%slots;
-    return Array.from({length:slots},(_,i)=>digest([cpuDomain,(start+i)%slots]));
+  // Speculative disk reads share an independent local storage namespace.
+  // They never wait while holding CPU or memory resources.
+  const ioDomain=digest(["gs-code/storage-io-v1",user]);
+  const counters={claims:0,waits:0,waitMs:0,bypasses:0,errors:Number(domainError),solverClaims:0,solverWaits:0,ioClaims:0,publicationClaims:0,batchClaims:0,obligationClaims:0,nativeGroupClaims:0,formulaClaims:0,deferred:0};
+  const lanes={
+    cpu:{domain:cpuDomain,slots,claim:"solver",round:process.pid%slots,active:0,peak:0,kinds:Object.create(null)},
+    io:{domain:ioDomain,slots:ioSlots,claim:"io",round:process.pid%ioSlots,active:0,peak:0,kinds:Object.create(null)}
   };
-  function cpuStats(kind){
-    if(typeof kind!=="string"||!kind)throw new Error("Invalid compute resource kind");
-    return computeKinds[kind]??={runs:0,deferred:0,requestedPermits:0,grantedPermits:0,elapsedMs:0,permitMs:0};
+  function permitKeys(lane){
+    const start=lane.round;lane.round=(start+1)%lane.slots;
+    return Array.from({length:lane.slots},(_,i)=>digest([lane.domain,(start+i)%lane.slots]));
+  }
+  function kindStats(lane,kind){
+    if(typeof kind!=="string"||!kind)throw new Error("Invalid work resource kind");
+    return lane.kinds[kind]??={runs:0,deferred:0,requestedPermits:0,grantedPermits:0,elapsedMs:0,permitMs:0};
   }
   async function acquire(keys,kind,immediate=false){
     const start=performance.now(),deadline=start+waitMs;
@@ -137,41 +143,43 @@ export function createNativeWorkCoordinator(directory,options={}){
     const release=await acquire(keys,kind);
     try{return await fn();}finally{await releaseClaim(release);}
   }
-  async function computeGroup(count,fn,{kind="execution",optional=false}={}){
+  async function permitGroup(lane,count,fn,{kind="execution",optional=false}={}){
     integer(count,"requested permits",1);
-    const stat=cpuStats(kind);
+    const stat=kindStats(lane,kind);
     stat.requestedPermits+=count;
     if(!enabled){
       stat.runs++;stat.grantedPermits+=count;
       return {ran:true,value:await fn(count,{requested:count,granted:count,coordinated:false})};
     }
-    const keys=cpuKeys(),claims=[];
-    const first=await acquire(keys,"solver",optional);
+    const keys=permitKeys(lane),claims=[];
+    const first=await acquire(keys,lane.claim,optional);
     if(first)claims.push(first);
-    else if(optional){stat.deferred++;return {ran:false,reason:"compute-busy"};}
+    else if(optional){stat.deferred++;return {ran:false,reason:lane===lanes.cpu?"compute-busy":"io-busy"};}
     // Acquire additional permits without waiting while holding the
     // first. Two competing groups can never deadlock waiting for each
     // other's partially acquired worker sets.
     try{
       if(first){
         keys.splice(keys.indexOf(first.key),1);
-        while(claims.length<Math.min(count,slots)&&keys.length){
-          const next=await acquire(keys,"solver",true);
+        while(claims.length<Math.min(count,lane.slots)&&keys.length){
+          const next=await acquire(keys,lane.claim,true);
           if(!next)break;
           claims.push(next);keys.splice(keys.indexOf(next.key),1);
         }
       }
       const granted=claims.length||1,start=performance.now();
-      activePermits+=claims.length;peakPermits=Math.max(peakPermits,activePermits);
+      lane.active+=claims.length;lane.peak=Math.max(lane.peak,lane.active);
       stat.runs++;stat.grantedPermits+=claims.length;
       try{return {ran:true,value:await fn(granted,{requested:count,granted:claims.length,coordinated:!!first})};}
       finally{
         const elapsed=performance.now()-start;
         stat.elapsedMs+=elapsed;stat.permitMs+=elapsed*claims.length;
-        activePermits-=claims.length;
+        lane.active-=claims.length;
       }
     }finally{await Promise.all(claims.map(releaseClaim));}
   }
+  const computeGroup=(count,fn,options)=>permitGroup(lanes.cpu,count,fn,options);
+  const copyStats=lane=>Object.fromEntries(Object.entries(lane.kinds).map(([k,v])=>[k,{...v}]));
   return Object.freeze({
     exclusive(kind,key,fn){
       if(!["batch","obligation","publication","nativeGroup","formula"].includes(kind))throw new Error("Unknown native work kind");
@@ -188,7 +196,9 @@ export function createNativeWorkCoordinator(directory,options={}){
     async compute(fn){return (await computeGroup(1,()=>fn(),{kind:"proof"})).value;},
     computeGroup,
     tryCompute(fn){return computeGroup(1,fn,{kind:"optimization",optional:true});},
-    stats(){return {enabled,mode:enabled?mode:"disabled",sharedCache:domain!==undefined,maxConcurrent:slots,waitBudgetMs:waitMs,...counters,
-      activePermits,peakPermits,computeKinds:Object.fromEntries(Object.entries(computeKinds).map(([k,v])=>[k,{...v}]))};}
+    tryIOGroup(count,fn,{kind="prefetch"}={}){return permitGroup(lanes.io,count,fn,{kind,optional:true});},
+    stats(){return {enabled,mode:enabled?mode:"disabled",sharedCache:domain!==undefined,maxConcurrent:slots,maxConcurrentIO:ioSlots,waitBudgetMs:waitMs,...counters,
+      activePermits:lanes.cpu.active,peakPermits:lanes.cpu.peak,computeKinds:copyStats(lanes.cpu),
+      activeIOPermits:lanes.io.active,peakIOPermits:lanes.io.peak,ioKinds:copyStats(lanes.io)};}
   });
 }

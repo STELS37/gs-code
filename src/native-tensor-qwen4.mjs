@@ -8,6 +8,7 @@ import {joinNativeTensorRows as joinRows} from "./native-tensor-numeric.mjs";
 import {createNativeLanguageDispatcher} from "./native-language-dispatch.mjs";
 import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
 import {createNativePipelineFeedback} from "./native-pipeline-feedback.mjs";
+import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {runNativeLayerSerial,runNativeLayerPipeline,validateNativeLayerPipeline} from "./native-layer-pipeline.mjs";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,stepNativeTensorRecurrentBatch} from "./native-tensor-recurrent.mjs";
 const fail=m=>{throw new Error("GS Qwen4: "+m);};
@@ -25,8 +26,9 @@ export function openNativeGGUFQwen4(path,options={}){
       get("ssm.inner_size")!==headWidth*valueHeads||!Array.isArray(recurrentLayers)||recurrentLayers.length!==layerCount||
       recurrentLayers.some(x=>typeof x!=="boolean"))fail("incompatible hybrid configuration");
     const recurrent=compileNativeTensorRecurrent({hiddenSize,keyHeads,valueHeads,headWidth,convKernel,epsilon:get("attention.layer_norm_rms_epsilon")});
-    cache=createNativeGGUFMatrixCache(source,options);
-    const pipelineFeedback=createNativePipelineFeedback({resources:options.resources});
+    const work=createNativeWorkCoordinator(undefined,options.coordination);
+    cache=createNativeGGUFMatrixCache(source,{...options,prefetchWork:work});
+    const pipelineFeedback=createNativePipelineFeedback({resources:options.resources,work});
     const byName=new Map(source.tensors.map(t=>[t.name,t])),
       moe=bindNativeGGUFMoE(source,cache),handles=new WeakMap(),blocks=new WeakMap(),
       wide=get("hyper_connection.count")===undefined?null:bindNativeGGUFQwen4Wide(source,cache),
@@ -209,11 +211,11 @@ export function openNativeGGUFQwen4(path,options={}){
       async function stream(tokens,{prefetchBytes,prefetchDepth,prefetchRequests,...options}){
         validateNativeLayerPipeline({prefetchBytes,prefetchDepth,prefetchRequests});
         const initialRevision=revision,before=cache.describe().prefetch??{},runner=evaluate(tokens,options);
-        const {result,waitMs,peakLookahead}=await runNativeLayerPipeline(runner,{layerCount:count,prefetchBytes,prefetchDepth,prefetchRequests,
+        const {result,waitMs,admissionMs,peakLookahead}=await runNativeLayerPipeline(runner,{layerCount:count,prefetchBytes,prefetchDepth,prefetchRequests,
           prefetch:(layer,budget)=>cache.prefetch(staticMatrices(layer),budget),check:()=>checkRevision(initialRevision)});
         const after=cache.describe().prefetch??{},prefetch=Object.fromEntries(
-          ["scheduledReads","scheduledBytes","completedReads","completedBytes","consumedReads","consumedBytes","discardedBytes","failedReads","skippedReads","skippedBytes","pendingDemandReads"].map(k=>[k,(after[k]??0)-(before[k]??0)]));
-        return {...result,metrics:{...result.metrics,prefetch:{...prefetch,waitMs,maxBytes:prefetchBytes,depth:prefetchDepth,peakLookahead,stagedBytes:after.stagedBytes??0}}};
+          ["scheduledReads","scheduledBytes","completedReads","completedBytes","consumedReads","consumedBytes","discardedBytes","failedReads","skippedReads","skippedBytes","pendingDemandReads","deferredReads","deferredBytes","cancelledReads","cancelledBytes"].map(k=>[k,(after[k]??0)-(before[k]??0)]));
+        return {...result,metrics:{...result.metrics,prefetch:{...prefetch,waitMs,admissionMs,maxBytes:prefetchBytes,depth:prefetchDepth,peakLookahead,stagedBytes:after.stagedBytes??0}}};
       }
       const api=Object.freeze({
         describe,
@@ -228,18 +230,25 @@ export function openNativeGGUFQwen4(path,options={}){
           pipelineFeedback.invalidate();return runNativeLayerSerial(evaluate(tokens,options));
         },
         async stepAsync(tokens,{pipeline,prefetchBytes=32*1024*1024,prefetchDepth=1,prefetchRequests=32,...options}={}){
+          checkRevision(options.expectedRevision);
+          if(!(Array.isArray(tokens)||tokens instanceof Uint32Array)||!tokens.length||length+tokens.length>maxSequenceLength)fail("invalid token batch");
+          // Admission can suspend before evaluation. Preserve the exact
+          // caller input and revision at the boundary, not a later state.
+          const expectedRevision=revision,ids=Array.from(tokens),execution={...options,expectedRevision},
+            scope={tokens:ids.length,backend:options.backend??"auto"};
           if(pipeline!==undefined){
-            checkRevision(options.expectedRevision);
-            if(!(Array.isArray(tokens)||tokens instanceof Uint32Array)||!tokens.length||length+tokens.length>maxSequenceLength)fail("invalid token batch");
             const c=cache.describe();
-            return pipelineFeedback.run({layerCount:count,language,tokens:tokens.length,contextLength:length,backend:options.backend??"auto",
+            return pipelineFeedback.run({...scope,layerCount:count,language,contextLength:length,
               logits:options.logits??"last",tileColumns:options.tileColumns??8192,groupTokens:options.groupTokens??true,
-              cacheCapacity:c.capacityBytes,cachePolicy:c.policy,residentBytes:c.residentBytes},pipeline,route=>
-              route.prefetchBytes&&route.prefetchDepth?stream(tokens,{...options,...route}):runNativeLayerSerial(evaluate(tokens,options)));
+              cacheCapacity:c.capacityBytes,cachePolicy:c.policy,residentBytes:c.residentBytes},pipeline,route=>{
+              checkRevision(expectedRevision);
+              return route.prefetchBytes&&route.prefetchDepth?stream(ids,{...execution,...route}):runNativeLayerSerial(evaluate(ids,execution));
+            });
           }
-          pipelineFeedback.enter();
-          try{return await stream(tokens,{...options,prefetchBytes,prefetchDepth,prefetchRequests});}
-          finally{pipelineFeedback.leave();}
+          return pipelineFeedback.runExact(scope,()=>{
+            checkRevision(expectedRevision);
+            return stream(ids,{...execution,prefetchBytes,prefetchDepth,prefetchRequests});
+          });
         }
       });prefixes.set(api,{count,language,snapshot:()=>({states,length}),stageBatch});return api;
     }

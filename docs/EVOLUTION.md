@@ -960,6 +960,76 @@ startup and cache reconstruction; it is not a general program
 speedup. Resource-aware timing and parallel execution remain
 distinct from mathematical proof of results.
 
+### Resource-aware asynchronous model execution
+
+The existing work coordinator now has independent CPU and speculative
+storage-I/O permit lanes. CPU claim identities are unchanged. A
+storage group uses the same partial-grant algorithm: request a group,
+acquire immediately available permits, execute at most the granted
+number of asynchronous readers, and release on completion or failure.
+The default speculative I/O concurrency is at most four readers
+per local cooperative namespace, configurable through
+`maxConcurrentIO` when embedding the coordinator. Required demand
+reads do not wait for speculative slots. There is no new daemon,
+persistent lock file or global process environment mutation.
+
+Qwen4 asynchronous requests and matrix read-ahead share a coordinator.
+The selected kernel thread cap is bounded by the granted CPU group
+and the enclosing thread scope. Before waiting for admission, a
+request captures its token IDs and expected semantic revision;
+after admission it checks the revision again. The existing staged
+state transaction and exact FP32 reduction order are unchanged.
+A synchronous call or direct synchronous batch retains its existing
+execution path.
+
+The coupled pipeline selector sizes candidates against free shared
+memory rather than the configured capacity alone. Before execution
+it rechecks headroom and uses the actual permit grant. A resource-
+constrained route, storage admission deferral or CPU coordination
+fallback does not train the nominal performance case. Metrics expose
+requested and effective configurations, permit counts and admission
+time. Read-ahead reserves staged payloads without evicting resident
+data. An unavailable speculative I/O permit causes immediate
+deferral and releases its reservation; the normal authenticated
+demand read supplies the weight if needed. Pending obsolete reads
+are cancelled before issuing I/O. The layer driver awaits admission
+rather than read completion before running the current synchronous
+stage, preserving actual compute/read overlap. Shutdown still
+drains outstanding reads before releasing file descriptors.
+
+Reproduce on the original Qwen4-35B-A3B Q4_K_M weights:
+
+```sh
+node scripts/benchmark-native-tensor-qwen4.mjs MODEL.gguf cpu-avx2 --compare-admission --capacity-bytes=0 --prefetch-bytes=67108864 --prefix-layers=3 --prefetch-rounds=5
+```
+
+The DE3 experiment compared independent five-token contexts with
+zero retained matrix cache and 64 MiB staging allowance. It used
+three original model layers, one warmup and five rotated measurements
+per route. All 737280 compared raw FP32 values and expert routes
+matched. Each route read the same median 341688832 bytes. OS page
+cache was not flushed.
+
+| Route | Wall median (ms) | CPU median (ms) | Thread cap | Peak active reads |
+| --- | ---: | ---: | ---: | ---: |
+| Uncoordinated | 1502.018 | 2216.655 | 4 | 24 |
+| Coordinated, free permits | 1444.396 | 2155.263 | 4 | 4 |
+| Coordinated, competing permits | 541.151 | 633.280 | 1 | 0 |
+
+The free-permit route consumed the same 335470080 prefetched bytes
+over five measured runs as the uncoordinated route, with median CPU
+admission 0.526 ms and I/O admission 1.872 ms per request.
+Holding three CPU permits and all four I/O permits deferred 120
+speculative reads; exact demand reads were still available.
+These held permits represent a controlled capacity change, not
+physical background load. The observed timing is evidence of a
+workload-specific preference for less parallelism, not a universal
+speedup or proof that physical contention improves performance.
+The current implementation coordinates local cooperative CPU
+and speculative I/O; it does not yet provide a validated GPU
+execution backend, physical memory quotas across processes, or
+distributed network execution placement.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.

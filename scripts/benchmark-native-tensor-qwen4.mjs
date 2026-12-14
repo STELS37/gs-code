@@ -11,15 +11,16 @@ import {greedyNativeLanguageToken} from "../src/native-language-model.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-gguf.mjs";
 import {compileNativeTensorQSA,createNativeTensorQSASession} from "../src/native-tensor-qsa.mjs";
+import {createNativeWorkCoordinator} from "../src/native-work.mjs";
 const [path,backend="auto",...flags]=process.argv.slice(2);
 const numberFlag=(key,fallback)=>{const flag=flags.find(f=>f.startsWith(key+"="));return flag?Number(flag.slice(key.length+1)):fallback;};
 const pipelineObjective=flags.find(f=>f.startsWith("--pipeline-objective="))?.split("=")[1]??"latency";
 const capacityBytes=numberFlag("--capacity-bytes",256*1024*1024),prefetchBytes=numberFlag("--prefetch-bytes",32*1024*1024),
   prefetchRounds=numberFlag("--prefetch-rounds",3),prefixLayers=numberFlag("--prefix-layers",0);
 if(!path||![capacityBytes,prefetchBytes,prefetchRounds,prefixLayers].every(n=>Number.isSafeInteger(n)&&n>=0)||prefetchRounds<1||!["latency","cpu-time"].includes(pipelineObjective)||
-  flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels","--compare-residency","--compare-prefetch","--learn-pipeline"].includes(f)&&
+  flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels","--compare-residency","--compare-prefetch","--learn-pipeline","--compare-admission"].includes(f)&&
     !["--capacity-bytes=","--prefetch-bytes=","--prefetch-rounds=","--prefix-layers=","--pipeline-objective="].some(k=>f.startsWith(k))))
-  throw Error("Usage: <qwen4.gguf> [backend] [--learn-pipeline|--compare-prefetch|--verify-qsa|--qsa-only|--compare-cache|--compare-kernels|--compare-residency] [--capacity-bytes=N] [--prefetch-bytes=N] [--prefetch-rounds=N] [--prefix-layers=N] [--pipeline-objective=latency|cpu-time]");
+  throw Error("Usage: <qwen4.gguf> [backend] [--compare-admission|--learn-pipeline|--compare-prefetch|--verify-qsa|--qsa-only|--compare-cache|--compare-kernels|--compare-residency] [--capacity-bytes=N] [--prefetch-bytes=N] [--prefetch-rounds=N] [--prefix-layers=N] [--pipeline-objective=latency|cpu-time]");
 const arenaAllowance=nativeResources.budget();
 const setCapacity=bytes=>nativeResources.setBudget(bytes+arenaAllowance);
 setCapacity(capacityBytes);
@@ -28,7 +29,69 @@ const exact=(a,b,label)=>{
   for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))throw Error(label+" mismatch at "+i);
 };
 const synthetic=(rows,width)=>Float32Array.from({length:rows*width},(_,i)=>Math.fround(Math.sin(i%width*.03+Math.floor(i/width)*.11)*.3));
-if(flags.includes("--learn-pipeline")){
+if(flags.includes("--compare-admission")){
+  const coordination={maxConcurrent:4,maxConcurrentIO:4},work=createNativeWorkCoordinator(undefined,coordination),
+    prompt=[760,6511,314,9338,369],models=new Map(),modes=["uncoordinated","idle","contended"],
+    median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)],samples=Object.fromEntries(modes.map(m=>[m,[]]));
+  let reference,routing,checkedValues=0;
+  try{
+    for(const mode of modes){
+      const resources=createNativeResourcePool({maxBytes:capacityBytes+prefetchBytes});
+      models.set(mode,{resources,model:openNativeGGUFQwen4(path,{capacityBytes,resources,
+        coordination:mode==="uncoordinated"?false:coordination})});
+    }
+    async function run(mode){
+      const {resources,model}=models.get(mode);model.clear();
+      const session=prefixLayers?model.recurrentPrefixSession({layerCount:prefixLayers}):model.languageSession();
+      const evaluate=async()=>{
+        const start=performance.now(),cpu=process.cpuUsage(),
+          r=await session.stepAsync(prompt,{backend,prefetchBytes,prefetchDepth:2,prefetchRequests:64}),
+          wallMs=performance.now()-start,usage=process.cpuUsage(cpu),p=r.metrics.prefetch;
+        const bits=Buffer.from(r.data.buffer,r.data.byteOffset,r.data.byteLength);
+        if(reference){
+          assert.ok(reference.equals(bits),"admission changed raw FP32 output");
+          assert.deepEqual(r.metrics.perLayer.map(l=>l.routing),routing);
+        }else{reference=Buffer.from(bits);routing=r.metrics.perLayer.map(l=>l.routing);}
+        checkedValues+=r.data.length;
+        assert.equal(resources.stats().pinnedBytes,0);
+        const state=model.describe();
+        assert.equal(state.pipelineFeedback.coordination.activePermits,0);
+        assert.equal(state.pipelineFeedback.coordination.activeIOPermits,0);
+        return {wallMs,cpuMs:(usage.user+usage.system)/1000,
+          compute:r.metrics.computeAdmission,prefetch:p,readBytes:r.metrics.placement.readBytes,
+          peakActiveReads:state.cache.prefetch?.peakActiveReads??0};
+      };
+      if(mode!=="contended")return evaluate();
+      // Held permits represent competing cooperative work, not synthetic
+      // CPU or disk utilization. Measure routing and bit parity under
+      // a known capacity change, not a claimed speedup against real load.
+      const held=await work.computeGroup(3,async cpu=>{
+        assert.equal(cpu,3,"benchmark requires three free competing CPU slots");
+        const io=await work.tryIOGroup(4,async count=>{
+          assert.equal(count,4,"benchmark requires four free competing I/O slots");
+          return evaluate();
+        },{kind:"benchmark-contention"});
+        assert.equal(io.ran,true);return io.value;
+      },{kind:"benchmark-contention"});
+      return held.value;
+    }
+    for(const mode of modes)await run(mode);
+    for(let i=0;i<prefetchRounds;i++)for(let j=0;j<modes.length;j++){
+      const mode=modes[(i+j)%modes.length];samples[mode].push(await run(mode));
+    }
+    const summary=Object.fromEntries(modes.map(mode=>{
+      const rows=samples[mode];
+      return [mode,{wallMedianMs:median(rows.map(r=>r.wallMs)),cpuMedianMs:median(rows.map(r=>r.cpuMs)),
+        admissionMedianMs:median(rows.map(r=>r.compute.admissionMs)),ioAdmissionMedianMs:median(rows.map(r=>r.prefetch.admissionMs)),
+        readBytesMedian:median(rows.map(r=>r.readBytes)),threads:[...new Set(rows.map(r=>r.compute.threads))],
+        consumedBytes:rows.reduce((n,r)=>n+r.prefetch.consumedBytes,0),
+        deferredReads:rows.reduce((n,r)=>n+r.prefetch.deferredReads,0),peakActiveReads:Math.max(...rows.map(r=>r.peakActiveReads))}];
+    }));
+    console.log(JSON.stringify({scope:"Original model weights, independent contexts, retention cleared; competing permits held without artificial load. OS page cache not flushed. Raw FP32 and expert routing parity checked.",
+      backend,layerCount:prefixLayers||models.get("idle").model.describe().layerCount,capacityBytes,prefetchBytes,
+      rounds:prefetchRounds,checkedValues,referenceHash:createHash("sha256").update(reference).digest("hex"),summary,samples},null,2));
+  }finally{await Promise.allSettled([...models.values()].map(({model})=>model.close()));}
+}else if(flags.includes("--learn-pipeline")){
   // Fixed source, shape and independent causal context. Cache residency is
   // cleared before each request; OS page cache and hardware are not reset.
   const resources=createNativeResourcePool({maxBytes:capacityBytes+prefetchBytes}),

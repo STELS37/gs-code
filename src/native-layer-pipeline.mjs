@@ -15,7 +15,7 @@ export async function runNativeLayerPipeline(runner,{layerCount,prefetch,check=(
   validateNativeLayerPipeline({prefetchBytes,prefetchDepth,prefetchRequests});
   if(!size(layerCount)||typeof prefetch!=="function"||typeof check!=="function")fail("invalid pipeline");
   const pending=new Map();
-  let waitMs=0,peakLookahead=0;
+  let waitMs=0,admissionMs=0,peakLookahead=0;
   try{
     let next=runner.next(),index=0;
     while(!next.done){
@@ -27,19 +27,25 @@ export async function runNativeLayerPipeline(runner,{layerCount,prefetch,check=(
       }
       check();
       if(prefetchBytes&&prefetchRequests){
+        const admission=[];
         for(let j=i+1;j<Math.min(layerCount,i+1+prefetchDepth);j++){
           if(pending.has(j))continue;
           const batch=prefetch(j,{maxBytes:prefetchBytes,maxRequests:prefetchRequests});
-          if(batch.requestedReads){pending.set(j,batch);peakLookahead=Math.max(peakLookahead,j-i);}
-          else batch.close();
+          if(batch.requestedReads){
+            pending.set(j,batch);peakLookahead=Math.max(peakLookahead,j-i);
+            if(batch.admitted)admission.push(batch.admitted());
+          }else batch.close();
         }
+        // Await the start, not completion, of speculative I/O. The
+        // synchronous runner can then overlap the actual reads.
+        if(admission.length){const t=performance.now();await Promise.all(admission);admissionMs+=performance.now()-t;}
       }
       check();
       next=runner.next();
       if(current){await current.close();pending.delete(i);}
     }
     if(index!==layerCount)fail("incomplete ordered stages");
-    return {result:next.value,waitMs,peakLookahead};
+    return {result:next.value,waitMs,admissionMs,peakLookahead};
   }finally{
     try{runner.return();}finally{await Promise.all([...pending.values()].map(b=>b.close()));}
   }
