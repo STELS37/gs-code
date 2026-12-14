@@ -42,7 +42,7 @@ async function measure(mode,scenario){
   }
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,
-      args:[entry,"--native-ir",file],env:{GS_CODE_PROOF_SPACE:join(folder,mode)}}));
+      args:[entry,"--native-ir",file],env:{GS_CODE_PROOF_SPACE:join(folder,mode),GS_CODE_EVOLUTION_STORE:join(folder,"research",mode)}}));
     const brief=scenario!==undefined||mode==="shortGoalBrief";
     const goals=scenario?scenario.goals[mode]:[mode.startsWith("shortGoal")?compact:structured];
     const task={expectedRevision:0,goals,...(brief?{brief:true}:{limit:0})};

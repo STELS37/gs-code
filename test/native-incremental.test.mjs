@@ -9,7 +9,7 @@ import {compileNativeModule} from "../src/native-codegen.mjs";
 import {nativeConditionalProgram} from "../src/native-condition-opt.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";

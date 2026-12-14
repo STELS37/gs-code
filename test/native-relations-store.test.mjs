@@ -6,7 +6,7 @@ import path from "node:path";
 import {spawn} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {openNativeJournal,NativeJournalConflict} from "../src/native-journal.mjs";
 import {openNativeRelationsStore} from "../src/native-relations-store.mjs";
 

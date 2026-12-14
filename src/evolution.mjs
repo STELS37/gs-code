@@ -8,6 +8,7 @@ import {nativeGraphSchema,exportNativeProgramGraph,isNativeProgramGraph} from ".
 import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
+import {buildCommunityAgenda,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
 import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
 import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
 import {readFileSync,readdirSync,mkdirSync,writeFileSync} from "node:fs";
@@ -18,7 +19,7 @@ export const recordSchema="gs-code/evolution-record-v1",bundleSchema="gs-code/ev
 const identity=hashObject(["gs-code/evolution-journal-v1"]);
 const id=z.string().regex(/^[a-f0-9]{64}$/);
 const text=z.string().trim().min(1),json=z.json();
-const area=z.enum(["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"]);
+const area=z.enum(researchAreas);
 const proposal=z.strictObject({area,problem:text,hypothesis:text,baseline:text.optional()});
 export const contributionProposal=z.union([id,proposal]);
 const programInput=z.union([text,z.looseObject({})]);
@@ -64,7 +65,7 @@ function summary({id,kind,body}){
   if(kind==="evidence")return {id,kind,experiment:body.experiment,evaluator:body.evaluator,
     verdict:body.report.verdict};
   if(kind==="observation")return {id,kind,proposal:body.proposal,experiment:body.experiment,
-    contributor:body.contributor,outcome:body.outcome};
+    contributor:body.contributor,outcome:body.outcome,metricCount:body.metrics.length,reproducible:body.reproduction!==undefined};
   return {id,kind,...body};
 }
 function references(record){
@@ -327,6 +328,53 @@ export function openEvolutionStore(directory){
     if(!fresh)inFlight.set(key,work);
     try{return await work;}finally{if(inFlight.get(key)===work)inFlight.delete(key);}
   }
+  // The agenda is a projection of the same journal, invalidated only by
+  // newly committed records. A repeated guide query never rebuilds it.
+  let agendaRevision=-1,agendaItems=[];
+  function communityItems(){
+    refresh();
+    if(agendaRevision!==head.revision){
+      agendaItems=buildCommunityAgenda((function*(){for(const r of index.values())yield r.summary;})(),evaluatorIdentity());
+      agendaRevision=head.revision;
+    }
+    return agendaItems;
+  }
+  function agenda(input={}){
+    const items=communityItems();
+    return selectCommunityAgenda(items,evaluatorIdentity(),head.revision,input);
+  }
+  async function advance(input={}){
+    const {work,areas}=z.strictObject(advanceFields).parse(input);
+    const pending=communityItems().filter(w=>areas===undefined||w.areas.some(a=>areas.includes(a)));
+    const selected=work===undefined?undefined:pending.find(w=>w.id===work);
+    if(work&&!selected)return {status:"not-pending",work,revision:head.revision};
+    if(selected&&!selected.automatic)return {status:"agent-research",work:structuredClone(selected),revision:head.revision};
+    const candidates=selected?[selected]:pending.filter(w=>w.automatic);
+    let busy=0,resolved=0;
+    for(const candidate of candidates){
+      // A second process may already own the exact semantic work. A
+      // nonblocking claim lets this caller advance a different gap.
+      const claimed=await coordinator.tryExclusive("batch",["evolution-agenda",candidate.id],async()=>{
+        const current=communityItems().find(w=>w.id===candidate.id);
+        if(!current)return {status:"resolved-by-peer",work:candidate.id,revision:head.revision};
+        const result=await verify(current.experiment);
+        return {status:"verified",work:current.id,experiment:current.experiment,proposal:current.proposal,
+          evidence:result.record.id,verdict:result.record.body.report.verdict,reusedEvidence:result.reused,
+          revision:result.revision};
+      });
+      if(!claimed.ran){busy++;continue;}
+      if(!work&&claimed.value.status==="resolved-by-peer"){resolved++;continue;}
+      return {...claimed.value,...(busy?{busySkipped:busy}:{}),...(resolved?{resolvedByPeers:resolved}:{})};
+    }
+    const next=communityItems().find(w=>!w.automatic&&(areas===undefined||w.areas.some(a=>areas.includes(a))));
+    return {status:busy?"busy":resolved?"resolved-by-peer":"no-automatic-work",revision:head.revision,
+      ...(work?{work}:{}),...(busy?{busy}:{}),...(resolved?{resolvedByPeers:resolved}:{}),...(next?{next:structuredClone(next)}:{})};
+  }
+  async function seedCatalog(directory){
+    const bundle=readEvolutionCatalog(directory);
+    const key=hashObject(bundle.records.map(r=>r.id));
+    return coordinator.exclusive("batch",["evolution-community-catalog",key,evaluatorIdentity()],()=>importBundle(bundle));
+  }
   function exportBundle(proposalId){
     required(proposalId,"proposal");
     const selected=new Set([proposalId]),experiments=new Set();
@@ -422,7 +470,7 @@ export function openEvolutionStore(directory){
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,
+    contribute,trial,observe,agenda,advance,seedCatalog,
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
       const record=make("friction",{...event,proposal:proposal.id,evaluator:evaluatorIdentity()});

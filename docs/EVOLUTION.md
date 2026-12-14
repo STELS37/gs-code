@@ -207,12 +207,22 @@ node src/mcp-stdio.mjs --native-graph examples/native-wallet.gs --evolution-stor
 node src/mcp-stdio.mjs --evolution-store /tmp/gs-evolution --catalog evolution/catalog
 ```
 
-All five MCP modes supply onboarding instructions and `gs_code_guide`.
+All engineering and research MCP modes supply onboarding instructions and `gs_code_guide`.
+Engineering modes share a per-user local evolution store by default. On Linux
+the default is `$XDG_DATA_HOME/gs-code/evolution` (or
+`~/.local/share/gs-code/evolution`); macOS uses the user Application Support
+directory and Windows uses LocalAppData. Override the location with
+`GS_CODE_EVOLUTION_STORE` or `--evolution-store <directory>`. The installed
+community catalog is imported on the first research request, not on every
+native computation. An explicitly selected directory can use a selected
+`--catalog <directory>`. The default store uses the same canonical journal
+and does not depend on a separate server.
 The repository's [machine-readable guide](../gs-agent.json) is generated from
 the same workflow definitions and is available without installing the runtime.
 The live guide derives tool availability from actual tool registration.
-A session with research connected exposes thirteen evolution tools:
-`gs_evolution_find`, `gs_evolution_research`, `gs_evolution_related`,
+A session with research connected exposes fifteen evolution tools:
+`gs_evolution_agenda`, `gs_evolution_advance`, `gs_evolution_find`,
+`gs_evolution_research`, `gs_evolution_related`,
 `gs_evolution_compare`, `gs_evolution_get`, `gs_evolution_propose`,
 `gs_evolution_experiment`, `gs_evolution_verify`, `gs_evolution_observe`,
 `gs_evolution_export`, `gs_evolution_import`, `gs_evolution_contribute`
@@ -234,6 +244,39 @@ shared expressions are not expanded into duplicate trees. Existing tree
 records remain readable. Automatic friction capture retains compact facts,
 while an explicit contribution or trial supplies the program and task needed
 for portable reproduction.
+
+### The community agenda
+
+The live guide includes compact recommendations from the same evidence graph.
+`gs_evolution_agenda` derives unfinished work from proposals, canonical typed
+tasks and candidates, local friction, independently established results and
+reported measurements. It groups duplicate alternatives across proposals and
+goal order/repetition. It distinguishes missing current-evaluator evidence,
+conflicting receipts, unresolved proof obligations, negative alternatives,
+missing comparative measurements, report reproduction and hypotheses that
+need a concrete experiment. Filter by `areas`, `actions`, `offset` and
+`limit`. Distinct local cases can raise a hypothesis's priority; repeated
+attempts do not.
+
+`gs_evolution_advance` takes an optional work ID or area selection. It performs
+one available independent native verification, using the existing local work
+coordinator and journal. Parallel processes sharing a store skip a claimed
+task and can verify another. On successful publication the evidence determines
+the next work item: positive candidates may need a measurement, negative
+candidates may need an alternative, and inconclusive proofs become research
+opportunities rather than repeated automatic checks with the same evaluator.
+A recorded comparable measurement is a reported result, not automatically
+certified performance. Work identifiers are derived from the evaluator,
+action and semantic alternative; there is no separate task database.
+
+```sh
+node src/cli.mjs evolution /tmp/gs-evolution agenda
+node src/cli.mjs evolution /tmp/gs-evolution advance
+```
+
+The community agenda reflects knowledge actually present in the selected
+local store and imported bundles. Participants with separate stores exchange
+portable evidence; local claims coordinate agents sharing that store.
 
 ### Reproduce a repair signal
 

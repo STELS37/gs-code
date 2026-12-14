@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {compileNativeRelations,createNativeRelations} from "../src/native-relations.mjs";
 

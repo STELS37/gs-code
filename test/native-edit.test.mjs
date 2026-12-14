@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative,validateNativeProgram,runNativeProgram} from "../src/native-language.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 const file=fileURLToPath(new URL("../examples/native-wallet.gs",import.meta.url));
@@ -61,7 +61,7 @@ test("native semantic editing works over a standard MCP client without rewriting
   };
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native",file]}));
-    assert.equal((await client.listTools()).tools.length,11);
+    assert.equal((await client.listTools()).tools.length,29);
     const before=await call("gs_native_status");
     assert.equal(before.status,"proven");
     const node=await call("gs_native_inspect",{expectedRevision:0,target});

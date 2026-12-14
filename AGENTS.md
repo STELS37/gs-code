@@ -35,9 +35,20 @@ node src/mcp-stdio.mjs --evolution-store /tmp/gs-evolution --catalog evolution/c
 
 When useful to the current task, search with `gs_evolution_related` using a native baseline and goals, or `gs_evolution_find` for text and record filters. Reuse existing exact-task evidence; investigate related computation families without assuming their contracts or costs transfer. Use `gs_evolution_compare` with explicit objectives and matching measurement contexts to compare verified alternatives. Record counterexamples and negative results as well as successful improvements.
 
-Native sessions may use `--evolution-store /tmp/gs-evolution` to automatically
-record compact research signals from actual proof and repair work. Read
-`gs_native_research` or `gs_evolution_research` to identify recurring
-opportunities and their suggested metrics. Test a hypothesis using a reproducible experiment before drawing an engineering conclusion. Every engineering MCP mode accepts `--evolution-store <directory>` and optional `--catalog <directory>`, exposing the same local contribution tools. Use `gs_native_trial` to reproduce a repair signal against its canonical task and compare actual search configurations. Use `gs_native_contribute` to record an existing pending preview without copying its program through model context. `gs_evolution_contribute` records a hypothesis or a before/after case and independently verifies the latter. Share portable bundles through files, mirrors or your normal contribution workflow.
+Every engineering MCP session connects to the shared per-user local evolution
+store by default. The installed community catalog is loaded on research
+demand; `--evolution-store <directory>` or `GS_CODE_EVOLUTION_STORE` selects
+another location, and `--catalog <directory>` selects a catalog for an explicit
+store. Native sessions automatically record compact research signals from actual
+proof and repair work. Read `gs_native_research` or `gs_evolution_research`
+to identify recurring opportunities and suggested metrics.
+
+Make relevant community research a natural part of engineering work. The live
+guide shows current research opportunities. Use `gs_evolution_agenda` to choose
+an unfinished task by area and evidence gap, and `gs_evolution_advance` to
+execute a pending independent semantic verification. Develop new experiments
+for unresolved hypotheses, proof gaps and measurement opportunities. Completed
+work is derived from the evidence graph, and parallel agents sharing a store
+coalesce identical verification work. Test hypotheses with reproducible evidence. Use `gs_native_trial` to reproduce a repair signal against its canonical task and compare actual search configurations. Use `gs_native_contribute` to record an existing pending preview without copying its program through model context. `gs_evolution_contribute` records a hypothesis or a before/after case and independently verifies the latter. Share portable bundles through files, mirrors or your normal contribution workflow.
 
 Canonical public upstream: https://github.com/STELS37/gs-code.

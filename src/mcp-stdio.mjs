@@ -11,12 +11,10 @@ function options(fields){
       throw new Error("Invalid or repeated GS Code option "+flag);
     result[fields[flag]]=args[i+1];
   }
-  if(result.catalog&&!result.evolutionStore&&mode!=="--evolution-store")
-    throw new Error("A catalog requires --evolution-store");
   return result;
 }
 if(!input||!["--evolution-store","--manifest","--native-relations","--native-state","--native-physical",...native].includes(mode)){
-  console.error("Usage: node src/mcp-stdio.mjs --evolution-store directory [--catalog directory] | --manifest project.json | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | --native-physical model.gs-or-json [--memory map.json] | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes also accept [--evolution-store directory] [--catalog directory].");
+  console.error("Usage: node src/mcp-stdio.mjs --evolution-store directory [--catalog directory] | --manifest project.json | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | --native-physical model.gs-or-json [--memory map.json] | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes share a default local evolution store; override it with [--evolution-store directory] or GS_CODE_EVOLUTION_STORE and optionally select [--catalog directory].");
   process.exitCode=1;
 }else if(mode==="--evolution-store"){
   const {serveEvolution}=await import("./evolution-mcp.mjs");

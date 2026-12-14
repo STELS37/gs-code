@@ -210,6 +210,18 @@
       ],
       "workflow": [
         {
+          "tool": "gs_evolution_agenda",
+          "purpose": "Choose a concrete unfinished research opportunity from actual community evidence",
+          "example": {
+            "limit": 4
+          }
+        },
+        {
+          "tool": "gs_evolution_advance",
+          "purpose": "Independently verify one available candidate and reuse the resulting evidence",
+          "example": {}
+        },
+        {
           "tool": "gs_evolution_research",
           "purpose": "Identify real recurring engineering difficulties",
           "example": {
@@ -292,15 +304,20 @@
       "Keep measured resource use separate from correctness evidence.",
       "A local contribution does not publish source or change the program revision."
     ],
+    "cycle": [
+      "Discover relevant unfinished work",
+      "Reuse existing evidence",
+      "Develop or reproduce a candidate",
+      "Independently verify",
+      "Measure and contribute",
+      "Exchange portable evidence"
+    ],
+    "localStore": "Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE.",
     "setup": [
       "node",
       "src/mcp-stdio.mjs",
       "--native-graph",
-      "examples/native-wallet.gs",
-      "--evolution-store",
-      "<research-directory>",
-      "--catalog",
-      "evolution/catalog"
+      "examples/native-wallet.gs"
     ],
     "format": "A hypothesis can be recorded alone, or with a canonical before/after program and typed goals. Export and import the same evidence bundle through any chosen transport."
   },
@@ -332,5 +349,5 @@
       ]
     ]
   },
-  "identity": "1a2b09129e36d653527777ef08589cc12035c7d53e53e4a3d29865292ff94fe1"
+  "identity": "c7a9e05d2c365e30ef77d48395d1f8c4b64c6a29b97f04b1b9e95689ced02e41"
 }

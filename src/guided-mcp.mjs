@@ -5,10 +5,10 @@ import {ecosystemGuide,guideInstruction} from "./agent-guide.mjs";
 
 export function createGuidedMcpServer({name,version,mode,instructions}){
   const server=new McpServer({name,version},{instructions:instructions+"\n\n"+guideInstruction});
-  const names=new Set(),outputSchema=z.looseObject({});
+  const registered=new Map(),outputSchema=z.looseObject({});
   function register(tool,description,fields,run,options=false){
     const {stateful=false,idempotent=!stateful}=typeof options==="boolean"?{stateful:options}:options;
-    if(names.has(tool))throw new Error("Duplicate GS tool "+tool);
+    if(registered.has(tool))throw new Error("Duplicate GS tool "+tool);
     server.registerTool(tool,{description,inputSchema:z.strictObject(fields),outputSchema,
       annotations:{readOnlyHint:!stateful,destructiveHint:false,idempotentHint:idempotent,openWorldHint:false}},
       async args=>{
@@ -17,12 +17,25 @@ export function createGuidedMcpServer({name,version,mode,instructions}){
           return {content:[{type:"text",text:JSON.stringify(result)}],structuredContent:result};
         }catch(error){return {isError:true,content:[{type:"text",text:String(error?.message??error)}]};}
       });
-    names.add(tool);
+    registered.set(tool,run);
   }
   function finish(){
-    register("gs_code_guide","Discover GS Code, applicable engineering workflows, research contribution tools and portable formats for this connected session.",{
+    register("gs_code_guide","Discover GS Code, applicable engineering workflows, live community research opportunities and portable formats for this connected session.",{
       topic:z.enum(["all","start","develop","contribute","native","physical","state","relations","interop","research"]).optional()
-    },args=>ecosystemGuide({mode,tools:[...names],...args}));
+    },async args=>{
+      const topic=args.topic??"start";
+      let community;
+      const getAgenda=registered.get("gs_evolution_agenda");
+      if(getAgenda&&["all","start","contribute","research"].includes(topic)){
+        try{
+          const agenda=await getAgenda({limit:2});
+          community={status:"available",total:agenda.total,automatic:agenda.automatic,byArea:agenda.byArea,
+            opportunities:agenda.items.map(({id,action,area,proposal,experiment,problem,next})=>
+              ({id,action,area,proposal,...(experiment?{experiment}:{}),problem,next}))};
+        }catch(error){community={status:"unavailable",reason:String(error?.message??error)};}
+      }
+      return ecosystemGuide({mode,tools:[...registered.keys()],community,...args});
+    });
     return server;
   }
   return {server,register,finish};

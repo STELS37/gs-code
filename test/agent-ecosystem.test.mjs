@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {ecosystemGuide} from "../src/agent-guide.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {openEvolutionStore} from "../src/evolution.mjs";
@@ -21,9 +21,9 @@ function workspace(t){
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   return dir;
 }
-async function connect(args){
+async function connect(args,env){
   const client=new Client({name:"independent-gs-agent-test",version:"1.0.0"});
-  await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,...args]}));
+  await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,...args],...(env?{env}:{})}));
   return client;
 }
 async function call(client,name,args={}){
@@ -60,7 +60,7 @@ test("repository discovery manifest is generated from the canonical guide and ma
   assert.equal(manifest.portability.protocol,"gs-code/evolution-bundle-v1");
 });
 
-test("every engineering mode discovers its real tools and shares one optional local contribution graph",async t=>{
+test("every engineering mode discovers its real tools and shares the default local contribution graph",async t=>{
   const dir=workspace(t),catalog=path.join(dir,"research"),native=path.join(dir,"native.gs"),stateFile=path.join(dir,"state.sqlite");
   writeFileSync(native,source);
   const modelPath=path.join(root,"examples/native-ledger-state.gs");
@@ -76,9 +76,12 @@ test("every engineering mode discovers its real tools and shares one optional lo
   ];
   let proposal;
   for(const [mode,args] of modes){
-    const client=await connect(mode==="research"?args:[...args,"--evolution-store",catalog]);
+    const client=await connect(args,{GS_CODE_EVOLUTION_STORE:catalog});
     try{
-      await guide(client,mode);
+      const onboarding=await guide(client,mode);
+      assert.equal(onboarding.community.status,"available");
+      assert.ok(onboarding.tools.includes("gs_evolution_agenda"));
+      assert.ok(onboarding.tools.includes("gs_evolution_advance"));
       if(mode==="physical"){
         const graph=await call(client,"gs_physical_describe",{}),code=await call(client,"gs_physical_compile",{});
         assert.equal(graph.semanticHash,code.evidence.semanticHash);
@@ -99,13 +102,17 @@ test("every engineering mode discovers its real tools and shares one optional lo
       assert.deepEqual(saved.body,hypothesis);
     }finally{await client.close();}
   }
-  assert.equal(openEvolutionStore(catalog).find({kind:"proposal"}).total,1);
-  const standalone=await connect(["--native",native]);
+  const shared=openEvolutionStore(catalog);
+  assert.equal(shared.find({kind:"proposal",query:hypothesis.problem}).total,1);
+  assert.ok(shared.find({kind:"proposal"}).total>1,"installed community catalog is seeded on demand");
+  const revision=shared.agenda().revision;
+  const standalone=await connect(["--native",native],{GS_CODE_EVOLUTION_STORE:catalog});
   try{
-    const g=await guide(standalone,"native",false);
-    assert.equal(g.workflows.find(w=>w.id==="research").available,false);
-    assert.ok(!g.tools.includes("gs_evolution_contribute"));
-    assert.ok(!g.tools.includes("gs_native_contribute"));
+    const g=await guide(standalone,"native");
+    assert.equal(g.workflows.find(w=>w.id==="research").available,true);
+    assert.ok(g.tools.includes("gs_evolution_contribute"));
+    assert.ok(g.tools.includes("gs_native_contribute"));
+    assert.equal(shared.agenda().revision,revision,"repeated onboarding reuses already imported evidence");
   }finally{await standalone.close();}
 });
 
@@ -170,6 +177,26 @@ test("an independent agent reproduces a real repair signal, verifies alternative
     const again=await call(peer,"gs_evolution_export",{proposal:trial.proposal});
     assert.deepEqual(again,bundle);
   }finally{await peer.close();}
+});
+
+test("independent MCP workers share one semantic research claim and publish one receipt",async t=>{
+  const dir=workspace(t),catalog=path.join(dir,"shared"),a=await connect(["--evolution-store",catalog]);
+  let b;
+  try{
+    b=await connect(["--evolution-store",catalog]);
+    const p=await call(a,"gs_evolution_propose",{area:"proof",problem:"Parallel community verification",
+      hypothesis:"Equivalent polynomial candidates need one shared verification"});
+    const ex=await call(a,"gs_evolution_experiment",{proposal:p.record.id,
+      baseline:"fn f(x:int)->int=x*x+2*x+1;",candidate:"fn f(x:int)->int=(x+1)*(x+1);"});
+    const work=(await call(a,"gs_evolution_agenda",{actions:["verify"]})).items[0];
+    assert.equal(work.experiment,ex.record.id);
+    const results=await Promise.all([call(a,"gs_evolution_advance",{work:work.id}),call(b,"gs_evolution_advance",{work:work.id})]);
+    assert.equal(results.filter(r=>r.status==="verified").length,1);
+    assert.equal(results.find(r=>r.status==="verified").verdict,"positive");
+    assert.equal((await call(b,"gs_evolution_find",{kind:"evidence",experiment:ex.record.id})).total,1);
+    assert.equal((await call(b,"gs_evolution_agenda",{actions:["verify"]})).total,0);
+    assert.equal((await call(a,"gs_evolution_agenda")).items[0].action,"measure");
+  }finally{await b?.close();await a.close();}
 });
 
 test("one-call contributions validate complete cases and reuse verified evidence",async t=>{

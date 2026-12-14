@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNativeState,compileVerifiedNativeState,verifyNativeState,stepNativeState,batchNativeState,planNativeStateBatch,createNativeStateSession} from "../src/native-state.mjs";
 import {openNativeStateStore} from "../src/native-state-store.mjs";
 
@@ -165,7 +165,7 @@ test("standard MCP exposes verified state and atomic transitions from independen
   };
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native-state",fixture,"--state-store",file]}));
-    assert.equal((await client.listTools()).tools.length,7);
+    assert.equal((await client.listTools()).tools.length,22);
     const description=await call("gs_state_describe");
     assert.equal(description.modelHash,model.modelHash);
     assert.deepEqual(description.optimization.provenOperations,["transfer","swap","set_frozen"]);

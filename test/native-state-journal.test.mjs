@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {openNativeStateStore,migrateNativeStateStore} from "../src/native-state-store.mjs";
 import {compileVerifiedNativeState,prepareNativeStateRequest,establishNativeState} from "../src/native-state.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";

@@ -4,7 +4,7 @@ import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier,compileNativeTask} from "../src/native-proof.mjs";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";

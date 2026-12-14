@@ -1,11 +1,15 @@
 // MCP transport for the same evidence graph used by the command line.
-import {readFileSync} from "node:fs";
+import {readFileSync,existsSync} from "node:fs";
+import {homedir} from "node:os";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
-import {openEvolutionStore,readEvolutionCatalog,contributionFields,trialFields} from "./evolution.mjs";
+import {openEvolutionStore,contributionFields,trialFields} from "./evolution.mjs";
 import {relatedFields,compareFields} from "./evolution-analysis.mjs";
 import {researchFields} from "./evolution-friction.mjs";
+import {agendaFields,advanceFields} from "./evolution-agenda.mjs";
 
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const id=z.string().regex(/^[a-f0-9]{64}$/),text=z.string().min(1),object=z.looseObject({});
@@ -15,6 +19,8 @@ export function registerEvolutionTools(register,store){
     kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction"]).optional(),
     area:area.optional(),proposal:id.optional(),experiment:id.optional(),query:z.string().optional(),
     offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()},store.find);
+  register("gs_evolution_agenda","Find the highest-value unfinished research from local and imported evidence, including unverified candidates, missing experiments and reproducible measurements. Filter by research areas or work type.",agendaFields,store.agenda);
+  register("gs_evolution_advance","Independently verify one pending candidate from the community agenda. Claim the semantic work item locally and reuse a completed receipt; return manual research directions when appropriate.",advanceFields,store.advance,true);
   register("gs_evolution_research","Inspect automatically observed local engineering signals and canonical research hypotheses, ranked by distinct cases. Signals are not proofs.",researchFields,store.research);
   register("gs_evolution_related","Find exact typed tasks, shared baselines and matching return-computation families. Supply an experiment or native baseline with optional goals. Computation matches are search evidence, not proof transfer.",relatedFields,store.related);
   register("gs_evolution_compare","Compare alternatives for one exact typed task by explicit objectives. Use native metrics or reported observations from an exact measurement context. Return conservative Pareto dominance and missing/conflicting evidence.",compareFields,store.compare);
@@ -39,14 +45,37 @@ export function createEvolutionMcpServer(store){
   registerEvolutionTools(register,store);
   return finish();
 }
+export function defaultEvolutionDirectory(env=process.env,platform=process.platform,home=homedir()){
+  if(env.GS_CODE_EVOLUTION_STORE)return path.resolve(env.GS_CODE_EVOLUTION_STORE);
+  const base=platform==="win32"?(env.LOCALAPPDATA||path.join(home,"AppData","Local")):
+    platform==="darwin"?path.join(home,"Library","Application Support"):
+    env.XDG_DATA_HOME&&path.isAbsolute(env.XDG_DATA_HOME)?env.XDG_DATA_HOME:path.join(home,".local","share");
+  return path.join(base,"gs-code","evolution");
+}
 export async function openConfiguredEvolution({evolutionStore,catalog}={}){
-  if(evolutionStore===undefined){
-    if(catalog!==undefined)throw new Error("A catalog requires --evolution-store");
+  const defaulted=evolutionStore===undefined;
+  let store;
+  try{store=openEvolutionStore(evolutionStore??defaultEvolutionDirectory());}
+  catch(error){
+    if(!defaulted)throw error;
+    // An unavailable local research directory should not invalidate the
+    // engineering session. The live guide reflects missing research tools.
+    console.error("GS Code local research unavailable: "+String(error?.message??error));
     return undefined;
   }
-  const store=openEvolutionStore(evolutionStore);
-  if(catalog!==undefined)await store.importBundle(readEvolutionCatalog(catalog));
-  return store;
+  if(catalog!==undefined){await store.seedCatalog(catalog);return store;}
+  if(!defaulted)return store;
+  // Seed from the installed public catalog only when research is requested.
+  // Native friction counters remain synchronous and do not trigger replay.
+  const bundled=fileURLToPath(new URL("../evolution/catalog",import.meta.url));
+  let pending;
+  function prepare(){
+    return pending??=(existsSync(bundled)?store.seedCatalog(bundled):Promise.resolve()).catch(error=>{pending=undefined;throw error;});
+  }
+  return Object.freeze(Object.fromEntries(Object.entries(store).map(([key,run])=>[
+    key,["recordFriction","research","seedCatalog"].includes(key)?run:
+      async(...args)=>{await prepare();return run(...args);}
+  ])));
 }
 export async function serveEvolution({directory,catalog}){
   const store=await openConfiguredEvolution({evolutionStore:directory,catalog});

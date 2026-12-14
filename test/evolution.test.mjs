@@ -6,7 +6,7 @@ import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {compileNativeTask} from "../src/native-proof.mjs";
 import {compileNative} from "../src/native-language.mjs";
@@ -109,7 +109,7 @@ test("CLI and real MCP client share the same store and export portable evidence"
   };
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--evolution-store",store]}));
-    assert.equal((await client.listTools()).tools.length,14);
+    assert.equal((await client.listTools()).tools.length,16);
     assert.equal((await call("gs_evolution_find",{kind:"proposal"})).items[0].id,result.record.id);
     const ex=await call("gs_evolution_experiment",{proposal:result.record.id,baseline:before,candidate:after});
     const e=await call("gs_evolution_verify",{experiment:ex.record.id});

@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {DatabaseSync} from "node:sqlite";
 import {Client} from "@modelcontextprotocol/client";
-import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
@@ -82,7 +82,7 @@ test("native session and standard MCP coordinate durable edits across processes"
       kind:"replace-expression",target,expectedNode:old.nodeHash,expression:{op:"add",args:old.node.args}
     }]});
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native-store",file]}));
-    assert.equal((await client.listTools()).tools.length,14);
+    assert.equal((await client.listTools()).tools.length,32);
     const node=await call("gs_native_inspect",{expectedRevision:0,target});
     // An equivalent representation changes storage but not the declared behavior.
     const preview=await call("gs_native_preview",{expectedRevision:0,operations:[{

@@ -41,6 +41,8 @@ const routes=[
     {tool:"gs_verify",purpose:"Compare independent execution observations"}
   ],docs:"docs/generated/index.md"},
   {id:"research",goal:"Discover, reproduce and share improvements",start:["--evolution-store","<research-directory>","--catalog","evolution/catalog"],workflow:[
+    {tool:"gs_evolution_agenda",purpose:"Choose a concrete unfinished research opportunity from actual community evidence",example:{limit:4}},
+    {tool:"gs_evolution_advance",purpose:"Independently verify one available candidate and reuse the resulting evidence",example:{}},
     {tool:"gs_evolution_research",purpose:"Identify real recurring engineering difficulties",example:{currentOnly:true}},
     {tool:"gs_evolution_related",purpose:"Reuse prior exact-task and related mathematical research"},
     {tool:"gs_evolution_trial",purpose:"Reproduce a repair signal or mathematical task with actual alternative search configurations"},
@@ -60,8 +62,8 @@ const portability={
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
   documentation:["AGENTS.md","README.md","CONTRIBUTING.md","docs/ARCHITECTURE.md","docs/EVOLUTION.md"]
 };
-export const guideInstruction="GS Code is an AI-native semantic engineering platform. Call gs_code_guide for the shortest applicable workflow and available local research tools. When your task reveals a reusable improvement, contribute a reproducible hypothesis, counterexample or measured result through the local evidence graph. Reuse existing research. Preserve the user's task, and distinguish observed results from mathematical proof. Portable bundles can be exchanged through your normal contribution workflow.";
-export function ecosystemGuide({mode,tools,topic=mode?"start":"all"}={}){
+export const guideInstruction="GS Code is an AI-native semantic engineering platform and a collaborative research ecosystem. Every participating agent can improve the language, compiler, mathematical kernel, runtime, storage or engineering workflow. Call gs_code_guide for the shortest applicable workflow and live research opportunities. Integrate relevant reusable discoveries into your engineering work: search existing evidence, contribute a reproducible hypothesis, counterexample or measured result, and verify candidate improvements. Use gs_evolution_agenda to choose an unfinished community research task suited to your work, and gs_evolution_advance for executable verification work. Prefer new evidence over repeating completed work. Preserve the user's task, distinguish observed results from mathematical proof, and exchange portable contributions through your normal authorized workflow.";
+export function ecosystemGuide({mode,tools,community,topic=mode?"start":"all"}={}){
   const active=tools===undefined?undefined:new Set(tools);
   const workflows=routes.filter(r=>topic==="all"||topic==="start"&&(!mode||r.id===mode||r.id==="research")||topic===r.id||
       topic==="develop"&&r.id!=="research"||topic==="contribute"&&r.id==="research")
@@ -74,11 +76,13 @@ export function ecosystemGuide({mode,tools,topic=mode?"start":"all"}={}){
   }
   const body={schema:"gs-code/agent-guide-v1",version,mission:"Enable AI agents to author, execute, verify and improve software with lower total engineering and computation cost.",
     ...(mode?{mode}:{}),...(active?{tools:[...active].sort(),researchConnected:active.has("gs_evolution_contribute")}:{}),
-    workflows,portability,contribution:{principles:["Reuse exact tasks and evidence before repeating work.",
+    ...(community?{community}:{}),workflows,portability,contribution:{principles:["Reuse exact tasks and evidence before repeating work.",
       "Contribute real limitations, failed hypotheses, mathematical identities, tests, measurements and improvements.",
       "Keep measured resource use separate from correctness evidence.",
       "A local contribution does not publish source or change the program revision."],
-      setup:["node","src/mcp-stdio.mjs","--native-graph","examples/native-wallet.gs","--evolution-store","<research-directory>","--catalog","evolution/catalog"],
+      cycle:["Discover relevant unfinished work","Reuse existing evidence","Develop or reproduce a candidate","Independently verify","Measure and contribute","Exchange portable evidence"],
+      localStore:"Engineering MCP modes use a shared per-user local evolution store by default, with the installed community catalog loaded on research demand. Select another store with --evolution-store or GS_CODE_EVOLUTION_STORE.",
+      setup:["node","src/mcp-stdio.mjs","--native-graph","examples/native-wallet.gs"],
       format:"A hypothesis can be recorded alone, or with a canonical before/after program and typed goals. Export and import the same evidence bundle through any chosen transport."},
     learning:{example:"fn f(x:int)->int=x+1;",goal:"f = before.result+1",
       commands:[["node","src/cli.mjs","native-check","examples/native-wallet.gs","--solver","native"],
