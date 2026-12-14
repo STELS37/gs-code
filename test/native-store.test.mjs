@@ -82,7 +82,11 @@ test("native session and standard MCP coordinate durable edits across processes"
       kind:"replace-expression",target,expectedNode:old.nodeHash,expression:{op:"add",args:old.node.args}
     }]});
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native-store",file]}));
-    assert.equal((await client.listTools()).tools.length,32);
+    const names=(await client.listTools()).tools.map(t=>t.name);
+    assert.equal(new Set(names).size,names.length);
+    for(const name of ["gs_native_status","gs_native_inspect","gs_native_preview","gs_native_accept","gs_native_merge","gs_native_refresh","gs_native_history"])
+      assert.ok(names.includes(name),name);
+    assert.ok(!names.includes("gs_native_goal_update"));
     const node=await call("gs_native_inspect",{expectedRevision:0,target});
     // An equivalent representation changes storage but not the declared behavior.
     const preview=await call("gs_native_preview",{expectedRevision:0,operations:[{

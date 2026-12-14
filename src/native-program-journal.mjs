@@ -21,6 +21,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
   const status=exists(root);
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
   const locations=new Map(),rows=[],receipts=new Map(),handoffReceipts=new Map(),receiptByRevision=new Map();
+  const activeGoals=new Map();
   let journal,head,decoded,memory,knownFunctions=new Map(),closed=false,poisoned=false;
   const assertOpen=()=>{
     if(closed)throw new Error("Native store closed");
@@ -46,7 +47,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
   }
   // A composition is one publication, not a sequence of partially accepted
   // proposals. Keep the historical single-receipt format readable.
-  function validReceipt(receipt,revision){
+  function validAcceptance(receipt,revision){
     if(receipt?.schema!=="gs-code/native-composition-receipt-v1")
       return validSingleReceipt(receipt,revision);
     const {members,items,method}=receipt;
@@ -67,6 +68,44 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
         throw new Error("Invalid native composition receipt item");
     }
   }
+  function ordered(items,key){
+    return Array.isArray(items)&&items.every((item,i)=>isNativeObjectHash(key(item))&&(i===0||key(items[i-1])<key(item)));
+  }
+  function validReceipt(receipt,revision,semanticHash){
+    if(receipt?.schema!=="gs-code/native-goal-lifecycle-v1"){
+      if(activeGoals.size)throw new Error("Native active goals require a lifecycle verification receipt");
+      if(receipt!==undefined)validAcceptance(receipt,revision);
+      return;
+    }
+    const {activate,retire,rechecked}=receipt;
+    if(receipt.parentRevision!==revision-1||receipt.candidate!==semanticHash||
+      !ordered(activate,x=>x?.taskId)||!ordered(retire,x=>x)||!ordered(rechecked,x=>x?.taskId))
+      throw new Error("Invalid native goal lifecycle receipt");
+    const retired=new Set(retire);
+    for(const id of retire)if(!activeGoals.has(id))throw new Error("Unknown active native goal");
+    for(const item of activate){
+      const {taskId,baselineRevision,baseline,goalsHash,functions,fingerprint}=item;
+      if(activeGoals.has(taskId)||retired.has(taskId)||!isNativeObjectHash(goalsHash)||!isNativeObjectHash(fingerprint)||
+        !Number.isSafeInteger(baselineRevision)||baselineRevision<0||baselineRevision>=revision||
+        rows[baselineRevision]?.semanticHash!==baseline||nativeTaskId(baselineRevision,baseline,goalsHash)!==taskId||
+        !Array.isArray(functions)||!functions.length||functions.some((name,i)=>
+          typeof name!=="string"||!name.length||i>0&&functions[i-1]>=name))
+        throw new Error("Invalid native goal activation");
+    }
+    for(const item of rechecked)
+      if(!activeGoals.has(item.taskId)||retired.has(item.taskId)||!isNativeObjectHash(item.fingerprint))
+        throw new Error("Invalid native goal recheck");
+    if(receipt.acceptance!==undefined)validAcceptance(receipt.acceptance,revision);
+  }
+  function applyGoalReceipt(body,revision){
+    if(body?.schema!=="gs-code/native-goal-lifecycle-v1")return body;
+    for(const id of body.retire)activeGoals.delete(id);
+    for(const item of body.activate)
+      activeGoals.set(item.taskId,Object.freeze({...item,activatedRevision:revision,verifiedRevision:revision}));
+    for(const {taskId,fingerprint} of body.rechecked)
+      activeGoals.set(taskId,Object.freeze({...activeGoals.get(taskId),fingerprint,verifiedRevision:revision}));
+    return body.acceptance;
+  }
   function index(payload,revision){
     if(!payload||!isNativeObjectHash(payload.root)||!isNativeObjectHash(payload.semanticHash)||
       !Array.isArray(payload.objects))throw new Error("Invalid native program pack");
@@ -79,14 +118,14 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
       staged.add(hash);
     }
     if(!locations.has(payload.root)&&!staged.has(payload.root))throw new Error("Missing native revision root");
-    if(payload.receipt!==undefined)validReceipt(payload.receipt,revision);
+    validReceipt(payload.receipt,revision,payload.semanticHash);
     const row=Object.freeze({revision,parent:revision===0?null:revision-1,root:payload.root,semanticHash:payload.semanticHash});
     for(const hash of staged)locations.set(hash,revision);
     rows.push(row);
     if(payload.receipt){
-      const body=payload.receipt;
-      const composed=body.schema==="gs-code/native-composition-receipt-v1";
-      for(const item of composed?body.items:[body]){
+      const body=applyGoalReceipt(payload.receipt,revision);
+      const composed=body?.schema==="gs-code/native-composition-receipt-v1";
+      for(const item of body?(composed?body.items:[body]):[]){
         const receipt=Object.freeze({...item,revision,semanticHash:payload.semanticHash,
           ...(composed?{compositionMethod:body.method}:{})});
         if(receipt.taskId!==undefined){
@@ -98,7 +137,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
           handoffReceipts.get(receipt.handoffId).push(receipt);
         }
       }
-      receiptByRevision.set(revision,body);
+      receiptByRevision.set(revision,payload.receipt);
     }
     return row;
   }
@@ -174,10 +213,9 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
       refresh();
       if(!head||head.revision!==expectedRevision)throw stale(head?.revision);
       const program=validateNativeProgram(input),prepared=prepare(program);
-      if(receipt!==undefined){
-        receipt=structuredClone(receipt);validReceipt(receipt,expectedRevision+1);
-        prepared.payload.receipt=receipt;
-      }
+      if(receipt!==undefined)receipt=structuredClone(receipt);
+      validReceipt(receipt,expectedRevision+1,program.semanticHash);
+      if(receipt!==undefined)prepared.payload.receipt=receipt;
       let entry;
       try{entry=journal.append(head,prepared.payload);}
       catch(error){
@@ -225,6 +263,11 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
       const all=receipts.get(taskId)??[],items=all.slice(offset,offset+limit);
       return {items:structuredClone(items),total:all.length,offset,remaining:Math.max(0,all.length-offset-items.length)};
     },
+    activeGoals(expectedRevision){
+      refresh();
+      if(expectedRevision!==undefined&&head?.revision!==expectedRevision)throw stale(head?.revision);
+      return {revision:head?.revision??null,items:structuredClone([...activeGoals.values()].sort((a,b)=>a.taskId<b.taskId?-1:1))};
+    },
     firstHandoffReceipts(ids,throughRevision){
       refresh();
       if(!Array.isArray(ids)||ids.some(id=>!isNativeObjectHash(id))||
@@ -246,7 +289,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
     },
     stats(){refresh();return {objects:locations.size,revisions:rows.length,headRevision:head?.revision??null};},
     close(){
-      closed=true;memory?.close();memory=undefined;receipts.clear();handoffReceipts.clear();receiptByRevision.clear();locations.clear();rows.length=0;knownFunctions.clear();decoded=undefined;journal=undefined;head=undefined;
+      closed=true;memory?.close();memory=undefined;activeGoals.clear();receipts.clear();handoffReceipts.clear();receiptByRevision.clear();locations.clear();rows.length=0;knownFunctions.clear();decoded=undefined;journal=undefined;head=undefined;
     }
   };
 }
