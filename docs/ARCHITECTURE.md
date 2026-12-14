@@ -22,6 +22,37 @@ The [generated technical reference](generated/index.md) describes the current co
 
 The resident agent session retains baseline and current graph snapshots and a private, bounded component cache. On refresh, providers that opt into observed-input reuse validate the inputs they actually consumed: source and declaration contents, inherited configuration, path resolution, directory membership and unsuccessful compiler lookups. The Python adapter captures and parses the same source bytes, preserving source encoding and newline normalization. Unchanged components reuse their graph; changed components are analyzed again, then workspace interface links and change evidence are recomputed. Other providers automatically use ordinary full analysis. Reuse statistics are available through the same in-process API and MCP status response. Cache entries are kept in memory for the lifetime of the session; no index files are required. Component-level reuse does not yet imply function-level semantic invalidation or an atomic filesystem snapshot during concurrent editing. The reproducible benchmark `node scripts/benchmark-incremental.mjs 50 3` compares incremental and cold snapshot fingerprints and captured sources across a generated multi-language workspace.
 
+### Streamed snapshot identity and shared resident graph blocks
+
+Canonical snapshot SHA-256 is computed over the historical canonical JSON
+byte sequence in bounded chunks, without creating a canonical copy of the
+whole graph or a monolithic JSON string. The representation preserves JSON
+key ordering, omitted fields and Unicode boundaries. A single producer
+validation seals an owned immutable snapshot; subsequent in-process graph
+queries can trust that exact frozen object. Public mutable snapshots remain
+independently validated. Graph output from the analysis, migration-plan and
+compare CLI commands streams with backpressure.
+
+The resident capture session interns ordered graph record blocks by SHA-256.
+Stable record identities determine content-defined boundaries, so insertions
+and deletions need not shift every subsequent block. A block's canonical bytes
+feed both its own fingerprint and the compatible whole-snapshot SHA-256 in
+the same serialization pass. Equal live blocks share their frozen records;
+an exact data comparison also preserves distinctions that canonical JSON
+omits. Snapshot-owned leases and weak references let unreferenced blocks
+be collected. The public graph-v1 arrays are still ordinary ordered record
+views, and the public capture-session API still provides defensive copies by
+default. The resident agent explicitly uses the shared immutable view.
+`analysis.snapshotStorage` reports admitted and reused blocks/records,
+including an unchanged snapshot reuse.
+
+This storage representation reduces retention and serialization overhead,
+but is not yet persistent or demand-paged. A changed component still
+rebuilds its compiler-derived graph, and computing the legacy snapshot
+fingerprint still reads the entire canonical byte sequence. Persistent
+Merkle-indexed graph objects, incremental semantic fact production and
+streaming import of large legacy JSON files are further work.
+
 ### Compiler syntax reuse and source coordinates
 
 The resident TypeScript provider retains compiler-owned source trees from the preceding successful analysis in memory. It reuses a tree only when its complete text, parsing settings and resolution-related observed inputs match. Changed files are parsed again. A fresh compiler program, module resolution, type checker, diagnostics and GS Code graph are produced on every component cache miss, so changes in an imported type also update unchanged consumers. Configuration or resolution changes discard the syntax cache. An unsuccessful capture discards private compiler state while retaining prior graph evidence. The `providerDetails` analysis metrics distinguish parsed and reused syntax trees and project files. They measure parsing work rather than completed semantic analysis. The incremental benchmark checks full cold-snapshot parity. Function-level semantic fact reuse is a subsequent development step.

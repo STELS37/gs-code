@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 import path from "node:path";
-import {assertSnapshot,digest,hashObject} from "./snapshot.mjs";
+import {createSnapshot,createSnapshotArena,digest,hashObject} from "./snapshot.mjs";
 import {analyzeWorkspace} from "./workspace.mjs";
 import {recordObservations,observationsMatch} from "./observations.mjs";
 
@@ -14,7 +14,7 @@ export function createEngine(providers) {
       throw new Error("Invalid or duplicate analysis provider: "+id);
     registry.set(id,provider);
   }
-  function capture(providerId,target,options={},captureSources=false,recorder,incremental) {
+  function capture(providerId,target,options={},captureSources=false,recorder,incremental,immutable=false,arena) {
     const provider=registry.get(providerId);
     if(!provider)throw new Error("Unknown analysis provider: "+providerId);
     const data=provider.analyze(path.resolve(target),options,{captureSources,...(recorder?{observe:recorder.observe}:{}),...(incremental?{incremental}:{})});
@@ -23,8 +23,7 @@ export function createEngine(providers) {
       producer:{id:provider.descriptor.id,version:provider.descriptor.version,
         tool:provider.descriptor.tool,toolVersion:data.compiler},
       capabilities:structuredClone(provider.descriptor.capabilities)};
-    const graph={...body,snapshotHash:hashObject(body)};
-    assertSnapshot(graph);
+    const graph=createSnapshot(body,{immutable,arena});
     const sources=new Map();
     if(captureSources) {
       const inputs=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
@@ -36,7 +35,7 @@ export function createEngine(providers) {
     }
     return {graph,sources};
   }
-  function loadManifest(filename,captureSources,providerCapture=capture) {
+  function loadManifest(filename,captureSources,providerCapture=capture,immutable=false,arena) {
     const manifest=JSON.parse(readFileSync(filename,"utf8"));
     if(manifest.schema==="gs-code/workspace-v1") {
       const sources=captureSources?new Map():undefined;
@@ -44,17 +43,18 @@ export function createEngine(providers) {
         captureManifest:file=>loadManifest(file,true,providerCapture),
         analyzeManifest:file=>loadManifest(file,false,providerCapture).graph
       };
-      const graph=analyzeWorkspace(scoped,filename,manifest,sources);
+      const graph=analyzeWorkspace(scoped,filename,manifest,sources,{immutable,arena});
       return {graph,sources:sources??new Map()};
     }
     if(manifest.schema!=="gs-code/project-v1"||typeof manifest.provider!=="string"||
        typeof manifest.target!=="string")throw new Error("Expected gs-code/project-v1 manifest");
     return providerCapture(manifest.provider,path.resolve(path.dirname(filename),manifest.target),manifest.options??{},captureSources);
   }
-  function createCaptureSession() {
+  function createCaptureSession({immutableSnapshots=false}={}) {
     // Keep only the previous successful capture's components. Providers which
     // do not advertise complete observations always use the ordinary path.
-    let previous=new Map();
+    let previous=new Map(),lastRoot;
+    const arena=immutableSnapshots?createSnapshotArena():undefined;
     return Object.freeze({
       captureManifest(filename) {
         const next=new Map(),analysis={analyzed:0,reused:0,providers:[],providerDetails:[]};
@@ -72,7 +72,7 @@ export function createEngine(providers) {
               matchesExcept:except=>observationsMatch(old?.observations,except),
               save(nextState,stats){state=nextState;details=stats;}
             }:undefined;
-            const captured=capture(id,target,options,captureSources,recorder,incremental);
+            const captured=capture(id,target,options,captureSources,recorder,incremental,true,arena);
             const observations=recorder?.finish();
             entry={captured,observations,state:observations?state:undefined};
             if(details)analysis.providerDetails.push({provider:id,...details});
@@ -83,10 +83,18 @@ export function createEngine(providers) {
           return entry.captured;
         }
         try {
-          const result=loadManifest(path.resolve(filename),true,incremental);
-          // Cache ownership is private; callers may mutate their returned copies.
-          const captured=structuredClone(result);
+          const result=loadManifest(path.resolve(filename),true,incremental,immutableSnapshots,arena);
+          // The resident agent owns an immutable snapshot and can share
+          // it directly with the cache. Ordinary public callers retain
+          // the mutable defensive-copy contract.
+          const captured=immutableSnapshots?{graph:result.graph,sources:new Map(result.sources)}:structuredClone(result);
           previous=next;
+          if(arena){
+            const stats=arena.stats(result.graph),reusedSnapshot=lastRoot?.deref()===result.graph;
+            analysis.snapshotStorage={...stats,reusedSnapshot,...(reusedSnapshot?{
+              reusedBlocks:stats.blocks,reusedRecords:stats.records,newBlocks:0,newRecords:0}: {})};
+            lastRoot=new WeakRef(result.graph);
+          }
           return {...captured,analysis};
         } catch(error) {
           // Compiler-owned objects may have been mutated during a failed run.

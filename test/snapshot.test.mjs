@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {canonical,digest,hashObject,jsonChunks,createSnapshot,createSnapshotArena,assertSnapshot} from "../src/snapshot.mjs";
+
+test("streamed canonical JSON preserves historical bytes, hash and UTF-16 string boundaries",()=>{
+  const value={
+    z:[0,-0,NaN,Infinity,-Infinity,undefined,,null,true,false,Symbol("omitted"),()=>0],
+    a:{"10":"ten","2":"two","01":1,"4294967295":3,"4294967294":4,undefined:undefined},
+    text:"\u0000\n\\\"💡".repeat(100)+"\ud800\udc00\ud800X\udc00",
+    nested:[{z:{two:2,one:1},a:[{},[]]},{toJSON:"data"}],
+    own:JSON.parse('{"__proto__":{"safe":true},"constructor":"data"}')
+  };
+  const old=JSON.stringify(canonical(value));
+  for(const chunkChars of [16,17,31,64,65536]){
+    const chunks=[...jsonChunks(value,{chunkChars})];
+    assert.equal(chunks.join(""),old);
+    const streamed=createHash("sha256");
+    for(const chunk of chunks)streamed.update(chunk);
+    assert.equal(streamed.digest("hex"),digest(old));
+    assert.equal([...jsonChunks(value,{canonicalOrder:false,space:2,chunkChars})].join(""),JSON.stringify(value,null,2));
+  }
+  assert.equal(hashObject(value),digest(old));
+  const circular={};circular.child=circular;
+  assert.throws(()=>hashObject(circular),/Circular/);
+  assert.throws(()=>hashObject({x:1n}),TypeError);
+});
+
+function graphBody(count=4000){
+  const nodes=Array.from({length:count},(_,i)=>({id:"n"+String(i).padStart(5,"0"),
+    category:"function",name:"f"+i,file:"a.ts",start:i,end:i+1,line:1,column:i+1,
+    ...(i===4?{extra:undefined}:{})}));
+  const ports=nodes.map((n,i)=>({id:"p"+i,owner:n.id,kind:"return",name:"result",
+    file:"a.ts",start:i,end:i+1,line:1,column:i+1}));
+  const flowEdges=ports.slice(1).map((p,i)=>({from:ports[i].id,to:p.id,kind:"value",certainty:"candidate",
+    evidence:[{file:"a.ts",start:i,end:i+1,line:1,column:i+1}]}));
+  return {schema:"gs-code/graph-v1",producer:{id:"fixture",version:"1"},capabilities:[],inputs:[],
+    nodes,edges:[],effects:[],boundaries:[],diagnostics:[],
+    flow:{schema:"gs-code/flow-v1",ports,edges:flowEdges,boundaries:[]}};
+}
+test("resident content-addressed blocks preserve legacy fingerprints and share unchanged records",()=>{
+  const arena=createSnapshotArena(),body=graphBody();
+  const first=createSnapshot(body,{immutable:true,arena});
+  assert.equal(first.snapshotHash,digest(JSON.stringify(canonical(body))));
+  assert.equal(arena.stats(first).newRecords,11999);
+  assert.ok(Object.isFrozen(first.flow.edges[0].evidence[0]));
+  assert.throws(()=>{first.nodes[0].name="bad";},TypeError);
+  const next=graphBody();
+  next.nodes[700]={...next.nodes[700],name:"changed",start:900,end:901};
+  // Add a record before an existing identity boundary to exercise
+  // resynchronization rather than fixed-offset block partitioning.
+  next.nodes.splice(200,0,{...next.nodes[199],id:"n00199-extra",name:"inserted"});
+  const second=createSnapshot(next,{immutable:true,arena});
+  const ordinary=createSnapshot(graphBody(),{});
+  assert.equal(second.snapshotHash,digest(JSON.stringify(canonical(next))));
+  assert.deepEqual(first,ordinary);
+  assert.ok(arena.stats(second).reusedRecords>11000,JSON.stringify(arena.stats(second)));
+  assert.equal(first.flow.edges[3500],second.flow.edges[3500]);
+  assert.equal(first.nodes[3999],second.nodes[4000]);
+  assert.notEqual(first.nodes[700],second.nodes[701]);
+  assertSnapshot(first);assertSnapshot(second);
+  const forged=structuredClone(second);forged.nodes[0].name="tampered";
+  assert.throws(()=>assertSnapshot(forged),/fingerprint mismatch/);
+  const restored=createSnapshot(graphBody(),{immutable:true,arena});
+  assert.equal(restored.snapshotHash,first.snapshotHash);
+  assert.equal(restored.nodes[700],first.nodes[700]);
+  assert.equal(arena.stats(restored).reusedRecords,11999);
+});
+test("canonical-equal records with distinct own undefined properties retain their actual data shape",()=>{
+  const arena=createSnapshotArena(),body=graphBody(40);
+  const first=createSnapshot(body,{immutable:true,arena});
+  const next=graphBody(40);
+  delete next.nodes[4].extra;
+  const second=createSnapshot(next,{immutable:true,arena});
+  assert.equal(first.snapshotHash,second.snapshotHash);
+  assert.ok(Object.hasOwn(first.nodes[4],"extra"));
+  assert.ok(!Object.hasOwn(second.nodes[4],"extra"));
+  assert.notEqual(first.nodes[4],second.nodes[4]);
+  assertSnapshot(second);
+});

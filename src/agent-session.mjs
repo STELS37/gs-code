@@ -50,7 +50,7 @@ export function createAgentSession({engine,manifest}) {
   if(typeof engine?.captureManifest!=="function"||typeof manifest!=="string"||!manifest)
     throw new Error("Expected analysis engine and project manifest");
   const filename=path.resolve(manifest);
-  const analyzer=engine.createCaptureSession?.()??engine;
+  const analyzer=engine.createCaptureSession?.({immutableSnapshots:true})??engine;
   let baseline,current,review,testPlanCache,scans=0,lastAnalysisMs=0,lastAnalysis;
   function capture() {
     const started=performance.now();

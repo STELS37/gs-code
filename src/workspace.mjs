@@ -2,7 +2,7 @@
 // A component's logical file namespace is stable across checkout locations.
 import {readFileSync,realpathSync} from "node:fs";
 import path from "node:path";
-import {assertSnapshot,hashObject} from "./snapshot.mjs";
+import {createSnapshot,hashObject} from "./snapshot.mjs";
 import {interfaceFacts,resolveHttpInterfaces} from "./interfaces.mjs";
 import {responseChecks} from "./http-shapes.mjs";
 
@@ -84,7 +84,7 @@ function mergeEdges(edges) {
 }
 const sourceOf=f=>Object.fromEntries(["file","start","end","line","column","endLine","endColumn"]
   .filter(k=>f[k]!==undefined).map(k=>[k,f[k]]));
-export function analyzeWorkspace(engine,filename,manifest,capturedSources) {
+export function analyzeWorkspace(engine,filename,manifest,capturedSources,{immutable=false,arena}={}) {
   if(manifest?.schema!=="gs-code/workspace-v1"||!Array.isArray(manifest.components)||!manifest.components.length)
     throw new Error("Expected nonempty gs-code/workspace-v1");
   const root=realpathSync(path.dirname(filename));
@@ -161,7 +161,5 @@ export function analyzeWorkspace(engine,filename,manifest,capturedSources) {
       ports:sorted(ports,p=>p.id),edges:mergeEdges(flowEdges),
       boundaries:sorted(flowBoundaries,b=>JSON.stringify(b))}}:{})
   };
-  const graph={...body,snapshotHash:hashObject(body)};
-  assertSnapshot(graph);
-  return graph;
+  return createSnapshot(body,{immutable,arena});
 }

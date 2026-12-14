@@ -196,3 +196,29 @@ test("TypeScript syntax reuse recalculates ambient type changes and new module r
   assert.equal(resolved.graph.nodes.find(n=>n.name==="result").type,"boolean");
   assert.ok(!resolved.graph.diagnostics.some(d=>d.code===2307));
 });
+
+test("immutable capture sessions share frozen graph records and retain mutable public capture parity",t=>{
+  const root=temp(t),manifest=path.join(root,"gs-code.json");
+  json(manifest,{schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"});
+  json(path.join(root,"tsconfig.json"),{compilerOptions:{target:"ES2022",strict:true,types:[]},files:["a.ts","b.ts"]});
+  const make=(prefix)=>Array.from({length:160},(_,i)=>"export function "+prefix+i+"(x:bigint){return x+"+i+"n;}").join("\n");
+  const a=path.join(root,"a.ts");
+  writeFileSync(a,make("a"));writeFileSync(path.join(root,"b.ts"),make("b"));
+  const session=engine.createCaptureSession({immutableSnapshots:true});
+  const first=session.captureManifest(manifest);
+  assert.deepEqual({graph:first.graph,sources:first.sources},engine.captureManifest(manifest));
+  assert.ok(Object.isFrozen(first.graph.nodes[0]));
+  const unchanged=session.captureManifest(manifest);
+  assert.equal(unchanged.graph,first.graph);
+  assert.equal(unchanged.analysis.snapshotStorage.reusedSnapshot,true);
+  assert.equal(unchanged.analysis.snapshotStorage.newRecords,0);
+  unchanged.sources.clear();
+  writeFileSync(a,make("a").replace("return x+12n","return x+99n"));
+  const next=session.captureManifest(manifest);
+  assert.notEqual(next.graph.snapshotHash,first.graph.snapshotHash);
+  assert.deepEqual({graph:next.graph,sources:next.sources},engine.captureManifest(manifest));
+  assert.ok(next.analysis.snapshotStorage.reusedRecords>0);
+  const priorNodes=new Set(first.graph.nodes);
+  assert.ok(next.graph.nodes.some(n=>priorNodes.has(n)));
+  assert.equal(first.sources.size,2);
+});

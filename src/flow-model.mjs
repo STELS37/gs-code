@@ -32,8 +32,8 @@ export function createFlowBuilder() {
     },
     finish() {
       return {schema:"gs-code/flow-v1",ports:[...ports.values()].sort((a,b)=>cmp(a.id,b.id)),
-        edges:[...edges.values()].sort((a,b)=>cmp(key(a),key(b))),
-        boundaries:[...boundaries.values()].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b)))};
+        edges:[...edges.keys()].sort(cmp).map(k=>edges.get(k)),
+        boundaries:[...boundaries.keys()].sort(cmp).map(k=>boundaries.get(k))};
     }
   };
 }

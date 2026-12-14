@@ -233,9 +233,9 @@ function analyze(configPath,options={},context={}) {
   const interfaces=buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,flow});
   const result={schema:"gs-code/graph-v1",compiler:ts.version,configHash,inputs,
     nodes:[...nodes.values()].sort((a,b)=>cmp(a.id,b.id)),
-    edges:[...edges.values()].sort((a,b)=>cmp(edgeKey(a),edgeKey(b))),
-    effects:[...effects.values()].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b))),
-    boundaries:[...boundaries.values()].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b))),
+    edges:[...edges.keys()].sort(cmp).map(k=>edges.get(k)),
+    effects:[...effects.keys()].sort(cmp).map(k=>effects.get(k)),
+    boundaries:[...boundaries.keys()].sort(cmp).map(k=>boundaries.get(k)),
     diagnostics,flow,interfaces,...(context.captureSources?{sourceTexts:Object.fromEntries(sources.map(sf=>[rel(sf.fileName),sf.text]))}:{})};
   saveSyntaxCache(program,sources);
   return result;

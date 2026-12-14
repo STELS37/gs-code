@@ -348,6 +348,12 @@ try {
     result=command==="analyze"?graph:command==="impact"?impact(graph,args):
       context(graph,args[0],args[1]===undefined?undefined:Number(args[1]),args[2]===undefined?undefined:Number(args[2]));
   } else throw new Error(usage);
-  if(raw)process.stdout.write(result);else console.log(JSON.stringify(result,null,2));
+  if(raw)process.stdout.write(result);
+  else if(["analyze","migration-plan","compare"].includes(command)){
+    const [{jsonChunks},{once}]=await Promise.all([import("./snapshot.mjs"),import("node:events")]);
+    for(const chunk of jsonChunks(result,{canonicalOrder:false,space:2}))
+      if(!process.stdout.write(chunk))await once(process.stdout,"drain");
+    if(!process.stdout.write("\n"))await once(process.stdout,"drain");
+  }else console.log(JSON.stringify(result,null,2));
   if(diagnostics.some(d=>d.category==="Error")) process.exitCode=2;
 } catch(e) {console.error(e.message);process.exitCode=1;}
