@@ -680,8 +680,10 @@ GC was 530,053,312 bytes initially and 565,462,520 after the third
 edit. RSS at that point was 2,060,701,696 bytes. Heap figures across
 the two experiments use different GC timing; they are not a controlled
 peak-memory comparison. Server load was not controlled.
-The final exact revision passed 125 selected regression tests and
-the self-bootstrap check.
+The final independent cold analysis took 76.421 s and produced the
+identical final semantic root with zero compiler errors. The final exact
+revision passed 125 selected regression tests and the self-bootstrap
+check.
 
 Independent compiler sessions still parse their own TypeScript trees.
 Pinned views and transient compiler allocations remain distinct from
