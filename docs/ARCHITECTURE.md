@@ -687,9 +687,80 @@ check.
 
 Independent compiler sessions still parse their own TypeScript trees.
 Pinned views and transient compiler allocations remain distinct from
-the disposable resource estimate. Remaining work includes physical
-directory sharing, retained source-object references, and demand-routed
-incremental review without whole-graph materialization.
+the disposable resource estimate.
+
+### Shared physical fragment directories and demand-routed review
+
+The fragment snapshot semantic identity remains unchanged. Large roots
+now use physical directory v2: ordered pages of up to sixteen file
+descriptors and their source-object references, addressed by immutable
+object hashes. Single-page directories remain inline. The reader also
+accepts the original large inline directory; subsequent changed roots
+can use the paged format. Opening a paged root verifies each page's
+object hash and reconstructs the same original semantic manifest for
+root verification. The physical format is not a new semantic identity;
+older binaries without the v2 reader do not open new paged roots.
+
+Retained fragments preserve their descriptor identities. A page with
+the same ordered descriptors and source-object identities is referenced
+without encoding it again. Live shared views weakly share pages and
+decoded routing tables across roots. The registry does not independently
+retain their lifetime. Source strings still undergo current content-hash
+validation before publication. Matching prior source references admitted
+by the same store eliminate repeat encoding and object insertion even
+when a source is semantically reanalyzed. No caller-supplied object hash
+is accepted in place of the current source validation.
+
+The durable fragment agent review now compares value-flow ports and
+edges through differing content-addressed blocks. Common blocks need
+not be decoded for the delta. Cross-file flow edges can have evidence
+in multiple fragments; exclusive candidate keys are checked against
+common blocks before declaring additions or removals. The ordinary
+flow-change algebra computes the same port and edge changes from these
+exact deltas. Batched routing finds downstream edges in the original
+pinned roots, retaining only adjacency IDs for selected blocks during
+the traversal. Dense frontiers can read blocks instead of probing each
+key. The declaration-impact algorithm retains its full declaration
+projection, but identical declaration blocks are decoded and detached
+once across both versions. No complete flow graph or semantic snapshot
+materialization is required for this review. Explicit full verification,
+legacy and workspace comparison paths retain their existing behavior.
+
+The generated sixty-file durable benchmark retained 59 source objects,
+59 semantic fragments and three of four directory pages on an isolated
+one-file edit. It encoded one source and one page, wrote 61,541
+compressed bytes of directory objects, read only directory objects
+during refresh, and matched the independent cold root. Tests cover
+legacy inline-directory migration, damaged page detection, detached
+source validation, common cross-file edge evidence, and exact review
+parity across changed calls, redirected imports, diagnostics and
+file membership changes.
+
+Observed DE3 experiment on GreenChat server revision
+`12dcb77dd1610753baf1010ac9bac568b0f5631f`, implementation `a1028ba`:
+the 445-source initial capture wrote 28 directory pages plus root
+(8,430,384 raw / 5,329,394 compressed bytes). The same one-line edit
+used in earlier experiments retained 443 semantic fragments, 444 source
+objects, 27 pages and 429 decoded fragment routes. One source and one
+page were encoded again. Only 658,842 raw / 275,770 compressed directory
+bytes were written; the two new directory objects were the only
+objects read during publication. Initial capture took 149.552 s and
+edited refresh 4.025 s under concurrent server load; these times are
+not a controlled latency comparison. The edited semantic root matched
+the earlier experiments. Demand-routed review took 18.119 s, decoded
+362,979,420 raw object bytes (9,809 reads), and did not materialize
+either full snapshot. It found three modified flow ports, no added
+or removed flow edges, and two flow-affected files. The ordinary
+verification scope remained all 445 files. The exact archived
+implementation passed all 130 selected tests and the self-bootstrap
+check.
+
+The current page partition follows compiler source order, so insertion
+or removal can shift later page boundaries. This is a physical layout
+choice, not semantic invalidation. Review still constructs the
+declaration impact projections; a narrow value-flow delta does not
+guarantee a narrow downstream closure. Pinned views and transient review
+allocations remain separate from disposable compiler resource weights.
 
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 
