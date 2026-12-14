@@ -210,6 +210,22 @@ root mapping. Run `node scripts/benchmark-durable-capture.mjs [manifest]`
 to measure independent process startup and, for the generated fixture,
 edited fragment recovery and independent cold parity.
 
+Observed DE3 experiment, implementation `78bcaad`, isolated GreenChat
+server sources from commit `12dcb77dd1610753baf1010ac9bac568b0f5631f`:
+445 project files and 1,697,946 semantic records. Initial capture and
+publication took 177.914 s, while independent-process replay validated
+8,465 observations and opened one directory object in 0.458 s. The
+compressed receipt occupied 411,137 bytes. After a one-line change in
+`capital_risk_gates.ts`, a third process recovered 443 file fragments
+and extracted two; the result reused 10,811 of 10,817 persistent blocks.
+The edited capture including publication took 129.942 s, versus
+69.578 s for independent cold analysis excluding publication. Merkle
+roots matched and the cold analysis reported zero compiler errors.
+This demonstrates cross-process semantic reuse, not an edited-capture
+latency improvement: recovering and rehashing the globally ordered
+records still dominates the changed path. A native fragment-oriented
+directory and incremental graph assembly are promising next experiments.
+
 ### Compiler syntax reuse and source coordinates
 
 The resident TypeScript provider retains compiler-owned source trees from the preceding successful analysis in memory. It reuses a tree only when its complete text, parsing settings and resolution-related observed inputs match. Changed files are parsed again. A fresh compiler program, module resolution, type checker and diagnostics are produced on every component cache miss. Configuration or resolution input changes discard the syntax cache. An unsuccessful capture discards private compiler state while retaining prior graph evidence.
