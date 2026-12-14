@@ -427,10 +427,39 @@ search in this run, even though it eliminated topology work. The six-role
 case improved median time by about 28%; the twelve-role case established
 a solution within a budget where ordinary search exhausted. The latter
 is a success-rate comparison, not a latency speedup. These results are
-workload-specific, not claims about all program synthesis. The sequential and integer-affine paths extend that experiment to new
-relations within a function. The next research direction is independent
-proof and cost selection of learned equivalence rules in the compiler's
-arithmetic planner, beyond source-level repair.
+workload-specific, not claims about all program synthesis.
+
+Observed sequential-reuse run on Node 22.23.5, source commit `1ba1c5c`,
+14 December 2026:
+
+| Mode / roles | Repetitions per phase | Fresh search median | Research reuse median | Solved (fresh / reuse) | Body DAG nodes (fresh / reuse) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| structural-chain / 1 | 60 | 3.993 ms | 2.267 ms | 60 / 60 | 11 / 8 |
+| structural-chain / 6 | 60 | 16.065 ms | 7.661 ms | 60 / 60 | 25 / 18 |
+| structural-chain / 12 | 20 | 7.246 ms (exhausted) | 13.423 ms (solved) | 0 / 20 | n/a / 18 |
+| affine-chain / 6 | 60 | 14.366 ms | 5.916 ms | 60 / 60 | 17 / 15 |
+
+Each chain workload starts with just two independently verified source
+experiments. The structural workload uses a factored square-of-shift
+implementation and a subsequent increment. The affine workload derives
+a flattened affine goal from increment and doubling recipes.
+All successful previews independently established the entire task.
+Structural factorization used 29 charged search steps and derived one
+abstract recipe in each of the one-, six- and twelve-role workloads;
+the affine workload used 291 charged steps, including polynomial
+normalization, and derived one recipe. Reuse needed one candidate in all
+four cases; the fresh six-role searches used a median of five candidates
+and 125 topology steps. The twelve-role fresh search exhausted its
+200-step topology budget. Structural and affine six-role median repair
+times improved by 2.10x and 2.43x respectively. Body DAG node counts
+describe canonical source expressions, not generated executable size
+or execution time. Timings and charged work units are workload-specific;
+chain and ordinary topology counters do not represent identical
+operations. The twelve-role comparison is a success-rate result.
+
+The next research direction is independent proof and cost selection of
+learned equivalence rules in the compiler's arithmetic planner, beyond
+source-level repair.
 
 ### The community agenda
 
