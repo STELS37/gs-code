@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="16fc6ef484b28b803cc9f4e52a8afcfbe8a9e1e64ae7467a0c341a5ece5ac51c";
+export const semanticHash="97e57678e3a7683926e2d57367bb8690c3d5cdf17e11c72f8be74d93a86e832d";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -31,4 +31,28 @@ function f3(p0,p1,p2,p3,p4,p5,p6){
 function f4(p0,p1,p2,p3,p4,p5){
   return ((q0,q1,q2,q3,q4,q5)=>{if(q0.length===0)return q1;const r=q1.slice();for(let j=0;j<q0.length;j++){const i=BigInt(j),v=typeof q0==="string"?BigInt(q0.charCodeAt(j)):q0[j];const at=((v>=q3)?(0n):((v>(0n))?v:((v<(-q3))?((-v)-q3):((v<(0n))?q3:(-(1n)))))),item=((v>=q3)?(v-q3):((v>(0n))?((v>=q2)?ints_get(q5,(v-q2),(0n)):((ints_get(r,((2n)*v),(0n))>=ints_get(r,(((2n)*v)+(1n)),(0n)))?ints_get(r,((2n)*v),(0n)):ints_get(r,(((2n)*v)+(1n)),(0n)))):((v<(-q3))?(0n):((v<(0n))?((ints_get(r,q3,(0n))!==(0n))?ints_get(r,q3,(0n)):((ints_get(r,(-v),(0n))>ints_get(q4,ints_get(r,(0n),(0n)),(0n)))?(ints_get(r,(0n),(0n))+(1n)):(0n))):(0n)))));if(at>=0n&&at<BigInt(r.length))r[Number(at)]=item;}return Object.freeze(r);})(p0,p1,p2,p3,p4,p5);
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4]])));
+function f5(p0,p1,p2){
+  return ((p0&&(p1!==(0n)))?p1:p2);
+}
+function f6(p0,p1,p2){
+  return (p0?(1n):(p1?(2n):(p2?(3n):(0n))));
+}
+function f7(p0,p1){
+  return ((p0>(1n))?((p1<(0n))?(2n):(1n)):((p0<(-1n))?((p1>(0n))?(4n):(3n)):(0n)));
+}
+function f8(p0,p1,p2){
+  return ((p0&&p1)?(0n):(p2?(1n):(2n)));
+}
+function f9(p0,p1){
+  if(!(((p1>=(0n))&&(p1<=p0))))throw new NativeCompiledPreconditionError("storage_remaining",new Map([["length",p0],["used",p1]]));
+  return (p0-p1);
+}
+function f10(p0,p1,p2){
+  if(!((((p0>=(0n))&&(p1>=(0n)))&&(p2>=(0n)))&&(((p0>=p1)&&((p0-p1)<=(1n)))&&(((p0+(1n))-p2)===(2n)))))throw new NativeCompiledPreconditionError("storage_single_rotation_law",new Map([["a",p0],["b",p1],["c",p2]]));
+  return true;
+}
+function f11(p0,p1,p2,p3){
+  if(!(((((p0>=(0n))&&(p1>=(0n)))&&(p2>=(0n)))&&(p3>=(0n)))&&(((p1-p2)<=(1n))&&((p2-p1)<=(1n)))&&(((((p1>=p2)?p1:p2)+(1n))-p0)===(1n))&&(((((p1>=p2)?p1:p2)+(2n))-p3)===(2n))))throw new NativeCompiledPreconditionError("storage_double_rotation_law",new Map([["a",p0],["b",p1],["c",p2],["d",p3]]));
+  return true;
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11]])));

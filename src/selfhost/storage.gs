@@ -41,3 +41,54 @@ fn storage_tree_step(s:ints,op:int,index:int,base:int,span:int,starts:ints,ends:
 fn storage_tree_apply(commands:ints,state:ints,base:int,span:int,starts:ints,ends:ints) -> ints
   ensures ints_len(result) == ints_len(state)
   = fold(storage_tree_step,commands,state,base,span,starts,ends);
+
+// Ordered free-extent index. The host supplies comparison signs, subtree
+// summaries and physical links; GS determines the search and repair rules.
+fn storage_order(by_size:bool,length_order:int,address_order:int) -> int
+  ensures result == (by_size && length_order != 0 ? length_order : address_order)
+  = by_size && length_order != 0 ? length_order : address_order;
+
+fn storage_choice(left_fits:bool,self_fits:bool,right_fits:bool) -> int
+  ensures result >= 0 && result <= 3
+  ensures left_fits ? result == 1 : self_fits ? result == 2 : right_fits ? result == 3 : result == 0
+  = left_fits ? 1 : self_fits ? 2 : right_fits ? 3 : 0;
+
+// 0 unchanged; 1 right; 2 left-right; 3 left; 4 right-left.
+// balance = left height - right height, child = heavy child's balance.
+fn storage_rotation(balance:int,child:int) -> int
+  ensures result >= 0 && result <= 4
+  ensures balance >= -1 && balance <= 1 ? result == 0 : result != 0
+  = balance > 1 ? (child < 0 ? 2 : 1) :
+    balance < -1 ? (child > 0 ? 4 : 3) : 0;
+
+// Select a maximum by comparison facts. This admits exact specialized
+// tables for safe-integer host coordinates without repeated conversions.
+fn storage_summary_slot(self_ge_left:bool,self_ge_right:bool,left_ge_right:bool) -> int
+  ensures result >= 0 && result <= 2
+  ensures self_ge_left && self_ge_right ? result == 0 : left_ge_right ? result == 1 : result == 2
+  = self_ge_left && self_ge_right ? 0 : left_ge_right ? 1 : 2;
+
+// Exact partition law for a selected free extent.
+fn storage_remaining(length:int,used:int) -> int
+  requires used >= 0 && used <= length
+  ensures result >= 0 && result+used == length
+  = length-used;
+
+// Local balance certificates. Mirroring the subtree order gives the
+// corresponding left and right-left rotations. Heights are exact integers.
+fn storage_single_rotation_law(a:int,b:int,c:int) -> bool
+  requires a >= 0 && b >= 0 && c >= 0
+  requires a >= b && a-b <= 1 && a+1-c == 2
+  ensures result
+  = b-c <= 1 && c-b <= 1 &&
+    a-(1+(b >= c ? b : c)) <= 1 &&
+    (1+(b >= c ? b : c))-a <= 1;
+
+fn storage_double_rotation_law(a:int,b:int,c:int,d:int) -> bool
+  requires a >= 0 && b >= 0 && c >= 0 && d >= 0
+  requires b-c <= 1 && c-b <= 1
+  requires (b >= c ? b : c)+1-a == 1
+  requires (b >= c ? b : c)+2-d == 2
+  ensures result
+  = a-b <= 1 && b-a <= 1 && c-d <= 1 && d-c <= 1 &&
+    (a >= b ? a : b) == (c >= d ? c : d);

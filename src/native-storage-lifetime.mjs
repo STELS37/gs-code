@@ -17,27 +17,179 @@ const aligned=(n,a)=>{
 // integer domain. The general mathematical rule is in storage.gs.
 const intersects=(a,n,b,m)=>a<b+m&&b<a+n;
 
+// One ordered index per placement strategy. The finite control tables are
+// specializations of GS rules over comparison facts, not independent rules.
+const facts=(i,j)=>!!(i&(1<<j));
+const orderTable=Array.from({length:2},(_,size)=>Array.from({length:3},(_,l)=>
+  Int8Array.from({length:3},(_,a)=>Number(storage.storage_order(!!size,BigInt(l-1),BigInt(a-1))))));
+const choices=Uint8Array.from({length:8},(_,i)=>Number(storage.storage_choice(facts(i,2),facts(i,1),facts(i,0))));
+const summaries=Uint8Array.from({length:8},(_,i)=>Number(storage.storage_summary_slot(facts(i,2),facts(i,1),facts(i,0))));
+const rotations=Array.from({length:5},(_,i)=>Uint8Array.from({length:3},(_,j)=>Number(storage.storage_rotation(BigInt(i-2),BigInt(j-1)))));
+const height=n=>n?.height??0,maximum=n=>n?.maximum??0;
+const balance=n=>height(n.left)-height(n.right);
+const compareSign=(a,b)=>a<b?0:a>b?2:1;
+function refresh(n){
+  const a=n.slot.length,b=maximum(n.left),c=maximum(n.right);
+  const slot=summaries[(a>=b?4:0)|(a>=c?2:0)|(b>=c?1:0)];
+  n.maximum=slot===0?a:slot===1?b:c;
+  n.height=1+Math.max(height(n.left),height(n.right));return n;
+}
+function rotateLeft(n){
+  const r=n.right;n.right=r.left;r.left=refresh(n);return refresh(r);
+}
+function rotateRight(n){
+  const l=n.left;n.left=l.right;l.right=refresh(n);return refresh(l);
+}
+function repair(n){
+  refresh(n);
+  const b=balance(n);
+  if(b>=-1&&b<=1)return n;
+  const child=balance(b>0?n.left:n.right),rotation=rotations[b+2]?.[child+1];
+  switch(rotation){
+    case 1:return rotateRight(n);
+    case 2:n.left=rotateLeft(n.left);return rotateRight(n);
+    case 3:return rotateLeft(n);
+    case 4:n.right=rotateRight(n.right);return rotateLeft(n);
+    default:fail("invalid free extent index balance");
+  }
+}
+function createFreeExtentIndex(bySize){
+  // Contiguous small indexes have lower constant costs. Best-fit scans
+  // the entire vector, whereas first-fit can often stop much earlier.
+  // Hysteresis drops the obsolete representation without thrashing.
+  const promoteAt=bySize?1024:4096,demoteAt=promoteAt/4;
+  let flat=[],root=null,starts=null,ends=null;
+  const order=orderTable[bySize?1:0];
+  const compare=(a,b)=>order[compareSign(a.length,b.length)][compareSign(a.offset,b.offset)];
+  function insert(n,slot){
+    if(!n)return {slot,left:null,right:null,height:1,maximum:slot.length};
+    const c=compare(slot,n.slot);
+    if(!c)fail("duplicate free extent");
+    if(c<0)n.left=insert(n.left,slot);else n.right=insert(n.right,slot);
+    return repair(n);
+  }
+  function remove(n,slot){
+    if(!n)fail("missing free extent");
+    const c=compare(slot,n.slot);
+    if(c<0)n.left=remove(n.left,slot);
+    else if(c>0)n.right=remove(n.right,slot);
+    else{
+      if(!n.left)return n.right;
+      if(!n.right)return n.left;
+      let successor=n.right;while(successor.left)successor=successor.left;
+      n.slot=successor.slot;n.right=remove(n.right,n.slot);
+    }
+    return repair(n);
+  }
+  function insertTree(slot){
+    root=insert(root,slot);
+    starts.set(slot.offset,slot);ends.set(slot.offset+slot.length,slot);
+  }
+  function promote(){
+    const slots=flat;
+    if(bySize)slots.sort(compare);
+    starts=new Map();ends=new Map();
+    function build(lo,hi){
+      if(lo===hi)return null;
+      const mid=lo+Math.floor((hi-lo)/2),slot=slots[mid];
+      starts.set(slot.offset,slot);ends.set(slot.offset+slot.length,slot);
+      return refresh({slot,left:build(lo,mid),right:build(mid+1,hi),height:1,maximum:slot.length});
+    }
+    root=build(0,slots.length);flat=null;
+  }
+  function demote(){
+    flat=[...starts.values()].sort((a,b)=>a.offset-b.offset);
+    root=null;starts=null;ends=null;
+  }
+  function lowerOffset(offset){
+    let lo=0,hi=flat.length;
+    while(lo<hi){const mid=lo+Math.floor((hi-lo)/2);if(flat[mid].offset<offset)lo=mid+1;else hi=mid;}
+    return lo;
+  }
+  function add(slot){
+    if(flat){
+      flat.splice(lowerOffset(slot.offset),0,slot);
+      if(flat.length>=promoteAt)promote();
+    }else insertTree(slot);
+  }
+  function drop(slot){
+    if(flat){
+      const i=flat.indexOf(slot);if(i<0)fail("missing free extent");
+      flat.splice(i,1);
+    }else{
+      root=remove(root,slot);starts.delete(slot.offset);ends.delete(slot.offset+slot.length);
+      if(starts.size<=demoteAt)demote();
+    }
+  }
+  function take(length){
+    if(flat){
+      let best=-1;
+      for(let i=0;i<flat.length;i++){
+        const slot=flat[i];
+        if(slot.length<length)continue;
+        if(best<0||slot.length<flat[best].length)best=i;
+        if(!bySize)break;
+      }
+      if(best<0)return;
+      const slot=flat[best],offset=slot.offset;
+      // Exact safe-integer lowering of the GS partition law: the
+      // selected length is nonnegative and no larger than the extent.
+      slot.offset+=length;slot.length-=length;
+      if(!slot.length)flat.splice(best,1);
+      return offset;
+    }
+    for(let n=root;n;){
+      const c=choices[(maximum(n.left)>=length?4:0)|(n.slot.length>=length?2:0)|(maximum(n.right)>=length?1:0)];
+      if(c===2){
+        const slot=n.slot,offset=slot.offset;
+        const remaining=Number(storage.storage_remaining(BigInt(slot.length),BigInt(length)));
+        drop(slot);
+        if(remaining)add({offset:offset+length,length:remaining});
+        return offset;
+      }
+      if(c===0)return;
+      n=c===1?n.left:n.right;
+    }
+  }
+  function endingAt(end){
+    if(!flat)return ends.get(end);
+    // This is used for the high-water tail, which can only be last.
+    const slot=flat.at(-1);return slot&&slot.offset+slot.length===end?slot:undefined;
+  }
+  function release(offset,length){
+    const end=offset+length;
+    if(flat){
+      const i=lowerOffset(offset),before=flat[i-1],after=flat[i];
+      if(before&&before.offset+before.length===offset){
+        before.length+=length;
+        if(after&&after.offset===end){before.length+=after.length;flat.splice(i,1);}
+      }else if(after&&after.offset===end){after.offset=offset;after.length+=length;}
+      else{
+        flat.splice(i,0,{offset,length});
+        if(flat.length>=promoteAt)promote();
+      }
+      return;
+    }
+    const before=ends.get(offset),after=starts.get(end);
+    if(before){drop(before);offset=before.offset;length+=before.length;}
+    if(after){drop(after);length+=after.length;}
+    add({offset,length});
+  }
+  return {drop,take,endingAt,release};
+}
+
 export function createStorageArena({alignment=4,capacity=Number.MAX_SAFE_INTEGER,strategy="best-fit",reuse=true}={}){
   if(!positive(alignment)||!natural(capacity)||!["first-fit","best-fit"].includes(strategy))fail("invalid arena parameters");
-  const free=[],active=new Map();let high=0;
+  const free=reuse?createFreeExtentIndex(strategy==="best-fit"):null,active=new Map();let high=0;
   function allocate(bytes){
     if(!positive(bytes))fail("invalid allocation size");
     const length=aligned(bytes,alignment);
-    let best=-1;
-    if(reuse)for(let i=0;i<free.length;i++){
-      if(free[i].length<length)continue;
-      if(best<0||free[i].length<free[best].length)best=i;
-      if(strategy==="first-fit")break;
-    }
-    let offset;
-    if(best>=0){
-      const slot=free[best];offset=slot.offset;slot.offset+=length;slot.length-=length;
-      if(!slot.length)free.splice(best,1);
-    }else{
-      const tail=reuse&&free.length&&free.at(-1).offset+free.at(-1).length===high?free.at(-1):undefined;
+    let offset=free?.take(length);
+    if(offset===undefined){
+      const tail=free?.endingAt(high);
       offset=tail?tail.offset:high;
       if(!storage.storage_fits(BigInt(offset),BigInt(length),BigInt(capacity)))fail("arena capacity exceeded");
-      if(tail)free.pop();high=offset+length;
+      if(tail)free.drop(tail);high=offset+length;
     }
     if(active.has(offset))fail("overlapping active allocation");
     active.set(offset,length);return offset;
@@ -45,11 +197,7 @@ export function createStorageArena({alignment=4,capacity=Number.MAX_SAFE_INTEGER
   function release(offset,bytes){
     if(!positive(bytes)||active.get(offset)!==aligned(bytes,alignment))fail("unknown or mismatched live allocation");
     const length=active.get(offset);active.delete(offset);
-    if(!reuse)return;
-    let i=0;while(i<free.length&&free[i].offset<offset)i++;
-    free.splice(i,0,{offset,length});
-    if(i&&free[i-1].offset+free[i-1].length===offset){free[i-1].length+=length;free.splice(i,1);i--;}
-    if(i+1<free.length&&free[i].offset+free[i].length===free[i+1].offset){free[i].length+=free[i+1].length;free.splice(i+1,1);}
+    free?.release(offset,length);
   }
   return {allocate,release,get byteLength(){return high;}};
 }

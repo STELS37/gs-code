@@ -140,3 +140,116 @@ test("arena alignment and capacity use exact safe-integer endpoints",()=>{
   assert.throws(()=>arena.allocate(1),/capacity/);
   assert.throws(()=>createStorageArena({alignment:2}).allocate(max),/alignment overflow/);
 });
+
+// Independent reference: reconstruct every free extent from live allocations
+// rather than sharing the candidate's free-list/tree implementation.
+function referenceArena({alignment,capacity,strategy,reuse=true}){
+  const live=new Map();let high=0;
+  const align=n=>Math.ceil(n/alignment)*alignment;
+  function allocate(bytes){
+    const length=align(bytes),holes=[];let previous=0;
+    for(const [start,n] of [...live].sort(([a],[b])=>a-b)){
+      if(reuse&&start>previous)holes.push({offset:previous,length:start-previous});
+      previous=start+n;
+    }
+    if(reuse&&previous<high)holes.push({offset:previous,length:high-previous});
+    const fits=holes.filter(h=>h.length>=length);
+    if(strategy==="best-fit")fits.sort((a,b)=>a.length-b.length||a.offset-b.offset);
+    const tail=holes.at(-1),offset=fits[0]?.offset??(tail&&tail.offset+tail.length===high?tail.offset:high);
+    if(length>capacity-offset)throw new Error("arena capacity exceeded");
+    high=Math.max(high,offset+length);live.set(offset,length);return offset;
+  }
+  function release(offset,bytes){
+    if(live.get(offset)!==align(bytes))throw new Error("unknown or mismatched live allocation");
+    live.delete(offset);
+  }
+  return {allocate,release,get byteLength(){return high;}};
+}
+test("indexed free extents preserve exact first-fit and best-fit semantics through fragmentation",()=>{
+  let seed=0x3b13ab21;
+  const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;};
+  for(const strategy of ["first-fit","best-fit"])for(let trial=0;trial<24;trial++){
+    const options={alignment:1+rnd(19),capacity:65536,strategy};
+    const actual=createStorageArena(options),reference=referenceArena(options),live=new Map();
+    function alloc(bytes){
+      let expected,observed,error;
+      try{expected=reference.allocate(bytes);}catch(e){error=e;}
+      if(error)assert.throws(()=>actual.allocate(bytes),/capacity/);
+      else{observed=actual.allocate(bytes);assert.equal(observed,expected);live.set(observed,bytes);}
+      assert.equal(actual.byteLength,reference.byteLength);
+      return observed;
+    }
+    function release(offset){
+      const bytes=live.get(offset);reference.release(offset,bytes);actual.release(offset,bytes);live.delete(offset);
+      assert.equal(actual.byteLength,reference.byteLength);
+    }
+    const holes=[];
+    for(let i=0;i<100;i++){holes.push(alloc(1+rnd(127)));alloc(1+rnd(29));}
+    for(let i=holes.length-1;i>=0;i--){
+      const j=rnd(i+1);[holes[i],holes[j]]=[holes[j],holes[i]];
+      release(holes[i]);
+    }
+    for(let i=0;i<600;i++){
+      if(live.size&&rnd(3)===0)release([...live.keys()][rnd(live.size)]);
+      else alloc(1+rnd(410));
+    }
+    for(const offset of [...live.keys()])release(offset);
+    // A full coalesce must also discard all obsolete index links.
+    const all=alloc(Math.floor(options.capacity/options.alignment)*options.alignment);
+    assert.equal(all,0);
+    assert.throws(()=>actual.allocate(options.capacity),/capacity/);
+    release(all);
+    assert.throws(()=>actual.release(all,1),/mismatched/);
+    assert.equal(alloc(1),0);
+  }
+});
+test("indexed extents retain boundary ties, capacity failure atomicity and separate placement",()=>{
+  for(const strategy of ["first-fit","best-fit"]){
+    const arena=createStorageArena({alignment:4,capacity:8192,strategy}),blocks=[];
+    for(let i=0;i<80;i++)blocks.push([arena.allocate(48),arena.allocate(16)]);
+    for(let i=blocks.length-1;i>=0;i--)arena.release(blocks[i][0],48);
+    assert.equal(arena.allocate(32),0);
+    assert.equal(arena.allocate(32),64);
+    assert.throws(()=>arena.allocate(8192),/capacity/);
+    assert.equal(arena.allocate(16),strategy==="best-fit"?32:32);
+    for(const [,guard] of blocks)arena.release(guard,16);
+    const separate=createStorageArena({alignment:4,capacity:64,reuse:false,strategy});
+    const offset=separate.allocate(32);separate.release(offset,32);
+    assert.equal(separate.allocate(32),32);
+    assert.throws(()=>separate.allocate(1),/capacity/);
+  }
+});
+
+test("large free indexes survive promotions, rotations, splits and full coalescing",()=>{
+  let seed=0x6a09e667;
+  const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;};
+  for(const strategy of ["first-fit","best-fit"]){
+    const count=4608,options={alignment:16,capacity:count*512,strategy};
+    const arena=createStorageArena(options),reference=referenceArena(options);
+    const holes=[],guards=[],live=new Map();
+    let cursor=0;
+    for(let i=0;i<count;i++){
+      const bytes=16*(1+rnd(8)),offset=arena.allocate(bytes),guard=arena.allocate(16);
+      assert.equal(offset,cursor);assert.equal(guard,cursor+bytes);cursor+=bytes+16;
+      holes.push([offset,bytes]);guards.push([guard,16]);live.set(guard,16);
+      // Establish the reference's live set independently from the candidate.
+      assert.equal(reference.allocate(bytes),offset);assert.equal(reference.allocate(16),guard);
+    }
+    const order=Array.from({length:count},(_,i)=>i);
+    for(let i=count-1;i>0;i--){const j=rnd(i+1);[order[i],order[j]]=[order[j],order[i]];}
+    for(const i of order){arena.release(...holes[i]);reference.release(...holes[i]);}
+    for(let i=0;i<320;i++){
+      const bytes=16*(1+rnd(10)),offset=arena.allocate(bytes);
+      assert.equal(offset,reference.allocate(bytes));live.set(offset,bytes);
+      if(i%3===0){
+        const guard=guards[order[i]];
+        arena.release(...guard);reference.release(...guard);live.delete(guard[0]);
+      }
+    }
+    assert.equal(arena.byteLength,reference.byteLength);
+    for(const [offset,bytes] of live){arena.release(offset,bytes);reference.release(offset,bytes);}
+    assert.equal(arena.allocate(options.capacity),0);
+    assert.equal(reference.allocate(options.capacity),0);
+    assert.equal(arena.byteLength,options.capacity);
+  }
+});
