@@ -155,7 +155,8 @@ export function createNativeTensorGGMLFileReader(fd,{identityCapacity=16384}={})
     }
     return finish(range,true);
   }
-  return Object.freeze({size,assertUnchanged,read,readAsync,describe:()=>({readCalls,readBytes,hashedBytes,
+  const fileRevision=createHash("sha256").update(JSON.stringify(["dev","ino","size","mtimeNs","ctimeNs"].map(k=>String(revision[k])))).digest("hex");
+  return Object.freeze({size,fileRevision,assertUnchanged,read,readAsync,describe:()=>({readCalls,readBytes,hashedBytes,
     identityHits,identityEntries:identities.size,readMs,hashMs,ownershipCopyBytes:0,asyncReads,asyncReadBytes})});
 }
 function decodeGGMLColumn(s,column,out){

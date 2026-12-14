@@ -1,7 +1,6 @@
 // MCP transport for the same evidence graph used by the command line.
 import {readFileSync,existsSync} from "node:fs";
-import {homedir} from "node:os";
-import path from "node:path";
+import {defaultEvolutionDirectory} from "./native-local-paths.mjs";
 import {fileURLToPath} from "node:url";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
@@ -51,13 +50,7 @@ export function createEvolutionMcpServer(store){
   registerEvolutionTools(register,store);
   return finish();
 }
-export function defaultEvolutionDirectory(env=process.env,platform=process.platform,home=homedir()){
-  if(env.GS_CODE_EVOLUTION_STORE)return path.resolve(env.GS_CODE_EVOLUTION_STORE);
-  const base=platform==="win32"?(env.LOCALAPPDATA||path.join(home,"AppData","Local")):
-    platform==="darwin"?path.join(home,"Library","Application Support"):
-    env.XDG_DATA_HOME&&path.isAbsolute(env.XDG_DATA_HOME)?env.XDG_DATA_HOME:path.join(home,".local","share");
-  return path.join(base,"gs-code","evolution");
-}
+export {defaultEvolutionDirectory};
 export async function openConfiguredEvolution({evolutionStore,catalog}={}){
   const defaulted=evolutionStore===undefined;
   let store;

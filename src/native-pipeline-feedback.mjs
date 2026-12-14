@@ -5,6 +5,7 @@ import {createTensorExecutionFeedback,tensorDispatchHost,configuredTensorDispatc
 import {tensorBackendCapabilities,nativeTensorThreadBudget,withNativeTensorThreadBudget} from "./native-tensor-backend.mjs";
 import {nativeResources} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
+import {nativeExecutionEnvironment} from "./native-execution-knowledge.mjs";
 const inferenceWork=createNativeWorkCoordinator();
 const fail=m=>{throw Error("GS pipeline feedback: "+m);};
 const size=n=>Number.isSafeInteger(n)&&n>=0;
@@ -48,8 +49,8 @@ export function nativePipelineRoutes({maxBytes=64*1024*1024,maxDepth=2,maxReques
   }
   return {routes:[...routes.values()],objective,budget,ceiling};
 }
-export function createNativePipelineFeedback({resources=nativeResources,feedbackOptions,work=inferenceWork}={}){
-  const feedback=createTensorExecutionFeedback(feedbackOptions);
+export function createNativePipelineFeedback({resources=nativeResources,feedbackOptions,work=inferenceWork,knowledge,modelRevision,layout}={}){
+  const feedback=createTensorExecutionFeedback({...feedbackOptions,...(knowledge&&modelRevision?{knowledge}:{})});
   let serial=0,active=0,discarded=0;
   // Mark other execution on this model while a measured request is suspended.
   // Background contention outside the model remains part of the host cost.
@@ -58,8 +59,11 @@ export function createNativePipelineFeedback({resources=nativeResources,feedback
   function leave(){active--;}
   async function run(scope,policy,execute){
     const caps=tensorBackendCapabilities(),{routes,objective}=nativePipelineRoutes(policy,{...scope,caps,resources}),
-      host=tensorDispatchHost(caps),pool=resources===false?null:resources.stats(),
-      key=JSON.stringify({layers:scope.layerCount,language:scope.language,tokens:scope.tokens,
+      host=tensorDispatchHost(caps),pool=resources===false?null:resources.stats(),coordination=work.stats(),
+      key=JSON.stringify({...(knowledge&&modelRevision?{environment:nativeExecutionEnvironment(),modelRevision,layout:layout??null}:{}),
+        coordination:{enabled:coordination.enabled,mode:coordination.mode,slots:coordination.maxConcurrent,
+          ioSlots:coordination.maxConcurrentIO,waitMs:coordination.waitBudgetMs},
+        layers:scope.layerCount,language:scope.language,tokens:scope.tokens,
         contextBand:band(scope.contextLength+1),backend:scope.backend,logits:scope.logits,
         tileColumns:scope.tileColumns,groupTokens:scope.groupTokens,
         host:host.identity,supported:caps.supported,profile:["auto","wasm-hybrid"].includes(scope.backend)?configuredTensorDispatchPolicy(caps)?.describe()??null:null,

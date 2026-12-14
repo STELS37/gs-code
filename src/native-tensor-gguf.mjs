@@ -1,6 +1,7 @@
 // Read-only GGUF v2/v3 index and bounded tensor access. No dependency on a
 // particular inference engine, model registry, or quantization toolchain.
 import {openSync,closeSync,readSync} from "node:fs";
+import {hashObject} from "./snapshot.mjs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 import {createNativeMatrixPrefetch} from "./native-matrix-prefetch.mjs";
 import {nativeTensorGGMLType,createNativeTensorGGMLFileReader,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
@@ -190,7 +191,8 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
     const descriptors=Object.freeze([...lookup.values()]);
     const formats=Object.create(null);
     for(const t of descriptors)formats[t.format]=(formats[t.format]??0)+1;
-    const caches=new Set(),source=Object.freeze({schema,metadata,tensors:descriptors,
+    const fileRevision=hashObject(["gs-code/gguf-file-revision-v1",shards.map(s=>s.reader.fileRevision)]);
+    const caches=new Set(),source=Object.freeze({schema,metadata,tensors:descriptors,fileRevision,
       describe(){return {schema,architecture:metadata["general.architecture"]??null,name:metadata["general.name"]??null,
         shards:shards.map(s=>({path:s.path,version:s.version,bytes:s.stat.size,tensors:s.tensors.length})),
         fileBytes:shards.reduce((sum,s)=>sum+s.stat.size,0),tensorCount:descriptors.length,formats,

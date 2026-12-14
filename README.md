@@ -404,6 +404,18 @@ The measured route reuses the whole-execution feedback controller: it learns fro
 node scripts/benchmark-native-tensor-qwen4.mjs /path/to/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf cpu-avx2 --learn-pipeline --capacity-bytes=0 --prefetch-bytes=67108864 --prefix-layers=3
 ```
 
+### Durable measured execution knowledge
+
+Completed Qwen4 pipeline experiments are now retained by the native atomic journal under the local Evolution directory's `execution-timing` subdirectory. The ordinary synchronous route does not open this store. A matching measured request replays the recorded samples and resumes the previously validated route; rejected nominations preserve the baseline. The identity includes the source file revision, runtime implementation, host and kernel build, workload and residency geometry, objective, coordination and resource configuration. Historical cost evidence does not establish numerical equivalence or transfer to a different model automatically.
+
+The existing `GS_CODE_EVOLUTION_STORE` setting selects the per-user local research directory. The programmatic Qwen4 options accept `evolutionStore`, an explicit `executionKnowledge` store, or `executionKnowledge:false` for an independent experiment. The default store revalidates aged observations rather than permanently fixing physical scheduling decisions.
+
+To reproduce reuse across two independent processes, run the same command twice with one fresh local research directory:
+
+```sh
+GS_CODE_EVOLUTION_STORE=/path/to/local-research node scripts/benchmark-native-tensor-qwen4.mjs /path/to/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf cpu-avx2 --learn-pipeline --capacity-bytes=0 --prefetch-bytes=67108864 --prefix-layers=3
+```
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh

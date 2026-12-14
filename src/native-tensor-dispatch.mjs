@@ -136,11 +136,71 @@ export function rankTensorDispatchTrials(baseline,trials,options){
 // exact execution routes, not a new kernel, proof, or speculative rerun.
 // Cases retain only a bounded number of timing receipts. Each observation
 // comes from one successful real request.
-export function createTensorExecutionFeedback({maxCases=32,samples=3,validationSamples=3,recheckEvery=32,minGainBps=500}={}){
+// Durable evidence stores measured samples, not a caller-supplied choice.
+// Replay uses exactly the ranking function used by live execution.
+export function tensorExecutionCaseId(context){
+  return hashObject(["gs-code/execution-cost-case-v1",context]);
+}
+export function replayTensorExecutionEvidence(body){
+  const c=body?.context;
+  if(!c||typeof c.key!=="string"||!Array.isArray(c.choices)||c.choices.length<2||
+    c.choices.some(x=>typeof x!=="string")||new Set(c.choices).size!==c.choices.length||
+    !objectives.includes(c.objective)||!positive(c.samples)||c.samples<3||
+    !positive(c.validationSamples)||c.validationSamples<3||!size(c.minGainBps)||c.minGainBps>=10000||
+    !Array.isArray(body.measurements)||body.measurements.length!==c.choices.length||
+    body.measurements.some(a=>!Array.isArray(a)||a.length!==c.samples))fail("invalid durable execution evidence");
+  const baseline=c.choices[0],options={objective:c.objective,minGainBps:c.minGainBps},
+    ranked=rankExecutionCostTrials(body.measurements[0],c.choices.slice(1).map((name,i)=>({name,samples:body.measurements[i+1]})),options),
+    candidates=ranked.reports.map(r=>({route:r.name,costNs:r.cost,wins:r.wins,samples:r.samples,accepted:r.accepted,...(r.comparable===false?{comparable:false}:{})})),
+    common={baseline,baselineNs:ranked.reports[0].baseline,candidates};
+  if(!ranked.selected){
+    if(body.validation!==null)fail("unexpected durable validation");
+    return {...common,stage:"baseline",selected:baseline};
+  }
+  const v=body.validation;
+  if(!v||v.route!==ranked.selected||!Array.isArray(v.samples)||v.samples.length!==2||
+    v.samples.some(a=>!Array.isArray(a)||a.length!==c.validationSamples))fail("incomplete durable execution validation");
+  const checked=rankExecutionCostTrials(v.samples[0],[{name:v.route,samples:v.samples[1]}],options);
+  return {...common,nominated:v.route,stage:checked.selected?"validated":"rejected",
+    selected:checked.selected??baseline,validation:checked.reports[0]};
+}
+
+export function createTensorExecutionFeedback({maxCases=32,samples=3,validationSamples=3,recheckEvery=32,minGainBps=500,knowledge}={}){
   if(!positive(maxCases)||!positive(samples)||samples<3||!positive(validationSamples)||validationSamples<3||!positive(recheckEvery)||!size(minGainBps)||minGainBps>=10000)
     fail("invalid online feedback configuration");
   const cases=new Map(),pending=new WeakMap();
-  let requests=0,explorations=0,decisions=0,evictions=0;
+  let requests=0,explorations=0,decisions=0,evictions=0,knowledgeHits=0,knowledgeWrites=0,knowledgeErrors=0,knowledgeConflicts=0;
+  function durableContext(key,choices,objective){return {key,choices:[...choices],objective,samples,validationSamples,minGainBps};}
+  function reuse(entry,context){
+    if(!knowledge||entry.choices.length<2)return;
+    try{
+      const saved=knowledge.lookup(context);
+      if(!saved||saved.id===entry.knowledgeId&&Boolean(saved.expired)===Boolean(entry.knowledgeExpired))return;
+      // Replay is performed by the store; never permit a foreign route
+      // to enter an execution case. In-flight tickets become stale.
+      if(!entry.choices.includes(saved.decision.selected))fail("foreign durable route");
+      entry.knowledgeId=saved.id;entry.knowledgeRevision=saved.revision;entry.knowledgeExpired=Boolean(saved.expired);
+      entry.selected=saved.expired?entry.baseline:saved.decision.selected;
+      entry.decision=saved.expired?null:freeze(structuredClone(saved.decision));
+      entry.warm=saved.expired?0:entry.choices.length;
+      entry.position=saved.expired?0:entry.choices.length*samples;
+      entry.nomination=null;entry.validation=null;entry.validationPosition=0;entry.settled=0;entry.serial++;
+      entry.samples=Object.fromEntries(entry.choices.map(c=>[c,[]]));
+      if(!saved.expired)knowledgeHits++;
+    }catch{knowledgeErrors++;}
+  }
+  function retain(entry,validation){
+    if(!knowledge)return;
+    try{
+      const context=durableContext(entry.key,entry.choices,entry.objective),
+        evidence={context,measurements:entry.choices.map(c=>entry.samples[c]),validation};
+      const saved=knowledge.record(evidence,entry.knowledgeId);
+      if(saved.status==="stored"||saved.status==="reused"){
+        entry.knowledgeId=saved.id;entry.knowledgeRevision=saved.revision;entry.knowledgeExpired=false;
+        if(saved.status==="stored")knowledgeWrites++;
+      }else if(saved.status==="conflict")knowledgeConflicts++;
+    }catch{knowledgeErrors++;}
+  }
   function acquire(key,choices,objective){
     if(typeof key!=="string"||!Array.isArray(choices)||!choices.length||choices.some(c=>typeof c!=="string")||
       new Set(choices).size!==choices.length||!objectives.includes(objective))fail("invalid online execution choices");
@@ -152,6 +212,9 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
         samples:Object.fromEntries(choices.map(c=>[c,[]])),nomination:null,validationPosition:0,validation:null,decision:null};
       if(cases.size>=maxCases){cases.delete(cases.keys().next().value);evictions++;}
     }
+    // Refresh a local case on demand: another process may have completed
+    // its experiment since this model was opened.
+    reuse(entry,durableContext(key,choices,objective));
     cases.delete(identity);cases.set(identity,entry);
     const count=choices.length;
     let phase="steady",route=entry.selected;
@@ -187,7 +250,7 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
       entry.selected=entry.baseline;
       entry.decision=freeze({stage:"baseline",baseline:entry.baseline,baselineNs:ranked.reports[0].baseline,
         selected:entry.selected,candidates});
-      decisions++;
+      decisions++;retain(entry,null);
     }
   }
   function validate(entry){
@@ -196,6 +259,7 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
     entry.selected=ranked.selected??entry.baseline;
     entry.decision=freeze({...entry.decision,stage:ranked.selected?"validated":"rejected",
       selected:entry.selected,validation:ranked.reports[0]});
+    retain(entry,{route:nominated,samples:[entry.validation[entry.baseline],entry.validation[nominated]]});
     entry.nomination=null;entry.validation=null;decisions++;
   }
   function observe(ticket,receipt){
@@ -222,13 +286,14 @@ export function createTensorExecutionFeedback({maxCases=32,samples=3,validationS
     }
     return {route:ticket.route,phase:ticket.phase,epoch:ticket.epoch,objective:e.objective,
       selected:e.selected,wallNs:receipt.wallNs,cpuNs:receipt.cpuNs,
-      ...(decision?{decision}:{})};
+      ...(decision?{decision}:{}),...(e.knowledgeId?{knowledge:{id:e.knowledgeId,revision:e.knowledgeRevision}}:{})};
   }
   function describe(){
     return {schema:"gs-code/native-execution-feedback-v1",maxCases,samples,validationSamples,recheckEvery,minGainBps,requests,explorations,decisions,evictions,
+      ...(knowledge?{knowledge:{hits:knowledgeHits,writes:knowledgeWrites,errors:knowledgeErrors,conflicts:knowledgeConflicts}}:{}),
       cases:[...cases.values()].map(e=>({key:e.key,choices:[...e.choices],objective:e.objective,selected:e.selected,
         epoch:e.epoch,requests:e.requests,explorations:e.explorations,measuredSamples:e.position,validationSamples:e.validationPosition,
-        decision:e.decision?structuredClone(e.decision):null}))};
+        decision:e.decision?structuredClone(e.decision):null,...(e.knowledgeId?{knowledge:{id:e.knowledgeId,revision:e.knowledgeRevision}}:{})}))};
   }
   return Object.freeze({acquire,observe,describe});
 }

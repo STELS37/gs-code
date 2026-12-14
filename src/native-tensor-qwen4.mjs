@@ -9,6 +9,7 @@ import {createNativeLanguageDispatcher} from "./native-language-dispatch.mjs";
 import {createNativeLanguageCheckpointCache} from "./native-language-checkpoint.mjs";
 import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
 import {createNativePipelineFeedback} from "./native-pipeline-feedback.mjs";
+import {configuredNativeExecutionKnowledge} from "./native-execution-knowledge.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {runNativeLayerSerial,runNativeLayerPipeline,validateNativeLayerPipeline} from "./native-layer-pipeline.mjs";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,stepNativeTensorRecurrentBatch} from "./native-tensor-recurrent.mjs";
@@ -29,7 +30,8 @@ export function openNativeGGUFQwen4(path,options={}){
     const recurrent=compileNativeTensorRecurrent({hiddenSize,keyHeads,valueHeads,headWidth,convKernel,epsilon:get("attention.layer_norm_rms_epsilon")});
     const work=createNativeWorkCoordinator(undefined,options.coordination);
     cache=createNativeGGUFMatrixCache(source,{...options,prefetchWork:work});
-    const pipelineFeedback=createNativePipelineFeedback({resources:options.resources,work});
+    const knowledge=options.executionKnowledge===false?undefined:options.executionKnowledge??configuredNativeExecutionKnowledge(options.evolutionStore);
+    const pipelineFeedback=createNativePipelineFeedback({resources:options.resources,work,knowledge,modelRevision:source.fileRevision,layout:{pageTokens:options.pageTokens??null}});
     const byName=new Map(source.tensors.map(t=>[t.name,t])),
       moe=bindNativeGGUFMoE(source,cache),handles=new WeakMap(),blocks=new WeakMap(),
       wide=get("hyper_connection.count")===undefined?null:bindNativeGGUFQwen4Wide(source,cache),

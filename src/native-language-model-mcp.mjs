@@ -137,7 +137,7 @@ export async function serveNativeGGUFLanguage({checkpoint,capacityBytes,resource
   let model;
   try{
     nativeResources.setBudget(budget);
-    model=openNativeGGUFQwen4(checkpoint,{capacityBytes:local});
+    model=openNativeGGUFQwen4(checkpoint,{capacityBytes:local,evolutionStore});
     const research=await openConfiguredEvolution({evolutionStore,catalog}),
       options=Object.fromEntries(Object.entries(dispatchOptions).map(([k,v])=>[k,Number(v)]));
     if(socket!==undefined){
