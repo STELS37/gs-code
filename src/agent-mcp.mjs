@@ -34,7 +34,7 @@ export function createAgentMcpServer({manifest,analysisEngine=engine,research}) 
     maxChars:z.number().int().min(1).max(16000).optional()},session.source);
   register("gs_trace","Trace candidate value/control dependencies from a value port, forward or backward.",{
     snapshot,port:id,direction:z.enum(["forward","backward"]).optional(),depth,limit:pagination.limit},session.trace);
-  register("gs_migration_plan","Classify top-level TypeScript declarations in a pinned snapshot for exact scalar, immutable record projection and dense integer collection migration. Returns a paged inventory; unsupported code remains in the host.",{
+  register("gs_migration_plan","Classify top-level TypeScript declarations and captured cross-module closures in a pinned snapshot for exact value migration. Returns a paged inventory; unsupported code remains in the host.",{
     snapshot,file:z.string().optional(),...pagination},session.migrationPlan);
   register("gs_migration_preview","Produce canonical GS source for the exact pinned declaration without editing the project.",{
     snapshot,id},session.migrationPreview);

@@ -36,7 +36,7 @@ interpreter and compiler. The source project need not be rewritten to enter
 the semantic system.
 
 The TypeScript migration adapter lowers closed top-level functions and their
-same-file lexical dependency closure directly into the canonical typed GS
+pinned lexical dependency closure directly into the canonical typed GS
 program DAG. It uses the TypeScript compiler's source-only binding analysis,
 without importing or executing the surrounding project. Explicit scalar
 parameters may be `bigint`, `boolean`, `string`, or source-resolved aliases
@@ -47,16 +47,16 @@ comparisons, Boolean operators, string concatenation, text-only template
 interpolation, conditional expressions and returning branches.
 
 Immutable local bindings share expression nodes; statically resolved total
-same-file helper functions retain canonical callable identities. Pure module
+helper functions retain canonical callable identities. Pure module
 constants are evaluated in their dependency order. Source declaration and
 closure hashes include relevant type aliases and runtime dependencies.
 Parameter and callable identities are independent of source spelling, and the
 existing computation index identifies additional equivalent computations.
 
-The structural projection ABI admits source-local record types, interfaces
+The structural projection ABI admits captured record types, interfaces
 and intersections of structural record types. It follows statically resolved
 own data properties, including nested paths, immutable local aliases, object
-destructuring and projected arguments to same-file helpers. Only the
+destructuring and projected arguments to captured helpers. Only the
 statically observed scalar or collection leaves enter the native program,
 ordered by source argument and field path. Nested record presence requirements
 are also retained when a helper reads a record without consuming its leaves.
@@ -98,7 +98,23 @@ The source reference independently reparses the closure and symbolically
 executes forward guarded return paths with lexical name environments,
 instead of consuming the migration adapter's backwards return graph.
 The existing native relational verifier compares the independently derived
-reference with the actual candidate. Constructive substitution of total
+reference with the actual candidate.
+
+Project migration reuses the pinned graph's compiler-observed import and
+export edges and captured source text. A single virtual TypeScript compiler
+workspace per retained snapshot resolves local named imports, type aliases,
+interfaces, exported primitive constants, named re-exports and export-star
+barrels, including paths resolved by the original compiler configuration.
+It has no live-filesystem fallback for missing modules. The closure includes
+source-file fingerprints and source locations for cross-module declarations
+and observed binding statements. The isolated reference alpha-renames the
+selected runtime declarations by their compiler-resolved lexical identity,
+orders constant initializers by dependency, and never executes surrounding
+module initializers. Repeated names in different modules do not collide.
+Standalone file commands still analyze only their supplied source; project
+planning and the pinned agent tools use the captured multi-file workspace.
+Module aggregates need separate immutability evidence because a constant
+binding does not itself make a JavaScript array immutable. Constructive substitution of total
 acyclic native calls provides a second comparison route when the symbolic
 theory cannot compare the composed graph directly.
 
@@ -110,7 +126,7 @@ complete receipt. Source hashes, closure hashes, canonical semantic and
 computation identities, and receipt hashes bind evidence to the observed
 version. A changed working file does not change an already pinned preview.
 The inventory aggregates capability gaps, source dependency counts,
-record-input and collection coverage, and unique/shared computations to
+record-input, collection and cross-module coverage, and unique/shared computations to
 prioritize development using actual projects.
 
 The candidate status denotes structural translation within the supported
@@ -125,6 +141,6 @@ proxies or custom iterators. The evidence does not establish surrounding
 module initialization, runtime resource exhaustion, or host integration.
 Migration preview and comparison are read-only. Next development targets
 include record results and variant/optional values, richer collection
-operations, exact integer division/remainder and definedness, cross-file
-closure composition, and verified host-language binding replacement through
+operations, exact integer division/remainder and definedness, broader module
+forms, and verified host-language binding replacement through
 the existing change-assessment protocol.

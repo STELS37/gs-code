@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
-import {inspectTypeScriptMigration,verifyTypeScriptMigration,planMigration} from "../src/migration.mjs";
+import {inspectTypeScriptMigration,verifyTypeScriptMigration,planMigration,createMigrationWorkspace,previewPinnedMigration} from "../src/migration.mjs";
 import {createAgentSession} from "../src/agent-session.mjs";
 import {engine} from "../src/graph.mjs";
 import {hashObject} from "../src/snapshot.mjs";
@@ -132,7 +132,8 @@ test("migration CLI and MCP use the same canonical candidate and compact/full ev
     const file=path.join(dir,"math.ts"),manifest=path.join(dir,"gs-code.json"),caseFile=path.join(dir,"cases.json");
     const cases=[["9","2"],["2","9"],["-1","-8"]];
     writeFileSync(file,"export function gap(a:bigint,b:bigint):bigint { return a>b?a-b:0n; }\n"+
-      "type R={ids:readonly bigint[];ignored:number};export function append(r:R,n:bigint){return [...r.ids,n];}");
+      "import {appendValue,type R} from './data';export function append(r:R,n:bigint){return appendValue(r,n);}");
+    writeFileSync(path.join(dir,"data.ts"),"export type R={ids:readonly bigint[];ignored:number};export function appendValue(r:R,n:bigint){return [...r.ids,n];}");
     writeFileSync(caseFile,JSON.stringify(cases));
     writeFileSync(path.join(dir,"tsconfig.json"),JSON.stringify({compilerOptions:{target:"ES2022",strict:true},files:["math.ts"]}));
     writeFileSync(manifest,JSON.stringify({schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"}));
@@ -141,7 +142,7 @@ test("migration CLI and MCP use the same canonical candidate and compact/full ev
     const inventory=run("migration-plan",manifest);
     const candidate=run("migration-file",file,"gap").functions[0];
     const comparison=run("migration-verify",file,"gap",caseFile);
-    assert.equal(inventory.entries[0].semanticHash,candidate.semanticHash);
+    assert.equal(inventory.entries.find(e=>e.declaration.name==="gap").semanticHash,candidate.semanticHash);
     assert.equal(comparison.status,"passed");
     assert.equal(comparison.semanticHash,candidate.semanticHash);
     const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
@@ -153,8 +154,8 @@ test("migration CLI and MCP use the same canonical candidate and compact/full ev
     };
     const snapshot=(await call("gs_status")).current.snapshot;
     const plan=await call("gs_migration_plan",{snapshot});
-    const id=plan.items[0].nodeId;
-    assert.equal(id,inventory.entries[0].nodeId);
+    const id=plan.items.find(e=>e.declaration.name==="gap").nodeId;
+    assert.equal(id,inventory.entries.find(e=>e.declaration.name==="gap").nodeId);
     const preview=await call("gs_migration_preview",{snapshot,id});
     assert.equal(preview.evidence.semanticHash,candidate.semanticHash);
     const compact=await call("gs_migration_verify",{snapshot,id,cases});
@@ -167,10 +168,12 @@ test("migration CLI and MCP use the same canonical candidate and compact/full ev
     assert.equal(full.receiptHash,compact.pinnedReceiptHash);
     verifyReceipt(full);
     verifyReceipt(full.evidence);
-    assert.equal(plan.counts.withRecordInputs,1);
+    assert.equal(plan.counts.withRecordInputs,2);
+    assert.equal(plan.counts.withCrossModuleDependencies,1);
     const recordId=plan.items.find(x=>x.declaration.name==="append").nodeId;
     const projected=await call("gs_migration_preview",{snapshot,id:recordId});
     assert.equal(projected.evidence.inputParameters[0].fields[0].type,"ints");
+    assert.deepEqual(projected.evidence.sourceFiles.map(f=>f.file),["data.ts","math.ts"]);
     const checked=await call("gs_migration_verify",{snapshot,id:recordId,
       cases:[[{ids:["1","2"]},"3"],[{ids:[]},"-1"]],includeObservations:true});
     assert.equal(checked.evidence.status,"passed");
@@ -238,7 +241,8 @@ test("migration rejects ambiguous and mutable closures instead of silently dropp
     ["function h(x:bigint){return h(x);} export function f(x:bigint){return h(x);}","recursive-function-dependency"],
     ["import {h} from './other';export function f(x:bigint){return h(x);}","call-outside-exact-module-closure"],
     ["type Mixed=string|bigint;export function f(x:Mixed){return x;}","explicit-exact-scalar-type-required"],
-    ["const A=1n;export function f(x:bigint){const a=A;return a;} A=2n;","module-binding-may-change"]
+    ["const A=1n;export function f(x:bigint){const a=A;return a;} A=2n;","module-binding-may-change"],
+    ["const A=[1n];export function f(x:bigint){return [...A,x];} A.push(2n);","module-aggregate-value-not-modeled"]
   ];
   for(const [source,reason] of bad){
     const report=inspectTypeScriptMigration(source,{name:"f"}).functions[0];
@@ -414,4 +418,91 @@ export function choose(a:IDs,b:IDs,enabled:boolean){return enabled?[...a,...b]:[
     assert.equal(c.status,"retained-host",source);
     assert.ok(c.reason.startsWith(reason),JSON.stringify(c));
   }
+});
+
+test("pinned compiler observations compose cross-module aliases, types, constants and export barrels",async()=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-migration-modules-"));
+  try{
+    const put=(file,source)=>writeFileSync(path.join(dir,file),source);
+    put("a.ts",`export const K=3n;
+export interface Row { amount:bigint; ignored:number; }
+export function calc(x:bigint){return x+K;}
+throw new Error("the surrounding module must never execute");`);
+    put("b.ts",`import {K as first} from "./a.js";
+const K=first+5n;
+export function calc(x:bigint){return x*K;}`);
+    put("star.ts",'export * from "./a.js";');
+    put("barrel.ts",'export {calc as add} from "./star.js";export type {Row} from "./star.js";');
+    put("entry.ts",`import {add as first,type Row} from "@calc";
+import {calc as second} from "./b.js";
+export function result(row:Row){const K=row.amount;return first(K)+second(K);}`);
+    put("tsconfig.json",JSON.stringify({compilerOptions:{target:"ES2022",strict:true,module:"ESNext",
+      moduleResolution:"Bundler",baseUrl:".",paths:{"@calc":["./barrel.ts"]}},files:["entry.ts"]}));
+    put("gs-code.json",JSON.stringify({schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"}));
+    const manifest=path.join(dir,"gs-code.json"),session=createAgentSession({engine,manifest});
+    const captured=engine.captureManifest(manifest);
+    const snapshot=session.status().current.snapshot;
+    assert.equal(snapshot,captured.graph.snapshotHash);
+    const plan=session.migrationPlan({snapshot,file:"entry.ts"});
+    assert.equal(plan.counts.candidates,1);
+    assert.equal(plan.counts.withCrossModuleDependencies,1);
+    const id=plan.items[0].nodeId;
+    const before=session.migrationPreview({snapshot,id});
+    assert.equal(before.evidence.status,"candidate");
+    assert.deepEqual(before.evidence.sourceFiles.map(f=>f.file),["a.ts","b.ts","barrel.ts","entry.ts","star.ts"]);
+    assert.ok(before.evidence.sourceDependencies.some(d=>d.file==="star.ts"&&d.kind==="module-binding"));
+    const checked=await session.migrationPreview({snapshot,id,cases:[[{amount:"10"}],[{amount:"-2"}]]});
+    verifyReceipt(checked);verifyReceipt(checked.evidence);
+    assert.equal(checked.evidence.status,"passed");
+    assert.equal(checked.evidence.sourceProof.status,"proven");
+    assert.deepEqual(checked.evidence.observations.map(o=>o.original),["93","-15"]);
+    // Project inventory and preview share the captured sources, even if a
+    // dependency (not the root declaration) changes on disk.
+    put("a.ts",captured.sources.get("a.ts").replace("K=3n","K=4n"));
+    assert.deepEqual(session.migrationPreview({snapshot,id}),before);
+    const next=session.refresh({expectedCurrent:snapshot}).current.snapshot;
+    const after=session.migrationPreview({snapshot:next,id});
+    assert.notEqual(after.evidence.semanticHash,before.evidence.semanticHash);
+    assert.notEqual(after.evidence.closureHash,before.evidence.closureHash);
+    const changed=await session.migrationPreview({snapshot:next,id,cases:[[{amount:"10"}]]});
+    assert.equal(changed.evidence.observations[0].original,"104");
+    assert.equal((await session.migrationPreview({snapshot,id,cases:[[{amount:"10"}]]})).evidence.observations[0].original,"93");
+    // Missing captured source cannot be substituted from the live disk.
+    const missing={graph:captured.graph,sources:new Map(captured.sources)};
+    missing.sources.delete("a.ts");
+    const unavailable=planMigration(missing,{file:"entry.ts"});
+    assert.equal(unavailable.counts.candidates,0);
+    assert.equal(unavailable.entries[0].status,"retained-host");
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("cross-module closures retain unresolved, type-only, mutable and recursive runtime bindings",()=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-migration-module-gaps-"));
+  try{
+    const put=(file,source)=>writeFileSync(path.join(dir,file),source);
+    put("a.ts",`import {cycle} from "./entry.js";
+export function mutable(x:bigint){return x;}
+mutable=(x:bigint)=>x+1n;
+export function recursive(x:bigint):bigint{return cycle(x);}
+export function pure(x:bigint){return x+1n;}`);
+    put("entry.ts",`import {mutable,recursive} from "./a.js";
+import type {pure} from "./a.js";
+import {unknown} from "./missing.js";
+export function bad(x:bigint){return mutable(x);}
+export function cycle(x:bigint):bigint{return recursive(x);}
+export function typeOnly(x:bigint){return pure(x);}
+export function unresolved(x:bigint){return unknown(x);}`);
+    put("tsconfig.json",JSON.stringify({compilerOptions:{target:"ES2022",strict:true,module:"ESNext",
+      moduleResolution:"Bundler"},files:["entry.ts"]}));
+    put("gs-code.json",JSON.stringify({schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"}));
+    const captured=engine.captureManifest(path.join(dir,"gs-code.json"));
+    const plan=planMigration(captured,{file:"entry.ts"});
+    const entries=new Map(plan.entries.map(e=>[e.declaration.name,e]));
+    for(const [name,reason] of [["bad","module-binding-may-change"],["cycle","recursive-function-dependency"],
+      ["typeOnly","type-only-runtime-binding"],["unresolved","call-outside-exact-module-closure"]]){
+      const e=entries.get(name);
+      assert.equal(e.status,"retained-host",JSON.stringify(e));
+      assert.equal(e.reason,reason);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

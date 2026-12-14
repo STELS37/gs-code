@@ -8,13 +8,13 @@ import {validateNativeExpression,validateNativeProgram} from "../native-language
 import {nativeGraphSchema} from "../native-program-codec.mjs";
 import {mapNativeExpressionGraph} from "../native-expression-graph.mjs";
 
-export const typescriptMigrationVersion="typescript-exact-projection-v3";
+export const typescriptMigrationVersion="typescript-pinned-module-v4";
 export const isMigrationTypeScriptFile=file=>typeof file==="string"&&/\.(?:ts|mts|cts)$/.test(file)&&!/\.d\.(?:ts|mts|cts)$/.test(file);
 export class UnsupportedTypeScriptMigration extends Error{
   constructor(code,node){super(code);this.code=code;this.node=node;}
 }
 const reject=(code,node)=>{throw new UnsupportedTypeScriptMigration(code,node);};
-const contexts=new WeakMap();
+const contexts=new WeakMap(),workspaces=new WeakMap();
 const binary=new Map([
   [ts.SyntaxKind.PlusToken,"add"],[ts.SyntaxKind.MinusToken,"sub"],[ts.SyntaxKind.AsteriskToken,"mul"],
   [ts.SyntaxKind.LessThanToken,"lt"],[ts.SyntaxKind.LessThanEqualsToken,"lte"],
@@ -72,41 +72,171 @@ export function parseTypeScriptMigration(source,file){
     throw new Error("Expected TypeScript source text and a non-declaration source file");
   return ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
 }
+// Reconstruct module resolution from the pinned compiler observations.
+// The virtual compiler host has no filesystem fallback, package discovery,
+// or ambient library lookup. Unobserved imports remain unresolved.
+export function createTypeScriptMigrationWorkspace(sources,{resolutions=[]}={}){
+  const files=new Map(),byPath=new Map(),logicalNames=new WeakMap(),ids=new Map(),byId=new Map();
+  const templates=new Map(),constants=new Map(),active=new Set(),activeConstants=new Set();
+  const normalize=f=>path.resolve("/__gs_pinned_migration__",f);
+  for(const [file,source] of sources){
+    if(!isMigrationTypeScriptFile(file))continue;
+    const key=normalize(file);
+    if(byPath.has(key))throw new Error("Duplicate migration source path: "+file);
+    const sf=typeof source==="string"?parseTypeScriptMigration(source,file):source;
+    if(sf.fileName!==file)throw new Error("Migration AST file mismatch");
+    files.set(file,sf);byPath.set(key,sf);logicalNames.set(sf,file);
+  }
+  const observed=new Map(),statementTargets=new Map(),exportEdges=new Map();
+  for(const {from,to,start,end} of resolutions){
+    const sf=files.get(from),target=files.get(to);
+    if(!sf||!target)continue;
+    const statement=sf.statements.find(n=>(ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&
+      n.moduleSpecifier&&n.moduleSpecifier.getStart(sf)===start&&n.moduleSpecifier.getEnd()===end);
+    if(!statement||!ts.isStringLiteral(statement.moduleSpecifier))continue;
+    const key=JSON.stringify([from,statement.moduleSpecifier.text]);
+    if(!observed.has(key))observed.set(key,new Set());
+    observed.get(key).add(target);
+    if(!statementTargets.has(statement))statementTargets.set(statement,new Set());
+    statementTargets.get(statement).add(target);
+  }
+  for(const [statement,targets] of statementTargets)
+    if(targets.size===1&&ts.isExportDeclaration(statement)){
+      const owner=statement.getSourceFile();
+      if(!exportEdges.has(owner))exportEdges.set(owner,[]);
+      exportEdges.get(owner).push({statement,target:[...targets][0]});
+    }
+  // An alias may jump through an export-star barrel without an explicit
+  // alias symbol at the intermediate module. Include the observed export
+  // statements on routes to the resolved declaration in source evidence.
+  const routeCache=new WeakMap();
+  function exportRoute(statement,destination){
+    const targets=statementTargets.get(statement);
+    if(targets?.size!==1)return [];
+    const start=[...targets][0];
+    if(start===destination)return [];
+    if(!routeCache.has(start))routeCache.set(start,new WeakMap());
+    const cache=routeCache.get(start);
+    if(cache.has(destination))return cache.get(destination);
+    const visited=new Set([start]),pending=[start],incoming=new Map();
+    while(pending.length){
+      const owner=pending.pop();
+      for(const edge of exportEdges.get(owner)??[]){
+        if(!incoming.has(edge.target))incoming.set(edge.target,[]);
+        incoming.get(edge.target).push({owner,statement:edge.statement});
+        if(!visited.has(edge.target)){visited.add(edge.target);pending.push(edge.target);}
+      }
+    }
+    const result=new Set(),reverseSeen=new Set([destination]),reverse=[destination];
+    if(visited.has(destination))while(reverse.length){
+      const target=reverse.pop();
+      if(target===start)continue;
+      for(const edge of incoming.get(target)??[]){
+        result.add(edge.statement);
+        if(!reverseSeen.has(edge.owner)){reverseSeen.add(edge.owner);reverse.push(edge.owner);}
+      }
+    }
+    const route=[...result];cache.set(destination,route);return route;
+  }
+  let checker;
+  const workspace={files,ids,byId,templates,constants,active,activeConstants,
+    contains:sf=>logicalNames.has(sf),fileName:sf=>logicalNames.get(sf),exportRoute,
+    bindings(){
+      if(checker)return checker;
+      const options={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,
+        moduleResolution:ts.ModuleResolutionKind.Bundler,noLib:true,types:[],strict:true};
+      const host=ts.createCompilerHost(options);
+      const find=name=>byPath.get(normalize(name));
+      host.getSourceFile=name=>find(name);
+      host.readFile=name=>find(name)?.text;
+      host.fileExists=name=>!!find(name);
+      host.directoryExists=()=>false;host.getDirectories=()=>[];host.readDirectory=()=>[];
+      host.realpath=name=>name;
+      host.getCurrentDirectory=()=>"/__gs_pinned_migration__";
+      host.resolveModuleNames=(names,containingFile)=>names.map(name=>{
+        const from=find(containingFile),matches=observed.get(JSON.stringify([from&&logicalNames.get(from),name]));
+        if(matches?.size!==1)return undefined;
+        const target=[...matches][0];
+        const extension=target.fileName.endsWith(".mts")?ts.Extension.Mts:
+          target.fileName.endsWith(".cts")?ts.Extension.Cts:ts.Extension.Ts;
+        return {resolvedFileName:normalize(target.fileName),extension,isExternalLibraryImport:false};
+      });
+      const program=ts.createProgram([...byPath.keys()],options,host);
+      if([...files.values()].some(sf=>!program.getSourceFiles().includes(sf)))
+        throw new Error("TypeScript captured-source binding failed");
+      checker=program.getTypeChecker();return checker;
+    }
+  };
+  for(const sf of files.values()){
+    workspaces.set(sf,workspace);
+    for(const fn of sf.statements.filter(ts.isFunctionDeclaration)){
+      const id="source"+ids.size;ids.set(fn,id);byId.set(id,fn);
+    }
+  }
+  return workspace;
+}
+export function migrationFileName(sf){return workspaces.get(sf)?.fileName(sf)??sf.fileName;}
 export function typeScriptMigrationFunctions(sf){return context(sf).index;}
 function context(sf){
   if(contexts.has(sf))return contexts.get(sf);
-  const all=sf.statements.filter(ts.isFunctionDeclaration),names=new Map(),ids=new Map(),byId=new Map();
+  let workspace=workspaces.get(sf);
+  if(!workspace)workspace=createTypeScriptMigrationWorkspace(new Map([[sf.fileName,sf]]));
+  const {ids,byId,templates,constants,active,activeConstants}=workspace;
+  const all=sf.statements.filter(ts.isFunctionDeclaration),names=new Map();
   for(const fn of all){
     const name=fn.name?.text;
     if(!names.has(name))names.set(name,[]);
     names.get(name).push(fn);
-    const id="source"+ids.size;
-    ids.set(fn,id);byId.set(id,fn);
   }
-  const index={all,names},templates=new Map(),constants=new Map(),active=new Set();
-  let checker,writes;
-  function bindings(){
-    if(checker)return checker;
-    const options={target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,noLib:true,
-      noResolve:true,types:[],strict:true};
-    const host=ts.createCompilerHost(options);
-    const same=name=>path.resolve(name)===path.resolve(sf.fileName);
-    host.getSourceFile=name=>same(name)?sf:undefined;
-    host.readFile=name=>same(name)?sf.text:undefined;
-    host.fileExists=same;
-    host.directoryExists=()=>false;
-    host.getDirectories=()=>[];
-    host.readDirectory=()=>[];
-    host.realpath=name=>name;
-    const program=ts.createProgram([sf.fileName],options,host);
-    if(!program.getSourceFiles().includes(sf))throw new Error("TypeScript source-only binding failed");
-    checker=program.getTypeChecker();
-    return checker;
+  const index={all,names};
+  let writes;
+  const bindings=()=>workspace.bindings();
+  const captured=d=>workspace.contains(d.getSourceFile());
+  function aliasDeclaration(d){
+    return ts.isImportSpecifier(d)||ts.isImportClause(d)||ts.isNamespaceImport(d)||ts.isExportSpecifier(d);
   }
-  function declaration(node){
-    const found=bindings().getSymbolAtLocation(node)?.declarations;
-    if(found?.length!==1)reject("unresolved-or-ambiguous-binding",node);
-    return found[0];
+  function importTypeOnly(d){
+    if(ts.isImportSpecifier(d)&&d.isTypeOnly||ts.isExportSpecifier(d)&&d.isTypeOnly)return true;
+    for(let n=d;n&&!ts.isSourceFile(n);n=n.parent)
+      if((ts.isImportClause(n)||ts.isExportDeclaration(n))&&n.isTypeOnly)return true;
+    return false;
+  }
+  function aliasStatement(d){
+    for(let n=d;n&&!ts.isSourceFile(n);n=n.parent)
+      if(ts.isImportDeclaration(n)||ts.isExportDeclaration(n))return n;
+    return d;
+  }
+  function resolvedSymbol(node,scope,{runtime=false}={}){
+    const ch=bindings();let symbol=ch.getSymbolAtLocation(node);
+    const seen=new Set();
+    while(symbol&&(symbol.flags&ts.SymbolFlags.Alias)){
+      if(seen.has(symbol))return undefined;
+      seen.add(symbol);
+      const statements=[];
+      for(const d of symbol.declarations??[]){
+        if(!captured(d)||!aliasDeclaration(d))return undefined;
+        if(runtime&&importTypeOnly(d))reject("type-only-runtime-binding",node);
+        const statement=aliasStatement(d);
+        statements.push(statement);scope?.dependencies.add(statement);
+      }
+      const next=ch.getImmediateAliasedSymbol?.(symbol)??ch.getAliasedSymbol(symbol);
+      if(!next||next===symbol)return undefined;
+      if(scope)for(const d of next.declarations??[])
+        if(captured(d))for(const statement of statements)
+          for(const route of workspace.exportRoute(statement,d.getSourceFile())){
+            if(runtime&&route.isTypeOnly)reject("type-only-runtime-binding",node);
+            scope.dependencies.add(route);
+          }
+      symbol=next;
+    }
+    return symbol;
+  }
+  function declaration(node,scope){
+    const found=resolvedSymbol(node,scope,{runtime:true})?.declarations;
+    if(found?.length===1&&captured(found[0]))return found[0];
+    const original=bindings().getSymbolAtLocation(node)?.declarations;
+    if(original?.length===1&&captured(original[0])&&aliasDeclaration(original[0]))return original[0];
+    reject("unresolved-or-ambiguous-binding",node);
   }
   function scalarCategory(t){
     if(t.isUnion()){
@@ -125,7 +255,7 @@ function context(sf){
     if(!(t.flags&ts.TypeFlags.Object)||t.objectFlags&ts.ObjectFlags.Class||
        t.getCallSignatures().length||t.getConstructSignatures().length)return false;
     return t.getProperties().some(p=>p.declarations?.some(d=>
-      ts.isPropertySignature(d)&&d.getSourceFile()===sf));
+      ts.isPropertySignature(d)&&captured(d)));
   }
   function rememberTypes(node,scope){
     const ch=bindings(),pending=[node],seen=new Set();
@@ -134,9 +264,9 @@ function context(sf){
       if(!n||seen.has(n))continue;
       seen.add(n);scope.work(n);
       if(ts.isTypeReferenceNode(n)||ts.isExpressionWithTypeArguments(n)){
-        const symbol=ch.getSymbolAtLocation(n.typeName??n.expression);
+        const symbol=resolvedSymbol(n.typeName??n.expression,scope);
         for(const d of symbol?.declarations??[]){
-          if(isTypeDeclaration(d)&&d.getSourceFile()===sf){
+          if(isTypeDeclaration(d)&&captured(d)){
             scope.dependencies.add(d);
             if(ts.isTypeAliasDeclaration(d))pending.push(d.type);
             else for(const clause of d.heritageClauses??[])pending.push(...clause.types);
@@ -163,8 +293,8 @@ function context(sf){
       return undefined;
     }
     if(ts.isTypeReferenceNode(node)&&!node.typeArguments?.length){
-      const ds=bindings().getSymbolAtLocation(node.typeName)?.declarations;
-      if(ds?.length===1&&ts.isTypeAliasDeclaration(ds[0])&&ds[0].getSourceFile()===sf&&!ds[0].typeParameters?.length){
+      const ds=resolvedSymbol(node.typeName,scope)?.declarations;
+      if(ds?.length===1&&ts.isTypeAliasDeclaration(ds[0])&&captured(ds[0])&&!ds[0].typeParameters?.length){
         scope.dependencies.add(ds[0]);
         return collectionCategory(ds[0].type,scope,seen);
       }
@@ -189,14 +319,14 @@ function context(sf){
     const ch=bindings(),symbol=ch.getPropertyOfType(value.observed,key);
     const d=symbol?.declarations?.[0];
     if(!symbol||symbol.flags&ts.SymbolFlags.Optional||symbol.declarations?.length!==1||
-       !d||!ts.isPropertySignature(d)||d.getSourceFile()!==sf)
+       !d||!ts.isPropertySignature(d)||!captured(d))
       reject("unsupported-or-optional-record-field",at);
     const observed=ch.getTypeOfPropertyOfType(value.observed,key);
     if(!observed)reject("unresolved-record-field-type",at);
     rememberTypes(d.type,scope);
     // The enclosing named interface/alias is source evidence even when
     // reached through a helper's property access.
-    for(let n=d.parent;n&&n!==sf;n=n.parent)if(isTypeDeclaration(n)){
+    for(let n=d.parent;n&&!ts.isSourceFile(n);n=n.parent)if(isTypeDeclaration(n)){
       scope.dependencies.add(n);break;
     }
     const path=[...value.path,key],type=scalarCategory(observed)??collectionCategory(d.type,scope);
@@ -283,7 +413,7 @@ function context(sf){
       ts.isVariableDeclarationList(d.parent)&&(d.parent.flags&ts.NodeFlags.BlockScoped)===ts.NodeFlags.Const;
   }
   function moduleConstant(d){
-    return constantDeclaration(d)&&ts.isVariableStatement(d.parent.parent)&&d.parent.parent.parent===sf&&
+    return constantDeclaration(d)&&ts.isVariableStatement(d.parent.parent)&&d.parent.parent.parent===d.getSourceFile()&&captured(d)&&
       !d.parent.parent.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword);
   }
   function annotation(d,value,scope){
@@ -303,12 +433,12 @@ function context(sf){
     const next=x=>expression(x,env,scope,depth+1);
     if(ts.isParenthesizedExpression(n))return next(n.expression);
     if(ts.isIdentifier(n)){
-      const d=declaration(n);
+      const d=declaration(n,scope);
       if(env.has(d))return env.get(d);
       if(moduleConstant(d)){
-        if(scope.initializer&&d.getStart(sf)>=scope.initializer.getStart(sf))
+        if(scope.initializer&&d.getSourceFile()===sf&&d.getStart(sf)>=scope.initializer.getStart(sf))
           reject("constant-used-before-initialization",n);
-        const c=lowerConstant(d,n);
+        const c=context(d.getSourceFile()).lowerConstant(d,n);
         scope.dependencies.add(d);
         for(const dep of c.dependencies)scope.dependencies.add(dep);
         return c.value;
@@ -378,10 +508,11 @@ function context(sf){
     if(ts.isCallExpression(n)){
       if(scope.initializer||!ts.isIdentifier(n.expression)||n.questionDotToken||n.typeArguments?.length)
         reject("unsupported-call-expression",n);
-      const d=declaration(n.expression);
+      const d=declaration(n.expression,scope);
       if(!ids.has(d))reject("call-outside-exact-module-closure",n);
-      stableModuleBinding(d,n);
-      const callee=lowerFunction(d,n);
+      const owner=context(d.getSourceFile());
+      owner.stableModuleBinding(d,n);
+      const callee=owner.lowerFunction(d,n);
       const values=n.arguments.map(next);
       if(values.length!==callee.inputs.length||values.some((a,i)=>a.type!==callee.inputs[i].type))
         reject("native-type-or-expression-rejected:argument types",n);
@@ -405,17 +536,25 @@ function context(sf){
     }};
   }
   function lowerConstant(d,at){
+    if(sf.parseDiagnostics.length)reject("source-parse-diagnostics",d);
     stableModuleBinding(d,at);
     if(constants.has(d))return constants.get(d);
+    if(activeConstants.has(d))reject("recursive-constant-dependency",at);
+    if(activeConstants.size>=128)reject("translation-dependency-depth-budget",at);
     if(declaration(d.name)!==d)reject("unresolved-or-ambiguous-binding",d);
-    const scope=scopeFor(d);
-    const value=annotation(d,expression(d.initializer,new Map(),scope),scope);
-    if(value.type==="record")reject("module-record-value-not-modeled",d);
-    const result={value,dependencies:scope.dependencies};
-    constants.set(d,result);
-    return result;
+    activeConstants.add(d);
+    try{
+      const scope=scopeFor(d);
+      const value=annotation(d,expression(d.initializer,new Map(),scope),scope);
+      // Module-level arrays may be mutated through an exported alias.
+      if(value.type==="record"||value.type==="ints")reject("module-aggregate-value-not-modeled",d);
+      const result={value,dependencies:scope.dependencies};
+      constants.set(d,result);
+      return result;
+    }finally{activeConstants.delete(d);}
   }
   function lowerFunction(fn,at=fn){
+    if(sf.parseDiagnostics.length)reject("source-parse-diagnostics",fn);
     if(templates.has(fn))return templates.get(fn);
     if(active.has(fn))reject("recursive-function-dependency",at);
     if(active.size>128)reject("translation-dependency-depth-budget",at);
@@ -533,12 +672,19 @@ function context(sf){
       const deps=templates.get(d)?.dependencies??constants.get(d)?.dependencies??[];
       for(const dep of deps)if(!closure.has(dep)){closure.add(dep);pending.push(dep);}
     }
-    const declarations=[...closure].sort((a,b)=>a.getStart(sf)-b.getStart(sf));
+    const sourceOf=d=>d.getSourceFile(),fileOf=d=>workspace.fileName(sourceOf(d));
+    const declarations=[...closure].sort((a,b)=>fileOf(a)<fileOf(b)?-1:fileOf(a)>fileOf(b)?1:
+      a.getStart(sourceOf(a))-b.getStart(sourceOf(b)));
+    const multiFile=declarations.some(d=>sourceOf(d)!==sf);
     const sourceDependencies=declarations.filter(d=>d!==root).map(d=>({
-      kind:ts.isFunctionDeclaration(d)?"function":isTypeDeclaration(d)?"type":"constant",...migrationDeclaration(sf,d)
+      kind:ts.isFunctionDeclaration(d)?"function":isTypeDeclaration(d)?"type":
+        ts.isImportDeclaration(d)||ts.isExportDeclaration(d)?"module-binding":"constant",
+      ...migrationDeclaration(sourceOf(d),d),...(multiFile?{file:fileOf(d)}:{})
     }));
     const closureHash=hashObject([migrationDeclaration(sf,root).declarationHash,
-      sourceDependencies.map(({kind,name,declarationHash})=>({kind,name,declarationHash}))]);
+      sourceDependencies.map(({kind,name,declarationHash,file})=>({kind,name,declarationHash,...(file?{file}:{})}))]);
+    const sourceFiles=multiFile?[...new Set(declarations.map(sourceOf))].map(s=>({
+      file:workspace.fileName(s),sourceHash:digest(s.text)})).sort((a,b)=>a.file<b.file?-1:a.file>b.file?1:0):undefined;
     // Assign canonical callable names by reachable call occurrence, not by
     // source spelling or position. Adding an unrelated source declaration
     // therefore does not change this program's native identity.
@@ -582,19 +728,69 @@ function context(sf){
       ...(p.type==="record"?{records:entry.recordPaths.filter(q=>q.sourceIndex===i).map(q=>q.path)}:{})
     })):undefined;
     return {program,parameters,...(structured?{inputParameters}:{}),
-      resultType:entry.resultType,declarations,sourceDependencies,closureHash};
+      resultType:entry.resultType,declarations,sourceDependencies,closureHash,...(sourceFiles?{sourceFiles}:{})};
   }
-  const result={index,lower};contexts.set(sf,result);return result;
+  const result={index,lower,lowerFunction,lowerConstant,stableModuleBinding,
+    resolveRuntime:node=>resolvedSymbol(node)?.declarations?.[0]};contexts.set(sf,result);return result;
 }
 export function lowerTypeScriptClosure(sf,fn){return context(sf).lower(fn);}
 export function renderTypeScriptClosure(sf,root,declarations){
   const printer=ts.createPrinter();
-  const source=declarations.filter(d=>!isTypeDeclaration(d)).map(d=>{
-    const standalone=ts.isFunctionDeclaration(d)?
-      ts.factory.updateFunctionDeclaration(d,undefined,d.asteriskToken,d.name,d.typeParameters,d.parameters,d.type,d.body):
-      ts.factory.createVariableStatement(undefined,ts.factory.createVariableDeclarationList([d],ts.NodeFlags.Const));
-    return printer.printNode(ts.EmitHint.Unspecified,standalone,sf);
+  const runtime=declarations.filter(d=>ts.isFunctionDeclaration(d)||ts.isVariableDeclaration(d));
+  const multiFile=runtime.some(d=>d.getSourceFile()!==sf);
+  const workspace=workspaces.get(sf);
+  const standalone=d=>ts.isFunctionDeclaration(d)?
+    ts.factory.updateFunctionDeclaration(d,undefined,d.asteriskToken,d.name,d.typeParameters,d.parameters,d.type,d.body):
+    ts.factory.createVariableStatement(undefined,ts.factory.createVariableDeclarationList([d],ts.NodeFlags.Const));
+  if(!multiFile)return {source:runtime.map(d=>printer.printNode(ts.EmitHint.Unspecified,standalone(d),d.getSourceFile())).join("\n"),
+    entry:root.name.getText(sf)};
+  // Alpha-rename only selected module-level declarations, using the
+  // compiler's lexical symbol identity. Locals and property keys remain
+  // unchanged. No module loader or original module initializer executes.
+  const identifiers=new Set();
+  for(const file of new Set(runtime.map(d=>d.getSourceFile()))){
+    const pending=[file];
+    while(pending.length){
+      const n=pending.pop();
+      if(ts.isIdentifier(n))identifiers.add(n.text);
+      ts.forEachChild(n,c=>{pending.push(c);});
+    }
+  }
+  const names=new Map();
+  let serial=0;
+  for(const d of runtime){
+    let name;
+    do{name="__gs_migration_binding_"+serial++;}while(identifiers.has(name));
+    names.set(d,name);
+  }
+  // Function declarations hoist. Constants are independently ordered by
+  // their actual initializer dependencies; within one file the frontend
+  // already checked temporal dead zones.
+  const ordered=[],seen=new Set(),pending=new Set();
+  function visit(d){
+    if(seen.has(d))return;
+    if(pending.has(d))throw new Error("Cyclic extracted module constants");
+    pending.add(d);
+    for(const dep of workspace.constants.get(d)?.dependencies??[])
+      if(names.has(dep)&&ts.isVariableDeclaration(dep))visit(dep);
+    pending.delete(d);seen.add(d);ordered.push(d);
+  }
+  for(const d of runtime)if(ts.isVariableDeclaration(d))visit(d);
+  ordered.push(...runtime.filter(ts.isFunctionDeclaration));
+  const source=ordered.map(d=>{
+    const owner=d.getSourceFile(),resolve=context(owner).resolveRuntime;
+    const transformed=ts.transform(standalone(d),[ctx=>node=>{
+      const walk=n=>{
+        if(ts.isIdentifier(n)){
+          const target=resolve(n);
+          if(names.has(target))return ts.factory.createIdentifier(names.get(target));
+        }
+        return ts.visitEachChild(n,walk,ctx);
+      };
+      return ts.visitNode(node,walk);
+    }]);
+    try{return printer.printNode(ts.EmitHint.Unspecified,transformed.transformed[0],owner);}
+    finally{transformed.dispose();}
   }).join("\n");
-  // Return the original root name; never rename only one side of a call.
-  return {source,entry:root.name.getText(sf)};
+  return {source,entry:names.get(root)};
 }
