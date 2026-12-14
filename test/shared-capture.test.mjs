@@ -6,7 +6,10 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {engine} from "../src/graph.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
-import {openSharedCapture} from "../src/shared-capture.mjs";
+import {openSharedCapture,openSharedCapturePool} from "../src/shared-capture.mjs";
+import {createNativeResourcePool} from "../src/native-resources.mjs";
+import {spawn} from "node:child_process";
+import {once} from "node:events";
 import {captureKey} from "../src/capture-receipt.mjs";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
@@ -171,4 +174,170 @@ test("shared capture endpoint is scoped to the configured private directory", {s
   const {dir,m,db}=fixture(t),publicDir=path.join(dir,"public");
   mkdirSync(publicDir,{mode:0o755});
   await assert.rejects(openSharedCapture({manifest:m,snapshotStore:db,socket:path.join(publicDir,"capture.sock")}),/owner-private/);
+});
+
+test("shared directory views reuse exact immutable routing while returning detached results",t=>{
+  const {m,db}=fixture(t),store=openSnapshotStore(db,{cacheBytes:0,sharedViews:true});
+  try{
+    const captured=capture(store,m).captureAccess(m),first=captured.access;
+    const before=store.stats(),second=store.open(first.snapshotHash);
+    assert.equal(store.stats().viewBuilds,before.viewBuilds);
+    assert.equal(store.stats().viewHits,before.viewHits+1);
+    assert.equal(store.stats().objectsRead,before.objectsRead);
+    assert.strictEqual(first.fragment("view.ts"),second.fragment("view.ts"));
+    second.summary.nodes=0;second.relations.length=0;
+    assert.ok(first.summary.nodes>0);
+    assert.ok(first.relations.length>0);
+    const nodes=second.select("nodes","file","view.ts");nodes[0].name="mutated";
+    assert.notEqual(first.select("nodes","file","view.ts")[0].name,"mutated");
+    const graph=first.materialize();
+    assert.equal(graph.snapshotHash,first.snapshotHash);
+    assert.strictEqual(second.materialize(),graph);
+    assert.equal(store.stats().materializationBuilds,1);
+    assert.equal(store.stats().materializationHits,1);
+    assert.ok(Object.isFrozen(graph.nodes[0]));
+    const checked=store.stats().objectsRead;
+    assert.equal(store.verify(first.snapshotHash).status,"verified");
+    assert.ok(store.stats().objectsRead>checked);
+    assert.equal(store.stats().materializationHits,1);
+  }finally{store.close();}
+});
+
+test("multi-project owner shares immutable storage, evicts compiler state and preserves pinned agent roots",{skip:process.platform==="win32"},async t=>{
+  const a=fixture(t),b=fixture(t),resources=createNativeResourcePool({maxBytes:1024**3});
+  const pool=await openSharedCapturePool({projects:[{id:"a",manifest:a.m},{id:"alias",manifest:a.m},{id:"b",manifest:b.m}],
+    socketDirectory:a.dir,snapshotStore:a.db,resources,cacheBytes:0});
+  const clients=[];
+  const open=async id=>{const p=await connect(pool.projects.find(p=>p.id===id).address);clients.push(p);return p;};
+  try{
+    const ca=await open("a"),aa=await open("alias"),cb=await open("b");
+    const first=await ca.call("gs_status"),alias=await aa.call("gs_status"),before=pool.stats();
+    assert.equal(alias.current.snapshot,first.current.snapshot);
+    assert.equal(alias.analysisRuns,0);
+    assert.equal(before.owners,2);
+    assert.equal(before.projects.find(p=>p.id==="alias").owner,"a");
+    assert.equal(before.projects.find(p=>p.id==="a").creations,1);
+    assert.ok(before.storage.viewHits>0);
+    const other=await cb.call("gs_status"),both=pool.stats();
+    // Copies of the same program use distinct compiler input domains but
+    // one content-addressed semantic root and immutable object set.
+    assert.equal(other.current.snapshot,first.current.snapshot);
+    assert.equal(both.storage.objects,before.storage.objects);
+    assert.equal(both.storage.snapshots,1);
+    assert.equal(both.storage.captureReceipts,2);
+    const ua=both.projects.find(p=>p.id==="a"),ub=both.projects.find(p=>p.id==="b");
+    assert.ok(ua.resident&&ub.resident&&ua.syntaxNodes>0);
+    assert.equal(both.resources.estimatedBytes,ua.estimatedBytes+ub.estimatedBytes);
+    const budget=Math.max(ua.estimatedBytes,ub.estimatedBytes)+1024*1024;
+    const pressure=pool.setBudget(budget);
+    assert.equal(pressure.projects.find(p=>p.id==="a").resident,false);
+    assert.equal(pressure.projects.find(p=>p.id==="b").resident,true);
+    const original=readFileSync(path.join(a.dir,"view.ts"),"utf8");
+    assert.equal((await ca.call("gs_source",{snapshot:first.current.snapshot,file:"view.ts"})).text,original);
+    writeFileSync(path.join(a.dir,"view.ts"),original+"\nexport const changed=1;");
+    const edited=await ca.call("gs_refresh",{expectedCurrent:first.current.snapshot,review:false});
+    assert.equal(edited.lastAnalysis.providerDetails[0].semanticMode,"persisted-dependency-fragments");
+    assert.equal(edited.lastAnalysis.providerDetails[0].parsedProjectFiles,3);
+    assert.equal(edited.lastAnalysis.persistentSnapshot.reusedFragments,2);
+    assert.equal(edited.current.snapshot,engine.captureManifest(a.m,{identity:"fragment"}).graph.snapshotHash);
+    assert.equal((await cb.call("gs_status")).current.snapshot,other.current.snapshot);
+    assert.equal((await aa.call("gs_status")).current.snapshot,first.current.snapshot);
+    assert.equal(pool.stats().projects.find(p=>p.id==="b").resident,false);
+    const replay=await cb.call("gs_refresh",{expectedCurrent:other.current.snapshot,review:false});
+    assert.equal(replay.lastAnalysis.persistentCapture.hit,true);
+    assert.equal(pool.stats().projects.find(p=>p.id==="b").resident,false);
+    // A native resource can compete for the same allowance. Neither
+    // eviction nor zero residency destroys the graph or review baseline.
+    let nativeBytes=budget;
+    const native=resources.register("test-native-cache",target=>{nativeBytes=target;return target;},{priority:2});
+    try{
+      native.update(nativeBytes);
+      assert.equal(pool.stats().projects.find(p=>p.id==="a").resident,false);
+      assert.equal(pool.stats().resources.estimatedBytes,budget);
+      pool.setBudget(0);
+      const report=await ca.call("gs_capture_resources");
+      assert.equal(report.resources.estimatedBytes,0);
+      assert.equal(report.storage.snapshots,2);
+      const review=await ca.call("gs_review",{expectedCurrent:edited.current.snapshot,expectedBaseline:first.baseline.snapshot});
+      assert.ok(review.counts.addedNodes>0);
+      assert.equal((await cb.call("gs_source",{snapshot:other.current.snapshot,file:"view.ts"})).text,original);
+    }finally{native.close();}
+  }finally{
+    await Promise.allSettled(clients.map(p=>p.client.close()));await pool.close();
+  }
+  for(const p of pool.projects)assert.equal(existsSync(p.address),false);
+  assert.equal(resources.stats().estimatedBytes,0);
+  assert.equal(resources.stats().clients,0);
+});
+
+test("partial multi-project listener startup rolls back only its own endpoints",{skip:process.platform==="win32"},async t=>{
+  const {dir,m,db}=fixture(t),socket=path.join(dir,"occupied.sock");
+  const other=await openSharedCapture({manifest:m,snapshotStore:db,socket});
+  try{
+    await assert.rejects(openSharedCapturePool({projects:[{id:"new",manifest:m},{id:"occupied",manifest:m}],
+      socketDirectory:dir,snapshotStore:db}),/EADDRINUSE/);
+    assert.equal(existsSync(path.join(dir,"new.sock")),false);
+    assert.equal(existsSync(socket),true);
+    const peer=await connect(socket);
+    try{assert.ok((await peer.call("gs_status")).current.snapshot);}finally{await peer.client.close();}
+  }finally{await other.close();}
+});
+
+test("configured pool CLI serves standard MCP clients and closes all endpoints on SIGTERM",{skip:process.platform==="win32"},async t=>{
+  const {dir,m,db}=fixture(t),config=path.join(dir,"pool.json");
+  writeFileSync(config,JSON.stringify({schema:"gs-code/capture-pool-v1",snapshotStore:path.basename(db),
+    socketDirectory:".",maxBytes:0,projects:[{id:"wallet",manifest:path.basename(m)}]}));
+  const child=spawn(process.execPath,[entry,"--capture-pool",config,"--evolution-store",path.join(dir,"research")],{stdio:["ignore","ignore","pipe"]});
+  const exited=once(child,"exit");
+  let peer;
+  try{
+    await new Promise((resolve,reject)=>{
+      let output="";
+      const timer=setTimeout(()=>reject(Error("Capture pool CLI startup timeout: "+output)),20000);
+      child.stderr.on("data",chunk=>{
+        output+=chunk;
+        if(output.includes("GS Code capture pool ready: ")){clearTimeout(timer);resolve();}
+      });
+      child.once("error",error=>{clearTimeout(timer);reject(error);});
+      child.once("exit",code=>{clearTimeout(timer);reject(Error("Capture pool CLI exited "+code+": "+output));});
+    });
+    peer=await connect(path.join(dir,"wallet.sock"));
+    const status=await peer.call("gs_status"),resources=await peer.call("gs_capture_resources");
+    assert.ok(status.current.snapshot);
+    assert.equal(resources.resources.maxBytes,0);
+    assert.equal(resources.projects[0].resident,false);
+  }finally{
+    if(peer)await peer.client.close();
+    if(child.exitCode===null&&child.signalCode===null)child.kill("SIGTERM");
+    const [code,signal]=await exited;
+    assert.equal(signal,null);assert.equal(code,0);
+  }
+  assert.equal(existsSync(path.join(dir,"wallet.sock")),false);
+});
+
+test("one resource domain supports fragment projects and mixed-provider Merkle workspaces",{skip:process.platform==="win32"},async t=>{
+  const a=fixture(t),b=fixture(t);
+  cpSync(fileURLToPath(new URL("../examples/http-wallet/",import.meta.url)),b.dir,{recursive:true});
+  const pool=await openSharedCapturePool({projects:[{id:"wallet",manifest:a.m},
+    {id:"workspace",manifest:b.m,identity:"merkle"}],socketDirectory:a.dir,snapshotStore:a.db,maxBytes:0});
+  const clients=[];
+  try{
+    for(const p of pool.projects)clients.push(await connect(p.address));
+    const [ca,cb]=clients,one=await ca.call("gs_status"),two=await cb.call("gs_status");
+    assert.equal(one.current.snapshotIdentity,"gs-code/snapshot-fragments-v1");
+    assert.equal(two.current.snapshotIdentity,"gs-code/snapshot-merkle-v1");
+    assert.equal(two.current.producer.id,"workspace");
+    assert.equal(two.current.components.length,2);
+    assert.equal(pool.stats().residentOwners,0);
+    assert.equal(pool.stats().storage.cachedBytes,0);
+    assert.equal(pool.stats().resources.estimatedBytes,0);
+    const ledger=path.join(b.dir,"backend/ledger.py"),old=readFileSync(ledger,"utf8");
+    writeFileSync(ledger,old.replace("100 - 30","100 + 30"));
+    const edited=await cb.call("gs_refresh",{expectedCurrent:two.current.snapshot,review:false});
+    assert.notEqual(edited.current.snapshot,two.current.snapshot);
+    assert.equal(edited.current.snapshot,engine.captureManifest(b.m,{identity:"merkle"}).graph.snapshotHash);
+    assert.equal((await ca.call("gs_status")).current.snapshot,one.current.snapshot);
+    assert.equal(pool.stats().storage.snapshots,3);
+    assert.equal(pool.stats().resources.estimatedBytes,0);
+  }finally{await Promise.allSettled(clients.map(p=>p.client.close()));await pool.close();}
 });

@@ -11,6 +11,7 @@ import {fragmentIdentity,fragmentDirectorySchema,fragmentCollections,fragmentRoo
   fragmentRecordKey,mergeFragmentRuns,partitionFragmentGraph,fragmentBindings,lexicalPort} from "./fragment-snapshot.mjs";
 import {assertFlow} from "./flow-model.mjs";
 import {assertInterfaces} from "./interfaces.mjs";
+import {nativeResourceClient} from "./native-resources.mjs";
 
 const schema="gs-code/snapshot-block-directory-v1",hashRE=/^[a-f0-9]{64}$/;
 const encode=value=>Buffer.from([...jsonChunks(value)].join(""),"utf8");
@@ -52,7 +53,7 @@ function routing(collection,records){
   for(const [field,values] of keys)for(const key of values)bits(buffer,pair(field,key),true);
   return buffer.toString("base64");
 }
-export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
+export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=false,resources=false}={}){
   if(!Number.isSafeInteger(cacheBytes)||cacheBytes<0)fail("invalid cache budget");
   // Source snapshots may contain private application data. Preserve an
   // existing file's permissions; a new local database is owner-private.
@@ -111,12 +112,32 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
   }
 
   const cache=new Map();let cachedBytes=0;
-  const counters={objectsRead:0,rawBytesRead:0,storedBytesRead:0,cacheHits:0};
+  function reclaimDecoded(target){
+    while(cachedBytes>target&&cache.size){
+      const key=cache.keys().next().value;
+      cachedBytes-=cache.get(key).bytes;cache.delete(key);
+    }
+    return cachedBytes;
+  }
+  // Account the reconstructible decoded cache in the same resource
+  // pool as compiler owners when a pool is supplied. Raw byte size is
+  // the existing cache weight, not a measurement of JS object heap.
+  const decodeResource=nativeResourceClient(resources,"snapshot-decode",reclaimDecoded);
+  const counters={objectsRead:0,rawBytesRead:0,storedBytesRead:0,cacheHits:0,viewBuilds:0,viewHits:0,
+    materializationBuilds:0,materializationHits:0};
+  // Views own decoded immutable directory and routing structures. The
+  // weak registry never extends a pinned root's lifetime. Each caller
+  // still receives detached mutable summary/relations and record results.
+  const views=new Map(),materializedViews=new WeakMap();
+  const viewRegistry=new FinalizationRegistry(({snapshot,entry})=>{
+    if(views.get(snapshot)===entry)views.delete(snapshot);
+  });
   function load(hash){
     assertOpen();
     if(!hashRE.test(hash))fail("invalid object identity");
     if(cache.has(hash)){
       const entry=cache.get(hash);cache.delete(hash);cache.set(hash,entry);counters.cacheHits++;
+      decodeResource.run(()=>decodeResource.update(cachedBytes));
       return entry.value;
     }
     const row=object.get(hash);
@@ -128,10 +149,9 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     const value=JSON.parse(raw.toString("utf8"));
     counters.objectsRead++;counters.rawBytesRead+=raw.length;counters.storedBytesRead+=row.data.length;
     if(raw.length<=cacheBytes){
-      while(cachedBytes+raw.length>cacheBytes&&cache.size){
-        const k=cache.keys().next().value;cachedBytes-=cache.get(k).bytes;cache.delete(k);
-      }
+      reclaimDecoded(cacheBytes-raw.length);
       cache.set(hash,{value,bytes:raw.length});cachedBytes+=raw.length;
+      decodeResource.run(()=>decodeResource.update(cachedBytes));
     }
     return value;
   }
@@ -393,12 +413,39 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
       hasSource:file=>refs.has(file),sourceHash:file=>refs.get(file)?.sourceHash,source,
       sources:()=>new Map([...refs.keys()].map(file=>[file,source(file)])),materialize});
   }
-  function open(snapshot){
+  function open(snapshot){return openView(snapshot,false);}
+  function openView(snapshot,fresh){
     assertOpen();
     if(typeof snapshot!=="string"||!hashRE.test(snapshot))fail("invalid snapshot identity");
     const row=root.get(snapshot);
     if(!row)fail("unknown snapshot "+snapshot);
-    const directory=load(row.directory);
+    if(sharedViews&&!fresh){
+      const prior=views.get(snapshot),core=prior?.directory===row.directory?prior.ref.deref():undefined;
+      if(core){counters.viewHits++;return detachedView(core);}
+    }
+    const core=buildView(snapshot,row.directory);
+    counters.viewBuilds++;
+    if(!sharedViews||fresh)return core;
+    const entry={directory:row.directory,ref:new WeakRef(core)};
+    views.set(snapshot,entry);viewRegistry.register(core,{snapshot,entry});
+    return detachedView(core);
+  }
+  function detachedView(core){
+    // Keep the shared core alive for precisely the lifetime of a facade.
+    return Object.freeze({...core,summary:structuredClone(core.summary),relations:core.relations.slice(),
+      materialize(options){
+        assertOpen();
+        // An explicitly supplied arena retains its own admission contract.
+        if(options!==undefined)return core.materialize(options);
+        const prior=materializedViews.get(core)?.deref();
+        if(prior){counters.materializationHits++;return prior;}
+        const graph=core.materialize();
+        materializedViews.set(core,new WeakRef(graph));counters.materializationBuilds++;
+        return graph;
+      }});
+  }
+  function buildView(snapshot,directoryHash){
+    const directory=load(directoryHash);
     if(directory?.schema===fragmentDirectorySchema)return openFragmentDirectory(directory,snapshot);
     if(directory?.schema!==schema||directory.snapshotHash!==snapshot||directory.summary?.snapshot!==snapshot||
       !directory.collections||!Array.isArray(directory.sources)||!Array.isArray(directory.relations))
@@ -471,7 +518,9 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
   }
   return Object.freeze({save,saveFragments,open,readCapture,rememberCapture,
     verify(snapshot){
-      const view=open(snapshot);
+      // Verification does not substitute a previously materialized graph
+      // for the ordinary block-reading and identity verification path.
+      const view=openView(snapshot,true);
       const graph=view.materialize(),sources=view.sources();
       const expected=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
       if(sources.size!==expected.size||[...sources].some(([file,text])=>expected.get(file)!==digest(text)))
@@ -485,7 +534,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     list(){assertOpen();return db.prepare("SELECT snapshot,directory FROM gs_snapshot_roots ORDER BY snapshot").all();},
     stats(){assertOpen();return {...db.prepare("SELECT count(*) AS objects,coalesce(sum(raw_bytes),0) AS rawBytes,coalesce(sum(length(data)),0) AS storedBytes FROM gs_snapshot_objects").get(),
       snapshots:db.prepare("SELECT count(*) AS count FROM gs_snapshot_roots").get().count,
-      captureReceipts:db.prepare("SELECT count(*) AS count FROM gs_snapshot_capture_cache").get().count,...counters,cachedBytes};},
-    close(){if(!closed){closed=true;cache.clear();db.close();}}
+      captureReceipts:db.prepare("SELECT count(*) AS count FROM gs_snapshot_capture_cache").get().count,...counters,cachedBytes,liveViews:[...views.values()].filter(e=>e.ref.deref()).length};},
+    close(){if(!closed){closed=true;decodeResource.close();cache.clear();views.clear();db.close();}}
   });
 }

@@ -204,7 +204,27 @@ export function createEngine(providers) {
         persistentCapture:{hit:false,reason:prior?"observed-input-changed":unreadable?"receipt-unreadable":record?"implementation-or-receipt-changed":"not-cached",
           ...(receipt?{receipt}:{}),replayable:!!receipt}}};
     }
-    return Object.freeze({captureManifest:filename=>captureManifest(filename),...(snapshotStore?{captureAccess}:{})});
+    // Only reconstructible state is charged to the shared owner. Pinned
+    // snapshot views and the durable store have independent lifetimes.
+    function residency(){
+      const usage={compilerInputs:0,syntaxNodes:0,sourceUtf16Bytes:0,lexicalDeclarations:0,
+        semanticRecords:0,estimatedBytes:0};
+      const add=state=>{
+        for(const key of Object.keys(usage))usage[key]+=state?.residency?.[key]??0;
+      };
+      if(fragmentResident)add(fragmentResident.state);
+      for(const {state,captured,observations} of previous.values()){
+        add(state);
+        const graph=captured.graph,records=graph.nodes.length+graph.edges.length+graph.effects.length+
+          graph.boundaries.length+(graph.flow?.ports.length??0)+(graph.flow?.edges.length??0)+
+          (graph.flow?.boundaries.length??0)+(graph.interfaces?.facts.length??0);
+        usage.semanticRecords+=records;
+        usage.estimatedBytes+=records*320+(observations?.length??0)*256;
+        if(!state?.residency)for(const source of captured.sources.values())usage.estimatedBytes+=source.length*2;
+      }
+      return usage;
+    }
+    return Object.freeze({captureManifest:filename=>captureManifest(filename),residency,...(snapshotStore?{captureAccess}:{})});
   }
   const api=Object.freeze({
     listProviders:()=>[...registry.values()].map(p=>structuredClone(p.descriptor)).sort((a,b)=>a.id<b.id?-1:1),

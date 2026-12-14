@@ -48,7 +48,15 @@ export function installSyntaxCache(host,parsed,incremental) {
       if(!sourceFiles.has(entry.file)){next.delete(key);continue;}
       if(project.has(entry.file))counts[entry.hit?"reusedProjectFiles":"parsedProjectFiles"]++;
     }
-    if(!failedRead)incremental.save({settings,files:next,paths:new Set(next.keys()),semantic},counts);
+    if(!failedRead){
+      // These are observable workload quantities, not a measurement of V8
+      // retained heap. The shared resource owner uses a documented estimate.
+      const syntaxNodes=program.getNodeCount(),sourceUtf16Bytes=[...next.values()].reduce((n,e)=>n+e.file.text.length*2,0);
+      const lexicalDeclarations=[...(semantic?.fragments?.values()??[])].reduce((n,f)=>n+f.declarations.length,0);
+      const residency={compilerInputs:next.size,syntaxNodes,sourceUtf16Bytes,lexicalDeclarations,
+        estimatedBytes:sourceUtf16Bytes+syntaxNodes*192+lexicalDeclarations*256+next.size*4096};
+      incremental.save({settings,files:next,paths:new Set(next.keys()),semantic,residency},counts);
+    }
   };
   save.previous=reusable?previous?.semantic:undefined;
   save.versionOf=sf=>{
