@@ -3,7 +3,8 @@
 // half-open intervals; the allocator never materializes the region.
 import {hashObject} from "./snapshot.mjs";
 import {nativeFunctions as storage} from "./generated/native-storage.mjs";
-import {executeBuffer as rotateBuffer,wasmHex,parameterLimits as rotationLimits} from "./generated/native-storage-rotate.mjs";
+import {executeBuffer as rotateBuffer} from "./generated/native-storage-rotate.mjs";
+import {variants as treeVariants,reservedRecords} from "./generated/native-storage-tree.mjs";
 const fail=reason=>{throw new Error("GS storage: "+reason);};
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const positive=n=>natural(n)&&n>0;
@@ -27,7 +28,7 @@ const choices=Uint8Array.from({length:8},(_,i)=>Number(storage.storage_choice(fa
 const summaries=Uint8Array.from({length:8},(_,i)=>Number(storage.storage_summary_slot(facts(i,2),facts(i,1),facts(i,0))));
 const rotations=Array.from({length:5},(_,i)=>Uint8Array.from({length:3},(_,j)=>Number(storage.storage_rotation(BigInt(i-2),BigInt(j-1)))));
 const compareSign=(a,b)=>a<b?0:a>b?2:1;
-let rotationModule;
+const treeModules=new Map();
 
 // Packed records have stable numerical handles while live. Index zero
 // is the null record. Recycled slots form an intrusive free list in the
@@ -38,8 +39,8 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
   const Coordinate=width===4?Uint32Array:Float64Array,recordBytes=3*width+9;
   const order=orderTable[bySize?1:0];
   let flat=[],root=0,starts=null,ends=null;
-  let offsets,lengths,maximums,links,heights,buffer,wasmRotate,linkBase,recordCapacity=0;
-  let next=1,recycled=0,count=0;
+  let offsets,lengths,maximums,links,heights,buffer,wasmTree,recordCapacity=0;
+  let next=reservedRecords,recycled=0,count=0;
   function compare(a,b){return order[compareSign(a.length,b.length)][compareSign(a.offset,b.offset)];}
   const compareNodes=bySize?(a,b)=>order[compareSign(lengths[a],lengths[b])][1]||
     order[1][compareSign(offsets[a],offsets[b])]:
@@ -47,20 +48,25 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
   function resize(size,preserve=false){
     const [o,l,m,k,h,total]=storage.storage_record_layout(BigInt(size),BigInt(width)).map(Number);
     const old=preserve?[offsets,lengths,maximums,links,heights]:null;
-    // The native physical projection is admitted for the declared board
-    // region. Larger host buffers retain the same affine word operations
-    // via the portable projection rather than imposing that target limit.
-    const memory=size<=rotationLimits[0]?new WebAssembly.Memory({initial:Math.ceil(total/65536)}):null;
+    // The record kernel is relocatable within its own linear memory.
+    // Host buffers beyond the wasm32 address domain retain the same
+    // ordered-index semantics through the portable path.
+    let memory=null;
+    if(total<=4294967296){
+      try{memory=new WebAssembly.Memory({initial:Math.ceil(total/65536)});}
+      catch(error){if(!(error instanceof RangeError))throw error;}
+    }
     buffer=memory?memory.buffer:new ArrayBuffer(total);
     offsets=new Coordinate(buffer,o,size);lengths=new Coordinate(buffer,l,size);
     maximums=new Coordinate(buffer,m,size);links=new Uint32Array(buffer,k,2*size);
     heights=new Uint8Array(buffer,h,size);
-    recordCapacity=size;linkBase=k;
+    recordCapacity=size;
     if(old)[offsets,lengths,maximums,links,heights].forEach((view,i)=>view.set(old[i]));
     if(memory){
-      rotationModule??=new WebAssembly.Module(Buffer.from(wasmHex,"hex"));
-      wasmRotate=new WebAssembly.Instance(rotationModule,{env:{memory}}).exports.run;
-    }else wasmRotate=undefined;
+      let module=treeModules.get(width);
+      if(!module){module=new WebAssembly.Module(Buffer.from(treeVariants[width].hex,"hex"));treeModules.set(width,module);}
+      wasmTree=new WebAssembly.Instance(module,{env:{memory}}).exports;
+    }else wasmTree=undefined;
   }
   function newNode(offset,length){
     let id;
@@ -79,8 +85,7 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
   function balance(n){return heights[links[2*n]]-heights[links[2*n+1]];}
   function rotate(n,side){
     const pivot=links[2*n+side];
-    if(wasmRotate)wasmRotate(n,pivot,side,linkBase);
-    else rotateBuffer(links,n,pivot,side);
+    rotateBuffer(links,n,pivot,side);
     refresh(n);return refresh(pivot);
   }
   function repair(n){
@@ -121,16 +126,22 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
     }
     return repair(n);
   }
+  function updateTree(operation,id){
+    if(!wasmTree)return operation==="avl_insert"?insert(root,id):remove(root,id);
+    wasmTree[operation](recordCapacity,BigInt(root),BigInt(id),bySize?1:0,BigInt(heights[root]+1));
+    // The source-owned result slot is record 1, right-link field.
+    return links[3];
+  }
   function insertTree(offset,length){
     const id=newNode(offset,length);
-    root=insert(root,id);starts.set(offset,id);ends.set(offset+length,id);
+    root=updateTree("avl_insert",id);starts.set(offset,id);ends.set(offset+length,id);
   }
   function slotAt(id){return id?{offset:offsets[id],length:lengths[id]}:undefined;}
   function collect(){return Array.from(starts.values(),slotAt);}
   function rebuild(slots){
     if(bySize)slots.sort(compare);else slots.sort((a,b)=>a.offset-b.offset);
-    starts=new Map();ends=new Map();next=1;recycled=0;count=0;
-    resize(2**Math.ceil(Math.log2(slots.length+1)));
+    starts=new Map();ends=new Map();next=reservedRecords;recycled=0;count=0;
+    resize(2**Math.ceil(Math.log2(slots.length+reservedRecords)));
     function build(lo,hi){
       if(lo===hi)return 0;
       const mid=lo+Math.floor((hi-lo)/2),slot=slots[mid],id=newNode(slot.offset,slot.length);
@@ -142,8 +153,8 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
   }
   function demote(){
     flat=collect().sort((a,b)=>a.offset-b.offset);
-    root=0;starts=null;ends=null;offsets=lengths=maximums=links=heights=buffer=wasmRotate=undefined;
-    recordCapacity=0;next=1;recycled=0;count=0;
+    root=0;starts=null;ends=null;offsets=lengths=maximums=links=heights=buffer=wasmTree=undefined;
+    recordCapacity=0;next=reservedRecords;recycled=0;count=0;
   }
   function lowerOffset(offset){
     let lo=0,hi=flat.length;
@@ -158,10 +169,21 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
   }
   function dropId(id){
     const offset=offsets[id],length=lengths[id];
-    root=remove(root,id);starts.delete(offset);ends.delete(offset+length);
+    root=updateTree("avl_remove",id);starts.delete(offset);ends.delete(offset+length);
     links[2*id]=recycled;recycled=id;count--;
     if(count<=demoteAt)demote();
     else if(count*4<recordCapacity)rebuild(collect());
+  }
+  // Resize keeps the address-ordered key in its existing rank. Rekey
+  // changes the size-ordered rank, but retains the same physical handle.
+  function replaceExtent(id,offset,length){
+    const oldOffset=offsets[id],oldEnd=oldOffset+lengths[id],end=offset+length;
+    const args=[recordCapacity,BigInt(root),BigInt(id),BigInt(offset),BigInt(length)];
+    if(bySize)wasmTree.avl_rekey(...args,1,BigInt(heights[root]+1));
+    else wasmTree.avl_resize(...args,BigInt(heights[root]+1));
+    root=links[3];
+    if(oldOffset!==offset){starts.delete(oldOffset);starts.set(offset,id);}
+    if(oldEnd!==end){ends.delete(oldEnd);ends.set(end,id);}
   }
   function dropAt(offset,length){
     if(flat){
@@ -187,6 +209,14 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
       const slot=flat[best],offset=slot.offset;
       slot.offset+=length;slot.length-=length;
       if(!slot.length)flat.splice(best,1);
+      return offset;
+    }
+    if(maximums[root]<length)return;
+    if(wasmTree){
+      const n=Number(wasmTree.avl_find(recordCapacity,BigInt(root),BigInt(length),BigInt(heights[root]+1)));
+      if(n<reservedRecords||n>=next||lengths[n]<length)fail("invalid generated free extent selection");
+      const offset=offsets[n],remaining=lengths[n]-length;
+      if(remaining)replaceExtent(n,offset+length,remaining);else dropId(n);
       return offset;
     }
     for(let n=root;n;){
@@ -222,6 +252,17 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
     // Snapshot both extents because dropping one can compact or demote.
     const before=ends.get(offset),after=starts.get(end),
       beforeOffset=offsets[before],beforeLength=lengths[before],afterLength=lengths[after];
+    if(wasmTree&&(before||after)){
+      if(before&&after){
+        // A drop can rebuild or demote. Resolve the surviving key again.
+        dropId(after);
+        const combined=beforeLength+length+afterLength;
+        if(!flat&&wasmTree)replaceExtent(starts.get(beforeOffset),beforeOffset,combined);
+        else{dropAt(beforeOffset,beforeLength);add(beforeOffset,combined);}
+      }else if(before)replaceExtent(before,beforeOffset,beforeLength+length);
+      else replaceExtent(after,offset,length+afterLength);
+      return;
+    }
     if(before){dropId(before);offset=beforeOffset;length+=beforeLength;}
     if(after){dropAt(end,afterLength);length+=afterLength;}
     add(offset,length);
@@ -230,7 +271,8 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
     return flat?{representation:"vector",freeExtents:flat.length,packedPayloadBytes:0,reservedBytes:0}:
       {representation:"packed-avl",freeExtents:count,coordinateBytes:width,recordBytes,recordCapacity,
         liveRecordBytes:count*recordBytes,packedPayloadBytes:recordCapacity*recordBytes,
-        reservedBytes:buffer.byteLength,rotationBackend:wasmRotate?"wasm":"typed-buffer"};
+        reservedBytes:buffer.byteLength,rotationBackend:wasmTree?"wasm":"typed-buffer",
+        treeBackend:wasmTree?"gs-record-wasm":"typed-buffer",scratchRecords:reservedRecords};
   }
   return {drop,take,endingAt,release,metadata};
 }

@@ -260,6 +260,8 @@ test("packed numeric records grow, recycle, compact and release their physical r
   for(let i=0;i<holes.length;i++)arena.release(holes[i],16);
   const full=arena.metadata;
   assert.equal(full.representation,"packed-avl");assert.equal(full.rotationBackend,"wasm");
+
+  assert.equal(full.treeBackend,"gs-record-wasm");assert.ok(full.scratchRecords>=66);
   assert.equal(full.freeExtents,5000);assert.equal(full.coordinateBytes,4);assert.equal(full.recordBytes,21);
   assert.equal(full.packedPayloadBytes,full.recordCapacity*21);
   assert.ok(full.reservedBytes>=full.packedPayloadBytes&&full.reservedBytes-full.packedPayloadBytes<65536);
