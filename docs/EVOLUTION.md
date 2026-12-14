@@ -345,13 +345,34 @@ after the repeat count:
 ```sh
 node scripts/benchmark-evolution-reuse.mjs 60 exact 3 200
 node scripts/benchmark-evolution-reuse.mjs 60 generalized 3 200
-node scripts/benchmark-evolution-reuse.mjs 20 composed 6 200
+node scripts/benchmark-evolution-reuse.mjs 60 composed 6 200
+node scripts/benchmark-evolution-reuse.mjs 20 composed 12 200
 ```
 
 Both phases use the same task, native verifier and search budgets without a
 persistent proof cache. The benchmark reports successful searches and
 latency separately from exhausted searches; it claims a speedup only when
 both phases solve every repetition.
+
+Observed run on Node 22.23.5, source commit `facc81f`, 14 December 2026:
+
+| Mode / roles | Repetitions per phase | Fresh search median | Research reuse median | Topology steps (fresh / reuse) | Solved (fresh / reuse) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| exact / 3 | 60 | 2.466 ms | 1.837 ms | 9 / 0 | 60 / 60 |
+| generalized / 3 | 60 | 2.490 ms | 2.939 ms | 11 / 0 | 60 / 60 |
+| composed / 6 | 60 | 6.946 ms | 5.022 ms | 103 / 0 | 60 / 60 |
+| composed / 12 | 20 | 3.959 ms (exhausted) | 10.941 ms (solved) | 200 / 0 | 0 / 20 |
+
+Each composed workload used three independently verified single-role
+experiments. The twelve-role task had no prior whole-task experiment.
+Generalization's lookup and instantiation cost exceeded the small fresh
+search in this run, even though it eliminated topology work. The six-role
+case improved median time by about 28%; the twelve-role case established
+a solution within a budget where ordinary search exhausted. The latter
+is a success-rate comparison, not a latency speedup. These results are
+workload-specific, not claims about all program synthesis. A next research
+direction is to reuse normalized bindings and compositional transformations
+across more varied goals, while retaining full local verification.
 
 ### The community agenda
 
