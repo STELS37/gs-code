@@ -15,7 +15,8 @@ const operation=z.discriminatedUnion("kind",[
 ]);
 const goal=z.union([z.string().min(1).describe("function = GS expression over parameters and optional before.result; function => expression also applies to transitive direct result forwarders with call-free arguments"),
   z.strictObject({function:name,domain:z.enum(["baseline","inputs"]).optional(),
-    when:obj.optional(),ensures:z.array(obj).min(1)})]);
+    when:obj.optional(),ensures:z.array(obj).min(1)}),
+  z.strictObject({function:name,domain:z.enum(["baseline","inputs"]).optional(),graph:obj})]);
 const brief=z.boolean().optional().describe("Summarize proven task results. Keep full diagnostics on failure.");
 const pagination={offset:z.number().int().min(0).optional(),limit:z.number().int().min(0).optional()};
 export function createNativeMcpServer(session){

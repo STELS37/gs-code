@@ -12,6 +12,7 @@ import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule} from "../src/native-codegen.mjs";
 import {applyNativeEdits,nativeNode} from "../src/native-edit-session.mjs";
 import {compileNativeTask} from "../src/native-proof.mjs";
+import {nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
 
 const expected=compileNative(readFileSync(new URL("../examples/native-posting.gs",import.meta.url),"utf8"));
 const target={function:"can_post",section:"body",path:[]};
@@ -45,6 +46,7 @@ async function measure(mode,scenario){
     const brief=scenario!==undefined||mode==="shortGoalBrief";
     const goals=scenario?scenario.goals[mode]:[mode.startsWith("shortGoal")?compact:structured];
     const task={expectedRevision:0,goals,...(brief?{brief:true}:{limit:0})};
+    const started=performance.now();
     let preview;
     if(mode==="manual"){
       const node=await call("gs_native_inspect",{expectedRevision:0,target});
@@ -69,7 +71,8 @@ async function measure(mode,scenario){
     assert.equal(accepted.semanticHash,(scenario?.expected??expected).semanticHash);
     assert.equal(accepted.taskGoals.status,"proven");
     const size=key=>log.reduce((sum,m)=>sum+Buffer.byteLength(m[key]),0);
-    results[mode]={calls:log.length,requestBytes:size("request"),responseBytes:size("response")};
+    results[mode]={calls:log.length,requestBytes:size("request"),responseBytes:size("response"),
+      elapsedMs:Math.round((performance.now()-started)*1000)/1000};
   }finally{await client.close();}
 }
 async function runtime(program){
@@ -120,7 +123,32 @@ async function runtime(program){
 }
 try{
   const forward=process.argv.find(arg=>arg.startsWith("--forward="));
-  if(forward!==undefined){
+  const projection=process.argv.find(arg=>arg.startsWith("--projection-depth="));
+  if(projection!==undefined){
+    const depth=Number(projection.slice("--projection-depth=".length));
+    if(!Number.isSafeInteger(depth)||depth<1)throw new Error("Expected a positive projection depth");
+    const declarations=["fn fee(x:int) -> int ensures result>=x = x+1;"];
+    for(let i=0;i<depth;i++)
+      declarations.push("fn p"+i+"(x:int) -> int ensures true = "+(i?"p"+(i-1):"fee")+"(x+x);");
+    declarations.push("fn independent(x:int) -> int ensures result>=x = x+1;");
+    const source=declarations.join("\n"),old=compileNative(source);
+    const candidate=compileNative(source.replace("x+1;","x+2;"));
+    const started=performance.now(),task=compileNativeTask(old,["fee=>x+2"]);
+    const compileMs=performance.now()-started;
+    const goals={explicit:task.goals,forward:["fee=>x+2"]};
+    assert.deepEqual(compileNativeTask(old,goals.explicit),task);
+    const last=task.goals.at(-1);
+    const graphStats=last.graph?nativeExpressionGraphStats(last.graph):undefined;
+    writeFileSync(file,JSON.stringify(old));
+    for(const mode of ["explicit","forward"])await measure(mode,{count:depth+1,expected:candidate,goals});
+    console.log(JSON.stringify({projectionDepth:depth,observations:depth+1,functions:depth+2,
+      graphGoals:task.goals.filter(g=>g.graph).length,taskBytes:Buffer.byteLength(JSON.stringify(task)),
+      compileMs,expandedLastGoalNodes:(2n**BigInt(depth+1)+4n).toString(),
+      ...(graphStats?{lastGraphNodes:graphStats.nodes,lastGraphBytes:graphStats.graphBytes}:{}),
+      goal:goals.forward[0],semanticHash:candidate.semanticHash,previewId,results,
+      scope:"One synthetic doubling chain; tool time excludes session initialization and model inference. Expanded node count is calculated, not allocated.",
+      ...(process.argv.includes("--messages")?{messages}:{})},null,2));
+  }else if(forward!==undefined){
     const count=Number(forward.slice("--forward=".length));
     if(!Number.isSafeInteger(count)||count<1)throw new Error("Expected a positive observation count");
     const names=["fee",...Array.from({length:count-1},(_,i)=>"observation"+i)];

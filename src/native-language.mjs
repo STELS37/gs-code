@@ -139,14 +139,30 @@ export function parseNativeGoal(source,functions){
 // An exact result equality supplies a target expression independent of
 // the candidate result. Repair and consistency use the same extraction.
 export function nativeExactGoalResults(e){
-  if(e.op==="and")return e.args.flatMap(nativeExactGoalResults);
-  if(e.op!=="eq")return [];
-  const [a,b]=e.args;
   const result=n=>n.op==="var"&&n.name==="after.result";
-  const independent=n=>!result(n)&&(n.args??[]).every(independent);
-  if(result(a)&&independent(b))return [b];
-  if(result(b)&&independent(a))return [a];
-  return [];
+  const independent=root=>{
+    const seen=new Set(),pending=[root];
+    while(pending.length){
+      const n=pending.pop();
+      if(seen.has(n))continue;
+      seen.add(n);
+      if(result(n))return false;
+      for(const arg of n.args??[])pending.push(arg);
+    }
+    return true;
+  };
+  const seen=new Set(),pending=[e],out=[];
+  while(pending.length){
+    const n=pending.pop();
+    if(seen.has(n))continue;
+    seen.add(n);
+    if(n.op==="and"){pending.push(n.args[1],n.args[0]);continue;}
+    if(n.op!=="eq")continue;
+    const [a,b]=n.args;
+    if(result(a)&&independent(b))out.push(b);
+    else if(result(b)&&independent(a))out.push(a);
+  }
+  return out;
 }
 export function compileNative(source){
   const {peek,take,match,need,ident,type,expr,signatures,reset,position}=nativeParser(source);
@@ -539,13 +555,13 @@ export class NativePreconditionError extends Error {
     this.callee=callee;this.argumentsMap=argumentsMap;
   }
 }
-export function evaluateNative(e,env,functions=new Map(),memo=new Map()){
+export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEvaluator){
   if(e.op==="literal")return e.type==="int"?BigInt(e.value):e.value;
   if(e.op==="var")return env.get(e.name);
   if(isNativeInvocation(e)){
     const fn=functions.get(e.callee);
     if(!fn)fail("missing callable "+e.callee);
-    const values=e.args.map(a=>evaluateNative(a,env,functions,memo));
+    const values=e.args.map(childEvaluator??(a=>evaluateNative(a,env,functions,memo)));
     const invoke=(...args)=>{
       const local=new Map(fn.parameters.map(({name},i)=>[name,args[i]]));
       if(!fn.requires.every(r=>evaluateNative(r,local,functions,memo)))
@@ -557,9 +573,10 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map()){
     if(memo.has(key))return memo.get(key);
     const result=invoke(...values);memo.set(key,result);return result;
   }
-  const a=()=>evaluateNative(e.args[0],env,functions,memo),b=()=>evaluateNative(e.args[1],env,functions,memo);
+  const a=childEvaluator?()=>childEvaluator(e.args[0]):()=>evaluateNative(e.args[0],env,functions,memo);
+  const b=childEvaluator?()=>childEvaluator(e.args[1]):()=>evaluateNative(e.args[1],env,functions,memo);
   switch(e.op){
-    case "if":return a()?b():evaluateNative(e.args[2],env,functions,memo);
+    case "if":return a()?b():childEvaluator?childEvaluator(e.args[2]):evaluateNative(e.args[2],env,functions,memo);
     case "and":return a()&&b();
     case "or":return a()||b();
     case "not":return !a();
@@ -574,7 +591,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map()){
     case "gt":return a()>b();
     case "gte":return a()>=b();
     default:
-      if(Object.hasOwn(nativePrimitives,e.op))return nativePrimitives[e.op](...e.args.map(arg=>evaluateNative(arg,env,functions,memo)));
+      if(Object.hasOwn(nativePrimitives,e.op))return nativePrimitives[e.op](...e.args.map(childEvaluator??(arg=>evaluateNative(arg,env,functions,memo))));
       fail("unknown IR operator "+e.op);
   }
 }

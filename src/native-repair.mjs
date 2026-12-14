@@ -3,6 +3,7 @@
 // while acceptance of a proposed repair uses the existing verifier.
 import {nativeDependencies,nativeExactGoalResults} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
 
 const arithmetic=["add","sub","mul"];
 const comparison=["eq","ne","lt","lte","gt","gte"];
@@ -35,29 +36,33 @@ const positional=(node,fn)=>{
 };
 
 function substitute(e,fn){
-  if(e.op==="var"){
-    if(e.name==="before.result")return fn.body;
-    if(!e.name.startsWith("arg."))return undefined;
-    const name=e.name.slice(4),p=fn.parameters.find(p=>p.name===name);
-    return p?{op:"var",type:p.type,name}:undefined;
+  const names=new Map(fn.parameters.map(p=>["arg."+p.name,{op:"var",type:p.type,name:p.name}]));
+  names.set("before.result",fn.body);
+  return mapNativeExpressionGraph([e],(node,args)=>{
+    if(node.op==="var")return names.get(node.name);
+    return args===undefined?node:args.every(Boolean)?{...node,args}:undefined;
+  })[0];
+}
+// The program-body IR still uses trees. Construct small candidates from
+// either task encoding, and report costly body materialization as deferred
+// search work. The graph task itself is neither limited nor discarded.
+function* goalExpressions(fn,goal,construction){
+  let {when,ensures}=goal;
+  if(goal.graph){
+    const bindings=new Map([...fn.parameters.map(p=>["arg."+p.name,p.type]),
+      ["before.result",fn.resultType],["after.result",fn.resultType]]);
+    [when,...ensures]=decodeNativeExpressionGraph(goal.graph,bindings);
   }
-  if(!e.args)return e;
-  const args=e.args.map(a=>substitute(a,fn));
-  return args.every(Boolean)?{...e,args}:undefined;
-}
-function withinDepth(e,depth=0){
-  return depth<=128&&(e.args??[]).every(a=>withinDepth(a,depth+1));
-}
-function* goalExpressions(fn,goal){
-  for(const predicate of goal.ensures)for(const rhs of nativeExactGoalResults(predicate)){
+  for(const predicate of ensures)for(const rhs of nativeExactGoalResults(predicate)){
     const expression=substitute(rhs,fn);
     if(!expression||expression.type!==fn.resultType)continue;
-    const condition=substitute(goal.when,fn);
+    const condition=substitute(when,fn);
     if(!condition)continue;
-    // Preserve the original computation outside the stated input predicate.
     const body=condition.op==="literal"&&condition.value===true?expression:
       {op:"if",type:fn.resultType,args:[condition,expression,fn.body]};
-    if(withinDepth(body))yield body;
+    const cost=nativeExpressionGraphStats(encodeNativeExpressionGraph([body]));
+    if(cost.depth>128||cost.expandedNodes>262144){construction.deferred++;continue;}
+    yield body;
   }
 }
 
@@ -89,7 +94,7 @@ export function discoverNativeRepairs(program,task,goalReport){
   const ordered=[...reach].filter(([,ranking])=>ranking.coverage===failed.size)
     .sort((a,b)=>a[1].distance-b[1].distance||a[0].localeCompare(b[0]));
   let sites=0;
-  const local=[],derived=[];
+  const local=[],derived=[],construction={deferred:0};
   for(const [name,ranking] of ordered){
     const fn=functions.get(name);
     const queue=[[fn.body,[]]];
@@ -104,7 +109,7 @@ export function discoverNativeRepairs(program,task,goalReport){
       for(let j=0;j<(node.args?.length??0);j++)queue.push([node.args[j],[...path,j]]);
     }
     for(const goal of task.goals)if(goal.function===name&&failed.has(name)){
-      for(const expression of goalExpressions(fn,goal))
+      for(const expression of goalExpressions(fn,goal,construction))
         derived.push({target:{function:name,section:"body",path:[]},node:fn.body,
           expression,...ranking});
     }
@@ -190,7 +195,7 @@ export function discoverNativeRepairs(program,task,goalReport){
         const fn=functions.get(name),variants=new Map();
         const expectedNode=hashObject(fn.body),target={function:name,section:"body",path:[]};
         for(const goal of task.goals)if(goal.function===name)
-          for(const expression of goalExpressions(fn,goal)){
+          for(const expression of goalExpressions(fn,goal,construction)){
             const key=hashObject(expression);
             if(key!==expectedNode)variants.set(key,{kind:"replace-expression",target,expectedNode,expression});
           }
@@ -212,5 +217,5 @@ export function discoverNativeRepairs(program,task,goalReport){
     }
     return {stats,combinations,expressions};
   }
-  return {reachableFunctions:reach.size,eligibleFunctions:ordered.length,sites,failedFunctions:[...failed],candidates,jointSearch};
+  return {reachableFunctions:reach.size,eligibleFunctions:ordered.length,sites,failedFunctions:[...failed],construction,candidates,jointSearch};
 }

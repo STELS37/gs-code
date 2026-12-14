@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNative,runNativeProgram} from "../src/native-language.mjs";
-import {createNativeVerifier,compileNativeTask,describeNativeGoals,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
+import {compileNative,runNativeProgram,validateNativeExpression,evaluateNative} from "../src/native-language.mjs";
+import {encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph} from "../src/native-expression-graph.mjs";
+import {createNativeVerifier,compileNativeTask,describeNativeGoals,verifyNativeRelationCertificate,restoreNativeTask} from "../src/native-proof.mjs";
 import {createNativeEditSession,nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
+import {hashObject} from "../src/snapshot.mjs";
+import {nativeTaskId} from "../src/native-agent-memory.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
@@ -448,11 +451,179 @@ test("contradictory target values produce a shared counterexample before repair 
   }finally{await a.close();}
 });
 
-test("exponentially growing tree projections exhaust materialization work before uncontrolled expansion",()=>{
-  const declarations=["fn f(x:int) -> int = x;"];
-  for(let i=0;i<40;i++)declarations.push("fn p"+i+"(x:int) -> int = "+(i?"p"+(i-1):"f")+"(x+x);");
-  const p=compileNative(declarations.join("\n"));
-  assert.throws(()=>compileNativeTask(p,["f=>x+1"]),/tree materialization budget exhausted/);
-  // A result-relative goal does not duplicate the projected argument tree.
-  assert.equal(compileNativeTask(p,["f=>before.result+1"]).goals.length,41);
+const deepProjection=(count=40)=>{
+  const declarations=["fn f(x:int) -> int ensures result>=x = x+1;"];
+  for(let i=0;i<count;i++)declarations.push("fn p"+i+"(x:int) -> int ensures true = "+(i?"p"+(i-1):"f")+"(x+x);");
+  return declarations.join("\n");
+};
+
+test("canonical expression graphs validate types, share structural nodes and preserve lazy evaluation",()=>{
+  const bindings=new Map([["arg.x","int"],["arg.b","bool"]]);
+  const typed=validateNativeExpression(op("if",variable("arg.b"),op("add",x,x),op("mul",x,x)),bindings);
+  const graph=encodeNativeExpressionGraph([typed]);
+  assert.equal(graph.nodes.filter(e=>e.op==="var"&&e.name==="arg.x").length,1);
+  const [decoded]=decodeNativeExpressionGraph(graph,bindings);
+  assert.equal(decoded.args[1].args[0],decoded.args[2].args[1]);
+  assert.deepEqual(encodeNativeExpressionGraph([decoded]),graph);
+  for(const b of [true,false])for(const n of [-5n,0n,8n]){
+    const env=new Map([["arg.x",n],["arg.b",b]]);
+    assert.equal(evaluateNativeGraph([decoded],env)[0],evaluateNative(typed,env));
+  }
+  // Deep graph evaluation is iterative and does not evaluate an unselected
+  // branch. The squared value would have exponentially many digits.
+  const nodes=[{op:"literal",type:"bool",value:true},{op:"literal",type:"int",value:"2"}];
+  for(let i=0;i<2000;i++)nodes.push({op:"mul",type:"int",args:[nodes.length-1,nodes.length-1]});
+  nodes.push({op:"if",type:"int",args:[0,1,nodes.length-1]});
+  const huge={schema:graph.schema,nodes,roots:[nodes.length-1]};
+  assert.equal(evaluateNativeGraph(decodeNativeExpressionGraph(huge,new Map()),new Map())[0],2n);
+  const invalid=structuredClone(graph);
+  invalid.nodes.at(-1).args[0]=invalid.nodes.length-1;
+  assert.throws(()=>decodeNativeExpressionGraph(invalid,bindings),/invalid native expression graph/);
+  const wrong=structuredClone(graph);
+  wrong.nodes.at(-1).type="bool";
+  assert.throws(()=>decodeNativeExpressionGraph(wrong,bindings),/type annotation mismatch/);
+  const p=compileNative("fn f(x:int) -> int = x;");
+  const task=compileNativeTask(p,["f=x+1"]);
+  const ordinary=task.goals[0];
+  const encoded=encodeNativeExpressionGraph([ordinary.when,...ordinary.ensures]);
+  assert.deepEqual(compileNativeTask(p,[{function:"f",graph:encoded}]),task);
+  const badGuard=encodeNativeExpressionGraph([ordinary.ensures[0],ordinary.ensures[0]]);
+  assert.throws(()=>compileNativeTask(p,[{function:"f",graph:badGuard}]),/unknown guard binding/);
+});
+
+test("exponential argument projections use compact graphs through repair, counterexamples and portable certificates",async()=>{
+  const source=deepProjection(),old=compileNative(source);
+  const desired=["f=>x+2"];
+  const task=compileNativeTask(old,desired);
+  assert.equal(task.goals.length,41);
+  const last=task.goals.at(-1),stats=nativeExpressionGraphStats(last.graph);
+  assert.equal(stats.nodes,46);
+  assert.equal(stats.expandedNodes,2199023255556);
+  assert.ok(Buffer.byteLength(JSON.stringify(task))<100000);
+  assert.deepEqual(compileNativeTask(old,task.goals),task);
+  assert.equal(compileNativeTask(old,["f=>before.result+1"]).goals.length,41);
+  // Distinct target graphs can be compared directly without materializing
+  // an equality tree or assuming that derived observations are proven.
+  const s=await createNativeEditSession({source});
+  try{
+    const conflict=await s.repair({expectedRevision:0,goals:[...desired,"p39=0"],brief:true});
+    assert.equal(conflict.status,"conflicting-goals");
+    assert.equal(conflict.conflict.function,"p39");
+    assert.equal(conflict.candidatesTried,0);
+    assert.notEqual(...conflict.conflict.requiredValues);
+    const r=await s.repair({expectedRevision:0,goals:desired,brief:true});
+    assert.equal(r.status,"solution");
+    assert.equal(r.preview.status,"proven");
+    assert.equal(r.preview.taskGoals.status,"proven");
+    assert.equal(r.preview.behaviorImpact.changed,41);
+    assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+    assert.deepEqual(r.preview.editedFunctions,["f"]);
+    const pending={expectedRevision:0,id:r.preview.id};
+    const candidate=compileNative((await s.export({...pending,format:"source"})).source);
+    const bundle=await s.export({...pending,format:"relation-certificate",relation:"goal",goalIndex:40});
+    assert.deepEqual(bundle.selector.goal,last);
+    assert.equal(verifyNativeRelationCertificate(old,candidate,bundle.selector,bundle.certificate).status,"verified");
+    assert.equal(verifyNativeRelationCertificate(old,old,bundle.selector,bundle.certificate).status,"rejected");
+    await s.accept({...pending,brief:true});
+    const input="12345678901234567890";
+    assert.equal((await s.run({expectedRevision:1,function:"p39",arguments:{x:input}})).value,
+      ((2n**40n)*BigInt(input)+2n).toString());
+    const v=await createNativeVerifier({solver:"native"});
+    try{
+      const wrong=compileNative(source.replace("x+1;","x+3;"));
+      const evidence=await v.verifyGoals(old,wrong,[last]);
+      assert.equal(evidence.status,"failed");
+      assert.equal(evidence.goals[0].counterexample.failedPostconditions[0],1);
+    }finally{await v.close();}
+  }finally{await s.close();}
+});
+
+test("compact goal graphs round trip through native memory and standard MCP",async t=>{
+  const dir=temp(t),file=path.join(dir,"store"),proofCacheDir=path.join(dir,"proof");
+  const source=deepProjection(16),old=compileNative(source),goals=["f=>x+2"];
+  const initial=openNativeStore(file);initial.initialize(old);initial.close();
+  const open=()=>createNativeEditSession({store:openNativeStore(file),proofCacheDir});
+  const a=await open();
+  let task,handoff;
+  try{
+    task=await a.defineTask({expectedRevision:0,goals});
+    assert.ok(task.definition.at(-1).graph);
+    const r=await a.repair({expectedRevision:0,taskId:task.taskId});
+    assert.equal(r.status,"solution");
+    handoff=await a.checkpoint({expectedRevision:0,id:r.preview.id});
+  }finally{await a.close();}
+  const client=new Client({name:"graph-test",version:"1.0.0"});
+  const call=async(name,args)=>{
+    const r=await client.callTool({name,arguments:args});
+    assert.notEqual(r.isError,true,JSON.stringify(r.content));return r.structuredContent;
+  };
+  try{
+    await client.connect(new StdioClientTransport({command:process.execPath,args:[
+      fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url)),
+      "--native-store",file,"--proof-cache",proofCacheDir]}));
+    const restored=await call("gs_native_task",{expectedRevision:0,taskId:task.taskId});
+    assert.deepEqual(restored,task);
+    const recompiled=await call("gs_native_task",{expectedRevision:0,goals:task.definition});
+    assert.equal(recompiled.taskId,task.taskId);
+    const r=await call("gs_native_resume",{expectedRevision:0,handoffId:handoff.handoffId});
+    assert.equal(r.taskGoals.status,"proven");
+    const accepted=await call("gs_native_accept",{expectedRevision:0,id:r.id,brief:true});
+    assert.equal(accepted.revision,1);
+    assert.equal(accepted.taskGoals.status,"proven");
+  }finally{await client.close();}
+});
+
+test("new compact goals have one canonical identity across tree and DAG input, with historical identities preserved",async t=>{
+  const p=compileNative("fn f(x:int) -> int requires x>=0 ensures result>=x = x+1;");
+  // Reconstruct the old version's exact tree fingerprint independently.
+  let rhs=x;
+  for(let i=0;i<7;i++)rhs=op("add",rhs,rhs);
+  rhs=op("add",rhs,literal(1));
+  const bindings=new Map([["arg.x","int"],["before.result","int"],["after.result","int"]]);
+  const typed=validateNativeExpression(op("eq",after,rhs),bindings,"bool");
+  const when=validateNativeExpression(literal(true),new Map(),"bool");
+  const definition={function:"f",domain:"baseline",when,ensures:[typed]};
+  const normalize=e=>e.op==="var"?{...e,name:e.name==="arg.x"?"$0":e.name==="after.result"?"$after":"$before"}:
+    e.args?{...e,args:e.args.map(normalize)}:e;
+  const oldHash=hashObject([hashObject(["gs-code/task-goal-v1","f",["int"],"int",
+    {domain:"baseline",when,ensures:[normalize(typed)],usesBefore:false}])]);
+  const current=compileNativeTask(p,[definition]);
+  assert.ok(current.goals[0].graph);
+  assert.notEqual(current.goalsHash,oldHash);
+  assert.deepEqual(current,compileNativeTask(p,[{function:"f",graph:encodeNativeExpressionGraph([when,typed])}]));
+  assert.equal(restoreNativeTask(p,[definition],oldHash).goalsHash,oldHash);
+  assert.throws(()=>restoreNativeTask(p,[definition],"0".repeat(64)),/fingerprint mismatch/);
+  // Persist a real historical record; reopening must not silently replace
+  // its identity or change the relation exported by its proof certificate.
+  const file=path.join(temp(t),"historical-store"),store=openNativeStore(file);
+  store.initialize(p);
+  const taskId=store.agentMemory().putTask({revision:0,baseline:p.semanticHash,goalsHash:oldHash,goals:[definition]});
+  assert.equal(taskId,nativeTaskId(0,p.semanticHash,oldHash));store.close();
+  const session=await createNativeEditSession({store:openNativeStore(file)});
+  try{
+    const loaded=await session.defineTask({expectedRevision:0,taskId});
+    assert.equal(loaded.goalsHash,oldHash);
+    assert.equal(loaded.definition[0].graph,undefined);
+    // Use a separately constructed implementation on its complete
+    // baseline domain (nonnegative output contract is not assumed).
+    const site={function:"f",section:"body",path:[]};
+    const n=await session.inspect({expectedRevision:0,target:site});
+    const candidate=await session.preview({expectedRevision:0,taskId,
+      operations:[{kind:"replace-expression",target:site,expectedNode:n.nodeHash,
+        expression:op("add",op("mul",variable("x"),literal(128)),literal(1))}]});
+    assert.equal(candidate.taskGoals.status,"proven");
+    const bundle=await session.export({expectedRevision:0,id:candidate.id,format:"relation-certificate",relation:"goal",goalIndex:0});
+    assert.equal(bundle.status,"available");
+    assert.equal(verifyNativeRelationCertificate(p,compileNative("fn f(x:int) -> int requires x>=0 ensures result>=x = x*128+1;"),
+      bundle.selector,bundle.certificate).status,"verified");
+  }finally{await session.close();}
+  const direct=await createNativeEditSession({program:p});
+  try{
+    const repaired=await direct.repair({expectedRevision:0,goals:[definition]});
+    // Goal-derived body generation remains available after compression.
+    assert.equal(repaired.status,"solution");
+    assert.equal(repaired.preview.taskGoals.status,"proven");
+    assert.equal(repaired.deferredGoalBodies,0);
+    assert.ok(repaired.attempts.some(a=>a.kind==="goal-expression"));
+  }finally{await direct.close();}
 });

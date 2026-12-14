@@ -3,8 +3,9 @@ import {renderNativeSource} from "./native-source.mjs";
 import {emitNativeModule,describeNativeOptimization} from "./native-codegen.mjs";
 // Semantic transactions edit canonical typed nodes, not source text.
 // Each preview is bound to a revision; only explicit acceptance changes the head.
-import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments,evaluateNative} from "./native-language.mjs";
-import {createNativeVerifier,compileNativeTask,describeNativeGoals,createNativeRepairScreen} from "./native-proof.mjs";
+import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments} from "./native-language.mjs";
+import {createNativeVerifier,compileNativeTask,describeNativeGoals,createNativeRepairScreen,nativeTaskGoalViews,restoreNativeTask} from "./native-proof.mjs";
+import {encodeNativeExpressionGraph,nativeExpressionGraphHash,evaluateNativeGraph} from "./native-expression-graph.mjs";
 import {discoverNativeRepairs} from "./native-repair.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeTaskId} from "./native-agent-memory.mjs";
@@ -216,7 +217,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   };
   function taskFromRecord(record,program){
     if(record?.kind!=="task"||record.baseline!==program.semanticHash)throw new Error("Native task baseline mismatch");
-    const goals=compileNativeTask(program,record.goals),description=describeNativeGoals(program,goals);
+    const goals=restoreNativeTask(program,record.goals,record.goalsHash),description=describeNativeGoals(program,goals);
     if(description.goalsHash!==record.goalsHash||
       nativeTaskId(record.revision,record.baseline,description.goalsHash)!==record.id)
       throw new Error("Native task fingerprint mismatch");
@@ -294,12 +295,13 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   // is never a contradiction. Reuse the ordinary typed relation verifier.
   async function checkGoalConflict(goals){
     const groups=new Map();
-    for(let i=0;i<goals.goals.length;i++){
-      const g=goals.goals[i];
+    const views=nativeTaskGoalViews(head,goals);
+    for(let i=0;i<views.length;i++){
+      const g=views[i];
       if(g.domain!=="baseline")continue;
       for(const expression of g.ensures.flatMap(nativeExactGoalResults)){
         const group=groups.get(g.function)??[];
-        group.push({index:i,when:g.when,expression,hash:hashObject(expression)});
+        group.push({index:i,when:g.when,expression,hash:nativeExpressionGraphHash([expression])});
         groups.set(g.function,group);
       }
     }
@@ -309,16 +311,9 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       for(let i=0;i<group.length;i++)for(let j=0;j<i;j++){
         const a=group[j],b=group[i];
         if(a.hash===b.hash)continue;
-        const when=truth(a.when)?b.when:truth(b.when)?a.when:{op:"and",args:[a.when,b.when]};
-        let check;
-        try{
-          check=compileNativeTask(head,[{function:name,when,ensures:[{op:"eq",args:[a.expression,b.expression]}]}]);
-        }catch(error){
-          // The original task may fit even if the combined guard exceeds
-          // the frontend's expression depth. Leave such a pair undecided.
-          if(error.message.includes("expression nesting exceeds"))continue;
-          throw error;
-        }
+        const when=truth(a.when)?b.when:truth(b.when)?a.when:{op:"and",type:"bool",args:[a.when,b.when]};
+        const graph=encodeNativeExpressionGraph([when,{op:"eq",type:"bool",args:[a.expression,b.expression]}]);
+        const check=compileNativeTask(head,[{function:name,graph}]);
         const evidence=await verifier.verifyGoals(head,head,check);
         nativeChecked+=evidence.nativeChecked;externalChecked+=evidence.externalChecked;
         const pair=evidence.goals[0];
@@ -326,7 +321,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           const witness=pair.counterexample,fn=find(head,name);
           const env=new Map([...nativeArguments(fn,witness.arguments)].map(([k,v])=>["arg."+k,v]));
           env.set("before.result",decodeNativeValue(fn.resultType,witness.before.value));
-          const requiredValues=[a,b].map(g=>encodeNativeValue(evaluateNative(g.expression,env)));
+          const requiredValues=evaluateNativeGraph([a.expression,b.expression],env).map(encodeNativeValue);
           return {nativeChecked,externalChecked,conflict:{function:name,goalIndices:[a.index,b.index],
             requiredValues,counterexample:copy(witness)}};
         }
@@ -483,6 +478,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         ...(captured.taskId?{taskId:captured.taskId}:{}),intendedChanges:copy(intendedChanges),status,
         totalFunctions:head.functions.length,reachableFunctions:discovery?.reachableFunctions??0,eligibleFunctions:discovery?.eligibleFunctions??0,
         candidateSites:discovery?.sites??0,failedFunctions:discovery?.failedFunctions??[],maxSites,
+        deferredGoalBodies:discovery?.construction.deferred??0,
         ...(joint?{joint:{...joint.stats}}:{}),
         candidatesTried:attempts.length,screened,screenRejected,verified,unresolved,
         sampleCount:samples.size,nativeChecked,externalChecked,
@@ -568,6 +564,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       if(joint.stats.exhausted)return result("search-exhausted",
         {reason:"Topology budget exhausted; the joint repair space has not been exhausted"});
     }
+    if(discovery.construction.deferred)return result("search-exhausted",
+      {reason:"Some goal-derived source bodies require shared program expressions or further materialization work"});
     return result(unresolved?"not-established":"no-solution-in-search-space",
       {reason:unresolved?"Some candidate obligations could not be established":
         maxSites===1?"No repair found in the defined single-site search space":"No repair found in the defined single-site and joint repair search space"});
@@ -647,7 +645,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const base={revision,semanticHash:program.semanticHash,format,...(id!==undefined?{id}:{})};
         if(format==="relation-certificate"){
           const selected=checkPending(id);
-          let baseline=head,selector;
+          let baseline=head,selector,expectedKey;
           if(relation==="behavior"){
             if(typeof functionName!=="string"||goalIndex!==undefined)throw new Error("Behavior certificate requires a function name");
             selector={kind:"behavior",function:functionName};
@@ -656,9 +654,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
               !selected.goals?.goals[goalIndex])throw new Error("Goal certificate requires a valid zero-based goal index");
             selector={kind:"goal",goal:copy(selected.goals.goals[goalIndex])};
             baseline=selected.goalBaseline??head;
+            expectedKey=selected.goalsReport?.goals[goalIndex]?.obligationHash;
           }else throw new Error("Unknown relation certificate kind");
           return {...base,baseline:baseline.semanticHash,selector,
-            ...await verifier.relationCertificate(baseline,program,selector)};
+            ...await verifier.relationCertificate(baseline,program,selector,expectedKey)};
         }
         if(format==="certificate"){
           if(typeof functionName!=="string")throw new Error("Certificate export requires a function name");

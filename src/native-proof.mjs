@@ -11,6 +11,7 @@ import {nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCan
 import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,evaluateNative,NativePreconditionError} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
+import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,evaluateNativeGraph,shareEncodedNativeExpressionGraph} from "./native-expression-graph.mjs";
 
 function buildPlans(program,previous){
   const source=new Map(program.functions.map(f=>[f.name,f]));
@@ -544,8 +545,8 @@ function lowerExecution(algebra,fn,env,functions,memo){
 // No synthetic source functions, reparsing, or extra program graph is needed.
 const relationCertificateSchema="gs-code/native-relation-certificate-v1";
 const behaviorKey=(left,right)=>hashObject(["gs-code/behavior-comparison-v2",left,right]);
-const goalKey=(left,right,goal)=>hashObject(["gs-code/task-goal-obligation-v1",
-  goal.domain==="baseline"||goal.usesBefore?left:null,right,goal.domain,goal.when,goal.ensures]);
+const goalKey=(left,right,goal)=>hashObject([goal.graph?"gs-code/task-goal-dag-obligation-v1":"gs-code/task-goal-obligation-v1",
+  goal.domain==="baseline"||goal.usesBefore?left:null,right,goal.domain,...(goal.graph?[goal.graph]:[goal.when,goal.ensures])]);
 function relationEvidence(kind,key,claim,refutation,domainWitness){
   return {schema:relationCertificateSchema,kind,obligationHash:key,claim,
     ...(refutation?{refutation}:{}),...(domainWitness===undefined?{}:{domainWitness})};
@@ -654,33 +655,61 @@ function behaviorWitness(old,next,argumentsByPosition,oldFunctions,newFunctions)
 // Task intent is an independent typed relation, never inserted into the
 // candidate program. Names in a goal bind to the original signature.
 const taskDefinitions=new WeakMap();
-function compileGoal(raw,old){
-  if(!raw||typeof raw!=="object"||Array.isArray(raw)||
-    !Object.keys(raw).every(k=>["function","domain","when","ensures"].includes(k))||
-    typeof raw.function!=="string"||!Array.isArray(raw.ensures)||!raw.ensures.length)
+function compileTypedGoal(old,domain,typed,legacyTree=false){
+  const names=new Map([...old.parameters.map((p,i)=>["arg."+p.name,"$"+i]),
+    ["before.result","$before"],["after.result","$after"]]);
+  let usesBefore=false;
+  const normalized=mapNativeExpressionGraph(typed,(e,args)=>{
+    if(e.op==="var"){
+      if(e.name==="before.result")usesBefore=true;
+      if(!names.has(e.name))throw new Error("GS unknown goal binding "+e.name);
+      return Object.freeze({...e,name:names.get(e.name)});
+    }
+    return args===undefined?e:Object.freeze({...e,args:Object.freeze(args)});
+  });
+  // Choose the representation on normalized coordinates: renaming a
+  // parameter must not affect the obligation's identity or reuse.
+  const encoded=legacyTree?undefined:encodeNativeExpressionGraph(normalized);
+  const stats=encoded&&nativeExpressionGraphStats(encoded);
+  // A small saving does not justify changing legacy tree identities.
+  // Use actual estimated encoding cost, without expanding the tree.
+  const compact=stats&&(stats.expandedBytes>2*stats.graphBytes||stats.depth>128);
+  const graph=compact?encoded:undefined;
+  const typedGraph=compact?encodeNativeExpressionGraph(typed):undefined;
+  if(compact)typed=shareEncodedNativeExpressionGraph(typedGraph);
+  const [when,...ensures]=compact?shareEncodedNativeExpressionGraph(graph):normalized;
+  const [typedWhen,...typedEnsures]=typed;
+  const goal={domain,when,ensures,usesBefore};
+  const definition=Object.freeze({function:old.name,domain,...(compact?{graph:typedGraph}:
+    {when:typedWhen,ensures:Object.freeze(typedEnsures)})});
+  const identity=compact?{domain,graph,usesBefore}:goal;
+  return {function:old.name,...goal,...(graph?{graph}:{}),typed:Object.freeze(typed),definition,
+    goalHash:hashObject([compact?"gs-code/task-goal-dag-v1":"gs-code/task-goal-v1",
+      old.name,old.parameters.map(p=>p.type),old.resultType,identity])};
+}
+function compileGoal(raw,old,legacyTree=false){
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)||typeof raw.function!=="string")
+    throw new Error("Invalid native task goal");
+  const compact=Object.hasOwn(raw,"graph");
+  if(!Object.keys(raw).every(k=>(compact?["function","domain","graph"]:["function","domain","when","ensures"]).includes(k))||
+    !compact&&(!Array.isArray(raw.ensures)||!raw.ensures.length))
     throw new Error("Invalid native task goal");
   if(!old)throw new Error("Unknown goal function "+raw.function);
   const domain=raw.domain===undefined?"baseline":raw.domain;
   if(domain!=="baseline"&&domain!=="inputs")throw new Error("Unknown task goal domain");
   const bindings=new Map(old.parameters.map(p=>["arg."+p.name,p.type]));
   const outputs=new Map([...bindings,["before.result",old.resultType],["after.result",old.resultType]]);
-  const names=new Map([...old.parameters.map((p,i)=>["arg."+p.name,"$"+i]),
-    ["before.result","$before"],["after.result","$after"]]);
-  let usesBefore=false;
-  const normalize=e=>{
-    if(e.op==="var"){
-      if(e.name==="before.result")usesBefore=true;
-      return {...e,name:names.get(e.name)};
-    }
-    return e.args?{...e,args:e.args.map(normalize)}:e;
-  };
+  if(compact){
+    const typed=decodeNativeExpressionGraph(raw.graph,outputs);
+    if(typed.length<2||typed.some(e=>e.type!=="bool"))throw new Error("GS goal graph requires Boolean guard and postconditions");
+    mapNativeExpressionGraph([typed[0]],e=>{
+      if(e.op==="var"&&!bindings.has(e.name))throw new Error("GS unknown guard binding "+e.name);
+    });
+    return compileTypedGoal(old,domain,typed);
+  }
   const typedWhen=validateNativeExpression(raw.when===undefined?{op:"literal",value:true}:raw.when,bindings,"bool");
-  const typedEnsures=Object.freeze(raw.ensures.map(e=>validateNativeExpression(e,outputs,"bool")));
-  const when=normalize(typedWhen),ensures=typedEnsures.map(normalize);
-  const goal={domain,when,ensures,usesBefore};
-  const definition=Object.freeze({function:old.name,domain,when:typedWhen,ensures:typedEnsures});
-  return {function:old.name,...goal,definition,
-    goalHash:hashObject(["gs-code/task-goal-v1",old.name,old.parameters.map(p=>p.type),old.resultType,goal])};
+  const typedEnsures=raw.ensures.map(e=>validateNativeExpression(e,outputs,"bool"));
+  return compileTypedGoal(old,domain,[typedWhen,...typedEnsures],legacyTree);
 }
 // An explicit forward delta is a relation on a result and on every
 // baseline observation which returns that result directly, possibly with
@@ -693,13 +722,15 @@ function forwardGoalIndex(program,byName){
   if(index)return index;
   index=new Map();
   const callFree=e=>!isNativeInvocation(e)&&(e.args??[]).every(callFree);
-  const toArgument=e=>e.op==="var"?{...e,name:"arg."+e.name}:
-    e.args?{...e,args:e.args.map(toArgument)}:e;
+  const toArguments=roots=>mapNativeExpressionGraph(roots,(e,args)=>
+    e.op==="var"?Object.freeze({...e,name:"arg."+e.name}):
+      args===undefined?e:Object.freeze({...e,args:Object.freeze(args)}));
   for(const caller of program.functions){
     const body=caller.body;
     if(body.op!=="call"||!body.args.every(callFree))continue;
     const callee=byName.get(body.callee);
-    const bindings=new Map(callee.parameters.map((p,i)=>["arg."+p.name,toArgument(body.args[i])]));
+    const args=toArguments(body.args);
+    const bindings=new Map(callee.parameters.map((p,i)=>["arg."+p.name,args[i]]));
     const edges=index.get(callee.name)??[];
     edges.push({caller,bindings});
     index.set(callee.name,edges);
@@ -707,29 +738,7 @@ function forwardGoalIndex(program,byName){
   forwardGoalIndexes.set(program,index);
   return index;
 }
-// Existing task IR serializes trees. Charge the logical materialization,
-// not merely the number of shared object references: repeated argument
-// substitution through a chain can otherwise expand exponentially.
-function projectionMaterializer(){
-  let remaining=262144;
-  const sizes=new WeakMap();
-  function size(e){
-    if(sizes.has(e))return sizes.get(e);
-    let n=1;
-    for(const arg of e.args??[])n=Math.min(262145,n+size(arg));
-    sizes.set(e,n);return n;
-  }
-  return (e,bindings)=>{
-    function substitute(node){
-      const bound=node.op==="var"?bindings.get(node.name):undefined;
-      remaining-=bound?size(bound):1;
-      if(remaining<0)throw new Error("GS forward goal tree materialization budget exhausted");
-      return bound??(node.args?{...node,args:node.args.map(substitute)}:node);
-    }
-    return substitute(e);
-  };
-}
-function* expandForwardGoal(program,byName,root,visited,project){
+function* expandForwardGoal(program,byName,root,visited){
   const index=forwardGoalIndex(program,byName),queue=[root];
   for(let i=0;i<queue.length;i++){
     const goal=queue[i];
@@ -737,18 +746,19 @@ function* expandForwardGoal(program,byName,root,visited,project){
     visited.add(goal.goalHash);
     yield goal;
     for(const {caller,bindings} of index.get(goal.function)??[]){
-      const substitute=e=>project(e,bindings);
-      // On the caller's baseline domain, its before.result is exactly
-      // the old callee result at these arguments. Preserve this reference
-      // rather than expanding or copying any implementation body.
-      const {domain,when,ensures}=goal.definition;
-      queue.push(compileGoal({function:caller.name,domain,
-        when:substitute(when),ensures:ensures.map(substitute)},caller));
+      // Simultaneous substitution over a shared graph. A projected argument
+      // is a reference to the same immutable subgraph at every use.
+      const typed=mapNativeExpressionGraph(goal.typed,(e,args)=>{
+        if(e.op==="var")return bindings.get(e.name)??e;
+        return args===undefined?e:Object.freeze({...e,args:Object.freeze(args)});
+      });
+      // before.result remains the old observation, not a copied body.
+      queue.push(compileTypedGoal(caller,goal.domain,typed));
     }
   }
 }
 // Validate task intent independently before any edit is proposed.
-export function compileNativeTask(program,goals){
+function compileTask(program,goals,legacyTrees=false){
   program=validateNativeProgram(program);
   if(taskDefinitions.has(goals)){
     if(goals.baseline!==program.semanticHash)throw new Error("Task definition baseline mismatch");
@@ -758,16 +768,14 @@ export function compileNativeTask(program,goals){
   const byName=new Map(program.functions.map(f=>[f.name,f]));
   let expanded=false;
   const visited=new Set();
-  let project;
   let compiled=goals.flatMap(input=>{
     const raw=typeof input==="string"?parseNativeGoal(input,byName):input;
     if(typeof input==="string"&&raw.forward){
       const {forward,...relation}=raw;
       expanded=true;
-      project??=projectionMaterializer();
-      return [...expandForwardGoal(program,byName,compileGoal(relation,byName.get(relation.function)),visited,project)];
+      return [...expandForwardGoal(program,byName,compileGoal(relation,byName.get(relation.function)),visited)];
     }
-    return [compileGoal(raw,byName.get(raw?.function))];
+    return [compileGoal(raw,byName.get(raw?.function),legacyTrees)];
   });
   if(expanded){
     // A conjunction does not need to repeat an identical derived goal.
@@ -780,15 +788,45 @@ export function compileNativeTask(program,goals){
   taskDefinitions.set(task,compiled);
   return task;
 }
+export function compileNativeTask(program,goals){return compileTask(program,goals);}
+const historicalTree=g=>g&&typeof g==="object"&&!Array.isArray(g)&&!Object.hasOwn(g,"graph");
+export function restoreNativeTask(program,goals,expectedGoalsHash){
+  const current=compileTask(program,goals);
+  if(current.goalsHash===expectedGoalsHash)return current;
+  // Existing durable records contain expanded typed trees. Preserve their
+  // exact historical fingerprint rather than silently migrating identity.
+  if(Array.isArray(goals)&&goals.every(historicalTree)){
+    const legacy=compileTask(program,goals,true);
+    if(legacy.goalsHash===expectedGoalsHash)return legacy;
+  }
+  throw new Error("Native task fingerprint mismatch");
+}
 export function describeNativeGoals(program,goals){
   const task=compileNativeTask(program,goals);
   return {baseline:task.baseline,goalsHash:task.goalsHash,goals:taskDefinitions.get(task)
     .map(g=>({function:g.function,domain:g.domain,goalHash:g.goalHash,postconditions:g.ensures.length}))};
 }
+// Internal typed views are also used by consistency checks. They retain
+// graph sharing; no consumer has to reconstruct an expanded definition.
+export function nativeTaskGoalViews(program,task){
+  return taskDefinitions.get(compileNativeTask(program,task)).map(g=>({
+    function:g.function,domain:g.domain,when:g.typed[0],ensures:g.typed.slice(1),compact:!!g.graph}));
+}
+function lowerGoalPredicates(algebra,roots,env,functions,goal,memo){
+  if(!goal.graph)return roots.map(e=>lower(algebra,e,env,functions,memo).value);
+  const nodes=new Map();
+  return mapNativeExpressionGraph(roots,e=>{
+    const value=lower(algebra,e,env,functions,nodes).value;
+    nodes.set(e,value);return value;
+  });
+}
+function evaluateGoalPredicates(roots,env,goal,functions){
+  return goal.graph?evaluateNativeGraph(roots,env):roots.map(e=>evaluateNative(e,env,functions));
+}
 function lowerGoalObligation(algebra,old,current,functions,goal){
   const env=new Map(old.parameters.map(p=>[p.name,algebra.variable(p.type,p.name)])),memo=new Map();
   const all=xs=>algebra.and(...xs);
-  const guard=lower(algebra,goal.when,env,functions,memo).value;
+  const [guard]=lowerGoalPredicates(algebra,[goal.when],env,functions,goal,memo);
   const needOld=goal.domain==="baseline"||goal.usesBefore;
   const a=needOld?lowerExecution(algebra,old,env,functions,memo):undefined;
   const b=lowerExecution(algebra,current,env,functions,memo);
@@ -796,12 +834,12 @@ function lowerGoalObligation(algebra,old,current,functions,goal){
   const postEnv=new Map(env);
   if(a)postEnv.set("$before",a.value);
   postEnv.set("$after",b.value);
-  const posts=goal.ensures.map(e=>lower(algebra,e,postEnv,functions,memo).value);
+  const posts=lowerGoalPredicates(algebra,goal.ensures,postEnv,functions,goal,memo);
   const obligation=all([...(goal.usesBefore?[a.domain]:[]),b.domain,...posts]);
   return {domain,violation:all([domain,algebra.not(obligation)])};
 }
 function goalAdmissible(old,goal,values,functions){
-  return evaluateNative(goal.when,values,functions)&&
+  return evaluateGoalPredicates([goal.when],values,goal,functions)[0]&&
     (goal.domain!=="baseline"||observed(old,values,functions).status==="ok");
 }
 async function checkGoalWith(algebra,old,current,functions,goal,key){
@@ -820,16 +858,22 @@ function sharedComputation(before,after,name){
   const key=left.get(name)?.key;
   if(key&&right.get(name)?.key===key)return key;
 }
-function relationSpec(before,after,a,b,selector,computationIdentity){
+function relationSpec(before,after,a,b,selector,computationIdentity,expectedKey){
   if(!selector||!["behavior","goal"].includes(selector.kind))throw new Error("Unknown relation certificate kind");
-  const goal=selector.kind==="goal"?taskDefinitions.get(compileNativeTask(before,[selector.goal]))[0]:undefined;
+  let goal=selector.kind==="goal"?taskDefinitions.get(compileNativeTask(before,[selector.goal]))[0]:undefined;
   const name=goal?.function??selector.function;
   const old=a.source.get(name),current=b.source.get(name);
   if(!old||!current||old.resultType!==current.resultType||old.parameters.length!==current.parameters.length||
     old.parameters.some((p,i)=>p.type!==current.parameters[i].type))throw new Error("Relation function signature changed: "+name);
   const left=behaviorRepresentative(a,a.byName.get(name).executionHash);
   const right=behaviorRepresentative(b,b.byName.get(name).executionHash);
-  return {kind:selector.kind,goal,key:goal?goalKey(left,right,goal):behaviorKey(left,right),
+  let key=goal?goalKey(left,right,goal):behaviorKey(left,right);
+  if(goal&&expectedKey!==undefined&&key!==expectedKey&&historicalTree(selector.goal)){
+    const legacy=taskDefinitions.get(compileTask(before,[selector.goal],true))[0];
+    const historicalKey=goalKey(left,right,legacy);
+    if(historicalKey===expectedKey){goal=legacy;key=historicalKey;}
+  }
+  return {kind:selector.kind,goal,key,
     computationHash:computationIdentity&&!goal&&left!==right?sharedComputation(before,after,name):undefined,
     identical:!goal&&left===right,old:a.byExecution.get(left),current:b.byExecution.get(right)};
 }
@@ -845,7 +889,7 @@ export function verifyNativeRelationCertificate(before,after,selector,certificat
     before=typeof before==="string"?compileNative(before):validateNativeProgram(before);
     after=typeof after==="string"?compileNative(after):validateNativeProgram(after);
     const a=buildPlans(before,new Map()),b=buildPlans(after,new Map());
-    const spec=relationSpec(before,after,a,b,selector,certificate?.method==="computation-identity");
+    const spec=relationSpec(before,after,a,b,selector,certificate?.method==="computation-identity",certificate?.obligationHash);
     const {kind,key,old,current,goal}=spec;
     if(!certificate||certificate.schema!==relationCertificateSchema||certificate.kind!==kind||
       certificate.obligationHash!==key)throw new Error("Relation certificate obligation identity mismatch");
@@ -886,20 +930,23 @@ function inspectGoalSample(old,current,goal,canonicalArgs,oldFunctions,newFuncti
     decodeNativeValue(p.type,canonicalArgs["$"+i])]));
   const oldArgs=bind(old),before=observed(old,oldArgs,oldFunctions),
     after=observed(current,bind(current),newFunctions);
-  if(!evaluateNative(goal.when,canonical)||goal.domain==="baseline"&&before.status!=="ok")
+  if(!evaluateGoalPredicates([goal.when],canonical,goal)[0]||goal.domain==="baseline"&&before.status!=="ok")
     throw new Error("Task goal witness outside declared domain");
   const base={arguments:argsJSON(oldArgs),before,after};
   if(goal.usesBefore&&before.status!=="ok")return {...base,failure:"baseline-undefined"};
   if(after.status!=="ok")return {...base,failure:"candidate-undefined"};
   if(before.status==="ok")canonical.set("$before",decodeNativeValue(old.resultType,before.value));
   canonical.set("$after",decodeNativeValue(current.resultType,after.value));
-  const failedPostconditions=goal.ensures.flatMap((e,i)=>evaluateNative(e,canonical)?[]:[i+1]);
+  const failedPostconditions=evaluateGoalPredicates(goal.ensures,canonical,goal).flatMap((value,i)=>value?[]:[i+1]);
   return {...base,failedPostconditions};
 }
 // A goal is itself an immutable relation. Substitute the two total bodies
 // rather than creating synthetic source or asking a numeric solver to model
 // strings. Distinct free words construct a concrete counterexample directly.
 function constructTextGoal(old,current,goal,functions){
+  // The legacy word-normalization algorithm consumes trees. Compact goals
+  // use symbolic graph lowering; unsupported theories remain undecided.
+  if(goal.graph)return;
   const terms=[...old.requires,old.body,...current.requires,current.body,goal.when,...goal.ensures];
   if(!terms.some(usesText)&&!old.parameters.some(p=>p.type==="text"))return;
   if(terms.some(function hasCall(e){return isNativeInvocation(e)||(e.args??[]).some(hasCall);}))return;
@@ -1060,14 +1107,14 @@ async function solveLiteralWith(algebra,template,goals,samples,excluded){
         const goal=goals[sample.goal];
         if(!goal||goal.function!==fn.name)throw new Error("Invalid goal sample");
         const canonical=new Map(fn.parameters.map((p,i)=>["$"+i,input.get(p.name)]));
-        if(!evaluateNative(goal.when,canonical)||goal.domain==="baseline"&&concrete.status!=="ok")
+        if(!evaluateGoalPredicates([goal.when],canonical,goal)[0]||goal.domain==="baseline"&&concrete.status!=="ok")
           throw new Error("Goal sample outside task domain");
         if(goal.usesBefore&&concrete.status!=="ok")constraints.push(constant("bool",false));
         else{
           const post=new Map(fn.parameters.map((p,i)=>["$"+i,env.get(p.name)]));
           if(goal.usesBefore)post.set("$before",constant(fn.resultType,concrete.value));
           post.set("$after",b.value);
-          constraints.push(all([b.domain,...goal.ensures.map(e=>lower(algebra,e,post,candidate,memo).value)]));
+          constraints.push(all([b.domain,...lowerGoalPredicates(algebra,goal.ensures,post,candidate,goal,memo)]));
         }
       }else throw new Error("Unknown synthesis sample kind");
     }
@@ -2076,7 +2123,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       });
       queue=run.catch(()=>{});return run;
     },
-    relationCertificate(before,after,selector){
+    relationCertificate(before,after,selector,expectedKey){
       if(closed)return Promise.reject(new Error("Native verifier is closed"));
       let a,b,request;
       try{
@@ -2086,7 +2133,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       }catch(error){return Promise.reject(error);}
       const run=queue.then(()=>{
         const old=validateNativeProgram(a),next=validateNativeProgram(b);
-        const spec=relationSpec(old,next,prepare(old),prepare(next),request,computationIdentity);
+        const spec=relationSpec(old,next,prepare(old),prepare(next),request,computationIdentity,expectedKey);
         if(spec.identical||spec.computationHash)return {status:"available",certificate:identityEvidence(spec)};
         const local=behaviorCache.get(spec.key)?.result;
         if(local?.certificate)return {status:"available",certificate:structuredClone(local.certificate)};
