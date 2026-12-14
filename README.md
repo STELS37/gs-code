@@ -654,6 +654,30 @@ The [path studio](examples/native-path-app.gs) combines reactive cubic
 segments, a hole, disconnected geometry, materials, transforms and motion.
 See [compound paths](docs/ARCHITECTURE.md#compound-paths).
 
+Free visual composition compiles spatial equalities between semantic
+occurrences instead of prescribing a grid or widget template:
+
+~~~gs
+compose workspace "Workspace";
+  value balance "Balance" state.balance;
+  action move "Transfer" transfer;
+  arrange 650;
+    3 * balance.width == 2 * frame.width;
+    move.left == balance.right + 12;
+    move.top == balance.top;
+  end;
+  arrange 0;
+  end;
+end;
+~~~
+
+Unspecified degrees of freedom receive deterministic preferences. Each
+arrangement is compiled once into exact parametric formulas; both browser
+and native desktop measure their content and evaluate those formulas.
+[Ledger Flow](examples/native-ledger-flow.gs) demonstrates a different
+visual composition of the existing ledger state and operations.
+See [free visual composition](docs/ARCHITECTURE.md#free-visual-composition).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

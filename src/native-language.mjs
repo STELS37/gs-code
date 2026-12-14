@@ -2,6 +2,7 @@
 // The compiler emits position-independent semantic IR; int is mathematical BigInt.
 import {createHash} from "node:crypto";
 import {pathSegmentArity,pathCoordinateKey,nativePathTopology} from "./native-path.mjs";
+import {nativeCompositionBindings} from "./native-visual-composition.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
@@ -251,10 +252,10 @@ export function parseNativeStateSource(source,{withViews=false}={}){
       }
       need("end");need(";");return children;
     };
-    const nodes=(depth=0)=>{
+    const nodes=(depth=0,composing=false)=>{
       if(depth>128)fail("presentation nesting exceeds 128");
       const children=[];
-      while(peek()!=="end"){
+      while(peek()!=="end"&&!(composing&&peek()==="arrange")){
         const kind=ident(true),id=ident(true),label=literal();
         const item={kind,id,label};
         if(kind==="grid"){
@@ -262,15 +263,24 @@ export function parseNativeStateSource(source,{withViews=false}={}){
         }else if(kind==="scene"){item.width=natural("scene width");item.height=natural("scene height");}
         else if(kind==="value")item.binding=binding();
         else if(kind==="action")item.operation=ident(true);
-        else if(kind!=="section"&&kind!=="text")fail("unknown presentation node "+kind);
-        while(["when","tone","min","gap","span"].includes(peek())){
+        else if(kind!=="section"&&kind!=="text"&&kind!=="compose")fail("unknown presentation node "+kind);
+        while(["when","tone","min","gap","span","layer"].includes(peek())){
           const clause=take().s,key=clause==="min"?"minWidth":clause;
           if(Object.hasOwn(item,key))fail("duplicate presentation "+clause);
           item[key]=clause==="when"?binding():clause==="tone"?ident(true):natural("presentation "+clause);
         }
         need(";");
         if(kind==="section"||kind==="grid"){item.children=nodes(depth+1);need("end");need(";");}
-        else if(kind==="scene")item.children=shapes();
+        else if(kind==="compose"){
+          item.children=nodes(depth+1,true);item.arrangements=[];
+          const env=nativeCompositionBindings(item.children);
+          while(match("arrange")){
+            const minWidth=natural("arrangement minimum width"),relations=[];need(";");
+            while(peek()!=="end"){relations.push(expr(env));need(";");}
+            need("end");need(";");item.arrangements.push({minWidth,relations});
+          }
+          need("end");need(";");
+        }else if(kind==="scene")item.children=shapes();
         children.push(item);
       }
       return children;

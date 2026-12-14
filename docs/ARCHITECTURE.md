@@ -2578,6 +2578,94 @@ Median update-plus-flush times were 50.515397 ms and 1.2937745 ms
 projection. This is a scoped invalidation comparison, excluding
 frame comparison copies, IPC and display blits.
 
+### Free visual composition
+
+A compose node retains ordinary semantic children, including values,
+actions, text, groups and arbitrary vector/raster scenes. Its optional
+arrange blocks supply affine equalities over named anchors. Each block
+declares a minimum measured width. Higher applicable widths take
+precedence; an infeasible block can fall through to another explicitly
+authored arrangement. No block is necessary for the default composition.
+A child may specify a layer independently of its reading order; bare tone
+removes the ordinary card treatment. These are composable geometry and
+presentation properties, not a catalog of application designs.
+
+The compiler expands left, right, width and center into horizontal
+edge variables, and top, bottom, height and middle into vertical edges.
+The shared frame.width is a measured external value. The vertical phase
+can also reference resolved horizontal edges and each child's natural
+height at its assigned width. Existing typed expression syntax supplies
+integer coefficients and equality; rational solutions result from exact
+algebra, without introducing floating-point expression semantics. The
+current calculus is two-phase: it supports affine equalities, not general
+nonlinear or joint cross-axis optimization.
+
+The solver performs symbolic elimination using exact integer row
+combinations and gcd normalization, reusing the generated GS
+linear_combination arithmetic. Redundant equations are eliminated.
+Unspecified dimensions are completed by deterministic independent
+preferences (frame edges, natural heights, and successive placement).
+These preferences do not override hard equalities and are not a claim
+of aesthetic optimality. After elimination, the compiler independently
+substitutes the solved expressions into every original hard equation.
+A nonzero constant residual is an inconsistency; a parameter-dependent
+residual becomes an explicit applicability condition. A runtime plan
+contains only rational affine formulas and those conditions, not an
+interactive symbolic solver. Formulas are exact up to the final common
+edge rounding, which avoids separate width-rounding gaps.
+
+The browser and native Tk evaluate the same compiled plans, measure
+actual content heights and retain the existing interactive occurrences.
+Measured infeasibility is reported, with ordinary sequential rendering
+of the same objects as diagnostic recovery when no authored arrangement
+fits. This does not silently claim that the requested arrangement was
+satisfied. Layout and intrinsic measurement are separate from business
+state and action bindings. Browser invocation checks the originating
+mounted, visible occurrence before submitting the existing revision-bound
+operation. Layout changes do not mutate durable state. The current
+combined application contract still includes presentation identity; the
+separation of live presentation and operation compatibility revisions is
+further work.
+
+The Ledger Flow example has identical state and projection hashes to
+the classic ledger. It uses a free layered transfer diagram and an
+asymmetric action area on wider displays, with a different arrangement
+on narrow displays. Actual browser and native Tk tests exercise preview,
+transfer, freeze, unfreeze, conditional visibility and retained draft
+input during resize; the browser also checks retained focus and hidden
+action rejection. Both designs independently produce the same expected
+business-state trace and reopen the same durable store. Native toolkit
+text, transparent layering and paint details can differ; the demonstrated
+parity is semantic task behavior and evaluation of the same layout plan,
+not pixel-identical output across toolkits. The DE3 run passed 109
+selected regression tests, 51 Chromium scenarios and 45 native Tk
+scenarios. The JS and Python plan evaluators agreed on 70 measured
+environments.
+
+Reproduce:
+
+~~~sh
+node --test test/native-visual-composition.test.mjs
+node scripts/benchmark-native-visual-composition.mjs 24 60
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+~~~
+
+A 24-occurrence, 72-equation experiment with 60 measured widths
+compared recompiling the same affine constraints at every measurement
+to reusing one compiled plan. Median times were 1.5488665 ms and
+0.1402425 ms (11.04 times), with identical integer placements and
+diagnostics. This is an isolated symbolic-solve amortization comparison
+with synthetic intrinsic measurements; it excludes real content
+measurement, drawing, IPC and model authoring. It is not an end-to-end
+speed or token-savings claim.
+
+The first executable slice does not yet synthesize novel artistic
+solutions from prose, search competing soft completions, project
+dynamic keyed collections, or provide a general interaction/hit-test
+calculus. It provides the open relational geometry substrate against
+which those research directions can be tested.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

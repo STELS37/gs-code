@@ -15,7 +15,7 @@ export function createNativeTerminalSession(app){
     function visit(node,depth){
       if(node.when!==undefined&&!session.value(node.when))return;
       const prefix="  ".repeat(depth),label=safe(node.label);
-      if(node.kind==="grid"||node.kind==="section"){
+      if(node.kind==="grid"||node.kind==="section"||node.kind==="compose"){
         lines.push(prefix+label);
         for(const child of node.children)visit(child,depth+1);
       }else if(node.kind==="scene"){

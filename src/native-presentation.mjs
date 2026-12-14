@@ -3,6 +3,7 @@
 // transition logic. Renderers may implement the same semantic tree.
 import {hashObject} from "./snapshot.mjs";
 import {gridDefaults,layoutKernelHash} from "./native-layout.mjs";
+import {compileNativeComposition} from "./native-visual-composition.mjs";
 import {vectorCoordinateKeys,vectorKinds,vectorKernelHash} from "./native-vector.mjs";
 import {semanticHash as curveKernelHash} from "./generated/native-curve.mjs";
 import {semanticHash as pathKernelHash} from "./generated/native-path.mjs";
@@ -101,20 +102,24 @@ export function compileNativePresentation(state,graph,input){
     consumers.get(binding).push({id,slot});
     return actual;
   }
-  function children(items,depth,parentColumns){
+  function children(items,depth,parentColumns,parentComposition=false){
     if(!Array.isArray(items)||depth>128)fail("invalid layout children");
     return items.map(item=>{
       if(!object(item))fail("invalid node");
       const {kind,id}=item;
-      const specifics=kind==="grid"?["columns","children"]:kind==="section"?["children"]:kind==="scene"?["width","height","children"]:kind==="value"?["binding"]:kind==="action"?["operation"]:kind==="text"?[]:null;
+      const specifics=kind==="grid"?["columns","children"]:(kind==="section"||kind==="compose")?["children"]:kind==="scene"?["width","height","children"]:kind==="value"?["binding"]:kind==="action"?["operation"]:kind==="text"?[]:null;
       if(!specifics)fail("unknown node kind "+kind);
-      shape(item,["kind","id","label",...specifics],["when","tone",...(kind==="grid"?["minWidth","gap"]:[]),...(parentColumns!==undefined?["span"]:[])]);
+      shape(item,["kind","id","label",...specifics],["when","tone",...(kind==="grid"?["minWidth","gap"]:kind==="compose"?["gap","arrangements"]:[]),...(parentColumns!==undefined?["span"]:[]),...(parentComposition?["layer"]:[])]);
       identity(id);
       const node={kind,id,label:label(item.label,"node label")};
       if(own(item,"when")){link(item.when,id,"visible","bool");node.when=item.when;}
       const tone=item.tone??"normal";
-      if(!["normal","hero","subtle"].includes(tone))fail("unknown tone "+tone);
+      if(!["normal","hero","subtle","bare"].includes(tone))fail("unknown tone "+tone);
       node.tone=tone;
+      if(own(item,"layer")){
+        if(!Number.isSafeInteger(item.layer)||item.layer<0)fail("invalid composition layer");
+        node.layer=item.layer;
+      }
       if(own(item,"span")){
         if(!Number.isSafeInteger(item.span)||item.span<1||item.span>parentColumns)fail("invalid grid span");
         if(item.span!==1)node.span=item.span;
@@ -126,7 +131,8 @@ export function compileNativePresentation(state,graph,input){
         if(!Number.isSafeInteger(minWidth)||minWidth<1||!Number.isSafeInteger(gap)||gap<0)fail("invalid grid geometry");
         node.minWidth=minWidth;node.gap=gap;
       }
-      if(kind==="grid"||kind==="section")node.children=children(item.children,depth+1,kind==="grid"?node.columns:undefined);
+      if(kind==="grid"||kind==="section"||kind==="compose")node.children=children(item.children,depth+1,kind==="grid"?node.columns:undefined,kind==="compose");
+      if(kind==="compose")node.composition=compileNativeComposition(node.children,item.arrangements??[],item.gap??gridDefaults.gap);
       if(kind==="scene"){
         if(!positive(item.width)||!positive(item.height)||!Array.isArray(item.children))fail("invalid scene dimensions or children");
         hasVector=true;node.width=item.width;node.height=item.height;node.children=item.children.map(vector);

@@ -68,4 +68,14 @@ try{
   app.close();app=await createNativeApplication({model:pathModel,storePath:pathStore,solver:"native"});
   assert.equal(app.snapshot().revision,3);
   console.log(JSON.stringify({status:"passed",target:"native-tk-path",durableRevision:3,reopenParity:true}));
+  app.close();app=undefined;
+  const flowModel=readFileSync(new URL("../../examples/native-ledger-flow.gs",import.meta.url),"utf8");
+  const flowStore=join(dir,"flow.sqlite");
+  app=await createNativeApplication({model:flowModel,storePath:flowStore,initialState:{balance:"120000",savings:"80000",frozen:false},solver:"native"});
+  const flow=await runNativeDesktop(app,{renderer:fileURLToPath(new URL("./desktop.py",import.meta.url)),rendererArgs:["flow"]});
+  assert.equal(flow.revision,3);
+  assert.deepEqual(app.snapshot().state,{balance:"117500",savings:"82500",frozen:false});
+  app.close();app=await createNativeApplication({model:flowModel,storePath:flowStore,solver:"native"});
+  assert.equal(app.snapshot().revision,3);
+  console.log(JSON.stringify({status:"passed",target:"native-tk-flow",durableRevision:3,reopenParity:true}));
 }finally{app?.close();rmSync(dir,{recursive:true,force:true});}

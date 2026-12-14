@@ -2,6 +2,7 @@
 // and argument types are supplied by the application contract.
 import {createNativeAppReplica} from "/app-client.mjs";
 import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
+import {resolveNativeComposition} from "/native-visual-composition.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "/native-motion.mjs";
 import {createNativeAffineShape,affineSlots,affineKernelHash} from "/native-affine.mjs";
@@ -11,6 +12,7 @@ import {planNativeRasterResolution,interactiveRasterMemoryBudget} from "/native-
 const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
 const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
+const compositions=new Map(),compositionByContent=new Map(),compositionByChild=new Map();
 let resizeObserver;
 function reflow(grid){
   const width=grid.content.clientWidth;
@@ -25,6 +27,64 @@ function reflow(grid){
     element.style.gridRow=String(p.row+1);
     element.style.gridColumn=(p.column+1)+" / span "+p.span;
   }
+}
+// A composition is an arrangement of existing semantic occurrences, not
+// another action or view model. Keep the actual widgets mounted on reflow.
+function compositionSignature(group){
+  return JSON.stringify([group.content.clientWidth,...group.items.map(({root})=>
+    [root.hidden,root.offsetWidth,root.offsetHeight])]);
+}
+function reflowComposition(group){
+  const width=group.content.clientWidth;
+  if(!width||group.running)return;
+  if(group.signature===compositionSignature(group))return;
+  group.running=true;
+  try{
+    const measure=sizes=>{
+      group.content.style.display="block";
+      for(const s of sizes){
+        const item=group.byId.get(s.id);
+        item.slot.hidden=!s.visible;
+        item.slot.style.position="absolute";
+        item.slot.style.width=s.width+"px";
+        item.slot.style.height="auto";
+        item.slot.style.left=s.left+"px";
+        // Descendant layout measurements use the candidate's actual width.
+        if(s.visible){
+          for(const el of item.root.querySelectorAll(".layout-content,.composition-content")){
+            const grid=byContent.get(el),nested=compositionByContent.get(el);
+            if(grid)reflow(grid);
+            if(nested)reflowComposition(nested);
+          }
+        }
+      }
+      return new Map(sizes.filter(s=>s.visible).map(s=>[s.id,Math.ceil(group.byId.get(s.id).root.getBoundingClientRect().height)]));
+    };
+    const result=resolveNativeComposition(group.spec.composition,group.items.map(i=>i.id),width,measure,id=>!group.byId.get(id).root.hidden);
+    if(result.status==="placed"){
+      group.content.dataset.arrangement=String(result.minWidth);
+      group.content.style.height=result.height+"px";
+      group.notice.hidden=true;
+      for(const p of result.placements){
+        const item=group.byId.get(p.id);
+        item.slot.hidden=!p.visible;
+        item.slot.style.left=p.x+"px";item.slot.style.top=p.y+"px";
+        item.slot.style.width=p.width+"px";item.slot.style.height=p.height+"px";
+      }
+    }else{
+      // Explicit diagnostic recovery, not a replacement design candidate.
+      group.content.dataset.arrangement="unresolved";
+      group.content.style.display="grid";group.content.style.height="auto";
+      group.content.style.gap=group.spec.composition.gap+"px";
+      group.notice.hidden=false;
+      group.notice.textContent="Composition unresolved: "+result.diagnostics.map(d=>d.reason).join("; ");
+      for(const item of group.items){
+        item.slot.hidden=item.root.hidden;
+        Object.assign(item.slot.style,{position:"relative",left:"auto",top:"auto",width:"100%",height:"auto"});
+      }
+    }
+    group.signature=compositionSignature(group);
+  }finally{group.running=false;}
 }
 function node(tag,text,className){
   const e=document.createElement(tag);
@@ -187,7 +247,7 @@ function renderScene(spec){
   figure.append(svg);return figure;
 }
 function updateSlots(updates){
-  const dirty=new Set(),shapes=new Set(),rasterUpdates=new Map();
+  const dirty=new Set(),dirtyCompositions=new Set(),shapes=new Set(),rasterUpdates=new Map();
   for(const {id,slot,value} of updates){
     const target=targets.get(id);
     if(target.raster){
@@ -205,8 +265,11 @@ function updateSlots(updates){
       const grid=parents.get(id);
       if(grid&&grid.plan.setVisible(id,value))dirty.add(grid);
     }else if(slot==="value")updateText(target.value,value);
+    const composition=compositionByChild.get(target.root);
+    if(composition)dirtyCompositions.add(composition);
   }
   for(const grid of dirty)reflow(grid);
+  for(const composition of dirtyCompositions)reflowComposition(composition);
   if(shapes.size||rasterUpdates.size){
     const now=Math.floor(performance.now());
     for(const target of shapes)updateVector(target,now);
@@ -229,8 +292,8 @@ function report(status,result){
   $("result").textContent=JSON.stringify(result,null,2);
 }
 function error(e){report("Request failed",{message:String(e?.message??e)});}
-async function invoke(mode,operation,controls){
-  if(busy||!ready)return;
+async function invoke(mode,operation,controls,occurrence,form){
+  if(busy||!ready||targets.get(occurrence)?.root!==form||!form.isConnected||form.closest("[hidden]"))return;
   setBusy(true);
   try{
     const args=Object.fromEntries(controls.map(({parameter,input})=>[parameter.name,parameter.type==="bool"?input.checked:input.value]));
@@ -259,9 +322,9 @@ function operationForm(spec,operation,proven){
   });
   const actions=node("div",undefined,"actions");
   const preview=node("button","Preview","secondary");preview.type="button";preview.dataset.mode="preview";
-  preview.addEventListener("click",()=>{if(form.reportValidity())void invoke("preview",operation,controls);});
+  preview.addEventListener("click",()=>{if(form.reportValidity())void invoke("preview",operation,controls,spec.id,form);});
   const apply=node("button","Apply","primary");apply.type="submit";apply.dataset.mode="apply";
-  form.addEventListener("submit",event=>{event.preventDefault();void invoke("apply",operation,controls);});
+  form.addEventListener("submit",event=>{event.preventDefault();void invoke("apply",operation,controls,spec.id,form);});
   actions.append(preview,apply);form.append(actions);return form;
 }
 function buildPresentation(){
@@ -269,6 +332,7 @@ function buildPresentation(){
   if(motionFrame!==null)cancelAnimationFrame(motionFrame);
   motionFrame=null;motionIndex.clear();rasterViews.clear();rasterActive.clear();rasterResizePending.clear();rasterByCanvas.clear();
   targets.clear();grids.clear();parents.clear();byContent.clear();
+  compositions.clear();compositionByContent.clear();compositionByChild.clear();
   const presentation=contract.presentation;
   if(presentation.layoutKernel!==layoutKernelHash)throw new Error("Incompatible GS layout kernel");
   if(presentation.vectorKernel!==undefined&&presentation.vectorKernel!==vectorKernelHash)throw new Error("Incompatible GS vector kernel");
@@ -298,6 +362,22 @@ function buildPresentation(){
         for(const child of spec.children)parents.set(child.id,grid);
       }
       root.append(heading,content);
+    }else if(spec.kind==="compose"){
+      root=node("section",undefined,"layout composition");
+      const heading=node("h"+Math.min(6,level),spec.label);
+      heading.id="heading-"+spec.id;root.setAttribute("aria-labelledby",heading.id);
+      const notice=node("p",undefined,"composition-notice");notice.hidden=true;notice.setAttribute("role","status");
+      const content=node("div",undefined,"composition-content");
+      const items=spec.children.map(child=>{
+        const rendered=render(child,level+1),slot=node("div",undefined,"composition-slot");
+        slot.dataset.occurrence=child.id;slot.style.zIndex=String(child.layer??0);
+        slot.append(rendered);content.append(slot);
+        return {id:child.id,root:rendered,slot};
+      });
+      const group={spec,notice,content,items,byId:new Map(items.map(item=>[item.id,item]))};
+      compositions.set(spec.id,group);compositionByContent.set(content,group);
+      for(const item of items)compositionByChild.set(item.root,group);
+      root.append(heading,notice,content);
     }else if(spec.kind==="value"){
       root=node("div",undefined,"surface field");
       const [scope,name]=spec.binding.split(".");
@@ -320,12 +400,20 @@ function buildPresentation(){
   resizeObserver=new ResizeObserver(entries=>{
     // Observers deliver a batch of actual container measurements; only
     // groups whose column capacity changed rewrite their placements.
+    const changedCompositions=new Set();
     for(const entry of entries){
       const grid=byContent.get(entry.target);if(grid)reflow(grid);
+      const composition=compositionByContent.get(entry.target)??compositionByChild.get(entry.target);
+      if(composition)changedCompositions.add(composition);
       const view=rasterByCanvas.get(entry.target);if(view)queueRasterResize(view);
     }
+    for(const composition of changedCompositions)reflowComposition(composition);
   });
   for(const grid of grids.values()){reflow(grid);resizeObserver.observe(grid.content);}
+  for(const group of compositions.values()){
+    reflowComposition(group);resizeObserver.observe(group.content);
+    for(const item of group.items)resizeObserver.observe(item.root);
+  }
   if(!fixedRaster)for(const view of rasterViews){
     try{resizeObserver.observe(view.canvas,{box:"device-pixel-content-box"});}
     catch{resizeObserver.observe(view.canvas);}

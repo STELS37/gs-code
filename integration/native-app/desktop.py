@@ -360,6 +360,49 @@ def run_path():
     check(view.revision==3,"durable path revision")
     print(json.dumps({"status":"passed","target":"native-tk-path","scenarios":["compound holes and preview","animated compound path during resize","material and matrix with retained tiles"],"scenariosPassed":3}),file=sys.stderr)
 
+def run_flow():
+    root.geometry("1000x850")
+    settle()
+    layout = view.nodes["flow"]["children"]
+    check(layout.result and layout.result["minWidth"]==650, "wide relational native layout")
+    route,move,cash = (view.nodes[i]["root"] for i in ("route","move","cash"))
+    check(move.winfo_x()>=route.winfo_x()+route.winfo_width(), "nonoverlapping native action")
+    check(route.winfo_x()<cash.winfo_x()<route.winfo_x()+route.winfo_width(), "free layered composition")
+    move_item=view.nodes["move"]
+    move_item["controls"]["amount"].set("2500")
+    root.geometry("390x820")
+    settle()
+    check(layout.result["minWidth"]==0, "narrow composition")
+    check(move_item["root"] is move and move_item["controls"]["amount"].get()=="2500", "retained native input")
+    root.geometry("1000x850")
+    settle()
+    check(layout.result["minWidth"]==650, "wide arrangement restored")
+    def invoke(ident,mode):
+        view.nodes[ident][mode].invoke()
+        reply=receive()
+        while reply["type"]=="raster-frame":
+            reply=receive()
+        return reply
+    check(invoke("move","preview")["status"]=="preview" and view.revision==0, "preview isolation")
+    check(invoke("move","apply")["status"]=="applied", "actual ledger mutation")
+    check(view.nodes["cash"]["variable"].get()=="117500", "reactive value")
+    view.nodes["freeze"]["controls"]["value"].set(True)
+    check(invoke("freeze","apply")["status"]=="applied", "freeze")
+    check(not view.nodes["move"]["visible"] and view.nodes["notice"]["visible"], "conditional composition")
+    view.nodes["freeze"]["controls"]["value"].set(False)
+    check(invoke("freeze","apply")["status"]=="applied", "unfreeze")
+    check(view.nodes["move"]["root"] is move and view.nodes["move"]["visible"], "stable action occurrence")
+    check(view.revision==3, "same task trace")
+    print(json.dumps({"status":"passed","target":"native-tk-flow","scenarios":["free relational composition","resize retains draft","same ledger trace and reactive visibility"],"scenariosPassed":3}),file=sys.stderr)
+
+if sys.argv[1:] == ["flow"]:
+    try:
+        run_flow()
+    finally:
+        root.destroy()
+    sys.exit(0)
+
+
 if sys.argv[1:] == ["path"]:
     try:
         run_path()

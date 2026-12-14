@@ -9,6 +9,7 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import font as tkfont
 from native_layout import GridLayout, DEFAULT_MINIMUM, DEFAULT_GAP, semantic_hash as LAYOUT_HASH
+from native_visual_composition import resolve_composition
 from native_vector import VectorShape, semantic_hash as VECTOR_HASH
 from native_motion import Motion, MotionIndex, semantic_hash as MOTION_HASH
 from native_affine import AffineShape, SLOTS as AFFINE_SLOTS, semantic_hash as AFFINE_HASH
@@ -71,6 +72,95 @@ class Layout:
                 padx=(0 if col == 0 else self.gap//2, 0 if col+span == cols else self.gap-self.gap//2),
                 pady=(0 if row == 0 else self.gap, 0))
         self.last = (cols,)
+
+
+class CompositionLayout:
+    """Measure native content and evaluate the same compiled spatial relations."""
+    def __init__(self, frame, spec, notice):
+        self.frame = frame
+        self.spec = spec
+        self.notice = notice
+        self.items = {}
+        self.timer = None
+        self.running = False
+        self.signature = None
+        self.result = None
+        self.stack = None
+        frame.bind("<Configure>", self.reflow, add="+")
+
+    def add(self, item):
+        self.items[item["id"]] = item
+        item["root"].bind("<Configure>", self.reflow, add="+")
+
+    def set_visible(self, item, visible):
+        item["visible"] = visible
+        self.signature = None
+        self.reflow()
+
+    def fingerprint(self):
+        return (self.frame.winfo_width(), tuple((item["visible"],item["root"].winfo_width(),
+                  item["root"].winfo_reqheight()) for item in self.items.values()))
+
+    def reflow(self, event=None):
+        if not self.running and self.timer is None:
+            self.timer = self.frame.after_idle(self.perform)
+
+    def perform(self):
+        self.timer = None
+        if not self.frame.winfo_exists() or self.running:
+            return
+        width = self.frame.winfo_width()
+        if width<=1 or self.signature==self.fingerprint():
+            return
+        self.running = True
+        try:
+            def measure(sizes):
+                for s in sizes:
+                    root = self.items[s["id"]]["root"]
+                    if s["visible"]:
+                        root.place(x=s["left"],y=0,width=s["width"],height="")
+                    else:
+                        root.place_forget()
+                # Apply width-constrained wrapping and native child geometry
+                # before observing natural height. No user events are pumped.
+                self.frame.update_idletasks()
+                return {s["id"]:self.items[s["id"]]["root"].winfo_reqheight() for s in sizes if s["visible"]}
+            result = resolve_composition(self.spec, list(self.items), width, measure,
+                                         lambda ident:self.items[ident]["visible"])
+            if result["status"]=="placed":
+                places,height = result["placements"],result["height"]
+                self.notice.pack_forget()
+            else:
+                self.notice.configure(text="Composition unresolved: "+"; ".join(d["reason"] for d in result["diagnostics"]))
+                self.notice.pack(fill="x",before=self.frame,pady=(0,8))
+                sizes = [dict(id=i,left=0,width=width,visible=item["visible"]) for i,item in self.items.items()]
+                heights = measure(sizes)
+                places,height = [],0
+                for s in sizes:
+                    if not s["visible"]:
+                        continue
+                    if places:
+                        height += self.spec["gap"]
+                    h = heights[s["id"]]
+                    places.append(dict(id=s["id"],x=0,y=height,width=width,height=h,visible=True))
+                    height += h
+            self.frame.configure(height=max(1,height))
+            for p in places:
+                item = self.items[p["id"]]
+                if p["visible"]:
+                    item["root"].place(x=p["x"],y=p["y"],width=p["width"],height=max(1,p["height"]))
+                else:
+                    item["root"].place_forget()
+            stack = tuple(i for i in sorted(self.items,key=lambda i:self.items[i]["layer"]) if self.items[i]["visible"])
+            if stack!=self.stack:
+                for ident in stack:
+                    self.items[ident]["root"].lift()
+                self.stack = stack
+            self.result = result
+            self.frame.update_idletasks()
+            self.signature = self.fingerprint()
+        finally:
+            self.running = False
 
 
 class CanvasScene:
@@ -362,11 +452,11 @@ class DesktopView:
 
     def build(self, spec, layout):
         kind, ident = spec["kind"], spec["id"]
-        is_layout = kind in ("section", "grid")
+        is_layout = kind in ("section", "grid", "compose")
         tone = spec["tone"]
-        role = "background" if is_layout or tone == "subtle" else "hero" if tone == "hero" else "surface"
-        root = self.frame(layout.frame, role, **({} if is_layout else {"padx": 16, "pady": 14}))
-        item = dict(id=ident, label=spec["label"], root=root, layout=layout, span=spec.get("span", 1),
+        role = "background" if is_layout or tone in ("subtle","bare") else "hero" if tone == "hero" else "surface"
+        root = self.frame(layout.frame, role, **({} if is_layout or tone=="bare" else {"padx": 16, "pady": 14}))
+        item = dict(id=ident, label=spec["label"], root=root, layout=layout, span=spec.get("span", 1),layer=spec.get("layer",0),
                     visible=self.slots.get((ident, "visible"), True))
         self.nodes[ident] = item
         layout.add(item)
@@ -374,7 +464,11 @@ class DesktopView:
             self.label(root, spec["label"], "ink", role, "heading", wrap=True).pack(fill="x", pady=(0, 8))
             content = self.frame(root, role)
             content.pack(fill="x")
-            child_layout = Layout(content, spec.get("columns", 1), spec.get("minWidth", DEFAULT_MINIMUM), spec.get("gap", DEFAULT_GAP))
+            if kind=="compose":
+                notice=self.label(root,"","muted",role,wrap=True)
+                child_layout=CompositionLayout(content,spec["composition"],notice)
+            else:
+                child_layout = Layout(content, spec.get("columns", 1), spec.get("minWidth", DEFAULT_MINIMUM), spec.get("gap", DEFAULT_GAP))
             item["children"] = child_layout
             for child in spec["children"]:
                 self.build(child, child_layout)
@@ -608,6 +702,9 @@ class DesktopView:
                 dirty.add(item["layout"])
             elif slot == "value":
                 item["variable"].set(text_value(value))
+                if isinstance(item["layout"],CompositionLayout):
+                    item["layout"].signature=None
+                    dirty.add(item["layout"])
         for layout in dirty:
             layout.reflow()
         if dirty_shapes:

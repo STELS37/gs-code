@@ -430,7 +430,39 @@ try{
   await affineSubmit("change_shift","8");
   assert.equal(await evaluate("window.compoundCanvas==="+curveCanvas),true);
   assert.equal((await(await fetch(compound+"/api/state")).json()).revision,3);
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion","automatic material framebuffer","material preview and sparse opacity","saturated material update suppression","reactive gradient axis and geometry","physical framebuffer follows density","resize retains application revision and identity","sparse updates at adaptive resolution","cubic curve preview isolation","animated control points and affine translation","retained gradient curve with sparse paint updates","compound holes and independent contours","preview isolation and contour-local updates","compound material and transform"],models:10,scenariosPassed:48}));
+  const flowSource=readFileSync(new URL("../../examples/native-ledger-flow.gs",import.meta.url),"utf8");
+  const flow=await launchApp(flowSource,{balance:"120000",savings:"80000",frozen:false},"flow");
+  await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await open(flow,2);
+  const arrangement="document.querySelector('[data-node=flow] .composition-content').dataset.arrangement";
+  await wait(arrangement+"==='650'");
+  const bounds=id=>evaluate("(()=>{const r=document.querySelector('[data-occurrence="+id+"]').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()");
+  const routeBox=await bounds("route"),moveBox=await bounds("move"),cashBox=await bounds("cash");
+  assert.ok(moveBox[0]>routeBox[0]+routeBox[2]-1);
+  assert.ok(cashBox[0]>routeBox[0]&&cashBox[0]<routeBox[0]+routeBox[2]);
+  await evaluate("window.flowForm=document.querySelector('[data-node=move]');window.flowInput=window.flowForm.querySelector('input');window.flowInput.value='2500';window.flowInput.focus()");
+  await command("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  await wait(arrangement+"==='0'");
+  assert.equal(await evaluate("window.flowForm===document.querySelector('[data-node=move]')&&window.flowInput.value==='2500'&&document.activeElement===window.flowInput"),true);
+  const narrowCash=await bounds("cash"),narrowRoute=await bounds("route");
+  assert.ok(narrowCash[1]+narrowCash[3]<=narrowRoute[1]);
+  await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await wait(arrangement+"==='650'");
+  await evaluate("window.flowForm.querySelector('[data-mode=preview]').click()");
+  await wait("document.getElementById('status').textContent.startsWith('Preview only')");
+  assert.equal((await(await fetch(flow+"/api/state")).json()).revision,0);
+  await evaluate("window.flowForm.querySelector('[data-mode=apply]').click()");
+  await wait("document.getElementById('status').textContent==='Applied successfully.'");
+  assert.equal(await evaluate("document.querySelector('[data-node=cash] .value').textContent"),"117500");
+  await affineSubmit("freeze",true);
+  await wait("document.querySelector('[data-occurrence=move]').hidden && !document.querySelector('[data-occurrence=notice]').hidden");
+  await evaluate("window.flowForm.querySelector('[data-mode=apply]').click()");
+  assert.equal((await(await fetch(flow+"/api/state")).json()).revision,2);
+  await affineSubmit("freeze",false);
+  await wait("!document.querySelector('[data-occurrence=move]').hidden && document.querySelector('[data-occurrence=notice]').hidden");
+  assert.equal(await evaluate("window.flowForm===document.querySelector('[data-node=move]')"),true);
+  assert.deepEqual((await(await fetch(flow+"/api/state")).json()).state,{balance:"117500",savings:"82500",frozen:false});
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion","automatic material framebuffer","material preview and sparse opacity","saturated material update suppression","reactive gradient axis and geometry","physical framebuffer follows density","resize retains application revision and identity","sparse updates at adaptive resolution","cubic curve preview isolation","animated control points and affine translation","retained gradient curve with sparse paint updates","compound holes and independent contours","preview isolation and contour-local updates","compound material and transform","free relational composition","resize retains focus and draft input","identical ledger task trace and conditional visibility"],models:11,scenariosPassed:51}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

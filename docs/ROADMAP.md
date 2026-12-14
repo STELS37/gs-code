@@ -134,6 +134,16 @@ replacement from these experiments; the design review is an architectural
 hypothesis, not a claim of completed implementation or proof of
 bug-free behavior.
 
+The first executable visual-composition slice now compiles affine spatial
+relations into reusable exact parametric plans, completes unspecified
+degrees of freedom, checks original equality residuals, and measures
+native content before vertical placement. The classic ledger and the
+asymmetric Ledger Flow design share domain state and operations and
+pass independent task traces in browser and native Tk. The next research
+slice concerns alternative completion search, creative model proposals,
+stable dynamic collection occurrences and coherent event/frame identities.
+See [free visual composition](ARCHITECTURE.md#free-visual-composition).
+
 ## First experiment
 
 A small open financial-domain example, without production data. Include transitive ledger dependencies, idempotency and transaction invariants, authorization, concurrency and a UI. For each change request, independently assess intended behavior and preserved behavior. Track first-pass acceptance, regressions, escaped critical defects, time to verified result, impact recall/precision, test selection cost and token usage. The examples are isolated experiments rather than a full financial service.
