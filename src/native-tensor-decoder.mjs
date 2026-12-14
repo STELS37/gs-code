@@ -9,19 +9,20 @@ const schema="gs-code/native-tensor-decoder-v1",f=Math.fround,models=new WeakMap
 const fail=m=>{throw new Error("GS decoder: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 function configuration({hiddenSize,queryHeads,kvHeads=queryHeads,headWidth=hiddenSize/queryHeads,intermediateSize,
-  epsilon=1e-5,ropeTheta=10000,ropeLayout="split-half",pageTokens=64}={}){
-  if(![hiddenSize,queryHeads,kvHeads,headWidth,intermediateSize,pageTokens].every(positive)||
+  epsilon=1e-5,ropeTheta=10000,ropeLayout="split-half",pageTokens=64,qkNorm=false}={}){
+  if(typeof qkNorm!=="boolean"||![hiddenSize,queryHeads,kvHeads,headWidth,intermediateSize,pageTokens].every(positive)||
     queryHeads%kvHeads||headWidth%2||![queryHeads*headWidth,kvHeads*headWidth,hiddenSize*intermediateSize,
       hiddenSize*queryHeads*headWidth,hiddenSize*kvHeads*headWidth].every(n=>Number.isSafeInteger(n*4)))
     fail("invalid decoder dimensions");
   if(typeof epsilon!=="number"||!(f(epsilon)>0&&Number.isFinite(f(epsilon)))||
     typeof ropeTheta!=="number"||!(ropeTheta>0&&Number.isFinite(ropeTheta))||!["split-half","interleaved"].includes(ropeLayout))fail("invalid normalization or rotary parameters");
-  return Object.freeze({hiddenSize,queryHeads,kvHeads,headWidth,intermediateSize,epsilon:f(epsilon),ropeTheta,ropeLayout,pageTokens});
+  return Object.freeze({hiddenSize,queryHeads,kvHeads,headWidth,intermediateSize,epsilon:f(epsilon),ropeTheta,ropeLayout,pageTokens,...(qkNorm?{qkNorm:true}:{})});
 }
 export function nativeTensorDecoderParameterShapes(config){
   const c=configuration(config),h=c.hiddenSize,q=c.queryHeads*c.headWidth,k=c.kvHeads*c.headWidth,i=c.intermediateSize;
   return Object.freeze(Object.fromEntries(Object.entries({
     attentionNorm:[h],wq:[h,q],wk:[h,k],wv:[h,k],wo:[q,h],
+    ...(c.qkNorm?{qNorm:[c.headWidth],kNorm:[c.headWidth]}:{}),
     ffnNorm:[h],gate:[h,i],up:[h,i],down:[i,h]
   }).map(([name,shape])=>[name,Object.freeze(shape)])));
 }
@@ -58,10 +59,12 @@ function graphs(model,tokens){
   if(cached?.tokens===tokens)return cached;
   const c=model.config,h=c.hiddenSize,d=c.headWidth,q=c.queryHeads*d,shapes=s.shapes;
   const params=names=>names.map(n=>decl(n,shapes[n])).join(""),rope=c.ropeLayout==="interleaved"?"rotary_interleaved":"rotary";
-  const pre=compileNativeTensor(decl("x",[tokens,h])+params(["attentionNorm","wq","wk","wv"])+
+  const qProjection=c.qkNorm?"rmsnorm_heads(matmul(z,wq),qNorm,eps)":"matmul(z,wq)";
+  const kProjection=c.qkNorm?"rmsnorm_heads(matmul(z,wk),kNorm,eps)":"matmul(z,wk)";
+  const pre=compileNativeTensor(decl("x",[tokens,h])+params(["attentionNorm","wq","wk","wv",...(c.qkNorm?["qNorm","kNorm"]:[])])+
     decl("cos",[tokens,d/2])+decl("sin",[tokens,d/2])+decl("eps",[])+
-    "let z=rmsnorm(x,attentionNorm,eps);output q="+rope+"(matmul(z,wq),cos,sin);"+
-    "output k="+rope+"(matmul(z,wk),cos,sin);output v=matmul(z,wv);");
+    "let z=rmsnorm(x,attentionNorm,eps);output q="+rope+"("+qProjection+",cos,sin);"+
+    "output k="+rope+"("+kProjection+",cos,sin);output v=matmul(z,wv);");
   const post=compileNativeTensor(decl("x",[tokens,h])+decl("context",[tokens,q])+params(["wo","ffnNorm","gate","up","down"])+decl("eps",[])+
     "let residual=add(x,matmul(context,wo));let z=rmsnorm(residual,ffnNorm,eps);"+
     "output y=add(residual,matmul(mul(silu(matmul(z,gate)),matmul(z,up)),down));");
@@ -129,7 +132,7 @@ function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=backend
   const perLayer=[];let qkvScalarProducts=0,postScalarProducts=0,parameterCopyBytes=0,packedMatmulCalls=0,scoreProducts=0,valueProducts=0;
   for(let l=0;l<model.layerCount;l++){
     const p=getModel(model).parameters[l];
-    const projection=runNativeTensor(pre,{x,attentionNorm:p.attentionNorm,wq:p.wq,wk:p.wk,wv:p.wv,...tables,eps},{backend,outputFormat:"f32"});
+    const projection=runNativeTensor(pre,{x,attentionNorm:p.attentionNorm,wq:p.wq,wk:p.wk,wv:p.wv,...(c.qkNorm?{qNorm:p.qNorm,kNorm:p.kNorm}:{}),...tables,eps},{backend,outputFormat:"f32"});
     const {q,k,v}=projection.outputs;
     // Staged pages and results are committed only after all layers succeed.
     const att=staged[l].step(k.data,v.data,q.data,{queryHeads:c.queryHeads,backend:attentionBackend,maskMode:"prefix"});

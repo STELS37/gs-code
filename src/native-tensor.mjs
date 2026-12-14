@@ -9,7 +9,7 @@ import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "./native-e
 import {hashObject} from "./snapshot.mjs";
 import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend} from "./native-tensor-backend.mjs";
 import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
-import {resolveNativeTensorWeight,decodeNativeTensorWeights,packedNativeTensorMatmul} from "./native-tensor-packed.mjs";
+import {resolveNativeTensorWeight,decodeNativeTensorWeights,packedNativeTensorMatmul,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
 import {decodeTensorNumber as decodeNumber,encodeTensorNumber as encodeNumber,softmaxTensorRow as softmaxRow,orderedTensorScores,accumulateTensorWeightedRows} from "./native-tensor-numeric.mjs";
 
 const schema="gs-code/native-tensor-v1",numericPolicy="f32-rne-ordered-no-fma-host-exp-v1";
@@ -43,10 +43,10 @@ function operation(op,args){
     arity(2);
     if(shapes.some(s=>s.length!==2)||shapes[0][1]!==shapes[1][0])fail("matmul requires compatible rank-two tensors");
     shape=shapeOf([shapes[0][0],shapes[1][1]]);
-  }else if(op==="gather_rows"){
-    arity(2);const [table,indices]=shapes;
-    if(table.length!==2||indices.length!==1||table[0]>2**24)fail("gather_rows requires a rank-two table and exact rank-one f32 indices");
-    shape=shapeOf([indices[0],table[1]]);
+  }else if(op==="gather_rows"||op==="gather_columns"){
+    arity(2);const [table,indices]=shapes,columns=op==="gather_columns";
+    if(table.length!==2||indices.length!==1||table[columns?1:0]>2**24)fail(op+" requires a rank-two table and exact rank-one f32 indices");
+    shape=shapeOf([indices[0],table[columns?0:1]]);
   }else if(op==="matmul_rows"){
     arity(2);const [a,b]=shapes;
     if(a.length!==2||b.length!==2||a[1]!==b[1])fail("matmul_rows requires matrices with equal row widths");
@@ -59,10 +59,13 @@ function operation(op,args){
   }else if(op==="transpose"){
     arity(1);if(shapes[0].length!==2)fail("transpose requires rank two");
     shape=shapeOf([shapes[0][1],shapes[0][0]]);
-  }else if(op==="rmsnorm"){
+  }else if(op==="rmsnorm"||op==="rmsnorm_heads"){
     arity(3);
-    if(!shapes[0].length||shapes[1].length!==1||shapes[1][0]!==shapes[0].at(-1)||shapes[2].length)fail("rmsnorm requires a last-axis weight vector and scalar epsilon");
+    const width=shapes[1][0],last=shapes[0].at(-1);
+    if(!shapes[0].length||shapes[1].length!==1||shapes[2].length||
+      (op==="rmsnorm"?width!==last:last%width!==0))fail("rmsnorm requires a compatible last-axis weight vector and scalar epsilon");
     shape=shapes[0];
+    if(width===last)op="rmsnorm";
   }else if(op==="causal_mask"){
     arity(2);
     if(shapes[0].length!==2||shapes[1].length)fail("causal_mask requires rank two and a scalar offset");
@@ -192,7 +195,11 @@ function directPackedInputs(model,plan,packed){
   for(const o of plan.outputs)direct.delete(o.node);
   for(const id of plan.order){
     const node=nodes[id],fusion=plan.fusions.get(id),args=fusion?.args??node.args??[];
-    for(let i=0;i<args.length;i++)if(fusion||node.op!=="matmul"||i!==1)direct.delete(args[i]);
+    for(let i=0;i<args.length;i++){
+      const id=args[i],weight=packed.get(id);
+      const supported=!fusion&&(node.op==="matmul"&&i===1||node.op==="gather_columns"&&i===0&&weight?.schema==="gs-code/native-ggml-weights-v1");
+      if(!supported)direct.delete(id);
+    }
   }
   return direct;
 }
@@ -314,12 +321,13 @@ function kernel(node,args,argShapes,out,hardware){
       const x=a[i*k+t],base=i*n,offset=t*n;
       for(let j=0;j<n;j++)out[base+j]=f(out[base+j]+f(x*b[offset+j]));
     }
-  }else if(op==="gather_rows"){
-    const [table,indices]=args,width=shape[1];
+  }else if(op==="gather_rows"||op==="gather_columns"){
+    const [table,indices]=args,width=shape[1],columns=op==="gather_columns";
     for(let i=0;i<indices.length;i++){
       const index=indices[i];
-      if(!Number.isSafeInteger(index)||index<0||index>=argShapes[0][0])fail("gather_rows index out of range");
-      out.set(table.subarray(index*width,(index+1)*width),i*width);
+      if(!Number.isSafeInteger(index)||index<0||index>=argShapes[0][columns?1:0])fail(op+" index out of range");
+      if(columns)for(let j=0;j<width;j++)out[i*width+j]=table[j*argShapes[0][1]+index];
+      else out.set(table.subarray(index*width,(index+1)*width),i*width);
     }
   }else if(op==="matmul_rows"){
     const [a,b]=args,[m,k]=argShapes[0],n=shape[1];
@@ -349,8 +357,8 @@ function kernel(node,args,argShapes,out,hardware){
   }else if(op==="causal_mask"){
     const [a,offset]=args,[m,n]=shape,limit=causalOffset(offset);
     for(let i=0;i<m;i++)for(let j=0;j<n;j++)out[i*n+j]=j-i>limit?-Infinity:a[i*n+j];
-  }else if(op==="rmsnorm"){
-    const [a,w,eps]=args,width=shape.at(-1),epsilon=eps[0];
+  }else if(op==="rmsnorm"||op==="rmsnorm_heads"){
+    const [a,w,eps]=args,width=w.length,epsilon=eps[0];
     if(!(epsilon>0&&Number.isFinite(epsilon)))fail("rmsnorm epsilon must be positive finite");
     for(let i=0;i<out.length;i+=width){
       // Binary32 ordered reduction and explicit rounding at each primitive.
@@ -443,6 +451,9 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
       if(node.op==="matmul"&&direct.has(args[1])){
         packedNativeTensorMatmul(data[1],data[0],out,node.shape[0],shapes[0][1],node.shape[1],hardware);
         packedMatmulCalls++;
+      }else if(node.op==="gather_columns"&&direct.has(args[0])){
+        const [table,indices]=data,width=node.shape[1];
+        for(let i=0;i<indices.length;i++)readNativeTensorGGMLColumn(table,indices[i],out.subarray(i*width,(i+1)*width));
       }else kernel(node,data,shapes,out,hardware);
       operations[node.op]=(operations[node.op]??0)+1;
       if(node.op==="matmul"||node.op==="matmul_rows")matmulScalarProducts+=node.shape[0]*node.shape[1]*nodes[args[0]].shape[1];

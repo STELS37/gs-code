@@ -162,6 +162,77 @@ static int byte_overlap(const void *a,size_t an,const void *b,size_t bn){
   if(!an||!bn)return 0;
   return x<=y?y-x<an:x-y<bn;
 }
+// GGML row storage, kept in its original column-major projection layout.
+enum { GS_GGML_F32=4, GS_GGML_F16=5, GS_GGML_Q8_0=6, GS_GGML_Q4_K=7, GS_GGML_IQ4_NL=8, GS_GGML_BF16=9 };
+static int ggml_layout(size_t format,size_t *elements,size_t *bytes){
+  switch(format){
+    case GS_GGML_F32:*elements=1;*bytes=4;return 1;
+    case GS_GGML_F16:case GS_GGML_BF16:*elements=1;*bytes=2;return 1;
+    case GS_GGML_Q8_0:*elements=32;*bytes=34;return 1;
+    case GS_GGML_Q4_K:*elements=256;*bytes=144;return 1;
+    case GS_GGML_IQ4_NL:*elements=32;*bytes=18;return 1;
+    default:return 0;
+  }
+}
+static inline uint16_t ggml_le16(const uint8_t *p){return (uint16_t)p[0]|(uint16_t)p[1]<<8;}
+static void ggml_decode_block(const uint8_t *p,float *out,int format){
+  if(format==GS_GGML_F32){
+    uint32_t u=(uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;
+    memcpy(out,&u,sizeof(u));return;
+  }
+  const float d=packed_word(ggml_le16(p),format==GS_GGML_BF16?GS_BF16:GS_FP16);
+  if(format==GS_GGML_F16||format==GS_GGML_BF16){out[0]=d;return;}
+  if(format==GS_GGML_Q8_0){
+    for(size_t i=0;i<32;i++){int q=p[2+i];out[i]=d*(float)(q<128?q:q-256);}
+    return;
+  }
+  if(format==GS_GGML_IQ4_NL){
+    static const int8_t table[16]={-127,-104,-83,-65,-49,-35,-22,-10,1,13,25,38,53,69,89,113};
+    for(size_t j=0;j<16;j++){uint8_t q=p[2+j];out[j]=d*(float)table[q&15];out[16+j]=d*(float)table[q>>4];}
+    return;
+  }
+  const float dmin=packed_word(ggml_le16(p+2),GS_FP16);
+  const uint8_t *s=p+4;
+  for(size_t g=0;g<8;g++){
+    unsigned sc=g<4?s[g]&63u:(s[g+4]&15u)|((unsigned)(s[g-4]>>6)<<4);
+    unsigned mn=g<4?s[g+4]&63u:(s[g+4]>>4)|((unsigned)(s[g]>>6)<<4);
+    const float ds=d*(float)sc,dm=dmin*(float)mn;
+    const uint8_t *q=p+16+(g/2)*32;
+    for(size_t j=0;j<32;j++)out[g*32+j]=ds*(float)((q[j]>>(4*(g%2)))&15u)-dm;
+  }
+}
+typedef float (*ggml_acc_fn)(float,const float*,const float*,size_t);
+static float ggml_acc_scalar(float sum,const float *a,const float *b,size_t n){
+  for(size_t i=0;i<n;i++){sum=sum+a[i]*b[i];}
+  return sum;
+}
+#define GGML_ACC(NAME,ATTR,W,VEC,LOAD,STORE,MUL) \
+static TARGET(ATTR) float ggml_acc_##NAME(float sum,const float *a,const float *b,size_t n){ \
+  size_t i=0;float products[W]; \
+  for(;n-i>=W;i+=W){STORE(products,MUL(LOAD(a+i),LOAD(b+i)));for(size_t j=0;j<W;j++)sum=sum+products[j];} \
+  for(;i<n;i++){sum=sum+a[i]*b[i];} \
+  return sum; \
+}
+GGML_ACC(avx2,"avx2",8,__m256,_mm256_loadu_ps,_mm256_storeu_ps,_mm256_mul_ps)
+GGML_ACC(avx512,"avx512f",16,__m512,_mm512_loadu_ps,_mm512_storeu_ps,_mm512_mul_ps)
+static void ggml_mm(const float *a,const uint8_t *data,float *out,size_t m,size_t k,size_t n,int format,int mode,size_t elements,size_t bytes){
+  const size_t rowbytes=k/elements*bytes;
+  const ggml_acc_fn acc=mode==2?ggml_acc_avx512:mode==1?ggml_acc_avx2:ggml_acc_scalar;
+  memset(out,0,m*n*sizeof(float));
+  // A single bounded decoded tile per output column; accumulate across
+  // tiles in original index order. Never allocate a dense weight matrix.
+  float block[256];
+  for(size_t j=0;j<n;j++){
+    const uint8_t *row=data+j*rowbytes;
+    for(size_t t=0;t<k;){
+      size_t width=k-t<256?k-t:256;
+      for(size_t u=0;u<width;u+=elements)ggml_decode_block(row+(t+u)/elements*bytes,block+u,format);
+      for(size_t i=0;i<m;i++)out[i*n+j]=acc(out[i*n+j],a+i*k+t,block,width);
+      t+=width;
+    }
+  }
+}
+
 static napi_value packed_matmul(napi_env env,napi_callback_info info){
   size_t argc=10,m,k,n,format,group,mode,al,dl,sl,ol,total;
   napi_value argv[10];float *a,*out;void *data,*scales;
@@ -169,18 +240,25 @@ static napi_value packed_matmul(napi_env env,napi_callback_info info){
      !view(env,argv[0],&a,&al)||!typed_view(env,argv[1],napi_uint8_array,&data,&dl)||
      !typed_view(env,argv[2],napi_float32_array,&scales,&sl)||!view(env,argv[3],&out,&ol)||
      !dimension(env,argv[4],&m,0)||!dimension(env,argv[5],&k,0)||!dimension(env,argv[6],&n,0)||
-     !dimension(env,argv[7],&format,1)||format>3||!dimension(env,argv[8],&group,1)||
+     !dimension(env,argv[7],&format,1)||format>9||!dimension(env,argv[8],&group,1)||
      !dimension(env,argv[9],&mode,1)||mode>2||!available((int)mode)||
      !exact_size(m,k,al)||!exact_size(m,n,ol)||k>SIZE_MAX/n)
     return error(env,"GS invalid packed matmul buffers, shape or CPU target");
   total=k*n;
+  size_t block_elements=0,block_bytes=0;
+  if(format>=GS_GGML_F32){
+    if(!ggml_layout(format,&block_elements,&block_bytes)||group||sl||k%block_elements||
+       total/block_elements>SIZE_MAX/block_bytes||dl!=total/block_elements*block_bytes)
+      return error(env,"GS invalid GGML matmul storage layout");
+  }
   if((format<=GS_BF16&&(group!=0||sl!=0||total>SIZE_MAX/2||dl!=2*total))||
-     (format>=GS_INT8&&(group==0||sl!=1+(total-1)/group||dl!=(format==GS_INT8?total:total/2+total%2)))||
+     (format>=GS_INT8&&format<=GS_INT4&&(group==0||sl!=1+(total-1)/group||dl!=(format==GS_INT8?total:total/2+total%2)))||
      sl>SIZE_MAX/sizeof(float)||byte_overlap(a,al*sizeof(float),out,ol*sizeof(float))||
      byte_overlap(data,dl,out,ol*sizeof(float))||byte_overlap(scales,sl*sizeof(float),out,ol*sizeof(float)))
     return error(env,"GS invalid packed matmul storage layout");
   if(!environment_ok())return error(env,"GS incompatible CPU floating-point environment");
-  if(mode==2)packed_mm_avx512(a,data,scales,out,m,k,n,(int)format,group);
+  if(format>=GS_GGML_F32)ggml_mm(a,data,out,m,k,n,(int)format,(int)mode,block_elements,block_bytes);
+  else if(mode==2)packed_mm_avx512(a,data,scales,out,m,k,n,(int)format,group);
   else if(mode==1)packed_mm_avx2(a,data,scales,out,m,k,n,(int)format,group);
   else packed_mm_scalar(a,data,scales,out,m,k,n,(int)format,group);
   return result_void(env);

@@ -92,9 +92,11 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
       addon.scores(q,k,row,d,n,count,scale,modes[mode]);return true;
     },
     packedMatmul(a,data,scales,out,m,k,n,format,group){
-      const mode=choose(m*k*n,n);use(mode);
+      const formats=["fp16","bf16","int8","int4","ggml-f32","ggml-f16","ggml-q8_0","ggml-q4_k","ggml-iq4_nl","ggml-bf16"],index=formats.indexOf(format);
+      if(index<0)throw new Error("GS unknown packed format "+format);
+      const mode=choose(m*k*n,index>=4?k:n);use(mode);
       if(mode==="js")return false;
-      addon.packedMatmul(a,data,scales,out,m,k,n,["fp16","bf16","int8","int4"].indexOf(format),group,modes[mode]);return true;
+      addon.packedMatmul(a,data,scales,out,m,k,n,index,group,modes[mode]);return true;
     },
     report(){return {requested:request,availability:info.status,dispatch:{...counts},...(info.buildId?{buildId:info.buildId}:{})};}
   });

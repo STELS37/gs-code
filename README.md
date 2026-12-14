@@ -192,7 +192,18 @@ node scripts/benchmark-native-llama2c.mjs stories260K.bin tok512.bin /path/to/ll
 
 The model and tokenizer can be obtained from the [Stories260K model repository](https://huggingface.co/karpathy/tinyllamas/tree/0bd21da7698eaf29a0d7de3992de8a46ef624add/stories260K). The benchmark independently compiles and runs the supplied upstream C reference; it does not download files or use an external engine for GS inference. Optional explicit layer-weight conversion uses `--weight-format fp16|bf16|int8|int4`. Model-quality calibration remains a separate requirement.
 
-The backend and weight storage are selected separately from tensor semantics. Real-model token parity has been verified for this checkpoint, but the initial GS execution is substantially slower than the specialized C reference on this small model. Compiled end-to-end execution schedules, broader model formats and GPU/NPU execution remain development stages. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
+The same token runtime imports dense Qwen3 GGUF checkpoints with Q/K head normalization and original compact GGML layouts. The format reader also indexes split MoE models and reads individual expert matrices or embedding rows without loading the complete checkpoint. F32, F16, BF16, Q8_0, Q4_K and IQ4_NL are consumed directly by the shared packed-weight layer. Example commands use already available local files:
+
+```sh
+node src/cli.mjs native-gguf-info model.gguf --tensors
+node src/cli.mjs native-gguf-project model.gguf projection.json
+node src/cli.mjs native-gguf-generate model.gguf generation.json
+node scripts/benchmark-native-tensor-llm.mjs model.gguf '[785,6722,315,9625,374]' 4 auto
+```
+
+The projection request contains `tensor`, optional `slice` (outer indices, e.g. expert number), flat `input` values and optional `backend`. The generation request contains `promptTokens`, optional `maxNewTokens`, `backend`, `attentionBackend`, `stopTokens` and `pageTokens`. GGUF generation currently accepts token IDs from an external local tokenizer. Existing weights are read without downloads, conversions or persistent copies.
+
+The backend and weight storage are selected separately from tensor semantics. Real-model token parity has been verified for the tested Stories260K and Qwen3-0.6B prompts, but the initial GS execution is substantially slower than the specialized reference engines. Compiled end-to-end execution schedules, broader model formats and GPU/NPU execution remain development stages. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
 
 ### Native programs
 

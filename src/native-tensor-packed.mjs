@@ -3,7 +3,7 @@
 // rewrite of the mathematical program. The executor never owns the source.
 import {createHash} from "node:crypto";
 import {dispatchPackedTensorMatmul} from "./native-tensor-backend.mjs";
-const schema="gs-code/native-packed-weights-v1",f=Math.fround;
+const schema="gs-code/native-packed-weights-v1",ggmlSchema="gs-code/native-ggml-weights-v1",f=Math.fround;
 export const packedTensorFormats=Object.freeze(["fp16","bf16","int8","int4"]);
 const owned=new WeakMap();
 const fail=(m,code)=>{throw Object.assign(new Error("GS packed weights: "+m),code?{code}:{});};
@@ -53,13 +53,73 @@ function config(shape,format,groupSize){
   const size=sizeOf(shape),payloadBytes=format==="int4"?Math.ceil(size/2):format==="int8"?size:size*2;
   return {shape,format,groupSize,size,payloadBytes,scaleCount:quantized(format)?Math.ceil(size/groupSize):0};
 }
+// GGML blocks are stored by output column, as in the source GGUF tensor.
+// Preserve those bytes and scales rather than requantizing or transposing.
+const ggmlTypes=Object.freeze({
+  0:Object.freeze({format:"ggml-f32",elements:1,bytes:4}),
+  1:Object.freeze({format:"ggml-f16",elements:1,bytes:2}),
+  8:Object.freeze({format:"ggml-q8_0",elements:32,bytes:34}),
+  12:Object.freeze({format:"ggml-q4_k",elements:256,bytes:144}),
+  20:Object.freeze({format:"ggml-iq4_nl",elements:32,bytes:18}),
+  30:Object.freeze({format:"ggml-bf16",elements:1,bytes:2})
+});
+export function nativeTensorGGMLType(type){return ggmlTypes[type];}
+function ggmlConfig(shape,format){
+  shape=shapeOf(shape);
+  const block=Object.values(ggmlTypes).find(t=>t.format===format);
+  if(!block||shape[0]%block.elements)fail("invalid GGML matrix block layout");
+  const rowBytes=shape[0]/block.elements*block.bytes,size=sizeOf(shape);
+  return {shape,format,size,ggml:true,block,rowBytes,payloadBytes:rowBytes*shape[1],scaleCount:0};
+}
+const iq4Values=Object.freeze([-127,-104,-83,-65,-49,-35,-22,-10,1,13,25,38,53,69,89,113]);
+const le16=(data,p)=>data[p]|data[p+1]<<8;
+function ggmlDecodeBlock(c,data,p,out,start=0){
+  const format=c.format;
+  if(format==="ggml-f32"){out[start]=fromBits(data[p]|data[p+1]<<8|data[p+2]<<16|data[p+3]<<24);return;}
+  const half=le16(data,p);
+  if(format==="ggml-f16"||format==="ggml-bf16"){out[start]=format==="ggml-f16"?decodeTensorFP16(half):decodeTensorBF16(half);return;}
+  const d=decodeTensorFP16(half);
+  if(format==="ggml-q8_0"){
+    for(let i=0;i<32;i++){const q=data[p+2+i];out[start+i]=f(d*(q<128?q:q-256));}
+  }else if(format==="ggml-iq4_nl"){
+    for(let i=0;i<16;i++){const q=data[p+2+i];out[start+i]=f(d*iq4Values[q&15]);out[start+16+i]=f(d*iq4Values[q>>>4]);}
+  }else if(format==="ggml-q4_k"){
+    const min=decodeTensorFP16(le16(data,p+2)),s=p+4;
+    for(let g=0;g<8;g++){
+      const sc=g<4?data[s+g]&63:(data[s+g+4]&15)|((data[s+g-4]>>>6)<<4);
+      const mn=g<4?data[s+g+4]&63:(data[s+g+4]>>>4)|((data[s+g]>>>6)<<4);
+      const ds=f(d*sc),dm=f(min*mn),q=p+16+Math.floor(g/2)*32;
+      for(let j=0;j<32;j++){const code=(data[q+j]>>>((g%2)*4))&15;out[start+g*32+j]=f(f(ds*code)-dm);}
+    }
+  }else fail("unsupported GGML block");
+}
+// Content identity covers the actual quantized bytes and their logical shape.
+// Ownership is private; no full decoded weight matrix is constructed here.
+export function createNativeTensorGGMLWeights(data,{shape,format}={}){
+  const c=ggmlConfig(shape,format);
+  if(!(data instanceof Uint8Array)||data.byteLength!==c.payloadBytes)fail("GGML weight byte length mismatch");
+  return make(c,Uint8Array.from(data),new Float32Array(0));
+}
+function decodeGGMLColumn(s,column,out){
+  const {c,data}=s,{elements,bytes}=c.block;
+  for(let t=0,p=column*c.rowBytes;t<c.shape[0];t+=elements,p+=bytes)ggmlDecodeBlock(c,data,p,out,t);
+  return out;
+}
+// Embedding lookup is a direct column read from the same private weights.
+export function readNativeTensorGGMLColumn(weights,column,out){
+  const s=state(weights);
+  if(!s.c.ggml||!Number.isSafeInteger(column)||column<0||column>=s.c.shape[1])fail("invalid GGML column");
+  out??=new Float32Array(s.c.shape[0]);
+  if(!(out instanceof Float32Array)||out.length!==s.c.shape[0])fail("invalid GGML column output");
+  return decodeGGMLColumn(s,column,out);
+}
 function scaleBytes(scales){
   const bytes=Buffer.allocUnsafe(scales.length*4);
   for(let i=0;i<scales.length;i++)bytes.writeFloatLE(scales[i],i*4);
   return bytes;
 }
 function make(c,data,scales,calibration){
-  const metadata={schema,shape:c.shape,format:c.format,...(c.groupSize===undefined?{}:{groupSize:c.groupSize})};
+  const metadata={schema:c.ggml?ggmlSchema:schema,shape:c.shape,format:c.format,...(c.groupSize===undefined?{}:{groupSize:c.groupSize})};
   const identity=createHash("sha256").update(JSON.stringify(metadata)).update(data).update(scaleBytes(scales)).digest("hex");
   const weights=Object.freeze({...metadata,identity,storageBytes:data.byteLength+scales.byteLength,denseBytes:c.size*4,
     ...(calibration?{calibration:Object.freeze(calibration)}:{})});
@@ -136,14 +196,17 @@ export function packNativeTensorWeights(source,{shape,format,groupSize,budget={}
 export function decodeNativeTensorWeights(weights,out){
   const s=state(weights);out??=new Float32Array(s.c.size);
   if(!(out instanceof Float32Array)||out.length!==s.c.size)fail("invalid dense output");
-  for(let i=0;i<out.length;i++)out[i]=at(s,i);
+  if(s.c.ggml){
+    const [k,n]=s.c.shape,column=new Float32Array(k);
+    for(let j=0;j<n;j++){decodeGGMLColumn(s,j,column);for(let t=0;t<k;t++)out[t*n+j]=column[t];}
+  }else for(let i=0;i<out.length;i++)out[i]=at(s,i);
   return out;
 }
 // Portable wire representation contains the actual packed bytes and scales,
 // not an unverifiable claim about the unavailable original calibration data.
 export function exportNativeTensorWeights(weights){
   const {c,data,scales}=state(weights);
-  return {schema,shape:c.shape,format:c.format,...(c.groupSize===undefined?{}:{groupSize:c.groupSize}),
+  return {schema:c.ggml?ggmlSchema:schema,shape:c.shape,format:c.format,...(c.groupSize===undefined?{}:{groupSize:c.groupSize}),
     data:Buffer.from(data).toString("base64"),scales:scaleBytes(scales).toString("base64"),identity:weights.identity};
 }
 function base64(text,expected){
@@ -154,8 +217,14 @@ function base64(text,expected){
 }
 export function importNativeTensorWeights(wire){
   if(isPackedNativeTensorWeights(wire))return wire;
-  if(!wire||typeof wire!=="object"||Array.isArray(wire)||wire.schema!==schema||
+  if(!wire||typeof wire!=="object"||Array.isArray(wire)||![schema,ggmlSchema].includes(wire.schema)||
     Object.keys(wire).some(k=>!["schema","shape","format","groupSize","data","scales","identity"].includes(k)))fail("invalid packed representation");
+  if(wire.schema===ggmlSchema){
+    if(wire.groupSize!==undefined||wire.scales!=="")fail("GGML scales are embedded in blocks");
+    const c=ggmlConfig(wire.shape,wire.format),result=make(c,Uint8Array.from(base64(wire.data,c.payloadBytes)),new Float32Array(0));
+    if(result.identity!==wire.identity)fail("packed weight identity mismatch");
+    return result;
+  }
   const c=config(wire.shape,wire.format,wire.groupSize),data=Uint8Array.from(base64(wire.data,c.payloadBytes)),raw=base64(wire.scales,c.scaleCount*4),scales=new Float32Array(c.scaleCount);
   for(let i=0;i<scales.length;i++){
     scales[i]=raw.readFloatLE(i*4);
@@ -176,7 +245,7 @@ export function importNativeTensorWeights(wire){
 }
 export function resolveNativeTensorWeight(value){
   if(isPackedNativeTensorWeights(value))return value;
-  return value?.schema===schema?importNativeTensorWeights(value):undefined;
+  return [schema,ggmlSchema].includes(value?.schema)?importNativeTensorWeights(value):undefined;
 }
 // The packed representation is decoded in bounded pieces at use. No full
 // dense weight matrix is constructed. Each output accumulates increasing k
@@ -188,6 +257,16 @@ export function packedNativeTensorMatmul(weights,a,out,m,k,n,backend){
   if(a.buffer===out.buffer&&a.byteOffset<out.byteOffset+out.byteLength&&out.byteOffset<a.byteOffset+a.byteLength)fail("overlapping matmul output");
   if(backend!==undefined&&dispatchPackedTensorMatmul(backend,a,s.data,s.scales,out,m,k,n,s.c.format,s.c.groupSize??0))return;
   out.fill(0);
+  if(s.c.ggml){
+    const {elements,bytes}=s.c.block,block=new Float32Array(elements);
+    for(let j=0;j<n;j++)for(let t=0,p=j*s.c.rowBytes;t<k;t+=elements,p+=bytes){
+      ggmlDecodeBlock(s.c,s.data,p,block);
+      for(let i=0;i<m;i++){
+        let sum=out[i*n+j];for(let b=0;b<elements;b++)sum=f(sum+f(a[i*k+t+b]*block[b]));out[i*n+j]=sum;
+      }
+    }
+    return;
+  }
   for(let t=0;t<k;t++)for(let j=0;j<n;j++){
     const weight=at(s,t*n+j);
     for(let i=0;i<m;i++)out[i*n+j]=f(out[i*n+j]+f(a[i*k+t]*weight));

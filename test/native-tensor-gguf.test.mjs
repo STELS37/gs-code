@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {openNativeGGUF} from "../src/native-tensor-gguf.mjs";
+import {createNativeTensorGGMLWeights,decodeNativeTensorWeights,exportNativeTensorWeights,importNativeTensorWeights,encodeTensorFP16,encodeTensorBF16,readNativeTensorGGMLColumn} from "../src/native-tensor-packed.mjs";
+import {compileNativeTensor,runNativeTensor} from "../src/native-tensor.mjs";
+import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {importNativeGGUFLanguageModel} from "../src/native-tensor-llm.mjs";
+import {compileNativeLanguageModel,createNativeLanguageModelSession,describeNativeLanguageModelSessions} from "../src/native-language-model.mjs";
+const f=Math.fround;
+const u32=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b;};
+const u64=n=>{const b=Buffer.alloc(8);b.writeBigUInt64LE(BigInt(n));return b;};
+const fp32=n=>{const b=Buffer.alloc(4);b.writeFloatLE(n);return b;};
+const str=s=>{const b=Buffer.from(s);return Buffer.concat([u64(b.length),b]);};
+const align=n=>Math.ceil(n/32)*32;
+function fixture(meta,tensors){
+  const fields=Object.entries(meta).map(([name,[type,v]])=>Buffer.concat([str(name),u32(type),type===8?str(v):type===6?fp32(v):type===9?Buffer.concat([u32(8),u64(v.length),...v.map(str)]):u32(v)]));
+  const infos=[],payloads=[];let offset=0;
+  for(const {name,shape,type,data} of tensors){
+    infos.push(Buffer.concat([str(name),u32(shape.length),...shape.map(u64),u32(type),u64(offset)]));
+    payloads.push(data,Buffer.alloc(align(data.length)-data.length));offset+=align(data.length);
+  }
+  const head=Buffer.concat([Buffer.from("GGUF"),u32(3),u64(tensors.length),u64(fields.length),...fields,...infos]);
+  return Buffer.concat([head,Buffer.alloc(align(head.length)-head.length),...payloads]);
+}
+const dir=t=>{const p=mkdtempSync(join(tmpdir(),"gs-gguf-"));t.after(()=>rmSync(p,{recursive:true,force:true}));return p;};
+function f32Buffer(values){return Buffer.concat(values.map(fp32));}
+function halfBuffer(values,encode){const b=Buffer.alloc(values.length*2);values.forEach((x,i)=>b.writeUInt16LE(encode(x),i*2));return b;}
+function q8(){
+  const b=Buffer.alloc(34);b.writeUInt16LE(encodeTensorFP16(.5));const expected=[];
+  for(let j=0;j<32;j++){const q=j-16;b.writeInt8(q,j+2);expected.push(f(.5*q));}
+  return {b,expected};
+}
+function iq4(){
+  const b=Buffer.alloc(18);b.writeUInt16LE(encodeTensorFP16(.25));const table=[-127,-104,-83,-65,-49,-35,-22,-10,1,13,25,38,53,69,89,113],expected=new Array(32);
+  for(let j=0;j<16;j++){b[2+j]=j|(15-j)<<4;expected[j]=f(table[j]*.25);expected[j+16]=f(table[15-j]*.25);}
+  return {b,expected};
+}
+function q4(){
+  const b=Buffer.alloc(144),sc=[17,32,63,1,49,35,21,7],mn=[4,5,6,7,22,39,56,9],expected=[];
+  b.writeUInt16LE(encodeTensorFP16(.5));b.writeUInt16LE(encodeTensorFP16(.25),2);
+  for(let j=0;j<4;j++){b[4+j]=sc[j]|(sc[j+4]>>>4)<<6;b[8+j]=mn[j]|(mn[j+4]>>>4)<<6;b[12+j]=(sc[j+4]&15)|(mn[j+4]&15)<<4;}
+  for(let g=0;g<8;g++)for(let j=0;j<32;j++){
+    const q=(g+j)%16;b[16+Math.floor(g/2)*32+j]|=q<<((g%2)*4);
+    expected.push(f(.5*sc[g]*q-.25*mn[g]));
+  }
+  return {b,expected};
+}
+test("GGML codecs use exact original bytes and direct ordered multiplication on every backend",()=>{
+  const fixtures=[
+    {format:"ggml-f32",b:f32Buffer([1,-2,.125]),expected:[1,-2,.125]},
+    {format:"ggml-f16",b:halfBuffer([1,-2,.125],encodeTensorFP16),expected:[1,-2,.125]},
+    {format:"ggml-bf16",b:halfBuffer([1,-2,.125],encodeTensorBF16),expected:[1,-2,.125]},
+    {format:"ggml-q8_0",...q8()},{format:"ggml-q4_k",...q4()},{format:"ggml-iq4_nl",...iq4()}
+  ];
+  for(const {format,b,expected} of fixtures){
+    const k=expected.length,raw=Buffer.concat([b,b]),w=createNativeTensorGGMLWeights(raw,{shape:[k,2],format});
+    raw.fill(0);
+    assert.deepEqual([...readNativeTensorGGMLColumn(w,0)],expected);
+    assert.deepEqual([...readNativeTensorGGMLColumn(w,1)],expected);
+    assert.deepEqual([...decodeNativeTensorWeights(w)],expected.flatMap(x=>[x,x]));
+    const wire=exportNativeTensorWeights(w),restored=importNativeTensorWeights(wire);
+    assert.equal(w.identity,restored.identity);
+    assert.throws(()=>importNativeTensorWeights({...wire,identity:"bad"}),/identity/);
+    const a=Array.from({length:2*k},(_,i)=>f((i%7-3)*.125)),dense=expected.flatMap(x=>[x,x]);
+    const model=compileNativeTensor("input a:f32(2,"+k+");input w:f32("+k+",2);output y=matmul(a,w);");
+    const reference=runNativeTensor(model,{a,w:dense},{backend:"js"});
+    for(const backend of tensorBackendCapabilities().supported){
+      const result=runNativeTensor(model,{a,w:restored},{backend});
+      assert.deepEqual(result.outputs,reference.outputs,format+" "+backend);
+      assert.equal(result.metrics.packedWeights.materializedInputs,0);
+    }
+  }
+});
+test("GGUF split index, bounded expert slices and rows, metadata omission and malformed layouts",t=>{
+  const p=dir(t),a=join(p,"model-00001-of-00002.gguf"),b=join(p,"model-00002-of-00002.gguf"),common={"split.count":[4,2],"split.tensors.count":[4,1]};
+  writeFileSync(a,fixture({...common,"split.no":[4,0],"general.architecture":[8,"test"],"tokenizer.ggml.tokens":[9,Array(300).fill("token")]},[]));
+  const {b:block,expected}=q4();
+  const payload=Buffer.concat([block,block,block,block]);
+  writeFileSync(b,fixture({...common,"split.no":[4,1]},[{name:"experts",shape:[256,2,2],type:12,data:payload}]));
+  const model=openNativeGGUF(a);
+  try{
+    assert.equal(model.describe().tensorCount,1);assert.equal(model.describe().shards[0].tensors,0);
+    assert.deepEqual(model.metadata["tokenizer.ggml.tokens"],{arrayType:8,count:300,omitted:true});
+    assert.deepEqual([...model.row("experts",1,{slice:[1]})],expected);
+    const w=model.matrix("experts",{slice:[1]});assert.equal(w.storageBytes,288);
+    assert.throws(()=>model.matrix("experts",{slice:[2]}),/slice/);
+    assert.throws(()=>model.row("experts",2,{slice:[0]}),/row/);
+  }finally{model.close();}
+  assert.throws(()=>model.matrix("experts",{slice:[0]}),/closed/);
+  assert.throws(()=>openNativeGGUF([a]),/incomplete/);
+  const all=openNativeGGUF(a,{includeTokenizer:true});assert.equal(all.metadata["tokenizer.ggml.tokens"].length,300);all.close();
+  writeFileSync(b,fixture({...common,"split.no":[4,1]},[{name:"experts",shape:[256,2,2],type:12,data:payload.subarray(0,12)}]));
+  assert.throws(()=>openNativeGGUF(a),/truncated tensor/);
+});
+test("GGUF Qwen3 adapter shares the token runtime, Q/K norm and tied compact vocabulary",t=>{
+  const p=dir(t),path=join(p,"model.gguf"),h=4,v=6,head=2,L=2,config={hiddenSize:h,queryHeads:2,kvHeads:1,headWidth:head,intermediateSize:4,
+    qkNorm:true,epsilon:1e-5,ropeTheta:10000,vocabSize:v,maxSequenceLength:16,bosToken:0,eosToken:5,pageTokens:2};
+  const meta={"general.architecture":[8,"qwen3"],"qwen3.embedding_length":[4,h],"qwen3.block_count":[4,L],"qwen3.context_length":[4,16],
+    "qwen3.attention.head_count":[4,2],"qwen3.attention.head_count_kv":[4,1],"qwen3.attention.key_length":[4,head],"qwen3.attention.value_length":[4,head],
+    "qwen3.feed_forward_length":[4,4],"qwen3.attention.layer_norm_rms_epsilon":[6,1e-5],"qwen3.rope.freq_base":[6,10000],
+    "tokenizer.ggml.bos_token_id":[4,0],"tokenizer.ggml.eos_token_id":[4,5]};
+  let seed=715;const values=n=>Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return f((seed/2**32-.5)*.5);});
+  const tensors=[],put=(name,shape,data)=>tensors.push({name,shape,type:0,data:f32Buffer(data)});
+  const embedding=values(v*h),finalNorm=Array(h).fill(1);put("token_embd.weight",[h,v],embedding);put("output_norm.weight",[h],finalNorm);
+  const maps={attentionNorm:["attn_norm",[h]],qNorm:["attn_q_norm",[head]],kNorm:["attn_k_norm",[head]],wq:["attn_q",[h,4]],wk:["attn_k",[h,2]],wv:["attn_v",[h,2]],wo:["attn_output",[4,h]],ffnNorm:["ffn_norm",[h]],gate:["ffn_gate",[h,4]],up:["ffn_up",[h,4]],down:["ffn_down",[4,h]]};
+  const layers=Array.from({length:L},(_,l)=>Object.fromEntries(Object.entries(maps).map(([name,[suffix,shape]])=>{
+    const data=shape.length===1?Array(shape[0]).fill(1):values(shape[0]*shape[1]);put("blk."+l+"."+suffix+".weight",shape,data);
+    const dense=shape.length===1?data:Array.from({length:data.length},(_,i)=>data[(i%shape[1])*shape[0]+Math.floor(i/shape[1])]);
+    return [name,dense];
+  })));
+  writeFileSync(path,fixture(meta,tensors));
+  const {model,source}=importNativeGGUFLanguageModel(path,{pageTokens:2}),reference=compileNativeLanguageModel({config,layers,embedding,finalNorm});
+  assert.equal(model.tiedEmbeddings,true);assert.equal(source.tensorCount,tensors.length);
+  const a=createNativeLanguageModelSession(model),b=createNativeLanguageModelSession(reference),tokens=[1,2,3];
+  const got=a.step(tokens,{backend:"js",logits:"all"}),expected=b.step(tokens,{backend:"js",logits:"all"});
+  assert.deepEqual([...got.data],[...expected.data]);
+  assert.equal(got.metrics.embedding.packedWeights.materializedInputs,0);
+  assert.equal(got.metrics.head.packedWeights.materializedInputs,0);
+  assert.equal(got.metrics.decoder.parameterCopyBytes,0);
+  const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url)),call=(...args)=>JSON.parse(execFileSync(process.execPath,[cli,...args],{encoding:"utf8"}));
+  assert.equal(call("native-gguf-info",path,"--tensors").tensorCount,tensors.length);
+  const req=join(p,"request.json");writeFileSync(req,JSON.stringify({promptTokens:tokens,maxNewTokens:1,backend:"js",stopTokens:[]}));
+  const generation=call("native-gguf-generate",path,req),last=[...got.data].slice(-v);
+  assert.deepEqual(generation.generatedTokens,[last.indexOf(Math.max(...last))]);
+  writeFileSync(req,JSON.stringify({tensor:"token_embd.weight",input:[1,0,0,0],backend:"js"}));
+  assert.deepEqual(call("native-gguf-project",path,req).outputs.y.data,embedding.filter((_,i)=>i%h===0));
+  const branch=a.fork();assert.equal(describeNativeLanguageModelSessions([a,branch]).sharedParameterSavingsBytes,model.parameterBytes);
+  assert.deepEqual([...a.step([4],{backend:"js"}).data],[...b.step([4],{backend:"js"}).data]);assert.equal(branch.describe().length,3);
+});
