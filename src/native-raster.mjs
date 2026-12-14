@@ -3,6 +3,7 @@
 // Color: RGBA8 premultiplied per sample, ordered source-over, straight RGBA output.
 import {nativeFunctions as k,semanticHash} from "./generated/native-raster.mjs";
 import {createNativeGradientRamp,createNativeGradientAxis,rgbColor} from "./native-material.mjs";
+import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-resolution.mjs";
 export const rasterKernelHash=semanticHash;
 const Q=256n,H=128n,C=64n,TILE=32;
 const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -115,9 +116,9 @@ function validate(command){
 const sameGradient=(a,b)=>a===undefined?b===undefined:b!==undefined&&a.from===b.from&&a.to===b.to&&equal(a.coords,b.coords);
 const sameCommand=(a,b)=>a&&a.kind===b.kind&&a.visible===b.visible&&a.color===b.color&&sameGradient(a.gradient,b.gradient)&&a.opacity===b.opacity&&a.stroke===b.stroke&&equal(a.coords,b.coords);
 
-export function createNativeRasterSurface({width,height,logicalWidth=width,logicalHeight=height,background="#00000000",memoryBudget=128*1024*1024}){
+export function createNativeRasterSurface({width,height,logicalWidth=width,logicalHeight=height,background="#00000000",memoryBudget=defaultRasterMemoryBudget}){
   if(!integer(width,1)||!integer(height,1)||!integer(logicalWidth,1)||!integer(logicalHeight,1)||
-     !integer(memoryBudget,1)||!Number.isSafeInteger(width*height*4)||width*height*4+TILE*TILE*16>memoryBudget)
+     !integer(memoryBudget,1)||rasterFrameBytes(width,height)>BigInt(memoryBudget))
     throw new Error("Raster dimensions exceed frame allocation budget");
   const fit={scale:Math.min(width/logicalWidth,height/logicalHeight)};
   fit.x=(width-logicalWidth*fit.scale)/2;fit.y=(height-logicalHeight*fit.scale)/2;

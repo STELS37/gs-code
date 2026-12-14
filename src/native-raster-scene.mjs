@@ -7,16 +7,20 @@ import {createNativeAffineShape,affineSlots,affineKernelHash} from "./native-aff
 import {createNativeMaterial,materialSlots,materialKernelHash} from "./native-material.mjs";
 export {rasterKernelHash};
 export function createNativeRasterScene(scene,read,{width=scene.width,height=scene.height,background="#00000000",memoryBudget,reduceMotion=false}={}){
-  const surface=createNativeRasterSurface({width,height,logicalWidth:scene.width,logicalHeight:scene.height,background,memoryBudget});
+  const makeSurface=(width,height)=>createNativeRasterSurface({width,height,logicalWidth:scene.width,logicalHeight:scene.height,background,memoryBudget});
+  let surface=makeSurface(width,height);
   const shapes=new Map(),active=createNativeMotionIndex();
+  function rasterCommand(spec,command,material){
+    return {...command,kind:spec.transform&&spec.kind!=="line"?"polygon":spec.kind,...material,
+      ...(spec.kind==="line"?{stroke:spec.stroke}:{})};
+  }
   function paint(item,command){
     if(command)item.local=command;
     if(item.affine){item.affine.resolve(item.local);command=item.affine.current();}
     else command=item.local;
     const spec=item.spec,material=item.material.current();
     if(item.paintedCommand===command&&item.paintedMaterial===material)return;
-    surface.set(spec.id,{...command,kind:spec.transform&&spec.kind!=="line"?"polygon":spec.kind,...material,
-      ...(spec.kind==="line"?{stroke:spec.stroke}:{})});
+    surface.set(spec.id,rasterCommand(spec,command,material));
     item.paintedCommand=command;item.paintedMaterial=material;
   }
   for(const spec of scene.children){
@@ -49,7 +53,18 @@ export function createNativeRasterScene(scene,read,{width=scene.width,height=sce
     reduceMotion=Boolean(reduced);
     for(const {id,command} of active.tick(now,reduceMotion))paint(shapes.get(id),command);
   }
-  return Object.freeze({surface,update,tick,
+  function resize(width,height){
+    if(width===surface.width&&height===surface.height)return false;
+    // Construct and populate the new device projection before publishing it.
+    // Logical geometry, material identities and timeline clocks are retained.
+    const next=makeSurface(width,height);
+    for(const item of shapes.values()){
+      const spec=item.spec;
+      next.set(spec.id,rasterCommand(spec,item.paintedCommand,item.paintedMaterial));
+    }
+    surface=next;return true;
+  }
+  return Object.freeze({get surface(){return surface;},resize,update,tick,
     active:active.size,
     setReducedMotion(value,now){reduceMotion=Boolean(value);if(reduceMotion)tick(now);}
   });

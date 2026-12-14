@@ -578,6 +578,21 @@
           "scripts/benchmark-native-raster.mjs",
           "100"
         ],
+        "resolution": {
+          "adaptive": true,
+          "fixedBrowserFragment": "#renderer=raster&resolution=logical",
+          "test": [
+            "node",
+            "--test",
+            "test/native-raster-resolution.test.mjs"
+          ],
+          "benchmark": [
+            "node",
+            "scripts/benchmark-native-raster-resolution.mjs",
+            "20"
+          ],
+          "docs": "docs/ARCHITECTURE.md#adaptive-raster-resolution"
+        },
         "docs": "docs/ARCHITECTURE.md#software-rasterization"
       },
       "material": {
@@ -668,5 +683,5 @@
       ]
     ]
   },
-  "identity": "ccf52e7d2b9127a29f8b7af50ea044a8c546e07bb965c6ed39b0c91ed630aa5c"
+  "identity": "35f7569531b5284c1741af672710dbd9441808ec203ff6c337c1eb17e54e67c1"
 }

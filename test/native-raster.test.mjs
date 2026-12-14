@@ -21,7 +21,7 @@ test("native raster algebra is proved and reproducibly compiled",async()=>{
   assert.equal(p.semanticHash,rasterKernelHash);
   assert.equal(emitNativeModule(p),readFileSync(new URL("../src/generated/native-raster.mjs",import.meta.url),"utf8"));
   const v=await createNativeVerifier({solver:"native"});
-  try{const r=await v.checkProgram(p);assert.equal(r.status,"proven");assert.equal(r.functions.length,3);}finally{await v.close();}
+  try{const r=await v.checkProgram(p);assert.equal(r.status,"proven");assert.equal(r.functions.length,4);}finally{await v.close();}
   for(let a=0n;a<=255n;a++)for(const s of [0n,1n,127n,255n])for(const d of [0n,64n,255n]){
     const n=k.raster_over(s,d,a);
     assert.equal(n,s*a+d*(255n-a));assert.ok(n>=0n&&n<=65025n);

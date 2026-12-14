@@ -12,3 +12,8 @@ fn raster_crossing(x0:int,y0:int,x1:int,y1:int,y:int)->int
 fn raster_ellipse_limit(w:int,h:int,dy:int)->int
   ensures result == w*w*(h*h-dy*dy)
   = w*w*(h-dy)*(h+dy);
+
+// Persistent RGBA frame and one 32x32 four-sample scratch tile.
+fn raster_frame_bytes(w:int,h:int)->int
+  ensures result == w*h*4+16384
+  = w*h*4+16384;

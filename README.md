@@ -573,6 +573,11 @@ and native-app-raster commands with its
 [initial state](examples/native-material-app.initial.json).
 See [semantic materials](docs/ARCHITECTURE.md#semantic-materials).
 
+The raster target adapts to the measured window and browser device pixel
+ratio without restarting logical geometry, material state or animations.
+Use `#renderer=raster&resolution=logical` for a fixed logical-size browser
+framebuffer. See [adaptive raster resolution](docs/ARCHITECTURE.md#adaptive-raster-resolution).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

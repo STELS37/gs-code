@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="814c998fb771177e9333c01770aa7e97111b8a8b4c9dd89def0d4ab721c589ba";
+export const semanticHash="3cb33615dbabd0fd6eda760d27bec250f9ed6667d62392f5a24f572a44e260c2";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -13,4 +13,7 @@ function f1(p0,p1,p2,p3,p4){
 function f2(p0,p1,p2){
   return (((p0*p0)*(p1-p2))*(p1+p2));
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["raster_over",f0],["raster_crossing",f1],["raster_ellipse_limit",f2]])));
+function f3(p0,p1){
+  return (((p0*p1)*(4n))+(16384n));
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["raster_over",f0],["raster_crossing",f1],["raster_ellipse_limit",f2],["raster_frame_bytes",f3]])));

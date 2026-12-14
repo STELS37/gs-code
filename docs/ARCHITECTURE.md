@@ -1986,9 +1986,9 @@ construction and projection, not rasterization or whole-frame latency.
 The headless scene target consumes the same vector commands, affine
 paths, typed sparse slots and time-indexed motion as the existing
 presentation adapters. It retains stable shape order, geometry, paints
-and a spatial tile index. src/selfhost/raster.gs defines three exact
-numerator contracts for source-over composition, scanline intersections
-and ellipse coverage. Bootstrap verifies and generates the JavaScript
+and a spatial tile index. src/selfhost/raster.gs defines exact contracts
+for source-over composition, scanline intersections, ellipse coverage
+and framebuffer memory accounting. Bootstrap verifies and generates the JavaScript
 projection; the reference traversal and framebuffer storage are still
 implemented in JavaScript.
 
@@ -2021,9 +2021,9 @@ window, browser or external imaging library. A hidden scene or hidden
 ancestor produces the background alone. PNG encoding uses the standard
 Node compression library and checked chunk CRCs. The optional browser
 mode is selected on page load with #renderer=raster; it uses Canvas
-only for pixel blits, including during sparse motion frames. Its initial
-framebuffer size equals the scene's logical dimensions and CSS controls
-display size; it is not yet a dynamic device-pixel-resolution backend.
+only for pixel blits, including during sparse motion frames. Physical
+framebuffer resolution follows the measured viewport and device density
+by default, as described in adaptive raster resolution below.
 The default SVG and desktop Tk renderers remain available.
 
 Verification and reproduction:
@@ -2094,10 +2094,8 @@ while operations remain on the existing revision-bound request channel.
 Previews never change the committed framebuffer. The desktop image
 handles are retained and only changed tiles replace their images.
 Headless PNG uses the same raster semantics, and terminal output
-describes the committed material. Browser and desktop framebuffers
-currently use the declared logical dimensions; device-resolution
-resampling and native window clipping at smaller sizes are further
-work. Browser display scaling is handled by CSS.
+describes the committed material. Browser and native material scenes
+now use adaptive physical framebuffers as described below.
 
 Reproduce the proof, pixel parity, integration tests and measurement:
 
@@ -2125,6 +2123,80 @@ Median times were 13.3808175 ms and 0.253273 ms (52.83 times). This is
 an identical CPU implementation and paint workload, comparing only
 full and local invalidation; frame comparison copies, PNG compression,
 IPC and display blits are excluded.
+
+### Adaptive raster resolution
+
+Logical geometry, paint and timeline state are independent of the
+physical raster surface. A resize retains the current immutable logical
+commands and material projections, including sampled in-flight motion;
+only the device projection is replaced. Repeated observations of the
+same dimensions allocate nothing and generate no dirty pixels. A failed
+surface allocation leaves the old surface intact. A successful resize
+necessarily invalidates the new pixel grid, after which ordinary updates
+again use the tile index.
+
+The verified GS raster_frame_bytes contract accounts for four bytes
+per device pixel plus the reusable 16 KiB sample tile. The common exact
+integer planner selects the largest rounded aspect-preserving resolution
+within the requested frame allocation budget, using binary search rather
+than floating-point products. The interactive reference policy budgets
+16 MiB per surface; the explicit headless surface API retains its
+128 MiB default and accepts another budget. This is buffer accounting,
+not a total process/VRAM limit: the old and new buffers may coexist
+during replacement, and indexes, palettes, IPC and toolkit copies are
+additional resources.
+
+The browser begins with a one-pixel surface and measures the CSS content
+box and device pixel ratio before constructing its physical framebuffer.
+Resize, device-pixel content-box and resolution-media observations
+coalesce through the existing animation-frame scheduler. For environments
+that change density without delivering those events, one scalar density
+observation every 500 ms while a document with adaptive scenes is visible
+provides a fallback; it stops when the document is hidden or scenes are
+removed. Unchanged density requests no raster work. The optional
+resolution=logical fragment retains a bounded logical-size framebuffer.
+
+The native Tk adapter negotiates measured canvas dimensions in its
+existing local raster-frame channel, with at most one outstanding raster
+request. A resize frame replaces the whole tile grid, retains common
+native handles and retires obsolete ones. Tk uses its measured window
+coordinates; the browser explicitly applies DPR. Neither resolution
+negotiation nor device animation increments the application revision.
+On a budget-reduced native surface the smaller frame is centered rather
+than implicitly scaled by an additional renderer. Existing SVG and
+ordinary native vector scenes keep their original responsive paths.
+
+Reproduce verification:
+
+~~~sh
+npm run bootstrap:check
+node --test test/native-raster-resolution.test.mjs
+node scripts/benchmark-native-raster-resolution.mjs 20
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+~~~
+
+Tests compare the exact planner against independently calculated feasible
+and maximal resolutions, compare resized intermediate motion and committed
+frames byte-for-byte against an independently initialized target, verify
+allocation failure atomicity and decode a full native resize response.
+Chromium checks a device-density transition from 1 to 2 with unchanged CSS
+dimensions and a later narrower viewport; native Tk checks growth during
+motion and retirement of obsolete tiles when the window shrinks. The DE3
+run passed 89 selected regression tests, 42 Chromium scenarios and 36
+native Tk scenarios.
+
+After a 240-by-112 logical scene was resized to 480 by 224 pixels,
+1,000 identical size observations allocated no new surface and generated
+zero dirty pixels. Twenty opacity changes processed 2,150,400 pixels
+with full replay versus 430,080 with local replay, with byte-identical
+frames. Median times were 54.564418 ms and 15.2857005 ms (3.57 times).
+The same CPU implementation was used in both cases, excluding resize,
+frame comparisons, IPC and display blits. A planned 3840-by-2160 request
+under the 16 MiB interactive buffer budget yields 2729 by 1535 pixels:
+16,772,444 bytes instead of the requested 33,193,984 bytes including
+scratch. This last example is a planner result, not a rendering speed
+measurement or a total process memory measurement.
 
 ## Compatibility
 

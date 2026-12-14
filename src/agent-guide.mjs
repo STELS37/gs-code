@@ -120,6 +120,7 @@ const portability={
       export:["node","src/cli.mjs","native-app-raster","examples/native-affine-app.gs","drawing.sqlite","drawing","frame.png"],
       test:["node","--test","test/native-raster.test.mjs"],
       benchmark:["node","scripts/benchmark-native-raster.mjs","100"],
+      resolution:{adaptive:true,fixedBrowserFragment:"#renderer=raster&resolution=logical",test:["node","--test","test/native-raster-resolution.test.mjs"],benchmark:["node","scripts/benchmark-native-raster-resolution.mjs","20"],docs:"docs/ARCHITECTURE.md#adaptive-raster-resolution"},
       docs:"docs/ARCHITECTURE.md#software-rasterization"},
     material:{source:"src/selfhost/material.gs",example:"examples/native-material-app.gs",
       initialState:"examples/native-material-app.initial.json",targets:["rgba-framebuffer","png","browser-pixel-blit","tk-png-tiles","terminal"],

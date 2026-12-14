@@ -277,7 +277,7 @@ try{
   const raster=await launchApp(affineSource,{shift:"80",reach:"100",reflected:false},"raster");
   await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
   await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"reduce"}]});
-  await command("Page.navigate",{url:raster+"/#renderer=raster"});
+  await command("Page.navigate",{url:raster+"/#renderer=raster&resolution=logical"});
   await wait("document.location.origin==="+JSON.stringify(raster)+" && document.querySelector('[data-node=drawing] canvas[data-raster-kernel]') && document.getElementById('status').textContent==='Application loaded'");
   const canvas="document.querySelector('[data-node=drawing] canvas')";
   const pixel=(x,y)=>evaluate("Array.from("+canvas+".getContext('2d').getImageData("+x+","+y+",1,1).data)");
@@ -318,7 +318,8 @@ try{
   const materialSource=readFileSync(new URL("../../examples/native-material-app.gs",import.meta.url),"utf8");
   const material=await launchApp(materialSource,{alpha:"128",endpoint:"180",reach:"112"},"material");
   await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
-  await open(material,3);
+  await command("Page.navigate",{url:material+"/#resolution=logical"});
+  await wait("document.location.origin==="+JSON.stringify(material)+" && document.querySelector(\x27[data-node=material] canvas\x27) && document.getElementById(\x27status\x27).textContent===\x27Application loaded\x27");
   const materialCanvas="document.querySelector('[data-node=material] canvas')";
   const readPixel=(x,y)=>evaluate("Array.from("+materialCanvas+".getContext('2d').getImageData("+x+","+y+",1,1).data)");
   const first=await readPixel(24,24);
@@ -342,7 +343,38 @@ try{
   assert.notDeepEqual(await readPixel(145,32),beforeExtend);
   assert.equal(await evaluate("window.materialCanvas==="+materialCanvas),true);
   assert.equal((await(await fetch(material+"/api/state")).json()).revision,4);
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion","automatic material framebuffer","material preview and sparse opacity","saturated material update suppression","reactive gradient axis and geometry"],models:7,scenariosPassed:39}));
+  const adaptive=await launchApp(materialSource,{alpha:"128",endpoint:"180",reach:"112"},"adaptive");
+  await command("Emulation.setDeviceMetricsOverride",{width:480,height:900,deviceScaleFactor:1,mobile:false});
+  await open(adaptive,3);
+  const physical=materialCanvas;
+  const dimensions="(()=>{const c="+physical+";return [c.width,c.height,c.clientWidth,c.clientHeight,devicePixelRatio]})()";
+  const matched="(()=>{const c="+physical+";return c&&c.width===Math.round(c.clientWidth*devicePixelRatio)&&c.height===Math.round(c.clientHeight*devicePixelRatio)&&c.width>0})()";
+  await wait(matched);
+  const beforeDensity=await evaluate(dimensions);
+  assert.ok(beforeDensity[0]>240);
+  await evaluate("window.adaptiveCanvas="+physical+";window.adaptiveWrites=[];const c=window.adaptiveCanvas.getContext('2d');const put=c.putImageData.bind(c);c.putImageData=(im,x,y)=>{window.adaptiveWrites.push([x,y]);put(im,x,y)}");
+  await command("Emulation.setDeviceMetricsOverride",{width:480,height:900,deviceScaleFactor:2,mobile:false});
+  try{await wait("devicePixelRatio===2 && "+matched);}
+  catch(e){throw new Error(e.message+"; dimensions="+JSON.stringify(await evaluate(dimensions))+"; media="+await evaluate("matchMedia('(resolution: 2dppx)').matches")+"; writes="+await evaluate("window.adaptiveWrites.length"));}
+  const highDensity=await evaluate(dimensions);
+  assert.deepEqual(highDensity.slice(2,4),beforeDensity.slice(2,4));
+  assert.equal(highDensity[0],beforeDensity[0]*2);
+  assert.equal(highDensity[1],beforeDensity[1]*2);
+  await command("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:2,mobile:false});
+  await wait("innerWidth===390 && "+matched);
+  const narrower=await evaluate(dimensions);
+  assert.ok(narrower[0]<highDensity[0]);
+  assert.equal(await evaluate("window.adaptiveCanvas==="+physical),true);
+  assert.equal((await(await fetch(adaptive+"/api/state")).json()).revision,0);
+  await evaluate("window.adaptiveWrites=[]");
+  await affineSubmit("change_alpha","255");
+  const updatedTiles=await evaluate("window.adaptiveWrites.length");
+  assert.ok(updatedTiles>0&&updatedTiles<Math.ceil(narrower[0]/32)*Math.ceil(narrower[1]/32));
+  await evaluate("window.adaptiveWrites=[]");
+  await affineSubmit("change_alpha","999");
+  assert.equal(await evaluate("window.adaptiveWrites.length"),0);
+  assert.equal((await(await fetch(adaptive+"/api/state")).json()).revision,2);
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize","software framebuffer in Chromium","preview and dirty tile blits","offscreen suppression","software animation and reduced motion","automatic material framebuffer","material preview and sparse opacity","saturated material update suppression","reactive gradient axis and geometry","physical framebuffer follows density","resize retains application revision and identity","sparse updates at adaptive resolution"],models:8,scenariosPassed:42}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

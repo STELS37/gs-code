@@ -7,6 +7,7 @@ import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "/nati
 import {createNativeAffineShape,affineSlots,affineKernelHash} from "/native-affine.mjs";
 import {createNativeRasterScene,rasterKernelHash} from "/native-raster-scene.mjs";
 import {hasNativeMaterialScene,materialKernelHash} from "/native-material.mjs";
+import {planNativeRasterResolution,interactiveRasterMemoryBudget} from "/native-raster-resolution.mjs";
 const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
 const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
@@ -48,9 +49,48 @@ function updateText(element,value){
 }
 const svgNode=tag=>document.createElementNS("http://www.w3.org/2000/svg",tag);
 const motionIndex=createNativeMotionIndex(),motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
-const rasterMode=new URLSearchParams(location.hash.slice(1)).get("renderer")==="raster";
-const rasterViews=new Set(),rasterActive=new Set();
+const rasterOptions=new URLSearchParams(location.hash.slice(1));
+const rasterMode=rasterOptions.get("renderer")==="raster",fixedRaster=rasterOptions.get("resolution")==="logical";
+const rasterViews=new Set(),rasterActive=new Set(),rasterResizePending=new Set(),rasterByCanvas=new Map();
+function queueRasterResize(view){
+  if(fixedRaster)return;
+  rasterResizePending.add(view);scheduleMotion();
+}
+function resizeRaster(view){
+  const {canvas,renderer}=view,density=window.devicePixelRatio||1;
+  const w=Math.round(canvas.clientWidth*density),h=Math.round(canvas.clientHeight*density);
+  if(w<1||h<1)return;
+  const {width,height}=planNativeRasterResolution({width:w,height:h});
+  if(renderer.resize(width,height)){
+    canvas.width=width;canvas.height=height;
+  }
+}
+function queueAllRasterResizes(){for(const view of rasterViews)queueRasterResize(view);}
+let densityQuery,density=window.devicePixelRatio||1,densityTimer=null;
+function watchDensity(){
+  densityQuery?.removeEventListener("change",watchDensity);
+  density=window.devicePixelRatio||1;
+  densityQuery=matchMedia("(resolution: "+density+"dppx)");
+  densityQuery.addEventListener("change",watchDensity);
+  queueAllRasterResizes();
+}
+function reconcileDensity(){
+  // Some window managers and browser emulation change DPR without
+  // delivering a resize or media-query event. One scalar observation
+  // per visible document is enough; unchanged density schedules no work.
+  const needed=!fixedRaster&&rasterViews.size>0&&!document.hidden;
+  if(needed&&densityTimer===null){
+    densityTimer=setInterval(()=>{if((window.devicePixelRatio||1)!==density)watchDensity();},500);
+  }else if(!needed&&densityTimer!==null){
+    clearInterval(densityTimer);densityTimer=null;
+  }
+  if(needed&&(window.devicePixelRatio||1)!==density)watchDensity();
+}
+document.addEventListener("visibilitychange",reconcileDensity);
 let motionFrame=null;
+window.addEventListener("resize",queueAllRasterResizes);
+window.visualViewport?.addEventListener("resize",queueAllRasterResizes);
+watchDensity();
 function flushRaster(view){
   const {surface}=view.renderer,result=surface.flush();
   for(const tile of result.tiles){
@@ -59,7 +99,7 @@ function flushRaster(view){
   }
   if(view.renderer.active())rasterActive.add(view);else rasterActive.delete(view);
 }
-function hasMotion(){return motionIndex.size()||rasterActive.size;}
+function hasMotion(){return motionIndex.size()||rasterActive.size||rasterResizePending.size;}
 function paintVector(target,command){
   if(command)target.local=command;
   let attributes;
@@ -87,7 +127,13 @@ function scheduleMotion(){
 }
 function tickMotion(now){
   for(const {id,command} of motionIndex.tick(now,motionPreference.matches))paintVector(targets.get(id),command);
-  for(const view of rasterActive){view.renderer.tick(now,motionPreference.matches);flushRaster(view);}
+  const resized=new Set(rasterResizePending);rasterResizePending.clear();
+  const work=new Set([...rasterActive,...resized]);
+  for(const view of work){
+    view.renderer.tick(now,motionPreference.matches);
+    if(resized.has(view))resizeRaster(view);
+    flushRaster(view);
+  }
   scheduleMotion();
 }
 motionPreference.addEventListener("change",()=>{
@@ -108,15 +154,17 @@ function renderScene(spec){
   const figure=node("figure",undefined,"surface vector-scene");
   figure.append(node("figcaption",spec.label,"value-label"));
   if(rasterMode||hasNativeMaterialScene(spec)){
-    const renderer=createNativeRasterScene(spec,replica.value,{reduceMotion:motionPreference.matches});
+    const size=fixedRaster?planNativeRasterResolution({width:spec.width,height:spec.height}):{width:1,height:1};
+    const renderer=createNativeRasterScene(spec,replica.value,{...size,memoryBudget:interactiveRasterMemoryBudget,reduceMotion:motionPreference.matches});
     const canvas=node("canvas");
     canvas.width=renderer.surface.width;canvas.height=renderer.surface.height;
+    canvas.style.aspectRatio=spec.width+" / "+spec.height;
     canvas.setAttribute("role","img");canvas.setAttribute("aria-label",spec.label);
     canvas.dataset.rasterKernel=rasterKernelHash;
     const context=canvas.getContext("2d");
     if(!context)throw new Error("Raster framebuffer blit unavailable");
-    const view={renderer,context};
-    rasterViews.add(view);
+    const view={renderer,context,canvas};
+    rasterViews.add(view);rasterByCanvas.set(canvas,view);
     for(const shape of spec.children)targets.set(shape.id,{raster:view});
     flushRaster(view);figure.append(canvas);return figure;
   }
@@ -219,7 +267,7 @@ function operationForm(spec,operation,proven){
 function buildPresentation(){
   resizeObserver?.disconnect();
   if(motionFrame!==null)cancelAnimationFrame(motionFrame);
-  motionFrame=null;motionIndex.clear();rasterViews.clear();rasterActive.clear();
+  motionFrame=null;motionIndex.clear();rasterViews.clear();rasterActive.clear();rasterResizePending.clear();rasterByCanvas.clear();
   targets.clear();grids.clear();parents.clear();byContent.clear();
   const presentation=contract.presentation;
   if(presentation.layoutKernel!==layoutKernelHash)throw new Error("Incompatible GS layout kernel");
@@ -270,9 +318,18 @@ function buildPresentation(){
   resizeObserver=new ResizeObserver(entries=>{
     // Observers deliver a batch of actual container measurements; only
     // groups whose column capacity changed rewrite their placements.
-    for(const entry of entries){const grid=byContent.get(entry.target);if(grid)reflow(grid);}
+    for(const entry of entries){
+      const grid=byContent.get(entry.target);if(grid)reflow(grid);
+      const view=rasterByCanvas.get(entry.target);if(view)queueRasterResize(view);
+    }
   });
   for(const grid of grids.values()){reflow(grid);resizeObserver.observe(grid.content);}
+  if(!fixedRaster)for(const view of rasterViews){
+    try{resizeObserver.observe(view.canvas,{box:"device-pixel-content-box"});}
+    catch{resizeObserver.observe(view.canvas);}
+    queueRasterResize(view);
+  }
+  reconcileDensity();
 }
 async function refresh(){
   if(busy)return;

@@ -160,25 +160,60 @@ class CanvasScene:
 
 class RasterCanvasScene:
     """Display host-rasterized PNG tiles without duplicating paint semantics."""
-    def __init__(self, canvas, spec):
+    def __init__(self, canvas, spec, driver):
         self.canvas = canvas
-        self.width = spec["width"]
-        self.height = spec["height"]
+        self.driver = driver
+        self.ident = spec["id"]
+        self.logical_width = spec["width"]
+        self.logical_height = spec["height"]
+        self.width = self.height = 0
+        self.requested = None
+        self.last_offset = None
         self.tiles = {}
         self.active = False
-        canvas.configure(width=self.width,height=self.height)
+        canvas.configure(width=1,height=1)
         canvas.bind("<Configure>", self.resize, add="+")
 
+    def offset(self):
+        return (max(0,(self.canvas.winfo_width()-self.width)//2),
+                max(0,(self.canvas.winfo_height()-self.height)//2))
+
+    def reposition(self):
+        offset = self.offset()
+        if offset != self.last_offset:
+            self.last_offset = offset
+            ox,oy = offset
+            for (x,y),(handle,image) in self.tiles.items():
+                self.canvas.coords(handle,x+ox,y+oy)
+        return offset
+
     def resize(self, event):
-        offset = max(0, (event.width-self.width)//2)
-        for (x,y),(handle,image) in self.tiles.items():
-            self.canvas.coords(handle,x+offset,y)
+        if event.width>1:
+            height = max(1,min(self.canvas.winfo_screenheight(),
+                               round(event.width*self.logical_height/self.logical_width)))
+            if int(self.canvas.cget("height"))!=height:
+                self.canvas.configure(height=height)
+            size = (event.width,height)
+            if self.requested != size:
+                self.requested = size
+                self.driver.queue_raster_size(self.ident,*size)
+        self.reposition()
 
     def apply(self, frame):
-        if frame["width"]!=self.width or frame["height"]!=self.height:
-            raise ValueError("Incompatible raster framebuffer dimensions")
+        width,height = frame["width"],frame["height"]
+        if width!=self.width or height!=self.height:
+            # A changed size is a full replacement of the physical tile grid.
+            # Retire any handles not present in the new resolution.
+            keys = {(t["x"],t["y"]) for t in frame["tiles"]}
+            if len(keys)!=((width+31)//32)*((height+31)//32):
+                raise ValueError("Incomplete raster resolution replacement")
+            for key in list(self.tiles):
+                if key not in keys:
+                    handle,_ = self.tiles.pop(key)
+                    self.canvas.delete(handle)
+            self.width,self.height = width,height
         self.active = frame["active"]
-        offset = max(0,(self.canvas.winfo_width()-self.width)//2)
+        ox,oy = self.reposition()
         for tile in frame["tiles"]:
             key = (tile["x"],tile["y"])
             image = tk.PhotoImage(master=self.canvas,data=tile["png"],format="png")
@@ -188,7 +223,7 @@ class RasterCanvasScene:
                 handle,_ = self.tiles[key]
                 self.canvas.itemconfigure(handle,image=image)
             else:
-                handle = self.canvas.create_image(key[0]+offset,key[1],image=image,anchor="nw")
+                handle = self.canvas.create_image(key[0]+ox,key[1]+oy,image=image,anchor="nw")
             self.tiles[key] = (handle,image)
 
 
@@ -232,6 +267,7 @@ class DesktopView:
         self.raster_pending = None
         self.raster_timer = None
         self.raster_preference_dirty = False
+        self.raster_sizes = {}
         self.buttons = []
         self.paint = []
         self.mode = "light"
@@ -357,7 +393,7 @@ class DesktopView:
             self.paint.append((canvas, role, None))
             canvas.pack(fill="x")
             if any("gradient" in shape or "opacity" in shape for shape in spec["children"]):
-                scene = RasterCanvasScene(canvas,spec)
+                scene = RasterCanvasScene(canvas,spec,self)
                 self.raster_scenes[ident] = scene
                 for shape in spec["children"]:
                     self.nodes[shape["id"]] = {"raster":scene,"label":shape["id"]}
@@ -447,8 +483,12 @@ class DesktopView:
             self.raster_scenes[frame["id"]].apply(frame)
         self.schedule_raster()
 
+    def queue_raster_size(self,ident,width,height):
+        self.raster_sizes[ident] = {"id":ident,"width":width,"height":height}
+        self.schedule_raster()
+
     def schedule_raster(self):
-        needed = self.raster_preference_dirty or any(scene.active for scene in self.raster_scenes.values())
+        needed = self.raster_preference_dirty or bool(self.raster_sizes) or any(scene.active for scene in self.raster_scenes.values())
         if self.raster_pending is None and needed and self.raster_timer is None:
             self.raster_timer = self.root.after(16,self.raster_frame)
         elif not needed and self.raster_timer is not None:
@@ -462,7 +502,11 @@ class DesktopView:
         self.request_id += 1
         self.raster_pending = self.request_id
         self.raster_preference_dirty = False
-        self.send({"type":"raster-frame","id":self.request_id,"reduced":self.motion_reduced.get()})
+        payload = {"type":"raster-frame","id":self.request_id,"reduced":self.motion_reduced.get()}
+        if self.raster_sizes:
+            payload["sizes"] = list(self.raster_sizes.values())
+            self.raster_sizes.clear()
+        self.send(payload)
 
     def motion_preference_changed(self):
         if self.raster_scenes:
@@ -524,6 +568,8 @@ class DesktopView:
             if message.get("type")!="raster-frame" or message.get("revision")!=self.revision:
                 raise ValueError("Invalid raster frame response")
             self.raster_pending = None
+            if "error" in message:
+                raise ValueError(message["error"])
             self.apply_raster(message["raster"])
             return
         if message.get("type") != "response" or message.get("id") != self.pending or self.pending is None:
