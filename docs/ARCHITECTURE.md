@@ -391,9 +391,12 @@ semantic-diagnostic queries, checked two files, and returned zero
 compiler errors. Diagnostics took 60.31 ms; HTTP extraction took
 8.20 ms with no checker queries for 21,501 const candidates. Both
 initial and edited root hashes and physical directory hashes matched
-the earlier implementation exactly. The server load was not controlled.
-The full compiler input parse, dependency analysis and lexical rebinding
-remain live after an edit.
+the earlier implementation exactly. An independent cold materialized
+capture took 76.444 s and matched the edited root with zero compiler
+errors. The server load was not controlled. The exact implementation
+revision passed all 95 selected regression tests and the self-bootstrap
+check. The full compiler input parse, dependency analysis and lexical
+rebinding remain live after an edit.
 
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 
