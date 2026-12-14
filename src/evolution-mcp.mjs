@@ -79,14 +79,17 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
   if(!seed&&!peers.length&&!configurationError)return store;
   const bundled=fileURLToPath(new URL("../evolution/catalog",import.meta.url));
   let pending,seeded,latest;
+  function seedLocal(){
+    if(seed&&existsSync(bundled)){
+      seeded??=store.seedCatalog(bundled).catch(error=>{seeded=undefined;throw error;});
+      return seeded;
+    }
+  }
   function prepare(refreshPeers=false){
     if(pending)return pending;
     if(latest&&(!refreshPeers||!peers.length))return Promise.resolve(latest);
     pending=(async()=>{
-      if(seed&&existsSync(bundled)){
-        seeded??=store.seedCatalog(bundled).catch(error=>{seeded=undefined;throw error;});
-        await seeded;
-      }
+      await seedLocal();
       const results=[];
       if(configurationError)results.push({status:"failed",reason:configurationError});
       for(const peer of peers){
@@ -101,7 +104,8 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
     return pending;
   }
   return Object.freeze(Object.fromEntries(Object.entries(store).map(([key,run])=>[
-    key,["recordFriction","research","seedCatalog","sync","repairCandidates"].includes(key)?run:
+    key,key==="optimizationRules"?async()=>{await seedLocal();return run();}:
+      ["recordFriction","research","seedCatalog","sync","repairCandidates"].includes(key)?run:
       async(...args)=>{
         const synchronization=await prepare(key==="agenda"),result=await run(...args);
         return key==="agenda"&&(peers.length||configurationError)?{...result,synchronization}:result;

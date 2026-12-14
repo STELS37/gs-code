@@ -3,6 +3,8 @@
 import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {integerSquareRoot} from "./native-quadratic.mjs";
 import {nativeDependencies} from "./native-language.mjs";
+import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
+import {nativeRewriteIdentity,nativeRewritesFor,matchNativeRewrite} from "./native-rewrite.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
 const simpleCost=Number(costModel.arithmetic_cost(1n,0n,0n,0n));
 const weights={add:simpleCost,sub:simpleCost,neg:simpleCost,mul:Number(costModel.arithmetic_cost(0n,1n,0n,0n))};
@@ -10,15 +12,24 @@ const bindingCost=Number(costModel.arithmetic_cost(0n,0n,1n,0n));
 const callCost=Number(costModel.arithmetic_cost(0n,0n,0n,1n));
 const operation=op=>Object.hasOwn(weights,op);
 class BudgetExhausted extends Error {}
-const plans=new WeakMap();
+// Rule snapshots are immutable cache contexts; a new catalog identity
+// cannot return an execution plan compiled under a different rule set.
+const contexts=new WeakMap(),context=()=>({plans:new WeakMap(),functionPlans:new WeakMap(),
+  summaries:new WeakMap(),programPlans:new WeakMap(),globalPlans:new WeakMap()});
+const ordinary=context();
+function planContext(rewrites){
+  if(!nativeRewriteIdentity(rewrites))return ordinary;
+  if(!contexts.has(rewrites))contexts.set(rewrites,context());
+  return contexts.get(rewrites);
+}
 export {isNativeArithmeticRegion};
-function graphCost(root){
+function graphCost(root,tick=()=>{}){
   const seen=new Set(),uses=new Map(),order=[];
   let arithmetic=0,operations=0;
   function visit(n){
     uses.set(n,(uses.get(n)??0)+1);
     if(seen.has(n))return;
-    seen.add(n);
+    seen.add(n);tick();
     for(const a of n.args??[])visit(a);
     if(operation(n.op)){arithmetic+=weights[n.op];operations++;order.push(n);}
   }
@@ -26,7 +37,7 @@ function graphCost(root){
   const shared=order.filter(n=>uses.get(n)>1);
   return {cost:arithmetic+shared.length*bindingCost,operations,shared};
 }
-function buildPlan(expression,resolveCall){
+function buildPlan(expression,resolveCall,rewrites){
   let work=0,serial=0,reusedTemplates=0;
   const tick=(n=1)=>{work+=n;if(work>20000)throw new BudgetExhausted();};
   const charge=n=>tick(1+Math.ceil((n<0n?-n:n).toString(2).length/64));
@@ -75,7 +86,7 @@ function buildPlan(expression,resolveCall){
     tick();
     let result;
     if(resolveCall&&isNativeArithmeticRegion(e)){
-      const local=planNativeArithmetic(e);
+      const local=planNativeArithmetic(e,rewrites);
       if(local)result=[BigInt(local.afterCost),BigInt(local.afterOperations),0n];
     }
     if(!result){
@@ -88,7 +99,7 @@ function buildPlan(expression,resolveCall){
     baselines.set(e,result);return result;
   }
   const [originalCost,originalOperations,originalCalls]=baseline(expression);
-  const instances=new Map();
+  const instances=new Map(),inheritedRules=new Map();
   function instantiate(root,env){
     // A previously established callee plan is a compact, immutable
     // arithmetic template. Substitute the arguments into its DAG once.
@@ -127,16 +138,16 @@ function buildPlan(expression,resolveCall){
       else{
         const bindings=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
         result=plan?(reusedTemplates++,instantiate(plan.root,bindings)):lower(fn.body,bindings,depth+1);
+        for(const info of plan?.researchRules??[])inheritedRules.set(info.rule,info);
         instancesOf.set(key,result);
       }
     }else result=make(e.op,...e.args.map(a=>lower(a,env,depth)));
     memo.set(e,result);return result;
   }
   const original=lower(expression);
-  let best=original,score=graphCost(best),method="total-region-dag";
-  function consider(candidate,label){
-    const proposed=graphCost(candidate);
-    if(proposed.cost<score.cost){best=candidate;score=proposed;method=label;}
+  let best=original,score=graphCost(best),method="total-region-dag",researchRules=[...inheritedRules.values()];
+  function consider(candidate,label,rules=researchRules,proposed=graphCost(candidate)){
+    if(proposed.cost<score.cost){best=candidate;score=proposed;method=label;researchRules=rules;}
   }
   if(score.cost!==0&&originalCost>=4){
     // Exact sparse normalization is a second candidate, not an obligatory
@@ -236,36 +247,82 @@ function buildPlan(expression,resolveCall){
       for(const reverse of [false,true])checkCandidate(horner(terms,reverse),"polynomial-horner");
     }catch(error){if(!(error instanceof BudgetExhausted))throw error;}
   }
+  // Collective laws supply an additional candidate, not a replacement
+  // for the built-in polynomial search. A separate work allowance keeps
+  // exhausted learned matching from losing an already available plan.
+  if(nativeRewriteIdentity(rewrites)&&score.cost>0){
+    work=0;
+    try{
+      function rewrite(root,used){
+        return mapNativeExpressionGraph([root],(n,args)=>{
+          tick();
+          let selected=args===undefined?n:make(n.op,...args);
+          if(!operation(selected.op))return selected;
+          const applicable=nativeRewritesFor(rewrites,selected);
+          if(!applicable.length)return selected;
+          let local=graphCost(selected,tick).cost;
+          // Only strict cost improvements are adopted at a vertex. No
+          // cycles or speculative equal-cost rewrite expansion.
+          for(const {rule,info} of applicable){
+            for(const bindings of matchNativeRewrite(rule,selected,tick)){
+              const candidate=mapNativeExpressionGraph([rule.rhs],(e,children)=>{
+                tick();
+                return e.op==="literal"?lit(BigInt(e.value)):e.op==="var"?bindings.get(e.name):
+                  make(e.op,...children);
+              })[0];
+              const cost=graphCost(candidate,tick).cost;
+              if(cost<local){
+                selected=candidate;local=cost;used.set(info.rule,info);break;
+              }
+            }
+          }
+          return selected;
+        })[0];
+      }
+      for(const initial of new Set([original,best])){
+        let root=initial,previous=graphCost(root,tick).cost;
+        const used=new Map(inheritedRules);
+        if(initial===best)for(const info of researchRules)used.set(info.rule,info);
+        while(previous>0){
+          const candidate=rewrite(root,used),proposed=graphCost(candidate,tick);
+          if(proposed.cost>=previous)break;
+          consider(candidate,"research-polynomial",[...used.values()],proposed);
+          root=candidate;previous=proposed.cost;
+        }
+      }
+    }catch(error){if(!(error instanceof BudgetExhausted))throw error;}
+  }
   // No-cost increase for this static arithmetic cost model. Never change
   // the source representation, or force an expensive algebraic candidate.
   if(score.cost>=originalCost)return undefined;
   const count=(name,n)=>n<=BigInt(Number.MAX_SAFE_INTEGER)?{[name]:Number(n)}:
     {[name]:Number.MAX_SAFE_INTEGER,[name+"Exact"]:n.toString()};
   return Object.freeze({root:best,shared:Object.freeze(score.shared),method,
+    ...(researchRules.length?{researchRules:Object.freeze(researchRules.sort((a,b)=>a.rule.localeCompare(b.rule)))}:{}),
     ...count("beforeCost",originalCost),afterCost:score.cost,...count("beforeOperations",originalOperations),afterOperations:score.operations,
     ...(resolveCall?{...count("beforeCalls",originalCalls),afterCalls:0,instantiatedCalls:[...instances.values()].reduce((n,m)=>n+m.size,0),reusedTemplates}:{})});
 }
-export function planNativeArithmetic(expression){
+export function planNativeArithmetic(expression,rewrites){
   if(!isNativeArithmeticRegion(expression)||!operation(expression.op))return undefined;
+  const {plans}=planContext(rewrites);
   if(plans.has(expression))return plans.get(expression);
   let result;
-  try{result=buildPlan(expression);}catch(error){if(!(error instanceof BudgetExhausted))throw error;}
+  try{result=buildPlan(expression,undefined,rewrites);}catch(error){if(!(error instanceof BudgetExhausted))throw error;}
   plans.set(expression,result);return result;
 }
 
 // Compile a function's maximal eligible regions once. Both executable
 // lowering and the agent report consume the same immutable plan.
-const functionPlans=new WeakMap(),summaries=new WeakMap(),programPlans=new WeakMap(),globalPlans=new WeakMap();
-function functionPlan(fn,classify,resolveCall){
+function functionPlan(fn,classify,resolveCall,rewrites){
   const selected=new Map(),changes=[];
   function visit(e,section,path){
     if(isNativeArithmeticRegion(e)){
-      record(e,section,path,planNativeArithmetic(e));
+      record(e,section,path,planNativeArithmetic(e,rewrites));
       return;
     }
     if(resolveCall&&classify(e)){
       let plan;
-      try{plan=buildPlan(e,resolveCall);}catch(error){if(!(error instanceof BudgetExhausted))throw error;}
+      try{plan=buildPlan(e,resolveCall,rewrites);}catch(error){if(!(error instanceof BudgetExhausted))throw error;}
       if(plan){record(e,section,path,plan);return;}
     }
     for(let i=0;i<(e.args?.length??0);i++)visit(e.args[i],section,[...path,i]);
@@ -276,6 +333,7 @@ function functionPlan(fn,classify,resolveCall){
     changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.method,
       beforeCost:plan.beforeCost,afterCost:plan.afterCost,
       beforeOperations:plan.beforeOperations,afterOperations:plan.afterOperations,
+      ...(plan.researchRules?{researchRules:plan.researchRules}:{}),
       ...(plan.beforeCostExact===undefined?{}:{beforeCostExact:plan.beforeCostExact}),
       ...(plan.beforeOperationsExact===undefined?{}:{beforeOperationsExact:plan.beforeOperationsExact}),
       ...(plan.beforeCalls===undefined?{}:{beforeCalls:plan.beforeCalls,afterCalls:0,instantiatedCalls:plan.instantiatedCalls,reusedTemplates:plan.reusedTemplates,
@@ -285,15 +343,17 @@ function functionPlan(fn,classify,resolveCall){
   visit(fn.body,"body",[]);
   return Object.freeze({get:e=>selected.get(e),changes:Object.freeze(changes)});
 }
-export function nativeFunctionArithmeticPlan(fn){
-  if(!functionPlans.has(fn))functionPlans.set(fn,functionPlan(fn));
+export function nativeFunctionArithmeticPlan(fn,rewrites){
+  const {functionPlans}=planContext(rewrites);
+  if(!functionPlans.has(fn))functionPlans.set(fn,functionPlan(fn,undefined,undefined,rewrites));
   return functionPlans.get(fn);
 }
 
 // A summary depends on the compiler-owned function and its direct child
 // summaries, not the current whole-program hash. Editing a callee therefore
 // invalidates affected callers transitively, while unrelated plans survive.
-export function nativeProgramArithmeticPlans(program){
+export function nativeProgramArithmeticPlans(program,rewrites){
+  const {programPlans,summaries,globalPlans}=planContext(rewrites);
   if(programPlans.has(program))return programPlans.get(program);
   const byName=new Map(program.functions.map(f=>[f.name,f])),current=new Map();
   function summarize(name){
@@ -322,7 +382,7 @@ export function nativeProgramArithmeticPlans(program){
     while(pending.length){
       const [s,ready]=pending.pop();
       if(globalPlans.has(s))continue;
-      if(!s.callable.size){globalPlans.set(s,nativeFunctionArithmeticPlan(s.fn));continue;}
+      if(!s.callable.size){globalPlans.set(s,nativeFunctionArithmeticPlan(s.fn,rewrites));continue;}
       if(!ready){
         pending.push([s,true]);
         for(const d of s.deps)if(d.total&&!globalPlans.has(d))pending.push([d,false]);
@@ -331,13 +391,17 @@ export function nativeProgramArithmeticPlans(program){
       const resolve=name=>{
         const d=summarize(name);
         if(!d.total)return undefined;
-        const plan=globalPlans.get(d);
+        // Keep the ordinary global arithmetic candidate as the starting
+        // template, even if a learned callee plan has a different shape.
+        // The same learned rules are considered after inlining, against
+        // the optimized local-argument baseline and ordinary candidates.
+        const plan=nativeRewriteIdentity(rewrites)?nativeProgramArithmeticPlans(program).get(d.fn):globalPlans.get(d);
         // Every transitively total callee is a dependency of one of the
         // already prepared direct callees. Fall back to its body if its
         // executable plan retained the original root.
         return {fn:d.fn,plan:plan?.get(d.fn.body)};
       };
-      globalPlans.set(s,functionPlan(s.fn,s.classify,resolve));
+      globalPlans.set(s,functionPlan(s.fn,s.classify,resolve,rewrites));
     }
     return globalPlans.get(summary);
   }

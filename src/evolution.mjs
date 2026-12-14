@@ -10,6 +10,7 @@ import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeC
 import {compileNativeModule} from "./native-codegen.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
+import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
 import {buildCommunityAgenda,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
 import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
 import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
@@ -210,7 +211,7 @@ export function openEvolutionStore(directory){
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
   const experiments=[],byExperiment=new Map(),frictionCases=new Map();
-  let portableInventory;
+  let portableInventory,rewriteVersion=0;
   const coveredPeerRoots=new Map();
   function indexBatch(entry){
     const records=bundleShape.parse(entry.payload).records;
@@ -221,7 +222,11 @@ export function openEvolutionStore(directory){
       index.set(r.id,{sequence:entry.revision,position,summary:s});
       byKind.get(r.kind).add(r.id);
       if(r.kind!=="friction")portableInventory?.add(r.id);
-      if(r.kind==="experiment")experiments.push(r.id);
+      if(r.kind==="experiment"){
+        experiments.push(r.id);
+        if(!s.goals?.length)rewriteVersion++;
+      }
+      if(r.kind==="evidence"&&!index.get(s.experiment)?.summary.goals?.length)rewriteVersion++;
       if(r.kind==="friction"){
         const key=frictionIdentity(r.body);
         if(frictionCases.has(key))fail("duplicate local research case "+key);
@@ -324,6 +329,9 @@ export function openEvolutionStore(directory){
   // Local semantic lookup only. Neither private task content nor the
   // ordinary repair path causes network synchronization or publication.
   function repairCandidates(input){refresh();return repairLookup.lookup(input);}
+  const rewriteLookup=createEvolutionRewriteLookup({experiments,summary:key=>index.get(key)?.summary,read,
+    readProgram:assertProgram,evidenceFor,evaluatorIdentity});
+  function optimizationRules(){refresh();return rewriteLookup.snapshot(rewriteVersion);}
   const inFlight=new Map();
   async function verify(experimentId,{fresh=false}={}){
     const ex=required(experimentId,"experiment"),key=ex.id+":"+evaluatorIdentity();
@@ -499,7 +507,7 @@ export function openEvolutionStore(directory){
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,agenda,advance,seedCatalog,sync,repairCandidates,
+    contribute,trial,observe,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
       const record=make("friction",{...event,proposal:proposal.id,evaluator:evaluatorIdentity()});

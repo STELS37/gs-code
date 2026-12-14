@@ -28,7 +28,7 @@
         },
         {
           "tool": "gs_native_export",
-          "purpose": "Reuse canonical IR, executable code or available proof evidence"
+          "purpose": "Reuse canonical IR, proof evidence or executable code with independently certified local research optimizations"
         },
         {
           "tool": "gs_native_run",
@@ -502,5 +502,5 @@
       ]
     ]
   },
-  "identity": "559ebd948ab50916b96483278babc3b5f549b89c159dc2b818b1e7a8d89449a5"
+  "identity": "70c8d3848436c22c50b44002e64a0afa9c35d6a2c18f001cbe539f64b47e80f7"
 }

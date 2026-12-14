@@ -27,6 +27,20 @@ try {
     }
     return {...options,proofSpace:options.proofCacheDir===undefined};
   };
+  // An explicit local research store can supply a pinned rule set to
+  // all executable lowering commands. Compilation never synchronizes peers.
+  const compilationResearch=async values=>{
+    const rest=[];let directory;
+    for(let i=0;i<values.length;i++){
+      if(values[i]!=="--evolution-store"){rest.push(values[i]);continue;}
+      if(directory!==undefined||!values[i+1]||values[i+1].startsWith("--"))throw new Error("Expected one local evolution store");
+      directory=values[++i];
+    }
+    if(directory===undefined)return {args:rest,options:{}};
+    const {openEvolutionStore}=await import("./evolution.mjs");
+    const rewrites=openEvolutionStore(directory).optimizationRules();
+    return {args:rest,options:{rewrites}};
+  };
   const machineOptions=(values,{allowTarget=false,allowTestExit=false}={})=>{
     const options={};
     for(let i=0;i<values.length;){
@@ -336,7 +350,8 @@ try {
   } else if(["native-machine","native-emit-x86","native-emit-thumb"].includes(command)&&args.length>=1){
     const {compileNative}=await import("./native-language.mjs");
     const {compileNativeMachine}=await import("./native-machine.mjs");
-    const options=machineOptions(args.slice(1),{allowTarget:command==="native-machine"});
+    const research=await compilationResearch(args.slice(1));
+    const options={...machineOptions(research.args,{allowTarget:command==="native-machine"}),...research.options};
     if(command==="native-emit-thumb")options.target="armv7m-thumb";
     const report=compileNativeMachine(compileNative(readFileSync(input,"utf8")),args[0],options);
     if(command!=="native-machine"){result=report.assembly;raw=true;}else result=report;
@@ -348,8 +363,9 @@ try {
   } else if(command==="native-firmware"&&args.length>=2){
     const {compileNative}=await import("./native-language.mjs");
     const {compileNativeFirmware}=await import("./native-machine-firmware.mjs");
+    const research=await compilationResearch(args.slice(2));
     const firmware=compileNativeFirmware(compileNative(readFileSync(input,"utf8")),json(args[0]),
-      machineOptions(args.slice(2),{allowTestExit:true}));
+      {...machineOptions(research.args,{allowTestExit:true}),...research.options});
     writeFileSync(args[1],firmware.image);
     result=firmware.manifest;
   } else if(command==="native-firmware-check"&&args.length>=3){
@@ -362,11 +378,12 @@ try {
   } else if(command==="native-optimization"||command==="native-emit-js"){
     const {compileNative}=await import("./native-language.mjs");
     const {emitNativeModule,describeNativeOptimization,compileNativeBundle,describeNativeBundle}=await import("./native-codegen.mjs");
-    const programs=[input,...args].map(file=>compileNative(readFileSync(file,"utf8")));
+    const research=await compilationResearch(args);
+    const programs=[input,...research.args].map(file=>compileNative(readFileSync(file,"utf8")));
     if(command==="native-emit-js"){
-      result=args.length?compileNativeBundle(programs).source:emitNativeModule(programs[0]);
+      result=programs.length>1?compileNativeBundle(programs,research.options).source:emitNativeModule(programs[0],research.options);
       raw=true;
-    }else result=args.length?describeNativeBundle(programs):describeNativeOptimization(programs[0]);
+    }else result=programs.length>1?describeNativeBundle(programs,research.options):describeNativeOptimization(programs[0],research.options);
   } else if(command==="native-certificate"&&args.length===1){
     const {createNativeCertificate}=await import("./native-proof.mjs");
     result=createNativeCertificate(readFileSync(input,"utf8"),args[0]);

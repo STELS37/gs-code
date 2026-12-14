@@ -15,12 +15,12 @@ import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeAr
 import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,nativeEqual} from "./native-values.mjs";
 
 const binary={add:"+",sub:"-",mul:"*",eq:"===",ne:"!==",lt:"<",lte:"<=",gt:">",gte:">=",and:"&&",or:"||"};
-function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,sharing=true}={},functionName){
+function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,sharing=true,rewrites}={},functionName){
   const control=optimize&&conditions?nativeConditionalProgram(original):{program:original,changes:[]};
   const program=control.program;
   const sharingPlan=optimize&&sharing?nativeImplementationPlan(original):undefined;
   const implementation=sharingPlan?.implementation??(name=>name);
-  const plans=optimize?(interprocedural?nativeProgramArithmeticPlans(program):{get:nativeFunctionArithmeticPlan}):undefined;
+  const plans=optimize?(interprocedural?nativeProgramArithmeticPlans(program,rewrites):{get:fn=>nativeFunctionArithmeticPlan(fn,rewrites)}):undefined;
   const sequences=optimize&&collections?nativeCollectionPlans(program):undefined;
   const selected=functionName===undefined?program.functions:program.functions.filter(f=>f.name===functionName);
   if(!selected.length)throw new Error("Unknown native function "+functionName);
@@ -273,7 +273,7 @@ function summarize(program,changes){
     composedFolds:changes.filter(r=>r.method==="fold-composition").length,
     closedFormFolds:changes.filter(r=>r.method==="collection-recurrence").length,closedFormIterations:changes.filter(r=>r.method==="iteration-recurrence").length,acceleratedStateIterations:changes.filter(r=>r.method==="state-recurrence").length,changes};
 }
-export function describeNativeOptimization(input,{functionName}={}){
-  return lowerModule(validateNativeProgram(input),{},functionName).optimization;
+export function describeNativeOptimization(input,{functionName,...options}={}){
+  return lowerModule(validateNativeProgram(input),options,functionName).optimization;
 }
 export function emitNativeModule(input,options){return compileNativeModule(input,options).source;}

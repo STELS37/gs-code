@@ -457,9 +457,74 @@ or execution time. Timings and charged work units are workload-specific;
 chain and ordinary topology counters do not represent identical
 operations. The twelve-role comparison is a success-rate result.
 
-The next research direction is independent proof and cost selection of
-learned equivalence rules in the compiler's arithmetic planner, beyond
-source-level repair.
+### Learned compiler arithmetic rules
+
+Positive behavior-preserving experiments (without result-changing goals)
+can yield a new integer-ring identity. The store derives rules lazily
+from the existing immutable program and evidence records. Parameter
+positions establish the correspondence between the source declarations;
+placeholder numbering follows the left pattern, removing source
+spelling and unused parameters. Both bodies must be total integer
+arithmetic expressions on their variables. The existing exact
+polynomial kernel independently normalizes them on abstract,
+unconstrained integer inputs. A source-specific equivalence under a
+precondition cannot authorize a universally valid rewrite. The rule and
+normal-form proof identities are derived locally, not trusted fields
+from a remote record.
+
+The rule snapshot is immutable, with an index by pattern root and
+operator arity. Equivalent normalized patterns from renamed source
+experiments share one rule and preserve their source receipts. A
+positive historical receipt can provide a lead, but the current
+polynomial kernel must establish the abstract identity again.
+Conflicting, negative or undecided applicable evidence does not supply
+a positive lead. A relevant evidence update invalidates the selected
+snapshot; unrelated observations do not require decoding or proving
+source programs again. Only sparse immutable rule projections are
+retained in memory, with no additional durable rule database.
+
+The existing arithmetic planner matches certified patterns over its
+interned DAG. A placeholder may bind an entire pure integer computation;
+all repeated occurrences must bind the same node. Commutative operands
+can be matched in either order. The planner constructs the replacement
+with its existing canonical node interner, accepts only strict local
+cost reductions and compares the whole candidate with the ordinary
+polynomial and DAG plans. Learned exploration has its own bounded work
+allowance, preserving ordinary candidates on exhaustion. An equal
+identity is not a guarantee of equal target cost. The scalar machine
+scheduler keeps the original candidates and compares actual encoded
+alternatives for x86-64, ARMv7-M Thumb and RV32IM. Every chosen sequence
+is still independently decoded and checked against the original source
+semantics. Firmware compilation uses the same scalar machine planner.
+
+Rule identity and source proof provenance are available in
+`researchRules` on selected optimization changes and machine selection.
+Compiler plan caches are scoped to an immutable research snapshot;
+a new source receipt cannot return a stale selection. Source IR,
+contracts and program revision stay unchanged. Evidence derivation
+uses the ordinary compiler without learned rules, so importing a
+previous experiment does not recursively learn from itself.
+
+In an engineering MCP session, `gs_native_export` with `format:"js"`
+or `format:"optimization"` uses local research by default. The
+bundled catalog is loaded on demand in a default local store.
+Set `reuseResearch:false` to compare ordinary lowering. Compilation
+does not initiate peer synchronization. CLI use selects an existing
+local research store explicitly:
+
+```sh
+node src/cli.mjs native-optimization source.gs --evolution-store research
+node src/cli.mjs native-emit-js source.gs --evolution-store research
+node src/cli.mjs native-machine source.gs f --target x86_64-sysv --evolution-store research
+```
+
+The same option is accepted by `native-emit-x86`, `native-emit-thumb`,
+multi-program JS lowering and `native-firmware`.
+This path currently derives pure integer-ring patterns from changed
+function bodies; it does not establish guarded rewrites for partial
+computations, general collection transformations, floating-point
+equivalence, or learned physical memory-effect schedules.
+No model inference or network access is required to instantiate a law.
 
 ### The community agenda
 

@@ -12,7 +12,7 @@ const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
 const board=mps2An385;
 const fail=reason=>{throw new Error("GS firmware: "+reason);};
 
-export function compileNativeFirmware(input,invocations,{testExit=false,optimize=true,optimizeMemory=optimize,proofCacheDir}={}){
+export function compileNativeFirmware(input,invocations,{testExit=false,optimize=true,optimizeMemory=optimize,proofCacheDir,rewrites}={}){
   const program=validateNativeProgram(input);
   if(!Array.isArray(invocations)||!invocations.length)fail("expected nonempty invocation list");
   const memory=board.memory,resultsBytes=invocations.length*4;
@@ -25,7 +25,7 @@ export function compileNativeFirmware(input,invocations,{testExit=false,optimize
   for(const invocation of invocations){
     if(!invocation||typeof invocation.function!=="string")fail("invalid invocation");
     const name=invocation.function,args=admitNativeMachineArguments(program,name,invocation.arguments,{target:board.target});
-    if(!kernels.has(name))kernels.set(name,compileNativeMachine(program,name,{target:board.target,optimize,proofCacheDir}));
+    if(!kernels.has(name))kernels.set(name,compileNativeMachine(program,name,{target:board.target,optimize,proofCacheDir,rewrites}));
     calls.push({name,args});
   }
   // Every call result is a distinct SSA word. This reset protocol owns

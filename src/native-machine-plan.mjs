@@ -14,17 +14,21 @@ export function makeMachineGraph(root,width){
   }
   return visit(root);
 }
-export function machineCandidateRoots(fn,optimize){
+export function machineCandidateRoots(fn,optimize,rewrites){
   const roots=[{root:fn.body,method:"canonical"}];
   if(!optimize)return roots;
   const plan=planNativeArithmetic(fn.body);
   if(plan)roots.push({root:plan.root,method:plan.method});
-  for(const {root,method} of roots.slice()){
+  if(rewrites){
+    const learned=planNativeArithmetic(fn.body,rewrites);
+    if(learned?.researchRules?.length)roots.push({root:learned.root,method:learned.method,researchRules:learned.researchRules});
+  }
+  for(const {root,method,researchRules} of roots.slice()){
     if(root.op!=="mul")continue;
     for(const [a,b] of [[root.args[0],root.args[1]],[root.args[1],root.args[0]]]){
       if(a.op!=="mul"||b.op==="literal")continue;
       const k=a.args.find(x=>x.op==="literal");
-      if(k)roots.push({root:{op:"mul",args:[{op:"mul",args:[a.args[0]===k?a.args[1]:a.args[0],b]},k]},method:method+"+factor-last"});
+      if(k)roots.push({root:{op:"mul",args:[{op:"mul",args:[a.args[0]===k?a.args[1]:a.args[0],b]},k]},method:method+"+factor-last",...(researchRules?{researchRules}:{})});
     }
   }
   return roots;

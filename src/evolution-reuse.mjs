@@ -44,7 +44,7 @@ function applicable(recipe,program,local,maxSites){
   return recipe&&recipe.schema===program.schema&&recipe.operations.length<=maxSites&&
     recipe.required.every(([name,hash])=>local.get(name)===hash);
 }
-function proofLead(evidence,evaluator){
+export function proofLead(evidence,evaluator){
   const current=evidence.filter(e=>e.evaluator===evaluator);
   const relevant=current.length?current:evidence;
   const outcomes=new Set(relevant.filter(e=>e.verdict!=="inconclusive").map(e=>e.verdict));

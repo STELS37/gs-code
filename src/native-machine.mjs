@@ -10,6 +10,7 @@ import {machineStorage} from "./native-machine-storage.mjs";
 import {machineScheduleCandidates,machineSchedulePressure} from "./native-machine-schedule.mjs";
 import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,machineResultRange,machineResultFits,MachineLoweringUnsupported,machineTarget} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
+import {nativeRewriteIdentity} from "./native-rewrite.mjs";
 import {machineControlPlan} from "./native-machine-control.mjs";
 import {encodeMachineControl} from "./native-machine-control-codegen.mjs";
 import {machineScale,machineQuotientRange,quotientArithmeticRoot,finishMachineQuotient} from "./native-machine-quotient.mjs";
@@ -54,12 +55,12 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
   return {...frame,schedule:chosen.name,...info,abstractPeakRegisters:chosen.peak};
 }
 function fitsHostResult(range){return machineResultFits(range,64,"signed");}
-export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto"}={}){
+export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",rewrites}={}){
   const abi=machineTarget(target),{program,fn,scale}=machineFunction(input,name,target);
   if(!["auto",32,64].includes(wordWidth))throw new Error("Invalid machine word selection");
   if(!["auto","source"].includes(scheduling))throw new Error("Invalid machine scheduling selection");
   if(!["auto","registers"].includes(storage))throw new Error("Invalid machine storage selection");
-  const key=JSON.stringify([target,name,optimize,wordWidth,scheduling,storage]);
+  const key=JSON.stringify([target,name,optimize,wordWidth,scheduling,storage,nativeRewriteIdentity(rewrites)]);
   let entries=cache.get(program);if(!entries){entries=new Map();cache.set(program,entries);}
   // Only immutable strings/metadata are cached; callers cannot mutate the
   // accepted executable bytes or invalidate the evidence through a view.
@@ -83,14 +84,14 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   function arithmeticCandidates(body,choices,stack){
     const out=[];
     for(const [width,interpretation] of choices)
-      for(const {root,method} of machineCandidateRoots(scale===1n?body:{...body,body:quotientArithmeticRoot(body.body,scale,width)},optimize))
+      for(const {root,method,researchRules} of machineCandidateRoots(scale===1n?body:{...body,body:quotientArithmeticRoot(body.body,scale,width)},optimize,rewrites))
       for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]])
       for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
         try{
           const candidate=target==="armv7m-thumb"?scheduleThumb(body,root,{immediates,preferWide:preferLea,ordering,stack}):
             target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack}):schedule(body,root,width,scale===1n?interpretation:"unsigned",immediates,preferLea,ordering,stack);
           if(ordering==="pressure"&&candidate.schedule==="source")continue;
-          out.push({...finishMachineQuotient(candidate,target,width,interpretation,scale),width,interpretation,method,immediates,preferLea});
+          out.push({...finishMachineQuotient(candidate,target,width,interpretation,scale),width,interpretation,method,immediates,preferLea,...(researchRules?{researchRules}:{})});
         }catch(error){
           if(!(error instanceof MachineLoweringUnsupported))throw error;
           failures.push(error.message);
@@ -115,7 +116,11 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
         if(!kernels.has(n))break;
       }
       if(kernels.size!==plan.leaves.length)continue;
-      try{batch.push({...encodeMachineControl(plan,kernels,target,{compact:optimize}),width,interpretation,method:"conditional-dag",immediates:optimize});}
+      try{
+        const researchRules=[...new Map([...kernels.values()].flatMap(k=>(k.researchRules??[]).map(r=>[r.rule,r]))).values()];
+        batch.push({...encodeMachineControl(plan,kernels,target,{compact:optimize}),width,interpretation,method:"conditional-dag",immediates:optimize,
+          ...(researchRules.length?{researchRules}:{})});
+      }
       catch(error){failures.push(error.message);}
     }
     batch.sort(rank);candidates.push(...batch);
@@ -133,6 +138,7 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   const result={schema:"gs-code/native-machine-v1",target,symbol,hex,assembly,
     codeHash:createHash("sha256").update(selected.bytes).digest("hex"),
     evidence,selection:{method:selected.method,immediates:selected.immediates,estimatedCost:selected.cost,
+      ...(selected.researchRules?{researchRules:selected.researchRules}:{}),
       schedule:selected.schedule,peakRegisters:selected.peakRegisters,abstractPeakRegisters:selected.abstractPeakRegisters,
       storage:evidence.stackBytes?"private-stack":"registers",stackBytes:evidence.stackBytes,stackReads:evidence.stackReads,stackWrites:evidence.stackWrites,
       peakSlots:selected.peakSlots??0,rematerializations:selected.rematerializations??0,

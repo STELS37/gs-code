@@ -1183,7 +1183,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       return status();
     }),
     export:request=>{
-      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage}=copy(request);
+      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true}=copy(request);
       return serialize(async()=>{
         ensure(expectedRevision);
         const program=id===undefined?head:checkPending(id).program;
@@ -1212,11 +1212,17 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           return {...base,function:functionName,...await verifier.certificate(program,functionName)};
         }
         if(format==="source")return {...base,source:renderNativeSource(program)};
-        if(format==="js")return {...base,source:emitNativeModule(program)};
+        let rewrites,researchUnavailable=false;
+        if((format==="js"||format==="optimization")&&reuseResearch!==false&&typeof research?.optimizationRules==="function"){
+          try{rewrites=await research.optimizationRules();}catch{researchUnavailable=true;}
+        }
+        const researchInfo=rewrites?{research:{identity:rewrites.identity,rules:rewrites.count}}:
+          researchUnavailable?{research:{unavailable:true}}:{};
+        if(format==="js")return {...base,...researchInfo,source:emitNativeModule(program,{rewrites})};
         if(format==="optimization"){
-          const {changes,...summary}=describeNativeOptimization(program,{functionName});
+          const {changes,...summary}=describeNativeOptimization(program,{functionName,rewrites});
           const selected=page(changes,offset,limit);
-          return {...base,optimization:{...summary,changes:selected.items,total:selected.total,offset:selected.offset,remaining:selected.remaining}};
+          return {...base,...researchInfo,optimization:{...summary,changes:selected.items,total:selected.total,offset:selected.offset,remaining:selected.remaining}};
         }
         throw new Error("Unknown native export format");
       });
