@@ -20,21 +20,28 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
   const root=path.resolve(directory);
   const status=exists(root);
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
-  const locations=new Map(),rows=[],receipts=new Map(),receiptByRevision=new Map();
+  const locations=new Map(),rows=[],receipts=new Map(),handoffReceipts=new Map(),receiptByRevision=new Map();
   let journal,head,decoded,memory,knownFunctions=new Map(),closed=false,poisoned=false;
   const assertOpen=()=>{
     if(closed)throw new Error("Native store closed");
     if(poisoned)throw new Error("Native program store requires reopening");
   };
   function validReceipt(receipt,revision){
-    if(!receipt||!isNativeObjectHash(receipt.taskId)||!isNativeObjectHash(receipt.goalsHash)||
+    if(!receipt||!["proven","failed","unknown","unchecked"].includes(receipt.programStatus)||
+      !["preserved","changed","not-established"].includes(receipt.behaviorStatus)||
+      receipt.handoffId!==undefined&&!isNativeObjectHash(receipt.handoffId))
+      throw new Error("Invalid native acceptance receipt");
+    // Task-free edits also have a durable receipt, tied to the same atomic
+    // publication. Historical task receipts retain their original format.
+    if(receipt.taskId===undefined){
+      if(!isNativeObjectHash(receipt.handoffId)||
+        ["goalsHash","baselineRevision","baseline","taskStatus"].some(k=>Object.hasOwn(receipt,k)))
+        throw new Error("Invalid native handoff receipt");
+    }else if(!isNativeObjectHash(receipt.taskId)||!isNativeObjectHash(receipt.goalsHash)||
       !Number.isSafeInteger(receipt.baselineRevision)||receipt.baselineRevision<0||receipt.baselineRevision>=revision||
       rows[receipt.baselineRevision]?.semanticHash!==receipt.baseline||
       nativeTaskId(receipt.baselineRevision,receipt.baseline,receipt.goalsHash)!==receipt.taskId||
-      !["proven","failed","not-established"].includes(receipt.taskStatus)||
-      !["proven","failed","unknown","unchecked"].includes(receipt.programStatus)||
-      !["preserved","changed","not-established"].includes(receipt.behaviorStatus)||
-      receipt.handoffId!==undefined&&!isNativeObjectHash(receipt.handoffId))
+      !["proven","failed","not-established"].includes(receipt.taskStatus))
       throw new Error("Invalid native task receipt");
   }
   function index(payload,revision){
@@ -55,8 +62,14 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
     rows.push(row);
     if(payload.receipt){
       const receipt=Object.freeze({...payload.receipt,revision,semanticHash:payload.semanticHash});
-      if(!receipts.has(receipt.taskId))receipts.set(receipt.taskId,[]);
-      receipts.get(receipt.taskId).push(receipt);
+      if(receipt.taskId!==undefined){
+        if(!receipts.has(receipt.taskId))receipts.set(receipt.taskId,[]);
+        receipts.get(receipt.taskId).push(receipt);
+      }
+      if(receipt.handoffId!==undefined){
+        if(!handoffReceipts.has(receipt.handoffId))handoffReceipts.set(receipt.handoffId,[]);
+        handoffReceipts.get(receipt.handoffId).push(receipt);
+      }
       receiptByRevision.set(revision,receipt);
     }
     return row;
@@ -166,6 +179,15 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
           // memory record can refer to a program committed by another process.
           if(revision>=rows.length)refresh();
           return rows[revision]?.semanticHash;
+        },
+        // Capture one committed prefix for the entire paginated memory query.
+        // No per-record journal refresh, duplicate status journal or full graph.
+        handoffSnapshot:()=>{
+          refresh();const revision=head.revision;
+          return {revision,receipt:id=>{
+            const first=handoffReceipts.get(id)?.[0];
+            return first&&first.revision<=revision?first:undefined;
+          }};
         }
       });
     },
@@ -176,9 +198,16 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
       const all=receipts.get(taskId)??[],items=all.slice(offset,offset+limit);
       return {items:structuredClone(items),total:all.length,offset,remaining:Math.max(0,all.length-offset-items.length)};
     },
+    handoffReceipts(handoffId,{offset=0,limit=32}={}){
+      refresh();
+      if(!isNativeObjectHash(handoffId)||!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<0)
+        throw new Error("Invalid native handoff receipt query");
+      const all=handoffReceipts.get(handoffId)??[],items=all.slice(offset,offset+limit);
+      return {items:structuredClone(items),total:all.length,offset,remaining:Math.max(0,all.length-offset-items.length)};
+    },
     stats(){refresh();return {objects:locations.size,revisions:rows.length,headRevision:head?.revision??null};},
     close(){
-      closed=true;memory?.close();memory=undefined;receipts.clear();receiptByRevision.clear();locations.clear();rows.length=0;knownFunctions.clear();decoded=undefined;journal=undefined;head=undefined;
+      closed=true;memory?.close();memory=undefined;receipts.clear();handoffReceipts.clear();receiptByRevision.clear();locations.clear();rows.length=0;knownFunctions.clear();decoded=undefined;journal=undefined;head=undefined;
     }
   };
 }

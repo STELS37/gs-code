@@ -34,7 +34,7 @@ function validate(record){
   }else fail("unknown record kind");
   return record;
 }
-export function openNativeAgentMemory(directory,{projectIdentity,revisionHash}){
+export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
   const index=new Map(),byRevision=new Map(),byFunction=new Map(),byKind=new Map(),byGoal=new Map(),byTask=new Map();
   let journal,head,closed=false;
@@ -110,9 +110,10 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash}){
       return put({...body,id:hashObject(["gs-code/native-handoff-v1",body])});
     },
     get(id){if(!hash(id))fail("invalid identity");refresh();return read(id);},
-    list({kind,revision,functionName,goalsHash,taskId,offset=0,limit=32}={}){
+    list({kind,revision,functionName,goalsHash,taskId,state,offset=0,limit=32}={}){
       if(!rev(offset)||!rev(limit)||revision!==undefined&&!rev(revision)||
         kind!==undefined&&!["task","handoff"].includes(kind)||
+        state!==undefined&&(!["pending","integrated"].includes(state)||kind==="task")||
         functionName!==undefined&&typeof functionName!=="string"||
         goalsHash!==undefined&&!hash(goalsHash)||taskId!==undefined&&!hash(taskId))fail("invalid query");
       refresh();
@@ -123,12 +124,18 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash}){
       if(goalsHash!==undefined)filters.push(byGoal.get(goalsHash)??new Set());
       if(taskId!==undefined)filters.push(byTask.get(taskId)??new Set());
       filters.sort((a,b)=>a.size-b.size);
-      const records=[];let total=0;
+      const snapshot=handoffSnapshot?.(),records=[];let total=0;
       for(const id of filters[0]??index.keys()){
         if(!filters.every(set=>set.has(id)))continue;
-        if(total++>=offset&&records.length<limit)records.push(structuredClone(index.get(id).summary));
+        const summary=index.get(id).summary;
+        const receipt=summary.kind==="handoff"?snapshot?.receipt(id):undefined;
+        const lifecycle=summary.kind==="handoff"?(receipt?"integrated":"pending"):undefined;
+        if(state!==undefined&&state!==lifecycle)continue;
+        if(total++>=offset&&records.length<limit)records.push(structuredClone({...summary,
+          ...(lifecycle?{state:lifecycle}:{}),...(receipt?{acceptedRevision:receipt.revision}:{})}));
       }
-      return {records,total,offset,remaining:Math.max(0,total-offset-records.length),memoryRevision:head?.revision??0};
+      return {records,total,offset,remaining:Math.max(0,total-offset-records.length),memoryRevision:head?.revision??0,
+        ...(snapshot?{headRevision:snapshot.revision}:{})};
     },
     *records({throughRevision=Number.MAX_SAFE_INTEGER}={}){
       if(!rev(throughRevision))fail("invalid export revision");
