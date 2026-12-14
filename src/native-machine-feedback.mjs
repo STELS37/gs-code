@@ -8,7 +8,7 @@ import {spawnSync} from "node:child_process";
 import {performance} from "node:perf_hooks";
 import * as z from "zod/v4";
 import {hashObject,digest} from "./snapshot.mjs";
-import {mapNativeExpressionGraph,encodeNativeExpressionGraph,evaluateNativeGraph} from "./native-expression-graph.mjs";
+import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,evaluateNativeGraph} from "./native-expression-graph.mjs";
 import {machineFunction,machineDomain,machinePolynomial,polynomialIdentity,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineControlPlan} from "./native-machine-control.mjs";
@@ -37,6 +37,19 @@ export function checkedMachineConstructionRecipe(value){
   const result=recipeShape.safeParse(value);
   return result.success?result.data:undefined;
 }
+// Fragment policies are stored once in a discovering receipt. Exact
+// scheduling inputs identify the fragment; no parent-function identity
+// or previous executable bytes are required for reconstruction.
+const fragmentFields=[id,id,kernelRecipe,positive],
+  fragmentShape=z.union([z.tuple(fragmentFields),z.tuple([...fragmentFields,natural])]),
+  fragmentGraphShape=z.strictObject({schema:z.literal("gs-code/native-expression-dag-v1"),
+    nodes:z.array(z.looseObject({})).min(1).max(2048),roots:z.array(natural).min(1).max(128)});
+function decodeFragmentGraph(graph){
+  if(JSON.stringify(graph).length>65536)throw new Error("Machine fragment graph capacity");
+  const roots=decodeNativeExpressionGraph(graph,new Map(Array.from({length:6},(_,i)=>["$"+i,"int"])));
+  if(!roots.every(isNativeArithmeticRegion))throw new Error("Machine fragment arithmetic graph");
+  return roots;
+}
 const artifactShape=z.strictObject({
   hex:z.string().regex(/^(?:[a-f0-9]{2})+$/).max(32768),codeHash:id,
   width:z.union([z.literal(32),z.literal(64)]),interpretation:z.enum(["signed","unsigned"]),
@@ -51,7 +64,11 @@ export const machineTimingBody=z.strictObject({
     medianRatioBps:ps,upperRatioBps:ps,confirmationMedianRatioBps:ps,confirmationUpperRatioBps:ps,bytes:positive,estimatedCost:positive,estimatedPathCost:positive,shape:id.optional(),recipe:recipeShape.optional()})).min(2).max(6),
   guidance:z.strictObject({mode:z.enum(["family-guided","recipe-replay"]),nominees:positive.max(6),measured:positive.max(6),
     relatedComputations:positive,receipts:z.array(id).max(12)}).optional(),
-  construction:z.strictObject({mode:z.enum(["search","recipe-replay"]),schedules:positive,layouts:natural}).optional(),
+  construction:z.strictObject({mode:z.enum(["search","recipe-replay"]),schedules:positive,layouts:natural,
+    fragmentHits:natural.optional(),fragmentMisses:natural.optional(),fragmentRejected:natural.optional(),
+    avoidedSchedules:natural.optional(),fragmentRootHits:natural.optional()}).optional(),
+  fragments:z.array(fragmentShape).max(128).optional(),
+  fragmentGraph:fragmentGraphShape.optional(),
   elapsedMs:z.number().finite().nonnegative()
 }).superRefine((r,c)=>{
   const ids=new Set(r.measurements.map(m=>m.plan)),selected=r.measurements.find(m=>m.plan===r.selected);
@@ -68,8 +85,18 @@ export const machineTimingBody=z.strictObject({
      r.artifact.recipe&&(r.artifact.width!==r.artifact.recipe.width||r.artifact.interpretation!==r.artifact.recipe.interpretation)||
      r.guidance&&(r.guidance.measured!==r.measurements.length||r.guidance.measured>r.guidance.nominees||!r.family)||
      (r.guidance?.mode==="recipe-replay")!==(r.construction?.mode==="recipe-replay")||
-     r.construction?.mode==="recipe-replay"&&r.measurements.some(m=>!m.recipe))
+     r.construction?.mode==="recipe-replay"&&r.measurements.some(m=>!m.recipe)||
+     r.fragments&&new Set(r.fragments.map(f=>f[0])).size!==r.fragments.length)
     c.addIssue({code:"custom",message:"Inconsistent local machine timing receipt"});
+  try{
+    const roots=r.fragmentGraph?decodeFragmentGraph(r.fragmentGraph):[];
+    const used=new Set();
+    for(const f of r.fragments??[])if(f.length===5){
+      if(f[4]>=roots.length)throw new Error("Missing machine fragment root");
+      used.add(f[4]);
+    }
+    if(used.size!==roots.length)throw new Error("Unreferenced machine fragment root");
+  }catch(error){c.addIssue({code:"custom",message:error.message});}
 });
 let environment;
 function localEnvironment(){
@@ -171,7 +198,7 @@ function machineRecipeKey(context,family){
 function recipeIdentity(row){return hashObject([row.shape,row.recipe]);}
 function machineRecipeCases(record){
   const r=record.body;
-  if(!r.family||r.construction?.mode!=="search")return [];
+  if(!r.family||r.construction?.mode!=="search"||r.construction.fragmentHits)return [];
   const incumbent=r.measurements.find(m=>m.plan===r.incumbent);
   if(!incumbent?.recipe||!incumbent.shape)return [];
   const base={shape:incumbent.shape,recipe:incumbent.recipe},alternatives=[];
@@ -223,11 +250,115 @@ export function guideMachineRecipes(cases){
   return {recipes:[base,lead.row,exploration.row],guidance:{mode:"recipe-replay",nominees,
     relatedComputations:cases.length,receipts:[...new Set(cases.flatMap(c=>c.receipts))].sort().slice(0,12)}};
 }
+// An exact local fragment is an independently selectable arithmetic
+// kernel, not a prediction that the entire new function will be fast.
+// Keep the cost-model environment in the index namespace. The source
+// graph is positional and intentionally excludes the enclosing control
+// path and function name; the new domain proof is performed at use.
+export function machineFragmentIdentity(body,{target,width,interpretation,stack,scale,outputRegister,reservedRegisters,
+    optimize,scheduling,objective,rewrites,semanticCache}){
+  try{
+    const signature=JSON.stringify(body.parameters.map(p=>[p.name,p.type]));
+    let entries=semanticCache?.get(body.body);
+    if(!entries&&semanticCache){entries=new Map();semanticCache.set(body.body,entries);}
+    let polynomial=entries?.get(signature);
+    if(polynomial===undefined){
+      polynomial=polynomialIdentity(machinePolynomial(body,[body.body])[0]);
+      entries?.set(signature,polynomial);
+    }
+    return hashObject(["gs-code/machine-fragment-v2",target,width,interpretation,stack,String(scale),
+      outputRegister??null,reservedRegisters,body.parameters.map(p=>p.type),optimize,scheduling,objective,
+      nativeRewriteIdentity(rewrites)??null,polynomial]);
+  }catch(error){if(!(error instanceof MachineLoweringUnsupported))throw error;}
+}
+export function positionalMachineFragmentRoot(body,root){
+  const names=new Map(body.parameters.map((p,i)=>[p.name,"$"+i]));
+  return mapNativeExpressionGraph([root],(n,args)=>{
+    if(n.op==="var"){
+      if(!names.has(n.name))throw new Error("Unknown machine fragment operand");
+      return {op:"var",type:"int",name:names.get(n.name)};
+    }
+    if(n.op==="literal")return {op:"literal",type:"int",value:String(n.value)};
+    return {op:n.op,type:"int",args};
+  })[0];
+}
+export function bindMachineFragmentRoot(body,root){
+  if(!isNativeArithmeticRegion(root))throw new Error("Invalid arithmetic fragment root");
+  const names=new Map(body.parameters.map((p,i)=>["$"+i,p.name]));
+  return mapNativeExpressionGraph([root],(n,args)=>{
+    if(n.op==="var"){
+      if(!names.has(n.name))throw new Error("Invalid machine fragment operand");
+      return {...n,name:names.get(n.name)};
+    }
+    return args===undefined?n:{...n,args};
+  })[0];
+}
+export function packMachineFragments(fragments){
+  const entries=[...fragments].sort((a,b)=>b.row[3]-a.row[3]||a.row[0].localeCompare(b.row[0])).slice(0,128),
+    roots=[],rows=entries.map(({row,root})=>{
+      if(!root)return row;
+      const i=roots.length;roots.push(root);return [...row,i];
+    });
+  if(!roots.length)return {rows};
+  const graph=encodeNativeExpressionGraph(roots);
+  if(graph.nodes.length>2048||JSON.stringify(graph).length>65536)return {rows:entries.map(e=>e.row)};
+  return {rows,graph};
+}
+// An incremental, replaceable projection, not another persistent store.
+// Identical observations share one lookup entry. Disagreement disables
+// replay for that exact key until the current receipts agree again.
+function createMachineFragmentIndex(){
+  const contexts=new Map(),buckets=new Map(),choices=new Map();
+  const namespace=(env,key)=>env+":"+key;
+  function add(record){
+    const r=record.body,touched=new Set();
+    for(const key of contexts.get(r.key)??[]){
+      const bucket=buckets.get(key);bucket.delete(r.key);
+      if(!bucket.size)buckets.delete(key);
+      touched.add(key);
+    }
+    const keys=[],roots=r.fragmentGraph?decodeFragmentGraph(r.fragmentGraph):[];
+    for(const [key,shape,kernel,schedules,root] of r.fragments??[]){
+      const full=namespace(r.environment,key);
+      if(!buckets.has(full))buckets.set(full,new Map());
+      buckets.get(full).set(r.key,Object.freeze({key,shape,kernel:Object.freeze(kernel.slice()),schedules,receipt:record.id,
+        ...(root===undefined?{}:{root:roots[root]})}));
+      touched.add(full);keys.push(full);
+    }
+    if(keys.length)contexts.set(r.key,keys);else contexts.delete(r.key);
+    for(const key of touched){
+      choices.delete(key);
+      const rows=buckets.get(key);if(!rows)continue;
+      const first=rows.values().next().value,identity=hashObject([first.shape,first.kernel]);
+      if([...rows.values()].every(row=>hashObject([row.shape,row.kernel])===identity))
+        choices.set(key,[...rows.values()].find(row=>row.root)??first);
+    }
+  }
+  return Object.freeze({add,lookup:(env,key)=>choices.get(namespace(env,key)),
+    snapshot(){
+      const pinned=new Map(choices);
+      return (env,key)=>pinned.get(namespace(env,key));
+    }});
+}
 export function createMachineEconomyIndex(){
   const comparisons=createTimingFamilyIndex(machinePairs,machinePairKey),
-    constructions=createTimingFamilyIndex(machineRecipeCases,machineRecipeKey,mergeMachineRecipeCase);
-  return Object.freeze({add(record){comparisons.add(record);constructions.add(record);},lookup:comparisons.lookup,
-    replay:context=>guideMachineRecipes(constructions.lookup(context,context.family))});
+    constructions=createTimingFamilyIndex(machineRecipeCases,machineRecipeKey,mergeMachineRecipeCase),
+    fragments=createMachineFragmentIndex();
+  return Object.freeze({add(record){comparisons.add(record);constructions.add(record);fragments.add(record);},
+    lookup:comparisons.lookup,replay:context=>guideMachineRecipes(constructions.lookup(context,context.family)),
+    fragment:fragments.lookup,fragmentSnapshot:fragments.snapshot});
+}
+export function machineFragmentLookup(lookup){
+  // Static recipes need not invoke GCC repeatedly: the existing local
+  // timing environment is memoized for this compiler process.
+  if(!lookup)return;
+  const env=localEnvironment();
+  return env?key=>lookup(env,key):undefined;
+}
+export function checkedMachineFragment(value,key){
+  if(!value||value.key!==key||!id.safeParse(value.shape).success||!positive.safeParse(value.schedules).success)return;
+  const kernel=kernelRecipe.safeParse(value.kernel);
+  return kernel.success?{...value,kernel:kernel.data}:undefined;
 }
 export function machineScheduleFootprint(c){
   return hashObject(["gs-code/machine-schedule-footprint-v1",c.width,c.interpretation,c.method,c.immediates??null,c.preferLea??null,
@@ -408,8 +539,10 @@ export function benchmarkMachine(program,name,options={}){
     if(a&&b)inputs=[...a,...b];
   }catch(error){return {status:"not-applicable",reason:error.message};}
   if(!inputs)return {status:"not-applicable",reason:"Could not produce two complete admitted deterministic sample corpora"};
-  let artifacts,guidance,construction;
+  let artifacts,guidance,construction,fragments,fragmentGraph;
   const incumbent=compileNativeMachine(program,name,{...options,machineFeedback:undefined,
+    kernelFeedback:options.machineFragments?key=>options.machineFragments(context.environment,key):undefined,
+    collectFragments:(rows,graph)=>{fragments=rows;fragmentGraph=graph;},
     replayRecipes:options.machineRecipes?.(context),
     guideCandidates:(base,nominees)=>guideMachineNominees(context,base,nominees,options.machineEconomy),
     collectCandidates:(rows,learned,work)=>{artifacts=rows;guidance=learned;construction=work;}});
@@ -439,7 +572,8 @@ export function benchmarkMachine(program,name,options={}){
     const body=machineTimingBody.parse({schema,...context,incumbent:incumbent.codeHash,selected:selected.id,
       outcome:selected.id===incumbent.codeHash?"retained":"improved",artifact:selected.artifact,
       samples:sampleCount*corpusCount,repeats:repeatCount,distribution:"admitted-abi-box",elapsedMs:performance.now()-start,
-      construction,...(guidance?{guidance:{...guidance,measured:artifacts.length}}:{}),
+      construction,...(fragments?.length?{fragments}:{}),...(fragmentGraph?{fragmentGraph}:{}),
+      ...(guidance?{guidance:{...guidance,measured:artifacts.length}}:{}),
       measurements:paired.map(({entry,ratio,upper,confirmation})=>{
         const times=[...entry.times,...confirmation.entry.times];
         return {plan:entry.id,medianPs:quantile(times,.5),lowerPs:quantile(times,.25),upperPs:quantile(times,.75),

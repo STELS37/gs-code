@@ -16,7 +16,7 @@ import {encodeMachineControl} from "./native-machine-control-codegen.mjs";
 import {machineScale,machineQuotientRange,quotientArithmeticRoot,finishMachineQuotient} from "./native-machine-quotient.mjs";
 import {verifyNativeMachine,verifyMachineLeaf} from "./native-machine-verify.mjs";
 import {createHash} from "node:crypto";
-import {applyMachineTimingFeedback,machineScheduleFootprint,checkedMachineConstructionRecipe} from "./native-machine-feedback.mjs";
+import {applyMachineTimingFeedback,machineScheduleFootprint,checkedMachineConstructionRecipe,machineFragmentIdentity,machineFragmentLookup,checkedMachineFragment,positionalMachineFragmentRoot,bindMachineFragmentRoot,packMachineFragments} from "./native-machine-feedback.mjs";
 const commutative=new Set(["add","mul"]);
 const cache=new WeakMap();
 const unsupported=reason=>{throw new MachineLoweringUnsupported(reason);};
@@ -58,7 +58,7 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
   return {...frame,schedule:chosen.name,...info,abstractPeakRegisters:chosen.peak};
 }
 function fitsHostResult(range){return machineResultFits(range,64,"signed");}
-export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",objective="latency",rewrites,machineFeedback,collectCandidates,guideCandidates,replayRecipes}={}){
+export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",objective="latency",rewrites,machineFeedback,collectCandidates,guideCandidates,replayRecipes,kernelFeedback,collectFragments}={}){
   const abi=machineTarget(target),{program,fn,scale}=machineFunction(input,name,target);
   if(!["auto",32,64].includes(wordWidth))throw new Error("Invalid machine word selection");
   if(!["auto","source"].includes(scheduling))throw new Error("Invalid machine scheduling selection");
@@ -73,7 +73,9 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     const measured=applyMachineTimingFeedback(program,name,{fn,scale},feedbackOptions,machineFeedback);
     if(measured)return measured;
   }
-  if(!collectCandidates&&proofCacheDir===undefined&&entries.has(key))return structuredClone(entries.get(key));
+  kernelFeedback??=machineFragmentLookup(machineFeedback?.fragments);
+  const fragmentMode=!!(kernelFeedback||collectFragments);
+  if(!collectCandidates&&!fragmentMode&&proofCacheDir===undefined&&entries.has(key))return structuredClone(entries.get(key));
   const control=!isNativeArithmeticRegion(fn.body),basePlan=control?machineControlPlan(fn,target):undefined;
   const domain=machineDomain(fn,target),range=machineQuotientRange(control?basePlan.range:machineResultRange(fn,domain,machinePolynomial(fn,[fn.body])[0]),scale);
   if(abi.abiWidth===64&&!fitsHostResult(range))unsupported("Cannot prove that the exact result fits the signed 64-bit ABI");
@@ -93,7 +95,10 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     a.instructions-b.instructions||a.width-b.width||(a.stackBytes??0)-(b.stackBytes??0)||a.peakRegisters-b.peakRegisters;
   const arithmeticRank=objective==="size"?(a,b)=>a.bytes.length-b.bytes.length||rank(a,b):rank;
   let schedules=0,layouts=0,replayed=false;
-  const construction=()=>({mode:replayed?"recipe-replay":"search",schedules,layouts});
+  let fragmentHits=0,fragmentMisses=0,fragmentRejected=0,avoidedSchedules=0,fragmentRootHits=0;
+  const discoveredFragments=new Map(),fragmentSemantics=new WeakMap(),fragmentBindings=new WeakMap();
+  const construction=()=>({mode:replayed?"recipe-replay":"search",schedules,layouts,
+    ...(fragmentMode?{fragmentHits,fragmentMisses,fragmentRejected,avoidedSchedules,fragmentRootHits}:{})});
   function rootsFor(body,resultScale,width){
     return machineCandidateRoots(resultScale===1n?body:{...body,body:quotientArithmeticRoot(body.body,resultScale,width)},optimize,rewrites);
   }
@@ -104,7 +109,8 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
       target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack,outputRegister,reservedRegisters}):schedule(body,root,width,resultScale===1n?interpretation:"unsigned",immediates,preferLea,ordering,stack,outputRegister,reservedRegisters);
     if(ordering==="pressure"&&candidate.schedule==="source")return;
     return {...finishMachineQuotient(candidate,target,width,interpretation,resultScale),width,interpretation,method,immediates,preferLea,
-      kernelRecipe:[index,method,immediates,preferLea,candidate.schedule],...(researchRules?{researchRules}:{})};
+      kernelRecipe:[index,method,immediates,preferLea,candidate.schedule],
+      ...(collectFragments&&!researchRules?.length?{fragmentRoot:root}:{}),...(researchRules?{researchRules}:{})};
   }
   function arithmeticCandidates(body,choices,stack,resultScale=scale,outputRegister,reservedRegisters=[]){
     const out=[];
@@ -133,18 +139,74 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     if(!c||JSON.stringify(c.kernelRecipe)!==JSON.stringify(recipe))unsupported("Learned arithmetic schedule changed");
     return outputRegister===undefined?c:{...c,outputRegister};
   }
+  function fragmentIdentity(body,width,interpretation,stack,resultScale,outputRegister,reservedRegisters){
+    return fragmentMode?machineFragmentIdentity(body,{target,width,interpretation,stack,scale:resultScale,outputRegister,reservedRegisters,
+      optimize,scheduling,objective,rewrites,semanticCache:fragmentSemantics}):undefined;
+  }
+  function bindFragment(body,root){
+    let entries=fragmentBindings.get(root);
+    if(!entries){entries=new Map();fragmentBindings.set(root,entries);}
+    const key=JSON.stringify(body.parameters.map(p=>p.name));
+    if(!entries.has(key))entries.set(key,bindMachineFragmentRoot(body,root));
+    return entries.get(key);
+  }
+  function rememberFragment(key,c,work,body){
+    if(!collectFragments||!key||!work)return;
+    const recipe=checkedMachineConstructionRecipe({width:c.width,interpretation:c.interpretation,
+      stack:!!c.stackBytes,kernel:c.kernelRecipe});
+    if(!recipe)return;
+    const row=[key,machineScheduleFootprint(c),recipe.kernel,work],
+      root=c.fragmentRoot?positionalMachineFragmentRoot(body,c.fragmentRoot):undefined,
+      old=discoveredFragments.get(key);
+    if(!old||old.row[3]<work)discoveredFragments.set(key,{row,root});
+  }
+  // Common local selection for returns, observations, and framed guards.
+  // Reconstruct a known schedule, never a prior executable byte string.
+  // Its result and register effects are checked in the NEW proof context.
+  function localKernel(body,width,interpretation,stack,check,resultScale=scale,outputRegister,reservedRegisters=[],incumbent){
+    const key=fragmentIdentity(body,width,interpretation,stack,resultScale,outputRegister,reservedRegisters);
+    if(key&&kernelFeedback){
+      let prior;
+      try{prior=checkedMachineFragment(kernelFeedback(key),key);}catch{}
+      if(prior){
+        try{
+          const [index,method,immediates,preferLea,ordering]=prior.kernel,
+            c=prior.root?emitArithmetic(body,{root:bindFragment(body,prior.root),method},index,
+              width,interpretation,stack,resultScale,outputRegister,reservedRegisters,immediates,preferLea,ordering):
+              recipeKernel(body,prior.kernel,width,interpretation,stack,resultScale,outputRegister,reservedRegisters);
+          if(c&&JSON.stringify(c.kernelRecipe)===JSON.stringify(prior.kernel)&&machineScheduleFootprint(c)===prior.shape&&check(c)){
+            fragmentHits++;if(prior.root)fragmentRootHits++;
+            avoidedSchedules+=Math.max(0,prior.schedules-1);
+            return !incumbent||arithmeticRank(c,incumbent)<0?c:undefined;
+          }
+        }catch(error){failures.push(error.message);}
+        fragmentRejected++;
+      }else fragmentMisses++;
+    }
+    const start=schedules;
+    for(const c of arithmeticCandidates(body,[[width,interpretation]],stack,resultScale,outputRegister,reservedRegisters)){
+      const improves=!incumbent||arithmeticRank(c,incumbent)<0;
+      // Discovery can retain the locally valid schedule even if the
+      // present caller prefers its ordinary leaf. Future callers may
+      // have a different competing layout. No unproved policy is stored.
+      if(!improves&&!collectFragments)break;
+      try{
+        if(!check(c))continue;
+        rememberFragment(key,c,schedules-start,body);
+        return improves?c:undefined;
+      }catch(error){failures.push(error.message);}
+    }
+  }
   // Reuse the arithmetic scheduler with caller-owned registers pinned.
   // The final move publishes a value into an otherwise unused register;
   // the independent decoder checks every instruction before that move.
   function preservedKernel(body,terms,domain,outputRegister,modularObservation=false,reservedRegisters=[]){
-    for(const c of arithmeticCandidates(body,[[abi.abiWidth,"signed"]],false,1n,outputRegister,reservedRegisters)){
-      try{
-        const checked=verifyMachineLeaf(body,c.bytes,{target,width:abi.abiWidth,interpretation:"signed",domain,terms,observationRegister:outputRegister,modularObservation,reservedRegisters});
-        const retBytes=target==="x86_64-sysv"?1:target==="armv7m-thumb"?2:4;
-        if(checked.consumed+retBytes!==c.bytes.length||checked.stackBytes)continue;
-        return {...c,outputRegister};
-      }catch(error){failures.push(error.message);}
-    }
+    const candidate=localKernel(body,abi.abiWidth,"signed",false,c=>{
+      const checked=verifyMachineLeaf(body,c.bytes,{target,width:abi.abiWidth,interpretation:"signed",domain,terms,observationRegister:outputRegister,modularObservation,reservedRegisters}),
+        retBytes=target==="x86_64-sysv"?1:target==="armv7m-thumb"?2:4;
+      return checked.consumed+retBytes===c.bytes.length&&!checked.stackBytes;
+    },1n,outputRegister,reservedRegisters);
+    return candidate?{...candidate,outputRegister}:undefined;
   }
   // All layout alternatives refer to the same immutable source leaves.
   // Retain each independently checked arithmetic schedule for this
@@ -155,11 +217,8 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     if(!leafKernels.has(n))leafKernels.set(n,new Map());
     const cache=leafKernels.get(n),key=JSON.stringify([width,interpretation,stack]);
     if(cache.has(key))return cache.get(key);
-    const body={...fn,body:n.root};let result;
-    for(const c of arithmeticCandidates(body,[[width,interpretation]],stack)){
-      try{verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain,terms:n.terms,scale});result=c;break;}
-      catch(error){failures.push(error.message);}
-    }
+    const body={...fn,body:n.root},result=localKernel(body,width,interpretation,stack,c=>
+      !!verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain,terms:n.terms,scale}));
     cache.set(key,result);return result;
   }
   function observedLeafKernel(n,plan,width,interpretation,stack){
@@ -171,15 +230,10 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     if(cache.has(key))return cache.get(key);
     const body={...fn,parameters:plan.controlParameters,body:rewrite.root},
       observationBindings=new Map(plan.observations.map(o=>[o.name,o.root]));
-    let result=ordinary;
-    for(const c of arithmeticCandidates(body,[[width,interpretation]],stack)){
-      if(result&&arithmeticRank(result,c)<=0)break;
-      try{
-        verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain:plan.domains.get(n),terms:n.terms,scale,
-          sourceFn:fn,observationBindings});
-        result={...c,observed:true};break;
-      }catch(error){failures.push(error.message);}
-    }
+    const learned=localKernel(body,width,interpretation,stack,c=>
+      !!verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain:plan.domains.get(n),terms:n.terms,scale,
+        sourceFn:fn,observationBindings}),scale,undefined,[],ordinary),
+      result=learned?{...learned,observed:true}:ordinary;
     cache.set(key,result);return result;
   }
   function sharedPreservedKernel(body,terms,domain,register,modular=false,reservedRegisters=[]){
@@ -288,9 +342,17 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   }
   function search(stack){
     const batch=[];
-    if(!control)batch.push(...arithmeticCandidates(fn,representations,stack).map(c=>({...c,recipe:collectCandidates?{
-      width:c.width,interpretation:c.interpretation,stack,kernel:c.kernelRecipe}:undefined})));
-    else for(const plan of (controlPlans??=optimize?sharedMachineControlPlans(fn,target,basePlan):[basePlan]))for(const [width,interpretation] of representations){
+    const scalarWork=new Map();
+    if(!control){
+      for(const [width,interpretation] of representations){
+        const start=schedules,choices=collectCandidates||!kernelFeedback?
+          arithmeticCandidates(fn,[[width,interpretation]],stack):
+          [localKernel(fn,width,interpretation,stack,c=>!!verifyMachineLeaf(fn,c.bytes,{target,width,interpretation,domain,scale}))].filter(Boolean);
+        scalarWork.set(width,schedules-start);
+        batch.push(...choices.map(c=>({...c,recipe:collectCandidates?{
+          width:c.width,interpretation:c.interpretation,stack,kernel:c.kernelRecipe}:undefined})));
+      }
+    }else for(const plan of (controlPlans??=optimize?sharedMachineControlPlans(fn,target,basePlan):[basePlan]))for(const [width,interpretation] of representations){
       const kernels=new Map();
       for(const n of plan.leaves){
         const k=observedLeafKernel(n,plan,width,interpretation,stack);
@@ -314,13 +376,8 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
         if(!stack){failures.push("Computed decision requires a private stack frame");break;}
         const key=JSON.stringify([guard.key,body.parameters.map(p=>p.name),stack]);
         if(!framedKernels.has(key)){
-          let result;
-          for(const c of arithmeticCandidates(body,[[width,"signed"]],stack,1n)){
-            try{
-              verifyMachineLeaf(body,c.bytes,{target,width,interpretation:"signed",domain:plan.domain,terms:guard.terms});
-              result=c;break;
-            }catch(error){failures.push(error.message);}
-          }
+          const result=localKernel(body,width,"signed",stack,c=>
+            !!verifyMachineLeaf(body,c.bytes,{target,width,interpretation:"signed",domain:plan.domain,terms:guard.terms}),1n);
           framedKernels.set(key,result);
         }
         const framed=framedKernels.get(key);
@@ -349,6 +406,10 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     for(const c of batch){
       const proof=verify(c);
       if(proof){selected=c;evidence=proof;break;}
+    }
+    if(selected&&!control&&collectFragments&&(collectCandidates||!kernelFeedback)){
+      const key=fragmentIdentity(fn,selected.width,selected.interpretation,stack,scale,undefined,[]);
+      rememberFragment(key,selected,scalarWork.get(selected.width),fn);
     }
     if(selected&&collectCandidates){
       // Sample distinct executable candidates from the same extraction
@@ -413,7 +474,8 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
       storage:evidence.stackBytes?"private-stack":"registers",stackBytes:evidence.stackBytes,stackReads:evidence.stackReads,stackWrites:evidence.stackWrites,
       peakSlots:selected.peakSlots??0,rematerializations:selected.rematerializations??0,
       costModel:target==="armv7m-thumb"?"thumb-instruction-and-memory-access-count-v1":target==="riscv32-ilp32"?"rv32im-static-weights-v1 (mul=3, stack-access=2, others=1)":"scalar-instruction-weights-v2 (imul=3, stack-access=2, others=1)",candidates:candidates.length,
-      ...(collectCandidates?{construction:construction()}:{}),
+      ...(collectCandidates||fragmentMode?{construction:construction()}:{}),
       rejected:[...new Set(failures)],alternatives:candidates.map(c=>({width:c.width,interpretation:c.interpretation,method:c.method,immediates:c.immediates,schedule:c.schedule,peakRegisters:c.peakRegisters,abstractPeakRegisters:c.abstractPeakRegisters,stackBytes:c.stackBytes??0,stackReads:c.stackReads??0,stackWrites:c.stackWrites??0,bytes:c.bytes.length,instructions:c.instructions,estimatedCost:c.cost,estimatedPathCost:c.pathCost??c.cost,estimatedShortPathCost:c.shortPathCost??c.cost}))}};
-  if(!collectCandidates&&proofCacheDir===undefined)entries.set(key,result);return structuredClone(result);
+  if(collectFragments){const {rows,graph}=packMachineFragments(discoveredFragments.values());collectFragments(rows,graph);}
+  if(!collectCandidates&&!fragmentMode&&proofCacheDir===undefined)entries.set(key,result);return structuredClone(result);
 }

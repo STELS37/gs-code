@@ -558,6 +558,13 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     }
     return timingSnapshot;
   }
+  // Attach a pinned fragment projection to the same immutable timing
+  // snapshot. New receipts cannot mutate the policy seen by a caller.
+  function machineFeedback(){
+    const lookup=arithmeticFeedback();
+    if(lookup&&!lookup.fragments)Object.defineProperty(lookup,"fragments",{value:machineEconomy.fragmentSnapshot()});
+    return lookup;
+  }
   async function tuneMachine({program,functionName,rewrites,fresh=false,proofCacheDir,resourcePool=resources,resourceWork=coordinator,expectedCalls}){
     const p=typedProgram(program),options={rewrites,proofCacheDir},context=machineTimingContextFor(p,functionName,options);
     if(!context)return {status:"not-applicable",reason:"Requires the native x86-64 timing environment"};
@@ -596,7 +603,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         if(lease.status!=="reserved")return {status:"deferred",reason:lease.reason,workspace:lease.quote,function:functionName};
         let result;
         try{result=benchmarkMachine(p,functionName,{...options,machineEconomy:fresh?undefined:machineEconomy.lookup,
-          machineRecipes:fresh?undefined:machineEconomy.replay});}
+          machineRecipes:fresh?undefined:machineEconomy.replay,machineFragments:fresh?undefined:machineEconomy.fragment});}
         finally{lease.release();}
         if(!result.body)return {...result,function:functionName};
         const record=make("timing",result.body),saved=append([record]);
@@ -1201,7 +1208,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,retainKnowledge,agenda,quality,advance,seedCatalog,sync,publishKnowledge,repairCandidates,learnAccepted,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
+    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,retainKnowledge,agenda,quality,advance,seedCatalog,sync,publishKnowledge,repairCandidates,learnAccepted,optimizationRules,arithmeticFeedback,machineFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
     resourceStats(){return {coordination:coordinator.stats(),...(resources===false?{}:{resources:resources.stats()})};},
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);

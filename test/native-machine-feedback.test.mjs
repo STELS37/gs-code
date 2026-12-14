@@ -306,3 +306,88 @@ test("conditional scheduling families guide new guarded polynomials without chan
   assert.notEqual(machineTimingContextFor(compileNative(original),"f").family,machineTimingContextFor(changed,"f").family);
   t.diagnostic(JSON.stringify({nominees:r.body.guidance.nominees,measured:r.body.guidance.measured,elapsedMs:r.body.elapsedMs}));
 });
+
+
+const fragmentProgram=(name,expression,renamed=false)=>compileNative(
+  ("fn "+name+"(x:int,y:int,m:int)->int requires x>=-100 && x<=100 && y>=-100 && y<=100 && m>=-10 && m<=10 = "+expression+";")
+    .replace(/\b(?:x|y|m)\b/g,n=>renamed?({x:"a",y:"b",m:"mode"})[n]:n));
+const fragmentA="(x+y)*(x+y)+35",fragmentB="x*x-y",fragmentC="x*y-y*y+17",fragmentD="x*x+y*y+19";
+
+test("new control families compose exact optimized arithmetic graphs from a reopened local journal",{skip:!supported,timeout:30000},async t=>{
+  const root=dir(t),store=openEvolutionStore(root),
+    sources=[["first","m<0?"+fragmentA+":"+fragmentB],
+      ["second","m<2?"+fragmentC+":"+fragmentD],
+      ["third","m==0?"+fragmentA+":m<1?"+fragmentC+":"+fragmentB]],records=[];
+  let pinned;
+  for(const [name,body] of sources){
+    const p=fragmentProgram(name,body),r=await store.tuneMachine({program:p,functionName:name});
+    assert.equal(r.status,"measured",r.reason);
+    assert.ok(r.record.body.fragments?.length);
+    assert.ok(r.record.body.fragmentGraph?.nodes.length);
+    assert.ok(machineTimingBody.safeParse(r.record.body).success);
+    records.push(r.record);
+    if(name==="first")pinned=store.machineFeedback();
+  }
+  assert.ok(records[2].body.construction.fragmentRootHits>0);
+  const env=records[0].body.environment,next=records[1].body.fragments.find(f=>!records[0].body.fragments.some(a=>a[0]===f[0]));
+  assert.ok(next);
+  assert.equal(pinned.fragments(env,next[0]),undefined);
+  const reopened=openEvolutionStore(root),feedback=reopened.machineFeedback();
+  assert.ok(feedback.fragments(env,next[0]));
+  const p=fragmentProgram("heldout","m<-1?x*x+2*x*y+y*y+35:m<4?"+fragmentB+":m<8?"+fragmentC+":"+fragmentD),
+    context=machineTimingContextFor(p,"heldout");
+  assert.ok(records.every(r=>r.body.family!==context.family));
+  const base=compileNativeMachine(p,"heldout",{collectCandidates:()=>{}}),
+    learned=compileNativeMachine(p,"heldout",{machineFeedback:feedback}),work=learned.selection.construction;
+  assert.equal(learned.codeHash,base.codeHash);
+  assert.ok(work.fragmentHits>=20);assert.equal(work.fragmentRootHits,work.fragmentHits);
+  assert.equal(work.fragmentRejected,0);assert.ok(work.schedules<base.selection.construction.schedules*.65);
+  assert.equal(verifyNativeMachine(p,"heldout",raw(learned),{width:learned.evidence.width,interpretation:learned.evidence.interpretation}).status,"verified");
+  const actual=await reopened.tuneMachine({program:p,functionName:"heldout"});
+  assert.equal(actual.status,"measured",actual.reason);
+  assert.equal(actual.record.body.incumbent,base.codeHash);
+  assert.equal(actual.record.body.construction.fragmentRootHits,work.fragmentRootHits);
+  assert.equal(actual.record.body.guidance,undefined);
+  assert.ok(actual.record.body.fragments.length<work.fragmentMisses+1);
+  const a=fragmentProgram("scalar","x*x+2*x*y+y*y+35",true),
+    scalar=compileNativeMachine(a,"scalar",{machineFeedback:feedback});
+  assert.equal(scalar.selection.construction.fragmentRootHits,2);
+  assert.equal(scalar.selection.construction.schedules,2);
+  assert.equal(verifyNativeMachine(a,"scalar",raw(scalar),{width:scalar.evidence.width,interpretation:scalar.evidence.interpretation}).status,"verified");
+  t.diagnostic(JSON.stringify({trained:records.map(r=>({fragments:r.body.fragments.length,nodes:r.body.fragmentGraph.nodes.length})),
+    full:base.selection.construction,composed:work,scalar:scalar.selection.construction,bytes:learned.evidence.bytes}));
+});
+
+test("fragment graph corruption and changed policies cannot substitute an unproved arithmetic result",{skip:!supported,timeout:30000},()=>{
+  const p=fragmentProgram("first","m<0?"+fragmentA+":"+fragmentB),r=benchmarkMachine(p,"first");
+  assert.equal(r.status,"measured",r.reason);
+  const original=r.body,bad=structuredClone(original);
+  assert.ok(bad.fragmentGraph.nodes.some(n=>n.op==="literal"&&n.value==="35"));
+  for(const n of bad.fragmentGraph.nodes)if(n.op==="literal"&&n.value==="35")n.value="37";
+  assert.ok(machineTimingBody.safeParse(bad).success);
+  const goodIndex=createMachineEconomyIndex(),badIndex=createMachineEconomyIndex(),
+    record={id:original.key,body:original};
+  goodIndex.add(record);badIndex.add({id:original.key,body:bad});
+  const target=fragmentProgram("newfn","x*x+2*x*y+y*y+35"),lookup=index=>key=>index.fragment(original.environment,key),
+    valid=compileNativeMachine(target,"newfn",{kernelFeedback:lookup(goodIndex)}),
+    fallback=compileNativeMachine(target,"newfn",{kernelFeedback:lookup(badIndex)}),
+    baseline=compileNativeMachine(target,"newfn");
+  assert.equal(valid.selection.construction.fragmentRootHits,2);
+  assert.equal(fallback.selection.construction.fragmentRejected,2);
+  assert.equal(fallback.selection.construction.fragmentHits,0);
+  assert.equal(fallback.codeHash,baseline.codeHash);
+  const malformed=structuredClone(original);malformed.fragments[0][4]=malformed.fragmentGraph.roots.length;
+  assert.equal(machineTimingBody.safeParse(malformed).success,false);
+  const incompatible=compileNativeMachine(target,"newfn",{kernelFeedback:lookup(goodIndex),objective:"size"});
+  assert.equal(incompatible.selection.construction.fragmentHits,0);
+  const key=original.fragments[0][0],pinned=goodIndex.fragmentSnapshot(),
+    conflict=structuredClone(original);
+  conflict.key=hashObject(["conflicting local fragment",original.key]);conflict.computation=hashObject(["new computation",original.computation]);
+  conflict.fragments[0][1]=hashObject("different footprint");
+  goodIndex.add({id:conflict.key,body:conflict});
+  assert.equal(goodIndex.fragment(original.environment,key),undefined);
+  assert.ok(pinned(original.environment,key));
+  goodIndex.add({id:conflict.key,body:{...conflict,fragments:undefined,fragmentGraph:undefined}});
+  assert.ok(goodIndex.fragment(original.environment,key));
+  assert.equal(goodIndex.fragment(hashObject("different environment"),key),undefined);
+});
