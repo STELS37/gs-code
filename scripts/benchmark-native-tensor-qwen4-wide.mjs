@@ -2,9 +2,11 @@
 // This runs only the consecutive recurrent prefix, never claims full logits.
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
+import {nativeResources} from "../src/native-resources.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 const [path,backend="auto",...flags]=process.argv.slice(2);
 if(!path||flags.some(f=>f!=="--verify-all"))throw Error("Usage: <qwen4.gguf> [backend] [--verify-all]");
+nativeResources.setBudget(nativeResources.budget()+128*1024*1024);
 const model=openNativeGGUFQwen4(path,{capacityBytes:128*1024*1024});
 const exact=(a,b,where)=>{
   assert.equal(a.length,b.length,where+" length");

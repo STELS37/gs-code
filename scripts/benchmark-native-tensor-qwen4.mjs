@@ -1,6 +1,7 @@
 // Reproducible full-model and selected-attention qualification without weight conversion.
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
+import {nativeResources} from "../src/native-resources.mjs";
 import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
 import {tensorCpuArtifact,tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
@@ -11,8 +12,11 @@ import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-g
 import {compileNativeTensorQSA,createNativeTensorQSASession} from "../src/native-tensor-qsa.mjs";
 const [path,backend="auto",...flags]=process.argv.slice(2);
 const capacityFlag=flags.find(f=>f.startsWith("--capacity-bytes=")),capacityBytes=capacityFlag?Number(capacityFlag.slice(17)):256*1024*1024;
-if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels"].includes(f)&&f!==capacityFlag))
-  throw Error("Usage: <qwen4.gguf> [backend] [--verify-qsa|--qsa-only|--compare-cache|--compare-kernels] [--capacity-bytes=N]");
+if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels","--compare-residency"].includes(f)&&f!==capacityFlag))
+  throw Error("Usage: <qwen4.gguf> [backend] [--verify-qsa|--qsa-only|--compare-cache|--compare-kernels|--compare-residency] [--capacity-bytes=N]");
+const arenaAllowance=nativeResources.budget();
+const setCapacity=bytes=>nativeResources.setBudget(bytes+arenaAllowance);
+setCapacity(capacityBytes);
 const exact=(a,b,label)=>{
   assert.equal(a.length,b.length,label);
   for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))throw Error(label+" mismatch at "+i);
@@ -56,22 +60,28 @@ if(flags.includes("--compare-kernels")){
     source.assertUnchanged();
     console.log(JSON.stringify({scope:"Original-weight resident projections, alternating native variants; JS ordered FP32 oracle",backend:target,rounds:7,exact:true,results},null,2));
   }finally{source.close();}
-}else if(flags.includes("--compare-cache")){
+}else if(flags.includes("--compare-cache")||flags.includes("--compare-residency")){
+  const residency=flags.includes("--compare-residency"),baselineBytes=256*1024*1024;
+  if(residency&&capacityBytes<=baselineBytes)throw Error("Residency comparison requires a capacity larger than 256 MiB");
   let reference=[],checked=0;const runs=[];
-  for(const policy of ["lru","reuse"]){
-    const model=openNativeGGUFQwen4(path,{capacityBytes,policy});
+  const configurations=residency?[{capacity:baselineBytes,policy:"reuse"},{capacity:capacityBytes,policy:"reuse"}]:
+    [{capacity:capacityBytes,policy:"lru"},{capacity:capacityBytes,policy:"reuse"}];
+  for(let runIndex=0;runIndex<configurations.length;runIndex++){
+    const {capacity,policy}=configurations[runIndex];
+    setCapacity(capacity);
+    const model=openNativeGGUFQwen4(path,{capacityBytes:capacity,policy});
     try{
       const session=model.languageSession(),generated=[],steps=[];let input=[760,6511,314,9338,369];
       for(let i=0;i<4;i++){
-        const start=performance.now(),result=session.step(input,{backend}),ms=performance.now()-start;
-        if(policy==="lru")reference.push(result.data);
+        const cpu=process.cpuUsage(),start=performance.now(),result=session.step(input,{backend}),ms=performance.now()-start,used=process.cpuUsage(cpu);
+        if(runIndex===0)reference.push(result.data);
         else{exact(result.data,reference[i],"cache policy step "+i);checked+=result.data.length;}
-        const token=greedyNativeLanguageToken(result.data);generated.push(token);steps.push({ms,readBytes:result.metrics.placement.readBytes,cacheHits:result.metrics.placement.hits});input=[token];
+        const token=greedyNativeLanguageToken(result.data);generated.push(token);steps.push({ms,cpuMs:(used.user+used.system)/1000,readBytes:result.metrics.placement.readBytes,cacheHits:result.metrics.placement.hits});input=[token];
       }
-      runs.push({policy,generated,steps,decodeTokensPerSecond:3000/steps.slice(1).reduce((sum,s)=>sum+s.ms,0),cache:model.describe().cache});
+      runs.push({policy,capacityBytes:capacity,generated,steps,decodeTokensPerSecond:3000/steps.slice(1).reduce((sum,s)=>sum+s.ms,0),cache:model.describe().cache,resources:nativeResources.stats()});
     }finally{model.close();}
   }
-  console.log(JSON.stringify({capacityBytes,backend,checkedLogits:checked,exact:true,runs},null,2));
+  console.log(JSON.stringify({comparison:residency?"residency":"admission",capacityBytes,backend,checkedLogits:checked,exact:true,runs},null,2));
 }else{
 const model=openNativeGGUFQwen4(path,{capacityBytes});
 try{

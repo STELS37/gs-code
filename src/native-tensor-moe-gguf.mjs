@@ -65,9 +65,10 @@ export function bindNativeGGUFMoE(source,cache){
   }
 }
 export function openNativeGGUFMoE(path,options={}){
-  const source=openNativeGGUF(path);
+  const source=openNativeGGUF(path);let cache;
   try{
-    const cache=createNativeGGUFMatrixCache(source,options),adapter=bindNativeGGUFMoE(source,cache);
-    return Object.freeze({...adapter,close(){adapter.close();cache.clear();source.close();}});
-  }catch(e){source.close();throw e;}
+    cache=createNativeGGUFMatrixCache(source,options);
+    const adapter=bindNativeGGUFMoE(source,cache);
+    return Object.freeze({...adapter,close(){adapter.close();cache.close();source.close();}});
+  }catch(e){cache?.close();source.close();throw e;}
 }

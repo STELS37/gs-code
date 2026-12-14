@@ -10,7 +10,7 @@ const fail=m=>{throw new Error("GS Qwen4: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 export function openNativeGGUFQwen4(path,options={}){
-  const source=openNativeGGUF(path);
+  const source=openNativeGGUF(path);let cache;
   try{
     const meta=source.metadata,get=k=>meta["qwen4exp."+k];
     if(meta["general.architecture"]!=="qwen4exp")fail("expected qwen4exp architecture");
@@ -21,7 +21,8 @@ export function openNativeGGUFQwen4(path,options={}){
       get("ssm.inner_size")!==headWidth*valueHeads||!Array.isArray(recurrentLayers)||recurrentLayers.length!==layerCount||
       recurrentLayers.some(x=>typeof x!=="boolean"))fail("incompatible hybrid configuration");
     const recurrent=compileNativeTensorRecurrent({hiddenSize,keyHeads,valueHeads,headWidth,convKernel,epsilon:get("attention.layer_norm_rms_epsilon")});
-    const byName=new Map(source.tensors.map(t=>[t.name,t])),cache=createNativeGGUFMatrixCache(source,options),
+    cache=createNativeGGUFMatrixCache(source,options);
+    const byName=new Map(source.tensors.map(t=>[t.name,t])),
       moe=bindNativeGGUFMoE(source,cache),handles=new WeakMap(),blocks=new WeakMap(),
       wide=get("hyper_connection.count")===undefined?null:bindNativeGGUFQwen4Wide(source,cache),
       qsa=get("attention.compress_ratios")===undefined?null:bindNativeGGUFQwen4QSA(source,cache,{pageTokens:options.pageTokens});
@@ -193,7 +194,7 @@ export function openNativeGGUFQwen4(path,options={}){
       routeExperts(layer,hidden,options){check();return moe.route(layer,hidden,options);},
       runMoE(layer,hidden,options){check();return moe.run(layer,hidden,options);},
       clear(){check();return cache.clear();},
-      close(){if(!closed){closed=true;moe.close();cache.clear();source.close();}}
+      close(){if(!closed){closed=true;moe.close();cache.close();source.close();}}
     });
-  }catch(e){source.close();throw e;}
+  }catch(e){cache?.close();source.close();throw e;}
 }

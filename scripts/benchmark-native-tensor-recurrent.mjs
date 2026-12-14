@@ -2,11 +2,13 @@
 // independent of a tokenizer or other hybrid model components.
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
+import {nativeResources} from "../src/native-resources.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 const [path,rowsText="3",roundsText="5",capacityText=String(64*1024*1024),backend="auto",...flags]=process.argv.slice(2);
 const rows=Number(rowsText),rounds=Number(roundsText),capacityBytes=Number(capacityText);
 if(!path||![rows,rounds,capacityBytes].every(Number.isSafeInteger)||rows<2||rounds<1||capacityBytes<0||flags.some(x=>x!=="--verify-all"))
   throw Error("Usage: <qwen4.gguf> <rows>=2+ <rounds> <cache bytes> [backend] [--verify-all]");
+nativeResources.setBudget(nativeResources.budget()+capacityBytes);
 const model=openNativeGGUFQwen4(path,{capacityBytes});
 try{
   const d=model.describe(),h=d.hiddenSize,first=d.recurrent.layers[0],x=Float32Array.from({length:rows*h},(_,i)=>Math.fround(Math.sin((i%h)*.03+Math.floor(i/h)*.11)*.3));

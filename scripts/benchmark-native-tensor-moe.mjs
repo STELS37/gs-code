@@ -2,11 +2,13 @@
 // hidden rows are deterministic synthetic activations, not a model prompt.
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
+import {nativeResources} from "../src/native-resources.mjs";
 import {openNativeGGUFMoE} from "../src/native-tensor-moe-gguf.mjs";
 const [path,layerText="0",rowsText="4",roundText="5",capacityText=String(64*1024*1024),backend="auto",...flags]=process.argv.slice(2);
 const layer=Number(layerText),rows=Number(rowsText),rounds=Number(roundText),capacityBytes=Number(capacityText);
 if(!path||![layer,rows,rounds,capacityBytes].every(Number.isSafeInteger)||layer<0||rows<1||rounds<1||capacityBytes<0||flags.some(f=>f!=="--verify-all"))
   throw Error("Usage: <model.gguf> <layer> <rows> <rounds> <cache bytes> [backend] [--verify-all]");
+nativeResources.setBudget(nativeResources.budget()+capacityBytes);
 const source=openNativeGGUFMoE(path,{capacityBytes});
 try{
   const {config}=source.describe(),h=config.hiddenSize;

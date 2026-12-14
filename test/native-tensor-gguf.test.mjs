@@ -7,6 +7,7 @@ import {execFileSync} from "node:child_process";
 import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
 import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-gguf.mjs";
+import {createNativeResourcePool} from "../src/native-resources.mjs";
 import {openNativeGGUFMoE} from "../src/native-tensor-moe-gguf.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession} from "../src/native-tensor-recurrent.mjs";
@@ -293,6 +294,39 @@ test("reuse admission retains cyclic working sets, learns later demand, and dedu
     assert.equal(dedup.describe().residentBytes,16);
   }finally{source.close();}
 });
+test("GGUF matrix residency shares memory, retains measured demand and releases on source close",t=>{
+  const p=dir(t),path=join(p,"pressure.gguf"),tensors=Array.from({length:3},(_,i)=>({name:"w"+i,shape:[2,2],type:0,data:f32Buffer([i,1,2,3])}));
+  tensors.push({...tensors[0],name:"alias"});
+  writeFileSync(path,fixture({"general.architecture":[8,"test"]},tensors));
+  const source=openNativeGGUF(path),pool=createNativeResourcePool({maxBytes:64});
+  try{
+    const cache=createNativeGGUFMatrixCache(source,{capacityBytes:64,resources:pool}),
+      first=cache.get("w0");
+    cache.get("w1");cache.get("w2");cache.get("w0");cache.get("w0");cache.get("w1");
+    assert.equal(cache.get("alias"),first);
+    assert.equal(cache.describe().historyBytes,64);assert.equal(cache.describe().repeatedDemandBytes,32);
+    assert.equal(pool.stats().estimatedBytes,48);
+    pool.setBudget(16);
+    assert.equal(cache.describe().residentBytes,16);assert.equal(cache.describe().resourceReclaimedBytes,32);
+    assert.equal(cache.get("w0"),first);assert.equal(cache.describe().effectiveCapacityBytes,16);
+    const wire=exportNativeTensorWeights(first),before=cache.describe().repeatedDemandBytes;
+    pool.withBudget(0,()=>{
+      assert.equal(cache.describe().residentBytes,0);assert.equal(pool.stats().estimatedBytes,0);
+      assert.deepEqual(exportNativeTensorWeights(cache.get("w0")),wire);
+      assert.equal(cache.describe().residentBytes,0);
+      assert.equal(cache.describe().repeatedDemandBytes,before);
+    });
+    assert.equal(pool.budget(),16);assert.equal(cache.get("w0").identity,first.identity);
+    const other=createNativeGGUFMatrixCache(source,{capacityBytes:64,resources:pool});
+    other.get("w1");assert.ok(pool.stats().estimatedBytes<=16);
+    assert.equal(pool.stats().estimatedBytes,cache.describe().residentBytes+other.describe().residentBytes);
+    assert.equal(pool.stats().reclaimErrors,0);
+    source.close();
+    assert.equal(pool.stats().estimatedBytes,0);assert.equal(pool.stats().clients,0);
+    assert.throws(()=>cache.get("w0"),/closed/);assert.deepEqual(exportNativeTensorWeights(first),wire);
+    cache.close();other.close();
+  }finally{source.close();}
+});
 test("Qwen4 sparse GGUF adapter validates all layer bindings, loads selected slices and reuses residents",t=>{
   const p=dir(t),path=join(p,"moe.gguf"),h=4,d=3,E=4,K=2,s=2,L=2;
   const meta={"general.architecture":[8,"qwen4exp"],"qwen4exp.embedding_length":[4,h],"qwen4exp.expert_feed_forward_length":[4,d],
@@ -437,7 +471,7 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",t=
     assert.throws(()=>cache.get("per_layer_token_embd.weight",{columns:[13,2]}),/column range/);
     assert.equal(cache.describe().readBytes,16);
   }finally{source.close();}
-  const model=openNativeGGUFQwen4(path,{capacityBytes:65536});
+  const pool=createNativeResourcePool({maxBytes:65536}),model=openNativeGGUFQwen4(path,{capacityBytes:65536,resources:pool});
   try{
     assert.equal(model.describe().wide.mixerCount,7);assert.equal(model.describe().wide.ple.tableBytes,112);
     assert.deepEqual(model.describe().qsa.layers,[2]);
@@ -469,10 +503,15 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",t=
     const branch=all.fork(),branchSave=branch.exportState(),nextAll=all.step([3],{backend:"js"});
     assert.deepEqual(branch.exportState(),branchSave);
     all.restore(branch);assert.deepEqual(all.step([3],{backend:"js"}).data,nextAll.data);
+    all.restore(branch);pool.setBudget(0);
+    assert.equal(model.describe().cache.residentBytes,0);
+    assert.deepEqual(all.step([3],{backend:"js"}).data,nextAll.data);
+    assert.equal(model.describe().cache.residentBytes,0);
+    pool.setBudget(65536);
     const savedFull=all.exportState();
     assert.throws(()=>all.step([4],{backend:"js",tileColumns:0}),/classifier input/);
     assert.deepEqual(all.exportState(),savedFull);
-    writeFileSync(req,JSON.stringify({promptTokens:ids,maxNewTokens:1,backend:"js",stopTokens:[],tileColumns:3}));
+    writeFileSync(req,JSON.stringify({promptTokens:ids,maxNewTokens:1,backend:"js",stopTokens:[],tileColumns:3,resourceBudgetBytes:0}));
     const generated=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-generate",path,req],{encoding:"utf8"})),last=single.slice(-V);
     assert.deepEqual(generated.generatedTokens,[last.indexOf(Math.max(...last))]);
   }finally{model.close();}
