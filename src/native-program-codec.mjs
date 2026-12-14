@@ -140,26 +140,48 @@ export function createNativeObjectReader(loadObject){
     };
     return {get,expression};
 }
-export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
+// The canonical 32-way function index supports both complete replay and
+// ordinal-range projection. Selected ranges validate their original root
+// and every index node on the path, without loading sibling bodies.
+export function createNativeFunctionDirectory(row,reader){
     if(!row)throw new Error("Native store revision not found");
-    const {get,expression}=createNativeObjectReader(loadObject);
-    const {kind,functions,functionsRoot,functionCount,...fields}=get(row.root,"program");
-    const graph=fields.schema===nativeGraphSchema;
-    if(graph&&(functions!==undefined||fields.semanticHash!==undefined||row.semanticHash!==row.root))
+    const root=reader.get(row.root,"program"),flat=root.functions;
+    if(root.schema===nativeGraphSchema&&
+      (flat!==undefined||root.semanticHash!==undefined||row.semanticHash!==row.root))
       throw new Error("Invalid native graph program root");
-    // Also understand the previous flat root representation.
-    const readIndex=(hash,expectedLevel,depth=0)=>{
-      if(depth>16)throw new Error("Native function index nesting exceeds 16");
-      const node=get(hash,"function-index");
-      if(!Number.isSafeInteger(node.level)||node.level<0||
-        (expectedLevel!==undefined&&node.level!==expectedLevel)||
-        !Array.isArray(node.children)||node.children.length<1||node.children.length>32)
-        throw new Error("Invalid native function index");
-      return node.level===0?node.children:node.children.flatMap(h=>readIndex(h,node.level-1,depth+1));
-    };
-    const refs=functions??readIndex(functionsRoot);
-    if(!Array.isArray(refs)||(functions===undefined&&refs.length!==functionCount))
+    const count=flat===undefined?root.functionCount:flat?.length;
+    if(!Number.isSafeInteger(count)||count<1||
+      flat!==undefined&&(!Array.isArray(flat)||!flat.every(isHash)))
       throw new Error("Native function index count mismatch");
+    let level=0,capacity=32;
+    while(capacity<count){level++;capacity*=32;}
+    function* walk(start,end,hash,depth,base,length){
+      if(start>=base+length||end<=base)return;
+      const node=reader.get(hash,"function-index"),stride=32**depth;
+      if(node.level!==depth||!Array.isArray(node.children)||
+        node.children.length!==Math.ceil(length/stride)||node.children.some(h=>!isHash(h)))
+        throw new Error("Invalid native function index");
+      for(let i=0;i<node.children.length;i++){
+        const begin=base+i*stride,size=Math.min(stride,base+length-begin);
+        if(start>=begin+size||end<=begin)continue;
+        if(depth===0)yield [begin,node.children[i]];
+        else yield* walk(start,end,node.children[i],depth-1,begin,size);
+      }
+    }
+    function* range(start,end){
+      if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>count)
+        throw new Error("Invalid native function index range");
+      if(start===end)return;
+      if(flat!==undefined){for(let i=start;i<end;i++)yield [i,flat[i]];return;}
+      yield* walk(start,end,root.functionsRoot,level,0,count);
+    }
+    return {root,count,range};
+}
+export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
+    const reader=createNativeObjectReader(loadObject),{get,expression}=reader;
+    const {root,count,range}=createNativeFunctionDirectory(row,reader);
+    const {kind,functions,functionsRoot,functionCount,...fields}=root,graph=fields.schema===nativeGraphSchema;
+    const refs=[...range(0,count)].map(([,hash])=>hash);
     const reusable=programFunctions.get(prior);
     const program=validateNativeProgram({...fields,...(graph?{semanticHash:row.root}:{}),functions:refs.map(hash=>{
       const old=reusable?.get(hash);

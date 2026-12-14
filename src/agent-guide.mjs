@@ -6,7 +6,8 @@ import {hashObject} from "./snapshot.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const routes=[
   {id:"native",goal:"Author, verify and evolve native GS functions",start:["--native-graph","examples/native-wallet.gs"],workflow:[
-    {tool:"gs_native_status",purpose:"Discover the current revision and relevant functions",example:{limit:0}},
+    {tool:"gs_native_context",purpose:"Discover the current revision and select only relevant committed functions, contracts and dependency graphs; native directory stores can answer without starting full verification",example:{limit:0}},
+    {tool:"gs_native_status",purpose:"Inspect verification evidence and pending previews when needed",example:{limit:0}},
     {tool:"gs_native_repair",purpose:"State typed mathematical goals; automatically reuse, generalize, compose and chain available research transformations before new synthesis"},
     {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
     {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code; optionally use a calibrated arithmeticProfile and tune:true with a function name to measure exact alternative arithmetic plans and reuse local timing feedback"},

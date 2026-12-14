@@ -14,6 +14,7 @@ import {nativeTaskId} from "./native-agent-memory.mjs";
 import {mergeNativePrograms} from "./native-merge.mjs";
 import {compareNativeContracts} from "./native-contract-compat.mjs";
 import {createNativeResearchCapture} from "./evolution-friction.mjs";
+import {createNativeContextQuery} from "./native-context.mjs";
 
 const own=(o,k)=>Object.hasOwn(o,k);
 function object(value,required,optional=[]){
@@ -174,26 +175,39 @@ function changes(before,after){
     ...(f.counterexample?{counterexample:copy(f.counterexample)}:{})
   }));
 }
-export async function createNativeEditSession({source,program,store,timeoutMs,proofCacheDir,proofSpace=!!store&&proofCacheDir===undefined,resources,coordination,research,solver,arithmeticProfile:configuredProfile}={}){
+export async function createNativeEditSession({source,program,store,timeoutMs,proofCacheDir,proofSpace=!!store&&proofCacheDir===undefined,resources,coordination,research,solver,deferVerification=false,arithmeticProfile:configuredProfile}={}){
   const defaultProfile=normalizeArithmeticProfile(configuredProfile);
   const capture=createNativeResearchCapture(research);
   const supplied=Number(source!==undefined)+Number(program!==undefined);
   if(store?supplied>0:supplied!==1)throw new Error("Supply a store or exactly one source or program");
-  const stored=store?.head();
-  if(store&&!stored)throw new Error("Native store not initialized");
-  let head=stored?stored.program:source!==undefined?compileNative(source):validateNativeProgram(program);
-  const memory=store?.agentMemory?.();
+  const hasMemory=typeof store?.agentMemory==="function";
+  let head,memory,verifier,report,revision;
+  let pending=new Map(),tasks=new Map(),queue=Promise.resolve(),closed=false,closing;
   if(proofCacheDir===undefined&&proofSpace===false)proofCacheDir=store?.proofCacheDirectory?.();
-  const verifier=await createNativeVerifier({timeoutMs,proofCacheDir,proofSpace,resources,coordination,solver});
-  let report;
-  try{report=await verifier.checkProgram(head);}catch(e){await verifier.close();throw e;}
-  capture?.proofs("initial-check",{baseline:head.semanticHash},{contracts:report});
-  let revision=stored?.revision??0,pending=new Map(),tasks=new Map(),queue=Promise.resolve(),closed=false,closing;
+  async function initialize(){
+    if(verifier)return;
+    const stored=store?.head();
+    if(store&&!stored)throw new Error("Native store not initialized");
+    const initial=stored?stored.program:source!==undefined?compileNative(source):validateNativeProgram(program);
+    const durable=store?.agentMemory?.();
+    const nextVerifier=await createNativeVerifier({timeoutMs,proofCacheDir,proofSpace,resources,coordination,solver});
+    let checked;
+    try{checked=await nextVerifier.checkProgram(initial);}catch(e){await nextVerifier.close();throw e;}
+    head=initial;memory=durable;report=checked;revision=stored?.revision??0;verifier=nextVerifier;
+    capture?.proofs("initial-check",{baseline:head.semanticHash},{contracts:report});
+  }
+  // Context-only clients do not construct a complete compiler program or
+  // run the verifier. Ordinary edits retain the same initialization path.
+  if(deferVerification&&store?.context){
+    if(store.stats().headRevision===null)throw new Error("Native store not initialized");
+  }else await initialize();
   const ensure=expected=>{if(expected!==revision)throw new Error("Stale native revision; current="+revision);};
-  const serialize=fn=>{
+  const serialize=(fn,needsProgram=true)=>{
     if(closed)return Promise.reject(new Error("Native edit session closed"));
-    const result=queue.then(fn);queue=result.catch(()=>{});return result;
+    const result=queue.then(async()=>{if(needsProgram)await initialize();return fn();});
+    queue=result.catch(()=>{});return result;
   };
+  const localContext=createNativeContextQuery();
   const status=(options={})=>{
     const {expectedRevision,id,query,issuesOnly=false,affectedOnly=false,includeResources=false,offset=0,limit=defaultPage}=options;
     if(expectedRevision!==undefined)ensure(expectedRevision);
@@ -1086,6 +1100,21 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   }
   return {
     status:(request={})=>{const captured=copy(request);return serialize(()=>status(captured));},
+    context:request=>{
+      const captured=copy(request??{});
+      return serialize(()=>{
+        if(store?.context)return store.context(captured);
+        const current=store?store.head():{revision,program:head},headRevision=current.revision;
+        const {expectedRevision,revision:target=headRevision,...selection}=captured;
+        if(expectedRevision!==undefined&&expectedRevision!==headRevision)
+          throw new Error("Stale native revision; current="+headRevision);
+        const snapshot=target===headRevision?current:store?.checkout(target);
+        if(!snapshot)throw new Error("Native store revision not found");
+        const graph=exportNativeProgramGraph(snapshot.program),objects=new Map(graph.objects);
+        return {...localContext.read({revision:target,root:graph.root,semanticHash:graph.semanticHash},selection,key=>objects.get(key)),
+          headRevision};
+      },!store?.context);
+    },
     ...(capture?{research:request=>{const captured=copy(request??{});return serialize(()=>capture.status(captured));}}:{}),
     ...(typeof research?.trial==="function"?{
       trial:request=>{
@@ -1253,7 +1282,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       const result=runNativeProgram(head,request.function,request.arguments);
       return {revision,type:nativeValueType(result),value:encodeNativeValue(result)};
     }),
-    ...(memory?{
+    ...(hasMemory?{
       memory:request=>{
         const captured=copy(request??{});
         return serialize(()=>{
@@ -1346,7 +1375,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       })
     }:{}),
     close(){
-      if(!closing){closed=true;closing=queue.then(async()=>{pending.clear();tasks.clear();try{await verifier.close();}finally{store?.close();}});}
+      if(!closing){closed=true;closing=queue.then(async()=>{pending.clear();tasks.clear();try{localContext.clear();await verifier?.close();}finally{store?.close();}});}
       return closing;
     }
   };

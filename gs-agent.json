@@ -12,8 +12,15 @@
       ],
       "workflow": [
         {
+          "tool": "gs_native_context",
+          "purpose": "Discover the current revision and select only relevant committed functions, contracts and dependency graphs; native directory stores can answer without starting full verification",
+          "example": {
+            "limit": 0
+          }
+        },
+        {
           "tool": "gs_native_status",
-          "purpose": "Discover the current revision and relevant functions",
+          "purpose": "Inspect verification evidence and pending previews when needed",
           "example": {
             "limit": 0
           }
@@ -584,5 +591,5 @@
       ]
     ]
   },
-  "identity": "7b58476a65b73083e30c8761ef5c569c9e6204b1d8c8f201b62012a850e66659"
+  "identity": "2bb7ebcab170db3ec41c3e20eb5223f1308f2253d9d7ba1ecb206a4550abb78c"
 }
