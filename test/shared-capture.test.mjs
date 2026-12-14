@@ -227,7 +227,11 @@ test("multi-project owner shares immutable storage, evicts compiler state and pr
     assert.equal(both.storage.captureReceipts,2);
     const ua=both.projects.find(p=>p.id==="a"),ub=both.projects.find(p=>p.id==="b");
     assert.ok(ua.resident&&ub.resident&&ua.syntaxNodes>0);
-    assert.equal(both.resources.estimatedBytes,ua.estimatedBytes+ub.estimatedBytes);
+    assert.equal(both.resources.estimatedBytes,ua.estimatedBytes+ub.estimatedBytes+both.lexical.estimatedBytes);
+    assert.equal(other.lastAnalysis.providerDetails[0].lexicalPlanHits,3);
+    assert.equal(other.lastAnalysis.providerDetails[0].lexicalPlanBuilds,0);
+    assert.ok(both.lexical.hits>=3);
+    assert.equal(both.lexical.entries,3);
     const budget=Math.max(ua.estimatedBytes,ub.estimatedBytes)+1024*1024;
     const pressure=pool.setBudget(budget);
     assert.equal(pressure.projects.find(p=>p.id==="a").resident,false);
@@ -257,6 +261,7 @@ test("multi-project owner shares immutable storage, evicts compiler state and pr
       pool.setBudget(0);
       const report=await ca.call("gs_capture_resources");
       assert.equal(report.resources.estimatedBytes,0);
+      assert.equal(report.lexical.entries,0);
       assert.equal(report.storage.snapshots,2);
       const review=await ca.call("gs_review",{expectedCurrent:edited.current.snapshot,expectedBaseline:first.baseline.snapshot});
       assert.ok(review.counts.addedNodes>0);
@@ -340,4 +345,69 @@ test("one resource domain supports fragment projects and mixed-provider Merkle w
     assert.equal(pool.stats().storage.snapshots,3);
     assert.equal(pool.stats().resources.estimatedBytes,0);
   }finally{await Promise.allSettled(clients.map(p=>p.client.close()));await pool.close();}
+});
+
+test("shared lexical plans rebind identical syntax to distinct file identities and checker environments",{skip:process.platform==="win32"},async t=>{
+  const code=String.raw`import {value} from "./value";
+    export const answer=value;
+    export async function load(){
+      const response=await f\u0065tch("/api");
+      return (await response.json()) as {count:number};
+    }`;
+  const a=fixture(t,{"value.ts":"export const value=1n;","consumer.ts":code});
+  const b=fixture(t,{"value.ts":'export const value="ready" as const;',"renamed.ts":code,
+    "global.d.ts":"declare function fetch(input:string):Promise<{json():Promise<any>}>;"});
+  const pool=await openSharedCapturePool({projects:[{id:"a",manifest:a.m},{id:"b",manifest:b.m}],
+    socketDirectory:a.dir,snapshotStore:a.db,maxBytes:1024**3});
+  const clients=[];
+  try{
+    for(const p of pool.projects)clients.push(await connect(p.address));
+    const [ca,cb]=clients,one=await ca.call("gs_status"),two=await cb.call("gs_status");
+    const stats=two.lastAnalysis.providerDetails[0];
+    assert.ok(stats.lexicalPlanHits>=1);
+    assert.ok(stats.lexicalNodesAvoided>0);
+    assert.equal(stats.lexicalPlanFallbacks,0);
+    assert.notEqual(one.current.snapshot,two.current.snapshot);
+    const ga=engine.captureManifest(a.m,{identity:"fragment"}).graph,gb=engine.captureManifest(b.m,{identity:"fragment"}).graph;
+    assert.equal(one.current.snapshot,ga.snapshotHash);
+    assert.equal(two.current.snapshot,gb.snapshotHash);
+    const fa=await ca.call("gs_find",{query:"answer"}),fb=await cb.call("gs_find",{query:"answer"});
+    assert.equal(fa.items[0].file,"consumer.ts");
+    assert.equal(fb.items[0].file,"renamed.ts");
+    assert.notEqual(fa.items[0].id,fb.items[0].id);
+    assert.match(fa.items[0].type,/1n/);assert.match(fb.items[0].type,/ready/);
+    assert.equal(one.current.interfaces,1);
+    assert.equal(two.current.interfaces,0);
+    assert.ok(pool.stats().lexical.hits>=1);
+  }finally{await Promise.allSettled(clients.map(p=>p.client.close()));await pool.close();}
+});
+
+test("incremental reverse dependency rows replace removed imports and preserve new affected closures",t=>{
+  const {dir,m,db}=fixture(t,{"a.ts":"export const a=1;","b.ts":"export const b=2;",
+    "consumer.ts":'import {a} from "./a";export const result=a;',
+    "dependent.ts":'import {result} from "./consumer";export const output=result;',
+    "stable.ts":"export const stable=3;"});
+  const store=openSnapshotStore(db);
+  try{
+    const session=capture(store,m);
+    const first=session.captureAccess(m);
+    parity(m,first.access);
+    writeFileSync(path.join(dir,"consumer.ts"),'import {b} from "./b";export const result=b;');
+    const redirected=session.captureAccess(m),d=redirected.analysis.providerDetails[0];
+    parity(m,redirected.access);
+    assert.equal(d.reverseIndexMode,"incremental");
+    assert.equal(d.changedDependencyRows,1);
+    assert.ok(d.reusedDependencyRows>0&&d.reusedResolutionRows>0);
+    assert.equal(d.analyzedSemanticFiles,2);
+    writeFileSync(path.join(dir,"a.ts"),"export const a=10;");
+    const detached=session.captureAccess(m),e=detached.analysis.providerDetails[0];
+    parity(m,detached.access);
+    assert.equal(e.reverseIndexMode,"reused");assert.equal(e.changedDependencyRows,0);
+    assert.equal(e.hashedResolutionRows,0);assert.equal(e.analyzedSemanticFiles,1);
+    writeFileSync(path.join(dir,"b.ts"),"export const b=20;");
+    const attached=session.captureAccess(m),f=attached.analysis.providerDetails[0];
+    parity(m,attached.access);
+    assert.equal(f.reverseIndexMode,"reused");assert.equal(f.analyzedSemanticFiles,3);
+    assert.equal(attached.analysis.persistentSnapshot.reusedFragments,2);
+  }finally{store.close();}
 });

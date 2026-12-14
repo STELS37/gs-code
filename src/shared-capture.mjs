@@ -100,6 +100,8 @@ export async function openSharedCapturePool({projects,snapshotStore,socketDirect
   const runtime=await captureRuntime();
   resources??=runtime.createNativeResourcePool({maxBytes});
   const store=runtime.openSnapshotStore(snapshotStore,{sharedViews:true,resources,...(cacheBytes===undefined?{}:{cacheBytes})});
+  const {createTypeScriptLexicalCache}=await import("./adapters/typescript-lexical.mjs");
+  const lexicalCache=createTypeScriptLexicalCache(resources);
   let closing=false,closed;
   const empty=()=>({compilerInputs:0,syntaxNodes:0,sourceUtf16Bytes:0,lexicalDeclarations:0,semanticRecords:0,estimatedBytes:0});
   function createOwner(route){
@@ -115,7 +117,7 @@ export async function openSharedCapturePool({projects,snapshotStore,socketDirect
         return resource.run(()=>{
           requests++;
           try{
-            if(!session){session=runtime.engine.createCaptureSession({identity:route.identity,immutableSnapshots:true,snapshotStore:store});creations++;}
+            if(!session){session=runtime.engine.createCaptureSession({identity:route.identity,immutableSnapshots:true,snapshotStore:store,lexicalCache});creations++;}
             const result=session.captureAccess(filename);
             if(result.analysis.persistentCapture?.hit)replays++;else analyses++;
             usage=session.residency();
@@ -134,14 +136,14 @@ export async function openSharedCapturePool({projects,snapshotStore,socketDirect
     return {schema:"gs-code/capture-pool-status-v1",resources:resources.stats(),owners:owners.size,
       residentOwners:[...owners.values()].filter(o=>o.stats().resident).length,
       projects:[...routes.values()].map(r=>({id:r.id,owner:owners.get(r.key).id,identity:r.identity,
-        connections:endpoints.get(r.id)?.connections()??0,...owners.get(r.key).stats()})),storage:store.stats()};
+        connections:endpoints.get(r.id)?.connections()??0,...owners.get(r.key).stats()})),storage:store.stats(),lexical:lexicalCache.stats()};
   }
   function close(){
     if(closed)return closed;
     closing=true;
     closed=(async()=>{
       try{await Promise.allSettled([...endpoints.values()].map(e=>e.close()));}
-      finally{for(const owner of owners.values())owner.close();store.close();}
+      finally{for(const owner of owners.values())owner.close();lexicalCache.close();store.close();}
     })();
     return closed;
   }

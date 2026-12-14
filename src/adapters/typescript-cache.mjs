@@ -5,8 +5,10 @@
 // sessions). They are not serialized to disk.
 import ts from "typescript";
 import path from "node:path";
-import {hashObject,digest} from "../snapshot.mjs";
+import {hashObject} from "../snapshot.mjs";
 import {projectTypeScriptFragments} from "./typescript-fragments.mjs";
+import {typeScriptSourceHash} from "./typescript-lexical.mjs";
+import {performance} from "node:perf_hooks";
 
 const parseSettings=options=>typeof options==="object"?
   [options.languageVersion,options.impliedNodeFormat,options.jsDocParsingMode]:
@@ -53,8 +55,11 @@ export function installSyntaxCache(host,parsed,incremental) {
       // retained heap. The shared resource owner uses a documented estimate.
       const syntaxNodes=program.getNodeCount(),sourceUtf16Bytes=[...next.values()].reduce((n,e)=>n+e.file.text.length*2,0);
       const lexicalDeclarations=[...(semantic?.fragments?.values()??[])].reduce((n,f)=>n+f.declarations.length,0);
+      let dependencyBytes=0;
+      for(const facts of semantic?.resolutionFacts?.values()??[])dependencyBytes+=64+facts.reduce((n,f)=>n+f.length*2+32,0);
+      for(const map of [semantic?.dependencies,semantic?.reverse])for(const row of map?.values()??[])dependencyBytes+=64+row.length*16;
       const residency={compilerInputs:next.size,syntaxNodes,sourceUtf16Bytes,lexicalDeclarations,
-        estimatedBytes:sourceUtf16Bytes+syntaxNodes*192+lexicalDeclarations*256+next.size*4096};
+        estimatedBytes:sourceUtf16Bytes+syntaxNodes*192+lexicalDeclarations*256+next.size*4096+dependencyBytes};
       incremental.save({settings,files:next,paths:new Set(next.keys()),semantic,residency},counts);
     }
   };
@@ -62,10 +67,39 @@ export function installSyntaxCache(host,parsed,incremental) {
   save.versionOf=sf=>{
     const entry=next.get(path.resolve(sf.fileName));
     if(entry?.file!==sf)return undefined;
-    return {fileName:sf.fileName,signature:entry.signature,textHash:digest(sf.text)};
+    return {fileName:sf.fileName,signature:entry.signature,textHash:typeScriptSourceHash(sf)};
   };
   save.counts=counts;
   return save;
+}
+
+const sameRow=(a,b)=>!!b&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+function reverseDependencies(dependencies){
+  const reverse=new Map();
+  for(const [owner,targets] of dependencies)for(const target of targets){
+    if(!reverse.has(target))reverse.set(target,[]);
+    reverse.get(target).push(owner);
+  }
+  return reverse;
+}
+// Update only affected reverse rows. Both prior and new edges remain
+// available for invalidation, including removed imports and cycles.
+function updateReverseDependencies(previous,changed){
+  if(!changed.length)return previous;
+  const next=new Map(previous),updates=new Map();
+  const row=target=>{
+    if(!updates.has(target))updates.set(target,new Set(previous.get(target)??[]));
+    return updates.get(target);
+  };
+  for(const {id,before,after} of changed){
+    const old=new Set(before),now=new Set(after);
+    for(const target of old)if(!now.has(target))row(target).delete(id);
+    for(const target of now)if(!old.has(target))row(target).add(id);
+  }
+  for(const [target,owners] of updates){
+    if(owners.size)next.set(target,[...owners].sort());else next.delete(target);
+  }
+  return next;
 }
 
 // Derive the dependency domain from the compiler's actual module/type
@@ -74,11 +108,15 @@ export function installSyntaxCache(host,parsed,incremental) {
 // shared inputs to every module. Their transitive dependencies are shared
 // too. A module augmentation can affect otherwise unrelated importers.
 export function planSemanticReuse(program,sources,previous,{versionOf,relative}={}){
+  const started=performance.now();
   const all=program.getSourceFiles(),project=new Set(sources);
   const key=sf=>path.resolve(sf.fileName);
   const files=new Map(all.map(sf=>[key(sf),sf]));
   const order=[...files.keys()];
-  const dependencies=new Map(),resolutions=new Map(),global=new Set();
+  const dependencies=new Map(),resolutions=new Map(),resolutionFacts=new Map(),global=new Set();
+  const sameMembership=!!previous?.complete&&order.length===previous.order.length&&order.every((id,i)=>id===previous.order[i]);
+  const changedRows=[];
+  let reusedDependencyRows=0,reusedResolutionRows=0,hashedResolutionRows=0;
   let complete=files.size===all.length&&
     typeof program.forEachResolvedModule==="function"&&
     typeof program.forEachResolvedTypeReferenceDirective==="function";
@@ -120,16 +158,33 @@ export function planSemanticReuse(program,sources,previous,{versionOf,relative}=
       }
       resolved.push(JSON.stringify(["symbol",literal.text,[...new Set(targets)].sort()]));
     }
-    dependencies.set(id,[...deps].sort());
-    resolutions.set(id,hashObject(resolved.sort()));
+    const targets=[...deps].sort(),before=sameMembership?previous.dependencies.get(id):undefined;
+    if(sameRow(targets,before)){
+      dependencies.set(id,before);reusedDependencyRows++;
+    }else{
+      dependencies.set(id,targets);
+      if(sameMembership)changedRows.push({id,before:before??[],after:targets});
+    }
+    resolved.sort();
+    const priorFacts=sameMembership?previous.resolutionFacts?.get(id):undefined;
+    if(sameRow(resolved,priorFacts)){
+      resolutionFacts.set(id,priorFacts);resolutions.set(id,previous.resolutions.get(id));
+      reusedResolutionRows++;
+    }else{
+      resolutionFacts.set(id,resolved);resolutions.set(id,hashObject(resolved));hashedResolutionRows++;
+    }
   }
-  const state={files,order,dependencies,resolutions,global,complete};
+  // No stale resolution fact is accepted merely because its source is
+  // unchanged: the current compiler supplies every module/symbol target.
+  const priorReverse=sameMembership?(previous.reverse??reverseDependencies(previous.dependencies)):undefined;
+  const reverse=complete&&priorReverse?updateReverseDependencies(priorReverse,changedRows):reverseDependencies(dependencies);
+  const state={files,order,dependencies,resolutions,resolutionFacts,reverse,global,complete};
   const reuse=new Map(),reasons=[],clean=new Set();
   if(!previous?.complete||!complete)reasons.push(complete?"no-prior-domain":"incomplete-compiler-domain");
   else if(order.length!==previous.order.length||order.some((f,i)=>f!==previous.order[i]))
     reasons.push("compiler-input-membership-or-order-changed");
   else {
-    const dirty=new Set(),reverse=new Map();
+    const dirty=new Set();
     for(const id of order){
       const a=dependencies.get(id),b=previous.dependencies.get(id)??[];
       const current=files.get(id),oldVersion=previous.versions?.get(id);
@@ -140,14 +195,13 @@ export function planSemanticReuse(program,sources,previous,{versionOf,relative}=
       if(!sameSource||a.length!==b.length||a.some((f,i)=>f!==b[i])||
          resolutions.get(id)!==previous.resolutions?.get(id)||
          global.has(id)!==previous.global.has(id))dirty.add(id);
-      for(const dep of new Set([...a,...b])){
-        if(!reverse.has(dep))reverse.set(dep,[]);
-        reverse.get(dep).push(id);
-      }
     }
     const pending=[...dirty];
-    for(let i=0;i<pending.length;i++)for(const owner of reverse.get(pending[i])??[])
-      if(!dirty.has(owner)){dirty.add(owner);pending.push(owner);}
+    for(let i=0;i<pending.length;i++){
+      const id=pending[i],current=reverse.get(id)??[],prior=priorReverse.get(id)??[];
+      for(const owners of current===prior?[current]:[current,prior])for(const owner of owners)
+        if(!dirty.has(owner)){dirty.add(owner);pending.push(owner);}
+    }
     if([...dirty].some(id=>global.has(id)||previous.global.has(id)))
       reasons.push("shared-compiler-domain-changed");
     else {
@@ -175,7 +229,10 @@ export function planSemanticReuse(program,sources,previous,{versionOf,relative}=
   }
   return {state,reuse,clean,stats:{semanticMode:reuse.size?(previous.portable?"persisted-dependency-fragments":"dependency-fragments"):"full",
     reusedSemanticFiles:reuse.size,analyzedSemanticFiles:sources.length-reuse.size,
-    semanticReasons:reasons}};
+    semanticReasons:reasons,reusedDependencyRows,changedDependencyRows:sameMembership?changedRows.length:dependencies.size,
+    reusedResolutionRows,hashedResolutionRows,
+    reverseIndexMode:!complete?"incomplete":!priorReverse?"full":changedRows.length?"incremental":"reused",
+    dependencyMs:Math.round((performance.now()-started)*100)/100}};
 }
 
 // Portable cache state contains only source versions and the observed
@@ -188,7 +245,7 @@ export function exportTypeScriptDomain(state){
   for(const id of domain.order){
     const sf=domain.files.get(id),entry=state.files.get(id);
     if(!sf||entry?.file!==sf)return null;
-    versions.push([id,{fileName:sf.fileName,signature:entry.signature,textHash:digest(sf.text)}]);
+    versions.push([id,{fileName:sf.fileName,signature:entry.signature,textHash:typeScriptSourceHash(sf)}]);
   }
   return {schema:portableSchema,settings:state.settings,paths:[...state.paths],
     order:domain.order,versions,dependencies:[...domain.dependencies],

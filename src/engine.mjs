@@ -22,11 +22,11 @@ export function createEngine(providers) {
         tool:provider.descriptor.tool,toolVersion:data.compiler},
       capabilities:structuredClone(provider.descriptor.capabilities)};
   }
-  function capture(providerId,target,options={},captureSources=false,recorder,incremental,immutable=false,arena,identity="legacy") {
+  function capture(providerId,target,options={},captureSources=false,recorder,incremental,immutable=false,arena,identity="legacy",lexicalCache) {
     const provider=registry.get(providerId);
     if(!provider)throw new Error("Unknown analysis provider: "+providerId);
     if(identity==="fragment"&&!provider.fragmentCapture)throw Error("Provider does not yet support fragment snapshots");
-    const data=provider.analyze(path.resolve(target),options,{captureSources,
+    const data=provider.analyze(path.resolve(target),options,{captureSources,lexicalCache,
       ...(identity==="fragment"?{fragmentMode:"materialized"}:{}),
       ...(recorder?{observe:recorder.observe}:{}),...(incremental?{incremental}:{})});
     const {snapshotHash:discard,sourceTexts,...observations}=data;
@@ -60,7 +60,7 @@ export function createEngine(providers) {
        typeof manifest.target!=="string")throw new Error("Expected gs-code/project-v1 manifest");
     return providerCapture(manifest.provider,path.resolve(path.dirname(filename),manifest.target),manifest.options??{},captureSources);
   }
-  function createCaptureSession({immutableSnapshots=false,identity="legacy",snapshotStore}={}) {
+  function createCaptureSession({immutableSnapshots=false,identity="legacy",snapshotStore,lexicalCache}={}) {
     if(!["legacy","merkle","fragment"].includes(identity))throw new Error("Unknown snapshot identity mode");
     // Keep only the previous successful capture's components. Providers which
     // do not advertise complete observations always use the ordinary path.
@@ -91,7 +91,7 @@ export function createEngine(providers) {
               matchesExcept:except=>observationsMatch(old?.observations,except),
               save(nextState,stats){state=nextState;details=stats;}
             }:undefined;
-            const captured=capture(id,target,options,captureSources,recorder,incremental,true,arena,identity);
+            const captured=capture(id,target,options,captureSources,recorder,incremental,true,arena,identity,lexicalCache);
             const observations=recorder?.finish();
             entry={captured,observations,state:observations?state:undefined,provider:id};
             if(details)analysis.providerDetails.push({provider:id,...details});
@@ -159,7 +159,7 @@ export function createEngine(providers) {
       // Publish a new resident state only after the durable root succeeds.
       fragmentResident=undefined;
       let state,details;
-      const data=provider.analyze(target,options,{captureSources:true,fragmentMode:"directory",observe:recorder.observe,
+      const data=provider.analyze(target,options,{captureSources:true,fragmentMode:"directory",observe:recorder.observe,lexicalCache,
         incremental:{previous,matchesExcept:except=>observationsMatch(old?.observations,except),
           save(value,stats){state=value;details=stats;}}});
       const {fragments,sourceTexts,...observations}=data;

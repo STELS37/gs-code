@@ -2,7 +2,8 @@ import ts from "typescript";
 import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
 import {buildTypeScriptFlow,rebindTypeScriptFlowLayout,lexicalTypeScriptLayout} from "./typescript-flow.mjs";
-import {buildTypeScriptHttp,createTypeScriptHttpSyntax,observeTypeScriptHttpSyntax} from "./typescript-http.mjs";
+import {buildTypeScriptHttp} from "./typescript-http.mjs";
+import {enumerateTypeScriptLexical,typeScriptSourceHash} from "./typescript-lexical.mjs";
 import {captureTypeScriptDiagnostics} from "./typescript-diagnostics.mjs";
 import {performance} from "node:perf_hooks";
 import {installSyntaxCache,planSemanticReuse,exportTypeScriptDomain,restoreTypeScriptDomain} from "./typescript-cache.mjs";
@@ -100,20 +101,9 @@ function analyze(configPath,options={},context={}) {
   }
   // The lexical identity rule is shared by extraction and persistent
   // rebinding. An unchanged file is rebound without querying its types.
+  const lexicalStats={lexicalPlanHits:0,lexicalPlanBuilds:0,lexicalPlanFallbacks:0,lexicalNodesVisited:0,lexicalNodesAvoided:0,lexicalMs:0};
   function enumerateDeclarations(sf,visit){
-    const ordinals=new Map(),httpSyntax=createTypeScriptHttpSyntax();
-    function walk(n,owner){
-      if(declaration(n)){
-        const kind=ts.SyntaxKind[n.kind],name=label(n),key=JSON.stringify([owner,kind,name]);
-        const ordinal=ordinals.get(key)??0;ordinals.set(key,ordinal+1);
-        const id="decl:"+digest(JSON.stringify([owner,kind,name,ordinal]));
-        visit(n,{id,owner,kind,name,ordinal});owner=id;
-      }
-      observeTypeScriptHttpSyntax(httpSyntax,n,owner);
-      ts.forEachChild(n,child=>walk(child,owner));
-    }
-    ts.forEachChild(sf,n=>walk(n,fileId(sf)));
-    return httpSyntax;
+    return enumerateTypeScriptLexical(sf,fileId(sf),visit,{declaration,label,cache:context.lexicalCache,stats:lexicalStats});
   }
   if(semantic.stats?.semanticMode==="persisted-dependency-fragments"){
     try{
@@ -130,7 +120,7 @@ function analyze(configPath,options={},context={}) {
         }
         const priorNodes=new Map(fragment.nodes.map(n=>[n.id,n]));
         const file=priorNodes.get(fileId(sf));
-        if(file?.contentHash!==digest(sf.text))throw Error("Persisted file content mismatch");
+        if(file?.contentHash!==typeScriptSourceHash(sf))throw Error("Persisted file content mismatch");
         priorNodes.delete(file.id);fragment.declarations=[];
         fragment.httpSyntax=enumerateDeclarations(sf,(n,identity)=>{
           const old=priorNodes.get(identity.id),at=loc(n);
@@ -161,7 +151,7 @@ function analyze(configPath,options={},context={}) {
     const finish=sf.getLineAndCharacterOfPosition(sf.text.length);
     nodes.set(id,{id,kind:"SourceFile",category:"file",name:rel(sf.fileName),file:rel(sf.fileName),
       start:0,end:sf.text.length,line:1,column:1,endLine:finish.line+1,endColumn:finish.character+1,
-      contentHash:digest(sf.text)});
+      contentHash:typeScriptSourceHash(sf)});
     fragment.httpSyntax=enumerateDeclarations(sf,(n,{id,owner,kind,name,ordinal})=>{
       const at=loc(n);
       declIds.set(n,id);fragment.declarations.push([n,id]);
@@ -291,7 +281,7 @@ function analyze(configPath,options={},context={}) {
     return value;
   };
   const inputs=program.getSourceFiles().map(sf=>({
-    file:rel(sf.fileName),kind:sourceSet.has(sf)?"source":"external",hash:digest(sf.text)
+    file:rel(sf.fileName),kind:sourceSet.has(sf)?"source":"external",hash:typeScriptSourceHash(sf)
   })).sort((a,b)=>cmp(a.file,b.file));
   const configHash=hashObject({options:normalizeOption(parsed.options),
     references:normalizeOption(parsed.projectReferences??[])});
@@ -336,7 +326,8 @@ function analyze(configPath,options={},context={}) {
     boundaries:assemble("boundaries"),flow};
   if(semantic.state){
     semantic.state.fragments=new Map([...fragments].map(([sf,f])=>[path.resolve(sf.fileName),f]));
-    Object.assign(saveSyntaxCache.counts,semantic.stats,{
+    Object.assign(saveSyntaxCache.counts,semantic.stats,lexicalStats,{
+      lexicalMs:Math.round(lexicalStats.lexicalMs*100)/100,
       reusedSemanticNodes:[...semantic.reuse.values()].reduce((n,f)=>n+(f.reference?.counts.nodes??f.nodes.length),0),
       reusedSemanticFlowPorts:[...semantic.reuse.values()].reduce((n,f)=>n+(f.reference?.counts["flow.ports"]??f.flow.ports.length),0)
     });
@@ -368,7 +359,7 @@ function retainFragmentState(state,access){
 export const typescriptProvider={
   observedInputs:true,
   persistentReaders,
-  persistentFiles:["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-diagnostics.mjs","typescript-types.mjs","typescript-fragments.mjs"]
+  persistentFiles:["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-diagnostics.mjs","typescript-types.mjs","typescript-fragments.mjs","typescript-lexical.mjs"]
     .map(file=>new URL(file,import.meta.url).href).concat(import.meta.resolve("typescript")),
   incrementalState:true,fragmentCapture:true,
   exportPersistentState:exportTypeScriptDomain,restorePersistentState:restoreTypeScriptDomain,retainFragmentState,
