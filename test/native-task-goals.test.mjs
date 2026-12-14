@@ -262,3 +262,38 @@ test("brief requests preserve unsuccessful repair details and unexpected behavio
     assert.ok(accepted.functions.length);
   }finally{await session.close();}
 });
+
+test("exact behavioral deltas preserve the complement and can share a repair across observations",async()=>{
+  const fee="fn fee(x:int) -> int requires x >= 0 ensures result >= x = ";
+  const baseline=fee+"x+10;";
+  const old=compileNative(baseline);
+  const good=compileNative(fee+"x>=100?x+5:x+10;");
+  const overbroad=compileNative(fee+"x+5;");
+  const partial=[{function:"fee",when:op("gte",x,literal(100)),
+    ensures:[op("eq",after,op("add",x,literal(5)))]}];
+  const delta=n=>n+"=x>=100?x+5:before.result";
+  const v=await createNativeVerifier({solver:"native"});
+  try{
+    // A conditional postcondition intentionally says nothing about its complement.
+    assert.equal((await v.verifyGoals(old,overbroad,partial)).status,"proven");
+    assert.equal((await v.verifyGoals(old,good,[delta("fee")])).status,"proven");
+    const rejected=await v.verifyGoals(old,overbroad,[delta("fee")]);
+    assert.equal(rejected.status,"failed");
+    assert.ok(BigInt(rejected.goals[0].counterexample.arguments.x)<100n);
+  }finally{await v.close();}
+  const s=await createNativeEditSession({source:baseline+
+    "fn invoice(x:int) -> int requires x >= 0 ensures result >= x = fee(x);"+
+    "fn screen(x:int) -> int requires x >= 0 ensures result >= x = fee(x);"});
+  try{
+    const isolated=await s.repair({expectedRevision:0,goals:[delta("fee")]});
+    assert.notEqual(isolated.status,"solution");
+    const all=await s.repair({expectedRevision:0,goals:["fee","invoice","screen"].map(delta),brief:true});
+    assert.equal(all.status,"solution");
+    assert.equal(all.preview.status,"proven");
+    assert.equal(all.preview.taskGoals.status,"proven");
+    assert.deepEqual(all.preview.editedFunctions,["fee"]);
+    assert.equal(all.preview.behaviorImpact.unexpectedChanges,0);
+    assert.equal(all.preview.behaviorImpact.changed,3);
+    assert.equal((await s.status()).revision,0);
+  }finally{await s.close();}
+});
