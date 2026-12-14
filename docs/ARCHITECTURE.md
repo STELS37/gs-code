@@ -553,11 +553,80 @@ revision passed 112 selected regression tests and the self-bootstrap
 check, including mixed-provider workspaces and partial endpoint
 startup rollback.
 
-Remaining work includes incremental dependency-index maintenance,
-repeated input observation costs, and sharing independent compiler
-input representations without sharing mutable checker state.
-Pinned review data and transient compiler allocations are distinct
-from the disposable resource account.
+### Shared immutable lexical plans and dependency-index maintenance
+
+Compiler-owned syntax trees, symbols and checker state remain local to
+their capture owners. The multi-project pool now shares a separate
+path-independent lexical traversal plan keyed by source content hash,
+compiler version and source parsing properties. Each packed plan retains
+only the branches containing declarations or HTTP syntax candidates,
+with child ordinals, syntax kinds, positions and subtree lengths.
+Rebinding checks the selected node identities in the current AST;
+a mismatch discards the plan and uses the full traversal. Declaration
+identities are computed with the current relative file name and owner,
+and checker-derived semantics remain local to the current project.
+Identical source under different file names and type environments can
+therefore reuse the plan without reusing a previous type observation.
+The plan contains no compiler-owned object or absolute file path.
+
+The shared resource pool accounts for lexical plans independently of
+compiler residency. Its compact immutable plans can survive eviction of
+the larger compiler state, and pressure can reclaim them by recent
+demand. The estimated weight includes packed integer storage and key
+and entry allowances. Source fingerprints are also reused for an
+unchanged live syntax tree instead of hashing its text repeatedly.
+
+Dependency extraction still observes the actual current compiler
+module, type-reference and symbol targets. Exactly equal dependency
+rows retain their prior arrays; exactly equal sorted resolution facts
+retain their prior hashes. A retained reverse-dependency index updates
+only rows affected by changed imports. Dirty-cone traversal uses both
+the old and new reverse edges, including removed references. A durable
+recovery reconstructs the prior reverse index from the portable
+dependency rows; raw resolution facts and the live reverse index are
+resident accelerators, not additional persistent graph copies.
+Input membership, incomplete domains and shared/global invalidation
+continue to use the existing conservative semantics.
+
+The provider reports lexical plan hits/builds/fallbacks, recursively
+visited and avoided syntax nodes, lexical stage time, dependency row
+reuse, resolution row hashing, and reverse-index maintenance mode.
+Avoided node counts describe recursive traversal, not skipped TypeScript
+parsing or all sibling enumeration. The pool reports the lexical cache
+alongside compiler and snapshot residency.
+
+Observed DE3 experiment, implementation `471d300`, isolated GreenChat
+server revision `12dcb77dd1610753baf1010ac9bac568b0f5631f`. Its 445
+initial lexical plans occupied an estimated 4,505,552 bytes. Four
+edited captures started from the same immutable prior root and portable
+receipt, with fresh compiler sessions and store connections. In order,
+without plans, with plans, with plans, and without plans, total capture
+times were 11.390, 9.566, 7.599 and 7.736 s. The lexical stage took
+1169.26, 835.50, 420.15 and 1315.29 ms. The first shared trial retained
+444 plans and avoided 887,878 recursive visits; the second retained
+445 plans and avoided 889,194 of 1,068,338 recursive visits (83.2%).
+All four produced exactly the same edited root as earlier experiments,
+retaining 443 semantic fragments and hashing 6,115 records. The
+median lexical stage was about 1.98x faster; the limited total-time
+samples and concurrent server workload do not establish a controlled
+end-to-end speedup.
+
+A subsequent resident edit parsed one of 1,922 syntax trees, reused
+all 1,922 resolution hashes and dependency rows, and retained the
+reverse index. It took 3.465 s. An independent cold analysis took
+78.341 s and produced the identical final root with zero compiler
+errors. The exact implementation revision passed all 114 selected
+regression tests and the self-bootstrap check. Cross-project tests
+cover renamed identical source with different resolved types and
+HTTP symbols, and dependency tests cover redirecting an import and
+subsequent edits to both the detached and attached dependencies.
+
+Remaining work includes reducing repeated input observations and
+compiler program construction. Independent compiler sessions still
+parse their own TypeScript trees; the shared plan is not a shared
+mutable AST or a durable parser representation. Pinned review data
+and transient compiler allocations remain distinct from the disposable
+resource account.
 
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 
