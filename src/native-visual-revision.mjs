@@ -95,13 +95,13 @@ function directOwners(children){
 // Generate local algebraic alternatives from an observed collision.
 // Retain alignment by separating along the other axis, or replace
 // the alignment with an ordered separation. Other relations survive.
-export function proposeNativeVisualRepairs(model,report,{budget=16}={}){
+export function nativeVisualRepairSites(model,report){
   checkedReport(report);
-  if(!Number.isSafeInteger(budget)||budget<0)fail("invalid proposal budget");
   const c=context(model,report.compositionId);
   if(c.sourceHash!==report.sourceHash||c.presentationHash!==report.presentationHash||
     c.compiled.state.modelHash!==report.modelHash||c.semanticHash!==report.semanticHash)fail("stale review");
-  const owners=directOwners(c.raw.children),proposals=[],attempted=new Set(),collisions=new Map(),rejections=[];
+  const owners=directOwners(c.raw.children),collisions=new Map();
+  const positions=new Map(c.raw.children.map((child,i)=>[child.id,i]));
   for(const item of report.cases){
     const trial=item.trials[0];
     if(!trial.stateUnchanged)continue;
@@ -115,7 +115,7 @@ export function proposeNativeVisualRepairs(model,report,{budget=16}={}){
       for(const blocker of finding.code==="control-obscured"?(finding.hits??[]).filter(h=>!h.hit).map(h=>h.blocker):[finding.blocker]){
         const a=owners.get(finding.id),b=owners.get(blocker);
         if(!a||!b||a===b)continue;
-        const pair=[a,b].sort(order),key=JSON.stringify([arrangement.minWidth,pair]);
+        const pair=[a,b].sort((x,y)=>positions.get(x)-positions.get(y)),key=JSON.stringify([arrangement.minWidth,pair]);
         let collision=collisions.get(key);
         if(!collision){collision={arrangement,pair,selected:new Set(),cases:new Set()};collisions.set(key,collision);}
         for(const p of selected)collision.selected.add(p);
@@ -123,8 +123,28 @@ export function proposeNativeVisualRepairs(model,report,{budget=16}={}){
       }
     }
   }
+  const sites=[];
+  for(const collision of collisions.values()){
+    const [a,b]=collision.pair;
+    for(const bundle of collision.arrangement.preferences??[]){
+      if(!collision.selected.has(bundle.id))continue;
+      for(const [index,r] of bundle.relations.entries()){
+        if(r.op!=="eq"||r.args?.length!==2||r.args.some(e=>e.op!=="var"))continue;
+        const [l,q]=r.args.map(e=>e.name.split("."));
+        if(l[1]!==q[1]||![a,b].every(id=>id===l[0]||id===q[0]))continue;
+        const vertical=["top","bottom","middle"].includes(l[1]),horizontal=["left","right","center"].includes(l[1]);
+        if(!vertical&&!horizontal)continue;
+        sites.push({collision,bundle,index,vertical,horizontal,kinds:[a,b].map(id=>c.raw.children[positions.get(id)].kind)});
+      }
+    }
+  }
+  return {source:c.source,sourceHash:c.sourceHash,presentationHash:c.presentationHash,gap:c.node.composition.gap,collisions:collisions.size,sites};
+}
+export function proposeNativeVisualRepairs(model,report,{budget=16}={}){
+  if(!Number.isSafeInteger(budget)||budget<0)fail("invalid proposal budget");
+  const c=nativeVisualRepairSites(model,report),proposals=[],attempted=new Set(),rejections=[];
   let generated=0,rejected=0,truncated=false;
-  const gap=c.node.composition.gap;
+  const gap=c.gap;
   function propose(collision,bundle,index,relations,kind){
     const proposal={schema:"gs-code/native-visual-proposal-v1",compositionId:report.compositionId,
       baseSourceHash:c.sourceHash,basePresentationHash:c.presentationHash,
@@ -144,34 +164,24 @@ export function proposeNativeVisualRepairs(model,report,{budget=16}={}){
       rejected++;rejections.push({id,reason:String(error?.message??error)});
     }
   }
-  for(const collision of collisions.values()){
+  for(const {collision,bundle,index,vertical} of c.sites){
     const [a,b]=collision.pair;
-    for(const bundle of collision.arrangement.preferences??[]){
-      if(!collision.selected.has(bundle.id))continue;
-      for(const [index,r] of bundle.relations.entries()){
-        if(r.op!=="eq"||r.args?.length!==2||r.args.some(e=>e.op!=="var"))continue;
-        const [l,q]=r.args.map(e=>e.name.split("."));
-        if(l[1]!==q[1]||![a,b].every(id=>id===l[0]||id===q[0]))continue;
-        const vertical=["top","bottom","middle"].includes(l[1]),horizontal=["left","right","center"].includes(l[1]);
-        if(!vertical&&!horizontal)continue;
-        for(const [first,second] of [[a,b],[b,a]]){
-          const stack=eq(anchor(second,"top"),add(anchor(first,"bottom"),n(gap)));
-          const split=[
-            eq(anchor(first,"left"),n(0)),
-            eq(anchor(second,"right"),v("frame.width")),
-            eq(anchor(second,"left"),add(anchor(first,"right"),n(gap))),
-            eq(anchor(first,"width"),anchor(second,"width"))
-          ];
-          // Preserve the author's same-axis alignment where possible.
-          propose(collision,bundle,index,[...bundle.relations,...(vertical?split:[stack])],vertical?"preserve-alignment-horizontal":"preserve-alignment-vertical");
-          // A different spatial relation is an explicit alternative.
-          propose(collision,bundle,index,[...bundle.relations.slice(0,index),...(vertical?[stack]:split),...bundle.relations.slice(index+1)],vertical?"replace-with-vertical-separation":"replace-with-horizontal-separation");
-        }
-      }
+    for(const [first,second] of [[a,b],[b,a]]){
+      const stack=eq(anchor(second,"top"),add(anchor(first,"bottom"),n(gap)));
+      const split=[
+        eq(anchor(first,"left"),n(0)),
+        eq(anchor(second,"right"),v("frame.width")),
+        eq(anchor(second,"left"),add(anchor(first,"right"),n(gap))),
+        eq(anchor(first,"width"),anchor(second,"width"))
+      ];
+      // Preserve the author's same-axis alignment where possible.
+      propose(collision,bundle,index,[...bundle.relations,...(vertical?split:[stack])],vertical?"preserve-alignment-horizontal":"preserve-alignment-vertical");
+      // A different spatial relation is an explicit alternative.
+      propose(collision,bundle,index,[...bundle.relations.slice(0,index),...(vertical?[stack]:split),...bundle.relations.slice(index+1)],vertical?"replace-with-vertical-separation":"replace-with-horizontal-separation");
     }
   }
   return {schema:"gs-code/native-visual-repair-search-v1",review:report.identity,generated,rejected,
-    budget,truncated,collisions:collisions.size,proposals,rejections};
+    budget,truncated,collisions:c.collisions,proposals,rejections};
 }
 
 const findingKey=f=>identity([f.code,f.id??null,f.control??null,f.blocker??null,f.text??null,

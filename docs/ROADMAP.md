@@ -151,11 +151,14 @@ observed candidate recommendations. Counterexample-guided visual
 revision now produces local algebraic repairs and accepts arbitrary
 agent preference edits, compares the ordinary selected renderer
 before and after each revision in matching cases, and returns a
-recommended typed model with evidence. Extend the revision loop to
-reuse evidence across rounds, broader creative and structural
-proposals, visual preference evaluation, more general optimization,
-stable dynamic collection occurrences and coherent event/frame
-identities.
+recommended typed model with evidence. Portable local visual
+knowledge now learns normalized relation deltas with compact
+receipts and transfers them between independently authored models,
+validating the current render and resuming ordinary search when
+needed. Extend this learning to broader creative and structural
+proposals, multi-round evidence reuse, visual preference evaluation,
+more general optimization, stable dynamic collection occurrences
+and coherent event/frame identities.
 See [free visual composition](ARCHITECTURE.md#free-visual-composition).
 
 ## First experiment

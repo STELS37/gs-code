@@ -831,7 +831,26 @@
               "--test",
               "test/native-visual-revision.test.mjs"
             ],
-            "docs": "docs/ARCHITECTURE.md#counterexample-guided-visual-revision"
+            "docs": "docs/ARCHITECTURE.md#counterexample-guided-visual-revision",
+            "knowledge": {
+              "source": "src/native-visual-knowledge.mjs",
+              "defaultDirectory": "<evolution-store>/visual-knowledge",
+              "options": [
+                "--knowledge directory",
+                "--explore",
+                "--no-knowledge"
+              ],
+              "test": [
+                "node",
+                "--test",
+                "test/native-visual-knowledge.test.mjs"
+              ],
+              "integration": [
+                "node",
+                "integration/native-app/visual-knowledge.mjs"
+              ],
+              "docs": "docs/ARCHITECTURE.md#portable-visual-knowledge"
+            }
           }
         },
         "test": [
@@ -911,5 +930,5 @@
       ]
     ]
   },
-  "identity": "36ad2946365634e5d0a0c6390ab77f9b112a0967e28e5679edf2829b81a2122d"
+  "identity": "9f74de09fe16a1cbf2c8e8fdff0edf78a80e6e29bea53e2ef71e3cc55b06cfb5"
 }

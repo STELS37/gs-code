@@ -763,6 +763,14 @@ An agent can also supply arbitrary preference-bundle edits through
 relations, the per-case observations and the recommended model, when
 an improvement was observed. See [visual revision](docs/ARCHITECTURE.md#counterexample-guided-visual-revision).
 
+The revision CLI now reuses locally learned visual relation deltas
+across applications. It uses the common evolution directory's
+visual-knowledge journal, with a fresh rendered validation of the
+current model. Use `--knowledge directory` for another evolution root,
+`--explore` to continue the bounded search even after a learned repair
+passes, or `--no-knowledge` for an independent comparison.
+See [visual knowledge](docs/ARCHITECTURE.md#portable-visual-knowledge).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

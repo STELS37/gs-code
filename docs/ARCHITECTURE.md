@@ -3203,9 +3203,93 @@ and reset produced 4 at revision two.
 
 Automatic discovery currently concerns collisions traceable to a
 selected alignment relation. An agent can supply arbitrary supported
-preference edits; other classes of automatic revision, model-based
-artistic exploration and reusable evidence across multiple revision
-rounds remain research directions.
+preference edits; other classes of automatic revision and model-based
+artistic exploration remain research directions.
+
+### Portable visual knowledge
+
+The same collision-site discovery feeds both local synthesis and
+knowledge retrieval. Sites retain the two direct occurrences in source
+declaration order, their kinds, the arrangement's spacing and the
+selected alignment equality. A successful single-bundle revision can
+learn the actual multiset of removed and added relations, with the two
+occurrence identities replaced by abstract roles and equality operands
+normalized. Other anchor identities do not enter that recipe; frame
+width and exact authored geometric constants remain available. The
+original required relations, preference weight, application state,
+operations and semantic bindings remain those of the new target.
+
+The learned recipe is a content-addressed transformation hypothesis,
+not a proof of universal visual correctness. Its family key indexes
+the normalized alignment, occurrence kinds and gap. Reuse reconstructs
+the addressed edit against the current source and compiles it again.
+Only a donor whose edited preference was active in a case with an
+observed improvement contributes positive guidance. The current
+renderer still runs all supplied review cases, and the actual
+instantiated delta and comparison are checked before recording another
+receipt. If a donor does not solve the current cases, has contradictory
+prior results, removes authored relations, or only obtains a clean
+fallback without an active repaired case, the ordinary local search
+continues. Explicit agent proposals and the explore option also
+continue the bounded search rather than treating prior experience as
+an aesthetic optimum.
+
+The implementation uses the existing native journal with a local
+visual-knowledge domain under the shared per-user evolution directory,
+analogous to the private execution evidence domain. It stores normalized
+recipes and compact receipt references and metrics; it does not retain
+application sources, labels, raw state, screenshots or whole review
+reports. CAS updates refresh other open readers. Duplicate results for
+the same source/environment/case-set subject reuse an existing receipt;
+a different result for that subject replaces its latest observation.
+Positive and contradictory results from different subjects remain
+visible to ranking. This is empirical guidance, not a count of
+independent mathematical proofs. The native journal provides physical
+packing. Forgetting a recipe materializes a retained snapshot and
+retires the obsolete prefix through the existing crash-recoverable
+journal mechanism. Fresh evidence can establish a recipe again.
+
+The command in the revision section now opens this local knowledge
+domain by default. --knowledge directory selects an evolution root;
+--no-knowledge provides an independent cold comparison; --explore
+evaluates the bounded alternatives even after a validated learned
+repair. Library callers of runNativeVisualRevision can inject a
+knowledge store. The report includes attempted learned proposals,
+budget truncation, independently rendered trials, whether the ordinary
+repair search was avoided, and stored or reused receipt identities.
+openNativeVisualKnowledge in src/native-visual-knowledge.mjs exposes
+describe, lookup, record and forget. It can be used with the same
+directory by multiple local processes.
+
+Reproduce the transfer and lifecycle checks:
+
+~~~sh
+node --test test/native-visual-knowledge.test.mjs
+node integration/native-app/visual-knowledge.mjs
+~~~
+
+The transfer experiment learns an agent-authored 2:3 relation from the
+counter example, reopens the journal and applies that relation to an
+independently authored warehouse model with different operations,
+occurrence names, reversed alignment operands and an additional
+target-specific width obligation. The learned proposal preserves all
+four original preference relations. Both cold and learned revision
+rounds remove the observed defects in the two tested environments.
+The cold round generates four alternatives and renders ten trials
+including baselines; the learned round renders four trials including
+baselines, with one freshly validated learned alternative and no
+ordinary candidate generation (60 percent fewer renders). Actual wide
+occurrence widths are 441 and 661 logical pixels, consistent with the
+learned ratio after rounding. At width 900 the learned arrangement
+does not meet its target's original minimum widths. The round resumes
+ordinary search and recommends a different repair. The example's
+two recipes and four receipts occupy 7,145 logical stored bytes
+(including journal metadata; 20,480 allocated bytes) before its
+temporary directory is removed. These counts describe the reference
+experiment, not a bound on store growth or a universal latency gain.
+The current transfer scope is two-role affine preference deltas around
+observed alignment conflicts; broader semantic and artistic learning
+remains an experimental direction.
 
 ## Compatibility
 
