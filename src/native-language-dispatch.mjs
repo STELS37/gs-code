@@ -4,7 +4,7 @@ import {generateNativeLanguageSessionTokensAsync} from "./native-language-model.
 const fail=m=>{throw Error("GS language dispatch: "+m);};
 const size=n=>Number.isSafeInteger(n)&&n>=0,positive=n=>size(n)&&n>0;
 const abortError=()=>Object.assign(Error("GS language dispatch: request cancelled"),{name:"AbortError",code:"GS_REQUEST_CANCELLED"});
-export function createNativeLanguageDispatcher({openSession,stepBatch,config,stopTokens=[]},{
+export function createNativeLanguageDispatcher({openSession,stepBatch,config,stopTokens=[],checkpointCache},{
   maxBatchRequests=8,maxBatchTokens=128,maxOutputBytes=32*1024*1024,maxWaitMs=2,
   maxQueuedRequests=256,maxQueuedTokens=config?.maxSequenceLength
 }={}){
@@ -125,15 +125,21 @@ export function createNativeLanguageDispatcher({openSession,stepBatch,config,sto
     if(job&&remove(job))settle(job,abortError());
     owned.delete(session);schedule();
   }
-  async function generate(prompt,{maxNewTokens=32,stopTokens=stops,backend="auto",groupTokens=true,tileColumns=8192,signal}={}){
+  async function generate(prompt,{maxNewTokens=32,stopTokens=stops,backend="auto",groupTokens=true,tileColumns=8192,reusePrefix=false,signal}={}){
+    if(signal?.aborted)throw abortError();
     const session=open(),dispatch={waves:0,sharedWaves:0,queueMs:0,executionMs:0};
-    const facade={describe:()=>session.describe(),stepAsync:async(tokens,options)=>{
+    const facade={describe:()=>session.describe(),
+      fork:()=>session.fork(),
+      restore:saved=>{checkOwned(session);if(signal?.aborted)throw abortError();return session.restore(saved);},
+      stepAsync:async(tokens,options)=>{
       const result=await step(session,tokens,{...options,signal}),d=result.metrics.dispatch;
       dispatch.waves++;if(d.requests>1)dispatch.sharedWaves++;
       dispatch.queueMs+=d.queueMs;dispatch.executionMs+=d.executionMs;return result;
     }};
     try{
-      const result=await generateNativeLanguageSessionTokensAsync(facade,c,prompt,{maxNewTokens,stopTokens,stepOptions:{backend,groupTokens,tileColumns}});
+      const result=await generateNativeLanguageSessionTokensAsync(facade,c,prompt,{maxNewTokens,stopTokens,
+        ...(reusePrefix&&checkpointCache?{checkpointCache}:{}),stepOptions:{backend,groupTokens,tileColumns}});
+      if(signal?.aborted)throw abortError();
       return {...result,metrics:{...result.metrics,dispatch}};
     }finally{if(!closed)release(session);}
   }

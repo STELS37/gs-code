@@ -7,7 +7,7 @@ import {nativeResources} from "../src/native-resources.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {greedyNativeLanguageToken} from "../src/native-language-model.mjs";
 const [path,backend="auto",capacityText=String(256*1024*1024),modeFlag]=process.argv.slice(2),capacityBytes=Number(capacityText);
-if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||modeFlag!==undefined&&modeFlag!=="--dispatch")throw Error("Usage: <qwen4.gguf> [backend] [capacityBytes] [--dispatch]");
+if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||modeFlag!==undefined&&!["--dispatch","--prefix"].includes(modeFlag))throw Error("Usage: <qwen4.gguf> [backend] [capacityBytes] [--dispatch|--prefix]");
 nativeResources.setBudget(nativeResources.budget()+capacityBytes);
 // Official pinned Qwen4 tokenizer IDs for two unrelated English prompts:
 // "The capital of France is" and "Two plus two equals".
@@ -15,7 +15,43 @@ const prompts=[[760,6511,314,9338,369],[11280,5346,1330,16327]];
 const bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
 const routing=r=>r.metrics.perLayer.map(l=>({ids:[...l.routing.ids],weights:[...l.routing.weights]}));
 const sum=(xs,key)=>xs.reduce((n,x)=>n+x[key],0);
-if(modeFlag==="--dispatch"){
+if(modeFlag==="--prefix"){
+  const {createNativeLanguageCheckpointCache}=await import("../src/native-language-checkpoint.mjs");
+  const model=openNativeGGUFQwen4(path,{capacityBytes,executionKnowledge:false}),geometry=model.describe(),
+    prefix=prompts[0],opts={backend},vocabSize=geometry.wide.vocabSize,
+    cache=createNativeLanguageCheckpointCache({config:{vocabSize},layerCount:geometry.layerCount,
+      describeSessions:model.describeLanguageSessions,scope:()=>backend,capacityBytes:model.describePrefixCache().capacityBytes});
+  function measure(fn){
+    const before=model.describe().cache.readBytes,cpu=process.cpuUsage(),started=performance.now(),result=fn(),
+      elapsedMs=performance.now()-started,used=process.cpuUsage(cpu);
+    return {result,elapsedMs,cpuMs:(used.user+used.system)/1000,readBytes:model.describe().cache.readBytes-before};
+  }
+  try{
+    const seed=model.languageSession(),cold=measure(()=>seed.step(prefix,opts));
+    assert.ok(cache.retain(prefix,seed,cold.result,opts,{computeNs:cold.elapsedMs*1e6}));
+    const fork=seed.fork(),shared=model.describeLanguageSessions([seed,fork]);
+    assert.equal(shared.physicalStateBytes,model.describeLanguageSessions([seed]).physicalStateBytes);
+    const restored=model.languageSession(),hit=measure(()=>cache.restore(restored,Uint32Array.from(prefix),opts));
+    assert.equal(hit.result.exactHit,true);assert.equal(hit.readBytes,0);
+    assert.ok(bits(hit.result.result.data).equals(bits(cold.result.data)));
+    const next=greedyNativeLanguageToken(cold.result.data),continued=[...prefix,next],
+      full=model.languageSession(),fullRun=measure(()=>full.step(continued,opts)),
+      resume=model.languageSession(),reuse=measure(()=>{
+        const match=cache.restore(resume,Uint32Array.from(continued),opts);
+        assert.equal(match.reusedTokens,prefix.length);return resume.step([next],opts);
+      });
+    assert.ok(bits(fullRun.result.data).equals(bits(reuse.result.data)));
+    assert.deepEqual(routing(fullRun.result).map(l=>({ids:l.ids.slice(-geometry.moe.config.activeExperts),weights:l.weights.slice(-geometry.moe.config.activeExperts)})),
+      routing(reuse.result));
+    const report=r=>({wallMs:r.elapsedMs,cpuMs:r.cpuMs,sourceReadBytes:r.readBytes});
+    console.log(JSON.stringify({schema:"gs-code/native-qwen4-prefix-benchmark-v1",backend,capacityBytes,prefix,continued,layerCount:geometry.layerCount,
+      checkedLogits:2*vocabSize,generatedTokens:[next,greedyNativeLanguageToken(reuse.result.data)],exact:true,
+      sharedStateBytes:shared.physicalStateBytes,checkpoint:cache.describe(),cold:report(cold),exactHit:report(hit),
+      fullContinuation:{...report(fullRun),evaluatedTokens:continued.length},
+      reusedContinuation:{...report(reuse),evaluatedTokens:1},
+      scope:"Same model and cache capacity; exact endpoint restoration and one-token continuation with raw FP32 parity. Sequential measurements include shared-host/cache variation."},null,2));
+  }finally{cache.close();await model.close();}
+}else if(modeFlag==="--dispatch"){
   const {mkdtempSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),
     {fileURLToPath}=await import("node:url"),{Client}=await import("@modelcontextprotocol/client"),
     {StdioClientTransport}=await import("./stdio-fixture.mjs"),{openSharedGGUFLanguage}=await import("../src/native-language-model-mcp.mjs");

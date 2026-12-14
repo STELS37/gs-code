@@ -6,6 +6,7 @@ import {bindNativeGGUFQwen4Wide} from "./native-tensor-qwen4-wide.mjs";
 import {bindNativeGGUFQwen4QSA} from "./native-tensor-qwen4-qsa.mjs";
 import {joinNativeTensorRows as joinRows} from "./native-tensor-numeric.mjs";
 import {createNativeLanguageDispatcher} from "./native-language-dispatch.mjs";
+import {createNativeLanguageCheckpointCache} from "./native-language-checkpoint.mjs";
 import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
 import {createNativePipelineFeedback} from "./native-pipeline-feedback.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
@@ -47,7 +48,7 @@ export function openNativeGGUFQwen4(path,options={}){
       layers.push(Object.freeze({layer,parameterBytes,stateBytes:recurrent.stateBytes}));
     }
     const layerIds=Object.freeze(layers.map(l=>l.layer)),layerSet=new Set(layerIds);
-    let closed=false;const dispatchers=new Set();
+    let closed=false,checkpointCache;const dispatchers=new Set();
     function check(){if(closed)fail("model is closed");source.assertUnchanged();}
     function bindings(layer){
       return Object.fromEntries(Object.keys(names).map(k=>[k,cache.get(name(layer,k))]));
@@ -300,16 +301,49 @@ export function openNativeGGUFQwen4(path,options={}){
     }
     function defaultStops(vocabSize){return [meta["tokenizer.ggml.eos_token_id"],meta["tokenizer.ggml.bos_token_id"]]
       .filter(id=>Number.isSafeInteger(id)&&id>=0&&id<vocabSize);}
+    // The full hybrid context is a union of component buffer identities,
+    // not the sum of per-handle state descriptions.
+    function describeLanguageSessions(list){
+      check();if(!Array.isArray(list))fail("expected language session list");
+      const rec=[],attention=[],ple=[];
+      for(const session of list){
+        const prefix=prefixes.get(session);if(!prefix?.language)fail("unknown language session");
+        for(const block of prefix.snapshot().states){
+          const s=blocks.get(block).snapshot(),r=handles.get(s.rec);
+          if(r)rec.push(r.session);else attention.push(s.rec);
+          if(s.ple)ple.push(s.ple);
+        }
+      }
+      const recurrent=describeNativeTensorRecurrentSessions(rec),qsaState=qsa?.describeSessions(attention)??null,
+        pleState=wide?.describePLESessions(ple)??null;
+      return {sessions:list.length,recurrent,qsa:qsaState,ple:pleState,physicalStateBytes:
+        recurrent.stateBytes+(qsaState?.kv.reservedBytes??0)+(qsaState?.reservedIndexBytes??0)+(pleState?.stateBytes??0)};
+    }
+    function getCheckpointCache(){
+      const {vocabSize}=requireWide().describe();
+      return checkpointCache??=createNativeLanguageCheckpointCache({
+        config:{vocabSize},layerCount,describeSessions:describeLanguageSessions,check,resources:options.resources,
+        // Size the optional local allowance for multiple fixed-state
+        // boundaries; actual retained bytes still compete in the shared
+        // resource pool. Larger attention histories are charged on demand.
+        capacityBytes:options.prefixCapacityBytes??Math.max(64*1024*1024,
+          Math.ceil((2*(layerIds.length*recurrent.stateBytes+(wide.describe().ple?.stateBytes??0)+vocabSize*4)+16*1024*1024)/(64*1024*1024))*64*1024*1024),
+        maxEntries:options.prefixMaxEntries,
+        scope:({backend="auto",groupTokens=true,tileColumns=8192}={})=>
+          JSON.stringify([source.fileRevision,backend,groupTokens,tileColumns,process.env.GS_CODE_TENSOR_THREADS??null,
+            process.env.GS_CODE_TENSOR_DISPATCH_PROFILE??null])});
+    }
     function createDispatcher(options){
       const {vocabSize}=requireWide().describe(),d=createNativeLanguageDispatcher({openSession:languageSession,stepBatch,
-        config:{vocabSize,maxSequenceLength},stopTokens:defaultStops(vocabSize)},options);
+        config:{vocabSize,maxSequenceLength},stopTokens:defaultStops(vocabSize),checkpointCache:getCheckpointCache()},options);
       dispatchers.add(d);
       return Object.freeze({...d,close(){d.close();dispatchers.delete(d);}});
     }
-    function generate(prompt,{maxNewTokens=32,backend="auto",groupTokens=true,tileColumns=8192,stopTokens,prefetchBytes,prefetchDepth,prefetchRequests,pipeline}={},async=false){
+    function generate(prompt,{maxNewTokens=32,backend="auto",groupTokens=true,tileColumns=8192,stopTokens,prefetchBytes,prefetchDepth,prefetchRequests,pipeline,reusePrefix=false}={},async=false){
       const geometry=requireWide().describe(),vocabSize=geometry.vocabSize,
         stops=stopTokens??defaultStops(vocabSize),
-        options={maxNewTokens,stopTokens:stops,stepOptions:{backend,groupTokens,tileColumns,prefetchBytes,prefetchDepth,prefetchRequests,pipeline}},
+        options={maxNewTokens,stopTokens:stops,...(reusePrefix?{checkpointCache:getCheckpointCache()}:{}),
+          stepOptions:{backend,groupTokens,tileColumns,prefetchBytes,prefetchDepth,prefetchRequests,pipeline}},
         session=languageSession(),config={vocabSize,maxSequenceLength},
         wrap=generated=>({schema:"gs-code/native-language-generation-v1",architecture:"qwen4exp",...generated,cache:cache.describe(),...(pipeline===undefined?{}:{pipelineFeedback:pipelineFeedback.describe()})});
       return async?generateNativeLanguageSessionTokensAsync(session,config,prompt,options).then(wrap):
@@ -324,7 +358,9 @@ export function openNativeGGUFQwen4(path,options={}){
       recurrentSession,
       attentionSession,
       describeAttentionSessions(list){check();if(!qsa)fail("missing QSA geometry");return qsa.describeSessions(list);},
-      languageSession,stepBatch,createDispatcher,
+      languageSession,stepBatch,createDispatcher,describeLanguageSessions,
+      describePrefixCache(){return getCheckpointCache().describe();},
+      clearPrefixCache(){return getCheckpointCache().clear();},
       generate(prompt,options){return generate(prompt,options,false);},
       generateAsync(prompt,options){return generate(prompt,options,true);},
       embedTokens(tokens){return requireWide().embed(tokens);},
@@ -348,7 +384,7 @@ export function openNativeGGUFQwen4(path,options={}){
       routeExperts(layer,hidden,options){check();return moe.route(layer,hidden,options);},
       runMoE(layer,hidden,options){check();return moe.run(layer,hidden,options);},
       clear(){check();pipelineFeedback.invalidate();return cache.clear();},
-      close(){if(!closed){closed=true;for(const d of dispatchers)d.close();dispatchers.clear();moe.close();}return source.close();}
+      close(){if(!closed){checkpointCache?.close();closed=true;for(const d of dispatchers)d.close();dispatchers.clear();moe.close();}return source.close();}
     });
   }catch(e){cache?.close();source.close();throw e;}
 }

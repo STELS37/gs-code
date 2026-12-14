@@ -88,6 +88,7 @@ export function createNativeGGUFLanguageMcpServer(model,{dispatchOptions,researc
   register("gs_language_model","Inspect the shared GGUF dispatcher and manage independent incremental token contexts.",{request:z.discriminatedUnion("op",[
     z.strictObject({op:z.literal("describe"),context:z.string().optional()}),
     z.strictObject({op:z.literal("dispatch")}),
+    z.strictObject({op:z.literal("prefix-cache"),clear:z.boolean().optional()}),
     z.strictObject({op:z.literal("open")}),
     z.strictObject({op:z.literal("step"),...handle,tokens:z.array(token).min(1),...route,logits:z.enum(["last","all"]).optional(),includeLogits:z.boolean().optional()}),
     z.strictObject({op:z.literal("fork"),...handle}),
@@ -95,6 +96,7 @@ export function createNativeGGUFLanguageMcpServer(model,{dispatchOptions,researc
   ])},async({request})=>{
     const {op,context,...args}=request;
     if(op==="dispatch")return dispatcher.describe();
+    if(op==="prefix-cache")return args.clear?model.clearPrefixCache():model.describePrefixCache();
     if(op==="describe")return context===undefined?{model:model.describe(),contexts:[...contexts.keys()],
       dispatch:dispatcher.describe(),resources:nativeResources.stats(),tokenizer:{mode:"explicit-token-ids",vocabSize}}:{context,state:lookup(context).describe()};
     if(op==="open")return save(dispatcher.open());
@@ -108,7 +110,7 @@ export function createNativeGGUFLanguageMcpServer(model,{dispatchOptions,researc
     dispatcher.release(session);contexts.delete(context);return {context,released:true};
   },{stateful:true});
   register("gs_language_generate","Generate from model token IDs. Simultaneous compatible requests share the model's dynamic execution waves.",
-    {promptTokens:z.array(token).min(1),maxNewTokens:z.number().int().nonnegative().optional(),stopTokens:z.array(token).optional(),...route},
+    {promptTokens:z.array(token).min(1),maxNewTokens:z.number().int().nonnegative().optional(),stopTokens:z.array(token).optional(),reusePrefix:z.boolean().optional(),...route},
     ({promptTokens,...options})=>dispatcher.generate(promptTokens,{...options,signal:connection.signal}),{stateful:true});
   if(research)registerEvolutionTools(register,research);
   const server=finish({research}),previous=server.server.onclose;

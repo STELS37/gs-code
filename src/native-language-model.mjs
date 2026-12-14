@@ -501,7 +501,7 @@ export function describeNativeLanguagePrefixStorage(cache,contexts=[]){
 }
 
 // Generation is independent of the architecture that implements step().
-function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={},prefillCache,
+function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={},prefillCache,checkpointCache,
     [measuredPrefixScope]:prefixScope,[generationStorageScope]:storage}={}){
   const ids=tokensOf({config:c},prompt);
   if(!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
@@ -536,8 +536,13 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     if(bounded)maxPlannedBytes=Math.max(maxPlannedBytes,r.metrics.memoryPlan.peakBytes);
     return r;
   };
-  let prefixReuse,boundedMatch,cacheState;
-  if(prefillCache&&bounded&&storage){
+  let prefixReuse,boundedMatch,cacheState,checkpointMatch;
+  if(checkpointCache){
+    if(prefillCache||bounded)fail("incompatible checkpoint generation options");
+    const {result,...match}=checkpointCache.restore(session,ids,stepOptions);
+    checkpointMatch=match;offset=match.reusedTokens;prefill=result;
+    if(result)prefillReadBytes=result.metrics.placement?.readBytes??0;
+  }else if(prefillCache&&bounded&&storage){
     cacheState=prefixCaches.get(prefillCache);
     boundedMatch=cacheState.restore(ids,prefixScope??stepOptions);
     session=boundedMatch.session;offset=boundedMatch.skip;
@@ -576,6 +581,10 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     parameterUploadBytes+=prefill.metrics.parameterUploadBytes??0;
   }
   if(boundedMatch)prefixReuse=cacheState.commitPrefill(ids,boundedMatch,prefill,false);
+  if(checkpointMatch){
+    if(!checkpointMatch.exactHit)checkpointCache.retain(ids,session,prefill,stepOptions,{computeNs:(performance.now()-started)*1e6});
+    prefixReuse={...checkpointMatch,retained:checkpointCache.describe()};
+  }
   const prefillMs=performance.now()-started;
   let result=prefill,reason="limit",decodeSteps=0,projected=prefillChunks,decodeParameterCopyBytes=0,decodeReadBytes=0;const generated=[],stops=new Set(stopTokens),begin=performance.now();
   const budget=Math.min(maxNewTokens,c.maxSequenceLength-ids.length);
@@ -591,7 +600,12 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     }
   }
   if(reason==="limit"&&budget<maxNewTokens)reason="sequence-capacity";
-  if(boundedMatch){
+  if(checkpointMatch&&decodeSteps){
+    const endpoint=new Uint32Array(ids.length+decodeSteps);endpoint.set(ids);
+    for(let i=0;i<decodeSteps;i++)endpoint[ids.length+i]=generated[i];
+    const saved=checkpointCache.retain(endpoint,session,result,stepOptions,{computeNs:(performance.now()-started)*1e6});
+    prefixReuse={...prefixReuse,generatedCheckpointTokens:saved?endpoint.length:0,retained:checkpointCache.describe()};
+  }else if(boundedMatch){
     const saved=cacheState.retainBounded(ids,generated,decodeSteps,session,result,{...stepOptions,...prefixScope},storage);
     if(saved.plan)maxPlannedBytes=Math.max(maxPlannedBytes,saved.plan.peakBytes);
     prefixReuse={...prefixReuse,generatedCheckpointTokens:saved.saved?saved.length:0,

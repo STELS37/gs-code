@@ -508,6 +508,44 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
     assert.deepEqual(all.step([3],{backend:"js"}).data,nextAll.data);
     assert.equal(model.describe().cache.residentBytes,0);
     pool.setBudget(65536);
+    // A hybrid checkpoint is a complete evaluated boundary. A longer
+    // recurrent state cannot be truncated merely because tokens agree.
+    {
+      const opts={backend:"js",tileColumns:3,maxNewTokens:1,stopTokens:[],reusePrefix:true},
+        reference=model.generate(ids,{...opts,reusePrefix:false});
+      const shared=model.describeLanguageSessions([branch,branch.fork()]);
+      assert.equal(shared.physicalStateBytes,model.describeLanguageSessions([branch]).physicalStateBytes);
+      assert.ok(shared.recurrent.sharedStateSavingsBytes>0);
+      assert.ok(shared.qsa.kv.sharedSavingsBytes>0);
+      assert.ok(shared.ple.sharedStateSavingsBytes>0);
+      const first=model.generate(ids,opts),retained=model.describePrefixCache();
+      assert.deepEqual(first.generatedTokens,reference.generatedTokens);
+      assert.equal(first.metrics.computedPrefillTokens,ids.length);
+      assert.equal(retained.entries,1);
+      const second=await model.generateAsync(ids,opts);
+      assert.deepEqual(second.generatedTokens,first.generatedTokens);
+      assert.equal(second.metrics.prefixReuse.exactHit,true);
+      assert.equal(second.metrics.logitRows,0);
+      assert.equal(second.metrics.prefillReadBytes,0);
+      assert.equal(model.describePrefixCache().payloadBytes,retained.payloadBytes);
+      const shorter=ids.slice(0,2);
+      const short=model.generate(shorter,opts);
+      assert.equal(short.metrics.prefixReuse.reusedTokens,0);
+      const divergent=[...shorter,3,4],cold=model.generate(divergent,{...opts,reusePrefix:false});
+      const continued=model.generate(divergent,opts);
+      assert.deepEqual(continued.generatedTokens,cold.generatedTokens);
+      assert.equal(continued.metrics.prefixReuse.reusedTokens,shorter.length);
+      assert.equal(continued.metrics.computedPrefillTokens,2);
+      const state=branch.exportState();
+      pool.setBudget(0);
+      assert.equal(model.describePrefixCache().payloadBytes,0);
+      assert.deepEqual(branch.exportState(),state);
+      const uncached=model.generate(ids,opts);
+      assert.equal(uncached.metrics.prefixReuse.reusedTokens,0);
+      assert.deepEqual(uncached.generatedTokens,reference.generatedTokens);
+      pool.setBudget(65536);
+      model.clearPrefixCache();
+    }
     // The same layer-major schedule accepts unrelated contexts with
     // different lengths, without joining their causal histories.
     for(const backend of tensorBackendCapabilities().supported){
@@ -590,6 +628,18 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
       for(let i=0;i<2;i++)assert.deepEqual(generated[i].generatedTokens,model.generate(prompts[i],options).generatedTokens);
       assert.ok(generated.every(g=>g.metrics.dispatch.sharedWaves===2));assert.equal(endpoint.describe().sharedWaves,3);
       await request(clients[0],{op:"release",context:a.context});await request(clients[1],{op:"release",context:b.context});
+      const sharedOptions={...options,maxNewTokens:1,reusePrefix:true},sharedPrompt=[2,3,4];
+      const cached=await call(clients[0],"gs_language_generate",{promptTokens:sharedPrompt,...sharedOptions}),
+        waveCount=endpoint.describe().waves,hit=await call(clients[1],"gs_language_generate",{promptTokens:sharedPrompt,...sharedOptions});
+      assert.deepEqual(hit.generatedTokens,cached.generatedTokens);
+      assert.equal(hit.metrics.prefixReuse.exactHit,true);
+      assert.equal(hit.metrics.dispatch.waves,0);
+      assert.equal(endpoint.describe().waves,waveCount);
+      assert.ok((await request(clients[1],{op:"prefix-cache"})).payloadBytes>0);
+      const extended=[...sharedPrompt,cached.generatedTokens[0]],continuation=await call(clients[1],"gs_language_generate",{promptTokens:extended,...sharedOptions});
+      assert.equal(continuation.metrics.prefixReuse.reusedTokens,sharedPrompt.length);
+      assert.deepEqual(continuation.generatedTokens,model.generate(extended,{...sharedOptions,reusePrefix:false}).generatedTokens);
+      assert.equal((await request(clients[0],{op:"prefix-cache",clear:true})).payloadBytes,0);
     }finally{await Promise.allSettled(clients.map(c=>c.close()));await endpoint.close();}
     assert.equal(endpoint.connections(),0);assert.equal(endpoint.describe().closed,true);
     const standalone=new Client({name:"gs-model-stdio",version:"1"});
