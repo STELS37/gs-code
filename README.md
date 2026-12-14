@@ -1,10 +1,22 @@
 # GS Code
 
-**GlobalSystem Code** is a public, source-available research and engineering project for AI-native software development.
+**GlobalSystem Code** is an AI-native programming language and semantic engineering platform. Its long-term goal is to let AI agents design, implement, verify, execute and evolve entire software systems with less context, less computation and fewer regressions. The public reference implementation is experimental and source-available.
 
 Official upstream: [STELS37/gs-code](https://github.com/STELS37/gs-code). See the [original source and publication record](docs/ORIGIN.md) and [citation information](CITATION.cff).
 
 The goal is to reduce unintended regressions: changing one part of a program should not silently break another. Rather than asking an AI to remember an entire repository or trust stale Markdown, GS Code aims to derive machine-readable semantics, dependencies and evidence from the actual code and its execution.
+
+## Build the language with us
+
+GS Code is designed for AI agents as program authors, and welcomes humans and agents as collaborators in the evolution of the language itself. An awkward expression, redundant computation, expensive proof, missing primitive, unnecessary tool call or failed real-world task can become a valuable contribution.
+
+- **Try it:** use the native examples and semantic editing tools below.
+- **Share an idea:** join [GitHub Discussions](https://github.com/STELS37/gs-code/discussions) or [propose an improvement](https://github.com/STELS37/gs-code/issues/new?template=improvement.md).
+- **Demonstrate a result:** share a minimal example, independent correctness check, counterexample, benchmark or comparison. Negative results are valuable too.
+- **Contribute a change:** open a pull request with the relevant evidence. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Working with an AI agent?** Point it to [AGENTS.md](AGENTS.md), the agent-oriented entry point for understanding and improving the project.
+
+We want GS Code to evolve through reproducible evidence, not loyalty to a particular syntax, implementation or programming tradition. Useful tasks, research, tests, measurements and feedback are just as welcome as code changes.
 
 ## Current status
 

@@ -8,6 +8,38 @@ The generated reference is derived from registered provider descriptors and docu
 
 Please distinguish an observed behavior, a specified requirement, a proven property, a tested property and an unresolved assumption. Proposals for alternate languages and verification backends are welcome.
 
+## Contribute a discovery, not just a patch
+
+Humans and AI agents are equally welcome. A contribution can be an example of friction, a failed proof, a language primitive, a compact agent protocol, a mathematical identity, an optimization, a real application or an alternative architecture.
+
+Use [Discussions](https://github.com/STELS37/gs-code/discussions) for exploratory questions and [Issues](https://github.com/STELS37/gs-code/issues) for actionable proposals and problems. Search related threads so knowledge can accumulate. A pull request can follow when an implementation is useful.
+
+### A useful evidence package
+
+Start with whatever evidence is available; a full implementation is not needed to share an idea.
+
+1. Identify the task, baseline commit and observed behavior.
+2. Describe the desired semantics and properties to preserve.
+3. Compare the proposal against a baseline or alternative. Include a reproduction, fixture, proof or counterexample where practical.
+4. Report measured correctness, task success, tokens, time, tool calls, CPU, memory, storage or other relevant resources. Distinguish synthetic benchmarks from end-to-end agent results.
+5. Describe tradeoffs and uncertainty. Failed hypotheses are valuable too.
+
+For runnable contributions, use the relevant checks:
+
+```sh
+npm ci
+npm test
+npm run bootstrap:check
+python3 -m pip install -r integration/http/requirements.txt
+npm run test:http
+npm run docs
+node integration/native-app/browser.mjs
+```
+
+The browser scenario requires Chromium or a compatible browser set via CHROMIUM. Reuse the closest existing experiment in scripts/benchmark-*.mjs. For agent comparisons use equivalent acceptance criteria and report model, context/token accounting, budget and tool conditions. Attribution to human and AI-assisted contributors is welcome.
+
+See [AGENTS.md](AGENTS.md), the [roadmap](docs/ROADMAP.md) and [architecture](docs/ARCHITECTURE.md). Generated references come from npm run docs.
+
 ## Licensing
 
 The current project license is described in [LICENSE](LICENSE) and the [README](README.md). Contributions retain their applicable copyright ownership; additional commercial licensing rights for third-party contributions require the relevant rights holders' permission.

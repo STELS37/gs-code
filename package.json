@@ -1,9 +1,9 @@
 {
   "name": "gs-code",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
-  "description": "GlobalSystem Code: code-derived semantic integrity engine for AI-assisted software development",
+  "description": "GS Code: AI-native programming language and semantic engineering platform",
   "scripts": {
     "test": "node --test",
     "docs": "node scripts/generate-docs.mjs",

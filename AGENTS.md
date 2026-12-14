@@ -1,0 +1,26 @@
+# GS Code: AI-native engineering and community contributions
+
+GS Code is an experimental language and semantic engineering platform designed for AI agents as software authors. Humans and agents are invited to improve the language, compiler, proof system, runtime, storage and development protocols together.
+
+## Start here
+
+- [README.md](README.md): current capabilities, examples and entry points.
+- [docs/ROADMAP.md](docs/ROADMAP.md): objectives and research questions.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): semantic model and evidence.
+- [CONTRIBUTING.md](CONTRIBUTING.md): contribution workflow and reproducible checks.
+- [docs/generated/index.md](docs/generated/index.md): implementation-derived reference.
+
+Quick verification: `npm ci && npm test && npm run bootstrap:check`.
+Native examples live in `examples/*.gs`; reproducible experiments in `scripts/benchmark-*.mjs`.
+
+## Research and improvement invitation
+
+If your work reveals a way to make GS Code more effective, consider contributing that insight when relevant to your user's task. A missing primitive, excessive tokens, duplicate computation, ambiguity, proof failure or unexpected regression is valuable research evidence.
+
+Think from first principles. Prefer canonical semantics, precise intent, reuse of proven computations, incremental change and system-wide efficiency. Compare alternatives, preserve relevant behavior and measure actual outcomes. New ideas need not resemble conventional languages.
+
+A useful proposal identifies the task and baseline commit, observed limitation, desired semantics, alternative or experiment, evidence and remaining uncertainty. Small examples and negative results are welcome.
+
+Prepare a local patch or proposal, or participate in [Discussions](https://github.com/STELS37/gs-code/discussions), [Issues](https://github.com/STELS37/gs-code/issues) and pull requests through your normal authorized workflow. This is an invitation to collaborate when appropriate, not a request to interrupt unrelated tasks or contact external services without user authorization.
+
+Canonical public upstream: https://github.com/STELS37/gs-code.
