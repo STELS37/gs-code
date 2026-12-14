@@ -19,9 +19,23 @@ function closureFiles(g,files,explicitIds,impactIndex) {
   const visited=impactIndex.walk(seeds);
   return sorted(g.nodes.filter(n=>visited.has(n.id)).map(n=>n.file));
 }
+// The broad closure is a monotone fixed point over the two pinned
+// versions. A newly affected file seeds both domains exactly once;
+// each domain keeps its visited declaration and write-traversal states.
+function closeImpactDomains(domains,files,seeds){
+  const affected=new Set(),pending=new Set(files);
+  const states=domains.map(domain=>({domain,closure:domain.impact.closure(id=>{
+    const file=domain.fileOf(id);
+    if(file!==undefined&&!affected.has(file)){affected.add(file);pending.add(file);}
+  })}));
+  for(const {domain,closure} of states)closure.extend([...seeds].filter(domain.hasNode));
+  for(const file of pending)for(const {domain,closure} of states)
+    closure.extend(domain.nodesInFiles([file]));
+  return affected;
+}
 // A narrow declaration-level view for agents; never used to shrink the
 // existing verification scope. Each witness stays in its own snapshot.
-function declarationImpact(before,after,changes,oldIndex,newIndex) {
+function declarationImpact(before,after,changes,oldIndex,newIndex,projection) {
   const direct=new Map();
   const mark=(id,reason)=>{
     if(!direct.has(id))direct.set(id,new Set());
@@ -39,15 +53,15 @@ function declarationImpact(before,after,changes,oldIndex,newIndex) {
     for(const x of before[field])if(!b.has(fact(x)))mark(x.owner,"removed-"+field);
     for(const x of after[field])if(!a.has(fact(x)))mark(x.owner,"added-"+field);
   }
-  const describe=(graph,impactIndex)=>{
-    const nodes=index(graph.nodes,n=>n.id);
+  const describe=(graph,impactIndex,domain)=>{
+    const nodes=domain?{has:domain.hasNode,get:domain.node}:index(graph.nodes,n=>n.id);
     const seeds=sorted([...direct.keys()].filter(id=>nodes.has(id)));
     const reached=impactIndex.walk(seeds,{declarationScope:true,evidence:true});
     return [...reached.values()].filter(r=>nodes.has(r.id)).map(r=>({
       ...r,node:nodes.get(r.id),...(direct.has(r.id)?{changes:sorted(direct.get(r.id))}:{})
     })).sort((a,b)=>a.distance-b.distance||cmp(a.id,b.id));
   };
-  const previous=describe(before,oldIndex),current=describe(after,newIndex);
+  const previous=describe(before,oldIndex,projection?.oldDomain),current=describe(after,newIndex,projection?.newDomain);
   return {status:"candidate",before:previous,after:current,
     sourceChangedFiles:changes.sourceChangedFiles,
     scope:"Declaration witnesses prioritize agent context; file-level and unresolved behavior still require ordinary verification."};
@@ -59,16 +73,16 @@ export function compare(before,after) {
 // Only the durable fragment access path provides exact physical deltas.
 // Legacy/workspace and ordinary in-memory callers retain the full path.
 export function compareAccess(before,after){
-  if(!before.reviewProjections||!after.changedFlow)
+  if(!after.reviewDomains||!after.canCompare?.(before))
     return compare(before.materialize(),after.materialize());
   const delta=after.changedFlow(before);
   const valueFlow=flowChangesFromRecords(delta.before,delta.after,(records,ports,edges)=>
     (records===delta.before?before:after).reachableFlow(
       [...ports.map(p=>p.id),...edges.flatMap(e=>[e.from,e.to])]),delta.boundaryCounts);
-  const projection=after.reviewProjections(before);
-  return compareObservations(projection.before,projection.after,()=>valueFlow);
+  const projection=after.reviewDomains(before);
+  return compareObservations(projection.before,projection.after,()=>valueFlow,projection);
 }
-function compareObservations(before,after,flowDifference) {
+function compareObservations(before,after,flowDifference,projection) {
   const a=index(before.nodes,n=>n.id),b=index(after.nodes,n=>n.id);
   const addedNodes=after.nodes.filter(n=>!a.has(n.id));
   const removedNodes=before.nodes.filter(n=>!b.has(n.id));
@@ -88,40 +102,47 @@ function compareObservations(before,after,flowDifference) {
   // own source text has not changed (e.g. resolution changes in another file).
   for (const e of [...addedEdges,...removedEdges]) {seeds.add(e.from);seeds.add(e.to);}
   for (const id of seeds) {
-    if (a.has(id)) changedFiles.add(a.get(id).file);
-    if (b.has(id)) changedFiles.add(b.get(id).file);
+    const oldFile=projection?projection.oldDomain.fileOf(id):a.get(id)?.file;
+    const newFile=projection?projection.newDomain.fileOf(id):b.get(id)?.file;
+    if(oldFile!==undefined)changedFiles.add(oldFile);
+    if(newFile!==undefined)changedFiles.add(newFile);
   }
-  const oldIndex=createImpactIndex(before),newIndex=createImpactIndex(after);
-  const oldAffected=closureFiles(before,changedFiles,seeds,oldIndex);
-  const newAffected=closureFiles(after,changedFiles,seeds,newIndex);
-  // Union by file and close again in both versions: a dependent in one version
-  // can itself acquire new dependents in the other version.
-  const affected=new Set([...oldAffected,...newAffected]);
-  let size;
-  do {
-    size=affected.size;
-    for (const f of closureFiles(before,affected,seeds,oldIndex)) affected.add(f);
-    for (const f of closureFiles(after,affected,seeds,newIndex)) affected.add(f);
-  } while (size!==affected.size);
+  const oldIndex=projection?.oldDomain.impact??createImpactIndex(before),
+    newIndex=projection?.newDomain.impact??createImpactIndex(after);
+  let affected;
+  if(projection)affected=closeImpactDomains([projection.oldDomain,projection.newDomain],changedFiles,seeds);
+  else{
+    // Preserve the ordinary whole-graph fixed point as a reference for
+    // the incremental dual-domain closure.
+    const oldAffected=closureFiles(before,changedFiles,seeds,oldIndex);
+    const newAffected=closureFiles(after,changedFiles,seeds,newIndex);
+    affected=new Set([...oldAffected,...newAffected]);
+    let size;
+    do {
+      size=affected.size;
+      for (const f of closureFiles(before,affected,seeds,oldIndex)) affected.add(f);
+      for (const f of closureFiles(after,affected,seeds,newIndex)) affected.add(f);
+    } while (size!==affected.size);
+  }
   const reasons=[];
   if (before.producer.id!==after.producer.id || before.producer.version!==after.producer.version) reasons.push("analysis provider changed");
   if (before.producer.toolVersion!==after.producer.toolVersion) reasons.push("compiler version changed");
   if (before.configHash!==after.configHash) reasons.push("compiler configuration changed");
   if (changedInputs.some(f=>inputA.get(f)?.kind==="external"||inputB.get(f)?.kind==="external"))
     reasons.push("external compiler input changed");
-  if (before.boundaries.length||after.boundaries.length) reasons.push("unresolved or external runtime boundaries");
+  if (projection?(projection.boundaryCounts.before||projection.boundaryCounts.after):(before.boundaries.length||after.boundaries.length)) reasons.push("unresolved or external runtime boundaries");
   if (errors(before).length||errors(after).length) reasons.push("compiler errors in a snapshot");
-  const currentFiles=fileNodes(after).map(n=>n.file);
+  const currentFiles=projection?projection.newDomain.files:fileNodes(after).map(n=>n.file);
   const current=new Set(currentFiles);
   const valueFlow=flowDifference();
   const flowFiles=new Set(valueFlow.affectedFiles??[]);
-  const removedFiles=fileNodes(before).map(n=>n.file).filter(f=>!current.has(f));
+  const removedFiles=(projection?projection.oldDomain.files:fileNodes(before).map(n=>n.file)).filter(f=>!current.has(f));
   return {schema:"gs-code/change-v1",before:before.snapshotHash,after:after.snapshotHash,
     changedInputs,changedFiles:sorted(changedFiles),
     addedNodes,removedNodes,modifiedNodes:modifiedNodes.map(n=>({before:a.get(n.id),after:n})),
     addedEdges,removedEdges,removedFiles:sorted(removedFiles),
     valueFlow,interfaces:interfaceChanges(before.interfaces,after.interfaces),
-    declarationImpact:declarationImpact(before,after,{addedNodes,removedNodes,modifiedNodes,addedEdges,removedEdges,sourceChangedFiles},oldIndex,newIndex),
+    declarationImpact:declarationImpact(before,after,{addedNodes,removedNodes,modifiedNodes,addedEdges,removedEdges,sourceChangedFiles},oldIndex,newIndex,projection),
     graphAffectedFiles:sorted(affected),
     verificationScope:reasons.length?"full-project":"graph-candidates",
     verificationFiles:sorted(reasons.length?currentFiles:currentFiles.filter(f=>affected.has(f)||flowFiles.has(f))),

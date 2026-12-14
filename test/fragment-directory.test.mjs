@@ -8,8 +8,8 @@ import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {engine} from "../src/graph.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {compare,compareAccess} from "../src/change.mjs";
-import {createSnapshot,digest,jsonChunks} from "../src/snapshot.mjs";
-import {partitionFragmentGraph} from "../src/fragment-snapshot.mjs";
+import {createSnapshot,digest,jsonChunks,snapshotRecordBlocks} from "../src/snapshot.mjs";
+import {partitionFragmentGraph,fragmentRecordKey} from "../src/fragment-snapshot.mjs";
 
 function fixture(t,files){
   const dir=mkdtempSync(path.join(tmpdir(),"gs-fragment-pages-"));
@@ -38,9 +38,11 @@ test("large fragment catalogs retain unchanged pages, routes and source objects"
     const session=capture(store),initial=session.captureAccess(m),first=store.stats();
     assert.equal(initial.analysis.persistentSnapshot.directoryPagesEncoded,3);
     assert.equal(initial.analysis.persistentSnapshot.encodedSources,48);
+    assert.equal(initial.analysis.persistentSnapshot.topologyObjectsWritten,48);
     put("f20.ts","export function f20(n:number){const v=n+21;return v*2;}");
     const edited=session.captureAccess(m),storage=edited.analysis.persistentSnapshot,next=store.stats();
     assert.equal(storage.reusedSources,47);assert.equal(storage.encodedSources,1);
+    assert.equal(storage.topologyObjectsWritten,0);assert.equal(storage.topologyObjectsReused,48);
     assert.equal(storage.directoryPagesReused,2);assert.equal(storage.directoryPagesEncoded,1);
     assert.equal(next.fragmentRouteHits-first.fragmentRouteHits,32);
     assert.equal(next.directoryObjectsRead-first.directoryObjectsRead,2);
@@ -48,11 +50,20 @@ test("large fragment catalogs retain unchanged pages, routes and source objects"
     assert.ok(storage.directoryRawBytesWritten<initial.analysis.persistentSnapshot.directoryRawBytesWritten/2);
     assert.equal(initial.access.source("f20.ts"),manyFiles()["f20.ts"]);
     assert.match(edited.access.source("f20.ts"),/n\+21/);
-    const review=compareAccess(initial.access,edited.access);
-    assert.equal(store.stats().materializationBuilds,0);
+    const beforeReview=store.stats();
+    const unchanged=compareAccess(initial.access,initial.access);
+    assert.equal(unchanged.before,unchanged.after);
+    assert.equal(store.stats().objectsRead,beforeReview.objectsRead);
+    const review=compareAccess(initial.access,edited.access),afterReview=store.stats();
+    assert.equal(afterReview.impactTopologyBuilds-beforeReview.impactTopologyBuilds,48);
+    assert.equal(afterReview.impactTopologyHits-beforeReview.impactTopologyHits,48);
+    assert.equal(afterReview.impactAdjacencyBuilds-beforeReview.impactAdjacencyBuilds,1);
+    assert.deepEqual(review.graphAffectedFiles,["f20.ts"]);
+    assert.equal(afterReview.materializationBuilds,0);
     const cold=engine.captureManifest(m,{identity:"fragment"}).graph;
     assert.equal(edited.access.snapshotHash,cold.snapshotHash);
     assert.deepEqual(review,compare(initial.access.materialize(),cold));
+    assert.deepEqual(unchanged,compare(initial.access.materialize(),initial.access.materialize()));
     assert.equal(store.verify(edited.access.snapshotHash).status,"verified");
     const broken=partitionFragmentGraph(cold),bad=new Map(edited.access.sources());
     bad.set("f00.ts","different");
@@ -67,7 +78,7 @@ test("legacy inline large directories remain readable and migrate on a new root"
   try{
     const directory=rootDirectory(sql,snapshot),pages=directory.pages.map(p=>readObject(sql,p.hash));
     const {pages:discard,...header}=directory;
-    const old={...header,schema:"gs-code/snapshot-fragment-directory-v1",fragments:pages.flatMap(p=>p.fragments),
+    const old={...header,schema:"gs-code/snapshot-fragment-directory-v1",fragments:pages.flatMap(p=>p.fragments.map(({impactTopology,...descriptor})=>descriptor)),
       sources:pages.flatMap(p=>p.sources).sort((a,b)=>a.file.localeCompare(b.file))};
     const raw=Buffer.from([...jsonChunks(old)].join(""),"utf8"),hash=digest(raw);
     sql.prepare("INSERT INTO gs_snapshot_objects VALUES (?,?,?)").run(hash,raw.length,deflateRawSync(raw,{level:3}));
@@ -84,6 +95,7 @@ test("legacy inline large directories remain readable and migrate on a new root"
     assert.equal(edited.access.snapshotHash,engine.captureManifest(m,{identity:"fragment"}).graph.snapshotHash);
     assert.equal(store.verify(snapshot).status,"verified");
     assert.deepEqual(compareAccess(legacy,edited.access),compare(legacy.materialize(),edited.access.materialize()));
+    assert.ok(store.stats().impactLegacyBuilds>=48);
   }finally{store.close();}
 });
 test("corrupted directory page cannot be admitted after reopening the store",t=>{
@@ -158,5 +170,52 @@ test("incremental review matches full comparison across call, import, membership
       before=after;old=next;
     }
     assert.equal(store.stats().materializationBuilds,0);
+  }finally{store.close();}
+});
+
+test("impact topology is independently verified and damaged objects fail review after restart",t=>{
+  const {m,db,put}=fixture(t,{"a.ts":"export const value=1;","b.ts":"export const other=2;"});
+  let store=openSnapshotStore(db),before,after;
+  try{
+    const session=capture(store);before=session.captureAccess(m).access.snapshotHash;
+    put("a.ts","export const value=3;");
+    after=session.captureAccess(m).access.snapshotHash;
+    assert.equal(store.verify(after).status,"verified");
+  }finally{store.close();}
+  const sql=new DatabaseSync(db);
+  try{
+    const f=rootDirectory(sql,before).fragments.find(f=>f.file==="a.ts");
+    assert.ok(f.impactTopology);
+    sql.prepare("UPDATE gs_snapshot_objects SET data=? WHERE hash=?").run(Buffer.from("damaged topology"),f.impactTopology);
+  }finally{sql.close();}
+  store=openSnapshotStore(db,{cacheBytes:0});
+  try{
+    const a=store.open(before),b=store.open(after);
+    assert.throws(()=>compareAccess(a,b),/decompression failed|fingerprint mismatch/);
+    assert.throws(()=>store.verify(before),/decompression failed|fingerprint mismatch/);
+  }finally{store.close();}
+});
+
+test("duplicate semantic effects in common blocks do not become false declaration-impact changes",t=>{
+  const {m}=fixture(t,{"a.ts":"export const value=1;"+" ".repeat(1500)});
+  const cold=engine.captureManifest(m,{identity:"fragment"}),g=cold.graph,owner=g.nodes.find(n=>n.name==="value").id;
+  const key=r=>fragmentRecordKey("effects",r);
+  const effects=Array.from({length:800},(_,i)=>({owner,kind:"test-observation",detail:"same-fact",
+    file:"a.ts",start:i,end:i+1,line:1,column:i+1,endLine:1,endColumn:i+2}))
+    .sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
+  const blocks=[...snapshotRecordBlocks(effects)];
+  assert.ok(blocks.length>1);
+  const {snapshotHash:discard,...body}=g;
+  const before=createSnapshot({...body,effects},{identity:"fragment"});
+  const after=createSnapshot({...body,effects:effects.slice(0,-1)},{identity:"fragment"});
+  const store=openSnapshotStore(":memory:",{cacheBytes:0});
+  try{
+    const a=store.open(store.save({graph:before,sources:cold.sources}).snapshot),
+      b=store.open(store.save({graph:after,sources:cold.sources}).snapshot);
+    const report=compareAccess(a,b);
+    assert.deepEqual(report,compare(before,after));
+    assert.deepEqual(report.declarationImpact.before,[]);
+    assert.deepEqual(report.declarationImpact.after,[]);
+    assert.deepEqual(compareAccess(b,a),compare(after,before));
   }finally{store.close();}
 });

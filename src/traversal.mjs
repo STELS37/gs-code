@@ -44,26 +44,33 @@ export function traverse(graph,seeds,direction) {
 }
 // Shared state-aware impact traversal. A declaration-scoped query stops at
 // implicit file ownership, while ordinary file verification remains broad.
-export function createImpactIndex(graph) {
-  const reverse=adjacency(graph.edges,true),forward=adjacency(graph.edges);
-  const files=new Set(graph.nodes.filter(n=>n.category==="file").map(n=>n.id));
-  const step=e=>({from:e.from,to:e.to,kind:e.kind,certainty:e.certainty,
+export function createImpactIndex(graph,topology) {
+  const reverse=topology?topology.reverse:(()=>{
+    const rows=adjacency(graph.edges,true);return id=>rows.get(id)??[];
+  })();
+  const forward=topology?topology.forward:(()=>{
+    const rows=adjacency(graph.edges);return id=>rows.get(id)??[];
+  })();
+  const isFile=topology?topology.isFile:(()=>{
+    const files=new Set(graph.nodes.filter(n=>n.category==="file").map(n=>n.id));return id=>files.has(id);
+  })();
+  const step=topology?topology.step:e=>({from:e.from,to:e.to,kind:e.kind,certainty:e.certainty,
     ...(e.evidence[0]?{evidence:e.evidence[0]}:{})});
-  function walk(seeds,{declarationScope=false,evidence=false}={}) {
-    const initial=new Set(seeds),affected=new Map(),queue=[];
+  function start({declarationScope=false,evidence=false,onVisit}={}) {
+    const initial=new Set(),affected=new Map(),queue=[];
     const inspectedEffects=new Set();
+    let cursor=0;
     function add(id,reason) {
       if(affected.has(id))return;
-      affected.set(id,evidence?reason:null);queue.push(id);
+      affected.set(id,evidence?reason:null);queue.push(id);onVisit?.(id);
     }
-    for(const id of initial)add(id,{id,root:id,distance:0,reason:"direct"});
     function propagateWrites(seed) {
       const pending=[{id:seed,link:null}];
       for(let i=0;i<pending.length;i++) {
         const {id,link}=pending[i];
         if(inspectedEffects.has(id))continue;
         inspectedEffects.add(id);
-        for(const {to,edge} of forward.get(id)??[]) {
+        for(const {to,edge} of forward(id)) {
           if(edge.kind==="writes") {
             if(affected.has(to))continue;
             let reason;
@@ -82,21 +89,29 @@ export function createImpactIndex(graph) {
         }
       }
     }
-    for(let i=0;i<queue.length;i++) {
-      const id=queue[i],parent=affected.get(id);
-      // An import/reference at module scope does not imply every sibling
-      // declaration is affected. Explicit file seeds still expand normally.
-      if(declarationScope&&files.has(id)&&!initial.has(id))continue;
-      for(const {to,edge} of reverse.get(id)??[]) {
-        if(declarationScope&&edge.kind==="contains"&&files.has(to))continue;
-        add(to,evidence?{id:to,root:parent.root,distance:parent.distance+1,
-          reason:"dependent",via:id,chain:[step(edge)]}:undefined);
+    function extend(seeds){
+      for(const id of seeds){initial.add(id);add(id,{id,root:id,distance:0,reason:"direct"});}
+      for(;cursor<queue.length;cursor++){
+        const id=queue[cursor],parent=affected.get(id);
+        // An import/reference at module scope does not imply every sibling
+        // declaration is affected. Explicit file seeds still expand normally.
+        if(declarationScope&&isFile(id)&&!initial.has(id))continue;
+        for(const {to,edge} of reverse(id)){
+          if(affected.has(to)||declarationScope&&edge.kind==="contains"&&isFile(to))continue;
+          add(to,evidence?{id:to,root:parent.root,distance:parent.distance+1,
+            reason:"dependent",via:id,chain:[step(edge)]}:undefined);
+        }
+        propagateWrites(id);
       }
-      propagateWrites(id);
+      return affected;
     }
-    return affected;
+    return {extend};
   }
-  return {walk};
+  function walk(seeds,options){return start(options).extend(seeds);}
+  // Broad impact is monotone. A file newly discovered in either version
+  // extends the existing closure rather than restarting the graph walk.
+  // Evidence walks still start from one canonical ordered seed set.
+  return {walk,closure:onVisit=>start({onVisit})};
 }
 export function affectedNodes(graph,seeds) {
   return new Set(createImpactIndex(graph).walk(seeds).keys());

@@ -92,7 +92,7 @@ export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot
   }
   function getReview() {
     ensure();
-    if(!review)review=baseline.access.reviewProjections&&current.access.changedFlow?
+    if(!review)review=current.access.reviewDomains&&current.access.canCompare?.(baseline.access)?
       compareAccess(baseline.access,current.access):compare(baseline.graph,current.graph);
     return review;
   }
