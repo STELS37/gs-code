@@ -999,6 +999,32 @@ function goalAdmissible(old,goal,values,functions){
   return evaluateGoalPredicates([goal.when],values,goal,functions)[0]&&
     (goal.domain!=="baseline"||observed(old,values,functions).status==="ok");
 }
+// Substitute the entire shared original computation by an independent
+// typed value. For total call-free bodies and unconditional goals, a
+// refutation for all such values implies the concrete original goal by
+// substitution. This is a stronger obligation, never a guessed equality
+// or a solver result about an invented concrete counterexample.
+function relativeResultPlan(old,current,goal){
+  if(!goal?.usesBefore||goal.when.op!=="literal"||goal.when.value!==true||
+    old.requires.length||current.requires.length||!["int","bool"].includes(old.resultType)||
+    old.parameters.some(p=>!["int","bool"].includes(p.type))||
+    anyExpression(old.body,isNativeInvocation)||anyExpression(current.body,isNativeInvocation))return;
+  const original=nativeExpressionObjectHash(old.body);
+  let captured=false;
+  const [body]=mapNativeExpressionGraph([current.body],(node,args)=>{
+    if(nativeExpressionObjectHash(node)===original){captured=true;return {op:"var",type:old.resultType,name:"$relativeBase"};}
+    return args===undefined?node:{...node,args};
+  });
+  if(!captured)return;
+  return {body,parameters:[...old.parameters,{name:"$relativeBase",type:old.resultType}]};
+}
+function relativeResultViolation(algebra,plan,goal){
+  const env=new Map(plan.parameters.map(p=>[p.name,algebra.variable(p.type,p.name)])),functions=new Map(),memo=new Map();
+  const body=lower(algebra,plan.body,env,functions,memo),post=new Map(env);
+  post.set("$before",env.get("$relativeBase"));post.set("$after",body.value);
+  const holds=algebra.and(...lowerGoalPredicates(algebra,goal.ensures,post,functions,goal,memo));
+  return body.safe===null?algebra.not(holds):algebra.or(algebra.not(body.safe),algebra.not(holds));
+}
 async function checkGoalWith(algebra,old,current,functions,goal,key){
   try{
     return await proveRelation(algebra,"goal",key,lowerGoalObligation(algebra,old,current,functions,goal),
@@ -1061,6 +1087,16 @@ export function verifyNativeRelationCertificate(before,after,selector,certificat
       if(!spec.identical||certificate.claim!=="preserved"||certificate.refutation!==undefined||
         certificate.domainWitness!==undefined)throw new Error("Invalid execution identity evidence");
       return {status:"verified",claim:"preserved",obligationHash:key,method:"execution-identity",branches:0,steps:0,work:0};
+    }
+    if(certificate.method==="relative-result-abstraction"){
+      const plan=relativeResultPlan(old,current,goal);
+      if(kind!=="goal"||!plan||certificate.claim!=="proven"||
+        !goalAdmissible(old,goal,nativeArguments(old,certificate.domainWitness),new Map([...a.byExecution,...b.byExecution])))
+        throw new Error("Invalid relative result abstraction evidence");
+      const algebra=createLinearAlgebra(plan.parameters,{timeoutMs,maxWork});
+      const checked=checkLinearRefutation(relativeResultViolation(algebra,plan,goal),plan.parameters,
+        certificate.refutation,{timeoutMs,maxWork,maxBits});
+      return checked.status==="verified"?{...checked,claim:"proven",obligationHash:key,method:certificate.method}:checked;
     }
     if(certificate.method!==undefined)throw new Error("Unknown relation certificate method");
     const algebra=createLinearAlgebra(old.parameters,{timeoutMs,maxWork});
@@ -1990,7 +2026,25 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
             result=>persistent.publishExternal(key,result));
           result=solved.result;nativeChecked+=solved.nativeChecked;externalChecked+=solved.externalChecked;
           if(solved.persistentHit&&!solved.nativeChecked){checked--;reused++;}
-          if(!solved.persistentHit&&!solved.published)persistent.remember(solved.backend,key,result);
+          if(result.status==="unknown"&&solver!=="z3"){
+            const plan=relativeResultPlan(oldExecution,newExecution,goal);
+            if(plan){
+              const algebra=nativeAlgebra(plan.parameters,{certificates:true});nativeChecked++;
+              try{
+                const proof=await algebra.solve(relativeResultViolation(algebra,plan,goal));
+                if(proof.status==="unsat"&&proof.certificate){
+                  const domainWitness=Object.fromEntries(oldExecution.parameters.map(p=>[p.name,p.type==="int"?"0":false]));
+                  if(goalAdmissible(oldExecution,goal,nativeArguments(oldExecution,domainWitness),executions())){
+                    const method="relative-result-abstraction";
+                    result={status:"proven",method,certificate:{...relationEvidence("goal",key,"proven",proof.certificate,domainWitness),method}};
+                    persistent.remember("native",key,result);
+                  }
+                }
+              }catch(error){if(!(error instanceof LinearUndecided)&&!(error instanceof NativeTheoryUndecided))throw error;}
+              finally{algebra.close?.();}
+            }
+          }
+          if(!solved.persistentHit&&!solved.published&&result.method!=="relative-result-abstraction")persistent.remember(solved.backend,key,result);
         }
       }
       const {arguments:args,certificate,...evidence}=result;

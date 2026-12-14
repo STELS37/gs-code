@@ -41,8 +41,8 @@ demand; `--evolution-store <directory>` or `GS_CODE_EVOLUTION_STORE` selects
 another location, and `--catalog <directory>` selects a catalog for an explicit
 store. Native sessions automatically record compact research signals from actual
 proof and repair work. Successful native publications also learn independently
-established universal return transformations in the same local store, without
-duplicating the source programs. Inspect them with `gs_evolution_find` and
+established universal return transformations and closed multi-helper algorithm
+graphs in the same local store, without duplicating the source programs. Inspect them with `gs_evolution_find` and
 `kind:"learned"`; repair uses applicable local identities automatically.
 For distributed knowledge, select a catalog with
 `gs_evolution_publish_knowledge` and pull it with `gs_evolution_sync`
@@ -50,8 +50,8 @@ using `scope:"knowledge"`. A configured
 `GS_CODE_EVOLUTION_KNOWLEDGE_CATALOG` receives learned identities from
 accepted tasks, and `GS_CODE_EVOLUTION_KNOWLEDGE_PEERS` selects JSON-array
 peer URLs or directories for repair-demand exchange. Receiving agents
-independently check the mathematical identity and their own task; no
-source-program records are needed for this exchange.
+independently check the mathematical identity or abstract algorithm relation
+and their own task; no source-program records are needed for this exchange.
 Read `gs_native_research` or `gs_evolution_research`
 to identify recurring opportunities and suggested metrics.
 

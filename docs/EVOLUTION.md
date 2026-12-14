@@ -503,12 +503,83 @@ tests cover process restart, cross-project reuse, concurrent first
 publication, fixed identities, review, integration/composition and
 advisory learning failure.
 
+### Closed algorithm graph identities
+
+The learned record space also admits `gs-code/evolution-algorithm-v1`.
+An accepted exact result goal can describe an absolute algorithm or a
+transformation of the original result. The extractor closes ordinary
+total acyclic helper calls by positional substitution, memoizing each
+distinct invocation and preserving canonical shared expression vertices.
+It abstracts an unchanged historical return subgraph before closure
+expansion, including its unchanged transitive callee identities. A
+historical call whose definition changed cannot be substituted by the
+old result merely because its syntax is unchanged.
+
+The resulting record contains the positional input/result types, exact
+specification graph and a closed implementation DAG, not source function
+names or original declarations. Conditional computations and non-ring
+expressions are eligible, and residual ordinary call graphs can be
+learned even for a ring relation. A standalone synthetic task compares
+the two graphs on all typed inputs, with the historical result as an
+independent input for a relative rule. The ordinary native verifier
+must establish that stronger relation; any available portable certificate
+is independently checked. Source-context success alone is insufficient.
+The proof is reconstructed independently on import. The existing
+content identity, learned-record journal, publication, review, retention,
+replication and ranked fragment composition are shared with parametric
+recipes. Absolute and relative specifications are indexed by their
+canonical positional expression graph. Current algorithm matching is
+exact in this normalized specification; arbitrary equivalence-class
+matching and automatic parameter abstraction for non-ring algorithms
+are further research directions.
+
+The receiving body edit substitutes local argument names and, for a
+relative recipe, the local original computation. All receiving goals,
+contracts, definedness and unaffected behavior are checked as for other
+repair candidates. No new helper declarations or separate storage
+system are introduced. This closure representation supports ordinary
+total calls; residual named iteration steps and partial callees need
+a richer declaration-aware component representation. Existing integer-ring
+parameter abstraction continues to handle its original cases.
+
+The native goal verifier also has a constructive abstraction fallback.
+If ordinary solving is undecided for an unconditional relative goal
+between total call-free numeric executions, it replaces occurrences of
+the normalized original body by an independent typed coordinate.
+Refuting the complete abstract postcondition violation for all inputs
+and all values of that coordinate implies the concrete goal by
+substitution. The concrete domain must have an admissible witness.
+A `relative-result-abstraction` relation certificate binds the original
+obligation and is independently checked by reconstructing the exact
+abstraction and its linear refutation. Abstract satisfiability is never
+reported as a concrete counterexample. Unsupported obligations retain
+their ordinary verification behavior.
+
+The reference experiment
+`node scripts/benchmark-evolution-reuse.mjs 3 algorithm 6 10000`
+learned two algorithm identities from actual accepted multi-helper
+tasks (2,571 serialized bytes in total), imported both into a fresh
+research store, and solved a six-function conjunction over unrelated
+local bodies. Both phases used the same 128-candidate, 6-site,
+10,000-topology-step, 12-iteration budget. The three ordinary searches
+did not establish a solution; all three reuse searches solved the entire
+conjunction in one candidate (median attempts 10/1, native checks 31/20,
+topology steps 74/0). The final shared implementation graph contained
+31 unique body vertices. Median elapsed time was 26.291/28.356 ms;
+because the ordinary searches did not solve the task, this does not
+establish an elapsed speedup. Exact nonlinear and conditional relational
+goals and unaffected behavior were checked; the workload has no declared
+postconditions. Regression tests include independently checked receiving
+certificates, malformed and false identities, unchanged historic call
+capture, absent helper declarations and receiver contract/caller failures.
+
 ### Distributed abstract knowledge
 
 The existing evolution record and Merkle exchange protocol also carries
-standalone `learned` identities. They have no program, experiment, task
-or receipt dependencies. Import checks the typed graph shape, canonical
-encoding, parameter binding metadata and integer-ring equality locally;
+standalone `learned` identities, including closed algorithm graphs. They
+have no program, experiment, task or receipt dependencies. Import checks
+the typed graph shape, canonical encoding, parameter binding metadata
+and the applicable integer-ring or native relational proof locally;
 a correct content hash or a publisher's assertion alone cannot establish
 the identity. New records are checked before the import transaction is
 committed. Existing content identities avoid repeated imports; the ordinary
@@ -587,6 +658,7 @@ node scripts/benchmark-evolution-reuse.mjs 20 structural-chain 12 200
 node scripts/benchmark-evolution-reuse.mjs 60 affine-chain 6 5000
 node scripts/benchmark-evolution-reuse.mjs 7 parametric 3 10000
 node scripts/benchmark-evolution-reuse.mjs 7 learned 3 10000 32
+node scripts/benchmark-evolution-reuse.mjs 3 algorithm 6 10000
 ```
 
 Both phases use the same task, native verifier and search budgets without a

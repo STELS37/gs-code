@@ -12,6 +12,7 @@ import {transitionFamilies,relativeGoalTransitions,transitionSignature,transitio
   factorTransitions,isRingTransition,affineTransition,factorAffineTransitions} from "./evolution-chain.mjs";
 import {shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {compileParametricTransitions,instantiateParametricTransition,verifyParametricTransition,learnedTransitionBody} from "./evolution-parametric.mjs";
+import {algorithmSchema,algorithmGoalTransitions,validAlgorithmRecipe,instantiateAlgorithmRecipe} from "./evolution-algorithm.mjs";
 
 const taskKey=goals=>evolutionTaskKey("repair-goal-conjunction",goals);
 function interfaceKey(program,fn){
@@ -77,12 +78,13 @@ function* rankedCombinations(rows){
   }
 }
 function composeFragments(fragments){
-  const operations=fragments.map(f=>f.operation),sources=new Map(),learnedSources=new Map(),chains=[],parametric=[];
+  const operations=fragments.map(f=>f.operation),sources=new Map(),learnedSources=new Map(),chains=[],parametric=[],algorithms=[];
   for(const f of fragments){
     const name=f.operation.target.function;
     const steps=f.chain??[{role:f.role,origin:f.origin}];
     if(f.chain)chains.push({function:name,transformation:f.role,length:steps.length,method:f.method});
     if(f.parametric)parametric.push({function:name,...f.parametric});
+    if(f.algorithm)algorithms.push({function:name,...f.algorithm});
     for(const [step,entry] of steps.entries()){
       const {experiment,evidence,proofEvaluator,current,sourceTask,learned}=entry.origin;
       if(learned){
@@ -98,7 +100,7 @@ function composeFragments(fragments){
   return {operations,patch:hashObject(operations),
     transformation:hashObject(["gs-code/evolution-composition-v1",fragments.map(f=>f.role).sort()]),
     relativeBodies:fragments.filter(f=>f.relative).length,
-    ...(chains.length?{chains}:{}),...(parametric.length?{parametric}:{}),
+    ...(chains.length?{chains}:{}),...(parametric.length?{parametric}:{}),...(algorithms.length?{algorithms}:{}),
     sources:[...sources.values()].sort((a,b)=>a.experiment.localeCompare(b.experiment)),
     ...(learnedSources.size?{learnedSources:[...learnedSources.values()].sort((a,b)=>a.record.localeCompare(b.record))}:{})};
 }
@@ -192,7 +194,10 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
   function localRecipe(id){
     return cachedRecipe("learned:"+id,()=>{
       const recipe=read(id).body;
-      return certifyTransition(recipe)?recipe:undefined;
+      // Algorithm records were independently established on admission
+      // to the verified journal. Decode their immutable typed graph for
+      // matching; the receiving program is still proved before repair.
+      return (recipe.schema===algorithmSchema?validAlgorithmRecipe(recipe):certifyTransition(recipe))?recipe:undefined;
     });
   }
   function recipeFor(ex,generalized=false){
@@ -262,10 +267,14 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
     const targets=roles.filter(r=>required.has(r.name));
     if(!targets.length||targets.length>maxSites)return;
     const byName=new Map(program.functions.map(f=>[f.name,f])),roleMatches=new Map(),chainGoals=new Map(),affineGoals=new Map(),
-      parametricGoals=new Map();
+      parametricGoals=new Map(),algorithmGoals=new Map();
     for(const target of targets){
       const fn=byName.get(target.name);if(!fn)continue;
       const relations=relativeGoalTransitions(target.goals,fn);
+      if(learned.length){
+        const algorithms=algorithmGoalTransitions(target.goals,fn);
+        if(algorithms.length)algorithmGoals.set(target.name,algorithms);
+      }
       const ring=relations.filter(t=>isRingTransition(shareEncodedNativeExpressionGraph(t.graph)[0]));
       if(ring.length)parametricGoals.set(target.name,ring);
       if(maxIterations<2||maxTopologySteps<=0)continue;
@@ -387,6 +396,19 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
       // experiment's program pair or running transformation search.
       if(learned.length){
         synchronizeLearned();
+        for(const relation of algorithmGoals.get(target.name)??[]){
+          for(const id of byLearned.get(signature+":"+relation.root)??[]){
+            if(!learnedActive(id))continue;
+            const recipe=localRecipe(id);
+            if(!recipe||recipe.schema!==algorithmSchema)continue;
+            const candidate=instantiateAlgorithmRecipe(recipe,program,fn,relation);
+            if(!candidate)continue;
+            const key=hashObject(candidate.operation);
+            if(seen.has(key))continue;
+            seen.add(key);direct=true;
+            yield {...candidate,origin:{learned:id}};
+          }
+        }
         for(const relation of parametricGoals.get(target.name)??[]){
           for(const id of byLearned.get(signature+":"+relation.root)??[]){
             if(!learnedActive(id))continue;
@@ -451,7 +473,7 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
       const candidate=composeFragments(selection);
       if(patches.has(candidate.patch))continue;
       patches.add(candidate.patch);yielded++;
-      yield {goalConjunction:task,match:candidate.chains?"chained":candidate.parametric?"parametric":"composed",...candidate,
+      yield {goalConjunction:task,match:candidate.chains?"chained":candidate.algorithms?"algorithm":candidate.parametric?"parametric":"composed",...candidate,
         ...(candidate.chains?{chainSearchSteps:chainWork,chainRecipesDerived:derivedRecipes}:{}),operations:structuredClone(candidate.operations)};
       if(yielded>=limit)return;
     }
