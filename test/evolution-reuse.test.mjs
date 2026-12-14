@@ -7,6 +7,8 @@ import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
+import {createEvolutionRepairLookup} from "../src/evolution-reuse.mjs";
+import {compileNativeTask} from "../src/native-proof.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
@@ -146,6 +148,28 @@ test("negative evidence, different typed goals and contract-changing experiments
     assert.equal(r.knowledgeReuse,undefined);
     assert.ok(r.attempts.every(a=>a.kind!=="research-reuse"));
   });
+});
+
+test("sparse research recipes are reused, isolated from caller mutations and bounded",()=>{
+  const baseline=graph(source),candidate=graph(solution),task=compileNativeTask(baseline,goals);
+  const experiments=["experiment"],records=new Map([
+    ["experiment",{id:"experiment",baseline:"before",candidate:"after",goals:task.goals}],
+    ["before",{semanticHash:baseline.semanticHash}],["after",{semanticHash:candidate.semanticHash}]
+  ]);
+  let reads=0;
+  const config={experiments,summary:key=>records.get(key),
+    read:key=>{reads++;return key==="before"?baseline:candidate;},readProgram:p=>p,
+    evidenceFor:()=>[{id:"proof",evaluator:"current",verdict:"positive"}],evaluatorIdentity:()=>"current"};
+  const cached=createEvolutionRepairLookup(config),request={program:baseline,goals:task.goals,maxSites:3};
+  const first=[...cached.lookup(request)][0],original=structuredClone(first.operations);
+  assert.equal(reads,2);
+  first.operations[0].expectedNode="tampered";
+  assert.deepEqual([...cached.lookup(request)][0].operations,original);
+  assert.equal(reads,2);
+  assert.equal([...cached.lookup({...request,maxSites:1})].length,0);
+  const uncached=createEvolutionRepairLookup({...config,cacheBytes:0});
+  [...uncached.lookup(request)];[...uncached.lookup(request)];
+  assert.equal(reads,6);
 });
 
 test("research lookup failure preserves native repair; the selected provenance remains compact over MCP",async t=>{

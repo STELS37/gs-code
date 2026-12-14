@@ -13,20 +13,13 @@ function interfaceKey(program,fn){
     fn.requires.map(e=>nativeNodeIdentity(program,e)),
     fn.ensures.map(e=>nativeNodeIdentity(program,e))]);
 }
-// A patch is made of canonical body replacements, never contracts,
-// new declarations or caller-supplied executable code.
-export function researchBodyPatch(before,after,current,goals,maxSites){
-  if(before.schema!==after.schema||before.schema!==current.schema||
-     before.functions.length!==after.functions.length)return;
-  const old=new Map(before.functions.map(f=>[f.name,f])),
-    next=new Map(after.functions.map(f=>[f.name,f])),
-    local=new Map(current.functions.map(f=>[f.name,f]));
-  // A related goal is a lookup key, not a proof of semantic applicability.
+function compilePatch(before,after,goals){
+  if(before.schema!==after.schema||before.functions.length!==after.functions.length)return;
+  const old=new Map(before.functions.map(f=>[f.name,f])),next=new Map(after.functions.map(f=>[f.name,f]));
+  const required=new Map(),operations=[];
   for(const name of new Set(goals.map(g=>g.function))){
-    const a=old.get(name),b=local.get(name);
-    if(!a||!b||a.semanticHash!==b.semanticHash)return;
+    const f=old.get(name);if(!f)return;required.set(name,f.semanticHash);
   }
-  const operations=[];
   for(const [name,a] of old){
     const b=next.get(name);
     if(!b)return;
@@ -34,14 +27,17 @@ export function researchBodyPatch(before,after,current,goals,maxSites){
     if(interfaceKey(before,a)!==interfaceKey(after,b))return;
     const expectedNode=nativeNodeIdentity(before,a.body);
     if(expectedNode===nativeNodeIdentity(after,b.body))continue;
-    if(local.get(name)?.semanticHash!==a.semanticHash)return;
+    required.set(name,a.semanticHash);
     operations.push({kind:"replace-expression",target:{function:name,section:"body",path:[]},
-      expectedNode,expression:current.schema===nativeGraphSchema?nativeExpressionTransport(b.body):b.body});
-    if(operations.length>maxSites)return;
+      expectedNode,expression:before.schema===nativeGraphSchema?nativeExpressionTransport(b.body):b.body});
   }
-  // Different declaration orders produce the same replacement identity.
+  if(!operations.length)return;
   operations.sort((a,b)=>a.target.function.localeCompare(b.target.function));
-  return operations.length?operations:undefined;
+  return {schema:before.schema,required:[...required],operations,patch:hashObject(operations)};
+}
+function applicable(recipe,program,local,maxSites){
+  return recipe&&recipe.schema===program.schema&&recipe.operations.length<=maxSites&&
+    recipe.required.every(([name,hash])=>local.get(name)===hash);
 }
 function proofLead(evidence,evaluator){
   const current=evidence.filter(e=>e.evaluator===evaluator);
@@ -51,47 +47,61 @@ function proofLead(evidence,evaluator){
   const selected=relevant.filter(e=>e.verdict==="positive").sort((a,b)=>a.id.localeCompare(b.id))[0];
   return {evidence:selected.id,proofEvaluator:selected.evaluator,current:current.length>0};
 }
-// Lazily index only experiments with typed goals. The index is derived
-// from the immutable journal summaries; there is no new persistent cache.
-export function createEvolutionRepairLookup({experiments,summary,read,readProgram,evidenceFor,evaluatorIdentity}){
-  const byGoal=new Map();let position=0;
+// Lazily index only experiments with typed goals. Retain sparse immutable
+// recipes rather than reparsing whole programs on each lookup. The cache is
+// bounded by serialized size and entry count, and never persisted.
+export function createEvolutionRepairLookup({experiments,summary,read,readProgram,evidenceFor,evaluatorIdentity,
+  cacheBytes=4*1024*1024,cacheEntries=256}){
+  const byGoal=new Map(),recipes=new Map();let position=0,residentBytes=0;
   function synchronize(){
     while(position<experiments.length){
       const key=experiments[position],ex=summary(key);
       if(ex.goals?.length){
         const task=taskKey(ex.goals);
         if(!byGoal.has(task))byGoal.set(task,[]);
-        byGoal.get(task).push(key);
+        byGoal.get(task).push({key,sourceTask:evolutionTaskKey(ex.baseline,ex.goals)});
       }
       position++;
     }
   }
+  function recipeFor(ex){
+    const known=recipes.get(ex.id);
+    if(known){recipes.delete(ex.id);recipes.set(ex.id,known);return known.value;}
+    const batches=new Map();
+    const before=readProgram(read(ex.baseline,batches)),after=readProgram(read(ex.candidate,batches));
+    const value=compilePatch(before,after,ex.goals);
+    // Negative structural matches are cheap to cache as well.
+    const size=value?Buffer.byteLength(JSON.stringify(value)):1;
+    if(size<=cacheBytes&&cacheEntries>0){
+      while(recipes.size&&(residentBytes+size>cacheBytes||recipes.size>=cacheEntries)){
+        const key=recipes.keys().next().value;residentBytes-=recipes.get(key).size;recipes.delete(key);
+      }
+      recipes.set(ex.id,{value,size});residentBytes+=size;
+    }
+    return value;
+  }
   function* lookup({program,goals,maxSites,limit=4}){
     synchronize();
-    const task=taskKey(goals),evaluator=evaluatorIdentity(),matches=[];
-    for(const key of byGoal.get(task)??[]){
+    const task=taskKey(goals),indexed=byGoal.get(task);
+    if(!indexed?.length||limit===0)return;
+    const evaluator=evaluatorIdentity(),matches=[];
+    for(const {key,sourceTask} of indexed){
       const ex=summary(key),lead=proofLead(evidenceFor(key),evaluator);
       if(!lead)continue;
       const exact=summary(ex.baseline)?.semanticHash===program.semanticHash;
-      matches.push({ex,lead,exact});
+      matches.push({ex,lead,exact,sourceTask});
     }
     matches.sort((a,b)=>Number(b.exact)-Number(a.exact)||Number(b.lead.current)-Number(a.lead.current)||
       a.ex.id.localeCompare(b.ex.id));
-    const patches=new Set();
-    // Read one alternative at a time. Stop as soon as the caller has
-    // obtained its bounded candidate set or a locally verified solution.
+    const patches=new Set(),local=new Map(program.functions.map(f=>[f.name,f.semanticHash]));
     let yielded=0;
-    for(const {ex,lead,exact} of matches){
+    for(const {ex,lead,exact,sourceTask} of matches){
       if(yielded>=limit)return;
-      const before=readProgram(read(ex.baseline)),after=readProgram(read(ex.candidate));
-      const operations=researchBodyPatch(before,after,program,goals,maxSites);
-      if(!operations)continue;
-      const patch=hashObject(operations);
-      if(patches.has(patch))continue;
-      patches.add(patch);yielded++;
-      yield {goalConjunction:task,sourceTask:evolutionTaskKey(ex.baseline,ex.goals),
-        experiment:ex.id,candidate:ex.candidate,patch,match:exact?"exact-task":"contextual",
-        ...lead,operations};
+      const recipe=recipeFor(ex);
+      if(!applicable(recipe,program,local,maxSites)||patches.has(recipe.patch))continue;
+      patches.add(recipe.patch);yielded++;
+      yield {goalConjunction:task,sourceTask,experiment:ex.id,candidate:ex.candidate,patch:recipe.patch,
+        match:exact?"exact-task":"contextual",...lead,operations:structuredClone(recipe.operations)};
     }
   }
   return Object.freeze({lookup});

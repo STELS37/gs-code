@@ -250,7 +250,9 @@ for portable reproduction.
 A native repair session with a local evolution store searches the canonical
 typed goal conjunction before generating new candidates. Goal order and
 repetition do not create separate searches. The lookup is a lazy index over
-existing experiment summaries, not another stored program database. It
+existing experiment summaries, not another stored program database. Recently
+used immutable body recipes are retained in a bounded in-memory cache, so
+repeat lookups do not parse whole baseline and candidate programs again. It
 prioritizes an exact task and current positive receipts; historical positive
 receipts can supply a candidate, not a proof under the current evaluator.
 A conflicting or negative applicable receipt is not a positive lead.
