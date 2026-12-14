@@ -4,6 +4,7 @@ import {createNativeAppReplica} from "/app-client.mjs";
 import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "/native-motion.mjs";
+import {createNativeAffineShape,affineSlots,affineKernelHash} from "/native-affine.mjs";
 const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
 const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
@@ -47,11 +48,22 @@ const svgNode=tag=>document.createElementNS("http://www.w3.org/2000/svg",tag);
 const motionIndex=createNativeMotionIndex(),motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
 let motionFrame=null;
 function paintVector(target,command){
-  if(!command)return;
-  const [a,b,c,d]=command.coords;
-  const attributes=target.kind==="rect"?{x:a,y:b,width:c-a,height:d-b}:
-    target.kind==="ellipse"?{cx:a+(c-a)/2,cy:b+(d-b)/2,rx:(c-a)/2,ry:(d-b)/2}:{x1:a,y1:b,x2:c,y2:d};
-  attributes.display=command.visible?"inline":"none";
+  if(command)target.local=command;
+  let attributes;
+  if(target.affine){
+    const path=target.affine.resolve(target.local);
+    if(!path)return;
+    const [a,b,c,d]=path.coords;
+    attributes=target.kind==="line"?(path.visible?{x1:a,y1:b,x2:c,y2:d}:{}):
+      {points:path.coords.reduce((s,v,i)=>s+(i===0?"":i%2?",":" ")+String(v),"")};
+    attributes.display=path.visible?"inline":"none";
+  }else{
+    if(!command)return;
+    const [a,b,c,d]=command.coords;
+    attributes=target.kind==="rect"?{x:a,y:b,width:c-a,height:d-b}:
+      target.kind==="ellipse"?{cx:a+(c-a)/2,cy:b+(d-b)/2,rx:(c-a)/2,ry:(d-b)/2}:{x1:a,y1:b,x2:c,y2:d};
+    attributes.display=command.visible?"inline":"none";
+  }
   for(const [key,value] of Object.entries(attributes)){
     if(target.root.getAttribute(key)!==String(value))target.root.setAttribute(key,String(value));
   }
@@ -85,12 +97,13 @@ function renderScene(spec){
   svg.setAttribute("preserveAspectRatio","xMidYMid meet");
   svg.style.aspectRatio=spec.width+" / "+spec.height;
   for(const shape of spec.children){
-    const root=svgNode(shape.kind);
+    const root=svgNode(shape.transform&&shape.kind!=="line"?"polygon":shape.kind);
     root.dataset.shape=shape.id;
     if(shape.kind==="line"){root.setAttribute("stroke",shape.color);root.setAttribute("stroke-width",String(shape.stroke));root.setAttribute("stroke-linecap","butt");}
     else root.setAttribute("fill",shape.color);
     const target={id:shape.id,root,kind:shape.kind,vector:createNativeVectorShape(spec,shape,replica.value)};
     const initial=target.vector.resolve();
+    if(shape.transform)target.affine=createNativeAffineShape(spec,shape,replica.value);
     if(shape.motion)target.motion=createNativeMotion(shape,initial,target.vector.enabled());
     targets.set(shape.id,target);paintVector(target,initial);svg.append(root);
   }
@@ -101,7 +114,8 @@ function updateSlots(updates){
   for(const {id,slot,value} of updates){
     const target=targets.get(id);
     if(target.vector){
-      if(target.vector.set(slot,value))shapes.add(target);
+      const model=affineSlots.includes(slot)?target.affine:target.vector;
+      if(model.set(slot,value))shapes.add(target);
       continue;
     }
     if(slot==="visible"){
@@ -173,6 +187,7 @@ function buildPresentation(){
   if(presentation.layoutKernel!==layoutKernelHash)throw new Error("Incompatible GS layout kernel");
   if(presentation.vectorKernel!==undefined&&presentation.vectorKernel!==vectorKernelHash)throw new Error("Incompatible GS vector kernel");
   if(presentation.motionKernel!==undefined&&presentation.motionKernel!==motionKernelHash)throw new Error("Incompatible GS motion kernel");
+  if(presentation.affineKernel!==undefined&&presentation.affineKernel!==affineKernelHash)throw new Error("Incompatible GS affine kernel");
   document.title=presentation.title;
   $("title").textContent=presentation.title;
   $("description").textContent=presentation.description;

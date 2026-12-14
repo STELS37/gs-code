@@ -5,6 +5,7 @@ import {hashObject} from "./snapshot.mjs";
 import {gridDefaults,layoutKernelHash} from "./native-layout.mjs";
 import {vectorCoordinates,vectorKinds,vectorKernelHash} from "./native-vector.mjs";
 import {motionEasings,motionKernelHash} from "./native-motion.mjs";
+import {affineSlots,affineKernelHash} from "./native-affine.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const own=(x,k)=>Object.hasOwn(x,k);
 const name=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
@@ -32,7 +33,7 @@ export function compileNativePresentation(state,graph,input){
   if(typeof accent!=="string"||!/^#[0-9a-fA-F]{6}$/.test(accent))fail("expected RGB accent color");
   const fields=new Map([...state.fields.map(f=>["state."+f.name,f.type]),...graph.views.map(v=>["view."+v.name,v.type])]);
   const operations=new Map(state.operations.map(o=>[o.name,o]));
-  const ids=new Set(),consumers=new Map();let hasVector=false,hasMotion=false;
+  const ids=new Set(),consumers=new Map();let hasVector=false,hasMotion=false,hasAffine=false;
   function identity(id){
     if(!name(id)||ids.has(id))fail("invalid or duplicate node "+id);
     ids.add(id);
@@ -41,22 +42,27 @@ export function compileNativePresentation(state,graph,input){
   function vector(item){
     if(!object(item)||!vectorKinds.includes(item.kind))fail("unknown vector shape");
     const {kind,id}=item;
-    shape(item,["kind","id","coordinates","color"],["when","motion",...(kind==="line"?["stroke"]:[])]);
+    shape(item,["kind","id","coordinates","color"],["when","motion","transform",...(kind==="line"?["stroke"]:[])]);
     identity(id);
     shape(item.coordinates,vectorCoordinates);
     if(typeof item.color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(item.color))fail("expected vector RGB color");
-    const coordinates={};
-    for(const key of vectorCoordinates){
-      const value=item.coordinates[key];
-      if(object(value)&&own(value,"binding")){
-        shape(value,["binding"]);link(value.binding,id,key,"int");coordinates[key]={binding:value.binding};
-      }else{
-        shape(value,["literal"]);
-        if(typeof value.literal!=="string"||!/^(0|-?[1-9][0-9]*)$/.test(value.literal))fail("expected exact vector coordinate");
-        coordinates[key]={literal:value.literal};
+    function components(input,keys){
+      shape(input,keys);
+      const output={};
+      for(const key of keys){
+        const value=input[key];
+        if(object(value)&&own(value,"binding")){
+          shape(value,["binding"]);link(value.binding,id,key,"int");output[key]={binding:value.binding};
+        }else{
+          shape(value,["literal"]);
+          if(typeof value.literal!=="string"||!/^(0|-?[1-9][0-9]*)$/.test(value.literal))fail("expected exact vector coordinate");
+          output[key]={literal:value.literal};
+        }
       }
+      return output;
     }
-    const node={kind,id,coordinates,color:item.color.toLowerCase()};
+    const node={kind,id,coordinates:components(item.coordinates,vectorCoordinates),color:item.color.toLowerCase()};
+    if(own(item,"transform")){node.transform=components(item.transform,affineSlots);hasAffine=true;}
     if(kind==="line"){
       const stroke=own(item,"stroke")?item.stroke:2;
       if(!positive(stroke))fail("invalid vector stroke width");
@@ -117,7 +123,7 @@ export function compileNativePresentation(state,graph,input){
     });
   }
   const layout=children(spec.children,0);
-  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),layoutKernel:layoutKernelHash,...(hasVector?{vectorKernel:vectorKernelHash}:{}),...(hasMotion?{motionKernel:motionKernelHash}:{}),children:layout,
+  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),layoutKernel:layoutKernelHash,...(hasVector?{vectorKernel:vectorKernelHash}:{}),...(hasMotion?{motionKernel:motionKernelHash}:{}),...(hasAffine?{affineKernel:affineKernelHash}:{}),children:layout,
     bindings:[...consumers].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([binding,targets])=>({binding,targets}))};
   return freeze({...body,presentationHash:hashObject(body)});
 }

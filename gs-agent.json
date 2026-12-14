@@ -492,7 +492,7 @@
           "tk-canvas",
           "terminal"
         ],
-        "syntax": "scene id label width height; rect|ellipse|line id x1 y1 x2 y2 color [when binding] [animate ms linear|smooth]; end;",
+        "syntax": "scene id label width height; rect|ellipse|line id x1 y1 x2 y2 color [when binding] [animate ms linear|smooth] [transform m11 m12 m21 m22 tx ty]; end;",
         "test": [
           "node",
           "--test",
@@ -526,6 +526,29 @@
           "200"
         ],
         "docs": "docs/ARCHITECTURE.md#semantic-motion"
+      },
+      "affine": {
+        "source": "src/selfhost/affine.gs",
+        "example": "examples/native-affine-app.gs",
+        "initialState": "examples/native-affine-app.initial.json",
+        "targets": [
+          "svg",
+          "tk-canvas",
+          "terminal"
+        ],
+        "syntax": "transform m11 m12 m21 m22 tx ty",
+        "coefficientScale": 1024,
+        "test": [
+          "node",
+          "--test",
+          "test/native-affine.test.mjs"
+        ],
+        "benchmark": [
+          "node",
+          "scripts/benchmark-native-affine.mjs",
+          "1000"
+        ],
+        "docs": "docs/ARCHITECTURE.md#affine-geometry"
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
@@ -591,5 +614,5 @@
       ]
     ]
   },
-  "identity": "2bb7ebcab170db3ec41c3e20eb5223f1308f2253d9d7ba1ecb206a4550abb78c"
+  "identity": "fb402cd6a683c0ea92865b533a8f0268eaab9834a92e5cda5e9c1765d83a09e4"
 }

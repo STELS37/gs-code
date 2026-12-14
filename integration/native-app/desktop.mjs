@@ -28,4 +28,14 @@ try{
   app.close();app=await createNativeApplication({model:vectorModel,storePath:vectorStore,solver:"native"});
   assert.equal(app.snapshot().revision,9);
   console.log(JSON.stringify({status:"passed",target:"native-tk-vector",durableRevision:9,reopenParity:true}));
+  app.close();app=undefined;
+  const affineModel=readFileSync(new URL("../../examples/native-affine-app.gs",import.meta.url),"utf8");
+  const affineStore=join(dir,"affine.sqlite");
+  app=await createNativeApplication({model:affineModel,storePath:affineStore,initialState:{shift:"80",reach:"100",reflected:false},solver:"native"});
+  const affine=await runNativeDesktop(app,{renderer:fileURLToPath(new URL("./desktop.py",import.meta.url)),rendererArgs:["affine"]});
+  assert.equal(affine.revision,7);
+  assert.deepEqual(app.snapshot().state,{shift:"100",reach:"120",reflected:true});
+  app.close();app=await createNativeApplication({model:affineModel,storePath:affineStore,solver:"native"});
+  assert.equal(app.snapshot().revision,7);
+  console.log(JSON.stringify({status:"passed",target:"native-tk-affine",durableRevision:7,reopenParity:true}));
 }finally{app?.close();rmSync(dir,{recursive:true,force:true});}

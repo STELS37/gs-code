@@ -512,6 +512,19 @@ exact linear or smooth phase curve. Motion retargets from its sampled
 position, and only active timelines consume frame work. See
 [semantic motion](docs/ARCHITECTURE.md#semantic-motion). See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
 
+An optional six-component affine matrix transforms a primitive after local
+geometry and motion evaluation. Matrix coefficients use exact units of 1/1024
+and translations use logical pixels:
+
+~~~gs
+rect arm 20 20 state.reach 40 "#176f67" transform 0 -1024 1024 0 state.shift 0 animate 600 smooth;
+~~~
+
+Run [affine geometry](examples/native-affine-app.gs) with the same application
+commands and [initial state](examples/native-affine-app.initial.json).
+See [affine geometry](docs/ARCHITECTURE.md#affine-geometry) for coordinate
+semantics, clipping, retained path reuse and measured evidence.
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

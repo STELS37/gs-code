@@ -1617,6 +1617,65 @@ the same timeline implementation with and without a full scan; it
 excludes initialization, state, transport, painting and real frame
 scheduling, and is not an end-to-end frame-rate comparison.
 
+### Affine geometry
+
+A shape may declare transform m11 m12 m21 m22 tx ty, where each operand
+is an exact integer literal or typed state/view binding. The row-major
+matrix maps (x,y) to ((m11*x+m12*y)/1024+tx,
+(m21*x+m22*y)/1024+ty). This represents translation, scaling, reflection,
+rotation and shear through one canonical form. The compiler indexes
+matrix slots through the existing presentation dependency graph and
+includes the affine kernel identity only for transformed scenes.
+Presentation-only changes preserve persistent state identity.
+
+The self-hosted src/selfhost/affine.gs provides six checked contracts:
+affine components, determinant and rational unit-circle arithmetic,
+including the polynomial circle identity. Bootstrap produces deterministic
+JavaScript and Python projections. Local geometry is normalized using
+the vector kernel; local coordinate motion is sampled first, then the
+matrix maps it in exact integer arithmetic on a 1/1048576 logical grid.
+Matrix bindings update immediately, independently of local-coordinate
+motion. Transformed rectangles become polygons, transformed ellipses
+use a deterministic 128-vertex rational approximation, and transformed
+line endpoints retain order and scene-space stroke width. The ellipse
+approximation is not an analytic curve or an adaptive error guarantee.
+
+The affine projection clips polygon edges and line centerlines to the
+scene viewport, rounding intersections to the output grid. Singular
+filled shapes, zero-length lines and empty clipped paths are hidden.
+Logical coordinates are converted to toolkit numeric coordinates only
+after clipping. Stroke rasterization, final numeric rounding, and
+device-level painting remain target responsibilities. A bounding
+rectangle broad phase skips tessellation and mapping of all 128 ellipse
+vertices when the transformed bounds lie completely outside one
+viewport plane. The retained local contour is invalidated only by
+changes in local geometry, not matrix-only changes. Unchanged commands
+are suppressed. Browser SVG, native Tk Canvas and terminal projections
+consume the same logical transformed paths; graphical identities survive
+state changes and resize.
+
+Verification and reproduction:
+
+~~~sh
+npm run bootstrap:check
+node --test test/native-affine.test.mjs
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+node scripts/benchmark-native-affine.mjs 1000
+~~~
+
+The DE3 run checked known rotations, scales, reflections, shear,
+singular maps, clipping, independent direct-coordinate calculations,
+and 1,200 JavaScript/Python mixed cases, including 5,001-digit matrix
+inputs. Integration tests use a live affine application with a preview,
+translation, clipping and re-entry, reflection, animated local geometry
+under matrix changes, and responsive sizing. The 1,000-update ellipse
+experiment compared the same algorithm with fresh model construction
+versus resident local contour reuse: 857 visible, 143 hidden, identical
+logical commands, and median times of 0.0343725 ms and 0.027802 ms
+(1.24 times). Both cases use broad-phase culling; this measures
+construction and projection, not rasterization or whole-frame latency.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

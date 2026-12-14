@@ -279,11 +279,12 @@ export function parseNativeStateSource(source,{withViews=false}={}){
         if(!["rect","ellipse","line"].includes(kind))fail("unknown vector shape "+kind);
         const coordinates={x1:coordinate(),y1:coordinate(),x2:coordinate(),y2:coordinate()};
         const item={kind,id,coordinates,color:literal()};
-        while(["when","stroke","animate"].includes(peek())){
+        while(["when","stroke","animate","transform"].includes(peek())){
           const clause=take().s,key=clause==="animate"?"motion":clause;
           if(Object.hasOwn(item,key))fail("duplicate vector "+clause);
           item[key]=clause==="when"?binding():clause==="animate"?
-            {duration:natural("motion duration"),easing:ident(true)}:natural("vector stroke width");
+            {duration:natural("motion duration"),easing:ident(true)}:clause==="transform"?
+            Object.fromEntries(["m11","m12","m21","m22","tx","ty"].map(k=>[k,coordinate()])):natural("vector stroke width");
         }
         need(";");children.push(item);
       }

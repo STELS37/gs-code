@@ -226,7 +226,55 @@ try{
   assert.equal(await evaluate(shape("marker")+".getAttribute('cx')"),"300");
   assert.equal(await evaluate("window.vectorNodes.every((n,i)=>n===document.querySelectorAll('[data-shape]')[i])"),true);
   assert.equal((await(await fetch(vector+"/api/state")).json()).revision,9);
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference"],models:4,scenariosPassed:26}));
+  const affineSource=readFileSync(new URL("../../examples/native-affine-app.gs",import.meta.url),"utf8");
+  const affine=await launchApp(affineSource,{shift:"80",reach:"100",reflected:false},"affine");
+  await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await open(affine,3);
+  const points=id=>shape(id)+".getAttribute('points')";
+  const initialArm="60,20 60,100 40,100 40,20";
+  assert.equal(await evaluate(points("arm")),initialArm);
+  assert.equal(await evaluate(shape("hub")+".tagName"),"polygon");
+  assert.equal(await evaluate(points("hub")+".split(' ').length"),128);
+  assert.equal(await evaluate(shape("beam")+".getAttribute('x1')"),"80");
+  assert.equal(await evaluate(shape("beam")+".getAttribute('x2')"),"200");
+  await evaluate("window.affineNodes=Array.from(document.querySelectorAll('[data-shape]'));window.affineChanges=[];window.affineObserver=new MutationObserver(records=>window.affineChanges.push(...records.map(r=>r.target.dataset.shape)));window.affineObserver.observe(document.querySelector('[data-node=drawing] svg'),{subtree:true,attributes:true})");
+  const affineSubmit=async(id,value,mode="apply")=>{
+    const input="document.querySelector('[data-node="+id+"] input')";
+    await evaluate(input+(typeof value==="boolean"?".checked=":".value=")+JSON.stringify(value)+";document.querySelector('[data-node="+id+"] [data-mode="+mode+"]').click()");
+    await wait("!document.querySelector('[data-node="+id+"] [data-mode=apply]').disabled && document.getElementById('status').textContent"+(mode==="preview"?".startsWith('Preview only')":"==='Applied successfully.'"));
+  };
+  await affineSubmit("move_arm","30","preview");
+  assert.equal(await evaluate(points("arm")),initialArm);
+  assert.equal(await evaluate("window.affineChanges.length"),0);
+  await affineSubmit("move_arm","30");
+  assert.equal(await evaluate(points("arm")),"0,20 10,20 10,100 0,100");
+  assert.deepEqual(await evaluate("Array.from(new Set(window.affineChanges)).sort()"),["arm","beam"]);
+  await affineSubmit("move_arm","10");
+  assert.equal(await evaluate(shape("arm")+".getAttribute('display')"),"none");
+  await evaluate("window.affineChanges=[]");
+  await affineSubmit("move_arm","9");
+  assert.deepEqual(await evaluate("Array.from(new Set(window.affineChanges))"),["beam"]);
+  await affineSubmit("move_arm","80");
+  assert.equal(await evaluate(points("arm")),initialArm);
+  const hubBefore=await evaluate(points("hub"));
+  await evaluate("window.affineChanges=[]");
+  await affineSubmit("reflect_hub",true);
+  assert.notEqual(await evaluate(points("hub")),hubBefore);
+  assert.deepEqual(await evaluate("Array.from(new Set(window.affineChanges))"),["hub"]);
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"no-preference"}]});
+  await wait("!matchMedia('(prefers-reduced-motion: reduce)').matches");
+  await affineSubmit("resize_arm","120");
+  const maxY="Math.max(..."+points("arm")+".split(' ').map(p=>Number(p.split(',')[1])))";
+  await wait(maxY+">100 && "+maxY+"<120");
+  await affineSubmit("move_arm","100");
+  await wait(points("arm")+"==='80,20 80,120 60,120 60,20'");
+  await command("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await wait("window.innerWidth===390");
+  assert.equal(await evaluate("document.documentElement.scrollWidth<=window.innerWidth"),true);
+  assert.equal(await evaluate(points("arm")),"80,20 80,120 60,120 60,20");
+  assert.equal(await evaluate("window.affineNodes.every((n,i)=>n===document.querySelectorAll('[data-shape]')[i])"),true);
+  assert.equal((await(await fetch(affine+"/api/state")).json()).revision,7);
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference","affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize"],models:5,scenariosPassed:31}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

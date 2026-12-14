@@ -2,6 +2,7 @@
 // replica and transaction contract as the browser, without an HTTP or DOM layer.
 import {createNativeLocalAppSession} from "./native-app-session.mjs";
 import {createNativeVectorShape} from "./native-vector.mjs";
+import {createNativeAffineShape} from "./native-affine.mjs";
 import {createInterface} from "node:readline";
 const safe=value=>String(value).replace(/[\u0000-\u001f\u007f-\u009f]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
 export function createNativeTerminalSession(app){
@@ -19,8 +20,12 @@ export function createNativeTerminalSession(app){
       }else if(node.kind==="scene"){
         lines.push(prefix+label+" ("+node.width+" x "+node.height+")");
         for(const shape of node.children){
-          const command=createNativeVectorShape(node,shape,session.value).resolve();
-          if(command.visible)lines.push(prefix+"  "+safe(shape.id)+": "+shape.kind+" "+command.coords.join(" ")+ " "+shape.color);
+          let command=createNativeVectorShape(node,shape,session.value).resolve(),kind=shape.kind;
+          if(shape.transform){
+            command=createNativeAffineShape(node,shape,session.value).resolve(command);
+            if(kind!=="line")kind="polygon";
+          }
+          if(command.visible)lines.push(prefix+"  "+safe(shape.id)+": "+kind+" "+command.coords.join(" ")+ " "+shape.color);
         }
       }else if(node.kind==="value")lines.push(prefix+label+": "+safe(session.value(node.binding)));
       else if(node.kind==="text")lines.push(prefix+label);

@@ -11,6 +11,7 @@ from tkinter import font as tkfont
 from native_layout import GridLayout, DEFAULT_MINIMUM, DEFAULT_GAP, semantic_hash as LAYOUT_HASH
 from native_vector import VectorShape, semantic_hash as VECTOR_HASH
 from native_motion import Motion, MotionIndex, semantic_hash as MOTION_HASH
+from native_affine import AffineShape, SLOTS as AFFINE_SLOTS, semantic_hash as AFFINE_HASH
 
 
 SCHEMA = "gs-code/native-renderer-v1"
@@ -85,7 +86,9 @@ class CanvasScene:
     def add(self, shape, slots):
         model = VectorShape(self.spec, shape, slots)
         color = shape["color"]
-        if shape["kind"] == "rect":
+        if "transform" in shape and shape["kind"] != "line":
+            handle = self.canvas.create_polygon(0, 0, 0, 0, 0, 0, fill=color, outline="", state="hidden")
+        elif shape["kind"] == "rect":
             handle = self.canvas.create_rectangle(0, 0, 0, 0, fill=color, outline="", state="hidden")
         elif shape["kind"] == "ellipse":
             handle = self.canvas.create_oval(0, 0, 0, 0, fill=color, outline="", state="hidden")
@@ -96,6 +99,8 @@ class CanvasScene:
         item = dict(id=shape["id"], label=shape["id"], vector=model, scene=self, handle=handle)
         self.items[shape["id"]] = item
         item["command"] = model.resolve()
+        if "transform" in shape:
+            item["affine"] = AffineShape(self.spec, shape, slots)
         if "motion" in shape:
             item["motion"] = Motion(shape, item["command"], model.visible)
         self.paint(item)
@@ -121,19 +126,24 @@ class CanvasScene:
             self.driver.motion_index.track(item["id"], item["motion"])
         if command is not None:
             item["command"] = command
+        if command is not None or "affine" in item:
             self.paint(item)
 
     def paint(self, item):
         command = item["command"]
         if command is None:
             return
+        if "affine" in item:
+            affine = item["affine"]
+            affine.resolve(command)
+            command = affine.previous
         width, height = self.size or (1, 1)
         logical_w, logical_h = self.spec["width"], self.spec["height"]
         scale = min(width/logical_w, height/logical_h)
         ox, oy = (width-logical_w*scale)/2, (height-logical_h*scale)/2
         coords = tuple(value*scale+(oy if i % 2 else ox) for i, value in enumerate(command["coords"]))
         visible = "normal" if command["visible"] else "hidden"
-        if item.get("pixels") != coords:
+        if coords and item.get("pixels") != coords:
             self.canvas.coords(item["handle"], *coords)
             item["pixels"] = coords
         if item.get("display") != visible:
@@ -161,6 +171,8 @@ class DesktopView:
             raise ValueError("Incompatible GS vector kernel")
         if self.presentation.get("motionKernel", MOTION_HASH) != MOTION_HASH:
             raise ValueError("Incompatible GS motion kernel")
+        if self.presentation.get("affineKernel", AFFINE_HASH) != AFFINE_HASH:
+            raise ValueError("Incompatible GS affine kernel")
         self.motion_index = MotionIndex()
         self.motion_timer = None
         self.motion_reduced = tk.BooleanVar(root, os.environ.get("GS_CODE_REDUCED_MOTION") == "1")
@@ -463,7 +475,8 @@ class DesktopView:
             self.slots[key] = value
             item = self.nodes[ident]
             if "vector" in item:
-                if item["vector"].set(slot, value):
+                model = item["affine"] if slot in AFFINE_SLOTS else item["vector"]
+                if model.set(slot, value):
                     dirty_shapes[ident] = item
                 continue
             if slot == "visible":

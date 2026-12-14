@@ -126,6 +126,83 @@ def run_vector():
     print(json.dumps({"status":"passed","target":"native-tk-vector","scenarios":["vector scene","preview","sparse native updates","visibility and saturated geometry","responsive native canvas","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference"],"scenariosPassed":8}),file=sys.stderr)
 
 
+def run_affine():
+    view.set_reduced_motion(True)
+    settle()
+    scene = view.nodes["drawing"]["scene"]
+    canvas = scene.canvas
+    items = {key:view.nodes[key] for key in ("fixed","arm","hub","beam")}
+    handles = tuple(canvas.find_all())
+    check(len(handles)==4 and canvas.type(items["arm"]["handle"])=="polygon", "real native transformed shape")
+    def coords(key):
+        return items[key]["affine"].previous["coords"]
+    initial = [60,20,60,100,40,100,40,20]
+    check(coords("arm")==initial and len(coords("hub"))==256, "initial affine projection")
+    check(coords("beam")==[80,110,200,110], "clipped line")
+    calls = []
+    original_coords = canvas.coords
+    original_configure = canvas.itemconfigure
+    def native_coords(handle,*args):
+        if args:
+            calls.append(handle)
+        return original_coords(handle,*args)
+    def native_configure(handle,**kwargs):
+        if kwargs:
+            calls.append(handle)
+        return original_configure(handle,**kwargs)
+    canvas.coords,canvas.itemconfigure = native_coords,native_configure
+    def submit(ident,value,mode="apply"):
+        action = view.nodes[ident]
+        action["controls"]["value"].set(value)
+        action[mode].invoke()
+        reply = receive()
+        check(reply["status"]==("preview" if mode=="preview" else "applied"), "affine operation")
+    submit("move_arm","30","preview")
+    check(coords("arm")==initial and not calls, "affine preview")
+    submit("move_arm","30")
+    check(coords("arm")==[0,20,10,20,10,100,0,100], "partial viewport clipping")
+    check(set(calls)=={items["arm"]["handle"],items["beam"]["handle"]}, "sparse transform writes")
+    submit("move_arm","10")
+    check(canvas.itemcget(items["arm"]["handle"],"state")=="hidden", "offscreen hidden")
+    calls.clear()
+    submit("move_arm","9")
+    check(set(calls)=={items["beam"]["handle"]}, "unchanged hidden contour")
+    submit("move_arm","80")
+    check(coords("arm")==initial, "restored transformed path")
+    old_hub = coords("hub")
+    calls.clear()
+    submit("reflect_hub",True)
+    check(coords("hub")!=old_hub and set(calls)=={items["hub"]["handle"]}, "reflection of retained ellipse")
+    view.set_reduced_motion(False)
+    submit("resize_arm","120")
+    def wait_for(predicate):
+        deadline = time.monotonic()+5
+        while time.monotonic()<deadline:
+            settle()
+            if predicate():
+                return
+            time.sleep(.01)
+        raise AssertionError("affine animation timeout")
+    wait_for(lambda:100<max(coords("arm")[1::2])<120)
+    submit("move_arm","100")
+    wait_for(lambda:coords("arm")==[80,20,80,120,60,120,60,20] and not view.motion_index.active)
+    root.geometry("390x760")
+    settle()
+    check(canvas.winfo_width()<=root.winfo_width(), "narrow transformed scene")
+    check(tuple(canvas.find_all())==handles, "stable native transformed handles")
+    check(coords("arm")==[80,20,80,120,60,120,60,20], "stable logical path after resize")
+    check(view.revision==7 and view.motion_timer is None, "durable revision and idle motion")
+    print(json.dumps({"status":"passed","target":"native-tk-affine","scenarios":["affine scene projection","affine preview and sparse bindings","viewport clipping and hidden path reuse","affine reflection","animated geometry under matrix changes and resize"],"scenariosPassed":5}),file=sys.stderr)
+
+
+if sys.argv[1:] == ["affine"]:
+    try:
+        run_affine()
+    finally:
+        root.destroy()
+    sys.exit(0)
+
+
 if sys.argv[1:] == ["vector"]:
     try:
         run_vector()
