@@ -131,7 +131,8 @@ test("migration CLI and MCP use the same canonical candidate and compact/full ev
   try{
     const file=path.join(dir,"math.ts"),manifest=path.join(dir,"gs-code.json"),caseFile=path.join(dir,"cases.json");
     const cases=[["9","2"],["2","9"],["-1","-8"]];
-    writeFileSync(file,"export function gap(a:bigint,b:bigint):bigint { return a>b?a-b:0n; }");
+    writeFileSync(file,"export function gap(a:bigint,b:bigint):bigint { return a>b?a-b:0n; }\n"+
+      "type R={ids:readonly bigint[];ignored:number};export function append(r:R,n:bigint){return [...r.ids,n];}");
     writeFileSync(caseFile,JSON.stringify(cases));
     writeFileSync(path.join(dir,"tsconfig.json"),JSON.stringify({compilerOptions:{target:"ES2022",strict:true},files:["math.ts"]}));
     writeFileSync(manifest,JSON.stringify({schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"}));
@@ -166,6 +167,16 @@ test("migration CLI and MCP use the same canonical candidate and compact/full ev
     assert.equal(full.receiptHash,compact.pinnedReceiptHash);
     verifyReceipt(full);
     verifyReceipt(full.evidence);
+    assert.equal(plan.counts.withRecordInputs,1);
+    const recordId=plan.items.find(x=>x.declaration.name==="append").nodeId;
+    const projected=await call("gs_migration_preview",{snapshot,id:recordId});
+    assert.equal(projected.evidence.inputParameters[0].fields[0].type,"ints");
+    const checked=await call("gs_migration_verify",{snapshot,id:recordId,
+      cases:[[{ids:["1","2"]},"3"],[{ids:[]},"-1"]],includeObservations:true});
+    assert.equal(checked.evidence.status,"passed");
+    assert.equal(checked.evidence.sourceProof.status,"proven");
+    assert.deepEqual(checked.evidence.observations[0].compiled,["1","2","3"]);
+    verifyReceipt(checked.evidence);
   }finally{
     await client.close();
     rmSync(dir,{recursive:true,force:true});
@@ -263,4 +274,144 @@ test("independent source proof detects a mutant beyond sampled inputs and refuse
   assert.equal((await proveTypeScriptSourceReference({source,entryName:"f"},correct)).status,"proven");
   const partial=compileNative("fn entry(x:int)->int requires x>0 = x;",{schema:nativeGraphSchema});
   assert.equal(inlineNativeTotalEntry(partial,"entry").status,"unsupported");
+});
+
+test("record projection shares the exact scalar graph across aliases, helpers and nested destructuring",async()=>{
+  const src=`interface Quote { currency:string; amount:bigint; ignored:number; }
+interface Base { paid:bigint; }
+type Invoice=Base & { quote:Quote; unrelated:unknown; };
+function gross(q:Quote):bigint{return q.amount;}
+export function gap(invoice:Invoice,enabled:boolean):bigint{
+  const {quote:{amount},paid}=invoice;
+  const alias=invoice.quote;
+  return enabled && amount>paid ? gross(alias)-paid : 0n;
+}`;
+  const c=inspectTypeScriptMigration(src,{name:"gap"}).functions[0];
+  assert.equal(c.status,"candidate",JSON.stringify(c));
+  assert.deepEqual(c.inputParameters,[
+    {source:"invoice",type:"record",fields:[
+      {native:"p0",type:"int",path:["paid"]},{native:"p1",type:"int",path:["quote","amount"]}],
+      records:[["quote"]]},
+    {source:"enabled",type:"bool",fields:[{native:"p2",type:"bool",path:[]}]}
+  ]);
+  assert.equal(c.inputLayoutHash,hashObject(c.inputParameters));
+  assert.ok(c.sourceDependencies.some(d=>d.name==="Base"));
+  assert.ok(c.sourceDependencies.some(d=>d.name==="Quote"));
+  const cases=[];
+  for(const x of ["-100","-1","0","1","1000000000000000000000"])
+    for(const y of ["-17","0","1","1000000000000000000001"])
+      for(const enabled of [true,false])cases.push([{paid:x,quote:{amount:y}},enabled]);
+  const r=await verifyTypeScriptMigration(src,{name:"gap",cases});
+  verifyReceipt(r);
+  assert.equal(r.status,"passed");
+  assert.equal(r.sourceProof.status,"proven");
+  assert.equal(r.inputLayoutHash,c.inputLayoutHash);
+  assert.equal(r.caseCount,40);
+  assert.equal(r.casesHash,hashObject(r.observations.map(x=>x.input)));
+  const changed=inspectTypeScriptMigration(src.replace("ignored:number","ignored:string"),{name:"gap"}).functions[0];
+  assert.equal(changed.semanticHash,c.semanticHash);
+  assert.equal(changed.inputLayoutHash,c.inputLayoutHash);
+  assert.notEqual(changed.closureHash,c.closureHash);
+  const reordered=inspectTypeScriptMigration(src.replace("currency:string; amount:bigint; ignored:number","ignored:number; amount:bigint; currency:string"),{name:"gap"}).functions[0];
+  assert.equal(reordered.semanticHash,c.semanticHash);
+  assert.equal(reordered.inputLayoutHash,c.inputLayoutHash);
+});
+
+test("record projection preserves nested presence and arbitrary own property names",async()=>{
+  const src=`type R={a:{child:{ignored:number}}; "__proto__":bigint; constructor:bigint};
+function check(x:R):boolean {const ignored=x.a.child; return true;}
+export function f(x:R):bigint {return check(x)?x["__proto__"]+x.constructor:0n;}`;
+  const c=inspectTypeScriptMigration(src,{name:"f"}).functions[0];
+  assert.equal(c.status,"candidate",JSON.stringify(c));
+  assert.deepEqual(c.inputParameters[0].records,[["a"],["a","child"]]);
+  const row=JSON.parse('{"a":{"child":{}},"__proto__":"2","constructor":"3"}');
+  const r=await verifyTypeScriptMigration(src,{name:"f",cases:[[row]]});
+  assert.equal(r.status,"passed");
+  assert.equal(r.sourceProof.status,"proven");
+  assert.equal(r.observations[0].original,"5");
+  assert.equal(Object.getOwnPropertyDescriptor(r.observations[0].input[0],"__proto__").value,"2");
+  await assert.rejects(verifyTypeScriptMigration(src,{name:"f",cases:[[JSON.parse('{"a":{},"__proto__":"2","constructor":"3"}')]]}),/Missing own data field: child/);
+});
+
+test("record cases do not read unrelated fields and reject non-data observations",async()=>{
+  const src="type Row={amount:bigint; other:number};export function f(row:Row){return row.amount+1n;}";
+  let accesses=0;
+  const row={amount:"2",get other(){accesses++;throw Error("unrelated getter");}};
+  const r=await verifyTypeScriptMigration(src,{name:"f",cases:[[row]]});
+  assert.equal(r.status,"passed");
+  assert.equal(accesses,0);
+  assert.deepEqual(r.observations[0].input,[{amount:"2"}]);
+  await assert.rejects(verifyTypeScriptMigration(src,{name:"f",cases:[[{get amount(){accesses++;return "2"}}]]}),/Missing own data field/);
+  assert.equal(accesses,0);
+  await assert.rejects(verifyTypeScriptMigration(src,{name:"f",cases:[[Object.create({amount:"2"})]]}),/plain data record/);
+  await assert.rejects(verifyTypeScriptMigration(src,{name:"f",cases:[[{amount:2}]]}),/decimal strings/);
+});
+
+test("record migration never erases identity, mutating calls, optional data or dynamic access",()=>{
+  const cases=[
+    ["type R={a:bigint};export function f(x:R,y:R){return x===y;}","record-identity-or-value-operation"],
+    ["type R={a?:bigint};export function f(x:R){return x.a;}","unsupported-or-optional-record-field"],
+    ["type R={a:bigint|null};export function f(x:R){return x.a;}","unsupported-record-field-type"],
+    ["type R={a:bigint};export function f(x:R,k:string){return x[k];}","unsupported-expression"],
+    ["type R={a:bigint; update():void};export function f(x:R){x.update();return x.a;}","unsupported-statement"],
+    ["type R={a:bigint};export function f(x:R){x.a=1n;return x.a;}","unsupported-statement"],
+    ["type R={a:bigint};export function f(x:R){return x;}","record-result-not-modeled"],
+    ["type R={a:bigint};export function f(x:R){const {a=0n}=x;return a;}","unsupported-record-destructuring"],
+    ["type R={a:bigint};export function f(x:R){const {...r}=x;return r.a;}","unsupported-record-destructuring"]
+  ];
+  for(const [source,reason] of cases){
+    const c=inspectTypeScriptMigration(source,{name:"f"}).functions[0];
+    assert.equal(c.status,"retained-host",source);
+    assert.ok(c.reason.startsWith(reason),JSON.stringify(c));
+  }
+});
+
+test("independent record reference catches a swapped field even if example values coincide",async()=>{
+  const source="function f(x:{a:bigint;b:bigint}){return x.a-x.b;}";
+  const c=inspectTypeScriptMigration(source,{name:"f"}).functions[0];
+  assert.equal(c.status,"candidate");
+  const mutant=compileNative("fn entry(p0:int,p1:int)->int=p1-p0;",{schema:nativeGraphSchema});
+  const proof=await proveTypeScriptSourceReference({source,entryName:"f",inputParameters:c.inputParameters,
+    parameterTypes:["int","int"]},mutant);
+  assert.equal(proof.status,"failed");
+  assert.notEqual(proof.comparison.counterexample.arguments.p0,proof.comparison.counterexample.arguments.p1);
+});
+
+test("dense bigint collections share native value semantics and projected record ABI",async()=>{
+  const src=`type IDs=readonly bigint[];
+interface Ledger {ids:IDs;unused:number;}
+function add(a:IDs,b:IDs,x:bigint):IDs{return [...a,x,...b];}
+export function merge(x:Ledger,y:Ledger,n:bigint):IDs{return add(x.ids,y.ids,n);}
+export function choose(a:IDs,b:IDs,enabled:boolean){return enabled?[...a,...b]:[];}`;
+  const c=inspectTypeScriptMigration(src,{name:"merge"}).functions[0];
+  assert.equal(c.status,"candidate",JSON.stringify(c));
+  assert.equal(c.resultType,"ints");
+  assert.deepEqual(c.parameters.map(p=>p.type),["ints","ints","int"]);
+  const values=[[],["0"],["-1000000000000000000000000000000","7","0"]];
+  const cases=values.flatMap(a=>values.map(b=>[{ids:a},{ids:b},"-3"]));
+  const r=await verifyTypeScriptMigration(src,{name:"merge",cases});
+  verifyReceipt(r);
+  assert.equal(r.status,"passed");
+  assert.equal(r.sourceProof.status,"proven");
+  for(let i=0;i<cases.length;i++)
+    assert.deepEqual(r.observations[i].compiled,[...cases[i][0].ids,"-3",...cases[i][1].ids]);
+  const choose=await verifyTypeScriptMigration(src,{name:"choose",cases:[[
+    ["1","-5"],["2"],true],[["1"],["2"],false]]});
+  assert.equal(choose.status,"passed");
+  assert.equal(choose.sourceProof.status,"proven");
+  assert.deepEqual(choose.observations[0].compiled,["1","-5","2"]);
+  assert.deepEqual(choose.observations[1].compiled,[]);
+  const sparse=Array(1);
+  await assert.rejects(verifyTypeScriptMigration(src,{name:"choose",cases:[[sparse,[],true]]}),/dense own data/);
+  for(const [source,reason] of [
+    ["export function f(x:bigint[],y:bigint[]){return x===y;}","collection-reference-identity-not-modeled"],
+    ["export function f(x:bigint[]){return [1n,,2n];}","unsupported-expression"],
+    ["export function f(x:bigint[]){return [...x,2];}","unsupported-expression"],
+    ["export function f(x:bigint[]){x.push(1n);return x;}","unsupported-statement"],
+    ["export function f(x:bigint[]){return x[0];}","unsupported-expression"]
+  ]){
+    const c=inspectTypeScriptMigration(source,{name:"f"}).functions[0];
+    assert.equal(c.status,"retained-host",source);
+    assert.ok(c.reason.startsWith(reason),JSON.stringify(c));
+  }
 });

@@ -52,6 +52,28 @@ constants are evaluated in their dependency order. Source declaration and
 closure hashes include relevant type aliases and runtime dependencies.
 Parameter and callable identities are independent of source spelling, and the
 existing computation index identifies additional equivalent computations.
+
+The structural projection ABI admits source-local record types, interfaces
+and intersections of structural record types. It follows statically resolved
+own data properties, including nested paths, immutable local aliases, object
+destructuring and projected arguments to same-file helpers. Only the
+statically observed scalar or collection leaves enter the native program,
+ordered by source argument and field path. Nested record presence requirements
+are also retained when a helper reads a record without consuming its leaves.
+The published `inputParameters` maps each original argument to its flat
+`fields` and required nested `records`. Its independent `inputLayoutHash`
+binds the host layout to the computation; changing unused fields can alter
+source evidence without invalidating the canonical computation identity.
+
+Dense bigint collections use the existing native `ints` value type. Explicit
+array types (including readonly forms and resolved local aliases), integer
+array literals, and array spreads lower into native collection constructors
+and concatenation. Equality of JavaScript object references is not value
+equality and is not translated as such. Collection results are compared by
+exact element values. The independent source reference interprets record
+lookup and destructuring through lexical symbolic records and constructs
+collection expressions from the extracted source, separately from the
+migration graph.
 Unsupported types, expressions, effects, mutable bindings, and unresolved
 dependencies remain represented in the host inventory with source-located
 reasons. Other language adapters continue to provide analysis; executable
@@ -64,8 +86,13 @@ node src/cli.mjs migration-verify path/to/source.ts functionName cases.json
 ```
 
 A cases file is an array of positional argument arrays. Encode exact
-integers as decimal strings, Boolean arguments as JSON booleans, and text
-arguments as JSON strings. The verification runner executes the original
+integers as decimal strings, Boolean arguments as JSON booleans, text
+arguments as JSON strings and bigint collections as arrays of decimal
+strings. Record cases retain the original positional argument structure and
+supply the required own fields from `inputParameters`; unobserved fields
+need not be supplied. The runner reconstructs the demanded data snapshot
+without reading irrelevant fields. For structured and collection inputs,
+the case fingerprint binds the actual normalized observations. The verification runner executes the original
 isolated lexical closure, the GS interpreter and the generated JavaScript.
 The source reference independently reparses the closure and symbolically
 executes forward guarded return paths with lexical name environments,
@@ -82,18 +109,22 @@ its default response is compact, and `includeObservations: true` returns the
 complete receipt. Source hashes, closure hashes, canonical semantic and
 computation identities, and receipt hashes bind evidence to the observed
 version. A changed working file does not change an already pinned preview.
-The inventory aggregates capability gaps, source dependency counts and
-unique/shared computations to prioritize development using actual projects.
+The inventory aggregates capability gaps, source dependency counts,
+record-input and collection coverage, and unique/shared computations to
+prioritize development using actual projects.
 
 The candidate status denotes structural translation within the supported
 typed fragment. Verification records `sourceProof.status` independently
 from `differentialStatus`: a proven result establishes equivalence of the
 independent source model and GS candidate over the mapped typed domain;
 unknown symbolic cases retain their empirical evidence and counterexamples
-fail verification. The model assumes initialized lexical bindings and
-standard ECMAScript primitive behavior, and does not establish surrounding
+fail verification. The model assumes initialized lexical bindings and standard ECMAScript
+primitive behavior. Structured values represent immutable plain own-data
+records and dense bigint arrays, not arbitrary object identities, getters,
+proxies or custom iterators. The evidence does not establish surrounding
 module initialization, runtime resource exhaustion, or host integration.
 Migration preview and comparison are read-only. Next development targets
-include richer data types, exact integer division/remainder and definedness,
-cross-file closure composition, and verified host-language binding replacement
-through the existing change-assessment protocol.
+include record results and variant/optional values, richer collection
+operations, exact integer division/remainder and definedness, cross-file
+closure composition, and verified host-language binding replacement through
+the existing change-assessment protocol.

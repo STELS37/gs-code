@@ -5,6 +5,7 @@ import ts from "typescript";
 import {runInNewContext} from "node:vm";
 import {digest,hashObject,assertSnapshot} from "./snapshot.mjs";
 import {runNativeProgram} from "./native-language.mjs";
+import {nativeEqual} from "./native-values.mjs";
 import {renderNativeSource} from "./native-source.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
@@ -20,14 +21,20 @@ function preview(sf,fn,{includeProgram=false,projection=true}={}){
     const lowered=lowerTypeScriptClosure(sf,fn);
     const computation=nativeComputationIndex(lowered.program).get("entry");
     return {declaration,status:"candidate",parameters:lowered.parameters,resultType:lowered.resultType,
+      ...(lowered.inputParameters?{inputParameters:lowered.inputParameters,
+        inputLayoutHash:hashObject(lowered.inputParameters)}:{}),
       ...(projection?{nativeSource:renderNativeSource(lowered.program)}:{}),
       semanticHash:lowered.program.semanticHash,
       ...(computation?{computationHash:computation.key}:{}),
       sourceDependencies:lowered.sourceDependencies,closureHash:lowered.closureHash,
       ...(includeProgram?{program:lowered.program,declarations:lowered.declarations}:{}),
-      equivalence:{status:"structural-translation",domain:"primitive bigint/boolean/string arguments at the declared arity",
+      equivalence:{status:"structural-translation",domain:lowered.inputParameters?"plain data records, scalar and dense collection arguments under the published field projection":
+          "primitive bigint/boolean/string and dense bigint collection arguments at the declared arity",
         assumptions:["standard ECMAScript primitive and lexical module semantics; referenced declarations have completed initialization",
-          "callers respect declared parameter types; host integration, resource exhaustion and enclosing module behavior are not verified"],
+          "callers respect declared parameter types; host integration, resource exhaustion and enclosing module behavior are not verified",
+          ...(lowered.inputParameters?["record fields are initialized own data properties of immutable plain records; getters, proxies, object identity and effects are outside the projection model"]:[]),
+          ...(lowered.parameters.some(p=>p.type==="ints")||lowered.resultType==="ints"?
+            ["collections are dense immutable arrays of bigint with standard ECMAScript iteration; custom iterators and reference identity are outside the value model"]:[])],
         formalProof:false,productionReady:false}};
   }catch(error){
     if(!(error instanceof UnsupportedTypeScriptMigration))throw error;
@@ -82,6 +89,8 @@ export function planMigration({graph,sources},{file}={}){
   const counts={files:files.length,unavailableFiles:unavailable.length,
     candidates:candidates.length,retainedHost:entries.length-candidates.length,
     withSourceDependencies:candidates.filter(e=>e.sourceDependencies.length).length,
+    withRecordInputs:candidates.filter(e=>e.inputParameters?.some(p=>p.type==="record")).length,
+    withCollectionValues:candidates.filter(e=>e.resultType==="ints"||e.parameters.some(p=>p.type==="ints")).length,
     uniqueComputations:computations.size,sharedComputations:candidates.length-computations.size};
   const capabilityGaps=[...gaps].map(([reason,count])=>({reason,count}))
     .sort((a,b)=>b.count-a.count||(a.reason<b.reason?-1:a.reason>b.reason?1:0));
@@ -117,7 +126,7 @@ async function verifyAcceptedMigration(sf,fn,candidate,cases,{verifier}={}){
   if(candidate.status!=="candidate")return receipt({schema:"gs-code/migration-verification-v1",
     translator:version,typescript:ts.version,file,sourceHash:digest(source),...candidate});
   if(!Array.isArray(cases)||!cases.length)throw new Error("Expected nonempty independent test cases");
-  const {program,parameters,declarations}=candidate;
+  const {program,parameters,declarations,inputParameters}=candidate;
   const closure=renderTypeScriptClosure(sf,fn,declarations);
   const js=ts.transpileModule(closure.source,{compilerOptions:{target:ts.ScriptTarget.ES2022,
     module:ts.ModuleKind.None,alwaysStrict:true},reportDiagnostics:true});
@@ -134,27 +143,87 @@ async function verifyAcceptedMigration(sf,fn,candidate,cases,{verifier}={}){
   const exports=Object.create(null);
   const emitted=runInNewContext(executable.outputText+"\nexports.nativeFunctions.entry",{exports},
     {timeout:1000,contextCodeGeneration:{strings:false,wasm:false}});
-  const encode=x=>typeof x==="bigint"?x.toString():x;
+  const encode=x=>typeof x==="bigint"?x.toString():Array.isArray(x)?Array.from(x,encode):x;
   function argument(x,p){
     if(p.type==="bool"&&typeof x==="boolean"||p.type==="text"&&typeof x==="string")return x;
     if(p.type==="int"&&typeof x==="string"&&/^-?(?:0|[1-9][0-9]*)$/.test(x))return BigInt(x);
-    throw new Error("Case arguments must match declared booleans, text strings or exact decimal strings for bigint");
+    if(p.type==="ints"&&Array.isArray(x)){
+      const values=[];
+      for(let i=0;i<x.length;i++){
+        const d=Object.getOwnPropertyDescriptor(x,String(i));
+        if(!d||!Object.hasOwn(d,"value"))throw new Error("Case collection must be dense own data");
+        values.push(argument(d.value,{type:"int"}));
+      }
+      return Object.freeze(values);
+    }
+    throw new Error("Case arguments must match declared booleans, text strings, exact decimal strings for bigint or dense bigint arrays");
   }
+  const record=x=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&
+    [null,Object.prototype].includes(Object.getPrototypeOf(x));
+  function dataField(x,key){
+    if(!record(x))throw new Error("Case record path must contain plain data records");
+    const d=Object.getOwnPropertyDescriptor(x,key);
+    if(!d||!Object.hasOwn(d,"value"))throw new Error("Missing own data field: "+key);
+    return d.value;
+  }
+  function projectedArguments(input){
+    if(!Array.isArray(input)||input.length!==(inputParameters??parameters).length)
+      throw new Error("Case arity differs from declaration");
+    if(!inputParameters){
+      const args=input.map((x,i)=>argument(x,parameters[i]));
+      return {args,flat:args};
+    }
+    const slots=new Map();
+    const args=inputParameters.map((p,i)=>{
+      const value=input[i];
+      if(p.type!=="record"){
+        const x=argument(value,p);slots.set(p.fields[0].native,x);return x;
+      }
+      if(!record(value))throw new Error("Case argument must be a plain data record");
+      // Reconstruct the exact demanded record, never reading getters or
+      // copying irrelevant data. Null prototypes make every field a data
+      // property, including names such as "__proto__".
+      const original=Object.create(null);
+      const ensure=(path,leafType)=>{
+        let from=value,to=original;
+        for(let j=0;j<path.length;j++){
+          const key=path[j],last=j===path.length-1;
+          from=dataField(from,key);
+          if(last&&leafType){
+            const x=argument(from,{type:leafType});
+            to[key]=x;return x;
+          }
+          if(!record(from))throw new Error("Case record path must contain plain data records: "+key);
+          if(!Object.hasOwn(to,key))to[key]=Object.create(null);
+          to=to[key];
+        }
+        return to;
+      };
+      for(const path of p.records)ensure(path);
+      for(const f of p.fields)slots.set(f.native,ensure(f.path,f.type));
+      return original;
+    });
+    return {args,flat:parameters.map(p=>slots.get(p.native))};
+  }
+  const encodeArgument=x=>record(x)?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,encodeArgument(v)])):encode(x);
   const observations=[];
   for(const input of cases){
-    if(!Array.isArray(input)||input.length!==parameters.length)throw new Error("Case arity differs from declaration");
-    const args=input.map((x,i)=>argument(x,parameters[i]));
+    const {args,flat}=projectedArguments(input);
     const expected=original(...args),interpreted=runNativeProgram(program,"entry",
-      Object.fromEntries(parameters.map((p,i)=>[p.native,args[i]]))),compiled=emitted(...args);
-    observations.push({input:args.map(encode),original:encode(expected),interpreted:encode(interpreted),
-      compiled:encode(compiled),passed:expected===interpreted&&expected===compiled});
+      Object.fromEntries(parameters.map((p,i)=>[p.native,flat[i]]))),compiled=emitted(...flat);
+    observations.push({input:args.map(encodeArgument),original:encode(expected),interpreted:encode(interpreted),
+      compiled:encode(compiled),passed:nativeEqual(expected,interpreted)&&nativeEqual(expected,compiled)});
   }
-  const sourceProof=await proveTypeScriptSourceReference({source:closure.source,entryName:fn.name.text,parameterTypes:parameters.map(p=>p.type)},program,{verifier});
+  const sourceProof=await proveTypeScriptSourceReference({source:closure.source,entryName:fn.name.text,
+    parameterTypes:parameters.map(p=>p.type),inputParameters},program,{verifier});
   const differentialStatus=observations.every(o=>o.passed)?"passed":"failed";
   return receipt({schema:"gs-code/migration-verification-v1",translator:version,typescript:ts.version,
     file,sourceHash:digest(source),declaration:candidate.declaration,semanticHash:program.semanticHash,
+    ...(inputParameters?{inputParameters,inputLayoutHash:candidate.inputLayoutHash}:{}),
     computationHash:candidate.computationHash,sourceDependencies:candidate.sourceDependencies,closureHash:candidate.closureHash,
-    generatedHash:digest(generated),casesHash:hashObject(cases),sourceProof,differentialStatus,
+    generatedHash:digest(generated),
+    casesHash:hashObject(inputParameters||parameters.some(p=>p.type==="ints")?observations.map(o=>o.input):cases),
+    ...(inputParameters||parameters.some(p=>p.type==="ints")?{caseHashScope:"executed projected inputs"}:{}),sourceProof,differentialStatus,
     status:differentialStatus==="failed"||sourceProof.status==="failed"?"failed":"passed",
     assurance:"Independent symbolic source model and differential execution of the lexical closure; enclosing module and host integration are not established",
     caseCount:observations.length,observations});

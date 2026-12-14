@@ -8,7 +8,7 @@ import {validateNativeExpression,validateNativeProgram} from "../native-language
 import {nativeGraphSchema} from "../native-program-codec.mjs";
 import {mapNativeExpressionGraph} from "../native-expression-graph.mjs";
 
-export const typescriptMigrationVersion="typescript-exact-closure-v2";
+export const typescriptMigrationVersion="typescript-exact-projection-v3";
 export const isMigrationTypeScriptFile=file=>typeof file==="string"&&/\.(?:ts|mts|cts)$/.test(file)&&!/\.d\.(?:ts|mts|cts)$/.test(file);
 export class UnsupportedTypeScriptMigration extends Error{
   constructor(code,node){super(code);this.code=code;this.node=node;}
@@ -29,11 +29,24 @@ const integer=value=>({op:"literal",type:"int",value:String(value)});
 const boolean=value=>({op:"literal",type:"bool",value});
 const text=value=>({op:"literal",type:"text",value});
 const variable=(name,type)=>({op:"var",name,type});
+const recordValue=(observed,root,path)=>({type:"record",observed,root,path});
+const comparePath=(a,b)=>{
+  for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return a[i]<b[i]?-1:1;
+  return a.length-b.length;
+};
+const isTypeDeclaration=d=>ts.isTypeAliasDeclaration(d)||ts.isInterfaceDeclaration(d);
 
 // The canonical validator owns operator typing. Validate each distinct
 // signature once, including dead or unused pure initializers.
 const operatorTypes=new Map();
 function operation(op,args,node){
+  if(args.some(a=>a.type==="record"))reject("record-identity-or-value-operation",node);
+  if(args.some(a=>a.type==="ints")&&["eq","ne"].includes(op))
+    reject("collection-reference-identity-not-modeled",node);
+  if(op==="ints"){
+    if(args.some(a=>a.type!=="int"))reject("non-integer-collection-element",node);
+    return {op,type:"ints",args};
+  }
   const key=op+":"+args.map(a=>a.type).join(",");
   let type=operatorTypes.get(key);
   if(type===undefined){
@@ -95,41 +108,135 @@ function context(sf){
     if(found?.length!==1)reject("unresolved-or-ambiguous-binding",node);
     return found[0];
   }
-  function signatureType(node,scope){
-    if(!node)reject("explicit-exact-scalar-parameter-required",node);
-    const direct=typeOf(node);
-    if(direct)return direct;
-    const ch=bindings(),observed=ch.getTypeFromTypeNode(node);
-    function category(t){
-      if(t.isUnion()){
-        const values=new Set(t.types.map(category));
-        return values.size===1?[...values][0]:undefined;
-      }
-      if(t.flags&ts.TypeFlags.BigIntLike)return "int";
-      if(t.flags&ts.TypeFlags.BooleanLike)return "bool";
-      if(t.flags&ts.TypeFlags.StringLike)return "text";
-      return undefined;
+  function scalarCategory(t){
+    if(t.isUnion()){
+      const values=new Set(t.types.map(scalarCategory));
+      return values.size===1?[...values][0]:undefined;
     }
-    const result=category(observed);
-    if(!result)reject("explicit-exact-scalar-type-required",node);
-    // The source-only checker resolves local aliases; preserve the source
-    // identity of their transitive declarations alongside runtime bindings.
-    const pending=[node],seen=new Set();
+    if(t.flags&ts.TypeFlags.BigIntLike)return "int";
+    if(t.flags&ts.TypeFlags.BooleanLike)return "bool";
+    if(t.flags&ts.TypeFlags.StringLike)return "text";
+    return undefined;
+  }
+  function recordCategory(t){
+    // Only structural data types with source-local declarations. Other
+    // members need not be representable when they are never projected.
+    if(t.isIntersection())return t.types.every(recordCategory);
+    if(!(t.flags&ts.TypeFlags.Object)||t.objectFlags&ts.ObjectFlags.Class||
+       t.getCallSignatures().length||t.getConstructSignatures().length)return false;
+    return t.getProperties().some(p=>p.declarations?.some(d=>
+      ts.isPropertySignature(d)&&d.getSourceFile()===sf));
+  }
+  function rememberTypes(node,scope){
+    const ch=bindings(),pending=[node],seen=new Set();
     while(pending.length){
       const n=pending.pop();
-      if(seen.has(n))continue;
+      if(!n||seen.has(n))continue;
       seen.add(n);scope.work(n);
-      if(ts.isTypeReferenceNode(n)){
-        const symbol=ch.getSymbolAtLocation(n.typeName);
+      if(ts.isTypeReferenceNode(n)||ts.isExpressionWithTypeArguments(n)){
+        const symbol=ch.getSymbolAtLocation(n.typeName??n.expression);
         for(const d of symbol?.declarations??[]){
-          if(ts.isTypeAliasDeclaration(d)&&d.getSourceFile()===sf){
-            scope.dependencies.add(d);pending.push(d.type);
+          if(isTypeDeclaration(d)&&d.getSourceFile()===sf){
+            scope.dependencies.add(d);
+            if(ts.isTypeAliasDeclaration(d))pending.push(d.type);
+            else for(const clause of d.heritageClauses??[])pending.push(...clause.types);
           }
         }
       }
+      // Do not traverse unused field types of an entire interface. Their
+      // declarations are already hashed; only projected types are needed.
       ts.forEachChild(n,c=>{pending.push(c);});
     }
-    return result;
+  }
+  // The no-library source checker cannot resolve ambient Array types.
+  // Resolve explicit array syntax and source-local aliases instead of
+  // confusing the compiler's unresolved type with a data collection.
+  function collectionCategory(node,scope,seen=new Set()){
+    if(!node||seen.has(node))return undefined;
+    seen.add(node);scope.work(node);
+    if(ts.isParenthesizedTypeNode(node))return collectionCategory(node.type,scope,seen);
+    if(ts.isTypeOperatorNode(node)&&node.operator===ts.SyntaxKind.ReadonlyKeyword)
+      return collectionCategory(node.type,scope,seen);
+    if(ts.isArrayTypeNode(node)){
+      const element=scalarCategory(bindings().getTypeFromTypeNode(node.elementType));
+      if(element==="int"){rememberTypes(node.elementType,scope);return "ints";}
+      return undefined;
+    }
+    if(ts.isTypeReferenceNode(node)&&!node.typeArguments?.length){
+      const ds=bindings().getSymbolAtLocation(node.typeName)?.declarations;
+      if(ds?.length===1&&ts.isTypeAliasDeclaration(ds[0])&&ds[0].getSourceFile()===sf&&!ds[0].typeParameters?.length){
+        scope.dependencies.add(ds[0]);
+        return collectionCategory(ds[0].type,scope,seen);
+      }
+    }
+    return undefined;
+  }
+  function signatureType(node,scope,{records=false}={}){
+    if(!node)reject("explicit-exact-scalar-parameter-required",node);
+    const direct=typeOf(node);
+    if(direct)return direct;
+    const observed=bindings().getTypeFromTypeNode(node);
+    const result=scalarCategory(observed)??collectionCategory(node,scope);
+    if(!result&&!(records&&recordCategory(observed)))
+      reject("explicit-exact-scalar-type-required",node);
+    rememberTypes(node,scope);
+    return result??{type:"record",observed};
+  }
+  function field(value,key,scope,at){
+    scope.work(at);
+    if(value.type!=="record")reject("unsupported-property-base",at);
+    if(value.path.length>=32)reject("projection-depth-budget",at);
+    const ch=bindings(),symbol=ch.getPropertyOfType(value.observed,key);
+    const d=symbol?.declarations?.[0];
+    if(!symbol||symbol.flags&ts.SymbolFlags.Optional||symbol.declarations?.length!==1||
+       !d||!ts.isPropertySignature(d)||d.getSourceFile()!==sf)
+      reject("unsupported-or-optional-record-field",at);
+    const observed=ch.getTypeOfPropertyOfType(value.observed,key);
+    if(!observed)reject("unresolved-record-field-type",at);
+    rememberTypes(d.type,scope);
+    // The enclosing named interface/alias is source evidence even when
+    // reached through a helper's property access.
+    for(let n=d.parent;n&&n!==sf;n=n.parent)if(isTypeDeclaration(n)){
+      scope.dependencies.add(n);break;
+    }
+    const path=[...value.path,key],type=scalarCategory(observed)??collectionCategory(d.type,scope);
+    if(!type){
+      if(!recordCategory(observed))reject("unsupported-record-field-type",at);
+      scope.recordPaths.set(JSON.stringify([value.root,path]),{sourceIndex:value.root,path});
+      return recordValue(observed,value.root,path);
+    }
+    const identity=JSON.stringify([value.root,path]);
+    let p=scope.projections.get(identity);
+    if(!p){
+      if(scope.projections.size>=1024)reject("projection-field-budget",at);
+      p={sourceIndex:value.root,path,type,native:"slot"+scope.projections.size};
+      scope.projections.set(identity,p);
+    }
+    if(p.type!==type)reject("inconsistent-record-field-type",at);
+    return variable(p.native,p.type);
+  }
+  function accessPath(value,path,scope,at){
+    for(const key of path)value=field(value,key,scope,at);
+    return value;
+  }
+  function localBindings(name){
+    if(ts.isIdentifier(name))return [name];
+    if(!ts.isObjectBindingPattern(name))reject("unsupported-local-binding",name);
+    return name.elements.flatMap(e=>localBindings(e.name));
+  }
+  function bindLocal(name,owner,value,env,scope){
+    if(ts.isIdentifier(name)){
+      if(["eval","arguments"].includes(name.text)||declaration(name)!==owner)
+        reject("unsupported-local-binding",name);
+      env.set(owner,value);return;
+    }
+    if(!ts.isObjectBindingPattern(name)||value.type!=="record")reject("unsupported-local-binding",name);
+    for(const e of name.elements){
+      if(e.dotDotDotToken||e.initializer)reject("unsupported-record-destructuring",e);
+      const key=e.propertyName??e.name;
+      if(!ts.isIdentifier(key)&&!ts.isStringLiteral(key))reject("unsupported-record-destructuring",e);
+      bindLocal(e.name,e,field(value,key.text,scope,e),env,scope);
+    }
   }
   // Same-file callable names must not have another observed assignment.
   // Collect conservatively by name, including destructuring and iteration
@@ -180,7 +287,12 @@ function context(sf){
       !d.parent.parent.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword);
   }
   function annotation(d,value,scope){
-    if(d.type&&signatureType(d.type,scope)!==value.type)reject("native-type-or-expression-rejected:initializer type",d);
+    if(d.type){
+      const declared=signatureType(d.type,scope,{records:value.type==="record"});
+      if(typeof declared==="string"?declared!==value.type:
+         value.type!=="record"||!bindings().isTypeAssignableTo(value.observed,declared.observed))
+        reject("native-type-or-expression-rejected:initializer type",d);
+    }
     return value;
   }
   // One typed expression frontend for both function bodies and immutable
@@ -203,6 +315,35 @@ function context(sf){
       }
       if(ts.isVariableDeclaration(d))reject("uninitialized-or-unsupported-binding",n);
       reject("non-parameter-reference",n);
+    }
+    if(ts.isPropertyAccessExpression(n)&&!n.questionDotToken)
+      return field(next(n.expression),n.name.text,scope,n);
+    if(ts.isElementAccessExpression(n)&&!n.questionDotToken&&ts.isStringLiteral(n.argumentExpression))
+      return field(next(n.expression),n.argumentExpression.text,scope,n);
+    if(ts.isArrayLiteralExpression(n)){
+      const parts=[];let elements=[];
+      const flush=()=>{if(elements.length){parts.push(operation("ints",elements,n));elements=[];}};
+      for(const e of n.elements){
+        if(ts.isSpreadElement(e)){
+          flush();const value=next(e.expression);
+          if(value.type!=="ints")reject("unsupported-collection-spread",e);
+          parts.push(value);
+        }else{
+          const value=next(e);
+          if(value.type!=="int")reject("non-integer-collection-element",e);
+          elements.push(value);
+        }
+      }
+      flush();
+      if(!parts.length)return operation("ints",[],n);
+      // Balanced concatenation keeps source nesting logarithmic.
+      while(parts.length>1){
+        const grouped=[];
+        for(let i=0;i<parts.length;i+=2)grouped.push(i+1<parts.length?
+          operation("ints_concat",[parts[i],parts[i+1]],n):parts[i]);
+        parts.splice(0,parts.length,...grouped);
+      }
+      return parts[0];
     }
     if(ts.isBigIntLiteral(n)){
       try{return integer(BigInt(n.getText(sf).slice(0,-1).replaceAll("_","")));}
@@ -241,9 +382,17 @@ function context(sf){
       if(!ids.has(d))reject("call-outside-exact-module-closure",n);
       stableModuleBinding(d,n);
       const callee=lowerFunction(d,n);
-      const args=n.arguments.map(next);
-      if(args.length!==callee.parameters.length||args.some((a,i)=>a.type!==callee.parameters[i].type))
+      const values=n.arguments.map(next);
+      if(values.length!==callee.inputs.length||values.some((a,i)=>a.type!==callee.inputs[i].type))
         reject("native-type-or-expression-rejected:argument types",n);
+      // A nested record may be read without reading any of its leaves.
+      // Preserve those presence requirements across helper boundaries.
+      for(const p of callee.recordPaths)
+        if(accessPath(values[p.sourceIndex],p.path,scope,n).type!=="record")
+          reject("native-type-or-expression-rejected:argument record shape",n);
+      const args=callee.parameters.map(p=>accessPath(values[p.sourceIndex],p.path??[],scope,n));
+      if(args.some((a,i)=>a.type!==callee.parameters[i].type))
+        reject("native-type-or-expression-rejected:argument projection types",n);
       scope.dependencies.add(d);
       return {op:"call",type:callee.resultType,callee:ids.get(d),args};
     }
@@ -251,7 +400,7 @@ function context(sf){
   }
   function scopeFor(initializer){
     let steps=0;
-    return {initializer,dependencies:new Set(),work(node){
+    return {initializer,dependencies:new Set(),projections:new Map(),recordPaths:new Map(),work(node){
       if(++steps>10000)reject("translation-work-budget",node);
     }};
   }
@@ -261,6 +410,7 @@ function context(sf){
     if(declaration(d.name)!==d)reject("unresolved-or-ambiguous-binding",d);
     const scope=scopeFor(d);
     const value=annotation(d,expression(d.initializer,new Map(),scope),scope);
+    if(value.type==="record")reject("module-record-value-not-modeled",d);
     const result={value,dependencies:scope.dependencies};
     constants.set(d,result);
     return result;
@@ -276,14 +426,23 @@ function context(sf){
       reject("overloaded-or-redeclared-function",fn);
     if(fn.name.text==="eval"||fn.name.text==="arguments")reject("unsupported-strict-binding",fn);
     checkModuleDeclaration(fn);
-    const env=new Map(),parameters=[],parameterNames=new Set(),scope=scopeFor();
+    const env=new Map(),inputs=[],parameterNames=new Set(),scope=scopeFor();
     for(const p of fn.parameters){
       if(!ts.isIdentifier(p.name)||["this","eval","arguments"].includes(p.name.text)||
          p.dotDotDotToken||p.questionToken||p.initializer||p.modifiers?.length)
         reject("unsupported-parameter",p);
-      const name=p.name.text,type=signatureType(p.type,scope),native="p"+parameters.length;
+      const name=p.name.text,shape=signatureType(p.type,scope,{records:true}),sourceIndex=inputs.length;
       if(parameterNames.has(name)||declaration(p.name)!==p)reject("duplicate-parameter",p);
-      parameterNames.add(name);env.set(p,variable(native,type));parameters.push({source:name,native,type});
+      parameterNames.add(name);
+      if(typeof shape==="string"){
+        const native="slot"+scope.projections.size;
+        const slot={sourceIndex,path:[],native,type:shape};
+        scope.projections.set(JSON.stringify([sourceIndex,[]]),slot);
+        env.set(p,variable(native,shape));inputs.push({source:name,type:shape});
+      }else{
+        env.set(p,recordValue(shape.observed,sourceIndex,[]));
+        inputs.push({source:name,type:"record"});
+      }
     }
     let resultType=fn.type?signatureType(fn.type,scope):undefined;
     active.add(fn);
@@ -295,8 +454,8 @@ function context(sf){
         if(depth>100)reject("translation-depth-budget",fn);
         const env=new Map(outer),records=[],localNames=new Set();
         for(const n of statements)if(ts.isVariableStatement(n)){
-          for(const d of n.declarationList.declarations)if(ts.isIdentifier(d.name)){
-            const name=d.name.text;
+          for(const d of n.declarationList.declarations)for(const id of localBindings(d.name)){
+            const name=id.text;
             if(localNames.has(name)||depth===0&&parameterNames.has(name))reject("duplicate-local-binding",d);
             localNames.add(name);
           }
@@ -309,14 +468,14 @@ function context(sf){
               reject("unsupported-local-variable",n);
             for(const d of n.declarationList.declarations){
               scope.work(d);
-              if(!constantDeclaration(d)||["eval","arguments"].includes(d.name.text)||declaration(d.name)!==d)
-                reject("unsupported-local-binding",d);
+              if(!d.initializer)reject("unsupported-local-binding",d);
               const value=annotation(d,expression(d.initializer,env,scope),scope);
-              env.set(d,value);
+              bindLocal(d.name,d,value,env,scope);
             }
           }else if(ts.isReturnStatement(n)){
             if(!n.expression)reject("missing-return-value",n);
             const value=expression(n.expression,env,scope);
+            if(value.type==="record")reject("record-result-not-modeled",n);
             resultType??=value.type;
             if(value.type!==resultType)reject("native-type-or-expression-rejected:return type",n);
             records.push({kind:"return",value,node:n});
@@ -347,7 +506,18 @@ function context(sf){
       }
       const body=returns(block(fn.body.statements,env),null);
       if(body===null)reject("not-all-paths-return",fn);
-      const result={parameters,resultType,body,dependencies:scope.dependencies};
+      // Flatten only observed data fields, in canonical source-argument
+      // and lexical path order. Retain all ordinary scalar arguments for
+      // ABI compatibility. The host layout remains separate from the GS DAG.
+      const slots=[...scope.projections.values()].sort((a,b)=>
+        a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
+      const names=new Map(slots.map((p,i)=>[p.native,"p"+i]));
+      const parameters=slots.map(p=>({...p,native:names.get(p.native),source:inputs[p.sourceIndex].source}));
+      const [canonicalBody]=mapNativeExpressionGraph([body],(e,args)=>
+        e.op==="var"?{...e,name:names.get(e.name)}:args?{...e,args}:e);
+      const recordPaths=[...scope.recordPaths.values()].sort((a,b)=>
+        a.sourceIndex-b.sourceIndex||comparePath(a.path,b.path));
+      const result={inputs,parameters,recordPaths,resultType,body:canonicalBody,dependencies:scope.dependencies};
       templates.set(fn,result);
       return result;
     }finally{active.delete(fn);}
@@ -365,7 +535,7 @@ function context(sf){
     }
     const declarations=[...closure].sort((a,b)=>a.getStart(sf)-b.getStart(sf));
     const sourceDependencies=declarations.filter(d=>d!==root).map(d=>({
-      kind:ts.isFunctionDeclaration(d)?"function":ts.isTypeAliasDeclaration(d)?"type":"constant",...migrationDeclaration(sf,d)
+      kind:ts.isFunctionDeclaration(d)?"function":isTypeDeclaration(d)?"type":"constant",...migrationDeclaration(sf,d)
     }));
     const closureHash=hashObject([migrationDeclaration(sf,root).declarationHash,
       sourceDependencies.map(({kind,name,declarationHash})=>({kind,name,declarationHash}))]);
@@ -403,15 +573,23 @@ function context(sf){
     let program;
     try{program=validateNativeProgram({schema:nativeGraphSchema,functions});}
     catch(error){reject("native-type-or-expression-rejected:"+error.message,root);}
-    return {program,parameters:entry.parameters,resultType:entry.resultType,declarations,
-      sourceDependencies,closureHash};
+    const structured=entry.inputs.some(p=>p.type==="record");
+    const parameters=entry.parameters.map(({source,native,type,path,sourceIndex})=>({
+      source,native,type,...(structured?{sourceIndex,path}:{})
+    }));
+    const inputParameters=structured?entry.inputs.map((p,i)=>({...p,
+      fields:parameters.filter(q=>q.sourceIndex===i).map(({native,type,path})=>({native,type,path})),
+      ...(p.type==="record"?{records:entry.recordPaths.filter(q=>q.sourceIndex===i).map(q=>q.path)}:{})
+    })):undefined;
+    return {program,parameters,...(structured?{inputParameters}:{}),
+      resultType:entry.resultType,declarations,sourceDependencies,closureHash};
   }
   const result={index,lower};contexts.set(sf,result);return result;
 }
 export function lowerTypeScriptClosure(sf,fn){return context(sf).lower(fn);}
 export function renderTypeScriptClosure(sf,root,declarations){
   const printer=ts.createPrinter();
-  const source=declarations.filter(d=>!ts.isTypeAliasDeclaration(d)).map(d=>{
+  const source=declarations.filter(d=>!isTypeDeclaration(d)).map(d=>{
     const standalone=ts.isFunctionDeclaration(d)?
       ts.factory.updateFunctionDeclaration(d,undefined,d.asteriskToken,d.name,d.typeParameters,d.parameters,d.type,d.body):
       ts.factory.createVariableStatement(undefined,ts.factory.createVariableDeclarationList([d],ts.NodeFlags.Const));

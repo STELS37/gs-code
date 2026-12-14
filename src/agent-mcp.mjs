@@ -20,7 +20,7 @@ const contextOptions=z.strictObject({count:z.number().int().min(1).max(5).option
 export function createAgentMcpServer({manifest,analysisEngine=engine,research}) {
   const session=createAgentSession({engine:analysisEngine,manifest});
   const {register,finish}=createGuidedMcpServer({name:"gs-code",version,mode:"interop",
-    instructions:"Use gs_status or gs_find to acquire a pinned snapshot. Request context in gs_find to combine search and evidence in one call, or use gs_context and gs_source separately. Edit through your normal coding tools. Call gs_refresh after edits, inspect gs_changes (declaration-impact-after and declaration-impact-before give source-linked symbol witnesses), prioritize catalogued tests using gs_test_plan, and verify independent test outcomes using gs_verify. A static report is not a passing runtime test. Retain the baseline until you explicitly choose to checkpoint. Use gs_migration_plan, gs_migration_preview and gs_migration_verify to discover, extract and compare supported exact scalar functions against their original pinned declarations."
+    instructions:"Use gs_status or gs_find to acquire a pinned snapshot. Request context in gs_find to combine search and evidence in one call, or use gs_context and gs_source separately. Edit through your normal coding tools. Call gs_refresh after edits, inspect gs_changes (declaration-impact-after and declaration-impact-before give source-linked symbol witnesses), prioritize catalogued tests using gs_test_plan, and verify independent test outcomes using gs_verify. A static report is not a passing runtime test. Retain the baseline until you explicitly choose to checkpoint. Use gs_migration_plan, gs_migration_preview and gs_migration_verify to discover, extract and compare supported exact value computations against their original pinned declarations."
   });
   register("gs_status","Get current and baseline snapshot IDs, analysis coverage, session scan count and component reuse statistics.",{},session.status);
   register("gs_find","Find source declarations by name, file, category or one-based line and UTF-16 column in a pinned snapshot. Optionally include source and dependency context for the first matches in one call.",{
@@ -34,12 +34,12 @@ export function createAgentMcpServer({manifest,analysisEngine=engine,research}) 
     maxChars:z.number().int().min(1).max(16000).optional()},session.source);
   register("gs_trace","Trace candidate value/control dependencies from a value port, forward or backward.",{
     snapshot,port:id,direction:z.enum(["forward","backward"]).optional(),depth,limit:pagination.limit},session.trace);
-  register("gs_migration_plan","Classify top-level TypeScript declarations in a pinned snapshot for exact scalar migration. Returns a paged inventory; unsupported code remains in the host.",{
+  register("gs_migration_plan","Classify top-level TypeScript declarations in a pinned snapshot for exact scalar, immutable record projection and dense integer collection migration. Returns a paged inventory; unsupported code remains in the host.",{
     snapshot,file:z.string().optional(),...pagination},session.migrationPlan);
   register("gs_migration_preview","Produce canonical GS source for the exact pinned declaration without editing the project.",{
     snapshot,id},session.migrationPreview);
-  register("gs_migration_verify","Compare the original TypeScript lexical closure, GS interpreter and emitted JavaScript on independent cases, and attempt independent symbolic equivalence verification. Bigint arguments are decimal strings, text arguments are JSON strings, booleans are JSON booleans. Does not deploy.",{
-    snapshot,id,cases:z.array(z.array(z.union([z.string(),z.boolean()]))).min(1).max(1000),
+  register("gs_migration_verify","Compare the original TypeScript lexical closure, GS interpreter and emitted JavaScript on independent cases, and attempt independent symbolic equivalence verification. Bigint arguments are decimal strings, text arguments are JSON strings, booleans are JSON booleans; structured arguments use inputParameters' plain-data field paths; integer collections are arrays of exact decimal strings. Does not deploy.",{
+    snapshot,id,cases:z.array(z.array(z.json())).min(1).max(1000),
     includeObservations:z.boolean().optional()},async({includeObservations=false,...args})=>{
       const report=await session.migrationPreview(args);
       if(includeObservations||!report.evidence.observations)return report;
