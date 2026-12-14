@@ -18,6 +18,7 @@ import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
 import {acceptedTransitionAlternatives} from "./evolution-parametric.mjs";
 import {algorithmSchema,acceptedAlgorithmAlternatives,verifyAlgorithmRecipe} from "./evolution-algorithm.mjs";
+import {portablePatternRoot} from "./evolution-composition.mjs";
 import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
 import {arithmeticTimingBody,arithmeticTimingContext,prepareArithmeticTiming,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
 import {machineTimingBody,machineTimingContextFor,benchmarkMachine,applyMachineTimingFeedback,createMachineEconomyIndex} from "./native-machine-feedback.mjs";
@@ -135,7 +136,7 @@ function ordered(records){
 }
 function summary({id,kind,body}){
   if(kind==="program")return {id,kind,semanticHash:body.program.semanticHash};
-  if(kind==="learned")return {id,kind,identity:body.identity,signature:body.signature,root:body.root,parameters:body.parameters,
+  if(kind==="learned")return {id,kind,identity:body.identity,signature:body.signature,root:body.root,parameters:body.parameters,patternRoot:portablePatternRoot(body),
     ...(body.schema===algorithmSchema?{algorithm:true,nodes:body.template.nodes.length}:{})};
   if(kind==="evidence")return {id,kind,experiment:body.experiment,evaluator:body.evaluator,
     verdict:body.report.verdict,nativeMetrics:nativeMetricValues(body)};

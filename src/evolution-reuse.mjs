@@ -13,6 +13,7 @@ import {transitionFamilies,relativeGoalTransitions,transitionSignature,transitio
 import {shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {compileParametricTransitions,instantiateParametricTransition,verifyParametricTransition,learnedTransitionBody} from "./evolution-parametric.mjs";
 import {algorithmSchema,algorithmGoalTransitions,validAlgorithmRecipe,instantiateAlgorithmRecipe} from "./evolution-algorithm.mjs";
+import {composePortableRecipes,portablePatternRoot} from "./evolution-composition.mjs";
 
 const taskKey=goals=>evolutionTaskKey("repair-goal-conjunction",goals);
 function interfaceKey(program,fn){
@@ -82,14 +83,16 @@ function composeFragments(fragments){
   for(const f of fragments){
     const name=f.operation.target.function;
     const steps=f.chain??[{role:f.role,origin:f.origin}];
-    if(f.chain)chains.push({function:name,transformation:f.role,length:steps.length,method:f.method});
+    if(f.chain)chains.push({function:name,transformation:f.role,length:steps.length,method:f.method,
+      ...(f.composition?{composition:f.composition}:{})});
     if(f.parametric)parametric.push({function:name,...f.parametric});
     if(f.algorithm)algorithms.push({function:name,...f.algorithm});
     for(const [step,entry] of steps.entries()){
       const {experiment,evidence,proofEvaluator,current,sourceTask,learned}=entry.origin;
       if(learned){
         if(!learnedSources.has(learned))learnedSources.set(learned,{record:learned,roles:[]});
-        learnedSources.get(learned).roles.push({function:name,transformation:entry.role});
+        learnedSources.get(learned).roles.push({function:name,transformation:entry.role,
+          ...(f.chain?{step,relation:entry.relation,...(entry.vertex?{vertex:entry.vertex,replacement:entry.replacement}:{})}:{})});
         continue;
       }
       if(!sources.has(experiment))sources.set(experiment,{experiment,evidence,proofEvaluator,current,sourceTask,roles:[]});
@@ -110,13 +113,19 @@ function composeFragments(fragments){
 export function createEvolutionRepairLookup({experiments,summary,read,readProgram,evidenceFor,evaluatorIdentity,
   learned=[],learnedActive=()=>true,cacheBytes=4*1024*1024,cacheEntries=256}){
   const byGoal=new Map(),byFamily=new Map(),byRole=new Map(),byTransition=new Map(),recipes=new Map();
-  const byLearned=new Map();let learnedPosition=0;
+  const byLearned=new Map(),byPortableRoot=new Map();let learnedPosition=0;
   let position=0,familyPosition=0,transitionPosition=0,residentBytes=0;
   function synchronizeLearned(){
     while(learnedPosition<learned.length){
       const id=learned[learnedPosition++],s=summary(id),key=s.signature+":"+s.root;
       if(!byLearned.has(key))byLearned.set(key,[]);
       byLearned.get(key).push(id);
+      const root=s.patternRoot??(s.algorithm?portablePatternRoot(read(id).body):s.root);
+      if(root){
+        const shape=s.signature+":"+root;
+        if(!byPortableRoot.has(shape))byPortableRoot.set(shape,[]);
+        byPortableRoot.get(shape).push(id);
+      }
     }
   }
   function synchronize(){
@@ -290,6 +299,35 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
     };
     const transitionMatches=new Map(),transitionRules=new Map(),affineRules=new Map(),chainRecipes=new Map(),affineTargets=new Map();
     let derivedRecipes=0;
+    const portableCompositions=new Map();
+    function* portableRecipes(root,fn,signature){
+      const key=signature+":"+nativeExpressionObjectHash(root);
+      if(!portableCompositions.has(key)){
+        synchronizeLearned();
+        const available=root=>{
+          const result=[];
+          for(const id of byPortableRoot.get(signature+":"+root)??[]){
+            if(!step())break;
+            if(!learnedActive(id))continue;
+            const recipe=localRecipe(id);
+            if(recipe)result.push({id,recipe});
+          }
+          return result;
+        };
+        function* derive(){
+          for(const recipe of composePortableRecipes(root,fn,available,{step,maxIterations})){
+            derivedRecipes++;yield recipe;
+          }
+        }
+        portableCompositions.set(key,lazyAlternatives(derive(),limit));
+      }
+      const alternatives=portableCompositions.get(key);
+      for(let i=0;i<limit;i++){
+        const recipe=alternatives.at(i);if(!recipe)return;
+        // A suspended candidate may have been reviewed between requests.
+        if(recipe.chain.every(s=>learnedActive(s.origin.learned)))yield recipe;
+      }
+    }
     function* learnedTransitions(root,signature){
       if(chainWork>=maxTopologySteps)return;
       synchronizeTransitions();
@@ -420,6 +458,29 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
             if(seen.has(key))continue;
             seen.add(key);direct=true;
             yield {...candidate,origin:{learned:id}};
+          }
+        }
+      }
+      // Compose portable mathematical and algorithmic rules within the
+      // same goal, without loading source experiments. The exact direct
+      // match remains the cheapest first candidate.
+      if(learned.length&&maxIterations>=2&&chainWork<maxTopologySteps){
+        const roots=new Map();
+        for(const relation of algorithmGoals.get(target.name)??[]){
+          const [root]=shareEncodedNativeExpressionGraph(relation.pattern);
+          roots.set(nativeExpressionObjectHash(root),root);
+        }
+        for(const relation of parametricGoals.get(target.name)??[]){
+          const [root]=shareEncodedNativeExpressionGraph(relation.graph);
+          roots.set(nativeExpressionObjectHash(root),root);
+        }
+        for(const root of roots.values()){
+          for(const recipe of portableRecipes(root,fn,signature)){
+            const candidate=instantiateChainedRecipe(recipe,program,fn);
+            if(!candidate)continue;
+            const key=hashObject(candidate.operation);
+            if(seen.has(key))continue;
+            seen.add(key);yield candidate;
           }
         }
       }

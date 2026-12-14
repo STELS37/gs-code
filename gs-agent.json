@@ -57,7 +57,7 @@
         },
         {
           "tool": "gs_native_repair",
-          "purpose": "State typed mathematical goals; automatically reuse, generalize, compose and chain available research transformations before new synthesis"
+          "purpose": "State typed mathematical goals; reuse and compose portable identities directly inside shared goal graphs, independently verify the receiving program, then search new solutions when needed"
         },
         {
           "tool": "gs_native_accept",
@@ -851,5 +851,5 @@
       ]
     ]
   },
-  "identity": "99ee94da923cd09083a9fce00a341d1db601bb111520b227e3b487511efdfc9b"
+  "identity": "d6f4735f7f58df138949ba21f345255360113ad8235cb5177f9f9c82b63c9405"
 }
