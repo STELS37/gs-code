@@ -1,0 +1,133 @@
+"""Exercise actual native widgets over the real renderer IPC bridge."""
+import importlib.util
+import json
+import pathlib
+import sys
+import tkinter as tk
+
+path = pathlib.Path(__file__).resolve().parents[2] / "src" / "native-app-desktop.py"
+spec = importlib.util.spec_from_file_location("native_desktop", path)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+def send(message):
+    print(json.dumps(message), flush=True)
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+source = module.read_messages(sys.stdin.fileno())
+root = tk.Tk()
+view = module.DesktopView(root, next(source), send)
+
+def settle():
+    for _ in range(8):
+        root.update_idletasks()
+        root.update()
+
+def receive():
+    reply = next(source)
+    view.receive(reply)
+    settle()
+    return reply
+
+try:
+    settle()
+    check(root.title()=="Ledger | GS Code", "window title")
+    check(view.nodes["total"]["variable"].get()=="200000", "initial value")
+    total = view.nodes["total"]["value_widget"]
+    cash = view.nodes["cash"]["value_widget"]
+    grid = view.nodes["summary"]["children"]
+    check(grid.last[0]==3, "three-column wide layout")
+    root.geometry("390x760")
+    settle()
+    check(grid.last[0]==1, "single-column narrow layout")
+    check(view.toolbar_compact, "compact toolbar")
+    check(view.nodes["total"]["root"].winfo_width() <= root.winfo_width(), "narrow layout overflow")
+    root.geometry("960x760")
+    settle()
+    check(grid.last[0]==3, "restored desktop layout")
+    check(not view.toolbar_compact, "wide toolbar")
+    check(view.nodes["cash"]["value_widget"] is cash, "stable widget after resizing")
+    view.toggle_theme()
+    settle()
+    check(view.mode=="dark", "dark mode")
+    check(total.cget("foreground")==module.PALETTES["dark"]["ink"], "dark theme contrast")
+    view.toggle_theme()
+    check(view.mode=="light", "light mode")
+    moves = view.nodes["move"]
+    moves["controls"]["amount"].set("3000")
+    moves["preview"].invoke()
+    check(view.pending is not None, "pending action")
+    check(moves["apply"].instate(["disabled"]), "busy state disables apply")
+    reply = receive()
+    check(reply["status"]=="preview" and view.revision==0, "nonmutating preview")
+    check(view.nodes["cash"]["variable"].get()=="120000", "unchanged preview value")
+    check("117000" in view.status_var.get(), "preview is visible without state change")
+    check("receipt" not in reply and "result" not in reply, "compact operation response")
+    view.details_button.invoke()
+    receipt = receive()
+    check(receipt["status"]=="details" and receipt["receipt"]["status"]=="ok", "lazy execution details")
+    check(view.revision==0, "details preserve revision")
+    for child in root.winfo_children():
+        if isinstance(child, tk.Toplevel):
+            child.destroy()
+    moves["apply"].invoke()
+    reply = receive()
+    check(reply["status"]=="applied" and view.revision==1, "commit")
+    check(view.nodes["cash"]["variable"].get()=="117000", "committed amount")
+    check(view.nodes["total"]["value_widget"] is total, "stable unchanged value widget")
+    check(view.nodes["cash"]["value_widget"] is cash, "stable changed value widget")
+    check(not any(s["id"]=="total" for s in reply["updates"]), "no redundant slot update")
+    moves["controls"]["amount"].set("999999")
+    moves["apply"].invoke()
+    reply = receive()
+    check(reply["status"]=="rejected" and view.revision==1, "rejected transaction")
+    check(view.nodes["cash"]["variable"].get()=="117000", "rejection preserves data")
+    freeze = view.nodes["freeze"]
+    freeze["controls"]["value"].set(True)
+    freeze["apply"].invoke()
+    reply = receive()
+    check(reply["status"]=="applied" and view.revision==2, "freeze")
+    check(not view.nodes["move"]["root"].winfo_ismapped(), "hidden operation")
+    check(view.nodes["notice"]["visible"], "visible notification")
+    freeze["controls"]["value"].set(False)
+    freeze["apply"].invoke()
+    reply = receive()
+    check(reply["status"]=="applied" and view.revision==3, "unfreeze")
+    check(view.nodes["move"]["root"].winfo_ismapped(), "restored operation")
+    check(not view.nodes["notice"]["root"].winfo_ismapped(), "hidden notification")
+    view.refresh_button.invoke()
+    reply = receive()
+    check(reply["status"]=="refreshed" and not reply["updates"], "unchanged refresh")
+    # Exercise the production event pump with a raw pipe reader still blocked
+    # when the window closes. No synchronous test driver reads this response.
+    tk_version = root.tk.call("info", "patchlevel")
+    loop_failures = []
+    def finish_loop():
+        if view.pending is not None:
+            root.after(10, finish_loop)
+            return
+        if view.status_var.get() != "Application refreshed.":
+            loop_failures.append("production pump did not apply refresh")
+        root.destroy()
+    def start_loop():
+        view.status_var.set("Awaiting pump")
+        view.refresh_button.invoke()
+        root.after(10, finish_loop)
+    def timeout_loop():
+        loop_failures.append("production event pump timeout")
+        root.destroy()
+    root.after(0, start_loop)
+    root.after(5000, timeout_loop)
+    module.run_message_loop(view, source)
+    check(not loop_failures, str(loop_failures))
+    print(json.dumps({"status":"passed","tk":tk_version,
+                      "scenarios":["native window","desktop grid","mobile-size grid","restored geometry","theme switch","nonmutating preview","lazy execution details","durable apply","stable widgets","sparse slots","rejection","reactive visibility","refresh","production event pump and close"],
+                      "scenariosPassed":14}),file=sys.stderr)
+finally:
+    try:
+        root.destroy()
+    except tk.TclError:
+        pass

@@ -407,8 +407,10 @@
       "initialState": "examples/native-ledger-app.initial.json",
       "targets": [
         "browser",
-        "terminal"
+        "terminal",
+        "desktop-tk"
       ],
+      "rendererProtocol": "gs-code/native-renderer-v1",
       "inspect": [
         "node",
         "src/cli.mjs",
@@ -438,9 +440,16 @@
         "examples/native-ledger-app.gs",
         "ledger.sqlite"
       ],
+      "desktop": [
+        "node",
+        "src/cli.mjs",
+        "native-app-desktop",
+        "examples/native-ledger-app.gs",
+        "ledger.sqlite"
+      ],
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
-    "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR, browser and terminal presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Native desktop/mobile rendering and broader hardware coverage remain development goals.",
+    "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
     "license": "PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
     "documentation": [
       "AGENTS.md",
@@ -502,5 +511,5 @@
       ]
     ]
   },
-  "identity": "70c8d3848436c22c50b44002e64a0afa9c35d6a2c18f001cbe539f64b47e80f7"
+  "identity": "b0b179bdc20dd959469abf6cf367667cbac5a9ef9604f3ece6731522d40b8720"
 }

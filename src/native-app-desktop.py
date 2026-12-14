@@ -1,0 +1,459 @@
+"""Native Tk presentation target. No application logic or HTTP server."""
+import json
+import os
+import queue
+import sys
+import threading
+import tkinter as tk
+from tkinter import ttk
+from tkinter import font as tkfont
+
+
+SCHEMA = "gs-code/native-renderer-v1"
+PALETTES = {
+    "light": dict(background="#f1f5f6", surface="#ffffff", ink="#183033",
+                  muted="#54686c", line="#d5e1e3", input="#f7f9fa"),
+    "dark": dict(background="#101a1e", surface="#1c2b30", ink="#edf5f6",
+                 muted="#adc1c5", line="#35494f", input="#142127"),
+}
+
+
+def blend(a, b, amount):
+    return "#" + "".join(f"{round(int(a[i:i+2],16)*(1-amount)+int(b[i:i+2],16)*amount):02x}"
+                         for i in (1, 3, 5))
+
+
+def text_value(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+class Layout:
+    """Resize/reflow the existing widget instances, never rebuild them."""
+    def __init__(self, frame, columns=1, minimum=220, gap=12):
+        self.frame = frame
+        self.columns = columns
+        self.minimum = minimum
+        self.gap = gap
+        self.items = []
+        self.last = None
+        self.used_columns = 0
+        frame.bind("<Configure>", self.reflow, add="+")
+
+    def add(self, item):
+        self.items.append(item)
+
+    def reflow(self, event=None):
+        width = self.frame.winfo_width()
+        cols = max(1, min(self.columns, len(self.items) or 1,
+                          (width+self.gap)//(self.minimum+self.gap)))
+        shown = tuple(item["id"] for item in self.items if item["visible"])
+        signature = (cols, shown)
+        if signature == self.last:
+            return
+        self.last = signature
+        for col in range(max(cols, self.used_columns)):
+            self.frame.grid_columnconfigure(col, weight=int(col < cols), uniform="gs" if col < cols else "")
+        self.used_columns = cols
+        i = 0
+        for item in self.items:
+            widget = item["root"]
+            if not item["visible"]:
+                widget.grid_remove()
+                continue
+            row, col = divmod(i, cols)
+            widget.grid(row=row, column=col, sticky="nsew",
+                        padx=(0 if col == 0 else self.gap//2, 0 if col == cols-1 else self.gap//2),
+                        pady=(0 if row == 0 else self.gap, 0))
+            i += 1
+
+
+class DesktopView:
+    def __init__(self, root, init, send):
+        if init.get("type") != "init" or init.get("schema") != SCHEMA:
+            raise ValueError("Unsupported renderer initialization")
+        self.root = root
+        self.send = send
+        self.presentation = init["presentation"]
+        self.operations = {o["name"]: o for o in init["operations"]}
+        self.slots = {(s["id"], s["slot"]): s["value"] for s in init["slots"]}
+        self.revision = init["revision"]
+        self.contract_hash = init["contractHash"]
+        self.request_id = 0
+        self.pending = None
+        self.pending_kind = None
+        self.detail_available = False
+        self.refresh_required = False
+        self.details = None
+        self.nodes = {}
+        self.buttons = []
+        self.paint = []
+        self.mode = "light"
+        self.accent = self.presentation["accent"]
+        self.style = ttk.Style(root)
+        self.style.theme_use("clam")
+        self.fonts = {
+            "title": tkfont.Font(root, family=tkfont.nametofont("TkDefaultFont").actual("family"), size=28, weight="bold"),
+            "heading": tkfont.Font(root, family=tkfont.nametofont("TkDefaultFont").actual("family"), size=16, weight="bold"),
+            "action": tkfont.Font(root, family=tkfont.nametofont("TkDefaultFont").actual("family"), size=12, weight="bold"),
+            "value": tkfont.Font(root, family=tkfont.nametofont("TkDefaultFont").actual("family"), size=22, weight="bold"),
+            "normal": tkfont.nametofont("TkDefaultFont"),
+        }
+        root.title(self.presentation["title"] + " | GS Code")
+        root.geometry("960x760")
+        root.minsize(360, 320)
+        self.canvas = tk.Canvas(root, highlightthickness=0, borderwidth=0)
+        self.scroll = ttk.Scrollbar(root, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.scroll.set)
+        self.scroll.pack(side="right", fill="y")
+        self.canvas.pack(side="left", fill="both", expand=True)
+        self.shell = self.frame(self.canvas, "background", padx=24, pady=22)
+        self.window = self.canvas.create_window(0, 0, window=self.shell, anchor="nw")
+        self.canvas.bind("<Configure>", self.resize)
+        self.shell.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        root.bind("<MouseWheel>", self.wheel, add="+")
+        root.bind("<Button-4>", self.wheel, add="+")
+        root.bind("<Button-5>", self.wheel, add="+")
+        self.label(self.shell, "GS CODE  /  NATIVE APPLICATION", "muted", "background").pack(anchor="w")
+        self.label(self.shell, self.presentation["title"], "ink", "background", "title", wrap=True).pack(fill="x", pady=(4, 4))
+        if self.presentation["description"]:
+            self.label(self.shell, self.presentation["description"], "muted", "background", wrap=True).pack(fill="x")
+        toolbar = self.frame(self.shell, "background")
+        toolbar.pack(fill="x", pady=(10, 16))
+        self.revision_var = tk.StringVar(root)
+        self.revision_label = self.label(toolbar, "", "muted", "background", variable=self.revision_var)
+        self.theme_button = ttk.Button(toolbar, text="Dark theme", command=self.toggle_theme)
+        self.refresh_button = ttk.Button(toolbar, text="Refresh", command=self.refresh)
+        toolbar.grid_columnconfigure(0, weight=1)
+        self.toolbar_compact = None
+        def toolbar_layout(event):
+            compact = event.width < 480
+            if compact == self.toolbar_compact:
+                return
+            self.toolbar_compact = compact
+            self.revision_label.grid(row=0, column=0, columnspan=3 if compact else 1,
+                                     sticky="w", pady=(0, 6) if compact else 0)
+            row = 1 if compact else 0
+            self.refresh_button.grid(row=row, column=1, sticky="e", padx=(0, 8))
+            self.theme_button.grid(row=row, column=2, sticky="e")
+        toolbar.bind("<Configure>", toolbar_layout, add="+")
+        # Seed geometry before the first configure event.
+        self.revision_label.grid(row=0, column=0, sticky="w")
+        self.refresh_button.grid(row=0, column=1, padx=(0, 8))
+        self.theme_button.grid(row=0, column=2)
+        content = self.frame(self.shell, "background")
+        content.pack(fill="x")
+        self.top_layout = Layout(content, gap=18)
+        for node in self.presentation["children"]:
+            self.build(node, self.top_layout)
+        self.top_layout.reflow()
+        outcome = self.frame(self.shell, "surface", padx=16, pady=14)
+        outcome.pack(fill="x", pady=(18, 0))
+        self.label(outcome, "Activity", "ink", "surface", "heading").pack(anchor="w")
+        self.status_var = tk.StringVar(root, "Application loaded")
+        self.label(outcome, "", "ink", "surface", variable=self.status_var, wrap=True).pack(fill="x", pady=(7, 6))
+        self.details_button = ttk.Button(outcome, text="Execution details", command=self.show_details, state="disabled")
+        self.details_button.pack(anchor="w")
+        self.apply_theme("light")
+        self.update_revision()
+        root.protocol("WM_DELETE_WINDOW", root.destroy)
+
+    def frame(self, parent, role, **kwargs):
+        widget = tk.Frame(parent, borderwidth=0, **kwargs)
+        self.paint.append((widget, role, None))
+        return widget
+
+    def label(self, parent, text, foreground, background, font="normal", variable=None, wrap=False):
+        widget = tk.Label(parent, text=text, textvariable=variable, font=self.fonts[font],
+                          anchor="w", justify="left", borderwidth=0)
+        self.paint.append((widget, background, foreground))
+        if wrap:
+            widget.bind("<Configure>", lambda e: self.wrap(widget, e.width), add="+")
+            widget.configure(wraplength=160)
+        return widget
+
+    @staticmethod
+    def wrap(widget, width):
+        if width > 1 and abs(int(widget.cget("wraplength")) - width) > 2:
+            widget.configure(wraplength=max(1, width-2))
+
+    def build(self, spec, layout):
+        kind, ident = spec["kind"], spec["id"]
+        is_layout = kind in ("section", "grid")
+        tone = spec["tone"]
+        role = "background" if is_layout or tone == "subtle" else "hero" if tone == "hero" else "surface"
+        root = self.frame(layout.frame, role, **({} if is_layout else {"padx": 16, "pady": 14}))
+        item = dict(id=ident, label=spec["label"], root=root, layout=layout,
+                    visible=self.slots.get((ident, "visible"), True))
+        self.nodes[ident] = item
+        layout.add(item)
+        if is_layout:
+            self.label(root, spec["label"], "ink", role, "heading", wrap=True).pack(fill="x", pady=(0, 8))
+            content = self.frame(root, role)
+            content.pack(fill="x")
+            child_layout = Layout(content, spec.get("columns", 1))
+            item["children"] = child_layout
+            for child in spec["children"]:
+                self.build(child, child_layout)
+            child_layout.reflow()
+        elif kind == "value":
+            self.label(root, spec["label"], "muted", role, wrap=True).pack(fill="x")
+            variable = tk.StringVar(self.root, text_value(self.slots[(ident, "value")]))
+            item["variable"] = variable
+            item["value_widget"] = self.label(root, "", "ink", role, "value", variable=variable, wrap=True)
+            item["value_widget"].pack(fill="x", pady=(6, 0))
+        elif kind == "text":
+            self.label(root, spec["label"], "ink", role, wrap=True).pack(fill="x")
+        elif kind == "action":
+            operation = self.operations[spec["operation"]]
+            self.label(root, spec["label"], "ink", role, "action", wrap=True).pack(fill="x")
+            proof = "Compile-time guarantees proven" if operation["proven"] else "Runtime guarantees checked"
+            self.label(root, proof, "muted", role, wrap=True).pack(fill="x", pady=(3, 10))
+            controls = {}
+            for parameter in operation["parameters"]:
+                name, ptype = parameter["name"], parameter["type"]
+                if ptype == "bool":
+                    variable = tk.BooleanVar(self.root, False)
+                    control = ttk.Checkbutton(root, text=name, variable=variable, style="GS."+role+".TCheckbutton")
+                    control.pack(anchor="w", pady=(4, 8))
+                else:
+                    variable = tk.StringVar(self.root, "0" if ptype == "int" else "")
+                    self.label(root, name+" ("+ptype+")", "muted", role, wrap=True).pack(fill="x", pady=(2, 3))
+                    control = ttk.Entry(root, textvariable=variable, width=1)
+                    control.pack(fill="x", pady=(0, 8), ipady=4)
+                    control.bind("<Return>", lambda e, i=ident: self.invoke(i, "apply"))
+                controls[name] = variable
+            item["controls"] = controls
+            row = self.frame(root, role)
+            row.pack(fill="x", pady=(8, 0))
+            row.grid_columnconfigure((0, 1), weight=1, uniform="gs-actions")
+            for col, mode in enumerate(("preview", "apply")):
+                button = ttk.Button(row, text=mode.title(), style="GS.Primary.TButton" if mode == "apply" else "TButton",
+                                    command=lambda m=mode, i=ident: self.invoke(i, m))
+                button.grid(row=0, column=col, sticky="ew", padx=(0, 4) if col == 0 else (4, 0), ipady=3)
+                self.buttons.append(button)
+                item[mode] = button
+        else:
+            raise ValueError("Unknown presentation node "+kind)
+
+    def apply_theme(self, mode):
+        self.mode = mode
+        p = dict(PALETTES[mode])
+        p["hero"] = blend(p["surface"], self.accent, .14 if mode == "light" else .22)
+        for widget, bg, fg in self.paint:
+            options = {"background": p[bg]}
+            if fg:
+                options["foreground"] = p[fg]
+            widget.configure(**options)
+        self.root.configure(background=p["background"])
+        self.canvas.configure(background=p["background"])
+        self.style.configure("TButton", padding=(10, 7), background=p["surface"], foreground=p["ink"], bordercolor=p["line"])
+        self.style.map("TButton", background=[("active", p["hero"])], foreground=[("disabled", p["muted"])])
+        self.style.configure("GS.Primary.TButton", padding=(10, 7), background=p["ink"], foreground=p["surface"], bordercolor=p["ink"])
+        self.style.map("GS.Primary.TButton", background=[("active", blend(p["ink"], self.accent, .25)), ("disabled", p["line"])],
+                       foreground=[("disabled", p["muted"]), ("!disabled", p["surface"])])
+        self.style.configure("TEntry", fieldbackground=p["input"], foreground=p["ink"], insertcolor=p["ink"], bordercolor=p["line"])
+        for role in ("background", "surface", "hero"):
+            self.style.configure("GS."+role+".TCheckbutton", background=p[role], foreground=p["ink"])
+            self.style.map("GS."+role+".TCheckbutton", background=[("active", p[role])])
+        self.theme_button.configure(text="Light theme" if mode == "dark" else "Dark theme")
+
+    def toggle_theme(self):
+        self.apply_theme("dark" if self.mode == "light" else "light")
+
+    def resize(self, event):
+        self.canvas.itemconfigure(self.window, width=event.width)
+
+    def wheel(self, event):
+        if getattr(event, "num", None) in (4, 5):
+            direction = -1 if event.num == 4 else 1
+        elif getattr(event, "delta", 0):
+            direction = -1 if event.delta > 0 else 1
+        else:
+            return
+        self.canvas.yview_scroll(direction*3, "units")
+
+    def update_revision(self):
+        self.revision_var.set("Revision "+str(self.revision)+"  /  "+self.contract_hash[:10])
+
+    def set_busy(self):
+        state = "disabled" if self.pending is not None or self.refresh_required else "normal"
+        for button in self.buttons:
+            button.configure(state=state)
+        self.refresh_button.configure(state="disabled" if self.pending is not None else "normal")
+        self.details_button.configure(state="normal" if self.pending is None and self.detail_available else "disabled")
+
+    def request(self, payload):
+        if self.pending is not None:
+            return
+        self.request_id += 1
+        self.pending = self.request_id
+        self.pending_kind = payload["type"]
+        self.set_busy()
+        self.send(dict(payload, id=self.request_id))
+
+    def refresh(self):
+        self.request({"type": "refresh"})
+
+    def invoke(self, ident, mode):
+        if self.refresh_required or self.pending is not None:
+            return
+        item = self.nodes[ident]
+        self.request({"type": "invoke", "revision": self.revision, "mode": mode,
+                      "action": ident, "arguments": {k: v.get() for k, v in item["controls"].items()}})
+
+    def receive(self, message):
+        if message.get("type") != "response" or message.get("id") != self.pending or self.pending is None:
+            raise ValueError("Unexpected renderer response")
+        revision = message["revision"]
+        if not isinstance(revision, int) or revision < self.revision:
+            raise ValueError("Invalid renderer revision")
+        # Validate all slots before touching widget state. Keep a single
+        # reflow per changed parent, even if several siblings are affected.
+        updates = message["updates"]
+        seen = set()
+        for update in updates:
+            key = (update["id"], update["slot"])
+            value = update["value"]
+            if key not in self.slots or key in seen or type(value) is not type(self.slots[key]):
+                raise ValueError("Invalid renderer slot update")
+            seen.add(key)
+        dirty = set()
+        for update in updates:
+            ident, slot, value = update["id"], update["slot"], update["value"]
+            key = (ident, slot)
+            if self.slots[key] == value:
+                continue
+            self.slots[key] = value
+            item = self.nodes[ident]
+            if slot == "visible":
+                item["visible"] = value
+                dirty.add(item["layout"])
+            elif slot == "value":
+                item["variable"].set(text_value(value))
+        for layout in dirty:
+            layout.reflow()
+        self.revision = revision
+        self.update_revision()
+        kind = self.pending_kind
+        self.pending = None
+        self.pending_kind = None
+        self.refresh_required = message["refreshRequired"]
+        self.detail_available = message["detailAvailable"]
+        self.set_busy()
+        if kind == "details" and message["status"] == "details":
+            self.details = message["receipt"]
+            self.show_receipt()
+            return
+        status = {"preview": "Preview only; saved state unchanged.",
+                  "applied": "Applied successfully.",
+                  "rejected": "Operation rejected; saved state unchanged.",
+                  "refreshed": "Application refreshed.",
+                  "conflict": "State changed. Refresh before retrying."}
+        caption = status.get(message["status"], message.get("message", "Request failed"))
+        if message["status"] == "preview":
+            values = [self.nodes[u["id"]]["label"] + ": " + text_value(u["value"])
+                      for u in message.get("preview", []) if u["slot"] == "value"]
+            if values:
+                caption += "\n" + " · ".join(values[:6])
+                if len(values) > 6:
+                    caption += " · +" + str(len(values)-6)
+        self.status_var.set(caption)
+
+    def show_details(self):
+        self.request({"type": "details"})
+
+    def show_receipt(self):
+        window = tk.Toplevel(self.root)
+        window.title("Execution details")
+        window.geometry("620x450")
+        text = tk.Text(window, wrap="word", padx=12, pady=12)
+        scroll = ttk.Scrollbar(window, command=text.yview)
+        text.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        text.pack(fill="both", expand=True)
+        text.insert("1.0", json.dumps(self.details, ensure_ascii=False, indent=2))
+        text.configure(state="disabled")
+
+
+def read_messages(fd):
+    # Raw pipe reads avoid a buffered-IO lock held by a daemon reader when
+    # the native window closes. The same byte framing works on Windows.
+    buffer = bytearray()
+    scanned = 0
+    while True:
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            if buffer:
+                raise ValueError("Truncated renderer message")
+            return
+        buffer.extend(chunk)
+        start = 0
+        while True:
+            end = buffer.find(bytes((10,)), max(start, scanned))
+            if end == -1:
+                if start:
+                    del buffer[:start]
+                scanned = len(buffer)
+                break
+            yield json.loads(bytes(buffer[start:end]))
+            start = end+1
+            scanned = start
+
+
+def run_message_loop(view, source):
+    root = view.root
+    messages = queue.SimpleQueue()
+    failures = []
+
+    def reader():
+        try:
+            for message in source:
+                messages.put(message)
+        except Exception as error:
+            messages.put(error)
+        finally:
+            messages.put(None)
+
+    def pump():
+        try:
+            for _ in range(32):
+                try:
+                    message = messages.get_nowait()
+                except queue.Empty:
+                    break
+                if message is None:
+                    root.destroy()
+                    return
+                if isinstance(message, Exception):
+                    raise message
+                view.receive(message)
+        except Exception as error:
+            failures.append(error)
+            root.destroy()
+            return
+        root.after(35, pump)
+
+    # A reader thread never calls Tk. The window's event thread owns widgets.
+    threading.Thread(target=reader, daemon=True).start()
+    root.after(35, pump)
+    root.mainloop()
+    if failures:
+        raise RuntimeError("Desktop protocol failed") from failures[0]
+
+
+def main():
+    source = read_messages(sys.stdin.fileno())
+    first = next(source, None)
+    if first is None:
+        raise RuntimeError("Missing application initialization")
+    root = tk.Tk()
+    def send(message):
+        print(json.dumps(message, ensure_ascii=True), flush=True)
+    view = DesktopView(root, first, send)
+    run_message_loop(view, source)
+
+
+if __name__ == "__main__":
+    main()

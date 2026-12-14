@@ -85,13 +85,14 @@ const portability={
   languageModelFormat:"gs-code/native-language-model-v1",
   exchange:"Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
   application:{format:"gs-code/native-presentation-v1",example:"examples/native-ledger-app.gs",
-    initialState:"examples/native-ledger-app.initial.json",targets:["browser","terminal"],
+    initialState:"examples/native-ledger-app.initial.json",targets:["browser","terminal","desktop-tk"],rendererProtocol:"gs-code/native-renderer-v1",
     inspect:["node","src/cli.mjs","native-app-ir","examples/native-ledger-app.gs"],
     initialize:["node","src/cli.mjs","native-app-init","examples/native-ledger-app.gs","ledger.sqlite","examples/native-ledger-app.initial.json"],
     browser:["node","src/cli.mjs","native-app-serve","examples/native-ledger-app.gs","ledger.sqlite","8080"],
     terminal:["node","src/cli.mjs","native-app-terminal","examples/native-ledger-app.gs","ledger.sqlite"],
+    desktop:["node","src/cli.mjs","native-app-desktop","examples/native-ledger-app.gs","ledger.sqlite"],
     docs:"docs/ARCHITECTURE.md#portable-semantic-presentation"},
-  currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR, browser and terminal presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Native desktop/mobile rendering and broader hardware coverage remain development goals.",
+  currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
   documentation:["AGENTS.md","README.md","CONTRIBUTING.md","docs/ARCHITECTURE.md","docs/EVOLUTION.md"]
 };

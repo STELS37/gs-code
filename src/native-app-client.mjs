@@ -43,6 +43,9 @@ export function createNativeAppReplica(contract,initial){
     revision:()=>head.revision,
     value(binding){const dot=binding.indexOf("."),scope=binding.slice(0,dot),key=binding.slice(dot+1);return head[scope]?.get(key);},
     replace,
+    previewPatch(state,view={}){
+      return changes({state:values("state",state,false),view:values("view",view,false)});
+    },
     applyDelta(body){
       identity(body);
       if(body.status!=="applied"||body.baseRevision!==head.revision||body.baseStateHash!==head.stateHash||

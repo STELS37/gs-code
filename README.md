@@ -408,7 +408,7 @@ Native directory previews are saved as content-addressed semantic deltas, with a
 
 A single GS source can describe exact state transitions, derived values and a
 typed visual composition. The compiler validates all presentation bindings
-against the same state and operation model. Browser and terminal targets
+against the same state and operation model. Browser, terminal and native desktop targets
 consume the same presentation graph and transaction contract; a design-only
 change does not change the database identity.
 
@@ -430,6 +430,7 @@ node src/cli.mjs native-app-ir examples/native-ledger-app.gs
 node src/cli.mjs native-app-init examples/native-ledger-app.gs ledger.sqlite examples/native-ledger-app.initial.json
 node src/cli.mjs native-app-serve examples/native-ledger-app.gs ledger.sqlite 8080
 node src/cli.mjs native-app-terminal examples/native-ledger-app.gs ledger.sqlite
+node src/cli.mjs native-app-desktop examples/native-ledger-app.gs ledger.sqlite
 node --test test/native-presentation.test.mjs
 node integration/native-app/browser.mjs
 node scripts/benchmark-native-presentation.mjs 10000 1000
@@ -438,10 +439,12 @@ node scripts/benchmark-native-presentation.mjs 10000 1000
 The browser implements responsive composition, system light/dark themes,
 reduced-motion preferences and selective DOM updates. The terminal provides a
 second interactive target with the same operation semantics and conditional
-presentation. The portable client replica validates revision-bound deltas and
-updates only their affected presentation slots. Native desktop/mobile UI
-lowering and broader device-specific renderers are subsequent targets of the
-same graph. See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
+presentation. The native desktop target renders real Tk windows without a
+browser or HTTP; Python with Tk is the reference presentation dependency.
+Use GS_CODE_DESKTOP_PYTHON to select the interpreter if needed. The portable
+client replica validates revision-bound deltas and updates only affected
+presentation slots. Additional native desktop, mobile and device-specific
+renderers can consume the same versioned local renderer protocol. See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
 
 ## Design and development
 

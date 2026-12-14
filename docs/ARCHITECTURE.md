@@ -1161,11 +1161,12 @@ The browser adapter renders the graph as responsive DOM composition with
 system theme and reduced-motion support. Stable elements and unchanged text
 nodes are retained after commits. The terminal adapter consumes the same
 graph, handles the same typed actions through the same replica, and runs
-directly on the application runtime without HTTP. These are two implemented
+directly on the application runtime without HTTP. The native desktop target
+uses the same local application session, with a separate Tk presentation
+process connected by gs-code/native-renderer-v1. These are three implemented
 targets of one presentation model, not separate application frameworks.
-The graph and portable replica are intended to support additional desktop,
-mobile, embedded and other display/input targets; platform-specific native
-lowering and device execution require their own evidence.
+The versioned renderer protocol is the boundary for additional desktop,
+mobile, embedded and other display/input targets.
 
 Reproduce the integration and sparse-update comparisons:
 
@@ -1185,6 +1186,44 @@ comparison, not whole-application latency or a comparison against another
 UI framework. The browser integration separately checks desktop and mobile
 geometry, theme and reduced-motion preferences, visibility, stable DOM
 identity and real durable operation effects.
+
+### Native desktop and portable renderer protocol
+
+The native-app-desktop command opens a Tk window for the same compiled
+application and database. The host retains the transactional application,
+proofs and canonical replica. The renderer receives the presentation graph,
+typed operation signatures and initial bound slots, then revision-identified
+sparse changes rather than complete state snapshots. A preview exposes
+affected presentation slots without mutating the replica; the latest complete
+execution receipt is retrieved on demand. Local action lookup inherits
+visibility from ancestor groups. Repeated request IDs and revision conflicts
+do not replay transactions. The terminal shares the same local session.
+
+The reference desktop renderer uses Python/Tk without a web engine or local
+HTTP server, with real interactive controls, stable widget instances,
+responsive grids, light/dark palettes and explicit refresh. Its transport
+uses UTF-8 JSON lines over a child-process pipe, and the Tk event thread owns
+all widgets. The reference implementation has been exercised on Linux
+Tk 8.6.16; Windows and macOS remain platform qualification targets, not
+measured deployments. Other native toolkits can implement the same protocol
+without reimplementing the application model.
+
+Reproduce the native desktop and protocol evidence:
+
+~~~sh
+node --test test/native-desktop.test.mjs test/native-presentation.test.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+node scripts/benchmark-native-renderer.mjs 256
+~~~
+
+The DE3 experiment with 257 state fields and one bound value returned 174
+UTF-8 JSON bytes for the preview versus 9,649 bytes for that same response
+with its complete receipt attached (55.45 times fewer bytes). Both paths
+refer to the same actual preview; the committed revision remains unchanged.
+The comparison excludes the initialization, framing, optional later receipt
+request and runtime/rendering latency. Native integration separately checks
+14 scenarios including durable reopen parity, adaptive window geometry,
+widget identity, preview, rejection, visibility, and event-pump shutdown.
 
 ## Compatibility
 
