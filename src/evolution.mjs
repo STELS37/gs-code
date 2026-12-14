@@ -1,15 +1,19 @@
 // A portable evidence graph for collaborative research. Immutable facts share
 // content identities; native experiments are re-derived, not trusted receipts.
-import {canonical,hashObject,digest} from "./snapshot.mjs";
+import {canonical,hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict,ensureDirectory,publishFile} from "./native-journal.mjs";
 import {createEvolutionInventory} from "./evolution-inventory.mjs";
 import {nativeObjectPageSize} from "./native-journal-object-pages.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {nativeResources,quoteNativeWorkspace,reserveNativeWorkspace} from "./native-resources.mjs";
 import {compileNative,validateNativeProgram,nativeDependencies} from "./native-language.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph,isNativeProgramGraph,nativeFunctionObject} from "./native-program-codec.mjs";
-import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
-import {compileNativeModule,nativeArithmeticTuningTarget,nativeArithmeticTuningTargets} from "./native-codegen.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph,nativeFunctionObject} from "./native-program-codec.mjs";
+import {compileNativeTask,nativeTaskGoalViews} from "./native-proof.mjs";
+import {nativeArithmeticTuningTarget,nativeArithmeticTuningTargets} from "./native-codegen.mjs";
+import {assertProgram,evaluateEvolutionExperiment,evolutionEvidenceBody,evolutionMetric as metric} from "./evolution-evaluator.mjs";
+import {evaluatorIdentity,evaluatorScope} from "./evolution-evaluator-identity.mjs";
+import {verificationTimingSchema,verificationTimingBody,isVerificationTiming,verificationMeasurement,verificationTimer,verificationCostKey,
+  evidenceBytes,verificationPortfolio} from "./evolution-economy.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
 import {acceptedTransitionAlternatives} from "./evolution-parametric.mjs";
@@ -38,7 +42,6 @@ const programInput=z.union([text,z.looseObject({})]);
 export const contributionFields={proposal:contributionProposal,baseline:programInput.optional(),candidate:programInput.optional(),goals:z.array(json).optional()};
 export const trialSelectionFields={proposal:contributionProposal.optional(),signal:id.optional(),strategies:repairStrategies.optional()};
 export const trialFields={...trialSelectionFields,experiment:id.optional(),intent:id.optional(),baseline:programInput.optional(),goals:z.array(json).min(1).optional()};
-const metric=z.strictObject({name:text,unit:text,baseline:z.number().finite(),candidate:z.number().finite()});
 export const observationFields={proposal:id,experiment:id.optional(),contributor:text,
   outcome:z.enum(["positive","negative","inconclusive"]),context:text,reproduction:text.optional(),
   metrics:z.array(metric).default([]),notes:text.optional(),measurementScope:nativeMeasurementScope.optional()};
@@ -47,13 +50,6 @@ const observation=z.strictObject(observationFields).refine(b=>!b.measurementScop
 const program=z.strictObject({program:json});
 const experiment=z.strictObject({baseline:id,candidate:id,goals:z.array(json).optional()});
 const link=z.strictObject({proposal:id,experiment:id});
-const verdict=z.enum(["positive","negative","inconclusive"]);
-const evidence=z.strictObject({experiment:id,evaluator:id,report:z.strictObject({
-  verdict,behavior:z.strictObject({status:text,identical:z.number().int().nonnegative(),
-    functions:z.array(json),unexpectedChanges:z.number().int().nonnegative(),unresolved:z.number().int().nonnegative()}),
-  goals:z.strictObject({status:text,goals:z.array(json)}).optional(),
-  contracts:z.strictObject({status:text,functions:z.array(json)}),
-  certificates:z.array(json),metrics:z.array(metric),scope:text})});
 // Intent is an attributed engineering choice, not a proof result. Its subject
 // is the actual canonical program record, not a mutable filename or revision.
 const componentName=text, intentCategory=z.enum(["goal","decision"]);
@@ -72,7 +68,7 @@ const learnedRecipe=z.strictObject({schema:z.literal("gs-code/evolution-parametr
 const reviewable=z.enum(["intent","proposal","experiment","observation","evidence","learned"]);
 export const knowledgeReviewFields={target:id,state:z.enum(["active","questioned","discarded"]),reason:text,contributor:text.optional()};
 const review=z.strictObject({...knowledgeReviewFields,targetKind:reviewable,previous:id.optional()});
-const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:z.union([arithmeticTimingBody,machineTimingBody]),intent,review,learned:learnedRecipe};
+const schemas={proposal,program,experiment,link,evidence:evolutionEvidenceBody,observation,friction:frictionBody,timing:z.union([arithmeticTimingBody,machineTimingBody,verificationTimingBody]),intent,review,learned:learnedRecipe};
 export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kind!=="review";
 export const exchangeEvolutionKind=(kind,scope="research")=>scope==="knowledge"?kind==="learned":portableEvolutionKind(kind);
 export const knowledgePublicationFields={directory:text,records:z.array(id).optional()};
@@ -157,6 +153,7 @@ function references(record){
     case "experiment":return [[b.baseline,"program"],[b.candidate,"program"]];
     case "link":return [[b.proposal,"proposal"],[b.experiment,"experiment"]];
     case "evidence":return [[b.experiment,"experiment"]];
+    case "timing":return b.schema===verificationTimingSchema?[[b.experiment,"experiment"],[b.evidence,"evidence"]]:[];
     case "friction":return [[b.proposal,"proposal"]];
     case "observation":return [[b.proposal,"proposal"],...(b.experiment?[[b.experiment,"experiment"]]:[])];
     default:return [];
@@ -169,96 +166,25 @@ function programRecord(input){
   const program=typedProgram(input);
   return make("program",{program:program.schema===nativeGraphSchema?exportNativeProgramGraph(program):program});
 }
-function assertProgram(record){
-  const p=validateNativeProgram(record.body.program);
-  const wire=isNativeProgramGraph(record.body.program)?exportNativeProgramGraph(p):p;
-  if(!equal(wire,record.body.program))fail("program is not canonical");
-  return p;
-}
-// Hash the actual implementation and dependency lock, not just an editable
-// version label. Source changes naturally invalidate local result reuse.
-let evaluator;
-function evaluatorIdentity(){
-  if(evaluator)return evaluator;
-  const root=new URL("./",import.meta.url),files=[];
-  function walk(base,prefix=""){
-    for(const entry of readdirSync(base,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
-      const relative=prefix+entry.name,url=new URL(entry.name+(entry.isDirectory()?"/":""),base);
-      if(entry.isDirectory())walk(url,relative+"/");
-      else if(/\.(mjs|gs|py)$/.test(entry.name))files.push([relative,digest(readFileSync(url))]);
-    }
-  }
-  walk(root);
-  evaluator=hashObject(["gs-code/evolution-evaluator-v1",files,digest(readFileSync(new URL("../package-lock.json",root))),process.versions.node]);
-  return evaluator;
-}
 function normalizedGoals(before,goals){
   if(goals===undefined)return undefined;
   const task=compileNativeTask(before,goals);
   return task.goals;
 }
-function row(value){
-  const result={};
-  for(const k of ["name","function","goal","goalHash","status","counterexample"])
-    if(own(value,k))result[k]=value[k];
-  return result;
-}
 async function derive(record,get){
-  const {baseline,candidate,goals}=record.body;
-  const before=assertProgram(get(baseline)),after=assertProgram(get(candidate));
-  const intended=goals?[...new Set(goals.map(g=>g.function))]:[];
-  const verifier=await createNativeVerifier({solver:"native",proofSpace:false});
-  try{
-    const behavior=await verifier.compareBehavior(before,after,{intendedChanges:intended});
-    const task=goals?await verifier.verifyGoals(before,after,goals):undefined;
-    const contracts=await verifier.checkProgram(after);
-    const certificates=[];
-    for(const f of behavior.functions){
-      if(f.status!=="preserved"||!f.certificateAvailable)continue;
-      const selector={kind:"behavior",function:f.name};
-      const result=await verifier.relationCertificate(before,after,selector);
-      if(result.status!=="available")continue;
-      const checked=verifyNativeRelationCertificate(before,after,selector,result.certificate);
-      if(checked.status!=="verified")fail("independent certificate check failed for "+f.name);
-      certificates.push({kind:"behavior",function:f.name,certificate:result.certificate});
-    }
-    for(let i=0;i<(task?.goals.length??0);i++){
-      if(task.goals[i].status!=="proven"||!task.goals[i].certificateAvailable)continue;
-      const selector={kind:"goal",goal:goals[i]};
-      const result=await verifier.relationCertificate(before,after,selector);
-      if(result.status!=="available")continue;
-      if(verifyNativeRelationCertificate(before,after,selector,result.certificate).status!=="verified")
-        fail("independent goal certificate check failed");
-      certificates.push({kind:"goal",index:i,certificate:result.certificate});
-    }
-    for(const f of contracts.functions){
-      if(f.status!=="proven"||!f.certificateAvailable)continue;
-      const result=await verifier.certificate(after,f.name);
-      if(result.status!=="available")continue;
-      if(verifyNativeCertificate(after,f.name,result.certificate).status!=="verified")
-        fail("independent contract certificate check failed for "+f.name);
-      certificates.push({kind:"contract",function:f.name,certificate:result.certificate});
-    }
-    const unexpected=behavior.functions.filter(f=>!intended.includes(f.name)&&["changed","interface-changed"].includes(f.status));
-    // A goal does not authorize arbitrary unproved collateral behavior.
-    const unresolved=behavior.functions.filter(f=>["unknown","unreachable"].includes(f.status));
-    const contractFailed=contracts.functions.some(f=>f.status==="failed");
-    const contractUnknown=contracts.functions.some(f=>["unknown","unreachable"].includes(f.status));
-    const verdict=unexpected.length||task?.status==="failed"||contractFailed?"negative":
-      unresolved.length||task&&task.status!=="proven"||contractUnknown?"inconclusive":"positive";
-    const report={verdict,behavior:{status:behavior.status,identical:behavior.identical,
-      functions:behavior.functions.map(row),unexpectedChanges:unexpected.length,unresolved:unresolved.length},
-      ...(task?{goals:{status:task.status,goals:task.goals.map(row)}}:{}),contracts:{status:contracts.status,functions:contracts.functions.map(row)},certificates,
-      metrics:[{name:"emitted-js-size",unit:"bytes",
-        baseline:Buffer.byteLength(compileNativeModule(before).source),
-        candidate:Buffer.byteLength(compileNativeModule(after).source)}],
-      scope:"Native return values and definedness on baseline-defined inputs, explicit typed result goals when supplied and candidate declared contracts. Positive refers to semantic checks, not measured performance or whole-application correctness."};
-    return make("evidence",{experiment:record.id,evaluator:evaluatorIdentity(),report});
-  }finally{await verifier.close();}
+  const evaluator=evaluatorIdentity(),finish=verificationTimer();
+  const receipt=make("evidence",{experiment:record.id,evaluator,report:await evaluateEvolutionExperiment(record,get)});
+  const {wallNs,cpuNs}=finish();
+  return {record:receipt,timing:make("timing",verificationMeasurement(receipt,wallNs,cpuNs))};
 }
 function validateReferences(record,get){
   for(const [key,kind] of references(record))if(get(key)?.kind!==kind)fail("missing "+kind+" "+key);
   if(record.kind==="program")assertProgram(record);
+  if(isVerificationTiming(record)){
+    const b=record.body,evidence=get(b.evidence);
+    if(evidence.body.experiment!==b.experiment||evidence.body.evaluator!==b.evaluator||evidenceBytes(evidence)!==b.evidenceBytes)
+      fail("verification cost does not match its evidence");
+  }
   if(record.kind==="review"&&record.body.previous&&get(record.body.previous).body.target!==record.body.target)
     fail("review predecessor belongs to a different record");
   if(record.kind==="intent"){
@@ -376,7 +302,13 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         }
       }
       if(portableEvolutionKind(r.kind)){portableInventory?.add(r.id);mirrorInventory?.add(r.id);}
-      if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;if(r.body.schema==="gs-code/machine-timing-v1")machineEconomy.add(r);else timingEconomy.add(r);}
+      if(r.kind==="timing"){
+        timings.set(r.body.key,r.id);
+        if(!isVerificationTiming(r)){
+          timingSnapshot=undefined;
+          if(r.body.schema==="gs-code/machine-timing-v1")machineEconomy.add(r);else timingEconomy.add(r);
+        }
+      }
       if(r.kind==="learned"){learned.push(r.id);knowledgeInventory?.add(r.id);knowledgeMirrorInventory?.add(r.id);}
       if(r.kind==="experiment"){
         experiments.push(r.id);
@@ -468,6 +400,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       if(omitted.size&&!skipForgotten)fail("record or dependency was physically forgotten: "+[...omitted][0]);
       for(const record of accepted){
         const r=validate(record),old=seen.get(r.id)??read(r.id,batches);
+        if(isVerificationTiming(r)&&timings.has(r.body.key))continue;
         if(old){if(!equal(old,r))fail("conflicting content identity");continue;}
         validateReferences(r,key=>seen.get(key)??read(key,batches));
         if(r.kind==="review"&&reviews.get(r.body.target)?.id!==r.body.previous)
@@ -483,7 +416,9 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       }
       catch(error){if(error instanceof NativeJournalConflict)continue;throw error;}
       indexBatch(entry);
-      return {inserted:pending.length,reused:accepted.length-pending.length,revision:head.revision,...(omitted.size?{skippedForgotten:omitted.size}:{})};
+      const localCosts=pending.filter(isVerificationTiming).length;
+      return {inserted:pending.length-localCosts,reused:accepted.length-pending.length,revision:head.revision,
+        ...(localCosts?{localCostReceipts:localCosts}:{}),...(omitted.size?{skippedForgotten:omitted.size}:{})};
     }
     fail("concurrent writes require retry");
   }
@@ -804,20 +739,37 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       initial,methods:[...methods],execution,groups:[...reports.values()],revision:head.revision,
       scope:"Expected execution counts refer to emitted bodies. A soft wall-clock tuning allowance admits estimated experiments; a running measurement can exceed its estimate. Forecasts never establish semantic equality."};
   }
+  function verificationCosts(experiment){
+    return (byExperiment.get(experiment)?.get("timing")??[]).filter(r=>r.schema===verificationTimingSchema);
+  }
+  function priorCost(record){
+    const key=timings.get(verificationCostKey(record.id));
+    return key?index.get(key)?.summary:undefined;
+  }
   const inFlight=new Map();
   async function verify(experimentId,{fresh=false}={}){
+    const finish=verificationTimer();
+    const reuse=(record,mode)=>{
+      const cost=priorCost(record),observed=finish();
+      return {record,inserted:0,revision:head.revision,reused:true,
+        economics:{mode,...observed,...(cost?{receipt:cost.id,priorEvaluationNs:cost.wallNs,
+          evidenceBytes:cost.evidenceBytes}:{}),scope:"Observed request cost; prior evaluation cost is historical, not a guaranteed saving."}};
+    };
     const ex=required(experimentId,"experiment"),key=ex.id+":"+evaluatorIdentity();
     if(!fresh){
       const known=currentEvidence(ex.id);
-      if(known)return {record:known,inserted:0,revision:head.revision,reused:true};
-      if(inFlight.has(key))return {...await inFlight.get(key),inserted:0,reused:true};
+      if(known)return reuse(known,"receipt-reuse");
+      if(inFlight.has(key)){const result=await inFlight.get(key);return {...result,...reuse(result.record,"shared-inflight")};}
     }
     const work=coordinator.exclusive("batch",["evolution",key],async()=>{
       refresh();
       const known=!fresh&&currentEvidence(ex.id);
-      if(known)return {record:known,inserted:0,revision:head.revision,reused:true};
-      const record=await derive(ex,read),{inserted,revision}=append([record],{skipForgotten:true});
+      if(known)return reuse(known,"receipt-reuse");
+      const {record,timing}=await derive(ex,read),{inserted,revision,localCostReceipts}=append([record,timing],{skipForgotten:true});
+      const observed=timing.body,stored=priorCost(record);
       return {record,inserted,revision,reused:false,
+        economics:{mode:"evaluated",wallNs:observed.wallNs,cpuNs:observed.cpuNs,evidenceBytes:observed.evidenceBytes,
+          ...(stored?{receipt:stored.id}:{}),storedCostReceipts:localCostReceipts??0},
         ...(!active(record.id)?{disposition:disposition(record.id)}:{}),
         ...(!active(ex.id)?{experimentDisposition:disposition(ex.id)}:{})};
     });
@@ -847,20 +799,28 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     return agendaItems;
   }
   function agenda(input={}){
-    const items=communityItems();
-    return selectCommunityAgenda(items,evaluatorIdentity(),head.revision,input);
+    const items=communityItems(),evaluator=evaluatorIdentity();
+    const result=selectCommunityAgenda(items,evaluator,head.revision,input);
+    if(!input.economics)return result;
+    const selected=items.filter(w=>(input.areas===undefined||w.areas.some(a=>input.areas.includes(a)))&&
+      (input.actions===undefined||input.actions.includes(w.action)));
+    return {...result,economics:verificationPortfolio(selected,input.economics,verificationCosts,evaluator)};
   }
   function quality(input={}){
     communityItems();
-    return selectKnowledgeQuality(qualityFindings,evaluatorIdentity(),head.revision,input);
+    const result=selectKnowledgeQuality(qualityFindings,evaluatorIdentity(),head.revision,input);
+    if(!input.evaluatorScope)return result;
+    return {...result,evaluatorScope:evaluatorScope()};
   }
   async function advance(input={}){
-    const {work,areas}=z.strictObject(advanceFields).parse(input);
+    const {work,areas,economics}=z.strictObject(advanceFields).parse(input);
     const pending=communityItems().filter(w=>areas===undefined||w.areas.some(a=>areas.includes(a)));
     const selected=work===undefined?undefined:pending.find(w=>w.id===work);
     if(work&&!selected)return {status:"not-pending",work,revision:head.revision};
     if(selected&&!selected.automatic)return {status:"agent-research",work:structuredClone(selected),revision:head.revision};
-    const candidates=selected?[selected]:pending.filter(w=>w.automatic);
+    const plan=!selected&&economics?verificationPortfolio(pending,economics,verificationCosts,evaluatorIdentity()):undefined;
+    const choices=plan?[...plan.selected,...(plan.exploration?[plan.exploration]:[])]:undefined;
+    const candidates=selected?[selected]:choices?choices.map(key=>pending.find(w=>w.id===key)):pending.filter(w=>w.automatic);
     let busy=0,resolved=0;
     for(const candidate of candidates){
       // A second process may already own the exact semantic work. A
@@ -871,14 +831,15 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         const result=await verify(current.experiment);
         return {status:"verified",work:current.id,experiment:current.experiment,proposal:current.proposal,
           evidence:result.record.id,verdict:result.record.body.report.verdict,reusedEvidence:result.reused,
-          revision:result.revision};
+          economics:result.economics,revision:result.revision};
       });
       if(!claimed.ran){busy++;continue;}
       if(!work&&claimed.value.status==="resolved-by-peer"){resolved++;continue;}
-      return {...claimed.value,...(busy?{busySkipped:busy}:{}),...(resolved?{resolvedByPeers:resolved}:{})};
+      return {...claimed.value,...(plan?{plan}:{}),...(busy?{busySkipped:busy}:{}),...(resolved?{resolvedByPeers:resolved}:{})};
     }
     const next=communityItems().find(w=>!w.automatic&&(areas===undefined||w.areas.some(a=>areas.includes(a))));
-    return {status:busy?"busy":resolved?"resolved-by-peer":"no-automatic-work",revision:head.revision,
+    return {status:busy?"busy":resolved?"resolved-by-peer":plan&&pending.some(w=>w.automatic)?"not-selected-by-economics":"no-automatic-work",revision:head.revision,
+      ...(plan?{plan}:{}),
       ...(work?{work}:{}),...(busy?{busy}:{}),...(resolved?{resolvedByPeers:resolved}:{}),...(next?{next:structuredClone(next)}:{})};
   }
   async function sync(input){
@@ -967,7 +928,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     for(const key of requested)if(!available.has(key))fail("recall requires the original record "+key);
     const selected=withoutForgotten(records,requested);records=selected.accepted;
     if([...requested].some(key=>selected.omitted.has(key)))fail("recalled knowledge requires a complete surviving dependency graph");
-    const incoming=new Map(),checks=new Map(),reproductions=[],batches=new Map();
+    const incoming=new Map(),checks=new Map(),reproductions=[],batches=new Map(),costs=[];
     let knowledgeChecked=0;
     const get=key=>incoming.get(key)??read(key,batches);
     for(const r of records){
@@ -983,7 +944,10 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       if(r.kind==="evidence"){
         let local=checks.get(r.body.experiment)??currentEvidence(r.body.experiment,{includeInconclusive:true});
         if(old&&local)continue;
-        if(!local){local=await derive(get(r.body.experiment),get);checks.set(r.body.experiment,local);}
+        if(!local){
+          const measured=await derive(get(r.body.experiment),get);
+          local=measured.record;checks.set(r.body.experiment,local);costs.push(measured.timing);
+        }
         const matched=equal(local.body.report,r.body.report);
         if(!matched&&r.body.evaluator===local.body.evaluator)fail("native evidence did not reproduce "+r.id);
         // A historical engine may emit different code or discover new proofs.
@@ -997,6 +961,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
     // reports are distinguishable by evaluator identity, even after export.
     const all=new Map(records.map(r=>[r.id,r]));
     for(const local of checks.values())all.set(local.id,local);
+    for(const cost of costs)all.set(cost.id,cost);
     const result=append([...all.values()],{skipForgotten:true,recall:requested}),skipped=selected.omitted.size+(result.skippedForgotten??0);
     return {...result,reproductions,...(knowledgeChecked?{knowledgeChecked}:{}),...(skipped?{skippedForgotten:skipped}:{})};
   }
@@ -1050,7 +1015,8 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const b=r.body;
       if(r.kind==="review"&&discarded.has(b.target)||
         ["link","friction"].includes(r.kind)&&discarded.has(b.proposal)||
-        ["link","evidence","observation"].includes(r.kind)&&discarded.has(b.experiment))candidates.add(r.id);
+        ["link","evidence","observation"].includes(r.kind)&&discarded.has(b.experiment)||
+        isVerificationTiming(r)&&(discarded.has(b.experiment)||discarded.has(b.evidence)))candidates.add(r.id);
     }
     // A program object is collectible only if it was retained by a
     // collectible record and no surviving knowledge requires it.
@@ -1065,6 +1031,10 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         for(const [dep] of references(r))if(!retained.has(dep))todo.push(dep);
       }
     }
+    close();
+    // Local cost receipts are subordinate to surviving evidence. They
+    // never retain a discarded proof by themselves.
+    for(const r of records)if(isVerificationTiming(r)&&retained.has(r.body.evidence))todo.push(r.id);
     close();
     // An explicitly discarded record may still be referenced by live
     // knowledge. Keep its disposition and review chain while it is needed.

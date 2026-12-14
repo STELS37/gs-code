@@ -421,7 +421,7 @@
         },
         {
           "tool": "gs_evolution_agenda",
-          "purpose": "Choose a concrete unfinished research opportunity from actual community evidence",
+          "purpose": "Choose unfinished research from actual evidence; optional economics compares local verification cost against an explicit case value and soft budget",
           "example": {
             "limit": 4
           }
@@ -435,7 +435,7 @@
         },
         {
           "tool": "gs_evolution_advance",
-          "purpose": "Independently verify one available candidate and reuse the resulting evidence",
+          "purpose": "Independently verify one candidate or reuse its exact evidence; optional economics selects measured-payback work or an unmeasured exploration",
           "example": {}
         },
         {
@@ -770,6 +770,10 @@
           "terminal"
         ],
         "syntax": "compose id label; ... arrange minimumWidth; affine anchor relations; prefer id weight relation; prefer id weight; relations; end; search budget; end; ... end;",
+        "synthesis": {
+          "example": "examples/native-ledger-synthesis.gs",
+          "docs": "docs/ARCHITECTURE.md#weighted-visual-synthesis"
+        },
         "test": [
           "node",
           "--test",
@@ -781,11 +785,7 @@
           "24",
           "60"
         ],
-        "docs": "docs/ARCHITECTURE.md#free-visual-composition",
-        "synthesis": {
-          "example": "examples/native-ledger-synthesis.gs",
-          "docs": "docs/ARCHITECTURE.md#weighted-visual-synthesis"
-        }
+        "docs": "docs/ARCHITECTURE.md#free-visual-composition"
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
@@ -851,5 +851,5 @@
       ]
     ]
   },
-  "identity": "ee49e9091d11e1c3b93c96a6582c170a8fbaf1588dd56ece13902b609437fd5b"
+  "identity": "99ee94da923cd09083a9fce00a341d1db601bb111520b227e3b487511efdfc9b"
 }

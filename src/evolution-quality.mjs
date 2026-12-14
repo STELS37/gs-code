@@ -6,7 +6,7 @@ const id=z.string().regex(/^[a-f0-9]{64}$/),natural=z.number().int().nonnegative
 const kinds=["semantic-conflict","evaluator-disagreement","historical-evidence","measurement-disagreement",
   "native-metric-disagreement","inactive-support","historical-support","disputed-support","unsupported-decision","parallel-goals"];
 export const qualityFields={kinds:z.array(z.enum(kinds)).optional(),subject:id.optional(),
-  offset:natural.optional(),limit:natural.optional(),referenceLimit:natural.optional()};
+  offset:natural.optional(),limit:natural.optional(),referenceLimit:natural.optional(),evaluatorScope:z.boolean().optional()};
 const schema=z.strictObject(qualityFields);
 const unique=items=>[...new Set(items)].sort();
 export function assessSemanticEvidence(receipts,evaluator){

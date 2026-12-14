@@ -6,6 +6,7 @@ import {createNativeVerifier} from "../src/native-proof.mjs";
 import {bootstrapTargets,physicalBootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 import {compileNativePhysical} from "../src/native-physical.mjs";
 import {compileNativePhysicalCode} from "../src/native-physical-codegen.mjs";
+import {buildEvaluatorScope,evaluatorIndexPath} from "../src/evolution-evaluator-identity.mjs";
 const mode=process.argv[2]??"--build";
 if(!["--build","--check"].includes(mode))throw new Error("Expected --build or --check");
 for(const target of [...bootstrapTargets,...physicalBootstrapTargets]){
@@ -45,4 +46,23 @@ for(const target of [...bootstrapTargets,...physicalBootstrapTargets]){
   try{writeFileSync(temporary,generated,{flag:"wx"});renameSync(temporary,file);}
   finally{rmSync(temporary,{force:true});}
   console.log("generated",output,program.semanticHash);
+}
+// The host dependency index is a generated acceleration artifact. The
+// runtime hashes every reachable input and reparses changed modules;
+// stale index entries cannot silently pin an old evaluator identity.
+{
+  const full=buildEvaluatorScope(),generated=JSON.stringify(full.index)+"\n";
+  let prior;
+  try{prior=readFileSync(evaluatorIndexPath,"utf8");}catch(error){if(error.code!=="ENOENT")throw error;}
+  if(mode==="--check"){
+    const incremental=buildEvaluatorScope({previous:prior?JSON.parse(prior):undefined});
+    if(incremental.identity!==full.identity||JSON.stringify(incremental.index)!==JSON.stringify(full.index))
+      throw new Error("Incremental evaluator dependency graph differs from full analysis");
+    console.log("verified evaluator dependency index",full.files.length,"inputs",full.mode,incremental.parsed,"reparsed");
+  }else if(prior!==generated){
+    const temporary=new URL(evaluatorIndexPath.href+".tmp-"+process.pid);
+    try{writeFileSync(temporary,generated,{flag:"wx"});renameSync(temporary,evaluatorIndexPath);}
+    finally{rmSync(temporary,{force:true});}
+    console.log("generated evaluator dependency index",full.files.length,"inputs");
+  }
 }

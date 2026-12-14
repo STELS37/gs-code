@@ -4,14 +4,15 @@
 import * as z from "zod/v4";
 import {hashObject} from "./snapshot.mjs";
 import {evolutionTaskKey} from "./evolution-analysis.mjs";
+import {economicRequest} from "./evolution-economy.mjs";
 import {assessSemanticEvidence,measurementDisagreements,nativeMeasurementDisagreements,qualityFinding} from "./evolution-quality.mjs";
 
 const id=z.string().regex(/^[a-f0-9]{64}$/),count=z.number().int().nonnegative();
 export const researchAreas=["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"];
 const actionNames=["verify","reassess-evidence","resolve-conflict","investigate-proof","explore-alternative","reconcile-measurements","measure","reproduce-report","design-experiment"];
 const areaFilter=z.array(z.enum(researchAreas)).optional();
-export const agendaFields={areas:areaFilter,actions:z.array(z.enum(actionNames)).optional(),offset:count.optional(),limit:count.optional()};
-export const advanceFields={work:id.optional(),areas:areaFilter};
+export const agendaFields={areas:areaFilter,actions:z.array(z.enum(actionNames)).optional(),offset:count.optional(),limit:count.optional(),economics:economicRequest.optional()};
+export const advanceFields={work:id.optional(),areas:areaFilter,economics:economicRequest.optional()};
 const agendaRequest=z.strictObject(agendaFields);
 const unique=values=>[...new Set(values)].sort();
 const add=(map,key,value)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(value);};

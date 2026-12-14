@@ -69,9 +69,9 @@ const routes=[
   {id:"research",goal:"Discover, reproduce and share improvements",start:["--evolution-store","<research-directory>","--catalog","evolution/catalog"],workflow:[
     {tool:"gs_evolution_sync",purpose:"Pull only missing published research identities; scope knowledge exchanges standalone mathematical rules"},
     {tool:"gs_evolution_publish_knowledge",purpose:"Publish learned mathematical identities without source program or experiment records"},
-    {tool:"gs_evolution_agenda",purpose:"Choose a concrete unfinished research opportunity from actual community evidence",example:{limit:4}},
+    {tool:"gs_evolution_agenda",purpose:"Choose unfinished research from actual evidence; optional economics compares local verification cost against an explicit case value and soft budget",example:{limit:4}},
     {tool:"gs_evolution_quality",purpose:"Detect evidence disagreements and reconsider advisory conclusions and alternative objectives",example:{limit:4}},
-    {tool:"gs_evolution_advance",purpose:"Independently verify one available candidate and reuse the resulting evidence",example:{}},
+    {tool:"gs_evolution_advance",purpose:"Independently verify one candidate or reuse its exact evidence; optional economics selects measured-payback work or an unmeasured exploration",example:{}},
     {tool:"gs_evolution_research",purpose:"Identify real recurring engineering difficulties",example:{currentOnly:true}},
     {tool:"gs_evolution_related",purpose:"Reuse prior exact-task and related mathematical research"},
     {tool:"gs_evolution_trial",purpose:"Reproduce a repair signal or mathematical task with actual alternative search configurations"},
