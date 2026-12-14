@@ -84,7 +84,7 @@ function mergeEdges(edges) {
 }
 const sourceOf=f=>Object.fromEntries(["file","start","end","line","column","endLine","endColumn"]
   .filter(k=>f[k]!==undefined).map(k=>[k,f[k]]));
-export function analyzeWorkspace(engine,filename,manifest,capturedSources,{immutable=false,arena}={}) {
+export function analyzeWorkspace(engine,filename,manifest,capturedSources,{immutable=false,arena,identity="legacy"}={}) {
   if(manifest?.schema!=="gs-code/workspace-v1"||!Array.isArray(manifest.components)||!manifest.components.length)
     throw new Error("Expected nonempty gs-code/workspace-v1");
   const root=realpathSync(path.dirname(filename));
@@ -161,5 +161,5 @@ export function analyzeWorkspace(engine,filename,manifest,capturedSources,{immut
       ports:sorted(ports,p=>p.id),edges:mergeEdges(flowEdges),
       boundaries:sorted(flowBoundaries,b=>JSON.stringify(b))}}:{})
   };
-  return createSnapshot(body,{immutable,arena});
+  return createSnapshot(body,{immutable,arena,identity});
 }

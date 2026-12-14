@@ -4,7 +4,8 @@
 import {DatabaseSync} from "node:sqlite";
 import {openSync,closeSync} from "node:fs";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
-import {digest,jsonChunks,assertSnapshot,createSnapshot,snapshotRecordBlocks,snapshotCollectionPaths} from "./snapshot.mjs";
+import {digest,jsonChunks,assertSnapshot,createSnapshot,snapshotRecordBlocks,snapshotCollectionPaths,snapshotBlockDirectory,snapshotIdentityMode} from "./snapshot.mjs";
+import {snapshotMerkleIdentity,snapshotSemanticHeader,snapshotMerkleDirectory} from "./snapshot-merkle.mjs";
 import {snapshotLookupFields,recordKeys,collectionAt,graphSummary} from "./snapshot-access.mjs";
 
 const schema="gs-code/snapshot-block-directory-v1",hashRE=/^[a-f0-9]{64}$/;
@@ -103,8 +104,15 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     }
     return value;
   }
-  function put(value,stats){
+  function put(value,stats,expectedHash){
+    // Only a sealed, internally admitted block can supply expectedHash.
+    // Its content has already been verified by the snapshot arena.
+    if(expectedHash&&exists.get(expectedHash)){
+      stats.reusedObjects++;stats.reusedKnownObjects++;return expectedHash;
+    }
     const raw=encode(value),hash=digest(raw),old=exists.get(hash);
+    stats.encodedObjects++;
+    if(expectedHash&&expectedHash!==hash)fail("admitted block fingerprint mismatch");
     if(old){
       if(old.raw_bytes!==raw.length)fail("object size collision "+hash);
       stats.reusedObjects++;return hash;
@@ -114,6 +122,13 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     stats.newObjects++;stats.rawBytes+=raw.length;stats.storedBytes+=data.length;
     return hash;
   }
+  // One directory's routing metadata suffices for sequential refreshes
+  // and resumes; no parallel disk index or duplicate record store.
+  let priorRoutes=new Map();
+  function rememberRoutes(collections){
+    priorRoutes=new Map(Object.entries(collections).map(([name,blocks])=>
+      [name,new Map(blocks.map(block=>[block.hash,block.filter]))]));
+  }
   function save({graph,sources}){
     assertOpen();assertSnapshot(graph);
     if(!(sources instanceof Map))fail("expected captured sources");
@@ -121,38 +136,48 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     if(inputs.size!==sources.size)fail("capture source set is incomplete");
     for(const [file,text] of sources)
       if(typeof text!=="string"||inputs.get(file)!==digest(text))fail("captured source mismatch "+file);
-    const stats={newObjects:0,reusedObjects:0,rawBytes:0,storedBytes:0,blocks:0,records:0};
+    const stats={newObjects:0,reusedObjects:0,rawBytes:0,storedBytes:0,blocks:0,records:0,
+      encodedObjects:0,reusedKnownObjects:0,reusedRoutes:0};
     db.exec("BEGIN IMMEDIATE");
     try{
       const known=root.get(graph.snapshotHash);
       if(known){
-        db.exec("COMMIT");return {...stats,snapshot:graph.snapshotHash,directory:known.directory,reusedSnapshot:true};
+        const view=open(graph.snapshotHash);
+        db.exec("COMMIT");return {...stats,snapshot:graph.snapshotHash,merkleRoot:view.merkleRoot,directory:known.directory,reusedSnapshot:true};
       }
-      const {snapshotHash,...fields}=graph,header={...fields,
-        ...(fields.flow?{flow:{...fields.flow}}:{}),...(fields.interfaces?{interfaces:{...fields.interfaces}}:{})};
-      const collections={};
+      const snapshotHash=graph.snapshotHash,admitted=snapshotBlockDirectory(graph);
+      const header=admitted?.header??snapshotSemanticHeader(graph),collections={};
       for(const collection of snapshotCollectionPaths){
         const records=collectionAt(graph,collection);
         if(records===undefined)continue;
         if(!Array.isArray(records))fail("invalid collection "+collection);
-        at(header,collection,undefined);
-        const blocks=[];
-        for(const block of snapshotRecordBlocks(records)){
-          const hash=put(block,stats),filter=routing(collection,block);
-          blocks.push({hash,count:block.length,...(filter?{filter}:{})});
-          stats.blocks++;stats.records+=block.length;
+        const blocks=[],oldRoutes=priorRoutes.get(collection);
+        const chunks=admitted?.collections[collection]??(function*(){
+          for(const records of snapshotRecordBlocks(collectionAt(graph,collection)))yield {records};
+        })();
+        for(const block of chunks){
+          const hash=put(block.records,stats,block.hash);
+          let filter;
+          if(oldRoutes?.has(hash)){filter=oldRoutes.get(hash);stats.reusedRoutes++;}
+          else filter=routing(collection,block.records);
+          blocks.push({hash,count:block.records.length,...(filter?{filter}:{})});
+          stats.blocks++;stats.records+=block.records.length;
         }
         collections[collection]=blocks;
       }
+      const merkleRoot=snapshotMerkleIdentity({header,collections}).root;
+      if(snapshotIdentityMode(graph)==="merkle"&&merkleRoot!==snapshotHash)
+        fail("Merkle snapshot fingerprint mismatch");
       const sourceRefs=[...sources].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([file,text])=>({
         file,sourceHash:inputs.get(file),object:put(text,stats)
       }));
-      const directory={schema,snapshotHash,header,collections,sources:sourceRefs,
+      const directory={schema,snapshotHash,merkleRoot,header,collections,sources:sourceRefs,
         summary:graphSummary(graph,sources.size),
         relations:[...new Set(graph.edges.map(e=>e.kind).filter(k=>k!=="contains"))]};
       const directoryHash=put(directory,stats);
       addRoot.run(snapshotHash,directoryHash);
-      db.exec("COMMIT");return {...stats,snapshot:snapshotHash,directory:directoryHash,reusedSnapshot:false};
+      db.exec("COMMIT");rememberRoutes(collections);
+      return {...stats,snapshot:snapshotHash,merkleRoot,directory:directoryHash,reusedSnapshot:false};
     }catch(error){db.exec("ROLLBACK");throw error;}
   }
   function open(snapshot){
@@ -164,6 +189,9 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     if(directory?.schema!==schema||directory.snapshotHash!==snapshot||directory.summary?.snapshot!==snapshot||
       !directory.collections||!Array.isArray(directory.sources)||!Array.isArray(directory.relations))
       fail("invalid block directory");
+    const merkleRoot=snapshotMerkleIdentity(directory).root;
+    if(directory.merkleRoot!==undefined&&directory.merkleRoot!==merkleRoot||
+      snapshotIdentityMode(directory.header)==="merkle"&&snapshot!==merkleRoot)fail("Merkle directory fingerprint mismatch");
     const refs=new Map(directory.sources.map(s=>[s.file,s]));
     if(refs.size!==directory.sources.length)fail("duplicate captured source");
     const tables=new Map();
@@ -213,7 +241,8 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
       // decoded cache instead of allocating a second entire graph.
       return graph;
     }
-    return Object.freeze({snapshotHash:snapshot,summary:structuredClone(directory.summary),
+    rememberRoutes(directory.collections);
+    return Object.freeze({snapshotHash:snapshot,merkleRoot,identity:snapshotIdentityMode(directory.header),summary:structuredClone(directory.summary),
       relations:directory.relations.slice(),hasFlow:!!directory.header.flow,
       all:collection=>structuredClone(all(collection)),
       select:(...args)=>structuredClone(select(...args)),
@@ -227,7 +256,10 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
       const expected=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
       if(sources.size!==expected.size||[...sources].some(([file,text])=>expected.get(file)!==digest(text)))
         fail("snapshot source set mismatch");
-      return {status:"verified",snapshot,files:sources.size,graphHash:graph.snapshotHash};
+      // Check canonical partitioning as well as legacy whole-stream identity.
+      const actual=snapshotMerkleDirectory(graph).root;
+      if(actual!==view.merkleRoot)fail("noncanonical semantic block directory");
+      return {status:"verified",snapshot,files:sources.size,graphHash:graph.snapshotHash,merkleRoot:actual};
     },
     list(){assertOpen();return db.prepare("SELECT snapshot,directory FROM gs_snapshot_roots ORDER BY snapshot").all();},
     stats(){assertOpen();return {...db.prepare("SELECT count(*) AS objects,coalesce(sum(raw_bytes),0) AS rawBytes,coalesce(sum(length(data)),0) AS storedBytes FROM gs_snapshot_objects").get(),

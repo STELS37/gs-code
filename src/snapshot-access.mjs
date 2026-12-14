@@ -18,7 +18,7 @@ export function collectionAt(graph,collection){
   return collection.split(".").reduce((v,k)=>v?.[k],graph);
 }
 export function graphSummary(graph,sourceCount){
-  return {snapshot:graph.snapshotHash,producer:graph.producer,components:graph.components?.map(c=>({
+  return {snapshot:graph.snapshotHash,...(graph.snapshotIdentity?{snapshotIdentity:graph.snapshotIdentity}:{}),producer:graph.producer,components:graph.components?.map(c=>({
     id:c.id,provider:c.producer.id,snapshot:c.snapshotHash
   })),
   files:graph.inputs.filter(i=>i.kind==="source").length,capturedSources:sourceCount,

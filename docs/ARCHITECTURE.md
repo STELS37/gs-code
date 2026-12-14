@@ -51,6 +51,40 @@ Changed TypeScript components reuse eligible per-file semantic fragments;
 computing the legacy snapshot fingerprint still reads the entire canonical
 byte sequence.
 
+### Versioned Merkle snapshot identity
+
+The explicit Merkle mode uses the same canonical record partitioner and
+SHA-256 block objects as the legacy representation. The semantic root
+commits to a versioned manifest of the canonical graph header and ordered
+collection sequences. Each sequence commits to its collection name,
+record count and ordered (block hash, record count) pairs. Physical
+compression, routing filters and the legacy fingerprint are not semantic
+inputs. The graph carries `snapshotIdentity: "gs-code/snapshot-merkle-v1"`;
+its `snapshotHash` is the Merkle root. Graphs without that marker retain the
+historical whole-stream SHA-256 contract.
+
+The arena recognizes an unchanged block by its exact ordered, deeply
+immutable record references before serialization. Weak references retain
+all still-live variants of a block; restoring an earlier pinned version
+does not require hashing its unchanged records. Newly encountered blocks
+are hashed and compared to the existing content-addressed pool. Immutable
+admission checks ordinary data properties recursively, rather than
+trusting shallow freezing or mutable accessor/exotic object internals.
+Mutable and externally reconstructed graphs are independently validated.
+
+`analysis.snapshotStorage` distinguishes `hashedRecords` from
+`identityReusedRecords` and content reuse after hashing. Building the
+current directory still traverses the ordered record arrays and validates
+graph structure. This is blockwise hashing, not constant-time graph
+validation or a balanced tree with logarithmic directory updates.
+
+Use `engine.createCaptureSession({immutableSnapshots:true,identity:"merkle"})`
+for repeated in-process analysis and
+`engine.captureManifest(manifest,{identity:"merkle"})` for a cold
+comparison. The default remains legacy for compatibility with existing
+snapshot receipts. `scripts/benchmark-snapshot-merkle.mjs` measures
+block admission independently of compiler work and checks cold-root parity.
+
 ### Durable semantic snapshots and demand-routed access
 
 `snapshot-store.mjs` persists the same ordered record blocks and captured
@@ -61,8 +95,14 @@ across snapshots. The block directory binds ordered record references,
 source fingerprints, graph metadata and exact-query routing filters.
 Publishing the directory and its root is one transaction. Each loaded object
 is decompressed and checked against its content identity. The explicit
-`verify(snapshot)` API reconstructs and checks the historical whole-graph
-fingerprint and complete captured source set.
+`verify(snapshot)` API reconstructs and checks the selected snapshot
+fingerprint, canonical Merkle partition and complete captured source set.
+A sealed block's already verified hash allows publication to reuse its
+existing physical object without serialization. Previously loaded routing
+metadata is reused by collection and block hash. Existing legacy
+directories remain readable, with a Merkle root derived from their block
+references. A persisted Merkle directory can check its semantic root before
+loading record objects; reading a record still verifies its byte object.
 
 The resident and persistent agents share one record selection and traversal
 implementation. Exact declaration name, ID, file, owner, edge endpoints and
@@ -85,9 +125,23 @@ The first mode captures and publishes a snapshot. The second restores a
 specific captured version as the current and baseline without invoking a
 compiler. Refresh captures live sources into a new snapshot. Checkpoint
 advances the session baseline; prior persisted roots remain available by
-identity. Persistent capture deliberately releases the full compiler graph
-rather than retaining the resident syntax cache. The ordinary in-memory
-mode continues to use incremental component and syntax reuse.
+identity. Legacy persistent capture deliberately releases the full compiler
+graph rather than retaining the resident syntax cache. The ordinary
+in-memory mode continues to use incremental component and syntax reuse.
+
+Select the incremental Merkle mode with:
+
+```sh
+node src/mcp-stdio.mjs --manifest project.json --snapshot-identity merkle --snapshot-store project-snapshots.db
+```
+
+This mode retains the resident compiler cache across refreshes while
+publishing new immutable objects to the same store. Resume infers the
+identity scheme from the selected root; an explicitly conflicting scheme
+is rejected. The persisted graph survives process termination, but compiler
+semantic fragment caches currently do not. An independent process can
+restore and query the root without compiling; its first live refresh still
+requires a compiler capture.
 
 The store is local, with one immutable content-addressed directory per
 published snapshot. It detects accidental data corruption, not adversarial

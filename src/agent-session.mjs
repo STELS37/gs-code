@@ -37,18 +37,25 @@ const sections=Object.freeze({
   "baseline-errors":[d=>d.baselineErrors]
 });
 export const changeSections=Object.freeze(Object.keys(sections));
-export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot}) {
+export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot,identity}) {
   if(typeof engine?.captureManifest!=="function"||typeof manifest!=="string"||!manifest)
     throw new Error("Expected analysis engine and project manifest");
   const filename=path.resolve(manifest);
   if(resumeSnapshot!==undefined&&!snapshotStore)throw new Error("Resume requires a snapshot store");
-  // A persistent session releases the transient full capture after publication.
-  // The default resident session retains its incremental compiler cache.
-  const analyzer=snapshotStore?engine:engine.createCaptureSession?.({immutableSnapshots:true})??engine;
+  // A resumed root fixes the identity scheme for subsequent refreshes.
+  // Merkle sessions retain the incremental compiler cache so their sealed
+  // semantic blocks can be published without rereading unchanged payloads.
+  const resumed=resumeSnapshot===undefined?undefined:snapshotStore.open(resumeSnapshot);
+  if(identity!==undefined&&resumed&&identity!==resumed.identity)
+    throw new Error("Resume snapshot identity mode mismatch");
+  identity??=resumed?.identity??"legacy";
+  if(!["legacy","merkle"].includes(identity))throw new Error("Unknown snapshot identity mode");
+  const retain=!snapshotStore||identity==="merkle";
+  const analyzer=retain?engine.createCaptureSession?.({immutableSnapshots:true,identity})??engine:engine;
   let baseline,current,review,testPlanCache,scans=0,lastAnalysisMs=0,lastAnalysis;
   function capture() {
     const started=performance.now();
-    const captured=analyzer.captureManifest(filename);
+    const captured=analyzer.captureManifest(filename,{identity,immutableSnapshots:identity==="merkle"});
     let index;
     if(snapshotStore){
       const storage=snapshotStore.save(captured);
@@ -63,8 +70,7 @@ export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot
     return index;
   }
   function ensure() {
-    if(!current)baseline=current=resumeSnapshot===undefined?capture():
-      createAgentIndex({access:snapshotStore.open(resumeSnapshot)});
+    if(!current)baseline=current=resumed===undefined?capture():createAgentIndex({access:resumed});
   }
   function pinned(snapshot) {
     ensure();

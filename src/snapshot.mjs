@@ -2,6 +2,8 @@ import {assertFlow} from "./flow-model.mjs";
 import {assertInterfaces} from "./interfaces.mjs";
 import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
+import {isProxy} from "node:util/types";
+import {snapshotMerkleSchema,snapshotMerkleIdentity,snapshotMerkleDirectory,snapshotSemanticHeader} from "./snapshot-merkle.mjs";
 export const digest=value=>createHash("sha256").update(value).digest("hex");
 export const canonical=value=>{
   if(Array.isArray(value)) return value.map(canonical);
@@ -87,7 +89,15 @@ export function hashObject(value) {
   for(const chunk of jsonChunks(value))hash.update(chunk);
   return hash.digest("hex");
 }
-const sealedSnapshots=new WeakSet(),sealedArrays=new WeakSet(),arenaStates=new WeakMap();
+const sealedSnapshots=new WeakSet(),sealedData=new WeakSet(),arenaStates=new WeakMap(),snapshotDirectories=new WeakMap();
+export function snapshotIdentityMode(graph){
+  if(graph.snapshotIdentity===undefined)return "legacy";
+  if(graph.snapshotIdentity===snapshotMerkleSchema)return "merkle";
+  throw new Error("Unknown snapshot identity scheme");
+}
+export function snapshotBlockDirectory(graph){
+  return snapshotDirectories.get(graph);
+}
 function assertSnapshotShape(g) {
   if(g?.schema!=="gs-code/graph-v1" ||
     !["nodes","edges","inputs","effects","boundaries","diagnostics"].every(k=>Array.isArray(g[k])) ||
@@ -108,18 +118,36 @@ export function assertSnapshot(g) {
   if(sealedSnapshots.has(g))return;
   assertSnapshotShape(g);
   const {snapshotHash,...body}=g;
-  if(hashObject(body)!==snapshotHash)throw new Error("Snapshot fingerprint mismatch");
+  const identity=snapshotIdentityMode(body);
+  const actual=identity==="merkle"?snapshotMerkleDirectory(body).root:hashObject(body);
+  if(actual!==snapshotHash)throw new Error("Snapshot fingerprint mismatch");
 }
-function freezeSnapshotData(value) {
-  if(value!==null&&typeof value==="object"&&!sealedArrays.has(value)){
-    for(const child of Object.values(value))freezeSnapshotData(child);
-    Object.freeze(value);
+// Identity reuse is sound only for deeply immutable, ordinary JSON data.
+// Object.freeze alone does not protect getters, proxies or mutable exotic
+// object internals. Check and seal each owned data object once.
+function freezeSnapshotData(value,active=new Set()) {
+  if(value===null||["undefined","string","boolean","number"].includes(typeof value))return value;
+  if(typeof value!=="object"||isProxy(value))throw new Error("Expected immutable snapshot JSON data");
+  if(sealedData.has(value))return value;
+  if(active.has(value))throw new Error("Circular snapshot data");
+  const proto=Object.getPrototypeOf(value),array=Array.isArray(value);
+  if(array?proto!==Array.prototype:proto!==Object.prototype&&proto!==null)
+    throw new Error("Expected plain snapshot JSON data");
+  active.add(value);
+  for(const key of Reflect.ownKeys(value)){
+    if(array&&key==="length")continue;
+    const d=Object.getOwnPropertyDescriptor(value,key);
+    if(typeof key!=="string"||!d.enumerable||!Object.hasOwn(d,"value"))
+      throw new Error("Expected snapshot data property");
+    freezeSnapshotData(d.value,active);
   }
+  if(array)for(let i=0;i<value.length;i++)if(!Object.hasOwn(value,i))
+    throw new Error("Expected dense snapshot array");
+  active.delete(value);Object.freeze(value);sealedData.add(value);
   return value;
 }
-function sealArray(value){
-  freezeSnapshotData(value);sealedArrays.add(value);return value;
-}
+function sealArray(value){return freezeSnapshotData(value);}
+
 
 // Content-defined boundaries use only stable record identity, not mutable
 // payloads or positional block offsets. The block's cryptographic identity
@@ -154,52 +182,79 @@ export function* snapshotRecordBlocks(records){
 // references and snapshot-owned leases retain only live snapshot data.
 // This is a storage representation of graph-v1, not a second graph schema.
 export function createSnapshotArena(){
-  const pool=new Map(),leases=new WeakMap();
+  const pool=new Map(),leases=new WeakMap(),byFirst=new WeakMap();
   const arena=Object.freeze({stats(graph){return leases.get(graph)?.stats??null;}});
-  arenaStates.set(arena,{pool,leases});
+  arenaStates.set(arena,{pool,leases,byFirst});
   return arena;
 }
-function admitSnapshotBody(body,{pool,leases}){
-  const hash=createHash("sha256"),blocks=[];
-  const stats={blocks:0,records:0,reusedBlocks:0,reusedRecords:0,newBlocks:0,newRecords:0};
+function admitSnapshotBody(body,{pool,leases,byFirst},identity){
+  const hash=identity==="legacy"?createHash("sha256"):null,blocks=[],directoryCollections={};
+  const stats={blocks:0,records:0,reusedBlocks:0,reusedRecords:0,newBlocks:0,newRecords:0,
+    hashedBlocks:0,hashedRecords:0,identityReusedBlocks:0,identityReusedRecords:0};
   for(const [key,ref] of pool)if(!ref.deref())pool.delete(key);
-  const emit=text=>{if(text)hash.update(text);};
+  const emit=text=>{if(hash&&text)hash.update(text);};
   function encodeBlock(records){
-    const fingerprint=createHash("sha256");
-    let previous,first=true;
-    // Each canonical block array is encoded once. The same bytes, minus
-    // the outer brackets, feed the compatible whole-snapshot fingerprint.
-    for(const chunk of jsonChunks(records)){
-      fingerprint.update(chunk);
-      if(previous!==undefined)emit(previous);
-      previous=first?chunk.slice(1):chunk;first=false;
+    const first=records[0],referenceable=first!==null&&typeof first==="object";
+    let candidate;
+    if(!hash&&referenceable){
+      const refs=byFirst.get(first)??[],live=[];
+      for(const ref of refs){
+        const existing=ref.deref();
+        if(!existing)continue;
+        live.push(ref);
+        if(!candidate&&existing.records.length===records.length&&
+          records.every((r,i)=>Object.is(r,existing.records[i])))candidate=existing;
+      }
+      if(live.length!==refs.length)byFirst.set(first,live);
     }
-    emit(previous.slice(0,-1));
-    const key=fingerprint.digest("hex"),old=pool.get(key)?.deref();
     let block;
-    // Canonical JSON omits undefined object fields. Preserve the exact
-    // JavaScript data shape as well as the canonical identity.
-    if(old&&isDeepStrictEqual(old.records,records)){
-      block=old;stats.reusedBlocks++;stats.reusedRecords+=records.length;
+    if(candidate){
+      block=candidate;stats.identityReusedBlocks++;stats.identityReusedRecords+=records.length;
     }else{
-      block=Object.freeze({hash:key,records:sealArray(records)});
-      pool.set(key,new WeakRef(block));stats.newBlocks++;stats.newRecords+=records.length;
+      // Freeze owned input before hashing. This rules out mutation after a
+      // block enters the identity cache, including through a nested value.
+      sealArray(records);
+      let key;
+      if(hash){
+        const fingerprint=createHash("sha256");
+        let previous,firstChunk=true;
+        for(const chunk of jsonChunks(records)){
+          fingerprint.update(chunk);
+          if(previous!==undefined)emit(previous);
+          previous=firstChunk?chunk.slice(1):chunk;firstChunk=false;
+        }
+        emit(previous.slice(0,-1));
+        key=fingerprint.digest("hex");
+      }else key=hashObject(records);
+      stats.hashedBlocks++;stats.hashedRecords+=records.length;
+      const old=pool.get(key)?.deref();
+      // Preserve exact JS shape, including canonical-omitted own fields.
+      if(old&&isDeepStrictEqual(old.records,records))block=old;
+      else{
+        block=Object.freeze({hash:key,count:records.length,records});
+        pool.set(key,new WeakRef(block));stats.newBlocks++;stats.newRecords+=records.length;
+      }
+    }
+    if(referenceable){
+      const key=block.records[0],refs=(byFirst.get(key)??[]).filter(ref=>ref.deref());
+      if(!refs.some(ref=>ref.deref()===block))refs.push(new WeakRef(block));
+      byFirst.set(key,refs);
     }
     blocks.push(block);stats.blocks++;stats.records+=records.length;
-    return block.records;
+    return block;
   }
   function visit(value,location){
     if(Array.isArray(value)&&collections.has(location)){
-      const result=new Array(value.length);
-      emit("[");
-      let start=0;
+      const result=new Array(value.length),refs=[];
+      emit("[");let start=0;
       for(const chunk of snapshotRecordBlocks(value)){
         if(start)emit(",");
-        const records=encodeBlock(chunk);
-        for(let i=0;i<records.length;i++)result[start+i]=records[i];
-        start+=records.length;
+        const block=encodeBlock(chunk);refs.push(block);
+        for(let i=0;i<block.records.length;i++)result[start+i]=block.records[i];
+        start+=block.records.length;
       }
-      emit("]");Object.freeze(result);sealedArrays.add(result);return result;
+      directoryCollections[location]=Object.freeze(refs);
+      emit("]");Object.freeze(result);sealedData.add(result);return result;
     }
     if(location===""||location==="flow"||location==="interfaces"){
       if(value&&typeof value==="object"&&!Array.isArray(value)){
@@ -210,28 +265,43 @@ function admitSnapshotBody(body,{pool,leases}){
             if(count++)emit(",");
             emit(JSON.stringify(key));emit(":");
           }
-          // Preserve own omitted properties in the resident view.
           Object.defineProperty(result,key,{value:omitted(child)?child:
             visit(child,location?location+"."+key:key),enumerable:true,writable:true,configurable:true});
         }
         emit("}");return result;
       }
     }
-    for(const chunk of jsonChunks(value))emit(chunk);
+    if(hash)for(const chunk of jsonChunks(value))emit(chunk);
     return value;
   }
-  const shared=visit(body,""),snapshotHash=hash.digest("hex");
-  return {shared,snapshotHash,blocks,stats:Object.freeze(stats),leases};
+  const shared=visit(body,"");
+  const header=freezeSnapshotData(snapshotSemanticHeader(shared));
+  const directory=Object.freeze({header,collections:Object.freeze(directoryCollections)});
+  const snapshotHash=hash?hash.digest("hex"):snapshotMerkleIdentity(directory).root;
+  stats.reusedBlocks=stats.blocks-stats.newBlocks;stats.reusedRecords=stats.records-stats.newRecords;
+  return {shared,snapshotHash,blocks,directory,stats:Object.freeze(stats),leases};
 }
-export function createSnapshot(body,{immutable=false,arena}={}) {
+export function createSnapshot(body,{immutable=false,arena,identity}={}) {
+  if(immutable)freezeSnapshotData(body);
+  identity??=snapshotIdentityMode(body);
+  if(identity!=="legacy"&&identity!=="merkle")throw new Error("Unknown snapshot identity mode");
+  if(body.snapshotIdentity!==undefined&&identity!==snapshotIdentityMode(body))
+    throw new Error("Snapshot identity mode mismatch");
+  if(identity==="merkle"&&body.snapshotIdentity===undefined)body={...body,snapshotIdentity:snapshotMerkleSchema};
+  if(immutable&&identity==="merkle"&&!arena)arena=createSnapshotArena();
   const state=immutable&&arena?arenaStates.get(arena):undefined;
   if(arena&&!state)throw new Error("Expected an immutable snapshot arena");
-  const admission=state?admitSnapshotBody(body,state):undefined;
-  const graph={...(admission?.shared??body),snapshotHash:admission?.snapshotHash??hashObject(body)};
+  if(immutable)freezeSnapshotData(body);
+  const admission=state?admitSnapshotBody(body,state,identity):undefined;
+  const snapshotHash=admission?.snapshotHash??(identity==="merkle"?snapshotMerkleDirectory(body).root:hashObject(body));
+  const graph={...(admission?.shared??body),snapshotHash};
   assertSnapshotShape(graph);
   if(immutable){
     freezeSnapshotData(graph);sealedSnapshots.add(graph);
-    if(admission)admission.leases.set(graph,{blocks:admission.blocks,stats:admission.stats});
+    if(admission){
+      admission.leases.set(graph,{blocks:admission.blocks,stats:admission.stats});
+      snapshotDirectories.set(graph,admission.directory);
+    }
   }
   return graph;
 }
