@@ -122,6 +122,14 @@ function exactOrder(order,result,maxStates){
   }
   return out;
 }
+// Reinstantiate one learned linear extension without ranking all the
+// other scheduling heuristics. The allocator still checks its liveness.
+export function machineScheduleNamed(order,result,name,{maxStates=32768}={}){
+  const nodes=name==="source"?order:name==="heavy-first"?rankOrder(order,result,false):
+    name==="heavy-reverse"?rankOrder(order,result,true):name==="last-use"?readyOrder(order,result):
+    name==="minimum-peak"?exactOrder(order,result,maxStates):undefined;
+  return nodes?{name,order:nodes,...machineSchedulePressure(nodes,result)}:undefined;
+}
 export function machineScheduleCandidates(order,result,{registers,maxStates=32768}={}){
   const variants=[],keys=new Set();
   const add=(name,nodes)=>{

@@ -586,7 +586,8 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         const lease=reserveNativeWorkspace(resourcePool,"optimization-workspace",bytes,{maxEvictedUtilityNs:quote.evictedUtilityNs});
         if(lease.status!=="reserved")return {status:"deferred",reason:lease.reason,workspace:lease.quote,function:functionName};
         let result;
-        try{result=benchmarkMachine(p,functionName,{...options,machineEconomy:fresh?undefined:machineEconomy.lookup});}
+        try{result=benchmarkMachine(p,functionName,{...options,machineEconomy:fresh?undefined:machineEconomy.lookup,
+          machineRecipes:fresh?undefined:machineEconomy.replay});}
         finally{lease.release();}
         if(!result.body)return {...result,function:functionName};
         const record=make("timing",result.body),saved=append([record]);

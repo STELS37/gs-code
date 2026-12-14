@@ -33,7 +33,7 @@ export function createArithmeticEconomyIndex(){
 // The same replaceable projection supports any verified executable cost
 // family. A fresh receipt replaces its context; distinct computations,
 // not repeated trials or compiler rule snapshots, count as corroboration.
-export function createTimingFamilyIndex(pairs,pairKey){
+export function createTimingFamilyIndex(pairs,pairKey,merge=(a,b)=>b.upperRatioBps>a.upperRatioBps?b:a){
   const families=new Map(),contexts=new Map();
   function add(record){
     const context=record.body.key;
@@ -58,7 +58,7 @@ export function createTimingFamilyIndex(pairs,pairKey){
       // Multiple rule snapshots can contain the same case. Retain a
       // conservative observation for that computation, without counting
       // it repeatedly as independent corroboration.
-      if(!old||item.upperRatioBps>old.upperRatioBps)unique.set(item.computation,item);
+      unique.set(item.computation,old?merge(old,item):item);
     }
     if(!unique.size)return;
     return [...unique.values()];

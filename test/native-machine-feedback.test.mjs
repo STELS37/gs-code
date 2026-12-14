@@ -193,15 +193,19 @@ test("actual journal-guided machine experiments learn a distinct computation fam
   const reopened=openEvolutionStore(root),third=familySource(17),learned=await reopened.tuneMachine({program:third,functionName:"f"});
   assert.equal(learned.status,"measured",learned.reason);assert.equal(learned.reused,false);
   const body=learned.record.body;
-  assert.equal(body.guidance.mode,"family-guided");assert.equal(body.guidance.nominees,6);
+  assert.equal(body.guidance.mode,"recipe-replay");assert.equal(body.guidance.nominees,6);
+  assert.equal(body.construction.mode,"recipe-replay");
+  assert.equal(body.construction.schedules,3);
+  assert.equal(body.construction.layouts,0);
+  assert.ok(training.every(r=>r.body.construction.schedules>body.construction.schedules));
   assert.equal(body.guidance.measured,3);assert.equal(body.guidance.relatedComputations,2);
   assert.deepEqual(body.guidance.receipts,training.map(r=>r.id).sort());
   assert.equal(body.measurements.length,3);
   // Old machine receipts remain readable after the additive schema
   // extension; they lack family provenance and cannot guide a trial.
   const legacy=structuredClone(training[0].body);
-  delete legacy.family;delete legacy.artifact.shape;
-  for(const m of legacy.measurements)delete m.shape;
+  delete legacy.family;delete legacy.artifact.shape;delete legacy.artifact.recipe;delete legacy.construction;
+  for(const m of legacy.measurements){delete m.shape;delete m.recipe;}
   assert.ok(machineTimingBody.safeParse(legacy).success);
   const equivalent=familySource(11,true),restored=compileNativeMachine(equivalent,"f",{machineFeedback:reopened.machineFeedback()});
   assert.equal(restored.selection.timing.receipt,training[0].id);
@@ -210,8 +214,68 @@ test("actual journal-guided machine experiments learn a distinct computation fam
   const fresh=await reopened.tuneMachine({program:third,functionName:"f",fresh:true});
   assert.equal(fresh.status,"measured");assert.equal(fresh.record.body.guidance,undefined);
   assert.equal(fresh.record.body.measurements.length,6);
+  assert.equal(fresh.record.body.construction.mode,"search");
+  assert.ok(fresh.record.body.construction.schedules>body.construction.schedules);
   t.diagnostic(JSON.stringify({trainingMs:training.map(r=>r.body.elapsedMs),guidedMs:body.elapsedMs,
     freshMs:fresh.record.body.elapsedMs,guidedCandidates:body.measurements.length,freshCandidates:fresh.record.body.measurements.length}));
+});
+
+test("recipe replay uses fresh operands and falls back on changed construction",{skip:!supported},()=>{
+  const first=familySource(11),next=familySource(13);let prior,full;
+  compileNativeMachine(first,"f",{collectCandidates:rows=>{prior=rows;}});
+  const reference=compileNativeMachine(next,"f",{collectCandidates:rows=>{full=rows;}});
+  const recipes=prior.slice(0,3).map(({shape,recipe})=>({shape,recipe})),
+    guidance={mode:"recipe-replay",nominees:6,relatedComputations:2,receipts:[]};
+  let reconstructed,work;
+  const result=compileNativeMachine(next,"f",{replayRecipes:{recipes,guidance},
+    collectCandidates:(rows,_,w)=>{reconstructed=rows;work=w;}});
+  assert.equal(work.mode,"recipe-replay");assert.equal(work.schedules,3);
+  assert.equal(result.codeHash,reference.codeHash);
+  for(const a of reconstructed){
+    assert.ok(full.some(b=>b.codeHash===a.codeHash));
+    assert.ok(!prior.some(b=>b.codeHash===a.codeHash));
+    assert.equal(verifyNativeMachine(next,"f",raw(a),{width:a.width,interpretation:a.interpretation}).status,"verified");
+  }
+  for(const mutate of [
+    rows=>{rows[1].shape=hashObject("changed footprint");},
+    rows=>{rows[1].recipe.kernel[0]=31;},
+    rows=>{rows[1].recipe.kernel[4]="invalid scheduler";},
+    rows=>{rows[1].recipe.kernel[1]="changed-root";},
+    rows=>{rows[1]=structuredClone(rows[0]);}
+  ]){
+    const changed=structuredClone(recipes);mutate(changed);
+    let alternatives,construction;
+    const a=compileNativeMachine(next,"f",{replayRecipes:{recipes:changed,guidance},
+      collectCandidates:(rows,_,w)=>{alternatives=rows;construction=w;}});
+    assert.equal(construction.mode,"search");assert.equal(a.codeHash,reference.codeHash);
+    assert.equal(alternatives.length,full.length);
+  }
+  let explicit;
+  const baseline=compileNativeMachine(next,"f",{optimize:false,replayRecipes:{recipes,guidance},
+    collectCandidates:(rows,_,w)=>{explicit=w;}});
+  assert.equal(explicit.mode,"search");assert.equal(baseline.codeHash,compileNativeMachine(next,"f",{optimize:false}).codeHash);
+});
+
+test("replayed construction observations do not self-amplify and conflicting incumbents invalidate transfer",()=>{
+  const key=x=>hashObject(["recipe-support-test",x]),index=createMachineEconomyIndex(),
+    context={environment:key("env"),family:key("family"),computation:key("unseen")},
+    kernel=method=>({width:64,interpretation:"signed",stack:false,kernel:[0,method,true,false,"source"]});
+  function receipt(name,snapshot,mode,base="canonical"){
+    const id=key([name,snapshot]),incumbent=key([name,"base"]),
+      row=(shape,recipe,ratio)=>({plan:key([name,shape]),shape:key(shape),recipe,
+        lowerPs:100,upperRatioBps:ratio,confirmationUpperRatioBps:ratio});
+    return {id,body:{...context,key:id,computation:key(name),incumbent,
+      construction:{mode,schedules:24,layouts:0},measurements:[
+        {...row(base,kernel(base),10000),plan:incumbent},row("lead",kernel("lead"),9200),row("explore",kernel("explore"),10400),
+        row("extra",kernel("extra"),11000)],elapsedMs:10,samples:512,repeats:9}};
+  }
+  index.add(receipt("one",1,"search"));index.add(receipt("one",2,"search"));
+  index.add(receipt("two",1,"recipe-replay"));
+  assert.equal(index.replay(context),undefined);
+  index.add(receipt("three",1,"search"));
+  const a=index.replay(context);assert.equal(a.guidance.relatedComputations,2);assert.equal(a.recipes.length,3);
+  index.add(receipt("three",2,"search","other-base"));
+  assert.equal(index.replay(context),undefined);
 });
 
 test("conditional scheduling families guide new guarded polynomials without changing the admitted guards",{skip:!supported,timeout:30000},t=>{
@@ -225,8 +289,12 @@ test("conditional scheduling families guide new guarded polynomials without chan
     assert.equal(r.status,"measured",r.reason);assert.equal(r.body.measurements.length,6);
     ids.push(r.body.key);index.add({id:r.body.key,body:r.body});
   }
-  const program=source(39),r=benchmarkMachine(program,"f",{machineEconomy:index.lookup});
+  const program=source(39),r=benchmarkMachine(program,"f",{machineEconomy:index.lookup,machineRecipes:index.replay});
   assert.equal(r.status,"measured",r.reason);
+  assert.equal(r.body.guidance.mode,"recipe-replay");
+  assert.equal(r.body.construction.mode,"recipe-replay");
+  assert.equal(r.body.construction.layouts,3);
+  assert.ok(r.body.construction.schedules<30);
   assert.equal(r.body.guidance.relatedComputations,2);
   assert.equal(r.body.guidance.measured,3);assert.deepEqual(r.body.guidance.receipts,ids.sort());
   const artifact=r.body.artifact;

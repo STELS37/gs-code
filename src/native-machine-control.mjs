@@ -266,9 +266,16 @@ function pruneControlGraph(fn,original,domain){
 // establishes that the observation itself fits the full signed ABI.
 // The transformed graph retains the original arithmetic leaves and
 // independently equivalent decisions, including residue intervals.
-export function sharedMachineControlPlans(fn,target,plan){
+export function sharedMachineControlPlans(fn,target,plan,selection){
+  return [...machineControlPlanAlternatives(fn,target,plan,selection)];
+}
+// Preserve canonical candidate order but let independent verification
+// stop at the first proved layout, without constructing the unused suffix.
+export function* machineControlPlanAlternatives(fn,target,plan,selection){
+  yield plan;
+  if(selection?.choice===-1)return;
   const abi=machineTarget(target),capacity=abi.arguments.length-fn.parameters.length;
-  if(capacity<=0)return [plan];
+  if(capacity<=0)return;
   const groups=new Map(),abs=x=>x<0n?-x:x,
     gcd=(a,b)=>{a=abs(a);b=abs(b);while(b)[a,b]=[b,a%b];return a;},
     limit=1n<<BigInt(abi.abiWidth-1);
@@ -317,7 +324,7 @@ export function sharedMachineControlPlans(fn,target,plan){
   // A leaf-only observation is a word polynomial: unlike a signed
   // guard, it need not fit the signed domain before modular reduction.
   const selected=[...groups.values()].filter(g=>g.uses>1).sort((a,b)=>b.uses-a.uses||(a.key<b.key?-1:1)).slice(0,Math.max(3,capacity)),
-    alternatives=[plan],choices=selected.map(g=>[g]);
+    choices=selected.map(g=>[g]);
   for(let k=2;k<=Math.min(capacity,selected.length);k++)choices.push(selected.slice(0,k));
   if(capacity>=2)for(let i=1;i<selected.length;i++)choices.push([selected[i],selected[0]]);
   const arity=fn.parameters.length,arithmetic=[];
@@ -347,7 +354,8 @@ export function sharedMachineControlPlans(fn,target,plan){
     if(capacity>=2&&selected.length)offer([...selected.slice(0,Math.min(capacity-1,2)),g]);
   }
   if(capacity>=2&&extra.length>=2)offer(extra.slice(0,Math.min(capacity,2)));
-  for(const choice of choices){
+  for(const [choiceIndex,choice] of choices.entries()){
+    if(selection&&selection.choice!==choiceIndex)continue;
     const parameters=fn.parameters.slice(),observations=[],mapping=new Map(),box=new Map(plan.domain.box);
     for(const group of choice){
       const index=parameters.length;let name="$machineObservation"+index;
@@ -389,8 +397,11 @@ export function sharedMachineControlPlans(fn,target,plan){
       domain,observations,controlParameters:parameters};
     candidate.leafBodies=machineObservationLeaves(fn,candidate);
     if(observations.some(o=>o.leafOnly)&&!candidate.leafBodies.size)continue;
-    alternatives.push(candidate);
-    const placed=placeMachineObservations(candidate,arity);if(placed)alternatives.push(placed);
+    candidate.layoutChoice=choiceIndex;candidate.layoutDeferred=false;
+    if(!selection||!selection.deferred)yield candidate;
+    if(!selection||selection.deferred){
+      const placed=placeMachineObservations(candidate,arity);
+      if(placed)yield {...placed,layoutDeferred:true};
+    }
   }
-  return alternatives;
 }

@@ -6,7 +6,7 @@
 import {createHash} from "node:crypto";
 import {openNativeProofCache} from "./native-proof-cache.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
-import {machineControlPlan,sharedMachineControlPlans} from "./native-machine-control.mjs";
+import {machineControlPlan,machineControlPlanAlternatives} from "./native-machine-control.mjs";
 import {expandMachineObservations,machineObservationScope} from "./native-machine-observation.mjs";
 import {verifyMachineControl} from "./native-machine-control-verify.mjs";
 import {machineScale,machineQuotientRange} from "./native-machine-quotient.mjs";
@@ -262,10 +262,10 @@ function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,func
   let decoded;
   if(control){
     let firstError;
-    // Reconstruct every permitted shared-observation layout from source.
+    // Reconstruct permitted shared-observation layouts lazily from source.
     // Do not trust the emitter's chosen layout, register assignment or
     // prefix length. Acceptance is solely a decoded refinement.
-    for(const candidate of sharedMachineControlPlans(fn,target,plan)){
+    for(const candidate of machineControlPlanAlternatives(fn,target,plan)){
       try{
         decoded=verifyMachineControl(candidate,bytes,{target,verifyLeaf:(n,raw,live)=>
           verifyMachineLeaf({...fn,parameters:candidate.controlParameters??fn.parameters,body:n.root},raw,

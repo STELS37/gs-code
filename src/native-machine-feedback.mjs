@@ -23,20 +23,35 @@ const schema="gs-code/machine-timing-v1",sampleCount=256,repeatCount=9,minGainBp
 const corpusCount=2;
 const id=z.string().regex(/^[a-f0-9]{64}$/),natural=z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
   positive=natural.min(1),ps=positive;
+const kernelRecipe=z.tuple([natural.max(31),z.string().min(1).max(128),z.boolean(),z.boolean(),
+  z.enum(["source","heavy-first","heavy-reverse","last-use","minimum-peak"])]),
+  recipeHeader={width:z.union([z.literal(32),z.literal(64)]),interpretation:z.enum(["signed","unsigned"]),stack:z.boolean()},
+  recipeShape=z.union([
+    z.strictObject({...recipeHeader,kernel:kernelRecipe}),
+    z.strictObject({...recipeHeader,layout:z.tuple([z.number().int().min(-1).max(63),z.boolean()]),
+      leaves:z.array(z.tuple([kernelRecipe,z.boolean()])).min(1).max(512),
+      observations:z.array(kernelRecipe).max(6),guards:z.array(z.tuple([kernelRecipe,z.boolean()])).max(512)})
+  ]).refine(r=>JSON.stringify(r).length<=4096&&
+    (r.width===32||r.interpretation==="signed"),"Machine construction recipe representation");
+export function checkedMachineConstructionRecipe(value){
+  const result=recipeShape.safeParse(value);
+  return result.success?result.data:undefined;
+}
 const artifactShape=z.strictObject({
   hex:z.string().regex(/^(?:[a-f0-9]{2})+$/).max(32768),codeHash:id,
   width:z.union([z.literal(32),z.literal(64)]),interpretation:z.enum(["signed","unsigned"]),
   bytes:positive.max(16384),stackBytes:natural,instructions:positive,
-  estimatedCost:positive,estimatedPathCost:positive,estimatedShortPathCost:positive,shape:id.optional()
+  estimatedCost:positive,estimatedPathCost:positive,estimatedShortPathCost:positive,shape:id.optional(),recipe:recipeShape.optional()
 });
 export const machineTimingBody=z.strictObject({
   schema:z.literal(schema),key:id,environment:id,computation:id,workload:id,family:id.optional(),target:z.literal("x86_64-sysv"),
   incumbent:id,selected:id,outcome:z.enum(["retained","improved"]),artifact:artifactShape,
   samples:z.literal(sampleCount*corpusCount),repeats:z.literal(repeatCount),distribution:z.literal("admitted-abi-box"),
   measurements:z.array(z.strictObject({plan:id,medianPs:ps,lowerPs:ps,upperPs:ps,
-    medianRatioBps:ps,upperRatioBps:ps,confirmationMedianRatioBps:ps,confirmationUpperRatioBps:ps,bytes:positive,estimatedCost:positive,estimatedPathCost:positive,shape:id.optional()})).min(2).max(6),
-  guidance:z.strictObject({mode:z.literal("family-guided"),nominees:positive.max(6),measured:positive.max(6),
+    medianRatioBps:ps,upperRatioBps:ps,confirmationMedianRatioBps:ps,confirmationUpperRatioBps:ps,bytes:positive,estimatedCost:positive,estimatedPathCost:positive,shape:id.optional(),recipe:recipeShape.optional()})).min(2).max(6),
+  guidance:z.strictObject({mode:z.enum(["family-guided","recipe-replay"]),nominees:positive.max(6),measured:positive.max(6),
     relatedComputations:positive,receipts:z.array(id).max(12)}).optional(),
+  construction:z.strictObject({mode:z.enum(["search","recipe-replay"]),schedules:positive,layouts:natural}).optional(),
   elapsedMs:z.number().finite().nonnegative()
 }).superRefine((r,c)=>{
   const ids=new Set(r.measurements.map(m=>m.plan)),selected=r.measurements.find(m=>m.plan===r.selected);
@@ -49,7 +64,11 @@ export const machineTimingBody=z.strictObject({
      (r.outcome==="improved"&&(Math.max(selected.upperRatioBps,selected.confirmationUpperRatioBps)>10000-minGainBps||Math.max(selected.medianRatioBps,selected.confirmationMedianRatioBps)>=10000))||
      r.measurements.some(m=>m.lowerPs>m.medianPs||m.medianPs>m.upperPs||!!m.shape!==!!r.family)||
      !!r.artifact.shape!==!!r.family||selected.shape!==r.artifact.shape||
-     r.guidance&&(r.guidance.measured!==r.measurements.length||r.guidance.measured>r.guidance.nominees||!r.family))
+     (selected.recipe?hashObject(selected.recipe):null)!==(r.artifact.recipe?hashObject(r.artifact.recipe):null)||
+     r.artifact.recipe&&(r.artifact.width!==r.artifact.recipe.width||r.artifact.interpretation!==r.artifact.recipe.interpretation)||
+     r.guidance&&(r.guidance.measured!==r.measurements.length||r.guidance.measured>r.guidance.nominees||!r.family)||
+     (r.guidance?.mode==="recipe-replay")!==(r.construction?.mode==="recipe-replay")||
+     r.construction?.mode==="recipe-replay"&&r.measurements.some(m=>!m.recipe))
     c.addIssue({code:"custom",message:"Inconsistent local machine timing receipt"});
 });
 let environment;
@@ -143,7 +162,73 @@ function machinePairs(record){
   }
   return [...result];
 }
-export function createMachineEconomyIndex(){return createTimingFamilyIndex(machinePairs,machinePairKey);}
+// A second projection of the SAME receipts indexes compiler recipes by
+// family. Only independently explored static incumbents can train the
+// construction strategy; replayed searches never amplify their support.
+function machineRecipeKey(context,family){
+  return hashObject(["gs-code/machine-recipe-family-v1",context.environment,family]);
+}
+function recipeIdentity(row){return hashObject([row.shape,row.recipe]);}
+function machineRecipeCases(record){
+  const r=record.body;
+  if(!r.family||r.construction?.mode!=="search")return [];
+  const incumbent=r.measurements.find(m=>m.plan===r.incumbent);
+  if(!incumbent?.recipe||!incumbent.shape)return [];
+  const base={shape:incumbent.shape,recipe:incumbent.recipe},alternatives=[];
+  for(const m of r.measurements){
+    if(m.plan===r.incumbent||!m.recipe||!m.shape||m.shape===base.shape)continue;
+    alternatives.push({shape:m.shape,recipe:m.recipe,upperRatioBps:Math.max(m.upperRatioBps,m.confirmationUpperRatioBps)});
+  }
+  return [[machineRecipeKey(r,r.family),{context:r.key,computation:r.computation,
+    receipt:record.id,receipts:[record.id],base,alternatives,nominees:r.guidance?.nominees??r.measurements.length}]];
+}
+function mergeMachineRecipeCase(a,b){
+  // Rule snapshots of the same computation do not manufacture independent
+  // experience. Conflicting incumbents prevent reuse; only common
+  // alternatives survive and their less favorable measurements prevail.
+  const receipts=[...new Set([...a.receipts,...b.receipts])].sort();
+  if(a.conflict||b.conflict||recipeIdentity(a.base)!==recipeIdentity(b.base))return {...a,conflict:true,receipts};
+  const rows=new Map(b.alternatives.map(r=>[recipeIdentity(r),r]));
+  return {...a,receipts,nominees:Math.max(a.nominees,b.nominees),alternatives:a.alternatives.flatMap(r=>{
+    const q=rows.get(recipeIdentity(r));return q?[{...r,upperRatioBps:Math.max(r.upperRatioBps,q.upperRatioBps)}]:[];
+  })};
+}
+export function guideMachineRecipes(cases){
+  if(!cases||cases.length<2||cases.some(r=>r.conflict))return;
+  const base=cases[0].base,identity=recipeIdentity(base);
+  if(cases.some(r=>recipeIdentity(r.base)!==identity))return;
+  const groups=new Map();
+  for(const c of cases){
+    const unique=new Map();
+    for(const r of c.alternatives){
+      const key=recipeIdentity(r),old=unique.get(key);
+      if(!old||r.upperRatioBps>old.upperRatioBps)unique.set(key,r);
+    }
+    for(const [key,r] of unique){
+      const group=groups.get(key)??{row:{shape:r.shape,recipe:r.recipe},support:0,upper:0};
+      group.support++;group.upper=Math.max(group.upper,r.upperRatioBps);groups.set(key,group);
+    }
+  }
+  const rows=[...groups.values()].sort((a,b)=>a.upper-b.upper||b.support-a.support||
+    recipeIdentity(a.row).localeCompare(recipeIdentity(b.row))),
+    corroborated=rows.filter(r=>r.support>=2),lead=corroborated[0];
+  // Retain the previous static construction as reference, and compare
+  // two distinct alternatives on the new input corpora. One lane may
+  // investigate a recipe seen only once rather than overfit the history.
+  if(!lead)return;
+  const exploration=rows.find(r=>r.support<2&&r.row.shape!==lead.row.shape)??corroborated.find(r=>r.row.shape!==lead.row.shape);
+  if(!exploration)return;
+  const nominees=Math.max(...cases.map(c=>c.nominees));
+  if(nominees<=3)return;
+  return {recipes:[base,lead.row,exploration.row],guidance:{mode:"recipe-replay",nominees,
+    relatedComputations:cases.length,receipts:[...new Set(cases.flatMap(c=>c.receipts))].sort().slice(0,12)}};
+}
+export function createMachineEconomyIndex(){
+  const comparisons=createTimingFamilyIndex(machinePairs,machinePairKey),
+    constructions=createTimingFamilyIndex(machineRecipeCases,machineRecipeKey,mergeMachineRecipeCase);
+  return Object.freeze({add(record){comparisons.add(record);constructions.add(record);},lookup:comparisons.lookup,
+    replay:context=>guideMachineRecipes(constructions.lookup(context,context.family))});
+}
 export function machineScheduleFootprint(c){
   return hashObject(["gs-code/machine-schedule-footprint-v1",c.width,c.interpretation,c.method,c.immediates??null,c.preferLea??null,
     c.schedule??null,c.bytes.length,c.instructions,c.cost,c.pathCost??c.cost,c.shortPathCost??c.cost,
@@ -216,7 +301,8 @@ export function applyMachineTimingFeedback(program,name,{fn,scale},options,looku
         estimatedCost:a.estimatedCost,estimatedPathCost:a.estimatedPathCost,estimatedShortPathCost:a.estimatedShortPathCost,
         candidates:r.measurements.length,rejected:[],alternatives:[],
         timing:{receipt:receipt.id,key:context.key,outcome:r.outcome,incumbent:r.incumbent,selected:r.selected,
-          measurements:r.measurements,distribution:r.distribution,reused:true}}};
+          measurements:r.measurements,distribution:r.distribution,...(r.construction?{construction:r.construction}:{}),
+          ...(r.guidance?{guidance:r.guidance}:{}),reused:true}}};
   }catch{return;}
 }
 
@@ -322,10 +408,11 @@ export function benchmarkMachine(program,name,options={}){
     if(a&&b)inputs=[...a,...b];
   }catch(error){return {status:"not-applicable",reason:error.message};}
   if(!inputs)return {status:"not-applicable",reason:"Could not produce two complete admitted deterministic sample corpora"};
-  let artifacts,guidance;
+  let artifacts,guidance,construction;
   const incumbent=compileNativeMachine(program,name,{...options,machineFeedback:undefined,
+    replayRecipes:options.machineRecipes?.(context),
     guideCandidates:(base,nominees)=>guideMachineNominees(context,base,nominees,options.machineEconomy),
-    collectCandidates:(rows,learned)=>{artifacts=rows;guidance=learned;}});
+    collectCandidates:(rows,learned,work)=>{artifacts=rows;guidance=learned;construction=work;}});
   if(!artifacts||artifacts.length<2||artifacts[0].bytes>16384)return {status:"not-applicable",reason:"No distinct bounded verified alternatives"};
   const dir=mkdtempSync(join(tmpdir(),"gs-machine-timing-"));
   try{
@@ -352,13 +439,14 @@ export function benchmarkMachine(program,name,options={}){
     const body=machineTimingBody.parse({schema,...context,incumbent:incumbent.codeHash,selected:selected.id,
       outcome:selected.id===incumbent.codeHash?"retained":"improved",artifact:selected.artifact,
       samples:sampleCount*corpusCount,repeats:repeatCount,distribution:"admitted-abi-box",elapsedMs:performance.now()-start,
-      ...(guidance?{guidance:{...guidance,measured:artifacts.length}}:{}),
+      construction,...(guidance?{guidance:{...guidance,measured:artifacts.length}}:{}),
       measurements:paired.map(({entry,ratio,upper,confirmation})=>{
         const times=[...entry.times,...confirmation.entry.times];
         return {plan:entry.id,medianPs:quantile(times,.5),lowerPs:quantile(times,.25),upperPs:quantile(times,.75),
           medianRatioBps:positiveInteger(ratio),upperRatioBps:positiveInteger(upper),
           confirmationMedianRatioBps:positiveInteger(confirmation.ratio),confirmationUpperRatioBps:positiveInteger(confirmation.upper),
-          bytes:entry.artifact.bytes,estimatedCost:entry.artifact.estimatedCost,estimatedPathCost:entry.artifact.estimatedPathCost,shape:entry.artifact.shape};
+          bytes:entry.artifact.bytes,estimatedCost:entry.artifact.estimatedCost,estimatedPathCost:entry.artifact.estimatedPathCost,shape:entry.artifact.shape,
+          ...(entry.artifact.recipe?{recipe:entry.artifact.recipe}:{})};
       })});
     return {status:"measured",body};
   }finally{rmSync(dir,{recursive:true,force:true});}
