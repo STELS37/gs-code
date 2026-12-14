@@ -476,6 +476,29 @@
         ],
         "docs": "docs/ARCHITECTURE.md#canonical-responsive-geometry"
       },
+      "vector": {
+        "source": "src/selfhost/vector.gs",
+        "example": "examples/native-vector-app.gs",
+        "initialState": "examples/native-vector-app.initial.json",
+        "targets": [
+          "svg",
+          "tk-canvas",
+          "terminal"
+        ],
+        "syntax": "scene id label width height; rect|ellipse|line id x1 y1 x2 y2 color [when binding]; end;",
+        "test": [
+          "node",
+          "--test",
+          "test/native-vector.test.mjs"
+        ],
+        "benchmark": [
+          "node",
+          "scripts/benchmark-native-vector.mjs",
+          "10000",
+          "200"
+        ],
+        "docs": "docs/ARCHITECTURE.md#reactive-vector-scenes"
+      },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
     "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
@@ -540,5 +563,5 @@
       ]
     ]
   },
-  "identity": "5e4f4269d8aac1ebcedcc61a10dde96bef3927a6f9b9eee7ff920f36861b7648"
+  "identity": "95f720d95ed7222ceddeb8db5717bd04c1ee4c8613c2e0c220953039204a8a31"
 }

@@ -2,6 +2,7 @@
 // and argument types are supplied by the application contract.
 import {createNativeAppReplica} from "/app-client.mjs";
 import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
+import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
 const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
 const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
@@ -41,10 +42,44 @@ function updateText(element,value){
   const text=String(value);
   if(element.textContent!==text)element.textContent=text;
 }
+const svgNode=tag=>document.createElementNS("http://www.w3.org/2000/svg",tag);
+function paintVector(target){
+  const command=target.vector.resolve();
+  if(!command)return;
+  const [a,b,c,d]=command.coords;
+  const attributes=target.kind==="rect"?{x:a,y:b,width:c-a,height:d-b}:
+    target.kind==="ellipse"?{cx:a+(c-a)/2,cy:b+(d-b)/2,rx:(c-a)/2,ry:(d-b)/2}:{x1:a,y1:b,x2:c,y2:d};
+  attributes.display=command.visible?"inline":"none";
+  for(const [key,value] of Object.entries(attributes)){
+    if(target.root.getAttribute(key)!==String(value))target.root.setAttribute(key,String(value));
+  }
+}
+function renderScene(spec){
+  const figure=node("figure",undefined,"surface vector-scene");
+  figure.append(node("figcaption",spec.label,"value-label"));
+  const svg=svgNode("svg");
+  svg.setAttribute("viewBox","0 0 "+spec.width+" "+spec.height);
+  svg.setAttribute("role","img");svg.setAttribute("aria-label",spec.label);
+  svg.setAttribute("preserveAspectRatio","xMidYMid meet");
+  svg.style.aspectRatio=spec.width+" / "+spec.height;
+  for(const shape of spec.children){
+    const root=svgNode(shape.kind);
+    root.dataset.shape=shape.id;
+    if(shape.kind==="line"){root.setAttribute("stroke",shape.color);root.setAttribute("stroke-width",String(shape.stroke));root.setAttribute("stroke-linecap","butt");}
+    else root.setAttribute("fill",shape.color);
+    const target={root,kind:shape.kind,vector:createNativeVectorShape(spec,shape,replica.value)};
+    targets.set(shape.id,target);paintVector(target);svg.append(root);
+  }
+  figure.append(svg);return figure;
+}
 function updateSlots(updates){
-  const dirty=new Set();
+  const dirty=new Set(),shapes=new Set();
   for(const {id,slot,value} of updates){
     const target=targets.get(id);
+    if(target.vector){
+      if(target.vector.set(slot,value))shapes.add(target);
+      continue;
+    }
     if(slot==="visible"){
       target.root.hidden=!value;
       const grid=parents.get(id);
@@ -52,6 +87,7 @@ function updateSlots(updates){
     }else if(slot==="value")updateText(target.value,value);
   }
   for(const grid of dirty)reflow(grid);
+  for(const target of shapes)paintVector(target);
 }
 function setBusy(value){
   busy=value;
@@ -104,6 +140,7 @@ function buildPresentation(){
   targets.clear();grids.clear();parents.clear();byContent.clear();
   const presentation=contract.presentation;
   if(presentation.layoutKernel!==layoutKernelHash)throw new Error("Incompatible GS layout kernel");
+  if(presentation.vectorKernel!==undefined&&presentation.vectorKernel!==vectorKernelHash)throw new Error("Incompatible GS vector kernel");
   document.title=presentation.title;
   $("title").textContent=presentation.title;
   $("description").textContent=presentation.description;
@@ -131,6 +168,8 @@ function buildPresentation(){
       root.dataset[scope==="state"?"field":"view"]=name;
       value=node("span",replica.value(spec.binding),"value");
       root.append(node("small",spec.label,"value-label"),value);
+    }else if(spec.kind==="scene"){
+      root=renderScene(spec);
     }else if(spec.kind==="action"){
       root=operationForm(spec,operations.get(spec.operation),proven);
     }else if(spec.kind==="text"){

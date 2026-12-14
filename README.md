@@ -470,7 +470,31 @@ renderers can consume the same versioned local renderer protocol.
 Grid minimum widths, gaps and child spans are typed presentation geometry.
 The common GS geometry kernel is compiled to JavaScript and exact scalar
 Python, with incremental placement reused across same-band resizes.
-See [canonical responsive geometry](docs/ARCHITECTURE.md#canonical-responsive-geometry). See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
+See [canonical responsive geometry](docs/ARCHITECTURE.md#canonical-responsive-geometry).
+
+A GS scene can also declare reactive vector primitives. The same exact
+geometry kernel is compiled for SVG and native Tk Canvas; state-bound
+coordinates and visibility update only dependent shapes. For example:
+
+~~~gs
+scene signal "Signal activity" 320 112;
+  rect track 0 24 320 52 "#c5dadd";
+  rect fill 0 24 view.fill_end 52 "#176f67";
+  line axis 0 86 320 86 "#53737c" stroke 2;
+  ellipse marker view.marker_left 78 view.marker_right 94 "#da823c" when state.live;
+end;
+~~~
+
+Run the [signal monitor](examples/native-vector-app.gs) on either target:
+
+~~~sh
+node src/cli.mjs native-app-init examples/native-vector-app.gs signal.sqlite examples/native-vector-app.initial.json
+node src/cli.mjs native-app-serve examples/native-vector-app.gs signal.sqlite 8080
+node src/cli.mjs native-app-desktop examples/native-vector-app.gs signal.sqlite
+~~~
+
+See [reactive vector scenes](docs/ARCHITECTURE.md#reactive-vector-scenes)
+for semantics, independent parity tests and the measured sparse-update experiment. See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
 
 ## Design and development
 

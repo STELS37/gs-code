@@ -18,4 +18,14 @@ try{
   assert.equal(app.snapshot().revision,3);
   assert.equal(app.snapshot().state.balance,"117000");
   console.log(JSON.stringify({status:"passed",target:"native-tk",durableRevision:3,reopenParity:true}));
+  app.close();app=undefined;
+  const vectorModel=readFileSync(new URL("../../examples/native-vector-app.gs",import.meta.url),"utf8");
+  const vectorStore=join(dir,"vector.sqlite");
+  app=await createNativeApplication({model:vectorModel,storePath:vectorStore,initialState:{level:"40",live:true},solver:"native"});
+  const vector=await runNativeDesktop(app,{renderer:fileURLToPath(new URL("./desktop.py",import.meta.url)),rendererArgs:["vector"]});
+  assert.equal(vector.revision,4);
+  assert.deepEqual(app.snapshot().state,{level:"1000000000000000000001",live:false});
+  app.close();app=await createNativeApplication({model:vectorModel,storePath:vectorStore,solver:"native"});
+  assert.equal(app.snapshot().revision,4);
+  console.log(JSON.stringify({status:"passed",target:"native-tk-vector",durableRevision:4,reopenParity:true}));
 }finally{app?.close();rmSync(dir,{recursive:true,force:true});}

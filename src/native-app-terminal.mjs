@@ -1,6 +1,7 @@
 // A second target for the presentation graph. It uses the same application
 // replica and transaction contract as the browser, without an HTTP or DOM layer.
 import {createNativeLocalAppSession} from "./native-app-session.mjs";
+import {createNativeVectorShape} from "./native-vector.mjs";
 import {createInterface} from "node:readline";
 const safe=value=>String(value).replace(/[\u0000-\u001f\u007f-\u009f]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
 export function createNativeTerminalSession(app){
@@ -15,6 +16,12 @@ export function createNativeTerminalSession(app){
       if(node.kind==="grid"||node.kind==="section"){
         lines.push(prefix+label);
         for(const child of node.children)visit(child,depth+1);
+      }else if(node.kind==="scene"){
+        lines.push(prefix+label+" ("+node.width+" x "+node.height+")");
+        for(const shape of node.children){
+          const command=createNativeVectorShape(node,shape,session.value).resolve();
+          if(command.visible)lines.push(prefix+"  "+safe(shape.id)+": "+shape.kind+" "+command.coords.join(" ")+ " "+shape.color);
+        }
       }else if(node.kind==="value")lines.push(prefix+label+": "+safe(session.value(node.binding)));
       else if(node.kind==="text")lines.push(prefix+label);
       else if(node.kind==="action"){

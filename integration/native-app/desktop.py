@@ -33,6 +33,70 @@ def receive():
     settle()
     return reply
 
+def run_vector():
+    settle()
+    scene = view.nodes["signal"]["scene"]
+    canvas = scene.canvas
+    items = {key: view.nodes[key] for key in ("track", "fill", "axis", "marker")}
+    handles = tuple(canvas.find_all())
+    check(len(handles)==4, "native vector items")
+    check(items["fill"]["vector"].previous["coords"]==[0,24,120,52], "initial bar geometry")
+    check(items["marker"]["vector"].previous["coords"]==[114,78,126,94], "initial marker geometry")
+    calls = []
+    original_coords = canvas.coords
+    original_configure = canvas.itemconfigure
+    def coords(handle, *args):
+        if args:
+            calls.append(handle)
+        return original_coords(handle, *args)
+    def configure(handle, **kwargs):
+        if kwargs:
+            calls.append(handle)
+        return original_configure(handle, **kwargs)
+    canvas.coords = coords
+    canvas.itemconfigure = configure
+    change = view.nodes["change"]
+    change["controls"]["value"].set("80")
+    change["preview"].invoke()
+    reply = receive()
+    check(reply["status"]=="preview" and view.revision==0 and not calls, "preview does not paint")
+    change["apply"].invoke()
+    reply = receive()
+    check(reply["status"]=="applied" and view.revision==1, "vector transaction")
+    check(items["fill"]["vector"].previous["coords"]==[0,24,240,52], "updated bar")
+    check(set(calls)=={items["fill"]["handle"],items["marker"]["handle"]}, "sparse native painting")
+    check(tuple(canvas.find_all())==handles, "stable native handles")
+    toggle = view.nodes["toggle"]
+    toggle["controls"]["value"].set(False)
+    toggle["apply"].invoke()
+    receive()
+    check(canvas.itemcget(items["marker"]["handle"],"state")=="hidden", "reactive visibility")
+    change["controls"]["value"].set("1000000000000000000000")
+    change["apply"].invoke()
+    receive()
+    check(items["fill"]["vector"].previous["coords"]==[0,24,320,52], "bounded huge coordinate")
+    calls.clear()
+    change["controls"]["value"].set("1000000000000000000001")
+    change["apply"].invoke()
+    receive()
+    check(not calls, "saturated scene performs no native geometry writes")
+    root.geometry("390x760")
+    settle()
+    check(canvas.winfo_width()<=root.winfo_width(), "narrow canvas")
+    check(tuple(canvas.find_all())==handles, "stable handles after resize")
+    check(items["fill"]["vector"].previous["coords"]==[0,24,320,52], "logical coordinates independent of viewport")
+    check(view.revision==4, "durable vector revision")
+    print(json.dumps({"status":"passed","target":"native-tk-vector","scenarios":["vector scene","preview","sparse native updates","visibility and saturated geometry","responsive native canvas"],"scenariosPassed":5}),file=sys.stderr)
+
+
+if sys.argv[1:] == ["vector"]:
+    try:
+        run_vector()
+    finally:
+        root.destroy()
+    sys.exit(0)
+
+
 try:
     settle()
     check(root.title()=="Ledger | GS Code", "window title")

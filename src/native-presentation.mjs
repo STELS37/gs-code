@@ -3,6 +3,7 @@
 // transition logic. Renderers may implement the same semantic tree.
 import {hashObject} from "./snapshot.mjs";
 import {gridDefaults,layoutKernelHash} from "./native-layout.mjs";
+import {vectorCoordinates,vectorKinds,vectorKernelHash} from "./native-vector.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const own=(x,k)=>Object.hasOwn(x,k);
 const name=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
@@ -30,7 +31,39 @@ export function compileNativePresentation(state,graph,input){
   if(typeof accent!=="string"||!/^#[0-9a-fA-F]{6}$/.test(accent))fail("expected RGB accent color");
   const fields=new Map([...state.fields.map(f=>["state."+f.name,f.type]),...graph.views.map(v=>["view."+v.name,v.type])]);
   const operations=new Map(state.operations.map(o=>[o.name,o]));
-  const ids=new Set(),consumers=new Map();
+  const ids=new Set(),consumers=new Map();let hasVector=false;
+  function identity(id){
+    if(!name(id)||ids.has(id))fail("invalid or duplicate node "+id);
+    ids.add(id);
+  }
+  const positive=n=>Number.isSafeInteger(n)&&n>=1;
+  function vector(item){
+    if(!object(item)||!vectorKinds.includes(item.kind))fail("unknown vector shape");
+    const {kind,id}=item;
+    shape(item,["kind","id","coordinates","color"],["when",...(kind==="line"?["stroke"]:[])]);
+    identity(id);
+    shape(item.coordinates,vectorCoordinates);
+    if(typeof item.color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(item.color))fail("expected vector RGB color");
+    const coordinates={};
+    for(const key of vectorCoordinates){
+      const value=item.coordinates[key];
+      if(object(value)&&own(value,"binding")){
+        shape(value,["binding"]);link(value.binding,id,key,"int");coordinates[key]={binding:value.binding};
+      }else{
+        shape(value,["literal"]);
+        if(typeof value.literal!=="string"||!/^(0|-?[1-9][0-9]*)$/.test(value.literal))fail("expected exact vector coordinate");
+        coordinates[key]={literal:value.literal};
+      }
+    }
+    const node={kind,id,coordinates,color:item.color.toLowerCase()};
+    if(kind==="line"){
+      const stroke=own(item,"stroke")?item.stroke:2;
+      if(!positive(stroke))fail("invalid vector stroke width");
+      node.stroke=stroke;
+    }
+    if(own(item,"when")){link(item.when,id,"visible","bool");node.when=item.when;}
+    return node;
+  }
   function link(binding,id,slot,type){
     if(!fields.has(binding))fail("unknown binding "+binding);
     const actual=fields.get(binding);
@@ -44,11 +77,10 @@ export function compileNativePresentation(state,graph,input){
     return items.map(item=>{
       if(!object(item))fail("invalid node");
       const {kind,id}=item;
-      const specifics=kind==="grid"?["columns","children"]:kind==="section"?["children"]:kind==="value"?["binding"]:kind==="action"?["operation"]:kind==="text"?[]:null;
+      const specifics=kind==="grid"?["columns","children"]:kind==="section"?["children"]:kind==="scene"?["width","height","children"]:kind==="value"?["binding"]:kind==="action"?["operation"]:kind==="text"?[]:null;
       if(!specifics)fail("unknown node kind "+kind);
       shape(item,["kind","id","label",...specifics],["when","tone",...(kind==="grid"?["minWidth","gap"]:[]),...(parentColumns!==undefined?["span"]:[])]);
-      if(!name(id)||ids.has(id))fail("invalid or duplicate node "+id);
-      ids.add(id);
+      identity(id);
       const node={kind,id,label:label(item.label,"node label")};
       if(own(item,"when")){link(item.when,id,"visible","bool");node.when=item.when;}
       const tone=item.tone??"normal";
@@ -66,6 +98,10 @@ export function compileNativePresentation(state,graph,input){
         node.minWidth=minWidth;node.gap=gap;
       }
       if(kind==="grid"||kind==="section")node.children=children(item.children,depth+1,kind==="grid"?node.columns:undefined);
+      if(kind==="scene"){
+        if(!positive(item.width)||!positive(item.height)||!Array.isArray(item.children))fail("invalid scene dimensions or children");
+        hasVector=true;node.width=item.width;node.height=item.height;node.children=item.children.map(vector);
+      }
       if(kind==="value"){node.binding=item.binding;node.type=link(item.binding,id,"value");}
       if(kind==="action"){
         if(!operations.has(item.operation))fail("unknown operation "+item.operation);
@@ -75,7 +111,7 @@ export function compileNativePresentation(state,graph,input){
     });
   }
   const layout=children(spec.children,0);
-  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),layoutKernel:layoutKernelHash,children:layout,
+  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),layoutKernel:layoutKernelHash,...(hasVector?{vectorKernel:vectorKernelHash}:{}),children:layout,
     bindings:[...consumers].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([binding,targets])=>({binding,targets}))};
   return freeze({...body,presentationHash:hashObject(body)});
 }

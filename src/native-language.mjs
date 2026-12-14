@@ -266,6 +266,28 @@ export function parseNativeStateSource(source,{withViews=false}={}){
     const literal=()=>{const t=take();if(!t.s.startsWith('"'))fail("expected presentation text",t.pos);return t.value;};
     const binding=()=>take().s;
     const natural=label=>{const t=take();if(!/^\d+$/.test(t.s))fail("expected "+label,t.pos);return Number(t.s);};
+    const coordinate=()=>{
+      const negative=match("-"),token=take();
+      if(/^\d+$/.test(token.s))return {literal:String(BigInt((negative?"-":"")+token.s))};
+      if(negative||!/^(state|view)\.[A-Za-z_][A-Za-z_0-9]*$/.test(token.s))fail("expected vector coordinate",token.pos);
+      return {binding:token.s};
+    };
+    const shapes=()=>{
+      const children=[];
+      while(peek()!=="end"){
+        const kind=ident(true),id=ident(true);
+        if(!["rect","ellipse","line"].includes(kind))fail("unknown vector shape "+kind);
+        const coordinates={x1:coordinate(),y1:coordinate(),x2:coordinate(),y2:coordinate()};
+        const item={kind,id,coordinates,color:literal()};
+        while(["when","stroke"].includes(peek())){
+          const clause=take().s;
+          if(Object.hasOwn(item,clause))fail("duplicate vector "+clause);
+          item[clause]=clause==="when"?binding():natural("vector stroke width");
+        }
+        need(";");children.push(item);
+      }
+      need("end");need(";");return children;
+    };
     const nodes=(depth=0)=>{
       if(depth>128)fail("presentation nesting exceeds 128");
       const children=[];
@@ -274,7 +296,8 @@ export function parseNativeStateSource(source,{withViews=false}={}){
         const item={kind,id,label};
         if(kind==="grid"){
           item.columns=natural("grid column count");
-        }else if(kind==="value")item.binding=binding();
+        }else if(kind==="scene"){item.width=natural("scene width");item.height=natural("scene height");}
+        else if(kind==="value")item.binding=binding();
         else if(kind==="action")item.operation=ident(true);
         else if(kind!=="section"&&kind!=="text")fail("unknown presentation node "+kind);
         while(["when","tone","min","gap","span"].includes(peek())){
@@ -284,6 +307,7 @@ export function parseNativeStateSource(source,{withViews=false}={}){
         }
         need(";");
         if(kind==="section"||kind==="grid"){item.children=nodes(depth+1);need("end");need(";");}
+        else if(kind==="scene")item.children=shapes();
         children.push(item);
       }
       return children;

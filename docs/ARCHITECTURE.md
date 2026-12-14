@@ -1375,6 +1375,69 @@ Identical placements were checked. These timings exclude toolkit sizing,
 painting and initial setup; they are not end-to-end GUI performance or
 comparisons against other UI frameworks.
 
+### Reactive vector scenes
+
+The native presentation grammar admits a scene with a positive logical
+width and height, a label, and ordered rectangle, ellipse and line
+primitives. Each primitive has a stable semantic identity, four exact
+integer corner or endpoint coordinates (literal or typed state/view
+binding), an RGB color, and optional Boolean visibility. Line stroke
+width is a positive logical size. The compiler validates identities,
+geometry, paint declarations and binding types, and indexes coordinate
+slots through the existing presentation dependency graph. Geometry-only
+edits do not change persistent state identity.
+
+The self-hosted vector kernel in src/selfhost/vector.gs defines coordinate
+saturation and ordered bounding corners. The native verifier establishes
+all three declared function contracts; bootstrap generates deterministic
+JavaScript and Python projections with the same semantic hash. Coordinates
+are independently saturated into the logical viewport before rectangles
+and ellipses order their corners; line endpoint order is retained. This
+defines bounded geometry, not a general line/curve clipping algorithm.
+Zero-area boxes and zero-length lines are not displayed. Decimal inputs
+whose sign or digit count already establishes saturation use a bounded
+representative, avoiding conversion of arbitrarily large integers that
+cannot affect the resulting coordinate.
+
+Both graphical renderers consume the same logical commands. Browser SVG
+and Tk Canvas preserve shape identity across revisions and window sizes,
+fit the logical viewport while retaining its aspect ratio, and dispatch
+only changed shape commands. Multiple changed slots on one shape are
+coalesced. When the normalized command remains unchanged (for example,
+a bar already reaches the viewport boundary), no geometry write is
+necessary. The terminal provides a textual projection of the visible
+commands. Preview and rejected operations retain committed graphics.
+Pixel rasterization, accessibility services and device-specific paint
+capabilities remain target responsibilities; no pixel-identical or
+whole-application performance claim is implied.
+
+Verification and reproduction:
+
+~~~sh
+npm run bootstrap:check
+node --test test/native-vector.test.mjs
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+node scripts/benchmark-native-vector.mjs 10000 200
+~~~
+
+The DE3 test run matched 2,460 logical command results across JavaScript,
+Python and an independent exact reference, including signed coordinates
+with 5,001 decimal digits. The real renderers checked stable SVG/Canvas
+identities, preview without painting, updates confined to affected shapes,
+saturated geometry with no native writes, responsive sizing and durable
+state. The selected regression run passed 62 tests, the browser passed
+23 scenarios and the native Tk integration passed 20 scenarios.
+
+In the synthetic resident scene experiment with 10,000 shapes and 200
+single-coordinate changes, full resolution visited 10,000 shapes per
+update and indexed resolution visited one. The measured medians were
+10.149936 ms and 0.011682 ms respectively, with identical changed
+logical commands. This compares the same geometry implementation with
+and without an unnecessary scan; it excludes state execution, index
+lookup, transport, painting and initial setup. It is not a benchmark
+against another graphical framework or a measurement of frame latency.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

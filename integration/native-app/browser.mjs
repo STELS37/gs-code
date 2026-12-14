@@ -165,7 +165,39 @@ try{
     const screenshot=await command("Page.captureScreenshot",{format:"jpeg",quality:30,fromSurface:true});
     console.log("GS_APP_JPEG:"+screenshot.data);
   }
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction"],models:3,scenariosPassed:18}));
+  const vectorSource=readFileSync(new URL("../../examples/native-vector-app.gs",import.meta.url),"utf8");
+  const vector=await launchApp(vectorSource,{level:"40",live:true},"vector");
+  await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"}]});
+  await open(vector,2);
+  const shape=id=>"document.querySelector('[data-shape="+id+"]')";
+  assert.equal(await evaluate("document.querySelector('[data-node=signal] svg').getAttribute('viewBox')"),"0 0 320 112");
+  assert.equal(await evaluate(shape("fill")+".getAttribute('width')"),"120");
+  assert.equal(await evaluate(shape("marker")+".getAttribute('cx')"),"120");
+  await evaluate("window.vectorNodes=Array.from(document.querySelectorAll('[data-shape]'));window.vectorChanges=[];window.vectorObserver=new MutationObserver(records=>window.vectorChanges.push(...records.map(r=>r.target.dataset.shape)));window.vectorObserver.observe(document.querySelector('[data-node=signal] svg'),{subtree:true,attributes:true})");
+  await evaluate("document.querySelector('[data-node=change] input').value='80';document.querySelector('[data-node=change] [data-mode=preview]').click()");
+  await wait("document.getElementById('status').textContent.startsWith('Preview only')");
+  assert.equal(await evaluate(shape("fill")+".getAttribute('width')"),"120");
+  assert.equal(await evaluate("window.vectorChanges.length"),0);
+  await evaluate("document.querySelector('[data-node=change] [data-mode=apply]').click()");
+  await wait(shape("fill")+".getAttribute('width')==='240'");
+  assert.equal(await evaluate(shape("marker")+".getAttribute('cx')"),"240");
+  assert.deepEqual(await evaluate("Array.from(new Set(window.vectorChanges)).sort()"),["fill","marker"]);
+  assert.equal(await evaluate("window.vectorNodes.every((n,i)=>n===document.querySelectorAll('[data-shape]')[i])"),true);
+  await evaluate("document.querySelector('[data-node=toggle] input').checked=false;document.querySelector('[data-node=toggle] [data-mode=apply]').click()");
+  await wait(shape("marker")+".getAttribute('display')==='none'");
+  await evaluate("document.querySelector('[data-node=change] input').value='1000000000000000000000';document.querySelector('[data-node=change] [data-mode=apply]').click()");
+  await wait(shape("fill")+".getAttribute('width')==='320'");
+  await evaluate("window.vectorChanges=[];document.querySelector('[data-node=change] input').value='1000000000000000000001';document.querySelector('[data-node=change] [data-mode=apply]').click()");
+  await wait("document.querySelector('[data-node=reading] span').textContent==='1000000000000000000001'");
+  assert.equal(await evaluate("window.vectorChanges.length"),0);
+  await command("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await wait("window.innerWidth===390");
+  assert.equal(await evaluate("document.documentElement.scrollWidth<=window.innerWidth"),true);
+  assert.equal(await evaluate(shape("fill")+".getAttribute('width')"),"320");
+  assert.equal(await evaluate("window.vectorNodes.every((n,i)=>n===document.querySelectorAll('[data-shape]')[i])"),true);
+  assert.equal((await(await fetch(vector+"/api/state")).json()).revision,4);
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene"],models:4,scenariosPassed:23}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

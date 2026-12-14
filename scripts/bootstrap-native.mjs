@@ -10,7 +10,9 @@ import {selfhostModules} from "../src/selfhost/modules.mjs";
 // Presentation mathematics is not a dependency of the proof toolchain.
 const entries=[...selfhostModules.map(({source,output})=>["../src/"+source,"../src/"+output,emitNativeModule]),
   ["../src/selfhost/layout.gs","../src/generated/native-layout.mjs",emitNativeModule],
-  ["../src/selfhost/layout.gs","../src/generated/native_layout.py",emitNativePythonScalarModule]];
+  ["../src/selfhost/layout.gs","../src/generated/native_layout.py",emitNativePythonScalarModule],
+  ["../src/selfhost/vector.gs","../src/generated/native-vector.mjs",emitNativeModule],
+  ["../src/selfhost/vector.gs","../src/generated/native_vector.py",emitNativePythonScalarModule]];
 const mode=process.argv[2]??"--build";
 if(!["--build","--check"].includes(mode))throw new Error("Expected --build or --check");
 for(const [source,output,emit] of entries){

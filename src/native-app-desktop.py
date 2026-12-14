@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import font as tkfont
 from native_layout import GridLayout, DEFAULT_MINIMUM, DEFAULT_GAP, semantic_hash as LAYOUT_HASH
+from native_vector import VectorShape, semantic_hash as VECTOR_HASH
 
 
 SCHEMA = "gs-code/native-renderer-v1"
@@ -69,6 +70,72 @@ class Layout:
         self.last = (cols,)
 
 
+class CanvasScene:
+    """Native Canvas target: stable item identities and dirty-command painting."""
+    def __init__(self, canvas, spec):
+        self.canvas = canvas
+        self.spec = spec
+        self.items = {}
+        self.size = None
+        canvas.bind("<Configure>", self.resize, add="+")
+
+    def add(self, shape, slots):
+        model = VectorShape(self.spec, shape, slots)
+        color = shape["color"]
+        if shape["kind"] == "rect":
+            handle = self.canvas.create_rectangle(0, 0, 0, 0, fill=color, outline="", state="hidden")
+        elif shape["kind"] == "ellipse":
+            handle = self.canvas.create_oval(0, 0, 0, 0, fill=color, outline="", state="hidden")
+        elif shape["kind"] == "line":
+            handle = self.canvas.create_line(0, 0, 0, 0, fill=color, capstyle="butt", state="hidden")
+        else:
+            raise ValueError("Unknown vector shape")
+        item = dict(id=shape["id"], label=shape["id"], vector=model, scene=self, handle=handle)
+        self.items[shape["id"]] = item
+        self.update(item)
+        return item
+
+    def resize(self, event):
+        width, height = event.width, event.height
+        logical_w, logical_h = self.spec["width"], self.spec["height"]
+        preferred = max(1, min(self.canvas.winfo_screenheight(), round(width*logical_h/logical_w)))
+        if int(self.canvas.cget("height")) != preferred:
+            self.canvas.configure(height=preferred)
+        if self.size == (width, height):
+            return
+        self.size = (width, height)
+        for item in self.items.values():
+            self.paint(item)
+
+    def update(self, item):
+        if item["vector"].resolve() is not None:
+            self.paint(item)
+
+    def paint(self, item):
+        command = item["vector"].previous
+        if command is None:
+            return
+        width, height = self.size or (1, 1)
+        logical_w, logical_h = self.spec["width"], self.spec["height"]
+        scale = min(width/logical_w, height/logical_h)
+        ox, oy = (width-logical_w*scale)/2, (height-logical_h*scale)/2
+        coords = tuple(value*scale+(oy if i % 2 else ox) for i, value in enumerate(command["coords"]))
+        visible = "normal" if command["visible"] else "hidden"
+        if item.get("pixels") != coords:
+            self.canvas.coords(item["handle"], *coords)
+            item["pixels"] = coords
+        if item.get("display") != visible:
+            self.canvas.itemconfigure(item["handle"], state=visible)
+            item["display"] = visible
+        if item["vector"].spec["kind"] == "line":
+            # Beyond the physical diagonal, further stroke expansion is
+            # indistinguishable in a clipped viewport.
+            stroke = min(max(1, item["vector"].spec["stroke"]*scale), 2*(width+height))
+            if item.get("stroke") != stroke:
+                self.canvas.itemconfigure(item["handle"], width=stroke)
+                item["stroke"] = stroke
+
+
 class DesktopView:
     def __init__(self, root, init, send):
         if init.get("type") != "init" or init.get("schema") != SCHEMA:
@@ -78,6 +145,8 @@ class DesktopView:
         self.presentation = init["presentation"]
         if self.presentation.get("layoutKernel") != LAYOUT_HASH:
             raise ValueError("Incompatible GS layout kernel")
+        if self.presentation.get("vectorKernel", VECTOR_HASH) != VECTOR_HASH:
+            raise ValueError("Incompatible GS vector kernel")
         self.operations = {o["name"]: o for o in init["operations"]}
         self.slots = {(s["id"], s["slot"]): s["value"] for s in init["slots"]}
         self.revision = init["revision"]
@@ -207,6 +276,15 @@ class DesktopView:
             item["value_widget"].pack(fill="x", pady=(6, 0))
         elif kind == "text":
             self.label(root, spec["label"], "ink", role, wrap=True).pack(fill="x")
+        elif kind == "scene":
+            self.label(root, spec["label"], "ink", role, "action", wrap=True).pack(fill="x", pady=(0, 8))
+            canvas = tk.Canvas(root, width=1, height=1, highlightthickness=0, borderwidth=0)
+            self.paint.append((canvas, role, None))
+            canvas.pack(fill="x")
+            scene = CanvasScene(canvas, spec)
+            item["scene"] = scene
+            for shape in spec["children"]:
+                self.nodes[shape["id"]] = scene.add(shape, self.slots)
         elif kind == "action":
             operation = self.operations[spec["operation"]]
             self.label(root, spec["label"], "ink", role, "action", wrap=True).pack(fill="x")
@@ -322,6 +400,7 @@ class DesktopView:
                 raise ValueError("Invalid renderer slot update")
             seen.add(key)
         dirty = set()
+        dirty_shapes = {}
         for update in updates:
             ident, slot, value = update["id"], update["slot"], update["value"]
             key = (ident, slot)
@@ -329,6 +408,10 @@ class DesktopView:
                 continue
             self.slots[key] = value
             item = self.nodes[ident]
+            if "vector" in item:
+                if item["vector"].set(slot, value):
+                    dirty_shapes[ident] = item
+                continue
             if slot == "visible":
                 item["layout"].set_visible(item, value)
                 dirty.add(item["layout"])
@@ -336,6 +419,8 @@ class DesktopView:
                 item["variable"].set(text_value(value))
         for layout in dirty:
             layout.reflow()
+        for item in dirty_shapes.values():
+            item["scene"].update(item)
         self.revision = revision
         self.update_revision()
         kind = self.pending_kind
