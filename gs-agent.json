@@ -2,6 +2,24 @@
   "schema": "gs-code/agent-guide-v1",
   "version": "0.5.0",
   "mission": "Enable AI agents to author, execute, verify and improve software with lower total engineering and computation cost.",
+  "selfDescription": {
+    "tool": "gs_code_guide",
+    "request": {
+      "topic": "selfhost"
+    },
+    "cli": [
+      "node",
+      "src/cli.mjs",
+      "guide",
+      "selfhost"
+    ],
+    "select": {
+      "module": "affine",
+      "detail": "contracts",
+      "verify": true
+    },
+    "source": "Current compiled GS programs, source-owned target registry and optional native proof replay"
+  },
   "workflows": [
     {
       "id": "native",
@@ -732,5 +750,5 @@
       ]
     ]
   },
-  "identity": "100fd28bbb4aa3c2e63acd91c39e2efa90c416ecb5e3cc5b62382b515f03b9b1"
+  "identity": "80d588f329f909de89904c2907a15b3ca7a2c84a70379608df1213f4034aec31"
 }

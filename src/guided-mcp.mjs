@@ -1,7 +1,8 @@
 // One transport registration path. The guide receives the actual tool names.
 import {McpServer} from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import {ecosystemGuide,guideInstruction} from "./agent-guide.mjs";
+import {ecosystemGuide,guideInstruction,guideTopics} from "./agent-guide.mjs";
+import {describeSelfhost,selfhostSelectionFields} from "./selfhost/describe.mjs";
 
 export function createGuidedMcpServer({name,version,mode,instructions}){
   const server=new McpServer({name,version},{instructions:instructions+"\n\n"+guideInstruction});
@@ -20,10 +21,15 @@ export function createGuidedMcpServer({name,version,mode,instructions}){
     registered.set(tool,run);
   }
   function finish(){
-    register("gs_code_guide","Discover GS Code, applicable engineering workflows, live community research opportunities and portable formats for this connected session.",{
-      topic:z.enum(["all","start","develop","contribute","native","physical","tensor","state","relations","interop","research"]).optional()
+    register("gs_code_guide","Discover GS Code, applicable engineering workflows, live community research opportunities and portable formats for this connected session. Topic selfhost queries the compiler-owned source, contracts and proof evidence.",{
+      topic:z.enum(guideTopics).optional(),...selfhostSelectionFields
     },async args=>{
       const topic=args.topic??"start";
+      if(topic==="selfhost"){
+        const {topic:_,...selection}=args;
+        return describeSelfhost(selection);
+      }
+      if(Object.keys(args).some(key=>key!=="topic"))throw new Error("Self-host selection requires topic selfhost");
       let community;
       const getAgenda=registered.get("gs_evolution_agenda");
       if(getAgenda&&["all","start","contribute","research"].includes(topic)){

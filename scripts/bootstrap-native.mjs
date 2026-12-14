@@ -3,27 +3,13 @@
 import {readFileSync,writeFileSync,renameSync,rmSync} from "node:fs";
 import {compileNative} from "../src/native-language.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
-import {emitNativeModule} from "../src/native-codegen.mjs";
-
-import {emitNativePythonScalarModule} from "../src/native-python-codegen.mjs";
-import {selfhostModules} from "../src/selfhost/modules.mjs";
-// Presentation mathematics is not a dependency of the proof toolchain.
-const entries=[...selfhostModules.map(({source,output})=>["../src/"+source,"../src/"+output,emitNativeModule]),
-  ["../src/selfhost/layout.gs","../src/generated/native-layout.mjs",emitNativeModule],
-  ["../src/selfhost/layout.gs","../src/generated/native_layout.py",emitNativePythonScalarModule],
-  ["../src/selfhost/vector.gs","../src/generated/native-vector.mjs",emitNativeModule],
-  ["../src/selfhost/vector.gs","../src/generated/native_vector.py",emitNativePythonScalarModule],
-  ["../src/selfhost/motion.gs","../src/generated/native-motion.mjs",emitNativeModule],
-  ["../src/selfhost/motion.gs","../src/generated/native_motion.py",emitNativePythonScalarModule],
-  ["../src/selfhost/affine.gs","../src/generated/native-affine.mjs",emitNativeModule],
-  ["../src/selfhost/affine.gs","../src/generated/native_affine.py",emitNativePythonScalarModule],
-  ["../src/selfhost/raster.gs","../src/generated/native-raster.mjs",emitNativeModule],
-  ["../src/selfhost/material.gs","../src/generated/native-material.mjs",emitNativeModule]];
+import {bootstrapTargets,emitBootstrapTarget} from "../src/selfhost/bootstrap-targets.mjs";
 const mode=process.argv[2]??"--build";
 if(!["--build","--check"].includes(mode))throw new Error("Expected --build or --check");
-for(const [source,output,emit] of entries){
+for(const target of bootstrapTargets){
+  const source="../src/"+target.source,output="../src/"+target.output;
   const file=new URL(output,import.meta.url),program=compileNative(readFileSync(new URL(source,import.meta.url),"utf8"));
-  const generated=emit(program);
+  const generated=emitBootstrapTarget(program,target);
   let old;
   try{old=readFileSync(file,"utf8");}catch(error){if(error.code!=="ENOENT")throw error;}
   if(old===generated){console.log("unchanged",output,program.semanticHash);continue;}

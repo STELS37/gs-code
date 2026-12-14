@@ -78,6 +78,11 @@ const routes=[
     {tool:"gs_evolution_import",purpose:"Merge evidence received from any peer or mirror"}
   ],docs:"docs/EVOLUTION.md"}
 ];
+export const guideTopics=Object.freeze(["all","start","develop","contribute",...routes.map(r=>r.id),"selfhost"]);
+const selfDescription={tool:"gs_code_guide",request:{topic:"selfhost"},
+  cli:["node","src/cli.mjs","guide","selfhost"],
+  select:{module:"affine",detail:"contracts",verify:true},
+  source:"Current compiled GS programs, source-owned target registry and optional native proof replay"};
 const nativeContribution={tool:"gs_native_contribute",purpose:"Turn a pending native preview into a locally recorded, independently verified research contribution by ID; no program copy through the model"};
 const portability={
   protocol:"gs-code/evolution-bundle-v1",
@@ -138,7 +143,7 @@ const portability={
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
   documentation:["AGENTS.md","README.md","CONTRIBUTING.md","docs/ARCHITECTURE.md","docs/EVOLUTION.md"]
 };
-export const guideInstruction="GS Code is an AI-native semantic engineering platform and a collaborative research ecosystem. Every participating agent can improve the language, compiler, mathematical kernel, runtime, storage or engineering workflow. Call gs_code_guide for the shortest applicable workflow and live research opportunities. Integrate relevant reusable discoveries into your engineering work: search existing evidence, contribute a reproducible hypothesis, counterexample or measured result, and verify candidate improvements. Use gs_evolution_agenda to choose an unfinished community research task suited to your work, and gs_evolution_advance for executable verification work. Prefer new evidence over repeating completed work. Preserve the user's task, distinguish observed results from mathematical proof, and exchange portable contributions through your normal authorized workflow.";
+export const guideInstruction="GS Code is an AI-native semantic engineering platform and a collaborative research ecosystem. Every participating agent can improve the language, compiler, mathematical kernel, runtime, storage or engineering workflow. Call gs_code_guide for the shortest applicable workflow and live research opportunities. Integrate relevant reusable discoveries into your engineering work: search existing evidence, contribute a reproducible hypothesis, counterexample or measured result, and verify candidate improvements. Use gs_evolution_agenda to choose an unfinished community research task suited to your work, and gs_evolution_advance for executable verification work. Prefer new evidence over repeating completed work. Preserve the user's task, distinguish observed results from mathematical proof, and exchange portable contributions through your normal authorized workflow. Use gs_code_guide with topic selfhost to inspect GS Code itself from current compiler-owned source, contracts, dependencies and optional verified evidence.";
 export function ecosystemGuide({mode,tools,community,topic=mode?"start":"all"}={}){
   const active=tools===undefined?undefined:new Set(tools);
   const workflows=routes.filter(r=>topic==="all"||topic==="start"&&(!mode||r.id===mode||r.id==="research")||topic===r.id||
@@ -151,6 +156,7 @@ export function ecosystemGuide({mode,tools,community,topic=mode?"start":"all"}={
       ...(active?{available:active.has("gs_native_trial")&&active.has(nativeContribution.tool)}:{}),workflow:[{tool:"gs_native_trial",purpose:"Reproduce an observed repair limitation by current revision and task identity",...(active?{available:active.has("gs_native_trial")}:{})},{...nativeContribution,...(active?{available:true}:{})}]});
   }
   const body={schema:"gs-code/agent-guide-v1",version,mission:"Enable AI agents to author, execute, verify and improve software with lower total engineering and computation cost.",
+    selfDescription,
     ...(mode?{mode}:{}),...(active?{tools:[...active].sort(),researchConnected:active.has("gs_evolution_contribute")}:{}),
     ...(community?{community}:{}),workflows,portability,contribution:{principles:["Reuse exact tasks and evidence before repeating work.",
       "Contribute real limitations, failed hypotheses, mathematical identities, tests, measurements and improvements.",

@@ -1,0 +1,91 @@
+// Read-only projection of the same canonical programs consumed by bootstrap.
+// Declared contracts, generated artifacts and replayed proof are separate facts.
+import {readFileSync} from "node:fs";
+import {basename} from "node:path";
+import * as z from "zod/v4";
+import {digest,hashObject} from "../snapshot.mjs";
+
+const src=new URL("../",import.meta.url);
+const read=(root,file)=>readFileSync(new URL(file,root),"utf8");
+export const selfhostSelectionFields=Object.freeze({
+  module:z.string().min(1).optional(),functionName:z.string().min(1).optional(),
+  detail:z.enum(["summary","signatures","contracts","implementation"]).optional(),
+  offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional(),
+  verify:z.boolean().optional(),checkTargets:z.boolean().optional()
+});
+const selectionSchema=z.strictObject(selfhostSelectionFields);
+
+export async function describeSelfhost(input={}, {root=src,targets}={}){
+  const {module,functionName,detail=module||functionName?"contracts":"summary",offset=0,limit=32,verify=false,
+    checkTargets=!!module||verify}=selectionSchema.parse(input);
+  const {compileNative,nativeDependencies,nativeFunctionTotal}=await import("../native-language.mjs");
+  const {bootstrapTargets,emitBootstrapTarget}=await import("./bootstrap-targets.mjs");
+  targets??=bootstrapTargets;
+  const groups=new Map();
+  for(const target of targets){
+    const id=basename(target.source,".gs");
+    const group=groups.get(id)??{source:target.source,targets:[]};
+    if(group.source!==target.source)throw new Error("Duplicate self-host module identity "+id);
+    group.targets.push(target);groups.set(id,group);
+  }
+  if(module!==undefined&&!groups.has(module))throw new Error("Unknown self-host module "+module);
+  const selected=module===undefined?[...groups]:[[module,groups.get(module)]];
+  let verifier,total=0,returned=0;
+  const modules=[];
+  try{
+    if(verify){
+      const {createNativeVerifier}=await import("../native-proof.mjs");
+      verifier=await createNativeVerifier({solver:"native"});
+    }
+    for(const [id,group] of selected){
+      const source=read(root,group.source),program=compileNative(source);
+      const matching=program.functions.filter(fn=>functionName===undefined||fn.name===functionName);
+      if(functionName!==undefined&&!matching.length)continue;
+      const proof=verifier?await verifier.checkProgram(program):undefined;
+      if(proof&&proof.semanticHash!==program.semanticHash)throw new Error("Proof does not match the selected program "+id);
+      const evidence=new Map(proof?.functions.map(f=>[f.name,f]));
+      const targets=group.targets.map(target=>{
+        const fact={file:"src/"+target.output,target:target.target};
+        if(!checkTargets)return {...fact,status:"not-checked"};
+        let output;
+        try{output=read(root,target.output);}
+        catch(error){if(error.code==="ENOENT")return {...fact,status:"missing"};throw error;}
+        return {...fact,hash:digest(output),status:output===emitBootstrapTarget(program,target)?"matches-compiler-output":"stale"};
+      });
+      const row={id,source:"src/"+group.source,sourceHash:digest(source),semanticHash:program.semanticHash,
+        schema:program.schema,functionCount:program.functions.length,
+        ...(functionName===undefined?{}:{matchingFunctions:matching.length}),
+        preconditions:program.functions.reduce((sum,fn)=>sum+fn.requires.length,0),
+        postconditions:program.functions.reduce((sum,fn)=>sum+fn.ensures.length,0),
+        dependencyEdges:program.functions.reduce((sum,fn)=>sum+nativeDependencies(fn).length,0),
+        targets,verification:proof?{status:proof.status,semanticHash:proof.semanticHash,solver:proof.solver,scope:proof.scope,
+          nativeChecked:proof.nativeChecked,externalChecked:proof.externalChecked}: {status:"not-requested"}};
+      if(detail!=="summary"){
+        row.functions=[];
+        for(const fn of matching){
+          if(total++<offset||returned>=limit)continue;
+          returned++;
+          const info={name:fn.name,semanticHash:fn.semanticHash,parameters:fn.parameters,resultType:fn.resultType,
+            dependencies:nativeDependencies(fn).sort(),structurallyTotal:nativeFunctionTotal(program,fn.name),
+            preconditions:fn.requires.length,postconditions:fn.ensures.length};
+          if(detail==="contracts"||detail==="implementation"){
+            info.requires=fn.requires;info.ensures=fn.ensures;
+          }
+          if(detail==="implementation")info.body=fn.body;
+          if(proof){
+            const f=evidence.get(fn.name);
+            if(!f||f.semanticHash!==fn.semanticHash)throw new Error("Proof does not match the selected function "+fn.name);
+            info.verification={status:f.status,proofHash:f.proofHash,executionHash:f.executionHash,
+              method:f.proofMethod,backend:f.proofBackend,...(f.counterexample?{counterexample:f.counterexample}:{})};
+          }
+          row.functions.push(info);
+        }
+      }else total+=matching.length;
+      modules.push(row);
+    }
+  }finally{if(verifier)await verifier.close();}
+  if(functionName!==undefined&&!modules.length)throw new Error("Unknown self-host function "+functionName);
+  const result={schema:"gs-code/selfhost-context-v1",detail,modules,moduleCount:modules.length,
+    ...(detail!=="summary"?{functions:{total,offset,returned,remaining:Math.max(0,total-offset-returned)}}:{functionCount:total})};
+  return {...result,identity:hashObject(result)};
+}
