@@ -194,6 +194,16 @@ node src/cli.mjs native-machine examples/native-control-cycle.gs cycle_dynamic_e
 node --test test/native-recurrence-cycle.test.mjs test/native-machine-riscv.test.mjs
 ```
 
+### Dynamic event boundaries and computed guards
+
+The compiler composes exact periodic regions whose boundaries are determined by input-dependent time or accumulated state. Constant observation strides use integer residue partitions; a monotone state boundary can cross at different positions inside a repeated control word. The same arithmetic compiler and independent byte decoder also establish computed polynomial decisions when their signed range is proved.
+
+```sh
+node src/cli.mjs native-machine examples/native-control-cycle.gs event_threshold --target x86_64-sysv
+node src/cli.mjs native-machine examples/native-control-cycle.gs event_sparse_pulse --target armv7m-thumb
+node --test test/native-recurrence-cycle.test.mjs test/native-machine-riscv.test.mjs
+```
+
 ### Cortex-M3 firmware
 
 ```sh

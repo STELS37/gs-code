@@ -81,17 +81,17 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   const candidates=[],failures=[];
   const rank=(a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||
     a.instructions-b.instructions||a.width-b.width||(a.stackBytes??0)-(b.stackBytes??0)||a.peakRegisters-b.peakRegisters;
-  function arithmeticCandidates(body,choices,stack){
+  function arithmeticCandidates(body,choices,stack,resultScale=scale){
     const out=[];
     for(const [width,interpretation] of choices)
-      for(const {root,method,researchRules} of machineCandidateRoots(scale===1n?body:{...body,body:quotientArithmeticRoot(body.body,scale,width)},optimize,rewrites))
+      for(const {root,method,researchRules} of machineCandidateRoots(resultScale===1n?body:{...body,body:quotientArithmeticRoot(body.body,resultScale,width)},optimize,rewrites))
       for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]])
       for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
         try{
           const candidate=target==="armv7m-thumb"?scheduleThumb(body,root,{immediates,preferWide:preferLea,ordering,stack}):
-            target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack}):schedule(body,root,width,scale===1n?interpretation:"unsigned",immediates,preferLea,ordering,stack);
+            target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack}):schedule(body,root,width,resultScale===1n?interpretation:"unsigned",immediates,preferLea,ordering,stack);
           if(ordering==="pressure"&&candidate.schedule==="source")continue;
-          out.push({...finishMachineQuotient(candidate,target,width,interpretation,scale),width,interpretation,method,immediates,preferLea,...(researchRules?{researchRules}:{})});
+          out.push({...finishMachineQuotient(candidate,target,width,interpretation,resultScale),width,interpretation,method,immediates,preferLea,...(researchRules?{researchRules}:{})});
         }catch(error){
           if(!(error instanceof MachineLoweringUnsupported))throw error;
           failures.push(error.message);
@@ -116,9 +116,22 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
         if(!kernels.has(n))break;
       }
       if(kernels.size!==plan.leaves.length)continue;
+      const guardKernels=new Map(),computed=plan.decisions.filter(n=>n.guard.computed);
+      if(computed.length&&!stack){failures.push("Computed decision requires a private stack frame");continue;}
+      for(const n of computed){
+        const guard=n.guard,body={...fn,body:guard.root},width=abi.abiWidth;
+        if(guardKernels.has(guard.key))continue;
+        for(const c of arithmeticCandidates(body,[[width,"signed"]],stack,1n)){
+          try{
+            verifyMachineLeaf(body,c.bytes,{target,width,interpretation:"signed",domain:plan.domain,terms:guard.terms});
+            guardKernels.set(guard.key,c);break;
+          }catch(error){failures.push(error.message);}
+        }
+      }
+      if(computed.some(n=>!guardKernels.has(n.guard.key)))continue;
       try{
         const researchRules=[...new Map([...kernels.values()].flatMap(k=>(k.researchRules??[]).map(r=>[r.rule,r]))).values()];
-        const controlCandidate=encodeMachineControl(plan,kernels,target,{compact:optimize});
+        const controlCandidate=encodeMachineControl(plan,kernels,target,{compact:optimize,guardKernels});
         if(!stack&&controlCandidate.stackBytes){failures.push("Control decision requires a private stack frame");continue;}
         batch.push({...controlCandidate,width,interpretation,method:"conditional-dag",immediates:optimize,
           ...(researchRules.length?{researchRules}:{})});

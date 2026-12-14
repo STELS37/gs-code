@@ -11,7 +11,7 @@ const op=(op,...args)=>({op,type:"int",args});
 const gcd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b)[a,b]=[b,a%b];return a;};
 const freezeTerms=ts=>Object.freeze(ts.map(t=>Object.freeze([String(t.coefficient),Object.freeze(t.powers.slice())])));
 
-export function discoverControlCycles(events,context,rootsFor,operatorFor){
+export function discoverControlCycles(events,context,rootsFor,operatorFor,{stableOnly=false}={}){
   const {width,names}=context,{nodes,guards,root}=events;
   // Independent optional search budget: failure does not invalidate the
   // earlier event-distance or exact-iteration execution paths.
@@ -102,15 +102,15 @@ export function discoverControlCycles(events,context,rootsFor,operatorFor){
             // A single stable leaf with proved drifts is already handled
             // by the ordinary event operator. Keep finite words for
             // multi-leaf control, not redundant subdivisions.
-            if(period===1&&nodes[id].kernel&&nodes[id].drifts.every(d=>d!==null&&d.length===0))continue;
+            if(!stableOnly&&period===1&&nodes[id].kernel&&nodes[id].drifts.every(d=>d!==null&&d.length===0))continue;
             const finite=conditions.some(p=>p.drift!==undefined),
               key=JSON.stringify([word,conditions]);
-            if(!seen.has(key)){
+            if((!stableOnly||!finite)&&!seen.has(key)){
               seen.add(key);
               const roots=state.slice(0,width),operatorKey=period+":"+JSON.stringify(roots.map(r=>freezeTerms(terms(r))));
               if(!operatorIds.has(operatorKey)&&attempts<24){
                 attempts++;
-                const kernel=operatorFor(roots,BigInt(period),true);
+                const kernel=period===1?nodes[id].kernel??operatorFor(roots,1n,true):operatorFor(roots,BigInt(period),true);
                 if(kernel){
                   if(!residentIds.has(kernel.key)){residentIds.set(kernel.key,cycleKernels.length);cycleKernels.push(kernel);}
                   operatorIds.set(operatorKey,residentIds.get(kernel.key));
@@ -134,4 +134,75 @@ export function discoverControlCycles(events,context,rootsFor,operatorFor){
     }
   }catch(error){if(!(error instanceof CycleBudget))throw error;}
   return finish();
+}
+
+// A constant-drift observation moves by the same nonzero integer at EVERY source
+// transition. Its truth schedule is therefore independent of the other
+// state coordinates, even when the observation itself uses state.
+// Specialize the existing decision DAG, never a second source evaluator.
+// Keep only the resulting operators; leaf indices refer to the original
+// decision graph. This certificate is used for symbolic projection.
+export function discoverEventPhasePartition(events,context,rootsFor,operatorFor){
+  const leaves=events.nodes.filter(n=>Object.hasOwn(n,"kernel")),cuts=[];
+  let monotone=false;
+  for(let i=0;i<events.guards.length;i++){
+    let stride;
+    if(leaves.every(n=>{
+      const d=n.drifts[i];
+      if(!d||d.length!==1||d[0][1].length||d[0][0]==="0")return false;
+      if(stride===undefined)stride=d[0][0];
+      return stride===d[0][0];
+    }))cuts.push(Object.freeze({guard:i,stride}));
+  }
+  // If uniform clocks do not explain the changing boundary, try a
+  // single state observation with capture-only per-leaf increments.
+  // The actual captures must establish monotonicity at projection time.
+  if(!cuts.length){
+    for(let i=0;i<events.guards.length;i++){
+      if(events.guards[i].kind!=="lt")continue;
+      if(leaves.every(n=>n.drifts[i]&&n.drifts[i].every(t=>t[1].every((v,j)=>j%2||v>context.width)))&&
+        leaves.some(n=>n.drifts[i].length)){
+        cuts.push(Object.freeze({guard:i}));monotone=true;break;
+      }
+    }
+  }
+  // Region specialization is optional proof search. Bound the Cartesian
+  // graph construction independently of the regular event optimizer.
+  if(!cuts.length||2**cuts.length>8)return;
+  const regions=[],shared=new Map();
+  for(let mask=0;mask<2**cuts.length;mask++){
+    const assignment=new Map(cuts.map((g,i)=>[g.guard,!!(mask&1<<i)])),
+      nodes=events.nodes.slice(),memo=new Map(),keys=new Map();
+    function restrict(id){
+      if(memo.has(id))return memo.get(id);
+      const n=events.nodes[id];let result=id;
+      if(!Object.hasOwn(n,"kernel")){
+        if(assignment.has(n.guard))result=restrict(assignment.get(n.guard)?n.yes:n.no);
+        else{
+          const yes=restrict(n.yes),no=restrict(n.no),key=n.guard+":"+yes+":"+no;
+          if(yes===no)result=yes;
+          else if(yes!==n.yes||no!==n.no){
+            if(!keys.has(key)){keys.set(key,nodes.length);nodes.push({guard:n.guard,yes,no});}
+            result=keys.get(key);
+          }
+        }
+      }
+      memo.set(id,result);return result;
+    }
+    const root=restrict(events.root),n=nodes[root];
+    if(Object.hasOwn(n,"kernel")){
+      if(!n.kernel)return;
+      regions.push(Object.freeze({kernel:n.kernel,leaf:root}));continue;
+    }
+    // Distinct truth assignments can induce identical reduced roots.
+    const graphKey=JSON.stringify([root,nodes.slice(events.nodes.length)]);
+    let region=shared.get(graphKey);
+    if(!region){
+      const control=discoverControlCycles({...events,root,nodes},context,rootsFor,operatorFor,{stableOnly:true});
+      if(!control.cycles.length)return;
+      region=Object.freeze(control);shared.set(graphKey,region);
+    }
+    regions.push(region);
+  }
+  return Object.freeze({cuts:Object.freeze(cuts),regions:Object.freeze(regions),...(monotone?{monotone:true}:{})});
 }

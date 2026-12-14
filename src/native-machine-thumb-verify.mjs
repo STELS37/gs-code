@@ -6,7 +6,7 @@ import {createMachineStackState} from "./native-machine-memory.mjs";
 const abi=machineTarget("armv7m-thumb"),allowed=new Set(abi.registers);
 const lit=value=>({op:"literal",value:BigInt(value)}),op=(name,...args)=>({op:name,args});
 const fail=reason=>{throw new Error("Invalid GS Thumb machine code: "+reason);};
-export function decodeThumb(bytes,fn,{physical}={}){
+export function decodeThumb(bytes,fn,{physical,guardPrefix=false}={}){
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length%2||bytes.length>65536)fail("byte stream");
   const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   let i=0,instructions=0;
@@ -20,11 +20,16 @@ export function decodeThumb(bytes,fn,{physical}={}){
     else stack.write(offset,get(r));
   }
   while(i<bytes.length){
+    if(guardPrefix&&data.getUint16(i,true)===0x2800){
+      if(physical)fail("physical computed guard");
+      return {root:get(0),instructions,consumed:i,...stack.finish()};
+    }
+
     const h=read();instructions++;
     if((h&0xff80)===0xb080){stack.allocate((h&127)*4);continue;}
     if((h&0xff80)===0xb000){stack.release((h&127)*4);continue;}
     if(h===0x4770){
-      if(i!==bytes.length)fail("trailing bytes");
+      if(guardPrefix||i!==bytes.length)fail("trailing bytes");
       return {root:get(0),instructions,...stack.finish()};
     }
     stack.beginBody();

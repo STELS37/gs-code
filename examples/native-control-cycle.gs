@@ -59,3 +59,45 @@ fn cycle_full_abi(n:int,x:int,y:int,z:int)->int requires n>=-10 && n<=1000 && x>
   ints_get(iterate(cycle_rot_step,n,ints(0,1,2,x+y+z)),3,0);
 fn cycle_any_clock(n:int)->int requires n>=-10 && n<=100 =
   ints_get(iterate(cycle_clock_step,n,ints(1,0),3),1,0);
+
+// Exact dynamic phase composition, including state-driven boundaries.
+fn event_pulse(n:int,c:int)->int requires n>=-10 && n<=1000 && c>=-10 && c<=1000 =
+  ints_get(iterate(cycle_pulse_step,n,ints(1,0),c),1,0);
+fn event_threshold(n:int,c:int)->int requires n>=-10 && n<=1000 && c>=-10 && c<=1000 =
+  ints_get(iterate(cycle_threshold_step,n,ints(1,0),c,1),1,0);
+fn event_down_step(s:ints,i:int,c:int)->ints =
+  ints(-ints_get(s,0,1),ints_get(s,1,0)-(ints_get(s,0,1)<0?1:2)-(ints_get(s,1,0)<c?100:0));
+fn event_down(n:int,c:int)->int requires n>=-10 && n<=1000 && c>=-1000 && c<=10 =
+  ints_get(iterate(event_down_step,n,ints(1,0),c),1,0);
+fn event_stride_step(s:ints,i:int,c:int)->ints =
+  ints(-ints_get(s,0,1),ints_get(s,1,0)+(ints_get(s,0,1)<0?1:2)+(3*i<c?0:10));
+fn event_stride(n:int,c:int)->int requires n>=-10 && n<=1000 && c>=-10 && c<=1000 =
+  ints_get(iterate(event_stride_step,n,ints(1,0),c),1,0);
+fn event_reverse_step(s:ints,i:int,c:int)->ints =
+  ints(-ints_get(s,0,1),ints_get(s,1,0)+(ints_get(s,0,1)<0?1:2)+(c<3*i?10:0));
+fn event_reverse(n:int,c:int)->int requires n>=-10 && n<=1000 && c>=-10 && c<=1000 =
+  ints_get(iterate(event_reverse_step,n,ints(1,0),c),1,0);
+fn event_sparse_pulse_step(s:ints,i:int,c:int)->ints =
+  ints(-ints_get(s,0,1),ints_get(s,1,0)+(ints_get(s,0,1)<0?1:2)+(3*i==c?100:0));
+fn event_sparse_pulse(n:int,c:int)->int requires n>=-10 && n<=1000 && c>=-10 && c<=1000 =
+  ints_get(iterate(event_sparse_pulse_step,n,ints(1,0),c),1,0);
+fn event_virtual_step(s:ints,i:int,c:int)->ints =
+  ints(-ints_get(s,0,1),ints_get(s,1,0)+1,ints_get(s,2,0)+(ints_get(s,0,1)<0?1:2)+(ints_get(s,1,0)<c?0:10));
+fn event_virtual(n:int,c:int)->int requires n>=-10 && n<=1000 && c>=-10 && c<=1000 =
+  ints_get(iterate(event_virtual_step,n,ints(1,7,0),c),2,0);
+fn event_dual_step(s:ints,i:int,c:int,d:int)->ints =
+  ints(-ints_get(s,0,1),ints_get(s,1,0)+(ints_get(s,0,1)<0?1:2)+(i<c?0:10)+(i<d?0:20));
+fn event_dual(n:int,c:int,d:int)->int requires n>=-10 && n<=1000 && c>=-10 && c<=1000 && d>=-10 && d<=1000 =
+  ints_get(iterate(event_dual_step,n,ints(1,0),c,d),1,0);
+fn event_weighted_step(s:ints,i:int,c:int)->ints =
+  ints(-ints_get(s,0,1),ints_get(s,1,0)+(ints_get(s,0,1)<0?i*i:i)+(i<c?0:3*i));
+fn event_weighted(n:int,c:int)->int requires n>=0 && n<=50 && c>=0 && c<=50 =
+  ints_get(iterate(event_weighted_step,n,ints(1,0),c),1,0);
+
+// Reuse the same arithmetic proof kernel for exact computed decisions.
+fn event_guard_polynomial(x:int,y:int,z:int,w:int)->int
+  requires x>=-100 && x<=100 && y>=-100 && y<=100 && z>=-100 && z<=100 && w>=-100 && w<=100 =
+  x*x+y<z*w ? x+2*y+3*z+4*w : x-2*y+3*z-4*w;
+fn event_guard_equality(x:int,y:int,z:int,w:int)->int
+  requires x>=-100 && x<=100 && y>=-100 && y<=100 && z>=-100 && z<=100 && w>=-100 && w<=100 =
+  x*y+z==w ? x+2*y+3*z+4*w : x-2*y+3*z-4*w;

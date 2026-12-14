@@ -11,7 +11,7 @@ function reader(bytes,offset){
     i32:()=>read(4).readInt32LE(0),i64:()=>read(8).readBigInt64LE(0),
     peek:()=>bytes[pc],peek16:()=>pc+2<=bytes.length?bytes.readUInt16LE(pc):undefined,
     peek32:()=>pc+4<=bytes.length?bytes.readUInt32LE(pc):undefined,
-    count:()=>{instructions++;},get pc(){return pc;},get instructions(){return instructions;}};
+    remaining:()=>bytes.subarray(pc),skip:n=>{read(n);},count:(n=1)=>{instructions+=n;},get pc(){return pc;},get instructions(){return instructions;}};
 }
 function x86Compare(r,abi){
   let rex=r.u8(),op=r.u8(),constant;
@@ -184,12 +184,74 @@ function decodeResidue(r,g,abi,target,arity){
   }
   fail("unknown residue target");
 }
-function decodeDecision(bytes,offset,n,next,target,arity){
+// Verify an inline arithmetic decision by the ordinary arithmetic
+// decoder at its actual instruction boundary. The surrounding frame is
+// decoded separately and must preserve every incoming argument.
+function decodeComputed(r,g,abi,target,arity,verifyGuard){
+  const args=abi.arguments.slice(0,arity);
+  let frame,traffic,checked;
+  function require(ok,reason){if(!ok)fail("computed guard "+reason);}
+  function bytes(...xs){for(const x of xs)require(r.u8()===x,"instruction");r.count();}
+  function half(x){require(r.u16()===x,"instruction");r.count();}
+  function word(w){require(r.u32()===(w>>>0),"instruction");r.count();}
+  function arithmetic(){
+    require(typeof verifyGuard==="function","verifier");
+    checked=verifyGuard(g,r.remaining());
+    require(Number.isSafeInteger(checked.consumed)&&checked.consumed>=0,"arithmetic boundary");
+    r.skip(checked.consumed);r.count(checked.instructions);
+  }
+  function storage(){
+    const stackBytes=frame+(checked.stackBytes??0);
+    require(stackBytes<=abi.maxStackBytes,"frame extent");
+    return {stackBytes,stackReads:traffic+(checked.stackReads??0),stackWrites:traffic+(checked.stackWrites??0)};
+  }
+  if(target==="x86_64-sysv"){
+    frame=Math.ceil(arity*8/16)*16;traffic=arity;
+    bytes(0x48,0x83,0xec,frame);
+    function access(load,reg,i){
+      const rex=r.u8(),op=r.u8(),m=r.u8(),sib=r.u8(),off=r.u8();
+      require(rex===(0x48|(reg>=8?4:0))&&op===(load?0x8b:0x89)&&
+        m===(0x44|((reg&7)<<3))&&sib===0x24&&off===i*8,"argument frame");
+      r.count();
+    }
+    args.forEach((a,i)=>access(false,a,i));arithmetic();bytes(0x48,0x83,0xf8,0);
+    args.forEach((a,i)=>access(true,a,i));bytes(0x48,0x8d,0x64,0x24,frame);
+    return storage();
+  }
+  if(target==="armv7m-thumb"){
+    frame=16;traffic=4;
+    half(0xb40f);arithmetic();half(0x2800);half(0xbc0f);
+    return storage();
+  }
+  if(target==="riscv32-ilp32"){
+    frame=Math.ceil(arity*4/16)*16;traffic=arity;
+    function adjust(amount){
+      const w=r.u32();require((w&0xfffff)===0x10113&&(w>>20)===amount,"stack adjustment");r.count();
+    }
+    function access(load,reg,i){
+      const w=r.u32(),rs1=w>>>15&31,funct=w>>>12&7,rd=w>>>7&31,rs2=w>>>20&31;
+      require(rs1===2&&funct===2,"argument frame base");
+      if(load)require((w&127)===3&&rd===reg&&(w>>20)===i*4,"argument restore");
+      else require((w&127)===0x23&&rs2===reg&&signed((w>>>25<<5)|rd,12)===i*4,"argument save");
+      r.count();
+    }
+    adjust(-frame);args.forEach((a,i)=>access(false,a,i));arithmetic();
+    // SLT t6,a0,x0 (strict sign) or SLTIU t6,a0,1 (zero).
+    word(g.op==="lt"?0x00052fb3:0x00153f93);
+    args.forEach((a,i)=>access(true,a,i));adjust(frame);
+    const pc=r.pc,w=r.u32(),ra=w>>>15&31,rb=w>>>20&31,funct=w>>>12&7,
+      delta=signed(((w>>>31)<<12)|((w>>>7&1)<<11)|((w>>>25&63)<<5)|((w>>>8&15)<<1),13);
+    require((w&127)===0x63&&ra===31&&rb===0,"branch operands");r.count();
+    return {...storage(),condition:1,funct,pc,delta};
+  }
+  fail("unknown computed guard target");
+}
+function decodeDecision(bytes,offset,n,next,target,arity,verifyGuard){
   const r=reader(bytes,offset),abi=machineTarget(target),g=n.guard,
     fall=next===n.no?"no":next===n.yes?"yes":undefined,inverted=fall==="yes";
   let decoded,dest,other,residue=g.op==="residue";
   if(target==="x86_64-sysv"){
-    decoded=residue?decodeResidue(r,g,abi,target,arity):x86Compare(r,abi);if(!residue)checkGuard(decoded,g,abi);
+    decoded=g.computed?decodeComputed(r,g,abi,target,arity,verifyGuard):residue?decodeResidue(r,g,abi,target,arity):x86Compare(r,abi);if(!residue&&!g.computed)checkGuard(decoded,g,abi);
     const cond=(decoded.condition??(g.op==="lt"?0x8c:0x84))^(inverted?1:0);
     let op=r.u8(),delta;
     if(op===cond-16)delta=signed(r.u8(),8);
@@ -200,11 +262,11 @@ function decodeDecision(bytes,offset,n,next,target,arity){
       other=r.pc+delta;r.count();
     }
   }else if(target==="armv7m-thumb"){
-    decoded=residue?decodeResidue(r,g,abi,target,arity):thumbCompare(r,abi);if(!residue)checkGuard(decoded,g,abi);
+    decoded=g.computed?decodeComputed(r,g,abi,target,arity,verifyGuard):residue?decodeResidue(r,g,abi,target,arity):thumbCompare(r,abi);if(!residue&&!g.computed)checkGuard(decoded,g,abi);
     dest=thumbTransfer(r,(decoded.condition??(g.op==="lt"?11:0))^(inverted?1:0));
     if(!fall)other=thumbTransfer(r);
   }else if(target==="riscv32-ilp32"){
-    decoded=residue?decodeResidue(r,g,abi,target,arity):rvCompare(r,abi);if(!residue)checkGuard(decoded,g,abi);
+    decoded=g.computed?decodeComputed(r,g,abi,target,arity,verifyGuard):residue?decodeResidue(r,g,abi,target,arity):rvCompare(r,abi);if(!residue&&!g.computed)checkGuard(decoded,g,abi);
     const cond=(decoded.condition??(g.op==="lt"?4:0))^(inverted?1:0);
     if(decoded.funct===cond)dest=decoded.pc+decoded.delta;
     else{
@@ -216,7 +278,7 @@ function decodeDecision(bytes,offset,n,next,target,arity){
   const end=r.pc;
   return {yes:inverted?end:dest,no:inverted?dest:fall?end:other,end,instructions:r.instructions,stackBytes:decoded.stackBytes??0,stackReads:decoded.stackReads??0,stackWrites:decoded.stackWrites??0};
 }
-export function verifyMachineControl(plan,input,{target,verifyLeaf}){
+export function verifyMachineControl(plan,input,{target,verifyLeaf,verifyGuard}){
   const bytes=Buffer.from(input),locations=new Map([[plan.root,0]]),owners=new Map([[0,plan.root]]);
   const abi=machineTarget(target);
   let pc=0,instructions=0,stackBytes=0,stackReads=0,stackWrites=0,maxPathInstructions=0;
@@ -229,7 +291,7 @@ export function verifyMachineControl(plan,input,{target,verifyLeaf}){
   for(let i=0;i<plan.decisions.length;i++){
     const n=plan.decisions[i];
     if(locations.get(n)!==pc)fail("gap, overlap or wrong decision target");
-    const d=decodeDecision(bytes,pc,n,plan.order[i+1],target,plan.domain.box.size);
+    const d=decodeDecision(bytes,pc,n,plan.order[i+1],target,plan.domain.box.size,verifyGuard);
     assign(n.yes,d.yes,d.end);assign(n.no,d.no,d.end);
     pc=d.end;instructions+=d.instructions;costs.set(n,d.instructions);
     stackBytes=Math.max(stackBytes,d.stackBytes);reads.set(n,d.stackReads);writes.set(n,d.stackWrites);

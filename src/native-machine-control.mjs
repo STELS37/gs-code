@@ -1,8 +1,9 @@
 // A canonical ordered decision DAG over pure integer expressions. Arithmetic
 // leaves use the existing exact polynomial kernel, including cancellation.
 // Decisions compare original signed ABI inputs, never truncated intermediates.
-import {machineTarget,machinePolynomial,polynomialIdentity,machineResultRange,machineDomain,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
+import {machineTarget,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineDomain,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
+import {termExpression} from "./native-recurrence.mjs";
 const fail=reason=>{throw new MachineLoweringUnsupported("Machine control: "+reason);};
 const operation=(op,args,type="int")=>({op,type,args});
 const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
@@ -16,6 +17,12 @@ function hull(a,b){
   return {box:new Map([...a.box].map(([n,[lo,hi]])=>{const [l,h]=b.box.get(n);return [n,[min(lo,l),max(hi,h)]];})),extracted:a.extracted};
 }
 function refine(fn,domain,g,truth){
+  if(g.computed){
+    const [lo,hi]=machineResultRange(fn,domain,g.terms);
+    if(g.op==="lt"?(truth?lo>=0n:hi<0n):(truth?lo>0n||hi<0n:lo===0n&&hi===0n))return;
+    return domain;
+  }
+
   if(g.op==="residue"){
     const name=fn.parameters[g.left].name,[lo,hi]=domain.box.get(name),
       p=BigInt(g.right.modulus),r=BigInt(g.right.value),mod=x=>(x%p+p)%p;
@@ -106,17 +113,27 @@ export function machineControlPlan(fn,target){
     else if(op==="eq"){if(lo===0n&&hi===0n)return yes;if(lo>0n||hi<0n)return no;}
     else fail("unknown comparison "+op);
     const c=terms.find(t=>!t.powers.length)?.coefficient??0n,vars=terms.filter(t=>t.powers.length);
-    if(vars.some(t=>t.powers.length!==2||t.powers[1]!==1))fail("comparison is not a proved signed input threshold");
-    if(vars.length===1){
+    const affine=vars.every(t=>t.powers.length===2&&t.powers[1]===1);
+    if(affine&&vars.length===1){
       const [{powers:[i],coefficient:k}]=vars;
       if(op==="eq")return (-c)%k===0n?atom("eq",i,constant(-c/k)):no;
       return k>0n?atom("lt",i,constant(ceil(-c,k))):ite(atom("lt",i,constant(floor(c,-k)+1n)),no,yes);
     }
-    if(vars.length===2&&c===0n&&vars[0].coefficient===-vars[1].coefficient){
+    if(affine&&vars.length===2&&c===0n&&vars[0].coefficient===-vars[1].coefficient){
       const [x,y]=vars;
       return x.coefficient>0n?atom(op,x.powers[0],parameter(y.powers[0])):atom(op,y.powers[0],parameter(x.powers[0]));
     }
-    fail("comparison needs an exact affine threshold or direct input ordering");
+    // The arithmetic leaf compiler can also evaluate a complete guard.
+    // A signed ABI-width range certificate makes its comparison exact.
+    const gcd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b)[a,b]=[b,a%b];return a;},
+      divisor=terms.reduce((d,t)=>gcd(d,t.coefficient),0n),
+      reduced=terms.map(t=>({...t,coefficient:t.coefficient/divisor}));
+    if(!machineResultFits(machineResultRange(fn,domain,reduced),machineTarget(target).abiWidth,"signed"))
+      fail("computed comparison does not fit the signed machine word");
+    const key=op+":computed:"+polynomialIdentity(reduced);
+    if(!guards.has(key))guards.set(key,{op,computed:true,key,terms:reduced,
+      root:termExpression(reduced,fn.parameters.map(p=>p.name))});
+    return branch(guards.get(key),yes,no);
   }
   // Discover comparisons of ordinary arithmetic regions before composing
   // the decision DAG. For one parameter's ordered thresholds, use median
@@ -136,7 +153,7 @@ export function machineControlPlan(fn,target){
   const keys=[...guards.keys()].sort(),groups=new Map();
   keys.forEach((key,i)=>{
     const g=guards.get(key);
-    if(g.op==="lt"&&g.right.kind==="constant"){
+    if(g.op==="lt"&&g.right?.kind==="constant"){
       if(!groups.has(g.left))groups.set(g.left,[]);
       groups.get(g.left).push({g,i});
     }

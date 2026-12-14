@@ -3,7 +3,8 @@
 // of d preserves ordering. All expressions remain ordinary typed GS DAGs.
 import {reduceRecurrenceScale,termExpression,recurrencePolynomialTerms} from "./native-recurrence.mjs";
 import {polynomialStateRecurrence} from "./native-recurrence-state.mjs";
-import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
+import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {eventPhaseCertificate} from "./native-recurrence-event.mjs";
 const lit=n=>({op:"literal",type:"int",value:String(n)});
 const make=(op,args,type="int")=>({op,type,args});
 const gcd=(a,b)=>{while(b)[a,b]=[b,a%b];return a<0n?-a:a;};
@@ -231,61 +232,241 @@ function coverControlEntries(candidates,axes){
   const ids=new Map(ordered.map((a,i)=>[a.key,i]));
   return build(candidates.map((c,id)=>({id,result:c.result,conditions:c.conditions.map(g=>({axis:ids.get(g.key),test:g.test}))})),0);
 }
-function scaledControlCycle(plan,args,parameters){
-  const [count,seed,...captures]=args,initial=plan.vector?seed?.items:[seed];
-  if(!count?.root||!initial||initial.length!==plan.width||[...initial,...captures].some(a=>!a?.root))return;
-  const inputs=[...initial,plain(lit(0)),...captures],names=inputs.map((_,i)=>"$control"+i),
+// Reuse the existing polynomial congruence partition to transport an
+// exact integer quotient through every residue class.
+function projectResidues(value,period,parameters,project,tick=()=>true){
+  if(period===1n)return project(0n);
+  const residue=fixedResidue(value,period,parameters),partition=residue===undefined?residuePartition(value,period,parameters):{residue};
+  if(!partition)return;
+  const memo=new Map();
+  function emit(node){
+    if(memo.has(node))return memo.get(node);
+    if(!tick())return;
+    let result;
+    if(node.residue!==undefined)result=project(node.residue);
+    else{
+      const children=node.children.map(emit);if(children.some(c=>!c))return;
+      result=selectResidues(parameters[node.index],period,children);
+    }
+    memo.set(node,result);return result;
+  }
+  return emit(partition);
+}
+function controlValue(packed,env,names){
+  return substituteScaled(termExpression(packed.map(([c,powers])=>({coefficient:BigInt(c),powers})),names),env);
+}
+function controlEntryCover(plan,region,seed,captures,start,parameters,project){
+  const initial=plan.vector?seed?.items:[seed];
+  if(!initial||initial.length!==plan.width||[...initial,...captures].some(a=>!a?.root))return;
+  const inputs=[...initial,start,...captures],names=inputs.map((_,i)=>"$control"+i),
     env=new Map(names.map((n,i)=>[n,inputs[i]])),axes=new Map(),candidates=[];
-  for(const cycle of plan.events.cycles??[]){
+  const cycles=region.kernel?[{period:1,word:[region.leaf],conditions:[]}]:region.cycles??[];
+  for(const cycle of cycles){
     if(cycle.finite)continue;
-    const period=BigInt(cycle.period);
     const conditions=[];let possible=true;
     for(const g of cycle.conditions){
-      const v=substituteScaled(termExpression(g.terms.map(([c,powers])=>({coefficient:BigInt(c),powers})),names),env);
-      const ts=v&&recurrencePolynomialTerms(v.root,parameters);
+      const v=controlValue(g.terms,env,names),ts=v&&recurrencePolynomialTerms(v.root,parameters);
       if(!ts){possible=false;break;}
       const predicate=controlEntryPredicate(g.kind,g.truth,ts,parameters,axes);
       if(predicate.constant===false){possible=false;break;}
       if(predicate.constant!==true)conditions.push(predicate);
     }
     if(!possible)continue;
-    const residue=fixedResidue(count,period,parameters),partition=residue===undefined?residuePartition(count,period,parameters):{residue};
-    if(!partition)continue;
-    const kernel=plan.events.cycleKernels[cycle.kernel],variants=new Map(),memo=new Map();
-    function variant(residue){
-      if(variants.has(residue))return variants.get(residue);
-      const prefix=combine("sub",[count,plain(lit(residue))],"int"),
-        blocks=reduce({root:prefix.root,scale:prefix.scale*period},parameters);
-      if(!blocks)return;
-      let result=scaledStateRecurrence(kernel,[blocks,seed,...captures],parameters,0n,true);
-      if(!result)return;
-      for(let i=0;i<Number(residue);i++){
-        const leaf=plan.events.nodes[cycle.word[i]].kernel;
-        if(!leaf)return;
-        result=scaledStateStep(leaf,result,captures,combine("add",[prefix,plain(lit(i))],"int"),parameters);
-        if(!result)return;
-      }
-      variants.set(residue,result);return result;
-    }
-    function emit(node){
-      if(memo.has(node))return memo.get(node);
-      let result;
-      if(node.residue!==undefined)result=variant(node.residue);
-      else{
-        const children=node.children.map(emit);if(children.some(c=>!c))return;
-        result=selectResidues(parameters[node.index],period,children);
-      }
-      memo.set(node,result);return result;
-    }
-    const result=emit(partition);
+    const kernel=region.kernel??region.cycleKernels[cycle.kernel],result=project(cycle,kernel);
     if(result){
-      if(!conditions.length)return selectState(combine("gte",[count,plain(lit(0))],"bool"),result,seed);
+      if(!conditions.length)return result;
       candidates.push({result,conditions});
     }
   }
-  const result=coverControlEntries(candidates,axes);
-  if(result)return selectState(combine("gte",[count,plain(lit(0))],"bool"),result,seed);
+  return coverControlEntries(candidates,axes);
 }
+function scaledControlWord(plan,cycle,kernel,count,seed,captures,start,parameters,known){
+  const period=BigInt(cycle.period);
+  function variant(residue){
+    const prefix=combine("sub",[count,plain(lit(residue))],"int"),
+      blocks=reduce({root:prefix.root,scale:prefix.scale*period},parameters);
+    if(!blocks)return;
+    let result=scaledStateRecurrence(kernel,[blocks,seed,...captures],parameters,start,true);
+    if(!result)return;
+    for(let i=0;i<Number(residue);i++){
+      const leaf=plan.events.nodes[cycle.word[i]].kernel;
+      if(!leaf)return;
+      result=scaledStateStep(leaf,result,captures,combine("add",[start,combine("add",[prefix,plain(lit(i))],"int")],"int"),parameters);
+      if(!result)return;
+    }
+    return result;
+  }
+  return known===undefined?projectResidues(count,period,parameters,variant):variant(known%period);
+}
+function scaledControlCycle(plan,args,parameters,start=plain(lit(0)),nonnegative=false,known){
+  const [count,seed,...captures]=args;
+  if(!count?.root)return;
+  const result=controlEntryCover(plan,plan.events,seed,captures,start,parameters,
+    (cycle,kernel)=>scaledControlWord(plan,cycle,kernel,count,seed,captures,start,parameters,known));
+  if(result)return nonnegative?result:selectState(combine("gte",[count,plain(lit(0))],"bool"),result,seed);
+}
+// Compose state-valued decisions, not separate scalar approximations.
+// Every coordinate is restricted by the same predicate before applying
+// the next certified region. Polynomial normalization then removes
+// cancellation and restores canonical coefficients in each leaf.
+function stateDecisionCases(seed,parameters,project,tick){
+  if(!seed||!tick())return;
+  const vector=!!seed.items,items=vector?seed.items:[seed],seen=new Set(),pending=items.map(x=>x.root);
+  let condition;
+  while(pending.length){
+    const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+    if(e.op==="if"){condition=e.args[0];break;}
+    pending.push(...(e.args??[]));
+  }
+  if(!condition)return project(seed);
+  const key=nativeExpressionObjectHash(condition);
+  function branch(truth){
+    const roots=mapNativeExpressionGraph(items.map(a=>a.root),(e,args)=>{
+      if(e.op==="if"&&nativeExpressionObjectHash(e.args[0])===key)return args[truth?1:2];
+      return args===undefined?e:{...e,args};
+    }),next=roots.map((root,i)=>reduce({root,scale:items[i].scale},parameters));
+    if(next.some(a=>!a))return;
+    return stateDecisionCases(vector?{items:next}:next[0],parameters,project,tick);
+  }
+  return selectState(plain(condition),branch(true),branch(false));
+}
+
+// Specialize exact event regions and compose their verified operators.
+// In the quotient partition each endpoint carries its proven residue
+// modulo the common control period. No division is approximated.
+function scaledDynamicPhases(plan,certificate,args,parameters){
+  const [count,seed,...captures]=args,initial=plan.vector?seed?.items:[seed],zero=plain(lit(0)),one=plain(lit(1));
+  if(!count?.root||!initial||initial.length!==plan.width||[...initial,...captures].some(a=>!a?.root))return;
+  const inputs=[...initial,zero,...captures],names=inputs.map((_,i)=>"$phase"+i),
+    env=new Map(names.map((n,i)=>[n,inputs[i]])),
+    arithmetic=(op,a,b)=>!a||op!=="neg"&&!b?undefined:reduce(combine(op,b===undefined?[a]:[a,b],"int"),parameters);
+  let work=0;
+  const tick=()=>++work<=4096;
+  function choose(op,a,b,yes,no){
+    if(!tick())return;
+    const diff=arithmetic("sub",a,b),terms=diff&&recurrencePolynomialTerms(diff.root,parameters);
+    if(terms&&terms.every(t=>!t.powers.length)){
+      const v=terms[0]?.coefficient??0n,truth=op==="lt"?v<0n:v<=0n;
+      return truth?yes():no();
+    }
+    const y=yes(),n=no();
+    if(!y||!n)return;
+    return selectState(combine(op,[a,b],"bool"),y,n);
+  }
+  const regions=certificate.regions;
+  let modulus=1n;
+  for(const region of regions)for(const c of region.cycles??[]){
+    const p=BigInt(c.period);modulus=modulus/gcd(modulus,p)*p;
+  }
+  const mod=x=>(x%modulus+modulus)%modulus,point=(value,r)=>({value,r:mod(r)}),
+    origin=point(zero,0n);
+  function applyRegion(region,start,end,state){
+    if(!state||!tick())return;
+    const length=arithmetic("sub",end.value,start.value);
+    if(!length)return;
+    const ts=recurrencePolynomialTerms(length.root,parameters);
+    if(ts&&!ts.length)return state;
+    if(region.kernel)return scaledStateRecurrence(region.kernel,[length,state,...captures],parameters,start.value,true);
+    return stateDecisionCases(state,parameters,s=>controlEntryCover(plan,region,s,captures,start.value,parameters,
+      (cycle,kernel)=>scaledControlWord(plan,cycle,kernel,length,s,captures,start.value,parameters,mod(end.r-start.r))),tick);
+  }
+  const observations=certificate.cuts.map(c=>controlValue(plan.events.guards[c.guard].terms,env,names));
+  if(observations.some(v=>!v||!recurrencePolynomialTerms(v.root,parameters)))return;
+  function floorCases(value,divisor,project){
+    return projectResidues(value,divisor*modulus,parameters,r=>{
+      const rem=r%divisor,sub=arithmetic("sub",value,plain(lit(rem))),
+        quotient=sub&&reduce({root:sub.root,scale:sub.scale*divisor},parameters);
+      return quotient&&project(point(quotient,(r-rem)/divisor),rem);
+    },tick);
+  }
+  function uniform(end){
+    const cuts=[];
+    function specialize(index){
+      if(!tick())return;
+      if(index===certificate.cuts.length)return project(0,0,origin,end,seed);
+      const c=certificate.cuts[index],g=plan.events.guards[c.guard],stride=BigInt(c.stride),positive=stride>0n,
+        d=positive?stride:-stride,v=observations[index],
+        numerator=positive?arithmetic("neg",v):v;
+      if(!numerator)return;
+      // For a strict increasing comparison, ceil(-g0/d) is
+      // floor((-g0+d-1)/d); decreasing comparisons flip after floor(g0/d).
+      const input=g.kind==="lt"&&positive?arithmetic("add",numerator,plain(lit(d-1n))):numerator;
+      if(!input)return;
+      return floorCases(input,d,(q,rem)=>{
+        let cut=q;
+        if(g.kind==="lt"&&!positive){
+          const value=arithmetic("add",q.value,one);if(!value)return;
+          cut=point(value,q.r+1n);
+        }
+        cuts[index]={kind:g.kind,positive,cut,absent:g.kind==="eq"&&rem!==0n};
+        return specialize(index+1);
+      });
+    }
+    function project(index,mask,start,end,state){
+      if(!state||!tick())return;
+      if(index===cuts.length)return applyRegion(regions[mask],start,end,state);
+      const c=cuts[index],cut=c.cut,branch=(truth,a,b,s)=>project(index+1,truth?mask|1<<index:mask,a,b,s);
+      if(c.kind==="eq"){
+        const outside=()=>branch(false,start,end,state);
+        if(c.absent)return outside();
+        return choose("lt",cut.value,start.value,outside,()=>choose("lt",cut.value,end.value,()=>{
+          const prefix=branch(false,start,cut,state),value=arithmetic("add",cut.value,one);
+          if(!prefix||!value)return;
+          const next=point(value,cut.r+1n),event=branch(true,cut,next,prefix);
+          return event&&branch(false,next,end,event);
+        },outside));
+      }
+      const before=(a,b,s)=>branch(c.positive,a,b,s),after=(a,b,s)=>branch(!c.positive,a,b,s);
+      return choose("lte",cut.value,start.value,()=>after(start,end,state),()=>
+        choose("lte",end.value,cut.value,()=>before(start,end,state),()=>{
+          const prefix=before(start,cut,state);return prefix&&after(cut,end,prefix);
+        }));
+    }
+    return specialize(0);
+  }
+  function monotone(end){
+    const guard=certificate.cuts[0].guard,deltas=new Map();
+    for(let i=0;i<plan.events.nodes.length;i++){
+      const node=plan.events.nodes[i];if(!Object.hasOwn(node,"kernel"))continue;
+      const v=controlValue(node.drifts[guard],env,names),ts=v&&recurrencePolynomialTerms(v.root,parameters);
+      if(!ts||ts.some(t=>t.powers.length))return;
+      const n=ts[0]?.coefficient??0n;if(n%v.scale!==0n)return;
+      deltas.set(i,n/v.scale);
+    }
+    const ds=[...deltas.values()],increasing=ds.every(d=>d>=0n);
+    if(!increasing&&!ds.every(d=>d<=0n))return;
+    const before=regions[increasing?1:0],after=regions[increasing?0:1],
+      h=increasing?observations[0]:arithmetic("sub",arithmetic("neg",observations[0]),one);
+    if(!h)return;
+    return choose("lt",h,zero,()=>controlEntryCover(plan,before,seed,captures,zero,parameters,(cycle,kernel)=>{
+      const increments=cycle.word.map(id=>increasing?deltas.get(id):-deltas.get(id)),
+        total=increments.reduce((s,d)=>s+d,0n),
+        whole=()=>scaledControlWord(plan,cycle,kernel,count,seed,captures,zero,parameters,end.r);
+      if(total===0n)return whole();
+      // All prefix increments are nonnegative. For h<0, q=floor
+      // ((-h-1)/total) full blocks remain strictly before the boundary.
+      // The remainder identifies the exact first crossing within the
+      // next word, independently of the growing data.
+      const numerator=arithmetic("sub",arithmetic("neg",h),one);
+      if(!numerator)return;
+      return floorCases(numerator,total,(q,rem)=>{
+        let offset=0n,j=0;
+        while(offset<=rem&&j<increments.length)offset+=increments[j++];
+        if(offset<=rem)return;
+        const period=BigInt(cycle.period),value=arithmetic("add",arithmetic("mul",q.value,plain(lit(period))),plain(lit(j)));
+        if(!value)return;
+        const cut=point(value,q.r*period+BigInt(j));
+        return choose("lte",end.value,cut.value,whole,()=>{
+          const prefix=scaledControlWord(plan,cycle,kernel,cut.value,seed,captures,zero,parameters,cut.r);
+          return prefix&&applyRegion(after,cut,end,prefix);
+        });
+      });
+    }),()=>applyRegion(after,origin,end,seed));
+  }
+  return choose("lte",count,zero,()=>seed,()=>projectResidues(count,modulus,parameters,r=>
+    (certificate.monotone?monotone:uniform)(point(count,r)),tick));
+}
+
 function scaledEventRecurrence(plan,args,parameters){
   const [count,initial,...captures]=args;
   if(!count?.root||!initial)return;
@@ -332,7 +513,10 @@ function scaledEventRecurrence(plan,args,parameters){
       else no=selectState(relation("lte",count,distance),no,tail);
     }
     result=selectState(relation(g.kind,value,zero),yes,no);
-  }else return scaledControlCycle(plan,args,parameters);
+  }else{
+    const certificate=eventPhaseCertificate(plan);
+    return (certificate&&scaledDynamicPhases(plan,certificate,args,parameters))??scaledControlCycle(plan,args,parameters);
+  }
   return result?selectState(relation("gte",count,zero),result,initial):undefined;
 }
 function constantInteger(a){

@@ -59,7 +59,39 @@ function residuePrefix(g,target,arity){
   }
   fail("unknown residue target");
 }
-function prefix(guard,target,arity){
+// A computed guard is an ordinary independently verified arithmetic
+// kernel, surrounded by an aligned frame preserving the original ABI.
+// The compare observes the exact signed result, not wrapped arithmetic.
+function computedPrefix(g,target,arity,kernel){
+  if(!kernel)fail("missing computed guard kernel");
+  const abi=machineTarget(target),args=abi.arguments.slice(0,arity),raw=Buffer.from(kernel.bytes);
+  let before,after,ret,frame,traffic,overhead,registers;
+  if(target==="x86_64-sysv"){
+    frame=Math.ceil(arity*8/16)*16;traffic=arity;
+    const store=(r,i)=>Buffer.from([rex(r,4),0x89,0x44|((r&7)<<3),0x24,i*8]),
+      load=(r,i)=>Buffer.from([rex(r,4),0x8b,0x44|((r&7)<<3),0x24,i*8]);
+    before=Buffer.concat([Buffer.from([0x48,0x83,0xec,frame]),...args.map(store)]);
+    after=Buffer.concat([Buffer.from([0x48,0x83,0xf8,0]),...args.map(load),Buffer.from([0x48,0x8d,0x64,0x24,frame])]);
+    ret=Buffer.from([0xc3]);overhead=2*arity+3;
+  }else if(target==="armv7m-thumb"){
+    frame=16;traffic=4;before=bytes16(0xb40f);after=bytes16(0x2800,0xbc0f);
+    ret=bytes16(0x4770);overhead=3;
+  }else if(target==="riscv32-ilp32"){
+    frame=Math.ceil(arity*4/16)*16;traffic=arity;
+    const sp=n=>((n&4095)<<20)|2<<15|2<<7|0x13,
+      store=(r,i)=>{const off=i*4;return ((off>>5)<<25)|r<<20|2<<15|2<<12|(off&31)<<7|0x23;},
+      load=(r,i)=>(i*4)<<20|2<<15|2<<12|r<<7|0x03;
+    before=bytes32(sp(-frame),...args.map(store));
+    after=bytes32(g.op==="lt"?0x00052fb3:0x00153f93,...args.map(load),sp(frame));
+    ret=bytes32(0x00008067);overhead=2*arity+3;registers=[31,0];
+  }else fail("unknown computed guard target");
+  if(!raw.subarray(-ret.length).equals(ret))fail("invalid computed guard return");
+  return {bytes:Buffer.concat([before,raw.subarray(0,-ret.length),after]),instructions:kernel.instructions-1+overhead,
+    cost:kernel.cost-1+overhead+2*traffic,stackBytes:frame+(kernel.stackBytes??0),
+    stackReads:traffic+(kernel.stackReads??0),stackWrites:traffic+(kernel.stackWrites??0),registers,...(target==="riscv32-ilp32"?{condition:1}:{})};
+}
+function prefix(guard,target,arity,guardKernels){
+  if(guard.computed)return computedPrefix(guard,target,arity,guardKernels.get(guard.key));
   if(guard.op==="residue")return residuePrefix(guard,target,arity);
   const abi=machineTarget(target),a=abi.arguments[guard.left],b=guard.right.kind==="parameter"?abi.arguments[guard.right.index]:undefined,
     k=b===undefined?BigInt(guard.right.value):undefined;
@@ -104,7 +136,7 @@ function rvJump(delta){
 // Every edge is forward. Lay out from the end so all destination
 // distances are known before choosing a shortest encodable transfer.
 // Changing an earlier block cannot affect a previously selected edge.
-export function encodeMachineControl(plan,kernels,target,{compact=true}={}){
+export function encodeMachineControl(plan,kernels,target,{compact=true,guardKernels=new Map()}={}){
   const locations=new Map(),parts=[];
   let offset=0,instructions=0,cost=0,guardStack=0,guardReads=0,guardWrites=0;
   for(let i=plan.order.length-1;i>=0;i--){
@@ -113,7 +145,7 @@ export function encodeMachineControl(plan,kernels,target,{compact=true}={}){
       const k=kernels.get(n);offset-=k.bytes.length;locations.set(n,offset);
       parts.push(k.bytes);instructions+=k.instructions;cost+=k.cost;continue;
     }
-    const p=prefix(n.guard,target,plan.domain.box.size),next=plan.order[i+1],
+    const p=prefix(n.guard,target,plan.domain.box.size,guardKernels),next=plan.order[i+1],
       fall=next===n.no?"no":next===n.yes?"yes":undefined,inverted=fall==="yes",
       dest=locations.get(inverted?n.no:n.yes),other=locations.get(n.no);
     guardStack=Math.max(guardStack,p.stackBytes??0);guardReads+=p.stackReads??0;guardWrites+=p.stackWrites??0;
@@ -147,13 +179,13 @@ export function encodeMachineControl(plan,kernels,target,{compact=true}={}){
     }
     const block=Buffer.concat([p.bytes,branch,jump]);
     offset-=block.length;locations.set(n,offset);parts.push(block);
-    instructions+=p.instructions+counts;cost+=p.instructions+counts;
+    instructions+=p.instructions+counts;cost+=(p.cost??p.instructions)+counts;
   }
   if(-offset>65536)fail("code exceeds machine verification byte budget");
-  const ks=[...kernels.values()],peak=Math.max(...ks.map(k=>k.peakRegisters??0));
+  const ks=[...kernels.values()],all=[...ks,...guardKernels.values()],peak=Math.max(...all.map(k=>k.peakRegisters??0));
   return {bytes:Buffer.concat(parts.reverse()),instructions,cost,peakRegisters:peak,
-    abstractPeakRegisters:Math.max(...ks.map(k=>k.abstractPeakRegisters??0)),
+    abstractPeakRegisters:Math.max(...all.map(k=>k.abstractPeakRegisters??0)),
     stackBytes:Math.max(guardStack,...ks.map(k=>k.stackBytes??0)),stackReads:guardReads+Math.max(...ks.map(k=>k.stackReads??0)),
-    stackWrites:guardWrites+Math.max(...ks.map(k=>k.stackWrites??0)),peakSlots:Math.max(...ks.map(k=>k.peakSlots??0)),
-    rematerializations:ks.reduce((n,k)=>n+(k.rematerializations??0),0),schedule:"decision-dag"};
+    stackWrites:guardWrites+Math.max(...ks.map(k=>k.stackWrites??0)),peakSlots:Math.max(...all.map(k=>k.peakSlots??0)),
+    rematerializations:all.reduce((n,k)=>n+(k.rematerializations??0),0),schedule:"decision-dag"};
 }

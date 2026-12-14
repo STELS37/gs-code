@@ -6,7 +6,10 @@ import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {sameTerms,termExpression} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {discoverControlCycles} from "./native-recurrence-cycle.mjs";
+import {discoverControlCycles,discoverEventPhasePartition} from "./native-recurrence-cycle.mjs";
+
+const phaseCertificates=new WeakMap();
+export const eventPhaseCertificate=plan=>phaseCertificates.get(plan);
 
 const literal=(value,type="int")=>({op:"literal",type,value:type==="int"?String(value):value});
 const op=(name,...args)=>({op:name,type:"int",args});
@@ -210,12 +213,19 @@ export function extractEventRecurrence(roots,context,operatorFor){
   const staticPhases=clockSchedule(),crossing=staticPhases?undefined:oneCrossing(),
     decision={root:nodeMap.get(root),nodes:Object.freeze(actualNodes),
       guards:actualGuards,clockIndependent,certifiedDrifts:certified},
-    control=staticPhases||crossing?undefined:discoverControlCycles(decision,context,id=>leafRoots.get(nodeOrder[id]),operatorFor);
-  if(!certified&&!clockIndependent&&!control?.cycles.length)return;
+    rootsFor=id=>leafRoots.get(nodeOrder[id]),
+    control=staticPhases||crossing?undefined:discoverControlCycles(decision,context,rootsFor,operatorFor),
+    partition=staticPhases||crossing?undefined:discoverEventPhasePartition(decision,context,rootsFor,operatorFor);
+  if(!certified&&!clockIndependent&&!control?.cycles.length&&!partition)return;
   const events=Object.freeze({...decision,
-    ...(staticPhases?{staticPhases}:{}),...(crossing?{oneCrossing:crossing}:{}),...(control?.cycles.length?control:{})});
-  const body={schema:"gs-code/affine-state-recurrence-v1",vector,width,captures,degree:0,events};
-  return Object.freeze({...body,key:hashObject(body)});
+    ...(staticPhases?{staticPhases}:{}),...(crossing?{oneCrossing:crossing}:{}),...(control?.cycles.length?control:{}),
+    ...(partition?{phaseKey:hashObject(partition)}:{})});
+  const body={schema:"gs-code/affine-state-recurrence-v1",vector,width,captures,degree:0,events},
+    plan=Object.freeze({...body,key:hashObject(body)});
+  // Projection certificates need not be shipped in every generated JS
+  // runtime. Their identity is nevertheless included in the recurrence key.
+  if(partition)phaseCertificates.set(plan,partition);
+  return plan;
 }
 
 // Self-contained generated/interpreted runtime. The selected leaf remains

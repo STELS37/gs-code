@@ -12,6 +12,8 @@ import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {compileNativeFirmware} from "../src/native-machine-firmware.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
 import {machineResidueClass} from "../src/native-machine-quotient.mjs";
+import {eventPhaseCertificate} from "../src/native-recurrence-event.mjs";
+import {dynamicEventNames,eventProjectionNames,eventCases,eventReference} from "./native-event-cases.mjs";
 
 const source=readFileSync(new URL("../examples/native-control-cycle.gs",import.meta.url),"utf8"),program=compileNative(source);
 const load=async m=>(await import("data:text/javascript,"+encodeURIComponent(m.source))).nativeFunctions;
@@ -25,6 +27,7 @@ const altSum=n=>3n*(n/2n)+2n*(n%2n);
 const clockSum=(n,start,k)=>n*(start+k)+2n*T(n)+k*(n*(start+1n)**2n+4n*(start+1n)*T(n)+4n*S2(n));
 const names=["cycle_even","cycle_odd","cycle_clock_projection","cycle_rot_projection","cycle_arbitrary","cycle_any_three",
   "cycle_any_four","cycle_any_six","cycle_dynamic_entry","cycle_polynomial","cycle_signed_residue","cycle_full_abi","cycle_any_clock"];
+const allNames=[...names,...eventProjectionNames];
 const rotSum=n=>9n*(n/3n)+[0n,1n,5n][Number(n%3n)];
 function reference(name,values){
   const [n,c=0n,y=0n,z=0n]=values,k=max0(n);
@@ -52,6 +55,7 @@ function expected(name,n,c=0n){
   }
 }
 function samples(name,width=32){
+  if(eventProjectionNames.includes(name))return eventCases(name);
   let seed=0x16ad13n;
   const rnd=m=>BigInt.asUintN(64,seed=seed*6364136223846793005n+1442695040888963407n)%m;
   const limit=name==="cycle_clock_projection"?50n:name==="cycle_any_clock"?100n:name==="cycle_polynomial"?20n:1000n;
@@ -179,13 +183,63 @@ test("fixed and dynamic count residues reach symbolic contracts and machine proo
   t.diagnostic(JSON.stringify(metrics));
 });
 
+test("dynamic phase partitions establish exact moving boundaries and preserve absolute time",async t=>{
+  const a=await load(compileNativeModule(program)),b=await load(compileNativeModule(program,{optimize:false}));
+  let comparisons=0;
+  for(const name of dynamicEventNames){
+    const stepName=name==="event_pulse"?"cycle_pulse_step":name==="event_threshold"?"cycle_threshold_step":name+"_step",
+      plan=rec(stepName),certificate=eventPhaseCertificate(plan);
+    assert.ok(certificate,name);
+    assert.equal(typeof plan.events.phaseKey,"string");
+    assert.equal(certificate.monotone??false,["event_threshold","event_down"].includes(name));
+    if(name==="event_dual")assert.equal(certificate.cuts.length,2);
+    if(["event_stride","event_reverse","event_sparse_pulse"].includes(name))
+      assert.equal(BigInt(certificate.cuts[0].stride)**2n,9n);
+    for(const c of eventCases(name)){
+      assert.equal(b[name](...c.values),c.expected,name);
+      assert.equal(a[name](...c.values),c.expected,name);
+      assert.equal(run(name,c.values),c.expected,name);comparisons++;
+    }
+  }
+  const n=10n**12n,c=300000000001n;
+  const huge=compileNative(source+"\nfn huge(n:int,c:int)->int=ints_get(iterate(cycle_threshold_step,n,ints(1,0),c,1),1,0);");
+  const h=await load(compileNativeModule(huge));
+  let lo=0n,hi=n;
+  while(lo<hi){const mid=(lo+hi)/2n;if(altSum(mid)>=c)hi=mid;else lo=mid+1n;}
+  assert.equal(h.huge(n,c),altSum(n)+100n*(n-lo));
+  t.diagnostic(JSON.stringify({comparisons,logicalIterations:String(n)}));
+});
+
+test("dynamic event machine proofs bind the phase identity and computed guard frame",t=>{
+  const metrics=[];
+  for(const target of ["x86_64-sysv","armv7m-thumb","riscv32-ilp32"])for(const name of eventProjectionNames){
+    const r=compileNativeMachine(program,name,{target}),bytes=raw(r),v=verifyNativeMachine(program,name,bytes,options(r));
+    assert.deepEqual(v,r.evidence);
+    if(dynamicEventNames.includes(name)){
+      assert.equal(v.recurrences.steps[0].representation,"proved-dynamic-event-composition");
+      assert.match(v.recurrences.steps[0].phaseIdentity,/^[a-f0-9]{64}$/);
+    }else{
+      assert.ok(v.stackBytes>=16);
+      assert.throws(()=>compileNativeMachine(program,name,{target,storage:"registers"}),/private stack frame/);
+      // Alter a genuine argument-save instruction. The independent
+      // decoder must reject the damaged frame before trusting the guard.
+      bytes[0]^=1;assert.throws(()=>verifyNativeMachine(program,name,bytes,options(r)));
+    }
+    metrics.push({target,name,bytes:v.bytes,maxPath:v.control.maxPathInstructions,stack:v.stackBytes});
+  }
+  const unsafe=compileNative("fn f(x:int,y:int)->int=x*x+y<0?1:2;");
+  for(const target of ["x86_64-sysv","armv7m-thumb","riscv32-ilp32"])
+    assert.throws(()=>compileNativeMachine(unsafe,"f",{target}),/signed machine word/);
+  t.diagnostic(JSON.stringify(metrics));
+});
+
 test("x86-64 executes verified control-block quotients and residual prefixes",{
   skip:process.platform!=="linux"||process.arch!=="x64"||spawnSync("gcc",["--version"]).status!==0
 },t=>{
   const dir=mkdtempSync(join(tmpdir(),"gs-control-x86-"));let calls=0;
   try{
     const objects=[],decls=[],checks=[];
-    for(const name of names)for(const optimize of [false,true]){
+    for(const name of allNames)for(const optimize of [false,true]){
       const r=compileNativeMachine(program,name,{optimize}),symbol=r.symbol+(optimize?"_opt":"_base"),
         asm=join(dir,symbol+".s"),obj=join(dir,symbol+".o"),bin=join(dir,symbol+".bin");
       writeFileSync(asm,r.assembly.replaceAll(r.symbol,symbol));execFileSync("gcc",["-c",asm,"-o",obj]);
@@ -206,7 +260,7 @@ test("x86-64 executes verified control-block quotients and residual prefixes",{
 test("Cortex-M3 reset image executes verified control-block projections",{
   skip:spawnSync("qemu-system-arm",["--version"]).status!==0,timeout:30000
 },t=>{
-  const dir=mkdtempSync(join(tmpdir(),"gs-control-arm-")),cases=names.flatMap(name=>samples(name)),wanted=Buffer.alloc(cases.length*4);
+  const dir=mkdtempSync(join(tmpdir(),"gs-control-arm-")),cases=allNames.flatMap(name=>samples(name)),wanted=Buffer.alloc(cases.length*4);
   cases.forEach((c,i)=>wanted.writeUInt32LE(Number(BigInt.asUintN(32,c.expected)),i*4));
   try{
     for(const optimize of [false,true]){

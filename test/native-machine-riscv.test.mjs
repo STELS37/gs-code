@@ -1,4 +1,5 @@
 import test from "node:test";
+import {eventProjectionNames,eventCases,dynamicEventNames} from "./native-event-cases.mjs";
 import assert from "node:assert/strict";
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -337,7 +338,7 @@ test("RV32IM executes verified event-directed scalar and vector projections",{sk
 test("RV32IM executes verified control-block quotients and residual prefixes",{skip:!qemu,timeout:30000},t=>{
   const program=compileNative(readFileSync(new URL("../examples/native-control-cycle.gs",import.meta.url),"utf8")),
     names=["cycle_even","cycle_odd","cycle_clock_projection","cycle_rot_projection","cycle_arbitrary","cycle_any_three",
-      "cycle_any_four","cycle_any_six","cycle_dynamic_entry","cycle_polynomial","cycle_signed_residue","cycle_full_abi","cycle_any_clock"],
+      "cycle_any_four","cycle_any_six","cycle_dynamic_entry","cycle_polynomial","cycle_signed_residue","cycle_full_abi","cycle_any_clock",...eventProjectionNames],
     kernels=[],cases=[];
   let seed=0x16ad13n;
   const rnd=m=>BigInt.asUintN(32,seed=seed*1664525n+1013904223n)%m,
@@ -346,8 +347,13 @@ test("RV32IM executes verified control-block quotients and residual prefixes",{s
   for(const name of names)for(const optimize of [false,true]){
     const r=compileNativeMachine(program,name,{target,optimize}),symbol=name+(optimize?"_opt":"_base");
     assert.deepEqual(verifyNativeMachine(program,name,raw(r),options(r)),r.evidence);
-    assert.equal(r.evidence.recurrences.steps[0].representation,"proved-control-block-residue");
+    if(!eventProjectionNames.includes(name))assert.equal(r.evidence.recurrences.steps[0].representation,"proved-control-block-residue");
+    else if(dynamicEventNames.includes(name))assert.equal(r.evidence.recurrences.steps[0].representation,"proved-dynamic-event-composition");
     kernels.push([symbol,r]);
+    if(eventProjectionNames.includes(name)){
+      for(const c of eventCases(name))cases.push({name:symbol,values:c.values,expected:c.expected});
+      continue;
+    }
     const limit=name==="cycle_clock_projection"?50n:name==="cycle_any_clock"?100n:name==="cycle_polynomial"?20n:1000n;
     for(let j=0;j<64;j++){
       const n=j===0?-10n:j===1?-1n:j===2?0n:j===3?1n:j===4?limit:rnd(limit+11n)-10n,
