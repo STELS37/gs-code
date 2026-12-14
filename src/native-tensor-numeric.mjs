@@ -36,3 +36,19 @@ export function accumulateTensorWeightedRows(weights,v,out){
     for(let j=0;j<width;j++)out[j]=f(out[j]+f(x*v[t*width+j]));
   }
 }
+
+// Join physical row batches without copying adjacent views of the same
+// allocation. The caller still owns each sequence boundary.
+export function joinNativeTensorRows(parts){
+  if(parts.length===1)return parts[0];
+  const first=parts[0],length=parts.reduce((n,p)=>n+p.length,0);
+  if(first instanceof Float32Array){
+    let offset=first.byteOffset;
+    if(parts.every(p=>{
+      const adjacent=p instanceof Float32Array&&p.buffer===first.buffer&&p.byteOffset===offset;
+      offset+=p.byteLength??0;return adjacent;
+    }))return new Float32Array(first.buffer,first.byteOffset,length);
+  }
+  const out=new Float32Array(length);let at=0;
+  for(const p of parts){out.set(p,at);at+=p.length;}return out;
+}

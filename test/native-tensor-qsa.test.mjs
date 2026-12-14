@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions} from "../src/native-tensor-qsa.mjs";
+import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions,stepNativeTensorQSABatch} from "../src/native-tensor-qsa.mjs";
 import {createNativeTensorKVCache,nativeTensorKVCapabilities} from "../src/native-tensor-kv.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
 const f=Math.fround;
@@ -126,4 +126,30 @@ test("QSA model budget of 2051 cells crosses the actual production threshold",()
   assert.equal(b.metrics.skippedTokens,16);assert.ok(b.metrics.scoredBlocks>0);
   assert.equal(s.describe().index.blocks,513);assert.equal(s.describe().index.tailTokens,3);
   assert.ok(s.describe().index.pooledBytes<s.describe().index.originalRawBytes/3);
+});
+
+test("QSA batch shares projections but preserves independent causal positions and index demand",()=>{
+  const model=compileNativeTensorQSA({hiddenSize:5,queryHeads:4,kvHeads:2,headWidth:6,indexHeads:2,indexWidth:4,
+    compressionRatio:4,topK:4,rotaryWidth:4,pageTokens:3}),c=model.config,p=params(model),prefix=values(8*c.hiddenSize);
+  for(const backend of tensorBackendCapabilities().supported){
+    const one=createNativeTensorQSASession(model),two=createNativeTensorQSASession(model);
+    two.step(prefix,p,{backend});
+    const a=one.fork(),b=two.fork(),x=values(2*c.hiddenSize),y=values(3*c.hiddenSize);
+    const expected=[a.step(x,p,{backend}),b.step(y,p,{backend})],
+      got=stepNativeTensorQSABatch([{session:one,hidden:x},{session:two,hidden:y}],p,{backend});
+    assert.equal(got.metrics.requests,2);assert.equal(got.metrics.tokens,5);assert.equal(got.metrics.indexQueryRows,3);
+    for(let i=0;i<2;i++){
+      assert.deepEqual(got.results[i].data,expected[i].data);
+      assert.deepEqual(got.results[i].selection,expected[i].selection);
+    }
+    // Different fork orders may allocate a different number of physical pages.
+    const payload=s=>{const r=s.exportState();return {length:r.length,parameterIdentity:r.parameterIdentity,index:r.index,
+      keys:r.kv.keys,values:r.kv.values};};
+    assert.deepEqual(payload(one),payload(a));assert.deepEqual(payload(two),payload(b));
+    const snapshots=[one.exportState(),two.exportState()];
+    assert.throws(()=>stepNativeTensorQSABatch([{session:one,hidden:x},{session:two,hidden:y,expectedRevision:0}],p,{backend}),/stale revision/);
+    assert.throws(()=>stepNativeTensorQSABatch([{session:one,hidden:x},{session:one,hidden:y}],p,{backend}),/duplicate/);
+    assert.throws(()=>stepNativeTensorQSABatch([{session:one,hidden:x},{session:two,hidden:y.map(()=>NaN)}],p,{backend}),/nonfinite/);
+    assert.deepEqual([one.exportState(),two.exportState()],snapshots);
+  }
 });

@@ -3,7 +3,7 @@
 // native kernels only change physical placement of independent value lanes.
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution} from "./native-tensor.mjs";
 import {createTensorBackend,isTensorLinearBackend} from "./native-tensor-backend.mjs";
-import {decodeTensorNumber,encodeTensorNumber} from "./native-tensor-numeric.mjs";
+import {decodeTensorNumber,encodeTensorNumber,joinNativeTensorRows} from "./native-tensor-numeric.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
 import {hashObject} from "./snapshot.mjs";
 const schema="gs-code/native-tensor-recurrent-v1",models=new WeakMap(),sessions=new WeakMap(),f=Math.fround;
@@ -129,17 +129,14 @@ function secondNorm(row){
   let sum=0;for(const x of row)sum=f(sum+f(x*x));
   return f(1/f(Math.sqrt(f(sum+f(1e-12)))));
 }
-function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
-  const c=model.config,h=c.hiddenSize,d=c.headWidth,H=c.valueHeads,G=c.keyHeads,ratio=H/G,m=hidden?.length/h;
-  if(!positive(m)||!Number.isSafeInteger(m*c.projectionSize*4))fail("invalid hidden rows");
-  const x=finiteArray(hidden,m*h,"hidden"),{p,small,identity}=parameters(model,bindings);
-  if(prior.parameterIdentity!==null&&identity!==prior.parameterIdentity)fail("state belongs to different parameters");
-  const {pre,post}=graphPair(model,m),projection=prepareNativeTensorExecution(pre,{qkvz:p.qkvz,ba:p.betaAlpha},{backend}).run({x}),
-    mixed=projection.outputs.mixed.data,ba=projection.outputs.betaAlpha.data;
-  if(!mixed.every(Number.isFinite)||!ba.every(Number.isFinite))fail("nonfinite recurrent projection");
-  const history=prior.history.slice(),matrix=new Float32Array(c.stateSize),raw=new Float32Array(c.convWidth),activated=new Float32Array(c.convWidth),
-    z=new Float32Array(m*c.valueSize),result=new Float32Array(m*c.valueSize),coeff=new Float32Array(6);
-  const hardware=createTensorBackend(isTensorLinearBackend(backend)?"js":backend);
+// The causal transition consumes only the projected rows of one sequence.
+// Stateless input/output projections are scheduled separately across all
+// independent sequences, preserving the same per-head reduction order.
+function transition(model,m,mixed,ba,prior,small,result,z,backend){
+  const c=model.config,d=c.headWidth,H=c.valueHeads,G=c.keyHeads,ratio=H/G;
+  const history=prior.history.slice(),matrix=new Float32Array(c.stateSize),raw=new Float32Array(c.convWidth),
+    activated=new Float32Array(c.convWidth),coeff=new Float32Array(6),
+    hardware=createTensorBackend(isTensorLinearBackend(backend)?"js":backend);
   const scale=f(1/f(Math.sqrt(d))),hist=c.convKernel-1,groupWidth=2*d+2*ratio*d,canonical=c.variant==="gdn-contiguous-v1";
   let state=prior.matrix;
   for(let i=0;i<m;i++){
@@ -187,14 +184,57 @@ function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
     state=matrix;
   }
   if(!matrix.every(Number.isFinite)||!result.every(Number.isFinite)||!history.every(Number.isFinite))fail("nonfinite recurrent state");
-  const final=prepareNativeTensorExecution(post,{norm:p.norm,eps:[c.epsilon],out:p.out},{backend}).run({y:result,z});
-  const data=final.outputs.result.data;if(!data.every(Number.isFinite))fail("nonfinite recurrent output");
-  return {matrix,history,parameterIdentity:identity,data,metrics:{tokens:m,stateBytes:model.stateBytes,
+  return {matrix,history,metrics:{tokens:m,stateBytes:model.stateBytes,
     stateMatrixBytes:matrix.byteLength,historyBytes:history.byteLength,stateMatrixCopyBytes:0,historyCopyBytes:history.byteLength,
     stateScalarProducts:m*H*d*d*2,rankOneUpdates:m*H*d*d,convolutionProducts:m*c.convWidth*c.convKernel,
-    evaluatedHeadSteps:m*H,normalizedKeyGroups:m*G,reusedGroupCoefficients:m*(H-G),parameterCopyBytes:(projection.metrics.residentParameters?.parameterCopyBytes??0)+(final.metrics.residentParameters?.parameterCopyBytes??0),
+    evaluatedHeadSteps:m*H,normalizedKeyGroups:m*G,reusedGroupCoefficients:m*(H-G),hardware:hardware.report()}};
+}
+export function stepNativeTensorRecurrentBatch(requests,bindings,{backend="auto"}={}){
+  if(!Array.isArray(requests)||!requests.length)fail("invalid recurrent batch");
+  const model=sessions.get(requests[0]?.session)?.model;
+  modelState(model);
+  const c=model.config,h=c.hiddenSize,H=c.valueHeads,seen=new Set();
+  let rows=0;
+  const entries=Array.from(requests,request=>{
+    const session=request?.session,s=sessions.get(session),m=request?.hidden?.length/h;
+    if(!s||s.model!==model||seen.has(session))fail("incompatible or duplicate recurrent session");
+    if(request.expectedRevision!==undefined&&request.expectedRevision!==s.revision)fail("stale revision");
+    if(!positive(m)||!Number.isSafeInteger(s.length+m)||!Number.isSafeInteger((rows+m)*c.projectionSize*4))fail("invalid recurrent length");
+    seen.add(session);
+    const start=rows,prior=s.current,revision=s.revision,length=s.length;rows+=m;
+    const x=finiteArray(request.hidden,m*h,"hidden");
+    return {s,m,start,prior,revision,length,x};
+  });
+  const {p,small,identity}=parameters(model,bindings);
+  for(const e of entries)if(e.prior.parameterIdentity!==null&&e.prior.parameterIdentity!==identity)fail("state belongs to different parameters");
+  const x=joinNativeTensorRows(entries.map(e=>e.x));
+  const {pre,post}=graphPair(model,rows),
+    projection=prepareNativeTensorExecution(pre,{qkvz:p.qkvz,ba:p.betaAlpha},{backend}).run({x}),
+    mixed=projection.outputs.mixed.data,ba=projection.outputs.betaAlpha.data;
+  if(!mixed.every(Number.isFinite)||!ba.every(Number.isFinite))fail("nonfinite recurrent projection");
+  const y=new Float32Array(rows*c.valueSize),z=new Float32Array(y.length),
+    transitions=entries.map(e=>{
+      const end=e.start+e.m;
+      return transition(model,e.m,mixed.subarray(e.start*c.projectionSize,end*c.projectionSize),ba.subarray(e.start*2*H,end*2*H),
+        e.prior,small,y.subarray(e.start*c.valueSize,end*c.valueSize),z.subarray(e.start*c.valueSize,end*c.valueSize),backend);
+    });
+  const final=prepareNativeTensorExecution(post,{norm:p.norm,eps:[c.epsilon],out:p.out},{backend}).run({y,z}),
+    data=final.outputs.result.data;
+  if(!data.every(Number.isFinite))fail("nonfinite recurrent output");
+  const common={requests:entries.length,tokens:rows,joinedInputBytes:x.buffer===entries[0].x.buffer?0:x.byteLength,
+    parameterCopyBytes:(projection.metrics.residentParameters?.parameterCopyBytes??0)+(final.metrics.residentParameters?.parameterCopyBytes??0),
     materializedPackedInputs:(projection.metrics.packedWeights?.materializedInputs??0)+(final.metrics.packedWeights?.materializedInputs??0),
-    hardware:hardware.report(),projection:projection.metrics,outputProjection:final.metrics}};
+    projection:projection.metrics,outputProjection:final.metrics};
+  const results=entries.map((e,i)=>({schema:"gs-code/native-tensor-recurrent-step-v1",semanticHash:model.semanticHash,
+    shape:[e.m,h],data:data.subarray(e.start*h,(e.start+e.m)*h),length:e.length+e.m,revision:e.revision+1,
+    metrics:{...transitions[i].metrics,...(entries.length===1?common:{sharedProjections:true})}}));
+  // Construct all results before publishing any checkpoint.
+  for(const e of entries)if(e.s.revision!==e.revision)fail("stale revision");
+  for(let i=0;i<entries.length;i++){
+    const e=entries[i],next=transitions[i];
+    e.s.current={matrix:next.matrix,history:next.history,parameterIdentity:identity};e.s.length+=e.m;e.s.revision++;
+  }
+  return {data,results,metrics:common};
 }
 function makeSession(model,current,length=0){
   const s={model,current,length,revision:0};
@@ -212,14 +252,7 @@ function makeSession(model,current,length=0){
     },
     exportState(){return {matrix:s.current.matrix.slice(),history:s.current.history.slice(),...api.describe()};},
     step(hidden,bindings,{expectedRevision,backend="auto"}={}){
-      check(expectedRevision);
-      const rows=hidden?.length/model.config.hiddenSize;
-      if(!positive(rows)||!Number.isSafeInteger(s.length+rows))fail("invalid recurrent length");
-      const next=evaluate(model,hidden,bindings,s.current,{backend});
-      // Publish only after every projection and recurrence has succeeded.
-      s.current={matrix:next.matrix,history:next.history,parameterIdentity:next.parameterIdentity};s.length+=rows;s.revision++;
-      return {schema:"gs-code/native-tensor-recurrent-step-v1",semanticHash:model.semanticHash,
-        shape:[rows,model.config.hiddenSize],data:next.data,length:s.length,revision:s.revision,metrics:next.metrics};
+      return stepNativeTensorRecurrentBatch([{session:api,hidden,expectedRevision}],bindings,{backend}).results[0];
     }
   });
   sessions.set(api,s);return api;

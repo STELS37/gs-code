@@ -1,6 +1,6 @@
 // Original Qwen4 parameter bindings for the shared compressed-attention
 // component. One source and one compact cache serve every hybrid layer.
-import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions} from "./native-tensor-qsa.mjs";
+import {compileNativeTensorQSA,createNativeTensorQSASession,describeNativeTensorQSASessions,stepNativeTensorQSABatch} from "./native-tensor-qsa.mjs";
 const fail=m=>{throw new Error("GS Qwen4 QSA: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -60,7 +60,28 @@ export function bindNativeGGUFQwen4QSA(source,cache,{pageTokens=64}={}){
       }
     });handles.set(api,{layer,session});return api;
   }
+  function stepBatch(layer,requests,{backend="auto"}={}){
+    source.assertUnchanged();if(!layers.has(layer)||!Array.isArray(requests)||!requests.length)fail("invalid QSA batch");
+    const seen=new Set(),staged=Array.from(requests,request=>{
+      const handle=request?.session,saved=handles.get(handle);
+      if(!saved||saved.layer!==layer||seen.has(handle))fail("incompatible or duplicate QSA session");
+      seen.add(handle);const prior=saved.session.describe(),m=request.hidden?.length/hiddenSize;
+      if(!positive(m)||prior.length+m>maxLength)fail("invalid input or context length");
+      if(request.expectedRevision!==undefined&&request.expectedRevision!==prior.revision)fail("stale revision");
+      return {session:saved.session,fork:saved.session.fork(),hidden:request.hidden,revision:prior.revision};
+    });
+    const before=cache.describe(),bindings=Object.fromEntries(Object.keys(suffixes).map(k=>[k,cache.get(name(layer,k))])),
+      batch=stepNativeTensorQSABatch(staged.map(s=>({session:s.fork,hidden:s.hidden})),bindings,{backend});
+    source.assertUnchanged();const after=cache.describe();
+    for(const s of staged)if(s.session.describe().revision!==s.revision)fail("stale revision");
+    for(const [i,s] of staged.entries()){
+      const now=s.session.restore(s.fork,{expectedRevision:s.revision});
+      batch.results[i]={...batch.results[i],layer,length:now.length,revision:now.revision};
+    }
+    return {...batch,metrics:{...batch.metrics,placement:Object.fromEntries(["hits","misses","readBytes","evictions","bypasses"].map(k=>[k,after[k]-before[k]]))}};
+  }
   return Object.freeze({
+    stepBatch,
     describe:()=>({layers:[...layers.keys()],configs:[...models.values()].map(m=>m.config),
       layerInfo:[...layers].map(([layer,{model,parameterBytes}])=>({layer,compressionRatio:model.config.compressionRatio,parameterBytes})),
       totalParameterBytes:[...layers.values()].reduce((n,l)=>n+l.parameterBytes,0),

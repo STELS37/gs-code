@@ -5,7 +5,7 @@ import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecu
 import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
 import {createNativeTensorKVCache,describeNativeTensorKVCaches} from "./native-tensor-kv.mjs";
 import {createTensorBackend,isTensorLinearBackend} from "./native-tensor-backend.mjs";
-import {orderedTensorScores,decodeTensorNumber} from "./native-tensor-numeric.mjs";
+import {orderedTensorScores,decodeTensorNumber,joinNativeTensorRows} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 const f=Math.fround,models=new WeakMap(),sessions=new WeakMap();
 const fail=m=>{throw new Error("GS QSA: "+m);};
@@ -66,7 +66,7 @@ export function compileNativeTensorQSA(config){
     numericPolicy="ordered-f32-partial-split-half-rope-pooled-key-scaled-relu-stable-block-rank-tail-v1",
     semanticConfig=Object.fromEntries(Object.entries(c).filter(([k])=>k!=="pageTokens")),
     model=Object.freeze({schema,numericPolicy,semanticHash:hashObject({schema,numericPolicy,config:semanticConfig}),config:c,parameterShapes});
-  models.set(model,{graphs:new Map()});return model;
+  models.set(model,{graphs:new Map(),queryGraphs:new Map()});return model;
 }
 function modelState(model){const s=models.get(model);if(!s)fail("expected compiled QSA");return s;}
 function graphSet(model,m,score){
@@ -79,6 +79,12 @@ function graphSet(model,m,score){
   const post=compileNativeTensor(decl("context",[m,c.queryHeads*c.valueWidth])+decl("gate",[m,c.qWidth])+p("out")+
     "output result=matmul(mul(context,sigmoid(gate)),out);");
   const value={pre,post};cache.set(key,value);if(cache.size>6)cache.delete(cache.keys().next().value);return value;
+}
+function queryGraph(model,rows){
+  const cache=modelState(model).queryGraphs;
+  if(cache.has(rows)){const g=cache.get(rows);cache.delete(rows);cache.set(rows,g);return g;}
+  const g=compileNativeTensor(decl("x",[rows,model.config.hiddenSize])+decl("indexQ",model.parameterShapes.indexQ)+"output result=matmul(x,indexQ);");
+  cache.set(rows,g);if(cache.size>4)cache.delete(cache.keys().next().value);return g;
 }
 function bind(model,bindings){
   if(!bindings||Object.keys(bindings).length!==Object.keys(model.parameterShapes).length||
@@ -182,19 +188,10 @@ function exportIndex(i,c){
   return {...indexReport(i,c),pooled,tail:i.tail.slice()};
 }
 function newKV(c,scope){return createNativeTensorKVCache({kvHeads:c.kvHeads,keyWidth:c.headWidth,valueWidth:c.valueWidth,pageTokens:c.pageTokens,scope});}
-function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
-  const c=model.config,m=hidden?.length/c.hiddenSize;
-  if(!positive(m)||!Number.isSafeInteger((prior.length+m)*c.kWidth*4))fail("invalid token count");
-  const x=finiteArray(hidden,m*c.hiddenSize,"hidden"),{p,norms,identity}=bind(model,bindings);
-  if(prior.identity!==null&&prior.identity!==identity)fail("state belongs to different parameters");
-  const scoring=prior.length+m>c.budget,{pre,post}=graphSet(model,m,scoring),
-    params=Object.fromEntries(["qGate","k","v","indexK",...(scoring?["indexQ"]:[])].map(n=>[n,p[n]])),
-    projected=prepareNativeTensorExecution(pre,params,{backend}).run({x}),
-    qg=projected.outputs.qGateOut.data,k=projected.outputs.keys.data,v=projected.outputs.values.data,
-    raw=projected.outputs.rawIndex.data,iq=projected.outputs.indexQueries?.data,
-    q=new Float32Array(m*c.qWidth),gate=new Float32Array(q.length),selection=[],index=indexFork(prior.index),kv=prior.kv.fork(),
+function transition(model,m,{qg,k,v,raw,iq},prior,norms,gate,backend){
+  const c=model.config,scoring=prior.length+m>c.budget,
+    q=new Float32Array(m*c.qWidth),selection=[],index=indexFork(prior.index),kv=prior.kv.fork(),
     hardware=createTensorBackend(isTensorLinearBackend(backend)?"js":backend);
-  if(![qg,k,v,raw,...(iq?[iq]:[])].every(a=>a.every(Number.isFinite)))fail("nonfinite projection");
   let completedBlocks=0,indexCopiedBytes=0,scoreProducts=0,scoredBlocks=0,selectionScratchBytes=0,rankingCandidates=0;
   for(let i=0;i<m;i++){
     const pos=prior.length+i,rope=tables(c,pos);
@@ -220,16 +217,64 @@ function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
   kv.append(k,v);
   const attention=kv.attend(q,{queryHeads:c.queryHeads,offset:prior.length,scale:c.scale,maskMode:"prefix",
     backend:isTensorLinearBackend(backend)?"js":backend,selection});
-  const result=prepareNativeTensorExecution(post,{out:p.out},{backend}).run({context:attention.data,gate}),data=result.outputs.result.data;
-  if(!data.every(Number.isFinite))fail("nonfinite attention output");
   const denseTokens=m*prior.length+m*(m+1)/2;
-  return {data,identity,index,kv,length:prior.length+m,selection,metrics:{tokens:m,selectionBudget:c.budget,denseTokens,
+  return {context:attention.data,index,kv,length:prior.length+m,selection,metrics:{tokens:m,selectionBudget:c.budget,denseTokens,
     attendedTokens:attention.metrics.selectedTokens,skippedTokens:denseTokens-attention.metrics.selectedTokens,
     indexQueryProjection:scoring,completedBlocks,indexCopiedBytes,scoredBlocks,indexScoreProducts:scoreProducts,selectionScratchBytes,rankingCandidates,
     rawIndexHistoryRetainedBytes:0,index:indexReport(index,c),kv:kv.describe(),attention:attention.metrics,
-    indexHardware:hardware.report(),packedMatmulCalls:(projected.metrics.packedWeights?.matmulCalls??0)+(result.metrics.packedWeights?.matmulCalls??0),
-    materializedPackedInputs:(projected.metrics.packedWeights?.materializedInputs??0)+(result.metrics.packedWeights?.materializedInputs??0),
-    parameterCopyBytes:(projected.metrics.residentParameters?.parameterCopyBytes??0)+(result.metrics.residentParameters?.parameterCopyBytes??0)}};
+    indexHardware:hardware.report()}};
+}
+export function stepNativeTensorQSABatch(requests,bindings,{backend="auto"}={}){
+  if(!Array.isArray(requests)||!requests.length)fail("invalid QSA batch");
+  const model=sessions.get(requests[0]?.session)?.model;
+  modelState(model);
+  const c=model.config,h=c.hiddenSize,seen=new Set();
+  let rows=0;
+  const entries=Array.from(requests,request=>{
+    const handle=request?.session,saved=sessions.get(handle),s=saved?.state,m=request?.hidden?.length/h;
+    if(!saved||saved.model!==model||seen.has(handle))fail("incompatible or duplicate QSA session");
+    if(request.expectedRevision!==undefined&&request.expectedRevision!==s.revision)fail("stale revision");
+    const prior=s.current,revision=s.revision,start=rows;
+    if(!positive(m)||!Number.isSafeInteger((prior.length+m)*c.kWidth*4)||!Number.isSafeInteger((rows+m)*2*c.qWidth*4))fail("invalid token count");
+    seen.add(handle);rows+=m;
+    return {s,prior,revision,start,m,x:finiteArray(request.hidden,m*h,"hidden")};
+  });
+  const {p,norms,identity}=bind(model,bindings);
+  for(const e of entries)if(e.prior.identity!==null&&e.prior.identity!==identity)fail("state belongs to different parameters");
+  const x=joinNativeTensorRows(entries.map(e=>e.x)),scored=entries.filter(e=>e.prior.length+e.m>c.budget),
+    scoreRows=scored.reduce((n,e)=>n+e.m,0),allScore=scoreRows===rows,
+    {pre,post}=graphSet(model,rows,allScore),params=Object.fromEntries(["qGate","k","v","indexK",...(allScore?["indexQ"]:[])].map(n=>[n,p[n]])),
+    projected=prepareNativeTensorExecution(pre,params,{backend}).run({x}),
+    qg=projected.outputs.qGateOut.data,k=projected.outputs.keys.data,v=projected.outputs.values.data,
+    raw=projected.outputs.rawIndex.data,gate=new Float32Array(rows*c.qWidth);
+  // Do not project index queries for otherwise short sequences just
+  // because a different request happens to need sparse selection.
+  const queries=scoreRows&&!allScore?prepareNativeTensorExecution(queryGraph(model,scoreRows),{indexQ:p.indexQ},{backend})
+    .run({x:joinNativeTensorRows(scored.map(e=>e.x))}):null,
+    iq=allScore?projected.outputs.indexQueries.data:queries?.outputs.result.data;
+  if(![qg,k,v,raw,...(iq?[iq]:[])].every(a=>a.every(Number.isFinite)))fail("nonfinite projection");
+  let at=0;for(const e of scored){e.iq=iq.subarray(at*c.iqWidth,(at+e.m)*c.iqWidth);at+=e.m;}
+  const next=entries.map(e=>{
+    const end=e.start+e.m,view=(a,width)=>a?.subarray(e.start*width,end*width);
+    return transition(model,e.m,{qg:view(qg,2*c.qWidth),k:view(k,c.kWidth),v:view(v,c.vWidth),
+      raw:view(raw,c.indexWidth),iq:e.iq},e.prior,norms,view(gate,c.qWidth),backend);
+  });
+  const context=joinNativeTensorRows(next.map(r=>r.context)),
+    result=prepareNativeTensorExecution(post,{out:p.out},{backend}).run({context,gate}),data=result.outputs.result.data;
+  if(!data.every(Number.isFinite))fail("nonfinite attention output");
+  const common={requests:entries.length,tokens:rows,joinedInputBytes:x.buffer===entries[0].x.buffer?0:x.byteLength,
+    indexQueryProjection:scoreRows>0,indexQueryRows:scoreRows,
+    packedMatmulCalls:(projected.metrics.packedWeights?.matmulCalls??0)+(queries?.metrics.packedWeights?.matmulCalls??0)+(result.metrics.packedWeights?.matmulCalls??0),
+    materializedPackedInputs:(projected.metrics.packedWeights?.materializedInputs??0)+(queries?.metrics.packedWeights?.materializedInputs??0)+(result.metrics.packedWeights?.materializedInputs??0),
+    parameterCopyBytes:(projected.metrics.residentParameters?.parameterCopyBytes??0)+(queries?.metrics.residentParameters?.parameterCopyBytes??0)+(result.metrics.residentParameters?.parameterCopyBytes??0)};
+  const results=entries.map((e,i)=>({schema:"gs-code/native-tensor-qsa-step-v1",shape:[e.m,h],length:next[i].length,revision:e.revision+1,
+    data:data.subarray(e.start*h,(e.start+e.m)*h),selection:next[i].selection,
+    metrics:{...next[i].metrics,...(entries.length===1?common:{sharedProjections:true})}}));
+  for(const e of entries)if(e.s.revision!==e.revision)fail("stale revision");
+  for(let i=0;i<entries.length;i++){
+    const e=entries[i],r=next[i];e.s.current={identity,index:r.index,kv:r.kv,length:r.length};e.s.revision++;
+  }
+  return {data,results,metrics:common};
 }
 function makeSession(model,current){
   const c=model.config,s={current,revision:0};
@@ -245,15 +290,12 @@ function makeSession(model,current){
       s.current=v;s.revision++;return api.describe();
     },
     step(hidden,bindings,{expectedRevision,backend="auto"}={}){
-      check(expectedRevision);const r=evaluate(model,hidden,bindings,s.current,{backend});
-      s.current={identity:r.identity,index:r.index,kv:r.kv,length:r.length};s.revision++;
-      return {schema:"gs-code/native-tensor-qsa-step-v1",shape:[r.metrics.tokens,c.hiddenSize],length:r.length,revision:s.revision,
-        data:r.data,selection:r.selection,metrics:r.metrics};
+      return stepNativeTensorQSABatch([{session:api,hidden,expectedRevision}],bindings,{backend}).results[0];
     }
   });
   // current is immutable as a logical prefix; hidden append capacity can
   // be reused by a linear continuation without affecting earlier forks.
-  sessions.set(api,{model,snapshot:()=>s.current});return api;
+  sessions.set(api,{model,state:s,snapshot:()=>s.current});return api;
 }
 export function createNativeTensorQSASession(model){
   modelState(model);return makeSession(model,{identity:null,index:newIndex(model.config),kv:newKV(model.config,model.semanticHash),length:0});

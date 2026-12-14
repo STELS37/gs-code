@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,orderedNativeDeltaHead,orderedNativeGDNHead} from "../src/native-tensor-recurrent.mjs";
+import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,stepNativeTensorRecurrentBatch,orderedNativeDeltaHead,orderedNativeGDNHead} from "../src/native-tensor-recurrent.mjs";
 import {createTensorBackend,tensorBackendCapabilities,isTensorLinearBackend} from "../src/native-tensor-backend.mjs";
 const f=Math.fround;
 let seed=0x4532e13;
@@ -98,4 +98,24 @@ test("recurrent configuration rejects inconsistent heads and shapes",()=>{
   assert.throws(()=>s.step([1,2,3],p),/length/);
   assert.throws(()=>s.step([1,2,3,4],{...p,conv:[0]}),/conv length/);
   assert.equal(s.describe().length,0);
+});
+
+test("recurrent projection batches preserve each sequence and reject partial publication",()=>{
+  for(const variant of ["gdn-contiguous-v1","ik-grouped-v1"]){
+    const model=compileNativeTensorRecurrent({hiddenSize:5,keyHeads:2,valueHeads:4,headWidth:3,convKernel:3,variant}),p=parameters(model);
+    for(const backend of backends()){
+      const a=createNativeTensorRecurrentSession(model),b=createNativeTensorRecurrentSession(model);
+      b.step(values(10),p,{backend});
+      const refA=a.fork(),refB=b.fork(),input=values(20),x=input.subarray(0,5),y=input.subarray(5),
+        expected=[refA.step(x,p,{backend}),refB.step(y,p,{backend})],
+        result=stepNativeTensorRecurrentBatch([{session:a,hidden:x},{session:b,hidden:y}],p,{backend});
+      assert.equal(result.metrics.joinedInputBytes,0);assert.equal(result.metrics.tokens,4);
+      assert.deepEqual(result.results[0].data,expected[0].data);assert.deepEqual(result.results[1].data,expected[1].data);
+      for(const [actual,ref] of [[a,refA],[b,refB]]){const x=actual.exportState(),y=ref.exportState();delete x.revision;delete y.revision;assert.deepEqual(x,y);}
+      const snapshots=[a.exportState(),b.exportState()];
+      assert.throws(()=>stepNativeTensorRecurrentBatch([{session:a,hidden:x},{session:b,hidden:y,expectedRevision:0}],p,{backend}),/stale revision/);
+      assert.throws(()=>stepNativeTensorRecurrentBatch([{session:a,hidden:x},{session:b,hidden:y.map(()=>Infinity)}],p,{backend}),/nonfinite/);
+      assert.deepEqual([a.exportState(),b.exportState()],snapshots);
+    }
+  }
 });

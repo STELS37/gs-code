@@ -508,6 +508,38 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
     assert.deepEqual(all.step([3],{backend:"js"}).data,nextAll.data);
     assert.equal(model.describe().cache.residentBytes,0);
     pool.setBudget(65536);
+    // The same layer-major schedule accepts unrelated contexts with
+    // different lengths, without joining their causal histories.
+    for(const backend of tensorBackendCapabilities().supported){
+      const seq=[model.languageSession(),model.languageSession()],batched=[model.languageSession(),model.languageSession()],
+        opts={backend,logits:"all",tileColumns:3};
+      for(const wave of [[[1,2,6,1],[2]],[[3],[1,4,5]],[[4,2],[6]]]){
+        const expected=seq.map((s,i)=>s.step(wave[i],opts)),result=model.stepBatch(batched.map((session,i)=>({
+          session,tokens:wave[i],expectedRevision:session.describe().revision})),opts);
+        assert.equal(result.metrics.requests,2);
+        assert.equal(result.metrics.tokens,wave[0].length+wave[1].length);
+        assert.equal(result.metrics.head.classifier.tiles,Math.ceil(V/3));
+        for(let i=0;i<2;i++){
+          assert.deepEqual(result.results[i].data,expected[i].data);
+          assert.deepEqual(result.results[i].shape,expected[i].shape);
+          assert.deepEqual(batched[i].exportState(),seq[i].exportState());
+          assert.deepEqual(result.results[i].metrics.perLayer.map(l=>l.routing),expected[i].metrics.perLayer.map(l=>l.routing));
+        }
+        for(const [i,layer] of result.metrics.layers.entries()){
+          assert.equal(layer.requests,2);
+          assert.ok(layer.moe.distinctExperts<=expected.reduce((n,r)=>n+r.metrics.perLayer[i].metrics.moe.distinctExperts,0));
+          assert.equal(layer.moe.selectedExpertEvaluations,result.metrics.tokens*active);
+        }
+      }
+      const snapshots=batched.map(s=>s.exportState()),requests=batched.map(session=>({session,tokens:[1]}));
+      assert.throws(()=>model.stepBatch(requests,{...opts,tileColumns:0}),/classifier input/);
+      assert.throws(()=>model.stepBatch([requests[0],requests[0]],opts),/duplicate/);
+      assert.throws(()=>model.stepBatch([requests[0],{...requests[1],expectedRevision:0}],opts),/stale revision/);
+      assert.throws(()=>model.stepBatch([requests[0],{...requests[1],tokens:[V]}],opts),/token IDs/);
+      assert.deepEqual(batched.map(s=>s.exportState()),snapshots);
+      const result=model.stepBatch(requests,{backend,tileColumns:3});
+      for(let i=0;i<2;i++)assert.deepEqual(result.results[i].data,seq[i].step([1],{backend,tileColumns:3}).data);
+    }
     // Fresh streaming contexts: the lookahead must work even when the
     // retention cache is zero and all ordinary requests are misses.
     const streamPool=createNativeResourcePool({maxBytes:65536}),stream=openNativeGGUFQwen4(path,{capacityBytes:0,resources:streamPool});
@@ -554,6 +586,9 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
     const session=broken.recurrentPrefixSession(),before=session.exportState();
     assert.throws(()=>session.step([1],{backend:"js"}),/nonfinite|invalid/);
     assert.deepEqual(session.exportState(),before);
+    const independent=[broken.languageSession(),broken.languageSession()],snapshots=independent.map(s=>s.exportState());
+    assert.throws(()=>broken.stepBatch(independent.map(s=>({session:s,tokens:[1]})),{backend:"js"}),/nonfinite|invalid/);
+    assert.deepEqual(independent.map(s=>s.exportState()),snapshots);
     broken.clear();await assert.rejects(session.stepAsync([1],{backend:"js"}),/nonfinite|invalid/);
     assert.deepEqual(session.exportState(),before);assert.equal(broken.describe().cache.prefetch.stagedBytes,0);
   }finally{broken.close();}
