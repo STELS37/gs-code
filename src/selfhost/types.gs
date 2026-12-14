@@ -57,3 +57,7 @@ fn type_ints_get(a:int,b:int,c:int) -> int
 fn type_ints_concat(a:int,b:int) -> int
   ensures result == (a == 4 && b == 4 ? 4 : 0)
   = a == 4 && b == 4 ? 4 : 0;
+
+fn type_ints_set(a:int,b:int,c:int) -> int
+  ensures result == (a == 4 && b == 1 && c == 1 ? 4 : 0)
+  = a == 4 && b == 1 && c == 1 ? 4 : 0;

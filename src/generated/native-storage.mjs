@@ -1,0 +1,34 @@
+// Generated from canonical GS Code IR. Regenerate from the GS source.
+export const semanticHash="16fc6ef484b28b803cc9f4e52a8afcfbe8a9e1e64ae7467a0c341a5ece5ac51c";
+export class NativeCompiledPreconditionError extends Error {
+  constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
+}
+function ints_get(values,index,fallback){
+  // For compiler-owned host arrays, converting a valid index is exact.
+  const i=Number(index);
+  return i>=0&&i<values.length?values[i]:fallback;
+}
+function ints_set(values,index,value){
+  if(index<0n||index>=BigInt(values.length))return values;
+  const i=Number(index);
+  if(values[i]===value)return values;
+  const result=values.slice();result[i]=value;return Object.freeze(result);
+}
+function f0(p0,p1,p2,p3){
+  if(!(((p1>(0n))&&(p3>(0n)))))throw new NativeCompiledPreconditionError("storage_disjoint",new Map([["a",p0],["n",p1],["b",p2],["m",p3]]));
+  return (((p0+p1)<=p2)||((p2+p3)<=p0));
+}
+function f1(p0,p1,p2){
+  return (((p0>=(0n))&&(p1>=(0n)))&&(p1<=(p2-p0)));
+}
+function f2(p0,p1,p2){
+  if(!(((((p0>=(0n))&&(p2>(0n)))&&(p1>=(0n)))&&(p1<p2))))throw new NativeCompiledPreconditionError("storage_align",new Map([["n",p0],["remainder",p1],["alignment",p2]]));
+  return ((p1===(0n))?p0:((p0+p2)-p1));
+}
+function f3(p0,p1,p2,p3,p4,p5,p6){
+  return ints_set(p0,((p1>=p4)?(0n):((p1>(0n))?p1:((p1<(-p4))?((-p1)-p4):((p1<(0n))?p4:(-1n))))),((p1>=p4)?(p1-p4):((p1>(0n))?((p1>=p3)?ints_get(p6,(p1-p3),(0n)):((ints_get(p0,((2n)*p1),(0n))>=ints_get(p0,(((2n)*p1)+(1n)),(0n)))?ints_get(p0,((2n)*p1),(0n)):ints_get(p0,(((2n)*p1)+(1n)),(0n)))):((p1<(-p4))?(0n):((p1<(0n))?((ints_get(p0,p4,(0n))!==(0n))?ints_get(p0,p4,(0n)):((ints_get(p0,(-p1),(0n))>ints_get(p5,ints_get(p0,(0n),(0n)),(0n)))?(ints_get(p0,(0n),(0n))+(1n)):(0n))):(0n))))));
+}
+function f4(p0,p1,p2,p3,p4,p5){
+  return ((q0,q1,q2,q3,q4,q5)=>{if(q0.length===0)return q1;const r=q1.slice();for(let j=0;j<q0.length;j++){const i=BigInt(j),v=typeof q0==="string"?BigInt(q0.charCodeAt(j)):q0[j];const at=((v>=q3)?(0n):((v>(0n))?v:((v<(-q3))?((-v)-q3):((v<(0n))?q3:(-(1n)))))),item=((v>=q3)?(v-q3):((v>(0n))?((v>=q2)?ints_get(q5,(v-q2),(0n)):((ints_get(r,((2n)*v),(0n))>=ints_get(r,(((2n)*v)+(1n)),(0n)))?ints_get(r,((2n)*v),(0n)):ints_get(r,(((2n)*v)+(1n)),(0n)))):((v<(-q3))?(0n):((v<(0n))?((ints_get(r,q3,(0n))!==(0n))?ints_get(r,q3,(0n)):((ints_get(r,(-v),(0n))>ints_get(q4,ints_get(r,(0n),(0n)),(0n)))?(ints_get(r,(0n),(0n))+(1n)):(0n))):(0n)))));if(at>=0n&&at<BigInt(r.length))r[Number(at)]=item;}return Object.freeze(r);})(p0,p1,p2,p3,p4,p5);
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4]])));

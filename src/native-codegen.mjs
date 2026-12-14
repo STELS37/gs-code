@@ -154,7 +154,7 @@ function emit(original,options,link){
       const sequence=collection?.get(e);
       if(sequence){
 
-        if(sequence.demand==="append-builder")appendPrimitives(sequence.sink.append,primitives);
+        if(sequence.demand==="append-builder"||sequence.demand==="indexed-builder")appendPrimitives(sequence.sink.append,primitives);
         if(sequence.demand==="affine-composition")for(const name of Object.keys(affineFoldRuntime))primitives.add(name);
         if(sequence.demand==="vector-affine-composition"){
           for(const name of [...Object.keys(vectorFoldRuntime),...Object.keys(exactMatrixRuntime)])primitives.add(name);

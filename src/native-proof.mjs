@@ -6,7 +6,7 @@ import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 
-import {nativeAppendPlan} from "./native-append.mjs";
+import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {checkLinearRefutation} from "./native-linear-certificate.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
@@ -274,7 +274,7 @@ function normalizeCollection(e,appendFor){
   }
   if(e.op==="ints_len"){
     if(a.op==="ints")return intTerm(a.args.length);
-    if(a.op==="map_ints")return normalizeCollection({op:"ints_len",type:"int",args:[a.args[0]]},appendFor);
+    if(a.op==="map_ints"||a.op==="ints_set")return normalizeCollection({op:"ints_len",type:"int",args:[a.args[0]]},appendFor);
     if(a.op==="ints_concat")return {op:"add",type:"int",args:a.args.map(arg=>normalizeCollection({op:"ints_len",type:"int",args:[arg]},appendFor))};
     // Induction on a structurally certified, total append recurrence:
     // each admitted step adds exactly width elements, regardless of values.
@@ -282,11 +282,27 @@ function normalizeCollection(e,appendFor){
       const plan=appendFor(a.callee);
       if(plan){
         const [source,seed]=a.args,op=(op,type,...args)=>({op,type,args});
+        if(plan.kind==="set")return normalizeCollection(op("ints_len","int",seed),appendFor);
         const iterations=a.op==="fold"?op(source.type==="text"?"text_len":"ints_len","int",source):
           op("if","int",op("gt","bool",source,intTerm(0)),source,intTerm(0));
         return normalizeCollection(op("add","int",op("ints_len","int",seed),op("mul","int",intTerm(plan.width),iterations)),appendFor);
       }
     }
+  }
+  if(e.op==="ints_set"&&a.op==="ints"){
+    const index=exactInt(b);
+    if(index!==undefined){
+      if(index<0n||index>=BigInt(a.args.length))return a;
+      const items=a.args.slice();items[Number(index)]=c;
+      return {...a,args:items};
+    }
+  }
+  if(e.op==="ints_get"&&a.op==="ints_set"){
+    const [sequence,index,value]=a.args;
+    const op=(op,type,...args)=>({op,type,args});
+    const valid=op("and","bool",op("and","bool",op("gte","bool",index,intTerm(0)),
+      op("lt","bool",index,op("ints_len","int",sequence))),op("eq","bool",b,index));
+    return normalizeCollection(op("if","int",valid,value,op("ints_get","int",sequence,b,c)),appendFor);
   }
   if(e.op==="ints_get"&&a.op==="ints"){
     const index=exactInt(b);
@@ -316,7 +332,7 @@ function constructCollectionProof(p,fn,prepared,established){
     const proof=established.get(dep),callee=prepared.byName.get(dep);
     if(!proof||!callee.execution.requires.every(establishTotal))return;
   }
-  const appendFor=name=>nativeAppendPlan(prepared.byExecution.get(name));
+  const appendFor=name=>nativeSequenceBuilderPlan(prepared.byExecution.get(name));
   if(!p.ensures.every(e=>establishTotal(substituteResult(e,p.execution.body),appendFor)))return;
   const backend=nativeDependencies(fn).some(name=>established.get(name).proofBackend==="z3")?"z3":"native";
   return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",proofMethod:"collection-construction",
@@ -764,7 +780,7 @@ function behaviorWitness(old,next,argumentsByPosition,oldFunctions,newFunctions)
 }
 // Task intent is an independent typed relation, never inserted into the
 // candidate program. Names in a goal bind to the original signature.
-const taskDefinitions=new WeakMap();
+const taskDefinitions=new WeakMap(),repairConjunctions=new WeakMap();
 function compileTypedGoal(old,domain,typed,legacyTree=false){
   const names=new Map([...old.parameters.map((p,i)=>["arg."+p.name,"$"+i]),
     ["before.result","$before"],["after.result","$after"]]);
@@ -899,6 +915,37 @@ function compileTask(program,goals,legacyTrees=false){
   return task;
 }
 export function compileNativeTask(program,goals){return compileTask(program,goals);}
+// A repair has one candidate program and any number of immutable goal
+// origins. Its flattened goal ordinals identify samples, not a rebased task.
+export function createNativeRepairConjunction(program,groups){
+  program=validateNativeProgram(program);
+  if(!Array.isArray(groups)||!groups.length)throw new Error("Expected repair goal origins");
+  const current=new Map(program.functions.map(fn=>[fn.name,fn])),entries=[],definitions=[],origins=[];
+  const parts=groups.map(({baseline,goals})=>{
+    baseline=validateNativeProgram(baseline);
+    const task=compileNativeTask(baseline,goals),source=new Map(baseline.functions.map(fn=>[fn.name,fn]));
+    for(const goal of taskDefinitions.get(task)){
+      const old=source.get(goal.function),next=current.get(goal.function);
+      if(!next||old.resultType!==next.resultType||old.parameters.length!==next.parameters.length||
+        old.parameters.some((p,i)=>p.type!==next.parameters[i].type))throw new Error("Goal function signature changed: "+goal.function);
+      entries.push({goal,old,source});definitions.push(goal.definition);origins.push(old);
+    }
+    return Object.freeze({baseline,goals:task});
+  });
+  const conjunction=Object.freeze({baseline:program.semanticHash,
+    goalsHash:hashObject(["gs-code/native-repair-conjunction-v1",parts.map(p=>[p.baseline.semanticHash,p.goals.goalsHash])]),
+    goals:Object.freeze(definitions),origins:Object.freeze(origins),groups:Object.freeze(parts)});
+  repairConjunctions.set(conjunction,entries);
+  return conjunction;
+}
+function repairGoalEntries(program,task){
+  if(repairConjunctions.has(task)){
+    if(task.baseline!==program.semanticHash)throw new Error("Repair conjunction candidate baseline mismatch");
+    return repairConjunctions.get(task);
+  }
+  const source=new Map(program.functions.map(fn=>[fn.name,fn]));
+  return taskDefinitions.get(compileNativeTask(program,task)).map(goal=>({goal,old:source.get(goal.function),source}));
+}
 const historicalTree=g=>g&&typeof g==="object"&&!Array.isArray(g)&&!Object.hasOwn(g,"graph");
 export function restoreNativeTask(program,goals,expectedGoalsHash){
   const current=compileTask(program,goals);
@@ -1111,7 +1158,7 @@ function taskGoalWitness(old,current,goal,canonicalArgs,oldFunctions,newFunction
 // and verified before it can become a preview.
 export function createNativeRepairScreen(before,task){
   before=validateNativeProgram(before);
-  const goals=taskDefinitions.get(compileNativeTask(before,task));
+  const goals=repairGoalEntries(before,task);
   const a=new Map(before.functions.map(f=>[f.name,f]));
   return function screen(replacements,samples){
     const changed=new Map();
@@ -1123,15 +1170,15 @@ export function createNativeRepairScreen(before,task){
     const b={get:name=>changed.get(name)??a.get(name)};
     let checked=0;
     for(const sample of samples){
-      const old=a.get(sample.function),current=b.get(sample.function);
+      const origin=sample.kind==="goal"?goals[sample.goal]:undefined;
+      const old=origin?.old??a.get(sample.function),current=b.get(sample.function);
       if(!old||!current)throw new Error("Unknown repair sample function");
       const input=nativeArguments(old,sample.arguments);
       let satisfied;
       if(sample.kind==="goal"){
-        const goal=goals[sample.goal];
-        if(!goal||goal.function!==old.name)throw new Error("Invalid repair goal sample");
+        if(!origin||origin.goal.function!==sample.function)throw new Error("Invalid repair goal sample");
         const args=Object.fromEntries(old.parameters.map((p,i)=>["$"+i,jsonValue(input.get(p.name))]));
-        const evidence=inspectGoalSample(old,current,goal,args,a,b);
+        const evidence=inspectGoalSample(old,current,origin.goal,args,origin.source,b);
         satisfied=!evidence.failure&&evidence.failedPostconditions.length===0;
       }else{
         const result=observed(current,input,b);
@@ -1199,11 +1246,13 @@ async function solveLiteralWith(algebra,template,goals,samples,excluded){
       constraints.push(algebra.or(...vector.map((value,i)=>algebra.binary("ne",variables[i],constant(holes[i].literal.type,value)))));
     }
     for(const sample of samples){
-      const fn=source.get(sample.function),next=candidate.get(sample.function);
+      const origin=sample.kind==="goal"?goals[sample.goal]:undefined;
+      const fn=origin?.old??source.get(sample.function),next=candidate.get(sample.function);
       if(!fn||!next)throw new Error("Unknown synthesis sample function");
+      if(sample.kind==="goal"&&(!origin||origin.goal.function!==sample.function))throw new Error("Invalid goal sample");
       const input=nativeArguments(fn,sample.arguments);
-      const env=new Map(fn.parameters.map(p=>[p.name,constant(p.type,input.get(p.name))]));
-      const concrete=observed(fn,input,source);
+      const env=new Map(next.parameters.map((p,i)=>[p.name,constant(p.type,input.get(fn.parameters[i].name))]));
+      const concrete=observed(fn,input,origin?.source??source);
       const memo=new Map(holes.map(({hole},i)=>[hole,variables[i]]));
       const b=lowerExecution(algebra,next,env,candidate,memo);
       if(sample.kind==="preserve"){
@@ -1214,14 +1263,13 @@ async function solveLiteralWith(algebra,template,goals,samples,excluded){
         const post=new Map(env);post.set("result",b.value);
         constraints.push(all([b.domain,...fn.ensures.map(e=>lower(algebra,e,post,candidate,memo).value)]));
       }else if(sample.kind==="goal"){
-        const goal=goals[sample.goal];
-        if(!goal||goal.function!==fn.name)throw new Error("Invalid goal sample");
+        const {goal}=origin;
         const canonical=new Map(fn.parameters.map((p,i)=>["$"+i,input.get(p.name)]));
         if(!evaluateGoalPredicates([goal.when],canonical,goal)[0]||goal.domain==="baseline"&&concrete.status!=="ok")
           throw new Error("Goal sample outside task domain");
         if(goal.usesBefore&&concrete.status!=="ok")constraints.push(constant("bool",false));
         else{
-          const post=new Map(fn.parameters.map((p,i)=>["$"+i,env.get(p.name)]));
+          const post=new Map(next.parameters.map((p,i)=>["$"+i,env.get(p.name)]));
           if(goal.usesBefore)post.set("$before",constant(fn.resultType,concrete.value));
           post.set("$after",b.value);
           constraints.push(all([b.domain,...lowerGoalPredicates(algebra,goal.ensures,post,candidate,goal,memo)]));
@@ -1833,7 +1881,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     return {result,nativeChecked,externalChecked,backend,persistentHit,published};
   }
   async function solveLiteralSetSamples(program,task,targets,samples,excluded){
-    const compiled=taskDefinitions.get(compileNativeTask(program,task));
+    const compiled=repairGoalEntries(program,task);
     const template=literalTemplate(prepare(program).source,targets);
     if(!Array.isArray(samples)||!samples.length||!Array.isArray(excluded))
       throw new Error("Expected synthesis samples and excluded values");
@@ -2339,7 +2387,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       let program,definition,sites,examples,vectors;
       try{
         program=isCanonicalNativeProgram(input)?input:structuredClone(input);
-        definition=taskDefinitions.has(task)?task:structuredClone(task);
+        definition=taskDefinitions.has(task)||repairConjunctions.has(task)?task:structuredClone(task);
         sites=structuredClone(targets);examples=structuredClone(samples);vectors=structuredClone(excluded);
       }catch(error){return Promise.reject(error);}
       const run=queue.then(()=>solveLiteralSetSamples(validateNativeProgram(program),definition,sites,examples,vectors));
@@ -2350,7 +2398,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       let program,definition,site,examples,values;
       try{
         program=isCanonicalNativeProgram(input)?input:structuredClone(input);
-        definition=taskDefinitions.has(task)?task:structuredClone(task);
+        definition=taskDefinitions.has(task)||repairConjunctions.has(task)?task:structuredClone(task);
         site=structuredClone(target);examples=structuredClone(samples);values=structuredClone(excluded);
       }catch(error){return Promise.reject(error);}
       const run=queue.then(()=>solveLiteralSamples(validateNativeProgram(program),definition,site,examples,values));

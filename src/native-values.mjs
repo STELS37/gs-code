@@ -40,6 +40,13 @@ function ints_get(values,index,fallback){
   return i>=0&&i<values.length?values[i]:fallback;
 }
 function ints_concat(a,b){return Object.freeze(a.concat(b));}
+
+function ints_set(values,index,value){
+  if(index<0n||index>=BigInt(values.length))return values;
+  const i=Number(index);
+  if(values[i]===value)return values;
+  const result=values.slice();result[i]=value;return Object.freeze(result);
+}
 export function nativeEqual(a,b){
   if(a===b)return true;
   return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -56,7 +63,7 @@ function fold(step,values,seed,...captures){
     result=step(result,text?BigInt(values.charCodeAt(i)):values[i],BigInt(i),...captures);
   return result;
 }
-export const collectionPrimitives=Object.freeze({ints,ints_len,ints_get,ints_concat});
+export const collectionPrimitives=Object.freeze({ints,ints_len,ints_get,ints_concat,ints_set});
 export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrimitives});
 // Count is an exact integer; a nonpositive count is the empty iteration.
 // Captures and seed are evaluated eagerly, exactly as for fold.

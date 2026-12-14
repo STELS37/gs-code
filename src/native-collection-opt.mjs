@@ -7,7 +7,7 @@ import {countedRecurrence} from "./native-recurrence-state.mjs";
 import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold} from "./native-vector-fold.mjs";
 
-import {nativeAppendPlan} from "./native-append.mjs";
+import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 
 const programCache=new WeakMap(),functionCache=new WeakMap(),foldDependencies=new WeakMap();
 class PlanBudget extends Error {}
@@ -39,7 +39,7 @@ function extract(root,isTotal,recurrenceFor,appendFor){
     const append=appendFor(root.callee);
     if(append)return Object.freeze({sink:Object.freeze({kind:"append-builder",op,append}),
       operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([]),
-      demand:"append-builder",removedMaterializations:1,removedFullPasses:0,finalMaterialization:true});
+      demand:append.kind==="set"?"indexed-builder":"append-builder",removedMaterializations:1,removedFullPasses:0,finalMaterialization:true});
   }
   if(op==="iterate"){
     const recurrence=recurrenceFor(root.callee,op);
@@ -127,7 +127,7 @@ function functionPlan(fn,isTotal,recurrenceFor,appendFor){
         operation:e.op,demand:plan.demand,beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0,
         removedMaterializations:plan.removedMaterializations,removedFullPasses:plan.removedFullPasses,
 
-        ...(plan.demand==="append-builder"?{strategy:"private-linear-append",appendWidth:plan.sink.append.width}:{}),
+        ...(plan.demand==="append-builder"?{strategy:"private-linear-append",appendWidth:plan.sink.append.width}:plan.demand==="indexed-builder"?{strategy:"private-indexed-update"}:{}),
         finalMaterialization:plan.finalMaterialization,
         ...(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition"?{composition:plan.sink.composition.evidence.proof,planHash:plan.sink.composition.key,
           fixedMultiplier:plan.sink.composition.fixedMultiplier,zeroOffset:plan.sink.composition.zeroOffset,
@@ -165,7 +165,7 @@ export function nativeCollectionPlans(program){
   if(programCache.has(program))return programCache.get(program);
   const isTotal=name=>nativeFunctionTotal(program,name),byName=new Map(program.functions.map(f=>[f.name,f]));
 
-  const appendFor=name=>{const plan=nativeAppendPlan(byName.get(name));return plan?.inline?plan:undefined;};
+  const appendFor=name=>{const plan=nativeSequenceBuilderPlan(byName.get(name));return plan?.inline?plan:undefined;};
   const recurrenceFor=(name,op)=>{
     if(!isTotal(name))return;
     const fn=byName.get(name);
@@ -202,8 +202,11 @@ export function renderNativeCollection(plan,{expression,stepCall,appendExpressio
     const names=new Map(append.parameters.map((name,i)=>[name,["r",...(counted?["i"]:["v","i"]),...args.slice(2)][i]]));
     const suffix=append.suffix.map(e=>appendExpression(e,names));
     const loop=counted?"for(let i=0n;i<q0;i++){":"for(let j=0;j<q0.length;j++){const i=BigInt(j),v=typeof q0===\"string\"?BigInt(q0.charCodeAt(j)):q0[j];";
+    const update=append.kind==="set"?
+      "const at="+suffix[0]+",item="+suffix[1]+";if(at>=0n&&at<BigInt(r.length))r[Number(at)]=item;":
+      "r.push("+suffix.join(",")+");";
     return "(("+args.join(",")+")=>{if("+(counted?"q0<=0n":"q0.length===0")+")return q1;const r=q1.slice();"+
-      loop+"r.push("+suffix.join(",")+");}return Object.freeze(r);})("+plan.operands.map(expression).join(",")+")";
+      loop+update+"}return Object.freeze(r);})("+plan.operands.map(expression).join(",")+")";
   }
   if(plan.sink.kind==="vector-affine-composition"){
     const args=plan.operands.map(expression),p=plan.sink.composition;

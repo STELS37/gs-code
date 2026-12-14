@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="e92bb6ae7dfb2460b682d7d815dcc9948f7d049586b938372ac397b8564468a3";
+export const semanticHash="1a14349675632d87116d5fc9c638667c5dbb3f5de419a4676a75225fa1cfb9b8";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -45,4 +45,7 @@ function f12(p0,p1,p2){
 function f13(p0,p1){
   return (((p0===(4n))&&(p1===(4n)))?(4n):(0n));
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["type_conditional",f0],["type_not",f1],["type_neg",f2],["type_logical",f3],["type_equality",f4],["type_arithmetic",f5],["type_order",f6],["type_text_len",f7],["type_text_at",f8],["type_text_slice",f9],["type_text_concat",f10],["type_ints_len",f11],["type_ints_get",f12],["type_ints_concat",f13]])));
+function f14(p0,p1,p2){
+  return ((((p0===(4n))&&(p1===(1n)))&&(p2===(1n)))?(4n):(0n));
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["type_conditional",f0],["type_not",f1],["type_neg",f2],["type_logical",f3],["type_equality",f4],["type_arithmetic",f5],["type_order",f6],["type_text_len",f7],["type_text_at",f8],["type_text_slice",f9],["type_text_concat",f10],["type_ints_len",f11],["type_ints_get",f12],["type_ints_concat",f13],["type_ints_set",f14]])));

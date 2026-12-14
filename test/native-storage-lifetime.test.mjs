@@ -91,3 +91,52 @@ test("lifetime reuse reduces physical bytes and verified machine code across thr
     t.diagnostic(JSON.stringify({target,separate:{bytes:old.evidence.bytes,instructions:old.evidence.instructions,arena:8192},reuse:{bytes:fast.evidence.bytes,instructions:fast.evidence.instructions,arena:4096}}));
   }
 });
+
+test("GS dense lifetime sweep covers expiration, equal endpoints and corruption across command batches",()=>{
+  const n=4096,width=1800;
+  const objects=Array.from({length:n},(_,i)=>({id:"row"+i,bytes:4+4*(i%4),start:i,end:i+width}));
+  const placements=objects.map((o,i)=>({id:o.id,offset:(i%width)*16}));
+  let pairs=0,peak=0,live=0,total=0;
+  for(let i=0;i<n;i++){
+    if(i>=width)live-=objects[i-width].bytes;
+    pairs+=Math.min(i,width-1);live+=objects[i].bytes;total+=objects[i].bytes;peak=Math.max(peak,live);
+  }
+  const a=verifyStorageLifetimes(objects.slice().reverse(),placements.slice().reverse(),{capacity:width*16});
+  assert.equal(a.comparedLivePairs,pairs);assert.equal(a.peakLiveBytes,peak);
+  assert.equal(a.separateBytes,total);assert.equal(a.requiredBytes,width*16);
+  assert.deepEqual(a,verifyStorageLifetimes(objects,placements,{capacity:width*16}));
+  const corrupt=placements.map(p=>({...p}));corrupt[n-1].offset=corrupt[n-2].offset;
+  assert.throws(()=>verifyStorageLifetimes(objects,corrupt,{capacity:width*16}),/simultaneously live objects overlap/);
+  const extended=objects.map((o,i)=>i===n-width-1?{...o,end:o.end+1}:o);
+  assert.throws(()=>verifyStorageLifetimes(extended,placements,{capacity:width*16}),/simultaneously live objects overlap/);
+});
+test("lifetime sweep and placement agree with independent pairwise geometry on seeded schedules",()=>{
+  let state=0x57b119;
+  const rnd=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)%n;};
+  for(let trial=0;trial<80;trial++){
+    const alignment=1+rnd(13),objects=Array.from({length:1+rnd(55)},(_,i)=>{
+      const start=rnd(70);return {id:"v"+i,bytes:1+rnd(50),start,end:start+1+rnd(35)};
+    });
+    const plan=planStorageLifetimes(objects,{alignment}),offsets=new Map(plan.placements.map(p=>[p.id,p.offset]));
+    const aligned=n=>Math.ceil(n/alignment)*alignment;
+    let peak=0,high=0,pairs=0,total=0;
+    for(let i=0;i<objects.length;i++){
+      const a=objects[i],at=offsets.get(a.id),length=aligned(a.bytes);
+      total+=length;high=Math.max(high,at+length);
+      peak=Math.max(peak,objects.filter(b=>b.start<=a.start&&a.start<b.end).reduce((s,b)=>s+aligned(b.bytes),0));
+      for(let j=0;j<i;j++){
+        const b=objects[j],bt=offsets.get(b.id);
+        if(a.start<b.end&&b.start<a.end){pairs++;assert.ok(at+length<=bt||bt+aligned(b.bytes)<=at);}
+      }
+    }
+    assert.deepEqual([plan.evidence.separateBytes,plan.evidence.peakLiveBytes,plan.evidence.requiredBytes,plan.evidence.comparedLivePairs],[total,peak,high,pairs]);
+    assert.deepEqual(verifyStorageLifetimes(objects,plan.placements,{alignment}),plan.evidence);
+  }
+});
+test("arena alignment and capacity use exact safe-integer endpoints",()=>{
+  const max=Number.MAX_SAFE_INTEGER,arena=createStorageArena({alignment:3,capacity:max});
+  assert.equal(arena.allocate(max-2),0);
+  assert.equal(arena.byteLength,max-1);
+  assert.throws(()=>arena.allocate(1),/capacity/);
+  assert.throws(()=>createStorageArena({alignment:2}).allocate(max),/alignment overflow/);
+});

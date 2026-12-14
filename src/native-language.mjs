@@ -6,7 +6,7 @@ import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 
-import {nativeAppendPlan,executeNativeAppend} from "./native-append.mjs";
+import {nativeSequenceBuilderPlan,executeNativeAppend} from "./native-append.mjs";
 import {lexNative} from "./native-lexer.mjs";
 import {createNativeExpressionParser} from "./native-parser.mjs";
 import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
@@ -29,7 +29,7 @@ const operatorRules=Object.freeze({
   lt:typeKernel.type_order,lte:typeKernel.type_order,gt:typeKernel.type_order,gte:typeKernel.type_order,
   text_len:typeKernel.type_text_len,text_at:typeKernel.type_text_at,
   text_slice:typeKernel.type_text_slice,text_concat:typeKernel.type_text_concat,
-  ints_len:typeKernel.type_ints_len,ints_get:typeKernel.type_ints_get,ints_concat:typeKernel.type_ints_concat
+  ints_len:typeKernel.type_ints_len,ints_get:typeKernel.type_ints_get,ints_concat:typeKernel.type_ints_concat,ints_set:typeKernel.type_ints_set
 });
 function checked(op,args,pos){
   if(op==="ints"){
@@ -734,7 +734,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
       return evaluateNativeFunctionBody(fn,local,functions,memo);
     };
     if((e.op==="iterate"||e.op==="fold")&&functionInfo.has(fn)){
-      const append=nativeAppendPlan(fn);
+      const append=nativeSequenceBuilderPlan(fn);
       if(append?.inline)return executeNativeAppend(append,e.op,values[0],values[1],values.slice(2),(term,local)=>evaluateNative(term,local,functions,memo));
     }
     if(e.op==="iterate"){
