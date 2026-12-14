@@ -44,7 +44,7 @@ export function compileNativePresentation(state,graph,input){
     ids.add(id);
   }
   const positive=n=>Number.isSafeInteger(n)&&n>=1;
-  function vector(item){
+  function vector(item,repeat){
     if(!object(item)||!vectorKinds.includes(item.kind))fail("unknown vector shape");
     const {kind,id}=item;
     shape(item,["kind","id","coordinates",...(kind==="path"?["segments"]:[])],["color","gradient","opacity","when","motion","transform",...(kind==="line"?["stroke"]:[]),...(kind==="path"?["fill"]:[])]);
@@ -52,7 +52,7 @@ export function compileNativePresentation(state,graph,input){
     if(own(item,"color")===own(item,"gradient"))fail("expected exactly one vector material");
     function component(value,key){
       if(object(value)&&own(value,"binding")){
-        shape(value,["binding"]);link(value.binding,id,key,"int");return {binding:value.binding};
+        shape(value,["binding"]);link(value.binding,id,key,"int",repeat);return {binding:value.binding};
       }
       shape(value,["literal"]);
       if(typeof value.literal!=="string"||!/^(0|-?[1-9][0-9]*)$/.test(value.literal))fail("expected exact vector coordinate");
@@ -86,7 +86,7 @@ export function compileNativePresentation(state,graph,input){
       if(!positive(stroke))fail("invalid vector stroke width");
       node.stroke=stroke;
     }
-    if(own(item,"when")){link(item.when,id,"visible","bool");node.when=item.when;}
+    if(own(item,"when")){link(item.when,id,"visible","bool",repeat);node.when=item.when;}
     if(own(item,"motion")){
       shape(item.motion,["duration","easing"]);
       if(!positive(item.motion.duration)||!motionEasings.includes(item.motion.easing))fail("invalid vector motion policy");
@@ -94,25 +94,29 @@ export function compileNativePresentation(state,graph,input){
     }
     return node;
   }
-  function link(binding,id,slot,type){
+  function link(binding,id,slot,type,repeat){
+    if(binding==="item.key"){
+      if(!repeat||type&&type!=="int")fail("invalid item key binding");
+      return "int";
+    }
     if(!fields.has(binding))fail("unknown binding "+binding);
     const actual=fields.get(binding);
     if(type&&actual!==type)fail("binding "+binding+" must be "+type);
     if(!consumers.has(binding))consumers.set(binding,[]);
-    consumers.get(binding).push({id,slot});
+    consumers.get(binding).push({id,slot,...(repeat?{repeat}:{})});
     return actual;
   }
-  function children(items,depth,parentColumns,parentComposition=false){
+  function children(items,depth,parentColumns,parentComposition=false,repeat){
     if(!Array.isArray(items)||depth>128)fail("invalid layout children");
     return items.map(item=>{
       if(!object(item))fail("invalid node");
       const {kind,id}=item;
-      const specifics=kind==="grid"?["columns","children"]:(kind==="section"||kind==="compose")?["children"]:kind==="scene"?["width","height","children"]:kind==="value"?["binding"]:kind==="action"?["operation"]:kind==="text"?[]:null;
+      const specifics=kind==="repeat"?["binding","children"]:kind==="grid"?["columns","children"]:(kind==="section"||kind==="compose")?["children"]:kind==="scene"?["width","height","children"]:kind==="value"?["binding"]:kind==="action"?["operation"]:kind==="text"?[]:null;
       if(!specifics)fail("unknown node kind "+kind);
-      shape(item,["kind","id","label",...specifics],["when","tone",...(kind==="grid"?["minWidth","gap"]:kind==="compose"?["gap","arrangements"]:[]),...(parentColumns!==undefined?["span"]:[]),...(parentComposition?["layer"]:[])]);
+      shape(item,["kind","id","label",...specifics],["when","tone",...(kind==="action"?["bound"]:[]),...(kind==="repeat"?["gap"]:[]),...(kind==="grid"?["minWidth","gap"]:kind==="compose"?["gap","arrangements"]:[]),...(parentColumns!==undefined?["span"]:[]),...(parentComposition?["layer"]:[])]);
       identity(id);
       const node={kind,id,label:label(item.label,"node label")};
-      if(own(item,"when")){link(item.when,id,"visible","bool");node.when=item.when;}
+      if(own(item,"when")){link(item.when,id,"visible","bool",repeat);node.when=item.when;}
       const tone=item.tone??"normal";
       if(!["normal","hero","subtle","bare"].includes(tone))fail("unknown tone "+tone);
       node.tone=tone;
@@ -131,16 +135,30 @@ export function compileNativePresentation(state,graph,input){
         if(!Number.isSafeInteger(minWidth)||minWidth<1||!Number.isSafeInteger(gap)||gap<0)fail("invalid grid geometry");
         node.minWidth=minWidth;node.gap=gap;
       }
-      if(kind==="grid"||kind==="section"||kind==="compose")node.children=children(item.children,depth+1,kind==="grid"?node.columns:undefined,kind==="compose");
+      if(kind==="repeat"){
+        if(repeat)fail("nested keyed projections are not implemented");
+        node.binding=item.binding;link(item.binding,id,"items","ints");
+        node.gap=item.gap??gridDefaults.gap;
+        if(!Number.isSafeInteger(node.gap)||node.gap<0)fail("invalid collection gap");
+      }
+      if(kind==="grid"||kind==="section"||kind==="compose"||kind==="repeat")node.children=children(item.children,depth+1,kind==="grid"?node.columns:undefined,kind==="compose",kind==="repeat"?id:repeat);
       if(kind==="compose")node.composition=compileNativeComposition(node.children,item.arrangements??[],item.gap??gridDefaults.gap);
       if(kind==="scene"){
         if(!positive(item.width)||!positive(item.height)||!Array.isArray(item.children))fail("invalid scene dimensions or children");
-        hasVector=true;node.width=item.width;node.height=item.height;node.children=item.children.map(vector);
+        hasVector=true;node.width=item.width;node.height=item.height;node.children=item.children.map(shape=>vector(shape,repeat));
       }
-      if(kind==="value"){node.binding=item.binding;node.type=link(item.binding,id,"value");}
+      if(kind==="value"){node.binding=item.binding;node.type=link(item.binding,id,"value",undefined,repeat);}
       if(kind==="action"){
         if(!operations.has(item.operation))fail("unknown operation "+item.operation);
         node.operation=item.operation;
+        if(own(item,"bound")){
+          if(!object(item.bound))fail("invalid bound parameters");
+          const params=new Map(operations.get(item.operation).parameters.map(p=>[p.name,p.type]));
+          const bound=Object.entries(item.bound);
+          for(const [parameter,binding] of bound)
+            if(!repeat||binding!=="item.key"||params.get(parameter)!=="int")fail("invalid bound parameter "+parameter);
+          node.bound=Object.fromEntries(bound.sort(([a],[b])=>a<b?-1:a>b?1:0));
+        }
       }
       return node;
     });

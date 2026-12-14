@@ -3305,6 +3305,79 @@ The current transfer scope is two-role affine preference deltas around
 observed alignment conflicts; broader semantic and artistic learning
 remains an experimental direction.
 
+### Dynamic keyed presentation
+
+Native state and projection now admit the existing native integer
+sequence type (ints), represented in the application wire contract
+as decimal-string arrays. State transitions, projection invalidation,
+journal recovery and client replicas share value equality instead of
+using host array identity. This preserves exact large integers and
+avoids changed-field and view updates when sequence contents are equal.
+The native journal and SQLite retain the same canonical state values.
+
+A repeat declaration binds an integer sequence from state or a view
+and owns a compiled visual subtree. Its semantics are keyed membership:
+the first appearance of each distinct key determines its position,
+while the original sequence retains its multiplicity in domain state.
+The lexical item.key binding is available in the repeated subtree's
+value displays and vector coordinate bindings. An action can bind an
+integer operation parameter to item.key; the parameter is not exposed
+as an editable field. The business operation and its preconditions
+remain the ordinary domain operation, not renderer-owned behavior.
+
+Occurrence identity combines the globally unique template node identity
+and exact key using a separator outside the declaration identifier
+grammar. The compiler preserves local composition anchor names, so
+specialized occurrences share the same mathematical layout plan.
+The keyed reconciler computes membership changes and a longest
+increasing subsequence of old positions among retained keys. It
+constructs only added subtrees and removes only retired subtrees;
+retained occurrences outside the subsequence are repositioned in the
+browser, minimizing retained DOM moves. A removed and later reinserted
+key has a new mounted lifetime. Old disconnected forms do not act on
+the new instance. Shared binding updates address retained instances;
+new instances receive the current replica values when mounted.
+
+The native renderer protocol transmits materialized added instances,
+removed keys and order changes, alongside ordinary binding updates.
+Tk preserves existing widgets, input variables and raster scenes,
+releases retired slot and scene resources, and configures the new
+widgets using the current theme. Terminal uses the same occurrence
+projection and bound operation arguments. Rendered visual review
+expands expected occurrences from the actual typed snapshot.
+
+Reproduce:
+
+~~~sh
+node --test test/native-keyed-presentation.test.mjs
+xvfb-run -a node integration/native-app/keyed.mjs
+~~~
+
+The executable native-keyed-app example exercises arbitrary composed
+item subtrees, key-driven gradient geometry, shared values, selected
+entity actions and dynamic membership. Tests cover exact keys above
+the JavaScript safe-integer range, duplicate membership, negative
+keys, no-op writes, preview isolation, persistent reopening, reorder,
+insertion, removal, fresh occurrence lifetimes and empty collections.
+The browser test observes retained focus, selection range, draft
+input and canvas identity; native Tk observes retained widget variables
+and raster scene identity. An independent small-sequence oracle checks
+the reconciliation plan across 250 generated cases. In a 10,000-key
+rotation plus insertion, the planner retains all 10,000 existing
+occurrences and produces one move and one insertion. This is an
+operation-count result, not an end-to-end rendering-speed comparison.
+
+This slice supports one keyed collection scope with arbitrary
+non-collection child composition and exact integer identities. Nested
+collections, general structured record keys, virtualized viewport
+materialization and semantic per-item durable deltas remain further
+development. Sequence-valued state changes currently carry the entire
+changed sequence; native Tk may update multiple retained grid positions
+on reorder. The browser's minimum-move guarantee concerns DOM
+occurrences, not all renderer work. Platform validation here is real
+Chromium and Linux Tk; Windows and mobile native targets have not
+been independently exercised.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

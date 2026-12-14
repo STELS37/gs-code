@@ -4,19 +4,31 @@ import {createNativeRasterScene,needsNativeRasterScene} from "./native-raster-sc
 import {encodeNativeRasterPNG} from "./native-raster-png.mjs";
 import {planNativeRasterResolution,interactiveRasterMemoryBudget} from "./native-raster-resolution.mjs";
 
-export function createNativeRasterBridge(presentation,read,{reduced=false,adaptive=false}={}){
-  const scenes=new Map(),owners=new Map(),active=new Set();
-  function visit(node){
+export function createNativeRasterBridge(presentation,read,{reduced=false,adaptive=false,collections=[]}={}){
+  const scenes=new Map(),owners=new Map(),active=new Set(),instances=new Map();
+  function visit(node,added){
+    if(node.kind==="repeat")return;
     if(node.kind==="scene"&&needsNativeRasterScene(node)){
       const size=adaptive?{width:1,height:1}:planNativeRasterResolution({width:node.width,height:node.height});
       const renderer=createNativeRasterScene(node,read,{...size,memoryBudget:interactiveRasterMemoryBudget,reduceMotion:reduced});
-      const item={id:node.id,renderer};scenes.set(node.id,item);
+      const item={id:node.id,renderer};scenes.set(node.id,item);if(added)added.push(item);
       for(const shape of node.children)owners.set(shape.id,item);
       return;
     }
-    for(const child of node.children??[])visit(child);
+    for(const child of node.children??[])visit(child,added);
   }
   for(const child of presentation.children)visit(child);
+  for(const group of collections){
+    const map=new Map(group.instances.map(i=>[i.key,i]));instances.set(group.id,map);
+    for(const i of map.values())for(const child of i.children)visit(child);
+  }
+  function remove(node){
+    const item=scenes.get(node.id);
+    if(item){
+      scenes.delete(node.id);active.delete(item);
+      for(const shape of node.children)owners.delete(shape.id);
+    }else for(const child of node.children??[])remove(child);
+  }
   function flush(item,initial=false){
     const {renderer}=item,{surface}=renderer;
     if(initial)surface.invalidateAll();
@@ -26,7 +38,21 @@ export function createNativeRasterBridge(presentation,read,{reduced=false,adapti
       tiles:tiles.map(tile=>({...tile,png:encodeNativeRasterPNG(tile.width,tile.height,surface.readTile(tile)).toString("base64")}))};
   }
   return Object.freeze({
-    size:scenes.size,
+    get size(){return scenes.size;},
+    collections(changes){
+      const added=[];
+      for(const change of changes){
+        const map=instances.get(change.id);
+        for(const key of change.removed){
+          const i=map.get(key);for(const child of i.children)remove(child);
+          map.delete(key);
+        }
+        for(const i of change.added){
+          map.set(i.key,i);for(const child of i.children)visit(child,added);
+        }
+      }
+      return added.map(item=>flush(item,true));
+    },
     initialize(){return [...scenes.values()].map(item=>flush(item,true));},
     update(updates,now){
       const batches=new Map();

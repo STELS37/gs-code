@@ -4,6 +4,7 @@ import {statSync} from "node:fs";
 import path from "node:path";
 import {compileNativeState,establishNativeState,prepareNativeStateRequest,nativeStateExecutionInfo,NativeStateConflictError} from "./native-state.mjs";
 import {nativeArguments} from "./native-language.mjs";
+import {encodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 
@@ -48,13 +49,13 @@ export function openNativeStateJournal(directory,input){
     const patch=new Map();
     for(const item of payload.changed){
       if(!item||!fields.has(item.field)||patch.has(item.field)||
-        state[item.field]!==item.before||item.before===item.after)
+        !nativeEqual(state[item.field],item.before)||nativeEqual(item.before,item.after))
         throw new Error("Invalid native runtime delta");
       // Canonical state values are strings, booleans, or decimal integers.
       // Recheck type and encoding, but do not reexecute the business rules.
       const field=fields.get(item.field),typed=nativeArguments({parameters:[field]},{[item.field]:item.after}).get(item.field);
-      const canonical=typeof typed==="bigint"?typed.toString():typed;
-      if(canonical!==item.after)throw new Error("Invalid native runtime delta encoding");
+      const canonical=encodeNativeValue(typed);
+      if(!nativeEqual(canonical,item.after))throw new Error("Invalid native runtime delta encoding");
       patch.set(item.field,canonical);
     }
     const next={...state,...Object.fromEntries(patch)},hash=hashObject([model.modelHash,next]);

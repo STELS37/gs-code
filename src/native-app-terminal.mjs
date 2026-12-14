@@ -15,7 +15,10 @@ export function createNativeTerminalSession(app){
     function visit(node,depth){
       if(node.when!==undefined&&!session.value(node.when))return;
       const prefix="  ".repeat(depth),label=safe(node.label);
-      if(node.kind==="grid"||node.kind==="section"||node.kind==="compose"){
+      if(node.kind==="repeat"){
+        lines.push(prefix+label);
+        for(const instance of session.collectionInstances(node.id))for(const child of instance.children)visit(child,depth+1);
+      }else if(node.kind==="grid"||node.kind==="section"||node.kind==="compose"){
         lines.push(prefix+label);
         for(const child of node.children)visit(child,depth+1);
       }else if(node.kind==="scene"){
@@ -33,11 +36,11 @@ export function createNativeTerminalSession(app){
             lines.push(prefix+"  "+safe(shape.id)+": "+kind+" "+(kind==="path"?shape.fill+" "+shape.segments.join(" ")+" ":"")+command.coords.join(" ")+ " "+description+(paint?" opacity "+paint.opacity:"")+(matrix?" transform "+matrix.join(" "):""));
           }
         }
-      }else if(node.kind==="value")lines.push(prefix+label+": "+safe(session.value(node.binding)));
+      }else if(node.kind==="value")lines.push(prefix+label+": "+safe(Array.isArray(session.value(node.binding))?JSON.stringify(session.value(node.binding)):session.value(node.binding)));
       else if(node.kind==="text")lines.push(prefix+label);
       else if(node.kind==="action"){
         const operation=operations.get(node.operation);
-        lines.push(prefix+"["+node.id+"] "+label+" ("+operation.parameters.map(p=>p.name+":"+p.type).join(", ")+")");
+        lines.push(prefix+"["+node.id+"] "+label+" ("+operation.parameters.filter(p=>!Object.hasOwn(node.bound??{},p.name)).map(p=>p.name+":"+p.type).join(", ")+")");
       }
     }
     for(const child of contract.presentation.children)visit(child,0);
@@ -64,7 +67,7 @@ export async function runNativeTerminal(app,{input=process.stdin,output=process.
       try{
         if(command==="refresh")print(session.refresh());
         else if(command){
-          const match=/^(preview|apply)\s+([A-Za-z_][A-Za-z_0-9]*)(?:\s+(.+))?$/.exec(command);
+          const match=/^(preview|apply)\s+([A-Za-z_][A-Za-z_0-9]*(?::-?(?:0|[1-9][0-9]*))?)(?:\s+(.+))?$/.exec(command);
           if(!match)throw new Error("Unknown command");
           const result=session.invoke(match[1],match[2],JSON.parse(match[3]??"{}"));
           print(JSON.stringify(result));

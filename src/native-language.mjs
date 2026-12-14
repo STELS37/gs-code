@@ -271,7 +271,7 @@ export function parseNativeStateSource(source,{withViews=false}={}){
     const coordinate=()=>{
       const negative=match("-"),token=take();
       if(/^\d+$/.test(token.s))return {literal:String(BigInt((negative?"-":"")+token.s))};
-      if(negative||!/^(state|view)\.[A-Za-z_][A-Za-z_0-9]*$/.test(token.s))fail("expected vector coordinate",token.pos);
+      if(negative||!(/^(state|view)\.[A-Za-z_][A-Za-z_0-9]*$/.test(token.s)||token.s==="item.key"))fail("expected vector coordinate",token.pos);
       return {binding:token.s};
     };
     const shapes=()=>{
@@ -316,16 +316,22 @@ export function parseNativeStateSource(source,{withViews=false}={}){
         if(kind==="grid"){
           item.columns=natural("grid column count");
         }else if(kind==="scene"){item.width=natural("scene width");item.height=natural("scene height");}
-        else if(kind==="value")item.binding=binding();
+        else if(kind==="value"||kind==="repeat")item.binding=binding();
         else if(kind==="action")item.operation=ident(true);
         else if(kind!=="section"&&kind!=="text"&&kind!=="compose")fail("unknown presentation node "+kind);
-        while(["when","tone","min","gap","span","layer"].includes(peek())){
+        while(["when","tone","min","gap","span","layer","bind"].includes(peek())){
           const clause=take().s,key=clause==="min"?"minWidth":clause;
+          if(clause==="bind"){
+            if(kind!=="action")fail("only actions bind parameters");
+            const parameter=ident(true);item.bound??=Object.create(null);
+            if(Object.hasOwn(item.bound,parameter))fail("duplicate bound parameter "+parameter);
+            item.bound[parameter]=binding();continue;
+          }
           if(Object.hasOwn(item,key))fail("duplicate presentation "+clause);
           item[key]=clause==="when"?binding():clause==="tone"?ident(true):natural("presentation "+clause);
         }
         need(";");
-        if(kind==="section"||kind==="grid"){item.children=nodes(depth+1);need("end");need(";");}
+        if(kind==="section"||kind==="grid"||kind==="repeat"){item.children=nodes(depth+1);need("end");need(";");}
         else if(kind==="compose"){
           item.children=nodes(depth+1,true);item.arrangements=[];
           const env=nativeCompositionBindings(item.children);

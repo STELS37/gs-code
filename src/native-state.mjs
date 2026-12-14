@@ -1,4 +1,4 @@
-import {nativeScalarTypes} from "./native-values.mjs";
+import {nativeTypes,encodeNativeValue,nativeEqual} from "./native-values.mjs";
 // Native state is a deterministic transition relation over typed values.
 // One canonical relation supplies both the mathematical proof and the runtime.
 import {parseNativeStateSource,validateNativeProgram,nativeArguments,evaluateNative} from "./native-language.mjs";
@@ -11,7 +11,7 @@ const irSchema="gs-code/native-v0";
 const own=(x,k)=>Object.hasOwn(x,k);
 const fail=message=>{throw new Error("GS state "+message);};
 const isName=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
-const types=new Set(nativeScalarTypes);
+const types=new Set(nativeTypes);
 const truth={op:"literal",value:true};
 const variable=name=>({op:"var",name});
 const equal=(a,b)=>({op:"eq",args:[a,b]});
@@ -45,7 +45,7 @@ function translate(e,bindings,depth=0){
   if(e.op==="call")fail("state expressions use total native operators; calls are not implemented in this fragment");
   return {...e,args:list(e.args,"expression arguments").map(a=>translate(a,bindings,depth+1))};
 }
-const encoded=values=>Object.fromEntries([...values].map(([k,v])=>[k,typeof v==="bigint"?v.toString():v]));
+const encoded=values=>Object.fromEntries([...values].map(([k,v])=>[k,freeze(encodeNativeValue(v))]));
 const collect=(e,out)=>{
   if(e.op==="var")out.add(e.name);
   for(const a of e.args??[])collect(a,out);
@@ -207,7 +207,7 @@ function initialTransition(model,state,retainState=false){
 }
 function finish(model,before,next,effects,retainState=false){
   const after=view(model,next);
-  const changed=model.fields.filter(f=>before[f.name]!==after[f.name]).map(f=>({field:f.name,before:before[f.name],after:after[f.name]}));
+  const changed=model.fields.filter(f=>!nativeEqual(before[f.name],after[f.name])).map(f=>({field:f.name,before:before[f.name],after:after[f.name]}));
   if(retainState)retainAdmissible(model,after,next);
   return {status:"ok",before,after,changed,effects};
 }

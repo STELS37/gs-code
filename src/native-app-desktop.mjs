@@ -11,8 +11,12 @@ const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const exact=(x,keys)=>object(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 export function createNativeRendererProtocol(app,{reduced=process.env.GS_CODE_REDUCED_MOTION==="1",clock=()=>Math.floor(performance.now()),adaptive=false}={}){
   const session=createNativeLocalAppSession(app);
-  const raster=createNativeRasterBridge(app.contract.presentation,session.value,{reduced,adaptive});
-  const frames=updates=>raster.size&&updates.length?{raster:raster.update(updates,clock())}:{};
+  const initial=session.describe();
+  const raster=createNativeRasterBridge(app.contract.presentation,session.value,{reduced,adaptive,collections:initial.collections??[]});
+  function frames(updates,collections){
+    const changed=raster.collections(collections),painted=raster.size&&updates.length?raster.update(updates,clock()):[];
+    return {...(collections.length?{collections}:{}),...(changed.length||painted.length?{raster:[...changed,...painted]}:{})};
+  }
   let refreshRequired=false,lastRequest=0,lastReceipt;
   return Object.freeze({
     initialize:()=>({type:"init",schema,...session.describe(),...(raster.size?{raster:raster.initialize()}: {})}),
@@ -35,8 +39,8 @@ export function createNativeRendererProtocol(app,{reduced=process.env.GS_CODE_RE
         if(message.type==="details"&&exact(message,["id","type"]))
           return reply("details",{receipt:lastReceipt??null});
         if(message.type==="refresh"&&exact(message,["id","type"])){
-          const {updates}=session.refresh();refreshRequired=false;
-          return reply("refreshed",{updates,...frames(updates)});
+          const {updates,collections}=session.refresh();refreshRequired=false;
+          return reply("refreshed",{updates,...frames(updates,collections)});
         }
         if(message.type!=="invoke"||!exact(message,["id","type","revision","mode","action","arguments"])||
           !["preview","apply"].includes(message.mode)||typeof message.action!=="string"||!object(message.arguments)||
@@ -48,10 +52,10 @@ export function createNativeRendererProtocol(app,{reduced=process.env.GS_CODE_RE
         // Reject hidden actions at the presentation boundary without changing
         // the underlying runtime's authorization/contract semantics.
         if(!session.actionVisible(message.action))return reply("invalid",{message:"Unknown or currently hidden action"});
-        const {result,updates,preview}=session.invoke(message.mode,message.action,message.arguments);
+        const {result,updates,preview,collections}=session.invoke(message.mode,message.action,message.arguments);
         lastReceipt=result;
         return reply(result.status==="rejected"?"rejected":message.mode==="preview"?"preview":"applied",
-          {updates,...frames(updates),...(preview.length?{preview}:{}),...(result.status==="rejected"?{message:result.reason??"Operation rejected"}:{})});
+          {updates,...frames(updates,collections),...(preview.length?{preview}:{}),...(result.status==="rejected"?{message:result.reason??"Operation rejected"}:{})});
       }catch(error){
         const classified=classifyNativeApplicationError(error);
         if(classified.status===409){refreshRequired=true;return reply("conflict",{message:classified.message});}

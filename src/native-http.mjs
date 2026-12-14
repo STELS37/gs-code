@@ -6,6 +6,8 @@ import {createNativeApplication,classifyNativeApplicationError,NativeApplication
 const assets={
   "/":{type:"text/html; charset=utf-8",body:readFileSync(new URL("native-app-ui.html",import.meta.url))},
   "/app.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-app-ui.mjs",import.meta.url))},
+  "/native-keyed-presentation.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-keyed-presentation.mjs",import.meta.url))},
+  "/native-value-equality.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-value-equality.mjs",import.meta.url))},
   "/app-client.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-app-client.mjs",import.meta.url))},
   "/native-visual-composition.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-visual-composition.mjs",import.meta.url))},
   "/generated/native-linear.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-linear.mjs",import.meta.url))},

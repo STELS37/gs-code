@@ -1,21 +1,24 @@
 // The application replica is portable JavaScript, with no DOM, network or Node
 // dependency. Desktop, mobile and browser renderers consume the same updates.
+import {nativeRepeatNodes,nativeCollectionKeys,nativeOccurrenceId,nativeItemValue} from "./native-keyed-presentation.mjs";
+import {nativeEqual} from "./native-value-equality.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const own=(x,k)=>Object.hasOwn(x,k);
 const fail=m=>{throw new Error("GS application replica: "+m);};
 const fingerprint=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
 const validValue=(type,value)=>type==="int"?typeof value==="string"&&/^(0|-?[1-9]\d*)$/.test(value):
-  type==="bool"?typeof value==="boolean":type==="text"?typeof value==="string":false;
+  type==="bool"?typeof value==="boolean":type==="text"?typeof value==="string":type==="ints"?Array.isArray(value)&&Array.from(value).every(v=>validValue("int",v)):false;
 export function createNativeAppReplica(contract,initial){
   const definitions={state:new Map(contract.fields.map(f=>[f.name,f.type])),view:new Map(contract.views.map(v=>[v.name,v.type]))};
   const index=new Map(contract.presentation.bindings.map(b=>[b.binding,b.targets]));
+  const repeats=nativeRepeatNodes(contract.presentation);
   let head;
   function values(scope,input,full){
     if(!object(input))fail("invalid "+scope+" values");
     const expected=definitions[scope],keys=Object.keys(input);
     if(full&&(keys.length!==expected.size||[...expected.keys()].some(key=>!own(input,key))))fail("incomplete "+scope+" values");
     for(const key of keys)if(!expected.has(key)||!validValue(expected.get(key),input[key]))fail("invalid "+scope+" value "+key);
-    return new Map(Object.entries(input));
+    return new Map(Object.entries(input).map(([key,value])=>[key,Array.isArray(value)?Object.freeze([...value]):value]));
   }
   function identity(value){
     if(!object(value)||value.contractHash!==contract.contractHash||value.modelHash!==contract.modelHash||
@@ -23,11 +26,23 @@ export function createNativeAppReplica(contract,initial){
   }
   function changes(patch){
     const updates=[];
+    const retained=new Map();
+    function keys(id){
+      if(!retained.has(id)){
+        const binding=repeats.get(id).binding,[scope,key]=binding.split(".");
+        const old=head?.[scope].get(key)??[],next=new Set(nativeCollectionKeys(patch[scope].get(key)??old));
+        retained.set(id,nativeCollectionKeys(old).filter(k=>next.has(k)));
+      }
+      return retained.get(id);
+    }
     for(const scope of ["state","view"]){
       const old=head?.[scope];
       for(const [key,value] of patch[scope]){
-        if(old&&old.get(key)===value)continue;
-        for(const target of index.get(scope+"."+key)??[])updates.push({...target,value});
+        if(old&&nativeEqual(old.get(key),value))continue;
+        for(const {repeat,...target} of index.get(scope+"."+key)??[]){
+          if(repeat)for(const key of keys(repeat))updates.push({...target,id:nativeOccurrenceId(target.id,key),value});
+          else updates.push({...target,value});
+        }
       }
     }
     return updates;
@@ -41,7 +56,7 @@ export function createNativeAppReplica(contract,initial){
   replace(initial);
   return Object.freeze({
     revision:()=>head.revision,
-    value(binding){const dot=binding.indexOf("."),scope=binding.slice(0,dot),key=binding.slice(dot+1);return head[scope]?.get(key);},
+    value(binding){const item=nativeItemValue(binding);if(item!==undefined)return item;const dot=binding.indexOf("."),scope=binding.slice(0,dot),key=binding.slice(dot+1);return head[scope]?.get(key);},
     replace,
     previewPatch(state,view={}){
       return changes({state:values("state",state,false),view:values("view",view,false)});

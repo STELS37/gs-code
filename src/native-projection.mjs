@@ -1,6 +1,6 @@
 import {createDataflowQueue} from "./native-dataflow.mjs";
 import {compileNativePresentation} from "./native-presentation.mjs";
-import {nativeScalarTypes} from "./native-values.mjs";
+import {nativeTypes,encodeNativeValue,nativeEqual} from "./native-values.mjs";
 // A read-only semantic graph derived from the same typed expression IR as
 // native state. Only changed values invalidate their direct consumers.
 import {parseNativeStateSource,validateNativeExpression,nativeArguments,evaluateNative} from "./native-language.mjs";
@@ -10,7 +10,7 @@ import {hashObject} from "./snapshot.mjs";
 const plans=new WeakMap();
 const validName=name=>typeof name==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(name);
 const isObject=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
-const encoded=x=>typeof x==="bigint"?x.toString():x;
+const encoded=x=>encodeNativeValue(x);
 const fail=message=>{throw new Error("GS projection "+message);};
 const freeze=x=>{
   if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))freeze(v);Object.freeze(x);}
@@ -36,7 +36,7 @@ export function compileNativeProjection(state,declarations){
   const fields=model.fields,bindings=new Map(fields.map(f=>["state."+f.name,f.type])),raw=new Map();
   for(const view of declarations){
     if(!isObject(view)||Object.keys(view).length!==3||!Object.hasOwn(view,"expression")||
-      !validName(view.name)||!nativeScalarTypes.includes(view.type)||raw.has(view.name))
+      !validName(view.name)||!nativeTypes.includes(view.type)||raw.has(view.name))
       fail("invalid or duplicate view declaration");
     raw.set(view.name,view);bindings.set("view."+view.name,view.type);
   }
@@ -88,14 +88,14 @@ export function createNativeProjection(graph,initialState){
     };
     for(const [name,value] of nativeArguments({parameters},patch)){
       const key="state."+name;
-      if(values.get(key)===value)continue;
+      if(nativeEqual(values.get(key),value))continue;
       next.set(key,value);stateChanges.push([name,encoded(value)]);enqueue(key);
     }
     let evaluated=0;
     while(queue.size){
       const key=queue.pop(),node=nodes.get(key),value=evaluateNative(node.expression,env);
       evaluated++;
-      if(values.get(key)===value)continue;
+      if(nativeEqual(values.get(key),value))continue;
       next.set(key,value);viewChanges.push([node.descriptor.name,encoded(value)]);enqueue(key);
     }
     if(commit)for(const [key,value] of next)values.set(key,value);

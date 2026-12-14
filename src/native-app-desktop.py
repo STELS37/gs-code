@@ -32,7 +32,7 @@ def blend(a, b, amount):
 def text_value(value):
     if isinstance(value, bool):
         return "true" if value else "false"
-    return str(value)
+    return json.dumps(value,ensure_ascii=False,separators=(",",":")) if isinstance(value,list) else str(value)
 
 
 class Layout:
@@ -89,7 +89,7 @@ class CompositionLayout:
         frame.bind("<Configure>", self.reflow, add="+")
 
     def add(self, item):
-        self.items[item["id"]] = item
+        self.items[item["anchor"]] = item
         item["root"].bind("<Configure>", self.reflow, add="+")
 
     def set_visible(self, item, visible):
@@ -161,6 +161,68 @@ class CompositionLayout:
             self.signature = self.fingerprint()
         finally:
             self.running = False
+
+
+class CollectionLayout:
+    """Retain each native widget tree by the host's exact occurrence key."""
+    def __init__(self, frame, gap, driver):
+        self.frame,self.gap,self.driver = frame,gap,driver
+        self.rows = {}
+        self.keys = []
+        frame.grid_columnconfigure(0,weight=1)
+
+    def add(self, instance):
+        key = instance["key"]
+        row = self.driver.frame(self.frame,"background")
+        layout = Layout(row,gap=self.gap)
+        ids = []
+        def visit(spec):
+            ids.append(spec["id"])
+            for child in spec.get("children",[]):
+                visit(child)
+        for spec in instance["children"]:
+            visit(spec)
+        for slot in instance["slots"]:
+            self.driver.slots[(slot["id"],slot["slot"])] = slot["value"]
+        for spec in instance["children"]:
+            self.driver.build(spec,layout)
+        layout.reflow()
+        self.rows[key] = dict(root=row,ids=ids,slot_keys=[(slot["id"],slot["slot"]) for slot in instance["slots"]],position=None)
+
+    def remove(self,key):
+        row = self.rows.pop(key)
+        retired = set(row["ids"])
+        for ident in retired:
+            item = self.driver.nodes.pop(ident)
+            child_layout = item.get("children")
+            if isinstance(child_layout,CompositionLayout) and child_layout.timer is not None:
+                self.driver.root.after_cancel(child_layout.timer)
+            self.driver.motion_index.active.pop(ident,None)
+            self.driver.raster_scenes.pop(ident,None)
+            self.driver.raster_sizes.pop(ident,None)
+        for slot in row["slot_keys"]:
+            del self.driver.slots[slot]
+        row["root"].destroy()
+
+    def arrange(self,keys):
+        self.keys = keys
+        for i,key in enumerate(keys):
+            row = self.rows[key]
+            if row["position"]!=i:
+                row["root"].grid(row=i,column=0,sticky="nsew",pady=(self.gap if i else 0,0))
+                row["position"]=i
+
+    def initialize(self,instances):
+        for instance in instances:
+            self.add(instance)
+        self.arrange([i["key"] for i in instances])
+
+    def apply(self,change):
+        for key in change["removed"]:
+            self.remove(key)
+        for instance in change["added"]:
+            self.add(instance)
+        self.arrange(change["keys"])
 
 
 class CanvasScene:
@@ -344,6 +406,8 @@ class DesktopView:
             root.configure(menu=menu)
         self.operations = {o["name"]: o for o in init["operations"]}
         self.slots = {(s["id"], s["slot"]): s["value"] for s in init["slots"]}
+        self.initial_collections = {c["id"]:c["instances"] for c in init.get("collections",[])}
+        self.collections = {}
         self.revision = init["revision"]
         self.contract_hash = init["contractHash"]
         self.request_id = 0
@@ -452,11 +516,11 @@ class DesktopView:
 
     def build(self, spec, layout):
         kind, ident = spec["kind"], spec["id"]
-        is_layout = kind in ("section", "grid", "compose")
+        is_layout = kind in ("section", "grid", "compose", "repeat")
         tone = spec["tone"]
         role = "background" if is_layout or tone in ("subtle","bare") else "hero" if tone == "hero" else "surface"
         root = self.frame(layout.frame, role, **({} if is_layout or tone=="bare" else {"padx": 16, "pady": 14}))
-        item = dict(id=ident, label=spec["label"], root=root, layout=layout, span=spec.get("span", 1),layer=spec.get("layer",0),
+        item = dict(id=ident, anchor=spec.get("templateId",ident), label=spec["label"], root=root, layout=layout, span=spec.get("span", 1),layer=spec.get("layer",0),
                     visible=self.slots.get((ident, "visible"), True))
         self.nodes[ident] = item
         layout.add(item)
@@ -464,6 +528,12 @@ class DesktopView:
             self.label(root, spec["label"], "ink", role, "heading", wrap=True).pack(fill="x", pady=(0, 8))
             content = self.frame(root, role)
             content.pack(fill="x")
+            if kind=="repeat":
+                child_layout=CollectionLayout(content,spec["gap"],self)
+                self.collections[ident]=child_layout
+                item["children"]=child_layout
+                child_layout.initialize(self.initial_collections.pop(ident))
+                return
             if kind=="compose":
                 notice=self.label(root,"","muted",role,wrap=True)
                 child_layout=CompositionLayout(content,spec["composition"],notice)
@@ -502,20 +572,25 @@ class DesktopView:
             proof = "Compile-time guarantees proven" if operation["proven"] else "Runtime guarantees checked"
             self.label(root, proof, "muted", role, wrap=True).pack(fill="x", pady=(3, 10))
             controls = {}
+            parameter_types = {}
             for parameter in operation["parameters"]:
                 name, ptype = parameter["name"], parameter["type"]
+                if name in spec.get("bound",{}):
+                    continue
+                parameter_types[name]=ptype
                 if ptype == "bool":
                     variable = tk.BooleanVar(self.root, False)
                     control = ttk.Checkbutton(root, text=name, variable=variable, style="GS."+role+".TCheckbutton")
                     control.pack(anchor="w", pady=(4, 8))
                 else:
-                    variable = tk.StringVar(self.root, "0" if ptype == "int" else "")
+                    variable = tk.StringVar(self.root, "0" if ptype == "int" else "[]" if ptype=="ints" else "")
                     self.label(root, name+" ("+ptype+")", "muted", role, wrap=True).pack(fill="x", pady=(2, 3))
                     control = ttk.Entry(root, textvariable=variable, width=1)
                     control.pack(fill="x", pady=(0, 8), ipady=4)
                     control.bind("<Return>", lambda e, i=ident: self.invoke(i, "apply"))
                 controls[name] = variable
             item["controls"] = controls
+            item["parameter_types"] = parameter_types
             row = self.frame(root, role)
             row.pack(fill="x", pady=(8, 0))
             row.grid_columnconfigure((0, 1), weight=1, uniform="gs-actions")
@@ -528,15 +603,19 @@ class DesktopView:
         else:
             raise ValueError("Unknown presentation node "+kind)
 
-    def apply_theme(self, mode):
-        self.mode = mode
-        p = dict(PALETTES[mode])
-        p["hero"] = blend(p["surface"], self.accent, .14 if mode == "light" else .22)
-        for widget, bg, fg in self.paint:
+    def paint_widgets(self, widgets):
+        p = dict(PALETTES[self.mode])
+        p["hero"] = blend(p["surface"], self.accent, .14 if self.mode == "light" else .22)
+        for widget, bg, fg in widgets:
             options = {"background": p[bg]}
             if fg:
                 options["foreground"] = p[fg]
             widget.configure(**options)
+        return p
+
+    def apply_theme(self, mode):
+        self.mode = mode
+        p = self.paint_widgets(self.paint)
         self.root.configure(background=p["background"])
         self.canvas.configure(background=p["background"])
         self.style.configure("TButton", padding=(10, 7), background=p["surface"], foreground=p["ink"], bordercolor=p["line"])
@@ -653,9 +732,16 @@ class DesktopView:
     def invoke(self, ident, mode):
         if self.refresh_required or self.pending is not None:
             return
-        item = self.nodes[ident]
+        item = self.nodes.get(ident)
+        if not item:
+            return
+        try:
+            args = {k:json.loads(v.get()) if item["parameter_types"][k]=="ints" else v.get() for k,v in item["controls"].items()}
+        except ValueError as error:
+            self.status_var.set("Invalid collection input: "+str(error))
+            return
         self.request({"type": "invoke", "revision": self.revision, "mode": mode,
-                      "action": ident, "arguments": {k: v.get() for k, v in item["controls"].items()}})
+                      "action": ident, "arguments": args})
 
     def receive(self, message):
         if message.get("id") == self.raster_pending and self.raster_pending is not None:
@@ -681,6 +767,18 @@ class DesktopView:
             if key not in self.slots or key in seen or type(value) is not type(self.slots[key]):
                 raise ValueError("Invalid renderer slot update")
             seen.add(key)
+        if message.get("collections"):
+            paint_start=len(self.paint)
+            for change in message["collections"]:
+                self.collections[change["id"]].apply(change)
+            new_paint=self.paint[paint_start:]
+            if any(c["removed"] for c in message["collections"]):
+                self.paint=[(w,b,f) for w,b,f in self.paint if w.winfo_exists()]
+                self.buttons=[w for w in self.buttons if w.winfo_exists()]
+            if new_paint:
+                self.paint_widgets(new_paint)
+            self.schedule_motion()
+            self.schedule_raster()
         dirty = set()
         dirty_shapes = {}
         for update in updates:
@@ -689,6 +787,8 @@ class DesktopView:
             if self.slots[key] == value:
                 continue
             self.slots[key] = value
+            if slot=="items":
+                continue
             item = self.nodes[ident]
             if "raster" in item:
                 continue

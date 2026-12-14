@@ -3,6 +3,7 @@
 import {parseNativeStateSource} from "./native-language.mjs";
 import {compileNativeApplicationModel} from "./native-projection.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {nativeItemValue,nativeCollectionKeys,materializeNativeOccurrence} from "./native-keyed-presentation.mjs";
 
 const fail=m=>{throw new Error("GS visual review "+m);};
 const order=(a,b)=>a<b?-1:a>b?1:0;
@@ -62,6 +63,7 @@ export function expectedNativeVisual(contract,snapshot){
     fail("snapshot does not match contract");
   const operations=new Map(contract.operations.map(o=>[o.name,o]));
   const value=b=>{
+    const item=nativeItemValue(b);if(item!==undefined)return item;
     const [scope,key]=b.split(".");
     const values=scope==="state"?snapshot.state:snapshot.views;
     if(!values||!Object.hasOwn(values,key))fail("missing expected binding "+b);
@@ -72,14 +74,15 @@ export function expectedNativeVisual(contract,snapshot){
     for(const spec of items){
       const visible=parentVisible&&(spec.when===undefined||value(spec.when)===true);
       const item={id:spec.id,kind:spec.kind,label:spec.label,visible};
-      if(spec.kind==="value")item.value=String(value(spec.binding));
+      if(spec.kind==="value"){const v=value(spec.binding);item.value=Array.isArray(v)?JSON.stringify(v):String(v);}
       if(spec.kind==="action"){
         item.operation=spec.operation;
-        item.controls=[...operations.get(spec.operation).parameters.map(p=>({key:"input:"+p.name,type:p.type==="bool"?"checkbox":"text",label:p.name+" ("+p.type+")"})),
+        item.controls=[...operations.get(spec.operation).parameters.filter(p=>!Object.hasOwn(spec.bound??{},p.name)).map(p=>({key:"input:"+p.name,type:p.type==="bool"?"checkbox":"text",label:p.name+" ("+p.type+")"})),
           {key:"button:preview",type:"button",label:"Preview"},{key:"button:apply",type:"submit",label:"Apply"}];
       }
       nodes.push(item);
-      if(spec.kind!=="scene"&&spec.children)walk(spec.children,visible);
+      if(spec.kind==="repeat")for(const key of nativeCollectionKeys(value(spec.binding)))walk(materializeNativeOccurrence(spec,key).children,visible);
+      else if(spec.kind!=="scene"&&spec.children)walk(spec.children,visible);
     }
   }
   walk(contract.presentation.children,true);

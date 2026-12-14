@@ -403,6 +403,55 @@ def run_flow(synthesized=False):
     check(view.revision==3, "same task trace")
     print(json.dumps({"status":"passed","target":"native-tk-synthesis" if synthesized else "native-tk-flow","scenarios":["synthesized four arrangements" if synthesized else "free relational composition","resize retains draft","same ledger trace and reactive visibility"],"scenariosPassed":3}),file=sys.stderr)
 
+def run_keyed():
+    huge="9007199254740993"
+    root.geometry("740x760")
+    view.set_reduced_motion(True)
+    settle()
+    collection=view.collections["entities"]
+    check(collection.keys==["17",huge,"-4"],"exact initial collection keys")
+    retained=view.nodes["choose:"+huge]
+    canvas=view.nodes["marker:"+huge]["scene"]
+    check(set(retained["controls"])=={"amount"},"bound key omitted from editable controls")
+    retained["controls"]["amount"].set("19")
+    def invoke(ident, mode="apply"):
+        view.nodes[ident][mode].invoke()
+        reply=receive()
+        while reply["type"]=="raster-frame":
+            reply=receive()
+        check(reply["status"]==("preview" if mode=="preview" else "applied"),"keyed operation: "+str(reply))
+        return reply
+    def replace(keys,total):
+        action=view.nodes["edit_keys"]
+        action["controls"]["next"].set(json.dumps(keys))
+        action["controls"]["total"].set(total)
+        return invoke("edit_keys")
+    replace(["-4",huge,"17","55",huge],"12")
+    check(collection.keys==["-4",huge,"17","55"],"native reorder and insertion")
+    check(view.nodes["choose:"+huge] is retained and retained["controls"]["amount"].get()=="19","retained native draft")
+    check(view.nodes["marker:"+huge]["scene"] is canvas,"retained native scene")
+    check(view.nodes["total_copy:55"]["variable"].get()=="12" and view.nodes["total_copy:17"]["variable"].get()=="12","added and retained global bindings")
+    invoke("choose:"+huge,"preview")
+    check(view.revision==1,"preview isolation")
+    invoke("choose:"+huge)
+    check(view.nodes["chosen"]["variable"].get()==huge,"exact bound operation")
+    check(view.nodes["total_copy:17"]["variable"].get()=="31","shared state propagation")
+    replace(["17","55"],"7")
+    check("choose:"+huge not in view.nodes and "marker:"+huge not in view.raster_scenes and not retained["root"].winfo_exists(),"retire native resources")
+    replace([huge,"17","55"],"7")
+    check(view.nodes["choose:"+huge] is not retained and view.nodes["choose:"+huge]["controls"]["amount"].get()=="0","fresh occurrence lifetime")
+    replace([],"0")
+    check(not collection.keys and not collection.rows and not view.raster_scenes and view.revision==5,"empty native collection")
+    print(json.dumps({"status":"passed","target":"native-tk-keyed","scenarios":["exact keys and reorder","retained native draft and scene","shared state and bound operation","retirement and fresh lifetime","empty collection"],"scenariosPassed":5}),file=sys.stderr)
+
+if sys.argv[1:]==["keyed"]:
+    try:
+        run_keyed()
+    finally:
+        root.destroy()
+    sys.exit(0)
+
+
 if sys.argv[1:] in (["flow"],["synthesis"]):
     try:
         run_flow(sys.argv[1:]==["synthesis"])

@@ -787,6 +787,24 @@ current model. Use `--knowledge directory` for another evolution root,
 passes, or `--no-knowledge` for an independent comparison.
 See [visual knowledge](docs/ARCHITECTURE.md#portable-visual-knowledge).
 
+A keyed visual projection instantiates an arbitrary composed subtree
+once per distinct exact integer key. For example:
+
+~~~gs
+repeat entities "Entities" view.entities;
+  compose card "Entity";
+    value identity "Entity key" item.key;
+    action choose "Select" select bind key item.key;
+  end;
+end;
+~~~
+
+The same compiled template supports browser, native Tk and terminal
+presentation. Retained keys keep their interactive occurrences and
+new keys receive the current bound state. See
+[dynamic keyed presentation](docs/ARCHITECTURE.md#dynamic-keyed-presentation)
+and [the executable example](examples/native-keyed-app.gs).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

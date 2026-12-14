@@ -4,6 +4,7 @@ import {compileVerifiedNativeState,describeNativeState,NativeStateConflictError}
 import {NativeArgumentError} from "./native-language.mjs";
 import {openNativeStateStore} from "./native-state-store.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {nativeEqual} from "./native-value-equality.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "./native-projection.mjs";
 
 const own=(v,k)=>Object.hasOwn(v,k);
@@ -34,6 +35,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
     fields:descriptor.fields,views:compiled.graph.views,operations:descriptor.operations,invariantCount:descriptor.invariantCount,
     presentation:compiled.presentation,
     encoding:{int:"decimal-string",bool:"boolean",
+      ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="ints")?{ints:"decimal-string-array"}:{}),
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="text")?{text:"string"}:{})},
     transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true}
   };
@@ -43,7 +45,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
   const store=openNativeStateStore(storePath,execution);
   let head,projection;
   function remember(snapshot){
-    head={modelHash:contract.modelHash,revision:snapshot.revision,stateHash:snapshot.stateHash,state:Object.freeze(snapshot.state)};
+    head={modelHash:contract.modelHash,revision:snapshot.revision,stateHash:snapshot.stateHash,state:immutable(snapshot.state)};
   }
   try{
     remember(initialState!==undefined?store.initialize(initialState):store.snapshot());
@@ -52,7 +54,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
   function reconcile(snapshot){
     let evaluated=0;
     if(projection&&snapshot.stateHash!==head.stateHash){
-      const patch=Object.fromEntries(Object.entries(snapshot.state).filter(([name,value])=>head.state[name]!==value));
+      const patch=Object.fromEntries(Object.entries(snapshot.state).filter(([name,value])=>!nativeEqual(head.state[name],value)));
       evaluated=projection.apply(patch).evaluated;
     }
     remember(snapshot);return evaluated;

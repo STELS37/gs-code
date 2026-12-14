@@ -59,6 +59,7 @@ export function createNativeMotionIndex(){
   return Object.freeze({
     size:()=>active.size,
     track(id,motion){if(motion.active())active.set(id,motion);else active.delete(id);},
+    remove(id){active.delete(id);},
     clear(){active.clear();},
     tick(now,reduced=false){
       const changed=[];
