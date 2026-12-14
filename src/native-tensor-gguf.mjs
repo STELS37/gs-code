@@ -1,7 +1,7 @@
 // Read-only GGUF v2/v3 index and bounded tensor access. No dependency on a
 // particular inference engine, model registry, or quantization toolchain.
-import {openSync,closeSync,fstatSync,readSync} from "node:fs";
-import {nativeTensorGGMLType,createNativeTensorGGMLWeights,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
+import {openSync,closeSync,readSync} from "node:fs";
+import {nativeTensorGGMLType,createNativeTensorGGMLFileReader,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
 const fail=m=>{throw new Error("GS GGUF: "+m);};
 const schema="gs-code/native-gguf-v1";
 const integer=(x,what)=>{
@@ -74,7 +74,7 @@ function metadataValue(c,type,includeTokenizer,key){
 function readShard(path,includeTokenizer){
   const fd=openSync(path,"r");
   try{
-    const stat=fstatSync(fd);if(!stat.isFile())fail("expected a regular file");
+    const reader=createNativeTensorGGMLFileReader(fd),stat={size:reader.size};
     const c=cursor(fd,integer(stat.size,"file size"));
     if(c.take(4).toString("ascii")!=="GGUF")fail("invalid magic");
     const version=c.u32();if(version!==2&&version!==3)fail("unsupported version "+version);
@@ -108,7 +108,8 @@ function readShard(path,includeTokenizer){
       const t=sorted[i],limit=sorted[i+1]?.offset??stat.size-dataOffset;
       if(t.offset>=limit||limit>stat.size-dataOffset||t.bytes!==null&&t.bytes>limit-t.offset)fail("overlapping or truncated tensor "+t.name);
     }
-    return {fd,path,stat,version,alignment,dataOffset,metadata:Object.freeze(metadata),tensors};
+    reader.assertUnchanged();
+    return {fd,path,stat,reader,version,alignment,dataOffset,metadata:Object.freeze(metadata),tensors};
   }catch(e){closeSync(fd);throw e;}
 }
 // Split models are opened as a checked collection. For conventional split
@@ -148,10 +149,7 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
     if(metadata["split.tensors.count"]!==undefined&&metadata["split.tensors.count"]!==lookup.size)fail("split tensor count mismatch");
     function assertUnchanged(){
       if(closed)fail("model is closed");
-      for(const s of shards){
-        const now=fstatSync(s.fd);
-        if(now.size!==s.stat.size||now.mtimeMs!==s.stat.mtimeMs||now.ctimeMs!==s.stat.ctimeMs)fail("model file changed");
-      }
+      for(const s of shards)s.reader.assertUnchanged();
     }
     function tensor(name){
       if(closed)fail("model is closed");
@@ -159,13 +157,9 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
       if(t.bytes===null)fail("unsupported tensor format "+t.format);
       return t;
     }
-    function bytes(t,offset,length){
-      if(closed)fail("model is closed");
-      const end=integer(offset+length,"tensor read end");
-      if(offset<0||length<0||end>t.bytes)fail("tensor read out of bounds");
-      const s=shards[t.shard],now=fstatSync(s.fd);
-      if(now.size!==s.stat.size||now.mtimeMs!==s.stat.mtimeMs||now.ctimeMs!==s.stat.ctimeMs)fail("model file changed");
-      return readExact(s.fd,Buffer.allocUnsafe(length),t.position+offset);
+    function ioMetrics(){
+      const all=shards.map(s=>s.reader.describe());
+      return Object.fromEntries(Object.keys(all[0]).map(k=>[k,all.reduce((sum,x)=>sum+x[k],0)]));
     }
     function matrix(name,{slice=[],columns}={}){
       const t=tensor(name),[k,n=1,...outer]=t.dimensions;
@@ -173,7 +167,9 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
       let index=0,stride=1;
       for(let i=0;i<outer.length;i++){index+=slice[i]*stride;stride*=outer[i];}
       const [start,count]=columnRange(n,columns),layout=nativeTensorGGMLType(t.type),rowBytes=k/layout.elements*layout.bytes;
-      return createNativeTensorGGMLWeights(bytes(t,(index*n+start)*rowBytes,count*rowBytes),{shape:[k,count],format:t.format});
+      const offset=(index*n+start)*rowBytes,length=count*rowBytes,end=integer(offset+length,"tensor read end");
+      if(offset<0||end>t.bytes)fail("tensor read out of bounds");
+      return shards[t.shard].reader.read(t.position+offset,{shape:[k,count],format:t.format});
     }
     function row(name,column,{slice=[]}={}){
       return readNativeTensorGGMLColumn(matrix(name,{slice,columns:[column,1]}),0);
@@ -187,7 +183,7 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
         fileBytes:shards.reduce((sum,s)=>sum+s.stat.size,0),tensorCount:descriptors.length,formats,
         supportedTensorCount:descriptors.filter(t=>t.bytes!==null).length,
         metadata:Object.fromEntries(Object.entries(metadata).filter(([k])=>!k.startsWith("tokenizer.")))};},
-      matrix,row,assertUnchanged,close(){if(!closed){closed=true;for(const s of shards)closeSync(s.fd);}}});
+      matrix,row,assertUnchanged,ioMetrics,close(){if(!closed){closed=true;for(const s of shards)closeSync(s.fd);}}});
   }catch(e){for(const s of shards)closeSync(s.fd);throw e;}
 }
 
@@ -197,17 +193,65 @@ function columnRange(n,columns){
   return columns;
 }
 
-// Read-through placement of immutable source matrices. Byte accounting
-// covers compact payloads retained by this cache, not OS page cache.
-export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024}={}){
-  if(!Number.isSafeInteger(capacityBytes)||capacityBytes<0)fail("invalid compact cache capacity");
-  const descriptors=new Map(source.tensors.map(t=>[t.name,t])),entries=new Map(),contents=new Map();
-  let residentBytes=0,peakResidentBytes=0,hits=0,misses=0,evictions=0,bypasses=0,readBytes=0,sharedBytes=0;
+// Read-through placement is independent of tensor semantics. With repeated
+// scans longer than capacity, LRU has zero steady-state reuse. Frequency
+// admission retains equally useful residents and admits an incoming range
+// only when it can replace enough lower-frequency payload. A bounded,
+// periodically aged history learns demand without retaining cold weights.
+// Content aliases share a physical payload and are considered as one victim.
+export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024,policy="reuse",metadataCapacity=32768,historyCapacity=65536}={}){
+  if(!Number.isSafeInteger(capacityBytes)||capacityBytes<0||!["reuse","lru"].includes(policy)||
+    ![metadataCapacity,historyCapacity].every(n=>Number.isSafeInteger(n)&&n>0))fail("invalid compact cache configuration");
+  const descriptors=new Map(source.tensors.map(t=>[t.name,t])),entries=new Map(),contents=new Map(),
+    history=new Map(),buckets=Array.from({length:256},()=>new Set());
+  const learned=policy==="reuse";
+  let residentBytes=0,peakResidentBytes=0,hits=0,misses=0,evictions=0,bypasses=0,readBytes=0,sharedBytes=0,
+    hitBytes=0,admissionRejectedBytes=0,admissionRejections=0,accesses=0,ages=0;
+  function scoreItem(item,score){
+    if(!learned||score===item.score)return;
+    buckets[item.score].delete(item);item.score=score;buckets[score].add(item);
+  }
+  function age(){
+    for(const [key,count] of history){if(count<=1)history.delete(key);else history.set(key,count>>1);}
+    for(const item of contents.values())scoreItem(item,Math.max(1,item.score>>1));
+    ages++;
+  }
+  function observe(key,item){
+    if(!learned||!capacityBytes)return 1;
+    if(++accesses>=historyCapacity){accesses=0;age();}
+    const score=Math.min(255,Math.max(history.get(key)??0,item?.score??0)+1);
+    history.delete(key);history.set(key,score);
+    if(history.size>historyCapacity)history.delete(history.keys().next().value);
+    return score;
+  }
   function remove(key,evict){
     const item=entries.get(key);
-    entries.delete(key);
-    if(--item.refs===0){contents.delete(item.weight.identity);residentBytes-=item.weight.storageBytes;}
+    entries.delete(key);item.keys.delete(key);
+    if(!item.keys.size){
+      buckets[item.score].delete(item);
+      contents.delete(item.weight.identity);residentBytes-=item.weight.storageBytes;
+    }
     if(evict)evictions++;
+  }
+  function touch(key,item,score){
+    entries.delete(key);entries.set(key,item);scoreItem(item,score);
+  }
+  function makeRoom(bytes,score){
+    if(!learned){
+      while((residentBytes+bytes>capacityBytes||entries.size>=metadataCapacity)&&entries.size)remove(entries.keys().next().value,true);
+      return true;
+    }
+    if(residentBytes+bytes<=capacityBytes&&entries.size<metadataCapacity)return true;
+    const victims=[];let freed=0,keys=0;
+    for(let f=1;f<score;f++)for(const item of buckets[f]){
+      victims.push(item);freed+=item.weight.storageBytes;keys+=item.keys.size;
+      if(residentBytes+bytes-freed<=capacityBytes&&entries.size-keys<metadataCapacity){
+        for(const victim of victims)for(const key of victim.keys)remove(key,true);
+        return true;
+      }
+    }
+    // Never partially evict when admission ultimately cannot fit.
+    return false;
   }
   function get(name,{slice=[],columns}={}){
     source.assertUnchanged();
@@ -215,28 +259,37 @@ export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024}=
     if(!desc||desc.bytes===null)fail("unknown or unsupported matrix "+name);
     const outer=desc.dimensions.slice(2);
     if(!Array.isArray(slice)||slice.length!==outer.length||slice.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>=outer[i]))fail("invalid matrix slice");
-    const n=desc.dimensions[1]??1,[start,count]=columnRange(n,columns);
-    const key=JSON.stringify([name,slice,start,count]);
-    if(entries.has(key)){
-      const item=entries.get(key);entries.delete(key);entries.set(key,item);hits++;return item.weight;
+    const n=desc.dimensions[1]??1,[start,count]=columnRange(n,columns),
+      key=JSON.stringify([name,slice,start,count]),resident=entries.get(key),score=observe(key,resident);
+    if(resident){
+      touch(key,resident,score);hits++;hitBytes+=resident.weight.storageBytes;return resident.weight;
     }
     misses++;
-    const bytes=desc.bytes/outer.reduce((a,b)=>a*b,1)/n*count;
-    // Do not evict useful residents for an oversized, one-shot matrix.
-    if(bytes<=capacityBytes)while(residentBytes+bytes>capacityBytes&&entries.size)remove(entries.keys().next().value,true);
-    const weight=source.matrix(name,{slice,columns:[start,count]});
+    const bytes=desc.bytes/outer.reduce((a,b)=>a*b,1)/n*count,
+      weight=source.matrix(name,{slice,columns:[start,count]});
     readBytes+=weight.storageBytes;
     if(weight.storageBytes!==bytes)fail("unexpected compact storage size");
     if(weight.storageBytes>capacityBytes){bypasses++;return weight;}
     let item=contents.get(weight.identity);
-    if(item)sharedBytes+=weight.storageBytes;
-    else{
-      item={weight,refs:0};contents.set(weight.identity,item);
+    // Resolve aliases before considering eviction; equal contents need
+    // no additional resident payload, even at full byte capacity.
+    if(item){
+      sharedBytes+=weight.storageBytes;
+      scoreItem(item,Math.min(255,Math.max(score,item.score+1)));
+      if(entries.size>=metadataCapacity){bypasses++;return item.weight;}
+    }else{
+      if(!makeRoom(bytes,score)){
+        bypasses++;admissionRejections++;admissionRejectedBytes+=bytes;return weight;
+      }
+      item={weight,keys:new Set(),score};contents.set(weight.identity,item);
+      if(learned)buckets[score].add(item);
       residentBytes+=weight.storageBytes;peakResidentBytes=Math.max(peakResidentBytes,residentBytes);
     }
-    item.refs++;entries.set(key,item);return item.weight;
+    item.keys.add(key);entries.set(key,item);return item.weight;
   }
-  function describe(){return {capacityBytes,residentBytes,peakResidentBytes,entries:entries.size,uniqueMatrices:contents.size,hits,misses,evictions,bypasses,
-    readBytes,contentDeduplicatedBytes:sharedBytes,accounting:"Compact payloads retained by this cache; excludes live caller handles, temporary reads and OS page cache."};}
-  return Object.freeze({get,describe,clear(){for(const key of entries.keys())remove(key,false);return describe();}});
+  function describe(){return {capacityBytes,policy,residentBytes,peakResidentBytes,entries:entries.size,uniqueMatrices:contents.size,hits,misses,evictions,bypasses,
+    readBytes,hitBytes,admissionRejections,admissionRejectedBytes,contentDeduplicatedBytes:sharedBytes,
+    historyEntries:history.size,metadataCapacity,historyCapacity,ages,sourceIO:source.ioMetrics?.(),
+    accounting:"Compact payloads retained by this cache; excludes bounded index metadata, live caller handles, temporary reads and OS page cache. Source IO counters are shared by caches of this source."};}
+  return Object.freeze({get,describe,clear(){for(const key of entries.keys())remove(key,false);history.clear();accesses=0;return describe();}});
 }

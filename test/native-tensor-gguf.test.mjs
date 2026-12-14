@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
+import {mkdtempSync,writeFileSync,rmSync,statSync,utimesSync,openSync,closeSync,writeSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
@@ -188,7 +188,7 @@ test("GGUF matrix cache owns a bounded content-addressed working set",t=>{
     assert.equal(cache.describe().contentDeduplicatedBytes,16);
     cache.get("b");assert.equal(cache.describe().residentBytes,32);
     assert.equal(cache.describe().readBytes,48);
-    const tight=createNativeGGUFMatrixCache(source,{capacityBytes:16});
+    const tight=createNativeGGUFMatrixCache(source,{capacityBytes:16,policy:"lru"});
     tight.get("a");tight.get("b");assert.equal(tight.describe().evictions,1);
     assert.equal(tight.describe().residentBytes,16);
     const bypass=createNativeGGUFMatrixCache(source,{capacityBytes:0});
@@ -197,6 +197,60 @@ test("GGUF matrix cache owns a bounded content-addressed working set",t=>{
     cache.get("a");
     writeFileSync(path,Buffer.alloc(64));
     assert.throws(()=>cache.get("a"),/model file changed/);
+  }finally{source.close();}
+});
+test("GGUF direct owned reads preserve content identity, reject changed revisions, and reuse only range digests",t=>{
+  const p=dir(t),path=join(p,"owned.gguf"),a=f32Buffer([1,2,3,4,5,6,7,8]);
+  writeFileSync(path,fixture({"general.architecture":[8,"test"]},[{name:"a",shape:[2,4],type:0,data:a}]));
+  const source=openNativeGGUF(path);
+  try{
+    const first=source.matrix("a",{columns:[1,2]}),
+      independent=createNativeTensorGGMLWeights(a.subarray(8,24),{shape:[2,2],format:"ggml-f32"});
+    assert.equal(first.identity,independent.identity);
+    const second=source.matrix("a",{columns:[1,2]});
+    assert.notEqual(first,second);assert.deepEqual(exportNativeTensorWeights(second),exportNativeTensorWeights(independent));
+    assert.deepEqual(source.row("a",3),new Float32Array([7,8]));
+    const m=source.ioMetrics();
+    assert.equal(m.readCalls,3);assert.equal(m.readBytes,40);assert.equal(m.hashedBytes,24);
+    assert.equal(m.identityHits,1);assert.equal(m.ownershipCopyBytes,0);
+    // A same-size rewrite with restored mtime is still a changed revision.
+    const st=statSync(path),fd=openSync(path,"r+");
+    try{writeSync(fd,Buffer.from([0]),0,1,source.tensors[0].position+11);}finally{closeSync(fd);}
+    utimesSync(path,st.atime,st.mtime);
+    assert.throws(()=>source.matrix("a",{columns:[1,2]}),/model file changed/);
+    assert.deepEqual(exportNativeTensorWeights(first),exportNativeTensorWeights(independent));
+  }finally{source.close();}
+});
+test("reuse admission retains cyclic working sets, learns later demand, and deduplicates at capacity",t=>{
+  const p=dir(t),path=join(p,"cycle.gguf"),n=20,
+    tensors=Array.from({length:n},(_,i)=>({name:"w"+i,shape:[2,2],type:0,data:f32Buffer([i,1,2,3])}));
+  tensors.push({...tensors[0],name:"alias"});
+  tensors.push({name:"wide",shape:[2,8],type:0,data:f32Buffer(Array.from({length:16},(_,i)=>i))});
+  writeFileSync(path,fixture({"general.architecture":[8,"test"]},tensors));
+  const source=openNativeGGUF(path);
+  try{
+    const lru=createNativeGGUFMatrixCache(source,{capacityBytes:80,policy:"lru"}),reuse=createNativeGGUFMatrixCache(source,{capacityBytes:80});
+    for(let pass=0;pass<4;pass++)for(let i=0;i<n;i++){
+      assert.equal(lru.get("w"+i).identity,reuse.get("w"+i).identity);
+      assert.ok(reuse.describe().residentBytes<=80);
+    }
+    assert.equal(lru.describe().hits,0);assert.equal(reuse.describe().hits,15);
+    assert.equal(reuse.describe().hitBytes,240);assert.equal(reuse.describe().evictions,0);
+    assert.equal(reuse.describe().admissionRejections,60);
+    const old=reuse.get("w0");assert.equal(reuse.get("alias"),old);
+    assert.equal(reuse.describe().residentBytes,80);
+    // A miss needing four lower-score residents cannot evict part of them.
+    const before=reuse.describe().evictions;reuse.get("wide");assert.equal(reuse.describe().evictions,before);
+    // New demand outranks residents and is admitted without changing results.
+    for(let i=0;i<6;i++)reuse.get("w19");
+    assert.ok(reuse.describe().evictions>before);const hits=reuse.describe().hits;reuse.get("w19");assert.equal(reuse.describe().hits,hits+1);
+    const bounded=createNativeGGUFMatrixCache(source,{capacityBytes:1024,metadataCapacity:3,historyCapacity:8});
+    for(let pass=0;pass<3;pass++)for(let i=0;i<n;i++)bounded.get("w"+i);
+    assert.ok(bounded.describe().entries<=3);assert.ok(bounded.describe().historyEntries<=8);assert.ok(bounded.describe().ages>0);
+    bounded.clear();assert.equal(bounded.describe().entries,0);assert.equal(bounded.describe().historyEntries,0);
+    const dedup=createNativeGGUFMatrixCache(source,{capacityBytes:16,policy:"lru"}),one=dedup.get("w0");
+    assert.equal(dedup.get("alias"),one);assert.equal(dedup.describe().evictions,0);
+    assert.equal(dedup.describe().residentBytes,16);
   }finally{source.close();}
 });
 test("Qwen4 sparse GGUF adapter validates all layer bindings, loads selected slices and reuses residents",t=>{

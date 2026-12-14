@@ -2,6 +2,7 @@
 // Quantization is an explicit conversion of input values, not an identity
 // rewrite of the mathematical program. The executor never owns the source.
 import {createHash} from "node:crypto";
+import {fstatSync,readSync} from "node:fs";
 import {dispatchPackedTensorMatmul} from "./native-tensor-backend.mjs";
 const schema="gs-code/native-packed-weights-v1",ggmlSchema="gs-code/native-ggml-weights-v1",f=Math.fround;
 export const packedTensorFormats=Object.freeze(["fp16","bf16","int8","int4"]);
@@ -100,6 +101,44 @@ export function createNativeTensorGGMLWeights(data,{shape,format}={}){
   if(!(data instanceof Uint8Array)||data.byteLength!==c.payloadBytes)fail("GGML weight byte length mismatch");
   return make(c,Uint8Array.from(data),new Float32Array(0));
 }
+// File ranges are read straight into a compiler-owned allocation. The
+// first access hashes actual bytes; subsequent reads of that same range
+// may reuse its digest only while the open file's revision is unchanged.
+// Unlike mmap, a concurrently truncated file is a checked read failure,
+// not a process-level SIGBUS. No caller receives the mutable payload.
+export function createNativeTensorGGMLFileReader(fd,{identityCapacity=16384}={}){
+  if(!Number.isSafeInteger(fd)||fd<0||!Number.isSafeInteger(identityCapacity)||identityCapacity<0)fail("invalid file reader configuration");
+  const revision=fstatSync(fd,{bigint:true}),size=Number(revision.size);
+  if(!revision.isFile()||!Number.isSafeInteger(size))fail("expected a regular weight file");
+  const identities=new Map(),empty=new Float32Array(0);
+  let readCalls=0,readBytes=0,hashedBytes=0,identityHits=0,readMs=0,hashMs=0;
+  function assertUnchanged(){
+    const now=fstatSync(fd,{bigint:true});
+    if(["dev","ino","size","mtimeNs","ctimeNs"].some(k=>now[k]!==revision[k]))fail("model file changed");
+  }
+  function read(position,{shape,format}={}){
+    const c=ggmlConfig(shape,format),length=c.payloadBytes;
+    if(!Number.isSafeInteger(position)||position<0||position>size-length)fail("file matrix range out of bounds");
+    assertUnchanged();
+    const key=JSON.stringify([position,c.shape,format]),data=Buffer.allocUnsafeSlow(length),started=performance.now();
+    for(let offset=0;offset<length;){
+      const n=readSync(fd,data,offset,length-offset,position+offset);
+      if(!n)fail("unexpected end of weight file");
+      offset+=n;
+    }
+    assertUnchanged();readMs+=performance.now()-started;readCalls++;readBytes+=length;
+    const previous=identities.get(key),begin=performance.now(),weight=make(c,data,empty,undefined,previous);
+    if(previous){identityHits++;identities.delete(key);}
+    else{hashedBytes+=length;hashMs+=performance.now()-begin;}
+    if(identityCapacity){
+      identities.set(key,weight.identity);
+      if(identities.size>identityCapacity)identities.delete(identities.keys().next().value);
+    }
+    return weight;
+  }
+  return Object.freeze({size,assertUnchanged,read,describe:()=>({readCalls,readBytes,hashedBytes,
+    identityHits,identityEntries:identities.size,readMs,hashMs,ownershipCopyBytes:0})});
+}
 function decodeGGMLColumn(s,column,out){
   const {c,data}=s,{elements,bytes}=c.block;
   for(let t=0,p=column*c.rowBytes;t<c.shape[0];t+=elements,p+=bytes)ggmlDecodeBlock(c,data,p,out,t);
@@ -118,9 +157,9 @@ function scaleBytes(scales){
   for(let i=0;i<scales.length;i++)bytes.writeFloatLE(scales[i],i*4);
   return bytes;
 }
-function make(c,data,scales,calibration){
+function make(c,data,scales,calibration,verifiedIdentity){
   const metadata={schema:c.ggml?ggmlSchema:schema,shape:c.shape,format:c.format,...(c.groupSize===undefined?{}:{groupSize:c.groupSize})};
-  const identity=createHash("sha256").update(JSON.stringify(metadata)).update(data).update(scaleBytes(scales)).digest("hex");
+  const identity=verifiedIdentity??createHash("sha256").update(JSON.stringify(metadata)).update(data).update(scaleBytes(scales)).digest("hex");
   const weights=Object.freeze({...metadata,identity,storageBytes:data.byteLength+scales.byteLength,denseBytes:c.size*4,
     ...(calibration?{calibration:Object.freeze(calibration)}:{})});
   owned.set(weights,{c,data,scales});return weights;
