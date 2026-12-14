@@ -54,7 +54,7 @@ test("repository discovery manifest is generated from the canonical guide and ma
   const manifest=JSON.parse(readFileSync(path.join(root,"gs-agent.json"),"utf8"));
   assert.deepEqual(manifest,ecosystemGuide());
   assert.deepEqual(JSON.parse(execFileSync(process.execPath,[cli,"guide"],{encoding:"utf8"})),manifest);
-  assert.deepEqual(manifest.workflows.filter(w=>w.command).map(w=>w.id),["native","state","relations","interop","research"]);
+  assert.deepEqual(manifest.workflows.filter(w=>w.command).map(w=>w.id),["native","physical","state","relations","interop","research"]);
   for(const workflow of manifest.workflows)if(workflow.docs)
     assert.ok(existsSync(path.join(root,workflow.docs.split("#")[0])));
   assert.equal(manifest.portability.protocol,"gs-code/evolution-bundle-v1");
@@ -68,6 +68,7 @@ test("every engineering mode discovers its real tools and shares one optional lo
   try{state.initialize({balance:"100",savings:"0",frozen:false});}finally{state.close();}
   const modes=[
     ["native",["--native-graph",native]],
+    ["physical",["--native-physical",path.join(root,"examples/native-physical.gs")]],
     ["state",["--native-state",modelPath,"--state-store",stateFile]],
     ["relations",["--native-relations",path.join(root,"examples/native-logistics-relations.gs")]],
     ["interop",["--manifest",path.join(root,"examples/wallet/gs-code.json")]],
@@ -78,6 +79,15 @@ test("every engineering mode discovers its real tools and shares one optional lo
     const client=await connect(mode==="research"?args:[...args,"--evolution-store",catalog]);
     try{
       await guide(client,mode);
+      if(mode==="physical"){
+        const graph=await call(client,"gs_physical_describe",{}),code=await call(client,"gs_physical_compile",{});
+        assert.equal(graph.semanticHash,code.evidence.semanticHash);
+        assert.equal((await call(client,"gs_physical_check",{hex:code.hex})).status,"verified");
+        const placed=await call(client,"gs_physical_place",{hex:code.hex,codeBase:256,stackTop:536936448});
+        assert.equal(placed.codeHash,code.evidence.codeHash);
+        const run=await call(client,"gs_physical_run",{arguments:{x:"7",y:"3"},initial:{"536870912":"17","536870916":"23"},reads:["2","4"]});
+        assert.equal(run.result,"16");assert.equal(run.state["536870916"],"27");
+      }
       const result=await call(client,"gs_evolution_contribute",{proposal:hypothesis});
       assert.equal(result.status,"hypothesis");
       if(proposal)assert.equal(result.proposal,proposal);

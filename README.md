@@ -66,7 +66,29 @@ qemu-system-arm -M mps2-an385 -display none -monitor none -serial stdio -semihos
 node --test test/native-machine-thumb.test.mjs
 ```
 
-The default reset image uses no semihosting. It calculates the requested admitted invocations, stores the results in RAM, transmits their little-endian words through UART0, and sleeps. The optional test exit is only for automated QEMU execution. The generated binary needs neither a cross assembler nor a linker. The board protocol and kernel bytes are independently checked; general source-language memory and interrupt programming are the next development stage.
+The default reset image uses no semihosting. It calculates the requested admitted invocations, stores the results in RAM, transmits their little-endian words through UART0, and sleeps. The optional test exit is only for automated QEMU execution. The generated binary needs neither a cross assembler nor a linker. The board protocol and kernel bytes are independently checked. Physical word programming now also has its own source declarations on the same typed expression frontend; general pointer/control-flow and interrupt programming remain under development.
+
+### Physical memory and device effects
+
+```gs
+cell counter: exclusive = 536870912;
+physical increment(x)->word32
+  store counter = x;
+  load y = counter;
+  store counter = y+1;
+  return y+1;
+```
+
+```sh
+node src/cli.mjs native-physical-ir examples/native-physical.gs
+node src/cli.mjs native-physical examples/native-physical.gs
+node src/cli.mjs native-physical-emit examples/native-physical.gs /tmp/gs-physical.bin
+node src/cli.mjs native-physical-check examples/native-physical.gs /tmp/gs-physical.bin
+node src/mcp-stdio.mjs --native-physical examples/native-physical.gs
+node --test test/native-physical.test.mjs
+```
+
+The word32 physical ABI uses unsigned 32-bit words and modular arithmetic, preserving the existing mathematical `int` semantics. The compiler identifies aliases by physical address, forwards exclusive RAM values and removes unobservable stores. Explicit observable words and MMIO events preserve their ordered read/write trace. The independent verifier decodes actual Thumb bytes and checks final exclusive RAM, return values, and every observable event over symbolic inputs. The concrete placement API checks that any private stack and code do not overlap the declared words. See [physical memory effect graph](docs/ARCHITECTURE.md#physical-memory-effect-graph).
 
 ### Native programs
 

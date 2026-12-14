@@ -262,6 +262,36 @@ export function parseNativeStateSource(source,{withViews=false}={}){
   }
   return {schema:"gs-code/native-state-v1",fields,invariants,operations,...(withViews?{views}:{})};
 }
+// Physical word/effect declarations reuse the native expression parser.
+// Word32 is explicit at this ABI boundary; exact mathematical fn semantics
+// remain unchanged. Load bindings and lets are immutable SSA values.
+export function parseNativePhysicalSource(source){
+  const {peek,take,match,need,ident,expr}=nativeParser(source);
+  const cells=[],steps=[],env=new Map();
+  while(match("cell")){
+    const name=ident(true);need(":");const mode=ident(true);need("=");
+    const token=take(),address=/^\d+$/.test(token.s)?Number(token.s):token.s;
+    need(";");cells.push({name,mode,address});
+  }
+  need("physical");const name=ident(true);need("(");const parameters=[];
+  if(peek()!==")")do{
+    const p=ident(true);if(env.has(p))fail("duplicate physical parameter "+p);
+    env.set(p,"int");parameters.push(p);
+  }while(match(","));
+  need(")");need("->");need("word32");
+  while(peek()!=="return"){
+    const kind=take().s;
+    if(kind==="store"){
+      const cell=ident(true);need("=");steps.push({op:"store",cell,value:expr(env)});need(";");
+    }else if(kind==="load"||kind==="let"){
+      const bind=ident(true);if(env.has(bind))fail("duplicate physical binding "+bind);
+      need("=");const step=kind==="load"?{op:kind,bind,cell:ident(true)}:{op:kind,bind,value:expr(env)};
+      need(";");steps.push(step);env.set(bind,"int");
+    }else fail("expected physical load, let, store or return");
+  }
+  need("return");const result=expr(env);need(";");need("");
+  return {schema:"gs-code/native-physical-v1",name,parameters,cells,steps,result};
+}
 // Declarative relations use the same typed expression frontend. Discover
 // relation names first, then parse dependent declarations in graph order.
 export function parseNativeRelationsSource(source){

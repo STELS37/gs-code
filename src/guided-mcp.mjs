@@ -21,7 +21,7 @@ export function createGuidedMcpServer({name,version,mode,instructions}){
   }
   function finish(){
     register("gs_code_guide","Discover GS Code, applicable engineering workflows, research contribution tools and portable formats for this connected session.",{
-      topic:z.enum(["all","start","develop","contribute","native","state","relations","interop","research"]).optional()
+      topic:z.enum(["all","start","develop","contribute","native","physical","state","relations","interop","research"]).optional()
     },args=>ecosystemGuide({mode,tools:[...names],...args}));
     return server;
   }

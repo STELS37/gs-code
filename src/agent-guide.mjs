@@ -11,6 +11,12 @@ const routes=[
     {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
     {tool:"gs_native_export",purpose:"Reuse canonical IR, executable code or available proof evidence"}
   ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
+  {id:"physical",goal:"Synthesize and verify machine code with physical memory and observable device effects",start:["--native-physical","examples/native-physical.gs"],workflow:[
+    {tool:"gs_physical_describe",purpose:"Discover canonical physical words, SSA dependencies and ordered observable effects"},
+    {tool:"gs_physical_compile",purpose:"Compare verified memory and register allocation candidates and obtain Thumb machine bytes"},
+    {tool:"gs_physical_check",purpose:"Verify actual executable bytes independently of the emitter"},
+    {tool:"gs_physical_run",purpose:"Evaluate exact word and effect semantics against explicit initial words and observable input values"}
+  ],docs:"docs/ARCHITECTURE.md#physical-memory-effect-graph"},
   {id:"state",goal:"Build transactional stateful applications",start:["--native-state","examples/native-ledger-state.gs","--state-store","<directory-or-database>"],workflow:[
     {tool:"gs_state_describe",purpose:"Discover the typed state, operation effects and proof coverage"},
     {tool:"gs_state_check",purpose:"Verify declared transition guarantees"},
@@ -45,6 +51,7 @@ const nativeContribution={tool:"gs_native_contribute",purpose:"Turn a pending na
 const portability={
   protocol:"gs-code/evolution-bundle-v1",
   programFormats:["gs-code/native-v0","gs-code/native-v1","gs-code/native-program-dag-v1"],
+  physicalModelFormat:"gs-code/native-physical-v1",
   exchange:"Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
   currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",

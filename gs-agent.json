@@ -40,6 +40,39 @@
       ]
     },
     {
+      "id": "physical",
+      "goal": "Synthesize and verify machine code with physical memory and observable device effects",
+      "start": [
+        "--native-physical",
+        "examples/native-physical.gs"
+      ],
+      "workflow": [
+        {
+          "tool": "gs_physical_describe",
+          "purpose": "Discover canonical physical words, SSA dependencies and ordered observable effects"
+        },
+        {
+          "tool": "gs_physical_compile",
+          "purpose": "Compare verified memory and register allocation candidates and obtain Thumb machine bytes"
+        },
+        {
+          "tool": "gs_physical_check",
+          "purpose": "Verify actual executable bytes independently of the emitter"
+        },
+        {
+          "tool": "gs_physical_run",
+          "purpose": "Evaluate exact word and effect semantics against explicit initial words and observable input values"
+        }
+      ],
+      "docs": "docs/ARCHITECTURE.md#physical-memory-effect-graph",
+      "command": [
+        "node",
+        "src/mcp-stdio.mjs",
+        "--native-physical",
+        "examples/native-physical.gs"
+      ]
+    },
+    {
       "id": "state",
       "goal": "Build transactional stateful applications",
       "start": [
@@ -228,6 +261,7 @@
       "gs-code/native-v1",
       "gs-code/native-program-dag-v1"
     ],
+    "physicalModelFormat": "gs-code/native-physical-v1",
     "exchange": "Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
     "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",
     "license": "PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
@@ -286,5 +320,5 @@
       ]
     ]
   },
-  "identity": "1f406f3501d4cbdb44d89ff84f0da2d2edec23c965219e86d19943e2fe4fb003"
+  "identity": "0b83512e52b3c53c279a028dc07b5ae8b045ea8b3f2c17d299861c16b753708e"
 }

@@ -15,8 +15,8 @@ function options(fields){
     throw new Error("A catalog requires --evolution-store");
   return result;
 }
-if(!input||!["--evolution-store","--manifest","--native-relations","--native-state",...native].includes(mode)){
-  console.error("Usage: node src/mcp-stdio.mjs --evolution-store directory [--catalog directory] | --manifest project.json | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes also accept [--evolution-store directory] [--catalog directory].");
+if(!input||!["--evolution-store","--manifest","--native-relations","--native-state","--native-physical",...native].includes(mode)){
+  console.error("Usage: node src/mcp-stdio.mjs --evolution-store directory [--catalog directory] | --manifest project.json | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | --native-physical model.gs-or-json | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes also accept [--evolution-store directory] [--catalog directory].");
   process.exitCode=1;
 }else if(mode==="--evolution-store"){
   const {serveEvolution}=await import("./evolution-mcp.mjs");
@@ -27,6 +27,9 @@ if(!input||!["--evolution-store","--manifest","--native-relations","--native-sta
 }else if(mode==="--native-relations"){
   const {serveNativeRelations}=await import("./native-relations-mcp.mjs");
   await serveNativeRelations({modelPath:input,...options({...common,"--initial":"initialPath","--store":"storePath"})});
+}else if(mode==="--native-physical"){
+  const {serveNativePhysical}=await import("./native-physical-mcp.mjs");
+  await serveNativePhysical({modelPath:input,...options(common)});
 }else if(mode==="--native-state"){
   const configured=options({...common,"--state-store":"storePath","--proof-cache":"proofCacheDir"});
   if(!configured.storePath)throw new Error("Native state requires --state-store");
