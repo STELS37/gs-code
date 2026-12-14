@@ -126,6 +126,12 @@ test("CLI and independent MCP client generate and manage a resident imported mod
     assert.equal((await request({op:"describe"})).model.identity,result.model.identity);
     const gen=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3});
     assert.deepEqual(gen.generatedTokens,result.generatedTokens);
+    const reused=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3});
+    assert.deepEqual(reused.generatedTokens,gen.generatedTokens);
+    assert.equal(reused.metrics.prefixReuse.exactHit,true);assert.equal(reused.metrics.computedPrefillTokens,0);
+    const disabled=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,reusePrefix:false});
+    assert.deepEqual(disabled.generatedTokens,gen.generatedTokens);assert.equal(disabled.metrics.prefixReuse,undefined);
+    assert.ok((await request({op:"prefix-cache"})).payloadBytes>0);
     if(tensorBackendCapabilities().supported.includes("wasm-simd")){
       const resident=JSON.parse(execFileSync(process.execPath,[join(root,"src/cli.mjs"),"native-llama2c",modelPath,tokenizerPath,"ab","--tokens","3","--execution","prepared-resident"],{encoding:"utf8"}));
       const remote=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,execution:"prepared-resident"});
@@ -136,6 +142,7 @@ test("CLI and independent MCP client generate and manage a resident imported mod
       assert.equal(storage.hostDenseBytes,0);assert.equal(storage.replicaParameterBytes,0);
       assert.equal(storage.physicalPayloadBytes,result.model.parameterBytes+4);
     }
+    assert.equal((await request({op:"prefix-cache",clear:true})).payloadBytes,0);
     const tokens=(await request({op:"tokenize",text:"ab"})).tokens,ctx=await request({op:"open"});
     const planned=await request({op:"plan",context:ctx.context,tokens:tokens.length,backend:"js"});
     assert.equal(planned.contextLength,0);assert.ok(planned.selected.peakBytes>0);

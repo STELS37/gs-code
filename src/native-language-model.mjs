@@ -187,8 +187,105 @@ export function greedyNativeLanguageToken(logits){
   }
   return best;
 }
+// An explicitly owned prefix cache, scoped to one immutable model and
+// numerical execution configuration. Snapshots are never exposed directly.
+// Reuse arbitrary common prefixes by truncating a private COW fork;
+// an exact endpoint also carries its last-token logits.
+const prefixCaches=new WeakMap();
+function prefixExecution(options={}){
+  let {backend="auto",attentionBackend,execution="prepared"}=options;
+  const supported=tensorBackendCapabilities().supported;
+  if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
+  if(execution==="prepared-resident"&&backend==="auto")backend="wasm-simd";
+  if(execution==="prepared-resident"&&backend!=="wasm-simd")fail("prepared-resident requires wasm-simd");
+  attentionBackend??=backend==="wasm-simd"?"auto":backend;
+  if(backend!=="auto"&&!supported.includes(backend))fail("unavailable prefix backend "+backend);
+  if(attentionBackend==="wasm-simd"||attentionBackend!=="auto"&&!supported.includes(attentionBackend))fail("unavailable prefix attention backend "+attentionBackend);
+  return {backend,attentionBackend,execution};
+}
+function commonTokenPrefix(a,b){
+  let i=0,n=Math.min(a.length,b.length);
+  while(i<n&&a[i]===b[i])i++;
+  return i;
+}
+function prefixStorage(entries,extra=[]){
+  const list=[...entries];
+  const cache=describeNativeTensorDecoderSessions([...list.map(e=>sessions.get(e.session).decoder),...extra.map(c=>sessions.get(c).decoder)]).cache;
+  const retainedBytes=list.reduce((n,e)=>n+e.tokens.byteLength+e.logits.byteLength,0);
+  return {entries:list.length,kvReservedBytes:cache.reservedBytes,kvLogicalBytes:cache.logicalBytes,
+    metadataPayloadBytes:retainedBytes,payloadBytes:cache.reservedBytes+retainedBytes};
+}
+export function createNativeLanguagePrefixCache(model,{capacityBytes=64*1024*1024,maxEntries=32}={}){
+  state(model);
+  if(!Number.isSafeInteger(capacityBytes)||capacityBytes<0||!Number.isSafeInteger(maxEntries)||maxEntries<1)fail("invalid prefix cache capacity");
+  const entries=new Set();
+  let requests=0,hits=0,exactHits=0,reusedTokens=0,evictions=0,insertions=0;
+  const touch=e=>{entries.delete(e);entries.add(e);};
+  const describe=()=>({schema:"gs-code/native-language-prefix-cache-v1",modelIdentity:model.identity,capacityBytes,maxEntries,
+    ...prefixStorage(entries),requests,hits,exactHits,reusedTokens,evictions,insertions,
+    scope:"Retained unique KV pages, token IDs and last logits only; excludes JS metadata, live external contexts and model parameters."});
+  function retain(ids,session,result,key){
+    if(!capacityBytes)return false;
+    for(const e of entries)if(e.key===key&&e.tokens.length===ids.length&&commonTokenPrefix(ids,e.tokens)===ids.length){
+      touch(e);return true;
+    }
+    if(sessions.get(session)?.model!==model||session.describe().length!==ids.length||result.data.length!==model.config.vocabSize)
+      fail("inconsistent prefix endpoint");
+    // Check the payload cost before copying the logits or evicting peers.
+    const bytes=session.describe().cache.reservedBytes+ids.byteLength+result.data.byteLength;
+    if(bytes>capacityBytes)return false;
+    const entry={key,tokens:ids,session:session.fork(),logits:result.data.slice()};
+    entries.add(entry);insertions++;
+    while(entries.size>maxEntries||prefixStorage(entries).payloadBytes>capacityBytes){
+      entries.delete(entries.values().next().value);evictions++;
+    }
+    return entries.has(entry);
+  }
+  function prefill(tokens,options={}){
+    const ids=tokensOf(model,tokens);
+    if(ids.length>model.config.maxSequenceLength)fail("sequence capacity exceeded");
+    const policy=prefixExecution(options),key=JSON.stringify(policy);
+    let best,matched=0,skip=0,exact=false;
+    for(const entry of entries){
+      if(entry.key!==key)continue;
+      const common=commonTokenPrefix(ids,entry.tokens),endpoint=common===ids.length&&common===entry.tokens.length;
+      // A truncated endpoint has no cached logits there. Re-evaluate its
+      // last token rather than reusing the logits from a different position.
+      const usable=endpoint?common:Math.min(common,ids.length-1);
+      // Prefer the most recently used checkpoint among equally useful
+      // candidates; an exact endpoint always outranks a truncated one.
+      if(usable>skip||usable===skip&&(endpoint||!exact&&usable>0)){
+        best=entry;matched=common;skip=usable;exact=endpoint;
+      }
+    }
+    let session=skip?best.session.fork():createNativeLanguageModelSession(model),result;
+    if(skip&&!exact)session.truncate(skip);
+    if(exact){
+      result={schema:"gs-code/native-language-model-step-v1",modelIdentity:model.identity,revision:session.describe().revision,
+        length:ids.length,shape:[1,model.config.vocabSize],data:best.logits.slice(),
+        metrics:{execution:policy.execution,newTokens:0,logitRows:0,parameterCopyBytes:0,parameterBytes:model.parameterBytes}};
+    }else result=session.step(ids.subarray(skip),policy);
+    requests++;
+    if(skip){hits++;reusedTokens+=skip;touch(best);}
+    if(exact)exactHits++;
+    else retain(ids,session,result,key);
+    return {session,result,cache:{matchedTokens:matched,reusedTokens:skip,computedTokens:ids.length-skip,exactHit:exact,
+      eliminatedLayerRows:skip*model.layerCount,retained:describe()}};
+  }
+  const api=Object.freeze({describe,prefill,clear(){entries.clear();return describe();}});
+  prefixCaches.set(api,{model,storage:extra=>prefixStorage(entries,extra),
+    retainGenerated:(ids,session,result,options)=>retain(ids,session,result,JSON.stringify(prefixExecution(options)))});return api;
+}
+// The same physical-page identity accounting also covers live manual
+// contexts. Logit/token cache payload is charged alongside existing KV.
+export function describeNativeLanguagePrefixStorage(cache,contexts=[]){
+  const s=prefixCaches.get(cache);if(!s)fail("unknown prefix cache");
+  if(!Array.isArray(contexts)||contexts.some(c=>sessions.get(c)?.model!==s.model))fail("incompatible prefix storage contexts");
+  return s.storage(contexts);
+}
+
 // Generation is independent of the architecture that implements step().
-export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={}}={}){
+export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={},prefillCache}={}){
   const ids=tokensOf({config:c},prompt);
   if(!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid generation configuration");
@@ -205,6 +302,15 @@ export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewToke
     if(bounded)maxPlannedBytes=Math.max(maxPlannedBytes,r.metrics.memoryPlan.peakBytes);
     return r;
   };
+  let prefixReuse;
+  if(prefillCache&&!bounded){
+    const prepared=prefillCache.prefill(ids,stepOptions);
+    session=prepared.session;prefill=prepared.result;prefixReuse=prepared.cache;
+    offset=ids.length;prefillChunks=prefixReuse.computedTokens?1:0;
+    prefillParameterCopyBytes=prefill.metrics.parameterCopyBytes??0;
+    prefillReadBytes=prefill.metrics.placement?.readBytes??0;
+    parameterUploadBytes=prefill.metrics.parameterUploadBytes??0;
+  }
   // Bounded prefill tries the full remainder, then smaller chunks.
   while(offset<ids.length){
     let n=ids.length-offset,selected;
@@ -238,14 +344,28 @@ export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewToke
     }
   }
   if(reason==="limit"&&budget<maxNewTokens)reason="sequence-capacity";
+  if(prefixReuse&&decodeSteps){
+    // Retain only tokens actually evaluated. The final sampled token
+    // normally has no KV state yet; never invent its checkpoint.
+    const endpoint=new Uint32Array(ids.length+decodeSteps);
+    endpoint.set(ids);endpoint.set(generated.slice(0,decodeSteps),ids.length);
+    const saved=prefixCaches.get(prefillCache)?.retainGenerated(endpoint,session,result,stepOptions);
+    prefixReuse={...prefixReuse,generatedCheckpointTokens:saved?endpoint.length:0,retained:prefillCache.describe()};
+  }
   return {promptTokens:[...ids],generatedTokens:generated,reason,
     metrics:{prefillMs,decodeMs:performance.now()-begin,prefillTokens:ids.length,decodeSteps,logitRows:projected,
+      ...(prefixReuse?{prefixReuse,computedPrefillTokens:prefixReuse.computedTokens}:{}),
       ...(prefill.metrics.parameterCopyBytes===undefined?{}:{prefillParameterCopyBytes,decodeParameterCopyBytes}),
       ...(prefill.metrics.placement?{prefillReadBytes,decodeReadBytes}:{}),
       parameterUploadBytes,...(bounded?{prefillChunks,maxPlannedBytes,memoryBudgetBytes:stepOptions.memoryBudgetBytes}:{}),...(result.metrics.residency?{residency:result.metrics.residency}:{})}};
 }
-export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution,memoryBudgetBytes,externalKVBytes,stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
-  const generated=generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,prompt,{maxNewTokens,stopTokens,stepOptions:{backend,attentionBackend,execution,memoryBudgetBytes,externalKVBytes}});
+export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution,memoryBudgetBytes,externalKVBytes,prefixCache,stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
+  if(prefixCache!==undefined&&prefixCaches.get(prefixCache)?.model!==model)fail("incompatible prefix cache model");
+  // Budgeted generation retains its existing adaptive chunk planner.
+  // Account for cache payload conservatively but do not introduce a
+  // different prefill path while the caller has an explicit working-set budget.
+  if(prefixCache&&memoryBudgetBytes!==undefined)externalKVBytes=(externalKVBytes??0)+prefixCache.describe().payloadBytes;
+  const generated=generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,prompt,{maxNewTokens,stopTokens,prefillCache:prefixCache,stepOptions:{backend,attentionBackend,execution,memoryBudgetBytes,externalKVBytes}});
   return {schema:"gs-code/native-language-generation-v1",modelIdentity:model.identity,...generated,
     metrics:{execution:execution??(memoryBudgetBytes===undefined?"prepared":"budgeted"),...generated.metrics,parameterBytes:model.parameterBytes}};
 }
