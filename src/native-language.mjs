@@ -111,31 +111,32 @@ export function nativeExactGoalResults(e){
 }
 export function compileNative(source,{schema:version=schema}={}){
   if(version!==schema&&version!==nativeGraphSchema)fail("unknown native program schema");
-  const {peek,take,match,need,ident,type,expr,signatures,reset,position}=nativeParser(source);
-  // Discover signatures before parsing bodies so declaration order is irrelevant.
+  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position}=nativeParser(source);
+  // Discover each signature once. Body offsets retain forward references
+  // without re-reading or re-allocating the declaration's parameter syntax.
+  const declarations=[];
   while(peek()!==""){
     need("fn");const name=ident();need("(");
     if(signatures.has(name))fail("duplicate function "+name);
-    const parameterTypes=[];
-    if(peek()!==")")do{ident();need(":");parameterTypes.push(type());}while(match(","));
+    const parameters=[],parameterTypes=[],env=new Map();
+    let duplicate;
+    if(peek()!==")")do{
+      const name=ident();need(":");const t=type();
+      // As in the former signature-discovery pass, postpone this semantic
+      // diagnostic until the body pass, preserving error ordering.
+      if(env.has(name)&&!duplicate)duplicate={name,pos:position()};
+      env.set(name,t);parameters.push({name,type:t});parameterTypes.push(t);
+    }while(match(","));
     need(")");need("->");const resultType=type();
     signatures.set(name,{parameterTypes,resultType});
+    declarations.push({name,parameters,resultType,env,duplicate,bodyStart:mark()});
     while(peek()!==";"&&peek()!=="")take();
     need(";");
   }
-  reset();
-  const functions=[],names=new Set();
-  while(peek()!==""){
-    need("fn");const name=ident();
-    if(names.has(name))fail("duplicate function "+name,position());
-    names.add(name);need("(");
-    const parameters=[],env=new Map();
-    if(peek()!==")")do{
-      const name=ident();need(":");const t=type();
-      if(env.has(name))fail("duplicate parameter "+name,position());
-      env.set(name,t);parameters.push({name,type:t});
-    }while(match(","));
-    need(")");need("->");const resultType=type();
+  const functions=[];
+  for(const {name,parameters,resultType,env,duplicate,bodyStart} of declarations){
+    if(duplicate)fail("duplicate parameter "+duplicate.name,duplicate.pos);
+    restore(bodyStart);
     const postEnv=new Map(env);postEnv.set("result",resultType);
     const requires=[],ensures=[];
     while(peek()==="requires"||peek()==="ensures"){

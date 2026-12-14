@@ -3,6 +3,8 @@ import {countedRecurrence} from "./native-recurrence-state.mjs";
 import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
 import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
+
+import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {checkLinearRefutation} from "./native-linear-certificate.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
@@ -210,6 +212,34 @@ function textBounds(e){
   }
   return [undefined,undefined];
 }
+// Embed total integer-valued subterms in the existing exact ring algebra.
+// An equality in this freer algebra holds for every valuation of the
+// opaque terms (including lengths), so no assumptions about them are needed.
+function sameTotalIntegerRing(a,b){
+  if(a.type!=="int"||b.type!=="int"||anyExpression(a,isNativeInvocation)||anyExpression(b,isNativeInvocation))return false;
+  const atoms=new Map(),memo=new Map(),exhausted=Symbol("ring proof budget");
+  let work=0;
+  const tick=(n=1)=>{if((work+=n)>100000)throw exhausted;};
+  function abstract(e){
+    if(memo.has(e))return memo.get(e);
+    tick();
+    let result;
+    if(e.op==="literal")result=e;
+    else if(e.op==="add"||e.op==="sub"||e.op==="mul"||e.op==="neg")
+      result={...e,args:e.args.map(abstract)};
+    else{
+      const key=nativeExpressionObjectHash(e);
+      if(!atoms.has(key))atoms.set(key,"$atom"+atoms.size);
+      result={op:"var",type:"int",name:atoms.get(key)};
+    }
+    memo.set(e,result);return result;
+  }
+  try{
+    const x=abstract(a),y=abstract(b);
+    const basis=createNativeIntegerBasis([...atoms.values()],tick);
+    return basis.normalForm(x)===basis.normalForm(y);
+  }catch(error){if(error===exhausted)return false;throw error;}
+}
 function structurallyTrue(e,extended=false){
   if(e.op==="literal")return e.value===true;
   if(e.op==="and")return e.args.every(a=>structurallyTrue(a,extended));
@@ -218,6 +248,8 @@ function structurallyTrue(e,extended=false){
   if(["eq","gte","lte"].includes(e.op)&&sameExpression(e.args[0],e.args[1]))return true;
   if(!extended)return false;
   if(e.op==="eq"&&sameWord(e.args[0],e.args[1]))return true;
+
+  if(e.op==="eq"&&sameTotalIntegerRing(e.args[0],e.args[1]))return true;
   if(["gte","lte","gt","lt"].includes(e.op)){
     const [a,b]=["gte","gt"].includes(e.op)?e.args:[e.args[1],e.args[0]];
     const [lower]=textBounds(a),[,upper]=textBounds(b);

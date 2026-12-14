@@ -6,5 +6,6 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/syntax.gs",output:"generated/native-syntax.mjs"}),
   Object.freeze({source:"selfhost/semantics.gs",output:"generated/native-semantics.mjs"}),
   Object.freeze({source:"selfhost/parser.gs",output:"generated/native-parser.mjs"}),
+  Object.freeze({source:"selfhost/emitter.gs",output:"generated/native-emitter.mjs"}),
   Object.freeze({source:"selfhost/optimization.gs",output:"generated/native-optimization.mjs"})
 ]);

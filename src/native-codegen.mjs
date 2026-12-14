@@ -16,7 +16,9 @@ import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {applyArithmeticFeedback} from "./native-arithmetic-feedback.mjs";
 import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,nativeEqual} from "./native-values.mjs";
 
-const binary={add:"+",sub:"-",mul:"*",eq:"===",ne:"!==",lt:"<",lte:"<=",gt:">",gte:">=",and:"&&",or:"||"};
+import {nativeFunctions as emitter} from "./generated/native-emitter.mjs";
+import {nativeOperatorSyntax} from "./native-syntax.mjs";
+const operators=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(Object.keys(nativeOperatorSyntax).map(op=>[op,emitter["js_"+op]]))));
 function compilationView(original,{optimize=true,conditions=true,sharing=true}={}){
   const control=optimize&&conditions?nativeConditionalProgram(original):{program:original,changes:[]};
   const program=control.program;
@@ -186,8 +188,8 @@ function emit(original,options,link){
     const {arithmetic,collection,slots}=lowered.get(fn.name);
     function stepCall(name,args){
       name=implementation(name);
-      return functions.get(name)+"("+[...(needsContext(name)?["ctx"]:[]),
-        ...(admittedTargets.has(name)?["false"]:[]),...args].join(",")+")";
+      return emitter.emit_call(functions.get(name),[...(needsContext(name)?["ctx"]:[]),
+        ...(admittedTargets.has(name)?["false"]:[]),...args].join(","));
     }
     function expression(e){
       const sequence=collection?.get(e);
@@ -197,28 +199,27 @@ function emit(original,options,link){
         const rendered=renderNativeArithmetic(plan,names);
         return rendered.declarations.length?"(()=>{"+rendered.declarations.join("")+"return "+rendered.expression+";})()":rendered.expression;
       }
-      if(e.op==="literal")return e.type==="int"?"("+e.value+"n)":e.type==="text"?JSON.stringify(e.value):String(e.value);
+      if(e.op==="literal")return e.type==="int"?emitter.js_int(e.value):e.type==="text"?JSON.stringify(e.value):String(e.value);
       if(e.op==="var")return names.get(e.name);
       const args=e.args.map(expression);
       if(e.op==="call"){
         const callee=implementation(e.callee);
-        const call=functions.get(callee)+"("+[...(needsContext(callee)?["ctx"]:[]),
-          ...(admittedTargets.has(callee)?[control.isAdmitted?.(e)?"true":"false"]:[]),...args].join(",")+")";
+        const call=emitter.emit_call(functions.get(callee),[...(needsContext(callee)?["ctx"]:[]),
+          ...(admittedTargets.has(callee)?[control.isAdmitted?.(e)?"true":"false"]:[]),...args].join(","));
         const slot=slots?.get(e);
-        return slot?"("+slot+"??="+call+")":call;
+        return slot?emitter.js_slot(slot,call):call;
       }
       if(isNativeIteration(e)){
         const callee=implementation(e.callee);
         const name=functions.get(callee),prefix=[...(needsContext(callee)?["ctx"]:[]),...(admittedTargets.has(callee)?["false"]:[])];
-        const step=prefix.length?"(...xs)=>"+name+"("+[...prefix,"...xs"].join(",")+")":name;
-        return e.op+"("+[step,...args].join(",")+")";
+        const step=prefix.length?emitter.js_step(name,[...prefix,"...xs"].join(",")):name;
+        return emitter.emit_call(e.op,[step,...args].join(","));
       }
       if((e.op==="eq"||e.op==="ne")&&e.args[0].type==="ints")
-        return "("+(e.op==="ne"?"!":"")+"nativeEqual("+args.join(",")+"))";
-      if(Object.hasOwn(nativePrimitives,e.op))return e.op+"("+args.join(",")+")";
-      if(e.op==="if")return "("+args[0]+"?"+args[1]+":"+args[2]+")";
-      if(e.op==="neg"||e.op==="not")return "("+(e.op==="neg"?"-":"!")+args[0]+")";
-      if(Object.hasOwn(binary,e.op))return "("+args[0]+binary[e.op]+args[1]+")";
+        return emitter["js_"+e.op+"_ints"](...args);
+      if(Object.hasOwn(nativePrimitives,e.op))return emitter.emit_call(e.op,args.join(","));
+      const render=operators[e.op];
+      if(render)return render(...args);
       throw new Error("Unsupported canonical operation "+e.op);
     }
     const args=[...names.values()];

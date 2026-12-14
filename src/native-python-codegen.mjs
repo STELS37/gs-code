@@ -1,7 +1,9 @@
 // Exact scalar Python projection of validated native GS IR. Keep source names
 // out of executable identifiers. Python ints preserve mathematical integers.
 import {validateNativeProgram} from "./native-language.mjs";
-const binary={add:"+",sub:"-",mul:"*",eq:"==",ne:"!=",lt:"<",lte:"<=",gt:">",gte:">=",and:"and",or:"or"};
+import {nativeFunctions as emitter} from "./generated/native-emitter.mjs";
+import {nativeOperatorSyntax} from "./native-syntax.mjs";
+const operators=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(Object.keys(nativeOperatorSyntax).map(op=>[op,emitter["py_"+op]]))));
 const scalar=type=>type==="int"||type==="bool";
 export function emitNativePythonScalarModule(input){
   const program=validateNativeProgram(input),functions=new Map(program.functions.map((f,i)=>[f.name,"f"+i]));
@@ -18,13 +20,12 @@ export function emitNativePythonScalarModule(input){
         if(e.type==="bool")return e.value?"True":"False";
         const value=BigInt(e.value);
         // Hexadecimal avoids Python's decimal conversion digit limit.
-        return (value<0n?"-":"")+"0x"+(value<0n?-value:value).toString(16);
+        return emitter.py_int(value<0n?"-":"",(value<0n?-value:value).toString(16));
       }
       if(e.op==="var"&&names.has(e.name))return names.get(e.name);
-      if(e.op==="call"&&functions.has(e.callee))return functions.get(e.callee)+"("+e.args.map(emit).join(", ")+")";
-      if(e.op==="if")return "("+emit(e.args[1])+" if "+emit(e.args[0])+" else "+emit(e.args[2])+")";
-      if(e.op==="neg"||e.op==="not")return "("+(e.op==="not"?"not ":"-")+emit(e.args[0])+")";
-      if(Object.hasOwn(binary,e.op))return "("+emit(e.args[0])+" "+binary[e.op]+" "+emit(e.args[1])+")";
+      if(e.op==="call"&&functions.has(e.callee))return emitter.emit_call(functions.get(e.callee),e.args.map(emit).join(", "));
+      const render=operators[e.op];
+      if(render)return render(...e.args.map(emit));
       throw new Error("Unsupported Python scalar expression "+e.op);
     };
     lines.push("def "+functions.get(fn.name)+"("+[...names.values()].join(", ")+"):");
