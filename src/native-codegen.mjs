@@ -13,15 +13,26 @@ import {executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {executeEventRecurrence,eventAffineFlip} from "./native-recurrence-event.mjs";
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
+import {applyArithmeticFeedback} from "./native-arithmetic-feedback.mjs";
 import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,nativeEqual} from "./native-values.mjs";
 
 const binary={add:"+",sub:"-",mul:"*",eq:"===",ne:"!==",lt:"<",lte:"<=",gt:">",gte:">=",and:"&&",or:"||"};
-function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,sharing=true,rewrites,arithmeticProfile}={},functionName){
-  const profile=optimize?normalizeArithmeticProfile(arithmeticProfile):undefined;
+function compilationView(original,{optimize=true,conditions=true,sharing=true}={}){
   const control=optimize&&conditions?nativeConditionalProgram(original):{program:original,changes:[]};
   const program=control.program;
   const sharingPlan=optimize&&sharing?nativeImplementationPlan(original):undefined;
   const implementation=sharingPlan?.implementation??(name=>name);
+  return {control,program,sharingPlan,implementation};
+}
+export function nativeArithmeticTuningTarget(input,name){
+  const original=validateNativeProgram(input);
+  if(!original.functions.some(fn=>fn.name===name))throw new Error("Unknown native function "+name);
+  const {program,implementation}=compilationView(original);
+  return {program,functionName:implementation(name)};
+}
+function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,sharing=true,rewrites,arithmeticProfile,arithmeticFeedback}={},functionName){
+  const profile=optimize?normalizeArithmeticProfile(arithmeticProfile):undefined;
+  const {control,program,sharingPlan,implementation}=compilationView(original,{optimize,conditions,sharing});
   const plans=optimize?(interprocedural?nativeProgramArithmeticPlans(program,rewrites,profile):{get:fn=>nativeFunctionArithmeticPlan(fn,rewrites,profile)}):undefined;
   const sequences=optimize&&collections?nativeCollectionPlans(program):undefined;
   const selected=functionName===undefined?program.functions:program.functions.filter(f=>f.name===functionName);
@@ -29,13 +40,18 @@ function lowerModule(original,{optimize=true,interprocedural=true,conditions=tru
   const changes=[...control.changes,...(sharingPlan?.changes??[])]
     .filter(r=>functionName===undefined||r.function===functionName);
   const changedFunctions=new Set(control.changes.map(r=>r.function));
-  const lowered=new Map();
+  const lowered=new Map(),feedbackSelections=[];
   for(const fn of selected){
     // Shared leaves need no separate extraction. For callers retain the
     // source-level accounting of dispatch and iteration elimination.
     const alias=implementation(fn.name)!==fn.name;
     if(alias&&!nativeDependencies(fn).length)continue;
-    const arithmetic=plans?.get(fn),collection=sequences?.get(fn);
+    let arithmetic=plans?.get(fn);
+    const collection=sequences?.get(fn);
+    if(!alias&&optimize&&profile&&arithmeticFeedback){
+      const measured=applyArithmeticFeedback(fn,arithmetic,profile,rewrites,arithmeticFeedback);
+      if(measured){arithmetic=measured.plan;feedbackSelections.push(measured.selection);}
+    }
     for(const plan of [arithmetic,collection])
       for(const change of plan?.changes??[])changes.push(changedFunctions.has(fn.name)?{...change,pathSpace:"residual"}:change);
     if(alias)continue;
@@ -43,7 +59,7 @@ function lowerModule(original,{optimize=true,interprocedural=true,conditions=tru
     if(slots)changes.push(slots.change);
     lowered.set(fn.name,{arithmetic,collection,slots});
   }
-  return {control,program,implementation,lowered,optimization:summarize(original,changes,profile),optimize,interprocedural};
+  return {control,program,implementation,lowered,optimization:{...summarize(original,changes,profile),...(feedbackSelections.length?{arithmeticFeedback:feedbackSelections}:{})},optimize,interprocedural};
 }
 export function compileNativeModule(input,options){
   return emit(validateNativeProgram(input),options);

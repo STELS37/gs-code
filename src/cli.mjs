@@ -30,8 +30,13 @@ try {
   // An explicit local research store can supply a pinned rule set to
   // all executable lowering commands. Compilation never synchronizes peers.
   const compilationResearch=async(values,{allowArithmeticProfile=false}={})=>{
-    const rest=[],options={};let directory,profileFile;
+    const rest=[],options={};let directory,profileFile,tune,freshTiming=false,store;
     for(let i=0;i<values.length;i++){
+      if(values[i]==="--tune"&&allowArithmeticProfile){
+        if(tune!==undefined||!values[i+1]||values[i+1].startsWith("--"))throw new Error("Expected one tuning function");
+        tune=values[++i];continue;
+      }
+      if(values[i]==="--fresh-timing"&&allowArithmeticProfile){freshTiming=true;continue;}
       if(values[i]==="--arithmetic-profile"&&allowArithmeticProfile){
         if(profileFile!==undefined||!values[i+1]||values[i+1].startsWith("--"))throw new Error("Expected one arithmetic cost profile");
         profileFile=values[++i];continue;
@@ -42,11 +47,14 @@ try {
     }
     if(directory!==undefined){
       const {openEvolutionStore}=await import("./evolution.mjs");
-      options.rewrites=openEvolutionStore(directory).optimizationRules();
+      store=openEvolutionStore(directory);
+      options.rewrites=store.optimizationRules();
     }
     const configuredProfile=profileFile??(allowArithmeticProfile?process.env.GS_CODE_ARITHMETIC_PROFILE:undefined);
     if(configuredProfile)options.arithmeticProfile=json(configuredProfile);
-    return {args:rest,options};
+    if(allowArithmeticProfile&&store&&options.arithmeticProfile)options.arithmeticFeedback=store.arithmeticFeedback();
+    if(tune!==undefined&&(!store||!options.arithmeticProfile))throw new Error("Arithmetic tuning requires --evolution-store and an arithmetic profile");
+    return {args:rest,options,store,tune,freshTiming};
   };
   const machineOptions=(values,{allowTarget=false,allowTestExit=false}={})=>{
     const options={};
@@ -392,10 +400,20 @@ try {
     const {emitNativeModule,describeNativeOptimization,compileNativeBundle,describeNativeBundle}=await import("./native-codegen.mjs");
     const research=await compilationResearch(args,{allowArithmeticProfile:true});
     const programs=[input,...research.args].map(file=>compileNative(readFileSync(file,"utf8")));
+    let timing;
+    if(research.tune!==undefined){
+      if(programs.length!==1)throw new Error("Select a single program for arithmetic tuning");
+      timing=await research.store.tuneArithmetic({program:programs[0],functionName:research.tune,
+        arithmeticProfile:research.options.arithmeticProfile,rewrites:research.options.rewrites,fresh:research.freshTiming});
+      research.options.arithmeticFeedback=research.store.arithmeticFeedback();
+    }
     if(command==="native-emit-js"){
       result=programs.length>1?compileNativeBundle(programs,research.options).source:emitNativeModule(programs[0],research.options);
       raw=true;
-    }else result=programs.length>1?describeNativeBundle(programs,research.options):describeNativeOptimization(programs[0],research.options);
+    }else{
+      result=programs.length>1?describeNativeBundle(programs,research.options):describeNativeOptimization(programs[0],research.options);
+      if(timing)result={...result,timing};
+    }
   } else if(command==="native-certificate"&&args.length===1){
     const {createNativeCertificate}=await import("./native-proof.mjs");
     result=createNativeCertificate(readFileSync(input,"utf8"),args[0]);

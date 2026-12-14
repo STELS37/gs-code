@@ -669,6 +669,76 @@ widths. Deterministic ranking tests additionally verify selection of
 different implementations by operand bounds and memory objective.
 All generated results remained exactly equal.
 
+### Empirical arithmetic feedback
+
+A configured arithmetic profile can be refined by measuring the actual
+whole pure integer-ring function body, rather than by changing its
+semantic obligations or trusting primitive cost estimates blindly.
+`gs_native_export` with `format:"optimization"` (or `"js"`), a
+function name and `tune:true` requests the experiment. The ordinary
+export path consults existing receipts but does not run a benchmark.
+For example:
+
+```sh
+node scripts/calibrate-native-arithmetic.mjs 8192 > profile.json
+node src/cli.mjs native-optimization source.gs --evolution-store research --arithmetic-profile profile.json --tune f
+node src/cli.mjs native-emit-js source.gs --evolution-store research --arithmetic-profile profile.json
+```
+
+The compiler resolves the actual residual/shared implementation using
+the same compilation view as ordinary lowering. The existing
+arithmetic planner supplies up to five policies: the calibrated
+incumbent, ordinary static extraction, static learned-rule extraction,
+calibrated extraction without learned rules, and raw ring evaluation.
+The exact emitted positional body and sharing schedule identify each
+candidate, so identical implementations are measured only once.
+Candidates originate in the validated integer-ring IR and current
+compiler; no receipt can provide executable source or an unchecked
+algebraic transformation.
+
+A deterministic workload uses the profile's operand width and the
+conservative integer argument box. The receipt distinguishes a
+complete contract box from an approximation using necessary bounds
+when additional predicates exist. Measurements cover the arithmetic
+body and a shared result checksum, not argument admission, external
+calls or arbitrary program execution. Every generated candidate is
+first compared on each sample against the independent exact graph
+evaluator. Warm alternating batches compare actual elapsed time, plus
+the same explicit modeled aggregate and peak-payload penalties as the
+profile. The paired upper-quartile objective ratio must clear the
+minimum relative improvement threshold before a different plan is
+selected; otherwise the incumbent is retained. This is a noise-aware
+heuristic, not a confidence interval or a guarantee of future timing.
+
+The new local `timing` record kind uses the existing immutable
+evolution journal. It stores compact numeric summaries, candidate
+identities and policy selection, not generated inputs or executable
+code. Its context includes positional source and precondition graph,
+profile, available mathematical law identities, local host and runtime
+fingerprint, and the relevant compiler implementation hashes.
+Consequently renamed functions with the same regenerated plans reuse
+the measurement, while changed contracts, profile or code do not
+silently inherit it. The selected plan and incumbent are regenerated
+and their exact executable identities checked before applying feedback.
+The immutable local lookup snapshot and validated application are
+cached; repeated ordinary compilation does not rerun measurements.
+Fresh measurements replace the active receipt for a context without
+rewriting historical evidence. Shared work coordination serializes
+local timing runs in the same journal/runtime context.
+
+Use `gs_evolution_find` with `kind:"timing"` to inspect these local
+records. The portable catalog and Merkle inventory omit local timing
+receipts: another machine's reported measurements can still be
+contributed through existing observations, but they are not local
+instrumentation. No separate persistent database was introduced.
+
+The tuning workload is bounded and currently targets total integer-ring
+bodies in the JavaScript backend. It does not time complete application
+workflows, learn arbitrary performance laws across unrelated graphs,
+or change the machine instruction verifier. For reproducible held-out
+measurements and a deliberately mispriced calibration recovery case,
+run `node scripts/benchmark-native-arithmetic-feedback.mjs 60 256`.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.

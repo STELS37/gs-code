@@ -9,7 +9,7 @@ const routes=[
     {tool:"gs_native_status",purpose:"Discover the current revision and relevant functions",example:{limit:0}},
     {tool:"gs_native_repair",purpose:"State typed mathematical goals; automatically reuse, generalize, compose and chain available research transformations before new synthesis"},
     {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
-    {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code; optionally select a calibrated arithmeticProfile for operand-width and numerical-memory cost estimation"},
+    {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code; optionally use a calibrated arithmeticProfile and tune:true with a function name to measure exact alternative arithmetic plans and reuse local timing feedback"},
     {tool:"gs_native_run",purpose:"Evaluate exact functions; optional workers requests verified ordered affine-fold synthesis and execution"}
   ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
   {id:"physical",goal:"Synthesize and verify machine code with physical memory and observable device effects",start:["--native-physical","examples/native-physical.gs"],workflow:[

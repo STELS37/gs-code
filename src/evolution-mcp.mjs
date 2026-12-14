@@ -17,7 +17,7 @@ const id=z.string().regex(/^[a-f0-9]{64}$/),text=z.string().min(1),object=z.loos
 const area=z.enum(["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"]);
 export function registerEvolutionTools(register,store){
   register("gs_evolution_find","Search compact summaries of existing research and evidence. Filter by linked proposal/experiment, area, kind or text.",{
-    kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction"]).optional(),
+    kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction","timing"]).optional(),
     area:area.optional(),proposal:id.optional(),experiment:id.optional(),query:z.string().optional(),
     offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()},store.find);
   register("gs_evolution_sync","Reconcile published research records from a selected catalog directory or compatible HTTP(S) peer. Transfer deltas on warm pulls and use a verified bulk scan for a near-empty store. Optionally maintain a shareable mirror of the selected catalog.",syncFields,store.sync,true);
@@ -105,7 +105,7 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
   }
   return Object.freeze(Object.fromEntries(Object.entries(store).map(([key,run])=>[
     key,key==="optimizationRules"?async()=>{await seedLocal();return run();}:
-      ["recordFriction","research","seedCatalog","sync","repairCandidates"].includes(key)?run:
+      ["recordFriction","research","seedCatalog","sync","repairCandidates","arithmeticFeedback","tuneArithmetic"].includes(key)?run:
       async(...args)=>{
         const synchronization=await prepare(key==="agenda"),result=await run(...args);
         return key==="agenda"&&(peers.length||configurationError)?{...result,synchronization}:result;

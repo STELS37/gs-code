@@ -1185,10 +1185,11 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       return status();
     }),
     export:request=>{
-      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true,arithmeticProfile}=copy(request);
+      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true,arithmeticProfile,tune=false,freshTiming=false,timingSamples,timingRepeats}=copy(request);
       return serialize(async()=>{
         ensure(expectedRevision);
         const program=id===undefined?head:checkPending(id).program;
+        if(tune&&format!=="js"&&format!=="optimization")throw new Error("Arithmetic tuning requires a JavaScript or optimization export");
         if(format==="ir"||format==="graph")return {revision,
           program:format==="graph"||program.schema===nativeGraphSchema?exportNativeProgramGraph(program):copy(program),
           ...(id!==undefined?{id}:{})};
@@ -1221,11 +1222,23 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const researchInfo=rewrites?{research:{identity:rewrites.identity,rules:rewrites.count}}:
           researchUnavailable?{research:{unavailable:true}}:{};
         const selectedProfile=arithmeticProfile===null?undefined:arithmeticProfile??defaultProfile;
-        if(format==="js")return {...base,...researchInfo,source:emitNativeModule(program,{rewrites,arithmeticProfile:selectedProfile})};
+        let timing,arithmeticFeedback;
+        if(tune){
+          if(typeof functionName!=="string")throw new Error("Arithmetic tuning requires a function name");
+          if(reuseResearch===false||!research?.tuneArithmetic)throw new Error("Arithmetic tuning requires a local research store");
+          timing=await research.tuneArithmetic({program,functionName,arithmeticProfile:selectedProfile,rewrites,
+            fresh:freshTiming,samples:timingSamples,repeats:timingRepeats});
+        }
+        if(selectedProfile&&reuseResearch!==false&&research?.arithmeticFeedback){
+          try{arithmeticFeedback=await research.arithmeticFeedback();}catch{researchUnavailable=true;}
+        }
+        const options={rewrites,arithmeticProfile:selectedProfile,arithmeticFeedback};
+        const timingInfo=timing?{timing}:{};
+        if(format==="js")return {...base,...researchInfo,...timingInfo,source:emitNativeModule(program,options)};
         if(format==="optimization"){
-          const {changes,...summary}=describeNativeOptimization(program,{functionName,rewrites,arithmeticProfile:selectedProfile});
+          const {changes,...summary}=describeNativeOptimization(program,{functionName,...options});
           const selected=page(changes,offset,limit);
-          return {...base,...researchInfo,optimization:{...summary,changes:selected.items,total:selected.total,offset:selected.offset,remaining:selected.remaining}};
+          return {...base,...researchInfo,...timingInfo,optimization:{...summary,changes:selected.items,total:selected.total,offset:selected.offset,remaining:selected.remaining}};
         }
         throw new Error("Unknown native export format");
       });

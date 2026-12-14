@@ -52,7 +52,11 @@ export function linkNativePrograms(inputs){
       }
       return row;
     });
-    return {...optimization,schema:"gs-code/native-bundle-optimization-v1",semanticHash,programHashes,
+    const feedback=optimization.arithmeticFeedback?.map(row=>{
+      const origin=origins.get(row.function);
+      return {...row,function:origin.name,programIndex:origin.programIndex};
+    });
+    return {...optimization,...(feedback?{arithmeticFeedback:feedback}:{}),schema:"gs-code/native-bundle-optimization-v1",semanticHash,programHashes,
       crossProgramShares:changes.filter(c=>c.method==="computation-sharing"&&c.programIndex!==c.implementationProgramIndex).length,
       changes};
   }

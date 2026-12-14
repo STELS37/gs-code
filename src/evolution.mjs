@@ -7,10 +7,12 @@ import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {compileNative,validateNativeProgram} from "./native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph,isNativeProgramGraph} from "./native-program-codec.mjs";
 import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
-import {compileNativeModule} from "./native-codegen.mjs";
+import {compileNativeModule,nativeArithmeticTuningTarget} from "./native-codegen.mjs";
 import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
 import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
+import {arithmeticTimingBody,arithmeticTimingContext,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
+import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {buildCommunityAgenda,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
 import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
 import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
@@ -43,7 +45,8 @@ const evidence=z.strictObject({experiment:id,evaluator:id,report:z.strictObject(
   goals:z.strictObject({status:text,goals:z.array(json)}).optional(),
   contracts:z.strictObject({status:text,functions:z.array(json)}),
   certificates:z.array(json),metrics:z.array(metric),scope:text})});
-const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody};
+const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:arithmeticTimingBody};
+export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing";
 const kinds=Object.keys(schemas);
 const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
 const bundleShape=z.strictObject({schema:z.literal(bundleSchema),records:z.array(envelope)});
@@ -64,7 +67,7 @@ function validate(raw){
   if(!equal(record,normalized))fail("invalid record identity or noncanonical body "+record.id);
   return normalized;
 }
-const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3,friction:3};
+const recordOrder={proposal:0,program:0,experiment:1,link:2,evidence:2,observation:3,friction:3,timing:3};
 const ordered=records=>[...records].sort((a,b)=>recordOrder[a.kind]-recordOrder[b.kind]||a.id.localeCompare(b.id));
 function summary({id,kind,body}){
   if(kind==="program")return {id,kind,semanticHash:body.program.semanticHash};
@@ -210,8 +213,8 @@ export function openEvolutionStore(directory){
   const coordinator=createNativeWorkCoordinator(directory);
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
-  const experiments=[],byExperiment=new Map(),frictionCases=new Map();
-  let portableInventory,rewriteVersion=0;
+  const experiments=[],byExperiment=new Map(),frictionCases=new Map(),timings=new Map();
+  let portableInventory,rewriteVersion=0,timingSnapshot;
   const coveredPeerRoots=new Map();
   function indexBatch(entry){
     const records=bundleShape.parse(entry.payload).records;
@@ -221,7 +224,8 @@ export function openEvolutionStore(directory){
       const s=summary(r);
       index.set(r.id,{sequence:entry.revision,position,summary:s});
       byKind.get(r.kind).add(r.id);
-      if(r.kind!=="friction")portableInventory?.add(r.id);
+      if(portableEvolutionKind(r.kind))portableInventory?.add(r.id);
+      if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;}
       if(r.kind==="experiment"){
         experiments.push(r.id);
         if(!s.goals?.length)rewriteVersion++;
@@ -332,6 +336,46 @@ export function openEvolutionStore(directory){
   const rewriteLookup=createEvolutionRewriteLookup({experiments,summary:key=>index.get(key)?.summary,read,
     readProgram:assertProgram,evidenceFor,evaluatorIdentity});
   function optimizationRules(){refresh();return rewriteLookup.snapshot(rewriteVersion);}
+  // The immutable latest receipt per context is derived from local
+  // measurements. No portable record can assert that it ran here.
+  function arithmeticFeedback(){
+    refresh();
+    if(!timings.size)return;
+    if(!timingSnapshot){
+      const snapshot=new Map(timings),cache=new Map();
+      timingSnapshot=key=>{
+        const id=snapshot.get(key);if(!id)return;
+        if(cache.has(id)){
+          const record=cache.get(id);cache.delete(id);cache.set(id,record);return record;
+        }
+        const record=read(id);
+        const freeze=v=>{if(v&&typeof v==="object"){for(const c of Object.values(v))freeze(c);Object.freeze(v);}return v;};
+        freeze(record);
+        if(cache.size>=256)cache.delete(cache.keys().next().value);
+        cache.set(id,record);return record;
+      };
+    }
+    return timingSnapshot;
+  }
+  async function tuneArithmetic({program,functionName,arithmeticProfile,rewrites,fresh=false,samples,repeats}){
+    const {program:p,functionName:target}=nativeArithmeticTuningTarget(typedProgram(program),functionName);
+    const fn=p.functions.find(f=>f.name===target);
+    const profile=normalizeArithmeticProfile(arithmeticProfile),context=arithmeticTimingContext(fn,profile,rewrites);
+    if(!context)return {status:"not-applicable",reason:"Requires a configured arithmetic profile and total integer-ring body"};
+    return coordinator.exclusive("batch",["arithmetic-timing-runtime",context.environment],()=>{
+      refresh();
+      const known=timings.get(context.key);
+      const previous=known&&!fresh?read(known):undefined;
+      if(previous&&previous.body.samples>=(samples??0)&&previous.body.repeats>=(repeats??0)&&
+          reusableArithmeticTiming(fn,profile,rewrites,previous))return {
+        status:"measured",reused:true,record:previous,revision:head.revision,function:functionName,implementation:target};
+      const result=benchmarkArithmetic(p,target,profile,rewrites,{samples,repeats});
+      if(!result.body)return {...result,function:functionName,implementation:target};
+      const record=make("timing",result.body);
+      const saved=append([record]);
+      return {status:"measured",...saved,record,reused:false,function:functionName,implementation:target};
+    });
+  }
   const inFlight=new Map();
   async function verify(experimentId,{fresh=false}={}){
     const ex=required(experimentId,"experiment"),key=ex.id+":"+evaluatorIdentity();
@@ -400,7 +444,7 @@ export function openEvolutionStore(directory){
     return coordinator.exclusive("batch",["evolution-peer-sync",peer,mirror??null],async()=>{
       refresh();
       portableInventory??=createEvolutionInventory((function*(){for(const [key,v] of index)
-        if(v.summary.kind!=="friction")yield key;})());
+        if(portableEvolutionKind(v.summary.kind))yield key;})());
       const result=await pullEvolution({peer,mirror,knowledge:portableInventory,read:key=>required(key),
         importBundle,coveredRoots:coveredPeerRoots});
       refresh();
@@ -435,7 +479,7 @@ export function openEvolutionStore(directory){
     const records=ordered(bundleShape.parse(input).records.map(validate));
     // Local observations are derived from this runtime, not accepted as
     // self-reported instrumentation from a portable research bundle.
-    if(records.some(r=>r.kind==="friction"))fail("local research signals are not portable evidence records");
+    if(records.some(r=>!portableEvolutionKind(r.kind)))fail("local research signals are not portable evidence records");
     refresh();
     const incoming=new Map(),checks=new Map(),reproductions=[],batches=new Map();
     const get=key=>incoming.get(key)??read(key,batches);
@@ -507,7 +551,7 @@ export function openEvolutionStore(directory){
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,
+    contribute,trial,observe,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,tuneArithmetic,
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
       const record=make("friction",{...event,proposal:proposal.id,evaluator:evaluatorIdentity()});
@@ -534,13 +578,14 @@ export function readEvolutionCatalog(directory){
     if(!e.isFile()||!/^[a-f0-9]{64}\.json$/.test(e.name))fail("invalid catalog record path "+e.name);
     const record=validate(JSON.parse(readFileSync(path.join(directory,e.name),"utf8")));
     if(e.name!==record.id+".json")fail("catalog filename does not match record identity");
+    if(!portableEvolutionKind(record.kind))fail("local research signals are not portable evidence records");
     return record;
   });
   return {schema:bundleSchema,records:ordered(records)};
 }
 export function writeEvolutionCatalog(directory,bundle){
   const records=ordered(bundleShape.parse(bundle).records.map(validate));
-  if(records.some(r=>r.kind==="friction"))fail("local research signals are not portable evidence records");
+  if(records.some(r=>!portableEvolutionKind(r.kind)))fail("local research signals are not portable evidence records");
   directory=path.resolve(directory);
   ensureDirectory(directory);
   let inserted=0;

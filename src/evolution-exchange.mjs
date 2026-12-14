@@ -6,7 +6,7 @@ import path from "node:path";
 import * as z from "zod/v4";
 import {canonical} from "./snapshot.mjs";
 import {createEvolutionInventory,verifyInventoryNode,verifyInventorySummary,inventoryIdentity,inventorySchema} from "./evolution-inventory.mjs";
-import {bundleSchema,validateEvolutionRecord,evolutionReferences,writeEvolutionCatalog} from "./evolution.mjs";
+import {bundleSchema,validateEvolutionRecord,evolutionReferences,writeEvolutionCatalog,portableEvolutionKind} from "./evolution.mjs";
 
 export const evolutionPeerSchema="gs-code/evolution-peer-v1";
 const version=evolutionPeerSchema,batchSize=64,pinnedRoots=8;
@@ -64,7 +64,7 @@ export function createCatalogPeer(directory){
         try{raw=readFileSync(path.join(directory,id+".json"),"utf8");}
         catch(e){if(e.code==="ENOENT")throw new EvolutionSnapshotChanged();throw e;}
         const r=validateEvolutionRecord(JSON.parse(raw));
-        if(r.id!==id||r.kind==="friction")error("invalid portable catalog record");
+        if(r.id!==id||!portableEvolutionKind(r.kind))error("invalid portable catalog record");
         return r;
       })};
   }
@@ -150,7 +150,7 @@ function validateBatch(value,ids){
   const expected=new Set(ids),result=[];
   for(const item of value.records){
     const record=validateEvolutionRecord(item);
-    if(record.kind==="friction"||!expected.delete(record.id))error("unexpected peer record");
+    if(!portableEvolutionKind(record.kind)||!expected.delete(record.id))error("unexpected peer record");
     result.push(record);
   }
   if(expected.size)error("missing peer record");
@@ -194,7 +194,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
         error("invalid peer scan page");
       for(const raw of reply.records){
         const record=validateEvolutionRecord(raw);
-        if(record.kind==="friction"||after!==undefined&&record.id<=after)
+        if(!portableEvolutionKind(record.kind)||after!==undefined&&record.id<=after)
           error("invalid or unordered peer scan record");
         after=record.id;scanInventory.add(record.id);received.set(record.id,record);
       }
@@ -255,7 +255,7 @@ export async function pullEvolution({peer,knowledge,importBundle,read,mirror,cov
         if(knowledge.has(key)){
           if(!mirrorIndex)continue;
           const record=read(key);
-          if(record?.id!==key||record.kind==="friction")error("invalid local portable record");
+          if(record?.id!==key||!portableEvolutionKind(record.kind))error("invalid local portable record");
           all.set(key,record);stats.reusedLocal++;
           for(const [dep] of evolutionReferences(record))if(!mirrorIndex.has(dep))todo.add(dep);
         }else{
