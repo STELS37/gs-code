@@ -47,8 +47,9 @@ default. The resident agent explicitly uses the shared immutable view.
 including an unchanged snapshot reuse.
 
 The resident representation reduces retention and serialization overhead.
-A changed component still rebuilds its compiler-derived graph, and computing
-the legacy snapshot fingerprint still reads the entire canonical byte sequence.
+Changed TypeScript components reuse eligible per-file semantic fragments;
+computing the legacy snapshot fingerprint still reads the entire canonical
+byte sequence.
 
 ### Durable semantic snapshots and demand-routed access
 
@@ -96,13 +97,50 @@ bytes. A separate process can reproduce cold snapshot access with
 `node scripts/benchmark-snapshot-store.mjs <manifest> [exact-symbol]`.
 The benchmark uses a temporary database and removes it after measurement.
 
-Further work includes incremental semantic fact production, persistent
-routing directory sharing, retained-root reclamation, and blockwise
-whole-graph comparison without materializing both versions.
+Further work includes persistent semantic fragment reuse, finer-grained
+semantic invalidation, persistent routing directory sharing, retained-root
+reclamation, and blockwise whole-graph comparison without materializing
+both versions.
 
 ### Compiler syntax reuse and source coordinates
 
-The resident TypeScript provider retains compiler-owned source trees from the preceding successful analysis in memory. It reuses a tree only when its complete text, parsing settings and resolution-related observed inputs match. Changed files are parsed again. A fresh compiler program, module resolution, type checker, diagnostics and GS Code graph are produced on every component cache miss, so changes in an imported type also update unchanged consumers. Configuration or resolution changes discard the syntax cache. An unsuccessful capture discards private compiler state while retaining prior graph evidence. The `providerDetails` analysis metrics distinguish parsed and reused syntax trees and project files. They measure parsing work rather than completed semantic analysis. The incremental benchmark checks full cold-snapshot parity. Function-level semantic fact reuse is a subsequent development step.
+The resident TypeScript provider retains compiler-owned source trees from the preceding successful analysis in memory. It reuses a tree only when its complete text, parsing settings and resolution-related observed inputs match. Changed files are parsed again. A fresh compiler program, module resolution, type checker and diagnostics are produced on every component cache miss. Configuration or resolution input changes discard the syntax cache. An unsuccessful capture discards private compiler state while retaining prior graph evidence.
+
+### Dependency-closed incremental semantic extraction
+
+The TypeScript adapter partitions declaration, reference, effect, boundary
+and value-flow observations into file-owned semantic fragments. A fragment
+also retains its lexical declaration and parameter/storage/return port
+layout, allowing reanalyzed callers to resolve unchanged callee ports
+without walking the callee body. The dependency domain comes from the
+current compiler's module and type-reference resolutions, path references
+and imported module symbol declarations, including merged ambient modules.
+Resolution signatures record specifier, resolution mode and target rather
+than merely the set of referenced files.
+
+On refresh, changed source trees, changed resolution signatures and changed
+global-scope membership seed invalidation. The reverse transitive closure
+uses both prior and current dependency edges, so cycles and re-export
+chains are invalidated as a unit when necessary. External compiler files,
+global/script files, JavaScript binding contexts and module augmentations
+are shared semantic inputs; a change reaching their dependency domain
+causes full semantic extraction. Changed input membership or an incomplete
+compiler dependency domain also causes full extraction. An unchanged file
+outside the affected cone can reuse its previous fragment and port layout.
+These are dependency-model guarantees, not a proof of arbitrary TypeScript
+checker behavior.
+
+All fragments are merged in the original canonical record order by a
+stable ordered-run merge. Flow-edge evidence is merged without modifying
+earlier snapshots. The output remains graph-v1 with its existing
+fingerprint. Full compiler diagnostics and HTTP interface extraction still
+run on each component cache miss. Metrics in `providerDetails` distinguish
+reused syntax trees from reused semantic files, declarations and flow
+ports, and report full-domain invalidation reasons. The existing
+`scripts/benchmark-incremental.mjs` compares a root edit with a leaf edit
+and checks every incremental result against a fresh full analysis.
+The resident mode supports this reuse; the durable snapshot reader remains
+independent of compiler state.
 
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 

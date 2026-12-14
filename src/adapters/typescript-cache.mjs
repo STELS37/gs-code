@@ -1,5 +1,6 @@
 // Reuse the compiler's syntax trees within a capture session. The Program,
-// module resolution, type checker, diagnostics and GS Code facts are rebuilt.
+// module resolution, type checker and diagnostics remain fresh. Semantic
+// fragments are separately reused over an unchanged dependency domain.
 // Compiler trees are not shared across sessions or persisted to disk.
 import ts from "typescript";
 import path from "node:path";
@@ -37,7 +38,7 @@ export function installSyntaxCache(host,parsed,incremental) {
     next.set(key,{file,signature,hit});
     return file;
   };
-  return (program,projectSources)=>{
+  const save=(program,projectSources,semantic)=>{
     const sourceFiles=new Set(program.getSourceFiles());
     const project=new Set(projectSources);
     // Exclude compiler redirects and discarded source trees.
@@ -45,6 +46,96 @@ export function installSyntaxCache(host,parsed,incremental) {
       if(!sourceFiles.has(entry.file)){next.delete(key);continue;}
       if(project.has(entry.file))counts[entry.hit?"reusedProjectFiles":"parsedProjectFiles"]++;
     }
-    if(!failedRead)incremental.save({settings,files:next,paths:new Set(next.keys())},counts);
+    if(!failedRead)incremental.save({settings,files:next,paths:new Set(next.keys()),semantic},counts);
   };
+  save.previous=reusable?previous?.semantic:undefined;
+  save.counts=counts;
+  return save;
+}
+
+// Derive the dependency domain from the compiler's actual module/type
+// resolutions, not source-text import guesses or a previous GS edge set.
+// External declarations and files that contribute to global scope are
+// shared inputs to every module. Their transitive dependencies are shared
+// too. A module augmentation can affect otherwise unrelated importers.
+export function planSemanticReuse(program,sources,previous){
+  const all=program.getSourceFiles(),project=new Set(sources);
+  const key=sf=>path.resolve(sf.fileName);
+  const files=new Map(all.map(sf=>[key(sf),sf]));
+  const order=[...files.keys()];
+  const dependencies=new Map(),resolutions=new Map(),global=new Set();
+  let complete=files.size===all.length&&
+    typeof program.forEachResolvedModule==="function"&&
+    typeof program.forEachResolvedTypeReferenceDirective==="function";
+  const add=(set,name)=>{
+    if(typeof name!=="string")return;
+    const target=program.getSourceFile(name)??files.get(path.resolve(name));
+    if(target&&files.get(key(target))===target){
+      set.add(key(target));return key(target);
+    }
+    // Missing or compiler-redirected resolutions are not sufficient
+    // evidence for a reusable semantic dependency domain.
+    complete=false;
+  };
+  const checker=program.getTypeChecker();
+  if(complete)for(const sf of all){
+    const id=key(sf),deps=new Set(),resolved=[];
+    // JavaScript/CommonJS expando and script bindings may be assembled
+    // across files. Their semantic context is shared conservatively.
+    if(!project.has(sf)||!ts.isExternalModule(sf)||sf.moduleAugmentations?.length||
+       /\.[cm]?jsx?$/i.test(sf.fileName))global.add(id);
+    if(!Array.isArray(sf.moduleAugmentations)||!Array.isArray(sf.imports))complete=false;
+    const resolution=(kind,name,mode,target)=>{
+      resolved.push(JSON.stringify([kind,name,mode??null,add(deps,target)??null]));
+    };
+    program.forEachResolvedModule((r,name,mode)=>resolution("module",name,mode,r.resolvedModule?.resolvedFileName),sf);
+    program.forEachResolvedTypeReferenceDirective((r,name,mode)=>
+      resolution("type",name,mode,r.resolvedTypeReferenceDirective?.resolvedFileName),sf);
+    for(const ref of sf.referencedFiles??[])
+      resolution("path",ref.fileName,null,path.resolve(path.dirname(sf.fileName),ref.fileName));
+    // Like the compiler's builder dependency graph, include declaration
+    // files of imported module symbols (including merged ambient modules).
+    for(const literal of sf.imports??[]){
+      const declarations=checker.getSymbolAtLocation(literal)?.declarations??[];
+      const targets=[];
+      for(const d of declarations){
+        const owner=d.getSourceFile(),name=key(owner);
+        if(files.get(name)!==owner){complete=false;continue;}
+        deps.add(name);targets.push(name);
+      }
+      resolved.push(JSON.stringify(["symbol",literal.text,[...new Set(targets)].sort()]));
+    }
+    dependencies.set(id,[...deps].sort());
+    resolutions.set(id,hashObject(resolved.sort()));
+  }
+  const state={files,order,dependencies,resolutions,global,complete};
+  const reuse=new Map(),reasons=[];
+  if(!previous?.complete||!complete)reasons.push(complete?"no-prior-domain":"incomplete-compiler-domain");
+  else if(order.length!==previous.order.length||order.some((f,i)=>f!==previous.order[i]))
+    reasons.push("compiler-input-membership-or-order-changed");
+  else {
+    const dirty=new Set(),reverse=new Map();
+    for(const id of order){
+      const a=dependencies.get(id),b=previous.dependencies.get(id)??[];
+      if(files.get(id)!==previous.files.get(id)||a.length!==b.length||a.some((f,i)=>f!==b[i])||
+         resolutions.get(id)!==previous.resolutions?.get(id)||
+         global.has(id)!==previous.global.has(id))dirty.add(id);
+      for(const dep of new Set([...a,...b])){
+        if(!reverse.has(dep))reverse.set(dep,[]);
+        reverse.get(dep).push(id);
+      }
+    }
+    const pending=[...dirty];
+    for(let i=0;i<pending.length;i++)for(const owner of reverse.get(pending[i])??[])
+      if(!dirty.has(owner)){dirty.add(owner);pending.push(owner);}
+    if([...dirty].some(id=>global.has(id)||previous.global.has(id)))
+      reasons.push("shared-compiler-domain-changed");
+    else for(const sf of sources){
+      const id=key(sf),fragment=previous.fragments?.get(id);
+      if(!dirty.has(id)&&fragment?.source===sf)reuse.set(sf,fragment);
+    }
+  }
+  return {state,reuse,stats:{semanticMode:reuse.size?"dependency-fragments":"full",
+    reusedSemanticFiles:reuse.size,analyzedSemanticFiles:sources.length-reuse.size,
+    semanticReasons:reasons}};
 }

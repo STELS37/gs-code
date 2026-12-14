@@ -3,7 +3,8 @@ import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
 import {buildTypeScriptFlow} from "./typescript-flow.mjs";
 import {buildTypeScriptHttp} from "./typescript-http.mjs";
-import {installSyntaxCache} from "./typescript-cache.mjs";
+import {installSyntaxCache,planSemanticReuse} from "./typescript-cache.mjs";
+import {mergeOrderedRecordRuns} from "../ordered-records.mjs";
 
 const edgeKey = e => JSON.stringify([e.from,e.kind,e.to]);
 
@@ -36,8 +37,16 @@ function analyze(configPath,options={},context={}) {
     return !sf.isDeclarationFile && !p.startsWith("../") && !path.isAbsolute(p) && !p.split("/").includes("node_modules");
   });
   const sourceSet = new Set(sources);
-  const nodes = new Map(), edges = new Map(), boundaries = new Map(), declIds = new Map();
-  const effects = new Map(), ordinals = new Map();
+  const semantic=context.incremental?planSemanticReuse(program,sources,saveSyntaxCache.previous):
+    {reuse:new Map()};
+  const fragments=new Map(),declIds=new Map(),ordinals=new Map();
+  let nodes,edges,boundaries,effects;
+  function activate(fragment){
+    ({nodes,edges,boundaries,effects}=fragment);
+  }
+  function newFragment(source){
+    return {source,nodes:new Map(),edges:new Map(),effects:new Map(),boundaries:new Map(),declarations:[]};
+  }
   const loc = n => {
     const sf = n.getSourceFile();
     const start = n.getStart(sf);
@@ -83,6 +92,14 @@ function analyze(configPath,options={},context={}) {
     return "<anonymous>";
   }
   for (const sf of sources) {
+    const prior=semantic.reuse.get(sf);
+    if(prior){
+      fragments.set(sf,prior);
+      for(const [node,id] of prior.declarations)declIds.set(node,id);
+      continue;
+    }
+    const fragment=newFragment(sf);
+    fragments.set(sf,fragment);activate(fragment);
     const id=fileId(sf);
     const finish=sf.getLineAndCharacterOfPosition(sf.text.length);
     nodes.set(id,{id,kind:"SourceFile",category:"file",name:rel(sf.fileName),file:rel(sf.fileName),
@@ -99,6 +116,7 @@ function analyze(configPath,options={},context={}) {
         ordinals.set(key,ordinal+1);
         const id="decl:"+digest(JSON.stringify([owner,kind,name,ordinal]));
         declIds.set(n,id);
+        fragment.declarations.push([n,id]);
         let type;
         if (n.name || ts.isFunctionExpression(n) || ts.isArrowFunction(n)) {
           type=checker.typeToString(checker.getTypeAtLocation(n.name ?? n),n,ts.TypeFormatFlags.NoTruncation);
@@ -143,6 +161,8 @@ function analyze(configPath,options={},context={}) {
     else boundary(owner,n,unknown,detail);
   }
   for (const sf of sources) {
+    if(semantic.reuse.has(sf))continue;
+    activate(fragments.get(sf));
     function visit(n,owner) {
       owner=declIds.get(n) ?? owner;
       if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier) {
@@ -229,15 +249,30 @@ function analyze(configPath,options={},context={}) {
   })).sort((a,b)=>cmp(a.file,b.file));
   const configHash=hashObject({options:normalizeOption(parsed.options),
     references:normalizeOption(parsed.projectReferences??[])});
-  const flow=buildTypeScriptFlow({sources,declIds,fileId,loc,checker});
+  const flow=buildTypeScriptFlow({sources,declIds,fileId,loc,checker,fragments,reuse:semantic.reuse});
   const interfaces=buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,flow});
+  // Finalize each edited fragment once, then merge its ordered records
+  // with the unchanged runs. No graph-wide duplicate map is constructed.
+  const fields={nodes:n=>n.id,edges:edgeKey,effects:e=>JSON.stringify(e),boundaries:b=>JSON.stringify(b)};
+  for(const [sf,fragment] of fragments)if(!semantic.reuse.has(sf))
+    for(const field of Object.keys(fields)){
+      const records=fragment[field];
+      fragment[field]=[...records.keys()].sort(cmp).map(k=>records.get(k));
+    }
+  function assemble(field){
+    return mergeOrderedRecordRuns([...fragments.values()].map(f=>f[field]),fields[field]);
+  }
   const result={schema:"gs-code/graph-v1",compiler:ts.version,configHash,inputs,
-    nodes:[...nodes.values()].sort((a,b)=>cmp(a.id,b.id)),
-    edges:[...edges.keys()].sort(cmp).map(k=>edges.get(k)),
-    effects:[...effects.keys()].sort(cmp).map(k=>effects.get(k)),
-    boundaries:[...boundaries.keys()].sort(cmp).map(k=>boundaries.get(k)),
+    nodes:assemble("nodes"),edges:assemble("edges"),effects:assemble("effects"),boundaries:assemble("boundaries"),
     diagnostics,flow,interfaces,...(context.captureSources?{sourceTexts:Object.fromEntries(sources.map(sf=>[rel(sf.fileName),sf.text]))}:{})};
-  saveSyntaxCache(program,sources);
+  if(semantic.state){
+    semantic.state.fragments=new Map([...fragments].map(([sf,f])=>[path.resolve(sf.fileName),f]));
+    Object.assign(saveSyntaxCache.counts,semantic.stats,{
+      reusedSemanticNodes:[...semantic.reuse.values()].reduce((n,f)=>n+f.nodes.length,0),
+      reusedSemanticFlowPorts:[...semantic.reuse.values()].reduce((n,f)=>n+f.flow.ports.length,0)
+    });
+  }
+  saveSyntaxCache(program,sources,semantic.state);
   return result;
 }
 

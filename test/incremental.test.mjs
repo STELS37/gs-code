@@ -8,6 +8,7 @@ import {engine} from "../src/graph.mjs";
 import {createEngine} from "../src/engine.mjs";
 import {recordObservations,observationsMatch} from "../src/observations.mjs";
 import {digest} from "../src/snapshot.mjs";
+import {mergeOrderedRecordRuns} from "../src/ordered-records.mjs";
 
 function temp(t) {
   const root=mkdtempSync(path.join(tmpdir(),"gs-code-incremental-"));
@@ -73,6 +74,7 @@ test("TypeScript invalidates negative import lookups, external declarations, and
   writeFileSync(declarations,"export declare const value: string;\n");
   const changed=parity(manifest,session,1,0);
   assert.equal(changed.graph.nodes.find(n=>n.name==="result").type,"string");
+  assert.equal(changed.analysis.providerDetails[0].reusedSemanticFiles,0);
   json(path.join(root,"base.json"),{compilerOptions:{strict:false,noEmit:true,module:"commonjs",types:[]}});
   parity(manifest,session,1,0);
   parity(manifest,session,0,1);
@@ -221,4 +223,105 @@ test("immutable capture sessions share frozen graph records and retain mutable p
   const priorNodes=new Set(first.graph.nodes);
   assert.ok(next.graph.nodes.some(n=>priorNodes.has(n)));
   assert.equal(first.sources.size,2);
+});
+
+test("semantic fragments follow re-exports, import types and transitive compiler dependencies",t=>{
+  const root=temp(t),manifest=path.join(root,"gs-code.json");
+  const put=(name,text)=>writeFileSync(path.join(root,name),text);
+  const files=["value.ts","barrel.ts","consumer.ts","type-consumer.ts","independent.ts","independent-user.ts"];
+  json(manifest,{schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"});
+  json(path.join(root,"tsconfig.json"),{compilerOptions:{strict:true,target:"ES2022",module:"ESNext",moduleResolution:"Bundler",types:[]},files});
+  put("value.ts",'export const seed=1n; export function f(){return seed;}');
+  put("barrel.ts",'export {f} from "./value.js";');
+  put("consumer.ts",'import {f} from "./barrel.js"; export const result=f();');
+  put("type-consumer.ts",'export function typed(x:ReturnType<typeof import("./value.js").f>){return x;}');
+  put("independent.ts",'export function stable(x:bigint){return x+2n;}');
+  put("independent-user.ts",'import {stable} from "./independent.js"; export function use(x:bigint){return stable(x);}');
+  const session=engine.createCaptureSession({immutableSnapshots:true});
+  const before=parity(manifest,session,1,0);
+  put("value.ts",'export const seed="ready" as const; export function f(){return seed;}');
+  const after=parity(manifest,session,1,0),details=after.analysis.providerDetails[0];
+  assert.equal(details.semanticMode,"dependency-fragments");
+  assert.equal(details.analyzedSemanticFiles,4);
+  assert.equal(details.reusedSemanticFiles,2);
+  assert.ok(details.reusedSemanticFlowPorts>0);
+  assert.match(after.graph.nodes.find(n=>n.name==="result").type,/ready/);
+  assert.match(after.graph.nodes.find(n=>n.name==="typed").type,/ready/);
+  assert.notEqual(after.graph.snapshotHash,before.graph.snapshotHash);
+  const oldStable=before.graph.nodes.find(n=>n.name==="stable");
+  assert.deepEqual(after.graph.nodes.find(n=>n.name==="stable"),oldStable);
+  const oldFlow=before.graph.flow.ports.filter(p=>p.file==="independent-user.ts");
+  assert.deepEqual(after.graph.flow.ports.filter(p=>p.file==="independent-user.ts"),oldFlow);
+  // Changes in the reverse direction invalidate only the independent cone.
+  put("independent-user.ts",'import {stable} from "./independent.js"; export function use(x:bigint){return stable(x)+9n;}');
+  const third=parity(manifest,session,1,0);
+  assert.equal(third.analysis.providerDetails[0].analyzedSemanticFiles,1);
+  assert.equal(third.analysis.providerDetails[0].reusedSemanticFiles,5);
+});
+
+test("semantic invalidation closes cycles and retains independent modules",t=>{
+  const root=temp(t),manifest=path.join(root,"gs-code.json");
+  const put=(name,text)=>writeFileSync(path.join(root,name),text);
+  json(manifest,{schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"});
+  json(path.join(root,"tsconfig.json"),{compilerOptions:{strict:true,target:"ES2022",module:"ESNext",moduleResolution:"Bundler",types:[]},files:["a.ts","b.ts","consumer.ts","independent.ts"]});
+  const source='import {b} from "./b"; export function a(x:bigint):bigint{return x===0n?0n:b(x-1n);}';
+  put("a.ts",source);
+  put("b.ts",'import {a} from "./a"; export function b(x:bigint):bigint{return x===0n?0n:a(x-1n);}');
+  put("consumer.ts",'import {a} from "./a"; export function run(x:bigint){return a(x);}');
+  put("independent.ts",'export const unaffected=7n;');
+  const session=engine.createCaptureSession();
+  parity(manifest,session,1,0);
+  put("a.ts",source.replace("?0n:", "?1n:"));
+  const after=parity(manifest,session,1,0);
+  assert.equal(after.analysis.providerDetails[0].analyzedSemanticFiles,3);
+  assert.equal(after.analysis.providerDetails[0].reusedSemanticFiles,1);
+});
+
+test("global augmentation and its imported type changes invalidate every semantic fragment",t=>{
+  const root=temp(t),manifest=path.join(root,"gs-code.json");
+  const put=(name,text)=>writeFileSync(path.join(root,name),text);
+  json(manifest,{schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"});
+  json(path.join(root,"tsconfig.json"),{compilerOptions:{strict:true,target:"ES2022",module:"ESNext",moduleResolution:"Bundler",types:[]},files:["seed.ts","augment.ts","consumer.ts","independent.ts"]});
+  put("seed.ts",'export type Mode="on";');
+  put("augment.ts",'import type {Mode} from "./seed"; declare global {interface SharedConfig {mode:Mode;}} export {};');
+  put("consumer.ts",'export function getMode(x:SharedConfig){return x.mode;}');
+  put("independent.ts",'export function stable(x:number){return x+1;}');
+  const session=engine.createCaptureSession();
+  parity(manifest,session,1,0);
+  put("seed.ts",'export type Mode="off";');
+  const after=parity(manifest,session,1,0),details=after.analysis.providerDetails[0];
+  assert.equal(details.reusedSemanticFiles,0);
+  assert.equal(details.analyzedSemanticFiles,4);
+  assert.ok(details.semanticReasons.includes("shared-compiler-domain-changed"));
+  assert.match(after.graph.nodes.find(n=>n.name==="getMode").type,/off/);
+});
+
+test("module augmentation is shared even outside the direct consumer import graph",t=>{
+  const root=temp(t),manifest=path.join(root,"gs-code.json");
+  const put=(name,text)=>writeFileSync(path.join(root,name),text);
+  json(manifest,{schema:"gs-code/project-v1",provider:"typescript",target:"tsconfig.json"});
+  json(path.join(root,"tsconfig.json"),{compilerOptions:{strict:true,target:"ES2022",module:"ESNext",moduleResolution:"Bundler",types:[]},files:["types.ts","augment.ts","consumer.ts","independent.ts"]});
+  put("types.ts",'export interface Item {id:bigint;}');
+  put("augment.ts",'import "./types"; declare module "./types" {interface Item {extra:number;}}');
+  put("consumer.ts",'import type {Item} from "./types"; export function readExtra(x:Item){return x.extra;}');
+  put("independent.ts",'export const stable=3n;');
+  const session=engine.createCaptureSession();
+  parity(manifest,session,1,0);
+  put("augment.ts",'import "./types"; declare module "./types" {interface Item {extra:string;}}');
+  const after=parity(manifest,session,1,0),details=after.analysis.providerDetails[0];
+  assert.equal(details.reusedSemanticFiles,0);
+  assert.equal(details.analyzedSemanticFiles,4);
+  assert.match(after.graph.nodes.find(n=>n.name==="readExtra").type,/=> string$/);
+});
+
+test("ordered fragment merge preserves canonical order and immutable evidence",()=>{
+  const a=Object.freeze([{id:"a",evidence:["first"]},{id:"c",evidence:["third"]}]);
+  const b=Object.freeze([{id:"b",evidence:["second"]},{id:"c",evidence:["fourth"]}]);
+  const merge=(x,y)=>({id:x.id,evidence:[...x.evidence,...y.evidence]});
+  assert.deepEqual(mergeOrderedRecordRuns([a,[],b],x=>x.id,merge),[
+    {id:"a",evidence:["first"]},{id:"b",evidence:["second"]},
+    {id:"c",evidence:["third","fourth"]}]);
+  assert.deepEqual(a[1].evidence,["third"]);
+  assert.throws(()=>mergeOrderedRecordRuns([a,b],x=>x.id),/Duplicate ordered record/);
+  assert.throws(()=>mergeOrderedRecordRuns([[{id:"b"},{id:"a"}]],x=>x.id),/Unordered record run/);
 });

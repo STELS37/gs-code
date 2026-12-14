@@ -39,10 +39,12 @@ try {
   const manifest=path.join(root,"gs-code.json");
   json(manifest,{schema:"gs-code/workspace-v1",components});
   const pythonEdit=path.join(root,"python-a","module0.py"),tsEdit=path.join(root,"typescript-a","module0.ts");
-  const originalPy=readFileSync(pythonEdit,"utf8"),originalTs=readFileSync(tsEdit,"utf8");
+  const tsLeafEdit=path.join(root,"typescript-a","module"+(count-1)+".ts");
+  const originalPy=readFileSync(pythonEdit,"utf8"),originalTs=readFileSync(tsEdit,"utf8"),
+    originalLeaf=readFileSync(tsLeafEdit,"utf8");
   const session=engine.createCaptureSession();
   const initial=measure(()=>session.captureManifest(manifest));
-  const results={unchanged:[],pythonEdit:[],typescriptEdit:[]};
+  const results={unchanged:[],pythonEdit:[],typescriptEdit:[],typescriptLeafEdit:[]};
   const run=(label,expectedAnalyzed,expectedReused)=>{
     const incremental=measure(()=>session.captureManifest(manifest));
     const cold=measure(()=>engine.captureManifest(manifest));
@@ -58,6 +60,10 @@ try {
     run("pythonEdit",1,3);
     writeFileSync(tsEdit,originalTs.replace("+ 1","+ "+(round+2)));
     run("typescriptEdit",1,3);
+    writeFileSync(tsLeafEdit,originalLeaf.replace("+ 1","+ "+(round+100)));
+    run("typescriptLeafEdit",1,3);
+    assert.equal(results.typescriptLeafEdit.at(-1).providerDetails[0].analyzedSemanticFiles,1);
+    assert.equal(results.typescriptLeafEdit.at(-1).providerDetails[0].reusedSemanticFiles,count-1);
   }
   const summary=Object.fromEntries(Object.entries(results).map(([label,rows])=>{
     const incrementalMs=report(rows.map(r=>r.incrementalMs)),coldMs=report(rows.map(r=>r.coldMs));
