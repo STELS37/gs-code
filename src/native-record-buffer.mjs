@@ -4,6 +4,8 @@
 // only the final collection is observable. This is an explicit physical
 // projection, not a change to the unbounded mathematical language.
 import {validateNativeProgram} from "./native-language.mjs";
+
+import {shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 const fail=m=>{throw new Error("GS record buffer: "+m);};
 const SAFE=9007199254740991n,MIN=-(1n<<63n),MAX=(1n<<63n)-1n;
 const I32=0x7f,I64=0x7e,VOID=0x40;
@@ -19,24 +21,19 @@ const signed=n=>{
 const vec=xs=>[...unsigned(xs.length),...xs.flat()];
 const str=s=>vec([...Buffer.from(s,"utf8")].map(x=>[x]));
 const sec=(id,body)=>[id,...unsigned(body.length),...body];
-const get=i=>[0x20,...unsigned(i)],set=i=>[0x21,...unsigned(i)];
-const call=i=>[0x10,...unsigned(i)],i64=n=>[0x42,...signed(n)],i32=n=>[0x41,...signed(BigInt.asIntN(32,BigInt(n)))];
+const get=i=>[0x20,...unsigned(i)],set=i=>[0x21,...unsigned(i)],tee=i=>[0x22,...unsigned(i)];
+const call=i=>[{target:i}],i64=n=>[0x42,...signed(n)],i32=n=>[0x41,...signed(BigInt.asIntN(32,BigInt(n)))];
 const min=xs=>xs.reduce((a,b)=>a<b?a:b),max=xs=>xs.reduce((a,b)=>a>b?a:b);
-const interval=(code,lo,hi,type="int")=>{
-  if(lo<MIN||hi>MAX)fail("integer expression exceeds exact i64 range");
-  return {code,lo,hi,type};
-};
 const integer=(e)=>e?.op==="literal"&&e.type==="int"?BigInt(e.value):undefined;
-const bool=code=>interval(code,0n,1n,"bool");
 const fieldKinds=Object.freeze({
-  u8:{bytes:1,load:[0x2d,0,0,0xad],store:[0x3a,0,0],convert:[0xa7],max:255n},
-  u32:{bytes:4,load:[0x28,2,0,0xad],store:[0x36,2,0],convert:[0xa7],max:4294967295n},
-  exact64:{bytes:8,load:[0x2b,3,0,0xb1],store:[0x39,3,0],convert:[0xba],max:SAFE}
+  u8:{bytes:1,max:255n},
+  u32:{bytes:4,max:4294967295n},
+  exact64:{bytes:8,max:SAFE}
 });
 function checkedLayout(fields){
   if(!Array.isArray(fields)||!fields.length)fail("empty record layout");
   const groups=new Map(),rows=fields.map(f=>{
-    const k=fieldKinds[f.kind];
+    const k=Object.hasOwn(fieldKinds,f.kind)?fieldKinds[f.kind]:undefined;
     if(!k||![f.base,f.stride,f.offset].every(n=>Number.isSafeInteger(n)&&n>=0)||
       f.stride<k.bytes||f.offset+k.bytes>f.stride||f.base%k.bytes||f.stride%k.bytes||f.offset%k.bytes)
       fail("invalid field layout");
@@ -71,12 +68,48 @@ function fieldIndex(e,stride){
   }
   fail("record field index is not statically separated");
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0}={}){
+// Machine representations are chosen from proved mathematical intervals.
+// The signedness belongs to the value, not to the physical register.
+// Finite domain buckets allow sharing specialized callees across call sites.
+const U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
+const buckets=[
+  [0n,255n],[-128n,127n],[0n,65535n],[-32768n,32767n],
+  [0n,S32_MAX],[S32_MIN,S32_MAX],[0n,U32],[-U32,U32],[0n,SAFE],[-SAFE,SAFE]
+];
+const contains=(range,lo,hi)=>lo>=range[0]&&hi<=range[1];
+const signed32=(lo,hi)=>lo>=S32_MIN&&hi<=S32_MAX;
+const unsigned32=(lo,hi)=>lo>=0n&&hi<=U32;
+function domain(lo,hi){
+  const result=buckets.find(r=>contains(r,lo,hi));
+  if(!result)fail("scalar invocation exceeds exact argument domain: "+lo+".."+hi);
+  return result;
+}
+export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false}={}){
   const program=validateNativeProgram(input),layout=checkedLayout(fields),stride=layout.fields.length;
-
   if(!Number.isSafeInteger(minimumRecords)||minimumRecords<0||minimumRecords>4294967295)fail("invalid minimum record count");
-  // A step which ignores its index is an autonomous transition. Once an
-  // identity branch is selected, all remaining iterations are identical.
+  const maxRecords=BigInt(Math.min(4294967295,Math.floor(4294967296/layout.recordBytes)));
+  if(BigInt(minimumRecords)>maxRecords)fail("minimum record count exceeds physical address domain");
+  const machine=(lo,hi)=>!specialize?"i64":unsigned32(lo,hi)?"u32":signed32(lo,hi)?"s32":"i64";
+  const wasmType=rep=>rep==="i64"?I64:I32;
+  function value(code,lo,hi,type="int",rep=type==="bool"?"bool":machine(lo,hi)){
+    if(lo<MIN||hi>MAX)fail("integer expression exceeds exact i64 range");
+    return {code,lo,hi,type,rep};
+  }
+  const truth=code=>value(code,0n,1n,"bool");
+  function cast(v,rep){
+    if(v.rep===rep||v.rep!=="i64"&&rep!=="i64")return v.code;
+    return [...v.code,rep==="i64"?(v.rep==="s32"?0xac:0xad):0xa7];
+  }
+  const constant=(n,rep)=>rep==="i64"?i64(n):i32(n);
+  const read=(index,v)=>({...v,code:get(index),local:index});
+  // Proof IR retains individual call occurrences. The physical execution
+  // view may share these total immutable expressions without transferring
+  // path-local proof facts or changing the source semantic fingerprint.
+  const functions=program.functions.map(fn=>({...fn,body:shareNativeExpressionRoots([fn.body])[0]})),
+    byName=new Map(functions.map(fn=>[fn.name,fn]));
+  const compiled=[],cache=new Map(),active=new Set(),codePool=new Map();
+  const stats={specializations:0,narrowParameters:0,narrowResults:0,narrowArithmetic:0,narrowComparisons:0,
+    directFieldAccesses:0,identityLoopExits:0,sharedScalarReads:0,identicalBodies:0};
   function dependsOn(root,name){
     const seen=new Set(),pending=[root];
     while(pending.length){const e=pending.pop();if(seen.has(e))continue;seen.add(e);
@@ -84,159 +117,266 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     return false;
   }
   function inlineLeaf(root){
-    // Inline small scalar accessors and leaf expressions, not a whole
-    // dependency graph. This bounds expansion and preserves call sharing.
     let work=0;const pending=[root];
     while(pending.length){const e=pending.pop();
       if(++work>16||e.op==="call"||e.op==="iterate")return false;
       for(const a of e.args??[])pending.push(a);}
     return true;
   }
-  const functions=program.functions,byName=new Map(functions.map((fn,i)=>[fn.name,{fn,index:i}]));
-  const cache=new Map(),active=new Set();
-  function compile(name){
-    if(cache.has(name))return cache.get(name);
-    if(active.has(name))fail("recursive physical projection");
-    const target=byName.get(name);if(!target)fail("unknown record function "+name);
-    const fn=target.fn;
-    if(fn.requires.length||!["int","bool","ints"].includes(fn.resultType)||
+  function admitted(v){
+    if(v.lo< -SAFE||v.hi>SAFE)fail("scalar invocation exceeds exact argument domain: "+v.lo+".."+v.hi);
+    return v;
+  }
+  const argumentDomain=v=>v.type==="bool"?null:domain(v.lo,v.hi);
+  const defaultDomain=p=>p.type==="int"?[-SAFE,SAFE]:null;
+  function validateFunction(fn){
+    if(!fn||fn.requires.length||!["int","bool","ints"].includes(fn.resultType)||
       fn.parameters.some(p=>!["int","bool","ints"].includes(p.type))||
       fn.parameters.filter(p=>p.type==="ints").length>1||
       fn.resultType==="ints"&&!fn.parameters.some(p=>p.type==="ints"))
       fail("record projection requires total functions and one collection value");
-    active.add(name);
+  }
+  function compile(name,domains){
+    const key=name+":"+domains.map(r=>r?r.join("/"):"-").join(",");
+    if(cache.has(key))return cache.get(key);
+    if(active.has(name))fail("recursive physical projection");
+    const fn=byName.get(name);validateFunction(fn);active.add(name);
     let env=new Map(),arrayName;
-    const params=[I32];
-    for(const p of fn.parameters){
-      if(p.type==="ints"){arrayName=p.name;continue;}
-      env.set(p.name,{index:params.length,type:p.type});params.push(p.type==="bool"?I32:I64);
+    const params=[I32],argumentReps=[];
+    for(let j=0;j<fn.parameters.length;j++){
+      const p=fn.parameters[j];
+      if(p.type==="ints"){arrayName=p.name;argumentReps.push(null);continue;}
+      const [lo,hi]=p.type==="bool"?[0n,1n]:domains[j];
+      const rep=p.type==="bool"?"bool":machine(lo,hi);
+      if(p.type==="int"&&rep!=="i64")stats.narrowParameters++;
+      env.set(p.name,{index:params.length,type:p.type,lo,hi,rep});
+      params.push(wasmType(rep));argumentReps.push(rep);
     }
     const locals=[];
-    const temp=type=>{const i=params.length+locals.length;locals.push(type);return i;};
+    const temp=rep=>{const i=params.length+locals.length;locals.push(wasmType(rep));return i;};
     const array=e=>{
       if(e?.op!=="var"||e.name!==arrayName||e.type!=="ints")fail("old collection version escapes physical projection");
     };
-    const address=(record,f)=>[
-      ...get(0),...i32(f.base),0x6c,
-      ...get(record),0xa7,...i32(f.stride),0x6c,0x6a,...i32(f.offset),0x6a
-    ];
-    // Unsigned comparison rejects negative record indices as well.
-    const valid=record=>[...get(record),...get(0),0xad,0x54];
-    function admitted(v){
-      if(v.lo< -SAFE||v.hi>SAFE)fail("scalar invocation exceeds exact argument domain in "+name+": "+v.lo+".."+v.hi);
-      return v;
+    function bind(v,before){
+      if(v.local!==undefined)return v;
+      const local=temp(v.rep);before.push(...v.code,...set(local));return read(local,v);
+    }
+    // Common scalar subexpressions in one immutable memory version may
+    // share a local. Lazy branches only inherit values already evaluated
+    // by their dominator; neither sibling publishes speculative values.
+    let shared=null;
+    function scopeFor(roots,run){
+      const outer=shared,seen=new Set(),repeated=new Set(),pending=roots.slice();
+      while(pending.length){
+        const e=pending.pop();
+        if(seen.has(e)){repeated.add(e);continue;}
+        seen.add(e);for(const a of e.args??[])pending.push(a);
+      }
+      shared={repeated,values:new Map()};
+      try{return run();}finally{shared=outer;}
+    }
+    function isolated(run){
+      const outer=shared;shared=null;
+      try{return run();}finally{shared=outer;}
+    }
+    function branch(e){
+      const outer=shared;
+      if(!outer)return scalar(e);
+      shared={repeated:outer.repeated,values:new Map(outer.values)};
+      try{return scalar(e);}finally{shared=outer;}
+    }
+    function address(record,f){
+      // Memarg offsets carry the constant field displacement. A layout
+      // group with base zero or unit stride needs no redundant multiply.
+      const code=f.base?[...get(0),...(f.base===1?[]:[...i32(f.base),0x6c])]:[];
+      code.push(...cast(record,"u32"),...(f.stride===1?[]:[...i32(f.stride),0x6c]));
+      if(f.base)code.push(0x6a);
+      return code;
+    }
+    function valid(record){
+      if(record.rep!=="i64"&&(record.lo>=0n||maxRecords<=2147483648n))
+        return [...record.code,...get(0),0x49];
+      return [...cast(record,"i64"),...get(0),0xad,0x54];
+    }
+    function load(record,f){
+      const code=[...address(record,f),f.bytes===1?0x2d:f.bytes===4?0x28:0x2b,
+        f.bytes===1?0:f.bytes===4?2:3,...unsigned(f.offset)];
+      if(f.bytes===8)code.push(0xb1);
+      else if(!specialize)code.push(0xad);
+      return value(code,0n,f.max,"int",f.bytes===8||!specialize?"i64":"u32");
+    }
+    function store(record,v,f){
+      const check=v.lo>=0n&&v.hi<=f.max?[]:
+        [...cast(v,"i64"),...i64(f.max),0x56,0x04,VOID,0x00,0x0b];
+      const fieldCode=f.bytes===8?
+        (v.rep==="i64"?[...v.code,0xba]:[...v.code,0xb8]):cast(v,"u32");
+      return [...check,...address(record,f),...fieldCode,f.bytes===1?0x3a:f.bytes===4?0x36:0x39,
+        f.bytes===1?0:f.bytes===4?2:3,...unsigned(f.offset)];
     }
     function invoke(e,mutating){
-      const callee=compile(e.callee),fn=byName.get(e.callee).fn;
-      if(mutating!==(fn.resultType==="ints"))fail("invalid state invocation");
-      if(e.args.length!==fn.parameters.length)fail("invalid invocation arity");
-      if(!mutating&&inlineLeaf(fn.body)){
+      const callee=byName.get(e.callee);validateFunction(callee);
+      if(mutating!==(callee.resultType==="ints")||e.args.length!==callee.parameters.length)fail("invalid invocation");
+      if(!mutating&&inlineLeaf(callee.body)){
         const bindings=new Map(),before=[];let owned;
         for(let i=0;i<e.args.length;i++){
-          const p=fn.parameters[i],a=e.args[i];
+          const p=callee.parameters[i],a=e.args[i];
           if(p.type==="ints"){array(a);owned=p.name;continue;}
-          const v=admitted(scalar(a)),local=temp(p.type==="bool"?I32:I64);
-          before.push(...v.code,...set(local));bindings.set(p.name,{index:local,type:p.type,lo:v.lo,hi:v.hi});
+          const v=admitted(scalar(a)),local=temp(v.rep);
+          before.push(...v.code,...set(local));bindings.set(p.name,{index:local,type:p.type,lo:v.lo,hi:v.hi,rep:v.rep});
         }
         const outer=env,outerArray=arrayName;
         env=bindings;arrayName=owned;
-        try{const v=scalar(fn.body);return {...v,code:[...before,...v.code]};}
-        finally{env=outer;arrayName=outerArray;}
+        try{
+          const v=isolated(()=>scalar(callee.body));
+          // The returned code includes eager argument evaluation and
+          // must not be treated as a bare local read.
+          const {local,...result}=v;return {...result,code:[...before,...v.code]};
+        }finally{env=outer;arrayName=outerArray;}
       }
-      const before=[],argumentsCode=[...get(0)];let base=[];
+      const before=[],args=[];let base=[];
       for(let i=0;i<e.args.length;i++){
-        const arg=e.args[i],p=fn.parameters[i];
+        const a=e.args[i],p=callee.parameters[i];
         if(p.type==="ints"){
-          if(mutating)base=state(arg);
-          else array(arg);
+          if(mutating)base=state(a);else array(a);args.push(null);
         }else{
-          const v=admitted(scalar(arg));
-          if(mutating){
-            const local=temp(p.type==="bool"?I32:I64);before.push(...v.code,...set(local));argumentsCode.push(...get(local));
-          }else argumentsCode.push(...v.code);
+          const v=admitted(scalar(a));args.push(mutating?bind(v,before):v);
         }
       }
-      const code=[...before,...base,...argumentsCode,...call(byName.get(e.callee).index)];
-      return mutating?[...code,0x1a]:interval(code,callee.range.lo,callee.range.hi,fn.resultType);
+      const plan=compile(e.callee,args.map(v=>v?argumentDomain(v):null));
+      const code=[...before,...base,...get(0),...args.flatMap((v,i)=>v?cast(v,plan.argumentReps[i]):[]),...call(plan.index)];
+      // Callee locals are never caller locals, even for a scalar identity.
+      return mutating?[...code,0x1a]:value(code,plan.range.lo,plan.range.hi,plan.range.type,plan.range.rep);
     }
     function iteration(e,mutating){
-      const step=compile(e.callee),spec=byName.get(e.callee).fn,seed=e.args[1];
+      const spec=byName.get(e.callee),seed=e.args[1];validateFunction(spec);
       if((seed.type==="ints")!==mutating||spec.resultType!==seed.type||(!mutating&&seed.type!=="int"))fail("unsupported recurrence state");
-      const n=admitted(scalar(e.args[0])),limit=temp(I64),index=temp(I64),result=mutating?undefined:temp(I64);
-      const before=[...n.code,...set(limit)],captures=[];
-      let seedCode;
+      const n=admitted(scalar(e.args[0])),before=[],limit=bind(n,before);
+      const indexRange=[0n,n.hi>0n?n.hi-1n:0n];
+      // The loop counter also represents the final count, including the
+      // largest positive count in its admitted domain.
+      const clockRep=machine(0n,n.hi>0n?n.hi:0n),index=temp(clockRep);
+      const clock=value(get(index),indexRange[0],indexRange[1],"int",clockRep);
+      const captures=[],captureDomains=[];
+      let seedCode,seedValue;
       if(mutating)seedCode=state(seed);
-      else{const v=admitted(scalar(seed));seedCode=[...v.code,...set(result)];admitted(step.range);}
+      else seedValue=admitted(scalar(seed));
       for(let i=2;i<e.args.length;i++){
-        const arg=e.args[i],p=spec.parameters[i];
+        const a=e.args[i],p=spec.parameters[i];
         if(p.type==="ints"){
           if(mutating)fail("mutable recurrence captures an old collection version");
-          array(arg);
+          array(a);captures.push(null);captureDomains.push(null);
         }else{
-          const v=admitted(scalar(arg)),local=temp(p.type==="bool"?I32:I64);
-          before.push(...v.code,...set(local));captures.push(...get(local));
+          const v=admitted(scalar(a));captures.push(bind(v,before));captureDomains.push(argumentDomain(v));
         }
       }
+      const indexDomain=argumentDomain(clock);
+      let stateDomain=mutating?null:argumentDomain(seedValue),step;
+      for(;;){
+        step=compile(e.callee,[stateDomain,indexDomain,...captureDomains]);
+        if(mutating)break;
+        const next=admitted(step.range);
+        if(contains(stateDomain,next.lo,next.hi))break;
+        // Monotone widening over the finite representation lattice. No
+        // iteration can leave the state domain after this fixed point.
+        stateDomain=domain(min([stateDomain[0],next.lo]),max([stateDomain[1],next.hi]));
+      }
+      let result;
+      if(!mutating){
+        const rep=machine(...stateDomain),local=temp(rep);
+        result=value(get(local),...stateDomain,"int",rep);
+        result.index=local;seedCode=[...cast(seedValue,rep),...set(local)];
+      }
       const autonomous=!dependsOn(spec.body,spec.parameters[1].name);
-      const body=[...get(0),...(mutating?[]:get(result)),...get(index),...captures,...call(byName.get(e.callee).index)];
+      if(autonomous)stats.identityLoopExits++;
+      const body=[...get(0),...(mutating?[]:cast(result,step.argumentReps[0])),...cast(clock,step.argumentReps[1]),
+        ...captures.flatMap((v,i)=>v?cast(v,step.argumentReps[i+2]):[]),...call(step.index)];
       if(mutating)body.push(...(autonomous?[0x45,0x0d,1]:[0x1a]));
-      else if(autonomous){
-        const previous=temp(I64);
-        body.unshift(...get(result),...set(previous));
-        body.push(...set(result),...get(result),...get(previous),0x51,0x0d,1);
-      }else body.push(...set(result));
-      const code=[...before,...seedCode,...i64(0),...set(index),0x02,VOID,0x03,VOID,
-        ...get(index),...get(limit),0x59,0x0d,1,...body,
-        ...get(index),...i64(1),0x7c,...set(index),0x0c,0,0x0b,0x0b];
-      return mutating?code:interval([...code,...get(result)],-SAFE,SAFE);
+      else{
+        const output={...step.range,code:[]};
+        if(autonomous){
+          const previous=temp(result.rep);
+          body.unshift(...result.code,...set(previous));
+          body.push(...cast(output,result.rep),...set(result.index),...result.code,...get(previous),
+            result.rep==="i64"?0x51:0x46,0x0d,1);
+        }else body.push(...cast(output,result.rep),...set(result.index));
+      }
+      // Use a common representation for the comparison: signed if the
+      // count can be negative, unsigned otherwise.
+      const compareRep=limit.lo>=0n?machine(0n,max([n.hi,0n])):machine(min([n.lo,0n]),max([n.hi,0n]));
+      const ge=compareRep==="i64"?0x59:compareRep==="u32"?0x4f:0x4e;
+      const code=[...before,...seedCode,...constant(0n,clockRep),...set(index),0x02,VOID,0x03,VOID,
+        ...cast(clock,compareRep),...cast(limit,compareRep),ge,0x0d,1,...body,
+        ...get(index),...constant(1n,clockRep),clockRep==="i64"?0x7c:0x6a,...set(index),0x0c,0,0x0b,0x0b];
+      return mutating?code:{...result,code:[...code,...result.code]};
     }
     function scalar(e){
+      if(!shared)return scopeFor([e],()=>scalar(e));
+      if(shared.values.has(e)){stats.sharedScalarReads++;return shared.values.get(e);}
+      const v=scalarInner(e);
+      if(shared.repeated.has(e)&&e.op!=="literal"&&e.op!=="var"){
+        if(v.local!==undefined){shared.values.set(e,v);return v;}
+        const local=temp(v.rep);
+        shared.values.set(e,read(local,v));
+        return {...v,code:[...v.code,...tee(local)]};
+      }
+      return v;
+    }
+    function scalarInner(e){
       if(e.op==="literal"){
-        if(e.type==="bool")return bool(i32(e.value?1:0));
+        if(e.type==="bool")return truth(i32(e.value?1:0));
         const n=integer(e);if(n===undefined)fail("unsupported literal");
-        return interval(i64(n),n,n);
+        return value(constant(n,machine(n,n)),n,n);
       }
       if(e.op==="var"){
         const p=env.get(e.name);if(!p)fail("non-scalar value in scalar expression");
-        return p.type==="bool"?bool(get(p.index)):interval(get(p.index),p.lo??-SAFE,p.hi??SAFE);
+        return read(p.index,value([],p.lo,p.hi,p.type,p.rep));
       }
       if(e.op==="call")return invoke(e,false);
-      if(e.op==="iterate")return iteration(e,false);
+      if(e.op==="iterate")return isolated(()=>iteration(e,false));
       if(e.op==="ints_len"){
-        array(e.args[0]);
-        return interval([...get(0),0xad,...i64(stride),0x7e],0n,4294967295n*BigInt(stride));
+        array(e.args[0]);const hi=maxRecords*BigInt(stride),rep=machine(0n,hi);
+        return value([...get(0),...(rep==="i64"?[0xad]:[]),...constant(BigInt(stride),rep),rep==="i64"?0x7e:0x6c],0n,hi);
       }
       if(e.op==="ints_get"){
         array(e.args[0]);
-        const {record,field}=fieldIndex(e.args[1],stride),v=scalar(record),f=layout.fields[field],fallback=scalar(e.args[2]),
-          r=temp(I64);
-        const fixedFallback=integer(e.args[2])!==undefined,d=fixedFallback?undefined:temp(I64);
-        const before=[...v.code,...set(r),...(fixedFallback?[]:[...fallback.code,...set(d)])];
-        if(v.lo>=0n&&v.hi<BigInt(minimumRecords))
-          return interval([...before,...address(r,f),...f.load],0n,f.max);
-        return interval([...before,...valid(r),0x04,I64,...address(r,f),...f.load,0x05,
-          ...(fixedFallback?fallback.code:get(d)),0x0b],min([0n,fallback.lo]),max([f.max,fallback.hi]));
+        const {record,field}=fieldIndex(e.args[1],stride),f=layout.fields[field],before=[],r=bind(scalar(record),before),
+          fallback=scalar(e.args[2]),fixedFallback=integer(e.args[2])!==undefined,d=fixedFallback?fallback:bind(fallback,before);
+        const item=load(r,f);
+        if(r.lo>=0n&&r.hi<BigInt(minimumRecords)){
+          stats.directFieldAccesses++;return {...item,code:[...before,...item.code]};
+        }
+        const lo=min([0n,fallback.lo]),hi=max([f.max,fallback.hi]),rep=machine(lo,hi);
+        return value([...before,...valid(r),0x04,wasmType(rep),...cast(item,rep),0x05,...cast(d,rep),0x0b],lo,hi,"int",rep);
       }
       if(e.op==="if"){
-        const c=scalar(e.args[0]),a=scalar(e.args[1]),b=scalar(e.args[2]);
-        return interval([...c.code,0x04,e.type==="bool"?I32:I64,...a.code,0x05,...b.code,0x0b],
-          min([a.lo,b.lo]),max([a.hi,b.hi]),e.type);
+        const c=scalar(e.args[0]),a=branch(e.args[1]),b=branch(e.args[2]);
+        const lo=min([a.lo,b.lo]),hi=max([a.hi,b.hi]),rep=e.type==="bool"?"bool":machine(lo,hi);
+        return value([...c.code,0x04,wasmType(rep),...cast(a,rep),0x05,...cast(b,rep),0x0b],lo,hi,e.type,rep);
       }
-      const a=scalar(e.args[0]),b=e.args[1]?scalar(e.args[1]):undefined;
-      if(e.op==="neg")return interval([...i64(0),...a.code,0x7d],-a.hi,-a.lo);
-      if(e.op==="not")return bool([...a.code,0x45]);
-      if(e.op==="and"||e.op==="or")return bool([...a.code,0x04,I32,
+      const a=scalar(e.args[0]),b=e.args[1]?(e.op==="and"||e.op==="or"?branch(e.args[1]):scalar(e.args[1])):undefined;
+      if(e.op==="not")return truth([...a.code,0x45]);
+      if(e.op==="and"||e.op==="or")return truth([...a.code,0x04,I32,
         ...(e.op==="and"?b.code:i32(1)),0x05,...(e.op==="and"?i32(0):b.code),0x0b]);
-      const code=[...a.code,...b.code];
-      if(e.op==="add")return interval([...code,0x7c],a.lo+b.lo,a.hi+b.hi);
-      if(e.op==="sub")return interval([...code,0x7d],a.lo-b.hi,a.hi-b.lo);
-      if(e.op==="mul"){
-        const p=[a.lo*b.lo,a.lo*b.hi,a.hi*b.lo,a.hi*b.hi];
-        return interval([...code,0x7e],min(p),max(p));
+      let lo,hi,op32,op64;
+      if(e.op==="neg"){lo=-a.hi;hi=-a.lo;op32=0x6b;op64=0x7d;}
+      else if(e.op==="add"){lo=a.lo+b.lo;hi=a.hi+b.hi;op32=0x6a;op64=0x7c;}
+      else if(e.op==="sub"){lo=a.lo-b.hi;hi=a.hi-b.lo;op32=0x6b;op64=0x7d;}
+      else if(e.op==="mul"){
+        const p=[a.lo*b.lo,a.lo*b.hi,a.hi*b.lo,a.hi*b.hi];lo=min(p);hi=max(p);op32=0x6c;op64=0x7e;
       }
-      const op=a.type==="bool"?{eq:0x46,ne:0x47}[e.op]:
-        {eq:0x51,ne:0x52,lt:0x53,gt:0x55,lte:0x57,gte:0x59}[e.op];
-      if(op!==undefined)return bool([...code,op]);
+      if(op64!==undefined){
+        const rep=machine(lo,hi);
+        if(rep!=="i64")stats.narrowArithmetic++;
+        return value([...(b?cast(a,rep):constant(0n,rep)),...cast(b??a,rep),rep==="i64"?op64:op32],lo,hi,"int",rep);
+      }
+      const rep=a.type==="bool"?"bool":machine(min([a.lo,b.lo]),max([a.hi,b.hi]));
+      const op=rep==="i64"?{eq:0x51,ne:0x52,lt:0x53,gt:0x55,lte:0x57,gte:0x59}[e.op]:
+        rep==="u32"?{eq:0x46,ne:0x47,lt:0x49,gt:0x4b,lte:0x4d,gte:0x4f}[e.op]:
+        {eq:0x46,ne:0x47,lt:0x48,gt:0x4a,lte:0x4c,gte:0x4e}[e.op];
+      if(op!==undefined){
+        if(a.type==="int"&&rep!=="i64")stats.narrowComparisons++;
+        return truth([...cast(a,rep),...cast(b,rep),op]);
+      }
       fail("unsupported scalar operation "+e.op);
     }
     function state(e){
@@ -245,59 +385,118 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       if(e.op==="call")return invoke(e,true);
       if(e.op==="iterate")return iteration(e,true);
       if(e.op==="ints_set"){
-        const {record,field}=fieldIndex(e.args[1],stride),f=layout.fields[field],r=temp(I64),v=temp(I64),value=scalar(e.args[2]);
-        const check=value.lo>=0n&&value.hi<=f.max?[]:[...get(v),...i64(f.max),0x56,0x04,VOID,0x00,0x0b];
-        // In the mathematical expression, base, index and value all
-        // refer to the same original bindings, not a partly updated base.
-        const index=scalar(record),certain=index.lo>=0n&&index.hi<BigInt(minimumRecords),
-          store=[...check,...address(r,f),...get(v),...f.convert,...f.store];
-        return [...index.code,...set(r),...value.code,...set(v),...state(e.args[0]),
-          ...(certain?store:[...valid(r),0x04,VOID,...store,0x0b])];
+        // A chain of replacements reads its entire set of operands
+        // from the old collection before the first store. Compile these
+        // reads together, then perform the writes in inner-to-outer order.
+        const updates=[],roots=[],before=[],writes=[];let base=e;
+        while(base.op==="ints_set"){
+          const {record,field}=fieldIndex(base.args[1],stride),item=base.args[2];
+          updates.push({record,field,item});roots.push(record,item);base=base.args[0];
+        }
+        scopeFor(roots,()=>{
+          for(const {record,field,item} of updates){
+            const r=bind(scalar(record),before),v=bind(scalar(item),before),write=store(r,v,layout.fields[field]);
+            const certain=r.lo>=0n&&r.hi<BigInt(minimumRecords);
+            if(certain)stats.directFieldAccesses++;
+            writes.push(certain?write:[...valid(r),0x04,VOID,...write,0x0b]);
+          }
+        });
+        return [...before,...state(base),...writes.reverse().flat()];
       }
       fail("collection is not a linear update of the owned region");
     }
-    // The internal state ABI returns zero only for a syntactically
-    // selected identity path. One is conservative (possibly unchanged).
     function reported(e){
       if(e.op==="var"){array(e);return i32(0);}
       if(e.op==="if")return [...scalar(e.args[0]).code,0x04,I32,...reported(e.args[1]),0x05,...reported(e.args[2]),0x0b];
       return [...state(e),...i32(1)];
     }
-    const result=fn.resultType==="ints"?{code:reported(fn.body)}:scalar(fn.body);
-    const returns=[fn.resultType==="int"?I64:I32];
-    // One declaration per local is canonical and handles mixed types.
+    const result=fn.resultType==="ints"?{code:reported(fn.body),rep:"bool"}:scalar(fn.body);
+    if(fn.resultType==="int"&&result.rep!=="i64")stats.narrowResults++;
     const body=[...vec(locals.map(t=>[1,t])),...result.code,0x0b];
-    const compiled={type:[0x60,...vec(params.map(t=>[t])),...vec(returns.map(t=>[t]))],body,range:result};
-    cache.set(name,compiled);active.delete(name);return compiled;
+    const type=[0x60,...vec(params.map(t=>[t])),...vec([[wasmType(result.rep)]])];
+    // Distinct mathematical domains may produce exactly the same machine
+    // function. Share its bytes, not the domain/range evidence of a caller.
+    const codeKey=JSON.stringify([type,body]);
+    let index=codePool.get(codeKey);
+    if(index===undefined){
+      index=compiled.length;codePool.set(codeKey,index);compiled.push({type,body});
+    }else stats.identicalBodies++;
+    const plan={index,argumentReps,type,body,range:result};
+    cache.set(key,plan);active.delete(name);stats.specializations++;return plan;
   }
   const targets=entries??functions.map(f=>f.name);
-  for(const fn of functions)compile(fn.name);
-  const compiled=functions.map(f=>cache.get(f.name));
-  // Public numeric ABI checks precede any mutation. Internal calls are
-  // range-checked at compile time, so the check is paid once per operation.
+  if(new Set(targets).size!==targets.length)fail("duplicate record entry");
+  const entryPlans=targets.map(name=>{
+    const fn=byName.get(name);validateFunction(fn);
+    const specified=entryDomains[name]??{};
+    const domains=fn.parameters.map(p=>{
+      if(!Object.hasOwn(specified,p.name))return defaultDomain(p);
+      const range=specified[p.name];
+      if(p.type!=="int"||!Array.isArray(range)||range.length!==2)fail("invalid entry parameter domain");
+      const [lo,hi]=range.map(BigInt);
+      if(lo>hi||lo< -SAFE||hi>SAFE)fail("invalid entry parameter domain");
+      return [lo,hi];
+    });
+    for(const name of Object.keys(specified))if(!fn.parameters.some(p=>p.name===name))fail("unknown entry parameter domain");
+    return {name,fn,domains,plan:compile(name,domains)};
+  });
+  // Public arguments retain the exact i64 ABI. Only the independently
+  // established entry box is admitted before converting to narrow words.
   const guard=code=>[...code,0x04,VOID,0x00,0x0b];
-  const exports=targets.map((name,i)=>{
-    const target=byName.get(name);if(!target)fail("unknown entry "+name);
-    const fn=target.fn,original=cache.get(name),checks=[
+  const wordSignatures={};
+  function wrapper({name,fn,domains,plan},words=false){
+    const checks=[
       ...guard([...get(0),0xad,...i64(layout.recordBytes),0x7e,0x3f,0,0xad,...i64(65536),0x7e,0x56]),
       ...(minimumRecords?guard([...get(0),...i32(minimumRecords),0x49]):[])
-    ];
-    let param=1;
-    for(const p of fn.parameters){
+    ],params=[I32],args=[...get(0)];let param=1;
+    for(let j=0;j<fn.parameters.length;j++){
+      const p=fn.parameters[j],rep=plan.argumentReps[j];
       if(p.type==="ints")continue;
-      if(p.type==="bool")checks.push(...guard([...get(param),...i32(1),0x4b]));
-      else checks.push(...guard([...get(param),...i64(-SAFE),0x53,...get(param),...i64(SAFE),0x55,0x72]));
+      const abi=p.type==="bool"?"bool":words?rep:"i64";
+      params.push(wasmType(abi));
+      if(p.type==="bool"){checks.push(...guard([...get(param),...i32(1),0x4b]));args.push(...get(param));}
+      else{
+        const [lo,hi]=domains[j],arg=value(get(param),lo,hi,"int",abi);
+        // An i32 ABI is an explicit raw word, not an unchecked
+        // conversion of arbitrary mathematical integers. Bounds are
+        // checked on the represented value, with its known signedness.
+        const whole=abi==="u32"?[0n,U32]:abi==="s32"?[S32_MIN,S32_MAX]:[MIN,MAX];
+        const tests=[];
+        if(lo>whole[0])tests.push([...cast(arg,"i64"),...i64(lo),0x53]);
+        if(hi<whole[1])tests.push([...cast(arg,"i64"),...i64(hi),0x55]);
+        if(tests.length)checks.push(...guard([...tests.flat(),...(tests.length===2?[0x72]:[])]));
+        args.push(...cast(arg,rep));
+      }
       param++;
     }
-    const body=[0,...checks,...Array.from({length:param},(_,j)=>get(j)).flat(),...call(target.index),0x0b];
-    compiled.push({type:original.type,body});
-    return [...str(name),0,...unsigned(functions.length+i)];
+    const resultRep=fn.resultType==="int"?(words?plan.range.rep:"i64"):"bool",ret=wasmType(resultRep);
+    const body=[0,...checks,...args,...call(plan.index),
+      ...(fn.resultType==="int"?cast({...plan.range,code:[]},resultRep):[]),0x0b];
+    const index=compiled.length;
+    compiled.push({type:[0x60,...vec(params.map(t=>[t])),...vec([[ret]])],body});
+    if(words)wordSignatures[name]={parameters:plan.argumentReps.filter(x=>x!==null),result:resultRep};
+    return {name:words?name+"$word":name,index};
+  }
+  const exports=entryPlans.flatMap(entry=>wordABI?[wrapper(entry),wrapper(entry,true)]:[wrapper(entry)]);
+  // Widening may have compiled transient recurrence specializations.
+  // Emit only the transitive closure of the public entry wrappers.
+  const live=new Set(),pending=exports.map(e=>e.index);
+  while(pending.length){
+    const i=pending.pop();if(live.has(i))continue;live.add(i);
+    for(const item of compiled[i].body)if(typeof item==="object")pending.push(item.target);
+  }
+  const ids=[...live].sort((a,b)=>a-b),remap=new Map(ids.map((id,i)=>[id,i]));
+  const selected=ids.map(id=>{
+    const c=compiled[id];return {type:c.type,body:c.body.flatMap(x=>typeof x==="object"?[0x10,...unsigned(remap.get(x.target))]:[x])};
   });
+  stats.emittedFunctions=selected.length;
+  stats.discardedSpecializations=compiled.length-selected.length;
   const imports=[...str("env"),...str("memory"),0x02,0,0];
-  const bytes=Uint8Array.from([0,97,115,109,1,0,0,0,...sec(1,vec(compiled.map(c=>c.type))),
-    ...sec(2,vec([imports])),...sec(3,vec(compiled.map((_,i)=>unsigned(i)))),...sec(7,vec(exports)),
-    ...sec(10,vec(compiled.map(c=>[...unsigned(c.body.length),...c.body])))]);
+  const bytes=Uint8Array.from([0,97,115,109,1,0,0,0,...sec(1,vec(selected.map(c=>c.type))),
+    ...sec(2,vec([imports])),...sec(3,vec(selected.map((_,i)=>unsigned(i)))),
+    ...sec(7,vec(exports.map(e=>[...str(e.name),0,...unsigned(remap.get(e.index))]))),
+    ...sec(10,vec(selected.map(c=>[...unsigned(c.body.length),...c.body])))]);
   if(!WebAssembly.validate(bytes))fail("invalid generated record WebAssembly");
   return {schema:"gs-code/native-record-buffer-v1",semanticHash:program.semanticHash,recordBytes:layout.recordBytes,
-    fields:fields.map(f=>({...f})),entries:targets.slice(),bytes};
+    fields:fields.map(f=>({...f})),entries:targets.slice(),bytes,wordSignatures:Object.freeze(wordSignatures),optimization:Object.freeze(stats)};
 }

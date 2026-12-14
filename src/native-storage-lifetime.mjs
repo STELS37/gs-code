@@ -4,7 +4,8 @@
 import {hashObject} from "./snapshot.mjs";
 import {nativeFunctions as storage} from "./generated/native-storage.mjs";
 import {executeBuffer as rotateBuffer} from "./generated/native-storage-rotate.mjs";
-import {variants as treeVariants,reservedRecords} from "./generated/native-storage-tree.mjs";
+import * as treeSeed from "./generated/native-storage-tree.mjs";
+const {variants:treeVariants,reservedRecords}=treeSeed;
 const fail=reason=>{throw new Error("GS storage: "+reason);};
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const positive=n=>natural(n)&&n>0;
@@ -65,7 +66,7 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
     if(memory){
       let module=treeModules.get(width);
       if(!module){module=new WebAssembly.Module(Buffer.from(treeVariants[width].hex,"hex"));treeModules.set(width,module);}
-      wasmTree=new WebAssembly.Instance(module,{env:{memory}}).exports;
+      wasmTree=treeSeed.bindTreeWords(width,new WebAssembly.Instance(module,{env:{memory}}).exports);
     }else wasmTree=undefined;
   }
   function newNode(offset,length){
@@ -128,7 +129,9 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
   }
   function updateTree(operation,id){
     if(!wasmTree)return operation==="avl_insert"?insert(root,id):remove(root,id);
-    wasmTree[operation](recordCapacity,BigInt(root),BigInt(id),bySize?1:0,BigInt(heights[root]+1));
+    // The admitted private tree uses unsigned word handles and bounded
+    // heights. All coordinates have already been checked by the arena.
+    wasmTree[operation](recordCapacity,root,id,bySize?1:0,heights[root]+1);
     // The source-owned result slot is record 1, right-link field.
     return links[3];
   }
@@ -178,9 +181,8 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
   // changes the size-ordered rank, but retains the same physical handle.
   function replaceExtent(id,offset,length){
     const oldOffset=offsets[id],oldEnd=oldOffset+lengths[id],end=offset+length;
-    const args=[recordCapacity,BigInt(root),BigInt(id),BigInt(offset),BigInt(length)];
-    if(bySize)wasmTree.avl_rekey(...args,1,BigInt(heights[root]+1));
-    else wasmTree.avl_resize(...args,BigInt(heights[root]+1));
+    if(bySize)wasmTree.avl_rekey(recordCapacity,root,id,offset,length,1,heights[root]+1);
+    else wasmTree.avl_resize(recordCapacity,root,id,offset,length,heights[root]+1);
     root=links[3];
     if(oldOffset!==offset){starts.delete(oldOffset);starts.set(offset,id);}
     if(oldEnd!==end){ends.delete(oldEnd);ends.set(end,id);}
@@ -213,7 +215,7 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
     }
     if(maximums[root]<length)return;
     if(wasmTree){
-      const n=Number(wasmTree.avl_find(recordCapacity,BigInt(root),BigInt(length),BigInt(heights[root]+1)));
+      const n=Number(wasmTree.avl_find(recordCapacity,root,length,heights[root]+1));
       if(n<reservedRecords||n>=next||lengths[n]<length)fail("invalid generated free extent selection");
       const offset=offsets[n],remaining=lengths[n]-length;
       if(remaining)replaceExtent(n,offset+length,remaining);else dropId(n);

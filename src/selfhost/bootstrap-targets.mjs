@@ -39,14 +39,37 @@ function emitStorageTree(program){
     const kind=width===4?"u32":"exact64";
     const fields=[a,b,c].map(base=>({base,stride:width,offset:0,kind}))
       .concat([0,4].map(offset=>({base:d,stride:8,offset,kind:"u32"})),[{base:h,stride:1,offset:0,kind:"u8"}]);
-    const code=compileNativeRecordBuffer(program,{fields,entries:["avl_find","avl_insert","avl_remove","avl_resize","avl_rekey"],minimumRecords:reserved});
+    const entries=["avl_find","avl_insert","avl_remove","avl_resize","avl_rekey"];
+    // These are physical entry boxes, derived from the region's address
+    // span and the source-owned ancestor path, not new GS restrictions.
+    const handle=[0,Math.floor(4294967296/total)-1],limit=[0,reserved-1],
+      coordinate=[0,width===4?4294967295:Number.MAX_SAFE_INTEGER];
+    const domains={root:handle,id:handle,limit,need:coordinate,offset:coordinate,length:coordinate};
+    const entryDomains=Object.fromEntries(entries.map(name=>[name,Object.fromEntries(
+      program.functions.find(f=>f.name===name).parameters.filter(p=>p.type==="int").map(p=>[p.name,domains[p.name]]))]));
+    const code=compileNativeRecordBuffer(program,{fields,entries,minimumRecords:reserved,entryDomains,wordABI:true});
     if(code.recordBytes!==total)throw Error("Storage record layout disagrees with physical projection");
-    variants[width]={recordBytes:total,hex:Buffer.from(code.bytes).toString("hex")};
+    variants[width]={recordBytes:total,wordSignatures:code.wordSignatures,optimization:code.optimization,hex:Buffer.from(code.bytes).toString("hex")};
   }
+  // Generate the private host adapter from the physical signatures. A
+  // future change in representation needs no handwritten ABI migration.
+  const cases=Object.entries(variants).map(([width,variant])=>{
+    const methods=Object.entries(variant.wordSignatures).map(([name,sig])=>{
+      const names=sig.parameters.map((_,i)=>"a"+i),ref="run["+JSON.stringify(name+"$word")+"]";
+      const args=names.map((a,i)=>sig.parameters[i]==="i64"?"BigInt("+a+")":a);
+      const converted=sig.parameters.includes("i64")||sig.result==="u32";
+      const call=ref+"(capacity"+(args.length?","+args.join(","):"")+")";
+      return JSON.stringify(name)+":"+(converted?"(capacity,"+names.join(",")+")=>"+
+        (sig.result==="u32"?"("+call+")>>>0":call):ref);
+    });
+    return "  if(width==="+width+")return {"+methods.join(",")+"};";
+  });
   return "// Generated GS record-buffer projections.\n"+
     "export const semanticHash="+JSON.stringify(program.semanticHash)+";\n"+
     "export const reservedRecords="+reserved+";\n"+
-    "export const variants=Object.freeze("+JSON.stringify(variants)+");\n";
+    "export const variants=Object.freeze("+JSON.stringify(variants)+");\n"+
+    "export function bindTreeWords(width,run){\n"+cases.join("\n")+
+    "\n  throw new Error(\"Unknown storage record width\");\n}\n";
 }
 export function emitBootstrapTarget(program,target){
   if(target.target==="javascript")return emitNativeModule(program);

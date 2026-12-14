@@ -113,3 +113,95 @@ test("packed AVL projections preserve mathematical collection semantics and inde
     assert.equal(root,0);assert.ok(checked>=30);
   }
 });
+
+test("range-specialized records preserve signedness, exact wide results and raw-word ABI",()=>{
+  const source=[
+    "fn sub(a:int,b:int)->int=a-b;",
+    "fn add(a:int,b:int)->int=a+b;",
+    "fn lt(a:int,b:int)->bool=a<b;",
+    "fn neg(a:int)->int= -a;",
+    "fn small(a:int)->int=a+1;",
+    "fn read(s:ints,n:int)->int=ints_get(s,2*n,0);",
+    "fn derived(s:ints,n:int)->int=read(s,n)+1;",
+    "fn use(s:ints,n:int,b:bool)->int=(b?derived(s,n):read(s,n))+derived(s,n);",
+    "fn step(n:int,i:int)->int=n==0?256:-1;",
+    "fn recurrence(n:int)->int=iterate(step,n,0);",
+    "fn assign(s:ints,a:int)->ints=ints_set(s,0,a);",
+    "fn change(s:ints,b:bool)->ints=ints_set(ints_set(s,0,9),2,b?read(s,0):read(s,0)+1);"
+  ].join("\n"),p=compileNative(source),u=4294967295n,slo=-2147483648n,shi=2147483647n;
+  const entryDomains={
+    sub:{a:[0n,u],b:[0n,u]},add:{a:[0n,u],b:[0n,u]},lt:{a:[slo,shi],b:[0n,u]},
+    neg:{a:[slo,shi]},small:{a:[0,254]},read:{n:[slo,shi]},derived:{n:[0,u]},
+    use:{n:[0,u]},recurrence:{n:[-20,20]},assign:{a:[0n,u]}
+  };
+  const options={fields:scalarFields,entryDomains,wordABI:true};
+  const narrow=compileNativeRecordBuffer(p,options),wide=compileNativeRecordBuffer(p,{...options,specialize:false});
+  assert.ok(narrow.optimization.narrowParameters>0);
+  assert.ok(narrow.optimization.narrowArithmetic>0);
+  assert.ok(narrow.optimization.narrowComparisons>0);
+  assert.equal(wide.optimization.narrowParameters,0);
+  const a=instance(narrow),b=instance(wide),cap=4;
+  const av=new Uint32Array(a.memory.buffer,0,cap),bv=new Uint32Array(b.memory.buffer,0,cap);
+  av.set([Number(u),2147483648,17,0]);bv.set(av);
+  function snapshot(){return Array.from(av,(v)=>[BigInt(v),0n]).flat();}
+  function check(name,args,parameters){
+    const mathematical=runNativeProgram(p,name,parameters);
+    const expected=typeof mathematical==="boolean"?Number(mathematical):mathematical;
+    assert.equal(a.run[name](cap,...args),expected,name);
+    assert.equal(b.run[name](cap,...args),expected,name);
+    const signature=narrow.wordSignatures[name],wordArgs=args.map((v,i)=>signature.parameters[i]==="i64"?BigInt(v):Number(v));
+    let result=a.run[name+"$word"](cap,...wordArgs);
+    if(signature.result==="u32")result=BigInt(result>>>0);
+    if(signature.result==="s32")result=BigInt(result);
+    assert.equal(result,expected,name+" raw word");
+  }
+  for(const x of [0n,1n,2147483647n,2147483648n,u])for(const y of [0n,1n,2147483648n,u]){
+    for(const name of ["sub","add"])check(name,[x,y],{a:x,b:y});
+  }
+  for(const x of [slo,-1n,0n,1n,shi]){
+    check("neg",[x],{a:x});
+    for(const y of [0n,2147483648n,u])check("lt",[x,y],{a:x,b:y});
+  }
+  for(const n of [-20n,-1n,0n,1n,2n,3n,20n])check("recurrence",[n],{n});
+  for(const n of [slo,-1n,0n,1n,4n,shi])check("read",[n],{s:snapshot(),n});
+  for(const n of [0n,1n,4n,u]){
+    check("derived",[n],{s:snapshot(),n});
+    for(const flag of [false,true])check("use",[n,Number(flag)],{s:snapshot(),n,b:flag});
+  }
+  check("small",[254n],{a:254n});
+  for(const invalid of [()=>a.run.small(cap,255n),()=>a.run.small$word(cap,255),
+    ()=>a.run.assign(cap,-1n),()=>a.run.assign(cap,u+1n),()=>a.run.lt(cap,slo-1n,0n)])
+    assert.throws(invalid,WebAssembly.RuntimeError);
+  for(const n of [0n,2147483648n,u]){
+    a.run.assign$word(cap,Number(n));b.run.assign(cap,n);
+    assert.equal(BigInt(av[0]),n);assert.deepEqual(av,bv);
+    const expected=runNativeProgram(p,"change",{s:snapshot(),b:true});
+    a.run.change$word(cap,1);b.run.change(cap,1);
+    assert.deepEqual(snapshot(),expected);assert.deepEqual(av,bv);
+  }
+  assert.throws(()=>compileNativeRecordBuffer(p,{...options,fields:[{base:0,stride:4,offset:0,kind:"constructor"}]}),/invalid field layout/);
+});
+
+test("record specialization shares identical physical functions and does not leak locals across conditional branches",()=>{
+  const p=compileNative([
+    "fn equal_a(x:int)->int=x+1;",
+    "fn equal_b(x:int)->int=x+1;",
+    "fn read(s:ints,n:int)->int=ints_get(s,2*n,0);",
+    "fn select(s:ints,n:int,b:bool)->int=(b?read(s,n)+read(s,n):0)+read(s,n);",
+    "fn other(s:ints,n:int,b:bool)->int=(b?0:read(s,n)+read(s,n))+read(s,n);",
+    "fn both(s:ints,n:int,b:bool)->int=(b?read(s,n):read(s,n+1))+read(s,n);",
+    "fn change(s:ints,n:int)->ints=ints_set(ints_set(s,0,1),2,read(s,n)+read(s,n));"
+  ].join("\n"));
+  const domains={equal_a:{x:[0,10]},equal_b:{x:[0,10]},select:{n:[0,2]},other:{n:[0,2]},both:{n:[0,2]},change:{n:[0,2]}};
+  const c=compileNativeRecordBuffer(p,{fields:scalarFields,entryDomains:domains,wordABI:true});
+  assert.ok(c.optimization.identicalBodies>0);
+  assert.ok(c.optimization.sharedScalarReads>0);
+  const {memory,run}=instance(c),v=new Uint32Array(memory.buffer,0,4);v.set([7,8,9,10]);
+  const state=()=>Array.from(v,x=>[BigInt(x),0n]).flat();
+  for(const n of [0n,1n,2n])for(const flag of [false,true])for(const name of ["select","other","both"]){
+    assert.equal(run[name](4,n,Number(flag)),runNativeProgram(p,name,{s:state(),n,b:flag}));
+  }
+  assert.equal(run.equal_a(4,10n),11n);assert.equal(run.equal_b(4,10n),11n);
+  const expected=runNativeProgram(p,"change",{s:state(),n:0n});
+  run.change(4,0n);assert.deepEqual(state(),expected);
+});
