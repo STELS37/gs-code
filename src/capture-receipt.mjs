@@ -44,5 +44,6 @@ export function bindCaptureReceipt(record,{key,implementation,providers}){
     components.set(entry.key,{...entry,observations});
   }
   return {snapshot:r.snapshot,manifest,components,project:r.project,
-    matches:()=>observationsMatch(manifest)&&[...components.values()].every(c=>observationsMatch(c.observations))};
+    matches:epoch=>observationsMatch(manifest,undefined,epoch)&&
+      [...components.values()].every(c=>observationsMatch(c.observations,undefined,epoch))};
 }

@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import path from "node:path";
 import {createSnapshot,createSnapshotArena,digest,hashObject} from "./snapshot.mjs";
 import {analyzeWorkspace} from "./workspace.mjs";
-import {recordObservations,observationsMatch,portableObservations} from "./observations.mjs";
+import {createObservationEpoch,recordObservations,observationsMatch,portableObservations} from "./observations.mjs";
 import {captureImplementation,captureKey,makeCaptureReceipt,bindCaptureReceipt} from "./capture-receipt.mjs";
 import {fragmentHeader} from "./fragment-snapshot.mjs";
 
@@ -141,8 +141,8 @@ export function createEngine(providers) {
     }
     // The directory capture never assembles the global semantic arrays.
     // It publishes only fresh runs and store-owned references.
-    function captureFragments(filename,prior,key,record,unreadable){
-      const manifestRecorder=recordObservations(),recorder=recordObservations();
+    function captureFragments(filename,prior,key,record,unreadable,epoch,retryReason){
+      const manifestRecorder=recordObservations(epoch),recorder=recordObservations(epoch);
       const manifest=JSON.parse(manifestRecorder.observe("gs.manifest",[filename,"utf8"],readFileSync));
       const id=manifest.provider,provider=registry.get(id);
       if(manifest.schema!=="gs-code/project-v1"||typeof manifest.target!=="string"||!provider?.fragmentCapture)
@@ -159,9 +159,26 @@ export function createEngine(providers) {
       // Publish a new resident state only after the durable root succeeds.
       fragmentResident=undefined;
       let state,details;
-      const data=provider.analyze(target,options,{captureSources:true,fragmentMode:"directory",observe:recorder.observe,lexicalCache,
-        incremental:{previous,matchesExcept:except=>observationsMatch(old?.observations,except),
-          save(value,stats){state=value;details=stats;}}});
+      let data;
+      try{
+        data=provider.analyze(target,options,{captureSources:true,fragmentMode:"directory",observe:recorder.observe,lexicalCache,
+          incremental:{previous,matchesExcept:except=>observationsMatch(old?.observations,except,epoch),
+            ...(epoch?{inherit:except=>recorder.inherit(old?.observations,except),
+              dropInherited:()=>recorder.dropInherited()}:{}),
+            save(value,stats){state=value;details=stats;}}});
+      }catch(error){
+        // A compiler exception can leave resident ASTs partially rebound.
+        // Re-enter through a completely fresh provider, not old state.
+        if(!resident?.program||!epoch)throw error;
+        epoch.close();
+        return captureFragments(filename,null,key,record,unreadable,undefined,"compiler-reuse-fallback");
+      }
+      if(epoch&&!epoch.verify()){
+        epoch.close();
+        return captureFragments(filename,null,key,record,unreadable,undefined,"observation-changed-during-capture");
+      }
+      const observationStats=epoch?.stats();
+      epoch?.close();
       const {fragments,sourceTexts,...observations}=data;
       const header=fragmentHeader(providerBody(provider,data,observations)),sources=new Map(Object.entries(sourceTexts));
       const storage=snapshotStore.saveFragments({header,fragments,sources});
@@ -177,7 +194,8 @@ export function createEngine(providers) {
         providers:[{provider:id,mode:"analyzed"}],providerDetails:details?[{provider:id,...details}]:[],
         persistentSnapshot:storage,persistentCapture:{hit:false,reason:prior?"observed-input-changed":
           unreadable?"receipt-unreadable":record?"implementation-or-receipt-changed":"not-cached",
-          ...(saved?{receipt:saved}:{}),replayable:!!saved}}};
+          ...(saved?{receipt:saved}:{}),replayable:!!saved,
+          ...(observationStats?{observations:observationStats}:{}),...(retryReason?{retry:retryReason}:{})}}};
     }
     function captureAccess(filename){
       if(!snapshotStore)throw Error("Persistent capture requires a snapshot store");
@@ -187,22 +205,28 @@ export function createEngine(providers) {
       try{record=snapshotStore.readCapture(key);}
       catch{unreadable=true;}
       const prior=bindCaptureReceipt(record,{key,implementation,providers:registry});
-      if(prior?.matches()){
-        if(fragmentResident&&(fragmentResident.snapshot!==prior.snapshot||
-          fragmentResident.receiptHash!==record.receiptHash))fragmentResident=undefined;
-        const access=snapshotStore.open(prior.snapshot);
-        if(access.identity!==identity)throw Error("Persistent capture identity mismatch");
-        const providers=[...prior.components.values()].map(c=>({provider:c.provider,mode:"reused"}));
-        return {access,analysis:{analyzed:0,reused:providers.length,providers,providerDetails:[],
-          persistentCapture:{hit:true,snapshot:prior.snapshot,validatedObservations:prior.manifest.length+
-            [...prior.components.values()].reduce((n,c)=>n+c.observations.length,0)}}};
-      }
-      if(identity==="fragment")return captureFragments(filename,prior,key,record,unreadable);
-      const captured=captureManifest(filename,prior),storage=snapshotStore.save(captured);
-      const receipt=lastReceipt?snapshotStore.rememberCapture(key,storage.snapshot,lastReceipt):null;
-      return {access:snapshotStore.open(storage.snapshot),analysis:{...captured.analysis,persistentSnapshot:storage,
-        persistentCapture:{hit:false,reason:prior?"observed-input-changed":unreadable?"receipt-unreadable":record?"implementation-or-receipt-changed":"not-cached",
-          ...(receipt?{receipt}:{}),replayable:!!receipt}}};
+      // The first use of every input in this capture is always a live
+      // read. Only the standalone fragment provider opts into the epoch.
+      const epoch=identity==="fragment"?createObservationEpoch():undefined;
+      try{
+        if(prior?.matches(epoch)){
+          if(fragmentResident&&(fragmentResident.snapshot!==prior.snapshot||
+            fragmentResident.receiptHash!==record.receiptHash))fragmentResident=undefined;
+          const access=snapshotStore.open(prior.snapshot);
+          if(access.identity!==identity)throw Error("Persistent capture identity mismatch");
+          const providers=[...prior.components.values()].map(c=>({provider:c.provider,mode:"reused"}));
+          return {access,analysis:{analyzed:0,reused:providers.length,providers,providerDetails:[],
+            persistentCapture:{hit:true,snapshot:prior.snapshot,validatedObservations:prior.manifest.length+
+              [...prior.components.values()].reduce((n,c)=>n+c.observations.length,0),
+              ...(epoch?{observations:epoch.stats()}:{})}}};
+        }
+        if(identity==="fragment")return captureFragments(filename,prior,key,record,unreadable,epoch);
+        const captured=captureManifest(filename,prior),storage=snapshotStore.save(captured);
+        const receipt=lastReceipt?snapshotStore.rememberCapture(key,storage.snapshot,lastReceipt):null;
+        return {access:snapshotStore.open(storage.snapshot),analysis:{...captured.analysis,persistentSnapshot:storage,
+          persistentCapture:{hit:false,reason:prior?"observed-input-changed":unreadable?"receipt-unreadable":record?"implementation-or-receipt-changed":"not-cached",
+            ...(receipt?{receipt}:{}),replayable:!!receipt}}};
+      }finally{epoch?.close();}
     }
     // Only reconstructible state is charged to the shared owner. Pinned
     // snapshot views and the durable store have independent lifetimes.

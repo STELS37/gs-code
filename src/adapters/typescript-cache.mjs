@@ -21,8 +21,13 @@ export function installSyntaxCache(host,parsed,incremental) {
   const previous=incremental.previous;
   // Source contents may change, but resolution/configuration inputs must
   // remain stable before reusing compiler-owned syntax/binding state.
-  const reusable=previous?.settings===settings&&incremental.matchesExcept(
-    ({name,args})=>name==="ts.readFile"&&previous.paths.has(path.resolve(args[0])));
+  const sourceRead=({name,args})=>name==="ts.readFile"&&previous.paths.has(path.resolve(args[0]));
+  const reusable=previous?.settings===settings&&incremental.matchesExcept(sourceRead);
+  // TypeScript's official oldProgram path may reuse module/package
+  // resolutions. Its skipped host observations must remain part of the
+  // new receipt. Only a live, same-owner program can use this path.
+  const oldProgram=reusable&&!previous.portable&&previous.program&&
+    incremental.inherit?.(sourceRead)?previous.program:undefined;
   const old=reusable&&!previous.portable?previous.files:new Map(),next=new Map();
   const counts={parsedSyntaxTrees:0,reusedSyntaxTrees:0,parsedProjectFiles:0,reusedProjectFiles:0,
     reuseMode:reusable&&!previous.portable?"syntax":"cold"};
@@ -33,16 +38,20 @@ export function installSyntaxCache(host,parsed,incremental) {
     catch(error){failedRead=true;onError?.(error.message);text="";}
     if(text===undefined)return undefined;
     const key=path.resolve(fileName),signature=JSON.stringify(parseSettings(options));
-    const cached=old.get(key);
-    const hit=!shouldCreateNewSourceFile&&cached?.signature===signature&&
-      cached.file.fileName===fileName&&cached.file.text===text;
-    const file=hit?cached.file:ts.createSourceFile(fileName,text,options,false);
-    if(hit)counts.reusedSyntaxTrees++;
-    else counts.parsedSyntaxTrees++;
+    const current=next.get(key),cached=old.get(key);
+    const matches=e=>!shouldCreateNewSourceFile&&e?.signature===signature&&
+      e.file.fileName===fileName&&e.file.text===text;
+    const local=matches(current),hit=local?current.hit:matches(cached);
+    const file=local?current.file:hit?cached.file:ts.createSourceFile(fileName,text,options,false);
+    if(!local){
+      if(hit)counts.reusedSyntaxTrees++;
+      else counts.parsedSyntaxTrees++;
+    }else counts.sameCaptureSyntaxHits=(counts.sameCaptureSyntaxHits??0)+1;
     next.set(key,{file,signature,hit});
     return file;
   };
   const save=(program,projectSources,semantic)=>{
+    counts.compilerProgramReuse=save.usedOldProgram?"complete":"none";
     const sourceFiles=new Set(program.getSourceFiles());
     const project=new Set(projectSources);
     // Exclude compiler redirects and discarded source trees.
@@ -60,10 +69,14 @@ export function installSyntaxCache(host,parsed,incremental) {
       for(const map of [semantic?.dependencies,semantic?.reverse])for(const row of map?.values()??[])dependencyBytes+=64+row.length*16;
       const residency={compilerInputs:next.size,syntaxNodes,sourceUtf16Bytes,lexicalDeclarations,
         estimatedBytes:sourceUtf16Bytes+syntaxNodes*192+lexicalDeclarations*256+next.size*4096+dependencyBytes};
-      incremental.save({settings,files:next,paths:new Set(next.keys()),semantic,residency},counts);
+      incremental.save({settings,files:next,paths:new Set(next.keys()),semantic,residency,
+        ...(incremental.inherit?{program}:{})},counts);
     }
   };
   save.previous=reusable?previous?.semantic:undefined;
+  save.oldProgram=oldProgram;
+  save.usedOldProgram=false;
+  save.dropInherited=incremental.dropInherited;
   save.versionOf=sf=>{
     const entry=next.get(path.resolve(sf.fileName));
     if(entry?.file!==sf)return undefined;

@@ -37,7 +37,22 @@ function analyze(configPath,options={},context={}) {
   for(const name of io)if(typeof host[name]==="function"&&typeof sys[name]==="function")
     host[name]=sys[name];
   const saveSyntaxCache=installSyntaxCache(host,parsed,context.incremental);
-  const program = ts.createProgram(parsed.fileNames, parsed.options, host);
+  const programStart=performance.now();
+  let program = ts.createProgram(parsed.fileNames, parsed.options, host,saveSyntaxCache.oldProgram);
+  if(saveSyntaxCache.oldProgram){
+    if(program.structureIsReused===2)saveSyntaxCache.usedOldProgram=true;
+    else{
+      // A topology change may still reuse individual old resolutions.
+      // Rebuild the resolution domain without oldProgram so historical
+      // negative lookups cannot accumulate across unrelated import edits.
+      // The host retains the freshly parsed syntax for this capture.
+      const attempted=program.structureIsReused;
+      saveSyntaxCache.dropInherited();
+      program=ts.createProgram(parsed.fileNames,parsed.options,host);
+      saveSyntaxCache.counts.compilerProgramFallback=attempted===1?"structure-changed":"structure-not-reusable";
+    }
+  }
+  if(saveSyntaxCache.counts)saveSyntaxCache.counts.compilerProgramMs=Math.round((performance.now()-programStart)*100)/100;
   const checker = program.getTypeChecker();
   const canonicalType=createTypeDisplayCache();
   const sources = program.getSourceFiles().filter(sf => {

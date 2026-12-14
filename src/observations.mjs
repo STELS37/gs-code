@@ -5,8 +5,50 @@ import {digest,hashObject} from "./snapshot.mjs";
 const fingerprint=value=>value===undefined?"undefined":Buffer.isBuffer(value)?"bytes:"+digest(value):
   typeof value==="string"?"text:"+digest(value):"value:"+hashObject(value);
 
-export function recordObservations() {
-  const entries=new Map();
+// A capture-scoped read epoch shares exact observed values across receipt
+// validation, compiler input admission and repeated host queries. It never
+// substitutes metadata or a previous capture's cached value for a read.
+// Mutable values are detached before handing them to consumers.
+export function createObservationEpoch(){
+  const readers=new Map();
+  let closed=false,logicalReads=0,physicalReads=0,reusedReads=0,verificationReads=0;
+  const detach=value=>Buffer.isBuffer(value)?Buffer.from(value):
+    value!==null&&typeof value==="object"?structuredClone(value):value;
+  function sample(read,args){
+    if(closed)throw Error("Observation epoch closed");
+    logicalReads++;
+    const key=JSON.stringify(encodeArg(args));
+    let entries=readers.get(read);
+    if(!entries){entries=new Map();readers.set(read,entries);}
+    let entry=entries.get(key);
+    if(entry){entry.uses++;reusedReads++;}
+    else{
+      physicalReads++;
+      const value=read(...args);
+      entry={read,args:decodeArg(JSON.parse(key)),value:detach(value),hash:fingerprint(value),uses:1};
+      entries.set(key,entry);
+    }
+    return {value:detach(entry.value),hash:entry.hash};
+  }
+  // A repeated observation must still agree at the publication boundary.
+  // A mismatch requests a fresh ordinary capture, never a stale receipt.
+  function verify(){
+    if(closed)throw Error("Observation epoch closed");
+    try{
+      for(const entries of readers.values())for(const entry of entries.values())if(entry.uses>1){
+        verificationReads++;
+        if(fingerprint(entry.read(...entry.args))!==entry.hash)return false;
+      }
+      return true;
+    }catch{return false;}
+  }
+  return Object.freeze({sample,verify,
+    stats:()=>({logicalReads,physicalReads,reusedReads,verificationReads}),
+    close(){closed=true;readers.clear();}});
+}
+
+export function recordObservations(epoch) {
+  const entries=new Map(),inherited=new Set();
   let stable=true;
   return {
     observe(name,args,read) {
@@ -15,19 +57,47 @@ export function recordObservations() {
         const encoded=encodeArg(args);
         key=JSON.stringify([name,encoded]);original=decodeArg(encoded);
       }catch{stable=false;}
-      const value=read(...args),hash=fingerprint(value);
+      const sampled=epoch&&key!==undefined?epoch.sample(read,args):undefined;
+      const value=sampled?sampled.value:read(...args),hash=sampled?sampled.hash:fingerprint(value);
       if(key===undefined)return value;
       const prior=entries.get(key);
       if(prior&&prior.hash!==hash)stable=false;
+      inherited.delete(key);
       entries.set(key,{name,args:original,read,hash});
       return value;
+    },
+    // Inherited resolution decisions have to be re-observed, including
+    // negative lookups. Do not admit even one prior row on a failed check.
+    inherit(prior,except=()=>false){
+      if(!prior)return false;
+      const admitted=[];
+      try{
+        for(const entry of prior){
+          if(except(entry))continue;
+          const hash=epoch?epoch.sample(entry.read,entry.args).hash:fingerprint(entry.read(...entry.args));
+          if(hash!==entry.hash)return false;
+          const encoded=encodeArg(entry.args),key=JSON.stringify([entry.name,encoded]);
+          const existing=entries.get(key);
+          if(existing&&existing.hash!==hash)return false;
+          admitted.push([key,{...entry,args:decodeArg(encoded)}]);
+        }
+      }catch{return false;}
+      for(const [key,entry] of admitted)if(!entries.has(key)){
+        entries.set(key,entry);inherited.add(key);
+      }
+      return true;
+    },
+    dropInherited(){
+      for(const key of inherited)entries.delete(key);
+      inherited.clear();
     },
     finish() {return stable&&entries.size?[...entries.values()]:null;}
   };
 }
-export function observationsMatch(entries,except=()=>false) {
+export function observationsMatch(entries,except=()=>false,epoch) {
   if(!entries)return false;
-  try{return entries.every(entry=>except(entry)||fingerprint(entry.read(...entry.args))===entry.hash);}
+  try{return entries.every(entry=>except(entry)||
+    (epoch?epoch.sample(entry.read,entry.args).hash:fingerprint(entry.read(...entry.args)))===entry.hash);}
   catch{return false;}
 }
 
