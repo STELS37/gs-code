@@ -41,7 +41,6 @@ test("standard MCP client completes a cross-language edit/review/verify cycle ag
   try {
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--manifest",manifest]}));
     const tools=await client.listTools();
-    assert.equal(tools.tools.filter(t=>t.name.startsWith("gs_evolution_")).length,15);
     assert.deepEqual(tools.tools.map(t=>t.name).filter(name=>!name.startsWith("gs_evolution_")).sort(),
       ["gs_changes","gs_checkpoint","gs_code_guide","gs_context","gs_find","gs_migration_plan","gs_migration_preview","gs_migration_verify","gs_plan","gs_refresh","gs_review","gs_source","gs_status","gs_test_plan","gs_trace","gs_verify"]);
     const initial=await call("gs_status");

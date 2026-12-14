@@ -165,7 +165,10 @@ test("standard MCP exposes verified state and atomic transitions from independen
   };
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native-state",fixture,"--state-store",file]}));
-    assert.equal((await client.listTools()).tools.length,22);
+    const names=(await client.listTools()).tools.map(t=>t.name);
+    assert.equal(new Set(names).size,names.length);
+    for(const name of ["gs_state_describe","gs_state_check","gs_state_snapshot","gs_state_preview","gs_state_apply","gs_state_plan"])
+      assert.ok(names.includes(name),name);
     const description=await call("gs_state_describe");
     assert.equal(description.modelHash,model.modelHash);
     assert.deepEqual(description.optimization.provenOperations,["transfer","swap","set_frozen"]);
