@@ -15,14 +15,32 @@ export function nativeDecoderKVWorkingSet(config,layerCount,contextLength,tokens
     currentReservedBytes:bytes(before*pageBytes),resultReservedBytes:bytes(after*pageBytes),
     maxAdditionalBytes:bytes(addedPages*pageBytes),tailCopyBytes:contextLength%config.pageTokens?pageBytes:0};
 }
+// Shared physical parameter accounting for execution and zero-compute
+// endpoint restoration. An existing replica is separate from primary storage.
+function primaryWorkingBytes(primary,existingResidency){
+  return sum([primary.hostDenseBytes,primary.packedBytes,primary.primaryRegionReservedBytes,
+    existingResidency?.storageMode==="replicated"?existingResidency.reservedBytes:0]);
+}
+export function planNativeLanguageEndpointWorkingSet({primary,existingResidency,existingKVBytes,payloadBytes,
+    memoryBudgetBytes,memoBytes=0,disposableResources}){
+  const currentPrimaryBytes=primaryWorkingBytes(primary,existingResidency),
+    fixedPeakBytes=sum([currentPrimaryBytes,existingKVBytes,payloadBytes]),
+    pinnedBytes=bytes(disposableResources?.pinnedBytes??0),
+    peakBytes=sum([fixedPeakBytes,memoBytes,pinnedBytes]),
+    cacheBudgetBytes=Math.min(disposableResources?.maxBytes??memoryBudgetBytes,Math.max(0,memoryBudgetBytes-fixedPeakBytes));
+  return {schema:"gs-code/native-language-endpoint-plan-v1",peakBytes,fits:peakBytes<=memoryBudgetBytes,
+    memoryBudgetBytes,headroomBytes:memoryBudgetBytes-peakBytes,
+    bytes:{currentPrimaryBytes,existingKVBytes,transientBytes:payloadBytes,memoReservationBytes:memoBytes},
+    resources:{cacheBudgetBytes,fixedPeakBytes,pinnedBytes,retainedBytes:disposableResources?.estimatedBytes??0,
+      reclaimTargetBytes:Math.max(0,(disposableResources?.estimatedBytes??0)-cacheBudgetBytes)}};
+}
 export function planNativeLanguageWorkingSet({config,layerCount,contextLength,tokens,existingKVBytes,primary,existingResidency,placement,
     embedding,head,layers,backend,execution,logits,memoryBudgetBytes,memoBytes=0,disposableResources}){
   const plans=[embedding,head,...layers.flatMap(l=>[l.projection,l.feedForward])];
   const unique=new Map(plans.map(p=>[p.layoutKey,p]));
   const separateArenaBytes=sum([...unique.values()].filter(p=>!p.residentWasm).map(p=>p.reservedArenaBytes));
   const residentScratchBytes=Math.max(0,...plans.filter(p=>p.residentWasm).map(p=>p.arenaBytes));
-  const existingReplicaReservedBytes=existingResidency?.storageMode==="replicated"?existingResidency.reservedBytes:0;
-  const currentPrimaryBytes=sum([primary.hostDenseBytes,primary.packedBytes,primary.primaryRegionReservedBytes,existingReplicaReservedBytes]);
+  const currentPrimaryBytes=primaryWorkingBytes(primary,existingResidency);
   let parameterAndRegionBytes=currentPrimaryBytes,coldPlacementPeakBytes=currentPrimaryBytes,regionGrowthBytes=0;
   if(placement){
     const regionRequired=pageRound(bytes(placement.parameterRegionBytes+residentScratchBytes));

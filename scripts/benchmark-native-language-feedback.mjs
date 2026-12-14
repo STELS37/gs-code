@@ -5,12 +5,13 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {importNativeGGUFLanguageModel} from "../src/native-tensor-llm.mjs";
 import {importLlama2cCheckpoint} from "../src/native-llama2c.mjs";
-import {createNativeLanguageModelSession,describeNativeLanguageExecutionFeedback,executeNativeLanguageMeasuredRequest,greedyNativeLanguageToken,createNativeLanguagePrefixCache,generateNativeLanguageSessionTokens,generateNativeLanguageTokens,planNativeLanguageMeasuredGeneration} from "../src/native-language-model.mjs";
+import {createNativeLanguageModelSession,describeNativeLanguageExecutionFeedback,executeNativeLanguageMeasuredRequest,greedyNativeLanguageToken,createNativeLanguagePrefixCache,generateNativeLanguageSessionTokens,generateNativeLanguageTokens,planNativeLanguageMeasuredGeneration,describeNativeLanguagePrefixStorage} from "../src/native-language-model.mjs";
 import {createNativeTensorMemo} from "../src/native-tensor-memo.mjs";
+import {nativeDecoderKVWorkingSet} from "../src/native-language-budget.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
 const [path,promptText,trainText="22",validationText="5",stepsText="3",mode="independent"]=process.argv.slice(2);
 const trainingRequests=Number(trainText),validationRequests=Number(validationText),steps=Number(stepsText);
-if(!path||![trainingRequests,validationRequests,steps].every(n=>Number.isSafeInteger(n)&&n>0)||!["independent","reuse"].includes(mode))throw Error("Usage: checkpoint [prompt token JSON] [training requests] [validation requests] [steps] [independent|reuse]");
+if(!path||![trainingRequests,validationRequests,steps].every(n=>Number.isSafeInteger(n)&&n>0)||!["independent","reuse","budget-prefix"].includes(mode))throw Error("Usage: checkpoint [prompt token JSON] [training requests] [validation requests] [steps] [independent|reuse|budget-prefix]; budget-prefix uses the first count as cached prefix length and the second as measured pairs");
 const {model}=path.endsWith(".gguf")?importNativeGGUFLanguageModel(path):importLlama2cCheckpoint(path),
   prompt=JSON.parse(promptText??(model.config.vocabSize>10000?"[785,6722,315,9625,374]":"[1,15,41,63,29]"));
 if(!Array.isArray(prompt)||!prompt.length||prompt.some(id=>!Number.isSafeInteger(id)||id<0||id>=model.config.vocabSize)||
@@ -150,7 +151,86 @@ function compareReuse(){
     for(const v of Object.values(variants)){v.cache.clear();v.memo.close();}
   }
 }
-if(mode==="reuse")console.log(JSON.stringify(compareReuse(),null,2));
+function compareBudgetPrefix(){
+  const prefixLength=trainingRequests,suffix=prompt.slice(0,4),prefix=Array.from({length:prefixLength},(_,i)=>prompt[i%prompt.length]),
+    ids=[...prefix,...suffix],backend="auto-measured",execution="prepared",stopTokens=[];
+  if(ids.length+steps-1>model.config.maxSequenceLength)throw Error("Prefix experiment exceeds model context");
+  // A capacity equal to this one checkpoint prevents optional longer
+  // endpoints from changing the repeated workload or its byte allowance.
+  const kv=nativeDecoderKVWorkingSet(model.config,model.layerCount,0,prefixLength).resultReservedBytes,
+    cache=createNativeLanguagePrefixCache(model,{capacityBytes:kv+4*(prefixLength+model.config.vocabSize)});
+  try{
+    const warm=cache.prefill(prefix,{backend,execution}),retainedContexts=[warm.session,warm.session.fork()],
+      retained=cache.describe(),union=describeNativeLanguagePrefixStorage(cache,retainedContexts);
+    assert.equal(union.payloadBytes,retained.payloadBytes);
+    const base={backend,execution,stopTokens,prefixCache:cache,retainedContexts};
+    const plan=(tokens,maxNewTokens,reusePrefix)=>planNativeLanguageMeasuredGeneration(model,{
+      tokens:tokens.length,prompt:tokens,maxNewTokens,reusePrefix,memoryBudgetBytes:Number.MAX_SAFE_INTEGER,
+      execution,prefixCache:cache,retainedContexts});
+    const exact=plan(prefix,1,true),coldExact=plan(prefix,1,false),
+      tightBytes=Math.min(...exact.candidates.filter(c=>c.available).map(c=>c.peakBytes)),
+      coldExactBytes=Math.min(...coldExact.candidates.filter(c=>c.available).map(c=>c.peakBytes)),
+      before=describeNativeLanguageExecutionFeedback(model).requests;
+    assert.equal(exact.retainedPayloadBytes,retained.payloadBytes);
+    assert.ok(tightBytes<coldExactBytes);
+    const start=performance.now(),hit=generateNativeLanguageTokens(model,prefix,{...base,maxNewTokens:1,memoryBudgetBytes:tightBytes}),
+      exactMs=performance.now()-start;
+    assert.equal(hit.metrics.logitRows,0);assert.equal(hit.metrics.prefillChunks,0);
+    assert.equal(hit.metrics.maxPlannedBytes,tightBytes);
+    assert.equal(describeNativeLanguageExecutionFeedback(model).requests,before);
+    assert.deepEqual(hit.generatedTokens,[greedyNativeLanguageToken(warm.result.data)]);
+    assert.throws(()=>generateNativeLanguageTokens(model,prefix,{...base,maxNewTokens:1,reusePrefix:false,memoryBudgetBytes:tightBytes}),
+      e=>e.code==="GS_MODEL_MEMORY_BUDGET");
+    const warmPlan=plan(ids,steps,true),coldPlan=plan(ids,steps,false),
+      memoryBudgetBytes=Math.max(...[...warmPlan.candidates,...coldPlan.candidates].filter(c=>c.available).map(c=>c.peakBytes));
+    assert.equal(warmPlan.prefix.reusedTokens,prefixLength);
+    const receipts={cold:[],reuse:[]};
+    // All routes are admissible in both cases. Both cohorts start at the
+    // ordinary baseline and rotate real requests; report the actual route.
+    function run(reusePrefix){
+      const cpu=process.cpuUsage(),started=performance.now(),
+        result=generateNativeLanguageTokens(model,ids,{...base,maxNewTokens:steps,reusePrefix,memoryBudgetBytes}),
+        wallMs=performance.now()-started,used=process.cpuUsage(cpu),m=result.metrics;
+      assert.equal(result.reason,"limit");
+      assert.ok(m.maxPlannedBytes<=memoryBudgetBytes);
+      assert.equal(m.prefillChunks,1);assert.equal(m.generationAdmission.strategy,"coherent");
+      if(reusePrefix)assert.equal(m.prefixReuse.reusedTokens,prefixLength);
+      return {wallMs,cpuMs:(used.user+used.system)/1000,computedPrefillTokens:m.computedPrefillTokens??ids.length,
+        peakBytes:m.maxPlannedBytes,route:m.executionFeedback.last.route,generatedTokens:result.generatedTokens};
+    }
+    let generated;
+    for(let i=0;i<validationRequests;i++){
+      const runs={};
+      for(const name of i%2?["reuse","cold"]:["cold","reuse"])runs[name]=run(name==="reuse");
+      assert.deepEqual(runs.cold.generatedTokens,runs.reuse.generatedTokens);
+      generated=runs.cold.generatedTokens;
+      for(const name of ["cold","reuse"])receipts[name].push(runs[name]);
+      assert.equal(cache.describe().payloadBytes,retained.payloadBytes);
+    }
+    // Independent uncached endpoint calculations verify every retained
+    // and continued logit bit, outside the timed generation receipts.
+    const coldPrefix=createNativeLanguageModelSession(model).step(prefix,{backend:"auto",execution}),
+      coldBranch=createNativeLanguageModelSession(model).step(ids,{backend:"auto",execution}),
+      branch=cache.prefill(ids,{backend,execution});
+    assert.equal(branch.cache.reusedTokens,prefixLength);
+    assert.ok(bits(coldPrefix.data).equals(bits(warm.result.data)));
+    assert.ok(bits(coldBranch.data).equals(bits(branch.result.data)));
+    assert.equal(greedyNativeLanguageToken(coldBranch.data),generated[0]);
+    const summarize=rs=>({medianWallMs:median(rs.map(r=>r.wallMs)),medianCpuMs:median(rs.map(r=>r.cpuMs)),
+      computedPrefillTokens:rs.reduce((n,r)=>n+r.computedPrefillTokens,0),
+      peakBytes:Math.max(...rs.map(r=>r.peakBytes)),routes:rs.map(r=>r.route),receipts:rs});
+    return {schema:"gs-code/native-language-budget-prefix-benchmark-v1",modelIdentity:model.identity,layerCount:model.layerCount,
+      prefixLength,suffixLength:suffix.length,generatedPositions:steps,measuredPairs:validationRequests,
+      retainedPayloadBytes:retained.payloadBytes,sharedHandles:retainedContexts.length,unionPayloadBytes:union.payloadBytes,
+      comparedEndpointLogits:2*model.config.vocabSize,comparedGeneratedIds:steps*validationRequests,generatedTokens:generated,
+      exact:{budgetBytes:tightBytes,coldFullPrefillPeakBytes:coldExactBytes,elapsedMs:exactMs,
+        evaluatedRows:hit.metrics.logitRows,coldRejected:true},
+      continuation:{budgetBytes:memoryBudgetBytes,cold:summarize(receipts.cold),reuse:summarize(receipts.reuse)},
+      scope:"Same retained physical pages and byte budget; two real generation cohorts with rotating admitted routes. Peak bytes are planned live-payload envelopes, not RSS. Raw endpoint parity checked independently."};
+  }finally{cache.clear();}
+}
+if(mode==="budget-prefix")console.log(JSON.stringify(compareBudgetPrefix(),null,2));
+else if(mode==="reuse")console.log(JSON.stringify(compareReuse(),null,2));
 else{
 const training=pairs(0,trainingRequests),trained=describeNativeLanguageExecutionFeedback(model),
   validation=pairs(trainingRequests,validationRequests),final=describeNativeLanguageExecutionFeedback(model);

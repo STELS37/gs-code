@@ -195,6 +195,18 @@ test("CLI and independent MCP client generate and manage a resident imported mod
     const budgeted=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,backend:"js",memoryBudgetBytes:1000000});
     assert.deepEqual(budgeted.generatedTokens,result.generatedTokens);
     assert.ok(budgeted.metrics.maxPlannedBytes<=1000000);
+    const seedPrefix=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,backend:"auto-measured"});
+    assert.deepEqual(seedPrefix.generatedTokens,gen.generatedTokens);
+    const existing=(await request({op:"plan",tokens:1,backend:"js"})).selected.bytes.existingKVBytes;
+    const measuredBounded=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,backend:"auto-measured",memoryBudgetBytes:1000000});
+    assert.deepEqual(measuredBounded.generatedTokens,gen.generatedTokens);
+    assert.equal(measuredBounded.metrics.prefixReuse.exactHit,true);
+    assert.equal(measuredBounded.metrics.generationAdmission.retainedPayloadBytes,existing);
+    assert.ok(measuredBounded.metrics.maxPlannedBytes<=1000000);
+    const noReuse=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,backend:"auto-measured",reusePrefix:false,memoryBudgetBytes:1000000});
+    assert.deepEqual(noReuse.generatedTokens,gen.generatedTokens);
+    assert.equal(noReuse.metrics.prefixReuse,undefined);
+    assert.ok(noReuse.metrics.generationAdmission.retainedPayloadBytes>=existing);
     await request({op:"step",context:fork.context,tokens:[260]});
     assert.equal((await request({op:"describe",context:ctx.context})).state.length,tokens.length);
     assert.equal((await request({op:"release",context:fork.context})).released,true);

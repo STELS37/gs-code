@@ -7,7 +7,7 @@ import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {tensorBackendCapabilities,tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {createTensorExecutionFeedback,tensorDispatchHost} from "./native-tensor-dispatch.mjs";
-import {planNativeLanguageWorkingSet,nativeDecoderKVWorkingSet} from "./native-language-budget.mjs";
+import {planNativeLanguageWorkingSet,planNativeLanguageEndpointWorkingSet,nativeDecoderKVWorkingSet} from "./native-language-budget.mjs";
 import {nativeResources} from "./native-resources.mjs";
 import {describeNativeTensorMemo,summarizeNativeTensorMemo} from "./native-tensor-memo.mjs";
 const schema="gs-code/native-language-model-v1",models=new WeakMap(),sessions=new WeakMap();
@@ -64,38 +64,50 @@ function measuredReceipt(feedback,ticket,started,cpuStart,work){
 // fixed host/standalone placement the latter bounds earlier decode
 // steps because both live KV pages (including the staged tail) and
 // attention scratch are nondecreasing with context length.
-export function planNativeLanguageMeasuredGeneration(model,{tokens,maxNewTokens=32,execution="prepared",memoryBudgetBytes,externalKVBytes=0,memo}={}){
+export function planNativeLanguageMeasuredGeneration(model,{tokens,prompt,maxNewTokens=32,execution="prepared",attentionBackend,memoryBudgetBytes,externalKVBytes=0,
+    prefixCache,reusePrefix=true,retainedContexts=[],memo}={}){
   const c=model.config,p=state(model);
   if(!positive(tokens)||tokens>c.maxSequenceLength||!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||
     !Number.isSafeInteger(memoryBudgetBytes)||memoryBudgetBytes<0||!Number.isSafeInteger(externalKVBytes)||externalKVBytes<0)
     fail("invalid measured generation budget");
-  const budget=Math.min(maxNewTokens,c.maxSequenceLength-tokens),decodeSteps=Math.max(0,budget-1);
+  if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
+  const ids=prompt===undefined?undefined:tokensOf(model,prompt);
+  if(ids&&ids.length!==tokens)fail("measured generation prompt extent mismatch");
+  const storage=generationStorage(model,{prefixCache,externalKVBytes,retainedContexts}),
+    retainedPayloadBytes=storage.total(),cache=prefixCaches.get(prefixCache),
+    prefix=ids&&reusePrefix?cache?.inspect(ids,{backend:"auto-measured",execution,attentionBackend}):undefined,
+    skip=prefix?.reusedTokens??0,budget=Math.min(maxNewTokens,c.maxSequenceLength-tokens),decodeSteps=Math.max(0,budget-1);
+  const report={schema:"gs-code/native-language-generation-admission-v1",tokens,decodeSteps,execution,memoryBudgetBytes,externalKVBytes,
+    retainedPayloadBytes,...(prefix?{prefix}:{})};
   // Resident placement can grow the authoritative region during prefill;
   // leave that path to the existing step-by-step admission. No migration
   // or physical allocation is performed to compare candidates.
-  if(execution==="prepared-resident")return {schema:"gs-code/native-language-generation-admission-v1",
-    tokens,decodeSteps,execution,memoryBudgetBytes,externalKVBytes,candidates:[],eligible:[],strategy:"incremental-admission"};
+  if(execution==="prepared-resident")return {...report,candidates:[],eligible:[],strategy:"incremental-admission"};
+  const pageBytes=nativeDecoderKVWorkingSet(c,model.layerCount,0,1).bytesPerPageAcrossLayers;
   const plan=(rows,contextLength)=>{
-    const current=nativeDecoderKVWorkingSet(c,model.layerCount,contextLength,rows).currentReservedBytes;
+    // Every skipped page is already included in the retained union.
+    // Appending past a partial shared tail can create one new version.
+    // No new snapshot is retained during this bounded execution.
+    const addedPages=contextLength===skip?0:Math.ceil(contextLength/c.pageTokens)-Math.floor(skip/c.pageTokens);
     return planNativeLanguageModelStep(model,{tokens:rows,contextLength,backend:"auto-measured",execution,
-      memoryBudgetBytes,existingKVBytes:externalKVBytes+current,memo});
+      memoryBudgetBytes,existingKVBytes:retainedPayloadBytes+addedPages*pageBytes,memo});
   };
-  const prefill=plan(tokens,0),decode=decodeSteps?plan(1,tokens+decodeSteps-1):undefined;
+  const restored=prefix?.exactHit?endpointPlan(model,{tokens,existingKVBytes:retainedPayloadBytes,memoryBudgetBytes,memo}):undefined,
+    prefill=restored?undefined:plan(tokens-skip,skip),decode=decodeSteps?plan(1,tokens+decodeSteps-1):undefined;
   const candidates=measuredRoutes(p,tensorBackendCapabilities(),execution).map(backend=>{
-    const a=prefill.candidates.find(x=>x.backend===backend),b=decode?.candidates.find(x=>x.backend===backend);
+    const a=restored??prefill.candidates.find(x=>x.backend===backend),b=decode?.candidates.find(x=>x.backend===backend);
     const available=Boolean(a&&(!decode||b)),peakBytes=available?Math.max(a.peakBytes,b?.peakBytes??0):null;
     return {backend,execution,available,peakBytes,fits:available&&a.fits&&(!decode||b.fits),
       ...(a?{prefillPeakBytes:a.peakBytes}:{}),...(b?{lastDecodePeakBytes:b.peakBytes}:{}),
-      ...(available?{}:{unavailable:[...prefill.unavailable,...(decode?.unavailable??[])].filter(x=>x.backend===backend)})};
+      ...(available?{}:{unavailable:[...(prefill?.unavailable??[]),...(decode?.unavailable??[])].filter(x=>x.backend===backend)})};
   });
   const eligible=candidates.filter(x=>x.fits).map(x=>x.backend);
-  return {schema:"gs-code/native-language-generation-admission-v1",tokens,decodeSteps,execution,memoryBudgetBytes,externalKVBytes,
-    candidates,eligible,strategy:eligible.length?"coherent":"incremental-admission"};
+  return {...report,candidates,eligible,strategy:eligible.length?"coherent":"incremental-admission"};
 }
 // One coherent route for the entire ordinary generation. The callback
 // executes the real request once and returns its actual model-step count.
 // Benchmarking can inspect the same execution path without extra probes.
-export function executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens=32,stopTokens=[],execution="prepared",attentionBackend,prefixCache,memo,memoryBudgetBytes,externalKVBytes}={},execute){
+export function executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens=32,stopTokens=[],execution="prepared",attentionBackend,prefixCache,reusePrefix=true,retainedContexts=[],memo,memoryBudgetBytes,externalKVBytes}={},execute){
   const ids=tokensOf(model,prompt),p=state(model),c=model.config;
   if(typeof execute!=="function"||!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid measured generation");
@@ -103,19 +115,20 @@ export function executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens=
   const cache=prefixCache===undefined?undefined:prefixCaches.get(prefixCache);
   if(prefixCache!==undefined&&cache?.model!==model)fail("incompatible prefix cache model");
   const started=performance.now(),cpuStart=process.cpuUsage();
-  const admission=memoryBudgetBytes===undefined?undefined:planNativeLanguageMeasuredGeneration(model,{tokens:ids.length,maxNewTokens,execution,memoryBudgetBytes,externalKVBytes,memo});
+  const admission=memoryBudgetBytes===undefined?undefined:planNativeLanguageMeasuredGeneration(model,{tokens:ids.length,prompt:ids,maxNewTokens,execution,
+    attentionBackend,memoryBudgetBytes,externalKVBytes,prefixCache,reusePrefix,retainedContexts,memo});
   if(admission&&!admission.eligible.length)return {result:execute("auto-measured",ids),admission};
   const caps=tensorBackendCapabilities(),choices=admission?.eligible??measuredRoutes(p,caps,execution);
   if(!choices.length)fail("no available measured execution route");
   const budget=Math.min(maxNewTokens,c.maxSequenceLength-ids.length),
-    prefix=cache?.inspect(ids,{backend:"auto-measured",execution,attentionBackend});
+    prefix=reusePrefix?cache?.inspect(ids,{backend:"auto-measured",execution,attentionBackend}):undefined;
   // A complete cached endpoint with at most one sampled token has no
   // physical model work to compare. Do not advance the learning clock.
   if(prefix?.exactHit&&budget<=1){
-    return {result:execute(choices[0],ids),feedback:{route:choices[0],phase:"reuse",recorded:false}};
+    return {result:execute(choices[0],ids),admission,feedback:{route:choices[0],phase:"reuse",recorded:false}};
   }
   const {feedback,ticket}=measuredExecution(p,caps,choices,{scope:"generation",tokens:ids.length,maxNewTokens:budget,
-    stopTokens:[...new Set(stopTokens)].sort((a,b)=>a-b),...(prefix?{prefix}:{}),...(admission?{externalKVBytes:admission.externalKVBytes}:{})},
+    stopTokens:[...new Set(stopTokens)].sort((a,b)=>a-b),...(prefix?{prefix}:{}),...(admission?{retainedPayloadBytes:admission.retainedPayloadBytes}:{})},
     {execution,attentionBackend,memo,memoryBudgetBytes});
   const result=execute(ticket.route,ids);
   // Equal model-step counts can hide different prefill row counts. Use
@@ -329,7 +342,7 @@ export function greedyNativeLanguageToken(logits){
 // numerical execution configuration. Snapshots are never exposed directly.
 // Reuse arbitrary common prefixes by truncating a private COW fork;
 // an exact endpoint also carries its last-token logits.
-const prefixCaches=new WeakMap(),measuredPrefixScope=Symbol("measured-prefix-scope");
+const prefixCaches=new WeakMap(),measuredPrefixScope=Symbol("measured-prefix-scope"),generationStorageScope=Symbol("generation-storage-scope");
 function prefixExecution(options={}){
   let {backend="auto",attentionBackend,execution="prepared"}=options;
   const supported=tensorBackendCapabilities().supported;
@@ -352,6 +365,34 @@ function prefixStorage(entries,extra=[]){
   const retainedBytes=list.reduce((n,e)=>n+e.tokens.byteLength+e.logits.byteLength,0);
   return {entries:list.length,kvReservedBytes:cache.reservedBytes,kvLogicalBytes:cache.logicalBytes,
     metadataPayloadBytes:retainedBytes,payloadBytes:cache.reservedBytes+retainedBytes};
+}
+// Opaque caller reservations are disjoint. For known model contexts and
+// prefix checkpoints, account their actual shared page identities instead
+// of summing their logical lengths. Re-evaluate after each COW append.
+function generationStorage(model,{prefixCache,retainedContexts=[],externalKVBytes=0}={}){
+  const cache=prefixCaches.get(prefixCache);
+  if(prefixCache!==undefined&&cache?.model!==model)fail("incompatible prefix cache model");
+  if(!Array.isArray(retainedContexts)||retainedContexts.some(h=>sessions.get(h)?.model!==model))fail("incompatible generation storage contexts");
+  if(!Number.isSafeInteger(externalKVBytes)||externalKVBytes<0)fail("invalid external KV bytes");
+  const retained=[...new Set(retainedContexts)];
+  return {total(session){
+    const handles=session?[...new Set([...retained,session])]:retained;
+    const accounted=cache?cache.storage(handles).payloadBytes:
+      describeNativeTensorDecoderSessions(handles.map(h=>sessions.get(h).decoder)).cache.reservedBytes;
+    const total=externalKVBytes+accounted;
+    if(!Number.isSafeInteger(total))fail("generation storage byte extent overflow");
+    return total;
+  }};
+}
+function endpointPlan(model,{tokens,existingKVBytes,memoryBudgetBytes,memo,retain=false}){
+  const p=state(model),payloadBytes=tokens*(retain?4:12)+model.config.vocabSize*(retain?8:4);
+  return planNativeLanguageEndpointWorkingSet({primary:describeNativeLanguageModelParameterStorage(model),
+    existingResidency:p.wasmResidency?.describe(),existingKVBytes,payloadBytes,memoryBudgetBytes,
+    memoBytes:memo===undefined?0:describeNativeTensorMemo(memo).maxBytes,disposableResources:nativeResources.stats()});
+}
+function requireEndpoint(plan){
+  if(!plan.fits){const error=Error("GS language model: no cached endpoint fits memory budget");
+    error.code="GS_MODEL_MEMORY_BUDGET";error.plan=plan;throw error;}
 }
 export function createNativeLanguagePrefixCache(model,{capacityBytes=64*1024*1024,maxEntries=32}={}){
   state(model);
@@ -400,29 +441,55 @@ export function createNativeLanguagePrefixCache(model,{capacityBytes=64*1024*102
     const {skip,exact}=lookup(ids,prefixExecution(options));
     return {reusedTokens:skip,exactHit:exact,capacityBytes,maxEntries};
   }
-  function prefill(tokens,options={},logicalOptions=options){
-    const ids=tokensOf(model,tokens);
-    if(ids.length>model.config.maxSequenceLength)fail("sequence capacity exceeded");
-    const policy=prefixExecution(options),logical=logicalOptions===options?policy:prefixExecution(logicalOptions),
-      {key,best,matched,skip,exact}=lookup(ids,logical);
-    let session=skip?best.session.fork():createNativeLanguageModelSession(model),result;
-    if(skip&&!exact)session.truncate(skip);
-    if(exact){
-      result={schema:"gs-code/native-language-model-step-v1",modelIdentity:model.identity,revision:session.describe().revision,
-        length:ids.length,shape:[1,model.config.vocabSize],data:best.logits.slice(),
-        metrics:{execution:policy.execution,newTokens:0,logitRows:0,parameterCopyBytes:0,parameterBytes:model.parameterBytes}};
-    }else result=session.step(ids.subarray(skip),{...policy,memo:options.memo});
+  function restore(ids,logicalOptions){
+    const match=lookup(ids,prefixExecution(logicalOptions));
+    const session=match.skip?match.best.session.fork():createNativeLanguageModelSession(model);
+    if(match.skip&&!match.exact)session.truncate(match.skip);
+    return {...match,session};
+  }
+  function copyEndpoint(ids,match,options){
+    if(!match.exact)fail("no exact cached endpoint");
+    return {schema:"gs-code/native-language-model-step-v1",modelIdentity:model.identity,revision:match.session.describe().revision,
+      length:ids.length,shape:[1,model.config.vocabSize],data:match.best.logits.slice(),
+      metrics:{execution:options.execution??"prepared",newTokens:0,logitRows:0,parameterCopyBytes:0,parameterBytes:model.parameterBytes}};
+  }
+  function commitPrefill(ids,match,result,retainNew=true){
+    const {key,best,matched,skip,exact,session}=match;
     requests++;
     if(skip){hits++;reusedTokens+=skip;touch(best);}
     if(exact)exactHits++;
-    else retain(ids,session,result,key);
-    return {session,result,cache:{matchedTokens:matched,reusedTokens:skip,computedTokens:ids.length-skip,exactHit:exact,
-      eliminatedLayerRows:skip*model.layerCount,retained:describe()}};
+    else if(retainNew)retain(ids,session,result,key);
+    return {matchedTokens:matched,reusedTokens:skip,computedTokens:ids.length-skip,exactHit:exact,
+      eliminatedLayerRows:skip*model.layerCount,retained:describe()};
+  }
+  function prefill(tokens,options={},logicalOptions=options){
+    const ids=tokensOf(model,tokens);
+    if(ids.length>model.config.maxSequenceLength)fail("sequence capacity exceeded");
+    const policy=prefixExecution(options),match=restore(ids,logicalOptions);
+    const result=match.exact?copyEndpoint(ids,match,policy):match.session.step(ids.subarray(match.skip),{...policy,memo:options.memo});
+    return {session:match.session,result,cache:commitPrefill(ids,match,result)};
+  }
+  function retainBounded(ids,generated,decodeSteps,session,result,options,storage){
+    const key=JSON.stringify(prefixExecution(options)),length=ids.length+decodeSteps;
+    // An existing endpoint requires no new payload or displacement.
+    for(const e of entries)if(e.key===key&&e.tokens.length===length&&commonTokenPrefix(ids,e.tokens)===ids.length){
+      let same=true;for(let i=0;i<decodeSteps;i++)if(e.tokens[ids.length+i]!==generated[i]){same=false;break;}
+      if(same){touch(e);return {saved:true,length};}
+    }
+    if(!capacityBytes||session.describe().cache.reservedBytes+length*4+result.data.byteLength>capacityBytes)return {saved:false,length};
+    const plan=endpointPlan(model,{tokens:length,existingKVBytes:storage.total(session),
+      memoryBudgetBytes:options.memoryBudgetBytes,memo:options.memo,retain:true});
+    // Retention is optional and occurs after inference; it must not
+    // sacrifice existing disposable work or shorten the request.
+    if(!plan.fits||plan.resources.reclaimTargetBytes>0)return {saved:false,length};
+    const endpoint=decodeSteps?new Uint32Array(length):ids;
+    if(decodeSteps){endpoint.set(ids);for(let i=0;i<decodeSteps;i++)endpoint[ids.length+i]=generated[i];}
+    return {saved:retain(endpoint,session,result,key),plan,length};
   }
   // Only the private generation driver can use a different physical
   // route within the existing auto-measured numerical cache scope.
   const api=Object.freeze({describe,prefill:(tokens,options)=>prefill(tokens,options),clear(){entries.clear();return describe();}});
-  prefixCaches.set(api,{model,inspect,prefill,storage:extra=>prefixStorage(entries,extra),
+  prefixCaches.set(api,{model,inspect,prefill,restore,copyEndpoint,commitPrefill,retainBounded,storage:extra=>prefixStorage(entries,extra),
     retainGenerated:(ids,session,result,options)=>retain(ids,session,result,JSON.stringify(prefixExecution(options)))});return api;
 }
 // The same physical-page identity accounting also covers live manual
@@ -434,11 +501,15 @@ export function describeNativeLanguagePrefixStorage(cache,contexts=[]){
 }
 
 // Generation is independent of the architecture that implements step().
-function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={},prefillCache,[measuredPrefixScope]:prefixScope}={}){
+function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={},prefillCache,
+    [measuredPrefixScope]:prefixScope,[generationStorageScope]:storage}={}){
   const ids=tokensOf({config:c},prompt);
   if(!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid generation configuration");
   const started=performance.now(),bounded=stepOptions.memoryBudgetBytes!==undefined;
+  if(bounded&&(!Number.isSafeInteger(stepOptions.memoryBudgetBytes)||stepOptions.memoryBudgetBytes<0))fail("invalid memory budget");
+  if(bounded&&prefillCache&&!storage&&sessions.has(session))
+    storage=generationStorage(sessions.get(session).model,{prefixCache:prefillCache,externalKVBytes:stepOptions.externalKVBytes});
   let memoReport,prefetchReport;
   function trackPrefetch(r){
     const p=r.metrics.prefetch;if(!p)return;
@@ -450,10 +521,13 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
   const feedbackReports={requests:0,explorations:0,routes:{}};
   const trackFeedback=r=>{const f=r.metrics.executionFeedback;if(f){feedbackReports.requests++;if(f.phase!=="steady")feedbackReports.explorations++;feedbackReports.routes[f.route]=(feedbackReports.routes[f.route]??0)+1;feedbackReports.last=f;}};
   let prefill,prefillChunks=0,prefillParameterCopyBytes=0,prefillReadBytes=0,parameterUploadBytes=0,maxPlannedBytes=0,offset=0;
+  const existingKV=()=>storage?storage.total(session):
+    stepOptions.externalKVBytes===undefined?undefined:stepOptions.externalKVBytes+session.describe().cache.reservedBytes;
   function* stepWithBudget(tokens,selected){
     const options={...stepOptions};
     if(bounded){
-      if(stepOptions.externalKVBytes!==undefined)options.existingKVBytes=stepOptions.externalKVBytes+session.describe().cache.reservedBytes;
+      const existing=existingKV();
+      if(existing!==undefined)options.existingKVBytes=existing;
       delete options.externalKVBytes;
       if(selected&&stepOptions.backend!=="auto-measured"){options.backend=selected.backend;options.execution=selected.execution;}
     }
@@ -462,8 +536,19 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     if(bounded)maxPlannedBytes=Math.max(maxPlannedBytes,r.metrics.memoryPlan.peakBytes);
     return r;
   };
-  let prefixReuse;
-  if(prefillCache&&!bounded){
+  let prefixReuse,boundedMatch,cacheState;
+  if(prefillCache&&bounded&&storage){
+    cacheState=prefixCaches.get(prefillCache);
+    boundedMatch=cacheState.restore(ids,prefixScope??stepOptions);
+    session=boundedMatch.session;offset=boundedMatch.skip;
+    if(boundedMatch.exact){
+      const plan=endpointPlan(cacheState.model,{tokens:ids.length,existingKVBytes:existingKV(),
+        memoryBudgetBytes:stepOptions.memoryBudgetBytes,memo:stepOptions.memo});
+      requireEndpoint(plan);
+      prefill=nativeResources.withBudget(plan.resources.cacheBudgetBytes,()=>cacheState.copyEndpoint(ids,boundedMatch,stepOptions));
+      maxPlannedBytes=plan.peakBytes;
+    }
+  }else if(prefillCache&&!bounded){
     const prepared=prefixScope?prefixCaches.get(prefillCache).prefill(ids,stepOptions,prefixScope):prefillCache.prefill(ids,stepOptions);
     session=prepared.session;prefill=prepared.result;prefixReuse=prepared.cache;trackFeedback(prefill);
     if(prefill.metrics.memo)memoReport=summarizeNativeTensorMemo(stepOptions.memo,[memoReport,prefill.metrics.memo]);
@@ -477,7 +562,7 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     let n=ids.length-offset,selected;
     if(bounded){
       for(;;){
-        const existingKVBytes=stepOptions.externalKVBytes===undefined?undefined:stepOptions.externalKVBytes+session.describe().cache.reservedBytes;
+        const existingKVBytes=existingKV();
         const plan=session.plan({tokens:n,backend:stepOptions.backend,execution:stepOptions.execution,memoryBudgetBytes:stepOptions.memoryBudgetBytes,existingKVBytes,memo:stepOptions.memo});
         if(plan.selected){selected=plan.selected;break;}
         if(n===1){const error=Error("GS language model: no prefill plan fits memory budget");error.code="GS_MODEL_MEMORY_BUDGET";error.plan=plan;throw error;}
@@ -490,6 +575,7 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     prefillReadBytes+=prefill.metrics.placement?.readBytes??0;
     parameterUploadBytes+=prefill.metrics.parameterUploadBytes??0;
   }
+  if(boundedMatch)prefixReuse=cacheState.commitPrefill(ids,boundedMatch,prefill,false);
   const prefillMs=performance.now()-started;
   let result=prefill,reason="limit",decodeSteps=0,projected=prefillChunks,decodeParameterCopyBytes=0,decodeReadBytes=0;const generated=[],stops=new Set(stopTokens),begin=performance.now();
   const budget=Math.min(maxNewTokens,c.maxSequenceLength-ids.length);
@@ -505,7 +591,12 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     }
   }
   if(reason==="limit"&&budget<maxNewTokens)reason="sequence-capacity";
-  if(prefixReuse&&decodeSteps){
+  if(boundedMatch){
+    const saved=cacheState.retainBounded(ids,generated,decodeSteps,session,result,{...stepOptions,...prefixScope},storage);
+    if(saved.plan)maxPlannedBytes=Math.max(maxPlannedBytes,saved.plan.peakBytes);
+    prefixReuse={...prefixReuse,generatedCheckpointTokens:saved.saved?saved.length:0,
+      retained:prefillCache.describe(),retention:saved.saved?"retained":"not-admitted"};
+  }else if(prefixReuse&&decodeSteps){
     // Retain only tokens actually evaluated. The final sampled token
     // normally has no KV state yet; never invent its checkpoint.
     const endpoint=new Uint32Array(ids.length+decodeSteps);
@@ -542,20 +633,20 @@ export async function generateNativeLanguageSessionTokensAsync(session,c,prompt,
   }
   return next.value;
 }
-export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution,memoryBudgetBytes,externalKVBytes,prefixCache,memo,stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
+export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution,memoryBudgetBytes,externalKVBytes,
+    prefixCache,reusePrefix=true,retainedContexts=[],memo,stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
   if(prefixCache!==undefined&&prefixCaches.get(prefixCache)?.model!==model)fail("incompatible prefix cache model");
-  // Budgeted generation retains its existing adaptive chunk planner.
-  // Account for cache payload conservatively but do not introduce a
-  // different prefill path while the caller has an explicit working-set budget.
-  if(prefixCache&&memoryBudgetBytes!==undefined)externalKVBytes=(externalKVBytes??0)+prefixCache.describe().payloadBytes;
-  const coherent=backend==="auto-measured",bounded=memoryBudgetBytes!==undefined;
+  const coherent=backend==="auto-measured",bounded=memoryBudgetBytes!==undefined,
+    storage=bounded?generationStorage(model,{prefixCache,retainedContexts,externalKVBytes}):undefined,
+    prefillCache=reusePrefix?prefixCache:undefined;
   const run=(route,ids=prompt)=>generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,ids,
-    {maxNewTokens,stopTokens,prefillCache:prefixCache,...(coherent&&!bounded&&prefixCache?{[measuredPrefixScope]:{backend,attentionBackend,execution}}:{}),
+    {maxNewTokens,stopTokens,prefillCache,...(storage?{[generationStorageScope]:storage}:{}),
+      ...(coherent&&prefillCache?{[measuredPrefixScope]:{backend,attentionBackend,execution}}:{}),
       stepOptions:{backend:route,attentionBackend,execution:coherent&&route!=="auto-measured"?(execution??"prepared"):execution,memoryBudgetBytes,externalKVBytes,memo}});
   let generated;
   if(coherent){
     const measured=executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens,stopTokens,execution,attentionBackend,
-      prefixCache:bounded?undefined:prefixCache,memo,memoryBudgetBytes,externalKVBytes},run);
+      prefixCache,reusePrefix,retainedContexts,memo,memoryBudgetBytes,externalKVBytes},run);
     generated=measured.result;
     if(measured.admission)generated.metrics.generationAdmission=measured.admission;
     if(measured.feedback){

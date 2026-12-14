@@ -63,7 +63,7 @@ export function createNativeLanguageModelMcpServer({model,tokenizer,source},{res
   register("gs_language_generate","Greedy text generation with exact common token prefix reuse in this resident model server.",
     {prompt:z.string(),maxNewTokens:z.number().int().nonnegative().optional(),stopTokens:z.array(token).optional(),...execution,memoryBudgetBytes,reusePrefix:z.boolean().optional(),reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()},
     ({prompt,reusePrefix=true,reuseComputations,...options})=>generateLlama2cText(model,tokenizer,prompt,{...options,memo:selectMemo(reuseComputations),
-      ...(options.memoryBudgetBytes===undefined?(reusePrefix?{prefixCache}:{}):{externalKVBytes:liveKV()})}),{stateful:true});
+      ...(options.memoryBudgetBytes===undefined?(reusePrefix?{prefixCache}:{}):{prefixCache,reusePrefix,retainedContexts:[...contexts.values()]})}),{stateful:true});
   if(research)registerEvolutionTools(register,research);
   return finish({research});
 }

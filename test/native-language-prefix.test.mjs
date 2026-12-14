@@ -91,7 +91,10 @@ test("generation reuses only actual prefix tokens and preserves all generated ID
   const before=cache.describe(),budget=planNativeLanguageModelStep(model,{tokens:prefix.length,backend:"js",existingKVBytes:before.payloadBytes}).selected.peakBytes+100000;
   const bounded=generateNativeLanguageTokens(model,prefix,{...options,memoryBudgetBytes:budget,prefixCache:cache});
   assert.deepEqual(bounded.generatedTokens,generateNativeLanguageTokens(model,prefix,options).generatedTokens);
-  assert.ok(bounded.metrics.maxPlannedBytes<=budget);assert.equal(bounded.metrics.prefixReuse,undefined);assert.deepEqual(cache.describe(),before);
+  assert.ok(bounded.metrics.maxPlannedBytes<=budget);assert.equal(bounded.metrics.prefixReuse.exactHit,true);
+  assert.equal(bounded.metrics.computedPrefillTokens,0);
+  assert.equal(cache.describe().payloadBytes,before.payloadBytes);
+  assert.equal(cache.describe().exactHits,before.exactHits+1);
 });
 
 test("coherent measured generation retains one prefix namespace across physical routes and learns only actual work",async()=>{
@@ -140,4 +143,76 @@ test("coherent measured generation retains one prefix namespace across physical 
     assert.ok(cases.some(c=>c.scope==="generation"&&c.prefix?.reusedTokens===prefix.length&&c.memo?.policy==="adaptive"));
     assert.ok(cases.some(c=>c.scope==="generation"&&c.prefix?.reusedTokens===0));
   }finally{memo.close();}
+});
+
+test("a cached endpoint admits zero-compute generation below the cost of a cold step and counts shared live handles once",async()=>{
+  const {planNativeLanguageMeasuredGeneration,describeNativeLanguageExecutionFeedback}=await import("../src/native-language-model.mjs");
+  const model=fixture(),cache=createNativeLanguagePrefixCache(model),backend="auto-measured",
+    warm=cache.prefill(prefix,{backend}),retainedContexts=[warm.session,warm.session.fork()],
+    opts={tokens:prefix.length,prompt:prefix,maxNewTokens:1,prefixCache:cache,retainedContexts,externalKVBytes:256,memoryBudgetBytes:Number.MAX_SAFE_INTEGER};
+  const before=cache.describe(),requests=describeNativeLanguageExecutionFeedback(model).requests;
+  const admission=planNativeLanguageMeasuredGeneration(model,opts);
+  assert.equal(admission.prefix.exactHit,true);
+  assert.equal(admission.retainedPayloadBytes,before.payloadBytes+256);
+  assert.equal(admission.strategy,"coherent");
+  assert.deepEqual(cache.describe(),before);
+  assert.equal(describeNativeLanguageExecutionFeedback(model).requests,requests);
+  const budget=Math.min(...admission.candidates.map(p=>p.peakBytes));
+  const cold=planNativeLanguageMeasuredGeneration(model,{...opts,reusePrefix:false});
+  assert.ok(Math.min(...cold.candidates.filter(p=>p.available).map(p=>p.peakBytes))>budget);
+  const run={backend,maxNewTokens:1,stopTokens:[],prefixCache:cache,retainedContexts,externalKVBytes:256};
+  assert.throws(()=>generateNativeLanguageTokens(model,prefix,{...run,memoryBudgetBytes:budget-1}),e=>e.code==="GS_MODEL_MEMORY_BUDGET");
+  assert.deepEqual(cache.describe(),before);
+  const hit=generateNativeLanguageTokens(model,prefix,{...run,memoryBudgetBytes:budget});
+  assert.deepEqual(hit.generatedTokens,generateNativeLanguageTokens(model,prefix,{backend:"js",maxNewTokens:1,stopTokens:[]}).generatedTokens);
+  assert.equal(hit.metrics.prefillChunks,0);assert.equal(hit.metrics.logitRows,0);
+  assert.equal(hit.metrics.maxPlannedBytes,budget);
+  assert.equal(hit.metrics.executionFeedback.requests,0);
+  assert.equal(hit.metrics.executionFeedback.last.phase,"reuse");
+  assert.equal(describeNativeLanguageExecutionFeedback(model).requests,requests);
+  assert.equal(cache.describe().payloadBytes,before.payloadBytes);
+  assert.equal(cache.describe().exactHits,before.exactHits+1);
+  assert.throws(()=>generateNativeLanguageTokens(model,prefix,{...run,memoryBudgetBytes:budget,reusePrefix:false}),e=>e.code==="GS_MODEL_MEMORY_BUDGET");
+  assert.equal(cache.describe().payloadBytes,before.payloadBytes);
+});
+test("bounded prefix divergence admits shared tails and new pages without duplicating retained storage",async()=>{
+  const {planNativeLanguageMeasuredGeneration}=await import("../src/native-language-model.mjs");
+  const model=fixture({packed:true}),cache=createNativeLanguagePrefixCache(model),backend="auto-measured",
+    original=cache.prefill(prefix,{backend}),live=original.session.fork();
+  live.step([51],{backend:"js"});
+  const ids=[...prefix.slice(0,6),28,29,30,31,32,33,34,35,36,37],
+    retainedContexts=[original.session,live],externalKVBytes=1024,maxNewTokens=5,
+    options={tokens:ids.length,prompt:ids,prefixCache:cache,retainedContexts,externalKVBytes,maxNewTokens,memoryBudgetBytes:Number.MAX_SAFE_INTEGER},
+    before=cache.describe(),admission=planNativeLanguageMeasuredGeneration(model,options);
+  assert.equal(admission.prefix.reusedTokens,6);
+  assert.equal(admission.retainedPayloadBytes,describeNativeLanguagePrefixStorage(cache,retainedContexts).payloadBytes+externalKVBytes);
+  const budget=Math.min(...admission.candidates.filter(p=>p.available).map(p=>p.peakBytes));
+  const result=generateNativeLanguageTokens(model,ids,{backend,maxNewTokens,stopTokens:[],prefixCache:cache,retainedContexts,externalKVBytes,memoryBudgetBytes:budget}),
+    reference=generateNativeLanguageTokens(model,ids,{backend:"js",maxNewTokens,stopTokens:[]});
+  assert.deepEqual(result.generatedTokens,reference.generatedTokens);
+  assert.equal(result.metrics.generationAdmission.strategy,"coherent");
+  assert.equal(result.metrics.prefixReuse.reusedTokens,6);assert.equal(result.metrics.computedPrefillTokens,ids.length-6);
+  assert.equal(result.metrics.logitRows,maxNewTokens);
+  assert.ok(result.metrics.maxPlannedBytes<=budget);
+  assert.equal(original.session.describe().length,prefix.length);
+  assert.equal(live.describe().length,prefix.length+1);
+  assert.equal(cache.describe().hits,before.hits+1);
+  exact(cache.prefill(prefix,{backend}).result.data,original.result.data);
+});
+test("bounded checkpoint retention follows completed execution and is optional under pressure",()=>{
+  const model=fixture(),cache=createNativeLanguagePrefixCache(model,{capacityBytes:1}),
+    options={backend:"js",execution:"prepared",maxNewTokens:5,stopTokens:[]},
+    reference=generateNativeLanguageTokens(model,prefix,options),
+    budget=planNativeLanguageModelStep(model,{tokens:prefix.length,backend:"js"}).selected.peakBytes+100000;
+  const bounded=generateNativeLanguageTokens(model,prefix,{...options,prefixCache:cache,memoryBudgetBytes:budget});
+  assert.deepEqual(bounded.generatedTokens,reference.generatedTokens);
+  assert.equal(bounded.metrics.prefixReuse.retention,"not-admitted");
+  assert.equal(bounded.metrics.prefixReuse.generatedCheckpointTokens,0);assert.equal(cache.describe().entries,0);
+  assert.ok(bounded.metrics.maxPlannedBytes<=budget);
+  const generous=createNativeLanguagePrefixCache(model),result=generateNativeLanguageTokens(model,prefix,{...options,prefixCache:generous,memoryBudgetBytes:Number.MAX_SAFE_INTEGER});
+  assert.equal(result.metrics.prefixReuse.generatedCheckpointTokens,prefix.length+result.metrics.decodeSteps);
+  assert.equal(generous.describe().entries,1);
+  const endpoint=[...prefix,...result.generatedTokens.slice(0,result.metrics.decodeSteps)],hit=generous.prefill(endpoint,options);
+  assert.equal(hit.cache.exactHit,true);
+  exact(hit.result.data,createNativeLanguageModelSession(model).step(endpoint,{backend:"js"}).data);
 });
