@@ -8,9 +8,8 @@ const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 // The dense/hybrid model adapter is deliberately separate from the MoE
 // component. This binds the real Qwen4 FFN tensors, not its attention,
 // recurrent state, PLE or hyper-connection computation.
-export function openNativeGGUFMoE(path,options={}){
-  const source=openNativeGGUF(path);
-  try{
+export function bindNativeGGUFMoE(source,cache){
+  {
     const meta=source.metadata,architecture=meta["general.architecture"],get=k=>meta[architecture+"."+k];
     if(architecture!=="qwen4exp")fail("no sparse FFN adapter for architecture "+architecture);
     const h=get("embedding_length"),d=get("expert_feed_forward_length"),E=get("expert_count"),K=get("expert_used_count"),
@@ -34,7 +33,6 @@ export function openNativeGGUFMoE(path,options={}){
         maximumSingleTokenBytes:always+routed/E*K}));
       routedBytes+=routed;sharedAndRouterBytes+=always;
     }
-    const cache=createNativeGGUFMatrixCache(source,options);
     let closed=false;
     function check(layer){
       if(closed)fail("source is closed");
@@ -62,7 +60,14 @@ export function openNativeGGUFMoE(path,options={}){
           avoidedParameterDemandBytes:l.routedBytes+l.sharedAndRouterBytes-selectedBytes,placement:{...placement,residentBytes:after.residentBytes,capacityBytes:after.capacityBytes}}};
       },
       clear(){return cache.clear();},
-      close(){if(!closed){closed=true;cache.clear();source.close();}}
+      close(){closed=true;}
     });
+  }
+}
+export function openNativeGGUFMoE(path,options={}){
+  const source=openNativeGGUF(path);
+  try{
+    const cache=createNativeGGUFMatrixCache(source,options),adapter=bindNativeGGUFMoE(source,cache);
+    return Object.freeze({...adapter,close(){adapter.close();cache.clear();source.close();}});
   }catch(e){source.close();throw e;}
 }

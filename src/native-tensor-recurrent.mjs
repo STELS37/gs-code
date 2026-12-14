@@ -1,0 +1,212 @@
+// Ordered gated delta recurrence over key-major, value-contiguous state.
+// Nonlinear coefficients are rounded by the common host numerical policy;
+// native kernels only change physical placement of independent value lanes.
+import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution} from "./native-tensor.mjs";
+import {createTensorBackend} from "./native-tensor-backend.mjs";
+import {decodeTensorNumber,encodeTensorNumber} from "./native-tensor-numeric.mjs";
+import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
+import {hashObject} from "./snapshot.mjs";
+const schema="gs-code/native-tensor-recurrent-v1",models=new WeakMap(),sessions=new WeakMap(),f=Math.fround;
+const fail=m=>{throw new Error("GS recurrent: "+m);};
+const positive=n=>Number.isSafeInteger(n)&&n>0;
+const size=shape=>shape.reduce((n,v)=>n*v,1);
+const decl=(name,shape)=>"input "+name+":f32("+shape.join(",")+");";
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const sigmoid=x=>f(1/f(1+f(Math.exp(-x))));
+const silu=x=>f(x/f(1+f(Math.exp(-x))));
+const softplus=x=>x>20?x:f(Math.log(f(1+f(Math.exp(x)))));
+function configuration({hiddenSize,keyHeads,valueHeads,headWidth,convKernel=4,epsilon=1e-6}={}){
+  if(![hiddenSize,keyHeads,valueHeads,headWidth,convKernel].every(positive)||valueHeads%keyHeads||
+    !(typeof epsilon==="number"&&f(epsilon)>0&&Number.isFinite(f(epsilon))))fail("invalid recurrent dimensions");
+  const keySize=keyHeads*headWidth,valueSize=valueHeads*headWidth,convWidth=2*keySize+valueSize,
+    stateSize=valueHeads*headWidth*headWidth,historySize=(convKernel-1)*convWidth,projectionSize=convWidth+valueSize;
+  if(![keySize,valueSize,convWidth,stateSize,historySize,projectionSize,hiddenSize*projectionSize,hiddenSize*2*valueHeads,convKernel*convWidth,
+    hiddenSize*valueSize,stateSize+historySize].every(n=>Number.isSafeInteger(n*4)))fail("recurrent dimensions overflow");
+  return Object.freeze({hiddenSize,keyHeads,valueHeads,headWidth,convKernel,epsilon:f(epsilon),keySize,valueSize,convWidth,stateSize,historySize,projectionSize});
+}
+export function nativeTensorRecurrentParameterShapes(config){
+  const c=configuration(config),h=c.hiddenSize;
+  return Object.freeze(Object.fromEntries(Object.entries({qkvz:[h,c.projectionSize],betaAlpha:[h,2*c.valueHeads],
+    conv:[c.convKernel,c.convWidth],dt:[c.valueHeads],a:[c.valueHeads],norm:[c.headWidth],out:[c.valueSize,h]}).map(([n,s])=>[n,Object.freeze(s)])));
+}
+export function compileNativeTensorRecurrent(config){
+  const c=configuration(config),parameterShapes=nativeTensorRecurrentParameterShapes(c),
+    numericPolicy="ordered-f32-grouped-qkvz-l2-delta-clamped-sigmoid-v1",
+    semanticHash=hashObject({schema,config:c,numericPolicy});
+  const model=Object.freeze({schema,semanticHash,config:c,parameterShapes,numericPolicy,
+    stateBytes:(c.stateSize+c.historySize)*4});
+  models.set(model,{graphs:new Map(),zero:{matrix:new Float32Array(c.stateSize),history:new Float32Array(c.historySize)}});return model;
+}
+function modelState(model){const s=models.get(model);if(!s)fail("expected compiled recurrent graph");return s;}
+function finiteArray(value,n,name){
+  if(!(value instanceof Float32Array||Array.isArray(value))||value.length!==n)fail("invalid "+name+" length");
+  const out=value instanceof Float32Array?value:Float32Array.from(value,decodeTensorNumber);
+  if(!out.every(Number.isFinite))fail("nonfinite "+name);
+  return out;
+}
+function graphPair(model,rows){
+  const cache=modelState(model).graphs,c=model.config,h=c.hiddenSize;
+  if(cache.has(rows)){const pair=cache.get(rows);cache.delete(rows);cache.set(rows,pair);return pair;}
+  const pre=compileNativeTensor(decl("x",[rows,h])+decl("qkvz",[h,c.projectionSize])+decl("ba",[h,c.valueHeads*2])+
+    "output mixed=matmul(x,qkvz);output betaAlpha=matmul(x,ba);");
+  const post=compileNativeTensor(decl("y",[rows,c.valueSize])+decl("z",[rows,c.valueSize])+decl("norm",[c.headWidth])+decl("eps",[])+decl("out",[c.valueSize,h])+
+    "output result=matmul(mul(rmsnorm_heads(y,norm,eps),sigmoid(z)),out);");
+  const result={pre,post};cache.set(rows,result);if(cache.size>4)cache.delete(cache.keys().next().value);return result;
+}
+function parameters(model,bindings){
+  const shapes=model.parameterShapes;
+  if(!bindings||Object.keys(bindings).length!==Object.keys(shapes).length||Object.keys(shapes).some(n=>!Object.hasOwn(bindings,n)))fail("invalid recurrent parameter bindings");
+  const p={},small={},ids={};
+  for(const [name,shape] of Object.entries(shapes)){
+    const v=bindings[name],packed=resolveNativeTensorWeight(v);
+    if(["conv","dt","a"].includes(name)){
+      if(packed){
+        const physical=shape.length===1?[shape[0],1]:shape;
+        if(!same(packed.shape,physical))fail("invalid "+name+" shape");
+        small[name]=finiteArray(decodeNativeTensorWeights(packed),size(shape),name);
+        ids[name]=packed.identity;
+      }else{
+        small[name]=finiteArray(v,size(shape),name);
+        ids[name]=createNativeTensorParameter(shape,small[name]).identity;
+      }
+    }else if(packed&&shape.length===1){
+      if(!same(packed.shape,[shape[0],1]))fail("invalid "+name+" shape");
+      p[name]=createNativeTensorParameter(shape,decodeNativeTensorWeights(packed));ids[name]=packed.identity;
+    }else{
+      p[name]=createNativeTensorParameter(shape,v);ids[name]=p[name].identity;
+    }
+  }
+  return {p,small,identity:hashObject({model:model.semanticHash,parameters:ids})};
+}
+// Reference form retains the scalar arithmetic order of the pinned
+// Qwen4 delta implementation, including its second normalization and clamp.
+// Coefficients are passed to the physical kernel; no reassociation or FMA.
+export function orderedNativeDeltaHead(q,k,v,prior,next,out,coeff){
+  const d=q.length,[beta,decay,qInv,kInv,scale,score]=coeff;
+  const vk=new Float32Array(d),vq=new Float32Array(d);
+  for(let col=0;col<d;col++)for(let row=0;row<d;row++){
+    const s=prior[col*d+row];
+    vk[row]=f(vk[row]+f(s*k[col]));vq[row]=f(vq[row]+f(s*q[col]));
+  }
+  for(let row=0;row<d;row++){
+    vk[row]=f(f(v[row]*beta)-f(f(f(vk[row]*beta)*decay)*kInv));
+    out[row]=f(f(f(f(vq[row]*decay)*qInv)*scale)+f(vk[row]*score));
+  }
+  for(let col=0;col<d;col++){
+    const kc=f(k[col]*kInv);
+    for(let row=0;row<d;row++)next[col*d+row]=Math.max(-1e6,Math.min(1e6,f(f(decay*prior[col*d+row])+f(vk[row]*kc))));
+  }
+}
+function l2(row,eps){
+  let sum=0;
+  // GGML's scalar L2 norm accumulates rounded products in a wider sum.
+  for(const x of row)sum+=f(x*x);
+  const inv=f(1/Math.max(f(Math.sqrt(f(sum))),eps));
+  for(let i=0;i<row.length;i++)row[i]=f(row[i]*inv);
+}
+function secondNorm(row){
+  let sum=0;for(const x of row)sum=f(sum+f(x*x));
+  return f(1/f(Math.sqrt(f(sum+f(1e-12)))));
+}
+function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
+  const c=model.config,h=c.hiddenSize,d=c.headWidth,H=c.valueHeads,G=c.keyHeads,ratio=H/G,m=hidden?.length/h;
+  if(!positive(m)||!Number.isSafeInteger(m*c.projectionSize*4))fail("invalid hidden rows");
+  const x=finiteArray(hidden,m*h,"hidden"),{p,small,identity}=parameters(model,bindings);
+  if(prior.parameterIdentity!==null&&identity!==prior.parameterIdentity)fail("state belongs to different parameters");
+  const {pre,post}=graphPair(model,m),projection=prepareNativeTensorExecution(pre,{qkvz:p.qkvz,ba:p.betaAlpha},{backend}).run({x}),
+    mixed=projection.outputs.mixed.data,ba=projection.outputs.betaAlpha.data;
+  if(!mixed.every(Number.isFinite)||!ba.every(Number.isFinite))fail("nonfinite recurrent projection");
+  const history=prior.history.slice(),matrix=new Float32Array(c.stateSize),raw=new Float32Array(c.convWidth),activated=new Float32Array(c.convWidth),
+    z=new Float32Array(m*c.valueSize),result=new Float32Array(m*c.valueSize),coeff=new Float32Array(6);
+  const hardware=createTensorBackend(backend==="wasm-simd"?"js":backend);
+  const scale=f(1/f(Math.sqrt(d))),hist=c.convKernel-1,groupWidth=2*d+2*ratio*d;
+  let state=prior.matrix;
+  for(let i=0;i<m;i++){
+    // Decode grouped Q/K/V/Z projections into the conventional contiguous
+    // causal convolution channels. Z bypasses the convolution.
+    for(let g=0;g<G;g++){
+      const base=i*c.projectionSize+g*groupWidth,vd=ratio*d;
+      raw.set(mixed.subarray(base,base+d),g*d);
+      raw.set(mixed.subarray(base+d,base+2*d),c.keySize+g*d);
+      raw.set(mixed.subarray(base+2*d,base+2*d+vd),2*c.keySize+g*vd);
+      z.set(mixed.subarray(base+2*d+vd,base+2*d+2*vd),i*c.valueSize+g*vd);
+    }
+    for(let ch=0;ch<c.convWidth;ch++){
+      let sum=0;
+      for(let tap=0;tap<hist;tap++)sum=f(sum+f(history[tap*c.convWidth+ch]*small.conv[tap*c.convWidth+ch]));
+      activated[ch]=silu(f(sum+f(raw[ch]*small.conv[hist*c.convWidth+ch])));
+    }
+    if(hist){history.copyWithin(0,c.convWidth);history.set(raw,(hist-1)*c.convWidth);}
+    // Q/K normalization and their score belong to the key group, not
+    // each value head. Compute them once for all dependent head updates.
+    for(let g=0;g<G;g++){
+      const q=activated.subarray(g*d,(g+1)*d),k=activated.subarray(c.keySize+g*d,c.keySize+(g+1)*d);
+      l2(q,c.epsilon);l2(k,c.epsilon);
+      const qInv=secondNorm(q),kInv=secondNorm(k),b=i*2*H+g*2*ratio;
+      let score=0;
+      for(let j=0;j<d;j++)score=f(score+f(f(k[j]*kInv)*f(f(q[j]*qInv)*scale)));
+      coeff[2]=qInv;coeff[3]=kInv;coeff[4]=scale;coeff[5]=score;
+      for(let r=0;r<ratio;r++){
+        const head=g*ratio+r,v=activated.subarray(2*c.keySize+head*d,2*c.keySize+(head+1)*d),
+          beta=sigmoid(ba[b+r]),gate=f(softplus(f(ba[b+ratio+r]+small.dt[head]))*small.a[head]),
+          decay=f(Math.exp(Math.min(gate,50)));
+        coeff[0]=beta;coeff[1]=decay;
+        const start=head*d*d,old=state.subarray(start,start+d*d),next=matrix.subarray(start,start+d*d),
+          out=result.subarray(i*c.valueSize+head*d,i*c.valueSize+(head+1)*d);
+        if(!hardware.deltaHead?.(q,k,v,old,next,out,coeff))orderedNativeDeltaHead(q,k,v,old,next,out,coeff);
+      }
+    }
+    state=matrix;
+  }
+  if(!matrix.every(Number.isFinite)||!result.every(Number.isFinite)||!history.every(Number.isFinite))fail("nonfinite recurrent state");
+  const final=prepareNativeTensorExecution(post,{norm:p.norm,eps:[c.epsilon],out:p.out},{backend}).run({y:result,z});
+  const data=final.outputs.result.data;if(!data.every(Number.isFinite))fail("nonfinite recurrent output");
+  return {matrix,history,parameterIdentity:identity,data,metrics:{tokens:m,stateBytes:model.stateBytes,
+    stateMatrixBytes:matrix.byteLength,historyBytes:history.byteLength,stateMatrixCopyBytes:0,historyCopyBytes:history.byteLength,
+    stateScalarProducts:m*H*d*d*2,rankOneUpdates:m*H*d*d,convolutionProducts:m*c.convWidth*c.convKernel,
+    evaluatedHeadSteps:m*H,normalizedKeyGroups:m*G,reusedGroupCoefficients:m*(H-G),parameterCopyBytes:(projection.metrics.residentParameters?.parameterCopyBytes??0)+(final.metrics.residentParameters?.parameterCopyBytes??0),
+    materializedPackedInputs:(projection.metrics.packedWeights?.materializedInputs??0)+(final.metrics.packedWeights?.materializedInputs??0),
+    hardware:hardware.report(),projection:projection.metrics,outputProjection:final.metrics}};
+}
+function makeSession(model,current,length=0){
+  const s={model,current,length,revision:0};
+  const check=expected=>{if(expected!==undefined&&expected!==s.revision)fail("stale revision");};
+  const api=Object.freeze({
+    describe:()=>({schema,semanticHash:model.semanticHash,parameterIdentity:s.current.parameterIdentity,length:s.length,revision:s.revision,
+      stateBytes:model.stateBytes,historyBytes:s.current.history.byteLength,matrixBytes:s.current.matrix.byteLength}),
+    fork({expectedRevision}={}){check(expectedRevision);return makeSession(model,s.current,s.length);},
+    reset({expectedRevision}={}){check(expectedRevision);s.current={...modelState(model).zero,parameterIdentity:null};s.length=0;s.revision++;return api.describe();},
+    restore(checkpoint,{expectedRevision}={}){
+      check(expectedRevision);const saved=sessions.get(checkpoint);
+      if(!saved||saved.model!==model)fail("incompatible recurrent checkpoint");
+      if(s.current.parameterIdentity!==null&&saved.current.parameterIdentity!==null&&s.current.parameterIdentity!==saved.current.parameterIdentity)fail("checkpoint parameter mismatch");
+      s.current=saved.current;s.length=saved.length;s.revision++;return api.describe();
+    },
+    exportState(){return {matrix:s.current.matrix.slice(),history:s.current.history.slice(),...api.describe()};},
+    step(hidden,bindings,{expectedRevision,backend="auto"}={}){
+      check(expectedRevision);
+      const rows=hidden?.length/model.config.hiddenSize;
+      if(!positive(rows)||!Number.isSafeInteger(s.length+rows))fail("invalid recurrent length");
+      const next=evaluate(model,hidden,bindings,s.current,{backend});
+      // Publish only after every projection and recurrence has succeeded.
+      s.current={matrix:next.matrix,history:next.history,parameterIdentity:next.parameterIdentity};s.length+=rows;s.revision++;
+      return {schema:"gs-code/native-tensor-recurrent-step-v1",semanticHash:model.semanticHash,
+        shape:[rows,model.config.hiddenSize],data:next.data,length:s.length,revision:s.revision,metrics:next.metrics};
+    }
+  });
+  sessions.set(api,s);return api;
+}
+export function createNativeTensorRecurrentSession(model){
+  const zero=modelState(model).zero;
+  return makeSession(model,{...zero,parameterIdentity:null});
+}
+export function describeNativeTensorRecurrentSessions(handles){
+  const buffers=new Set();let logicalStateBytes=0;
+  for(const h of handles){
+    const s=sessions.get(h);if(!s)fail("unknown recurrent session");
+    logicalStateBytes+=s.model.stateBytes;buffers.add(s.current.matrix);buffers.add(s.current.history);
+  }
+  const stateBytes=[...buffers].reduce((sum,b)=>sum+b.byteLength,0);
+  return {sessions:handles.length,logicalStateBytes,stateBytes,sharedStateSavingsBytes:logicalStateBytes-stateBytes};
+}
+export function serializeNativeTensorRecurrentStep(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}

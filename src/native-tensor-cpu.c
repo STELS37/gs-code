@@ -387,6 +387,66 @@ static napi_value packed_matmul(napi_env env,napi_callback_info info){
   return result;
 }
 
+/* The recurrent state is key-major, with independent value rows. Each
+ * lane keeps the same ordered dot products and rank-one update as JS.
+ * A previous state may alias the next state exactly, but not partially. */
+static void delta_scalar_rows(const float *q,const float *k,const float *v,const float *prior,float *next,float *out,const float *c,size_t d,size_t begin){
+  const float beta=c[0],decay=c[1],qi=c[2],ki=c[3],scale=c[4],score=c[5];
+  for(size_t row=begin;row<d;row++){
+    float vk=0.0f,vq=0.0f;
+    for(size_t col=0;col<d;col++){
+      const float s=prior[col*d+row];
+      vk=vk+s*k[col];vq=vq+s*q[col];
+    }
+    const float update=v[row]*beta-((vk*beta)*decay)*ki;
+    out[row]=((vq*decay)*qi)*scale+update*score;
+    for(size_t col=0;col<d;col++){
+      const float value=decay*prior[col*d+row]+update*(k[col]*ki);
+      next[col*d+row]=value>1e6f?1e6f:value< -1e6f?-1e6f:value;
+    }
+  }
+}
+#define DELTA_VECTOR(NAME,ATTR,W,VEC,ZERO,SET,LOAD,STORE,MUL,ADD,SUB,MIN,MAX) \
+static TARGET(ATTR) void delta_##NAME(const float *q,const float *k,const float *v,const float *prior,float *next,float *out,const float *c,size_t d){ \
+  const VEC beta=SET(c[0]),decay=SET(c[1]),qi=SET(c[2]),ki=SET(c[3]),scale=SET(c[4]),score=SET(c[5]),low=SET(-1e6f),high=SET(1e6f); \
+  size_t row=0; \
+  for(;d-row>=W;row+=W){ \
+    VEC vk=ZERO(),vq=ZERO(); \
+    for(size_t col=0;col<d;col++){ \
+      const VEC s=LOAD(prior+col*d+row); \
+      vk=ADD(vk,MUL(s,SET(k[col])));vq=ADD(vq,MUL(s,SET(q[col]))); \
+    } \
+    const VEC update=SUB(MUL(LOAD(v+row),beta),MUL(MUL(MUL(vk,beta),decay),ki)); \
+    STORE(out+row,ADD(MUL(MUL(MUL(vq,decay),qi),scale),MUL(update,score))); \
+    for(size_t col=0;col<d;col++){ \
+      const VEC value=ADD(MUL(decay,LOAD(prior+col*d+row)),MUL(update,SET(k[col]*c[3]))); \
+      STORE(next+col*d+row,MIN(high,MAX(low,value))); \
+    } \
+  } \
+  delta_scalar_rows(q,k,v,prior,next,out,c,d,row); \
+}
+DELTA_VECTOR(avx2,"avx2",8,__m256,_mm256_setzero_ps,_mm256_set1_ps,_mm256_loadu_ps,_mm256_storeu_ps,_mm256_mul_ps,_mm256_add_ps,_mm256_sub_ps,_mm256_min_ps,_mm256_max_ps)
+DELTA_VECTOR(avx512,"avx512f",16,__m512,_mm512_setzero_ps,_mm512_set1_ps,_mm512_loadu_ps,_mm512_storeu_ps,_mm512_mul_ps,_mm512_add_ps,_mm512_sub_ps,_mm512_min_ps,_mm512_max_ps)
+static napi_value delta_head(napi_env env,napi_callback_info info){
+  size_t argc=8,d,kl,vl,pl,nl,ol,cl,mode;
+  napi_value argv[8];float *q,*k,*v,*prior,*next,*out,*coeff;
+  if(napi_get_cb_info(env,info,&argc,argv,NULL,NULL)!=napi_ok||argc!=8||
+     !view(env,argv[0],&q,&d)||!view(env,argv[1],&k,&kl)||!view(env,argv[2],&v,&vl)||
+     !view(env,argv[3],&prior,&pl)||!view(env,argv[4],&next,&nl)||!view(env,argv[5],&out,&ol)||!view(env,argv[6],&coeff,&cl)||
+     !dimension(env,argv[7],&mode,1)||mode>2||!available((int)mode)||
+     !d||kl!=d||vl!=d||ol!=d||cl!=6||!exact_size(d,d,pl)||nl!=pl||
+     (prior!=next&&overlap(prior,pl,next,nl))||
+     overlap(out,ol,prior,pl)||overlap(out,ol,next,nl)||
+     overlap(out,ol,q,d)||overlap(out,ol,k,d)||overlap(out,ol,v,d)||overlap(out,ol,coeff,cl)||
+     overlap(next,nl,q,d)||overlap(next,nl,k,d)||overlap(next,nl,v,d)||overlap(next,nl,coeff,cl))
+    return error(env,"GS invalid recurrent delta buffers, shape or CPU target");
+  if(!environment_ok())return error(env,"GS incompatible CPU floating-point environment");
+  if(mode==2)delta_avx512(q,k,v,prior,next,out,coeff,d);
+  else if(mode==1)delta_avx2(q,k,v,prior,next,out,coeff,d);
+  else delta_scalar_rows(q,k,v,prior,next,out,coeff,d,0);
+  return result_void(env);
+}
+
 static napi_value capabilities(napi_env env,napi_callback_info info){
   (void)info;napi_value result,v;
   napi_create_object(env,&result);
@@ -402,8 +462,9 @@ NAPI_MODULE_INIT(){
     {"matmul",NULL,matmul,NULL,NULL,NULL,napi_default,NULL},
     {"scores",NULL,scores,NULL,NULL,NULL,napi_default,NULL},
     {"packedMatmul",NULL,packed_matmul,NULL,NULL,NULL,napi_default,NULL},
+    {"deltaHead",NULL,delta_head,NULL,NULL,NULL,napi_default,NULL},
     {"capabilities",NULL,capabilities,NULL,NULL,NULL,napi_default,NULL}
   };
-  if(napi_define_properties(env,exports,4,props)!=napi_ok)return error(env,"GS failed to register native tensor kernels");
+  if(napi_define_properties(env,exports,5,props)!=napi_ok)return error(env,"GS failed to register native tensor kernels");
   return exports;
 }

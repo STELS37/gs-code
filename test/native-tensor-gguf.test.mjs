@@ -7,6 +7,8 @@ import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-gguf.mjs";
 import {openNativeGGUFMoE} from "../src/native-tensor-moe-gguf.mjs";
+import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
+import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession} from "../src/native-tensor-recurrent.mjs";
 import {createNativeTensorGGMLWeights,decodeNativeTensorWeights,exportNativeTensorWeights,importNativeTensorWeights,encodeTensorFP16,encodeTensorBF16,readNativeTensorGGMLColumn} from "../src/native-tensor-packed.mjs";
 import {compileNativeTensor,runNativeTensor} from "../src/native-tensor.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
@@ -19,7 +21,7 @@ const fp32=n=>{const b=Buffer.alloc(4);b.writeFloatLE(n);return b;};
 const str=s=>{const b=Buffer.from(s);return Buffer.concat([u64(b.length),b]);};
 const align=n=>Math.ceil(n/32)*32;
 function fixture(meta,tensors){
-  const fields=Object.entries(meta).map(([name,[type,v]])=>Buffer.concat([str(name),u32(type),type===8?str(v):type===6?fp32(v):type===9?Buffer.concat([u32(8),u64(v.length),...v.map(str)]):u32(v)]));
+  const fields=Object.entries(meta).map(([name,[type,v]])=>Buffer.concat([str(name),u32(type),type===8?str(v):type===6?fp32(v):type===9?Buffer.concat(v.every(x=>typeof x==="boolean")?[u32(7),u64(v.length),Buffer.from(v.map(Number))]:[u32(8),u64(v.length),...v.map(str)]):u32(v)]));
   const infos=[],payloads=[];let offset=0;
   for(const {name,shape,type,data} of tensors){
     infos.push(Buffer.concat([str(name),u32(shape.length),...shape.map(u64),u32(type),u64(offset)]));
@@ -235,4 +237,62 @@ test("Qwen4 sparse GGUF adapter validates all layer bindings, loads selected sli
   assert.throws(()=>model.run(0,values(h)),/source is closed/);
   writeFileSync(path,fixture(meta,tensors.slice(0,-1)));
   assert.throws(()=>openNativeGGUFMoE(path),/missing or incompatible sparse parameter/);
+});
+
+test("Qwen4 recurrent and sparse FFN components share one bounded GGUF source",t=>{
+  const p=dir(t),path=join(p,"hybrid.gguf"),h=4,G=1,H=2,d=2,K=3,L=3,E=3,active=2,ff=3,shared=2;
+  const config={hiddenSize:h,keyHeads:G,valueHeads:H,headWidth:d,convKernel:K,epsilon:1e-6},rec=compileNativeTensorRecurrent(config);
+  const meta={"general.architecture":[8,"qwen4exp"],"qwen4exp.embedding_length":[4,h],"qwen4exp.block_count":[4,L],
+    "qwen4exp.context_length":[4,32],"qwen4exp.attention.recurrent_layers":[9,[true,false,true]],
+    "qwen4exp.attention.layer_norm_rms_epsilon":[6,1e-6],"qwen4exp.ssm.group_count":[4,G],"qwen4exp.ssm.time_step_rank":[4,H],
+    "qwen4exp.ssm.state_size":[4,d],"qwen4exp.ssm.conv_kernel":[4,K],"qwen4exp.ssm.inner_size":[4,H*d],
+    "qwen4exp.expert_count":[4,E],"qwen4exp.expert_used_count":[4,active],
+    "qwen4exp.expert_feed_forward_length":[4,ff],"qwen4exp.expert_shared_feed_forward_length":[4,shared]};
+  let seed=0x7f23;
+  const values=n=>Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return f((seed/2**32-.5)*.4);});
+  const names={qkvz:"attn_qkv_gate.weight",betaAlpha:"ssm_beta_alpha.weight",conv:"ssm_conv1d.weight",dt:"ssm_dt.bias",
+    a:"ssm_a",norm:"ssm_norm.weight",out:"ssm_out.weight"};
+  const tensors=[],dense={};
+  for(let l=0;l<L;l++){
+    for(const [name,shape] of Object.entries({ffn_gate_inp:[h,E],ffn_gate_exps:[h,ff,E],ffn_up_exps:[h,ff,E],ffn_down_exps:[ff,h,E],
+      ffn_gate_shexp:[h,shared],ffn_up_shexp:[h,shared],ffn_down_shexp:[shared,h],ffn_gate_inp_shexp:[h]})){
+      tensors.push({name:"blk."+l+"."+name+".weight",shape,type:0,data:f32Buffer(values(shape.reduce((a,b)=>a*b,1)))});
+    }
+    if(l!==1){
+      dense[l]={};
+      for(const [name,shape] of Object.entries(rec.parameterShapes)){
+        const data=values(shape.reduce((a,b)=>a*b,1));
+        tensors.push({name:"blk."+l+"."+names[name],shape,type:0,data:f32Buffer(data)});
+        dense[l][name]=shape.length===1?data:Array.from({length:data.length},(_,i)=>data[(i%shape[1])*shape[0]+Math.floor(i/shape[1])]);
+      }
+    }
+  }
+  writeFileSync(path,fixture(meta,tensors));
+  const model=openNativeGGUFQwen4(path,{capacityBytes:65536});
+  try{
+    assert.deepEqual(model.describe().recurrent.layers,[0,2]);
+    assert.equal(model.describe().cache.readBytes,0);
+    assert.throws(()=>model.recurrentSession(1),/not a recurrent layer/);
+    const s=model.recurrentSession(0),ref=createNativeTensorRecurrentSession(rec),x=values(h),y=values(h);
+    const a=s.step(x,{backend:"js"}),b=ref.step(x,dense[0],{backend:"js"});
+    assert.deepEqual(a.data,b.data);assert.equal(a.metrics.placement.misses,7);
+    const checkpoint=s.fork(),next=s.step(y,{backend:"js"});
+    assert.equal(next.metrics.placement.readBytes,0);
+    assert.deepEqual(next.data,ref.step(y,dense[0],{backend:"js"}).data);
+    const copy=checkpoint.fork();assert.deepEqual(copy.step(y).data,next.data);
+    assert.throws(()=>s.restore(model.recurrentSession(2)),/incompatible layer/);
+    s.restore(checkpoint);assert.equal(s.describe().length,1);
+    assert.equal(model.describeRecurrentSessions([s,checkpoint]).stateBytes,rec.stateBytes);
+    const before=model.describe().cache.readBytes;
+    model.runMoE(0,x,{backend:"js"});
+    assert.ok(model.describe().cache.readBytes>before);
+    assert.equal(model.describe().cache.readBytes,model.describe().moe.cache.readBytes);
+    const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url)),request=join(p,"recurrent-request.json");
+    writeFileSync(request,JSON.stringify({layer:0,steps:[x,y],backend:"js"}));
+    const result=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-recurrent",path,request],{encoding:"utf8"}));
+    assert.equal(result.session.length,2);assert.deepEqual(result.runs[1].data,[...next.data]);
+    model.close();assert.throws(()=>s.step(y),/model is closed/);
+  }finally{model.close();}
+  writeFileSync(path,fixture(meta,tensors.filter(t=>t.name!=="blk.2.ssm_a")));
+  assert.throws(()=>openNativeGGUFQwen4(path),/missing or incompatible recurrent tensor/);
 });
