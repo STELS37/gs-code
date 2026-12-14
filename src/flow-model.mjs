@@ -2,7 +2,7 @@
 // Direction is producer -> consumer (opposite of declaration dependency edges).
 import {createHash} from "node:crypto";
 import {traverse} from "./traversal.mjs";
-const idOf=parts=>"flow:"+createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+export const flowPortId=(owner,kind,identity)=>"flow:"+createHash("sha256").update(JSON.stringify([owner,kind,identity])).digest("hex");
 const kinds=new Set(["parameter","return","storage","expression","call-result","throw"]);
 const edgeKinds=new Set(["value","argument","result","write","read","control","opaque"]);
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -14,7 +14,7 @@ export function createFlowBuilder() {
   const ports=new Map(),edges=new Map(),boundaries=new Map();
   return {
     port(owner,kind,name,identity,at) {
-      const id=idOf([owner,kind,identity]);
+      const id=flowPortId(owner,kind,identity);
       if(!ports.has(id))ports.set(id,{id,owner,kind,name,...at});
       return id;
     },

@@ -2,7 +2,8 @@ import {readFileSync} from "node:fs";
 import path from "node:path";
 import {createSnapshot,createSnapshotArena,digest,hashObject} from "./snapshot.mjs";
 import {analyzeWorkspace} from "./workspace.mjs";
-import {recordObservations,observationsMatch} from "./observations.mjs";
+import {recordObservations,observationsMatch,portableObservations} from "./observations.mjs";
+import {captureImplementation,captureKey,makeCaptureReceipt,bindCaptureReceipt} from "./capture-receipt.mjs";
 
 export function createEngine(providers) {
   const registry=new Map();
@@ -35,36 +36,44 @@ export function createEngine(providers) {
     }
     return {graph,sources};
   }
-  function loadManifest(filename,captureSources,providerCapture,immutable=false,arena,identity="legacy") {
+  function loadManifest(filename,captureSources,providerCapture,immutable=false,arena,identity="legacy",observe=(name,args,read)=>read(...args)) {
     providerCapture??=((id,target,options,sources)=>capture(id,target,options,sources,undefined,undefined,immutable,arena,identity));
-    const manifest=JSON.parse(readFileSync(filename,"utf8"));
+    const manifest=JSON.parse(observe("gs.manifest",[filename,"utf8"],readFileSync));
     if(manifest.schema==="gs-code/workspace-v1") {
       const sources=captureSources?new Map():undefined;
       const scoped={
-        captureManifest:file=>loadManifest(file,true,providerCapture,immutable,arena,identity),
-        analyzeManifest:file=>loadManifest(file,false,providerCapture,immutable,arena,identity).graph
+        captureManifest:file=>loadManifest(file,true,providerCapture,immutable,arena,identity,observe),
+        analyzeManifest:file=>loadManifest(file,false,providerCapture,immutable,arena,identity,observe).graph
       };
-      const graph=analyzeWorkspace(scoped,filename,manifest,sources,{immutable,arena,identity});
+      const graph=analyzeWorkspace(scoped,filename,manifest,sources,{immutable,arena,identity,observe});
       return {graph,sources:sources??new Map()};
     }
     if(manifest.schema!=="gs-code/project-v1"||typeof manifest.provider!=="string"||
        typeof manifest.target!=="string")throw new Error("Expected gs-code/project-v1 manifest");
     return providerCapture(manifest.provider,path.resolve(path.dirname(filename),manifest.target),manifest.options??{},captureSources);
   }
-  function createCaptureSession({immutableSnapshots=false,identity="legacy"}={}) {
+  function createCaptureSession({immutableSnapshots=false,identity="legacy",snapshotStore}={}) {
     if(!["legacy","merkle"].includes(identity))throw new Error("Unknown snapshot identity mode");
     // Keep only the previous successful capture's components. Providers which
     // do not advertise complete observations always use the ordinary path.
     let previous=new Map(),lastRoot;
     const arena=immutableSnapshots||identity==="merkle"?createSnapshotArena():undefined;
-    return Object.freeze({
-      captureManifest(filename) {
+    const implementation=snapshotStore?captureImplementation(registry.values()):undefined;
+    let lastReceipt;
+    function captureManifest(filename,durablePrior) {
         const next=new Map(),analysis={analyzed:0,reused:0,providers:[],providerDetails:[]};
+        const manifestRecorder=snapshotStore?recordObservations():undefined;
         function incremental(id,target,options,captureSources) {
           const key=hashObject({id,target,options,captureSources});
-          const provider=registry.get(id),old=previous.get(key);
+          const provider=registry.get(id);
+          let old=previous.get(key);
+          if(!old&&durablePrior?.project?.key===key&&durablePrior.components.has(key)&&provider?.restorePersistentState){
+            const restored=durablePrior.components.get(key);
+            const state=provider.restorePersistentState(durablePrior.project.state,()=>snapshotStore.open(durablePrior.snapshot));
+            if(state)old={observations:restored.observations,state};
+          }
           let entry,mode;
-          if(provider?.observedInputs===true&&old&&observationsMatch(old.observations)) {
+          if(provider?.observedInputs===true&&old?.captured&&observationsMatch(old.observations)) {
             entry=old;mode="reused";analysis.reused++;
           } else {
             const recorder=provider?.observedInputs===true?recordObservations():undefined;
@@ -76,7 +85,7 @@ export function createEngine(providers) {
             }:undefined;
             const captured=capture(id,target,options,captureSources,recorder,incremental,true,arena,identity);
             const observations=recorder?.finish();
-            entry={captured,observations,state:observations?state:undefined};
+            entry={captured,observations,state:observations?state:undefined,provider:id};
             if(details)analysis.providerDetails.push({provider:id,...details});
             mode="analyzed";analysis.analyzed++;
           }
@@ -85,7 +94,7 @@ export function createEngine(providers) {
           return entry.captured;
         }
         try {
-          const result=loadManifest(path.resolve(filename),true,incremental,!!arena,arena,identity);
+          const result=loadManifest(path.resolve(filename),true,incremental,!!arena,arena,identity,manifestRecorder?.observe);
           // The resident agent owns an immutable snapshot and can share
           // it directly with the cache. Ordinary public callers retain
           // the mutable defensive-copy contract.
@@ -98,6 +107,22 @@ export function createEngine(providers) {
               hashedBlocks:0,hashedRecords:0,identityReusedBlocks:stats.blocks,identityReusedRecords:stats.records}: {})};
             lastRoot=new WeakRef(result.graph);
           }
+          if(manifestRecorder){
+            const components=[...next].map(([key,entry])=>({
+              key,provider:entry.provider,
+              observations:portableObservations(entry.observations,registry.get(entry.provider)?.persistentReaders??{})
+            }));
+            let project;
+            // A standalone provider root owns its native file identities.
+            // Composed workspace records have a different namespace.
+            if(result.graph.producer.id!=="workspace"&&next.size===1){
+              const [key,entry]=next.entries().next().value;
+              const state=registry.get(entry.provider)?.exportPersistentState?.(entry.state);
+              if(state)project={key,state};
+            }
+            lastReceipt=makeCaptureReceipt({key:captureKey(path.resolve(filename),identity),implementation,snapshot:result.graph.snapshotHash,
+              manifest:manifestRecorder.finish(),components,project});
+          }
           return {...captured,analysis};
         } catch(error) {
           // Compiler-owned objects may have been mutated during a failed run.
@@ -105,8 +130,30 @@ export function createEngine(providers) {
           for(const [key,entry] of previous)previous.set(key,{...entry,state:undefined});
           throw error;
         }
+    }
+    function captureAccess(filename){
+      if(!snapshotStore)throw Error("Persistent capture requires a snapshot store");
+      filename=path.resolve(filename);
+      const key=captureKey(filename,identity);
+      let record,unreadable=false;
+      try{record=snapshotStore.readCapture(key);}
+      catch{unreadable=true;}
+      const prior=bindCaptureReceipt(record,{key,implementation,providers:registry});
+      if(prior?.matches()){
+        const access=snapshotStore.open(prior.snapshot);
+        if(access.identity!==identity)throw Error("Persistent capture identity mismatch");
+        const providers=[...prior.components.values()].map(c=>({provider:c.provider,mode:"reused"}));
+        return {access,analysis:{analyzed:0,reused:providers.length,providers,providerDetails:[],
+          persistentCapture:{hit:true,snapshot:prior.snapshot,validatedObservations:prior.manifest.length+
+            [...prior.components.values()].reduce((n,c)=>n+c.observations.length,0)}}};
       }
-    });
+      const captured=captureManifest(filename,prior),storage=snapshotStore.save(captured);
+      const receipt=lastReceipt?snapshotStore.rememberCapture(key,storage.snapshot,lastReceipt):null;
+      return {access:snapshotStore.open(storage.snapshot),analysis:{...captured.analysis,persistentSnapshot:storage,
+        persistentCapture:{hit:false,reason:prior?"observed-input-changed":unreadable?"receipt-unreadable":record?"implementation-or-receipt-changed":"not-cached",
+          ...(receipt?{receipt}:{}),replayable:!!receipt}}};
+    }
+    return Object.freeze({captureManifest:filename=>captureManifest(filename),...(snapshotStore?{captureAccess}:{})});
   }
   const api=Object.freeze({
     listProviders:()=>[...registry.values()].map(p=>structuredClone(p.descriptor)).sort((a,b)=>a.id<b.id?-1:1),

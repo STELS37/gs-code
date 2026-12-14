@@ -51,10 +51,18 @@ export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot
   identity??=resumed?.identity??"legacy";
   if(!["legacy","merkle"].includes(identity))throw new Error("Unknown snapshot identity mode");
   const retain=!snapshotStore||identity==="merkle";
-  const analyzer=retain?engine.createCaptureSession?.({immutableSnapshots:true,identity})??engine:engine;
+  const analyzer=retain?engine.createCaptureSession?.({immutableSnapshots:true,identity,
+    ...(snapshotStore&&identity==="merkle"?{snapshotStore}:{})})??engine:engine;
   let baseline,current,review,testPlanCache,scans=0,lastAnalysisMs=0,lastAnalysis;
   function capture() {
     const started=performance.now();
+    if(snapshotStore&&analyzer.captureAccess){
+      const captured=analyzer.captureAccess(filename);
+      lastAnalysis=captured.analysis;
+      if(!captured.analysis.persistentCapture?.hit)scans++;
+      lastAnalysisMs=Math.round((performance.now()-started)*100)/100;
+      return createAgentIndex({access:captured.access});
+    }
     const captured=analyzer.captureManifest(filename,{identity,immutableSnapshots:identity==="merkle"});
     let index;
     if(snapshotStore){

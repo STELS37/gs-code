@@ -1,55 +1,70 @@
 import ts from "typescript";
-import {createFlowBuilder} from "../flow-model.mjs";
+import {createFlowBuilder,flowPortId} from "../flow-model.mjs";
 import {digest} from "../snapshot.mjs";
 import {mergeOrderedRecordRuns} from "../ordered-records.mjs";
+
+// The same lexical port-layout rule is used for extraction and durable
+// rebinding; no checker or expression traversal is needed for the latter.
+function declareLayout(declarations,{port,gap}){
+  const storage=[],functions=[];
+  for(const [n,owner] of declarations){
+    if(ts.isFunctionLike(n)&&n.body){
+      const params=n.parameters.map((p,i)=>{
+        const name=p.name.getText(),id=port(owner,"parameter",name,i,p);
+        if(ts.isIdentifier(p.name))storage.push([p,id]);
+        if(!ts.isIdentifier(p.name)||p.dotDotDotToken)
+          gap(owner,p,"parameter","Destructuring or rest parameter requires a richer binding model");
+        return {id,rest:!!p.dotDotDotToken,destructured:!ts.isIdentifier(p.name)};
+      });
+      functions.push([n,{owner,params,returns:port(owner,"return","return","return",n)}]);
+    }
+    if(ts.isVariableDeclaration(n)||ts.isPropertyDeclaration(n)||ts.isPropertyAssignment(n)){
+      const id=port(owner,"storage",n.name.getText(),"storage",n);
+      if(ts.isIdentifier(n.name)||ts.isStringLiteral(n.name)||ts.isNumericLiteral(n.name))
+        storage.push([n,id]);
+      else gap(owner,n,"binding","Computed or destructured storage is not resolved");
+    }
+  }
+  return {storage,functions};
+}
+export function rebindTypeScriptFlowLayout(fragment,loc){
+  const ports=new Map(fragment.flow.ports.filter(p=>["parameter","return","storage"].includes(p.kind)).map(p=>[p.id,p]));
+  const layout=declareLayout(fragment.declarations,{
+    port(owner,kind,name,identity,n){
+      const id=flowPortId(owner,kind,identity),p=ports.get(id),at=loc(n);
+      if(!p||p.owner!==owner||p.kind!==kind||p.name!==name||p.file!==at.file||p.start!==at.start||p.end!==at.end)
+        throw Error("Persisted flow port does not bind");
+      ports.delete(id);return id;
+    },gap(){}
+  });
+  if(ports.size)throw Error("Unbound persisted flow port");
+  return layout;
+}
 
 // A deliberately flow-insensitive candidate analysis based on compiler symbols.
 // The extraction is independent of the declaration graph's traversal algorithms.
 export function buildTypeScriptFlow({sources,declIds,fileId,loc,checker,fragments,reuse=new Map()}) {
   let flow=createFlowBuilder();
   const declarationPorts=new Map(),functions=new Map(),functionsByOwner=new Map();
-  let expressionPorts,visitedFunctions,layout;
+  let expressionPorts,visitedFunctions;
   const builders=new Map();
   const at=n=>({...loc(n),contentHash:digest(n.getText(n.getSourceFile()))});
   const site=n=>{const p=loc(n);return [p.file,p.start,p.end];};
   const connect=(from,to,kind,n)=>flow.edge(from,to,kind,loc(n));
   const guard=(guards,to,n)=>guards.forEach(p=>connect(p,to,"control",n));
   const gap=(owner,n,kind,detail)=>flow.boundary(owner,kind,detail,loc(n));
-  function register(n) {
-    const owner=declIds.get(n);
-    if(owner&&ts.isFunctionLike(n)&&n.body) {
-      const params=n.parameters.map((p,i)=>{
-        const name=p.name.getText();
-        const id=flow.port(owner,"parameter",name,i,at(p));
-        if(ts.isIdentifier(p.name)){declarationPorts.set(p,id);layout.storage.push([p,id]);}
-        if(!ts.isIdentifier(p.name)||p.dotDotDotToken)
-          gap(owner,p,"parameter","Destructuring or rest parameter requires a richer binding model");
-        return {id,rest:!!p.dotDotDotToken,destructured:!ts.isIdentifier(p.name)};
-      });
-      const info={owner,params,returns:flow.port(owner,"return","return","return",at(n))};
-      functions.set(n,info);functionsByOwner.set(owner,info);layout.functions.push([n,info]);
-    }
-    if(owner&&(ts.isVariableDeclaration(n)||ts.isPropertyDeclaration(n)||ts.isPropertyAssignment(n))) {
-      const id=flow.port(owner,"storage",n.name.getText(),"storage",at(n));
-      if(ts.isIdentifier(n.name)||ts.isStringLiteral(n.name)||ts.isNumericLiteral(n.name)){
-        declarationPorts.set(n,id);layout.storage.push([n,id]);
-      }else gap(owner,n,"binding","Computed or destructured storage is not resolved");
-    }
-  }
-  // Cross-file references need only the syntactic port layout of every
-  // declaration. Reused fragments supply that layout without rewalking
-  // their function bodies or recomputing expression/parameter hashes.
+  // Cross-file references use declaration port layouts, whether newly
+  // extracted, resident or rebound from a durable semantic fragment.
   for(const sf of sources){
     const fragment=fragments.get(sf);
-    if(reuse.has(sf)){
-      for(const [n,id] of fragment.layout.storage)declarationPorts.set(n,id);
-      for(const [n,info] of fragment.layout.functions){
-        functions.set(n,info);functionsByOwner.set(info.owner,info);
-      }
-    }else{
+    if(!reuse.has(sf)){
       flow=createFlowBuilder();builders.set(sf,flow);
-      layout={storage:[],functions:[]};fragment.layout=layout;
-      for(const [n] of fragment.declarations)register(n);
+      fragment.layout=declareLayout(fragment.declarations,{
+        port:(owner,kind,name,identity,n)=>flow.port(owner,kind,name,identity,at(n)),gap});
+    }
+    for(const [n,id] of fragment.layout.storage)declarationPorts.set(n,id);
+    for(const [n,info] of fragment.layout.functions){
+      functions.set(n,info);functionsByOwner.set(info.owner,info);
     }
   }
   function portsOfSymbol(symbol) {

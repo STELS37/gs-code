@@ -69,6 +69,10 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
       CREATE TABLE IF NOT EXISTS gs_snapshot_roots (
         snapshot TEXT PRIMARY KEY, directory TEXT NOT NULL REFERENCES gs_snapshot_objects(hash)
       ) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS gs_snapshot_capture_cache (
+        key TEXT PRIMARY KEY, snapshot TEXT NOT NULL REFERENCES gs_snapshot_roots(snapshot),
+        receipt_hash TEXT NOT NULL, raw_bytes INTEGER NOT NULL, data BLOB NOT NULL
+      ) WITHOUT ROWID;
     `);
     if(db.prepare("SELECT format FROM gs_snapshot_meta WHERE id=1").get()?.format!=="gs-code/snapshot-store-v1")
       fail("unsupported format");
@@ -79,6 +83,29 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
   const root=db.prepare("SELECT directory FROM gs_snapshot_roots WHERE snapshot=?");
   const addRoot=db.prepare("INSERT INTO gs_snapshot_roots(snapshot,directory) VALUES (?,?)");
   const assertOpen=()=>{if(closed)fail("closed");};
+  const captureRow=db.prepare("SELECT snapshot,receipt_hash,raw_bytes,data FROM gs_snapshot_capture_cache WHERE key=?");
+  const putCapture=db.prepare(`INSERT INTO gs_snapshot_capture_cache(key,snapshot,receipt_hash,raw_bytes,data)
+    VALUES (?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET snapshot=excluded.snapshot,
+    receipt_hash=excluded.receipt_hash,raw_bytes=excluded.raw_bytes,data=excluded.data`);
+  function readCapture(key){
+    assertOpen();if(!hashRE.test(key))fail("invalid capture key");
+    const row=captureRow.get(key);
+    if(!row)return undefined;
+    let raw;
+    try{raw=inflateRawSync(row.data,{maxOutputLength:row.raw_bytes});}
+    catch{fail("capture receipt decompression failed");}
+    if(raw.length!==row.raw_bytes||digest(raw)!==row.receipt_hash)fail("capture receipt fingerprint mismatch");
+    return {snapshot:row.snapshot,receipt:JSON.parse(raw.toString("utf8"))};
+  }
+  function rememberCapture(key,snapshot,receipt){
+    assertOpen();if(!hashRE.test(key)||!hashRE.test(snapshot)||!root.get(snapshot))fail("invalid capture binding");
+    const raw=encode(receipt),hash=digest(raw),data=deflateRawSync(raw,{level:3});
+    // One replaceable acceleration receipt per logical manifest and scheme.
+    // Old snapshot roots and their byte objects are unchanged.
+    putCapture.run(key,snapshot,hash,raw.length,data);
+    return {hash,rawBytes:raw.length,storedBytes:data.length};
+  }
+
   const cache=new Map();let cachedBytes=0;
   const counters={objectsRead:0,rawBytesRead:0,storedBytesRead:0,cacheHits:0};
   function load(hash){
@@ -215,6 +242,12 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
       for(const block of tables.get(collection)??[])for(const record of read(block))result.push(record);
       return result;
     }
+    // A streaming defensive copy of verified records, one physical block
+    // at a time. Restoration of semantic fragments need not materialize
+    // or rehash the entire old graph.
+    function* scan(collection){
+      for(const block of tables.get(collection)??[])yield* structuredClone(read(block));
+    }
     function select(collection,field,key){
       if(!(snapshotLookupFields[collection]??[]).includes(field))fail("unindexed lookup field");
       if(typeof key!=="string")fail("invalid lookup key");
@@ -232,10 +265,10 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
       if(typeof text!=="string"||digest(text)!==ref.sourceHash)fail("source fingerprint mismatch "+file);
       return text;
     }
-    function materialize(){
+    function materialize({arena}={}){
       const body=structuredClone(directory.header);
       for(const collection of tables.keys())at(body,collection,all(collection));
-      const graph=createSnapshot(body,{immutable:true});
+      const graph=createSnapshot(body,{immutable:true,arena});
       if(graph.snapshotHash!==snapshot)fail("snapshot fingerprint mismatch");
       // A full consumer can share validated immutable records with the
       // decoded cache instead of allocating a second entire graph.
@@ -244,12 +277,12 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     rememberRoutes(directory.collections);
     return Object.freeze({snapshotHash:snapshot,merkleRoot,identity:snapshotIdentityMode(directory.header),summary:structuredClone(directory.summary),
       relations:directory.relations.slice(),hasFlow:!!directory.header.flow,
-      all:collection=>structuredClone(all(collection)),
+      all:collection=>structuredClone(all(collection)),scan,
       select:(...args)=>structuredClone(select(...args)),
       hasSource:file=>refs.has(file),sourceHash:file=>refs.get(file)?.sourceHash,source,
       sources:()=>new Map([...refs.keys()].map(file=>[file,source(file)])),materialize});
   }
-  return Object.freeze({save,open,
+  return Object.freeze({save,open,readCapture,rememberCapture,
     verify(snapshot){
       const view=open(snapshot);
       const graph=view.materialize(),sources=view.sources();
@@ -263,7 +296,8 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     },
     list(){assertOpen();return db.prepare("SELECT snapshot,directory FROM gs_snapshot_roots ORDER BY snapshot").all();},
     stats(){assertOpen();return {...db.prepare("SELECT count(*) AS objects,coalesce(sum(raw_bytes),0) AS rawBytes,coalesce(sum(length(data)),0) AS storedBytes FROM gs_snapshot_objects").get(),
-      snapshots:db.prepare("SELECT count(*) AS count FROM gs_snapshot_roots").get().count,...counters,cachedBytes};},
+      snapshots:db.prepare("SELECT count(*) AS count FROM gs_snapshot_roots").get().count,
+      captureReceipts:db.prepare("SELECT count(*) AS count FROM gs_snapshot_capture_cache").get().count,...counters,cachedBytes};},
     close(){if(!closed){closed=true;cache.clear();db.close();}}
   });
 }

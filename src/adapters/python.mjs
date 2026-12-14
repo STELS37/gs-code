@@ -33,6 +33,9 @@ function pythonToolchain() {
 
 export const pythonProvider={
   observedInputs:true,
+  persistentReaders:Object.freeze({"py.realpath":realpathSync,"py.read":readFileSync,
+    "py.adapter":readFileSync,"py.toolchain":pythonToolchain}),
+  persistentFiles:["python.mjs","python_ast.py","python_flow.py","python_http.py"].map(file=>new URL(file,import.meta.url).href),
   descriptor:{
     id:"python",version:"3",title:"Python AST",tool:"Python standard-library ast",
     capabilities:[

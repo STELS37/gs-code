@@ -4,7 +4,8 @@
 // Compiler trees are not shared across sessions or persisted to disk.
 import ts from "typescript";
 import path from "node:path";
-import {hashObject} from "../snapshot.mjs";
+import {hashObject,digest} from "../snapshot.mjs";
+import {projectTypeScriptFragments} from "./typescript-fragments.mjs";
 
 const parseSettings=options=>typeof options==="object"?
   [options.languageVersion,options.impliedNodeFormat,options.jsDocParsingMode]:
@@ -19,9 +20,9 @@ export function installSyntaxCache(host,parsed,incremental) {
   // remain stable before reusing compiler-owned syntax/binding state.
   const reusable=previous?.settings===settings&&incremental.matchesExcept(
     ({name,args})=>name==="ts.readFile"&&previous.paths.has(path.resolve(args[0])));
-  const old=reusable?previous.files:new Map(),next=new Map();
+  const old=reusable&&!previous.portable?previous.files:new Map(),next=new Map();
   const counts={parsedSyntaxTrees:0,reusedSyntaxTrees:0,parsedProjectFiles:0,reusedProjectFiles:0,
-    reuseMode:reusable?"syntax":"cold"};
+    reuseMode:reusable&&!previous.portable?"syntax":"cold"};
   let failedRead=false;
   host.getSourceFile=(fileName,options,onError,shouldCreateNewSourceFile)=>{
     let text;
@@ -49,6 +50,11 @@ export function installSyntaxCache(host,parsed,incremental) {
     if(!failedRead)incremental.save({settings,files:next,paths:new Set(next.keys()),semantic},counts);
   };
   save.previous=reusable?previous?.semantic:undefined;
+  save.versionOf=sf=>{
+    const entry=next.get(path.resolve(sf.fileName));
+    if(entry?.file!==sf)return undefined;
+    return {fileName:sf.fileName,signature:entry.signature,textHash:digest(sf.text)};
+  };
   save.counts=counts;
   return save;
 }
@@ -58,7 +64,7 @@ export function installSyntaxCache(host,parsed,incremental) {
 // External declarations and files that contribute to global scope are
 // shared inputs to every module. Their transitive dependencies are shared
 // too. A module augmentation can affect otherwise unrelated importers.
-export function planSemanticReuse(program,sources,previous){
+export function planSemanticReuse(program,sources,previous,{versionOf,relative}={}){
   const all=program.getSourceFiles(),project=new Set(sources);
   const key=sf=>path.resolve(sf.fileName);
   const files=new Map(all.map(sf=>[key(sf),sf]));
@@ -117,7 +123,12 @@ export function planSemanticReuse(program,sources,previous){
     const dirty=new Set(),reverse=new Map();
     for(const id of order){
       const a=dependencies.get(id),b=previous.dependencies.get(id)??[];
-      if(files.get(id)!==previous.files.get(id)||a.length!==b.length||a.some((f,i)=>f!==b[i])||
+      const current=files.get(id),oldVersion=previous.versions?.get(id);
+      const version=previous.portable?versionOf?.(current):undefined;
+      const sameSource=previous.portable?!!version&&!!oldVersion&&
+        version.textHash===oldVersion.textHash&&version.signature===oldVersion.signature&&version.fileName===oldVersion.fileName:
+        current===previous.files.get(id);
+      if(!sameSource||a.length!==b.length||a.some((f,i)=>f!==b[i])||
          resolutions.get(id)!==previous.resolutions?.get(id)||
          global.has(id)!==previous.global.has(id))dirty.add(id);
       for(const dep of new Set([...a,...b])){
@@ -130,12 +141,50 @@ export function planSemanticReuse(program,sources,previous){
       if(!dirty.has(owner)){dirty.add(owner);pending.push(owner);}
     if([...dirty].some(id=>global.has(id)||previous.global.has(id)))
       reasons.push("shared-compiler-domain-changed");
-    else for(const sf of sources){
+    else if(previous.portable){
+      const eligible=sources.filter(sf=>!dirty.has(key(sf)));
+      if(eligible.length)try{
+        const restored=projectTypeScriptFragments(previous.openSnapshot(),eligible,relative);
+        for(const [sf,fragment] of restored)reuse.set(sf,fragment);
+      }catch{reasons.push("persisted-fragment-unavailable");}
+    }else for(const sf of sources){
       const id=key(sf),fragment=previous.fragments?.get(id);
       if(!dirty.has(id)&&fragment?.source===sf)reuse.set(sf,fragment);
     }
   }
-  return {state,reuse,stats:{semanticMode:reuse.size?"dependency-fragments":"full",
+  return {state,reuse,stats:{semanticMode:reuse.size?(previous.portable?"persisted-dependency-fragments":"dependency-fragments"):"full",
     reusedSemanticFiles:reuse.size,analyzedSemanticFiles:sources.length-reuse.size,
     semanticReasons:reasons}};
+}
+
+// Portable cache state contains only source versions and the observed
+// compiler domain. The semantic records themselves live in the graph store.
+const portableSchema="gs-code/typescript-domain-v1";
+export function exportTypeScriptDomain(state){
+  const domain=state?.semantic;
+  if(!domain?.complete||!state.files||!state.paths)return null;
+  const versions=[];
+  for(const id of domain.order){
+    const sf=domain.files.get(id),entry=state.files.get(id);
+    if(!sf||entry?.file!==sf)return null;
+    versions.push([id,{fileName:sf.fileName,signature:entry.signature,textHash:digest(sf.text)}]);
+  }
+  return {schema:portableSchema,settings:state.settings,paths:[...state.paths],
+    order:domain.order,versions,dependencies:[...domain.dependencies],
+    resolutions:[...domain.resolutions],global:[...domain.global]};
+}
+export function restoreTypeScriptDomain(data,openSnapshot){
+  if(data?.schema!==portableSchema||typeof data.settings!=="string"||
+    !["paths","order","versions","dependencies","resolutions","global"].every(k=>Array.isArray(data[k])))return null;
+  try{
+    const paths=new Set(data.paths),order=data.order,versions=new Map(data.versions),
+      dependencies=new Map(data.dependencies),resolutions=new Map(data.resolutions),global=new Set(data.global);
+    if(new Set(order).size!==order.length||versions.size!==order.length||dependencies.size!==order.length||
+      resolutions.size!==order.length||order.some(id=>!paths.has(id)||typeof versions.get(id)?.textHash!=="string"||
+        typeof versions.get(id)?.fileName!=="string"||typeof versions.get(id)?.signature!=="string"||
+        !Array.isArray(dependencies.get(id))||dependencies.get(id).some(dep=>!versions.has(dep))||
+        typeof resolutions.get(id)!=="string")||[...global].some(id=>!versions.has(id)))return null;
+    return {portable:true,settings:data.settings,paths,files:new Map(),
+      semantic:{portable:true,complete:true,order,versions,dependencies,resolutions,global,openSnapshot}};
+  }catch{return null;}
 }

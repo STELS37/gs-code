@@ -138,10 +138,8 @@ node src/mcp-stdio.mjs --manifest project.json --snapshot-identity merkle --snap
 This mode retains the resident compiler cache across refreshes while
 publishing new immutable objects to the same store. Resume infers the
 identity scheme from the selected root; an explicitly conflicting scheme
-is rejected. The persisted graph survives process termination, but compiler
-semantic fragment caches currently do not. An independent process can
-restore and query the root without compiling; its first live refresh still
-requires a compiler capture.
+is rejected. Independent live sessions also use replayable capture
+receipts and durable semantic fragments, as described below.
 
 The store is local, with one immutable content-addressed directory per
 published snapshot. It detects accidental data corruption, not adversarial
@@ -151,10 +149,66 @@ bytes. A separate process can reproduce cold snapshot access with
 `node scripts/benchmark-snapshot-store.mjs <manifest> [exact-symbol]`.
 The benchmark uses a temporary database and removes it after measurement.
 
-Further work includes persistent semantic fragment reuse, finer-grained
-semantic invalidation, persistent routing directory sharing, retained-root
-reclamation, and blockwise whole-graph comparison without materializing
-both versions.
+Further work includes finer-grained semantic invalidation, durable
+component-level composition, persistent routing directory sharing,
+retained-root reclamation, and blockwise whole-graph comparison without
+materializing both versions.
+
+### Replayable capture receipts and cross-process semantic reuse
+
+A Merkle-backed live capture publishes one replaceable receipt per
+absolute manifest identity and snapshot scheme. It binds the immutable
+root to the observed manifest contents, component manifests, workspace
+path resolution and each provider's complete replayable input log. The
+receipt includes an implementation fingerprint covering the relevant
+analysis kernel, adapter and compiler files and the runtime identity.
+Observation argument encoding distinguishes undefined, null and negative
+zero and preserves ordered arguments. Replay uses the provider's known
+reader functions, not serialized executable closures. A provider without
+a complete portable observation log is analyzed normally.
+
+A fresh agent validates the receipt against live observations. A hit
+opens only the immutable root directory; neither compilation nor full
+graph materialization is required. Negative lookups, changed directory
+membership, configuration, source bytes, external declarations and
+toolchain observations participate in validation. Changed implementation
+identity invalidates the receipt. An unreadable acceleration receipt
+causes a fresh capture and replacement, without changing prior immutable
+roots. Receipt publication follows snapshot publication, so interruption
+can lose a cache hit but cannot publish a receipt referencing a missing
+root. The receipt is stored in the existing SQLite database, without
+another copy of the semantic graph.
+
+For a standalone TypeScript project, the receipt also carries the
+previous complete compiler dependency domain: ordered source membership,
+exact source text and parsing fingerprints, resolution signatures,
+dependency edges and shared/global input membership. A new compiler
+program constructs the current domain, closes invalidation over the
+union of old and new dependency edges, and identifies eligible
+unchanged files. Their prior declaration, effect, dependency and flow
+records are recovered by streaming verified canonical block data from
+the existing snapshot. Declaration and port layouts are rebound to
+fresh AST nodes using the same lexical identity rules as extraction.
+No AST or second semantic record store is serialized. Flow evidence
+is partitioned by originating file and reassembled in canonical order.
+An unavailable domain or inconsistent layout falls back to extraction.
+
+`persistentCapture.hit` and `validatedObservations` expose a root replay;
+`semanticMode: "persisted-dependency-fragments"` distinguishes an edited
+capture that reuses facts from an earlier process. Exact replay applies
+to whole workspaces as well; cross-process partial fragment recovery
+currently applies to standalone TypeScript provider roots. Python
+reuses an unchanged root, while edited Python components still run
+their parser. Edited workspaces use ordinary composition; an existing
+resident session can still reuse its in-memory component cache.
+
+Fresh ASTs, full compiler diagnostics, HTTP extraction and final graph
+assembly remain necessary after edits. Replay verifies observed inputs,
+not an atomic snapshot of a concurrently edited filesystem. Like the
+snapshot store, the receipt cache assumes a trusted local producer and
+root mapping. Run `node scripts/benchmark-durable-capture.mjs [manifest]`
+to measure independent process startup and, for the generated fixture,
+edited fragment recovery and independent cold parity.
 
 ### Compiler syntax reuse and source coordinates
 

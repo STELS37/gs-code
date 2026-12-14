@@ -12,8 +12,8 @@ const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
 const componentId=x=>typeof x==="string"&&/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(x);
 const relativeFile=x=>typeof x==="string"&&x.length&&!x.includes("\\")&&!path.posix.isAbsolute(x)&&
   path.posix.normalize(x)===x&&!x.split("/").includes("..")&&x!==".";
-function within(root,filename) {
-  const full=realpathSync(path.resolve(root,filename));
+function within(root,filename,observe) {
+  const full=observe("gs.realpath",[path.resolve(root,filename)],realpathSync);
   const rel=path.relative(root,full);
   if(rel===".."||rel.startsWith(".."+path.sep)||path.isAbsolute(rel))
     throw new Error("Component manifest resolves outside workspace: "+filename);
@@ -84,10 +84,10 @@ function mergeEdges(edges) {
 }
 const sourceOf=f=>Object.fromEntries(["file","start","end","line","column","endLine","endColumn"]
   .filter(k=>f[k]!==undefined).map(k=>[k,f[k]]));
-export function analyzeWorkspace(engine,filename,manifest,capturedSources,{immutable=false,arena,identity="legacy"}={}) {
+export function analyzeWorkspace(engine,filename,manifest,capturedSources,{immutable=false,arena,identity="legacy",observe=(name,args,read)=>read(...args)}={}) {
   if(manifest?.schema!=="gs-code/workspace-v1"||!Array.isArray(manifest.components)||!manifest.components.length)
     throw new Error("Expected nonempty gs-code/workspace-v1");
-  const root=realpathSync(path.dirname(filename));
+  const root=observe("gs.realpath",[path.dirname(filename)],realpathSync);
   const ids=new Set(),paths=new Set();
   for(const c of manifest.components) {
     if(!obj(c)||!componentId(c.id)||!relativeFile(c.manifest)||ids.has(c.id))
@@ -96,15 +96,15 @@ export function analyzeWorkspace(engine,filename,manifest,capturedSources,{immut
   }
   const routes=new Map(),components=[],parts=[];
   for(const c of [...manifest.components].sort((a,b)=>cmp(a.id,b.id))) {
-    const full=within(root,c.manifest);
+    const full=within(root,c.manifest,observe);
     if(paths.has(full))throw new Error("Component manifest appears twice");
     paths.add(full);
-    const config=JSON.parse(readFileSync(full,"utf8"));
+    const config=JSON.parse(observe("gs.manifest",[full,"utf8"],readFileSync));
     if(config.schema!=="gs-code/project-v1")
       throw new Error("Workspace children must be project-v1 manifests");
     if(typeof config.target!=="string"||!config.target||path.isAbsolute(config.target))
       throw new Error("Invalid component analysis target");
-    within(root,path.resolve(path.dirname(full),config.target));
+    within(root,path.resolve(path.dirname(full),config.target),observe);
     const captured=capturedSources?engine.captureManifest(full):null;
     const graph=captured?captured.graph:engine.analyzeManifest(full);
     if(captured)for(const [file,source] of captured.sources) {

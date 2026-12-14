@@ -1,12 +1,16 @@
 import ts from "typescript";
 import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
-import {buildTypeScriptFlow} from "./typescript-flow.mjs";
+import {buildTypeScriptFlow,rebindTypeScriptFlowLayout} from "./typescript-flow.mjs";
 import {buildTypeScriptHttp} from "./typescript-http.mjs";
-import {installSyntaxCache,planSemanticReuse} from "./typescript-cache.mjs";
+import {installSyntaxCache,planSemanticReuse,exportTypeScriptDomain,restoreTypeScriptDomain} from "./typescript-cache.mjs";
 import {mergeOrderedRecordRuns} from "../ordered-records.mjs";
 import {createTypeDisplayCache} from "./typescript-types.mjs";
 
+const io=["readFile","fileExists","directoryExists","getDirectories","readDirectory",
+  "realpath","getCurrentDirectory","getEnvironmentVariable"];
+const persistentReaders=Object.freeze(Object.fromEntries(io.filter(name=>typeof ts.sys[name]==="function")
+  .map(name=>["ts."+name,ts.sys[name]])));
 const edgeKey = e => JSON.stringify([e.from,e.kind,e.to]);
 
 const slash = p => p.split(path.sep).join("/");
@@ -19,8 +23,6 @@ function analyze(configPath,options={},context={}) {
   // Use the public compiler host so the observation log includes both source
   // contents and resolution decisions, not only previously discovered files.
   const sys={...ts.sys};
-  const io=["readFile","fileExists","directoryExists","getDirectories","readDirectory",
-    "realpath","getCurrentDirectory","getEnvironmentVariable"];
   if(context.observe)for(const name of io)if(typeof ts.sys[name]==="function")
     sys[name]=(...args)=>context.observe("ts."+name,args,ts.sys[name]);
   const loaded = ts.readConfigFile(config, sys.readFile);
@@ -39,9 +41,9 @@ function analyze(configPath,options={},context={}) {
     return !sf.isDeclarationFile && !p.startsWith("../") && !path.isAbsolute(p) && !p.split("/").includes("node_modules");
   });
   const sourceSet = new Set(sources);
-  const semantic=context.incremental?planSemanticReuse(program,sources,saveSyntaxCache.previous):
+  const semantic=context.incremental?planSemanticReuse(program,sources,saveSyntaxCache.previous,{versionOf:saveSyntaxCache.versionOf,relative:rel}):
     {reuse:new Map()};
-  const fragments=new Map(),declIds=new Map(),ordinals=new Map();
+  const fragments=new Map(),declIds=new Map();
   let nodes,edges,boundaries,effects;
   function activate(fragment){
     ({nodes,edges,boundaries,effects}=fragment);
@@ -93,6 +95,44 @@ function analyze(configPath,options={},context={}) {
     if (n.parent && ts.isVariableDeclaration(n.parent)) return n.parent.name.getText();
     return "<anonymous>";
   }
+  // The lexical identity rule is shared by extraction and persistent
+  // rebinding. An unchanged file is rebound without querying its types.
+  function enumerateDeclarations(sf,visit){
+    const ordinals=new Map();
+    function walk(n,owner){
+      if(declaration(n)){
+        const kind=ts.SyntaxKind[n.kind],name=label(n),key=JSON.stringify([owner,kind,name]);
+        const ordinal=ordinals.get(key)??0;ordinals.set(key,ordinal+1);
+        const id="decl:"+digest(JSON.stringify([owner,kind,name,ordinal]));
+        visit(n,{id,owner,kind,name,ordinal});owner=id;
+      }
+      ts.forEachChild(n,child=>walk(child,owner));
+    }
+    ts.forEachChild(sf,n=>walk(n,fileId(sf)));
+  }
+  if(semantic.stats?.semanticMode==="persisted-dependency-fragments"){
+    try{
+      for(const [sf,fragment] of semantic.reuse){
+        const priorNodes=new Map(fragment.nodes.map(n=>[n.id,n]));
+        const file=priorNodes.get(fileId(sf));
+        if(file?.contentHash!==digest(sf.text))throw Error("Persisted file content mismatch");
+        priorNodes.delete(file.id);fragment.declarations=[];
+        enumerateDeclarations(sf,(n,identity)=>{
+          const old=priorNodes.get(identity.id),at=loc(n);
+          if(!old||Object.entries(identity).some(([key,value])=>old[key]!==value)||
+            old.file!==at.file||old.start!==at.start||old.end!==at.end)
+            throw Error("Persisted declaration does not bind");
+          priorNodes.delete(identity.id);fragment.declarations.push([n,identity.id]);
+        });
+        if(priorNodes.size)throw Error("Unbound persisted declarations");
+        fragment.layout=rebindTypeScriptFlowLayout(fragment,loc);
+      }
+    }catch{
+      semantic.reuse.clear();
+      Object.assign(semantic.stats,{semanticMode:"full",reusedSemanticFiles:0,analyzedSemanticFiles:sources.length});
+      semantic.stats.semanticReasons.push("persisted-layout-unavailable");
+    }
+  }
   for (const sf of sources) {
     const prior=semantic.reuse.get(sf);
     if(prior){
@@ -107,33 +147,20 @@ function analyze(configPath,options={},context={}) {
     nodes.set(id,{id,kind:"SourceFile",category:"file",name:rel(sf.fileName),file:rel(sf.fileName),
       start:0,end:sf.text.length,line:1,column:1,endLine:finish.line+1,endColumn:finish.character+1,
       contentHash:digest(sf.text)});
-    function register(n,owner) {
-      if (declaration(n)) {
-        const at=loc(n);
-        const kind=ts.SyntaxKind[n.kind], name=label(n);
-        // Lexical identity is independent of offsets. Repeated names and anonymous
-        // declarations use occurrence ordinals; reordering them is not identity proof.
-        const key=JSON.stringify([owner,kind,name]);
-        const ordinal=ordinals.get(key) ?? 0;
-        ordinals.set(key,ordinal+1);
-        const id="decl:"+digest(JSON.stringify([owner,kind,name,ordinal]));
-        declIds.set(n,id);
-        fragment.declarations.push([n,id]);
-        let type;
-        if (n.name || ts.isFunctionExpression(n) || ts.isArrowFunction(n)) {
-          type=checker.typeToString(checker.getTypeAtLocation(n.name ?? n),n,ts.TypeFormatFlags.NoTruncation);
-          type=canonicalType(type.replaceAll(slash(root)+"/","./"));
-        }
-        const category=ts.isFunctionLike(n)?"function":
-          ts.isClassDeclaration(n)||ts.isInterfaceDeclaration(n)||ts.isTypeAliasDeclaration(n)||ts.isEnumDeclaration(n)?"type":
-          ts.isVariableDeclaration(n)?"state":"member";
-        nodes.set(id,{id,owner,kind,category,name,ordinal,...at,contentHash:digest(n.getText(sf)),...(type===undefined?{}:{type})});
-        edge(owner,id,"contains",n);
-        owner=id;
+    enumerateDeclarations(sf,(n,{id,owner,kind,name,ordinal})=>{
+      const at=loc(n);
+      declIds.set(n,id);fragment.declarations.push([n,id]);
+      let type;
+      if(n.name||ts.isFunctionExpression(n)||ts.isArrowFunction(n)){
+        type=checker.typeToString(checker.getTypeAtLocation(n.name??n),n,ts.TypeFormatFlags.NoTruncation);
+        type=canonicalType(type.replaceAll(slash(root)+"/","./"));
       }
-      ts.forEachChild(n,child=>register(child,owner));
-    }
-    ts.forEachChild(sf,n=>register(n,id));
+      const category=ts.isFunctionLike(n)?"function":
+        ts.isClassDeclaration(n)||ts.isInterfaceDeclaration(n)||ts.isTypeAliasDeclaration(n)||ts.isEnumDeclaration(n)?"type":
+        ts.isVariableDeclaration(n)?"state":"member";
+      nodes.set(id,{id,owner,kind,category,name,ordinal,...at,contentHash:digest(n.getText(sf)),...(type===undefined?{}:{type})});
+      edge(owner,id,"contains",n);
+    });
   }
   function targetOfDeclaration(d) {
     if (!d) return undefined;
@@ -281,7 +308,11 @@ function analyze(configPath,options={},context={}) {
 
 export const typescriptProvider={
   observedInputs:true,
+  persistentReaders,
+  persistentFiles:["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-types.mjs","typescript-fragments.mjs"]
+    .map(file=>new URL(file,import.meta.url).href).concat(import.meta.resolve("typescript")),
   incrementalState:true,
+  exportPersistentState:exportTypeScriptDomain,restorePersistentState:restoreTypeScriptDomain,
   descriptor:{
     id:"typescript",version:"4",title:"TypeScript compiler",tool:"TypeScript Compiler API",
     capabilities:[
