@@ -14,16 +14,25 @@ import {compileNativeFirmware} from "../src/native-machine-firmware.mjs";
 import {verifyNative} from "../src/native-proof.mjs";
 
 const source=readFileSync(new URL("../examples/native-state-recurrence.gs",import.meta.url),"utf8"),program=compileNative(source);
+const nonlinearSource=readFileSync(new URL("../examples/native-nonlinear-recurrence.gs",import.meta.url),"utf8"),
+  nonlinearProgram=compileNative(nonlinearSource),machineSource=source+"\n"+nonlinearSource,machineProgram=compileNative(machineSource);
+const nonlinearNames=["accumulated","accumulated6","mixed_result","cascade_result"];
+const nonlinearRec=name=>affineStateRecurrence(nonlinearProgram.functions.find(f=>f.name===name));
 const load=async m=>(await import("data:text/javascript,"+encodeURIComponent(m.source))).nativeFunctions;
 const fn=name=>program.functions.find(f=>f.name===name),rec=name=>affineStateRecurrence(fn(name));
 const raw=r=>Buffer.from(r.hex,"hex"),options=r=>({target:r.target,width:r.evidence.width,interpretation:r.evidence.interpretation});
 const names=["position","velocity","integral_position","clock_position"],targets=["x86_64-sysv","armv7m-thumb","riscv32-ilp32"];
-const T=n=>n*(n-1n)/2n,C=n=>n*(n-1n)*(n-2n)/6n;
+const T=n=>n*(n-1n)/2n,C=n=>n*(n-1n)*(n-2n)/6n,
+  S2=n=>n*(n-1n)*(2n*n-1n)/6n,
+  S4=n=>n*(n-1n)*(2n*n-1n)*(3n*n*n-3n*n-1n)/30n,
+  cascadeSum=n=>(2n*S4(n)-3n*T(n)**2n+S2(n))/6n;
 function expected(name,n){
-  switch(name){case "position":return 3n*T(n);case "velocity":return 3n*n;case "integral_position":return 2n*T(n);case "clock_position":return C(n);default:throw Error(name);}
+  switch(name){case "position":return 3n*T(n);case "velocity":return 3n*n;case "integral_position":return 2n*T(n);case "clock_position":return C(n);
+    case "accumulated":return S2(n);case "accumulated6":return 6n*S2(n);
+    case "mixed_result":return 2n*S2(n);case "cascade_result":return cascadeSum(n);default:throw Error(name);}
 }
 function samples(name){
-  const max=name==="clock_position"?1000n:10000n;
+  const max=name==="cascade_result"?50n:nonlinearNames.includes(name)||name==="clock_position"?1000n:10000n;
   let seed=0x4c671d0bn;
   return Array.from({length:64},(_,i)=>{
     seed=BigInt.asUintN(64,seed*6364136223846793005n+1442695040888963407n);
@@ -61,7 +70,7 @@ test("exact affine state transitions preserve every coordinate, shape and evalua
   assert.ok(Object.isFrozen(generated.f(3n,[3n,5n])));
 });
 
-test("finite differences eliminate a trillion coupled steps, cyclic operators use binary powers",async t=>{
+test("finite differences, exact periods and binary powers eliminate repeated state steps",async t=>{
   const n=1000000000000n,a=await load(compileNativeModule(program)),motion=rec("motion_step"),clock=rec("clock_step"),
     rotation=rec("rotation_step"),fib=rec("fib_step");
   assert.equal(motion.nilpotentDepth,2);assert.equal(clock.nilpotentDepth,3);
@@ -77,7 +86,7 @@ test("finite differences eliminate a trillion coupled steps, cyclic operators us
   assert.deepEqual(a.clock_state(n,2n),[2n*C(n),2n*T(n)]);
   assert.deepEqual(a.rotation(n),rotated);
   assert.equal(m.matrixVectorProducts,2);assert.equal(c.matrixVectorProducts,3);
-  assert.equal(r.matrixSquares,39);assert.ok(f.matrixSquares<=16);
+  assert.equal(r.period,"3");assert.equal(r.remainingSteps,"1");assert.equal(r.matrixSquares,undefined);assert.equal(r.matrixVectorProducts,1);assert.ok(f.matrixSquares<=16);
   t.diagnostic(JSON.stringify({logicalSteps:String(n),motion:m,clock:c,rotation:r,fibonacci100000:f,fibonacciBits:x.toString(2).length}));
 });
 
@@ -116,17 +125,18 @@ test("state transition normal forms are positional, capture polynomial coefficie
 test("checked polynomial state components reach symbolic and machine proof with dependency-sensitive receipts",async t=>{
   assert.deepEqual(polynomialStateRecurrence(rec("motion_step")).components.map(x=>x.denominator),[2n,1n]);
   assert.equal(polynomialStateRecurrence(rec("fib_step")),undefined);
-  const v=await verifyNative(source,{solver:"native"});
-  for(const name of ["velocity","integral_position"])assert.equal(v.functions.find(f=>f.name===name).status,"proven");
+  const v=await verifyNative(machineSource,{solver:"auto"});
+  for(const name of ["velocity","integral_position","accumulated6"])assert.equal(v.functions.find(f=>f.name===name).status,"proven",name);
   const dir=mkdtempSync(join(tmpdir(),"gs-state-proof-")),metrics=[];
   try{
-    for(const target of targets)for(const name of names){
-      const r=compileNativeMachine(program,name,{target,proofCacheDir:dir}),e=verifyNativeMachine(program,name,raw(r),options(r));
+    for(const target of targets)for(const name of [...names,...nonlinearNames]){
+      const r=compileNativeMachine(machineProgram,name,{target,proofCacheDir:dir}),e=verifyNativeMachine(machineProgram,name,raw(r),options(r));
       assert.equal(e.recurrences.method,"checked-polynomial-state-refinement-v1");
       assert.equal(e.recurrences.steps[0].kind,"affine-state");assert.ok(e.instructions<40);
-      assert.equal(compileNativeMachine(program,name,{target,proofCacheDir:dir}).evidence.cacheStatus,"hit");
+      assert.equal(compileNativeMachine(machineProgram,name,{target,proofCacheDir:dir}).evidence.cacheStatus,"hit");
+      if(nonlinearNames.includes(name))assert.equal(e.recurrences.steps[0].representation,"polynomial-observables");
       metrics.push({target,name,bytes:e.bytes,instructions:e.instructions,scale:e.recurrences.scale});
-      const corrupted=raw(r);corrupted[corrupted.length-1]^=0x80;assert.throws(()=>verifyNativeMachine(program,name,corrupted,options(r)));
+      const corrupted=raw(r);corrupted[corrupted.length-1]^=0x80;assert.throws(()=>verifyNativeMachine(machineProgram,name,corrupted,options(r)));
     }
     const a=compileNativeMachine(program,"position",{proofCacheDir:dir}),changed=compileNative(source.replace("ints_get(s,1,0)+c);","ints_get(s,1,0)+2*c);"));
     const b=compileNativeMachine(changed,"position",{proofCacheDir:dir});
@@ -144,8 +154,8 @@ test("actual x86-64 executes scalar projections of the certified state",{
   const dir=mkdtempSync(join(tmpdir(),"gs-state-x86-"));let calls=0;
   try{
     const objects=[],decls=[],checks=[];
-    for(const name of names)for(const optimize of [false,true]){
-      const r=compileNativeMachine(program,name,{optimize}),symbol=r.symbol+(optimize?"_opt":"_base"),
+    for(const name of [...names,...nonlinearNames])for(const optimize of [false,true]){
+      const r=compileNativeMachine(machineProgram,name,{optimize}),symbol=r.symbol+(optimize?"_opt":"_base"),
         asm=join(dir,symbol+".s"),obj=join(dir,symbol+".o"),bin=join(dir,symbol+".bin");
       writeFileSync(asm,r.assembly.replaceAll(r.symbol,symbol));execFileSync("gcc",["-c",asm,"-o",obj]);
       execFileSync("objcopy",["-O","binary","-j",".text",obj,bin]);assert.deepEqual(readFileSync(bin),raw(r));
@@ -162,16 +172,76 @@ test("actual x86-64 executes scalar projections of the certified state",{
 test("Cortex-M3 executes the verified state projections from the board reset image",{
   skip:spawnSync("qemu-system-arm",["--version"]).status!==0,timeout:30000
 },t=>{
-  const dir=mkdtempSync(join(tmpdir(),"gs-state-arm-")),cases=names.flatMap(name=>samples(name).map(n=>({function:name,arguments:{n:String(n)},expected:expected(name,n)}))),
+  const dir=mkdtempSync(join(tmpdir(),"gs-state-arm-")),cases=[...names,...nonlinearNames].flatMap(name=>samples(name).map(n=>({function:name,arguments:{n:String(n)},expected:expected(name,n)}))),
     wanted=Buffer.alloc(cases.length*4);
   cases.forEach((c,i)=>wanted.writeUInt32LE(Number(BigInt.asUintN(32,c.expected)),i*4));
   try{
     for(const optimize of [false,true]){
-      const r=compileNativeFirmware(program,cases.map(({function:name,arguments:args})=>({function:name,arguments:args})),{optimize,testExit:true}),file=join(dir,"image.bin");
+      const r=compileNativeFirmware(machineProgram,cases.map(({function:name,arguments:args})=>({function:name,arguments:args})),{optimize,testExit:true}),file=join(dir,"image.bin");
       writeFileSync(file,r.image);
       const run=spawnSync("qemu-system-arm",["-M","mps2-an385","-display","none","-monitor","none","-serial","stdio","-semihosting-config","enable=on,target=native","-kernel",file],{timeout:20000,maxBuffer:1024*1024});
       assert.equal(run.error,undefined,run.stderr?.toString());assert.equal(run.status,0,run.stderr?.toString());assert.deepEqual(run.stdout,wanted);
     }
   }finally{rmSync(dir,{recursive:true,force:true});}
   t.diagnostic(JSON.stringify({actualCalls:cases.length*2}));
+});
+
+test("finite polynomial observable closure handles nonlinear coupled states without approximation",async t=>{
+  const optimized=compileNativeModule(nonlinearProgram),a=await load(optimized),b=await load(compileNativeModule(nonlinearProgram,{optimize:false}));
+  assert.equal(optimized.optimization.acceleratedStateIterations,10);
+  assert.equal(nonlinearRec("infinite_step"),undefined);
+  assert.equal(a.infinite(4n),677n);
+  const plans=["energy_step","mixed_step","cascade_step","involution_step","reset_step","growth_step"].map(nonlinearRec);
+  assert.deepEqual(plans.map(p=>p.rows.length),[4,6,7,3,3,3]);
+  assert.deepEqual(plans.slice(0,3).map(p=>p.nilpotentDepth),[3,3,5]);
+  assert.deepEqual(plans.slice(3,5).map(p=>[p.period,p.transient]),[["2",0],["1",2]]);
+  assert.deepEqual(polynomialStateRecurrence(plans[2]).components.map(c=>c.denominator),[1n,6n,120n]);
+  assert.ok(plans.every(p=>Object.isFrozen(p.observables)&&p.observables.every(Object.isFrozen)));
+  let seed=0x41cd7n;
+  const next=()=>Number(seed=BigInt.asUintN(32,seed*1664525n+1013904223n));
+  for(let j=0;j<100;j++){
+    const n=BigInt(next()%35-3),state=Array.from({length:next()%5},()=>BigInt(next()%17-8)),c=BigInt(next()%9-4);
+    for(const name of ["energy","mixed","involution","reset"]){
+      const want=b[name](n,state,c);
+      assert.deepEqual(a[name](n,state,c),want);
+      assert.deepEqual(runNativeProgram(nonlinearProgram,name,{n,s:state,c}),want);
+    }
+    for(const name of ["cascade","growth"]){
+      const want=b[name](n,state);
+      assert.deepEqual(a[name](n,state),want);
+      assert.deepEqual(runNativeProgram(nonlinearProgram,name,{n,s:state}),want);
+    }
+  }
+  const n=1000000000000n,metrics=plans.map(()=>({}));
+  const want=[n,S2(n)];
+  assert.deepEqual(executeStateRecurrence(n,[0n,0n],[1n],plans[0],undefined,metrics[0]),want);
+  assert.deepEqual(a.energy(n,[0n,0n],1n),want);
+  assert.deepEqual(executeStateRecurrence(n,[0n,0n],[1n],plans[1],undefined,metrics[1]),[n,2n*S2(n)]);
+  assert.deepEqual(executeStateRecurrence(n,[0n,0n,0n],[],plans[2],undefined,metrics[2]),[n,S2(n),cascadeSum(n)]);
+  assert.deepEqual(a.cascade(n,[0n,0n,0n]),[n,S2(n),cascadeSum(n)]);
+  const huge=10n**40n+1n;
+  assert.deepEqual(executeStateRecurrence(huge,[2n,3n],[7n],plans[3],undefined,metrics[3]),[-2n,25n]);
+  assert.deepEqual(a.involution(huge-1n,[2n,3n],7n),[2n,3n]);
+  assert.deepEqual(executeStateRecurrence(huge,[2n,3n],[7n],plans[4],undefined,metrics[4]),[0n,0n]);
+  const g=100000n,power=2n**g;
+  assert.deepEqual(executeStateRecurrence(g,[3n,5n],[],plans[5],undefined,metrics[5]),[3n*power,5n+3n*(power*power-1n)]);
+  assert.deepEqual(metrics.slice(0,3).map(m=>m.matrixVectorProducts),[3,3,5]);
+  assert.equal(metrics[3].remainingSteps,"1");assert.equal(metrics[4].remainingSteps,"2");
+  t.diagnostic(JSON.stringify({logicalSteps:String(n),basisSizes:plans.map(p=>p.rows.length),metrics}));
+});
+
+test("nonlinear observable identities bind capture positions and do not assume an unproved period",async()=>{
+  const original=nonlinearRec("involution_step");
+  const renamed=compileNative("fn f(v:ints,k:int,z:int)->ints=ints(-ints_get(v,0,0),z*ints_get(v,0,0)*ints_get(v,0,0)-ints_get(v,1,0));");
+  assert.equal(affineStateRecurrence(renamed.functions[0]).key,original.key);
+  const changed=compileNative("fn f(v:ints,k:int,z:int)->ints=ints(-ints_get(v,0,0),z*ints_get(v,0,0)*ints_get(v,0,0)+ints_get(v,1,0));");
+  const rec=affineStateRecurrence(changed.functions[0]);
+  assert.notEqual(rec.key,original.key);assert.equal(rec.period,undefined);
+  assert.deepEqual(executeStateRecurrence(9n,[2n,3n],[7n],rec),[-2n,255n]);
+  const step=nonlinearProgram.functions.find(f=>f.name==="energy_step"),
+    changedStep=compileNative(nonlinearSource.split("fn energy(n")[0].replace("ints_get(s,0,0)*ints_get(s,0,0)","2*ints_get(s,0,0)*ints_get(s,0,0)")).functions[0],
+    modified=validateNativeProgram({schema:nonlinearProgram.schema,functions:nonlinearProgram.functions.map(f=>f===step?changedStep:f)});
+  const a=compileNativeMachine(nonlinearProgram,"accumulated"),b=compileNativeMachine(modified,"accumulated");
+  assert.equal(a.evidence.functionHash,b.evidence.functionHash);assert.notEqual(a.evidence.executionHash,b.evidence.executionHash);
+  assert.throws(()=>verifyNativeMachine(modified,"accumulated",raw(a),options(a)));
 });

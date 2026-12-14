@@ -92,57 +92,179 @@ function extract(fn){
     }
   })[0];
   if(!normalized||vector&&normalized.kind!=="vector"||!vector&&normalized.type!=="int")return;
-  const roots=vector?normalized.items:[normalized],rows=[];
-  let degree=0;
-  for(const root of roots){
-    const source=terms(root),groups=new Map();
-    for(const {coefficient,powers} of source){
-      let stateSlot=-1,indexDegree=0;const captured=[];
-      for(let j=0;j<powers.length;j+=2){
-        const k=powers[j],exp=powers[j+1];
-        if(k<width){if(stateSlot>=0||exp!==1)return;stateSlot=k;}
-        else if(k===width)indexDegree=exp;
-        else captured.push(k-width-1,exp);
+  const roots=vector?normalized.items:[normalized];
+  function affineRows(){
+    const rows=[];
+    let degree=0;
+    for(const root of roots){
+      const source=terms(root),groups=new Map();
+      for(const {coefficient,powers} of source){
+        let stateSlot=-1,indexDegree=0;const captured=[];
+        for(let j=0;j<powers.length;j+=2){
+          const k=powers[j],exp=powers[j+1];
+          if(k<width){if(stateSlot>=0||exp!==1)return;stateSlot=k;}
+          else if(k===width)indexDegree=exp;
+          else captured.push(k-width-1,exp);
+        }
+        if(stateSlot>=0&&indexDegree)return;
+        degree=Math.max(degree,indexDegree);if(degree>32)return;
+        const col=stateSlot>=0?stateSlot:width+indexDegree;
+        if(!groups.has(col))groups.set(col,[]);
+        groups.get(col).push([String(coefficient),captured]);tick();
       }
-      if(stateSlot>=0&&indexDegree)return;
-      degree=Math.max(degree,indexDegree);if(degree>32)return;
-      const col=stateSlot>=0?stateSlot:width+indexDegree;
-      if(!groups.has(col))groups.set(col,[]);
-      groups.get(col).push([String(coefficient),captured]);tick();
+      const row=[...groups].sort((a,b)=>a[0]-b[0]);
+      // Recover canonical monomials from the stored sparse representation.
+      // The row certificate is exact equality of these independent
+      // coordinates, including all captured polynomial coefficients.
+      const recovered=[];
+      for(const [col,coefficients] of row)for(const [c,p] of coefficients){
+        const powers=col<width?[col,1]:col>width?[width,col-width]:[];
+        for(let j=0;j<p.length;j+=2)powers.push(width+1+p[j],p[j+1]);
+        recovered.push({coefficient:BigInt(c),powers});
+      }
+      if(!sameTerms(source,recovered))throw new Error("Invalid affine state transition certificate");
+      rows.push(row);
     }
-    const row=[...groups].sort((a,b)=>a[0]-b[0]);
-    // Recover canonical monomials from the stored sparse representation.
-    // The row certificate is exact equality of these independent
-    // coordinates, including all captured polynomial coefficients.
-    const recovered=[];
-    for(const [col,coefficients] of row)for(const [c,p] of coefficients){
-      const powers=col<width?[col,1]:col>width?[width,col-width]:[];
-      for(let j=0;j<p.length;j+=2)powers.push(width+1+p[j],p[j+1]);
-      recovered.push({coefficient:BigInt(c),powers});
+    // Include the clock coordinates [1,i,...,i^degree]. The binomial
+    // expansion advances all of them simultaneously from i to i+1.
+    const i=variable(indexName);
+    let next=literal(1);
+    for(let k=0;k<=degree;k++){
+      const expected=terms(next),row=[];let coefficient=1n;
+      for(let j=0;j<=k;j++){
+        row.push([width+j,[[String(coefficient),[]]]]);coefficient=coefficient*BigInt(k-j)/BigInt(j+1);tick();
+      }
+      const recovered=row.map(([col,ts])=>({coefficient:BigInt(ts[0][0]),powers:col===width?[]:[width,col-width]}));
+      if(!sameTerms(expected,recovered))throw new Error("Invalid affine clock certificate");
+      rows.push(row);next=operation("mul",next,operation("add",i,literal(1)));
     }
-    if(!sameTerms(source,recovered))throw new Error("Invalid affine state transition certificate");
-    rows.push(row);
+    return {rows,degree};
   }
-  // Include the clock coordinates [1,i,...,i^degree]. The binomial
-  // expansion advances all of them simultaneously from i to i+1.
-  const i=variable(indexName);
-  let next=literal(1);
-  for(let k=0;k<=degree;k++){
-    const expected=terms(next),row=[];let coefficient=1n;
-    for(let j=0;j<=k;j++){
-      row.push([width+j,[[String(coefficient),[]]]]);coefficient=coefficient*BigInt(k-j)/BigInt(j+1);tick();
-    }
-    const recovered=row.map(([col,ts])=>({coefficient:BigInt(ts[0][0]),powers:col===width?[]:[width,col-width]}));
-    if(!sameTerms(expected,recovered))throw new Error("Invalid affine clock certificate");
-    rows.push(row);next=operation("mul",next,operation("add",i,literal(1)));
-  }
-  const depth=nilpotentDepth(rows);
+  const transition=affineRows()??liftedStateRows(roots,names,width,basis,tick);
+  if(!transition)return;
+  const {rows,degree,observables}=transition;
+  const depth=nilpotentDepth(rows),period=depth===undefined?statePowerPeriod(rows,captures.length):undefined;
+  if(observables){for(const p of observables)Object.freeze(p);Object.freeze(observables);}
+
   for(const row of rows){for(const entry of row){
     for(const t of entry[1]){Object.freeze(t[1]);Object.freeze(t);}Object.freeze(entry[1]);Object.freeze(entry);
   }Object.freeze(row);}Object.freeze(rows);
   const body={schema:"gs-code/affine-state-recurrence-v1",vector,width,degree,captures:captures.length,rows,
-    ...(depth!==undefined?{nilpotentDepth:depth}:{})};
+    ...(observables?{observables}:{}),
+    ...(depth!==undefined?{nilpotentDepth:depth}:{}),...period};
   return Object.freeze({...body,key:hashObject(body)});
+}
+
+// Close the requested coordinates under polynomial pullback.
+// Monomials of captures are coefficients, not dynamic coordinates.
+function liftedStateRows(roots,names,width,basis,tick){
+  const observables=[],ids=new Map(),rows=[],powersCache=new Map();
+  let degree=0;
+  const add=powers=>{
+    const key=powers.join(",");
+    if(ids.has(key))return ids.get(key);
+    if(observables.length>=128||powers.reduce((n,v,i)=>i%2?n+v:n,0)>32)
+      throw new StateBudget();
+    const id=observables.length;
+    ids.set(key,id);observables.push(powers);
+    return id;
+  };
+  for(let i=0;i<width;i++)add([i,1]);
+  const next=[...roots,operation("add",variable(names[width]),literal(1))];
+  function power(i,n){
+    const key=i+":"+n;
+    if(!powersCache.has(key)){
+      tick();
+      const h=n===1?next[i]:power(i,Math.floor(n/2)),square=n===1?h:operation("mul",h,h);
+      powersCache.set(key,n===1?square:n%2?operation("mul",square,next[i]):square);
+    }
+    return powersCache.get(key);
+  }
+  const terms=root=>basis.terms(basis.normalForm(root));
+  for(let i=0;i<observables.length;i++){
+    const p=observables[i],xs=[];
+    for(let j=0;j<p.length;j+=2){
+      if(p[j]===width)degree=Math.max(degree,p[j+1]);
+      xs.push(power(p[j],p[j+1]));
+    }
+    const pullback=xs.length?xs.reduce((a,b)=>operation("mul",a,b)):literal(1);
+    const source=terms(pullback),groups=new Map();
+    for(const {coefficient,powers} of source){
+      let j=0;while(j<powers.length&&powers[j]<=width)j+=2;
+      const dynamic=powers.slice(0,j),captured=powers.slice(j).map((v,k)=>k%2?v:v-width-1),
+        key=dynamic.join(",");
+      if(!groups.has(key))groups.set(key,{dynamic,coefficients:[]});
+      groups.get(key).coefficients.push([String(coefficient),captured]);tick();
+    }
+    const row=[...groups].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,g])=>[add(g.dynamic),g.coefficients]).sort((a,b)=>a[0]-b[0]);
+    const recovered=[];
+    for(const [col,coefficients] of row)for(const [c,p] of coefficients){
+      recovered.push({coefficient:BigInt(c),powers:[...observables[col],...p.map((v,k)=>k%2?v:v+width+1)]});
+    }
+    if(!sameTerms(source,recovered))throw new Error("Invalid polynomial observable closure");
+    rows.push(row);
+  }
+  return {rows,observables,degree};
+}
+
+// Prove repetition of the entire operator, not a sampled trajectory.
+// Signed permutation cycles give arbitrary exact periods directly.
+// Otherwise compare canonical sparse powers over the capture polynomial
+// ring. A repeated power M^t=M^(t+p) proves the same reduction for every
+// later exponent and every assignment of the captured integers.
+function statePowerPeriod(rows,captureCount){
+  const permutation=rows.every(r=>r.length===1&&r[0][1].length===1&&
+    !r[0][1][0][1].length&&["1","-1"].includes(r[0][1][0][0]))&&
+    new Set(rows.map(r=>r[0][0])).size===rows.length;
+  if(permutation){
+    const seen=new Set();let period=1n;
+    const gcd=(a,b)=>{while(b)[a,b]=[b,a%b];return a;};
+    for(let i=0;i<rows.length;i++){
+      if(seen.has(i))continue;
+      let j=i,n=0n,sign=1n;
+      do{seen.add(j);sign*=BigInt(rows[j][0][1][0][0]);j=rows[j][0][0];n++;}while(j!==i);
+      if(sign===-1n)n*=2n;
+      period=period/gcd(period,n)*n;
+    }
+    return {period:String(period),transient:0};
+  }
+  if(rows.length>64)return;
+  try{
+    let work=0;
+    const tick=(n=1)=>{if((work+=n)>20000)throw new StateBudget();};
+    const names=Array.from({length:captureCount},(_,i)=>"$capture"+i),
+      basis=createNativeIntegerBasis(names,tick);
+    function cell(root){
+      const terms=basis.terms(basis.normalForm(root));
+      if(!terms.length)return;
+      return {root:termExpression(terms,names),key:terms.map(t=>[String(t.coefficient),t.powers])
+        .sort((a,b)=>a[1].join(",")<b[1].join(",")?-1:a[1].join(",")>b[1].join(",")?1:0)};
+    }
+    const matrix=rows.map(row=>row.map(([j,ts])=>[j,cell(termExpression(
+      ts.map(([c,powers])=>({coefficient:BigInt(c),powers})),names))])),
+      identity=rows.map((_,i)=>[[i,cell(literal(1))]]);
+    const key=m=>JSON.stringify(m.map(row=>row.map(([j,c])=>[j,c.key])));
+    const seen=new Map([[key(identity),0]]);
+    let current=matrix;
+    for(let n=1;n<=16;n++){
+      const k=key(current);
+      if(seen.has(k)){
+        const transient=seen.get(k);
+        return {period:String(n-transient),transient};
+      }
+      seen.set(k,n);
+      if(n===16)break;
+      current=current.map(row=>{
+        const out=new Map();
+        for(const [j,a] of row)for(const [k,b] of matrix[j]){
+          tick();
+          const product=operation("mul",a.root,b.root);
+          out.set(k,out.has(k)?operation("add",out.get(k),product):product);
+        }
+        return [...out].sort((a,b)=>a[0]-b[0]).map(([j,r])=>[j,cell(r)]).filter(([,c])=>c);
+      });
+    }
+  }catch(error){if(!(error instanceof StateBudget))throw error;}
 }
 
 // Self-contained runtime shared by the interpreter and generated modules.
@@ -156,6 +278,12 @@ export function executeStateRecurrence(count,seed,captures,plan,step,metrics){
     seed=step(seed,0n,...captures);count--;start=1n;
     if(metrics)metrics.initialSteps=(metrics.initialSteps??0)+1;
     if(count===0n)return seed;
+  }
+  if(plan.period!==undefined){
+    const transient=BigInt(plan.transient);
+    if(count>=transient)count=transient+(count-transient)%BigInt(plan.period);
+    if(metrics){metrics.period=plan.period;metrics.transient=plan.transient;metrics.method="period-reduction";metrics.remainingSteps=String(count);}
+    if(count===0n)return plan.vector?(Object.isFrozen(seed)?seed:Object.freeze(seed.slice())):seed;
   }
   const monomials=new Map();
   function coefficient(terms){
@@ -171,7 +299,13 @@ export function executeStateRecurrence(count,seed,captures,plan,step,metrics){
     return total;
   }
   let rows=plan.rows.map(row=>row.map(([j,t])=>[j,coefficient(t)]).filter(([,c])=>c!==0n)),
-    state=[...(plan.vector?seed:[seed]),1n,...Array(plan.degree).fill(start)];
+    initial=plan.vector?seed:[seed];
+  const coordinates=[...initial,start];
+  let state=plan.observables?plan.observables.map(p=>{
+    let value=1n;
+    for(let j=0;j<p.length;j+=2)value*=coordinates[p[j]]**BigInt(p[j+1]);
+    return value;
+  }):[...initial,1n,...Array(plan.degree).fill(start)];
   function apply(matrix,values){
     if(metrics)metrics.matrixVectorProducts=(metrics.matrixVectorProducts??0)+1;
     return matrix.map(row=>row.reduce((sum,[j,c])=>sum+(c===1n?values[j]:c===-1n?-values[j]:c*values[j]),0n));
@@ -198,7 +332,7 @@ export function executeStateRecurrence(count,seed,captures,plan,step,metrics){
       state=state.map((v,i)=>v+choose*delta[i]);
     }
   }else{
-    if(metrics)metrics.method="binary-power";
+    if(metrics&&!plan.period)metrics.method="binary-power";
     while(count){
       if(count&1n)state=apply(rows,state);
       count>>=1n;
@@ -237,7 +371,10 @@ export function polynomialStateRecurrence(plan){
     function substitute(roots,value){
       return mapNativeExpressionGraph(roots,(e,args)=>e.op==="var"&&e.name===countName?value:args===undefined?e:{...e,args});
     }
-    const initial=[...seedNames.map(variable),one,...Array(plan.degree).fill(zero)];
+    const initial=plan.observables?plan.observables.map(p=>{
+      if(p.some((v,i)=>i%2===0&&v===plan.width))return zero;
+      return termExpression([{coefficient:1n,powers:p}],seedNames);
+    }):[...seedNames.map(variable),one,...Array(plan.degree).fill(zero)];
     let denominator=1n;
     for(let k=2;k<=plan.nilpotentDepth;k++)denominator*=BigInt(k);
     let numerators=initial.map(e=>mul(literal(denominator),e)),delta=initial,falling=one,factorial=1n;

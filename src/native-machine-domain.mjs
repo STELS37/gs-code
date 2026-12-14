@@ -40,7 +40,8 @@ function lowerIterations(program,source){
     const state=recurrence.schema==="gs-code/affine-state-recurrence-v1";
     if(state&&!polynomialStateRecurrence(recurrence))return;
     iterations.push(Object.freeze({step:step.name,stepHash:step.semanticHash,
-      ...(state?{kind:"affine-state",width:recurrence.width,degree:recurrence.nilpotentDepth}:
+      ...(state?{kind:"affine-state",width:recurrence.width,degree:recurrence.nilpotentDepth,
+        ...(recurrence.observables?{operatorWidth:recurrence.rows.length,representation:"polynomial-observables"}:{})}:
         {degree:recurrence.degree,denominator:String(recurrence.denominator)}),identity:recurrence.key}));
     return recurrence;
   });

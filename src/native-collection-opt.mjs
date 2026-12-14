@@ -107,8 +107,10 @@ function functionPlan(fn,isTotal,recurrenceFor){
         operation:e.op,demand:plan.demand,beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0,
         removedMaterializations:plan.removedMaterializations,removedFullPasses:plan.removedFullPasses,
         finalMaterialization:plan.finalMaterialization,
-        ...(plan.demand==="state-power"?{recurrence:"checked-affine-state-transition",width:plan.sink.recurrence.width,
-          indexDegree:plan.sink.recurrence.degree,strategy:plan.sink.recurrence.nilpotentDepth!==undefined?"finite-binomial":"binary-power",
+        ...(plan.demand==="state-power"?{recurrence:plan.sink.recurrence.observables?"checked-polynomial-observable-closure":"checked-affine-state-transition",width:plan.sink.recurrence.width,
+          operatorWidth:plan.sink.recurrence.rows.length,
+          indexDegree:plan.sink.recurrence.degree,strategy:plan.sink.recurrence.nilpotentDepth!==undefined?"finite-binomial":plan.sink.recurrence.period!==undefined?"period-reduction":"binary-power",
+          ...(plan.sink.recurrence.period!==undefined?{period:plan.sink.recurrence.period,transient:plan.sink.recurrence.transient}:{}),
           ...(plan.sink.recurrence.nilpotentDepth!==undefined?{nilpotentDepth:plan.sink.recurrence.nilpotentDepth}:{})}:
           plan.sink.recurrence?plan.demand==="counted-polynomial"?{
           recurrence:"checked-discrete-antiderivative",degree:plan.sink.recurrence.degree,

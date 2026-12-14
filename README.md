@@ -105,6 +105,22 @@ node src/cli.mjs native-machine examples/native-state-recurrence.gs clock_positi
 node --test test/native-recurrence-state.test.mjs test/native-machine-riscv.test.mjs
 ```
 
+### Nonlinear recurrence lifting and exact periods
+
+```gs
+fn step(s:ints,i:int,c:int)->ints =
+  ints(ints_get(s,0,0)+c,ints_get(s,1,0)+ints_get(s,0,0)*ints_get(s,0,0));
+fn energy(n:int,s:ints,c:int)->ints = iterate(step,n,s,c);
+```
+
+Finite polynomial observable closure can lift a nonlinear transition into the existing exact sparse state operator. The source coordinates stay first; only monomials needed to close their pullbacks are added. Repeated operator powers establish exact periods and transient lengths, including polynomial capture coefficients. No period is inferred from sampled trajectories.
+
+```sh
+node src/cli.mjs native-machine examples/native-nonlinear-recurrence.gs accumulated --target armv7m-thumb
+node src/cli.mjs native-machine examples/native-nonlinear-recurrence.gs cascade_result --target riscv32-ilp32
+node --test test/native-recurrence-state.test.mjs test/native-machine-riscv.test.mjs
+```
+
 ### Cortex-M3 firmware
 
 ```sh
