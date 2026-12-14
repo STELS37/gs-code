@@ -2,7 +2,7 @@
 // proof memoization. A handoff stores a delta, not a duplicate program or
 // verification report. Its mathematical evidence is reconstructed on resume.
 import {statSync} from "node:fs";
-import {deflateRawSync,inflateRawSync} from "node:zlib";
+import {createNativeJournalIndexRecovery} from "./native-journal-index.mjs";
 import path from "node:path";
 import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
@@ -89,72 +89,34 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
   function indexRecord(record,sequence){
     validate(record);indexSummary(describe(record),sequence);
   }
-  function restoreIndex(checkpoint){
-    const {payload}=checkpoint;
-    if(payload?.schema!==indexSchema||!hash(payload.sourceDigest)||!rev(payload.rawBytes)||
-      payload.rawBytes<1||typeof payload.compressed!=="string")fail("invalid index checkpoint");
-    const source=journal.prefixDigest(checkpoint.head.revision);
-    if(source.digest!==payload.sourceDigest)fail("index checkpoint source digest mismatch");
-    const raw=inflateRawSync(Buffer.from(payload.compressed,"base64"),{maxOutputLength:payload.rawBytes});
-    if(raw.length!==payload.rawBytes)fail("invalid index checkpoint length");
+  function restoreIndex(raw,revision){
     const snapshot=JSON.parse(raw.toString("utf8")),summaries=snapshot.summaries;
-    if(!Array.isArray(summaries)||summaries.length!==checkpoint.head.revision)fail("invalid index checkpoint rows");
+    if(!Array.isArray(summaries)||summaries.length!==revision)fail("invalid index checkpoint rows");
     for(let i=0;i<summaries.length;i++)indexSummary(summaries[i],i+1,true);
     fragments.restore(snapshot.fragments,summaries);
-    head=checkpoint.head;restoredPrefix={revision:head.revision,digest:source.digest};
-    indexRecovery={status:"reused",revision:head.revision,sourceBytes:source.bytes,sourceFiles:source.physicalFiles};
+    restoredPrefix=true;
   }
-  function saveIndex(source){
-    // Check the same physical prefix before and after validated replay.
-    // A concurrently repacked slot or any byte change makes this cache
-    // ineligible, not the underlying journal invalid.
-    const after=journal.prefixDigest(head.revision);
-    if(after.digest!==source.digest||restoredPrefix&&
-      journal.prefixDigest(restoredPrefix.revision).digest!==restoredPrefix.digest)return;
+  function encodeIndex(){
     const summaries=[...index.values()].map(({summary})=>{
       // Derived identities are reconstructed, not redundantly stored.
       if(summary.kind==="task"){const {id,...rest}=summary;return rest;}
       const {goalsHash,...rest}=summary;return rest;
     });
-    const raw=Buffer.from(JSON.stringify({summaries,fragments:fragments.snapshot()}),"utf8");
-    const payload={schema:indexSchema,sourceDigest:source.digest,rawBytes:raw.length,
-      compressed:deflateRawSync(raw).toString("base64")};
-    // A derived acceleration structure is useful only while its physical
-    // cost remains a fraction of the verified history.
-    const storedBytes=Buffer.byteLength(JSON.stringify(payload))+512;
-    if(storedBytes>source.bytes*indexCheckpointMaxRatio){
-      if(!indexRecovery)indexRecovery={status:"not-beneficial",revision:head.revision,estimatedBytes:storedBytes};
-      return;
-    }
-    const saved=journal.checkpoint(head,payload);
-    if(!saved.superseded)indexRecovery={status:"created",revision:head.revision,sourceBytes:source.bytes,
-      sourceFiles:source.physicalFiles,checkpointBytes:journal.checkpointStorage().storedBytes};
+    return Buffer.from(JSON.stringify({summaries,fragments:fragments.snapshot()}),"utf8");
   }
   function refresh(create=false){
     if(closed)fail("closed");
     if(poisoned)fail("requires reopening");
-    let checkpointSource,checkpointRevision,opened=false;
+    let opened=false;
     if(!journal){
       if(!create&&!exists(path.join(root,"commits","0000000000000000.json")))return;
       journal=openNativeJournal(root,{kind:"agent-memory",identity,autoCompact,...(create?{initial:{schema:"gs-code/native-agent-memory-v1"}}:{})});
       const genesis=journal.takeGenesisPayload();
       if(genesis?.schema!=="gs-code/native-agent-memory-v1")fail("invalid genesis");
-      head=journal.genesis;opened=true;
-      if(indexCheckpoints){
-        try{
-          const checkpoint=journal.latestCheckpoint();
-          if(checkpoint){checkpointRevision=checkpoint.head.revision;restoreIndex(checkpoint);}
-        }catch(error){
-          clearIndexes();head=journal.genesis;
-          indexRecovery={status:"rejected",reason:String(error.message??error)};
-        }
-        const target=journal.openedRevision;
-        const minimum=Math.max(indexCheckpointMinRecords,Math.ceil(head.revision/2));
-        if(target>=(checkpointRevision??-1)+1&&target-head.revision>=minimum){
-          try{checkpointSource=journal.prefixDigest(target);}
-          catch(error){if(!indexRecovery)indexRecovery={status:"unavailable",reason:String(error.message??error)};}
-        }
-      }
+      opened=true;
+      indexRecovery=createNativeJournalIndexRecovery(journal,{schema:indexSchema,enabled:indexCheckpoints,autoCompact,
+        minRecords:indexCheckpointMinRecords,maxRatio:indexCheckpointMaxRatio});
+      head=indexRecovery.begin(restoreIndex,clearIndexes);
     }
     const restoredRecords=opened?head.revision:0;
     let replayed=0;
@@ -165,18 +127,11 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         indexRecord(record,entry.revision);
         fragments.observe(entry.payload,record,entry.revision,cache);
         head=journal.cursor(entry);replayed++;
+        if(opened)indexRecovery.atRevision(head,encodeIndex);
       }
       if(replayed)journal.sync();
       if(replayed||opened)lastReplay={records:replayed,...cache.stats(),...(restoredRecords?{restoredRecords}:{})};
     }catch(error){poisoned=true;throw error;}
-    if(checkpointSource&&head.revision===journal.openedRevision){
-      try{saveIndex(checkpointSource);}
-      catch(error){
-        const reason=String(error.message??error);
-        if(indexRecovery)indexRecovery={...indexRecovery,maintenanceError:reason};
-        else indexRecovery={status:"unavailable",reason};
-      }
-    }
   }
   function read(id,cache){
     const entry=index.get(id);
@@ -257,7 +212,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       return {records,total,offset,remaining:Math.max(0,total-offset-records.length),memoryRevision:head?.revision??0,
         ...(snapshot?{headRevision:snapshot.revision}:{})};
     },
-    fragmentStats(){refresh();return {...fragments.stats(),...(lastReplay?{lastReplay}:{}),...(indexRecovery?{indexRecovery}:{})};},
+    fragmentStats(){refresh();return {...fragments.stats(),...(lastReplay?{lastReplay}:{}),...(indexRecovery?.stats()?{indexRecovery:indexRecovery.stats()}:{})};},
     storage(){
       refresh();
       return journal?{revision:head.revision,...journal.storage(head.revision),indexCheckpoint:journal.checkpointStorage()}:
@@ -278,6 +233,6 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         if(summary.revision<=throughRevision)yield read(id,cache);
       }
     },
-    close(){closed=true;clearIndexes();journal=undefined;head=undefined;}
+    close(){closed=true;clearIndexes();journal=undefined;head=undefined;indexRecovery=undefined;}
   });
 }

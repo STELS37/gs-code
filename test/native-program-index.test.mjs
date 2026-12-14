@@ -1,0 +1,186 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from "node:fs";
+import path from "node:path";
+import {tmpdir} from "node:os";
+import {compileNative} from "../src/native-language.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {deflateRawSync,inflateRawSync} from "node:zlib";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
+import {nativeTaskId} from "../src/native-agent-memory.mjs";
+import {hashObject} from "../src/snapshot.mjs";
+import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation} from "../src/native-program-index.mjs";
+
+const config={indexCheckpointMinRecords:32};
+const fixture=t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-program-index-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));return dir;
+};
+const source=n=>"fn f(x:int) -> int ensures result >= x = x+"+n+";";
+const program=n=>compileNative(source(n),{schema:nativeGraphSchema});
+const receipt=(revision,candidate,changes={})=>({schema:"gs-code/native-goal-lifecycle-v1",
+  parentRevision:revision-1,candidate:candidate.semanticHash,activate:[],retire:[],rechecked:[],...changes});
+function build(dir,count=70){
+  const programs=[program(1),program(2),program(3)],first=programs[0];
+  const goalsHash=hashObject(["test goal"]),taskId=nativeTaskId(0,first.semanticHash,goalsHash);
+  const active={taskId,baselineRevision:0,baseline:first.semanticHash,goalsHash,functions:["f"],fingerprint:hashObject("f initial")};
+  const handoff=hashObject("one handoff"),members=[hashObject("composition a"),hashObject("composition b")].sort();
+  const accepted={handoffId:handoff,taskId,baselineRevision:0,baseline:first.semanticHash,goalsHash,
+    programStatus:"proven",behaviorStatus:"preserved",taskStatus:"proven"};
+  const composition={schema:"gs-code/native-composition-receipt-v1",members,method:"structural",
+    items:members.map(handoffId=>({handoffId,programStatus:"proven",behaviorStatus:"preserved"}))};
+  const history=[first],receipts=[undefined],store=openNativeProgramJournal(dir,config);
+  try{
+    store.initialize(first);
+    for(let n=1;n<=count;n++){
+      const p=programs[n===2?1:n>=33?2:0],changes=n===1?{activate:[active]}:
+        n===5?{acceptance:accepted}:n===10?{acceptance:composition}:
+        n===33?{rechecked:[{taskId,fingerprint:hashObject("f changed") }]}: {};
+      const r=receipt(n,p,changes);
+      store.commit(n-1,p,r);history.push(p);receipts.push(r);
+    }
+    return {history,receipts,taskId,handoff,members,stats:store.stats(),active:store.activeGoals()};
+  }finally{store.close();}
+}
+
+test("binary derived index preserves first-occurrence locations and ordered receipts",()=>{
+  const a=hashObject("a"),b=hashObject("b"),c=hashObject("c"),s=hashObject("semantic"),r={programStatus:"proven"};
+  const rows=[{revision:0,root:a,semanticHash:a},{revision:1,root:b,semanticHash:s},{revision:2,root:b,semanticHash:s}];
+  const locations=new Map([[a,nativeRecoveredLocation(0)],[c,0],[b,1]]),receipts=new Map([[2,r]]);
+  const raw=encodeNativeProgramIndex(rows,locations,receipts),restored=[];
+  restoreNativeProgramIndex(raw,2,(payload,revision,objects,recovered)=>restored.push({payload,revision,objects:[...objects],recovered}));
+  assert.deepEqual(restored,[{payload:{root:a,semanticHash:a},revision:0,objects:[a,c],recovered:true},
+    {payload:{root:b,semanticHash:s},revision:1,objects:[b],recovered:true},
+    {payload:{root:b,semanticHash:s,receipt:r},revision:2,objects:[],recovered:true}]);
+  assert.throws(()=>restoreNativeProgramIndex(raw.subarray(0,-1),2,()=>{}),/snapshot dimensions/);
+  assert.throws(()=>restoreNativeProgramIndex(raw,3,()=>{}),/snapshot dimensions/);
+  const bad=Buffer.from(raw);bad.writeBigUInt64LE(BigInt(raw.length));
+  assert.throws(()=>restoreNativeProgramIndex(bad,2,()=>{}),/metadata length/);
+  const duplicate=Buffer.from(raw),start=8+Number(raw.readBigUInt64LE(0));
+  duplicate.copy(duplicate,start+32,start,start+32);
+  assert.throws(()=>restoreNativeProgramIndex(duplicate,2,()=>{}),/duplicate object location/);
+});
+
+test("sealed program checkpoint restores roots, receipts and goals and replays only the tail",t=>{
+  const dir=fixture(t),expected=build(dir);
+  let store=openNativeProgramJournal(dir,config);
+  try{
+    assert.deepEqual(store.stats(),expected.stats);
+    const index=store.storage().programIndex;
+    assert.equal(index.recovery.status,"created",JSON.stringify(index));assert.equal(index.recovery.revision,64);
+    assert.equal(index.lastReplay.records,70);assert.equal(store.storage().program.indexCheckpoint.files,1);
+  }finally{store.close();}
+  store=openNativeProgramJournal(dir,config);
+  let other;
+  try{
+    const index=store.storage().programIndex;
+    assert.equal(index.recovery.status,"reused");assert.equal(index.lastReplay.restoredRecords,65);
+    assert.equal(index.lastReplay.records,6);
+    assert.deepEqual(store.activeGoals(),expected.active);
+    assert.equal(store.taskReceipts(expected.taskId).items[0].revision,5);
+    assert.equal(store.handoffReceipts(expected.handoff).items[0].revision,5);
+    assert.deepEqual([...store.firstHandoffReceipts(expected.members,70).keys()],expected.members);
+    other=openNativeProgramJournal(dir,config);
+    const restored=store.commit(70,expected.history[2],receipt(71,expected.history[2]));
+    assert.equal(restored.inserted,0);
+    assert.throws(()=>other.commit(70,expected.history[0],receipt(71,expected.history[0])),/Stale native store revision/);
+    for(let n=0;n<=70;n++){
+      assert.deepEqual(store.checkout(n).program,expected.history[n]);
+      assert.deepEqual(store.revisionReceipt(n),expected.receipts[n]);
+    }
+    for(let n=72;n<=96;n++)store.commit(n-1,expected.history[0],receipt(n,expected.history[0]));
+    assert.equal(store.stats().headRevision,96);
+  }finally{other?.close();store.close();}
+  store=openNativeProgramJournal(dir,config);
+  try{
+    const index=store.storage().programIndex;
+    assert.equal(index.lastReplay.restoredRecords,65);assert.equal(index.lastReplay.records,32);
+    assert.equal(index.recovery.status,"created");assert.equal(index.recovery.revision,96);
+    assert.equal(store.storage().program.indexCheckpoint.files,1);
+    assert.deepEqual(store.head().program,expected.history[0]);
+  }finally{store.close();}
+  store=openNativeProgramJournal(dir,config);
+  try{
+    assert.equal(store.storage().programIndex.lastReplay.records,0);
+    assert.equal(store.storage().programIndex.lastReplay.restoredRecords,97);
+    const p=expected.history[0];store.commit(96,p,receipt(97,p,{retire:[expected.taskId]}));
+    assert.equal(store.activeGoals().items.length,0);
+  }finally{store.close();}
+});
+
+test("damaged optional index falls back to original records and never hides source corruption",t=>{
+  const dir=fixture(t);build(dir,64);
+  let store=openNativeProgramJournal(dir,config);
+  try{assert.equal(store.storage().programIndex.recovery.status,"created");}finally{store.close();}
+  const checkpoint=path.join(dir,"checkpoints","0000000000000064.json"),original=readFileSync(checkpoint);
+  writeFileSync(checkpoint,"broken optional cache");
+  store=openNativeProgramJournal(dir,config);
+  try{
+    assert.equal(store.stats().headRevision,64);
+    const index=store.storage().programIndex;
+    assert.equal(index.recovery.status,"rejected");assert.equal(index.lastReplay.records,64);
+  }finally{store.close();}
+  writeFileSync(checkpoint,original);
+  const packed=path.join(dir,"commits",".pack-0000000000000001.bin"),bytes=readFileSync(packed);
+  bytes.writeBigUInt64LE(1n,24);writeFileSync(packed,bytes);
+  assert.throws(()=>openNativeProgramJournal(dir,config),/Invalid native journal pack index/);
+});
+
+test("uneconomic program indexes are not persisted",t=>{
+  const dir=fixture(t);build(dir,64);
+  const store=openNativeProgramJournal(dir,{...config,indexCheckpointMaxRatio:0.0001});
+  try{
+    assert.equal(store.stats().headRevision,64);
+    assert.equal(store.storage().programIndex.recovery.status,"not-beneficial");
+    assert.equal(store.storage().program.indexCheckpoint.files,0);
+  }finally{store.close();}
+});
+
+test("a derived location is verified before it can suppress a durable object write",t=>{
+  const dir=fixture(t);build(dir,64);
+  let store=openNativeProgramJournal(dir,config);
+  try{assert.equal(store.storage().programIndex.recovery.status,"created");}finally{store.close();}
+  const file=path.join(dir,"checkpoints","0000000000000064.json"),checkpoint=JSON.parse(readFileSync(file,"utf8"));
+  const raw=inflateRawSync(Buffer.from(checkpoint.payload.compressed,"base64"));
+  const graph2=exportNativeProgramGraph(program(2)),graph4=exportNativeProgramGraph(program(4));
+  const old=graph2.objects.find(([,obj])=>obj.kind==="expression"&&obj.op==="literal"&&String(obj.value)==="2")?.[0];
+  const fake=graph4.objects.find(([,obj])=>obj.kind==="expression"&&obj.op==="literal"&&String(obj.value)==="4")?.[0];
+  assert.ok(old&&fake);
+  const start=8+Number(raw.readBigUInt64LE(0));
+  let found=false;
+  for(let offset=start;offset<raw.length;offset+=32){
+    if(raw.toString("hex",offset,offset+32)===old){raw.write(fake,offset,32,"hex");found=true;break;}
+  }
+  assert.ok(found);
+  checkpoint.payload.compressed=deflateRawSync(raw).toString("base64");
+  const {recordHash,...body}=checkpoint;
+  writeFileSync(file,JSON.stringify({...body,recordHash:hashObject(body)}));
+  store=openNativeProgramJournal(dir,config);
+  try{
+    assert.equal(store.storage().programIndex.recovery.status,"reused");
+    assert.throws(()=>store.commit(64,program(4),receipt(65,program(4))),/checkpoint object location mismatch|recovered object fingerprint mismatch/);
+    assert.equal(store.stats().headRevision,64);
+  }finally{store.close();}
+});
+
+test("independent cold readers publish one compatible checkpoint",async t=>{
+  const dir=fixture(t);build(dir,64);
+  const module=new URL("../src/native-program-journal.mjs",import.meta.url).href;
+  const code="import {openNativeProgramJournal} from "+JSON.stringify(module)+";\n"+`
+const store=openNativeProgramJournal(process.argv[1],{indexCheckpointMinRecords:32});
+try{console.log(JSON.stringify({head:store.stats().headRevision,recovery:store.storage().programIndex.recovery}));}
+finally{store.close();}`;
+  const exec=promisify(execFile),results=await Promise.all(Array.from({length:3},()=>
+    exec(process.execPath,["--input-type=module","-e",code,dir])));
+  for(const result of results){
+    const data=JSON.parse(result.stdout);assert.equal(data.head,64);
+    assert.ok(["created","reused"].includes(data.recovery.status),JSON.stringify(data));
+  }
+  const store=openNativeProgramJournal(dir,config);
+  try{
+    assert.equal(store.storage().programIndex.lastReplay.records,0);
+    assert.equal(store.storage().program.indexCheckpoint.files,1);
+  }finally{store.close();}
+});

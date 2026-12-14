@@ -302,3 +302,34 @@ try{console.log(JSON.stringify({total:m.list().total,status:m.fragmentStats().in
     assert.equal(memory.storage().indexCheckpoint.files,0);
   }finally{memory.close();}
 });
+
+test("sealed memory index survives packing a previously incomplete tail",t=>{
+  const dir=fixture(t),config={...opts,indexCheckpointMinRecords:32};
+  const records=Array.from({length:96},(_,i)=>task(i,common));
+  let memory=openNativeAgentMemory(dir,config);
+  try{for(const record of records.slice(0,71))memory.putTask(record);}finally{memory.close();}
+  memory=openNativeAgentMemory(dir,config);
+  try{
+    assert.equal(memory.list().total,71);
+    assert.equal(memory.fragmentStats().indexRecovery.revision,64);
+    assert.equal(memory.fragmentStats().indexRecovery.status,"created");
+  }finally{memory.close();}
+  memory=openNativeAgentMemory(dir,config);
+  try{
+    assert.equal(memory.list().total,71);
+    assert.equal(memory.fragmentStats().indexRecovery.status,"reused");
+    assert.equal(memory.fragmentStats().lastReplay.records,7);
+    for(const record of records.slice(71))memory.putTask(record);
+  }finally{memory.close();}
+  memory=openNativeAgentMemory(dir,config);
+  try{
+    assert.equal(memory.list().total,96);
+    const stats=memory.fragmentStats();
+    assert.equal(stats.lastReplay.restoredRecords,64);
+    assert.equal(stats.lastReplay.records,32);
+    assert.equal(stats.indexRecovery.status,"created");
+    assert.equal(stats.indexRecovery.revision,96);
+    assert.deepEqual([...memory.records()],records);
+    assert.equal(memory.storage().indexCheckpoint.files,1);
+  }finally{memory.close();}
+});
