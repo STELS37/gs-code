@@ -169,7 +169,7 @@ export function createNativeTensorSimdArena(bytes,{memory:sharedMemory}={}){
       finally{active=undefined;rowReuse=undefined;memoHooks=undefined;}
     };
   }
-  return {view,matmul,scores,bindProgram,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:memory.buffer.byteLength,
+  return {view,owns:value=>value instanceof Float32Array&&value.buffer===memory.buffer,matmul,scores,bindProgram,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:memory.buffer.byteLength,
     simdMatmulCalls:calls,simdLaneProducts:vectorProducts,scalarTailProducts:scalarProducts,
     simdScoreCalls:scoreCalls,scoreLaneProducts:scoreVectorProducts,scoreScalarTailProducts:scoreScalarProducts})};
 }

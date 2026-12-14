@@ -6,14 +6,14 @@ import * as z from "zod/v4";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
-import {tensorBackendNames} from "./native-tensor-backend.mjs";
+import {tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {createNativeTensorMemo} from "./native-tensor-memo.mjs";
 import {nativeResources} from "./native-resources.mjs";
 import {createNativeLanguageModelSession,describeNativeLanguageModelSessions,describeNativeLanguageModelParameterStorage,planNativeLanguageModelStep,greedyNativeLanguageToken,serializeNativeLanguageModelStep,createNativeLanguagePrefixCache,describeNativeLanguagePrefixStorage} from "./native-language-model.mjs";
 import {importLlama2cCheckpoint,loadLlama2cTokenizer,generateLlama2cText} from "./native-llama2c.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const token=z.number().int().nonnegative(),revision=z.number().int().nonnegative().optional(),backend=z.enum(tensorBackendNames).optional();
-const attentionBackend=z.enum(tensorBackendNames.filter(b=>b!=="wasm-simd")).optional(),execution={backend,attentionBackend,execution:z.enum(["prepared","prepared-host","prepared-resident","dynamic"]).optional()};
+const attentionBackend=z.enum(tensorBackendNames.filter(b=>!isTensorLinearBackend(b))).optional(),execution={backend,attentionBackend,execution:z.enum(["prepared","prepared-host","prepared-resident","dynamic"]).optional()};
 export function createNativeLanguageModelMcpServer({model,tokenizer,source},{research}={}){
   if(tokenizer.vocabSize!==model.config.vocabSize)throw Error("GS tokenizer/model vocabulary mismatch");
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-language-model",version,mode:"language",

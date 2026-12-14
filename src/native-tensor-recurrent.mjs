@@ -2,7 +2,7 @@
 // Nonlinear coefficients are rounded by the common host numerical policy;
 // native kernels only change physical placement of independent value lanes.
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution} from "./native-tensor.mjs";
-import {createTensorBackend} from "./native-tensor-backend.mjs";
+import {createTensorBackend,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {decodeTensorNumber,encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -139,7 +139,7 @@ function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
   if(!mixed.every(Number.isFinite)||!ba.every(Number.isFinite))fail("nonfinite recurrent projection");
   const history=prior.history.slice(),matrix=new Float32Array(c.stateSize),raw=new Float32Array(c.convWidth),activated=new Float32Array(c.convWidth),
     z=new Float32Array(m*c.valueSize),result=new Float32Array(m*c.valueSize),coeff=new Float32Array(6);
-  const hardware=createTensorBackend(backend==="wasm-simd"?"js":backend);
+  const hardware=createTensorBackend(isTensorLinearBackend(backend)?"js":backend);
   const scale=f(1/f(Math.sqrt(d))),hist=c.convKernel-1,groupWidth=2*d+2*ratio*d,canonical=c.variant==="gdn-contiguous-v1";
   let state=prior.matrix;
   for(let i=0;i<m;i++){

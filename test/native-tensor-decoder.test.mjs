@@ -8,7 +8,7 @@ import {execFileSync} from "node:child_process";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {createNativeTensorParameter,compileNativeTensor,runNativeTensor,serializeNativeTensorResult} from "../src/native-tensor.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {tensorBackendCapabilities,isTensorLinearBackend} from "../src/native-tensor-backend.mjs";
 import {packNativeTensorWeights,decodeNativeTensorWeights} from "../src/native-tensor-packed.mjs";
 import {createNativeTensorKVCache,serializeNativeTensorKVResult,nativeTensorKVCapabilities} from "../src/native-tensor-kv.mjs";
 import {compileNativeTensorDecoder,nativeTensorDecoderParameterShapes,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,serializeNativeTensorDecoderStep} from "../src/native-tensor-decoder.mjs";
@@ -84,8 +84,8 @@ test("resident dense bindings are immutable, host-borrowed and explicitly copied
     assert.deepEqual(serializeNativeTensorResult(result).outputs,expected.outputs);
     assert.equal(result.metrics.estimated.allocatedBytes,result.metrics.allocatedBytes);
     assert.equal(result.metrics.estimated.peakLiveBytes,result.metrics.peakLiveBytes);
-    assert.equal(result.metrics.residentParameters.parameterCopyBytes,backend==="wasm-simd"?16:0);
-    assert.equal(result.metrics.residentParameters.parameterOutputCopyBytes,backend==="wasm-simd"?0:16);
+    assert.equal(result.metrics.residentParameters.parameterCopyBytes,isTensorLinearBackend(backend)?16:0);
+    assert.equal(result.metrics.residentParameters.parameterOutputCopyBytes,isTensorLinearBackend(backend)?0:16);
     result.outputs.original.data.fill(0);
     assert.deepEqual(runNativeTensor(model,{w,x},{backend:"js"}).outputs.original.data,[1,2,3,4]);
   }

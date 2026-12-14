@@ -5,7 +5,7 @@ import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareN
 import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,acquireNativeTensorDecoderWasmResidency,nativeTensorDecoderNormalizationParameter,planNativeTensorDecoderExecution} from "./native-tensor-decoder.mjs";
 import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {tensorBackendCapabilities} from "./native-tensor-backend.mjs";
+import {tensorBackendCapabilities,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {planNativeLanguageWorkingSet} from "./native-language-budget.mjs";
 import {nativeResources} from "./native-resources.mjs";
 import {describeNativeTensorMemo,summarizeNativeTensorMemo} from "./native-tensor-memo.mjs";
@@ -112,17 +112,17 @@ export function planNativeLanguageModelStep(model,{tokens,contextLength=0,backen
   if(execution!==undefined&&!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid planned execution strategy");
   const requests=execution!==undefined?[{backend:execution==="prepared-resident"&&backend==="auto"?"wasm-simd":backend,execution}]:
     backend==="auto"?[{backend:caps.supported.some(b=>b.startsWith("cpu-"))?"auto":"js",execution:"prepared"},...(caps.portable.available?[{backend:"wasm-simd",execution:"prepared-resident"}]:[])]:
-    backend==="wasm-simd"?[{backend,execution:"prepared"},{backend,execution:"prepared-resident"}]:[{backend,execution:"prepared"}];
+    isTensorLinearBackend(backend)?[{backend,execution:"prepared"},{backend,execution:"prepared-resident"}]:[{backend,execution:"prepared"}];
   const memoBytes=memo===undefined?0:describeNativeTensorMemo(memo).maxBytes,disposableResources=nativeResources.stats();
   const primary=describeNativeLanguageModelParameterStorage(model),existingResidency=p.wasmResidency?.describe(),candidates=[],unavailable=[];
   for(const request of requests){
     const resident=request.execution==="prepared-resident";
     try{
-      if(resident&&request.backend!=="wasm-simd")fail("prepared-resident requires wasm-simd");
+      if(resident&&!isTensorLinearBackend(request.backend))fail("prepared-resident requires wasm-simd");
       const placement=resident?(existingResidency?{decision:"existing",parameterRegionBytes:existingResidency.parameterRegionBytes,regionReservedBytes:existingResidency.reservedBytes,parameterUploadBytes:0,replicaParameterBytes:0}:planNativeTensorWasmResidency([...p.unique,p.epsilon])):undefined;
       const options={backend:request.backend,...(resident?{predictResidency:true}:{})};
       const rows=logits==="last"?1:tokens;
-      const embedding=planNativeTensorPreparedExecution(embeddingSource(p,tokens),{table:p.table},{backend:resident?"wasm-simd":"js",...(resident?{predictResidency:true}:{})});
+      const embedding=planNativeTensorPreparedExecution(embeddingSource(p,tokens),{table:p.table},{backend:resident?request.backend:"js",...(resident?{predictResidency:true}:{})});
       const head=planNativeTensorPreparedExecution(headSource(model,p,rows),{norm:p.norm,eps:p.epsilon,head:p.head},options);
       const layers=planNativeTensorDecoderExecution(p.decoder,tokens,options);
       candidates.push(planNativeLanguageWorkingSet({config:c,layerCount:model.layerCount,contextLength,tokens,existingKVBytes,primary,existingResidency,placement,embedding,head,layers,...request,logits,memoryBudgetBytes,memoBytes,disposableResources}));
@@ -151,7 +151,7 @@ function step(s,tokens,{expectedRevision,backend="auto",attentionBackend,logits=
     if(!planned.selected){const error=Error("GS language model: no execution plan fits memory budget");error.code="GS_MODEL_MEMORY_BUDGET";error.plan=planned;throw error;}
     memoryPlan=planned.selected;({backend,execution}=memoryPlan);
   }
-  execution??="prepared";attentionBackend??=backend==="wasm-simd"?"auto":backend;
+  execution??="prepared";attentionBackend??=isTensorLinearBackend(backend)?"auto":backend;
   if(!["last","all"].includes(logits))fail("invalid logits demand");
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
   if(s.decoder.describe().length+n>c.maxSequenceLength)fail("sequence capacity exceeded");
@@ -159,7 +159,7 @@ function step(s,tokens,{expectedRevision,backend="auto",attentionBackend,logits=
   let wasmResidency,parameterUploadBytes=0,parameterPlacement;
   if(execution==="prepared-resident"){
     if(backend==="auto")backend="wasm-simd";
-    if(backend!=="wasm-simd")fail("prepared-resident requires wasm-simd");
+    if(!isTensorLinearBackend(backend))fail("prepared-resident requires wasm-simd");
     if(!p.wasmResidency){
       const acquired=acquireNativeTensorDecoderWasmResidency(p.decoder,[p.table,p.norm,p.head]);
       p.wasmResidency=acquired.residency;parameterPlacement=acquired.placement;
@@ -170,7 +170,7 @@ function step(s,tokens,{expectedRevision,backend="auto",attentionBackend,logits=
   const embed=graph(p.embedGraphs,n,()=>embeddingSource(p,n));
   // A CPU gather reads only the requested rows from the resident table.
   const inputIds=Float32Array.from(ids);
-  const embedding=execution!=="dynamic"?preparedGraph(p,embed,wasmResidency?"wasm-simd":"js",{table:p.table},execution!=="prepared-host",wasmResidency).run({ids:inputIds},{memo}):runNativeTensor(embed,{table:p.table,ids:inputIds},{backend:"js",outputFormat:"f32",memo});
+  const embedding=execution!=="dynamic"?preparedGraph(p,embed,wasmResidency?backend:"js",{table:p.table},execution!=="prepared-host",wasmResidency).run({ids:inputIds},{memo}):runNativeTensor(embed,{table:p.table,ids:inputIds},{backend:"js",outputFormat:"f32",memo});
   const staged=s.decoder.fork(),hidden=staged.step(embedding.outputs.x.data,{backend,attentionBackend,execution,wasmResidency,memo});
   const rows=logits==="last"?1:n,values=rows===n?hidden.data:hidden.data.subarray((n-1)*h);
   const outGraph=graph(p.headGraphs,rows,()=>headSource(model,p,rows));
@@ -212,10 +212,10 @@ function prefixExecution(options={}){
   const supported=tensorBackendCapabilities().supported;
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
   if(execution==="prepared-resident"&&backend==="auto")backend="wasm-simd";
-  if(execution==="prepared-resident"&&backend!=="wasm-simd")fail("prepared-resident requires wasm-simd");
-  attentionBackend??=backend==="wasm-simd"?"auto":backend;
+  if(execution==="prepared-resident"&&!isTensorLinearBackend(backend))fail("prepared-resident requires wasm-simd");
+  attentionBackend??=isTensorLinearBackend(backend)?"auto":backend;
   if(backend!=="auto"&&!supported.includes(backend))fail("unavailable prefix backend "+backend);
-  if(attentionBackend==="wasm-simd"||attentionBackend!=="auto"&&!supported.includes(attentionBackend))fail("unavailable prefix attention backend "+attentionBackend);
+  if(isTensorLinearBackend(attentionBackend)||attentionBackend!=="auto"&&!supported.includes(attentionBackend))fail("unavailable prefix attention backend "+attentionBackend);
   return {backend,attentionBackend,execution};
 }
 function commonTokenPrefix(a,b){

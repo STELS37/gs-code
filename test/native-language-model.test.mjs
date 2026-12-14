@@ -78,6 +78,23 @@ test("legacy checkpoint reader verifies complete binary shape and imports tied a
     assert.throws(()=>importLlama2cCheckpoint(corrupt),/non-finite checkpoint parameter/);
   }
 });
+test("resident hybrid language execution keeps exact logits and shares dense parameter storage",
+  {skip:!tensorBackendCapabilities().supported.includes("wasm-hybrid")},()=>{
+  const fixture=checkpointFixture(),{model}=importLlama2cCheckpoint(fixture.bytes),tokens=[1,264,260];
+  const reference=createNativeLanguageModelSession(model).step(tokens,{backend:"auto",logits:"all"});
+  const session=createNativeLanguageModelSession(model),options={backend:"wasm-hybrid",execution:"prepared-resident",logits:"all"};
+  const plan=session.plan({...options,tokens:tokens.length});
+  assert.equal(plan.selected.backend,"wasm-hybrid");
+  const actual=session.step(tokens,options);
+  assert.deepEqual(actual.data,reference.data);
+  assert.equal(actual.metrics.decoder.parameterCopyBytes,0);
+  assert.equal(actual.metrics.head.residentParameters.parameterCopyBytes,0);
+  assert.equal(actual.metrics.head.hardware.placement.intermediateTransferBytes,0);
+  const next=session.step([1],options);
+  assert.deepEqual([...next.data],oracle(fixture,[1]));
+  assert.equal(next.metrics.decoder.parameterCopyBytes,0);
+  assert.equal(next.metrics.parameterUploadBytes??0,0);
+});
 test("tokenizer merges by score and round-trips Unicode byte fallback",()=>{
   const bytes=tokenizerFixture(),tok=loadLlama2cTokenizer(bytes,V);
   assert.deepEqual(tok.encode("ab"),[1,264]);

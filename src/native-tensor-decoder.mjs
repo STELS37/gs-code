@@ -1,3 +1,4 @@
+import {isTensorLinearBackend} from "./native-tensor-backend.mjs";
 // Stateful Transformer decoder composition on the native tensor DAG and the
 // shared resident KV cache. Parameter ownership belongs to the model, not to
 // a context or a token. Each step evaluates only the newly supplied rows.
@@ -161,13 +162,13 @@ export function describeNativeTensorDecoderSessions(handles){
   return {sessions:handles.length,parameterBytes,logicalParameterBytes,sharedParameterSavingsBytes:logicalParameterBytes-parameterBytes,
     cache:describeNativeTensorKVCaches(caches)};
 }
-function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=backend==="wasm-simd"?"auto":backend,execution="prepared",wasmResidency,memo}={}){
+function step(s,hidden,{expectedRevision,backend="auto",attentionBackend=isTensorLinearBackend(backend)?"auto":backend,execution="prepared",wasmResidency,memo}={}){
   check(s,expectedRevision);
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid decoder execution strategy");
   let parameterUploadBytes=0,parameterPlacement;
   if(execution==="prepared-resident"){
     if(backend==="auto")backend="wasm-simd";
-    if(backend!=="wasm-simd")fail("prepared-resident requires wasm-simd");
+    if(!isTensorLinearBackend(backend))fail("prepared-resident requires wasm-simd");
     const modelState=getModel(s.model);
     if(!wasmResidency){
       if(!modelState.wasmResidency){

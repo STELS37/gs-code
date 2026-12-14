@@ -12,7 +12,7 @@ function mmModel(m,k,n){
 }
 test("hardware discovery and explicit reference dispatch",()=>{
   assert.ok(caps.supported.includes("js"));
-  assert.deepEqual(tensorBackendNames,["auto","js","wasm-simd","cpu-scalar","cpu-avx2","cpu-avx512"]);
+  assert.deepEqual(tensorBackendNames,["auto","js","wasm-simd","cpu-scalar","cpu-avx2","cpu-avx512","wasm-hybrid"]);
   const model=mmModel(2,3,4),input={a:values(6),b:values(12)};
   const report=runNativeTensor(model,input,{backend:"js"});
   assert.deepEqual(report.metrics.hardware.dispatch,{js:1});

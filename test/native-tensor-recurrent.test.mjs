@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,orderedNativeDeltaHead,orderedNativeGDNHead} from "../src/native-tensor-recurrent.mjs";
-import {createTensorBackend,tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {createTensorBackend,tensorBackendCapabilities,isTensorLinearBackend} from "../src/native-tensor-backend.mjs";
 const f=Math.fround;
 let seed=0x4532e13;
 const values=(n,magnitude=.4)=>Float32Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/2**32-.5)*magnitude;});
@@ -26,7 +26,7 @@ test("delta SIMD preserves each ordered value-row recurrence, exact alias and ta
     const q=values(d),k=values(d),v=values(d),prior=values(d*d,3e6),coeff=new Float32Array([.7,.8,1.1,1.2,.3,.25]);
     q[0]=-0;k[d-1]=2**-149;
     const expected=oracleHead(q,k,v,prior,coeff);
-    for(const backend of backends().filter(b=>b!=="wasm-simd"))for(const alias of [false,true]){
+    for(const backend of backends().filter(b=>!isTensorLinearBackend(b)))for(const alias of [false,true]){
       const old=prior.slice(),next=alias?old:new Float32Array(d*d),out=new Float32Array(d),hw=createTensorBackend(backend);
       if(!hw.deltaHead?.(q,k,v,old,next,out,coeff))orderedNativeDeltaHead(q,k,v,old,next,out,coeff);
       assert.deepEqual(next,expected.next,backend+" d="+d);assert.deepEqual(out,expected.out);
@@ -44,7 +44,7 @@ test("official GDN decay, retrieval, update and readout preserve ordered arithme
       let y=0;for(let col=0;col<d;col++){const j=col*d+row;next[j]=f(next[j]+f(k[col]*delta));y=f(y+f(next[j]*q[col]));}
       out[row]=f(y*scale);
     }
-    for(const backend of backends().filter(b=>b!=="wasm-simd"))for(const alias of [false,true]){
+    for(const backend of backends().filter(b=>!isTensorLinearBackend(b)))for(const alias of [false,true]){
       const old=prior.slice(),actual=alias?old:new Float32Array(d*d),y=new Float32Array(d),hw=createTensorBackend(backend);
       if(!hw.deltaHead?.(q,k,v,old,actual,y,coeff,1))orderedNativeGDNHead(q,k,v,old,actual,y,coeff);
       assert.deepEqual(actual,next,backend+" d="+d);assert.deepEqual(y,out);

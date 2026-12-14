@@ -4,7 +4,7 @@
 import {compileNativeTensor,createNativeTensorParameter,prepareNativeTensorExecution} from "./native-tensor.mjs";
 import {resolveNativeTensorWeight,decodeNativeTensorWeights} from "./native-tensor-packed.mjs";
 import {createNativeTensorKVCache,describeNativeTensorKVCaches} from "./native-tensor-kv.mjs";
-import {createTensorBackend} from "./native-tensor-backend.mjs";
+import {createTensorBackend,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {orderedTensorScores,decodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 const f=Math.fround,models=new WeakMap(),sessions=new WeakMap();
@@ -193,7 +193,7 @@ function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
     qg=projected.outputs.qGateOut.data,k=projected.outputs.keys.data,v=projected.outputs.values.data,
     raw=projected.outputs.rawIndex.data,iq=projected.outputs.indexQueries?.data,
     q=new Float32Array(m*c.qWidth),gate=new Float32Array(q.length),selection=[],index=indexFork(prior.index),kv=prior.kv.fork(),
-    hardware=createTensorBackend(backend==="wasm-simd"?"js":backend);
+    hardware=createTensorBackend(isTensorLinearBackend(backend)?"js":backend);
   if(![qg,k,v,raw,...(iq?[iq]:[])].every(a=>a.every(Number.isFinite)))fail("nonfinite projection");
   let completedBlocks=0,indexCopiedBytes=0,scoreProducts=0,scoredBlocks=0,selectionScratchBytes=0,rankingCandidates=0;
   for(let i=0;i<m;i++){
@@ -219,7 +219,7 @@ function evaluate(model,hidden,bindings,prior,{backend="auto"}={}){
   }
   kv.append(k,v);
   const attention=kv.attend(q,{queryHeads:c.queryHeads,offset:prior.length,scale:c.scale,maskMode:"prefix",
-    backend:backend==="wasm-simd"?"js":backend,selection});
+    backend:isTensorLinearBackend(backend)?"js":backend,selection});
   const result=prepareNativeTensorExecution(post,{out:p.out},{backend}).run({context:attention.data,gate}),data=result.outputs.result.data;
   if(!data.every(Number.isFinite))fail("nonfinite attention output");
   const denseTokens=m*prior.length+m*(m+1)/2;

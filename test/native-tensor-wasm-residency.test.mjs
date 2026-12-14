@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNativeTensor,createNativeTensorParameter,createNativeTensorWasmResidency,acquireNativeTensorWasmResidency,planNativeTensorWasmResidency,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,describeNativeTensorParameterStorage,runNativeTensor} from "../src/native-tensor.mjs";
 import {nativeTensorSimdCapability} from "../src/native-tensor-simd.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {tensorBackendCapabilities,isTensorLinearBackend} from "../src/native-tensor-backend.mjs";
 import {packNativeTensorWeights} from "../src/native-tensor-packed.mjs";
 import {compileNativeTensorDecoder,nativeTensorDecoderParameterShapes,createNativeTensorDecoderSession} from "../src/native-tensor-decoder.mjs";
 import {compileNativeLanguageModel,createNativeLanguageModelSession,describeNativeLanguageModelSessions,describeNativeLanguageModelParameterStorage,generateNativeLanguageTokens} from "../src/native-language-model.mjs";
@@ -40,7 +40,7 @@ test("content-addressed WASM parameters relocate one compiled graph without per-
 test("CPU schedules prepared before migration resolve one canonical backing after migration and memory growth",{skip},()=>{
   const model=compileNativeTensor("input w:f32(2,2);input x:f32(1,2);output y=matmul(x,w);output original=w;");
   const w=createNativeTensorParameter([2,2],[1,2,3,4]),alias=createNativeTensorParameter([2,2],[1,2,3,4]);
-  const hostBackends=tensorBackendCapabilities().supported.filter(b=>b!=="wasm-simd");
+  const hostBackends=tensorBackendCapabilities().supported.filter(b=>!isTensorLinearBackend(b));
   const cpu=hostBackends.map(backend=>prepareNativeTensorExecution(model,{w},{backend}));
   const before=describeNativeTensorParameterStorage([w,alias]);
   assert.equal(before.hostDenseBytes,32);

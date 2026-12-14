@@ -23,7 +23,8 @@ export function dispatchPackedTensorMatmul(backend,...args){
   return execute(...args);
 }
 const modes=Object.freeze({"cpu-scalar":0,"cpu-avx2":1,"cpu-avx512":2});
-export const tensorBackendNames=Object.freeze(["auto","js","wasm-simd",...Object.keys(modes)]);
+export const tensorBackendNames=Object.freeze(["auto","js","wasm-simd",...Object.keys(modes),"wasm-hybrid"]);
+export const isTensorLinearBackend=backend=>backend==="wasm-simd"||backend==="wasm-hybrid";
 let inspected;
 function inspect(){
   if(inspected)return inspected;
@@ -39,7 +40,8 @@ export function tensorBackendCapabilities(){
   const {status,addon,caps,message}=inspect();
   const actual=addon?.capabilities()??caps;
   const portable=nativeTensorSimdCapability();
-  const supported=["js",...(portable.available?["wasm-simd"]:[]),...(actual?.environmentOk?["cpu-scalar",...(actual.avx2?["cpu-avx2"]:[]),...(actual.avx512?["cpu-avx512"]:[])]:[])];
+  const supported=["js",...(portable.available?["wasm-simd"]:[]),...(actual?.environmentOk?["cpu-scalar",...(actual.avx2?["cpu-avx2"]:[]),...(actual.avx512?["cpu-avx512"]:[])]:[]),
+    ...(portable.available&&actual?.environmentOk?["wasm-hybrid"]:[])];
   return {status,platform:process.platform,arch:process.arch,supported,portable,
     ...(actual?{buildId:actual.buildId,environmentOk:actual.environmentOk,compactColumns:Boolean(actual.compactColumns&&actual.environmentOk)}:{}),...(message?{message}:{})};
 }
@@ -55,14 +57,29 @@ export function selectTensorExecutionBackend(request,{vectorProducts,arenaUpperB
 }
 export function createTensorBackend(request="auto",{arenaBytes,requested=request,wasmMemory,threads:threadBudget}={}){
   if(threadBudget!==undefined&&(!Number.isSafeInteger(threadBudget)||threadBudget<1))throw Error("GS invalid tensor thread budget");
-  if(request==="wasm-simd"){
+  if(isTensorLinearBackend(request)){
+    const hybrid=request==="wasm-hybrid";
+    if(hybrid&&!tensorBackendCapabilities().supported.includes(request))throw Error("GS unavailable tensor backend "+request);
     const arena=createNativeTensorSimdArena(arenaBytes,{memory:wasmMemory});
-    let packedReferenceCalls=0;
+    // Host kernels operate directly on typed views of the same linear
+    // memory. Private compact weights remain in their original host storage.
+    let host=hybrid?createTensorBackend("auto",{threads:threadBudget}):undefined;
+    let packedReferenceCalls=0,sharedPackedCalls=0;
     return sealBackend({view:arena.view,bindProgram:arena.bindProgram,matmul(...args){arena.matmul(...args);return true;},
       scores(...args){arena.scores(...args);return true;},
-      packedMatmul(){packedReferenceCalls++;return false;},
-      resetMetrics(){packedReferenceCalls=0;arena.resetMetrics();},
-      report(){const metrics=arena.metrics();return {requested,availability:"available",...metrics,dispatch:{"wasm-simd":metrics.simdMatmulCalls+metrics.simdScoreCalls,...(packedReferenceCalls?{js:packedReferenceCalls}:{})},...(packedReferenceCalls?{packedReferenceCalls}:{})};}});
+      packedMatmul(...args){
+        if(host?.packedMatmul(...args)){if(arena.owns(args[0])&&arena.owns(args[3]))sharedPackedCalls++;return true;}
+        packedReferenceCalls++;return false;
+      },
+      resetMetrics(){packedReferenceCalls=sharedPackedCalls=0;arena.resetMetrics();if(hybrid)host=createTensorBackend("auto",{threads:threadBudget});},
+      report(){
+        const metrics=arena.metrics(),cpu=host?.report();
+        return {...cpu,...metrics,backend:request,requested,availability:"available",
+          dispatch:{"wasm-simd":metrics.simdMatmulCalls+metrics.simdScoreCalls,...(cpu?.dispatch??(packedReferenceCalls?{js:packedReferenceCalls}:{}))},
+          ...(packedReferenceCalls?{packedReferenceCalls}:{}),
+          ...(hybrid?{placement:{memoryDomain:"shared-host-linear",engines:["wasm-simd","host-native"],sharedPackedCalls,
+            intermediateTransferBytes:0,numericPolicy:"f32-rne-ordered-no-fma"}}:{})};
+      }});
   }
   if(!tensorBackendNames.includes(request))throw new Error("GS unknown tensor backend "+request);
   const counts={};

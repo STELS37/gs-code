@@ -344,6 +344,16 @@ GS_CODE_TENSOR_DISPATCH_PROFILE=./tensor-dispatch.json node scripts/benchmark-na
 
 Use `compare` instead of `calibrate` to inspect trial evidence, or `verify` with an existing profile path. A configured profile is read once per process/path/objective/host. Explicit backends keep their existing semantics and selection.
 
+### Physical memory-domain placement
+
+The existing tensor executor can combine native host kernels and generated WASM code in one shared linear arena through `backend:"wasm-hybrid"`. Compact host weights are read by the native contraction kernel without decoding them into a dense replica. Activations stay in their existing physical views; the following WASM instructions read the same bytes. Prepared and resident execution use the same lifetime allocator and numerical contract. The route is available when both the native addon and WASM SIMD are available.
+
+`planNativeTensorDevices` and the optional `placement` argument of `gs_tensor_describe` project the canonical demanded tensor graph into a costed, ordered memory-domain problem. Supply concrete engine access domains, availability, numerical policy, kernel cost choices, domain budgets and direct transfer links. The planner coalesces equivalent live frontiers, compares transient and retained replicas, and independently checks the selected schedule's reads, transfers, output placements and peak bytes. A supplied device description is a planning premise, not an installed accelerator.
+
+```sh
+node scripts/benchmark-native-tensor-llm.mjs /path/to/Qwen3-0.6B-Q8_0.gguf '[785,6722,315,9625,374]' 4 auto --backend-sweep auto,wasm-hybrid --rounds 3
+```
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh

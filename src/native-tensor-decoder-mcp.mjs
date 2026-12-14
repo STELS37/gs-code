@@ -1,7 +1,7 @@
 // Stateful model-level decoder tools in the existing tensor MCP session.
 // Model handles own parameters; context handles own only their KV history.
 import * as z from "zod/v4";
-import {tensorBackendNames} from "./native-tensor-backend.mjs";
+import {tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,serializeNativeTensorDecoderStep,nativeTensorDecoderParameterShapes} from "./native-tensor-decoder.mjs";
 const positive=z.number().int().positive(),revision=z.number().int().nonnegative().optional();
 const config=z.strictObject({hiddenSize:positive,queryHeads:positive,kvHeads:positive.optional(),headWidth:positive.optional(),intermediateSize:positive,
@@ -17,7 +17,7 @@ export function registerNativeTensorDecoderTools(register,{bindings,dense,select
     z.strictObject({op:z.literal("load"),config,layers:z.array(bindings)}),
     z.strictObject({op:z.literal("open"),model:z.string()}),
     z.strictObject({op:z.literal("describe"),context:z.string().optional()}),
-    z.strictObject({op:z.literal("step"),...handle,hidden:dense,backend:z.enum(tensorBackendNames).optional(),attentionBackend:z.enum(tensorBackendNames.filter(b=>b!=="wasm-simd")).optional(),execution:z.enum(["prepared","prepared-host","prepared-resident","dynamic"]).optional(),reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()}),
+    z.strictObject({op:z.literal("step"),...handle,hidden:dense,backend:z.enum(tensorBackendNames).optional(),attentionBackend:z.enum(tensorBackendNames.filter(b=>!isTensorLinearBackend(b))).optional(),execution:z.enum(["prepared","prepared-host","prepared-resident","dynamic"]).optional(),reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()}),
     z.strictObject({op:z.literal("fork"),...handle}),
     z.strictObject({op:z.literal("truncate"),...handle,length:z.number().int().nonnegative()}),
     z.strictObject({op:z.literal("releaseContext"),context:z.string()}),

@@ -2,7 +2,7 @@
 // semantics. Pages retain immutable visible prefixes. Appending past a
 // shared prefix is safe; overwriting a previously populated slot forks only
 // the visible tail. No query copies the complete key/value history.
-import {createTensorBackend,tensorBackendCapabilities} from "./native-tensor-backend.mjs";
+import {createTensorBackend,tensorBackendCapabilities,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {decodeTensorNumber,encodeTensorNumber,softmaxTensorRow,orderedTensorScores,accumulateTensorWeightedRows} from "./native-tensor-numeric.mjs";
 
 const owned=new WeakMap(),f=Math.fround;
@@ -157,7 +157,7 @@ function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,
   scale=scale===undefined?f(1/Math.sqrt(d)):f(decodeTensorNumber(scale));
   // A resident page is already in host memory. WASM's separate linear
   // memory would require copying the entire cache; retain the host path.
-  if(backend==="wasm-simd")fail("resident WASM page placement is not implemented");
+  if(isTensorLinearBackend(backend))fail("resident WASM page placement is not implemented");
   const hardware=createTensorBackend(backend);
   const q=queries instanceof Float32Array?queries:Float32Array.from(queries,decodeTensorNumber);
   if(selection!==undefined&&(!Array.isArray(selection)||selection.length!==m||maskMode!=="prefix"))fail("selection requires one range list per query and prefix semantics");
@@ -218,6 +218,6 @@ function attend(s,queries,{queryHeads=s.config.kvHeads,causal=true,offset,scale,
 export function serializeNativeTensorKVResult(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}
 export function nativeTensorKVCapabilities(){
   return {schema,layout:"head-major fixed-capacity pages; token-major external bindings",
-    semantics:"ordered f32 causal or unmasked attention with grouped-query head mapping",maskModes:["dense","prefix"],backends:["auto",...tensorBackendCapabilities().supported.filter(x=>x!=="wasm-simd")],
+    semantics:"ordered f32 causal or unmasked attention with grouped-query head mapping",maskModes:["dense","prefix"],backends:["auto",...tensorBackendCapabilities().supported.filter(x=>!isTensorLinearBackend(x))],
     prefixSharing:"copy-on-write visible tails; shared immutable prefixes within a process"};
 }
