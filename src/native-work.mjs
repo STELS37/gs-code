@@ -89,7 +89,7 @@ export function createNativeWorkCoordinator(directory,options={}){
   // Solver permits share the local user/IPC domain even across different
   // project caches. Common slot settings are expected for cooperating agents.
   const cpuDomain=digest(["gs-code/solver-cpu-v1",user]);
-  const counters={claims:0,waits:0,waitMs:0,bypasses:0,errors:Number(domainError),solverClaims:0,solverWaits:0,publicationClaims:0,batchClaims:0,obligationClaims:0,nativeGroupClaims:0,deferred:0};
+  const counters={claims:0,waits:0,waitMs:0,bypasses:0,errors:Number(domainError),solverClaims:0,solverWaits:0,publicationClaims:0,batchClaims:0,obligationClaims:0,nativeGroupClaims:0,formulaClaims:0,deferred:0};
   let round=process.pid%slots;
   async function acquire(keys,kind,immediate=false){
     const start=performance.now(),deadline=start+waitMs;
@@ -128,11 +128,11 @@ export function createNativeWorkCoordinator(directory,options={}){
   }
   return Object.freeze({
     exclusive(kind,key,fn){
-      if(!["batch","obligation","publication","nativeGroup"].includes(kind))throw new Error("Unknown native work kind");
+      if(!["batch","obligation","publication","nativeGroup","formula"].includes(kind))throw new Error("Unknown native work kind");
       return run(domain===undefined?[]:[digest([domain,kind,key])],kind,fn);
     },
     async tryExclusive(kind,key,fn){
-      if(!["batch","obligation","publication","nativeGroup"].includes(kind))throw new Error("Unknown native work kind");
+      if(!["batch","obligation","publication","nativeGroup","formula"].includes(kind))throw new Error("Unknown native work kind");
       if(!enabled||domain===undefined)return {ran:true,value:await fn(false)};
       const release=await acquire([digest([domain,kind,key])],kind,true);
       if(release===null)return {ran:false};

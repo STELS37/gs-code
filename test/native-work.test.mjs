@@ -286,3 +286,118 @@ test("automatic native scheduling selects cheap batches and groups substantial o
     assert.equal(warm.coordination.nativeGroupClaims,substantial.coordination.nativeGroupClaims);
   }finally{await v.close();}
 });
+
+const formulaWorker="import {createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "+JSON.stringify(proofURL)+";"+
+  "import {compileNative} from "+JSON.stringify(new URL("../src/native-language.mjs",import.meta.url).href)+";"+
+  `const [dir,source,kind,canonical]=process.argv.slice(1);
+const v=await createNativeVerifier({solver:"native",proofSpace:dir,theoremTransfer:canonical==="true",theoremCanonical:canonical==="true",
+  coordination:{nativeGroups:false,formulas:true}});
+try{
+  const start=new Promise(resolve=>process.once("message",resolve));process.send({ready:true});await start;
+  const program=compileNative(source);let report,verified;
+  if(kind==="goal"){
+    const name=program.functions[0].name,goal={function:name,ensures:[{op:"lte",args:[{op:"var",name:"after.result"},{op:"literal",value:10}]}]};
+    report=await v.verifyGoals(program,program,[goal]);
+    const cert=await v.relationCertificate(program,program,{kind:"goal",goal});
+    verified=cert.certificate&&verifyNativeRelationCertificate(program,program,{kind:"goal",goal},cert.certificate).status;
+  }else{
+    report=await v.checkProgram(program);
+    if(report.status==="proven"){
+      const cert=await v.certificate(program,program.functions[0].name);
+      verified=cert.certificate&&verifyNativeCertificate(program,program.functions[0].name,cert.certificate).status;
+    }
+  }
+  console.log(JSON.stringify({report,verified}));
+}finally{await v.close();process.disconnect();}`;
+
+const formulaSource=(i,width=48,post=true)=>{
+  const names=Array.from({length:width},(_,j)=>"x"+j),limit=10;
+  return "fn f"+i+"("+names.map(n=>n+":int").join(",")+")->int requires "+
+    names.slice(1).map((n,j)=>names[j]+"<="+n).join(" && ")+" && "+names.at(-1)+"<="+limit+
+    (post?" ensures result<="+limit:"")+"=x0+x"+(i+1)+"-x"+(i+1)+";";
+};
+test("distinct source obligations share one definitive search per formula across processes",{skip:!kernel,timeout:30000},async t=>{
+  const dir=fixture(t),count=6;
+  const results=await together(Array.from({length:count},(_,i)=>worker(t,formulaWorker,[dir,formulaSource(i),"contract","false"])));
+  const reports=results.map(r=>r.report);
+  assert.ok(results.every(r=>r.report.status==="proven"&&r.verified==="verified"));
+  assert.equal(new Set(reports.map(r=>r.functions[0].proofHash)).size,count);
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.searches,0),2);
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.formulaPublications,0),2);
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.hits,0),2*(count-1));
+  assert.equal(reports.reduce((n,r)=>n+r.persistent.hits,0),0);
+  assert.ok(reports.every(r=>r.coordination.bypasses===0));
+  assert.ok(readdirSync(dir).every(n=>n==="key"||/^memo-[0-9a-f]{2}\.pack$/.test(n)));
+});
+
+test("independent relational goals coalesce by formula, not source or task identity",{skip:!kernel,timeout:30000},async t=>{
+  const dir=fixture(t),count=5;
+  const results=await together(Array.from({length:count},(_,i)=>worker(t,formulaWorker,[dir,formulaSource(i,40,false),"goal","false"])));
+  const reports=results.map(r=>r.report);
+  assert.ok(results.every(r=>r.report.status==="proven"&&r.verified==="verified"));
+  assert.equal(new Set(reports.map(r=>r.goals[0].obligationHash)).size,count);
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.searches,0),2);
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.formulaPublications,0),2);
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.hits,0),2*(count-1));
+});
+
+test("canonical formula claims share proofs and witnesses across dimensions and permutations",{skip:!kernel,timeout:30000},async t=>{
+  const dir=fixture(t),count=5;
+  function source(i,invalid=false){
+    const width=32+i,columns=Array.from({length:12},(_,j)=>(i*3+j*7)%width),
+      // The selected column sequence must be injective even when the
+      // ambient width shares a divisor with the step.
+      ordered=[...new Set(columns)];
+    for(let j=0;ordered.length<12;j++)if(!ordered.includes(j))ordered.push(j);
+    const names=Array.from({length:width},(_,j)=>"v"+j),xs=ordered.map(j=>names[j]),bound=10+i*101;
+    return "fn f"+i+"("+names.map(n=>n+":int").join(",")+")->int requires "+
+      xs.slice(1).map((n,j)=>xs[j]+"<="+n).join(" && ")+" && "+xs.at(-1)+"<="+bound+
+      " ensures result<="+(bound+(invalid?-1:1))+"="+xs[0]+";";
+  }
+  const results=await together(Array.from({length:count},(_,i)=>worker(t,formulaWorker,[dir,source(i),"contract","true"])));
+  const reports=results.map(r=>r.report);
+  assert.ok(results.every(r=>r.report.status==="proven"&&r.verified==="verified"));
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.searches,0),2);
+  assert.equal(reports.reduce((n,r)=>n+r.knowledge.canonicalFormulaHits,0),2*(count-1));
+  const failed=await together(Array.from({length:count},(_,i)=>worker(t,formulaWorker,[dir,source(i,true),"contract","true"])));
+  assert.ok(failed.every(r=>r.report.status==="failed"&&r.report.functions[0].counterexample));
+  assert.equal(failed.reduce((n,r)=>n+r.report.knowledge.searches,0),1);
+  assert.equal(failed.reduce((n,r)=>n+r.report.knowledge.canonicalFormulaHits,0),count-1);
+});
+
+test("waiting on a formula claim refreshes evidence, but cannot turn invalid evidence into a proof",{timeout:15000},async t=>{
+  const dir=fixture(t),width=32,source=formulaSource(0,width);
+  const {createNativeVerifier,verifyNativeCertificate}=await import(proofURL);
+  const {createLinearAlgebra}=await import("../src/native-linear.mjs");
+  const {nativeFormulaKey,nativeKnowledgeSchema}=await import("../src/native-knowledge.mjs");
+  const {linearRefutationSchema}=await import("../src/native-linear-certificate.mjs");
+  const params=Array.from({length:width},(_,i)=>({name:"$"+i,type:"int"})),a=createLinearAlgebra(params);
+  const xs=params.map(p=>a.variable(p.type,p.name)),limit=a.constant("int",10n);
+  const pre=a.and(...xs.slice(1).map((x,i)=>a.binary("lte",xs[i],x)),a.binary("lte",xs.at(-1),limit));
+  const key=nativeFormulaKey(a.and(pre,a.not(a.binary("lte",xs[0],limit))),params);
+  assert.ok(key);
+  const disk=openNativeProofCache(dir),work=createNativeWorkCoordinator(dir);
+  const v=await createNativeVerifier({solver:"native",proofSpace:dir,theoremTransfer:false,coordination:{nativeGroups:false,formulas:true}});
+  let acquired,release,checking;
+  const held=new Promise(resolve=>acquired=resolve),hold=new Promise(resolve=>release=resolve);
+  const owner=work.exclusive("formula",[disk.namespace,key],async()=>{acquired();await hold;});
+  try{
+    await held;checking=v.check(source);
+    let waiting=false;
+    for(let i=0;i<200;i++){
+      if(v.resourceStats().coordination.waits){waiting=true;break;}
+      await delay(5);
+    }
+    assert.ok(waiting,"the verification must wait for the exact formula claim");
+    disk.writeKnowledge([[key,{schema:nativeKnowledgeSchema,status:"unsat",certificate:{schema:linearRefutationSchema,branches:[]}}]]);
+    release();await owner;
+    const report=await checking;
+    assert.equal(report.status,"proven");
+    assert.equal(report.knowledge.invalid,1);
+    assert.equal(report.knowledge.searches,2);
+    assert.equal(report.knowledge.formulaClaimHits,0);
+    const {compileNative}=await import("../src/native-language.mjs");
+    const cert=await v.certificate(compileNative(source),"f0");
+    assert.equal(verifyNativeCertificate(source,"f0",cert.certificate).status,"verified");
+  }finally{release();await owner;await checking?.catch(()=>{});await v.close();disk.close();}
+});

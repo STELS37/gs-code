@@ -1250,6 +1250,9 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
   const nativeGroupPolicy=coordination?.nativeGroups??"auto";
   if(![true,false,"auto"].includes(nativeGroupPolicy))throw new Error("Invalid native group policy");
   const groupedNative=sharedWork&&solver!=="z3"&&nativeGroupPolicy!==false;
+  const formulaPolicy=coordination?.formulas??"auto";
+  if(![true,false,"auto"].includes(formulaPolicy))throw new Error("Invalid native formula policy");
+  const coordinatedFormulas=sharedWork&&formulaPolicy!==false;
   let nativeGroupedPasses=0,nativeBatchPasses=0;
   const coordinationStats=()=>({...work.stats(),nativeGroupPolicy,nativeGroupedPasses,nativeBatchPasses});
   // A bounded structural cost proxy: wide arithmetic, nonlinear
@@ -1333,10 +1336,10 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
   // and independently checkable refutations of lowered formulas.
   const knowledgeEnabled=knowledge&&proofCacheDir!==undefined&&solver!=="z3";
   const knowledgeCounters={hits:0,refutationHits:0,witnessHits:0,misses:0,invalid:0,writes:0,searches:0,checks:0,
-    theoremHits:0,theoremShapeHits:0,theoremCoreHits:0,theoremPlanHits:0,theoremChecks:0,theoremRejected:0,theoremWrites:0,theoremAssemblyHits:0,theoremPartialHits:0,branchReuses:0,branchSearches:0,branchChecks:0,theoremAbstractHits:0,abstractBranchReuses:0,theoremCanonicalHits:0,canonicalBranchReuses:0,canonicalFormulaHits:0,canonicalFormulaChecks:0,canonicalFormulaRejected:0};
+    theoremHits:0,theoremShapeHits:0,theoremCoreHits:0,theoremPlanHits:0,theoremChecks:0,theoremRejected:0,theoremWrites:0,theoremAssemblyHits:0,theoremPartialHits:0,branchReuses:0,branchSearches:0,branchChecks:0,theoremAbstractHits:0,abstractBranchReuses:0,theoremCanonicalHits:0,canonicalBranchReuses:0,canonicalFormulaHits:0,canonicalFormulaChecks:0,canonicalFormulaRejected:0,formulaClaimHits:0,formulaPublications:0};
   const knowledgePending=new Map(),theoremReferences=new Map(),theoremPlans=new Map(),theoremAliasReads=new Map();
   let knowledgeBytes=0;
-  const knowledgeStats=()=>({enabled:knowledgeEnabled&&disks.has("native"),theoremTransfer,theoremAbstraction,theoremCanonical,...knowledgeCounters});
+  const knowledgeStats=()=>({enabled:knowledgeEnabled&&disks.has("native"),theoremTransfer,theoremAbstraction,theoremCanonical,formulaPolicy,...knowledgeCounters});
   function forgetKnowledge(key){
     const old=knowledgePending.get(key);
     if(old){
@@ -1362,31 +1365,32 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     for(const alias of aliases)theoremReferences.set(alias,[key,...(theoremReferences.get(alias)??[]).filter(id=>id!==key)].slice(0,6));
     if(planShape)theoremPlans.set(planShape,key);
   }
-  function readTheoremReferences(disk,alias,current){
+  function readTheoremReferences(disk,alias,current,fresh=false){
     const local=theoremReferences.get(alias)??[];
     // A pass pins its authenticated pack snapshots. Reuse the decoded
     // aliases without treating their contents as mathematical evidence.
-    if(!theoremAliasReads.has(alias)){
-      const persisted=disk.readTheorem(alias).result;
+    if(fresh||!theoremAliasReads.has(alias)){
+      const persisted=disk.readTheorem(alias,{fresh}).result;
       if(theoremAliasReads.size>=256)theoremAliasReads.delete(theoremAliasReads.keys().next().value);
       theoremAliasReads.set(alias,persisted?.references??(persisted?[persisted.reference]:[]));
     }
     return [...new Set([...local,...theoremAliasReads.get(alias)])].filter(id=>id!==current).slice(0,6);
   }
-  function readKnowledgeCandidate(disk,reference){
-    let value=knowledgePending.get(reference)?.value;
-    if(!value){
-      value=disk.readKnowledge(reference).result;
+  function readKnowledgeCandidate(disk,reference,fresh=false){
+    const retained=knowledgePending.get(reference);
+    let value=retained?.value;
+    if(!value||fresh&&!retained.dirty&&!retained.verified){
+      value=disk.readKnowledge(reference,{fresh}).result;
       if(value)retainKnowledge(reference,value,false,false);
     }
     return value;
   }
-  function findCanonicalFormula(formula,parameters,identity,disk){
+  function findCanonicalFormula(formula,parameters,identity,disk,fresh=false){
     const canonical=identity.canonical;
     if(!canonical||!disks.has("native"))return;
     try{
-      for(const reference of readTheoremReferences(disk,canonical.key,identity.key).slice(0,3)){
-        const value=readKnowledgeCandidate(disk,reference);
+      for(const reference of readTheoremReferences(disk,canonical.key,identity.key,fresh).slice(0,3)){
+        const value=readKnowledgeCandidate(disk,reference,fresh);
         if(!value?.canonicalFormula)continue;
         knowledgeCounters.canonicalFormulaChecks++;
         const result=reuseNativeCanonicalFormula(formula,parameters,value,identity,{timeoutMs});
@@ -1472,93 +1476,141 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     const base=createLinearAlgebra(parameters,{timeoutMs,certificates:certificates||!!disk});
     if(!disk)return base;
     const solve=base.solve;
-    return {...base,solve(formula){
+    return {...base,async solve(formula){
       const identity=nativeFormulaIdentity(formula,parameters,{canonical:theoremTransfer&&theoremCanonical});
       if(!identity)return solve(formula);
       const {key}=identity;
       const retained=knowledgePending.get(key);
-      let candidate=retained?.value;
-      if(!candidate&&disks.has("native")){
+      let candidate=retained?.value,invalidRead=false;
+      function load(fresh=false){
+        if(disks.get("native")!==disk)return;
         try{
-          const loaded=disk.readKnowledge(key);
-          if(loaded.status==="hit")candidate=loaded.result;
-          else if(loaded.status==="invalid")knowledgeCounters.invalid++;
+          const loaded=disk.readKnowledge(key,{fresh});
+          if(loaded.status==="hit")return loaded.result;
+          if(loaded.status==="invalid"&&!invalidRead){knowledgeCounters.invalid++;invalidRead=true;}
         }catch(error){disableDisk("native",error);}
       }
-      let branchCandidates;
-      if(candidate){
-        if(!retained?.verified)knowledgeCounters.checks++;
-        const reused=reuseNativeFormula(formula,parameters,candidate,{verified:retained?.verified===true,identity,timeoutMs});
+      function checkCandidate(value,entry){
+        if(!entry?.verified)knowledgeCounters.checks++;
+        const reused=reuseNativeFormula(formula,parameters,value,{verified:entry?.verified===true,identity,timeoutMs});
         if(reused){
           knowledgeCounters.hits++;
           knowledgeCounters[reused.status==="unsat"?"refutationHits":"witnessHits"]++;
-          if(!retained?.verified)retainKnowledge(key,candidate,retained?.dirty===true,true);
+          if(!entry?.verified)retainKnowledge(key,value,entry?.dirty===true,true);
           return reused;
         }
         knowledgeCounters.invalid++;forgetKnowledge(key);
-      }else{
-        knowledgeCounters.misses++;
-        if(theoremTransfer&&disks.has("native")){
-          if(theoremCanonical){
-            const reused=findCanonicalFormula(formula,parameters,identity,disk);
-            if(reused)return reused;
-          }
-          const lookup=theoremLookup(disk,key);
-          const proved=findTheorem(formula,parameters,identity,lookup);
-          if(proved){
-            // Keep one checked in-pass identity, but do not copy the
-            // persistent theorem to every specialization of its bounds.
-            retainKnowledge(key,nativeFormulaEvidence(proved,parameters,identity),false,true,[],identity.shape);
-            return proved;
-          }
-          if(identity.branching||lookup.hasMulti()||theoremAbstraction||theoremCanonical)
-            branchCandidates=createNativeBranchCandidates(parameters,lookup,{timeoutMs:Math.min(timeoutMs,100),abstraction:theoremAbstraction,canonical:theoremCanonical});
-        }
       }
-      let result;
-      try{result=solve(formula,{branchCandidates});}
-      catch(error){knowledgeCounters.searches++;throw error;}
-      const value=nativeFormulaEvidence(result,parameters,identity);
-      if(branchCandidates){
-        knowledgeCounters.branchReuses+=result.reusedBranches??0;
-        knowledgeCounters.branchSearches+=result.searchedBranches??0;
-        knowledgeCounters.branchChecks+=result.branchChecks??0;
-        const origins=(result.reusedProofs??[]).map(proof=>branchCandidates.origin(proof));
-        const abstract=origins.filter(o=>o?.abstract).length;
-        const canonical=origins.filter(o=>o?.canonical).length;
-        knowledgeCounters.abstractBranchReuses+=abstract;
-        knowledgeCounters.canonicalBranchReuses+=canonical;
-        if(result.status==="unsat"&&result.reusedBranches&&!result.searchedBranches){
-          knowledgeCounters.theoremHits++;
-          if(abstract)knowledgeCounters.theoremAbstractHits++;
-          if(canonical)knowledgeCounters.theoremCanonicalHits++;
-          if(origins.length&&origins.every(o=>o?.single&&o.reference===origins[0]?.reference))
-            knowledgeCounters.theoremCoreHits++;
-          else knowledgeCounters.theoremAssemblyHits++;
-          if(value)retainKnowledge(key,value,false,true,[],identity.shape);
-          return result;
-        }
-        if(result.reusedBranches)knowledgeCounters.theoremPartialHits++;
+      candidate??=load();
+      if(candidate){
+        const reused=checkCandidate(candidate,retained);
+        if(reused)return reused;
+      }else knowledgeCounters.misses++;
+      // First try an already available canonical alias without a claim.
+      // A miss is not a proof and is refreshed after acquiring the claim.
+      if(!candidate&&theoremTransfer&&theoremCanonical){
+        const reused=findCanonicalFormula(formula,parameters,identity,disk);
+        if(reused)return reused;
       }
-      knowledgeCounters.searches++;
-      if(value&&disks.has("native")){
-        const aliases=[];
-        if(theoremTransfer&&theoremCanonical){
-          const canonical=nativeCanonicalFormulaEvidence(result,parameters,identity);
-          if(canonical){value.canonicalFormula=canonical;aliases.push(canonical.key);}
-        }
-        if(theoremTransfer&&value.status==="unsat"){
-          aliases.push(identity.shape);
-          const cores=nativeTheoremCores(formula,parameters,result.certificate,{timeoutMs:Math.min(timeoutMs,100),abstraction:theoremAbstraction,canonical:theoremCanonical});
-          if(cores.length){
-            if(result.certificate.branches.length===1){const {branch,...core}=cores[0];value.core=core;}
-            else value.cores=cores;
-            aliases.push(...new Set(cores.flatMap(core=>[core.anchor,core.pattern,core.canonical?.key].filter(Boolean))));
+      function search(){
+        let branchCandidates;
+        if(!candidate){
+          if(theoremTransfer&&disks.has("native")){
+            const lookup=theoremLookup(disk,key);
+            const proved=findTheorem(formula,parameters,identity,lookup);
+            if(proved){
+              // Keep one checked in-pass identity, but do not copy the
+              // persistent theorem to every specialization of its bounds.
+              retainKnowledge(key,nativeFormulaEvidence(proved,parameters,identity),false,true,[],identity.shape);
+              return proved;
+            }
+            if(identity.branching||lookup.hasMulti()||theoremAbstraction||theoremCanonical)
+              branchCandidates=createNativeBranchCandidates(parameters,lookup,{timeoutMs:Math.min(timeoutMs,100),abstraction:theoremAbstraction,canonical:theoremCanonical});
           }
         }
-        retainKnowledge(key,value,true,false,aliases);
+        let result;
+        try{result=solve(formula,{branchCandidates});}
+        catch(error){knowledgeCounters.searches++;throw error;}
+        const value=nativeFormulaEvidence(result,parameters,identity);
+        if(branchCandidates){
+          knowledgeCounters.branchReuses+=result.reusedBranches??0;
+          knowledgeCounters.branchSearches+=result.searchedBranches??0;
+          knowledgeCounters.branchChecks+=result.branchChecks??0;
+          const origins=(result.reusedProofs??[]).map(proof=>branchCandidates.origin(proof));
+          const abstract=origins.filter(o=>o?.abstract).length;
+          const canonical=origins.filter(o=>o?.canonical).length;
+          knowledgeCounters.abstractBranchReuses+=abstract;
+          knowledgeCounters.canonicalBranchReuses+=canonical;
+          if(result.status==="unsat"&&result.reusedBranches&&!result.searchedBranches){
+            knowledgeCounters.theoremHits++;
+            if(abstract)knowledgeCounters.theoremAbstractHits++;
+            if(canonical)knowledgeCounters.theoremCanonicalHits++;
+            if(origins.length&&origins.every(o=>o?.single&&o.reference===origins[0]?.reference))
+              knowledgeCounters.theoremCoreHits++;
+            else knowledgeCounters.theoremAssemblyHits++;
+            if(value)retainKnowledge(key,value,false,true,[],identity.shape);
+            return result;
+          }
+          if(result.reusedBranches)knowledgeCounters.theoremPartialHits++;
+        }
+        knowledgeCounters.searches++;
+        if(value&&disks.has("native")){
+          const aliases=[];
+          if(theoremTransfer&&theoremCanonical){
+            const canonical=nativeCanonicalFormulaEvidence(result,parameters,identity);
+            if(canonical){value.canonicalFormula=canonical;aliases.push(canonical.key);}
+          }
+          if(theoremTransfer&&value.status==="unsat"){
+            aliases.push(identity.shape);
+            const cores=nativeTheoremCores(formula,parameters,result.certificate,{timeoutMs:Math.min(timeoutMs,100),abstraction:theoremAbstraction,canonical:theoremCanonical});
+            if(cores.length){
+              if(result.certificate.branches.length===1){const {branch,...core}=cores[0];value.core=core;}
+              else value.cores=cores;
+              aliases.push(...new Set(cores.flatMap(core=>[core.anchor,core.pattern,core.canonical?.key].filter(Boolean))));
+            }
+          }
+          retainKnowledge(key,value,true,false,aliases);
+        }
+        return result;
       }
-      return result;
+      // Native solves are awaited by contract, composition, relation and
+      // synthesis callers. One claim covers only one formula, never a
+      // second formula or another source group. Publication is nested
+      // inside that claim, in the same order as ordinary proof writes.
+      // Small formulas keep batched writes; the identity's weight is a
+      // cost proxy, not a mathematical condition.
+      if(!coordinatedFormulas||disks.get("native")!==disk||
+        formulaPolicy==="auto"&&identity.weight<512)return search();
+      const claim=identity.canonical?.key??key;
+      return work.exclusive("formula",[disk.namespace,claim],async()=>{
+        const latest=load(true);
+        // Do not recheck an identical known-invalid disk candidate just
+        // because the shard was refreshed.
+        if(latest&&(!candidate||JSON.stringify(latest)!==JSON.stringify(candidate))){
+          const reused=checkCandidate(latest);
+          if(reused){knowledgeCounters.formulaClaimHits++;return reused;}
+        }
+        if(!candidate&&theoremTransfer&&theoremCanonical){
+          const reused=findCanonicalFormula(formula,parameters,identity,disk,true);
+          if(reused){knowledgeCounters.formulaClaimHits++;return reused;}
+        }
+        const result=search(),entry=knowledgePending.get(key);
+        // Publish only definitive retained evidence, before releasing
+        // ownership. Failed, oversized or unknown evidence is not a
+        // scheduling result; the next agent may compute independently.
+        if(entry?.dirty&&disks.get("native")===disk){
+          const references=new Map(entry.aliases.map(alias=>[alias,[key]]));
+          await publish(()=>{
+            try{
+              const saved=disk.writeKnowledge([[key,entry.value]],references);
+              knowledgeCounters.writes+=saved.writes;knowledgeCounters.theoremWrites+=saved.theorems;
+              knowledgeCounters.formulaPublications+=saved.writes;
+              entry.dirty=false;
+            }catch(error){disableDisk("native",error);}
+          });
+        }
+        return result;
+      });
     }};
   }
   async function flushKnowledge(){
@@ -1567,7 +1619,10 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       const disk=disks.get("native"),writes=[...knowledgePending].filter(([,r])=>r.dirty).map(([key,r])=>[key,r.value]);
       if(disk&&writes.length)await publish(()=>{
         try{
-          const saved=disk.writeKnowledge(writes,theoremReferences);
+          const dirty=new Set(writes.map(([key])=>key));
+          const references=new Map([...theoremReferences].map(([alias,ids])=>[alias,ids.filter(id=>dirty.has(id))])
+            .filter(([,ids])=>ids.length));
+          const saved=disk.writeKnowledge(writes,references);
           knowledgeCounters.writes+=saved.writes;knowledgeCounters.theoremWrites+=saved.theorems;
         }catch(error){disableDisk("native",error);}
       });

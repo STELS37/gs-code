@@ -191,7 +191,7 @@ export function nativeFormulaIdentity(formula,parameters,{canonical=false}={}){
   // Constants do not participate in this secondary lookup identity.
   // A matching family is only a candidate, never an equivalence claim.
   let shape,canonicalIdentity,canonicalReady=false;
-  return {key,offsets,get canonical(){
+  return {key,offsets,weight,get canonical(){
     if(!canonical)return undefined;
     if(!canonicalReady){
       canonicalReady=true;
