@@ -292,10 +292,15 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     return {...result,taskId:task.taskId,baselineRevision:baseRevision,baseline:origin.semanticHash,
       goalsHash:task.description.goalsHash,taskStatus:goalsReport.status};
   }
-  function loadHandoff(handoffId){
+  function loadHandoff(handoffId,historical=new Map()){
+    const atRevision=rev=>{
+      if(rev===revision)return head;
+      if(!historical.has(rev))historical.set(rev,store.checkout(rev).program);
+      return historical.get(rev);
+    };
     const record=memory.get(handoffId);
     if(record?.kind!=="handoff")throw new Error("Native handoff not found");
-    const base=record.revision===revision?head:store.checkout(record.revision).program;
+    const base=atRevision(record.revision);
     if(base.semanticHash!==record.baseline)throw new Error("Native handoff baseline mismatch");
     const program=record.operations.length?applyNativeEdits(base,record.operations):base;
     if(program.semanticHash!==record.candidate)throw new Error("Native handoff candidate mismatch");
@@ -304,7 +309,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       const saved=memory.get(record.taskId);
       if(saved?.kind!=="task")throw new Error("Native handoff task not found");
       goalRevision=saved.revision;
-      goalBaseline=goalRevision===revision?head:store.checkout(goalRevision).program;
+      goalBaseline=atRevision(goalRevision);
       task=taskFromRecord(saved,goalBaseline);
     }
     return {record,base,program,task,goalBaseline,goalRevision};
@@ -359,9 +364,9 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   // already a proof that no implementation can satisfy their conjunction.
   // Check only overlapping baseline domains; unknown/disjoint evidence
   // is never a contradiction. Reuse the ordinary typed relation verifier.
-  async function checkGoalConflict(goals){
+  async function checkGoalConflict(goals,baseline=head){
     const groups=new Map();
-    const views=nativeTaskGoalViews(head,goals);
+    const views=nativeTaskGoalViews(baseline,goals);
     for(let i=0;i<views.length;i++){
       const g=views[i];
       if(g.domain!=="baseline")continue;
@@ -379,12 +384,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         if(a.hash===b.hash)continue;
         const when=truth(a.when)?b.when:truth(b.when)?a.when:{op:"and",type:"bool",args:[a.when,b.when]};
         const graph=encodeNativeExpressionGraph([when,{op:"eq",type:"bool",args:[a.expression,b.expression]}]);
-        const check=compileNativeTask(head,[{function:name,graph}]);
-        const evidence=await verifier.verifyGoals(head,head,check);
+        const check=compileNativeTask(baseline,[{function:name,graph}]);
+        const evidence=await verifier.verifyGoals(baseline,baseline,check);
         nativeChecked+=evidence.nativeChecked;externalChecked+=evidence.externalChecked;
         const pair=evidence.goals[0];
         if(pair.status==="failed"&&pair.counterexample?.failedPostconditions?.length){
-          const witness=pair.counterexample,fn=find(head,name);
+          const witness=pair.counterexample,fn=find(baseline,name);
           const env=new Map([...nativeArguments(fn,witness.arguments)].map(([k,v])=>["arg."+k,v]));
           env.set("before.result",decodeNativeValue(fn.resultType,witness.before.value));
           const requiredValues=evaluateNativeGraph([a.expression,b.expression],env).map(encodeNativeValue);
@@ -659,6 +664,217 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       {reason:unresolved?"Some candidate obligations could not be established":
         maxSites===1?"No repair found in the defined single-site search space":"No repair found in the defined single-site and joint repair search space"});
   }
+  // Group conjunctions by the original semantic baseline, never by the
+  // current head. Each original task keeps its identity and proof domain.
+  function compositionGroups(proposals){
+    const groups=new Map();
+    for(const p of proposals){
+      if(!p.task)continue;
+      let group=groups.get(p.goalBaseline.semanticHash);
+      if(!group){
+        group={baseline:p.goalBaseline,definitions:[],sources:[],positions:new Map()};
+        groups.set(p.goalBaseline.semanticHash,group);
+      }
+      for(const [index,definition] of p.task.goals.goals.entries()){
+        const key=hashObject(definition);
+        let i=group.positions.get(key);
+        if(i===undefined){
+          i=group.definitions.length;group.positions.set(key,i);
+          group.definitions.push(definition);group.sources.push([]);
+        }
+        group.sources[i].push({handoffId:p.record.id,taskId:p.task.taskId,goalIndex:index});
+      }
+    }
+    return [...groups.values()].map(g=>({...g,goals:compileNativeTask(g.baseline,g.definitions)}));
+  }
+  function compositionScope(proposals,additional){
+    return normalizeIntent([...proposals.flatMap(p=>p.record.intendedChanges??
+      [...p.record.operations.map(o=>o.target.function),...(p.task?.goals.goals.map(g=>g.function)??[])]),
+      ...(normalizeIntent(additional)??[])]);
+  }
+  async function compositionEvidence(latest,candidate,proposals,scope,options){
+    const checked=await verifier.checkProgram(candidate);
+    const compatibility=await compareNativeContracts(verifier,latest.program,candidate);
+    const behavior=await verifier.compareBehavior(latest.program,candidate,{intendedChanges:scope});
+    const reports=new Map(),taskGoals=[];
+    for(const p of proposals){
+      if(!p.task)continue;
+      const taskId=p.task.taskId;
+      let goalsReport=reports.get(taskId);
+      if(!goalsReport){
+        goalsReport=await verifier.verifyGoals(p.goalBaseline,candidate,p.task.goals);
+        reports.set(taskId,goalsReport);
+      }
+      taskGoals.push({handoffId:p.record.id,taskId,baselineRevision:p.goalRevision,
+        ...goalPage(goalsReport,options.offset,options.limit)});
+    }
+    const status=checked.status!=="proven"?"unproven":
+      taskGoals.some(g=>g.status!=="proven")?"unproven-intent":
+      behavior.functions.some(f=>!f.intended&&f.status!=="preserved")?"unproven-behavior":"proven";
+    return {status,checked,behavior,reports,evidence:{semanticHash:candidate.semanticHash,
+      proofStatus:checked.status,taskGoals,behaviorImpact:behaviorPage(behavior,options.offset,options.limit),
+      ...(compatibility?{contractCompatibility:compatibility}:{}),
+      ...(checked.status!=="proven"?{issues:page(checked.functions.filter(f=>f.status!=="proven"),
+        options.offset,options.limit).items.map(copy)}:{})}};
+  }
+  // Reuse the existing repair kernel for a common historical goal domain.
+  // Retain every independently mergeable edit. Only conflicting operations
+  // in a goal-owned body may be represented by a different implementation.
+  async function synthesizeComposition(group,latest,pendingProposals,scope,options){
+    const {baseline,goals}=group;
+    const isolated=await createNativeEditSession({program:baseline,timeoutMs,proofCacheDir,proofSpace,resources,coordination,solver});
+    let result,program;
+    try{
+      result=await isolated.repair({expectedRevision:0,goals:goals.goals,intendedChanges:scope,
+        maxCandidates:options.maxCandidates,maxSites:options.maxSites??Math.max(1,new Set(goals.goals.map(g=>g.function)).size),
+        maxTopologySteps:options.maxTopologySteps,maxIterations:options.maxIterations,limit:0});
+      if(result.status==="solution")program=(await isolated.export({expectedRevision:0,id:result.preview.id,format:"ir"})).program;
+      else if(result.status==="already-achieved")program=baseline;
+    }finally{await isolated.close();}
+    const synthesis={status:result.status,candidatesTried:result.candidatesTried,reason:result.reason,
+      ...(result.conflict?{conflict:result.conflict}:{})};
+    if(!program)return {synthesis};
+    // Preserve the latest head before reconciling original proposal deltas.
+    const combined=mergeNativePrograms(baseline,latest.program,validateNativeProgram(program));
+    if(combined.status!=="merged")return {synthesis,conflicts:combined.conflicts};
+    return {seed:combined.program,synthesis};
+  }
+  async function reconcileSynthesis(seed,pendingProposals,{deduplicate=false}={}){
+    let candidate=seed;
+    const replaced=[];
+    const overlaps=(a,b)=>a.function===b.function&&a.section===b.section&&a.clause===b.clause&&
+      a.path.slice(0,Math.min(a.path.length,b.path.length)).every((v,i)=>v===b.path[i]);
+    for(const p of pendingProposals){
+      const targets=new Set(p.task?.goals.goals.map(g=>g.function)??[]);
+      const delegated=o=>o.target.section==="body"&&targets.has(o.target.function);
+      const omitted=new Map();
+      // If structural retention failed to satisfy the joint goals, a
+      // second pass may eliminate redundant effects. Require preservation
+      // of the original proposal's full function behavior, not just a
+      // matching task identifier or a matching sample result.
+      if(deduplicate&&p.record.operations.some(delegated)){
+        const observed=await verifier.compareBehavior(p.program,candidate);
+        const changed=new Map(observed.functions.map(f=>[f.name,f.status]));
+        for(const op of p.record.operations){
+          if(!delegated(op)||find(p.program,op.target.function).semanticHash===find(candidate,op.target.function).semanticHash)continue;
+          const status=changed.get(op.target.function);
+          if(status===undefined||status==="preserved")omitted.set(op,"equivalent-execution");
+        }
+      }
+      const retained=()=>p.record.operations.filter(o=>!omitted.has(o));
+      const projection=()=>omitted.size===0?p.program:retained().length?applyNativeEdits(p.base,retained()):p.base;
+      let combined=mergeNativePrograms(p.base,candidate,projection());
+      if(combined.status!=="merged"){
+        const conflicts=combined.conflicts;
+        const attributed=()=>conflicts.map(c=>({...c,handoffId:p.record.id}));
+        if(conflicts.some(c=>c.target.section!=="body"||!targets.has(c.target.function)))
+          return {conflicts:attributed()};
+        const dropped=retained().filter(o=>conflicts.some(c=>overlaps(o.target,c.target)));
+        if(conflicts.some(c=>!dropped.some(o=>overlaps(o.target,c.target)))||dropped.some(o=>!delegated(o)))
+          return {conflicts:attributed()};
+        for(const op of dropped)omitted.set(op,"joint-repair");
+        combined=mergeNativePrograms(p.base,candidate,projection());
+        if(combined.status!=="merged")return {conflicts:combined.conflicts.map(c=>({...c,handoffId:p.record.id}))};
+      }
+      candidate=combined.program;
+      if(omitted.size)replaced.push({handoffId:p.record.id,operations:p.record.operations.filter(o=>omitted.has(o))
+        .map(o=>({target:o.target,operationHash:hashObject(o),reason:omitted.get(o)}))});
+    }
+    // Later reconciliations may change the function that made an earlier
+    // edit redundant. Re-establish every claimed equivalence on the final graph.
+    if(deduplicate){
+      const byId=new Map(pendingProposals.map(p=>[p.record.id,p]));
+      for(const r of replaced){
+        const names=new Set(r.operations.filter(o=>o.reason==="equivalent-execution").map(o=>o.target.function));
+        if(!names.size)continue;
+        const observed=await verifier.compareBehavior(byId.get(r.handoffId).program,candidate);
+        const invalid=observed.functions.filter(f=>names.has(f.name)&&f.status!=="preserved");
+        if(invalid.length)return {redundancyUnproven:invalid.map(f=>({handoffId:r.handoffId,...f}))};
+      }
+    }
+    return {candidate,replaced};
+  }
+  async function composeHandoffs(options){
+    const {handoffIds,previewOnly=false,synthesize=true}=options;
+    if(!Array.isArray(handoffIds)||!handoffIds.length||
+      handoffIds.some(id=>typeof id!=="string"||!/^[a-f0-9]{64}$/.test(id))||
+      typeof previewOnly!=="boolean"||typeof synthesize!=="boolean")throw new Error("Invalid native composition request");
+    const members=[...new Set(handoffIds)].sort();
+    const historical=new Map(),proposals=members.map(id=>loadHandoff(id,historical));
+    const groups=compositionGroups(proposals),scope=compositionScope(proposals,options.intendedChanges);
+    const identity=hashObject(["gs-code/native-composition-v1",members,scope]);
+    for(let attempt=1;attempt<=3;attempt++){
+      const latest=store.head(),accepted=store.firstHandoffReceipts(members,latest.revision);
+      const pendingProposals=proposals.filter(p=>!accepted.has(p.record.id));
+      const context={compositionId:identity,handoffIds:members,currentRevision:latest.revision,
+        intendedChanges:scope,alreadyIntegrated:[...accepted.keys()]};
+      if(!pendingProposals.length&&!previewOnly)
+        return {status:"already-integrated",...context,revision:Math.max(...[...accepted.values()].map(r=>r.revision))};
+      let candidate=latest.program,conflicts=[],assessment,method="structural",synthesis,replaced=[];
+      for(const p of pendingProposals){
+        const combined=mergeNativePrograms(p.base,candidate,p.program);
+        if(combined.status==="merged")candidate=combined.program;
+        else conflicts.push(...combined.conflicts.map(c=>({...c,handoffId:p.record.id})));
+      }
+      if(!conflicts.length)assessment=await compositionEvidence(latest,candidate,proposals,scope,options);
+      if(conflicts.length||assessment.status!=="proven"){
+        // A concrete inconsistent target value is stronger than an
+        // unsuccessful search. Attribute it to the original agent goals.
+        for(const group of groups){
+          const consistency=await checkGoalConflict(group.goals,group.baseline);
+          if(consistency.conflict){
+            const {goalIndices,...conflict}=consistency.conflict;
+            return {status:"conflicting-goals",...context,conflict:{...conflict,
+              baseline:group.baseline.semanticHash,goals:goalIndices.map(i=>group.sources[i])},
+              ...(conflicts.length?{conflicts}:{})};
+          }
+        }
+        if(synthesize&&groups.length===1){
+          const repair=await synthesizeComposition(groups[0],latest,pendingProposals,scope,options);
+          synthesis=repair.synthesis;
+          if(repair.seed){
+            const reconciled=await reconcileSynthesis(repair.seed,pendingProposals);
+            if(reconciled.candidate){
+              candidate=reconciled.candidate;method="synthesized";replaced=reconciled.replaced;
+              assessment=await compositionEvidence(latest,candidate,proposals,scope,options);
+              conflicts=[];
+              if(assessment.status==="unproven-intent"||assessment.status==="unproven"){
+                const deduplicated=await reconcileSynthesis(repair.seed,pendingProposals,{deduplicate:true});
+                if(deduplicated.candidate&&deduplicated.candidate.semanticHash!==candidate.semanticHash){
+                  const evidence=await compositionEvidence(latest,deduplicated.candidate,proposals,scope,options);
+                  if(evidence.status==="proven"){
+                    candidate=deduplicated.candidate;replaced=deduplicated.replaced;assessment=evidence;
+                  }
+                }
+              }
+            }else conflicts.push(...reconciled.conflicts);
+          }else if(repair.conflicts)conflicts.push(...repair.conflicts);
+        }else if(synthesize&&groups.length>1){
+          synthesis={status:"not-established",reason:"Joint repair across distinct historical goal domains is not yet established"};
+        }
+      }
+      const result={...context,method,...(synthesis?{synthesis}:{}),
+        ...(replaced.length?{replaced}:{}),
+        ...(assessment?assessment.evidence:{}),...(conflicts.length?{conflicts}:{})};
+      if(conflicts.length)return {status:"conflict",...result};
+      if(assessment.status!=="proven")return {status:assessment.status,...result};
+      if(previewOnly)return {status:"composition-preview",...result};
+      const replacements=new Map(replaced.map(r=>[r.handoffId,r.operations.map(o=>({hash:o.operationHash,reason:o.reason}))]));
+      const items=pendingProposals.map(p=>({
+        ...acceptanceReceipt({
+          handoffId:p.record.id,goals:p.task?.goals,goalBaseline:p.goalBaseline,goalRevision:p.goalRevision
+        },p.task?assessment.reports.get(p.task.taskId):undefined,assessment.checked,assessment.behavior),
+        ...(replacements.has(p.record.id)?{replacedOperations:replacements.get(p.record.id)}:{})
+      }));
+      const receipt={schema:"gs-code/native-composition-receipt-v1",members,method,items};
+      let saved;
+      try{saved=store.commit(latest.revision,candidate,receipt);}
+      catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
+      head=candidate;report=assessment.checked;revision=saved.revision;pending.clear();tasks.clear();
+      return {status:"composed",...result,revision,storage:saved,integrated:pendingProposals.map(p=>p.record.id)};
+    }
+    return {status:"retry",compositionId:identity,handoffIds:members,currentRevision:store.stats().headRevision};
+  }
   async function mergeCandidate({base,baseRevision,selected,previewOnly=false,verifyIntent=false}){
     if(typeof previewOnly!=="boolean")throw new Error("Expected boolean merge preview flag");
     // Verify outside the publication boundary, then compare-and-swap the exact head.
@@ -901,6 +1117,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
             handoffId:record.id,baseRevision:record.revision,resumed:true};
         });
       },
+      compose:request=>{const captured=copy(request);return serialize(()=>composeHandoffs(captured));},
       integrate:request=>{
         const {handoffId,previewOnly=false}=copy(request);
         return serialize(async()=>{

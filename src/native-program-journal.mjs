@@ -26,8 +26,8 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
     if(closed)throw new Error("Native store closed");
     if(poisoned)throw new Error("Native program store requires reopening");
   };
-  function validReceipt(receipt,revision){
-    if(!receipt||!["proven","failed","unknown","unchecked"].includes(receipt.programStatus)||
+  function validSingleReceipt(receipt,revision){
+    if(!receipt||receipt.schema!==undefined||!["proven","failed","unknown","unchecked"].includes(receipt.programStatus)||
       !["preserved","changed","not-established"].includes(receipt.behaviorStatus)||
       receipt.handoffId!==undefined&&!isNativeObjectHash(receipt.handoffId))
       throw new Error("Invalid native acceptance receipt");
@@ -43,6 +43,29 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
       nativeTaskId(receipt.baselineRevision,receipt.baseline,receipt.goalsHash)!==receipt.taskId||
       !["proven","failed","not-established"].includes(receipt.taskStatus))
       throw new Error("Invalid native task receipt");
+  }
+  // A composition is one publication, not a sequence of partially accepted
+  // proposals. Keep the historical single-receipt format readable.
+  function validReceipt(receipt,revision){
+    if(receipt?.schema!=="gs-code/native-composition-receipt-v1")
+      return validSingleReceipt(receipt,revision);
+    const {members,items,method}=receipt;
+    if(!["structural","synthesized"].includes(method)||!Array.isArray(members)||!members.length||
+      members.some((id,i)=>!isNativeObjectHash(id)||i>0&&members[i-1]>=id)||
+      !Array.isArray(items)||!items.length)
+      throw new Error("Invalid native composition receipt");
+    const memberSet=new Set(members);
+    for(let i=0;i<items.length;i++){
+      const item=items[i];
+      validSingleReceipt(item,revision);
+      if(!memberSet.has(item.handoffId)||i>0&&items[i-1].handoffId>=item.handoffId||
+        item.programStatus!=="proven"||item.taskId!==undefined&&item.taskStatus!=="proven"||
+        item.replacedOperations!==undefined&&(method!=="synthesized"||item.taskId===undefined||
+          !Array.isArray(item.replacedOperations)||!item.replacedOperations.length||
+          item.replacedOperations.some(o=>!o||!isNativeObjectHash(o.hash)||!["joint-repair","equivalent-execution"].includes(o.reason))||
+          new Set(item.replacedOperations.map(o=>o.hash)).size!==item.replacedOperations.length))
+        throw new Error("Invalid native composition receipt item");
+    }
   }
   function index(payload,revision){
     if(!payload||!isNativeObjectHash(payload.root)||!isNativeObjectHash(payload.semanticHash)||
@@ -61,16 +84,21 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
     for(const hash of staged)locations.set(hash,revision);
     rows.push(row);
     if(payload.receipt){
-      const receipt=Object.freeze({...payload.receipt,revision,semanticHash:payload.semanticHash});
-      if(receipt.taskId!==undefined){
-        if(!receipts.has(receipt.taskId))receipts.set(receipt.taskId,[]);
-        receipts.get(receipt.taskId).push(receipt);
+      const body=payload.receipt;
+      const composed=body.schema==="gs-code/native-composition-receipt-v1";
+      for(const item of composed?body.items:[body]){
+        const receipt=Object.freeze({...item,revision,semanticHash:payload.semanticHash,
+          ...(composed?{compositionMethod:body.method}:{})});
+        if(receipt.taskId!==undefined){
+          if(!receipts.has(receipt.taskId))receipts.set(receipt.taskId,[]);
+          receipts.get(receipt.taskId).push(receipt);
+        }
+        if(receipt.handoffId!==undefined){
+          if(!handoffReceipts.has(receipt.handoffId))handoffReceipts.set(receipt.handoffId,[]);
+          handoffReceipts.get(receipt.handoffId).push(receipt);
+        }
       }
-      if(receipt.handoffId!==undefined){
-        if(!handoffReceipts.has(receipt.handoffId))handoffReceipts.set(receipt.handoffId,[]);
-        handoffReceipts.get(receipt.handoffId).push(receipt);
-      }
-      receiptByRevision.set(revision,receipt);
+      receiptByRevision.set(revision,body);
     }
     return row;
   }
@@ -167,8 +195,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
       refresh();
       const receipt=receiptByRevision.get(revision);
       if(!receipt)return undefined;
-      const {revision:_,semanticHash,...body}=receipt;
-      return structuredClone(body);
+      return structuredClone(receipt);
     },
     agentMemory(){
       refresh();
@@ -197,6 +224,18 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true}={}){
         throw new Error("Invalid native task receipt query");
       const all=receipts.get(taskId)??[],items=all.slice(offset,offset+limit);
       return {items:structuredClone(items),total:all.length,offset,remaining:Math.max(0,all.length-offset-items.length)};
+    },
+    firstHandoffReceipts(ids,throughRevision){
+      refresh();
+      if(!Array.isArray(ids)||ids.some(id=>!isNativeObjectHash(id))||
+        !Number.isSafeInteger(throughRevision)||throughRevision<0||throughRevision>head.revision)
+        throw new Error("Invalid native handoff snapshot query");
+      const found=new Map();
+      for(const id of ids){
+        const receipt=handoffReceipts.get(id)?.[0];
+        if(receipt&&receipt.revision<=throughRevision)found.set(id,structuredClone(receipt));
+      }
+      return found;
     },
     handoffReceipts(handoffId,{offset=0,limit=32}={}){
       refresh();

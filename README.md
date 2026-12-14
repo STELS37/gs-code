@@ -114,6 +114,17 @@ A forward-result goal such as `fee=>x>=100?x+5:before.result` additionally deriv
 
 The target applies to the original input domain. The [resulting GS function](examples/native-posting.gs) uses zero for a missing bid. It computes a decision without sending a message. The preview carries its own ID, which `gs_native_accept` takes with the same expected revision. The [task protocol](docs/ARCHITECTURE.md#independent-task-intent) describes the evidence and how to reproduce the comparison.
 
+### Collaborative native development without working copies
+
+Initialize one shared directory store and connect independent agents to it:
+
+```sh
+node src/cli.mjs native-store-init /tmp/gs-project examples/native-wallet.gs --graph
+node src/mcp-stdio.mjs --native-store /tmp/gs-project
+```
+
+Native directory previews are saved as content-addressed semantic deltas, with a durable `handoffId`. Other agents can discover outstanding work via `gs_native_memory` with `{"state":"pending"}` and integrate a selected proposal via `gs_native_integrate` with `{"handoffId":"<id>"}`. The integration verifies the combined program and declared intent against the latest head; conflicting proposals remain recoverable. An atomic receipt makes repeating the same integration idempotent. For a group of proposals, call `gs_native_compose` with `{"handoffIds":["<id1>","<id2>"]}`; the kernel verifies the original goals together and publishes a single revision. When necessary, it attempts common-baseline goal-directed synthesis, preserves independently mergeable edits, and reports replaced or provably redundant operations. Use `previewOnly:true` to inspect the composition without publishing. No Git branches or duplicate project trees are required for this native workflow. See [durable semantic agent memory](docs/ARCHITECTURE.md#durable-semantic-agent-memory).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)
