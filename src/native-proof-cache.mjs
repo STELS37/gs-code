@@ -118,17 +118,28 @@ export function openNativeProofCache(directory,{solver="native",resources}={}){
   const validTheorem=r=>r?.schema===nativeTheoremSchema&&typeof r.reference==="string"&&hash.test(r.reference)&&
     (r.references===undefined||Array.isArray(r.references)&&r.references.length<=6&&
       r.references.every(id=>typeof id==="string"&&hash.test(id))&&r.references[0]===r.reference);
+  // Factoring an odd residue class into an interval can replace a
+  // source decision with two simpler comparisons. Authenticate the
+  // transformed graph's extent using its actual observation accounting,
+  // not the old assumption that every optimization only removes nodes.
+  const natural=n=>Number.isSafeInteger(n)&&n>=0;
+  function validMachineControl(r){
+    const c=r.control;
+    if(!c||!natural(c.decisions)||!natural(c.leaves)||!c.leaves||
+      !natural(c.maxPathInstructions)||!c.maxPathInstructions||c.maxPathInstructions>r.instructions||
+      !natural(c.sourceDecisions)||!natural(c.sourceLeaves)||c.sourceLeaves<c.leaves)return false;
+    if(c.sharedObservations===undefined)
+      return c.observationInstructions===undefined&&c.reusedGuardComputations===undefined&&c.decisions<=c.sourceDecisions;
+    const n=c.sharedObservations,i=c.observationInstructions,s=c.reusedGuardComputations;
+    return natural(n)&&n>0&&n<=machineTargets[r.target].arguments.length&&natural(i)&&i>=n&&i<c.maxPathInstructions&&
+      natural(s)&&s>=n&&s<=c.sourceDecisions-n&&c.decisions<=c.sourceDecisions+n+s;
+  }
   const validMachine=r=>r?.status==="verified"&&Object.hasOwn(machineTargets,r.target)&&["integer-polynomial-congruence-and-conservative-exact-range-v1","conditional-dag-and-integer-polynomial-refinement-v1"].includes(r.proof)&&
     hash.test(r.functionHash??"")&&hash.test(r.codeHash??"")&&[32,64].includes(r.width)&&["signed","unsigned"].includes(r.interpretation)&&
     Number.isSafeInteger(r.instructions)&&r.instructions>0&&Number.isSafeInteger(r.bytes)&&r.bytes>0&&
     Number.isSafeInteger(r.stackBytes)&&r.stackBytes>=0&&r.stackBytes<=machineTargets[r.target].maxStackBytes&&r.stackBytes%machineTargets[r.target].stackAlignment===0&&
     Number.isSafeInteger(r.stackReads)&&r.stackReads>=0&&Number.isSafeInteger(r.stackWrites)&&r.stackWrites>=0&&
-    (r.proof==="integer-polynomial-congruence-and-conservative-exact-range-v1"?r.control===undefined:
-      r.control&&Number.isSafeInteger(r.control.decisions)&&r.control.decisions>=0&&
-      Number.isSafeInteger(r.control.leaves)&&r.control.leaves>0&&
-      Number.isSafeInteger(r.control.maxPathInstructions)&&r.control.maxPathInstructions>0&&r.control.maxPathInstructions<=r.instructions&&
-      Number.isSafeInteger(r.control.sourceDecisions)&&r.control.sourceDecisions>=r.control.decisions&&
-      Number.isSafeInteger(r.control.sourceLeaves)&&r.control.sourceLeaves>=r.control.leaves)&&
+    (r.proof==="integer-polynomial-congruence-and-conservative-exact-range-v1"?r.control===undefined:validMachineControl(r))&&
     Array.isArray(r.range)&&r.range.length===2&&r.range.every(v=>typeof v==="string"&&/^-?\d+$/.test(v))&&r.domain&&typeof r.domain==="object";
   return {
     namespace,
