@@ -1,0 +1,207 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {spawnSync} from "node:child_process";
+import {compileNative,runNativeProgram} from "../src/native-language.mjs";
+import {compileNativeMachine} from "../src/native-machine.mjs";
+import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
+import {compileNativePhysical} from "../src/native-physical.mjs";
+import {compileNativePhysicalCode,verifyNativePhysicalCode,checkNativePhysicalPlacement} from "../src/native-physical-codegen.mjs";
+import {machineTarget} from "../src/native-machine-targets.mjs";
+import {mps2An385} from "../src/native-machine-memory.mjs";
+
+const target="riscv32-ilp32",board=mps2An385,base=board.resultBase,
+  qemu=spawnSync("qemu-riscv32",["--version"]).status===0,
+  u=x=>BigInt.asUintN(32,BigInt(x)),raw=r=>Buffer.from(r.hex,"hex");
+const options=r=>({target,width:r.evidence.width,interpretation:r.evidence.interpretation});
+const source=readFileSync(new URL("../examples/native-machine.gs",import.meta.url),"utf8");
+const indexedSource=readFileSync(new URL("../examples/native-physical-indexed.gs",import.meta.url),"utf8");
+const fixedSource=readFileSync(new URL("../examples/native-physical.gs",import.meta.url),"utf8");
+
+// Independent ELF32 execution fixture. Only the test harness uses Linux
+// syscalls. The linked compiler kernels are untouched raw instructions.
+function executeFixture(kernels,emitCases,regions=[]){
+  const code=[],fixups=[],labels=new Map(),emit=w=>code.push(w>>>0);
+  const addi=(d,s,n)=>emit(((n&0xfff)*0x100000+s*0x8000+d*0x80+0x13)>>>0);
+  function li(r,value){
+    const v=Number(BigInt.asIntN(32,BigInt(value))),hi=Math.floor((v+2048)/4096),lo=v-hi*4096;
+    if(hi===0)addi(r,0,lo);
+    else{emit(((hi&0xfffff)*4096+r*128+55)>>>0);if(lo)addi(r,r,lo);}
+  }
+  function jump(name,link=0){fixups.push({offset:code.length,name,link});emit(0);}
+  function equal(a,b){
+    // BEQ skips the unconditional jump on success.
+    emit((b<<20)|(a<<15)|(4<<8)|0x63);jump("fail");
+  }
+  function call(name,args,expected){
+    li(8,0x31415926);addi(9,2,0);
+    args.forEach((v,i)=>li(10+i,v));jump(name,1);
+    li(5,expected);equal(10,5);equal(2,9);li(5,0x31415926);equal(8,5);
+  }
+  function put(address,value){li(5,address);li(6,value);emit(0x0062a023);}
+  function check(address,value){li(5,address);emit(0x0002a303);li(7,value);equal(6,7);}
+  emitCases({call,put,check});
+  li(10,0);li(17,93);emit(0x73);
+  labels.set("fail",code.length);li(10,1);li(17,93);emit(0x73);
+  for(const [name,r] of kernels){
+    labels.set(name,code.length);
+    const bytes=raw(r);
+    for(let i=0;i<bytes.length;i+=4)emit(bytes.readUInt32LE(i));
+  }
+  for(const f of fixups){
+    const delta=(labels.get(f.name)-f.offset)*4;
+    assert.ok(delta>=-1048576&&delta<1048576);
+    const v=delta&0x1fffff;
+    code[f.offset]=(((v>>>20)&1)<<31|((v>>>1)&1023)<<21|((v>>>11)&1)<<20|((v>>>12)&255)<<12|f.link<<7|0x6f)>>>0;
+  }
+  const page=4096,entry=0x11000,segmentBase=0x10000,codeEnd=page+code.length*4,
+    align=n=>Math.ceil(n/page)*page;
+  const segments=[{offset:0,address:segmentBase,size:codeEnd,flags:5}];
+  let total=align(codeEnd);
+  for(const {address,size} of regions){segments.push({offset:total,address,size,flags:6});total+=align(size);}
+  const elf=Buffer.alloc(total);
+  elf.set([127,69,76,70,1,1,1]);elf.writeUInt16LE(2,16);elf.writeUInt16LE(243,18);
+  elf.writeUInt32LE(1,20);elf.writeUInt32LE(entry,24);elf.writeUInt32LE(52,28);
+  elf.writeUInt16LE(52,40);elf.writeUInt16LE(32,42);elf.writeUInt16LE(segments.length,44);
+  segments.forEach((s,i)=>{
+    const p=52+i*32;[1,s.offset,s.address,s.address,s.size,s.size,s.flags,page].forEach((v,j)=>elf.writeUInt32LE(v,p+j*4));
+  });
+  code.forEach((w,i)=>elf.writeUInt32LE(w,page+i*4));
+  const dir=mkdtempSync(join(tmpdir(),"gs-rv32-"));
+  try{
+    const file=join(dir,"kernel.elf");writeFileSync(file,elf,{mode:0o700});
+    const run=spawnSync("qemu-riscv32",[file],{timeout:15000,maxBuffer:1024*1024});
+    assert.equal(run.error,undefined,run.stderr?.toString());assert.equal(run.status,0,run.stderr?.toString());
+  }finally{rmSync(dir,{recursive:true,force:true});}
+}
+
+const boundedNames=["a","b","c","d","e","f","g","h"],
+  bounds=boundedNames.map(n=>n+">=-64 && "+n+"<=64").join(" && "),
+  scalar=compileNative(source+"\nfn edges()->int=4294967295; fn minimum()->int=-2147483648; fn maximum()->int=2147483647;"+
+    "fn eight("+boundedNames.map(n=>n+":int").join(",")+")->int requires "+bounds+" = a*b+c*d+e*f+g*h;");
+
+test("RV32IM shares exact scalar identities and authenticated proof cache",()=>{
+  const abi=machineTarget(target);
+  assert.equal(abi.arguments.length,8);assert.equal(abi.resultRegister,10);assert.equal(abi.stackAlignment,16);
+  const dir=mkdtempSync(join(tmpdir(),"gs-rv32-proof-"));
+  try{
+    for(const f of scalar.functions){
+      const r=compileNativeMachine(scalar,f.name,{target,proofCacheDir:dir});
+      assert.deepEqual(verifyNativeMachine(scalar,f.name,raw(r),options(r)),Object.fromEntries(Object.entries(r.evidence).filter(([k])=>k!=="cacheStatus")));
+      const again=compileNativeMachine(scalar,f.name,{target,proofCacheDir:dir});
+      assert.equal(again.evidence.cacheStatus,"hit");
+      assert.equal(raw(r).readUInt32LE(raw(r).length-4),0x8067);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+  const f=compileNative("fn f(x:int)->int=x;");
+  assert.equal(compileNativeMachine(f,"f",{target}).hex,"67800000");
+  const check=words=>{
+    const b=Buffer.alloc(words.length*4);words.forEach((w,i)=>b.writeUInt32LE(w>>>0,i*4));
+    return verifyNativeMachine(f,"f",b,{target,width:32,interpretation:"signed"});
+  };
+  const good=[0xff010113,0x00a12023,0x00012503,0x01010113,0x8067];
+  assert.equal(check(good).stackBytes,16);
+  assert.throws(()=>check([good[0],good[1],0x00412503,...good.slice(3)]),/uninitialized stack/);
+  assert.throws(()=>check([good[0],good[1],0x01012503,...good.slice(3)]),/outside aligned private frame/);
+  assert.throws(()=>check([good[0],good[1],good[2],0x8067]),/unbalanced/);
+  assert.throws(()=>check([0x00000413,0x8067]),/nonvolatile/);
+  assert.throws(()=>check([0x00000513,0x8067]),/differs/);
+  assert.throws(()=>check([0x00052503,0x8067]),/outside private stack/);
+  assert.throws(()=>check([0x8067,0x8067]),/trailing/);
+});
+
+test("actual RV32IM scalar code runs in QEMU across seeded arithmetic and ABI edges",{skip:!qemu,timeout:30000},t=>{
+  const kernels=[],cases=[];let seed=0xb0b1a5e1;const rng=n=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)%n;};
+  const decls=Array.from({length:32},(_,i)=>{
+    const names=["a","b","c","d","e","f","g","h"];
+    const expr=d=>d===0||rng(9)===0?[...names,"1","-1","3","17","-2048"][rng(names.length+5)]: "("+expr(d-1)+["+","-","*"][rng(3)]+expr(d-1)+")";
+    // Keep the random polynomial domain small; wider exact results are
+    // covered by the separately defined boundary and eight-argument cases.
+    return "fn f"+i+"("+names.map(n=>n+":int").join(",")+")->int requires "+
+      names.map(n=>n+">=-2 && "+n+"<=2").join(" && ")+" = "+expr(3)+";";
+  });
+  const p=compileNative(decls.join("\n"));
+  let verified=0;
+  for(const fn of p.functions){
+    let a,b;
+    try{a=compileNativeMachine(p,fn.name,{target,optimize:false});b=compileNativeMachine(p,fn.name,{target});}
+    catch(e){if(!/fit|represent/i.test(e.message))throw e;continue;}
+    verified++;
+    for(const [mode,r] of [["base",a],["opt",b]]){
+      const name=fn.name+"_"+mode;kernels.push([name,r]);assert.equal(verifyNativeMachine(p,fn.name,raw(r),options(r)).status,"verified");
+      for(let j=0;j<16;j++){
+        const vals=fn.parameters.map(()=>rng(5)-2),args=Object.fromEntries(fn.parameters.map((v,k)=>[v.name,vals[k]]));
+        cases.push({name,args:vals,expected:runNativeProgram(p,fn.name,args)});
+      }
+    }
+  }
+  assert.ok(verified>=24);
+  for(const name of ["identity","edges","minimum","maximum","eight"]){
+    const fn=scalar.functions.find(f=>f.name===name),r=compileNativeMachine(scalar,name,{target});kernels.push([name,r]);
+    const inputs=name==="identity"?[[-2147483648],[2147483647],[0],[-1]]:name==="eight"?[[64,-64,32,-32,1,2,3,4]]:[[]];
+    for(const vals of inputs)cases.push({name,args:vals,expected:runNativeProgram(scalar,name,Object.fromEntries(fn.parameters.map((p,i)=>[p.name,vals[i]])))});
+  }
+  executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.args,c.expected)));
+  t.diagnostic(JSON.stringify({verifiedGenerated:verified,actualCalls:cases.length}));
+});
+
+const pressureNames=Array.from({length:8},(_,i)=>"a"+i),pressureSource=
+  Array.from({length:24},(_,i)=>"cell c"+i+": exclusive = "+(base+i*4)+";").join("\n")+"\nphysical pressure("+pressureNames.join(",")+")->word32 "+
+  Array.from({length:24},(_,i)=>"load v"+i+"=c"+i+";").join(" ")+" return "+
+  [...Array.from({length:12},(_,i)=>"v"+(2*i)+"*v"+(2*i+1)),...Array.from({length:4},(_,i)=>"a"+(2*i)+"*a"+(2*i+1))].join("+")+";";
+test("RV32IM shares physical and indexed semantics with ARM/x86, including spills",{skip:!qemu,timeout:30000},t=>{
+  const indexed=compileNativePhysical(indexedSource),fixed=compileNativePhysical(fixedSource),pressure=compileNativePhysical(pressureSource);
+  const kernels=[],metrics=[];
+  for(const m of [fixed,indexed,pressure]){
+    for(const optimize of [false,true]){
+      const r=compileNativePhysicalCode(m,{target,optimize}),name=m.name+(optimize?"_opt":"_base");
+      assert.deepEqual(verifyNativePhysicalCode(m,raw(r),{target}),r.evidence);
+      assert.equal(checkNativePhysicalPlacement(m,r,{codeBase:0x11000,stackTop:board.stackTop}).target,target);
+      kernels.push([name,r]);metrics.push({name,bytes:r.evidence.bytes,loads:r.evidence.loads,stores:r.evidence.stores,stackBytes:r.evidence.stackBytes});
+      if(m===pressure)assert.ok(r.evidence.stackBytes>0);
+    }
+  }
+  for(const m of [fixed,indexed]){
+    const r=compileNativePhysicalCode(m,{target});
+    for(const other of ["armv7m-thumb","x86_64-sysv"])assert.equal(compileNativePhysicalCode(m,{target:other}).evidence.semanticHash,r.evidence.semanticHash);
+    if(m===indexed){
+      const corrupted=raw(r);let found=false;
+      for(let i=0;i<corrupted.length;i+=4){
+        const w=corrupted.readUInt32LE(i);
+        if((w&0x7f)===3&&((w>>>15)&31)!==2){corrupted.writeUInt32LE((w^0x00200000)>>>0,i);found=true;break;}
+      }
+      assert.ok(found);assert.throws(()=>verifyNativePhysicalCode(m,corrupted,{target}),/address|provenance/);
+    }
+  }
+  let seed=0xf137219bn;const next=()=>u(seed=seed*1664525n+1013904223n);let cases=0;
+  executeFixture(kernels,({call,put,check})=>{
+    for(let n=0;n<128;n++){
+      const x=n===0?0xffffffffn:next(),y=next(),previous=next(),scratch=next(),sample=next();
+      const fixedExpected=u(x+y+sample+sample);
+      for(const opt of ["base","opt"]){
+        put(base,previous);put(base+4,scratch);put(base+8,sample);put(0x40004000,0);
+        call("update_"+opt,[x,y],fixedExpected);check(base,u(x+y));check(base+4,u(x+y+previous));check(0x40004000,66);
+        cases++;
+      }
+      const i=n===0?511:Number(next()%512n),j=n%2?Number(next()%512n):i,
+        ai=base+8*i,aj=base+8*j,guard=base+4*((2*i+3)%1024),sa=base+4096+4*i,
+        expected=u((i===j?x+3n:x+previous)+sample+sample);
+      for(const opt of ["base","opt"]){
+        put(aj,99);put(ai,previous);put(ai+4,31);put(guard,0xdeadbeef);put(sa,sample);
+        call("indexed_update_"+opt,[i,j,x],expected);
+        check(ai,u(i===j?x+3n:x+previous));check(aj,u(x+3n));check(ai+4,u(x+1n));check(guard,0xdeadbeef);
+        cases++;
+      }
+      const args=pressureNames.map(()=>next()),values=Array.from({length:24},()=>next()),
+        result=u(Array.from({length:12},(_,i)=>values[2*i]*values[2*i+1]).reduce((a,b)=>a+b,0n)+
+          Array.from({length:4},(_,i)=>args[2*i]*args[2*i+1]).reduce((a,b)=>a+b,0n));
+      for(const opt of ["base","opt"]){
+        values.forEach((v,i)=>put(base+4*i,v));call("pressure_"+opt,args,result);
+        values.forEach((v,i)=>check(base+4*i,v));cases++;
+      }
+    }
+  },[{address:base,size:8192},{address:0x40004000,size:4096}]);
+  assert.equal(cases,768);t.diagnostic(JSON.stringify({actualCalls:cases,metrics}));
+});

@@ -56,7 +56,7 @@ export function emitThumbArithmetic(n,dst,ra,rb,{emit,move,preferWide=false}){
     if(!preferWide&&low(dst)&&low(ra)&&low(rb)&&(dst===ra||dst===rb))
       emit(0x4340|((dst===ra?rb:ra)<<3)|dst);
     else emit(0xfb00|ra,0xf000|(dst<<8)|rb);
-  }else (()=>{throw new Error("Unknown Thumb arithmetic operation "+n.op);})();
+  }else throw new Error("Unknown Thumb arithmetic operation "+n.op);
 }
 export function emitThumbStackAccess(read,r,offset,emit){
   if(low(r)&&offset<=1020)emit((read?0x9800:0x9000)|(r<<8)|(offset>>2));

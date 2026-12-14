@@ -62,7 +62,11 @@ export function createX86Emitter(width){
   // The word arithmetic itself remains 32-bit. The decoder reconstructs
   // this address independently; no host pointers are passed as word values.
   let addressBase;
-  function physicalAccess(read,r,address){
+  function physicalAccess(read,r,address,pointer){
+    if(pointer!==undefined){
+      // The address-size override uses the zero-extended low 32 bits.
+      emit([0x67,...rex(r,pointer),read?0x8b:0x89,((r&7)<<3)+(pointer&7)],2);return;
+    }
     const base=Math.floor(address/4096)*4096,offset=address-base;
     if(base!==addressBase){
       emit([0x49,0xbb,...imm(BigInt(base),8)]);addressBase=base;

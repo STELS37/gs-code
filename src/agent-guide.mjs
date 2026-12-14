@@ -12,8 +12,8 @@ const routes=[
     {tool:"gs_native_export",purpose:"Reuse canonical IR, executable code or available proof evidence"}
   ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
   {id:"physical",goal:"Synthesize and verify machine code with physical memory and observable device effects",start:["--native-physical","examples/native-physical.gs"],workflow:[
-    {tool:"gs_physical_describe",purpose:"Discover canonical physical words, SSA dependencies and ordered observable effects"},
-    {tool:"gs_physical_compile",purpose:"Compare verified memory and register allocation candidates for ARM Thumb or x86-64"},
+    {tool:"gs_physical_describe",purpose:"Discover canonical physical words, bounded index domains, address provenance, SSA dependencies and ordered observable effects"},
+    {tool:"gs_physical_compile",purpose:"Compare verified memory and register allocation candidates for the discovered machine targets"},
     {tool:"gs_physical_check",purpose:"Verify actual executable bytes independently of the emitter"},
     {tool:"gs_physical_run",purpose:"Evaluate exact word and effect semantics against explicit initial words and observable input values"}
   ],docs:"docs/ARCHITECTURE.md#physical-memory-effect-graph"},
@@ -64,6 +64,7 @@ const portability={
   synchronization:"gs-code/evolution-peer-v1: canonical radix Merkle reconciliation, content-addressed portable records, local validation and independent evidence replay.",
   programFormats:["gs-code/native-v0","gs-code/native-v1","gs-code/native-program-dag-v1"],
   physicalModelFormat:"gs-code/native-physical-v1",
+  indexedPhysicalModelFormat:"gs-code/native-physical-v2",
   tensorModelFormat:"gs-code/native-tensor-v1",
   exchange:"Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
   currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",

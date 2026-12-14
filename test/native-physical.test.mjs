@@ -13,6 +13,7 @@ import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {machineWord} from "../src/native-machine-values.mjs";
 import {createMachineMemory,mps2An385 as board} from "../src/native-machine-memory.mjs";
 import {thumbConstant,thumbHalfwords} from "../src/native-machine-thumb.mjs";
+import {addressRelation,addressKey,physicalCellExtent} from "../src/native-physical-address.mjs";
 const source=readFileSync(new URL("../examples/native-physical.gs",import.meta.url),"utf8");
 const model=compileNativePhysical(source),base=board.resultBase,uart=0x40004000;
 const word=machineWord(32),u=x=>word.unsigned(x);
@@ -123,7 +124,7 @@ function testImage(model,report,cases){
     for(const [a,v] of Object.entries(c.ram)){constant(0,v);readWrite(false,0,Number(a));}
     physicalArguments(model,c.args).forEach((v,i)=>constant(i,v));
     bl("kernel");bl("word");
-    for(const cell of model.cells.filter(c=>c.mode==="exclusive")){readWrite(true,0,cell.address);bl("word");}
+    for(const address of c.observe??model.cells.filter(c=>c.mode==="exclusive").map(c=>c.address)){readWrite(true,0,address);bl("word");}
   }
   constant(1,uart);constant(2,1);
   function wait(){const start=pc();emit(0x684b,0x4213);emit(0xd100|(((start-(pc()+4))>>1)&255));}
@@ -166,9 +167,13 @@ test("Cortex-M3 executes physical kernels and preserves actual RAM and UART outp
       for(const optimize of [false,true]){
         const report=compileNativePhysicalCode(p,{optimize}),file=join(dir,"image.bin");
         writeFileSync(file,testImage(p,report,cases));
-        const run=spawnSync("qemu-system-arm",["-M","mps2-an385","-display","none","-monitor","none","-serial","stdio","-semihosting-config","enable=on,target=native","-kernel",file],{timeout:15000,maxBuffer:1024*1024});
+        // Use a file-backed UART sink, not nonblocking host stdout. The
+        // unguarded device stores in this fixture assume a ready sink.
+        const uartFile=join(dir,"uart.bin");
+        const run=spawnSync("qemu-system-arm",["-M","mps2-an385","-display","none","-monitor","none","-serial","file:"+uartFile,"-semihosting-config","enable=on,target=native","-kernel",file],{timeout:15000,maxBuffer:1024*1024});
         assert.equal(run.error,undefined,run.stderr?.toString());assert.equal(run.status,0,run.stderr?.toString());
-        assert.deepEqual(run.stdout,Buffer.concat(expected));
+        const actual=readFileSync(uartFile),wanted=Buffer.concat(expected);
+        assert.ok(actual.equals(wanted),"UART mismatch "+p.name+" optimize="+optimize+" actual="+actual.length+" expected="+wanted.length+" firstDifference="+wanted.findIndex((v,i)=>actual[i]!==v));
       }
     }
   }finally{rmSync(dir,{recursive:true,force:true});}
@@ -281,4 +286,208 @@ test("physical CLI supports explicit target and external address maps",()=>{
     assert.deepEqual(run(["native-physical-check",modelPath,raw,"--memory",map,"--target",x86Target]),report.evidence);
     assert.equal(run(["native-physical-ir",modelPath,"--memory",map]).semanticHash,report.evidence.semanticHash);
   }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+const indexedSource=readFileSync(new URL("../examples/native-physical-indexed.gs",import.meta.url),"utf8"),
+  indexed=compileNativePhysical(indexedSource),sampleBase=base+4096;
+test("bounded indices, overlapping views and exact affine provenance have one canonical identity",()=>{
+  const m=compileNativePhysical(JSON.stringify(parseNativePhysicalSource(indexedSource)));
+  assert.equal(m.semanticHash,indexed.semanticHash);
+  assert.equal(indexed.cells.length,2);
+  assert.equal(physicalCellExtent(indexed.cells[0]),4096);
+  assert.equal(indexed.parameterLimits[0],512);assert.equal(indexed.parameterLimits[1],512);
+  const renamed=indexedSource.replaceAll("data","buffer").replaceAll("tail","suffix").replace("indexed_update","same");
+  assert.equal(compileNativePhysical(renamed).semanticHash,indexed.semanticHash);
+  const g=describeNativePhysical(indexed),a=g.nodes[0].address,b=g.nodes[2].address,c=g.nodes[5].address;
+  assert.equal(addressKey(a),addressKey(g.nodes[1].address));
+  assert.equal(addressKey(a),addressKey(g.nodes[3].address));
+  assert.equal(addressRelation(a,b,indexed.parameterLimits),"disjoint");
+  // Even and odd addresses are disjoint for all independent indices,
+  // despite overlapping interval bounds.
+  assert.equal(addressRelation(b,c,indexed.parameterLimits),"disjoint");
+  assert.equal(addressRelation(a,c,indexed.parameterLimits),"may-alias");
+  assert.deepEqual(g.nodes[0].addressDependencies,["p0"]);
+  assert.deepEqual(g.nodes[0].addressBounds,[base,base+4088]);
+  const reverse=compileNativePhysical("cell a: exclusive = "+base+" count 1024; physical f(i:index(1024))->word32 load x=a(1023-i);return x;");
+  assert.deepEqual(describeNativePhysical(reverse).nodes[0].addressBounds,[base,base+4092]);
+});
+test("indexed input admission and mapping proofs reject invalid arithmetic before any machine dispatch",()=>{
+  const s="cell a: exclusive = "+base+" count 1024; physical f(i:index(1024),j:index(1024))->word32 ";
+  for(const bad of ["load x=a(i+1);return x;","load x=a(i-1);return x;","load x=a(i*j);return x;",
+    "load x=a(i);load y=a(x);return y;","load x=a(4294967296+i);return x;"])
+    assert.throws(()=>compileNativePhysical(s+bad),undefined,bad);
+  assert.throws(()=>compileNativePhysical("cell a: exclusive = "+base+" count 16; cell b: observable = "+(base+4)+" count 16; physical f()->word32 return 0;"),/ownership/);
+  assert.throws(()=>compileNativePhysical("cell a: observable = uart0.data count 2; physical f()->word32 return 0;"),/device word/);
+  assert.throws(()=>compileNativePhysical("cell a: exclusive = "+base+" count 1048577; physical f()->word32 return 0;"),/unmapped/);
+  assert.throws(()=>runNativePhysical(indexed,{i:512,j:0,x:1}),/index argument/);
+  assert.throws(()=>runNativePhysical(indexed,{i:0,j:0,x:1},{reads:[2,3]}),/missing initial/);
+});
+test("symbolic array proof scales with effects, not declared capacity",t=>{
+  const reports=[];
+  for(const count of [16,1000000]){
+    const p=compileNativePhysical("cell a: exclusive = "+base+" count "+count+"; physical f(i:index("+count+"),x)->word32 store a(i)=x; load y=a(i); store a(i)=y+1;return y;");
+    const r=compileNativePhysicalCode(p);
+    assert.equal(p.cells.length,1);assert.equal(r.evidence.exclusiveWords,count);
+    assert.equal(r.evidence.symbolicWrites,1);assert.equal(r.evidence.loads,0);assert.equal(r.evidence.stores,1);
+    assert.equal(r.evidence.observations,2);reports.push(r.evidence);
+  }
+  assert.equal(reports[0].symbolicAtoms,reports[1].symbolicAtoms);
+  assert.equal(reports[0].bytes,reports[1].bytes);
+  t.diagnostic(JSON.stringify(reports.map(e=>({words:e.exclusiveWords,atoms:e.symbolicAtoms,observations:e.observations,bytes:e.bytes}))));
+});
+test("may-alias reads cannot be forwarded across a potentially conflicting store",()=>{
+  const p=planNativePhysical(indexed);
+  assert.equal(p.evidence.loads,4);assert.equal(p.evidence.stores,3);assert.equal(p.evidence.observableEffects,2);
+  assert.equal(p.forwardedLoads,1);assert.equal(p.deadStores,1);
+  const retained=p.steps.find(s=>s.op==="load"&&s.bind===indexed.steps[6].bind);
+  assert.ok(retained);
+  assert.throws(()=>verifyPhysicalPlan(indexed,p.steps.map(s=>s===retained?{op:"let",bind:s.bind,value:{op:"var",name:"p2"}}:s)),/return word/);
+  const conflicting=p.steps.find(s=>s.op==="store"&&addressKey(s.address)===addressKey(indexed.steps[5].address));
+  assert.throws(()=>verifyPhysicalPlan(indexed,p.steps.filter(s=>s!==conflicting)),/final symbolic array writes/);
+  const invalid=p.steps.map(s=>s===retained?{...s,address:{...s.address,constant:"0",min:base,max:base}}:s);
+  assert.throws(()=>verifyPhysicalPlan(indexed,invalid),/provenance/);
+  const reads=p.steps.filter(s=>s.op==="load"&&addressKey(s.address)===addressKey(indexed.steps[7].address));
+  assert.equal(reads.length,2);
+  assert.throws(()=>verifyPhysicalPlan(indexed,p.steps.filter(s=>s!==reads[0])),/unbound|trace/);
+});
+function indexedCase(i,j,x,old,other,sample,second=sample){
+  const ai=base+8*i,aj=base+8*j,odd=ai+4,guard=base+4*((2*i+3)%1024),
+    args={i,j,x:String(x)},ram={[ai]:String(old),[odd]:"31",[guard]:"3735928559",[sampleBase+4*i]:String(sample)};
+  if(aj!==ai)ram[aj]=String(other);
+  const initial=Object.fromEntries(Object.entries(ram).filter(([a])=>Number(a)<sampleBase));
+  const state={...initial,[ai]:String(u(x+old)),[odd]:String(u(x+1n)),[aj]:String(u(x+3n))};
+  const expected={result:String(u(BigInt(state[ai])+sample+second)),state,
+    trace:[{op:"load",address:sampleBase+4*i,value:String(sample)},{op:"load",address:sampleBase+4*i,value:String(second)}]};
+  return {args,ram,initial,expected,observe:[...Object.keys(state)].map(Number).sort((a,b)=>a-b),reads:[sample,second]};
+}
+test("dynamic memory semantics match independent calculations on exhaustive small index pairs and arbitrary words",()=>{
+  const plan=planNativePhysical(indexed);
+  let seed=0x76328n;const next=()=>u(seed=seed*1664525n+1013904223n);
+  for(let n=0;n<512;n++){
+    const i=n<256?n>>4:n===256?511:Number(next()%512n),
+      j=n<256?n&15:n===256?511:n%2===0?i:Number(next()%512n),
+      c=indexedCase(i,j,n===256?word.mask:next(),next(),next(),next(),next());
+    assert.deepEqual(runNativePhysical(indexed,c.args,{initial:c.initial,reads:c.reads}),c.expected);
+    let ri=0;
+    const after=executePhysical(indexed,plan.steps,{parameters:physicalArguments(indexed,c.args),initial:new Map(Object.entries(c.initial).map(([a,v])=>[Number(a),BigInt(v)])),
+      readObservable:()=>c.reads[ri++],algebra:wordAlgebra});
+    assert.equal(String(after.result),c.expected.result);
+    assert.deepEqual(Object.fromEntries([...after.state].map(([a,v])=>[a,String(v)])),c.expected.state);
+  }
+});
+test("independent decoders validate actual indexed ARM and x86 addresses and reject corrupt offsets",t=>{
+  for(const target of ["armv7m-thumb",x86Target]){
+    const baseline=compileNativePhysicalCode(indexed,{target,optimize:false}),r=compileNativePhysicalCode(indexed,{target});
+    assert.equal(r.evidence.loads,4);assert.equal(r.evidence.stores,3);
+    assert.equal(r.evidence.observableEffects,2);
+    assert.deepEqual(r.evidence.admission.parameterLimits,[512,512,4294967296]);
+    const raw=Buffer.from(r.hex,"hex");
+    assert.deepEqual(verifyNativePhysicalCode(indexed,raw,{target}),r.evidence);
+    assert.ok(r.evidence.bytes<baseline.evidence.bytes);
+    if(target==="armv7m-thumb"){
+      const corrupt=Buffer.from(raw);let found=false;
+      for(let i=0;i<corrupt.length-2;i+=2)if((corrupt.readUInt16LE(i)&0xfff0)===0xf8d0&&
+        (corrupt.readUInt16LE(i)&15)!==13&&(corrupt.readUInt16LE(i)&15)!==12){
+        corrupt.writeUInt16LE(corrupt.readUInt16LE(i+2)|2,i+2);found=true;break;
+      }
+      assert.ok(found);assert.throws(()=>verifyNativePhysicalCode(indexed,corrupt,{target}),/provenance|address/);
+      assert.throws(()=>checkNativePhysicalPlacement(indexed,r,{codeBase:256,stackTop:base+4096}),/aliases/);
+    }else{
+      const corrupt=Buffer.from(raw),offset=corrupt.indexOf(0x67);assert.ok(offset>=0);corrupt[offset]=0x66;
+      assert.throws(()=>verifyNativePhysicalCode(indexed,corrupt,{target}));
+    }
+    t.diagnostic(JSON.stringify({target,baseline:{bytes:baseline.evidence.bytes,instructions:baseline.evidence.instructions,loads:baseline.evidence.loads,stores:baseline.evidence.stores},
+      optimized:{bytes:r.evidence.bytes,instructions:r.evidence.instructions,loads:r.evidence.loads,stores:r.evidence.stores,stack:r.evidence.stackBytes}}));
+  }
+});
+test("Cortex-M3 executes admitted indexed addresses and checks alias and non-alias paths in real RAM",{skip:!qemu,timeout:30000},()=>{
+  const dir=mkdtempSync(join(tmpdir(),"gs-indexed-arm-"));
+  try{
+    let seed=0xa37218n;const next=()=>u(seed=seed*1664525n+1013904223n),cases=[],expected=[];
+    for(let n=0;n<128;n++){
+      const i=n===0?0:n===1?511:Number(next()%512n),j=n%2===0?i:Number(next()%512n),
+        c=indexedCase(i,j,n===1?word.mask:next(),next(),next(),next());
+      cases.push(c);
+      for(const v of [c.expected.result,...c.observe.map(a=>c.expected.state[a])]){
+        const b=Buffer.alloc(4);b.writeUInt32LE(Number(v));expected.push(b);
+      }
+    }
+    for(const optimize of [false,true]){
+      const r=compileNativePhysicalCode(indexed,{optimize}),file=join(dir,"image.bin");
+      writeFileSync(file,testImage(indexed,r,cases));
+      const run=spawnSync("qemu-system-arm",["-M","mps2-an385","-display","none","-monitor","none","-serial","stdio","-semihosting-config","enable=on,target=native","-kernel",file],{timeout:15000,maxBuffer:1024*1024});
+      assert.equal(run.error,undefined,run.stderr?.toString());assert.equal(run.status,0,run.stderr?.toString());
+      assert.deepEqual(run.stdout,Buffer.concat(expected));
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("native x86 executes bounded indexed memory with both alias cases on anonymous pages",{
+  skip:process.platform!=="linux"||process.arch!=="x64"||spawnSync("gcc",["--version"]).status!==0
+},()=>{
+  const dir=mkdtempSync(join(tmpdir(),"gs-indexed-x86-"));
+  try{
+    const objects=[],decls=[];
+    for(const optimize of [false,true]){
+      const r=compileNativePhysicalCode(indexed,{target:x86Target,optimize}),symbol=r.symbol+(optimize?"_opt":"_base"),
+        asm=join(dir,symbol+".s"),obj=join(dir,symbol+".o"),raw=join(dir,symbol+".bin");
+      writeFileSync(asm,r.assembly.replaceAll(r.symbol,symbol));
+      execFileSync("gcc",["-c",asm,"-o",obj]);execFileSync("objcopy",["-O","binary","-j",".text",obj,raw]);
+      assert.equal(readFileSync(raw).toString("hex"),r.hex);
+      assert.deepEqual(verifyNativePhysicalCode(indexed,readFileSync(raw),{target:x86Target}),r.evidence);
+      objects.push(obj);decls.push("extern uint32_t "+symbol+"(uint32_t,uint32_t,uint32_t);");
+    }
+    const c=join(dir,"check.c"),exe=join(dir,"check");
+    writeFileSync(c,["#define _GNU_SOURCE","#include <stdint.h>","#include <sys/mman.h>","#include <stdio.h>",...decls,
+      "int main(void){",
+      "volatile uint32_t *a=mmap((void*)(uintptr_t)"+base+"u,8192,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE,-1,0);",
+      "if(a==MAP_FAILED){perror(\"mmap\");return 2;}",
+      "uint32_t seed=0x812f193u;",
+      "uint32_t (*f[])(uint32_t,uint32_t,uint32_t)={gs_physical_indexed_update_base,gs_physical_indexed_update_opt};",
+      "for(unsigned n=0;n<256;n++){",
+      "seed=seed*1664525u+1013904223u;uint32_t i=n==0?511:seed%512;",
+      "seed=seed*1664525u+1013904223u;uint32_t j=(n%2)?seed%512:i;",
+      "seed=seed*1664525u+1013904223u;uint32_t x=n==0?UINT32_MAX:seed;",
+      "seed=seed*1664525u+1013904223u;uint32_t old=seed;",
+      "seed=seed*1664525u+1013904223u;uint32_t sample=seed;",
+      "uint32_t expected=(i==j?x+3u:x+old)+sample+sample,guard=(2*i+3)%1024;",
+      "for(unsigned v=0;v<2;v++){",
+      "a[2*j]=99u;a[2*i]=old;a[2*i+1]=0;a[guard]=0xdeadbeefu;a[1024+i]=sample;",
+      "if(f[v](i,j,x)!=expected||a[2*i]!=(i==j?x+3u:x+old)||a[2*j]!=x+3u||a[2*i+1]!=x+1u||a[guard]!=0xdeadbeefu)return 3;",
+      "}}munmap((void*)a,8192);return 0;}"].join("\n"));
+    execFileSync("gcc",["-O2",c,...objects,"-o",exe]);execFileSync(exe);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("independent SMT array oracle confirms the selected indexed memory transformation",async()=>{
+  const {init}=await import("z3-solver"),{Context}=await init(),ctx=new Context("gs_indexed_array_oracle");
+  const bv=n=>ctx.BitVec.val(BigInt.asUintN(32,BigInt(n)),32),sort=ctx.BitVec.sort(32),
+    M=ctx.Array.const("initial_memory",sort,sort),i=ctx.BitVec.const("i",32),j=ctx.BitVec.const("j",32),
+    x=ctx.BitVec.const("x",32),first=ctx.BitVec.const("first",32),second=ctx.BitVec.const("second",32);
+  const ai=bv(base).add(i.mul(bv(8))),aj=bv(base).add(j.mul(bv(8))),odd=ai.add(bv(4)),sample=bv(sampleBase).add(i.mul(bv(4)));
+  // Explicit independent array semantics for the original source.
+  const old=M.select(ai),before=M.store(ai,x).store(odd,x.add(bv(1))),
+    expected=before.store(ai,before.select(ai).add(old)).store(aj,x.add(bv(3))),
+    result=expected.select(ai).add(first).add(second);
+  const params=[i,j,x],env=new Map(indexed.parameters.map((p,n)=>[p,params[n]]));
+  let memory=M;const trace=[];
+  const address=a=>typeof a==="number"?bv(a):a.coefficients.reduce((sum,c,n)=>sum.add(params[n].mul(bv(c))),bv(a.constant));
+  function value(e){
+    if(e.op==="var")return env.get(e.name);
+    if(e.op==="literal")return bv(e.value);
+    const [a,b]=e.args.map(value);
+    return e.op==="neg"?a.neg():a[e.op](b);
+  }
+  for(const step of planNativePhysical(indexed).steps){
+    if(step.op==="let"){env.set(step.bind,value(step.value));continue;}
+    const a=address(step.address);
+    if(step.op==="store")memory=memory.store(a,value(step.value));
+    else if(step.address.min>=sampleBase){env.set(step.bind,[first,second][trace.length]);trace.push(a);}
+    else env.set(step.bind,memory.select(a));
+  }
+  assert.equal(trace.length,2);
+  const solver=new ctx.Solver();
+  solver.add(i.ult(bv(512)),j.ult(bv(512)),ctx.Or(memory.neq(expected),value(indexed.result).neq(result),trace[0].neq(sample),trace[1].neq(sample)));
+  assert.equal(await solver.check(),"unsat");
+  const wrong=new ctx.Solver();wrong.add(i.ult(bv(512)),j.ult(bv(512)),i.eq(j),x.neq(expected.select(ai)));
+  assert.equal(await wrong.check(),"sat");
 });

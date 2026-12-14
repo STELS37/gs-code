@@ -1,5 +1,6 @@
 // Local, disposable authenticated memo of definitive verifier results.
 // This is not a portable proof certificate and is never read from a project database.
+import {machineTargets} from "./native-machine-targets.mjs";
 import {openNativeMemo,nativeMemoGroup} from "./native-memo.mjs";
 import {nativeKnowledgeSchema,nativeTheoremSchema} from "./native-knowledge.mjs";
 import {linearRefutationSchema} from "./native-linear-certificate.mjs";
@@ -43,7 +44,7 @@ function fingerprint(solver){
   const digest=createHash("sha256");
   const add=(label,data)=>{digest.update(JSON.stringify([label,data.length]));digest.update(data);};
   const sourceFiles=["native-language.mjs","native-expression-graph.mjs","native-program-codec.mjs","native-lexer.mjs","native-values.mjs","native-proof.mjs","native-computation.mjs","native-linear.mjs","native-polynomial.mjs","native-quadratic.mjs","native-difference.mjs","native-linear-certificate.mjs","native-proof-cache.mjs","native-memo.mjs","native-work.mjs","native-knowledge.mjs","native-theorem-pattern.mjs","native-theorem-canonical.mjs","native-state.mjs","snapshot.mjs","selfhost/modules.mjs",...selfhostModules.map(m=>m.output)];
-  if(solver==="machine")sourceFiles.push("native-machine-domain.mjs","native-machine-verify.mjs","native-machine-values.mjs","native-machine-thumb-verify.mjs","native-machine-memory.mjs");
+  if(solver==="machine")sourceFiles.push("native-machine-domain.mjs","native-machine-verify.mjs","native-machine-values.mjs","native-machine-thumb-verify.mjs","native-machine-memory.mjs","native-machine-targets.mjs","native-machine-riscv-verify.mjs");
   for(const name of sourceFiles)add(name,readFileSync(new URL(name,import.meta.url)));
   // Bind to actual installed solver JavaScript and WebAssembly bytes, not just
   // a version string that might stay the same after a patched installation.
@@ -117,10 +118,10 @@ export function openNativeProofCache(directory,{solver="native",resources}={}){
   const validTheorem=r=>r?.schema===nativeTheoremSchema&&typeof r.reference==="string"&&hash.test(r.reference)&&
     (r.references===undefined||Array.isArray(r.references)&&r.references.length<=6&&
       r.references.every(id=>typeof id==="string"&&hash.test(id))&&r.references[0]===r.reference);
-  const validMachine=r=>r?.status==="verified"&&["x86_64-sysv","armv7m-thumb"].includes(r.target)&&r.proof==="integer-polynomial-congruence-and-conservative-exact-range-v1"&&
+  const validMachine=r=>r?.status==="verified"&&Object.hasOwn(machineTargets,r.target)&&r.proof==="integer-polynomial-congruence-and-conservative-exact-range-v1"&&
     hash.test(r.functionHash??"")&&hash.test(r.codeHash??"")&&[32,64].includes(r.width)&&["signed","unsigned"].includes(r.interpretation)&&
     Number.isSafeInteger(r.instructions)&&r.instructions>0&&Number.isSafeInteger(r.bytes)&&r.bytes>0&&
-    Number.isSafeInteger(r.stackBytes)&&r.stackBytes>=0&&r.stackBytes<=(r.target==="armv7m-thumb"?4096:0x7ffffff0)&&r.stackBytes%(r.target==="armv7m-thumb"?8:16)===0&&
+    Number.isSafeInteger(r.stackBytes)&&r.stackBytes>=0&&r.stackBytes<=machineTargets[r.target].maxStackBytes&&r.stackBytes%machineTargets[r.target].stackAlignment===0&&
     Number.isSafeInteger(r.stackReads)&&r.stackReads>=0&&Number.isSafeInteger(r.stackWrites)&&r.stackWrites>=0&&
     Array.isArray(r.range)&&r.range.length===2&&r.range.every(v=>typeof v==="string"&&/^-?\d+$/.test(v))&&r.domain&&typeof r.domain==="object";
   return {

@@ -2,16 +2,9 @@ import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polyno
 import {validateNativeProgram, nativeArguments} from "./native-language.mjs";
 import {evaluateNativeGraph} from "./native-expression-graph.mjs";
 
-export const machineArguments=Object.freeze([7,6,2,1,8,9]); // SysV AMD64
-export const machineRegisters=Object.freeze([0,1,2,6,7,8,9,10,11]); // caller-saved only
+import {machineTarget} from "./native-machine-targets.mjs";
+export {machineArguments,machineRegisters,machineTargets,machineTarget} from "./native-machine-targets.mjs";
 export const signed64Min=-(1n<<63n),signed64Max=(1n<<63n)-1n;
-export const machineTargets=Object.freeze({
-  "x86_64-sysv":Object.freeze({id:"x86_64-sysv",arguments:machineArguments,registers:machineRegisters,abiWidth:64,stackAlignment:16,maxStackBytes:0x7ffffff0,abi:"sysv-amd64-signed-i64-arguments/conditional-on-gs-requires"}),
-  "armv7m-thumb":Object.freeze({id:"armv7m-thumb",arguments:Object.freeze([0,1,2,3]),registers:Object.freeze([0,1,2,3,12]),abiWidth:32,stackAlignment:8,maxStackBytes:4096,abi:"aapcs32-signed-i32-arguments/word-result/conditional-on-gs-requires"})
-});
-export function machineTarget(id="x86_64-sysv"){
-  if(!Object.hasOwn(machineTargets,id))throw new Error("Unknown machine target "+id);return machineTargets[id];
-}
 export class MachineLoweringUnsupported extends Error {}
 const unsupported=reason=>{throw new MachineLoweringUnsupported(reason);};
 const min=xs=>xs.reduce((a,b)=>a<b?a:b),max=xs=>xs.reduce((a,b)=>a>b?a:b);

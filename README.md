@@ -22,7 +22,7 @@ The [GS Code Evolution Protocol](docs/EVOLUTION.md) provides a machine-readable 
 
 ## Current status
 
-GS Code combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Its experimental x86-64 and ARMv7-M backends synthesize and verify actual machine bytes for integer arithmetic kernels. The ARM backend also composes a verified freestanding Cortex-M3 reset image with RAM and memory-mapped UART effects, without a managed runtime on the target. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.
+GS Code combines an experimental semantic analysis engine with the GS Code language. The native compiler checks typed programs, verifies declared contracts and emits JavaScript. Its experimental x86-64, ARMv7-M and RISC-V RV32IM backends synthesize and verify actual machine bytes for integer arithmetic kernels. The ARM backend also composes a verified freestanding Cortex-M3 reset image with RAM and memory-mapped UART effects, without a managed runtime on the target. Equivalent total functions can share an implementation across programs. See [shared computations and static linking](docs/ARCHITECTURE.md#shared-computations-and-static-linking) for the comparison rules and a reproducible benchmark.
 
 See the [generated implementation reference](docs/generated/index.md) for the current providers, capabilities, examples and known analysis gaps. See the [roadmap](docs/ROADMAP.md) for planned capabilities.
 
@@ -47,6 +47,7 @@ npm run docs
 
 ```sh
 node src/cli.mjs native-machine examples/native-machine.gs cross
+node src/cli.mjs native-machine examples/native-machine.gs cross --target riscv32-ilp32
 node src/cli.mjs native-emit-x86 examples/native-machine.gs cross > /tmp/gs-cross.s
 gcc -c /tmp/gs-cross.s -o /tmp/gs-cross.o
 objcopy -O binary -j .text /tmp/gs-cross.o /tmp/gs-cross.bin
@@ -54,7 +55,7 @@ node src/cli.mjs native-machine-check examples/native-machine.gs cross /tmp/gs-c
 node scripts/benchmark-native-machine.mjs 1000000 5
 ```
 
-The machine targets share one semantic graph and proof kernel. Refinement is conditional on the original GS preconditions and signed ABI inputs (64-bit x86-64 or 32-bit ARMv7-M); the caller may use the admission API. The compiler selects representable signed or unsigned results using mathematical range evidence. Unsupported source expressions or unproved result ranges remain available through the exact GS execution path. See [machine semantics and proof-directed lowering](docs/ARCHITECTURE.md#machine-semantics-and-proof-directed-lowering).
+The machine targets share one semantic graph and proof kernel. Refinement is conditional on the original GS preconditions and signed ABI inputs (64-bit x86-64 or 32-bit ARMv7-M/RV32IM); the caller may use the admission API. The compiler selects representable signed or unsigned results using mathematical range evidence. Unsupported source expressions or unproved result ranges remain available through the exact GS execution path. See [machine semantics and proof-directed lowering](docs/ARCHITECTURE.md#machine-semantics-and-proof-directed-lowering).
 
 ### Cortex-M3 firmware
 
@@ -89,7 +90,27 @@ node src/mcp-stdio.mjs --native-physical examples/native-physical.gs
 node --test test/native-physical.test.mjs
 ```
 
-The word32 physical ABI uses unsigned 32-bit words and modular arithmetic, preserving the existing mathematical `int` semantics. The compiler identifies aliases by physical address, forwards exclusive RAM values and removes unobservable stores. Explicit observable words and MMIO events preserve their ordered read/write trace. The independent verifier decodes actual Thumb or x86-64 bytes and checks final exclusive RAM, return values, and every observable event over symbolic inputs. The same physical model accepts a target selection and custom address maps (CLI and MCP startup: `--memory map.json`). The concrete placement API checks that any private stack and code do not overlap the declared words. See [physical memory effect graph](docs/ARCHITECTURE.md#physical-memory-effect-graph).
+The word32 physical ABI uses unsigned 32-bit words and modular arithmetic, preserving the existing mathematical `int` semantics. The compiler identifies aliases by physical address, forwards exclusive RAM values and removes unobservable stores. Explicit observable words and MMIO events preserve their ordered read/write trace. The independent verifier decodes actual Thumb, RV32IM or x86-64 bytes and checks final exclusive RAM, return values, and every observable event over symbolic inputs. The same physical model accepts a target selection and custom address maps (CLI and MCP startup: `--memory map.json`). The concrete placement API checks that any private stack and code do not overlap the declared words. See [physical memory effect graph](docs/ARCHITECTURE.md#physical-memory-effect-graph).
+
+### Bounded indexed memory
+
+```gs
+cell data: exclusive = 536870912 count 1024;
+physical update(i:index(1024),x)->word32
+  store data(i) = x;
+  load y = data(i);
+  store data(i) = y+1;
+  return y;
+```
+
+```sh
+node src/cli.mjs native-physical-ir examples/native-physical-indexed.gs
+node src/cli.mjs native-physical examples/native-physical-indexed.gs --target x86_64-sysv
+node src/cli.mjs native-physical examples/native-physical-indexed.gs --target riscv32-ilp32
+node src/mcp-stdio.mjs --native-physical examples/native-physical-indexed.gs
+```
+
+The v2 physical model extends the original fixed-word model with array extents, overlapping views and affine indices over explicitly bounded inputs. The compiler proves source address bounds and decodes the actual computed machine addresses. The raw ABI assumes the admitted input bounds; reference execution checks them. Memory refinement is symbolic and does not enumerate array capacity. See [bounded indexed memory](docs/ARCHITECTURE.md#bounded-indexed-memory).
 
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.

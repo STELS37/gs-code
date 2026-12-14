@@ -14,8 +14,8 @@ const words=z.record(z.string(),word),targetOption=z.enum(Object.keys(machineTar
 export function createNativePhysicalMcpServer(input,{research,memory=mps2An385.memory}={}){
   const model=compileNativePhysical(input,{memory});
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-physical",version,mode:"physical",
-    instructions:"Discover physical SSA, per-address memory versions and the observable trace. Compile verified ARM Thumb or x86-64 bytes and independently check code or concrete placement. Reference execution is a simulation using explicit initial words and observable read inputs, not a live device action."});
-  register("gs_physical_describe","Describe canonical physical memory cells and effect dependencies.",{},()=>({...describeNativePhysical(model,{memory}),targets:Object.values(machineTargets).filter(t=>model.parameters.length<=t.arguments.length&&(t.id!=="armv7m-thumb"||memory.addressBits<=32)).map(t=>t.id)}));
+    instructions:"Discover physical SSA, per-address memory versions and the observable trace. Compile verified machine bytes for the available target architectures and independently check code or concrete placement. Reference execution is a simulation using explicit initial words and observable read inputs, not a live device action."});
+  register("gs_physical_describe","Describe canonical physical memory cells and effect dependencies.",{},()=>({...describeNativePhysical(model,{memory}),targets:Object.values(machineTargets).filter(t=>model.parameters.length<=t.arguments.length&&memory.addressBits<=t.addressWidth).map(t=>t.id)}));
   register("gs_physical_compile","Compile verified machine bytes for a selected target with optional canonical baseline.",{optimize:z.boolean().optional(),includeAssembly:z.boolean().optional(),target:targetOption},({optimize=true,includeAssembly=false,target})=>{
     const {assembly,...report}=compileNativePhysicalCode(model,{optimize,target,memory});return includeAssembly?{...report,assembly}:report;
   });

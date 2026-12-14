@@ -49,11 +49,11 @@
       "workflow": [
         {
           "tool": "gs_physical_describe",
-          "purpose": "Discover canonical physical words, SSA dependencies and ordered observable effects"
+          "purpose": "Discover canonical physical words, bounded index domains, address provenance, SSA dependencies and ordered observable effects"
         },
         {
           "tool": "gs_physical_compile",
-          "purpose": "Compare verified memory and register allocation candidates for ARM Thumb or x86-64"
+          "purpose": "Compare verified memory and register allocation candidates for the discovered machine targets"
         },
         {
           "tool": "gs_physical_check",
@@ -320,6 +320,7 @@
       "gs-code/native-program-dag-v1"
     ],
     "physicalModelFormat": "gs-code/native-physical-v1",
+    "indexedPhysicalModelFormat": "gs-code/native-physical-v2",
     "tensorModelFormat": "gs-code/native-tensor-v1",
     "exchange": "Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
     "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",
@@ -384,5 +385,5 @@
       ]
     ]
   },
-  "identity": "1f5c53f38cf7dd290c697cd4cce65022b608c01e984cda120d49ec04c888ad09"
+  "identity": "18baf9363ea20356cf16e343d5f12a42bc9639274ca0bc13d3839a6824b85530"
 }

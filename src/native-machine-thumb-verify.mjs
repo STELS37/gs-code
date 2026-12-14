@@ -34,11 +34,16 @@ export function decodeThumb(bytes,fn,{physical}={}){
     // semantics. Scalar callers still reject every non-stack memory access.
     if(physical&&((h&0xfff0)===0xf8c0||(h&0xfff0)===0xf8d0)){
       const l=read(),base=get(h&15),r=l>>12;
-      if(base.op!=="literal")fail("physical address is not a verified constant");
-      const address=BigInt.asUintN(32,base.value)+BigInt(l&4095);
-      if(address>0xffffffffn)fail("physical address overflow");
-      if(h&0x10)set(r,physical.load(Number(address)));
-      else physical.store(Number(address),get(r));
+      let address;
+      if(physical.symbolicAddress)address=physical.symbolicAddress(op("add",base,lit(l&4095)));
+      else{
+        if(base.op!=="literal")fail("physical address is not a verified constant");
+        const absolute=BigInt.asUintN(32,base.value)+BigInt(l&4095);
+        if(absolute>0xffffffffn)fail("physical address overflow");
+        address=Number(absolute);
+      }
+      if(h&0x10)set(r,physical.load(address));
+      else physical.store(address,get(r));
       continue;
     }
     if((h&0xf800)===0x2000){set(h>>8&7,lit(h&255));continue;}

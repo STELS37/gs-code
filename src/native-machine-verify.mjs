@@ -4,6 +4,7 @@
 // branches, calls or nonvolatile register modifications are admitted.
 import {createHash} from "node:crypto";
 import {openNativeProofCache} from "./native-proof-cache.mjs";
+import {decodeRiscv} from "./native-machine-riscv-verify.mjs";
 import {decodeThumb} from "./native-machine-thumb-verify.mjs";
 import {createMachineStackState} from "./native-machine-memory.mjs";
 import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineTarget} from "./native-machine-domain.mjs";
@@ -30,9 +31,22 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical}={})
   const get=r=>{if(!allowed(r)||!regs.has(r))invalid("uninitialized or nonvolatile register");return regs.get(r);};
   const set=(r,v)=>{if(!allowed(r))invalid("nonvolatile register write");regs.set(r,v);};
   while(i<bytes.length){
-    let opcode=take(),rex=0;
+    let opcode=take(),rex=0,address32=false;
+    if(opcode===0x67){
+      if(!physical?.symbolicAddress)invalid("unexpected 32-bit address override");
+      address32=true;opcode=take();
+    }
     if(opcode>=0x40&&opcode<=0x4f){rex=opcode;opcode=take();}
     instructions++;
+    if(address32){
+      stack.beginBody();
+      if(extended||(rex&10)||(opcode!==0x8b&&opcode!==0x89))invalid("unsupported indexed physical encoding");
+      const m=take(),base=(m&7)+((rex&1)?8:0),r=((m>>3)&7)+((rex&4)?8:0);
+      if(m>>6!==0||[4,5].includes(m&7))invalid("indexed physical address mode");
+      const address=physical.symbolicAddress(get(base));
+      if(opcode===0x8b)set(r,physical.load(address));else physical.store(address,get(r));
+      continue;
+    }
     if(opcode===0xc3){
       if(rex||i!==bytes.length||extended!==(width===32&&interpretation==="signed"))invalid("return or result extension");
       // All 32-bit destination writes zero the high half. RAX is not an
@@ -91,7 +105,9 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical}={})
         const offset=mode===0?0n:immediate(mode===1?1:4,true);
         if(addressBase===undefined||offset<0n||offset>=4096n||addressBase+offset>BigInt(Number.MAX_SAFE_INTEGER))
           invalid("unverified physical address");
-        const address=Number(addressBase+offset);
+        const absolute=addressBase+offset;
+        if(physical.symbolicAddress&&absolute>0xffffffffn)invalid("indexed physical address overflow");
+        const address=physical.symbolicAddress?physical.symbolicAddress(lit(absolute)):Number(absolute);
         if(opcode===0x8b)set(r,physical.load(address));else physical.store(address,get(r));
       }else{
         if((m&7)!==4||rex&1||take()!==0x24)invalid("memory operand outside private stack");
@@ -154,7 +170,7 @@ export function verifyNativeMachine(input,name,bytes,{width,interpretation,proof
 }
 
 function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi}){
-  const decoded=target==="armv7m-thumb"?decodeThumb(bytes,fn):decodeNativeMachine(bytes,fn,width,interpretation);
+  const decoded=target==="armv7m-thumb"?decodeThumb(bytes,fn):target==="riscv32-ilp32"?decodeRiscv(bytes,fn):decodeNativeMachine(bytes,fn,width,interpretation);
   const [original,machine]=machinePolynomial(fn,[fn.body,decoded.root]);
   if(polynomialIdentity(original,width)!==polynomialIdentity(machine,width))invalid("modular result differs from source");
   const domain=machineDomain(fn,target),range=machineResultRange(fn,domain,original);

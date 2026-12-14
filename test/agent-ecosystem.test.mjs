@@ -100,6 +100,10 @@ test("every engineering mode discovers its real tools and shares the default loc
         const x86=await call(client,"gs_physical_compile",{target:"x86_64-sysv"});
         assert.equal(x86.evidence.semanticHash,code.evidence.semanticHash);
         assert.equal((await call(client,"gs_physical_check",{hex:x86.hex,target:x86.target})).status,"verified");
+        assert.ok(graph.targets.includes("riscv32-ilp32"));
+        const rv=await call(client,"gs_physical_compile",{target:"riscv32-ilp32"});
+        assert.equal(rv.evidence.semanticHash,code.evidence.semanticHash);
+        assert.equal((await call(client,"gs_physical_check",{hex:rv.hex,target:rv.target})).status,"verified");
         const placed=await call(client,"gs_physical_place",{hex:code.hex,codeBase:256,stackTop:536936448});
         assert.equal(placed.codeHash,code.evidence.codeHash);
         const run=await call(client,"gs_physical_run",{arguments:{x:"7",y:"3"},initial:{"536870912":"17","536870916":"23"},reads:["2","4"]});

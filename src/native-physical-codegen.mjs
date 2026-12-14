@@ -1,13 +1,17 @@
 // Target extraction from the physical SSA graph. Hardware-specific encoders
 // share the same graph, liveness allocator and semantic effect checker.
 import {createHash} from "node:crypto";
-import {compileNativePhysical} from "./native-physical.mjs";
+import {compileNativePhysical,indexedPhysicalSchema} from "./native-physical.mjs";
+import {addressExpression,physicalCellExtent} from "./native-physical-address.mjs";
 import {planNativePhysical} from "./native-physical-opt.mjs";
 import {verifyPhysicalObservation,symbolicPhysicalState} from "./native-physical-proof.mjs";
 import {planNativeArithmetic} from "./native-arithmetic-opt.mjs";
 import {machineTarget,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {machineStorage} from "./native-machine-storage.mjs";
 import {thumbConstant,thumbMove,prepareThumbArithmetic,emitThumbArithmetic,emitThumbStackAccess,finishThumbFrame} from "./native-machine-thumb.mjs";
+import {createRiscvEmitter,prepareRiscvArithmetic} from "./native-machine-riscv.mjs";
+import {decodeRiscv} from "./native-machine-riscv-verify.mjs";
+import {machineAssembly} from "./native-machine-targets.mjs";
 import {decodeThumb} from "./native-machine-thumb-verify.mjs";
 import {decodeNativeMachine} from "./native-machine-verify.mjs";
 import {createX86Emitter,prepareX86Arithmetic} from "./native-machine-x86.mjs";
@@ -34,8 +38,13 @@ function physicalOperationGraph(model,steps,{optimize,prepare}){
   const expression=e=>value(optimize?(planNativeArithmetic(e)?.root??e):e);
   for(const s of steps){
     if(s.op==="let")env.set(s.bind,expression(s.value));
-    else if(s.op==="load"){const n=node("load",{address:s.address});effects.push(n);env.set(s.bind,n);}
-    else if(s.op==="store")effects.push(node("store",{address:s.address,inputs:[expression(s.value)]}));
+    else if(s.op==="load"){
+      const pointer=typeof s.address==="number"?[]:[expression(addressExpression(s.address,model.parameters))];
+      const n=node("load",{address:s.address,inputs:pointer});effects.push(n);env.set(s.bind,n);
+    }else if(s.op==="store"){
+      const pointer=typeof s.address==="number"?[]:[expression(addressExpression(s.address,model.parameters))];
+      effects.push(node("store",{address:s.address,inputs:[expression(s.value),...pointer]}));
+    }
     else throw new Error("Invalid physical operation graph node");
   }
   const result=expression(model.result),needed=new Set(),pending=[result,...effects];
@@ -47,6 +56,10 @@ function physicalOperationGraph(model,steps,{optimize,prepare}){
 // Only instruction encoding and the address-register convention are target
 // dependent. The ordered semantic graph and allocation pass are universal.
 function createPhysicalEmitter(target,optimize){
+  if(target==="riscv32-ilp32"){
+    const emitter=createRiscvEmitter();
+    return {...emitter,prepare:prepareRiscvArithmetic,registers:machineTarget(target).registers.filter(r=>r!==31)};
+  }
   if(target==="x86_64-sysv"){
     const emitter=createX86Emitter(32);
     return {...emitter,prepare:(n,enabled)=>prepareX86Arithmetic(n,32,enabled),
@@ -58,7 +71,10 @@ function createPhysicalEmitter(target,optimize){
   const emit=(...hs)=>{words.push(...hs);instructions++;};
   const move=(dst,src)=>{if(dst!==src)emit(thumbMove(dst,src));};
   const constant=(r,v)=>{const hs=thumbConstant(r,v);words.push(...hs);instructions+=hs.length===1?1:hs.length/2;};
-  function physicalAccess(read,r,address){
+  function physicalAccess(read,r,address,pointer){
+    if(pointer!==undefined){
+      emit((read?0xf8d0:0xf8c0)|pointer,r<<12);return;
+    }
     const base=Math.floor(address/4096)*4096;
     if(base!==addressBase){constant(12,base);addressBase=base;}
     emit(read?0xf8dc:0xf8cc,(r<<12)|(address-base));
@@ -88,20 +104,27 @@ function schedulePhysical(model,steps,{optimize,stack,target}){
     if(n.op==="var")continue;
     if(n.op==="literal"){storage.literal(n);continue;}
     const allocation=storage.operands(n),{register,dies}=allocation;
-    if(n.op==="store"){physicalAccess(false,register(n.inputs[0]),n.address);physicalStores++;allocation.finish();continue;}
-    if(n.op==="load"){const dst=allocation.acquire();physicalAccess(true,dst,n.address);physicalLoads++;allocation.finish(dst);continue;}
+    if(n.op==="store"){
+      const [v,pointer]=n.inputs;physicalAccess(false,register(v),n.address,pointer===undefined?undefined:register(pointer));
+      physicalStores++;allocation.finish();continue;
+    }
+    if(n.op==="load"){
+      const pointer=n.inputs[0],dst=pointer&&dies(pointer)?register(pointer):allocation.acquire();
+      physicalAccess(true,dst,n.address,pointer===undefined?undefined:register(pointer));
+      physicalLoads++;allocation.finish(dst);continue;
+    }
     const inputs=n.inputs.slice(),commutative=n.op==="add"||n.op==="mul";
-    if(commutative&&inputs.length===2&&dies(inputs[1])&&(!dies(inputs[0])||register(inputs[1])===0))inputs.reverse();
+    if(commutative&&inputs.length===2&&dies(inputs[1])&&(!dies(inputs[0])||register(inputs[1])===abi.resultRegister))inputs.reverse();
     const dst=emitter.arithmetic(n,inputs,allocation,n===result);allocation.finish(dst);
   }
-  move(0,storage.result());
+  move(abi.resultRegister,storage.result());
   const info=storage.describe(),frame=emitter.finish(info);
   return {...frame,...info,physicalLoads,physicalStores,
     cost:frame.cost+(target==="armv7m-thumb"?physicalLoads+physicalStores:0)};
 }
 function physicalTarget(model,memory,target){
   const abi=machineTarget(target);
-  if(target==="armv7m-thumb"&&memory.addressBits>32)unsupported("physical Thumb target needs a representable 32-bit address space");
+  if(memory.addressBits>abi.addressWidth)unsupported("physical "+target+" target needs a representable "+abi.addressWidth+"-bit address space");
   if(model.parameters.length>abi.arguments.length)unsupported("physical ABI needs up to "+abi.arguments.length+" register arguments");
   return abi;
 }
@@ -109,11 +132,12 @@ export function verifyNativePhysicalCode(input,bytes,{memory=mps2An385.memory,ta
   const model=compileNativePhysical(input,{memory});
   physicalTarget(model,memory,target);
   const physical=symbolicPhysicalState(model),fn={parameters:model.parameters.map(name=>({name}))};
-  const decoded=target==="armv7m-thumb"?decodeThumb(bytes,fn,{physical}):decodeNativeMachine(bytes,fn,32,"unsigned",{physical});
+  const decoded=target==="armv7m-thumb"?decodeThumb(bytes,fn,{physical}):target==="riscv32-ilp32"?decodeRiscv(bytes,fn,{physical}):decodeNativeMachine(bytes,fn,32,"unsigned",{physical});
   const observation=verifyPhysicalObservation(model,{result:decoded.root,...physical.snapshot()});
   return {...observation,target,codeHash:sha(bytes),bytes:bytes.length,instructions:decoded.instructions,
     stackBytes:decoded.stackBytes,stackReads:decoded.stackReads,stackWrites:decoded.stackWrites,
-    abi:(target==="armv7m-thumb"?"AAPCS32":"SysV AMD64 uint32 arguments/result")+"; exclusive cells and private frame disjoint from code and externally mutable memory",
+    abi:(target==="armv7m-thumb"?"AAPCS32":target==="riscv32-ilp32"?"RV32IM ILP32 uint32 arguments/result":"SysV AMD64 uint32 arguments/result")+"; exclusive cells and private frame disjoint from code and externally mutable memory"+(model.schema===indexedPhysicalSchema?"; index arguments satisfy parameterLimits (exclusive upper bounds)":""),
+    ...(model.schema===indexedPhysicalSchema?{admission:{parameterLimits:model.parameterLimits,addressWidth:32}}:{}),
     scope:"Actual "+target+" bytes, modular word values, final exclusive words and ordered observable instruction trace; assumes declared mappings, appropriate device memory ordering, valid aligned private stack if used, and exclusive ownership."};
 }
 export function compileNativePhysicalCode(input,{memory=mps2An385.memory,optimize=true,target=defaultTarget}={}){
@@ -138,15 +162,12 @@ export function compileNativePhysicalCode(input,{memory=mps2An385.memory,optimiz
   const selected=candidates[0];if(!selected)unsupported("No physical machine schedule: "+rejected.join("; "));
   const plan=selected.plan;
   const symbol="gs_physical_"+model.name,hex=Buffer.from(selected.bytes).toString("hex"),
-    assembly=[...(target==="armv7m-thumb"?[".syntax unified",".thumb",".cpu cortex-m3"]:[]),".text",".globl "+symbol,
-      ".type "+symbol+(target==="armv7m-thumb"?", %function":", @function"),...(target==="armv7m-thumb"?[".thumb_func"]:[]),symbol+":",
-      ...Array.from({length:Math.ceil(selected.bytes.length/16)},(_,i)=>"  .byte "+Array.from(selected.bytes.slice(i*16,i*16+16),b=>"0x"+b.toString(16).padStart(2,"0")).join(", ")),
-      ".size "+symbol+", .-"+symbol,...(target==="x86_64-sysv"?['.section .note.GNU-stack,"",@progbits']:[]),""].join("\n");
+    assembly=machineAssembly(target,symbol,selected.bytes);
   return {schema:"gs-code/native-physical-code-v1",target,symbol,hex,assembly,evidence:selected.evidence,
     optimization:{forwardedLoads:plan.forwardedLoads,deadStores:plan.deadStores,unusedLoads:plan.unusedLoads,deadValues:plan.deadValues,
       physicalLoads:selected.physicalLoads,physicalStores:selected.physicalStores,peakRegisters:selected.peakRegisters,
       stackBytes:selected.stackBytes,stackReads:selected.stackReads,stackWrites:selected.stackWrites,
-      costModel:target==="armv7m-thumb"?"thumb-instructions-plus-memory-traffic-v1":"x86-weighted-instructions-plus-memory-traffic-v1",estimatedCost:selected.cost,
+      costModel:target==="armv7m-thumb"?"thumb-instructions-plus-memory-traffic-v1":target==="riscv32-ilp32"?"rv32im-weighted-instructions-plus-memory-traffic-v1":"x86-weighted-instructions-plus-memory-traffic-v1",estimatedCost:selected.cost,
       candidates:candidates.map(c=>({bytes:c.bytes.length,instructions:c.instructions,stackBytes:c.stackBytes,stackReads:c.stackReads,stackWrites:c.stackWrites,cost:c.cost})),
       rejected:[...new Set(rejected)]}};
 }
@@ -156,21 +177,22 @@ export function checkNativePhysicalPlacement(input,report,{codeBase,stackTop,mem
   const model=compileNativePhysical(input,{memory}),raw=Buffer.from(report.hex,"hex"),abi=physicalTarget(model,memory,target),
     evidence=verifyNativePhysicalCode(model,raw,{memory,target});
   if(report.evidence?.codeHash!==evidence.codeHash)throw new Error("Physical code hash differs");
-  memory.range(codeBase,raw.length,"x",target==="armv7m-thumb"?2:1);
+  memory.range(codeBase,raw.length,"x",abi.codeAlignment);
   const overlap=(a,n,b,m)=>a<b+m&&b<a+n;
-  if(model.cells.some(c=>overlap(c.address,4,codeBase,raw.length)))throw new Error("Physical word aliases executable code");
-  const entryOffset=target==="x86_64-sysv"?8:0,accessAlignment=target==="x86_64-sysv"?8:abi.stackAlignment;
+  if(model.cells.some(c=>overlap(c.address,physicalCellExtent(c),codeBase,raw.length)))throw new Error("Physical word aliases executable code");
+  const entryOffset=abi.entryStackOffset,accessAlignment=abi.returnAddressBytes||abi.stackAlignment;
   if(!Number.isSafeInteger(stackTop)||stackTop<0||stackTop>2**memory.addressBits||stackTop%abi.stackAlignment!==entryOffset)throw new Error("Invalid physical stack alignment or address");
-  if(target==="x86_64-sysv"){
-    if(memory.range(stackTop,8,"r",8).kind!=="ram"||memory.range(stackTop,8,"w",8).kind!=="ram")throw new Error("Physical return address is not RAM");
-    if(model.cells.some(c=>overlap(c.address,4,stackTop,8))||overlap(stackTop,8,codeBase,raw.length))
+  if(abi.returnAddressBytes){
+    const n=abi.returnAddressBytes;
+    if(memory.range(stackTop,n,"r",n).kind!=="ram"||memory.range(stackTop,n,"w",n).kind!=="ram")throw new Error("Physical return address is not RAM");
+    if(model.cells.some(c=>overlap(c.address,physicalCellExtent(c),stackTop,n))||overlap(stackTop,n,codeBase,raw.length))
       throw new Error("Physical return address aliases code or declared word");
   }
   if(evidence.stackBytes){
     const bottom=stackTop-evidence.stackBytes;
     if(memory.range(bottom,evidence.stackBytes,"w",accessAlignment).kind!=="ram")throw new Error("Physical stack is not RAM");
     if(evidence.stackReads)memory.range(bottom,evidence.stackBytes,"r",accessAlignment);
-    if(overlap(bottom,evidence.stackBytes,codeBase,raw.length)||model.cells.some(c=>overlap(c.address,4,bottom,evidence.stackBytes)))
+    if(overlap(bottom,evidence.stackBytes,codeBase,raw.length)||model.cells.some(c=>overlap(c.address,physicalCellExtent(c),bottom,evidence.stackBytes)))
       throw new Error("Physical stack aliases code or declared word");
   }
   return {target,codeBase,codeBytes:raw.length,stackTop,stackBytes:evidence.stackBytes,semanticHash:model.semanticHash,codeHash:evidence.codeHash};

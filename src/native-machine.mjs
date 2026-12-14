@@ -3,6 +3,8 @@
 // sequence is independently decoded and checked before it can be exported.
 import {machineCandidateRoots,makeMachineGraph} from "./native-machine-plan.mjs";
 import {createX86Emitter,prepareX86Arithmetic} from "./native-machine-x86.mjs";
+import {scheduleRiscv} from "./native-machine-riscv.mjs";
+import {machineAssembly} from "./native-machine-targets.mjs";
 import {scheduleThumb} from "./native-machine-thumb.mjs";
 import {machineStorage} from "./native-machine-storage.mjs";
 import {machineScheduleCandidates,machineSchedulePressure} from "./native-machine-schedule.mjs";
@@ -59,7 +61,7 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   // accepted executable bytes or invalidate the evidence through a view.
   if(proofCacheDir===undefined&&entries.has(key))return structuredClone(entries.get(key));
   const domain=machineDomain(fn,target),[terms]=machinePolynomial(fn,[fn.body]),range=machineResultRange(fn,domain,terms);
-  if(target==="x86_64-sysv"&&!fitsHostResult(range))unsupported("Cannot prove that the exact result fits the signed 64-bit ABI");
+  if(abi.abiWidth===64&&!fitsHostResult(range))unsupported("Cannot prove that the exact result fits the signed 64-bit ABI");
   const representations=[];
   if(wordWidth!==64){
     if(machineResultFits(range,32,"unsigned"))representations.push([32,"unsigned"]);
@@ -77,7 +79,7 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
       for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
         try{
           const candidate=target==="armv7m-thumb"?scheduleThumb(fn,root,{immediates,preferWide:preferLea,ordering,stack}):
-            schedule(fn,root,width,interpretation,immediates,preferLea,ordering,stack);
+            target==="riscv32-ilp32"?scheduleRiscv(fn,root,{immediates,ordering,stack}):schedule(fn,root,width,interpretation,immediates,preferLea,ordering,stack);
           if(ordering==="pressure"&&candidate.schedule==="source")continue;
           candidates.push({...candidate,width,interpretation,method,immediates,preferLea});
         }catch(error){
@@ -99,16 +101,14 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   if(!selected&&storage==="auto")search(true);
   if(!selected)unsupported("No verified machine schedule: "+[...new Set(failures)].join("; "));
   const hex=Buffer.from(selected.bytes).toString("hex"),symbol="gs_machine_"+name;
-  const assembly=[...(target==="armv7m-thumb"?[".syntax unified",".thumb",".cpu cortex-m3"]:[]),".text",".globl "+symbol,".type "+symbol+(target==="armv7m-thumb"?", %function":", @function"),...(target==="armv7m-thumb"?[".thumb_func"]:[]),symbol+":",
-    ...Array.from({length:Math.ceil(selected.bytes.length/16)},(_,i)=>"  .byte "+Array.from(selected.bytes.slice(i*16,i*16+16),b=>"0x"+b.toString(16).padStart(2,"0")).join(", ")),
-    ".size "+symbol+", .-"+symbol,...(target==="armv7m-thumb"?[]:['.section .note.GNU-stack,"",@progbits']),""].join("\n");
+  const assembly=machineAssembly(target,symbol,selected.bytes);
   const result={schema:"gs-code/native-machine-v1",target,symbol,hex,assembly,
     codeHash:createHash("sha256").update(selected.bytes).digest("hex"),
     evidence,selection:{method:selected.method,immediates:selected.immediates,estimatedCost:selected.cost,
       schedule:selected.schedule,peakRegisters:selected.peakRegisters,abstractPeakRegisters:selected.abstractPeakRegisters,
       storage:evidence.stackBytes?"private-stack":"registers",stackBytes:evidence.stackBytes,stackReads:evidence.stackReads,stackWrites:evidence.stackWrites,
       peakSlots:selected.peakSlots??0,rematerializations:selected.rematerializations??0,
-      costModel:target==="armv7m-thumb"?"thumb-instruction-and-memory-access-count-v1":"scalar-instruction-weights-v2 (imul=3, stack-access=2, others=1)",candidates:candidates.length,
+      costModel:target==="armv7m-thumb"?"thumb-instruction-and-memory-access-count-v1":target==="riscv32-ilp32"?"rv32im-static-weights-v1 (mul=3, stack-access=2, others=1)":"scalar-instruction-weights-v2 (imul=3, stack-access=2, others=1)",candidates:candidates.length,
       rejected:[...new Set(failures)],alternatives:candidates.map(c=>({width:c.width,interpretation:c.interpretation,method:c.method,immediates:c.immediates,schedule:c.schedule,peakRegisters:c.peakRegisters,abstractPeakRegisters:c.abstractPeakRegisters,stackBytes:c.stackBytes??0,stackReads:c.stackReads??0,stackWrites:c.stackWrites??0,bytes:c.bytes.length,instructions:c.instructions,estimatedCost:c.cost}))}};
   if(proofCacheDir===undefined)entries.set(key,result);return structuredClone(result);
 }
