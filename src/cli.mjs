@@ -241,16 +241,16 @@ try {
     if(args.length!==1)throw Error("Expected Qwen4 prefix request JSON");
     const request=json(args[0]);
     if(!request||typeof request!=="object"||Array.isArray(request)||
-      Object.keys(request).some(k=>!["steps","layerCount","backend","capacityBytes","resourceBudgetBytes","groupTokens","prefetchBytes","prefetchRequests"].includes(k)))throw Error("Invalid Qwen4 prefix request");
-    const {steps,layerCount,backend,capacityBytes,resourceBudgetBytes,groupTokens,prefetchBytes,prefetchRequests}=request;
+      Object.keys(request).some(k=>!["steps","layerCount","backend","capacityBytes","resourceBudgetBytes","groupTokens","prefetchBytes","prefetchDepth","prefetchRequests","pipeline"].includes(k)))throw Error("Invalid Qwen4 prefix request");
+    const {steps,layerCount,backend,capacityBytes,resourceBudgetBytes,groupTokens,prefetchBytes,prefetchDepth,prefetchRequests,pipeline}=request;
     if(!Array.isArray(steps)||!steps.length||steps.some(x=>!Array.isArray(x)))throw Error("Expected token-ID batches");
     const {openNativeGGUFQwen4}=await import("./native-tensor-qwen4.mjs");
     const {model,close}=await openGGUFResourceModel(openNativeGGUFQwen4,input,{capacityBytes,resourceBudgetBytes});
     try{
       const session=model.recurrentPrefixSession({layerCount}),runs=[];
       for(const tokens of steps){
-        const {data,metrics,...report}=prefetchBytes===undefined&&prefetchRequests===undefined?
-          session.step(tokens,{backend,groupTokens}):await session.stepAsync(tokens,{backend,groupTokens,prefetchBytes,prefetchRequests});
+        const {data,metrics,...report}=prefetchBytes===undefined&&prefetchDepth===undefined&&prefetchRequests===undefined&&pipeline===undefined?
+          session.step(tokens,{backend,groupTokens}):await session.stepAsync(tokens,{backend,groupTokens,prefetchBytes,prefetchDepth,prefetchRequests,pipeline});
         runs.push({...report,data:[...data],metrics:{...metrics,perLayer:metrics.perLayer.map(l=>({...l,
           routing:{...l.routing,ids:[...l.routing.ids],weights:[...l.routing.weights]}}))}});
       }
@@ -302,12 +302,12 @@ try {
         const source=openNativeGGUF(input);let architecture;
         try{architecture=source.metadata["general.architecture"];}finally{source.close();}
         if(architecture==="qwen4exp"){
-          if(Object.keys(request).some(k=>!["promptTokens","maxNewTokens","backend","stopTokens","pageTokens","capacityBytes","resourceBudgetBytes","tileColumns","groupTokens","prefetchBytes","prefetchRequests"].includes(k)))throw Error("Unknown Qwen4 generation option");
+          if(Object.keys(request).some(k=>!["promptTokens","maxNewTokens","backend","stopTokens","pageTokens","capacityBytes","resourceBudgetBytes","tileColumns","groupTokens","prefetchBytes","prefetchDepth","prefetchRequests","pipeline"].includes(k)))throw Error("Unknown Qwen4 generation option");
           const {openNativeGGUFQwen4}=await import("./native-tensor-qwen4.mjs");
           const {promptTokens,pageTokens,capacityBytes,resourceBudgetBytes,...options}=request,
             {model,resources,close}=await openGGUFResourceModel(openNativeGGUFQwen4,input,{pageTokens,capacityBytes,resourceBudgetBytes});
           try{
-            const generated=options.prefetchBytes===undefined&&options.prefetchRequests===undefined?model.generate(promptTokens,options):
+            const generated=options.prefetchBytes===undefined&&options.prefetchDepth===undefined&&options.prefetchRequests===undefined&&options.pipeline===undefined?model.generate(promptTokens,options):
               await model.generateAsync(promptTokens,options);
             result={model:model.describe(),...generated,resources:resources.stats()};
           }finally{await close();}

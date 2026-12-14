@@ -5,6 +5,18 @@ import {readFileSync,existsSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {availableParallelism} from "node:os";
+import {AsyncLocalStorage} from "node:async_hooks";
+// A request-local cap, not a process environment mutation. Nested callers
+// can lower the cap but cannot enlarge an enclosing working budget.
+const threadScope=new AsyncLocalStorage();
+export function nativeTensorThreadBudget(){return threadScope.getStore();}
+export function withNativeTensorThreadBudget(threads,execute){
+  if(threads!==undefined&&(!Number.isSafeInteger(threads)||threads<1)||typeof execute!=="function")throw Error("GS invalid tensor thread scope");
+  const prior=nativeTensorThreadBudget();
+  if(threads===undefined)return execute();
+  return threadScope.run(Math.min(threads,prior??threads),execute);
+}
+
 import {nativeTensorSimdCapability,createNativeTensorSimdArena} from "./native-tensor-simd.mjs";
 import {configuredTensorDispatchPolicy,tensorDispatchKey} from "./native-tensor-dispatch.mjs";
 export const tensorCpuSource=new URL("./native-tensor-cpu.c",import.meta.url);
@@ -149,8 +161,9 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
       let mode=choose(m*k*n,index>=4?k:n);
       if(mode==="js"){use(mode);return false;}
       const capacity=availableParallelism(),configured=process.env.GS_CODE_TENSOR_THREADS;
-      const budget=threadBudget??(configured===undefined?Math.min(m===1?2:4,capacity):Number(configured));
-      if(!Number.isSafeInteger(budget)||budget<1)throw new Error("GS invalid GS_CODE_TENSOR_THREADS");
+      const ordinary=threadBudget??(configured===undefined?Math.min(m===1?2:4,capacity):Number(configured));
+      if(!Number.isSafeInteger(ordinary)||ordinary<1)throw new Error("GS invalid GS_CODE_TENSOR_THREADS");
+      const budget=Math.min(ordinary,nativeTensorThreadBudget()??ordinary);
       const maxThreads=index>=4?Math.max(1,Math.min(capacity,budget,Math.floor(n/32))):1;
       let threads=index>=4?(threadBudget===undefined?Math.max(1,Math.min(maxThreads,Math.floor(m*k*n/524288))):maxThreads):1;
       if(policy){

@@ -7,6 +7,8 @@ import {bindNativeGGUFQwen4QSA} from "./native-tensor-qwen4-qsa.mjs";
 import {joinNativeTensorRows as joinRows} from "./native-tensor-numeric.mjs";
 import {createNativeLanguageDispatcher} from "./native-language-dispatch.mjs";
 import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
+import {createNativePipelineFeedback} from "./native-pipeline-feedback.mjs";
+import {runNativeLayerSerial,runNativeLayerPipeline,validateNativeLayerPipeline} from "./native-layer-pipeline.mjs";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions,stepNativeTensorRecurrentBatch} from "./native-tensor-recurrent.mjs";
 const fail=m=>{throw new Error("GS Qwen4: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
@@ -24,6 +26,7 @@ export function openNativeGGUFQwen4(path,options={}){
       recurrentLayers.some(x=>typeof x!=="boolean"))fail("incompatible hybrid configuration");
     const recurrent=compileNativeTensorRecurrent({hiddenSize,keyHeads,valueHeads,headWidth,convKernel,epsilon:get("attention.layer_norm_rms_epsilon")});
     cache=createNativeGGUFMatrixCache(source,options);
+    const pipelineFeedback=createNativePipelineFeedback({resources:options.resources});
     const byName=new Map(source.tensors.map(t=>[t.name,t])),
       moe=bindNativeGGUFMoE(source,cache),handles=new WeakMap(),blocks=new WeakMap(),
       wide=get("hyper_connection.count")===undefined?null:bindNativeGGUFQwen4Wide(source,cache),
@@ -203,6 +206,15 @@ export function openNativeGGUFQwen4(path,options={}){
               residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes}};
           stage.commit();return result;
         }
+      async function stream(tokens,{prefetchBytes,prefetchDepth,prefetchRequests,...options}){
+        validateNativeLayerPipeline({prefetchBytes,prefetchDepth,prefetchRequests});
+        const initialRevision=revision,before=cache.describe().prefetch??{},runner=evaluate(tokens,options);
+        const {result,waitMs,peakLookahead}=await runNativeLayerPipeline(runner,{layerCount:count,prefetchBytes,prefetchDepth,prefetchRequests,
+          prefetch:(layer,budget)=>cache.prefetch(staticMatrices(layer),budget),check:()=>checkRevision(initialRevision)});
+        const after=cache.describe().prefetch??{},prefetch=Object.fromEntries(
+          ["scheduledReads","scheduledBytes","completedReads","completedBytes","consumedReads","consumedBytes","discardedBytes","failedReads","skippedReads","skippedBytes","pendingDemandReads"].map(k=>[k,(after[k]??0)-(before[k]??0)]));
+        return {...result,metrics:{...result.metrics,prefetch:{...prefetch,waitMs,maxBytes:prefetchBytes,depth:prefetchDepth,peakLookahead,stagedBytes:after.stagedBytes??0}}};
+      }
       const api=Object.freeze({
         describe,
         fork({expectedRevision}={}){checkRevision(expectedRevision);return makePrefix(count,states.map(s=>s.fork()),length,language);},
@@ -213,30 +225,21 @@ export function openNativeGGUFQwen4(path,options={}){
         },
         exportState(){check();return {...describe(),layers:states.map(s=>s.exportState())};},
         step(tokens,options){
-          const runner=evaluate(tokens,options);let next=runner.next();
-          while(!next.done)next=runner.next();
-          return next.value;
+          pipelineFeedback.invalidate();return runNativeLayerSerial(evaluate(tokens,options));
         },
-        async stepAsync(tokens,{prefetchBytes=32*1024*1024,prefetchRequests=32,...options}={}){
-          if(![prefetchBytes,prefetchRequests].every(n=>Number.isSafeInteger(n)&&n>=0))fail("invalid prefetch budget");
-          const initialRevision=revision,before=cache.describe().prefetch??{},runner=evaluate(tokens,options);
-          let current,ahead,waitMs=0;
-          try{
-            let next=runner.next();
-            while(!next.done){
-              if(current){const t=performance.now();await current.wait();waitMs+=performance.now()-t;}
-              checkRevision(initialRevision);
-              if(next.value+1<count)ahead=cache.prefetch(staticMatrices(next.value+1),{maxBytes:prefetchBytes,maxRequests:prefetchRequests});
-              next=runner.next();
-              if(current)await current.close();
-              current=ahead;ahead=undefined;
-            }
-            const after=cache.describe().prefetch??{},prefetch=Object.fromEntries(
-              ["scheduledReads","scheduledBytes","completedReads","completedBytes","consumedReads","consumedBytes","discardedBytes","failedReads","skippedReads","skippedBytes","pendingDemandReads"].map(k=>[k,(after[k]??0)-(before[k]??0)]));
-            return {...next.value,metrics:{...next.value.metrics,prefetch:{...prefetch,waitMs,maxBytes:prefetchBytes,stagedBytes:after.stagedBytes??0}}};
-          }finally{
-            runner.return();await Promise.all([current?.close(),ahead?.close()]);
+        async stepAsync(tokens,{pipeline,prefetchBytes=32*1024*1024,prefetchDepth=1,prefetchRequests=32,...options}={}){
+          if(pipeline!==undefined){
+            checkRevision(options.expectedRevision);
+            if(!(Array.isArray(tokens)||tokens instanceof Uint32Array)||!tokens.length||length+tokens.length>maxSequenceLength)fail("invalid token batch");
+            const c=cache.describe();
+            return pipelineFeedback.run({layerCount:count,language,tokens:tokens.length,contextLength:length,backend:options.backend??"auto",
+              logits:options.logits??"last",tileColumns:options.tileColumns??8192,groupTokens:options.groupTokens??true,
+              cacheCapacity:c.capacityBytes,cachePolicy:c.policy,residentBytes:c.residentBytes},pipeline,route=>
+              route.prefetchBytes&&route.prefetchDepth?stream(tokens,{...options,...route}):runNativeLayerSerial(evaluate(tokens,options)));
           }
+          pipelineFeedback.enter();
+          try{return await stream(tokens,{...options,prefetchBytes,prefetchDepth,prefetchRequests});}
+          finally{pipelineFeedback.leave();}
         }
       });prefixes.set(api,{count,language,snapshot:()=>({states,length}),stageBatch});return api;
     }
@@ -245,6 +248,7 @@ export function openNativeGGUFQwen4(path,options={}){
     // attention history crosses a request boundary. Commit the entire
     // wave only after the final classifier and all revision checks succeed.
     function stepBatch(requests,{backend="auto",groupTokens=true,logits="last",tileColumns=8192}={}){
+      pipelineFeedback.invalidate();
       requireWide();
       if(!Array.isArray(requests)||!requests.length||!["last","all"].includes(logits))fail("invalid language batch");
       const seen=new Set(),before=cache.describe(),started=performance.now(),geometry=wide.describe(),width=geometry.width;
@@ -293,12 +297,12 @@ export function openNativeGGUFQwen4(path,options={}){
       dispatchers.add(d);
       return Object.freeze({...d,close(){d.close();dispatchers.delete(d);}});
     }
-    function generate(prompt,{maxNewTokens=32,backend="auto",groupTokens=true,tileColumns=8192,stopTokens,prefetchBytes,prefetchRequests}={},async=false){
+    function generate(prompt,{maxNewTokens=32,backend="auto",groupTokens=true,tileColumns=8192,stopTokens,prefetchBytes,prefetchDepth,prefetchRequests,pipeline}={},async=false){
       const geometry=requireWide().describe(),vocabSize=geometry.vocabSize,
         stops=stopTokens??defaultStops(vocabSize),
-        options={maxNewTokens,stopTokens:stops,stepOptions:{backend,groupTokens,tileColumns,prefetchBytes,prefetchRequests}},
+        options={maxNewTokens,stopTokens:stops,stepOptions:{backend,groupTokens,tileColumns,prefetchBytes,prefetchDepth,prefetchRequests,pipeline}},
         session=languageSession(),config={vocabSize,maxSequenceLength},
-        wrap=generated=>({schema:"gs-code/native-language-generation-v1",architecture:"qwen4exp",...generated,cache:cache.describe()});
+        wrap=generated=>({schema:"gs-code/native-language-generation-v1",architecture:"qwen4exp",...generated,cache:cache.describe(),...(pipeline===undefined?{}:{pipelineFeedback:pipelineFeedback.describe()})});
       return async?generateNativeLanguageSessionTokensAsync(session,config,prompt,options).then(wrap):
         wrap(generateNativeLanguageSessionTokens(session,config,prompt,options));
     }
@@ -306,7 +310,7 @@ export function openNativeGGUFQwen4(path,options={}){
       describe(){return {schema:"gs-code/native-gguf-qwen4-v1",architecture:"qwen4exp",name:meta["general.name"],
         layerCount,hiddenSize,maxSequenceLength,recurrent:{config:recurrent.config,layers:layerIds,layerInfo:layers,
           totalStateBytes:layerIds.length*recurrent.stateBytes,totalParameterBytes:layers.reduce((n,l)=>n+l.parameterBytes,0)},
-        moe:moe.describe(),wide:wide?.describe()??null,qsa:qsa?.describe()??null,cache:cache.describe(),
+        moe:moe.describe(),wide:wide?.describe()??null,qsa:qsa?.describe()??null,cache:cache.describe(),pipelineFeedback:pipelineFeedback.describe(),
         scope:"Original-weight causal text hybrid execution; ordered GS FP32 policy"};},
       recurrentSession,
       attentionSession,
@@ -334,7 +338,7 @@ export function openNativeGGUFQwen4(path,options={}){
       },
       routeExperts(layer,hidden,options){check();return moe.route(layer,hidden,options);},
       runMoE(layer,hidden,options){check();return moe.run(layer,hidden,options);},
-      clear(){check();return cache.clear();},
+      clear(){check();pipelineFeedback.invalidate();return cache.clear();},
       close(){if(!closed){closed=true;for(const d of dispatchers)d.close();dispatchers.clear();moe.close();}return source.close();}
     });
   }catch(e){cache?.close();source.close();throw e;}

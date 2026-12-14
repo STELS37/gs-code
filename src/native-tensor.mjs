@@ -7,7 +7,7 @@ import {endianness} from "node:os";
 import {lexNative} from "./native-lexer.mjs";
 import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend,isTensorLinearBackend} from "./native-tensor-backend.mjs";
+import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend,isTensorLinearBackend,nativeTensorThreadBudget} from "./native-tensor-backend.mjs";
 import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
 import {compileNativeTensorWasmProgram} from "./native-tensor-wasm-program.mjs";
 import {planNativeDevicePlacement} from "./native-device-placement.mjs";
@@ -411,7 +411,7 @@ function tensorMemoRun(memo,hardware,reuseRows){
   if(memo===undefined)return;
   const h=hardware.report(),caps=h.requested==="auto"?tensorBackendCapabilities():undefined;
   return beginNativeTensorMemoRun(memo,[numericPolicy,h.backend??h.requested,h.buildId??null,caps?.supported??null,reuseRows,
-    process.env.GS_CODE_TENSOR_THREADS??null,h.dispatchProfile??null],{contractionPolicy:numericPolicy});
+    process.env.GS_CODE_TENSOR_THREADS??null,nativeTensorThreadBudget()??null,h.dispatchProfile??null],{contractionPolicy:numericPolicy});
 }
 function tensorMemoBefore(memo,id,node,args,shapes,out,{packed,gather,fusion,native=false,data}={}){
   if(!memo)return false;

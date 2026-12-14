@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
 import {createHash} from "node:crypto";
-import {nativeResources} from "../src/native-resources.mjs";
+import {nativeResources,createNativeResourcePool} from "../src/native-resources.mjs";
 import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
-import {tensorCpuArtifact,tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {tensorCpuArtifact,tensorBackendCapabilities,withNativeTensorThreadBudget} from "../src/native-tensor-backend.mjs";
 import {exportNativeTensorWeights,packedNativeTensorMatmul} from "../src/native-tensor-packed.mjs";
 import {greedyNativeLanguageToken} from "../src/native-language-model.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
@@ -13,12 +13,13 @@ import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-g
 import {compileNativeTensorQSA,createNativeTensorQSASession} from "../src/native-tensor-qsa.mjs";
 const [path,backend="auto",...flags]=process.argv.slice(2);
 const numberFlag=(key,fallback)=>{const flag=flags.find(f=>f.startsWith(key+"="));return flag?Number(flag.slice(key.length+1)):fallback;};
+const pipelineObjective=flags.find(f=>f.startsWith("--pipeline-objective="))?.split("=")[1]??"latency";
 const capacityBytes=numberFlag("--capacity-bytes",256*1024*1024),prefetchBytes=numberFlag("--prefetch-bytes",32*1024*1024),
   prefetchRounds=numberFlag("--prefetch-rounds",3),prefixLayers=numberFlag("--prefix-layers",0);
-if(!path||![capacityBytes,prefetchBytes,prefetchRounds,prefixLayers].every(n=>Number.isSafeInteger(n)&&n>=0)||prefetchRounds<1||
-  flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels","--compare-residency","--compare-prefetch"].includes(f)&&
-    !["--capacity-bytes=","--prefetch-bytes=","--prefetch-rounds=","--prefix-layers="].some(k=>f.startsWith(k))))
-  throw Error("Usage: <qwen4.gguf> [backend] [--compare-prefetch|--verify-qsa|--qsa-only|--compare-cache|--compare-kernels|--compare-residency] [--capacity-bytes=N] [--prefetch-bytes=N] [--prefetch-rounds=N] [--prefix-layers=N]");
+if(!path||![capacityBytes,prefetchBytes,prefetchRounds,prefixLayers].every(n=>Number.isSafeInteger(n)&&n>=0)||prefetchRounds<1||!["latency","cpu-time"].includes(pipelineObjective)||
+  flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels","--compare-residency","--compare-prefetch","--learn-pipeline"].includes(f)&&
+    !["--capacity-bytes=","--prefetch-bytes=","--prefetch-rounds=","--prefix-layers=","--pipeline-objective="].some(k=>f.startsWith(k))))
+  throw Error("Usage: <qwen4.gguf> [backend] [--learn-pipeline|--compare-prefetch|--verify-qsa|--qsa-only|--compare-cache|--compare-kernels|--compare-residency] [--capacity-bytes=N] [--prefetch-bytes=N] [--prefetch-rounds=N] [--prefix-layers=N] [--pipeline-objective=latency|cpu-time]");
 const arenaAllowance=nativeResources.budget();
 const setCapacity=bytes=>nativeResources.setBudget(bytes+arenaAllowance);
 setCapacity(capacityBytes);
@@ -27,7 +28,69 @@ const exact=(a,b,label)=>{
   for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))throw Error(label+" mismatch at "+i);
 };
 const synthetic=(rows,width)=>Float32Array.from({length:rows*width},(_,i)=>Math.fround(Math.sin(i%width*.03+Math.floor(i/width)*.11)*.3));
-if(flags.includes("--compare-prefetch")){
+if(flags.includes("--learn-pipeline")){
+  // Fixed source, shape and independent causal context. Cache residency is
+  // cleared before each request; OS page cache and hardware are not reset.
+  const resources=createNativeResourcePool({maxBytes:capacityBytes+prefetchBytes}),
+    model=openNativeGGUFQwen4(path,{capacityBytes,resources}),prompt=[760,6511,314,9338,369],
+    policy={maxBytes:prefetchBytes,maxDepth:2,maxThreads:4,maxRequests:64,objective:pipelineObjective},
+    samples=[],byRoute=new Map(),bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
+  let reference,referenceRouting,referenceHash,checkedValues=0;
+  const median=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
+  try{
+    const open=()=>prefixLayers?model.recurrentPrefixSession({layerCount:prefixLayers}):model.languageSession();
+    reference=open().step(prompt,{backend});referenceRouting=reference.metrics.perLayer.map(l=>l.routing);
+    referenceHash=createHash("sha256").update(bits(reference.data)).digest("hex");
+    // Drive the actual live selector with successful requests, not
+    // artificial timing observations. Stop after a decision and one
+    // steady request. Bound experiment length independently of training.
+    let steady=false;
+    for(let i=0;i<48&&!steady;i++){
+      model.clear();
+      const r=await open().stepAsync(prompt,{backend,pipeline:policy}),p=r.metrics.pipeline;
+      assert.ok(bits(reference.data).equals(bits(r.data)),"learned route changed output bits");
+      assert.deepEqual(referenceRouting,r.metrics.perLayer.map(l=>l.routing));
+      checkedValues+=r.data.length;
+      assert.equal(resources.stats().pinnedBytes,0);
+      const row={phase:p.phase,route:p.configuration,wallMs:p.wallNs/1e6,cpuMs:p.cpuNs/1e6,
+        consumedBytes:r.metrics.prefetch?.consumedBytes??0,peakLookahead:r.metrics.prefetch?.peakLookahead??0,
+        ...(p.decision?{decision:p.decision}:{})};
+      samples.push(row);
+      const k=JSON.stringify(p.configuration),a=byRoute.get(k)??[];a.push(row);byRoute.set(k,a);
+      steady=p.phase==="steady";
+    }
+    const feedback=model.describe().pipelineFeedback,summary=[...byRoute].map(([route,rows])=>{
+      const measured=rows.filter(r=>r.phase==="measure");
+      return {route:JSON.parse(route),measurements:measured.length,
+        ...(measured.length?{medianMs:median(measured.map(r=>r.wallMs)),cpuMedianMs:median(measured.map(r=>r.cpuMs))}:{}),
+        usefulPrefetchBytes:Math.max(...rows.map(r=>r.consumedBytes)),lookahead:Math.max(...rows.map(r=>r.peakLookahead))};
+    });
+    const selected=steady?samples.at(-1).route:null,
+      nominated=feedback.cases.find(c=>c.decision?.nominated)?.decision.nominated,
+      candidate=nominated?summary.find(s=>JSON.stringify([s.route.prefetchBytes,s.route.prefetchDepth,s.route.prefetchRequests,s.route.threads])===nominated)?.route:selected;
+    // A prefix experiment is not authority for full-model latency. The
+    // selected route can nevertheless be checked on all original layers.
+    let full=null;
+    if(prefixLayers&&candidate){
+      const results=[];let expected;
+      for(const route of [{prefetchBytes:0,prefetchDepth:0,prefetchRequests:0,threads:4},candidate]){
+        model.clear();const session=model.languageSession(),started=performance.now(),cpu=process.cpuUsage();
+        const result=await withNativeTensorThreadBudget(route.threads??undefined,()=>route.prefetchBytes?
+          session.stepAsync(prompt,{backend,...route}):session.step(prompt,{backend}));
+        const wallMs=performance.now()-started,used=process.cpuUsage(cpu);
+        if(expected){assert.ok(bits(expected.data).equals(bits(result.data)));assert.deepEqual(expected.metrics.perLayer.map(l=>l.routing),result.metrics.perLayer.map(l=>l.routing));}
+        else expected=result;
+        results.push({route,wallMs,cpuMs:(used.user+used.system)/1000,values:result.data.length,
+          hash:createHash("sha256").update(bits(result.data)).digest("hex"),nextToken:greedyNativeLanguageToken(result.data),
+          consumedBytes:result.metrics.prefetch?.consumedBytes??0});
+      }
+      full={scope:"One measured pair, nominated prefix route tested for parity only",results};
+    }
+    console.log(JSON.stringify({scope:"Live selector; original weights, same prompt, independent contexts, retention cleared per step; host contention and OS page cache not controlled.",
+      backend,policy,layerCount:prefixLayers||model.describe().layerCount,capacityBytes,requests:samples.length,steady,checkedValues,referenceHash,
+      summary,selected,feedback,full,samples},null,2));
+  }finally{await model.close();}
+}else if(flags.includes("--compare-prefetch")){
   const model=openNativeGGUFQwen4(path,{capacityBytes}),prompt=[760,6511,314,9338,369],
     median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)],samples={sync:[],async:[]};
   const bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);

@@ -625,6 +625,24 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
       assert.deepEqual(asyncGenerated.generatedTokens,generated.generatedTokens);
       assert.equal(asyncGenerated.reason,generated.reason);assert.equal(asyncGenerated.metrics.prefetch.requests,2);
       assert.ok(asyncGenerated.metrics.prefetch.consumedReads>0);
+      const deeper=await stream.languageSession().stepAsync(ids,{...opts,prefetchBytes:16384,prefetchDepth:2});
+      assert.deepEqual(deeper.data,baseline.data);assert.equal(deeper.metrics.prefetch.peakLookahead,2);
+      assert.equal(deeper.metrics.prefetch.discardedBytes,0);assert.equal(deeper.metrics.prefetch.stagedBytes,0);
+      const pipeline={maxBytes:16384,maxDepth:2,maxRequests:64,maxThreads:1};
+      for(let i=0;i<12;i++){
+        const session=stream.languageSession(),learned=await session.stepAsync(ids,{...opts,pipeline});
+        assert.deepEqual(learned.data,baseline.data);assert.deepEqual(session.exportState(),sync.exportState());
+        assert.equal(learned.metrics.pipeline.configuration.threads,1);
+      }
+      assert.equal(stream.describe().pipelineFeedback.requests,12);
+      assert.equal(stream.describe().pipelineFeedback.cases.length,1);
+      const measured=await stream.generateAsync(ids,{...genOptions,pipeline});
+      assert.deepEqual(measured.generatedTokens,generated.generatedTokens);
+      assert.ok(measured.pipelineFeedback.requests>=14);
+      const q=stream.languageSession(),failedBefore=stream.describe().pipelineFeedback.requests;
+      await assert.rejects(q.stepAsync([V],{...opts,pipeline}),/token IDs/);
+      assert.equal(stream.describe().pipelineFeedback.requests,failedBefore);assert.equal(q.describe().revision,0);
+      assert.equal(streamPool.stats().pinnedBytes,0);
     }finally{await stream.close();}
     const savedFull=all.exportState();
     assert.throws(()=>all.step([4],{backend:"js",tileColumns:0}),/classifier input/);
@@ -640,6 +658,10 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",as
     const asyncPrefix=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-qwen4-prefix",path,req],{encoding:"utf8"}));
     assert.deepEqual(asyncPrefix.runs[0].data,[...r.data]);
     assert.ok(asyncPrefix.runs[0].metrics.prefetch.consumedReads>0);
+    writeFileSync(req,JSON.stringify({steps:[ids],backend:"js",capacityBytes:0,resourceBudgetBytes:65536,pipeline:{maxBytes:16384,maxThreads:1}}));
+    const learnedPrefix=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-qwen4-prefix",path,req],{encoding:"utf8"}));
+    assert.deepEqual(learnedPrefix.runs[0].data,[...r.data]);
+    assert.equal(learnedPrefix.runs[0].metrics.pipeline.phase,"warmup");
   }finally{model.close();}
   const bad=tensors.map(t=>t.name==="blk.1.ffn_gate_inp.weight"?{...t,data:f32Buffer(Array(h*E).fill(Infinity))}:t);
   writeFileSync(path,fixture(meta,bad));
@@ -681,7 +703,10 @@ test("bounded read-ahead consumes private handles once and releases unused or fa
     const before=source.ioMetrics().readBytes,w=cache.get("a");
     assert.equal(source.ioMetrics().readBytes,before);assert.deepEqual([...readNativeTensorGGMLColumn(w,0)],[-.5,.5,1.5,2.5]);
     await p.close();assert.equal(pool.stats().pinnedBytes,0);assert.equal(cache.describe().prefetch.consumedBytes,64);
-    const first=cache.prefetch(["b"],{maxBytes:128}),second=cache.prefetch(["c"],{maxBytes:128});
+    const first=cache.prefetch(["b"],{maxBytes:128});
+    const blocked=cache.prefetch(["c"],{maxBytes:128,maxRequests:1});
+    assert.equal(blocked.requestedReads,0);await blocked.close();
+    const second=cache.prefetch(["c"],{maxBytes:128,maxRequests:2});
     assert.equal(pool.stats().pinnedBytes,128);
     pool.setBudget(32);
     const third=cache.prefetch(["a"],{maxBytes:128});assert.equal(third.requestedBytes,0);

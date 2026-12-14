@@ -50,7 +50,7 @@ export function createNativeMatrixPrefetch(source,{resources=nativeResources,onR
     let reserved=0;
     for(const request of requests){
       if(staged.has(request.key))continue;
-      if(items.length>=maxRequests||request.bytes>allowance-reserved){
+      if(staged.size>=maxRequests||request.bytes>allowance-reserved){
         skippedReads++;skippedBytes+=request.bytes;continue;
       }
       const item={...request,done:false,released:false,discard:false,weight:undefined,error:undefined};

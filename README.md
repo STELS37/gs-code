@@ -374,6 +374,16 @@ Next-layer unconditional matrices are read asynchronously into their private com
 node scripts/benchmark-native-tensor-qwen4.mjs /path/to/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf cpu-avx2 --compare-prefetch --capacity-bytes=0 --prefetch-bytes=67108864 --prefetch-rounds=3
 ```
 
+### Measured pipeline execution
+
+Qwen4's existing asynchronous entry points also accept `pipeline:{maxBytes,maxDepth,maxRequests,maxThreads,objective}`. The same option is available in the `native-gguf-generate` and `native-gguf-qwen4-prefix` JSON requests. Explicit `prefetchDepth` selects an ordered lookahead without adaptive exploration. The default synchronous route is unchanged.
+
+The measured route reuses the whole-execution feedback controller: it learns from completed real steps, rotates candidates, independently validates a nomination, and periodically rechecks the selected route. Thread caps are request-local and nested caps compose by minimum. A single shared staging budget accounts for every outstanding range, even when looking ahead multiple layers. The objective can be latency or process CPU time.
+
+```sh
+node scripts/benchmark-native-tensor-qwen4.mjs /path/to/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf cpu-avx2 --learn-pipeline --capacity-bytes=0 --prefetch-bytes=67108864 --prefix-layers=3
+```
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh
