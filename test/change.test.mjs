@@ -126,3 +126,54 @@ test("state writes propagate through calls to readers of a different module",()=
   assert.ok(!d.graphAffectedFiles.includes("other.ts"));
   assert.ok(context(b,"entry.ts").potentialImpactFiles.includes("reader.ts"));
 }));
+
+
+test("declaration witnesses distinguish changed functions from unrelated siblings and retain transitive causes",()=>fixture(({put,scan})=>{
+  put("a.ts","export function base(x:number){return x+1;} export function unrelated(){return 99;}");
+  put("b.ts",'import {base} from "./a"; export function middle(){return base(2);} export function sibling(){return 88;}');
+  put("c.ts",'import {middle} from "./b"; export function top(){return middle();}');
+  const a=scan();
+  put("a.ts","export function base(x:number){return x+2;} export function unrelated(){return 99;}");
+  const b=scan(),d=compare(a,b),items=d.declarationImpact.after;
+  const byName=name=>items.find(x=>x.node.name===name);
+  assert.equal(byName("base").reason,"direct");
+  assert.ok(byName("base").changes.includes("modified-declaration"));
+  assert.equal(byName("middle").root,byName("base").id);
+  assert.equal(byName("top").root,byName("base").id);
+  assert.equal(byName("top").via,byName("middle").id);
+  assert.ok(byName("top").chain[0].evidence);
+  assert.equal(byName("unrelated"),undefined);
+  assert.equal(byName("sibling"),undefined);
+  assert.deepEqual(d.verificationFiles,["a.ts","b.ts","c.ts"]);
+  assert.deepEqual(d.declarationImpact.sourceChangedFiles,["a.ts"]);
+  const same=compare(b,b);
+  assert.deepEqual(same.declarationImpact.after,[]);
+}));
+
+test("removed dependencies have old-version witnesses; source-only changes retain coarse verification",()=>fixture(({put,scan})=>{
+  put("a.ts","export function base(){return 1;} export function spare(){return 2;}");
+  put("b.ts",'import {base} from "./a"; export function use(){return base();}');
+  const a=scan();
+  put("a.ts","export function spare(){return 2;}");
+  put("b.ts","export function use(){return 1;}");
+  const b=scan(),d=compare(a,b);
+  assert.ok(d.declarationImpact.before.some(x=>x.node.name==="base"&&x.changes.includes("removed-declaration")));
+  assert.ok(!d.declarationImpact.after.some(x=>x.node.name==="base"));
+  put("a.ts","// comment only\nexport function spare(){return 2;}");
+  const comment=compare(b,scan());
+  assert.deepEqual(comment.declarationImpact.after,[]);
+  assert.deepEqual(comment.declarationImpact.sourceChangedFiles,["a.ts"]);
+  assert.ok(comment.verificationFiles.includes("a.ts"));
+}));
+
+test("declaration impact carries a state-write witness through an unchanged callee",()=>fixture(({put,scan})=>{
+  put("a.ts","export let balance=0; export function write(){balance++;} export function entry(){write();} export function read(){return balance;} export function spare(){return 1;}");
+  const a=scan();
+  put("a.ts","export let balance=0; export function write(){balance++;} export function entry(){write();write();} export function read(){return balance;} export function spare(){return 1;}");
+  const d=compare(a,scan()),items=d.declarationImpact.after;
+  const state=items.find(x=>x.node.name==="balance");
+  assert.equal(state.reason,"state-write");
+  assert.deepEqual(state.chain.map(x=>x.kind),["calls","writes"]);
+  assert.ok(items.some(x=>x.node.name==="read"&&x.root===state.root));
+  assert.ok(!items.some(x=>x.node.name==="spare"));
+}));

@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {compileNative,validateNativeProgram,nativeValidationStats} from "../src/native-language.mjs";
+import {nativeNode,applyNativeEdits} from "../src/native-edit-session.mjs";
+import {hashObject} from "../src/snapshot.mjs";
+
+test("native validation reuses only immutable compiler-owned functions and subtrees",()=>{
+  const source="fn f(x:int) -> int requires x >= 0 ensures result >= 0 = (x + 1) + (x + 2);\nfn g(y:int) -> int ensures result == y = y;";
+  const initial=compileNative(source);
+  const target={function:"f",section:"body",path:[1,1]},node=nativeNode(initial,target);
+  const op={kind:"replace-expression",target,expectedNode:node.nodeHash,expression:{op:"literal",value:3}};
+  const result=applyNativeEdits(initial,[op]);
+  const stats=nativeValidationStats(result);
+  assert.equal(stats.functionsValidated,1);
+  assert.equal(stats.functionsReused,1);
+  assert.equal(stats.expressionsValidated,3);
+  assert.equal(stats.expressionSubtreesReused,4);
+  assert.equal(result.functions[1],initial.functions[1]);
+  assert.equal(result.functions[0].body.args[0],initial.functions[0].body.args[0]);
+  assert.equal(result.functions[0].requires[0],initial.functions[0].requires[0]);
+  assert.ok(Object.isFrozen(result.functions[0].body.args));
+  assert.throws(()=>{result.functions[0].body.args[0].type="bool";},TypeError);
+  assert.deepEqual(result,applyNativeEdits(structuredClone(initial),[op]));
+  const {semanticHash,...body}=result;
+  assert.equal(semanticHash,hashObject(body));
+  const untrusted=structuredClone(result);
+  untrusted.functions[0].body.args[0].type="bool";
+  Object.freeze(untrusted.functions[0]);
+  assert.throws(()=>validateNativeProgram(untrusted),/type annotation/);
+});
+test("native validation invalidates retained nodes when bindings or call signatures change",()=>{
+  const initial=compileNative("fn f(x:int) -> int = x; fn g(x:int) -> int = f(x);");
+  const incompatible=compileNative("fn f(x:bool) -> int = x ? 1 : 0;");
+  assert.throws(()=>validateNativeProgram({schema:initial.schema,functions:[incompatible.functions[0],initial.functions[1]]}),/argument types/);
+  const changed={...initial.functions[1],parameters:[{name:"x",type:"bool"}]};
+  delete changed.semanticHash;
+  assert.throws(()=>validateNativeProgram({schema:initial.schema,functions:[initial.functions[0],changed]}),/type annotation|argument types/);
+  const removed={schema:initial.schema,functions:[initial.functions[1]]};
+  assert.throws(()=>validateNativeProgram(removed),/unknown function/);
+  const cyclic={...initial.functions[0],body:{op:"call",callee:"g",args:[{op:"var",name:"x"}]}};
+  delete cyclic.semanticHash;
+  assert.throws(()=>validateNativeProgram({schema:initial.schema,functions:[cyclic,initial.functions[1]]}),/recursive/);
+});
+test("cached subtree depth remains checked at its new location",()=>{
+  const initial=compileNative("fn f(x:int) -> int = "+"x + ".repeat(70)+"x"+";");
+  const original=initial.functions[0];
+  let body=original.body;
+  for(let i=0;i<60;i++)body={op:"add",args:[body,{op:"literal",value:"1"}]};
+  const f={...original,body};delete f.semanticHash;
+  assert.throws(()=>validateNativeProgram({schema:initial.schema,functions:[f]}),/nesting exceeds/);
+});

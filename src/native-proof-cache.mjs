@@ -1,0 +1,148 @@
+// Local, disposable authenticated memo of definitive verifier results.
+// This is not a portable proof certificate and is never read from a project database.
+import {openNativeMemo,nativeMemoGroup} from "./native-memo.mjs";
+import {nativeKnowledgeSchema,nativeTheoremSchema} from "./native-knowledge.mjs";
+import {linearRefutationSchema} from "./native-linear-certificate.mjs";
+import {createHash,createHmac,randomBytes,timingSafeEqual} from "node:crypto";
+import {mkdirSync,lstatSync,openSync,closeSync,fstatSync,readFileSync,writeFileSync,linkSync,unlinkSync,readdirSync,constants} from "node:fs";
+import {createRequire} from "node:module";
+import path from "node:path";
+import {selfhostModules} from "./selfhost/modules.mjs";
+
+const require=createRequire(import.meta.url);
+const hash=/^[a-f0-9]{64}$/;
+const reusable=new Set(["proven","failed","unreachable"]);
+const MAX_RESULT_BYTES=64*1024;
+const MAX_CACHE_BYTES=8*1024*1024;
+const MAX_ENTRIES=4096;
+function privateFile(file){
+  const fd=openSync(file,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
+  try{
+    const s=fstatSync(fd);
+    if(!s.isFile()||(process.getuid&&(s.uid!==process.getuid()||(s.mode&0o077)!==0)))
+      throw new Error("Proof cache key must be a private local file");
+    const key=readFileSync(fd);
+    if(key.length!==32)throw new Error("Invalid proof cache key");
+    return key;
+  }finally{closeSync(fd);}
+}
+function localKey(dir){
+  const file=path.join(dir,"key");
+  try{return privateFile(file);}catch(e){if(e.code!=="ENOENT")throw e;}
+  const temporary=path.join(dir,"key-"+randomBytes(12).toString("hex"));
+  try{
+    writeFileSync(temporary,randomBytes(32),{flag:"wx",mode:0o600});
+    try{linkSync(temporary,file);}catch(e){if(e.code!=="EEXIST")throw e;}
+  }finally{try{unlinkSync(temporary);}catch(e){if(e.code!=="ENOENT")throw e;}}
+  return privateFile(file);
+}
+
+const toolchains=new Map();
+function fingerprint(solver){
+  if(toolchains.has(solver))return toolchains.get(solver);
+  const digest=createHash("sha256");
+  const add=(label,data)=>{digest.update(JSON.stringify([label,data.length]));digest.update(data);};
+  const sourceFiles=["native-language.mjs","native-lexer.mjs","native-values.mjs","native-proof.mjs","native-linear.mjs","native-polynomial.mjs","native-quadratic.mjs","native-difference.mjs","native-linear-certificate.mjs","native-proof-cache.mjs","native-memo.mjs","native-work.mjs","native-knowledge.mjs","native-theorem-pattern.mjs","native-theorem-canonical.mjs","native-state.mjs","snapshot.mjs","selfhost/modules.mjs",...selfhostModules.map(m=>m.output)];
+  for(const name of sourceFiles)add(name,readFileSync(new URL(name,import.meta.url)));
+  // Bind to actual installed solver JavaScript and WebAssembly bytes, not just
+  // a version string that might stay the same after a patched installation.
+  const build=solver==="native"?null:path.dirname(require.resolve("z3-solver"));
+  function walk(dir){
+    for(const e of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){
+      const file=path.join(dir,e.name);
+      if(e.isDirectory())walk(file);
+      else if(e.isFile()&&/\.(?:js|wasm)$/.test(e.name))add(path.relative(build,file),readFileSync(file));
+    }
+  }
+  if(build)walk(build);
+  add("solver-mode",Buffer.from(solver));
+  add("runtime",Buffer.from(JSON.stringify({node:process.versions.node,v8:process.versions.v8,platform:process.platform,arch:process.arch})));
+  const toolchain=digest.digest("hex");toolchains.set(solver,toolchain);
+  return toolchain;
+}
+function signature(key,namespace,proofHash,body){
+  return createHmac("sha256",key).update(JSON.stringify([namespace,proofHash,body])).digest("hex");
+}
+function validResult(result){
+  if(!result||!reusable.has(result.status)||!Number.isSafeInteger(result.postconditions)||result.postconditions<0)return false;
+  if(result.status==="failed")return !!result.counterexample&&typeof result.counterexample.arguments==="object"&&Array.isArray(result.counterexample.failedPostconditions);
+  return result.counterexample===undefined;
+}
+export function openNativeProofCache(directory,{solver="native",resources}={}){
+  if(typeof directory!=="string"||!directory)throw new Error("Expected local proof cache directory");
+  if(solver==="auto")solver="native";
+  if(!["native","z3"].includes(solver))throw new Error("Unknown proof cache backend "+solver);
+  const dir=path.resolve(directory);
+  mkdirSync(dir,{recursive:true,mode:0o700});
+  const info=lstatSync(dir);
+  if(!info.isDirectory()||info.isSymbolicLink()||
+    (process.getuid&&(info.uid!==process.getuid()||(info.mode&0o077)!==0)))
+    throw new Error("Proof cache directory must be private and locally owned");
+  const key=localKey(dir),namespace=fingerprint(solver);
+  const memo=openNativeMemo(dir,{maxEntries:MAX_ENTRIES,maxBytes:MAX_CACHE_BYTES,maxValueBytes:MAX_RESULT_BYTES,resources});
+  function readValue(proofHash,validate,options){
+    if(typeof proofHash!=="string"||!hash.test(proofHash))throw new Error("Invalid proof cache identity");
+    const row=memo.read(namespace,proofHash,options);
+    if(row.status!=="hit")return row;
+    if(!timingSafeEqual(Buffer.from(row.tag,"hex"),Buffer.from(signature(key,namespace,proofHash,row.body),"hex")))
+      return {status:"invalid"};
+    try{const result=JSON.parse(row.body);return validate(result)?{status:"hit",result}:{status:"invalid"};}
+    catch{return {status:"invalid"};}
+  }
+  function prepareValues(entries,validate){
+    const prepared=[];
+    for(const [proofHash,result] of entries){
+      if(typeof proofHash!=="string"||!hash.test(proofHash)||!validate(result))continue;
+      const body=JSON.stringify(result);
+      if(Buffer.byteLength(body)>MAX_RESULT_BYTES)continue;
+      prepared.push({namespace,key:proofHash,body,tag:signature(key,namespace,proofHash,body)});
+    }
+    return prepared;
+  }
+  const writeValues=(entries,validate)=>memo.write(prepareValues(entries,validate));
+  const relationKey=(kind,id)=>createHash("sha256").update(JSON.stringify(["gs-code/relation-evidence-v1",kind,id])).digest("hex");
+  function validRelation(kind,result){
+    const statuses=kind==="goal"?["proven","failed","unreachable"]:
+      kind==="behavior"?["preserved","changed","unreachable"]:[];
+    if(!result||typeof result!=="object"||Array.isArray(result)||!statuses.includes(result.status))return false;
+    const witness=result.status==="failed"||result.status==="changed";
+    return witness?!!result.arguments&&typeof result.arguments==="object"&&!Array.isArray(result.arguments):
+      result.arguments===undefined;
+  }
+  const validKnowledge=r=>r?.schema===nativeKnowledgeSchema&&(r.status==="unsat"?
+    r.certificate?.schema===linearRefutationSchema&&Array.isArray(r.certificate.branches):
+    r.status==="sat"&&Array.isArray(r.witness)&&r.witness.every(v=>typeof v==="string"||typeof v==="boolean"));
+  const knowledgeKey=id=>createHash("sha256").update(JSON.stringify([nativeKnowledgeSchema,id])).digest("hex");
+  const validTheorem=r=>r?.schema===nativeTheoremSchema&&typeof r.reference==="string"&&hash.test(r.reference)&&
+    (r.references===undefined||Array.isArray(r.references)&&r.references.length<=6&&
+      r.references.every(id=>typeof id==="string"&&hash.test(id))&&r.references[0]===r.reference);
+  return {
+    namespace,
+    readKnowledge(id,options){return readValue(knowledgeKey(id),validKnowledge,options);},
+    readTheorem(id,options){return readValue(id,validTheorem,options);},
+    writeKnowledge(entries,references){
+      const values=prepareValues([...entries].map(([id,value])=>[knowledgeKey(id),value]),validKnowledge);
+      if(references===undefined)return memo.write(values);
+      // Writers already hold the common publication claim. Preserve a
+      // bounded set of alternative derivations for a shared row anchor.
+      const aliases=prepareValues([...references].map(([id,reference])=>{
+        const old=readValue(id,validTheorem,{fresh:true}).result;
+        const current=Array.isArray(reference)?reference:[reference];
+        const ids=[...new Set([...current,...(old?.references??(old?[old.reference]:[]))])].slice(0,6);
+        return [id,{schema:nativeTheoremSchema,reference:ids[0],references:ids}];
+      }),validTheorem);
+      memo.write([...values,...aliases]);
+      return {writes:values.length,theorems:aliases.length};
+    },
+    group:(key,kind)=>nativeMemoGroup(namespace,kind===undefined?key:relationKey(kind,key)),
+    refreshGroup:group=>memo.refreshGroup(group),
+    beginRead:()=>memo.beginRead(),
+    endRead:()=>memo.endRead(),
+    read:(proofHash,options)=>readValue(proofHash,validResult,options),
+    write:entries=>writeValues(entries,validResult),
+    readRelation(kind,id,options){return readValue(relationKey(kind,id),r=>validRelation(kind,r),options);},
+    writeRelations(kind,entries){return writeValues([...entries].map(([id,result])=>[relationKey(kind,id),result]),r=>validRelation(kind,r));},
+    stats:()=>memo.stats(),
+    close:()=>memo.close()
+  };
+}

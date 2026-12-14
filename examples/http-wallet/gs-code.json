@@ -1,0 +1,11 @@
+{
+  "schema": "gs-code/workspace-v1",
+  "components": [
+    {"id": "frontend", "manifest": "frontend/gs-code.json", "http": {"default": "backend"}},
+    {"id": "backend", "manifest": "backend/gs-code.json"}
+  ],
+  "documentation": {
+    "title": "Cross-language wallet HTTP boundary",
+    "impact": ["backend/ledger.py"]
+  }
+}

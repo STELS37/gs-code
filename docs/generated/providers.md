@@ -5,7 +5,7 @@ This reference is generated from registered provider descriptors. A capability d
 
 ## Python AST
 
-Provider: python · Adapter contract version: 2 · Tool: Python standard-library ast
+Provider: python · Adapter contract version: 3 · Tool: Python standard-library ast
 
 | Capability | Status | Meaning |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ Provider: python · Adapter contract version: 2 · Tool: Python standard-library
 | calls | partial | Candidate links for simple module-level names; runtime resolution is not proved. |
 | effects | partial | Syntactic write, await, raise and delete observations. |
 | value-flow | partial | Candidate parameter, lexical storage, result and control dependencies from Python AST and symbol tables. |
+| http-server | partial | Candidate HTTP routes declared by simple module-level FastAPI app decorators. |
 
 - No complete Python name, package, type or runtime dispatch resolution.
 - Value-flow is flow-insensitive and context-insensitive; dynamic dispatch, heap identity and complex scopes remain partial.
@@ -21,7 +22,7 @@ Provider: python · Adapter contract version: 2 · Tool: Python standard-library
 
 ## TypeScript compiler
 
-Provider: typescript · Adapter contract version: 2 · Tool: TypeScript Compiler API
+Provider: typescript · Adapter contract version: 3 · Tool: TypeScript Compiler API
 
 | Capability | Status | Meaning |
 | --- | --- | --- |
@@ -30,6 +31,7 @@ Provider: typescript · Adapter contract version: 2 · Tool: TypeScript Compiler
 | calls | partial | Static signature resolution and explicit runtime dispatch boundaries. |
 | effects | partial | Syntactic state writes, await, throw, construction and deletion. |
 | value-flow | partial | Candidate parameter, storage, result and control dependencies from compiler symbols and expressions. |
+| http-client | partial | Platform fetch calls with literal HTTP addresses and methods. |
 
 - No complete alias or interprocedural effect analysis.
 - Value-flow is flow-insensitive and context-insensitive; unknown calls and heap identity remain opaque.

@@ -1,0 +1,133 @@
+// State persistence uses the same atomic journal as program objects and
+// relations. Recovery applies committed typed deltas, not operations.
+import {statSync} from "node:fs";
+import path from "node:path";
+import {compileNativeState,establishNativeState,prepareNativeStateRequest,nativeStateExecutionInfo,NativeStateConflictError} from "./native-state.mjs";
+import {nativeArguments} from "./native-language.mjs";
+import {hashObject} from "./snapshot.mjs";
+import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
+
+const validRevision=n=>Number.isSafeInteger(n)&&n>=0;
+const exists=file=>{try{return statSync(file);}catch(error){if(error.code==="ENOENT")return undefined;throw error;}};
+const stale=revision=>new NativeStateConflictError("Stale native runtime revision; current="+revision);
+export function openNativeStateJournal(directory,input){
+  const root=path.resolve(directory),model=compileNativeState(input);
+  const execution=nativeStateExecutionInfo(input)?input:model;
+  const fields=new Map(model.fields.map(f=>[f.name,f]));
+  let journal,head,state,stateHash,originRevision=0,closed=false,poisoned=false;
+  function assertOpen(){
+    if(closed)throw new Error("Native state store closed");
+    if(poisoned)throw new Error("Native state store requires reopening");
+  }
+  function revision(){return originRevision+head.revision;}
+  function checkSnapshot(snapshot){
+    if(!snapshot||snapshot.modelHash!==model.modelHash||!validRevision(snapshot.revision))
+      throw new Error("Native runtime state model mismatch or invalid revision");
+    const checked=establishNativeState(model,snapshot.state);
+    if(checked.stateHash!==snapshot.stateHash||hashObject([model.modelHash,snapshot.state])!==snapshot.stateHash)
+      throw new Error("Native runtime state fingerprint mismatch");
+    return {...checked,revision:snapshot.revision};
+  }
+  function attach(opened){
+    journal=opened;
+    const initial=checkSnapshot(journal.takeGenesisPayload());
+    originRevision=initial.revision;head=journal.genesis;state=Object.freeze(initial.state);stateHash=initial.stateHash;
+    const checkpoint=journal.latestCheckpoint();
+    if(checkpoint){
+      const restored=checkSnapshot(checkpoint.payload);
+      if(restored.revision!==originRevision+checkpoint.head.revision)
+        throw new Error("Native runtime checkpoint revision mismatch");
+      head=checkpoint.head;state=Object.freeze(restored.state);stateHash=restored.stateHash;
+    }
+  }
+  function replay(entry){
+    const payload=entry.payload;
+    if(!payload||payload.expectedRevision!==revision()||payload.beforeHash!==stateHash||
+      !Array.isArray(payload.changed)||!validRevision(originRevision+entry.revision))
+      throw new Error("Native runtime state journal base mismatch");
+    const patch=new Map();
+    for(const item of payload.changed){
+      if(!item||!fields.has(item.field)||patch.has(item.field)||
+        state[item.field]!==item.before||item.before===item.after)
+        throw new Error("Invalid native runtime delta");
+      // Canonical state values are strings, booleans, or decimal integers.
+      // Recheck type and encoding, but do not reexecute the business rules.
+      const field=fields.get(item.field),typed=nativeArguments({parameters:[field]},{[item.field]:item.after}).get(item.field);
+      const canonical=typeof typed==="bigint"?typed.toString():typed;
+      if(canonical!==item.after)throw new Error("Invalid native runtime delta encoding");
+      patch.set(item.field,canonical);
+    }
+    const next={...state,...Object.fromEntries(patch)},hash=hashObject([model.modelHash,next]);
+    if(hash!==payload.stateHash)throw new Error("Native runtime state fingerprint mismatch");
+    state=Object.freeze(next);stateHash=hash;head=journal.cursor(entry);
+  }
+  function refresh(){
+    assertOpen();
+    try{
+      if(!journal){
+        if(!exists(path.join(root,"commits","0000000000000000.json")))return;
+        attach(openNativeJournal(root,{kind:"runtime-state",identity:model.modelHash}));
+      }
+      let replayed=0;
+      for(let entry=journal.next(head);entry;entry=journal.next(head)){replay(entry);replayed++;}
+      if(replayed){
+        // Validate the recovered boundary once, not each original operation.
+        // The resident state's private admissibility evidence is then reused.
+        const checked=establishNativeState(model,state);
+        state=checked.state;
+        journal.sync();
+      }
+    }catch(error){poisoned=true;throw error;}
+  }
+  function requireHead(){
+    refresh();
+    if(!head)throw new Error("Native runtime state not initialized");
+  }
+  function snapshot(){
+    return {modelHash:model.modelHash,revision:revision(),stateHash,state:structuredClone(state)};
+  }
+  function initializeSnapshot(initial){
+    refresh();
+    if(journal)throw new Error("Native runtime state already initialized");
+    const seed=checkSnapshot(initial);
+    try{attach(openNativeJournal(root,{kind:"runtime-state",identity:model.modelHash,initial:seed}));}
+    catch(error){poisoned=true;throw error;}
+    return snapshot();
+  }
+  function prepare(request){
+    requireHead();
+    if(request.expectedRevision!==revision())throw stale(revision());
+    if(request.expectedStateHash!==undefined&&request.expectedStateHash!==stateHash)
+      throw new NativeStateConflictError("Stale native runtime state fingerprint");
+    return prepareNativeStateRequest(execution,state,request,{retainState:true});
+  }
+  // Keep initialization lazy, as in the existing adapter. A mismatched model
+  // is rejected when the caller accesses the state, not when opening a handle.
+  return {
+    initialize(initial){return initializeSnapshot({...establishNativeState(model,initial),revision:0});},
+    initializeSnapshot,
+    snapshot(){requireHead();return snapshot();},
+    preview(request){const result=prepare(request);return {revision:revision(),...result};},
+    apply(request){
+      const result=prepare(request);
+      if(result.status!=="ok")return {revision:revision(),...result,writtenFields:0};
+      const nextRevision=revision()+1;
+      if(!validRevision(nextRevision))throw new Error("Native runtime revision exhausted");
+      const nextHash=hashObject([model.modelHash,result.after]);
+      let entry;
+      try{
+        entry=journal.append(head,{expectedRevision:revision(),beforeHash:stateHash,
+          changed:result.changed,stateHash:nextHash});
+      }catch(error){
+        if(error instanceof NativeJournalConflict){refresh();throw stale(revision());}
+        poisoned=true;throw error;
+      }
+      head=journal.cursor(entry);state=Object.freeze(result.after);stateHash=nextHash;
+      return {status:"applied",modelHash:model.modelHash,revision:nextRevision,stateHash,state:structuredClone(state),
+        changed:result.changed,effects:result.effects,writtenFields:result.changed.length,
+        ...(result.stepsApplied!==undefined?{stepsApplied:result.stepsApplied,execution:result.execution}:{})};
+    },
+    checkpoint(){requireHead();return {...journal.checkpoint(head,snapshot()),revision:revision()};},
+    close(){closed=true;state=undefined;head=undefined;journal=undefined;}
+  };
+}

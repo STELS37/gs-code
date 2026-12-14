@@ -1,5 +1,7 @@
 """Read explicitly supplied Python sources. Never import or execute the target."""
 import ast
+import base64
+import io
 import hashlib
 import json
 import pathlib
@@ -9,6 +11,7 @@ import sys
 # trusted adapter module, never a module from the target repository.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from python_flow import build_python_flow
+from python_http import build_python_http
 
 root = pathlib.Path(sys.argv[1]).resolve(strict=True)
 requested = json.load(sys.stdin)
@@ -34,13 +37,20 @@ for name in sorted(set(requested)):
     p = pathlib.PurePosixPath(name)
     if p.is_absolute() or ".." in p.parts or p.suffix != ".py" or str(p) != name:
         raise ValueError("Expected canonical relative .py path: " + name)
-    target = (root / name).resolve(strict=True)
-    if not target.is_relative_to(root):
-        raise ValueError("Source resolves outside project: " + name)
-    # tokenize.open recognizes PEP 263 source encoding without executing code.
+    # Decode the exact input bytes captured by the provider. Preserve PEP 263,
+    # UTF-8 BOM and universal newline handling from tokenize.open.
     import tokenize
-    with tokenize.open(target) as f:
-        text = f.read()
+    if isinstance(requested, dict):
+        raw = base64.b64decode(requested[name], validate=True)
+        encoding, _ = tokenize.detect_encoding(io.BytesIO(raw).readline)
+        with io.TextIOWrapper(io.BytesIO(raw), encoding=encoding, newline=None) as f:
+            text = f.read()
+    else:
+        target = (root / name).resolve(strict=True)
+        if not target.is_relative_to(root):
+            raise ValueError("Source resolves outside project: " + name)
+        with tokenize.open(target) as f:
+            text = f.read()
     source_files[name] = text
     inputs.append({"file": name, "kind": "source", "hash": digest(text)})
     if len(p.parts) == 1 and p.stem != "__init__":
@@ -189,9 +199,12 @@ result_edges=[]
 for _,e in sorted(edges.items()):
     e["from"]=e.pop("from_")
     result_edges.append(e)
+flow = build_python_flow(trees,declarations,source_files,modules,location,source_segment)
+interfaces = build_python_http(trees,declarations,location,flow)
 print(packed(dict(compiler=".".join(map(str,sys.version_info[:3])),
                   configHash=digest(packed({"files":sorted(source_files)})),
                   inputs=inputs,nodes=sorted(nodes,key=lambda n:n["id"]),edges=result_edges,
                   effects=sorted(effects,key=packed),boundaries=sorted(boundaries,key=packed),
                   diagnostics=diagnostics,
-                  flow=build_python_flow(trees,declarations,source_files,modules,location,source_segment))))
+                  flow=flow, interfaces=interfaces,
+                  **({"sourceTexts": source_files} if "--capture-sources" in sys.argv[2:] else {}))))

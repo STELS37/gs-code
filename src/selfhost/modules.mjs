@@ -1,0 +1,6 @@
+// Bootstrap modules are source-owned. Generated targets are checked-in seeds.
+export const selfhostModules=Object.freeze([
+  Object.freeze({source:"selfhost/types.gs",output:"generated/native-types.mjs"}),
+  Object.freeze({source:"selfhost/linear.gs",output:"generated/native-linear.mjs"}),
+  Object.freeze({source:"selfhost/lexical.gs",output:"generated/native-lexical.mjs"})
+]);

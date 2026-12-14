@@ -1,0 +1,297 @@
+{
+  "schema": "gs-code/native-state-v1",
+  "fields": [
+    {
+      "name": "balance",
+      "type": "int"
+    },
+    {
+      "name": "savings",
+      "type": "int"
+    },
+    {
+      "name": "frozen",
+      "type": "bool"
+    }
+  ],
+  "invariants": [
+    {
+      "op": "gte",
+      "args": [
+        {
+          "op": "var",
+          "name": "before.balance"
+        },
+        {
+          "op": "literal",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "op": "gte",
+      "args": [
+        {
+          "op": "var",
+          "name": "before.savings"
+        },
+        {
+          "op": "literal",
+          "value": 0
+        }
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "name": "transfer",
+      "parameters": [
+        {
+          "name": "amount",
+          "type": "int"
+        }
+      ],
+      "requires": [
+        {
+          "op": "not",
+          "args": [
+            {
+              "op": "var",
+              "name": "before.frozen"
+            }
+          ]
+        },
+        {
+          "op": "gte",
+          "args": [
+            {
+              "op": "var",
+              "name": "arg.amount"
+            },
+            {
+              "op": "literal",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "op": "lte",
+          "args": [
+            {
+              "op": "var",
+              "name": "arg.amount"
+            },
+            {
+              "op": "var",
+              "name": "before.balance"
+            }
+          ]
+        }
+      ],
+      "updates": [
+        {
+          "field": "balance",
+          "expression": {
+            "op": "sub",
+            "args": [
+              {
+                "op": "var",
+                "name": "before.balance"
+              },
+              {
+                "op": "var",
+                "name": "arg.amount"
+              }
+            ]
+          }
+        },
+        {
+          "field": "savings",
+          "expression": {
+            "op": "add",
+            "args": [
+              {
+                "op": "var",
+                "name": "before.savings"
+              },
+              {
+                "op": "var",
+                "name": "arg.amount"
+              }
+            ]
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "op": "eq",
+          "args": [
+            {
+              "op": "add",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "after.balance"
+                },
+                {
+                  "op": "var",
+                  "name": "after.savings"
+                }
+              ]
+            },
+            {
+              "op": "add",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "before.balance"
+                },
+                {
+                  "op": "var",
+                  "name": "before.savings"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "eq",
+          "args": [
+            {
+              "op": "var",
+              "name": "after.balance"
+            },
+            {
+              "op": "sub",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "before.balance"
+                },
+                {
+                  "op": "var",
+                  "name": "arg.amount"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "eq",
+          "args": [
+            {
+              "op": "var",
+              "name": "after.savings"
+            },
+            {
+              "op": "add",
+              "args": [
+                {
+                  "op": "var",
+                  "name": "before.savings"
+                },
+                {
+                  "op": "var",
+                  "name": "arg.amount"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "swap",
+      "parameters": [],
+      "requires": [
+        {
+          "op": "not",
+          "args": [
+            {
+              "op": "var",
+              "name": "before.frozen"
+            }
+          ]
+        }
+      ],
+      "updates": [
+        {
+          "field": "balance",
+          "expression": {
+            "op": "var",
+            "name": "before.savings"
+          }
+        },
+        {
+          "field": "savings",
+          "expression": {
+            "op": "var",
+            "name": "before.balance"
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "op": "eq",
+          "args": [
+            {
+              "op": "var",
+              "name": "after.balance"
+            },
+            {
+              "op": "var",
+              "name": "before.savings"
+            }
+          ]
+        },
+        {
+          "op": "eq",
+          "args": [
+            {
+              "op": "var",
+              "name": "after.savings"
+            },
+            {
+              "op": "var",
+              "name": "before.balance"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "set_frozen",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "bool"
+        }
+      ],
+      "requires": [],
+      "updates": [
+        {
+          "field": "frozen",
+          "expression": {
+            "op": "var",
+            "name": "arg.value"
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "op": "eq",
+          "args": [
+            {
+              "op": "var",
+              "name": "after.frozen"
+            },
+            {
+              "op": "var",
+              "name": "arg.value"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

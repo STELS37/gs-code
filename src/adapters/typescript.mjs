@@ -2,21 +2,34 @@ import ts from "typescript";
 import path from "node:path";
 import {digest,hashObject} from "../snapshot.mjs";
 import {buildTypeScriptFlow} from "./typescript-flow.mjs";
+import {buildTypeScriptHttp} from "./typescript-http.mjs";
+import {installSyntaxCache} from "./typescript-cache.mjs";
 
 const edgeKey = e => JSON.stringify([e.from,e.kind,e.to]);
 
 const slash = p => p.split(path.sep).join("/");
 const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 
-function analyze(configPath) {
+function analyze(configPath,options={},context={}) {
   const config = path.resolve(configPath);
   const root = path.dirname(config);
   const rel = p => slash(path.relative(root, p));
-  const loaded = ts.readConfigFile(config, ts.sys.readFile);
+  // Use the public compiler host so the observation log includes both source
+  // contents and resolution decisions, not only previously discovered files.
+  const sys={...ts.sys};
+  const io=["readFile","fileExists","directoryExists","getDirectories","readDirectory",
+    "realpath","getCurrentDirectory","getEnvironmentVariable"];
+  if(context.observe)for(const name of io)if(typeof ts.sys[name]==="function")
+    sys[name]=(...args)=>context.observe("ts."+name,args,ts.sys[name]);
+  const loaded = ts.readConfigFile(config, sys.readFile);
   if (loaded.error) throw new Error(ts.flattenDiagnosticMessageText(loaded.error.messageText, "\n"));
-  const parsed = ts.parseJsonConfigFileContent(loaded.config, ts.sys, root, undefined, config);
+  const parsed = ts.parseJsonConfigFileContent(loaded.config, sys, root, undefined, config);
   if (parsed.errors.length) throw new Error(parsed.errors.map(d => ts.flattenDiagnosticMessageText(d.messageText, "\n")).join("\n"));
-  const program = ts.createProgram(parsed.fileNames, parsed.options);
+  const host=ts.createCompilerHost(parsed.options);
+  for(const name of io)if(typeof host[name]==="function"&&typeof sys[name]==="function")
+    host[name]=sys[name];
+  const saveSyntaxCache=installSyntaxCache(host,parsed,context.incremental);
+  const program = ts.createProgram(parsed.fileNames, parsed.options, host);
   const checker = program.getTypeChecker();
   const sources = program.getSourceFiles().filter(sf => {
     const p = rel(sf.fileName);
@@ -216,25 +229,31 @@ function analyze(configPath) {
   })).sort((a,b)=>cmp(a.file,b.file));
   const configHash=hashObject({options:normalizeOption(parsed.options),
     references:normalizeOption(parsed.projectReferences??[])});
+  const flow=buildTypeScriptFlow({sources,declIds,fileId,loc,checker});
+  const interfaces=buildTypeScriptHttp({sources,declIds,fileId,loc,checker,program,flow});
   const result={schema:"gs-code/graph-v1",compiler:ts.version,configHash,inputs,
     nodes:[...nodes.values()].sort((a,b)=>cmp(a.id,b.id)),
     edges:[...edges.values()].sort((a,b)=>cmp(edgeKey(a),edgeKey(b))),
     effects:[...effects.values()].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b))),
     boundaries:[...boundaries.values()].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b))),
-    diagnostics,flow:buildTypeScriptFlow({sources,declIds,fileId,loc,checker})};
+    diagnostics,flow,interfaces,...(context.captureSources?{sourceTexts:Object.fromEntries(sources.map(sf=>[rel(sf.fileName),sf.text]))}:{})};
+  saveSyntaxCache(program,sources);
   return result;
 }
 
 
 export const typescriptProvider={
+  observedInputs:true,
+  incrementalState:true,
   descriptor:{
-    id:"typescript",version:"2",title:"TypeScript compiler",tool:"TypeScript Compiler API",
+    id:"typescript",version:"3",title:"TypeScript compiler",tool:"TypeScript Compiler API",
     capabilities:[
       {id:"source-graph",status:"experimental",description:"Compiler declarations, source spans, lexical identities and types."},
       {id:"imports",status:"experimental",description:"Compiler-resolved import and export dependencies."},
       {id:"calls",status:"partial",description:"Static signature resolution and explicit runtime dispatch boundaries."},
       {id:"effects",status:"partial",description:"Syntactic state writes, await, throw, construction and deletion."},
-      {id:"value-flow",status:"partial",description:"Candidate parameter, storage, result and control dependencies from compiler symbols and expressions."}
+      {id:"value-flow",status:"partial",description:"Candidate parameter, storage, result and control dependencies from compiler symbols and expressions."},
+      {id:"http-client",status:"partial",description:"Platform fetch calls with literal HTTP addresses and methods."}
     ],
     limitations:["No complete alias or interprocedural effect analysis.","Value-flow is flow-insensitive and context-insensitive; unknown calls and heap identity remain opaque.","Runtime, cross-service, database and UI behavior not proved."]
   },

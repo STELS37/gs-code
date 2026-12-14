@@ -1,4 +1,5 @@
 import {assertFlow} from "./flow-model.mjs";
+import {assertInterfaces} from "./interfaces.mjs";
 import {createHash} from "node:crypto";
 export const digest=value=>createHash("sha256").update(value).digest("hex");
 export const canonical=value=>{
@@ -20,4 +21,5 @@ export function assertSnapshot(g) {
     [...g.effects,...g.boundaries].some(e=>!ids.has(e.owner)))
     throw new Error("Invalid snapshot: duplicate node IDs or dangling reference");
   assertFlow(g.flow,ids);
+  assertInterfaces(g.interfaces,ids,g.flow);
 }

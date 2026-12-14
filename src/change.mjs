@@ -1,9 +1,11 @@
 // Versioned semantic snapshot comparison. Graph observations are not proofs.
 import path from "node:path";
 import {assertSnapshot} from "./snapshot.mjs";
-import {traverse,affectedNodes} from "./traversal.mjs";
+import {traverse,affectedNodes,createImpactIndex} from "./traversal.mjs";
 import {flowChanges} from "./flow-model.mjs";
 import {flowContext} from "./flow.mjs";
+import {interfaceContext,interfaceChanges} from "./interfaces.mjs";
+import {sourceFocus} from "./source-location.mjs";
 
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const sorted=xs=>[...new Set(xs)].sort(cmp);
@@ -12,10 +14,43 @@ const index=(xs,k)=>new Map(xs.map(x=>[k(x),x]));
 const semanticNode=n=>JSON.stringify([n.category,n.kind,n.name,n.owner,n.contentHash,n.type]);
 const fileNodes=g=>g.nodes.filter(n=>n.category==="file");
 const errors=g=>g.diagnostics.filter(d=>d.category==="Error");
-function closureFiles(g,files,explicitIds) {
+function closureFiles(g,files,explicitIds,impactIndex) {
   const seeds=g.nodes.filter(n=>files.has(n.file)||explicitIds.has(n.id)).map(n=>n.id);
-  const visited=affectedNodes(g,seeds);
+  const visited=impactIndex.walk(seeds);
   return sorted(g.nodes.filter(n=>visited.has(n.id)).map(n=>n.file));
+}
+// A narrow declaration-level view for agents; never used to shrink the
+// existing verification scope. Each witness stays in its own snapshot.
+function declarationImpact(before,after,changes,oldIndex,newIndex) {
+  const direct=new Map();
+  const mark=(id,reason)=>{
+    if(!direct.has(id))direct.set(id,new Set());
+    direct.get(id).add(reason);
+  };
+  for(const n of changes.addedNodes)mark(n.id,"added-declaration");
+  for(const n of changes.removedNodes)mark(n.id,"removed-declaration");
+  for(const n of changes.modifiedNodes)if(n.category!=="file")mark(n.id,"modified-declaration");
+  for(const [edges,reason] of [[changes.addedEdges,"added-dependency"],[changes.removedEdges,"removed-dependency"]])
+    for(const e of edges)if(e.kind!=="contains")mark(e.from,reason);
+  // Compare semantic observations independently of moving source coordinates.
+  for(const field of ["effects","boundaries"]) {
+    const fact=x=>JSON.stringify([x.owner,x.kind,x.detail]);
+    const a=new Set(before[field].map(fact)),b=new Set(after[field].map(fact));
+    for(const x of before[field])if(!b.has(fact(x)))mark(x.owner,"removed-"+field);
+    for(const x of after[field])if(!a.has(fact(x)))mark(x.owner,"added-"+field);
+  }
+  const describe=(graph,impactIndex)=>{
+    const nodes=index(graph.nodes,n=>n.id);
+    const seeds=sorted([...direct.keys()].filter(id=>nodes.has(id)));
+    const reached=impactIndex.walk(seeds,{declarationScope:true,evidence:true});
+    return [...reached.values()].filter(r=>nodes.has(r.id)).map(r=>({
+      ...r,node:nodes.get(r.id),...(direct.has(r.id)?{changes:sorted(direct.get(r.id))}:{})
+    })).sort((a,b)=>a.distance-b.distance||cmp(a.id,b.id));
+  };
+  const previous=describe(before,oldIndex),current=describe(after,newIndex);
+  return {status:"candidate",before:previous,after:current,
+    sourceChangedFiles:changes.sourceChangedFiles,
+    scope:"Declaration witnesses prioritize agent context; file-level and unresolved behavior still require ordinary verification."};
 }
 export function compare(before,after) {
   assertSnapshot(before);assertSnapshot(after);
@@ -31,7 +66,8 @@ export function compare(before,after) {
     const x=inputA.get(f),y=inputB.get(f);
     return !x||!y||x.hash!==y.hash||x.kind!==y.kind;
   });
-  const changedFiles=new Set(changedInputs.filter(f=>inputA.get(f)?.kind==="source"||inputB.get(f)?.kind==="source"));
+  const sourceChangedFiles=changedInputs.filter(f=>inputA.get(f)?.kind==="source"||inputB.get(f)?.kind==="source");
+  const changedFiles=new Set(sourceChangedFiles);
   const seeds=new Set([...addedNodes,...removedNodes,...modifiedNodes].map(n=>n.id));
   // Edge removals and additions can change behavior even where a declaration's
   // own source text has not changed (e.g. resolution changes in another file).
@@ -40,16 +76,17 @@ export function compare(before,after) {
     if (a.has(id)) changedFiles.add(a.get(id).file);
     if (b.has(id)) changedFiles.add(b.get(id).file);
   }
-  const oldAffected=closureFiles(before,changedFiles,seeds);
-  const newAffected=closureFiles(after,changedFiles,seeds);
+  const oldIndex=createImpactIndex(before),newIndex=createImpactIndex(after);
+  const oldAffected=closureFiles(before,changedFiles,seeds,oldIndex);
+  const newAffected=closureFiles(after,changedFiles,seeds,newIndex);
   // Union by file and close again in both versions: a dependent in one version
   // can itself acquire new dependents in the other version.
   const affected=new Set([...oldAffected,...newAffected]);
   let size;
   do {
     size=affected.size;
-    for (const f of closureFiles(before,affected,seeds)) affected.add(f);
-    for (const f of closureFiles(after,affected,seeds)) affected.add(f);
+    for (const f of closureFiles(before,affected,seeds,oldIndex)) affected.add(f);
+    for (const f of closureFiles(after,affected,seeds,newIndex)) affected.add(f);
   } while (size!==affected.size);
   const reasons=[];
   if (before.producer.id!==after.producer.id || before.producer.version!==after.producer.version) reasons.push("analysis provider changed");
@@ -68,7 +105,8 @@ export function compare(before,after) {
     changedInputs,changedFiles:sorted(changedFiles),
     addedNodes,removedNodes,modifiedNodes:modifiedNodes.map(n=>({before:a.get(n.id),after:n})),
     addedEdges,removedEdges,removedFiles:sorted(removedFiles),
-    valueFlow,
+    valueFlow,interfaces:interfaceChanges(before.interfaces,after.interfaces),
+    declarationImpact:declarationImpact(before,after,{addedNodes,removedNodes,modifiedNodes,addedEdges,removedEdges,sourceChangedFiles},oldIndex,newIndex),
     graphAffectedFiles:sorted(affected),
     verificationScope:reasons.length?"full-project":"graph-candidates",
     verificationFiles:sorted(reasons.length?currentFiles:currentFiles.filter(f=>affected.has(f)||flowFiles.has(f))),
@@ -82,35 +120,25 @@ export function context(graph,file,line,column) {
   file=path.posix.normalize(file.replaceAll("\\","/"));
   const local=graph.nodes.filter(n=>n.file===file);
   if (!local.length) throw new Error("File absent from snapshot: "+file);
-  if (line!==undefined && (!Number.isInteger(line)||line<1)) throw new Error("Line must be a positive integer");
-  if (column!==undefined && (line===undefined||!Number.isInteger(column)||column<1))
-    throw new Error("Column must be a positive integer and requires a line");
-  function includes(n) {
-    if(line===undefined) return n.category==="file";
-    if(line<n.line||line>n.endLine) return false;
-    if(column===undefined) return true;
-    if(line===n.line&&column<n.column) return false;
-    if(line===n.endLine&&column>=n.endColumn) return false;
-    return true;
-  }
-  const matching=local.filter(includes);
-  // Select innermost matching declarations; a line-only query may hit several.
-  const owners=new Set(matching.map(n=>n.owner).filter(Boolean));
-  const focus=matching.filter(n=>!owners.has(n.id));
+  const focus=sourceFocus(local,line,column);
   if(!focus.length) throw new Error("Source position absent from snapshot");
-  const seeds=focus.map(n=>n.id);
+  const containment={edges:graph.edges.filter(e=>e.kind==="contains")};
+  const seeds=[...traverse(containment,focus.map(n=>n.id),"dependencies").keys()];
   const nodeMap=index(graph.nodes,n=>n.id);
   const deps=traverse(graph,seeds,"dependencies"),users=traverse(graph,seeds,"dependents");
   const describe=m=>[...m.values()].filter(r=>r.distance>0).map(r=>({...r,node:nodeMap.get(r.id)}));
   const related=new Set([...deps.keys(),...users.keys()]);
   const affectedNodesResult=affectedNodes(graph,seeds);
+  const valueFlow=flowContext(graph,seeds);
+  const flowReached=graph.flow?traverse(graph.flow,valueFlow.ports.map(p=>p.id),"dependencies"):new Map();
+  const flowFiles=(graph.flow?.ports??[]).filter(p=>flowReached.has(p.id)).map(p=>p.file);
   return {schema:"gs-code/context-v1",snapshot:graph.snapshotHash,file,line,column,focus,
     dependencies:describe(deps),dependents:describe(users),
     effects:graph.effects.filter(e=>related.has(e.owner)),
     boundaries:graph.boundaries.filter(e=>related.has(e.owner)),
     diagnostics:graph.diagnostics.filter(d=>!d.file||d.file===file),
-    potentialImpactFiles:sorted(graph.nodes.filter(n=>affectedNodesResult.has(n.id)).map(n=>n.file)),
+    potentialImpactFiles:sorted([...graph.nodes.filter(n=>affectedNodesResult.has(n.id)).map(n=>n.file),...flowFiles]),
     projectBoundaryCount:graph.boundaries.length,
-    valueFlow:flowContext(graph,seeds),
+    valueFlow,interfaces:interfaceContext(graph,[...related]),
     completeness:"compiler-derived observations; absence of an edge is not proof of independence"};
 }

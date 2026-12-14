@@ -1,0 +1,363 @@
+// Cost-directed lowering of total integer regions. Canonical source IR
+// stays intact; the execution plan shares the verifier's polynomial theory.
+import {createPolynomialKernel} from "./native-polynomial.mjs";
+import {integerSquareRoot} from "./native-quadratic.mjs";
+import {nativeDependencies} from "./native-language.mjs";
+const weights={add:1,sub:1,neg:1,mul:3};
+const operation=op=>Object.hasOwn(weights,op);
+class BudgetExhausted extends Error {}
+const plans=new WeakMap(),regions=new WeakMap();
+
+export function isNativeArithmeticRegion(e){
+  if(regions.has(e))return regions.get(e);
+  const yes=e.type==="int"&&(e.op==="literal"||e.op==="var"||
+    operation(e.op)&&e.args.every(isNativeArithmeticRegion));
+  regions.set(e,yes);return yes;
+}
+function graphCost(root){
+  const seen=new Set(),uses=new Map(),order=[];
+  let arithmetic=0,operations=0;
+  function visit(n){
+    uses.set(n,(uses.get(n)??0)+1);
+    if(seen.has(n))return;
+    seen.add(n);
+    for(const a of n.args??[])visit(a);
+    if(operation(n.op)){arithmetic+=weights[n.op];operations++;order.push(n);}
+  }
+  visit(root);
+  const shared=order.filter(n=>uses.get(n)>1);
+  return {cost:arithmetic+shared.length,operations,shared};
+}
+const callCost=3;
+function buildPlan(expression,resolveCall){
+  let work=0,serial=0,originalCost=0,originalOperations=0,originalCalls=0,reusedTemplates=0;
+  const tick=(n=1)=>{work+=n;if(work>20000)throw new BudgetExhausted();};
+  const charge=n=>tick(1+Math.ceil((n<0n?-n:n).toString(2).length/64));
+  const nodes=new Map(),variables=new Set();
+  function intern(key,body){
+    if(!nodes.has(key))nodes.set(key,Object.freeze({id:++serial,...body}));
+    return nodes.get(key);
+  }
+  const lit=value=>{charge(value);return intern("i:"+value,{op:"literal",value});};
+  const variable=name=>{variables.add(name);return intern("v:"+name,{op:"var",name});};
+  const value=n=>n.op==="literal"?n.value:undefined;
+  function make(op,a,b){
+    tick();
+    const x=value(a),y=b===undefined?undefined:value(b);
+    if(op==="neg"){
+      if(x!==undefined)return lit(-x);
+      if(a.op==="neg")return a.args[0];
+    }else if(x!==undefined&&y!==undefined){
+      charge(x);charge(y);
+      return lit(op==="add"?x+y:op==="sub"?x-y:x*y);
+    }else if(op==="add"){
+      if(x===0n)return b;if(y===0n)return a;
+    }else if(op==="sub"){
+      if(a===b)return lit(0n);if(y===0n)return a;
+      if(x===0n)return make("neg",b);
+    }else if(op==="mul"){
+      if(x===0n||y===0n)return lit(0n);
+      if(x===1n)return b;if(y===1n)return a;
+      if(x===-1n)return make("neg",b);if(y===-1n)return make("neg",a);
+    }
+    if((op==="add"||op==="mul")&&a.id>b.id)[a,b]=[b,a];
+    const args=Object.freeze(b===undefined?[a]:[a,b]);
+    const depth=1+Math.max(...args.map(n=>n.depth??0));
+    if(depth>384)throw new BudgetExhausted();
+    return intern(op+":"+args.map(n=>n.id).join(":"),{op,args,depth});
+  }
+  // A global candidate is compared with locally optimized arguments and
+  // direct operations, plus a conservative dispatch estimate. Callee body
+  // costs are deliberately omitted: this discourages indiscriminate inlining.
+  function baseline(e){
+    tick();
+    if(isNativeArithmeticRegion(e)){
+      const local=planNativeArithmetic(e);
+      if(local){originalCost+=local.afterCost;originalOperations+=local.afterOperations;return;}
+    }
+    if(e.op==="call"){originalCost+=callCost;originalCalls++;}
+    else if(operation(e.op)){originalCost+=weights[e.op];originalOperations++;}
+    for(const child of e.args??[])baseline(child);
+  }
+  const instances=new Map();
+  function instantiate(root,env){
+    // A previously established callee plan is a compact, immutable
+    // arithmetic template. Substitute the arguments into its DAG once.
+    const memo=new Map();
+    function visit(n){
+      if(memo.has(n))return memo.get(n);
+      tick();
+      const result=n.op==="literal"?lit(n.value):n.op==="var"?env.get(n.name):
+        make(n.op,...n.args.map(visit));
+      memo.set(n,result);return result;
+    }
+    return visit(root);
+  }
+  function lower(e,env,depth=0){
+    tick();
+    if(e.op==="literal")return lit(BigInt(e.value));
+    if(e.op==="var")return env?env.get(e.name):variable(e.name);
+    if(e.op==="call"){
+      if(!resolveCall||depth>=128)throw new BudgetExhausted();
+      const resolved=resolveCall(e.callee);
+      if(!resolved)throw new Error("Ineligible arithmetic invocation");
+      const {fn,plan}=resolved;
+      const args=e.args.map(a=>lower(a,env,depth));
+      let memo=instances.get(fn);
+      if(!memo){memo=new Map();instances.set(fn,memo);}
+      const key=args.map(a=>a.id).join(",");
+      if(memo.has(key))return memo.get(key);
+      const bindings=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
+      const result=plan?(reusedTemplates++,instantiate(plan.root,bindings)):lower(fn.body,bindings,depth+1);
+      memo.set(key,result);return result;
+    }
+    if(!resolveCall){originalCost+=weights[e.op];originalOperations++;}
+    return make(e.op,...e.args.map(a=>lower(a,env,depth)));
+  }
+  if(resolveCall)baseline(expression);
+  const original=lower(expression);
+  let best=original,score=graphCost(best),method="total-region-dag";
+  function consider(candidate,label){
+    const proposed=graphCost(candidate);
+    if(proposed.cost<score.cost){best=candidate;score=proposed;method=label;}
+  }
+  if(score.cost!==0&&originalCost>=4){
+    // Exact sparse normalization is a second candidate, not an obligatory
+    // expansion. The cheap factored DAG remains available on exhaustion.
+    try{
+      const names=[...variables].sort(),indices=new Map(names.map((name,i)=>[name,i]));
+      const width=names.length,affines=new Map();let algebraId=0;
+      const affine=(coeff,constant)=>{
+        const key=coeff.join(",")+";"+constant;
+        if(!affines.has(key))affines.set(key,{kind:"affine",id:++algebraId,coeff,constant});
+        return affines.get(key);
+      };
+      const kernel=createPolynomialKernel({width,tick,affine,node:(kind,fields)=>({kind,id:++algebraId,...fields})});
+      const number=n=>affine(Array(width).fill(0n),n),lowered=new Map();
+      function symbolic(n){
+        if(lowered.has(n))return lowered.get(n);
+        tick();
+        let result;
+        if(n.op==="literal")result=number(n.value);
+        else if(n.op==="var"){
+          const coeff=Array(width).fill(0n);coeff[indices.get(n.name)]=1n;result=affine(coeff,0n);
+        }else if(n.op==="neg")result=kernel.arithmetic("sub",number(0n),symbolic(n.args[0]));
+        else result=kernel.arithmetic(n.op,...n.args.map(symbolic));
+        lowered.set(n,result);return result;
+      }
+      const normal=kernel.normalForm(symbolic(original));
+      const terms=normal.kind==="polynomial"?normal.terms:[
+        ...(normal.constant===0n?[]:[{powers:[],coefficient:normal.constant}]),
+        ...normal.coeff.flatMap((coefficient,i)=>coefficient===0n?[]:[{powers:[i,1],coefficient}])
+      ];
+      // Multivariate Horner extraction groups terms on one variable at a
+      // time. Prefer repeated variables; try the opposite order as well.
+      // Powers use a shared squaring DAG rather than repeated multiplication.
+      function power(v,n){
+        tick();
+        if(n===0)return lit(1n);if(n===1)return v;
+        const half=power(v,Math.floor(n/2)),square=make("mul",half,half);
+        return n%2?make("mul",square,v):square;
+      }
+      function horner(ts,reverse){
+        tick(ts.length+1);
+        if(!ts.length)return lit(0n);
+        const counts=new Map();
+        for(const t of ts)for(let i=0;i<t.powers.length;i+=2){
+          tick();const id=t.powers[i];
+          counts.set(id,(counts.get(id)??0)+1);
+        }
+        if(!counts.size)return lit(ts.reduce((sum,t)=>sum+t.coefficient,0n));
+        const index=[...counts].sort((a,b)=>b[1]-a[1]||(reverse?b[0]-a[0]:a[0]-b[0]))[0][0];
+        const grouped=new Map();
+        for(const t of ts){
+          const powers=[];let exponent=0;
+          for(let i=0;i<t.powers.length;i+=2){
+            if(t.powers[i]===index)exponent=t.powers[i+1];
+            else powers.push(t.powers[i],t.powers[i+1]);
+          }
+          if(!grouped.has(exponent))grouped.set(exponent,[]);
+          grouped.get(exponent).push({powers,coefficient:t.coefficient});
+        }
+        const exponents=[...grouped.keys()].sort((a,b)=>b-a),v=variable(names[index]);
+        let previous=exponents[0],result=horner(grouped.get(previous),reverse);
+        for(const exponent of exponents.slice(1)){
+          result=make("add",make("mul",result,power(v,previous-exponent)),horner(grouped.get(exponent),reverse));
+          previous=exponent;
+        }
+        return previous?make("mul",result,power(v,previous)):result;
+      }
+      function checkCandidate(candidate,label){
+        // Same canonical normal form establishes exact ring equality. No
+        // search or approximate samples participate in accepting a plan.
+        if(candidate&&graphCost(candidate).cost<score.cost&&kernel.normalForm(symbolic(candidate))===normal)
+          consider(candidate,label);
+      }
+      function squareCandidate(){
+        const coefficients=new Map(terms.map(t=>[t.powers.join(","),t.coefficient]));
+        let factor=0n,pivot=-1;
+        const abs=x=>x<0n?-x:x;
+        const gcd=(a,b)=>{
+          b=abs(b);
+          while(b){charge(a);charge(b);[a,b]=[b,a%b];}
+          return a;
+        };
+        for(const {powers,coefficient} of terms){
+          tick(powers.length+1);
+          const degree=powers.filter((_,i)=>i%2).reduce((a,b)=>a+b,0);
+          if(degree>2)return;
+          if(degree===2){
+            factor=gcd(factor,coefficient);
+            if(powers.length===2&&powers[1]===2)pivot=powers[0];
+          }
+        }
+        if(pivot<0||factor===0n)return;
+        const diagonal=coefficients.get(pivot+",2");
+        if(diagonal<0n)factor=-factor;
+        const root=integerSquareRoot(diagonal/factor,tick);
+        if(root===0n||root*root!==diagonal/factor)return;
+        const divisor=2n*factor*root;
+        const linear=[];
+        for(let i=0;i<width;i++){
+          let coefficient;
+          if(i===pivot)coefficient=root;
+          else{
+            const pair=i<pivot?[i,1,pivot,1]:[pivot,1,i,1];
+            const cross=coefficients.get(pair.join(","))??0n;
+            if(cross%divisor!==0n)return;
+            coefficient=cross/divisor;
+          }
+          if(coefficient!==0n)linear.push(make("mul",lit(coefficient),variable(names[i])));
+        }
+        const offset=coefficients.get(pivot+",1")??0n;
+        if(offset%divisor!==0n)return;
+        const bias=offset/divisor;
+        let form=lit(bias);
+        for(const term of linear)form=make("add",form,term);
+        charge(factor);charge(bias);
+        const remainder=(coefficients.get("")??0n)-factor*bias*bias;
+        return make("add",make("mul",lit(factor),make("mul",form,form)),lit(remainder));
+      }
+      checkCandidate(squareCandidate(),"polynomial-square");
+      for(const reverse of [false,true])checkCandidate(horner(terms,reverse),"polynomial-horner");
+    }catch(error){if(!(error instanceof BudgetExhausted))throw error;}
+  }
+  // No-cost increase for this static arithmetic cost model. Never change
+  // the source representation, or force an expensive algebraic candidate.
+  if(score.cost>=originalCost)return undefined;
+  return Object.freeze({root:best,shared:Object.freeze(score.shared),method,
+    beforeCost:originalCost,afterCost:score.cost,beforeOperations:originalOperations,afterOperations:score.operations,
+    ...(resolveCall?{beforeCalls:originalCalls,afterCalls:0,instantiatedCalls:[...instances.values()].reduce((n,m)=>n+m.size,0),reusedTemplates}:{})});
+}
+export function planNativeArithmetic(expression){
+  if(!isNativeArithmeticRegion(expression)||!operation(expression.op))return undefined;
+  if(plans.has(expression))return plans.get(expression);
+  let result;
+  try{result=buildPlan(expression);}catch(error){if(!(error instanceof BudgetExhausted))throw error;}
+  plans.set(expression,result);return result;
+}
+
+// Compile a function's maximal eligible regions once. Both executable
+// lowering and the agent report consume the same immutable plan.
+const functionPlans=new WeakMap(),summaries=new WeakMap(),programPlans=new WeakMap(),globalPlans=new WeakMap();
+function functionPlan(fn,classify,resolveCall){
+  const selected=new Map(),changes=[];
+  function visit(e,section,path){
+    if(isNativeArithmeticRegion(e)){
+      record(e,section,path,planNativeArithmetic(e));
+      return;
+    }
+    if(resolveCall&&classify(e)){
+      let plan;
+      try{plan=buildPlan(e,resolveCall);}catch(error){if(!(error instanceof BudgetExhausted))throw error;}
+      if(plan){record(e,section,path,plan);return;}
+    }
+    for(let i=0;i<(e.args?.length??0);i++)visit(e.args[i],section,[...path,i]);
+  }
+  function record(e,section,path,plan){
+    if(!plan)return;
+    selected.set(e,plan);
+    changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.method,
+      beforeCost:plan.beforeCost,afterCost:plan.afterCost,
+      beforeOperations:plan.beforeOperations,afterOperations:plan.afterOperations,
+      ...(plan.beforeCalls===undefined?{}:{beforeCalls:plan.beforeCalls,afterCalls:0,instantiatedCalls:plan.instantiatedCalls,reusedTemplates:plan.reusedTemplates})}));
+  }
+  fn.requires.forEach((e,i)=>visit(e,"requires",[i]));
+  visit(fn.body,"body",[]);
+  return Object.freeze({get:e=>selected.get(e),changes:Object.freeze(changes)});
+}
+export function nativeFunctionArithmeticPlan(fn){
+  if(!functionPlans.has(fn))functionPlans.set(fn,functionPlan(fn));
+  return functionPlans.get(fn);
+}
+
+// A summary depends on the compiler-owned function and its direct child
+// summaries, not the current whole-program hash. Editing a callee therefore
+// invalidates affected callers transitively, while unrelated plans survive.
+export function nativeProgramArithmeticPlans(program){
+  if(programPlans.has(program))return programPlans.get(program);
+  const byName=new Map(program.functions.map(f=>[f.name,f])),current=new Map();
+  function summarize(name){
+    if(current.has(name))return current.get(name);
+    const fn=byName.get(name),deps=nativeDependencies(fn).map(summarize);
+    const old=summaries.get(fn);
+    if(old&&old.deps.length===deps.length&&deps.every((d,i)=>d===old.deps[i])){
+      current.set(name,old);return old;
+    }
+    const callable=new Map(deps.filter(d=>d.total).map(d=>[d.fn.name,d.fn]));
+    const cache=new WeakMap();
+    function classify(e){
+      if(cache.has(e))return cache.get(e);
+      const total=isNativeArithmeticRegion(e)||e.type==="int"&&
+        (operation(e.op)||e.op==="call"&&callable.has(e.callee))&&e.args.every(classify);
+      cache.set(e,total);return total;
+    }
+    const total=fn.resultType==="int"&&!fn.requires.length&&fn.parameters.every(p=>p.type==="int")&&classify(fn.body);
+    const result={fn,deps,total,classify,callable};
+    summaries.set(fn,result);current.set(name,result);return result;
+  }
+  function prepare(summary){
+    // Evaluate dependencies in postorder rather than recursively asking
+    // every call site to recompile the same transitive callee.
+    const pending=[[summary,false]];
+    while(pending.length){
+      const [s,ready]=pending.pop();
+      if(globalPlans.has(s))continue;
+      if(!s.callable.size){globalPlans.set(s,nativeFunctionArithmeticPlan(s.fn));continue;}
+      if(!ready){
+        pending.push([s,true]);
+        for(const d of s.deps)if(d.total&&!globalPlans.has(d))pending.push([d,false]);
+        continue;
+      }
+      const resolve=name=>{
+        const d=summarize(name);
+        if(!d.total)return undefined;
+        const plan=globalPlans.get(d);
+        // Every transitively total callee is a dependency of one of the
+        // already prepared direct callees. Fall back to its body if its
+        // executable plan retained the original root.
+        return {fn:d.fn,plan:plan?.get(d.fn.body)};
+      };
+      globalPlans.set(s,functionPlan(s.fn,s.classify,resolve));
+    }
+    return globalPlans.get(summary);
+  }
+  const result=Object.freeze({get:fn=>prepare(summarize(fn.name))});
+  programPlans.set(program,result);return result;
+}
+
+// Emit only the selected pure region. Shared expressions are evaluated once
+// in topological order. Nested conditional branches keep their own region.
+export function renderNativeArithmetic(plan,names){
+  const shared=new Map(plan.shared.map((n,i)=>[n,"t"+i]));
+  const operator={add:"+",sub:"-",mul:"*"};
+  function expression(n,definition=false){
+    if(!definition&&shared.has(n))return shared.get(n);
+    if(n.op==="literal")return "("+n.value+"n)";
+    if(n.op==="var")return names.get(n.name);
+    if(n.op==="neg")return "(-"+expression(n.args[0])+")";
+    return "("+expression(n.args[0])+operator[n.op]+expression(n.args[1])+")";
+  }
+  const declarations=plan.shared.map(n=>"const "+shared.get(n)+"="+expression(n,true)+";");
+  return {declarations,expression:expression(plan.root)};
+}

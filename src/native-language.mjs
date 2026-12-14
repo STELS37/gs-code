@@ -1,0 +1,577 @@
+// Native GS Code v0: compact typed, pure expression functions.
+// The compiler emits position-independent semantic IR; int is mathematical BigInt.
+import {createHash} from "node:crypto";
+import {canonical,hashObject} from "./snapshot.mjs";
+import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
+import {nativeTypes,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,nativeEqual,encodeNativeValue} from "./native-values.mjs";
+import {lexNative} from "./native-lexer.mjs";
+
+const reserved=new Set(["fn","int","bool","text","requires","ensures","true","false","result",...Object.keys(nativePrimitives),...Object.keys(iterationPrimitives)]);
+const binary={
+  "||":[1,"or"],"&&":[2,"and"],"==":[3,"eq"],"!=":[3,"ne"],
+  "<":[4,"lt"],"<=":[4,"lte"],">":[4,"gt"],">=":[4,"gte"],
+  "+":[5,"add"],"-":[5,"sub"],"*":[6,"mul"]
+};
+const types=new Set(nativeTypes);
+const int=(value)=>({op:"literal",type:"int",value:BigInt(value).toString()});
+const bool=(value)=>({op:"literal",type:"bool",value});
+const text=(value)=>({op:"literal",type:"text",value});
+const fail=(message,pos)=>{throw new Error("GS "+message+(pos===undefined?"":" at offset "+pos));};
+// Operator semantics are implemented in src/selfhost/types.gs. The host
+// maps syntax and type names to its typed ABI; both frontends use these rules.
+const operatorRules=Object.freeze({
+  if:typeKernel.type_conditional,not:typeKernel.type_not,neg:typeKernel.type_neg,
+  and:typeKernel.type_logical,or:typeKernel.type_logical,
+  eq:typeKernel.type_equality,ne:typeKernel.type_equality,
+  add:typeKernel.type_arithmetic,sub:typeKernel.type_arithmetic,mul:typeKernel.type_arithmetic,
+  lt:typeKernel.type_order,lte:typeKernel.type_order,gt:typeKernel.type_order,gte:typeKernel.type_order,
+  text_len:typeKernel.type_text_len,text_at:typeKernel.type_text_at,
+  text_slice:typeKernel.type_text_slice,text_concat:typeKernel.type_text_concat,
+  ints_len:typeKernel.type_ints_len,ints_get:typeKernel.type_ints_get,ints_concat:typeKernel.type_ints_concat
+});
+const typeCode=type=>type==="int"?1n:type==="bool"?2n:type==="text"?3n:type==="ints"?4n:0n;
+function checked(op,args,pos){
+  if(op==="ints"){
+    if(args.some(a=>a.type!=="int"))fail("incompatible operands for ints",pos);
+    return {op,type:"ints",args};
+  }
+  const rule=Object.hasOwn(operatorRules,op)?operatorRules[op]:undefined;
+  if(!rule||args.length!==rule.length)fail("incompatible operands for "+op,pos);
+  const a=typeCode(args[0].type);
+  const code=args.length===1?rule(a):args.length===2?rule(a,typeCode(args[1].type)):
+    rule(a,typeCode(args[1].type),typeCode(args[2].type));
+  if(code!==1n&&code!==2n&&code!==3n&&code!==4n)fail("incompatible operands for "+op,pos);
+  return {op,type:code===1n?"int":code===2n?"bool":code===3n?"text":"ints",args};
+}
+function checkedInvocation(op,callee,args,signature,pos){
+  const shape=invocationSignature(op,args);
+  if(!shape||shape.parameters.length!==signature.parameterTypes.length||
+    shape.parameters.some((t,i)=>t!==signature.parameterTypes[i])||
+    shape.stepResult!==undefined&&shape.stepResult!==signature.resultType)
+    fail("argument types do not match "+callee,pos);
+  return {op,type:shape.resultType??signature.resultType,callee,args};
+}
+function nativeParser(source){
+  if(typeof source!=="string")fail("expected source text");
+  const ts=lexNative(source);let i=0;
+  const peek=()=>ts[Math.min(i,ts.length-1)].s;
+  const take=()=>ts[Math.min(i++,ts.length-1)];
+  const match=s=>peek()===s?(take(),true):false;
+  const need=s=>{const t=take();if(t.s!==s)fail("expected "+JSON.stringify(s)+", got "+JSON.stringify(t.s),t.pos);};
+  const ident=(allowReserved=false)=>{const t=take();if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(t.s)||(!allowReserved&&reserved.has(t.s)))fail("expected identifier",t.pos);return t.s;};
+  const type=()=>{const t=take();if(!types.has(t.s))fail("expected native type",t.pos);return t.s;};
+  const signatures=new Map();
+  function expr(env,min=0,depth=0,allowCalls=false){
+    // Parenthesized source can require more parser frames than the
+    // canonical expression tree. The canonical depth remains validated by
+    // registerExpression; this bound covers every rendered valid tree.
+    if(depth>384)fail("source expression nesting exceeds 384",ts[Math.min(i,ts.length-1)].pos);
+    const token=take(),s=token.s;let left;
+    if(s==="("){left=expr(env,0,depth+1,allowCalls);need(")");}
+    else if(s==="!"||s==="-")left=checked(s==="!"?"not":"neg",[expr(env,7,depth+1,allowCalls)],token.pos);
+    else if(/^\d+$/.test(s))left=int(s);
+    else if(s.startsWith('"'))left=text(token.value);
+    else if(s==="int"&&peek()==="("){
+      // Explicit exact literal spelling also represents negative literal IR
+      // without changing the existing unary-negation source semantics.
+      need("(");const negative=match("-"),digits=take();
+      if(!/^\d+$/.test(digits.s))fail("expected integer literal",digits.pos);
+      need(")");left=int((negative?"-":"")+digits.s);
+    }
+    else if(s==="true"||s==="false")left=bool(s==="true");
+    else if(peek()==="("&&Object.hasOwn(iterationPrimitives,s)){
+      if(!allowCalls)fail("iteration in contracts is not implemented in this fragment",token.pos);
+      need("(");const callee=ident();
+      if(env.has(callee))fail("parameter is not callable "+callee,token.pos);
+      const signature=signatures.get(callee);
+      if(!signature)fail("unknown function "+callee,token.pos);
+      const args=[];
+      while(match(","))args.push(expr(env,0,depth+1,allowCalls));
+      need(")");left=checkedInvocation(s,callee,args,signature,token.pos);
+    }
+    else if(peek()==="("&&Object.hasOwn(nativePrimitives,s)){
+      need("(");const args=[];
+      if(peek()!==")")do{args.push(expr(env,0,depth+1,allowCalls));}while(match(","));
+      need(")");left=checked(s,args,token.pos);
+    }
+    else if(peek()==="("&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(s)){
+      if(!allowCalls)fail("function calls in contracts are not implemented in this fragment",token.pos);
+      if(env.has(s))fail("parameter is not callable "+s,token.pos);
+      const signature=signatures.get(s);
+      if(!signature)fail("unknown function "+s,token.pos);
+      need("(");const args=[];
+      if(peek()!==")")do{args.push(expr(env,0,depth+1,allowCalls));}while(match(","));
+      need(")");
+      if(args.length!==signature.parameterTypes.length||args.some((a,i)=>a.type!==signature.parameterTypes[i]))
+        fail("argument types do not match "+s,token.pos);
+      left={op:"call",type:signature.resultType,callee:s,args};
+    }
+    else if(env.has(s))left={op:"var",type:env.get(s),name:s};
+    else fail("unknown expression or variable "+JSON.stringify(s),token.pos);
+    while(Object.hasOwn(binary,peek())&&binary[peek()][0]>=min){
+      const t=take(),[p,op]=binary[t.s];
+      left=checked(op,[left,expr(env,p+1,depth+1,allowCalls)],t.pos);
+    }
+    if(min===0&&match("?")){
+      const yes=expr(env,0,depth+1,allowCalls);need(":");
+      left=checked("if",[left,yes,expr(env,0,depth+1,allowCalls)],token.pos);
+    }
+    return left;
+  }
+  return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;},reset:()=>{i=0;},position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos};
+}
+export function compileNative(source){
+  const {peek,take,match,need,ident,type,expr,signatures,reset,position}=nativeParser(source);
+  // Discover signatures before parsing bodies so declaration order is irrelevant.
+  while(peek()!==""){
+    need("fn");const name=ident();need("(");
+    if(signatures.has(name))fail("duplicate function "+name);
+    const parameterTypes=[];
+    if(peek()!==")")do{ident();need(":");parameterTypes.push(type());}while(match(","));
+    need(")");need("->");const resultType=type();
+    signatures.set(name,{parameterTypes,resultType});
+    while(peek()!==";"&&peek()!=="")take();
+    need(";");
+  }
+  reset();
+  const functions=[],names=new Set();
+  while(peek()!==""){
+    need("fn");const name=ident();
+    if(names.has(name))fail("duplicate function "+name,position());
+    names.add(name);need("(");
+    const parameters=[],env=new Map();
+    if(peek()!==")")do{
+      const name=ident();need(":");const t=type();
+      if(env.has(name))fail("duplicate parameter "+name,position());
+      env.set(name,t);parameters.push({name,type:t});
+    }while(match(","));
+    need(")");need("->");const resultType=type();
+    const postEnv=new Map(env);postEnv.set("result",resultType);
+    const requires=[],ensures=[];
+    while(peek()==="requires"||peek()==="ensures"){
+      const kind=take(),x=expr(kind.s==="requires"?env:postEnv);
+      if(x.type!=="bool")fail(kind.s+" must be bool",kind.pos);
+      (kind.s==="requires"?requires:ensures).push(x);
+    }
+    need("=");const body=expr(env,0,0,true);need(";");
+    if(body.type!==resultType)fail("body type differs from result type of "+name);
+    const fn={name,parameters,resultType,requires,ensures,body};
+    functions.push({...fn,semanticHash:hashObject(fn)});
+  }
+  return finalizeNative(functions);
+}
+// State declarations are another frontend of the same expression parser.
+export function parseNativeStateSource(source,{withViews=false}={}){
+  const {peek,take,match,need,ident,type,expr,mark,restore}=nativeParser(source);
+  const fields=[],invariants=[],operations=[];
+  const fieldEnv=new Map();
+  while(match("state")){
+    const name=ident(true);need(":");const t=type();need(";");
+    if(fieldEnv.has("before."+name))fail("duplicate state field "+name);
+    fields.push({name,type:t});fieldEnv.set("before."+name,t);
+  }
+  while(match("invariant")){
+    invariants.push(expr(fieldEnv));need(";");
+  }
+  const views=[];
+  if(withViews){
+    // Discover view types first; their dependency graph, not source order,
+    // determines evaluation order.
+    const env=new Map(fields.map(f=>["state."+f.name,f.type])),start=mark();
+    while(match("view")){
+      const name=ident(true);need(":");const t=type();need("=");
+      if(env.has("view."+name))fail("duplicate view "+name);
+      env.set("view."+name,t);
+      while(peek()!==";"&&peek()!=="")take();
+      need(";");
+    }
+    restore(start);
+    while(match("view")){
+      const name=ident(true);need(":");const t=type();need("=");
+      const expression=expr(env);need(";");
+      if(expression.type!==t)fail("view type differs from "+name);
+      views.push({name,type:t,expression});
+    }
+  }
+  while(peek()!==""){
+    need("op");const name=ident(true);need("(");
+    const parameters=[],inputEnv=new Map(fieldEnv);
+    if(peek()!==")")do{
+      const name=ident(true);need(":");const t=type();
+      if(inputEnv.has("arg."+name))fail("duplicate state parameter "+name);
+      parameters.push({name,type:t});inputEnv.set("arg."+name,t);
+    }while(match(","));
+    need(")");
+    const outputEnv=new Map(inputEnv);
+    for(const field of fields)outputEnv.set("after."+field.name,field.type);
+    const requires=[],updates=[],ensures=[];
+    while(["requires","set","ensures"].includes(peek())){
+      const clause=take().s;
+      if(clause==="set"){
+        const field=ident(true);need("=");updates.push({field,expression:expr(inputEnv)});
+      }else (clause==="requires"?requires:ensures).push(expr(clause==="requires"?inputEnv:outputEnv));
+    }
+    need(";");
+    operations.push({name,parameters,requires,updates,ensures});
+  }
+  return {schema:"gs-code/native-state-v1",fields,invariants,operations,...(withViews?{views}:{})};
+}
+// Declarative relations use the same typed expression frontend. Discover
+// relation names first, then parse dependent declarations in graph order.
+export function parseNativeRelationsSource(source){
+  const {peek,take,match,need,ident,type,expr,mark,restore}=nativeParser(source);
+  const declarations=new Map(),relations=[],views=[],resolved=new Map(),visiting=new Set();
+  function field(){
+    const name=ident(true);need(":");return {name,type:type()};
+  }
+  function list(read,closing){
+    const items=[];
+    if(peek()!==closing)do{items.push(read());}while(match(","));
+    return items;
+  }
+  while(peek()!==""){
+    const kind=take().s,name=ident(true);
+    if(declarations.has(name))fail("duplicate relation "+name);
+    if(kind==="relation"){
+      need("(");const fields=list(field,")");need(")");need("key");need("(");
+      const key=list(()=>ident(true),")");need(")");need(";");
+      const declaration={name,fields,key};
+      declarations.set(name,{kind});relations.push(declaration);resolved.set(name,declaration);
+    }else if(kind==="derive"||kind==="group"||kind==="join"){
+      need("from");const from=ident(true);
+      let right;
+      if(kind==="join"){need(",");right=ident(true);}
+      const start=mark();
+      while(peek()!==";"&&peek()!=="")take();
+      const end=mark();need(";");
+      declarations.set(name,{kind,source:from,right,start,end});
+    }else fail("expected relation, derive, group or join declaration");
+  }
+  function resolve(name){
+    if(resolved.has(name))return resolved.get(name);
+    const d=declarations.get(name);
+    if(!d)fail("unknown relation "+name);
+    if(visiting.has(name))fail("cyclic relation dependency at "+name);
+    visiting.add(name);
+    const source=resolve(d.source),right=d.kind==="join"?resolve(d.right):undefined;
+    const leftEnv=new Map(source.fields.map(f=>[(right?"left.":"row.")+f.name,f.type]));
+    const rightEnv=right?new Map(right.fields.map(f=>["right."+f.name,f.type])):undefined;
+    const env=right?new Map([...leftEnv,...rightEnv]):leftEnv;
+    restore(d.start);
+    let on;
+    if(right){
+      need("on");on=[];
+      do{
+        need("(");const left=expr(leftEnv);need(",");const right=expr(rightEnv);need(")");
+        on.push({left,right});
+      }while(match(","));
+    }
+    const where=match("where")?expr(env):undefined;
+    const item=()=>{const f=field();need("=");return {...f,expression:expr(env)};};
+    let declaration,output;
+    if(d.kind==="derive"){
+      need("select");const fields=list(item,";");declaration={kind:"select",name,source:d.source,fields};
+      output={name,fields:[...source.key.map(k=>source.fields.find(f=>f.name===k)),...fields.map(({name,type})=>({name,type}))],key:source.key};
+    }else if(right){
+      need("select");const fields=list(item,";");
+      declaration={kind:"join",name,left:d.source,right:d.right,on,fields};
+      const keys=[...source.key.map(k=>({name:"left_"+k,type:source.fields.find(f=>f.name===k).type})),
+        ...right.key.map(k=>({name:"right_"+k,type:right.fields.find(f=>f.name===k).type}))];
+      output={name,fields:[...keys,...fields.map(({name,type})=>({name,type}))],key:keys.map(k=>k.name)};
+    }else{
+      const by=match("by")?list(item,"aggregate"):[];
+      need("aggregate");const aggregates=list(()=>{
+        const name=ident(true);need("=");const op=take().s;need("(");
+        const expression=op==="count"?undefined:expr(env);need(")");
+        return {name,op,...(expression?{expression}:{})};
+      },";");
+      declaration={kind:"group",name,source:d.source,by,aggregates};
+      output={name,fields:[...by.map(({name,type})=>({name,type})),...aggregates.map(a=>({name:a.name,type:"int"}))],key:by.map(f=>f.name)};
+    }
+    if(mark()!==d.end)fail("unexpected relation expression");
+    if(where)declaration.where=where;
+    views.push(declaration);resolved.set(name,output);visiting.delete(name);return output;
+  }
+  for(const name of declarations.keys())resolve(name);
+  return {relations,views};
+}
+// Immutable compiler-owned values carry private validation provenance.
+// A caller-supplied hash or a caller-frozen object is not provenance.
+const functionInfo=new WeakMap(),expressionInfo=new WeakMap(),programInfo=new WeakMap();
+const schema="gs-code/native-v0";
+function freezeTree(value){
+  if(value&&typeof value==="object"&&!Object.isFrozen(value)){
+    for(const child of Object.values(value))freezeTree(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+const scopeKey=(env,allowCalls)=>JSON.stringify([allowCalls,[...env]]);
+// Cache structural validation evidence on immutable compiler-owned nodes only.
+// Each record is qualified by its variable bindings, call permissions, callee
+// signatures and subtree height. A changed enclosing context cannot reuse it.
+function registerExpression(e,key){
+  let info=expressionInfo.get(e);
+  if(info?.scopeKey===key)return info;
+  const calls=new Map();
+  let height=0;
+  if(isNativeInvocation(e)){
+    const shape=invocationSignature(e.op,e.args);
+    calls.set(e.callee,{parameters:shape.parameters,resultType:shape.stepResult??e.type});
+  }
+  for(const child of e.args??[]){
+    const nested=registerExpression(child,key);
+    height=Math.max(height,nested.height+1);
+    for(const [name,signature] of nested.calls)calls.set(name,signature);
+  }
+  if(height>128)fail("expression nesting exceeds 128");
+  freezeTree(e);
+  info={scopeKey:key,calls,height};
+  expressionInfo.set(e,info);return info;
+}
+function registerFunction(fn){
+  let info=functionInfo.get(fn);
+  if(info)return info;
+  const env=new Map(fn.parameters.map(({name,type})=>[name,type]));
+  const postEnv=new Map(env);postEnv.set("result",fn.resultType);
+  const calls=new Map();
+  const register=(e,key)=>{
+    for(const [name,signature] of registerExpression(e,key).calls)calls.set(name,signature);
+  };
+  register(fn.body,scopeKey(env,true));
+  const pre=scopeKey(env,false),post=scopeKey(postEnv,false);
+  for(const e of fn.requires)register(e,pre);
+  for(const e of fn.ensures)register(e,post);
+  freezeTree(fn);
+  info={calls,json:JSON.stringify(canonical(fn))};
+  functionInfo.set(fn,info);
+  return info;
+}
+export function isCanonicalNativeProgram(input){return programInfo.has(input);}
+export function nativeValidationStats(program){
+  const stats=programInfo.get(program);
+  if(!stats)fail("expected compiler-owned native program");
+  return {...stats};
+}
+export function nativeDependencies(fn){
+  const info=functionInfo.get(fn);
+  if(!info)fail("expected compiler-owned native function");
+  return [...info.calls.keys()];
+}
+function matchingCalls(info,signatures){
+  for(const [name,expected] of info.calls){
+    const actual=signatures.get(name);
+    if(!actual||actual.resultType!==expected.resultType||
+      actual.parameters.length!==expected.parameters.length||
+      actual.parameters.some((p,i)=>p.type!==expected.parameters[i]))return false;
+  }
+  return true;
+}
+function finalizeNative(functions,stats={mode:"source",functionsValidated:functions.length,functionsReused:0,expressionsValidated:null,expressionSubtreesReused:0}){
+  if(!functions.length)fail("expected at least one function");
+  // The graph walk uses validated call summaries, not every unchanged AST.
+  const byName=new Map(functions.map(f=>[f.name,f])),visiting=new Set(),done=new Set();
+  for(const f of functions)registerFunction(f);
+  function visit(name){
+    if(done.has(name))return;
+    if(visiting.has(name))fail("recursive function dependency not implemented: "+name);
+    const fn=byName.get(name);
+    if(!fn)fail("unknown function "+name);
+    visiting.add(name);
+    for(const dep of functionInfo.get(fn).calls.keys())visit(dep);
+    visiting.delete(name);done.add(name);
+  }
+  for(const f of functions)visit(f.name);
+  // Stream the identical canonical v0 hash from cached canonical function
+  // encodings. No compatibility break for existing program fingerprints.
+  const digest=createHash("sha256");
+  digest.update('{"functions":[');
+  for(let i=0;i<functions.length;i++){
+    if(i)digest.update(",");
+    digest.update(functionInfo.get(functions[i]).json);
+  }
+  digest.update('],"schema":'+JSON.stringify(schema)+'}');
+  const program=Object.freeze({schema,functions:Object.freeze(functions),semanticHash:digest.digest("hex")});
+  programInfo.set(program,Object.freeze({...stats}));
+  return program;
+}
+
+// Text is one frontend to the same canonical typed IR. Structured clients
+// can supply expressions without redundant type annotations or fingerprints.
+const arity=new Map(Object.entries(operatorRules).map(([op,rule])=>[op,rule.length]));
+const identifier=name=>typeof name==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(name)&&!reserved.has(name);
+function shape(obj,required,optional=[]){
+  if(!obj||typeof obj!=="object"||Array.isArray(obj)||
+    !required.every(k=>Object.hasOwn(obj,k))||
+    !Object.keys(obj).every(k=>required.includes(k)||optional.includes(k)))
+    fail("invalid native IR object");
+}
+function matchHash(input,output){
+  if(Object.hasOwn(input,"semanticHash")&&input.semanticHash!==output.semanticHash)
+    fail("native IR fingerprint mismatch");
+}
+function checkExpression(e,env,signatures,allowCalls,stats,depth=0,key=scopeKey(env,allowCalls)){
+  if(depth>128)fail("expression nesting exceeds 128");
+  if(!e||typeof e!=="object"||Array.isArray(e))fail("invalid native IR expression");
+  const cached=expressionInfo.get(e);
+  if(cached?.scopeKey===key&&depth+cached.height<=128&&matchingCalls(cached,signatures)){
+    stats.expressionSubtreesReused++;return e;
+  }
+  stats.expressionsValidated++;
+  const sub=a=>checkExpression(a,env,signatures,allowCalls,stats,depth+1,key);
+  let out;
+  if(e.op==="literal"){
+    shape(e,["op","value"],["type"]);
+    if(e.type==="text"&&typeof e.value==="string")out=text(e.value);
+    else if(typeof e.value==="boolean")out=bool(e.value);
+    else if(typeof e.value==="string"&&/^-?\d+$/.test(e.value))out=int(e.value);
+    else if(Number.isSafeInteger(e.value))out=int(e.value);
+    else fail("invalid native IR literal");
+  }else if(e.op==="var"){
+    shape(e,["op","name"],["type"]);
+    if(!env.has(e.name))fail("unknown expression or variable "+e.name);
+    out={op:"var",type:env.get(e.name),name:e.name};
+  }else if(isNativeInvocation(e)){
+    shape(e,["op","callee","args"],["type"]);
+    if(!allowCalls)fail("function calls in contracts are not implemented in this fragment");
+    if(env.has(e.callee))fail("parameter is not callable "+e.callee);
+    const sig=signatures.get(e.callee);
+    if(!sig)fail("unknown function "+e.callee);
+    if(!Array.isArray(e.args))fail("argument types do not match "+e.callee);
+    const args=e.args.map(sub);
+    out=checkedInvocation(e.op,e.callee,args,{parameterTypes:sig.parameters.map(p=>p.type),resultType:sig.resultType});
+  }else{
+    shape(e,["op","args"],["type"]);
+    if(!Array.isArray(e.args)||e.op!=="ints"&&(!arity.has(e.op)||e.args.length!==arity.get(e.op)))
+      fail("unknown operator or invalid arity "+e.op);
+    out=checked(e.op,e.args.map(sub));
+  }
+  if(Object.hasOwn(e,"type")&&e.type!==out.type)fail("native IR type annotation mismatch");
+  return out;
+}
+// Shared typed, total expression frontend for read-only semantic projections.
+export function validateNativeExpression(expression,bindings,resultType){
+  if(resultType!==undefined&&!types.has(resultType))fail("invalid expression result type");
+  const stats={expressionsValidated:0,expressionSubtreesReused:0};
+  // No provenance reuse across arbitrary caller-provided binding environments.
+  const typed=checkExpression(expression,bindings,new Map(),false,stats,0,null);
+  if(resultType!==undefined&&typed.type!==resultType)fail("expression type differs from declared result type");
+  return freezeTree(typed);
+}
+export function validateNativeProgram(input){
+  if(isCanonicalNativeProgram(input))return input;
+  shape(input,["schema","functions"],["semanticHash"]);
+  if(input.schema!=="gs-code/native-v0"||!Array.isArray(input.functions))fail("invalid native IR program");
+  const signatures=new Map();
+  for(const f of input.functions){
+    shape(f,["name","parameters","resultType","requires","ensures","body"],["semanticHash"]);
+    if(!identifier(f.name)||signatures.has(f.name)||!types.has(f.resultType)||!Array.isArray(f.parameters)||
+      !Array.isArray(f.requires)||!Array.isArray(f.ensures))fail("invalid or duplicate native function");
+    if(functionInfo.has(f)){signatures.set(f.name,f);continue;}
+    const names=new Set();
+    for(const p of f.parameters){
+      shape(p,["name","type"]);
+      if(!identifier(p.name)||names.has(p.name)||!types.has(p.type))fail("invalid or duplicate native parameter");
+      names.add(p.name);
+    }
+    signatures.set(f.name,f);
+  }
+  const stats={mode:"structured",functionsValidated:0,functionsReused:0,expressionsValidated:0,expressionSubtreesReused:0};
+  const functions=input.functions.map(f=>{
+    const info=functionInfo.get(f);
+    if(info&&matchingCalls(info,signatures)){stats.functionsReused++;return f;}
+    stats.functionsValidated++;
+    const parameters=f.parameters.map(({name,type})=>({name,type}));
+    const env=new Map(parameters.map(({name,type})=>[name,type]));
+    const postEnv=new Map(env);postEnv.set("result",f.resultType);
+    const requires=f.requires.map(e=>checkExpression(e,env,signatures,false,stats));
+    const ensures=f.ensures.map(e=>checkExpression(e,postEnv,signatures,false,stats));
+    if([...requires,...ensures].some(e=>e.type!=="bool"))fail("native contract must be bool");
+    const body=checkExpression(f.body,env,signatures,true,stats);
+    if(body.type!==f.resultType)fail("body type differs from result type of "+f.name);
+    const fn={name:f.name,parameters,resultType:f.resultType,requires,ensures,body};
+    const result={...fn,semanticHash:hashObject(fn)};matchHash(f,result);return result;
+  });
+  const program=finalizeNative(functions,stats);matchHash(input,program);return program;
+}
+
+export class NativePreconditionError extends Error {
+  constructor(callee,argumentsMap){
+    super("GS precondition failed for "+callee);
+    this.callee=callee;this.argumentsMap=argumentsMap;
+  }
+}
+export function evaluateNative(e,env,functions=new Map(),memo=new Map()){
+  if(e.op==="literal")return e.type==="int"?BigInt(e.value):e.value;
+  if(e.op==="var")return env.get(e.name);
+  if(isNativeInvocation(e)){
+    const fn=functions.get(e.callee);
+    if(!fn)fail("missing callable "+e.callee);
+    const values=e.args.map(a=>evaluateNative(a,env,functions,memo));
+    const invoke=(...args)=>{
+      const local=new Map(fn.parameters.map(({name},i)=>[name,args[i]]));
+      if(!fn.requires.every(r=>evaluateNative(r,local,functions,memo)))
+        throw new NativePreconditionError(e.callee,local);
+      return evaluateNative(fn.body,local,functions,memo);
+    };
+    if(isNativeIteration(e))return iterationPrimitives[e.op](invoke,...values);
+    const key=JSON.stringify([e.callee,values.map(encodeNativeValue)]);
+    if(memo.has(key))return memo.get(key);
+    const result=invoke(...values);memo.set(key,result);return result;
+  }
+  const a=()=>evaluateNative(e.args[0],env,functions,memo),b=()=>evaluateNative(e.args[1],env,functions,memo);
+  switch(e.op){
+    case "if":return a()?b():evaluateNative(e.args[2],env,functions,memo);
+    case "and":return a()&&b();
+    case "or":return a()||b();
+    case "not":return !a();
+    case "neg":return -a();
+    case "add":return a()+b();
+    case "sub":return a()-b();
+    case "mul":return a()*b();
+    case "eq":return nativeEqual(a(),b());
+    case "ne":return !nativeEqual(a(),b());
+    case "lt":return a()<b();
+    case "lte":return a()<=b();
+    case "gt":return a()>b();
+    case "gte":return a()>=b();
+    default:
+      if(Object.hasOwn(nativePrimitives,e.op))return nativePrimitives[e.op](...e.args.map(arg=>evaluateNative(arg,env,functions,memo)));
+      fail("unknown IR operator "+e.op);
+  }
+}
+export class NativeArgumentError extends Error {}
+const argumentError=message=>{throw new NativeArgumentError("GS "+message);};
+export function nativeArguments(fn,args){
+  if(!args||typeof args!=="object"||Array.isArray(args)||Object.keys(args).length!==fn.parameters.length)argumentError("argument shape mismatch");
+  return new Map(fn.parameters.map(({name,type})=>{
+    if(!Object.hasOwn(args,name))argumentError("missing argument "+name);
+    const v=args[name];
+    if(type==="bool"&&typeof v==="boolean"||type==="text"&&typeof v==="string")return [name,v];
+    if(type==="int"&&(typeof v==="bigint"||Number.isSafeInteger(v)||(typeof v==="string"&&/^-?\d+$/.test(v))))return [name,BigInt(v)];
+    if(type==="ints"&&Array.isArray(v)){
+      const values=[];
+      for(const x of v){
+        if(typeof x!=="bigint"&&!Number.isSafeInteger(x)&&!(typeof x==="string"&&/^-?\d+$/.test(x)))
+          argumentError("invalid ints element in "+name);
+        values.push(BigInt(x));
+      }
+      return [name,Object.freeze(values)];
+    }
+    argumentError("invalid "+type+" argument "+name);
+  }));
+}
+export function runNative(source,name,args){
+  return executeNative(compileNative(source),name,args);
+}
+export function runNativeProgram(program,name,args){
+  return executeNative(validateNativeProgram(program),name,args);
+}
+function executeNative(program,name,args){
+  const functions=new Map(program.functions.map(f=>[f.name,f]));
+  const fn=functions.get(name);
+  if(!fn)fail("unknown function "+name);
+  const env=nativeArguments(fn,args);
+  if(!fn.requires.every(e=>evaluateNative(e,env)))fail("precondition failed for "+name);
+  return evaluateNative(fn.body,env,functions);
+}

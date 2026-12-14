@@ -1,44 +1,171 @@
+import {nativeValueType,encodeNativeValue} from "./native-values.mjs";
 import {readFileSync} from "node:fs";
-import {engine,analyze,impact} from "./graph.mjs";
-import {compare,context} from "./change.mjs";
-import {verifyBehavior} from "./behavior.mjs";
-import {compileContract,contractRequest,verifyContract} from "./contracts.mjs";
-import {assessContractChange} from "./assessment.mjs";
-import {selectFlow,traceFlow} from "./flow.mjs";
 const [command,input,...args]=process.argv.slice(2);
-const usage="Usage: gs-code providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
+const usage="Usage: gs-code native-relations-ir <model.gs-or-json> | native-relations-init <model.gs-or-json> <directory> <initial.json> | native-relations-checkpoint <model.gs-or-json> <directory> | native-app-init <model.gs-or-json> <database> <state.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-app-serve <model.gs-or-json> <database> <port> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-check <model.gs-or-json> [--proof-cache private-directory] [--solver auto|native|z3] | native-state-run <model.gs-or-json> <state.json> <operation> <arguments.json> | native-state-init <model.gs-or-json> <directory-or-database> <state.json> | native-state-migrate <model.gs-or-json> <source-store> <destination-directory> | native-state-checkpoint <model.gs-or-json> <directory> | native-state-status <model.gs-or-json> <database> | native-state-preview <model.gs-or-json> <database> <request.json> | native-state-apply <model.gs-or-json> <database> <request.json> | native-store-init <directory-or-database> <source.gs> | native-store-migrate <source-store> <destination-directory> | native-store-export <database> [revision] | native-store-stats <database> | native-ir <source.gs> | native-certificate <source.gs> <function> | native-certificate-check <source.gs> <function> <certificate.json> | native-relation-certificate-check <before.gs> <after.gs> <bundle.json> | native-render <program.json> | native-emit-js <source.gs> | native-optimization <source.gs> | native-check-ir <program.json> [--proof-cache private-directory] [--solver auto|native|z3] | native-check <source.gs> [--proof-cache private-directory] [--solver auto|native|z3] | native-run <source.gs> <function> <arguments.json> | providers | analyze <manifest-or-tsconfig> | impact <manifest-or-tsconfig> <file> [...] | context <manifest-or-tsconfig> <file> [line] [column] | flow <manifest-or-tsconfig> <file> <symbol> | trace-flow <manifest-or-tsconfig> <port-id> [forward|backward] | compare <before.json> <after.json> | test-catalog <snapshot.json> <coverage.json> | test-plan <before.json> <after.json> <catalog.json> [baseline-catalog.json] | plan <contract.json> | request <contract.json> | assess-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> <before-bindings.json> [after-bindings.json] | verify-contract <before.json> <after.json> <contract.json> <baseline-observations.json> <candidate-observations.json> | verify <before.json> <after.json> <oracle.json> <baseline-observations.json> <candidate-observations.json>";
 try {
   if(command==="--help"||command==="help"){console.log(usage);process.exit(0);}
-  if(command==="providers"&&!input){console.log(JSON.stringify(engine.listProviders(),null,2));process.exit(0);}
+  if(command==="providers"&&!input){const {engine}=await import("./graph.mjs");console.log(JSON.stringify(engine.listProviders(),null,2));process.exit(0);}
   if (!input) throw new Error(usage);
-  let result,diagnostics=[];
+  let result,diagnostics=[],raw=false;
   const json=file=>JSON.parse(readFileSync(file,"utf8"));
-  if(["plan","request"].includes(command)&&args.length===0) {
+  const proofOptions=(values=args)=>{
+    const options={};
+    for(let i=0;i<values.length;i+=2){
+      const key={"--proof-cache":"proofCacheDir","--solver":"solver"}[values[i]];
+      if(!key||!values[i+1]||Object.hasOwn(options,key))throw new Error(usage);
+      options[key]=values[i+1];
+    }
+    return {...options,proofSpace:options.proofCacheDir===undefined};
+  };
+  if(command==="native-relations-ir"&&args.length===0){
+    const {compileNativeRelations}=await import("./native-relations.mjs");
+    result=compileNativeRelations(readFileSync(input,"utf8"));
+  }else if((command==="native-relations-init"&&args.length===2)||(command==="native-relations-checkpoint"&&args.length===1)){
+    const {openNativeRelationsStore}=await import("./native-relations-store.mjs");
+    const store=openNativeRelationsStore(args[0],readFileSync(input,"utf8"),
+      {initial:command==="native-relations-init"?json(args[1]):undefined});
+    result=command==="native-relations-init"?store.describe({includeModel:false}):store.checkpoint();
+  }else if(command==="native-app-init"&&args.length>=2){
+    const {createNativeApplication}=await import("./native-application.mjs");
+    const app=await createNativeApplication({model:readFileSync(input,"utf8"),storePath:args[0],initialState:json(args[1]),...proofOptions(args.slice(2))});
+    try{result=app.snapshot();}finally{app.close();}
+  }else if(command==="native-app-serve"&&args.length>=2){
+    const port=Number(args[1]);
+    if(!/^\d+$/.test(args[1])||!Number.isSafeInteger(port)||port>65535)throw new Error("Invalid application port");
+    const {createNativeHttpServer}=await import("./native-http.mjs");
+    const app=await createNativeHttpServer({model:readFileSync(input,"utf8"),storePath:args[0],...proofOptions(args.slice(2)),
+      onError:error=>console.error(error.message)});
+    try{
+      await new Promise((resolve,reject)=>{app.server.once("error",reject);app.server.listen(port,"127.0.0.1",resolve);});
+    }catch(error){await app.close();throw error;}
+    const stop=()=>app.close().catch(error=>{console.error(error.message);process.exitCode=1;});
+    process.once("SIGINT",stop);process.once("SIGTERM",stop);
+    result={schema:"gs-code/native-app-server-v1",url:"http://127.0.0.1:"+app.server.address().port,contractHash:app.contract.contractHash,
+      modelHash:app.contract.modelHash,optimization:app.contract.optimization};
+  } else if(command==="native-state-check"){
+    const {verifyNativeState}=await import("./native-state.mjs");
+    result=await verifyNativeState(readFileSync(input,"utf8"),proofOptions());
+    if(result.status!=="proven")process.exitCode=3;
+  } else if(command==="native-state-run"&&args.length===3){
+    const {stepNativeState}=await import("./native-state.mjs");
+    result=stepNativeState(readFileSync(input,"utf8"),json(args[0]),args[1],json(args[2]));
+    if(result.status!=="ok")process.exitCode=3;
+  } else if(command==="native-state-migrate"&&args.length===2){
+    const {migrateNativeStateStore}=await import("./native-state-store.mjs");
+    result=migrateNativeStateStore(args[0],args[1],readFileSync(input,"utf8"));
+  } else if(command==="native-state-checkpoint"&&args.length===1){
+    const {openNativeStateStore}=await import("./native-state-store.mjs");
+    const store=openNativeStateStore(args[0],readFileSync(input,"utf8"),{backend:"native"});
+    try{result=store.checkpoint();}finally{store.close();}
+  } else if((["native-state-init","native-state-preview","native-state-apply"].includes(command)&&args.length===2)||(command==="native-state-status"&&args.length===1)){
+    const {openNativeStateStore}=await import("./native-state-store.mjs");
+    const store=openNativeStateStore(args[0],readFileSync(input,"utf8"));
+    try{
+      result=command==="native-state-init"?store.initialize(json(args[1])):
+        command==="native-state-status"?store.snapshot():
+        command==="native-state-preview"?store.preview(json(args[1])):store.apply(json(args[1]));
+      if(result.status==="rejected")process.exitCode=3;
+    }finally{store.close();}
+  } else if(command==="native-store-migrate"&&args.length===1){
+    const {migrateNativeStore}=await import("./native-store.mjs");
+    result=migrateNativeStore(input,args[0]);
+  } else if((command==="native-store-init"&&args.length===1)||(command==="native-store-export"&&args.length<=1)||(command==="native-store-stats"&&args.length===0)){
+    const {openNativeStore}=await import("./native-store.mjs");
+    const store=openNativeStore(input);
+    try{
+      if(command==="native-store-init"){
+        const {compileNative}=await import("./native-language.mjs");
+        result=store.initialize(compileNative(readFileSync(args[0],"utf8")));
+      }else if(command==="native-store-stats")result=store.stats();
+      else{
+        if(args.length&&(!/^\d+$/.test(args[0])||!Number.isSafeInteger(Number(args[0]))))throw new Error("Invalid native revision");
+        const selected=args.length?store.checkout(Number(args[0])):store.head();
+        if(!selected)throw new Error("Native store not initialized");
+        result=selected.program;
+      }
+    }finally{store.close();}
+  } else if(command==="native-ir"&&args.length===0){
+    const {compileNative}=await import("./native-language.mjs");
+    result=compileNative(readFileSync(input,"utf8"));
+  } else if(command==="native-render"&&args.length===0){
+    const {renderNativeSource}=await import("./native-source.mjs");
+    result=renderNativeSource(json(input));raw=true;
+  } else if(command==="native-optimization"&&args.length===0){
+    const {compileNative}=await import("./native-language.mjs");
+    const {describeNativeOptimization}=await import("./native-codegen.mjs");
+    result=describeNativeOptimization(compileNative(readFileSync(input,"utf8")));
+  } else if(command==="native-emit-js"&&args.length===0){
+    const {compileNative}=await import("./native-language.mjs");
+    const {emitNativeModule}=await import("./native-codegen.mjs");
+    result=emitNativeModule(compileNative(readFileSync(input,"utf8")));raw=true;
+  } else if(command==="native-certificate"&&args.length===1){
+    const {createNativeCertificate}=await import("./native-proof.mjs");
+    result=createNativeCertificate(readFileSync(input,"utf8"),args[0]);
+    if(!result.certificate)process.exitCode=3;
+  } else if(command==="native-relation-certificate-check"&&args.length===2){
+    const {verifyNativeRelationCertificate}=await import("./native-proof.mjs");
+    const bundle=json(args[1]);
+    result=verifyNativeRelationCertificate(readFileSync(input,"utf8"),readFileSync(args[0],"utf8"),bundle.selector,bundle.certificate);
+    if(result.status!=="verified")process.exitCode=3;
+  } else if(command==="native-certificate-check"&&args.length===2){
+    const {verifyNativeCertificate}=await import("./native-proof.mjs");
+    const supplied=json(args[1]);
+    result=verifyNativeCertificate(readFileSync(input,"utf8"),args[0],supplied.certificate??supplied);
+    if(result.status!=="verified")process.exitCode=3;
+  } else if(command==="native-check-ir"){
+    const {createNativeVerifier}=await import("./native-proof.mjs");
+    const verifier=await createNativeVerifier(proofOptions());
+    try{result=await verifier.checkProgram(json(input));}finally{await verifier.close();}
+    if(result.status!=="proven")process.exitCode=3;
+  } else if(command==="native-check") {
+    const {verifyNative}=await import("./native-proof.mjs");
+    result=await verifyNative(readFileSync(input,"utf8"),proofOptions());
+    if(result.status!=="proven")process.exitCode=3;
+  } else if(command==="native-run"&&args.length===2) {
+    const {runNative}=await import("./native-language.mjs");
+    const value=runNative(readFileSync(input,"utf8"),args[0],json(args[1]));
+    result={type:nativeValueType(value),value:encodeNativeValue(value)};
+  } else if(["plan","request"].includes(command)&&args.length===0) {
+    const {compileContract,contractRequest}=await import("./contracts.mjs");
     const plan=compileContract(json(input));
     result=command==="plan"?plan:contractRequest(plan);
   } else if(command==="assess-contract"&&(args.length===5||args.length===6)) {
+    const {assessContractChange}=await import("./assessment.mjs");
     result=assessContractChange(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if(command==="verify-contract"&&args.length===4) {
+    const {verifyContract}=await import("./contracts.mjs");
     result=verifyContract(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if(command==="verify"&&args.length===4) {
+    const {verifyBehavior}=await import("./behavior.mjs");
     result=verifyBehavior(json(input),...args.map(json));
     if(result.status!=="passed") process.exitCode=3;
   } else if((command==="flow"&&args.length===2)||(command==="trace-flow"&&(args.length===1||args.length===2))) {
+    const [{analyze},{selectFlow,traceFlow}]=await Promise.all([import("./graph.mjs"),import("./flow.mjs")]);
     const graph=analyze(input);diagnostics=graph.diagnostics;
     result=command==="flow"?selectFlow(graph,...args):traceFlow(graph,...args);
+  } else if(command==="test-catalog"&&args.length===1) {
+    const {catalogFromCoverage}=await import("./coverage-catalog.mjs");
+    result=catalogFromCoverage(json(input),json(args[0]));
+  } else if(command==="test-plan"&&(args.length===2||args.length===3)) {
+    const [{compare},{prioritizeTests}]=await Promise.all([import("./change.mjs"),import("./verification-priority.mjs")]);
+    const before=json(input),after=json(args[0]),delta=compare(before,after);
+    result=prioritizeTests(before,after,delta,json(args[1]),args.length===3?json(args[2]):undefined);
+    diagnostics=delta.candidateErrors;
   } else if(command==="compare"&&args.length===1) {
+    const {compare}=await import("./change.mjs");
     const before=JSON.parse(readFileSync(input,"utf8")),after=JSON.parse(readFileSync(args[0],"utf8"));
     result=compare(before,after);diagnostics=result.candidateErrors;
   } else if(["analyze","impact","context"].includes(command)) {
     if(command==="analyze"&&args.length!==0 || command==="impact"&&!args.length ||
        command==="context"&&(args.length<1||args.length>3)) throw new Error(usage);
+    const [{analyze,impact},{context}]=await Promise.all([import("./graph.mjs"),import("./change.mjs")]);
     const graph=analyze(input);
     diagnostics=graph.diagnostics;
     result=command==="analyze"?graph:command==="impact"?impact(graph,args):
       context(graph,args[0],args[1]===undefined?undefined:Number(args[1]),args[2]===undefined?undefined:Number(args[2]));
   } else throw new Error(usage);
-  console.log(JSON.stringify(result,null,2));
+  if(raw)process.stdout.write(result);else console.log(JSON.stringify(result,null,2));
   if(diagnostics.some(d=>d.category==="Error")) process.exitCode=2;
 } catch(e) {console.error(e.message);process.exitCode=1;}

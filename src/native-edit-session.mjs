@@ -1,0 +1,729 @@
+import {nativeValueType,encodeNativeValue} from "./native-values.mjs";
+import {renderNativeSource} from "./native-source.mjs";
+import {emitNativeModule,describeNativeOptimization} from "./native-codegen.mjs";
+// Semantic transactions edit canonical typed nodes, not source text.
+// Each preview is bound to a revision; only explicit acceptance changes the head.
+import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram} from "./native-language.mjs";
+import {createNativeVerifier,compileNativeTask,describeNativeGoals,createNativeRepairScreen} from "./native-proof.mjs";
+import {discoverNativeRepairs} from "./native-repair.mjs";
+import {hashObject} from "./snapshot.mjs";
+import {nativeTaskId} from "./native-agent-memory.mjs";
+import {mergeNativePrograms} from "./native-merge.mjs";
+import {compareNativeContracts} from "./native-contract-compat.mjs";
+
+const own=(o,k)=>Object.hasOwn(o,k);
+function object(value,required,optional=[]){
+  if(!value||typeof value!=="object"||Array.isArray(value)||
+     required.some(k=>!own(value,k))||Object.keys(value).some(k=>!required.includes(k)&&!optional.includes(k)))
+    throw new Error("Invalid native edit object");
+}
+const copy=x=>structuredClone(x);
+function rootOf(fn,target){
+  if(target.section==="body"){
+    if(target.clause!==undefined)throw new Error("Body has no clause index");
+    return fn.body;
+  }
+  if(!["requires","ensures"].includes(target.section)||!Number.isSafeInteger(target.clause)||
+     target.clause<0||target.clause>=fn[target.section].length)throw new Error("Invalid native clause");
+  return fn[target.section][target.clause];
+}
+function at(node,path){
+  if(!Array.isArray(path))throw new Error("Expected expression path");
+  for(const i of path){
+    if(!Number.isSafeInteger(i)||i<0||!Array.isArray(node.args)||i>=node.args.length)
+      throw new Error("Expression path not found");
+    node=node.args[i];
+  }
+  return node;
+}
+function replace(node,path,value,depth=0){
+  if(depth===path.length)return value;
+  const args=node.args.slice(),i=path[depth];args[i]=replace(args[i],path,value,depth+1);
+  return {...node,args};
+}
+function find(program,name){
+  const f=program.functions.find(fn=>fn.name===name);
+  if(!f)throw new Error("Unknown native function "+name);
+  return f;
+}
+function targetNode(program,target){
+  object(target,["function","section","path"],["clause"]);
+  return at(rootOf(find(program,target.function),target),target.path);
+}
+export function nativeNode(program,target){
+  const node=targetNode(program,target);
+  return {...copy(target),node:copy(node),nodeHash:hashObject(node)};
+}
+export function applyNativeEdits(program,operations){
+  if(!Array.isArray(operations)||!operations.length)throw new Error("Expected semantic edits");
+  let functions=program.functions.slice();
+  for(const op of operations){
+    if(op.kind==="replace-expression")object(op,["kind","target","expectedNode","expression"]);
+    else if(op.kind==="replace-operator")object(op,["kind","target","expectedNode","operator"]);
+    else throw new Error("Unknown native edit "+op.kind);
+    const current={schema:program.schema,functions};
+    const node=targetNode(current,op.target);
+    if(hashObject(node)!==op.expectedNode)throw new Error("Stale native expression");
+    const index=functions.findIndex(f=>f.name===op.target.function);
+    const {semanticHash,...fn}=functions[index];
+    let expression;
+    if(op.kind==="replace-operator"){
+      if(!Array.isArray(node.args)||typeof op.operator!=="string")throw new Error("Expected operator expression");
+      expression={op:op.operator,args:node.args};
+    }else expression=copy(op.expression);
+    const root=replace(rootOf(fn,op.target),op.target.path,expression);
+    if(op.target.section==="body")fn.body=root;
+    else{
+      const clauses=fn[op.target.section].slice();clauses[op.target.clause]=root;
+      fn[op.target.section]=clauses;
+    }
+    functions[index]=fn;
+  }
+  return validateNativeProgram({schema:program.schema,functions});
+}
+// Existing edit operations are the durable handoff format. A changed
+// subtree is recorded once, with its exact old node identity.
+export function nativeEditDelta(before,after){
+  const operations=[];
+  const replace=(a,b,target)=>{
+    if(a===b)return;
+    const expectedNode=hashObject(a);
+    if(expectedNode===hashObject(b))return;
+    const {args:aa,...left}=a,{args:bb,...right}=b;
+    if(aa&&bb&&aa.length===bb.length&&hashObject(left)===hashObject(right)){
+      aa.forEach((child,i)=>replace(child,bb[i],{...target,path:[...target.path,i]}));
+      return;
+    }
+    operations.push({kind:"replace-expression",target,expectedNode,expression:copy(b)});
+  };
+  if(before.functions.length!==after.functions.length)throw new Error("Handoff function structure changed");
+  for(let i=0;i<before.functions.length;i++){
+    const a=before.functions[i],b=after.functions[i];
+    if(a===b||a.semanticHash===b.semanticHash)continue;
+    if(a.name!==b.name||a.resultType!==b.resultType||hashObject(a.parameters)!==hashObject(b.parameters)||
+      a.requires.length!==b.requires.length||a.ensures.length!==b.ensures.length)
+      throw new Error("Handoff signature changed");
+    replace(a.body,b.body,{function:a.name,section:"body",path:[]});
+    for(const section of ["requires","ensures"])a[section].forEach((e,clause)=>
+      replace(e,b[section][clause],{function:a.name,section,clause,path:[]}));
+  }
+  return operations;
+}
+function summary(f,proof){
+  return {name:f.name,parameters:copy(f.parameters),resultType:f.resultType,semanticHash:f.semanticHash,
+    proofHash:proof.proofHash,status:proof.status,
+    ...(proof.obligationHash?{obligationHash:proof.obligationHash,proofMethod:proof.proofMethod}:{}),
+    ...(proof.counterexample?{counterexample:copy(proof.counterexample)}:{})};
+}
+const defaultPage=32;
+function page(items,offset=0,limit=defaultPage){
+  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<0)
+    throw new Error("Invalid native page");
+  const result=items.slice(offset,offset+limit);
+  return {items:result,total:items.length,offset,remaining:Math.max(0,items.length-offset-result.length)};
+}
+function behaviorPage(report,offset=0,limit=defaultPage){
+  const {functions,...metadata}=report;
+  const selected=page(functions,offset,limit);
+  return {...metadata,functions:copy(selected.items),total:selected.total,offset:selected.offset,remaining:selected.remaining};
+}
+function goalPage(report,offset=0,limit=defaultPage){
+  const {goals,...metadata}=report,selected=page(goals,offset,limit);
+  return {...metadata,goals:copy(selected.items),total:selected.total,offset:selected.offset,remaining:selected.remaining};
+}
+function changes(before,after){
+  const old=new Map(before.functions.map(f=>[f.name,f]));
+  return after.functions.filter(f=>old.get(f.name)?.proofHash!==f.proofHash||
+    old.get(f.name)?.status!==f.status).map(f=>({
+    name:f.name,before:old.get(f.name)?.status,after:f.status,
+    ...(f.counterexample?{counterexample:copy(f.counterexample)}:{})
+  }));
+}
+export async function createNativeEditSession({source,program,store,timeoutMs,proofCacheDir,proofSpace=!!store&&proofCacheDir===undefined,resources,coordination}={}){
+  const supplied=Number(source!==undefined)+Number(program!==undefined);
+  if(store?supplied>0:supplied!==1)throw new Error("Supply a store or exactly one source or program");
+  const stored=store?.head();
+  if(store&&!stored)throw new Error("Native store not initialized");
+  let head=stored?stored.program:source!==undefined?compileNative(source):validateNativeProgram(program);
+  const memory=store?.agentMemory?.();
+  if(proofCacheDir===undefined&&proofSpace===false)proofCacheDir=store?.proofCacheDirectory?.();
+  const verifier=await createNativeVerifier({timeoutMs,proofCacheDir,proofSpace,resources,coordination});
+  let report;
+  try{report=await verifier.checkProgram(head);}catch(e){await verifier.close();throw e;}
+  let revision=stored?.revision??0,pending=new Map(),tasks=new Map(),queue=Promise.resolve(),closed=false,closing;
+  const ensure=expected=>{if(expected!==revision)throw new Error("Stale native revision; current="+revision);};
+  const serialize=fn=>{
+    if(closed)return Promise.reject(new Error("Native edit session closed"));
+    const result=queue.then(fn);queue=result.catch(()=>{});return result;
+  };
+  const status=(options={})=>{
+    const {expectedRevision,id,query,issuesOnly=false,affectedOnly=false,includeResources=false,offset=0,limit=defaultPage}=options;
+    if(expectedRevision!==undefined)ensure(expectedRevision);
+    if(id!==undefined&&expectedRevision===undefined)throw new Error("Preview status requires expectedRevision");
+    if(affectedOnly&&!id)throw new Error("Affected filter requires a preview");
+    const selected=id===undefined?{program:head,report}:checkPending(id);
+    const {program:current,report:currentReport}=selected;
+    const affected=affectedOnly?new Set(changes(report,currentReport).map(f=>f.name)):null;
+    if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<0)
+      throw new Error("Invalid native page");
+    const items=[];
+    let total=0;
+    if(query===undefined&&!issuesOnly&&!affected){
+      total=current.functions.length;
+      for(let i=offset;i<Math.min(total,offset+limit);i++)items.push(i);
+    }else{
+      const needle=query?.toLowerCase();
+      for(let i=0;i<current.functions.length;i++){
+        const f=current.functions[i],proof=currentReport.functions[i];
+        if(needle!==undefined&&!f.name.toLowerCase().includes(needle))continue;
+        if(issuesOnly&&proof.status==="proven")continue;
+        if(affected&&!affected.has(f.name))continue;
+        if(total>=offset&&items.length<limit)items.push(i);
+        total++;
+      }
+    }
+    const slice={items,total,offset,remaining:Math.max(0,total-offset-items.length)};
+    return {schema:"gs-code/native-edit-session-v1",revision,semanticHash:current.semanticHash,
+      status:currentReport.status,...(id!==undefined?{id}:{}),
+      ...(includeResources?{resources:verifier.resourceStats()}:{}),
+      ...(selected.compatibility?{contractCompatibility:copy(selected.compatibility)}:{}),
+      ...(selected.behavior?{behaviorImpact:behaviorPage(selected.behavior,offset,limit)}:{}),
+      ...(selected.goalsReport?{taskGoals:goalPage(selected.goalsReport,offset,limit)}:{}),
+      ...(selected.taskId?{taskId:selected.taskId}:{}),
+      functionCount:current.functions.length,matchedFunctions:slice.total,offset:slice.offset,remainingFunctions:slice.remaining,
+      functions:slice.items.map(i=>summary(current.functions[i],currentReport.functions[i])),
+      verification:{checked:currentReport.checked,reused:currentReport.reused,solverInitialized:currentReport.solverInitialized,
+        constructionChecked:currentReport.constructionChecked,
+        composition:{checked:currentReport.compositionChecked,reused:currentReport.compositionReused,fallback:currentReport.compositionFallback},
+        ...(currentReport.persistent?{persistent:currentReport.persistent}:{}),
+        ...(currentReport.knowledge?{knowledge:currentReport.knowledge}:{}),
+        ...(currentReport.proofSpace?{proofSpace:currentReport.proofSpace}:{})},
+      pending:[...pending.values()].map(p=>({id:p.id,status:p.report.status,...(p.goalsReport?{goalStatus:p.goalsReport.status}:{})})),
+      ...(tasks.size?{tasks:[...tasks.values()].map(t=>({taskId:t.taskId,goalsHash:t.description.goalsHash,goalCount:t.description.goals.length}))}:{}),...(store?{persistent:true}:{})};
+  };
+  const checkPending=id=>{
+    const selected=pending.get(id);
+    if(!selected)throw new Error("Native preview not found");
+    return selected;
+  };
+  function taskFromRecord(record,program){
+    if(record?.kind!=="task"||record.baseline!==program.semanticHash)throw new Error("Native task baseline mismatch");
+    const goals=compileNativeTask(program,record.goals),description=describeNativeGoals(program,goals);
+    if(description.goalsHash!==record.goalsHash||
+      nativeTaskId(record.revision,record.baseline,description.goalsHash)!==record.id)
+      throw new Error("Native task fingerprint mismatch");
+    return {taskId:record.id,description,goals};
+  }
+  function currentTask(id){
+    let task=tasks.get(id);
+    if(!task&&memory){
+      const record=memory.get(id);
+      if(record?.kind==="task"&&record.revision===revision&&record.baseline===head.semanticHash){
+        task=taskFromRecord(record,head);tasks.set(id,task);
+      }
+    }
+    return task;
+  }
+  function saveTask(program,baseRevision,goals){
+    const description=describeNativeGoals(program,goals);
+    const taskId=nativeTaskId(baseRevision,description.baseline,description.goalsHash);
+    if(memory){
+      const saved=memory.putTask({revision:baseRevision,baseline:description.baseline,
+        goalsHash:description.goalsHash,goals:goals.goals});
+      if(saved!==taskId)throw new Error("Native task identity mismatch");
+    }
+    return {taskId,description,goals};
+  }
+  function taskReceipt(selected,goalsReport,programReport,behavior){
+    if(!memory||!selected.goals)return undefined;
+    const origin=selected.goalBaseline??head,baseRevision=selected.goalRevision??revision;
+    const task=saveTask(origin,baseRevision,selected.goals);
+    return {taskId:task.taskId,baselineRevision:baseRevision,baseline:origin.semanticHash,
+      goalsHash:task.description.goalsHash,taskStatus:goalsReport.status,programStatus:programReport.status,
+      behaviorStatus:behavior.status,...(selected.handoffId?{handoffId:selected.handoffId}:{})};
+  }
+  function resolveGoals(captured){
+    const {taskId}=captured;
+    if(taskId!==undefined&&captured.goals!==undefined)throw new Error("Supply taskId or inline goals");
+    const task=taskId===undefined?undefined:currentTask(taskId);
+    if(taskId!==undefined&&!task)throw new Error("Native task not found in this revision");
+    return task?.goals??(captured.goals===undefined?undefined:compileNativeTask(head,captured.goals));
+  }
+  function registerPreview(candidate,nextReport,compatibility,behavior,goalsReport,goals,captured,origin={}){
+    const {offset=0,limit=defaultPage,intendedChanges,taskId}=captured;
+    // The same semantic candidate can be evaluated under different intents.
+    const intent=intendedChanges===undefined?undefined:[...new Set(intendedChanges)].sort();
+    const id=hashObject([revision,candidate.semanticHash,...(intent===undefined?[]:[intent]),
+      ...(goalsReport?[{goalsHash:goalsReport.goalsHash,taskId:taskId??null}]:[])]);
+    const affected=page(changes(report,nextReport),offset,limit);
+    pending.set(id,{id,program:candidate,report:nextReport,compatibility,behavior,intendedChanges:intent,goals,goalsReport,taskId,
+      ...(goals?{goalBaseline:origin.program??head,goalRevision:origin.revision??revision}:{}),
+      ...(origin.handoffId?{handoffId:origin.handoffId}:{})});
+    return {revision,id,semanticHash:candidate.semanticHash,status:nextReport.status,
+      checked:nextReport.checked,reused:nextReport.reused,
+      constructionChecked:nextReport.constructionChecked,
+      composition:{checked:nextReport.compositionChecked,reused:nextReport.compositionReused,fallback:nextReport.compositionFallback},
+      affected:affected.items,
+      affectedTotal:affected.total,affectedOffset:affected.offset,affectedRemaining:affected.remaining,
+      editedFunctions:candidate.functions.filter((f,i)=>head.functions[i].semanticHash!==f.semanticHash).map(f=>f.name),
+      sourceParses:0,validation:nativeValidationStats(candidate),solverInitialized:nextReport.solverInitialized,
+      ...(compatibility?{contractCompatibility:copy(compatibility)}:{}),
+      behaviorImpact:behaviorPage(behavior,offset,limit),
+      ...(goalsReport?{taskGoals:goalPage(goalsReport,offset,limit)}:{}),...(taskId?{taskId}:{}),
+      ...(nextReport.persistent?{persistent:nextReport.persistent}:{})};
+  }
+  function repairIntent(captured,goals){
+    const intendedChanges=captured.intendedChanges??[...new Set(goals.goals.map(g=>g.function))];
+    if(!Array.isArray(intendedChanges)||intendedChanges.some(n=>typeof n!=="string"))
+      throw new Error("Expected intended function names");
+    const knownNames=new Set(head.functions.map(f=>f.name));
+    for(const name of intendedChanges)if(!knownNames.has(name))throw new Error("Unknown intended function "+name);
+    return intendedChanges;
+  }
+  function collectGoalSamples(evidence,add){
+    evidence.goals.forEach((g,i)=>{
+      if(g.status==="failed")add({kind:"goal",function:g.function,goal:i,arguments:g.counterexample.arguments});
+    });
+  }
+  async function assessRepair(candidate,goals,intendedChanges,previous){
+    const goalsReport=await verifier.verifyGoals(head,candidate,goals);
+    let nativeChecked=goalsReport.nativeChecked,externalChecked=goalsReport.externalChecked;
+    const result={goalsReport};
+    const count=evidence=>{nativeChecked+=evidence.nativeChecked;externalChecked+=evidence.externalChecked;};
+    if(goalsReport.status==="proven"){
+      const nextReport=await verifier.checkProgram(candidate);count(nextReport);
+      const affected=nextReport.functions.filter(f=>previous.get(f.name)?.proofHash!==f.proofHash);
+      Object.assign(result,{nextReport,affected});
+      if(affected.every(f=>["proven","unchecked"].includes(f.status))){
+        const behavior=await verifier.compareBehavior(head,candidate,{intendedChanges});count(behavior);
+        const outside=behavior.functions.filter(f=>!f.intended);
+        Object.assign(result,{behavior,outside,accepted:outside.every(f=>f.status==="preserved")});
+      }
+    }
+    return {...result,nativeChecked,externalChecked};
+  }
+  function collectRepairSamples(evidence,add){
+    collectGoalSamples(evidence.goalsReport,add);
+    for(const f of evidence.affected??[])if(f.status==="failed"&&f.counterexample)
+      add({kind:"contract",function:f.name,arguments:f.counterexample.arguments});
+    for(const f of evidence.outside??[])if(f.status==="changed"&&f.counterexample)
+      add({kind:"preserve",function:f.name,arguments:f.counterexample.arguments});
+  }
+  async function synthesizeSites(captured,sites,shared){
+    const {expectedRevision,maxIterations=12}=captured;
+    ensure(expectedRevision);
+    if(!Number.isSafeInteger(maxIterations)||maxIterations<1||maxIterations>64)
+      throw new Error("Expected synthesis iteration budget between 1 and 64");
+    const goals=shared?.goals??resolveGoals(captured);
+    if(!goals)throw new Error("Synthesis requires a mathematical task");
+    const seen=new Set();
+    if(!Array.isArray(sites)||!sites.length)throw new Error("Expected literal repair sites");
+    for(const {target,expectedNode} of sites){
+      const site=nativeNode(head,target),key=hashObject(target);
+      if(seen.has(key))throw new Error("Duplicate synthesis target");
+      seen.add(key);
+      if(site.nodeHash!==expectedNode)throw new Error("Stale native expression");
+      if(target.section!=="body"||site.node.op!=="literal")throw new Error("Synthesis requires a body literal");
+    }
+    const single=sites.length===1;
+    // In the absence of an explicit change scope, the named goals describe
+    // the intended observable changes. Other changed results are evidence.
+    const intendedChanges=repairIntent(captured,goals);
+    const options={...captured,intendedChanges};
+    const previous=shared?.previous??new Map(report.functions.map(f=>[f.name,f]));
+    const samples=new Map(shared?.samples),excluded=[],attempts=[];
+    let goalReport=shared?.baselineGoals??await verifier.verifyGoals(head,head,goals);
+    let nativeChecked=shared?0:goalReport.nativeChecked,externalChecked=shared?0:goalReport.externalChecked;
+    const result=(status,fields={})=>{
+      const examples=page([...samples.values()],options.offset??0,options.limit??defaultPage);
+      return {schema:single?"gs-code/native-literal-synthesis-v1":"gs-code/native-joint-synthesis-v1",revision,
+        baseline:head.semanticHash,goalsHash:goals.goalsHash,status,...(single?{target:copy(sites[0].target)}:{sites:copy(sites)}),intendedChanges:copy(intendedChanges),
+        iterations:attempts.length,sampleCount:samples.size,attempts:copy(attempts),nativeChecked,externalChecked,
+        samples:copy(examples.items),sampleOffset:examples.offset,samplesRemaining:examples.remaining,
+        ...(captured.taskId?{taskId:captured.taskId}:{}),...fields};
+    };
+    const add=sample=>{
+      const key=hashObject(sample);samples.set(key,sample);
+      // A contract that was already failing may be irrelevant to another
+      // edit site. Only share samples which are necessary across all sites.
+      if(shared&&(sample.kind!=="contract"||previous.get(sample.function)?.status==="proven"))
+        shared.samples.set(key,sample);
+    };
+    // An already achieved task does not justify an arbitrary change.
+    if(goalReport.status==="proven")return result("already-achieved",{programStatus:report.status,taskGoals:goalPage(goalReport,options.offset,options.limit)});
+    collectGoalSamples(goalReport,add);
+    if(!samples.size)return result("not-established",{reason:"No concrete task counterexample",taskGoals:goalPage(goalReport,options.offset,options.limit)});
+    for(let i=0;i<maxIterations;i++){
+      const solved=await verifier.solveLiteralSetSamples(head,goals,sites.map(s=>s.target),[...samples.values()],excluded);
+      nativeChecked+=solved.nativeChecked;externalChecked+=solved.externalChecked;
+      if(solved.status!=="sat")return result(solved.status==="unsat"?"no-solution":"not-established",
+        {reason:solved.reason??"Collected necessary constraints admit no replacement vector"});
+      const operations=sites.map(({target,expectedNode},i)=>({kind:"replace-expression",target:copy(target),expectedNode,
+        expression:{op:"literal",value:solved.values[i]}}));
+      const candidate=applyNativeEdits(head,operations);
+      const attempt=single?{value:solved.values[0]}:{values:solved.values};attempts.push(attempt);
+      const sampleCount=samples.size;
+      const evidence=await assessRepair(candidate,goals,intendedChanges,previous);
+      nativeChecked+=evidence.nativeChecked;externalChecked+=evidence.externalChecked;
+      const {nextReport,behavior,affected,outside}=evidence;
+      goalReport=evidence.goalsReport;
+      attempt.goals=goalReport.status;
+      if(nextReport)attempt.contracts=nextReport.status;
+      if(behavior)attempt.behavior=behavior.status;
+      collectRepairSamples(evidence,add);
+      if(samples.size>sampleCount){excluded.push(solved.values);continue;}
+      if(goalReport.status!=="proven")return result("not-established",{reason:"Task goal verification unresolved",taskGoals:goalPage(goalReport,options.offset,options.limit)});
+      const unresolved=affected.filter(f=>!["proven","unchecked"].includes(f.status));
+      if(unresolved.length)return result("not-established",{reason:"Affected contracts unresolved",issues:unresolved.map(copy)});
+      if(!evidence.accepted)return result("not-established",
+        {reason:"Unintended behavior is not established as preserved",behaviorImpact:behaviorPage(behavior,options.offset,options.limit)});
+      const compatibility=await compareNativeContracts(verifier,head,candidate);
+      const preview=registerPreview(candidate,nextReport,compatibility,behavior,goalReport,goals,options);
+      return result("solution",{...(single?{operation:operations[0]}:{operations}),preview});
+    }
+    return result("search-exhausted",{reason:"Iteration budget exhausted; absence of a solution has not been established"});
+  }
+  function synthesize(captured,shared){
+    return synthesizeSites(captured,[{target:captured.target,expectedNode:captured.expectedNode}],shared);
+  }
+  async function repair(captured){
+    const {expectedRevision,maxCandidates=128,maxIterations=12,maxSites=1,maxTopologySteps=maxCandidates*128}=captured;
+    ensure(expectedRevision);
+    if(!Number.isSafeInteger(maxCandidates)||maxCandidates<1)
+      throw new Error("Expected positive repair candidate budget");
+    if(!Number.isSafeInteger(maxSites)||maxSites<1||!Number.isSafeInteger(maxTopologySteps)||maxTopologySteps<1)
+      throw new Error("Expected positive repair site and topology budgets");
+    if(!Number.isSafeInteger(maxIterations)||maxIterations<1||maxIterations>64)
+      throw new Error("Expected synthesis iteration budget between 1 and 64");
+    const goals=resolveGoals(captured);
+    if(!goals)throw new Error("Repair requires a mathematical task");
+    const intendedChanges=repairIntent(captured,goals),options={...captured,intendedChanges};
+    const previous=new Map(report.functions.map(f=>[f.name,f]));
+    const baselineGoals=await verifier.verifyGoals(head,head,goals);
+    const samples=new Map(),attempts=[];
+    let nativeChecked=baselineGoals.nativeChecked,externalChecked=baselineGoals.externalChecked;
+    let screened=0,screenRejected=0,verified=0,unresolved=0,discovery,joint;
+    const add=sample=>{
+      if(sample.kind!=="contract"||previous.get(sample.function)?.status==="proven")
+        samples.set(hashObject(sample),sample);
+    };
+    collectGoalSamples(baselineGoals,add);
+    const shared={goals,previous,baselineGoals,samples};
+    const result=(status,extra={})=>{
+      const offset=options.offset??0,limit=options.limit??defaultPage,details=page(attempts,offset,limit);
+      return {schema:"gs-code/native-repair-v1",revision,baseline:head.semanticHash,goalsHash:goals.goalsHash,
+        ...(captured.taskId?{taskId:captured.taskId}:{}),intendedChanges:copy(intendedChanges),status,
+        totalFunctions:head.functions.length,reachableFunctions:discovery?.reachableFunctions??0,eligibleFunctions:discovery?.eligibleFunctions??0,
+        candidateSites:discovery?.sites??0,failedFunctions:discovery?.failedFunctions??[],maxSites,
+        ...(joint?{joint:{...joint.stats}}:{}),
+        candidatesTried:attempts.length,screened,screenRejected,verified,unresolved,
+        sampleCount:samples.size,nativeChecked,externalChecked,
+        attempts:copy(details.items),attemptOffset:details.offset,attemptsRemaining:details.remaining,...extra};
+    };
+    if(baselineGoals.status==="proven")return result("already-achieved",
+      {programStatus:report.status,taskGoals:goalPage(baselineGoals,options.offset,options.limit)});
+    if(!samples.size)return result("not-established",{reason:"No concrete task counterexample",
+      taskGoals:goalPage(baselineGoals,options.offset,options.limit)});
+    discovery=discoverNativeRepairs(head,goals,baselineGoals);
+    let screenCandidate,source;
+    async function tryConcrete(operations,attempt){
+      screenCandidate??=createNativeRepairScreen(head,goals);
+      source??=new Map(head.functions.map(f=>[f.name,f]));
+      const bodies=new Map();
+      for(const operation of operations){
+        const {function:name,path}=operation.target;
+        const body=bodies.get(name)??source.get(name).body;
+        bodies.set(name,replace(body,path,operation.expression));
+      }
+      const screen=screenCandidate(bodies,samples.values());
+      screened++;
+      if(screen.status==="rejected"){
+        screenRejected++;attempt.status="sample-rejected";attempt.sample=screen.sample;return;
+      }
+      const program=applyNativeEdits(head,operations);
+      verified++;
+      const evidence=await assessRepair(program,goals,intendedChanges,previous);
+      nativeChecked+=evidence.nativeChecked;externalChecked+=evidence.externalChecked;
+      collectRepairSamples(evidence,add);
+      attempt.goals=evidence.goalsReport.status;
+      if(evidence.nextReport)attempt.contracts=evidence.nextReport.status;
+      if(evidence.behavior)attempt.behavior=evidence.behavior.status;
+      if(evidence.accepted){
+        attempt.status="solution";
+        const compatibility=await compareNativeContracts(verifier,head,program);
+        return registerPreview(program,evidence.nextReport,compatibility,evidence.behavior,evidence.goalsReport,goals,options);
+      }
+      const counterexample=evidence.goalsReport.status==="failed"||
+        evidence.affected?.some(f=>f.status==="failed")||evidence.outside?.some(f=>f.status==="changed");
+      attempt.status=counterexample?"rejected":"not-established";
+      if(!counterexample)unresolved++;
+    }
+    for(const candidate of discovery.candidates()){
+      if(attempts.length>=maxCandidates)return result("search-exhausted",
+        {reason:"Candidate budget exhausted; the repair space has not been exhausted"});
+      const attempt={kind:candidate.kind,target:copy(candidate.target)};attempts.push(attempt);
+      if(candidate.kind==="literal"){
+        const found=await synthesize({...options,target:candidate.target,expectedNode:candidate.expectedNode,
+          maxIterations},shared);
+        nativeChecked+=found.nativeChecked;externalChecked+=found.externalChecked;
+        attempt.status=found.status;attempt.iterations=found.iterations;
+        if(found.status==="solution")return result("solution",{operation:found.operation,preview:found.preview});
+        if(found.status!=="no-solution")unresolved++;
+        continue;
+      }
+      const preview=await tryConcrete([candidate.operation],attempt);
+      if(preview)return result("solution",{operation:candidate.operation,preview});
+    }
+    if(maxSites>1){
+      joint=discovery.jointSearch(maxSites,maxTopologySteps);
+      for(const sites of joint.combinations()){
+        if(attempts.length>=maxCandidates)return result("search-exhausted",
+          {reason:"Candidate budget exhausted; the repair space has not been exhausted"});
+        const attempt={kind:"joint-literal",sites:copy(sites.map(s=>s.target))};attempts.push(attempt);
+        const found=await synthesizeSites({...options,maxIterations},sites,shared);
+        nativeChecked+=found.nativeChecked;externalChecked+=found.externalChecked;
+        attempt.status=found.status;attempt.iterations=found.iterations;
+        if(found.status==="solution")return result("solution",{operations:found.operations,preview:found.preview});
+        if(found.status!=="no-solution")unresolved++;
+      }
+      for(const operations of joint.expressions()){
+        if(attempts.length>=maxCandidates)return result("search-exhausted",
+          {reason:"Candidate budget exhausted; the repair space has not been exhausted"});
+        const attempt={kind:"joint-goal-expression",sites:copy(operations.map(o=>o.target))};
+        attempts.push(attempt);
+        const preview=await tryConcrete(operations,attempt);
+        if(preview)return result("solution",{operations,preview});
+      }
+      if(joint.stats.exhausted)return result("search-exhausted",
+        {reason:"Topology budget exhausted; the joint repair space has not been exhausted"});
+    }
+    return result(unresolved?"not-established":"no-solution-in-search-space",
+      {reason:unresolved?"Some candidate obligations could not be established":
+        maxSites===1?"No repair found in the defined single-site search space":"No repair found in the defined single-site and joint repair search space"});
+  }
+  return {
+    status:(request={})=>{const captured=copy(request);return serialize(()=>status(captured));},
+    inspect:request=>serialize(()=>{
+      const {expectedRevision,target}=request;
+      ensure(expectedRevision);return {revision,...nativeNode(head,target)};
+    }),
+    defineTask:request=>{
+      const captured=copy(request);
+      return serialize(()=>{
+        ensure(captured.expectedRevision);
+        let task;
+        if(captured.taskId!==undefined){
+          if(captured.goals!==undefined)throw new Error("Supply taskId or goals");
+          task=currentTask(captured.taskId);
+          if(!task)throw new Error("Native task not found in this revision");
+        }else{
+          const goals=compileNativeTask(head,captured.goals);
+          task=saveTask(head,revision,goals);tasks.set(task.taskId,task);
+        }
+        const offset=captured.offset??0,limit=captured.limit??defaultPage;
+        const selected=page(task.description.goals,offset,limit),definition=page(task.goals.goals,offset,limit);
+        return {schema:"gs-code/native-task-v1",revision,taskId:task.taskId,baseline:task.description.baseline,
+          goalsHash:task.description.goalsHash,goals:copy(selected.items),definition:copy(definition.items),
+          total:selected.total,offset:selected.offset,remaining:selected.remaining};
+      });
+    },
+    preview:request=>{
+      const captured=copy(request);
+      return serialize(async()=>{
+        const {expectedRevision,operations,intendedChanges}=captured;ensure(expectedRevision);
+        const goals=resolveGoals(captured);
+        const candidate=applyNativeEdits(head,operations);
+        const nextReport=await verifier.checkProgram(candidate);
+        const compatibility=await compareNativeContracts(verifier,head,candidate);
+        const behavior=await verifier.compareBehavior(head,candidate,{intendedChanges});
+        const goalsReport=goals===undefined?undefined:await verifier.verifyGoals(head,candidate,goals);
+        return registerPreview(candidate,nextReport,compatibility,behavior,goalsReport,goals,captured);
+      });
+    },
+    synthesize:request=>{
+      const captured=copy(request);
+      return serialize(()=>synthesize(captured));
+    },
+    repair:request=>{
+      const captured=copy(request);
+      return serialize(()=>repair(captured));
+    },
+    accept:request=>serialize(()=>{
+      const {expectedRevision,id}=request;ensure(expectedRevision);
+      const selected=checkPending(id);
+      // Publish first: a concurrent writer must not change the local head on failure.
+      const receipt=taskReceipt(selected,selected.goalsReport,selected.report,selected.behavior);
+      const saved=store?.commit(revision,selected.program,receipt);
+      head=selected.program;report=selected.report;pending.clear();tasks.clear();revision=saved?.revision??revision+1;
+      return {...status(),...(saved?{storage:saved}:{}),
+        ...(selected.compatibility?{contractCompatibility:copy(selected.compatibility)}:{}),
+        ...(selected.behavior?{behaviorImpact:behaviorPage(selected.behavior)}:{}),
+        ...(selected.goalsReport?{taskGoals:goalPage(selected.goalsReport)}:{}),...((receipt?.taskId??selected.taskId)?{taskId:receipt?.taskId??selected.taskId}:{})};
+    }),
+    discard:request=>serialize(()=>{
+      const {expectedRevision,id}=request;ensure(expectedRevision);checkPending(id);pending.delete(id);
+      return status();
+    }),
+    export:request=>{
+      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage}=copy(request);
+      return serialize(async()=>{
+        ensure(expectedRevision);
+        const program=id===undefined?head:checkPending(id).program;
+        if(format==="ir")return {revision,program:copy(program),...(id!==undefined?{id}:{})};
+        const base={revision,semanticHash:program.semanticHash,format,...(id!==undefined?{id}:{})};
+        if(format==="relation-certificate"){
+          const selected=checkPending(id);
+          let baseline=head,selector;
+          if(relation==="behavior"){
+            if(typeof functionName!=="string"||goalIndex!==undefined)throw new Error("Behavior certificate requires a function name");
+            selector={kind:"behavior",function:functionName};
+          }else if(relation==="goal"){
+            if(!Number.isSafeInteger(goalIndex)||goalIndex<0||functionName!==undefined||
+              !selected.goals?.goals[goalIndex])throw new Error("Goal certificate requires a valid zero-based goal index");
+            selector={kind:"goal",goal:copy(selected.goals.goals[goalIndex])};
+            baseline=selected.goalBaseline??head;
+          }else throw new Error("Unknown relation certificate kind");
+          return {...base,baseline:baseline.semanticHash,selector,
+            ...await verifier.relationCertificate(baseline,program,selector)};
+        }
+        if(format==="certificate"){
+          if(typeof functionName!=="string")throw new Error("Certificate export requires a function name");
+          return {...base,function:functionName,...await verifier.certificate(program,functionName)};
+        }
+        if(format==="source")return {...base,source:renderNativeSource(program)};
+        if(format==="js")return {...base,source:emitNativeModule(program)};
+        if(format==="optimization"){
+          const {changes,...summary}=describeNativeOptimization(program,{functionName});
+          const selected=page(changes,offset,limit);
+          return {...base,optimization:{...summary,changes:selected.items,total:selected.total,offset:selected.offset,remaining:selected.remaining}};
+        }
+        throw new Error("Unknown native export format");
+      });
+    },
+    run:request=>serialize(()=>{
+      ensure(request.expectedRevision);
+      const result=runNativeProgram(head,request.function,request.arguments);
+      return {revision,type:nativeValueType(result),value:encodeNativeValue(result)};
+    }),
+    ...(memory?{
+      memory:request=>{
+        const captured=copy(request??{});
+        return serialize(()=>{
+          const {id,kind,revision:baseRevision,functionName,goalsHash,taskId,offset=0,limit=defaultPage}=captured;
+          if(id===undefined)return {schema:"gs-code/native-agent-memory-v1",revision,
+            ...memory.list({kind,revision:baseRevision,functionName,goalsHash,taskId,offset,limit})};
+          const record=memory.get(id);
+          if(!record)throw new Error("Native memory record not found");
+          const {goals,operations,...meta}=record;
+          const selected=page(goals??operations,offset,limit);
+          return {schema:"gs-code/native-agent-memory-record-v1",...meta,
+            ...(goals?{goals:selected.items}:{operations:selected.items}),
+            total:selected.total,offset:selected.offset,remaining:selected.remaining,
+            ...(record.kind==="task"?{receipts:store.taskReceipts(id,{offset,limit})}:{})};
+        });
+      },
+      checkpoint:request=>{
+        const captured=copy(request);
+        return serialize(()=>{
+          ensure(captured.expectedRevision);
+          const selected=checkPending(captured.id);
+          const task=selected.goals?saveTask(selected.goalBaseline??head,selected.goalRevision??revision,selected.goals):undefined;
+          const operations=nativeEditDelta(head,selected.program);
+          const handoffId=memory.putHandoff({revision,baseline:head.semanticHash,candidate:selected.program.semanticHash,
+            taskId:task?.taskId,operations,intendedChanges:selected.intendedChanges});
+          selected.handoffId=handoffId;
+          return {schema:"gs-code/native-agent-handoff-v1",revision,handoffId,
+            baseline:head.semanticHash,candidate:selected.program.semanticHash,operationCount:operations.length,
+            ...(task?{taskId:task.taskId}:{})};
+        });
+      },
+      resume:request=>{
+        const captured=copy(request);
+        return serialize(async()=>{
+          ensure(captured.expectedRevision);
+          const record=memory.get(captured.handoffId);
+          if(record?.kind!=="handoff")throw new Error("Native handoff not found");
+          const base=record.revision===revision?head:store.checkout(record.revision).program;
+          if(base.semanticHash!==record.baseline)throw new Error("Native handoff baseline mismatch");
+          const original=record.operations.length?applyNativeEdits(base,record.operations):base;
+          if(original.semanticHash!==record.candidate)throw new Error("Native handoff candidate mismatch");
+          let candidate=original;
+          if(record.revision!==revision){
+            const combined=mergeNativePrograms(base,head,original);
+            if(combined.status==="conflict")return {status:"conflict",revision,baseRevision:record.revision,conflicts:combined.conflicts};
+            candidate=combined.program;
+          }
+          let task,origin,originRevision;
+          if(record.taskId){
+            const saved=memory.get(record.taskId);
+            if(saved?.kind!=="task")throw new Error("Native handoff task not found");
+            originRevision=saved.revision;
+            origin=originRevision===revision?head:store.checkout(originRevision).program;
+            task=taskFromRecord(saved,origin);
+          }
+          const checked=await verifier.checkProgram(candidate);
+          const compatibility=await compareNativeContracts(verifier,head,candidate);
+          const behavior=await verifier.compareBehavior(head,candidate,{intendedChanges:record.intendedChanges});
+          const goalsReport=task?await verifier.verifyGoals(origin,candidate,task.goals):undefined;
+          return {...registerPreview(candidate,checked,compatibility,behavior,goalsReport,task?.goals,
+            {...captured,intendedChanges:record.intendedChanges,taskId:task?.taskId},
+            {program:origin,revision:originRevision,handoffId:record.id}),
+            handoffId:record.id,baseRevision:record.revision,resumed:true};
+        });
+      }
+    }:{}),
+    ...(store?{
+      merge:request=>serialize(async()=>{
+        const {expectedRevision,id,previewOnly=false}=request;ensure(expectedRevision);
+        if(typeof previewOnly!=="boolean")throw new Error("Expected boolean merge preview flag");
+        const selected=checkPending(id),baseRevision=revision;
+        // No durable lock during proof. Compare-and-swap publication validates
+        // the exact latest revision used to build the merged candidate.
+        for(let attempt=1;attempt<=3;attempt++){
+          const latest=store.head();
+          const combined=mergeNativePrograms(head,latest.program,selected.program);
+          if(combined.status==="conflict")
+            return {status:"conflict",baseRevision,currentRevision:latest.revision,conflicts:combined.conflicts};
+          const currentReport=latest.revision===revision?report:await verifier.checkProgram(latest.program);
+          const checked=await verifier.checkProgram(combined.program);
+          const compatibility=await compareNativeContracts(verifier,latest.program,combined.program);
+          const behavior=await verifier.compareBehavior(latest.program,combined.program,{intendedChanges:selected.intendedChanges});
+          // Task semantics remain anchored to the original accepted revision,
+          // even when the edit is merged against a newer durable head.
+          const goalsReport=selected.goals===undefined?undefined:await verifier.verifyGoals(selected.goalBaseline??head,combined.program,selected.goals);
+          const evidence={baseRevision,currentRevision:latest.revision,proofStatus:checked.status,
+            checked:checked.checked,reused:checked.reused,affected:changes(currentReport,checked),
+            ...(compatibility?{contractCompatibility:compatibility}:{}),behaviorImpact:behaviorPage(behavior),
+            ...(goalsReport?{taskGoals:goalPage(goalsReport)}:{}),...(selected.taskId?{taskId:selected.taskId}:{})};
+          if(previewOnly)return {status:"merge-preview",...evidence,semanticHash:combined.program.semanticHash,
+            ...(checked.status!=="proven"?{issues:checked.functions.filter(f=>f.status!=="proven").map(copy)}:{})};
+          if(checked.status!=="proven")
+            return {status:"unproven",...evidence,issues:checked.functions.filter(f=>f.status!=="proven").map(copy)};
+          let saved;
+          const receipt=taskReceipt(selected,goalsReport,checked,behavior);
+          try{saved=store.commit(latest.revision,combined.program,receipt);}
+          catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
+          head=combined.program;report=checked;revision=saved.revision;pending.clear();tasks.clear();
+          return {status:"merged",...evidence,revision,semanticHash:head.semanticHash,storage:saved,...(receipt?{taskId:receipt.taskId}:{})};
+        }
+        return {status:"retry",baseRevision,currentRevision:store.stats().headRevision};
+      }),
+      refresh:()=>serialize(async()=>{
+        const stored=store.head();
+        if(stored.revision===revision)return status();
+        const checked=await verifier.checkProgram(stored.program);
+        head=stored.program;report=checked;revision=stored.revision;pending.clear();tasks.clear();
+        return status();
+      }),
+      history:request=>serialize(()=>{
+        ensure(request.expectedRevision);
+        const historical=store.checkout(request.revision);
+        return {revision:historical.revision,parent:historical.parent,program:historical.program};
+      })
+    }:{}),
+    close(){
+      if(!closing){closed=true;closing=queue.then(async()=>{pending.clear();tasks.clear();try{await verifier.close();}finally{store?.close();}});}
+      return closing;
+    }
+  };
+}

@@ -1,6 +1,8 @@
 import {readFileSync} from "node:fs";
 import path from "node:path";
-import {assertSnapshot,hashObject} from "./snapshot.mjs";
+import {assertSnapshot,digest,hashObject} from "./snapshot.mjs";
+import {analyzeWorkspace} from "./workspace.mjs";
+import {recordObservations,observationsMatch} from "./observations.mjs";
 
 export function createEngine(providers) {
   const registry=new Map();
@@ -12,26 +14,95 @@ export function createEngine(providers) {
       throw new Error("Invalid or duplicate analysis provider: "+id);
     registry.set(id,provider);
   }
-  return Object.freeze({
-    listProviders:()=>[...registry.values()].map(p=>structuredClone(p.descriptor)).sort((a,b)=>a.id<b.id?-1:1),
-    analyze(providerId,target,options={}) {
-      const provider=registry.get(providerId);
-      if(!provider) throw new Error("Unknown analysis provider: "+providerId);
-      const data=provider.analyze(path.resolve(target),options);
-      const {snapshotHash:discard,...observations}=data;
-      const body={...observations,schema:"gs-code/graph-v1",
-        producer:{id:provider.descriptor.id,version:provider.descriptor.version,
-          tool:provider.descriptor.tool,toolVersion:data.compiler},
-        capabilities:structuredClone(provider.descriptor.capabilities)};
-      const graph={...body,snapshotHash:hashObject(body)};
-      assertSnapshot(graph);
-      return graph;
-    },
-    analyzeManifest(filename) {
-      const manifest=JSON.parse(readFileSync(filename,"utf8"));
-      if(manifest.schema!=="gs-code/project-v1"||typeof manifest.provider!=="string"||
-         typeof manifest.target!=="string") throw new Error("Expected gs-code/project-v1 manifest");
-      return this.analyze(manifest.provider,path.resolve(path.dirname(filename),manifest.target),manifest.options??{});
+  function capture(providerId,target,options={},captureSources=false,recorder,incremental) {
+    const provider=registry.get(providerId);
+    if(!provider)throw new Error("Unknown analysis provider: "+providerId);
+    const data=provider.analyze(path.resolve(target),options,{captureSources,...(recorder?{observe:recorder.observe}:{}),...(incremental?{incremental}:{})});
+    const {snapshotHash:discard,sourceTexts,...observations}=data;
+    const body={...observations,schema:"gs-code/graph-v1",
+      producer:{id:provider.descriptor.id,version:provider.descriptor.version,
+        tool:provider.descriptor.tool,toolVersion:data.compiler},
+      capabilities:structuredClone(provider.descriptor.capabilities)};
+    const graph={...body,snapshotHash:hashObject(body)};
+    assertSnapshot(graph);
+    const sources=new Map();
+    if(captureSources) {
+      const inputs=new Map(graph.inputs.filter(i=>i.kind==="source").map(i=>[i.file,i.hash]));
+      for(const [file,source] of Object.entries(sourceTexts??{})) {
+        if(typeof source!=="string"||inputs.get(file)!==digest(source))
+          throw new Error("Captured source does not match analyzed input: "+file);
+        sources.set(file,source);
+      }
     }
+    return {graph,sources};
+  }
+  function loadManifest(filename,captureSources,providerCapture=capture) {
+    const manifest=JSON.parse(readFileSync(filename,"utf8"));
+    if(manifest.schema==="gs-code/workspace-v1") {
+      const sources=captureSources?new Map():undefined;
+      const scoped={
+        captureManifest:file=>loadManifest(file,true,providerCapture),
+        analyzeManifest:file=>loadManifest(file,false,providerCapture).graph
+      };
+      const graph=analyzeWorkspace(scoped,filename,manifest,sources);
+      return {graph,sources:sources??new Map()};
+    }
+    if(manifest.schema!=="gs-code/project-v1"||typeof manifest.provider!=="string"||
+       typeof manifest.target!=="string")throw new Error("Expected gs-code/project-v1 manifest");
+    return providerCapture(manifest.provider,path.resolve(path.dirname(filename),manifest.target),manifest.options??{},captureSources);
+  }
+  function createCaptureSession() {
+    // Keep only the previous successful capture's components. Providers which
+    // do not advertise complete observations always use the ordinary path.
+    let previous=new Map();
+    return Object.freeze({
+      captureManifest(filename) {
+        const next=new Map(),analysis={analyzed:0,reused:0,providers:[],providerDetails:[]};
+        function incremental(id,target,options,captureSources) {
+          const key=hashObject({id,target,options,captureSources});
+          const provider=registry.get(id),old=previous.get(key);
+          let entry,mode;
+          if(provider?.observedInputs===true&&old&&observationsMatch(old.observations)) {
+            entry=old;mode="reused";analysis.reused++;
+          } else {
+            const recorder=provider?.observedInputs===true?recordObservations():undefined;
+            let state,details;
+            const incremental=recorder&&provider.incrementalState===true?{
+              previous:old?.state,
+              matchesExcept:except=>observationsMatch(old?.observations,except),
+              save(nextState,stats){state=nextState;details=stats;}
+            }:undefined;
+            const captured=capture(id,target,options,captureSources,recorder,incremental);
+            const observations=recorder?.finish();
+            entry={captured,observations,state:observations?state:undefined};
+            if(details)analysis.providerDetails.push({provider:id,...details});
+            mode="analyzed";analysis.analyzed++;
+          }
+          next.set(key,entry);
+          analysis.providers.push({provider:id,mode});
+          return entry.captured;
+        }
+        try {
+          const result=loadManifest(path.resolve(filename),true,incremental);
+          // Cache ownership is private; callers may mutate their returned copies.
+          const captured=structuredClone(result);
+          previous=next;
+          return {...captured,analysis};
+        } catch(error) {
+          // Compiler-owned objects may have been mutated during a failed run.
+          // Retain immutable graph evidence, but discard private compiler state.
+          for(const [key,entry] of previous)previous.set(key,{...entry,state:undefined});
+          throw error;
+        }
+      }
+    });
+  }
+  const api=Object.freeze({
+    listProviders:()=>[...registry.values()].map(p=>structuredClone(p.descriptor)).sort((a,b)=>a.id<b.id?-1:1),
+    analyze(providerId,target,options={}){return capture(providerId,target,options).graph;},
+    analyzeManifest(filename){return loadManifest(filename,false).graph;},
+    captureManifest(filename){return loadManifest(filename,true);},
+    createCaptureSession
   });
+  return api;
 }

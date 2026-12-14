@@ -12,5 +12,6 @@ See [provider capabilities](providers.md) for current support and known analysis
 
 ## Source-derived examples
 
+- [Cross-language wallet HTTP boundary](http-wallet.md)
 - [Wallet (Python)](python-wallet.md)
 - [Wallet (TypeScript)](wallet.md)

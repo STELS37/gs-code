@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {compileNative} from "../src/native-language.mjs";
+import {createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
+import {createNativeEditSession} from "../src/native-edit-session.mjs";
+const before="fn f(x:int,y:int) -> int requires x <= y && y <= 10 = x;";
+const after=before.replace("= x;","= x <= 10 ? x : 10;");
+const goal={function:"f",ensures:[{op:"eq",args:[{op:"var",name:"after.result"},{op:"var",name:"before.result"}]}]};
+const fixture=t=>{const d=mkdtempSync(path.join(tmpdir(),"gs-rel-cert-"));t.after(()=>rmSync(d,{recursive:true,force:true}));return d;};
+
+test("ordinary relational verification produces portable proofs once, without transmitting derivations in summaries",async t=>{
+  const dir=fixture(t),a=compileNative(before),b=compileNative(after);
+  let v=await createNativeVerifier({solver:"native",proofCacheDir:dir});
+  const selectors=[{kind:"goal",goal},{kind:"behavior",function:"f"}];
+  const bundles=[];
+  try{
+    const g=await v.verifyGoals(a,b,[goal]),r=await v.compareBehavior(a,b);
+    assert.equal(g.status,"proven");assert.equal(r.status,"preserved");
+    for(const row of [g.goals[0],r.functions[0]]){
+      assert.equal(row.certificateAvailable,true);assert.equal(row.certificate,undefined);
+    }
+    for(const selector of selectors){
+      const bundle=await v.relationCertificate(a,b,selector);
+      assert.equal(bundle.status,"available");
+      const checked=verifyNativeRelationCertificate(a,b,selector,bundle.certificate);
+      assert.equal(checked.status,"verified");assert.ok(checked.steps>0);
+      assert.equal(verifyNativeRelationCertificate(before.replaceAll("x","z"),after.replaceAll("x","z"),selector,bundle.certificate).status,"verified");
+      const wrong=structuredClone(bundle.certificate);wrong.refutation.branches.pop();
+      assert.equal(verifyNativeRelationCertificate(a,b,selector,wrong).status,"rejected");
+      const outside=structuredClone(bundle.certificate);outside.domainWitness.$1="11";
+      assert.equal(verifyNativeRelationCertificate(a,b,selector,outside).status,"rejected");
+      assert.equal(verifyNativeRelationCertificate(a,compileNative(before.replace("= x;","= x+1;")),selector,bundle.certificate).status,"rejected");
+      bundles.push(bundle);
+    }
+  }finally{await v.close();}
+  v=await createNativeVerifier({solver:"native",proofCacheDir:dir});
+  try{
+    for(let i=0;i<selectors.length;i++)assert.deepEqual(await v.relationCertificate(a,b,selectors[i]),bundles[i]);
+    assert.equal((await v.verifyGoals(a,b,[goal])).checked,0);
+    assert.equal((await v.compareBehavior(a,b)).checked,0);
+  }finally{await v.close();}
+  const bundleFile=path.join(dir,"bundle.json"),oldFile=path.join(dir,"before.gs"),nextFile=path.join(dir,"after.gs");
+  writeFileSync(bundleFile,JSON.stringify({...bundles[0],selector:selectors[0]}));
+  writeFileSync(oldFile,before);writeFileSync(nextFile,after);
+  // Run the checker in a separate process with no shared cache configuration.
+  const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url));
+  const checked=JSON.parse(execFileSync(process.execPath,[cli,"native-relation-certificate-check",oldFile,nextFile,bundleFile],{encoding:"utf8"}));
+  assert.equal(checked.status,"verified");assert.equal(checked.claim,"proven");
+});
+test("unreachable domains, candidate definedness, and transparent identity retain distinct meanings",async()=>{
+  const a=compileNative(before),b=compileNative(after),v=await createNativeVerifier({solver:"native"});
+  try{
+    const impossible={...goal,when:{op:"literal",value:false}};
+    assert.equal((await v.verifyGoals(a,b,[impossible])).status,"not-established");
+    const selector={kind:"goal",goal:impossible};
+    const cert=(await v.relationCertificate(a,b,selector)).certificate;
+    assert.equal(cert.claim,"unreachable");
+    assert.equal(verifyNativeRelationCertificate(a,b,selector,cert).status,"verified");
+    const changedGoal={kind:"goal",goal};
+    assert.equal(verifyNativeRelationCertificate(a,b,changedGoal,cert).status,"rejected");
+    const narrowed=compileNative(after.replace("y <= 10","y <= 9"));
+    assert.equal((await v.verifyGoals(a,narrowed,[goal])).status,"failed");
+    assert.equal((await v.relationCertificate(a,narrowed,changedGoal)).status,"not-available");
+    const identity={kind:"behavior",function:"f"};
+    const e=(await v.relationCertificate(a,a,identity)).certificate;
+    assert.equal(verifyNativeRelationCertificate(a,a,identity,e).steps,0);
+    assert.equal(verifyNativeRelationCertificate(a,b,identity,e).status,"rejected");
+    const original=compileNative("fn h(x:int) -> int = x*x; fn f(x:int) -> int = h(x);");
+    const replacement=compileNative("fn h(x:int) -> int = x*x; fn f(x:int) -> int = x*x;");
+    const forward=(await v.relationCertificate(original,replacement,identity)).certificate;
+    assert.equal(verifyNativeRelationCertificate(original,replacement,identity,forward).method,"execution-identity");
+  }finally{await v.close();}
+});
+test("agent exports the typed goal and its proof for a pending revision",async()=>{
+  const session=await createNativeEditSession({source:before});
+  try{
+    const target={function:"f",section:"body",path:[]};
+    const node=await session.inspect({expectedRevision:0,target});
+    const preview=await session.preview({expectedRevision:0,goals:[goal],operations:[
+      {kind:"replace-expression",target,expectedNode:node.nodeHash,
+        expression:{op:"if",args:[{op:"lte",args:[{op:"var",name:"x"},{op:"literal",value:10}]},{op:"var",name:"x"},{op:"literal",value:10}]}}]});
+    const bundle=await session.export({expectedRevision:0,id:preview.id,format:"relation-certificate",relation:"goal",goalIndex:0});
+    assert.equal(bundle.status,"available");
+    assert.equal(verifyNativeRelationCertificate(before,after,bundle.selector,bundle.certificate).status,"verified");
+    assert.equal((await session.status({limit:0})).revision,0);
+  }finally{await session.close();}
+});
+
+test("shared logical premises collapse to one live arithmetic branch",async()=>{
+  const count=32;
+  const parameters=Array.from({length:count},(_,i)=>"x"+i+":int").join(",");
+  const pre=Array.from({length:count-1},(_,i)=>"x"+i+" <= x"+(i+1)).concat("x"+(count-1)+" <= 100").join(" && ");
+  const source="fn f("+parameters+") -> int requires "+pre+" = x0;";
+  const a=compileNative(source),b=compileNative(source.replace("= x0;","= x0+0;"));
+  const goal={function:"f",ensures:[{op:"lte",args:[{op:"var",name:"after.result"},{op:"literal",value:100}]}]};
+  const selector={kind:"goal",goal},v=await createNativeVerifier({solver:"native"});
+  try{
+    assert.equal((await v.verifyGoals(a,b,[goal])).status,"proven");
+    const result=await v.relationCertificate(a,b,selector);
+    const checked=verifyNativeRelationCertificate(a,b,selector,result.certificate);
+    assert.equal(checked.status,"verified");
+    assert.equal(checked.branches,1);
+    assert.equal(checked.steps,count);
+  }finally{await v.close();}
+});

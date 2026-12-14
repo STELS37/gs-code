@@ -1,0 +1,70 @@
+// HTTP is a thin standard-library adapter over the compiled application.
+import {createServer} from "node:http";
+import {readFileSync} from "node:fs";
+import {createNativeApplication,classifyNativeApplicationError,NativeApplicationRequestError} from "./native-application.mjs";
+
+const assets={
+  "/":{type:"text/html; charset=utf-8",body:readFileSync(new URL("native-app-ui.html",import.meta.url))},
+  "/app.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-app-ui.mjs",import.meta.url))}
+};
+const maxBytes=1024*1024;
+function send(res,status,type,body,headers={}){
+  const bytes=Buffer.isBuffer(body)?body:Buffer.from(body);
+  res.writeHead(status,{"Content-Type":type,"Content-Length":bytes.length,
+    "Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
+    "Content-Security-Policy":"default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+    ...headers});
+  res.end(bytes);
+}
+const json=(res,status,value,headers)=>send(res,status,"application/json; charset=utf-8",JSON.stringify(value),headers);
+async function body(req){
+  if(!/^application\/json(?:\s*;.*)?$/i.test(req.headers["content-type"]??""))
+    throw new NativeApplicationRequestError("invalid-request","Expected application/json");
+  const chunks=[];let length=0;
+  for await(const chunk of req){length+=chunk.length;if(length<=maxBytes)chunks.push(chunk);}
+  if(length>maxBytes)throw new NativeApplicationRequestError("invalid-request","Request body too large");
+  try{return JSON.parse(Buffer.concat(chunks).toString("utf8"));}
+  catch{throw new NativeApplicationRequestError("invalid-request","Invalid JSON body");}
+}
+export async function createNativeHttpServer(options){
+  const app=await createNativeApplication(options);
+  const server=createServer(async(req,res)=>{
+    try{
+      const target=req.url??"";
+      // The local application endpoint must not be reached via a rebound DNS
+      // hostname. Other deployment adapters can provide their own host policy.
+      const address=server.address();
+      if(address?.address==="127.0.0.1"){
+        const suffix=address.port===80?"":":"+address.port;
+        if(!["127.0.0.1"+suffix,"localhost"+suffix].includes(req.headers.host))
+          return json(res,421,{code:"host-mismatch",message:"Host does not match local application"});
+      }
+      if(req.method==="GET"&&Object.hasOwn(assets,target)){
+        const a=assets[target];return send(res,200,a.type,a.body);
+      }
+      if(req.method==="GET"&&target==="/api/contract")return json(res,200,app.contract);
+      if(req.method==="GET"&&target==="/api/state")return json(res,200,app.snapshot());
+      if(req.method==="GET"&&target==="/api/proof")return json(res,200,app.proof);
+      if(req.method==="POST"&&(target==="/api/preview"||target==="/api/apply")){
+        // Same-origin browser access; no cross-origin mutation or CORS grants.
+        if(req.headers.origin!==undefined&&req.headers.origin!=="http://"+req.headers.host)
+          return json(res,403,{code:"origin-mismatch",message:"Origin does not match application"});
+        const result=app.invoke(target.slice(5),await body(req));
+        return json(res,result.status==="rejected"?422:200,result);
+      }
+      if(Object.hasOwn(assets,target)||["/api/contract","/api/state","/api/proof","/api/preview","/api/apply"].includes(target))
+        return json(res,405,{code:"method-not-allowed",message:"Method not allowed"},{Allow:target==="/api/preview"||target==="/api/apply"?"POST":"GET"});
+      return json(res,404,{code:"not-found",message:"Unknown application endpoint"});
+    }catch(error){
+      const {status,...detail}=classifyNativeApplicationError(error);
+      if(status===500)options.onError?.(error);
+      if(!res.headersSent&&!res.destroyed)json(res,status,detail);
+      else res.destroy();
+    }
+  });
+  server.on("close",()=>app.close());
+  return {server,contract:app.contract,close:()=>new Promise((resolve,reject)=>{
+    if(!server.listening){app.close();resolve();return;}
+    server.close(error=>error?reject(error):resolve());
+  })};
+}

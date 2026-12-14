@@ -1,0 +1,79 @@
+// Standard MCP transport for the native semantic edit session.
+import {readFileSync} from "node:fs";
+import {McpServer} from "@modelcontextprotocol/server";
+import {serveStdio} from "@modelcontextprotocol/server/stdio";
+import * as z from "zod/v4";
+import {createNativeEditSession} from "./native-edit-session.mjs";
+
+const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
+const revision=z.number().int().min(0),hash=z.string().regex(/^[a-f0-9]{64}$/);
+const name=z.string().min(1),obj=z.looseObject({});
+const target=z.strictObject({function:name,section:z.enum(["body","requires","ensures"]),clause:z.number().int().min(0).optional(),path:z.array(z.number().int().min(0))});
+const operation=z.discriminatedUnion("kind",[
+  z.strictObject({kind:z.literal("replace-expression"),target,expectedNode:hash,expression:obj}),
+  z.strictObject({kind:z.literal("replace-operator"),target,expectedNode:hash,operator:name})
+]);
+const goal=z.strictObject({function:name,domain:z.enum(["baseline","inputs"]).optional(),
+  when:obj.optional(),ensures:z.array(obj).min(1)});
+const pagination={offset:z.number().int().min(0).optional(),limit:z.number().int().min(0).optional()};
+export function createNativeMcpServer(session){
+  const server=new McpServer({name:"gs-code-native",version},{
+    instructions:"Read gs_native_status (limit:0 for summary, query to locate a function), inspect an expression by function and path, preview a structured replacement against the exact revision and node hash. For operator-only edits use replace-operator. Fetch additional affected or nonproven functions using gs_native_status with the preview id. Preview returns affected proofs, concrete counterexamples, independent compatibility evidence when a declared contract changes, and actual behavior impact compared to the previous revision. Optionally name intendedChanges to distinguish expected behavior changes from others. Define independent mathematical task goals with gs_native_task and reference the returned taskId in previews, or supply inline goals. Goal expressions use arg.<parameter>, before.result and after.result. Use gs_native_repair to discover and verify a single-site repair without supplying a target. The preview does not change the head. Accept or discard a preview explicitly. In store mode acceptance atomically publishes a durable revision; use gs_native_merge to combine concurrent previews or refresh on revision conflicts. Export the accepted program as canonical typed IR when needed. Native directory stores share a local proof memo automatically; use gs_native_memory to find durable tasks, gs_native_checkpoint to save a pending edit for another agent, and gs_native_resume to reconstruct it without accepting it."
+  });
+  function register(tool,description,fields,run,stateful=false){
+    server.registerTool(tool,{description,inputSchema:z.strictObject(fields),outputSchema:obj,
+      annotations:{readOnlyHint:!stateful,destructiveHint:false,idempotentHint:!stateful,openWorldHint:false}},
+      async args=>{
+        try{
+          const result=await run(args);
+          return {content:[{type:"text",text:JSON.stringify(result)}],structuredContent:result};
+        }catch(error){return {isError:true,content:[{type:"text",text:String(error?.message??error)}]};}
+      });
+  }
+  register("gs_native_status","Get a paginated head or preview summary. Filter by name, issues or affected functions. limit:0 returns only metadata. includeResources:true reports shared disposable memory accounting.",{
+    expectedRevision:revision.optional(),id:hash.optional(),query:z.string().optional(),issuesOnly:z.boolean().optional(),
+    affectedOnly:z.boolean().optional(),includeResources:z.boolean().optional(),...pagination},session.status);
+  register("gs_native_inspect","Read one typed expression and its exact node hash.",{expectedRevision:revision,target},session.inspect);
+  register("gs_native_task","Define typed mathematical task goals against the current revision, or retrieve a previously defined task by taskId. Return paginated typed definitions and identities.",{expectedRevision:revision,goals:z.array(goal).min(1).optional(),taskId:hash.optional(),...pagination},session.defineTask,true);
+  register("gs_native_preview","Verify semantic replacements or operator changes; return a page of affected functions without changing the head.",{expectedRevision:revision,operations:z.array(operation).min(1),intendedChanges:z.array(name).optional(),taskId:hash.optional(),goals:z.array(goal).min(1).optional(),...pagination},session.preview,true);
+  register("gs_native_synthesize","Find a replacement literal using task counterexamples and verify the entire candidate. Returns an ordinary unaccepted preview on success; no source or contract changes are published.",{
+    expectedRevision:revision,target,expectedNode:hash,taskId:hash.optional(),goals:z.array(goal).min(1).optional(),
+    intendedChanges:z.array(name).optional(),maxIterations:z.number().int().min(1).max(64).optional(),...pagination},session.synthesize,true);
+  register("gs_native_repair","Discover repair sites from failed task goals. Try symbolic literals, typed local expressions and goal-derived results; maxSites enables jointly solved literal replacements and simultaneous goal-derived bodies. Return a verified preview without publication.",{
+    expectedRevision:revision,taskId:hash.optional(),goals:z.array(goal).min(1).optional(),
+    intendedChanges:z.array(name).optional(),maxCandidates:z.number().int().min(1).optional(),
+    maxSites:z.number().int().min(1).optional(),maxTopologySteps:z.number().int().min(1).optional(),
+    maxIterations:z.number().int().min(1).max(64).optional(),...pagination},session.repair,true);
+  register("gs_native_accept","Accept a preview; advances revision and invalidates other previews. Store mode persists the revision atomically.",{expectedRevision:revision,id:hash},session.accept,true);
+  register("gs_native_discard","Discard one pending preview.",{expectedRevision:revision,id:hash},session.discard,true);
+  register("gs_native_export","Export accepted or pending canonical IR, lossless GS source, generated JavaScript, or an already available mathematical certificate for a specified function. For a pending preview use relation-certificate with relation behavior and a function, or relation goal and a zero-based goalIndex. Format optimization returns paginated arithmetic execution-plan savings without the emitted code. Certificate export does not run a solver; export never accepts a preview.",{expectedRevision:revision,id:hash.optional(),format:z.enum(["ir","source","js","certificate","relation-certificate","optimization"]).optional(),function:name.optional(),relation:z.enum(["behavior","goal"]).optional(),goalIndex:z.number().int().min(0).optional(),...pagination},session.export);
+  register("gs_native_run","Evaluate a function in the accepted program.",{expectedRevision:revision,function:name,arguments:obj},session.run);
+  if(session.memory){
+    register("gs_native_memory","Find durable task definitions and handoffs by program revision or function. Read one record by id, including task acceptance receipts; pagination limits returned context.",{
+      id:hash.optional(),kind:z.enum(["task","handoff"]).optional(),revision:revision.optional(),functionName:name.optional(),goalsHash:hash.optional(),taskId:hash.optional(),...pagination},session.memory);
+    register("gs_native_checkpoint","Save a pending semantic edit as a durable handoff without accepting it. The handoff contains the minimal edit delta and original typed task identity.",{
+      expectedRevision:revision,id:hash},session.checkpoint,true);
+    register("gs_native_resume","Restore a durable handoff as a pending preview. Merge disjoint changes with the current session head and verify against the original task baseline.",{
+      expectedRevision:revision,handoffId:hash,...pagination},session.resume,true);
+  }
+  if(session.refresh){
+    register("gs_native_merge","Three-way merge a preview with the latest durable program. Use previewOnly to inspect combined proof and task evidence without publication; otherwise publish a candidate whose program contracts are proven.",{expectedRevision:revision,id:hash,previewOnly:z.boolean().optional()},session.merge,true);
+    register("gs_native_refresh","Refresh the head from persistent storage and invalidate stale previews.",{},session.refresh,true);
+    register("gs_native_history","Read an exact historical structured program without changing the current head.",{expectedRevision:revision,revision},session.history);
+  }
+  return server;
+}
+export async function serveNative({path,format,proofCacheDir}){
+  let session;
+  if(format==="store"){
+    const {openNativeStore}=await import("./native-store.mjs");
+    const store=openNativeStore(path);
+    try{session=await createNativeEditSession({store,proofCacheDir,proofSpace:proofCacheDir===undefined});}catch(error){store.close();throw error;}
+  }else{
+    const data=readFileSync(path,"utf8");
+    session=await createNativeEditSession({...(format==="ir"?{program:JSON.parse(data)}:{source:data}),proofCacheDir,proofSpace:proofCacheDir===undefined});
+  }
+  const close=()=>{session.close().catch(e=>{console.error(e.message);process.exitCode=1;});};
+  process.stdin.once("end",close);process.stdin.once("close",close);
+  return serveStdio(()=>createNativeMcpServer(session));
+}

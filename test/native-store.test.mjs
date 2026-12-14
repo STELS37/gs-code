@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync,readFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {DatabaseSync} from "node:sqlite";
+import {Client} from "@modelcontextprotocol/client";
+import {StdioClientTransport} from "@modelcontextprotocol/client/stdio";
+import {compileNative,runNativeProgram} from "../src/native-language.mjs";
+import {openNativeStore} from "../src/native-store.mjs";
+import {createNativeEditSession} from "../src/native-edit-session.mjs";
+
+const source=readFileSync(new URL("../examples/native-wallet.gs",import.meta.url),"utf8");
+const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
+const target={function:"debit",section:"body",path:[]};
+const fixture=t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-native-store-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  return path.join(dir,"program.sqlite");
+};
+
+test("native store shares immutable expression objects and preserves exact historical programs",t=>{
+  const file=fixture(t),a=openNativeStore(file),b=openNativeStore(file);
+  try{
+    const original=compileNative(source);
+    const candidate=compileNative(source.replace("= balance - amount;","= balance + amount;"));
+    const first=a.initialize(original);
+    assert.equal(first.revision,0);
+    assert.equal(first.reused,0);
+    assert.throws(()=>b.initialize(original),/already initialized/);
+    const second=a.commit(0,candidate);
+    assert.equal(second.revision,1);
+    assert.equal(second.inserted,4); // changed expression, function, index leaf, root
+    assert.ok(second.reused>second.inserted);
+    assert.equal(second.reusedFunctions,3);
+    assert.equal(second.serializedFunctions,1);
+    const counts=a.stats();
+    assert.throws(()=>b.commit(0,original),/Stale native store revision/);
+    assert.deepEqual(b.stats(),counts);
+    assert.deepEqual(b.checkout(0).program,original);
+    assert.deepEqual(b.head().program,candidate);
+    const restored=b.commit(1,original);
+    assert.equal(restored.inserted,0);
+    assert.equal(restored.serializedFunctions,original.functions.length); // other connection published a revision
+    assert.equal(restored.root,first.root);
+    assert.equal(restored.revision,2);
+    assert.deepEqual(a.head().program,original);
+    assert.equal(a.stats().objects,counts.objects);
+    assert.equal(runNativeProgram(a.head().program,"checkout",{balance:100,amount:30}),70n);
+  }finally{a.close();b.close();}
+  const reopened=openNativeStore(file);
+  try{assert.equal(reopened.head().revision,2);assert.deepEqual(reopened.head().program,compileNative(source));}
+  finally{reopened.close();}
+});
+
+test("native store verifies stored object fingerprints instead of trusting the database",t=>{
+  const file=fixture(t),store=openNativeStore(file);
+  const initial=store.initialize(compileNative(source));store.close();
+  const db=new DatabaseSync(file);
+  try{db.prepare("UPDATE gs_native_objects SET body=? WHERE hash=?").run("{}",initial.root);}
+  finally{db.close();}
+  const corrupt=openNativeStore(file);
+  try{assert.throws(()=>corrupt.head(),/fingerprint mismatch/);}
+  finally{corrupt.close();}
+});
+
+test("native session and standard MCP coordinate durable edits across processes",async t=>{
+  const file=fixture(t),initial=openNativeStore(file);
+  initial.initialize(compileNative(source));initial.close();
+  const local=await createNativeEditSession({store:openNativeStore(file)});
+  const client=new Client({name:"native-store-independent-client",version:"1.0.0"});
+  const call=async(name,args={},error=false)=>{
+    const r=await client.callTool({name,arguments:args});
+    if(error){assert.equal(r.isError,true);return r.content;}
+    assert.notEqual(r.isError,true,JSON.stringify(r));
+    return r.structuredContent;
+  };
+  try{
+    const old=await local.inspect({expectedRevision:0,target});
+    const competing=await local.preview({expectedRevision:0,operations:[{
+      kind:"replace-expression",target,expectedNode:old.nodeHash,expression:{op:"add",args:old.node.args}
+    }]});
+    await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native-store",file]}));
+    assert.equal((await client.listTools()).tools.length,13);
+    const node=await call("gs_native_inspect",{expectedRevision:0,target});
+    // An equivalent representation changes storage but not the declared behavior.
+    const preview=await call("gs_native_preview",{expectedRevision:0,operations:[{
+      kind:"replace-expression",target,expectedNode:node.nodeHash,
+      expression:{op:"add",args:[node.node,{op:"literal",value:0}]}
+    }]});
+    assert.equal(preview.status,"proven");
+    const accepted=await call("gs_native_accept",{expectedRevision:0,id:preview.id});
+    assert.equal(accepted.revision,1);
+    assert.ok(accepted.storage.inserted>0);
+    assert.equal(accepted.persistent,true);
+    await assert.rejects(local.accept({expectedRevision:0,id:competing.id}),/Stale native store revision/);
+    assert.equal((await local.status()).revision,0);
+    assert.equal((await local.refresh()).revision,1);
+    assert.equal((await local.status()).pending.length,0);
+    const historical=await call("gs_native_history",{expectedRevision:1,revision:0});
+    assert.deepEqual(historical.program,compileNative(source));
+    assert.equal((await local.run({expectedRevision:1,function:"checkout",arguments:{balance:100,amount:30}})).value,"70");
+  }finally{await client.close();await local.close();}
+  const reopened=openNativeStore(file);
+  try{
+    assert.equal(reopened.head().revision,1);
+    assert.equal(reopened.stats().revisions,2);
+    assert.equal(runNativeProgram(reopened.head().program,"checkout",{balance:100,amount:30}),70n);
+  }finally{reopened.close();}
+});

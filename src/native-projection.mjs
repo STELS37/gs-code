@@ -1,0 +1,109 @@
+import {createDataflowQueue} from "./native-dataflow.mjs";
+import {nativeScalarTypes} from "./native-values.mjs";
+// A read-only semantic graph derived from the same typed expression IR as
+// native state. Only changed values invalidate their direct consumers.
+import {parseNativeStateSource,validateNativeExpression,nativeArguments,evaluateNative} from "./native-language.mjs";
+import {compileNativeState} from "./native-state.mjs";
+import {hashObject} from "./snapshot.mjs";
+
+const plans=new WeakMap();
+const validName=name=>typeof name==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(name);
+const isObject=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const encoded=x=>typeof x==="bigint"?x.toString():x;
+const fail=message=>{throw new Error("GS projection "+message);};
+const freeze=x=>{
+  if(x&&typeof x==="object"&&!Object.isFrozen(x)){for(const v of Object.values(x))freeze(v);Object.freeze(x);}
+  return x;
+};
+function references(expression,result){
+  if(expression.op==="var")result.add(expression.name);
+  for(const child of expression.args??[])references(child,result);
+}
+export function compileNativeApplicationModel(input){
+  if(typeof input==="string")input=input.trimStart().startsWith("{")?JSON.parse(input):parseNativeStateSource(input,{withViews:true});
+  let stateInput=input,views=[];
+  if(isObject(input)&&Object.hasOwn(input,"views")){
+    const {views:declarations,...rest}=input;
+    views=declarations;stateInput=rest;
+  }
+  const state=compileNativeState(stateInput);
+  return {state,graph:compileNativeProjection(state,views)};
+}
+export function compileNativeProjection(state,declarations){
+  const model=compileNativeState(state);
+  if(!Array.isArray(declarations))fail("expected view declarations array");
+  const fields=model.fields,bindings=new Map(fields.map(f=>["state."+f.name,f.type])),raw=new Map();
+  for(const view of declarations){
+    if(!isObject(view)||Object.keys(view).length!==3||!Object.hasOwn(view,"expression")||
+      !validName(view.name)||!nativeScalarTypes.includes(view.type)||raw.has(view.name))
+      fail("invalid or duplicate view declaration");
+    raw.set(view.name,view);bindings.set("view."+view.name,view.type);
+  }
+  const nodes=new Map(),consumers=new Map(),indegree=new Map();
+  for(const name of [...raw.keys()].sort()){
+    const item=raw.get(name),expression=validateNativeExpression(item.expression,bindings,item.type);
+    const refs=new Set();references(expression,refs);
+    const dependencies=[...refs].sort(),key="view."+name;
+    const descriptor={name,type:item.type,dependencies,semanticHash:hashObject([item.type,expression])};
+    nodes.set(key,{key,expression,descriptor});
+    let pending=0;
+    for(const dependency of dependencies){
+      if(!consumers.has(dependency))consumers.set(dependency,[]);
+      consumers.get(dependency).push(key);
+      if(dependency.startsWith("view."))pending++;
+    }
+    indegree.set(key,pending);
+  }
+  const ready=[...nodes.keys()].filter(key=>indegree.get(key)===0),ordered=[];
+  for(let i=0;i<ready.length;i++){
+    const key=ready[i],node=nodes.get(key);ordered.push(node);
+    for(const next of consumers.get(key)??[]){
+      const remaining=indegree.get(next)-1;indegree.set(next,remaining);
+      if(remaining===0)ready.push(next);
+    }
+  }
+  if(ordered.length!==nodes.size)fail("cyclic view dependency");
+  const rank=new Map(ordered.map((node,i)=>[node.key,i]));
+  const graph=freeze({schema:"gs-code/native-projection-v1",modelHash:model.modelHash,
+    views:ordered.map(node=>node.descriptor)});
+  plans.set(graph,{fields,nodes,consumers,ordered,rank});
+  return graph;
+}
+export function createNativeProjection(graph,initialState){
+  const plan=plans.get(graph);
+  if(!plan)fail("expected compiler-owned projection graph");
+  const {fields,nodes,consumers,ordered,rank}=plan,fieldMap=new Map(fields.map(f=>[f.name,f]));
+  const values=new Map([...nativeArguments({parameters:fields},initialState)].map(([name,value])=>["state."+name,value]));
+  for(const node of ordered)values.set(node.key,evaluateNative(node.expression,values));
+  function propagate(patch,commit){
+    if(!isObject(patch))fail("expected state patch");
+    const parameters=Object.keys(patch).map(name=>{
+      const field=fieldMap.get(name);if(!field)fail("unknown state field "+name);return field;
+    });
+    const next=new Map(),queue=createDataflowQueue(rank),stateChanges=[],viewChanges=[];
+    const env={get:key=>next.has(key)?next.get(key):values.get(key)};
+    const enqueue=key=>{
+      for(const consumer of consumers.get(key)??[])queue.add(consumer);
+    };
+    for(const [name,value] of nativeArguments({parameters},patch)){
+      const key="state."+name;
+      if(values.get(key)===value)continue;
+      next.set(key,value);stateChanges.push([name,encoded(value)]);enqueue(key);
+    }
+    let evaluated=0;
+    while(queue.size){
+      const key=queue.pop(),node=nodes.get(key),value=evaluateNative(node.expression,env);
+      evaluated++;
+      if(values.get(key)===value)continue;
+      next.set(key,value);viewChanges.push([node.descriptor.name,encoded(value)]);enqueue(key);
+    }
+    if(commit)for(const [key,value] of next)values.set(key,value);
+    return {state:Object.fromEntries(stateChanges),views:Object.fromEntries(viewChanges),
+      evaluated,reused:ordered.length-evaluated};
+  }
+  return Object.freeze({
+    snapshot:()=>Object.fromEntries(ordered.map(node=>[node.descriptor.name,encoded(values.get(node.key))])),
+    preview:patch=>propagate(patch,false),
+    apply:patch=>propagate(patch,true)
+  });
+}

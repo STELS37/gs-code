@@ -9,13 +9,22 @@
     "docs": "node scripts/generate-docs.mjs",
     "analyze": "node src/cli.mjs analyze",
     "impact": "node src/cli.mjs impact",
-    "demo": "node examples/wallet/demo.mjs"
+    "demo": "node examples/wallet/demo.mjs",
+    "test:http": "node integration/http/verify.mjs",
+    "bootstrap": "node scripts/bootstrap-native.mjs --build",
+    "bootstrap:check": "node scripts/bootstrap-native.mjs --check"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "typescript": "5.9.3"
+    "@modelcontextprotocol/server": "2.5.0",
+    "typescript": "5.9.3",
+    "z3-solver": "5.5.0",
+    "zod": "4.6.7"
   },
-  "license": "SEE LICENSE IN LICENSE"
+  "license": "SEE LICENSE IN LICENSE",
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0"
+  }
 }
