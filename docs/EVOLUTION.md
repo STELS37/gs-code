@@ -220,8 +220,8 @@ and does not depend on a separate server.
 The repository's [machine-readable guide](../gs-agent.json) is generated from
 the same workflow definitions and is available without installing the runtime.
 The live guide derives tool availability from actual tool registration.
-A session with research connected exposes fifteen evolution tools:
-`gs_evolution_agenda`, `gs_evolution_advance`, `gs_evolution_find`,
+A session with research connected exposes sixteen evolution tools:
+`gs_evolution_sync`, `gs_evolution_agenda`, `gs_evolution_advance`, `gs_evolution_find`,
 `gs_evolution_research`, `gs_evolution_related`,
 `gs_evolution_compare`, `gs_evolution_get`, `gs_evolution_propose`,
 `gs_evolution_experiment`, `gs_evolution_verify`, `gs_evolution_observe`,
@@ -315,6 +315,63 @@ not automatic invention of arbitrary new algorithms.
 
 ## Exchange and community catalog
 
+### Independent peer synchronization
+
+Use a published catalog directory directly, or serve it from any participating
+machine. The protocol is independent of Git, MCP and the model provider.
+For example, with a selected published catalog:
+
+```sh
+node src/cli.mjs evolution - peer-serve evolution/catalog 8765 127.0.0.1
+node src/cli.mjs evolution /tmp/gs-evolution sync http://127.0.0.1:8765
+node src/cli.mjs evolution /tmp/gs-evolution sync http://127.0.0.1:8765 --mirror /tmp/gs-community-catalog
+```
+
+The first command serves the chosen catalog over HTTP; the same protocol can
+be transported through HTTPS. The receiver can also pull directly from a
+catalog directory. The optional mirror is a separate content-addressed
+catalog of received research; it can serve a third independent participant.
+The publishing step uses the existing `catalog-export` operation to select
+a proposal and its portable evidence graph.
+
+The exchange protocol (`gs-code/evolution-peer-v1`) advertises a compact
+root count and hash, then reconciles a canonical radix Merkle set of record
+identities. Equal subtrees need no transfer. Differing subtrees disclose
+only their public identities and the receiver requests missing records and
+their dependencies. On a near-empty receiver, the implementation selects
+a paged bulk scan when the catalog fits its working-set budget. The complete
+scan is checked against the root before import; larger working sets use
+dependency-closed incremental batches. A cold scan can include a small
+number of already known records. Recent roots are retained through
+path-copying, so ordinary concurrent publication does not invalidate an
+in-progress reader. If the advertised snapshot is no longer available,
+another pull reuses previously committed batches. Interrupted atomic bulk
+scans have no partial publication; interrupted incremental pulls preserve
+completed batches.
+
+Content identities and dependency closure are checked locally, and native
+evidence goes through the same independent verifier as bundle import.
+Reported performance remains reported evidence. Each successful incremental
+batch is durable; catalog files are published atomically with the existing
+filesystem publication primitive. Cached coverage of a completely reconciled
+root avoids repeated traversal within a running process. After restart the
+journal still provides exact membership for delta exchange.
+
+Set `GS_CODE_EVOLUTION_PEERS` to a JSON array of peer URLs or catalog
+directories for demand-driven discovery in any connected engineering mode.
+The first research request and subsequent agenda requests reconcile the
+chosen peers; ordinary engineering calls reuse local knowledge. A peer
+failure appears in the agenda/guide synchronization report and local
+engineering remains usable. Explicit `gs_evolution_sync` performs a fresh
+pull on demand. The peer serves the selected published catalog, not the
+local working journal; contribution publication is a separate operation.
+There is no compulsory network service, global peer registry, or background
+polling requirement.
+
+Reproduce the real loopback HTTP comparison with
+`node scripts/benchmark-evolution-exchange.mjs 1024`. It counts JSON
+response and record-request body bytes, excluding HTTP/TCP/TLS headers.
+
 The upstream repository contains `evolution/catalog/<content-id>.json` files.
 To share an experiment, export its proposal graph:
 
@@ -342,7 +399,7 @@ content-addressed records can move through local files, mirrors, removable
 media, Git or any compatible transport. GitHub is a community publication
 channel rather than a dependency of the protocol.
 
-The protocol is a working local and portable research graph, not a hosted
-global service, natural-language paraphrase search engine or automatic
-architecture optimizer. Semantic discovery operates on actual typed computations and goals. Its trust and measurement scope are intentionally
+The protocol is a working local and independently replicable research graph.
+Peer discovery uses participant-selected endpoints rather than a hosted global
+registry. Semantic research does not yet synthesize arbitrary new algorithms. Semantic discovery operates on actual typed computations and goals. Its trust and measurement scope are intentionally
 explicit so later extensions can build on the same immutable evidence identities.

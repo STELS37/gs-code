@@ -1,7 +1,8 @@
 // A portable evidence graph for collaborative research. Immutable facts share
 // content identities; native experiments are re-derived, not trusted receipts.
 import {canonical,hashObject,digest} from "./snapshot.mjs";
-import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
+import {openNativeJournal,NativeJournalConflict,ensureDirectory,publishFile} from "./native-journal.mjs";
+import {createEvolutionInventory} from "./evolution-inventory.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {compileNative,validateNativeProgram} from "./native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph,isNativeProgramGraph} from "./native-program-codec.mjs";
@@ -11,7 +12,7 @@ import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {buildCommunityAgenda,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
 import {repairStrategies,runRepairTrial} from "./evolution-trial.mjs";
 import {frictionEvent,frictionBody,frictionIdentity,researchDescription,summarizeResearch} from "./evolution-friction.mjs";
-import {readFileSync,readdirSync,mkdirSync,writeFileSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 import path from "node:path";
 import * as z from "zod/v4";
 
@@ -53,6 +54,9 @@ function make(kind,body){
   const base={schema:recordSchema,kind,body:value};
   return {...base,id:hashObject(base)};
 }
+export function validateEvolutionRecord(raw){
+  return validate(raw);
+}
 function validate(raw){
   const record=envelope.parse(raw),normalized=make(record.kind,record.body);
   if(!equal(record,normalized))fail("invalid record identity or noncanonical body "+record.id);
@@ -68,6 +72,7 @@ function summary({id,kind,body}){
     contributor:body.contributor,outcome:body.outcome,metricCount:body.metrics.length,reproducible:body.reproduction!==undefined};
   return {id,kind,...body};
 }
+export function evolutionReferences(record){return references(record);}
 function references(record){
   const b=record.body;
   switch(record.kind){
@@ -204,6 +209,8 @@ export function openEvolutionStore(directory){
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
   const experiments=[],byExperiment=new Map(),frictionCases=new Map();
+  let portableInventory;
+  const coveredPeerRoots=new Map();
   function indexBatch(entry){
     const records=bundleShape.parse(entry.payload).records;
     for(const [position,record] of records.entries()){
@@ -212,6 +219,7 @@ export function openEvolutionStore(directory){
       const s=summary(r);
       index.set(r.id,{sequence:entry.revision,position,summary:s});
       byKind.get(r.kind).add(r.id);
+      if(r.kind!=="friction")portableInventory?.add(r.id);
       if(r.kind==="experiment")experiments.push(r.id);
       if(r.kind==="friction"){
         const key=frictionIdentity(r.body);
@@ -370,6 +378,21 @@ export function openEvolutionStore(directory){
     return {status:busy?"busy":resolved?"resolved-by-peer":"no-automatic-work",revision:head.revision,
       ...(work?{work}:{}),...(busy?{busy}:{}),...(resolved?{resolvedByPeers:resolved}:{}),...(next?{next:structuredClone(next)}:{})};
   }
+  async function sync(input){
+    const {syncFields,pullEvolution}=await import("./evolution-exchange.mjs");
+    const {peer,mirror}=z.strictObject(syncFields).parse(input);
+    // Serialize pulls from the same source in a shared local journal.
+    // Other peers may still progress concurrently; the journal deduplicates.
+    return coordinator.exclusive("batch",["evolution-peer-sync",peer,mirror??null],async()=>{
+      refresh();
+      portableInventory??=createEvolutionInventory((function*(){for(const [key,v] of index)
+        if(v.summary.kind!=="friction")yield key;})());
+      const result=await pullEvolution({peer,mirror,knowledge:portableInventory,read:key=>required(key),
+        importBundle,coveredRoots:coveredPeerRoots});
+      refresh();
+      return {...result,revision:head.revision};
+    });
+  }
   async function seedCatalog(directory){
     const bundle=readEvolutionCatalog(directory);
     const key=hashObject(bundle.records.map(r=>r.id));
@@ -470,7 +493,7 @@ export function openEvolutionStore(directory){
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,agenda,advance,seedCatalog,
+    contribute,trial,observe,agenda,advance,seedCatalog,sync,
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);
       const record=make("friction",{...event,proposal:proposal.id,evaluator:evaluatorIdentity()});
@@ -502,15 +525,17 @@ export function readEvolutionCatalog(directory){
   return {schema:bundleSchema,records:ordered(records)};
 }
 export function writeEvolutionCatalog(directory,bundle){
-  const records=bundleShape.parse(bundle).records.map(validate);
+  const records=ordered(bundleShape.parse(bundle).records.map(validate));
   if(records.some(r=>r.kind==="friction"))fail("local research signals are not portable evidence records");
-  mkdirSync(directory,{recursive:true});
+  directory=path.resolve(directory);
+  ensureDirectory(directory);
   let inserted=0;
   for(const record of records){
-    const file=path.join(directory,record.id+".json"),bytes=enc(record)+"\n";
-    try{writeFileSync(file,bytes,{flag:"wx"});inserted++;}
-    catch(error){if(error.code!=="EEXIST")throw error;
-      if(!equal(validate(JSON.parse(readFileSync(file,"utf8"))),record))fail("conflicting catalog record "+record.id);}
+    const file=path.join(directory,record.id+".json");
+    let existing;
+    try{existing=readFileSync(file,"utf8");}catch(e){if(e.code!=="ENOENT")throw e;}
+    if(existing===undefined&&publishFile(directory,file,record)){inserted++;continue;}
+    if(!equal(validate(JSON.parse(existing??readFileSync(file,"utf8"))),record))fail("conflicting catalog record "+record.id);
   }
   return {inserted,reused:records.length-inserted};
 }

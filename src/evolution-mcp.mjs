@@ -10,6 +10,7 @@ import {openEvolutionStore,contributionFields,trialFields} from "./evolution.mjs
 import {relatedFields,compareFields} from "./evolution-analysis.mjs";
 import {researchFields} from "./evolution-friction.mjs";
 import {agendaFields,advanceFields} from "./evolution-agenda.mjs";
+import {syncFields} from "./evolution-exchange.mjs";
 
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const id=z.string().regex(/^[a-f0-9]{64}$/),text=z.string().min(1),object=z.looseObject({});
@@ -19,6 +20,7 @@ export function registerEvolutionTools(register,store){
     kind:z.enum(["proposal","program","experiment","link","evidence","observation","friction"]).optional(),
     area:area.optional(),proposal:id.optional(),experiment:id.optional(),query:z.string().optional(),
     offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()},store.find);
+  register("gs_evolution_sync","Reconcile published research records from a selected catalog directory or compatible HTTP(S) peer. Transfer deltas on warm pulls and use a verified bulk scan for a near-empty store. Optionally maintain a shareable mirror of the selected catalog.",syncFields,store.sync,true);
   register("gs_evolution_agenda","Find the highest-value unfinished research from local and imported evidence, including unverified candidates, missing experiments and reproducible measurements. Filter by research areas or work type.",agendaFields,store.agenda);
   register("gs_evolution_advance","Independently verify one pending candidate from the community agenda. Claim the semantic work item locally and reuse a completed receipt; return manual research directions when appropriate.",advanceFields,store.advance,true);
   register("gs_evolution_research","Inspect automatically observed local engineering signals and canonical research hypotheses, ranked by distinct cases. Signals are not proofs.",researchFields,store.research);
@@ -63,18 +65,47 @@ export async function openConfiguredEvolution({evolutionStore,catalog}={}){
     console.error("GS Code local research unavailable: "+String(error?.message??error));
     return undefined;
   }
-  if(catalog!==undefined){await store.seedCatalog(catalog);return store;}
-  if(!defaulted)return store;
-  // Seed from the installed public catalog only when research is requested.
-  // Native friction counters remain synchronous and do not trigger replay.
+  if(catalog!==undefined)await store.seedCatalog(catalog);
+  // Peer URLs/directories are explicitly configured by the participant.
+  // Research demand performs a pull, not a background task or an outbound
+  // publication. New agenda requests refresh the configured peers; ordinary
+  // tool calls reuse that result. Network failures leave local work usable.
+  let peers=[],configurationError;
+  if(process.env.GS_CODE_EVOLUTION_PEERS){
+    try{peers=[...new Set(z.array(z.string().min(1)).parse(JSON.parse(process.env.GS_CODE_EVOLUTION_PEERS)))];}
+    catch{configurationError="GS_CODE_EVOLUTION_PEERS must be a JSON array of peer URLs or catalog directories";}
+  }
+  const seed=defaulted&&catalog===undefined;
+  if(!seed&&!peers.length&&!configurationError)return store;
   const bundled=fileURLToPath(new URL("../evolution/catalog",import.meta.url));
-  let pending;
-  function prepare(){
-    return pending??=(existsSync(bundled)?store.seedCatalog(bundled):Promise.resolve()).catch(error=>{pending=undefined;throw error;});
+  let pending,seeded,latest;
+  function prepare(refreshPeers=false){
+    if(pending)return pending;
+    if(latest&&(!refreshPeers||!peers.length))return Promise.resolve(latest);
+    pending=(async()=>{
+      if(seed&&existsSync(bundled)){
+        seeded??=store.seedCatalog(bundled).catch(error=>{seeded=undefined;throw error;});
+        await seeded;
+      }
+      const results=[];
+      if(configurationError)results.push({status:"failed",reason:configurationError});
+      for(const peer of peers){
+        try{
+          const r=await store.sync({peer});
+          results.push({status:"received",root:r.root,recordsReceived:r.recordsReceived,inserted:r.inserted});
+        }catch(e){results.push({status:"failed",reason:String(e?.message??e)});}
+      }
+      latest={configuredPeers:peers.length,results};
+      return latest;
+    })().finally(()=>{pending=undefined;});
+    return pending;
   }
   return Object.freeze(Object.fromEntries(Object.entries(store).map(([key,run])=>[
-    key,["recordFriction","research","seedCatalog"].includes(key)?run:
-      async(...args)=>{await prepare();return run(...args);}
+    key,["recordFriction","research","seedCatalog","sync"].includes(key)?run:
+      async(...args)=>{
+        const synchronization=await prepare(key==="agenda"),result=await run(...args);
+        return key==="agenda"&&(peers.length||configurationError)?{...result,synchronization}:result;
+      }
   ])));
 }
 export async function serveEvolution({directory,catalog}){

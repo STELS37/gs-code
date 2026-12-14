@@ -21,7 +21,7 @@ function syncDirectory(directory){
   const fd=openSync(directory,"r");
   try{fsyncSync(fd);}finally{closeSync(fd);}
 }
-function ensureDirectory(directory){
+export function ensureDirectory(directory){
   // fsync every newly created parent link, including a freshly created root.
   const created=mkdirSync(directory,{recursive:true,mode:0o700});
   if(created!==undefined){
@@ -44,7 +44,7 @@ function readRecord(file,revision){
   if(!hash(recordHash)||hashObject(body)!==recordHash)throw new Error("Native journal checksum mismatch "+file);
   return value;
 }
-function publishFile(directory,file,value){
+export function publishFile(directory,file,value){
   const temporary=path.join(directory,".stage-"+randomUUID());
   let fd,linked=false;
   try{

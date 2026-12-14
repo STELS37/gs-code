@@ -2,7 +2,8 @@ import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {openEvolutionStore,readEvolutionCatalog,writeEvolutionCatalog} from "./evolution.mjs";
-export const evolutionUsage="evolution <store> contribute <request.json> | trial <request.json> | propose <request.json> | experiment <request.json> | verify <experiment-id> [--fresh] | observe <request.json> | find [query.json] | research [query.json] | agenda [query.json] | advance [query.json] | related <request.json> | compare <request.json> | get <id> | export <proposal-id> | import <bundle.json> | catalog-import <directory> | catalog-export <proposal-id> <directory> | catalog-check <directory>";
+import {createEvolutionPeerServer} from "./evolution-exchange.mjs";
+export const evolutionUsage="evolution <store> contribute <request.json> | trial <request.json> | propose <request.json> | experiment <request.json> | verify <experiment-id> [--fresh] | observe <request.json> | find [query.json] | research [query.json] | agenda [query.json] | advance [query.json] | related <request.json> | compare <request.json> | get <id> | export <proposal-id> | import <bundle.json> | catalog-import <directory> | catalog-export <proposal-id> <directory> | catalog-check <directory> | sync <peer-directory-or-url> [--mirror directory] | peer-serve <catalog-directory> [port] [host]";
 export async function runEvolutionCli(directory,args){
   const [command,...rest]=args;
   const json=file=>JSON.parse(readFileSync(file,"utf8"));
@@ -11,6 +12,23 @@ export async function runEvolutionCli(directory,args){
     const temporary=mkdtempSync(path.join(tmpdir(),"gs-evolution-check-"));
     try{return await openEvolutionStore(temporary).importBundle(readEvolutionCatalog(rest[0]));}
     finally{rmSync(temporary,{recursive:true,force:true});}
+  }
+  if(command==="peer-serve"&&rest.length>=1&&rest.length<=3){
+    const port=Number(rest[1]??8765),host=rest[2]??"127.0.0.1";
+    if(!Number.isInteger(port)||port<0||port>65535)throw new Error("Invalid GS exchange port");
+    const server=createEvolutionPeerServer(rest[0]);
+    await new Promise((resolve,reject)=>{
+      server.once("error",reject);
+      server.listen(port,host,()=>{server.off("error",reject);resolve();});
+    });
+    console.log(JSON.stringify({schema:"gs-code/evolution-peer-v1",listening:server.address()}));
+    await new Promise((resolve,reject)=>{
+      server.once("close",resolve);server.once("error",reject);
+    });
+    return {status:"closed"};
+  }
+  if(command==="sync"&&(rest.length===1||rest.length===3&&rest[1]==="--mirror")){
+    return openEvolutionStore(directory).sync({peer:rest[0],...(rest[2]===undefined?{}:{mirror:rest[2]})});
   }
   const valid=(["contribute","trial","propose","experiment","observe","related","compare","get","export","import","catalog-import"].includes(command)&&rest.length===1)||
     ["find","research","agenda","advance"].includes(command)&&rest.length<=1||command==="verify"&&(rest.length===1||rest.length===2&&rest[1]==="--fresh")||
