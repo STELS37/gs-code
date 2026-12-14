@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="d557942f9aff4cd1a07077bed994f09fd7b9dd125ea9b4cddc2c6a8120798053";
+export const semanticHash="a7a131e8c824bca2497daf36a11809f7910b0a6f11f717fde6c00d1d1c1de094";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -67,4 +67,12 @@ function f14(p0,p1,p2){
   if(!(((((p0>=(0n))&&(p0<p2))&&(p1>=(0n)))&&(p1<=(1n)))))throw new NativeCompiledPreconditionError("storage_link_index",new Map([["node",p0],["side",p1],["records",p2]]));
   return (((2n)*p0)+p1);
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11],["storage_coordinate_width",f12],["storage_record_layout",f13],["storage_link_index",f14]])));
+function f15(p0,p1,p2,p3,p4,p5,p6){
+  if(!((((p0>=(1n))&&(p1>=(0n)))&&(p1<p0))&&((((p3>=(0n))&&(p4>=(1n)))&&(p5>=(0n)))&&(p6>=(1n)))&&(((p3+p4)<=p2)&&((p5+p6)<=p4))))throw new NativeCompiledPreconditionError("storage_field_slack",new Map([["records",p0],["index",p1],["extent",p2],["base",p3],["step",p4],["offset",p5],["bytes",p6]]));
+  return (((p0*((p2-p3)-p4))+(((p0-p1)-(1n))*p4))+((p4-p5)-p6));
+}
+function f16(p0,p1,p2,p3,p4){
+  if(!((((p0>=(1n))&&(p1>=(0n)))&&(p1<p0))&&(((p2>=(0n))&&(p3>=(1n)))&&(p4>=(0n)))))throw new NativeCompiledPreconditionError("storage_field_address",new Map([["records",p0],["index",p1],["base",p2],["step",p3],["offset",p4]]));
+  return (((p0*p2)+(p1*p3))+p4);
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11],["storage_coordinate_width",f12],["storage_record_layout",f13],["storage_link_index",f14],["storage_field_slack",f15],["storage_field_address",f16]])));

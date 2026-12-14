@@ -29,7 +29,7 @@ test("native exact arithmetic handles negative coefficients, integer divisibilit
   assert.equal(a.solverInitialized,false);
 });
 test("undecided native obligations never become a proof and auto delegates only unresolved cases",async()=>{
-  const source="fn product(x:int,y:int) -> int requires x >= 0 && y >= 0 ensures result >= 0 = x*y; fn linear(x:int) -> int ensures result > x = x + 1;";
+  const source="fn product(x:int,y:int) -> int requires x*y >= 0 ensures result >= 0 = x*y; fn linear(x:int) -> int ensures result > x = x + 1;";
   const n=await verifyNative(source,{solver:"native"});
   assert.deepEqual(n.functions.map(f=>f.status),["unknown","proven"]);
   assert.equal(n.nativeUndecided,1);assert.equal(n.externalChecked,0);
@@ -59,7 +59,7 @@ test("native-only CLI and persistent cache work without any installed npm packag
     assert.deepEqual(second.persistent.backends,["native"]);
   }
   const mixed=path.join(dir,"mixed.gs");
-  writeFileSync(mixed,"fn product(x:int,y:int) -> int requires x >= 0 && y >= 0 ensures result >= 0 = x*y; fn linear(x:int) -> int ensures result > x = x + 1;");
+  writeFileSync(mixed,"fn product(x:int,y:int) -> int requires x*y >= 0 ensures result >= 0 = x*y; fn linear(x:int) -> int ensures result > x = x + 1;");
   const runMixed=()=>spawnSync(process.execPath,[path.join(dir,"src/cli.mjs"),"native-check",mixed,"--proof-cache",path.join(dir,"cache")],{cwd:dir,encoding:"utf8"});
   const unresolved=runMixed();
   assert.equal(unresolved.status,3,unresolved.stderr);
@@ -76,7 +76,7 @@ test("native-only CLI and persistent cache work without any installed npm packag
 test("native and external proof caches are separated by the backend that established the result",async t=>{
   const dir=mkdtempSync(path.join(tmpdir(),"gs-proof-backends-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
-  const source="fn product(x:int,y:int) -> int requires x >= 0 && y >= 0 ensures result >= 0 = x*y; fn linear(x:int) -> int ensures result > x = x + 1;";
+  const source="fn product(x:int,y:int) -> int requires x*y >= 0 ensures result >= 0 = x*y; fn linear(x:int) -> int ensures result > x = x + 1;";
   const external=await verifyNative(source,{solver:"z3",proofCacheDir:dir});
   assert.equal(external.status,"proven");
   assert.equal(external.externalChecked,2);

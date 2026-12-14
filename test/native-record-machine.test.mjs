@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {execFileSync,spawnSync} from "node:child_process";
+import {compileNative} from "../src/native-language.mjs";
+import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
+
+const harness=`
+#define _GNU_SOURCE
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+typedef struct { uint64_t value,status; } result;
+typedef result (*entry)(void*,uint64_t,const uint64_t*);
+static void get(void *p,size_t n,FILE *f){if(fread(p,1,n,f)!=n)exit(10);}
+int main(int argc,char **argv){
+ if(argc!=3)return 11;
+ FILE *code=fopen(argv[1],"rb"),*cases=fopen(argv[2],"rb");if(!code||!cases)return 12;
+ struct stat st;if(fstat(fileno(code),&st)||!st.st_size)return 13;
+ size_t n=st.st_size;uint8_t *machine=mmap(NULL,n,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+ if(machine==MAP_FAILED)return 14;get(machine,n,code);fclose(code);
+ if(mprotect(machine,n,PROT_READ|PROT_EXEC))return 15;
+ uint32_t count;get(&count,4,cases);
+ for(uint32_t i=0;i<count;i++){
+  uint32_t off,size,argsCount;uint64_t span,expected,status;
+  get(&off,4,cases);get(&size,4,cases);get(&argsCount,4,cases);
+  get(&span,8,cases);get(&expected,8,cases);get(&status,8,cases);
+  if(off>=n||argsCount>32||span>size)return 16;
+  uint64_t args[32];get(args,8*argsCount,cases);
+  uint8_t *region=malloc(size+32),*want=malloc(size);
+  if(!region||!want)return 17;memset(region,0x5a,size+32);
+  get(region+16,size,cases);get(want,size,cases);
+  result actual=((entry)(machine+off))(region+16,span,args);
+  if(actual.value!=expected||actual.status!=status||memcmp(region+16,want,size)){
+   fprintf(stderr,"case %u: result %llu/%llu expected %llu/%llu, memory %d\\n",i,(unsigned long long)actual.value,(unsigned long long)actual.status,(unsigned long long)expected,(unsigned long long)status,memcmp(region+16,want,size));return 18;
+  }
+  for(unsigned j=0;j<16;j++)if(region[j]!=0x5a||region[size+16+j]!=0x5a)return 19;
+  free(region);free(want);
+ }
+ fclose(cases);munmap(machine,n);printf("%u cases\\n",count);return 0;
+}
+`;
+function u32(n){const b=Buffer.alloc(4);b.writeUInt32LE(n);return b;}
+function u64(n){const b=Buffer.alloc(8);b.writeBigUInt64LE(BigInt.asUintN(64,BigInt(n)));return b;}
+function compileCases(program,options){
+  const wasm=compileNativeRecordBuffer(program,options),
+    machine=compileNativeRecordBuffer(program,{...options,target:"x86_64-sysv"});
+  assert.equal(machine.schema,"gs-code/native-record-machine-v1");
+  assert.deepEqual(machine.addressEvidence,wasm.addressEvidence);
+  assert.deepEqual(machine.bytes,compileNativeRecordBuffer(program,{...options,target:"x86_64-sysv"}).bytes);
+  const memory=new WebAssembly.Memory({initial:1}),
+    run=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports;
+  const cap=128,size=cap*wasm.recordBytes,region=new Uint8Array(memory.buffer,0,size);
+  const records=[];
+  function check(name,args,{span=size,trap=false}={}){
+    const before=Buffer.from(region);
+    let expected=0n,status=0n;
+    if(trap)status=1n;
+    else expected=BigInt(run[name](...args));
+    records.push(Buffer.concat([u32(machine.entrypoints[name]),u32(size),u32(args.length),
+      u64(span),u64(expected),u64(status),...args.map(u64),before,Buffer.from(region)]));
+    return expected;
+  }
+  return {machine,memory,cap,region,check,records};
+}
+function execute(dir,name,c){
+  const bin=join(dir,name+".bin"),cases=join(dir,name+".cases");
+  writeFileSync(bin,c.machine.bytes);
+  writeFileSync(cases,Buffer.concat([u32(c.records.length),...c.records]));
+  assert.match(execFileSync(join(dir,"check"),[bin,cases],{encoding:"utf8"}),new RegExp("^"+c.records.length+" cases"));
+}
+const canRun=process.platform==="linux"&&process.arch==="x64"&&spawnSync("gcc",["--version"]).status===0;
+test("direct x86-64 record kernels execute the same GS transitions without a WASM engine",{
+  skip:!canRun
+},t=>{
+  const dir=mkdtempSync(join(tmpdir(),"gs-record-machine-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);
+  execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const p=compileNative(readFileSync(new URL("../src/selfhost/storage-tree.gs",import.meta.url),"utf8"));
+  for(const width of [4,8])for(const bySize of [false,true]){
+    const kind=width===4?"u32":"exact64",
+      fields=[0,width,2*width].map(base=>({base,stride:width,offset:0,kind}))
+        .concat([0,4].map(offset=>({base:3*width,stride:8,offset,kind:"u32"})),[{base:3*width+8,stride:1,offset:0,kind:"u8"}]);
+    const entries=["avl_find","avl_insert","avl_remove","avl_resize","avl_rekey"],
+      maximum=width===4?4294967295:Number.MAX_SAFE_INTEGER,
+      domains={root:[0,1000000],id:[0,1000000],limit:[0,65],need:[0,maximum],offset:[0,maximum],length:[0,maximum]};
+    const entryDomains=Object.fromEntries(entries.map(name=>[name,Object.fromEntries(p.functions.find(f=>f.name===name)
+      .parameters.filter(p=>p.type==="int").map(p=>[p.name,domains[p.name]]))]));
+    const c=compileCases(p,{fields,entries,minimumRecords:66,entryDomains,wordABI:true}),
+      {cap,memory,check}=c,Coord=width===4?Uint32Array:Float64Array;
+    const o=new Coord(memory.buffer,0,cap),l=new Coord(memory.buffer,width*cap,cap),
+      m=new Coord(memory.buffer,2*width*cap,cap),links=new Uint32Array(memory.buffer,3*width*cap,2*cap),
+      heights=new Uint8Array(memory.buffer,(3*width+8)*cap,cap);
+    let root=0,seed=0x57c18da1;
+    const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;};
+    const live=new Set(),prefix=width===4?2**31:2**45;
+    const limit=()=>BigInt(heights[root]+1),flag=bySize?1:0;
+    for(let i=0;i<100;i++){
+      const id=66+rnd(cap-66),offset=prefix+id*128+rnd(16),length=1+rnd(90);
+      if(!live.has(id)){
+        o[id]=offset;l[id]=m[id]=length;heights[id]=1;links[2*id]=links[2*id+1]=0;
+        check("avl_insert",[cap,BigInt(root),BigInt(id),flag,limit()]);live.add(id);
+      }else if(i%3===0){
+        check("avl_remove",[cap,BigInt(root),BigInt(id),flag,limit()]);live.delete(id);
+      }else if(bySize)check("avl_rekey",[cap,BigInt(root),BigInt(id),BigInt(offset),BigInt(length),flag,limit()]);
+      else check("avl_resize",[cap,BigInt(root),BigInt(id),BigInt(offset),BigInt(length),limit()]);
+      root=links[3];
+      const sig=c.machine.wordSignatures.avl_find;
+      const args=[root,50,Number(limit())].map((v,j)=>sig.parameters[j]==="i64"?BigInt(v):v);
+      check("avl_find$word",[cap,...args]);
+    }
+    for(const id of live){check("avl_remove",[cap,BigInt(root),BigInt(id),flag,limit()]);root=links[3];}
+    assert.equal(root,0);
+    // The native region span is exact, not rounded up to a WASM page.
+    check("avl_find",[cap,0n,1n,1n],{span:c.region.length-1,trap:true});
+    check("avl_find",[cap,0n,1n,66n],{trap:true});
+    execute(dir,"tree-"+width+"-"+flag,c);
+  }
+  const scalar=compileNative("fn read(s:ints,i:int)->int=ints_get(s,2*i,99); fn sum(a:int,b:int)->int=a+b; fn write(s:ints,i:int,v:int)->ints=ints_set(s,2*i+1,v);");
+  const c=compileCases(scalar,{fields:[{base:0,stride:4,offset:0,kind:"u32"},{base:4,stride:1,offset:0,kind:"u8"}]});
+  new Uint32Array(c.memory.buffer,0,c.cap)[0]=4294967295;
+  for(const i of [-1n,0n,1n,127n,128n,9007199254740991n])c.check("read",[c.cap,i]);
+  c.check("sum",[c.cap,-9007199254740991n,9007199254740991n]);
+  c.check("sum",[c.cap,4294967295n,4294967295n]);
+  c.check("write",[c.cap,1n,255n]);c.check("write",[c.cap,1n,256n],{trap:true});
+  c.check("read",[c.cap,0n],{span:0,trap:true});
+  execute(dir,"scalar",c);
+});

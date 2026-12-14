@@ -113,11 +113,28 @@ export function createPolynomialKernel({width,tick,affine,node}){
     if(negative(x)&&positive(y))return {upper:multiplyBound(x.upper,y.lower)};
     return {};
   }
-  function derivedBounds(op,a,b){
-    const x=bounds(a),y=bounds(b);
+  function derivedBounds(op,a,b,boundsFor=bounds){
+    const x=boundsFor(a),y=boundsFor(b);
     return op==="mul"?productBounds(a,b,x,y):op==="add"?
       {lower:addBound(x.lower,y.lower),upper:addBound(x.upper,y.upper)}:
       {lower:addBound(x.lower,negBound(y.upper)),upper:addBound(x.upper,negBound(y.lower))};
+  }
+  // Contextual bounds are conditional on the caller's affine premises.
+  // Keep them separate from the unconditional canonical value cache:
+  // a fact obtained under one domain must never become a global theorem.
+  function boundsUnder(value,affineBounds,memo=new WeakMap()){
+    function visit(v){
+      if(memo.has(v))return memo.get(v);
+      tick();
+      const intrinsic=bounds(v);
+      const local=v.kind==="affine"?affineBounds(v):v.terms?{}:
+        derivedBounds(v.operator,v.left,v.right,visit);
+      const out={...intrinsic};
+      if(local.lower!==undefined&&(out.lower===undefined||local.lower>out.lower))out.lower=local.lower;
+      if(local.upper!==undefined&&(out.upper===undefined||local.upper<out.upper))out.upper=local.upper;
+      memo.set(v,out);return out;
+    }
+    return visit(value);
   }
   function arithmetic(op,a,b){
     tick();
@@ -184,7 +201,7 @@ export function createPolynomialKernel({width,tick,affine,node}){
     }
     return canonical(out);
   }
-  return {arithmetic,bounds,normalForm,refineBounds,terms,exactDivide};
+  return {arithmetic,bounds,boundsUnder,normalForm,refineBounds,terms,exactDivide};
 }
 
 const regions=new WeakMap(),ringOperators=new Set(["neg","add","sub","mul"]);

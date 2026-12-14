@@ -99,7 +99,46 @@ export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,ce
     if(a.kind==="affine"||a.kind==="polynomial"||a.kind==="choice")return node("choice",{condition:c,yes:a,no:b});
     return or(and(c,a),and(not(c),b));
   }
-  const arithmeticCache=new Map(),inequalities=new Map();
+  let arithmeticCache=new Map(),contextBounds;
+  const inequalities=new Map();
+  // A contextual bound is a necessary consequence of a conjunct of
+  // the actual premise. Normalize proportional affine rows in the
+  // integer domain, including the floor required by strict inequalities.
+  function coefficientKey(coeff){
+    let divisor=0n;
+    for(const c of coeff){tick();divisor=gcd(divisor,c);}
+    if(!divisor)return;
+    const row=coeff.map(c=>c/divisor);
+    return {divisor,key:row.join(","),opposite:row.map(c=>-c).join(",")};
+  }
+  function under(premise,run){
+    const upper=new Map(),pending=[premise],seen=new Set();
+    while(pending.length){
+      const f=pending.pop();if(seen.has(f))continue;seen.add(f);tick();
+      if(f.kind==="and"){pending.push(...f.args);continue;}
+      let a,negated=false;
+      if(f.kind==="le")a=f.expr;
+      else if(f.kind==="not"&&f.arg.kind==="le"){a=f.arg.expr;negated=true;}
+      else continue;
+      const row=coefficientKey(a.coeff);
+      if(!row)continue;
+      const key=negated?row.opposite:row.key,
+        bound=floor(negated?a.constant-1n:-a.constant,row.divisor);
+      const previous=upper.get(key);
+      if(previous===undefined||bound<previous)upper.set(key,bound);
+    }
+    const oldCache=arithmeticCache,oldBounds=contextBounds,memo=new WeakMap();
+    const affineBounds=v=>{
+      const row=coefficientKey(v.coeff);if(!row)return {lower:v.constant,upper:v.constant};
+      const hi=upper.get(row.key),lo=upper.get(row.opposite);
+      return {...(lo===undefined?{}:{lower:v.constant-row.divisor*lo}),
+        ...(hi===undefined?{}:{upper:v.constant+row.divisor*hi})};
+    };
+    // The same lowering and independent certificate checker reconstruct
+    // this domain-local derivation. No solver search or trusted assertion.
+    arithmeticCache=new Map();contextBounds=v=>polynomial.boundsUnder(v,affineBounds,memo);
+    try{return run();}finally{arithmeticCache=oldCache;contextBounds=oldBounds;}
+  }
   function le(x){
     if(x.kind==="affine"){
       if(x.coeff.every(v=>v===0n))return bool(x.constant<=0n);
@@ -112,6 +151,8 @@ export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,ce
     };
     const known=decide(polynomial.bounds(x));
     if(known)return known;
+
+    if(contextBounds){const conditional=decide(contextBounds(x));if(conditional)return conditional;}
     const normalized=polynomial.normalForm(x);
     if(normalized.kind==="affine")return le(normalized);
     const cheap=decide(polynomial.bounds(normalized));
@@ -303,5 +344,5 @@ export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,ce
     if(result===undefined)undecided("Integer quotient needs further reasoning");
     return result;
   }
-  return {constant,variable,and,or,not,implies:(a,b)=>or(not(a),b),select,binary,unary,exactDivide,identity:a=>a.id,solve};
+  return {constant,variable,and,or,not,implies:(a,b)=>or(not(a),b),select,binary,unary,exactDivide,identity:a=>a.id,under,solve};
 }

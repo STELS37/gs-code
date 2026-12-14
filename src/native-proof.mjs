@@ -568,11 +568,15 @@ function lowerContractObligation(algebra,p,functions){
   const env=new Map(fn.parameters.map(({name,type})=>[name,algebra.variable(type,name)])),memo=new Map();
   const all=xs=>xs.length?algebra.and(...xs):algebra.constant("bool",true);
   const pre=all(fn.requires.map(e=>lower(algebra,e,env,functions,memo).value));
-  const body=lower(algebra,fn.body,env,functions,memo);
-  const postEnv=new Map(env);postEnv.set("result",body.value);
-  const posts=fn.ensures.map(e=>lower(algebra,e,postEnv,functions,memo).value);
-  const obligations=[...(body.safe===null?[]:[body.safe]),...posts];
-  return {fn,pre,violation:algebra.and(pre,algebra.not(all(obligations)))};
+  const consequent=()=>{
+    // Keep context-dependent simplifications out of the premise memo.
+    const local=new Map(),body=lower(algebra,fn.body,env,functions,local);
+    const postEnv=new Map(env);postEnv.set("result",body.value);
+    const posts=fn.ensures.map(e=>lower(algebra,e,postEnv,functions,local).value);
+    return all([...(body.safe===null?[]:[body.safe]),...posts]);
+  };
+  const conclusion=algebra.under?algebra.under(pre,consequent):consequent();
+  return {fn,pre,violation:algebra.and(pre,algebra.not(conclusion))};
 }
 async function proveWith(algebra,p,functions){
   try{

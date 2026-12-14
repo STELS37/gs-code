@@ -6,6 +6,9 @@
 import {validateNativeProgram} from "./native-language.mjs";
 
 import {shareNativeExpressionRoots} from "./native-expression-graph.mjs";
+
+import {compileRecordMachine} from "./native-record-machine.mjs";
+import {nativeFunctions as storageLaws} from "./generated/native-storage.mjs";
 const fail=m=>{throw new Error("GS record buffer: "+m);};
 const SAFE=9007199254740991n,MIN=-(1n<<63n),MAX=(1n<<63n)-1n;
 const I32=0x7f,I64=0x7e,VOID=0x40;
@@ -34,7 +37,7 @@ function checkedLayout(fields){
   if(!Array.isArray(fields)||!fields.length)fail("empty record layout");
   const groups=new Map(),rows=fields.map(f=>{
     const k=Object.hasOwn(fieldKinds,f.kind)?fieldKinds[f.kind]:undefined;
-    if(!k||![f.base,f.stride,f.offset].every(n=>Number.isSafeInteger(n)&&n>=0)||
+    if(!k||![f.base,f.stride,f.offset].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=4294967295)||
       f.stride<k.bytes||f.offset+k.bytes>f.stride||f.base%k.bytes||f.stride%k.bytes||f.offset%k.bytes)
       fail("invalid field layout");
     const group=groups.get(f.base)??{base:f.base,stride:f.stride,slots:[]};
@@ -84,11 +87,24 @@ function domain(lo,hi){
   if(!result)fail("scalar invocation exceeds exact argument domain: "+lo+".."+hi);
   return result;
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false}={}){
+export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false,target="wasm"}={}){
+  if(!["wasm","x86_64-sysv"].includes(target))fail("unknown physical record target");
   const program=validateNativeProgram(input),layout=checkedLayout(fields),stride=layout.fields.length;
   if(!Number.isSafeInteger(minimumRecords)||minimumRecords<0||minimumRecords>4294967295)fail("invalid minimum record count");
   const maxRecords=BigInt(Math.min(4294967295,Math.floor(4294967296/layout.recordBytes)));
   if(BigInt(minimumRecords)>maxRecords)fail("minimum record count exceeds physical address domain");
+
+  // The bootstrap-proved field-slack law applies to every 0 <= index <
+  // capacity. Check the concrete layout at the monotone upper end using
+  // exact arithmetic; the public wrapper admits that capacity.
+  const addressEvidence=Object.freeze({maximumRecords:Number(maxRecords),recordBytes:layout.recordBytes,
+    fields:layout.fields.map(f=>{
+      const [extent,base,step,offset,bytes]=[layout.recordBytes,f.base,f.stride,f.offset,f.bytes].map(BigInt);
+      const end=storageLaws.storage_field_address(maxRecords,maxRecords-1n,base,step,offset)+bytes;
+      const slack=storageLaws.storage_field_slack(maxRecords,maxRecords-1n,extent,base,step,offset,bytes);
+      if(slack<0n||end+slack!==maxRecords*extent||end>4294967296n)fail("field address proof failed");
+      return {end:Number(end),slack:Number(slack)};
+    })});
   const machine=(lo,hi)=>!specialize?"i64":unsigned32(lo,hi)?"u32":signed32(lo,hi)?"s32":"i64";
   const wasmType=rep=>rep==="i64"?I64:I32;
   function value(code,lo,hi,type="int",rep=type==="bool"?"bool":machine(lo,hi)){
@@ -446,7 +462,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   const wordSignatures={};
   function wrapper({name,fn,domains,plan},words=false){
     const checks=[
-      ...guard([...get(0),0xad,...i64(layout.recordBytes),0x7e,0x3f,0,0xad,...i64(65536),0x7e,0x56]),
+      ...guard([...get(0),...i32(maxRecords),0x4b]),
+      ...guard([...get(0),0xad,...i64(layout.recordBytes),0x7e,{regionBytes:true},0x56]),
       ...(minimumRecords?guard([...get(0),...i32(minimumRecords),0x49]):[])
     ],params=[I32],args=[...get(0)];let param=1;
     for(let j=0;j<fn.parameters.length;j++){
@@ -483,20 +500,27 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   const live=new Set(),pending=exports.map(e=>e.index);
   while(pending.length){
     const i=pending.pop();if(live.has(i))continue;live.add(i);
-    for(const item of compiled[i].body)if(typeof item==="object")pending.push(item.target);
+    for(const item of compiled[i].body)if(typeof item==="object"&&item.target!==undefined)pending.push(item.target);
   }
   const ids=[...live].sort((a,b)=>a-b),remap=new Map(ids.map((id,i)=>[id,i]));
   const selected=ids.map(id=>{
-    const c=compiled[id];return {type:c.type,body:c.body.flatMap(x=>typeof x==="object"?[0x10,...unsigned(remap.get(x.target))]:[x])};
+    const c=compiled[id];return {type:c.type,body:c.body.map(x=>typeof x==="object"&&x.target!==undefined?{target:remap.get(x.target)}:x)};
   });
   stats.emittedFunctions=selected.length;
   stats.discardedSpecializations=compiled.length-selected.length;
+  const entrypoints=exports.map(e=>({name:e.name,index:remap.get(e.index)}));
+  const common={semanticHash:program.semanticHash,recordBytes:layout.recordBytes,
+    fields:fields.map(f=>({...f})),entries:targets.slice(),wordSignatures:Object.freeze(wordSignatures),
+    optimization:Object.freeze(stats),addressEvidence};
+  if(target==="x86_64-sysv")return {schema:"gs-code/native-record-machine-v1",target,...common,
+    ...compileRecordMachine(selected,entrypoints)};
+  const bodies=selected.map(c=>c.body.flatMap(x=>typeof x!=="object"?[x]:
+    x.regionBytes?[0x3f,0,0xad,...i64(65536),0x7e]:[0x10,...unsigned(x.target)]));
   const imports=[...str("env"),...str("memory"),0x02,0,0];
   const bytes=Uint8Array.from([0,97,115,109,1,0,0,0,...sec(1,vec(selected.map(c=>c.type))),
     ...sec(2,vec([imports])),...sec(3,vec(selected.map((_,i)=>unsigned(i)))),
-    ...sec(7,vec(exports.map(e=>[...str(e.name),0,...unsigned(remap.get(e.index))]))),
-    ...sec(10,vec(selected.map(c=>[...unsigned(c.body.length),...c.body])))]);
+    ...sec(7,vec(entrypoints.map(e=>[...str(e.name),0,...unsigned(e.index)]))),
+    ...sec(10,vec(bodies.map(body=>[...unsigned(body.length),...body])))]);
   if(!WebAssembly.validate(bytes))fail("invalid generated record WebAssembly");
-  return {schema:"gs-code/native-record-buffer-v1",semanticHash:program.semanticHash,recordBytes:layout.recordBytes,
-    fields:fields.map(f=>({...f})),entries:targets.slice(),bytes,wordSignatures:Object.freeze(wordSignatures),optimization:Object.freeze(stats)};
+  return {schema:"gs-code/native-record-buffer-v1",...common,bytes};
 }

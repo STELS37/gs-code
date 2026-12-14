@@ -20,7 +20,7 @@ test("exact polynomial identities and signs produce portable contract evidence",
   }
   const positive=expressions[2],evidence=createNativeCertificate(positive,"f");
   assert.equal(verifyNativeCertificate(positive.replace("+1;","-1;"),"f",evidence.certificate).status,"rejected");
-  const unsupported="fn f(x:int,y:int) -> int requires x >= 0 && y >= 0 ensures result >= 0 = x*y;";
+  const unsupported="fn f(x:int,y:int) -> int requires x*y >= 0 ensures result >= 0 = x*y;";
   assert.equal(createNativeCertificate(unsupported,"f").status,"unknown");
 });
 
@@ -58,4 +58,22 @@ test("polynomial cancellation establishes behavioral preservation and an indepen
     const evidence=await v.relationCertificate(a,c,{kind:"goal",goal});
     assert.equal(verifyNativeRelationCertificate(a,c,{kind:"goal",goal},evidence.certificate).status,"verified");
   }finally{await v.close();}
+});
+
+test("contextual affine bounds prove factored nonlinear address laws with portable certificates",()=>{
+  const source=[
+    "fn f(x:int,y:int)->int requires 2*x >= 1 && -3*y >= -8 ensures result >= 0 = x*(2-y);",
+    "fn g(n:int,i:int,s:int,b:int,k:int,o:int,w:int)->int requires n>=1 && i>=0 && i<n && s>=1 && b>=0 && k>=b+s && o>=0 && w>=1 && o+w<=s ensures result>=0 ensures result==n*k-(n*b+i*s+o+w) = n*(k-b-s)+(n-i-1)*s+(s-o-w);",
+    "fn h(x:int,y:int)->int requires x<=0 && y<=0 ensures result>=0 = x*y;",
+    "fn bad(x:int,y:int)->int requires x>=1 && y>=1 ensures result<0 = x*y;",
+    "fn either(x:int,y:int)->int requires x>=0 || y>=0 ensures result>=0 = x*y;"
+  ].join("\n");
+  for(const name of ["f","g","h"]){
+    const r=createNativeCertificate(source,name);
+    assert.equal(r.status,"proven",name);
+    assert.equal(verifyNativeCertificate(source,name,r.certificate).status,"verified");
+    assert.equal(verifyNativeCertificate(source.replace("2*x >= 1","2*x >= -1"),name,r.certificate).status,name==="f"?"rejected":"verified");
+  }
+  assert.notEqual(createNativeCertificate(source,"bad").status,"proven");
+  assert.notEqual(createNativeCertificate(source,"either").status,"proven");
 });

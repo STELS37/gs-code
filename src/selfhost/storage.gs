@@ -110,3 +110,21 @@ fn storage_link_index(node:int,side:int,records:int) -> int
   ensures result >= 0 && result < 2*records
   ensures result-2*node == side
   = 2*node+side;
+
+// Every field in a structure-of-arrays record has a nonnegative slack
+// to the exclusive end of the region. This identity factors the proof
+// into three independently nonnegative quantities.
+fn storage_field_slack(records:int,index:int,extent:int,base:int,step:int,offset:int,bytes:int) -> int
+  requires records >= 1 && index >= 0 && index < records
+  requires base >= 0 && step >= 1 && offset >= 0 && bytes >= 1
+  requires base+step <= extent && offset+bytes <= step
+  ensures result >= 0
+  ensures result == records*extent-(records*base+index*step+offset+bytes)
+  = records*(extent-base-step)+(records-index-1)*step+(step-offset-bytes);
+
+fn storage_field_address(records:int,index:int,base:int,step:int,offset:int)->int
+  requires records >= 1 && index >= 0 && index < records
+  requires base >= 0 && step >= 1 && offset >= 0
+  ensures result >= 0
+  ensures result == records*base+index*step+offset
+  = records*base+index*step+offset;

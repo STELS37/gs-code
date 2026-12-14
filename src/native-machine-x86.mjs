@@ -34,12 +34,18 @@ export function prepareX86Arithmetic(n,width,immediates){
     }
 }
 
+// Shared exact little-endian immediate encoder for the machine targets.
+export function x86Immediate(value,n){
+  let v=BigInt.asUintN(n*8,BigInt(value));
+  return Array.from({length:n},()=>{const b=Number(v&255n);v>>=8n;return b;});
+}
+
 export function createX86Emitter(width){
   const bytes=[];let instructions=0,cost=0;
   function emit(parts,weight=1){bytes.push(...parts);instructions++;cost+=weight;}
   function rex(r,b,x=0){const p=0x40+(width===64?8:0)+(r>=8?4:0)+(b>=8?1:0)+(x>=8?2:0);return p===0x40?[]:[p];}
   function modrm(r,b){return 0xc0+((r&7)<<3)+(b&7);}
-  function imm(value,n){let v=BigInt.asUintN(n*8,value);return Array.from({length:n},()=>{const b=Number(v&255n);v>>=8n;return b;});}
+  const imm=x86Immediate;
   function move(dst,src){if(dst!==src)emit([...rex(src,dst),0x89,modrm(src,dst)]);}
   function constant(dst,v){emit([...rex(0,dst),0xb8+(dst&7),...imm(v,width/8)]);}
   // LEA computes a register sum without accessing memory. The register
