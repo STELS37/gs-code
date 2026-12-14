@@ -6,16 +6,18 @@ import {availableParallelism} from "node:os";
 import {compileNative,validateNativeProgram,nativeArguments,evaluateNative,runNativeProgram} from "./native-language.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
 import {synthesizeAffineFold,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer,executeAffineFold} from "./native-fold-synthesis.mjs";
+import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold,executeVectorFold} from "./native-vector-fold.mjs";
+import {exactMatrixRuntime,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 
 const fail=message=>{throw new Error("GS affine fold: "+message);};
 const asProgram=input=>typeof input==="string"?compileNative(input):validateNativeProgram(input);
 export function describeNativeAffineFold(input,name){
   const program=asProgram(input),fn=program.functions.find(f=>f.name===name);
   if(!fn)fail("unknown function "+name);
-  const step=fn.body.op==="fold"?program.functions.find(f=>f.name===fn.body.callee):undefined,plan=synthesizeAffineFold(step);
+  const step=fn.body.op==="fold"?program.functions.find(f=>f.name===fn.body.callee):undefined,plan=synthesizeAffineFold(step)??synthesizeVectorFold(step);
   if(!plan)return {status:"not-applicable",semanticHash:program.semanticHash,function:name};
   return {status:"verified",semanticHash:program.semanticHash,function:name,step:step.name,
-    evidence:plan.evidence,multiplier:plan.multiplier,offset:plan.offset,
+    evidence:plan.evidence,...(plan.rows?{width:plan.width,rows:plan.rows}:{multiplier:plan.multiplier,offset:plan.offset}),
     reduction:"ordered contiguous block summaries; no accumulator dependency between blocks"};
 }
 const moduleCache=new WeakMap();
@@ -29,13 +31,15 @@ function compiledStep(program,step){
   }
   return moduleCache.get(step);
 }
-function workerEntry(source,step){
+function workerEntry(source,step,vector){
   // The portable generated module is already compiler-validated.
   // Add the same summary algebra; avoid loading the compiler per worker.
+  const runtime=vector?[...Object.values(exactMatrixRuntime),summarizeVectorFold]:[composeAffineTransfers,summarizeAffineFold];
   const code=source+"\nimport {parentPort,workerData} from 'node:worker_threads';\n"+
-    composeAffineTransfers.toString()+"\n"+summarizeAffineFold.toString()+"\n"+
-    "const {values,captures,config,flags,indexBase}=workerData,metrics={};\n"+
-    "const summary=summarizeAffineFold(nativeFunctions["+JSON.stringify(step)+"],values,captures,config,flags,indexBase,metrics);\n"+
+    runtime.map(fn=>fn.toString()).join("\n")+"\n"+
+    "const {values,captures,config,flags,indexBase,plan}=workerData,metrics={};\n"+
+    "const summary="+(vector?"summarizeVectorFold":"summarizeAffineFold")+"(nativeFunctions["+JSON.stringify(step)+"],values,captures,"+
+    (vector?"plan,indexBase,0,metrics":"config,flags,indexBase,metrics")+");\n"+
     "parentPort.postMessage({summary,metrics});";
   return new URL("data:text/javascript,"+encodeURIComponent(code));
 }
@@ -55,42 +59,56 @@ export async function runNativeAffineFold(input,name,args,{workers="auto"}={}){
   if(workers!=="auto"&&(!Number.isSafeInteger(workers)||workers<1))fail("invalid worker count");
   const program=asProgram(input),functions=new Map(program.functions.map(f=>[f.name,f])),fn=functions.get(name);
   if(!fn)fail("unknown function "+name);
-  const step=fn.body.op==="fold"?functions.get(fn.body.callee):undefined,plan=synthesizeAffineFold(step);
+  const step=fn.body.op==="fold"?functions.get(fn.body.callee):undefined,plan=synthesizeAffineFold(step)??synthesizeVectorFold(step);
   if(!plan)return {result:runNativeProgram(program,name,args),execution:{strategy:"reference",workers:1},status:"not-applicable"};
   const env=nativeArguments(fn,args),memo=new Map();
   // Match the canonical eager call boundary. No worker begins before all
   // outer contracts and fold operands (including ignored ones) succeed.
   if(!fn.requires.every(e=>evaluateNative(e,env,functions,memo)))throw new Error("GS precondition failed for "+name);
-  const [values,seed,...captures]=fn.body.args.map(e=>evaluateNative(e,env,functions,memo));
+  let [values,seed,...captures]=fn.body.args.map(e=>evaluateNative(e,env,functions,memo));
   const n=values.length;
   if(!n)return {status:"verified",result:seed,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:0}};
   const compiled=compiledStep(program,step),stepFn=(await compiled.module).nativeFunctions[step.name],
-    flags=Number(plan.fixedMultiplier)+2*Number(plan.zeroOffset),config=affineFoldFactor(stepFn,captures,flags);
+    vector=Boolean(plan.rows),flags=Number(plan.fixedMultiplier)+2*Number(plan.zeroOffset),config=vector?undefined:affineFoldFactor(stepFn,captures,flags);
   // Worker startup and cloning arbitrary BigInts are not free. Until a
   // workload-specific calibration exists, auto uses the optimized local
   // algorithm. An explicit worker count opts into the parallel plan.
-  const limit=Math.min(workers==="auto"?1:workers,availableParallelism(),Math.max(n,1));
-  if(limit<=1||config.factor===0n||(plan.zeroOffset&&plan.fixedMultiplier)){
-    return {status:"verified",result:executeAffineFold(stepFn,values,seed,captures,flags),evidence:plan.evidence,
-      execution:{strategy:"local",workers:1,inputLength:n}};
+  let limit=Math.min(workers==="auto"?1:workers,availableParallelism(),Math.max(n,1));
+  if(limit<=1||(vector?(plan.constantTransfer||plan.zeroMultiplier):(config.factor===0n||plan.zeroOffset&&plan.fixedMultiplier))){
+    const metrics={},result=vector?executeVectorFold(stepFn,values,seed,captures,plan,metrics):executeAffineFold(stepFn,values,seed,captures,flags);
+    return {status:"verified",result,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:n,...metrics}};
   }
-  const jobs=[],chunks=[],entry=workerEntry(compiled.source,step.name);
+  let prefix=0;
+  if(vector){
+    const text=typeof values==="string";
+    while(prefix<n&&seed.length!==plan.width){
+      seed=stepFn(seed,text?BigInt(values.charCodeAt(prefix)):values[prefix],BigInt(prefix),...captures);
+      prefix++;
+    }
+    limit=Math.min(limit,n-prefix);
+    if(limit<=1){
+      for(let i=prefix;i<n;i++)seed=stepFn(seed,text?BigInt(values.charCodeAt(i)):values[i],BigInt(i),...captures);
+      return {status:"verified",result:seed,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:n,initialSteps:prefix}};
+    }
+  }
+  const jobs=[],chunks=[],entry=workerEntry(compiled.source,step.name,vector);
   try{
     for(let w=0;w<limit;w++){
-      const start=Math.floor(n*w/limit),end=Math.floor(n*(w+1)/limit);
+      const start=prefix+Math.floor((n-prefix)*w/limit),end=prefix+Math.floor((n-prefix)*(w+1)/limit);
       chunks.push({start,end});
-      jobs.push(launch(entry,{values:values.slice(start,end),captures,config,flags,indexBase:start}));
+      jobs.push(launch(entry,{values:values.slice(start,end),captures,config,flags,indexBase:start,...(vector?{plan}:{})}));
     }
     const received=await Promise.all(jobs.map(j=>j.promise));
     let summaries=received.map(r=>r.summary),mergeDepth=0;
     while(summaries.length>1){
       const next=[];
-      for(let i=0;i<summaries.length;i+=2)next.push(i+1<summaries.length?composeAffineTransfers(summaries[i],summaries[i+1]):summaries[i]);
+      for(let i=0;i<summaries.length;i+=2)next.push(i+1<summaries.length?(vector?multiplyExactMatrices(summaries[i+1],summaries[i]):composeAffineTransfers(summaries[i],summaries[i+1])):summaries[i]);
       summaries=next;mergeDepth++;
     }
-    return {status:"verified",result:applyAffineTransfer(summaries[0],seed),evidence:plan.evidence,
+    return {status:"verified",result:vector?applyVectorFold(summaries[0],seed):applyAffineTransfer(summaries[0],seed),evidence:plan.evidence,
       execution:{strategy:"ordered-affine-workers",workers:limit,inputLength:n,chunks,mergeDepth,
-        copiedInputElements:n,blockSummaries:received.reduce((v,r)=>v+r.metrics.blocks,0),
+        ...(vector?{stateWidth:plan.width,initialSteps:prefix}:{}),
+        copiedInputElements:n-prefix,blockSummaries:received.reduce((v,r)=>v+(r.metrics.blocks??0),0),
         maxWorkerLiveSummaries:Math.max(...received.map(r=>r.metrics.maxLiveSummaries??0)),
         scope:"Actual worker threads; exact arithmetic, contiguous source order, no associative assumption about the original fold step."}};
   }finally{await Promise.allSettled(jobs.map(j=>j.worker.terminate()));}

@@ -91,6 +91,21 @@ node scripts/benchmark-native-affine-fold.mjs 16384 3
 
 The arguments file contains the function's ordinary typed arguments, for example `{"x":[1,2,3],"k":"4294967296"}`. `--workers N` (also the optional `workers` field of `gs_native_run`) enables actual ordered worker execution for a proved direct affine fold, including data-dependent multipliers. Auto uses the optimized local algorithm while worker-launch costs are uncalibrated. See [ordered affine folds](docs/ARCHITECTURE.md#ordered-affine-fold-synthesis).
 
+### Coupled vector fold synthesis
+
+```gs
+fn coupled(a:ints,v:int,i:int,k:int)->ints =
+  ints(k*ints_get(a,0,9)+v,ints_get(a,0,7)+k*ints_get(a,1,8)+i);
+fn packed(x:ints,s:ints,k:int)->ints=fold(coupled,x,s,k);
+```
+
+The same fold API now supports fixed-shape exact integer vector states. The compiler extracts and independently checks sparse augmented matrices, composes independent contiguous chunks in source order, and powers input-independent transfers without traversing the fold body for each element. A shape-changing seed first runs the original step semantics until the proved width is reached. Variable coefficient matrices also support the existing explicit worker option.
+
+```sh
+node src/cli.mjs native-optimization examples/native-vector-fold.gs
+node scripts/benchmark-native-vector-fold.mjs 8192 3
+```
+
 ### Counted iteration and certified closed forms
 
 ```gs

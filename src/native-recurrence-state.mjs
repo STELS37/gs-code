@@ -5,15 +5,14 @@ import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polyno
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {sameTerms,termExpression,reduceRecurrenceScale,additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {normalizeStateCoordinates} from "./native-state-coordinates.mjs";
+import {evaluateExactMatrixRows,applyExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {extractEventRecurrence,executeEventRecurrence} from "./native-recurrence-event.mjs";
 const cache=new WeakMap();
 class StateBudget extends Error {}
 const literal=n=>({op:"literal",type:"int",value:String(n)});
 const variable=name=>({op:"var",type:"int",name});
 const operation=(op,...args)=>({op,type:"int",args});
-const exact=e=>e?.op==="literal"&&e.type==="int"?BigInt(e.value):
-  e?.op==="neg"&&e.args[0].op==="literal"?-BigInt(e.args[0].value):undefined;
-const ring=new Set(["add","sub","mul","neg"]);
 // A strictly acyclic off-diagonal graph for M-I establishes nilpotence
 // independently of capture values. Its longest path is an upper bound
 // on the last nonzero power, not a numerical eigenvalue approximation.
@@ -47,70 +46,11 @@ export function affineStateRecurrence(fn){
 }
 export const countedRecurrence=fn=>additivePolynomialRecurrence(fn)??affineStateRecurrence(fn);
 function extract(fn){
-  const [state,index,...captures]=fn.parameters,vector=fn.resultType==="ints";
-  if(fn.requires.length||!state||index?.type!=="int"||
-    state.type!==(vector?"ints":"int")||(!vector&&fn.resultType!=="int")||captures.some(p=>p.type!=="int"))return;
-  // The result must establish the same number of coordinates on every
-  // positive step. A different-length seed is handled by one exact step.
-  const shapes=new WeakMap();
-  function shape(e){
-    if(shapes.has(e))return shapes.get(e);
-    let result;
-    if(e.op==="ints")result=e.args.length;
-    else if(e.op==="var"&&e.name===state.name)result=-1;
-    else if(e.op==="if"){
-      const a=shape(e.args[1]),b=shape(e.args[2]);
-      if(a===b)result=a;else if(a===-1)result=b;else if(b===-1)result=a;
-    }else if(e.op==="ints_concat"){
-      const a=shape(e.args[0]),b=shape(e.args[1]);
-      if(a!==undefined&&b!==undefined&&a>=0&&b>=0)result=Math.min(129,a+b);
-    }
-    shapes.set(e,result);return result;
-  }
-  const width=vector?shape(fn.body):1;
-  if(width===undefined||width<0||width>128)return;
   let work=0;
   const tick=(n=1)=>{if((work+=n)>100000)throw new StateBudget();};
-  const stateNames=Array.from({length:width},(_,i)=>"$state"+i),indexName="$index",
-    captureNames=captures.map((_,i)=>"$capture"+i),names=[...stateNames,indexName,...captureNames],
-    stateVars=stateNames.map(variable),stateRef={kind:"vector",items:stateVars},bindings=new Map([
-      [state.name,vector?stateRef:stateVars[0]],[index.name,variable(indexName)],
-      ...captures.map((p,i)=>[p.name,variable(captureNames[i])])]);
-  const basis=createNativeIntegerBasis(names,tick),terms=e=>basis.terms(basis.normalForm(e));
-  const normalized=mapNativeExpressionGraph([fn.body],(e,args)=>{
-    tick();
-    if(e.op==="var")return bindings.get(e.name);
-    if(e.op==="literal")return e.type==="int"||e.type==="bool"?e:undefined;
-    if(!args||args.some(a=>!a))return;
-    if(ring.has(e.op)&&args.every(a=>a.type==="int"))return operation(e.op,...args);
-    if(e.op==="if"&&args[0].type==="bool"){
-      const [c,y,n]=args;
-      if(y.kind==="vector"&&n.kind==="vector"&&y.items.length===n.items.length)
-        return {kind:"vector",items:y.items.map((v,i)=>({op:"if",type:"int",args:[c,v,n.items[i]]}))};
-      if(y.type===n.type&&["int","bool"].includes(y.type))return {op:"if",type:y.type,args};
-    }
-    if(["lt","lte","gt","gte","eq","ne"].includes(e.op)&&args.every(a=>a.type==="int"))
-      return {op:e.op,type:"bool",args};
-    if(["eq","ne","and","or","not"].includes(e.op)&&args.every(a=>a.type==="bool"))
-      return {op:e.op,type:"bool",args};
-
-    if(e.op==="ints"&&args.every(a=>a.type==="int")){
-      tick(args.length);if(args.length>128)return;return {kind:"vector",items:args};
-    }
-    if(e.op==="ints_concat"&&args.every(a=>a.kind==="vector")){
-      const size=args[0].items.length+args[1].items.length;tick(size);if(size>128)return;
-      return {kind:"vector",items:args[0].items.concat(args[1].items)};
-    }
-    if(e.op==="ints_len"&&args[0].kind==="vector")return literal(args[0].items.length);
-    if(e.op==="ints_get"&&args[0].kind==="vector"&&args[1].type==="int"&&args[2].type==="int"){
-      const i=exact(args[1]);if(i===undefined)return;
-      return i>=0n&&i<BigInt(args[0].items.length)?args[0].items[Number(i)]:args[2];
-    }
-  })[0];
-  if(!normalized||vector&&normalized.kind!=="vector"||!vector&&normalized.type!=="int")return;
-  const roots=shareNativeExpressionRoots(vector?normalized.items:[normalized]);
-  if(vector&&roots.length!==width)return;
-  const context={vector,width,captures:captures.length,names,basis,tick,terms,indexName};
+  const context=normalizeStateCoordinates(fn,tick);
+  if(!context)return;
+  const {roots,names}=context;
   if(roots.every(isNativeArithmeticRegion))return stateOperator(roots,context);
   return extractEventRecurrence(roots,context,(rs,clockStride=1n,optional=false)=>{
     // A non-closing leaf must not discard proved operators of its
@@ -317,21 +257,7 @@ export function executeStateRecurrence(count,seed,captures,plan,step,metrics,sta
     if(metrics){metrics.period=plan.period;metrics.transient=plan.transient;metrics.method="period-reduction";metrics.remainingSteps=String(count);}
     if(count===0n)return plan.vector?(Object.isFrozen(seed)?seed:Object.freeze(seed.slice())):seed;
   }
-  const monomials=new Map();
-  function coefficient(terms){
-    let total=0n;
-    for(const [c,p] of terms){
-      const key=p.join(",");let product=monomials.get(key);
-      if(product===undefined){
-        product=1n;for(let j=0;j<p.length;j+=2)product*=captures[p[j]]**BigInt(p[j+1]);
-        monomials.set(key,product);
-      }
-      total+=BigInt(c)*product;
-    }
-    return total;
-  }
-  let rows=plan.rows.map(row=>row.map(([j,t])=>[j,coefficient(t)]).filter(([,c])=>c!==0n)),
-    initial=plan.vector?seed:[seed];
+  let rows=evaluateExactMatrixRows(plan.rows,captures),initial=plan.vector?seed:[seed];
   const coordinates=[...initial,start];
   let state=plan.observables?plan.observables.map(p=>{
     let value=1n;
@@ -340,18 +266,11 @@ export function executeStateRecurrence(count,seed,captures,plan,step,metrics,sta
   }):[...initial,1n,...Array.from({length:plan.degree},(_,i)=>start**BigInt(i+1))];
   function apply(matrix,values){
     if(metrics)metrics.matrixVectorProducts=(metrics.matrixVectorProducts??0)+1;
-    return matrix.map(row=>row.reduce((sum,[j,c])=>sum+(c===1n?values[j]:c===-1n?-values[j]:c*values[j]),0n));
+    return applyExactMatrix(matrix,values);
   }
   function square(matrix){
     if(metrics)metrics.matrixSquares=(metrics.matrixSquares??0)+1;
-    return matrix.map(row=>{
-      const out=new Map();
-      for(const [j,a] of row)for(const [k,b] of matrix[j]){
-        const next=(out.get(k)??0n)+a*b;
-        if(next)out.set(k,next);else out.delete(k);
-      }
-      return [...out];
-    });
+    return multiplyExactMatrices(matrix,matrix);
   }
   if(plan.nilpotentDepth!==undefined){
     if(metrics)metrics.method="finite-binomial";

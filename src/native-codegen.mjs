@@ -7,6 +7,8 @@ import {nativeDependencies,validateNativeProgram} from "./native-language.mjs";
 import {nativeConditionalProgram} from "./native-condition-opt.mjs";
 import {nativeCollectionPlans,renderNativeCollection} from "./native-collection-opt.mjs";
 import {affineFoldRuntime} from "./native-fold-synthesis.mjs";
+import {exactMatrixRuntime} from "./native-exact-matrix.mjs";
+import {vectorFoldRuntime} from "./native-vector-fold.mjs";
 import {executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {executeEventRecurrence,eventAffineFlip} from "./native-recurrence-event.mjs";
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
@@ -98,7 +100,12 @@ function emit(original,options,link){
       const sequence=collection?.get(e);
       if(sequence){
         if(sequence.demand==="affine-composition")for(const name of Object.keys(affineFoldRuntime))primitives.add(name);
+        if(sequence.demand==="vector-affine-composition"){
+          for(const name of [...Object.keys(vectorFoldRuntime),...Object.keys(exactMatrixRuntime)])primitives.add(name);
+          statePlan(sequence.sink.composition);
+        }
         if(sequence.demand==="state-power"){
+          for(const name of ["evaluateExactMatrixRows","applyExactMatrix","multiplyExactMatrices"])primitives.add(name);
           primitives.add("executeStateRecurrence");statePlan(sequence.sink.recurrence);
           if(sequence.sink.recurrence.events){primitives.add("executeEventRecurrence");primitives.add("eventAffineFlip");}
         }
@@ -153,7 +160,7 @@ function emit(original,options,link){
     "  constructor(callee,values"+(link?",programIndex":"")+"){super(\"GS precondition failed for \"+callee);this.name=\"NativeCompiledPreconditionError\";this.callee=callee;this.argumentsMap=values;"+(link?"this.programIndex=programIndex;":"")+"}",
     "}"
   ];
-  for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?nativeEqual:op==="executeStateRecurrence"?executeStateRecurrence:op==="executeEventRecurrence"?executeEventRecurrence:op==="eventAffineFlip"?eventAffineFlip:affineFoldRuntime[op]??nativePrimitives[op]??iterationPrimitives[op]).toString());
+  for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?nativeEqual:op==="executeStateRecurrence"?executeStateRecurrence:op==="executeEventRecurrence"?executeEventRecurrence:op==="eventAffineFlip"?eventAffineFlip:affineFoldRuntime[op]??vectorFoldRuntime[op]??exactMatrixRuntime[op]??nativePrimitives[op]??iterationPrimitives[op]).toString());
   for(const {name,plan} of statePlans.values())lines.push("const "+name+"="+JSON.stringify(plan)+";");
   for(const fn of program.functions){
     if(implementation(fn.name)!==fn.name)continue;
