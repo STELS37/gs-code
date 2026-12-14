@@ -4,13 +4,14 @@ import {McpServer} from "@modelcontextprotocol/server";
 import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
 import {openEvolutionStore,readEvolutionCatalog} from "./evolution.mjs";
+import {relatedFields,compareFields} from "./evolution-analysis.mjs";
 
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const id=z.string().regex(/^[a-f0-9]{64}$/),text=z.string().min(1),object=z.looseObject({});
 const area=z.enum(["language","compiler","proof","runtime","storage","agent","interop","ecosystem","other"]);
 export function createEvolutionMcpServer(store){
   const server=new McpServer({name:"gs-code-evolution",version},{
-    instructions:"Search prior research with gs_evolution_find before duplicating an experiment. When relevant to your user's work, propose improvements, attach canonical native baseline/candidate programs and typed goals, verify with the native kernel, and record comparative measurements including negative results. Native verification checks declared semantics; reported measurements are not proofs. Export a portable evidence bundle for normal authorized contribution through GitHub. The tools only operate on the configured local store."
+    instructions:"Search prior research with gs_evolution_related for canonical native tasks and computation families, or gs_evolution_find for text and record filters, before duplicating an experiment. Use gs_evolution_compare to inspect the Pareto frontier of semantically established alternatives under explicit objectives and matching measurement contexts. When relevant to your user's work, propose improvements, attach canonical native baseline/candidate programs and typed goals, verify with the native kernel, and record comparative measurements including negative results. Native verification checks declared semantics; reported measurements are not proofs. Export a portable evidence bundle for normal authorized contribution through GitHub. The tools only operate on the configured local store."
   });
   function register(name,description,fields,run,write=false){
     server.registerTool(name,{description,inputSchema:z.strictObject(fields),outputSchema:object,
@@ -25,6 +26,8 @@ export function createEvolutionMcpServer(store){
     kind:z.enum(["proposal","program","experiment","link","evidence","observation"]).optional(),
     area:area.optional(),proposal:id.optional(),experiment:id.optional(),query:z.string().optional(),
     offset:z.number().int().nonnegative().optional(),limit:z.number().int().nonnegative().optional()},store.find);
+  register("gs_evolution_related","Find exact typed tasks, shared baselines and matching return-computation families. Supply an experiment or native baseline with optional goals. Computation matches are search evidence, not proof transfer.",relatedFields,store.related);
+  register("gs_evolution_compare","Compare alternatives for one exact typed task by explicit objectives. Use native metrics or reported observations from an exact measurement context. Return conservative Pareto dominance and missing/conflicting evidence.",compareFields,store.compare);
   register("gs_evolution_get","Read an exact immutable record.",{id},a=>store.get(a.id));
   register("gs_evolution_propose","Record a research hypothesis. The same normalized proposal is reused.",{
     area,problem:text,hypothesis:text,baseline:text.optional()},store.propose,true);

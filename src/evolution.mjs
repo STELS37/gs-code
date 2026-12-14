@@ -4,8 +4,9 @@ import {canonical,hashObject,digest} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {compileNative,validateNativeProgram} from "./native-language.mjs";
-import {compileNativeTask,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
+import {compileNativeTask,nativeTaskGoalViews,createNativeVerifier,verifyNativeCertificate,verifyNativeRelationCertificate} from "./native-proof.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
+import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {readFileSync,readdirSync,mkdirSync,writeFileSync} from "node:fs";
 import path from "node:path";
 import * as z from "zod/v4";
@@ -163,7 +164,21 @@ function validateReferences(record,get){
   if(record.kind==="program")assertProgram(record);
   if(record.kind==="experiment"){
     const before=assertProgram(get(record.body.baseline));
-    if(!equal(record.body.goals??null,normalizedGoals(before,record.body.goals)??null))fail("noncanonical experiment goals");
+    const goals=record.body.goals;
+    if(goals!==undefined){
+      const task=compileNativeTask(before,goals);
+      if(!equal(goals,task.goals)){
+        // A newer compiler may compact a historical canonical typed tree.
+        // Keep its immutable record identity and validate its typed content.
+        const views=nativeTaskGoalViews(before,task);
+        if(goals.length!==views.length||goals.some((g,i)=>{
+          if(equal(g,task.goals[i]))return false;
+          if(own(g,"graph"))return true;
+          const {function:name,domain,when,ensures}=views[i];
+          return !equal(g,{function:name,domain,when,ensures});
+        }))fail("noncanonical experiment goals");
+      }
+    }
   }
 }
 export function openEvolutionStore(directory){
@@ -172,13 +187,22 @@ export function openEvolutionStore(directory){
   const coordinator=createNativeWorkCoordinator(directory);
   let head=journal.genesis;
   const index=new Map(),byKind=new Map(kinds.map(k=>[k,new Set()]));
+  const experiments=[],byExperiment=new Map();
   function indexBatch(entry){
     const records=bundleShape.parse(entry.payload).records;
     for(const [position,record] of records.entries()){
       const r=validate(record);
       if(index.has(r.id))fail("duplicate journal record "+r.id);
-      index.set(r.id,{sequence:entry.revision,position,summary:summary(r)});
+      const s=summary(r);
+      index.set(r.id,{sequence:entry.revision,position,summary:s});
       byKind.get(r.kind).add(r.id);
+      if(r.kind==="experiment")experiments.push(r.id);
+      if(s.experiment){
+        if(!byExperiment.has(s.experiment))byExperiment.set(s.experiment,new Map());
+        const refs=byExperiment.get(s.experiment);
+        if(!refs.has(r.kind))refs.set(r.kind,[]);
+        refs.get(r.kind).push(s);
+      }
     }
     head=journal.cursor(entry);
   }
@@ -247,13 +271,23 @@ export function openEvolutionStore(directory){
     }
     return {items,total,offset,remaining:Math.max(0,total-offset-items.length),revision:head.revision};
   }
+  const evidenceFor=key=>byExperiment.get(key)?.get("evidence")??[];
+  const observationsFor=key=>byExperiment.get(key)?.get("observation")??[];
+  const linksFor=key=>[...(byExperiment.get(key)?.get("link")??[]),...observationsFor(key)].map(s=>s.proposal);
   function currentEvidence(experimentId,{includeInconclusive=false}={}){
-    for(const eid of byKind.get("evidence")){
-      const s=index.get(eid).summary;
-      if(s.experiment===experimentId&&s.evaluator===evaluatorIdentity()&&
-        (includeInconclusive||s.verdict!=="inconclusive"))return read(eid);
-    }
+    const current=evidenceFor(experimentId).filter(s=>s.evaluator===evaluatorIdentity());
+    const conclusive=current.filter(s=>s.verdict!=="inconclusive");
+    // Do not silently select a favorable result if a historical replay of
+    // the same evaluator has produced conflicting conclusive outcomes.
+    if(new Set(conclusive.map(s=>s.verdict)).size>1)return undefined;
+    const selected=conclusive[0]??(includeInconclusive?current[0]:undefined);
+    return selected?read(selected.id):undefined;
   }
+  const analysis=createEvolutionAnalysis({read,experiments,evidenceFor,observationsFor,linksFor,evaluatorIdentity,
+    prepare(source,goals){
+      const record=programRecord(source);
+      return {baseline:record.id,program:record.body.program,goals:normalizedGoals(record.body.program,goals)};
+    }});
   const inFlight=new Map();
   async function verify(experimentId,{fresh=false}={}){
     const ex=required(experimentId,"experiment"),key=ex.id+":"+evaluatorIdentity();
@@ -330,7 +364,9 @@ export function openEvolutionStore(directory){
       return {record,association:association.id,...append([a,b,record,association])};
     },
     observe(input){const record=make("observation",input);return {record,...append([record])};},
-    get:key=>required(key),find:list,verify,exportBundle,importBundle
+    get:key=>required(key),find:list,verify,exportBundle,importBundle,
+    related(input){refresh();return {...analysis.related(input),revision:head.revision};},
+    compare(input){refresh();return {...analysis.compare(input),revision:head.revision};}
   });
 }
 // Public Git catalogs are record files, not growing replicated bundles. Merge

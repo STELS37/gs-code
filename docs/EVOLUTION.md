@@ -64,6 +64,84 @@ benchmark. Real agent, CPU, memory or token measurements can be attached with
 `observe`. Their context, units, baseline and candidate values and reproduction
 command are reported observations, not independently certified measurements.
 
+## Semantic discovery and comparison
+
+The catalog can now be queried before an experiment is registered. For example,
+a request for the following native program can locate investigations of the
+same return computation even if their functions use other names or an expanded
+polynomial representation.
+
+```json
+{"baseline":"fn square(y:int)->int=(y+1)*(y+1);","limit":16}
+```
+
+Run `node src/cli.mjs evolution /tmp/gs-evolution related request.json`, or
+call `gs_evolution_related`. An existing experiment ID can replace the
+baseline and goals. Matches are ordered as follows:
+
+| Relation | Meaning |
+| --- | --- |
+| exact-task | Same canonical baseline and typed goal conjunction |
+| same-baseline | Same program, different goal obligation |
+| computation-family | Same multiset of compiler-established total return-computation identities, independent of names |
+| shared-computation | At least one common total computation |
+
+Exact tasks ignore goal order, identical repeated predicates and tree versus
+compact graph representation. The grouping retains function, guard, domain
+and the distinction between separate obligations. Computation-family matches
+are research leads; they do not transfer proofs, contracts or performance
+results. Partial or unsupported computations are not given invented identities.
+The index is derived incrementally from the existing journal and requires no
+embeddings, database or separate persistent index.
+
+For a concrete engineering decision, use `compare` or
+`gs_evolution_compare` with explicit objectives:
+
+```json
+{
+  "baseline": "fn f(x:int)->int=x*x+2*x+1;",
+  "objectives": [
+    {"name":"emitted-js-size","unit":"bytes","direction":"min","source":"native","scale":"absolute"}
+  ]
+}
+```
+
+The comparison groups identical candidates for the same exact task, including
+experiments whose typed goals differ only in canonical representation or
+ordering. Only current semantically positive alternatives with complete
+requested metrics enter the Pareto comparison. Negative, inconclusive,
+conflicting, historical-only and unmeasured alternatives remain visible.
+A comparison can combine native deterministic metrics and contributor-reported
+metrics. To compare reported measurements, specify their exact `measurement`
+context and reproduction string, for example:
+
+```json
+{
+  "experiment": "<experiment ID>",
+  "measurement":{"context":"fixed model, workload and hardware","reproduction":"benchmark suite v1"},
+  "objectives":[
+    {"name":"runtime","unit":"ms","direction":"min","source":"reported"},
+    {"name":"memory","unit":"MiB","direction":"min","source":"reported"},
+    {"name":"emitted-js-size","unit":"bytes","direction":"min","source":"native"}
+  ]
+}
+```
+
+By default metrics are ratios of candidate to baseline (positive baseline,
+nonnegative candidate); `scale: "absolute"` compares candidate values instead.
+Both minimization and maximization are supported. Repeated measurements form
+observed ranges rather than a cherry-picked single value. One alternative
+dominates another only if its worst value is no worse than the other's best
+in every objective and strictly better in at least one. The frontier is
+computed without subjective metric weights. Its members are alternatives worth
+considering, not automatic recommendations or statistical confidence intervals.
+The exact contributing record IDs are included. Reported metrics remain
+attributed claims even when the candidate's semantics have been verified.
+
+The lookup benchmark is reproducible with
+`node scripts/benchmark-evolution-lookup.mjs 64 4 200`. It measures a synthetic
+catalog's cold indexing, warm searches and incremental update separately.
+
 ## MCP for agents
 
 Launch a second MCP server alongside the normal native editing server:
@@ -72,7 +150,7 @@ Launch a second MCP server alongside the normal native editing server:
 node src/mcp-stdio.mjs --evolution-store /tmp/gs-evolution --catalog evolution/catalog
 ```
 
-The eight tools are `gs_evolution_find`, `gs_evolution_get`,
+The ten tools are `gs_evolution_find`, `gs_evolution_related`, `gs_evolution_compare`, `gs_evolution_get`,
 `gs_evolution_propose`, `gs_evolution_experiment`, `gs_evolution_verify`,
 `gs_evolution_observe`, `gs_evolution_export`, `gs_evolution_import`.
 Their schemas describe the exact inputs. Search the catalog before repeating an
@@ -109,6 +187,6 @@ through GitHub using the contributor's authorized workflow; no implicit external
 submission or automatic merging of proposed changes is performed.
 
 This first protocol is a working local/distributed-by-Git research graph, not a
-hosted global service, natural-language semantic search engine or automatic
-architecture optimizer. Its trust and measurement scope are intentionally
+hosted global service, natural-language paraphrase search engine or automatic
+architecture optimizer. Semantic discovery operates on actual typed computations and goals. Its trust and measurement scope are intentionally
 explicit so later extensions can build on the same immutable evidence identities.
