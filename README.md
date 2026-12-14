@@ -74,6 +74,21 @@ node --test test/native-machine-control.test.mjs test/native-machine-riscv.test.
 
 The compiler reduces pure conditional integer expressions to a shared decision DAG, normalizes exact affine thresholds and input comparisons, refines the result range along reachable paths, and independently verifies actual comparisons, branch destinations and terminal arithmetic bytes. Equivalent leaves share code and unreachable decisions disappear. The generated control graph has no managed runtime. General loops and effectful conditional control are subsequent semantic extensions.
 
+### Counted iteration and certified closed forms
+
+```gs
+fn odd_step(a:int,i:int)->int=a+2*i+1;
+fn square(n:int)->int requires n>=0 && n<=65535 = iterate(odd_step,n,0);
+```
+
+```sh
+node src/cli.mjs native-machine examples/native-recurrence.gs square --target armv7m-thumb
+node src/cli.mjs native-machine examples/native-recurrence.gs squares --target riscv32-ilp32
+node --test test/native-recurrence.test.mjs test/native-machine-riscv.test.mjs
+```
+
+`iterate(step,count,seed,captures...)` applies the named step to the accumulator and each index from zero through count minus one; a nonpositive count returns the seed. The interpreter, JavaScript optimizer and machine compiler share checked polynomial recurrence identities. Supported additive polynomial steps can execute without a loop, including integer-valued rational polynomials. Other steps retain exact iterative execution in the interpreter and JavaScript backend.
+
 ### Cortex-M3 firmware
 
 ```sh

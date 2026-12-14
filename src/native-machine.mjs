@@ -12,6 +12,7 @@ import {machineArguments,machineRegisters,machineFunction,machineDomain,machineP
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineControlPlan} from "./native-machine-control.mjs";
 import {encodeMachineControl} from "./native-machine-control-codegen.mjs";
+import {machineScale,machineQuotientRange,quotientArithmeticRoot,finishMachineQuotient} from "./native-machine-quotient.mjs";
 import {verifyNativeMachine,verifyMachineLeaf} from "./native-machine-verify.mjs";
 import {createHash} from "node:crypto";
 const commutative=new Set(["add","mul"]);
@@ -54,7 +55,7 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
 }
 function fitsHostResult(range){return machineResultFits(range,64,"signed");}
 export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto"}={}){
-  const abi=machineTarget(target),{program,fn}=machineFunction(input,name,target);
+  const abi=machineTarget(target),{program,fn,scale}=machineFunction(input,name,target);
   if(!["auto",32,64].includes(wordWidth))throw new Error("Invalid machine word selection");
   if(!["auto","source"].includes(scheduling))throw new Error("Invalid machine scheduling selection");
   if(!["auto","registers"].includes(storage))throw new Error("Invalid machine storage selection");
@@ -64,28 +65,32 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   // accepted executable bytes or invalidate the evidence through a view.
   if(proofCacheDir===undefined&&entries.has(key))return structuredClone(entries.get(key));
   const control=!isNativeArithmeticRegion(fn.body),plan=control?machineControlPlan(fn,target):undefined;
-  const domain=machineDomain(fn,target),range=control?plan.range:machineResultRange(fn,domain,machinePolynomial(fn,[fn.body])[0]);
+  const domain=machineDomain(fn,target),range=machineQuotientRange(control?plan.range:machineResultRange(fn,domain,machinePolynomial(fn,[fn.body])[0]),scale);
   if(abi.abiWidth===64&&!fitsHostResult(range))unsupported("Cannot prove that the exact result fits the signed 64-bit ABI");
   const representations=[];
+  const fits=(width,interpretation)=>{
+    try{return machineResultFits(range,machineScale(scale,width).bits,interpretation);}catch{return false;}
+  };
   if(wordWidth!==64){
-    if(machineResultFits(range,32,"unsigned"))representations.push([32,"unsigned"]);
-    else if(machineResultFits(range,32,"signed"))representations.push([32,"signed"]);
+    if(fits(32,"unsigned"))representations.push([32,"unsigned"]);
+    else if(fits(32,"signed"))representations.push([32,"signed"]);
   }
-  if(wordWidth!==32&&abi.abiWidth===64)representations.push([64,"signed"]);
+  if(wordWidth!==32&&abi.abiWidth===64&&fits(64,"signed"))representations.push([64,"signed"]);
   if(!representations.length)unsupported("Cannot prove that the exact result fits the requested machine word");
   const candidates=[],failures=[];
   const rank=(a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||
     a.instructions-b.instructions||a.width-b.width||(a.stackBytes??0)-(b.stackBytes??0)||a.peakRegisters-b.peakRegisters;
   function arithmeticCandidates(body,choices,stack){
     const out=[];
-    for(const {root,method} of machineCandidateRoots(body,optimize))for(const [width,interpretation] of choices)
+    for(const [width,interpretation] of choices)
+      for(const {root,method} of machineCandidateRoots(scale===1n?body:{...body,body:quotientArithmeticRoot(body.body,scale,width)},optimize))
       for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]])
       for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
         try{
           const candidate=target==="armv7m-thumb"?scheduleThumb(body,root,{immediates,preferWide:preferLea,ordering,stack}):
-            target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack}):schedule(body,root,width,interpretation,immediates,preferLea,ordering,stack);
+            target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack}):schedule(body,root,width,scale===1n?interpretation:"unsigned",immediates,preferLea,ordering,stack);
           if(ordering==="pressure"&&candidate.schedule==="source")continue;
-          out.push({...candidate,width,interpretation,method,immediates,preferLea});
+          out.push({...finishMachineQuotient(candidate,target,width,interpretation,scale),width,interpretation,method,immediates,preferLea});
         }catch(error){
           if(!(error instanceof MachineLoweringUnsupported))throw error;
           failures.push(error.message);
@@ -103,7 +108,7 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
         const body={...fn,body:n.root};
         for(const c of arithmeticCandidates(body,[[width,interpretation]],stack)){
           try{
-            verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain:plan.domains.get(n),terms:n.terms});
+            verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain:plan.domains.get(n),terms:n.terms,scale});
             kernels.set(n,c);break;
           }catch(error){failures.push(error.message);}
         }

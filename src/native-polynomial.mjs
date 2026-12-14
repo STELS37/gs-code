@@ -174,7 +174,17 @@ export function createPolynomialKernel({width,tick,affine,node}){
     }
     return bounds(normalized);
   }
-  return {arithmetic,bounds,normalForm,refineBounds,terms};
+  function exactDivide(value,divisor){
+    if(divisor<=0n)throw new Error("Expected positive exact divisor");
+    if(divisor===1n)return value;
+    const out=new Map();
+    for(const t of terms(normalForm(value))){
+      tick();if(t.coefficient%divisor!==0n)return undefined;
+      put(out,t.powers,t.coefficient/divisor);
+    }
+    return canonical(out);
+  }
+  return {arithmetic,bounds,normalForm,refineBounds,terms,exactDivide};
 }
 
 const regions=new WeakMap(),ringOperators=new Set(["neg","add","sub","mul"]);

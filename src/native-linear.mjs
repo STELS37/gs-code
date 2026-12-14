@@ -297,5 +297,11 @@ export function createLinearAlgebra(parameters,{timeoutMs=2000,maxWork=100000,ce
     return incomplete?{status:"unknown",reason:"Integer feasibility incomplete",...stats()}:
       {status:"unsat",...(certificates?{certificate:{schema:linearRefutationSchema,branches}}:{}),...stats()};
   }
-  return {constant,variable,and,or,not,implies:(a,b)=>or(not(a),b),select,binary,unary,identity:a=>a.id,solve};
+  function exactDivide(value,divisor){
+    if(value.kind==="choice")return select(value.condition,exactDivide(value.yes,divisor),exactDivide(value.no,divisor));
+    const result=polynomial.exactDivide(value,divisor);
+    if(result===undefined)undecided("Integer quotient needs further reasoning");
+    return result;
+  }
+  return {constant,variable,and,or,not,implies:(a,b)=>or(not(a),b),select,binary,unary,exactDivide,identity:a=>a.id,solve};
 }

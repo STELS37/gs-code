@@ -1,6 +1,9 @@
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {validateNativeProgram, nativeArguments} from "./native-language.mjs";
-import {evaluateNativeGraph} from "./native-expression-graph.mjs";
+import {evaluateNativeGraph,nativeExpressionObjectHash,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
+import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
+import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
+import {hashObject} from "./snapshot.mjs";
 
 import {machineTarget} from "./native-machine-targets.mjs";
 export {machineArguments,machineRegisters,machineTargets,machineTarget} from "./native-machine-targets.mjs";
@@ -23,14 +26,37 @@ export function isMachineControlRegion(root){
   }
   machineControlRegions.set(root,true);return true;
 }
+// Dependency-sensitive lowering: a certificate is re-derived from the
+// current typed step, not accepted from the compiler or a stale receipt.
+const iterationLowerings=new WeakMap();
+function lowerIterations(program,source){
+  let plans=iterationLowerings.get(program);
+  if(!plans){plans=new WeakMap();iterationLowerings.set(program,plans);}
+  if(plans.has(source))return plans.get(source);
+  const byName=new Map(program.functions.map(f=>[f.name,f])),iterations=[];
+  const scaled=lowerScaledRecurrences(source.body,source.parameters,e=>{
+    const step=byName.get(e.callee),recurrence=additivePolynomialRecurrence(step);
+    if(recurrence)iterations.push(Object.freeze({step:step.name,stepHash:step.semanticHash,degree:recurrence.degree,
+      denominator:String(recurrence.denominator),identity:recurrence.key}));
+    return recurrence;
+  });
+  let result={fn:source,scale:1n};
+  if(scaled&&iterations.length){
+    const body=shareNativeExpressionRoots([scaled.root])[0];
+    result={fn:Object.freeze({...source,body}),scale:scaled.scale,iterations:Object.freeze(iterations),
+      executionHash:hashObject(["gs-code/recurrence-lowering-v1",String(scaled.scale),nativeExpressionObjectHash(body)])};
+  }
+  Object.freeze(result);plans.set(source,result);return result;
+}
 export function machineFunction(input,name,target="x86_64-sysv"){
   const abi=machineTarget(target);
-  const program=validateNativeProgram(input),fn=program.functions.find(f=>f.name===name);
-  if(!fn)throw new Error("Unknown GS function "+name);
+  const program=validateNativeProgram(input),source=program.functions.find(f=>f.name===name);
+  if(!source)throw new Error("Unknown GS function "+name);
+  const {fn,iterations,executionHash,scale=1n}=isMachineControlRegion(source.body)?{fn:source}:lowerIterations(program,source);
   if(fn.resultType!=="int"||fn.parameters.some(p=>p.type!=="int")||fn.parameters.length>abi.arguments.length||
      !isMachineControlRegion(fn.body))
-    unsupported("Machine lowering currently supports pure integer ring and conditional functions with up to "+abi.arguments.length+" register arguments for "+abi.id);
-  return {program,fn};
+    unsupported("Machine lowering currently supports pure integer ring, conditional and proved polynomial recurrence functions with up to "+abi.arguments.length+" register arguments for "+abi.id);
+  return {program,fn,iterations,executionHash,scale};
 }
 
 // The domain is a conservative box over representable ABI inputs. Each

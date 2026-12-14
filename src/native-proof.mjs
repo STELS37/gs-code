@@ -1,3 +1,4 @@
+import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 import {checkLinearRefutation} from "./native-linear-certificate.mjs";
@@ -346,7 +347,7 @@ function lower(algebra,e,env,functions,memo){
 }
 function lowerNode(algebra,e,env,functions,memo){
   requireNumericTheory(e.type);
-  if(isNativeIteration(e))throw new NativeTheoryUndecided("Symbolic iteration theory not implemented");
+  if(isNativeIteration(e)&&e.op!=="iterate")throw new NativeTheoryUndecided("Symbolic iteration theory not implemented");
   const truth=()=>algebra.constant("bool",true);
   const all=xs=>{const xs2=xs.filter(x=>x!==null);return xs2.length===0?null:xs2.length===1?xs2[0]:algebra.and(...xs2);};
   const guard=(condition,safety)=>safety===null?null:algebra.implies(condition,safety);
@@ -356,6 +357,18 @@ function lowerNode(algebra,e,env,functions,memo){
   const [a,b,c]=args.map(x=>x.value);
   const safe=all(args.map(x=>x.safe));
   switch(e.op){
+    case "iterate":{
+      const recurrence=additivePolynomialRecurrence(functions.get(e.callee));
+      if(!recurrence)throw new NativeTheoryUndecided("Counted iteration has no proved additive polynomial recurrence");
+      const local=new Map([[recurrence.parameters[recurrence.index],a],
+        ...recurrence.parameters.slice(recurrence.index+1).map((name,i)=>[name,args[i+2].value])]);
+      const numerator=lower(algebra,recurrence.numerator,local,functions,memo).value;
+      const sum=recurrence.denominator===1n?numerator:
+        algebra.exactDivide?algebra.exactDivide(numerator,recurrence.denominator):
+          (()=>{throw new NativeTheoryUndecided("Rational polynomial recurrence needs integer quotient reasoning");})();
+      const positive=algebra.binary("gte",a,algebra.constant("int",0n));
+      return {value:algebra.select(positive,algebra.binary("add",b,sum),b),safe};
+    }
     case "call":{
       const abstract=memo.get(abstraction);
       if(abstract)return abstract(e,args.map(x=>x.value),safe);
@@ -393,6 +406,7 @@ function z3Algebra(ctx,parameters,timeoutMs){
     and:(...xs)=>ctx.And(...xs),or:(...xs)=>ctx.Or(...xs),not:a=>ctx.Not(a),
     implies:(a,b)=>ctx.Implies(a,b),select:(a,b,c)=>ctx.If(a,b,c),identity:a=>a.id(),
     unary:(op,a)=>op==="not"?ctx.Not(a):ctx.Int.val(0).sub(a),
+    exactDivide:(a,d)=>a.div(ctx.Int.val(d)),
     binary(op,a,b){
       switch(op){
         case "add":return a.add(b);case "sub":return a.sub(b);case "mul":return a.mul(b);

@@ -53,7 +53,14 @@ function fold(step,values,seed,...captures){
 }
 export const collectionPrimitives=Object.freeze({ints,ints_len,ints_get,ints_concat});
 export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrimitives});
-export const iterationPrimitives=Object.freeze({map_ints,fold});
+// Count is an exact integer; a nonpositive count is the empty iteration.
+// Captures and seed are evaluated eagerly, exactly as for fold.
+function iterate(step,count,seed,...captures){
+  let result=seed;
+  for(let i=0n;i<count;i++)result=step(result,i,...captures);
+  return result;
+}
+export const iterationPrimitives=Object.freeze({map_ints,fold,iterate});
 export const isNativeIteration=e=>Object.hasOwn(iterationPrimitives,e.op);
 export const isNativeInvocation=e=>e.op==="call"||isNativeIteration(e);
 // Arguments of a loop step are determined by the sequence and seed types.
@@ -63,6 +70,8 @@ export function invocationSignature(op,args){
   if(op==="call")return {parameters:args.map(a=>a.type)};
   if(op==="map_ints"&&args.length>=1&&args[0].type==="ints")
     return {parameters:["int","int",...args.slice(1).map(a=>a.type)],stepResult:"int",resultType:"ints"};
+  if(op==="iterate"&&args.length>=2&&args[0].type==="int")
+    return {parameters:[args[1].type,"int",...args.slice(2).map(a=>a.type)],stepResult:args[1].type,resultType:args[1].type};
   if(op==="fold"&&args.length>=2&&["ints","text"].includes(args[0].type))
     return {parameters:[args[1].type,"int","int",...args.slice(2).map(a=>a.type)],stepResult:args[1].type,resultType:args[1].type};
   return undefined;

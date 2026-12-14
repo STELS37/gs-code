@@ -233,3 +233,28 @@ test("RV32IM executes the shared conditional graph on admitted inputs",{skip:!qe
   executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.values,c.expected)));
   t.diagnostic(JSON.stringify({actualConditionalCalls:cases.length}));
 });
+
+// Verify independent arithmetic expectations, not the optimized interpreter.
+test("RV32IM executes certified polynomial recurrences and modular quotients",{skip:!qemu,timeout:30000},t=>{
+  const p=compileNative(readFileSync(new URL("../examples/native-recurrence.gs",import.meta.url),"utf8")),
+    kernels=[],cases=[],limits={square:65535,triangle:32768,negative:32768,double_triangle:32768,squares:1000,cubes:200,pairs:1000,nested:1000,captured:1000};
+  const T=n=>n*(n-1n)/2n,S=n=>n*(n-1n)*(2n*n-1n)/6n;
+  let seed=0x5194a8e3n;
+  for(const fn of p.functions.filter(f=>Object.hasOwn(limits,f.name)))for(const optimize of [false,true]){
+    const r=compileNativeMachine(p,fn.name,{target,optimize}),name=fn.name+(optimize?"_opt":"_base");
+    assert.deepEqual(verifyNativeMachine(p,fn.name,raw(r),options(r)),r.evidence);
+    kernels.push([name,r]);
+    const min=fn.name==="triangle"?-100n:fn.name==="captured"?-10n:0n,max=BigInt(limits[fn.name]);
+    for(let j=0;j<64;j++){
+      seed=BigInt.asUintN(64,seed*6364136223846793005n+1442695040888963407n);
+      const n=j===0?min:j===1?max:j===2?0n:j===3?1n:j===4?2n:min+seed%(max-min+1n),
+        k=n>0n?n:0n,c=BigInt(j%17-8),s=BigInt(j%201-100);
+      const expected=({square:()=>k*k,triangle:()=>T(k),negative:()=>-T(k),
+        double_triangle:()=>2n*T(k),squares:()=>S(k),cubes:()=>T(k)**2n,
+        pairs:()=>k*(k-1n)*(k-2n)/3n,nested:()=>T(k)+S(k),captured:()=>s+c*T(k)})[fn.name]();
+      cases.push({name,values:fn.name==="captured"?[n,c,s]:[n],expected});
+    }
+  }
+  executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.values,c.expected)));
+  t.diagnostic(JSON.stringify({actualRecurrenceCalls:cases.length}));
+});

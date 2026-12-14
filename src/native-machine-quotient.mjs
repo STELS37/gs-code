@@ -1,0 +1,50 @@
+// A proved integer result Q=N/D need not execute division. Split D into
+// 2^s * odd, multiply the numerator by the inverse of odd modulo 2^W,
+// then shift s bits. The range proof ensures the remaining W-s bits
+// encode the exact signed/unsigned Q. This also works when N itself
+// overflows the selected machine word.
+export function machineScale(scale,width){
+  if(typeof scale!=="bigint"||scale<=0n)throw new Error("Invalid exact quotient scale");
+  let odd=scale,shift=0;
+  while(odd%2n===0n){odd/=2n;shift++;}
+  if(shift>=width)throw new Error("Exact quotient exceeds machine word");
+  return {odd,shift,bits:width-shift};
+}
+export function machineQuotientRange([lo,hi],scale){
+  const floor=n=>n/scale-(n<0n&&n%scale!==0n?1n:0n);
+  return [-floor(-lo),floor(hi)];
+}
+export function machineInverseOdd(odd,width){
+  // Hensel lifting: each Newton step doubles correct low bits.
+  let inverse=1n;
+  for(let bits=1;bits<width;bits*=2)
+    inverse=BigInt.asUintN(width,inverse*(2n-odd*inverse));
+  return BigInt.asIntN(width,inverse);
+}
+export function quotientArithmeticRoot(root,scale,width){
+  const {odd}=machineScale(scale,width),inverse=machineInverseOdd(odd,width);
+  return inverse===1n?root:{op:"mul",type:"int",args:[root,{op:"literal",type:"int",value:String(inverse)}]};
+}
+// Append exact-quotient finalization to a verified arithmetic candidate.
+// Its existing ABI epilogue has already restored all private stack space.
+export function finishMachineQuotient(candidate,target,width,interpretation,scale){
+  if(scale===1n)return candidate;
+  const {shift}=machineScale(scale,width),signed=interpretation==="signed",bytes=Buffer.from(candidate.bytes);
+  let ret,tail=Buffer.alloc(0),instructions=0;
+  if(target==="x86_64-sysv"){
+    ret=Buffer.from([0xc3]);
+    if(shift){
+      tail=Buffer.from([...(width===64?[0x48]:[]),0xc1,signed?0xf8:0xe8,shift]);instructions++;
+    }
+    if(width===32&&signed){tail=Buffer.concat([tail,Buffer.from([0x48,0x63,0xc0])]);instructions++;}
+  }else if(target==="armv7m-thumb"){
+    ret=Buffer.from([0x70,0x47]);
+    if(shift){tail=Buffer.alloc(2);tail.writeUInt16LE((signed?0x1000:0x0800)|(shift<<6));instructions++;}
+  }else if(target==="riscv32-ilp32"){
+    ret=Buffer.from([0x67,0x80,0,0]);
+    if(shift){tail=Buffer.alloc(4);tail.writeUInt32LE(((signed?0x40000000:0)|(shift<<20)|0x55513)>>>0);instructions++;}
+  }else throw new Error("Unknown quotient target");
+  if(!bytes.subarray(-ret.length).equals(ret))throw new Error("Invalid arithmetic return");
+  return {...candidate,bytes:Buffer.concat([bytes.subarray(0,-ret.length),tail,ret]),
+    instructions:candidate.instructions+instructions,cost:candidate.cost+instructions};
+}

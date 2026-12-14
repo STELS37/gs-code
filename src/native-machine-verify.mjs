@@ -8,6 +8,7 @@ import {openNativeProofCache} from "./native-proof-cache.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineControlPlan} from "./native-machine-control.mjs";
 import {verifyMachineControl} from "./native-machine-control-verify.mjs";
+import {machineScale,machineQuotientRange} from "./native-machine-quotient.mjs";
 import {decodeRiscv} from "./native-machine-riscv-verify.mjs";
 import {decodeThumb} from "./native-machine-thumb-verify.mjs";
 import {createMachineStackState} from "./native-machine-memory.mjs";
@@ -149,22 +150,23 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical}={})
 }
 
 export function verifyNativeMachine(input,name,bytes,{width,interpretation,proofCacheDir,target="x86_64-sysv"}){
-  const abi=machineTarget(target),{program,fn}=machineFunction(input,name,target);
+  const abi=machineTarget(target),{program,fn,iterations,executionHash,scale}=machineFunction(input,name,target);
   if(![32,64].includes(width)||width>abi.abiWidth||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
   const codeHash=createHash("sha256").update(bytes).digest("hex"),functionHash=fn.semanticHash;
-  const key=createHash("sha256").update(JSON.stringify(["gs-code/machine-refinement-v1",target,functionHash,codeHash,width,interpretation])).digest("hex");
+  const key=createHash("sha256").update(JSON.stringify(["gs-code/machine-refinement-v1",target,functionHash,executionHash??null,iterations?.map(r=>r.stepHash)??null,codeHash,width,interpretation])).digest("hex");
   let memo,cacheStatus="miss";
   try{
     if(proofCacheDir!==undefined){
       try{
         memo=openNativeProofCache(proofCacheDir,{solver:"machine"});
         const hit=memo.readMachine(key).result;
-        if(hit?.functionHash===functionHash&&hit.target===target&&hit.codeHash===codeHash&&hit.width===width&&hit.interpretation===interpretation&&hit.bytes===bytes.length)
+        if(hit?.functionHash===functionHash&&hit.executionHash===executionHash&&hit.target===target&&hit.codeHash===codeHash&&hit.width===width&&hit.interpretation===interpretation&&hit.bytes===bytes.length)
           return {...hit,semanticHash:program.semanticHash,function:name,cacheStatus:"hit"};
       }catch{cacheStatus="unavailable";memo?.close();memo=undefined;}
     }
-    const result=verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi});
+    const result={...verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi,scale}),
+      ...(iterations?{executionHash,recurrences:{method:"checked-discrete-antiderivative-v1",loops:iterations.length,scale:String(scale),resultBits:machineScale(scale,width).bits,steps:iterations}}:{})};
     if(memo){
       const {semanticHash,function:ignored,...record}=result;
       try{memo.writeMachine(key,record);}catch{cacheStatus="unavailable";}
@@ -173,25 +175,68 @@ export function verifyNativeMachine(input,name,bytes,{width,interpretation,proof
   }finally{memo?.close();}
 }
 
-// Both ordinary arithmetic and terminal control blocks use precisely
-// the same byte decoder and polynomial/range validation.
-export function verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,terms}){
-  const decoded=target==="armv7m-thumb"?decodeThumb(bytes,fn):target==="riscv32-ilp32"?decodeRiscv(bytes,fn):decodeNativeMachine(bytes,fn,width,interpretation);
-  const [original,machine]=terms?[terms,machinePolynomial(fn,[decoded.root])[0]]:machinePolynomial(fn,[fn.body,decoded.root]);
-  if(polynomialIdentity(original,width)!==polynomialIdentity(machine,width))invalid("modular result differs from source");
-  const range=machineResultRange(fn,domain,original);
-  if(!machineResultFits(range,width,interpretation))invalid("exact result does not fit selected representation");
-  return {...decoded,range};
+// Verify the exact quotient's terminal instructions independently of the
+// emitter. Decode the preceding arithmetic and restored stack as usual.
+function decodeQuotientTail(input,target,width,interpretation,shift){
+  const bytes=Buffer.from(input),signed=interpretation==="signed";
+  let end=bytes.length,instructions=0,ret;
+  const take=n=>{end-=n;if(end<0)invalid("truncated exact quotient tail");return bytes.subarray(end,end+n);};
+  if(target==="x86_64-sysv"){
+    ret=take(1);if(ret[0]!==0xc3)invalid("quotient return");
+    if(width===32&&signed){
+      const ext=take(3);if(ext[0]!==0x48||ext[1]!==0x63||ext[2]!==0xc0)invalid("quotient sign extension");
+      instructions++;
+    }
+    if(shift){
+      const insn=take(width===64?4:3),i=width===64?1:0;
+      if(i&&insn[0]!==0x48||insn[i]!==0xc1||insn[i+1]!== (signed?0xf8:0xe8)||insn[i+2]!==shift)
+        invalid("exact quotient shift");
+      instructions++;
+    }
+  }else if(target==="armv7m-thumb"){
+    ret=take(2);if(ret.readUInt16LE(0)!==0x4770)invalid("quotient return");
+    if(shift){
+      const w=take(2).readUInt16LE(0);
+      if(w>>>11!==(signed?2:1)||(w>>>6&31)!==shift||(w&63)!==0)invalid("exact quotient shift");
+      instructions++;
+    }
+  }else if(target==="riscv32-ilp32"){
+    ret=take(4);if(ret.readUInt32LE(0)!==0x8067)invalid("quotient return");
+    if(shift){
+      const w=take(4).readUInt32LE(0);
+      if((w&127)!==0x13||(w>>>7&31)!==10||(w>>>12&7)!==5||(w>>>15&31)!==10||
+        (w>>>20&31)!==shift||w>>>25!==(signed?32:0))invalid("exact quotient shift");
+      instructions++;
+    }
+  }else invalid("unknown quotient target");
+  return {bytes:Buffer.concat([bytes.subarray(0,end),ret]),instructions};
 }
 
-function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi}){
+// Both ordinary arithmetic and terminal control blocks use precisely
+// the same byte decoder and polynomial/range validation.
+export function verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,terms,scale=1n}){
+  const {odd,shift,bits}=machineScale(scale,width),tail=scale===1n?{bytes,instructions:0}:decodeQuotientTail(bytes,target,width,interpretation,shift);
+  const decoded=target==="armv7m-thumb"?decodeThumb(tail.bytes,fn):target==="riscv32-ilp32"?decodeRiscv(tail.bytes,fn):
+    decodeNativeMachine(tail.bytes,fn,width,scale===1n||width===64?interpretation:"unsigned");
+  const [original,machine]=terms?[terms,machinePolynomial(fn,[decoded.root])[0]]:machinePolynomial(fn,[fn.body,decoded.root]);
+  // If odd*machine == N (mod 2^W), odd is invertible and N=D*Q.
+  // Therefore machine is 2^s*Q modulo the word. Checked shifting
+  // reconstructs Q exactly once its signed/unsigned W-s fit is proved.
+  const scaled=odd===1n?machine:machine.map(t=>({...t,coefficient:t.coefficient*odd}));
+  if(polynomialIdentity(original,width)!==polynomialIdentity(scaled,width))invalid("modular result differs from source");
+  const range=machineQuotientRange(machineResultRange(fn,domain,original),scale);
+  if(!machineResultFits(range,bits,interpretation))invalid("exact result does not fit selected representation");
+  return {...decoded,instructions:decoded.instructions+tail.instructions,range};
+}
+
+function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi,scale=1n}){
   const control=!isNativeArithmeticRegion(fn.body),domain=machineDomain(fn,target);
   const plan=control?machineControlPlan(fn,target):undefined;
   const decoded=control?verifyMachineControl(plan,bytes,{target,verifyLeaf:(n,raw)=>
-    verifyMachineLeaf({...fn,body:n.root},raw,{width,interpretation,target,domain:plan.domains.get(n),terms:n.terms})}):
-    verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain});
-  const range=control?plan.range:decoded.range;
-  if(!machineResultFits(range,width,interpretation))invalid("exact result does not fit selected representation");
+    verifyMachineLeaf({...fn,body:n.root},raw,{width,interpretation,target,domain:plan.domains.get(n),terms:n.terms,scale})}):
+    verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,scale});
+  const range=control?machineQuotientRange(plan.range,scale):decoded.range;
+  if(!machineResultFits(range,machineScale(scale,width).bits,interpretation))invalid("exact result does not fit selected representation");
   return {status:"verified",semanticHash:program.semanticHash,function:fn.name,functionHash,target,width,interpretation,
     proof:control?"conditional-dag-and-integer-polynomial-refinement-v1":"integer-polynomial-congruence-and-conservative-exact-range-v1",
     abi:abi.abi,instructions:decoded.instructions,

@@ -247,7 +247,7 @@ function summarize(program,changes){
     removedMaterializations:changes.reduce((sum,r)=>sum+(r.removedMaterializations??0),0),
     removedFullPasses:changes.reduce((sum,r)=>sum+(r.removedFullPasses??0),0),
     collectionRegions:changes.filter(r=>r.method==="collection-demand"||r.method==="collection-recurrence").length,
-    closedFormFolds:changes.filter(r=>r.method==="collection-recurrence").length,changes};
+    closedFormFolds:changes.filter(r=>r.method==="collection-recurrence").length,closedFormIterations:changes.filter(r=>r.method==="iteration-recurrence").length,changes};
 }
 export function describeNativeOptimization(input,{functionName}={}){
   return lowerModule(validateNativeProgram(input),{},functionName).optimization;

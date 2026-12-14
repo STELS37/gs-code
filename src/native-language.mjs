@@ -4,6 +4,7 @@ import {createHash} from "node:crypto";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,nativeEqual,encodeNativeValue} from "./native-values.mjs";
+import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {lexNative} from "./native-lexer.mjs";
 import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,everyNativeGraph,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema,nativeFunctionObject,nativeFunctionIndex,nativeProgramRoot,isNativeProgramGraph,importNativeProgramGraph} from "./native-program-codec.mjs";
@@ -715,6 +716,17 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
         throw new NativePreconditionError(e.callee,local);
       return evaluateNativeFunctionBody(fn,local,functions,memo);
     };
+    if(e.op==="iterate"&&values.every(v=>typeof v==="bigint")){
+      const [count,seed,...captures]=values;
+      if(count<=0n)return seed;
+      const recurrence=additivePolynomialRecurrence(fn);
+      if(recurrence){
+        const local=new Map([[recurrence.parameters[recurrence.index],count],
+          ...recurrence.parameters.slice(recurrence.index+1).map((name,i)=>[name,captures[i]])]);
+        const numerator=evaluateNativeGraph([recurrence.numerator],local)[0];
+        return seed+numerator/recurrence.denominator;
+      }
+    }
     if(isNativeIteration(e))return iterationPrimitives[e.op](invoke,...values);
     const key=JSON.stringify([e.callee,values.map(encodeNativeValue)]);
     if(memo.has(key))return memo.get(key);

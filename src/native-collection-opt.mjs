@@ -2,54 +2,16 @@
 // remains unchanged. Only producers with total element transformations
 // may be virtualized; an eager partial producer remains an operand.
 import {nativeDependencies,nativeFunctionTotal} from "./native-language.mjs";
-import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
-import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
+import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
 
-const programCache=new WeakMap(),functionCache=new WeakMap(),recurrences=new WeakMap(),foldDependencies=new WeakMap();
+const programCache=new WeakMap(),functionCache=new WeakMap(),foldDependencies=new WeakMap();
 class PlanBudget extends Error {}
 
-// Recognize an additive recurrence by exact polynomial equality, not by
-// sampling or an unverified recurrence guess:
-//
-// F(a,v,i,c) = a + B(c) + i*D(c)
-// B=F(0,0,0,c), D=F(0,0,1,c)-B.
-//
-// The body must be a total integer ring region. No evaluated partial step
-// is omitted; no arbitrary iteration is claimed to have a closed form.
+// Fold and counted iteration use one checked discrete antiderivative.
+// The existing fold emitter retains its affine (degree <= 1) specialization.
 function affineRecurrence(fn){
-  if(recurrences.has(fn))return recurrences.get(fn);
-  let result;
-  if(!fn.requires.length&&fn.resultType==="int"&&fn.parameters.length>=3&&
-    fn.parameters.every(p=>p.type==="int")&&isNativeArithmeticRegion(fn.body)){
-    try{
-      const a=createLinearAlgebra(fn.parameters,{maxWork:12000,timeoutMs:Infinity});
-      const variables=new Map(fn.parameters.map(p=>[p.name,a.variable("int",p.name)]));
-      const [acc,value,index]=fn.parameters.map(p=>p.name);
-      const zero=a.constant("int",0n),one=a.constant("int",1n);
-      function lower(e,bindings,memo){
-        if(memo.has(e))return memo.get(e);
-        let v;
-        if(e.op==="var")v=bindings.get(e.name);
-        else if(e.op==="literal")v=a.constant("int",e.value);
-        else if(e.op==="neg")v=a.unary("neg",lower(e.args[0],bindings,memo));
-        else v=a.binary(e.op,...e.args.map(child=>lower(child,bindings,memo)));
-        memo.set(e,v);return v;
-      }
-      const actual=lower(fn.body,variables,new WeakMap()),substituted=new Map(variables);
-      substituted.set(acc,zero);substituted.set(value,zero);substituted.set(index,zero);
-      const base=lower(fn.body,substituted,new WeakMap());
-      substituted.set(index,one);
-      const slope=a.binary("sub",lower(fn.body,substituted,new WeakMap()),base);
-      const expected=a.binary("add",a.binary("add",variables.get(acc),base),
-        a.binary("mul",variables.get(index),slope));
-      const equal=(x,y)=>{const formula=a.binary("eq",x,y);return formula.kind==="bool"&&formula.value;};
-      if(equal(actual,expected)){
-        const zeroBase=equal(base,zero),zeroSlope=equal(slope,zero);
-        result=Object.freeze({zeroBase,zeroSlope,key:Number(zeroBase)+":"+Number(zeroSlope)});
-      }
-    }catch(error){if(!(error instanceof LinearUndecided))throw error;}
-  }
-  recurrences.set(fn,result);return result;
+  const recurrence=additivePolynomialRecurrence(fn,{index:2,ignored:[1]});
+  if(recurrence&&recurrence.degree<=1)return {...recurrence,key:Number(recurrence.zeroBase)+":"+Number(recurrence.zeroSlope)};
 }
 function usedFolds(fn){
   if(!foldDependencies.has(fn)){
@@ -58,7 +20,7 @@ function usedFolds(fn){
       const e=pending.pop();
       if(seen.has(e))continue;
       seen.add(e);
-      if(e.op==="fold")names.add(e.callee);
+      if(e.op==="fold"||e.op==="iterate")names.add(e.op+":"+e.callee);
       for(const child of e.args??[])pending.push(child);
     }
     foldDependencies.set(fn,Object.freeze([...names]));
@@ -68,8 +30,15 @@ function usedFolds(fn){
 
 function extract(root,isTotal,recurrenceFor){
   const op=root.op;
+  if(op==="iterate"){
+    const recurrence=recurrenceFor(root.callee,op);
+    if(!recurrence)return;
+    return Object.freeze({sink:Object.freeze({kind:"counted-polynomial",recurrence}),
+      operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([]),
+      demand:"counted-polynomial",removedMaterializations:0,removedFullPasses:1,finalMaterialization:false});
+  }
   if(!["map_ints","fold","ints_len","ints_get","ints_concat"].includes(op))return;
-  const recurrence=op==="fold"?recurrenceFor(root.callee):undefined;
+  const recurrence=op==="fold"?recurrenceFor(root.callee,op):undefined;
   if(root.args[0].type!=="ints"&&!(recurrence&&root.args[0].type==="text"))return;
   const operands=[],nodes=[];
   let removed=0,work=0;
@@ -128,11 +97,13 @@ function functionPlan(fn,isTotal,recurrenceFor){
     const plan=extract(e,isTotal,recurrenceFor);
     if(plan){
       selected.set(e,plan);
-      changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.demand==="affine-fold"?"collection-recurrence":"collection-demand",
+      changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.demand==="counted-polynomial"?"iteration-recurrence":plan.demand==="affine-fold"?"collection-recurrence":"collection-demand",
         operation:e.op,demand:plan.demand,beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0,
         removedMaterializations:plan.removedMaterializations,removedFullPasses:plan.removedFullPasses,
         finalMaterialization:plan.finalMaterialization,
-        ...(plan.sink.recurrence?{recurrence:"accumulator+base+index*slope",zeroBase:plan.sink.recurrence.zeroBase,
+        ...(plan.sink.recurrence?plan.demand==="counted-polynomial"?{
+          recurrence:"checked-discrete-antiderivative",degree:plan.sink.recurrence.degree,
+          denominator:String(plan.sink.recurrence.denominator)}:{recurrence:"accumulator+base+index*slope",zeroBase:plan.sink.recurrence.zeroBase,
           zeroSlope:plan.sink.recurrence.zeroSlope}:{})}));
       // Nested independent plans in captured operands remain eligible.
       // Preserve their paths in the original residual expression tree.
@@ -153,10 +124,10 @@ function functionPlan(fn,isTotal,recurrenceFor){
 export function nativeCollectionPlans(program){
   if(programCache.has(program))return programCache.get(program);
   const isTotal=name=>nativeFunctionTotal(program,name),byName=new Map(program.functions.map(f=>[f.name,f]));
-  const recurrenceFor=name=>isTotal(name)?affineRecurrence(byName.get(name)):undefined;
+  const recurrenceFor=(name,op)=>isTotal(name)?op==="iterate"?additivePolynomialRecurrence(byName.get(name)):affineRecurrence(byName.get(name)):undefined;
   const result=Object.freeze({get(fn){
     const deps=nativeDependencies(fn).map(isTotal);
-    const folds=usedFolds(fn).map(name=>recurrenceFor(name)?.key);
+    const folds=usedFolds(fn).map(key=>{const i=key.indexOf(":");return recurrenceFor(key.slice(i+1),key.slice(0,i))?.key;});
     const old=functionCache.get(fn);
     if(old&&deps.length===old.deps.length&&deps.every((d,i)=>d===old.deps[i])&&
       folds.length===old.folds.length&&folds.every((d,i)=>d===old.folds[i]))return old.plan;
@@ -170,6 +141,24 @@ export function nativeCollectionPlans(program){
 // before any delayed total transformation. This includes ignored captures,
 // a fold seed and an indexed access fallback. No lazy expression escapes.
 export function renderNativeCollection(plan,{expression,stepCall}){
+  if(plan.sink.kind==="counted-polynomial"){
+    const r=plan.sink.recurrence,names=new Map([[r.parameters[r.index],"q0"],...r.parameters.slice(r.index+1).map((p,i)=>[p,"q"+(i+2)])]);
+    // Emit shared polynomial subexpressions once, after the empty-count
+    // check. The IIFE retains the original eager argument evaluation.
+    const declarations=[],memo=new WeakMap();
+    function render(e){
+      if(e.op==="literal")return "("+e.value+"n)";
+      if(e.op==="var")return names.get(e.name);
+      if(memo.has(e))return memo.get(e);
+      const args=e.args.map(render),name="r"+declarations.length;
+      const value=e.op==="neg"?"-"+args[0]:args[0]+({add:"+",sub:"-",mul:"*"})[e.op]+args[1];
+      declarations.push("const "+name+"="+value+";");memo.set(e,name);return name;
+    }
+    const value=render(r.numerator),args=plan.operands.map((_,i)=>"q"+i);
+    return "(("+args.join(",")+")=>{if(q0<=0n)return q1;"+declarations.join("")+"return q1+"+value+
+      (r.denominator===1n?"":"/"+r.denominator+"n")+";})("+plan.operands.map(expression).join(",")+")";
+  }
+
   const {input,sink,nodes}=plan,q=i=>"q"+i,lines=[],lengths=new Map();
   for(const n of nodes){
     if(n.kind==="map"){lengths.set(n,lengths.get(n.input));continue;}
