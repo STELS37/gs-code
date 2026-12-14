@@ -78,4 +78,14 @@ try{
   app.close();app=await createNativeApplication({model:flowModel,storePath:flowStore,solver:"native"});
   assert.equal(app.snapshot().revision,3);
   console.log(JSON.stringify({status:"passed",target:"native-tk-flow",durableRevision:3,reopenParity:true}));
+  app.close();app=undefined;
+  const synthesisModel=readFileSync(new URL("../../examples/native-ledger-synthesis.gs",import.meta.url),"utf8");
+  const synthesisStore=join(dir,"synthesis.sqlite");
+  app=await createNativeApplication({model:synthesisModel,storePath:synthesisStore,initialState:{balance:"120000",savings:"80000",frozen:false},solver:"native"});
+  const synthesis=await runNativeDesktop(app,{renderer:fileURLToPath(new URL("./desktop.py",import.meta.url)),rendererArgs:["synthesis"]});
+  assert.equal(synthesis.revision,3);
+  assert.deepEqual(app.snapshot().state,{balance:"117500",savings:"82500",frozen:false});
+  app.close();app=await createNativeApplication({model:synthesisModel,storePath:synthesisStore,solver:"native"});
+  assert.equal(app.snapshot().revision,3);
+  console.log(JSON.stringify({status:"passed",target:"native-tk-synthesis",durableRevision:3,reopenParity:true}));
 }finally{app?.close();rmSync(dir,{recursive:true,force:true});}

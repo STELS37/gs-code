@@ -63,6 +63,8 @@ function reflowComposition(group){
     const result=resolveNativeComposition(group.spec.composition,group.items.map(i=>i.id),width,measure,id=>!group.byId.get(id).root.hidden);
     if(result.status==="placed"){
       group.content.dataset.arrangement=String(result.minWidth);
+      if(result.selection)group.content.dataset.selection=result.selection.id;
+      else delete group.content.dataset.selection;
       group.content.style.height=result.height+"px";
       group.notice.hidden=true;
       for(const p of result.placements){
@@ -74,6 +76,7 @@ function reflowComposition(group){
     }else{
       // Explicit diagnostic recovery, not a replacement design candidate.
       group.content.dataset.arrangement="unresolved";
+      delete group.content.dataset.selection;
       group.content.style.display="grid";group.content.style.height="auto";
       group.content.style.gap=group.spec.composition.gap+"px";
       group.notice.hidden=false;

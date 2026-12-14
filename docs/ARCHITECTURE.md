@@ -2684,7 +2684,7 @@ frame comparison copies, IPC and display blits.
 
 A compose node retains ordinary semantic children, including values,
 actions, text, groups and arbitrary vector/raster scenes. Its optional
-arrange blocks supply affine equalities over named anchors. Each block
+arrange blocks supply affine equalities and non-strict inequality obligations over named anchors. Each block
 declares a minimum measured width. Higher applicable widths take
 precedence; an infeasible block can fall through to another explicitly
 authored arrangement. No block is necessary for the default composition.
@@ -2699,8 +2699,9 @@ can also reference resolved horizontal edges and each child's natural
 height at its assigned width. Existing typed expression syntax supplies
 integer coefficients and equality; rational solutions result from exact
 algebra, without introducing floating-point expression semantics. The
-current calculus is two-phase: it supports affine equalities, not general
-nonlinear or joint cross-axis optimization.
+current calculus is two-phase: it solves affine equalities and checks
+non-strict affine inequalities on completed plans, rather than solving a
+general linear program or nonlinear joint cross-axis optimization.
 
 The solver performs symbolic elimination using exact integer row
 combinations and gcd normalization, reusing the generated GS
@@ -2762,11 +2763,78 @@ with synthetic intrinsic measurements; it excludes real content
 measurement, drawing, IPC and model authoring. It is not an end-to-end
 speed or token-savings claim.
 
-The first executable slice does not yet synthesize novel artistic
-solutions from prose, search competing soft completions, project
-dynamic keyed collections, or provide a general interaction/hit-test
-calculus. It provides the open relational geometry substrate against
-which those research directions can be tested.
+### Weighted visual synthesis
+
+Each arrange block can include named, positive-weight preference bundles.
+A bundle contains one relation or a block of arbitrary supported affine
+equalities and inequalities; selecting it selects every relation in it.
+All unweighted relations remain required. This gives agents an open
+composition vocabulary rather than predefined arrangement templates.
+The two-phase equality solver completes the remaining degrees of freedom
+with the existing defaults. Inequalities test those completions, and can
+make an otherwise valid completion inapplicable. They do not yet drive
+continuous optimization of free variables.
+
+A deterministic heap enumerates preference subsets in descending exact
+integer weight. The two-child excluded-weight enumeration assigns each
+subset a unique predecessor, without first generating the power set.
+Compilation checks every selected relation; contradictory completions
+are discarded. Exact affine horizontal conditions and geometry bounds
+yield an inclusive feasible interval of integer viewport widths.
+Impossible intervals are eliminated. Vertical constraints are checked
+against the target's actual measured content. Geometrically equivalent
+completed plans are deduplicated while retaining the highest-ranked
+candidate's provenance. An axis solve is cached by the relevant selected
+bundles, and identical serialized axis plans are shared within the
+arrangement. The base plan is independently compiled and remains
+available for diagnostics and recovery. The default search budget is 32
+nonempty subsets, adjustable by search N; the synthesis record states
+whether all subsets were examined. Incomplete search does not claim
+global optimality.
+
+At execution, the target selects the highest-ranked feasible retained
+completion for the applicable arrangement width, skipping incompatible
+intervals before measuring. Consecutive candidates with identical
+intrinsic-width and visibility vectors reuse the last measurement; a
+different width vector is measured again so the real native layout stays
+consistent with the final selected candidate. Selection is deterministic
+and does not rerun symbolic search or a model during resize. The original
+semantic action occurrences remain mounted. Preference weights describe
+authorial choices, not an aesthetic score or a proof of all usability
+properties.
+
+The native-ledger-synthesis.gs example uses one arrange 0 block and
+three preferences: panorama (weight 12), paired (6), controls (4).
+All seven nonempty subsets are examined, three are contradictory or
+horizontally infeasible, and four distinct candidate plans remain in
+addition to the base. For the reference measurements the selected
+compositions change from base to paired at width 292, to controls+paired
+at 432, and to panorama at 583. The intervals are inferred rather than
+specified viewport breakpoints. The real Chromium and Tk tests exercise
+all four effective arrangements, preserve draft input and action identity,
+and execute the same ledger state transitions. The browser also checks
+focus preservation. Exact width tests cover 521 widths; JS and Python
+selection agree for 108 additional width/content/visibility combinations.
+An independent exhaustive test checks 31 subsets of five preferences and
+a bounded partial search; its independent horizontal bundles reuse the
+single vertical base plan.
+
+The DE3 run passed 113 selected regression tests, 54 Chromium scenarios
+and 48 native Tk scenarios. The benchmark command above additionally
+measures the ledger synthesis with 60 varying widths and synthetic
+intrinsic heights. Repeating compilation and preference search took
+1.7669395 ms median, versus 0.0357735 ms for evaluating the existing
+plans (49.39 times). All selected preferences, placements and diagnostics
+matched exactly. The measurement excludes actual widget measurement,
+paint, IPC and model authoring. The example has distinct axes and the
+factored representation is 22,987 serialized bytes versus 22,901 bytes
+with inline candidate axes; sharing is useful where axes actually repeat,
+not a universal storage reduction.
+
+The visual compiler still does not synthesize novel artistic solutions
+from prose, evaluate rendered aesthetics, optimize arbitrary continuous
+constraints, project dynamic keyed collections, or provide a general
+interaction/hit-test calculus.
 
 ## Compatibility
 

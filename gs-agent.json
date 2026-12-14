@@ -769,7 +769,7 @@
           "native-tk",
           "terminal"
         ],
-        "syntax": "compose id label; ... arrange minimumWidth; affine anchor equalities; end; ... end;",
+        "syntax": "compose id label; ... arrange minimumWidth; affine anchor relations; prefer id weight relation; prefer id weight; relations; end; search budget; end; ... end;",
         "test": [
           "node",
           "--test",
@@ -781,7 +781,11 @@
           "24",
           "60"
         ],
-        "docs": "docs/ARCHITECTURE.md#free-visual-composition"
+        "docs": "docs/ARCHITECTURE.md#free-visual-composition",
+        "synthesis": {
+          "example": "examples/native-ledger-synthesis.gs",
+          "docs": "docs/ARCHITECTURE.md#weighted-visual-synthesis"
+        }
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
@@ -847,5 +851,5 @@
       ]
     ]
   },
-  "identity": "048300b75376b0d0aeea891d0017b36ccd5482038b8065b41f0908885c90d48e"
+  "identity": "ee49e9091d11e1c3b93c96a6582c170a8fbaf1588dd56ece13902b609437fd5b"
 }

@@ -690,6 +690,27 @@ and native desktop measure their content and evaluate those formulas.
 visual composition of the existing ledger state and operations.
 See [free visual composition](docs/ARCHITECTURE.md#free-visual-composition).
 
+Weighted creative preferences can combine freely within a composition:
+
+~~~gs
+arrange 0;
+  prefer side_by_side 10;
+    2 * balance.width == frame.width - 12;
+    move.left == balance.right + 12;
+    move.top == balance.top;
+    balance.width >= 180;
+    move.width >= 180;
+  end;
+end;
+~~~
+
+The compiler explores compatible preference bundles, derives feasible
+width intervals, and retains executable alternatives. The target checks
+measured content and selects the highest-ranked feasible compiled plan.
+[Ledger Synthesis](examples/native-ledger-synthesis.gs) uses three
+preferences to obtain four different effective arrangements without
+author-specified width breakpoints. See [weighted visual synthesis](docs/ARCHITECTURE.md#weighted-visual-synthesis).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

@@ -139,9 +139,13 @@ relations into reusable exact parametric plans, completes unspecified
 degrees of freedom, checks original equality residuals, and measures
 native content before vertical placement. The classic ledger and the
 asymmetric Ledger Flow design share domain state and operations and
-pass independent task traces in browser and native Tk. The next research
-slice concerns alternative completion search, creative model proposals,
-stable dynamic collection occurrences and coherent event/frame identities.
+pass independent task traces in browser and native Tk. Weighted visual
+synthesis now searches arbitrary authored preference bundles, preserves
+required relations, derives exact horizontal applicability intervals,
+shares reusable axis plans and checks intrinsic content before selecting
+a retained completion. The next research slice concerns creative model
+proposals and rendered evaluation, more general optimization, stable
+dynamic collection occurrences and coherent event/frame identities.
 See [free visual composition](ARCHITECTURE.md#free-visual-composition).
 
 ## First experiment

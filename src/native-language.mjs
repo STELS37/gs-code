@@ -275,9 +275,22 @@ export function parseNativeStateSource(source,{withViews=false}={}){
           item.children=nodes(depth+1,true);item.arrangements=[];
           const env=nativeCompositionBindings(item.children);
           while(match("arrange")){
-            const minWidth=natural("arrangement minimum width"),relations=[];need(";");
-            while(peek()!=="end"){relations.push(expr(env));need(";");}
-            need("end");need(";");item.arrangements.push({minWidth,relations});
+            const minWidth=natural("arrangement minimum width"),relations=[],preferences=[];let searchBudget;need(";");
+            while(peek()!=="end"){
+              if(match("prefer")){
+                const id=ident(true),weight=natural("preference weight"),bundle=[];
+                if(match(";")){
+                  while(peek()!=="end"){bundle.push(expr(env));need(";");}
+                  need("end");need(";");
+                }else{bundle.push(expr(env));need(";");}
+                preferences.push({id,weight,relations:bundle});
+              }else if(match("search")){
+                if(searchBudget!==undefined)fail("duplicate preference search budget");
+                searchBudget=natural("preference search budget");need(";");
+              }else{relations.push(expr(env));need(";");}
+            }
+            need("end");need(";");item.arrangements.push({minWidth,relations,
+              ...(preferences.length?{preferences}:{}),...(searchBudget===undefined?{}:{searchBudget})});
           }
           need("end");need(";");
         }else if(kind==="scene")item.children=shapes();
