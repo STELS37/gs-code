@@ -1,7 +1,7 @@
 // Source-level single-site repair space, derived from typed semantics.
 // Discovery is deliberately separate from proof: ranking is a heuristic,
 // while acceptance of a proposed repair uses the existing verifier.
-import {nativeDependencies} from "./native-language.mjs";
+import {nativeDependencies,nativeExactGoalResults} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 
 const arithmetic=["add","sub","mul"];
@@ -34,14 +34,6 @@ const positional=(node,fn)=>{
   return out;
 };
 
-function equalityResults(e){
-  if(e.op==="and")return e.args.flatMap(equalityResults);
-  if(e.op!=="eq")return [];
-  const [a,b]=e.args;
-  if(a.op==="var"&&a.name==="after.result")return [b];
-  if(b.op==="var"&&b.name==="after.result")return [a];
-  return [];
-}
 function substitute(e,fn){
   if(e.op==="var"){
     if(e.name==="before.result")return fn.body;
@@ -57,7 +49,7 @@ function withinDepth(e,depth=0){
   return depth<=128&&(e.args??[]).every(a=>withinDepth(a,depth+1));
 }
 function* goalExpressions(fn,goal){
-  for(const predicate of goal.ensures)for(const rhs of equalityResults(predicate)){
+  for(const predicate of goal.ensures)for(const rhs of nativeExactGoalResults(predicate)){
     const expression=substitute(rhs,fn);
     if(!expression||expression.type!==fn.resultType)continue;
     const condition=substitute(goal.when,fn);

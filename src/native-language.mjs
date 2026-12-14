@@ -126,13 +126,27 @@ export function parseNativeGoal(source,functions){
   const {ident,need,match,expr}=nativeParser(source,s=>s==="before.result"?s:"arg."+s);
   const name=ident(),fn=functions.get(name);
   if(!fn)fail("Unknown goal function "+name);
-  need("=");
+  const forward=match("=>");
+  if(!forward)need("=");
   const inputs=new Map(fn.parameters.map(p=>[p.name,p.type]));
   inputs.set("before.result",fn.resultType);
   const value=expr(inputs);
   match(";");need("");
   if(value.type!==fn.resultType)fail("goal type differs from result type of "+name);
-  return {function:name,ensures:[{op:"eq",args:[{op:"var",name:"after.result"},value]}]};
+  return {function:name,ensures:[{op:"eq",args:[{op:"var",name:"after.result"},value]}],
+    ...(forward?{forward:true}:{})};
+}
+// An exact result equality supplies a target expression independent of
+// the candidate result. Repair and consistency use the same extraction.
+export function nativeExactGoalResults(e){
+  if(e.op==="and")return e.args.flatMap(nativeExactGoalResults);
+  if(e.op!=="eq")return [];
+  const [a,b]=e.args;
+  const result=n=>n.op==="var"&&n.name==="after.result";
+  const independent=n=>!result(n)&&(n.args??[]).every(independent);
+  if(result(a)&&independent(b))return [b];
+  if(result(b)&&independent(a))return [a];
+  return [];
 }
 export function compileNative(source){
   const {peek,take,match,need,ident,type,expr,signatures,reset,position}=nativeParser(source);

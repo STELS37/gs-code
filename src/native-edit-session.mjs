@@ -1,9 +1,9 @@
-import {nativeValueType,encodeNativeValue} from "./native-values.mjs";
+import {nativeValueType,encodeNativeValue,decodeNativeValue} from "./native-values.mjs";
 import {renderNativeSource} from "./native-source.mjs";
 import {emitNativeModule,describeNativeOptimization} from "./native-codegen.mjs";
 // Semantic transactions edit canonical typed nodes, not source text.
 // Each preview is bound to a revision; only explicit acceptance changes the head.
-import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram} from "./native-language.mjs";
+import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments,evaluateNative} from "./native-language.mjs";
 import {createNativeVerifier,compileNativeTask,describeNativeGoals,createNativeRepairScreen} from "./native-proof.mjs";
 import {discoverNativeRepairs} from "./native-repair.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -288,6 +288,52 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     for(const name of intendedChanges)if(!knownNames.has(name))throw new Error("Unknown intended function "+name);
     return intendedChanges;
   }
+  // One concrete input at which two required target values differ is
+  // already a proof that no implementation can satisfy their conjunction.
+  // Check only overlapping baseline domains; unknown/disjoint evidence
+  // is never a contradiction. Reuse the ordinary typed relation verifier.
+  async function checkGoalConflict(goals){
+    const groups=new Map();
+    for(let i=0;i<goals.goals.length;i++){
+      const g=goals.goals[i];
+      if(g.domain!=="baseline")continue;
+      for(const expression of g.ensures.flatMap(nativeExactGoalResults)){
+        const group=groups.get(g.function)??[];
+        group.push({index:i,when:g.when,expression,hash:hashObject(expression)});
+        groups.set(g.function,group);
+      }
+    }
+    let nativeChecked=0,externalChecked=0;
+    const truth=e=>e.op==="literal"&&e.value===true;
+    for(const [name,group] of groups){
+      for(let i=0;i<group.length;i++)for(let j=0;j<i;j++){
+        const a=group[j],b=group[i];
+        if(a.hash===b.hash)continue;
+        const when=truth(a.when)?b.when:truth(b.when)?a.when:{op:"and",args:[a.when,b.when]};
+        let check;
+        try{
+          check=compileNativeTask(head,[{function:name,when,ensures:[{op:"eq",args:[a.expression,b.expression]}]}]);
+        }catch(error){
+          // The original task may fit even if the combined guard exceeds
+          // the frontend's expression depth. Leave such a pair undecided.
+          if(error.message.includes("expression nesting exceeds"))continue;
+          throw error;
+        }
+        const evidence=await verifier.verifyGoals(head,head,check);
+        nativeChecked+=evidence.nativeChecked;externalChecked+=evidence.externalChecked;
+        const pair=evidence.goals[0];
+        if(pair.status==="failed"&&pair.counterexample?.failedPostconditions?.length){
+          const witness=pair.counterexample,fn=find(head,name);
+          const env=new Map([...nativeArguments(fn,witness.arguments)].map(([k,v])=>["arg."+k,v]));
+          env.set("before.result",decodeNativeValue(fn.resultType,witness.before.value));
+          const requiredValues=[a,b].map(g=>encodeNativeValue(evaluateNative(g.expression,env)));
+          return {nativeChecked,externalChecked,conflict:{function:name,goalIndices:[a.index,b.index],
+            requiredValues,counterexample:copy(witness)}};
+        }
+      }
+    }
+    return {nativeChecked,externalChecked};
+  }
   function collectGoalSamples(evidence,add){
     evidence.goals.forEach((g,i)=>{
       if(g.status==="failed")add({kind:"goal",function:g.function,goal:i,arguments:g.counterexample.arguments});
@@ -350,6 +396,11 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         samples:copy(examples.items),sampleOffset:examples.offset,samplesRemaining:examples.remaining,
         ...(captured.taskId?{taskId:captured.taskId}:{}),...fields};
     };
+    if(!shared){
+      const consistency=await checkGoalConflict(goals);
+      nativeChecked+=consistency.nativeChecked;externalChecked+=consistency.externalChecked;
+      if(consistency.conflict)return result("conflicting-goals",{conflict:consistency.conflict});
+    }
     const add=sample=>{
       const key=hashObject(sample);samples.set(key,sample);
       // A contract that was already failing may be irrelevant to another
@@ -439,6 +490,9 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     };
     if(baselineGoals.status==="proven")return result("already-achieved",
       {programStatus:report.status,taskGoals:goalPage(baselineGoals,options.offset,options.limit)});
+    const consistency=await checkGoalConflict(goals);
+    nativeChecked+=consistency.nativeChecked;externalChecked+=consistency.externalChecked;
+    if(consistency.conflict)return result("conflicting-goals",{conflict:consistency.conflict});
     if(!samples.size)return result("not-established",{reason:"No concrete task counterexample",
       taskGoals:goalPage(baselineGoals,options.offset,options.limit)});
     discovery=discoverNativeRepairs(head,goals,baselineGoals);

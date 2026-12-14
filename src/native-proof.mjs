@@ -682,6 +682,71 @@ function compileGoal(raw,old){
   return {function:old.name,...goal,definition,
     goalHash:hashObject(["gs-code/task-goal-v1",old.name,old.parameters.map(p=>p.type),old.resultType,goal])};
 }
+// An explicit forward delta is a relation on a result and on every
+// baseline observation which returns that result directly, possibly with
+// projected arguments. This uses source call edges, not coincidental
+// equality of two implementations. The typed expansion is ordinary task
+// intent: the candidate must establish every resulting relation separately.
+const forwardGoalIndexes=new WeakMap();
+function forwardGoalIndex(program,byName){
+  let index=forwardGoalIndexes.get(program);
+  if(index)return index;
+  index=new Map();
+  const callFree=e=>!isNativeInvocation(e)&&(e.args??[]).every(callFree);
+  const toArgument=e=>e.op==="var"?{...e,name:"arg."+e.name}:
+    e.args?{...e,args:e.args.map(toArgument)}:e;
+  for(const caller of program.functions){
+    const body=caller.body;
+    if(body.op!=="call"||!body.args.every(callFree))continue;
+    const callee=byName.get(body.callee);
+    const bindings=new Map(callee.parameters.map((p,i)=>["arg."+p.name,toArgument(body.args[i])]));
+    const edges=index.get(callee.name)??[];
+    edges.push({caller,bindings});
+    index.set(callee.name,edges);
+  }
+  forwardGoalIndexes.set(program,index);
+  return index;
+}
+// Existing task IR serializes trees. Charge the logical materialization,
+// not merely the number of shared object references: repeated argument
+// substitution through a chain can otherwise expand exponentially.
+function projectionMaterializer(){
+  let remaining=262144;
+  const sizes=new WeakMap();
+  function size(e){
+    if(sizes.has(e))return sizes.get(e);
+    let n=1;
+    for(const arg of e.args??[])n=Math.min(262145,n+size(arg));
+    sizes.set(e,n);return n;
+  }
+  return (e,bindings)=>{
+    function substitute(node){
+      const bound=node.op==="var"?bindings.get(node.name):undefined;
+      remaining-=bound?size(bound):1;
+      if(remaining<0)throw new Error("GS forward goal tree materialization budget exhausted");
+      return bound??(node.args?{...node,args:node.args.map(substitute)}:node);
+    }
+    return substitute(e);
+  };
+}
+function* expandForwardGoal(program,byName,root,visited,project){
+  const index=forwardGoalIndex(program,byName),queue=[root];
+  for(let i=0;i<queue.length;i++){
+    const goal=queue[i];
+    if(visited.has(goal.goalHash))continue;
+    visited.add(goal.goalHash);
+    yield goal;
+    for(const {caller,bindings} of index.get(goal.function)??[]){
+      const substitute=e=>project(e,bindings);
+      // On the caller's baseline domain, its before.result is exactly
+      // the old callee result at these arguments. Preserve this reference
+      // rather than expanding or copying any implementation body.
+      const {domain,when,ensures}=goal.definition;
+      queue.push(compileGoal({function:caller.name,domain,
+        when:substitute(when),ensures:ensures.map(substitute)},caller));
+    }
+  }
+}
 // Validate task intent independently before any edit is proposed.
 export function compileNativeTask(program,goals){
   program=validateNativeProgram(program);
@@ -691,10 +756,25 @@ export function compileNativeTask(program,goals){
   }
   if(!Array.isArray(goals)||!goals.length)throw new Error("Expected nonempty native task goals");
   const byName=new Map(program.functions.map(f=>[f.name,f]));
-  const compiled=goals.map(input=>{
+  let expanded=false;
+  const visited=new Set();
+  let project;
+  let compiled=goals.flatMap(input=>{
     const raw=typeof input==="string"?parseNativeGoal(input,byName):input;
-    return compileGoal(raw,byName.get(raw?.function));
+    if(typeof input==="string"&&raw.forward){
+      const {forward,...relation}=raw;
+      expanded=true;
+      project??=projectionMaterializer();
+      return [...expandForwardGoal(program,byName,compileGoal(relation,byName.get(relation.function)),visited,project)];
+    }
+    return [compileGoal(raw,byName.get(raw?.function))];
   });
+  if(expanded){
+    // A conjunction does not need to repeat an identical derived goal.
+    // Retain differing goals for the same function; they must all hold.
+    const seen=new Set();
+    compiled=compiled.filter(g=>!seen.has(g.goalHash)&&seen.add(g.goalHash));
+  }
   const task=Object.freeze({schema:"gs-code/native-task-definition-v1",baseline:program.semanticHash,
     goalsHash:hashObject(compiled.map(g=>g.goalHash)),goals:Object.freeze(compiled.map(g=>g.definition))});
   taskDefinitions.set(task,compiled);

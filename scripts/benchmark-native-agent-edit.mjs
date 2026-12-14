@@ -28,7 +28,7 @@ const folder=mkdtempSync(join(tmpdir(),"gs-agent-edit-")),file=join(folder,"inpu
 const modes=["manual","repair","shortGoal","shortGoalBrief"];
 const messages={},results={};
 let previewId;
-async function measure(mode){
+async function measure(mode,scenario){
   const client=new Client({name:"gs-agent-edit",version:"1.0.0"});
   const log=messages[mode]=[];
   async function call(name,args){
@@ -42,7 +42,8 @@ async function measure(mode){
   try{
     await client.connect(new StdioClientTransport({command:process.execPath,
       args:[entry,"--native-ir",file],env:{GS_CODE_PROOF_SPACE:join(folder,mode)}}));
-    const brief=mode==="shortGoalBrief",goals=[mode.startsWith("shortGoal")?compact:structured];
+    const brief=scenario!==undefined||mode==="shortGoalBrief";
+    const goals=scenario?scenario.goals[mode]:[mode.startsWith("shortGoal")?compact:structured];
     const task={expectedRevision:0,goals,...(brief?{brief:true}:{limit:0})};
     let preview;
     if(mode==="manual"){
@@ -57,11 +58,15 @@ async function measure(mode){
     assert.equal(preview.status,"proven");
     assert.equal(preview.taskGoals.status,"proven");
     assert.equal(preview.behaviorImpact.unexpectedChanges,0);
+    if(scenario){
+      assert.equal(preview.behaviorImpact.changed,scenario.count);
+      assert.deepEqual(preview.editedFunctions,["fee"]);
+    }
     previewId??=preview.id;
     assert.equal(preview.id,previewId);
     const accepted=await call("gs_native_accept",{expectedRevision:0,id:preview.id,...(brief?{brief:true}:{})});
     assert.equal(accepted.revision,1);
-    assert.equal(accepted.semanticHash,expected.semanticHash);
+    assert.equal(accepted.semanticHash,(scenario?.expected??expected).semanticHash);
     assert.equal(accepted.taskGoals.status,"proven");
     const size=key=>log.reduce((sum,m)=>sum+Buffer.byteLength(m[key]),0);
     results[mode]={calls:log.length,requestBytes:size("request"),responseBytes:size("response")};
@@ -114,9 +119,29 @@ async function runtime(program){
   return {node:process.version,checked,rounds,calls,checksum,compiledGS:stats(times[0]),referenceJS:stats(times[1])};
 }
 try{
-  writeFileSync(file,JSON.stringify(baseline));
-  for(const mode of modes)await measure(mode);
-  console.log(JSON.stringify({goal:compact,semanticHash:expected.semanticHash,previewId,results,
-    ...(process.argv.includes("--runtime")?{runtime:await runtime(expected)}:{}),
-    ...(process.argv.includes("--messages")?{messages}:{})},null,2));
+  const forward=process.argv.find(arg=>arg.startsWith("--forward="));
+  if(forward!==undefined){
+    const count=Number(forward.slice("--forward=".length));
+    if(!Number.isSafeInteger(count)||count<1)throw new Error("Expected a positive observation count");
+    const names=["fee",...Array.from({length:count-1},(_,i)=>"observation"+i)];
+    const tail=names.slice(1).map(n=>"fn "+n+"(x:int) -> int ensures result>=x = fee(x);").join("\n")+
+      "\nfn independent(x:int) -> int ensures result>=x = x+10;";
+    const signature="fn fee(x:int) -> int ensures result>=x = ";
+    const old=compileNative(signature+"x+10;\n"+tail);
+    const candidate=compileNative(signature+"x>=100?x+5:x+10;\n"+tail);
+    const expression="x>=100?x+5:before.result";
+    const goals={explicit:names.map(n=>n+"="+expression),forward:["fee=>"+expression]};
+    assert.deepEqual(compileNativeTask(old,goals.explicit),compileNativeTask(old,goals.forward));
+    writeFileSync(file,JSON.stringify(old));
+    for(const mode of ["explicit","forward"])await measure(mode,{count,expected:candidate,goals});
+    console.log(JSON.stringify({observations:count,functions:count+1,goal:goals.forward[0],
+      semanticHash:candidate.semanticHash,previewId,results,
+      ...(process.argv.includes("--messages")?{messages}:{})},null,2));
+  }else{
+    writeFileSync(file,JSON.stringify(baseline));
+    for(const mode of modes)await measure(mode);
+    console.log(JSON.stringify({goal:compact,semanticHash:expected.semanticHash,previewId,results,
+      ...(process.argv.includes("--runtime")?{runtime:await runtime(expected)}:{}),
+      ...(process.argv.includes("--messages")?{messages}:{})},null,2));
+  }
 }finally{rmSync(folder,{recursive:true,force:true});}

@@ -48,6 +48,8 @@ An agent can state the difference from an existing result. Suppose `can_post` in
 {"expectedRevision":0,"goals":["can_post=before.result||bid>0&&bid<offer"],"brief":true}
 ```
 
+A forward-result goal such as `fee=>x>=100?x+5:before.result` additionally derives independent goals for transitive direct result forwarders, substituting their typed argument projections. The semantic repair engine searches for a shared implementation change while checking other behavior. Conflicting exact target values on an overlapping baseline domain are reported with a concrete witness before repair search.
+
 The target applies to the original input domain. The [resulting GS function](examples/native-posting.gs) uses zero for a missing bid. It computes a decision without sending a message. The preview carries its own ID, which `gs_native_accept` takes with the same expected revision. The [task protocol](docs/ARCHITECTURE.md#independent-task-intent) describes the evidence and how to reproduce the comparison.
 
 ## Design and development

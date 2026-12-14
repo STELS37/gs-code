@@ -162,7 +162,9 @@ test("standard MCP defines a goal separately and returns task evidence with pagi
     assert.equal(detail.taskId,task.taskId);
     const mixed=await call("gs_native_task",{expectedRevision:0,goals:["f=before.result+1",{...increment(),function:"g"}]});
     assert.equal(mixed.taskId,task.taskId);
-    const solved=await call("gs_native_repair",{expectedRevision:0,goals:["f=x+2","g=x+2"],brief:true});
+    const forward=await call("gs_native_task",{expectedRevision:0,goals:["f=>before.result+1"]});
+    assert.equal(forward.taskId,task.taskId);
+    const solved=await call("gs_native_repair",{expectedRevision:0,goals:["f=>x+2"],brief:true});
     assert.equal(solved.status,"solution");assert.equal(solved.attempts,undefined);
     const commit=await call("gs_native_accept",{expectedRevision:0,id:solved.preview.id,brief:true});
     assert.equal(commit.revision,1);assert.equal(commit.functions,undefined);
@@ -296,4 +298,161 @@ test("exact behavioral deltas preserve the complement and can share a repair acr
     assert.equal(all.preview.behaviorImpact.changed,3);
     assert.equal((await s.status()).revision,0);
   }finally{await s.close();}
+});
+
+const forwardSource=[
+  "fn fee(a:int,b:int) -> int ensures result >= a+b = a+b+10;",
+  "fn invoice(y:int,z:int) -> int ensures result >= y+z = fee(z,y);",
+  "fn quote(k:int) -> int requires k>=0 ensures result >= k+3 = fee(k+1,2);",
+  "fn screen(q:int) -> int ensures result >= q+3 = invoice(3,q);",
+  "fn independent(a:int,b:int) -> int ensures result >= a+b = a+b+10;"
+].join("\n");
+const forwardGoal="fee=>a>=100?before.result-5:before.result";
+const explicitForward=[
+  "fee=a>=100?before.result-5:before.result",
+  "invoice=z>=100?before.result-5:before.result",
+  "quote=k+1>=100?before.result-5:before.result",
+  "screen=q>=100?before.result-5:before.result"
+];
+
+test("forward deltas lift typed argument projections transitively without confusing equal computations",()=>{
+  const p=compileNative(forwardSource);
+  const task=compileNativeTask(p,[forwardGoal]);
+  assert.deepEqual(task,compileNativeTask(p,explicitForward));
+  assert.deepEqual(task,compileNativeTask(p,task.goals));
+  assert.deepEqual(task,compileNativeTask(p,[forwardGoal,explicitForward[1],forwardGoal]));
+  assert.deepEqual(task,compileNativeTask(p,[forwardGoal,"invoice=>z>=100?before.result-5:before.result"]));
+  assert.deepEqual(task.goals.map(g=>g.function),["fee","invoice","quote","screen"]);
+  assert.equal(compileNativeTask(p,["fee=a>=100?before.result-5:before.result"]).goals.length,1);
+  const conflicting=compileNativeTask(p,[forwardGoal,"invoice=0"]);
+  assert.equal(conflicting.goals.length,5);
+  assert.equal(conflicting.goals.filter(g=>g.function==="invoice").length,2);
+  const nonforward=compileNative(forwardSource+
+    "fn offset(a:int,b:int) -> int = fee(a,b)+1;"+
+    "fn nested(a:int,b:int) -> int = fee(independent(a,b),b);"+
+    "fn indirect(a:int,b:int) -> int = offset(a,b);");
+  assert.deepEqual(compileNativeTask(nonforward,[forwardGoal]).goals,task.goals);
+  for(const bad of ["fee=>true","fee=>after.result","fee=>a;invoice=0","fee = > a","missing=>0"])
+    assert.throws(()=>compileNativeTask(p,[bad]),/GS /,bad);
+});
+
+test("forward delta requires every derived observation, keeps the complement and preserves other behavior",async()=>{
+  const s=await createNativeEditSession({source:forwardSource});
+  const original=compileNative(forwardSource);
+  try{
+    const task=await s.defineTask({expectedRevision:0,goals:[forwardGoal]});
+    assert.equal(task.total,4);
+    const result=await s.repair({expectedRevision:0,taskId:task.taskId,brief:true});
+    assert.equal(result.status,"solution");
+    assert.equal(result.preview.status,"proven");
+    assert.deepEqual(result.preview.editedFunctions,["fee"]);
+    assert.equal(result.preview.taskGoals.status,"proven");
+    assert.equal(result.preview.behaviorImpact.changed,4);
+    assert.equal(result.preview.behaviorImpact.unexpectedChanges,0);
+    const pending={expectedRevision:0,id:result.preview.id};
+    const detail=await s.status(pending);
+    assert.equal(detail.taskGoals.total,4);
+    const candidate=compileNative((await s.export({...pending,format:"source"})).source);
+    const bundle=await s.export({...pending,format:"relation-certificate",relation:"goal",goalIndex:2});
+    assert.equal(verifyNativeRelationCertificate(original,candidate,bundle.selector,bundle.certificate).status,"verified");
+    // A candidate satisfying the root but corrupting a forwarding observation
+    // must fail its independent goal, rather than inheriting a proof.
+    const rootFixed=forwardSource.replace("a+b+10;","a>=100?a+b+5:a+b+10;");
+    const bad=compileNative(rootFixed.replace("fee(z,y);","fee(z,y)+1;"));
+    const v=await createNativeVerifier({solver:"native"});
+    try{
+      const checked=await v.verifyGoals(original,bad,[forwardGoal]);
+      assert.equal(checked.status,"failed");
+      assert.equal(checked.goals[0].status,"proven");
+      assert.equal(checked.goals[1].status,"failed");
+    }finally{await v.close();}
+    const accepted=await s.accept({...pending,brief:true});
+    assert.equal(accepted.revision,1);
+    for(const [name,args,value] of [
+      ["fee",{a:99,b:2},111],["fee",{a:100,b:2},107],
+      ["invoice",{y:2,z:100},107],["screen",{q:99},112],["screen",{q:100},108],
+      ["quote",{k:98},111],["quote",{k:99},107],
+      ["independent",{a:100,b:2},112]]){
+      assert.equal((await s.run({expectedRevision:1,function:name,arguments:args})).value,String(value));
+    }
+  }finally{await s.close();}
+  const outside=await createNativeEditSession({source:forwardSource+
+    "fn offset(a:int,b:int) -> int ensures result>=a+b = fee(a,b)+1;"});
+  try{
+    const r=await outside.repair({expectedRevision:0,goals:[forwardGoal],brief:true});
+    assert.notEqual(r.status,"solution");
+    assert.deepEqual((await outside.status()).pending,[]);
+  }finally{await outside.close();}
+});
+
+test("forward delta identity, handoff and expanded task evidence survive durable reopening",async t=>{
+  const file=path.join(temp(t),"store"),proofCacheDir=path.join(path.dirname(file),"proof");
+  const initial=openNativeStore(file);
+  initial.initialize(compileNative(forwardSource));initial.close();
+  const open=()=>createNativeEditSession({store:openNativeStore(file),proofCacheDir});
+  let task,handoff,semanticHash;
+  const a=await open();
+  try{
+    task=await a.defineTask({expectedRevision:0,goals:[forwardGoal]});
+    assert.deepEqual(await a.defineTask({expectedRevision:0,goals:explicitForward}),task);
+    const r=await a.repair({expectedRevision:0,taskId:task.taskId});
+    assert.equal(r.status,"solution");
+    semanticHash=r.preview.semanticHash;
+    handoff=await a.checkpoint({expectedRevision:0,id:r.preview.id});
+    assert.equal(handoff.taskId,task.taskId);
+  }finally{await a.close();}
+  const b=await open();
+  try{
+    assert.deepEqual(await b.defineTask({expectedRevision:0,taskId:task.taskId}),task);
+    const restored=await b.resume({expectedRevision:0,handoffId:handoff.handoffId});
+    assert.equal(restored.semanticHash,semanticHash);
+    assert.equal(restored.taskGoals.status,"proven");
+    assert.equal(restored.taskGoals.total,4);
+    await b.accept({expectedRevision:0,id:restored.id,brief:true});
+    const memory=await b.memory({id:task.taskId});
+    assert.equal(memory.receipts.items[0].taskStatus,"proven");
+  }finally{await b.close();}
+});
+
+test("contradictory target values produce a shared counterexample before repair or literal synthesis",async()=>{
+  const s=await createNativeEditSession({source:forwardSource});
+  try{
+    const r=await s.repair({expectedRevision:0,goals:[forwardGoal,"invoice=0"],brief:true});
+    assert.equal(r.status,"conflicting-goals");
+    assert.equal(r.candidatesTried,0);
+    assert.equal(r.conflict.function,"invoice");
+    assert.deepEqual(r.conflict.goalIndices,[1,4]);
+    assert.ok(r.conflict.counterexample.failedPostconditions.length);
+    assert.deepEqual((await s.status()).pending,[]);
+  }finally{await s.close();}
+  const a=await createNativeEditSession({source:"fn f(x:int) -> int ensures result>=x = x+1;"});
+  try{
+    const t={function:"f",section:"body",path:[1]};
+    const n=await a.inspect({expectedRevision:0,target:t});
+    const c=await a.synthesize({expectedRevision:0,target:t,expectedNode:n.nodeHash,goals:["f=x+2","f=x+3"]});
+    assert.equal(c.status,"conflicting-goals");
+    assert.equal(c.iterations,0);
+    const conditional=(when,rhs)=>({function:"f",when,ensures:[op("eq",after,rhs)]});
+    const nonnegative=conditional(op("gte",x,literal(0)),op("add",x,literal(2)));
+    const negative=conditional(op("lt",x,literal(0)),op("add",x,literal(1)));
+    const disjoint=await a.repair({expectedRevision:0,goals:[nonnegative,negative],brief:true});
+    assert.equal(disjoint.status,"solution");
+    const overlap=await a.repair({expectedRevision:0,goals:[nonnegative,
+      conditional(op("eq",x,literal(0)),literal(2))],brief:true});
+    assert.equal(overlap.status,"solution");
+    const contradictory=await a.repair({expectedRevision:0,goals:[nonnegative,
+      conditional(op("eq",x,literal(0)),literal(3))],brief:true});
+    assert.equal(contradictory.status,"conflicting-goals");
+    assert.equal(contradictory.conflict.counterexample.arguments.x,"0");
+    assert.deepEqual(contradictory.conflict.requiredValues,["2","3"]);
+  }finally{await a.close();}
+});
+
+test("exponentially growing tree projections exhaust materialization work before uncontrolled expansion",()=>{
+  const declarations=["fn f(x:int) -> int = x;"];
+  for(let i=0;i<40;i++)declarations.push("fn p"+i+"(x:int) -> int = "+(i?"p"+(i-1):"f")+"(x+x);");
+  const p=compileNative(declarations.join("\n"));
+  assert.throws(()=>compileNativeTask(p,["f=>x+1"]),/tree materialization budget exhausted/);
+  // A result-relative goal does not duplicate the projected argument tree.
+  assert.equal(compileNativeTask(p,["f=>before.result+1"]).goals.length,41);
 });

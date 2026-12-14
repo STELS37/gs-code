@@ -93,7 +93,9 @@ test("candidate budget, exhausted repair space and achieved goals remain distinc
     const ok=await request(s,[goal("f",op("lt",x,y))]);
     assert.equal(ok.status,"already-achieved");
     const none=await request(s,[goal("f",lit(true)),goal("f",lit(false))]);
-    assert.equal(none.status,"no-solution-in-search-space");
+    assert.equal(none.status,"conflicting-goals");
+    assert.equal(none.candidatesTried,0);
+    assert.deepEqual(none.conflict.goalIndices,[0,1]);
     assert.equal((await s.status({limit:0})).pending.length,0);
     const unreachable=await request(s,[goal("f",lit(true),lit(false))]);
     assert.equal(unreachable.status,"not-established");
