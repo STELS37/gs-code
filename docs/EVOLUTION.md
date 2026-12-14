@@ -640,6 +640,35 @@ different deterministic samples. The benchmark reports which plan
 was chosen and the ratio to the fastest measured candidate, including
 incorrect choices and compilation overhead.
 
+Observed on AMD EPYC Genoa, Linux x64, Node 22.23.5 / V8 12.4,
+source commit `d0adc3d`, with 60 alternating batches of 256 held-out
+pairs for each distinct emitted implementation:
+
+| Operand bits | Ordinary median (ms) | Adaptive median (ms) | Selected | Ratio to fastest measured candidate |
+| ---: | ---: | ---: | --- | ---: |
+| 32 | 0.034191 | 0.022595 | learned | 1.00 |
+| 64 | 0.019520 | 0.021893 | learned | 1.12 |
+| 128 | 0.024546 | 0.023306 | learned | 1.00 |
+| 256 | 0.043337 | 0.034752 | learned | 1.00 |
+| 1024 | 0.283349 | 0.161954 | learned | 1.00 |
+| 8192 | 9.682531 | 5.111984 | learned | 1.00 |
+
+The adaptive compiler chose the same factored implementation as the
+static learned-rule compiler in this run. It matched the faster of
+the measured candidates at five widths but misranked the 64-bit case.
+At 8192 bits the measured speed ratio was 1.89x versus ordinary
+lowering and the model's estimated aggregate and peak live numerical
+payload fell from 6152 to 4120 bytes. This is an estimated payload,
+not a measured memory footprint. The one-time calibration took 5.287
+seconds. Fresh compilation medians, excluding parsing and reusing the
+normalized profile, were 0.158 ms ordinary, 0.212 ms static learned,
+and 0.338 ms adaptive. The profile therefore has a compilation cost
+and does not establish a gain over static learned lowering on every
+workload. Local measurements can change the preferred plan at small
+widths. Deterministic ranking tests additionally verify selection of
+different implementations by operand bounds and memory objective.
+All generated results remained exactly equal.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.
