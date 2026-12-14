@@ -10,7 +10,7 @@ const initialSeed=seed;
 if(![...widths,d,rounds].every(x=>Number.isSafeInteger(x)&&x>0)||!Number.isSafeInteger(seed))throw new Error("expected positive dimensions and rounds, integer seed");
 const values=n=>Float32Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed/4294967296-.5)*2;});
 const median=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
-const modes={baseline:{reuseBuffers:false,fuseAttention:false},reuse:{fuseAttention:false},adaptive:{},candidate:{reuseBuffers:true,fuseAttention:true}};
+const modes={baseline:{reuseBuffers:false,fuseAttention:false,backend:"js"},reuse:{fuseAttention:false,backend:"js"},adaptive:{backend:"js"},candidate:{reuseBuffers:true,fuseAttention:true,backend:"js"}};
 const reports=[];
 for(const n of widths){
   const shape="("+n+","+d+")";

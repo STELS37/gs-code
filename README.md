@@ -121,7 +121,15 @@ node src/cli.mjs native-tensor-compare examples/native-tensor-transformer.gs exa
 node src/mcp-stdio.mjs --native-tensor examples/native-tensor-transformer.gs
 node scripts/benchmark-native-tensor-attention.mjs 512 32 5 93871
 ```
-This is the first reference CPU tensor backend, not a complete LLM runtime or GPU/NPU implementation. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
+The portable `wasm-simd` backend emits executable vector kernels without a native compiler. On Linux x86-64, an optional native backend can be built and measured locally:
+
+```sh
+node scripts/build-native-tensor-cpu.mjs
+node src/cli.mjs native-tensor-compare examples/native-tensor-transformer.gs examples/native-tensor-input.json --backend cpu-avx2
+node scripts/benchmark-native-tensor-cpu.mjs 256 64 7
+```
+
+The backend is selected separately from tensor semantics. This is a CPU execution foundation, not a complete LLM runtime or GPU/NPU implementation. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
 
 ### Native programs
 

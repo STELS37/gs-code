@@ -5,6 +5,8 @@
 import {lexNative} from "./native-lexer.mjs";
 import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {createTensorBackend,tensorBackendCapabilities,selectTensorExecutionBackend} from "./native-tensor-backend.mjs";
+import {planNativeTensorSimdArena} from "./native-tensor-simd.mjs";
 
 const schema="gs-code/native-tensor-v1",numericPolicy="f32-rne-ordered-no-fma-host-exp-v1";
 const owned=new WeakSet(),f=Math.fround;
@@ -118,7 +120,7 @@ export function describeNativeTensor(source,{optimize=true,includeGraph=true,out
   const model=compileNativeTensor(source),plan=choosePlan(model,outputs??model.outputs.map(o=>o.name),Boolean(optimize),optimize?"auto":false);
   const {graph,...metadata}=model;
   return {...metadata,...(includeGraph?{graph}:{}),graphStats:nativeExpressionGraphStats(graph),
-    execution:{outputs:plan.outputs.map(o=>o.name),nodes:plan.order.length,operations:plan.order.map(id=>plan.fusions.has(id)?"stream_attention":graph.nodes[id].op),fusedAttention:plan.order.filter(id=>plan.fusions.has(id)).length,estimated:plan.cost}};
+    execution:{outputs:plan.outputs.map(o=>o.name),nodes:plan.order.length,operations:plan.order.map(id=>plan.fusions.has(id)?"stream_attention":graph.nodes[id].op),fusedAttention:plan.order.filter(id=>plan.fusions.has(id)).length,estimated:plan.cost},hardware:tensorBackendCapabilities()};
 }
 function selectPlan(model,requested,fuseAttention=false){
   if(!Array.isArray(requested)||!requested.length||new Set(requested).size!==requested.length)fail("expected distinct output names");
@@ -207,9 +209,8 @@ function decodeNumber(x){
 function encodeNumber(x){
   return Object.is(x,-0)?"-0":Number.isNaN(x)?"NaN":x===Infinity?"Infinity":x===-Infinity?"-Infinity":x;
 }
-function inputValue(data,size,name){
+function inputValue(data,size,name,out=new Float32Array(size)){
   if(!(Array.isArray(data)||data instanceof Float32Array)||data.length!==size)fail("wrong input length for "+name+": expected "+size);
-  const out=new Float32Array(size);
   for(let i=0;i<size;i++)out[i]=decodeNumber(data[i]);
   return out;
 }
@@ -240,27 +241,32 @@ function softmaxRow(a,start,out,dest,width){
 function causalOffset(value){
   const offset=value[0];if(!Number.isSafeInteger(offset))fail("causal offset must be an exact integer");return offset;
 }
-function streamAttention(args,argShapes,out,allocate,release,masked){
+function streamAttention(args,argShapes,out,allocate,release,masked,hardware,scratch){
   const [q,k,v,scale,offset]=args,[m,d]=argShapes[0],[n]=argShapes[1],dv=argShapes[2][1];
-  const limit=masked?causalOffset(offset):Infinity,row=allocate(new Float32Array(n));
+  const limit=masked?causalOffset(offset):Infinity,row=allocate(scratch??new Float32Array(n));
   let products=0;
   for(let i=0;i<m;i++){
-    for(let j=0;j<n;j++){
-      if(j-i>limit){row[j]=-Infinity;continue;}
-      let sum=0;
-      for(let t=0;t<d;t++)sum=f(sum+f(q[i*d+t]*k[j*d+t]));
-      row[j]=f(sum*scale[0]);products+=d;
+    const count=Math.max(0,Math.min(n,i+limit+1));
+    if(!hardware.scores(q.subarray(i*d,(i+1)*d),k,row,d,n,count,scale[0])){
+      for(let j=0;j<n;j++){
+        if(j>=count){row[j]=-Infinity;continue;}
+        let sum=0;
+        for(let t=0;t<d;t++)sum=f(sum+f(q[i*d+t]*k[j*d+t]));
+        row[j]=f(sum*scale[0]);
+      }
     }
     softmaxRow(row,0,row,0,n);
-    for(let t=0;t<n;t++){
-      const x=row[t];
-      for(let j=0;j<dv;j++)out[i*dv+j]=f(out[i*dv+j]+f(x*v[t*dv+j]));
+    if(!hardware.matmul(row,v,out.subarray(i*dv,(i+1)*dv),1,n,dv)){
+      for(let t=0;t<n;t++){
+        const x=row[t];
+        for(let j=0;j<dv;j++)out[i*dv+j]=f(out[i*dv+j]+f(x*v[t*dv+j]));
+      }
     }
-    products+=n*dv;
+    products+=count*d+n*dv;
   }
   release(row);return products;
 }
-function kernel(node,args,argShapes,out){
+function kernel(node,args,argShapes,out,hardware){
   const {op,shape}=node;
   if(Object.hasOwn(binary,op)){
     const [a,b]=args,fn=binary[op];
@@ -274,6 +280,7 @@ function kernel(node,args,argShapes,out){
     for(let i=0;i<out.length;i++)out[i]=unary[op](args[0][i]);
   }else if(op==="matmul"){
     const [a,b]=args,[m,k]=argShapes[0],n=shape[1];
+    if(hardware.matmul(a,b,out,m,k,n))return;
     // i,k,j preserves each accumulator's increasing k sequence, while
     // accessing B and output rows contiguously. Separate f32 multiply/add.
     for(let i=0;i<m;i++)for(let t=0;t<k;t++){
@@ -309,13 +316,32 @@ function kernel(node,args,argShapes,out){
 // Ownership is per execution. No input mutation, stale activation cache or
 // hidden numerical reassociation. A buffer may transfer only at its last
 // use and only into an element-local or row-local operation of equal shape.
-export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false}={}){
+export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto"}={}){
   const model=compileNativeTensor(source),{nodes}=model.graph;
   if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))fail("expected named inputs");
   const declared=new Set(model.inputs.map(x=>x.name));
   for(const name of Object.keys(inputs))if(!declared.has(name))fail("unknown input "+name);
   const plan=choosePlan(model,outputs??model.outputs.map(o=>o.name),reuseBuffers,fuseAttention);
+  let vectorProducts=0;
+  if(backend==="auto")for(const id of plan.order){
+    const node=nodes[id],fusion=plan.fusions.get(id);
+    if(fusion){
+      const [q,k,v]=fusion.args.map(a=>nodes[a].shape),[m,d]=q,[n]=k,dv=v[1];
+      vectorProducts+=m*n*(d-d%4+dv-dv%4);
+    }else if(node.op==="matmul"){
+      const [m,n]=node.shape,k=nodes[node.args[0]].shape[1];
+      vectorProducts+=m*k*(n-n%4);
+    }
+  }
+  const effective=selectTensorExecutionBackend(backend,{vectorProducts,arenaUpperBytes:plan.cost.allocatedBytes+32*plan.order.length});
+  let layout,hardware;
+  if(effective==="wasm-simd"){
+    layout=planNativeTensorSimdArena(nodes,plan,reuseBuffers,transferCandidate);
+    try{hardware=createTensorBackend(effective,{arenaBytes:layout.byteLength,requested:backend});}
+    catch(e){if(backend!=="auto"||!(e instanceof RangeError))throw e;layout=undefined;hardware=createTensorBackend("js");}
+  }else hardware=createTensorBackend(effective);
   const values=new Map(),uses=plan.uses.slice(),operations={};
+  const buffer=(id,clear=false)=>layout?hardware.view(layout.offsets.get(id),product(nodes[id].shape),clear):new Float32Array(product(nodes[id].shape));
   let allocatedBytes=0,liveBytes=0,peakLiveBytes=0,inPlaceReuses=0,kernelCalls=0,matmulScalarProducts=0,fusedAttention=0;
   const allocate=value=>{
     allocatedBytes+=value.byteLength;liveBytes+=value.byteLength;
@@ -325,18 +351,19 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
     const node=nodes[id],fusion=plan.fusions.get(id),args=fusion?.args??node.args??[];
     if(node.op==="tensor-input"){
       if(!Object.hasOwn(inputs,node.name))fail("missing input "+node.name);
-      values.set(id,allocate(inputValue(inputs[node.name],product(node.shape),node.name)));continue;
+      values.set(id,allocate(inputValue(inputs[node.name],product(node.shape),node.name,buffer(id))));continue;
     }
     const frequencies=new Map();for(const arg of args)frequencies.set(arg,(frequencies.get(arg)??0)+1);
     const transfer=transferCandidate(nodes,id,args,uses,reuseBuffers,fusion);
-    const out=transfer===undefined?allocate(new Float32Array(product(node.shape))):values.get(transfer);
+    const out=transfer===undefined?allocate(buffer(id,true)):values.get(transfer);
     if(transfer!==undefined)inPlaceReuses++;
     const data=args.map(arg=>values.get(arg)),shapes=args.map(arg=>nodes[arg].shape);
     if(fusion){
-      matmulScalarProducts+=streamAttention(data,shapes,out,allocate,a=>{liveBytes-=a.byteLength;},fusion.masked);
+      const scratch=layout?hardware.view(layout.scratch.get(id),shapes[1][0]):undefined;
+      matmulScalarProducts+=streamAttention(data,shapes,out,allocate,a=>{liveBytes-=a.byteLength;},fusion.masked,hardware,scratch);
       fusedAttention++;operations.stream_attention=(operations.stream_attention??0)+1;
     }else{
-      kernel(node,data,shapes,out);
+      kernel(node,data,shapes,out,hardware);
       operations[node.op]=(operations[node.op]??0)+1;
       if(node.op==="matmul")matmulScalarProducts+=node.shape[0]*node.shape[1]*nodes[args[0]].shape[1];
     }
@@ -353,14 +380,14 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
   const result=Object.fromEntries(plan.outputs.map(({name,node})=>[name,{type:"f32",shape:nodes[node].shape,data:Array.from(values.get(node),encodeNumber)}]));
   return {schema:"gs-code/native-tensor-execution-v1",semanticHash:model.semanticHash,outputs:result,
     metrics:{reachableNodes:plan.order.length,kernelCalls,operations,matmulScalarProducts,allocatedBytes,peakLiveBytes,inPlaceReuses,fusedAttention,
-      estimated:plan.cost,accounting:"owned f32 tensor buffers only; excludes host heap, input/output JSON and allocator/GC overhead"}};
+      estimated:plan.cost,hardware:hardware.report(),accounting:"owned f32 tensor buffers only; excludes host heap, input/output JSON and allocator/GC overhead"}};
 }
 
 // Compare concrete execution, not a universal floating-point proof.
-export function compareNativeTensor(source,inputs,{outputs,fuseAttention="auto"}={}){
+export function compareNativeTensor(source,inputs,{outputs,fuseAttention="auto",backend="auto"}={}){
   const model=compileNativeTensor(source);
-  const baseline=runNativeTensor(model,inputs,{outputs,reuseBuffers:false,fuseAttention:false});
-  const candidate=runNativeTensor(model,inputs,{outputs,fuseAttention});
+  const baseline=runNativeTensor(model,inputs,{outputs,reuseBuffers:false,fuseAttention:false,backend:"js"});
+  const candidate=runNativeTensor(model,inputs,{outputs,fuseAttention,backend});
   let elements=0,mismatches=0,firstMismatch;
   for(const [name,value] of Object.entries(baseline.outputs)){
     const other=candidate.outputs[name].data;
