@@ -6,7 +6,7 @@ import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {lexNative} from "./native-lexer.mjs";
-import {nativeFollowing,nativePrefix} from "./native-syntax.mjs";
+import {createNativeExpressionParser} from "./native-parser.mjs";
 import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
 import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,everyNativeGraph,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema,nativeFunctionObject,nativeFunctionIndex,nativeProgramRoot,isNativeProgramGraph,importNativeProgramGraph} from "./native-program-codec.mjs";
@@ -61,70 +61,8 @@ function nativeParser(source,variableName){
   const ident=(allowReserved=false)=>{const t=take();if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(t.s)||(!allowReserved&&reserved.has(t.s)))fail("expected identifier",t.pos);return t.s;};
   const type=()=>{const t=take();if(!types.has(t.s))fail("expected native type",t.pos);return t.s;};
   const signatures=new Map();
-  // Execute GS-owned construction plans over the host's typed node storage.
-  function construct(rule,left,env,depth,allowCalls,operatorPos,expressionPos){
-    const plan=rule.construction,args=plan.initial?[left]:[];
-    for(const step of plan.steps){
-      if(step===1)args.push(expr(env,rule.right,depth+1,allowCalls));
-      else if(step===2)need(rule.delimiter);
-      else fail("unknown native construction instruction",operatorPos);
-    }
-    return checked(rule.op,args,plan.origin?expressionPos:operatorPos);
-  }
-  function expr(env,min=0,depth=0,allowCalls=false){
-    // Parenthesized source can require more parser frames than the
-    // canonical expression tree. The canonical depth remains validated by
-    // registerExpression; this bound covers every rendered valid tree.
-    if(depth>384)fail("source expression nesting exceeds 384",ts[Math.min(i,ts.length-1)].pos);
-    const token=take(),s=token.s;let left;
-    if(s==="("){left=expr(env,0,depth+1,allowCalls);need(")");}
-    else if(Object.hasOwn(nativePrefix,s)){
-      left=construct(nativePrefix[s],undefined,env,depth,allowCalls,token.pos,token.pos);
-    }
-    else if(/^\d+$/.test(s))left=int(s);
-    else if(s.startsWith('"'))left=text(token.value);
-    else if(s==="int"&&peek()==="("){
-      // Explicit exact literal spelling also represents negative literal IR
-      // without changing the existing unary-negation source semantics.
-      need("(");const negative=match("-"),digits=take();
-      if(!/^\d+$/.test(digits.s))fail("expected integer literal",digits.pos);
-      need(")");left=int((negative?"-":"")+digits.s);
-    }
-    else if(s==="true"||s==="false")left=bool(s==="true");
-    else if(peek()==="("&&Object.hasOwn(iterationPrimitives,s)){
-      if(!allowCalls)fail("iteration in contracts is not implemented in this fragment",token.pos);
-      need("(");const callee=ident();
-      if(env.has(callee))fail("parameter is not callable "+callee,token.pos);
-      const signature=signatures.get(callee);
-      if(!signature)fail("unknown function "+callee,token.pos);
-      const args=[];
-      while(match(","))args.push(expr(env,0,depth+1,allowCalls));
-      need(")");left=checkedInvocation(s,callee,args,signature,token.pos);
-    }
-    else if(peek()==="("&&Object.hasOwn(nativePrimitives,s)){
-      need("(");const args=[];
-      if(peek()!==")")do{args.push(expr(env,0,depth+1,allowCalls));}while(match(","));
-      need(")");left=checked(s,args,token.pos);
-    }
-    else if(peek()==="("&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(s)){
-      if(!allowCalls)fail("function calls in contracts are not implemented in this fragment",token.pos);
-      if(env.has(s))fail("parameter is not callable "+s,token.pos);
-      const signature=signatures.get(s);
-      if(!signature)fail("unknown function "+s,token.pos);
-      need("(");const args=[];
-      if(peek()!==")")do{args.push(expr(env,0,depth+1,allowCalls));}while(match(","));
-      need(")");
-      left=checkedInvocation("call",s,args,signature,token.pos);
-    }
-    else if(env.has(s))left={op:"var",type:env.get(s),name:variableName?variableName(s):s};
-    else fail("unknown expression or variable "+JSON.stringify(s),token.pos);
-    for(let rule=nativeFollowing[peek()];rule&&rule.left>=min;rule=nativeFollowing[peek()]){
-      const t=take();
-      left=construct(rule,left,env,depth,allowCalls,t.pos,token.pos);
-      if(rule.construction.finish)break;
-    }
-    return left;
-  }
+  const expr=createNativeExpressionParser({peek,take,match,need,ident,signatures,variableName,
+    peekPosition:()=>ts[Math.min(i,ts.length-1)].pos,checked,checkedInvocation,int,bool,text,fail});
   return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;},reset:()=>{i=0;},position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos};
 }
 // An agent can state a result directly against the baseline signature. Parse
@@ -282,13 +220,16 @@ export function parseNativeStateSource(source,{withViews=false}={}){
         const kind=ident(true),id=ident(true);
         if(!["rect","ellipse","line"].includes(kind))fail("unknown vector shape "+kind);
         const coordinates={x1:coordinate(),y1:coordinate(),x2:coordinate(),y2:coordinate()};
-        const item={kind,id,coordinates,color:literal()};
-        while(["when","stroke","animate","transform"].includes(peek())){
+        const item={kind,id,coordinates};
+        if(match("gradient")){
+          item.gradient={gx1:coordinate(),gy1:coordinate(),gx2:coordinate(),gy2:coordinate(),from:literal(),to:literal()};
+        }else item.color=literal();
+        while(["when","stroke","animate","transform","opacity"].includes(peek())){
           const clause=take().s,key=clause==="animate"?"motion":clause;
           if(Object.hasOwn(item,key))fail("duplicate vector "+clause);
           item[key]=clause==="when"?binding():clause==="animate"?
             {duration:natural("motion duration"),easing:ident(true)}:clause==="transform"?
-            Object.fromEntries(["m11","m12","m21","m22","tx","ty"].map(k=>[k,coordinate()])):natural("vector stroke width");
+            Object.fromEntries(["m11","m12","m21","m22","tx","ty"].map(k=>[k,coordinate()])):clause==="opacity"?coordinate():natural("vector stroke width");
         }
         need(";");children.push(item);
       }

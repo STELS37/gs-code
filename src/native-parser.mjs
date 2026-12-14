@@ -1,0 +1,155 @@
+// Execute the GS-owned expression grammar with explicit continuations.
+// The host supplies lexical facts, cursor operations and typed node allocation.
+// No host recursion is needed for groups, operator operands or call arguments.
+import {nativeFunctions as kernel} from "./generated/native-parser.mjs";
+import {nativePrefix,nativeFollowing} from "./native-syntax.mjs";
+import {nativePrimitives,iterationPrimitives} from "./native-values.mjs";
+
+const atomTable=new Uint8Array(7*8),fixedAtoms=new Int8Array(7).fill(-1);
+for(let head=0;head<7;head++){
+  for(let paren=0;paren<2;paren++)for(let callable=0;callable<4;callable++)
+    atomTable[head*8+paren*4+callable]=Number(kernel.parser_atom(BigInt(head),!!paren,BigInt(callable)));
+  const row=atomTable.subarray(head*8,head*8+8);
+  if(row.every(a=>a===row[0]))fixedAtoms[head]=row[0];
+}
+const argumentTable=Array.from({length:2},(_,state)=>Uint8Array.from({length:3},(_,next)=>
+  Number(kernel.parser_argument(BigInt(state),BigInt(next)))));
+const callPlans=[kernel.parser_call_iteration(),kernel.parser_call_primitive(),kernel.parser_call_direct()].map(values=>{
+  const [restriction,target,openFirst,initial,binding]=values.map(Number);
+  return Object.freeze({restriction,target,openFirst:!!openFirst,initial,binding});
+});
+const [groupBinding,groupClose,...groupSteps]=kernel.parser_group().map(Number);
+const group=Object.freeze({right:groupBinding,delimiter:String.fromCharCode(groupClose),
+  construction:Object.freeze({initial:0,finish:false,origin:false,steps:Object.freeze(groupSteps)})});
+const maximumBinding=Math.max(groupBinding,...Object.values(nativePrefix).map(r=>r.right),
+  ...Object.values(nativeFollowing).map(r=>Math.max(r.left,r.right)),...callPlans.map(p=>p.binding));
+const tails=Array.from({length:2},(_,finished)=>Array.from({length:maximumBinding+1},(_,minimum)=>{
+  const rules=Object.create(null);
+  for(const [token,rule] of Object.entries(nativeFollowing))
+    if(kernel.parser_continue(!!finished,kernel.parser_follow(BigInt(minimum),BigInt(rule.left))))rules[token]=rule;
+  return Object.freeze(rules);
+}));
+const heads=Object.assign(Object.create(null),{"(":1,int:5,true:6,false:6});
+for(const token of Object.keys(nativePrefix))heads[token]=2;
+Object.freeze(heads);
+function atom(s,peek){
+  let head=heads[s];
+  if(head===undefined){
+    const c=s.charCodeAt(0);
+    head=c>=48&&c<=57?3:c===34?4:0;
+  }
+  const fixed=fixedAtoms[head];
+  if(fixed>=0)return fixed;
+  const paren=peek()==="(";
+  let callable=0;
+  if(paren&&head===0){
+    callable=Object.hasOwn(iterationPrimitives,s)?1:Object.hasOwn(nativePrimitives,s)?2:
+      /^[A-Za-z_][A-Za-z_0-9]*$/.test(s)?3:0;
+  }
+  return atomTable[head*8+(paren?4:0)+callable];
+}
+function startProduction(f,rule,left,operatorPos){
+  f.rule=rule;f.args=rule.construction.initial?[left]:[];
+  f.operatorPos=operatorPos;f.pc=0;
+}
+export function createNativeExpressionParser({peek,take,match,need,ident,peekPosition,signatures,variableName,
+  checked,checkedInvocation,int,bool,text,fail}){
+  // Frames belong to this source cursor and are recycled at each depth.
+  // Returned nodes are owned by the semantic tree, not retained by the pool.
+  const frames=[];
+  function enter(level,minimum){
+    const f=frames[level]??(frames[level]={minimum:0,tail:null,origin:undefined,left:undefined,
+      rule:null,call:null,args:null,operatorPos:0,pc:0,state:0,op:null,callee:null,signature:null});
+    f.minimum=minimum;f.tail=tails[0][minimum];f.origin=undefined;
+    return f;
+  }
+  function clearProduction(f){
+    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;
+  }
+  function beginCall(f,mode,token,env,allowCalls){
+    const plan=callPlans[mode-7];
+    if(plan.restriction&&!allowCalls)
+      fail(plan.restriction===1?"iteration in contracts is not implemented in this fragment":
+        "function calls in contracts are not implemented in this fragment",token.pos);
+    if(plan.openFirst)need("(");
+    let callee,signature;
+    if(plan.target){
+      callee=plan.target===2?ident():token.s;
+      if(env.has(callee))fail("parameter is not callable "+callee,token.pos);
+      signature=signatures.get(callee);
+      if(!signature)fail("unknown function "+callee,token.pos);
+    }
+    if(!plan.openFirst)need("(");
+    f.call=plan;f.op=plan.target===1?"call":token.s;f.callee=callee;f.signature=signature;
+    f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
+  }
+  return function expr(env,min=0,depth=0,allowCalls=false){
+    let level=0,current=enter(0,min);
+    for(;;){
+      if(current.origin===undefined){
+        // Preserve the existing source-depth contract independently of the
+        // native tree-depth check; parentheses do not add semantic nodes.
+        if(depth+level>384)fail("source expression nesting exceeds 384",peekPosition());
+        const token=take(),s=token.s;
+        current.origin=token.pos;
+        const mode=atom(s,peek);
+        switch(mode){
+          case 1:startProduction(current,group,undefined,token.pos);break;
+          case 2:startProduction(current,nativePrefix[s],undefined,token.pos);break;
+          case 3:current.left=int(s);break;
+          case 4:current.left=text(token.value);break;
+          case 5:{
+            need("(");const negative=match("-"),digits=take();
+            if(!/^\d+$/.test(digits.s))fail("expected integer literal",digits.pos);
+            need(")");current.left=int((negative?"-":"")+digits.s);break;
+          }
+          case 6:current.left=bool(s==="true");break;
+          case 7:case 8:case 9:beginCall(current,mode,token,env,allowCalls);break;
+          default:
+            if(env.has(s))current.left={op:"var",type:env.get(s),name:variableName?variableName(s):s};
+            else fail("unknown expression or variable "+JSON.stringify(s),token.pos);
+        }
+      }
+      if(current.call||current.rule){
+        let binding;
+        if(current.call){
+          const next=peek(),action=argumentTable[current.state][next===")"?1:next===","?2:0];
+          if(action){
+            if(action===2)need(",");
+            current.state=1;binding=current.call.binding;
+          }else{
+            need(")");
+            current.left=current.signature?checkedInvocation(current.op,current.callee,current.args,current.signature,current.operatorPos):
+              checked(current.op,current.args,current.operatorPos);
+          }
+        }else{
+          const rule=current.rule,plan=rule.construction;
+          while(current.pc<plan.steps.length){
+            const step=plan.steps[current.pc++];
+            if(step===1){binding=rule.right;break;}
+            if(step===2)need(rule.delimiter);
+            else fail("unknown native construction instruction",current.operatorPos);
+          }
+          if(binding===undefined){
+            current.left=rule.op===undefined?current.args[0]:
+              checked(rule.op,current.args,plan.origin?current.origin:current.operatorPos);
+            if(plan.finish)current.tail=tails[1][current.minimum];
+          }
+        }
+        if(binding!==undefined){
+          current=enter(++level,binding);continue;
+        }
+        clearProduction(current);
+      }
+      const rule=current.tail[peek()];
+      if(rule){
+        startProduction(current,rule,current.left,take().pos);
+        continue;
+      }
+      const value=current.left;
+      current.left=undefined;
+      if(!level)return value;
+      current=frames[--level];current.args.push(value);
+    }
+  };
+}
