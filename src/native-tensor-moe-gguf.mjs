@@ -50,6 +50,7 @@ export function bindNativeGGUFMoE(source,cache){
       layers:layerInfo,cache:cache.describe(),scope:"Sparse FFN component, not end-to-end hybrid model generation"});
     return Object.freeze({
       describe,
+      staticMatrices(layer){check(layer);return ["router","sharedGate","sharedUp","sharedDown","sharedMix"].map(k=>name(layer,k));},
       route(layer,hidden,options){check(layer);const result=evaluateNativeTensorMoERouter(model,hidden,parameters(layer).router,options);source.assertUnchanged();return result;},
       run(layer,hidden,options){
         check(layer);const before=cache.describe(),result=runNativeTensorMoE(model,hidden,parameters(layer),options);

@@ -300,21 +300,28 @@ export function describeNativeLanguagePrefixStorage(cache,contexts=[]){
 }
 
 // Generation is independent of the architecture that implements step().
-export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={},prefillCache}={}){
+function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={},prefillCache}={}){
   const ids=tokensOf({config:c},prompt);
   if(!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid generation configuration");
   const started=performance.now(),bounded=stepOptions.memoryBudgetBytes!==undefined;
-  let memoReport;
+  let memoReport,prefetchReport;
+  function trackPrefetch(r){
+    const p=r.metrics.prefetch;if(!p)return;
+    prefetchReport??={requests:0,scheduledReads:0,scheduledBytes:0,completedReads:0,completedBytes:0,consumedReads:0,consumedBytes:0,
+      discardedBytes:0,failedReads:0,skippedReads:0,skippedBytes:0,pendingDemandReads:0,waitMs:0};
+    prefetchReport.requests++;
+    for(const k of Object.keys(prefetchReport))if(k!=="requests")prefetchReport[k]+=p[k]??0;
+  }
   let prefill,prefillChunks=0,prefillParameterCopyBytes=0,prefillReadBytes=0,parameterUploadBytes=0,maxPlannedBytes=0,offset=0;
-  const stepWithBudget=(tokens,selected)=>{
+  function* stepWithBudget(tokens,selected){
     const options={...stepOptions};
     if(bounded){
       if(stepOptions.externalKVBytes!==undefined)options.existingKVBytes=stepOptions.externalKVBytes+session.describe().cache.reservedBytes;
       delete options.externalKVBytes;
       if(selected){options.backend=selected.backend;options.execution=selected.execution;}
     }
-    const r=session.step(tokens,options);
+    const r=yield {session,tokens,options};trackPrefetch(r);
     if(r.metrics.memo)memoReport=summarizeNativeTensorMemo(stepOptions.memo,[memoReport,r.metrics.memo]);
     if(bounded)maxPlannedBytes=Math.max(maxPlannedBytes,r.metrics.memoryPlan.peakBytes);
     return r;
@@ -341,7 +348,7 @@ export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewToke
         n=Math.max(1,Math.floor(n/2));
       }
     }
-    prefill=stepWithBudget(ids.subarray(offset,offset+n),selected);
+    prefill=yield* stepWithBudget(ids.subarray(offset,offset+n),selected);
     prefillChunks++;offset+=n;
     prefillParameterCopyBytes+=prefill.metrics.parameterCopyBytes??0;
     prefillReadBytes+=prefill.metrics.placement?.readBytes??0;
@@ -354,7 +361,7 @@ export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewToke
     const next=greedyNativeLanguageToken(result.data);if(stops.has(next)){reason="stop-token";break;}
     generated.push(next);
     if(i+1<budget){
-      try{result=stepWithBudget([next]);}
+      try{result=yield* stepWithBudget([next]);}
       catch(error){if(!bounded||error.code!=="GS_MODEL_MEMORY_BUDGET")throw error;reason="memory-budget";break;}
       parameterUploadBytes+=result.metrics.parameterUploadBytes??0;
       decodeParameterCopyBytes+=result.metrics.parameterCopyBytes??0;
@@ -375,7 +382,29 @@ export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewToke
       ...(prefixReuse?{prefixReuse,computedPrefillTokens:prefixReuse.computedTokens}:{}),
       ...(prefill.metrics.parameterCopyBytes===undefined?{}:{prefillParameterCopyBytes,decodeParameterCopyBytes}),
       ...(prefill.metrics.placement?{prefillReadBytes,decodeReadBytes}:{}),
-      parameterUploadBytes,...(stepOptions.memo===undefined?{}:{memo:summarizeNativeTensorMemo(stepOptions.memo,[memoReport])}),...(bounded?{prefillChunks,maxPlannedBytes,memoryBudgetBytes:stepOptions.memoryBudgetBytes}:{}),...(result.metrics.residency?{residency:result.metrics.residency}:{})}};
+      parameterUploadBytes,...(prefetchReport?{prefetch:prefetchReport}:{}),...(stepOptions.memo===undefined?{}:{memo:summarizeNativeTensorMemo(stepOptions.memo,[memoReport])}),...(bounded?{prefillChunks,maxPlannedBytes,memoryBudgetBytes:stepOptions.memoryBudgetBytes}:{}),...(result.metrics.residency?{residency:result.metrics.residency}:{})}};
+}
+// The generation state machine has one implementation. Synchronous and
+// asynchronous execution differ only in how a yielded model step completes.
+export function generateNativeLanguageSessionTokens(session,c,prompt,options){
+  const runner=languageGeneration(session,c,prompt,options);let next=runner.next();
+  while(!next.done){
+    const call=next.value;let result;
+    try{result=call.session.step(call.tokens,call.options);}
+    catch(error){next=runner.throw(error);continue;}
+    next=runner.next(result);
+  }
+  return next.value;
+}
+export async function generateNativeLanguageSessionTokensAsync(session,c,prompt,options){
+  const runner=languageGeneration(session,c,prompt,options);let next=runner.next();
+  while(!next.done){
+    const call=next.value;let result;
+    try{result=await call.session.stepAsync(call.tokens,call.options);}
+    catch(error){next=runner.throw(error);continue;}
+    next=runner.next(result);
+  }
+  return next.value;
 }
 export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution,memoryBudgetBytes,externalKVBytes,memo,prefixCache,stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
   if(prefixCache!==undefined&&prefixCaches.get(prefixCache)?.model!==model)fail("incompatible prefix cache model");

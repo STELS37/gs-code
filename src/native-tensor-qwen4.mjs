@@ -4,7 +4,7 @@ import {openNativeGGUF,createNativeGGUFMatrixCache} from "./native-tensor-gguf.m
 import {bindNativeGGUFMoE} from "./native-tensor-moe-gguf.mjs";
 import {bindNativeGGUFQwen4Wide} from "./native-tensor-qwen4-wide.mjs";
 import {bindNativeGGUFQwen4QSA} from "./native-tensor-qwen4-qsa.mjs";
-import {generateNativeLanguageSessionTokens} from "./native-language-model.mjs";
+import {generateNativeLanguageSessionTokens,generateNativeLanguageSessionTokensAsync} from "./native-language-model.mjs";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession,describeNativeTensorRecurrentSessions} from "./native-tensor-recurrent.mjs";
 const fail=m=>{throw new Error("GS Qwen4: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
@@ -114,6 +114,18 @@ export function openNativeGGUFQwen4(path,options={}){
         }
       });blocks.set(api,{layer,snapshot:()=>({rec,ple,length})});return api;
     }
+    // Only unconditional model bindings are eligible. Routed experts and
+    // token-dependent embedding rows remain demand-driven.
+    const layerMatrices=new Map();
+    function staticMatrices(layer){
+      if(!layerMatrices.has(layer)){
+        const namesForLayer=[...wide.staticMatrices(layer),
+          ...(layerSet.has(layer)?Object.keys(names).map(k=>name(layer,k)):qsa.staticMatrices(layer)),
+          ...moe.staticMatrices(layer)];
+        layerMatrices.set(layer,[...new Set(namesForLayer)].sort((a,b)=>byName.get(b).bytes-byName.get(a).bytes));
+      }
+      return layerMatrices.get(layer);
+    }
     const prefixes=new WeakMap();
     const recurrentPrefixLength=recurrentLayers.findIndex(v=>!v)<0?layerCount:recurrentLayers.findIndex(v=>!v);
     function makePrefix(count,states=Array.from({length:count},(_,l)=>makeBlock(l)),length=0,language=false){
@@ -121,6 +133,29 @@ export function openNativeGGUFQwen4(path,options={}){
       const checkRevision=expected=>{check();if(expected!==undefined&&expected!==revision)fail("stale revision");};
       const describe=()=>({schema:language?"gs-code/native-qwen4-language-session-v1":"gs-code/native-qwen4-recurrent-prefix-v1",layerCount:count,length,revision,
         layers:states.map(s=>s.describe())});
+      function* evaluate(tokens,{backend="auto",groupTokens=true,expectedRevision,logits="last",tileColumns=8192}={}){
+          checkRevision(expectedRevision);
+          if(!(Array.isArray(tokens)||tokens instanceof Uint32Array)||!tokens.length||length+tokens.length>maxSequenceLength)fail("invalid token batch");
+          if(language&&!["last","all"].includes(logits))fail("invalid logits selection");
+          const priorRevision=revision;tokens=Array.from(tokens);
+          const before=cache.describe(),staged=states.map(s=>s.fork()),embedding=wide.embed(tokens);
+          let data=embedding.data;const perLayer=[];
+          for(let i=0;i<staged.length;i++){
+            yield i;checkRevision(priorRevision);
+            const r=staged[i].step(data,tokens,{backend,groupTokens});data=r.data;perLayer.push({layer:r.layer,routing:r.routing,metrics:r.metrics});
+          }
+          let shape=embedding.shape,headMetrics=null;
+          if(language){
+            const width=embedding.shape[1],selected=logits==="last"?data.subarray(data.length-width):data,
+              mixed=wide.mix(null,"head",selected,{backend}),projection=wide.projectLogits(mixed.data,{backend,tileColumns});
+            shape=projection.shape;data=projection.data;headMetrics={mixer:mixed.metrics,classifier:projection.metrics};
+          }
+          checkRevision(priorRevision);states=staged;length+=tokens.length;revision++;
+          const after=cache.describe();
+          return {schema:language?"gs-code/native-qwen4-language-step-v1":"gs-code/native-qwen4-recurrent-prefix-step-v1",length,revision,layerCount:count,shape,data,
+            metrics:{tokens:tokens.length,perLayer,...(headMetrics?{head:headMetrics}:{}),placement:Object.fromEntries(["hits","misses","readBytes","evictions","bypasses"].map(k=>[k,after[k]-before[k]])),
+              residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes}};
+        }
       const api=Object.freeze({
         describe,
         fork({expectedRevision}={}){checkRevision(expectedRevision);return makePrefix(count,states.map(s=>s.fork()),length,language);},
@@ -130,24 +165,31 @@ export function openNativeGGUFQwen4(path,options={}){
           const s=saved.snapshot();states=s.states.map(x=>x.fork());length=s.length;revision++;return describe();
         },
         exportState(){check();return {...describe(),layers:states.map(s=>s.exportState())};},
-        step(tokens,{backend="auto",groupTokens=true,expectedRevision,logits="last",tileColumns=8192}={}){
-          checkRevision(expectedRevision);
-          if(!(Array.isArray(tokens)||tokens instanceof Uint32Array)||!tokens.length||length+tokens.length>maxSequenceLength)fail("invalid token batch");
-          if(language&&!["last","all"].includes(logits))fail("invalid logits selection");
-          const before=cache.describe(),staged=states.map(s=>s.fork()),embedding=wide.embed(tokens);
-          let data=embedding.data;const perLayer=[];
-          for(const s of staged){const r=s.step(data,tokens,{backend,groupTokens});data=r.data;perLayer.push({layer:r.layer,routing:r.routing,metrics:r.metrics});}
-          let shape=embedding.shape,headMetrics=null;
-          if(language){
-            const width=embedding.shape[1],selected=logits==="last"?data.subarray(data.length-width):data,
-              mixed=wide.mix(null,"head",selected,{backend}),projection=wide.projectLogits(mixed.data,{backend,tileColumns});
-            shape=projection.shape;data=projection.data;headMetrics={mixer:mixed.metrics,classifier:projection.metrics};
+        step(tokens,options){
+          const runner=evaluate(tokens,options);let next=runner.next();
+          while(!next.done)next=runner.next();
+          return next.value;
+        },
+        async stepAsync(tokens,{prefetchBytes=32*1024*1024,prefetchRequests=32,...options}={}){
+          if(![prefetchBytes,prefetchRequests].every(n=>Number.isSafeInteger(n)&&n>=0))fail("invalid prefetch budget");
+          const initialRevision=revision,before=cache.describe().prefetch??{},runner=evaluate(tokens,options);
+          let current,ahead,waitMs=0;
+          try{
+            let next=runner.next();
+            while(!next.done){
+              if(current){const t=performance.now();await current.wait();waitMs+=performance.now()-t;}
+              checkRevision(initialRevision);
+              if(next.value+1<count)ahead=cache.prefetch(staticMatrices(next.value+1),{maxBytes:prefetchBytes,maxRequests:prefetchRequests});
+              next=runner.next();
+              if(current)await current.close();
+              current=ahead;ahead=undefined;
+            }
+            const after=cache.describe().prefetch??{},prefetch=Object.fromEntries(
+              ["scheduledReads","scheduledBytes","completedReads","completedBytes","consumedReads","consumedBytes","discardedBytes","failedReads","skippedReads","skippedBytes","pendingDemandReads"].map(k=>[k,(after[k]??0)-(before[k]??0)]));
+            return {...next.value,metrics:{...next.value.metrics,prefetch:{...prefetch,waitMs,maxBytes:prefetchBytes,stagedBytes:after.stagedBytes??0}}};
+          }finally{
+            runner.return();await Promise.all([current?.close(),ahead?.close()]);
           }
-          check();states=staged;length+=tokens.length;revision++;
-          const after=cache.describe();
-          return {schema:language?"gs-code/native-qwen4-language-step-v1":"gs-code/native-qwen4-recurrent-prefix-step-v1",length,revision,layerCount:count,shape,data,
-            metrics:{tokens:tokens.length,perLayer,...(headMetrics?{head:headMetrics}:{}),placement:Object.fromEntries(["hits","misses","readBytes","evictions","bypasses"].map(k=>[k,after[k]-before[k]])),
-              residentParameterBytes:after.residentBytes,capacityBytes:after.capacityBytes}};
         }
       });prefixes.set(api,{count,language,snapshot:()=>({states,length})});return api;
     }
@@ -155,6 +197,15 @@ export function openNativeGGUFQwen4(path,options={}){
       const geometry=requireWide().describe();
       if(!geometry.classifierBytes||(!qsa&&recurrentPrefixLength!==layerCount))fail("incomplete language geometry");
       return makePrefix(layerCount,undefined,0,true);
+    }
+    function generate(prompt,{maxNewTokens=32,backend="auto",groupTokens=true,tileColumns=8192,stopTokens,prefetchBytes,prefetchRequests}={},async=false){
+      const geometry=requireWide().describe(),vocabSize=geometry.vocabSize,
+        stops=stopTokens??[meta["tokenizer.ggml.eos_token_id"],meta["tokenizer.ggml.bos_token_id"]].filter(id=>Number.isSafeInteger(id)&&id>=0&&id<vocabSize),
+        options={maxNewTokens,stopTokens:stops,stepOptions:{backend,groupTokens,tileColumns,prefetchBytes,prefetchRequests}},
+        session=languageSession(),config={vocabSize,maxSequenceLength},
+        wrap=generated=>({schema:"gs-code/native-language-generation-v1",architecture:"qwen4exp",...generated,cache:cache.describe()});
+      return async?generateNativeLanguageSessionTokensAsync(session,config,prompt,options).then(wrap):
+        wrap(generateNativeLanguageSessionTokens(session,config,prompt,options));
     }
     return Object.freeze({
       describe(){return {schema:"gs-code/native-gguf-qwen4-v1",architecture:"qwen4exp",name:meta["general.name"],
@@ -166,13 +217,8 @@ export function openNativeGGUFQwen4(path,options={}){
       attentionSession,
       describeAttentionSessions(list){check();if(!qsa)fail("missing QSA geometry");return qsa.describeSessions(list);},
       languageSession,
-      generate(prompt,{maxNewTokens=32,backend="auto",groupTokens=true,tileColumns=8192,stopTokens}={}){
-        const geometry=requireWide().describe(),vocabSize=geometry.vocabSize,
-          stops=stopTokens??[meta["tokenizer.ggml.eos_token_id"],meta["tokenizer.ggml.bos_token_id"]].filter(id=>Number.isSafeInteger(id)&&id>=0&&id<vocabSize),
-          generated=generateNativeLanguageSessionTokens(languageSession(),{vocabSize,maxSequenceLength},prompt,
-            {maxNewTokens,stopTokens:stops,stepOptions:{backend,groupTokens,tileColumns}});
-        return {schema:"gs-code/native-language-generation-v1",architecture:"qwen4exp",...generated,cache:cache.describe()};
-      },
+      generate(prompt,options){return generate(prompt,options,false);},
+      generateAsync(prompt,options){return generate(prompt,options,true);},
       embedTokens(tokens){return requireWide().embed(tokens);},
       mix(layer,kind,residual,options){return requireWide().mix(layer,kind,residual,options);},
       combine(residual,block,injection){return requireWide().combine(residual,block,injection);},
@@ -194,7 +240,7 @@ export function openNativeGGUFQwen4(path,options={}){
       routeExperts(layer,hidden,options){check();return moe.route(layer,hidden,options);},
       runMoE(layer,hidden,options){check();return moe.run(layer,hidden,options);},
       clear(){check();return cache.clear();},
-      close(){if(!closed){closed=true;moe.close();cache.close();source.close();}}
+      close(){if(!closed){closed=true;moe.close();}return source.close();}
     });
   }catch(e){cache?.close();source.close();throw e;}
 }

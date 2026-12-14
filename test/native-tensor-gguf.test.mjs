@@ -425,7 +425,7 @@ test("Qwen4 recurrent and sparse FFN components share one bounded GGUF source",t
   assert.throws(()=>openNativeGGUFQwen4(path),/missing or incompatible recurrent tensor/);
 });
 
-test("column-range cache and atomic hybrid language session with PLE and QSA",t=>{
+test("column-range cache and atomic hybrid language session with PLE and QSA",async t=>{
   const pdir=dir(t),path=join(pdir,"wide.gguf"),h=4,G=1,H=2,d=2,K=3,L=3,E=3,active=2,ff=3,shared=2,S=2,R=3,V=8,W=h*S;
   const config={hiddenSize:h,keyHeads:G,valueHeads:H,headWidth:d,convKernel:K,epsilon:1e-6},rec=compileNativeTensorRecurrent(config);
   const meta={"general.architecture":[8,"qwen4exp"],"qwen4exp.embedding_length":[4,h],"qwen4exp.block_count":[4,L],
@@ -508,12 +508,44 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",t=
     assert.deepEqual(all.step([3],{backend:"js"}).data,nextAll.data);
     assert.equal(model.describe().cache.residentBytes,0);
     pool.setBudget(65536);
+    // Fresh streaming contexts: the lookahead must work even when the
+    // retention cache is zero and all ordinary requests are misses.
+    const streamPool=createNativeResourcePool({maxBytes:65536}),stream=openNativeGGUFQwen4(path,{capacityBytes:0,resources:streamPool});
+    try{
+      const sync=stream.languageSession(),asyncSession=stream.languageSession(),opts={backend:"js",logits:"all",tileColumns:3};
+      const baseline=sync.step(ids,opts),asyncResult=await asyncSession.stepAsync(ids,{...opts,prefetchBytes:16384});
+      assert.deepEqual(asyncResult.data,baseline.data);assert.deepEqual(asyncResult.data,whole.data);
+      assert.deepEqual(asyncSession.exportState(),sync.exportState());
+      const pf=asyncResult.metrics.prefetch;
+      assert.ok(pf.consumedReads>0);assert.equal(pf.completedBytes,pf.consumedBytes);assert.equal(pf.pendingDemandReads,0);
+      assert.equal(asyncResult.metrics.placement.readBytes,baseline.metrics.placement.readBytes);
+      assert.equal(stream.describe().cache.prefetch.stagedBytes,0);assert.equal(streamPool.stats().pinnedBytes,0);
+      const disabled=await stream.languageSession().stepAsync(ids,{...opts,prefetchBytes:0});
+      assert.deepEqual(disabled.data,baseline.data);assert.equal(disabled.metrics.prefetch.scheduledReads,0);
+      const race=stream.languageSession(),work=race.stepAsync([1],opts),committed=race.step([2],opts);
+      const checkpoint=race.exportState();
+      await assert.rejects(work,/stale revision/);assert.deepEqual(race.exportState(),checkpoint);assert.equal(committed.length,1);
+      assert.equal(stream.describe().cache.prefetch.stagedBytes,0);assert.equal(streamPool.stats().pinnedBytes,0);
+      const genOptions={backend:"js",tileColumns:3,maxNewTokens:2,stopTokens:[]};
+      const generated=stream.generate(ids,genOptions),asyncGenerated=await stream.generateAsync(ids,{...genOptions,prefetchBytes:16384});
+      assert.deepEqual(asyncGenerated.generatedTokens,generated.generatedTokens);
+      assert.equal(asyncGenerated.reason,generated.reason);assert.equal(asyncGenerated.metrics.prefetch.requests,2);
+      assert.ok(asyncGenerated.metrics.prefetch.consumedReads>0);
+    }finally{await stream.close();}
     const savedFull=all.exportState();
     assert.throws(()=>all.step([4],{backend:"js",tileColumns:0}),/classifier input/);
     assert.deepEqual(all.exportState(),savedFull);
     writeFileSync(req,JSON.stringify({promptTokens:ids,maxNewTokens:1,backend:"js",stopTokens:[],tileColumns:3,resourceBudgetBytes:0}));
     const generated=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-generate",path,req],{encoding:"utf8"})),last=single.slice(-V);
     assert.deepEqual(generated.generatedTokens,[last.indexOf(Math.max(...last))]);
+    writeFileSync(req,JSON.stringify({promptTokens:ids,maxNewTokens:1,backend:"js",stopTokens:[],tileColumns:3,capacityBytes:0,resourceBudgetBytes:65536,prefetchBytes:16384}));
+    const asyncGenerated=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-generate",path,req],{encoding:"utf8"}));
+    assert.deepEqual(asyncGenerated.generatedTokens,generated.generatedTokens);
+    assert.ok(asyncGenerated.metrics.prefetch.consumedReads>0);
+    writeFileSync(req,JSON.stringify({steps:[ids],backend:"js",capacityBytes:0,resourceBudgetBytes:65536,prefetchBytes:16384}));
+    const asyncPrefix=JSON.parse(execFileSync(process.execPath,[cli,"native-gguf-qwen4-prefix",path,req],{encoding:"utf8"}));
+    assert.deepEqual(asyncPrefix.runs[0].data,[...r.data]);
+    assert.ok(asyncPrefix.runs[0].metrics.prefetch.consumedReads>0);
   }finally{model.close();}
   const bad=tensors.map(t=>t.name==="blk.1.ffn_gate_inp.weight"?{...t,data:f32Buffer(Array(h*E).fill(Infinity))}:t);
   writeFileSync(path,fixture(meta,bad));
@@ -522,5 +554,61 @@ test("column-range cache and atomic hybrid language session with PLE and QSA",t=
     const session=broken.recurrentPrefixSession(),before=session.exportState();
     assert.throws(()=>session.step([1],{backend:"js"}),/nonfinite|invalid/);
     assert.deepEqual(session.exportState(),before);
+    broken.clear();await assert.rejects(session.stepAsync([1],{backend:"js"}),/nonfinite|invalid/);
+    assert.deepEqual(session.exportState(),before);assert.equal(broken.describe().cache.prefetch.stagedBytes,0);
   }finally{broken.close();}
+});
+
+test("asynchronous GGUF reads preserve exact file identity and defer descriptor close",async t=>{
+  const path=join(dir(t),"async.gguf"),raw=f32Buffer(Array.from({length:16},(_,i)=>i-.5));
+  writeFileSync(path,fixture({"general.architecture":[8,"test"]},[{name:"w",shape:[4,4],type:0,data:raw}]));
+  const source=openNativeGGUF(path);
+  try{
+    const pending=source.matrixAsync("w",{columns:[1,2]}),reference=source.matrix("w",{columns:[1,2]}),w=await pending;
+    assert.equal(w.identity,reference.identity);assert.deepEqual(exportNativeTensorWeights(w),exportNativeTensorWeights(reference));
+    assert.equal(source.ioMetrics().asyncReadBytes,32);assert.equal(source.ioMetrics().ownershipCopyBytes,0);
+    const late=source.matrixAsync("w"),closing=source.close();
+    await assert.rejects(late,/closed/);await closing;
+    assert.throws(()=>source.matrix("w"),/closed/);
+  }finally{await source.close();}
+});
+test("bounded read-ahead consumes private handles once and releases unused or failed reads",async t=>{
+  const path=join(dir(t),"prefetch.gguf"),raw=f32Buffer(Array.from({length:16},(_,i)=>i-.5));
+  writeFileSync(path,fixture({"general.architecture":[8,"test"]},
+    ["a","b","c"].map(name=>({name,shape:[4,4],type:0,data:raw}))));
+  const source=openNativeGGUF(path),pool=createNativeResourcePool({maxBytes:128}),cache=createNativeGGUFMatrixCache(source,{capacityBytes:0,resources:pool});
+  try{
+    const p=cache.prefetch(["a","b","a"],{maxBytes:64});
+    assert.equal(p.requestedBytes,64);assert.equal(p.requestedReads,1);assert.equal(pool.stats().pinnedBytes,64);
+    await p.wait();
+    const before=source.ioMetrics().readBytes,w=cache.get("a");
+    assert.equal(source.ioMetrics().readBytes,before);assert.deepEqual([...readNativeTensorGGMLColumn(w,0)],[-.5,.5,1.5,2.5]);
+    await p.close();assert.equal(pool.stats().pinnedBytes,0);assert.equal(cache.describe().prefetch.consumedBytes,64);
+    const first=cache.prefetch(["b"],{maxBytes:128}),second=cache.prefetch(["c"],{maxBytes:128});
+    assert.equal(pool.stats().pinnedBytes,128);
+    pool.setBudget(32);
+    const third=cache.prefetch(["a"],{maxBytes:128});assert.equal(third.requestedBytes,0);
+    await Promise.all([first.wait(),second.wait(),third.wait()]);
+    await Promise.all([first.close(),second.close(),third.close()]);assert.equal(pool.stats().pinnedBytes,0);
+    assert.equal(cache.describe().prefetch.discardedBytes,128);assert.equal(cache.describe().prefetch.peakStagedBytes,128);
+    pool.setBudget(128);
+    const corrupt=cache.prefetch(["a"],{maxBytes:128});
+    const stat=statSync(path);utimesSync(path,stat.atime,new Date(stat.mtimeMs+2000));
+    await assert.rejects(corrupt.wait(),/model file changed/);await corrupt.close();
+    assert.equal(cache.describe().prefetch.stagedBytes,0);assert.equal(pool.stats().pinnedBytes,0);
+    assert.equal(cache.describe().prefetch.failedReads,1);
+  }finally{await source.close();}
+});
+
+test("source close waits for abandoned prefetch payloads and releases shared pins",async t=>{
+  const path=join(dir(t),"closing.gguf"),raw=f32Buffer(Array.from({length:16},(_,i)=>i));
+  writeFileSync(path,fixture({"general.architecture":[8,"test"]},[{name:"a",shape:[4,4],type:0,data:raw}]));
+  const source=openNativeGGUF(path),pool=createNativeResourcePool({maxBytes:128}),cache=createNativeGGUFMatrixCache(source,{capacityBytes:0,resources:pool});
+  const batch=cache.prefetch(["a"],{maxBytes:64});
+  assert.equal(pool.stats().pinnedBytes,64);
+  const cacheClosing=cache.close(),sourceClosing=source.close();
+  await Promise.all([cacheClosing,sourceClosing]);
+  await assert.rejects(batch.wait(),/closed/);
+  assert.equal(pool.stats().pinnedBytes,0);assert.equal(pool.stats().estimatedBytes,0);
+  assert.equal(cache.describe().prefetch.stagedBytes,0);
 });

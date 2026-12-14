@@ -123,6 +123,10 @@ export function bindNativeGGUFQwen4Wide(source,cache){
       ple:ple?{layers:[...pleLayers],config:ple.config,tableBytes:table.bytes,parameterBytes:pleParameterBytes,
         stateBytes:ple.stateBytes*pleLayers.length}:null}),
     projectLogits,
+    staticMatrices(layer){
+      return [...Object.values(mixerNames(layer,"attn")),...Object.values(mixerNames(layer,"ffn")),
+        ...(pleSet.has(layer)?Object.values(pleNames(layer)):[])];
+    },
     embed(tokens){
       source.assertUnchanged();tokenIds(tokens);
       const data=new Float32Array(tokens.length*width),memo=new Map();

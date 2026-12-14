@@ -2,6 +2,7 @@
 // particular inference engine, model registry, or quantization toolchain.
 import {openSync,closeSync,readSync} from "node:fs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
+import {createNativeMatrixPrefetch} from "./native-matrix-prefetch.mjs";
 import {nativeTensorGGMLType,createNativeTensorGGMLFileReader,readNativeTensorGGMLColumn} from "./native-tensor-packed.mjs";
 const fail=m=>{throw new Error("GS GGUF: "+m);};
 const schema="gs-code/native-gguf-v1";
@@ -125,7 +126,7 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
     }else paths=[paths];
   }
   if(!Array.isArray(paths)||!paths.length||new Set(paths).size!==paths.length||paths.some(p=>typeof p!=="string"||!p))fail("expected distinct GGUF paths");
-  const shards=[],lookup=new Map();let closed=false;
+  const shards=[],lookup=new Map(),pending=new Set();let closed=false,closing;
   try{
     for(const path of paths)shards.push(readShard(path,includeTokenizer));
     const count=shards[0].metadata["split.count"]??1;
@@ -163,7 +164,7 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
       const all=shards.map(s=>s.reader.describe());
       return Object.fromEntries(Object.keys(all[0]).map(k=>[k,all.reduce((sum,x)=>sum+x[k],0)]));
     }
-    function matrix(name,{slice=[],columns}={}){
+    function matrixRange(name,{slice=[],columns}={}){
       const t=tensor(name),[k,n=1,...outer]=t.dimensions;
       if(!Array.isArray(slice)||slice.length!==outer.length||slice.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>=outer[i]))fail("invalid matrix slice for "+name);
       let index=0,stride=1;
@@ -171,7 +172,17 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
       const [start,count]=columnRange(n,columns),layout=nativeTensorGGMLType(t.type),rowBytes=k/layout.elements*layout.bytes;
       const offset=(index*n+start)*rowBytes,length=count*rowBytes,end=integer(offset+length,"tensor read end");
       if(offset<0||end>t.bytes)fail("tensor read out of bounds");
-      return shards[t.shard].reader.read(t.position+offset,{shape:[k,count],format:t.format});
+      return {reader:shards[t.shard].reader,position:t.position+offset,options:{shape:[k,count],format:t.format}};
+    }
+    function matrix(name,options){
+      const r=matrixRange(name,options);return r.reader.read(r.position,r.options);
+    }
+    async function matrixAsync(name,options){
+      const r=matrixRange(name,options),work=r.reader.readAsync(r.position,r.options);
+      pending.add(work);
+      try{
+        const weight=await work;assertUnchanged();return weight;
+      }finally{pending.delete(work);}
     }
     function row(name,column,{slice=[]}={}){
       return readNativeTensorGGMLColumn(matrix(name,{slice,columns:[column,1]}),0);
@@ -185,10 +196,18 @@ export function openNativeGGUF(paths,{includeTokenizer=false}={}){
         fileBytes:shards.reduce((sum,s)=>sum+s.stat.size,0),tensorCount:descriptors.length,formats,
         supportedTensorCount:descriptors.filter(t=>t.bytes!==null).length,
         metadata:Object.fromEntries(Object.entries(metadata).filter(([k])=>!k.startsWith("tokenizer.")))};},
-      matrix,row,assertUnchanged,ioMetrics,close(){
-        if(closed)return;
+      matrix,matrixAsync,row,assertUnchanged,ioMetrics,close(){
+        if(closed)return closing;
         closed=true;
-        try{for(const cache of caches)cache.close();}finally{for(const s of shards)closeSync(s.fd);}
+        const cleanup=[];
+        try{for(const cache of caches){const work=cache.close();if(work)cleanup.push(work);}}finally{
+          const release=()=>{for(const s of shards)closeSync(s.fd);};
+          // Hold descriptor leases until all reads and staging releases
+          // settle; do not permit a recycled descriptor to serve a read.
+          if(pending.size||cleanup.length)closing=Promise.allSettled([...pending,...cleanup]).then(release);
+          else release();
+        }
+        return closing;
       }});
     sourceCacheOwners.set(source,caches);return source;
   }catch(e){for(const s of shards)closeSync(s.fd);throw e;}
@@ -284,24 +303,37 @@ export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024,p
     // Never partially evict when admission ultimately cannot fit.
     return false;
   }
-  function get(name,{slice=[],columns}={}){
-    if(closed)fail("compact matrix cache is closed");
-    source.assertUnchanged();
+  let prefetcher;
+  function request(name,{slice=[],columns}={}){
     const desc=descriptors.get(name);
     if(!desc||desc.bytes===null)fail("unknown or unsupported matrix "+name);
     const outer=desc.dimensions.slice(2);
     if(!Array.isArray(slice)||slice.length!==outer.length||slice.some((x,i)=>!Number.isSafeInteger(x)||x<0||x>=outer[i]))fail("invalid matrix slice");
     const n=desc.dimensions[1]??1,[start,count]=columnRange(n,columns),
-      bytes=desc.bytes/outer.reduce((a,b)=>a*b,1)/n*count,
-      key=JSON.stringify([name,slice,start,count]),resident=entries.get(key),score=observe(key,resident,bytes);
+      bytes=desc.bytes/outer.reduce((a,b)=>a*b,1)/n*count;
+    return {name,slice:slice.slice(),columns:[start,count],bytes,key:JSON.stringify([name,slice,start,count])};
+  }
+  function prefetch(requests,options){
+    if(closed)fail("compact matrix cache is closed");
+    source.assertUnchanged();
+    if(!Array.isArray(requests))fail("expected matrix prefetch requests");
+    const ranges=requests.map(r=>typeof r==="string"?request(r):request(r.name,r));
+    prefetcher??=createNativeMatrixPrefetch(source,{resources,onRead:bytes=>{readBytes+=bytes;}});
+    return prefetcher.start(ranges.filter(r=>!entries.has(r.key)),options);
+  }
+  function get(name,options){
+    if(closed)fail("compact matrix cache is closed");
+    source.assertUnchanged();
+    const {key,bytes,slice,columns}=request(name,options),resident=entries.get(key),score=observe(key,resident,bytes);
     if(resident){
+      prefetcher?.discard(key);
       touch(key,resident,score);hits++;hitBytes+=resident.weight.storageBytes;
       estimatedAvoidedLoadNs+=resident.loadNs;client.observe(resident.loadNs);return resident.weight;
     }
     misses++;
-    const started=performance.now(),weight=source.matrix(name,{slice,columns:[start,count]}),
-      loadNs=Math.max(0,(performance.now()-started)*1e6),budget=limit();
-    readBytes+=weight.storageBytes;
+    const prefetched=prefetcher?.take(key),started=performance.now(),weight=prefetched??source.matrix(name,{slice,columns}),
+      loadNs=prefetched?0:Math.max(0,(performance.now()-started)*1e6),budget=limit();
+    if(!prefetched)readBytes+=weight.storageBytes;
     if(weight.storageBytes!==bytes)fail("unexpected compact storage size");
     if(weight.storageBytes>budget){bypasses++;return weight;}
     let item=contents.get(weight.identity);
@@ -325,16 +357,23 @@ export function createNativeGGUFMatrixCache(source,{capacityBytes=64*1024*1024,p
   function describe(){return {capacityBytes,policy,residentBytes,peakResidentBytes,entries:entries.size,uniqueMatrices:contents.size,hits,misses,evictions,bypasses,
     readBytes,hitBytes,admissionRejections,admissionRejectedBytes,contentDeduplicatedBytes:sharedBytes,
     historyEntries:history.size,historyBytes,repeatedDemandBytes,metadataCapacity,historyCapacity,ages,sourceIO:source.ioMetrics?.(),
-    effectiveCapacityBytes:limit(),sharedResources:resources!==false,resourceEvictions,resourceReclaimedBytes,estimatedAvoidedLoadNs,
+    effectiveCapacityBytes:limit(),sharedResources:resources!==false,resourceEvictions,resourceReclaimedBytes,estimatedAvoidedLoadNs,...(prefetcher?{prefetch:prefetcher.describe()}:{}),
     accounting:"Compact payloads retained by this cache; excludes bounded index metadata, live caller handles, temporary reads and OS page cache. Source IO counters are shared by caches of this source."};}
   function clear(){
+    prefetcher?.clear();
     for(const key of entries.keys())remove(key,false);
     history.clear();historyBytes=0;repeatedDemandBytes=0;accesses=0;
     if(!closed)client.update(0);
     return describe();
   }
-  const owners=sourceCacheOwners.get(source),cache=Object.freeze({get,describe,clear,close(){
-    if(!closed){clear();closed=true;client.close();owners?.delete(cache);}
+  const owners=sourceCacheOwners.get(source);let closing;
+  const cache=Object.freeze({get,prefetch,describe,clear,close(){
+    if(!closed){
+      clear();closed=true;client.close();
+      const cleanup=prefetcher?.close();
+      if(cleanup)closing=cleanup.finally(()=>owners?.delete(cache));else owners?.delete(cache);
+    }
+    return closing;
   }});
   owners?.add(cache);return cache;
 }

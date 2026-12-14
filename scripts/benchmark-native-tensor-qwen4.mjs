@@ -1,6 +1,7 @@
 // Reproducible full-model and selected-attention qualification without weight conversion.
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
+import {createHash} from "node:crypto";
 import {nativeResources} from "../src/native-resources.mjs";
 import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
@@ -11,9 +12,13 @@ import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-gguf.mjs";
 import {compileNativeTensorQSA,createNativeTensorQSASession} from "../src/native-tensor-qsa.mjs";
 const [path,backend="auto",...flags]=process.argv.slice(2);
-const capacityFlag=flags.find(f=>f.startsWith("--capacity-bytes=")),capacityBytes=capacityFlag?Number(capacityFlag.slice(17)):256*1024*1024;
-if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels","--compare-residency"].includes(f)&&f!==capacityFlag))
-  throw Error("Usage: <qwen4.gguf> [backend] [--verify-qsa|--qsa-only|--compare-cache|--compare-kernels|--compare-residency] [--capacity-bytes=N]");
+const numberFlag=(key,fallback)=>{const flag=flags.find(f=>f.startsWith(key+"="));return flag?Number(flag.slice(key.length+1)):fallback;};
+const capacityBytes=numberFlag("--capacity-bytes",256*1024*1024),prefetchBytes=numberFlag("--prefetch-bytes",32*1024*1024),
+  prefetchRounds=numberFlag("--prefetch-rounds",3),prefixLayers=numberFlag("--prefix-layers",0);
+if(!path||![capacityBytes,prefetchBytes,prefetchRounds,prefixLayers].every(n=>Number.isSafeInteger(n)&&n>=0)||prefetchRounds<1||
+  flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels","--compare-residency","--compare-prefetch"].includes(f)&&
+    !["--capacity-bytes=","--prefetch-bytes=","--prefetch-rounds=","--prefix-layers="].some(k=>f.startsWith(k))))
+  throw Error("Usage: <qwen4.gguf> [backend] [--compare-prefetch|--verify-qsa|--qsa-only|--compare-cache|--compare-kernels|--compare-residency] [--capacity-bytes=N] [--prefetch-bytes=N] [--prefetch-rounds=N] [--prefix-layers=N]");
 const arenaAllowance=nativeResources.budget();
 const setCapacity=bytes=>nativeResources.setBudget(bytes+arenaAllowance);
 setCapacity(capacityBytes);
@@ -22,7 +27,31 @@ const exact=(a,b,label)=>{
   for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))throw Error(label+" mismatch at "+i);
 };
 const synthetic=(rows,width)=>Float32Array.from({length:rows*width},(_,i)=>Math.fround(Math.sin(i%width*.03+Math.floor(i/width)*.11)*.3));
-if(flags.includes("--compare-kernels")){
+if(flags.includes("--compare-prefetch")){
+  const model=openNativeGGUFQwen4(path,{capacityBytes}),prompt=[760,6511,314,9338,369],
+    median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)],samples={sync:[],async:[]};
+  const bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
+  let reference,referenceRouting;
+  async function run(mode){
+    model.clear();
+    const session=prefixLayers?model.recurrentPrefixSession({layerCount:prefixLayers}):model.languageSession(),started=performance.now(),cpu=process.cpuUsage();
+    const r=mode==="sync"?session.step(prompt,{backend}):await session.stepAsync(prompt,{backend,prefetchBytes});
+    const wallMs=performance.now()-started,c=process.cpuUsage(cpu),cache=model.describe().cache;
+    const routing=r.metrics.perLayer.map(l=>({ids:[...l.routing.ids],weights:[...l.routing.weights]}));
+    if(reference){assert.ok(bits(reference).equals(bits(r.data)),"raw FP32 output mismatch");assert.deepEqual(routing,referenceRouting);}
+    else{reference=r.data;referenceRouting=routing;}
+    return {wallMs,cpuMs:(c.user+c.system)/1000,values:r.data.length,readBytes:r.metrics.placement.readBytes,
+      cacheHits:r.metrics.placement.hits,hash:createHash("sha256").update(bits(r.data)).digest("hex"),
+      ...(prefixLayers?{}:{nextToken:greedyNativeLanguageToken(r.data)}),prefetch:r.metrics.prefetch??null,peakStagedBytes:cache.prefetch?.peakStagedBytes??0};
+  }
+  try{
+    await run("sync");await run("async");
+    for(let i=0;i<prefetchRounds;i++)for(const mode of i%2?["async","sync"]:["sync","async"])samples[mode].push(await run(mode));
+    const aggregate=Object.fromEntries(Object.entries(samples).map(([k,rows])=>[k,{wallMedianMs:median(rows.map(r=>r.wallMs)),cpuMedianMs:median(rows.map(r=>r.cpuMs)),readBytesMedian:median(rows.map(r=>r.readBytes)),samples:rows}]));
+    console.log(JSON.stringify({scope:"Original weights, independent contexts; cold matrix retention per trial, OS page cache not flushed; rotated real model prefill, raw FP32 outputs and routing compared.",
+      layerCount:prefixLayers||model.describe().layerCount,prompt,backend,capacityBytes,prefetchBytes,rounds:prefetchRounds,exact:true,aggregate},null,2));
+  }finally{await model.close();}
+}else if(flags.includes("--compare-kernels")){
   const caps=tensorBackendCapabilities();
   const target=backend==="auto"?(caps.supported.includes("cpu-avx512")?"cpu-avx512":"cpu-avx2"):backend;
   if(!["cpu-avx2","cpu-avx512"].includes(target)||!caps.supported.includes(target))throw Error("Native vector kernel unavailable");

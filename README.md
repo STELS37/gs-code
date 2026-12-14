@@ -354,6 +354,16 @@ The existing tensor executor can combine native host kernels and generated WASM 
 node scripts/benchmark-native-tensor-llm.mjs /path/to/Qwen3-0.6B-Q8_0.gguf '[785,6722,315,9625,374]' 4 auto --backend-sweep auto,wasm-hybrid --rounds 3
 ```
 
+### Asynchronous original-weight streaming
+
+Qwen4 sessions expose `stepAsync(tokens,{backend,prefetchBytes,prefetchRequests})` and the model exposes `generateAsync`. The existing `native-gguf-generate` and `native-gguf-qwen4-prefix` JSON requests select this route when a prefetch budget or request count is supplied. A zero byte budget leaves reads demand-driven.
+
+Next-layer unconditional matrices are read asynchronously into their private compact representation while the current layer runs. Routed expert slices and token-dependent embedding rows are still loaded on demand. The staging allowance is shared across outstanding reads and charged to currently free native resources; it does not replace the resident cache policy. The numerical graph, weights and generation state machine are unchanged.
+
+```sh
+node scripts/benchmark-native-tensor-qwen4.mjs /path/to/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf cpu-avx2 --compare-prefetch --capacity-bytes=0 --prefetch-bytes=67108864 --prefetch-rounds=3
+```
+
 ### Native AI tensor computation
 The shared GS semantic DAG now includes typed f32 tensor graphs, broadcast shape inference, ordered reductions, matrix multiplication, RMSNorm, Softmax and causal Attention. A cost-aware CPU planner compares materialized execution, last-use buffer reuse and streaming attention without changing the graph identity or numeric contract.
 ```sh

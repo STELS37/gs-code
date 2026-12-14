@@ -67,6 +67,7 @@ export function bindNativeGGUFQwen4QSA(source,cache,{pageTokens=64}={}){
       kvBytesPerToken:layers.size*kvHeads*(headWidth+valueWidth)*4,
       pooledIndexBytesPerBlock:layers.size*indexWidth*4,
       scope:"Causal single-sequence text positions, original projected K/V with a pooled block index"}),
+    staticMatrices(layer){if(!layers.has(layer))fail("not a QSA layer");return Object.keys(suffixes).map(k=>name(layer,k));},
     session(layer){source.assertUnchanged();const found=layers.get(layer);if(!found)fail("not a QSA layer");return wrap(layer,createNativeTensorQSASession(found.model));},
     describeSessions(list){
       source.assertUnchanged();if(!Array.isArray(list))fail("expected QSA session list");

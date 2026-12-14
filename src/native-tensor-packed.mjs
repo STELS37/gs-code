@@ -2,7 +2,7 @@
 // Quantization is an explicit conversion of input values, not an identity
 // rewrite of the mathematical program. The executor never owns the source.
 import {createHash} from "node:crypto";
-import {fstatSync,readSync} from "node:fs";
+import {fstatSync,readSync,read as readFileRange} from "node:fs";
 import {dispatchPackedTensorMatmul} from "./native-tensor-backend.mjs";
 const schema="gs-code/native-packed-weights-v1",ggmlSchema="gs-code/native-ggml-weights-v1",f=Math.fround;
 export const packedTensorFormats=Object.freeze(["fp16","bf16","int8","int4"]);
@@ -116,17 +116,16 @@ export function createNativeTensorGGMLFileReader(fd,{identityCapacity=16384}={})
     const now=fstatSync(fd,{bigint:true});
     if(["dev","ino","size","mtimeNs","ctimeNs"].some(k=>now[k]!==revision[k]))fail("model file changed");
   }
-  function read(position,{shape,format}={}){
+  let asyncReads=0,asyncReadBytes=0;
+  function admit(position,shape,format){
     const c=ggmlConfig(shape,format),length=c.payloadBytes;
     if(!Number.isSafeInteger(position)||position<0||position>size-length)fail("file matrix range out of bounds");
     assertUnchanged();
-    const key=JSON.stringify([position,c.shape,format]),data=Buffer.allocUnsafeSlow(length),started=performance.now();
-    for(let offset=0;offset<length;){
-      const n=readSync(fd,data,offset,length-offset,position+offset);
-      if(!n)fail("unexpected end of weight file");
-      offset+=n;
-    }
+    return {c,length,key:JSON.stringify([position,c.shape,format]),data:Buffer.allocUnsafeSlow(length),started:performance.now()};
+  }
+  function finish({c,length,key,data,started},async=false){
     assertUnchanged();readMs+=performance.now()-started;readCalls++;readBytes+=length;
+    if(async){asyncReads++;asyncReadBytes+=length;}
     const previous=identities.get(key),begin=performance.now(),weight=make(c,data,empty,undefined,previous);
     if(previous){identityHits++;identities.delete(key);}
     else{hashedBytes+=length;hashMs+=performance.now()-begin;}
@@ -136,8 +135,28 @@ export function createNativeTensorGGMLFileReader(fd,{identityCapacity=16384}={})
     }
     return weight;
   }
-  return Object.freeze({size,assertUnchanged,read,describe:()=>({readCalls,readBytes,hashedBytes,
-    identityHits,identityEntries:identities.size,readMs,hashMs,ownershipCopyBytes:0})});
+  function read(position,{shape,format}={}){
+    const range=admit(position,shape,format),{data,length}=range;
+    for(let offset=0;offset<length;){
+      const n=readSync(fd,data,offset,length-offset,position+offset);
+      if(!n)fail("unexpected end of weight file");
+      offset+=n;
+    }
+    return finish(range);
+  }
+  // libuv positional reads write into the very same private allocation as
+  // synchronous reads. The source owns the descriptor lease until completion.
+  async function readAsync(position,{shape,format}={}){
+    const range=admit(position,shape,format),{data,length}=range;
+    for(let offset=0;offset<length;){
+      const n=await new Promise((resolve,reject)=>readFileRange(fd,data,offset,length-offset,position+offset,(e,n)=>e?reject(e):resolve(n)));
+      if(!n)fail("unexpected end of weight file");
+      offset+=n;
+    }
+    return finish(range,true);
+  }
+  return Object.freeze({size,assertUnchanged,read,readAsync,describe:()=>({readCalls,readBytes,hashedBytes,
+    identityHits,identityEntries:identities.size,readMs,hashMs,ownershipCopyBytes:0,asyncReads,asyncReadBytes})});
 }
 function decodeGGMLColumn(s,column,out){
   const {c,data}=s,{elements,bytes}=c.block;
