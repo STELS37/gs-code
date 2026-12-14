@@ -1,7 +1,8 @@
 // Reuse the compiler's syntax trees within a capture session. The Program,
 // module resolution and type checker remain fresh. Semantic fragments and
 // empty semantic-diagnostic results share one observed dependency domain.
-// Compiler trees are not shared across sessions or persisted to disk.
+// Compiler trees belong to one capture owner (which can serve many agent
+// sessions). They are not serialized to disk.
 import ts from "typescript";
 import path from "node:path";
 import {hashObject,digest} from "../snapshot.mjs";

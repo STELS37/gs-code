@@ -8,7 +8,7 @@ import {performance} from "node:perf_hooks";
 import {installSyntaxCache,planSemanticReuse,exportTypeScriptDomain,restoreTypeScriptDomain} from "./typescript-cache.mjs";
 import {mergeOrderedRecordRuns} from "../ordered-records.mjs";
 import {createTypeDisplayCache} from "./typescript-types.mjs";
-import {fragmentRecords,fragmentBindingHash} from "../fragment-snapshot.mjs";
+import {fragmentRecords,fragmentBindingHash,lexicalPort} from "../fragment-snapshot.mjs";
 
 const io=["readFile","fileExists","directoryExists","getDirectories","readDirectory",
   "realpath","getCurrentDirectory","getEnvironmentVariable"];
@@ -346,13 +346,32 @@ function analyze(configPath,options={},context={}) {
 }
 
 
+// Keep only the compiler-owned syntax and lexical indexes, not the
+// immutable graph payload. Rebind every reference to the newly committed
+// directory. This keeps resident and cross-process capture on one store.
+function retainFragmentState(state,access){
+  if(!state?.semantic?.complete||!state.semantic.fragments||access.identity!=="fragment")return false;
+  const retained=new Map();
+  for(const [key,f] of state.semantic.fragments){
+    const file=f.reference?.file??f.nodes?.find(n=>n.category==="file")?.file;
+    const reference=access.fragment(file);
+    const lexicalIds=f.lexicalIds??f.flow?.ports.filter(lexicalPort).map(p=>p.id);
+    if(!reference||!lexicalIds||!f.declarations||!f.layout||!f.httpSyntax||
+      fragmentBindingHash(["file:"+file,...f.declarations.map(d=>d[1])],lexicalIds)!==reference.bindingHash)return false;
+    retained.set(key,{source:f.source,declarations:f.declarations,layout:f.layout,httpSyntax:f.httpSyntax,
+      lexicalIds,reference,http:access.httpPorts(file)});
+  }
+  state.semantic.fragments=retained;
+  return true;
+}
+
 export const typescriptProvider={
   observedInputs:true,
   persistentReaders,
   persistentFiles:["typescript.mjs","typescript-cache.mjs","typescript-flow.mjs","typescript-http.mjs","typescript-diagnostics.mjs","typescript-types.mjs","typescript-fragments.mjs"]
     .map(file=>new URL(file,import.meta.url).href).concat(import.meta.resolve("typescript")),
   incrementalState:true,fragmentCapture:true,
-  exportPersistentState:exportTypeScriptDomain,restorePersistentState:restoreTypeScriptDomain,
+  exportPersistentState:exportTypeScriptDomain,restorePersistentState:restoreTypeScriptDomain,retainFragmentState,
   descriptor:{
     id:"typescript",version:"4",title:"TypeScript compiler",tool:"TypeScript Compiler API",
     capabilities:[

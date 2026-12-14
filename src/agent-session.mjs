@@ -37,7 +37,7 @@ const sections=Object.freeze({
   "baseline-errors":[d=>d.baselineErrors]
 });
 export const changeSections=Object.freeze(Object.keys(sections));
-export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot,identity}) {
+export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot,identity,captureSession}) {
   if(typeof engine?.captureManifest!=="function"||typeof manifest!=="string"||!manifest)
     throw new Error("Expected analysis engine and project manifest");
   const filename=path.resolve(manifest);
@@ -51,8 +51,8 @@ export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot
   identity??=resumed?.identity??"legacy";
   if(!["legacy","merkle","fragment"].includes(identity))throw new Error("Unknown snapshot identity mode");
   const retain=!snapshotStore||identity!=="legacy";
-  const analyzer=retain?engine.createCaptureSession?.({immutableSnapshots:true,identity,
-    ...(snapshotStore&&identity!=="legacy"?{snapshotStore}:{})})??engine:engine;
+  const analyzer=captureSession??(retain?engine.createCaptureSession?.({immutableSnapshots:true,identity,
+    ...(snapshotStore&&identity!=="legacy"?{snapshotStore}:{})})??engine:engine);
   let baseline,current,review,testPlanCache,scans=0,lastAnalysisMs=0,lastAnalysis;
   function capture() {
     const started=performance.now();

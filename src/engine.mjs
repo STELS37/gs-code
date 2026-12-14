@@ -67,7 +67,7 @@ export function createEngine(providers) {
     let previous=new Map(),lastRoot;
     const arena=identity!=="fragment"&&(immutableSnapshots||identity==="merkle")?createSnapshotArena():undefined;
     const implementation=snapshotStore?captureImplementation(registry.values()):undefined;
-    let lastReceipt;
+    let lastReceipt,fragmentResident;
     function captureManifest(filename,durablePrior) {
         const next=new Map(),analysis={analyzed:0,reused:0,providers:[],providerDetails:[]};
         const manifestRecorder=snapshotStore?recordObservations():undefined;
@@ -150,7 +150,14 @@ export function createEngine(providers) {
       const target=path.resolve(path.dirname(filename),manifest.target),options=manifest.options??{};
       const componentKey=hashObject({id,target,options,captureSources:true});
       const old=prior?.project?.key===componentKey?prior.components.get(componentKey):undefined;
-      const previous=old?provider.restorePersistentState(prior.project.state,()=>snapshotStore.open(prior.snapshot)):undefined;
+      // A live compiler owner can retain ASTs and lexical layouts while
+      // the durable store remains the authority for immutable record runs.
+      const resident=old&&fragmentResident?.key===componentKey&&fragmentResident.snapshot===prior.snapshot&&
+        fragmentResident.receiptHash===record.receiptHash?fragmentResident.state:undefined;
+      const previous=resident??(old?provider.restorePersistentState(prior.project.state,()=>snapshotStore.open(prior.snapshot)):undefined);
+      // Compiler objects may be mutated even by an unsuccessful analysis.
+      // Publish a new resident state only after the durable root succeeds.
+      fragmentResident=undefined;
       let state,details;
       const data=provider.analyze(target,options,{captureSources:true,fragmentMode:"directory",observe:recorder.observe,
         incremental:{previous,matchesExcept:except=>observationsMatch(old?.observations,except),
@@ -163,7 +170,10 @@ export function createEngine(providers) {
       const receipt=makeCaptureReceipt({key,implementation,snapshot:storage.snapshot,manifest:manifestRecorder.finish(),
         components:[{key:componentKey,provider:id,observations:entries}],project:portable?{key:componentKey,state:portable}:undefined});
       const saved=receipt?snapshotStore.rememberCapture(key,storage.snapshot,receipt):null;
-      return {access:snapshotStore.open(storage.snapshot),analysis:{analyzed:1,reused:0,
+      const access=snapshotStore.open(storage.snapshot);
+      if(saved&&portable&&provider.retainFragmentState?.(state,access))
+        fragmentResident={key:componentKey,snapshot:storage.snapshot,receiptHash:saved.hash,state};
+      return {access,analysis:{analyzed:1,reused:0,
         providers:[{provider:id,mode:"analyzed"}],providerDetails:details?[{provider:id,...details}]:[],
         persistentSnapshot:storage,persistentCapture:{hit:false,reason:prior?"observed-input-changed":
           unreadable?"receipt-unreadable":record?"implementation-or-receipt-changed":"not-cached",
@@ -178,6 +188,8 @@ export function createEngine(providers) {
       catch{unreadable=true;}
       const prior=bindCaptureReceipt(record,{key,implementation,providers:registry});
       if(prior?.matches()){
+        if(fragmentResident&&(fragmentResident.snapshot!==prior.snapshot||
+          fragmentResident.receiptHash!==record.receiptHash))fragmentResident=undefined;
         const access=snapshotStore.open(prior.snapshot);
         if(access.identity!==identity)throw Error("Persistent capture identity mismatch");
         const providers=[...prior.components.values()].map(c=>({provider:c.provider,mode:"reused"}));

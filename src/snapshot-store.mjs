@@ -99,7 +99,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024}={}){
     try{raw=inflateRawSync(row.data,{maxOutputLength:row.raw_bytes});}
     catch{fail("capture receipt decompression failed");}
     if(raw.length!==row.raw_bytes||digest(raw)!==row.receipt_hash)fail("capture receipt fingerprint mismatch");
-    return {snapshot:row.snapshot,receipt:JSON.parse(raw.toString("utf8"))};
+    return {snapshot:row.snapshot,receiptHash:row.receipt_hash,receipt:JSON.parse(raw.toString("utf8"))};
   }
   function rememberCapture(key,snapshot,receipt){
     assertOpen();if(!hashRE.test(key)||!hashRE.test(snapshot)||!root.get(snapshot))fail("invalid capture binding");

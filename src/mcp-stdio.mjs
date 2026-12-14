@@ -13,9 +13,16 @@ function options(fields){
   }
   return result;
 }
-if(!input||!["--evolution-store","--manifest","--native-relations","--native-state","--native-physical","--native-tensor","--native-llama2c",...native].includes(mode)){
-  console.error("Usage: node src/mcp-stdio.mjs --evolution-store directory [--catalog directory] | --manifest project.json [--snapshot-identity legacy|merkle|fragment] [--snapshot-store database [--snapshot sha256]] | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | --native-physical model.gs-or-json [--memory map.json] | --native-tensor model.gs | --native-llama2c checkpoint.bin --tokenizer tokenizer.bin [--weight-format name] [--group-size N] | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes share a default local evolution store; override it with [--evolution-store directory] or GS_CODE_EVOLUTION_STORE and optionally select [--catalog directory]. Native scalar sessions accept [--arithmetic-profile profile.json] or GS_CODE_ARITHMETIC_PROFILE for calibrated JavaScript arithmetic selection.");
+if(!input||!["--capture-server","--capture-connect","--evolution-store","--manifest","--native-relations","--native-state","--native-physical","--native-tensor","--native-llama2c",...native].includes(mode)){
+  console.error("Usage: node src/mcp-stdio.mjs --capture-server project.json --snapshot-store database --socket path | --capture-connect path | --evolution-store directory [--catalog directory] | --manifest project.json [--snapshot-identity legacy|merkle|fragment] [--snapshot-store database [--snapshot sha256]] | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | --native-physical model.gs-or-json [--memory map.json] | --native-tensor model.gs | --native-llama2c checkpoint.bin --tokenizer tokenizer.bin [--weight-format name] [--group-size N] | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes share a default local evolution store; override it with [--evolution-store directory] or GS_CODE_EVOLUTION_STORE and optionally select [--catalog directory]. Native scalar sessions accept [--arithmetic-profile profile.json] or GS_CODE_ARITHMETIC_PROFILE for calibrated JavaScript arithmetic selection.");
   process.exitCode=1;
+}else if(mode==="--capture-server"){
+  const {serveSharedCapture}=await import("./shared-capture.mjs");
+  await serveSharedCapture(input,options({...common,"--snapshot-store":"snapshotStore","--socket":"socket","--snapshot-identity":"identity"}));
+}else if(mode==="--capture-connect"){
+  options({});
+  const {connectSharedCapture}=await import("./shared-capture.mjs");
+  await connectSharedCapture(input);
 }else if(mode==="--evolution-store"){
   const {serveEvolution}=await import("./evolution-mcp.mjs");
   await serveEvolution({directory:input,...options({"--catalog":"catalog"})});
