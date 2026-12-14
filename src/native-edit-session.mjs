@@ -767,17 +767,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       screenCandidate??=createNativeRepairScreen(head,goals);
       source??=new Map(head.functions.map(f=>[f.name,f]));
       const bodies=new Map();
-      if(prepared){
-        // Reuse the already validated canonical body roots instead of
-        // decoding the portable expression graph a second time.
-        const targets=new Set(operations.map(op=>op.target.function));
-        for(const f of prepared.functions)if(targets.has(f.name))bodies.set(f.name,f.body);
-      }else for(const operation of operations){
+      if(!prepared)for(const operation of operations){
         const {function:name,path}=operation.target;
         const body=bodies.get(name)??source.get(name).body;
         bodies.set(name,replace(body,path,editExpression(operation.expression)));
       }
-      const screen=screenCandidate(bodies,samples.values());
+      const screen=screenCandidate(bodies,samples.values(),prepared);
       screened++;
       if(screen.status==="rejected"){
         screenRejected++;attempt.status="sample-rejected";attempt.sample=screen.sample;return;

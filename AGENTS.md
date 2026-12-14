@@ -51,7 +51,11 @@ using `scope:"knowledge"`. A configured
 accepted tasks, and `GS_CODE_EVOLUTION_KNOWLEDGE_PEERS` selects JSON-array
 peer URLs or directories for repair-demand exchange. Receiving agents
 independently check the mathematical identity or abstract algorithm relation
-and their own task; no source-program records are needed for this exchange.
+and their own task; no source-program records are needed for this exchange. Accepted exact
+absolute goals can also learn portable declaration components with
+named iteration steps or partial calls. The record carries the selected
+canonical implementation and contracts; receiving agents prove local
+applicability before linking it.
 Use `gs_native_export` with `format:"component"` and a function name to obtain a canonical reachable declaration graph. In `gs_native_preview`, a `link-component` operation takes that graph (or GS source), its entry, a body target and node identity, and explicit argument expressions. Existing compatible declarations are reused automatically; named iteration steps and contracts travel with the component. Ordinary task and collateral behavior proofs apply.
 Read `gs_native_research` or `gs_evolution_research`
 to identify recurring opportunities and suggested metrics.

@@ -18,6 +18,7 @@ import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
 import {acceptedTransitionAlternatives} from "./evolution-parametric.mjs";
 import {algorithmSchema,acceptedAlgorithmAlternatives,verifyAlgorithmRecipe} from "./evolution-algorithm.mjs";
+import {componentRecipeSchema,acceptedComponentAlternatives,verifyComponentRecipe} from "./evolution-component.mjs";
 import {portablePatternRoot} from "./evolution-composition.mjs";
 import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
 import {arithmeticTimingBody,arithmeticTimingContext,prepareArithmeticTiming,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
@@ -68,7 +69,10 @@ export const intentContextFields={component:componentName,semanticHash:id.option
 const learnedRecipe=z.union([z.strictObject({schema:z.literal("gs-code/evolution-parametric-transition-v1"),
   identity:id,signature:id,pattern:json,template:json,parameters:z.number().int().nonnegative(),root:text}),
   z.strictObject({schema:z.literal(algorithmSchema),identity:id,signature:id,inputTypes:z.array(text),resultType:text,
-    relative:z.boolean(),pattern:json,template:json,parameters:z.literal(0),root:text})]);
+    relative:z.boolean(),pattern:json,template:json,parameters:z.literal(0),root:text}),
+  z.strictObject({schema:z.literal(componentRecipeSchema),identity:id,signature:id,inputTypes:z.array(text),resultType:text,
+    relative:z.literal(false),pattern:json,component:z.strictObject({entry:text,identity:id,program:json,functions:z.number().int().positive()}),
+    parameters:z.literal(0),root:text})]);
 const reviewable=z.enum(["intent","proposal","experiment","observation","evidence","learned"]);
 export const knowledgeReviewFields={target:id,state:z.enum(["active","questioned","discarded"]),reason:text,contributor:text.optional()};
 const review=z.strictObject({...knowledgeReviewFields,targetKind:reviewable,previous:id.optional()});
@@ -137,7 +141,8 @@ function ordered(records){
 function summary({id,kind,body}){
   if(kind==="program")return {id,kind,semanticHash:body.program.semanticHash};
   if(kind==="learned")return {id,kind,identity:body.identity,signature:body.signature,root:body.root,parameters:body.parameters,patternRoot:portablePatternRoot(body),
-    ...(body.schema===algorithmSchema?{algorithm:true,nodes:body.template.nodes.length}:{})};
+    ...(body.schema===algorithmSchema?{algorithm:true,nodes:body.template.nodes.length}:body.schema===componentRecipeSchema?
+      {component:true,declarations:body.component.functions}:{})};
   if(kind==="evidence")return {id,kind,experiment:body.experiment,evaluator:body.evaluator,
     verdict:body.report.verdict,nativeMetrics:nativeMetricValues(body)};
   if(kind==="observation")return {id,kind,proposal:body.proposal,experiment:body.experiment,
@@ -496,7 +501,8 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
   // independently; no program record, task record or experiment replay is
   // required. Repeated completion of the same rule has one durable ID.
   async function certifyLearned(body){
-    return body.schema===algorithmSchema?verifyAlgorithmRecipe(body,{resources}):repairLookup.certifyTransition(body);
+    return body.schema===algorithmSchema?verifyAlgorithmRecipe(body,{resources}):
+      body.schema===componentRecipeSchema?verifyComponentRecipe(body,{resources}):repairLookup.certifyTransition(body);
   }
   async function learnAccepted({origins,candidate}){
     refresh();
@@ -507,6 +513,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       function* alternativesForTask(){
         yield* acceptedTransitionAlternatives(before,after,task.goals);
         yield* acceptedAlgorithmAlternatives(before,after,task.goals);
+        yield* acceptedComponentAlternatives(before,after,task.goals);
       }
       for(const alternatives of alternativesForTask()){
         for(const body of alternatives){

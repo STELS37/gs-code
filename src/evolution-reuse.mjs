@@ -13,6 +13,7 @@ import {transitionFamilies,relativeGoalTransitions,transitionSignature,transitio
 import {shareEncodedNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {compileParametricTransitions,instantiateParametricTransition,verifyParametricTransition,learnedTransitionBody} from "./evolution-parametric.mjs";
 import {algorithmSchema,algorithmGoalTransitions,validAlgorithmRecipe,instantiateAlgorithmRecipe} from "./evolution-algorithm.mjs";
+import {componentRecipeSchema,validComponentRecipe,instantiateComponentRecipe} from "./evolution-component.mjs";
 import {composePortableRecipes,portablePatternRoot} from "./evolution-composition.mjs";
 
 const taskKey=goals=>evolutionTaskKey("repair-goal-conjunction",goals);
@@ -120,7 +121,7 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
       const id=learned[learnedPosition++],s=summary(id),key=s.signature+":"+s.root;
       if(!byLearned.has(key))byLearned.set(key,[]);
       byLearned.get(key).push(id);
-      const root=s.patternRoot??(s.algorithm?portablePatternRoot(read(id).body):s.root);
+      const root=s.component?undefined:s.patternRoot??(s.algorithm?portablePatternRoot(read(id).body):s.root);
       if(root){
         const shape=s.signature+":"+root;
         if(!byPortableRoot.has(shape))byPortableRoot.set(shape,[]);
@@ -206,7 +207,8 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
       // Algorithm records were independently established on admission
       // to the verified journal. Decode their immutable typed graph for
       // matching; the receiving program is still proved before repair.
-      return (recipe.schema===algorithmSchema?validAlgorithmRecipe(recipe):certifyTransition(recipe))?recipe:undefined;
+      return (recipe.schema===algorithmSchema?validAlgorithmRecipe(recipe):recipe.schema===componentRecipeSchema?
+        validComponentRecipe(recipe):certifyTransition(recipe))?recipe:undefined;
     });
   }
   function recipeFor(ex,generalized=false){
@@ -438,8 +440,9 @@ export function createEvolutionRepairLookup({experiments,summary,read,readProgra
           for(const id of byLearned.get(signature+":"+relation.root)??[]){
             if(!learnedActive(id))continue;
             const recipe=localRecipe(id);
-            if(!recipe||recipe.schema!==algorithmSchema)continue;
-            const candidate=instantiateAlgorithmRecipe(recipe,program,fn,relation);
+            if(!recipe||![algorithmSchema,componentRecipeSchema].includes(recipe.schema))continue;
+            const candidate=recipe.schema===componentRecipeSchema?instantiateComponentRecipe(recipe,program,fn,relation):
+              instantiateAlgorithmRecipe(recipe,program,fn,relation);
             if(!candidate)continue;
             const key=hashObject(candidate.operation);
             if(seen.has(key))continue;

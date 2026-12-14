@@ -1196,9 +1196,15 @@ export function createNativeRepairScreen(before,task){
   before=validateNativeProgram(before);
   const goals=repairGoalEntries(before,task);
   const a=new Map(before.functions.map(f=>[f.name,f]));
-  return function screen(replacements,samples){
+  return function screen(replacements,samples,prepared){
     const changed=new Map();
-    for(const [name,body] of replacements){
+    // A validated candidate may append declarations and change its
+    // call graph. Screen against that complete graph, not only old names.
+    // Ordinary speculative body edits retain the sparse overlay path.
+    if(prepared){
+      for(const fn of validateNativeProgram(prepared).functions)
+        if(a.get(fn.name)!==fn)changed.set(fn.name,fn);
+    }else for(const [name,body] of replacements){
       const fn=a.get(name);
       if(!fn)throw new Error("Unknown repair function "+name);
       changed.set(name,{...fn,body,...(before.schema===nativeGraphSchema?{schema:"gs-code/native-execution-graph-v1"}:{})});

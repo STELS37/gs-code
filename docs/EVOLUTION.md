@@ -573,11 +573,63 @@ postconditions. Regression tests include independently checked receiving
 certificates, malformed and false identities, unchanged historic call
 capture, absent helper declarations and receiver contract/caller failures.
 
+### Learned declaration components
+
+The same learned record space also admits `gs-code/evolution-component-v1`.
+When an accepted task establishes an unconditional exact absolute result
+specification and its implementation needs named iteration steps or
+partial calls, the extractor uses the ordinary canonical component
+export. It preserves the reachable declarations, typed contracts and
+dependency graph. Names and parameter spelling from the originating
+project are canonicalized. Transparent argument forwarders are considered
+from the innermost component outward; an unsuccessful proof of the wider
+callee domain does not discard a provable wrapper.
+
+Admission reconstructs and validates the canonical component closure,
+checks its contracts with the native verifier and establishes equality
+to the independent exact specification on the entry's declared domain.
+The receiving peer repeats these checks. Available relation certificates
+are independently checked. A source task's proof alone, or a correctly
+rehashed but false component, cannot establish this new claim. The local
+record identity binds the positional signature, specification graph and
+canonical component identity; duplicate accepted tasks reuse it.
+
+Ordinary repair indexes the exact normalized specification and signature.
+A matching component becomes a typed `link-component` candidate; the
+existing linker reuses local declarations, attaches only missing
+dependencies and verifies the receiving task, contracts, definedness and
+unaffected behavior. The sample screen uses the entire validated candidate
+graph, including newly attached declarations, rather than an overlay of
+only existing bodies. Speculative body-only synthesis retains the sparse
+screen. All components used in a joint repair are linked in one candidate
+and share their matching declarations.
+
+Run `node --test test/evolution-component.test.mjs test/native-components.test.mjs`.
+The end-to-end test publishes one accepted counted-iteration algorithm
+through an HTTP knowledge catalog, then starts an independent MCP process
+with that peer configured. A two-function conjunction with distinct
+initial implementations is solved in one candidate. Its existing step
+declaration is reused and only one missing entry declaration is added.
+Both receiving goals and exported relation certificates are independently
+checked. Reacceptance records zero new learned identities and requests
+zero new admission proofs. Another source project with different names
+learns the same record. Rehashed false rules and invalid metadata fail
+atomic import, and a receiving call whose preconditions, contracts or
+collateral behavior cannot be established does not become a repair
+solution. The current path handles exact absolute specifications and
+ordinary acyclic declarations with named counted iterations; relative
+component abstraction, general specification equivalence and
+component-level composition inside larger expressions remain research
+directions.
+
 ### Distributed abstract knowledge
 
 The existing evolution record and Merkle exchange protocol also carries
-standalone `learned` identities, including closed algorithm graphs. They
-have no program, experiment, task or receipt dependencies. Import checks
+standalone `learned` identities, including closed algorithm graphs and
+canonical declaration closures. They have no separate program,
+experiment, task or receipt record dependencies. Declaration recipes
+carry the selected reachable implementation, contracts and constants;
+they do not carry the unrelated source project. Import checks
 the typed graph shape, canonical encoding, parameter binding metadata
 and the applicable integer-ring or native relational proof locally;
 a correct content hash or a publisher's assertion alone cannot establish
