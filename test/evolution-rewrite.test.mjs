@@ -171,6 +171,17 @@ test("existing MCP exports and explicit CLI compilation use the same local rule 
     assert.equal(reply.structuredContent.research.identity,rewrites.identity);
     assert.equal(reply.structuredContent.optimization.changes[0].method,"research-polynomial");
   }finally{await client.close();}
+  // A fresh default store loads the bundled research locally on demand.
+  const defaultClient=new Client({name:"default-learned-compiler-test",version:"1.0.0"});
+  try{
+    await defaultClient.connect(new StdioClientTransport({command:process.execPath,args:[
+      fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url)),"--native-graph",source],
+      env:{GS_CODE_EVOLUTION_STORE:path.join(dir,"default-research"),GS_CODE_EVOLUTION_PEERS:"[]"}}));
+    const reply=await defaultClient.callTool({name:"gs_native_export",arguments:{expectedRevision:0,format:"optimization",function:"g"}});
+    assert.notEqual(reply.isError,true,JSON.stringify(reply));
+    assert.ok(reply.structuredContent.research.rules>=1);
+    assert.equal(reply.structuredContent.optimization.changes[0].method,"research-polynomial");
+  }finally{await defaultClient.close();}
   const cli=fileURLToPath(new URL("../src/cli.mjs",import.meta.url)),run=args=>{
     const r=spawnSync(process.execPath,[cli,...args,"--evolution-store",storePath],{encoding:"utf8"});
     assert.equal(r.status,0,r.stderr);return r.stdout;

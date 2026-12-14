@@ -526,6 +526,46 @@ computations, general collection transformations, floating-point
 equivalence, or learned physical memory-effect schedules.
 No model inference or network access is required to instantiate a law.
 
+Run `node scripts/benchmark-evolution-rewrite.mjs 60 256` to reproduce
+independent import, rule derivation, fresh compilation, actual
+JavaScript execution and verified machine selection. Observed on
+Node 22.23.5, source commit `f7c96af`:
+
+| Operand width | Ordinary JS median | Learned JS median | Speed ratio |
+| ---: | ---: | ---: | ---: |
+| 128 bits | 0.050317 ms | 0.055233 ms | 0.91x |
+| 1024 bits | 0.281806 ms | 0.167383 ms | 1.68x |
+| 8192 bits | 10.446114 ms | 5.402493 ms | 1.93x |
+
+The measured workload used 60 alternating warmed batches of 256
+deterministic signed integer pairs with a shared XOR checksum.
+Every result was compared exactly. Fresh compilation of renamed
+compound expressions took a median 0.261 ms ordinarily and 0.328 ms
+with learned rules, excluding parsing. Deriving the first local rule
+snapshot took 3.534 ms; 100 resident lookups averaged 0.0108 ms each.
+Generated JS size for the scalar difference of squares was unchanged
+(556 bytes). The weighted arithmetic cost was 7 versus 5, while the
+operation count remained three.
+
+| Target | Ordinary bytes | Learned bytes | Ordinary static cost | Learned static cost |
+| --- | ---: | ---: | ---: | ---: |
+| x86-64 | 15 | 12 | 9 | 6 |
+| ARMv7-M Thumb | 8 | 8 | 4 | 4 |
+| RV32IM | 16 | 16 | 8 | 6 |
+
+All selected byte sequences were independently verified. The Thumb
+scheduler retained the ordinary candidate. The machine cost is a static
+target-specific estimate, not measured machine execution time.
+The small-integer JS case regressed slightly, and rule matching adds
+compilation work. Operand-width-aware cost selection and efficient
+matching of larger rule catalogs are important next experiments.
+
+The bundled catalog now includes the independently verified difference
+of squares experiment and the reported measurements (experiment
+`1d958c544d9024871f82610943a94adeb87efbf5e236bd6dbbd096c2d9de07f5`).
+A fresh default native MCP compilation can derive the law from the
+bundled records without a connected peer.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.
