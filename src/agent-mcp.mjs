@@ -38,7 +38,7 @@ export function createAgentMcpServer({manifest,analysisEngine=engine,research}) 
     snapshot,file:z.string().optional(),...pagination},session.migrationPlan);
   register("gs_migration_preview","Produce canonical GS source for the exact pinned declaration without editing the project.",{
     snapshot,id},session.migrationPreview);
-  register("gs_migration_verify","Compare the original TypeScript declaration, GS interpreter and emitted JavaScript on supplied independent cases. Bigint arguments are decimal strings; booleans are JSON booleans. Does not deploy.",{
+  register("gs_migration_verify","Compare the original TypeScript lexical closure, GS interpreter and emitted JavaScript on independent cases, and attempt independent symbolic equivalence verification. Bigint arguments are decimal strings, text arguments are JSON strings, booleans are JSON booleans. Does not deploy.",{
     snapshot,id,cases:z.array(z.array(z.union([z.string(),z.boolean()]))).min(1).max(1000),
     includeObservations:z.boolean().optional()},async({includeObservations=false,...args})=>{
       const report=await session.migrationPreview(args);

@@ -11,6 +11,10 @@ import {inspectTypeScriptMigration,verifyTypeScriptMigration,planMigration} from
 import {createAgentSession} from "../src/agent-session.mjs";
 import {engine} from "../src/graph.mjs";
 import {hashObject} from "../src/snapshot.mjs";
+import {compileNative,nativeProgramGraphStats} from "../src/native-language.mjs";
+import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {proveTypeScriptSourceReference} from "../src/adapters/typescript-migration-proof.mjs";
+import {inlineNativeTotalEntry} from "../src/native-link.mjs";
 
 const source=`export function remaining(cap:bigint, exposure:bigint):bigint {
   if(cap <= exposure) return 0n;
@@ -166,4 +170,97 @@ test("migration CLI and MCP use the same canonical candidate and compact/full ev
     await client.close();
     rmSync(dir,{recursive:true,force:true});
   }
+});
+
+test("migration preserves exact same-file closures, local scope and canonical identities",async()=>{
+  const src=`type Units=bigint;
+const SCALE:Units=3n;
+const OFFSET=SCALE+1n;
+function base(x:Units):Units {return x+OFFSET;}
+function square(x:Units){return x*x;}
+export function calc(x:Units,y:Units,b:boolean){
+  const local=base(x);
+  if(b){const local=base(y);if(local>0n)return square(local);}
+  const diff=local-y;
+  return diff*diff;
+}
+export function unused(x:Units){const ignored=base(x);return x;}
+`;
+  const candidate=inspectTypeScriptMigration(src,{name:"calc"}).functions[0];
+  assert.equal(candidate.status,"candidate");
+  assert.deepEqual(candidate.sourceDependencies.map(x=>x.name),["Units","SCALE","OFFSET","base","square"]);
+  assert.equal(candidate.resultType,"int");
+  const renamed=src.replaceAll("base","increment").replaceAll("square","squared").replaceAll("local","temporary");
+  const other=inspectTypeScriptMigration("function unrelated(x:bigint){return x;}\n"+renamed,{name:"calc"}).functions[0];
+  assert.equal(other.semanticHash,candidate.semanticHash);
+  assert.equal(other.computationHash,candidate.computationHash);
+  const edited=inspectTypeScriptMigration(src.replace("SCALE:Units=3n","SCALE:Units=4n"),{name:"calc"}).functions[0];
+  assert.notEqual(edited.semanticHash,candidate.semanticHash);
+  assert.notEqual(edited.closureHash,candidate.closureHash);
+  const input=cases.flatMap(([x,y])=>[[x,y,true],[x,y,false]]);
+  const result=await verifyTypeScriptMigration(src,{name:"calc",cases:input});
+  verifyReceipt(result);
+  assert.equal(result.status,"passed");
+  assert.equal(result.sourceProof.status,"proven");
+  assert.equal(result.caseCount,input.length);
+  const unused=await verifyTypeScriptMigration(src,{name:"unused",cases:[["4"]]});
+  assert.equal(unused.status,"passed");
+  assert.ok(unused.sourceDependencies.some(d=>d.name==="base"));
+  const graph=compileNative(candidate.nativeSource,{schema:nativeGraphSchema});
+  assert.equal(graph.semanticHash,candidate.semanticHash);
+  assert.ok(nativeProgramGraphStats(graph).computation.uniqueNodes<=nativeProgramGraphStats(graph).computation.occurrences);
+});
+
+test("migration rejects ambiguous and mutable closures instead of silently dropping effects",()=>{
+  const bad=[
+    ["export function f(x:bigint){const x=1n;return x;}","duplicate-local-binding"],
+    ["export function f(x:bigint){const q=x;const q=2n;return q;}","duplicate-local-binding"],
+    ["export function f(x:bigint){const q=z;const z=1n;return q;}","uninitialized-or-unsupported-binding"],
+    ["export function f(x:bigint){const q=1n+false;return x;}","native-type-or-expression-rejected"],
+    ["export function f(x:bigint){let q=x;return q;}","unsupported-local-variable"],
+    ["function h(x:bigint){return x;} export function f(x:bigint){return h(x);} h=(x:bigint)=>x+1n;","module-binding-may-change"],
+    ["function h(x:bigint){return x;} export function f(x:bigint){return h(x);} ({h}=external);","module-binding-may-change"],
+    ["function h(x:bigint){return x;} export function f(x:bigint){return h(x);} eval('h=anything');","module-binding-may-change"],
+    ["const A=B;const B=1n;export function f(x:bigint){return x+A;}","constant-used-before-initialization"],
+    ["const A=1n;const A=2n;export function f(){return A;}","module-binding-diagnostics"],
+    ["const A=1n;let A=2n;export function f(){return A;}","module-binding-diagnostics"],
+    ["function h(x:bigint){return h(x);} export function f(x:bigint){return h(x);}","recursive-function-dependency"],
+    ["import {h} from './other';export function f(x:bigint){return h(x);}","call-outside-exact-module-closure"],
+    ["type Mixed=string|bigint;export function f(x:Mixed){return x;}","explicit-exact-scalar-type-required"],
+    ["const A=1n;export function f(x:bigint){const a=A;return a;} A=2n;","module-binding-may-change"]
+  ];
+  for(const [source,reason] of bad){
+    const report=inspectTypeScriptMigration(source,{name:"f"}).functions[0];
+    assert.equal(report.status,"retained-host",source);
+    assert.ok(report.reason.startsWith(reason),JSON.stringify(report));
+  }
+});
+
+test("text and alias closures preserve UTF-16 values and establish compositional identity",async()=>{
+  const dollar=String.fromCharCode(36),quote=String.fromCharCode(96);
+  const src='type Side="buy"|"sell";type Label=string;const PREFIX="side";function label(side:Side):Label{return '+
+    quote+dollar+'{PREFIX}:'+dollar+'{side}'+quote+';}export function describe(side:Side,b:boolean){const x=label(side);return b?x:side;}';
+  const candidate=inspectTypeScriptMigration(src,{name:"describe"}).functions[0];
+  assert.equal(candidate.status,"candidate");
+  assert.deepEqual(candidate.sourceDependencies.map(d=>d.name),["Side","Label","PREFIX","label"]);
+  const input=["buy","sell","","0","\u0000","😀","\ud800"].flatMap(x=>[[x,true],[x,false]]);
+  const result=await verifyTypeScriptMigration(src,{name:"describe",cases:input});
+  assert.equal(result.status,"passed");
+  assert.equal(result.sourceProof.status,"proven");
+  assert.equal(result.observations[0].original,"side:buy");
+  assert.equal(result.observations[1].original,"buy");
+  assert.equal(result.observations.at(-2).original,"side:\ud800");
+  assert.equal(result.observations.at(-1).original,"\ud800");
+});
+
+test("independent source proof detects a mutant beyond sampled inputs and refuses partial substitution",async()=>{
+  const source="function f(x:bigint):bigint {if(x===123456789n)return x+1n;return x;}";
+  const wrong=compileNative("fn entry(p0:int)->int=p0;",{schema:nativeGraphSchema});
+  const proof=await proveTypeScriptSourceReference({source,entryName:"f"},wrong);
+  assert.equal(proof.status,"failed");
+  assert.equal(proof.comparison.counterexample.arguments.p0,"123456789");
+  const correct=compileNative("fn entry(p0:int)->int=p0==123456789?p0+1:p0;",{schema:nativeGraphSchema});
+  assert.equal((await proveTypeScriptSourceReference({source,entryName:"f"},correct)).status,"proven");
+  const partial=compileNative("fn entry(x:int)->int requires x>0 = x;",{schema:nativeGraphSchema});
+  assert.equal(inlineNativeTotalEntry(partial,"entry").status,"unsupported");
 });
