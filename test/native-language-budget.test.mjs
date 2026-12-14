@@ -1,0 +1,107 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {compileNativeTensor,createNativeTensorParameter,planNativeTensorPreparedExecution,prepareNativeTensorExecution,createNativeTensorWasmResidency} from "../src/native-tensor.mjs";
+import {packNativeTensorWeights} from "../src/native-tensor-packed.mjs";
+import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {compileNativeLanguageModel,createNativeLanguageModelSession,describeNativeLanguageModelSessions,describeNativeLanguageModelParameterStorage,planNativeLanguageModelStep,generateNativeLanguageTokens} from "../src/native-language-model.mjs";
+import {nativeTensorDecoderParameterShapes} from "../src/native-tensor-decoder.mjs";
+const caps=tensorBackendCapabilities(),f=Math.fround;
+const config={hiddenSize:16,intermediateSize:48,queryHeads:4,kvHeads:2,headWidth:4,pageTokens:16,vocabSize:64,maxSequenceLength:160,qkNorm:true};
+let seed=293;
+const data=n=>Array.from({length:n},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return f((seed/2**32-.5)*.4);});
+function fixture(packed=false){
+  const layers=Array.from({length:3},()=>Object.fromEntries(Object.entries(nativeTensorDecoderParameterShapes(config)).map(([name,shape])=>{
+    const a=data(shape.reduce((n,d)=>n*d,1));
+    return [name,shape.length===1?a.map(x=>f(1+x)):packed?packNativeTensorWeights(a,{shape,format:"int8",groupSize:8}):a];
+  })));
+  return compileNativeLanguageModel({config,layers,embedding:data(config.vocabSize*config.hiddenSize),finalNorm:data(config.hiddenSize).map(x=>f(1+x))});
+}
+test("tensor preflight uses actual prepared lifetime layout and physical binding classes",()=>{
+  const graph=compileNativeTensor("input x:f32(4,8);input w:f32(8,16);input b:f32(16);let z=add(matmul(x,w),b);output a=z;output alias=z;");
+  const w=createNativeTensorParameter([8,16],data(128)),b=createNativeTensorParameter([16],data(16));
+  for(const weights of [w,packNativeTensorWeights(data(128),{shape:[8,16],format:"int4",groupSize:8})]){
+    for(const backend of caps.supported){
+      const bindings={w:weights,b},plan=planNativeTensorPreparedExecution(graph,bindings,{backend});
+      const prepared=prepareNativeTensorExecution(graph,bindings,{backend}),result=prepared.run({x:data(32)});
+      assert.equal(plan.arenaBytes,prepared.describe().arenaBytes);
+      assert.equal(plan.reservedArenaBytes,prepared.describe().reservedArenaBytes);
+      assert.equal(plan.outputBytes,result.metrics.prepared.outputCopyBytes);
+      assert.equal(plan.parameterCopyBytes,result.metrics.residentParameters.parameterCopyBytes);
+    }
+  }
+  if(caps.portable.available){
+    const options={backend:"wasm-simd"},predicted=planNativeTensorPreparedExecution(graph,{w,b},{...options,predictResidency:true});
+    const residency=createNativeTensorWasmResidency([w,b]),actual=prepareNativeTensorExecution(graph,{w,b},{...options,wasmResidency:residency});
+    assert.equal(actual.describe().arenaBytes,predicted.arenaBytes);
+    assert.equal(predicted.parameterCopyBytes,0);
+  }
+  assert.throws(()=>planNativeTensorPreparedExecution(graph,{w:data(128),b},{backend:"js"}),/immutable parameter handles/);
+});
+test("model preflight does not migrate parameters or advance a context and predicts selected arena sizes",()=>{
+  for(const packed of [false,true]){
+    const model=fixture(packed),s=createNativeLanguageModelSession(model),before=s.describe(),primary=describeNativeLanguageModelParameterStorage(model);
+    const request={tokens:7,backend:"js",execution:"prepared",logits:"all"};
+    const plan=s.plan(request);
+    assert.deepEqual(s.describe(),before);assert.deepEqual(describeNativeLanguageModelParameterStorage(model),primary);
+    const chosen=plan.selected;
+    assert.ok(chosen.peakBytes>model.parameterBytes);
+    assert.equal(chosen.kv.resultReservedBytes,3*8*config.kvHeads*config.headWidth*config.pageTokens);
+    const tokens=[1,4,8,12,19,6,3];
+    assert.throws(()=>s.step(tokens,{...request,memoryBudgetBytes:chosen.peakBytes-1}),e=>e.code==="GS_MODEL_MEMORY_BUDGET"&&e.plan.selected===null);
+    assert.deepEqual(s.describe(),before);
+    assert.deepEqual(describeNativeLanguageModelParameterStorage(model),primary);
+    const result=s.step(tokens,{...request,memoryBudgetBytes:chosen.peakBytes});
+    assert.equal(result.metrics.memoryPlan.peakBytes,chosen.peakBytes);
+    assert.equal(result.metrics.decoder.preparedStorage.reservedArenaBytes+result.metrics.embedding.prepared.reservedArenaBytes+result.metrics.head.prepared.reservedArenaBytes,chosen.bytes.separateArenaBytes);
+    assert.equal(result.metrics.decoder.cache.reservedBytes,chosen.kv.resultReservedBytes);
+    assert.deepEqual(result.data,createNativeLanguageModelSession(model).step(tokens,{backend:"js",logits:"all"}).data);
+    assert.ok(s.plan({tokens:3,backend:"js",logits:"all"}).selected.peakBytes>s.plan({tokens:3,backend:"js",logits:"last"}).selected.peakBytes);
+  }
+});
+test("shared KV pages are counted once, staging allows a divergent tail copy",()=>{
+  const model=fixture(),a=createNativeLanguageModelSession(model);
+  a.step([1,2,3,4,5],{backend:"js"});
+  const b=a.fork(),initial=describeNativeLanguageModelSessions([a,b]).cache.reservedBytes;
+  assert.equal(initial,a.describe().cache.reservedBytes);
+  a.step([6],{backend:"js"});
+  const plan=b.plan({tokens:1,backend:"js",existingKVBytes:initial}),chosen=plan.selected;
+  assert.equal(chosen.kv.tailCopyBytes,initial);
+  assert.equal(chosen.bytes.peakKVBytes,initial*2);
+  const result=b.step([7],{backend:"js",memoryBudgetBytes:chosen.peakBytes,existingKVBytes:initial});
+  assert.equal(describeNativeLanguageModelSessions([a,b]).cache.reservedBytes,initial*2);
+  assert.equal(result.metrics.memoryPlan.bytes.peakKVBytes,initial*2);
+  assert.equal(a.describe().length,6);assert.equal(b.describe().length,6);
+});
+test("resident preflight charges cold migration and then existing page-rounded memory without another upload",{skip:!caps.portable.available},()=>{
+  const model=fixture(),s=createNativeLanguageModelSession(model),request={tokens:3,execution:"prepared-resident",backend:"wasm-simd"};
+  const before=describeNativeLanguageModelParameterStorage(model),cold=s.plan(request).selected;
+  assert.equal(cold.placement.decision,"shared");
+  assert.equal(cold.bytes.coldPlacementPeakBytes,before.hostDenseBytes+cold.placement.regionReservedBytes);
+  assert.throws(()=>s.step([1,5,9],{...request,memoryBudgetBytes:cold.peakBytes-1}),e=>e.code==="GS_MODEL_MEMORY_BUDGET");
+  assert.equal(describeNativeLanguageModelParameterStorage(model).hostDenseBytes,before.hostDenseBytes);
+  const result=s.step([1,5,9],{...request,memoryBudgetBytes:cold.peakBytes});
+  assert.equal(result.metrics.residency.reservedBytes,cold.bytes.parameterAndRegionBytes);
+  assert.equal(result.metrics.parameterUploadBytes,cold.placement.parameterUploadBytes);
+  assert.equal(result.metrics.parameterCopyBytes,0);
+  const warm=s.plan({...request,tokens:1}).selected;
+  assert.equal(warm.placement.decision,"existing");assert.equal(warm.placement.parameterUploadBytes,0);
+  assert.ok(warm.peakBytes<cold.peakBytes);
+  assert.equal(s.step([10],{...request,memoryBudgetBytes:warm.peakBytes}).metrics.parameterUploadBytes,0);
+});
+test("budgeted prefill splits a prompt, keeps exact generation and can stop at the memory horizon",()=>{
+  const model=fixture(),prompt=Array.from({length:96},(_,i)=>(i*7+1)%config.vocabSize);
+  const full=planNativeLanguageModelStep(model,{tokens:96,backend:"js"}).selected;
+  const halves=[planNativeLanguageModelStep(model,{tokens:48,backend:"js"}).selected,
+    planNativeLanguageModelStep(model,{tokens:48,contextLength:48,backend:"js"}).selected,
+    planNativeLanguageModelStep(model,{tokens:1,contextLength:104,backend:"js"}).selected];
+  const budget=Math.max(...halves.map(x=>x.peakBytes));
+  assert.ok(budget<full.peakBytes);
+  const options={backend:"js",maxNewTokens:8,stopTokens:[]},reference=generateNativeLanguageTokens(model,prompt,options);
+  const bounded=generateNativeLanguageTokens(model,prompt,{...options,memoryBudgetBytes:budget});
+  assert.deepEqual(bounded.generatedTokens,reference.generatedTokens);
+  assert.equal(bounded.metrics.prefillChunks,2);assert.ok(bounded.metrics.maxPlannedBytes<=budget);
+  const one=planNativeLanguageModelStep(model,{tokens:1,backend:"js"}).selected;
+  const short=generateNativeLanguageTokens(model,[1],{...options,memoryBudgetBytes:one.peakBytes});
+  assert.equal(short.reason,"memory-budget");assert.equal(short.generatedTokens.length,1);
+  assert.throws(()=>generateNativeLanguageTokens(model,[1],{...options,memoryBudgetBytes:0}),e=>e.code==="GS_MODEL_MEMORY_BUDGET");
+});

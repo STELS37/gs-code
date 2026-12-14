@@ -1,10 +1,12 @@
 // Token-level execution composes the existing tensor graph, immutable
 // parameters and resident decoder. Tied embeddings remain one row table;
 // output projection consumes it in its original layout.
-import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution,describeNativeTensorParameterStorage} from "./native-tensor.mjs";
-import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,acquireNativeTensorDecoderWasmResidency,nativeTensorDecoderNormalizationParameter} from "./native-tensor-decoder.mjs";
+import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution,planNativeTensorPreparedExecution,planNativeTensorWasmResidency,describeNativeTensorParameterStorage} from "./native-tensor.mjs";
+import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,acquireNativeTensorDecoderWasmResidency,nativeTensorDecoderNormalizationParameter,planNativeTensorDecoderExecution} from "./native-tensor-decoder.mjs";
 import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {tensorBackendCapabilities} from "./native-tensor-backend.mjs";
+import {planNativeLanguageWorkingSet} from "./native-language-budget.mjs";
 const schema="gs-code/native-language-model-v1",models=new WeakMap(),sessions=new WeakMap();
 const fail=m=>{throw new Error("GS language model: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
@@ -39,6 +41,14 @@ function preparedGraph(state,graph,backend,parameters,compileWasm,wasmResidency)
   if(!choices.has(key))choices.set(key,prepareNativeTensorExecution(graph,parameters,{backend,compileWasm,wasmResidency}));
   return choices.get(key);
 }
+function embeddingSource(p,n){
+  const columns=p.table.schema==="gs-code/native-ggml-weights-v1";
+  return `input table:f32(${p.table.shape.join(",")});input ids:f32(${n});output x=${columns?"gather_columns":"gather_rows"}(table,ids);`;
+}
+function headSource(model,p,rows){
+  const columns=p.head.schema==="gs-code/native-ggml-weights-v1";
+  return `input x:f32(${rows},${model.config.hiddenSize});input norm:f32(${model.config.hiddenSize});input eps:f32();input head:f32(${p.head.shape.join(",")});output y=${columns?"matmul":"matmul_rows"}(rmsnorm(x,norm,eps),head);`;
+}
 function tokensOf(model,tokens){
   if(!(Array.isArray(tokens)||tokens instanceof Int32Array||tokens instanceof Uint32Array)||!tokens.length)fail("expected nonempty token IDs");
   const result=new Uint32Array(tokens.length);
@@ -60,6 +70,7 @@ function makeSession(model,decoder=createNativeTensorDecoderSession(state(model)
       check(s,expectedRevision);const before=s.decoder.describe().length;
       s.decoder.truncate(length);if(length!==before)s.revision++;return describe(s);
     },
+    plan(options){return planSession(s,options);},
     step(tokens,options){return step(s,tokens,options);}
   });
   sessions.set(api,s);return api;
@@ -87,9 +98,57 @@ export function describeNativeLanguageModelSessions(handles){
   return {sessions:handles.length,parameterBytes,logicalParameterBytes,sharedParameterSavingsBytes:logicalParameterBytes-parameterBytes,
     cache:describeNativeTensorDecoderSessions(decoders).cache,parameterStorage:describeNativeTensorParameterStorage([...parameters,...constants]),...(residencies.size?{wasmResidencies:[...residencies].map(r=>r.describe())}:{})};
 }
-function step(s,tokens,{expectedRevision,backend="auto",attentionBackend=backend==="wasm-simd"?"auto":backend,logits="last",execution="prepared"}={}){
+// Plan a step without allocating tensors or changing a token context.
+export function planNativeLanguageModelStep(model,{tokens,contextLength=0,backend="auto",execution,logits="last",memoryBudgetBytes,existingKVBytes}={}){
+  const p=state(model),c=model.config;
+  if(!positive(tokens)||!Number.isSafeInteger(contextLength)||contextLength<0||!Number.isSafeInteger(contextLength+tokens)||contextLength+tokens>c.maxSequenceLength)fail("invalid planned token extent");
+  if(!["last","all"].includes(logits))fail("invalid logits demand");
+  if(memoryBudgetBytes!==undefined&&(!Number.isSafeInteger(memoryBudgetBytes)||memoryBudgetBytes<0))fail("invalid memory budget");
+  if(existingKVBytes!==undefined&&(!Number.isSafeInteger(existingKVBytes)||existingKVBytes<0))fail("invalid existing KV bytes");
+  const caps=tensorBackendCapabilities();
+  if(backend!=="auto"&&!caps.supported.includes(backend))fail("unavailable planned backend "+backend);
+  if(execution!==undefined&&!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid planned execution strategy");
+  const requests=execution!==undefined?[{backend:execution==="prepared-resident"&&backend==="auto"?"wasm-simd":backend,execution}]:
+    backend==="auto"?[{backend:caps.supported.some(b=>b.startsWith("cpu-"))?"auto":"js",execution:"prepared"},...(caps.portable.available?[{backend:"wasm-simd",execution:"prepared-resident"}]:[])]:
+    backend==="wasm-simd"?[{backend,execution:"prepared"},{backend,execution:"prepared-resident"}]:[{backend,execution:"prepared"}];
+  const primary=describeNativeLanguageModelParameterStorage(model),existingResidency=p.wasmResidency?.describe(),candidates=[],unavailable=[];
+  for(const request of requests){
+    const resident=request.execution==="prepared-resident";
+    try{
+      if(resident&&request.backend!=="wasm-simd")fail("prepared-resident requires wasm-simd");
+      const placement=resident?(existingResidency?{decision:"existing",parameterRegionBytes:existingResidency.parameterRegionBytes,regionReservedBytes:existingResidency.reservedBytes,parameterUploadBytes:0,replicaParameterBytes:0}:planNativeTensorWasmResidency([...p.unique,p.epsilon])):undefined;
+      const options={backend:request.backend,...(resident?{predictResidency:true}:{})};
+      const rows=logits==="last"?1:tokens;
+      const embedding=planNativeTensorPreparedExecution(embeddingSource(p,tokens),{table:p.table},{backend:resident?"wasm-simd":"js",...(resident?{predictResidency:true}:{})});
+      const head=planNativeTensorPreparedExecution(headSource(model,p,rows),{norm:p.norm,eps:p.epsilon,head:p.head},options);
+      const layers=planNativeTensorDecoderExecution(p.decoder,tokens,options);
+      candidates.push(planNativeLanguageWorkingSet({config:c,layerCount:model.layerCount,contextLength,tokens,existingKVBytes,primary,existingResidency,placement,embedding,head,layers,...request,logits,memoryBudgetBytes}));
+    }catch(error){
+      if(requests.length===1)throw error;
+      unavailable.push({...request,reason:error.message});
+    }
+  }
+  const compare=(a,b)=>a.peakBytes-b.peakBytes||a.parameterCopyBytesPerStep-b.parameterCopyBytesPerStep;
+  candidates.sort(compare);
+  const selected=candidates.find(c=>c.fits)??null;
+  return {schema:"gs-code/native-language-step-plan-v1",modelIdentity:model.identity,contextLength,tokens,selected,candidates,unavailable,
+    ...(memoryBudgetBytes===undefined?{}:{memoryBudgetBytes}),
+    scope:"Selected step live tensor payloads, planned graph reservations, current parameter regions and supplied KV pages; excludes unselected cached arenas, external arrays, allocator/JS/native overhead and other process allocations. Not a process RSS limit."};
+}
+function planSession(s,options={}){
+  const current=s.decoder.describe();
+  return planNativeLanguageModelStep(s.model,{...options,contextLength:current.length,existingKVBytes:options.existingKVBytes??current.cache.reservedBytes});
+}
+function step(s,tokens,{expectedRevision,backend="auto",attentionBackend,logits="last",execution,memoryBudgetBytes,existingKVBytes}={}){
   check(s,expectedRevision);
   const model=s.model,c=model.config,p=state(model),ids=tokensOf(model,tokens),n=ids.length,h=c.hiddenSize,v=c.vocabSize;
+  let memoryPlan;
+  if(memoryBudgetBytes!==undefined){
+    const planned=planSession(s,{tokens:n,backend,execution,logits,memoryBudgetBytes,existingKVBytes});
+    if(!planned.selected){const error=Error("GS language model: no execution plan fits memory budget");error.code="GS_MODEL_MEMORY_BUDGET";error.plan=planned;throw error;}
+    memoryPlan=planned.selected;({backend,execution}=memoryPlan);
+  }
+  execution??="prepared";attentionBackend??=backend==="wasm-simd"?"auto":backend;
   if(!["last","all"].includes(logits))fail("invalid logits demand");
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
   if(s.decoder.describe().length+n>c.maxSequenceLength)fail("sequence capacity exceeded");
@@ -104,18 +163,17 @@ function step(s,tokens,{expectedRevision,backend="auto",attentionBackend=backend
     }
     wasmResidency=p.wasmResidency;
   }
-  const tableColumns=p.table.schema==="gs-code/native-ggml-weights-v1",headColumns=p.head.schema==="gs-code/native-ggml-weights-v1";
-  const embed=graph(p.embedGraphs,n,()=>`input table:f32(${p.table.shape.join(",")});input ids:f32(${n});output x=${tableColumns?"gather_columns":"gather_rows"}(table,ids);`);
+  const embed=graph(p.embedGraphs,n,()=>embeddingSource(p,n));
   // A CPU gather reads only the requested rows from the resident table.
   const inputIds=Float32Array.from(ids);
   const embedding=execution!=="dynamic"?preparedGraph(p,embed,wasmResidency?"wasm-simd":"js",{table:p.table},execution!=="prepared-host",wasmResidency).run({ids:inputIds}):runNativeTensor(embed,{table:p.table,ids:inputIds},{backend:"js",outputFormat:"f32"});
   const staged=s.decoder.fork(),hidden=staged.step(embedding.outputs.x.data,{backend,attentionBackend,execution,wasmResidency});
   const rows=logits==="last"?1:n,values=rows===n?hidden.data:hidden.data.subarray((n-1)*h);
-  const outGraph=graph(p.headGraphs,rows,()=>`input x:f32(${rows},${h});input norm:f32(${h});input eps:f32();input head:f32(${p.head.shape.join(",")});output y=${headColumns?"matmul":"matmul_rows"}(rmsnorm(x,norm,eps),head);`);
+  const outGraph=graph(p.headGraphs,rows,()=>headSource(model,p,rows));
   const output=execution!=="dynamic"?preparedGraph(p,outGraph,backend,{norm:p.norm,eps:p.epsilon,head:p.head},execution!=="prepared-host",wasmResidency).run({x:values}):runNativeTensor(outGraph,{x:values,norm:p.norm,eps:p.epsilon,head:p.head},{backend,outputFormat:"f32"});
   s.decoder=staged;s.revision++;s.evaluatedTokenRows+=hidden.metrics.evaluatedLayerRows;
   return {schema:"gs-code/native-language-model-step-v1",modelIdentity:model.identity,revision:s.revision,
-    length:staged.describe().length,shape:[rows,v],data:output.outputs.y.data,metrics:{execution,...(wasmResidency?{residency:wasmResidency.describe(),parameterUploadBytes,...(parameterPlacement?{parameterPlacement}:{})}:{}),newTokens:n,logitRows:rows,
+    length:staged.describe().length,shape:[rows,v],data:output.outputs.y.data,metrics:{execution,...(memoryPlan?{memoryPlan}:{}),...(wasmResidency?{residency:wasmResidency.describe(),parameterUploadBytes,...(parameterPlacement?{parameterPlacement}:{})}:{}),newTokens:n,logitRows:rows,
       parameterCopyBytes:hidden.metrics.parameterCopyBytes+(embedding.metrics.residentParameters?.parameterCopyBytes??0)+(output.metrics.residentParameters?.parameterCopyBytes??0),
       embedding:embedding.metrics,decoder:hidden.metrics,head:output.metrics,parameterBytes:model.parameterBytes}};
 }
@@ -134,23 +192,60 @@ export function generateNativeLanguageSessionTokens(session,c,prompt,{maxNewToke
   const ids=tokensOf({config:c},prompt);
   if(!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid generation configuration");
-  const started=performance.now(),prefill=session.step(ids,stepOptions),prefillMs=performance.now()-started;
-  let result=prefill,reason="limit",decodeSteps=0,projected=1,decodeParameterCopyBytes=0,decodeReadBytes=0;const generated=[],stops=new Set(stopTokens),begin=performance.now();
+  const started=performance.now(),bounded=stepOptions.memoryBudgetBytes!==undefined;
+  let prefill,prefillChunks=0,prefillParameterCopyBytes=0,prefillReadBytes=0,parameterUploadBytes=0,maxPlannedBytes=0,offset=0;
+  const stepWithBudget=(tokens,selected)=>{
+    const options={...stepOptions};
+    if(bounded){
+      if(stepOptions.externalKVBytes!==undefined)options.existingKVBytes=stepOptions.externalKVBytes+session.describe().cache.reservedBytes;
+      delete options.externalKVBytes;
+      if(selected){options.backend=selected.backend;options.execution=selected.execution;}
+    }
+    const r=session.step(tokens,options);
+    if(bounded)maxPlannedBytes=Math.max(maxPlannedBytes,r.metrics.memoryPlan.peakBytes);
+    return r;
+  };
+  // Bounded prefill tries the full remainder, then smaller chunks.
+  while(offset<ids.length){
+    let n=ids.length-offset,selected;
+    if(bounded){
+      for(;;){
+        const existingKVBytes=stepOptions.externalKVBytes===undefined?undefined:stepOptions.externalKVBytes+session.describe().cache.reservedBytes;
+        const plan=session.plan({tokens:n,backend:stepOptions.backend,execution:stepOptions.execution,memoryBudgetBytes:stepOptions.memoryBudgetBytes,existingKVBytes});
+        if(plan.selected){selected=plan.selected;break;}
+        if(n===1){const error=Error("GS language model: no prefill plan fits memory budget");error.code="GS_MODEL_MEMORY_BUDGET";error.plan=plan;throw error;}
+        n=Math.max(1,Math.floor(n/2));
+      }
+    }
+    prefill=stepWithBudget(ids.subarray(offset,offset+n),selected);
+    prefillChunks++;offset+=n;
+    prefillParameterCopyBytes+=prefill.metrics.parameterCopyBytes??0;
+    prefillReadBytes+=prefill.metrics.placement?.readBytes??0;
+    parameterUploadBytes+=prefill.metrics.parameterUploadBytes??0;
+  }
+  const prefillMs=performance.now()-started;
+  let result=prefill,reason="limit",decodeSteps=0,projected=prefillChunks,decodeParameterCopyBytes=0,decodeReadBytes=0;const generated=[],stops=new Set(stopTokens),begin=performance.now();
   const budget=Math.min(maxNewTokens,c.maxSequenceLength-ids.length);
   for(let i=0;i<budget;i++){
     const next=greedyNativeLanguageToken(result.data);if(stops.has(next)){reason="stop-token";break;}
     generated.push(next);
-    if(i+1<budget){result=session.step([next],stepOptions);decodeParameterCopyBytes+=result.metrics.parameterCopyBytes??0;decodeReadBytes+=result.metrics.placement?.readBytes??0;decodeSteps++;projected++;}
+    if(i+1<budget){
+      try{result=stepWithBudget([next]);}
+      catch(error){if(!bounded||error.code!=="GS_MODEL_MEMORY_BUDGET")throw error;reason="memory-budget";break;}
+      parameterUploadBytes+=result.metrics.parameterUploadBytes??0;
+      decodeParameterCopyBytes+=result.metrics.parameterCopyBytes??0;
+      decodeReadBytes+=result.metrics.placement?.readBytes??0;decodeSteps++;projected++;
+    }
   }
   if(reason==="limit"&&budget<maxNewTokens)reason="sequence-capacity";
   return {promptTokens:[...ids],generatedTokens:generated,reason,
     metrics:{prefillMs,decodeMs:performance.now()-begin,prefillTokens:ids.length,decodeSteps,logitRows:projected,
-      ...(prefill.metrics.parameterCopyBytes===undefined?{}:{prefillParameterCopyBytes:prefill.metrics.parameterCopyBytes,decodeParameterCopyBytes}),
-      ...(prefill.metrics.placement?{prefillReadBytes:prefill.metrics.placement.readBytes,decodeReadBytes}:{}),
-      parameterUploadBytes:prefill.metrics.parameterUploadBytes??0,...(result.metrics.residency?{residency:result.metrics.residency}:{})}};
+      ...(prefill.metrics.parameterCopyBytes===undefined?{}:{prefillParameterCopyBytes,decodeParameterCopyBytes}),
+      ...(prefill.metrics.placement?{prefillReadBytes,decodeReadBytes}:{}),
+      parameterUploadBytes,...(bounded?{prefillChunks,maxPlannedBytes,memoryBudgetBytes:stepOptions.memoryBudgetBytes}:{}),...(result.metrics.residency?{residency:result.metrics.residency}:{})}};
 }
-export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution="prepared",stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
-  const generated=generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,prompt,{maxNewTokens,stopTokens,stepOptions:{backend,attentionBackend,execution}});
+export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution,memoryBudgetBytes,externalKVBytes,stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
+  const generated=generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,prompt,{maxNewTokens,stopTokens,stepOptions:{backend,attentionBackend,execution,memoryBudgetBytes,externalKVBytes}});
   return {schema:"gs-code/native-language-generation-v1",modelIdentity:model.identity,...generated,
-    metrics:{execution,...generated.metrics,parameterBytes:model.parameterBytes}};
+    metrics:{execution:execution??(memoryBudgetBytes===undefined?"prepared":"budgeted"),...generated.metrics,parameterBytes:model.parameterBytes}};
 }

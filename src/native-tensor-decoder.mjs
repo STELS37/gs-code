@@ -1,7 +1,7 @@
 // Stateful Transformer decoder composition on the native tensor DAG and the
 // shared resident KV cache. Parameter ownership belongs to the model, not to
 // a context or a token. Each step evaluates only the newly supplied rows.
-import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution,describeNativeTensorPreparedExecutions,acquireNativeTensorWasmResidency} from "./native-tensor.mjs";
+import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution,planNativeTensorPreparedExecution,describeNativeTensorPreparedExecutions,acquireNativeTensorWasmResidency} from "./native-tensor.mjs";
 import {createNativeTensorKVCache,describeNativeTensorKVCaches} from "./native-tensor-kv.mjs";
 import {decodeTensorNumber,encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -54,7 +54,7 @@ export function compileNativeTensorDecoder({config,layers}={}){
   return model;
 }
 const decl=(name,shape)=>"input "+name+":f32("+shape.join(",")+");";
-function graphs(model,tokens){
+function graphs(model,tokens,{cache=true}={}){
   const s=getModel(model),cached=tokens===1?s.single:s.recent;
   if(cached?.tokens===tokens)return cached;
   const c=model.config,h=c.hiddenSize,d=c.headWidth,q=c.queryHeads*d,shapes=s.shapes;
@@ -69,8 +69,24 @@ function graphs(model,tokens){
     "let residual=add(x,matmul(context,wo));let z=rmsnorm(residual,ffnNorm,eps);"+
     "output y=add(residual,matmul(mul(silu(matmul(z,gate)),matmul(z,up)),down));");
   const result=Object.freeze({tokens,pre,post,prepared:new Map(),residentPrepared:new WeakMap()});
-  if(tokens===1)s.single=result;else s.recent=result;
+  if(cache){if(tokens===1)s.single=result;else s.recent=result;}
   return result;
+}
+function layerBindings(model,p){
+  const eps=getModel(model).epsilon;
+  const pre=Object.fromEntries(["attentionNorm","wq","wk","wv",...(model.config.qkNorm?["qNorm","kNorm"]:[])].map(k=>[k,p[k]]));
+  const post=Object.fromEntries(["wo","ffnNorm","gate","up","down"].map(k=>[k,p[k]]));
+  return {pre:{...pre,eps},post:{...post,eps}};
+}
+export function planNativeTensorDecoderExecution(model,tokens,options={}){
+  if(!positive(tokens))fail("invalid planned hidden rows");
+  const {pre,post}=graphs(model,tokens,{cache:false}),layers=getModel(model).parameters;
+  const plans=layers.map(p=>{
+    const b=layerBindings(model,p);
+    return {projection:planNativeTensorPreparedExecution(pre,b.pre,options),
+      feedForward:planNativeTensorPreparedExecution(post,b.post,options)};
+  });
+  return plans;
 }
 function preparedLayers(model,graphs,backend,compileWasm,wasmResidency){
   let cache=graphs.prepared;
@@ -80,11 +96,9 @@ function preparedLayers(model,graphs,backend,compileWasm,wasmResidency){
   }
   const key=JSON.stringify([backend,compileWasm]);
   if(cache.has(key))return cache.get(key);
-  const eps=getModel(model).epsilon;
   const layers=getModel(model).parameters.map(p=>{
-    const pre=Object.fromEntries(["attentionNorm","wq","wk","wv",...(model.config.qkNorm?["qNorm","kNorm"]:[])].map(k=>[k,p[k]]));
-    const post=Object.fromEntries(["wo","ffnNorm","gate","up","down"].map(k=>[k,p[k]]));
-    return {pre:prepareNativeTensorExecution(graphs.pre,{...pre,eps},{backend,compileWasm,wasmResidency}),post:prepareNativeTensorExecution(graphs.post,{...post,eps},{backend,compileWasm,wasmResidency})};
+    const b=layerBindings(model,p);
+    return {pre:prepareNativeTensorExecution(graphs.pre,b.pre,{backend,compileWasm,wasmResidency}),post:prepareNativeTensorExecution(graphs.post,b.post,{backend,compileWasm,wasmResidency})};
   });
   const executions=layers.flatMap(l=>[l.pre,l.post]);
   const result=wasmResidency?{layers,get storage(){return describeNativeTensorPreparedExecutions(executions);}}:

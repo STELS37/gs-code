@@ -582,7 +582,7 @@ function planWasmParameterPlacement(parameters,storage){
     const [region]=existing;
     if([...unique.keys()].every(id=>region.records.has(id))){
       const report={schema:"gs-code/native-wasm-parameter-placement-v1",decision:"reuse",reason:"compatible-primary-region",
-        requestedDenseBytes:[...unique.values()].reduce((n,p)=>n+p.storageBytes,0),
+        requestedDenseBytes:[...unique.values()].reduce((n,p)=>n+p.storageBytes,0),parameterRegionBytes:region.base,
         parameterUploadBytes:0,replicaParameterBytes:0,additionalReservedBytes:0,
         regionReservedBytes:region.memory.buffer.byteLength};
       return {unique,aliases,region,report};
@@ -601,7 +601,7 @@ function planWasmParameterPlacement(parameters,storage){
     reservedBytes=Math.ceil(base/wasmPageBytes)*wasmPageBytes;
   const report={schema:"gs-code/native-wasm-parameter-placement-v1",decision:storageMode,
     reason:storage==="replicated"?"explicit-replica":storageMode==="shared"?"new-primary-region":"incompatible-primary-regions",
-    requestedDenseBytes:parameterBytes,parameterUploadBytes:parameterBytes,
+    requestedDenseBytes:parameterBytes,parameterRegionBytes:base,parameterUploadBytes:parameterBytes,
     replicaParameterBytes:storageMode==="replicated"?parameterBytes:0,
     additionalReservedBytes:reservedBytes,regionReservedBytes:reservedBytes};
   return {unique,aliases,records,base,evidence,parameterBytes,storageMode,report};
@@ -714,17 +714,21 @@ function preparedWorkspace(model,plan,effective,reuseBuffers,region){
     inPlaceReuses,matmulScalarProducts,packedMatmulCalls,fusedAttention,busy:false};
   workspaces.set(effective,workspace);return workspace;
 }
-export function prepareNativeTensorExecution(source,parameters={},{
+// Admission and execution resolve the same graph, storage classes, demanded
+// outputs and backend. Planning never constructs a workspace.
+function resolvePreparedTensorPlan(source,parameters,{
   outputs,reuseBuffers=true,fuseAttention=reuseBuffers?"auto":false,backend="auto",
-  directPackedWeights=reuseBuffers,outputFormat="f32",compileWasm=true,wasmResidency,reuseRows=reuseBuffers
+  directPackedWeights=reuseBuffers,outputFormat="f32",compileWasm=true,wasmResidency,
+  predictResidency=false,planningOnly=false
 }={}){
-  if(typeof reuseRows!=="boolean")fail("invalid exact row reuse option");
+  if(predictResidency&&(!planningOnly||wasmResidency!==undefined||backend!=="wasm-simd"))fail("invalid predicted WASM residency");
   const model=compileNativeTensor(source),{nodes}=model.graph;
   if(!parameters||typeof parameters!=="object"||Array.isArray(parameters))fail("expected named parameters");
   if(!["json","f32"].includes(outputFormat))fail("invalid tensor output format");
   const declared=new Map(model.inputs.map(i=>[i.name,i])),bindings=new Map();
   for(const name of Object.keys(parameters)){
     if(!declared.has(name))fail("unknown parameter "+name);
+    if(planningOnly&&!residentParameters.has(parameters[name])&&(!parameters[name]||resolveNativeTensorWeight(parameters[name])!==parameters[name]))fail("planning requires immutable parameter handles");
     bindings.set(name,createNativeTensorParameter(declared.get(name).shape,parameters[name]));
   }
   if(typeof compileWasm!=="boolean")fail("invalid WASM compilation option");
@@ -753,8 +757,30 @@ export function prepareNativeTensorExecution(source,parameters={},{
     if(!r)fail("parameter absent from WASM residency");
     if(r.bytes!==p.storageBytes||r.offset%16||r.offset+r.bytes>region.base)fail("invalid immutable WASM placement");
   }
-  if((effective!=="wasm-simd"||region)&&resident.size)plan=choosePlan(model,requested,reuseBuffers,fuseAttention,packedPlan,new Set(resident.keys()));
-  let work;
+  if((effective!=="wasm-simd"||region||predictResidency)&&resident.size)plan=choosePlan(model,requested,reuseBuffers,fuseAttention,packedPlan,new Set(resident.keys()));
+  return {model,nodes,bindings,dynamic,requested,packed,resident,packedPlan,plan,effective,region,reuseBuffers,fuseAttention,backend,outputFormat,compileWasm};
+}
+export function planNativeTensorPreparedExecution(source,parameters={},options={}){
+  const r=resolvePreparedTensorPlan(source,parameters,{...options,planningOnly:true}),
+    {model,nodes,plan,effective,region,reuseBuffers,resident}=r;
+  const layout=planNativeTensorSimdArena(nodes,plan,reuseBuffers,transferCandidate);
+  const outputs=new Set(plan.outputs.map(o=>o.node));
+  const outputBytes=[...outputs].reduce((n,id)=>n+product(nodes[id].shape)*4,0);
+  const parameterCopyBytes=[...resident].reduce((n,[id,p])=>n+(plan.readOnly?.has(id)?0:p.storageBytes),0);
+  const residentWasm=Boolean(region||options.predictResidency),arenaBytes=layout.byteLength;
+  const reservedArenaBytes=effective==="wasm-simd"&&!residentWasm?Math.ceil(arenaBytes/wasmPageBytes)*wasmPageBytes:arenaBytes;
+  const layoutKey=hashObject({graph:model.semanticHash,backend:effective,order:plan.order,
+    outputs:[...outputs].sort((a,b)=>a-b),direct:[...(plan.directPacked??[])],readOnly:[...(plan.readOnly??[])],
+    fusions:[...plan.fusions.keys()],reuseBuffers,residentWasm});
+  return {schema:"gs-code/native-tensor-prepared-plan-v1",backend:effective,layoutKey,arenaBytes,reservedArenaBytes,
+    outputBytes,parameterCopyBytes,residentWasm,logicalCost:{...plan.cost}};
+}
+export function prepareNativeTensorExecution(source,parameters={},options={}){
+  const {model,nodes,bindings,dynamic,requested,packed,resident,packedPlan,region,reuseBuffers,fuseAttention,backend,outputFormat,compileWasm,
+    plan:initialPlan,effective:initialBackend}=resolvePreparedTensorPlan(source,parameters,{...options,planningOnly:false,predictResidency:false});
+  const reuseRows=options.reuseRows===undefined?reuseBuffers:options.reuseRows;
+  if(typeof reuseRows!=="boolean")fail("invalid exact row reuse option");
+  let plan=initialPlan,effective=initialBackend,work;
   try{work=preparedWorkspace(model,plan,effective,reuseBuffers,region);}
   catch(e){
     if(backend!=="auto"||effective!=="wasm-simd"||!(e instanceof RangeError))throw e;

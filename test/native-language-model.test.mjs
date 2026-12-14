@@ -137,10 +137,25 @@ test("CLI and independent MCP client generate and manage a resident imported mod
       assert.equal(storage.physicalPayloadBytes,result.model.parameterBytes+4);
     }
     const tokens=(await request({op:"tokenize",text:"ab"})).tokens,ctx=await request({op:"open"});
-    const step=await request({op:"step",context:ctx.context,tokens,expectedRevision:0,includeLogits:true});
+    const planned=await request({op:"plan",context:ctx.context,tokens:tokens.length,backend:"js"});
+    assert.equal(planned.contextLength,0);assert.ok(planned.selected.peakBytes>0);
+    const insufficient=await request({op:"plan",context:ctx.context,tokens:tokens.length,backend:"js",memoryBudgetBytes:0});
+    assert.equal(insufficient.selected,null);
+    const rejected=await client.callTool({name:"gs_language_model",arguments:{request:{op:"step",context:ctx.context,tokens,backend:"js",memoryBudgetBytes:0}}});
+    assert.equal(rejected.isError,true);
+    assert.equal((await request({op:"describe",context:ctx.context})).state.length,0);
+    const step=await request({op:"step",context:ctx.context,tokens,backend:"js",expectedRevision:0,includeLogits:true,memoryBudgetBytes:planned.selected.peakBytes});
+    assert.equal(step.metrics.memoryPlan.peakBytes,planned.selected.peakBytes);
+    const peerPlan=await request({op:"plan",tokens:1,backend:"js"});
+    assert.equal(peerPlan.selected.bytes.existingKVBytes,step.metrics.decoder.cache.reservedBytes);
     assert.equal(step.logits.length,V);assert.equal(step.revision,1);
     const fork=await request({op:"fork",context:ctx.context,expectedRevision:1});
     assert.equal((await request({op:"describe"})).sharing.sharedParameterSavingsBytes,result.model.parameterBytes);
+    const shared=await request({op:"plan",context:fork.context,tokens:1,backend:"js"});
+    assert.equal(shared.selected.bytes.existingKVBytes,step.metrics.decoder.cache.reservedBytes);
+    const budgeted=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,backend:"js",memoryBudgetBytes:1000000});
+    assert.deepEqual(budgeted.generatedTokens,result.generatedTokens);
+    assert.ok(budgeted.metrics.maxPlannedBytes<=1000000);
     await request({op:"step",context:fork.context,tokens:[260]});
     assert.equal((await request({op:"describe",context:ctx.context})).state.length,tokens.length);
     assert.equal((await request({op:"release",context:fork.context})).released,true);

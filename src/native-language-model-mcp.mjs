@@ -7,7 +7,7 @@ import {serveStdio} from "@modelcontextprotocol/server/stdio";
 import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
 import {tensorBackendNames} from "./native-tensor-backend.mjs";
-import {createNativeLanguageModelSession,describeNativeLanguageModelSessions,describeNativeLanguageModelParameterStorage,greedyNativeLanguageToken,serializeNativeLanguageModelStep} from "./native-language-model.mjs";
+import {createNativeLanguageModelSession,describeNativeLanguageModelSessions,describeNativeLanguageModelParameterStorage,planNativeLanguageModelStep,greedyNativeLanguageToken,serializeNativeLanguageModelStep} from "./native-language-model.mjs";
 import {importLlama2cCheckpoint,loadLlama2cTokenizer,generateLlama2cText} from "./native-llama2c.mjs";
 const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
 const token=z.number().int().nonnegative(),revision=z.number().int().nonnegative().optional(),backend=z.enum(tensorBackendNames).optional();
@@ -19,13 +19,15 @@ export function createNativeLanguageModelMcpServer({model,tokenizer,source},{res
   const contexts=new Map();let serial=0;
   const lookup=id=>{const c=contexts.get(id);if(!c)throw Error("GS language model: unknown context "+id);return c;};
   const save=c=>{const context="language-context:"+(++serial);contexts.set(context,c);return {context,state:c.describe()};};
-  const handle={context:z.string(),expectedRevision:revision};
+  const handle={context:z.string(),expectedRevision:revision},memoryBudgetBytes=z.number().int().nonnegative().optional();
+  const liveKV=()=>describeNativeLanguageModelSessions([...contexts.values()]).cache.reservedBytes;
   register("gs_language_model","Inspect the pretrained model, tokenize, and manage incremental token contexts.",{request:z.discriminatedUnion("op",[
     z.strictObject({op:z.literal("describe"),context:z.string().optional()}),
     z.strictObject({op:z.literal("tokenize"),text:z.string(),bos:z.boolean().optional(),eos:z.boolean().optional()}),
     z.strictObject({op:z.literal("detokenize"),tokens:z.array(token),previousToken:token.optional(),skipSpecial:z.boolean().optional()}),
     z.strictObject({op:z.literal("open")}),
-    z.strictObject({op:z.literal("step"),...handle,tokens:z.array(token),...execution,logits:z.enum(["last","all"]).optional(),includeLogits:z.boolean().optional()}),
+    z.strictObject({op:z.literal("plan"),context:z.string().optional(),tokens:z.number().int().positive(),backend,execution:execution.execution,logits:z.enum(["last","all"]).optional(),memoryBudgetBytes}),
+    z.strictObject({op:z.literal("step"),...handle,tokens:z.array(token),...execution,logits:z.enum(["last","all"]).optional(),includeLogits:z.boolean().optional(),memoryBudgetBytes}),
     z.strictObject({op:z.literal("fork"),...handle}),
     z.strictObject({op:z.literal("truncate"),...handle,length:z.number().int().nonnegative()}),
     z.strictObject({op:z.literal("release"),context:z.string()})
@@ -39,9 +41,10 @@ export function createNativeLanguageModelMcpServer({model,tokenizer,source},{res
     if(op==="tokenize"){const {text,...options}=args;return {tokens:tokenizer.encode(text,options)};}
     if(op==="detokenize"){const {tokens,...options}=args;return {text:tokenizer.decode(tokens,options)};}
     if(op==="open")return save(createNativeLanguageModelSession(model));
+    if(op==="plan")return context===undefined?planNativeLanguageModelStep(model,{...args,existingKVBytes:liveKV()}):lookup(context).plan({...args,existingKVBytes:liveKV()});
     const c=lookup(context);
     if(op==="step"){
-      const {tokens,includeLogits,...options}=args,result=c.step(tokens,options);
+      const {tokens,includeLogits,...options}=args,result=c.step(tokens,{...options,...(options.memoryBudgetBytes===undefined?{}:{existingKVBytes:liveKV()})});
       const {data,...report}=result,last=data.subarray(data.length-model.config.vocabSize);
       return {context,...report,nextToken:last.some(Number.isNaN)?null:greedyNativeLanguageToken(last),
         ...(includeLogits?{logits:serializeNativeLanguageModelStep(result).data}:{})};
@@ -51,8 +54,8 @@ export function createNativeLanguageModelMcpServer({model,tokenizer,source},{res
     contexts.delete(context);return {context,released:true};
   },{stateful:true});
   register("gs_language_generate","Greedy text generation using the loaded tokenizer and a fresh resident context.",
-    {prompt:z.string(),maxNewTokens:z.number().int().nonnegative().optional(),stopTokens:z.array(token).optional(),...execution},
-    ({prompt,...options})=>generateLlama2cText(model,tokenizer,prompt,options));
+    {prompt:z.string(),maxNewTokens:z.number().int().nonnegative().optional(),stopTokens:z.array(token).optional(),...execution,memoryBudgetBytes},
+    ({prompt,...options})=>generateLlama2cText(model,tokenizer,prompt,{...options,...(options.memoryBudgetBytes===undefined?{}:{externalKVBytes:liveKV()})}));
   if(research)registerEvolutionTools(register,research);
   return finish({research});
 }
