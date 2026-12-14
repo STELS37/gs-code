@@ -85,6 +85,8 @@ test("independent experiments compose a factored arithmetic implementation insid
   const goals=["target = (before.result*before.result+2*before.result+1)+3"];
   const request={expectedRevision:0,goals,maxCandidates:1,maxSites:1,maxTopologySteps:400,limit:10};
   const revision=peer.find({limit:0}).revision;
+  const counts=()=>["program","experiment","evidence"].map(kind=>peer.find({kind,limit:0}).total);
+  const initialCounts=counts();let learned;
   await session(program,peer,async s=>{
     const r=await s.repair(request);
     assert.equal(r.status,"solution");assert.equal(r.knowledgeReuse.selected.match,"chained");
@@ -94,10 +96,16 @@ test("independent experiments compose a factored arithmetic implementation insid
     assert.equal(r.preview.status,"proven");assert.equal(r.preview.taskGoals.status,"proven");
     assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
     assert.equal((await s.status({limit:0})).semanticHash,program.semanticHash);
-    await s.accept({expectedRevision:0,id:r.preview.id});
+    assert.equal(peer.find({limit:0}).revision,revision);
+    const accepted=await s.accept({expectedRevision:0,id:r.preview.id});
+    assert.equal(accepted.learnedKnowledge.status,"recorded");
+    assert.equal(accepted.learnedKnowledge.inserted,1);
+    learned=accepted.learnedKnowledge.records[0];
     assert.equal((await s.run({expectedRevision:1,function:"target",arguments:{q:"10"}})).value,"5044");
   });
-  assert.equal(peer.find({limit:0}).revision,revision);
+  assert.equal(peer.find({limit:0}).revision,revision+1);
+  assert.deepEqual(counts(),initialCounts);
+  assert.equal(peer.find({kind:"learned",limit:0}).total,1);
   const localFile=path.join(dir,"target.gs");writeFileSync(localFile,source);
   const client=new Client({name:"chain-test",version:"1.0.0"});
   try{
@@ -107,9 +115,10 @@ test("independent experiments compose a factored arithmetic implementation insid
     const result=await client.callTool({name:"gs_native_repair",arguments:{...request,brief:true}});
     assert.notEqual(result.isError,true,JSON.stringify(result));
     const r=result.structuredContent;
-    assert.equal(r.status,"solution");assert.equal(r.knowledgeReuse.selected.match,"chained");
+    assert.equal(r.status,"solution");assert.equal(r.knowledgeReuse.selected.match,"parametric");
     assert.equal(r.preview.taskGoals.status,"proven");assert.equal(r.operations,undefined);assert.equal(r.operation,undefined);
-    assert.equal(r.knowledgeReuse.selected.sources.length,2);
+    assert.deepEqual(r.knowledgeReuse.selected.learnedSources.map(s=>s.record),[learned]);
+    assert.equal(r.candidatesTried,1);
   }finally{await client.close();}
   const saved=await peer.contribute({proposal:proposal("New chain experiment"),baseline:exportNativeProgramGraph(program),
     candidate:exportNativeProgramGraph(expected),goals});
