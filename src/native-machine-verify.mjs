@@ -1,9 +1,13 @@
 // Independent decoder for the emitted x86-64 integer subset. Verification
 // derives the expression from actual bytes, not the emitter's instruction log.
-// Private stack accesses are decoded separately; no other memory operands,
-// branches, calls or nonvolatile register modifications are admitted.
+// Private stack accesses are decoded separately. Pure arithmetic blocks
+// exclude other memory, calls and branches; the control verifier composes
+// independently decoded decisions and those same verified terminal blocks.
 import {createHash} from "node:crypto";
 import {openNativeProofCache} from "./native-proof-cache.mjs";
+import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
+import {machineControlPlan} from "./native-machine-control.mjs";
+import {verifyMachineControl} from "./native-machine-control-verify.mjs";
 import {decodeRiscv} from "./native-machine-riscv-verify.mjs";
 import {decodeThumb} from "./native-machine-thumb-verify.mjs";
 import {createMachineStackState} from "./native-machine-memory.mjs";
@@ -169,16 +173,32 @@ export function verifyNativeMachine(input,name,bytes,{width,interpretation,proof
   }finally{memo?.close();}
 }
 
-function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi}){
+// Both ordinary arithmetic and terminal control blocks use precisely
+// the same byte decoder and polynomial/range validation.
+export function verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain,terms}){
   const decoded=target==="armv7m-thumb"?decodeThumb(bytes,fn):target==="riscv32-ilp32"?decodeRiscv(bytes,fn):decodeNativeMachine(bytes,fn,width,interpretation);
-  const [original,machine]=machinePolynomial(fn,[fn.body,decoded.root]);
+  const [original,machine]=terms?[terms,machinePolynomial(fn,[decoded.root])[0]]:machinePolynomial(fn,[fn.body,decoded.root]);
   if(polynomialIdentity(original,width)!==polynomialIdentity(machine,width))invalid("modular result differs from source");
-  const domain=machineDomain(fn,target),range=machineResultRange(fn,domain,original);
+  const range=machineResultRange(fn,domain,original);
+  if(!machineResultFits(range,width,interpretation))invalid("exact result does not fit selected representation");
+  return {...decoded,range};
+}
+
+function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi}){
+  const control=!isNativeArithmeticRegion(fn.body),domain=machineDomain(fn,target);
+  const plan=control?machineControlPlan(fn,target):undefined;
+  const decoded=control?verifyMachineControl(plan,bytes,{target,verifyLeaf:(n,raw)=>
+    verifyMachineLeaf({...fn,body:n.root},raw,{width,interpretation,target,domain:plan.domains.get(n),terms:n.terms})}):
+    verifyMachineLeaf(fn,bytes,{width,interpretation,target,domain});
+  const range=control?plan.range:decoded.range;
   if(!machineResultFits(range,width,interpretation))invalid("exact result does not fit selected representation");
   return {status:"verified",semanticHash:program.semanticHash,function:fn.name,functionHash,target,width,interpretation,
-    proof:"integer-polynomial-congruence-and-conservative-exact-range-v1",
+    proof:control?"conditional-dag-and-integer-polynomial-refinement-v1":"integer-polynomial-congruence-and-conservative-exact-range-v1",
     abi:abi.abi,instructions:decoded.instructions,
     stackBytes:decoded.stackBytes??0,stackReads:decoded.stackReads??0,stackWrites:decoded.stackWrites??0,
     ...(decoded.stackBytes?{stackContract:"exclusive aligned writable frame below entry SP; restored on return"}:{}),
+    ...(control?{control:{decisions:decoded.decisions,leaves:decoded.leaves,maxPathInstructions:decoded.maxPathInstructions,
+      sourceDecisions:plan.sourceDecisions,sourceLeaves:plan.sourceLeaves,
+      instructionCounts:"static code totals; maxPathInstructions and stack traffic are conservative per-call path upper bounds"}}:{}),
     bytes:bytes.length,codeHash,range:range.map(String),domain:Object.fromEntries([...domain.box].map(([n,r])=>[n,r.map(String)]))};
 }

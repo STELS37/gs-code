@@ -205,3 +205,31 @@ test("RV32IM shares physical and indexed semantics with ARM/x86, including spill
   },[{address:base,size:8192},{address:0x40004000,size:4096}]);
   assert.equal(cases,768);t.diagnostic(JSON.stringify({actualCalls:cases,metrics}));
 });
+
+// Exercise both native conditional branch encodings, signed ABI edges,
+// affine thresholds and exact cancellation in the same ELF fixture.
+test("RV32IM executes the shared conditional graph on admitted inputs",{skip:!qemu,timeout:30000},t=>{
+  function tree(lo,hi){
+    if(lo===hi)return "(y*"+(lo+17)+"+"+(lo*17)+")";
+    const mid=(lo+hi+1)>>>1;return "(x<"+mid+"?"+tree(lo,mid-1)+":"+tree(mid,hi)+")";
+  }
+  const p=compileNative(readFileSync(new URL("../examples/native-machine-control.gs",import.meta.url),"utf8")+
+    "\nfn ladder(x:int,y:int)->int requires y>=-2 && y<=2 = "+tree(0,255)+";"),kernels=[],cases=[];
+  const edges=[-2147483648n,-2147483647n,-101n,-4n,-3n,-2n,-1n,0n,1n,2n,3n,7n,99n,100n,101n,2147483646n,2147483647n];
+  let seed=0x39ef826dn;
+  const next=()=>BigInt.asIntN(32,seed=u(seed*1664525n+1013904223n));
+  for(const fn of p.functions)for(const optimize of [false,true]){
+    const r=compileNativeMachine(p,fn.name,{target,optimize}),name=fn.name+(optimize?"_opt":"_base");
+    assert.deepEqual(verifyNativeMachine(p,fn.name,raw(r),options(r)),r.evidence);
+    kernels.push([name,r]);
+    for(let n=0;n<(fn.name==="ladder"?256:96);n++){
+      const values=fn.name==="ladder"?[BigInt(n),BigInt(n%5-2)]:
+        fn.parameters.map((_,i)=>n<edges.length?edges[(n+7*i)%edges.length]:n%4===0?BigInt(n-40):next());
+      if(fn.name==="magnitude"&&values[0]===-2147483648n)values[0]++;
+      const args=Object.fromEntries(fn.parameters.map((v,i)=>[v.name,values[i].toString()]));
+      cases.push({name,values,expected:runNativeProgram(p,fn.name,args)});
+    }
+  }
+  executeFixture(kernels,({call})=>cases.forEach(c=>call(c.name,c.values,c.expected)));
+  t.diagnostic(JSON.stringify({actualConditionalCalls:cases.length}));
+});

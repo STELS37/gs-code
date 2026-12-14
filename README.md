@@ -57,6 +57,23 @@ node scripts/benchmark-native-machine.mjs 1000000 5
 
 The machine targets share one semantic graph and proof kernel. Refinement is conditional on the original GS preconditions and signed ABI inputs (64-bit x86-64 or 32-bit ARMv7-M/RV32IM); the caller may use the admission API. The compiler selects representable signed or unsigned results using mathematical range evidence. Unsupported source expressions or unproved result ranges remain available through the exact GS execution path. See [machine semantics and proof-directed lowering](docs/ARCHITECTURE.md#machine-semantics-and-proof-directed-lowering).
 
+### Verified conditional execution
+
+```gs
+fn clamp(x:int)->int = x<0?0:x>100?100:x;
+fn route(x:int,y:int)->int = x<y && x!=0 || y==7?19:3;
+fn shared_result(x:int,y:int)->int = x<0?x*y+y-x*y:y;
+```
+
+```sh
+node src/cli.mjs native-machine examples/native-machine-control.gs clamp --target armv7m-thumb
+node src/cli.mjs native-machine examples/native-machine-control.gs route --target riscv32-ilp32
+node src/cli.mjs native-machine examples/native-machine-control.gs shared_result --target x86_64-sysv
+node --test test/native-machine-control.test.mjs test/native-machine-riscv.test.mjs
+```
+
+The compiler reduces pure conditional integer expressions to a shared decision DAG, normalizes exact affine thresholds and input comparisons, refines the result range along reachable paths, and independently verifies actual comparisons, branch destinations and terminal arithmetic bytes. Equivalent leaves share code and unreachable decisions disappear. The generated control graph has no managed runtime. General loops and effectful conditional control are subsequent semantic extensions.
+
 ### Cortex-M3 firmware
 
 ```sh

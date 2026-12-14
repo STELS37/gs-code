@@ -135,6 +135,7 @@ export function verifyNativeFirmware(input,invocations,image,{kernels,testExit=f
     stackBytes:board.stackBytes,maxKernelStackBytes:verified.reduce((max,k)=>Math.max(max,k.evidence.stackBytes),0),
     kernelStackReads:calls.reduce((n,c)=>n+byName.get(c.function).stackReads,0),
     kernelStackWrites:calls.reduce((n,c)=>n+byName.get(c.function).stackWrites,0),
+    ...(verified.some(k=>k.evidence.control)?{kernelStackTraffic:"conservative per-call upper bound for conditional kernels"}:{}),
     vectorBytes:board.vectorBytes,resultRegion:resultRegion.name,resultBase:board.resultBase,resultBytes,
     resultMemory:{writes:calls.length,reads:resultLoads,forwardedLoads},
     output:"UART0 little-endian 32-bit result words",testExit,

@@ -9,7 +9,10 @@ import {scheduleThumb} from "./native-machine-thumb.mjs";
 import {machineStorage} from "./native-machine-storage.mjs";
 import {machineScheduleCandidates,machineSchedulePressure} from "./native-machine-schedule.mjs";
 import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,machineResultRange,machineResultFits,MachineLoweringUnsupported,machineTarget} from "./native-machine-domain.mjs";
-import {verifyNativeMachine} from "./native-machine-verify.mjs";
+import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
+import {machineControlPlan} from "./native-machine-control.mjs";
+import {encodeMachineControl} from "./native-machine-control-codegen.mjs";
+import {verifyNativeMachine,verifyMachineLeaf} from "./native-machine-verify.mjs";
 import {createHash} from "node:crypto";
 const commutative=new Set(["add","mul"]);
 const cache=new WeakMap();
@@ -60,7 +63,8 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   // Only immutable strings/metadata are cached; callers cannot mutate the
   // accepted executable bytes or invalidate the evidence through a view.
   if(proofCacheDir===undefined&&entries.has(key))return structuredClone(entries.get(key));
-  const domain=machineDomain(fn,target),[terms]=machinePolynomial(fn,[fn.body]),range=machineResultRange(fn,domain,terms);
+  const control=!isNativeArithmeticRegion(fn.body),plan=control?machineControlPlan(fn,target):undefined;
+  const domain=machineDomain(fn,target),range=control?plan.range:machineResultRange(fn,domain,machinePolynomial(fn,[fn.body])[0]);
   if(abi.abiWidth===64&&!fitsHostResult(range))unsupported("Cannot prove that the exact result fits the signed 64-bit ABI");
   const representations=[];
   if(wordWidth!==64){
@@ -69,34 +73,53 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   }
   if(wordWidth!==32&&abi.abiWidth===64)representations.push([64,"signed"]);
   if(!representations.length)unsupported("Cannot prove that the exact result fits the requested machine word");
-  const roots=machineCandidateRoots(fn,optimize);
   const candidates=[],failures=[];
-  let selected,evidence;
-  function search(stack){
-    const start=candidates.length;
-    for(const {root,method} of roots)for(const [width,interpretation] of representations)
+  const rank=(a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||
+    a.instructions-b.instructions||a.width-b.width||(a.stackBytes??0)-(b.stackBytes??0)||a.peakRegisters-b.peakRegisters;
+  function arithmeticCandidates(body,choices,stack){
+    const out=[];
+    for(const {root,method} of machineCandidateRoots(body,optimize))for(const [width,interpretation] of choices)
       for(const [immediates,preferLea] of optimize?[[false,false],[true,false],[true,true]]:[[false,false]])
       for(const ordering of optimize&&scheduling==="auto"?["source","pressure"]:["source"]){
         try{
-          const candidate=target==="armv7m-thumb"?scheduleThumb(fn,root,{immediates,preferWide:preferLea,ordering,stack}):
-            target==="riscv32-ilp32"?scheduleRiscv(fn,root,{immediates,ordering,stack}):schedule(fn,root,width,interpretation,immediates,preferLea,ordering,stack);
+          const candidate=target==="armv7m-thumb"?scheduleThumb(body,root,{immediates,preferWide:preferLea,ordering,stack}):
+            target==="riscv32-ilp32"?scheduleRiscv(body,root,{immediates,ordering,stack}):schedule(body,root,width,interpretation,immediates,preferLea,ordering,stack);
           if(ordering==="pressure"&&candidate.schedule==="source")continue;
-          candidates.push({...candidate,width,interpretation,method,immediates,preferLea});
+          out.push({...candidate,width,interpretation,method,immediates,preferLea});
         }catch(error){
           if(!(error instanceof MachineLoweringUnsupported))throw error;
           failures.push(error.message);
         }
       }
-    const ranked=candidates.slice(start).sort((a,b)=>a.cost-b.cost||a.bytes.length-b.bytes.length||
-      a.instructions-b.instructions||a.width-b.width||(a.stackBytes??0)-(b.stackBytes??0)||a.peakRegisters-b.peakRegisters);
-    candidates.splice(start,ranked.length,...ranked);
-    for(const c of ranked){
+    return out.sort(rank);
+  }
+  let selected,evidence;
+  function search(stack){
+    const batch=[];
+    if(!control)batch.push(...arithmeticCandidates(fn,representations,stack));
+    else for(const [width,interpretation] of representations){
+      const kernels=new Map();
+      for(const n of plan.leaves){
+        const body={...fn,body:n.root};
+        for(const c of arithmeticCandidates(body,[[width,interpretation]],stack)){
+          try{
+            verifyMachineLeaf(body,c.bytes,{target,width,interpretation,domain:plan.domains.get(n),terms:n.terms});
+            kernels.set(n,c);break;
+          }catch(error){failures.push(error.message);}
+        }
+        if(!kernels.has(n))break;
+      }
+      if(kernels.size!==plan.leaves.length)continue;
+      try{batch.push({...encodeMachineControl(plan,kernels,target,{compact:optimize}),width,interpretation,method:"conditional-dag",immediates:optimize});}
+      catch(error){failures.push(error.message);}
+    }
+    batch.sort(rank);candidates.push(...batch);
+    for(const c of batch){
       try{evidence=verifyNativeMachine(program,name,c.bytes,{...c,target,proofCacheDir});selected=c;return;}
       catch(error){failures.push(error.message);}
     }
   }
   // RAM is a fallback when no register-only candidate can be verified.
-  // Do not pay the stack-search cost for already successful kernels.
   search(false);
   if(!selected&&storage==="auto")search(true);
   if(!selected)unsupported("No verified machine schedule: "+[...new Set(failures)].join("; "));

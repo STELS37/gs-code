@@ -1,4 +1,4 @@
-import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polynomial.mjs";
+import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {validateNativeProgram, nativeArguments} from "./native-language.mjs";
 import {evaluateNativeGraph} from "./native-expression-graph.mjs";
 
@@ -11,13 +11,25 @@ const min=xs=>xs.reduce((a,b)=>a<b?a:b),max=xs=>xs.reduce((a,b)=>a>b?a:b);
 const literal=e=>e.op==="literal"&&e.type==="int"?BigInt(e.value):
   e.op==="neg"&&e.args[0].op==="literal"?-BigInt(e.args[0].value):undefined;
 
+// Pure total word expressions and conditionals share the native typed DAG.
+const machineControlRegions=new WeakMap(),machineControlOperators=new Set(["literal","var","add","sub","mul","neg","if","and","or","not","eq","ne","lt","lte","gt","gte"]);
+export function isMachineControlRegion(root){
+  if(machineControlRegions.has(root))return machineControlRegions.get(root);
+  const seen=new Set(),pending=[root];
+  while(pending.length){
+    const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+    if(!["int","bool"].includes(e.type)||!machineControlOperators.has(e.op)){machineControlRegions.set(root,false);return false;}
+    pending.push(...(e.args??[]));
+  }
+  machineControlRegions.set(root,true);return true;
+}
 export function machineFunction(input,name,target="x86_64-sysv"){
   const abi=machineTarget(target);
   const program=validateNativeProgram(input),fn=program.functions.find(f=>f.name===name);
   if(!fn)throw new Error("Unknown GS function "+name);
   if(fn.resultType!=="int"||fn.parameters.some(p=>p.type!=="int")||fn.parameters.length>abi.arguments.length||
-     !isNativeArithmeticRegion(fn.body))
-    unsupported("Machine lowering currently supports pure integer ring functions with up to "+abi.arguments.length+" register arguments for "+abi.id);
+     !isMachineControlRegion(fn.body))
+    unsupported("Machine lowering currently supports pure integer ring and conditional functions with up to "+abi.arguments.length+" register arguments for "+abi.id);
   return {program,fn};
 }
 
