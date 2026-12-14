@@ -41,7 +41,7 @@ export function tensorBackendCapabilities(){
   const portable=nativeTensorSimdCapability();
   const supported=["js",...(portable.available?["wasm-simd"]:[]),...(actual?.environmentOk?["cpu-scalar",...(actual.avx2?["cpu-avx2"]:[]),...(actual.avx512?["cpu-avx512"]:[])]:[])];
   return {status,platform:process.platform,arch:process.arch,supported,portable,
-    ...(actual?{buildId:actual.buildId,environmentOk:actual.environmentOk}:{}),...(message?{message}:{})};
+    ...(actual?{buildId:actual.buildId,environmentOk:actual.environmentOk,compactColumns:Boolean(actual.compactColumns&&actual.environmentOk)}:{}),...(message?{message}:{})};
 }
 // Prefer the installed native kernels. On other hosts choose portable SIMD
 // for sufficiently large eligible work rather than paying its page and call
@@ -67,7 +67,7 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
   if(!tensorBackendNames.includes(request))throw new Error("GS unknown tensor backend "+request);
   const counts={};
   let calibratedCalls=0,calibratedChanges=0;
-  let packedParallelCalls=0,maxPackedThreads=1,packedColumnTileCalls=0;
+  let packedParallelCalls=0,maxPackedThreads=1,packedColumnTileCalls=0,packedCompactTileCalls=0;
   const info=request==="js"?{supported:["js"],status:"reference"}:tensorBackendCapabilities();
   const addon=info.status==="available"?inspect().addon:undefined;
   const policy=request==="auto"?configuredTensorDispatchPolicy(info):undefined;
@@ -145,9 +145,10 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
       if(used.threads>1)packedParallelCalls++;
       maxPackedThreads=Math.max(maxPackedThreads,used.threads);
       if(used.tileColumns)packedColumnTileCalls++;
+      if(used.tileVariant===2)packedCompactTileCalls++;
       return true;
     },
-    resetMetrics(){for(const key of Object.keys(counts))delete counts[key];packedParallelCalls=0;maxPackedThreads=1;packedColumnTileCalls=0;calibratedCalls=0;calibratedChanges=0;},
-    report(){return {requested:request,availability:info.status,dispatch:{...counts},...(dispatchProfile?{dispatchProfile,calibratedCalls,calibratedChanges}:{}),...(packedParallelCalls?{packedParallelCalls,maxPackedThreads}:{}),...(packedColumnTileCalls?{packedColumnTileCalls,packedColumnTile:"avx2-8x8"}:{}),...(info.buildId?{buildId:info.buildId}:{})};}
+    resetMetrics(){for(const key of Object.keys(counts))delete counts[key];packedParallelCalls=0;maxPackedThreads=1;packedColumnTileCalls=0;packedCompactTileCalls=0;calibratedCalls=0;calibratedChanges=0;},
+    report(){return {requested:request,availability:info.status,dispatch:{...counts},...(dispatchProfile?{dispatchProfile,calibratedCalls,calibratedChanges}:{}),...(packedParallelCalls?{packedParallelCalls,maxPackedThreads}:{}),...(packedColumnTileCalls?{packedColumnTileCalls,packedCompactTileCalls,packedColumnTile:"avx2-8x8"}:{}),...(info.buildId?{buildId:info.buildId}:{})};}
   });
 }

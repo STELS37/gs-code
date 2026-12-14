@@ -4,14 +4,15 @@ import {mkdtempSync,writeFileSync,rmSync,statSync,utimesSync,openSync,closeSync,
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
+import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
 import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-gguf.mjs";
 import {openNativeGGUFMoE} from "../src/native-tensor-moe-gguf.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {compileNativeTensorRecurrent,createNativeTensorRecurrentSession} from "../src/native-tensor-recurrent.mjs";
-import {createNativeTensorGGMLWeights,decodeNativeTensorWeights,exportNativeTensorWeights,importNativeTensorWeights,encodeTensorFP16,encodeTensorBF16,readNativeTensorGGMLColumn} from "../src/native-tensor-packed.mjs";
+import {createNativeTensorGGMLWeights,decodeNativeTensorWeights,exportNativeTensorWeights,importNativeTensorWeights,encodeTensorFP16,encodeTensorBF16,readNativeTensorGGMLColumn,packedNativeTensorMatmul} from "../src/native-tensor-packed.mjs";
 import {compileNativeTensor,runNativeTensor} from "../src/native-tensor.mjs";
-import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {tensorBackendCapabilities,tensorCpuArtifact} from "../src/native-tensor-backend.mjs";
 import {importNativeGGUFLanguageModel} from "../src/native-tensor-llm.mjs";
 import {compileNativeLanguageModel,createNativeLanguageModelSession,describeNativeLanguageModelSessions} from "../src/native-language-model.mjs";
 const f=Math.fround;
@@ -105,7 +106,7 @@ test("column SIMD and independent worker partitions preserve ordered GGML arithm
           const result=runNativeTensor(model,{a,w},{backend});
           assert.deepEqual(result.outputs,expected.outputs,format+" "+[m,k,n,backend,threads]);
           assert.equal(result.metrics.packedWeights.materializedInputs,0);
-          assert.equal(result.metrics.hardware.packedColumnTileCalls??0,m<=16?1:0);
+          assert.equal(result.metrics.hardware.packedColumnTileCalls??0,m<=16||tensorBackendCapabilities().compactColumns?1:0);
           if(threads===1)assert.equal(result.metrics.hardware.packedParallelCalls??0,0);
           if(result.metrics.hardware.packedParallelCalls)assert.ok(result.metrics.hardware.maxPackedThreads<=threads);
         }
@@ -117,6 +118,45 @@ test("column SIMD and independent worker partitions preserve ordered GGML arithm
   }
 });
 
+test("compact column lanes preserve every GGML codec, odd dimensions and long prefill batches",{skip:!tensorBackendCapabilities().compactColumns},()=>{
+  const caps=tensorBackendCapabilities(),addon=createRequire(import.meta.url)(fileURLToPath(tensorCpuArtifact));
+  const formats=[["ggml-f32",4,1,4],["ggml-f16",5,1,2],["ggml-bf16",9,1,2],
+    ["ggml-q8_0",6,32,34],["ggml-q4_k",7,256,144],["ggml-iq4_nl",8,32,18]];
+  let seed=0xc4e85d19;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};
+  for(const [format,code,elements,bytes] of formats){
+    for(const [m,width,n,edge] of [[1,1,9,false],[3,9,17,false],[17,17,19,false],[65,3,9,false],[2,11,7,true],[1,7,11,true]]){
+      const k=elements===1?width:Math.max(1,Math.ceil(width/elements))*elements,raw=Buffer.alloc(k/elements*n*bytes);
+      if(elements===1){
+        const finite=[-0,0,2**-149,-(2**-149),2**-24,-(2**-24),.125,-.25,1,-1];
+        for(let i=0;i<k*n;i++){
+          const value=edge&&i%k===0&&Math.floor(i/k)%4===0?Infinity:edge&&i%k===0&&Math.floor(i/k)%4===1?NaN:
+            i%5===0?finite[random()%finite.length]:f((random()/2**32-.5)*2);
+          if(code===4)raw.writeFloatLE(value,i*4);
+          else raw.writeUInt16LE(code===5?encodeTensorFP16(value):encodeTensorBF16(value),i*2);
+        }
+      }else{
+        const finite=[0x0000,0x8000,0x0001,0x8001,0x2c00,0xb000,0x3800,0x3c00];
+        for(let p=0;p<raw.length;p+=bytes){
+          for(let j=0;j<bytes;j++)raw[p+j]=random()>>>24;
+          raw.writeUInt16LE(edge&&p===0?0x7c00:finite[random()%finite.length],p);
+          if(code===7)raw.writeUInt16LE(finite[random()%finite.length],p+2);
+        }
+      }
+      const w=createNativeTensorGGMLWeights(raw,{shape:[k,n],format}),
+        a=Float32Array.from({length:m*k},(_,i)=>i%7===0?-0:i%13===0?2**-149:f((random()/2**32-.5)*2)),
+        expected=new Float32Array(m*n),out=new Float32Array(m*n),scales=new Float32Array(0);
+      packedNativeTensorMatmul(w,a,expected,m,k,n);
+      for(const mode of caps.supported.includes("cpu-avx512")?[1,2]:[1])for(const threads of [1,3])for(const variant of [0,1,2]){
+        out.fill(NaN);
+        const used=addon.packedMatmul(a,raw,scales,out,m,k,n,code,0,mode,threads,variant);
+        assert.deepEqual(out,expected,format+" "+[m,k,n,mode,threads,variant]);
+        if(variant!==1&&n>=8)assert.equal(used.tileVariant,2);
+        if(!edge)assert.ok(Buffer.from(out.buffer).equals(Buffer.from(expected.buffer)),format+" finite bits");
+      }
+    }
+  }
+});
 test("GGUF split index, bounded expert slices and rows, metadata omission and malformed layouts",t=>{
   const p=dir(t),a=join(p,"model-00001-of-00002.gguf"),b=join(p,"model-00002-of-00002.gguf"),common={"split.count":[4,2],"split.tensors.count":[4,1]};
   writeFileSync(a,fixture({...common,"split.no":[4,0],"general.architecture":[8,"test"],"tokenizer.ggml.tokens":[9,Array(300).fill("token")]},[]));

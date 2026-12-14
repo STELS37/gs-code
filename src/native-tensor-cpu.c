@@ -300,9 +300,144 @@ static TARGET("avx2") void ggml_##NAME##_tile(const float *a,const uint8_t *data
 GGML_TILE(q8,GS_GGML_Q8_0)
 GGML_TILE(q4k,GS_GGML_Q4_K)
 GGML_TILE(iq4,GS_GGML_IQ4_NL)
+/* Transpose compact codes before widening. An 8x8 byte tile needs only
+ * four 128-bit output registers (two consecutive input positions each).
+ * Every FP32 lane still accumulates one output column in increasing k. */
+static TARGET("avx2") inline void transpose8bytes(const __m128i v[8],__m128i r[4]){
+  const __m128i a0=_mm_unpacklo_epi8(v[0],v[1]),a1=_mm_unpacklo_epi8(v[2],v[3]),
+    a2=_mm_unpacklo_epi8(v[4],v[5]),a3=_mm_unpacklo_epi8(v[6],v[7]);
+  const __m128i b0=_mm_unpacklo_epi16(a0,a1),b1=_mm_unpackhi_epi16(a0,a1),
+    b2=_mm_unpacklo_epi16(a2,a3),b3=_mm_unpackhi_epi16(a2,a3);
+  r[0]=_mm_unpacklo_epi32(b0,b2);r[1]=_mm_unpackhi_epi32(b0,b2);
+  r[2]=_mm_unpacklo_epi32(b1,b3);r[3]=_mm_unpackhi_epi32(b1,b3);
+}
+static TARGET("avx2") inline void transpose8words(__m128i v[8]){
+  __m128i a[8],b[8];
+  for(size_t i=0;i<8;i+=2){a[i]=_mm_unpacklo_epi16(v[i],v[i+1]);a[i+1]=_mm_unpackhi_epi16(v[i],v[i+1]);}
+  for(size_t i=0;i<8;i+=4){
+    b[i]=_mm_unpacklo_epi32(a[i],a[i+2]);b[i+1]=_mm_unpackhi_epi32(a[i],a[i+2]);
+    b[i+2]=_mm_unpacklo_epi32(a[i+1],a[i+3]);b[i+3]=_mm_unpackhi_epi32(a[i+1],a[i+3]);
+  }
+  for(size_t i=0;i<4;i++){v[2*i]=_mm_unpacklo_epi64(b[i],b[i+4]);v[2*i+1]=_mm_unpackhi_epi64(b[i],b[i+4]);}
+}
+/* Float16 conversions are exact for every finite half value; signaling
+ * NaNs may become quiet NaNs, as in the reference. The existing CPU
+ * environment check requires nearest-even rounding and gradual underflow.
+ * F16C is a separately detected capability, not inferred from AVX2. */
+static TARGET("avx2,f16c") __attribute__((always_inline)) inline void ggml_compact_tile(
+    const float *a,const uint8_t *data,float *out,size_t m,size_t k,size_t n,size_t j,int format){
+  const size_t rowbytes=format==GS_GGML_Q8_0?k/32*34:format==GS_GGML_IQ4_NL?k/32*18:k/256*144;
+  const __m128i mask=_mm_set1_epi8(15),
+    iq4=_mm_setr_epi8(-127,-104,-83,-65,-49,-35,-22,-10,1,13,25,38,53,69,89,113);
+  for(size_t i=0;i<m;i+=4){
+    const size_t batch=m-i<4?m-i:4;
+    __m256 sum[4]={_mm256_setzero_ps(),_mm256_setzero_ps(),_mm256_setzero_ps(),_mm256_setzero_ps()};
+    for(size_t t=0;t<k;t+=32){
+      const size_t group=t%256/32;
+      uint16_t dh[8],mh[8];
+      int32_t sc[8],mn[8];
+      const uint8_t *rows[8];
+      for(size_t c=0;c<8;c++){
+        const uint8_t *row=data+(j+c)*rowbytes;
+        if(format==GS_GGML_Q4_K){
+          const uint8_t *b=row+t/256*144,*s=b+4;
+          dh[c]=ggml_le16(b);mh[c]=ggml_le16(b+2);
+          sc[c]=group<4?s[group]&63u:(s[group+4]&15u)|((unsigned)(s[group-4]>>6)<<4);
+          mn[c]=group<4?s[group+4]&63u:(s[group+4]>>4)|((unsigned)(s[group]>>6)<<4);
+          rows[c]=b+16+(group/2)*32;
+        }else{
+          const uint8_t *b=row+t/32*(format==GS_GGML_Q8_0?34:18);
+          dh[c]=ggml_le16(b);rows[c]=b+2;
+        }
+      }
+      __m256 scale=_mm256_cvtph_ps(_mm_loadu_si128((const __m128i*)dh)),minimum=_mm256_setzero_ps();
+      if(format==GS_GGML_Q4_K){
+        scale=_mm256_mul_ps(scale,_mm256_cvtepi32_ps(_mm256_loadu_si256((const __m256i*)sc)));
+        minimum=_mm256_mul_ps(_mm256_cvtph_ps(_mm_loadu_si128((const __m128i*)mh)),_mm256_cvtepi32_ps(_mm256_loadu_si256((const __m256i*)mn)));
+      }
+      for(size_t g=0;g<32;g+=8){
+        __m128i codes[8],pairs[4];
+        const size_t offset=format==GS_GGML_IQ4_NL?g%16:g;
+        for(size_t c=0;c<8;c++)codes[c]=_mm_loadl_epi64((const __m128i*)(rows[c]+offset));
+        transpose8bytes(codes,pairs);
+        for(size_t z=0;z<4;z++){
+          __m128i q=pairs[z];
+          if(format==GS_GGML_Q4_K)q=_mm_and_si128(group%2?_mm_srli_epi16(q,4):q,mask);
+          else if(format==GS_GGML_IQ4_NL)q=_mm_shuffle_epi8(iq4,_mm_and_si128(g>=16?_mm_srli_epi16(q,4):q,mask));
+          __m256 w0=_mm256_mul_ps(scale,_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(q)));
+          __m256 w1=_mm256_mul_ps(scale,_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(q,8))));
+          if(format==GS_GGML_Q4_K){w0=_mm256_sub_ps(w0,minimum);w1=_mm256_sub_ps(w1,minimum);}
+          const size_t pos=t+g+2*z;
+          for(size_t r=0;r<batch;r++){
+            const float *x=a+(i+r)*k+pos;
+            sum[r]=_mm256_add_ps(sum[r],_mm256_mul_ps(_mm256_set1_ps(x[0]),w0));
+            sum[r]=_mm256_add_ps(sum[r],_mm256_mul_ps(_mm256_set1_ps(x[1]),w1));
+          }
+        }
+      }
+    }
+    for(size_t r=0;r<batch;r++)_mm256_storeu_ps(out+(i+r)*n+j,sum[r]);
+  }
+}
+/* Original-layout non-block matrices use the same column-lane scheme.
+ * For 16-bit matrices transpose the words before conversion; FP32 uses
+ * the existing float transpose. Tail elements preserve the scalar order. */
+static TARGET("avx2,f16c") __attribute__((always_inline)) inline void ggml_plain_tile(
+    const float *a,const uint8_t *data,float *out,size_t m,size_t k,size_t n,size_t j,int format){
+  const size_t bytes=format==GS_GGML_F32?4:2,rowbytes=k*bytes;
+  for(size_t i=0;i<m;i+=4){
+    const size_t batch=m-i<4?m-i:4;
+    __m256 sum[4]={_mm256_setzero_ps(),_mm256_setzero_ps(),_mm256_setzero_ps(),_mm256_setzero_ps()};
+    size_t t=0;
+    for(;k-t>=8;t+=8){
+      __m256 w[8];
+      if(format==GS_GGML_F32){
+        for(size_t c=0;c<8;c++)w[c]=_mm256_castsi256_ps(_mm256_loadu_si256((const __m256i*)(data+(j+c)*rowbytes+t*4)));
+        transpose8(w);
+      }else{
+        __m128i v[8];
+        for(size_t c=0;c<8;c++)v[c]=_mm_loadu_si128((const __m128i*)(data+(j+c)*rowbytes+t*2));
+        transpose8words(v);
+        for(size_t g=0;g<8;g++)w[g]=format==GS_GGML_F16?_mm256_cvtph_ps(v[g]):
+          _mm256_castsi256_ps(_mm256_slli_epi32(_mm256_cvtepu16_epi32(v[g]),16));
+      }
+      for(size_t g=0;g<8;g++)for(size_t r=0;r<batch;r++)
+        sum[r]=_mm256_add_ps(sum[r],_mm256_mul_ps(_mm256_set1_ps(a[(i+r)*k+t+g]),w[g]));
+    }
+    for(size_t r=0;r<batch;r++)_mm256_storeu_ps(out+(i+r)*n+j,sum[r]);
+    for(;t<k;t++)for(size_t c=0;c<8;c++){
+      float w;ggml_decode_block(data+(j+c)*rowbytes+t*bytes,&w,format);
+      for(size_t r=0;r<batch;r++)out[(i+r)*n+j+c]+=a[(i+r)*k+t]*w;
+    }
+  }
+}
+#define GGML_COMPACT(NAME,FORMAT,FN) \
+static TARGET("avx2,f16c") void ggml_##NAME##_compact(const float *a,const uint8_t *data,float *out,size_t m,size_t k,size_t n,size_t j){FN(a,data,out,m,k,n,j,FORMAT);}
+GGML_COMPACT(q8,GS_GGML_Q8_0,ggml_compact_tile)
+GGML_COMPACT(q4k,GS_GGML_Q4_K,ggml_compact_tile)
+GGML_COMPACT(iq4,GS_GGML_IQ4_NL,ggml_compact_tile)
+GGML_COMPACT(f32,GS_GGML_F32,ggml_plain_tile)
+GGML_COMPACT(f16,GS_GGML_F16,ggml_plain_tile)
+GGML_COMPACT(bf16,GS_GGML_BF16,ggml_plain_tile)
 typedef void (*ggml_tile_fn)(const float*,const uint8_t*,float*,size_t,size_t,size_t,size_t);
-static ggml_tile_fn ggml_tile_for(int format,int mode,size_t m,size_t n){
-  if(!mode||m>16||n<8||!__builtin_cpu_supports("avx2"))return NULL;
+// Variant 1 reproduces the prior float-transpose path. Variant 2
+// requests the compact-code path when hardware admits it. Automatic
+// selection uses the measured format/shape policy, with portable fallback.
+static ggml_tile_fn ggml_compact_for(int format){
+  switch(format){
+    case GS_GGML_Q8_0:return ggml_q8_compact;
+    case GS_GGML_Q4_K:return ggml_q4k_compact;
+    case GS_GGML_IQ4_NL:return ggml_iq4_compact;
+    case GS_GGML_F32:return ggml_f32_compact;
+    case GS_GGML_F16:return ggml_f16_compact;
+    case GS_GGML_BF16:return ggml_bf16_compact;
+    default:return NULL;
+  }
+}
+static ggml_tile_fn ggml_tile_for(int format,int mode,size_t m,size_t n,size_t variant){
+  if(!mode||n<8||!__builtin_cpu_supports("avx2"))return NULL;
+  if(variant!=1&&__builtin_cpu_supports("f16c"))return ggml_compact_for(format);
+  if(m>16)return NULL;
   return format==GS_GGML_Q8_0?ggml_q8_tile:format==GS_GGML_Q4_K?ggml_q4k_tile:format==GS_GGML_IQ4_NL?ggml_iq4_tile:NULL;
 }
 
@@ -351,10 +486,11 @@ static unsigned ggml_mm(const float *a,const uint8_t *data,float *out,size_t m,s
 }
 
 static napi_value packed_matmul(napi_env env,napi_callback_info info){
-  size_t argc=11,m,k,n,format,group,mode,al,dl,sl,ol,total,threads=1;
-  napi_value argv[11];float *a,*out;void *data,*scales;
-  if(napi_get_cb_info(env,info,&argc,argv,NULL,NULL)!=napi_ok||(argc!=10&&argc!=11)||
-     (argc==11&&(!dimension(env,argv[10],&threads,0)||threads>INT_MAX))||
+  size_t argc=12,m,k,n,format,group,mode,al,dl,sl,ol,total,threads=1,variant=0;
+  napi_value argv[12];float *a,*out;void *data,*scales;
+  if(napi_get_cb_info(env,info,&argc,argv,NULL,NULL)!=napi_ok||(argc<10||argc>12)||
+     (argc>=11&&(!dimension(env,argv[10],&threads,0)||threads>INT_MAX))||
+     (argc==12&&(!dimension(env,argv[11],&variant,1)||variant>2))||
      !view(env,argv[0],&a,&al)||!typed_view(env,argv[1],napi_uint8_array,&data,&dl)||
      !typed_view(env,argv[2],napi_float32_array,&scales,&sl)||!view(env,argv[3],&out,&ol)||
      !dimension(env,argv[4],&m,0)||!dimension(env,argv[5],&k,0)||!dimension(env,argv[6],&n,0)||
@@ -376,7 +512,7 @@ static napi_value packed_matmul(napi_env env,napi_callback_info info){
     return error(env,"GS invalid packed matmul storage layout");
   if(!environment_ok())return error(env,"GS incompatible CPU floating-point environment");
   unsigned used=1;
-  ggml_tile_fn tile=ggml_tile_for((int)format,(int)mode,m,n);
+  ggml_tile_fn tile=ggml_tile_for((int)format,(int)mode,m,n,variant);
   if(format>=GS_GGML_F32)used=ggml_mm(a,data,out,m,k,n,(int)format,(int)mode,block_elements,block_bytes,(unsigned)threads,tile);
   else if(mode==2)packed_mm_avx512(a,data,scales,out,m,k,n,(int)format,group);
   else if(mode==1)packed_mm_avx2(a,data,scales,out,m,k,n,(int)format,group);
@@ -384,6 +520,7 @@ static napi_value packed_matmul(napi_env env,napi_callback_info info){
   napi_value result,v;napi_create_object(env,&result);
   napi_create_uint32(env,used,&v);napi_set_named_property(env,result,"threads",v);
   napi_create_uint32(env,tile?8:0,&v);napi_set_named_property(env,result,"tileColumns",v);
+  napi_create_uint32(env,tile?(tile==ggml_compact_for((int)format)?2:1):0,&v);napi_set_named_property(env,result,"tileVariant",v);
   return result;
 }
 
@@ -500,6 +637,7 @@ static napi_value capabilities(napi_env env,napi_callback_info info){
   napi_create_string_utf8(env,GS_TENSOR_BUILD_ID,NAPI_AUTO_LENGTH,&v);napi_set_named_property(env,result,"buildId",v);
   napi_get_boolean(env,available(1),&v);napi_set_named_property(env,result,"avx2",v);
   napi_get_boolean(env,available(2),&v);napi_set_named_property(env,result,"avx512",v);
+  napi_get_boolean(env,available(1)&&__builtin_cpu_supports("f16c"),&v);napi_set_named_property(env,result,"compactColumns",v);
   napi_get_boolean(env,environment_ok(),&v);napi_set_named_property(env,result,"environmentOk",v);
   return result;
 }

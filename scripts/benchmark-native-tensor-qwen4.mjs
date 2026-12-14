@@ -1,20 +1,62 @@
 // Reproducible full-model and selected-attention qualification without weight conversion.
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
+import {createRequire} from "node:module";
+import {fileURLToPath} from "node:url";
+import {tensorCpuArtifact,tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
+import {exportNativeTensorWeights,packedNativeTensorMatmul} from "../src/native-tensor-packed.mjs";
 import {greedyNativeLanguageToken} from "../src/native-language-model.mjs";
 import {openNativeGGUFQwen4} from "../src/native-tensor-qwen4.mjs";
 import {openNativeGGUF,createNativeGGUFMatrixCache} from "../src/native-tensor-gguf.mjs";
 import {compileNativeTensorQSA,createNativeTensorQSASession} from "../src/native-tensor-qsa.mjs";
 const [path,backend="auto",...flags]=process.argv.slice(2);
 const capacityFlag=flags.find(f=>f.startsWith("--capacity-bytes=")),capacityBytes=capacityFlag?Number(capacityFlag.slice(17)):256*1024*1024;
-if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache"].includes(f)&&f!==capacityFlag))
-  throw Error("Usage: <qwen4.gguf> [backend] [--verify-qsa|--qsa-only|--compare-cache] [--capacity-bytes=N]");
+if(!path||!Number.isSafeInteger(capacityBytes)||capacityBytes<0||flags.some(f=>!["--verify-qsa","--qsa-only","--compare-cache","--compare-kernels"].includes(f)&&f!==capacityFlag))
+  throw Error("Usage: <qwen4.gguf> [backend] [--verify-qsa|--qsa-only|--compare-cache|--compare-kernels] [--capacity-bytes=N]");
 const exact=(a,b,label)=>{
   assert.equal(a.length,b.length,label);
   for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))throw Error(label+" mismatch at "+i);
 };
 const synthetic=(rows,width)=>Float32Array.from({length:rows*width},(_,i)=>Math.fround(Math.sin(i%width*.03+Math.floor(i/width)*.11)*.3));
-if(flags.includes("--compare-cache")){
+if(flags.includes("--compare-kernels")){
+  const caps=tensorBackendCapabilities();
+  const target=backend==="auto"?(caps.supported.includes("cpu-avx512")?"cpu-avx512":"cpu-avx2"):backend;
+  if(!["cpu-avx2","cpu-avx512"].includes(target)||!caps.supported.includes(target))throw Error("Native vector kernel unavailable");
+  const mode=target==="cpu-avx512"?2:1,cpu=createRequire(import.meta.url)(fileURLToPath(tensorCpuArtifact)),source=openNativeGGUF(path),
+    formats=["fp16","bf16","int8","int4","ggml-f32","ggml-f16","ggml-q8_0","ggml-q4_k","ggml-iq4_nl","ggml-bf16"],
+    cases=[["blk.0.attn_qkv_gate.weight",{}],["blk.0.ssm_out.weight",{}],["blk.0.hc_attn_down_inject.weight",{}],
+      ["blk.0.hc_ffn_down_inject.weight",{}],["blk.0.hc_ffn_up.weight",{}],["blk.0.ffn_gate_inp.weight",{}],
+      ["blk.0.ffn_gate_exps.weight",{slice:[0]}],["blk.0.ffn_down_exps.weight",{slice:[0]}],
+      ["output.weight",{columns:[0,8192]}],["per_layer_token_embd.weight",{columns:[0,8192]}]],
+    median=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)],bits=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength),
+    results=[];
+  try{
+    for(const [name,options] of cases){
+      const w=source.matrix(name,options),[k,n]=w.shape,raw=Buffer.from(exportNativeTensorWeights(w).data,"base64"),format=formats.indexOf(w.format),scales=new Float32Array(0);
+      for(const m of [1,3,17]){
+        const a=synthetic(m,k),reference=new Float32Array(m*n),out=new Float32Array(m*n);
+        packedNativeTensorMatmul(w,a,reference,m,k,n);
+        for(const threads of [1,2]){
+          const alternatives=[1,2].map(variant=>({variant,wall:[],cpu:[],actual:null}));
+          const run=v=>{
+            const c=process.cpuUsage(),start=performance.now(),r=cpu.packedMatmul(a,raw,scales,out,m,k,n,format,0,mode,threads,v.variant),
+              ms=performance.now()-start,used=process.cpuUsage(c);
+            assert.ok(bits(reference).equals(bits(out)),name+" "+m+" "+threads+" "+v.variant);
+            v.actual=r.tileVariant;return {ms,cpuMs:(used.user+used.system)/1000,threads:r.threads};
+          };
+          for(const v of alternatives)run(v);
+          for(let i=0;i<7;i++)for(const v of i%2?alternatives.slice().reverse():alternatives){
+            const r=run(v);v.wall.push(r.ms);v.cpu.push(r.cpuMs);v.threads=r.threads;
+          }
+          const measured=alternatives.map(v=>({requested:v.variant,actual:v.actual,threads:v.threads,medianMs:median(v.wall),medianCpuMs:median(v.cpu)}));
+          results.push({name,format:w.format,m,k,n,threads,values:m*n,measurements:measured,speedup:measured[0].medianMs/measured[1].medianMs});
+        }
+      }
+    }
+    source.assertUnchanged();
+    console.log(JSON.stringify({scope:"Original-weight resident projections, alternating native variants; JS ordered FP32 oracle",backend:target,rounds:7,exact:true,results},null,2));
+  }finally{source.close();}
+}else if(flags.includes("--compare-cache")){
   let reference=[],checked=0;const runs=[];
   for(const policy of ["lru","reuse"]){
     const model=openNativeGGUFQwen4(path,{capacityBytes,policy});
