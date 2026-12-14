@@ -24,9 +24,10 @@ if(mode==="--child"){
   const start=performance.now(),captured=engine.captureManifest(args[0],{identity:args[2]??"merkle"});
   console.log(JSON.stringify({pid:process.pid,ms:performance.now()-start,snapshot:captured.graph.snapshotHash}));
 }else{
-  const identity=mode==="--fragment"?"fragment":"merkle";
-  const target=mode==="--fragment"?args[0]:mode;
-  if(args.length>(mode==="--fragment"?1:0))throw Error("Usage: benchmark-durable-capture.mjs [--fragment] [manifest]");
+  const shared=mode==="--shared",explicit=shared||mode==="--fragment";
+  const identity=explicit?"fragment":"merkle";
+  const target=explicit?args[0]:mode;
+  if(args.length>(explicit?1:0))throw Error("Usage: benchmark-durable-capture.mjs [--fragment|--shared] [manifest]");
   const dir=mkdtempSync(path.join(tmpdir(),"gs-durable-benchmark-")),db=path.join(dir,"snapshots.db");
   try{
     const manifest=target?path.resolve(target):path.join(dir,"gs-code.json");
@@ -42,22 +43,63 @@ if(mode==="--child"){
     }
     const child=(phase)=>JSON.parse(execFileSync(process.execPath,[fileURLToPath(import.meta.url),phase,manifest,db,identity],
       {encoding:"utf8",maxBuffer:4*1024*1024}));
-    const initial=child("--child"),replay=child("--child");
-    assert.equal(initial.snapshot,replay.snapshot);assert.ok(replay.analysis.persistentCapture.hit);
-    assert.equal(replay.analysis.analyzed,0);assert.equal(replay.storage.objectsRead,1);
-    const report={schema:"gs-code/durable-capture-benchmark-v1",identity,initial,replay,
-      replaySpeedup:initial.ms/replay.ms};
-    if(edited){
-      edited();
-      report.edited=child("--child");report.cold=child("--cold");
-      assert.equal(report.edited.snapshot,report.cold.snapshot);
-      assert.equal(report.edited.analysis.providerDetails[0].reusedSemanticFiles,59);
-      assert.equal(report.edited.analysis.providerDetails[0].analyzedSemanticFiles,1);
-      if(identity==="fragment"){
-        assert.equal(report.edited.analysis.persistentSnapshot.reusedFragments,59);
-        assert.equal(report.edited.storage.objectsRead,2);
+    if(shared){
+      const [{openSharedCapture},{Client},{StdioClientTransport}]=await Promise.all([
+        import("../src/shared-capture.mjs"),import("@modelcontextprotocol/client"),import("@modelcontextprotocol/client/stdio")]);
+      const socket=path.join(dir,"capture.sock"),owner=await openSharedCapture({manifest,snapshotStore:db,socket}),peers=[];
+      const connect=async()=>{
+        const client=new Client({name:"gs-shared-benchmark",version:"1"});
+        peers.push(client);
+        await client.connect(new StdioClientTransport({command:process.execPath,
+          args:[fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url)),"--capture-connect",socket]}));
+        return async(name,args={})=>{
+          const start=performance.now(),r=await client.callTool({name,arguments:args},{timeout:600000});
+          assert.notEqual(r.isError,true,JSON.stringify(r));
+          const status=r.structuredContent;
+          return {ms:performance.now()-start,snapshot:status.current.snapshot,summary:status.current,
+            analysis:status.lastAnalysis,analysisRuns:status.analysisRuns};
+        };
+      };
+      const report={schema:"gs-code/durable-capture-benchmark-v1",identity,shared:true};
+      try{
+        const a=await connect(),b=await connect();
+        report.initial=await a("gs_status");report.replay=await b("gs_status");
+        assert.equal(report.initial.snapshot,report.replay.snapshot);
+        assert.equal(report.replay.analysisRuns,0);
+        assert.ok(report.replay.analysis.persistentCapture.hit);
+        if(edited){
+          edited();
+          report.edited=await b("gs_refresh",{expectedCurrent:report.replay.snapshot,review:false});
+          const d=report.edited.analysis.providerDetails[0];
+          assert.equal(d.parsedSyntaxTrees,1);assert.equal(d.reusedProjectFiles,59);
+          assert.equal(report.edited.analysis.persistentSnapshot.reusedFragments,59);
+          assert.equal((await a("gs_status")).snapshot,report.initial.snapshot);
+          assert.equal((await a("gs_refresh",{expectedCurrent:report.initial.snapshot,review:false})).snapshot,report.edited.snapshot);
+        }
+      }finally{await Promise.allSettled(peers.map(c=>c.close()));await owner.close();}
+      if(edited){
+        report.cold=child("--cold");
+        assert.equal(report.edited.snapshot,report.cold.snapshot);
       }
+      console.log(JSON.stringify({...report,parity:true},null,2));
+    }else{
+      const initial=child("--child"),replay=child("--child");
+      assert.equal(initial.snapshot,replay.snapshot);assert.ok(replay.analysis.persistentCapture.hit);
+      assert.equal(replay.analysis.analyzed,0);assert.equal(replay.storage.objectsRead,1);
+      const report={schema:"gs-code/durable-capture-benchmark-v1",identity,initial,replay,
+        replaySpeedup:initial.ms/replay.ms};
+      if(edited){
+        edited();
+        report.edited=child("--child");report.cold=child("--cold");
+        assert.equal(report.edited.snapshot,report.cold.snapshot);
+        assert.equal(report.edited.analysis.providerDetails[0].reusedSemanticFiles,59);
+        assert.equal(report.edited.analysis.providerDetails[0].analyzedSemanticFiles,1);
+        if(identity==="fragment"){
+          assert.equal(report.edited.analysis.persistentSnapshot.reusedFragments,59);
+          assert.equal(report.edited.storage.objectsRead,2);
+        }
+      }
+      console.log(JSON.stringify({...report,parity:true},null,2));
     }
-    console.log(JSON.stringify({...report,parity:true},null,2));
   }finally{rmSync(dir,{recursive:true,force:true});}
 }

@@ -398,6 +398,70 @@ revision passed all 95 selected regression tests and the self-bootstrap
 check. The full compiler input parse, dependency analysis and lexical
 rebinding remain live after an edit.
 
+### Shared resident compiler ownership
+
+Persistent fragment capture now retains a single current compiler state
+per capture owner. After successful publication, the owner retains live
+source trees, lexical declaration/port layouts, HTTP candidate indexes
+and store-owned fragment references, rather than a second copy of
+immutable semantic records. The state is associated with the exact
+published root and capture receipt hash. A different receipt, changed
+observed configuration or resolution inputs, or an unsuccessful capture
+invalidates the relevant resident state. The durable receipt and snapshot
+remain available to independent cold processes.
+
+A project-scoped shared MCP owner lets multiple independent clients use
+one capture session and snapshot store. Every MCP connection still has
+its own current root, baseline, review and verification state.
+Concurrent capture requests are serialized by the synchronous capture
+kernel; the next request replays the published receipt instead of
+extracting the same graph. Disconnecting clients does not terminate
+the compiler owner. The owner uses the existing SDK's MCP transport
+over an owner-private Unix domain socket. The independent stdio relay
+does not load the compiler, semantic engine or database.
+
+For example, in an existing owner-private socket directory:
+
+```sh
+node src/mcp-stdio.mjs --capture-server project.json --snapshot-store snapshots.db --socket /path/to/private/capture.sock
+node src/mcp-stdio.mjs --capture-connect /path/to/private/capture.sock
+```
+
+The first command is the resident project service; the second is the
+standard stdio MCP command for each agent. The owner defaults to the
+fragment identity and also accepts the existing Merkle identity.
+Current local socket transport is Unix-only. The project and database
+are selected when the owner starts. The independent in-process and
+stdio capture paths remain available. A new owner can replay durable
+snapshots without restoring the prior process's ASTs.
+
+The existing benchmark supports the shared MCP path:
+`node scripts/benchmark-durable-capture.mjs --shared [manifest]`.
+An explicit manifest is read-only; the generated fixture exercises
+an edit and independent cold parity.
+
+Observed DE3 experiment on the isolated GreenChat revision and the same
+one-line edit used in the earlier experiments: the initial MCP capture
+and publication took 72.522 s, and a second independent MCP client
+opened the unchanged root in 0.278 s. Its edited refresh with deferred
+review took 2.753 s, reusing 1,921 of 1,922 syntax trees and 443 of 445
+semantic fragments. Two files required semantic diagnostic queries
+(44.74 ms for the diagnostic phase); HTTP observation took 1.38 ms.
+The resident JS heap after garbage collection was about 550 MB, with
+process RSS about 1.82 GB. These measurements include the shared owner
+and its own database cache, not the independent relay processes.
+The independently computed cold root matched exactly in 94.672 s
+with zero compiler errors. This is a warm-owner versus cold-process
+comparison; load was not controlled across experiments. The exact
+implementation revision `511c406` passed all 100 selected tests and
+the self-bootstrap check. The final generated 60-file benchmark
+also matched its independent cold root (0.555 s edited MCP refresh).
+
+Remaining work includes dependency-index maintenance, repeated input
+observation costs, directory sharing and bounded shared ownership of
+many projects. The live compiler owner does not eliminate the current
+compiler program, module resolution and dependency validation phases.
+
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 
 ### Declaration-level change evidence
