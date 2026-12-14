@@ -3,6 +3,7 @@
 import {createNativeAppReplica} from "/app-client.mjs";
 import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
+import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "/native-motion.mjs";
 const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
 const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
@@ -43,8 +44,9 @@ function updateText(element,value){
   if(element.textContent!==text)element.textContent=text;
 }
 const svgNode=tag=>document.createElementNS("http://www.w3.org/2000/svg",tag);
-function paintVector(target){
-  const command=target.vector.resolve();
+const motionIndex=createNativeMotionIndex(),motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+let motionFrame=null;
+function paintVector(target,command){
   if(!command)return;
   const [a,b,c,d]=command.coords;
   const attributes=target.kind==="rect"?{x:a,y:b,width:c-a,height:d-b}:
@@ -53,6 +55,26 @@ function paintVector(target){
   for(const [key,value] of Object.entries(attributes)){
     if(target.root.getAttribute(key)!==String(value))target.root.setAttribute(key,String(value));
   }
+}
+function scheduleMotion(){
+  if(motionIndex.size()&&motionFrame===null)
+    motionFrame=requestAnimationFrame(time=>{motionFrame=null;tickMotion(Math.floor(time));});
+}
+function tickMotion(now){
+  for(const {id,command} of motionIndex.tick(now,motionPreference.matches))paintVector(targets.get(id),command);
+  scheduleMotion();
+}
+motionPreference.addEventListener("change",()=>{
+  if(motionPreference.matches){
+    if(motionFrame!==null)cancelAnimationFrame(motionFrame);
+    motionFrame=null;tickMotion(Math.floor(performance.now()));
+  }
+});
+function updateVector(target,now){
+  const command=target.vector.resolve();
+  if(!target.motion){paintVector(target,command);return;}
+  paintVector(target,target.motion.retarget(target.vector.current(),target.vector.enabled(),now,motionPreference.matches));
+  motionIndex.track(target.id,target.motion);
 }
 function renderScene(spec){
   const figure=node("figure",undefined,"surface vector-scene");
@@ -67,8 +89,10 @@ function renderScene(spec){
     root.dataset.shape=shape.id;
     if(shape.kind==="line"){root.setAttribute("stroke",shape.color);root.setAttribute("stroke-width",String(shape.stroke));root.setAttribute("stroke-linecap","butt");}
     else root.setAttribute("fill",shape.color);
-    const target={root,kind:shape.kind,vector:createNativeVectorShape(spec,shape,replica.value)};
-    targets.set(shape.id,target);paintVector(target);svg.append(root);
+    const target={id:shape.id,root,kind:shape.kind,vector:createNativeVectorShape(spec,shape,replica.value)};
+    const initial=target.vector.resolve();
+    if(shape.motion)target.motion=createNativeMotion(shape,initial,target.vector.enabled());
+    targets.set(shape.id,target);paintVector(target,initial);svg.append(root);
   }
   figure.append(svg);return figure;
 }
@@ -87,7 +111,12 @@ function updateSlots(updates){
     }else if(slot==="value")updateText(target.value,value);
   }
   for(const grid of dirty)reflow(grid);
-  for(const target of shapes)paintVector(target);
+  if(shapes.size){
+    const now=Math.floor(performance.now());
+    for(const target of shapes)updateVector(target,now);
+    if(!motionIndex.size()&&motionFrame!==null){cancelAnimationFrame(motionFrame);motionFrame=null;}
+    scheduleMotion();
+  }
 }
 function setBusy(value){
   busy=value;
@@ -137,10 +166,13 @@ function operationForm(spec,operation,proven){
 }
 function buildPresentation(){
   resizeObserver?.disconnect();
+  if(motionFrame!==null)cancelAnimationFrame(motionFrame);
+  motionFrame=null;motionIndex.clear();
   targets.clear();grids.clear();parents.clear();byContent.clear();
   const presentation=contract.presentation;
   if(presentation.layoutKernel!==layoutKernelHash)throw new Error("Incompatible GS layout kernel");
   if(presentation.vectorKernel!==undefined&&presentation.vectorKernel!==vectorKernelHash)throw new Error("Incompatible GS vector kernel");
+  if(presentation.motionKernel!==undefined&&presentation.motionKernel!==motionKernelHash)throw new Error("Incompatible GS motion kernel");
   document.title=presentation.title;
   $("title").textContent=presentation.title;
   $("description").textContent=presentation.description;

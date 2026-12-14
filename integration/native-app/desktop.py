@@ -4,6 +4,7 @@ import json
 import pathlib
 import sys
 import tkinter as tk
+import time
 
 path = pathlib.Path(__file__).resolve().parents[2] / "src" / "native-app-desktop.py"
 sys.path.insert(0, str(path.parent))
@@ -34,6 +35,7 @@ def receive():
     return reply
 
 def run_vector():
+    view.set_reduced_motion(True)
     settle()
     scene = view.nodes["signal"]["scene"]
     canvas = scene.canvas
@@ -86,7 +88,42 @@ def run_vector():
     check(tuple(canvas.find_all())==handles, "stable handles after resize")
     check(items["fill"]["vector"].previous["coords"]==[0,24,320,52], "logical coordinates independent of viewport")
     check(view.revision==4, "durable vector revision")
-    print(json.dumps({"status":"passed","target":"native-tk-vector","scenarios":["vector scene","preview","sparse native updates","visibility and saturated geometry","responsive native canvas"],"scenariosPassed":5}),file=sys.stderr)
+    def submit(value):
+        change["controls"]["value"].set(value)
+        change["apply"].invoke()
+        check(receive()["status"]=="applied", "animated operation")
+    def wait_for(predicate):
+        deadline = time.monotonic()+5
+        while time.monotonic()<deadline:
+            settle()
+            if predicate():
+                return
+            time.sleep(.01)
+        raise AssertionError("animation wait timed out")
+    def width():
+        return items["fill"]["command"]["coords"][2]
+    submit("40")
+    toggle["controls"]["value"].set(True)
+    toggle["apply"].invoke()
+    receive()
+    view.set_reduced_motion(False)
+    calls.clear()
+    submit("90")
+    wait_for(lambda: 120 < width() < 270)
+    check(view.nodes["reading"]["variable"].get()=="90", "committed value before end of animation")
+    submit("30")
+    wait_for(lambda: width()==90 and not view.motion_index.active)
+    check(items["marker"]["command"]["coords"]==[84,78,96,94], "retargeted marker")
+    check(set(calls)=={items["fill"]["handle"],items["marker"]["handle"]}, "active shapes only")
+    check(view.motion_timer is None, "idle motion scheduler")
+    submit("100")
+    wait_for(lambda: 90 < width() < 300)
+    view.set_reduced_motion(True)
+    check(width()==300 and not view.motion_index.active and view.motion_timer is None, "live reduced motion")
+    check(items["marker"]["command"]["coords"]==[294,78,306,94], "marker snaps to target")
+    check(tuple(canvas.find_all())==handles, "stable animated handles")
+    check(view.revision==9, "durable animated revision")
+    print(json.dumps({"status":"passed","target":"native-tk-vector","scenarios":["vector scene","preview","sparse native updates","visibility and saturated geometry","responsive native canvas","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference"],"scenariosPassed":8}),file=sys.stderr)
 
 
 if sys.argv[1:] == ["vector"]:

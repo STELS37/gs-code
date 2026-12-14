@@ -40,6 +40,8 @@ export function createNativeVectorShape(scene,spec,read){
       if(values[slot]===value)return false;
       values[slot]=value;return true;
     },
-    resolve
+    resolve,
+    current:()=>previous,
+    enabled:()=>visible
   });
 }

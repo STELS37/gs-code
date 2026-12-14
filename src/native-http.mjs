@@ -10,7 +10,9 @@ const assets={
   "/native-layout.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-layout.mjs",import.meta.url))},
   "/generated/native-layout.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-layout.mjs",import.meta.url))},
   "/native-vector.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-vector.mjs",import.meta.url))},
-  "/generated/native-vector.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-vector.mjs",import.meta.url))}
+  "/generated/native-vector.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-vector.mjs",import.meta.url))},
+  "/native-motion.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-motion.mjs",import.meta.url))},
+  "/generated/native-motion.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-motion.mjs",import.meta.url))}
 };
 const maxBytes=1024*1024;
 function send(res,status,type,body,headers={}){

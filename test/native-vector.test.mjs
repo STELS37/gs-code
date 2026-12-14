@@ -40,7 +40,7 @@ test("scene compilation is canonical, typed, and independent of persistent state
   assert.deepEqual(presentation.bindings.find(x=>x.binding==="view.fill_end").targets,[{id:"fill",slot:"x2"}]);
   assert.ok(Object.isFrozen(scene.children[1].coordinates.x2));
   assert.deepEqual(compileNativeApplicationModel(parseNativeStateSource(source,{withViews:true})).presentation,presentation);
-  const edit=compileNativeApplicationModel(source.replace("#176f67\";\n  line","#002255\";\n  line"));
+  const edit=compileNativeApplicationModel(source.replace('52 "#176f67" animate','52 "#002255" animate'));
   assert.equal(edit.state.modelHash,state.modelHash);
   assert.notEqual(edit.presentation.presentationHash,presentation.presentationHash);
   for(const bad of [

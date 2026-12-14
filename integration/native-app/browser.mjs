@@ -168,7 +168,7 @@ try{
   const vectorSource=readFileSync(new URL("../../examples/native-vector-app.gs",import.meta.url),"utf8");
   const vector=await launchApp(vectorSource,{level:"40",live:true},"vector");
   await command("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
-  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"}]});
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"reduce"}]});
   await open(vector,2);
   const shape=id=>"document.querySelector('[data-shape="+id+"]')";
   assert.equal(await evaluate("document.querySelector('[data-node=signal] svg').getAttribute('viewBox')"),"0 0 320 112");
@@ -197,7 +197,36 @@ try{
   assert.equal(await evaluate(shape("fill")+".getAttribute('width')"),"320");
   assert.equal(await evaluate("window.vectorNodes.every((n,i)=>n===document.querySelectorAll('[data-shape]')[i])"),true);
   assert.equal((await(await fetch(vector+"/api/state")).json()).revision,4);
-  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene"],models:4,scenariosPassed:23}));
+  // The same compiled model is now exercised with real frame scheduling.
+  const submitLevel=async value=>{
+    await evaluate("document.querySelector('[data-node=change] input').value="+JSON.stringify(value)+";document.querySelector('[data-node=change] [data-mode=apply]').click()");
+    await wait("document.querySelector('[data-node=reading] span').textContent==="+JSON.stringify(value)+" && document.getElementById('status').textContent==='Applied successfully.'");
+  };
+  await submitLevel("40");
+  await evaluate("document.querySelector('[data-node=toggle] input').checked=true;document.querySelector('[data-node=toggle] [data-mode=apply]').click()");
+  await wait(shape("marker")+".getAttribute('display')==='inline'");
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-color-scheme",value:"light"},{name:"prefers-reduced-motion",value:"no-preference"}]});
+  await wait("!matchMedia('(prefers-reduced-motion: reduce)').matches");
+  await evaluate("window.vectorChanges=[]");
+  await submitLevel("90");
+  const width="Number("+shape("fill")+".getAttribute('width'))";
+  await wait(width+">120 && "+width+"<270");
+  assert.equal((await(await fetch(vector+"/api/state")).json()).state.level,"90");
+  await submitLevel("30");
+  await wait(width+"===90");
+  assert.equal(await evaluate(shape("marker")+".getAttribute('cx')"),"90");
+  assert.deepEqual(await evaluate("Array.from(new Set(window.vectorChanges)).sort()"),["fill","marker"]);
+  await evaluate("window.vectorChanges=[]");
+  await delay(120);
+  assert.equal(await evaluate("window.vectorChanges.length"),0);
+  await submitLevel("100");
+  await wait(width+">90 && "+width+"<300");
+  await command("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  await wait(width+"===300");
+  assert.equal(await evaluate(shape("marker")+".getAttribute('cx')"),"300");
+  assert.equal(await evaluate("window.vectorNodes.every((n,i)=>n===document.querySelectorAll('[data-shape]')[i])"),true);
+  assert.equal((await(await fetch(vector+"/api/state")).json()).revision,9);
+  console.log(JSON.stringify({status:"passed",browser:"Chromium",scenarios:["generated controls from both semantic models","exact large integer values","preview without mutation","durable apply","rejected operation","revision conflict","refresh","new model without UI edits","derived view delta","stable DOM identity","unchanged dependency propagation stops","custom semantic composition","desktop grid","mobile responsive layout without overflow","dark mode and reduced motion","selective text update","reactive action visibility","canonical spanning and responsive track compaction","vector geometry","vector nonmutating preview","sparse vector attribute updates and identity","vector visibility and saturation","responsive vector scene","animated committed state and sparse frames","retarget and idle completion","live reduced-motion preference"],models:4,scenariosPassed:26}));
 }finally{
   // Close the browser normally, then reap only its dedicated process group.
   // Waiting for the parent alone can race with child profile writes.

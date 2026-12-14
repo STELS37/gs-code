@@ -1510,6 +1510,75 @@ and without an unnecessary scan; it excludes state execution, index
 lookup, transport, painting and initial setup. It is not a benchmark
 against another graphical framework or a measurement of frame latency.
 
+### Semantic motion
+
+A vector primitive may declare animate duration easing, for example
+animate 900 smooth. The compiler validates positive integral durations
+and linear or smooth easing, records the common motion kernel identity
+in animated presentation contracts, and preserves persistent state
+identity across motion-only edits.
+
+The self-hosted source src/selfhost/motion.gs defines exact affine
+interpolation and the linear and cubic smoothstep weight functions.
+Bootstrap establishes three declared algebraic contracts through the
+native verifier and generates deterministic JavaScript and Python
+projections. The fixed phase domain is 0 through 1024, with denominator
+1024 cubed; the smooth curve is t*t*(3072-2*t). Exhaustive verification
+of every phase additionally checks the weight bounds, monotonicity,
+symmetry and endpoints. This finite-domain check is separate from the
+native verifier's algebraic proofs, not a claim that the solver proves
+arbitrary nonlinear inequalities. Coordinates use integer fixed-point
+units of 1/1024 logical pixel, rounded to nearest before conversion
+to the target's numeric paint interface.
+
+A timeline uses absolute monotonic time, not frame count. New committed
+coordinates retarget from the current sampled position, preserving
+position continuity (not necessarily velocity continuity). Repeated
+targets do not restart a timeline; identical phases and unchanged
+coordinates avoid redundant arithmetic. Explicit shape visibility
+changes are immediate; an enabled shape can grow from zero area.
+The target command belongs to committed application state, while
+intermediate displayed coordinates belong solely to the presentation
+process. Preview operations do not schedule motion. The terminal
+continues to display the committed target.
+
+The browser uses requestAnimationFrame and the live system reduced-motion
+media query. The native Tk target uses a monotonic clock and one timer
+for all active timelines, with View / Reduce motion and the initial
+GS_CODE_REDUCED_MOTION environment preference. Both use a sparse active
+index and stop requesting motion frames when it becomes empty. The
+renderers retain shape identity, coalesce coordinate updates and suppress
+identical paint commands. Device painting and actual display refresh
+remain toolkit responsibilities.
+
+Reproduce the proof, phase checks, cross-target timeline tests and
+actual graphics integrations:
+
+~~~sh
+npm run bootstrap:check
+node --test test/native-motion.test.mjs
+node integration/native-app/browser.mjs
+xvfb-run -a node integration/native-app/desktop.mjs
+node scripts/benchmark-native-motion.mjs 10000 200
+~~~
+
+The DE3 run matched 2,400 deterministic retarget, sample, hide and
+reduced-motion operations across JavaScript, Python and an independent
+rational calculation, and checked all 1,025 phase weights. The selected
+regression run passed 67 tests, the Chromium integration passed 26
+scenarios and the native Tk integration passed 23. Real window tests
+checked intermediate motion, committed values, retargeting, stable
+objects, idle completion and preference changes during motion.
+
+A synthetic comparison of 10,000 resident timelines, four active,
+and 200 frames visited 10,000 timelines per full scan versus four
+per indexed frame. Median logical sampling times were 0.1349145 ms
+and 0.0088385 ms (15.26 times), with identical emitted commands and
+exact completion. The index was empty after completion. This compares
+the same timeline implementation with and without a full scan; it
+excludes initialization, state, transport, painting and real frame
+scheduling, and is not an end-to-end frame-rate comparison.
+
 ## Compatibility
 
 Keep existing source languages and build systems. Add adapters for Rust, Python, Go and others after validating the graph model and TypeScript baseline. Use canonical compiler/analysis APIs rather than regex parsing. Integrate runtime traces, SQL schema and migrations, API contracts, CSS/layout and browser observations as separate fact providers.

@@ -481,9 +481,9 @@ coordinates and visibility update only dependent shapes. For example:
 ~~~gs
 scene signal "Signal activity" 320 112;
   rect track 0 24 320 52 "#c5dadd";
-  rect fill 0 24 view.fill_end 52 "#176f67";
+  rect fill 0 24 view.fill_end 52 "#176f67" animate 900 smooth;
   line axis 0 86 320 86 "#53737c" stroke 2;
-  ellipse marker view.marker_left 78 view.marker_right 94 "#da823c" when state.live;
+  ellipse marker view.marker_left 78 view.marker_right 94 "#da823c" when state.live animate 900 smooth;
 end;
 ~~~
 
@@ -496,7 +496,11 @@ node src/cli.mjs native-app-desktop examples/native-vector-app.gs signal.sqlite
 ~~~
 
 See [reactive vector scenes](docs/ARCHITECTURE.md#reactive-vector-scenes)
-for semantics, independent parity tests and the measured sparse-update experiment. See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
+for semantics, independent parity tests and the measured sparse-update experiment.
+The optional animate clause defines a duration in milliseconds and an
+exact linear or smooth phase curve. Motion retargets from its sampled
+position, and only active timelines consume frame work. See
+[semantic motion](docs/ARCHITECTURE.md#semantic-motion). See [portable semantic presentation](docs/ARCHITECTURE.md#portable-semantic-presentation).
 
 ## Design and development
 

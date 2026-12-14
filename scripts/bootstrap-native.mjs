@@ -12,7 +12,9 @@ const entries=[...selfhostModules.map(({source,output})=>["../src/"+source,"../s
   ["../src/selfhost/layout.gs","../src/generated/native-layout.mjs",emitNativeModule],
   ["../src/selfhost/layout.gs","../src/generated/native_layout.py",emitNativePythonScalarModule],
   ["../src/selfhost/vector.gs","../src/generated/native-vector.mjs",emitNativeModule],
-  ["../src/selfhost/vector.gs","../src/generated/native_vector.py",emitNativePythonScalarModule]];
+  ["../src/selfhost/vector.gs","../src/generated/native_vector.py",emitNativePythonScalarModule],
+  ["../src/selfhost/motion.gs","../src/generated/native-motion.mjs",emitNativeModule],
+  ["../src/selfhost/motion.gs","../src/generated/native_motion.py",emitNativePythonScalarModule]];
 const mode=process.argv[2]??"--build";
 if(!["--build","--check"].includes(mode))throw new Error("Expected --build or --check");
 for(const [source,output,emit] of entries){

@@ -4,6 +4,7 @@
 import {hashObject} from "./snapshot.mjs";
 import {gridDefaults,layoutKernelHash} from "./native-layout.mjs";
 import {vectorCoordinates,vectorKinds,vectorKernelHash} from "./native-vector.mjs";
+import {motionEasings,motionKernelHash} from "./native-motion.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const own=(x,k)=>Object.hasOwn(x,k);
 const name=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
@@ -31,7 +32,7 @@ export function compileNativePresentation(state,graph,input){
   if(typeof accent!=="string"||!/^#[0-9a-fA-F]{6}$/.test(accent))fail("expected RGB accent color");
   const fields=new Map([...state.fields.map(f=>["state."+f.name,f.type]),...graph.views.map(v=>["view."+v.name,v.type])]);
   const operations=new Map(state.operations.map(o=>[o.name,o]));
-  const ids=new Set(),consumers=new Map();let hasVector=false;
+  const ids=new Set(),consumers=new Map();let hasVector=false,hasMotion=false;
   function identity(id){
     if(!name(id)||ids.has(id))fail("invalid or duplicate node "+id);
     ids.add(id);
@@ -40,7 +41,7 @@ export function compileNativePresentation(state,graph,input){
   function vector(item){
     if(!object(item)||!vectorKinds.includes(item.kind))fail("unknown vector shape");
     const {kind,id}=item;
-    shape(item,["kind","id","coordinates","color"],["when",...(kind==="line"?["stroke"]:[])]);
+    shape(item,["kind","id","coordinates","color"],["when","motion",...(kind==="line"?["stroke"]:[])]);
     identity(id);
     shape(item.coordinates,vectorCoordinates);
     if(typeof item.color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(item.color))fail("expected vector RGB color");
@@ -62,6 +63,11 @@ export function compileNativePresentation(state,graph,input){
       node.stroke=stroke;
     }
     if(own(item,"when")){link(item.when,id,"visible","bool");node.when=item.when;}
+    if(own(item,"motion")){
+      shape(item.motion,["duration","easing"]);
+      if(!positive(item.motion.duration)||!motionEasings.includes(item.motion.easing))fail("invalid vector motion policy");
+      node.motion={duration:item.motion.duration,easing:item.motion.easing};hasMotion=true;
+    }
     return node;
   }
   function link(binding,id,slot,type){
@@ -111,7 +117,7 @@ export function compileNativePresentation(state,graph,input){
     });
   }
   const layout=children(spec.children,0);
-  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),layoutKernel:layoutKernelHash,...(hasVector?{vectorKernel:vectorKernelHash}:{}),children:layout,
+  const body={schema:"gs-code/native-presentation-v1",title,description,accent:accent.toLowerCase(),layoutKernel:layoutKernelHash,...(hasVector?{vectorKernel:vectorKernelHash}:{}),...(hasMotion?{motionKernel:motionKernelHash}:{}),children:layout,
     bindings:[...consumers].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([binding,targets])=>({binding,targets}))};
   return freeze({...body,presentationHash:hashObject(body)});
 }

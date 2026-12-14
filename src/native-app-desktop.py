@@ -4,11 +4,13 @@ import os
 import queue
 import sys
 import threading
+import time
 import tkinter as tk
 from tkinter import ttk
 from tkinter import font as tkfont
 from native_layout import GridLayout, DEFAULT_MINIMUM, DEFAULT_GAP, semantic_hash as LAYOUT_HASH
 from native_vector import VectorShape, semantic_hash as VECTOR_HASH
+from native_motion import Motion, MotionIndex, semantic_hash as MOTION_HASH
 
 
 SCHEMA = "gs-code/native-renderer-v1"
@@ -72,8 +74,9 @@ class Layout:
 
 class CanvasScene:
     """Native Canvas target: stable item identities and dirty-command painting."""
-    def __init__(self, canvas, spec):
+    def __init__(self, canvas, spec, driver):
         self.canvas = canvas
+        self.driver = driver
         self.spec = spec
         self.items = {}
         self.size = None
@@ -92,7 +95,10 @@ class CanvasScene:
             raise ValueError("Unknown vector shape")
         item = dict(id=shape["id"], label=shape["id"], vector=model, scene=self, handle=handle)
         self.items[shape["id"]] = item
-        self.update(item)
+        item["command"] = model.resolve()
+        if "motion" in shape:
+            item["motion"] = Motion(shape, item["command"], model.visible)
+        self.paint(item)
         return item
 
     def resize(self, event):
@@ -107,12 +113,18 @@ class CanvasScene:
         for item in self.items.values():
             self.paint(item)
 
-    def update(self, item):
-        if item["vector"].resolve() is not None:
+    def update(self, item, now):
+        model = item["vector"]
+        command = model.resolve()
+        if "motion" in item:
+            command = item["motion"].retarget(model.previous, model.visible, now, self.driver.motion_reduced.get())
+            self.driver.motion_index.track(item["id"], item["motion"])
+        if command is not None:
+            item["command"] = command
             self.paint(item)
 
     def paint(self, item):
-        command = item["vector"].previous
+        command = item["command"]
         if command is None:
             return
         width, height = self.size or (1, 1)
@@ -147,6 +159,18 @@ class DesktopView:
             raise ValueError("Incompatible GS layout kernel")
         if self.presentation.get("vectorKernel", VECTOR_HASH) != VECTOR_HASH:
             raise ValueError("Incompatible GS vector kernel")
+        if self.presentation.get("motionKernel", MOTION_HASH) != MOTION_HASH:
+            raise ValueError("Incompatible GS motion kernel")
+        self.motion_index = MotionIndex()
+        self.motion_timer = None
+        self.motion_reduced = tk.BooleanVar(root, os.environ.get("GS_CODE_REDUCED_MOTION") == "1")
+        if "motionKernel" in self.presentation:
+            menu = tk.Menu(root)
+            preferences = tk.Menu(menu, tearoff=False)
+            preferences.add_checkbutton(label="Reduce motion", variable=self.motion_reduced,
+                                        command=self.motion_preference_changed)
+            menu.add_cascade(label="View", menu=preferences)
+            root.configure(menu=menu)
         self.operations = {o["name"]: o for o in init["operations"]}
         self.slots = {(s["id"], s["slot"]): s["value"] for s in init["slots"]}
         self.revision = init["revision"]
@@ -281,7 +305,7 @@ class DesktopView:
             canvas = tk.Canvas(root, width=1, height=1, highlightthickness=0, borderwidth=0)
             self.paint.append((canvas, role, None))
             canvas.pack(fill="x")
-            scene = CanvasScene(canvas, spec)
+            scene = CanvasScene(canvas, spec, self)
             item["scene"] = scene
             for shape in spec["children"]:
                 self.nodes[shape["id"]] = scene.add(shape, self.slots)
@@ -341,6 +365,36 @@ class DesktopView:
 
     def toggle_theme(self):
         self.apply_theme("dark" if self.mode == "light" else "light")
+
+    @staticmethod
+    def motion_clock():
+        return time.monotonic_ns() // 1000000
+
+    def schedule_motion(self):
+        if self.motion_index.active and self.motion_timer is None:
+            self.motion_timer = self.root.after(16, self.motion_frame)
+        elif not self.motion_index.active and self.motion_timer is not None:
+            self.root.after_cancel(self.motion_timer)
+            self.motion_timer = None
+
+    def motion_frame(self):
+        self.motion_timer = None
+        for update in self.motion_index.tick(self.motion_clock(), self.motion_reduced.get()):
+            item = self.nodes[update["id"]]
+            item["command"] = update["command"]
+            item["scene"].paint(item)
+        self.schedule_motion()
+
+    def motion_preference_changed(self):
+        if self.motion_reduced.get():
+            if self.motion_timer is not None:
+                self.root.after_cancel(self.motion_timer)
+                self.motion_timer = None
+            self.motion_frame()
+
+    def set_reduced_motion(self, value):
+        self.motion_reduced.set(value)
+        self.motion_preference_changed()
 
     def resize(self, event):
         self.canvas.itemconfigure(self.window, width=event.width)
@@ -419,8 +473,11 @@ class DesktopView:
                 item["variable"].set(text_value(value))
         for layout in dirty:
             layout.reflow()
-        for item in dirty_shapes.values():
-            item["scene"].update(item)
+        if dirty_shapes:
+            now = self.motion_clock()
+            for item in dirty_shapes.values():
+                item["scene"].update(item, now)
+            self.schedule_motion()
         self.revision = revision
         self.update_revision()
         kind = self.pending_kind

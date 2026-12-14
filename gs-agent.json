@@ -485,7 +485,7 @@
           "tk-canvas",
           "terminal"
         ],
-        "syntax": "scene id label width height; rect|ellipse|line id x1 y1 x2 y2 color [when binding]; end;",
+        "syntax": "scene id label width height; rect|ellipse|line id x1 y1 x2 y2 color [when binding] [animate ms linear|smooth]; end;",
         "test": [
           "node",
           "--test",
@@ -498,6 +498,27 @@
           "200"
         ],
         "docs": "docs/ARCHITECTURE.md#reactive-vector-scenes"
+      },
+      "motion": {
+        "source": "src/selfhost/motion.gs",
+        "example": "examples/native-vector-app.gs",
+        "targets": [
+          "svg",
+          "tk-canvas"
+        ],
+        "syntax": "animate duration_ms linear|smooth",
+        "test": [
+          "node",
+          "--test",
+          "test/native-motion.test.mjs"
+        ],
+        "benchmark": [
+          "node",
+          "scripts/benchmark-native-motion.mjs",
+          "10000",
+          "200"
+        ],
+        "docs": "docs/ARCHITECTURE.md#semantic-motion"
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
@@ -563,5 +584,5 @@
       ]
     ]
   },
-  "identity": "70765c18c6c05b07cfb1358383a7a0a4c439b6283ea1fe41920aa3c95bd95ded"
+  "identity": "7b58476a65b73083e30c8761ef5c569c9e6204b1d8c8f201b62012a850e66659"
 }
