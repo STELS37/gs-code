@@ -20,7 +20,7 @@
         },
         {
           "tool": "gs_native_repair",
-          "purpose": "State a typed mathematical result goal and synthesize a candidate"
+          "purpose": "State typed mathematical goals; automatically reuse, generalize and compose available research solutions before new synthesis"
         },
         {
           "tool": "gs_native_accept",
@@ -459,5 +459,5 @@
       ]
     ]
   },
-  "identity": "ee335992c21f571060c21f864213922818babee10ac765388530fee2c5379b06"
+  "identity": "105b36b96c14637589abb16365ca4919861a426e3ff48cc485c231c22411e5d8"
 }

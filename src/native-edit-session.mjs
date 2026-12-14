@@ -730,7 +730,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       if(!Number.isSafeInteger(requested)||requested<0)throw new Error("Invalid research candidate budget");
       const limit=Math.min(requested,maxCandidates>1?maxCandidates-1:1);
       let iterator;
-      try{iterator=research.repairCandidates({program:head,goals:goals.goals,maxSites,limit})[Symbol.iterator]();}
+      try{iterator=research.repairCandidates({program:head,goals:goals.goals,maxSites,limit,
+        requiredFunctions:[...new Set(baselineGoals.goals.filter(g=>g.status!=="proven").map(g=>g.function))]})[Symbol.iterator]();}
       catch{knowledge={considered:0,lookupUnavailable:true};}
       while(iterator&&attempts.length<limit){
         let item;
@@ -738,7 +739,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         catch{knowledge??={considered:0};knowledge.lookupUnavailable=true;break;}
         const {operations,...origin}=item;
         knowledge??={considered:0};knowledge.considered++;
-        const attempt={kind:"research-reuse",experiment:origin.experiment,match:origin.match,
+        const attempt={kind:"research-reuse",match:origin.match,
+          ...(origin.experiment?{experiment:origin.experiment}:{sources:origin.sources?.map(s=>s.experiment)}),
           sites:operations.map(op=>copy(op.target))};
         attempts.push(attempt);
         let candidate;

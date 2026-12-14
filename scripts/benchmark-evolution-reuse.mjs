@@ -10,45 +10,74 @@ import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {openEvolutionStore,writeEvolutionCatalog} from "../src/evolution.mjs";
 
-const names=["f","g","h"],increments=[3,5,7],goals=names.map((n,i)=>n+" = before.result+"+increments[i]);
-const baseline=names.map(n=>"fn "+n+"(x:int)->int ensures result >= x = x+0;").join("\n");
-const expected=names.map((n,i)=>"fn "+n+"(x:int)->int ensures result >= x = x+"+increments[i]+";").join("\n");
-const graph=s=>compileNative(s,{schema:nativeGraphSchema}),program=graph(baseline),candidate=graph(expected);
-const n=Number(process.argv[2]??60);
-if(!Number.isSafeInteger(n)||n<1)throw new Error("Expected positive repeat count");
-const root=mkdtempSync(path.join(tmpdir(),"gs-reuse-bench-"));
+const n=Number(process.argv[2]??60),mode=process.argv[3]??"exact",
+  count=Number(process.argv[4]??3),topology=Number(process.argv[5]??200);
+if(!Number.isSafeInteger(n)||n<1||!Number.isSafeInteger(count)||count<1||
+   !Number.isSafeInteger(topology)||topology<1||!["exact","generalized","composed"].includes(mode)||
+   mode==="composed"&&count<2)throw new Error("Expected repeats, exact/generalized/composed, role count and topology budget");
+const increments=[3,5,7],indices=Array.from({length:count},(_,i)=>i);
+const graph=s=>compileNative(s,{schema:nativeGraphSchema}),wire=s=>exportNativeProgramGraph(graph(s));
+const delta=i=>increments[i%increments.length],name=i=>mode==="exact"?"f"+i:"target"+i;
+const targetBody=i=>mode==="exact"?"q+0":["q*q+1","q+20","q*3+1"][i%3];
+const target=(i,changed)=>"fn "+name(i)+"(q:int)->int "+(mode==="exact"?"":"requires q>=0 ")+
+  "ensures result>=q = "+(changed?"("+targetBody(i)+")+"+delta(i):targetBody(i))+";";
+const baseline=indices.map(i=>target(i,false)).join("\n");
+const program=graph(baseline),goals=indices.map(i=>name(i)+" = before.result+"+delta(i));
+const expected=indices.map(i=>mode==="exact"?"fn "+name(i)+"(q:int)->int ensures result>=q = q+"+delta(i)+";":target(i,true)).join("\n");
+const candidate=graph(expected),root=mkdtempSync(path.join(tmpdir(),"gs-reuse-bench-"));
 const median=x=>[...x].sort((a,b)=>a-b)[Math.floor(x.length/2)];
+const search={maxSites:count,maxCandidates:128,maxTopologySteps:topology,maxIterations:12};
 try{
-  const author=openEvolutionStore(path.join(root,"author")),peer=openEvolutionStore(path.join(root,"peer"));
-  const contribution=await author.contribute({proposal:{area:"agent",problem:"Joint repair reuse",hypothesis:"Transfer three established body edits"},
-    baseline:exportNativeProgramGraph(program),candidate:exportNativeProgramGraph(candidate),goals});
-  assert.equal(contribution.status,"positive");
-  const catalog=path.join(root,"catalog");
-  writeEvolutionCatalog(catalog,author.exportBundle(contribution.proposal));
-  const receipt=await peer.sync({peer:catalog});assert.equal(receipt.divergentReceipts,0);
-  const phases={cold:[],reuse:[]};
-  for(let i=0;i<n;i++){
-    // Alternate order to avoid measuring only one warm process state.
-    for(const mode of i%2?["reuse","cold"]:["cold","reuse"]){
-      const session=await createNativeEditSession({program,research:peer,solver:"native",proofSpace:false});
-      try{
-        const start=performance.now(),r=await session.repair({expectedRevision:0,goals,maxSites:3,maxTopologySteps:200,
-          reuseResearch:mode==="reuse",limit:0});
-        const elapsedMs=performance.now()-start;
-        assert.equal(r.status,"solution");
-        assert.equal(r.preview.semanticHash,candidate.semanticHash);
-        assert.equal(r.preview.taskGoals.status,"proven");
-        assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
-        if(mode==="reuse")assert.equal(r.knowledgeReuse.selected.experiment,contribution.experiment);
-        phases[mode].push({elapsedMs,candidates:r.candidatesTried,topologySteps:r.joint?.topologySteps??0,
-          verified:r.verified,nativeChecked:r.nativeChecked,externalChecked:r.externalChecked});
-      }finally{await session.close();}
-    }
+  const author=openEvolutionStore(path.join(root,"author")),peer=openEvolutionStore(path.join(root,"peer")),
+    catalog=path.join(root,"catalog"),contributions=[];
+  async function train(before,after,goals){
+    const c=await author.contribute({proposal:{area:"agent",problem:"Research reuse benchmark",
+      hypothesis:"Reuse typed body transformations in an independently verified task"},
+      baseline:wire(before),candidate:wire(after),goals});
+    assert.equal(c.status,"positive");contributions.push(c.experiment);
+    writeEvolutionCatalog(catalog,author.exportBundle(c.proposal));
   }
-  const result=Object.fromEntries(Object.entries(phases).map(([mode,rows])=>[mode,
-    Object.fromEntries(Object.keys(rows[0]).map(key=>[key,median(rows.map(r=>r[key]))]))]));
-  console.log(JSON.stringify({schema:"gs-code/evolution-reuse-benchmark-v1",runsPerMode:n,experiment:contribution.experiment,
-    baseline:program.semanticHash,expected:candidate.semanticHash,median:result,
-    elapsedSpeedup:result.cold.elapsedMs/result.reuse.elapsedMs,
-    scope:"Actual graph-native three-function repair on the same typed task, imported evidence, fresh native-only verifiers, no persistent proof cache. Timings include repair calls but not session creation or initial research import. Results are fixture-specific, not an overall language speed claim."},null,2));
+  if(mode==="exact")await train(baseline,expected,goals);
+  else{
+    const trainFn=(i,changed)=>"fn f"+i+"(x:int)->int ensures result>=x = "+
+      (changed?"(x+"+(i+1)+")+"+delta(i):"x+"+(i+1))+";";
+    const trainGoals=rows=>rows.map(i=>"f"+i+" = before.result+"+delta(i));
+    if(mode==="generalized")await train(indices.map(i=>trainFn(i,false)).join("\n"),
+      indices.map(i=>trainFn(i,true)).join("\n"),trainGoals(indices));
+    else for(const i of indices.slice(0,Math.min(count,increments.length)))
+      await train(trainFn(i,false),trainFn(i,true),trainGoals([i]));
+  }
+  const receipt=await peer.sync({peer:catalog});
+  assert.equal(receipt.divergentReceipts,0);assert.equal(receipt.receiptsCompared,contributions.length);
+  const phases={cold:[],reuse:[]},expectedMatch={exact:"exact-task",generalized:"generalized",composed:"composed"}[mode];
+  for(let i=0;i<n;i++)for(const phase of i%2?["reuse","cold"]:["cold","reuse"]){
+    const session=await createNativeEditSession({program,research:peer,solver:"native",proofSpace:false});
+    try{
+      const start=performance.now(),r=await session.repair({expectedRevision:0,goals,...search,
+        reuseResearch:phase==="reuse",limit:0});
+      const elapsedMs=performance.now()-start,solved=r.status==="solution";
+      if(solved){
+        assert.equal(r.preview.taskGoals.status,"proven");assert.equal(r.preview.status,"proven");
+        assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+        if(phase==="reuse"||mode==="exact")assert.equal(r.preview.semanticHash,candidate.semanticHash);
+      }
+      if(phase==="reuse"){
+        assert.equal(solved,true);assert.equal(r.knowledgeReuse.selected.match,expectedMatch);
+      }
+      phases[phase].push({status:r.status,elapsedMs,candidates:r.candidatesTried,topologySteps:r.joint?.topologySteps??0,
+        verified:r.verified,nativeChecked:r.nativeChecked,externalChecked:r.externalChecked});
+    }finally{await session.close();}
+  }
+  const metrics=Object.keys(phases.cold[0]).filter(k=>k!=="status"),summary=rows=>{
+    const solved=rows.filter(r=>r.status==="solution"),statusCounts={};
+    for(const r of rows)statusCounts[r.status]=(statusCounts[r.status]??0)+1;
+    return {solved:solved.length,statusCounts,firstMs:rows[0].elapsedMs,
+      median:Object.fromEntries(metrics.map(key=>[key,median(rows.map(r=>r[key]))])),
+      ...(solved.length?{solvedMedianMs:median(solved.map(r=>r.elapsedMs))}:{})};
+  };
+  const results=Object.fromEntries(Object.entries(phases).map(([phase,rows])=>[phase,summary(rows)]));
+  console.log(JSON.stringify({schema:"gs-code/evolution-reuse-benchmark-v2",mode,runsPerMode:n,roles:count,search,
+    experiments:contributions,baseline:program.semanticHash,expected:candidate.semanticHash,results,
+    ...(results.cold.solved===n&&results.reuse.solved===n?{elapsedSpeedup:results.cold.solvedMedianMs/results.reuse.solvedMedianMs}:{}),
+    scope:"Actual graph-native repair, imported independently verified evidence, fresh native-only verifiers, no persistent proof cache. Both phases have identical search budgets. All successes are checked. Failed searches are counted separately and never used to claim speedup. Timings exclude session creation and initial catalog import."},null,2));
 }finally{rmSync(root,{recursive:true,force:true});}

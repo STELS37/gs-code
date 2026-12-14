@@ -279,14 +279,79 @@ The lookup operates only on already available local knowledge. Normal repair
 does not transmit program or task contents to a peer, initiate peer
 synchronization or publish an experiment. The guide/agenda and explicit
 synchronization populate the local research graph; explicit contributions
-select results to retain and exchange. The first implementation uses exact
-goal and changed-function identities, rather than general alpha-renaming,
-arbitrary algorithm invention or unverified proof transfer.
+select results to retain and exchange.
 
-Run `node scripts/benchmark-evolution-reuse.mjs 60` to compare fresh
-graph-native repair sessions against an imported, independently verified
-three-function solution, with identical search budgets and no persistent
-proof cache.
+### Generalized body recipes
+
+After exact and contextual reuse, a lazily derived goal-family index finds
+positive experiments independently of function and parameter spelling.
+The full matcher retains parameter positions and types, result type, the
+complete typed guard and postcondition conjunction, and goal domains.
+Absolute recipes require the same alpha-normalized original body. Relative
+recipes abstract structural occurrences of the original return graph into a
+typed placeholder; the receiving function supplies its own original graph.
+Recipe identities do not depend on source function names or, for a relative
+recipe, the captured body. Multiple goal roles are bound deterministically.
+The graph transport and the existing bounded sparse recipe cache are reused.
+There is no additional durable index or publication format.
+
+The candidate is emitted as ordinary revision-bound body replacements and
+passes the existing native repair counterexample screen, independent goal and
+contract verification, and unaffected-behavior checks. A previous proof is
+provenance, not a proof for the receiving program. The repair response records
+`match: "generalized"`, the transformation identity and number of relative
+body substitutions in `knowledgeReuse.selected`. The structural matcher
+preserves literal values; arbitrary algebraic anti-unification, independent
+binding of residual call dependencies and automatic algorithm invention are
+not established by this implementation.
+
+### Composition of learned task fragments
+
+A complete goal conjunction need not exist in the catalog. A derived index
+of individual function-goal groups finds relevant roles from different
+positive experiments. The receiving signature binds the complete positional
+goal profile, then instantiates its typed body template. The current
+baseline proof identifies unresolved roles; already-proven roles remain in
+the full verification task without requiring their own replacement.
+
+The engine tries compositions after complete exact and generalized recipes.
+It materializes alternatives on demand and ranks combinations by the sum
+of their local alternative ranks. Each combination has one canonical
+enumeration path, rather than a precomputed Cartesian matrix. The existing
+candidate and site budgets apply, duplicate patches are skipped, and the
+native verifier checks the whole resulting program. A role derived from a
+successful joint experiment may depend on its other roles; the verifier
+can reject that fragment when transplanted alone. When a composition fails,
+another available combination can be tried before normal repair search.
+
+A composed result has `match: "composed"` and a canonical transformation
+identity. The `sources` field identifies every contributing experiment,
+its positive receipt and the instantiated roles. This is candidate
+provenance, not an assertion of proof composition. Explicitly contributing
+the successful preview creates a new independently checked experiment; a
+later exact-task lookup can use that result directly. No additional durable
+research record format or program database is necessary.
+
+The current composition works over separate function-goal conjunctions.
+It does not yet infer arbitrary sequences of transformations for the same
+function or transfer proofs without local verification.
+
+Run `node --test test/evolution-generalize-structural.test.mjs test/evolution-generalize.test.mjs`
+to check the structural and full native-verification paths, including MCP.
+
+The existing benchmark accepts a mode, number of roles and topology budget
+after the repeat count:
+
+```sh
+node scripts/benchmark-evolution-reuse.mjs 60 exact 3 200
+node scripts/benchmark-evolution-reuse.mjs 60 generalized 3 200
+node scripts/benchmark-evolution-reuse.mjs 20 composed 6 200
+```
+
+Both phases use the same task, native verifier and search budgets without a
+persistent proof cache. The benchmark reports successful searches and
+latency separately from exhausted searches; it claims a speedup only when
+both phases solve every repetition.
 
 ### The community agenda
 
