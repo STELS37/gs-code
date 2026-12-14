@@ -132,6 +132,20 @@ test("solver permits span independent cache directories and do not serialize unr
   try{assert.equal(await w.exclusive("batch","b",()=>42),42);}finally{release();await a;}
 });
 
+test("proof and worker groups share permits across independent cache directories",{skip:!kernel,timeout:15000},async t=>{
+  const dir=fixture(t),other=fixture(t);
+  const code="import {createNativeWorkCoordinator} from "+JSON.stringify(workURL)+";"+
+    'import {setTimeout as delay} from "node:timers/promises";const w=createNativeWorkCoordinator(process.argv[1],{maxConcurrent:2});'+
+    'const start=new Promise(resolve=>process.once("message",resolve));process.send({ready:true});await start;'+
+    'const result=await w.computeGroup(Number(process.argv[2]),async count=>{const start=Date.now();await delay(80);return {start,end:Date.now(),count};},{kind:process.argv[3]});'+
+    'console.log(JSON.stringify({result:result.value,stats:w.stats()}));process.disconnect();';
+  const reports=await together([worker(t,code,[dir,"1","proof"]),worker(t,code,[other,"2","fold"]),worker(t,code,[dir,"2","fold"])]);
+  const intervals=reports.map(r=>r.result);
+  for(const {start} of intervals)assert.ok(intervals.filter(r=>r.start<=start&&r.end>start).reduce((sum,r)=>sum+r.count,0)<=2);
+  assert.ok(reports.every(r=>r.stats.activePermits===0&&r.stats.bypasses===0));
+  assert.deepEqual(readdirSync(dir),[]);assert.deepEqual(readdirSync(other),[]);
+});
+
 test("a bounded coordination wait degrades to ordinary computation and releases on exceptions",async t=>{
   const dir=fixture(t),a=createNativeWorkCoordinator(dir),b=createNativeWorkCoordinator(dir,{waitMs:0});
   let ready,release;

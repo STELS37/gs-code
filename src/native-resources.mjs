@@ -142,7 +142,7 @@ export function createNativeResourcePool({maxBytes=defaultBudget,policy="auto",h
   function sweep(){
     for(const [id,entry] of clients)if(!entry.ref.deref())remove(id);
   }
-  function trim(){
+  function trim({choice=selectedPolicy,maxEvictedUtilityNs=Infinity}={}){
     if(trimming||used<=effectiveBudget())return;
     trimming=true;
     try{
@@ -150,20 +150,26 @@ export function createNativeResourcePool({maxBytes=defaultBudget,policy="auto",h
       // Explicit semantic priority tiers remain intact. Within a tier,
       // measured decaying savings per byte determine retention. Unknown
       // entries retain their previous LRU order. Freeze scores for a pass.
-      const candidates=rank(clients.values(),selectedPolicy,effectiveBudget());
+      const candidates=rank(clients.values(),choice,effectiveBudget());
+      let allowance=maxEvictedUtilityNs;
       for(const entry of candidates){
         if(used<=effectiveBudget())break;
         if(entry.pins||!clients.has(entry.id))continue;
         const client=entry.ref.deref();
         if(!client){remove(entry.id);continue;}
         const before=entry.bytes,target=Math.max(0,before-(used-effectiveBudget()));
+        // Reclaim callbacks can discard an entire non-atomic entry too.
+        // Charge its full resident utility before attempting reclamation.
+        const utility=decayed(entry);
+        if(utility>allowance)break;
         try{
           const retained=client.reclaim(target);
           if(!Number.isSafeInteger(retained)||retained<0||retained>before)
             throw new Error("Invalid native reclaim accounting");
           if(retained<before){
             reclaims++;reclaimedBytes+=before-retained;
-            evictedUtilityNs+=decayed(entry)*(before-retained)/before;
+            const lost=utility*(before-retained)/before;
+            evictedUtilityNs+=lost;allowance=Math.max(0,allowance-lost);
           }
           if(replayable(entry)&&retained!==0)resetFeedback("non-atomic-reclaim");
           account(entry,retained);
@@ -250,11 +256,62 @@ export function createNativeResourcePool({maxBytes=defaultBudget,policy="auto",h
     scopedBudget=Math.min(previous,bytes);resetFeedback("scoped-budget");
     try{trim();return fn();}finally{scopedBudget=previous;trim();}
   }
-  return Object.freeze({register,stats,trim,withBudget,budget:effectiveBudget,setBudget(bytes){bytes=capacity(bytes);if(bytes!==maxBytes)resetFeedback("budget-change");maxBytes=bytes;trim();return stats();}});
+  // A nonmutating quote for adding a pinned, temporary working set.
+  // Use the SAME retention policy as trim, not a second cache ranking.
+  // Partial non-atomic clients may in fact release a different amount;
+  // the final reservation checks actual accounted bytes.
+  function quoteWorkspace(bytes){
+    bytes=capacity(bytes);sweep();
+    const budget=effectiveBudget(),need=Math.max(0,used+bytes-budget);
+    let remaining=need,reclaimBytes=0,evictedUtilityNs=0;
+    for(const entry of need?rank(clients.values(),selectedPolicy,budget):[]){
+      if(!remaining)break;
+      const release=entry.atomic?entry.bytes:Math.min(entry.bytes,remaining);
+      remaining=Math.max(0,remaining-release);reclaimBytes+=release;
+      // The callback may reclaim more than requested. Quote its full
+      // utility as a conservative upper estimate of opportunity cost.
+      evictedUtilityNs+=decayed(entry);
+    }
+    return {bytes,budget,accountedBytes:used,reclaimBytes,evictedUtilityNs,
+      feasible:remaining===0,shortfallBytes:remaining,policy:selectedPolicy};
+  }
+  function reserveWorkspace(kind,bytes,{maxEvictedUtilityNs=Infinity}={}){
+    if(!(maxEvictedUtilityNs>=0))throw new Error("Invalid workspace utility allowance");
+    const quote=quoteWorkspace(bytes);
+    if(!quote.feasible||quote.evictedUtilityNs>maxEvictedUtilityNs)
+      return {status:"deferred",reason:quote.feasible?"workspace-opportunity-cost":"workspace-capacity",quote};
+    const client=register(kind,()=>0);
+    let closed=false;
+    const release=()=>{
+      if(closed)return;closed=true;
+      client.update(0);client.end();client.close();
+    };
+    client.begin();
+    try{
+      // Do not use withBudget across an await: its scope is synchronous.
+      // The pinned reservation composes with overlapping asynchronous
+      // work and is released before any subsequent operation is admitted.
+      client.update(bytes);
+      trim({choice:quote.policy,maxEvictedUtilityNs});
+      if(used>effectiveBudget()){
+        release();return {status:"deferred",reason:"workspace-reclaim-incomplete",quote};
+      }
+      return {status:"reserved",quote,release};
+    }catch(error){release();throw error;}
+  }
+  return Object.freeze({register,stats,trim,withBudget,quoteWorkspace,reserveWorkspace,budget:effectiveBudget,setBudget(bytes){bytes=capacity(bytes);if(bytes!==maxBytes)resetFeedback("budget-change");maxBytes=bytes;trim();return stats();}});
 }
 // All ordinary sessions in one process share this default pool. A caller
 // can supply an isolated pool for a workload or disable shared accounting.
 export const nativeResources=createNativeResourcePool();
+export function quoteNativeWorkspace(pool,bytes){
+  if(pool===false)return {bytes,feasible:true,reclaimBytes:0,evictedUtilityNs:0,shortfallBytes:0,policy:"unaccounted"};
+  return (pool??nativeResources).quoteWorkspace(bytes);
+}
+export function reserveNativeWorkspace(pool,kind,bytes,options){
+  if(pool===false)return {status:"reserved",quote:quoteNativeWorkspace(false,bytes),release(){}};
+  return (pool??nativeResources).reserveWorkspace(kind,bytes,options);
+}
 export function nativeResourceClient(pool,kind,reclaim,options){
   if(pool===false)return {begin(){},end(){},update(){},reserve(){},observe(){},run:fn=>fn(),close(){}};
   return (pool??nativeResources).register(kind,reclaim,options);

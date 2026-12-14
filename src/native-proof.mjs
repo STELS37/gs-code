@@ -1593,8 +1593,12 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       // inside that claim, in the same order as ordinary proof writes.
       // Small formulas keep batched writes; the identity's weight is a
       // cost proxy, not a mathematical condition.
+      // Cheap native formulas keep the synchronous fast path. Expensive
+      // searches share CPU permits with external proofs and hosted workers.
+      const computeSearch=()=>identity.weight<512?search():
+        work.computeGroup(1,search,{kind:"native-proof"}).then(r=>r.value);
       if(!coordinatedFormulas||disks.get("native")!==disk||
-        formulaPolicy==="auto"&&identity.weight<512)return search();
+        formulaPolicy==="auto"&&identity.weight<512)return computeSearch();
       const claim=identity.canonical?.key??key;
       return work.exclusive("formula",[disk.namespace,claim],async()=>{
         const latest=load(true);
@@ -1608,7 +1612,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
           const reused=findCanonicalFormula(formula,parameters,identity,disk,true);
           if(reused){knowledgeCounters.formulaClaimHits++;return reused;}
         }
-        const result=search(),entry=knowledgePending.get(key);
+        const result=await computeSearch(),entry=knowledgePending.get(key);
         // Publish only definitive retained evidence, before releasing
         // ownership. Failed, oversized or unknown evidence is not a
         // scheduling result; the next agent may compute independently.

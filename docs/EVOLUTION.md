@@ -884,6 +884,82 @@ results, not a universal gain over a correct cost model. The mechanism
 currently tunes pure integer-ring JavaScript bodies, not arbitrary
 application workflows or machine/accelerator execution.
 
+### Shared computation and workspace economics
+
+Arithmetic timing trials, external proof searches, expensive native
+formula searches with knowledge caching and hosted ordered affine
+folds now use the existing local CPU permit namespace in
+`native-work.mjs`. Worker groups acquire one permit, then acquire
+additional available permits without waiting while holding a partial
+group. This avoids a group-to-group wait cycle. They use the granted
+worker count and can execute the exact local algorithm with one
+permit. Required work retains the existing bounded-wait fallback;
+optional timing work can defer on contention. Coordinated groups
+report requested and granted permits and cumulative permit time by
+work kind. Cooperating processes use common concurrency settings.
+The permit accounting is cooperative, not an OS CPU quota.
+
+The existing process-local disposable-resource pool supplies a
+nonmutating workspace quote using its selected retention ranking.
+The quote distinguishes pinned bytes, estimated reclaimable bytes
+and the conservatively estimated utility of displaced clients. A
+reservation preserves the quoted ranking and utility allowance even
+when mixing workspace and cache operations resets adaptive policy
+feedback. A callback that cannot reclaim the estimated bytes causes
+the temporary reservation to be released, not an unaccounted
+allocation. The lease pins its accounted workspace until released,
+including across asynchronous worker execution. No new persistent
+resource store is involved.
+
+Arithmetic tuning estimates sample data and intermediate numerical
+payload using the existing cost model. Existing timing receipts are
+consulted first, including under pressure. New measurements require
+both a CPU permit and a feasible temporary workspace. The forecast
+distinguishes elapsed experiment cost from lifecycle opportunity
+cost: the latter adds displaced cache utility to the break-even
+calculation and portfolio net-benefit objective without charging
+it as elapsed wall time. A preview only quotes, and the measurement
+rechecks the quote after CPU admission. This is estimated utility,
+not an exact prediction of future cache misses.
+
+Ordered affine worker execution estimates cloned input and captured
+configuration payload, and reduces worker count when the accounting
+allowance cannot accommodate the requested group. Until measured
+parallel speedups are available, it prefers the local exact plan to
+evicting resident data with measured utility. Explicit worker
+requests describe the desired parallelism; the actual selected
+strategy, worker count and permit report are returned. The
+mathematical transfer algebra, input admission and source-order
+composition remain unchanged. This policy accounts selected
+payloads, not full worker-isolate heaps, allocator overhead, RSS or
+physical memory across processes.
+
+Reproduce the mixed-workload comparison with
+`node scripts/benchmark-native-resource-coordination.mjs 10`.
+In an initial DE3 run, a warmed adaptive tensor memo for a
+64 x 256 by 256 x 256 product competed with an exact 3352-element
+integer fold under a 271220-byte disposable accounting allowance.
+The worker workspace estimate was 234010 bytes. Eager reservation
+forced the two-worker fold and displaced a median 263028 bytes of
+resident caches; utility-aware admission retained them and used the
+local fold. Across ten alternating rounds:
+
+| Policy | Fold median (ms) | Next tensor calculation median (ms) | Combined median (ms) | Memo hits |
+| --- | ---: | ---: | ---: | ---: |
+| Eager worker reservation | 45.727 | 6.728 | 53.642 | 0/10 |
+| Utility-aware admission | 0.762 | 0.167 | 0.929 | 10/10 |
+
+The retained memo eliminated 41943040 scalar products across
+the ten follow-up calculations. All tensor outputs matched exactly
+on the same backend, and every fold matched independent exact
+interpretation. This deliberately competing workload compares eager
+worker reservation with utility-aware admission, not the ordinary
+automatic fold policy (which already uses the local algorithm).
+The large timing difference primarily reflects avoided worker
+startup and cache reconstruction; it is not a general program
+speedup. Resource-aware timing and parallel execution remain
+distinct from mathematical proof of results.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.

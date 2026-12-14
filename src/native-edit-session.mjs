@@ -6,6 +6,7 @@ import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 // Each preview is bound to a revision; only explicit acceptance changes the head.
 import {compileNative,validateNativeProgram,nativeValidationStats,runNativeProgram,nativeExactGoalResults,nativeArguments,nativeNodeIdentity} from "./native-language.mjs";
 import {createNativeVerifier,compileNativeTask,describeNativeGoals,createNativeRepairScreen,nativeTaskGoalViews,restoreNativeTask} from "./native-proof.mjs";
+import {createNativeWorkCoordinator} from "./native-work.mjs";
 import {encodeNativeExpressionGraph,nativeExpressionGraphHash,evaluateNativeGraph,nativeExpressionTransport,isNativeExpressionGraph,unpackNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {discoverNativeRepairs} from "./native-repair.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -178,6 +179,7 @@ function changes(before,after){
 }
 export async function createNativeEditSession({source,program,store,timeoutMs,proofCacheDir,proofSpace=!!store&&proofCacheDir===undefined,resources,coordination,research,solver,deferVerification=false,arithmeticProfile:configuredProfile}={}){
   const defaultProfile=normalizeArithmeticProfile(configuredProfile);
+  const executionWork=coordination===undefined?undefined:createNativeWorkCoordinator(undefined,coordination);
   const capture=createNativeResearchCapture(research);
   const supplied=Number(source!==undefined)+Number(program!==undefined);
   if(store?supplied>0:supplied!==1)throw new Error("Supply a store or exactly one source or program");
@@ -1259,7 +1261,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         if(tune){
           if(reuseResearch===false||!research?.tuneArithmetic)throw new Error("Arithmetic tuning requires a local research store");
           const input={program,arithmeticProfile:selectedProfile,rewrites,fresh:freshTiming,
-            samples:timingSamples,repeats:timingRepeats,planOnly:timingPlanOnly,budgetMs:timingBudgetMs};
+            samples:timingSamples,repeats:timingRepeats,planOnly:timingPlanOnly,budgetMs:timingBudgetMs,
+            ...(resources!==undefined?{resourcePool:resources}:{}),...(executionWork?{resourceWork:executionWork}:{})};
           if(timingWorkload!==undefined){
             if(expectedCalls!==undefined)throw new Error("Provide execution counts in the timing workload");
             timing=await research.tuneArithmeticPortfolio({...input,workload:timingWorkload});
@@ -1286,7 +1289,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       ensure(request.expectedRevision);
       if(request.workers!==undefined){
         const {runNativeAffineFold}=await import("./native-fold-parallel.mjs");
-        const {result,...report}=await runNativeAffineFold(head,request.function,request.arguments,{workers:request.workers});
+        const {result,...report}=await runNativeAffineFold(head,request.function,request.arguments,{workers:request.workers,resources,
+          ...(executionWork?{work:executionWork}:{})});
         return {revision,type:nativeValueType(result),value:encodeNativeValue(result),...report};
       }
       const result=runNativeProgram(head,request.function,request.arguments);

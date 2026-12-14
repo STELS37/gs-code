@@ -86,11 +86,22 @@ export function createNativeWorkCoordinator(directory,options={}){
     try{domain=digest(["gs-code/work-domain-v1",user,realpathSync(directory)]);}
     catch{domainError=true;}
   }
-  // Solver permits share the local user/IPC domain even across different
-  // project caches. Common slot settings are expected for cooperating agents.
+  // Preserve the established solver slot identities. Proof searches,
+  // timing trials and ordered workers share this CPU permit domain even
+  // across independent project caches. Cooperating agents use the same
+  // slot settings. Claims are resource hints, not semantic evidence.
   const cpuDomain=digest(["gs-code/solver-cpu-v1",user]);
   const counters={claims:0,waits:0,waitMs:0,bypasses:0,errors:Number(domainError),solverClaims:0,solverWaits:0,publicationClaims:0,batchClaims:0,obligationClaims:0,nativeGroupClaims:0,formulaClaims:0,deferred:0};
-  let round=process.pid%slots;
+  let round=process.pid%slots,activePermits=0,peakPermits=0;
+  const computeKinds=Object.create(null);
+  const cpuKeys=()=>{
+    const start=round;round=(round+1)%slots;
+    return Array.from({length:slots},(_,i)=>digest([cpuDomain,(start+i)%slots]));
+  };
+  function cpuStats(kind){
+    if(typeof kind!=="string"||!kind)throw new Error("Invalid compute resource kind");
+    return computeKinds[kind]??={runs:0,deferred:0,requestedPermits:0,grantedPermits:0,elapsedMs:0,permitMs:0};
+  }
   async function acquire(keys,kind,immediate=false){
     const start=performance.now(),deadline=start+waitMs;
     let waited=false,release;
@@ -100,7 +111,7 @@ export function createNativeWorkCoordinator(directory,options={}){
           release=mode==="process"?localClaim(key):await kernelClaim(key);
           if(release){
             counters.claims++;counters[kind+"Claims"]++;
-            return release;
+            return {key,release};
           }
         }
         if(immediate){counters.deferred++;return null;}
@@ -119,12 +130,47 @@ export function createNativeWorkCoordinator(directory,options={}){
     }finally{if(waited)counters.waitMs+=performance.now()-start;}
   }
   async function releaseClaim(release){
-    if(release)try{await release();}catch{counters.errors++;}
+    if(release)try{await release.release();}catch{counters.errors++;}
   }
   async function run(keys,kind,fn){
     if(!enabled||!keys.length)return fn();
     const release=await acquire(keys,kind);
     try{return await fn();}finally{await releaseClaim(release);}
+  }
+  async function computeGroup(count,fn,{kind="execution",optional=false}={}){
+    integer(count,"requested permits",1);
+    const stat=cpuStats(kind);
+    stat.requestedPermits+=count;
+    if(!enabled){
+      stat.runs++;stat.grantedPermits+=count;
+      return {ran:true,value:await fn(count,{requested:count,granted:count,coordinated:false})};
+    }
+    const keys=cpuKeys(),claims=[];
+    const first=await acquire(keys,"solver",optional);
+    if(first)claims.push(first);
+    else if(optional){stat.deferred++;return {ran:false,reason:"compute-busy"};}
+    // Acquire additional permits without waiting while holding the
+    // first. Two competing groups can never deadlock waiting for each
+    // other's partially acquired worker sets.
+    try{
+      if(first){
+        keys.splice(keys.indexOf(first.key),1);
+        while(claims.length<Math.min(count,slots)&&keys.length){
+          const next=await acquire(keys,"solver",true);
+          if(!next)break;
+          claims.push(next);keys.splice(keys.indexOf(next.key),1);
+        }
+      }
+      const granted=claims.length||1,start=performance.now();
+      activePermits+=claims.length;peakPermits=Math.max(peakPermits,activePermits);
+      stat.runs++;stat.grantedPermits+=claims.length;
+      try{return {ran:true,value:await fn(granted,{requested:count,granted:claims.length,coordinated:!!first})};}
+      finally{
+        const elapsed=performance.now()-start;
+        stat.elapsedMs+=elapsed;stat.permitMs+=elapsed*claims.length;
+        activePermits-=claims.length;
+      }
+    }finally{await Promise.all(claims.map(releaseClaim));}
   }
   return Object.freeze({
     exclusive(kind,key,fn){
@@ -139,12 +185,10 @@ export function createNativeWorkCoordinator(directory,options={}){
       try{return {ran:true,value:await fn(!!release)};}
       finally{await releaseClaim(release);}
     },
-    compute(fn){
-      const start=round;round=(round+1)%slots;
-      // The names are independent of the cache path or backend namespace.
-      const keys=Array.from({length:slots},(_,i)=>digest([cpuDomain,(start+i)%slots]));
-      return run(keys,"solver",fn);
-    },
-    stats(){return {enabled,mode:enabled?mode:"disabled",sharedCache:domain!==undefined,maxConcurrent:slots,waitBudgetMs:waitMs,...counters};}
+    async compute(fn){return (await computeGroup(1,()=>fn(),{kind:"proof"})).value;},
+    computeGroup,
+    tryCompute(fn){return computeGroup(1,fn,{kind:"optimization",optional:true});},
+    stats(){return {enabled,mode:enabled?mode:"disabled",sharedCache:domain!==undefined,maxConcurrent:slots,waitBudgetMs:waitMs,...counters,
+      activePermits,peakPermits,computeKinds:Object.fromEntries(Object.entries(computeKinds).map(([k,v])=>[k,{...v}]))};}
   });
 }

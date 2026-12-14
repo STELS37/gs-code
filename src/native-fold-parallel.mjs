@@ -3,6 +3,8 @@
 // step is the same portable compiler output used for ordinary execution.
 import {Worker} from "node:worker_threads";
 import {availableParallelism} from "node:os";
+import {createNativeWorkCoordinator} from "./native-work.mjs";
+import {nativeResources,quoteNativeWorkspace,reserveNativeWorkspace} from "./native-resources.mjs";
 import {compileNative,validateNativeProgram,nativeArguments,evaluateNative,runNativeProgram} from "./native-language.mjs";
 import {compileNativeModule} from "./native-codegen.mjs";
 import {synthesizeAffineFold,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer,executeAffineFold} from "./native-fold-synthesis.mjs";
@@ -10,6 +12,22 @@ import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold,executeVectorFo
 import {exactMatrixRuntime,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 
 const fail=message=>{throw new Error("GS affine fold: "+message);};
+const foldWork=createNativeWorkCoordinator();
+// Account cloned numerical/text payload, array references and copied
+// worker configuration, not the V8 isolate's complete physical heap.
+function copiedValueBytes(value){
+  if(typeof value==="bigint")return 24+Math.ceil((value<0n?-value:value).toString(16).length/2);
+  if(typeof value==="string")return 24+value.length*2;
+  if(Array.isArray(value))return 24+value.reduce((n,v)=>n+8+copiedValueBytes(v),0);
+  return 8;
+}
+function foldWorkspace(values,captures,source,vectorPlan,config){
+  const inputBytes=copiedValueBytes(values);
+  const perWorker=4096+source.length*4+copiedValueBytes(captures)+
+    (vectorPlan?JSON.stringify(vectorPlan,(_,v)=>typeof v==="bigint"?v.toString():v).length*2:
+      copiedValueBytes(config?.factor)+copiedValueBytes(config?.offset));
+  return workers=>Math.min(Number.MAX_SAFE_INTEGER,inputBytes*2+perWorker*workers);
+}
 const asProgram=input=>typeof input==="string"?compileNative(input):validateNativeProgram(input);
 export function describeNativeAffineFold(input,name){
   const program=asProgram(input),fn=program.functions.find(f=>f.name===name);
@@ -55,7 +73,7 @@ function launch(entry,data){
   });
   return {worker,promise};
 }
-export async function runNativeAffineFold(input,name,args,{workers="auto"}={}){
+export async function runNativeAffineFold(input,name,args,{workers="auto",resources=nativeResources,work=foldWork}={}){
   if(workers!=="auto"&&(!Number.isSafeInteger(workers)||workers<1))fail("invalid worker count");
   const program=asProgram(input),functions=new Map(program.functions.map(f=>[f.name,f])),fn=functions.get(name);
   if(!fn)fail("unknown function "+name);
@@ -74,10 +92,33 @@ export async function runNativeAffineFold(input,name,args,{workers="auto"}={}){
   // workload-specific calibration exists, auto uses the optimized local
   // algorithm. An explicit worker count opts into the parallel plan.
   let limit=Math.min(workers==="auto"?1:workers,availableParallelism(),Math.max(n,1));
-  if(limit<=1||(vector?(plan.constantTransfer||plan.zeroMultiplier):(config.factor===0n||plan.zeroOffset&&plan.fixedMultiplier))){
+  const local=(extra={})=>{
     const metrics={},result=vector?executeVectorFold(stepFn,values,seed,captures,plan,metrics):executeAffineFold(stepFn,values,seed,captures,flags);
-    return {status:"verified",result,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:n,...metrics}};
+    return {status:"verified",result,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:n,...metrics,...extra}};
+  };
+  if(limit<=1||(vector?(plan.constantTransfer||plan.zeroMultiplier):(config.factor===0n||plan.zeroOffset&&plan.fixedMultiplier))){
+    return (await work.computeGroup(1,(_,permit)=>local({permit}),{kind:"affine-fold"})).value;
   }
+  // Check memory before acquiring a large worker set. No speculative
+  // cache eviction just to discover whether the worker plan fits.
+  const workspace=foldWorkspace(values,captures,compiled.source,vector?plan:undefined,config);
+  const requested=limit;
+  // No calibrated wall-time saving is available for this worker plan.
+  // Prefer the local exact algorithm over displacing measured useful
+  // resident data. Unmeasured disposable state may still be reclaimed.
+  const parallelFits=count=>{
+    const quote=quoteNativeWorkspace(resources,workspace(count));
+    return quote.feasible&&quote.evictedUtilityNs===0;
+  };
+  while(limit>1&&!parallelFits(limit))limit=Math.floor(limit/2);
+  if(limit<=1)return (await work.computeGroup(1,(_,permit)=>local({permit,parallelDeferred:"workspace-economy"}),
+    {kind:"affine-fold"})).value;
+  return (await work.computeGroup(limit,async(granted,permit)=>{
+  limit=granted;
+  if(limit<=1)return local({permit,parallelDeferred:"compute-capacity"});
+  const lease=reserveNativeWorkspace(resources,"parallel-fold-workspace",workspace(limit),{maxEvictedUtilityNs:0});
+  if(lease.status!=="reserved")return local({permit,parallelDeferred:lease.reason});
+  try{
   let prefix=0;
   if(vector){
     const text=typeof values==="string";
@@ -88,7 +129,7 @@ export async function runNativeAffineFold(input,name,args,{workers="auto"}={}){
     limit=Math.min(limit,n-prefix);
     if(limit<=1){
       for(let i=prefix;i<n;i++)seed=stepFn(seed,text?BigInt(values.charCodeAt(i)):values[i],BigInt(i),...captures);
-      return {status:"verified",result:seed,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:n,initialSteps:prefix}};
+      return {status:"verified",result:seed,evidence:plan.evidence,execution:{strategy:"local",workers:1,inputLength:n,initialSteps:prefix,permit}};
     }
   }
   const jobs=[],chunks=[],entry=workerEntry(compiled.source,step.name,vector);
@@ -107,9 +148,12 @@ export async function runNativeAffineFold(input,name,args,{workers="auto"}={}){
     }
     return {status:"verified",result:vector?applyVectorFold(summaries[0],seed):applyAffineTransfer(summaries[0],seed),evidence:plan.evidence,
       execution:{strategy:"ordered-affine-workers",workers:limit,inputLength:n,chunks,mergeDepth,
+        requestedWorkers:requested,permit,workspace:lease.quote,
         ...(vector?{stateWidth:plan.width,initialSteps:prefix}:{}),
         copiedInputElements:n-prefix,blockSummaries:received.reduce((v,r)=>v+(r.metrics.blocks??0),0),
         maxWorkerLiveSummaries:Math.max(...received.map(r=>r.metrics.maxLiveSummaries??0)),
         scope:"Actual worker threads; exact arithmetic, contiguous source order, no associative assumption about the original fold step."}};
   }finally{await Promise.allSettled(jobs.map(j=>j.worker.terminate()));}
+  }finally{lease.release();}
+  },{kind:"affine-fold"})).value;
 }

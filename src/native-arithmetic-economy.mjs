@@ -76,7 +76,21 @@ function estimateTrial(data){
   }
   return total;
 }
-export function forecastArithmeticTuning(data,profile,{expectedCalls,lookup}={}){
+// Account the sampled numerical data and a temporary evaluation region
+// using the same widths and DAG payload estimates as plan extraction.
+// Object/array overheads are explicit approximations, not a JS heap cap.
+export function arithmeticTimingWorkspace(data){
+  if(data.status!=="prepared")return 0;
+  const argumentBytes=data.work.inputs.reduce((n,p)=>n+24+Math.ceil(p.bits/8),0);
+  const samples=BigInt(data.samples)*BigInt(32+argumentBytes);
+  let peak=0n,metadata=0n;
+  for(const row of data.rows){
+    peak=max(peak,row.estimate.peak+BigInt(Math.ceil(row.estimate.resultBits/8)));
+    metadata+=BigInt(row.source.length*2+1024);
+  }
+  return Number(min(BigInt(Number.MAX_SAFE_INTEGER),samples+peak+metadata+4096n));
+}
+export function forecastArithmeticTuning(data,profile,{expectedCalls,lookup,workspace}={}){
   if(data.status!=="prepared")return data;
   if(expectedCalls!==undefined&&(!Number.isSafeInteger(expectedCalls)||expectedCalls<0))
     throw new Error("Expected a nonnegative safe integer execution forecast");
@@ -127,17 +141,24 @@ export function forecastArithmeticTuning(data,profile,{expectedCalls,lookup}={})
   const empiricalTrial=ceil(measuredTrial*5n,4n);
   const complete=covered===data.rows.length-1;
   const cost=complete?max(5000000000n,empiricalTrial):max(modeledTrial,empiricalTrial);
-  const breakEven=best>0n?ceil(cost,best):undefined,
+  // Cache eviction is a lifecycle opportunity cost, not elapsed trial
+  // time. Keep the two dimensions separate for the wall-clock portfolio.
+  const displaced=BigInt(Math.ceil((workspace?.evictedUtilityNs??0)*1000)),
+    lifecycle=cost+displaced;
+  const breakEven=best>0n?ceil(lifecycle,best):undefined,
     benefit=expectedCalls===undefined?undefined:best*BigInt(expectedCalls);
-  const admitted=best>0n&&(benefit===undefined||benefit>=cost);
+  const admitted=workspace?.feasible!==false&&best>0n&&(benefit===undefined||benefit>=lifecycle);
   return {status:admitted?"admitted":"deferred",key:data.context.key,
-    reason:best===0n?"no-estimated-gain":admitted?"estimated-payback":"estimated-cost-exceeds-gain",
+    reason:workspace?.feasible===false?"workspace-capacity":best===0n?"no-estimated-gain":admitted?"estimated-payback":
+      benefit>=cost?"workspace-opportunity-cost":"estimated-cost-exceeds-gain",
     candidates:data.rows.length,incumbent:data.incumbent,...(preferred?{preferred}:{}),
     estimatedTuningPs:cost.toString(),modeledTuningPs:modeledTrial.toString(),
+    estimatedLifecycleCostPs:lifecycle.toString(),estimatedDisplacedUtilityPs:displaced.toString(),
+    ...(workspace?{workspace}:{}),
     tuningCostSource:complete?"related-elapsed":covered?"mixed":"primitive-model",
     estimatedSavingPsPerCall:best.toString(),
     ...(breakEven!==undefined?{breakEvenCalls:breakEven.toString()}:{}),
-    ...(benefit!==undefined?{expectedCalls,estimatedNetPs:(benefit-cost).toString()}:{}),
+    ...(benefit!==undefined?{expectedCalls,estimatedNetPs:(benefit-lifecycle).toString()}:{}),
     relatedCases,alternatives,scope:"Heuristic workload-local objective forecast, not a measured speed guarantee or semantic proof. Only exact local timing selects a replacement."};
 }
 
@@ -147,8 +168,8 @@ export function forecastArithmeticTuning(data,profile,{expectedCalls,lookup}={})
 // too large, compare a bounded density schedule and the best singleton
 // instead of spending the optimization budget on planning it.
 export function selectOptimizationPortfolio(items,budget,{maxStates=2048,maxWork=200000}={}){
-  const eligible=items.filter(r=>r.cost>0n&&r.cost<=budget&&r.benefit>r.cost)
-    .map(r=>({...r,net:r.benefit-r.cost}));
+  const eligible=items.filter(r=>r.cost>0n&&r.cost<=budget)
+    .map(r=>({...r,net:r.benefit-r.cost-(r.opportunityCost??0n)})).filter(r=>r.net>0n);
   const compare=(a,b)=>{
     const x=a.net*b.cost,y=b.net*a.cost;
     return x>y?-1:x<y?1:a.net>b.net?-1:a.net<b.net?1:a.key.localeCompare(b.key);
