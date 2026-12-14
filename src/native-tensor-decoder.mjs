@@ -9,14 +9,14 @@ const schema="gs-code/native-tensor-decoder-v1",f=Math.fround,models=new WeakMap
 const fail=m=>{throw new Error("GS decoder: "+m);};
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 function configuration({hiddenSize,queryHeads,kvHeads=queryHeads,headWidth=hiddenSize/queryHeads,intermediateSize,
-  epsilon=1e-5,ropeTheta=10000,pageTokens=64}={}){
+  epsilon=1e-5,ropeTheta=10000,ropeLayout="split-half",pageTokens=64}={}){
   if(![hiddenSize,queryHeads,kvHeads,headWidth,intermediateSize,pageTokens].every(positive)||
     queryHeads%kvHeads||headWidth%2||![queryHeads*headWidth,kvHeads*headWidth,hiddenSize*intermediateSize,
       hiddenSize*queryHeads*headWidth,hiddenSize*kvHeads*headWidth].every(n=>Number.isSafeInteger(n*4)))
     fail("invalid decoder dimensions");
   if(typeof epsilon!=="number"||!(f(epsilon)>0&&Number.isFinite(f(epsilon)))||
-    typeof ropeTheta!=="number"||!(ropeTheta>0&&Number.isFinite(ropeTheta)))fail("invalid normalization or rotary parameters");
-  return Object.freeze({hiddenSize,queryHeads,kvHeads,headWidth,intermediateSize,epsilon:f(epsilon),ropeTheta,pageTokens});
+    typeof ropeTheta!=="number"||!(ropeTheta>0&&Number.isFinite(ropeTheta))||!["split-half","interleaved"].includes(ropeLayout))fail("invalid normalization or rotary parameters");
+  return Object.freeze({hiddenSize,queryHeads,kvHeads,headWidth,intermediateSize,epsilon:f(epsilon),ropeTheta,ropeLayout,pageTokens});
 }
 export function nativeTensorDecoderParameterShapes(config){
   const c=configuration(config),h=c.hiddenSize,q=c.queryHeads*c.headWidth,k=c.kvHeads*c.headWidth,i=c.intermediateSize;
@@ -42,8 +42,9 @@ export function compileNativeTensorDecoder({config,layers}={}){
   // The identity includes the explicit physical conversion of every weight.
   // Page capacity is an execution layout and is not part of the mathematical
   // parameter identity; it is retained in the compiled model's configuration.
-  const {pageTokens,...semanticConfig}=c;
-  const identity=hashObject({schema,numericPolicy:"ordered-f32-split-half-rope-swiglu-v1",config:semanticConfig,
+  const {pageTokens,ropeLayout,...semanticConfig}=c;
+  // Retain existing split-half model identities; imported layouts are explicit.
+  const identity=hashObject({schema,numericPolicy:ropeLayout==="split-half"?"ordered-f32-split-half-rope-swiglu-v1":"ordered-f32-interleaved-rope-swiglu-v1",config:semanticConfig,
     layers:parameters.map(layer=>Object.fromEntries(Object.entries(layer).map(([name,p])=>[name,p.identity])))});
   const unique=[...pool.values()],model=Object.freeze({schema,identity,config:c,layerCount:parameters.length,
     parameterBytes:unique.reduce((n,p)=>n+p.storageBytes,0),denseEquivalentBytes:unique.reduce((n,p)=>n+p.denseBytes,0),
@@ -56,11 +57,11 @@ function graphs(model,tokens){
   const s=getModel(model),cached=tokens===1?s.single:s.recent;
   if(cached?.tokens===tokens)return cached;
   const c=model.config,h=c.hiddenSize,d=c.headWidth,q=c.queryHeads*d,shapes=s.shapes;
-  const params=names=>names.map(n=>decl(n,shapes[n])).join("");
+  const params=names=>names.map(n=>decl(n,shapes[n])).join(""),rope=c.ropeLayout==="interleaved"?"rotary_interleaved":"rotary";
   const pre=compileNativeTensor(decl("x",[tokens,h])+params(["attentionNorm","wq","wk","wv"])+
     decl("cos",[tokens,d/2])+decl("sin",[tokens,d/2])+decl("eps",[])+
-    "let z=rmsnorm(x,attentionNorm,eps);output q=rotary(matmul(z,wq),cos,sin);"+
-    "output k=rotary(matmul(z,wk),cos,sin);output v=matmul(z,wv);");
+    "let z=rmsnorm(x,attentionNorm,eps);output q="+rope+"(matmul(z,wq),cos,sin);"+
+    "output k="+rope+"(matmul(z,wk),cos,sin);output v=matmul(z,wv);");
   const post=compileNativeTensor(decl("x",[tokens,h])+decl("context",[tokens,q])+params(["wo","ffnNorm","gate","up","down"])+decl("eps",[])+
     "let residual=add(x,matmul(context,wo));let z=rmsnorm(residual,ffnNorm,eps);"+
     "output y=add(residual,matmul(mul(silu(matmul(z,gate)),matmul(z,up)),down));");

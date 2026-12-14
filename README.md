@@ -167,7 +167,17 @@ node scripts/benchmark-native-tensor-decoder.mjs 128 16 128 2 5 8
 node src/cli.mjs native-tensor-decoder model.json steps.json
 ```
 
-Agents can discover parameter shapes, load a model and manage contexts with `gs_tensor_decoder`. The JSON model supplies `config` and `layers`; the steps array supplies `hidden` rows and optional backends. The backend and weight storage are selected separately from tensor semantics. This is a CPU hidden-state decoder foundation; token embeddings, tokenizer, language-model output head, pretrained-model import and GPU/NPU execution remain separate development stages. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
+Agents can discover parameter shapes, load a model and manage contexts with `gs_tensor_decoder`. The JSON model supplies `config` and `layers`; the steps array supplies `hidden` rows and optional backends. The same execution graph now runs pretrained language models. The llama2.c legacy FP32 checkpoint adapter supports tied/untied embeddings, an interleaved rotary layout, the binary BPE tokenizer, and greedy generation. Models and token contexts remain resident across MCP calls.
+
+```sh
+node src/cli.mjs native-llama2c stories260K.bin tok512.bin "Once upon a time" --tokens 48
+node src/mcp-stdio.mjs --native-llama2c stories260K.bin --tokenizer tok512.bin
+node scripts/benchmark-native-llama2c.mjs stories260K.bin tok512.bin /path/to/llama2.c/run.c 48 5
+```
+
+The model and tokenizer can be obtained from the [Stories260K model repository](https://huggingface.co/karpathy/tinyllamas/tree/0bd21da7698eaf29a0d7de3992de8a46ef624add/stories260K). The benchmark independently compiles and runs the supplied upstream C reference; it does not download files or use an external engine for GS inference. Optional explicit layer-weight conversion uses `--weight-format fp16|bf16|int8|int4`. Model-quality calibration remains a separate requirement.
+
+The backend and weight storage are selected separately from tensor semantics. Real-model token parity has been verified for this checkpoint, but the initial GS execution is substantially slower than the specialized C reference on this small model. Compiled end-to-end execution schedules, broader model formats and GPU/NPU execution remain development stages. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
 
 ### Native programs
 

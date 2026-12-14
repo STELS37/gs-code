@@ -27,6 +27,10 @@ const routes=[
     {tool:"gs_tensor_kv_attention",purpose:"Evaluate grouped-query attention over a resident context without copying the full history"},
     {tool:"gs_tensor_decoder",purpose:"Load immutable Transformer parameters, execute new hidden rows only, and fork shared resident decoder contexts"}
   ],docs:"docs/ARCHITECTURE.md#native-tensor-computation"},
+  {id:"language",goal:"Run pretrained language models on shared resident weights and token contexts",start:["--native-llama2c","<checkpoint.bin>","--tokenizer","<tokenizer.bin>"],workflow:[
+    {tool:"gs_language_model",purpose:"Discover a loaded model, tokenize and detokenize, open, advance, fork and release resident token contexts",example:{request:{op:"describe"}}},
+    {tool:"gs_language_generate",purpose:"Generate greedy text directly using the native decoder and tokenizer",example:{prompt:"Once upon a time",maxNewTokens:16}}
+  ],docs:"docs/ARCHITECTURE.md#pretrained-language-model-execution"},
   {id:"state",goal:"Build transactional stateful applications",start:["--native-state","examples/native-ledger-state.gs","--state-store","<directory-or-database>"],workflow:[
     {tool:"gs_state_describe",purpose:"Discover the typed state, operation effects and proof coverage"},
     {tool:"gs_state_check",purpose:"Verify declared transition guarantees"},
@@ -73,6 +77,7 @@ const portability={
   tensorModelFormat:"gs-code/native-tensor-v1",
   tensorWeightFormat:"gs-code/native-packed-weights-v1",
   tensorDecoderFormat:"gs-code/native-tensor-decoder-v1",
+  languageModelFormat:"gs-code/native-language-model-v1",
   exchange:"Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
   currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",

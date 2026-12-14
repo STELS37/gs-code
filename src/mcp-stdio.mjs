@@ -13,8 +13,8 @@ function options(fields){
   }
   return result;
 }
-if(!input||!["--evolution-store","--manifest","--native-relations","--native-state","--native-physical","--native-tensor",...native].includes(mode)){
-  console.error("Usage: node src/mcp-stdio.mjs --evolution-store directory [--catalog directory] | --manifest project.json | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | --native-physical model.gs-or-json [--memory map.json] | --native-tensor model.gs | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes share a default local evolution store; override it with [--evolution-store directory] or GS_CODE_EVOLUTION_STORE and optionally select [--catalog directory].");
+if(!input||!["--evolution-store","--manifest","--native-relations","--native-state","--native-physical","--native-tensor","--native-llama2c",...native].includes(mode)){
+  console.error("Usage: node src/mcp-stdio.mjs --evolution-store directory [--catalog directory] | --manifest project.json | --native-relations model.gs-or-json [--store directory] [--initial data.json] | --native-state model.gs-or-json --state-store directory-or-database [--proof-cache directory] | --native-physical model.gs-or-json [--memory map.json] | --native-tensor model.gs | --native-llama2c checkpoint.bin --tokenizer tokenizer.bin [--weight-format name] [--group-size N] | (--native source.gs | --native-graph source.gs | --native-ir program.json | --native-store directory-or-database) [--proof-cache directory]. Engineering modes share a default local evolution store; override it with [--evolution-store directory] or GS_CODE_EVOLUTION_STORE and optionally select [--catalog directory].");
   process.exitCode=1;
 }else if(mode==="--evolution-store"){
   const {serveEvolution}=await import("./evolution-mcp.mjs");
@@ -31,6 +31,9 @@ if(!input||!["--evolution-store","--manifest","--native-relations","--native-sta
 }else if(mode==="--native-tensor"){
   const {serveNativeTensor}=await import("./native-tensor-mcp.mjs");
   await serveNativeTensor({modelPath:input,...options(common)});
+}else if(mode==="--native-llama2c"){
+  const {serveNativeLlama2c}=await import("./native-language-model-mcp.mjs");
+  await serveNativeLlama2c({checkpoint:input,...options({...common,"--tokenizer":"tokenizerPath","--weight-format":"weightFormat","--group-size":"groupSize"})});
 }else if(mode==="--native-state"){
   const configured=options({...common,"--state-store":"storePath","--proof-cache":"proofCacheDir"});
   if(!configured.storePath)throw new Error("Native state requires --state-store");

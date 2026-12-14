@@ -43,7 +43,15 @@ function operation(op,args){
     arity(2);
     if(shapes.some(s=>s.length!==2)||shapes[0][1]!==shapes[1][0])fail("matmul requires compatible rank-two tensors");
     shape=shapeOf([shapes[0][0],shapes[1][1]]);
-  }else if(op==="rotary"){
+  }else if(op==="gather_rows"){
+    arity(2);const [table,indices]=shapes;
+    if(table.length!==2||indices.length!==1||table[0]>2**24)fail("gather_rows requires a rank-two table and exact rank-one f32 indices");
+    shape=shapeOf([indices[0],table[1]]);
+  }else if(op==="matmul_rows"){
+    arity(2);const [a,b]=shapes;
+    if(a.length!==2||b.length!==2||a[1]!==b[1])fail("matmul_rows requires matrices with equal row widths");
+    shape=shapeOf([a[0],b[0]]);
+  }else if(op==="rotary"||op==="rotary_interleaved"){
     arity(3);
     const [x,c,s]=shapes;
     if(x.length!==2||c.length!==2||!sameShape(c,s)||x[0]!==c[0]||x[1]%(2*c[1])!==0)fail("rotary requires rank-two flattened heads and matching cosine/sine tables");
@@ -306,10 +314,23 @@ function kernel(node,args,argShapes,out,hardware){
       const x=a[i*k+t],base=i*n,offset=t*n;
       for(let j=0;j<n;j++)out[base+j]=f(out[base+j]+f(x*b[offset+j]));
     }
-  }else if(op==="rotary"){
-    const [x,c,s]=args,[m,width]=shape,half=argShapes[1][1];
+  }else if(op==="gather_rows"){
+    const [table,indices]=args,width=shape[1];
+    for(let i=0;i<indices.length;i++){
+      const index=indices[i];
+      if(!Number.isSafeInteger(index)||index<0||index>=argShapes[0][0])fail("gather_rows index out of range");
+      out.set(table.subarray(index*width,(index+1)*width),i*width);
+    }
+  }else if(op==="matmul_rows"){
+    const [a,b]=args,[m,k]=argShapes[0],n=shape[1];
+    for(let i=0;i<m;i++){
+      const q=a.subarray(i*k,(i+1)*k),row=out.subarray(i*n,(i+1)*n);
+      if(!hardware.scores(q,b,row,k,n,n,1))orderedTensorScores(q,b,row,k,n,n,1);
+    }
+  }else if(op==="rotary"||op==="rotary_interleaved"){
+    const [x,c,s]=args,[m,width]=shape,half=argShapes[1][1],interleaved=op==="rotary_interleaved";
     for(let i=0;i<m;i++)for(let h=0;h<width;h+=2*half)for(let j=0;j<half;j++){
-      const a=i*width+h+j,b=a+half,t=i*half+j;
+      const a=i*width+h+(interleaved?2*j:j),b=a+(interleaved?1:half),t=i*half+j;
       out[a]=f(f(x[a]*c[t])-f(x[b]*s[t]));
       out[b]=f(f(x[b]*c[t])+f(x[a]*s[t]));
     }
@@ -371,6 +392,9 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
     if(fusion){
       const [q,k,v]=fusion.args.map(a=>nodes[a].shape),[m,d]=q,[n]=k,dv=v[1];
       vectorProducts+=m*n*(d-d%4+dv-dv%4);
+    }else if(node.op==="matmul_rows"){
+      const [m,n]=node.shape,k=nodes[node.args[0]].shape[1];
+      vectorProducts+=m*n*(k-k%4);
     }else if(node.op==="matmul"&&!plan.directPacked?.has(node.args[1])){
       const [m,n]=node.shape,k=nodes[node.args[0]].shape[1];
       vectorProducts+=m*k*(n-n%4);
@@ -421,7 +445,7 @@ export function runNativeTensor(source,inputs,{outputs,reuseBuffers=true,fuseAtt
         packedMatmulCalls++;
       }else kernel(node,data,shapes,out,hardware);
       operations[node.op]=(operations[node.op]??0)+1;
-      if(node.op==="matmul")matmulScalarProducts+=node.shape[0]*node.shape[1]*nodes[args[0]].shape[1];
+      if(node.op==="matmul"||node.op==="matmul_rows")matmulScalarProducts+=node.shape[0]*node.shape[1]*nodes[args[0]].shape[1];
     }
     kernelCalls++;
     for(const [arg,count] of frequencies){

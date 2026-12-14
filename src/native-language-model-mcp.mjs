@@ -1,0 +1,64 @@
+// A preloaded language model is shared by all contexts in this MCP process.
+// Adapters resolve local files at server startup; tools operate on token IDs
+// and model handles rather than retransmitting weight arrays.
+import {readFileSync} from "node:fs";
+import * as z from "zod/v4";
+import {serveStdio} from "@modelcontextprotocol/server/stdio";
+import {createGuidedMcpServer} from "./guided-mcp.mjs";
+import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
+import {tensorBackendNames} from "./native-tensor-backend.mjs";
+import {createNativeLanguageModelSession,describeNativeLanguageModelSessions,greedyNativeLanguageToken,serializeNativeLanguageModelStep} from "./native-language-model.mjs";
+import {importLlama2cCheckpoint,loadLlama2cTokenizer,generateLlama2cText} from "./native-llama2c.mjs";
+const version=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8")).version;
+const token=z.number().int().nonnegative(),revision=z.number().int().nonnegative().optional(),backend=z.enum(tensorBackendNames).optional();
+const attentionBackend=z.enum(tensorBackendNames.filter(b=>b!=="wasm-simd")).optional(),execution={backend,attentionBackend};
+export function createNativeLanguageModelMcpServer({model,tokenizer,source},{research}={}){
+  if(tokenizer.vocabSize!==model.config.vocabSize)throw Error("GS tokenizer/model vocabulary mismatch");
+  const {register,finish}=createGuidedMcpServer({name:"gs-code-native-language-model",version,mode:"language",
+    instructions:"A resident language model has been loaded from explicit startup files. Discover its configuration, tokenize text, open and fork contexts, step only new token IDs or generate greedy text. Weights and prefix pages are shared in this process."});
+  const contexts=new Map();let serial=0;
+  const lookup=id=>{const c=contexts.get(id);if(!c)throw Error("GS language model: unknown context "+id);return c;};
+  const save=c=>{const context="language-context:"+(++serial);contexts.set(context,c);return {context,state:c.describe()};};
+  const handle={context:z.string(),expectedRevision:revision};
+  register("gs_language_model","Inspect the pretrained model, tokenize, and manage incremental token contexts.",{request:z.discriminatedUnion("op",[
+    z.strictObject({op:z.literal("describe"),context:z.string().optional()}),
+    z.strictObject({op:z.literal("tokenize"),text:z.string(),bos:z.boolean().optional(),eos:z.boolean().optional()}),
+    z.strictObject({op:z.literal("detokenize"),tokens:z.array(token),previousToken:token.optional(),skipSpecial:z.boolean().optional()}),
+    z.strictObject({op:z.literal("open")}),
+    z.strictObject({op:z.literal("step"),...handle,tokens:z.array(token),...execution,logits:z.enum(["last","all"]).optional(),includeLogits:z.boolean().optional()}),
+    z.strictObject({op:z.literal("fork"),...handle}),
+    z.strictObject({op:z.literal("truncate"),...handle,length:z.number().int().nonnegative()}),
+    z.strictObject({op:z.literal("release"),context:z.string()})
+  ])},({request})=>{
+    const {op,context,...args}=request;
+    if(op==="describe"){
+      if(context!==undefined)return {context,state:lookup(context).describe()};
+      return {model,source,tokenizer:{schema:tokenizer.schema,identity:tokenizer.identity,vocabSize:tokenizer.vocabSize},
+        contexts:[...contexts.keys()],sharing:describeNativeLanguageModelSessions([...contexts.values()])};
+    }
+    if(op==="tokenize"){const {text,...options}=args;return {tokens:tokenizer.encode(text,options)};}
+    if(op==="detokenize"){const {tokens,...options}=args;return {text:tokenizer.decode(tokens,options)};}
+    if(op==="open")return save(createNativeLanguageModelSession(model));
+    const c=lookup(context);
+    if(op==="step"){
+      const {tokens,includeLogits,...options}=args,result=c.step(tokens,options);
+      const {data,...report}=result,last=data.subarray(data.length-model.config.vocabSize);
+      return {context,...report,nextToken:last.some(Number.isNaN)?null:greedyNativeLanguageToken(last),
+        ...(includeLogits?{logits:serializeNativeLanguageModelStep(result).data}:{})};
+    }
+    if(op==="fork")return save(c.fork(args));
+    if(op==="truncate"){const {length,...options}=args;return {context,state:c.truncate(length,options)};}
+    contexts.delete(context);return {context,released:true};
+  },{stateful:true});
+  register("gs_language_generate","Greedy text generation using the loaded tokenizer and a fresh resident context.",
+    {prompt:z.string(),maxNewTokens:z.number().int().nonnegative().optional(),stopTokens:z.array(token).optional(),...execution},
+    ({prompt,...options})=>generateLlama2cText(model,tokenizer,prompt,options));
+  if(research)registerEvolutionTools(register,research);
+  return finish({research});
+}
+export async function serveNativeLlama2c({checkpoint,tokenizerPath,weightFormat="fp32",groupSize,evolutionStore,catalog}){
+  if(!tokenizerPath)throw Error("GS language model requires --tokenizer");
+  const imported=importLlama2cCheckpoint(checkpoint,{weightFormat,...(groupSize===undefined?{}:{groupSize:Number(groupSize)})});
+  const tokenizer=loadLlama2cTokenizer(tokenizerPath,imported.model.config.vocabSize),research=await openConfiguredEvolution({evolutionStore,catalog});
+  return serveStdio(()=>createNativeLanguageModelMcpServer({...imported,tokenizer},{research}));
+}

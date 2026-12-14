@@ -5,7 +5,7 @@ import {tensorBackendNames} from "./native-tensor-backend.mjs";
 import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions,serializeNativeTensorDecoderStep,nativeTensorDecoderParameterShapes} from "./native-tensor-decoder.mjs";
 const positive=z.number().int().positive(),revision=z.number().int().nonnegative().optional();
 const config=z.strictObject({hiddenSize:positive,queryHeads:positive,kvHeads:positive.optional(),headWidth:positive.optional(),intermediateSize:positive,
-  epsilon:z.number().positive().optional(),ropeTheta:z.number().positive().optional(),pageTokens:positive.optional()});
+  epsilon:z.number().positive().optional(),ropeTheta:z.number().positive().optional(),ropeLayout:z.enum(["split-half","interleaved"]).optional(),pageTokens:positive.optional()});
 export function registerNativeTensorDecoderTools(register,{bindings,dense}){
   const models=new Map(),contexts=new Map();let serial=0;
   const modelFor=id=>{const model=models.get(id);if(!model)throw Error("GS decoder: unknown model "+id);return model;};

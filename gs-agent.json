@@ -122,6 +122,44 @@
       ]
     },
     {
+      "id": "language",
+      "goal": "Run pretrained language models on shared resident weights and token contexts",
+      "start": [
+        "--native-llama2c",
+        "<checkpoint.bin>",
+        "--tokenizer",
+        "<tokenizer.bin>"
+      ],
+      "workflow": [
+        {
+          "tool": "gs_language_model",
+          "purpose": "Discover a loaded model, tokenize and detokenize, open, advance, fork and release resident token contexts",
+          "example": {
+            "request": {
+              "op": "describe"
+            }
+          }
+        },
+        {
+          "tool": "gs_language_generate",
+          "purpose": "Generate greedy text directly using the native decoder and tokenizer",
+          "example": {
+            "prompt": "Once upon a time",
+            "maxNewTokens": 16
+          }
+        }
+      ],
+      "docs": "docs/ARCHITECTURE.md#pretrained-language-model-execution",
+      "command": [
+        "node",
+        "src/mcp-stdio.mjs",
+        "--native-llama2c",
+        "<checkpoint.bin>",
+        "--tokenizer",
+        "<tokenizer.bin>"
+      ]
+    },
+    {
       "id": "state",
       "goal": "Build transactional stateful applications",
       "start": [
@@ -344,6 +382,7 @@
     "tensorModelFormat": "gs-code/native-tensor-v1",
     "tensorWeightFormat": "gs-code/native-packed-weights-v1",
     "tensorDecoderFormat": "gs-code/native-tensor-decoder-v1",
+    "languageModelFormat": "gs-code/native-language-model-v1",
     "exchange": "Ordinary content-addressed JSON files or portable bundles. Exchange through files, mirrors or any compatible transport; no central account or model API is required.",
     "currentImplementation": "Node.js 22+ reference implementation; native mathematics, portable typed IR and experimental x86-64/ARMv7-M targets. General self-hosting and universal hardware coverage remain development goals.",
     "license": "PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
@@ -407,5 +446,5 @@
       ]
     ]
   },
-  "identity": "7d3305b005294ab855cf1ac4b7ac809e9db02157eeb221f7ba2588ff6a77abb5"
+  "identity": "71b2381ea0db3a5395d78bb7f9364dc642bcd350296fce55e5b7af0bdef803df"
 }
