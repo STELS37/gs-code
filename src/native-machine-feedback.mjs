@@ -1,0 +1,249 @@
+// Local measured selection of independently verified native machine
+// implementations. The evolution journal and proof memo own persistence;
+// only a winning artifact (not every candidate) is retained.
+import {readFileSync,readdirSync,mkdtempSync,writeFileSync,rmSync} from "node:fs";
+import {hostname,cpus,tmpdir} from "node:os";
+import {join} from "node:path";
+import {spawnSync} from "node:child_process";
+import {performance} from "node:perf_hooks";
+import * as z from "zod/v4";
+import {hashObject,digest} from "./snapshot.mjs";
+import {mapNativeExpressionGraph,encodeNativeExpressionGraph,evaluateNativeGraph} from "./native-expression-graph.mjs";
+import {machineFunction,machineDomain,machinePolynomial} from "./native-machine-domain.mjs";
+import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
+import {machineControlPlan} from "./native-machine-control.mjs";
+import {machineAssembly} from "./native-machine-targets.mjs";
+import {nativeRewriteIdentity} from "./native-rewrite.mjs";
+import {verifyNativeMachine} from "./native-machine-verify.mjs";
+import {compileNativeMachine} from "./native-machine.mjs";
+import {selectMeasuredArithmetic} from "./native-arithmetic-feedback.mjs";
+
+const schema="gs-code/machine-timing-v1",sampleCount=256,repeatCount=9,minGainBps=500;
+const corpusCount=2;
+const id=z.string().regex(/^[a-f0-9]{64}$/),natural=z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  positive=natural.min(1),ps=positive;
+const artifactShape=z.strictObject({
+  hex:z.string().regex(/^(?:[a-f0-9]{2})+$/).max(32768),codeHash:id,
+  width:z.union([z.literal(32),z.literal(64)]),interpretation:z.enum(["signed","unsigned"]),
+  bytes:positive.max(16384),stackBytes:natural,instructions:positive,
+  estimatedCost:positive,estimatedPathCost:positive,estimatedShortPathCost:positive
+});
+export const machineTimingBody=z.strictObject({
+  schema:z.literal(schema),key:id,environment:id,computation:id,workload:id,target:z.literal("x86_64-sysv"),
+  incumbent:id,selected:id,outcome:z.enum(["retained","improved"]),artifact:artifactShape,
+  samples:z.literal(sampleCount*corpusCount),repeats:z.literal(repeatCount),distribution:z.literal("admitted-abi-box"),
+  measurements:z.array(z.strictObject({plan:id,medianPs:ps,lowerPs:ps,upperPs:ps,
+    medianRatioBps:ps,upperRatioBps:ps,confirmationMedianRatioBps:ps,confirmationUpperRatioBps:ps,bytes:positive,estimatedCost:positive,estimatedPathCost:positive})).min(2).max(6),
+  elapsedMs:z.number().finite().nonnegative()
+}).superRefine((r,c)=>{
+  const ids=new Set(r.measurements.map(m=>m.plan)),selected=r.measurements.find(m=>m.plan===r.selected);
+  if(ids.size!==r.measurements.length||!ids.has(r.incumbent)||!selected||
+     r.artifact.codeHash!==r.selected||r.artifact.hex.length!==2*r.artifact.bytes||
+     digest(Buffer.from(r.artifact.hex,"hex"))!==r.selected||
+     selected.bytes!==r.artifact.bytes||selected.estimatedCost!==r.artifact.estimatedCost||
+     selected.estimatedPathCost!==r.artifact.estimatedPathCost||
+     (r.selected!==r.incumbent)!==(r.outcome==="improved")||
+     (r.outcome==="improved"&&(Math.max(selected.upperRatioBps,selected.confirmationUpperRatioBps)>10000-minGainBps||Math.max(selected.medianRatioBps,selected.confirmationMedianRatioBps)>=10000))||
+     r.measurements.some(m=>m.lowerPs>m.medianPs||m.medianPs>m.upperPs))
+    c.addIssue({code:"custom",message:"Inconsistent local machine timing receipt"});
+});
+let environment;
+function localEnvironment(){
+  if(process.platform!=="linux"||process.arch!=="x64")return;
+  if(environment!==undefined)return environment||undefined;
+  const cc=spawnSync("gcc",["--version"],{encoding:"utf8",timeout:3000});
+  if(cc.error||cc.status!==0){environment=null;return;}
+  const root=new URL("./",import.meta.url),files=[...readdirSync(root).filter(f=>/^native-(?:machine|arithmetic|recurrence|polynomial|quadratic|expression|rewrite|integer-box|language|semantics|lexer|parser|program-codec|syntax|values|append|linear)/.test(f)&&f.endsWith(".mjs")),
+    "generated/native-optimization.mjs","generated/native-graph.mjs"].sort();
+  let cpu="";
+  try{cpu=readFileSync("/proc/cpuinfo","utf8").split("\n\n")[0].split("\n").filter(l=>/^(vendor_id|cpu family|model\s|model name|stepping|microcode|flags)\s*:/.test(l)).join("\n");}catch{}
+  environment=hashObject([schema,hostname(),cpus()[0]?.model??"",cpu,process.platform,process.arch,
+    process.versions.node,cc.stdout,files.map(f=>[f,digest(readFileSync(new URL(f,root)))])]);
+  return environment;
+}
+export function machineTimingContext(fn,scale,{target="x86_64-sysv",optimize=true,wordWidth="auto",scheduling="auto",storage="auto",objective="latency",rewrites}={}){
+  // This experiment measures the default execution policy, not an
+  // explicit size/width/storage choice or a cross-architecture emulator.
+  if(target!=="x86_64-sysv"||!optimize||wordWidth!=="auto"||scheduling!=="auto"||storage!=="auto"||objective!=="latency")return;
+  const env=localEnvironment();if(!env)return;
+  const names=new Map(fn.parameters.map((p,i)=>[p.name,"$"+i]));
+  const roots=mapNativeExpressionGraph([fn.body,...fn.requires],(n,args)=>{
+    if(n.op==="var"&&names.has(n.name))return {...n,name:names.get(n.name)};
+    return args===undefined?n:{...n,args};
+  });
+  const computation=hashObject([schema,fn.parameters.length,String(scale),encodeNativeExpressionGraph(roots)]),
+    box=machineDomain(fn,target).box,workload=hashObject(["gs-code/machine-admitted-samples-v1",sampleCount,corpusCount,
+      fn.parameters.map(p=>box.get(p.name).map(String)),computation]),
+    key=hashObject([schema,env,computation,workload,nativeRewriteIdentity(rewrites)??null]);
+  return {key,environment:env,computation,workload,target};
+}
+export function machineTimingContextFor(program,name,options={}){
+  const {fn,scale}=machineFunction(program,name,options.target);
+  return machineTimingContext(fn,scale,options);
+}
+function checkedReceipt(receipt,context){
+  const parsed=machineTimingBody.safeParse(receipt?.body);
+  return parsed.success&&Object.entries(context).every(([k,v])=>parsed.data[k]===v)?parsed.data:undefined;
+}
+// Measurements never establish correctness. Even an altered local
+// receipt cannot bypass the existing independent byte verifier.
+export function applyMachineTimingFeedback(program,name,{fn,scale},options,lookup){
+  const context=machineTimingContext(fn,scale,options);if(!context)return;
+  const receipt=lookup(context.key),r=checkedReceipt(receipt,context);if(!r)return;
+  const a=r.artifact,bytes=Buffer.from(a.hex,"hex");
+  try{
+    const evidence=verifyNativeMachine(program,name,bytes,{...options,width:a.width,interpretation:a.interpretation});
+    if(evidence.codeHash!==a.codeHash||evidence.bytes!==a.bytes||evidence.stackBytes!==a.stackBytes||
+      evidence.instructions!==a.instructions||evidence.control?.unusedArithmeticObservations)return;
+    const symbol="gs_machine_"+name;
+    return {schema:"gs-code/native-machine-v1",target:context.target,symbol,hex:a.hex,codeHash:a.codeHash,
+      assembly:machineAssembly(context.target,symbol,bytes),evidence,
+      selection:{objective:"latency",method:"measured-machine-artifact",storage:evidence.stackBytes?"private-stack":"registers",
+        stackBytes:evidence.stackBytes,stackReads:evidence.stackReads,stackWrites:evidence.stackWrites,
+        estimatedCost:a.estimatedCost,estimatedPathCost:a.estimatedPathCost,estimatedShortPathCost:a.estimatedShortPathCost,
+        candidates:r.measurements.length,rejected:[],alternatives:[],
+        timing:{receipt:receipt.id,key:context.key,outcome:r.outcome,incumbent:r.incumbent,selected:r.selected,
+          measurements:r.measurements,distribution:r.distribution,reused:true}}};
+  }catch{return;}
+}
+
+function polynomial(terms,values){
+  let sum=0n;
+  for(const t of terms){
+    let v=t.coefficient;
+    for(let i=0;i<t.powers.length;i+=2)v*=values[t.powers[i]]**BigInt(t.powers[i+1]);
+    sum+=v;
+  }
+  return sum;
+}
+// Evaluate exact lowered GS semantics, independently of the emitted
+// schedules. This also avoids executing enormous eliminated loops.
+function reference(fn,target,scale){
+  const plan=isNativeArithmeticRegion(fn.body)?undefined:machineControlPlan(fn,target),
+    terms=plan?undefined:machinePolynomial(fn,[fn.body])[0];
+  return values=>{
+    let selected=terms;
+    if(plan){
+      let n=plan.root;
+      while(n.kind==="branch"){
+        const g=n.guard;let truth;
+        if(g.computed){const v=polynomial(g.terms,values);truth=g.op==="lt"?v<0n:v===0n;}
+        else if(g.op==="residue"){const p=BigInt(g.right.modulus);truth=(values[g.left]%p+p)%p===BigInt(g.right.value);}
+        else{const a=values[g.left],b=g.right.kind==="parameter"?values[g.right.index]:BigInt(g.right.value);truth=g.op==="lt"?a<b:a===b;}
+        n=truth?n.yes:n.no;
+      }
+      selected=n.terms;
+    }
+    const numerator=polynomial(selected,values);
+    if(numerator%scale!==0n)throw new Error("Nonintegral machine timing reference");
+    return numerator/scale;
+  };
+}
+function samples(fn,scale,target,seed){
+  const domain=machineDomain(fn,target),box=fn.parameters.map(p=>domain.box.get(p.name)),
+    evaluate=reference(fn,target,scale),rows=[];
+  let state=seed;
+  function word(){state=BigInt.asUintN(64,state^(state<<13n));state^=state>>7n;state=BigInt.asUintN(64,state^(state<<17n));return state;}
+  for(let j=0;j<sampleCount*32&&rows.length<sampleCount;j++){
+    const values=box.map(([lo,hi],i)=>{
+      const edges=[lo,lo<hi?lo+1n:lo,hi,hi>lo?hi-1n:hi,-1n,0n,1n,(lo+hi)/2n],
+        edge=edges[(j+i*3)%edges.length];
+      return j<32&&edge>=lo&&edge<=hi?edge:lo+word()%(hi-lo+1n);
+    });
+    const env=new Map(fn.parameters.map((p,i)=>[p.name,values[i]]));
+    if(!evaluateNativeGraph(fn.requires,env).every(Boolean))continue;
+    const expected=evaluate(values);
+    if(expected<-(1n<<63n)||expected>=1n<<63n)throw new Error("Machine reference outside host ABI");
+    rows.push({values,expected});
+  }
+  return rows.length===sampleCount?rows:undefined;
+}
+const cInt=v=>v===-(1n<<63n)?"(-9223372036854775807LL-1LL)":String(v)+"LL";
+function harness(rows,artifacts){
+  const names=artifacts.map((_,i)=>"gs_timing_"+i),args=Array.from({length:6},(_,i)=>"values[j]["+i+"]").join(","),
+    data=rows.map(r=>"{"+[...r.values,...Array(6-r.values.length).fill(0n),r.expected].map(cInt).join(",")+"}").join(",\n");
+  return [
+    "#define _POSIX_C_SOURCE 200809L",
+    "#include <stdint.h>","#include <stdio.h>","#include <time.h>","#include <stdlib.h>",
+    "typedef int64_t (*fn)(int64_t,int64_t,int64_t,int64_t,int64_t,int64_t);",
+    ...names.map(n=>"extern int64_t "+n+"(int64_t,int64_t,int64_t,int64_t,int64_t,int64_t);"),
+    "static fn funcs[]={"+names.join(",")+"};",
+    "static const int64_t corpus["+sampleCount*corpusCount+"][7]={"+data+"};",
+    "static const int64_t (*values)[7];",
+    "static volatile uint64_t sink;",
+    "static uint64_t ns(void){struct timespec t;if(clock_gettime(CLOCK_MONOTONIC,&t))abort();return(uint64_t)t.tv_sec*1000000000ULL+t.tv_nsec;}",
+    "static uint64_t batch(fn f,unsigned loops){uint64_t sum=0,t=ns();for(unsigned k=0;k<loops;k++)for(unsigned j=0;j<"+sampleCount+";j++)sum+=(uint64_t)f("+args+");uint64_t elapsed=ns()-t;sink=sum;return elapsed;}",
+    "int main(void){",
+    "for(unsigned c=0;c<"+corpusCount+";c++){values=corpus+c*"+sampleCount+";",
+    "for(unsigned i=0;i<"+names.length+";i++)for(unsigned j=0;j<"+sampleCount+";j++)if(funcs[i]("+args+")!=values[j][6])return 3;",
+    "unsigned loops=1;while(loops<65536&&batch(funcs[0],loops)<1500000)loops*=2;",
+    "for(unsigned i=0;i<"+names.length+";i++)batch(funcs[i],loops);",
+    "for(unsigned r=0;r<"+repeatCount+";r++)for(unsigned j=0;j<"+names.length+";j++){",
+    "unsigned i=(r%2?("+names.length+"-1-j):j)+r;i%="+names.length+";",
+    'printf("%u %u %u %.0f\\n",c,r,i,(double)batch(funcs[i],loops)*1000.0/(loops*'+sampleCount+'.0));',
+    "}}return 0;}"].join("\n");
+}
+const quantile=(xs,q)=>xs.slice().sort((a,b)=>a-b)[Math.floor((xs.length-1)*q)];
+const positiveInteger=n=>Math.max(1,Math.min(Number.MAX_SAFE_INTEGER,Math.round(n)));
+export function selectConfirmedMachineTiming(corpora,incumbent){
+    const first=selectMeasuredArithmetic(corpora[0],incumbent,minGainBps).ranked,
+      second=new Map(selectMeasuredArithmetic(corpora[1],incumbent,minGainBps).ranked.map(r=>[r.entry.id,r])),
+      paired=first.map(r=>({...r,confirmation:second.get(r.entry.id)}));
+    // Require both deterministic input corpora to clear the shared
+    // paired-ratio acceptance threshold. A single lucky batch cannot
+    // select an otherwise slower implementation.
+    const eligible=paired.filter(r=>r.entry.id!==incumbent&&
+      Math.max(r.upper,r.confirmation.upper)<=10000-minGainBps&&Math.max(r.ratio,r.confirmation.ratio)<10000);
+    eligible.sort((a,b)=>Math.max(a.ratio,a.confirmation.ratio)-Math.max(b.ratio,b.confirmation.ratio)||
+      Math.max(a.upper,a.confirmation.upper)-Math.max(b.upper,b.confirmation.upper)||a.entry.id.localeCompare(b.entry.id));
+    const selected=(eligible[0]??paired.find(r=>r.entry.id===incumbent)).entry;
+    return {selected,paired};
+}
+export function benchmarkMachine(program,name,options={}){
+  const start=performance.now(),{fn,scale}=machineFunction(program,name,options.target),
+    context=machineTimingContext(fn,scale,options);
+  if(!context)return {status:"not-applicable",reason:"Native host timing requires Linux x86-64, GCC and the default latency policy"};
+  let inputs;
+  try{
+    const a=samples(fn,scale,context.target,0x4382bd9f7a39e7d5n),b=samples(fn,scale,context.target,0x15ad739e3779b9n);
+    if(a&&b)inputs=[...a,...b];
+  }catch(error){return {status:"not-applicable",reason:error.message};}
+  if(!inputs)return {status:"not-applicable",reason:"Could not produce two complete admitted deterministic sample corpora"};
+  let artifacts;
+  const incumbent=compileNativeMachine(program,name,{...options,machineFeedback:undefined,collectCandidates:rows=>{artifacts=rows;}});
+  if(!artifacts||artifacts.length<2||artifacts[0].bytes>16384)return {status:"not-applicable",reason:"No distinct bounded verified alternatives"};
+  const dir=mkdtempSync(join(tmpdir(),"gs-machine-timing-"));
+  try{
+    const source=join(dir,"measure.c"),binary=join(dir,"measure"),assembly=[];
+    writeFileSync(source,harness(inputs,artifacts));
+    for(let i=0;i<artifacts.length;i++){
+      const file=join(dir,"candidate-"+i+".s");
+      writeFileSync(file,machineAssembly(context.target,"gs_timing_"+i,Buffer.from(artifacts[i].hex,"hex")));assembly.push(file);
+    }
+    const built=spawnSync("gcc",["-O2","-fno-lto",source,...assembly,"-o",binary],{encoding:"utf8",timeout:15000,maxBuffer:1024*1024});
+    if(built.error||built.status!==0)return {status:"not-applicable",reason:"Native timing harness compilation failed: "+String(built.stderr??built.error?.message??"").slice(0,1200)};
+    const run=spawnSync(binary,[],{encoding:"utf8",timeout:15000,maxBuffer:1024*1024});
+    if(run.error||run.status!==0)return {status:"not-applicable",reason:"Native timing execution or independent result check failed"};
+    const corpora=Array.from({length:corpusCount},()=>artifacts.map(a=>({id:a.codeHash,artifact:a,penalty:0,times:[]})));
+    for(const line of run.stdout.trim().split("\n")){
+      const [c,r,i,t]=line.split(" ").map(Number),entry=corpora[c]?.[i];
+      if(!Number.isInteger(r)||r<0||r>=repeatCount||!entry||entry.times[r]!==undefined||!Number.isFinite(t)||t<=0)
+        return {status:"not-applicable",reason:"Incomplete native timing measurements"};
+      entry.times[r]=positiveInteger(t);
+    }
+    if(corpora.some(entries=>entries.some(e=>Array.from({length:repeatCount},(_,i)=>e.times[i]).some(t=>!t))))
+      return {status:"not-applicable",reason:"Incomplete native timing measurements"};
+    const {selected,paired}=selectConfirmedMachineTiming(corpora,incumbent.codeHash);
+    const body=machineTimingBody.parse({schema,...context,incumbent:incumbent.codeHash,selected:selected.id,
+      outcome:selected.id===incumbent.codeHash?"retained":"improved",artifact:selected.artifact,
+      samples:sampleCount*corpusCount,repeats:repeatCount,distribution:"admitted-abi-box",elapsedMs:performance.now()-start,
+      measurements:paired.map(({entry,ratio,upper,confirmation})=>{
+        const times=[...entry.times,...confirmation.entry.times];
+        return {plan:entry.id,medianPs:quantile(times,.5),lowerPs:quantile(times,.25),upperPs:quantile(times,.75),
+          medianRatioBps:positiveInteger(ratio),upperRatioBps:positiveInteger(upper),
+          confirmationMedianRatioBps:positiveInteger(confirmation.ratio),confirmationUpperRatioBps:positiveInteger(confirmation.upper),
+          bytes:entry.artifact.bytes,estimatedCost:entry.artifact.estimatedCost,estimatedPathCost:entry.artifact.estimatedPathCost};
+      })});
+    return {status:"measured",body};
+  }finally{rmSync(dir,{recursive:true,force:true});}
+}

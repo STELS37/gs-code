@@ -223,6 +223,17 @@ node src/cli.mjs native-machine examples/native-control-cycle.gs shared_square -
 node src/cli.mjs native-machine examples/native-control-cycle.gs shared_product --target armv7m-thumb --objective size
 ```
 
+### Measured native machine selection
+
+On the native x86-64 host, the compiler can independently verify and measure several distinct machine schedules from one extraction pass. The local evolution journal retains the selected artifact and paired measurements; later compilation can restore the artifact without searching the schedules again. Each restoration checks the original GS function and actual bytes through the existing verifier (and optional authenticated proof memo).
+
+```sh
+node src/cli.mjs native-machine examples/native-control-cycle.gs event_threshold --evolution-store /tmp/gs-local-evolution --proof-cache /tmp/gs-local-proof --tune-machine
+node src/cli.mjs native-machine examples/native-control-cycle.gs event_threshold --evolution-store /tmp/gs-local-evolution --proof-cache /tmp/gs-local-proof
+```
+
+The same local receipt applies across positional renamings of the identical computation and contract. `--fresh-timing` requests another experiment; `--expected-calls` reports conservative execution payback. The explicit size objective retains its own static selection policy. Host measurements are local evidence, not portable semantic proofs.
+
 ### Cortex-M3 firmware
 
 ```sh

@@ -446,10 +446,32 @@ try {
   } else if(["native-machine","native-emit-x86","native-emit-thumb"].includes(command)&&args.length>=1){
     const {compileNative}=await import("./native-language.mjs");
     const {compileNativeMachine}=await import("./native-machine.mjs");
-    const research=await compilationResearch(args.slice(1));
+    const values=args.slice(1),machineArgs=[];let tune=false,fresh=false,expectedCalls;
+    for(let i=0;i<values.length;i++){
+      if(values[i]==="--tune-machine"){tune=true;continue;}
+      if(values[i]==="--fresh-timing"){fresh=true;continue;}
+      if(values[i]==="--expected-calls"){
+        const value=values[++i];
+        if(expectedCalls!==undefined||!/^\d+$/.test(value??"")||!Number.isSafeInteger(Number(value)))throw new Error("Invalid expected machine calls");
+        expectedCalls=Number(value);continue;
+      }
+      machineArgs.push(values[i]);
+    }
+    const research=await compilationResearch(machineArgs);
     const options={...machineOptions(research.args,{allowTarget:command==="native-machine"}),...research.options};
     if(command==="native-emit-thumb")options.target="armv7m-thumb";
-    const report=compileNativeMachine(compileNative(readFileSync(input,"utf8")),args[0],options);
+    const program=compileNative(readFileSync(input,"utf8"));
+    let timing;
+    if(tune){
+      if(!research.store)throw new Error("Machine tuning requires --evolution-store");
+      if(options.target&&options.target!=="x86_64-sysv"||options.objective&&options.objective!=="latency")
+        throw new Error("Machine timing measures the native x86-64 latency objective");
+      timing=await research.store.tuneMachine({program,functionName:args[0],rewrites:options.rewrites,proofCacheDir:options.proofCacheDir,
+        fresh,expectedCalls});
+    }else if(fresh||expectedCalls!==undefined)throw new Error("Machine timing options require --tune-machine");
+    options.machineFeedback=research.store?.machineFeedback();
+    const report=compileNativeMachine(program,args[0],options);
+    if(timing&&command==="native-machine")report.timing=timing;
     if(command!=="native-machine"){result=report.assembly;raw=true;}else result=report;
   } else if(command==="native-machine-check"&&args.length>=4){
     const {compileNative}=await import("./native-language.mjs");

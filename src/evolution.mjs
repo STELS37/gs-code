@@ -13,6 +13,8 @@ import {createEvolutionAnalysis} from "./evolution-analysis.mjs";
 import {createEvolutionRepairLookup} from "./evolution-reuse.mjs";
 import {createEvolutionRewriteLookup} from "./evolution-rewrite.mjs";
 import {arithmeticTimingBody,arithmeticTimingContext,prepareArithmeticTiming,benchmarkArithmetic,reusableArithmeticTiming} from "./native-arithmetic-feedback.mjs";
+import {machineTimingBody,machineTimingContextFor,benchmarkMachine,applyMachineTimingFeedback} from "./native-machine-feedback.mjs";
+import {machineFunction} from "./native-machine-domain.mjs";
 import {createArithmeticEconomyIndex,forecastArithmeticTuning,selectOptimizationPortfolio,arithmeticTimingWorkspace} from "./native-arithmetic-economy.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {buildCommunityAgenda,selectCommunityAgenda,advanceFields,researchAreas} from "./evolution-agenda.mjs";
@@ -63,7 +65,7 @@ export const intentContextFields={component:componentName,semanticHash:id.option
 const reviewable=z.enum(["intent","proposal","experiment","observation","evidence"]);
 export const knowledgeReviewFields={target:id,state:z.enum(["active","questioned","discarded"]),reason:text,contributor:text.optional()};
 const review=z.strictObject({...knowledgeReviewFields,targetKind:reviewable,previous:id.optional()});
-const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:arithmeticTimingBody,intent,review};
+const schemas={proposal,program,experiment,link,evidence,observation,friction:frictionBody,timing:z.union([arithmeticTimingBody,machineTimingBody]),intent,review};
 export const portableEvolutionKind=kind=>kind!=="friction"&&kind!=="timing"&&kind!=="review";
 const kinds=Object.keys(schemas);
 const envelope=z.strictObject({schema:z.literal(recordSchema),id,kind:z.enum(kinds),body:json});
@@ -123,6 +125,10 @@ function summary({id,kind,body}){
     verdict:body.report.verdict};
   if(kind==="observation")return {id,kind,proposal:body.proposal,experiment:body.experiment,
     contributor:body.contributor,outcome:body.outcome,metricCount:body.metrics.length,reproducible:body.reproduction!==undefined};
+  if(kind==="timing"&&body.schema==="gs-code/machine-timing-v1"){
+    const {artifact,...receipt}=body;
+    return {id,kind,...receipt,bytes:artifact.bytes};
+  }
   return {id,kind,...body};
 }
 export function evolutionReferences(record){return references(record);}
@@ -315,7 +321,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
         }
       }
       if(portableEvolutionKind(r.kind))portableInventory?.add(r.id);
-      if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;timingEconomy.add(r);}
+      if(r.kind==="timing"){timings.set(r.body.key,r.id);timingSnapshot=undefined;if(!r.body.schema)timingEconomy.add(r);}
       if(r.kind==="experiment"){
         experiments.push(r.id);
         if(!s.goals?.length)rewriteVersion++;
@@ -456,6 +462,53 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       };
     }
     return timingSnapshot;
+  }
+  async function tuneMachine({program,functionName,rewrites,fresh=false,proofCacheDir,resourcePool=resources,resourceWork=coordinator,expectedCalls}){
+    const p=typedProgram(program),options={rewrites,proofCacheDir},context=machineTimingContextFor(p,functionName,options);
+    if(!context)return {status:"not-applicable",reason:"Requires the native x86-64 timing environment"};
+    if(expectedCalls!==undefined&&(!Number.isSafeInteger(expectedCalls)||expectedCalls<0))
+      fail("expectedCalls must be a nonnegative safe integer");
+    const economics=record=>{
+      const b=record.body,base=b.measurements.find(m=>m.plan===b.incumbent),
+        selected=b.measurements.find(m=>m.plan===b.selected),
+        // Conservative paired ratio and lower-quartile baseline time.
+        saving=BigInt(base.lowerPs)*BigInt(Math.max(0,10000-Math.max(selected.upperRatioBps,selected.confirmationUpperRatioBps)))/10000n,
+        cost=BigInt(Math.ceil(b.elapsedMs*1000000000));
+      return {observedSavingPsPerCall:String(saving),measuredTuningCostPs:String(cost),
+        ...(saving?{breakEvenCalls:String((cost+saving-1n)/saving)}:{}),
+        ...(expectedCalls!==undefined?{expectedCalls,estimatedNetPs:String(saving*BigInt(expectedCalls)-cost)}:{})};
+    };
+    const known=()=>{
+      if(fresh)return;
+      const key=timings.get(context.key),record=key?read(key):undefined;
+      if(record&&applyMachineTimingFeedback(p,functionName,machineFunction(p,functionName),options,()=>record))
+        return {status:"measured",reused:true,record,revision:head.revision,function:functionName,economics:economics(record)};
+    };
+    const run=async()=>{
+      refresh();
+      const prior=known();if(prior)return prior;
+      if(expectedCalls===0)return {status:"deferred",reason:"no-expected-executions",function:functionName};
+      // Estimate compiler/harness scratch plus verified artifacts; the
+      // shared coordinator accounts for CPU and other active work.
+      const bytes=64*1024*1024,workspace=quoteNativeWorkspace(resourcePool,bytes);
+      if(!workspace.feasible)return {status:"deferred",reason:"workspace-capacity",workspace,function:functionName};
+      const attempt=await resourceWork.tryCompute(()=>{
+        refresh();
+        const prior=known();if(prior)return prior;
+        const quote=quoteNativeWorkspace(resourcePool,bytes);
+        if(!quote.feasible)return {status:"deferred",reason:"workspace-capacity",workspace:quote,function:functionName};
+        const lease=reserveNativeWorkspace(resourcePool,"optimization-workspace",bytes,{maxEvictedUtilityNs:quote.evictedUtilityNs});
+        if(lease.status!=="reserved")return {status:"deferred",reason:lease.reason,workspace:lease.quote,function:functionName};
+        let result;
+        try{result=benchmarkMachine(p,functionName,options);}
+        finally{lease.release();}
+        if(!result.body)return {...result,function:functionName};
+        const record=make("timing",result.body),saved=append([record]);
+        return {status:"measured",...saved,record,reused:false,function:functionName,workspace:lease.quote,economics:economics(record)};
+      });
+      return attempt.ran?attempt.value:{status:"deferred",reason:attempt.reason,function:functionName};
+    };
+    return coordinator.exclusive("batch",["machine-timing-runtime",context.environment],run);
   }
   function knownArithmeticTiming(fn,profile,rewrites,context,{fresh,samples,repeats}){
     if(!context||fresh)return;
@@ -889,7 +942,7 @@ export function openEvolutionStore(directory,{resources=nativeResources,coordina
       const ex=experimentRecords(proposalId,baseline,candidate,goals);
       return {record:ex.record,association:ex.association.id,...append(ex.records)};
     },
-    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,tuneArithmetic,tuneArithmeticPortfolio,
+    contribute,trial,observe,recordIntent,intentContext,reviewKnowledge,agenda,advance,seedCatalog,sync,repairCandidates,optimizationRules,arithmeticFeedback,machineFeedback:arithmeticFeedback,tuneMachine,tuneArithmetic,tuneArithmeticPortfolio,
     resourceStats(){return {coordination:coordinator.stats(),...(resources===false?{}:{resources:resources.stats()})};},
     recordFriction(input){
       const event=frictionEvent.parse(input),proposal=make("proposal",researchDescription(event.code).proposal);

@@ -16,6 +16,7 @@ import {encodeMachineControl} from "./native-machine-control-codegen.mjs";
 import {machineScale,machineQuotientRange,quotientArithmeticRoot,finishMachineQuotient} from "./native-machine-quotient.mjs";
 import {verifyNativeMachine,verifyMachineLeaf} from "./native-machine-verify.mjs";
 import {createHash} from "node:crypto";
+import {applyMachineTimingFeedback} from "./native-machine-feedback.mjs";
 const commutative=new Set(["add","mul"]);
 const cache=new WeakMap();
 const unsupported=reason=>{throw new MachineLoweringUnsupported(reason);};
@@ -56,7 +57,7 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
   return {...frame,schedule:chosen.name,...info,abstractPeakRegisters:chosen.peak};
 }
 function fitsHostResult(range){return machineResultFits(range,64,"signed");}
-export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",objective="latency",rewrites}={}){
+export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",objective="latency",rewrites,machineFeedback,collectCandidates}={}){
   const abi=machineTarget(target),{program,fn,scale}=machineFunction(input,name,target);
   if(!["auto",32,64].includes(wordWidth))throw new Error("Invalid machine word selection");
   if(!["auto","source"].includes(scheduling))throw new Error("Invalid machine scheduling selection");
@@ -66,7 +67,12 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   let entries=cache.get(program);if(!entries){entries=new Map();cache.set(program,entries);}
   // Only immutable strings/metadata are cached; callers cannot mutate the
   // accepted executable bytes or invalidate the evidence through a view.
-  if(proofCacheDir===undefined&&entries.has(key))return structuredClone(entries.get(key));
+  const feedbackOptions={target,optimize,wordWidth,scheduling,storage,objective,rewrites,proofCacheDir};
+  if(machineFeedback&&!collectCandidates){
+    const measured=applyMachineTimingFeedback(program,name,{fn,scale},feedbackOptions,machineFeedback);
+    if(measured)return measured;
+  }
+  if(!collectCandidates&&proofCacheDir===undefined&&entries.has(key))return structuredClone(entries.get(key));
   const control=!isNativeArithmeticRegion(fn.body),plan=control?machineControlPlan(fn,target):undefined;
   const domain=machineDomain(fn,target),range=machineQuotientRange(control?plan.range:machineResultRange(fn,domain,machinePolynomial(fn,[fn.body])[0]),scale);
   if(abi.abiWidth===64&&!fitsHostResult(range))unsupported("Cannot prove that the exact result fits the signed 64-bit ABI");
@@ -215,13 +221,47 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
     const latency=(a,b)=>(a.pathCost??a.cost)-(b.pathCost??b.cost)||rank(a,b);
     batch.sort(objective==="size"?(a,b)=>a.bytes.length-b.bytes.length||latency(a,b):control?latency:rank);
     candidates.push(...batch);
-    for(const c of batch){
+    const checked=new Map();
+    function verify(c){
+      if(checked.has(c))return checked.get(c);
+      let proof;
       try{
-        evidence=verifyNativeMachine(program,name,c.bytes,{...c,target,proofCacheDir});
-        if(evidence.control?.unusedArithmeticObservations)continue;
-        selected=c;return;
+        proof=verifyNativeMachine(program,name,c.bytes,{...c,target,proofCacheDir});
+        if(proof.control?.unusedArithmeticObservations)proof=undefined;
+      }catch(error){failures.push(error.message);}
+      checked.set(c,proof);return proof;
+    }
+    for(const c of batch){
+      const proof=verify(c);
+      if(proof){selected=c;evidence=proof;break;}
+    }
+    if(selected&&collectCandidates){
+      // Sample distinct executable candidates from the same extraction
+      // pass, covering latency, footprint, static and bypass costs.
+      // No raw candidate leaves this boundary without its byte proof.
+      const artifact=(c,proof)=>({
+        hex:Buffer.from(c.bytes).toString("hex"),codeHash:proof.codeHash,
+        width:c.width,interpretation:c.interpretation,
+        bytes:proof.bytes,stackBytes:proof.stackBytes,instructions:proof.instructions,
+        estimatedCost:c.cost,estimatedPathCost:c.pathCost??c.cost,
+        estimatedShortPathCost:c.shortPathCost??c.cost});
+      const measured=[artifact(selected,evidence)],seen=new Set([evidence.codeHash]);
+      const orders=[(a,b)=>a.bytes.length-b.bytes.length||latency(a,b),rank,
+        (a,b)=>(a.shortPathCost??a.cost)-(b.shortPathCost??b.cost)||latency(a,b),latency];
+      const queues=orders.map(compare=>batch.slice().sort(compare));
+      const cursors=queues.map(()=>0);let attempts=0;
+      while(measured.length<6&&attempts<18&&cursors.some((i,k)=>i<queues[k].length)){
+        for(let k=0;k<queues.length&&measured.length<6&&attempts<18;k++){
+          for(let i=cursors[k];i<queues[k].length&&attempts<18;i++){
+            cursors[k]=i+1;
+            const c=queues[k][i],hash=createHash("sha256").update(c.bytes).digest("hex");
+            if(seen.has(hash)||c.bytes.length>16384)continue;
+            seen.add(hash);attempts++;const proof=verify(c);
+            if(proof){measured.push(artifact(c,proof));break;}
+          }
+        }
       }
-      catch(error){failures.push(error.message);}
+      collectCandidates(measured);
     }
   }
   // RAM is a fallback when no register-only candidate can be verified.
@@ -239,5 +279,5 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
       peakSlots:selected.peakSlots??0,rematerializations:selected.rematerializations??0,
       costModel:target==="armv7m-thumb"?"thumb-instruction-and-memory-access-count-v1":target==="riscv32-ilp32"?"rv32im-static-weights-v1 (mul=3, stack-access=2, others=1)":"scalar-instruction-weights-v2 (imul=3, stack-access=2, others=1)",candidates:candidates.length,
       rejected:[...new Set(failures)],alternatives:candidates.map(c=>({width:c.width,interpretation:c.interpretation,method:c.method,immediates:c.immediates,schedule:c.schedule,peakRegisters:c.peakRegisters,abstractPeakRegisters:c.abstractPeakRegisters,stackBytes:c.stackBytes??0,stackReads:c.stackReads??0,stackWrites:c.stackWrites??0,bytes:c.bytes.length,instructions:c.instructions,estimatedCost:c.cost,estimatedPathCost:c.pathCost??c.cost,estimatedShortPathCost:c.shortPathCost??c.cost}))}};
-  if(proofCacheDir===undefined)entries.set(key,result);return structuredClone(result);
+  if(!collectCandidates&&proofCacheDir===undefined)entries.set(key,result);return structuredClone(result);
 }
