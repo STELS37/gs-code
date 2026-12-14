@@ -719,6 +719,22 @@ measured content and selects the highest-ranked feasible compiled plan.
 preferences to obtain four different effective arrangements without
 author-specified width breakpoints. See [weighted visual synthesis](docs/ARCHITECTURE.md#weighted-visual-synthesis).
 
+Agents can render and inspect every retained composition in an isolated
+Chromium review. For example:
+
+~~~sh
+printf '%s\n' '[{"id":"wide","width":1280,"height":900,"state":{"balance":"120000","savings":"80000","frozen":false}}]' |
+  node scripts/review-native-visual.mjs examples/native-ledger-synthesis.gs - flow
+~~~
+
+The review emits semantic findings, actual geometry and hit-test
+observations, screenshot identities, and a recommendation for each
+tested environment. Pass a case JSON file instead of stdin to compare
+multiple viewport, theme, density and state combinations; optional
+`--images directory` retains the viewport screenshots. Temporary
+profiles and isolated application stores are discarded by default.
+See [rendered visual evidence](docs/ARCHITECTURE.md#rendered-visual-evidence).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)

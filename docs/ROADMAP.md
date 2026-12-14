@@ -143,9 +143,14 @@ pass independent task traces in browser and native Tk. Weighted visual
 synthesis now searches arbitrary authored preference bundles, preserves
 required relations, derives exact horizontal applicability intervals,
 shares reusable axis plans and checks intrinsic content before selecting
-a retained completion. The next research slice concerns creative model
-proposals and rendered evaluation, more general optimization, stable
-dynamic collection occurrences and coherent event/frame identities.
+a retained completion. An isolated Chromium review now executes each
+retained candidate against explicit environment and state cases,
+independently observes semantic occurrences, text and input hit testing,
+captures real screenshot identities and reports localized defects and
+observed candidate recommendations. Extend this feedback into creative
+model proposals and visual preference evaluation, more general
+optimization, stable dynamic collection occurrences and coherent
+event/frame identities.
 See [free visual composition](ARCHITECTURE.md#free-visual-composition).
 
 ## First experiment

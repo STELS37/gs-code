@@ -2863,10 +2863,89 @@ factored representation is 22,987 serialized bytes versus 22,901 bytes
 with inline candidate axes; sharing is useful where axes actually repeat,
 not a universal storage reduction.
 
-The visual compiler still does not synthesize novel artistic solutions
-from prose, evaluate rendered aesthetics, optimize arbitrary continuous
-constraints, project dynamic keyed collections, or provide a general
-interaction/hit-test calculus.
+### Rendered visual evidence
+
+A review experiment uses the original GS source, one composition identity
+and explicit cases of state, viewport, density and theme. The review
+planner enumerates every retained completion (including each base
+arrangement) and constructs an isolated model with its selected preference
+relations required. It verifies the exact compiled axes, domain model
+identity, projection graph and semantic presentation identity outside
+the target composition before accepting the trial. This makes a candidate
+independently executable without introducing a production override
+endpoint or changing the original source.
+
+The reviewer launches the ordinary local HTTP application with a fresh
+in-memory store and the real Chromium renderer. The same managed
+Chromium driver is used by the existing browser integration suite.
+Expected semantic occurrences, labels, values, ancestor visibility,
+operation identities and parameter controls are derived independently
+from the application contract and an exact initial snapshot. Observation
+reads mounted DOM geometry and text ranges, compares occurrence and
+value identities, checks horizontal overflow and containment in assigned
+slots, and samples actual browser hit testing. Text samples use their
+range centers; controls use the center and four inset points after
+vertical scrolling into view. The checker records clipping, missing
+text, blocked hit samples, focusability metadata and semantic control
+mismatches as localized findings. Deliberate graphical layering is not
+itself a defect. Stable geometry, labels, values and input state before
+and after observation are checked, with the initial scroll position
+restored. Each trial also checks that its durable state and revision
+did not change.
+
+A report retains the original model and presentation identities, exact
+candidate plan and isolated contract identities, state fingerprint,
+browser and environment, identities of fetched renderer assets, raw
+observations, findings, and the SHA-256 and dimensions of a real viewport
+PNG capture. Screenshot bytes are discarded by default; an explicit
+image sink or command option can retain them for a model's visual
+analysis. The report distinguishes the first mathematically applicable
+isolated candidate from the highest-ranked candidate passing these
+observed checks, or reports no observed recommendation. This is evidence
+for an agent's next localized edit, not a silent modification to the
+deployed presentation.
+
+Reproduce:
+
+~~~sh
+node --test test/native-visual-review.test.mjs
+node integration/native-app/visual-review.mjs
+printf '%s\n' '[{"id":"wide","width":1280,"height":900,"state":{"balance":"120000","savings":"80000","frozen":false}}]' |
+  node scripts/review-native-visual.mjs examples/native-ledger-synthesis.gs - flow
+~~~
+
+The cases input is an array with id, width, height, state, optional
+density (default 1) and theme (light or dark, default light). The command
+writes a JSON report to stdout; --images directory optionally retains
+screenshots with per-case indexed filenames. Each review creates and
+cleans its own browser profile, uses loopback-only application listeners
+and discards its in-memory state. This experiment needs Chromium, as
+does the existing real browser integration.
+
+The DE3 real-rendering experiment evaluated 28 trials across seven
+cases. The ledger uses five retained completions across five
+environments, including a density-2 dark viewport and a frozen account
+with a 51-digit total. All 25 trial states remained unchanged. The
+observed recommendations for wide, medium, narrow and small viewports
+were respectively panorama, controls+paired, paired and base; the
+frozen long-value case also selected paired with the transfer action
+hidden and all three expected remaining controls accessible to the
+sampled probes. Eleven ledger trials were unresolved at their tested
+viewport; fourteen passed the observed checks. A separate
+mathematically feasible overlap witness had three of six controls
+obscured, with five obscured text samples; the reviewer recommended
+the base alternative instead. An overflowing long-text witness
+produced two findings and no recommendation.
+
+These checks are sampled browser observations, not proofs that every
+pixel, gesture, screen-reader interaction or visual design is correct.
+They do not evaluate beauty, color contrast conformance or actual
+keyboard traversal exhaustively. The review currently examines a
+single selected composition at a time on Chromium. The visual compiler
+does not yet synthesize artistic programs from prose, optimize arbitrary
+continuous constraints, project dynamic keyed collections, or implement
+a general interaction calculus. The report provides concrete evidence
+for subsequent model-driven design generation and revision.
 
 ## Compatibility
 
