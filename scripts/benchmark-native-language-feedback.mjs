@@ -5,11 +5,12 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {importNativeGGUFLanguageModel} from "../src/native-tensor-llm.mjs";
 import {importLlama2cCheckpoint} from "../src/native-llama2c.mjs";
-import {createNativeLanguageModelSession,describeNativeLanguageExecutionFeedback,executeNativeLanguageMeasuredRequest,greedyNativeLanguageToken} from "../src/native-language-model.mjs";
+import {createNativeLanguageModelSession,describeNativeLanguageExecutionFeedback,executeNativeLanguageMeasuredRequest,greedyNativeLanguageToken,createNativeLanguagePrefixCache,generateNativeLanguageSessionTokens,generateNativeLanguageTokens,planNativeLanguageMeasuredGeneration} from "../src/native-language-model.mjs";
+import {createNativeTensorMemo} from "../src/native-tensor-memo.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
-const [path,promptText,trainText="22",validationText="5",stepsText="3"]=process.argv.slice(2);
+const [path,promptText,trainText="22",validationText="5",stepsText="3",mode="independent"]=process.argv.slice(2);
 const trainingRequests=Number(trainText),validationRequests=Number(validationText),steps=Number(stepsText);
-if(!path||![trainingRequests,validationRequests,steps].every(n=>Number.isSafeInteger(n)&&n>0))throw Error("Usage: checkpoint [prompt token JSON] [training requests] [validation requests] [steps]");
+if(!path||![trainingRequests,validationRequests,steps].every(n=>Number.isSafeInteger(n)&&n>0)||!["independent","reuse"].includes(mode))throw Error("Usage: checkpoint [prompt token JSON] [training requests] [validation requests] [steps] [independent|reuse]");
 const {model}=path.endsWith(".gguf")?importNativeGGUFLanguageModel(path):importLlama2cCheckpoint(path),
   prompt=JSON.parse(promptText??(model.config.vocabSize>10000?"[785,6722,315,9625,374]":"[1,15,41,63,29]"));
 if(!Array.isArray(prompt)||!prompt.length||prompt.some(id=>!Number.isSafeInteger(id)||id<0||id>=model.config.vocabSize)||
@@ -66,6 +67,91 @@ function pairs(first,count){
     medianCpuMs:Object.fromEntries(Object.entries(receipts).map(([b,s])=>[b,median(s.map(r=>r.cpuMs))])),
     pairedWins:receipts["auto-measured"].filter((r,i)=>r.wallMs<receipts.auto[i].wallMs).length,receipts};
 }
+// Each policy has its own identical prefix/memo capacity. Compare the
+// previous per-step selector against coherent generation and fixed auto.
+// Endpoint parity is verified outside each timed request, using only
+// exact retained endpoints; no extra inference is performed by the check.
+function compareReuse(){
+  const names=["fixed","step","coherent"],capacityBytes=64*1024*1024,memoBytes=16*1024*1024;
+  const variants=Object.fromEntries(names.map(name=>[name,{
+    backend:name==="fixed"?"auto":"auto-measured",cache:createNativeLanguagePrefixCache(model,{capacityBytes}),
+    memo:createNativeTensorMemo({policy:"adaptive",maxBytes:memoBytes,resources:false})
+  }]));
+  const rows=[],digest=createHash("sha256");let comparedEndpointLogits=0,comparedTokens=0;
+  function run(name,ids){
+    const {backend,cache,memo}=variants[name],stepOptions={backend,execution:"prepared",memo},
+      cpu=process.cpuUsage(),started=performance.now();
+    const r=name==="step"?generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,ids,
+      {maxNewTokens:steps,stopTokens:[],prefillCache:cache,stepOptions}):
+      generateNativeLanguageTokens(model,ids,{...stepOptions,maxNewTokens:steps,stopTokens:[],prefixCache:cache});
+    const wallMs=performance.now()-started,c=process.cpuUsage(cpu),m=r.metrics,feedback=m.executionFeedback;
+    const endpoints=[ids,...(m.decodeSteps?[[...ids,...r.generatedTokens.slice(0,m.decodeSteps)]]:[])];
+    const outputs=endpoints.map(tokens=>{
+      const hit=cache.prefill(tokens,{backend,execution:"prepared",memo});
+      assert.equal(hit.cache.exactHit,true,"Verification must not execute a model step");
+      return hit.result.data;
+    });
+    assert.equal(r.generatedTokens.length,steps);
+    return {outputs,generated:r.generatedTokens,wallMs,cpuMs:(c.user+c.system)/1000,
+      reusedTokens:m.prefixReuse.reusedTokens,computedPrefillTokens:m.computedPrefillTokens,decodeSteps:m.decodeSteps,
+      memoHits:m.memo?.hits??0,crossRouteHits:m.memo?.crossRouteHits??0,productsEliminated:m.memo?.scalarProductsEliminated??0,
+      routes:feedback?.routes??{auto:m.logitRows},phase:feedback?.last?.phase??"fixed",feedbackRequests:feedback?.requests??0,
+      entries:cache.describe().entries,prefixBytes:cache.describe().payloadBytes,memoBytes:memo.describe().estimatedBytes};
+  }
+  try{
+    for(let i=0;i<trainingRequests+validationRequests;i++){
+      const ids=prompt.slice();ids[ids.length-1]=(ids.at(-1)+i%2)%model.config.vocabSize;
+      const runs={};
+      for(const name of names.map((_,j)=>names[(i+j)%names.length]))runs[name]=run(name,ids);
+      const base=runs.fixed;
+      for(const name of names.slice(1)){
+        const a=runs[name];
+        assert.deepEqual(a.generated,base.generated);
+        assert.equal(a.outputs.length,base.outputs.length);
+        for(let k=0;k<a.outputs.length;k++){
+          assert.ok(bits(a.outputs[k]).equals(bits(base.outputs[k])),"Retained FP32 endpoint mismatch "+name+" "+i);
+          comparedEndpointLogits+=a.outputs[k].length;digest.update(bits(a.outputs[k]));
+        }
+        comparedTokens+=a.generated.length;
+      }
+      for(const r of Object.values(runs))delete r.outputs;
+      rows.push(runs);
+    }
+    function summarize(slice){
+      return Object.fromEntries(names.map(name=>{
+        const rs=slice.map(r=>r[name]),routes={},phases={};
+        for(const r of rs){for(const [key,n] of Object.entries(r.routes))routes[key]=(routes[key]??0)+n;phases[r.phase]=(phases[r.phase]??0)+1;}
+        return [name,{requests:rs.length,medianWallMs:median(rs.map(r=>r.wallMs)),medianCpuMs:median(rs.map(r=>r.cpuMs)),
+          computedPrefillTokens:rs.reduce((n,r)=>n+r.computedPrefillTokens,0),reusedTokens:rs.reduce((n,r)=>n+r.reusedTokens,0),
+          memoHits:rs.reduce((n,r)=>n+r.memoHits,0),crossRouteHits:rs.reduce((n,r)=>n+r.crossRouteHits,0),productsEliminated:rs.reduce((n,r)=>n+r.productsEliminated,0),
+          feedbackRequests:rs.reduce((n,r)=>n+r.feedbackRequests,0),routes,phases,
+          peakPrefixBytes:Math.max(...rs.map(r=>r.prefixBytes)),peakMemoBytes:Math.max(...rs.map(r=>r.memoBytes)),
+          prefixEntries:rs.at(-1).entries}];
+      }));
+    }
+    const feedback=describeNativeLanguageExecutionFeedback(model),reference=rows[0].fixed.generated,
+      training=summarize(rows.slice(0,trainingRequests)),validation=summarize(rows.slice(trainingRequests));
+    for(const v of Object.values(variants)){v.cache.clear();v.memo.clear();}
+    // Also test the coherent admission path against the tightest complete
+    // physical route, independently of the prefix/memo experiment.
+    const admission=planNativeLanguageMeasuredGeneration(model,{tokens:prompt.length,maxNewTokens:steps,memoryBudgetBytes:Number.MAX_SAFE_INTEGER}),
+      memoryBudgetBytes=Math.min(...admission.candidates.filter(c=>c.available).map(c=>c.peakBytes)),
+      bounded=generateNativeLanguageTokens(model,prompt,{backend:"auto-measured",maxNewTokens:steps,stopTokens:[],memoryBudgetBytes});
+    assert.deepEqual(bounded.generatedTokens,reference);
+    assert.equal(bounded.metrics.generationAdmission.strategy,"coherent");
+    assert.ok(bounded.metrics.maxPlannedBytes<=memoryBudgetBytes);
+    return {schema:"gs-code/native-language-feedback-reuse-benchmark-v1",modelIdentity:model.identity,layerCount:model.layerCount,
+      parameterBytes:model.parameterBytes,prompt,steps,trainingRequests,validationRequests,comparedEndpointLogits,comparedTokens,
+      outputDigest:digest.digest("hex"),training,validation,feedback,
+      bounded:{memoryBudgetBytes,maxPlannedBytes:bounded.metrics.maxPlannedBytes,admission:bounded.metrics.generationAdmission,
+        feedback:bounded.metrics.executionFeedback,generatedTokens:bounded.generatedTokens},
+      scope:"Two alternating prompts, independent prefix/memo caches with equal capacities, three rotated policies; raw FP32 bits checked at prefill and final evaluated endpoints. Timings include generation and exclude verification reads. Model and prepared arenas shared. Budget admission checked separately without reuse."};
+  }finally{
+    for(const v of Object.values(variants)){v.cache.clear();v.memo.close();}
+  }
+}
+if(mode==="reuse")console.log(JSON.stringify(compareReuse(),null,2));
+else{
 const training=pairs(0,trainingRequests),trained=describeNativeLanguageExecutionFeedback(model),
   validation=pairs(trainingRequests,validationRequests),final=describeNativeLanguageExecutionFeedback(model);
 assert.equal(final.requests,trainingRequests+validationRequests);
@@ -73,3 +159,4 @@ console.log(JSON.stringify({schema:"gs-code/native-language-feedback-benchmark-v
   parameterBytes:model.parameterBytes,backends:tensorBackendCapabilities().supported,prompt,steps,comparedLogits,comparedTokens,outputDigest:digest.digest("hex"),
   training,trained,validation,final,
   scope:"Actual pretrained model, fresh contexts, distinct final prompt IDs, alternating baseline and online execution; all FP32 logits compared bitwise. No speculative duplicate evaluation inside the online executor. Timing is local and includes route selection."},null,2));
+}

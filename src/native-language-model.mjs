@@ -7,7 +7,7 @@ import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {tensorBackendCapabilities,tensorBackendNames,isTensorLinearBackend} from "./native-tensor-backend.mjs";
 import {createTensorExecutionFeedback,tensorDispatchHost} from "./native-tensor-dispatch.mjs";
-import {planNativeLanguageWorkingSet} from "./native-language-budget.mjs";
+import {planNativeLanguageWorkingSet,nativeDecoderKVWorkingSet} from "./native-language-budget.mjs";
 import {nativeResources} from "./native-resources.mjs";
 import {describeNativeTensorMemo,summarizeNativeTensorMemo} from "./native-tensor-memo.mjs";
 const schema="gs-code/native-language-model-v1",models=new WeakMap(),sessions=new WeakMap();
@@ -49,7 +49,7 @@ function measuredExecution(p,caps,choices,scope,{execution,attentionBackend,memo
     key=JSON.stringify({...scope,execution,attentionBackend:attentionBackend??null,
       host:tensorDispatchHost(caps).identity,supported:caps.supported,
       threads:process.env.GS_CODE_TENSOR_THREADS??null,profile:process.env.GS_CODE_TENSOR_DISPATCH_PROFILE??null,
-      memo:memoInfo?{policy:memoInfo.policy??"memo",maxBytes:memoInfo.maxBytes}:null,
+      memo:memoInfo?{policy:memoInfo.policy??"memo",maxBytes:memoInfo.maxBytes,maxEntries:memoInfo.maxEntries,warm:memoInfo.entries>0}:null,
       cacheBudget:nativeResources.budget(),memoryBudgetBytes:memoryBudgetBytes??null,resident:Boolean(p.wasmResidency)});
   const feedback=p.executionFeedback??=createTensorExecutionFeedback();
   return {feedback,ticket:feedback.acquire(key,choices,objective)};
@@ -58,20 +58,73 @@ function measuredReceipt(feedback,ticket,started,cpuStart,work){
   const wallNs=Math.max(1,(performance.now()-started)*1e6),cpu=process.cpuUsage(cpuStart);
   return feedback.observe(ticket,{wallNs,cpuNs:1000*(cpu.user+cpu.system),...(work===undefined?{}:{work})});
 }
+// The ordinary planner already verifies storage lifetimes and KV growth.
+// Compose its receipts at the two extrema of an unchunked generation:
+// the full prefill and the final possible single-token decode. For
+// fixed host/standalone placement the latter bounds earlier decode
+// steps because both live KV pages (including the staged tail) and
+// attention scratch are nondecreasing with context length.
+export function planNativeLanguageMeasuredGeneration(model,{tokens,maxNewTokens=32,execution="prepared",memoryBudgetBytes,externalKVBytes=0,memo}={}){
+  const c=model.config,p=state(model);
+  if(!positive(tokens)||tokens>c.maxSequenceLength||!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||
+    !Number.isSafeInteger(memoryBudgetBytes)||memoryBudgetBytes<0||!Number.isSafeInteger(externalKVBytes)||externalKVBytes<0)
+    fail("invalid measured generation budget");
+  const budget=Math.min(maxNewTokens,c.maxSequenceLength-tokens),decodeSteps=Math.max(0,budget-1);
+  // Resident placement can grow the authoritative region during prefill;
+  // leave that path to the existing step-by-step admission. No migration
+  // or physical allocation is performed to compare candidates.
+  if(execution==="prepared-resident")return {schema:"gs-code/native-language-generation-admission-v1",
+    tokens,decodeSteps,execution,memoryBudgetBytes,externalKVBytes,candidates:[],eligible:[],strategy:"incremental-admission"};
+  const plan=(rows,contextLength)=>{
+    const current=nativeDecoderKVWorkingSet(c,model.layerCount,contextLength,rows).currentReservedBytes;
+    return planNativeLanguageModelStep(model,{tokens:rows,contextLength,backend:"auto-measured",execution,
+      memoryBudgetBytes,existingKVBytes:externalKVBytes+current,memo});
+  };
+  const prefill=plan(tokens,0),decode=decodeSteps?plan(1,tokens+decodeSteps-1):undefined;
+  const candidates=measuredRoutes(p,tensorBackendCapabilities(),execution).map(backend=>{
+    const a=prefill.candidates.find(x=>x.backend===backend),b=decode?.candidates.find(x=>x.backend===backend);
+    const available=Boolean(a&&(!decode||b)),peakBytes=available?Math.max(a.peakBytes,b?.peakBytes??0):null;
+    return {backend,execution,available,peakBytes,fits:available&&a.fits&&(!decode||b.fits),
+      ...(a?{prefillPeakBytes:a.peakBytes}:{}),...(b?{lastDecodePeakBytes:b.peakBytes}:{}),
+      ...(available?{}:{unavailable:[...prefill.unavailable,...(decode?.unavailable??[])].filter(x=>x.backend===backend)})};
+  });
+  const eligible=candidates.filter(x=>x.fits).map(x=>x.backend);
+  return {schema:"gs-code/native-language-generation-admission-v1",tokens,decodeSteps,execution,memoryBudgetBytes,externalKVBytes,
+    candidates,eligible,strategy:eligible.length?"coherent":"incremental-admission"};
+}
 // One coherent route for the entire ordinary generation. The callback
 // executes the real request once and returns its actual model-step count.
 // Benchmarking can inspect the same execution path without extra probes.
-export function executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens=32,stopTokens=[],execution="prepared",attentionBackend}={},execute){
+export function executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens=32,stopTokens=[],execution="prepared",attentionBackend,prefixCache,memo,memoryBudgetBytes,externalKVBytes}={},execute){
   const ids=tokensOf(model,prompt),p=state(model),c=model.config;
   if(typeof execute!=="function"||!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid measured generation");
   if(!["prepared","prepared-host","prepared-resident","dynamic"].includes(execution))fail("invalid model execution strategy");
-  const caps=tensorBackendCapabilities(),choices=measuredRoutes(p,caps,execution),
-    {feedback,ticket}=measuredExecution(p,caps,choices,{scope:"generation",tokens:ids.length,maxNewTokens:Math.min(maxNewTokens,c.maxSequenceLength-ids.length),
-      stopTokens:[...new Set(stopTokens)].sort((a,b)=>a-b)},{execution,attentionBackend});
-  const started=performance.now(),cpuStart=process.cpuUsage(),result=execute(ticket.route,ids);
-  const work=result.metrics.logitRows;
-  return {result,feedback:measuredReceipt(feedback,ticket,started,cpuStart,work)};
+  const cache=prefixCache===undefined?undefined:prefixCaches.get(prefixCache);
+  if(prefixCache!==undefined&&cache?.model!==model)fail("incompatible prefix cache model");
+  const started=performance.now(),cpuStart=process.cpuUsage();
+  const admission=memoryBudgetBytes===undefined?undefined:planNativeLanguageMeasuredGeneration(model,{tokens:ids.length,maxNewTokens,execution,memoryBudgetBytes,externalKVBytes,memo});
+  if(admission&&!admission.eligible.length)return {result:execute("auto-measured",ids),admission};
+  const caps=tensorBackendCapabilities(),choices=admission?.eligible??measuredRoutes(p,caps,execution);
+  if(!choices.length)fail("no available measured execution route");
+  const budget=Math.min(maxNewTokens,c.maxSequenceLength-ids.length),
+    prefix=cache?.inspect(ids,{backend:"auto-measured",execution,attentionBackend});
+  // A complete cached endpoint with at most one sampled token has no
+  // physical model work to compare. Do not advance the learning clock.
+  if(prefix?.exactHit&&budget<=1){
+    return {result:execute(choices[0],ids),feedback:{route:choices[0],phase:"reuse",recorded:false}};
+  }
+  const {feedback,ticket}=measuredExecution(p,caps,choices,{scope:"generation",tokens:ids.length,maxNewTokens:budget,
+    stopTokens:[...new Set(stopTokens)].sort((a,b)=>a-b),...(prefix?{prefix}:{}),...(admission?{externalKVBytes:admission.externalKVBytes}:{})},
+    {execution,attentionBackend,memo,memoryBudgetBytes});
+  const result=execute(ticket.route,ids);
+  // Equal model-step counts can hide different prefill row counts. Use
+  // actual evaluated token rows for prefix reuse cohorts, not cached hits.
+  const work=result.metrics.computedPrefillTokens===undefined?result.metrics.logitRows:
+    result.metrics.computedPrefillTokens+result.metrics.decodeSteps;
+  if(work===0||result.reason==="memory-budget")
+    return {result,admission,feedback:{...ticket,phase:work===0?"reuse":"incomplete",recorded:false}};
+  return {result,admission,feedback:measuredReceipt(feedback,ticket,started,cpuStart,work)};
 }
 export function describeNativeLanguageExecutionFeedback(model){
   return state(model).executionFeedback?.describe()??{schema:"gs-code/native-execution-feedback-v1",requests:0,explorations:0,decisions:0,cases:[]};
@@ -276,7 +329,7 @@ export function greedyNativeLanguageToken(logits){
 // numerical execution configuration. Snapshots are never exposed directly.
 // Reuse arbitrary common prefixes by truncating a private COW fork;
 // an exact endpoint also carries its last-token logits.
-const prefixCaches=new WeakMap();
+const prefixCaches=new WeakMap(),measuredPrefixScope=Symbol("measured-prefix-scope");
 function prefixExecution(options={}){
   let {backend="auto",attentionBackend,execution="prepared"}=options;
   const supported=tensorBackendCapabilities().supported;
@@ -326,10 +379,8 @@ export function createNativeLanguagePrefixCache(model,{capacityBytes=64*1024*102
     }
     return entries.has(entry);
   }
-  function prefill(tokens,options={}){
-    const ids=tokensOf(model,tokens);
-    if(ids.length>model.config.maxSequenceLength)fail("sequence capacity exceeded");
-    const policy=prefixExecution(options),key=JSON.stringify(policy);
+  function lookup(ids,policy){
+    const key=JSON.stringify(policy);
     let best,matched=0,skip=0,exact=false;
     for(const entry of entries){
       if(entry.key!==key)continue;
@@ -343,6 +394,17 @@ export function createNativeLanguagePrefixCache(model,{capacityBytes=64*1024*102
         best=entry;matched=common;skip=usable;exact=endpoint;
       }
     }
+    return {key,best,matched,skip,exact};
+  }
+  function inspect(ids,options){
+    const {skip,exact}=lookup(ids,prefixExecution(options));
+    return {reusedTokens:skip,exactHit:exact,capacityBytes,maxEntries};
+  }
+  function prefill(tokens,options={},logicalOptions=options){
+    const ids=tokensOf(model,tokens);
+    if(ids.length>model.config.maxSequenceLength)fail("sequence capacity exceeded");
+    const policy=prefixExecution(options),logical=logicalOptions===options?policy:prefixExecution(logicalOptions),
+      {key,best,matched,skip,exact}=lookup(ids,logical);
     let session=skip?best.session.fork():createNativeLanguageModelSession(model),result;
     if(skip&&!exact)session.truncate(skip);
     if(exact){
@@ -357,8 +419,10 @@ export function createNativeLanguagePrefixCache(model,{capacityBytes=64*1024*102
     return {session,result,cache:{matchedTokens:matched,reusedTokens:skip,computedTokens:ids.length-skip,exactHit:exact,
       eliminatedLayerRows:skip*model.layerCount,retained:describe()}};
   }
-  const api=Object.freeze({describe,prefill,clear(){entries.clear();return describe();}});
-  prefixCaches.set(api,{model,storage:extra=>prefixStorage(entries,extra),
+  // Only the private generation driver can use a different physical
+  // route within the existing auto-measured numerical cache scope.
+  const api=Object.freeze({describe,prefill:(tokens,options)=>prefill(tokens,options),clear(){entries.clear();return describe();}});
+  prefixCaches.set(api,{model,inspect,prefill,storage:extra=>prefixStorage(entries,extra),
     retainGenerated:(ids,session,result,options)=>retain(ids,session,result,JSON.stringify(prefixExecution(options)))});return api;
 }
 // The same physical-page identity accounting also covers live manual
@@ -370,7 +434,7 @@ export function describeNativeLanguagePrefixStorage(cache,contexts=[]){
 }
 
 // Generation is independent of the architecture that implements step().
-function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={},prefillCache}={}){
+function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],stepOptions={},prefillCache,[measuredPrefixScope]:prefixScope}={}){
   const ids=tokensOf({config:c},prompt);
   if(!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid generation configuration");
@@ -400,7 +464,7 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
   };
   let prefixReuse;
   if(prefillCache&&!bounded){
-    const prepared=prefillCache.prefill(ids,stepOptions);
+    const prepared=prefixScope?prefixCaches.get(prefillCache).prefill(ids,stepOptions,prefixScope):prefillCache.prefill(ids,stepOptions);
     session=prepared.session;prefill=prepared.result;prefixReuse=prepared.cache;trackFeedback(prefill);
     if(prefill.metrics.memo)memoReport=summarizeNativeTensorMemo(stepOptions.memo,[memoReport,prefill.metrics.memo]);
     offset=ids.length;prefillChunks=prefixReuse.computedTokens?1:0;
@@ -446,7 +510,7 @@ function* languageGeneration(session,c,prompt,{maxNewTokens=32,stopTokens=[],ste
     // normally has no KV state yet; never invent its checkpoint.
     const endpoint=new Uint32Array(ids.length+decodeSteps);
     endpoint.set(ids);endpoint.set(generated.slice(0,decodeSteps),ids.length);
-    const saved=prefixCaches.get(prefillCache)?.retainGenerated(endpoint,session,result,stepOptions);
+    const saved=prefixCaches.get(prefillCache)?.retainGenerated(endpoint,session,result,prefixScope??stepOptions);
     prefixReuse={...prefixReuse,generatedCheckpointTokens:saved?endpoint.length:0,retained:prefillCache.describe()};
   }
   return {promptTokens:[...ids],generatedTokens:generated,reason,
@@ -484,15 +548,21 @@ export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backe
   // Account for cache payload conservatively but do not introduce a
   // different prefill path while the caller has an explicit working-set budget.
   if(prefixCache&&memoryBudgetBytes!==undefined)externalKVBytes=(externalKVBytes??0)+prefixCache.describe().payloadBytes;
+  const coherent=backend==="auto-measured",bounded=memoryBudgetBytes!==undefined;
   const run=(route,ids=prompt)=>generateNativeLanguageSessionTokens(createNativeLanguageModelSession(model),model.config,ids,
-    {maxNewTokens,stopTokens,prefillCache:prefixCache,stepOptions:{backend:route,attentionBackend,execution,memoryBudgetBytes,externalKVBytes,memo}});
+    {maxNewTokens,stopTokens,prefillCache:prefixCache,...(coherent&&!bounded&&prefixCache?{[measuredPrefixScope]:{backend,attentionBackend,execution}}:{}),
+      stepOptions:{backend:route,attentionBackend,execution:coherent&&route!=="auto-measured"?(execution??"prepared"):execution,memoryBudgetBytes,externalKVBytes,memo}});
   let generated;
-  if(backend==="auto-measured"&&memoryBudgetBytes===undefined&&prefixCache===undefined&&memo===undefined){
-    const measured=executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens,stopTokens,execution,attentionBackend},run);
+  if(coherent){
+    const measured=executeNativeLanguageMeasuredRequest(model,prompt,{maxNewTokens,stopTokens,execution,attentionBackend,
+      prefixCache:bounded?undefined:prefixCache,memo,memoryBudgetBytes,externalKVBytes},run);
     generated=measured.result;
-    const f=measured.feedback;
-    generated.metrics.executionFeedback={scope:"generation",requests:1,explorations:f.phase==="steady"?0:1,
-      executedSteps:generated.metrics.logitRows,routes:{[f.route]:generated.metrics.logitRows},last:f};
+    if(measured.admission)generated.metrics.generationAdmission=measured.admission;
+    if(measured.feedback){
+      const f=measured.feedback,recorded=f.recorded!==false,steps=generated.metrics.logitRows;
+      generated.metrics.executionFeedback={scope:"generation",requests:recorded?1:0,explorations:recorded&&f.phase!=="steady"?1:0,
+        executedSteps:steps,routes:steps?{[f.route]:steps}:{},last:f};
+    }
   }else generated=run(backend);
   return {schema:"gs-code/native-language-generation-v1",modelIdentity:model.identity,...generated,
     metrics:{execution:execution??(memoryBudgetBytes===undefined?"prepared":"budgeted"),...generated.metrics,parameterBytes:model.parameterBytes}};

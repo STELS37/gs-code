@@ -150,3 +150,51 @@ test("measured model dispatch learns from committed requests and only uses budge
     assert.equal(generated.metrics.executionFeedback.executedSteps,3);
   }
 });
+
+test("whole generation admission bounds every decode context and keeps one eligible route",async()=>{
+  const {planNativeLanguageMeasuredGeneration,describeNativeLanguageExecutionFeedback}=await import("../src/native-language-model.mjs");
+  const {nativeDecoderKVWorkingSet}=await import("../src/native-language-budget.mjs");
+  const model=fixture(),tokens=7,maxNewTokens=28,externalKVBytes=12345,
+    initial=describeNativeLanguageModelParameterStorage(model),options={tokens,maxNewTokens,externalKVBytes,memoryBudgetBytes:Number.MAX_SAFE_INTEGER};
+  const admission=planNativeLanguageMeasuredGeneration(model,options);
+  assert.equal(admission.strategy,"coherent");assert.ok(admission.eligible.length);
+  assert.deepEqual(describeNativeLanguageModelParameterStorage(model),initial);
+  assert.equal(describeNativeLanguageExecutionFeedback(model).requests,0);
+  for(const candidate of admission.candidates.filter(c=>c.available)){
+    for(let length=tokens;length<tokens+maxNewTokens-1;length++){
+      const existingKVBytes=externalKVBytes+nativeDecoderKVWorkingSet(model.config,model.layerCount,length,1).currentReservedBytes;
+      const plan=planNativeLanguageModelStep(model,{backend:candidate.backend,execution:candidate.execution,tokens:1,contextLength:length,existingKVBytes});
+      assert.ok(plan.selected.peakBytes<=candidate.lastDecodePeakBytes);
+    }
+  }
+  const budget=Math.min(...admission.candidates.filter(c=>c.available).map(c=>c.peakBytes)),
+    prompt=Array.from({length:tokens},(_,i)=>i+1),
+    reference=generateNativeLanguageTokens(model,prompt,{backend:"js",maxNewTokens,stopTokens:[]});
+  const measured=generateNativeLanguageTokens(model,prompt,{backend:"auto-measured",maxNewTokens,stopTokens:[],memoryBudgetBytes:budget,externalKVBytes});
+  assert.deepEqual(measured.generatedTokens,reference.generatedTokens);
+  assert.equal(measured.metrics.generationAdmission.strategy,"coherent");
+  assert.equal(measured.metrics.executionFeedback.scope,"generation");
+  assert.equal(measured.metrics.executionFeedback.requests,1);
+  assert.ok(measured.metrics.generationAdmission.eligible.includes(measured.metrics.executionFeedback.last.route));
+  assert.equal(Object.keys(measured.metrics.executionFeedback.routes).length,1);
+  assert.equal(measured.metrics.prefillChunks,1);
+  assert.ok(measured.metrics.maxPlannedBytes<=budget);
+});
+test("whole generation admission falls back to the existing incremental chunk planner",async()=>{
+  const {planNativeLanguageMeasuredGeneration}=await import("../src/native-language-model.mjs");
+  const model=fixture(),prompt=Array.from({length:96},(_,i)=>(i*7+1)%config.vocabSize),
+    options={execution:"prepared",maxNewTokens:8,stopTokens:[]};
+  const half=[planNativeLanguageModelStep(model,{backend:"auto",execution:"prepared",tokens:48}).selected,
+    planNativeLanguageModelStep(model,{backend:"auto",execution:"prepared",tokens:48,contextLength:48}).selected,
+    planNativeLanguageModelStep(model,{backend:"auto",execution:"prepared",tokens:1,contextLength:104}).selected];
+  const budget=Math.max(...half.map(p=>p.peakBytes));
+  const plan=planNativeLanguageMeasuredGeneration(model,{tokens:prompt.length,maxNewTokens:8,memoryBudgetBytes:budget});
+  assert.equal(plan.strategy,"incremental-admission");assert.equal(plan.eligible.length,0);
+  const measured=generateNativeLanguageTokens(model,prompt,{...options,backend:"auto-measured",memoryBudgetBytes:budget});
+  const reference=generateNativeLanguageTokens(model,prompt,{...options,backend:"js"});
+  assert.deepEqual(measured.generatedTokens,reference.generatedTokens);
+  assert.equal(measured.metrics.generationAdmission.strategy,"incremental-admission");
+  assert.ok(measured.metrics.prefillChunks>1);
+  assert.ok(measured.metrics.maxPlannedBytes<=budget);
+  assert.notEqual(measured.metrics.executionFeedback.scope,"generation");
+});

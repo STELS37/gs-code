@@ -255,3 +255,51 @@ test("adaptive retention is bit-exact under real backend execution, mutation and
     }finally{memo.close();}
   }
 });
+
+test("adaptive finite contractions share one mathematical cache identity across admitted physical routes",()=>{
+  const src="input x:f32(4,128);input w:f32(128,256);output y=matmul(x,w);",x=data(512),
+    dense=createNativeTensorParameter([128,256],data(32768));
+  for(const weight of [dense,...["fp16","bf16","int8","int4"].map(format=>packNativeTensorWeights(data(32768),{shape:[128,256],format,...(format.startsWith("int")?{groupSize:32}:{})}))]){
+    const memo=createNativeTensorMemo({policy:"adaptive",maxBytes:1024*1024,resources:false,minGainNs:0});
+    try{
+      // Seed from the independent ordered JS implementation.
+      const cold=prepareNativeTensorExecution(src,{w:weight},{backend:"js",memo}).run({x});
+      assert.equal(cold.metrics.memo.sharedContractionStores,1);
+      const retained=memo.describe().estimatedBytes;
+      for(const backend of tensorBackendCapabilities().supported){
+        const plain=prepareNativeTensorExecution(src,{w:weight},{backend}).run({x}),
+          warm=prepareNativeTensorExecution(src,{w:weight},{backend,memo}).run({x});
+        exact(plain.outputs.y.data,cold.outputs.y.data);exact(warm.outputs.y.data,plain.outputs.y.data);
+        assert.equal(warm.metrics.memo.sharedContractionHits,1);
+        if(backend!=="js")assert.equal(warm.metrics.memo.crossRouteHits,1);
+        assert.equal(warm.metrics.matmulScalarProducts,0);
+        assert.equal(memo.describe().estimatedBytes,retained);
+      }
+      const changed=x.slice();changed[0]+=1;
+      const miss=prepareNativeTensorExecution(src,{w:weight},{backend:"js",memo}).run({x:changed});
+      assert.equal(miss.metrics.memo.hits,0);
+    }finally{memo.close();}
+  }
+});
+test("exceptional contractions remain physically scoped and finite signed-zero results stay bit-exact",()=>{
+  const src="input x:f32(2,64);input w:f32(64,128);output y=matmul(x,w);",
+    w=createNativeTensorParameter([64,128],new Float32Array(8192).fill(1)),memo=createNativeTensorMemo({policy:"adaptive",resources:false,minGainNs:0});
+  try{
+    const x=new Float32Array(128);x[0]=Infinity;x[1]=-Infinity;
+    const cold=prepareNativeTensorExecution(src,{w},{backend:"js",memo}).run({x});
+    assert.equal(cold.metrics.memo.sharedContractionStores,0);
+    for(const backend of tensorBackendCapabilities().supported.filter(b=>b!=="js")){
+      const plain=prepareNativeTensorExecution(src,{w},{backend}).run({x}),result=prepareNativeTensorExecution(src,{w},{backend,memo}).run({x});
+      exact(result.outputs.y.data,plain.outputs.y.data);
+      assert.equal(result.metrics.memo.crossRouteHits,0);
+      assert.equal(result.metrics.memo.sharedContractionStores,0);
+    }
+    const finite=new Float32Array(128).fill(-0);finite[0]=Math.fround(2**-149);
+    const reference=prepareNativeTensorExecution(src,{w},{backend:"js",memo}).run({x:finite});
+    for(const backend of tensorBackendCapabilities().supported){
+      const expected=prepareNativeTensorExecution(src,{w},{backend}).run({x:finite}),
+        result=prepareNativeTensorExecution(src,{w},{backend,memo}).run({x:finite});
+      exact(expected.outputs.y.data,reference.outputs.y.data);exact(result.outputs.y.data,expected.outputs.y.data);
+    }
+  }finally{memo.close();}
+});

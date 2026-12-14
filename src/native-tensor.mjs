@@ -411,7 +411,7 @@ function tensorMemoRun(memo,hardware,reuseRows){
   if(memo===undefined)return;
   const h=hardware.report(),caps=h.requested==="auto"?tensorBackendCapabilities():undefined;
   return beginNativeTensorMemoRun(memo,[numericPolicy,h.backend??h.requested,h.buildId??null,caps?.supported??null,reuseRows,
-    process.env.GS_CODE_TENSOR_THREADS??null,h.dispatchProfile??null]);
+    process.env.GS_CODE_TENSOR_THREADS??null,h.dispatchProfile??null],{contractionPolicy:numericPolicy});
 }
 function tensorMemoBefore(memo,id,node,args,shapes,out,{packed,gather,fusion,native=false,data}={}){
   if(!memo)return false;

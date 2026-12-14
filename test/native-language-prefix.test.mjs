@@ -93,3 +93,51 @@ test("generation reuses only actual prefix tokens and preserves all generated ID
   assert.deepEqual(bounded.generatedTokens,generateNativeLanguageTokens(model,prefix,options).generatedTokens);
   assert.ok(bounded.metrics.maxPlannedBytes<=budget);assert.equal(bounded.metrics.prefixReuse,undefined);assert.deepEqual(cache.describe(),before);
 });
+
+test("coherent measured generation retains one prefix namespace across physical routes and learns only actual work",async()=>{
+  const {describeNativeLanguageExecutionFeedback}=await import("../src/native-language-model.mjs");
+  const {createNativeTensorMemo}=await import("../src/native-tensor-memo.mjs");
+  const model=fixture(),cache=createNativeLanguagePrefixCache(model),memo=createNativeTensorMemo({policy:"adaptive",resources:false,maxBytes:1024*1024}),
+    options={backend:"auto-measured",maxNewTokens:3,stopTokens:[],prefixCache:cache,memo};
+  try{
+    const reference=generateNativeLanguageTokens(model,prefix,{backend:"js",maxNewTokens:3,stopTokens:[]});
+    const first=generateNativeLanguageTokens(model,prefix,options);
+    assert.deepEqual(first.generatedTokens,reference.generatedTokens);
+    assert.equal(first.metrics.computedPrefillTokens,prefix.length);
+    assert.equal(first.metrics.executionFeedback.scope,"generation");
+    assert.equal(first.metrics.executionFeedback.requests,1);
+    const retained=cache.describe(),routes=new Set();
+    for(let i=0;i<10;i++){
+      const r=generateNativeLanguageTokens(model,prefix,options);
+      assert.deepEqual(r.generatedTokens,reference.generatedTokens);
+      assert.equal(r.metrics.prefixReuse.exactHit,true);
+      assert.equal(r.metrics.computedPrefillTokens,0);
+      assert.equal(r.metrics.executionFeedback.scope,"generation");
+      assert.equal(r.metrics.executionFeedback.requests,1);
+      assert.equal(r.metrics.executionFeedback.executedSteps,2);
+      assert.equal(Object.keys(r.metrics.executionFeedback.routes).length,1);
+      routes.add(r.metrics.executionFeedback.last.route);
+      assert.equal(cache.describe().entries,retained.entries);
+      assert.equal(cache.describe().payloadBytes,retained.payloadBytes);
+    }
+    if(tensorBackendCapabilities().supported.length>1)assert.ok(routes.size>1);
+    const count=describeNativeLanguageExecutionFeedback(model).requests;
+    const hit=generateNativeLanguageTokens(model,prefix,{...options,maxNewTokens:1});
+    assert.equal(hit.metrics.logitRows,0);assert.equal(hit.metrics.prefixReuse.exactHit,true);
+    assert.equal(hit.metrics.executionFeedback.last.phase,"reuse");
+    assert.equal(hit.metrics.executionFeedback.requests,0);
+    assert.deepEqual(hit.generatedTokens,reference.generatedTokens.slice(0,1));
+    assert.equal(describeNativeLanguageExecutionFeedback(model).requests,count);
+    const direct=cache.prefill(prefix,{backend:"auto-measured"});
+    assert.equal(direct.cache.exactHit,true);
+    const fixed=cache.prefill(prefix,{backend:"js"});
+    assert.equal(fixed.cache.reusedTokens,0);exact(fixed.result.data,direct.result.data);
+    const followup=[...prefix,...reference.generatedTokens,42];
+    const continued=cache.prefill(followup,{backend:"auto-measured",memo});
+    assert.equal(continued.cache.reusedTokens,prefix.length+2);
+    exact(continued.result.data,createNativeLanguageModelSession(model).step(followup,{backend:"js"}).data);
+    const cases=describeNativeLanguageExecutionFeedback(model).cases.map(c=>JSON.parse(c.key));
+    assert.ok(cases.some(c=>c.scope==="generation"&&c.prefix?.reusedTokens===prefix.length&&c.memo?.policy==="adaptive"));
+    assert.ok(cases.some(c=>c.scope==="generation"&&c.prefix?.reusedTokens===0));
+  }finally{memo.close();}
+});

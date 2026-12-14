@@ -151,6 +151,13 @@ test("CLI and independent MCP client generate and manage a resident imported mod
     const measuredCli=JSON.parse(execFileSync(process.execPath,[join(root,"src/cli.mjs"),"native-llama2c",modelPath,tokenizerPath,"ab","--tokens","3","--backend","auto-measured"],{encoding:"utf8"}));
     assert.deepEqual(measuredCli.generatedTokens,gen.generatedTokens);
     assert.equal(measuredCli.metrics.executionFeedback.scope,"generation");
+    const measuredReuse=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,backend:"auto-measured",reuseComputations:"auto"});
+    assert.deepEqual(measuredReuse.generatedTokens,gen.generatedTokens);
+    assert.equal(measuredReuse.metrics.executionFeedback.scope,"generation");
+    const measuredWarm=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3,backend:"auto-measured",reuseComputations:"auto"});
+    assert.deepEqual(measuredWarm.generatedTokens,gen.generatedTokens);
+    assert.equal(measuredWarm.metrics.prefixReuse.exactHit,true);
+    assert.equal(measuredWarm.metrics.executionFeedback.scope,"generation");
     const reused=await call("gs_language_generate",{prompt:"ab",maxNewTokens:3});
     assert.deepEqual(reused.generatedTokens,gen.generatedTokens);
     assert.equal(reused.metrics.prefixReuse.exactHit,true);assert.equal(reused.metrics.computedPrefillTokens,0);

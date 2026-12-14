@@ -13,7 +13,8 @@ const validSize=n=>Number.isSafeInteger(n)&&n>=0;
 const clockNs=()=>performance.now()*1e6;
 const counters=()=>({hits:0,misses:0,inputHits:0,inputMisses:0,inputBytesCompared:0,immutableInputs:0,
   scalarProductsEliminated:0,restoredBytes:0,storedKernels:0,storedBytes:0,retentionSkipped:0,
-  retentionRejected:0,measuredKernelNs:0,measuredCopyNs:0,estimatedAvoidedNs:0});
+  retentionRejected:0,measuredKernelNs:0,measuredCopyNs:0,estimatedAvoidedNs:0,
+  sharedContractionHits:0,sharedContractionStores:0,crossRouteHits:0,measuredQualificationNs:0});
 const graphProof="exact-admitted-inputs-and-ordered-dag-v1",valueProof="exact-operand-bits-and-ordered-contraction-v1";
 const elapsed=(clock,start)=>{const v=clock()-start;return Number.isFinite(v)?Math.max(0,v):0;};
 const fingerprint=view=>createHash("sha256").update(view).digest("hex");
@@ -188,11 +189,11 @@ function createAdaptiveMemo({maxBytes,maxEntries,resources,minGainNs}){
     if(closed||records.has(candidate.key))return false;
     const view=raw(out),payloadSize=view.byteLength,unique=new Map();
     for(const operand of candidate.operands)if(operand.view)unique.set(operand.key,operand);
-    const evidence=[...unique.values()],metadata=192+2*candidate.key.length+16*evidence.length,
+    const evidence=[...unique.values()],metadata=192+2*candidate.key.length+16*evidence.length+2*(candidate.origin?.length??0),
       costBytes=metadata+payloadSize+evidence.reduce((n,s)=>n+s.view.byteLength+96+2*s.key.length,0);
     // Admission cost depends on actual copies (both input evidence and output).
     const newEvidence=evidence.filter(s=>!snapshots.has(s.key)),copied=payloadSize+newEvidence.reduce((n,s)=>n+s.view.byteLength,0),
-      minimum=copyCost(payloadSize)+(candidate.freq===1?copyCost(copied):0)+minGainNs;
+      minimum=copyCost(payloadSize)+(candidate.freq===1?copyCost(copied):0)+minGainNs+(candidate.qualificationNs??0);
     if(computeNs<=minimum){metrics.retentionSkipped++;return false;}
     const required=metadata+payloadSize+newEvidence.reduce((n,s)=>n+s.view.byteLength+96+2*s.key.length,0),
       keep=new Set(evidence.map(s=>snapshots.get(s.key)).filter(Boolean)),
@@ -213,18 +214,19 @@ function createAdaptiveMemo({maxBytes,maxEntries,resources,minGainNs}){
     for(const s of created){snapshots.set(s.key,s);bytes+=s.bytes;payloadBytes+=s.payload.byteLength;}
     const owned=evidence.map(s=>snapshots.get(s.key));for(const s of owned)s.refs++;
     for(const v of planned)remove(v.key);
-    const record={...description,key:candidate.key,payload:output,snapshots:owned,bytes:metadata+payloadSize};
+    const record={...description,key:candidate.key,payload:output,snapshots:owned,bytes:metadata+payloadSize,
+      ...(candidate.shared?{origin:candidate.origin}:{})};
     records.set(record.key,record);priority.set(record.key,score(record,candidate.freq));
     bytes+=record.bytes;payloadBytes+=payloadSize;resultBytes+=payloadSize;
     // Seed global retention with measured potential saving; subsequent
     // hits contribute the observed net saving of this cache.
     client.observe(Math.max(0,computeNs-copyCost(payloadSize)));update();
-    if(records.get(record.key)===record){metrics.storedBytes+=copied;return true;}return false;
+    if(records.get(record.key)===record){metrics.storedBytes+=copied;if(candidate.shared)metrics.sharedContractionStores++;return true;}return false;
   }
   function describe(){return {schema,policy,maxBytes,maxEntries,entries:records.size,estimatedBytes:bytes,payloadBytes,resultBytes,
     identityBytes:bytes-resultBytes,operandSnapshots:snapshots.size,evictions,resultEvictions:evictions,closed,minGainNs,copyNsPerByte,
     frequencyBytes:sketch?.byteLength??0,retainedResults:records.size,...totals};}
-  function run(scope,clock){
+  function run(scope,clock,contractionPolicy){
     const bindings=new Map(),fingerprints=new Map(),pending=new Map(),metrics={proof:valueProof,...counters(),hitOperations:{}};
     function bind(id,shape,value,parameter){if(parameter){bindings.set(id,parameterId(parameter));metrics.immutableInputs++;}}
     function before(id,node,args,shapes,out,{variant,cacheable=true,products=0,values}){
@@ -252,7 +254,20 @@ function createAdaptiveMemo({maxBytes,maxEntries,resources,minGainNs}){
         }else metrics.inputMisses++;
         operands.push({key,view});
       }
-      const key=JSON.stringify(["op",scope,variant,node.op,node.shape,shapes,operands.map(s=>s.key)]),freq=note(key),record=records.get(key);
+      const identity=[node.op,node.shape,shapes,operands.map(s=>s.key)];
+      // The runtime admits these contractions under one ordered f32 policy.
+      // Packed interpretation remains semantic; backend and threads do not.
+      const shared=typeof contractionPolicy==="string"&&Array.isArray(variant)&&variant.length===3&&
+        (variant[0]==="host"||variant[0]==="wasm-native"),
+        origin=shared?String(scope[1])+":"+variant[0]:undefined,
+        physicalKey=()=>JSON.stringify(["op",scope,variant,...identity]);
+      let key=shared?JSON.stringify(["finite-ordered-contraction",contractionPolicy,variant.slice(1),...identity]):physicalKey(),
+        record=records.get(key);
+      if(!record&&shared){
+        const physical=physicalKey(),prior=records.get(physical);
+        if(prior){key=physical;record=prior;}
+      }
+      const freq=note(key);
       if(record){
         // Snapshot ownership guarantees that every dynamic operand was
         // compared above. A digest collision never authorizes a hit.
@@ -261,13 +276,23 @@ function createAdaptiveMemo({maxBytes,maxEntries,resources,minGainNs}){
         const ns=elapsed(clock,start);metrics.measuredCopyNs+=ns;observeCopy(out.byteLength,ns);
         const saved=Math.max(0,record.computeNs-ns);
         metrics.estimatedAvoidedNs+=saved;client.observe(saved);
-        priority.set(key,score(record,freq));hit(metrics,node,out,products);return true;
+        priority.set(key,score(record,freq));
+        if(record.origin!==undefined){metrics.sharedContractionHits++;if(record.origin!==origin)metrics.crossRouteHits++;}
+        hit(metrics,node,out,products);return true;
       }
-      metrics.misses++;pending.set(id,{key,operands,freq,start:clock()});return false;
+      metrics.misses++;pending.set(id,{key,operands,freq,start:clock(),shared,origin,physicalKey});return false;
     }
     function after(id,out){
       const item=pending.get(id);if(!item)return;pending.delete(id);
-      if(publish(item,out,metrics,clock,elapsed(clock,item.start)))metrics.storedKernels++;
+      const computeNs=elapsed(clock,item.start);
+      if(item.shared){
+        const started=clock();let finite=true;
+        for(let i=0;i<out.length;i++)if(!Number.isFinite(out[i])){finite=false;break;}
+        item.qualificationNs=elapsed(clock,started);metrics.measuredQualificationNs+=item.qualificationNs;
+        // Exceptional results retain physical identity, including NaN bits.
+        if(!finite){item.key=item.physicalKey();item.freq=note(item.key);item.shared=false;item.origin=undefined;}
+      }
+      if(publish(item,out,metrics,clock,computeNs))metrics.storedKernels++;
     }
     return runHandle(bind,before,after,metrics,totals,describe,true);
   }
@@ -278,9 +303,9 @@ function runHandle(bind,before,after,metrics,totals,describe,valueAnchored){
   return {bind,before,after,valueAnchored,finish(){account(totals,metrics);return {...metrics,cache:describe()};},
     get scalarProductsEliminated(){return metrics.scalarProductsEliminated;},get hits(){return metrics.hits;}};
 }
-export function beginNativeTensorMemoRun(handle,scope,{clock=clockNs}={}){
+export function beginNativeTensorMemoRun(handle,scope,{clock=clockNs,contractionPolicy}={}){
   if(handle===undefined)return;
-  const state=states.get(handle);if(!state)fail("expected a native tensor memo handle");state.ensure();return state.run(scope,clock);
+  const state=states.get(handle);if(!state)fail("expected a native tensor memo handle");state.ensure();return state.run(scope,clock,contractionPolicy);
 }
 export function describeNativeTensorMemo(handle){
   const state=states.get(handle);if(!state)fail("expected a native tensor memo handle");state.ensure();return state.describe();
