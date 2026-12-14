@@ -3,6 +3,7 @@
 // The private ABI is (region pointer, byte length, uint64 argument vector)
 // -> {uint64 value, uint64 status}, returned in RAX/RDX.
 import {x86Immediate as imm} from "./native-machine-x86.mjs";
+import {machineControlStorage,machineParallelMoves} from "./native-machine-storage.mjs";
 const I32=0x7f,I64=0x7e,F64=0x7c,VOID=0x40,SAFE=9007199254740991n;
 const fail=m=>{throw Error("GS record machine: "+m);};
 function reader(bytes){
@@ -48,38 +49,56 @@ function assembler(){
 function memoryOperand(reg,base,displacement,index){
   if(displacement<0||displacement>2147483647)fail("invalid frame displacement");
   const sib=base===4||index!==undefined,mode=displacement===0&&base!==5?0:displacement<=127?1:2;
-  return [(mode<<6)|(reg<<3)|(sib?4:base),...(sib?[(index===undefined?4:index)<<3|base]:[]),
+  return [(mode<<6)|((reg&7)<<3)|(sib?4:base),...(sib?[(index===undefined?4:index)<<3|base]:[]),
     ...imm(displacement,mode===0?0:mode===1?1:4)];
 }
 const compareCodes=[0x94,0x95,0x9c,0x92,0x9f,0x97,0x9e,0x96,0x9d,0x93];
 
-export function compileRecordMachine(functions,entrypoints){
-  const sig=functions.map(f=>signature(f.type)),a=assembler(),{emit,label,mark,relative}=a;
-  const starts=functions.map(()=>label()),frames=[],calls=functions.map(()=>new Set());
+export function compileRecordMachine(functions,entrypoints,{registerAllocation=true}={}){
+  const sig=functions.map(f=>signature(f.type)),a=assembler(),
+    {emit:output,label,mark:bindLabel,relative:link}=a;
+  const starts=functions.map(()=>label()),frames=[],calls=functions.map(()=>new Set()),
+    exported=new Set(entrypoints.map(e=>e.index)),argumentRegisters=[2,1,8,9,10,11];
+  // The external vector ABI stays stable. Closed internal calls use
+  // machine registers when their entire argument tuple fits.
+  const registerABI=sig.map((s,i)=>registerAllocation&&!exported.has(i)&&s.args.length<=argumentRegisters.length);
   let checkedAccesses=0,branches=0;
-  const jmp=id=>{relative([0xe9],id);branches++;};
-  const jcc=(cc,id)=>{relative([0x0f,cc],id);branches++;};
-  const mov=(dst,src)=>emit(0x48,0x89,0xc0|(src<<3)|dst);
-  const constant=(n,w=64,reg=0)=>emit(...(w===64?[0x48]:[]),0xb8+reg,...imm(n,w/8));
-  const readSlot=(reg,slot)=>emit(0x48,0x8b,...memoryOperand(reg,4,slot*8));
-  const writeSlot=(reg,slot)=>emit(0x48,0x89,...memoryOperand(reg,4,slot*8));
-  const leaSlot=(reg,slot)=>emit(0x48,0x8d,...memoryOperand(reg,4,slot*8));
-  const test=()=>emit(0x85,0xc0);
-  const setcc=cc=>emit(0x0f,cc,0xc0,0x0f,0xb6,0xc0);
+  const traffic={logicalSlots:0,registerSlots:0,spilledSlots:0,peakRegisters:0,
+    stackReads:0,stackWrites:0,registerMoves:0,elidedStores:0,forwardedReads:0,argumentCopies:0,
+    registerCalls:0,vectorCalls:0,parallelCycles:0};
+  function move(dst,src){
+    if(dst===src)return;
+    output(0x48|(src>=8?4:0)|(dst>=8?1:0),0x89,0xc0|((src&7)<<3)|(dst&7));
+    traffic.registerMoves++;
+  }
+  const physicalRead=(reg,slot)=>{output(0x48|(reg>=8?4:0),0x8b,...memoryOperand(reg,4,slot*8));traffic.stackReads++;};
+  const physicalWrite=(reg,slot)=>{output(0x48|(reg>=8?4:0),0x89,...memoryOperand(reg,4,slot*8));traffic.stackWrites++;};
+  const physicalLea=(reg,slot)=>output(0x48|(reg>=8?4:0),0x8d,...memoryOperand(reg,4,slot*8));
   for(let fi=0;fi<functions.length;fi++){
-    const r=reader(functions[fi].body),s=sig[fi],locals=s.args.slice(),stack=[],control=[];
+    const r=reader(functions[fi].body),s=sig[fi],locals=s.args.slice(),stack=[],control=[],actions=[];
     for(let count=r.u();count;count--){
       const n=r.u(),type=r.take();
       if(type!==I32&&type!==I64||n>1000000)fail("invalid local declaration");
       for(let i=0;i<n;i++)locals.push(type);
     }
+    // Record the target's control-flow and logical storage effects
+    // before deciding physical locations. The same actions preserve the
+    // baseline stack-only projection when allocation is disabled.
+    const weight=()=>Math.min(64,8**control.filter(f=>f.kind==="loop").length);
+    const emit=(...bytes)=>actions.push({kind:"raw",bytes});
+    const mark=id=>actions.push({kind:"label",id});
+    const jmp=id=>{actions.push({kind:"jump",id,prefix:[0xe9]});branches++;};
+    const jcc=(cc,id)=>{actions.push({kind:"jump",id,prefix:[0x0f,cc],conditional:true});branches++;};
+    const mov=(dst,src)=>emit(0x48,0x89,0xc0|(src<<3)|dst);
+    const constant=(n,w=64,reg=0)=>emit(...(w===64?[0x48]:[]),0xb8+reg,...imm(n,w/8));
+    const readSlot=(reg,slot)=>actions.push({kind:"read",reg,slot,reads:[slot],weight:weight()});
+    const writeSlot=(reg,slot)=>actions.push({kind:"write",reg,slot,writes:[slot],weight:weight()});
+    const test=()=>emit(0x85,0xc0);
+    const setcc=cc=>emit(0x0f,cc,0xc0,0x0f,0xb6,0xc0);
     const trap=label(),exit=label();let high=0,finished=false;
-    mark(starts[fi]);
-    emit(0x48,0x81,0xec);const frameAt=a.bytes.length;emit(0,0,0,0);
-    // Copy the argument vector before any call can reuse RDX.
-    for(let i=0;i<s.args.length;i++){
-      emit(...(s.args[i]===I64?[0x48]:[]),0x8b,...memoryOperand(0,2,8*i));writeSlot(0,i);
-    }
+    // All incoming arguments are simultaneous definitions. Their
+    // physical transfer is generated after the interference analysis.
+    actions.push({kind:"arguments",writes:s.args.map((_,i)=>i)});
     if(locals.length>s.args.length){emit(0x31,0xc0);for(let i=s.args.length;i<locals.length;i++)writeSlot(0,i);}
     const slot=i=>locals.length+i;
     function push(type){writeSlot(0,slot(stack.length));stack.push(type);high=Math.max(high,stack.length);}
@@ -113,7 +132,8 @@ export function compileRecordMachine(functions,entrypoints){
         if(!callee||target>=fi||stack.length<n||callee.args.some((t,i)=>t!==stack[stack.length-n+i]))
           fail("invalid call dependency or signature");
         calls[fi].add(target);stack.length-=n;
-        leaSlot(2,slot(stack.length));relative([0xe8],starts[target]);
+        actions.push({kind:"call",target,reads:Array.from({length:n},(_,i)=>slot(stack.length+i)),
+          call:true,weight:weight()});
         emit(0x48,0x85,0xd2);jcc(0x85,trap);push(callee.result);continue;
       }
       if(op===0x20||op===0x21||op===0x22){
@@ -189,14 +209,100 @@ export function compileRecordMachine(functions,entrypoints){
       fail("unsupported typed instruction "+op);
     }
     if(!finished||control.length)fail("unterminated function");
-    mark(trap);emit(0x31,0xc0,0xba,1,0,0,0);
-    mark(exit);emit(0x48,0x81,0xc4);const exitAt=a.bytes.length;emit(0,0,0,0,0xc3);
-    const frame=Math.ceil((8*(locals.length+high)+8)/16)*16-8;
-    a.patch32(frameAt,frame);a.patch32(exitAt,frame);frames.push(frame);
+    mark(trap);emit(0x31,0xc0,0xba,1,0,0,0);mark(exit);
+    const labels=new Map(actions.flatMap((e,i)=>e.kind==="label"?[[e.id,i]]:[]));
+    for(let i=0;i<actions.length;i++){
+      const e=actions[i];
+      if(e.kind==="jump")e.successors=e.conditional?[labels.get(e.id),i+1]:[labels.get(e.id)];
+    }
+    const slots=locals.length+high,allocation=machineControlStorage(actions,slots,{
+      volatile:[8,9,10,11],preserved:[3,12,13,14,15],optimize:registerAllocation
+    }),{locations,liveOut,bit,saved,memorySlots,deadWrites}=allocation;
+    traffic.logicalSlots+=slots;traffic.registerSlots+=allocation.registerSlots;
+    traffic.spilledSlots+=allocation.spilledSlots;
+    traffic.peakRegisters=Math.max(traffic.peakRegisters,allocation.usedRegisters);
+    let outgoing=0;
+    for(const e of actions)if(e.kind==="call"&&!registerABI[e.target]){
+      const args=e.reads.map(i=>locations[i]),first=args[0]?.slot;
+      if(first!==undefined&&args.every((loc,i)=>loc.slot===first+i))e.vector=first;
+      else outgoing=Math.max(outgoing,args.length);
+    }
+    const saveBase=memorySlots,outBase=saveBase+saved.length;
+    const frame=Math.ceil((8*(outBase+outgoing)+8)/16)*16-8;
+    if(frame>2147483647)fail("machine frame overflow");
+    frames.push(frame);
+    bindLabel(starts[fi]);output(0x48,0x81,0xec,...imm(frame,4));
+    saved.forEach((reg,i)=>physicalWrite(reg,saveBase+i));
+    function fromLocation(reg,loc){
+      if(!loc)fail("missing live location");
+      if(loc.register!==undefined)move(reg,loc.register);else physicalRead(reg,loc.slot);
+    }
+    function load(reg,slot){fromLocation(reg,locations[slot]);}
+    function transfer(pairs){
+      traffic.parallelCycles+=machineParallelMoves(pairs,0,fromLocation);
+    }
+    function store(reg,slot){
+      const loc=locations[slot];if(!loc)fail("missing written location");
+      if(loc.register!==undefined)move(loc.register,reg);else physicalWrite(reg,loc.slot);
+    }
+    for(let i=0;i<actions.length;i++){
+      const e=actions[i],next=actions[i+1];
+      if(e.kind==="raw"){output(...e.bytes);continue;}
+      if(e.kind==="label"){bindLabel(e.id);continue;}
+      if(e.kind==="jump"){link(e.prefix,e.id);continue;}
+      if(e.kind==="arguments"){
+        const pairs=[];
+        for(let j=0;j<s.args.length;j++){
+          if(deadWrites[i]&bit(j)){traffic.elidedStores++;continue;}
+          const loc=locations[j];
+          if(registerABI[fi]){
+            const src=argumentRegisters[j];
+            // Spill destinations before touching any incoming register.
+            if(loc.register===undefined)physicalWrite(src,loc.slot);
+            else pairs.push({dst:loc.register,src:{register:src}});
+          }else{
+            const dst=loc.register??0,wide=s.args[j]===I64,
+              prefix=(wide?8:0)|(dst>=8?4:0);
+            output(...(prefix?[0x40|prefix]:[]),0x8b,...memoryOperand(dst,2,8*j));
+            if(loc.register===undefined)physicalWrite(dst,loc.slot);
+          }
+        }
+        transfer(pairs);continue;
+      }
+      if(e.kind==="read"){load(e.reg,e.slot);continue;}
+      if(e.kind==="write"){
+        if(registerAllocation&&next?.kind==="read"&&next.slot===e.slot){
+          // The producer register still holds exactly the written value.
+          // No intervening branch or effect can observe the virtual slot.
+          if(liveOut[i+1]&bit(e.slot))store(e.reg,e.slot);else traffic.elidedStores++;
+          move(next.reg,e.reg);traffic.forwardedReads++;i++;continue;
+        }
+        if(deadWrites[i]&bit(e.slot)){traffic.elidedStores++;continue;}
+        store(e.reg,e.slot);continue;
+      }
+      if(e.kind==="call"){
+        if(registerABI[e.target]){
+          transfer(e.reads.map((slot,j)=>({dst:argumentRegisters[j],src:locations[slot]})));
+          traffic.registerCalls++;
+        }else{
+          // A contiguous resident vector needs no copies. Otherwise use
+          // a separate outgoing area so copying cannot clobber an arg.
+          if(e.vector===undefined)for(let j=0;j<e.reads.length;j++){
+            load(0,e.reads[j]);physicalWrite(0,outBase+j);traffic.argumentCopies++;
+          }
+          physicalLea(2,e.vector??outBase);traffic.vectorCalls++;
+        }
+        link([0xe8],starts[e.target]);continue;
+      }
+      fail("unknown machine storage action");
+    }
+    saved.forEach((reg,i)=>physicalRead(reg,saveBase+i));
+    output(0x48,0x81,0xc4,...imm(frame,4),0xc3);
   }
   const bytes=a.finish(),stack=[];
   for(let i=0;i<functions.length;i++)stack.push(frames[i]+8+Math.max(0,...[...calls[i]].map(n=>stack[n])));
   return {bytes,entrypoints:Object.fromEntries(entrypoints.map(e=>[e.name,a.offset(starts[e.index])])),
     abi:"sysv-amd64-record-vector-v1",machine:{functions:functions.length,frameBytes:Math.max(0,...frames),
-      stackBytes:Math.max(0,...entrypoints.map(e=>stack[e.index])),checkedAccesses,branches}};
+      stackBytes:Math.max(0,...entrypoints.map(e=>stack[e.index])),checkedAccesses,branches,
+      registerAllocation,...traffic}};
 }

@@ -100,3 +100,128 @@ export function machineStorage(order,result,{registers,arguments:argumentRegiste
     result(){return ensure(result,new Set([result]));},
     describe(){return {peakRegisters,stackBytes:aligned(highWater),peakSlots,stackReads,stackWrites,rematerializations};}});
 }
+
+
+// Mutable control-flow slots have a different lifetime model from the
+// immutable ordered DAG above. Both are allocated by actual future uses;
+// this solver computes the least live-variable fixed point of the CFG.
+// Every action supplies its explicit reads, writes and successor edges.
+export function machineControlStorage(actions,slotCount,{volatile=[],preserved=[],optimize=true}={}){
+  if(!Number.isSafeInteger(slotCount)||slotCount<0)throw Error("Invalid machine slot count");
+  const n=actions.length,bit=i=>1n<<BigInt(i);
+  const mask=xs=>{
+    let m=0n;
+    for(const i of xs??[]){
+      if(!Number.isSafeInteger(i)||i<0||i>=slotCount)throw Error("Invalid control-flow storage slot");
+      m|=bit(i);
+    }
+    return m;
+  };
+  const reads=actions.map(a=>mask(a.reads)),writes=actions.map(a=>mask(a.writes));
+  const successors=actions.map((a,i)=>a.successors??(i+1<n?[i+1]:[]));
+  const predecessors=Array.from({length:n},()=>[]);
+  for(let i=0;i<n;i++)for(const j of successors[i]){
+    if(!Number.isSafeInteger(j)||j<0||j>=n)throw Error("Invalid machine control-flow edge");
+    predecessors[j].push(i);
+  }
+  const liveIn=Array(n).fill(0n),liveOut=Array(n).fill(0n),
+    pending=Array.from({length:n},(_,i)=>i),queued=new Uint8Array(n).fill(1);
+  while(pending.length){
+    const i=pending.pop();queued[i]=0;
+    let out=0n;for(const j of successors[i])out|=liveIn[j];
+    const input=reads[i]|(out&~writes[i]);liveOut[i]=out;
+    if(input===liveIn[i])continue;
+    liveIn[i]=input;
+    for(const j of predecessors[i])if(!queued[j]){queued[j]=1;pending.push(j);}
+  }
+  const locations=new Array(slotCount),conflicts=Array(slotCount).fill(0n),
+    score=Array(slotCount).fill(0),used=Array(slotCount).fill(false);
+  let acrossCalls=0n;
+  function each(m,f){
+    // Extract the lowest set bit, so sparse graphs do not repeatedly
+    // scan the entire virtual slot universe.
+    while(m){const b=m&-m,i=b.toString(2).length-1;f(i,b);m-=b;}
+  }
+  for(let i=0;i<n;i++){
+    const weight=actions[i].weight??1;
+    if(actions[i].call)acrossCalls|=liveOut[i];
+    each(reads[i],j=>{used[j]=true;score[j]+=weight;});
+    // A dead assignment is omitted by the emitter. Otherwise it must
+    // not overwrite any other value that survives the assignment.
+    each(writes[i]&liveOut[i],(j,b)=>{
+      used[j]=true;score[j]+=weight;
+      const others=liveOut[i]&~b;conflicts[j]|=others;
+      each(others,k=>{conflicts[k]|=b;});
+    });
+  }
+  // Entry live-ins are unusual for zero-initialized slot programs, but
+  // treating them as simultaneous keeps this allocator reusable.
+  if(n)each(liveIn[0],(j,b)=>{
+    used[j]=true;conflicts[j]|=liveIn[0]&~b;
+  });
+  const order=Array.from({length:slotCount},(_,i)=>i).filter(i=>used[i])
+    .sort((a,b)=>score[b]-score[a]||a-b);
+  if(!optimize)return {locations:Array.from({length:slotCount},(_,slot)=>({slot})),
+    liveIn,liveOut,bit,saved:[],memorySlots:slotCount,registerSlots:0,
+    spilledSlots:slotCount,usedRegisters:0,deadWrites:Array(n).fill(0n)};
+  const occupied=new Map(),saved=new Set(),memory=[];
+  let registerSlots=0,spilledSlots=0;
+  for(const i of order){
+    const b=bit(i),crosses=Boolean(acrossCalls&b);
+    if(optimize){
+      const candidates=crosses?preserved:[...volatile,...preserved];
+      const reg=candidates.find(r=>!(conflicts[i]&(occupied.get(r)??0n))&&
+        (!preserved.includes(r)||saved.has(r)||score[i]>2));
+      if(reg!==undefined){
+        locations[i]={register:reg};occupied.set(reg,(occupied.get(reg)??0n)|b);
+        if(preserved.includes(reg))saved.add(reg);
+        registerSlots++;continue;
+      }
+    }
+    let slot=optimize?memory.findIndex(m=>!(m&conflicts[i])):-1;
+    if(slot<0){slot=memory.length;memory.push(0n);}
+    memory[slot]|=b;locations[i]={slot};spilledSlots++;
+  }
+  // Check the actual simultaneous live sets, independently of the
+  // interference edges used to choose the coloring. Both branch joins
+  // and loop fixed points must have one distinct physical location per
+  // live value; values crossing calls cannot inhabit volatile registers.
+  for(const m of new Set([...liveIn,...liveOut])){
+    const occupied=new Set();
+    each(m,i=>{
+      const loc=locations[i];
+      if(!loc)throw Error("Live machine value has no location");
+      const key=loc.register!==undefined?"r"+loc.register:"s"+loc.slot;
+      if(occupied.has(key))throw Error("Interfering machine slots share storage");
+      occupied.add(key);
+    });
+  }
+  each(acrossCalls,i=>{
+    if(volatile.includes(locations[i]?.register))throw Error("Live value in call-clobbered register");
+  });
+  return {locations,liveIn,liveOut,bit,saved:[...saved].sort((a,b)=>a-b),
+    memorySlots:memory.length,registerSlots,spilledSlots,usedRegisters:occupied.size,
+    deadWrites:writes.map((m,i)=>m&~liveOut[i])};
+}
+
+
+// Resolve simultaneous register assignments without destroying a live
+// source. Memory sources are immutable during this transfer; a reserved
+// scratch register breaks cycles in the register permutation.
+export function machineParallelMoves(assignments,scratch,move){
+  if(new Set(assignments.map(a=>a.dst)).size!==assignments.length||
+    assignments.some(a=>a.dst===scratch||a.src.register===scratch))
+    throw Error("Invalid parallel register transfer");
+  const pending=assignments.filter(a=>a.dst!==a.src.register).map(a=>({...a}));
+  let cycles=0;
+  while(pending.length){
+    const sources=new Set(pending.map(a=>a.src.register));
+    const i=pending.findIndex(a=>!sources.has(a.dst));
+    if(i>=0){
+      const [a]=pending.splice(i,1);move(a.dst,a.src);continue;
+    }
+    const r=pending[0].dst;move(scratch,{register:r});cycles++;
+    for(const a of pending)if(a.src.register===r)a.src={register:scratch};
+  }
+  return cycles;
+}

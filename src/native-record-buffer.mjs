@@ -87,7 +87,7 @@ function domain(lo,hi){
   if(!result)fail("scalar invocation exceeds exact argument domain: "+lo+".."+hi);
   return result;
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false,target="wasm"}={}){
+export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false,target="wasm",registerAllocation=true}={}){
   if(!["wasm","x86_64-sysv"].includes(target))fail("unknown physical record target");
   const program=validateNativeProgram(input),layout=checkedLayout(fields),stride=layout.fields.length;
   if(!Number.isSafeInteger(minimumRecords)||minimumRecords<0||minimumRecords>4294967295)fail("invalid minimum record count");
@@ -513,7 +513,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     fields:fields.map(f=>({...f})),entries:targets.slice(),wordSignatures:Object.freeze(wordSignatures),
     optimization:Object.freeze(stats),addressEvidence};
   if(target==="x86_64-sysv")return {schema:"gs-code/native-record-machine-v1",target,...common,
-    ...compileRecordMachine(selected,entrypoints)};
+    ...compileRecordMachine(selected,entrypoints,{registerAllocation})};
   const bodies=selected.map(c=>c.body.flatMap(x=>typeof x!=="object"?[x]:
     x.regionBytes?[0x3f,0,0xad,...i64(65536),0x7e]:[0x10,...unsigned(x.target)]));
   const imports=[...str("env"),...str("memory"),0x02,0,0];

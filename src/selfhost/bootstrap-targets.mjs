@@ -32,24 +32,32 @@ export const bootstrapTargets=Object.freeze([
 export const physicalBootstrapTargets=Object.freeze([
   Object.freeze({source:"selfhost/storage-rotate.gs",output:"generated/native-storage-rotate.mjs",target:"physical-buffer"})
 ]);
+// One physical storage projection is shared by bootstrap and measured
+// alternative machine targets, including the unchanged mathematical IR.
+export function compileStorageTreeVariant(program,width,options={}){
+  if(width!==4&&width!==8)throw Error("Unknown storage record width");
+  const reserved=Number(runNativeProgram(program,"avl_reserved",{}));
+  const [a,b,c,d,h,total]=storageLayout.storage_record_layout(1n,BigInt(width)).map(Number);
+  const kind=width===4?"u32":"exact64";
+  const fields=[a,b,c].map(base=>({base,stride:width,offset:0,kind}))
+    .concat([0,4].map(offset=>({base:d,stride:8,offset,kind:"u32"})),[{base:h,stride:1,offset:0,kind:"u8"}]);
+  const entries=["avl_find","avl_insert","avl_remove","avl_resize","avl_rekey"];
+  // These are physical entry boxes, derived from the region's address
+  // span and the source-owned ancestor path, not new GS restrictions.
+  const handle=[0,Math.floor(4294967296/total)-1],limit=[0,reserved-1],
+    coordinate=[0,width===4?4294967295:Number.MAX_SAFE_INTEGER];
+  const domains={root:handle,id:handle,limit,need:coordinate,offset:coordinate,length:coordinate};
+  const entryDomains=Object.fromEntries(entries.map(name=>[name,Object.fromEntries(
+    program.functions.find(f=>f.name===name).parameters.filter(p=>p.type==="int").map(p=>[p.name,domains[p.name]]))]));
+  const code=compileNativeRecordBuffer(program,{fields,entries,minimumRecords:reserved,entryDomains,wordABI:true,...options});
+  if(code.recordBytes!==total)throw Error("Storage record layout disagrees with physical projection");
+  return code;
+}
 function emitStorageTree(program){
   const reserved=Number(runNativeProgram(program,"avl_reserved",{})),variants={};
   for(const width of [4,8]){
-    const [a,b,c,d,h,total]=storageLayout.storage_record_layout(1n,BigInt(width)).map(Number);
-    const kind=width===4?"u32":"exact64";
-    const fields=[a,b,c].map(base=>({base,stride:width,offset:0,kind}))
-      .concat([0,4].map(offset=>({base:d,stride:8,offset,kind:"u32"})),[{base:h,stride:1,offset:0,kind:"u8"}]);
-    const entries=["avl_find","avl_insert","avl_remove","avl_resize","avl_rekey"];
-    // These are physical entry boxes, derived from the region's address
-    // span and the source-owned ancestor path, not new GS restrictions.
-    const handle=[0,Math.floor(4294967296/total)-1],limit=[0,reserved-1],
-      coordinate=[0,width===4?4294967295:Number.MAX_SAFE_INTEGER];
-    const domains={root:handle,id:handle,limit,need:coordinate,offset:coordinate,length:coordinate};
-    const entryDomains=Object.fromEntries(entries.map(name=>[name,Object.fromEntries(
-      program.functions.find(f=>f.name===name).parameters.filter(p=>p.type==="int").map(p=>[p.name,domains[p.name]]))]));
-    const code=compileNativeRecordBuffer(program,{fields,entries,minimumRecords:reserved,entryDomains,wordABI:true});
-    if(code.recordBytes!==total)throw Error("Storage record layout disagrees with physical projection");
-    variants[width]={recordBytes:total,wordSignatures:code.wordSignatures,optimization:code.optimization,hex:Buffer.from(code.bytes).toString("hex")};
+    const code=compileStorageTreeVariant(program,width);
+    variants[width]={recordBytes:code.recordBytes,wordSignatures:code.wordSignatures,optimization:code.optimization,hex:Buffer.from(code.bytes).toString("hex")};
   }
   // Generate the private host adapter from the physical signatures. A
   // future change in representation needs no handwritten ABI migration.

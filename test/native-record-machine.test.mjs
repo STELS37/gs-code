@@ -7,6 +7,8 @@ import {execFileSync,spawnSync} from "node:child_process";
 import {compileNative} from "../src/native-language.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 
+import {machineControlStorage,machineParallelMoves} from "../src/native-machine-storage.mjs";
+
 const harness=`
 #define _GNU_SOURCE
 #include <stdint.h>
@@ -49,24 +51,27 @@ function u32(n){const b=Buffer.alloc(4);b.writeUInt32LE(n);return b;}
 function u64(n){const b=Buffer.alloc(8);b.writeBigUInt64LE(BigInt.asUintN(64,BigInt(n)));return b;}
 function compileCases(program,options){
   const wasm=compileNativeRecordBuffer(program,options),
-    machine=compileNativeRecordBuffer(program,{...options,target:"x86_64-sysv"});
+    machine=compileNativeRecordBuffer(program,{...options,target:"x86_64-sysv"}),
+    baseline=compileNativeRecordBuffer(program,{...options,target:"x86_64-sysv",registerAllocation:false});
   assert.equal(machine.schema,"gs-code/native-record-machine-v1");
   assert.deepEqual(machine.addressEvidence,wasm.addressEvidence);
   assert.deepEqual(machine.bytes,compileNativeRecordBuffer(program,{...options,target:"x86_64-sysv"}).bytes);
   const memory=new WebAssembly.Memory({initial:1}),
     run=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports;
   const cap=128,size=cap*wasm.recordBytes,region=new Uint8Array(memory.buffer,0,size);
-  const records=[];
+  const records=[],baselineRecords=[];
   function check(name,args,{span=size,trap=false}={}){
     const before=Buffer.from(region);
     let expected=0n,status=0n;
     if(trap)status=1n;
     else expected=BigInt(run[name](...args));
-    records.push(Buffer.concat([u32(machine.entrypoints[name]),u32(size),u32(args.length),
-      u64(span),u64(expected),u64(status),...args.map(u64),before,Buffer.from(region)]));
+    const row=Buffer.concat([u32(size),u32(args.length),
+      u64(span),u64(expected),u64(status),...args.map(u64),before,Buffer.from(region)]);
+    records.push(Buffer.concat([u32(machine.entrypoints[name]),row]));
+    baselineRecords.push(Buffer.concat([u32(baseline.entrypoints[name]),row]));
     return expected;
   }
-  return {machine,memory,cap,region,check,records};
+  return {machine,baseline,baselineRecords,memory,cap,region,check,records};
 }
 function execute(dir,name,c){
   const bin=join(dir,name+".bin"),cases=join(dir,name+".cases");
@@ -121,6 +126,13 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     check("avl_find",[cap,0n,1n,1n],{span:c.region.length-1,trap:true});
     check("avl_find",[cap,0n,1n,66n],{trap:true});
     execute(dir,"tree-"+width+"-"+flag,c);
+    execute(dir,"stack-"+width+"-"+flag,{machine:c.baseline,records:c.baselineRecords});
+    assert.ok(c.machine.machine.registerSlots>0);
+    assert.ok(c.machine.machine.registerCalls>0);
+    assert.ok(c.machine.machine.stackReads+c.machine.machine.stackWrites<
+      (c.baseline.machine.stackReads+c.baseline.machine.stackWrites)/2);
+    assert.ok(c.machine.machine.stackBytes<c.baseline.machine.stackBytes);
+    assert.ok(c.machine.bytes.length<c.baseline.bytes.length);
   }
   const scalar=compileNative("fn read(s:ints,i:int)->int=ints_get(s,2*i,99); fn sum(a:int,b:int)->int=a+b; fn write(s:ints,i:int,v:int)->ints=ints_set(s,2*i+1,v);");
   const c=compileCases(scalar,{fields:[{base:0,stride:4,offset:0,kind:"u32"},{base:4,stride:1,offset:0,kind:"u8"}]});
@@ -131,4 +143,41 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
   c.check("write",[c.cap,1n,255n]);c.check("write",[c.cap,1n,256n],{trap:true});
   c.check("read",[c.cap,0n],{span:0,trap:true});
   execute(dir,"scalar",c);
+  execute(dir,"scalar-stack",{machine:c.baseline,records:c.baselineRecords});
+});
+
+
+test("control-flow storage joins, loops and call clobbers preserve every live value",()=>{
+  // Two alternative definitions of slot 3 meet before a call. Slots 0
+  // and 3 survive the call and the loop backedge. Slot 4 is a dead write.
+  const actions=[
+    {writes:[0,1,2,3]},
+    {reads:[0],successors:[2,4]},
+    {reads:[1],writes:[3]},
+    {successors:[5]},
+    {reads:[2],writes:[3]},
+    {reads:[3],call:true},
+    {reads:[0,3],writes:[4],successors:[7,9]},
+    {reads:[1,2],writes:[0]},
+    {successors:[1]},
+    {reads:[3]}
+  ];
+  const a=machineControlStorage(actions,5,{volatile:[8,9],preserved:[12,13]});
+  assert.equal(a.deadWrites[6],a.bit(4));
+  assert.equal(a.locations[4],undefined);
+  for(const n of [0,3]){
+    assert.ok(a.liveOut[5]&a.bit(n));
+    assert.ok(a.locations[n].slot!==undefined||[12,13].includes(a.locations[n].register));
+  }
+  assert.notDeepEqual(a.locations[0],a.locations[3]);
+  // All loop-carried values are live at the fixed point, including
+  // those read on different branches.
+  assert.equal(a.liveIn[1]&15n,7n);
+  const registers=new Map([[0,100],[1,11],[2,22],[8,88],[9,99],[10,10]]);
+  const mem=[123,456];
+  const moves=[{dst:1,src:{register:8}},{dst:8,src:{register:9}},
+    {dst:9,src:{register:1}},{dst:2,src:{slot:0}},{dst:10,src:{register:2}}];
+  const cycles=machineParallelMoves(moves,0,(dst,src)=>registers.set(dst,src.register===undefined?mem[src.slot]:registers.get(src.register)));
+  assert.equal(cycles,1);
+  assert.deepEqual([1,8,9,2,10].map(r=>registers.get(r)),[88,99,11,123,22]);
 });
