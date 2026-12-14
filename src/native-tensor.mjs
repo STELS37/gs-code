@@ -469,6 +469,74 @@ function localPlacementInput(model,node,inputs,out){
   }else inputValue(source,out.length,node.name,out);
   return out;
 }
+// Shared dense admission for measured whole-graph batches. Use the same
+// demand projection and decoder as the ordinary tensor executor.
+export function createNativeTensorDenseAdmission(source,outputs){
+  const model=compileNativeTensor(source),plan=choosePlan(model,outputs??model.outputs.map(o=>o.name),false,false),nodes=model.graph.nodes;
+  const inputs=plan.order.filter(id=>nodes[id].op==="tensor-input").map(id=>({name:nodes[id].name,shape:nodes[id].shape,bytes:placementBytes(nodes[id])}));
+  const outputBytes=[...new Set(plan.outputs.map(o=>o.node))].reduce((n,id)=>n+placementBytes(nodes[id]),0);
+  const demand=immutablePlacement({inputs,outputs:plan.outputs.map(o=>o.name),inputBytes:inputs.reduce((n,i)=>n+i.bytes,0),outputBytes,
+    hasContractions:plan.order.some(id=>placementMatmul(nodes[id]))});
+  // Read each occurrence, but allocate only one owned snapshot per exact
+  // value. Object identity is just a fast candidate lookup; equality is
+  // established from the actual FP32 bytes, even for a reused object.
+  function snapshotBatch(cases){
+    return withParameterRead(()=>{
+      if(!Array.isArray(cases)||!cases.length)fail("expected nonempty dense request batch");
+      const snapshots=[],patterns=inputs.map(()=>[]),families=inputs.map(()=>new Map()),
+        sources=inputs.map(()=>new WeakMap()),exceptional=inputs.map(()=>0),digest=createHash("sha256"),
+        raw=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
+      let inputBytes=0,repeated=false;
+      for(const bindings of cases){
+        localPlacementInputs(model,bindings);
+        const admitted=[];
+        for(const [j,n] of inputs.entries()){
+          if(!Object.hasOwn(bindings,n.name))fail("missing input "+n.name);
+          const source=bindings[n.name];let data,owned=false;
+          if(residentParameters.has(source)){
+            if(!sameShape(source.shape,n.shape))fail("parameter shape mismatch");
+            data=parameterView(source);
+          }else if(source instanceof Float32Array){
+            if(source.length!==n.bytes/4)fail("wrong input length for "+n.name+": expected "+n.bytes/4);
+            // Shared memory can change during hashing; first take the
+            // same owned snapshot as the ordinary dense admission.
+            if(source.buffer instanceof SharedArrayBuffer){data=new Float32Array(source);owned=true;}
+            else data=source;
+          }else{data=inputValue(source,n.bytes/4,n.name);owned=true;}
+          const view=raw(data),object=source!==null&&typeof source==="object",
+            prior=object?sources[j].get(source):undefined,family=families[j];
+          let hit,id;
+          if(prior&&raw(prior.data).equals(view)){hit=prior;id=prior.id;}
+          else{
+            id=createHash("sha256").update(view).digest("hex");
+            let group=family.get(id);
+            if(!group){group=[];family.set(id,group);}
+            hit=group.find(g=>raw(g.data).equals(view));
+            if(!hit){
+              const copy=owned?data:new Float32Array(data);
+              hit={index:snapshots.length,data:copy,id};group.push(hit);inputBytes+=copy.byteLength;
+              // Keep exceptional input classes separate for cost reuse.
+              const words=new Uint32Array(copy.buffer,copy.byteOffset,copy.length);
+              let flags=exceptional[j];
+              for(let i=0;i<words.length&&flags!==7;i++){
+                const word=words[i];
+                if((word&0x7f800000)===0x7f800000)flags|=(word&0x007fffff)?1:2;
+                else if(word===0x80000000)flags|=4;
+              }
+              exceptional[j]=flags;
+            }
+          }
+          if(object)sources[j].set(source,hit);
+          if(hit.index!==snapshots.length)repeated=true;
+          admitted.push([n.name,hit.data]);patterns[j].push(hit.index);digest.update(id);
+        }
+        snapshots.push(Object.fromEntries(admitted));
+      }
+      return {cases:snapshots,pattern:patterns,exceptional,content:digest.digest("hex"),inputBytes,repeated};
+    });
+  }
+  return Object.freeze({demand,snapshotBatch});
+}
 function localPlacementInputs(model,inputs){
   if(!inputs||typeof inputs!=="object"||Array.isArray(inputs))fail("expected named inputs");
   const declared=new Set(model.inputs.map(x=>x.name));

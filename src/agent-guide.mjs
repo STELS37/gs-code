@@ -26,6 +26,7 @@ const routes=[
     {tool:"gs_tensor_describe",purpose:"Discover the canonical tensor graph, inferred shapes and selected execution plan"},
     {tool:"gs_tensor_placement_profile",purpose:"Measure eligible exact local CPU/WASM kernels and transfer costs on representative dense bindings"},
     {tool:"gs_tensor_run",purpose:"Evaluate explicit inputs with the reference, optimized, or measured local device placement plan"},
+    {tool:"gs_tensor_batch",purpose:"Compare whole-graph execution, placement, fusion and exact reuse on distinct calibration and validation batches; execute using retained local timing evidence",example:{request:{op:"describe"}}},
     {tool:"gs_tensor_compare",purpose:"Compare exact concrete outputs and logical working-buffer cost"},
     {tool:"gs_tensor_pack",purpose:"Explicitly convert a matrix binding to compact FP16, BF16, INT8 or INT4 storage and measure its conversion error"},
     {tool:"gs_tensor_calibrate",purpose:"Select the smallest representation that meets declared output error budgets on supplied calibration cases"},

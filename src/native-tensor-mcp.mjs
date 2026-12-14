@@ -6,6 +6,8 @@ import {createGuidedMcpServer} from "./guided-mcp.mjs";
 import {registerEvolutionTools,openConfiguredEvolution} from "./evolution-mcp.mjs";
 import {compileNativeTensor,describeNativeTensor,runNativeTensor,compareNativeTensor,serializeNativeTensorResult,createNativeTensorMemo,planNativeTensorDevices,planNativeTensorLocalPlacement,runNativeTensorLocalPlacement,calibrateNativeTensorLocalPlacement} from "./native-tensor.mjs";
 import {tensorBackendNames} from "./native-tensor-backend.mjs";
+import {runNativeTensorBatchRequest} from "./native-tensor-portfolio.mjs";
+import {configuredNativeExecutionKnowledge} from "./native-execution-knowledge.mjs";
 import {packNativeTensorWeights,exportNativeTensorWeights,packedTensorFormats} from "./native-tensor-packed.mjs";
 import {calibrateNativeTensorWeights} from "./native-tensor-calibration.mjs";
 import {registerNativeTensorKVTools} from "./native-tensor-kv-mcp.mjs";
@@ -35,7 +37,7 @@ const placement=z.strictObject({
   kernelCosts,
   maxStates:z.number().int().min(1).max(4096).optional()
 });
-export function createNativeTensorMcpServer(input,{research}={}){
+export function createNativeTensorMcpServer(input,{research,executionKnowledge=configuredNativeExecutionKnowledge()}={}){
   const model=compileNativeTensor(input),memo=createNativeTensorMemo(),adaptiveMemo=createNativeTensorMemo({policy:"adaptive"});
   const selectMemo=value=>value==="auto"?adaptiveMemo:value?memo:undefined;
   const {register,finish}=createGuidedMcpServer({name:"gs-code-native-tensor",version,mode:"tensor",
@@ -58,6 +60,15 @@ export function createNativeTensorMcpServer(input,{research}={}){
     if(baseline&&backend!==undefined&&backend!=="js")throw new Error("Baseline requires JS reference backend");
     return serializeNativeTensorResult(runNativeTensor(model,bindings,{reuseBuffers:!baseline,outputs,backend:baseline?"js":backend,reuseRows:baseline?false:reuseRows,memo:baseline?undefined:selectMemo(reuseComputations)}));
   });
+  const batchOptions=z.strictObject({outputs:z.array(z.string()).optional(),localPlacement:localPlacement.optional(),
+    workspaceCapacityBytes:z.number().int().nonnegative().optional(),memoBytes:z.number().int().nonnegative().optional(),
+    samples:z.number().int().min(3).max(31).optional(),validationSamples:z.number().int().min(3).max(31).optional(),
+    minGainBps:z.number().int().min(0).max(9999).optional()});
+  const batchBindings=z.array(z.record(z.string(),dense)).min(1);
+  register("gs_tensor_batch","Describe, explicitly measure, or execute a whole dense request batch. Reuse local verified timing evidence across sessions.",
+    {request:z.strictObject({op:z.enum(["describe","tune","run"]),cases:batchBindings.optional(),
+      validationCases:batchBindings.optional(),options:batchOptions.optional(),fresh:z.boolean().optional()})},
+    ({request})=>runNativeTensorBatchRequest(model,request,{knowledge:executionKnowledge}));
   register("gs_tensor_compare","Compare reference JS and optimized hardware execution including logical working memory.",{bindings,outputs:z.array(z.string()).optional(),backend:z.enum(tensorBackendNames).optional(),reuseRows:z.boolean().optional(),reuseComputations:z.union([z.boolean(),z.literal("auto")]).optional()},({bindings,outputs,backend,reuseRows,reuseComputations})=>compareNativeTensor(model,bindings,{outputs,backend,reuseRows,memo:selectMemo(reuseComputations)}));
   register("gs_tensor_pack","Explicitly convert a rank-two input into compact weights with measured error.",{binding:z.string(),weights:dense,format:z.enum(packedTensorFormats),groupSize:z.number().int().positive().optional(),budget:budget.optional()},({binding,weights,...options})=>{
     const input=model.inputs.find(i=>i.name===binding);
@@ -76,5 +87,5 @@ export function createNativeTensorMcpServer(input,{research}={}){
 }
 export async function serveNativeTensor({modelPath,evolutionStore,catalog}){
   const model=compileNativeTensor(readFileSync(modelPath,"utf8")),research=await openConfiguredEvolution({evolutionStore,catalog});
-  return serveStdio(()=>createNativeTensorMcpServer(model,{research}));
+  return serveStdio(()=>createNativeTensorMcpServer(model,{research,executionKnowledge:configuredNativeExecutionKnowledge(evolutionStore)}));
 }

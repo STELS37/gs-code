@@ -82,12 +82,17 @@ export function openNativeExecutionKnowledge(directory,{maxAgeMs=24*60*60*1000,n
     for(let e=journal.next(head);e;e=journal.next(head)){ingest(e);changed=true;}
     if(changed)journal.sync();
   }
-  function lookup(context){
-    refresh();const r=latest.get(tensorExecutionCaseId(context));
+  function lookupCurrent(context){
+    const r=latest.get(tensorExecutionCaseId(context));
     if(!r)return undefined;
     // Preserve the predecessor identity even if measurements have aged
     // out. A new calibration can replace that observation by CAS.
     return {id:r.id,revision:r.revision,recordedAtMs:r.recordedAtMs,decision:copy(r.decision),expired:expired(r)};
+  }
+  function lookup(context){refresh();return lookupCurrent(context);}
+  function lookupMany(contexts){
+    if(!Array.isArray(contexts))fail("expected execution contexts");
+    refresh();return contexts.map(lookupCurrent);
   }
   function related(context){
     refresh();
@@ -124,7 +129,7 @@ export function openNativeExecutionKnowledge(directory,{maxAgeMs=24*60*60*1000,n
     return {status:"conflict"};
   }
   refresh();
-  return Object.freeze({lookup,related,record,describe(){refresh();return {schema,revision:head.revision,cases:latest.size,families:families.size,...journal.storage(head.revision)};}});
+  return Object.freeze({lookup,lookupMany,related,record,describe(){refresh();return {schema,revision:head.revision,cases:latest.size,families:families.size,...journal.storage(head.revision)};}});
 }
 // The default store is opened on the first measured request, never on a
 // normal model open. It holds cost receipts only, not inputs or logits.
@@ -135,7 +140,7 @@ export function configuredNativeExecutionKnowledge(directory=defaultEvolutionDir
   if(!value){
     let store;
     const open=()=>store??=openNativeExecutionKnowledge(root);
-    value=Object.freeze({lookup:context=>open().lookup(context),related:context=>open().related(context),record:(body,prior)=>open().record(body,prior),describe:()=>open().describe()});
+    value=Object.freeze({lookup:context=>open().lookup(context),lookupMany:contexts=>open().lookupMany(contexts),related:context=>open().related(context),record:(body,prior)=>open().record(body,prior),describe:()=>open().describe()});
     configured.set(root,value);
   }
   return value;

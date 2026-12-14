@@ -1374,6 +1374,112 @@ using the existing measured execution evidence. This experiment does
 not establish a GPU backend, distributed execution or physical RSS
 improvement.
 
+### Whole-batch execution portfolios
+
+`createNativeTensorBatchPortfolio` treats the whole requested series of
+dense tensor evaluations as the unit of physical choice. The established
+prepared automatic backend is the baseline. Other candidates are projections
+of the same demanded semantic graph: separate output buffers versus in-place
+reuse, row quotient enabled versus disabled, fused versus unfused attention
+where applicable, compiled WASM versus host dispatch, the measured local
+placement schedule, and eager or adaptive exact computation reuse for
+recurring bindings. The route catalogue follows installed capabilities.
+The existing numerical kernels, graph compiler and storage lifetime
+verifier supply the execution, rather than a second tensor interpreter.
+
+Batch admission uses the ordinary dense input semantics. Repeated values
+share an owned FP32 snapshot after exact byte comparison. Reusing a mutable
+array object is only a candidate lookup: its current bytes are compared
+again. The batch cost case includes the semantic graph, selected outputs,
+runtime and installed kernel identity, request count, per-binding equality
+pattern and exceptional-value class. Raw input values and their content
+digests are not saved in the timing journal. Recurrence is a performance
+feature, not an assumption authorizing a numerical transformation.
+
+The initial input lease conservatively admits the full snapshot bound.
+After exact deduplication, its pinned extent shrinks to the actual retained
+payload. Each execution quotes the same shared resource pool for its
+prepared arena, bounded memo allowance and all returned FP32 outputs.
+A transient suballocation reuses the arena and memo within the batch;
+losing experiments do not leave one resident workspace per route.
+The explicit workspace capacity is the route allowance; the shared pool
+also accounts the separately pinned input snapshots. The selected route
+can change when its memory opportunity cost changes. This is payload
+accounting, not a process RSS guarantee.
+
+Explicit tuning compares each candidate with the baseline using paired,
+rotated complete batches, including preparation, execution, output copies
+and teardown. Both representative and distinct validation inputs must have
+the same recurrence and exceptional-value class. Results are compared
+against the unoptimized ordered JS reference, word-for-word. The existing
+paired cost ranking nominates a route only after its minimum improvement
+and majority criteria are met; it must repeat that gain on the held-out
+batch. A mismatch is not a timing receipt. A route disproved by a local
+comparison is excluded for that case in the current portfolio. The
+numerical contract remains the responsibility of the established kernels,
+not of the measured samples.
+
+The existing local execution-timing journal stores the paired samples and
+independently replays the decision. One batched lookup refreshes the journal
+for all competing routes; no new persistent database is created. For
+validated alternatives, the selector compares the more conservative of the
+two measured speed ratios against a common median baseline estimate, adding
+the current estimated utility of displaced resident computation. Unknown
+or expired timings leave the established baseline preferred, with an exact
+feasible route available when memory rules out the baseline. A normal
+batch runs only the selected route. Optional experiments use the same CPU
+permit lane as proof and optimization work, and defer rather than evict
+resident computation with measured utility. The explicit calibration report
+includes experiment time and a break-even estimate.
+
+Use `gs_tensor_batch` with a request of the form
+`{"op":"describe"}` to see the catalogue. Supply dense named bindings in
+`cases` for `op:"run"`, and distinct `validationCases` for `op:"tune"`.
+The optional `options.localPlacement.profile` is a compatible measured
+local placement profile. Options also include `outputs`,
+`workspaceCapacityBytes`, `memoBytes`, `samples`,
+`validationSamples` and `minGainBps`. CLI:
+
+```sh
+node src/cli.mjs native-tensor-batch model.gs request.json --evolution-store research
+```
+
+The reproducible experiment
+`node scripts/benchmark-native-tensor-portfolio.mjs 256 256 8 7`
+compares eight-request batches of two 256 x 256 matrix products and
+ReLU operations with two distinct activation bindings, shared weights,
+and six repeated requests. Calibration, held-out validation and the
+seven alternating benchmark batches use different numerical values.
+On DE3 the experiment checked 54525952 FP32 output values during tuning
+and another 9437184 on independent benchmark cases, all with identical
+raw output bits. The selected eager memo route was independently
+validated, reopened from the journal, and compared with the established
+prepared automatic backend under the same batch lifecycle.
+
+| Metric per batch | Baseline | Learned route |
+| --- | ---: | ---: |
+| Median complete API time (ms) | 30.394 | 19.295 |
+| Median execution time (ms) | 28.192 | 13.943 |
+| Matrix scalar products | 268435456 | 67108864 |
+| Actual kernel calls | 32 | 8 |
+| Reserved route allowance (bytes) | 2883584 | 11272192 |
+| Retained input snapshot bytes | 1048576 | 1048576 |
+
+The exact reuse eliminates 201326592 scalar products per batch and the
+admission retains 5242880 fewer bytes than separate input snapshots.
+The complete measured speed ratio is 1.58. This is a recurring-batch
+workload, not a universal speedup over permanent resident inference.
+The winning route reserves more disposable RAM; the shared pool can
+instead choose the ordinary route under pressure. Local placement
+calibration took 1219.92 ms and whole-batch research 6920.97 ms.
+The observed complete-API savings would amortize both after approximately
+734 comparable batches; a replay of the ten stored comparisons took
+5.15 ms without rerunning their experiments. The longer training time
+and lack of a universal speed advantage are part of the result.
+Packed and resident language-model routes retain their existing
+specialized execution. GPU and distributed execution have not been
+demonstrated by this experiment.
+
 ### The community agenda
 
 The live guide includes compact recommendations from the same evidence graph.

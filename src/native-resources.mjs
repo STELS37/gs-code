@@ -281,11 +281,16 @@ export function createNativeResourcePool({maxBytes=defaultBudget,policy="auto",h
     if(!quote.feasible||quote.evictedUtilityNs>maxEvictedUtilityNs)
       return {status:"deferred",reason:quote.feasible?"workspace-opportunity-cost":"workspace-capacity",quote};
     const client=register(kind,()=>0);
-    let closed=false;
+    let closed=false,extent=bytes;
     const release=()=>{
       if(closed)return;closed=true;
       client.update(0);client.end();client.close();
     };
+    function shrink(bytes){
+      bytes=capacity(bytes);
+      if(closed||bytes>extent)throw Error("Invalid workspace shrink");
+      if(bytes!==extent){client.update(bytes);extent=bytes;}
+    }
     client.begin();
     try{
       // Do not use withBudget across an await: its scope is synchronous.
@@ -296,7 +301,7 @@ export function createNativeResourcePool({maxBytes=defaultBudget,policy="auto",h
       if(used>effectiveBudget()){
         release();return {status:"deferred",reason:"workspace-reclaim-incomplete",quote};
       }
-      return {status:"reserved",quote,release};
+      return {status:"reserved",quote,release,shrink,get bytes(){return extent;}};
     }catch(error){release();throw error;}
   }
   return Object.freeze({register,stats,trim,withBudget,quoteWorkspace,reserveWorkspace,budget:effectiveBudget,setBudget(bytes){bytes=capacity(bytes);if(bytes!==maxBytes)resetFeedback("budget-change");maxBytes=bytes;trim();return stats();}});
@@ -309,7 +314,12 @@ export function quoteNativeWorkspace(pool,bytes){
   return (pool??nativeResources).quoteWorkspace(bytes);
 }
 export function reserveNativeWorkspace(pool,kind,bytes,options){
-  if(pool===false)return {status:"reserved",quote:quoteNativeWorkspace(false,bytes),release(){}};
+  if(pool===false){
+    let extent=capacity(bytes),closed=false;
+    return {status:"reserved",quote:quoteNativeWorkspace(false,bytes),get bytes(){return extent;},
+      shrink(bytes){bytes=capacity(bytes);if(closed||bytes>extent)throw Error("Invalid workspace shrink");extent=bytes;},
+      release(){closed=true;}};
+  }
   return (pool??nativeResources).reserveWorkspace(kind,bytes,options);
 }
 export function nativeResourceClient(pool,kind,reclaim,options){
