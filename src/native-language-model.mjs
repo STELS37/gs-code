@@ -1,7 +1,7 @@
 // Token-level execution composes the existing tensor graph, immutable
 // parameters and resident decoder. Tied embeddings remain one row table;
 // output projection consumes it in its original layout.
-import {compileNativeTensor,createNativeTensorParameter,runNativeTensor} from "./native-tensor.mjs";
+import {compileNativeTensor,createNativeTensorParameter,runNativeTensor,prepareNativeTensorExecution} from "./native-tensor.mjs";
 import {compileNativeTensorDecoder,createNativeTensorDecoderSession,describeNativeTensorDecoderSessions} from "./native-tensor-decoder.mjs";
 import {encodeTensorNumber} from "./native-tensor-numeric.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -26,12 +26,17 @@ export function compileNativeLanguageModel({config,layers,embedding,finalNorm,cl
   const model=Object.freeze({schema,identity,config:Object.freeze({...decoder.config,vocabSize,maxSequenceLength,bosToken,eosToken}),
     layerCount:decoder.layerCount,tiedEmbeddings:head===table,uniqueParameters:unique.length,
     parameterBytes:unique.reduce((n,p)=>n+p.storageBytes,0),denseEquivalentBytes:unique.reduce((n,p)=>n+p.denseBytes,0)});
-  models.set(model,{decoder,table,norm,head,unique,embedGraphs:new Map(),headGraphs:new Map()});return model;
+  models.set(model,{decoder,table,norm,head,unique,embedGraphs:new Map(),headGraphs:new Map(),prepared:new WeakMap()});return model;
 }
 function state(model){const s=models.get(model);if(!s)fail("expected compiled model");return s;}
 function graph(cache,rows,build){
   if(cache.has(rows)){const g=cache.get(rows);cache.delete(rows);cache.set(rows,g);return g;}
   const g=compileNativeTensor(build());cache.set(rows,g);if(cache.size>4)cache.delete(cache.keys().next().value);return g;
+}
+function preparedGraph(state,graph,backend,parameters){
+  let choices=state.prepared.get(graph);if(!choices){choices=new Map();state.prepared.set(graph,choices);}
+  if(!choices.has(backend))choices.set(backend,prepareNativeTensorExecution(graph,parameters,{backend}));
+  return choices.get(backend);
 }
 function tokensOf(model,tokens){
   if(!(Array.isArray(tokens)||tokens instanceof Int32Array||tokens instanceof Uint32Array)||!tokens.length)fail("expected nonempty token IDs");
@@ -71,22 +76,24 @@ export function describeNativeLanguageModelSessions(handles){
   return {sessions:handles.length,parameterBytes,logicalParameterBytes,sharedParameterSavingsBytes:logicalParameterBytes-parameterBytes,
     cache:describeNativeTensorDecoderSessions(decoders).cache};
 }
-function step(s,tokens,{expectedRevision,backend="auto",attentionBackend=backend==="wasm-simd"?"auto":backend,logits="last"}={}){
+function step(s,tokens,{expectedRevision,backend="auto",attentionBackend=backend==="wasm-simd"?"auto":backend,logits="last",execution="prepared"}={}){
   check(s,expectedRevision);
   const model=s.model,c=model.config,p=state(model),ids=tokensOf(model,tokens),n=ids.length,h=c.hiddenSize,v=c.vocabSize;
   if(!["last","all"].includes(logits))fail("invalid logits demand");
+  if(!["prepared","dynamic"].includes(execution))fail("invalid model execution strategy");
   if(s.decoder.describe().length+n>c.maxSequenceLength)fail("sequence capacity exceeded");
   const tableColumns=p.table.schema==="gs-code/native-ggml-weights-v1",headColumns=p.head.schema==="gs-code/native-ggml-weights-v1";
   const embed=graph(p.embedGraphs,n,()=>`input table:f32(${p.table.shape.join(",")});input ids:f32(${n});output x=${tableColumns?"gather_columns":"gather_rows"}(table,ids);`);
   // A CPU gather reads only the requested rows from the resident table.
-  const embedding=runNativeTensor(embed,{table:p.table,ids:Float32Array.from(ids)},{backend:"js",outputFormat:"f32"});
-  const staged=s.decoder.fork(),hidden=staged.step(embedding.outputs.x.data,{backend,attentionBackend});
+  const inputIds=Float32Array.from(ids);
+  const embedding=execution==="prepared"?preparedGraph(p,embed,"js",{table:p.table}).run({ids:inputIds}):runNativeTensor(embed,{table:p.table,ids:inputIds},{backend:"js",outputFormat:"f32"});
+  const staged=s.decoder.fork(),hidden=staged.step(embedding.outputs.x.data,{backend,attentionBackend,execution});
   const rows=logits==="last"?1:n,values=rows===n?hidden.data:hidden.data.subarray((n-1)*h);
   const outGraph=graph(p.headGraphs,rows,()=>`input x:f32(${rows},${h});input norm:f32(${h});input eps:f32();input head:f32(${p.head.shape.join(",")});output y=${headColumns?"matmul":"matmul_rows"}(rmsnorm(x,norm,eps),head);`);
-  const output=runNativeTensor(outGraph,{x:values,norm:p.norm,eps:[c.epsilon],head:p.head},{backend,outputFormat:"f32"});
+  const output=execution==="prepared"?preparedGraph(p,outGraph,backend,{norm:p.norm,eps:[c.epsilon],head:p.head}).run({x:values}):runNativeTensor(outGraph,{x:values,norm:p.norm,eps:[c.epsilon],head:p.head},{backend,outputFormat:"f32"});
   s.decoder=staged;s.revision++;s.evaluatedTokenRows+=hidden.metrics.evaluatedLayerRows;
   return {schema:"gs-code/native-language-model-step-v1",modelIdentity:model.identity,revision:s.revision,
-    length:staged.describe().length,shape:[rows,v],data:output.outputs.y.data,metrics:{newTokens:n,logitRows:rows,
+    length:staged.describe().length,shape:[rows,v],data:output.outputs.y.data,metrics:{execution,newTokens:n,logitRows:rows,
       embedding:embedding.metrics,decoder:hidden.metrics,head:output.metrics,parameterBytes:model.parameterBytes}};
 }
 export function serializeNativeLanguageModelStep(result){return {...result,data:Array.from(result.data,encodeTensorNumber)};}
@@ -99,11 +106,11 @@ export function greedyNativeLanguageToken(logits){
   }
   return best;
 }
-export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
+export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backend="auto",attentionBackend,execution="prepared",stopTokens=[model.config.eosToken,model.config.bosToken]}={}){
   const c=model.config,ids=tokensOf(model,prompt),session=createNativeLanguageModelSession(model);
   if(!Number.isSafeInteger(maxNewTokens)||maxNewTokens<0||ids.length>c.maxSequenceLength||
     !Array.isArray(stopTokens)||stopTokens.some(t=>!Number.isSafeInteger(t)||t<0||t>=c.vocabSize))fail("invalid generation configuration");
-  const started=performance.now(),options={backend,attentionBackend},prefill=session.step(ids,options),prefillMs=performance.now()-started;
+  const started=performance.now(),options={backend,attentionBackend,execution},prefill=session.step(ids,options),prefillMs=performance.now()-started;
   let result=prefill,reason="limit",decodeSteps=0,projected=1;const generated=[],stops=new Set(stopTokens),begin=performance.now();
   const budget=Math.min(maxNewTokens,c.maxSequenceLength-ids.length);
   for(let i=0;i<budget;i++){
@@ -113,5 +120,5 @@ export function generateNativeLanguageTokens(model,prompt,{maxNewTokens=32,backe
   }
   if(reason==="limit"&&budget<maxNewTokens)reason="sequence-capacity";
   return {schema:"gs-code/native-language-generation-v1",modelIdentity:model.identity,promptTokens:[...ids],generatedTokens:generated,reason,
-    metrics:{prefillMs,decodeMs:performance.now()-begin,prefillTokens:ids.length,decodeSteps,logitRows:projected,parameterBytes:model.parameterBytes}};
+    metrics:{execution,prefillMs,decodeMs:performance.now()-begin,prefillTokens:ids.length,decodeSteps,logitRows:projected,parameterBytes:model.parameterBytes}};
 }

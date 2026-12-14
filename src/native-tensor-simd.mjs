@@ -87,13 +87,15 @@ export function emitNativeTensorSimd(){
     ...section(10,vector([[...uleb(body.length),...body],[...uleb(scoreBody.length),...scoreBody]]))
   ]);
 }
-let module,identity;
+let module,capability;
 export function nativeTensorSimdCapability(){
-  const bytes=emitNativeTensorSimd();
-  identity??=createHash("sha256").update(bytes).digest("hex");
-  return {backend:"wasm-simd",format:"wasm-v1",vectorBits:128,lanesF32:4,
-    moduleBytes:bytes.length,moduleHash:identity,available:typeof WebAssembly!=="undefined"&&WebAssembly.validate(bytes),
-    numericPolicy:"f32-rne-ordered-no-fma"};
+  if(!capability){
+    const bytes=emitNativeTensorSimd();
+    capability=Object.freeze({backend:"wasm-simd",format:"wasm-v1",vectorBits:128,lanesF32:4,
+      moduleBytes:bytes.length,moduleHash:createHash("sha256").update(bytes).digest("hex"),available:typeof WebAssembly!=="undefined"&&WebAssembly.validate(bytes),
+      numericPolicy:"f32-rne-ordered-no-fma"});
+  }
+  return capability;
 }
 // A reusable static layout. All buffers and scratch are addressed in one
 // fixed memory; no memory.grow can detach a live typed-array view.
@@ -132,7 +134,7 @@ export function createNativeTensorSimdArena(bytes){
     executeScores(q.byteOffset,k.byteOffset,row.byteOffset,d,n,count,scale);
     scoreCalls++;scoreVectorProducts+=count*(d-d%4);scoreScalarProducts+=count*(d%4);
   }
-  return {view,matmul,scores,metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:pages*page,
+  return {view,matmul,scores,resetMetrics(){calls=vectorProducts=scalarProducts=scoreCalls=scoreVectorProducts=scoreScalarProducts=0;},metrics:()=>({backend:"wasm-simd",arenaHighWaterBytes:bytes,arenaReservedBytes:pages*page,
     simdMatmulCalls:calls,simdLaneProducts:vectorProducts,scalarTailProducts:scalarProducts,
     simdScoreCalls:scoreCalls,scoreLaneProducts:scoreVectorProducts,scoreScalarTailProducts:scoreScalarProducts})};
 }
@@ -144,14 +146,14 @@ export function planNativeTensorSimdArena(nodes,plan,reuseBuffers,selectTransfer
   const bytes=id=>nodes[id].shape.reduce((a,b)=>a*b,1)*4;
   for(const id of plan.order){
     const node=nodes[id],fusion=plan.fusions.get(id),args=fusion?.args??node.args??[];
-    if(node.op==="tensor-input"){if(!plan.directPacked?.has(id))offsets.set(id,allocator.allocate(bytes(id)));continue;}
-    const transfer=selectTransfer(nodes,id,args,uses,reuseBuffers,fusion);
+    if(node.op==="tensor-input"){if(!plan.directPacked?.has(id)&&!plan.readOnly?.has(id))offsets.set(id,allocator.allocate(bytes(id)));continue;}
+    const transfer=selectTransfer(nodes,id,args,uses,reuseBuffers,fusion,plan.readOnly);
     offsets.set(id,transfer===undefined?allocator.allocate(bytes(id)):offsets.get(transfer));
     if(fusion){
       const n=nodes[args[1]].shape[0]*4,offset=allocator.allocate(n);
       scratch.set(id,offset);allocator.release(offset,n);
     }
-    for(const arg of args)if(--uses[arg]===0&&arg!==transfer&&!plan.directPacked?.has(arg))allocator.release(offsets.get(arg),bytes(arg));
+    for(const arg of args)if(--uses[arg]===0&&arg!==transfer&&!plan.directPacked?.has(arg)&&!plan.readOnly?.has(arg))allocator.release(offsets.get(arg),bytes(arg));
   }
   return {byteLength:allocator.byteLength,offsets,scratch};
 }

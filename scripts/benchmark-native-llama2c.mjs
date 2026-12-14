@@ -9,9 +9,9 @@ import {createHash} from "node:crypto";
 import {importLlama2cCheckpoint,loadLlama2cTokenizer,generateLlama2cText} from "../src/native-llama2c.mjs";
 import {createNativeLanguageModelSession,greedyNativeLanguageToken} from "../src/native-language-model.mjs";
 import {tensorBackendCapabilities} from "../src/native-tensor-backend.mjs";
-const [checkpoint,tokenizerPath,referenceSource,stepsArg="48",roundsArg="5"]=process.argv.slice(2);
+const [checkpoint,tokenizerPath,referenceSource,stepsArg="48",roundsArg="5",backend="auto"]=process.argv.slice(2);
 const steps=Number(stepsArg),rounds=Number(roundsArg);
-if(!checkpoint||!tokenizerPath||!referenceSource||![steps,rounds].every(x=>Number.isSafeInteger(x)&&x>0))throw Error("Usage: checkpoint tokenizer upstream-run.c [new tokens] [rounds]");
+if(!checkpoint||!tokenizerPath||!referenceSource||![steps,rounds].every(x=>Number.isSafeInteger(x)&&x>0))throw Error("Usage: checkpoint tokenizer upstream-run.c [new tokens] [rounds] [backend]");
 const {model,source}=importLlama2cCheckpoint(checkpoint),tokenizer=loadLlama2cTokenizer(tokenizerPath,model.config.vocabSize);
 const dir=mkdtempSync(join(tmpdir(),"gs-llama2c-"));
 const median=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
@@ -78,21 +78,35 @@ int main(int argc,char **argv) {
     // Check prefill and sequential decode equivalence for every input logit.
     const batch=createNativeLanguageModelSession(model).step(reference.prompt,{backend:"js",logits:"all"});
     assert.deepEqual([...batch.data],firstValues.slice(0,batch.data.length));
-    const times=[],referenceTimes=[];
+    // Warm both schedules, then alternate order to reduce timing bias.
+    const timings={prepared:[],dynamic:[]},referenceTimes=[];
+    for(const execution of ["prepared","dynamic"]){
+      const r=generateLlama2cText(model,tokenizer,prompt,{maxNewTokens:steps,backend,execution});
+      assert.deepEqual(r.generatedTokens,expected);
+    }
     for(let i=0;i<rounds;i++){
       const c=JSON.parse(execFileSync(exe,[resolve(checkpoint),resolve(tokenizerPath),prompt,String(steps),"timing"],{encoding:"utf8"}));
-      const r=generateLlama2cText(model,tokenizer,prompt,{maxNewTokens:steps});
-      assert.deepEqual(r.generatedTokens,expected);assert.equal(c.decodeSteps,r.metrics.decodeSteps);
-      times.push(r.metrics);referenceTimes.push(c);
+      for(const execution of i%2?["prepared","dynamic"]:["dynamic","prepared"]){
+        const r=generateLlama2cText(model,tokenizer,prompt,{maxNewTokens:steps,backend,execution});
+        assert.deepEqual(r.generatedTokens,expected);assert.equal(c.decodeSteps,r.metrics.decodeSteps);
+        timings[execution].push(r.metrics);
+      }
+      referenceTimes.push(c);
     }
+    const times=timings.prepared,dynamic=timings.dynamic;
+    const session=createNativeLanguageModelSession(model),prefill=session.step(reference.prompt,{backend});
+    const step=session.step([greedyNativeLanguageToken(prefill.data)],{backend});
+    const storage=step.metrics.decoder.preparedStorage;
     reports.push({prompt,text:generation.text,promptTokens:reference.prompt.length,generatedTokens:expected.length,
       comparedLogits:elements,maxAbsoluteError,relativeL2Error:Math.sqrt(sumError/sumReference),
       argmaxMatches:matchedArgmax,argmaxTotal:reference.rows.length,allBackendsEqual,backends,
       referencePrefillMedianMs:median(referenceTimes.map(t=>t.prefillMs)),referenceDecodeMedianMs:median(referenceTimes.map(t=>t.decodeMs)),
       prefillMedianMs:median(times.map(t=>t.prefillMs)),decodeMedianMs:median(times.map(t=>t.decodeMs)),
+      dynamicPrefillMedianMs:median(dynamic.map(t=>t.prefillMs)),dynamicDecodeMedianMs:median(dynamic.map(t=>t.decodeMs)),
+      preparedDecodeStorage:{...storage,embeddingArenaBytes:step.metrics.embedding.prepared.reservedArenaBytes,headArenaBytes:step.metrics.head.prepared.reservedArenaBytes},
       decodeSteps:times[0].decodeSteps});
   }
   console.log(JSON.stringify({scope:"Independent C reference on the same pretrained checkpoint. Exact token equality, GS backend equality and empirical C-vs-GS logit differences; timing excludes model loading and tokenization; C measures forward and argmax, GS measures execution loop including graph orchestration.",
     source,model,tokenizer:tokenizer.identity,referenceSHA256:createHash("sha256").update(readFileSync(referenceSource)).digest("hex"),
-    rounds,steps,reports},null,2));
+    rounds,steps,backend,reports},null,2));
 }finally{rmSync(dir,{recursive:true,force:true});}

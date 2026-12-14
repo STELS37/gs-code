@@ -44,9 +44,11 @@ export function tensorBackendCapabilities(){
 // Prefer the installed native kernels. On other hosts choose portable SIMD
 // for sufficiently large eligible work rather than paying its page and call
 // overhead for tiny graphs. This is a cost heuristic, not a language rule.
-export function selectTensorExecutionBackend(request,{vectorProducts,arenaUpperBytes},caps=tensorBackendCapabilities()){
+export function selectTensorExecutionBackend(request,{vectorProducts,arenaUpperBytes},caps){
   if(!tensorBackendNames.includes(request))throw new Error("GS unknown tensor backend "+request);
-  if(request!=="auto"||caps.supported.some(x=>x.startsWith("cpu-")))return request;
+  if(request!=="auto")return request;
+  caps??=tensorBackendCapabilities();
+  if(caps.supported.some(x=>x.startsWith("cpu-")))return request;
   return caps.supported.includes("wasm-simd")&&vectorProducts>=65536&&arenaUpperBytes<=2**32?"wasm-simd":"auto";
 }
 export function createTensorBackend(request="auto",{arenaBytes,requested=request}={}){
@@ -56,6 +58,7 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
     return sealBackend({view:arena.view,matmul(...args){arena.matmul(...args);return true;},
       scores(...args){arena.scores(...args);return true;},
       packedMatmul(){packedReferenceCalls++;return false;},
+      resetMetrics(){packedReferenceCalls=0;arena.resetMetrics();},
       report(){const metrics=arena.metrics();return {requested,availability:"available",...metrics,dispatch:{"wasm-simd":metrics.simdMatmulCalls+metrics.simdScoreCalls,...(packedReferenceCalls?{js:packedReferenceCalls}:{})},...(packedReferenceCalls?{packedReferenceCalls}:{})};}});
   }
   if(!tensorBackendNames.includes(request))throw new Error("GS unknown tensor backend "+request);
@@ -98,6 +101,7 @@ export function createTensorBackend(request="auto",{arenaBytes,requested=request
       if(mode==="js")return false;
       addon.packedMatmul(a,data,scales,out,m,k,n,index,group,modes[mode]);return true;
     },
+    resetMetrics(){for(const key of Object.keys(counts))delete counts[key];},
     report(){return {requested:request,availability:info.status,dispatch:{...counts},...(info.buildId?{buildId:info.buildId}:{})};}
   });
 }

@@ -244,7 +244,7 @@ node scripts/benchmark-native-tensor-llm.mjs model.gguf '[785,6722,315,9625,374]
 
 The projection request contains `tensor`, optional `slice` (outer indices, e.g. expert number), flat `input` values and optional `backend`. The generation request contains `promptTokens`, optional `maxNewTokens`, `backend`, `attentionBackend`, `stopTokens` and `pageTokens`. GGUF generation currently accepts token IDs from an external local tokenizer. Existing weights are read without downloads, conversions or persistent copies.
 
-The backend and weight storage are selected separately from tensor semantics. Real-model token parity has been verified for the tested Stories260K and Qwen3-0.6B prompts, but the initial GS execution is substantially slower than the specialized reference engines. Compiled end-to-end execution schedules, broader model formats and GPU/NPU execution remain development stages. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
+The backend and weight storage are selected separately from tensor semantics. Prepared tensor schedules now bind immutable parameters once, verify buffer lifetimes, and reuse aligned working arenas across compatible decoder layers. The legacy dynamic schedule remains available with `--execution dynamic` (or `execution: "dynamic"` in model-step MCP requests); the default is prepared. The Stories260K seven-round comparison reports 13.7–17.3 ms for 47 decode steps versus 8.3–9.3 ms in the independent C reference. These small-model results do not establish large-model throughput. Full-step machine-code fusion, broader model formats and GPU/NPU execution remain development stages. See [native tensor computation](docs/ARCHITECTURE.md#native-tensor-computation).
 
 ### Native programs
 
