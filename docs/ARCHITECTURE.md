@@ -768,10 +768,84 @@ self-bootstrap check.
 
 The current page partition follows compiler source order, so insertion
 or removal can shift later page boundaries. This is a physical layout
-choice, not semantic invalidation. Review still constructs the
-declaration impact projections; a narrow value-flow delta does not
-guarantee a narrow downstream closure. Pinned views and transient review
-allocations remain separate from disposable compiler resource weights.
+choice, not semantic invalidation.
+
+### Content-addressed declaration impact topology
+
+New fragment directories optionally reference a compact declaration
+topology object per file. Its canonical node ID sequence and integer
+arc triples use the original node and edge record ordinals. The
+endpoint table contains the local nodes and exact external-node
+boundary; kinds and file identities preserve the original traversal
+semantics. Names, types, source locations and evidence remain in the
+ordinary semantic blocks. The topology is derived from admitted
+records at publication, participates in the physical directory
+identity, and does not change the semantic root. An existing root
+never acquires unused topology objects. Older descriptors without
+this reference reconstruct the projection from their original
+node and edge blocks. Explicit store verification checks each
+present topology against the ordinary canonical records.
+
+Durable fragment comparisons compute declaration and effect deltas
+from differing block identities. Common blocks are checked for
+duplicate semantic effects and boundaries, just as shared flow-edge
+evidence was handled before. A review shares local topology indexes
+by content identity across both snapshots. Local adjacency is
+expanded only when an affected declaration demands it. Membership
+and external-node boundaries route cross-file neighbors; canonical
+edge order preserves the existing declaration evidence witnesses.
+An ordinal lookup reads and checks the original node or edge record
+when a witness needs its source evidence. Compact topology and the
+demanded record cache are transient to the comparison.
+
+Broad file impact uses a monotone dual-version fixed point. Each new
+affected file adds its declarations to the retained traversal in both
+versions once. Each traversal keeps its reached nodes and inspected
+call/containment/write state rather than restarting after every file
+expansion. The ordinary materialized comparison retains the original
+whole-graph fixed point as the reference. Declaration-scoped evidence
+still uses the same ordered seed and traversal algebra. An unchanged
+root comparison needs neither topology expansion nor record reads.
+
+The 48-independent-file regression changes one literal, retains all
+48 topology identities, shares their indexes across both versions
+and expands adjacency for just the changed file. Tests cover exact
+reports in both directions, redirected imports, writes, type and
+membership changes, legacy directories, duplicate effect evidence,
+and damaged topology objects.
+
+Observed DE3 experiment, implementation `c8bb5ec`, GreenChat server
+revision `12dcb77dd1610753baf1010ac9bac568b0f5631f`: initial capture
+of 445 sources and 1,696,024 semantic records took 75.862 s. The
+one-line literal edit took 1.744 s, retained 443 semantic fragments,
+444 source objects, 27 of 28 directory pages, and all 445 topology
+objects. The initial topology objects occupied 9,068,714 raw /
+4,354,184 compressed bytes; the edit wrote no new topology object.
+Both roots exactly matched the previous GreenChat experiments.
+
+Independent processes reopened the same database and compared the
+same two pinned roots with the new kernel and the preceding
+`a1028ba` implementation. Review took 2.802 s versus 9.252 s, with
+6,101 versus 9,809 decoded objects and 218,248,956 versus 362,979,420
+raw object bytes. Both complete report hashes were identical to the
+earlier full-materialization reference
+`af1d338844786eca05a7dcc7c0740b3e5511459ff1a49854f0b136f49d86d920`.
+New review loaded 445 topology objects, reused 445 local indexes,
+expanded 15 adjacency indexes, and read 18 witness blocks
+(798,224 raw bytes). One file changed; graph impact reached seven
+files, value-flow impact two files, and each version had 60
+declaration witnesses. Conservative verification still included all
+445 sources. Post-GC occupied JS heap was 44,223,448 versus
+217,973,744 bytes and RSS 408,240,128 versus 628,809,728 bytes.
+These are end-of-review measurements, not peak allocations or
+controlled repeated performance trials. The archived implementation
+passed all 132 selected tests and self-bootstrap verification.
+
+A narrow source delta does not imply a narrow affected closure.
+The first changed-root comparison still loads compact membership and
+topology objects for the domain; only adjacency expansion and detailed
+witness reads are demand-driven. These transient allocations are
+distinct from the disposable compiler resource weights.
 
 Agents can resolve compiler diagnostics or stack-trace source coordinates directly with `gs_find` using `file`, `line` and optional `column`, and request dependency and source context in the same call. Locations refer to a pinned snapshot and use one-based UTF-16 columns, shared by the agent and CLI context APIs.
 
