@@ -217,6 +217,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   const supplied=Number(source!==undefined)+Number(program!==undefined);
   if(store?supplied>0:supplied!==1)throw new Error("Supply a store or exactly one source or program");
   const hasMemory=typeof store?.agentMemory==="function";
+  const repairWork=hasMemory&&store.coordinationDirectory?createNativeWorkCoordinator(store.coordinationDirectory(),coordination):undefined;
   let head,memory,verifier,report,revision;
   let pending=new Map(),tasks=new Map(),queue=Promise.resolve(),closed=false,closing,revisionDemand,revisionDemandBudget,nextSequenceRevision=0;
   function clearRevisionDemand(){
@@ -487,29 +488,72 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         retire:removed.sort(),rechecked:rechecked.sort(sortById),
         ...(bindingNames.size?{executionBindings:{functions:[...bindingNames].sort().map(name=>[name,executions.get(name)]),reused:rebound.sort()}}:{})}};
   }
-  const lifecycleReceipt=(lifecycle,acceptance)=>lifecycle.receipt?
-    {...lifecycle.receipt,...(acceptance!==undefined?{acceptance}:{})}:acceptance;
+  // Proposal lifecycle shares the program's revision CAS with acceptance.
+  // A retired proposal remains an immutable historical delta, not queued work.
+  function handoffRequest(input){
+    if(input===undefined)return {retire:[],restore:[]};
+    object(input,[],["retire","restore"]);
+    const ids=values=>{
+      if(!Array.isArray(values)||values.some(id=>typeof id!=="string"||!/^[a-f0-9]{64}$/.test(id)))
+        throw new Error("Invalid native handoff identity list");
+      return [...new Set(values)].sort();
+    };
+    const retire=ids(input.retire??[]),restore=ids(input.restore??[]),restoring=new Set(restore);
+    if(retire.some(id=>restoring.has(id)))throw new Error("Conflicting handoff lifecycle change");
+    return {retire,restore};
+  }
+  function selectHandoffChanges(baseRevision,input,publishing=[]){
+    const {retire,restore}=handoffRequest(input),requested=input!==undefined;
+    if(!memory){
+      if(retire.length||restore.length)throw new Error("Handoff lifecycle requires a native directory store");
+      return {revision:baseRevision,retire:[],restore:[],blocked:[],states:new Map(),requested};
+    }
+    const retiring=new Set(retire),restoring=new Set(restore);
+    if(publishing.some(id=>retiring.has(id)))throw new Error("A handoff cannot be retired and published in the same transaction");
+    const ids=[...new Set([...retire,...restore,...publishing])];
+    const states=store.handoffStates(ids,baseRevision);
+    if(retire.length||restore.length){
+      const missing=memory.missingHandoffs([...retiring,...restoring]);
+      if(missing.length)throw new Error("Native handoff not found: "+missing[0]);
+    }
+    return {revision:baseRevision,requested,states,
+      retire:retire.filter(id=>states.get(id).state==="pending"),
+      restore:restore.filter(id=>states.get(id).state==="retired"),
+      blocked:publishing.filter(id=>states.get(id).state==="retired"&&!restoring.has(id)),
+      alreadyIntegrated:[...new Set([...retire,...restore])].filter(id=>states.get(id).state==="integrated").sort()};
+  }
+  const handoffChanged=selection=>!!(selection?.retire.length||selection?.restore.length);
+  const handoffEvidence=selection=>selection?.requested?{handoffs:{
+    retired:selection.retire,restored:selection.restore,alreadyIntegrated:selection.alreadyIntegrated}}:{};
+  function lifecycleReceipt(lifecycle,acceptance,handoffs,candidate){
+    let receipt=lifecycle.receipt;
+    if(handoffChanged(handoffs))receipt={
+      ...(receipt??{parentRevision:handoffs.revision,candidate:candidate.semanticHash,activate:[],retire:[],rechecked:[]}),
+      schema:"gs-code/native-goal-lifecycle-v2",handoffs:{retire:handoffs.retire,restore:handoffs.restore}};
+    return receipt?{...receipt,...(acceptance!==undefined?{acceptance}:{})}:acceptance;
+  }
   const lifecycleEvidence=lifecycle=>lifecycle.evidence?{activeGoals:lifecycle.evidence}:{};
-  const lifecycleRequested=request=>{
-    const {activate,retire}=lifecycleRequest(request);
-    return activate.length>0||retire.length>0;
+  const lifecycleRequested=(request,handoffs)=>{
+    const {activate,retire}=lifecycleRequest(request),proposals=handoffRequest(handoffs);
+    return activate.length>0||retire.length>0||proposals.retire.length>0||proposals.restore.length>0;
   };
   async function updateLifecycle(request){
-    const {expectedRevision,goalChanges,previewOnly=false}=request;
+    const {expectedRevision,goalChanges,handoffChanges,previewOnly=false}=request;
     if(typeof previewOnly!=="boolean")throw new Error("Expected boolean lifecycle preview flag");
     const latest=store.head();
     if(expectedRevision!==latest.revision)throw Object.assign(new Error("Stale native store revision; current="+latest.revision),{code:"GS_NATIVE_STALE_REVISION"});
+    const handoffs=selectHandoffChanges(latest.revision,handoffChanges);
     const checked=latest.revision===revision?report:await verifier.checkProgram(latest.program);
     const lifecycle=await verifyLifecycle(latest.revision,latest.program,checked,goalChanges);
-    const evidence={revision:latest.revision,semanticHash:latest.program.semanticHash,...lifecycleEvidence(lifecycle)};
+    const evidence={revision:latest.revision,semanticHash:latest.program.semanticHash,...lifecycleEvidence(lifecycle),...handoffEvidence(handoffs)};
     if(!lifecycle.ok)return {status:"unproven-active-goals",...evidence};
-    if(previewOnly)return {status:"goal-preview",...evidence};
+    if(previewOnly)return {status:handoffs.requested?"handoff-preview":"goal-preview",...evidence};
     const delta=lifecycle.receipt;
-    if(!delta||!delta.activate.length&&!delta.retire.length&&!delta.rechecked.length)
+    if(!handoffChanged(handoffs)&&(!delta||!delta.activate.length&&!delta.retire.length&&!delta.rechecked.length))
       return {status:"unchanged",...evidence};
-    const saved=store.commit(latest.revision,latest.program,lifecycleReceipt(lifecycle));
+    const saved=store.commit(latest.revision,latest.program,lifecycleReceipt(lifecycle,undefined,handoffs,latest.program));
     head=latest.program;report=checked;revision=saved.revision;pending.clear();tasks.clear();
-    return {status:"goals-updated",...evidence,revision,storage:saved};
+    return {status:handoffChanged(handoffs)?"handoffs-updated":"goals-updated",...evidence,revision,storage:saved};
   }
   function resolveGoals(captured){
     const {taskId}=captured;
@@ -744,7 +788,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     const baselineGoals=await repairGoals(head,goals);
     const samples=new Map(),attempts=[];
     let nativeChecked=baselineGoals.nativeChecked,externalChecked=baselineGoals.externalChecked;
-    let screened=0,screenRejected=0,verified=0,unresolved=0,discovery,joint,knowledge;
+    let screened=0,screenRejected=0,verified=0,unresolved=0,discovery,joint,knowledge,pendingReuse;
     const add=sample=>{
       if(sample.kind!=="contract"||previous.get(sample.function)?.status==="proven")
         samples.set(hashObject(sample),sample);
@@ -770,7 +814,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const p=extra.preview;
         const proof=p&&briefEvidence(p.status,p.taskGoals,p.behaviorImpact,p.contractCompatibility);
         if(status==="solution"&&proof)return {revision,status,candidatesTried:attempts.length,
-          ...(knowledge?{knowledgeReuse:copy(knowledge)}:{}),
+          ...(knowledge?{knowledgeReuse:copy(knowledge)}:{}),...(pendingReuse?{pendingReuse:copy(pendingReuse)}:{}),
           ...(p.taskId?{taskId:p.taskId}:{}),preview:{id:p.id,...(p.handoffId?{handoffId:p.handoffId}:{}),editedFunctions:p.editedFunctions,
             affectedTotal:p.affectedTotal,...proof}};
       }
@@ -784,7 +828,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         ...(joint?{joint:{...joint.stats}}:{}),
         candidatesTried:attempts.length,screened,screenRejected,verified,unresolved,
         sampleCount:samples.size,nativeChecked,externalChecked,
-        ...(knowledge?{knowledgeReuse:copy(knowledge)}:{}),
+        ...(knowledge?{knowledgeReuse:copy(knowledge)}:{}),...(pendingReuse?{pendingReuse:copy(pendingReuse)}:{}),
         attempts:copy(details.items),attemptOffset:details.offset,attemptsRemaining:details.remaining,...extra};
     };
     if(baselineGoals.status==="proven")return result("already-achieved",
@@ -826,6 +870,30 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         evidence.affected?.some(f=>f.status==="failed")||evidence.outside?.some(f=>f.status==="changed");
       attempt.status=counterexample?"rejected":"not-established";
       if(!counterexample)unresolved++;
+    }
+    // Exact project intent is a stronger lead than a generalized recipe.
+    // The durable proposal is only a candidate, never proof evidence:
+    // reconstruct its original typed delta and independently check the
+    // current task, contracts, preservation scope and active lifecycle.
+    if(memory&&!conjunction&&captured.reusePending!==false){
+      const taskId=nativeTaskId(revision,head.semanticHash,goals.goalsHash);
+      const limit=Math.min(4,maxCandidates>1?maxCandidates-1:1);
+      const available=memory.list({state:"pending",taskId,revision,limit});
+      if(available.total)pendingReuse={available:available.total,considered:0};
+      for(const item of available.records){
+        if(attempts.length>=limit)break;
+        pendingReuse.considered++;
+        const proposal=loadHandoff(item.id);
+        const operations=proposal.record.operations;
+        if(!operations.length||operations.length>maxSites||operations.some(op=>op.target.section!=="body"))continue;
+        const attempt={kind:"pending-reuse",handoffId:item.id,sites:operations.map(op=>copy(op.target))};
+        attempts.push(attempt);
+        const preview=await tryConcrete(operations,attempt,proposal.program);
+        if(preview){
+          pendingReuse.selected=item.id;
+          return result("solution",{...(operations.length===1?{operation:operations[0]}:{operations}),preview});
+        }
+      }
     }
     // The normal screen, contract checks, task proof and collateral
     // behavior verification apply to every reused candidate. Reserve
@@ -1080,7 +1148,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const preview=registerPreview(candidate,checked,compatibility,behavior,goalsReport,goals,options,{researchStage:site?"synthesis":"repair"});
         const proof=captured.brief===true&&briefEvidence(preview.status,preview.taskGoals,preview.behaviorImpact,preview.contractCompatibility);
         if(proof)return {revision,status:"solution",candidatesTried:active.candidatesTried,
-          ...(found.knowledgeReuse?{knowledgeReuse:copy(found.knowledgeReuse)}:{}),
+          ...(found.knowledgeReuse?{knowledgeReuse:copy(found.knowledgeReuse)}:{}),...(found.pendingReuse?{pendingReuse:copy(found.pendingReuse)}:{}),
           ...(preview.taskId?{taskId:preview.taskId}:{}),
           preview:{id:preview.id,...(preview.handoffId?{handoffId:preview.handoffId}:{}),editedFunctions:preview.editedFunctions,
             affectedTotal:preview.affectedTotal,...proof},...extra};
@@ -1101,6 +1169,19 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       search.record(work(found));
       if(!["solution","already-achieved"].includes(found.status))return failure({status:found.status,reason:found.reason});
     }
+  }
+  // Coalesce equivalent authoring searches on the existing kernel-owned
+  // work claims. A waiter re-enters the same ordinary verified repair path
+  // after the owner exits; failed or interrupted searches need no lock
+  // recovery, and a claim never establishes a mathematical result.
+  async function sharedRepair(captured){
+    if(!repairWork||captured.reusePending===false)return searchWithActiveGoals(captured);
+    ensure(captured.expectedRevision);
+    const goals=resolveGoals(captured);
+    if(!goals)return searchWithActiveGoals(captured);
+    const intent=normalizeIntent(repairIntent(captured,goals));
+    const key=hashObject(["gs-code/native-repair-work-v1",revision,head.semanticHash,goals.goalsHash,intent,captured.maxSites??1]);
+    return repairWork.exclusive("repair",key,()=>searchWithActiveGoals(captured));
   }
   function compositionScope(proposals,additional){
     return normalizeIntent([...proposals.flatMap(p=>p.record.intendedChanges??
@@ -1237,12 +1318,16 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     const identity=hashObject(["gs-code/native-composition-v1",members,scope]);
     for(let attempt=1;attempt<=3;attempt++){
       const latest=store.head(),accepted=store.firstHandoffReceipts(members,latest.revision);
+      let handoffs;
+      try{handoffs=selectHandoffChanges(latest.revision,options.handoffChanges,members);}
+      catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
       const pendingProposals=proposals.filter(p=>!accepted.has(p.record.id));
       const context={compositionId:identity,handoffIds:members,currentRevision:latest.revision,
-        intendedChanges:scope,alreadyIntegrated:[...accepted.keys()]};
+        intendedChanges:scope,alreadyIntegrated:[...accepted.keys()],...handoffEvidence(handoffs)};
+      if(handoffs.blocked.length)return {status:"retired-handoff",...context,retiredHandoffs:handoffs.blocked};
       if(!pendingProposals.length&&!previewOnly){
-        if(lifecycleRequested(options.goalChanges)){
-          try{return {...context,...await updateLifecycle({expectedRevision:latest.revision,goalChanges:options.goalChanges})};}
+        if(lifecycleRequested(options.goalChanges,options.handoffChanges)){
+          try{return {...context,...await updateLifecycle({expectedRevision:latest.revision,goalChanges:options.goalChanges,handoffChanges:options.handoffChanges})};}
           catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
         }
         return {status:"already-integrated",...context,revision:Math.max(...[...accepted.values()].map(r=>r.revision))};
@@ -1335,7 +1420,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       }));
       const receipt={schema:"gs-code/native-composition-receipt-v1",members,method,items};
       let saved;
-      try{saved=store.commit(latest.revision,candidate,lifecycleReceipt(lifecycle,receipt));}
+      try{saved=store.commit(latest.revision,candidate,lifecycleReceipt(lifecycle,receipt,handoffs,candidate));}
       catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
       head=candidate;report=assessment.checked;revision=saved.revision;pending.clear();tasks.clear();
       const learning=await learnPublished(pendingProposals.filter(p=>p.task).map(p=>({baseline:p.goalBaseline,
@@ -1344,17 +1429,21 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     }
     return {status:"retry",compositionId:identity,handoffIds:members,currentRevision:store.stats().headRevision};
   }
-  async function mergeCandidate({base,baseRevision,selected,previewOnly=false,verifyIntent=false,goalChanges}){
+  async function mergeCandidate({base,baseRevision,selected,previewOnly=false,verifyIntent=false,goalChanges,handoffChanges}){
     if(typeof previewOnly!=="boolean")throw new Error("Expected boolean merge preview flag");
     // Verify outside the publication boundary, then compare-and-swap the exact head.
     for(let attempt=1;attempt<=3;attempt++){
       const latest=store.head();
       const handoffId=selected.handoffId;
+      let handoffs;
+      try{handoffs=selectHandoffChanges(latest.revision,handoffChanges,handoffId?[handoffId]:[]);}
+      catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
+      if(handoffs.blocked.length)return {status:"retired-handoff",handoffId,currentRevision:latest.revision,retiredHandoffs:handoffs.blocked};
       if(handoffId&&!previewOnly){
         const prior=store.handoffReceipts(handoffId,{limit:1}).items[0];
         if(prior){
-          if(lifecycleRequested(goalChanges)){
-            try{return {handoffId,...await updateLifecycle({expectedRevision:latest.revision,goalChanges})};}
+          if(lifecycleRequested(goalChanges,handoffChanges)){
+            try{return {handoffId,...await updateLifecycle({expectedRevision:latest.revision,goalChanges,handoffChanges})};}
             catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
           }
           return {status:"already-integrated",handoffId,revision:prior.revision,
@@ -1380,7 +1469,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       let lifecycle;
       try{lifecycle=await verifyLifecycle(latest.revision,combined.program,checked,goalChanges);}
       catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
-      Object.assign(evidence,lifecycleEvidence(lifecycle));
+      Object.assign(evidence,lifecycleEvidence(lifecycle),handoffEvidence(handoffs));
       if(previewOnly)return {status:"merge-preview",...evidence,semanticHash:combined.program.semanticHash,
         ...(checked.status!=="proven"?{issues:checked.functions.filter(f=>f.status!=="proven").map(copy)}:{})};
       if(checked.status!=="proven")
@@ -1395,7 +1484,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       if(!lifecycle.ok)return {status:"unproven-active-goals",...evidence};
       let saved;
       const receipt=acceptanceReceipt(selected,goalsReport,checked,behavior);
-      try{saved=store.commit(latest.revision,combined.program,lifecycleReceipt(lifecycle,receipt));}
+      try{saved=store.commit(latest.revision,combined.program,lifecycleReceipt(lifecycle,receipt,handoffs,combined.program));}
       catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
       head=combined.program;report=checked;revision=saved.revision;pending.clear();tasks.clear();
       const learning=await learnPublished([{baseline:selected.goalBaseline??base,goals:selected.goals,report:goalsReport}],head,checked,behavior);
@@ -1503,7 +1592,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     },
     repair:request=>{
       const captured=copy(request);
-      return serialize(()=>searchWithActiveGoals(captured));
+      return serialize(()=>sharedRepair(captured));
     },
     // In-process only: composition consumes the candidate, then checks
     // every original task and reconciles original proposal operations.
@@ -1514,21 +1603,28 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       });
       return serialize(()=>repair(captured,createNativeRepairConjunction(head,origins),false,groupSamples(origins)));
     },
-    accept:request=>{const {expectedRevision,id,brief,goalChanges}=copy(request);return serialize(async()=>{
+    accept:request=>{const {expectedRevision,id,brief,goalChanges,handoffChanges}=copy(request);return serialize(async()=>{
       ensure(expectedRevision);
-      const selected=checkPending(id);
+      const selected=checkPending(id),handoffId=selected.handoffId;
+      const handoffs=selectHandoffChanges(revision,handoffChanges,handoffId?[handoffId]:[]);
+      if(handoffs.blocked.length)return {status:"retired-handoff",handoffId,currentRevision:revision,retiredHandoffs:handoffs.blocked};
+      const prior=handoffs.states.get(handoffId);
+      if(prior?.state==="integrated"){
+        if(lifecycleRequested(goalChanges,handoffChanges))return {handoffId,...await updateLifecycle({expectedRevision:revision,goalChanges,handoffChanges})};
+        return {status:"already-integrated",handoffId,revision:prior.acceptedRevision,currentRevision:revision};
+      }
       const lifecycle=await verifyLifecycle(revision,selected.program,selected.report,goalChanges);
       if(!lifecycle.ok)return {status:"unproven-active-goals",revision,id,...lifecycleEvidence(lifecycle)};
       // Publish first: a concurrent writer must not change the local head on failure.
       const receipt=acceptanceReceipt(selected,selected.goalsReport,selected.report,selected.behavior),
         baseline=selected.goalBaseline??head;
-      const saved=store?.commit(revision,selected.program,lifecycleReceipt(lifecycle,receipt));
+      const saved=store?.commit(revision,selected.program,lifecycleReceipt(lifecycle,receipt,handoffs,selected.program));
       head=selected.program;report=selected.report;pending.clear();tasks.clear();revision=saved?.revision??revision+1;
       const learning=await learnPublished([{baseline,goals:selected.goals,report:selected.goalsReport}],head,report,selected.behavior);
       const taskId=receipt?.taskId??selected.taskId;
       const proof=brief===true&&briefEvidence(report.status,selected.goalsReport,selected.behavior,selected.compatibility);
-      if(proof)return {revision,semanticHash:head.semanticHash,...proof,...lifecycleEvidence(lifecycle),...(taskId?{taskId}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),...(saved?{persistent:true}:{}),...learning};
-      return {...status(),...lifecycleEvidence(lifecycle),...learning,...(saved?{storage:saved}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),
+      if(proof)return {revision,semanticHash:head.semanticHash,...proof,...lifecycleEvidence(lifecycle),...handoffEvidence(handoffs),...(taskId?{taskId}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),...(saved?{persistent:true}:{}),...learning};
+      return {...status(),...lifecycleEvidence(lifecycle),...handoffEvidence(handoffs),...learning,...(saved?{storage:saved}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),
         ...(selected.compatibility?{contractCompatibility:copy(selected.compatibility)}:{}),
         ...(selected.behavior?{behaviorImpact:behaviorPage(selected.behavior)}:{}),
         ...(selected.goalsReport?{taskGoals:goalPage(selected.goalsReport)}:{}),...(taskId?{taskId}:{})};
@@ -1657,11 +1753,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           if(!record)throw new Error("Native memory record not found");
           const {goals,operations,...meta}=record;
           const selected=page(goals??operations,offset,limit);
-          const receipts=record.kind==="task"?store.taskReceipts(id,{offset,limit}):store.handoffReceipts(id,{offset,limit});
+          const {lifecycle,...receipts}=record.kind==="task"?store.taskReceipts(id,{offset,limit}):
+            store.handoffReceipts(id,{offset,limit,includeState:true});
           return {schema:"gs-code/native-agent-memory-record-v1",...meta,
             ...(goals?{goals:selected.items}:{operations:selected.items}),
             total:selected.total,offset:selected.offset,remaining:selected.remaining,receipts,
-            ...(record.kind==="handoff"?{state:receipts.total?"integrated":"pending"}:{})};
+            ...lifecycle};
         });
       },
       checkpoint:request=>{
@@ -1682,6 +1779,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const captured=copy(request);
         return serialize(async()=>{
           ensure(captured.expectedRevision);
+          const disposition=store.handoffStates([captured.handoffId]).get(captured.handoffId);
+          if(disposition.state==="retired")return {status:"retired-handoff",handoffId:captured.handoffId,revision,...disposition};
           const {record,base,program:original,task,goalBaseline:origin,goalRevision:originRevision}=loadHandoff(captured.handoffId);
           let candidate=original;
           if(record.revision!==revision){
@@ -1708,21 +1807,22 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         return {schema:"gs-code/native-active-goals-v1",revision:snapshot.revision,...selected};
       });},
       updateGoals:request=>{const captured=copy(request);return serialize(()=>updateLifecycle(captured));},
+      updateHandoffs:request=>{const captured=copy(request);return serialize(()=>updateLifecycle(captured));},
       compose:request=>{const captured=copy(request);return serialize(()=>composeHandoffs(captured));},
       integrate:request=>{
-        const {handoffId,previewOnly=false,goalChanges}=copy(request);
+        const {handoffId,previewOnly=false,goalChanges,handoffChanges}=copy(request);
         return serialize(async()=>{
           const {record,base,program,task,goalBaseline,goalRevision}=loadHandoff(handoffId);
           return mergeCandidate({base,baseRevision:record.revision,selected:{program,handoffId,
             intendedChanges:record.intendedChanges,taskId:task?.taskId,goals:task?.goals,goalBaseline,goalRevision},
-            previewOnly,verifyIntent:true,goalChanges});
+            previewOnly,verifyIntent:true,goalChanges,handoffChanges});
         });
       }
     }:{}),
     ...(store?{
       merge:request=>serialize(async()=>{
-        const {expectedRevision,id,previewOnly=false,goalChanges}=request;ensure(expectedRevision);
-        return mergeCandidate({base:head,baseRevision:revision,selected:checkPending(id),previewOnly,goalChanges});
+        const {expectedRevision,id,previewOnly=false,goalChanges,handoffChanges}=request;ensure(expectedRevision);
+        return mergeCandidate({base:head,baseRevision:revision,selected:checkPending(id),previewOnly,goalChanges,handoffChanges});
       }),
       refresh:()=>serialize(async()=>{
         const stored=store.head();

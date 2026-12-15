@@ -43,14 +43,14 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
   const fragments=createNativeMemoryFragments({deduplicateExpressions,preferPackedSize:autoCompact,programObjects,shareProgramExpressions});
   if(!rev(indexCheckpointMinRecords)||indexCheckpointMinRecords<1||!Number.isFinite(indexCheckpointMaxRatio)||indexCheckpointMaxRatio<=0)
     fail("invalid index checkpoint configuration");
-  let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache;
+  let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache,pendingProjection;
   function addIndex(map,key,id){
     if(!map.has(key))map.set(key,new Set());
     map.get(key).add(id);
   }
   function clearIndexes(){
     index.clear();byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();
-    fragments.reset();restoredPrefix=undefined;publicationCache?.clear();publicationCache=undefined;
+    fragments.reset();restoredPrefix=undefined;publicationCache?.clear();publicationCache=undefined;pendingProjection=undefined;
   }
   function indexSummary(summary,sequence,restored=false){
     const {kind,revision,baseline,taskId,functions}=summary;
@@ -82,6 +82,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     index.set(id,{sequence,summary});
     addIndex(byRevision,revision,id);
     addIndex(byKind,kind,id);
+    if(kind==="handoff"&&pendingProjection)pendingProjection.unseen.add(id);
     if(summary.goalsHash)addIndex(byGoal,summary.goalsHash,id);
     if(kind==="task"||taskId)addIndex(byTask,taskId??id,id);
     for(const name of functions)addIndex(byFunction,name,id);
@@ -178,6 +179,40 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     }
     fail("concurrent writes require retry");
   }
+  function pendingHandoffs(snapshot){
+    // Only outstanding IDs are retained in this derived selection. Build
+    // lazily on first demand, then touch only new memory records or IDs
+    // mentioned by subsequent program receipts. No proposal body is loaded.
+    if(!pendingProjection||snapshot.revision<pendingProjection.revision){
+      const ids=new Set();let examined=0;
+      for(const id of byKind.get("handoff")??[]){
+        examined++;
+        if(snapshot.state(id).state==="pending")ids.add(id);
+      }
+      pendingProjection={ids,revision:snapshot.revision,unseen:new Set(),
+        builds:(pendingProjection?.builds??0)+1,last:{examined,mode:"initial"}};
+    }else{
+      const {ids,unseen}=pendingProjection,affected=new Set(unseen);
+      for(const id of snapshot.changesSince(pendingProjection.revision))
+        if(index.has(id))affected.add(id);
+      let reorder=false;
+      // New memory rows have monotonically increasing sequence numbers.
+      // A restored old handoff can precede them; preserve authoring order
+      // for pagination regardless of the order of program transactions.
+      for(const id of affected){
+        if(snapshot.state(id).state==="pending"){
+          if(!ids.has(id)){
+            ids.add(id);
+            if(!unseen.has(id))reorder=true;
+          }
+        }else ids.delete(id);
+      }
+      if(reorder)pendingProjection.ids=new Set([...ids].sort((a,b)=>index.get(a).sequence-index.get(b).sequence));
+      unseen.clear();pendingProjection.revision=snapshot.revision;
+      pendingProjection.last={examined:affected.size,mode:"incremental"};
+    }
+    return pendingProjection.ids;
+  }
   return Object.freeze({
     putTask({revision,baseline,goalsHash,goals}){
       return put({kind:"task",id:nativeTaskId(revision,baseline,goalsHash),revision,baseline,goalsHash,goals});
@@ -188,34 +223,54 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       return put({...body,id:hashObject(["gs-code/native-handoff-v1",body])});
     },
     get(id){if(!hash(id))fail("invalid identity");refresh();return read(id);},
+    missingHandoffs(ids){
+      if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid handoff identities");
+      refresh();return ids.filter(id=>index.get(id)?.summary.kind!=="handoff");
+    },
     list({kind,revision,functionName,goalsHash,taskId,state,offset=0,limit=32}={}){
       if(!rev(offset)||!rev(limit)||revision!==undefined&&!rev(revision)||
         kind!==undefined&&!["task","handoff"].includes(kind)||
-        state!==undefined&&(!["pending","integrated"].includes(state)||kind==="task")||
+        state!==undefined&&(!["pending","integrated","retired"].includes(state)||kind==="task")||
         functionName!==undefined&&typeof functionName!=="string"||
         goalsHash!==undefined&&!hash(goalsHash)||taskId!==undefined&&!hash(taskId))fail("invalid query");
       refresh();
-      const filters=[];
-      if(kind!==undefined)filters.push(byKind.get(kind)??new Set());
+      const snapshot=handoffSnapshot?.(),filters=[];
+      const selective=revision!==undefined||functionName!==undefined||goalsHash!==undefined||taskId!==undefined;
+      const projected=state==="pending"&&typeof snapshot?.changesSince==="function"&&(pendingProjection||!selective);
+      if(projected)filters.push(pendingHandoffs(snapshot));
+      else if(kind!==undefined||state!==undefined)filters.push(byKind.get(kind??"handoff")??new Set());
       if(revision!==undefined)filters.push(byRevision.get(revision)??new Set());
       if(functionName!==undefined)filters.push(byFunction.get(functionName)??new Set());
       if(goalsHash!==undefined)filters.push(byGoal.get(goalsHash)??new Set());
       if(taskId!==undefined)filters.push(byTask.get(taskId)??new Set());
       filters.sort((a,b)=>a.size-b.size);
-      const snapshot=handoffSnapshot?.(),records=[];let total=0;
-      for(const id of filters[0]??index.keys()){
+      const records=[];let total=0;
+      const source=filters[0]??index.keys();
+      // The unfiltered queue count is already known; do not walk it for
+      // limit:0. Other filters use the smallest applicable semantic index.
+      if(projected&&filters.length===1){
+        total=source.size;
+        if(limit&&offset<total){
+          let position=0;
+          for(const id of source){
+            if(position++<offset)continue;
+            records.push(structuredClone({...index.get(id).summary,state:"pending"}));
+            if(records.length===limit)break;
+          }
+        }
+      }else for(const id of source){
         if(!filters.every(set=>set.has(id)))continue;
         const summary=index.get(id).summary;
-        const receipt=summary.kind==="handoff"?snapshot?.receipt(id):undefined;
-        const lifecycle=summary.kind==="handoff"?(receipt?"integrated":"pending"):undefined;
-        if(state!==undefined&&state!==lifecycle)continue;
-        if(total++>=offset&&records.length<limit)records.push(structuredClone({...summary,
-          ...(lifecycle?{state:lifecycle}:{}),...(receipt?{acceptedRevision:receipt.revision}:{})}));
+        const lifecycle=projected?{state:"pending"}:summary.kind==="handoff"?(snapshot?.state(id)??{state:"pending"}):{};
+        if(state!==undefined&&state!==lifecycle.state)continue;
+        if(total++>=offset&&records.length<limit)records.push(structuredClone({...summary,...lifecycle}));
       }
       return {records,total,offset,remaining:Math.max(0,total-offset-records.length),memoryRevision:head?.revision??0,
         ...(snapshot?{headRevision:snapshot.revision}:{})};
     },
-    fragmentStats(){refresh();return {...fragments.stats(),...(lastReplay?{lastReplay}:{}),...(indexRecovery?.stats()?{indexRecovery:indexRecovery.stats()}:{})};},
+    fragmentStats(){refresh();return {...fragments.stats(),...(lastReplay?{lastReplay}:{}),...(indexRecovery?.stats()?{indexRecovery:indexRecovery.stats()}:{}),
+      ...(pendingProjection?{pendingSelection:{active:pendingProjection.ids.size,revision:pendingProjection.revision,
+        unseen:pendingProjection.unseen.size,builds:pendingProjection.builds,...pendingProjection.last}}:{})};},
     storage(){
       refresh();
       return journal?{revision:head.revision,...journal.storage(head.revision),indexCheckpoint:journal.checkpointStorage()}:

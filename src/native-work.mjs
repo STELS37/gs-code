@@ -95,7 +95,7 @@ export function createNativeWorkCoordinator(directory,options={}){
   // Speculative disk reads share an independent local storage namespace.
   // They never wait while holding CPU or memory resources.
   const ioDomain=digest(["gs-code/storage-io-v1",user]);
-  const counters={claims:0,waits:0,waitMs:0,bypasses:0,errors:Number(domainError),solverClaims:0,solverWaits:0,ioClaims:0,publicationClaims:0,batchClaims:0,obligationClaims:0,nativeGroupClaims:0,formulaClaims:0,deferred:0};
+  const counters={claims:0,waits:0,waitMs:0,bypasses:0,errors:Number(domainError),solverClaims:0,solverWaits:0,ioClaims:0,publicationClaims:0,batchClaims:0,obligationClaims:0,nativeGroupClaims:0,formulaClaims:0,repairClaims:0,deferred:0};
   const lanes={
     cpu:{domain:cpuDomain,slots,claim:"solver",round:process.pid%slots,active:0,peak:0,kinds:Object.create(null)},
     io:{domain:ioDomain,slots:ioSlots,claim:"io",round:process.pid%ioSlots,active:0,peak:0,kinds:Object.create(null)}
@@ -182,11 +182,11 @@ export function createNativeWorkCoordinator(directory,options={}){
   const copyStats=lane=>Object.fromEntries(Object.entries(lane.kinds).map(([k,v])=>[k,{...v}]));
   return Object.freeze({
     exclusive(kind,key,fn){
-      if(!["batch","obligation","publication","nativeGroup","formula"].includes(kind))throw new Error("Unknown native work kind");
+      if(!["batch","obligation","publication","nativeGroup","formula","repair"].includes(kind))throw new Error("Unknown native work kind");
       return run(domain===undefined?[]:[digest([domain,kind,key])],kind,fn);
     },
     async tryExclusive(kind,key,fn){
-      if(!["batch","obligation","publication","nativeGroup","formula"].includes(kind))throw new Error("Unknown native work kind");
+      if(!["batch","obligation","publication","nativeGroup","formula","repair"].includes(kind))throw new Error("Unknown native work kind");
       if(!enabled||domain===undefined)return {ran:true,value:await fn(false)};
       const release=await acquire([digest([domain,kind,key])],kind,true);
       if(release===null)return {ran:false};
