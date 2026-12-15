@@ -374,7 +374,7 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
     if(cut===undefined){
       const columns=new Map([...needed].map(c=>{
         const v=normalized[c];
-        return [c,{values:v.flat?v.node:v.node.values,offset:v.offset,stride:v.stride}];
+        return [c,{node:v.node,values:v.flat?v.node:v.node.values,offset:v.offset,stride:v.stride}];
       }));
       computed=algebra.block(missing,columns,count,origin);
       metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;

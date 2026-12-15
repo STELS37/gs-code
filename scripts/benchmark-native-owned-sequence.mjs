@@ -705,7 +705,7 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
       first=req("first",{s:"s",t:"t",u:"u"}),
       requests=multi?[req("peek",{t:"t",u:"u"},{j:17}),first,
         req("second",{s:"q",t:"t",u:"u"}),req("compound",{s:"s",t:"t",u:"u"})]:[first],
-      routes=multi?[["eager",{observedPull:false}],["shared",{}]]:
+      routes=multi?[["eager",{observedPull:false}],["shared",{observedPullAligned:false}],["aligned",{}]]:
         [["first-hit",{observedPullAdaptive:false}],["adaptive",{}]],
       samples=Object.fromEntries(routes.map(([name])=>[name,[]]));
     function expected(state){
@@ -723,6 +723,10 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
         const e=r.value.epochs[0].execution;
         return {ms:r.ms,rows:e.observedPullProjectedRows,folds:e.observedPullFolds,foldHits:e.observedPullFoldHits,
           sourceReads:e.observedPhysicalReads,sharedHits:e.observedPullSharedHits,steps:e.observedStepEvaluations,
+          alignedGroups:e.observedPullAlignedGroups,alignedSinks:e.observedPullAlignedSinks,
+          alignedRows:e.observedPullAlignedRows,driverReads:e.observedPullAlignedDriverReads,
+          rowHits:e.observedPullRowHits,rowWorkspaceBytes:e.observedPullRowWorkspaceBytes,
+          evidenceShares:e.observedPullEvidenceShares,transferShares:e.observedPullTransferShares,
           memoBytes:e.observedPullMemoBytes,probationBytes:e.observedPullProbationBytes,
           workspaceBytes:e.observedPullWorkspaceBytes,skippedAdmissions:e.observedPullMemoSkips,
           retainedBytes:r.value.execution.retainedBytes};

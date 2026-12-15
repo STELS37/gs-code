@@ -2965,3 +2965,151 @@ test("a later partial request releases a previously admitted shared pull workspa
   }finally{d.close();}
   assert.equal(resources.stats().estimatedBytes,0);
 });
+
+test("aligned pull computes dense coordinates once and shares exact transfer evidence across seeds",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i;",
+    "fn step2(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*(i+1);",
+    "fn first(s:ints,t:ints,u:ints,seed:int)->int=fold(step,s,seed,lookup(t,u));",
+    "fn second(s:ints,t:ints,u:ints)->int=fold(step2,s,11,lookup(t,u));"
+  ].join("\n")),n=16384,
+    s=Array.from({length:n},(_,i)=>String(i)),q=s.slice(),
+    t=s.slice(),u=s.map((_,i)=>String(i%37-19)),
+    initial={s,q,t,u},req=[
+      namedRequest("first",{s:"s",t:"t",u:"u"},{seed:7}),
+      namedRequest("second",{s:"q",t:"t",u:"u"}),
+      namedRequest("first",{s:"s",t:"t",u:"u"},{seed:-13})
+    ],resources=createNativeResourcePool({maxBytes:12*1024*1024}),
+    options={resources,maxMemoBytes:8*1024*1024};
+  const value=x=>{
+    const j=Number(x);
+    return j>=0&&j<t.length?BigInt(u[Number(t[j])]??-1):0n;
+  };
+  const expected=()=>{
+    const a=s.reduce((sum,x,i)=>sum+value(x)*BigInt(i),7n),
+      b=q.reduce((sum,x,i)=>sum+value(x)*BigInt(i+1),11n);
+    return [a,b,a-20n];
+  };
+  const previous=runNativeSequenceDemand(p,req,{initial},{resources:false,maxMemoBytes:8*1024*1024,observedPullAligned:false}),
+    once=runNativeSequenceDemand(p,req,{initial},options);
+  assert.deepEqual(once.epochs[0].values,expected());
+  assert.deepEqual(previous.epochs[0].values,expected());
+  assert.equal(once.execution.observedPullAlignedGroups,1);
+  assert.equal(once.execution.observedPullAlignedSinks,3);
+  assert.equal(once.execution.observedPullTransferShares,1);
+  assert.equal(once.execution.observedPullFolds,2);
+  assert.equal(once.execution.observedPullProjectedRows,n);
+  assert.equal(once.execution.observedPhysicalReads,2*n);
+  assert.equal(once.execution.observedPullRowHits,n);
+  assert.ok(previous.execution.observedPullProjectedRows>n);
+  assert.ok(once.execution.observedPullMemoSkips>n/2);
+  assert.equal(once.execution.retainedBytes,0);
+  assert.equal(resources.stats().pinnedBytes,0);
+  const d=createNativeRevisionDemand(options);
+  try{
+    let r=d.run(p,req,{initial});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullProjectedRows,n);
+    assert.equal(r.execution.observedPhysicalReads,2*n);
+    assert.equal(r.execution.observedPullTransferShares,1);
+    assert.ok(r.execution.observedPullEvidenceShares>0);
+    assert.equal(resources.stats().pinnedBytes,0);
+    function edit(name,edits,apply){
+      const length=initial[name].length;
+      apply();
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{[name]:{length,edits}}]});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(resources.stats().pinnedBytes,0);
+      return r.epochs[0].execution;
+    }
+    const warm=edit("u",[[17,1,["101"]]],()=>{u[17]="101";});
+    assert.equal(warm.observedPatchedRows,2);
+    assert.equal(warm.observedPullProjectedRows,1);
+    // Equal lengths no longer imply equal physical leaf geometry.
+    edit("q",[[7,0,["-1"]],[n-1,1,[]]],()=>{q.splice(7,0,"-1");q.pop();});
+    edit("u",[[255,2,["-117","99"]]],()=>{u[255]="-117";u[256]="99";});
+    edit("q",[[7,1,[]],[n,0,[String(n-1)]]],()=>{q.splice(7,1);q.push(String(n-1));});
+    edit("t",[[n-1,1,[]]],()=>{t.pop();});
+    edit("t",[[n-1,0,[String(n-1)]]],()=>{t.push(String(n-1));});
+    d.resize(0);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullAlignedGroups,0);
+    assert.equal(r.execution.retainedBytes,0);
+  }finally{d.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("aligned pull admits mandatory scalar branches but never evaluates an optional fold",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0);",
+    "fn step2(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*2;",
+    "fn first(s:ints,t:ints,u:ints)->int=fold(step,s,7,lookup(t,u));",
+    "fn second(s:ints,t:ints,u:ints)->int=fold(step2,s,11,lookup(t,u));",
+    "fn optional(s:ints,t:ints,u:ints,flag:bool)->int=first(s,t,u)+(flag?second(s,t,u):ints_len(lookup(t,u)));",
+    "fn strict(s:ints,t:ints,u:ints)->int=first(s,t,u)+second(s,t,u);"
+  ].join("\n")),n=4096,s=Array.from({length:n},(_,i)=>String(i)),t=s.slice(),u=s.map((_,i)=>String(i%23)),
+    initial={s,t,u},args={s:"s",t:"t",u:"u"},options={resources:false,maxMemoBytes:4*1024*1024},
+    total=u.reduce((a,x)=>a+BigInt(x),0n);
+  const optional=runNativeSequenceDemand(p,[namedRequest("optional",args,{flag:false})],{initial},options);
+  assert.deepEqual(optional.epochs[0].values,[total+7n+BigInt(n)]);
+  assert.equal(optional.execution.observedPullAlignedGroups,0);
+  assert.equal(optional.execution.observedPullFolds,1);
+  assert.equal(optional.execution.observedPullProjectedRows,n);
+  const strict=runNativeSequenceDemand(p,[namedRequest("strict",args)],{initial},options);
+  assert.deepEqual(strict.epochs[0].values,[3n*total+18n]);
+  assert.equal(strict.execution.observedPullAlignedGroups,1);
+  assert.equal(strict.execution.observedPullAlignedDriverReads,n);
+  assert.equal(strict.execution.observedPullProjectedRows,n);
+  assert.equal(strict.execution.observedPullRowHits,n);
+});
+
+test("aligned nested observations keep distinct branches, absence and source lengths exact after splices",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=x<0?ints_len(t):ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+(v<0?ints_len(t):ints_get(t,v,0))*i;",
+    "fn step2(a:int,v:int,i:int,t:ints)->int=a+(v<0?ints_len(t):ints_get(t,v,5))*(i+1);",
+    "fn first(s:ints,t:ints,u:ints,v:ints)->int=fold(step,s,7,lookup(lookup(t,u),v));",
+    "fn second(s:ints,t:ints,u:ints,v:ints)->int=fold(step2,s,11,lookup(lookup(t,u),v));"
+  ].join("\n")),n=2048,
+    s=Array.from({length:n},(_,i)=>String([-1,0,1,2,4,255,256,4294967295][i%8])),
+    q=Array.from({length:n},(_,i)=>String([0,-1,1,3,4,255,256,4294967295][i%8])),
+    t=Array.from({length:256},(_,i)=>String(i%7-2)),
+    u=["-1","0","2","3","999"],v=["11","-13","17","19","23","29"],
+    initial={s,q,t,u,v},req=[
+      namedRequest("first",{s:"s",t:"t",u:"u",v:"v"}),
+      namedRequest("second",{s:"q",t:"t",u:"u",v:"v"})
+    ],options={resources:false,maxMemoBytes:4*1024*1024};
+  const get=(xs,x,f)=>x>=0n&&x<BigInt(xs.length)?BigInt(xs[Number(x)]):f;
+  const project=(xs,input)=>input.map(x=>BigInt(x)<0n?String(xs.length):String(get(xs,BigInt(x),-1n)));
+  const expected=()=>{
+    const lookup=project(v,project(u,t));
+    return [s.reduce((a,x,i)=>a+(BigInt(x)<0n?BigInt(lookup.length):get(lookup,BigInt(x),0n))*BigInt(i),7n),
+      q.reduce((a,x,i)=>a+(BigInt(x)<0n?BigInt(lookup.length):get(lookup,BigInt(x),5n))*BigInt(i+1),11n)];
+  };
+  const d=createNativeRevisionDemand(options);
+  try{
+    let r=d.run(p,req,{initial});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullAlignedGroups,1);
+    function edit(name,at,remove,insert){
+      const xs=initial[name],length=xs.length;
+      xs.splice(at,remove,...insert);
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{[name]:{length,edits:[[at,remove,insert]]}}]});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(r.execution.observedPullAlignedGroups,1);
+    }
+    edit("t",256,0,["-1"]);
+    edit("u",0,1,["4","-1"]);
+    edit("v",5,1,[]);
+    edit("q",4,1,["-1"]);
+    edit("v",2,1,[String(1n<<180n)]);
+    const ordinary=runNativeSequenceDemand(p,req,{initial},{...options,observedPull:false});
+    assert.deepEqual(r.epochs[0].values,ordinary.epochs[0].values);
+  }finally{d.close();}
+});
