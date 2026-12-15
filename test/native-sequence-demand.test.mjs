@@ -1587,7 +1587,7 @@ test("modular map filter sum and first-match demands retain shared output blocks
   for(const patch of sequence.deltas){
     values=applyNativeSequenceDelta(values.map(String),patch).map(BigInt);oracle.push(expected());
   }
-  const r=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:8*1024*1024});
+  const r=runNativeSequenceDemand(p,req,sequence,{resources:false,residentStreams:false,maxMemoBytes:8*1024*1024});
   assert.deepEqual(r.epochs.map(e=>e.values),oracle);
   assert.equal(r.epochs[0].execution.projectionEvaluatedElements,2*n);
   for(const e of r.epochs.slice(1)){
@@ -1599,8 +1599,8 @@ test("modular map filter sum and first-match demands retain shared output blocks
   assert.deepEqual(r.epochs.map(e=>e.execution.firstMatchStepEvaluations),[8,1,0]);
   assert.ok(r.epochs[2].execution.firstMatchReusedElements>0);
   assert.ok(r.execution.retainedBytes<=8*1024*1024);
-  parity(runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:0}),oracle);
-  const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:16*1024*1024});
+  parity(runNativeSequenceDemand(p,req,sequence,{resources:false,residentStreams:false,maxMemoBytes:0}),oracle);
+  const demand=createNativeRevisionDemand({resources:false,residentStreams:false,maxMemoBytes:16*1024*1024});
   try{
     demand.run(p,req,{initial});
     const next=demand.run(p,req,{baseSequenceRevision:0,deltas:[sequence.deltas[0]]});
@@ -1617,6 +1617,109 @@ test("modular map filter sum and first-match demands retain shared output blocks
     demand.resize(0);
     assert.deepEqual(demand.run(p,req,{baseSequenceRevision:1}).epochs[0].values,oracle[1]);
   }finally{demand.close();}
+});
+
+test("resident scalar stream observations share producer prefixes and retain no intermediate arrays",()=>{
+  const source=[
+    "fn mapped(xs:ints,k:int)->ints=map(xs,fn(v)=>v*k);",
+    "fn selected(xs:ints,k:int)->ints=filter(mapped(xs,k),fn(v)=>v>=0);",
+    "fn total(xs:ints,k:int,s:int)->int=fold(selected(xs,k),s,fn(a,v,i)=>a+v+i);",
+    "fn first(xs:ints,k:int,s:int)->int=fold(selected(xs,k),s,fn(a,v,i)=>a<0&&v==14?i:a);",
+    "fn count_ok(xs:ints,k:int)->int=ints_len(selected(xs,k));",
+    "fn any_big(xs:ints,k:int)->bool=any(selected(xs,k),fn(v)=>v>100);",
+    "fn all_ok(xs:ints,k:int)->bool=all(selected(xs,k),fn(v)=>v>=0);",
+    "fn stats(xs:ints,k:int)=record(total:total(xs,k,5),n:count_ok(xs,k),first:first(xs,k,-1),any:any_big(xs,k),all:all_ok(xs,k));",
+    "fn other(xs:ints,k:int)->int=sum(filter(mapped(xs,k),fn(v)=>v<0),fn(v)=>v);",
+    "fn indexed(xs:ints)->int=sum(filter(map(xs,fn(v,i)=>v+i),fn(v)=>v>3),fn(v)=>v);",
+    "fn checked(v:int)->int requires v>=0=v;",
+    "fn partial(xs:ints)->int=find_index(map(xs,fn(v)=>checked(v)),fn(v)=>v==1);"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),n=8192,initial=Array.from({length:n},(_,i)=>String(i%19-7)),
+      requests=[request("stats","xs",{k:2}),request("total","xs",{k:2,s:7}),request("first","xs",{k:2,s:-99}),
+        request("first","xs",{k:2,s:12}),request("count_ok","xs",{k:2}),request("other","xs",{k:2})],
+      edits=[{length:n,edits:[[3,1,["7"]]]},{length:n,edits:[[7000,1,["-99"]]]},
+        {length:n,edits:[[0,0,["9","10"]]]},{length:n+2,edits:[[0,2,[]]]}],
+      sequence={initial,deltas:edits},budget=8*1024*1024,
+      demand=createNativeRevisionDemand({resources:false,maxMemoBytes:budget});
+    let input=initial.map(BigInt);
+    function oracle(k=2n){
+      const mapped=input.map(v=>v*k),s=mapped.filter(v=>v>=0n),
+        total=s.reduce((a,v,i)=>a+v+BigInt(i),0n),i=s.findIndex(v=>v===14n);
+      return [{all:true,any:s.some(v=>v>100n),first:BigInt(i),n:BigInt(s.length),total:total+5n},
+        total+7n,i<0?-99n:BigInt(i),12n,BigInt(s.length),mapped.filter(v=>v<0n).reduce((a,v)=>a+v,0n)];
+    }
+    try{
+      const a=demand.run(p,requests,{initial});
+      assert.deepEqual(a.epochs[0].values,oracle());
+      assert.equal(a.execution.residentStreamGroups,1);
+      assert.equal(a.execution.residentStreamProducerStages,3);
+      assert.equal(a.execution.residentStreamInputReads,n);
+      assert.equal(a.execution.projectionEvaluatedElements,0);
+      assert.equal(a.execution.sharedStorageNodes,undefined);
+      for(const [i,edit] of edits.entries()){
+        input=applyNativeSequenceDelta(input.map(String),edit).map(BigInt);
+        const r=demand.run(p,requests,{baseSequenceRevision:i,deltas:[edit]});
+        assert.deepEqual(r.epochs[0].values,oracle());
+        assert.equal(r.execution.projectionEvaluatedElements,0);
+        assert.ok(r.execution.residentStreamInputReads<=512,JSON.stringify(r.execution));
+        assert.ok(r.execution.residentStreamReusedRows>=n-512);
+        assert.ok(r.execution.retainedBytes<budget);
+      }
+      const same=demand.run(p,requests,{baseSequenceRevision:4});
+      assert.deepEqual(same.epochs[0].values,oracle());
+      assert.equal(same.execution.residentStreamInputReads,0);
+      const changed=compileNative(source.replace("v*k);","v*k+1);"),{schema});
+      const r=demand.run(changed,requests,{baseSequenceRevision:4});
+      const expected=requests.map(r=>runNativeProgram(changed,r.function,{xs:input,...r.arguments}));
+      assert.deepEqual(r.epochs[0].values,expected);
+      assert.equal(r.execution.residentStreamInputReads,n);
+      const restored=demand.run(p,requests,{baseSequenceRevision:4});
+      assert.deepEqual(restored.epochs[0].values,oracle());
+      assert.equal(restored.execution.residentStreamInputReads,0);
+      demand.resize(0);
+      assert.deepEqual(demand.run(p,requests,{baseSequenceRevision:4}).epochs[0].values,oracle());
+    }finally{demand.close();}
+    const ordinary=runNativeSequenceDemand(p,requests,sequence,{resources:false,maxMemoBytes:0}),
+      fused=runNativeSequenceDemand(p,requests,sequence,{resources:false,maxMemoBytes:budget});
+    parity(fused,ordinary.epochs.map(e=>e.values));
+    const fallback=runNativeSequenceDemand(p,[request("indexed")],{initial},{resources:false,maxMemoBytes:budget});
+    assert.equal(fallback.execution.residentStreamDemands,0);
+    assert.equal(fallback.epochs[0].values[0],runNativeProgram(p,"indexed",{xs:initial}));
+    assert.throws(()=>runNativeSequenceDemand(p,[request("partial")],{initial},{resources:false,maxMemoBytes:budget}),/precondition/);
+  }
+});
+
+test("resident typed scalar stream summaries support early absence and translated filtered ordinals",()=>{
+  const type="seq(record(n:int,tag:text))",n=4096,
+    p=graph([
+      "fn selected(rows:"+type+")->"+type+"=filter(rows,fn(v)=>v.tag==\"ok\");",
+      "fn total(rows:"+type+")->int=sum(selected(rows),fn(v)=>v.n);",
+      "fn first(rows:"+type+",k:int,s:int)->int=fold(selected(rows),s,fn(a,v,i)=>a<0&&v.n==k?i:a);",
+      "fn seed_dependent(rows:"+type+",s:int)->int=fold(selected(rows),s,fn(a,v,i)=>a<0&&a== -5&&v.n==1000?i:a);"
+    ].join("\n")),
+    rows=Array.from({length:n},(_,i)=>({n:String(i),tag:i%2===0?"ok":"no"})),
+    requests=[namedRequest("total",{rows:"r"}),namedRequest("first",{rows:"r"},{k:1000,s:-9}),
+      namedRequest("first",{rows:"r"},{k:1000,s:17}),namedRequest("first",{rows:"r"},{k:-100,s:-9})],
+    sequence={initial:{r:{type,values:rows}},deltas:[
+      {r:{length:n,edits:[[0,0,[{n:"-1",tag:"ok"}]]]}},
+      {r:{length:n+1,edits:[[0,1,[]]]}}
+    ]};
+  const r=runNativeSequenceDemand(p,requests,sequence,{resources:false,maxMemoBytes:8*1024*1024}),
+    baseline=runNativeSequenceDemand(p,requests,sequence,{resources:false,maxMemoBytes:0});
+  parity(r,baseline.epochs.map(e=>e.values));
+  assert.deepEqual(r.epochs.map(e=>e.values.slice(1)),[[500n,17n,-9n],[501n,17n,-9n],[500n,17n,-9n]]);
+  assert.equal(r.execution.projectionEvaluatedElements,0);
+  assert.ok(r.epochs[1].execution.residentStreamInputReads<=256);
+  const early=runNativeSequenceDemand(p,[namedRequest("first",{rows:"r"},{k:0,s:-5})],
+    {initial:sequence.initial},{resources:false,maxMemoBytes:1024*1024});
+  assert.equal(early.epochs[0].values[0],0n);
+  assert.equal(early.execution.residentStreamInputReads,1);
+  assert.equal(early.execution.residentStreamSkippedRows,n-1);
+  const fallback=runNativeSequenceDemand(p,[namedRequest("seed_dependent",{rows:"r"},{s:-9})],
+    {initial:sequence.initial},{resources:false,maxMemoBytes:1024*1024});
+  assert.equal(fallback.epochs[0].values[0],-9n);
+  assert.equal(fallback.execution.residentStreamDemands,0);
 });
 
 test("projection summaries account shared node ownership once and reclaim it with the existing scope",async()=>{
@@ -1673,15 +1776,15 @@ test("typed projections and relative first-match summaries preserve exact semant
       namedRequest("depends_on_seed",{rows:"r"},{seed:-7})],
     insertion={length:n,edits:[[0,0,[{n:"-1",tag:"ok"}]]]},sequence={
       initial:{r:{type,values:rows}},deltas:[{r:insertion},{r:{length:n+1,edits:[[0,1,[]]]}}]};
-  const r=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:24*1024*1024}),
-    oracle=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:0});
+  const r=runNativeSequenceDemand(p,req,sequence,{resources:false,residentStreams:false,maxMemoBytes:24*1024*1024}),
+    oracle=runNativeSequenceDemand(p,req,sequence,{resources:false,residentStreams:false,maxMemoBytes:0});
   parity(r,oracle.epochs.map(e=>e.values));
   assert.deepEqual(r.epochs.map(e=>e.values.slice(1,3)),[[500n,13n],[501n,13n],[500n,13n]]);
   assert.ok(r.epochs[1].execution.projectionReusedElements>n);
   assert.ok(r.epochs[1].execution.firstMatchReusedElements>0);
   assert.equal(r.epochs[1].values[4],-7n);
   assert.throws(()=>runNativeSequenceDemand(p,[namedRequest("partial",{rows:"r"})],
-    {initial:sequence.initial,deltas:[{r:insertion}]},{resources:false,maxMemoBytes:8*1024*1024}),/precondition/);
+    {initial:sequence.initial,deltas:[{r:insertion}]},{resources:false,residentStreams:false,maxMemoBytes:8*1024*1024}),/precondition/);
 });
 
 test("resident recursive patches edit nested typed roots without copying and preserve exact numeric lineage",async()=>{
@@ -2044,6 +2147,83 @@ test("observed projections carry data-defined dependencies through derived captu
     assert.deepEqual(r.epochs[0].values,[
       s.reduce((a,v,i)=>a+get(u,get(t,v,-1n)+1n,0n)*BigInt(i),7n),
       s.reduce((a,v,i)=>a+get(derived,v,0n)*BigInt(i),11n)]);
+  }finally{demand.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("sealed observation columns preserve arbitrary integer widths, absence and sparse or dense row incidence",async()=>{
+  const {packNativeObservation,packNativeObservationRows,unpackNativeObservationRows,
+    nativePackedObservationEntries,nativePackedObservationInfo,nativePackedObservationIntersects,
+    mergeNativePackedObservation,repairNativePackedObservation,equalNativeObservationPayload,
+    stripNativeObservationIncidence,validNativePackedObservation}=await import("../src/native-read-observation.mjs");
+  const cases=[
+    [0n,255n,128n,undefined],[-128n,127n,-1n,undefined],
+    [0n,65535n,65536n,undefined],[-2147483648n,2147483647n,0n,undefined],
+    [0n,(1n<<64n)-1n,1n<<63n,undefined],
+    [-(1n<<100n),-(1n<<100n)+17n,-(1n<<100n)+255n,undefined],
+    [-(1n<<180n),1n<<192n,3n,undefined],[undefined,undefined],[7n,7n,7n]
+  ];
+  for(const values of cases){
+    const packed=packNativeObservationRows(values);
+    assert.deepEqual(unpackNativeObservationRows(packed),values);
+    assert.ok(equalNativeObservationPayload(packed,packNativeObservationRows(values)));
+    for(const dense of [false,true]){
+      const points=new Map(values.map((v,i)=>[i*8191,v])),
+        masks=new Map(values.map((_,i)=>[i*8191,dense?((1n<<256n)-1n)^(1n<<BigInt(i)):1n<<BigInt(255-i)])),
+        reads={whole:false,length:4294967295,points},
+        payload=packNativeObservation(reads,masks,1n<<255n,256),
+        entries=[...points].map(([i,v])=>[i,v,masks.get(i)]);
+      assert.deepEqual([...nativePackedObservationEntries(payload)],entries);
+      assert.deepEqual([...nativePackedObservationEntries(payload,[[8191,8192]])],entries.slice(1,2));
+      assert.equal(nativePackedObservationInfo(payload).lengthUses,1n<<255n);
+      assert.ok(equalNativeObservationPayload(payload,packNativeObservation({...reads,points:new Map([...points].reverse())},masks,1n<<255n,256)));
+      assert.equal(nativePackedObservationIntersects(payload,[[1,8191]]),false);
+      assert.equal(nativePackedObservationIntersects(mergeNativePackedObservation(payload,payload),[[8191,8192]]),true);
+      const stripped=stripNativeObservationIncidence(payload);
+      assert.deepEqual([...nativePackedObservationEntries(stripped)],entries.map(([i,v])=>[i,v,0n]));
+      assert.equal(nativePackedObservationInfo(stripped).incidence,false);
+    }
+  }
+  const old=packNativeObservation({whole:false,points:new Map([[1,5n],[3,undefined],[8,9n]])},
+    new Map([[1,1n],[3,3n],[8,4n]]),0n,3),
+    next=repairNativePackedObservation(old,1n,{whole:false,points:new Map([[2,7n],[3,11n]])},
+      new Map([[2,1n],[3,1n]]),0n,3);
+  assert.deepEqual([...nativePackedObservationEntries(next)],[[2,7n,1n],[3,11n,3n],[8,9n,4n]]);
+  const array=Object.freeze([0n,0n,7n,11n,0n,0n,0n,0n,9n]);
+  assert.equal(validNativePackedObservation(next,array),true);
+  assert.equal(validNativePackedObservation(old,array),false);
+});
+
+test("shared packed evidence respects a tight budget while retaining exact repeated row repairs",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i; "+
+    "fn sum(s:ints,t:ints)->int=fold(step,s,7,t);"),n=16384,
+    s=Array.from({length:n},(_,i)=>String(i%1024)),
+    t=Array.from({length:n},(_,i)=>String(i%19-9)),budget=1024*1024,
+    resources=createNativeResourcePool({maxBytes:2*budget}),
+    demand=createNativeRevisionDemand({resources,maxMemoBytes:budget}),
+    req=[namedRequest("sum",{s:"s",t:"t"})];
+  const expected=()=>s.reduce((a,v,i)=>a+BigInt(t[Number(v)]??0)*BigInt(i),7n);
+  const check=r=>{assert.equal(r.epochs[0].values[0],expected());assert.ok(r.execution.retainedBytes<=budget);return r;};
+  try{
+    let r=check(demand.run(p,req,{initial:{s,t}}));
+    assert.ok(r.execution.sharedEvidenceHits>0);assert.ok(r.execution.sharedEvidenceBytes>0);
+    t[17]="99";
+    r=check(demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[17,1,["99"]]]}}]}));
+    assert.equal(r.epochs[0].execution.observedStepEvaluations,n/1024);
+    assert.equal(r.epochs[0].execution.observedPointChecks,n/1024);
+    t[n-1]="71";
+    r=check(demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[n-1,1,["71"]]]}}]}));
+    assert.equal(r.epochs[0].execution.observedStepEvaluations,0);
+    demand.resize(96*1024);
+    t[17]="-93";
+    r=check(demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[17,1,["-93"]]]}}]}));
+    assert.ok(r.execution.retainedBytes<=96*1024);
+    demand.resize(0);
+    r=check(demand.run(p,req,{baseSequenceRevision:r.sequenceRevision}));
+    assert.equal(r.execution.retainedBytes,0);assert.equal(r.execution.sharedEvidenceBytes??0,0);
+    demand.resize(budget);
+    r=check(demand.run(p,req,{baseSequenceRevision:r.sequenceRevision}));
+    assert.ok(r.execution.sharedEvidenceNodes>0);
   }finally{demand.close();}
   assert.equal(resources.stats().estimatedBytes,0);
 });

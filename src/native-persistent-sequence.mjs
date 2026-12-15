@@ -258,6 +258,11 @@ export function nativeProjectionNodeOwnership(node,measure){
   return node.height===1?{bytes:96+measure(node.values),children:[]}:
     {bytes:96,children:[node.left,node.right]};
 }
+// A retained projection already owns its exact output. Row repair
+// reads that block rather than keeping a second copy of its values.
+export function nativeProjectionNodeValues(node){
+  return node?Array.from(visit(node,0,node.length)):[];
+}
 // A total element projection owns output blocks in the existing immutable
 // storage algebra. The caller retains only completed projections using
 // its existing resource table. Branches join output roots, never flatten

@@ -1,6 +1,7 @@
 // Exact observations of one immutable integer sequence. The interpreter
 // owns when these operators are actually reached; this algebra owns only
 // the facts needed to reuse their results. No old sequence is retained.
+import {createHash} from "node:crypto";
 import {isNativeSequence,nativeSequenceAt,visitNativeSequenceDifferences} from "./native-persistent-sequence.mjs";
 import {nativeRecordValueObject,nativeGenericSequenceType,nativeSequenceElementType,nativeEqual,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
 
@@ -72,7 +73,8 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
       // Outside the representable domain, fallback is independent of
       // every possible revision. Inside it, absence is an exact fact.
       if(Number.isSafeInteger(index)&&index>=0&&index<4294967295){
-        point(trace,index,nativeCollectionAt(sequence,index));return trace.whole?"whole":index;
+        if(!trace.points.has(index))point(trace,index,nativeCollectionAt(sequence,index));
+        return trace.whole?"whole":index;
       }
       return;
     }
@@ -151,6 +153,277 @@ export function nativeObservationIntersects(coverage,impact){
     if(lo<a.length&&a[lo][0]<end)return true;
   }
   return false;
+}
+
+// Sealed numerical evidence: mutable typed buffers never escape this
+// module. Hashes select equality candidates; exact structural/byte
+// equality is required before sharing a payload. Only the demand
+// scope owns retained payloads and their resource accounting.
+const packedPayloads=new WeakMap();
+function sealPayload(kind,data){
+  const hash=createHash("sha256"),tokens=[];let bytes=128;
+  const emit=token=>tokens.push(token);
+  function flush(){if(tokens.length){hash.update(tokens.join(""));tokens.length=0;}}
+  function visit(v){
+    if(ArrayBuffer.isView(v)){
+      const raw=Buffer.from(v.buffer,v.byteOffset,v.byteLength);
+      emit("T"+v.constructor.name+":"+v.length+":");flush();hash.update(raw);
+      bytes+=96+raw.length;return;
+    }
+    if(v!==null&&typeof v==="object"){
+      if(Array.isArray(v)){
+        emit("A"+v.length+":");bytes+=32+8*v.length;
+        for(const item of v)visit(item);
+      }else{
+        const keys=Object.keys(v);
+        emit("O"+keys.length+":");bytes+=32+16*keys.length;
+        for(const k of keys){emit(JSON.stringify(k));visit(v[k]);}
+      }
+      return;
+    }
+    const token=typeof v==="bigint"?v.toString(16):String(v);
+    emit(typeof v+":"+token.length+":"+token);
+    bytes+=typeof v==="bigint"?32+Math.ceil(token.length/2):typeof v==="string"?32+2*token.length:8;
+  }
+  emit(kind+":");visit(data);flush();
+  const result=Object.freeze({kind,bytes,digest:hash.digest("hex")});
+  packedPayloads.set(result,data);return result;
+}
+export function equalNativeObservationPayload(a,b){
+  if(a===b)return true;
+  if(a.kind!==b.kind||a.digest!==b.digest)return false;
+  function equal(x,y){
+    if(x===y)return true;
+    if(x===null||y===null||typeof x!=="object"||typeof y!=="object")return false;
+    if(ArrayBuffer.isView(x)||ArrayBuffer.isView(y))
+      return x.constructor===y.constructor&&x.byteLength===y.byteLength&&
+        Buffer.from(x.buffer,x.byteOffset,x.byteLength).equals(Buffer.from(y.buffer,y.byteOffset,y.byteLength));
+    if(Array.isArray(x)!==Array.isArray(y))return false;
+    const keys=Object.keys(x),other=Object.keys(y);
+    return keys.length===other.length&&keys.every((k,i)=>k===other[i]&&equal(x[k],y[k]));
+  }
+  return equal(packedPayloads.get(a),packedPayloads.get(b));
+}
+// Ordinal streams use an implicit arithmetic progression when possible,
+// otherwise the narrowest exact unsigned differences from their minimum.
+function ordinalColumn(values){
+  const n=values.length,first=values[0]??0,step=n>1?values[1]-first:0;
+  if(values.every((v,i)=>v===first+step*i))return {n,first,step};
+  let base=first,max=first;
+  for(const v of values){base=Math.min(base,v);max=Math.max(max,v);}
+  const width=max-base,C=width<=255?Uint8Array:width<=65535?Uint16Array:Uint32Array;
+  return {n,base,data:C.from(values,v=>v-base)};
+}
+const ordinalAt=(column,i)=>column.data?column.base+column.data[i]:column.first+column.step*i;
+function ordinalLowerBound(column,value){
+  if(!column.data&&column.step>0)return Math.max(0,Math.min(column.n,Math.ceil((value-column.first)/column.step)));
+  let lo=0,hi=column.n;
+  while(lo<hi){const mid=(lo+hi)>>>1;if(ordinalAt(column,mid)<value)lo=mid+1;else hi=mid;}
+  return lo;
+}
+const widths=[
+  [Uint8Array,0n,255n],[Int8Array,-128n,127n],
+  [Uint16Array,0n,65535n],[Int16Array,-32768n,32767n],
+  [Uint32Array,0n,4294967295n],[Int32Array,-2147483648n,2147483647n],
+  [BigUint64Array,0n,(1n<<64n)-1n],[BigInt64Array,-(1n<<63n),(1n<<63n)-1n]
+];
+function integerColumn(values){
+  const n=values.length,first=values[0];
+  if(values.every(v=>v===first))return {n,constant:first};
+  let lo,hi,absent=false;
+  for(const v of values){
+    if(v===undefined){absent=true;continue;}
+    if(lo===undefined||v<lo)lo=v;
+    if(hi===undefined||v>hi)hi=v;
+  }
+  const direct=widths.find(([,a,b])=>lo>=a&&hi<=b),
+    delta=widths.find(([,a,b])=>a===0n&&hi-lo<=b);
+  // A common base also compresses very wide integers whose differences
+  // fit a machine word. No conversion to Number precedes range proof.
+  const relative=delta&&(!direct||delta[0].BYTES_PER_ELEMENT<direct[0].BYTES_PER_ELEMENT),
+    chosen=relative?delta:direct;
+  if(!chosen)return {n,wide:Object.freeze(values.slice())};
+  const C=chosen[0],base=relative?lo:0n,wide=C.BYTES_PER_ELEMENT===8,
+    missing=absent?new Uint32Array(Math.ceil(n/32)):undefined,data=new C(n);
+  for(let i=0;i<n;i++){
+    const v=values[i];
+    if(v===undefined){missing[i>>>5]|=1<<(i&31);continue;}
+    data[i]=wide?v-base:Number(v-base);
+  }
+  return {n,base,data,...(missing?{missing}:{})};
+}
+function integerAt(column,i){
+  if(Object.hasOwn(column,"constant"))return column.constant;
+  if(column.wide)return column.wide[i];
+  if(column.missing&&(column.missing[i>>>5]&(1<<(i&31))))return undefined;
+  return column.base+BigInt(column.data[i]);
+}
+export const packNativeObservationRows=rows=>sealPayload("rows",integerColumn(rows));
+export function unpackNativeObservationRows(payload){
+  const c=packedPayloads.get(payload);
+  return Array.from({length:c.n},(_,i)=>integerAt(c,i));
+}
+// Sparse row incidence has a compact singleton form and a compressed
+// adjacency-list form. Dense masks use fixed-width machine words when
+// that is smaller. All alternatives represent the identical relation.
+function incidenceColumn(masks,rows){
+  const count=masks.length,positions=[],offsets=[0];
+  let singleton=true;
+  for(let bits of masks){
+    const start=positions.length;
+    while(bits){const bit=bits&-bits;positions.push(bit.toString(2).length-1);bits^=bit;}
+    offsets.push(positions.length);singleton&&=positions.length===start+1;
+  }
+  if(singleton)return {single:ordinalColumn(positions)};
+  const words=Math.ceil(rows/32),C=rows<=256?Uint8Array:Uint16Array,
+    O=positions.length<=65535?Uint16Array:Uint32Array;
+  if(positions.length*C.BYTES_PER_ELEMENT+offsets.length*O.BYTES_PER_ELEMENT<=count*words*4)
+    return {offsets:O.from(offsets),positions:C.from(positions)};
+  const data=new Uint32Array(count*words);
+  for(let i=0;i<count;i++){
+    let mask=masks[i];
+    for(let w=0;w<words;w++){data[i*words+w]=Number(mask&4294967295n);mask>>=32n;}
+  }
+  return {words,data};
+}
+function incidenceAt(column,i){
+  if(!column)return 0n;
+  if(column.single)return 1n<<BigInt(ordinalAt(column.single,i));
+  let result=0n;
+  if(column.offsets){
+    for(let j=column.offsets[i];j<column.offsets[i+1];j++)result|=1n<<BigInt(column.positions[j]);
+  }else{
+    for(let w=column.words-1;w>=0;w--)result=(result<<32n)|BigInt(column.data[i*column.words+w]);
+  }
+  return result;
+}
+export function packNativeObservation(reads,uses,lengthUses,rows){
+  if(reads.whole)return sealPayload("coverage",{whole:true,length:undefined,ranges:ordinalColumn([])});
+  const points=[...reads.points.keys()].sort((a,b)=>a-b),
+    data={whole:false,length:reads.length,coordinates:ordinalColumn(points),
+      values:integerColumn(points.map(i=>reads.points.get(i)))};
+  if(uses){data.incidence=incidenceColumn(points.map(i=>uses.get(i)??0n),rows);data.lengthUses=lengthUses;}
+  return sealPayload("points",data);
+}
+export function nativePackedObservationInfo(payload){
+  const d=packedPayloads.get(payload);
+  return {whole:d.whole,length:d.length,exact:payload.kind==="points",incidence:!!d.incidence,
+    lengthUses:d.lengthUses??0n,hasPoints:!!(d.coordinates?.n||d.ranges?.n)};
+}
+function packedRanges(payload){
+  const d=packedPayloads.get(payload);
+  if(d.whole)return [];
+  if(d.ranges){
+    const result=[];
+    for(let i=0;i<d.ranges.n;i+=2)result.push([ordinalAt(d.ranges,i),ordinalAt(d.ranges,i+1)]);
+    return result;
+  }
+  const result=[];
+  for(let i=0;i<d.coordinates.n;i++){
+    const point=ordinalAt(d.coordinates,i),last=result.at(-1);
+    if(last&&last[1]===point)last[1]++;
+    else result.push([point,point+1]);
+  }
+  return result;
+}
+export function mergeNativePackedObservation(a,b,limit=128){
+  if(!a&&!b)throw new Error("Expected observation evidence");
+  if(a===b&&a.kind==="coverage")return a;
+  const x=a&&packedPayloads.get(a),y=b&&packedPayloads.get(b),
+    whole=!!(x?.whole||y?.whole),length=whole?undefined:x?.length??y?.length,
+    ranges=whole?[]:compactCoverage([...(a?packedRanges(a):[]),...(b?packedRanges(b):[])],limit);
+  // A union that leaves an existing coverage unchanged needs no new
+  // digest, buffer or allocation. This is common along repaired paths.
+  for(const p of [a,b])if(p?.kind==="coverage"){
+    const d=packedPayloads.get(p),c=d.ranges;
+    if(d.whole===whole&&d.length===length&&c.n===2*ranges.length&&
+      ranges.every(([start,end],i)=>start===ordinalAt(c,i*2)&&end===ordinalAt(c,i*2+1)))return p;
+  }
+  return sealPayload("coverage",{whole,length,ranges:ordinalColumn(ranges.flat())});
+}
+// Replace only the observations of rows actually re-executed. The
+// unchanged coordinate/incidence columns can survive a value repair.
+// If a branch selects different coordinates, construct a new canonical
+// relation; no previous source object or speculative read is required.
+export function repairNativePackedObservation(prior,mask,reads,uses,lengthUses,rows){
+  const d=prior&&packedPayloads.get(prior);
+  if(!d)return reads?packNativeObservation(reads,uses,lengthUses,rows):undefined;
+  if(reads?.whole)return packNativeObservation(reads);
+  if(!d.incidence)throw new Error("Expected exact row incidence");
+  const nextLengthUses=(d.lengthUses&~mask)|lengthUses,
+    length=nextLengthUses?(lengthUses?reads.length:d.length):undefined,
+    points=[],values=[],masks=[];
+  let sameShape=nextLengthUses===d.lengthUses,unchanged=length===d.length,added=0;
+  const newPoints=reads?.points;
+  for(let i=0;i<d.coordinates.n;i++){
+    const point=ordinalAt(d.coordinates,i),oldMask=incidenceAt(d.incidence,i),
+      nextMask=(oldMask&~mask)|(uses?.get(point)??0n);
+    if(!nextMask){sameShape=false;unchanged=false;continue;}
+    const old=integerAt(d.values,i),value=newPoints?.has(point)?newPoints.get(point):old;
+    if(newPoints?.has(point))added++;
+    points.push(point);values.push(value);masks.push(nextMask);
+    sameShape&&=nextMask===oldMask;unchanged&&=value===old;
+  }
+  if(newPoints&&added<newPoints.size){
+    for(const [point,value] of newPoints){
+      const i=ordinalLowerBound(d.coordinates,point);
+      if(i<d.coordinates.n&&ordinalAt(d.coordinates,i)===point)continue;
+      points.push(point);values.push(value);masks.push(uses.get(point));sameShape=false;unchanged=false;
+    }
+  }
+  if(!points.length&&!nextLengthUses)return undefined;
+  if(sameShape){
+    if(unchanged)return prior;
+    return sealPayload("points",{...d,length,values:integerColumn(values)});
+  }
+  const order=points.map((point,i)=>[point,i]).sort((a,b)=>a[0]-b[0]);
+  return sealPayload("points",{whole:false,length,coordinates:ordinalColumn(order.map(([point])=>point)),
+    values:integerColumn(order.map(([,i])=>values[i])),
+    incidence:incidenceColumn(order.map(([,i])=>masks[i]),rows),lengthUses:nextLengthUses});
+}
+export function stripNativeObservationIncidence(payload){
+  const d=packedPayloads.get(payload);
+  if(!d.incidence)return payload;
+  const {incidence,lengthUses,...base}=d;
+  return sealPayload("points",base);
+}
+export function nativePackedObservationIntersects(payload,impact){
+  const d=packedPayloads.get(payload);
+  if(d.whole)return true;
+  if(d.coordinates){
+    for(const [start,end] of impact){
+      const i=ordinalLowerBound(d.coordinates,start);
+      if(i<d.coordinates.n&&ordinalAt(d.coordinates,i)<end)return true;
+    }
+    return false;
+  }
+  const c=d.ranges;
+  for(const [start,end] of impact){
+    let lo=0,hi=c.n/2;
+    while(lo<hi){const mid=(lo+hi)>>>1;if(ordinalAt(c,mid*2+1)<=start)lo=mid+1;else hi=mid;}
+    if(lo<c.n/2&&ordinalAt(c,lo*2)<end)return true;
+  }
+  return false;
+}
+export function* nativePackedObservationEntries(payload,impact=null){
+  const d=packedPayloads.get(payload),c=d.coordinates;
+  if(!c)return;
+  function* interval(start,end){
+    for(let i=start;i<end;i++)yield [ordinalAt(c,i),integerAt(d.values,i),incidenceAt(d.incidence,i)];
+  }
+  if(impact===null){yield* interval(0,c.n);return;}
+  for(const [start,end] of impact)yield* interval(ordinalLowerBound(c,start),ordinalLowerBound(c,end));
+}
+export function validNativePackedObservation(payload,sequence,onCheck,impact=null){
+  const d=packedPayloads.get(payload);
+  if(d.whole||!d.coordinates)return false;
+  if(d.length!==undefined){
+    onCheck?.();if(sequence.length!==d.length)return false;
+  }
+  for(const [point,value] of nativePackedObservationEntries(payload,impact)){
+    onCheck?.();if(nativeSequenceAt(sequence,point)!==value)return false;
+  }
+  return true;
 }
 
 // Structural paths use the same integer-sequence read algebra. A

@@ -587,15 +587,21 @@ if(process.argv.includes("--observed-graph")){
     "fn direct(s:ints,t:ints)->int=fold(step,s,7,t);",
     "fn chain(s:ints,t:ints,u:ints)->int=fold(step,s,11,lookup(t,u));"
   ].join("\n"));
-  for(const n of [8192,65536])for(const workload of ["direct","chain"]){
+  const option=name=>process.argv.find(a=>a.startsWith(name+"="))?.slice(name.length+1);
+  const budgetMiB=Number(option("--observed-budget-mib")??48),length=option("--observed-length"),
+    only=process.argv.includes("--observed-only"),measureHeap=process.argv.includes("--observed-heap");
+  if(!Number.isFinite(budgetMiB)||budgetMiB<=0||length&&(!Number.isSafeInteger(Number(length))||Number(length)<4096)||
+    measureHeap&&!global.gc)throw new Error("Invalid observed benchmark options; heap measurement requires --expose-gc");
+  const memory=()=>{global.gc();global.gc();const m=process.memoryUsage();return m.heapUsed+m.arrayBuffers;};
+  for(const n of length?[Number(length)]:[8192,65536])for(const workload of ["direct","chain"]){
     const s=Array.from({length:n},(_,i)=>String(i%1024)),
       initial=Array.from({length:n},(_,i)=>String(i%2048)),
       data=Array.from({length:n},(_,i)=>String(i%19-9)),
       requests=[workload==="direct"?{function:"direct",sequenceBindings:{s:"s",t:"u"},arguments:{}}:
         {function:"chain",sequenceBindings:{s:"s",t:"t",u:"u"},arguments:{}}];
     function trial(observedBlocks){
-      const resources=createNativeResourcePool({maxBytes:64*1024*1024}),
-        demand=createNativeRevisionDemand({resources,maxMemoBytes:48*1024*1024,observedBlocks}),
+      const resources=createNativeResourcePool({maxBytes:Math.max(64,budgetMiB)*1024*1024}),
+        demand=createNativeRevisionDemand({resources,maxMemoBytes:Math.floor(budgetMiB*1024*1024),observedBlocks}),
         state={s:s.slice(),t:initial.slice(),u:data.slice()},unused=[],used=[];
       const expected=()=>state.s.reduce((a,x,i)=>{
         const j=Number(x),v=workload==="direct"?state.u[j]:state.u[Number(state.t[j])];
@@ -608,6 +614,7 @@ if(process.argv.includes("--observed-graph")){
           repaired:e.observedPatchedRows,reused:e.observedReusedRows+e.observedProjectionReusedRows};
       }
       try{
+        const before=measureHeap?memory():undefined;
         let measured=time(()=>demand.run(p,requests,{initial:state})),r=measured.value;
         validate(r);const cold=measure(measured);
         for(const [i,value,affected] of [[n-1,"97",false],[17,"99",true],[n-2,"-83",false],[17,"-71",true],[33,"57",true]]){
@@ -616,19 +623,23 @@ if(process.argv.includes("--observed-graph")){
             deltas:[{u:{length:n,edits:[[i,1,[value]]]}}]}));
           r=measured.value;validate(r);(affected?used:unused).push(measure(measured));
         }
-        return {cold,used,unused,bytes:r.execution.retainedBytes};
+        return {cold,used,unused,bytes:r.execution.retainedBytes,evidenceBytes:r.execution.sharedEvidenceBytes??0,
+          evidenceNodes:r.execution.sharedEvidenceNodes??0,evidenceHits:r.execution.sharedEvidenceHits??0,
+          heapDelta:measureHeap?memory()-before:undefined};
       }finally{demand.close();}
     }
     const samples={previous:[],observed:[]};
-    for(let round=0;round<3;round++)for(const enabled of round%2?[true,false]:[false,true])
+    for(let round=0;round<3;round++)for(const enabled of only?[true]:round%2?[true,false]:[false,true])
       samples[enabled?"observed":"previous"].push(trial(enabled));
     const summarize=xs=>({coldMs:median(xs.map(x=>x.cold.ms)),coldSteps:xs[0].cold.steps,
       unusedMs:median(xs.flatMap(x=>x.unused.map(e=>e.ms))),unusedSteps:xs[0].unused.map(e=>e.steps),
       usedMs:median(xs.flatMap(x=>x.used.map(e=>e.ms))),usedSteps:xs[0].used.map(e=>e.steps),
       usedPointChecks:xs[0].used.map(e=>e.points),usedRepairs:xs[0].used.map(e=>e.repaired),
-      retainedBytes:median(xs.map(x=>x.bytes))});
-    const previous=summarize(samples.previous),observed=summarize(samples.observed);
-    console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:1,previous,observed,
-      unusedSpeedup:previous.unusedMs/observed.unusedMs,usedSpeedup:previous.usedMs/observed.usedMs,checked:true}));
+      retainedBytes:median(xs.map(x=>x.bytes)),evidenceBytes:median(xs.map(x=>x.evidenceBytes)),
+      evidenceNodes:median(xs.map(x=>x.evidenceNodes)),evidenceHits:median(xs.map(x=>x.evidenceHits)),
+      ...(measureHeap?{heapAndBuffersDelta:median(xs.map(x=>x.heapDelta))}:{})});
+    const observed=summarize(samples.observed),previous=only?undefined:summarize(samples.previous);
+    console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:1,budgetMiB,observed,
+      ...(previous?{previous,unusedSpeedup:previous.unusedMs/observed.unusedMs,usedSpeedup:previous.usedMs/observed.usedMs}:{}),checked:true}));
   }
 }
