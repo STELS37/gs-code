@@ -987,7 +987,29 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
 }
 export class NativeArgumentError extends Error {}
 const argumentError=message=>{throw new NativeArgumentError("GS "+message);};
-export function nativeArguments(fn,args,{persistentSequences=false}={}){
+// Normalized argument arrays are immutable compiler-owned values. A
+// demand may offer an earlier admitted array as an equality witness;
+// every element of the new input is still admitted in its original order.
+const admittedNativeSequences=new WeakSet();
+function admitNativeSequence(input,name,witness){
+  if(admittedNativeSequences.has(input))return input;
+  const prior=admittedNativeSequences.has(witness)?witness:undefined;
+  let values=prior?undefined:[],i=0;
+  for(const x of input){
+    if(typeof x!=="bigint"&&!Number.isSafeInteger(x)&&!(typeof x==="string"&&/^-?\d+$/.test(x)))
+      argumentError("invalid ints element in "+name);
+    const value=typeof x==="bigint"?x:BigInt(x);
+    if(values===undefined&&value!==prior[i])values=prior.slice(0,i);
+    if(values!==undefined)values.push(value);
+    i++;
+  }
+  if(values===undefined){
+    if(i===prior.length)return prior;
+    values=prior.slice(0,i);
+  }
+  Object.freeze(values);admittedNativeSequences.add(values);return values;
+}
+export function nativeArguments(fn,args,{persistentSequences=false,sequenceWitness}={}){
   if(!args||typeof args!=="object"||Array.isArray(args)||Object.keys(args).length!==fn.parameters.length)argumentError("argument shape mismatch");
   return new Map(fn.parameters.map(({name,type})=>{
     if(!Object.hasOwn(args,name))argumentError("missing argument "+name);
@@ -998,13 +1020,8 @@ export function nativeArguments(fn,args,{persistentSequences=false}={}){
       if(persistentSequences){
         const retained=knownNativeSequence(v);if(retained)return [name,retained];
       }
-      const values=[];
-      for(const x of v){
-        if(typeof x!=="bigint"&&!Number.isSafeInteger(x)&&!(typeof x==="string"&&/^-?\d+$/.test(x)))
-          argumentError("invalid ints element in "+name);
-        values.push(BigInt(x));
-      }
-      return [name,persistentSequences?persistentNativeSequence(values):Object.freeze(values)];
+      const values=admitNativeSequence(v,name,persistentSequences?undefined:sequenceWitness);
+      return [name,persistentSequences?persistentNativeSequence(values):values];
     }
     argumentError("invalid "+type+" argument "+name);
   }));
@@ -1019,7 +1036,7 @@ function executeNative(program,name,args,functions=new Map(program.functions.map
   const fn=functions.get(name);
   if(!fn)fail("unknown function "+name);
   const env=nativeArguments(fn,args);
-  if(memo===undefined&&physicalRegions&&fn.resultType==="ints"){
+  if(memo===undefined&&physicalRegions&&fn.parameters.some(p=>p.type==="ints")){
     const region=tryNativeOwnedRegion(program,fn,env,functions);
     if(region!==undefined)return region.value;
   }

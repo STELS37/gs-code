@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {compileNative,nativeArguments,runNativeProgram} from "../src/native-language.mjs";
 import {tryNativeOwnedRegion} from "../src/native-owned-sequence.mjs";
+
+import {runNativeBatch} from "../src/native-computation.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 
 const project=(p,name,args,options={})=>{
@@ -77,4 +79,126 @@ test("nonlinear ownership, partial helpers and unprofitable workloads retain mat
   assert.deepEqual(runNativeProgram(p,"append_many",{s:[0],n:3}),[0n,0n,1n,2n]);
   assert.equal(project(p,"small",{s:[0],n:1}),undefined);
   assert.deepEqual(runNativeProgram(p,"outside",{s:[0],n:10}),[0n]);
+});
+
+
+const demandSource=[
+  "fn edit(s:ints,i:int,k:int)->ints=ints_set(ints_set(s,i,ints_get(s,i,0)+k),i+1,ints_get(s,i,0)-k);",
+  "fn stage(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+  "fn metric(s:ints)->int=ints_get(s,0,0)+ints_get(s,1,0);",
+  "fn report(s:ints,n:int,k:int)->int=metric(stage(s,n,k))+ints_get(stage(s,n,k),n,0);",
+  "fn positive(a:ints,count:int,delta:int,j:int)->bool=ints_get(stage(a,count,delta),j,0)>0;",
+  "fn read(n:int,k:int,a:ints,j:int)->int=ints_get(stage(a,n,k),j,-77);",
+  "fn both(s:ints,n:int,k:int,b:bool)->int=b?metric(stage(s,n,k)):ints_get(stage(s,n,k),n,0);",
+  "fn optional(s:ints,n:int,k:int,b:bool)->int=b?metric(stage(s,n,k)):17;",
+  "fn old(s:ints,n:int,k:int)->int=metric(stage(s,n,k))+ints_get(s,0,0);",
+  "fn different(s:ints,n:int,k:int)->int=metric(stage(s,n,k))+metric(stage(s,n,k+1));"
+].join("\n");
+
+test("scalar sinks consume one owned sequence directly without materializing the collection",()=>{
+  const p=compileNative(demandSource),n=512,s=Array.from({length:n+1},(_,i)=>BigInt(i%17-8)),k=3,
+    args={s,n,k},expected=s.slice();
+  for(let i=0;i<n;i++){const old=expected[i];expected[i]=old+3n;expected[i+1]=old-3n;}
+  const value=expected[0]+expected[1]+expected[n],
+    report=project(p,"report",args);
+  assert.equal(report.value,value);
+  assert.equal(report.execution.hostCalls,1);
+  assert.equal(report.execution.materializedElements,0);
+  assert.equal(report.execution.iterations,String(n));
+  assert.equal(runNativeProgram(p,"report",args),value);
+  assert.equal(runNativeProgram(p,"report",args,{physicalRegions:false}),value);
+  for(const b of [true,false]){
+    const result=project(p,"both",{...args,b});
+    assert.equal(result.value,b?expected[0]+expected[1]:expected[n]);
+    assert.equal(result.execution.materializedElements,0);
+  }
+  for(const name of ["old","different"]){
+    assert.equal(project(p,name,args,{force:true}),undefined);
+    assert.equal(runNativeProgram(p,name,args),runNativeProgram(p,name,args,{physicalRegions:false}));
+  }
+  assert.equal(project(p,"optional",{...args,b:false},{force:true}),undefined);
+  assert.equal(runNativeProgram(p,"optional",{...args,n:9007199254740991n,b:false}),17n);
+  assert.deepEqual(s,Array.from({length:n+1},(_,i)=>BigInt(i%17-8)));
+});
+
+test("independent scalar roots share an alpha-normalized producer with exact input bindings",()=>{
+  const p=compileNative(demandSource),n=512,k=-3,s=Array.from({length:n+1},(_,i)=>i%17-8),
+    requests=[
+      {function:"report",arguments:{s,n,k}},
+      {function:"positive",arguments:{a:s.map(String),count:n,delta:k,j:1}},
+      {function:"read",arguments:{n,k,a:s.slice(),j:n}},
+      {function:"read",arguments:{n,k,a:s.slice(),j:-1}}
+    ],resources=createNativeResourcePool({maxBytes:1024*1024});
+  const baseline=runNativeBatch(p,requests,{physicalRegions:false}),
+    cold=runNativeBatch(p,requests,{resources}),warm=runNativeBatch(p,requests,{resources});
+  assert.deepEqual(cold.values,baseline.values);assert.deepEqual(warm.values,baseline.values);
+  const region=cold.execution.ownedRegion;
+  assert.equal(region.producerExecutions,1);
+  assert.equal(region.consumers,4);
+  assert.equal(region.hostCalls,5);
+  assert.equal(region.materializedElements,0);
+  assert.equal(region.iterations,String(n));
+  assert.equal(warm.execution.ownedRegion.cached,true);
+  const reversed=runNativeBatch(p,requests.slice().reverse(),{resources});
+  assert.deepEqual(reversed.values,baseline.values.slice().reverse());
+  assert.equal(reversed.execution.ownedRegion.cached,true);
+  assert.equal(resources.stats().pinnedBytes,0);
+  for(const changed of [
+    {...requests[1],arguments:{...requests[1].arguments,delta:k+1}},
+    {...requests[1],arguments:{...requests[1].arguments,count:n-1}},
+    {...requests[1],arguments:{...requests[1].arguments,a:s.map((v,i)=>i===n?v+1:v)}}
+  ]){
+    const rs=[requests[0],changed],result=runNativeBatch(p,rs,{resources});
+    assert.equal(result.execution.ownedRegion,undefined);
+    assert.deepEqual(result.values,runNativeBatch(p,rs,{physicalRegions:false}).values);
+  }
+  assert.equal(runNativeBatch(p,requests,{sharing:false}).execution.ownedRegion,undefined);
+  assert.equal(runNativeBatch(p,requests,{maxMemoBytes:0}).execution.ownedRegion,undefined);
+  assert.equal(runNativeBatch(p,requests,{resources:createNativeResourcePool({maxBytes:65535})}).execution.ownedRegion,undefined);
+  resources.setBudget(0);assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("scalar region results preserve signedness, wide integers and atomic overflow fallback",()=>{
+  const p=compileNative([
+    "fn step(s:ints,i:int,k:int)->ints=ints_set(s,0,ints_get(s,0,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(step,n,s,k);",
+    "fn read(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0);",
+    "fn double(a:ints,count:int,delta:int)->int=2*ints_get(stage(a,count,delta),0,0);",
+    "fn positive(a:ints,count:int,delta:int)->bool=ints_get(stage(a,count,delta),0,0)>0;"
+  ].join("\n")),max=9007199254740991n;
+  for(const [value,k,format] of [
+    [-2147483648n,1,"s32"],[2147483647n,1,"safe64"],
+    [4294967295n,0,"u32"],[-max+10n,0,"safe64"],
+    [max-3n,1,undefined]
+  ]){
+    const n=2048,s=[value],expected=value+BigInt(n*k),
+      args={s,n,k},requests=[{function:"read",arguments:args},
+        {function:"double",arguments:{a:s,count:n,delta:k}},
+        {function:"positive",arguments:{a:s,count:n,delta:k}}];
+    const scalar=project(p,"read",args),batch=runNativeBatch(p,requests);
+    assert.equal(scalar?.execution.format,format);
+    if(scalar)assert.equal(scalar.value,expected);
+    assert.deepEqual(batch.values,[expected,2n*expected,expected>0n]);
+    assert.equal(runNativeProgram(p,"read",args),expected);
+    if(format)assert.equal(batch.execution.ownedRegion.producerExecutions,1);
+    else assert.equal(batch.execution.ownedRegion,undefined);
+    assert.deepEqual(s,[value]);
+  }
+});
+
+
+test("sequence admission reuses only exact owned immutable witnesses",()=>{
+  const p=compileNative("fn f(s:ints)->ints=s;"),fn=p.functions[0],
+    raw=[1n,"2",3],first=nativeArguments(fn,{s:raw}).get("s");
+  const admit=s=>nativeArguments(fn,{s},{sequenceWitness:first}).get("s");
+  assert.equal(admit([1,2n,"3"]),first);
+  assert.ok(Object.isFrozen(first));
+  raw[2]=4n;
+  assert.deepEqual(admit(raw),[1n,2n,4n]);
+  assert.deepEqual(admit([1,2]),[1n,2n]);
+  assert.deepEqual(admit([1,2,3,4]),[1n,2n,3n,4n]);
+  assert.throws(()=>admit([1,2,3.5]),/invalid ints element/);
+  const fake=Object.freeze([1n,2n,3n]);
+  assert.notEqual(nativeArguments(fn,{s:raw},{sequenceWitness:fake}).get("s"),fake);
+  assert.deepEqual(first,[1n,2n,3n]);
 });

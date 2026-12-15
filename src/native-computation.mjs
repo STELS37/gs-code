@@ -4,6 +4,7 @@
 import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNativeEntries} from "./native-language.mjs";
 import {isNativeInvocation,encodeNativeValue} from "./native-values.mjs";
 import {isNativePersistentSequence} from "./native-persistent-sequence.mjs";
+import {tryNativeOwnedBatch} from "./native-owned-sequence.mjs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
@@ -342,6 +343,9 @@ export function runNativeBatch(input,requests,options={}){
   if(!Array.isArray(requests)||!requests.length)throw new Error("Expected native execution requests");
   const program=validateNativeProgram(input),scope=createNativeDemandScope(program,options);
   try{
+    const region=options.physicalRegions!==false&&options.sharing!==false&&scope.budget>0?
+      tryNativeOwnedBatch(program,requests,{resources:options.resources??nativeResources}):undefined;
+    if(region)return {values:region.value,execution:{...scope.report(requests.length),ownedRegion:region.execution}};
     const values=evaluateNativeEntries(program,requests,scope.memo);
     return {values,execution:scope.report(requests.length)};
   }finally{scope.close();}

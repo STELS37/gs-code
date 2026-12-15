@@ -5,7 +5,7 @@
 // projection, not a change to the unbounded mathematical language.
 import {validateNativeProgram} from "./native-language.mjs";
 
-import {shareNativeExpressionRoots} from "./native-expression-graph.mjs";
+import {shareNativeExpressionRoots,mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 
 import {compileRecordMachine} from "./native-record-machine.mjs";
 import {nativeFunctions as storageLaws} from "./generated/native-storage.mjs";
@@ -94,8 +94,64 @@ function domain(lo,hi){
   if(!result)fail("scalar invocation exceeds exact argument domain: "+lo+".."+hi);
   return result;
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false,target="wasm",registerAllocation=true}={}){
+// A scalar entry may consume a private sequence version without
+// materializing it. Find the unique maximal sequence expression used by
+// the scalar graph. The original sequence must not escape that expression,
+// and its demand must hold on every lazy alternative. This is a
+// deliberately sufficient ownership cut, not a restriction on GS source.
+const scalarCuts=new WeakMap();
+export function nativeOwnedScalarCut(fn){
+  if(!fn||!["int","bool"].includes(fn.resultType)||fn.parameters.filter(p=>p.type==="ints").length!==1)return;
+  if(scalarCuts.has(fn))return scalarCuts.get(fn);
+  const root=shareNativeExpressionRoots([fn.body])[0],array=fn.parameters.find(p=>p.type==="ints"),
+    seen=new Set(),pending=[root];
+  let producer,valid=true;
+  while(pending.length&&valid){
+    const e=pending.pop();
+    if(seen.has(e))continue;seen.add(e);
+    if(e.type==="ints"){
+      if(e.op==="var"||producer&&producer!==e){valid=false;break;}
+      producer=e;continue;
+    }
+    pending.push(...(e.args??[]));
+  }
+  // Hoisting is justified only if every execution of the scalar
+  // expression demands this producer. Both arms of an if can establish
+  // the same demand, but an optional short-circuit arm alone cannot.
+  const mandatory=valid&&producer&&mapNativeExpressionGraph([root],(node,args)=>{
+    if(node===producer)return true;
+    if(node.op==="if")return args[0]||args[1]&&args[2];
+    if(node.op==="and"||node.op==="or")return args[0];
+    return args?.some(Boolean)??false;
+  })[0];
+  let cut;
+  if(mandatory){
+    // All consumer reads now refer to the post-transition region.
+    // Keep the original typed producer and source semantic identity.
+    const variable=Object.freeze({op:"var",type:"ints",name:array.name});
+    const consumer=mapNativeExpressionGraph([root],(node,args)=>{
+      if(node===producer)return variable;
+      return args?Object.freeze({...node,args:Object.freeze(args)}):node;
+    })[0];
+    // A second execution-only identity names argument positions rather
+    // than source names. Distinct component declarations can share a
+    // producer exactly when this shape and all actual bindings agree.
+    const bindings=[],positions=new Map();
+    const shape=shareNativeExpressionRoots(mapNativeExpressionGraph([producer],(node,args)=>{
+      if(node.op==="var"){
+        if(!positions.has(node.name)){positions.set(node.name,bindings.length);bindings.push(node.name);}
+        return {...node,name:"v"+positions.get(node.name)};
+      }
+      return args?{...node,args}:node;
+    }))[0];
+    cut=Object.freeze({producer,consumer,shape,bindings:Object.freeze(bindings)});
+  }
+  if(Object.isFrozen(fn))scalarCuts.set(fn,cut);
+  return cut;
+}
+export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false}={}){
   if(!["wasm","x86_64-sysv"].includes(target))fail("unknown physical record target");
+  if(![false,true,"parts"].includes(ownedScalarEntries))fail("invalid owned scalar projection");
   const program=validateNativeProgram(input),layout=checkedLayout(fields),stride=layout.fields.length;
   if(!Number.isSafeInteger(minimumRecords)||minimumRecords<0||minimumRecords>4294967295)fail("invalid minimum record count");
   const maxRecords=BigInt(Math.min(4294967295,Math.floor(4294967296/layout.recordBytes)));
@@ -159,8 +215,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       fn.resultType==="ints"&&!fn.parameters.some(p=>p.type==="ints"))
       fail("record projection requires total functions and one collection value");
   }
-  function compile(name,domains){
-    const key=name+":"+domains.map(r=>r?r.join("/"):"-").join(",");
+  function compile(name,domains,ownedScalar=false){
+    const key=name+":"+domains.map(r=>r?r.join("/"):"-").join(",")+(ownedScalar?":owned-scalar:"+ownedScalar:"");
     if(cache.has(key))return cache.get(key);
     if(active.has(name))fail("recursive physical projection");
     const fn=byName.get(name);validateFunction(fn);active.add(name);
@@ -439,7 +495,17 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       if(e.op==="if")return [...scalar(e.args[0]).code,0x04,I32,...reported(e.args[1]),0x05,...reported(e.args[2]),0x0b];
       return [...state(e),...i32(1)];
     }
-    const result=fn.resultType==="ints"?{code:reported(fn.body),rep:"bool"}:scalar(fn.body);
+    let result;
+    if(ownedScalar){
+      const cut=nativeOwnedScalarCut(fn);
+      if(!cut)fail("scalar entry has no exclusive demanded sequence");
+      if(ownedScalar==="prepare")result={code:[...state(cut.producer),...i32(1)],rep:"bool"};
+      else if(ownedScalar==="consume")result=scalar(cut.consumer);
+      else{
+        const transition=state(cut.producer),consumer=scalar(cut.consumer);
+        result={...consumer,code:[...transition,...consumer.code]};
+      }
+    }else result=fn.resultType==="ints"?{code:reported(fn.body),rep:"bool"}:scalar(fn.body);
     if(fn.resultType==="int"&&result.rep!=="i64")stats.narrowResults++;
     const body=[...vec(locals.map(t=>[1,t])),...result.code,0x0b];
     const type=[0x60,...vec(params.map(t=>[t])),...vec([[wasmType(result.rep)]])];
@@ -455,7 +521,12 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   }
   const targets=entries??functions.map(f=>f.name);
   if(new Set(targets).size!==targets.length)fail("duplicate record entry");
-  const entryPlans=targets.map(name=>{
+  if(ownedScalarEntries==="parts"){
+    const shape=nativeOwnedScalarCut(byName.get(targets[0]))?.shape;
+    if(!shape||targets.some(name=>nativeOwnedScalarCut(byName.get(name))?.shape!==shape))
+      fail("scalar parts do not share one producer");
+  }
+  const entryPlans=targets.flatMap((name,entryIndex)=>{
     const fn=byName.get(name);validateFunction(fn);
     const specified=entryDomains[name]??{};
     const domains=fn.parameters.map(p=>{
@@ -467,7 +538,13 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       return [lo,hi];
     });
     for(const name of Object.keys(specified))if(!fn.parameters.some(p=>p.name===name))fail("unknown entry parameter domain");
-    return {name,fn,domains,plan:compile(name,domains)};
+    if(ownedScalarEntries==="parts"){
+      if(fn.resultType==="ints")fail("expected scalar demand entry");
+      return [...(entryIndex===0?[{name:name+"$prepare",fn:{...fn,resultType:"ints"},domains,
+        plan:compile(name,domains,"prepare")}]:[]),
+        {name:name+"$consume",fn,domains,plan:compile(name,domains,"consume")}];
+    }
+    return [{name,fn,domains,plan:compile(name,domains,ownedScalarEntries&&fn.resultType!=="ints")}];
   });
   // Public arguments retain the exact i64 ABI. Only the independently
   // established entry box is admitted before converting to narrow words.
@@ -523,7 +600,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   stats.discardedSpecializations=compiled.length-selected.length;
   const entrypoints=exports.map(e=>({name:e.name,index:remap.get(e.index)}));
   const common={semanticHash:program.semanticHash,recordBytes:layout.recordBytes,
-    fields:fields.map(f=>({...f})),entries:targets.slice(),wordSignatures:Object.freeze(wordSignatures),
+    fields:fields.map(f=>({...f})),entries:entryPlans.map(e=>e.name),wordSignatures:Object.freeze(wordSignatures),
     optimization:Object.freeze(stats),addressEvidence};
   if(target==="x86_64-sysv")return {schema:"gs-code/native-record-machine-v1",target,...common,
     ...compileRecordMachine(selected,entrypoints,{registerAllocation})};

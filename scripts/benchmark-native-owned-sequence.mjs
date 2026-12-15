@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
 import {compileNative,runNativeProgram,nativeArguments} from "../src/native-language.mjs";
 import {tryNativeOwnedRegion} from "../src/native-owned-sequence.mjs";
+import {runNativeBatch} from "../src/native-computation.mjs";
 
 const pair=[
   "fn pair(s:ints,i:int,k:int)->ints=ints_set(ints_set(s,i,ints_get(s,i,0)+k),i+1,ints_get(s,i,0)-k);",
@@ -16,7 +17,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -39,4 +40,54 @@ for(const [name,source,n,length,base] of [
   console.log(JSON.stringify({workload:name,iterations:n,length,format:prepared?.execution.format??"mathematical",
     referenceMs,coldMs,warmMs,coldSpeedup:referenceMs/coldMs,warmSpeedup:referenceMs/warmMs,
     regionBytes:prepared?.execution.bytes,compiledBytes:prepared?.execution.compiledBytes,checked:true}));
+}
+
+// Include a second baseline which already uses the physical producer,
+// but materializes its result before calling separately defined consumers.
+if(process.argv.includes("--demand")){
+  const source=pair+"\n"+[
+    "fn metric(s:ints,j:int)->int=ints_get(s,0,0)+ints_get(s,1,0)+ints_get(s,j,0);",
+    "fn read_value(s:ints,j:int)->int=ints_get(s,j,-77);",
+    "fn positive_value(s:ints,j:int)->bool=ints_get(s,j,0)>0;",
+    "fn report(s:ints,n:int,k:int,j:int)->int=metric(run(s,n,k),j);",
+    "fn read(a:ints,count:int,delta:int,j:int)->int=read_value(run(a,count,delta),j);",
+    "fn positive(a:ints,count:int,delta:int,j:int)->bool=positive_value(run(a,count,delta),j);"
+  ].join("\n");
+  for(const [n,length] of [[512,513],[2048,2049],[128,65536]]){
+    const p=compileNative(source),s=Array.from({length},(_,i)=>BigInt(i%17-8)),k=-3;
+    const requests=[
+      {function:"report",arguments:{s,n,k,j:n}},
+      {function:"read",arguments:{a:s,count:n,delta:k,j:0}},
+      {function:"positive",arguments:{a:s,count:n,delta:k,j:n}},
+      {function:"read",arguments:{a:s,count:n,delta:k,j:-1}}
+    ];
+    const reference=()=>runNativeBatch(p,requests,{physicalRegions:false}).values;
+    const materialized=()=>{
+      const value=runNativeProgram(p,"run",{s,n,k});
+      return [["metric",n],["read_value",0],["positive_value",n],["read_value",-1]]
+        .map(([name,j])=>runNativeProgram(p,name,{s:value,j}));
+    };
+    const expected=materialized(),prepared=runNativeBatch(p,requests);
+    assert.deepEqual(prepared.values,expected);
+    assert.ok(prepared.execution.ownedRegion);
+    // The largest input isolates materialization costs against the
+    // already compiled producer; avoid a long quadratic reference run.
+    const routes=[["materialized",materialized],["region",()=>runNativeBatch(p,requests).values]];
+    if(length<=2049){assert.deepEqual(reference(),expected);routes.unshift(["reference",reference]);}
+    const times=Object.fromEntries(routes.map(([name])=>[name,[]]));
+    for(let i=-1;i<5;i++)for(const [name,fn] of i%2?routes.slice().reverse():routes){
+      const r=time(fn);assert.deepEqual(r.value,expected);
+      if(i>=0)times[name].push(r.ms);
+    }
+    const cold=[];
+    for(let i=0;i<5;i++){
+      const next=compileNative(source),r=time(()=>runNativeBatch(next,requests));
+      assert.deepEqual(r.value.values,expected);cold.push(r.ms);
+    }
+    console.log(JSON.stringify({workload:"scalar-demand",iterations:n,length,consumers:requests.length,
+      ...Object.fromEntries(Object.entries(times).map(([k,v])=>[k+"Ms",median(v)])),coldMs:median(cold),
+      regionBytes:prepared.execution.ownedRegion.bytes,compiledBytes:prepared.execution.ownedRegion.compiledBytes,
+      materializedElements:prepared.execution.ownedRegion.materializedElements,producerExecutions:prepared.execution.ownedRegion.producerExecutions,
+      hostCalls:prepared.execution.ownedRegion.hostCalls,checked:true}));
+  }
 }

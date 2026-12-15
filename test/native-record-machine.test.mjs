@@ -167,6 +167,36 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     execute(dir,kind,x);
     execute(dir,kind+"-stack",{machine:x.baseline,records:x.baselineRecords});
   }
+  // A private transformed collection can feed independent scalar
+  // consumers without returning any collection through the host.
+  const demands=compileNative([
+    "fn change(s:ints,i:int,k:int)->ints=ints_set(s,0,ints_get(s,0,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(change,n,s,k);",
+    "fn report(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0)+ints_get(stage(s,n,k),1,0);",
+    "fn positive(a:ints,count:int,delta:int)->bool=ints_get(stage(a,count,delta),0,0)>0;"
+  ].join("\n"));
+  for(const kind of ["s32","safe64"]){
+    const fields=[{base:0,stride:kind==="s32"?4:8,offset:0,kind}],
+      options={fields,entries:["report","positive"],entryDomains:{
+        report:{n:[0,100],k:[-100,100]},positive:{count:[0,100],delta:[-100,100]}
+      },wordABI:true};
+    for(const mode of [true,"parts"]){
+      const x=compileCases(demands,{...options,ownedScalarEntries:mode}),
+        words=kind==="s32"?new Int32Array(x.memory.buffer,0,x.cap):new BigInt64Array(x.memory.buffer,0,x.cap);
+      words[0]=kind==="s32"?-20:-20n;words[1]=kind==="s32"?7:7n;
+      if(mode==="parts"){
+        x.check("report$prepare",[x.cap,8n,3n]);
+        assert.equal(x.check("report$consume",[x.cap,8n,3n]),11n);
+        assert.equal(x.check("positive$consume",[x.cap,8n,3n]),1n);
+      }else{
+        assert.equal(x.check("report",[x.cap,8n,3n]),11n);
+        words[0]=kind==="s32"?-20:-20n;
+        assert.equal(x.check("positive",[x.cap,8n,3n]),1n);
+      }
+      execute(dir,kind+"-demand-"+mode,x);
+      execute(dir,kind+"-demand-stack-"+mode,{machine:x.baseline,records:x.baselineRecords});
+    }
+  }
   execute(dir,"scalar",c);
   execute(dir,"scalar-stack",{machine:c.baseline,records:c.baselineRecords});
 });
