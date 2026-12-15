@@ -18,7 +18,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream")&&!process.argv.includes("--algebraic")&&!process.argv.includes("--joint-moments")&&!process.argv.includes("--resident-joint"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream")&&!process.argv.includes("--algebraic")&&!process.argv.includes("--joint-moments")&&!process.argv.includes("--resident-joint")&&!process.argv.includes("--affine-windows"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -502,5 +502,76 @@ if(process.argv.includes("--resident-joint")){
     console.log(JSON.stringify({workload:"resident-joint",length:n,requests:3,revisions:4,
       previous,joint,editSpeedup:previous.editMs/joint.editMs,
       coefficientSpeedup:previous.coefficientMs/joint.coefficientMs,checked:true}));
+  }
+}
+
+// Exact affine windows of the same source and a separately editable
+// fixed coefficient. Compare complete revisions, not just leaf kernels.
+if(process.argv.includes("--affine-windows")){
+  const p=compileNative([
+    "fn corr(a:int,v:int,i:int,t:ints,m:int,b:int,k:int)->int=a+k*v*ints_get(t,m*i+b,0)+i*v;",
+    "fn self(s:ints,m:int,b:int,k:int)->int=fold(corr,s,7,s,m,b,k);",
+    "fn fixed(a:int,v:int,i:int,t:ints,j:int,k:int)->int=a+k*v*ints_get(t,j,0)+i*i*ints_get(t,j,0);",
+    "fn scale(s:ints,t:ints,j:int,k:int)->int=fold(fixed,s,11,t,j,k);"
+  ].join("\n"));
+  for(const n of [8192,65536]){
+    const initial=Array.from({length:n},(_,i)=>String(i%23-11)),
+      requests=k=>[
+        ...[[1,3],[-1,n-1],[2,1]].map(([m,b])=>({function:"self",sequenceBindings:{s:"s"},arguments:{m,b,k}})),
+        {function:"scale",sequenceBindings:{s:"s",t:"t"},arguments:{j:17,k}}
+      ];
+    function trial(jointMoments){
+      const resources=createNativeResourcePool({maxBytes:32*1024*1024}),
+        demand=createNativeRevisionDemand({resources,maxMemoBytes:24*1024*1024,jointMoments}),
+        s=initial.slice(),t=Array(n).fill("3"),edits=[],fixed=[],coeff=[];
+      function expected(k){
+        const values=[7n,7n,7n,11n],factor=BigInt(t[17]),K=BigInt(k);
+        for(let i=0;i<n;i++){
+          const v=BigInt(s[i]),I=BigInt(i),iv=I*v;
+          values[0]+=K*v*BigInt(s[i+3]??0)+iv;
+          values[1]+=K*v*BigInt(s[n-1-i])+iv;
+          values[2]+=K*v*BigInt(s[2*i+1]??0)+iv;
+          values[3]+=factor*(K*v+I*I);
+        }
+        return values;
+      }
+      try{
+        let measured=time(()=>demand.run(p,requests(2),{initial:{s,t}})),r=measured.value;
+        assert.deepEqual(r.epochs[0].values,expected(2));
+        const cold={ms:measured.ms,reads:r.epochs[0].execution.residentMomentSourceReads};
+        for(const [i,v] of [[17,"99"],[n-1,"-71"],[Math.floor(n/2)+3,"77"]]){
+          s[i]=v;
+          measured=time(()=>demand.run(p,requests(2),{baseSequenceRevision:r.sequenceRevision,
+            deltas:[{s:{length:n,edits:[[i,1,[v]]]}}]}));r=measured.value;
+          assert.deepEqual(r.epochs[0].values,expected(2));
+          edits.push({ms:measured.ms,reads:r.epochs[0].execution.residentMomentSourceReads});
+        }
+        for(const v of ["99","-13","17"]){
+          t[17]=v;
+          measured=time(()=>demand.run(p,requests(2),{baseSequenceRevision:r.sequenceRevision,
+            deltas:[{t:{length:n,edits:[[17,1,[v]]]}}]}));r=measured.value;
+          assert.deepEqual(r.epochs[0].values,expected(2));
+          fixed.push({ms:measured.ms,reads:r.epochs[0].execution.residentMomentSourceReads});
+        }
+        for(const k of [5,11,19]){
+          measured=time(()=>demand.run(p,requests(k),{baseSequenceRevision:r.sequenceRevision}));r=measured.value;
+          assert.deepEqual(r.epochs[0].values,expected(k));
+          coeff.push({ms:measured.ms,reads:r.epochs[0].execution.residentMomentSourceReads});
+        }
+        return {cold,edits,fixed,coeff,bytes:r.execution.retainedBytes};
+      }finally{demand.close();}
+    }
+    const samples={previous:[],affine:[]};
+    for(let round=0;round<3;round++)for(const affine of round%2?[true,false]:[false,true])
+      samples[affine?"affine":"previous"].push(trial(affine));
+    const summarize=xs=>({coldMs:median(xs.map(x=>x.cold.ms)),coldReads:xs[0].cold.reads,
+      pointEditMs:median(xs.flatMap(x=>x.edits.map(e=>e.ms))),pointEditReads:xs[0].edits.map(e=>e.reads),
+      fixedEditMs:median(xs.flatMap(x=>x.fixed.map(e=>e.ms))),fixedEditReads:xs[0].fixed.map(e=>e.reads),
+      coefficientMs:median(xs.flatMap(x=>x.coeff.map(e=>e.ms))),coefficientReads:xs[0].coeff.map(e=>e.reads),
+      retainedBytes:median(xs.map(x=>x.bytes))});
+    const previous=summarize(samples.previous),affine=summarize(samples.affine);
+    console.log(JSON.stringify({workload:"affine-windows",length:n,requests:4,previous,affine,
+      pointEditSpeedup:previous.pointEditMs/affine.pointEditMs,fixedEditSpeedup:previous.fixedEditMs/affine.fixedEditMs,
+      coefficientSpeedup:previous.coefficientMs/affine.coefficientMs,checked:true}));
   }
 }

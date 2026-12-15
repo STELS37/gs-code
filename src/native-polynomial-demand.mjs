@@ -136,19 +136,24 @@ export function specializeNativeJointMoments(fn,evaluateTerm){
 // powers are absent. Factors are ordered by immutable source identity;
 // aliases combine their powers. Reordering arguments therefore changes
 // neither the cache entry nor its resource residency.
-function momentIdentity(cache,sources,powers,start,end){
+// Coordinate streams are exact affine maps of the logical row. Their
+// physical first cell, stride and length identify numerical summaries;
+// the caller's absolute index origin does not.
+function momentPosition(f,row){return Number(f.intercept+BigInt(f.stride)*BigInt(row));}
+function momentIdentity(cache,sources,origins,strides,powers,start,end){
   const factors=new Map();
   for(const [index,power] of powers){
     if(!power)continue;
-    const source=sources[index];
+    const source=sources[index],origin=origins[index],stride=end-start<=1?0:strides[index],
+      intercept=BigInt(origin)-BigInt(start)*BigInt(stride);
     let id=cache.ids.get(source);
     if(id===undefined){id=++cache.serial;cache.ids.set(source,id);}
-    const existing=factors.get(id);
+    const coordinate=id+":"+stride+":"+intercept,existing=factors.get(coordinate);
     if(existing)existing.power+=power;
-    else factors.set(id,{id,source,power});
+    else factors.set(coordinate,{id,coordinate,source,origin,stride,intercept,power});
   }
-  const ordered=[...factors.values()].sort((a,b)=>a.id-b.id);
-  return {key:JSON.stringify([start,end,ordered.map(f=>[f.id,f.power])]),factors:ordered};
+  const ordered=[...factors.values()].sort((a,b)=>a.id-b.id||a.origin-b.origin||a.stride-b.stride);
+  return {key:JSON.stringify([end-start,ordered.map(f=>[f.id,f.origin,f.stride,f.power])]),factors:ordered};
 }
 
 // Gather the demanded monomial families before scanning. An ordered
@@ -162,24 +167,26 @@ function momentIdentity(cache,sources,powers,start,end){
 // Neither a source revision, a coefficient, nor an absolute index is
 // part of a block key. Translate the moment vector when joining blocks.
 function residentMomentSegment(items,start,end,summary,metrics){
-  const sources=[],indices=new Map(),demands=items.map(item=>{
+  const sources=[],origins=[],strides=[],indices=new Map(),demands=items.map(item=>{
     const factors=item.factors.map(f=>{
-      if(!indices.has(f.source)){indices.set(f.source,sources.length);sources.push(f.source);}
-      return {column:indices.get(f.source),power:f.power};
+      if(!indices.has(f.coordinate)){
+        indices.set(f.coordinate,sources.length);sources.push(f.source);origins.push(momentPosition(f,start));strides.push(f.stride);
+      }
+      return {column:indices.get(f.coordinate),power:f.power};
     });
     return {item,factors,columns:factors.map(f=>f.column),degree:item.degree};
   }),work={};
   function key(d,views,count){
     const factors=new Map();
     for(let i=0;i<views.length;i++){
-      const v=views[i],id=summary.id(v.node),coordinate=id+":"+v.offset,
+      const v=views[i],id=summary.id(v.node),coordinate=id+":"+v.offset+":"+v.stride,
         prior=factors.get(coordinate);
       if(prior)prior.power+=d.factors[i].power;
-      else factors.set(coordinate,{id,offset:v.offset,power:d.factors[i].power});
+      else factors.set(coordinate,{id,offset:v.offset,stride:v.stride,power:d.factors[i].power});
     }
     return "joint-moment-block:"+JSON.stringify([count,
-      [...factors.values()].sort((a,b)=>a.id-b.id||a.offset-b.offset)
-        .map(f=>[f.id,f.offset,f.power])]);
+      [...factors.values()].sort((a,b)=>a.id-b.id||a.offset-b.offset||a.stride-b.stride)
+        .map(f=>[f.id,f.offset,f.stride,f.power])]);
   }
   const empty=d=>Array(d.degree+1).fill(0n);
   const results=reduceNativeAlignedSequenceBlocks(sources,start,end,demands,{
@@ -205,7 +212,7 @@ function residentMomentSegment(items,start,end,summary,metrics){
           return powerIds.get(k);
         }));
       for(let i=0;i<count;i++){
-        for(const [c,v] of columns)row.set(c,v.values[v.offset+i]);
+        for(const [c,v] of columns)row.set(c,v.values[v.offset+i*v.stride]);
         for(const f of powers){
           const x=row.get(f.column);
           f.value=f.power===1?x:f.power===2?x*x:x**BigInt(f.power);
@@ -225,7 +232,7 @@ function residentMomentSegment(items,start,end,summary,metrics){
       const shifted=translateNativeMoments(right.slice(0,d.degree+1),BigInt(cut));
       return shifted.map((v,i)=>v+left[i]);
     }
-  },work);
+  },work,origins,strides);
   for(const d of demands){
     const item=d.item,total=translateNativeMoments(results.get(d).slice(0,d.degree+1),BigInt(start-item.start));
     for(let i=0;i<total.length;i++)item.total[i]+=total[i];
@@ -238,28 +245,81 @@ function residentMomentSegment(items,start,end,summary,metrics){
   }
 }
 
+// A constant coordinate belongs to the coefficient, not to the
+// varying data family. The all-constant basis is the ordered sum of
+// unit moments; use the existing exact translation law and binary
+// composition instead of visiting every row.
+function unitMomentVector(length,degree){
+  let n=BigInt(length),size=1n,used=0n,total=Array(degree+1).fill(0n),
+    block=[1n,...Array(degree).fill(0n)];
+  while(n){
+    if(n&1n){
+      const shifted=translateNativeMoments(block,used);
+      total=total.map((v,i)=>v+shifted[i]);used+=size;
+    }
+    n>>=1n;
+    if(n){const shifted=translateNativeMoments(block,size);block=block.map((v,i)=>v+shifted[i]);size*=2n;}
+  }
+  return total;
+}
+const scaledMoments=(total,scale)=>scale===1n?total:Object.freeze(total.map(v=>scale*v));
+
 export function evaluateNativeMomentBatch(requests,{resources=nativeResources,metrics,blockSummary}={}){
   if(!requests.length)return [];
-  const cache=blockSummary?{ids:new WeakMap(),serial:0}:momentCache(resources),misses=new Map(),answers=[];
+  const cache=blockSummary?{ids:new WeakMap(),serial:0}:momentCache(resources),misses=new Map(),answers=[],
+    constants=new WeakMap(),units=new Map();
+  function fixed(source,index){
+    let entries=constants.get(source);
+    if(!entries){entries=new Map();constants.set(source,entries);}
+    if(!entries.has(index)){
+      entries.set(index,nativeSequenceAt(source,index));
+      if(metrics){metrics.sourceReads++;metrics.constantReads=(metrics.constantReads??0)+1;}
+    }
+    return entries.get(index);
+  }
   const hit=shared=>{
     if(metrics){metrics.momentHits++;if(shared)metrics.momentShares=(metrics.momentShares??0)+1;}
   };
-  for(const {sources,start,end,families} of requests){
+  for(const {sources,start,end,families,origins=sources.map(()=>start),strides=sources.map(()=>1)} of requests){
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||
-      sources.some(s=>!(Array.isArray(s)||blockSummary&&isNativePersistentSequence(s))||!Object.isFrozen(s)||end>s.length))
-      throw new Error("GS moments: expected admitted immutable source range");
+      origins.length!==sources.length||strides.length!==sources.length||
+      sources.some((s,i)=>{
+        if(!(Array.isArray(s)||blockSummary&&isNativePersistentSequence(s))||!Object.isFrozen(s)||
+          !Number.isSafeInteger(origins[i])||!Number.isSafeInteger(strides[i]))return true;
+        if(start===end)return false;
+        const first=origins[i],last=BigInt(first)+BigInt(strides[i])*BigInt(end-start-1);
+        return first<0||first>=s.length||last<0n||last>=BigInt(s.length);
+      }))throw new Error("GS moments: expected admitted immutable source range");
     const values=new Map();answers.push(values);
     for(const [label,{powers,degree}] of families){
-      const {key,factors}=momentIdentity(cache,sources,powers,start,end),
+      let scale=1n;
+      const varying=[];
+      // A singleton has no varying coordinates either, but keeping its
+      // normal one-cell identity lets existing numeric block summaries
+      // share the same demand as a larger partition's boundary leaf.
+      for(const [i,p] of powers){
+        if(end-start>1&&strides[i]===0)scale*=fixed(sources[i],origins[i])**BigInt(p);
+        else varying.push([i,p]);
+      }
+      if(varying.length!==powers.length&&metrics)metrics.constantFamilies=(metrics.constantFamilies??0)+1;
+      if(start===end||scale===0n){values.set(label,Object.freeze(Array(degree+1).fill(0n)));continue;}
+      if(!varying.length){
+        const k=end-start+":"+degree;
+        if(!units.has(k))units.set(k,Object.freeze(unitMomentVector(end-start,degree)));
+        values.set(label,scaledMoments(units.get(k),scale));
+        if(metrics)metrics.constantOnlyFamilies=(metrics.constantOnlyFamilies??0)+1;
+        continue;
+      }
+      const {key,factors}=momentIdentity(cache,sources,origins,strides,varying,start,end),
         prior=cache.entries?.get(key);
       if(prior&&prior.total.length>degree){
-        cache.entries.delete(key);cache.entries.set(key,prior);values.set(label,prior.total);hit(false);continue;
+        cache.entries.delete(key);cache.entries.set(key,prior);values.set(label,scaledMoments(prior.total,scale));hit(false);continue;
       }
       let item=misses.get(key);
       if(!item){
         item={key,factors,start,end,degree,outputs:[]};misses.set(key,item);
       }else{item.degree=Math.max(item.degree,degree);hit(true);}
-      item.outputs.push([values,label]);
+      item.outputs.push([values,label,scale]);
     }
   }
   const events=new Map(),active=new Set();
@@ -293,10 +353,10 @@ export function evaluateNativeMomentBatch(requests,{resources=nativeResources,me
     const columns=new Map(),cells=[],powers=[],row=[];
     for(const item of items){
       item.indices=item.factors.map(f=>{
-        if(!columns.has(f.id)){
-          columns.set(f.id,{source:cells.length,exponents:new Map()});cells.push(f.source);
+        if(!columns.has(f.coordinate)){
+          columns.set(f.coordinate,{source:cells.length,exponents:new Map()});cells.push(f);
         }
-        const c=columns.get(f.id);
+        const c=columns.get(f.coordinate);
         if(!c.exponents.has(f.power)){
           c.exponents.set(f.power,powers.length);powers.push({source:c.source,power:f.power});
         }
@@ -305,14 +365,15 @@ export function evaluateNativeMomentBatch(requests,{resources=nativeResources,me
     }
     if(cells.length===1&&powers.length===items.length&&items.every(item=>item.factors.length===1)){
       // Keep the lean univariate path when no power is duplicated.
-      const source=cells[0];
+      const {source,stride}=cells[0],origin=momentPosition(cells[0],start);
       for(let i=start;i<end;i++){
-        const value=source[i];
+        const value=source[origin+(i-start)*stride];
         for(const item of items)addNativeMomentPoint(item.total,value,item.factors[0].power,i-item.start,1n);
       }
     }else{
+      const origins=cells.map(f=>momentPosition(f,start));
       for(let i=start;i<end;i++){
-        for(let c=0;c<cells.length;c++)row[c]=cells[c][i];
+        for(let c=0;c<cells.length;c++)row[c]=cells[c].source[origins[c]+(i-start)*cells[c].stride];
         for(const factor of powers){
           const value=row[factor.source],p=factor.power;
           factor.value=p===1?value:p===2?value*value:value**BigInt(p);
@@ -342,7 +403,7 @@ export function evaluateNativeMomentBatch(requests,{resources=nativeResources,me
   for(const {key,total,outputs} of misses.values()){
     if(blockSummary){
       const frozen=Object.freeze(total);
-      for(const [values,label] of outputs)values.set(label,frozen);
+      for(const [values,label,scale] of outputs)values.set(label,scaledMoments(frozen,scale));
       continue;
     }
     const prior=cache.entries.get(key);
@@ -353,7 +414,7 @@ export function evaluateNativeMomentBatch(requests,{resources=nativeResources,me
       cache.bytes-=cache.entries.get(oldest).bytes;cache.entries.delete(oldest);
     }
     cache.entries.set(key,{total:frozen,bytes});cache.bytes+=bytes;
-    for(const [values,label] of outputs)values.set(label,frozen);
+    for(const [values,label,scale] of outputs)values.set(label,scaledMoments(frozen,scale));
   }
   if(!blockSummary&&misses.size)cache.client.update(cache.bytes);
   return answers;

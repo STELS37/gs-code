@@ -401,33 +401,21 @@ function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics,resident=fa
       captures:slot.captures,ignoreValue:true}],stages:0,raw:[]};
   }
   const roots=[slot.node,...(slot.captures??[]).filter((v,i)=>slot.step.parameters[i+3].type==="ints")],
-    seen=new Set(),descriptions=new Map(),pending=roots.slice(),boundaries=new Set([0,length]);
+    seen=new Set(),descriptions=new Map(),pending=roots.slice();
   while(pending.length){
     const n=pending.pop();
     if(seen.has(n))continue;seen.add(n);
     if(seen.size>64)return;
-    if(n.length<length)boundaries.add(n.length);
     if(n.input)continue;
     const d=describe(program,n,functions);
     if(!d)return;
-    const local=new Set();
-    for(let i=0;i<d.captures.length;i++)if(d.law.captures[i].type==="ints"){
-      if(!localCapture(d.law.step,i))return;
-      local.add(i);
-    }
-    descriptions.set(n,{...d,local});
-    if(d.active<BigInt(length))boundaries.add(Number(d.active));
-    pending.push(...d.deps);
+    descriptions.set(n,d);pending.push(...d.deps);
   }
   if(slot.kind==="fold"&&!nativeScalarRegionTerm(program,slot.step))return;
-  if(slot.kind==="fold")for(let i=0;i<slot.captures.length;i++)
-    if(slot.step.parameters[i+3].type==="ints"&&!localCapture(slot.step,i,3,2))return;
-  const nodes=graph.nodes.filter(n=>seen.has(n)),raw=nodes.filter(n=>n.input),
-    rawVariables=raw.map((_,i)=>variable("gs_raw_"+i)),
-    params=[parameter(acc.name),parameter(clock.name),...rawVariables.map(v=>parameter(v.name))],
-    rawBindings=new Map(raw.map((n,i)=>[n,rawVariables[i]])),intervals=[];
-  const points=slot.kind==="sample"?[Number(slot.index),Number(slot.index)+1]:[...boundaries].sort((a,b)=>a-b);
-  if(points.length>33)return;
+  const nodes=graph.nodes.filter(n=>seen.has(n)),inputs=nodes.filter(n=>n.input),
+    intervals=[],coordinates=[],rawVariables=[],raw=[],rawIds=new Map(),
+    inputIds=new Map(inputs.map((n,i)=>[n,i]));
+  const params=[parameter(acc.name),parameter(clock.name)];
   // Plans contain only symbolic expressions and exact scalar bindings.
   // Raw source identities are represented by local coordinates; attach
   // today's admitted arrays after lookup, never retain them in a plan.
@@ -446,43 +434,127 @@ function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics,resident=fa
   if(!cache){cache=new Map();algebraicPlans.set(sourceProgram,cache);}
   const cached=cache.get(key);
   if(cached){
+    const raw=cached.coordinates.map(([i])=>inputs[i]);
     if(cached.intervals.some(p=>p.moment&&p.sources.some(i=>!admitted(raw[i].input.input))))return;
     cache.delete(key);cache.set(key,cached);metrics.planHits++;
     return {...cached,raw};
   }
-  const define=(_prefix,parameters,resultType,body)=>({parameters,resultType,body}),
-    substitute=(fn,args)=>mapNativeExpressionGraph([fn.body],(e,children)=>{
-      if(e.op==="var")return args.get(e.name);
-      return children?{...e,args:children}:e;
-    })[0];
-  for(let p=1;p<points.length;p++){
-    const start=points[p-1],end=points[p];
-    if(start===end)continue;
-    const index=start?op("add","int",clock,int(start)):clock,cells=new Map(rawBindings);
-    for(const n of nodes){
-      if(n.input||start>=n.length)continue;
-      const d=descriptions.get(n),prior=cells.get(d.deps[0]);
-      if(BigInt(start)>=d.active){cells.set(n,prior);continue;}
-      const geometry=new Map([...d.local].map(i=>[d.law.step.parameters[i+2].name,
-        {length:d.captures[i].length,present:start<d.captures[i].length}])),
-        fn=cellFunction({...d,complete:true},define,d.local,geometry),
-        args=[prior,index,int(n.length),...d.captures.map((v,i)=>
-          d.local.has(i)?start<v.length?cells.get(v):int(0):literal(v))];
-      cells.set(n,substitute(fn,new Map(fn.parameters.map((param,i)=>[param.name,args[i]]))));
+  // Symbolic demand is indexed by (version, affine coordinate), not just
+  // the version. Discover the next exact domain or active-prefix
+  // boundary while expanding immutable reads through the producer DAG.
+  // No arbitrary gather or evolving-state read is assumed affine.
+  let work=0;
+  const tick=()=>{if(++work>8192)declineStream();};
+  const identity=[1n,0n],position=([slope,intercept],row)=>slope*row+intercept,
+    coordinateKey=(node,index)=>node.id+":"+index[0]+":"+index[1];
+  function rawCell(node,index){
+    const key=coordinateKey(node,index);
+    if(!rawIds.has(key)){
+      if(coordinates.length>=64)declineStream();
+      rawIds.set(key,coordinates.length);coordinates.push([inputIds.get(node),...index]);
+      const v=variable("gs_raw_"+rawVariables.length);
+      rawVariables.push(v);raw.push(node);params.push(parameter(v.name));
     }
-    let body=cells.get(slot.node);
-    if(slot.kind==="fold"){
-      const args=[acc,body,index,...slot.captures.map((v,i)=>slot.step.parameters[i+3].type==="ints"?
-        start<v.length?cells.get(v):int(0):literal(v))],
-        bindings=new Map(slot.step.parameters.map((param,i)=>[param.name,args[i]])),
-        arrays=new Map(slot.step.parameters.slice(3).flatMap((p,i)=>p.type==="ints"?[[p.name,slot.captures[i]]]:[]));
-      body=mapNativeExpressionGraph([slot.step.body],(e,children)=>{
-        if(e.op==="var")return bindings.get(e.name);
-        if(e.op==="ints_get"&&arrays.has(e.args[0].name))
-          return start<arrays.get(e.args[0].name).length?bindings.get(e.args[0].name):children[2];
-        if(e.op==="ints_len"&&arrays.has(e.args[0].name))return int(arrays.get(e.args[0].name).length);
+    return rawVariables[rawIds.get(key)];
+  }
+  const first=slot.kind==="sample"?Number(slot.index):0,
+    last=slot.kind==="sample"?first+1:length;
+  for(let start=first;start<last;){
+    if(intervals.length>=32)return;
+    let end=last;
+    const cells=new Map(),origin=BigInt(start);
+    // Every affine index is monotone (or constant). Partition at the
+    // first row where a half-open domain predicate changes truth value.
+    // Derive the boundary in exact integers, including reverse strides.
+    function boundary(index,threshold){
+      const [slope]=index,at=position(index,origin);
+      let delta;
+      if(slope>0n&&at<threshold)delta=(threshold-at+slope-1n)/slope;
+      else if(slope<0n&&at>=threshold)delta=(at-threshold)/(-slope)+1n;
+      if(delta!==undefined&&origin+delta<BigInt(end))end=Number(origin+delta);
+    }
+    function coordinate(index){
+      const [slope]=index,c=position(index,origin);
+      if(!slope)return int(c);
+      const term=slope===1n?clock:op("mul","int",clock,int(slope));
+      return c?op("add","int",term,int(c)):term;
+    }
+    function affineIndex(expression){
+      const expanded=streamExpression(expression,program,functions,true);
+      const seen=new Set(),todo=[expanded];
+      while(todo.length){
+        const e=todo.pop();if(seen.has(e))continue;seen.add(e);tick();
+        if(e.op==="var"&&e.name!==clock.name)declineStream();
+        todo.push(...(e.args??[]));
+      }
+      const terms=recurrencePolynomialTerms(expanded,[parameter(clock.name)]);
+      if(!terms)declineStream();
+      let constant=0n,coefficient=0n;
+      for(const t of terms){
+        if(!t.powers.length)constant=t.coefficient;
+        else if(t.powers.length===2&&t.powers[0]===0&&t.powers[1]===1)coefficient=t.coefficient;
+        else declineStream();
+      }
+      return [coefficient,constant-coefficient*origin];
+    }
+    function read(node,index,fallback){
+      const at=position(index,origin),length=BigInt(node.length);
+      boundary(index,0n);boundary(index,length);
+      return at<0n||at>=length?fallback:cell(node,index);
+    }
+    function transform(step,bindings,arrays,state){
+      return mapNativeExpressionGraph([step.body],(e,children)=>{
+        tick();
+        if(e.op==="var"){
+          if(!bindings.has(e.name))declineStream();
+          return bindings.get(e.name);
+        }
+        if(e.op==="ints_get"||e.op==="ints_len"){
+          const node=arrays.get(e.args[0].name);
+          if(!node)declineStream();
+          return e.op==="ints_len"?int(node.length):read(node,affineIndex(children[1]),children[2]);
+        }
+        if(state&&e.op==="ints_set")return children[2];
+        if(state&&e.op==="if"&&e.type==="ints")return op("if","int",...children);
         return children?{...e,args:children}:e;
       })[0];
+    }
+    function cell(node,index){
+      tick();
+      const key=coordinateKey(node,index);
+      if(cells.has(key))return cells.get(key);
+      let body;
+      if(node.input)body=rawCell(node,index);
+      else{
+        const d=descriptions.get(node);if(!d)declineStream();
+        const base=d.deps[0],at=position(index,origin);
+        boundary(index,d.active);
+        if(at>=d.active)body=cell(base,index);
+        else{
+          const step=d.law.step,prior=cell(base,index),
+            bindings=new Map([[step.parameters[0].name,prior],[step.parameters[1].name,coordinate(index)]]),
+            arrays=new Map();
+          if(!d.law.map)arrays.set(step.parameters[0].name,base);
+          for(let i=0;i<d.captures.length;i++){
+            const p=step.parameters[i+2],v=d.captures[i];
+            if(p.type==="ints"){arrays.set(p.name,v);bindings.set(p.name,int(0));}
+            else bindings.set(p.name,literal(v));
+          }
+          body=transform(step,bindings,arrays,!d.law.map);
+        }
+      }
+      cells.set(key,body);return body;
+    }
+    let body=read(slot.node,identity,int(0));
+    if(slot.kind==="fold"){
+      const step=slot.step,bindings=new Map([[step.parameters[0].name,acc],[step.parameters[1].name,body],
+        [step.parameters[2].name,coordinate(identity)]]),arrays=new Map();
+      for(let i=0;i<slot.captures.length;i++){
+        const p=step.parameters[i+3],v=slot.captures[i];
+        if(p.type==="ints"){arrays.set(p.name,v);bindings.set(p.name,int(0));}
+        else bindings.set(p.name,literal(v));
+      }
+      body=transform(step,bindings,arrays,false);
     }
     body=streamExpression(body,program,functions,true);
     const compact=nativeExpressionGraphStats(encodeNativeExpressionGraph([body]));
@@ -500,7 +572,7 @@ function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics,resident=fa
     }
     const dependencies=rawVariables.flatMap((v,i)=>used.has(v.name)?[i]:[]);
     if(slot.kind==="sample"){
-      intervals.push({start,end,body,dependencies});continue;
+      intervals.push({start,end,body,dependencies});start=end;continue;
     }
     const step={parameters:[parameter(acc.name),parameter(clock.name)],resultType:"int",requires:[],ensures:[],body};
     if(!dependencies.length){
@@ -514,8 +586,9 @@ function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics,resident=fa
       if(!moment)return;
       intervals.push({start,end,moment,sources:dependencies});
     }else return;
+    start=end;
   }
-  const plan={intervals,rawVariables,stages:descriptions.size};
+  const plan={intervals,rawVariables,coordinates,stages:descriptions.size};
   while(cache.size>=64)cache.delete(cache.keys().next().value);
   cache.set(key,plan);metrics.planBuilds++;
   return {...plan,raw};
@@ -538,7 +611,8 @@ function executeAlgebraicSlot(slot,plan,moments,metrics){
     }else{
       const env=new Map([["gs_index",0n]]);
       for(const i of part.dependencies){
-        env.set(plan.rawVariables[i].name,nativeSequenceAt(plan.raw[i].input.input,part.start));metrics.sourceReads++;
+        const [,slope,intercept]=plan.coordinates[i];
+        env.set(plan.rawVariables[i].name,nativeSequenceAt(plan.raw[i].input.input,Number(slope*BigInt(part.start)+intercept)));metrics.sourceReads++;
       }
       state=evaluateNative(part.body,env);
     }
@@ -585,7 +659,10 @@ export function prepareNativeAlgebraicGraph(graph,{resources,sourceProgram=graph
     for(const part of plan.intervals)if(part.moment){
       parts.push({slot,part});
       requests.push({sources:part.sources.map(i=>plan.raw[i].input.input),
-        start:part.start,end:part.end,families:part.moment.families});
+        start:part.start,end:part.end,
+        origins:part.sources.map(i=>{const [,slope,intercept]=plan.coordinates[i];return Number(slope*BigInt(part.start)+intercept);}),
+        strides:part.sources.map(i=>part.end-part.start===1?0:Number(plan.coordinates[i][1])),
+        families:part.moment.families});
     }
   }
   const moments=new Map();
@@ -636,7 +713,9 @@ export function prepareNativeAlgebraicGraph(graph,{resources,sourceProgram=graph
 // two collection parameters. Independent unary reductions retain the
 // existing resident evaluator and its sparse single-source deltas.
 const residentCandidates=new WeakMap();
-export function nativeResidentJointCandidate(program,fn){
+export function nativeJointMomentCandidate(program,fn){
+  if(!fn||!["int","bool"].includes(fn.resultType)||!fn.parameters.some(p=>p.type==="ints")||
+    !nativeFunctionTotal(program,fn.name))return false;
   let cache=residentCandidates.get(program);
   if(!cache){cache=new Map();residentCandidates.set(program,cache);}
   if(cache.has(fn.name))return cache.get(fn.name);
@@ -664,7 +743,7 @@ export function nativeResidentJointCandidate(program,fn){
 // A multi-source demand is the new route; ordinary unary and opaque
 // state transitions keep their existing incremental evaluator.
 export function tryNativeResidentAlgebraicGraph(program,rows,{blockSummary}={}){
-  if(!blockSummary||!rows.length||!rows.some(({fn})=>fn.parameters.filter(p=>p.type==="ints").length>1))return;
+  if(!blockSummary||!rows.length||!rows.some(({fn})=>nativeJointMomentCandidate(program,fn)))return;
   const snapshots=new WeakMap(),snapshot=input=>{
     if(!Object.isFrozen(input)||!(Array.isArray(input)||isNativePersistentSequence(input)))return;
     let source=snapshots.get(input);

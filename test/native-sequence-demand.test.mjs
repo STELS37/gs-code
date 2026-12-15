@@ -1811,3 +1811,66 @@ test("resident joint moments translate local indices across aligned and asymmetr
     assert.ok(r.execution.retainedBytes<=8*1024*1024);
   }finally{demand.close();}
 });
+
+test("resident affine self correlations reuse exact blocks across point edits, strides and reverse windows",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,s:ints,m:int,b:int,k:int)->int=a+k*v*ints_get(s,m*i+b,0)+i*v; "+
+    "fn f(s:ints,m:int,b:int,k:int)->int=fold(step,s,7,s,m,b,k);"),
+    n=16384,raw=Array.from({length:n},(_,i)=>String(i%23-11)),
+    resources=createNativeResourcePool({maxBytes:16*1024*1024}),
+    demand=createNativeRevisionDemand({resources,maxMemoBytes:12*1024*1024});
+  const requests=k=>[[1,3],[-1,n-1],[2,1],[0,17]].map(([m,b])=>
+    namedRequest("f",{s:"s"},{m,b,k}));
+  const ref=q=>raw.reduce((a,x,i)=>{
+    const {m,b,k}=q.arguments,j=m*i+b,v=BigInt(x);
+    return a+BigInt(k)*v*BigInt(raw[j]??0)+BigInt(i)*v;
+  },7n);
+  const check=(r,k)=>{
+    const e=r.epochs.at(-1);
+    assert.deepEqual(e.values,requests(k).map(ref));
+    assert.equal(e.execution.residentJointDemands,4);
+    assert.ok(r.execution.retainedBytes<=12*1024*1024);
+    return e.execution;
+  };
+  try{
+    let r=demand.run(p,requests(2),{initial:{s:raw}});
+    const cold=check(r,2);assert.ok(cold.residentMomentSourceReads>=n);
+    r=demand.run(p,requests(7),{baseSequenceRevision:r.sequenceRevision});
+    assert.equal(check(r,7).residentMomentSourceReads,1);
+    raw[17]="101";
+    r=demand.run(p,requests(7),{baseSequenceRevision:r.sequenceRevision,deltas:[{s:{length:n,edits:[[17,1,["101"]]]}}]});
+    const e=check(r,7);
+    assert.ok(e.residentMomentSourceReads<4096,JSON.stringify(e));
+    assert.ok(e.residentMomentBlockHits>0);
+    raw[n-1]="-73";
+    r=demand.run(p,requests(7),{baseSequenceRevision:r.sequenceRevision,deltas:[{s:{length:n,edits:[[n-1,1,["-73"]]]}}]});
+    assert.ok(check(r,7).residentMomentSourceReads<4096);
+    const inserted=Array.from({length:128},(_,i)=>String(i-64));
+    raw.splice(1024,0,...inserted);
+    r=demand.run(p,requests(7),{baseSequenceRevision:r.sequenceRevision,deltas:[{s:{length:n,edits:[[1024,0,inserted]]}}]});
+    check(r,7);
+  }finally{demand.close();}
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("changing only a fixed resident coordinate updates a scalar factor without reading the varying source",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,t:ints,j:int,k:int)->int=a+k*v*ints_get(t,j,0)+i*i*ints_get(t,j,0); "+
+    "fn f(s:ints,t:ints,j:int,k:int)->int=fold(step,s,7,t,j,k);"),
+    n=16384,s=Array.from({length:n},(_,i)=>String(i%17-8)),t=Array(n).fill("3"),
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:4*1024*1024}),
+    req=k=>[namedRequest("f",{s:"s",t:"t"},{j:17,k})],
+    ref=(x,k)=>s.reduce((a,v,i)=>a+x*(BigInt(k)*BigInt(v)+BigInt(i)*BigInt(i)),7n);
+  try{
+    let r=demand.run(p,req(3),{initial:{s,t}});
+    assert.equal(r.epochs[0].values[0],ref(3n,3));
+    assert.equal(r.epochs[0].execution.residentMomentSourceReads,n+1);
+    r=demand.run(p,req(3),{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[17,1,["99"]]]}}]});
+    assert.equal(r.epochs[0].values[0],ref(99n,3));
+    assert.equal(r.epochs[0].execution.residentMomentSourceReads,1);
+    r=demand.run(p,req(9),{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[17,1,["0"]]]}}]});
+    assert.equal(r.epochs[0].values[0],7n);
+    assert.equal(r.epochs[0].execution.residentMomentSourceReads,1);
+    r=demand.run(p,req(9),{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[17,1,["-5"]]]}}]});
+    assert.equal(r.epochs[0].values[0],ref(-5n,9));
+    assert.equal(r.epochs[0].execution.residentMomentSourceReads,1);
+  }finally{demand.close();}
+});

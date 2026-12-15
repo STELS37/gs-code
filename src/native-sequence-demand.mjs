@@ -6,7 +6,7 @@ import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative
 import {createNativeDemandScope} from "./native-computation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {specializeNativeMoments,addNativeMomentPoint as addMomentPoint} from "./native-polynomial-demand.mjs";
-import {tryNativeResidentAlgebraicGraph,nativeResidentJointCandidate} from "./native-dense-fusion.mjs";
+import {tryNativeResidentAlgebraicGraph,nativeJointMomentCandidate} from "./native-dense-fusion.mjs";
 import {synthesizeAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
@@ -878,8 +878,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           const candidates=prepared.flatMap((row,index)=>{
             const {fn,env}=row;
             return ["int","bool"].includes(fn.resultType)&&fn.parameters.every(p=>["ints","int","bool"].includes(p.type))&&
-              fn.parameters.filter(p=>p.type==="ints").length>1&&nativeFunctionTotal(program,fn.name)&&
-              nativeResidentJointCandidate(program,fn)&&
+              nativeJointMomentCandidate(program,fn)&&
               fn.parameters.some(p=>p.type==="ints"&&isNativePersistentSequence(env.get(p.name)))?[{...row,index}]:[];
           });
           if(candidates.length){

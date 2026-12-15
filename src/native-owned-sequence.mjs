@@ -10,7 +10,7 @@ import {planStorageTransfers,storageBranchRequirement} from "./native-storage-li
 import {nativeMultiRegionCandidate,prepareNativeMultiGraph,nativeMultiGraphEvents} from "./native-owned-graph.mjs";
 
 import {nativePointwiseCandidate,executeNativePointwiseGraph} from "./native-pointwise-graph.mjs";
-import {prepareNativeDenseGraph,prepareNativeFanoutGraph,finishNativeFanoutConsumers,prepareNativeAlgebraicGraph} from "./native-dense-fusion.mjs";
+import {prepareNativeDenseGraph,prepareNativeFanoutGraph,finishNativeFanoutConsumers,prepareNativeAlgebraicGraph,nativeJointMomentCandidate} from "./native-dense-fusion.mjs";
 import {nativeFunctions as storageLaws} from "./generated/native-storage.mjs";
 
 const SAFE=9007199254740991n,U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
@@ -348,8 +348,11 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
   const stats=workspaceStats(),workspace=regionWorkspace(resources,stats);
   let snapshotBytes=0,kind;
   const requestFunction=r=>admitted?r.fn:functions.get(r?.function);
+  const allowAlgebraic=denseFusion&&fanoutFusion&&algebraicDemand&&
+    requests.every(r=>["int","bool"].includes(requestFunction(r)?.resultType))&&
+    requests.some(r=>nativeJointMomentCandidate(program,requestFunction(r)));
   const allowPointwise=(pointwiseDemand||denseFusion)&&requests.every(r=>["int","bool","ints"].includes(requestFunction(r)?.resultType))&&
-    requests.some(r=>nativePointwiseCandidate(program,requestFunction(r)));
+    (allowAlgebraic||requests.some(r=>nativePointwiseCandidate(program,requestFunction(r))));
   function snapshot(input){
     if(!Array.isArray(input))return;
     let source=identities.get(input);
@@ -381,7 +384,7 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
       }
       rows.push({fn,env});
     }
-    const graph=prepareNativeMultiGraph(program,rows,{snapshot,allowPointwise,
+    const graph=prepareNativeMultiGraph(program,rows,{snapshot,allowPointwise,algebraicOnly:allowAlgebraic&&rows.some(({env})=>[...env.values()].some(v=>Array.isArray(v)&&v.length>=64)),
       admitScalar:(v,type)=>type==="bool"?typeof v==="boolean":typeof v==="bigint"&&(allowPointwise||!!scalarDomain(v))});
     if(!graph)return;
     const algebraic=allowPointwise&&denseFusion&&fanoutFusion&&algebraicDemand?prepareNativeAlgebraicGraph(graph,{resources,sourceProgram:program}):undefined;
@@ -546,7 +549,8 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
   }finally{workspace.close();for(const r of reservations)r.release();}
 }
 export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true,algebraicDemand=true}={}){
-  if(nativeMultiRegionCandidate(program,fn)||(pointwiseDemand||denseFusion)&&nativePointwiseCandidate(program,fn)){
+  if(nativeMultiRegionCandidate(program,fn)||(pointwiseDemand||denseFusion)&&nativePointwiseCandidate(program,fn)||
+    denseFusion&&algebraicDemand&&nativeJointMomentCandidate(program,fn)){
     const graph=tryMultiGraph(program,[{fn,env}],resources,true,pointwiseDemand,denseFusion,true,algebraicDemand);
     if(graph)return {value:graph.value[0],execution:graph.execution};
   }
@@ -980,7 +984,8 @@ function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
 export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true,fanoutFusion=true,algebraicDemand=true}={}){
   const functions=new Map(program.functions.map(f=>[f.name,f]));
   if(requests.some(r=>nativeMultiRegionCandidate(program,functions.get(r?.function))||
-    (pointwiseDemand||denseFusion)&&nativePointwiseCandidate(program,functions.get(r?.function)))){
+    (pointwiseDemand||denseFusion)&&nativePointwiseCandidate(program,functions.get(r?.function))||
+    denseFusion&&fanoutFusion&&algebraicDemand&&nativeJointMomentCandidate(program,functions.get(r?.function)))){
     const graph=tryMultiGraph(program,requests,resources,false,pointwiseDemand,denseFusion,fanoutFusion,algebraicDemand);
     if(graph)return graph;
   }

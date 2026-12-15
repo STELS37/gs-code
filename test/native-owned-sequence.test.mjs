@@ -1240,3 +1240,86 @@ test("overlapping joint moment ranges share one sweep with exact local origins",
   assert.equal(warm.execution.ownedRegion.algebraicDemand.sourceReads,0);
   assert.equal(resources.stats().pinnedBytes,0);
 });
+
+test("affine coordinate moments admit direct self and cross correlations over exact signed strides",()=>{
+  const p=compileNative([
+    "fn step(a:int,v:int,i:int,t:ints,m:int,b:int,k:int)->int=a+k*v*ints_get(t,m*i+b,2*i-3)+i*v;",
+    "fn cross(s:ints,t:ints,m:int,b:int,k:int)->int=fold(step,s,7,t,m,b,k);",
+    "fn self(s:ints,m:int,b:int,k:int)->int=fold(step,s,11,s,m,b,k);",
+    "fn gather(a:int,v:int,i:int,t:ints)->int=a+v*ints_get(t,v,0);",
+    "fn nonlinear(s:ints,t:ints)->int=fold(gather,s,3,t);"
+  ].join("\n")),s=Array.from({length:257},(_,i)=>BigInt(i%17-8)),
+    t=Array.from({length:193},(_,i)=>(1n<<75n)+BigInt(i%23-11)),
+    resources=createNativeResourcePool({maxBytes:8*1024*1024});
+  const ref=(s,t,m,b,k,seed)=>s.reduce((a,v,i)=>{
+    const j=m*BigInt(i)+b,x=j>=0n&&j<BigInt(t.length)?t[Number(j)]:2n*BigInt(i)-3n;
+    return a+k*v*x+BigInt(i)*v;
+  },seed);
+  let seed=0x750bc931;
+  const rnd=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;};
+  const cases=[[1n,0n],[-1n,256n],[2n,-11n],[-3n,191n],[0n,17n],[0n,-1n],
+    [10n**45n,0n],[-(10n**45n),192n],[1n,10n**45n],
+    ...Array.from({length:18},()=>[BigInt(rnd(13)-6),BigInt(rnd(800)-300)])];
+  for(const [m,b] of cases){
+    const k=BigInt(1+rnd(7)),requests=[
+      {function:"cross",arguments:{s,t,m,b,k}},
+      {function:"self",arguments:{s,m,b,k}}
+    ],r=runNativeBatch(p,requests,{resources});
+    assert.deepEqual(r.values,[ref(s,t,m,b,k,7n),ref(s,s,m,b,k,11n)]);
+    assert.equal(r.execution.ownedRegion.schema,"gs-code/native-algebraic-demand-v1");
+    assert.equal(r.execution.ownedRegion.algebraicDemand.momentReductions,2);
+    assert.deepEqual(r.values,runNativeBatch(p,requests,{physicalRegions:false,resources}).values);
+  }
+  const ordinary=runNativeBatch(p,[{function:"nonlinear",arguments:{s,t}}],{resources});
+  assert.equal(ordinary.values[0],s.reduce((a,v)=>a+v*(v<0n?0n:t[Number(v)]??0n),3n));
+  assert.equal(ordinary.execution.ownedRegion?.algebraicDemand,undefined);
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("composed affine reads cross reverse producer prefixes and exact unequal extents",()=>{
+  const p=compileNative([
+    "fn cell(v:int,i:int,t:ints,m:int,b:int)->int=v+ints_get(t,m*i+b,2*i-1);",
+    "fn stage(s:ints,t:ints,m:int,b:int)->ints=map_ints(cell,s,t,m,b);",
+    "fn edit(s:ints,i:int,t:ints,m:int,b:int)->ints=ints_set(s,i,2*ints_get(s,i,0)+ints_get(t,m*i+b,3));",
+    "fn prefix(s:ints,t:ints,n:int,m:int,b:int)->ints=iterate(edit,n,s,t,m,b);",
+    "fn agg(a:int,v:int,i:int,t:ints,m:int,b:int)->int=a+v*ints_get(t,m*i+b,i+5)+i*v;",
+    "fn prep(s:ints,t:ints,n:int)->ints=prefix(stage(s,t,2,-3),stage(t,s,-1,ints_len(s)-1),n,-2,ints_len(t)-1);",
+    "fn total(s:ints,t:ints,n:int,m:int,b:int)->int=fold(agg,stage(t,s,1,2),13,prep(s,t,n),m,b);"
+  ].join("\n")),s=Array.from({length:257},(_,i)=>BigInt(i%19-9)),
+    t=Array.from({length:193},(_,i)=>BigInt(i%13-6));
+  const get=(a,i,f)=>i>=0n&&i<BigInt(a.length)?a[Number(i)]:f;
+  const map=(a,t,m,b)=>a.map((x,i)=>x+get(t,m*BigInt(i)+b,2n*BigInt(i)-1n));
+  for(const n of [0,1,87,193,257,300])for(const [m,b] of [[-1n,256n],[2n,-17n],[0n,17n]]){
+    const base=map(s,t,2n,-3n),other=map(t,s,-1n,BigInt(s.length-1)),
+      prepared=base.map((v,i)=>i<n?2n*v+get(other,-2n*BigInt(i)+BigInt(t.length-1),3n):v),
+      expected=map(t,s,1n,2n).reduce((a,v,i)=>a+v*get(prepared,m*BigInt(i)+b,BigInt(i)+5n)+BigInt(i)*v,13n),
+      args={s,t,n,m,b},r=runNativeBatch(p,[{function:"total",arguments:args}]);
+    assert.equal(r.values[0],expected);
+    assert.equal(r.execution.ownedRegion?.schema,"gs-code/native-algebraic-demand-v1");
+    assert.equal(runNativeProgram(p,"total",args,{physicalRegions:false}),expected);
+  }
+});
+
+test("constant affine coordinates factor out of numerical families and index power sums",()=>{
+  const p=compileNative([
+    "fn step(a:int,v:int,i:int,t:ints,j:int,k:int)->int=a+k*v*ints_get(t,j,0)+i*i*i*i*ints_get(t,j,0)*ints_get(t,j,0);",
+    "fn f(s:ints,t:ints,j:int,k:int)->int=fold(step,s,7,t,j,k);"
+  ].join("\n")),fn=p.functions.find(f=>f.name==="f"),n=8193,
+    rawS=Array.from({length:n},(_,i)=>BigInt(i%17-8)),rawT=[3n,-7n,5n],
+    {s,t}=Object.fromEntries(nativeArguments(fn,{s:rawS,t:rawT,j:1,k:2})),
+    resources=createNativeResourcePool({maxBytes:8*1024*1024});
+  const ref=(x,k)=>rawS.reduce((a,v,i)=>a+BigInt(k)*v*x+BigInt(i)**4n*x*x,7n);
+  const run=(t,j,k)=>runNativeBatch(p,[{function:"f",arguments:{s,t,j,k}}],{resources});
+  const first=run(t,1,2),e=first.execution.ownedRegion.algebraicDemand;
+  assert.equal(first.values[0],ref(-7n,2));assert.equal(e.sourceReads,n+1);
+  assert.equal(e.constantReads,1);assert.equal(e.constantOnlyFamilies,1);
+  const warm=run(t,2,3);
+  assert.equal(warm.values[0],ref(5n,3));assert.equal(warm.execution.ownedRegion.algebraicDemand.sourceReads,1);
+  const {t:changed}=Object.fromEntries(nativeArguments(fn,{s,t:[3n,1n<<100n,5n],j:1,k:2}));
+  const r=run(changed,1,11);
+  assert.equal(r.values[0],ref(1n<<100n,11));
+  assert.equal(r.execution.ownedRegion.algebraicDemand.sourceReads,1);
+  const {t:zero}=Object.fromEntries(nativeArguments(fn,{s,t:[3n,0n,5n],j:1,k:2}));
+  assert.equal(run(zero,1,3).values[0],7n);
+  assert.equal(run(zero,100,3).values[0],7n);
+});

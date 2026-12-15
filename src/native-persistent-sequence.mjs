@@ -274,22 +274,30 @@ export function projectNativeSequenceBlocks(values,{typed=false,project,measure,
 // Views are private identity witnesses (node, local offset, length).
 // The caller supplies an algebra and can retain results for any subset
 // of columns. A changed column never invalidates unrelated demands.
-export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,algebra,metrics={}){
+export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,algebra,metrics={},
+  origins=sources.map(()=>start),strides=sources.map(()=>1)){
   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||
-    sources.some(v=>!isStorage(v)||!Object.isFrozen(v)||end>v.length))
-    fail("invalid aligned reduction range");
+    origins.length!==sources.length||strides.length!==sources.length||
+    sources.some((v,i)=>!isStorage(v)||!Object.isFrozen(v)||!Number.isSafeInteger(origins[i])||
+      !Number.isSafeInteger(strides[i])))fail("invalid aligned reduction range");
   if(start===end)return new Map(demands.map(d=>[d,algebra.empty(d)]));
-  const views=sources.map(v=>({node:isNativePersistentStorage(v)?roots.get(v):v,
-    flat:!isNativePersistentStorage(v),offset:start}));
+  const count=end-start;
+  const views=sources.map((v,i)=>{
+    const offset=origins[i],stride=count===1?0:strides[i],
+      last=BigInt(offset)+BigInt(stride)*BigInt(count-1);
+    if(offset<0||offset>=v.length||last<0n||last>=BigInt(v.length))fail("invalid aligned reduction range");
+    return {node:isNativePersistentStorage(v)?roots.get(v):v,flat:!isNativePersistentStorage(v),offset,stride};
+  });
   function normalize(view,count){
-    let {node,flat,offset}=view;
+    let {node,flat,offset,stride}=view;
+    if(count===1)stride=0;
     while(!flat&&node.height!==1){
-      const boundary=node.left.length;
-      if(offset+count<=boundary)node=node.left;
-      else if(offset>=boundary){offset-=boundary;node=node.right;}
+      const boundary=node.left.length,last=offset+stride*(count-1);
+      if(Math.max(offset,last)<boundary)node=node.left;
+      else if(Math.min(offset,last)>=boundary){offset-=boundary;node=node.right;}
       else break;
     }
-    return {node,flat,offset};
+    return {node,flat,offset,stride};
   }
   function visit(input,count,requested){
     const normalized=input.map(v=>normalize(v,count)),values=new Map(),missing=[];
@@ -308,7 +316,9 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
     for(const c of needed){
       const v=normalized[c];
       if(v.flat||v.node.height===1)continue;
-      const at=v.node.left.length-v.offset,distance=Math.abs(count-2*at);
+      const boundary=v.node.left.length,
+        at=v.stride>0?Math.ceil((boundary-v.offset)/v.stride):Math.floor((v.offset-boundary)/-v.stride)+1,
+        distance=Math.abs(count-2*at);
       if(at<=0||at>=count)fail("invalid aligned view split");
       if(distance<score){cut=at;score=distance;}
     }
@@ -316,7 +326,7 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
     if(cut===undefined){
       const columns=new Map([...needed].map(c=>{
         const v=normalized[c];
-        return [c,{values:v.flat?v.node:v.node.values,offset:v.offset}];
+        return [c,{values:v.flat?v.node:v.node.values,offset:v.offset,stride:v.stride}];
       }));
       computed=algebra.block(missing,columns,count);
       metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;
@@ -324,7 +334,7 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
       metrics.sourceReads=(metrics.sourceReads??0)+count*needed.size;
     }else{
       const left=visit(normalized,cut,missing),
-        right=visit(normalized.map(v=>({...v,offset:v.offset+cut})),count-cut,missing);
+        right=visit(normalized.map(v=>({...v,offset:v.offset+v.stride*cut})),count-cut,missing);
       computed=new Map(missing.map(d=>[d,algebra.combine(d,left.get(d),right.get(d),cut)]));
       metrics.compositions=(metrics.compositions??0)+missing.length;
     }
