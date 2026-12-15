@@ -9,5 +9,6 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/emitter.gs",output:"generated/native-emitter.mjs"}),
   Object.freeze({source:"selfhost/graph.gs",output:"generated/native-graph.mjs"}),
   Object.freeze({source:"selfhost/storage.gs",output:"generated/native-storage.mjs"}),
-  Object.freeze({source:"selfhost/optimization.gs",output:"generated/native-optimization.mjs"})
+  Object.freeze({source:"selfhost/optimization.gs",output:"generated/native-optimization.mjs"}),
+  Object.freeze({source:"selfhost/elf.gs",output:"generated/native-elf.mjs"})
 ]);

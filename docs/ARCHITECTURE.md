@@ -1379,6 +1379,43 @@ The memory-map module also provides an ordered byte-addressed memory value-flow 
 
 The additional execution tests independently check 3,000 generated mixed-width memory operations, reject invalid/undefined stack accesses and malformed SP restoration, execute a spilled x86 kernel on the CPU for all 729 combinations of three input values over six arguments, and run 2,835 calls across all 35 newly supported ARM kernels in QEMU. Both ARM firmware variants preserve every result write and the same UART output. The direct-register variant has zero result reloads instead of 2,835, reducing image size from 88,096 to 82,426 bytes. Kernel spill traffic is unchanged. This is elimination of actual load instructions and a verified image-size observation; it is not a physical-board latency or energy measurement.
 
+### Freestanding Linux executable
+
+The source-owned `src/selfhost/elf.gs` defines ELF field widths and values,
+the x86-64 entry operation sequence, argument-register loads, system-call
+transfer loops and exit blocks. Its generated seed participates in the same
+bootstrap fixed point as the parser, type rules and storage kernels. The
+reference linker packs the fields and resolves relative slots; it does not call
+an external assembler or linker.
+
+`native-machine-linux-domain.mjs` derives an independent scalar admission
+function from the original typed preconditions, without replacing them by the
+conservative machine range box. The admission function itself has no input
+preconditions and must pass ordinary machine verification. The entry protocol
+reloads the original argument words after admission, calls the independently
+verified computation and returns its complete signed result. Partial read/write
+counts advance a private aligned stack buffer; EINTR retries, EOF or returned
+I/O failure exits without continuing into the computation, and a rejected
+precondition exits before executing it. The protocol consumes the required
+stdin prefix; it does not require EOF after that prefix.
+
+`native-machine-linux-verify.mjs` independently decodes the ELF header,
+RX segment, non-executable stack declaration, actual instruction bytes,
+relative branches and kernel extents without importing the generated ELF
+templates. Both admission and computation bytes are checked by the canonical
+machine verifier against their source semantics. The manifest is derived from
+the actual file. The runtime depends on the Linux x86-64 process ABI and its
+read/write/exit syscalls, not on Node, Python or libc. The checked protocol does
+not establish Linux kernel correctness or signal delivery behavior.
+
+The test corpus executes all supported register-argument arities, signed
+64-bit boundaries, non-box conditions, fragmented input and an actual
+self-hosted compiler type rule. It rejects altered entry paths, segment
+permissions and kernel semantics; two independent CLI builds with an empty
+PATH reproduce the same bytes. MCP exports use the accepted or pending
+semantic revision without publishing it. This is native deployment and a
+step toward self-hosting, not yet a host-independent build of the full compiler.
+
 ### Freestanding ARM and physical effects
 
 The ARMv7-M backend consumes the same canonical polynomial candidates and word-operation graph as the x86 backend. It directly emits 16- and 32-bit Thumb instructions using the AAPCS32 caller-saved register subset. An independent decoder reconstructs the arithmetic of actual instruction halfwords and feeds the common modular-equivalence and exact-range proof. Target identity is part of the proof-cache key and verifier fingerprint; x86 proofs do not authorize ARM bytes.

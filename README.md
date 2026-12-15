@@ -236,6 +236,31 @@ node src/cli.mjs native-machine examples/native-control-cycle.gs event_threshold
 
 The same local receipt applies across positional renamings of the identical computation and contract. `--fresh-timing` requests another experiment; `--expected-calls` reports conservative execution payback. The explicit size objective retains its own static selection policy. Host measurements are local evidence, not portable semantic proofs.
 
+### Standalone Linux executables
+
+GS directly emits a runnable ELF64 file, including a GS-authored entry protocol
+and verified x86-64 kernels. No assembler, linker, libc, dynamic loader or
+managed runtime is required to execute the resulting file. The reference
+compiler still runs on Node.js during construction.
+
+```sh
+node src/cli.mjs native-linux examples/native-machine.gs cross /tmp/gs-cross
+node src/cli.mjs native-linux-check examples/native-machine.gs cross /tmp/gs-cross
+node -e 'const b=Buffer.alloc(16); b.writeBigInt64LE(12n); b.writeBigInt64LE(13n,8); process.stdout.write(b)' | /tmp/gs-cross | od -An -td8
+node src/cli.mjs native-linux src/selfhost/types.gs type_arithmetic /tmp/gs-type-arithmetic
+node --test test/native-machine-linux.test.mjs
+```
+
+The executable reads one signed little-endian 64-bit word per argument from
+stdin, executes a separate verified admission kernel for the original
+preconditions when present, and writes one signed 64-bit result to stdout.
+A rejected input exits with status 3; incomplete input or a returned I/O error
+exits with status 2. The target uses the exact machine-lowerable integer subset,
+including supported guarded computations; it is not yet a self-hosted native
+compiler for the full GS language. The same binary is available from
+`gs_native_export` with format `linux-executable` and a function name.
+See [freestanding Linux executable architecture](docs/ARCHITECTURE.md#freestanding-linux-executable).
+
 ### Cortex-M3 firmware
 
 ```sh

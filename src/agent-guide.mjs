@@ -11,7 +11,7 @@ const routes=[
     {tool:"gs_native_repair",purpose:"State exact results or relations (for example limit when high>=0: result>=0 && result<=high); reuse portable identities, isolate integer equations, intersect guarded bounds and construct feasible alternatives before searching new source sites; independently verify every candidate"},
     {tool:"gs_native_preview",purpose:"Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use sum(xs,fn(v)=>v*rate), count/all/any/filter_ints or input-first fold steps for inferred types and lexical captures; omit unused trailing step parameters. Inline goals remain independent; the same canonical proofs and handoffs apply."},
     {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
-    {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code; optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"},
+    {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code, including format linux-executable for verified standalone Linux x86-64 ELF bytes; optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"},
     {tool:"gs_native_run",purpose:"Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize sequence once, then supply baseSequenceRevision and sparse deltas; observed dependencies and proved ordered composition use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"}
   ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
   {id:"physical",goal:"Synthesize and verify machine code with physical memory and observable device effects",start:["--native-physical","examples/native-physical.gs"],workflow:[
@@ -95,6 +95,11 @@ const portability={
   protocol:"gs-code/evolution-bundle-v1",
   synchronization:"gs-code/evolution-peer-v1: canonical radix Merkle reconciliation, content-addressed portable records, local validation and independent evidence replay. Scope knowledge exchanges independently checked abstract learned transformations without source-program dependencies.",
   programFormats:["gs-code/native-v0","gs-code/native-v1","gs-code/native-program-dag-v1"],
+  linuxExecutable:{format:"gs-code/native-linux-executable-v1",source:"src/selfhost/elf.gs",
+    target:"linux-x86_64-elf",encoding:"signed-i64-le stdin arguments and stdout result",runtime:"Linux read/write/exit syscalls; no interpreter or libc",
+    compile:["node","src/cli.mjs","native-linux","examples/native-machine.gs","cross","program"],
+    verify:["node","src/cli.mjs","native-linux-check","examples/native-machine.gs","cross","program"],
+    export:{tool:"gs_native_export",format:"linux-executable",function:"cross"}},
   physicalModelFormat:"gs-code/native-physical-v1",
   indexedPhysicalModelFormat:"gs-code/native-physical-v2",
   allocatedPhysicalModelFormat:"gs-code/native-physical-v3",
@@ -192,7 +197,7 @@ const portability={
         integration:["xvfb-run","-a","node","integration/native-app/viewport.mjs","--remote"],
         docs:"docs/ARCHITECTURE.md#revision-bound-application-demand"}},
     docs:"docs/ARCHITECTURE.md#portable-semantic-presentation"},
-  currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
+  currentImplementation:"Node.js 22+ reference implementation; native mathematics, portable typed IR, browser, terminal and Tk desktop presentation targets and experimental x86-64/ARMv7-M/RV32IM machine targets and verified freestanding Linux x86-64 ELF executables. Additional native desktop/mobile rendering and broader hardware coverage remain development goals.",
   license:"PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
   documentation:["AGENTS.md","README.md","CONTRIBUTING.md","docs/ARCHITECTURE.md","docs/EVOLUTION.md"]
 };

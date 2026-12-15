@@ -1769,6 +1769,16 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           program:format==="graph"||program.schema===nativeGraphSchema?exportNativeProgramGraph(program):copy(program),
           ...(id!==undefined?{id}:{})};
         const base={revision,semanticHash:program.semanticHash,format,...(id!==undefined?{id}:{})};
+        if(format==="linux-executable"){
+          if(typeof functionName!=="string")throw new Error("Linux executable export requires a function name");
+          const {compileNativeLinuxExecutable}=await import("./native-machine-linux.mjs");
+          let rewrites;
+          if(reuseResearch!==false&&typeof research?.optimizationRules==="function"){
+            try{rewrites=await research.optimizationRules();}catch{/* ordinary verified lowering remains available */}
+          }
+          const {image,manifest}=compileNativeLinuxExecutable(program,functionName,{rewrites,proofCacheDir});
+          return {...base,function:functionName,encoding:"base64",image:image.toString("base64"),manifest};
+        }
         if(format==="component"){
           if(typeof functionName!=="string")throw new Error("Component export requires a function name");
           return {...base,...exportNativeComponent(program,functionName)};
