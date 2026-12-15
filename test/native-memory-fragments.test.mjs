@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,readFileSync,writeFileSync} from "node:fs";
+import {mkdtempSync,rmSync,readFileSync,writeFileSync,readdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {execFile} from "node:child_process";
@@ -10,7 +10,7 @@ import {compileNativeTask,restoreNativeTask} from "../src/native-proof.mjs";
 import {openNativeJournal} from "../src/native-journal.mjs";
 import {openNativeAgentMemory,nativeTaskId} from "../src/native-agent-memory.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
-import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {createNativeEditSession,nativeEditDelta} from "../src/native-edit-session.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {createNativeMemoryFragments,createMemoryReplayCache} from "../src/native-memory-fragments.mjs";
 
@@ -331,5 +331,155 @@ test("sealed memory index survives packing a previously incomplete tail",t=>{
     assert.equal(stats.indexRecovery.revision,96);
     assert.deepEqual([...memory.records()],records);
     assert.equal(memory.storage().indexCheckpoint.files,1);
+  }finally{memory.close();}
+});
+
+test("retention re-interns live fragments whose first owner was forgotten, and pages the replacement generation",t=>{
+  const dir=fixture(t),base=compileNative('fn f()->text=""; fn g()->int=0;');
+  const textFor=n=>Array.from({length:256},(_,i)=>hashObject(["retention-text",n,i])).join("");
+  const sharedText=textFor(0),source=(text,n)=>"fn f()->text="+JSON.stringify(text)+"; fn g()->int="+n+";";
+  let revision=0;const forgotten=new Map(),changes=[];
+  const config={projectIdentity:identity,revisionHash:()=>base.semanticHash,indexCheckpointMinRecords:32,indexCheckpointMaxRatio:1,
+    handoffSnapshot:()=>({revision,state:id=>forgotten.has(id)?{state:"forgotten",forgottenRevision:forgotten.get(id)}:{state:"pending"},
+      changesSince:after=>changes.filter(item=>item.revision>after).map(item=>item.id)})};
+  let writer=openNativeAgentMemory(dir,config),reader;
+  const ids=[],discarded=[];
+  function add(text,n){
+    const candidate=compileNative(source(text,n));
+    return writer.putHandoff({revision:0,baseline:base.semanticHash,candidate:candidate.semanticHash,operations:nativeEditDelta(base,candidate)});
+  }
+  function forget(ids){
+    revision++;
+    for(const id of ids){forgotten.set(id,revision);changes.push({id,revision});}
+  }
+  try{
+    const owner=add(sharedText,0);
+    for(let n=1;n<=140;n++)ids.push(add(sharedText,n));
+    for(let n=1;n<=32;n++)discarded.push(add(textFor(n),0));
+    const t=task(0,["g=before.result+1"],base);
+    writer.putTask(t);
+    assert.ok(writer.fragmentStats().references>100);
+    const selected=[ids[0],ids[65],ids.at(-1),t.id],expected=selected.map(id=>writer.get(id));
+    reader=openNativeAgentMemory(dir,config);
+    assert.equal(reader.list({state:"pending",limit:0}).total,173);
+    assert.equal(reader.storage().indexCheckpoint.files,1);
+    forget([owner,...discarded]);
+    assert.equal(reader.list({state:"pending",limit:0}).total,140);
+    assert.equal(reader.get(owner),undefined);
+    const plan=writer.reclaim({apply:false});
+    assert.equal(plan.removed,33);assert.equal(plan.retained,141);
+    const result=writer.reclaim();
+    assert.equal(result.status,"reclaimed");assert.equal(result.removed,33);assert.equal(result.retained,141);
+    assert.ok(result.after.storedBytes<result.before.storedBytes/2,JSON.stringify(result));
+    assert.ok(result.after.allocatedBytes<result.before.allocatedBytes/2,JSON.stringify(result));
+    assert.ok(readFileSync(file(dir,result.memoryRevision)).subarray(0,8).equals(Buffer.from("GSJOBJ01")));
+    assert.equal(reader.list({state:"pending",limit:0}).total,140);
+    for(let i=0;i<selected.length;i++)assert.deepEqual(reader.get(selected[i]),expected[i]);
+    assert.equal(reader.get(owner),undefined);
+    assert.equal(reader.fragmentStats().records,141);
+    assert.equal(reader.storage().retention.records,141);
+    assert.equal(readdirSync(path.join(dir,"checkpoints")).length,0);
+    // A stale index must not let an earlier author recreate a forgotten
+    // identity. New suffix records can still reference the retained prefix.
+    assert.throws(()=>writer.putHandoff({revision:0,baseline:base.semanticHash,
+      candidate:compileNative(source(sharedText,0)).semanticHash,
+      operations:nativeEditDelta(base,compileNative(source(sharedText,0)))}),/forgotten handoff/);
+    const late=add(sharedText,141),lateRecord=writer.get(late);
+    assert.deepEqual(reader.get(late),lateRecord);
+    forget([ids[0],ids[65]]);
+    const again=reader.reclaim();
+    assert.equal(again.removed,2);assert.equal(again.retained,140);
+    assert.equal(writer.get(ids[0]),undefined);
+    assert.deepEqual(writer.get(late),lateRecord);
+    assert.deepEqual(writer.get(ids.at(-1)),expected[2]);
+    assert.equal(writer.list({state:"pending",limit:0}).total,139);
+    // The suffix crosses at least one ordinary pack boundary after the
+    // replacement; the retained base itself must remain separately readable.
+    for(let n=142;n<=180;n++)add(sharedText,n);
+    assert.equal(writer.list({state:"pending",limit:0}).total,178);
+    writer.compact();reader.close();reader=undefined;writer.close();
+    writer=openNativeAgentMemory(dir,config);
+    assert.equal(writer.list({state:"pending",limit:0}).total,178);
+    assert.deepEqual(writer.get(late),lateRecord);
+    assert.deepEqual(writer.get(t.id),t);
+    assert.equal(writer.get(owner),undefined);
+  }finally{reader?.close();writer.close();}
+});
+
+test("recovery finishes forgotten-body retention interrupted before or after its durable anchor",t=>{
+  const dir=fixture(t),schema="gs-code/native-agent-memory-retained-v1";
+  const forgotten=new Set(),config={...opts,autoCompact:false,handoffSnapshot:()=>({revision:forgotten.size,state:id=>
+    forgotten.has(id)?{state:"forgotten",forgottenRevision:1}:{state:"pending"}})};
+  let a=openNativeAgentMemory(dir,config),b;
+  try{
+    const id=a.putHandoff({revision:0,baseline:program.semanticHash,candidate:hashObject("discarded"),operations:[]});
+    const kept=task(0,common);a.putTask(kept);
+    b=openNativeAgentMemory(dir,config);
+    assert.equal(b.list().total,2);
+    forgotten.add(id);
+    // Simulate an interruption after the replacement commit but before
+    // checkpoint publication or any obsolete-prefix replacement.
+    const j=openNativeJournal(dir,{...journalOptions,retainedPrefixSchema:schema,separateRetention:true});
+    let cursor=j.genesis;for(let entry=j.next(cursor);entry;entry=j.next(cursor))cursor=j.cursor(entry);
+    const snapshot=j.append(cursor,{schema,records:[kept]});
+    assert.ok(j.read(1));assert.equal(j.checkpointRevision(),0);
+    assert.deepEqual(b.get(kept.id),kept);assert.equal(b.get(id),undefined);
+    const more=task(1,common);b.putTask(more);
+    // Simulate a second interruption after the anchor is durable but
+    // before the obsolete slots have been replaced.
+    j.checkpoint(j.cursor(snapshot),{schema,snapshot:snapshot.recordHash});
+    assert.ok(j.read(1));
+    const resumed=a.reclaim();
+    assert.equal(resumed.status,"reclaimed");assert.equal(resumed.removed,0);
+    assert.equal(j.read(1),undefined);assert.equal(j.read(2),undefined);
+    assert.deepEqual(a.get(more.id),more);assert.deepEqual(b.get(kept.id),kept);
+    a.close();a=openNativeAgentMemory(dir,config);
+    assert.deepEqual([...a.records()],[kept,more]);
+    assert.equal(a.reclaim().status,"unchanged");
+  }finally{a.close();b?.close();}
+});
+
+test("independent processes append live semantic records while forgotten fragments are reclaimed",async t=>{
+  const dir=fixture(t),forgotten=[],live=[];
+  let memory=openNativeAgentMemory(dir,opts);
+  try{
+    for(let n=0;n<64;n++){
+      const id=memory.putHandoff({revision:0,baseline:program.semanticHash,candidate:hashObject(["concurrent retention",n]),
+        operations:[{kind:"replace-expression",target:{function:"f",section:"body",path:[]},
+          expectedNode:hashObject("old body"),expression:{op:"literal",type:"int",value:String(n)}}]});
+      (n<48?forgotten:live).push(id);
+    }
+  }finally{memory.close();}
+  const module=new URL("../src/native-agent-memory.mjs",import.meta.url).href;
+  const code=[
+    "import {openNativeAgentMemory} from "+JSON.stringify(module)+";",
+    "const [dir,projectIdentity,baseline,raw,action,records]=process.argv.slice(1);",
+    "const forgotten=new Set(JSON.parse(raw)),memory=openNativeAgentMemory(dir,{projectIdentity,revisionHash:()=>baseline,",
+    "handoffSnapshot:()=>({revision:1,state:id=>forgotten.has(id)?{state:'forgotten',forgottenRevision:1}:{state:'pending'}})});",
+    "try{if(action==='reclaim')console.log(JSON.stringify(memory.reclaim()));",
+    "else console.log(JSON.stringify(JSON.parse(records).map(record=>memory.putTask(record))));}finally{memory.close();}"
+  ].join("\n");
+  const groups=[Array.from({length:16},(_,i)=>task(i+1,common)),Array.from({length:16},(_,i)=>task(i+17,common))];
+  const args=[dir,identity,program.semanticHash,JSON.stringify(forgotten)];
+  const [retained,...written]=await Promise.all([
+    exec(process.execPath,["--input-type=module","-e",code,...args,"reclaim","[]"]),
+    ...groups.map(group=>exec(process.execPath,["--input-type=module","-e",code,...args,"append",JSON.stringify(group)]))
+  ]);
+  assert.ok(["reclaimed","unchanged"].includes(JSON.parse(retained.stdout).status));
+  assert.deepEqual(written.map(result=>JSON.parse(result.stdout)),groups.map(group=>group.map(record=>record.id)));
+  const marked=new Set(forgotten),config={...opts,handoffSnapshot:()=>({revision:1,state:id=>
+    marked.has(id)?{state:"forgotten",forgottenRevision:1}:{state:"pending"}})};
+  memory=openNativeAgentMemory(dir,config);
+  try{
+    memory.reclaim();memory.compact();
+    assert.equal(memory.list({state:"pending",limit:0}).total,live.length);
+    assert.equal(memory.list({kind:"task",limit:0}).total,32);
+    assert.equal(memory.list({limit:0}).total,48);
+    for(const id of live)assert.equal(memory.get(id).id,id);
+    for(const id of forgotten)assert.equal(memory.get(id),undefined);
+    for(const record of groups.flat())assert.deepEqual(memory.get(record.id),record);
+    const anchor=memory.storage().retention.revision;
+    for(let n=1;n<anchor;n++)
+      assert.equal(JSON.parse(readFileSync(file(dir,n),"utf8")).schema,"gs-code/native-retired-slot-v1");
   }finally{memory.close();}
 });

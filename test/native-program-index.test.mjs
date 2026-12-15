@@ -26,7 +26,7 @@ function build(dir,count=70){
   const programs=[program(1),program(2),program(3)],first=programs[0];
   const goalsHash=hashObject(["test goal"]),taskId=nativeTaskId(0,first.semanticHash,goalsHash);
   const active={taskId,baselineRevision:0,baseline:first.semanticHash,goalsHash,functions:["f"],fingerprint:hashObject("f initial")};
-  const handoff=hashObject("one handoff"),retiredHandoff=hashObject("retired handoff"),
+  const handoff=hashObject("one handoff"),retiredHandoff=hashObject("retired handoff"),forgottenHandoff=hashObject("forgotten handoff"),
     members=[hashObject("composition a"),hashObject("composition b")].sort();
   const accepted={handoffId:handoff,taskId,baselineRevision:0,baseline:first.semanticHash,goalsHash,
     programStatus:"proven",behaviorStatus:"preserved",taskStatus:"proven"};
@@ -39,12 +39,13 @@ function build(dir,count=70){
       const p=programs[n===2?1:n>=33?2:0],changes=n===1?{activate:[active]}:
         n===5?{acceptance:accepted}:n===10?{acceptance:composition}:
         n===33?{rechecked:[{taskId,fingerprint:hashObject("f changed") }]}:
+        n===23?{schema:"gs-code/native-goal-lifecycle-v3",handoffs:{retire:[],restore:[],forget:[forgottenHandoff]}}:
         n===11||n===67?{schema:"gs-code/native-goal-lifecycle-v2",handoffs:{retire:[retiredHandoff],restore:[]}}:
         n===35?{schema:"gs-code/native-goal-lifecycle-v2",handoffs:{retire:[],restore:[retiredHandoff]}}: {};
       const r=receipt(n,p,changes);
       store.commit(n-1,p,r);history.push(p);receipts.push(r);
     }
-    return {history,receipts,taskId,handoff,retiredHandoff,members,stats:store.stats(),active:store.activeGoals()};
+    return {history,receipts,taskId,handoff,retiredHandoff,forgottenHandoff,members,stats:store.stats(),active:store.activeGoals()};
   }finally{store.close();}
 }
 
@@ -88,6 +89,9 @@ test("sealed program checkpoint restores roots, receipts and goals and replays o
     assert.equal(store.handoffReceipts(expected.handoff).items[0].revision,5);
     assert.deepEqual(store.handoffStates([expected.retiredHandoff]).get(expected.retiredHandoff),
       {state:"retired",retiredRevision:67});
+    assert.deepEqual(store.handoffStates([expected.forgottenHandoff]).get(expected.forgottenHandoff),
+      {state:"forgotten",forgottenRevision:23});
+    assert.equal(store.memoryRetentionRevision(),23);
     assert.deepEqual([...store.firstHandoffReceipts(expected.members,70).keys()],expected.members);
     other=openNativeProgramJournal(dir,config);
     const restored=store.commit(70,expected.history[2],receipt(71,expected.history[2]));

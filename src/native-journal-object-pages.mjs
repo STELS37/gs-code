@@ -8,7 +8,7 @@ import {deflateSync,inflateSync} from "node:zlib";
 export const nativeObjectPageSize=64;
 export const nativeObjectRecordMagic=Buffer.from("GSJOBJ01");
 const headerSize=32,indexSize=24,minObjects=nativeObjectPageSize*2;
-const objectField=kind=>kind==="program-objects"?"objects":kind==="evolution"?"records":undefined;
+const objectField=kind=>kind==="program-objects"?"objects":["evolution","agent-memory"].includes(kind)?"records":undefined;
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const fail=message=>{throw new Error("Native object page "+message);};
 function exact(fd,size,offset){
@@ -30,7 +30,11 @@ const put=(buffer,offset,value)=>buffer.writeBigUInt64LE(BigInt(value),offset);
 
 export function encodeNativeObjectRecord(entry){
   const field=objectField(entry?.kind),objects=field&&entry.payload?.[field];
-  if(!Array.isArray(objects)||objects.length<minObjects||
+  // Retention can leave very few records whose expression bodies are
+  // individually large. The same page format is beneficial even below
+  // the ordinary object-count threshold when compression pays for itself.
+  const minimum=entry?.kind==="agent-memory"?1:minObjects;
+  if(!Array.isArray(objects)||objects.length<minimum||
     objects.length>0xffffffff||!natural(entry.revision))return undefined;
   const {[field]:discarded,...payload}=entry.payload;
   const metadata=Buffer.from(JSON.stringify({...entry,payload}),"utf8");
@@ -55,7 +59,7 @@ function layout(fd,base,length,revision,expectedCount){
     fail("invalid record bounds");
   const header=exact(fd,headerSize,base),count=header.readUInt32LE(16),size=header.readUInt32LE(20);
   if(!header.subarray(0,8).equals(nativeObjectRecordMagic)||integer(header,8)!==revision||
-    count<minObjects||size!==nativeObjectPageSize||expectedCount!==undefined&&count!==expectedCount)
+    count<1||size!==nativeObjectPageSize||expectedCount!==undefined&&count!==expectedCount)
     fail("invalid record header");
   const pages=Math.ceil(count/size),metadataLength=integer(header,24),metadataOffset=headerSize+pages*indexSize;
   if(!metadataLength||metadataOffset>length-metadataLength)fail("invalid metadata bounds");

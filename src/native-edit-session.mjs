@@ -225,7 +225,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   // The materialized graph and proof reports are disposable shared-budget
   // residency, not a second authoritative working copy.
   const residentPreviews=new Map();
-  let previewResource,previewBytes=0,previewEvictions=0,previewReloads=0,previewBodyReads=0;
+  let previewResource,previewBytes=0,previewEvictions=0,previewReloads=0,previewBodyReads=0,previewRetentionRevision=0;
   function previewFootprint(selected){
     const validation=nativeValidationStats(selected.program);
     // Estimate the materialized containers and changed graph, not expanded
@@ -272,6 +272,17 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     if(previous)releasePreview(previous);
     const entry={id,handoffId,semanticHash:program.semanticHash,intendedChanges,taskId,bytes:0};
     pending.set(id,entry);retainPreview(entry,selected);
+  }
+  function pruneForgottenPreviews(){
+    if(!hasMemory||!pending.size||!store.memoryRetentionRevision)return;
+    const latest=store.memoryRetentionRevision();
+    if(latest<=previewRetentionRevision)return;
+    const entries=[...pending.values()].filter(entry=>entry.handoffId),
+      states=store.handoffStates(entries.map(entry=>entry.handoffId));
+    for(const entry of entries)if(states.get(entry.handoffId).state==="forgotten"){
+      releasePreview(entry);pending.delete(entry.id);
+    }
+    previewRetentionRevision=latest;previewResource?.update(previewBytes);
   }
   function previewStats(){
     return {handles:pending.size,resident:[...pending.values()].filter(p=>p.selected).length,
@@ -324,6 +335,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     if(expectedRevision!==undefined)ensure(expectedRevision);
     if(id!==undefined&&expectedRevision===undefined)throw new Error("Preview status requires expectedRevision");
     if(affectedOnly&&!id)throw new Error("Affected filter requires a preview");
+    if(id===undefined)pruneForgottenPreviews();
     const selected=id===undefined?{program:head,report}:await checkPending(id);
     const {program:current,report:currentReport}=selected;
     const affected=affectedOnly?new Set(changes(report,currentReport).map(f=>f.name)):null;
@@ -372,6 +384,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   }
   function previewBody(id){
     const entry=pendingEntry(id);
+    if(entry.handoffId&&store.handoffStates([entry.handoffId]).get(entry.handoffId).state==="forgotten"){
+      releasePreview(entry);pending.delete(id);previewResource?.update(previewBytes);
+      throw Object.assign(new Error("Forgotten native handoff"),{code:"GS_NATIVE_FORGOTTEN_HANDOFF",handoffId:entry.handoffId});
+    }
     if(entry.selected){
       if(residentPreviews.delete(id))residentPreviews.set(id,entry);
       return entry.selected;
@@ -482,7 +498,11 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       return historical.get(rev);
     };
     const record=memory.get(handoffId);
-    if(record?.kind!=="handoff")throw new Error("Native handoff not found");
+    if(record?.kind!=="handoff"){
+      if(store.handoffStates([handoffId]).get(handoffId).state==="forgotten")
+        throw Object.assign(new Error("Forgotten native handoff"),{code:"GS_NATIVE_FORGOTTEN_HANDOFF",handoffId});
+      throw new Error("Native handoff not found");
+    }
     const base=atRevision(record.revision);
     if(base.semanticHash!==record.baseline)throw new Error("Native handoff baseline mismatch");
     const program=record.operations.length?applyNativeEdits(base,record.operations):base;
@@ -585,51 +605,71 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   // Proposal lifecycle shares the program's revision CAS with acceptance.
   // A retired proposal remains an immutable historical delta, not queued work.
   function handoffRequest(input){
-    if(input===undefined)return {retire:[],restore:[]};
-    object(input,[],["retire","restore"]);
+    if(input===undefined)return {retire:[],restore:[],forget:[]};
+    object(input,[],["retire","restore","forget"]);
     const ids=values=>{
       if(!Array.isArray(values)||values.some(id=>typeof id!=="string"||!/^[a-f0-9]{64}$/.test(id)))
         throw new Error("Invalid native handoff identity list");
       return [...new Set(values)].sort();
     };
-    const retire=ids(input.retire??[]),restore=ids(input.restore??[]),restoring=new Set(restore);
-    if(retire.some(id=>restoring.has(id)))throw new Error("Conflicting handoff lifecycle change");
-    return {retire,restore};
+    const forget=ids(input.forget??[]),forgetting=new Set(forget),
+      retire=ids(input.retire??[]).filter(id=>!forgetting.has(id)),restore=ids(input.restore??[]),restoring=new Set(restore);
+    if(retire.some(id=>restoring.has(id))||forget.some(id=>restoring.has(id)))throw new Error("Conflicting handoff lifecycle change");
+    return {retire,restore,forget};
   }
   function selectHandoffChanges(baseRevision,input,publishing=[]){
-    const {retire,restore}=handoffRequest(input),requested=input!==undefined;
+    const {retire,restore,forget}=handoffRequest(input),requested=input!==undefined;
     if(!memory){
-      if(retire.length||restore.length)throw new Error("Handoff lifecycle requires a native directory store");
-      return {revision:baseRevision,retire:[],restore:[],blocked:[],states:new Map(),requested};
+      if(retire.length||restore.length||forget.length)throw new Error("Handoff lifecycle requires a native directory store");
+      return {revision:baseRevision,retire:[],restore:[],forget:[],blocked:[],forgotten:[],states:new Map(),requested};
     }
-    const retiring=new Set(retire),restoring=new Set(restore);
-    if(publishing.some(id=>retiring.has(id)))throw new Error("A handoff cannot be retired and published in the same transaction");
-    const ids=[...new Set([...retire,...restore,...publishing])];
-    const states=store.handoffStates(ids,baseRevision);
-    if(retire.length||restore.length){
-      const missing=memory.missingHandoffs([...retiring,...restoring]);
-      if(missing.length)throw new Error("Native handoff not found: "+missing[0]);
+    const retiring=new Set(retire),restoring=new Set(restore),forgetting=new Set(forget);
+    if(publishing.some(id=>retiring.has(id)||forgetting.has(id)))
+      throw new Error("A handoff cannot be retired or forgotten and published in the same transaction");
+    const changed=[...new Set([...retire,...restore,...forget])];
+    const ids=[...new Set([...changed,...publishing])],states=store.handoffStates(ids,baseRevision);
+    if(changed.length){
+      const missing=memory.missingHandoffs(changed.filter(id=>states.get(id).state!=="forgotten"));
+      if(missing.length){
+        store.handoffStates(missing,baseRevision);
+        throw new Error("Native handoff not found: "+missing[0]);
+      }
     }
     return {revision:baseRevision,requested,states,
       retire:retire.filter(id=>states.get(id).state==="pending"),
       restore:restore.filter(id=>states.get(id).state==="retired"),
+      forget:forget.filter(id=>["pending","retired"].includes(states.get(id).state)),
+      reclaim:forget.length>0,
       blocked:publishing.filter(id=>states.get(id).state==="retired"&&!restoring.has(id)),
-      alreadyIntegrated:[...new Set([...retire,...restore])].filter(id=>states.get(id).state==="integrated").sort()};
+      forgotten:publishing.filter(id=>states.get(id).state==="forgotten"),
+      alreadyForgotten:changed.filter(id=>states.get(id).state==="forgotten").sort(),
+      alreadyIntegrated:changed.filter(id=>states.get(id).state==="integrated").sort()};
   }
-  const handoffChanged=selection=>!!(selection?.retire.length||selection?.restore.length);
+  const handoffChanged=selection=>!!(selection?.retire.length||selection?.restore.length||selection?.forget.length);
   const handoffEvidence=selection=>selection?.requested?{handoffs:{
-    retired:selection.retire,restored:selection.restore,alreadyIntegrated:selection.alreadyIntegrated}}:{};
+    retired:selection.retire,restored:selection.restore,alreadyIntegrated:selection.alreadyIntegrated,
+    ...(selection.reclaim||selection.alreadyForgotten?.length?{forgotten:selection.forget,alreadyForgotten:selection.alreadyForgotten}:{})}}:{};
+  const forgottenEvidence=(ids,context={})=>({status:"forgotten-handoff",...context,forgottenHandoffs:ids});
+  function reclaimHandoffs(selection){
+    if(!selection?.reclaim)return {};
+    // Logical removal has already won the program CAS. A failed physical
+    // maintenance operation cannot turn that committed outcome into a
+    // rejected transaction; compact can finish the same work after reopen.
+    try{return {reclamation:memory.reclaim()};}
+    catch(error){return {reclamation:{status:"deferred",reason:String(error.message??error)}};}
+  }
   function lifecycleReceipt(lifecycle,acceptance,handoffs,candidate){
     let receipt=lifecycle.receipt;
     if(handoffChanged(handoffs))receipt={
       ...(receipt??{parentRevision:handoffs.revision,candidate:candidate.semanticHash,activate:[],retire:[],rechecked:[]}),
-      schema:"gs-code/native-goal-lifecycle-v2",handoffs:{retire:handoffs.retire,restore:handoffs.restore}};
+      schema:handoffs.forget.length?"gs-code/native-goal-lifecycle-v3":"gs-code/native-goal-lifecycle-v2",
+      handoffs:{retire:handoffs.retire,restore:handoffs.restore,...(handoffs.forget.length?{forget:handoffs.forget}:{})}};
     return receipt?{...receipt,...(acceptance!==undefined?{acceptance}:{})}:acceptance;
   }
   const lifecycleEvidence=lifecycle=>lifecycle.evidence?{activeGoals:lifecycle.evidence}:{};
   const lifecycleRequested=(request,handoffs)=>{
     const {activate,retire}=lifecycleRequest(request),proposals=handoffRequest(handoffs);
-    return activate.length>0||retire.length>0||proposals.retire.length>0||proposals.restore.length>0;
+    return activate.length>0||retire.length>0||proposals.retire.length>0||proposals.restore.length>0||proposals.forget.length>0;
   };
   async function updateLifecycle(request){
     const {expectedRevision,goalChanges,handoffChanges,previewOnly=false}=request;
@@ -644,10 +684,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     if(previewOnly)return {status:handoffs.requested?"handoff-preview":"goal-preview",...evidence};
     const delta=lifecycle.receipt;
     if(!handoffChanged(handoffs)&&(!delta||!delta.activate.length&&!delta.retire.length&&!delta.rechecked.length))
-      return {status:"unchanged",...evidence};
+      return {status:"unchanged",...evidence,...reclaimHandoffs(handoffs)};
     const saved=store.commit(latest.revision,latest.program,lifecycleReceipt(lifecycle,undefined,handoffs,latest.program));
     head=latest.program;report=checked;revision=saved.revision;clearPending();tasks.clear();
-    return {status:handoffChanged(handoffs)?"handoffs-updated":"goals-updated",...evidence,revision,storage:saved};
+    return {status:handoffChanged(handoffs)?"handoffs-updated":"goals-updated",...evidence,revision,storage:saved,...reclaimHandoffs(handoffs)};
   }
   function resolveTask(captured){
     const {taskId}=captured;
@@ -985,7 +1025,9 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         if(item.revision>revision)continue;
         if(attempts.length>=limit)break;
         pendingReuse.considered++;
-        const proposal=loadHandoff(item.id,historical);
+        let proposal;
+        try{proposal=loadHandoff(item.id,historical);}
+        catch(error){if(error.code==="GS_NATIVE_FORGOTTEN_HANDOFF")continue;throw error;}
         // Only merge the authored delta, never replace the current graph
         // with a complete historical candidate. The ordinary verifier
         // then checks the original goal and present-day preservation scope.
@@ -1436,7 +1478,11 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       handoffIds.some(id=>typeof id!=="string"||!/^[a-f0-9]{64}$/.test(id))||
       typeof previewOnly!=="boolean"||typeof synthesize!=="boolean")throw new Error("Invalid native composition request");
     const members=[...new Set(handoffIds)].sort();
-    const historical=new Map(),proposals=members.map(id=>loadHandoff(id,historical));
+    const states=store.handoffStates(members),forgotten=members.filter(id=>states.get(id).state==="forgotten");
+    if(forgotten.length)return forgottenEvidence(forgotten,{handoffIds:members,currentRevision:store.stats().headRevision});
+    const historical=new Map();let proposals;
+    try{proposals=members.map(id=>loadHandoff(id,historical));}
+    catch(error){if(error.code==="GS_NATIVE_FORGOTTEN_HANDOFF")return forgottenEvidence([error.handoffId],{handoffIds:members,currentRevision:store.stats().headRevision});throw error;}
     const groups=compositionGroups(proposals),scope=compositionScope(proposals,options.intendedChanges);
     const identity=hashObject(["gs-code/native-composition-v1",members,scope]);
     for(let attempt=1;attempt<=3;attempt++){
@@ -1447,6 +1493,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       const pendingProposals=proposals.filter(p=>!accepted.has(p.record.id));
       const context={compositionId:identity,handoffIds:members,currentRevision:latest.revision,
         intendedChanges:scope,alreadyIntegrated:[...accepted.keys()],...handoffEvidence(handoffs)};
+      if(handoffs.forgotten.length)return forgottenEvidence(handoffs.forgotten,context);
       if(handoffs.blocked.length)return {status:"retired-handoff",...context,retiredHandoffs:handoffs.blocked};
       if(!pendingProposals.length&&!previewOnly){
         if(lifecycleRequested(options.goalChanges,options.handoffChanges)){
@@ -1548,7 +1595,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       head=candidate;report=assessment.checked;revision=saved.revision;clearPending();tasks.clear();
       const learning=await learnPublished(pendingProposals.filter(p=>p.task).map(p=>({baseline:p.goalBaseline,
         goals:p.task.goals,report:assessment.reports.get(p.task.taskId)})),head,report,assessment.behavior);
-      return {status:"composed",...finalResult,revision,storage:saved,integrated:pendingProposals.map(p=>p.record.id),...learning};
+      return {status:"composed",...finalResult,revision,storage:saved,integrated:pendingProposals.map(p=>p.record.id),...learning,...reclaimHandoffs(handoffs)};
     }
     return {status:"retry",compositionId:identity,handoffIds:members,currentRevision:store.stats().headRevision};
   }
@@ -1561,6 +1608,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       let handoffs;
       try{handoffs=selectHandoffChanges(latest.revision,handoffChanges,handoffId?[handoffId]:[]);}
       catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
+      if(handoffs.forgotten.length)return forgottenEvidence(handoffs.forgotten,{handoffId,currentRevision:latest.revision});
       if(handoffs.blocked.length)return {status:"retired-handoff",handoffId,currentRevision:latest.revision,retiredHandoffs:handoffs.blocked};
       if(handoffId&&!previewOnly){
         const prior=store.handoffReceipts(handoffId,{limit:1}).items[0];
@@ -1611,7 +1659,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       catch(error){if(error.code==="GS_NATIVE_STALE_REVISION")continue;throw error;}
       head=combined.program;report=checked;revision=saved.revision;clearPending();tasks.clear();
       const learning=await learnPublished([{baseline:selected.goalBaseline??base,goals:selected.goals,report:goalsReport}],head,checked,behavior);
-      return {status:"merged",...evidence,revision,semanticHash:head.semanticHash,storage:saved,...(receipt?.taskId?{taskId:receipt.taskId}:{}),...learning};
+      return {status:"merged",...evidence,revision,semanticHash:head.semanticHash,storage:saved,...(receipt?.taskId?{taskId:receipt.taskId}:{}),...learning,...reclaimHandoffs(handoffs)};
     }
     return {status:"retry",baseRevision,currentRevision:store.stats().headRevision,...(selected.handoffId?{handoffId:selected.handoffId}:{})};
   }
@@ -1731,6 +1779,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       ensure(expectedRevision);
       const {handoffId}=pendingEntry(id);
       const handoffs=selectHandoffChanges(revision,handoffChanges,handoffId?[handoffId]:[]);
+      if(handoffs.forgotten.length)return forgottenEvidence(handoffs.forgotten,{handoffId,currentRevision:revision});
       if(handoffs.blocked.length)return {status:"retired-handoff",handoffId,currentRevision:revision,retiredHandoffs:handoffs.blocked};
       const prior=handoffs.states.get(handoffId);
       if(prior?.state==="integrated"){
@@ -1747,9 +1796,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       head=selected.program;report=selected.report;clearPending();tasks.clear();revision=saved?.revision??revision+1;
       const learning=await learnPublished([{baseline,goals:selected.goals,report:selected.goalsReport}],head,report,selected.behavior);
       const taskId=receipt?.taskId??selected.taskId;
-      const proof=brief===true&&briefEvidence(report.status,selected.goalsReport,selected.behavior,selected.compatibility);
-      if(proof)return {revision,semanticHash:head.semanticHash,...proof,...lifecycleEvidence(lifecycle),...handoffEvidence(handoffs),...(taskId?{taskId}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),...(saved?{persistent:true}:{}),...learning};
-      return {...await status(),...lifecycleEvidence(lifecycle),...handoffEvidence(handoffs),...learning,...(saved?{storage:saved}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),
+      const proof=brief===true&&briefEvidence(report.status,selected.goalsReport,selected.behavior,selected.compatibility),
+        reclamation=reclaimHandoffs(handoffs);
+      if(proof)return {revision,semanticHash:head.semanticHash,...proof,...lifecycleEvidence(lifecycle),...handoffEvidence(handoffs),...(taskId?{taskId}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),...(saved?{persistent:true}:{}),...learning,...reclamation};
+      return {...await status(),...lifecycleEvidence(lifecycle),...handoffEvidence(handoffs),...learning,...reclamation,...(saved?{storage:saved}:{}),...(selected.handoffId?{handoffId:selected.handoffId}:{}),
         ...(selected.compatibility?{contractCompatibility:copy(selected.compatibility)}:{}),
         ...(selected.behavior?{behaviorImpact:behaviorPage(selected.behavior)}:{}),
         ...(selected.goalsReport?{taskGoals:goalPage(selected.goalsReport)}:{}),...(taskId?{taskId}:{})};
@@ -1886,7 +1936,11 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           if(id===undefined)return {schema:"gs-code/native-agent-memory-v1",revision,
             ...memory.list({kind,revision:baseRevision,functionName,goalsHash,taskId,state,offset,limit})};
           const record=memory.get(id);
-          if(!record)throw new Error("Native memory record not found");
+          if(!record){
+            const lifecycle=store.handoffStates([id]).get(id);
+            if(lifecycle.state==="forgotten")return {schema:"gs-code/native-agent-memory-record-v1",kind:"handoff",id,...lifecycle,total:0,offset,remaining:0};
+            throw new Error("Native memory record not found");
+          }
           const {goals,operations,...meta}=record;
           const selected=page(goals??operations,offset,limit);
           const {lifecycle,...receipts}=record.kind==="task"?store.taskReceipts(id,{offset,limit}):
@@ -1903,6 +1957,11 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           ensure(captured.expectedRevision);
           const {handoffId}=pendingEntry(captured.id);
           const record=memory.get(handoffId);
+          if(!record){
+            if(store.handoffStates([handoffId]).get(handoffId).state==="forgotten")
+              return forgottenEvidence([handoffId],{handoffId,revision});
+            throw new Error("Native handoff not found");
+          }
           return {schema:"gs-code/native-agent-handoff-v1",revision:record.revision,handoffId,
             baseline:record.baseline,candidate:record.candidate,operationCount:record.operations.length,
             ...(record.taskId?{taskId:record.taskId}:{})};
@@ -1913,8 +1972,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         return serialize(async()=>{
           ensure(captured.expectedRevision);
           const disposition=store.handoffStates([captured.handoffId]).get(captured.handoffId);
+          if(disposition.state==="forgotten")return forgottenEvidence([captured.handoffId],{handoffId:captured.handoffId,revision,...disposition});
           if(disposition.state==="retired")return {status:"retired-handoff",handoffId:captured.handoffId,revision,...disposition};
-          const {record,base,program:original,task,goalBaseline:origin,goalRevision:originRevision}=loadHandoff(captured.handoffId);
+          let loaded;
+          try{loaded=loadHandoff(captured.handoffId);}
+          catch(error){if(error.code==="GS_NATIVE_FORGOTTEN_HANDOFF")return forgottenEvidence([captured.handoffId],{handoffId:captured.handoffId,revision});throw error;}
+          const {record,base,program:original,task,goalBaseline:origin,goalRevision:originRevision}=loaded;
           let candidate=original;
           if(record.revision!==revision){
             const combined=mergeNativePrograms(base,head,original);
@@ -1945,7 +2008,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       integrate:request=>{
         const {handoffId,previewOnly=false,goalChanges,handoffChanges}=copy(request);
         return serialize(async()=>{
-          const {record,base,program,task,goalBaseline,goalRevision}=loadHandoff(handoffId);
+          let loaded;
+          try{loaded=loadHandoff(handoffId);}
+          catch(error){if(error.code==="GS_NATIVE_FORGOTTEN_HANDOFF")return forgottenEvidence([handoffId],{handoffId,currentRevision:store.stats().headRevision});throw error;}
+          const {record,base,program,task,goalBaseline,goalRevision}=loaded;
           return mergeCandidate({base,baseRevision:record.revision,selected:{program,handoffId,
             intendedChanges:record.intendedChanges,taskId:task?.taskId,goals:task?.goals,goalBaseline,goalRevision},
             previewOnly,verifyIntent:true,goalChanges,handoffChanges});
@@ -1955,7 +2021,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     ...(store?{
       merge:request=>serialize(async()=>{
         const {expectedRevision,id,previewOnly=false,goalChanges,handoffChanges}=request;ensure(expectedRevision);
-        return mergeCandidate({base:head,baseRevision:revision,selected:previewBody(id),previewOnly,goalChanges,handoffChanges});
+        let selected;
+        try{selected=previewBody(id);}
+        catch(error){if(error.code==="GS_NATIVE_FORGOTTEN_HANDOFF")return forgottenEvidence([error.handoffId],{handoffId:error.handoffId,currentRevision:store.stats().headRevision});throw error;}
+        return mergeCandidate({base:head,baseRevision:revision,selected,previewOnly,goalChanges,handoffChanges});
       }),
       refresh:()=>serialize(async()=>{
         const stored=store.head();

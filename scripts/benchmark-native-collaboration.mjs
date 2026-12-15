@@ -8,15 +8,17 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession,nativeEditDelta} from "../src/native-edit-session.mjs";
 import {nativeJournalStorage} from "../src/native-journal-pack.mjs";
+import {hashObject} from "../src/snapshot.mjs";
 
-const queueMode=process.argv.includes("--queue"),args=process.argv.slice(2).filter(value=>value!=="--queue");
-const count=Number(args[0]??(queueMode?1000:32)),repeats=Number(args[1]??3);
+const queueMode=process.argv.includes("--queue"),reclaimMode=process.argv.includes("--reclaim");
+const args=process.argv.slice(2).filter(value=>!["--queue","--reclaim"].includes(value));
+const count=Number(args[0]??(reclaimMode?256:queueMode?1000:32)),repeats=Number(args[1]??3);
 if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected positive proposal count and repeats");
 const root=mkdtempSync(path.join(tmpdir(),"gs-collaboration-bench-"));
 const source=offset=>Array.from({length:count},(_,i)=>"fn f"+i+"(x:int) -> int ensures result >= x = x+"+(offset?i+1:0)+";").join("\n");
-const program=queueMode?undefined:compileNative(source(false),{schema:nativeGraphSchema});
-const expected=queueMode?undefined:compileNative(source(true),{schema:nativeGraphSchema});
+const program=queueMode||reclaimMode?undefined:compileNative(source(false),{schema:nativeGraphSchema});
+const expected=queueMode||reclaimMode?undefined:compileNative(source(true),{schema:nativeGraphSchema});
 function commitSize(directory){
   const stats=nativeJournalStorage(directory),genesis=statSync(path.join(directory,"0000000000000000.json"));
   return {files:stats.entries-1,physicalFiles:stats.physicalFiles-1,logicalBytes:stats.storedBytes-genesis.size,allocatedBytes:stats.allocatedBytes-genesis.blocks*512};
@@ -94,8 +96,47 @@ function queueRun(index){
     return {queries,active,scanMs,indexedMs,coldBuildMs,initial,steady,delta};
   }finally{store.close();}
 }
+function reclaimRun(index){
+  const directory=path.join(root,"reclaim-"+index),store=openNativeStore(directory);
+  try{
+    const source=(text,n)=>"fn f()->text="+JSON.stringify(text)+"; fn g()->int="+n+";";
+    const base=compileNative(source("",0),{schema:nativeGraphSchema});store.initialize(base);
+    const memory=store.agentMemory(),ids=[],live=Math.max(1,Math.floor(count/8));
+    const data=n=>Array.from({length:128},(_,i)=>hashObject(["retention-benchmark",n,i])).join("");
+    for(let n=0;n<count;n++){
+      // One shared 8 KiB expression occurs first in a discarded proposal
+      // and is then used by every survivor, whose second edit is distinct.
+      const shared=n===0||n>=count-live;
+      const candidate=compileNative(source(data(shared?0:n),n),{schema:nativeGraphSchema});
+      ids.push(memory.putHandoff({revision:0,baseline:base.semanticHash,candidate:candidate.semanticHash,
+        operations:nativeEditDelta(base,candidate)}));
+    }
+    const kept=ids.slice(-live).map(id=>memory.get(id)),removed=ids.slice(0,count-live).sort();
+    if(removed.length)store.commit(0,base,{schema:"gs-code/native-goal-lifecycle-v3",parentRevision:0,candidate:base.semanticHash,
+      activate:[],retire:[],rechecked:[],handoffs:{retire:[],restore:[],forget:removed}});
+    const start=performance.now(),result=memory.reclaim(),elapsedMs=performance.now()-start;
+    assert.equal(result.removed,removed.length);assert.equal(result.retained,kept.length);
+    for(const record of kept)assert.deepEqual(memory.get(record.id),record);
+    for(const id of removed)assert.equal(memory.get(id),undefined);
+    const cold=openNativeStore(directory);
+    try{
+      assert.deepEqual([...cold.agentMemory().records()],kept);
+      assert.equal(cold.head().program.semanticHash,base.semanticHash);
+    }finally{cold.close();}
+    return {elapsedMs,removed:result.removed,retained:result.retained,before:result.before,after:result.after};
+  }finally{store.close();}
+}
 try{
-  if(queueMode){
+  if(reclaimMode){
+    const runs=Array.from({length:repeats},(_,index)=>reclaimRun(index));
+    console.log(JSON.stringify({proposals:count,repeats,
+      medianMs:median(runs.map(run=>run.elapsedMs)),
+      medianBeforeAllocatedBytes:median(runs.map(run=>run.before.allocatedBytes)),
+      medianAfterAllocatedBytes:median(runs.map(run=>run.after.allocatedBytes)),
+      medianBeforeStoredBytes:median(runs.map(run=>run.before.storedBytes)),
+      medianAfterStoredBytes:median(runs.map(run=>run.after.storedBytes)),
+      runs,scope:"Synthetic local store with deterministic 8 KiB text bodies, one shared first owner and distinct remaining edits. Time covers physical retention only; setup, program lifecycle publication, cold verification and cleanup excluded. Bytes include agent-memory commits and checkpoints; not accepted program history, proof memo, process memory or filesystem directory metadata."},null,2));
+  }else if(queueMode){
     const runs=Array.from({length:repeats},(_,index)=>queueRun(index));
     const medianMs=Object.fromEntries(["scanMs","indexedMs","coldBuildMs"].map(key=>[key,median(runs.map(run=>run[key]))]));
     console.log(JSON.stringify({proposals:count,repeats,medianMs,runs,

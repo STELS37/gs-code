@@ -182,10 +182,12 @@ function replaceLink(anchor,file,directory){
 }
 // read(revision) validates the original journal record and readStage validates
 // the exact encoded bytes. No trusted mutable manifest or secondary index.
-export function compactNativeJournalRange(directory,start,{read,readStage,syncDirectory,objectPages=false}){
+export function compactNativeJournalRange(directory,start,{read,readStage,syncDirectory,objectPages=false,retainedPrefixSchema,obsolete=()=>false}){
   const count=nativeJournalPackSize;
   if(!Number.isSafeInteger(start)||start<1||(start-1)%count!==0||!Number.isSafeInteger(start+count-1))
     throw new Error("Invalid native journal pack start");
+  const skipped={status:"not-beneficial",start,count};
+  if(obsolete())return skipped;
   const files=Array.from({length:count},(_,i)=>path.join(directory,fileName(start+i)));
   const anchor=path.join(directory,packName(start));
   let existing;
@@ -196,12 +198,16 @@ export function compactNativeJournalRange(directory,start,{read,readStage,syncDi
   const header=Buffer.alloc(headerSize+count*indexSize),hashes=[];
   magic.copy(header);number(header,8,start);header.writeUInt32LE(count,16);
   let fd,offset=header.length,previous=read(start-1);
-  if(!previous)throw new Error("Native journal pack missing predecessor");
+  if(!previous){if(obsolete())return skipped;throw new Error("Native journal pack missing predecessor");}
   try{
     if(!existing){fd=openSync(temporary,"wx",0o600);writeFileSync(fd,header);}
     for(let i=0;i<count;i++){
+      if(obsolete())return skipped;
       const entry=read(start+i);
-      if(!entry||entry.previous!==previous.recordHash)throw new Error("Native journal pack chain mismatch");
+      if(!entry||entry.previous!==previous.recordHash){if(obsolete())return skipped;throw new Error("Native journal pack chain mismatch");}
+      // The materialized snapshot must never share a packed inode with
+      // bodies it replaces, including before its checkpoint is durable.
+      if(retainedPrefixSchema&&entry.payload?.schema===retainedPrefixSchema)return skipped;
       // Compression preserves the entire canonical record and every hash.
       if(fd!==undefined){
         const largeProgram=entry.kind==="program-objects"&&entry.payload?.objects?.length>=nativeObjectPageSize*2;
@@ -236,6 +242,7 @@ export function compactNativeJournalRange(directory,start,{read,readStage,syncDi
         return {status:"not-beneficial",start,count};
       // A deterministic no-replace anchor coalesces simultaneous packers.
       // It is another link to the packed inode, not a second data copy.
+      if(obsolete())return skipped;
       try{linkSync(temporary,anchor);published=true;}
       catch(error){if(error.code!=="EEXIST")throw error;}
       unlinkSync(temporary);
@@ -244,10 +251,12 @@ export function compactNativeJournalRange(directory,start,{read,readStage,syncDi
     // its durability and exact contents before replacing any revision name.
     // A successful hard link refers to the exact inode verified above;
     // only a concurrent winner or recovered anchor needs a second decode.
+    if(obsolete())return skipped;
     if(!published)verify(anchor);
     syncDirectory(directory);
     const packedInode=inode(statSync(anchor,{bigint:true}));
     for(const file of files){
+      if(obsolete())return skipped;
       if(inode(statSync(file,{bigint:true}))===packedInode)continue;
       replaceLink(anchor,file,directory);
     }

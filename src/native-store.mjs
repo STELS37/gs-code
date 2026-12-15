@@ -138,16 +138,27 @@ export function migrateNativeStore(source,destination){
         migratedRevisions++;
       }
     }
-    let memoryRecords=0;
+    let memoryRecords=0,reclamation;
     if(from.agentMemory){
       const targetMemory=to.agentMemory();
+      const ensureRetainedPrefix=()=>{
+        if((from.memoryRetentionRevision?.()??0)>sourceHead){
+          const error=new Error("Source memory retention advanced beyond the migration revision; retry against its new head");
+          error.code="GS_NATIVE_STALE_REVISION";throw error;
+        }
+      };
+      ensureRetainedPrefix();
       for(const record of from.agentMemory().records({throughRevision:sourceHead})){
         const id=record.kind==="task"?targetMemory.putTask(record):targetMemory.putHandoff(record);
         if(id!==record.id)throw new Error("Native migration memory fingerprint mismatch");
         memoryRecords++;
       }
+      ensureRetainedPrefix();
+      const reclaimed=targetMemory.reclaim();
+      if(reclaimed.status!=="unchanged")reclamation=reclaimed;
     }
     return {status:"migrated",sourceRevision:sourceHead,headRevision:to.stats().headRevision,
-      reusedRevisions,migratedRevisions,objects:to.stats().objects,...(from.agentMemory?{memoryRecords}:{})};
+      reusedRevisions,migratedRevisions,objects:to.stats().objects,...(from.agentMemory?{memoryRecords}:{}),
+      ...(reclamation?{reclamation}:{})};
   }finally{try{to?.close();}finally{from.close();}}
 }

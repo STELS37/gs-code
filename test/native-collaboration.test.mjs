@@ -508,3 +508,99 @@ test("an evicted resumed preview reconstructs its historical goal and current me
     assert.equal((await b.status({includeResources:true,limit:0})).previewResidency.handles,0);
   }finally{await a.close();await b.close();}
 });
+
+test("permanent handoff removal and acceptance use one program transaction, without losing shared tasks",async t=>{
+  const f=fixture(t,pair),a=await f.open(),b=await connect(f);
+  try{
+    const task=await a.defineTask({expectedRevision:0,goals:["f=before.result+4"]});
+    const old=await proposal(a,"f",[0],6,{taskId:task.taskId,intendedChanges:["f"]});
+    const keep=await proposal(a,"f",[0],5,{taskId:task.taskId,intendedChanges:["f"]});
+    const retired=await proposal(a,"f",[1],7);
+    const pending=await proposal(a,"f",[1],9);
+    assert.equal((await b.call("gs_native_handoff_update",{expectedRevision:0,
+      handoffChanges:{retire:[retired.handoffId]}})).revision,1);
+    const destination=path.join(f.dir,"forgotten-migration");
+    assert.equal(migrateNativeStore(f.storePath,destination).memoryRecords,5);
+    const forget=[old.handoffId,retired.handoffId];
+    const plan=await b.call("gs_native_handoff_update",{expectedRevision:1,handoffChanges:{forget},previewOnly:true});
+    assert.equal(plan.status,"handoff-preview");assert.equal(plan.handoffs.forgotten.length,2);
+    assert.equal((await b.call("gs_native_memory",{id:old.handoffId})).state,"pending");
+    const result=await b.call("gs_native_integrate",{handoffId:keep.handoffId,
+      handoffChanges:{forget},goalChanges:{activate:[task.taskId]}});
+    assert.equal(result.status,"merged",JSON.stringify(result));assert.equal(result.revision,2);
+    assert.equal(result.reclamation.status,"reclaimed",JSON.stringify(result));
+    assert.equal(result.reclamation.removed,2);
+    assert.equal(result.reclamation.retained,3);
+    for(const id of forget){
+      const record=await b.call("gs_native_memory",{id});
+      assert.equal(record.state,"forgotten");assert.equal(record.forgottenRevision,2);
+      assert.equal(record.operations,undefined);assert.equal(record.total,0);
+      assert.equal((await b.call("gs_native_integrate",{handoffId:id})).status,"forgotten-handoff");
+    }
+    assert.equal((await a.merge({expectedRevision:0,id:old.id})).status,"forgotten-handoff");
+    const staleStatus=await a.status({includeResources:true,limit:0});
+    assert.ok(!staleStatus.pending.some(item=>item.handoffId===retired.handoffId));
+    assert.equal(staleStatus.previewResidency.handles,2);
+    assert.equal((await b.call("gs_native_resume",{expectedRevision:2,handoffId:retired.handoffId})).status,"forgotten-handoff");
+    assert.equal((await b.call("gs_native_compose",{handoffIds:[retired.handoffId,pending.handoffId]})).status,"forgotten-handoff");
+    assert.equal((await b.call("gs_native_memory",{id:keep.handoffId})).state,"integrated");
+    assert.equal((await b.call("gs_native_memory",{id:task.taskId})).kind,"task");
+    assert.equal((await b.call("gs_native_active_goals")).total,1);
+    assert.equal((await b.call("gs_native_run",{expectedRevision:2,function:"f",arguments:{x:0}})).value,"7");
+    const retry=await b.call("gs_native_handoff_update",{expectedRevision:2,
+      handoffChanges:{forget:[...forget,keep.handoffId]}});
+    assert.equal(retry.status,"unchanged");assert.deepEqual(retry.handoffs.alreadyForgotten,[...forget].sort());
+    assert.deepEqual(retry.handoffs.alreadyIntegrated,[keep.handoffId]);
+    assert.equal((await b.call("gs_native_memory",{state:"pending"})).total,1);
+    assert.equal((await b.call("gs_native_memory",{})).total,3);
+    const store=openNativeStore(f.storePath);
+    try{
+      assert.equal(store.revisionReceipt(2).schema,"gs-code/native-goal-lifecycle-v3");
+      assert.equal(store.agentMemory().get(old.handoffId),undefined);
+      assert.equal(store.checkout(0).program.semanticHash,task.baseline);
+      assert.equal(store.handoffReceipts(keep.handoffId).total,1);
+      assert.throws(()=>store.commit(2,store.head().program,{parentRevision:2,candidate:store.head().program.semanticHash,
+        schema:"gs-code/native-goal-lifecycle-v2",activate:[],retire:[],rechecked:[],handoffs:{retire:[],restore:[old.handoffId]}}),/restoration/);
+    }finally{store.close();}
+    const migration=migrateNativeStore(f.storePath,destination);
+    assert.equal(migration.memoryRecords,3);
+    assert.equal(migration.reclamation.status,"reclaimed");
+    assert.equal(migration.reclamation.removed,2);
+    const migrated=await createNativeEditSession({store:openNativeStore(destination)});
+    try{
+      assert.equal((await migrated.memory({id:old.handoffId})).state,"forgotten");
+      assert.equal((await migrated.memory({id:task.taskId})).kind,"task");
+      assert.equal((await migrated.activeGoals()).total,1);
+      assert.equal((await migrated.run({expectedRevision:2,function:"f",arguments:{x:0}})).value,"7");
+    }finally{await migrated.close();}
+  }finally{await a.close();await b.close();}
+});
+
+test("racing forgetting and integration cannot delete an accepted proposal or publish a forgotten one",async t=>{
+  const f=fixture(t,pair),a=await f.open(),b=await f.open();
+  try{
+    const p=await proposal(a,"f",[0],9);
+    const results=await Promise.allSettled([
+      a.updateHandoffs({expectedRevision:0,handoffChanges:{forget:[p.handoffId]}}),
+      b.integrate({handoffId:p.handoffId})
+    ]);
+    const s=openNativeStore(f.storePath);
+    try{
+      assert.equal(s.stats().headRevision,1);
+      const state=s.handoffStates([p.handoffId]).get(p.handoffId).state;
+      if(state==="forgotten"){
+        assert.equal(results[0].status,"fulfilled");assert.equal(results[0].value.reclamation.status,"reclaimed");
+        assert.equal(results[1].status,"fulfilled");assert.equal(results[1].value.status,"forgotten-handoff");
+        assert.equal(s.agentMemory().get(p.handoffId),undefined);
+        assert.equal(s.handoffReceipts(p.handoffId).total,0);
+        assert.equal(s.checkout(0).program.semanticHash,s.head().program.semanticHash);
+      }else{
+        assert.equal(state,"integrated");
+        assert.equal(results[1].status,"fulfilled");assert.equal(results[1].value.status,"merged");
+        assert.equal(results[0].status,"rejected");assert.equal(results[0].reason.code,"GS_NATIVE_STALE_REVISION");
+        assert.equal(s.agentMemory().get(p.handoffId).kind,"handoff");
+        assert.equal(s.handoffReceipts(p.handoffId).total,1);
+      }
+    }finally{s.close();}
+  }finally{await a.close();await b.close();}
+});
