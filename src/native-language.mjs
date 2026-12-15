@@ -7,6 +7,7 @@ import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,countedFoldRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
+import {nativePolynomialDemandPlan,createNativePolynomialAdmission,admitNativePolynomialOperand,executeNativePolynomialDemand} from "./native-polynomial-demand.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
 import {nativeConstructiveResults} from "./native-constructive.mjs";
 
@@ -1091,7 +1092,25 @@ export function evaluateNativeCountedRecurrence(count,seed,captures,recurrence,i
   const numerator=evaluateNativeGraph([recurrence.numerator],local)[0];
   return seed+numerator/recurrence.denominator;
 }
+export function evaluateNativePolynomialPlan(plan,admission,functions,memo){
+  const pure=new Map();
+  return executeNativePolynomialDemand(plan,admission,{
+    evaluateTerm:(term,env)=>evaluateNative(term,env,pure,pure),
+    evaluateStep:(fn,values)=>evaluateNativeFunctionBody(fn,new Map(fn.parameters.map((p,i)=>[p.name,values[i]])),functions,pure),
+    observe:typeof memo.observe==="function"?(...args)=>memo.observe(...args):undefined,
+    moment:typeof memo.moment==="function"?(...args)=>memo.moment(...args):undefined,
+    counted:evaluateNativeCountedRecurrence
+  });
+}
 export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEvaluator){
+  if(!childEvaluator){
+    const plan=nativePolynomialDemandPlan(e,functions);
+    if(plan){
+      const admission=createNativePolynomialAdmission();
+      for(const operand of plan.operands)admitNativePolynomialOperand(plan,admission,evaluateNative(operand,env,functions,memo));
+      return evaluateNativePolynomialPlan(plan,admission,functions,memo);
+    }
+  }
   if(e.op==="literal")return e.type==="int"?BigInt(e.value):e.value;
   if(e.op==="var")return env.get(e.name);
   if(isNativeInvocation(e)){

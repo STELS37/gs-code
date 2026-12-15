@@ -950,3 +950,97 @@ test("length-only state transitions observe length, not values, and retain exact
     assert.equal(changed.execution.evaluated,1);
   }finally{demand.close();}
 });
+
+test("composed polynomial producers share raw moments across different maps and concatenated input origins",async()=>{
+  const source=[
+    "fn map1(v:int,i:int,k:int)->int=k*v+i+1;",
+    "fn map2(v:int,i:int,k:int)->int=v*v+k*i;",
+    "fn sum(a:int,v:int,i:int,k:int)->int=a+k*v+i*i;",
+    "fn vec(a:ints,v:int,i:int)->ints=ints(ints_get(a,0,0)+v,ints_get(a,1,0)+v+i);",
+    "fn f(xs:ints,ys:ints,k:int)->int=fold(sum,map_ints(map2,ints_concat(map_ints(map1,xs,3),ints_concat(map_ints(map1,ys,-2),xs)),k),7,2);",
+    "fn g(xs:ints,ys:ints,k:int)->int=fold(sum,map_ints(map2,ints_concat(ys,map_ints(map1,xs,k)),-5),11,-3);",
+    "fn h(xs:ints,ys:ints)->ints=fold(vec,ints_concat(map_ints(map1,xs,3),ys),ints(5,7));",
+    "fn wrong(xs:ints,ys:ints)->ints=fold(vec,ints_concat(map_ints(map1,xs,3),ys),ints(9));"
+  ].join("\n");
+  const p=graph(source),{compileNativeModule}=await import("../src/native-codegen.mjs"),
+    js=(await import("data:text/javascript,"+encodeURIComponent(compileNativeModule(p,{collections:false}).source))).nativeFunctions;
+  const n=4096,ys=[3n,-5n,11n],initial=Array.from({length:n},(_,i)=>String(i%13-6)),
+    requests=[request("f","xs",{ys,k:7}),request("g","xs",{ys,k:-3}),request("h","xs",{ys})],
+    sequence={initial,deltas:[
+      {length:n,edits:[[21,1,["1234567890123456789"]]]},
+      {length:n,edits:[[7,0,["19","-2"]]]},
+      {length:n+2,edits:[[300,2,[]]]}
+    ]};
+  const r=runNativeSequenceDemand(p,requests,sequence,{resources:false,maxMemoBytes:4*1024*1024});
+  let flat=initial;
+  for(let i=0;i<r.epochs.length;i++){
+    if(i)flat=applyNativeSequenceDelta(flat,sequence.deltas[i-1]);
+    const xs=flat.map(BigInt);
+    assert.deepEqual(r.epochs[i].values,[js.f(xs,ys,7n),js.g(xs,ys,-3n),js.h(xs,ys)]);
+    assert.equal(r.epochs[i].execution.composedMomentDemands,4);
+    if(i)assert.equal(r.epochs[i].execution.initialOffsetEvaluations,0);
+  }
+  assert.equal(r.epochs[0].execution.momentBuilds,2);
+  assert.equal(r.epochs[0].execution.momentElementEvaluations,2*n);
+  assert.ok(r.execution.momentHits>=4);
+  const ordinary=runNativeSequenceDemand(p,requests,sequence,{resources:false,maxMemoBytes:0});
+  parity(ordinary,r.epochs.map(e=>e.values));
+  for(const xs of [[],[1n],[2n,-3n]])for(const other of [[],ys]){
+    assert.deepEqual(runNativeProgram(p,"wrong",{xs,ys:other}),js.wrong(xs,other));
+  }
+});
+
+test("length and point demands through nested map/concat preserve local indices, eager admission and precise observations",()=>{
+  const p=graph("fn map1(v:int,i:int,k:int)->int=k*v+i; "+
+    "fn map2(v:int,i:int)->int=v*v+3*i; "+
+    "fn guarded(v:int,i:int)->int requires v>=0=v; "+
+    "fn check(c:int)->int requires c>0=c; "+
+    "fn len(xs:ints,ys:ints)->int=ints_len(map_ints(map2,ints_concat(ys,map_ints(map1,xs,2)))); "+
+    "fn get(xs:ints,ys:ints,i:int)->int=ints_get(map_ints(map2,ints_concat(map_ints(map1,ys,3),map_ints(map1,xs,2))),i,-99); "+
+    "fn partial(xs:ints)->int=ints_len(map_ints(guarded,xs)); "+
+    "fn eager(xs:ints,c:int)->int=ints_get(map_ints(map1,xs,check(c)),-1,0); "+
+    "fn fallback(xs:ints,c:int)->int=ints_get(map_ints(map1,xs,2),0,check(c));");
+  const n=4096,ys=[3,5],initial=Array(n).fill("1"),req=[request("len","xs",{ys}),
+    request("get","xs",{ys,i:0}),request("get","xs",{ys,i:5}),request("get","xs",{ys,i:"999999999999999999999"})],
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:1024*1024});
+  try{
+    const a=demand.run(p,req,{initial});
+    assert.deepEqual(a.epochs[0].values,[4098n,81n,40n,-99n]);
+    const b=demand.run(p,req,{baseSequenceRevision:0,deltas:[{length:n,edits:[[99,1,["7"]]]}]});
+    assert.deepEqual(b.epochs[0].values,a.epochs[0].values);
+    assert.equal(b.execution.evaluated,0);assert.equal(b.execution.observationalReuses,4);
+    const c=demand.run(p,req,{baseSequenceRevision:1,deltas:[{length:n,edits:[[3,1,["5"]]]}]});
+    assert.deepEqual(c.epochs[0].values,[4098n,81n,184n,-99n]);
+    assert.equal(c.execution.evaluated,1);assert.equal(c.execution.observationalReuses,3);
+    const d=demand.run(p,req,{baseSequenceRevision:2,deltas:[{length:n,edits:[[0,0,["9"]]]}]});
+    assert.deepEqual(d.epochs[0].values,[4099n,81n,40n,-99n]);
+  }finally{demand.close();}
+  assert.throws(()=>runNativeProgram(p,"partial",{xs:[1,-1]}),/precondition failed/);
+  assert.throws(()=>runNativeProgram(p,"eager",{xs:[],c:0}),/precondition failed/);
+  assert.throws(()=>runNativeProgram(p,"fallback",{xs:[2],c:0}),/precondition failed/);
+});
+
+test("polynomial producer demand does not reorder a persistent concatenation overflow past a later operand",async()=>{
+  const {persistentNativeSequence,nativeSequenceConcat}=await import("../src/native-persistent-sequence.mjs"),
+    {evaluateNativeEntry}=await import("../src/native-language.mjs");
+  const p=graph("fn check(c:int)->int requires c>0=c; fn f(xs:ints)->int=ints_get(ints_concat(xs,xs),0,check(0));");
+  let xs=persistentNativeSequence(Array(1024).fill(1n));
+  while(xs.length<2147483648)xs=nativeSequenceConcat(xs,xs);
+  const fn=p.functions.find(f=>f.name==="f"),functions=new Map(p.functions.map(f=>[f.name,f]));
+  assert.throws(()=>evaluateNativeEntry(fn,new Map([["xs",xs]]),functions),/unrepresentable sequence length/);
+});
+
+test("composed plans follow changed declarations without invalidating the unchanged raw data basis",async()=>{
+  const {compileNativeDelta}=await import("../src/native-language.mjs"),
+    p=graph("fn map(v:int,i:int,k:int)->int=k*v+i; fn sum(a:int,v:int,i:int)->int=a+v; fn f(xs:ints,k:int)->int=fold(sum,map_ints(map,xs,k),0);"),
+    q=compileNativeDelta(p,"map=(k+3)*v+2*i;"),n=8192,
+    initial=Array(n).fill("2"),demand=createNativeRevisionDemand({resources:false,maxMemoBytes:1024*1024}),req=[request("f","xs",{k:5})];
+  try{
+    const a=demand.run(p,req,{initial}),b=demand.run(q,req,{baseSequenceRevision:0});
+    const N=BigInt(n);
+    assert.equal(a.epochs[0].values[0],10n*N+N*(N-1n)/2n);
+    assert.equal(b.epochs[0].values[0],16n*N+N*(N-1n));
+    assert.equal(b.execution.momentBuilds,0);assert.equal(b.execution.momentElementEvaluations,0);
+    assert.equal(b.execution.momentHits,1);
+  }finally{demand.close();}
+});

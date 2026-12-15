@@ -1,7 +1,8 @@
 // Canonical, topologically ordered encoding of shared pure typed expressions.
 // The graph is a storage/transport representation, not another expression
 // language. Types and execution remain owned by the native frontend.
-import {validateNativeExpression,evaluateNative} from "./native-language.mjs";
+import {validateNativeExpression,evaluateNative,evaluateNativePolynomialPlan} from "./native-language.mjs";
+import {nativePolynomialDemandPlan,createNativePolynomialAdmission,admitNativePolynomialOperand} from "./native-polynomial-demand.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {isNativeInvocation} from "./native-values.mjs";
 
@@ -290,6 +291,20 @@ function graphEvaluator(env,functions,calls,metrics){
     while(stack.length){
       const frame=stack.at(-1),{node}=frame,args=node.args??[];
       if(values.has(node)){stack.pop();continue;}
+      if(frame.next===0&&!frame.plan){
+        const plan=nativePolynomialDemandPlan(node,functions);
+        if(plan){frame.plan=plan;frame.admission=createNativePolynomialAdmission();}
+      }
+      if(frame.plan){
+        if(frame.next<frame.plan.operands.length){
+          const operand=frame.plan.operands[frame.next];
+          if(!values.has(operand))stack.push({node:operand,next:0});
+          else{admitNativePolynomialOperand(frame.plan,frame.admission,resolve(operand));frame.next++;}
+        }else{
+          values.set(node,evaluateNativePolynomialPlan(frame.plan,frame.admission,functions,calls));stack.pop();
+        }
+        continue;
+      }
       if(frame.next<args.length){
         const i=frame.next++;
         let child=args[i];

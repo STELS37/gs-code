@@ -5,7 +5,8 @@
 import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody,evaluateNativeCountedRecurrence} from "./native-language.mjs";
 import {createNativeDemandScope} from "./native-computation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
-import {synthesizeAffineFold,synthesizeAffineIndexPlan,synthesizeAdditiveMomentPlan,synthesizeVectorAdditiveMomentPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
+import {specializeNativeMoments,addNativeMomentPoint as addMomentPoint} from "./native-polynomial-demand.mjs";
+import {synthesizeAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
@@ -59,63 +60,6 @@ function additivePlan(fn,captures){
     }};
 }
 
-// Specialize only the small coefficient expressions. Neither captures nor
-// the surrounding declaration are part of the canonical data-moment key.
-function specializeMoments(fn,captures,seed){
-  const scalar=typeof seed==="bigint",
-    plan=scalar?synthesizeAdditiveMomentPlan(fn):Array.isArray(seed)?synthesizeVectorAdditiveMomentPlan(fn):undefined;
-  if(!plan||!scalar&&seed.length!==plan.width)return;
-  const names=fn.parameters.map(p=>p.name),env=new Map(names.map((name,i)=>[name,i<3?0n:captures[i-3]])),
-    empty=new Map(),evaluate=e=>evaluateNative(e,env,empty,empty);
-  if(!plan.unitMultiplier){
-    if(scalar){
-      if(evaluate(plan.multiplier)!==1n)return;
-    }else{
-      // A capture-specialized fixed matrix may be exactly the identity
-      // even if its unspecialized coefficients are not.
-      const linear=evaluateExactMatrixRows(plan.matrix.slice(0,plan.width).map(row=>row.filter(([j])=>j!==plan.width)),
-        [0n,0n,...captures]);
-      if(!linear.every((row,i)=>row.length===1&&row[0][0]===i&&row[0][1]===1n))return;
-    }
-  }
-  const families=new Map(),rows=[],compiled=scalar?[plan]:plan.rows;
-  let coefficientCount=0;
-  for(const row of compiled){
-    const coefficients=[];
-    for(const component of row.components){
-      const coefficient=evaluate(component.coefficient);
-      if(!coefficient)continue;
-      const {valuePower:p,indexPower:q}=component;
-      families.set(p,Math.max(families.get(p)??0,q));
-      coefficients.push({p,q,coefficient});coefficientCount++;
-    }
-    rows.push({coefficients,prefix:row.prefix});
-  }
-  const separable=compiled.some(row=>row.prefix)&&!compiled.some(row=>row.components.some(c=>c.indexPower>0));
-  return {families,coefficientCount,separable,vector:!scalar,
-    result(moments,length){
-      env.set(names[2],BigInt(length));
-      try{
-        const values=rows.map((row,i)=>{
-          let total=(scalar?seed:seed[i])+(row.prefix?evaluate(row.prefix.numerator)/row.prefix.denominator:0n);
-          for(const {p,q,coefficient} of row.coefficients)total+=coefficient*moments.get(p)[q];
-          return total;
-        });
-        return scalar?values[0]:Object.freeze(values);
-      }finally{env.set(names[2],0n);}
-    }};
-}
-const elementPower=(value,p)=>p===1?value:p===2?value*value:value**BigInt(p);
-function addMomentPoint(moments,value,p,index,sign){
-  let contribution=elementPower(value,p);
-  if(sign!==1n)contribution*=sign;
-  moments[0]+=contribution;
-  if(moments.length===1)return;
-  const coordinate=BigInt(index);
-  for(let j=1;j<moments.length;j++){
-    contribution*=coordinate;moments[j]+=contribution;
-  }
-}
 // Relative-index affine transfer: for a block of length L, the
 // accumulator transformation is M*a+P(origin). The right block starts
 // at origin+L, so composing transfers uses exact Horner translation.
@@ -256,7 +200,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   momentUpdated:0,momentElementEvaluations:0,momentCoefficients:0,vectorMomentDemands:0,
   lineageRetained:0,lineageRetentionMisses:0,lineageReused:0,lineageTransitions:0,
   lineageMisses:0,lineageCombinedContributions:0,lengthOnlyFoldDemands:0,
-  lengthOnlyStepEvaluations:0,lengthOnlyMatrixProducts:0});
+  lengthOnlyStepEvaluations:0,lengthOnlyMatrixProducts:0,composedMomentDemands:0});
 
 export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false}={}){
   let committed,serial=0,nextNode=0,closed=false,lineageBytes=0;
@@ -533,6 +477,11 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       }
       return plan.result(new Map(families.map(item=>[item.p,item.total])),sequence.length);
     }
+    scope.memo.moment=(source,plan)=>{
+      if(source!==sequence||!incremental||!scope.budget)return;
+      metrics.composedMomentDemands++;
+      return momentSum(plan);
+    };
     scope.memo.fold=(fn,values)=>{
       if(values[0]!==sequence)return;
       metrics.foldDemands++;
@@ -554,7 +503,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         metrics.lengthOnlyMatrixProducts+=(work.matrixSquares??0)+(work.matrixVectorProducts??0);
         return result;
       }
-      const shared=specializeMoments(fn,captures,seed);
+      const shared=specializeNativeMoments(fn,captures,seed,evaluateNative);
       if(shared)return momentSum(shared);
       const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]);
       const plan=additivePlan(fn,captures);
@@ -641,7 +590,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     }finally{
       if(!succeeded)discardHistory(entry=>entry.to>startingSerial);
       for(const {name,env} of prepared)env.delete(name);
-      delete scope.memo.fold;scope.endSequence();
+      delete scope.memo.fold;delete scope.memo.moment;scope.endSequence();
     }
   }
   return {run,close(){closed=true;committed=undefined;lineage.length=0;lineageBytes=0;}};
