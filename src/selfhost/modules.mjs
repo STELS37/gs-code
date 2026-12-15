@@ -1,5 +1,7 @@
 // Bootstrap modules are source-owned. Generated targets are checked-in seeds.
 import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {fileURLToPath} from "node:url";
 export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/types.gs",output:"generated/native-types.mjs"}),
   Object.freeze({source:"selfhost/linear.gs",output:"generated/native-linear.mjs"}),
@@ -15,7 +17,13 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/elf-record.gs",output:"generated/native-elf-record.mjs"}),
   Object.freeze({source:"selfhost/parser-graph.gs",output:"generated/native-parser-graph.mjs"}),
   Object.freeze({source:"selfhost/frontend.gs",output:"generated/native-frontend.mjs",
-    dependencies:Object.freeze(["selfhost/lexical.gs","selfhost/parser-graph.gs"])})
+    dependencies:Object.freeze(["selfhost/lexical.gs","selfhost/parser-graph.gs"])}),
+  Object.freeze({source:"selfhost/module-index.gs",output:"generated/native-module-index.mjs",
+    dependencies:Object.freeze(["selfhost/frontend.gs"])}),
+  Object.freeze({source:"selfhost/symbols.gs",output:"generated/native-symbols.mjs",
+    dependencies:Object.freeze(["selfhost/module-index.gs"])}),
+  Object.freeze({source:"selfhost/type-graph.gs",output:"generated/native-type-graph.mjs",
+    dependencies:Object.freeze(["selfhost/types.gs"])})
 ]);
 
 // Dependency closure is source identity, not a generated copy of GS code.
@@ -37,4 +45,9 @@ export function selfhostSourcePaths(target,registry=selfhostModules){
 }
 export function readSelfhostSource(target,root=new URL("../",import.meta.url),registry=selfhostModules){
   return selfhostSourcePaths(target,registry).map(path=>readFileSync(new URL(path,root),"utf8")).join("\n");
+}
+export function readRegisteredNativeSource(file){
+  const root=new URL("../",import.meta.url),path=resolve(file);
+  const target=selfhostModules.find(m=>fileURLToPath(new URL(m.source,root))===path);
+  return target?readSelfhostSource(target,root):readFileSync(file,"utf8");
 }

@@ -12,7 +12,7 @@ export function checkLinuxFrontendImage(plan,image){
   if(!(image instanceof Uint8Array))invalid("expected executable bytes");
   const b=Buffer.from(image),entry=176;
   checkNativeLinuxElfHeader(b);
-  const {program,kernel,table,grammarWords,geometry:g,maximum}=plan;
+  const {program,kernel,table,grammarWords,geometry:g,maximum,mode,entry:kernelEntry}=plan;
   let p=entry;
   const errors=[],rejections=[],allocations=[],calls=[];
   function take(...words){
@@ -73,6 +73,9 @@ export function checkLinuxFrontendImage(plan,image){
   load(f.n);take(0x48,0x3d);imm(maximum);rejections.push(relative(0x0f,0x87));
   affine(f.n,g.sourceBytes,f.sourceBytes);copy(f.sourceBytes,f.grammarBase);
   affine(f.n,g.tokenBase,f.tokenBase);affine(f.n,g.graphBase,f.graphBase);
+  if(mode==="module"){
+    affine(f.n,g.symbolBase,f.symbolBase);affine(f.n,g.lookupBase,f.lookupBase);
+  }
   affine(f.n,g.totalBytes);take(0x49,0x89,0xc4);
   const t=f.tokenVector,v=f.graphVector;
   affine(f.n,g.tokenWords,t);copy(f.tokenBase,t+8);copy(f.n,t+16);
@@ -95,11 +98,23 @@ export function checkLinuxFrontendImage(plan,image){
   word(f.tokenBase,4);slotLimit(f.n);save(f.tokenCount);
   affine(f.tokenCount,g.graphWords,v);copy(f.graphBase,v+8);
   affine(f.tokenCount,g.tokenWords,v+16);copy(f.tokenBase,v+24);
-  affine(f.tokenCount,g.tokenBytes,f.tokenBytes);call(v,"pg_parse");
+  if(mode==="module"){copy(f.n,v+32);constant(0,v+40);}
+  affine(f.tokenCount,g.tokenBytes,f.tokenBytes);call(v,kernelEntry);
+  if(mode==="module"){
+    word(f.graphBase,0);const noSymbols=notOne(),s=f.symbolVector,d=f.lookupVector;
+    affine(f.n,g.symbolWords,s);copy(f.symbolBase,s+8);
+    copy(v+16,s+16);copy(f.tokenBase,s+24);copy(f.n,s+32);constant(0,s+40);
+    call(s,"si_index");word(f.symbolBase,0);rejections.push(notOne());
+    affine(f.n,g.lookupWords,d);copy(f.lookupBase,d+8);copy(v,d+16);copy(f.graphBase,d+24);
+    copy(s,d+32);copy(f.symbolBase,d+40);copy(f.tokenCount,d+48);
+    call(d,"si_declarations");affine(f.tokenCount,g.symbolBytes,f.symbolBytes);
+    if(noSymbols!==p)invalid("module diagnostic symbol target");
+  }
 
   word(f.graphBase,0);const noNodes=notOne();
   affine(f.tokenCount,[2,0],f.nodeCount);
-  word(f.graphBase,12);take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x8e));
+  word(f.graphBase,12);
+  if(mode==="expression"){take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x8e));}
   slotLimit(f.nodeCount);save(f.nodeCount);
   affine(f.tokenCount,g.nodeStart);take(0x48,0x03,0x84,0x24);imm(f.graphBase);save(f.grammarBase);
   affine(f.nodeCount,g.nodeBytes,f.sourceBytes);const output=relative(0xe9);
@@ -109,6 +124,11 @@ export function checkLinuxFrontendImage(plan,image){
 
   regionTransfer(f.tokenBase,f.tokenBytes,1);writeHeader(f.graphBase);
   regionTransfer(f.grammarBase,f.sourceBytes,1);
+  if(mode==="module"){
+    word(f.graphBase,0);const skipSymbolOutput=notOne();
+    regionTransfer(f.symbolBase,f.symbolBytes,1);writeHeader(f.lookupBase);
+    if(skipSymbolOutput!==p)invalid("module diagnostic output target");
+  }
   const success=relative(0xe9);
   if(lexical!==p)invalid("lexical error output target");
   writeHeader(f.tokenBase);
@@ -125,16 +145,16 @@ export function checkLinuxFrontendImage(plan,image){
     semanticHash:program.semanticHash,imageHash:digest(b),bytes:b.length,
     entry:{offset:entry,bytes:kernelOffset-entry,verification:"independent-protocol-decoder"},
     input:{header:"u64-le source-unit count",units:"UTF-16 code units in s32-le words",maximumUnits:maximum},
-    output:{encoding:"s32-le",layout:"token header and live rows; graph header and live nodes; on lexical error only token header; on syntax error no graph nodes"},
+    output:{encoding:"s32-le",mode,layout:"token header and live rows; graph header and live nodes"+(mode==="module"?"; on module success symbol header and token-symbol IDs, declaration lookup diagnostic header":"")+"; on lexical error only token header; on syntax error no graph nodes"},
     geometry:{arenaBytes:g.totalBytes,tokenWords:g.tokenWords,graphWords:g.graphWords,grammarWords},
     kernel:{offset:kernelOffset,bytes:kernel.bytes.length,hash:digest(kernel.bytes),entrypoints:kernel.entrypoints,
       verification:"canonical-record-lowering-replay",addressEvidence:kernel.addressEvidence,machine:kernel.machine},
     grammar:{offset:tableOffset,bytes:table.length,hash:digest(table)},
-    options:{registerAllocation:plan.registerAllocation},
+    options:{registerAllocation:plan.registerAllocation,mode},
     runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:["read","mmap","write","exit"],
-      processes:1,arenaMappings:1,recordEntries:2,lexicalTraceBuffer:false,intermediateTransfers:0},
+      processes:1,arenaMappings:1,recordEntries:kernel.entries.length,lexicalTraceBuffer:false,intermediateTransfers:0},
     exitCodes:{successOrDiagnostic:0,io:2,representation:3,allocation:4}};
 }
 export function verifyNativeLinuxFrontend(input,image,options={}){
-  return checkLinuxFrontendImage(linuxFrontendPlan(input??nativeFrontendProgram(),options),image);
+  return checkLinuxFrontendImage(linuxFrontendPlan(input??nativeFrontendProgram(options.mode),options),image);
 }

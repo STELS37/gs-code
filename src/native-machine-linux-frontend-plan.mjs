@@ -7,15 +7,21 @@ import {nativeExpressionGrammarTable} from "./native-parser-graph.mjs";
 import {selfhostModules,readSelfhostSource} from "./selfhost/modules.mjs";
 
 const fail=m=>{throw new Error("GS Linux frontend: "+m);};
-const target=selfhostModules.find(m=>m.source==="selfhost/frontend.gs");
-export function nativeFrontendProgram(){return compileNative(readSelfhostSource(target));}
-export const frontendFrame=Object.freeze({bytes:144,n:0,sourceBytes:8,grammarBase:16,tokenBase:24,
-  graphBase:32,tokenBytes:40,tokenCount:48,nodeCount:56,tokenVector:64,graphVector:112});
+const targets=Object.freeze({expression:"selfhost/frontend.gs",module:"selfhost/symbols.gs"});
+export function nativeFrontendProgram(mode="expression"){
+  const target=selfhostModules.find(m=>m.source===targets[mode]);
+  if(!target)fail("unknown frontend mode "+mode);
+  return compileNative(readSelfhostSource(target));
+}
+export const frontendFrame=Object.freeze({bytes:304,n:0,sourceBytes:8,grammarBase:16,tokenBase:24,
+  graphBase:32,tokenBytes:40,tokenCount:48,nodeCount:56,tokenVector:64,graphVector:112,
+  symbolBase:160,symbolBytes:168,lookupBase:176,symbolVector:192,lookupVector:240});
 const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 const add=(a,b)=>a.map((x,i)=>x+b[i]),scale=(a,n)=>a.map(x=>x*n);
 
-export function linuxFrontendPlan(input,{registerAllocation=true}={}){
+export function linuxFrontendPlan(input,{registerAllocation=true,mode="expression"}={}){
   if(typeof registerAllocation!=="boolean")fail("invalid register allocation");
+  if(!Object.hasOwn(targets,mode))fail("unknown frontend mode "+mode);
   const program=validateNativeProgram(input),byName=new Map(program.functions.map(f=>[f.name,f]));
   const algebra=createLinearAlgebra([{name:"n",type:"int"}]),n=algebra.variable("int","n");
   const memo=new Map();
@@ -60,27 +66,44 @@ export function linuxFrontendPlan(input,{registerAllocation=true}={}){
     !equal(graphBase,add(tokenBase,tokenWords))||!equal(total,add(graphBase,graphWords))||
     !equal(nodeWords,[5n,0n])||!equal(nodeStart,[10n,23n])||
     !equal(graphWords,add(nodeStart,scale(nodeWords,2n))))fail("inconsistent region geometry");
-  const toBytes=a=>scale(a,4n),totalBytes=toBytes(total),limit=0xffffffffn;
+  const moduleMode=mode==="module",extra={};
+  let arena=total;
+  if(moduleMode){
+    const symbolBase=affine("frontend_symbol_base"),symbolWords=affine("si_capacity",[n,n]),
+      lookupBase=affine("frontend_lookup_base"),lookupWords=affine("si_lookup_capacity"),
+      symbolOutput=affine("si_output_words");
+    arena=affine("frontend_module_total");
+    if(!equal(symbolBase,total)||!equal(symbolWords,[4n,12n])||
+      !equal(lookupBase,add(symbolBase,symbolWords))||!equal(lookupWords,[1n,10n])||
+      !equal(arena,add(lookupBase,lookupWords))||!equal(symbolOutput,[1n,9n]))fail("inconsistent symbol arena geometry");
+    Object.assign(extra,{symbolBase:scale(symbolBase,4n),symbolWords,
+      lookupBase:scale(lookupBase,4n),lookupWords,symbolBytes:scale(symbolOutput,4n)});
+  }
+  const toBytes=a=>scale(a,4n),totalBytes=toBytes(arena),limit=0xffffffffn;
   if(totalBytes[0]<=0n||totalBytes[1]>limit)fail("invalid arena extent");
   const maximum=(limit-totalBytes[1])/totalBytes[0];
   if(maximum<0n||maximum>0x7fffffffn)fail("unsupported source count");
   const pairs={sourceBytes:toBytes(sourceWords),grammarBase:toBytes(sourceWords),tokenBase:toBytes(tokenBase),
     graphBase:toBytes(graphBase),tokenWords,graphWords,totalBytes,tokenBytes:toBytes(tokenWords),
-    nodeStart:toBytes(nodeStart),nodeBytes:toBytes(nodeWords)};
+    nodeStart:toBytes(nodeStart),nodeBytes:toBytes(nodeWords),...extra};
   const geometry=Object.fromEntries(Object.entries(pairs).map(([key,v])=>{
     if(v.some(x=>x<0n||x>0x7fffffffn)||v[0]*maximum+v[1]>limit)fail("invalid affine coordinate "+key);
     return [key,v.map(Number)];
   }));
   if(2n*maximum>0x7fffffffn)fail("node count exceeds signed representation");
-  const entries=["frontend_tokens","pg_parse"],expected=[["work","units","grammar"],["work","tokens"]];
+  const entry=moduleMode?"dm_index":"pg_parse",
+    entries=["frontend_tokens",entry,...(moduleMode?["si_index","si_declarations"]:[])],
+    expected=[["work","units","grammar"],moduleMode?["work","tokens","units"]:["work","tokens"],
+      ["work","tokens","units"],["work","module","symbols","n"]];
   entries.forEach((name,i)=>{
     const f=byName.get(name);
     if(!f||f.resultType!=="ints"||f.requires.length||f.parameters.length!==expected[i].length||
-      f.parameters.some((p,j)=>p.type!=="ints"||p.name!==expected[i][j]))fail("incompatible frontend entry "+name);
+      f.parameters.some((p,j)=>p.type!==(expected[i][j]==="n"?"int":"ints")||p.name!==expected[i][j]))fail("incompatible frontend entry "+name);
   });
   const kernel=compileNativeRecordBuffer(program,{fields:[{base:0,stride:4,offset:0,kind:"s32"}],
-    entries,relocatable:true,multiRegion:true,target:"x86_64-sysv",registerAllocation});
+    entries,relocatable:true,multiRegion:true,target:"x86_64-sysv",registerAllocation,
+    ...(moduleMode?{entryDomains:{si_declarations:{n:[0,Number(maximum)]}}}:{})});
   const table=Buffer.alloc(grammarTable.length*4);
   grammarTable.forEach((v,i)=>table.writeInt32LE(v,4*i));
-  return {program,kernel,table,grammarWords:grammarTable.length,geometry,maximum:Number(maximum),registerAllocation};
+  return {program,kernel,table,grammarWords:grammarTable.length,geometry,maximum:Number(maximum),registerAllocation,mode,entry};
 }

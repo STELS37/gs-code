@@ -1525,6 +1525,41 @@ original source spans, invalid continuations, shared relations, deep
 groups and long operator sequences, and compare the reconstructed typed
 expression with the canonical reference compiler.
 
+### Native module inventory, symbols and type dependencies
+
+The module frontend uses the same token representation and shared arena
+as the expression frontend. `module-index.gs` scans complete declaration
+headers and retains half-open token spans for parameter types, return
+types, requires/ensures clauses and bodies. Parenthesis depth and the
+contextual operand frontier distinguish structural types and lexical
+bindings from declaration separators. The index is a framing projection,
+not independent admission of every source grammar feature. The existing
+expression continuation kernel accepts a zero-copy token window with
+relative node coordinates and absolute source spans.
+
+`symbols.gs` interns identifier code units in a sparse prefix trie.
+Each prefix has at most the lexer alphabet's 64 possible children;
+symbol identity is an exact trie-node identity, not a probabilistic
+hash. The same arena then builds a direct symbol-to-declaration table
+and reports duplicate function names. Module mode executes four record
+entries in one process and emits the live declaration records, token
+symbol IDs and lookup diagnostic, without emitting trie scratch space.
+Its source-derived arena upper bound is 132n+13040 bytes.
+
+`type-graph.gs` links the existing primitive type laws from `types.gs`.
+Four-word constraint records refer to one-based operand identities.
+An explicit DFS evaluates each dependency once, rejects active cycles
+and checks operand/result compatibility. The adapter uses native symbol
+IDs to resolve source declarations and parameter names, and canonical
+iteration signature rules to construct constraints. Forward references,
+primitive result inference and exact constructive result equations can
+be checked without guessing a result type. The current adapter uses the
+hosted expression-window seed and does not replace structural typing,
+lexical closure conversion or the full proof/validation pass. The
+native type solver is directly executable through the existing record
+ABI. Neither source-level type compatibility nor record-byte replay is
+a general proof of program correctness.
+
 ### Freestanding ARM and physical effects
 
 The ARMv7-M backend consumes the same canonical polynomial candidates and word-operation graph as the x86 backend. It directly emits 16- and 32-bit Thumb instructions using the AAPCS32 caller-saved register subset. An independent decoder reconstructs the arithmetic of actual instruction halfwords and feeds the common modular-equivalence and exact-range proof. Target identity is part of the proof-cache key and verifier fingerprint; x86 proofs do not authorize ARM bytes.

@@ -323,6 +323,25 @@ same memory. Output contains the live token records and graph nodes,
 without continuation frames or unused capacity. The separate entries
 remain available for focused verification and execution.
 
+The module projection adds declaration ranges, exact symbol interning and
+the function-name index in the same native arena:
+
+```sh
+node src/cli.mjs native-linux-frontend /tmp/gs-module --module
+node src/cli.mjs native-linux-frontend-check /tmp/gs-module --module
+node src/cli.mjs native-linux src/selfhost/type-graph.gs tg_solve /tmp/gs-types
+node --test test/native-module-frontend.test.mjs
+```
+
+Registered self-host source files resolve their declared dependency closure
+for the native-linux commands. Module output preserves original token
+coordinates and includes per-token symbol IDs. `pg_parse_window` parses
+an expression against the shared full-module token buffer.
+`native-type-graph.mjs` projects primitive expressions and named iteration
+signatures into the native `tg_solve` constraint graph. Structural type
+construction, lexical closure conversion, full semantic admission and
+machine-code synthesis still use the reference compiler.
+
 ### Cortex-M3 firmware
 
 ```sh

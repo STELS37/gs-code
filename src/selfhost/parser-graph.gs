@@ -34,6 +34,14 @@ fn pg_field(s:ints,slot:int) -> int
 fn pg_fact(t:ints,cursor:int,slot:int) -> int
   ensures result==ints_get(t,8+7*cursor+slot,-1);
 
+// A continuation uses relative token coordinates. Its root frame's
+// unused slot 8 carries the absolute window origin, so a complete source
+// buffer can be shared by every expression without copying token rows.
+fn pg_peek(s:ints,t:ints,n:int,cursor:int,slot:int) -> int
+  ensures result==(cursor==n ? (slot==0 ? 0 : -1) :
+    cursor<0 || cursor>n ? -1 :
+    ints_get(t,8+7*(ints_get(s,16,0)+cursor)+slot,-1));
+
 fn pg_fail(s:ints,status:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(ints_set(s,0,status),6,ints_get(s,1,0));
@@ -74,10 +82,10 @@ fn pg_start(s:ints,phase:int,token:int,a:int,b:int,prefix:int,chain:int,advance:
 
 fn pg_atom(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let i=ints_get(s,1,0), k=pg_fact(t,i,0), binding=pg_fact(t,i,1) in
+  = let i=ints_get(s,1,0), k=pg_peek(s,t,n,i,0), binding=pg_peek(s,t,n,i,1) in
     k==2 ? pg_push(pg_start(s,2,i,0,0,0,0,i+1),n,0) :
     binding>0 ? pg_push(pg_start(s,3,i,0,0,0,0,i+1),n,binding) :
-    k==9 && pg_fact(t,i+1,0)==2 ?
+    k==9 && pg_peek(s,t,n,i+1,0)==2 ?
       pg_start(s,7,i,0,0,0,0,i+2) :
     k==1 || k==9 ?
       ints_set(pg_value(pg_node(s,n,1,i,0,0,0),ints_get(s,3,0)+1,0,1),1,i+1) :
@@ -92,8 +100,8 @@ fn pg_return(s:ints,n:int) -> ints
 
 fn pg_follow(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let i=ints_get(s,1,0), k=pg_fact(t,i,0), binding=pg_fact(t,i,2),
-      right=pg_fact(t,i,3), chain=pg_fact(t,i,4), left=pg_field(s,2),
+  = let i=ints_get(s,1,0), k=pg_peek(s,t,n,i,0), binding=pg_peek(s,t,n,i,2),
+      right=pg_peek(s,t,n,i,3), chain=pg_peek(s,t,n,i,4), left=pg_field(s,2),
       shared=pg_field(s,4), continuing=chain==1 && shared!=0 in
     binding<0 || binding<pg_field(s,1) ? pg_return(s,n) :
     k==7 ? pg_push(pg_start(s,5,i,left,0,0,0,i+1),n,right) :
@@ -114,19 +122,19 @@ fn pg_child(s:ints,t:ints,n:int,phase:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0), rhs=ints_get(s,5,0), token=pg_field(s,3),
       id=ints_get(s,3,0)+1 in
-    phase==2 ? (pg_fact(t,i,0)==3 ?
+    phase==2 ? (pg_peek(s,t,n,i,0)==3 ?
       ints_set(pg_value(s,rhs,0,1),1,i+1) : pg_fail(s,2)) :
     phase==3 ? pg_value(pg_node(s,n,2,token,rhs,0,0),id,0,1) :
     phase==4 ? pg_binary(s,n) :
-    phase==5 ? (pg_fact(t,i,0)==5 ?
+    phase==5 ? (pg_peek(s,t,n,i,0)==5 ?
       pg_push(pg_start(s,6,token,pg_field(s,6),rhs,0,0,i+1),n,
-        pg_fact(t,token,3)) : pg_fail(s,2)) :
+        pg_peek(s,t,n,token,3)) : pg_fail(s,2)) :
     pg_value(pg_node(s,n,4,token,pg_field(s,6),pg_field(s,7),rhs),id,0,9);
 
 fn pg_call_next(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0), token=pg_field(s,3) in
-    pg_fact(t,i,0)==3 ?
+    pg_peek(s,t,n,i,0)==3 ?
       ints_set(pg_value(pg_node(s,n,5,token,0,0,0),ints_get(s,3,0)+1,0,1),1,i+1) :
       pg_push(pg_phase(s,8),n,0);
 
@@ -134,7 +142,7 @@ fn pg_call_child(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0), token=pg_field(s,3), rhs=ints_get(s,5,0),
       id=ints_get(s,3,0)+1, count=pg_field(s,7)+1, head=pg_field(s,6),
-      k=pg_fact(t,i,0) in
+      k=pg_peek(s,t,n,i,0) in
     k==3 ?
       ints_set(pg_value(pg_node(pg_node(s,n,6,token,rhs,head,0),
         n,5,token,id,count,0),id+1,0,1),1,i+1) :
@@ -161,12 +169,17 @@ fn pg_init(s:ints) -> ints
   = pg_new_frame(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
     0,0),1,0),2,0),3,0),4,0),5,0),6,0),7,0),0,0);
 
+fn pg_parse_window(work:ints,tokens:ints,start:int,end:int) -> ints
+  ensures ints_len(result)==ints_len(work)
+  = let count=ints_get(tokens,1,-1), n=end-start in
+    ints_get(tokens,0,0)!=1 || start<0 || end<start || end>count ||
+      ints_len(tokens)<pg_token_capacity(count) || pg_fact(tokens,count,0)!=0 ||
+      ints_len(work)<pg_workspace(n) ? pg_fail(work,3) :
+    iterate(pg_step,8*(n+1),ints_set(pg_init(work),16,start),tokens,n);
+
 fn pg_parse(work:ints,tokens:ints) -> ints
   ensures ints_len(result)==ints_len(work)
-  = let n=ints_get(tokens,1,-1) in
-    ints_get(tokens,0,0)!=1 || n<0 || ints_len(tokens)<8+7*(n+1) ||
-      ints_len(work)<pg_workspace(n) || pg_fact(tokens,n,0)!=0 ? pg_fail(work,3) :
-    iterate(pg_step,8*(n+1),pg_init(work),tokens,n);
+  = pg_parse_window(work,tokens,0,ints_get(tokens,1,-1));
 
 
 // Compact the lexical trace to the exact token buffer consumed by pg_parse.
