@@ -4,13 +4,13 @@
 // blocks. The latter is associative, not necessarily commutative.
 import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody} from "./native-language.mjs";
 import {createNativeDemandScope} from "./native-computation.mjs";
-import {synthesizeAffineFold,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
+import {synthesizeAffineFold,synthesizeAffineIndexPlan,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {validateNativeSequenceDelta} from "./native-sequence-delta.mjs";
 import {encodeNativeValue} from "./native-values.mjs";
-import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplice,reduceNativeSequenceBlocks} from "./native-persistent-sequence.mjs";
+import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplice,reduceNativeSequenceBlocks,isNativePersistentSequence} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
 const has=(o,k)=>Object.hasOwn(o,k);
@@ -26,13 +26,23 @@ function additivePlan(fn,captures){
     // A multiplier specialized by exact captures may become one, even
     // when its unspecialized polynomial is not identically one.
     if(!scalar.unitMultiplier&&evaluateNative(scalar.multiplier,env,empty,memo)!==1n)return;
-    const [indexSensitive]=mapNativeExpressionGraph([scalar.offset],(n,args)=>
-      n.op==="var"&&n.name===names[2]||Boolean(args?.some(Boolean)));
-    return {evidence:scalar.evidence,zero:()=>0n,add:scalarAdd,sub:scalarSub,zeroOffset:scalar.zeroOffset,
-      indexSensitive,accept:seed=>typeof seed==="bigint",result:(total,seed)=>seed+total,
+    const [dependencies]=mapNativeExpressionGraph([scalar.offset],(n,args)=>
+      n.op==="var"?Number(n.name===names[1])+2*Number(n.name===names[2]):(args??[]).reduce((bits,v)=>bits|v,0));
+    const sensitive=Boolean(dependencies&2),split=(sensitive||!(dependencies&1))&&!scalar.zeroOffset?
+      synthesizeAffineIndexPlan(fn)?.separable:undefined,
+      offset=split?.offset??scalar.offset,indexSensitive=sensitive&&!split;
+    return {evidence:scalar.evidence,zero:()=>0n,add:scalarAdd,sub:scalarSub,
+      kind:split?"separable-index":"ordinary-offset",zeroOffset:split?.zeroOffset??scalar.zeroOffset,
+      indexSensitive,accept:seed=>typeof seed==="bigint",
+      result(total,seed,length){
+        if(!split)return seed+total;
+        env.set(names[2],BigInt(length));
+        try{return seed+total+evaluateNative(split.prefix.numerator,env,empty,memo)/split.prefix.denominator;}
+        finally{env.set(names[2],0n);}
+      },
       offset(value,index){
         env.set(names[1],value);env.set(names[2],BigInt(index));
-        try{return evaluateNative(scalar.offset,env,empty,memo);}
+        try{return evaluateNative(offset,env,empty,memo);}
         finally{env.set(names[1],0n);env.set(names[2],0n);}
       }};
   }
@@ -48,11 +58,48 @@ function additivePlan(fn,captures){
     }};
 }
 
+// Relative-index affine transfer: for a block of length L, the
+// accumulator transformation is M*a+P(origin). The right block starts
+// at origin+L, so composing transfers uses exact Horner translation.
+// The storage node's identity is now independent of its absolute index.
+function relativePlan(fn,captures,metrics){
+  const plan=synthesizeAffineIndexPlan(fn)?.relative;
+  if(!plan)return;
+  const names=fn.parameters.map(p=>p.name),env=new Map(names.map((name,i)=>[name,i<3?0n:captures[i-3]])),
+    functions=new Map(),memo=new Map(),evaluate=term=>evaluateNative(term,env,functions,memo),
+    factor=plan.fixedMultiplier?evaluate(plan.multiplier):undefined,
+    shift=factor!==undefined&&factor>0n&&(factor&(factor-1n))===0n?BigInt(factor.toString(2).length-1):undefined,
+    zero=()=>Array(plan.degree+1).fill(0n);
+  const empty=()=>({length:0,multiplier:1n,coefficients:zero()});
+  function combine(left,right){
+    const translated=translateAffinePolynomial(right.coefficients,BigInt(left.length)),
+      scale=shift!==undefined?x=>x<<(shift*BigInt(right.length)):x=>right.multiplier*x;
+    return {length:left.length+right.length,multiplier:shift!==undefined?1n:right.multiplier*left.multiplier,
+      coefficients:left.coefficients.map((x,i)=>scale(x)+translated[i])};
+  }
+  return {relative:true,indexSensitive:false,kind:"relative-polynomial",accept:seed=>typeof seed==="bigint",empty,combine,
+    block(values){
+      let multiplier=1n,coefficients=zero();
+      for(let i=0;i<values.length;i++){
+        env.set(names[1],values[i]);
+        const a=factor??evaluate(plan.multiplier),
+          b=translateAffinePolynomial(plan.coefficients.map(evaluate),BigInt(i));
+        metrics.relativeCoefficientEvaluations++;
+        if(shift===undefined)multiplier*=a;
+        coefficients=coefficients.map((x,j)=>a*x+b[j]);
+      }
+      env.set(names[1],0n);
+      return {length:values.length,multiplier,coefficients};
+    },
+    result(summary,seed){return (shift===undefined?summary.multiplier*seed:seed<<(shift*BigInt(summary.length)))+summary.coefficients[0];},
+    payload:summary=>[summary.length,summary.multiplier,...summary.coefficients]};
+}
+
 // Use the same certified transfer representation as the compiler and
 // worker runtime. A leaf summarizes its original source interval; an
 // internal node composes left THEN right. The input index is in the cache
 // identity only if a coefficient actually depends on the absolute index.
-function orderedPlan(program,functions,fn,captures,metrics){
+function orderedPlan(program,functions,fn,captures,metrics,preferRelative){
   const scalar=synthesizeAffineFold(fn),vector=scalar?undefined:synthesizeVectorFold(fn),
     finite=!scalar&&!vector&&fn.resultType==="bool"&&fn.parameters[0]?.type==="bool"&&nativeFunctionTotal(program,fn.name);
   if(!scalar&&!vector&&!finite)return;
@@ -66,6 +113,10 @@ function orderedPlan(program,functions,fn,captures,metrics){
   if(scalar){
     const [a,b]=mapNativeExpressionGraph([scalar.multiplier,scalar.offset],(n,args)=>
       n.op==="var"&&n.name===fn.parameters[2].name||Boolean(args?.some(Boolean)));
+    if(preferRelative&&!a&&b){
+      const relative=relativePlan(fn,captures,metrics);
+      if(relative)return relative;
+    }
     const flags=Number(scalar.fixedMultiplier)+2*Number(scalar.zeroOffset),
       config=affineFoldFactor(step,captures,flags);
     return {indexSensitive:a||b,accept:seed=>typeof seed==="bigint",
@@ -141,7 +192,9 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   removedElements:0,insertedElements:0,summaryRetentionMisses:0,allocatedLeafCells:0,
   orderedFoldDemands:0,orderedEvaluatedBlocks:0,orderedReusedBlocks:0,orderedEvaluatedElements:0,
   orderedReusedElements:0,orderedCompositions:0,orderedStepEvaluations:0,orderedMatrixProducts:0,
-  orderedRetentionMisses:0,orderedBooleanDemands:0});
+  orderedRetentionMisses:0,orderedBooleanDemands:0,separableIndexDemands:0,
+  relativeFoldDemands:0,relativeCoefficientEvaluations:0,relativeEvaluatedElements:0,relativeReusedElements:0,
+  relativeCompositions:0});
 
 export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0}={}){
   let committed,serial=0,nextNode=0,closed=false;
@@ -182,11 +235,12 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       const bytes=128+scope.valueBytes(record.total);
       if(!scope.summary.put(key,record,bytes))metrics.summaryRetentionMisses++;
     }
-    function ordered(fn,seed,captures,identity,fallback){
-      const plan=orderedPlan(program,functions,fn,captures,metrics);
+    function ordered(fn,seed,captures,identity,fallback,supplied){
+      const plan=supplied??orderedPlan(program,functions,fn,captures,metrics,isNativePersistentSequence(sequence));
       if(!plan?.accept(seed))return fallback();
       metrics.orderedFoldDemands++;if(plan.finite)metrics.orderedBooleanDemands++;
-      const prefix="ordered:"+identity+":",work={};
+      if(plan.relative)metrics.relativeFoldDemands++;
+      const prefix=(plan.relative?"relative:":"ordered:")+identity+":",work={};
       function key(node,index,create=false){
         let id=nodeIds.get(node);
         if(id===undefined&&create){id=++nextNode;nodeIds.set(node,id);}
@@ -208,6 +262,11 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         ["evaluatedBlocks","orderedEvaluatedBlocks"],["reusedBlocks","orderedReusedBlocks"],
         ["evaluatedElements","orderedEvaluatedElements"],["reusedElements","orderedReusedElements"],
         ["compositions","orderedCompositions"]])metrics[destination]+=work[source]??0;
+      if(plan.relative){
+        metrics.relativeEvaluatedElements+=work.evaluatedElements??0;
+        metrics.relativeReusedElements+=work.reusedElements??0;
+        metrics.relativeCompositions+=work.compositions??0;
+      }
       return plan.result(transfer,seed);
     }
     scope.memo.fold=(fn,values)=>{
@@ -217,19 +276,28 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       if(!incremental||!scope.budget)return fallback();
       const [,seed,...captures]=values;
       if(captures.some(v=>typeof v!=="bigint"))return fallback();
-      const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]),
-        key="additive:"+identity;
+      const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]);
       const plan=additivePlan(fn,captures);
       if(!plan?.accept(seed))return ordered(fn,seed,captures,identity,fallback);
+      if(plan.kind==="separable-index")metrics.separableIndexDemands++;
+      const key="additive:"+(plan.kind??"vector")+":"+identity,
+        getRelative=()=>plan.indexSensitive&&typeof seed==="bigint"&&isNativePersistentSequence(sequence)?relativePlan(fn,captures,metrics):undefined;
       const record=scope.summary.get(key);
       if(record?.token===token){
         metrics.summaryHits++;
-        return plan.result(record.total,seed);
+        return plan.result(record.total,seed,sequence.length);
       }
       if(record&&previous&&record.token===previous.token){
         const {delta,value:oldSequence}=previous;
-        if(plan.indexSensitive&&delta.shifted)metrics.invalidatedIndexSummaries++;
-        else{
+        if(plan.indexSensitive&&delta.shifted){
+          const relative=getRelative();
+          if(relative){
+            const total=ordered(fn,0n,captures,identity,fallback,relative);
+            metrics.updatedSummaries++;retain(key,{total,token});
+            return plan.result(total,seed,sequence.length);
+          }
+          metrics.invalidatedIndexSummaries++;
+        }else{
           // Do this only when a current consumer demands the computation.
           // Inactive code/branches need no updates or previous-root history.
           let total=record.total;
@@ -243,14 +311,16 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           }
           metrics.updatedSummaries++;
           retain(key,{total,token});
-          return plan.result(total,seed);
+          return plan.result(total,seed,sequence.length);
         }
       }
       let total=plan.zero(),i=0;
-      if(!plan.zeroOffset)for(const value of nativeSequenceValues(sequence))total=plan.add(total,contribution(plan,value,i++,false));
+      const relative=getRelative();
+      if(relative)total=ordered(fn,0n,captures,identity,fallback,relative);
+      else if(!plan.zeroOffset)for(const value of nativeSequenceValues(sequence))total=plan.add(total,contribution(plan,value,i++,false));
       metrics.summaryBuilds++;
       retain(key,{total,token});
-      return plan.result(total,seed);
+      return plan.result(total,seed,sequence.length);
     };
     function advance(patch){
       const delta=describeDelta(sequence,patch);
@@ -287,7 +357,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       return {sequenceRevision,epochs,execution:{...scope.report(requests.length*epochs.length),
         schema:"gs-code/native-sequence-demand-v1",initialLength,epochs:epochs.length,
         ...totals,wallNs:Number(process.hrtime.bigint()-started),
-        proof:"Exact additive offsets, certified ordered affine transfers, or exhaustive total Boolean state maps over immutable source-coordinate revisions",
+        proof:"Exact additive offsets and discrete prefixes, relative-index polynomial or certified ordered affine transfers, and exhaustive total Boolean state maps over immutable source-coordinate revisions",
         scope:"Immutable input history. Exact calls and observed point/length dependencies are revalidated on demand; full-source consumers are invalidated conservatively. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; unsupported folds use ordinary execution."}};
     }finally{
       for(const {name,env} of prepared)env.delete(name);

@@ -256,9 +256,10 @@ test("ordered vector and exact Boolean maps preserve source order, index-sensiti
   assert.equal(result.execution.orderedBooleanDemands,3*result.epochs.length);
   assert.ok(result.execution.orderedMatrixProducts>0);
   assert.equal(result.epochs[1].execution.orderedEvaluatedElements,4*128);
-  // After insertion, absolute-index transfers cannot borrow shifted
-  // subtrees, whereas the other three transition maps can.
-  assert.ok(result.epochs[2].execution.orderedEvaluatedElements>3072);
+  // The scalar multiplier is index-independent. Relative polynomial
+  // transfers now also reuse shifted subtrees instead of rebuilding them.
+  assert.ok(result.epochs[2].execution.orderedEvaluatedElements<1024,JSON.stringify(result.epochs[2].execution));
+  assert.ok(result.epochs[2].execution.relativeReusedElements>3072);
   assert.ok(result.epochs[2].execution.orderedReusedElements>4096*3);
   const cold=runNativeSequenceDemand(p,req,sequence,{maxMemoBytes:0});
   parity(cold,result.epochs.map(e=>e.values));
@@ -589,4 +590,110 @@ test("clearing or resizing a retained session never recycles its public input re
     assert.equal(c.sequenceRevision,2);
     assert.equal((await s.run({...args,sequence:{baseSequenceRevision:2}})).epochs[0].results[0].value,"4");
   }finally{await s.close();}
+});
+
+test("symbolic index prefixes eliminate scans for separated powers, and mixed powers reuse shifted storage blocks",t=>{
+  const p=graph("fn sep(a:int,v:int,i:int,c:int)->int=a+v*v+c*i*i-i+3; "+
+    "fn prefix(a:int,v:int,i:int,c:int)->int=a+c*i*i+2*i+7; "+
+    "fn mixed(a:int,v:int,i:int,c:int)->int=a+v*i*i+c*i+v*c; "+
+    "fn recur(a:int,v:int,i:int,c:int)->int=-a+v*i*i+c*i; "+
+    "fn s(xs:ints)->int=fold(sep,xs,9,7); fn p(xs:ints)->int=fold(prefix,xs,-2,5); "+
+    "fn m(xs:ints)->int=fold(mixed,xs,11,3); fn r(xs:ints)->int=fold(recur,xs,17,-4);");
+  const n=8192,initial=Array.from({length:n},(_,i)=>i%7-3),requests=["s","p","m","r"].map(name=>request(name)),
+    sequence={initial,deltas:[
+      {length:n,edits:[[100,1,["123456789012345678901"]]]},
+      {length:n,edits:[[10,0,["7","-9","3"]]]},
+      {length:n+3,edits:[[50,2,[]],[4000,1,["8"]]]},
+      {length:n+1,edits:[[1,1,["2","-8"]],[6000,1,[]]]}
+    ]};
+  const r=runNativeSequenceDemand(p,requests,sequence);
+  parity(r,reference(p,requests,sequence));
+  parity(r,runNativeSequenceDemand(p,requests,sequence,{incremental:false}).epochs.map(e=>e.values));
+  assert.equal(r.epochs[0].execution.initialOffsetEvaluations,n);
+  assert.equal(r.epochs[0].execution.separableIndexDemands,2);
+  assert.equal(r.epochs[0].execution.relativeEvaluatedElements,2*n);
+  assert.equal(r.epochs[1].execution.deltaOffsetEvaluations,4); // separated and mixed point deltas
+  assert.equal(r.epochs[1].execution.relativeEvaluatedElements,128); // only the nonunit recurrence
+  for(const epoch of r.epochs.slice(1)){
+    assert.equal(epoch.execution.initialOffsetEvaluations,0);
+    assert.equal(epoch.execution.invalidatedIndexSummaries,0);
+    assert.ok(epoch.execution.relativeEvaluatedElements<1024,JSON.stringify(epoch.execution));
+    assert.ok(epoch.execution.relativeReusedElements>n-1024);
+  }
+  const only=runNativeSequenceDemand(p,[request("p")],sequence);
+  assert.equal(only.execution.initialOffsetEvaluations,0);
+  assert.equal(only.execution.deltaOffsetEvaluations,0);
+  assert.equal(only.execution.orderedEvaluatedElements,0);
+  parity(only,reference(p,[request("p")],sequence));
+  t.diagnostic(JSON.stringify(r.epochs.map(e=>({
+    length:e.length,offsets:e.execution.initialOffsetEvaluations,delta:e.execution.deltaOffsetEvaluations,
+    relative:e.execution.relativeEvaluatedElements,reused:e.execution.relativeReusedElements}))));
+});
+
+test("relative affine transfers preserve zero, signed and power-of-two factors, variable multipliers and exact captures",()=>{
+  const p=graph("fn fixed(a:int,v:int,i:int,c:int)->int=c*a+v*i*i-i+7; "+
+    "fn variable(a:int,v:int,i:int,c:int)->int=v*a+c*v*i+i*i*i; "+
+    "fn f(xs:ints,c:int,s:int)->int=fold(fixed,xs,s,c); "+
+    "fn g(xs:ints)->int=fold(variable,xs,13,-5);");
+  const n=2048,initial=Array.from({length:n},(_,i)=>i%2===0?1:-1),sequence={initial,deltas:[
+    {length:n,edits:[[12,0,["2","-1","0"]]]},
+    {length:n+3,edits:[[43,2,[]],[100,1,["-3"]]]},
+    {length:n+1,edits:[[0,1,["17"]]]}
+  ]},requests=[0,1,-1,2,-2].map(c=>request("f","xs",{c,s:11})).concat(request("g"));
+  const result=runNativeSequenceDemand(p,requests,sequence);
+  parity(result,reference(p,requests,sequence));
+  assert.equal(result.execution.invalidatedIndexSummaries,0);
+  assert.ok(result.epochs[1].execution.relativeReusedElements>5*n);
+  assert.ok(result.epochs[1].execution.relativeEvaluatedElements<6*512);
+  const pool=createNativeResourcePool({maxBytes:4096});
+  const evicted=runNativeSequenceDemand(p,requests,sequence,{resources:pool});
+  parity(evicted,result.epochs.map(e=>e.values));
+  assert.ok(evicted.execution.peakMemoBytes<=4096);
+  assert.equal(pool.stats().clients,0);
+});
+
+test("index-dependent multipliers and higher-degree offsets retain exact fallback semantics",()=>{
+  const ninth=Array(9).fill("i").join("*");
+  const p=graph("fn step(a:int,v:int,i:int)->int=(i+1)*a+v; "+
+    "fn mixed(a:int,v:int,i:int)->int=a+v*"+ninth+"; "+
+    "fn a(xs:ints)->int=fold(step,xs,0); fn b(xs:ints)->int=fold(mixed,xs,0);");
+  const n=1024,requests=[request("a"),request("b")],sequence={
+    initial:Array.from({length:n},(_,i)=>i%2),
+    deltas:[{length:n,edits:[[3,0,["2","3"]]]}]
+  };
+  const r=runNativeSequenceDemand(p,requests,sequence);
+  parity(r,reference(p,requests,sequence));
+  assert.equal(r.execution.relativeFoldDemands,0);
+  assert.equal(r.epochs[1].execution.invalidatedIndexSummaries,1);
+  assert.equal(r.epochs[1].execution.initialOffsetEvaluations,n+2);
+  assert.ok(r.epochs[1].execution.orderedEvaluatedElements>=n-128);
+});
+
+test("relative polynomial translation obeys evaluation and composition at arbitrary signed origins",async()=>{
+  const {translateAffinePolynomial}=await import("../src/native-fold-synthesis.mjs");
+  const evaluate=(coefficients,x)=>coefficients.reduceRight((n,c)=>n*x+c,0n);
+  let seed=913;
+  const random=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  for(let degree=0;degree<=8;degree++)for(let i=0;i<50;i++){
+    const p=Array.from({length:degree+1},()=>BigInt(random(1001)-500)),
+      d=BigInt(random(4001)-2000),e=BigInt(random(4001)-2000),x=BigInt(random(4001)-2000);
+    const translated=translateAffinePolynomial(p,d);
+    assert.equal(evaluate(translated,x),evaluate(p,x+d));
+    assert.deepEqual(translateAffinePolynomial(translated,e),translateAffinePolynomial(p,d+e));
+  }
+});
+
+test("a constant captured additive offset is evaluated from length without visiting input elements",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,c:int)->int=a+c+3; fn f(xs:ints,c:int)->int=fold(step,xs,11,c);");
+  const initial=Array.from({length:8192},(_,i)=>i),sequence={initial,deltas:[
+    {length:8192,edits:[[100,1,["99999"]]]},
+    {length:8192,edits:[[3,0,["7","8"]]]},
+    {length:8194,edits:[[1000,4,[]]]}
+  ]},requests=[request("f","xs",{c:7}),request("f","xs",{c:-3})];
+  const r=runNativeSequenceDemand(p,requests,sequence);
+  parity(r,reference(p,requests,sequence));
+  assert.equal(r.execution.initialOffsetEvaluations,0);
+  assert.equal(r.execution.deltaOffsetEvaluations,0);
+  assert.equal(r.execution.orderedEvaluatedElements,0);
+  assert.deepEqual(r.epochs.map(e=>e.values),[8192,8192,8194,8190].map(n=>[11n+10n*BigInt(n),11n]));
 });

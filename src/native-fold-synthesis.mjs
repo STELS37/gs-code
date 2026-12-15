@@ -2,7 +2,7 @@
 // Derive its two coefficients from the shared exact polynomial basis.
 // The composition is associative, but in general NOT commutative.
 import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polynomial.mjs";
-import {sameTerms,termExpression} from "./native-recurrence.mjs";
+import {sameTerms,termExpression,additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {shareNativeExpressionRoots,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {hashObject} from "./snapshot.mjs";
 
@@ -68,6 +68,72 @@ export function synthesizeAffineFold(fn){
   }catch(error){if(!(error instanceof FoldBudget))throw error;}
   if(Object.isFrozen(fn))cache.set(fn,result);
   return result;
+}
+
+// Refine the same verified affine coefficients into index-independent
+// and index-dependent pieces. The existing discrete-antiderivative
+// checker proves the prefix of the latter; no sampled identities.
+const indexPlans=new WeakMap();
+export function synthesizeAffineIndexPlan(fn){
+  if(!fn)return;
+  if(indexPlans.has(fn))return indexPlans.get(fn);
+  const scalar=synthesizeAffineFold(fn);
+  let result;
+  if(scalar)try{
+    const names=fn.parameters.map(p=>p.name),terms=basisFor(names),A=terms(scalar.multiplier),B=terms(scalar.offset),
+      power=(term,slot)=>{
+        const at=term.powers.findIndex((v,i)=>i%2===0&&v===slot);
+        return at<0?0:term.powers[at+1];
+      };
+    if(!A.some(t=>power(t,2))){
+      const degree=B.reduce((d,t)=>Math.max(d,power(t,2)),0);
+      // All terms independent of the element, including constants and
+      // captures, belong to the exact length-dependent prefix.
+      const local=B.filter(t=>power(t,1)),indexed=B.filter(t=>!power(t,1));
+      let separable;
+      if(scalar.fixedMultiplier&&indexed.length&&local.every(t=>!power(t,2))){
+        const offset=termExpression(local,names),indexOffset=termExpression(indexed,names);
+        if(!sameTerms(terms(op("add",offset,indexOffset)),B))throw new Error("Invalid separable affine offset");
+        const prefix=additivePolynomialRecurrence({parameters:fn.parameters,requires:[],resultType:"int",
+          body:op("add",variable(names[0]),indexOffset)},{index:2,ignored:[1]});
+        if(prefix)separable=Object.freeze({offset,zeroOffset:local.length===0,prefix});
+      }
+      // Small bounded degree permits a compact closed polynomial
+      // transfer. Higher degree keeps the existing exact evaluator.
+      let relative;
+      if(degree>0&&degree<=8){
+        const groups=Array.from({length:degree+1},()=>[]);
+        for(const t of B){
+          const powers=[];
+          for(let i=0;i<t.powers.length;i+=2)if(t.powers[i]!==2)powers.push(t.powers[i],t.powers[i+1]);
+          groups[power(t,2)].push({coefficient:t.coefficient,powers});
+        }
+        const coefficients=shareNativeExpressionRoots(groups.map(group=>termExpression(group,names)));
+        let reconstructed=coefficients.at(-1);
+        for(let i=degree-1;i>=0;i--)reconstructed=op("add",op("mul",reconstructed,variable(names[2])),coefficients[i]);
+        if(!sameTerms(terms(reconstructed),B))throw new Error("Invalid relative affine coefficients");
+        relative=Object.freeze({degree,coefficients:Object.freeze(coefficients),multiplier:scalar.multiplier,
+          fixedMultiplier:scalar.fixedMultiplier,unitMultiplier:scalar.unitMultiplier,evidence:scalar.evidence});
+      }
+      if(separable||relative)result=Object.freeze({separable,relative});
+    }
+  }catch(error){if(!(error instanceof FoldBudget))throw error;}
+  if(Object.isFrozen(fn))indexPlans.set(fn,result);
+  return result;
+}
+
+// Horner translation p(x+d). Each stage multiplies the partial
+// polynomial by (x+d), then adds the next exact integer coefficient.
+// Thus the vector represents the same polynomial at a new origin.
+export function translateAffinePolynomial(coefficients,delta){
+  if(delta===0n)return coefficients.slice();
+  const out=[coefficients.at(-1)];
+  for(let i=coefficients.length-2;i>=0;i--){
+    out.push(0n);
+    for(let j=out.length-1;j>0;j--)out[j]=out[j-1]+delta*out[j];
+    out[0]=delta*out[0]+coefficients[i];
+  }
+  return out;
 }
 
 // All runtime helpers are self-contained for the portable JS emitter.
