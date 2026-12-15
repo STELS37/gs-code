@@ -922,6 +922,75 @@ Agents can resolve compiler diagnostics or stack-trace source coordinates direct
 
 The change kernel also returns narrow, source-linked declaration impact witnesses in each original snapshot. Modified symbols, added or removed semantic dependencies, and changes in effects seed state-aware traversal. Each reached declaration records a direct cause or a dependency/state-write witness; a write through an unchanged callee retains its call chain. Implicit file ownership does not expand every unrelated sibling into this focused view. The existing broader file-level verification and value-flow analysis remain independent of this prioritization. The agent API and MCP expose these witnesses as `declaration-impact-before` and `declaration-impact-after` pages via `gs_changes`, with optional pinned source and dependency context in the same request. `source-changed-files` provides the exact changed source inputs separately. Pages compact only the requested evidence.
 
+### Shared ordered-pair semantic reviews
+
+A resource-managed shared snapshot store now owns immutable change
+reports keyed by the ordered baseline and candidate semantic identities.
+Project aliases and independently captured identical roots can share
+the result, while each agent keeps its own pinned baseline, current
+root, expected-root checks and explicit checkpoints. The store admits
+only pinned views opened by that store. The report includes the complete
+existing comparison semantics, not a summary or a runtime verification
+result. Reversed pairs remain distinct.
+
+The synchronous comparison kernel computes and seals the report before
+publishing a cache entry. Subsequent review summaries and change pages
+reuse that exact immutable report; agent APIs still return detached
+results. Failed computations are never retained. No source, receipt or
+semantic object is written by the review cache, and explicit snapshot
+verification still reads the ordinary original records. Merkle and
+legacy comparisons use their existing full-graph path on cache misses.
+
+The existing native resource pool accounts for reconstructible reports
+as `snapshot-review`. The retained object graph has an estimated weight
+that counts each object once and includes strings, keys and container
+overhead. Measured reconstruction cost contributes to the resource
+retention policy; the review cache discards least-recently-used reports
+when reclaimed. An oversized report is returned without admission.
+Agent sessions using this cache retain no second reference to the full
+report, so eviction and a zero budget really remove the resident
+result while leaving the authoritative roots available for recomputation.
+Shared-view stores default to the existing native resource pool unless
+explicitly unaccounted; multi-project capture pools use their configured
+resource domain. Explicitly unaccounted stores retain session-local
+comparison behavior. Reports are process-local and reconstructible,
+not a new durable representation or cross-host protocol.
+
+Integration tests with four MCP clients across two project manifests and
+an alias obtain one report build and three initial hits; subsequent
+change pages perform no additional semantic reads. They also check
+reverse pair identity, detached in-process pages, Merkle roots, separate
+checkpoints, zero-budget recomputation and failure/recovery after a
+damaged acceleration object. The new report cache does not retain
+runtime test outcomes or conflate independently supplied test catalogs.
+
+Observed DE3 experiment with implementation `7bb3d54` and GreenChat
+revision `12dcb77dd1610753baf1010ac9bac568b0f5631f`. Initial capture
+(1,696,024 records) and the one-line edited capture reproduced the
+previous roots. Four independent process trials reopened the same
+database, created eight actual agent sessions resumed from the old
+root, and refreshed each through the real persistent capture receipt.
+All candidate captures were exact receipt hits. Disposable decoded
+block caching was disabled in both modes. The trials ran in
+isolated/shared/shared/isolated order; each agent requested the review
+summary and a declaration-impact page. Isolated mode explicitly
+disabled resource-managed sharing, retaining the ordinary local
+session report cache. The sum of the eight summary-query times was
+1066.47 / 192.29 / 201.13 / 1105.82 ms, respectively. The shared
+trials each built one report, recorded fifteen hits, and retained
+520,384 estimated bytes. The isolated trials each read 744 objects
+(37,864,936 raw bytes) and loaded 120 topology indexes. The shared
+trials read 93 objects (4,733,117 raw bytes) and loaded 15 indexes.
+All sixteen summary/page pairs per mode had the same canonical hash
+`5bffc7bb8e5f65bdf5c9e7a3da9b391f525a77b9886c6c7064651142e61e7142`.
+No new storage object or root was written by review. Reducing the
+shared budget to zero removed the report; subsequent summary and
+page queries rebuilt it twice with identical output and zero retained
+accounted bytes. The timing samples exclude refresh, transport and
+page serialization; they are not a controlled server-load guarantee.
+The exact archived implementation passed all 138 selected tests and
+self-bootstrap verification.
+
 ### Evidence-based test scheduling
 
 The same language-independent planner is available in-process, through `gs_test_plan` over standard MCP and through the CLI `test-plan`. It ranks candidate test identifiers from a `gs-code/test-catalog-v1` catalog of `{id, targets:[{file,name?,category?,ordinal?}]}` entries. It uses declaration impact in both snapshots, broader file and value-flow impact, and reports missing or ambiguous targets and added or removed test identifiers. The ordered result contains the entire candidate catalog, with the directly affected tests first and independent-looking tests later. This is a scheduling hint; the separate verification scope and unresolved evidence remain intact. The session retains only the last plan for repeated page requests.
