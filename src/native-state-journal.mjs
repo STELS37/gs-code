@@ -6,7 +6,7 @@ import {compileNativeState,establishNativeState,prepareNativeStateRequest,native
 import {nativeArguments} from "./native-language.mjs";
 import {encodeNativeValue,nativeEqual,nativeSequenceElementType} from "./native-values.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {planNativeSequenceDelta,validateNativeSequenceDelta,applyNativeSequenceDelta} from "./native-sequence-delta.mjs";
+import {planNativeSequenceDelta,validateNativeSequenceDelta,applyNativeSequenceDelta,planNativeValueDelta,applyNativeValueDelta,nativeRecursiveDeltaType} from "./native-sequence-delta.mjs";
 import {knownNativeSequence,nativeSequenceSplices,persistentNativeSequence} from "./native-persistent-sequence.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {readNativeStatePageRange,openNativeStatePageSnapshot} from "./native-state-pages.mjs";
@@ -68,7 +68,10 @@ export function openNativeStateJournal(directory,input){
         throw new Error("Invalid native runtime delta");
       const field=fields.get(item.field),before=state[item.field];
       let canonical;
-      if(Object.hasOwn(item,"sequence")){
+      if(Object.hasOwn(item,"valueDelta")){
+        if(!nativeRecursiveDeltaType(field.type)||Object.keys(item).length!==2)throw new Error("Invalid native runtime value delta");
+        canonical=applyNativeValueDelta(before,item.valueDelta,field.type);
+      }else if(Object.hasOwn(item,"sequence")){
         if(!nativeSequenceElementType(field.type)||Object.keys(item).length!==2)throw new Error("Invalid native runtime sequence delta");
         // The base is already canonical. The shared codec checks every
         // insertion, so unchanged integers need no decode/encode roundtrip.
@@ -149,8 +152,10 @@ export function openNativeStateJournal(directory,input){
       let entry;
       try{
         const changed=result.changed.map(item=>{
-          const sequence=nativeSequenceElementType(fields.get(item.field).type)?planNativeSequenceDelta(item.before,item.after,{journal:true,type:fields.get(item.field).type}):null;
-          return sequence?{field:item.field,sequence}:item;
+          const type=fields.get(item.field).type,recursive=nativeRecursiveDeltaType(type);
+          const valueDelta=recursive?planNativeValueDelta(item.before,item.after,{journal:true,type}):null;
+          const sequence=!valueDelta&&nativeSequenceElementType(type)?planNativeSequenceDelta(item.before,item.after,{journal:true,type}):null;
+          return valueDelta?{field:item.field,valueDelta}:sequence?{field:item.field,sequence}:item;
         });
         entry=journal.append(head,{expectedRevision:revision(),beforeHash:stateHash,
           changed,stateHash:nextHash});

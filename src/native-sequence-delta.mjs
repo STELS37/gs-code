@@ -141,3 +141,164 @@ export function applyNativeSequenceDelta(before,patch,type="ints"){
   if(write!==length)fail("result length mismatch");
   return next;
 }
+
+// One recursive patch algebra over the existing GS type grammar. A patch
+// has one constructor; child edits use the original value's coordinates.
+// The sequence splice ABI remains unchanged and is a leaf of this algebra.
+export const nativeRecursiveDeltaType=type=>Boolean(nativeRecordFields(type)||nativeChoiceCases(type)||
+  nativeSequenceElementType(type)&&type!=="ints");
+const jsonSize=value=>JSON.stringify(value).length;
+const wireValue=(value,typed)=>typed?encodeNativeValue(value):value;
+function minimumWireSize(type){
+  if(type==="text"||nativeSequenceElementType(type))return 2;
+  if(type==="int")return 3;
+  if(type==="bool")return 4;
+  const fields=nativeRecordFields(type);
+  if(fields)return 2+Math.max(0,fields.length-1)+fields.reduce((n,f)=>n+jsonSize(f.name)+1+minimumWireSize(f.type),0);
+  const cases=nativeChoiceCases(type);
+  if(cases)return Math.min(...cases.map(c=>17+jsonSize(c.name)+minimumWireSize(c.type)));
+  return 0;
+}
+// Capped measurement avoids serializing large unchanged children merely
+// to decide that a few bytes of patch are cheaper than their full value.
+function measureWire(type,value,typed,limit){
+  const element=nativeSequenceElementType(type);
+  if(element){
+    const storage=nativeCollectionStorage(value),n=storage.length;
+    let size=2+Math.max(0,n-1);
+    if(size+n*minimumWireSize(element)>=limit)return size+n*minimumWireSize(element);
+    for(const item of nativeSequenceValues(storage)){
+      size+=measureWire(element,item,typed,limit-size);
+      if(size>=limit)break;
+    }
+    return size;
+  }
+  const fields=nativeRecordFields(type);
+  if(fields){
+    let size=2+Math.max(0,fields.length-1)+fields.reduce((n,f)=>n+jsonSize(f.name)+1,0);
+    for(const f of fields){
+      size+=measureWire(f.type,value[f.name],typed,limit-size);
+      if(size>=limit)break;
+    }
+    return size;
+  }
+  if(nativeChoiceCases(type)){
+    const size=17+jsonSize(value.tag);
+    return size+measureWire(nativeCaseType(type,value.tag),value.value,typed,limit-size);
+  }
+  return jsonSize(wireValue(value,typed));
+}
+export function planNativeValueDelta(before,after,{type,typed=false,journal=false}={}){
+  const equal=typed?nativeEqual:nativeStructuralFlatEqual;
+  function choose(type,b,patch){
+    // A replacement is always available. Do not construct it if its
+    // measured size already exceeds the candidate's encoded size.
+    if(patch){
+      const cost=jsonSize(patch);
+      if(measureWire(type,b,typed,cost)>=cost)return patch;
+    }
+    return {value:wireValue(b,typed)};
+  }
+  function plan(type,a,b){
+    if(a===b)return;
+    const element=nativeSequenceElementType(type);
+    if(element){
+      let left=nativeCollectionStorage(a),right=nativeCollectionStorage(b);
+      if(type==="ints"&&!typed){
+        const x=knownNativeSequence(left),y=knownNativeSequence(right);
+        if(x&&y){left=x;right=y;}
+      }
+      const lo=nativeSequenceCommonEdge(left,right,false,Math.min(left.length,right.length),equal);
+      if(lo===left.length&&lo===right.length)return;
+      if(left.length===right.length&&nativeRecursiveDeltaType(element)){
+        const suffix=nativeSequenceCommonEdge(left,right,true,left.length-lo,equal),edits=[];
+        visitNativeSequenceDifferences(left,right,lo,left.length-suffix,equal,(i,x,y)=>{
+          const change=plan(element,x,y);
+          if(change)edits.push([i,change]);
+        });
+        if(!edits.length)return;
+        return choose(type,b,{items:{length:left.length,edits}});
+      }
+      const splice=planNativeSequenceDelta(a,b,{type,journal:true});
+      return choose(type,b,splice?{splice}:undefined);
+    }
+    const fields=nativeRecordFields(type);
+    if(fields){
+      const changes=[];
+      for(const f of fields){
+        const patch=plan(f.type,a[f.name],b[f.name]);
+        if(patch)changes.push([f.name,patch]);
+      }
+      if(!changes.length)return;
+      return choose(type,b,{fields:Object.fromEntries(changes)});
+    }
+    if(nativeChoiceCases(type)&&a.tag===b.tag){
+      const change=plan(nativeCaseType(type,b.tag),a.value,b.value);
+      if(!change)return;
+      return choose(type,b,{case:{tag:b.tag,patch:change}});
+    }
+    return equal(a,b)?undefined:{value:wireValue(b,typed)};
+  }
+  if(!nativeRecursiveDeltaType(type)&&type!=="ints")return null;
+  const result=plan(type,before,after);
+  if(!result||Object.hasOwn(result,"value"))return null;
+  const cost=jsonSize(result)+(journal?0:36);
+  if(measureWire(type,after,typed,cost)+(journal?measureWire(type,before,typed,cost):0)<=cost)return null;
+  return result;
+}
+// Wire values are recursively immutable at publication. Unchanged
+// descendants already belong to the admitted base and retain identity.
+export function immutableNativeWire(value){
+  if(Array.isArray(value))return Object.freeze(value.map(immutableNativeWire));
+  if(value&&typeof value==="object")return Object.freeze(Object.fromEntries(Object.entries(value).map(([k,v])=>[k,immutableNativeWire(v)])));
+  return value;
+}
+export function applyNativeValueDelta(before,patch,type){
+  const invalid=message=>fail("invalid value delta: "+message);
+  function apply(a,p,t){
+    if(exact(p,["value"])){
+      if(!validNativeWireValue(t,p.value)||nativeStructuralFlatEqual(a,p.value))invalid("replacement");
+      return immutableNativeWire(p.value);
+    }
+    const element=nativeSequenceElementType(t),fields=nativeRecordFields(t);
+    if(element&&exact(p,["splice"])){
+      const next=applyNativeSequenceDelta(a,p.splice,t);
+      let shift=0;
+      for(const [at,remove,insert] of p.splice.edits){
+        for(let i=0;i<insert.length;i++)next[at+shift+i]=immutableNativeWire(insert[i]);
+        shift+=insert.length-remove;
+      }
+      return Object.freeze(next);
+    }
+    if(element&&exact(p,["items"])){
+      const items=p.items;
+      if(!Array.isArray(a)||!exact(items,["length","edits"])||items.length!==a.length||!Array.isArray(items.edits)||!items.edits.length)
+        invalid("item base");
+      let previous=-1;
+      const changed=new Map();
+      for(const edit of items.edits){
+        if(!Array.isArray(edit)||edit.length!==2||!integer(edit[0])||edit[0]<=previous||edit[0]>=a.length)invalid("item coordinate");
+        previous=edit[0];changed.set(previous,apply(a[previous],edit[1],element));
+      }
+      const result=a.slice();for(const [i,value] of changed)result[i]=value;
+      return Object.freeze(result);
+    }
+    if(fields&&exact(p,["fields"])){
+      const edits=p.fields;
+      if(!edits||typeof edits!=="object"||Array.isArray(edits)||!Object.keys(edits).length)invalid("record fields");
+      const types=new Map(fields.map(f=>[f.name,f.type])),changed=new Map();
+      for(const [name,change] of Object.entries(edits)){
+        if(!types.has(name))invalid("record field");
+        changed.set(name,apply(a[name],change,types.get(name)));
+      }
+      return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,changed.has(f.name)?changed.get(f.name):a[f.name]])));
+    }
+    if(nativeChoiceCases(t)&&exact(p,["case"])){
+      const choice=p.case,selected=nativeCaseType(t,choice?.tag);
+      if(!exact(choice,["tag","patch"])||selected===undefined||a.tag!==choice.tag)invalid("choice tag");
+      return Object.freeze({tag:a.tag,value:apply(a.value,choice.patch,selected)});
+    }
+    invalid("constructor or type");
+  }
+  return apply(before,patch,type);
+}

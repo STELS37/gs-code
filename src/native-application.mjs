@@ -5,7 +5,7 @@ import {NativeArgumentError} from "./native-language.mjs";
 import {openNativeStateStore} from "./native-state-store.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
-import {planNativeSequenceDelta} from "./native-sequence-delta.mjs";
+import {planNativeSequenceDelta,planNativeValueDelta,nativeRecursiveDeltaType} from "./native-sequence-delta.mjs";
 import {nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
 import {knownNativeSequence} from "./native-persistent-sequence.mjs";
 import {createNativeApplicationDemand} from "./native-application-demand.mjs";
@@ -38,7 +38,8 @@ export async function createNativeApplication({model,storePath,initialState,solv
   const execution=await compileVerifiedNativeState(compiled.state,{solver,proofCacheDir,proofSpace});
   const descriptor=describeNativeState(execution);
   const hasSequences=[...descriptor.fields,...compiled.graph.views].some(p=>nativeSequenceElementType(p.type));
-  const hasSequenceRanges=[...descriptor.fields,...compiled.graph.views].some(p=>nativeSequenceElementType(p.type));
+  const hasSequenceRanges=hasSequences;
+  const hasValueDeltas=[...descriptor.fields,...compiled.graph.views].some(p=>nativeRecursiveDeltaType(p.type));
   const hasWindows=nativePresentationDemandPlan({presentation:compiled.presentation,fields:descriptor.fields,views:compiled.graph.views}).remote.size>0;
   const store=openNativeStateStore(storePath,execution,{backend:stateBackend,treeLayout});
   let stateIdentity;
@@ -51,7 +52,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
     encoding:{int:"decimal-string",bool:"boolean",
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="ints")?{ints:"decimal-string-array"}:{}),
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="text")?{text:"string"}:{})},
-    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true}:{}),...(hasSequenceRanges?{sequenceRanges:true}:{}),...(hasWindows?{presentationDemand:true}:{}),...(stateIdentity?{stateIdentity}:{})}
+    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true}:{}),...(hasValueDeltas?{valueDelta:true}:{}),...(hasSequenceRanges?{sequenceRanges:true}:{}),...(hasWindows?{presentationDemand:true}:{}),...(stateIdentity?{stateIdentity}:{})}
   };
   const contract=immutable({...semanticContract,contractHash:hashObject(semanticContract),
     optimization:descriptor.optimization});
@@ -95,7 +96,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
     remember(snapshot);return evaluated;
   }
   const statePatch=result=>Object.fromEntries(result.changed.map(item=>[item.field,item.after]));
-  function advance(result,req,compactSequences,output=true){
+  function advance(result,req,compactSequences,output=true,compactValues=false){
     const patch=statePatch(result);
     let catchUpEvaluated=0,resynchronized=false;
     if(projection&&(head.revision!==req.expectedRevision||head.stateHash!==req.expectedStateHash)){
@@ -109,20 +110,21 @@ export async function createNativeApplication({model,storePath,initialState,solv
       catchUpEvaluated=reconcile({revision:req.expectedRevision,stateHash,state:base});
       resynchronized=true;
     }
-    const changes=projection?projection.apply(patch,{compactSequences,output}):{views:{},evaluated:0,reused:0};
-    const sequences={state:{},views:changes.sequences??{}};
-    if(output&&compactSequences)for(const item of result.changed){
-      const type=contract.fields.find(f=>f.name===item.field).type;
-      if(!nativeSequenceElementType(type))continue;
-      const sequence=planNativeSequenceDelta(item.before,item.after,{type});
-      if(sequence){
-        Object.defineProperty(sequences.state,item.field,{value:sequence,enumerable:true});
+    const changes=projection?projection.apply(patch,{compactSequences,compactValues,output}):{views:{},evaluated:0,reused:0};
+    const sequences={state:{},views:changes.sequences??{}},values={state:{},views:changes.values??{}};
+    if(output&&(compactSequences||compactValues))for(const item of result.changed){
+      const type=contract.fields.find(f=>f.name===item.field).type,recursive=compactValues&&nativeRecursiveDeltaType(type);
+      const value=recursive?planNativeValueDelta(item.before,item.after,{type}):null;
+      const sequence=!recursive&&compactSequences&&nativeSequenceElementType(type)?planNativeSequenceDelta(item.before,item.after,{type}):null;
+      if(value||sequence){
+        Object.defineProperty(value?values.state:sequences.state,item.field,{value:value??sequence,enumerable:true});
         delete patch[item.field];
       }
     }
     remember(result);
     return {delta:{state:patch,views:changes.views,
-      ...(Object.keys(sequences.state).length||Object.keys(sequences.views).length?{sequences}:{})},
+      ...(Object.keys(sequences.state).length||Object.keys(sequences.views).length?{sequences}:{}),
+      ...(Object.keys(values.state).length||Object.keys(values.views).length?{values}:{})},
       projection:{evaluated:changes.evaluated,reused:changes.reused,resynchronized,catchUpEvaluated,
         ...(changes.observationReuses?{observationReuses:changes.observationReuses}:{})}};
   }
@@ -181,8 +183,8 @@ export async function createNativeApplication({model,storePath,initialState,solv
       if(mode!=="preview"&&mode!=="apply")invalid("Unknown invocation mode");
       const req=request(value);
       const response=value.response??"full";
-      if(!["full","delta","sequence-delta","presentation"].includes(response)||own(value,"response")&&value.response!==response||
-        response==="sequence-delta"&&!hasSequences||response==="presentation"&&!hasWindows||
+      if(!["full","delta","sequence-delta","value-delta","presentation"].includes(response)||own(value,"response")&&value.response!==response||
+        response==="sequence-delta"&&!hasSequences||response==="value-delta"&&!hasValueDeltas||response==="presentation"&&!hasWindows||
         own(value,"windows")&&response!=="presentation"||
         response!=="full"&&(!req.expectedStateHash||response!=="presentation"&&mode!=="apply"))
         invalid("Delta responses require an exact base state fingerprint and a supported response mode");
@@ -198,7 +200,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
         return response==="presentation"?demand.receipt(receipt):receipt;
       }
       if(mode!=="apply"||result.status!=="applied")return response==="presentation"?demand.receipt(result):result;
-      const update=advance(result,req,response==="sequence-delta",response!=="presentation");
+      const update=advance(result,req,response==="sequence-delta"||response==="value-delta",response!=="presentation",response==="value-delta");
       if(response==="presentation")return {status:"applied",...identity(),
         baseRevision:req.expectedRevision,baseStateHash:req.expectedStateHash,writtenFields:result.writtenFields,
         projection:update.projection,snapshot:demand.snapshot(identity(),{presentation:true,windows:value.windows??[]}),

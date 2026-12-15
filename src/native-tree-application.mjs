@@ -7,7 +7,7 @@ import {createNativeApplicationDemand} from "./native-application-demand.mjs";
 import {encodeNativeTreeReceipt} from "./native-state-tree.mjs";
 import {NativeStateConflictError} from "./native-state.mjs";
 import {encodeNativeValue,nativeEqual,nativeSequenceElementType} from "./native-values.mjs";
-import {planNativeSequenceDelta} from "./native-sequence-delta.mjs";
+import {planNativeSequenceDelta,planNativeValueDelta,nativeRecursiveDeltaType} from "./native-sequence-delta.mjs";
 
 const wire=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,encodeNativeValue(v)]));
 export function createNativeTreeApplicationState({store,contract,graph,invalid}){
@@ -28,17 +28,19 @@ export function createNativeTreeApplicationState({store,contract,graph,invalid})
     return {mode:"demand",evaluated:after.evaluatedViews-before.evaluatedViews,
       retained:before.evaluatedViews,deferred:contract.views.length-after.evaluatedViews};
   }
-  function compareViews(before,after,{compact=false,names}={}){
-    const values={},sequences={};
+  function compareViews(before,after,{compact=false,recursive=false,names}={}){
+    const values={},sequences={},patches={};
     for(const v of contract.views){
       if(names&&!names.has(v.name))continue;
       const binding="view."+v.name,a=before.typedValue(binding),b=after.typedValue(binding);
       if(nativeEqual(a,b))continue;
-      const sequence=compact&&nativeSequenceElementType(v.type)?planNativeSequenceDelta(a,b,{type:v.type}):null;
-      if(sequence)Object.defineProperty(sequences,v.name,{value:sequence,enumerable:true});
+      const nested=recursive&&nativeRecursiveDeltaType(v.type),patch=nested?planNativeValueDelta(a,b,{type:v.type,typed:true}):null;
+      const sequence=!nested&&compact&&nativeSequenceElementType(v.type)?planNativeSequenceDelta(a,b,{type:v.type}):null;
+      if(patch)Object.defineProperty(patches,v.name,{value:patch,enumerable:true});
+      else if(sequence)Object.defineProperty(sequences,v.name,{value:sequence,enumerable:true});
       else Object.defineProperty(values,v.name,{value:b,enumerable:true});
     }
-    return {values,sequences};
+    return {values,sequences,patches};
   }
   function allViews(p){
     return Object.fromEntries(contract.views.map(v=>[v.name,encodeNativeValue(p.typedValue("view."+v.name))]));
@@ -80,22 +82,24 @@ export function createNativeTreeApplicationState({store,contract,graph,invalid})
       }
       const old=reader(baseState);
       try{
-        const compact=response==="sequence-delta",changes=compareViews(old,projection,{compact});
+        const recursive=response==="value-delta",compact=response==="sequence-delta"||recursive,changes=compareViews(old,projection,{compact,recursive});
         const viewChanges=wire(changes.values);
         if(response==="full"){
           const views=allViews(projection);
           return {...encodeNativeTreeReceipt(result),...(contract.views.length?
             {views,viewChanges,projection:metrics(before,projection.metrics())}:{})};
         }
-        const state={},sequences={state:{},views:changes.sequences};
+        const state={},sequences={state:{},views:changes.sequences},values={state:{},views:changes.patches};
         for(const c of result.changed){
           const type=contract.fields.find(f=>f.name===c.field).type;
-          const sequence=compact&&nativeSequenceElementType(type)?planNativeSequenceDelta(c.before,c.after,{type}):null;
-          Object.defineProperty(sequence?sequences.state:state,c.field,
-            {value:sequence??encodeNativeValue(c.after),enumerable:true});
+          const nested=recursive&&nativeRecursiveDeltaType(type),patch=nested?planNativeValueDelta(c.before,c.after,{type,typed:true}):null;
+          const sequence=!nested&&compact&&nativeSequenceElementType(type)?planNativeSequenceDelta(c.before,c.after,{type}):null;
+          Object.defineProperty(patch?values.state:sequence?sequences.state:state,c.field,
+            {value:patch??sequence??encodeNativeValue(c.after),enumerable:true});
         }
         return {status:"applied",...identity(),baseRevision:request.expectedRevision,baseStateHash:result.baseStateHash,
-          delta:{state,views:viewChanges,...(Object.keys(sequences.state).length||Object.keys(sequences.views).length?{sequences}:{})},
+          delta:{state,views:viewChanges,...(Object.keys(sequences.state).length||Object.keys(sequences.views).length?{sequences}:{}),
+            ...(Object.keys(values.state).length||Object.keys(values.views).length?{values}:{})},
           ...extra,projection:metrics(before,projection.metrics())};
       }finally{old.close();}
     },

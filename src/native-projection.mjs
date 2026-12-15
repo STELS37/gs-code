@@ -6,7 +6,7 @@ import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordValueObject,nativ
 import {parseNativeStateSource,validateNativeExpression,nativeArguments,evaluateNative} from "./native-language.mjs";
 import {compileNativeState} from "./native-state.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {planNativeSequenceDelta} from "./native-sequence-delta.mjs";
+import {planNativeSequenceDelta,planNativeValueDelta,nativeRecursiveDeltaType} from "./native-sequence-delta.mjs";
 import {persistentNativeSequence,isNativeSequence} from "./native-persistent-sequence.mjs";
 import {createNativeValueObservations,visitNativeValueObjects} from "./native-read-observation.mjs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
@@ -212,13 +212,13 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
       if(record)remember(node.key,record);
     }
   }catch(error){facts.clear();resource.close();throw error;}
-  function propagate(patch,commit,{compactSequences=false,output=true,viewNames}={}){
+  function propagate(patch,commit,{compactSequences=false,compactValues=false,output=true,viewNames}={}){
     if(closed)fail("projection closed");
     if(!isObject(patch))fail("expected state patch");
     const parameters=Object.keys(patch).map(name=>{
       const field=fieldMap.get(name);if(!field)fail("unknown state field "+name);return field;
     });
-    const next=new Map(),stagedFacts=new Set(),queue=createDataflowQueue(rank),stateChanges=[],viewChanges=[],sequenceChanges=[];
+    const next=new Map(),stagedFacts=new Set(),queue=createDataflowQueue(rank),stateChanges=[],viewChanges=[],sequenceChanges=[],valueChanges=[];
     const env={get:key=>next.has(key)?next.get(key):values.get(key)};
     const enqueue=key=>{
       for(const consumer of consumers.get(key)??[])queue.add(consumer);
@@ -247,8 +247,11 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
         evaluated++;
         if(nativeEqual(values.get(key),value))continue;
         if(output&&(!viewNames||viewNames.has(node.descriptor.name))){
-          const sequence=compactSequences&&nativeSequenceElementType(node.descriptor.type)?planNativeSequenceDelta(values.get(key),value,{type:node.descriptor.type}):null;
-          if(sequence)sequenceChanges.push([node.descriptor.name,sequence]);
+          const type=node.descriptor.type,recursive=compactValues&&nativeRecursiveDeltaType(type);
+          const patch=recursive?planNativeValueDelta(values.get(key),value,{type,typed:true}):null;
+          const sequence=!recursive&&compactSequences&&nativeSequenceElementType(type)?planNativeSequenceDelta(values.get(key),value,{type}):null;
+          if(patch)valueChanges.push([node.descriptor.name,patch]);
+          else if(sequence)sequenceChanges.push([node.descriptor.name,sequence]);
           else viewChanges.push([node.descriptor.name,encoded(value)]);
         }
         next.set(key,value);
@@ -267,6 +270,7 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
     if(commit)for(const [key,value] of next)values.set(key,value);
     return {state:Object.fromEntries(stateChanges),views:Object.fromEntries(viewChanges),
       ...(sequenceChanges.length?{sequences:Object.fromEntries(sequenceChanges)}:{}),
+      ...(valueChanges.length?{values:Object.fromEntries(valueChanges)}:{}),
       evaluated,reused:ordered.length-evaluated,...(observationReuses?{observationReuses}:{})};
   }
   return Object.freeze({

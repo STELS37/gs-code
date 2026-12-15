@@ -254,3 +254,113 @@ test("typed application compact receipts reconstruct independent replica state a
     try{assert.deepEqual(restored.snapshot(),expected);}finally{restored.close();}
   }
 });
+
+test("recursive value patches retain nested collection identity without reading unrelated lazy values",async t=>{
+  const {planNativeValueDelta,applyNativeValueDelta,immutableNativeWire}=await import("../src/native-sequence-delta.mjs"),
+    {lazyNativeSequence,nativeSequenceSet,nativeTypedStorageSet}=await import("../src/native-persistent-sequence.mjs"),
+    {persistentNativeSequenceValue,nativeCollectionStorage,variant,encodeNativeValue}=await import("../src/native-values.mjs");
+  const n=65536,choice="choice(empty:record(),ready:record(samples:ints,title:text))",
+    rowType="record(id:int,selection:"+choice+")",sequence="seq("+rowType+")",
+    type="record(rows:"+sequence+",stamp:int)";
+  let decoded=0;
+  const samples=lazyNativeSequence(n,(start,count)=>{
+    decoded+=count;return Array.from({length:count},(_,i)=>BigInt(start+i));
+  });
+  const empty=variant(choice,"empty",Object.freeze({})),ready=variant(choice,"ready",Object.freeze({samples,title:"unchanged"})),
+    rows=Array.from({length:4096},(_,i)=>Object.freeze({id:BigInt(i),selection:i===3999?ready:empty})),
+    value=persistentNativeSequenceValue(sequence,rows),before=Object.freeze({rows:value,stamp:0n}),
+    changedSamples=nativeSequenceSet(samples,30000n,9007199254740993123456789n),
+    replacement=Object.freeze({id:3999n,selection:variant(choice,"ready",Object.freeze({samples:changedSamples,title:"unchanged"}))}),
+    after=Object.freeze({rows:persistentNativeSequenceValue(sequence,nativeTypedStorageSet(nativeCollectionStorage(value),3999n,replacement)),stamp:1n});
+  const reads=decoded,patch=planNativeValueDelta(before,after,{type,typed:true});
+  assert.ok(patch,JSON.stringify(patch));
+  assert.deepEqual(patch.fields.rows.items.edits,[[3999,{fields:{selection:{case:{tag:"ready",patch:{fields:{samples:{splice:{length:n,edits:[[30000,1,["9007199254740993123456789"]]]}}}}}}}}]]);
+  assert.deepEqual(patch.fields.stamp,{value:"1"});
+  assert.ok(JSON.stringify(patch).length<300);
+  const planningDecoded=decoded-reads;
+  assert.ok(planningDecoded<=2048,"decoded "+planningDecoded);
+  const wire=immutableNativeWire({rows:rows.map((row,i)=>i===3999?{id:"3999",selection:{tag:"ready",value:{samples:Array.from({length:n},(_,j)=>String(j)),title:"unchanged"}}}:encodeNativeValue(row)),stamp:"0"});
+  const next=applyNativeValueDelta(wire,patch,type);
+  assert.equal(next.rows[2000],wire.rows[2000]);
+  assert.equal(next.rows[3999].selection.value.samples[30000],"9007199254740993123456789");
+  assert.equal(wire.rows[3999].selection.value.samples[30000],"30000");
+  assert.equal(next.stamp,"1");
+  assert.deepEqual(next,encodeNativeValue(after));
+  const malformed=[
+    {fields:{rows:{items:{length:4096,edits:[[3999,{value:wire.rows[3999]}]]}}}},
+    {fields:{rows:{items:{length:4095,edits:[[3999,{fields:{id:{value:"9"}}}]]}}}},
+    {fields:{rows:{items:{length:4096,edits:[[3999,{fields:{id:{value:"9"}}}],[3999,{fields:{id:{value:"8"}}}]]}}}},
+    {fields:{rows:{items:{length:4096,edits:[[3999,{fields:{selection:{case:{tag:"empty",patch:{value:{}}}}}}]]}}}},
+    {fields:{stamp:{value:"01"}}},{fields:{unknown:{value:"1"}}},
+    {fields:{stamp:{value:"1"}},value:wire}
+  ];
+  for(const bad of malformed)assert.throws(()=>applyNativeValueDelta(wire,bad,type),/invalid value delta/);
+  t.diagnostic(JSON.stringify({outerRows:4096,nestedIntegers:n,patchChars:JSON.stringify(patch).length,planningDecoded,fullChars:JSON.stringify(next).length}));
+});
+
+test("recursive patches preserve exact wire semantics across random nested edits and shape changes",async()=>{
+  const {planNativeValueDelta,applyNativeValueDelta}=await import("../src/native-sequence-delta.mjs");
+  const type="record(data:seq(choice(row:record(labels:seq(text),values:ints),scalar:int)),revision:int)",
+    row=i=>({tag:"row",value:{labels:["000","text"+i],values:Array.from({length:80},(_,j)=>String(i*100+j))}});
+  let previous={data:Array.from({length:30},(_,i)=>row(i)),revision:"0"},seed=771;
+  const rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  for(let i=1;i<=100;i++){
+    const next=structuredClone(previous),at=rand(next.data.length),mode=rand(5);
+    if(mode===0)next.data.splice(at,0,row(i));
+    else if(mode===1&&next.data.length>1)next.data.splice(at,1);
+    else if(mode===2)next.data[at]={tag:"scalar",value:String(i)};
+    else if(next.data[at].tag==="row"){
+      if(mode===3)next.data[at].value.values.splice(rand(80),1,String(-i));
+      else next.data[at].value.labels.push("new"+i);
+    }else next.data[at]=row(i);
+    next.revision=String(i);
+    const patch=planNativeValueDelta(previous,next,{type});
+    assert.deepEqual(patch?applyNativeValueDelta(previous,patch,type):next,next);
+    assert.equal(planNativeValueDelta(next,structuredClone(next),{type}),null);
+    previous=next;
+  }
+});
+
+test("value-delta receipts and native journal replay agree for records with large nested sequences",async t=>{
+  const source=[
+    "state account:record(data:seq(record(id:int,values:ints)),label:text); state stamp:int;",
+    "view exposed:record(data:seq(record(id:int,values:ints)),label:text)=state.account;",
+    "view count:int=seq_len(state.account.data);",
+    'op edit(i:int,j:int,v:int) set account=let row=seq_get(before.account.data,arg.i,record(id:-1,values:ints())) in record(data:seq_set(before.account.data,arg.i,record(id:row.id,values:ints_set(row.values,arg.j,arg.v))),label:before.account.label) set stamp=before.stamp+1;',
+    'screen "Nested"; value count "Count" view.count; end;'
+  ].join("\n"),initial={account:{data:Array.from({length:1024},(_,i)=>({id:String(i),values:i===1000?Array.from({length:8192},(_,j)=>String(j)):["0","1"]})),label:"same"},stamp:"0"},
+    root=mkdtempSync(path.join(tmpdir(),"gs-recursive-delta-"));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  for(const backend of ["native","tree"]){
+    const options={model:source,storePath:path.join(root,backend),stateBackend:backend,solver:"native"},app=await createNativeApplication({...options,initialState:initial});
+    let expected;
+    try{
+      assert.equal(app.contract.transaction.valueDelta,true);
+      const before=app.snapshot(),replica=createNativeAppReplica(app.contract,before),old=replica.value("state.account");
+      const req=replica.request("edit",{i:1000,j:8000,v:"9007199254740993123456789"},"apply");
+      assert.equal(req.response,"value-delta");
+      const receipt=app.invoke("apply",req);
+      assert.equal(receipt.status,"applied");
+      assert.ok(receipt.delta.values.state.account);assert.ok(receipt.delta.values.views.exposed);
+      assert.equal(Object.hasOwn(receipt.delta.state,"account"),false);
+      assert.ok(JSON.stringify(receipt).length<1800);
+      const bad=structuredClone(receipt);
+      bad.delta.values.views.exposed.fields.data.items.length++;
+      assert.throws(()=>replica.applyDelta(bad),/item base/);
+      assert.equal(replica.revision(),0);assert.equal(replica.value("state.account"),old);
+      assert.equal(replica.value("state.stamp"),"0");
+      const overlap=structuredClone(receipt);overlap.delta.state.account=before.state.account;
+      assert.throws(()=>replica.applyDelta(overlap),/invalid recursive delta target/);
+      replica.applyDelta(structuredClone(receipt));expected=app.snapshot();
+      assert.deepEqual(replica.value("state.account"),expected.state.account);
+      assert.deepEqual(replica.value("view.exposed"),expected.views.exposed);
+      assert.equal(replica.value("state.account").data[999],old.data[999]);
+      const legacy=app.invoke("apply",{...replica.request("edit",{i:1000,j:8001,v:"-7"},"apply"),response:"delta"});
+      assert.equal(legacy.delta.values,undefined);assert.ok(legacy.delta.state.account);
+      replica.applyDelta(legacy);expected=app.snapshot();
+      assert.deepEqual(replica.value("state.account"),expected.state.account);
+      t.diagnostic(JSON.stringify({backend,recursiveBytes:Buffer.byteLength(JSON.stringify(receipt)),legacyBytes:Buffer.byteLength(JSON.stringify(legacy))}));
+    }finally{app.close();}
+    const restored=await createNativeApplication(options);
+    try{assert.deepEqual(restored.snapshot(),expected);}finally{restored.close();}
+  }
+});

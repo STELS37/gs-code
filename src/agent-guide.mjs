@@ -210,6 +210,7 @@ const portability={
         test:["node","--test","test/native-viewport.test.mjs"],integration:["xvfb-run","-a","node","integration/native-app/viewport.mjs"],
         docs:"docs/ARCHITECTURE.md#virtualized-keyed-presentation"},
       sequenceDelta:{source:"src/native-sequence-delta.mjs",response:"sequence-delta",
+        valueResponse:"value-delta",values:"Recursive typed record, choice, item and sequence patches through the same codec.",
         test:["node","--test","test/native-sequence-delta.test.mjs"],docs:"docs/ARCHITECTURE.md#compact-sequence-transitions"},
       persistentSequence:{source:"src/native-persistent-sequence.mjs",
         test:["node","--test","test/native-persistent-sequence.test.mjs"],

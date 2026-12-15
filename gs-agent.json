@@ -1034,6 +1034,8 @@
         "sequenceDelta": {
           "source": "src/native-sequence-delta.mjs",
           "response": "sequence-delta",
+          "valueResponse": "value-delta",
+          "values": "Recursive typed record, choice, item and sequence patches through the same codec.",
           "test": [
             "node",
             "--test",
@@ -1204,5 +1206,5 @@
       ]
     ]
   },
-  "identity": "a8b53afef236c267d15cb089834e3a717e1249dadb320a4724cc756b9d5163ec"
+  "identity": "3a6ceb49db0c7bebd6b487722cd334ffb85a1ccc3e1f1eb4326e56fb3f851d60"
 }

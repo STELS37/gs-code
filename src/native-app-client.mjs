@@ -2,19 +2,13 @@
 // dependency. Desktop, mobile and browser renderers consume the same updates.
 import {nativeRepeatNodes,nativeCollectionKeys,nativeOccurrenceId,nativeItemValue,nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
-import {applyNativeSequenceDelta,validNativeWireValue} from "./native-sequence-delta.mjs";
+import {applyNativeSequenceDelta,validNativeWireValue,applyNativeValueDelta,nativeRecursiveDeltaType,immutableNativeWire} from "./native-sequence-delta.mjs";
 import {nativeSequenceElementType} from "./native-values.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const own=(x,k)=>Object.hasOwn(x,k);
 const fail=m=>{throw new Error("GS application replica: "+m);};
 const fingerprint=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
-// Keep immutable copies at the replica boundary; a nested payload
-// returned by the transport must not mutate a committed client revision.
-function immutableWire(value){
-  if(Array.isArray(value))return Object.freeze(value.map(immutableWire));
-  if(object(value))return Object.freeze(Object.fromEntries(Object.entries(value).map(([k,v])=>[k,immutableWire(v)])));
-  return value;
-}
+const immutableWire=immutableNativeWire;
 export function createNativeAppReplica(contract,initial,{demand=()=>[],presentationDemand=false}={}){
   const plan=presentationDemand?nativePresentationDemandPlan(contract):undefined;
   const definitions=plan?.fields??{state:new Map(contract.fields.map(f=>[f.name,f.type])),view:new Map(contract.views.map(v=>[v.name,v.type]))};
@@ -109,6 +103,18 @@ export function createNativeAppReplica(contract,initial,{demand=()=>[],presentat
           }
         }
       }
+      if(own(body.delta,"values")){
+        const edits=body.delta.values;
+        if(!contract.transaction.valueDelta||!object(edits)||Object.keys(edits).length!==2||
+          !object(edits.state)||!object(edits.views))fail("invalid recursive delta envelope");
+        for(const [scope,full,changes] of [["state",state,edits.state],["view",view,edits.views]]){
+          for(const [key,patch] of Object.entries(changes)){
+            const type=definitions[scope].get(key);
+            if(full.has(key)||!nativeRecursiveDeltaType(type))fail("invalid recursive delta target "+key);
+            full.set(key,applyNativeValueDelta(head[scope].get(key),patch,type));
+          }
+        }
+      }
       const updates=changes({state,view});
       // Commit only changed entries after validating both patches; a sparse
       // update does not copy the entire client state or presentation tree.
@@ -119,7 +125,7 @@ export function createNativeAppReplica(contract,initial,{demand=()=>[],presentat
     },
     request(operation,args,mode){
       return {contractHash:contract.contractHash,expectedRevision:head.revision,expectedStateHash:head.stateHash,
-        operation,arguments:args,...(mode==="apply"?{response:contract.transaction.sequenceDelta?"sequence-delta":"delta"}:{})};
+        operation,arguments:args,...(mode==="apply"?{response:contract.transaction.valueDelta?"value-delta":contract.transaction.sequenceDelta?"sequence-delta":"delta"}:{})};
     }
   });
 }
