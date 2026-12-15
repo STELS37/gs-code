@@ -192,3 +192,26 @@ test("cold native renderer uses pinned bounded windows, not full snapshots, acro
   }finally{app.close();}
   function baseFor(result){return {contractHash:result.contractHash,expectedRevision:result.revision,expectedStateHash:result.stateHash};}
 });
+
+test("full browser replicas expose bounded windows without materializing complete membership",async()=>{
+  const {createNativeAppReplica}=await import("../src/native-app-client.mjs");
+  const n=32768,values=Array.from({length:n},(_,i)=>String(i)),app=await createNativeApplication({
+    model,storePath:":memory:",initialState:init(values),solver:"native"
+  });
+  try{
+    let mounted=[];
+    const replica=createNativeAppReplica(app.contract,app.snapshot(),{windowedCollections:true,demand:()=>mounted});
+    const w=replica.collectionWindow({id:"entities",start:n-4,count:4,track:["0","99"]});
+    assert.deepEqual(w.keys,values.slice(-4));assert.deepEqual(w.locations,[["0",0],["99",99]]);
+    mounted=w.keys;
+    const next=values.slice();next[0]=values.at(-1);next[n-1]="9007199254740993123456789";
+    const result=app.invoke("apply",replica.request("replace",{next,total:"7"},"apply"));
+    const updates=replica.applyDelta(result);
+    assert.deepEqual(updates.filter(u=>u.slot==="items"),[{id:"entities",slot:"items",windowed:true}]);
+    assert.ok(updates.filter(u=>u.id.startsWith("total_copy:")).length<=mounted.length);
+    assert.equal(replica.storageMetrics().materializedCells,0);
+    const actual=replica.collectionWindow({id:"entities",start:n-4,count:4,track:["0",values.at(-1),next.at(-1)]});
+    assert.deepEqual(actual.keys,next.slice(-4));assert.deepEqual(actual.locations,[["0",null],[values.at(-1),0],[next.at(-1),n-1]]);
+    assert.equal(replica.storageMetrics().materializedCells,0);
+  }finally{app.close();}
+});

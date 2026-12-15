@@ -126,7 +126,7 @@ function observeOccurrence(instance){
   for(const child of instance.children)observe(child);
 }
 function saveDraft(group,item){
-  if(!group.virtual||(group.remote?group.retired.has(item.instance.key):!group.projection.index.has(item.instance.key)))return;
+  if(!group.virtual||group.retired.has(item.instance.key))return;
   const values=[];
   for(const input of item.root.querySelectorAll("form[data-node] input")){
     const checkbox=input.type==="checkbox",value=checkbox?input.checked:input.value;
@@ -226,7 +226,7 @@ function requestRemoteWindow(group,range){
     group.pendingWindow=null;group.remoteFailed=true;ready=false;setBusy(busy);error(e);
   });
 }
-function applyRemoteWindow(group,window,revision){
+function applyCollectionWindow(group,window,revision){
   const index=group.projection.index,anchor=index.anchor(logicalTop(group));
   group.pendingWindow=null;group.remoteFailed=false;
   const reset=group.remoteRevision!==revision;
@@ -238,7 +238,7 @@ function applyRemoteWindow(group,window,revision){
 }
 function replaceDemandSnapshot(snapshot,windows=checkedNativeDemandWindows(snapshot,contract)){
   const updates=replica.replace(snapshot);
-  for(const [id,w] of windows)applyRemoteWindow(collections.get(id),w,snapshot.revision);
+  for(const [id,w] of windows)applyCollectionWindow(collections.get(id),w,snapshot.revision);
   updateSlots(updates);
 }
 function renderViewport(group,{top,reset=false,anchor}={}){
@@ -265,10 +265,12 @@ function renderViewport(group,{top,reset=false,anchor}={}){
     return segment;
   }
   let segment=segmentAtAnchor(),range=index.range(segment.top,extent),loading=false;
-  if(group.remote&&!index.covers(range.start,range.end)){
-    loading=true;requestRemoteWindow(group,range);
-    const available=index.available(),start=Math.max(range.start,available.start),end=Math.min(range.end,available.end);
-    range=start<end?{start,end}:{start:0,end:0};
+  if(!index.covers(range.start,range.end)){
+    if(group.remote){
+      loading=true;requestRemoteWindow(group,range);
+      const available=index.available(),start=Math.max(range.start,available.start),end=Math.min(range.end,available.end);
+      range=start<end?{start,end}:{start:0,end:0};
+    }else group.projection.replaceWindow(replica.collectionWindow(windowRequest(group,range)));
   }
   const change=projection.demand(range.start,range.end);
   applyCollectionChange(group,change);
@@ -290,9 +292,9 @@ function renderViewport(group,{top,reset=false,anchor}={}){
     item.root.setAttribute("aria-posinset",String(i+1));item.root.setAttribute("aria-setsize",String(index.count()));
   }
   content.dataset.count=String(index.count());content.dataset.start=String(range.start);content.dataset.end=String(range.end);
+  content.dataset.residentKeys=String(index.stats().residentKeys);
   if(group.remote){
-    content.dataset.residentKeys=String(index.stats().residentKeys);content.dataset.loading=String(loading);
-    content.setAttribute("aria-busy",String(loading));
+    content.dataset.loading=String(loading);content.setAttribute("aria-busy",String(loading));
   }
   content.dataset.logicalTop=String(segment.top);content.dataset.origin=String(group.origin);
   const first=index.locate(segment.top);
@@ -309,13 +311,12 @@ function renderViewport(group,{top,reset=false,anchor}={}){
 }
 function reconcileCollection(group,values){
   if(!group.virtual){applyCollectionChange(group,group.projection.reconcile(values));return;}
-  const index=group.projection.index,anchor=index.anchor(logicalTop(group));
-  const change=group.projection.replace(values);
-  for(const key of change.retired)group.drafts.delete(key);
-  renderViewport(group,{anchor,top:index.anchored(anchor)});
+  const index=group.projection.index,extent=Math.max(1,group.content.clientHeight||group.spec.viewport),
+    range=index.range(logicalTop(group),extent);
+  applyCollectionWindow(group,replica.collectionWindow(windowRequest(group,range,true)),replica.revision());
 }
 function createViewportGroup(spec,content,render){
-  const projection=createNativeDemandProjection(spec,{sparse:remoteDemand});
+  const projection=createNativeDemandProjection(spec,{sparse:true});
   const mount=node("div",undefined,"viewport-surface");mount.setAttribute("role","list");content.append(mount);
   const status=node("span",undefined,"viewport-status"),jump=node("input"),go=node("button","Go to item");
   jump.type="number";jump.min="1";jump.step="1";jump.value="1";jump.setAttribute("aria-label","Item number");
@@ -642,7 +643,8 @@ function buildPresentation(){
         group=virtual.group;root.insertBefore(virtual.navigation,content);
       }else group={projection:createNativeKeyedProjection(spec),content,rows:new Map(),render:child=>render(child,level+1)};
       collections.set(spec.id,group);
-      if(group.remote)applyRemoteWindow(group,initialWindows.get(spec.id),replica.revision());
+      if(group.remote)applyCollectionWindow(group,initialWindows.get(spec.id),replica.revision());
+      else if(group.virtual)reconcileCollection(group);
       else reconcileCollection(group,replica.value(spec.binding));
     }else if(spec.kind==="section"||spec.kind==="grid"){
       root=node("section",undefined,"layout "+spec.kind);
@@ -735,7 +737,7 @@ async function refresh(){
       throw new Error("Model changed during refresh");
     const windows=sparse?checkedNativeDemandWindows(next,nextContract):undefined;
     if(rebuild){
-      const nextReplica=createNativeAppReplica(nextContract,next,{presentationDemand:sparse,demand:id=>collections.get(id)?.projection.keys()??[]});
+      const nextReplica=createNativeAppReplica(nextContract,next,{presentationDemand:sparse,windowedCollections:!sparse,demand:id=>collections.get(id)?.projection.keys()??[]});
       contract=nextContract;replica=nextReplica;remoteDemand=sparse;initialWindows=windows;
       try{buildPresentation();}catch(error){contract=undefined;throw error;}finally{initialWindows=undefined;}
     }else if(sparse)replaceDemandSnapshot(next,windows);
