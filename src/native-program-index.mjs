@@ -11,12 +11,22 @@ import {hashObject} from "./snapshot.mjs";
 import {emptyNativePostingGroup,createNativeMemoryPostings,nativeMemorySelectionDomains,
   nativeMemorySelectionKeys,nativeMemorySelectionKey,validateNativeMemorySummary} from "./native-memory-postings.mjs";
 import {nativeVerifiedBlockBytes,readNativeVerifiedBlock} from "./native-journal-pack.mjs";
+import {createNativeIndexSearchWindow} from "./native-index-search.mjs";
 import {nativeObjectPageSize,nativeObjectRecordStream,writeNativeObjectRecordStream,readNativeObjectRecordStream,
   readVerifiedNativeObjectPage,openNativeObjectPageDirectory} from "./native-journal-object-pages.mjs";
 
 const hash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
 const fail=message=>{throw new Error("Native program index "+message);};
+// Bound scratch by demand size rather than a fixed 16-bit request
+// encoding. A uint32 row ordinal and <=18-bit request coordinate fit
+// exactly in a binary64 integer; one larger batch can avoid rereading
+// the same immutable file for each 65,536-request slice.
+const sharedBatchLimit=262144;
+// Use a power-of-two coordinate radix so extracting a request's
+// original position requires only its low bits, not a floating divide.
+const batchRadix=length=>2**(32-Math.clz32(length-1));
+
 // One signed integer per hash names its global first-occurrence ordinal.
 // Negative locations are recovered but not yet checked by a live lookup.
 // Revision rows delimit the ordinal ranges; no second hash index is needed.
@@ -266,6 +276,7 @@ export function createNativeProgramLocations(){
         ...(file?{sharedObjects:sharedSize,tailObjects:size,sharedFileBytes:file.fileBytes,sharedReads:file.reads,
           sharedReadBytes:file.bytesRead,sharedHits:file.hits,sharedBatches:file.batches,
           sharedPrefixMisses:file.prefixMisses,sharedDiscriminatorBytes:file.discriminatorBytes,
+          nativeBatches:file.nativeBatches??0,nativeQueries:file.nativeQueries??0,nativeWindowBytes:file.nativeWindowBytes??0,
           ...(file.authenticated?{authenticated:true,authenticatedPages:file.pages,verifiedPages:file.verifiedPages,
             openingBytes:file.openingBytes,directoryBytes:file.directoryBytes,verificationMode:file.mode,
             promotedBytes:file.promotedBytes,hotEntries:file.hotEntries,hotHits:file.hotHits}:{})}: {})};
@@ -597,7 +608,7 @@ function authenticatedKeyDirectory(bytes,content){
   builder.header(bytes.subarray(0,start));builder.entries(bytes.subarray(start));return builder.finish(content);
 }
 function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false,sectionOffset=0,fileBytes=descriptor?.bytes,
-  validateTuple,validateKey,discriminate=true}={}){
+  validateTuple,validateKey,discriminate=true,nativeBatch=false}={}){
   const {content,headerHash,directoryHash,pageEntries,objects:count,bytes}=descriptor,
     tuples=content?.schema===tupleSchema,width=tuples?content.width:0,cellBytes=tuples?content.cellBytes:0;
   if(![sharedSchema,tupleSchema].includes(content?.schema)||!hash(content.digest)||!hash(headerHash)||!hash(directoryHash)||
@@ -703,7 +714,7 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false,sectionOffse
       assertStable();
       let replacement;
       try{
-        replacement=openNativeSharedProgramIndex(file,content,{fileBytes,sectionOffset,discriminate}).reader;
+        replacement=openNativeSharedProgramIndex(file,content,{fileBytes,sectionOffset,discriminate,nativeBatch}).reader;
       }catch(error){
         // A newer checkpoint may have retired this pathname. The old
         // descriptor remains sufficient for authenticated page demand.
@@ -733,26 +744,27 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false,sectionOffse
       if(values.length<8)return values.map(value=>find(value,wantTuples));
       maybePromote(values.length);
       if(promoted)return wantTuples?promoted.findTuples(values):promoted.findMany(values);
-      if(values.length>65536){
+      if(values.length>sharedBatchLimit){
         const result=[];
-        for(let start=0;start<values.length;start+=65536)for(const row of findMany(values.slice(start,start+65536),wantTuples))result.push(row);
+        for(let start=0;start<values.length;start+=sharedBatchLimit)for(const row of findMany(values.slice(start,start+sharedBatchLimit),wantTuples))result.push(row);
         return result;
       }
       batches++;
-      const result=new Array(values.length).fill(undefined),routes=new Uint32Array(values.length),order=[];
+      const result=new Array(values.length).fill(undefined),order=new Float64Array(values.length),radix=batchRadix(values.length),mask=radix-1,inverse=1/radix;
+      let selectedCount=0;
       for(let i=0;i<values.length;i++){
         if(!hash(values[i]))continue;
         if(hot.has(values[i])){result[i]=resultOf(cached(values[i]),wantTuples);continue;}
         key.write(values[i],0,32,"hex");const page=route();
-        if(page>=0){routes[i]=page;order.push(i);}
+        if(page>=0)order[selectedCount++]=page*radix+i;
         else remember(values[i],undefined);
       }
-      order.sort((a,b)=>routes[a]-routes[b]);
-      for(let i=0;i<order.length;){
-        const page=routes[order[i]],buffer=load(page);
+      order.subarray(0,selectedCount).sort();
+      for(let i=0;i<selectedCount;){
+        const page=Math.floor(order[i]*inverse),buffer=load(page);
         do{
-          const position=order[i++];key.write(values[position],0,32,"hex");result[position]=resultOf(remember(values[position],search(buffer)),wantTuples);
-        }while(i<order.length&&routes[order[i]]===page);
+          const position=order[i++]&mask;key.write(values[position],0,32,"hex");result[position]=resultOf(remember(values[position],search(buffer)),wantTuples);
+        }while(i<selectedCount&&Math.floor(order[i]*inverse)===page);
       }
       return result;
     }
@@ -834,7 +846,8 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false,sectionOffse
           prefixMisses:prefixMisses+(full?.prefixMisses??0),discriminatorBytes:full?.discriminatorBytes??0,
           allocatedBytes:(directory?.byteLength??0)+key.byteLength+cacheBytes+hot.size*(160+(tuples?48+tupleBytes:0))+(full?.allocatedBytes??0),
           authenticated:true,pages,verifiedPages,directoryBytes,openingBytes:directoryBytes+sharedHeader+length,
-          mode:promoted?"full":"demand",promotedBytes,hotEntries:hot.size,hotHits};
+          mode:promoted?"full":"demand",promotedBytes,hotEntries:hot.size,hotHits,
+          nativeBatches:full?.nativeBatches??0,nativeQueries:full?.nativeQueries??0,nativeWindowBytes:full?.nativeWindowBytes??0};
       },
       close(){
         if(closed)return;closed=true;
@@ -850,7 +863,7 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false,sectionOffse
 // an additional copy of a compressed checkpoint. The OS caches its pages
 // once across processes. Each reader retains only a prefix directory, a
 // bounded bucket buffer, and local verification bits. No native addon.
-export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,sectionOffset=0,fileBytes=descriptor?.bytes,validateTuple,validateKey}={}){
+export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,sectionOffset=0,fileBytes=descriptor?.bytes,validateTuple,validateKey,nativeBatch=false}={}){
   const tuples=descriptor?.schema===tupleSchema,width=tuples?descriptor.width:0,cellBytes=tuples?descriptor.cellBytes:0;
   if(![sharedSchema,tupleSchema].includes(descriptor?.schema)||!hash(descriptor.digest)||
     !natural(descriptor.bytes)||!natural(descriptor.objects)||!natural(sectionOffset)||!natural(fileBytes)||
@@ -905,7 +918,8 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
     }
     while(prefix<=bucketCount)directory[prefix++]=count;
     if(digest.digest("hex")!==descriptor.digest||!sameFile(initial,fstatSync(fd,{bigint:true})))fail("shared index fingerprint mismatch");
-    const key=Buffer.allocUnsafe(32),bucket=Buffer.allocUnsafe(64*1024),one=Buffer.allocUnsafe(sharedEntry);
+    const key=Buffer.allocUnsafe(32),one=Buffer.allocUnsafe(sharedEntry);
+    let bucket=Buffer.allocUnsafe(64*1024),nativeWindow,nativeBatches=0,nativeQueries=0;
     // Exact small hot cache. It is deliberately bounded independently of
     // project size; neither a hash prefix nor a truncated fingerprint can
     // establish a location.
@@ -937,7 +951,7 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
       readExact(fd,bucket,0,length,start+first*sharedEntry);
       loadedStart=first;loadedEnd=end;reads++;bytesRead+=length;
     }
-    function search(first,end){
+    function search(first,end,bulk=false,wantTuple=false){
       if(first===end)return undefined;
       const local=end-first<=blockEntries;
       if(local&&(first<loadedStart||end>loadedEnd))readRange(first,end);
@@ -947,7 +961,10 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
           at=local?(middle-loadedStart)*sharedEntry:0;
         if(!local){readExact(fd,one,0,sharedEntry,start+middle*sharedEntry);reads++;bytesRead+=sharedEntry;}
         const cmp=key.compare(bytes,at,at+32);
-        if(cmp===0)return retain(bytes.readUInt32LE(at+32),bytes,at);
+        if(cmp===0){
+          const ordinal=bytes.readUInt32LE(at+32);
+          return bulk?(wantTuple?readTuple(bytes,at+36):ordinal):retain(ordinal,bytes,at);
+        }
         if(cmp<0)hi=middle;else lo=middle+1;
       }
     }
@@ -992,15 +1009,16 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
       if(fd===undefined)fail("closed shared index");
       if(values.length<8||values.length<64&&values.length*32<count)
         return values.map(wantTuples?findTuple:find);
-      if(values.length>65536){
+      if(values.length>sharedBatchLimit){
         const result=[];
-        for(let at=0;at<values.length;at+=65536)
-          for(const value of findMany(values.slice(at,at+65536),wantTuples))result.push(value);
+        for(let at=0;at<values.length;at+=sharedBatchLimit)
+          for(const value of findMany(values.slice(at,at+sharedBatchLimit),wantTuples))result.push(value);
         return result;
       }
       batches++;
       const result=new Array(values.length).fill(undefined),order=new Float64Array(values.length),
-        ends=new Uint32Array(values.length),bridge=Math.floor(4096/sharedEntry);
+        ends=new Uint32Array(values.length),bridge=Math.floor(4096/sharedEntry),radix=batchRadix(values.length),
+        mask=radix-1,inverse=1/radix,bulk=values.length>=hotCount*4;
       let selectedCount=0;
       for(let i=0;i<values.length;i++){
         const value=values[i];
@@ -1011,16 +1029,16 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
         const p=prefixOf(key,0),first=narrowedStart(p),end=narrowedEnd(p,first);
         if(first===end){prefixMisses++;continue;}
         // Exact candidate ordinals, not merely their 16-bit prefixes.
-        // The 32-bit ordinal and 16-bit input index fit exactly in a
+        // The 32-bit ordinal and bounded input index fit exactly in a
         // Float64 integer, so native typed-array sorting needs no comparator.
-        order[selectedCount++]=first*65536+i;ends[i]=end;
+        order[selectedCount++]=first*radix+i;ends[i]=end;
       }
       order.subarray(0,selectedCount).sort();
       for(let i=0;i<selectedCount;){
-        const first=Math.floor(order[i]/65536);
-        let j=i+1,through=ends[order[i]%65536];
+        const first=Math.floor(order[i]*inverse);
+        let j=i+1,through=ends[order[i]&mask];
         if(through-first<=blockEntries)while(j<selectedCount){
-          const next=Math.floor(order[j]/65536),end=ends[order[j]%65536];
+          const next=Math.floor(order[j]*inverse),end=ends[order[j]&mask];
           const union=Math.max(through,end);
           // Pay at most one page-sized intervening gap to eliminate an
           // additional positioned read. Never inflate a sparse range
@@ -1029,11 +1047,51 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
           through=union;j++;
         }
         if(j>i+1&&(first<loadedStart||through>loadedEnd))readRange(first,through);
+        if(nativeBatch&&j-i>=8&&through-first<=blockEntries){
+          if(!nativeWindow){
+            nativeWindow=createNativeIndexSearchWindow();
+            // The previous window remains usable. All subsequent file
+            // reads go directly into the borrowed GS physical region.
+            if(loadedStart>=0)bucket.copy(nativeWindow.bytes,0,0,(loadedEnd-loadedStart)*sharedEntry);
+            bucket=nativeWindow.bytes;
+          }
+          for(;i<j;){
+            const end=Math.min(j,i+nativeWindow.capacity);
+            for(let at=i;at<end;at++){
+              const n=order[at]&mask;
+              nativeWindow.set(at-i,values[n],Math.floor(order[at]*inverse)-loadedStart,ends[n]-loadedStart);
+            }
+            nativeWindow.run(end-i,sharedEntry,loadedEnd-loadedStart);
+            nativeBatches++;nativeQueries+=end-i;
+            for(let at=i;at<end;at++){
+              const n=order[at]&mask,match=nativeWindow.result(at-i);
+              if(match===undefined)continue;
+              const offset=match*sharedEntry;
+              const ordinal=bucket.readUInt32LE(offset+32);
+              if(bulk)result[n]=wantTuples?readTuple(bucket,offset+36):ordinal;
+              else{
+                // GS has established the complete key equality, so
+                // reuse the matching bytes rather than decoding hex again.
+                bucket.copy(key,0,offset,offset+32);
+                const found=retain(ordinal,bucket,offset);
+                result[n]=wantTuples?tupleResult(found):found;
+              }
+            }
+            i=end;
+          }
+          continue;
+        }
         for(;i<j;i++){
-          const n=order[i]%65536,from=Math.floor(order[i]/65536);
+          const n=order[i]&mask,from=Math.floor(order[i]*inverse);
           key.write(values[n],0,32,"hex");
-          const prior=cached(),found=prior!==undefined?prior:search(from,ends[n]);
-          result[n]=wantTuples?tupleResult(found):found;
+          // A bulk scan should not replace the small interactive
+          // working set with thousands of one-off keys. The first pass
+          // already resolved existing exact cache hits.
+          if(bulk)result[n]=search(from,ends[n],true,wantTuples);
+          else{
+            const prior=cached(),found=prior!==undefined?prior:search(from,ends[n]);
+            result[n]=wantTuples?tupleResult(found):found;
+          }
         }
       }
       return result;
@@ -1107,9 +1165,13 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
       },
       stats:()=>({fileBytes:descriptor.bytes,reads,bytesRead,hits,batches,prefixMisses,
         discriminatorBytes:discriminators?.byteLength??0,
-        allocatedBytes:directory.byteLength+bucket.byteLength+key.byteLength+one.byteLength+hotKeys.byteLength+hotOrdinals.byteLength+hotNext.byteLength+
-          (discriminators?.byteLength??0)+(hotTuples?.byteLength??0)}),
-      close(){if(fd!==undefined){closeSync(fd);fd=undefined;}}
+        allocatedBytes:directory.byteLength+(nativeWindow?.allocatedBytes??bucket.byteLength)+key.byteLength+one.byteLength+hotKeys.byteLength+hotOrdinals.byteLength+hotNext.byteLength+
+          (discriminators?.byteLength??0)+(hotTuples?.byteLength??0),
+        nativeBatches,nativeQueries,nativeWindowBytes:nativeWindow?.allocatedBytes??0}),
+      close(){
+        if(fd!==undefined){closeSync(fd);fd=undefined;}
+        nativeWindow=undefined;bucket=Buffer.alloc(0);
+      }
     });
     return {reader,metadata};
   }catch(error){if(fd!==undefined)closeSync(fd);throw error;}
@@ -1340,7 +1402,7 @@ function writeSharedSelections(fd,base,projection){
     return {schema:selectionSchema,digest:selectionIdentity(body),bytes:position-base,...body};
   }finally{keys.clear();}
 }
-function openSharedSelections(file,descriptor,base,fileBytes,projection){
+function openSharedSelections(file,descriptor,base,fileBytes,projection,{nativeBatch=false}={}){
   const {records,directory,values}=descriptor??{},rawBytes=values?.count*4;
   if(descriptor?.schema!==selectionSchema||!natural(records)||records<1||records>0xffffffff||
     directory?.schema!==authenticatedKeySchema||directory.content?.schema!==tupleSchema||directory.content.width!==3||
@@ -1361,7 +1423,7 @@ function openSharedSelections(file,descriptor,base,fileBytes,projection){
       fail("invalid selection group coordinates");
   }
   try{
-    opened=openAuthenticatedKeyIndex(file,directory,{sectionOffset:base,fileBytes,verifyAll:!!projection,validateTuple});
+    opened=openAuthenticatedKeyIndex(file,directory,{sectionOffset:base,fileBytes,verifyAll:!!projection,validateTuple,nativeBatch});
     const meta=opened.metadata,domains=meta?.domains;
     if(meta?.records!==records||meta.values!==values.count||!domains||
       Object.keys(domains).length!==nativeMemorySelectionDomains.length||
@@ -1708,7 +1770,7 @@ function pagedCatalogIdentity(sections,primary,summaries){return hashObject([pag
 const authenticatedCatalogIdentity=(sections,primary,summaries,postings)=>
   postings?hashObject([selectionCatalogSchema,sections,primary,summaries,postings]):
     hashObject([authenticatedCatalogSchema,sections,primary??null,summaries??null]);
-function openSharedMemoryIndex(file,descriptor,{verifyAll=false,history}={}){
+function openSharedMemoryIndex(file,descriptor,{verifyAll=false,history,nativeBatch=false}={}){
   const sections=descriptor?.sections,sharedSelections=descriptor?.schema===selectionCatalogSchema,
     authenticated=descriptor?.schema===authenticatedCatalogSchema||sharedSelections,
     summaryDescriptor=descriptor?.summaries,primaryDescriptor=descriptor?.primary,selectionDescriptor=descriptor?.postings,
@@ -1718,7 +1780,7 @@ function openSharedMemoryIndex(file,descriptor,{verifyAll=false,history}={}){
       (!authenticated||section.schema===authenticatedKeySchema)&&body(section)?.schema===schema&&
       (width===undefined||body(section).width===width),
     openSection=(section,options)=>authenticated?
-      openAuthenticatedKeyIndex(file,section,{...options,verifyAll}):openNativeSharedProgramIndex(file,section,options);
+      openAuthenticatedKeyIndex(file,section,{...options,verifyAll,nativeBatch}):openNativeSharedProgramIndex(file,section,{...options,nativeBatch});
   if(![catalogSchema,pagedCatalogSchema,authenticatedCatalogSchema,selectionCatalogSchema].includes(descriptor?.schema)||
     (sharedSelections?selectionDescriptor?.schema!==selectionSchema||!natural(selectionDescriptor.bytes)||
       !paged||selectionDescriptor.records!==summaryDescriptor.records:selectionDescriptor!==undefined)||
@@ -1786,7 +1848,7 @@ function openSharedMemoryIndex(file,descriptor,{verifyAll=false,history}={}){
     if(expressions.metadata!==null)fail("invalid expression catalog metadata");
     if(sharedSelections){
       selections=openSharedSelections(file,selectionDescriptor,descriptor.bytes-selectionDescriptor.bytes,
-        descriptor.bytes,selectionProjection);
+        descriptor.bytes,selectionProjection,{nativeBatch});
       selectionProjection?.clear();selectionProjection=undefined;
     }
     return {metadata:paged?{...metadata,summaries}:metadata,

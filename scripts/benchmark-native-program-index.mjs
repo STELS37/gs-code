@@ -73,14 +73,14 @@ function locationWorker(mode,count,queries,directory,descriptor){
   index.clear();
   const before=collect(),start=performance.now();
   if(mode.startsWith("shared")){
-    const opened=createNativeSharedProgramIndexCodec(directory).open(descriptor,0,{discriminate:mode!=="shared-original"});
+    const opened=createNativeSharedProgramIndexCodec(directory).open(descriptor,0,{discriminate:mode!=="shared-original",nativeBatch:mode==="shared-gs-batched"||mode==="shared-gs-wide-batched"});
     index.attachShared(opened.reader);index.appendShared(count);
   }else for(let n=0;n<count;n++)index.set(key(n),nativeRecoveredLocation(n));
   const buildMs=performance.now()-start,after=collect();
   const order=Array.from({length:queries},(_,n)=>(Math.imul(n+1,2654435761)>>>0)%count);
   const requests=order.map(key),at=performance.now();let sum=0;
-  if(mode==="shared-batched"||mode==="shared-authenticated-batched"){
-    const chunk=65536;
+  if(["shared-batched","shared-authenticated-batched","shared-gs-batched","shared-wide-batched","shared-gs-wide-batched"].includes(mode)){
+    const chunk=mode.includes("-wide-")?262144:65536;
     for(let start=0;start<queries;start+=chunk){
       const positions=index.getMany(requests.slice(start,start+chunk));
       for(let i=0;i<positions.length;i++){
@@ -111,10 +111,11 @@ function locationWorker(mode,count,queries,directory,descriptor){
 async function locationBenchmark(){
   const count=Number(args[1]??500000),agents=Number(args[2]??4),repeats=Number(args[3]??3),queries=Math.min(count,100000);
   if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Expected positive index counts");
-  const exec=promisify(execFile),file=fileURLToPath(import.meta.url),includeShared=["--shared-locations","--batched-locations","--prefix-locations","--authenticated-locations"].includes(args[0]),
+  const exec=promisify(execFile),file=fileURLToPath(import.meta.url),includeShared=["--shared-locations","--batched-locations","--prefix-locations","--authenticated-locations","--gs-batched-locations"].includes(args[0]),
+    gsBatched=args[0]==="--gs-batched-locations",
     authenticated=args[0]==="--authenticated-locations",
     sharedTuples=args[0]==="--shared-tuple-locations",tupleMode=sharedTuples||args[0]==="--tuple-locations",
-    runs=authenticated?{shared:[],"shared-batched":[],"shared-authenticated":[],"shared-authenticated-batched":[]}:tupleMode?{"tuple-map":[],"tuple-packed":[],...(sharedTuples?{"tuple-shared":[],"tuple-shared-batched":[]}: {})}:includeShared?{map:[],compact:[],...(args[0]==="--prefix-locations"?{"shared-original":[]}:{}),shared:[],
+    runs=gsBatched?{"shared-batched":[],"shared-wide-batched":[],"shared-gs-wide-batched":[]}:authenticated?{shared:[],"shared-batched":[],"shared-authenticated":[],"shared-authenticated-batched":[]}:tupleMode?{"tuple-map":[],"tuple-packed":[],...(sharedTuples?{"tuple-shared":[],"tuple-shared-batched":[]}: {})}:includeShared?{map:[],compact:[],...(args[0]==="--prefix-locations"?{"shared-original":[]}:{}),shared:[],
       ...(args[0]==="--batched-locations"?{"shared-batched":[]}: {})}:{map:[],compact:[]};
   let directory,descriptor,authenticatedDescriptor;
   try{
@@ -154,7 +155,7 @@ async function locationBenchmark(){
       medianBuildMs:median(all.map(r=>r.buildMs)),medianLookupMs:median(all.map(r=>r.lookupMs)),
       medianHotMs:median(all.map(r=>r.hotMs)),...(!tupleMode?{medianMissMs:median(all.map(r=>r.missMs))}:{}),sample:all[0]}];
   }));
-  for(const value of Object.values(result))assert.equal(result[authenticated?"shared":tupleMode?"tuple-map":"map"].sample.checksum,value.sample.checksum);
+  for(const value of Object.values(result))assert.equal(result[gsBatched?"shared-batched":authenticated?"shared":tupleMode?"tuple-map":"map"].sample.checksum,value.sample.checksum);
   console.log(JSON.stringify({objects:count,agents,repeats,queries,...(descriptor?{sharedFileBytes:descriptor.bytes}:{}),
     ...(authenticatedDescriptor?{authenticatedFileBytes:authenticatedDescriptor.bytes}:{}),result,
     scope:"Isolated index benchmark. Independent Node processes use identical SHA-256 keys and exact lookups, generated on demand. Memory sampled after two explicit garbage collections, before query arrays are created. Batch totals sum process baseline deltas, not simultaneous whole-system memory. Accounted is heapUsed plus arrayBuffers; PSS and private bytes are Linux smaps_rollup when available. Shared file creation is untimed; legacy shared open includes a streamed integrity and ordering check, authenticated open checks the directory and metadata with demand-verified data pages. Process PSS excludes the kernel file cache, whose one shared file is reported separately. Lookup time excludes key generation. No compiler, proof, program journal I/O or model inference."},null,2));
@@ -502,7 +503,7 @@ if(args[0]==="--shared-selection-worker"){
   await catalogBenchmark();
 }else if(args[0]==="--location-worker"){
   console.log(JSON.stringify(locationWorker(args[1],Number(args[2]),Number(args[3]),args[4],args[5]?JSON.parse(args[5]):undefined)));
-}else if(["--locations","--shared-locations","--batched-locations","--prefix-locations","--tuple-locations","--shared-tuple-locations","--authenticated-locations"].includes(args[0])){
+}else if(["--locations","--shared-locations","--batched-locations","--prefix-locations","--tuple-locations","--shared-tuple-locations","--authenticated-locations","--gs-batched-locations"].includes(args[0])){
   await locationBenchmark();
 }else{
 const [{compileNative},{nativeGraphSchema},{openNativeProgramJournal}]=await Promise.all([

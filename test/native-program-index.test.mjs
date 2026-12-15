@@ -439,6 +439,13 @@ test("shared tuple checkpoint retains exact coordinates and insertion order with
     for(let i=0;i<20;i++)assert.deepEqual(expressions.get(keys[0]),nodes[0].slice(1));
     assert.ok(expressions.stats().sharedReads-hotBefore<=1);
   }finally{fragments.clear();expressions.clear();opened.reader.close();}
+  const native=codec.open(staged.descriptor,0,{nativeBatch:true});
+  try{
+    const request=[...keys,keys[0],null,hashObject("missing native tuple")];
+    assert.deepEqual(native.readers.expressions.findTuples(request),
+      [...nodes.map(row=>row.slice(1)),nodes[0].slice(1),undefined,undefined]);
+    assert.ok(native.readers.expressions.stats().nativeQueries>10000);
+  }finally{native.reader.close();}
   const file=path.join(dir,readdirSync(dir).find(name=>name.startsWith(".index-"))),damaged=readFileSync(file);
   damaged[damaged.length-1]^=1;writeFileSync(file,damaged);
   assert.throws(()=>codec.open(staged.descriptor,0),/shared index fingerprint|shared integer tuple|shared expression location/);
@@ -910,4 +917,41 @@ test("summary history certification independently rejects invalid semantic relat
       finally{invalid.discard();}
     }
   }finally{keys.clear();fragments.clear();nodes.clear();}
+});
+
+test("native packed search participates in shared program batch lookup with exact results",t=>{
+  const dir=fixture(t),count=20000,locations=createNativeProgramLocations(),
+    keys=Array.from({length:count},(_,i)=>hashObject(["native index batch",i]));
+  for(const key of keys)locations.appendVerified(key);
+  const raw=encodeNativeProgramIndex([{revision:0,root:keys[0],semanticHash:keys[0],objectStart:0,objectCount:count}],
+    locations,new Map(),new Map()),codec=createNativeSharedProgramIndexCodec(dir,{minObjects:1}),
+    stage=codec.stage(raw,0);
+  stage.publish();
+  const normal=codec.open(stage.descriptor,0),native=codec.open(stage.descriptor,0,{nativeBatch:true});
+  try{
+    const request=[...keys.slice(500,15000),null,"bad",hashObject("absent"),keys[500],keys[0],keys[count-1]];
+    assert.deepEqual(native.reader.findMany(request),normal.reader.findMany(request));
+    const stats=native.reader.stats();
+    assert.ok(stats.nativeBatches>0);assert.ok(stats.nativeQueries>10000);assert.equal(stats.nativeWindowBytes,131072);
+    assert.equal(native.reader.find(keys[0]),0);
+    assert.deepEqual(native.reader.findMany([keys[2],keys[2],null,keys[4]]),[2,2,undefined,4]);
+    const wide=Array.from({length:100003},(_,i)=>i%17===0?null:keys[(i*37)%count]),
+      expected=wide.map((key,i)=>key===null?undefined:(i*37)%count);
+    for(const reader of [normal.reader,native.reader]){
+      const batches=reader.stats().batches;
+      assert.equal(reader.find(keys[0]),0);
+      const hits=reader.stats().hits;
+      assert.deepEqual(reader.findMany(wide),expected);
+      assert.equal(reader.stats().batches,batches+1);
+      assert.equal(reader.find(keys[0]),0);
+      assert.ok(reader.stats().hits>hits);
+      const boundary=new Array(262149).fill(null);
+      boundary[65535]=keys[19];boundary[65536]=keys[20];
+      boundary[262143]=keys[21];boundary[262144]=keys[22];boundary[262148]=keys[23];
+      const positions=reader.findMany(boundary);
+      assert.equal(positions.length,boundary.length);
+      assert.deepEqual([65535,65536,262143,262144,262148].map(i=>positions[i]),[19,20,21,22,23]);
+      assert.equal(positions[262145],undefined);
+    }
+  }finally{normal.reader.close();native.reader.close();locations.clear();}
 });

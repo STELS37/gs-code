@@ -13,6 +13,9 @@ import {nativeFunctions as storageLayout} from "../generated/native-storage.mjs"
 export const bootstrapTargets=Object.freeze([
   ...selfhostModules.map(m=>({...m,target:"javascript"})),
   {source:"selfhost/storage-tree.gs",output:"generated/native-storage-tree.mjs",target:"record-buffer"},
+  {source:"selfhost/index-search.gs",output:"generated/native-index-search.mjs",target:"record-buffer",
+    recordEntries:["index_lookup_batch"],recordKind:"u32",recordWordABI:true,
+    recordDomains:{stride:[9,41],count:[0,256]}},
   {"source":"selfhost/layout.gs","output":"generated/native-layout.mjs","target":"javascript"},
   {"source":"selfhost/layout.gs","output":"generated/native_layout.py","target":"python"},
   {"source":"selfhost/vector.gs","output":"generated/native-vector.mjs","target":"javascript"},
@@ -86,6 +89,24 @@ export function emitBootstrapTarget(program,target){
 
   if(target.target==="physical-buffer")return emitNativePhysicalBufferModule(program);
 
-  if(target.target==="record-buffer")return emitStorageTree(program);
+  if(target.target==="record-buffer"){
+    if(target.recordEntries){
+      const entries=target.recordEntries,kind=target.recordKind,width={u8:1,u16:2,s32:4,u32:4,safe64:8}[kind];
+      if(!width)throw new Error("Unknown bootstrap record representation "+kind);
+      const domains=target.recordDomains??{};
+      const entryDomains=Object.fromEntries(program.functions.filter(f=>entries.includes(f.name)).map(f=>[f.name,
+        Object.fromEntries(f.parameters.filter(p=>Object.hasOwn(domains,p.name)).map(p=>[p.name,domains[p.name]]))]));
+      const code=compileNativeRecordBuffer(program,{fields:[{base:0,stride:width,offset:0,kind}],entries,
+        relocatable:true,multiRegion:true,entryDomains,minimumRecords:target.recordMinimumRecords??0,wordABI:target.recordWordABI??false});
+      const initial=target.recordInitial===undefined?undefined:Array.from(runNativeProgram(program,target.recordInitial,{}),Number);
+      if(initial&&(!initial.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=2**(8*width)-1)||
+        initial.length!==(target.recordMinimumRecords??0)))throw Error("Invalid bootstrap initial region");
+      return "// Generated GS machine kernel; no algorithm is implemented in this loader.\n"+
+        "export const semanticHash="+JSON.stringify(program.semanticHash)+";\n"+
+        "export const kernelHex="+JSON.stringify(Buffer.from(code.bytes).toString("hex"))+";\n"+
+        (initial?"export const initialWords=Object.freeze("+JSON.stringify(initial)+");\n":"");
+    }
+    return emitStorageTree(program);
+  }
   throw new Error("Unknown bootstrap target "+target.target);
 }
