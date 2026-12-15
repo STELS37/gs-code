@@ -1,6 +1,6 @@
 // Shared headless/application scene target. The same retained scene consumes
 // canonical sparse renderer slots in Node or a browser; no painting toolkit.
-import {createNativeRasterSurface,rasterKernelHash} from "./native-raster.mjs";
+import {createNativeRasterSurface,rasterKernelHash,nativeRasterFacts} from "./native-raster.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "./native-vector.mjs";
 import {createNativeMotion,createNativeMotionIndex,motionKernelHash} from "./native-motion.mjs";
 import {createNativeAffineShape,createNativeAffineMatrix,affineSlots,affineKernelHash} from "./native-affine.mjs";
@@ -9,8 +9,8 @@ import {semanticHash as pathKernelHash} from "./generated/native-path.mjs";
 import {createNativeMaterial,materialSlots,materialKernelHash,hasNativeMaterialScene} from "./native-material.mjs";
 export {rasterKernelHash,curveKernelHash,pathKernelHash};
 export const needsNativeRasterScene=scene=>hasNativeMaterialScene(scene)||scene.children.some(shape=>shape.kind==="bezier"||shape.kind==="path");
-export function createNativeRasterScene(scene,read,{width=scene.width,height=scene.height,background="#00000000",memoryBudget,reduceMotion=false}={}){
-  const makeSurface=(width,height)=>createNativeRasterSurface({width,height,logicalWidth:scene.width,logicalHeight:scene.height,background,memoryBudget});
+export function createNativeRasterScene(scene,read,{width=scene.width,height=scene.height,background="#00000000",memoryBudget,reduceMotion=false,sharedFacts=nativeRasterFacts}={}){
+  const makeSurface=(width,height)=>createNativeRasterSurface({width,height,logicalWidth:scene.width,logicalHeight:scene.height,background,memoryBudget,sharedFacts});
   let surface=makeSurface(width,height);
   const shapes=new Map(),active=createNativeMotionIndex();
   function rasterCommand(item,command,material){

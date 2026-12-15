@@ -7,6 +7,7 @@ import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-resolu
 import {projectNativeCurve,projectNativePath} from "./native-curve.mjs";
 import {nativePathTopology,pathFillRules} from "./native-path.mjs";
 import {nativeFunctions as pathKernel} from "./generated/native-path.mjs";
+import {nativeResources} from "./native-resources.mjs";
 export const rasterKernelHash=semanticHash;
 const Q=256n,H=128n,C=64n,TILE=32;
 const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
@@ -202,10 +203,81 @@ function changedContourBounds(before,after){
   return [...counts].filter(([c,n])=>n&&c.bounds).map(([c])=>c.bounds);
 }
 
-export function createNativeRasterSurface({width,height,logicalWidth=width,logicalHeight=height,background="#00000000",memoryBudget=defaultRasterMemoryBudget}){
+// Cross-surface facts have no scene identity or mutable renderer state.
+// The exact key is the authority; interned ordinals are never recycled.
+// An evicted identity can only cause a miss, not a false equivalence.
+const rasterFactPools=new WeakMap();
+export function createNativeRasterFactPool({maxBytes=8*1024*1024,resources=nativeResources}={}){
+  if(!integer(maxBytes,0))throw new Error("Invalid raster fact budget");
+  const entries=new Map();
+  let bytes=0,serial=0n,hits=0,misses=0,evictions=0,closed=false;
+  function reclaim(target){
+    while(bytes>target&&entries.size){
+      const [key,entry]=entries.entries().next().value;
+      entries.delete(key);bytes-=entry.bytes;evictions++;
+    }
+    return bytes;
+  }
+  const client=resources===false?null:resources.register("raster-facts",reclaim);
+  function account(){client?.update(bytes);}
+  function get(key){
+    if(closed)return;
+    const entry=entries.get(key);
+    if(!entry){misses++;return;}
+    entries.delete(key);entries.set(key,entry);hits++;
+    return entry.value;
+  }
+  function put(key,value,cost){
+    if(closed)return value;
+    const size=cost+128+key.length*2;
+    if(!Number.isSafeInteger(size)||size>maxBytes)return value;
+    const old=entries.get(key);
+    if(old){entries.delete(key);bytes-=old.bytes;}
+    reclaim(maxBytes-size);
+    entries.set(key,{value,bytes:size});bytes+=size;account();
+    return value;
+  }
+  const internal={get,put,intern(key){
+    key="identity:"+key;
+    return get(key)??put(key,(++serial).toString(),32);
+  },run(fn){return closed||!client?fn():client.run(fn);}};
+  const pool=Object.freeze({
+    stats(){
+      const kinds={};
+      for(const [key,entry] of entries){
+        const kind=key.slice(0,key.indexOf(":"));
+        const group=kinds[kind]??={entries:0,estimatedBytes:0};
+        group.entries++;group.estimatedBytes+=entry.bytes;
+      }
+      return {maxBytes,estimatedBytes:bytes,entries:entries.size,hits,misses,evictions,kinds,closed};
+    },
+    setBudget(value){
+      if(!integer(value,0)||closed)throw new Error("Invalid raster fact budget");
+      maxBytes=value;reclaim(value);account();
+    },
+    clear(){if(!closed){reclaim(0);account();}},
+    close(){if(!closed){reclaim(0);client?.close();closed=true;}}
+  });
+  rasterFactPools.set(pool,internal);return pool;
+}
+export const nativeRasterFacts=createNativeRasterFactPool();
+function immutableFactBytes(value,seen=new Set()){
+  if(value===null||value===undefined)return 8;
+  if(typeof value==="string")return 32+value.length*2;
+  if(typeof value==="bigint")return 32+Math.ceil(value.toString(16).length/2);
+  if(typeof value!=="object")return 16;
+  if(seen.has(value))return 8;
+  seen.add(value);
+  if(ArrayBuffer.isView(value))return 64+value.byteLength;
+  if(Array.isArray(value))return 48+value.reduce((n,v)=>n+8+immutableFactBytes(v,seen),0);
+  return 64+Object.entries(value).reduce((n,[key,v])=>n+24+key.length*2+immutableFactBytes(v,seen),0);
+}
+export function createNativeRasterSurface({width,height,logicalWidth=width,logicalHeight=height,background="#00000000",memoryBudget=defaultRasterMemoryBudget,sharedFacts=false}){
   if(!integer(width,1)||!integer(height,1)||!integer(logicalWidth,1)||!integer(logicalHeight,1)||
      !integer(memoryBudget,1)||rasterFrameBytes(width,height)>BigInt(memoryBudget))
     throw new Error("Raster dimensions exceed frame allocation budget");
+  const shared=sharedFacts===false?undefined:rasterFactPools.get(sharedFacts);
+  if(sharedFacts!==false&&!shared)throw new Error("Invalid raster fact pool");
   const fit={logicalWidth,logicalHeight,scale:Math.min(width/logicalWidth,height/logicalHeight)};
   fit.x=(width-logicalWidth*fit.scale)/2;fit.y=(height-logicalHeight*fit.scale)/2;
   const pixels=new Uint8Array(width*height*4),scratch=new Uint8Array(TILE*TILE*16);
@@ -216,7 +288,9 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   const pixelWords=new Uint32Array(pixels.buffer),scratchWords=new Uint32Array(scratch.buffer),
     packBytes=new Uint8Array(4),packWord=new Uint32Array(packBytes.buffer);
   const word=rgba=>{packBytes.set(rgba);return packWord[0];};
-  const bgWord=word(bg),backgroundWord=word([...bg.slice(0,3).map(v=>bg[3]?Math.min(255,divRound(v*255,bg[3])):0),bg[3]]);
+  const bgWord=word(bg),backgroundWord=word([...bg.slice(0,3).map(v=>bg[3]?Math.min(255,divRound(v*255,bg[3])):0),bg[3]]),
+    projectionKey=JSON.stringify([width,height,logicalWidth,logicalHeight]);
+  let sharedGeometryHits=0,sharedPaintHits=0;
   // Exact retained facts share one spare-memory budget. Both sample
   // coverage and ordered compositing prefixes are optional accelerators.
   // Metadata estimates are accounted alongside actual sample buffers.
@@ -275,7 +349,13 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     if(record){
       touchFact(record);stats.coverageHits++;return record.span;
     }
-    const span=scanSpan(geometry,sy,width);stats.scanlines++;
+    const key=shared&&geometry.sharedIdentity!==undefined?"row:"+geometry.sharedIdentity+":"+sy:undefined;
+    let span=key===undefined?undefined:shared.get(key);
+    if(span!==undefined)stats.sharedRowHits++;
+    else{
+      span=scanSpan(geometry,sy,width);stats.scanlines++;
+      if(key!==undefined)shared.put(key,span,64+64*(span?.length??0));
+    }
     retainFact({kind:"row",geometry,sy,span,bytes:128+64*(span?.length??0)});
     return span;
   }
@@ -329,12 +409,31 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       if(g){
         const paletteKey=g.from+":"+g.to;
         let palette=paletteCache.get(paletteKey);
-        if(!palette){palette={key:paletteKey,refs:0,ramp:createNativeGradientRamp(g.from,g.to)};paletteCache.set(paletteKey,palette);}
+        if(!palette){
+          const factKey="palette:"+paletteKey;
+          let ramp=shared?.get(factKey);
+          if(ramp!==undefined)sharedPaintHits++;
+          else{
+            ramp=createNativeGradientRamp(g.from,g.to);
+            shared?.put(factKey,ramp,ramp.byteLength+64);
+          }
+          palette={key:paletteKey,refs:0,ramp};paletteCache.set(paletteKey,palette);
+        }
         palette.refs++;
-        entry={key,refs:0,palette,paint:{a:c.opacity,axis:createNativeGradientAxis(g.coords,fit),ramp:palette.ramp}};
+        const axisKey="axis:"+projectionKey+":"+JSON.stringify(g.coords);
+        let axis=shared?.get(axisKey);
+        if(axis!==undefined)sharedPaintHits++;
+        else{axis=createNativeGradientAxis(g.coords,fit);shared?.put(axisKey,axis,512);}
+        entry={key,refs:0,palette,paint:{a:c.opacity,axis,ramp:palette.ramp}};
       }else{
-        const paint=makePaint(color(c.color),c.opacity);
-        if(paint.a===255)paint.word=word(paint.premul);
+        const factKey="paint:"+key;
+        let paint=shared?.get(factKey);
+        if(paint!==undefined)sharedPaintHits++;
+        else{
+          paint=makePaint(color(c.color),c.opacity);
+          if(paint.a===255)paint.word=word(paint.premul);
+          shared?.put(factKey,paint,immutableFactBytes(paint));
+        }
         entry={key,paint,refs:0};
       }
       paintCache.set(key,entry);
@@ -355,7 +454,21 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     try{
       if(paint.paint.a){
         if(old?.paint.paint.a&&sameGeometry(old.command,next))geometry=old.geometry;
-        else{geometry=makeGeometry(next,fit,width,height,old?.geometry);geometryBuilds++;}
+        else{
+          const identity=shared?.intern(JSON.stringify([projectionKey,next.kind,next.visible,next.coords,next.stroke,next.segments,next.fill,next.transform])),
+            key=identity===undefined?undefined:"geometry:"+identity;
+          // Keep local path lineage when a contour changes. A cached
+          // cold projection must not replace its incremental provenance.
+          let fact=key===undefined||next.kind==="path"&&old?.geometry?undefined:shared.get(key);
+          if(fact!==undefined)sharedGeometryHits++;
+          else{
+            fact=makeGeometry(next,fit,width,height,old?.geometry);geometryBuilds++;
+            if(key!==undefined&&!(next.kind==="path"&&old?.geometry))shared.put(key,fact,immutableFactBytes(fact));
+          }
+          // Local geometry identity remains distinct for row transfer
+          // and deletion. Only immutable coordinates/contours are shared.
+          geometry=fact?{...fact,sharedIdentity:identity}:null;
+        }
       }else geometry=null;
     }
     catch(e){releasePaint(paint);throw e;}
@@ -371,7 +484,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       remove(old,!local);releasePaint(old.paint);
       reviseCoverage(old.geometry,geometry,bounds);
     }
-    const entry={id,rank:old?.rank??sequence++,command:next,geometry,tiles,paint};
+    const entry={id,rank:old?.rank??sequence++,command:next,geometry,tiles,paint,
+      commandIdentity:shared?.intern(JSON.stringify([projectionKey,next]))};
     entries.set(id,entry);add(entry,!local);
     return true;
   }
@@ -405,23 +519,25 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   // Common UI backgrounds and axis-aligned gradients do not need a
   // dense sample tile. These are lossless physical representations of
   // the same ordered prefix, chosen only after exact word comparison.
-  function prefixSampleFact(sw,sh){
+  function sampleFact(source,w,h,stride=w,offset=0,maxBytes=coverageBudget){
     let rows=true,columns=true;
-    outer:for(let y=0;y<sh;y++){
-      const start=y*sw;
-      for(let x=0;x<sw;x++){
-        const value=scratchWords[start+x];
-        if(rows&&value!==scratchWords[x])rows=false;
-        if(columns&&value!==scratchWords[start])columns=false;
+    outer:for(let y=0;y<h;y++){
+      const start=offset+y*stride;
+      for(let x=0;x<w;x++){
+        const value=source[start+x];
+        if(rows&&value!==source[offset+x])rows=false;
+        if(columns&&value!==source[start])columns=false;
         if(!rows&&!columns)break outer;
       }
     }
-    if(rows&&columns)return {mode:"constant",value:scratchWords[0],bytes:132};
-    const length=rows?sw:columns?sh:sw*sh,bytes=128+length*4;
-    if(bytes>coverageBudget)return;
-    if(rows)return {mode:"row",data:scratchWords.slice(0,sw),bytes};
-    if(columns)return {mode:"column",data:Uint32Array.from({length:sh},(_,y)=>scratchWords[y*sw]),bytes};
-    return {mode:"dense",data:scratchWords.slice(0,length),bytes};
+    if(rows&&columns)return maxBytes>=132?{mode:"constant",value:source[offset],bytes:132}:undefined;
+    const length=rows?w:columns?h:w*h,bytes=128+length*4;
+    if(bytes>maxBytes)return;
+    if(rows)return {mode:"row",data:source.slice(offset,offset+w),bytes};
+    if(columns)return {mode:"column",data:Uint32Array.from({length:h},(_,y)=>source[offset+y*stride]),bytes};
+    const data=new Uint32Array(length);
+    for(let y=0;y<h;y++)data.set(source.subarray(offset+y*stride,offset+y*stride+w),y*w);
+    return {mode:"dense",data,bytes};
   }
   function restorePrefix(prefix,sw,sh){
     if(prefix.mode==="constant")scratchWords.fill(prefix.value,0,sw*sh);
@@ -429,16 +545,56 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     else if(prefix.mode==="column")for(let y=0;y<sh;y++)scratchWords.fill(prefix.data[y],y*sw,(y+1)*sw);
     else scratchWords.set(prefix.data,0);
   }
+  function restoreFrame(fact,tile){
+    const {x,y,width:w,height:h}=tile;
+    let changed=false;
+    for(let py=0;py<h;py++){
+      const start=(y+py)*width+x;
+      if(fact.mode==="constant"||fact.mode==="column"){
+        const value=fact.mode==="constant"?fact.value:fact.data[py];
+        for(let px=0;px<w;px++)if(pixelWords[start+px]!==value){
+          pixelWords.fill(value,start+px,start+w);changed=true;break;
+        }
+      }else{
+        const base=fact.mode==="row"?0:py*w;
+        for(let px=0;px<w;px++)if(pixelWords[start+px]!==fact.data[base+px]){
+          pixelWords[start+px]=fact.data[base+px];changed=true;
+        }
+      }
+    }
+    return changed;
+  }
   function drawTile(index,rowCache,stats){
     const tile=region(index),{x,y,width:w,height:h}=tile,sw=w*2,sh=h*2;
     const samples=sw*sh,bucket=buckets.get(index),items=[...(bucket??[])].sort((a,b)=>a.rank-b.rank),
-      prefix=prefixes.get(index);
+      keyBase=shared&&items.length?projectionKey+":"+bgWord+":"+x+":"+y+":"+w+":"+h+":":undefined,
+      commandKeys=keyBase===undefined?undefined:items.map(item=>item.commandIdentity);
+    const semanticKey=(kind,end)=>keyBase===undefined?undefined:kind+":"+keyBase+commandKeys.slice(0,end).join(",");
+    const frameKey=semanticKey("frame",items.length),known=frameKey===undefined?undefined:shared.get(frameKey);
+    let prefix=prefixes.get(index);
     const rankIndex=cut=>{
       let lo=0,hi=items.length;
       while(lo<hi){const mid=(lo+hi)>>1;if(items[mid].rank<cut)lo=mid+1;else hi=mid;}
       return lo;
     };
-    const resume=prefix?rankIndex(prefix.cut):0;
+    function setBarrier(rank){
+      if(bucket){if(rank!==undefined)opaqueRanks.set(bucket,rank);else opaqueRanks.delete(bucket);}
+    }
+    if(known!==undefined){
+      setBarrier(known.barrierIndex===undefined?undefined:items[known.barrierIndex].rank);
+      stats.sharedFrameHits++;stats.sharedPixels+=w*h;
+      return {tile,changed:restoreFrame(known,tile)};
+    }
+    const cut=dirtyRanks.get(index)??items.at(-1)?.rank,cutIndex=cut===undefined?0:rankIndex(cut),
+      prefixKey=cutIndex?semanticKey("prefix",cutIndex):undefined;
+    let resume=prefix?rankIndex(prefix.cut):0;
+    if(prefixKey!==undefined&&cutIndex>resume){
+      const knownPrefix=shared.get(prefixKey);
+      if(knownPrefix!==undefined){
+        prefix={...knownPrefix,cut,barrier:knownPrefix.barrierIndex===undefined?undefined:items[knownPrefix.barrierIndex].rank};
+        resume=cutIndex;stats.sharedPrefixHits++;
+      }
+    }
     let first=0,cover,restored=false;
     // A valid prefix already proves every layer below its boundary,
     // including the last complete overwrite in that prefix. Search
@@ -453,7 +609,14 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       first=resume;restored=true;
     }
     const barrier=cover?.rank??(restored?prefix.barrier:undefined);
-    if(bucket){if(barrier!==undefined)opaqueRanks.set(bucket,barrier);else opaqueRanks.delete(bucket);}
+    setBarrier(barrier);
+    const barrierIndex=barrier===undefined?undefined:rankIndex(barrier);
+    function rememberFrame(fact){
+      if(frameKey!==undefined&&fact){
+        shared.put(frameKey,{...fact,barrierIndex},fact.bytes);
+        stats.sharedFrameStores++;
+      }
+    }
     if(cover)stats.occludedShapes+=first;
     if(!items.length||cover&&first===items.length-1&&cover.paint.paint.word!==undefined){
       // A uniform, fully resolved tile bypasses sample buffers entirely.
@@ -468,28 +631,32 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         }
       }
       stats.constantTiles++;stats.shapeVisits+=cover?1:0;stats.pixels+=w*h;
+      if(frameKey!==undefined)rememberFrame({mode:"constant",value,bytes:132});
       return {tile,changed};
     }
     if(restored){
       restorePrefix(prefix,sw,sh);
       if(factsLRU.has(prefix))touchFact(prefix);
+      else if(prefixKey!==undefined&&prefix.cut===cut){
+        const old=prefixes.get(index);if(old)dropFact(old);
+        retainFact({kind:"prefix",tile:index,...prefix});
+      }
       stats.prefixHits++;stats.prefixElidedLayers+=resume;
     }else if(!cover)scratchWords.fill(bgWord,0,samples);
     // Cache one useful prefix per tile. After a real edit its boundary
     // follows the earliest changed layer, not a fixed scene partition.
     // On first paint the last layer is a sensible initial candidate.
-    const cut=dirtyRanks.get(index)??items.at(-1)?.rank,
-      cutIndex=cut===undefined?first:rankIndex(cut),
-      save=cut!==undefined&&cutIndex>first&&coverageBudget>=132&&
+    const save=cut!==undefined&&cutIndex>first&&(coverageBudget>=132||prefixKey!==undefined)&&
         !(cover&&cutIndex===first+1&&cover.paint.paint.word!==undefined);
     function rememberPrefix(){
-      const fact=prefixSampleFact(sw,sh);
+      const fact=sampleFact(scratchWords,sw,sh,sw,0,prefixKey===undefined?coverageBudget:Infinity);
       if(!fact)return;
       const old=prefixes.get(index);if(old)dropFact(old);
       if(retainFact({kind:"prefix",tile:index,cut,barrier,...fact})){
         stats.prefixStores++;
         if(fact.mode!=="dense")stats.compactPrefixStores++;
       }
+      if(prefixKey!==undefined)shared.put(prefixKey,{...fact,barrierIndex},fact.bytes);
     }
     for(let i=first;i<items.length;i++){
       if(save&&i===cutIndex)rememberPrefix();
@@ -538,18 +705,21 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       }
     }
     stats.pixels+=w*h;
+    if(frameKey!==undefined)rememberFrame(sampleFact(pixelWords,w,h,width,y*width+x,Infinity));
     return {tile,changed};
   }
   return Object.freeze({
     width,height,
-    set,
+    set:(id,command)=>shared?shared.run(()=>set(id,command)):set(id,command),
     delete(id){
       const old=entries.get(id);if(!old)return false;
       remove(old);releasePaint(old.paint);forgetCoverage(old.geometry);entries.delete(id);return true;
     },
     flush(){
+      const run=()=>{
       const stats={shapeVisits:0,scanlines:0,pixels:0,coverageHits:0,occludedShapes:0,constantTiles:0,unchangedTiles:0,
-        prefixHits:0,prefixElidedLayers:0,prefixStores:0,compactPrefixStores:0},cache=new Map(),tiles=[];
+        prefixHits:0,prefixElidedLayers:0,prefixStores:0,compactPrefixStores:0,sharedRowHits:0,sharedFrameHits:0,
+        sharedFrameStores:0,sharedPixels:0,sharedPrefixHits:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);
@@ -558,6 +728,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         if(forceAll||changed)tiles.push(tile);else stats.unchangedTiles++;
       }
       dirty.clear();dirtyRanks.clear();forceAll=false;committed=true;return {tiles,...stats};
+      };
+      return shared?shared.run(run):run();
     },
     invalidateAll(){forceAll=true;for(let i=0;i<count;i++)dirty.add(i);},
     pixels:()=>pixels.slice(),
@@ -573,6 +745,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     },
     stats:()=>({shapes:entries.size,geometryBuilds,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,paletteEntries:paletteCache.size,frameBytes:pixels.byteLength,scratchBytes:scratch.byteLength,
       coverageEntries:rowCount,coverageEstimatedBytes:coverageBytes,coverageBudget,coveredUpdates,reusedContourRows,
-      prefixEntries:prefixes.size,prefixEstimatedBytes:prefixBytes,retainedEstimatedBytes:coverageBytes+prefixBytes})
+      prefixEntries:prefixes.size,prefixEstimatedBytes:prefixBytes,retainedEstimatedBytes:coverageBytes+prefixBytes,
+      sharedGeometryHits,sharedPaintHits})
   });
 }

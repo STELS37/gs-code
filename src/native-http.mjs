@@ -30,6 +30,7 @@ const assets={
   "/generated/native-affine.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-affine.mjs",import.meta.url))},
   "/native-raster-scene.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-raster-scene.mjs",import.meta.url))},
   "/native-raster.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-raster.mjs",import.meta.url))},
+  "/native-resources.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-resources.mjs",import.meta.url))},
   "/native-path.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-path.mjs",import.meta.url))},
   "/generated/native-path.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-path.mjs",import.meta.url))},
   "/native-curve.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-curve.mjs",import.meta.url))},

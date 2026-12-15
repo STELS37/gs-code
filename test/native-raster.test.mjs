@@ -355,3 +355,99 @@ test("lossless prefix sample encodings retain uniform and axis-aligned backgroun
     }
   }
 });
+
+test("shared raster facts reuse geometry, paint, frames and ordered prefixes across independent surfaces",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const {createNativeResourcePool}=await import("../src/native-resources.mjs");
+  const resources=createNativeResourcePool({maxBytes:8*1024*1024,policy:"lru"}),
+    pool=createNativeRasterFactPool({maxBytes:6*1024*1024,resources}),w=96,h=65;
+  const bare=createNativeRasterSurface({width:w,height:h}),
+    a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+    b=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+    c=createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
+  const bottom={kind:"ellipse",coords:[-30,-20,w+30,h+20],visible:true,color:"#339944",opacity:170},
+    mid={kind:"polygon",coords:[0,0,w,0,w,h,0,h],visible:true,gradient:{coords:[0,0,w,h],from:"#252529",to:"#aa8822"},opacity:120},
+    top=rect([0,0,w,h],"#894326a0");
+  try{
+    for(const [i,s] of [bare,a,b].entries()){
+      s.set("bottom"+i,bottom);s.set("mid"+i,mid);s.set("top"+i,top);
+    }
+    bare.flush();
+    const first=a.flush(),second=b.flush();
+    assert.equal(second.sharedFrameHits,a.stats().totalTiles);
+    assert.equal(second.shapeVisits,0);assert.equal(second.scanlines,0);
+    assert.equal(b.stats().geometryBuilds,0);assert.equal(b.stats().sharedGeometryHits,3);
+    assert.ok(b.stats().sharedPaintHits>=4);
+    assert.deepEqual(a.pixels(),bare.pixels());assert.deepEqual(b.pixels(),bare.pixels());
+    assert.ok(first.shapeVisits>0);
+    // A different top layer cannot use a complete frame, but its exact
+    // lower ordered composition and geometry are still the same facts.
+    const changed={...top,color:"#a15a6980"};
+    c.set("otherBottom",bottom);c.set("otherMid",mid);c.set("otherTop",changed);
+    bare.set("top0",changed);bare.flush();
+    const partial=c.flush();
+    assert.equal(partial.sharedFrameHits,0);
+    assert.equal(partial.sharedPrefixHits,c.stats().totalTiles);
+    assert.equal(partial.shapeVisits,c.stats().totalTiles);
+    assert.deepEqual(c.pixels(),bare.pixels());
+    assert.notDeepEqual(c.pixels(),b.pixels());
+    // No alias from a mutable frame, and a later independent edit must
+    // not alter another scene even when their initial facts were shared.
+    const original=b.pixels(),copy=b.pixels();copy.fill(0);
+    assert.deepEqual(b.pixels(),original);
+    a.delete("mid1");a.flush();assert.deepEqual(b.pixels(),original);
+    assert.ok(resources.stats().kinds["raster-facts"].estimatedBytes>0);
+    resources.setBudget(0);
+    assert.equal(pool.stats().estimatedBytes,0);
+    c.set("otherTop",top);c.flush();
+    bare.set("top0",top);bare.flush();assert.deepEqual(c.pixels(),bare.pixels());
+    assert.equal(pool.stats().estimatedBytes,0);
+  }finally{pool.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("shared raster identities include resolution, background, fill multiplicity and source order",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({maxBytes:40000,resources:false});
+  const w=49,h=35,one=rect([0,0,40,29],"#88002270"),two=rect([5,4,45,33],"#2255aa99");
+  try{
+    for(let i=0;i<35;i++){
+      const options={width:w+i%2,height:h,logicalWidth:i%3===0?100:w,logicalHeight:h,background:i%4===0?"#22881155":"#00000000"},
+        a=createNativeRasterSurface({...options,sharedFacts:pool}),b=createNativeRasterSurface(options);
+      const commands=i%2?[two,one,one]:[one,two];
+      for(const [j,c] of commands.entries()){a.set("a"+j,c);b.set("b"+j,c);}
+      a.flush();b.flush();assert.deepEqual(a.pixels(),b.pixels());
+      pool.setBudget(i%5===0?0:40000);
+      a.set("a0",{...commands[0],opacity:255});b.set("b0",{...commands[0],opacity:255});
+      a.flush();b.flush();assert.deepEqual(a.pixels(),b.pixels());
+      assert.ok(pool.stats().estimatedBytes<=pool.stats().maxBytes);
+    }
+  }finally{pool.close();}
+});
+
+test("cross-scene coverage and opaque witnesses remain independent under removal and contour revisions",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=67,h=65,
+    lower=rect([0,0,w,h],"#aa2200"),cover={kind:"ellipse",coords:[-w,-h,2*w,2*h],visible:true,color:"#115599"};
+  const a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+    b=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+    bare=createNativeRasterSurface({width:w,height:h});
+  try{
+    a.set("lower",lower);a.set("cover",cover);a.flush();
+    // Absolute ranks and IDs differ, but the semantic paint sequence does not.
+    b.set("irrelevant",rect([0,0,0,0],"#00ff00"));b.delete("irrelevant");
+    b.set("B",lower);b.set("C",cover);
+    assert.equal(b.flush().sharedFrameHits,b.stats().totalTiles);
+    b.set("B",{...lower,color:"#0055aa"});assert.equal(b.flush().pixels,0);
+    b.delete("C");b.flush();
+    bare.set("B",{...lower,color:"#0055aa"});bare.flush();assert.deepEqual(b.pixels(),bare.pixels());
+    assert.notDeepEqual(a.pixels(),b.pixels());
+    // Make a different paint for the same complex coverage. There is no
+    // complete-frame identity, but exact sample spans can be reused.
+    const translucent={...cover,color:"#f00fdd90"};
+    b.set("C",translucent);bare.set("C",translucent);
+    const result=b.flush();bare.flush();
+    assert.ok(result.sharedRowHits>0);assert.equal(result.scanlines,0);
+    assert.deepEqual(b.pixels(),bare.pixels());
+  }finally{pool.close();}
+});
