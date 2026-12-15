@@ -7,7 +7,7 @@ import {randomUUID} from "node:crypto";
 import path from "node:path";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {readNativeJournalRecord,nativeJournalPackSize,nativeJournalStorage,compactNativeJournalRange,nativeJournalPrefixDigest,
-  readNativeJournalObjectPage,pageNativeJournalGenesis} from "./native-journal-pack.mjs";
+  readNativeJournalObjectPage,pageNativeJournalGenesis,isNativeJournalPacked} from "./native-journal-pack.mjs";
 import {encodeNativeObjectRecord} from "./native-journal-object-pages.mjs";
 import {encodeNativeStatePages,describeNativeStatePageFile} from "./native-state-pages.mjs";
 
@@ -193,8 +193,20 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       nextPackStart=Math.max(nextPackStart,from);
     }
     for(let start=from;start<=revision-nativeJournalPackSize+1;start+=nativeJournalPackSize){
-      const result=compactNativeJournalRange(commits,start,{read,readStage:stage,syncDirectory,objectPages,
-        ...(retainedPrefixSchema?{retainedPrefixSchema,obsolete:()=>checkpointRevision()>=start}: {})});
+      const obsolete=()=>!!retainedPrefixSchema&&checkpointRevision()>=start;
+      let result;
+      try{result=compactNativeJournalRange(commits,start,{read,readStage:stage,syncDirectory,objectPages,
+        ...(retainedPrefixSchema?{retainedPrefixSchema,obsolete}: {})});}
+      catch(error){if(!obsolete())throw error;}
+      if(obsolete()){
+        // A physical packer that started before a newer retention anchor
+        // may have raced its inode replacement. Finish that generation
+        // again after the packer releases its staging file.
+        const anchor=latestRetention();
+        if(anchor)retirePrefix(anchor.head);
+        counts.notBeneficial++;nextPackStart=Math.max(nextPackStart,start+nativeJournalPackSize);
+        break;
+      }
       if(result.status==="packed")counts.packed++;
       else if(result.status==="already-packed")counts.alreadyPacked++;
       else counts.notBeneficial++;
@@ -324,9 +336,47 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
         throw new Error("Expected materialized retention commit");
       checkpoint(head,{schema:retainedPrefixSchema,snapshot:head.recordHash});
     }
-    const anchor=latestRetention();
-    if(!anchor||anchor.head.revision<head.revision)throw new Error("Retention checkpoint was not published");
-    const floor=anchor.head.revision;
+    let removed=0;
+    for(;;){
+      const anchor=latestRetention();
+      if(!anchor||anchor.head.revision<head.revision)throw new Error("Retention checkpoint was not published");
+      const floor=anchor.head.revision;
+      removed+=retireAt(floor);
+      if(checkpointRevision()<=floor)return {anchor:floor,removed};
+    }
+  }
+  function retireAt(floor){
+    // Older writers could have packed a replacement snapshot together
+    // with records it supersedes. Detach the retained suffix of that one
+    // crossing pack before removing its old inode. This also completes a
+    // partially interrupted detachment, preserving every record hash.
+    let removed=0;
+    const start=Math.floor((floor-1)/nativeJournalPackSize)*nativeJournalPackSize+1;
+    if(start<floor){
+      const packed=path.join(commits,".pack-"+String(start).padStart(16,"0")+".bin");
+      // Look at the actual surviving slots, not just the optional pack
+      // anchor: a crashed concurrent packer can leave a mixed packed
+      // inode reachable through a slot even after the anchor is gone.
+      let detached=0;
+      for(let n=floor;n<start+nativeJournalPackSize;n++){
+          const file=path.join(commits,fileName(n));
+          if(!isNativeJournalPacked(file)||checkpointRevision()>n)continue;
+          const entry=read(n);
+          if(!entry){if(checkpointRevision()>n)continue;throw new Error("Missing retained native journal slot");}
+          const temporary=path.join(commits,".stage-retained-"+randomUUID());
+          try{
+            const encoded=kind==="runtime-state"?encodeNativeStatePages(entry):objectPages?encodeNativeObjectRecord(entry):undefined;
+            if(!publishFile(commits,temporary,entry,encoded)||readRecord(temporary,n)?.recordHash!==entry.recordHash)
+              throw new Error("Native retained slot fingerprint mismatch");
+            if(checkpointRevision()<=n){renameSync(temporary,file);detached++;}
+          }finally{try{unlinkSync(temporary);}catch(error){if(!missing(error))throw error;}}
+      }
+      // All surviving names have independent durable bodies before the
+      // obsolete pack anchor is removed.
+      if(detached)syncDirectory(commits);
+      removed+=detached;
+      try{unlinkSync(packed);removed++;}catch(error){if(!missing(error))throw error;}
+    }
     // Never reopen an old CAS slot. A writer that observed an earlier
     // head may still attempt link(head+1) after retirement. Replace every
     // obsolete body atomically with a hard link to one small sentinel inode.
@@ -336,7 +386,6 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     publishFile(commits,sentinel,tombstone);
     if(readRecord(sentinel)?.recordHash!==tombstone.recordHash)throw new Error("Invalid native journal retired sentinel");
     const shared=statSync(sentinel,{bigint:true});
-    let removed=0;
     for(const name of readdirSync(commits)){
       const match=/^(\d{16})\.json$/.exec(name),pack=/^\.pack-(\d{16})\.bin$/.exec(name);
       if(match){
@@ -361,7 +410,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       if(obsolete)syncDirectory(checkpoints);
       removed+=obsolete;
     }
-    return {anchor:floor,removed};
+    return removed;
   }
   return Object.freeze({genesis,takeGenesisPayload,cursor,read,next,append,latestCheckpoint,checkpoint,
     ...(retainedPrefixSchema?{checkpointRevision,retirePrefix,latestRetention}:{}),

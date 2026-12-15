@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,readFileSync,writeFileSync,renameSync,statSync,readdirSync,openSync,closeSync,writeSync} from "node:fs";
+import {mkdtempSync,rmSync,readFileSync,writeFileSync,renameSync,statSync,readdirSync,openSync,closeSync,writeSync,unlinkSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {execFile} from "node:child_process";
@@ -215,4 +215,29 @@ test("maintenance failure is observable but never rolls back an already durable 
   assert.equal(j.read(size).recordHash,accepted.recordHash);
   const reopened=openNativeJournal(dir,opts);
   assert.equal(reopened.read(size+1).recordHash,next.recordHash);
+});
+
+for(const orphan of [false,true])test("retention detaches a legacy "+(orphan?"orphaned ":"")+"pack crossing its replacement anchor without losing the suffix",t=>{
+  const dir=fixture(t),schema="gs-code/test-retained-snapshot-v1";
+  const legacy=openNativeJournal(dir,{...opts,initial:{schema:"test"},autoCompact:true});
+  let head=legacy.genesis;const expected=[];
+  for(let n=1;n<=size;n++){
+    head=legacy.append(head,n===17?{schema,records:[17]}:{index:n,text:"shared packed text ".repeat(32)+n});
+    expected.push(head);
+  }
+  assert.equal(ino(file(dir,1)),ino(anchor(dir,1)));
+  assert.equal(ino(file(dir,17)),ino(anchor(dir,1)));
+  if(orphan)unlinkSync(anchor(dir,1));
+  const journal=openNativeJournal(dir,{...opts,retainedPrefixSchema:schema,autoCompact:true});
+  const result=journal.retirePrefix(journal.cursor(journal.read(17)));
+  assert.equal(result.anchor,17);
+  assert.ok(result.removed>0);
+  assert.throws(()=>statSync(anchor(dir,1)),error=>error.code==="ENOENT");
+  for(let n=1;n<17;n++)assert.equal(journal.read(n),undefined);
+  for(let n=17;n<=size;n++)assert.equal(journal.read(n).recordHash,expected[n-1].recordHash);
+  const next=journal.append(journal.cursor(journal.read(size)),{index:size+1});
+  const reopened=openNativeJournal(dir,{...opts,retainedPrefixSchema:schema,autoCompact:true});
+  assert.equal(reopened.latestRetention().head.revision,17);
+  assert.equal(reopened.read(size+1).recordHash,next.recordHash);
+  assert.equal(reopened.retirePrefix(reopened.latestRetention().head).removed,0);
 });

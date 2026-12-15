@@ -56,6 +56,15 @@ function packed(fd,revision){
   if(result.length!==rawLength)throw new Error("Native journal pack length mismatch");
   return JSON.parse(result.toString("utf8"));
 }
+export function isNativeJournalPacked(file){
+  let fd;
+  try{fd=openSync(file,"r");}
+  catch(error){if(missing(error))return false;throw error;}
+  try{
+    const prefix=Buffer.alloc(magic.length);
+    return readSync(fd,prefix,0,prefix.length,0)===prefix.length&&(prefix.equals(magic)||prefix.equals(pagedMagic));
+  }finally{closeSync(fd);}
+}
 export function readNativeJournalRecord(file,revision){
   let fd;
   try{fd=openSync(file,"r");}
