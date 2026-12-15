@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "GS Code (GlobalSystem Code)"
-message: "Please cite the canonical upstream project and the specific release or commit used."
+message: "Please cite the canonical upstream project and the specific release or commit used. Project founder: Иван Кропотких (STELS37)."
 type: software
 authors:
   - name: GlobalSystem

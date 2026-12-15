@@ -46,6 +46,22 @@ Agents discover the same workflow from [gs-agent.json](gs-agent.json), `node src
 
 The [Evolution Protocol](docs/EVOLUTION.md) is the machine-readable path for shared evidence. Import the [public catalog](evolution/catalog), search for existing typed tasks and computation families, compare verified alternatives with explicit objectives, and use the CLI or MCP to record proposals, native experiments, proof results and reported measurements. Export a proposal as a portable bundle for an issue or add its content-addressed records to the catalog in a pull request. CI replays the catalog. Native sessions configured with the same evolution store can automatically identify research opportunities from actual proof and repair outcomes. Inspect the research leads and develop them into reproducible experiments. No finished implementation is needed to share an idea.
 
-## Licensing
+## Licensing and contribution rights
 
-The current project license is described in [LICENSE](LICENSE) and the [README](README.md). Contributions retain their applicable copyright ownership; additional commercial licensing rights for third-party contributions require the relevant rights holders' permission.
+The public software license is described in [LICENSE](LICENSE) and the
+[README](README.md). Contributors retain applicable ownership. For new
+original material intended for inclusion in the canonical project, the
+[GS Code Contributor License Agreement, version 1.0](CLA.md) provides
+the Project Steward with transferable commercial and sublicensing rights
+while preserving the contributor's own rights.
+
+To record acceptance, use the versioned statement in the agreement in a
+separate authenticated pull-request comment or a signed agreement. Identify
+the contribution by an immutable reference and disclose applicable
+third-party licenses or additional rights holders. If contributing through
+an AI agent, the relevant human or authorized entity supplies the consent.
+Maintainers record the applicable grant before incorporating material that
+depends on it. Separate compatible third-party licenses remain applicable.
+No assent is inferred from earlier contributions, and no CLA is required
+for ordinary use of GS Code, independent programs, issue reports or
+discussion. Existing release licenses are unchanged.
