@@ -31,10 +31,10 @@ function readNumber(buffer,offset){
   return Number(value);
 }
 function number(buffer,offset,value){buffer.writeBigUInt64LE(BigInt(value),offset);}
-function packFrame(fd,revision){
+function packFrame(fd,revision,read=(length,offset)=>readExact(fd,length,offset)){
   // One small positioned read covers the fixed header and index. Only the
   // requested compressed frame is read and inflated afterwards.
-  const h=readExact(fd,headerSize+nativeJournalPackSize*indexSize,0),start=readNumber(h,8),count=h.readUInt32LE(16);
+  const h=read(headerSize+nativeJournalPackSize*indexSize,0),start=readNumber(h,8),count=h.readUInt32LE(16);
   const paged=h.subarray(0,8).equals(pagedMagic);
   if(!(paged||h.subarray(0,8).equals(magic))||count!==nativeJournalPackSize||
     start<1||(start-1)%count!==0||h.readUInt32LE(20)!==0||
@@ -47,11 +47,11 @@ function packFrame(fd,revision){
     throw new Error("Invalid native journal pack index");
   return {offset,length,rawLength};
 }
-function packed(fd,revision){
-  const {offset,length,rawLength}=packFrame(fd,revision);
-  if(rawLength===0)return readNativeObjectRecord(fd,offset,length,revision);
+function packed(fd,revision,read=(length,offset)=>readExact(fd,length,offset)){
+  const {offset,length,rawLength}=packFrame(fd,revision,read);
+  if(rawLength===0)return readNativeObjectRecord(fd,offset,length,revision,{read});
   let result;
-  try{result=inflateRawSync(readExact(fd,length,offset),{maxOutputLength:rawLength});}
+  try{result=inflateRawSync(read(length,offset),{maxOutputLength:rawLength});}
   catch(error){throw new Error("Native journal pack decompression failed",{cause:error});}
   if(result.length!==rawLength)throw new Error("Native journal pack length mismatch");
   return JSON.parse(result.toString("utf8"));
@@ -65,40 +65,44 @@ export function isNativeJournalPacked(file){
     return readSync(fd,prefix,0,prefix.length,0)===prefix.length&&(prefix.equals(magic)||prefix.equals(pagedMagic));
   }finally{closeSync(fd);}
 }
-export function readNativeJournalRecord(file,revision,{streamRetentionSchema}={}){
+export function readNativeJournalRecord(file,revision,{streamRetentionSchema,authenticate}={}){
   let fd;
   try{fd=openSync(file,"r");}
   catch(error){if(missing(error))return undefined;throw error;}
   try{
-    const prefix=Buffer.alloc(magic.length),length=readSync(fd,prefix,0,prefix.length,0);
-    if(length===magic.length){
-      if(prefix.equals(magic)||prefix.equals(pagedMagic))return packed(fd,revision);
+    const access=authenticate?.(fd),size=fstatSync(fd).size,
+      read=access?.read??((length,offset)=>readExact(fd,length,offset)),
+      prefix=read(Math.min(magic.length,size),0);
+    if(prefix.length===magic.length){
+      if(prefix.equals(magic)||prefix.equals(pagedMagic))return packed(fd,revision,read);
       if(prefix.equals(nativeObjectRecordMagic)){
-        const size=fstatSync(fd).size;
         if(streamRetentionSchema){
-          const streamed=readNativeObjectRecordStream(fd,0,size,revision,streamRetentionSchema);
+          const streamed=readNativeObjectRecordStream(fd,0,size,revision,streamRetentionSchema,{read});
           if(streamed)return streamed;
         }
-        return readNativeObjectRecord(fd,0,size,revision);
+        return readNativeObjectRecord(fd,0,size,revision,{read});
       }
-      if(prefix.equals(nativeStatePageMagic))return readNativeStatePageRecord(fd,revision);
+      if(prefix.equals(nativeStatePageMagic)){
+        if(access)throw new Error("Unsupported authenticated journal state representation");
+        return readNativeStatePageRecord(fd,revision);
+      }
     }
-    // Positioned reads do not change the descriptor's current file position.
-    return JSON.parse(readFileSync(fd,"utf8"));
+    return JSON.parse(access?read(size,0).toString("utf8"):readFileSync(fd,"utf8"));
   }finally{closeSync(fd);}
 }
-// Null denotes a legacy physical representation, not an absent object.
-export function readNativeJournalObjectPage(file,revision,ordinal,objectCount){
+export function readNativeJournalObjectPage(file,revision,ordinal,objectCount,{authenticate}={}){
   const fd=openSync(file,"r");
   try{
-    const prefix=Buffer.alloc(magic.length),length=readSync(fd,prefix,0,prefix.length,0);
-    if(length!==prefix.length)return null;
+    const access=authenticate?.(fd),size=fstatSync(fd).size,
+      read=access?.read??((length,offset)=>readExact(fd,length,offset)),
+      prefix=read(Math.min(magic.length,size),0);
+    if(prefix.length!==magic.length)return null;
     if(prefix.equals(nativeObjectRecordMagic))
-      return readNativeObjectPage(fd,0,fstatSync(fd).size,revision,ordinal,objectCount);
+      return readNativeObjectPage(fd,0,size,revision,ordinal,objectCount,{read});
     if(prefix.equals(pagedMagic)){
-      const frame=packFrame(fd,revision);
+      const frame=packFrame(fd,revision,read);
       if(frame.rawLength===0)
-        return readNativeObjectPage(fd,frame.offset,frame.length,revision,ordinal,objectCount);
+        return readNativeObjectPage(fd,frame.offset,frame.length,revision,ordinal,objectCount,{read});
     }
     return null;
   }finally{closeSync(fd);}
@@ -185,43 +189,145 @@ export function createNativeJournalFingerprintCache(maxFiles=4096){
     clear(){entries.clear();}
   });
 }
-export function nativeJournalPrefixDigest(directory,revision,{from=0,fingerprints}={}){
-  if(!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(from)||from<0||from>revision)
+const sourceProofSchema="gs-code/native-journal-source-pages-v1",sourceBlockBytes=64*1024;
+const sourceHash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
+const sourceNatural=n=>Number.isSafeInteger(n)&&n>=0;
+const sourceFail=message=>{throw new Error("Native journal source "+message);};
+export function nativeJournalPrefixDigest(directory,revision,{from=0,fingerprints,captureProof=false}={}){
+  if(!sourceNatural(revision)||!sourceNatural(from)||from>revision)
     throw new Error("Invalid native journal digest revision");
-  const digest=createHash("sha256"),seen=new Map(),buffer=Buffer.allocUnsafe(64*1024),
-    physicalIdentity=s=>inode(s)+":"+s.size+":"+s.mtimeNs+":"+s.ctimeNs+":"+s.birthtimeNs;
+  const digest=createHash("sha256"),seen=new Map(),buffer=Buffer.allocUnsafe(sourceBlockBytes),
+    physicalIdentity=s=>inode(s)+":"+s.size+":"+s.mtimeNs+":"+s.ctimeNs+":"+s.birthtimeNs,
+    proofFiles=captureProof?[]:undefined,proofRuns=captureProof?[]:undefined,proofIds=captureProof?new Map():undefined;
   let bytes=0,hashedBytes=0,reusedFiles=0;
-  // Retained generations have an independently verified base record.
-  // Their derived indexes need not visit the obsolete occupied CAS slots.
   for(let n=from;n<=revision;n++){
     const fd=openSync(path.join(directory,fileName(n)),"r");
     try{
-      const s=fstatSync(fd,{bigint:true}),key=physicalIdentity(s);
-      if(!s.isFile())throw new Error("Invalid native journal digest slot");
+      const s=fstatSync(fd,{bigint:true}),key=physicalIdentity(s),size=Number(s.size);
+      if(!s.isFile()||!sourceNatural(size))sourceFail("invalid digest slot");
       let value=seen.get(key);
       if(value===undefined){
-        value=fingerprints?.get(key);
+        value=captureProof?undefined:fingerprints?.get(key);
         if(value!==undefined)reusedFiles++;
         else{
-          const h=createHash("sha256");let length=0;
-          for(let size=readSync(fd,buffer,0,buffer.length,null);size;size=readSync(fd,buffer,0,buffer.length,null)){
-            h.update(buffer.subarray(0,size));length+=size;
+          const h=createHash("sha256"),blocks=captureProof?Buffer.allocUnsafe(Math.ceil(size/sourceBlockBytes)*32):undefined;
+          for(let offset=0;offset<size;offset+=sourceBlockBytes){
+            const length=Math.min(sourceBlockBytes,size-offset);
+            for(let at=0;at<length;){
+              const count=readSync(fd,buffer,at,length-at,offset+at);
+              if(!count)sourceFail("representation changed during digest");at+=count;
+            }
+            const chunk=buffer.subarray(0,length);h.update(chunk);
+            if(blocks)createHash("sha256").update(chunk).digest().copy(blocks,offset/sourceBlockBytes*32);
           }
-          if(BigInt(length)!==s.size)throw new Error("Native journal representation changed during digest");
-          value=h.digest("hex");hashedBytes+=length;
+          value=h.digest("hex");hashedBytes+=size;
+          if(blocks&&!proofIds.has(value)){
+            proofIds.set(value,proofFiles.length);
+            proofFiles.push({bytes:size,digest:value,blocks:blocks.toString("base64")});
+          }
         }
-        // ctime is required even if the writer restores the original
-        // mtime. Legitimate hard-link changes may cause a cache miss.
         if(physicalIdentity(fstatSync(fd,{bigint:true}))!==key)
-          throw new Error("Native journal representation changed during digest");
-        fingerprints?.set(key,value);
-        seen.set(key,value);bytes+=Number(s.size);
+          sourceFail("representation changed during digest");
+        fingerprints?.set(key,value);seen.set(key,value);bytes+=size;
       }
       digest.update(String(n)+":"+value+"\n");
+      if(proofRuns){
+        const id=proofIds.get(value),last=proofRuns.at(-1);
+        if(last?.[1]===id)last[0]++;else proofRuns.push([1,id]);
+      }
     }finally{closeSync(fd);}
   }
   return {digest:digest.digest("hex"),physicalFiles:seen.size,bytes,
-    ...(fingerprints?{hashedBytes,reusedFiles}: {})};
+    ...(fingerprints?{hashedBytes,reusedFiles}:{}),
+    ...(proofFiles?{proof:{schema:sourceProofSchema,from,through:revision,blockBytes:sourceBlockBytes,
+      files:proofFiles,runs:proofRuns}}:{})};
+}
+// The enclosing immutable checkpoint binds this directory to the verified
+// source prefix. Inventory and size checks detect missing slots or physical
+// representation changes; actual body bytes are authenticated on demand.
+export function createNativeJournalSourceReader(directory,proof,{from,through,digest}){
+  if(proof?.schema!==sourceProofSchema||proof.from!==from||proof.through!==through||
+    !sourceNatural(from)||!sourceNatural(through)||through<from||!sourceHash(digest)||
+    proof.blockBytes!==sourceBlockBytes||!Array.isArray(proof.files)||!proof.files.length||
+    !Array.isArray(proof.runs)||!proof.runs.length)sourceFail("invalid proof envelope");
+  const identities=new Set();
+  let bytes=0;
+  const files=proof.files.map(file=>{
+    if(!sourceNatural(file?.bytes)||!file.bytes||!sourceHash(file.digest)||identities.has(file.digest)||
+      typeof file.blocks!=="string")sourceFail("invalid proof file");
+    const blocks=Buffer.from(file.blocks,"base64");
+    if(blocks.length!==Math.ceil(file.bytes/sourceBlockBytes)*32||blocks.toString("base64")!==file.blocks)
+      sourceFail("invalid proof block directory");
+    identities.add(file.digest);bytes+=file.bytes;
+    if(!sourceNatural(bytes))sourceFail("proof byte overflow");
+    return {bytes:file.bytes,digest:file.digest,blocks};
+  });
+  const ranges=[],hash=createHash("sha256");
+  let at=from,nextFile=0,previous=-1;
+  for(const run of proof.runs){
+    if(!Array.isArray(run)||run.length!==2||!sourceNatural(run[0])||!run[0]||
+      !sourceNatural(run[1])||run[1]>=files.length||run[1]>nextFile||run[1]===previous||
+      run[0]>through-at+1)sourceFail("invalid proof slot range");
+    const [length,id]=run,file=files[id];
+    if(id===nextFile)nextFile++;
+    ranges.push({start:at,end:at+length,file});
+    for(let n=at;n<at+length;n++){
+      const current=statSync(path.join(directory,fileName(n)),{bigint:true});
+      if(!current.isFile()||current.size!==BigInt(file.bytes))sourceFail("digest mismatch: slot representation");
+      hash.update(String(n)+":"+file.digest+"\n");
+    }
+    at+=length;previous=id;
+  }
+  if(at!==through+1||nextFile!==files.length||hash.digest("hex")!==digest)
+    sourceFail("digest mismatch: proof directory");
+  let readBytes=0,verifiedBlocks=0,reads=0,hits=0;
+  const cache=new Map(),capacity=16;
+  function fileFor(revision){
+    let lo=0,hi=ranges.length;
+    while(lo<hi){
+      const middle=lo+Math.floor((hi-lo)/2),range=ranges[middle];
+      if(revision<range.start)hi=middle;
+      else if(revision>=range.end)lo=middle+1;
+      else return range.file;
+    }
+  }
+  function open(revision,fd){
+    if(revision<from||revision>through)return undefined;
+    const file=fileFor(revision),current=fstatSync(fd,{bigint:true});
+    if(!file||!current.isFile()||current.size!==BigInt(file.bytes))sourceFail("digest mismatch: opened representation");
+    // The small cache retains exact checked bytes, not trust in a
+    // timestamp. Metadata changes only invalidate reuse of those bytes.
+    const identity=[current.dev,current.ino,current.size,current.mtimeNs,current.ctimeNs,file.digest].join(":");
+    function block(index){
+      const key=identity+":"+index;
+      let value=cache.get(key);
+      if(value){hits++;cache.delete(key);cache.set(key,value);return value;}
+      const offset=index*sourceBlockBytes,length=Math.min(sourceBlockBytes,file.bytes-offset);
+      value=readExact(fd,length,offset);readBytes+=length;verifiedBlocks++;
+      if(!createHash("sha256").update(value).digest().equals(file.blocks.subarray(index*32,index*32+32)))
+        sourceFail("block fingerprint mismatch at revision "+revision+" block "+index);
+      if(cache.size===capacity)cache.delete(cache.keys().next().value);
+      cache.set(key,value);return value;
+    }
+    return {read(length,offset){
+      if(!sourceNatural(length)||!sourceNatural(offset)||offset>file.bytes-length)sourceFail("invalid checked read bounds");
+      reads++;
+      if(!length)return Buffer.alloc(0);
+      const first=Math.floor(offset/sourceBlockBytes),last=Math.floor((offset+length-1)/sourceBlockBytes);
+      if(first===last)return Buffer.from(block(first).subarray(offset%sourceBlockBytes,offset%sourceBlockBytes+length));
+      const result=Buffer.allocUnsafe(length);
+      for(let index=first,dest=0;index<=last;index++){
+        const value=block(index),start=index===first?offset%sourceBlockBytes:0,
+          take=Math.min(length-dest,value.length-start);
+        value.copy(result,dest,start,start+take);dest+=take;
+      }
+      return result;
+    }};
+  }
+  return Object.freeze({from,through,digest,bytes,physicalFiles:files.length,open,
+    stats:()=>({from,through,files:files.length,ranges:ranges.length,sourceBytes:bytes,
+      directoryBytes:files.reduce((n,file)=>n+file.blocks.length,0),
+      cacheBytes:Array.from(cache.values()).reduce((n,block)=>n+block.length,0),readBytes,verifiedBlocks,reads,hits})});
 }
 function replaceLink(anchor,file,directory){
   const temporary=path.join(directory,".stage-pack-link-"+randomUUID());

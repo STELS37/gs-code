@@ -15,7 +15,7 @@ const args=process.argv.slice(2),key=i=>createHash("sha256").update("program-ind
 // Isolated index measurements must not load unrelated compiler or
 // execution modules. Load the authoring helpers only for their workers.
 const {createNativeMemoryPostings,createNativeMemoryRows,nativeTaskId}=
-  ["--primary-worker","--primary-metadata","--selection-worker","--selection-index"].includes(args[0])?
+  ["--primary-worker","--primary-metadata","--authenticated-primary","--selection-worker","--selection-index"].includes(args[0])?
     await import("../src/native-agent-memory.mjs"):{};
 
 function memory(){
@@ -296,6 +296,7 @@ function primaryRow(i){
 function primaryWorker(mode,count,directory,descriptor){
   const before=collect(),start=performance.now(),codec=createNativeSharedMemoryIndexCodec(directory,{minObjects:1});
   let opened=codec.open(descriptor,0),rows,map,shared;
+  const attachmentOpenMs=performance.now()-start,opening=opened.readers.summaries?.stats();
   try{
     opened.readers.fragments.close();opened.readers.expressions.close();
     if(mode==="legacy"){
@@ -338,7 +339,7 @@ function primaryWorker(mode,count,directory,descriptor){
       scanChecksum+=row.revision+(row.kind==="task"?1:2);scanned++;
     }
     assert.equal(scanned,count);
-    return {openMs,lookupMs,batchMs,batchReads,batchChecksum,scanMs:performance.now()-scanStart,checksum,scanChecksum,
+    return {openMs,attachmentOpenMs,opening,lookupMs,batchMs,batchReads,batchChecksum,scanMs:performance.now()-scanStart,checksum,scanChecksum,
       peak,delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),
       ...(shared?{stats:shared.stats()}:{})};
   }finally{opened?.reader.close();shared?.clear();}
@@ -348,8 +349,10 @@ async function primaryBenchmark(){
   if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Invalid primary benchmark dimensions");
   const root=mkdtempSync(path.join(tmpdir(),"gs-primary-index-bench-")),exec=promisify(execFile),script=fileURLToPath(import.meta.url),
     codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1}),
-    sizes=(args[4]??"64,16,8").split(",").map(Number),
-    runs={legacy:[],...Object.fromEntries(sizes.map(size=>["shared"+size,[]]))},
+    authenticated=args[0]==="--authenticated-primary",
+    sizes=(args[4]??(authenticated?"16":"64,16,8")).split(",").map(Number),
+    runs=authenticated?Object.fromEntries(sizes.flatMap(size=>[["shared"+size,[]],["shared-authenticated"+size,[]]])):
+      {legacy:[],...Object.fromEntries(sizes.map(size=>["shared"+size,[]]))},
     locations=createNativeProgramLocations(),fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3);
   try{
     const rows=Array.from({length:count},(_,i)=>primaryRow(i));
@@ -359,11 +362,17 @@ async function primaryBenchmark(){
       expressions:{stats:{},locations:nodes.sortedSource()}};
     const descriptors={};
     function publish(mode,snapshot){
-      const stage=codec.stageDirect(snapshot,0);
+      const selected=mode.startsWith("shared-authenticated")?
+        createNativeSharedMemoryIndexCodec(root,{minObjects:1,authenticatedPages:true}):codec;
+      const stage=selected.stageDirect(snapshot,0);
       try{stage.publish();descriptors[mode]=stage.descriptor;}finally{stage.discard();}
     }
-    publish("legacy",source);
-    for(const size of sizes)publish("shared"+size,{...source,pagedSummaries:true,primary:locations.sortedSource(),summaryPageSize:size});
+    if(!authenticated)publish("legacy",source);
+    for(const size of sizes){
+      const snapshot={...source,pagedSummaries:true,primary:locations.sortedSource(),summaryPageSize:size};
+      publish("shared"+size,snapshot);
+      if(authenticated)publish("shared-authenticated"+size,snapshot);
+    }
     locations.clear();fragments.clear();nodes.clear();rows.length=0;
     const modes=Object.keys(runs);
     for(let i=0;i<repeats;i++)for(const mode of i%2?modes.slice().reverse():modes){
@@ -377,17 +386,18 @@ async function primaryBenchmark(){
     console.log(JSON.stringify({records:count,agents,repeats,queries:1024,
       result:Object.fromEntries(Object.entries(runs).map(([mode,batches])=>{
         const rows=batches.flat(),sum=(batch,k)=>batch.reduce((n,r)=>n+r.delta[k],0);
-        return [mode,{openMs:median(rows.map(r=>r.openMs)),lookupMs:median(rows.map(r=>r.lookupMs)),
+        return [mode,{openMs:median(rows.map(r=>r.openMs)),attachmentOpenMs:median(rows.map(r=>r.attachmentOpenMs)),
+          ...(rows[0].opening?{opening:rows[0].opening}:{}),lookupMs:median(rows.map(r=>r.lookupMs)),
           batchMs:median(rows.map(r=>r.batchMs)),batchReads:median(rows.map(r=>r.batchReads)),
           scanMs:median(rows.map(r=>r.scanMs)),memory:median(batches.map(b=>sum(b,"accounted"))),
           pss:median(batches.map(b=>sum(b,"pss"))),fileBytes:descriptors[mode].bytes,peakRSS:median(rows.map(r=>r.peak)),
           ...(rows[0].stats?{sample:rows[0].stats}:{})}];
-      })),scope:"Independent processes load identical synthetic task/handoff summaries from the old full metadata attachment or the paged primary attachment. Includes full file verification and constructing the primary lookup, excludes secondary selection indexes, journal replay and model work. Resident incremental heapUsed plus arrayBuffers and PSS sampled after two GCs; PSS excludes the kernel file cache. File creation untimed. Exact random lookup and full sequential scan checksums agree."},null,2));
+      })),scope:"Independent processes load identical synthetic task/handoff summaries from the old full metadata attachment or the paged primary attachment. Includes either full or demand verification and constructing the primary lookup; attachmentOpenMs separately measures opening the attachment before reconstructing the primary lookup. Excludes secondary selection indexes, journal replay and model work. Resident incremental heapUsed plus arrayBuffers and PSS sampled after two GCs; PSS excludes the kernel file cache. File creation untimed. Exact random lookup and full sequential scan checksums agree."},null,2));
   }finally{locations.clear();fragments.clear();nodes.clear();rmSync(root,{recursive:true,force:true});}
 }
 if(args[0]==="--primary-worker"){
   console.log(JSON.stringify(primaryWorker(args[1],Number(args[2]),args[3],JSON.parse(args[4]))));
-}else if(args[0]==="--primary-metadata"){
+}else if(["--primary-metadata","--authenticated-primary"].includes(args[0])){
   await primaryBenchmark();
 }else if(args[0]==="--selection-worker"){
   console.log(JSON.stringify(selectionWorker(args[1],Number(args[2]))));

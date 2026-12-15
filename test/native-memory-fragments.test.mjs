@@ -634,7 +634,7 @@ test("shared memory checkpoint supports lazy writers, old readers and exact pref
 
 test("retention releases obsolete shared catalog attachments with their retired source prefix",t=>{
   const dir=fixture(t),forgotten=new Set(),config={...opts,indexCheckpointMinRecords:16,indexCheckpointMaxRatio:8,
-    sharedIndexMinObjects:1,handoffSnapshot:()=>({revision:forgotten.size,
+    sharedIndexMinObjects:1,authenticatedSourceMinBytes:1,handoffSnapshot:()=>({revision:forgotten.size,
       taskState:id=>forgotten.has(id)?{state:"forgotten",forgottenRevision:1}:{state:"available"},
       state:()=>({state:"pending"})})};
   const records=Array.from({length:64},(_,i)=>task(i,common));

@@ -3,13 +3,13 @@
 // from the row counts. Object bodies and secondary receipt indexes are not
 // duplicated. The ordinary program journal validates the restored rows.
 import {createHash,randomUUID} from "node:crypto";
-import {openSync,closeSync,readSync,writeFileSync,fsyncSync,linkSync,unlinkSync,fstatSync} from "node:fs";
+import {openSync,closeSync,readSync,writeSync,writeFileSync,fsyncSync,linkSync,unlinkSync,fstatSync} from "node:fs";
 import path from "node:path";
 import {syncDirectory} from "./native-journal.mjs";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {hashObject} from "./snapshot.mjs";
 import {nativeObjectPageSize,nativeObjectRecordStream,writeNativeObjectRecordStream,readNativeObjectRecordStream,
-  readVerifiedNativeObjectPage} from "./native-journal-object-pages.mjs";
+  readVerifiedNativeObjectPage,openNativeObjectPageDirectory} from "./native-journal-object-pages.mjs";
 
 const hash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
@@ -386,7 +386,10 @@ export function createNativeHashTupleIndex(width){
         objects:(shared?.count??0)+directory.size,allocatedBytes:keys.allocatedBytes+tupleBytes+(file?.allocatedBytes??0),
         ...(file?{sharedObjects:shared.count,tailObjects:directory.size,sharedFileBytes:file.fileBytes,
           sharedReads:file.reads,sharedReadBytes:file.bytesRead,sharedHits:file.hits,
-          sharedPrefixMisses:file.prefixMisses}: {})};
+          sharedPrefixMisses:file.prefixMisses,
+          ...(file.authenticated?{authenticated:true,authenticatedPages:file.pages,verifiedPages:file.verifiedPages,
+            openingBytes:file.openingBytes,directoryBytes:file.directoryBytes,verificationMode:file.mode,
+            promotedBytes:file.promotedBytes}: {})}: {})};
     },
     clear(){shared?.close();shared=undefined;directory.clear();pages=[];}
   });
@@ -488,6 +491,7 @@ const sharedMagic=Buffer.from("GSPIX001"),sharedHeader=24,sharedEntry=36;
 const sharedSchema="gs-code/native-program-index-file-v1",
   tupleSchema="gs-code/native-hash-tuple-file-v1",tupleMagic=Buffer.from("GSTIX001"),
   catalogSchema="gs-code/native-memory-index-file-v1",pagedCatalogSchema="gs-code/native-memory-index-file-v2",
+  authenticatedCatalogSchema="gs-code/native-memory-index-file-v3",
   summarySchema="gs-code/native-memory-summary-pages-v1";
 const fileName=(revision,digest)=>".index-"+String(revision).padStart(16,"0")+"-"+digest+".bin";
 function readExact(fd,target,offset,length,position){
@@ -496,6 +500,12 @@ function readExact(fd,target,offset,length,position){
     const n=readSync(fd,target,offset+done,length-done,position+done);
     if(!n)fail("truncated shared index");
     done+=n;
+  }
+}
+function writeExact(fd,bytes,position){
+  for(let at=0;at<bytes.length;){
+    const n=writeSync(fd,bytes,at,bytes.length-at,position+at);
+    if(!n)fail("incomplete shared index write");at+=n;
   }
 }
 function sameFile(a,b){
@@ -536,32 +546,70 @@ const authenticatedKeySchema="gs-code/native-program-index-pages-v1",keyDirector
 const shaBytes=bytes=>createHash("sha256").update(bytes).digest("hex");
 const keyDirectoryRoot=({content,headerHash,directoryHash,pageEntries})=>
   hashObject([authenticatedKeySchema,content,headerHash,directoryHash,pageEntries]);
-function authenticatedKeyDirectory(bytes,content){
-  const count=content.objects,start=sharedHeader+Number(bytes.readBigUInt64LE(8)),
-    directory=Buffer.allocUnsafe(Math.ceil(count/keyPageEntries)*keyDirectoryRow);
-  for(let i=0;i<count;i+=keyPageEntries){
-    const page=bytes.subarray(start+i*sharedEntry,start+Math.min(count,i+keyPageEntries)*sharedEntry),
-      at=i/keyPageEntries*keyDirectoryRow;
-    page.copy(directory,at,0,32);page.copy(directory,at+32,page.length-sharedEntry,page.length-sharedEntry+32);
-    createHash("sha256").update(page).digest().copy(directory,at+64);
-  }
-  const body={content,headerHash:shaBytes(bytes.subarray(0,start)),directoryHash:shaBytes(directory),pageEntries:keyPageEntries};
-  return {directory,descriptor:{schema:authenticatedKeySchema,digest:keyDirectoryRoot(body),
-    bytes:content.bytes+directory.length,objects:count,...body}};
+function sharedTupleDecoder(width,cellBytes){
+  return (buffer,at)=>{
+    if(cellBytes===4){
+      if(width===2)return [buffer.readInt32LE(at),buffer.readInt32LE(at+4)];
+      if(width===3)return [buffer.readInt32LE(at),buffer.readInt32LE(at+4),buffer.readInt32LE(at+8)];
+    }
+    const result=new Array(width);
+    for(let i=0;i<width;i++)result[i]=cellBytes===4?buffer.readInt32LE(at+i*4):buffer.readDoubleLE(at+i*8);
+    return result;
+  };
 }
-function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
-  const {content,headerHash,directoryHash,pageEntries,objects:count,bytes:fileBytes}=descriptor;
-  if(content?.schema!==sharedSchema||!hash(content.digest)||!hash(headerHash)||!hash(directoryHash)||
-    !natural(count)||count<1||count>0xffffffff||content.objects!==count||pageEntries!==keyPageEntries||
-    !natural(content.bytes)||!natural(fileBytes)||fileBytes!==content.bytes+Math.ceil(count/pageEntries)*keyDirectoryRow||
+function createAuthenticatedKeyDirectory(count,entryBytes){
+  const directory=Buffer.allocUnsafe(Math.ceil(count/keyPageEntries)*keyDirectoryRow),
+    header=createHash("sha256");
+  let rows=0,within=0,digest;
+  return {
+    header(bytes){header.update(bytes);},
+    entries(bytes){
+      if(bytes.length%entryBytes)fail("invalid authenticated row bytes");
+      for(let at=0;at<bytes.length;){
+        if(rows>=count)fail("too many authenticated rows");
+        const position=Math.floor(rows/keyPageEntries)*keyDirectoryRow;
+        if(!within){digest=createHash("sha256");bytes.copy(directory,position,at,at+32);}
+        const take=Math.min(keyPageEntries-within,(bytes.length-at)/entryBytes,count-rows),
+          end=at+take*entryBytes;
+        digest.update(bytes.subarray(at,end));rows+=take;within+=take;at=end;
+        if(within===keyPageEntries||rows===count){
+          bytes.copy(directory,position+32,end-entryBytes,end-entryBytes+32);
+          digest.digest().copy(directory,position+64);within=0;
+        }
+      }
+    },
+    finish(content){
+      if(rows!==count||content.objects!==count)fail("incomplete authenticated directory");
+      const body={content,headerHash:header.digest("hex"),directoryHash:shaBytes(directory),pageEntries:keyPageEntries};
+      return {directory,descriptor:{schema:authenticatedKeySchema,digest:keyDirectoryRoot(body),
+        bytes:content.bytes+directory.length,objects:count,...body}};
+    }
+  };
+}
+function authenticatedKeyDirectory(bytes,content){
+  const entryBytes=36+(content.width??0)*(content.cellBytes??0),
+    start=sharedHeader+Number(bytes.readBigUInt64LE(8)),builder=createAuthenticatedKeyDirectory(content.objects,entryBytes);
+  builder.header(bytes.subarray(0,start));builder.entries(bytes.subarray(start));return builder.finish(content);
+}
+function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false,sectionOffset=0,fileBytes=descriptor?.bytes,
+  validateTuple,validateKey,discriminate=true}={}){
+  const {content,headerHash,directoryHash,pageEntries,objects:count,bytes}=descriptor,
+    tuples=content?.schema===tupleSchema,width=tuples?content.width:0,cellBytes=tuples?content.cellBytes:0;
+  if(![sharedSchema,tupleSchema].includes(content?.schema)||!hash(content.digest)||!hash(headerHash)||!hash(directoryHash)||
+    !natural(count)||count>0xffffffff||content.objects!==count||pageEntries!==keyPageEntries||
+    !natural(content.bytes)||!natural(bytes)||!natural(fileBytes)||!natural(sectionOffset)||sectionOffset+bytes>fileBytes||
+    bytes!==content.bytes+Math.ceil(count/pageEntries)*keyDirectoryRow||
+    tuples&&(!natural(width)||width<1||width>16||![4,8].includes(cellBytes)||
+      !natural(content.metadataBytes)||content.metadataBytes<1)||
     descriptor.digest!==keyDirectoryRoot(descriptor))fail("invalid authenticated shared index descriptor");
+  const tupleBytes=width*cellBytes,entryBytes=36+tupleBytes,readTuple=sharedTupleDecoder(width,cellBytes);
   let fd=openSync(file,"r");
   try{
     const initial=fstatSync(fd,{bigint:true});
     if(!initial.isFile()||initial.size!==BigInt(fileBytes))fail("shared index size mismatch");
     const pages=Math.ceil(count/pageEntries),directoryBytes=pages*keyDirectoryRow;
     let directory=Buffer.allocUnsafe(directoryBytes);
-    readExact(fd,directory,0,directory.length,content.bytes);
+    readExact(fd,directory,0,directory.length,sectionOffset+content.bytes);
     if(shaBytes(directory)!==directoryHash)fail("shared index directory fingerprint mismatch");
     for(let p=0;p<pages;p++){
       const at=p*keyDirectoryRow;
@@ -569,18 +617,21 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
         p&&directory.compare(directory,at,at+32,at-keyDirectoryRow+32,at-keyDirectoryRow+64)>=0)
         fail("invalid authenticated key ranges");
     }
-    const header=Buffer.allocUnsafe(sharedHeader);readExact(fd,header,0,header.length,0);
-    const length=Number(header.readBigUInt64LE(8)),start=sharedHeader+length;
-    if(!header.subarray(0,8).equals(sharedMagic)||!natural(length)||Number(header.readBigUInt64LE(16))!==count||
-      start+count*sharedEntry!==content.bytes)fail("invalid authenticated shared index dimensions");
-    const meta=Buffer.allocUnsafe(length);readExact(fd,meta,0,length,sharedHeader);
+    const header=Buffer.allocUnsafe(sharedHeader);readExact(fd,header,0,header.length,sectionOffset);
+    const length=Number(header.readBigUInt64LE(8)),start=sectionOffset+sharedHeader+length;
+    if(!header.subarray(0,8).equals(tuples?tupleMagic:sharedMagic)||!natural(length)||Number(header.readBigUInt64LE(16))!==count||
+      start-sectionOffset+count*entryBytes!==content.bytes)fail("invalid authenticated shared index dimensions");
+    const meta=Buffer.allocUnsafe(length);readExact(fd,meta,0,length,sectionOffset+sharedHeader);
     if(createHash("sha256").update(header).update(meta).digest("hex")!==headerHash)fail("shared index header fingerprint mismatch");
-    const metadata=JSON.parse(meta.toString("utf8"));
+    const decoded=tuples?inflateRawSync(meta,{maxOutputLength:content.metadataBytes}):meta;
+    if(tuples&&decoded.length!==content.metadataBytes)fail("invalid shared metadata size");
+    const metadata=JSON.parse(decoded.toString("utf8"));
     if(!sameFile(initial,fstatSync(fd,{bigint:true})))fail("shared index changed during opening");
     const key=Buffer.allocUnsafe(32),cache=new Map(),capacity=16,hot=new Map(),hotCapacity=1024,
-      pageBytes=pageEntries*sharedEntry;
+      pageBytes=pageEntries*entryBytes;
     let reads=0,bytesRead=0,hits=0,batches=0,prefixMisses=0,verifiedPages=0,cacheBytes=0,
-      promoted,closed=false,promotionUnavailable=false,activeScans=0,promotedBytes=0,hotHits=0;
+      promoted,closed=false,promotionUnavailable=false,activeScans=0,promotedBytes=0,hotHits=0,
+      checking=verifyAll,demandBytes=0;
     function assertStable(){
       if(closed)fail("closed shared index");
       if(promoted)return promoted.assertStable();
@@ -595,13 +646,13 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
       let buffer=cache.get(page);
       if(buffer){cache.delete(page);cache.set(page,buffer);hits++;return buffer;}
       const rows=Math.min(pageEntries,count-page*pageEntries),at=page*keyDirectoryRow;
-      buffer=Buffer.allocUnsafe(rows*sharedEntry);
+      buffer=Buffer.allocUnsafe(rows*entryBytes);
       readExact(fd,buffer,0,buffer.length,start+page*pageBytes);
-      reads++;bytesRead+=buffer.length;
+      reads++;bytesRead+=buffer.length;if(!checking)demandBytes+=buffer.length;
       if(!createHash("sha256").update(buffer).digest().equals(directory.subarray(at+64,at+96)))
         fail("shared index page fingerprint mismatch");
       if(buffer.compare(directory,at,at+32,0,32)!==0||
-        buffer.compare(directory,at+32,at+64,buffer.length-sharedEntry,buffer.length-sharedEntry+32)!==0)
+        buffer.compare(directory,at+32,at+64,buffer.length-entryBytes,buffer.length-entryBytes+32)!==0)
         fail("shared index page boundary mismatch");
       verifiedPages++;
       if(cache.size===capacity){
@@ -620,13 +671,13 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
       return lo;
     }
     function search(buffer){
-      let lo=0,hi=buffer.length/sharedEntry;
+      let lo=0,hi=buffer.length/entryBytes;
       while(lo<hi){
-        const middle=lo+Math.floor((hi-lo)/2),at=middle*sharedEntry,cmp=key.compare(buffer,at,at+32);
+        const middle=lo+Math.floor((hi-lo)/2),at=middle*entryBytes,cmp=key.compare(buffer,at,at+32);
         if(cmp===0){
           const ordinal=buffer.readUInt32LE(at+32);
           if(ordinal>=count)fail("invalid authenticated object ordinal");
-          return ordinal;
+          return tuples?{ordinal,tuple:readTuple(buffer,at+36)}:ordinal;
         }
         if(cmp<0)hi=middle;else lo=middle+1;
       }
@@ -639,15 +690,15 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
       const ordinal=hot.get(value);hot.delete(value);hot.set(value,ordinal);hotHits++;return ordinal;
     }
     function maybePromote(demand=0){
-      if(promoted||verifyAll||promotionUnavailable||activeScans||closed)return;
+      if(!count||promoted||checking||promotionUnavailable||activeScans||closed)return;
       // For dense demand, one contiguous verification and the established
       // exact-prefix router cost less than repeatedly hashing the same pages.
       // The whole content digest is committed by the authenticated root.
-      if(bytesRead<content.bytes/4&&demand<Math.max(128,pages*2))return;
+      if(demandBytes<content.bytes/4&&demand<Math.max(128,pages*2))return;
       assertStable();
       let replacement;
       try{
-        replacement=openNativeSharedProgramIndex(file,content,{fileBytes}).reader;
+        replacement=openNativeSharedProgramIndex(file,content,{fileBytes,sectionOffset,discriminate}).reader;
       }catch(error){
         // A newer checkpoint may have retired this pathname. The old
         // descriptor remains sufficient for authenticated page demand.
@@ -659,32 +710,34 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
       fd=undefined;promoted=replacement;promotedBytes=content.bytes;
       cache.clear();hot.clear();cacheBytes=0;directory=undefined;
     }
-    function find(value){
+    const resultOf=(value,wantTuple)=>!tuples||value===undefined?value:
+      wantTuple?value.tuple.slice():value.ordinal;
+    function find(value,wantTuple=false){
       if(closed)fail("closed shared index");
       if(!hash(value))return undefined;
-      if(promoted)return promoted.find(value);
-      if(hot.has(value))return cached(value);
+      if(promoted)return wantTuple?promoted.findTuple(value):promoted.find(value);
+      if(hot.has(value))return resultOf(cached(value),wantTuple);
       maybePromote();
-      if(promoted)return promoted.find(value);
+      if(promoted)return wantTuple?promoted.findTuple(value):promoted.find(value);
       key.write(value,0,32,"hex");
-      const page=route();return remember(value,page<0?undefined:search(load(page)));
+      const page=route();return resultOf(remember(value,page<0?undefined:search(load(page))),wantTuple);
     }
-    function findMany(values){
+    function findMany(values,wantTuples=false){
       if(closed)fail("closed shared index");
-      if(promoted)return promoted.findMany(values);
-      if(values.length<8)return values.map(find);
+      if(promoted)return wantTuples?promoted.findTuples(values):promoted.findMany(values);
+      if(values.length<8)return values.map(value=>find(value,wantTuples));
       maybePromote(values.length);
-      if(promoted)return promoted.findMany(values);
+      if(promoted)return wantTuples?promoted.findTuples(values):promoted.findMany(values);
       if(values.length>65536){
         const result=[];
-        for(let start=0;start<values.length;start+=65536)for(const row of findMany(values.slice(start,start+65536)))result.push(row);
+        for(let start=0;start<values.length;start+=65536)for(const row of findMany(values.slice(start,start+65536),wantTuples))result.push(row);
         return result;
       }
       batches++;
       const result=new Array(values.length).fill(undefined),routes=new Uint32Array(values.length),order=[];
       for(let i=0;i<values.length;i++){
         if(!hash(values[i]))continue;
-        if(hot.has(values[i])){result[i]=cached(values[i]);continue;}
+        if(hot.has(values[i])){result[i]=resultOf(cached(values[i]),wantTuples);continue;}
         key.write(values[i],0,32,"hex");const page=route();
         if(page>=0){routes[i]=page;order.push(i);}
         else remember(values[i],undefined);
@@ -693,19 +746,21 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
       for(let i=0;i<order.length;){
         const page=routes[order[i]],buffer=load(page);
         do{
-          const position=order[i++];key.write(values[position],0,32,"hex");result[position]=remember(values[position],search(buffer));
+          const position=order[i++];key.write(values[position],0,32,"hex");result[position]=resultOf(remember(values[position],search(buffer)),wantTuples);
         }while(i<order.length&&routes[order[i]]===page);
       }
       return result;
     }
-    function* sortedKeys(){
+    function* sortedKeys(wantTuples=false){
       assertStable();
-      if(promoted){yield* promoted.sortedKeys();return;}
+      if(promoted){yield* (wantTuples?promoted.sortedTuples():promoted.sortedKeys());return;}
       activeScans++;
       try{
         for(let page=0;page<pages;page++){
           const buffer=load(page);
-          for(let at=0;at<buffer.length;at+=sharedEntry)yield [buffer.toString("hex",at,at+32),buffer.readUInt32LE(at+32)];
+          for(let at=0;at<buffer.length;at+=entryBytes)
+            yield [buffer.toString("hex",at,at+32),buffer.readUInt32LE(at+32),
+              ...(wantTuples?[readTuple(buffer,at+36)]:[])];
         }
         assertStable();
       }finally{activeScans--;}
@@ -717,24 +772,49 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
       let previous;
       for(let page=0;page<pages;page++){
         const buffer=load(page);digest.update(buffer);
-        for(let at=0;at<buffer.length;at+=sharedEntry){
+        for(let at=0;at<buffer.length;at+=entryBytes){
           const ordinal=buffer.readUInt32LE(at+32),value=buffer.toString("hex",at,at+32);
           if(ordinal>=count||seen[ordinal>>>3]&(1<<(ordinal&7))||previous!==undefined&&value<=previous)
             fail("invalid authenticated key order or ordinal");
           seen[ordinal>>>3]|=1<<(ordinal&7);previous=value;
+          validateKey?.(buffer,at,ordinal);
+          if(tuples){
+            const tuple=readTuple(buffer,at+36);
+            if(tuple.some(n=>!Number.isSafeInteger(n)||n< -1))fail("invalid shared integer tuple");
+            validateTuple?.(tuple,ordinal,metadata);
+          }
         }
       }
       if(digest.digest("hex")!==content.digest)fail("shared index content fingerprint mismatch");
       if(!sameFile(initial,fstatSync(fd,{bigint:true})))fail("shared index changed during verification");
+      checking=false;
     }
-    const reader=Object.freeze({count,find,findMany,sortedKeys,assertStable,
+    const reader=Object.freeze({count,find:value=>find(value),findMany:values=>findMany(values),
+      sortedKeys:()=>sortedKeys(),assertStable,
+      ...(tuples?{width,cellBytes,findTuple:value=>find(value,true),findTuples:values=>findMany(values,true),
+        sortedTuples:()=>sortedKeys(true),
+        *orderedTuples(){
+          if(promoted){yield* promoted.orderedTuples();return;}
+          const ordered=Buffer.allocUnsafe(count*(32+tupleBytes));
+          for(const [value,ordinal,tuple] of sortedKeys(true)){
+            const at=ordinal*(32+tupleBytes);ordered.write(value,at,32,"hex");
+            for(let i=0;i<width;i++){
+              const offset=at+32+i*cellBytes;
+              if(cellBytes===4)ordered.writeInt32LE(tuple[i],offset);else ordered.writeDoubleLE(tuple[i],offset);
+            }
+          }
+          for(let i=0;i<count;i++){
+            const at=i*(32+tupleBytes);
+            yield [ordered.toString("hex",at,at+32),readTuple(ordered,at+32)];
+          }
+        }}:{}),
       copyHashes(target){
         if(!Buffer.isBuffer(target)||target.length%32||target.length/32>count)fail("invalid shared copy target");
         assertStable();
         if(promoted)return promoted.copyHashes(target);
         for(let page=0;page<pages;page++){
           const buffer=load(page);
-          for(let at=0;at<buffer.length;at+=sharedEntry){
+          for(let at=0;at<buffer.length;at+=entryBytes){
             const ordinal=buffer.readUInt32LE(at+32);
             if(ordinal>=count)fail("invalid authenticated object ordinal");
             if(ordinal*32<target.length)buffer.copy(target,ordinal*32,at,at+32);
@@ -744,10 +824,10 @@ function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
       },
       stats(){
         const full=promoted?.stats();
-        return {fileBytes,reads:reads+(full?.reads??0),bytesRead:bytesRead+(full?.bytesRead??0),
+        return {fileBytes:bytes,reads:reads+(full?.reads??0),bytesRead:bytesRead+(full?.bytesRead??0),
           hits:hits+hotHits+(full?.hits??0),batches:batches+(full?.batches??0),
           prefixMisses:prefixMisses+(full?.prefixMisses??0),discriminatorBytes:full?.discriminatorBytes??0,
-          allocatedBytes:(directory?.byteLength??0)+key.byteLength+cacheBytes+hot.size*160+(full?.allocatedBytes??0),
+          allocatedBytes:(directory?.byteLength??0)+key.byteLength+cacheBytes+hot.size*(160+(tuples?48+tupleBytes:0))+(full?.allocatedBytes??0),
           authenticated:true,pages,verifiedPages,directoryBytes,openingBytes:directoryBytes+sharedHeader+length,
           mode:promoted?"full":"demand",promotedBytes,hotEntries:hot.size,hotHits};
       },
@@ -774,15 +854,7 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
       !natural(descriptor.metadataBytes)||descriptor.metadataBytes<1))
     fail("invalid shared index descriptor");
   const tupleBytes=width*cellBytes,sharedEntry=36+tupleBytes;
-  const readTuple=(buffer,at)=>{
-    if(cellBytes===4){
-      if(width===2)return [buffer.readInt32LE(at),buffer.readInt32LE(at+4)];
-      if(width===3)return [buffer.readInt32LE(at),buffer.readInt32LE(at+4),buffer.readInt32LE(at+8)];
-    }
-    const result=new Array(width);
-    for(let i=0;i<width;i++)result[i]=cellBytes===4?buffer.readInt32LE(at+i*4):buffer.readDoubleLE(at+i*8);
-    return result;
-  };
+  const readTuple=sharedTupleDecoder(width,cellBytes);
   let fd=openSync(file,"r");
   try{
     const initial=fstatSync(fd,{bigint:true});
@@ -1124,7 +1196,7 @@ function encodeTupleSection(rows,metadata,width){
 // Same GSTIX001 bytes as encodeTupleSection, emitted in sorted key order.
 // The source owns the first-occurrence ordinals. The writer retains only
 // one output block and the source's bounded input pages/local permutation.
-function streamTupleSection(source,metadata,write){
+function streamTupleSection(source,metadata,write,authenticated=false){
   const {count,width,cellBytes}=source;
   if(!natural(count)||count>0xffffffff||![2,3].includes(width)||![4,8].includes(cellBytes))
     fail("invalid streamed tuple dimensions");
@@ -1136,6 +1208,9 @@ function streamTupleSection(source,metadata,write){
   function emit(buffer){
     digest.update(buffer);write(buffer);bytes+=buffer.length;
   }
+  const directory=authenticated?createAuthenticatedKeyDirectory(count,entryBytes):undefined;
+  directory?.header(header);directory?.header(meta);
+  function emitRows(bytes){directory?.entries(bytes);emit(bytes);}
   emit(header);emit(meta);
   for(const [key,ordinal,tuple] of source.rows()){
     if(rows>=count||!hash(key)||previous!==undefined&&previous>=key||
@@ -1155,16 +1230,18 @@ function streamTupleSection(source,metadata,write){
     // 2 brackets + 2 quotes + 64 characters + one comma per coordinate.
     jsonBytes+=rowBytes+(rows?1:0);
     rows++;offset+=entryBytes;
-    if(offset===block.length){emit(block);offset=0;}
+    if(offset===block.length){emitRows(block);offset=0;}
   }
   if(rows!==count)fail("incomplete streamed tuple section");
-  if(offset)emit(block.subarray(0,offset));
-  return {descriptor:{schema:tupleSchema,digest:digest.digest("hex"),bytes,objects:count,width,cellBytes,
-    metadataBytes:raw.length},jsonBytes,bufferBytes:block.length};
+  if(offset)emitRows(block.subarray(0,offset));
+  const content={schema:tupleSchema,digest:digest.digest("hex"),bytes,objects:count,width,cellBytes,
+    metadataBytes:raw.length},wrapped=directory?.finish(content);
+  if(wrapped)write(wrapped.directory);
+  return {descriptor:wrapped?.descriptor??content,jsonBytes,bufferBytes:block.length};
 }
 // The primary record identity section needs no coordinate column:
 // its first-occurrence ordinal is the logical record sequence minus one.
-function streamKeySection(source,write){
+function streamKeySection(source,write,authenticated=false){
   const {count}=source;
   if(!natural(count)||count>0xffffffff)fail("invalid streamed key count");
   const meta=Buffer.from("null"),header=Buffer.allocUnsafe(sharedHeader),
@@ -1172,53 +1249,94 @@ function streamKeySection(source,write){
   sharedMagic.copy(header);header.writeBigUInt64LE(BigInt(meta.length),8);header.writeBigUInt64LE(BigInt(count),16);
   let bytes=0,rows=0,offset=0,previous;
   const emit=buffer=>{digest.update(buffer);write(buffer);bytes+=buffer.length;};
+  const directory=authenticated?createAuthenticatedKeyDirectory(count,sharedEntry):undefined;
+  directory?.header(header);directory?.header(meta);
+  function emitRows(bytes){directory?.entries(bytes);emit(bytes);}
   emit(header);emit(meta);
   for(const [key,ordinal] of source.rows()){
     if(rows>=count||!hash(key)||previous!==undefined&&previous>=key||!natural(ordinal)||ordinal>=count)
       fail("invalid streamed primary key");
     previous=key;block.write(key,offset,32,"hex");block.writeUInt32LE(ordinal,offset+32);
     rows++;offset+=sharedEntry;
-    if(offset===block.length){emit(block);offset=0;}
+    if(offset===block.length){emitRows(block);offset=0;}
   }
   if(rows!==count)fail("incomplete streamed key section");
-  if(offset)emit(block.subarray(0,offset));
-  return {schema:sharedSchema,digest:digest.digest("hex"),bytes,objects:count};
+  if(offset)emitRows(block.subarray(0,offset));
+  const content={schema:sharedSchema,digest:digest.digest("hex"),bytes,objects:count},wrapped=directory?.finish(content);
+  if(wrapped)write(wrapped.directory);
+  return wrapped?.descriptor??content;
 }
 function catalogIdentity(sections){return hashObject([catalogSchema,sections]);}
 // Summary pages reuse the journal's authenticated ordered object format.
 // Verification scans the logical rows once, retaining only page hashes
 // and a temporary numeric shape projection for tuple validation.
-function openSharedSummaryPages(file,descriptor,base,fileBytes){
+function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false}={}){
   if(descriptor?.schema!==summarySchema||!natural(descriptor.revision)||!natural(descriptor.records)||
     !descriptor.records||descriptor.records>0xffffffff||!natural(descriptor.bytes)||!descriptor.bytes||
     !hash(descriptor.recordHash)||base+descriptor.bytes!==fileBytes)fail("invalid summary pages descriptor");
-  const pageSize=descriptor.pageSize??nativeObjectPageSize;
-  if(!natural(pageSize)||pageSize<1||pageSize>nativeObjectPageSize)fail("invalid summary page size");
+  const pageSize=descriptor.pageSize??nativeObjectPageSize,proof=descriptor.proof,
+    pages=Math.ceil(descriptor.records/pageSize),shapeBytes=Math.ceil(descriptor.records/8),
+    contentBytes=proof?proof.contentBytes:descriptor.bytes;
+  if(!natural(pageSize)||pageSize<1||pageSize>nativeObjectPageSize||
+    !natural(contentBytes)||!contentBytes||proof&&(!hash(proof.headerHash)||!hash(proof.directoryHash)||
+      !natural(proof.occurrences)||contentBytes+pages*32+shapeBytes!==descriptor.bytes))
+    fail("invalid summary page size or proof");
   let fd=openSync(file,"r");
   try{
-    if(fstatSync(fd,{bigint:true}).size!==BigInt(fileBytes)||
-      Math.ceil(descriptor.records/pageSize)*24>=descriptor.bytes)fail("summary file size mismatch");
-    let prefix=new Float64Array(descriptor.records+1),kinds=new Uint8Array(descriptor.records),
-      keys=Buffer.allocUnsafe(descriptor.records*32);
-    const handoffBits=new Uint8Array(Math.ceil(descriptor.records/8));
-    const entry=readNativeObjectRecordStream(fd,base,descriptor.bytes,descriptor.revision,summarySchema,{physicalPages:true,pageSize,observePage(rows,start){
-      for(let i=0;i<rows.length;i++){
-        const at=start+i,row=rows[i],count=row?.goalCount??row?.operationCount;
-        if(at>=descriptor.records||!["task","handoff"].includes(row?.kind)||!natural(count)||
-          !natural(prefix[at]+count)||!hash(row.id))fail("invalid summary page row");
-        prefix[at+1]=prefix[at]+count;kinds[at]=row.kind==="task"?1:2;
-        if(row.kind==="handoff")handoffBits[Math.floor(at/8)]|=1<<(at%8);
-        keys.write(row.id,at*32,32,"hex");
+    const initial=fstatSync(fd,{bigint:true});
+    if(initial.size!==BigInt(fileBytes)||pages*24>=contentBytes)fail("summary file size mismatch");
+    let prefix,kinds,keys,verified,proofVerified,openingBytes=0,occurrences=0,
+      handoffBits=new Uint8Array(shapeBytes),checkedRows=0;
+    if(proof){
+      const directory=Buffer.allocUnsafe(pages*32+shapeBytes);
+      readExact(fd,directory,0,directory.length,base+contentBytes);
+      if(shaBytes(directory)!==proof.directoryHash)fail("summary proof fingerprint mismatch");
+      proofVerified=openNativeObjectPageDirectory(fd,base,contentBytes,descriptor.revision,
+        {count:descriptor.records,pageSize,headerHash:proof.headerHash,recordHash:descriptor.recordHash,
+          retainedSchema:summarySchema,pageDigests:directory.subarray(0,pages*32)});
+      openingBytes=directory.length+proofVerified.openingBytes;
+      if(!verifyAll){
+        handoffBits.set(directory.subarray(pages*32));occurrences=proof.occurrences;verified=proofVerified;
       }
-    }}),verified=entry?.[nativeObjectRecordStream];
-    if(entry?.recordHash!==descriptor.recordHash||verified?.count!==descriptor.records)
-      fail("summary page fingerprint mismatch");
-    const shape=Object.freeze({records:descriptor.records,occurrences:prefix[descriptor.records],
+    }
+    if(!verified){
+      prefix=new Float64Array(descriptor.records+1);kinds=new Uint8Array(descriptor.records);
+      keys=Buffer.allocUnsafe(descriptor.records*32);
+      const entry=readNativeObjectRecordStream(fd,base,contentBytes,descriptor.revision,summarySchema,
+        {physicalPages:true,pageSize,observePage(rows,start){
+          for(let i=0;i<rows.length;i++){
+            const at=start+i,row=rows[i],count=row?.goalCount??row?.operationCount;
+            if(at!==checkedRows++||at>=descriptor.records||!["task","handoff"].includes(row?.kind)||!natural(count)||
+              !natural(prefix[at]+count)||!hash(row.id))fail("invalid summary page row");
+            prefix[at+1]=prefix[at]+count;kinds[at]=row.kind==="task"?1:2;
+            if(row.kind==="handoff")handoffBits[Math.floor(at/8)]|=1<<(at%8);
+            keys.write(row.id,at*32,32,"hex");
+          }
+        }});
+      verified=entry?.[nativeObjectRecordStream];occurrences=prefix[descriptor.records];openingBytes+=contentBytes;
+      if(entry?.recordHash!==descriptor.recordHash||verified?.count!==descriptor.records||checkedRows!==descriptor.records)
+        fail("summary page fingerprint mismatch");
+      if(proof){
+        for(let page=0;page<pages;page++)if(proofVerified.physicalPages.digestAt(page)!==verified.physicalPages.digestAt(page))
+          fail("summary proof page mismatch");
+        // Compare the shape to the same authenticated bytes, not a second
+        // unauthenticated read of the file.
+        const expected=Buffer.allocUnsafe(pages*32+shapeBytes);
+        for(let page=0;page<pages;page++)expected.write(verified.physicalPages.digestAt(page),page*32,32,"hex");
+        Buffer.from(handoffBits).copy(expected,pages*32);
+        if(occurrences!==proof.occurrences||shaBytes(expected)!==proof.directoryHash)fail("summary proof shape mismatch");
+      }
+    }
+    if(!sameFile(initial,fstatSync(fd,{bigint:true})))fail("summary file changed during opening");
+    const shape=Object.freeze({records:descriptor.records,occurrences,
       handoffBytes:handoffBits.byteLength,isHandoff(sequence){
         const ordinal=sequence-1;
         return natural(ordinal)&&ordinal<descriptor.records&&
           (handoffBits[Math.floor(ordinal/8)]&(1<<(ordinal%8)))!==0;
       }});
+    // The independently checked publication directory or the full scan
+    // supplies exactly the same physical page reader.
+    proofVerified=undefined;
     const cache=new Map(),budget=2*1024*1024;
     let used=0,reads=0,hits=0,batches=0;
     function at(ordinal){
@@ -1276,7 +1394,8 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes){
       },
       stats:()=>({records:descriptor.records,fileBytes:descriptor.bytes,pages:verified.physicalPages.length,
         cachedPages:cache.size,cachedBytes:used,reads,hits,batches,shapeBytes:shape.handoffBytes,
-        verificationBytes:verified.physicalPages.allocatedBytes}),
+        verificationBytes:verified.physicalPages.allocatedBytes,
+        authenticated:!!proof,openingBytes,openingDecodedRows:checkedRows}),
       close(){if(fd!==undefined){closeSync(fd);fd=undefined;}cache.clear();used=0;}
     });
     const result={reader,prefix,kinds,keys};
@@ -1285,26 +1404,37 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes){
   }catch(error){if(fd!==undefined)closeSync(fd);throw error;}
 }
 function pagedCatalogIdentity(sections,primary,summaries){return hashObject([pagedCatalogSchema,sections,primary,summaries]);}
-function openSharedMemoryIndex(file,descriptor){
-  const sections=descriptor?.sections,paged=descriptor?.schema===pagedCatalogSchema,
-    summaryDescriptor=descriptor?.summaries,primaryDescriptor=descriptor?.primary;
-  if(![catalogSchema,pagedCatalogSchema].includes(descriptor?.schema)||!Array.isArray(sections)||sections.length!==2||
-    sections.some((section,i)=>section?.schema!==tupleSchema||section.width!==i+2||!natural(section.bytes))||
-    (paged?primaryDescriptor?.schema!==sharedSchema||!natural(primaryDescriptor.bytes)||
-      primaryDescriptor.objects!==summaryDescriptor?.records:summaryDescriptor!==undefined||primaryDescriptor!==undefined)||
-    descriptor.digest!==(paged?pagedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):catalogIdentity(sections))||
+const authenticatedCatalogIdentity=(sections,primary,summaries)=>
+  hashObject([authenticatedCatalogSchema,sections,primary??null,summaries??null]);
+function openSharedMemoryIndex(file,descriptor,{verifyAll=false}={}){
+  const sections=descriptor?.sections,authenticated=descriptor?.schema===authenticatedCatalogSchema,
+    summaryDescriptor=descriptor?.summaries,primaryDescriptor=descriptor?.primary,
+    paged=descriptor?.schema===pagedCatalogSchema||authenticated&&summaryDescriptor!==undefined,
+    body=section=>authenticated?section?.content:section,
+    validSection=(section,schema,width)=>natural(section?.bytes)&&
+      (!authenticated||section.schema===authenticatedKeySchema)&&body(section)?.schema===schema&&
+      (width===undefined||body(section).width===width),
+    openSection=(section,options)=>authenticated?
+      openAuthenticatedKeyIndex(file,section,{...options,verifyAll}):openNativeSharedProgramIndex(file,section,options);
+  if(![catalogSchema,pagedCatalogSchema,authenticatedCatalogSchema].includes(descriptor?.schema)||
+    !Array.isArray(sections)||sections.length!==2||sections.some((section,i)=>!validSection(section,tupleSchema,i+2))||
+    (paged?!validSection(primaryDescriptor,sharedSchema)||primaryDescriptor.objects!==summaryDescriptor?.records||
+      authenticated&&!summaryDescriptor?.proof:
+      summaryDescriptor!==undefined||primaryDescriptor!==undefined)||
+    descriptor.digest!==(authenticated?authenticatedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):
+      paged?pagedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):catalogIdentity(sections))||
     descriptor.bytes!==sections.reduce((n,s)=>n+s.bytes,0)+(paged?summaryDescriptor?.bytes+primaryDescriptor.bytes:0))
     fail("invalid shared memory index descriptor");
   let whole,expressions,summaryPages,identities,positions,prefix,kinds;
   try{
     if(paged){
       const base=sections[0].bytes+sections[1].bytes,
-        opened=openSharedSummaryPages(file,summaryDescriptor,base+primaryDescriptor.bytes,descriptor.bytes);
+        opened=openSharedSummaryPages(file,summaryDescriptor,base+primaryDescriptor.bytes,descriptor.bytes,{verifyAll:!authenticated||verifyAll});
       summaryPages=opened.reader;prefix=opened.prefix;kinds=opened.kinds;
       // Verify that the sorted exact-key directory is a bijection to
       // the authenticated ordered summary rows. Temporary packed bytes
       // are discarded before the resident reader is returned.
-      identities=openNativeSharedProgramIndex(file,primaryDescriptor,{fileBytes:descriptor.bytes,sectionOffset:base,
+      identities=openSection(primaryDescriptor,{fileBytes:descriptor.bytes,sectionOffset:base,
         validateKey(buffer,at,ordinal){
           if(buffer.compare(opened.keys,ordinal*32,ordinal*32+32,at,at+32)!==0)
             fail("primary key differs from summary identity");
@@ -1331,13 +1461,13 @@ function openSharedMemoryIndex(file,descriptor){
         fail("invalid shared fragment location");
       positions[ordinal]=prefix[sequence-1]+slot;
     }
-    whole=openNativeSharedProgramIndex(file,sections[0],{fileBytes:descriptor.bytes,validateTuple:validateFragment});
+    whole=openSection(sections[0],{fileBytes:descriptor.bytes,validateTuple:validateFragment});
     if(positions)for(let i=1;i<positions.length;i++)
       if(positions[i]<=positions[i-1])fail("invalid shared fragment ownership order");
     positions=undefined;
     const metadata=whole.metadata,summaries=paged?summaryPages:metadata?.summaries;
     if(paged?Object.hasOwn(metadata,"summaries"):!Array.isArray(summaries))fail("invalid shared memory summaries");
-    expressions=openNativeSharedProgramIndex(file,sections[1],{fileBytes:descriptor.bytes,sectionOffset:sections[0].bytes,
+    expressions=openSection(sections[1],{fileBytes:descriptor.bytes,sectionOffset:sections[0].bytes,
       validateTuple(tuple){
         const [sequence,slot,node]=tuple,summary=paged?undefined:summaries[sequence-1],
           valid=paged?sequence>=1&&sequence<prefix.length&&kinds[sequence-1]!==0:["task","handoff"].includes(summary?.kind),
@@ -1352,7 +1482,7 @@ function openSharedMemoryIndex(file,descriptor){
       reader:{close(){whole.reader.close();expressions.reader.close();summaryPages?.close();identities?.reader.close();}}};
   }catch(error){whole?.reader.close();expressions?.reader.close();summaryPages?.close();identities?.reader.close();throw error;}
 }
-export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768}={}){
+export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,authenticatedPages=false}={}){
   if(!natural(minObjects)||minObjects<1)fail("invalid shared memory index threshold");
   return Object.freeze({
     stage(raw,revision){
@@ -1384,25 +1514,41 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768}=
       try{
         fd=openSync(temporary,"wx",0o600);
         const write=bytes=>writeFileSync(fd,bytes),
-          a=streamTupleSection(first,meta,write),b=streamTupleSection(second,null,write),
+          a=streamTupleSection(first,meta,write,authenticatedPages),b=streamTupleSection(second,null,write,authenticatedPages),
           sections=[a.descriptor,b.descriptor],base=a.descriptor.bytes+b.descriptor.bytes;
         let summaryBytes=0,summaryDescriptor,summaryMetrics,primaryDescriptor;
         if(pagedSummaries){
-          primaryDescriptor=streamKeySection(primary,write);
-          let emitted=0;
+          primaryDescriptor=streamKeySection(primary,write,authenticatedPages);
+          let emitted=0,occurrences=0;
+          const handoffs=authenticatedPages?Buffer.alloc(Math.ceil(summaries.length/8)):undefined,
+            summaryBase=base+primaryDescriptor.bytes;
           const written=writeNativeObjectRecordStream(fd,{schema:summarySchema,kind:"agent-memory",revision,
             payload:{schema:summarySchema}},summaries.length,function*(){
             for(const row of summaries){
+              if(handoffs){
+                const count=row?.goalCount??row?.operationCount;
+                if(!["task","handoff"].includes(row?.kind)||!natural(count)||!natural(occurrences+count)||!hash(row.id))
+                  fail("invalid streamed summary shape");
+                occurrences+=count;
+                if(row.kind==="handoff")handoffs[emitted>>>3]|=1<<(emitted&7);
+              }
               summaryBytes+=Buffer.byteLength(JSON.stringify(row))+(emitted++?1:0);yield row;
             }
-          },{base:base+primaryDescriptor.bytes,pageSize:summaryPageSize});
+          },{base:summaryBase,pageSize:summaryPageSize,authenticate:authenticatedPages});
           summaryMetrics=written.metrics;
-          summaryDescriptor={schema:summarySchema,revision,records:summaries.length,bytes:written.metrics.storedBytes,
-            recordHash:written.entry.recordHash,
+          let proof,storedBytes=written.metrics.storedBytes;
+          if(written.proof){
+            const directory=Buffer.concat([written.proof.pageDigests,handoffs]);
+            proof={contentBytes:storedBytes,headerHash:written.proof.headerHash,directoryHash:shaBytes(directory),occurrences};
+            writeExact(fd,directory,summaryBase+storedBytes);storedBytes+=directory.length;
+          }
+          summaryDescriptor={schema:summarySchema,revision,records:summaries.length,bytes:storedBytes,
+            recordHash:written.entry.recordHash,...(proof?{proof}:{}),
             ...(summaryPageSize!==nativeObjectPageSize?{pageSize:summaryPageSize}:{})};
         }
-        const descriptor={schema:pagedSummaries?pagedCatalogSchema:catalogSchema,
-          digest:pagedSummaries?pagedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):catalogIdentity(sections),
+        const descriptor={schema:authenticatedPages?authenticatedCatalogSchema:pagedSummaries?pagedCatalogSchema:catalogSchema,
+          digest:authenticatedPages?authenticatedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):
+            pagedSummaries?pagedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):catalogIdentity(sections),
           bytes:base+(primaryDescriptor?.bytes??0)+(summaryDescriptor?.bytes??0),sections,
           ...(pagedSummaries?{primary:primaryDescriptor,summaries:summaryDescriptor}:{})},
           rawBytes=Buffer.byteLength(JSON.stringify({summaries:pagedSummaries?[]:summaries,fragments:{stats:fragments.stats,locations:[],
@@ -1420,13 +1566,13 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768}=
             // Keep the independently verified descriptor open when the
             // caller is about to adopt this exact immutable generation.
             // Linking the file changes its name/link count, not the bytes.
-            let opened=openSharedMemoryIndex(temporary,descriptor);
+            let opened=openSharedMemoryIndex(temporary,descriptor,{verifyAll:true});
             try{
               const file=path.join(directory,fileName(revision,descriptor.digest));
               try{linkSync(temporary,file);}
               catch(error){
                 if(error.code!=="EEXIST")throw error;
-                const existing=openSharedMemoryIndex(file,descriptor);
+                const existing=openSharedMemoryIndex(file,descriptor,{verifyAll:true});
                 opened.reader.close();opened=existing;
               }
               syncDirectory(directory);discard();
@@ -1438,9 +1584,9 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768}=
         discard();throw error;
       }
     },
-    open(descriptor,revision){
+    open(descriptor,revision,options){
       if(!hash(descriptor?.digest)||!natural(revision))fail("invalid shared memory checkpoint");
-      return openSharedMemoryIndex(path.join(directory,fileName(revision,descriptor.digest)),descriptor);
+      return openSharedMemoryIndex(path.join(directory,fileName(revision,descriptor.digest)),descriptor,options);
     }
   });
 }

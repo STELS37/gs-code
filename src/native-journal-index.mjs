@@ -10,15 +10,16 @@ const fail=message=>{throw new Error("Native journal index "+message);};
 // partial tail: subsequent appends cannot invalidate an ordinary prefix.
 // No successful logical commit depends on this optional maintenance.
 export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,autoCompact=true,
-  minRecords=128,maxRatio=0.5,shared,baseHead=journal.genesis,baseRecords=0,throughRevision=journal.openedRevision}={}){
+  minRecords=128,maxRatio=0.5,shared,baseHead=journal.genesis,baseRecords=0,throughRevision=journal.openedRevision,
+  authenticateSource=false,sourceProofMinBytes=1024*1024}={}){
   if(typeof schema!=="string"||!schema||!natural(minRecords)||minRecords<1||!Number.isFinite(maxRatio)||maxRatio<=0||
     !natural(baseHead?.revision)||!hash(baseHead.recordHash)||!natural(baseRecords)||
-    !natural(throughRevision)||throughRevision<baseHead.revision)
+    !natural(throughRevision)||throughRevision<baseHead.revision||!natural(sourceProofMinBytes))
     fail("invalid checkpoint configuration");
   const base=baseHead.revision?{revision:baseHead.revision,recordHash:baseHead.recordHash}:undefined,
     fingerprints=createNativeJournalFingerprintCache(),checks={passes:0,hashedBytes:0,reusedFiles:0},
-    physicalDigest=revision=>{
-      const result=journal.prefixDigest(revision,{from:base?.revision??0,fingerprints});
+    physicalDigest=(revision,captureProof=false)=>{
+      const result=journal.prefixDigest(revision,{from:base?.revision??0,fingerprints,captureProof});
       checks.passes++;checks.hashedBytes+=result.hashedBytes;checks.reusedFiles+=result.reusedFiles;
       return result;
     },
@@ -32,18 +33,26 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
       checkpoint.head.revision<baseHead.revision||!hash(payload.sourceDigest)||!natural(payload.rawBytes)||
       payload.rawBytes<1||(payload.shared!==undefined?
         !shared||payload.compressed!==undefined:typeof payload.compressed!=="string"))fail("invalid checkpoint envelope");
-    const physical=physicalDigest(checkpoint.head.revision);
-    if(physical.digest!==payload.sourceDigest)fail("checkpoint source digest mismatch");
-    if(payload.shared!==undefined){
-      const raw=shared.open(payload.shared,checkpoint.head.revision);
-      try{restore(raw,checkpoint.head.revision);}
-      catch(error){raw.reader.close();throw error;}
-    }else{
-      const raw=inflateRawSync(Buffer.from(payload.compressed,"base64"),{maxOutputLength:payload.rawBytes});
-      if(raw.length!==payload.rawBytes)fail("checkpoint length mismatch");
-      restore(raw,checkpoint.head.revision);
-    }
-    return physical;
+    let installed;
+    try{
+      // A published proof is a commitment to the exact source bytes
+      // checked while building the index, not a filesystem timestamp.
+      const physical=authenticateSource&&payload.sourceProof?
+        (installed=journal.installSourceProof(payload.sourceProof,{from:base?.revision??0,
+          through:checkpoint.head.revision,digest:payload.sourceDigest})).physical:
+        physicalDigest(checkpoint.head.revision);
+      if(physical.digest!==payload.sourceDigest)fail("checkpoint source digest mismatch");
+      if(payload.shared!==undefined){
+        const raw=shared.open(payload.shared,checkpoint.head.revision);
+        try{restore(raw,checkpoint.head.revision);}
+        catch(error){raw.reader.close();throw error;}
+      }else{
+        const raw=inflateRawSync(Buffer.from(payload.compressed,"base64"),{maxOutputLength:payload.rawBytes});
+        if(raw.length!==payload.rawBytes)fail("checkpoint length mismatch");
+        restore(raw,checkpoint.head.revision);
+      }
+      return {...physical,sourceMode:installed?"demand":"full"};
+    }catch(error){installed?.rollback();throw error;}
   }
   function restorePrefix(throughRevision,restore){
     if(!enabled)return undefined;
@@ -65,7 +74,8 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
         checkpointRevision=checkpoint.head.revision;
         const physical=restoreCheckpoint(checkpoint,restore);
         head=checkpoint.head;restored={revision:checkpointRevision,digest:physical.digest};
-        status={status:"reused",revision:checkpointRevision,sourceBytes:physical.bytes,sourceFiles:physical.physicalFiles};
+        status={status:"reused",revision:checkpointRevision,sourceBytes:physical.bytes,sourceFiles:physical.physicalFiles,
+          sourceMode:physical.sourceMode};
       }
     }catch(error){
       reset();status={status:"rejected",reason:String(error.message??error)};
@@ -74,7 +84,7 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
     const minimum=Math.max(minRecords,Math.ceil((baseRecords+head.revision-baseHead.revision)/2)),
       initialRetained=base&&!restored&&baseRecords+target-baseHead.revision>=minRecords;
     if((initialRetained||target>=head.revision+minimum)&&target>=head.revision&&target>(checkpointRevision??-1)){
-      try{source=physicalDigest(target);}
+      try{source=physicalDigest(target,authenticateSource);}
       catch(error){status={...status,status:status?.status??"unavailable",maintenanceError:String(error.message??error)};}
     }
     return head;
@@ -92,7 +102,9 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
         restored&&physicalDigest(restored.revision).digest!==restored.digest)
         fail("checkpoint source changed during replay");
       journal.sync();
-      const envelope=rawBytes=>({schema,sourceDigest:captured.digest,rawBytes,...(base?{base}:{})});
+      const sourceProof=captured.bytes>=sourceProofMinBytes?captured.proof:undefined,
+        envelope=rawBytes=>({schema,sourceDigest:captured.digest,rawBytes,...(base?{base}:{}),
+          ...(sourceProof?{sourceProof}:{})});
       let raw,staged,payload,estimate;
       const useShared=candidate=>{
         if(!candidate)return false;
@@ -120,6 +132,7 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
       if(!result.superseded){
         status={status:"created",revision:target,sourceBytes:captured.bytes,
           sourceFiles:captured.physicalFiles,checkpointBytes:journal.checkpointStorage().storedBytes,
+          sourceMode:sourceProof?"committed":"full",
           ...(staged?.metrics?{construction:staged.metrics}:{})};
         if(staged&&adopt){
           const opened=published??shared.open(staged.descriptor,target);
@@ -137,5 +150,6 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
     }
   }
   return Object.freeze({begin,atRevision,restorePrefix,willBuild:()=>!!source,stats:()=>status&&{
-    ...status,verification:{...checks,cachedFiles:fingerprints.size}}});
+    ...status,verification:{...checks,cachedFiles:fingerprints.size,
+      ...(journal.sourceVerification?.()?{demand:journal.sourceVerification()}: {})}}});
 }

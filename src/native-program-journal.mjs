@@ -25,7 +25,7 @@ const stale=revision=>{
   e.code="GS_NATIVE_STALE_REVISION";return e;
 };
 export function openNativeProgramJournal(directory,{reuseFunctions=true,autoCompact=true,indexCheckpoints=true,
-  indexCheckpointMinRecords=128,indexCheckpointMaxRatio=0.5,shareProgramExpressions=true,objectPages=true,compactLocations=true,sharedIndexMinObjects=32768,authenticatedIndexPages=true}={}){
+  indexCheckpointMinRecords=128,indexCheckpointMaxRatio=0.5,shareProgramExpressions=true,objectPages=true,compactLocations=true,sharedIndexMinObjects=32768,authenticatedIndexPages=true,authenticatedSourceMinBytes=1024*1024}={}){
   const root=path.resolve(directory);
   const status=exists(root);
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
@@ -317,6 +317,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     if(recover){
       indexRecovery=createNativeJournalIndexRecovery(journal,{schema:"gs-code/native-program-index-v1",enabled:indexCheckpoints,autoCompact,
         minRecords:indexCheckpointMinRecords,maxRatio:indexCheckpointMaxRatio,
+        authenticateSource:authenticatedIndexPages,sourceProofMinBytes:authenticatedSourceMinBytes,
         shared:createNativeSharedProgramIndexCodec(path.join(root,"checkpoints"),{minObjects:sharedIndexMinObjects,
           authenticatedPages:authenticatedIndexPages})});
       head=indexRecovery.begin((raw,revision)=>{

@@ -249,7 +249,7 @@ export function createNativeMemoryRows(){
   });
 }
 export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5,sharedIndexMinObjects=32768,
-  sharedSummaryMinRecords=Math.min(4096,sharedIndexMinObjects),sharedSummaryPageSize=16,resources}){
+  sharedSummaryMinRecords=Math.min(4096,sharedIndexMinObjects),sharedSummaryPageSize=16,authenticatedIndexPages=true,authenticatedSourceMinBytes=1024*1024,resources}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
   const index=createNativeMemoryRows(),byRevision=createNativeMemoryPostings(),byFunction=createNativeMemoryPostings(),
     byKind=createNativeMemoryPostings(),byGoal=createNativeMemoryPostings(),byTask=createNativeMemoryPostings(),
@@ -264,7 +264,8 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     !rev(sharedIndexMinObjects)||sharedIndexMinObjects<1||!rev(sharedSummaryMinRecords)||sharedSummaryMinRecords<1||
     !rev(sharedSummaryPageSize)||sharedSummaryPageSize<1||sharedSummaryPageSize>nativeObjectPageSize)
     fail("invalid index checkpoint configuration");
-  const sharedIndex=createNativeSharedMemoryIndexCodec(path.join(root,"checkpoints"),{minObjects:sharedIndexMinObjects});
+  const sharedIndex=createNativeSharedMemoryIndexCodec(path.join(root,"checkpoints"),{minObjects:sharedIndexMinObjects,
+    authenticatedPages:authenticatedIndexPages});
   let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache,pendingProjection,lifecycleProjection,lastPrefixComparison;
   function clearIndexes(){
     index.clear();byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();forgottenTaskHandoffs.clear();
@@ -318,6 +319,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
   function recoveryFor(baseHead=journal.genesis,baseRecords=0,throughRevision=journal.openedRevision){
     return createNativeJournalIndexRecovery(journal,{schema:indexSchema,enabled:indexCheckpoints,autoCompact,
       minRecords:indexCheckpointMinRecords,maxRatio:indexCheckpointMaxRatio,shared:sharedIndex,
+      authenticateSource:authenticatedIndexPages,sourceProofMinBytes:authenticatedSourceMinBytes,
       baseHead,baseRecords,throughRevision});
   }
   function restoreIndex(raw,revision){

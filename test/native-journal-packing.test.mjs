@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {mkdtempSync,rmSync,readFileSync,writeFileSync,renameSync,statSync,readdirSync,openSync,closeSync,writeSync,unlinkSync,utimesSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
@@ -264,4 +265,44 @@ test("bounded physical fingerprint reuse preserves exact prefix identity and inv
   const small=createNativeJournalFingerprintCache(1);
   assert.equal(j.prefixDigest(revision,{fingerprints:small}).digest,changed.digest);assert.equal(small.size,1);
   assert.equal(j.prefixDigest(revision,{fingerprints:small}).digest,changed.digest);assert.equal(small.size,1);
+});
+
+test("published journal source proof authenticates packed frame headers and requested object blocks",t=>{
+  const dir=fixture(t),config={kind:"program-objects",identity:"b".repeat(64),autoCompact:true,objectPages:true},
+    make=n=>({objects:Array.from({length:256},(_,i)=>{
+      const digest=j=>createHash("sha256").update([n,i,j].join(":")).digest("hex");
+      return [digest(0),{kind:"constant",data:digest(1)+digest(2)+digest(3)+digest(4)}];
+    })}),first=openNativeJournal(dir,{...config,initial:make(0)});
+  let head=first.genesis;
+  for(let n=1;n<=size;n++)head=first.append(head,make(n));
+  const captured=first.prefixDigest(size,{captureProof:true}),plain=first.prefixDigest(size);
+  assert.equal(captured.digest,plain.digest);
+  assert.equal(captured.proof.files.length,2);
+  assert.deepEqual(captured.proof.runs,[[1,0],[size,1]]);
+  const reopened=openNativeJournal(dir,config),expected={from:0,through:size,digest:captured.digest};
+  const installed=reopened.installSourceProof(captured.proof,expected);
+  assert.equal(reopened.sourceVerification().readBytes,0);
+  const page=reopened.readObjectPage(1,0,256);
+  assert.deepEqual(page.objects,make(1).objects.slice(0,64));
+  const sparse=reopened.sourceVerification();
+  assert.ok(sparse.readBytes<captured.bytes/4,JSON.stringify(sparse));
+  assert.ok(sparse.verifiedBlocks>0);
+  const again=reopened.readObjectPage(1,0,256);
+  assert.deepEqual(again,page);
+  assert.equal(reopened.sourceVerification().readBytes,sparse.readBytes);
+  assert.deepEqual(reopened.read(1).payload,make(1));
+  assert.deepEqual(reopened.readObjectPage(size,255,256).objects,make(size).objects.slice(192));
+  const packed=anchor(dir,1),original=readFileSync(packed),bad=Buffer.from(original);
+  bad[bad.length-1]^=1;writeFileSync(packed,bad);
+  // The original bytes of an unrelated frame are still authenticated;
+  // an unrequested corrupt block is not read merely to open the archive.
+  assert.deepEqual(reopened.readObjectPage(1,0,256).objects,make(1).objects.slice(0,64));
+  assert.throws(()=>reopened.readObjectPage(size,255,256),/source block fingerprint mismatch/);
+  writeFileSync(packed,original);
+  const invalid=structuredClone(captured.proof);invalid.runs[1][0]--;
+  assert.throws(()=>reopened.installSourceProof(invalid,expected),/source digest mismatch|proof slot range/);
+  installed.rollback();assert.equal(reopened.sourceVerification(),undefined);
+  assert.deepEqual(reopened.read(size).payload,make(size));
+  t.diagnostic(JSON.stringify({sourceBytes:captured.bytes,proofBytes:Buffer.byteLength(JSON.stringify(captured.proof)),
+    firstDemandBytes:sparse.readBytes,verifiedBlocks:sparse.verifiedBlocks}));
 });

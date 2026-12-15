@@ -653,3 +653,116 @@ test("authenticated key reader adapts dense demand and keeps retired generations
     assert.equal(reader.find(keys[count-2]),count-2);
   }finally{opened.reader.close();retired.reader.close();locations.clear();}
 });
+
+test("authenticated memory catalog independently verifies all sorted domains and summary pages on demand",t=>{
+  const dir=fixture(t),codec=createNativeSharedMemoryIndexCodec(dir,{minObjects:1,authenticatedPages:true}),
+    keys=createNativeProgramLocations(),fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3);
+  const count=4097,summaries=Array.from({length:count},(_,i)=>({kind:i%2?"handoff":"task",
+    id:hashObject(["authenticated-summary",i]),revision:i,baseline:hashObject("baseline"),
+    ...(i%2?{candidate:hashObject(["candidate",i]),operationCount:1}:{goalsHash:hashObject(["goal",i]),goalCount:1}),
+    functions:["f"]}));
+  const fragmentKeys=[],nodeKeys=[];
+  for(let i=0;i<count;i++){
+    keys.appendVerified(summaries[i].id);
+    fragmentKeys.push(hashObject(["authenticated-fragment",i]));
+    nodeKeys.push(hashObject(["authenticated-node",i]));
+    fragments.insert(fragmentKeys[i],[i+1,0]);
+    nodes.insert(nodeKeys[i],[i+1,-1,i===count-1?Number.MAX_SAFE_INTEGER:i]);
+  }
+  const snapshot={summaries,pagedSummaries:true,summaryPageSize:16,primary:keys.sortedSource(),
+    fragments:{stats:{},locations:fragments.sortedSource()},expressions:{stats:{},locations:nodes.sortedSource()}};
+  const stage=codec.stageDirect(snapshot,1);stage.publish();
+  const descriptor=stage.descriptor,file=path.join(dir,readdirSync(dir).find(name=>name.startsWith(".index-")));
+  assert.equal(descriptor.schema,"gs-code/native-memory-index-file-v3");
+  assert.equal(descriptor.sections[0].content.width,2);
+  assert.equal(descriptor.sections[1].content.cellBytes,8);
+  let opened=codec.open(descriptor,1);
+  try{
+    const {fragments:f,expressions:n,identities:k,summaries:r}=opened.readers;
+    for(const reader of [f,n,k]){
+      assert.equal(reader.stats().verifiedPages,0);assert.equal(reader.stats().mode,"demand");
+    }
+    assert.equal(r.stats().openingDecodedRows,0);assert.equal(r.stats().reads,0);
+    assert.equal(r.shape.occurrences,count);assert.equal(r.shape.isHandoff(2),true);assert.equal(r.shape.isHandoff(3),false);
+    assert.equal(k.find(summaries[200].id),200);
+    assert.deepEqual(f.findTuple(fragmentKeys[400]),[401,0]);
+    assert.deepEqual(n.findTuple(nodeKeys[count-1]),[count,-1,Number.MAX_SAFE_INTEGER]);
+    const copy=n.findTuple(nodeKeys[count-1]);copy[2]=0;
+    assert.equal(n.findTuple(nodeKeys[count-1])[2],Number.MAX_SAFE_INTEGER);
+    assert.deepEqual(r.at(200),summaries[200]);
+    assert.deepEqual(n.findTuples([nodeKeys[3],null,nodeKeys[3],hashObject("missing")]),
+      [[4,-1,3],undefined,[4,-1,3],undefined]);
+    assert.ok(r.stats().reads<=2);
+    const query=Array.from({length:2500},(_,i)=>(i*79)%count);
+    assert.deepEqual(n.findTuples(query.map(i=>nodeKeys[i])),query.map(i=>[i+1,-1,i===count-1?Number.MAX_SAFE_INTEGER:i]));
+    assert.equal(n.stats().mode,"full");
+    assert.deepEqual([...n.orderedTuples()],nodeKeys.map((key,i)=>[key,[i+1,-1,i===count-1?Number.MAX_SAFE_INTEGER:i]]));
+  }finally{opened.reader.close();}
+  const original=readFileSync(file),fragmentStart=24+Number(original.readBigUInt64LE(8)),page=9,entry=44,
+    target=original.toString("hex",fragmentStart+page*128*entry,fragmentStart+page*128*entry+32),
+    corrupted=Buffer.from(original);
+  corrupted[fragmentStart+page*128*entry+40]^=1;writeFileSync(file,corrupted);
+  opened=codec.open(descriptor,1);
+  try{
+    assert.equal(opened.readers.fragments.stats().verifiedPages,0);
+    assert.throws(()=>opened.readers.fragments.findTuple(target),/page fingerprint mismatch/);
+    assert.deepEqual(opened.readers.summaries.at(3),summaries[3]);
+  }finally{opened.reader.close();}
+  assert.throws(()=>codec.open(descriptor,1,{verifyAll:true}),/page fingerprint mismatch/);
+  const summaryBase=descriptor.sections.reduce((n,s)=>n+s.bytes,0)+descriptor.primary.bytes,
+    summaryCorruption=Buffer.from(original);
+  summaryCorruption[summaryBase+descriptor.summaries.proof.contentBytes-1]^=1;
+  writeFileSync(file,summaryCorruption);
+  opened=codec.open(descriptor,1);
+  try{
+    assert.equal(opened.readers.summaries.stats().openingDecodedRows,0);
+    assert.throws(()=>opened.readers.summaries.at(count-1),/verified page changed/);
+    assert.deepEqual(opened.readers.summaries.at(0),summaries[0]);
+  }finally{opened.reader.close();}
+  assert.throws(()=>codec.open(descriptor,1,{verifyAll:true}),/decompression|fingerprint|checksum/);
+  const wrongProof=Buffer.from(original);wrongProof[wrongProof.length-1]^=1;writeFileSync(file,wrongProof);
+  assert.throws(()=>codec.open(descriptor,1),/summary proof fingerprint mismatch/);
+  writeFileSync(file,original);
+  // Publisher proves the bijection before trusting any lazy reader.
+  const wrong=createNativeProgramLocations();
+  for(let i=0;i<count;i++)wrong.appendVerified(summaries[i===0?1:i===1?0:i].id);
+  const invalid=codec.stageDirect({...snapshot,primary:wrong.sortedSource()},2);
+  try{assert.throws(()=>invalid.publish(),/primary key differs from summary identity/);}
+  finally{invalid.discard();wrong.clear();}
+  keys.clear();fragments.clear();nodes.clear();
+});
+
+test("authenticated catalogs support empty tuple domains and older resident metadata",t=>{
+  const dir=fixture(t),codec=createNativeSharedMemoryIndexCodec(dir,{minObjects:1,authenticatedPages:true}),
+    fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3),
+    key=hashObject("only expression"),summaries=[{kind:"task",goalCount:1}];
+  nodes.insert(key,[1,0,0]);
+  const stage=codec.stageDirect({summaries,fragments:{stats:{},locations:fragments.sortedSource()},
+    expressions:{stats:{},locations:nodes.sortedSource()}},0);
+  stage.publish();const opened=codec.open(stage.descriptor,0);
+  try{
+    assert.deepEqual(opened.metadata.summaries,summaries);
+    assert.equal(opened.readers.fragments.count,0);assert.equal(opened.readers.fragments.findTuple(key),undefined);
+    assert.deepEqual([...opened.readers.fragments.orderedTuples()],[]);
+    assert.deepEqual(opened.readers.expressions.findTuple(key),[1,0,0]);
+  }finally{opened.reader.close();fragments.clear();nodes.clear();}
+});
+
+test("large-source checkpoint recovery authenticates only actual journal demand and preserves historical programs",t=>{
+  const dir=fixture(t),expected=build(dir,64),config={indexCheckpointMinRecords:32,sharedIndexMinObjects:1,
+    indexCheckpointMaxRatio:8,authenticatedSourceMinBytes:1};
+  let store=openNativeProgramJournal(dir,config);
+  try{
+    assert.equal(store.storage().programIndex.recovery.sourceMode,"committed");
+  }finally{store.close();}
+  store=openNativeProgramJournal(dir,config);
+  try{
+    const storage=store.storage().programIndex;
+    assert.equal(storage.recovery.status,"reused");
+    assert.equal(storage.recovery.sourceMode,"demand");
+    assert.equal(storage.recovery.verification.hashedBytes,0);
+    assert.equal(storage.lastReplay.records,0);
+    for(const n of [0,1,2,32,33,63,64])assert.deepEqual(store.checkout(n).program,expected.history[n]);
+    assert.ok(store.storage().programIndex.recovery.verification.demand.verifiedBlocks>0);
+  }finally{store.close();}
+});

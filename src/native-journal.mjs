@@ -7,7 +7,7 @@ import {randomUUID} from "node:crypto";
 import path from "node:path";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {readNativeJournalRecord,nativeJournalPackSize,nativeJournalStorage,compactNativeJournalRange,nativeJournalPrefixDigest,
-  readNativeJournalObjectPage,pageNativeJournalGenesis,isNativeJournalPacked} from "./native-journal-pack.mjs";
+  readNativeJournalObjectPage,pageNativeJournalGenesis,isNativeJournalPacked,createNativeJournalSourceReader} from "./native-journal-pack.mjs";
 import {encodeNativeObjectRecord,writeNativeObjectRecordStream,nativeObjectRecordStream} from "./native-journal-object-pages.mjs";
 import {encodeNativeStatePages,describeNativeStatePageFile} from "./native-state-pages.mjs";
 
@@ -38,8 +38,8 @@ export function ensureDirectory(directory){
     }
   }
 }
-function readRecord(file,revision,streamRetentionSchema){
-  const value=readNativeJournalRecord(file,revision,{streamRetentionSchema});
+function readRecord(file,revision,streamRetentionSchema,authenticate){
+  const value=readNativeJournalRecord(file,revision,{streamRetentionSchema,authenticate});
   if(value===undefined)return undefined;
   if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("Invalid native journal record "+file);
   const {recordHash,...body}=value;
@@ -107,7 +107,8 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
   // anchor and checkpoint checks. It contains only metadata and page
   // hashes, never record bodies. File identity includes ctime so changed
   // bytes invalidate it even if a writer restores mtime.
-  let retainedRecordCache;
+  let retainedRecordCache,sourceReader,sourceProofIdentity;
+  const sourceAccess=revision=>sourceReader?fd=>sourceReader.open(revision,fd):undefined;
   const sameFile=(a,b,ctime=true)=>a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&
     a.mtimeNs===b.mtimeNs&&(!ctime||a.ctimeNs===b.ctimeNs);
   function copyStreamRecord(value){
@@ -131,9 +132,11 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       else retainedRecordCache=undefined;
     }
     if(value===undefined){
-      value=readRecord(file,n,streamRetention?retainedPrefixSchema:undefined);
+      value=readRecord(file,n,streamRetention?retainedPrefixSchema:undefined,sourceAccess(n));
       if(value?.[nativeObjectRecordStream])rememberStreamRecord(value);
     }
+    if(value===undefined&&sourceReader&&n>=sourceReader.from&&n<=sourceReader.through)
+      throw new Error("Native journal authenticated source slot missing");
     if(value?.schema===retiredSchema){
       if(!retainedPrefixSchema||value.kind!==kind||value.identity!==identity||n===0||n>=checkpointRevision())
         throw new Error("Native journal retired slot outside retained prefix");
@@ -219,7 +222,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
   const stage=(file,n)=>validate(readRecord(file,n),n);
   function pageGenesis(){
     if(!objectPages)return;
-    pageNativeJournalGenesis(commits,read(0),{readStage:stage,syncDirectory});
+    if(pageNativeJournalGenesis(commits,read(0),{readStage:stage,syncDirectory}))sourceReader=sourceProofIdentity=undefined;
   }
   function compactThrough(revision,{from=nextPackStart}={}){
     if(!validRevision(revision))throw new Error("Invalid native journal compaction revision");
@@ -432,6 +435,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       if(!anchor||anchor.head.revision<head.revision)throw new Error("Retention checkpoint was not published");
       const floor=anchor.head.revision;
       removed+=retireAt(floor);
+      if(sourceReader&&floor>sourceReader.from)sourceReader=sourceProofIdentity=undefined;
       if(checkpointRevision()<=floor)return {anchor:floor,removed};
     }
   }
@@ -517,10 +521,22 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       return cached?.head.revision===checkpointRevision()?cached:latestRetention();
     }}:{}),
     openedRevision:expected-1,prefixDigest:(revision,options)=>nativeJournalPrefixDigest(commits,revision,options),
+    installSourceProof(proof,expected){
+      if(!["program-objects","agent-memory","evolution"].includes(kind))throw new Error("Unsupported journal source proof");
+      const key=hashObject([proof,expected]),previous=sourceReader,previousIdentity=sourceProofIdentity;
+      if(key===sourceProofIdentity)return {physical:sourceReader,rollback(){}};
+      const candidate=createNativeJournalSourceReader(commits,proof,expected);
+      sourceReader=candidate;sourceProofIdentity=key;
+      return {physical:candidate,rollback(){
+        if(sourceReader===candidate){sourceReader=previous;sourceProofIdentity=previousIdentity;}
+      }};
+    },
+    sourceVerification:()=>sourceReader?.stats(),
     readObjectPage(revision,ordinal,count){
       if(!["program-objects","evolution","agent-memory"].includes(kind)||!validRevision(revision)||!validRevision(ordinal)||!validRevision(count))
         throw new Error("Invalid native journal object query");
-      return readNativeJournalObjectPage(path.join(commits,fileName(revision)),revision,ordinal,count);
+      return readNativeJournalObjectPage(path.join(commits,fileName(revision)),revision,ordinal,count,
+        {authenticate:sourceAccess(revision)});
     },
     checkpointStorage(){
       let storedBytes=0,allocatedBytes=0,count=0,attachments=0;
@@ -542,6 +558,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       const before=nativeJournalStorage(commits,head.revision);
       pageGenesis();
       const counts=compactThrough(head.revision,{from:1});
+      if(counts.packed)sourceReader=sourceProofIdentity=undefined;
       return {revision:head.revision,...counts,before,after:nativeJournalStorage(commits,head.revision)};
     },sync:()=>syncDirectory(commits)});
 }
