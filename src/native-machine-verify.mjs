@@ -21,8 +21,9 @@ const lit=value=>({op:"literal",value}),variable=name=>({op:"var",name});
 const op=(name,...args)=>({op:name,args});
 const invalid=reason=>{throw new Error("Invalid GS machine code: "+reason);};
 
-export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guardPrefix=false,observationRegister,reservedRegisters=[],uninitializedRegisters=[],scalarControl}={}){
+export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guardPrefix=false,observationRegister,reservedRegisters=[],uninitializedRegisters=[],scalarControl,regionAccess}={}){
   if(scalarControl&&(width!==64||physical||guardPrefix||observationRegister!==undefined||reservedRegisters.length||uninitializedRegisters.length))invalid("scalar control representation");
+  if(regionAccess&&(!scalarControl||typeof regionAccess.read!=="function"))invalid("region access representation");
   if(physical&&(width!==32||interpretation!=="unsigned"))invalid("physical word representation");
   if(![32,64].includes(width)||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
@@ -41,7 +42,36 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guar
   for(const r of uninitializedRegisters)regs.delete(r);
   const protectedRegisters=new Set(observationRegister===undefined?[]:[...machineArguments.slice(0,fn.parameters.length),observationRegister,...reservedRegisters]);
   const set=(r,v)=>{if(!allowed(r)||protectedRegisters.has(r))invalid("nonvolatile or preserved register write");regs.set(r,v);};
+  // Region loads are one independently decoded bounded control unit.
+  // Only this exact branch geometry can introduce an external memory
+  // read. The incoming pointer and its extent are checked together by
+  // the region-domain authority; other addressing modes stay private.
+  const takeExact=(...expected)=>{for(const x of expected)if(take()!==x)invalid("region read encoding");};
+  function regionLoadRax(){
+    const rex=take(),opcode=take(),m=take();
+    if((rex===0x48||rex===0x4c)&&opcode===0x89&&m>>>6===3&&(m&7)===0)
+      return get(((m>>>3)&7)+(rex&4?8:0));
+    if(rex===0x48&&opcode===0x8b&&[0x04,0x44,0x84].includes(m)){
+      takeExact(0x24);
+      return stack.read(m===0x04?0:Number(immediate(m===0x44?1:4,true)));
+    }
+    invalid("region scratch load");
+  }
   while(i<bytes.length){
+    if(regionAccess&&bytes[i]===0x49&&bytes[i+1]===0x39&&bytes[i+2]===0xc2&&bytes[i+3]===0x73){
+      stack.beginBody();
+      const index=get(10),count=get(0);takeExact(0x49,0x39,0xc2,0x73);
+      const skip=take(),fallbackAt=i+skip,pointer=regionLoadRax();
+      let kind;
+      if(bytes[i]===0x4a&&bytes[i+1]===0x8b){takeExact(0x4a,0x8b,0x04,0xd0);kind="i64";}
+      else {takeExact(0x4a,0x0f,0xb7,0x04,0x50);kind="u16";}
+      takeExact(0xeb);const doneOffset=take(),done=i+doneOffset;
+      if(i!==fallbackAt)invalid("region bounds branch target");
+      const fallback=regionLoadRax();
+      if(i!==done)invalid("region fallback branch target");
+      set(0,regionAccess.read({pointer,count,index,fallback,kind}));
+      instructions+=6;controlInstructions++;flags=undefined;continue;
+    }
     if(observationRegister!==undefined){
       const rex=bytes[i],m=bytes[i+2];
       if(rex>=0x48&&rex<=0x4f&&!(rex&2)&&bytes[i+1]===0x89&&m>>>6===3&&
@@ -344,7 +374,16 @@ function verifyStraightLineControl(fn,bytes,domain,target,sourcePlan){
   const scalarControl={integer,predicate,flagPredicate,word:c=>operation("if",[c,number(1),number(0)])};
   const decoded=decodeNativeMachine(bytes,fn,64,"signed",{scalarControl});
   if(!decoded.controlInstructions)invalid("not a scalar control kernel");
-  const root=integer(decoded.root),difference=operation("sub",[fn.body,root]);
+  return verifyScalarControlRefinement(fn,decoded,integer(decoded.root),domain,target,sourcePlan);
+}
+
+// Shared exact refinement of an independently decoded scalar graph.
+// The region decoder supplies additional abstract input coordinates
+// only after proving their bounded memory-access semantics.
+export function verifyScalarControlRefinement(fn,decoded,root,domain,target="x86_64-sysv",sourcePlan){
+  const operation=(name,args,type="int")=>({op:name,type,args});
+  const number=value=>({op:"literal",type:"int",value:String(value)});
+  const difference=operation("sub",[fn.body,root]);
   let comparison;
   try{comparison=machineControlPlan({...fn,body:difference},target,{thresholdEquality:true});}catch(error){
     if(!(error instanceof MachineLoweringUnsupported))throw error;

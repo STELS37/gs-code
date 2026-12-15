@@ -38,7 +38,7 @@ fn xc_argument(r:int) -> bool
 
 fn xc_arity(op:int) -> int
   ensures result==(op==1 || op==2 || op==17 || op==18 ? 0 :
-    op==6 || op==15 ? 1 : op==16 ? 3 :
+    op==6 || op==15 ? 1 : op==16 ? 3 : op==42 || op==43 ? 4 :
     op>=3 && op<=14 ? 2 : -1);
 
 fn xc_mark(s:ints,id:int,consumer:int) -> ints
@@ -57,11 +57,13 @@ fn xc_arg(s:ints,id:int,r:int) -> ints
 fn xc_scan(s:ints,index:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=index+1,op=xc_fact(s,g,id,0),a=xc_fact(s,g,id,1),
-      b=xc_fact(s,g,id,2),c=xc_fact(s,g,id,3),arity=xc_arity(op) in
+      b=xc_fact(s,g,id,2),c=xc_fact(s,g,id,3),d=xc_fact(s,g,id,4),arity=xc_arity(op) in
     ints_get(s,0,2)!=0 ? s :
     op==1 ? xc_arg(s,id,a) :
     arity<0 || arity>0 && (a<1 || a>=id) ||
-      arity>=2 && (b<1 || b>=id) || arity==3 && (c<1 || c>=id) ? xc_error(s,id) :
+      arity>=2 && (b<1 || b>=id) || arity>=3 && (c<1 || c>=id) ||
+      arity==4 && (d<1 || d>=id) ? xc_error(s,id) :
+    arity==4 ? xc_mark(xc_mark(xc_mark(xc_mark(s,a,id),b,id),c,id),d,id) :
     arity==3 ? xc_mark(xc_mark(xc_mark(s,a,id),b,id),c,id) :
     arity==2 ? xc_mark(xc_mark(s,a,id),b,id) :
     arity==1 ? xc_mark(s,a,id) : s;
@@ -255,12 +257,57 @@ fn xc_compute(s:ints,g:ints,n:int,id:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = xc_compute_bound(s,g,n,id,op,xc_fact(s,g,id,1),xc_fact(s,g,id,2),xc_arity(op));
 
+// A region demand uses unsigned index comparison against a nonnegative
+// actual count. A negative signed index is necessarily above the count.
+// Only the admitted branch reads memory. RAX and R10 are scratch; input
+// locations are kept live until both branches have finished.
+fn xc_load_size(location:int) -> int
+  ensures result==(location>0 ? 3 : location== -1 ? 4 :
+    location>= -16 ? 5 : 8);
+
+fn xc_region_read(s:ints,op:int,pointer:int,fallback:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let bytes=op==42 ? 4 : 5 in
+    xc_load(xc_inc(xc_put2(xc_inc(
+      op==42 ? xc_put4(xc_load(xc_inc(xc_put2(s,115,xc_load_size(pointer)+bytes+2),5),0,pointer),74,139,4,208) :
+        xc_put(xc_put4(xc_load(xc_inc(xc_put2(s,115,xc_load_size(pointer)+bytes+2),5),0,pointer),74,15,183,4),80),
+      5),235,xc_load_size(fallback)),5),0,fallback);
+
+fn xc_region_bytes(s:ints,op:int,pointer:int,count:int,index:int,fallback:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = xc_region_read(xc_inc(xc_put3(xc_load(xc_load(s,10,index),0,count),73,57,194),5),
+      op,pointer,fallback);
+
+fn xc_region_release(s:ints,n:int,id:int,a:int,b:int,c:int,d:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = xc_region_release_tail(xc_release(s,n,a,id),n,id,a,b,c,d);
+
+fn xc_region_release_tail(s:ints,n:int,id:int,a:int,b:int,c:int,d:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = xc_region_release_last(c==a || c==b ? (b==a ? s : xc_release(s,n,b,id)) :
+      xc_release(b==a ? s : xc_release(s,n,b,id),n,c,id),n,id,a,b,c,d);
+
+fn xc_region_release_last(s:ints,n:int,id:int,a:int,b:int,c:int,d:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = d==a || d==b || d==c ? s : xc_release(s,n,d,id);
+
+fn xc_region_save(s:ints,n:int,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let dst=xc_last(s,id)==n+1 ? 0 : xc_choose(s,0,-1) in
+    xc_save(xc_mov(s,dst,0),n,id,dst);
+
+fn xc_region(s:ints,g:ints,n:int,id:int,op:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let a=xc_fact(s,g,id,1),b=xc_fact(s,g,id,2),c=xc_fact(s,g,id,3),d=xc_fact(s,g,id,4) in
+    xc_region_save(xc_region_release(xc_region_bytes(s,op,xc_location(s,a),xc_location(s,b),
+      xc_location(s,c),xc_location(s,d)),n,id,a,b,c,d),n,id);
+
 fn xc_emit_node(s:ints,index:int,g:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=index+1,op=xc_fact(s,g,id,0) in
     ints_get(s,0,2)!=0 ? s : xc_last(s,id)==0 ? (ints_get(s,14,0)==1 ? s : xc_error(s,id)) :
     op==1 ? (xc_last(s,id)==n+1 ? xc_load(s,0,xc_location(s,id)) : s) :
-    op==16 ? xc_select(s,g,n,id) : xc_compute(s,g,n,id,op);
+    op==16 ? xc_select(s,g,n,id) : op==42 || op==43 ? xc_region(s,g,n,id,op) : xc_compute(s,g,n,id,op);
 
 fn xc_frame_op(s:ints,frame:int,release:bool) -> ints
   ensures ints_len(result)==ints_len(s)

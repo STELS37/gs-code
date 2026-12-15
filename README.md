@@ -423,6 +423,29 @@ Boolean or tag is returned as a signed word, and inactive payload
 observations return zero. This is a demand ABI, not a whole-record
 return convention.
 
+The read-only region compiler derives pointer/count input pairs from
+top-level integer collections and UTF-16 text, interleaved with scalar
+arguments in declaration order. It uses the same typed source graph,
+lifetime allocator and native byte emitter:
+
+```sh
+node src/cli.mjs native-linux-frontend /tmp/gs-region-compiler --region
+node src/cli.mjs native-linux-frontend-check /tmp/gs-region-compiler --region
+node src/cli.mjs native-machine-region-check source.gs f candidate.bin
+```
+
+The compiler reads the ordinary two-word source header. Its raw
+x86-64 SysV kernel borrows immutable contiguous i64 integer or u16 text
+regions, with their actual counts; the verifier describes the exact
+physical lane order and admitted domain. An indexed observation
+checks the signed index by unsigned comparison against its nonnegative
+count before reading memory. Empty and out-of-range observations
+return the source fallback (minus one for text). The independent
+decoder verifies the physical branch, element width, pointer/count
+pair and exact scalar refinement. Raw register entry requires the
+caller to supply readable extents and satisfy source preconditions;
+it is not the existing stdin/stdout region ELF transport.
+
 The module projection adds declaration ranges, exact symbol interning and
 the function-name index in the same native arena:
 

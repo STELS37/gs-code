@@ -1814,6 +1814,38 @@ admission. The independent verifier derives the fixed coordinates
 from the original typed declaration and checks tag and Boolean domains.
 The ELF entry enforces these along with the source requirements.
 
+A dynamic read-only source ABI uses the same signature projection
+with two physical word lanes for each top-level integer collection
+or UTF-16 text: an immutable region base and its actual element count.
+An i64 collection or u16 text view carries the original pointer and
+length identities; length is an ordinary scalar demand. The same
+persistent sequence views support local concatenation, point updates
+and conditional indexed observations over the borrowed region.
+A machine-region read row contains pointer, count, index and fallback
+references. The native emitter retains all four locations until the
+operation completes. It compares the index and nonnegative count
+as unsigned words, branches around the memory read when out of range,
+and otherwise reads the correctly scaled i64 or u16 element. No
+external memory write is generated.
+
+The independent decoder accepts the exact bounded read control unit
+and verifies its actual branch destinations, private scratch loads
+and element addressing. The pointer and count must be the declared
+pair, not arithmetic-derived addresses. Pointers are excluded from
+the mathematical scalar space. Each matching region/index observation
+is represented by an abstract immutable memory value, with an exact
+polynomial or structural identity and the element type's domain.
+The fallback is a separate conditional result. The independently
+projected source graph uses the same observation semantics; the
+existing scalar polynomial, control and portable certificate
+checkers establish equality over the abstract values. Exact range
+obligations for every machine index and comparison are checked,
+including inactive arithmetic paths. The caller supplies readable
+immutable extents and satisfies the original source preconditions;
+this raw register ABI does not itself allocate or own external
+regions. Dynamic structured region layouts and collection-valued
+results remain subsequent physical projections.
+
 The observation compiler adds one result-coordinate ordinal to the
 source input header. It uses the same signature tree, appends a demand
 path to the result row, and selects a scalar, Boolean or active-case

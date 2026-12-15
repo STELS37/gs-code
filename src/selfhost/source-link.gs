@@ -39,7 +39,7 @@ fn sl_init(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int)
   ensures ints_len(result)==ints_len(work)
   = let count=ints_get(module,3,0) in
     n<0 || count<1 || count>2*n || ordinal<0 || ordinal>=ints_get(module,5,0) ||
-    observation< -1 || observation>n ||
+    observation< -2 || observation>n ||
     ints_get(module,0,0)!=1 || ints_get(symbols,0,0)!=1 ||
     ints_len(work)<sl_inventory_words(n) ? sa_fail(work,0) :
     sl_index_done(iterate(sl_index_step,count,ints_set(iterate(xc_zero,sl_templates(n),work),7,observation),
@@ -518,7 +518,7 @@ fn sv_demand_publish(s:ints,n:int,row:int,kind:int) -> ints
 fn sv_request(s:ints,n:int,view:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
-    sa_row_type(s,view)!=4 || sa_row_type(s,index)!=1 || !sv_value_type(sa_row_type(s,fallback)) ?
+    (sa_row_type(s,view)!=4 && sv_op(s,view)!=45) || sa_row_type(s,index)!=1 || !sv_value_type(sa_row_type(s,fallback)) ?
       sa_fail(s,view) :
     sv_demand(s,n,view,index,fallback,0);
 
@@ -637,10 +637,22 @@ fn sv_read_concat(s:ints,n:int,view:int,index:int) -> ints
   = let a=sv_fact(s,view,1),b=sv_fact(s,view,2),length=sv_length(s,a) in
     sv_concat_test(sv_compare(s,n,7,index,length),n,a,b,index,length);
 
+fn sv_region(s:ints,n:int,op:int,pointer:int,count:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = op==44 ? sv_sequence_row(s,n,44,pointer,count,0,count,0,0,sl_row_limit()+1) :
+    sv_row(s,n,45,pointer,count,0,3,count,0);
+
+fn sv_region_element(s:ints,n:int,view:int,index:int,fallback:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_row_type(s,fallback)!=1 ? sa_fail(s,view) :
+    sv_finish_value(sv_row(s,n,sv_op(s,view)==44 ? 42 : 43,
+      sv_fact(s,view,1),sv_length(s,view),index,fallback,0,0),n);
+
 fn sv_read_open(s:ints,n:int,frame:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let view=ints_get(s,frame,0),index=ints_get(s,frame+1,0),
       fallback=ints_get(s,frame+2,0),op=sv_op(s,view) in
+    op==44 || op==45 ? sv_region_element(s,n,view,index,fallback) :
     op==20 ? sv_finish_read(s,n,fallback) :
     sv_uniform(s,view)>0 ? sv_read_uniform(s,n,view,index,fallback) :
     op==21 ? sv_read_append(s,n,view,index) :
@@ -1111,6 +1123,23 @@ fn sv_int_sequence(s:ints,row:int) -> bool
   ensures result==(sa_row_type(s,row)==4 &&
     (sv_sample(s,row)==0 || sa_row_type(s,sv_sample(s,row))==1));
 
+fn sv_negative_one_byte(s:ints,i:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(s,35+i,255);
+
+fn sv_negative_one(s:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sl_intern_value(iterate(sv_negative_one_byte,8,sv_row_prepare(s,2,0,0,0,0,0,0)),n);
+
+fn sv_text_at(s:ints,n:int,view:int,index:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_op(s,view)!=45 ? sa_fail(s,view) :
+    sv_text_at_ready(sv_negative_one(s,n),n,view,index);
+
+fn sv_text_at_ready(s:ints,n:int,view:int,index:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_read_start(s,n,view,index,ints_get(s,10,0));
+
 fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let a=ints_get(t,at+1,0),b=ints_get(t,at+2,0),c=ints_get(t,at+3,0),
@@ -1133,7 +1162,10 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     op==38 ? sc_read(s,n,x,c,y) :
     op==39 ? sm_binder(s,t,n,at,frame,x,b) :
     op==40 ? sm_arm(s,t,n,at,frame) :
-    op==41 && sa_row_type(s,x)>0 && sa_row_type(s,x)!=7 ? sl_bind(s,x) : sa_fail(s,op);
+    op==41 && sa_row_type(s,x)>0 && sa_row_type(s,x)!=7 ? sl_bind(s,x) :
+    op==44 || op==45 ? sl_bind_value(sv_region(s,n,op,x,y)) :
+    op==46 && sv_op(s,x)==45 ? sl_bind(s,sv_length(s,x)) :
+    op==47 ? sv_text_at(s,n,x,y) : sa_fail(s,op);
 
 fn sl_ordinary(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)

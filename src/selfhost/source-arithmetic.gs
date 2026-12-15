@@ -139,6 +139,7 @@ fn sa_row_type(s:ints,row:int) -> int
     row<1 || op<1 ? 0 : op>=20 && op<=24 ? 4 :
     op==27 || op==28 || op==30 || op==31 ? 5 : op==32 ? 3 :
     op==35 || op==36 ? 6 : op==39 ? 7 :
+    op==42 || op==43 ? 1 : op==44 ? 4 : op==45 ? 3 :
     op>18 ? 0 : op==16 ? ints_get(s,at+4,0) : op>=7 ? 2 : 1);
 
 fn sa_node_type(s:ints,id:int) -> int
@@ -168,7 +169,7 @@ fn sa_new(s:ints,id:int,op:int,a:int,b:int) -> ints
 fn sa_variable(s:ints,id:int,param:int,type:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let existing=ints_get(s,16+param,0),row=ints_get(s,2,0)+1,template=ints_get(s,8,0)==1 in
-    param<0 || param>=6 || type!=1 && type!=2 && ((type!=4 && type!=5 && type!=6) || !template) ? sa_fail(s,id) :
+    param<0 || param>=6 || type!=1 && type!=2 && ((type!=3 && type!=4 && type!=5 && type!=6) || !template) ? sa_fail(s,id) :
     existing>0 ? sa_bind(s,id,existing) :
     ints_set(ints_set(sa_new(s,id,1,template ? param : cc_arg_register(param),0),
       sa_row(s,row)+4,template ? type : 0),16+param,row);
@@ -392,7 +393,7 @@ fn sa_sequence_arg(p:ints,n:int,head:int,index:int) -> int
 
 fn sa_sequence_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int,integerOnly:bool) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let arity=op==25 ? 1 : op==22 ? 2 : 3,
+  = let arity=op==25 || op==46 ? 1 : op==22 || op==47 ? 2 : 3,
       a=sa_sequence_arg(p,n,head,arity-1),
       b=arity>=2 ? sa_sequence_arg(p,n,head,arity-2) : 0,
       c=arity==3 ? sa_sequence_arg(p,n,head,0) : 0,
@@ -418,6 +419,9 @@ fn sa_primitive_op(t:ints,u:ints,token:int) -> int
         len==10 && e==99 && f==111 && ints_get(u,start+6,-1)==110 &&
           ints_get(u,start+7,-1)==99 && ints_get(u,start+8,-1)==97 &&
           ints_get(u,start+9,-1)==116 ? 22 : 0) :
+    a==116 && b==101 && c==120 && d==116 && e==95 ?
+      (len==8 && f==108 && ints_get(u,start+6,-1)==101 && ints_get(u,start+7,-1)==110 ? 46 :
+       len==7 && f==97 && ints_get(u,start+6,-1)==116 ? 47 : 0) :
     len==6 && a==114 && b==101 && c==99 && d==111 && e==114 && f==100 ? 27 :
     len==5 && a==102 && b==105 && c==101 && d==108 && e==100 ? 29 :
     len==6 && a==99 && b==104 && c==111 && d==105 && e==99 && f==101 ? 34 :
@@ -625,7 +629,7 @@ fn sa_shape_alloc(s:ints,t:ints,u:ints,symbols:ints,type:int,parent:int,labelTok
 fn sa_shape_after_type(s:ints,t:ints,cursor:int,type:int,parent:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
-    type==1 || type==2 ?
+    type==1 || type==2 || type==3 || type==4 ?
       sa_shape_save(sa_shape_save(s,1,cursor+1),6,parent==0 ? 3 : 2) :
     pg_fact(t,cursor+1,0)!=2 ? sa_fail(s,cursor) :
     sa_shape_save(sa_shape_save(sa_shape_save(s,1,cursor+2),3,sa_shape_state(s,0)),6,1);
@@ -633,7 +637,8 @@ fn sa_shape_after_type(s:ints,t:ints,cursor:int,type:int,parent:int) -> ints
 fn sa_shape_type_step(s:ints,t:ints,u:ints,symbols:ints,cursor:int,parent:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let type=sa_type_head(t,u,cursor),label=sa_shape_state(s,5) in
-    type!=1 && type!=2 && type!=5 && type!=6 ? sa_fail(s,cursor) :
+    type!=1 && type!=2 && type!=5 && type!=6 &&
+      !(ints_get(s,31,0)==1 && parent==0 && (type==3 || type==4)) ? sa_fail(s,cursor) :
     sa_shape_after_type(sa_shape_alloc(s,t,u,symbols,type,parent,label),t,cursor,type,parent);
 
 fn sa_shape_close(s:ints,cursor:int,parent:int) -> ints
@@ -693,12 +698,21 @@ fn sa_shape_enter_choice(s:ints,id:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sa_shape_enter_child(sa_shape_set(s,id,7,ints_get(s,2,0)),id);
 
+fn sa_shape_region_done(s:ints,id:int,type:int,pointer:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_shape_save(sa_shape_recipe(sa_new(s,0,type==4 ? 44 : 45,pointer,ints_get(s,2,0)),id),11,1);
+
+fn sa_shape_region(s:ints,id:int,type:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_shape_region_done(sa_shape_lane(sa_shape_lane(s)),id,type,ints_get(s,2,0)+1);
+
 fn sa_shape_enter(s:ints,id:int,type:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = type==1 ? sa_shape_save(sa_shape_recipe(sa_shape_state(s,12)==1 ?
       sa_new(s,0,2,0,0) : sa_shape_lane(s),id),11,1) :
     type==2 ? sa_shape_save(sa_shape_recipe(sa_shape_state(s,12)==1 ?
       sa_new(s,0,17,0,0) : sa_shape_bool(sa_shape_lane(s)),id),11,1) :
+    type==3 || type==4 ? sa_shape_region(s,id,type) :
     type==5 ? sa_shape_enter_child(s,id) :
     type==6 ? (sa_shape_state(s,12)==1 ? sa_shape_enter_child(s,id) :
       sa_shape_enter_choice(sa_shape_lane(s),id)) : sa_fail(s,id);
@@ -782,7 +796,7 @@ fn sa_root_prepare(s:ints,t:ints,u:ints,symbols:ints,selection:ints,symbolCount:
   ensures ints_len(result)==ints_len(s)
   = ints_get(selection,36,0)!=1 ? s :
     iterate(sa_shape_param,ints_get(selection,3,0),
-      ints_set(s,30,sa_symbol_base(ints_get(s,10,0))+symbolCount+1),t,u,symbols,selection);
+      ints_set(ints_set(s,30,sa_symbol_base(ints_get(s,10,0))+symbolCount+1),31,ints_get(selection,39,-1)== -2 ? 1 : 0),t,u,symbols,selection);
 
 fn sa_lower_core(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints,template:int) -> ints
   ensures ints_len(result)==ints_len(work)
@@ -829,8 +843,8 @@ fn sa_live_step(s:ints,i:int,count:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=count-i,at=sa_row(s,id),op=ints_get(s,at,0),
       arity=op==19 ? ints_get(s,at+2,0) : op==20 || op==27 || op==32 || op==33 ? 0 :
-        op==21 || op==22 || op==28 || op==38 ? 2 :
-        op==25 || op==29 || op==34 || op==35 || op==37 ? 1 :
+        op==21 || op==22 || op==28 || op==38 || op==44 || op==45 || op==47 ? 2 :
+        op==25 || op==29 || op==34 || op==35 || op==37 || op==46 ? 1 :
         op==23 || op==24 || op==26 ? 3 : xc_arity(op) in
     ints_get(s,32+id,0)==0 ? ints_set(s,at,0) :
     op==39 ? sa_live_operand(sa_live_operand(

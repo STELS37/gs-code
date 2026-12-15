@@ -13,7 +13,7 @@ export function checkLinuxFrontendImage(plan,image){
   const b=Buffer.from(image),entry=176;
   checkNativeLinuxElfHeader(b);
   const {program,kernel,table,grammarWords,geometry:g,maximum,mode,entry:kernelEntry,frame:f}=plan;
-  const observeMode=mode==="compiler-observe",compilerMode=mode==="compiler"||observeMode,moduleMode=mode!=="expression";
+  const observeMode=mode==="compiler-observe",regionMode=mode==="compiler-region",compilerMode=mode==="compiler"||observeMode||regionMode,moduleMode=mode!=="expression";
   let p=entry;
   const errors=[],rejections=[],allocations=[],calls=[];
   function take(...words){
@@ -129,7 +129,7 @@ export function checkLinuxFrontendImage(plan,image){
   take(0x48,0x89,0xe6,0xba);imm(observeMode?24:compilerMode?16:8);transfer(0,false);
   if(compilerMode){copy(f.sourceBytes,f.ordinal);load(f.ordinal);limit(maximum);
     if(observeMode){copy(f.grammarBase,f.observation);load(f.observation);limit(maximum);}
-    else constant(0xffffffff,f.observation);}
+    else constant(regionMode?0xfffffffe:0xffffffff,f.observation);}
   load(f.n);take(0x48,0x3d);imm(maximum);rejections.push(relative(0x0f,0x87));
   affine(f.n,g.sourceBytes,f.sourceBytes);copy(f.sourceBytes,f.grammarBase);
   affine(f.n,g.tokenBase,f.tokenBase);affine(f.n,g.graphBase,f.graphBase);
@@ -216,7 +216,7 @@ export function checkLinuxFrontendImage(plan,image){
     semanticHash:program.semanticHash,imageHash:digest(b),bytes:b.length,
     entry:{offset:entry,bytes:kernelOffset-entry,verification:"independent-protocol-decoder"},
     input:{header:observeMode?"u64-le source-unit count, zero-based declaration ordinal and result coordinate ordinal":compilerMode?"u64-le source-unit count and zero-based declaration ordinal":"u64-le source-unit count",units:"UTF-16 code units in s32-le words",maximumUnits:maximum},
-    output:compilerMode?{encoding:"u8",mode,layout:"candidate signed x86-64 scalar kernel",
+    output:compilerMode?{encoding:"u8",mode,layout:regionMode?"candidate x86-64 read-only region kernel":"candidate signed x86-64 scalar kernel",
       admission:"source-level proof and executable admission are checked separately"}:
       {encoding:"s32-le",mode,layout:"token header and live rows; graph header and live nodes"+(mode==="module"?"; on module success symbol header and token-symbol IDs, declaration lookup diagnostic header":"")+"; on lexical error only token header; on syntax error no graph nodes"},
     geometry:{arenaBytes:g.totalBytes,tokenWords:g.tokenWords,graphWords:g.graphWords,grammarWords},

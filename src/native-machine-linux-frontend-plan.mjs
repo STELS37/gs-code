@@ -7,7 +7,7 @@ import {nativeExpressionGrammarTable} from "./native-parser-graph.mjs";
 import {selfhostModules,readSelfhostSource} from "./selfhost/modules.mjs";
 
 const fail=m=>{throw new Error("GS Linux frontend: "+m);};
-const targets=Object.freeze({expression:"selfhost/frontend.gs",module:"selfhost/symbols.gs",compiler:"selfhost/source-link.gs","compiler-observe":"selfhost/source-link.gs"});
+const targets=Object.freeze({expression:"selfhost/frontend.gs",module:"selfhost/symbols.gs",compiler:"selfhost/source-link.gs","compiler-observe":"selfhost/source-link.gs","compiler-region":"selfhost/source-link.gs"});
 export function nativeFrontendProgram(mode="expression"){
   const target=selfhostModules.find(m=>m.source===targets[mode]);
   if(!target)fail("unknown frontend mode "+mode);
@@ -70,7 +70,7 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
     !equal(graphBase,add(tokenBase,tokenWords))||!equal(total,add(graphBase,graphWords))||
     !equal(nodeWords,[5n,0n])||!equal(nodeStart,[10n,23n])||
     !equal(graphWords,add(nodeStart,scale(nodeWords,2n))))fail("inconsistent region geometry");
-  const compilerMode=mode==="compiler"||mode==="compiler-observe",moduleMode=mode!=="expression",extra={};
+  const compilerMode=mode==="compiler"||mode==="compiler-observe"||mode==="compiler-region",moduleMode=mode!=="expression",extra={};
   let arena=total;
   if(moduleMode){
     const symbolBase=affine("frontend_symbol_base"),symbolWords=affine("si_capacity",[n,n]),
@@ -132,7 +132,7 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
   const kernel=compileNativeRecordBuffer(program,{fields:[{base:0,stride:4,offset:0,kind:"s32"}],
     entries,relocatable:true,multiRegion:true,target:"x86_64-sysv",registerAllocation,
     ...(moduleMode?{entryDomains:{si_declarations:{n:[0,Number(maximum)]},
-      ...(compilerMode?{sl_init:{n:[0,Number(maximum)],ordinal:[0,Number(maximum)],observation:[-1,Number(maximum)]},
+      ...(compilerMode?{sl_init:{n:[0,Number(maximum)],ordinal:[0,Number(maximum)],observation:[-2,Number(maximum)]},
         sl_select:{n:[0,Number(maximum)]},sl_collect:{n:[0,Number(maximum)]},
         sl_expand_init:{n:[0,Number(maximum)]},sl_expand_chunk:{n:[0,Number(maximum)]},
         pg_parse_window:{start:[0,Number(maximum)],end:[0,Number(maximum)]},

@@ -180,6 +180,7 @@ function finiteRead(view,index,fallback,budget={remaining:20000}){
 function readFinite(view,index,fallback,budget){
   const v=view.sequence,i=literalInteger(index),length=literalInteger(view.length);
   if(i!==undefined&&(i<0n||length!==undefined&&i>=length))return fallback;
+  if(v.kind==="external")return scalarProjection(v.read(index,expression(fallback)));
   if(view.uniform){
     const valid=both(integerBinary("gte",index,int(0)),integerBinary("lt",index,view.length));
     return select(valid,view.uniform,fallback);
@@ -203,7 +204,11 @@ function readFinite(view,index,fallback,budget){
     if(first.op==="literal")return first.value?finiteRead(v.a,index,fallback,budget):finiteRead(v.b,shifted,fallback,budget);
     // A repeated view has one element demand, even after many doublings.
     if(v.a===v.b)return finiteRead(v.a,scalarSelect(first,index,shifted),fallback,budget);
-    return select(first,finiteRead(v.a,index,fallback,budget),finiteRead(v.b,shifted,fallback,budget));
+    // On the unselected branch retain the original index rather than
+    // manufacture a potentially overflowing signed subtraction. The
+    // selected right branch still observes exactly index-left.length.
+    const safeShift=scalarSelect(first,index,shifted);
+    return select(first,finiteRead(v.a,index,fallback,budget),finiteRead(v.b,safeShift,fallback,budget));
   }
   if(v.kind==="set"){
     const valid=both(integerBinary("gte",index,int(0)),integerBinary("lt",index,view.length)),
@@ -270,6 +275,9 @@ export function projectFixedNativeNode(e,children){
     if(scalar(e.type))return scalarProjection(e);
     fail("unsupported literal in fixed integer projection");
   }
+  if(e.op==="text_len"&&children[0].textRegion)return scalarProjection(children[0].length);
+  if(e.op==="text_at"&&children[0].textRegion)
+    return scalarProjection(children[0].textRegion.read(expression(children[1]),int(-1)));
   if(e.op==="ints"||e.op==="seq"){
     const items=e.op==="seq"?children.slice(1):children;
     if(!items.every(v=>v.type===nativeSequenceElementType(e.type)&&(v.leaves||v.product||v.productChoice||v.sequence||v.variant||v.variantChoice)))fail("unsupported finite sequence element");

@@ -647,6 +647,37 @@
                 "0"
               ]
             },
+            "region": {
+              "mode": "compiler-region",
+              "compile": [
+                "node",
+                "src/cli.mjs",
+                "native-linux-frontend",
+                "gs-region-compiler",
+                "--region"
+              ],
+              "verify": [
+                "node",
+                "src/cli.mjs",
+                "native-linux-frontend-check",
+                "gs-region-compiler",
+                "--region"
+              ],
+              "input": "same two-word source header; raw SysV input lanes interleave scalars with pointer/count pairs",
+              "check": [
+                "node",
+                "src/cli.mjs",
+                "native-machine-region-check",
+                "source.gs",
+                "f",
+                "candidate.bin"
+              ],
+              "test": [
+                "node",
+                "--test",
+                "test/native-machine-region.test.mjs"
+              ]
+            },
             "entries": [
               "frontend_tokens",
               "dm_index",
@@ -1246,5 +1277,5 @@
       ]
     ]
   },
-  "identity": "d2b650be53e6d7edd22de7498220ae9fbc455ebaea8f79c96f7a6b0ea086908b"
+  "identity": "ff710e2be7ea1d35233017c648c6588dc9646cc6f2b5f45a9c2f26df4d3710a5"
 }

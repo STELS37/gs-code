@@ -9,7 +9,7 @@ import {checkLinuxFrontendImage} from "./native-machine-linux-frontend-verify.mj
 
 export function compileNativeLinuxFrontend(input,options={}){
   const plan=linuxFrontendPlan(input??nativeFrontendProgram(options.mode),options),{geometry:g,kernel,maximum,table,grammarWords,mode,entry,frame:f}=plan;
-  const observeMode=mode==="compiler-observe",compilerMode=mode==="compiler"||observeMode,moduleMode=mode!=="expression";
+  const observeMode=mode==="compiler-observe",regionMode=mode==="compiler-region",compilerMode=mode==="compiler"||observeMode||regionMode,moduleMode=mode!=="expression";
   const link=createLinuxTemplateLinker(),{emit,mark}=link;
   const io="io",reject="reject",allocation="allocation",success="success",lexical="lexical",noNodes="noNodes",output="output",noSymbols="noSymbols",skipSymbolOutput="skipSymbolOutput";
   function transfer(fd,dynamic){
@@ -84,7 +84,7 @@ export function compileNativeLinuxFrontend(input,options={}){
       emit(gs.record_frame(),f.bytes);emit(gs.record_header(),observeMode?24:compilerMode?16:8);transfer(0,false);
       if(compilerMode){copy(f.sourceBytes,f.ordinal);load(f.ordinal);emit(gs.record_limit(),maximum,reject);
         if(observeMode){copy(f.grammarBase,f.observation);load(f.observation);emit(gs.record_limit(),maximum,reject);}
-        else constant(0xffffffff,f.observation);}
+        else constant(regionMode?0xfffffffe:0xffffffff,f.observation);}
       load(f.n);emit(gs.record_limit(),maximum,reject);
     },
     ()=>{
