@@ -43,7 +43,7 @@ found in the LICENSE associated with each source version.
 
 ## Founder and rights provenance
 
-The project identifies Иван Владимирович Крутских (Ivan Kropotkikh, STELS37) as the
+The project identifies Иван Владимирович Крутских (STELS37) as the
 founder and originator of the GS Code project concept. This attribution
 records the project's stated origin; it is not a declaration that the
 founder authored every line of code or owns all third-party contributions.
