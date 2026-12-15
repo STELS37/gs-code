@@ -119,9 +119,13 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
   function encode(record,programProofs){
     const {field,items}=parts(record);
     let reused=0;
-    const refs=items.map(item=>{
+    const key=item=>{
       if(!inline(item))fail("invalid inline fragment");
-      const location=locations.get(fingerprint(record.kind,item));
+      return fingerprint(record.kind,item);
+    };
+    const found=locations.usesShared&&items.length>=8?locations.getMany(items.map(key)):undefined;
+    const refs=items.map((item,i)=>{
+      const location=found?found[i]:locations.get(key(item));
       if(!location)return item;
       const ref=location;
       if(bytes(ref)>=bytes(item))return item;
@@ -176,18 +180,21 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
   function reset(){
     locations.clear();expressions.reset();records=referencedRecords=references=inlineOccurrences=logicalBytes=encodedBytes=0;
   }
-  function restore(snapshot,summaries){
-    if(!snapshot||!Array.isArray(snapshot.locations)||!snapshot.stats)fail("invalid fragment index snapshot");
+  function restore(snapshot,summaries,shared){
+    const whole=shared?.fragments;
+    if(!snapshot||(whole?snapshot.locations!==undefined||whole.width!==2:!Array.isArray(snapshot.locations))||
+      !snapshot.stats)fail("invalid fragment index snapshot");
     const s=snapshot.stats,keys=["records","referencedRecords","references","inlineOccurrences","uniqueFragments","logicalBytes","encodedBytes"];
     if(keys.some(k=>!validIndex(s[k]))||s.records!==summaries.length||
-      s.referencedRecords>s.records||s.uniqueFragments!==snapshot.locations.length||
+      s.referencedRecords>s.records||s.uniqueFragments!==(whole?.count??snapshot.locations.length)||
       s.uniqueFragments>s.inlineOccurrences||s.logicalBytes<s.encodedBytes)
       fail("invalid fragment snapshot counters");
     const count=summaries.reduce((n,r)=>n+(r.goalCount??r.operationCount),0);
     if(s.inlineOccurrences+s.references!==count)fail("invalid fragment snapshot occurrence count");
     let previousSequence=0,previousSlot=-1;
     const restored=createNativeHashTupleIndex(2);
-    for(const item of snapshot.locations){
+    if(whole)restored.attachShared(whole);
+    else for(const item of snapshot.locations){
       if(!Array.isArray(item)||item.length!==3)fail("invalid fragment location");
       const [key,sequence,slot]=item;
       if(!hash(key)||!validIndex(sequence)||sequence<1||sequence>summaries.length||
@@ -198,7 +205,7 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
     }
     reset();locations=restored;
     ({records,referencedRecords,references,inlineOccurrences,logicalBytes,encodedBytes}=s);
-    expressions.restore(snapshot.expressions,summaries);
+    expressions.restore(snapshot.expressions,summaries,shared?.expressions);
   }
   return Object.freeze({encode,decode,observe,rememberSource,stats,reset,restore,
     snapshot:()=>({stats:stats(),locations:Array.from(locations,([key,location])=>[key,...location]),expressions:expressions.snapshot()}),

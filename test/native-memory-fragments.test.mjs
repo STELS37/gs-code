@@ -577,3 +577,97 @@ test("the shared resource budget evicts and restores durable authoring catalogs 
   }finally{memory.close();}
   assert.equal(pool.stats().kinds["memory-fragments"],undefined);
 });
+
+test("shared memory checkpoint supports lazy writers, old readers and exact prefix replacement",t=>{
+  const dir=fixture(t),config={...opts,indexCheckpointMinRecords:16,indexCheckpointMaxRatio:8,sharedIndexMinObjects:1},
+    records=Array.from({length:129},(_,i)=>task(i,["f=before.result+"+(i+1),"g=before.result+2"]));
+  let memory=openNativeAgentMemory(dir,config),reader;
+  try{
+    for(const record of records.slice(0,64))memory.putTask(record);
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,64);
+    assert.equal(memory.fragmentStats().indexRecovery.status,"created");
+    assert.equal(memory.storage().indexCheckpoint.attachments,1);
+    const files=()=>readdirSync(path.join(dir,"checkpoints")).filter(name=>name.startsWith(".index-"));
+    assert.equal(files().length,1);const first=files()[0];
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,64);
+    assert.equal(memory.catalogResidency().resident,false);
+    assert.deepEqual(memory.get(records[63].id),records[63]);
+    assert.equal(memory.putTask(records[64]),records[64].id);
+    let stats=memory.catalogResidency();
+    assert.equal(stats.resident,true);assert.equal(stats.restoredRecords,64);assert.equal(stats.replayedRecords,0);
+    assert.ok(stats.sharedLocations>64&&stats.localLocations<stats.sharedLocations,JSON.stringify(stats));
+    assert.ok(stats.sharedReads>0);
+    reader=openNativeAgentMemory(dir,config);reader.putTask(records[65]);
+    for(const record of records.slice(66,128))memory.putTask(record);
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,128);
+    assert.equal(memory.fragmentStats().indexRecovery.status,"created");
+    assert.equal(files().length,1);assert.notEqual(files()[0],first);
+    // This writer still owns an open file descriptor into the previous
+    // immutable generation and can safely replay and append after unlink.
+    assert.equal(reader.putTask(records[128]),records[128].id);
+    assert.deepEqual(reader.get(records[128].id),records[128]);
+    assert.deepEqual([...memory.records()],records);
+    reader.close();reader=undefined;
+    memory.close();
+    const fileName=path.join(dir,"checkpoints",files()[0]),raw=readFileSync(fileName);
+    raw[raw.length-1]^=1;writeFileSync(fileName,raw);
+    memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,129);
+    assert.equal(memory.fragmentStats().indexRecovery.status,"rejected");
+    assert.deepEqual([...memory.records()],records);
+  }finally{reader?.close();memory.close();}
+});
+
+test("retention releases obsolete shared catalog attachments with their retired source prefix",t=>{
+  const dir=fixture(t),forgotten=new Set(),config={...opts,indexCheckpointMinRecords:16,indexCheckpointMaxRatio:8,
+    sharedIndexMinObjects:1,handoffSnapshot:()=>({revision:forgotten.size,
+      taskState:id=>forgotten.has(id)?{state:"forgotten",forgottenRevision:1}:{state:"available"},
+      state:()=>({state:"pending"})})};
+  const records=Array.from({length:64},(_,i)=>task(i,common));
+  let memory=openNativeAgentMemory(dir,config),reader;
+  try{
+    for(const record of records)memory.putTask(record);
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,64);assert.equal(memory.storage().indexCheckpoint.attachments,1);
+    const files=()=>readdirSync(path.join(dir,"checkpoints")).filter(name=>name.startsWith(".index-"));
+    const first=files()[0];
+    reader=openNativeAgentMemory(dir,config);
+    const extra=task(64,["f=before.result+3"]);reader.putTask(extra);
+    forgotten.add(records[0].id);
+    const result=memory.reclaim();
+    assert.equal(result.status,"reclaimed");assert.equal(result.removed,1);
+    assert.equal(memory.storage().indexCheckpoint.attachments,1);
+    assert.equal(files().length,1);assert.notEqual(files()[0],first);
+    assert.equal(memory.fragmentStats().indexRecovery.revision,result.memoryRevision);
+    assert.equal(memory.fragmentStats().indexRecovery.sourceFiles,1);
+    assert.equal(memory.get(records[0].id),undefined);
+    assert.deepEqual(reader.get(extra.id),extra);
+    assert.equal(reader.list().total,64);
+    assert.deepEqual([...reader.records()],[...records.slice(1),extra]);
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,64);
+    const cold=memory.fragmentStats();
+    assert.equal(cold.indexRecovery.status,"reused");
+    assert.equal(cold.lastReplay.records,0);assert.equal(cold.lastReplay.restoredRecords,64);
+    assert.equal(cold.catalogResidency.resident,false);
+    const next=task(65,["f=before.result+4"]);memory.putTask(next);
+    const hot=memory.catalogResidency();
+    assert.equal(hot.restoredRecords,64);assert.equal(hot.replayedRecords,0);
+    assert.ok(hot.sharedLocations>0);
+    assert.deepEqual([...memory.records()],[...records.slice(1),extra,next]);
+    forgotten.add(records[1].id);
+    const nextRetention=memory.reclaim();
+    assert.equal(nextRetention.removed,1);
+    assert.equal(files().length,1);
+    assert.equal(memory.fragmentStats().indexRecovery.sourceFiles,1);
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,64);
+    assert.equal(memory.fragmentStats().indexRecovery.status,"reused");
+    assert.equal(memory.fragmentStats().lastReplay.records,0);
+    assert.equal(memory.get(records[1].id),undefined);
+    assert.deepEqual([...memory.records()],[...records.slice(2),extra,next]);
+  }finally{reader?.close();memory.close();}
+});

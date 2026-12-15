@@ -12,7 +12,7 @@ import {performance} from "node:perf_hooks";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
-import {createNativeProgramLocations,nativeRecoveredLocation,encodeNativeProgramIndex,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex} from "../src/native-program-index.mjs";
+import {createNativeProgramLocations,nativeRecoveredLocation,encodeNativeProgramIndex,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex,createNativeSharedMemoryIndexCodec} from "../src/native-program-index.mjs";
 const median=xs=>{const a=xs.slice().sort((a,b)=>a-b),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
 const args=process.argv.slice(2),key=i=>createHash("sha256").update("program-index-benchmark:"+i).digest("hex");
 function memory(){
@@ -29,24 +29,38 @@ function collect(){
   if(typeof global.gc!=="function")throw new Error("Run index worker with --expose-gc");
   global.gc();global.gc();return memory();
 }
+const tuple=n=>[1+Math.floor(n/1024),n%64-1,n%8192];
 function locationWorker(mode,count,queries,directory,descriptor){
-  if(mode==="tuple-map"||mode==="tuple-packed"){
-    const index=mode==="tuple-map"?new Map():createNativeHashTupleIndex(3),tuple=n=>[n+1,n%64-1,n%8192];
+  if(mode.startsWith("tuple-")){
+    const index=mode==="tuple-map"?new Map():createNativeHashTupleIndex(3);
     for(let n=0;n<1000;n++){index.set(key(n),tuple(n));assert.deepEqual(index.get(key(n)),tuple(n));}
     index.clear();
     const before=collect(),start=performance.now();
-    for(let n=0;n<count;n++)index.set(key(n),tuple(n));
+    if(mode.startsWith("tuple-shared")){
+      const opened=createNativeSharedMemoryIndexCodec(directory).open(descriptor,0);
+      opened.readers.fragments.close();index.attachShared(opened.readers.expressions);
+    }else for(let n=0;n<count;n++)index.set(key(n),tuple(n));
     const buildMs=performance.now()-start,after=collect(),order=Array.from({length:queries},(_,n)=>(Math.imul(n+1,2654435761)>>>0)%count),
       requests=order.map(key),at=performance.now();let checksum=0;
-    for(let n=0;n<queries;n++){
-      const result=index.get(requests[n]),i=order[n];
-      assert.equal(result[0],i+1);assert.equal(result[1],i%64-1);assert.equal(result[2],i%8192);
+    const check=(result,n)=>{
+      const expected=tuple(order[n]);
+      assert.equal(result[0],expected[0]);assert.equal(result[1],expected[1]);assert.equal(result[2],expected[2]);
       checksum+=result[0]+result[1]+result[2];
-    }
+    };
+    if(mode==="tuple-shared-batched"){
+      for(let at=0;at<queries;at+=65536){
+        const found=index.getMany(requests.slice(at,at+65536));
+        for(let i=0;i<found.length;i++)check(found[i],at+i);
+      }
+    }else for(let n=0;n<queries;n++)check(index.get(requests[n]),n);
     const lookupMs=performance.now()-at,stats=index.stats?.(),missing=key(count+1);
     assert.equal(index.size,count);assert.equal(index.get(missing),undefined);
+    const hot=Array.from({length:128},(_,i)=>key(i%count)),hotStart=performance.now();
+    for(let i=0;i<10000;i++)assert.deepEqual(index.get(hot[i%hot.length]),tuple((i%hot.length)%count));
+    const hotMs=performance.now()-hotStart;
+    index.set(missing,tuple(count+1));assert.deepEqual(index.get(missing),tuple(count+1));
     index.clear();
-    return {before,after,delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),buildMs,lookupMs,checksum,stats};
+    return {before,after,delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),buildMs,lookupMs,hotMs,checksum,stats};
   }
   const index=mode==="map"?new Map():createNativeProgramLocations();
   // Warm exactly the hash generation and lookup machinery in both workers.
@@ -93,12 +107,19 @@ async function locationBenchmark(){
   const count=Number(args[1]??500000),agents=Number(args[2]??4),repeats=Number(args[3]??3),queries=Math.min(count,100000);
   if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Expected positive index counts");
   const exec=promisify(execFile),file=fileURLToPath(import.meta.url),includeShared=["--shared-locations","--batched-locations","--prefix-locations"].includes(args[0]),
-    tupleMode=args[0]==="--tuple-locations",
-    runs=tupleMode?{"tuple-map":[],"tuple-packed":[]}:includeShared?{map:[],compact:[],...(args[0]==="--prefix-locations"?{"shared-original":[]}:{}),shared:[],
+    sharedTuples=args[0]==="--shared-tuple-locations",tupleMode=sharedTuples||args[0]==="--tuple-locations",
+    runs=tupleMode?{"tuple-map":[],"tuple-packed":[],...(sharedTuples?{"tuple-shared":[],"tuple-shared-batched":[]}: {})}:includeShared?{map:[],compact:[],...(args[0]==="--prefix-locations"?{"shared-original":[]}:{}),shared:[],
       ...(args[0]==="--batched-locations"?{"shared-batched":[]}: {})}:{map:[],compact:[]};
   let directory,descriptor;
   try{
-    if(includeShared){
+    if(sharedTuples){
+      directory=mkdtempSync(path.join(tmpdir(),"gs-shared-tuple-bench-"));
+      const summaries=Array.from({length:Math.ceil(count/1024)},()=>({kind:"task",goalCount:64})),
+        raw=Buffer.from(JSON.stringify({summaries,fragments:{stats:{},locations:[],
+          expressions:{stats:{},locations:Array.from({length:count},(_,i)=>[key(i),...tuple(i)])}}})),
+        staged=createNativeSharedMemoryIndexCodec(directory,{minObjects:1}).stage(raw,0);
+      staged.publish();descriptor=staged.descriptor;
+    }else if(includeShared){
       directory=mkdtempSync(path.join(tmpdir(),"gs-shared-index-bench-"));
       const index=createNativeProgramLocations();
       for(let n=0;n<count;n++)index.appendVerified(key(n));
@@ -109,7 +130,7 @@ async function locationBenchmark(){
     for(let i=0;i<repeats;i++)for(const mode of i%2?Object.keys(runs).reverse():Object.keys(runs)){
       const batch=await Promise.all(Array.from({length:agents},async()=>{
         const {stdout}=await exec(process.execPath,["--expose-gc",file,"--location-worker",mode,String(count),String(queries),
-          ...(mode.startsWith("shared")?[directory,JSON.stringify(descriptor)]:[])]);
+          ...(mode.startsWith("shared")||mode.startsWith("tuple-shared")?[directory,JSON.stringify(descriptor)]:[])]);
         return JSON.parse(stdout);
       }));
       assert.ok(batch.every(r=>r.checksum===batch[0].checksum));runs[mode].push(batch);
@@ -120,7 +141,7 @@ async function locationBenchmark(){
     return [mode,{medianPerProcess:Object.fromEntries(keys.map(k=>[k,median(all.map(r=>r.delta[k]))])),
       medianBatch:Object.fromEntries(keys.map(k=>[k,median(batches.map(batch=>batch.reduce((n,r)=>n+r.delta[k],0)))])),
       medianBuildMs:median(all.map(r=>r.buildMs)),medianLookupMs:median(all.map(r=>r.lookupMs)),
-      ...(!tupleMode?{medianHotMs:median(all.map(r=>r.hotMs)),medianMissMs:median(all.map(r=>r.missMs))}:{}),sample:all[0]}];
+      medianHotMs:median(all.map(r=>r.hotMs)),...(!tupleMode?{medianMissMs:median(all.map(r=>r.missMs))}:{}),sample:all[0]}];
   }));
   for(const value of Object.values(result))assert.equal(result[tupleMode?"tuple-map":"map"].sample.checksum,value.sample.checksum);
   console.log(JSON.stringify({objects:count,agents,repeats,queries,...(descriptor?{sharedFileBytes:descriptor.bytes}:{}),result,
@@ -128,7 +149,7 @@ async function locationBenchmark(){
 }
 if(args[0]==="--location-worker"){
   console.log(JSON.stringify(locationWorker(args[1],Number(args[2]),Number(args[3]),args[4],args[5]?JSON.parse(args[5]):undefined)));
-}else if(["--locations","--shared-locations","--batched-locations","--prefix-locations","--tuple-locations"].includes(args[0])){
+}else if(["--locations","--shared-locations","--batched-locations","--prefix-locations","--tuple-locations","--shared-tuple-locations"].includes(args[0])){
   await locationBenchmark();
 }else{
 const compare=args[0]==="--compare-locations",parameters=compare?args.slice(1):args;

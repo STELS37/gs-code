@@ -10,16 +10,24 @@ const fail=message=>{throw new Error("Native journal index "+message);};
 // partial tail: subsequent appends cannot invalidate an ordinary prefix.
 // No successful logical commit depends on this optional maintenance.
 export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,autoCompact=true,
-  minRecords=128,maxRatio=0.5,shared}={}){
-  if(typeof schema!=="string"||!schema||!natural(minRecords)||minRecords<1||!Number.isFinite(maxRatio)||maxRatio<=0)
+  minRecords=128,maxRatio=0.5,shared,baseHead=journal.genesis,baseRecords=0,throughRevision=journal.openedRevision}={}){
+  if(typeof schema!=="string"||!schema||!natural(minRecords)||minRecords<1||!Number.isFinite(maxRatio)||maxRatio<=0||
+    !natural(baseHead?.revision)||!hash(baseHead.recordHash)||!natural(baseRecords)||
+    !natural(throughRevision)||throughRevision<baseHead.revision)
     fail("invalid checkpoint configuration");
+  const base=baseHead.revision?{revision:baseHead.revision,recordHash:baseHead.recordHash}:undefined,
+    physicalDigest=revision=>journal.prefixDigest(revision,base?{from:base.revision}:undefined),
+    inGeneration=checkpoint=>checkpoint&&checkpoint.head.revision>=baseHead.revision&&
+      checkpoint.head.revision<=throughRevision;
   let status,source,target,restored,checkpointRevision;
   function restoreCheckpoint(checkpoint,restore){
     const {payload}=checkpoint;
-    if(payload?.schema!==schema||!hash(payload.sourceDigest)||!natural(payload.rawBytes)||
+    if(payload?.schema!==schema||(base?
+      payload.base?.revision!==base.revision||payload.base?.recordHash!==base.recordHash:payload.base!==undefined)||
+      checkpoint.head.revision<baseHead.revision||!hash(payload.sourceDigest)||!natural(payload.rawBytes)||
       payload.rawBytes<1||(payload.shared!==undefined?
         !shared||payload.compressed!==undefined:typeof payload.compressed!=="string"))fail("invalid checkpoint envelope");
-    const physical=journal.prefixDigest(checkpoint.head.revision);
+    const physical=physicalDigest(checkpoint.head.revision);
     if(physical.digest!==payload.sourceDigest)fail("checkpoint source digest mismatch");
     if(payload.shared!==undefined){
       const raw=shared.open(payload.shared,checkpoint.head.revision);
@@ -38,17 +46,17 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
     // prefix without retaining its inflated snapshot in every process.
     try{
       const checkpoint=journal.latestCheckpoint();
-      if(!checkpoint||checkpoint.head.revision>throughRevision)return undefined;
+      if(!checkpoint||checkpoint.head.revision<baseHead.revision||checkpoint.head.revision>throughRevision)return undefined;
       restoreCheckpoint(checkpoint,restore);
       return checkpoint.head.revision;
     }catch{return undefined;}
   }
   function begin(restore,reset){
-    let head=journal.genesis;
+    let head=baseHead;
     if(!enabled)return head;
     try{
       const checkpoint=journal.latestCheckpoint();
-      if(checkpoint){
+      if(inGeneration(checkpoint)){
         checkpointRevision=checkpoint.head.revision;
         const physical=restoreCheckpoint(checkpoint,restore);
         head=checkpoint.head;restored={revision:checkpointRevision,digest:physical.digest};
@@ -57,10 +65,11 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
     }catch(error){
       reset();status={status:"rejected",reason:String(error.message??error)};
     }
-    target=autoCompact?Math.floor(journal.openedRevision/nativeJournalPackSize)*nativeJournalPackSize:journal.openedRevision;
-    const minimum=Math.max(minRecords,Math.ceil(head.revision/2));
-    if(target>=head.revision+minimum&&target>(checkpointRevision??-1)){
-      try{source=journal.prefixDigest(target);}
+    target=Math.max(baseHead.revision,autoCompact?Math.floor(throughRevision/nativeJournalPackSize)*nativeJournalPackSize:throughRevision);
+    const minimum=Math.max(minRecords,Math.ceil((baseRecords+head.revision-baseHead.revision)/2)),
+      initialRetained=base&&!restored&&baseRecords+target-baseHead.revision>=minRecords;
+    if((initialRetained||target>=head.revision+minimum)&&target>=head.revision&&target>(checkpointRevision??-1)){
+      try{source=physicalDigest(target);}
       catch(error){status={...status,status:status?.status??"unavailable",maintenanceError:String(error.message??error)};}
     }
     return head;
@@ -72,19 +81,20 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
       // Genesis is read by openNativeJournal before the prefix capture.
       // Recheck its exact identity before certifying the replayed prefix.
       if(journal.read(0)?.recordHash!==journal.genesis.recordHash||
-        journal.prefixDigest(target).digest!==captured.digest||
-        restored&&journal.prefixDigest(restored.revision).digest!==restored.digest)
+        base&&journal.read(base.revision)?.recordHash!==base.recordHash||
+        physicalDigest(target).digest!==captured.digest||
+        restored&&physicalDigest(restored.revision).digest!==restored.digest)
         fail("checkpoint source changed during replay");
       journal.sync();
-      const raw=encode(),base={schema,sourceDigest:captured.digest,rawBytes:raw.length};
+      const raw=encode(),envelope={schema,sourceDigest:captured.digest,rawBytes:raw.length,...(base?{base}:{})};
       let staged=shared?.stage(raw,target),payload,estimate;
       if(staged){
-        payload={...base,shared:staged.descriptor};
+        payload={...envelope,shared:staged.descriptor};
         estimate=staged.bytes+Buffer.byteLength(JSON.stringify(payload))+512;
         if(estimate>captured.bytes*maxRatio)staged=undefined;
       }
       if(!staged){
-        payload={...base,compressed:deflateRawSync(raw).toString("base64")};
+        payload={...envelope,compressed:deflateRawSync(raw).toString("base64")};
         estimate=Buffer.byteLength(JSON.stringify(payload))+512;
       }
       if(estimate>captured.bytes*maxRatio){

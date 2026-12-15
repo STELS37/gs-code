@@ -3,6 +3,7 @@
 // verification report. Its mathematical evidence is reconstructed on resume.
 import {statSync} from "node:fs";
 import {createNativeJournalIndexRecovery} from "./native-journal-index.mjs";
+import {createNativeSharedMemoryIndexCodec} from "./native-program-index.mjs";
 import path from "node:path";
 import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
@@ -40,7 +41,7 @@ function validate(record){
   }else fail("unknown record kind");
   return record;
 }
-export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5,resources}){
+export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5,sharedIndexMinObjects=32768,resources}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
   const index=new Map(),byRevision=new Map(),byFunction=new Map(),byKind=new Map(),byGoal=new Map(),byTask=new Map(),
     forgottenTaskHandoffs=new Map();
@@ -49,8 +50,9 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     catalogBuilds=0,catalogReleases=0,catalogRestored=0,catalogReplayed=0;
   let catalogPool=resources,catalogResource,catalogDepth=0,catalogAccounted=0,catalogEvictions=0;
   let retentionHead,retainedCount=0,retainedPageHashes=[];
-  if(!rev(indexCheckpointMinRecords)||indexCheckpointMinRecords<1||!Number.isFinite(indexCheckpointMaxRatio)||indexCheckpointMaxRatio<=0)
-    fail("invalid index checkpoint configuration");
+  if(!rev(indexCheckpointMinRecords)||indexCheckpointMinRecords<1||!Number.isFinite(indexCheckpointMaxRatio)||indexCheckpointMaxRatio<=0||
+    !rev(sharedIndexMinObjects)||sharedIndexMinObjects<1)fail("invalid index checkpoint configuration");
+  const sharedIndex=createNativeSharedMemoryIndexCodec(path.join(root,"checkpoints"),{minObjects:sharedIndexMinObjects});
   let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache,pendingProjection;
   function addIndex(map,key,id){
     if(!map.has(key))map.set(key,new Set());
@@ -100,11 +102,23 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
   function indexRecord(record,sequence){
     validate(record);indexSummary(describe(record),sequence);
   }
+  const indexSnapshot=raw=>Buffer.isBuffer(raw)?JSON.parse(raw.toString("utf8")):raw.metadata;
+  const logicalCount=revision=>retainedCount+revision-(retentionHead?.revision??0);
+  function recoveryFor(baseHead=journal.genesis,baseRecords=0,throughRevision=journal.openedRevision){
+    return createNativeJournalIndexRecovery(journal,{schema:indexSchema,enabled:indexCheckpoints,autoCompact,
+      minRecords:indexCheckpointMinRecords,maxRatio:indexCheckpointMaxRatio,shared:sharedIndex,
+      baseHead,baseRecords,throughRevision});
+  }
   function restoreIndex(raw,revision){
-    const snapshot=JSON.parse(raw.toString("utf8")),summaries=snapshot.summaries;
-    if(!Array.isArray(summaries)||summaries.length!==revision)fail("invalid index checkpoint rows");
+    const snapshot=indexSnapshot(raw),summaries=snapshot.summaries;
+    if(!Array.isArray(summaries)||summaries.length!==logicalCount(revision))fail("invalid index checkpoint rows");
     for(let i=0;i<summaries.length;i++)indexSummary(summaries[i],i+1,true);
-    if(catalogDemand){fragments.restore(snapshot.fragments,summaries);catalogResident=true;}
+    // A shared catalog needs only its routing buffers even during cold
+    // replay. Adopt it temporarily for the suffix and release it for
+    // read-only sessions at the existing operation boundary.
+    if(catalogDemand||raw.readers){
+      fragments.restore(snapshot.fragments,summaries,raw.readers);catalogResident=true;
+    }
     restoredPrefix=true;
   }
   function encodedSummary(summary){
@@ -163,9 +177,24 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     const tables=fragments.indexStorage();
     return {resident:catalogResident,records:catalogResident?index.size:0,
       locations:tables.fragments.objects+tables.expressions.objects,
+      sharedLocations:(tables.fragments.sharedObjects??0)+(tables.expressions.sharedObjects??0),
+      localLocations:(tables.fragments.tailObjects??tables.fragments.objects)+(tables.expressions.tailObjects??tables.expressions.objects),
+      sharedFileBytes:(tables.fragments.sharedFileBytes??0)+(tables.expressions.sharedFileBytes??0),
+      sharedReads:(tables.fragments.sharedReads??0)+(tables.expressions.sharedReads??0),
       allocatedBytes:catalogResident?tables.fragments.allocatedBytes+tables.expressions.allocatedBytes:0,
       builds:catalogBuilds,releases:catalogReleases,evictions:catalogEvictions,
       restoredRecords:catalogRestored,replayedRecords:catalogReplayed};
+  }
+  function checkCatalogPrefix(snapshot,revision){
+    const summaries=snapshot.summaries,count=logicalCount(revision);
+    if(!Array.isArray(summaries)||summaries.length!==count||count>index.size)fail("invalid catalog checkpoint rows");
+    let i=0;
+    for(const {summary} of index.values()){
+      if(i===count)break;
+      if(hashObject(encodedSummary(summary))!==hashObject(summaries[i++]))
+        fail("catalog checkpoint summary mismatch");
+    }
+    return summaries;
   }
   function ensureCatalog(){
     if(catalogResident)return;
@@ -173,19 +202,13 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     let restored=0;
     // On first write, prefer the verified derived prefix already present
     // in the journal. A reader never keeps its inflated location arrays.
-    if(!retentionHead&&indexRecovery){
-      restored=indexRecovery.restorePrefix(index.size,(raw,revision)=>{
-        const snapshot=JSON.parse(raw.toString("utf8")),summaries=snapshot.summaries;
-        if(!Array.isArray(summaries)||summaries.length!==revision)fail("invalid catalog checkpoint rows");
-        let i=0;
-        for(const {summary} of index.values()){
-          if(i===revision)break;
-          if(hashObject(encodedSummary(summary))!==hashObject(summaries[i++]))
-            fail("catalog checkpoint summary mismatch");
-        }
-        codec.restore(snapshot.fragments,summaries);
-      })??0;
-      if(!restored)codec.reset();
+    if(indexRecovery&&head){
+      const revision=indexRecovery.restorePrefix(head.revision,(raw,revision)=>{
+        const snapshot=indexSnapshot(raw),summaries=checkCatalogPrefix(snapshot,revision);
+        codec.restore(snapshot.fragments,summaries,raw.readers);
+      });
+      if(revision!==undefined)restored=logicalCount(revision);
+      else codec.reset();
     }
     const load=sequentialSource(cache);
     let replayed=0;
@@ -254,7 +277,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       return source(sequence,cache);
     };
   }
-  function ingestSnapshot(entry,prepared){
+  function bindRetention(entry){
     const {schema,records,forgottenTaskHandoffs:links=[]}=entry.payload,stream=entry[nativeObjectRecordStream],
       count=stream?.count??records?.length;
     if(schema!==retentionSchema||!rev(count)||!stream&&!Array.isArray(records))fail("invalid retained snapshot");
@@ -267,6 +290,17 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     if(stream)retainedPageHashes=stream.pageHashes.slice();
     else for(let i=0;i<count;i+=nativeObjectPageSize)
       retainedPageHashes.push(hashObject(records.slice(i,i+nativeObjectPageSize)));
+    head=retentionHead;
+    return {records,stream,links,count};
+  }
+  function restoreRetentionLinks(links){
+    for(const [id,taskId] of links){
+      if(index.has(id))fail("forgotten handoff remains in retained records");
+      forgottenTaskHandoffs.set(id,taskId);
+    }
+  }
+  function ingestSnapshot(entry,prepared,forceCatalog=false){
+    const {records,stream,links,count}=bindRetention(entry);
     const adopted=!!(prepared&&prepared.summaries.length===count&&
       (stream?prepared.streamed===true:prepared.records===records));
     if(adopted){
@@ -275,7 +309,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     }else{
       const cache=createMemoryReplayCache(),local=stream?sequentialSource(cache):
         sequence=>({revision:sequence,payload:records[sequence-1]});
-      catalogResident=catalogDemand;
+      catalogResident=catalogDemand||forceCatalog;
       for(let i=0;i<count;i++){
         const sequence=i+1,payload=local(sequence)?.payload,record=fragments.decode(payload,sequence,local,cache);
         indexRecord(record,sequence);
@@ -283,11 +317,31 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         else fragments.rememberSource(payload,sequence,cache);
       }
     }
-    for(const [id,taskId] of links){
-      if(index.has(id))fail("forgotten handoff remains in retained records");
-      forgottenTaskHandoffs.set(id,taskId);
-    }
+    restoreRetentionLinks(links);
     head=retentionHead;indexRecovery=undefined;return adopted;
+  }
+  function openRetainedGeneration(entry){
+    const info=bindRetention(entry),recovery=recoveryFor(retentionHead,retainedCount,
+      Math.max(journal.openedRevision,retentionHead.revision));
+    const restored=recovery.begin((raw,revision)=>{
+      restoreIndex(raw,revision);restoreRetentionLinks(info.links);
+    },()=>bindRetention(entry));
+    if(recovery.stats()?.status==="reused")head=restored;
+    else ingestSnapshot(entry,undefined,recovery.willBuild());
+    indexRecovery=recovery;
+    recovery.atRevision(head,encodeIndex);
+  }
+  function checkpointRetainedCatalog(){
+    if(!indexCheckpoints||retentionAdvanced())return;
+    const recovery=recoveryFor(retentionHead,retainedCount,head.revision);
+    // The publisher already owns the exact checked replacement. If
+    // another agent has published its derived index, validate its summary
+    // prefix but do not replace the authoritative resident state.
+    recovery.begin((raw,revision)=>{
+      try{checkCatalogPrefix(indexSnapshot(raw),revision);}
+      finally{raw.reader?.close();}
+    },()=>{});
+    indexRecovery=recovery;recovery.atRevision(head,encodeIndex);
   }
   function refresh(create=false){return withCatalogWork(()=>refreshInner(create));}
   function refreshInner(create=false){
@@ -304,7 +358,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       let retained=journal.takeRetentionAnchor();
       if(retained){
         for(;;){
-          try{ingestSnapshot(retained.entry);break;}
+          try{openRetainedGeneration(retained.entry);break;}
           catch(error){
             if(journal.checkpointRevision()<=retained.head.revision){poisoned=true;throw error;}
             retained=journal.latestRetention();
@@ -312,8 +366,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
           }
         }
       }else{
-        indexRecovery=createNativeJournalIndexRecovery(journal,{schema:indexSchema,enabled:indexCheckpoints,autoCompact,
-          minRecords:indexCheckpointMinRecords,maxRatio:indexCheckpointMaxRatio});
+        indexRecovery=recoveryFor();
         head=indexRecovery.begin(restoreIndex,clearIndexes);
       }
     }
@@ -332,7 +385,11 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         // checkpoint directory on every unchanged queue query.
         const options={requireRetained:true};
         for(let entry=journal.next(head,options);entry;entry=journal.next(head,options)){
-          if(entry.payload?.schema===retentionSchema){ingestSnapshot(entry);cache.clear();}
+          if(entry.payload?.schema===retentionSchema){
+            if(journal.checkpointRevision()===entry.revision)openRetainedGeneration(entry);
+            else ingestSnapshot(entry);
+            cache.clear();
+          }
           else{
             const sequence=index.size+1,record=fragments.decode(entry.payload,sequence,load,cache);
             indexRecord(record,sequence);
@@ -341,7 +398,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
             head=journal.cursor(entry);
           }
           replayed++;
-          if(opened)indexRecovery?.atRevision(head,encodeIndex);
+          indexRecovery?.atRevision(head,encodeIndex);
         }
         if(replayed)journal.sync();
         if(replayed||opened)lastReplay={records:replayed,...cache.stats(),...(restoredRecords?{restoredRecords}:{})};
@@ -351,7 +408,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         if(retentionAdvanced()){
           const retained=journal.latestRetention();
           if(!retained)fail("missing retention anchor");
-          ingestSnapshot(retained.entry);replayed++;continue;
+          openRetainedGeneration(retained.entry);replayed++;continue;
         }
         poisoned=true;throw error;
       }
@@ -659,6 +716,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         }finally{oldCache.clear();newCache.clear();}
         const adopted=ingestSnapshot(entry,{codec,summaries,streamed:!!streaming,records:empty});
         const retired=journal.retirePrefix(retentionHead);
+        checkpointRetainedCatalog();
         if(!catalogDemand)releaseCatalog();
         return {status:"reclaimed",memoryRevision:head.revision,...counts,retired,before,after:storageTotals(),
           adoption:{records:counts.retained,reconstructed:counts.retained,replayed:adopted?0:counts.retained},

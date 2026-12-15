@@ -393,7 +393,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       try{unlinkSync(path.join(directory,name));removed++;}
       catch(error){if(!missing(error))throw error;}
     }
-    if(kind==="program-objects"&&directory===checkpoints&&newest){
+    if(["program-objects","agent-memory"].includes(kind)&&directory===checkpoints&&newest){
       // Data attachments are published before the checkpoint descriptor.
       // Only a newer durable descriptor makes an earlier attachment
       // obsolete. Existing readers keep their already open inode.
@@ -497,6 +497,13 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
         try{unlinkSync(path.join(checkpoints,name));obsolete++;}
         catch(error){if(!missing(error))throw error;}
       }
+      if(kind==="agent-memory")for(const name of readdirSync(checkpoints)){
+        const match=/^\.index-(\d{16})-[a-f0-9]{64}\.bin$/.exec(name);
+        if(match&&Number(match[1])<floor){
+          try{unlinkSync(path.join(checkpoints,name));obsolete++;}
+          catch(error){if(!missing(error)&&error.code!=="EPERM"&&error.code!=="EBUSY")throw error;}
+        }
+      }
       if(obsolete)syncDirectory(checkpoints);
       removed+=obsolete;
     }
@@ -509,7 +516,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       const cached=openingRetention;openingRetention=undefined;
       return cached?.head.revision===checkpointRevision()?cached:latestRetention();
     }}:{}),
-    openedRevision:expected-1,prefixDigest:revision=>nativeJournalPrefixDigest(commits,revision),
+    openedRevision:expected-1,prefixDigest:(revision,options)=>nativeJournalPrefixDigest(commits,revision,options),
     readObjectPage(revision,ordinal,count){
       if(!["program-objects","evolution","agent-memory"].includes(kind)||!validRevision(revision)||!validRevision(ordinal)||!validRevision(count))
         throw new Error("Invalid native journal object query");
@@ -518,7 +525,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     checkpointStorage(){
       let storedBytes=0,allocatedBytes=0,count=0,attachments=0;
       for(const directory of separateRetention?[checkpoints,retention]:[checkpoints]){
-        const names=checkpointNames(directory),data=kind==="program-objects"&&directory===checkpoints?
+        const names=checkpointNames(directory),data=["program-objects","agent-memory"].includes(kind)&&directory===checkpoints?
           readdirSync(directory).filter(name=>/^\.index-\d{16}-[a-f0-9]{64}\.bin$/.test(name)):[];
         for(const name of [...names,...data]){
           let s;try{s=statSync(path.join(directory,name));}catch(error){if(missing(error))continue;throw error;}

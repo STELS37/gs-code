@@ -164,11 +164,14 @@ export function nativeJournalStorage(commits,throughRevision=Number.MAX_SAFE_INT
 // representation. Hash a shared packed inode once and never inflate it.
 // An open descriptor couples the inode identity to the bytes being read;
 // concurrent physical replacement can only invalidate the optional cache.
-export function nativeJournalPrefixDigest(directory,revision){
-  if(!Number.isSafeInteger(revision)||revision<0)throw new Error("Invalid native journal digest revision");
+export function nativeJournalPrefixDigest(directory,revision,{from=0}={}){
+  if(!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(from)||from<0||from>revision)
+    throw new Error("Invalid native journal digest revision");
   const digest=createHash("sha256"),seen=new Map(),buffer=Buffer.allocUnsafe(64*1024);
   let bytes=0;
-  for(let n=0;n<=revision;n++){
+  // Retained generations have an independently verified base record.
+  // Their derived indexes need not visit the obsolete occupied CAS slots.
+  for(let n=from;n<=revision;n++){
     const fd=openSync(path.join(directory,fileName(n)),"r");
     try{
       const s=fstatSync(fd,{bigint:true}),key=inode(s)+":"+s.size+":"+s.mtimeNs+":"+s.birthtimeNs;

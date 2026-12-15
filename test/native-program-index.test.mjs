@@ -11,7 +11,7 @@ import {promisify} from "node:util";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
 import {nativeTaskId} from "../src/native-agent-memory.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex} from "../src/native-program-index.mjs";
+import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex,createNativeSharedMemoryIndexCodec} from "../src/native-program-index.mjs";
 
 const config={indexCheckpointMinRecords:32};
 const fixture=t=>{
@@ -398,4 +398,48 @@ test("packed integer tuple dictionary preserves exact keys, first ownership, ord
   assert.deepEqual([...index],[...rows]);assert.equal(index.size,10000);
   assert.ok(index.stats().tupleBytes<10000*24);
   index.clear();assert.equal(index.size,0);assert.deepEqual([...index],[]);
+});
+
+test("shared tuple checkpoint retains exact coordinates and insertion order without loading its full table",t=>{
+  const dir=fixture(t),count=20000,keys=Array.from({length:count},(_,i)=>hashObject(["shared-tuple",i])),
+    whole=keys.slice(0,100).map((key,i)=>[key,1,i]),
+    nodes=keys.map((key,i)=>[key,1,i%100-1,i===0?Number.MAX_SAFE_INTEGER:i]),
+    snapshot={summaries:[{kind:"task",goalCount:100}],
+      fragments:{stats:{},locations:whole,expressions:{stats:{},locations:nodes}}},
+    codec=createNativeSharedMemoryIndexCodec(dir,{minObjects:1}),
+    staged=codec.stage(Buffer.from(JSON.stringify(snapshot)),0);
+  staged.publish();staged.publish();
+  assert.equal(readdirSync(dir).filter(name=>name.startsWith(".index-")).length,1);
+  const opened=codec.open(staged.descriptor,0),fragments=createNativeHashTupleIndex(2),expressions=createNativeHashTupleIndex(3);
+  try{
+    assert.deepEqual(opened.metadata.summaries,snapshot.summaries);
+    assert.equal(opened.metadata.fragments.locations,undefined);
+    fragments.attachShared(opened.readers.fragments);expressions.attachShared(opened.readers.expressions);
+    assert.deepEqual(fragments.get(keys[99]),[1,99]);
+    for(let i=0;i<count;i+=31)assert.deepEqual(expressions.get(keys[i]),nodes[i].slice(1));
+    assert.deepEqual(expressions.get(keys[0]),[1,-1,Number.MAX_SAFE_INTEGER]);
+    const absent=keys[0].slice(0,6)+"0".repeat(58);
+    assert.ok(!keys.includes(absent));assert.equal(expressions.get(absent),undefined);
+    assert.equal(expressions.insert(keys[0],[2,0,0]),false);
+    assert.throws(()=>expressions.set(keys[0],[2,0,0]),/immutable shared tuple/);
+    const tail=hashObject("new tuple tail");assert.equal(expressions.insert(tail,[2,0,0]),true);
+    assert.equal(expressions.stats().sharedObjects,count);
+    assert.equal(expressions.stats().tailObjects,1);
+    assert.ok(expressions.stats().allocatedBytes<count*56);
+    const queries=Array.from({length:75001},(_,i)=>i%11===0?absent:i%11===1?tail:keys[(i*37)%count]);
+    const expectedByKey=new Map(nodes.map(([key,...tuple])=>[key,tuple]));expectedByKey.set(tail,[2,0,0]);
+    assert.deepEqual(expressions.getMany(queries),queries.map(key=>expectedByKey.get(key)));
+    const beforeBatch=expressions.stats().sharedReads;
+    const expected=nodes.map(row=>row.slice(1));
+    assert.deepEqual(expressions.getMany(keys),expected);
+    assert.ok(expressions.stats().sharedReads-beforeBatch<count/10);
+    assert.deepEqual([...fragments],whole.map(([key,...tuple])=>[key,tuple]));
+    assert.deepEqual([...expressions],[...nodes.map(([key,...tuple])=>[key,tuple]),[tail,[2,0,0]]]);
+    const hotBefore=expressions.stats().sharedReads;
+    for(let i=0;i<20;i++)assert.deepEqual(expressions.get(keys[0]),nodes[0].slice(1));
+    assert.ok(expressions.stats().sharedReads-hotBefore<=1);
+  }finally{fragments.clear();expressions.clear();opened.reader.close();}
+  const file=path.join(dir,readdirSync(dir).find(name=>name.startsWith(".index-"))),damaged=readFileSync(file);
+  damaged[damaged.length-1]^=1;writeFileSync(file,damaged);
+  assert.throws(()=>codec.open(staged.descriptor,0),/shared index fingerprint|shared integer tuple|shared expression location/);
 });

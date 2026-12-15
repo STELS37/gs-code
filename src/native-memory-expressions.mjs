@@ -238,17 +238,31 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
       const stack=graph.roots.slice();
       // Cut the graph at the largest already available subexpressions.
       // No descendants of a reused root need a new local representation.
-      while(stack.length){
-        const i=stack.pop(),key=nodes[i].key;
-        if(byKey.has(key)||needed.has(i))continue;
-        needed.add(i);
-        const location=locations.get(key),{fields,args}=splitNode(graph.nodes[i],i);
+      function demand(i,location){
+        const key=nodes[i].key,{fields,args}=splitNode(graph.nodes[i],i);
         // Earlier materialized memory roots retain their shorter references.
         // Otherwise use the already committed program object by its identity.
-        if(location&&(args?.length||bytes([location])<bytes([fields]))){cuts.set(i,location);continue;}
+        if(location&&(args?.length||bytes([location])<bytes([fields]))){cuts.set(i,location);return;}
         if(shareProgramExpressions&&programObjects?.has(key,record.revision)&&
-          (args?.length||bytes([key])<bytes([fields]))){cuts.set(i,key);continue;}
+          (args?.length||bytes([key])<bytes([fields]))){cuts.set(i,key);return;}
         for(const n of args??[])stack.push(n);
+      }
+      while(stack.length){
+        if(!locations.usesShared||stack.length<8){
+          const i=stack.pop();
+          if(byKey.has(nodes[i].key)||needed.has(i))continue;
+          needed.add(i);demand(i,locations.get(nodes[i].key));continue;
+        }
+        // Batch only the live demand frontier. Descendants of a reusable
+        // root are never looked up just to fill an I/O batch.
+        const frontier=[];
+        while(stack.length&&frontier.length<4096){
+          const i=stack.pop();
+          if(byKey.has(nodes[i].key)||needed.has(i))continue;
+          needed.add(i);frontier.push(i);
+        }
+        const found=locations.getMany(frontier.map(i=>nodes[i].key));
+        for(let at=0;at<frontier.length;at++)demand(frontier[at],found[at]);
       }
       for(let i=0;i<graph.nodes.length;i++){
         const key=nodes[i].key;
@@ -308,15 +322,17 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
   }
   function stats(){return {uniqueNodes:locations.size,storedNodes,reusedNodes,pooledRecords,packedGoals,packedOperations,programReferences};}
   function reset(){locations.clear();handoffSequences.clear();storedNodes=reusedNodes=pooledRecords=packedGoals=packedOperations=programReferences=0;}
-  function restore(snapshot,summaries){
-    reset();if(snapshot===undefined)return;
-    const s=snapshot?.stats,entries=snapshot?.locations;
-    if(!s||!Array.isArray(entries)||["uniqueNodes","storedNodes","reusedNodes","pooledRecords","packedGoals"].some(k=>!natural(s[k]))||
-      s.uniqueNodes!==entries.length||s.uniqueNodes>s.storedNodes||s.pooledRecords>summaries.length||
+  function restore(snapshot,summaries,shared){
+    reset();if(snapshot===undefined&&!shared)return;
+    const s=snapshot?.stats,entries=snapshot?.locations,count=shared?.count??entries?.length;
+    if(!s||(shared?entries!==undefined||shared.width!==3:!Array.isArray(entries))||
+      ["uniqueNodes","storedNodes","reusedNodes","pooledRecords","packedGoals"].some(k=>!natural(s[k]))||
+      s.uniqueNodes!==count||s.uniqueNodes>s.storedNodes||s.pooledRecords>summaries.length||
       !natural(s.packedOperations??0)||!natural(s.programReferences??0)||(s.programReferences??0)>s.reusedNodes)
       fail("invalid node index snapshot");
     const restored=createNativeHashTupleIndex(3);
-    for(const item of entries){
+    if(shared)restored.attachShared(shared);
+    else for(const item of entries){
       if(!Array.isArray(item)||item.length!==4)fail("invalid node location");
       const [key,sequence,slot,node]=item,summary=summaries[sequence-1];
       if(!hash(key)||restored.has(key)||!natural(sequence)||sequence<1||!["task","handoff"].includes(summary?.kind)||
