@@ -18,7 +18,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream")&&!process.argv.includes("--algebraic"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream")&&!process.argv.includes("--algebraic")&&!process.argv.includes("--joint-moments"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -399,6 +399,45 @@ if(process.argv.includes("--algebraic")){
         previousStream:before.execution.ownedRegion?.fanoutFusion,
         cold:cold.value.execution.ownedRegion.algebraicDemand,warm:e.algebraicDemand,
         workspace:e.workspace,checked:true}));
+      resources.withBudget(0,()=>{});
+    }
+  }
+}
+
+// Shared mixed moments compared with the immediately preceding
+// streaming route. Input admission, planning and scalar output remain
+// in every timed invocation; retained moments are measured separately.
+if(process.argv.includes("--joint-moments")){
+  const p=compileNative([
+    "fn shift(x:int,i:int,k:int)->int=x+k;",
+    "fn stage(s:ints,k:int)->ints=map_ints(shift,s,k);",
+    "fn dot(a:int,v:int,i:int,t:ints)->int=a+v*ints_get(t,i,0);",
+    "fn total(s:ints,t:ints,k:int)->int=fold(dot,stage(s,k),7,stage(t,2));",
+    "fn weighted(a:int,v:int,i:int,t:ints)->int=a+i*v*ints_get(t,i,0);",
+    "fn weighted_total(s:ints,t:ints,k:int)->int=fold(weighted,stage(s,k),11,stage(t,2));"
+  ].join("\n")),fn=p.functions.find(f=>f.name==="total");
+  for(const n of [8193,65536]){
+    const rawS=Array.from({length:n},(_,i)=>BigInt(i%17-8)),
+      rawT=Array.from({length:n},(_,i)=>BigInt(i%23-11)),
+      {s,t}=Object.fromEntries(nativeArguments(fn,{s:rawS,t:rawT,k:0}));
+    for(const name of ["total","weighted_total"]){
+      const requests=Array.from({length:6},(_,k)=>({function:name,arguments:{s,t,k}})),
+        expected=requests.map(({arguments:{k}})=>s.reduce((a,x,i)=>a+(x+BigInt(k))*(t[i]+2n)*(name==="total"?1n:BigInt(i)),name==="total"?7n:11n)),
+        resources=createNativeResourcePool({maxBytes:32*1024*1024}),
+        previous=()=>runNativeBatch(p,requests,{resources,algebraicDemand:false}),
+        joint=()=>runNativeBatch(p,requests,{resources});
+      const cold=time(joint),before=previous(),after=joint(),e=after.execution.ownedRegion;
+      assert.deepEqual(cold.value.values,expected);assert.deepEqual(before.values,expected);assert.deepEqual(after.values,expected);
+      assert.equal(e.backend,"exact-recurrence-graph");assert.equal(e.algebraicDemand.sourceReads,0);
+      const routes=[["previous",previous],["joint",joint]],times={previous:[],joint:[]};
+      for(let i=-2;i<7;i++)for(const [key,run] of i%2?routes.slice().reverse():routes){
+        const r=time(run);assert.deepEqual(r.value.values,expected);
+        if(i>=0)times[key].push(r.ms);
+      }
+      console.log(JSON.stringify({workload:"joint-"+name,length:n,requests:requests.length,
+        previousBackend:before.execution.ownedRegion?.backend??"reference",previousMs:median(times.previous),
+        jointMs:median(times.joint),coldMs:cold.ms,speedup:median(times.previous)/median(times.joint),
+        cold:cold.value.execution.ownedRegion.algebraicDemand,warm:e.algebraicDemand,checked:true}));
       resources.withBudget(0,()=>{});
     }
   }

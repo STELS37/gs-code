@@ -4,7 +4,7 @@
 // receiving transition has an independently established refinement.
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {synthesizeAdditiveMomentPlan,synthesizeVectorAdditiveMomentPlan} from "./native-fold-synthesis.mjs";
+import {synthesizeAdditiveMomentPlan,synthesizeVectorAdditiveMomentPlan,synthesizeJointAdditiveMomentPlan} from "./native-fold-synthesis.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateExactMatrixRows} from "./native-exact-matrix.mjs";
 import {isNativePersistentSequence,nativeSequenceAt,nativeSequenceValues} from "./native-persistent-sequence.mjs";
@@ -107,47 +107,165 @@ function momentCache(resources){
   if(resources===false)unaccountedMoments=c;else momentPools.set(resources,c);
   return c;
 }
-export function evaluateNativeMomentRange(plan,source,start=0,end=source.length,{resources=nativeResources,metrics}={}){
-  if(!Array.isArray(source)||!Object.isFrozen(source)||!Number.isSafeInteger(start)||
-    !Number.isSafeInteger(end)||start<0||end<start||end>source.length)
-    throw new Error("GS moments: expected admitted immutable source range");
-  if(!plan.families.size)return plan.result(new Map(),end-start);
-  const cache=momentCache(resources);
-  let id=cache.ids.get(source);
-  if(id===undefined){id=++cache.serial;cache.ids.set(source,id);}
-  const values=new Map(),missing=[];
-  for(const [p,degree] of plan.families){
-    const key=id+":"+start+":"+end+":"+p,prior=cache.entries.get(key);
-    if(prior&&prior.total.length>degree){
-      cache.entries.delete(key);cache.entries.set(key,prior);
-      values.set(p,prior.total);
-      if(metrics)metrics.momentHits++;
-    }else{
-      const total=Array(degree+1).fill(0n);
-      missing.push({p,key,total});values.set(p,total);
-    }
+// Specialize the shared partition over several independent numeric
+// sources. Independent index terms retain their proved discrete prefix.
+export function specializeNativeJointMoments(fn,evaluateTerm){
+  const plan=synthesizeJointAdditiveMomentPlan(fn);
+  if(!plan)return;
+  const env=new Map(),families=new Map(),components=[];
+  for(const component of plan.components){
+    const coefficient=evaluateTerm(component.coefficient,env);
+    if(!coefficient)continue;
+    const key=JSON.stringify(component.powers),degree=component.indexPower,
+      prior=families.get(key);
+    if(!prior||prior.degree<degree)families.set(key,{powers:component.powers,degree});
+    components.push({key,degree,coefficient});
   }
-  if(missing.length){
-    // Scan a range once for every missing family, in its local
-    // coordinates. The caller's recurrence already owns the origin.
-    for(let i=start;i<end;i++){
-      const value=source[i];
-      for(const {p,total} of missing)addNativeMomentPoint(total,value,p,i-start,1n);
-    }
-    if(metrics){metrics.momentBuilds+=missing.length;metrics.sourceReads+=end-start;}
-    for(const {key,total} of missing){
-      const prior=cache.entries.get(key);
-      if(prior){cache.entries.delete(key);cache.bytes-=prior.bytes;}
-      const bytes=96+total.reduce((n,v)=>n+32+Math.ceil(v.toString(16).length/2),0);
-      while(cache.entries.size>=128){
-        const oldest=cache.entries.keys().next().value;
-        cache.bytes-=cache.entries.get(oldest).bytes;cache.entries.delete(oldest);
+  return {families,coordinateCount:fn.parameters.length-2,
+    result(moments,length){
+      env.set(fn.parameters[1].name,BigInt(length));
+      try{
+        let value=plan.prefix?evaluateTerm(plan.prefix.numerator,env)/plan.prefix.denominator:0n;
+        for(const {key,degree,coefficient} of components)value+=coefficient*moments.get(key)[degree];
+        return value;
+      }finally{env.clear();}
+    }};
+}
+
+// All numerical requests use the same sparse monomial identity. Zero
+// powers are absent. Factors are ordered by immutable source identity;
+// aliases combine their powers. Reordering arguments therefore changes
+// neither the cache entry nor its resource residency.
+function momentIdentity(cache,sources,powers,start,end){
+  const factors=new Map();
+  for(const [index,power] of powers){
+    if(!power)continue;
+    const source=sources[index];
+    let id=cache.ids.get(source);
+    if(id===undefined){id=++cache.serial;cache.ids.set(source,id);}
+    const existing=factors.get(id);
+    if(existing)existing.power+=power;
+    else factors.set(id,{id,source,power});
+  }
+  const ordered=[...factors.values()].sort((a,b)=>a.id-b.id);
+  return {key:JSON.stringify([start,end,ordered.map(f=>[f.id,f.power])]),factors:ordered};
+}
+
+// Gather the demanded monomial families before scanning. An ordered
+// boundary sweep shares overlapping ranges, including different local
+// index origins. Each demanded source cell and each distinct power at
+// that cell is read or computed once. Only finished summaries enter
+// the resource-accounted cache.
+export function evaluateNativeMomentBatch(requests,{resources=nativeResources,metrics}={}){
+  if(!requests.length)return [];
+  const cache=momentCache(resources),misses=new Map(),answers=[];
+  const hit=shared=>{
+    if(metrics){metrics.momentHits++;if(shared)metrics.momentShares=(metrics.momentShares??0)+1;}
+  };
+  for(const {sources,start,end,families} of requests){
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||
+      sources.some(s=>!Array.isArray(s)||!Object.isFrozen(s)||end>s.length))
+      throw new Error("GS moments: expected admitted immutable source range");
+    const values=new Map();answers.push(values);
+    for(const [label,{powers,degree}] of families){
+      const {key,factors}=momentIdentity(cache,sources,powers,start,end),
+        prior=cache.entries.get(key);
+      if(prior&&prior.total.length>degree){
+        cache.entries.delete(key);cache.entries.set(key,prior);values.set(label,prior.total);hit(false);continue;
       }
-      cache.entries.set(key,{total:Object.freeze(total),bytes});cache.bytes+=bytes;
+      let item=misses.get(key);
+      if(!item){
+        item={key,factors,start,end,degree,outputs:[]};misses.set(key,item);
+      }else{item.degree=Math.max(item.degree,degree);hit(true);}
+      item.outputs.push([values,label]);
     }
-    cache.client.update(cache.bytes);
   }
-  return plan.result(values,end-start);
+  const events=new Map(),active=new Set();
+  function event(index){
+    if(!events.has(index))events.set(index,{add:[],remove:[]});
+    return events.get(index);
+  }
+  for(const item of misses.values()){
+    item.total=Array(item.degree+1).fill(0n);
+    if(item.start<item.end){
+      event(item.start).add.push(item);
+      event(item.end).remove.push(item);
+    }
+  }
+  const boundaries=[...events.keys()].sort((a,b)=>a-b);
+  if(metrics&&boundaries.length)metrics.momentSweeps=(metrics.momentSweeps??0)+1;
+  for(let at=0;at+1<boundaries.length;at++){
+    const start=boundaries[at],end=boundaries[at+1],e=events.get(start);
+    for(const item of e.remove)active.delete(item);
+    for(const item of e.add)active.add(item);
+    if(!active.size)continue;
+    const items=[...active],columns=new Map(),cells=[],powers=[],row=[];
+    for(const item of items){
+      item.indices=item.factors.map(f=>{
+        if(!columns.has(f.id)){
+          columns.set(f.id,{source:cells.length,exponents:new Map()});cells.push(f.source);
+        }
+        const c=columns.get(f.id);
+        if(!c.exponents.has(f.power)){
+          c.exponents.set(f.power,powers.length);powers.push({source:c.source,power:f.power});
+        }
+        return c.exponents.get(f.power);
+      });
+    }
+    if(cells.length===1&&powers.length===items.length&&items.every(item=>item.factors.length===1)){
+      // Keep the lean univariate path when no power is duplicated.
+      const source=cells[0];
+      for(let i=start;i<end;i++){
+        const value=source[i];
+        for(const item of items)addNativeMomentPoint(item.total,value,item.factors[0].power,i-item.start,1n);
+      }
+    }else{
+      for(let i=start;i<end;i++){
+        for(let c=0;c<cells.length;c++)row[c]=cells[c][i];
+        for(const factor of powers){
+          const value=row[factor.source],p=factor.power;
+          factor.value=p===1?value:p===2?value*value:value**BigInt(p);
+        }
+        for(const item of items){
+          let contribution=item.indices.length?powers[item.indices[0]].value:1n;
+          for(let j=1;j<item.indices.length;j++)contribution*=powers[item.indices[j]].value;
+          item.total[0]+=contribution;
+          if(item.degree){
+            const coordinate=BigInt(i-item.start);
+            for(let q=1;q<item.total.length;q++){contribution*=coordinate;item.total[q]+=contribution;}
+          }
+        }
+      }
+    }
+    if(metrics){
+      metrics.sourceReads+=(end-start)*cells.length;
+      metrics.momentRows=(metrics.momentRows??0)+end-start;
+      metrics.momentPasses=(metrics.momentPasses??0)+1;
+    }
+  }
+  if(metrics){
+    metrics.momentBuilds+=misses.size;
+    metrics.jointMomentBuilds=(metrics.jointMomentBuilds??0)+
+      [...misses.values()].filter(item=>item.factors.length>1).length;
+  }
+  for(const {key,total,outputs} of misses.values()){
+    const prior=cache.entries.get(key);
+    if(prior){cache.entries.delete(key);cache.bytes-=prior.bytes;}
+    const frozen=Object.freeze(total),bytes=96+key.length*2+total.reduce((n,v)=>n+32+Math.ceil(v.toString(16).length/2),0);
+    while(cache.entries.size>=128){
+      const oldest=cache.entries.keys().next().value;
+      cache.bytes-=cache.entries.get(oldest).bytes;cache.entries.delete(oldest);
+    }
+    cache.entries.set(key,{total:frozen,bytes});cache.bytes+=bytes;
+    for(const [values,label] of outputs)values.set(label,frozen);
+  }
+  if(misses.size)cache.client.update(cache.bytes);
+  return answers;
+}
+export function evaluateNativeMomentRange(plan,source,start=0,end=source.length,options){
+  const families=new Map([...plan.families].map(([p,degree])=>[p,{powers:[[0,p]],degree}]));
+  const [moments]=evaluateNativeMomentBatch([{sources:[source],start,end,families}],options);
+  return plan.result(moments,end-start);
 }
 
 // Structural beta substitution of total pointwise producers. Each leaf

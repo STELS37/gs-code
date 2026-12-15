@@ -129,36 +129,69 @@ export function synthesizeAffineIndexPlan(fn){
 // Derive the basis from the independently checked affine coefficients.
 // Reconstruct the coefficient partition using the same exact ring.
 const momentPlans=new WeakMap(),vectorMomentPlans=new WeakMap();
-function partitionMomentTerms(parameters,source){
-  const names=parameters.map(p=>p.name),groups=new Map(),independent=[],reconstructed=[];
+// A moment coordinate identifies an input value, not its position in
+// a particular function signature. This partition serves scalar,
+// vector and jointly indexed collection reductions.
+function partitionMomentCoordinates(parameters,source,index,coordinates){
+  const names=parameters.map(p=>p.name),slots=new Map(coordinates.map((slot,i)=>[slot,i])),
+    groups=new Map(),independent=[],reconstructed=[];
   for(const term of source){
-    let valuePower=0,indexPower=0;
-    const powers=[];
+    let indexPower=0;
+    const powers=[],valuePowers=[];
     for(let i=0;i<term.powers.length;i+=2){
       const slot=term.powers[i],exponent=term.powers[i+1];
-      if(slot===1)valuePower=exponent;
-      else if(slot===2)indexPower=exponent;
+      if(slots.has(slot))valuePowers.push([slots.get(slot),exponent]);
+      else if(slot===index)indexPower=exponent;
       else powers.push(slot,exponent);
     }
-    if(!valuePower){independent.push(term);continue;}
-    if(valuePower>16||indexPower>8)return;
-    const key=valuePower+":"+indexPower;
-    if(!groups.has(key))groups.set(key,{valuePower,indexPower,terms:[]});
+    if(!valuePowers.length){independent.push(term);continue;}
+    if(valuePowers.some(([,p])=>p>16)||valuePowers.reduce((n,[,p])=>n+p,0)>32||indexPower>8)return;
+    const key=JSON.stringify([valuePowers,indexPower]);
+    if(!groups.has(key))groups.set(key,{powers:valuePowers,indexPower,terms:[]});
     groups.get(key).terms.push({coefficient:term.coefficient,powers});
   }
   if(groups.size>32)return;
-  const components=[...groups.values()].sort((a,b)=>a.valuePower-b.valuePower||a.indexPower-b.indexPower)
-    .map(({valuePower,indexPower,terms:coefficients})=>{
-      for(const t of coefficients)reconstructed.push({coefficient:t.coefficient,
-        powers:[1,valuePower,...(indexPower?[2,indexPower]:[]),...t.powers]});
-      return Object.freeze({valuePower,indexPower,coefficient:termExpression(coefficients,names)});
-    });
+  const components=[...groups.values()].map(({powers,indexPower,terms:coefficients})=>{
+    for(const t of coefficients){
+      const factors=powers.map(([i,p])=>[coordinates[i],p]);
+      if(indexPower)factors.push([index,indexPower]);
+      for(let i=0;i<t.powers.length;i+=2)factors.push(t.powers.slice(i,i+2));
+      factors.sort((a,b)=>a[0]-b[0]);
+      reconstructed.push({coefficient:t.coefficient,powers:factors.flat()});
+    }
+    return Object.freeze({powers:Object.freeze(powers.map(Object.freeze)),indexPower,
+      coefficient:termExpression(coefficients,names)});
+  });
   if(!sameTerms(source,[...reconstructed,...independent]))
     throw new Error("Invalid additive moment partition");
   const prefix=independent.length?additivePolynomialRecurrence({parameters,requires:[],resultType:"int",
-    body:op("add",variable(names[0]),termExpression(independent,names))},{index:2,ignored:[1]}):undefined;
+    body:op("add",variable(names[0]),termExpression(independent,names))},{index,ignored:coordinates}):undefined;
   if(independent.length&&!prefix)return;
   return Object.freeze({components:Object.freeze(components),prefix});
+}
+function partitionMomentTerms(parameters,source){
+  const joint=partitionMomentCoordinates(parameters,source,2,[1]);
+  if(!joint)return;
+  const components=joint.components.map(c=>Object.freeze({valuePower:c.powers[0][1],
+    indexPower:c.indexPower,coefficient:c.coefficient})).sort((a,b)=>a.valuePower-b.valuePower||a.indexPower-b.indexPower);
+  return Object.freeze({components:Object.freeze(components),prefix:joint.prefix});
+}
+
+// The composed row transition has already specialized scalar captures.
+// Require the exact unit accumulator coefficient in the ring. All
+// remaining coordinates are immutable aligned source cells. The same
+// checked partition and discrete prefix used by ordinary folds applies
+// to any number of distinct value coordinates.
+export function synthesizeJointAdditiveMomentPlan(fn){
+  if(!fn||fn.requires.length||fn.resultType!=="int"||fn.parameters.length<3||
+    fn.parameters.some(p=>p.type!=="int")||!isNativeArithmeticRegion(fn.body))return;
+  try{
+    const source=basisFor(fn.parameters.map(p=>p.name))(fn.body),acc=source.filter(t=>t.powers[0]===0);
+    if(acc.length!==1||acc[0].coefficient!==1n||acc[0].powers.length!==2||acc[0].powers[1]!==1)return;
+    const partition=partitionMomentCoordinates(fn.parameters,source.filter(t=>t!==acc[0]),1,
+      fn.parameters.slice(2).map((_,i)=>i+2));
+    if(partition?.components.length)return partition;
+  }catch(error){if(!(error instanceof FoldBudget))throw error;}
 }
 export function synthesizeAdditiveMomentPlan(fn){
   if(!fn)return;
