@@ -1717,3 +1717,97 @@ test("resident recursive patches edit nested typed roots without copying and pre
     assert.equal(after.sequenceRevision,3);
   }finally{demand.close();}
 });
+
+test("resident joint polynomial summaries survive independent edits, coefficients and argument permutations",()=>{
+  const p=graph([
+    "fn shift(v:int,i:int,k:int)->int=v+k;",
+    "fn stage(s:ints,k:int)->ints=map_ints(shift,s,k);",
+    "fn dot_step(a:int,v:int,i:int,t:ints,k:int)->int=a+k*v*ints_get(t,i,0);",
+    "fn weighted_step(a:int,v:int,i:int,t:ints,k:int)->int=a+v*ints_get(t,i,0)+k*i*v;",
+    "fn dot(s:ints,t:ints,k:int)->int=fold(dot_step,s,7,t,k);",
+    "fn weighted(s:ints,t:ints,k:int)->int=fold(weighted_step,stage(s,3),11,stage(t,2),k);"
+  ].join("\n")),n=16384,a=Array.from({length:n},(_,i)=>String(i%17-8)),
+    b=Array.from({length:n},(_,i)=>String(i%23-11)),
+    resources=createNativeResourcePool({maxBytes:8*1024*1024}),
+    demand=createNativeRevisionDemand({resources,maxMemoBytes:4*1024*1024});
+  const requests=k=>[namedRequest("dot",{s:"a",t:"b"},{k}),
+    namedRequest("dot",{s:"b",t:"a"},{k:k+1}),namedRequest("weighted",{s:"a",t:"b"},{k})];
+  let state={a,b};
+  const ref=(q)=>state[q.sequenceBindings.s].reduce((acc,x,i)=>{
+    const k=BigInt(q.arguments.k),y=BigInt(state[q.sequenceBindings.t][i]??0),v=BigInt(x);
+    return q.function==="dot"?acc+k*v*y:acc+(v+3n)*(y+2n)+k*BigInt(i)*(v+3n);
+  },q.function==="dot"?7n:11n);
+  const check=(r,k)=>{
+    const epoch=r.epochs.at(-1);
+    assert.deepEqual(epoch.values,requests(k).map(ref));
+    assert.equal(epoch.execution.residentJointDemands,3);
+    assert.ok(r.execution.retainedBytes<=4*1024*1024);
+    return epoch.execution;
+  };
+  const change=(r,patch,k)=>{
+    for(const [name,delta] of Object.entries(patch))state[name]=applyNativeSequenceDelta(state[name],delta);
+    return demand.run(p,requests(k),{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});
+  };
+  try{
+    let r=demand.run(p,requests(2),{initial:state}),cold=check(r,2);
+    assert.equal(cold.residentMomentSourceReads,2*n);
+    assert.equal(cold.residentMomentEvaluatedRows,n);
+    r=demand.run(p,requests(5),{baseSequenceRevision:r.sequenceRevision});
+    assert.equal(check(r,5).residentMomentSourceReads,0);
+    r=change(r,{a:{length:n,edits:[[17,1,["99"]]]}},5);
+    let e=check(r,5);
+    assert.equal(e.residentMomentSourceReads,256);assert.equal(e.residentMomentEvaluatedRows,128);
+    assert.ok(e.residentMomentBlockHits>0);
+    r=change(r,{a:{length:n,edits:[[n-1,1,["-31"]]]},b:{length:n,edits:[[17,1,["77"]]]}},5);
+    e=check(r,5);assert.equal(e.residentMomentSourceReads,512);
+    // Same data roots, different coefficients: only the scalar formula
+    // is specialized. No summary may depend on the requesting function.
+    r=demand.run(p,requests(19),{baseSequenceRevision:r.sequenceRevision});
+    assert.equal(check(r,19).residentMomentSourceReads,0);
+    demand.resize(0);
+    const ordinary=demand.run(p,requests(19),{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(ordinary.epochs[0].values,requests(19).map(ref));
+    assert.equal(ordinary.execution.residentJointDemands,0);
+    demand.resize(4*1024*1024);
+    r=demand.run(p,requests(19),{baseSequenceRevision:r.sequenceRevision});
+    assert.equal(check(r,19).residentMomentSourceReads,2*n);
+  }finally{demand.close();}
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("resident joint moments translate local indices across aligned and asymmetric splices",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,t:ints,k:int)->int=a+v*ints_get(t,i,k+i)+i*v+ints_len(t); "+
+    "fn f(s:ints,t:ints,k:int)->int=fold(step,s,13,t,k);"),
+    n=8192,a=Array.from({length:n},(_,i)=>String(i%19-9)),
+    b=Array.from({length:n},(_,i)=>String(i%13-6)),
+    requests=[namedRequest("f",{s:"a",t:"b"},{k:7}),namedRequest("f",{s:"b",t:"a"},{k:-3})],
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  let state={a,b};
+  const reference=q=>{
+    const s=state[q.sequenceBindings.s],t=state[q.sequenceBindings.t],k=BigInt(q.arguments.k);
+    return s.reduce((acc,x,i)=>acc+BigInt(x)*(i<t.length?BigInt(t[i]):k+BigInt(i))+BigInt(i)*BigInt(x)+BigInt(t.length),13n);
+  };
+  function check(r){
+    assert.deepEqual(r.epochs.at(-1).values,requests.map(reference));
+    assert.equal(r.epochs.at(-1).execution.residentJointDemands,2);
+    return r.epochs.at(-1).execution;
+  }
+  function update(r,patch){
+    for(const [name,delta] of Object.entries(patch))state[name]=applyNativeSequenceDelta(state[name],delta);
+    return demand.run(p,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});
+  }
+  try{
+    let r=demand.run(p,requests,{initial:state});check(r);
+    const inserted=Array.from({length:128},(_,i)=>String(i%11-5));
+    r=update(r,{a:{length:n,edits:[[1024,0,inserted]]},b:{length:n,edits:[[1024,0,inserted]]}});
+    const shifted=check(r);
+    assert.ok(shifted.residentMomentSourceReads<2*state.a.length,JSON.stringify(shifted));
+    assert.ok(shifted.residentMomentBlockHits>0);
+    r=update(r,{a:{length:state.a.length,edits:[[377,1,[]]]}});check(r);
+    r=update(r,{b:{length:state.b.length,edits:[[31,0,["11","-9"]]]}});check(r);
+    r=update(r,{a:{length:state.a.length,edits:[[4,state.a.length-4,[]]]}});check(r);
+    r=update(r,{b:{length:state.b.length,edits:[[0,state.b.length,[]]]}});
+    assert.deepEqual(r.epochs[0].values,requests.map(reference));
+    assert.ok(r.execution.retainedBytes<=8*1024*1024);
+  }finally{demand.close();}
+});

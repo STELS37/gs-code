@@ -197,7 +197,7 @@ const scalarKey=v=>typeof v==="boolean"?(v?"t":"f"):"i"+v;
 // Build exact producer identities from admitted arrays and typed scalar
 // values. Source declarations with nested collection calls are transparent
 // at this boundary; atomic stages use their canonical GS bodies unchanged.
-export function prepareNativeMultiGraph(program,requests,{snapshot,admitScalar,allowPointwise=false}){
+export function prepareNativeMultiGraph(program,requests,{snapshot,admitScalar,allowPointwise=false,algebraicOnly=false}){
   const plan=programPlan(program),functions=plan.functions,nodes=[],intern=new Map(),inputs=new Map(),sinks=new Map();
   let work=0,uses=0,sharedStages=0,avoidedIterations=0n,iterations=0n,copies=0n,multi=false;
   function input(value){
@@ -283,8 +283,8 @@ export function prepareNativeMultiGraph(program,requests,{snapshot,admitScalar,a
       multi||=deps.length>1;sinks.set(sink.fn.name,sink.fn);
       return {index,fn:sink.fn,deps,args};
     });
-    if(!uses||(!multi&&!allowPointwise)||
-      (allowPointwise?iterations<64n:iterations<2048n&&(iterations<64n||copies<131072n)))return;
+    if(!algebraicOnly&&(!uses||(!multi&&!allowPointwise)||
+      (allowPointwise?iterations<64n:iterations<2048n&&(iterations<64n||copies<131072n))))return;
     // A small synthetic declaration set is validated against the same
     // canonical signatures. The original functions and identity remain
     // untouched; generated names do not depend on runtime values.

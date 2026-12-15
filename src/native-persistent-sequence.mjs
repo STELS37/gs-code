@@ -270,6 +270,74 @@ export function projectNativeSequenceBlocks(values,{typed=false,project,measure,
   },metrics);
   return wrap(result.root,typed);
 }
+// Reduce aligned intervals of independently shaped immutable roots.
+// Views are private identity witnesses (node, local offset, length).
+// The caller supplies an algebra and can retain results for any subset
+// of columns. A changed column never invalidates unrelated demands.
+export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,algebra,metrics={}){
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||
+    sources.some(v=>!isStorage(v)||!Object.isFrozen(v)||end>v.length))
+    fail("invalid aligned reduction range");
+  if(start===end)return new Map(demands.map(d=>[d,algebra.empty(d)]));
+  const views=sources.map(v=>({node:isNativePersistentStorage(v)?roots.get(v):v,
+    flat:!isNativePersistentStorage(v),offset:start}));
+  function normalize(view,count){
+    let {node,flat,offset}=view;
+    while(!flat&&node.height!==1){
+      const boundary=node.left.length;
+      if(offset+count<=boundary)node=node.left;
+      else if(offset>=boundary){offset-=boundary;node=node.right;}
+      else break;
+    }
+    return {node,flat,offset};
+  }
+  function visit(input,count,requested){
+    const normalized=input.map(v=>normalize(v,count)),values=new Map(),missing=[];
+    for(const d of requested){
+      const prior=algebra.read(d,d.columns.map(c=>normalized[c]),count);
+      if(prior===undefined)missing.push(d);
+      else{
+        values.set(d,prior);
+        metrics.reusedBlocks=(metrics.reusedBlocks??0)+1;
+        metrics.reusedElements=(metrics.reusedElements??0)+count;
+      }
+    }
+    if(!missing.length)return values;
+    const needed=new Set(missing.flatMap(d=>d.columns));
+    let cut,score=Infinity;
+    for(const c of needed){
+      const v=normalized[c];
+      if(v.flat||v.node.height===1)continue;
+      const at=v.node.left.length-v.offset,distance=Math.abs(count-2*at);
+      if(at<=0||at>=count)fail("invalid aligned view split");
+      if(distance<score){cut=at;score=distance;}
+    }
+    let computed;
+    if(cut===undefined){
+      const columns=new Map([...needed].map(c=>{
+        const v=normalized[c];
+        return [c,{values:v.flat?v.node:v.node.values,offset:v.offset}];
+      }));
+      computed=algebra.block(missing,columns,count);
+      metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;
+      metrics.evaluatedElements=(metrics.evaluatedElements??0)+count;
+      metrics.sourceReads=(metrics.sourceReads??0)+count*needed.size;
+    }else{
+      const left=visit(normalized,cut,missing),
+        right=visit(normalized.map(v=>({...v,offset:v.offset+cut})),count-cut,missing);
+      computed=new Map(missing.map(d=>[d,algebra.combine(d,left.get(d),right.get(d),cut)]));
+      metrics.compositions=(metrics.compositions??0)+missing.length;
+    }
+    for(const d of missing){
+      const result=computed.get(d);
+      algebra.write(d,d.columns.map(c=>normalized[c]),count,result);
+      values.set(d,result);
+    }
+    return values;
+  }
+  return visit(views,end-start,demands);
+}
+
 // The same immutable storage geometry also supports dependent, ordered
 // transitions. The right child's input is the actual result of the
 // left child. A read hit certifies an exact (block, incoming state)

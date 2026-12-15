@@ -2,7 +2,8 @@
 // one owned record traversal. The pointwise analysis is shared with
 // sparse demand: no second definition of independence is introduced.
 import {nativePointwiseStage,nativeScalarRegionTerm} from "./native-pointwise-graph.mjs";
-import {nativeRegionScalarBinding,nativeRegionScalarExpression} from "./native-owned-graph.mjs";
+import {nativeRegionScalarBinding,nativeRegionScalarExpression,prepareNativeMultiGraph} from "./native-owned-graph.mjs";
+import {isNativePersistentSequence,nativeSequenceAt} from "./native-persistent-sequence.mjs";
 import {validateNativeProgram,nativeFunctionTotal,evaluateNative,evaluateNativeCountedRecurrence,isAdmittedNativeSequence} from "./native-language.mjs";
 import {countedRecurrence,countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {specializeNativeJointMoments,evaluateNativeMomentBatch} from "./native-polynomial-demand.mjs";
@@ -352,7 +353,7 @@ function streamConsumers(graph,outputs){
           if(index<0n||index>=BigInt(node.length))return literal(binding(e.args[2]));
           // Strict fallback is total and cheaply admitted even when unused.
           binding(e.args[2]);
-          if(node.input)return literal(node.input.input[Number(index)]);
+          if(node.input)return literal(nativeSequenceAt(node.input.input,Number(index)));
           if(lanes.has(node))return reference({lane:lanes.get(node),index:Number(index),type:"int"});
           const slot=observe(JSON.stringify(["sample",node.id,String(index)]),{kind:"sample",node,index,seed:0n,type:"int"});
           return reference({slot:slot.slot,type:"int"});
@@ -388,7 +389,8 @@ function streamConsumers(graph,outputs){
 // Prefix boundaries partition the traversal into exact intervals where
 // every counted update either applies once or is the identity.
 const algebraicPlans=new WeakMap();
-function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics){
+function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics,resident=false){
+  const admitted=value=>isAdmittedNativeSequence(value)||resident&&Object.isFrozen(value)&&(Array.isArray(value)||isNativePersistentSequence(value));
   const program=graph.executable,functions=new Map(program.functions.map(f=>[f.name,f])),
     length=slot.node.length,acc=variable("gs_acc"),clock=variable("gs_index");
   if(slot.kind==="fold"&&slot.type!=="int")return;
@@ -444,7 +446,7 @@ function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics){
   if(!cache){cache=new Map();algebraicPlans.set(sourceProgram,cache);}
   const cached=cache.get(key);
   if(cached){
-    if(cached.intervals.some(p=>p.moment&&p.sources.some(i=>!isAdmittedNativeSequence(raw[i].input.input))))return;
+    if(cached.intervals.some(p=>p.moment&&p.sources.some(i=>!admitted(raw[i].input.input))))return;
     cache.delete(key);cache.set(key,cached);metrics.planHits++;
     return {...cached,raw};
   }
@@ -506,7 +508,7 @@ function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics){
       if(!recurrence)return;
       intervals.push({start,end,step,recurrence,captures:[]});
     }else if(allowMoments&&terms){
-      if(dependencies.some(i=>!isAdmittedNativeSequence(raw[i].input.input)))return;
+      if(dependencies.some(i=>!admitted(raw[i].input.input)))return;
       const momentStep={...step,parameters:[...step.parameters,...dependencies.map(i=>parameter(rawVariables[i].name))]},
         moment=specializeNativeJointMoments(momentStep,(e,env)=>evaluateNative(e,env));
       if(!moment)return;
@@ -536,7 +538,7 @@ function executeAlgebraicSlot(slot,plan,moments,metrics){
     }else{
       const env=new Map([["gs_index",0n]]);
       for(const i of part.dependencies){
-        env.set(plan.rawVariables[i].name,plan.raw[i].input.input[part.start]);metrics.sourceReads++;
+        env.set(plan.rawVariables[i].name,nativeSequenceAt(plan.raw[i].input.input,part.start));metrics.sourceReads++;
       }
       state=evaluateNative(part.body,env);
     }
@@ -560,7 +562,7 @@ function hasFoldDemand(fn){
   }
   foldDemand.set(fn,result);return result;
 }
-export function prepareNativeAlgebraicGraph(graph,{resources,sourceProgram=graph.executable}={}){
+export function prepareNativeAlgebraicGraph(graph,{resources,sourceProgram=graph.executable,blockSummary}={}){
   if(!graph.demands.some(d=>d.fn&&hasFoldDemand(d.fn)))return;
   const outputs=[...new Set(graph.demands.filter(d=>d.node).map(d=>d.node))];
   const stream=streamConsumers(graph,outputs);
@@ -576,7 +578,7 @@ export function prepareNativeAlgebraicGraph(graph,{resources,sourceProgram=graph
   for(const slot of stream.slots){
     let plan;
     const trial={...metrics};
-    try{plan=algebraicSlot(graph,slot,!outputs.length,sourceProgram,trial);}
+    try{plan=algebraicSlot(graph,slot,!outputs.length,sourceProgram,trial,!!blockSummary);}
     catch(error){if(!(error instanceof UnsupportedStream)&&!(error instanceof RangeError))throw error;}
     if(!plan)continue;
     Object.assign(metrics,trial);plans.set(slot,plan);
@@ -588,7 +590,7 @@ export function prepareNativeAlgebraicGraph(graph,{resources,sourceProgram=graph
   }
   const moments=new Map();
   try{
-    const values=evaluateNativeMomentBatch(requests,{resources,metrics});
+    const values=evaluateNativeMomentBatch(requests,{resources,metrics,blockSummary});
     for(let i=0;i<parts.length;i++){
       const {slot,part}=parts[i];
       if(!moments.has(slot))moments.set(slot,new Map());
@@ -628,6 +630,62 @@ export function prepareNativeAlgebraicGraph(graph,{resources,sourceProgram=graph
       reductionIterations:remaining.reduce((n,s)=>n+(s.kind==="fold"?BigInt(s.node.length):0n),0n)};
   return {stream:next,outputs,metrics,
     ...(!outputs.length&&!remaining.length?{values:finishNativeFanoutConsumers(next,[],[])}:{})};
+}
+
+// Identify actual joint collection work, not merely a function with
+// two collection parameters. Independent unary reductions retain the
+// existing resident evaluator and its sparse single-source deltas.
+const residentCandidates=new WeakMap();
+export function nativeResidentJointCandidate(program,fn){
+  let cache=residentCandidates.get(program);
+  if(!cache){cache=new Map();residentCandidates.set(program,cache);}
+  if(cache.has(fn.name))return cache.get(fn.name);
+  const functions=new Map(program.functions.map(f=>[f.name,f])),
+    pending=[fn],visited=new Set();
+  let fold=false,mixed=false;
+  while(pending.length){
+    const f=pending.pop();if(!f||visited.has(f))continue;visited.add(f);
+    const nodes=[f.body],seen=new Set();
+    while(nodes.length){
+      const e=nodes.pop();if(seen.has(e))continue;seen.add(e);
+      if(e.op==="fold")fold=true;
+      if(["fold","iterate","map_ints"].includes(e.op)&&
+        e.args.slice(e.op==="map_ints"?1:2).some(a=>a.type==="ints"))mixed=true;
+      if(e.callee)pending.push(functions.get(e.callee));
+      if(e.args)nodes.push(...e.args);
+    }
+  }
+  const result=fold&&mixed;cache.set(fn.name,result);return result;
+}
+
+// Resident bindings already own immutable typed values. Admit an
+// algebraic graph without the physical-stage profitability threshold;
+// direct reductions need no synthetic producer or array snapshot.
+// A multi-source demand is the new route; ordinary unary and opaque
+// state transitions keep their existing incremental evaluator.
+export function tryNativeResidentAlgebraicGraph(program,rows,{blockSummary}={}){
+  if(!blockSummary||!rows.length||!rows.some(({fn})=>fn.parameters.filter(p=>p.type==="ints").length>1))return;
+  const snapshots=new WeakMap(),snapshot=input=>{
+    if(!Object.isFrozen(input)||!(Array.isArray(input)||isNativePersistentSequence(input)))return;
+    let source=snapshots.get(input);
+    if(!source){source={input};snapshots.set(input,source);}
+    return source;
+  };
+  const graph=prepareNativeMultiGraph(program,rows,{snapshot,allowPointwise:true,algebraicOnly:true,
+    admitScalar:(v,t)=>t==="int"?typeof v==="bigint":t==="bool"&&typeof v==="boolean"});
+  if(!graph)return;
+  const result=prepareNativeAlgebraicGraph(graph,{sourceProgram:program,blockSummary});
+  if(!result)return;
+  if(result.values)return {values:result.values,metrics:result.metrics};
+  // Retain exact answers for solved consumers without making other
+  // requests give up their original evaluator or its observation trace.
+  const values=new Map();
+  for(let i=0;i<result.stream.consumers.length;i++){
+    const c=result.stream.consumers[i];
+    if(c.lane!==undefined||c.observations.some(o=>!Object.hasOwn(o,"exact")))continue;
+    values.set(i,finishNativeFanoutConsumers({...result.stream,consumers:[c]},[],[])[0]);
+  }
+  if(values.size)return {partial:values,metrics:result.metrics};
 }
 
 export function finishNativeFanoutConsumers(fanout,arrays,slots){

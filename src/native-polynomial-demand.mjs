@@ -4,10 +4,10 @@
 // receiving transition has an independently established refinement.
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {synthesizeAdditiveMomentPlan,synthesizeVectorAdditiveMomentPlan,synthesizeJointAdditiveMomentPlan} from "./native-fold-synthesis.mjs";
+import {synthesizeAdditiveMomentPlan,synthesizeVectorAdditiveMomentPlan,synthesizeJointAdditiveMomentPlan,translateNativeMoments} from "./native-fold-synthesis.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateExactMatrixRows} from "./native-exact-matrix.mjs";
-import {isNativePersistentSequence,nativeSequenceAt,nativeSequenceValues} from "./native-persistent-sequence.mjs";
+import {isNativePersistentSequence,nativeSequenceAt,nativeSequenceValues,reduceNativeAlignedSequenceBlocks} from "./native-persistent-sequence.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 
@@ -156,20 +156,102 @@ function momentIdentity(cache,sources,powers,start,end){
 // index origins. Each demanded source cell and each distinct power at
 // that cell is read or computed once. Only finished summaries enter
 // the resource-accounted cache.
-export function evaluateNativeMomentBatch(requests,{resources=nativeResources,metrics}={}){
+// The exact numeric summaries of resident input blocks belong to the
+// same bounded demand scope as all other derived values. Their identity
+// contains only source node capabilities, relative views and powers.
+// Neither a source revision, a coefficient, nor an absolute index is
+// part of a block key. Translate the moment vector when joining blocks.
+function residentMomentSegment(items,start,end,summary,metrics){
+  const sources=[],indices=new Map(),demands=items.map(item=>{
+    const factors=item.factors.map(f=>{
+      if(!indices.has(f.source)){indices.set(f.source,sources.length);sources.push(f.source);}
+      return {column:indices.get(f.source),power:f.power};
+    });
+    return {item,factors,columns:factors.map(f=>f.column),degree:item.degree};
+  }),work={};
+  function key(d,views,count){
+    const factors=new Map();
+    for(let i=0;i<views.length;i++){
+      const v=views[i],id=summary.id(v.node),coordinate=id+":"+v.offset,
+        prior=factors.get(coordinate);
+      if(prior)prior.power+=d.factors[i].power;
+      else factors.set(coordinate,{id,offset:v.offset,power:d.factors[i].power});
+    }
+    return "joint-moment-block:"+JSON.stringify([count,
+      [...factors.values()].sort((a,b)=>a.id-b.id||a.offset-b.offset)
+        .map(f=>[f.id,f.offset,f.power])]);
+  }
+  const empty=d=>Array(d.degree+1).fill(0n);
+  const results=reduceNativeAlignedSequenceBlocks(sources,start,end,demands,{
+    empty,
+    read(d,views,count){
+      const value=summary.get(key(d,views,count));
+      if(value?.length>d.degree)return value;
+    },
+    write(d,views,count,total){
+      const k=key(d,views,count),prior=summary.get(k);
+      if(prior?.length>=total.length)return;
+      const bytes=64+total.reduce((n,v)=>n+32+Math.ceil(v.toString(16).length/2),0);
+      if(!summary.put(k,Object.freeze(total),bytes)&&metrics)
+        metrics.blockRetentionMisses=(metrics.blockRetentionMisses??0)+1;
+    },
+    block(missing,columns,count){
+      // Share powers of the same source at each row across all missing
+      // moment families. No intermediate input or output vector.
+      const values=new Map(missing.map(d=>[d,empty(d)])),powerIds=new Map(),powers=[],row=new Map(),
+        assignments=missing.map(d=>d.factors.map(f=>{
+          const k=f.column+":"+f.power;
+          if(!powerIds.has(k)){powerIds.set(k,powers.length);powers.push({...f});}
+          return powerIds.get(k);
+        }));
+      for(let i=0;i<count;i++){
+        for(const [c,v] of columns)row.set(c,v.values[v.offset+i]);
+        for(const f of powers){
+          const x=row.get(f.column);
+          f.value=f.power===1?x:f.power===2?x*x:x**BigInt(f.power);
+        }
+        const index=BigInt(i);
+        for(let j=0;j<missing.length;j++){
+          const d=missing[j],total=values.get(d),ids=assignments[j];
+          let term=ids.length?powers[ids[0]].value:1n;
+          for(let k=1;k<ids.length;k++)term*=powers[ids[k]].value;
+          total[0]+=term;
+          for(let q=1;q<total.length;q++){term*=index;total[q]+=term;}
+        }
+      }
+      return values;
+    },
+    combine(d,left,right,cut){
+      const shifted=translateNativeMoments(right.slice(0,d.degree+1),BigInt(cut));
+      return shifted.map((v,i)=>v+left[i]);
+    }
+  },work);
+  for(const d of demands){
+    const item=d.item,total=translateNativeMoments(results.get(d).slice(0,d.degree+1),BigInt(start-item.start));
+    for(let i=0;i<total.length;i++)item.total[i]+=total[i];
+  }
+  if(metrics){
+    metrics.sourceReads+=work.sourceReads??0;
+    for(const [from,to] of [["reusedBlocks","blockHits"],["reusedElements","blockReusedElements"],
+      ["evaluatedBlocks","blockBuilds"],["evaluatedElements","blockEvaluatedRows"],["compositions","blockCompositions"]])
+      metrics[to]=(metrics[to]??0)+(work[from]??0);
+  }
+}
+
+export function evaluateNativeMomentBatch(requests,{resources=nativeResources,metrics,blockSummary}={}){
   if(!requests.length)return [];
-  const cache=momentCache(resources),misses=new Map(),answers=[];
+  const cache=blockSummary?{ids:new WeakMap(),serial:0}:momentCache(resources),misses=new Map(),answers=[];
   const hit=shared=>{
     if(metrics){metrics.momentHits++;if(shared)metrics.momentShares=(metrics.momentShares??0)+1;}
   };
   for(const {sources,start,end,families} of requests){
     if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||
-      sources.some(s=>!Array.isArray(s)||!Object.isFrozen(s)||end>s.length))
+      sources.some(s=>!(Array.isArray(s)||blockSummary&&isNativePersistentSequence(s))||!Object.isFrozen(s)||end>s.length))
       throw new Error("GS moments: expected admitted immutable source range");
     const values=new Map();answers.push(values);
     for(const [label,{powers,degree}] of families){
       const {key,factors}=momentIdentity(cache,sources,powers,start,end),
-        prior=cache.entries.get(key);
+        prior=cache.entries?.get(key);
       if(prior&&prior.total.length>degree){
         cache.entries.delete(key);cache.entries.set(key,prior);values.set(label,prior.total);hit(false);continue;
       }
@@ -199,7 +281,16 @@ export function evaluateNativeMomentBatch(requests,{resources=nativeResources,me
     for(const item of e.remove)active.delete(item);
     for(const item of e.add)active.add(item);
     if(!active.size)continue;
-    const items=[...active],columns=new Map(),cells=[],powers=[],row=[];
+    const items=[...active];
+    if(blockSummary){
+      residentMomentSegment(items,start,end,blockSummary,metrics);
+      if(metrics){
+        metrics.momentRows=(metrics.momentRows??0)+end-start;
+        metrics.momentPasses=(metrics.momentPasses??0)+1;
+      }
+      continue;
+    }
+    const columns=new Map(),cells=[],powers=[],row=[];
     for(const item of items){
       item.indices=item.factors.map(f=>{
         if(!columns.has(f.id)){
@@ -249,6 +340,11 @@ export function evaluateNativeMomentBatch(requests,{resources=nativeResources,me
       [...misses.values()].filter(item=>item.factors.length>1).length;
   }
   for(const {key,total,outputs} of misses.values()){
+    if(blockSummary){
+      const frozen=Object.freeze(total);
+      for(const [values,label] of outputs)values.set(label,frozen);
+      continue;
+    }
     const prior=cache.entries.get(key);
     if(prior){cache.entries.delete(key);cache.bytes-=prior.bytes;}
     const frozen=Object.freeze(total),bytes=96+key.length*2+total.reduce((n,v)=>n+32+Math.ceil(v.toString(16).length/2),0);
@@ -259,7 +355,7 @@ export function evaluateNativeMomentBatch(requests,{resources=nativeResources,me
     cache.entries.set(key,{total:frozen,bytes});cache.bytes+=bytes;
     for(const [values,label] of outputs)values.set(label,frozen);
   }
-  if(misses.size)cache.client.update(cache.bytes);
+  if(!blockSummary&&misses.size)cache.client.update(cache.bytes);
   return answers;
 }
 export function evaluateNativeMomentRange(plan,source,start=0,end=source.length,options){

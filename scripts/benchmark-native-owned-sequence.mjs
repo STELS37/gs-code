@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
 import {compileNative,runNativeProgram,nativeArguments} from "../src/native-language.mjs";
 import {tryNativeOwnedRegion} from "../src/native-owned-sequence.mjs";
-import {runNativeBatch} from "../src/native-computation.mjs";
+import {runNativeBatch,createNativeRevisionDemand} from "../src/native-computation.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 
 const pair=[
@@ -18,7 +18,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream")&&!process.argv.includes("--algebraic")&&!process.argv.includes("--joint-moments"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream")&&!process.argv.includes("--algebraic")&&!process.argv.includes("--joint-moments")&&!process.argv.includes("--resident-joint"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -440,5 +440,67 @@ if(process.argv.includes("--joint-moments")){
         cold:cold.value.execution.ownedRegion.algebraicDemand,warm:e.algebraicDemand,checked:true}));
       resources.withBudget(0,()=>{});
     }
+  }
+}
+
+// Compare complete revision demands with and without joint block summaries.
+// Every point edit is independently checked against the direct integer sum.
+if(process.argv.includes("--resident-joint")){
+  const p=compileNative([
+    "fn shift(x:int,i:int,k:int)->int=x+k;",
+    "fn stage(s:ints,k:int)->ints=map_ints(shift,s,k);",
+    "fn dot(a:int,v:int,i:int,t:ints,k:int)->int=a+k*v*ints_get(t,i,0);",
+    "fn weighted(a:int,v:int,i:int,t:ints,k:int)->int=a+v*ints_get(t,i,0)+k*i*v;",
+    "fn total(s:ints,t:ints,k:int)->int=fold(dot,s,7,t,k);",
+    "fn report(s:ints,t:ints,k:int)->int=fold(weighted,stage(s,3),11,stage(t,2),k);"
+  ].join("\n"));
+  const requests=k=>[
+    {function:"total",sequenceBindings:{s:"a",t:"b"},arguments:{k}},
+    {function:"total",sequenceBindings:{s:"b",t:"a"},arguments:{k:k+1}},
+    {function:"report",sequenceBindings:{s:"a",t:"b"},arguments:{k}}
+  ];
+  for(const n of [8192,65536]){
+    const a=Array.from({length:n},(_,i)=>String(i%17-8)),b=Array.from({length:n},(_,i)=>String(i%23-11)),
+      edits=[["a",17,"99"],["b",Math.floor(n/2)+3,"-71"],["a",n-1,"77"],["b",16,"57"]];
+    function trial(jointMoments){
+      const resources=createNativeResourcePool({maxBytes:24*1024*1024}),
+        demand=createNativeRevisionDemand({resources,maxMemoBytes:16*1024*1024,jointMoments}),
+        state={a:a.slice(),b:b.slice()},samples=[],reads=[];
+      const expected=k=>{
+        let dot=0n,weighted=11n;
+        for(let i=0;i<n;i++){
+          const x=BigInt(state.a[i]),y=BigInt(state.b[i]),v=x+3n;
+          dot+=x*y;weighted+=v*(y+2n)+BigInt(k)*BigInt(i)*v;
+        }
+        return [7n+BigInt(k)*dot,7n+BigInt(k+1)*dot,weighted];
+      };
+      try{
+        let cold=time(()=>demand.run(p,requests(2),{initial:state})),r=cold.value;
+        assert.deepEqual(r.epochs[0].values,expected(2));
+        const coldReads=r.epochs[0].execution.residentMomentSourceReads;
+        for(const [name,i,v] of edits){
+          state[name][i]=v;
+          const measured=time(()=>demand.run(p,requests(2),{baseSequenceRevision:r.sequenceRevision,
+            deltas:[{[name]:{length:n,edits:[[i,1,[v]]]}}]}));
+          r=measured.value;assert.deepEqual(r.epochs[0].values,expected(2));samples.push(measured.ms);
+          reads.push(r.epochs[0].execution.residentMomentSourceReads);
+        }
+        const coefficients=time(()=>demand.run(p,requests(19),{baseSequenceRevision:r.sequenceRevision}));
+        assert.deepEqual(coefficients.value.epochs[0].values,expected(19));
+        return {coldMs:cold.ms,editMs:median(samples),coefficientMs:coefficients.ms,coldReads,editReads:reads,
+          coefficientReads:coefficients.value.epochs[0].execution.residentMomentSourceReads,
+          retainedBytes:coefficients.value.execution.retainedBytes};
+      }finally{demand.close();}
+    }
+    const samples={previous:[],joint:[]};
+    for(let round=0;round<3;round++)
+      for(const joint of round%2?[true,false]:[false,true])samples[joint?"joint":"previous"].push(trial(joint));
+    const summarize=xs=>({coldMs:median(xs.map(x=>x.coldMs)),editMs:median(xs.map(x=>x.editMs)),
+      coefficientMs:median(xs.map(x=>x.coefficientMs)),retainedBytes:median(xs.map(x=>x.retainedBytes)),
+      coldReads:xs[0].coldReads,editReads:xs[0].editReads,coefficientReads:xs[0].coefficientReads});
+    const previous=summarize(samples.previous),joint=summarize(samples.joint);
+    console.log(JSON.stringify({workload:"resident-joint",length:n,requests:3,revisions:4,
+      previous,joint,editSpeedup:previous.editMs/joint.editMs,
+      coefficientSpeedup:previous.coefficientMs/joint.coefficientMs,checked:true}));
   }
 }

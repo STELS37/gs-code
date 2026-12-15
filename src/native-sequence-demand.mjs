@@ -6,6 +6,7 @@ import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative
 import {createNativeDemandScope} from "./native-computation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {specializeNativeMoments,addNativeMomentPoint as addMomentPoint} from "./native-polynomial-demand.mjs";
+import {tryNativeResidentAlgebraicGraph,nativeResidentJointCandidate} from "./native-dense-fusion.mjs";
 import {synthesizeAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
@@ -279,9 +280,13 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   derivedFoldDemands:0,projectedSequenceDemands:0,projectionEvaluatedBlocks:0,projectionReusedBlocks:0,
   projectionEvaluatedElements:0,projectionReusedElements:0,projectionCompositions:0,projectionRetentionMisses:0,
   firstMatchDemands:0,firstMatchStepEvaluations:0,firstMatchReusedElements:0,firstMatchSkippedElements:0,
-  firstMatchCompositions:0,firstMatchRetentionMisses:0});
+  firstMatchCompositions:0,firstMatchRetentionMisses:0,
+  residentJointDemands:0,residentMomentSourceReads:0,residentMomentBlockHits:0,
+  residentMomentBlockBuilds:0,residentMomentReusedElements:0,residentMomentEvaluatedRows:0,
+  residentMomentCompositions:0,residentMomentRetentionMisses:0,residentMomentPlanHits:0,
+  residentMomentPlanBuilds:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[];
   // Store only sparse changed values, never old input roots or programs.
@@ -863,11 +868,49 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         if(epoch)advance(deltas[epoch-1]);
         sourceByValue=new Map([...sources.values()].map(state=>[state.value,state]));
         scope.beginSources(new Map([...sources.values()].map(state=>[state.id,state])),epochToken);
-        const values=prepared.map(({fn,items,env})=>{
+        for(const {items,env} of prepared)
           for(const {name,tree,base} of items)env.set(name,bindSequenceValue(base,tree,sources));
+        const projected=new Map();
+        // Multi-source scalar demands can share exact algebraic summaries
+        // of the resident roots. Other requests retain their ordinary
+        // invocation/observation path. The existing scope owns the bytes.
+        if(incremental&&jointMoments&&scope.budget){
+          const candidates=prepared.flatMap((row,index)=>{
+            const {fn,env}=row;
+            return ["int","bool"].includes(fn.resultType)&&fn.parameters.every(p=>["ints","int","bool"].includes(p.type))&&
+              fn.parameters.filter(p=>p.type==="ints").length>1&&nativeFunctionTotal(program,fn.name)&&
+              nativeResidentJointCandidate(program,fn)&&
+              fn.parameters.some(p=>p.type==="ints"&&isNativePersistentSequence(env.get(p.name)))?[{...row,index}]:[];
+          });
+          if(candidates.length){
+            const result=tryNativeResidentAlgebraicGraph(program,candidates,{blockSummary:{
+              get:key=>scope.summary.get(key),
+              put:(key,value,bytes)=>scope.summary.put(key,value,bytes),
+              id:node=>{
+                let id=nodeIds.get(node);
+                if(id===undefined){id=++nextNode;nodeIds.set(node,id);}
+                return id;
+              }
+            }});
+            if(result){
+              for(let i=0;i<candidates.length;i++){
+                if(result.values||result.partial?.has(i))
+                  projected.set(candidates[i].index,result.values?result.values[i]:result.partial.get(i));
+              }
+              metrics.residentJointDemands+=projected.size;
+              for(const [from,to] of [["sourceReads","residentMomentSourceReads"],
+                ["blockHits","residentMomentBlockHits"],["blockBuilds","residentMomentBlockBuilds"],
+                ["blockReusedElements","residentMomentReusedElements"],["blockEvaluatedRows","residentMomentEvaluatedRows"],
+                ["blockCompositions","residentMomentCompositions"],["blockRetentionMisses","residentMomentRetentionMisses"],
+                ["planHits","residentMomentPlanHits"],["planBuilds","residentMomentPlanBuilds"]])
+                metrics[to]+=result.metrics[from]??0;
+            }
+          }
+        }
+        const values=prepared.map(({fn,env},index)=>{
           // The storage root is already immutable. Returning it does not
           // require an epoch snapshot, even when old values stay visible.
-          return evaluateNativeEntry(fn,env,functions,scope.memo);
+          return projected.has(index)?projected.get(index):evaluateNativeEntry(fn,env,functions,scope.memo);
         });
         for(const key of Object.keys(totals))totals[key]+=metrics[key];
         const work=scope.work();
