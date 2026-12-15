@@ -559,32 +559,14 @@
         ],
         "evidence": "Independent entry protocol decoding and exact canonical record-lowering replay",
         "expressionFrontend": {
-          "source": "src/selfhost/frontend.gs",
+          "source": "src/selfhost/parser-graph.gs",
           "adapter": "src/native-parser-graph.mjs",
-          "format": "gs-code/native-linux-frontend-v1",
-          "compile": [
-            "node",
-            "src/cli.mjs",
-            "native-linux-frontend",
-            "gs-frontend"
-          ],
-          "verify": [
-            "node",
-            "src/cli.mjs",
-            "native-linux-frontend-check",
-            "gs-frontend"
-          ],
           "entries": [
-            "frontend_tokens",
-            "pg_parse"
-          ],
-          "diagnosticEntries": [
             "lexical_trace_units",
             "pg_tokens",
             "pg_parse"
           ],
-          "encoding": "u64-le source-unit count, s32-le UTF-16 units; compact token and node records",
-          "runtime": "One mapped arena, embedded canonical grammar, no lexical trace buffer or intermediate process transfers",
+          "encoding": "s32 packed regions, canonical punctuation table, token spans, backward-linked expression nodes",
           "validation": "Existing canonical typed IR validator; see docs/ARCHITECTURE.md#native-expression-continuation-graph"
         }
       }
@@ -1125,5 +1107,5 @@
       ]
     ]
   },
-  "identity": "ca80d4b256391e01bbc0d03948f7b4c49d8f606b0b40ede6eb15018c3d566a39"
+  "identity": "532dfdbd95004c432bed5c5a9248afa4cf84d68b1696d0789bc563734ba81342"
 }
