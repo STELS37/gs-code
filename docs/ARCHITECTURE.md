@@ -4305,15 +4305,33 @@ sampling and color model, not exact continuous-area integration or
 linear-light color management. The surface API accepts RGBA colors and
 opacity; portable GS presentation syntax currently still specifies RGB.
 
-A changed shape invalidates the union of old and new intersected
-32-by-32 tiles. Tiles replay all relevant layers in source order, not
-only the changed shape, so removal and transparency are correct.
-Unchanged commands generate no tile work. Paint lookup tables are
-reference-counted by color and opacity; scanlines are reused horizontally
-within a tile row. Persistent pixel storage is four bytes per pixel,
-with one reusable 16 KiB sample buffer. The configurable allocation
-budget covers these two buffers, not the complete JS heap, spatial
-index, output copies or temporary PNG compression buffers.
+A changed shape affects the union of old and new intersected
+32-by-32 tiles. Rectangles use exact discrete sample support, excluding
+neighboring tiles that contain none of their samples. An unchanged
+higher opaque layer that covers every sample suppresses hidden edits;
+removal or a change in coverage exposes the underlying layers again.
+Ordered compositing prefixes and scanline facts reuse unchanged work.
+The committed framebuffer consists of immutable constant, row, column
+or dense tiles; one reusable 16 KiB scratch buffer holds sample values.
+The allocation planner reserves dense frame and scratch capacity;
+optional local coverage and prefix facts share the remaining budget
+(up to 8 MiB). These estimates are not a bound on the entire JS heap,
+spatial index, output copies or temporary PNG compression buffers.
+
+Independent surfaces can also share immutable geometry, material,
+coverage, prefix, framebuffer and transport facts through the bounded
+raster fact pool under the common resource coordinator. Raster effect
+identity is evaluated in tile-local sample coordinates. For an opaque
+layer proved to cover every sample, source-over composition is independent
+of the destination. The canonical ordered effect therefore begins at
+the last complete overwrite, ignores preceding layers and background,
+and represents the overwrite by its exact full sample support regardless
+of its original geometry. Its paint, later ordered effects and tile
+dimensions still determine the result. Complete-coverage proof results
+are themselves reusable for matching geometry. A receiving surface
+establishes its own current overwrite rank; no cached scene rank or ID
+can suppress an unrelated edit. Optional facts may be evicted without
+changing committed pixels or future results.
 
 The native-app-raster CLI opens committed application state and exports
 a selected scene with optional width, height and background, without a
@@ -4355,6 +4373,30 @@ The resident framebuffer used 1,048,576 bytes plus 16,384 bytes of
 sample scratch. This comparison uses the same CPU rasterizer and
 excludes application execution, display blit, PNG encoding and
 comparison copies; it is not a comparison against GPU frameworks.
+
+The shared-effect experiment on DE3 (20 independent 192-by-128 surfaces,
+seven paired trials, baseline bedd1c4) used different backgrounds and
+16 different covered layers, alternating rectangular and elliptical
+opaque gradient covers, followed by a translucent overlay. After the
+seed surface, all 480 tiles were reused with zero rasterized pixels
+(previously 491,520) and zero layer visits (previously 920).
+Median flush time was 212.19 ms versus 4.75 ms (44.7 times);
+median scene setup plus flush was 221.16 ms versus 12.79 ms (17.3 times).
+Shared estimated fact residency decreased from 8,382,374 to 699,460
+bytes. All RGBA results matched the uncached reference. The control
+with only translucent layers had 5.92 versus 4.83 ms flush time;
+the mixed partial-coverage control had 5.21 versus 5.05 ms flush
+time and 7.44 versus 8.11 ms setup plus flush, so a universal speedup
+is not established. The benchmark excludes the first seed, readback,
+display and PNG encoding. Reproduce the current shared versus
+uncached case with:
+
+~~~sh
+node scripts/benchmark-native-raster.mjs --shared-effects 20 7
+~~~
+
+An optional fifth argument is a previous raster module with compatible
+relative imports, to compare two shared implementations.
 
 ### Semantic materials
 

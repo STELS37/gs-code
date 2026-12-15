@@ -477,7 +477,8 @@ test("committed raster tiles share immutable payloads and exact PNG text across 
     // A different ordered paint program has exactly the same output.
     c.set("covered",rect([0,0,w,h],"#ab1100"));c.set("new",solid);
     const third=c.flush();
-    assert.equal(third.sharedFrameHits,first.sharedFrameHits);
+    assert.equal(third.sharedFrameHits,first.tiles.length);
+    assert.equal(third.shapeVisits,0);
     assert.equal(c.stats().frameFactBuilds,0);
     assert.equal(c.stats().uniqueFrameFacts,1);
     assert.deepEqual(c.pixels(),a.pixels());
@@ -574,4 +575,74 @@ test("translated GS components share exact local tile effects, not absolute posi
     assert.equal(exact.sharedFrameHits,4);
     assert.deepEqual(c.pixels(),d.pixels());
   }finally{pool.close();}
+});
+
+test("complete opaque sample overwrite canonicalizes independent backgrounds, covered layers and witness geometry",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=73,h=65;
+  const make=background=>createNativeRasterSurface({width:w,height:h,background,sharedFacts:pool});
+  const a=make("#123456"),b=make("#aabbcc80"),bare=createNativeRasterSurface({width:w,height:h,background:"#aabbcc80"});
+  const cover={kind:"rect",coords:[0,0,w,h],visible:true,
+    gradient:{coords:[0,0,w,h],from:"#175cdd",to:"#e8ab31"}},
+    ellipse={...cover,kind:"ellipse",coords:[-w,-h,2*w,2*h]},
+    top=rect([2,3,w-1,h-2],"#29582ca0");
+  try{
+    a.set("hidden",rect([0,0,w,h],"#11aa44"));a.set("cover",cover);a.set("top",top);
+    a.flush();
+    for(const s of [b,bare]){
+      s.set("unused",rect([0,0,0,0],"#112233"));s.delete("unused");
+      for(let i=0;i<5;i++)s.set("under"+i,rect([i,i,w-i,h-i],"#aa11bb80"));
+      s.set("differentCover",ellipse);s.set("differentTop",top);
+    }
+    const hit=b.flush();bare.flush();
+    assert.equal(hit.sharedOpaqueFrameHits,b.stats().totalTiles);
+    assert.equal(hit.shapeVisits,0);assert.equal(hit.pixels,0);assert.ok(hit.keyElidedLayers>0);
+    assert.deepEqual(b.pixels(),a.pixels());assert.deepEqual(b.pixels(),bare.pixels());
+    // Same exact coverage fact and canonical prefix, different overlay.
+    const next={...top,color:"#3177dda0"};
+    for(const s of [b,bare])s.set("differentTop",next);
+    const partial=b.flush();bare.flush();
+    assert.ok(partial.sharedCoverHits>0);
+    assert.ok(partial.sharedPrefixHits>0);
+    assert.deepEqual(b.pixels(),bare.pixels());
+    for(const s of [b,bare])s.set("under4",rect([0,0,w,h],"#ff1200"));
+    assert.equal(b.flush().pixels,0);bare.flush();
+    assert.deepEqual(b.pixels(),bare.pixels());
+    // Losing opacity or coverage makes the previously elided facts
+    // observable again; a false complete-coverage result is reusable
+    // only for the same exact sample support.
+    for(const c of [{...ellipse,opacity:254},{...cover,coords:[0,0,w-.5,h]},ellipse]){
+      for(const s of [b,bare])s.set("differentCover",c);
+      b.flush();bare.flush();assert.deepEqual(b.pixels(),bare.pixels());
+    }
+    pool.setBudget(0);
+    assert.equal(pool.stats().estimatedBytes,0);
+    for(const s of [b,bare])s.delete("differentCover");
+    b.flush();bare.flush();assert.deepEqual(b.pixels(),bare.pixels());
+    assert.notDeepEqual(b.pixels(),a.pixels());
+    pool.setBudget(1024*1024);
+    for(const s of [b,bare])s.set("differentCover",ellipse);
+    b.flush();bare.flush();assert.deepEqual(b.pixels(),bare.pixels());
+    // The restored cover was appended above the old overlay. Rank is
+    // reconstructed from the current witness, never a cached scene ID.
+    for(const s of [b,bare])s.set("differentTop",{...top,color:"#ffffff"});
+    assert.equal(b.flush().pixels,0);bare.flush();
+    assert.deepEqual(b.pixels(),bare.pixels());
+  }finally{pool.close();}
+});
+
+test("rectangle support excludes zero-sample adjacent tiles and retains fractional edge samples",()=>{
+  const w=64,h=64,s=createNativeRasterSurface({width:w,height:h});
+  s.set("r",rect([0,0,32,32],"#194aa0"));s.flush();
+  const next=rect([0,0,32,32],"#a45510");
+  s.set("r",next);assert.equal(s.stats().dirtyTiles,1);
+  assert.equal(s.flush().tiles.length,1);assert.deepEqual(s.pixels(),reference(w,h,[next]));
+  const noSample={...next,coords:[0,0,32.24,32.24]};
+  s.set("r",noSample);assert.equal(s.stats().dirtyTiles,1);
+  assert.equal(s.flush().tiles.length,0);
+  const newSample={...next,coords:[0,0,32.26,32.26]};
+  s.set("r",newSample);assert.equal(s.stats().dirtyTiles,4);
+  assert.equal(s.flush().tiles.length,3);assert.deepEqual(s.pixels(),reference(w,h,[newSample]));
+  s.delete("r");assert.equal(s.stats().dirtyTiles,4);s.flush();
+  assert.ok(s.pixels().every(v=>v===0));
 });

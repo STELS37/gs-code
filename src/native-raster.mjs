@@ -103,7 +103,14 @@ function makeGeometry(command,fit,width,height,previous){
     Math.max(0,sampleStart(points[0])),Math.max(0,sampleStart(points[1])),
     Math.min(width*2,sampleStart(points[2])),Math.min(height*2,sampleStart(points[3]))
   ]:undefined;
-  if(sampleRect&&(sampleRect[0]>=sampleRect[2]||sampleRect[1]>=sampleRect[3]))return null;
+  if(sampleRect){
+    const [l,t,r,b]=sampleRect;
+    if(l>=r||t>=b)return null;
+    // Exact discrete support: an edge touching the next tile without
+    // covering any of its samples has no raster dependency there.
+    bounds.l=Math.floor(l/2);bounds.t=Math.floor(t/2);
+    bounds.r=Math.ceil(r/2);bounds.b=Math.ceil(b/2);
+  }
   return {type,points,bounds,clip,curveMetrics,path,contours,sampleRect,fill:command.fill??"evenodd"};
 }
 function scanSpan(g,sy,width){
@@ -678,9 +685,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     };
     return shared?shared.run(project):project();
   }
-  function tileLayerKey(item,sx,sy,sw,sh,qx,qy){
-    const g=item.geometry,m=item.materialBasis,
-      cx=v=>Math.max(0,Math.min(sw,v-sx)),cy=v=>Math.max(0,Math.min(sh,v-sy)),
+  function tileGeometryKey(g,sx,sy,sw,sh,qx,qy){
+    const cx=v=>Math.max(0,Math.min(sw,v-sx)),cy=v=>Math.max(0,Math.min(sh,v-sy)),
       support=r=>cx(r[0])+","+cy(r[1])+","+cx(r[2])+","+cy(r[3]);
     // All fields are canonical integers, hex colors or interned ordinals.
     // Delimiters cannot occur in those atoms. No hashing or ambiguous
@@ -693,17 +699,19 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         (b.clip?support(b.clip):"0,0,"+sw+","+sh)+"/"+
         (b.contours?"c"+b.contours.map(c=>c?cy(c[0])+","+cy(c[1]):"n").join(";"):"n");
     }
+    return geometry;
+  }
+  function tileMaterialKey(m,qx,qy){
     const paint=m.solid??m.identity+":"+(qx*m.dx+qy*m.dy+m.phase);
-    return geometry+"/"+(m.solid?"s":"g")+paint;
+    return (m.solid?"s":"g")+paint;
   }
   function drawTile(index,rowCache,stats){
     const tile=region(index),{x,y,width:w,height:h}=tile,sw=w*2,sh=h*2;
     const samples=sw*sh,bucket=buckets.get(index),items=[...(bucket??[])].sort((a,b)=>a.rank-b.rank),
-      keyBase=shared&&items.length?w+","+h+","+bgWord+":":undefined,
+      keyBase=shared&&items.length?w+","+h+",":undefined,
       qx=keyBase===undefined?0n:BigInt(x)*Q,qy=keyBase===undefined?0n:BigInt(y)*Q,
-      commandKeys=keyBase===undefined?undefined:items.map(item=>tileLayerKey(item,x*2,y*2,sw,sh,qx,qy));
-    const semanticKey=(kind,end)=>keyBase===undefined?undefined:kind+":"+keyBase+commandKeys.slice(0,end).join("|");
-    const frameKey=semanticKey("frame",items.length),known=frameKey===undefined?undefined:shared.get(frameKey);
+      geometryKeys=keyBase===undefined?undefined:[];
+    const geometryKey=i=>geometryKeys[i]??=tileGeometryKey(items[i].geometry,x*2,y*2,sw,sh,qx,qy);
     let prefix=prefixes.get(index);
     const rankIndex=cut=>{
       let lo=0,hi=items.length;
@@ -713,42 +721,66 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     function setBarrier(rank){
       if(bucket){if(rank!==undefined)opaqueRanks.set(bucket,rank);else opaqueRanks.delete(bucket);}
     }
+    function completeCoverage(i){
+      const g=items[i].geometry;
+      if(!shared||g.sampleRect||g.bounds.l>x||g.bounds.t>y||g.bounds.r<x+w||g.bounds.b<y+h)
+        return coversTile(g,x,y,w,h,rowCache,stats);
+      // Exact tile-local geometry, independent of paint and source ID.
+      // The cached Boolean is an optional proof result, not a bounds
+      // approximation; both successful and failed witnesses are reusable.
+      const key="cover:"+keyBase+geometryKey(i),known=shared.get(key);
+      if(known!==undefined){stats.sharedCoverHits++;return known;}
+      const result=coversTile(g,x,y,w,h,rowCache,stats);
+      shared.put(key,result,16);
+      return result;
+    }
+    let resume=prefix?rankIndex(prefix.cut):0,first=0,cover,restored=false;
+    // A valid prefix already establishes its last complete overwrite.
+    // Search only the suffix, using reusable exact coverage witnesses.
+    for(let i=items.length-1;i>=resume;i--){
+      const item=items[i];
+      if(item.paint.paint.a===255&&completeCoverage(i)){first=i;cover=item;break;}
+    }
+    const barrierIndex=cover?first:prefix?.barrier===undefined?undefined:rankIndex(prefix.barrier),
+      barrier=barrierIndex===undefined?undefined:items[barrierIndex].rank;
+    setBarrier(barrier);
+    if(shared&&barrierIndex!==undefined)stats.keyElidedLayers+=barrierIndex;
+    // After a proved complete overwrite, the preceding composition
+    // (including the background) has no semantic effect. The witness
+    // itself has identical sample support regardless of its geometry.
+    // Build the observable ordered key once for both frame and prefix.
+    const start=barrierIndex??0,keys=keyBase===undefined?undefined:[],
+      keyHead=keyBase===undefined?undefined:keyBase+(barrierIndex===undefined?bgWord:"opaque")+":";
+    if(keys)for(let i=start;i<items.length;i++){
+      const geometry=i===barrierIndex?"r/0,0,"+sw+","+sh:
+        geometryKeys[i]??tileGeometryKey(items[i].geometry,x*2,y*2,sw,sh,qx,qy);
+      keys.push(geometry+"/"+tileMaterialKey(items[i].materialBasis,qx,qy));
+    }
+    const frameKey=keys?"frame:"+keyHead+keys.join("|"):undefined,
+      known=frameKey===undefined?undefined:shared.get(frameKey);
     if(known!==undefined){
-      setBarrier(known.barrierIndex===undefined?undefined:items[known.barrierIndex].rank);
       stats.sharedFrameHits++;stats.sharedPixels+=w*h;
-      return {tile,changed:publishFrame(index,known.frame,true)};
+      if(barrierIndex!==undefined)stats.sharedOpaqueFrameHits++;
+      return {tile,changed:publishFrame(index,known,true)};
     }
     const cut=dirtyRanks.get(index)??items.at(-1)?.rank,cutIndex=cut===undefined?0:rankIndex(cut),
-      prefixKey=cutIndex?semanticKey("prefix",cutIndex):undefined;
-    let resume=prefix?rankIndex(prefix.cut):0;
+      prefixKey=keys&&cutIndex>start?"prefix:"+keyHead+keys.slice(0,cutIndex-start).join("|"):undefined;
     if(prefixKey!==undefined&&cutIndex>resume){
       const knownPrefix=shared.get(prefixKey);
       if(knownPrefix!==undefined){
-        prefix={...knownPrefix,cut,barrier:knownPrefix.barrierIndex===undefined?undefined:items[knownPrefix.barrierIndex].rank};
+        prefix={...knownPrefix,cut,barrier};
         resume=cutIndex;stats.sharedPrefixHits++;
-      }
-    }
-    let first=0,cover,restored=false;
-    // A valid prefix already proves every layer below its boundary,
-    // including the last complete overwrite in that prefix. Search
-    // for newer opaque covers only in the uncomputed suffix.
-    for(let i=items.length-1;i>=resume;i--){
-      const item=items[i];
-      if(item.paint.paint.a===255&&coversTile(item.geometry,x,y,w,h,rowCache,stats)){
-        first=i;cover=item;break;
+        if(cover&&first<resume)cover=undefined;
       }
     }
     if(!cover&&prefix){
       first=resume;restored=true;
     }
-    const barrier=cover?.rank??(restored?prefix.barrier:undefined);
-    setBarrier(barrier);
-    const barrierIndex=barrier===undefined?undefined:rankIndex(barrier);
     function finishFrame(fact){
       const changed=publishFrame(index,fact);
       if(frameKey!==undefined){
         const frame=frames[index]??zeroFrame;
-        shared.put(frameKey,{frame,barrierIndex},64,frame,frame.bytes);
+        shared.put(frameKey,frame,32,frame,frame.bytes);
         stats.sharedFrameStores++;
       }
       return {tile,changed};
@@ -784,7 +816,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         stats.prefixStores++;
         if(fact.mode!=="dense")stats.compactPrefixStores++;
       }
-      if(prefixKey!==undefined)shared.put(prefixKey,{...fact,barrierIndex},fact.bytes);
+      if(prefixKey!==undefined)shared.put(prefixKey,fact,fact.bytes);
     }
     for(let i=first;i<items.length;i++){
       if(save&&i===cutIndex)rememberPrefix();
@@ -845,7 +877,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       const run=()=>{
       const stats={shapeVisits:0,scanlines:0,pixels:0,coverageHits:0,occludedShapes:0,constantTiles:0,unchangedTiles:0,
         prefixHits:0,prefixElidedLayers:0,prefixStores:0,compactPrefixStores:0,sharedRowHits:0,sharedFrameHits:0,
-        sharedFrameStores:0,sharedPixels:0,sharedPrefixHits:0},cache=new Map(),tiles=[];
+        sharedFrameStores:0,sharedPixels:0,sharedPrefixHits:0,sharedCoverHits:0,sharedOpaqueFrameHits:0,keyElidedLayers:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);
