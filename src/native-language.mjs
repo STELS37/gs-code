@@ -926,6 +926,12 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
         throw new NativePreconditionError(e.callee,local);
       return evaluateNativeFunctionBody(fn,local,functions,memo);
     };
+    if(e.op==="fold"&&typeof memo.fold==="function"){
+      // The scope receives the eagerly admitted operands, never a
+      // speculative branch. Undefined delegates to ordinary evaluation.
+      const incremental=memo.fold(fn,values);
+      if(incremental!==undefined)return incremental;
+    }
     if((e.op==="iterate"||e.op==="fold")&&functionInfo.has(fn)){
       const append=nativeSequenceBuilderPlan(fn);
       if(append?.inline&&!values.some(isNativePersistentSequence))return executeNativeAppend(append,e.op,values[0],values[1],values.slice(2),(term,local)=>evaluateNative(term,local,functions,memo));
@@ -1004,6 +1010,12 @@ function executeNative(program,name,args,functions=new Map(program.functions.map
     const region=tryNativeOwnedRegion(program,fn,env,functions);
     if(region!==undefined)return region.value;
   }
+  return evaluateNativeEntry(fn,env,functions,memo);
+}
+// Internal execution boundary for already admitted native bindings.
+// A sequence demand owns its bindings and never publishes mutable inputs.
+export function evaluateNativeEntry(fn,env,functions,memo){
+  const name=fn.name;
   if(memo===undefined){
     if(!evaluateNativePreconditions(fn,env,functions))fail("precondition failed for "+name);
     return evaluateNativeFunctionBody(fn,env,functions);

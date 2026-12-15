@@ -70,7 +70,7 @@ export function planNativeSequenceDelta(before,after,{journal=false}={}){
     return [at,remove,insert];
   })};
 }
-export function applyNativeSequenceDelta(before,patch){
+export function validateNativeSequenceDelta(before,patch){
   if(!Array.isArray(before)||!exact(patch,["length","edits"])||patch.length!==before.length||
     !Array.isArray(patch.edits)||!patch.edits.length)fail("base length or patch shape mismatch");
   let end=0,length=before.length,first=true;
@@ -80,11 +80,14 @@ export function applyNativeSequenceDelta(before,patch){
     if(!integer(at)||!integer(remove)||at>before.length||remove>before.length-at||
       !first&&at<=end||!Array.isArray(insert)||!remove&&!insert.length)fail("unordered or out-of-range edit");
     for(const value of insert)if(!decimal(value))fail("invalid inserted integer");
-    if(remove===insert.length&&insert.every((x,i)=>x===before[at+i]))fail("empty semantic edit");
+    if(remove===insert.length&&insert.every((x,i)=>x===encoded(before[at+i])))fail("empty semantic edit");
     end=at+remove;first=false;length+=insert.length-remove;
     if(!integer(length)||length>4294967295)fail("result length is not representable");
   }
-  const next=new Array(length);
+  return length;
+}
+export function applyNativeSequenceDelta(before,patch){
+  const length=validateNativeSequenceDelta(before,patch),next=new Array(length);
   let read=0,write=0;
   for(const [at,remove,insert] of patch.edits){
     while(read<at)next[write++]=before[read++];

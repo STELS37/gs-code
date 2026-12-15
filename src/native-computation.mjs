@@ -208,22 +208,25 @@ export function nativeCallSharing(fn,plan,arithmetic,collection){
 // and failing calls never publish results. All keys include exact values,
 // not a sampling fingerprint. Nothing is persisted or retained between
 // demand scopes; memory pressure changes performance, never semantics.
-export function runNativeBatch(input,requests,{resources=nativeResources,maxMemoBytes,sharing=true}={}){
+export function createNativeDemandScope(input,{resources=nativeResources,maxMemoBytes,sharing=true}={}){
   const program=validateNativeProgram(input);
   if(maxMemoBytes!==undefined&&(!Number.isSafeInteger(maxMemoBytes)||maxMemoBytes<0))
     throw new Error("Invalid native execution memo budget");
   const budget=Math.min(maxMemoBytes??Number.MAX_SAFE_INTEGER,resources===false?Number.MAX_SAFE_INTEGER:resources.budget());
-  if(!Array.isArray(requests)||!requests.length)throw new Error("Expected native execution requests");
   const start=process.hrtime.bigint();
   const plan=sharing&&budget>0?nativeImplementationPlan(program):undefined;
-  const entries=new Set(),tuples=new Map(),liveTuples=new Map(),arrayTuples=new WeakMap(),
-    stats={requests:requests.length,evaluated:0,reused:0,semanticReuses:0,
+  const entries=new Set(),tuples=new Map(),liveTuples=new Map(),summaries=new Map(),
+    stats={evaluated:0,reused:0,semanticReuses:0,
       evictions:0,bypassed:0,peakMemoBytes:0,priorEvaluationNs:0,measuredEvaluationNs:0,tupleIdentityHits:0};
-  let bytes=0,tupleBytes=0,nextTuple=0;
-  function remove(entry){
+  let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sequence,arrayTuples=new WeakMap();
+  function remove(entry,eviction=true){
     if(!entries.delete(entry))return;
+    bytes-=entry.bytes;if(eviction)stats.evictions++;
+    if(entry.summary){
+      summaries.delete(entry.key);summaryBytes-=entry.bytes;return;
+    }
     const tuple=entry.tuple;
-    tuple.results.delete(entry.representative);bytes-=entry.bytes;stats.evictions++;
+    tuple.results.delete(entry.representative);
     if(!tuple.results.size){
       tuples.delete(tuple.key);liveTuples.delete(tuple.id);bytes-=tuple.bytes;tupleBytes-=tuple.bytes;
     }
@@ -240,7 +243,10 @@ export function runNativeBatch(input,requests,{resources=nativeResources,maxMemo
     // the live table owns every retained argument tuple.
     const known=array&&liveTuples.get(arrayTuples.get(array));
     if(known){stats.tupleIdentityHits++;return {key:known.key,tuple:known,array};}
-    const key=JSON.stringify(values.map(encodeNativeValue)),tuple=tuples.get(key);
+    // Only the privately owned input of this epoch can use an ordinal
+    // instead of a value encoding. Result entries are cleared before
+    // that input changes; other values still use exact equality.
+    const key=JSON.stringify(values.map(v=>sequence!==undefined&&v===sequence?{sequence:true}:encodeNativeValue(v))),tuple=tuples.get(key);
     if(array&&tuple)arrayTuples.set(array,tuple.id);
     return {key,tuple,array};
   }
@@ -271,7 +277,7 @@ export function runNativeBatch(input,requests,{resources=nativeResources,maxMemo
       // inserted or evicted it while the root was running.
       let tuple=key===undefined?undefined:tuples.get(key);
       if(tuple?.results.has(representative))return value;
-      const size=128+2*representative.length+valueBytes(value),keyBytes=key===undefined?Infinity:128+2*key.length;
+      const size=128+2*representative.length+(sequence!==undefined&&value===sequence?8:valueBytes(value)),keyBytes=key===undefined?Infinity:128+2*key.length;
       if(size+keyBytes>budget){stats.bypassed++;return value;}
       while(bytes+size+(tuple?0:keyBytes)>budget&&entries.size){
         remove(entries.values().next().value);tuple=tuples.get(key);
@@ -288,13 +294,50 @@ export function runNativeBatch(input,requests,{resources=nativeResources,maxMemo
       return value;
     }
   };
+  // Derived summaries and ordinary result entries compete in the same
+  // bounded scope. A summary owns no input array or previous revision.
+  const summary={
+    get(key){
+      const entry=summaries.get(key);
+      if(!entry)return;
+      entries.delete(entry);entries.add(entry);return entry.value;
+    },
+    put(key,value,payloadBytes){
+      const prior=summaries.get(key);if(prior)remove(prior,false);
+      const size=128+2*key.length+payloadBytes;
+      if(size>budget){client.update(bytes);return false;}
+      while(bytes+size>budget&&entries.size)remove(entries.values().next().value);
+      const entry={summary:true,key,value,bytes:size};
+      summaries.set(key,entry);entries.add(entry);bytes+=size;summaryBytes+=size;
+      client.update(bytes);stats.peakMemoBytes=Math.max(stats.peakMemoBytes,bytes);
+      return summaries.has(key);
+    },
+    delete(key){
+      const prior=summaries.get(key);if(prior){remove(prior,false);client.update(bytes);}
+    },
+    keys:()=>[...summaries.keys()]
+  };
+  return {
+    memo,summary,budget,valueBytes,implementation:name=>plan?.implementation(name)??name,
+    beginEpoch(value){
+      for(const entry of entries)if(!entry.summary)remove(entry,false);
+      arrayTuples=new WeakMap();sequence=value;client.update(bytes);
+    },
+    report(requests){
+      return {schema:"gs-code/native-demand-scope-v1",semanticHash:program.semanticHash,
+        requests,...stats,retainedEntries:entries.size-summaries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
+        ...(summaries.size?{retainedSummaries:summaries.size,summaryBytes}:{}),
+        retainedBytes:bytes,wallNs:Number(process.hrtime.bigint()-start),
+        scope:"Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."};
+    },
+    close(){entries.clear();tuples.clear();liveTuples.clear();summaries.clear();sequence=undefined;client.close();}
+  };
+}
+export function runNativeBatch(input,requests,options={}){
+  if(!Array.isArray(requests)||!requests.length)throw new Error("Expected native execution requests");
+  const program=validateNativeProgram(input),scope=createNativeDemandScope(program,options);
   try{
-    const values=evaluateNativeEntries(program,requests,memo);
-    return {values,execution:{schema:"gs-code/native-demand-scope-v1",semanticHash:program.semanticHash,
-      ...stats,retainedEntries:entries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
-      retainedBytes:bytes,wallNs:Number(process.hrtime.bigint()-start),
-      scope:"Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."}};
-  }finally{
-    entries.clear();tuples.clear();liveTuples.clear();client.close();
-  }
+    const values=evaluateNativeEntries(program,requests,scope.memo);
+    return {values,execution:scope.report(requests.length)};
+  }finally{scope.close();}
 }

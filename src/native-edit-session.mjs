@@ -1591,7 +1591,16 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     },
     run:request=>serialize(async()=>{
       ensure(request.expectedRevision);
+      if(request.sequence!==undefined){
+        if(request.function!==undefined||request.arguments!==undefined||request.workers!==undefined||request.requests===undefined)
+          throw new Error("Sequence demand requires an ordered group of bound requests");
+        const {runNativeSequenceDemand}=await import("./native-sequence-demand.mjs");
+        const result=runNativeSequenceDemand(head,request.requests,request.sequence,{resources,maxMemoBytes:request.maxMemoBytes});
+        return {revision,epochs:result.epochs.map(({values,...epoch})=>({...epoch,
+          results:values.map(value=>({type:nativeValueType(value),value:encodeNativeValue(value)}))})),execution:result.execution};
+      }
       if(request.requests!==undefined){
+        if(request.requests.some(r=>r.sequenceParameter!==undefined))throw new Error("Sequence binding requires a sequence demand");
         if(request.function!==undefined||request.arguments!==undefined||request.workers!==undefined)
           throw new Error("Choose an ordered native execution group or a single function");
         const {values,execution}=runNativeBatch(head,request.requests,{resources,maxMemoBytes:request.maxMemoBytes});
