@@ -16,6 +16,7 @@ export function checkLinuxRegionImage(plan,image){
   checkNativeLinuxElfHeader(b);
   const {program,fn,projected,guardName,regions,scalars,kind,width,domains,kernel,headerBytes,frameBytes,borrowed,outputSlice,zeroOwned}=plan;
   let p=entry;
+  const stream=borrowed?.output;
   function take(...words){
     const bytes=Buffer.from(words);
     if(p+bytes.length>b.length||!b.subarray(p,p+bytes.length).equals(bytes))invalid("entry instruction at "+p);
@@ -49,7 +50,7 @@ export function checkLinuxRegionImage(plan,image){
   }
   function stackTransfer(n,fd){take(0x48,0x89,0xe6,0xba);imm(n);transfer(fd,false);}
   take(0x48,0x81,0xec);imm(frameBytes);
-  stackTransfer(headerBytes,0);
+  if(headerBytes)stackTransfer(headerBytes,0);
   // Each collection count and the cumulative byte extent must fit the
   // unsigned coordinate range before any memory allocation or copy.
   take(0x45,0x31,0xe4,0x45,0x31,0xf6,0xb9);imm(0xffffffff);
@@ -67,24 +68,28 @@ export function checkLinuxRegionImage(plan,image){
     if(scalars[i].type==="bool"){take(0x48,0x83,0xf8,1);rejections.push(relative(0x0f,0x87));}
     take(0x48,0x89,0x84,0x24);imm(headerBytes+regions.length*16+i*8);
   }
-  // mmap(0,max(1,total),PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0)
-  // The logical extent remains total even for an empty input.
-  take(0x31,0xff,0x4c,0x89,0xe6,0x48,0x85,0xf6,0x75,5,0xbe);imm(1);
-  take(0xba);imm(3);take(0x41,0xba);imm(34);
-  take(0x49,0xc7,0xc0);imm(0xffffffff);
-  take(0x45,0x31,0xc9,0xb8);imm(9);
-  take(0x0f,0x05,0x48,0x85,0xc0);
-  allocations.push(relative(0x0f,0x88));take(0x49,0x89,0xc5);
-  if(zeroOwned)take(0x4c,0x89,0xee,0x4c,0x01,0xf6,0x4c,0x89,0xe2,0x4c,0x29,0xf2);
-  else take(0x4c,0x89,0xee,0x4c,0x89,0xe2);
-  transfer(0,true);
-  function invoke(name){
+  if(!borrowed||regions.length){
+    // mmap(0,max(1,total),PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0)
+    // The logical extent remains total even for an empty input.
+    take(0x31,0xff,0x4c,0x89,0xe6,0x48,0x85,0xf6,0x75,5,0xbe);imm(1);
+    take(0xba);imm(3);take(0x41,0xba);imm(34);
+    take(0x49,0xc7,0xc0);imm(0xffffffff);
+    take(0x45,0x31,0xc9,0xb8);imm(9);
+    take(0x0f,0x05,0x48,0x85,0xc0);
+    allocations.push(relative(0x0f,0x88));take(0x49,0x89,0xc5);
+    if(zeroOwned)take(0x4c,0x89,0xee,0x4c,0x01,0xf6,0x4c,0x89,0xe2,0x4c,0x29,0xf2);
+    else take(0x4c,0x89,0xee,0x4c,0x89,0xe2);
+    transfer(0,true);
+  }
+  function registerLane(register,offset,pointer){
+    const low=register&7;
+    take(register>=8?0x4c:0x48,0x8b,0x84|low<<3,0x24);imm(offset);
+    if(pointer)take(register>=8?0x4d:0x4c,0x01,0xe8|low);
+  }
+  function invoke(name,element=false){
     if(borrowed){
-      for(const {register,offset,pointer} of borrowed.lanes){
-        const low=register&7;
-        take(register>=8?0x4c:0x48,0x8b,0x84|low<<3,0x24);imm(offset);
-        if(pointer)take(register>=8?0x4d:0x4c,0x01,0xe8|low);
-      }
+      for(const {register,offset,pointer} of borrowed.lanes)registerLane(register,offset,pointer);
+      if(element)registerLane(stream.indexRegister,stream.indexOffset,false);
       calls.push({name,target:relative(0xe8)});
     }else{
       take(0x4c,0x89,0xef,0x4c,0x89,0xe6,0x48,0x8d,0x94,0x24);imm(headerBytes);
@@ -94,7 +99,41 @@ export function checkLinuxRegionImage(plan,image){
   }
   if(guardName){invoke(guardName);take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x84));}
   invoke(fn.name);
-  if(outputSlice){
+  if(stream){
+    // Inductive output geometry: index and used bytes start at zero.
+    // Each iteration admits index<count, writes one complete cell in
+    // the page, and advances by its width. Only a full page or the
+    // exact final occupied prefix can be transferred.
+    take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x88));
+    take(0x48,0x89,0x84,0x24);imm(stream.countOffset);
+    take(0x48,0x8d,0xb4,0x24);imm(stream.countOffset);take(0xba);imm(8);transfer(1,false);
+    if(stream.kind==="borrowed"){
+      const region=regions[stream.direct],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer),
+        count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
+      registerLane(6,ptr.offset,true);registerLane(2,count.offset,false);
+      take(0x48,0xc1,0xe2,stream.width===8?3:1);transfer(1,true);
+    }else{
+      const zero=offset=>{take(0x48,0xc7,0x84,0x24);imm(offset);imm(0);};
+      const flush=()=>{take(0x48,0x8d,0xb4,0x24);imm(stream.bufferOffset);
+        take(0x48,0x8b,0x94,0x24);imm(stream.usedOffset);transfer(1,true);};
+      zero(stream.indexOffset);zero(stream.usedOffset);
+      const loop=p;
+      take(0x48,0x8b,0x84,0x24);imm(stream.indexOffset);
+      take(0x48,0x3b,0x84,0x24);imm(stream.countOffset);
+      const tail=relative(0x0f,0x83);
+      invoke(stream.elementName,true);
+      if(stream.width===2){take(0x48,0x3d);imm(65535);rejections.push(relative(0x0f,0x87));}
+      take(0x4c,0x8b,0x94,0x24);imm(stream.usedOffset);
+      take(...(stream.width===2?[0x66,0x42]:[0x4a]),0x89,0x84,0x14);imm(stream.bufferOffset);
+      take(0x48,0xff,0x84,0x24);imm(stream.indexOffset);
+      take(0x49,0x83,0xc2,stream.width,0x4c,0x89,0x94,0x24);imm(stream.usedOffset);
+      take(0x49,0x81,0xfa);imm(stream.bufferBytes);
+      if(relative(0x0f,0x85)!==loop)invalid("stream page fill target");
+      flush();zero(stream.usedOffset);
+      if(relative(0xe9)!==loop||tail!==p)invalid("stream cursor target");
+      flush();
+    }
+  }else if(outputSlice){
     const {minimumBytes,statusWord,successValue,startWord,lengthWord}=outputSlice;
     take(0x49,0x81,0xfe);imm(minimumBytes);rejections.push(relative(0x0f,0x82));
     take(0x41,0x81,0xbd);imm(4*statusWord);imm(successValue);rejections.push(relative(0x0f,0x85));
@@ -117,11 +156,14 @@ export function checkLinuxRegionImage(plan,image){
   if(errors.some(x=>x!==io)||rejections.some(x=>x!==reject)||allocations.some(x=>x!==allocation))
     invalid("error branch target");
   if(borrowed){
-    const computationAt=calls.at(-1).target,admissionAt=guardName?calls[0].target:undefined;
-    if(guardName?admissionAt!==p||computationAt<=p:computationAt!==p)
+    const computationAt=calls[guardName?1:0].target,admissionAt=guardName?calls[0].target:undefined,
+      elementAt=stream?.kind==="stream"?calls.at(-1).target:b.length;
+    if((guardName?admissionAt!==p||computationAt<=p:computationAt!==p)||elementAt<=computationAt)
       invalid("borrowed kernel entry relocation");
-    const admission=guardName?verifyNativeRegionMachine(borrowed.guardProgram,guardName,b.subarray(admissionAt,computationAt)):null,
-      computation=verifyNativeRegionMachine(program,fn.name,b.subarray(computationAt));
+    const verifyOptions={allowScalar:!!stream},
+      admission=guardName?verifyNativeRegionMachine(borrowed.guardProgram,guardName,b.subarray(admissionAt,computationAt),verifyOptions):null,
+      computation=verifyNativeRegionMachine(stream?.program??program,stream?.lengthName??fn.name,b.subarray(computationAt,elementAt),verifyOptions),
+      element=stream?.kind==="stream"?verifyNativeRegionMachine(stream.program,stream.elementName,b.subarray(elementAt),verifyOptions):null;
     return {schema:"gs-code/native-linux-regions-v1",status:"verified",target:"linux-x86_64-elf",
       semanticHash:program.semanticHash,function:fn.name,imageHash:digest(b),bytes:b.length,
       entry:{offset:entry,bytes:p-entry,verification:"independent-protocol-decoder"},
@@ -129,13 +171,18 @@ export function checkLinuxRegionImage(plan,image){
         scalars:scalars.map(s=>({name:s.name,type:s.type,encoding:s.type==="bool"?"u64-0-or-1":"i64-le"})),
         layout:"region counts, scalar words, contiguous region payloads",maximumRegionBytes:0xffffffff,
         lanes:borrowed.layout.lanes},
-      output:{type:"int",encoding:"i64-le",bytes:8},
+      output:stream?{type:fn.resultType,encoding:stream.width===8?"i64-le":"u16-le",
+        header:"u64-le element count",mode:stream.kind,...(stream.kind==="stream"?{bufferBytes:stream.bufferBytes}:{})}:
+        {type:"int",encoding:"i64-le",bytes:8},
       exitCodes:{success:0,io:2,admissionOrRepresentation:3,allocation:4},
       admission:admission?{offset:admissionAt,bytes:computationAt-admissionAt,evidence:admission}:null,
-      computation:{offset:computationAt,bytes:b.length-computationAt,evidence:computation},
+      computation:{offset:computationAt,bytes:elementAt-computationAt,evidence:computation},
+      ...(element?{element:{offset:elementAt,bytes:b.length-elementAt,evidence:element}}:{}),
       options:{backend:"source"},
-      runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:["read","mmap","write","exit"],
-        arenaMappings:1,intermediateCopies:0}};
+      runtime:{interpreter:false,dynamicLinker:false,libc:false,
+        systemCalls:[...(headerBytes?["read"]:[]),...(regions.length?["mmap"]:[]),"write","exit"],
+        arenaMappings:regions.length?1:0,intermediateCopies:0,
+        ...(stream?{outputMaterialization:stream.kind==="borrowed"?"none":"bounded-page"}:{})}};
   }
   if(calls.some(c=>c.target!==p+kernel.entrypoints[c.name]))invalid("kernel entry relocation");
   if(!b.subarray(p).equals(Buffer.from(kernel.bytes)))invalid("record body differs from canonical lowering");

@@ -23,15 +23,39 @@ export function linkLinuxRegionPlan(plan,options={}){
     emit(gs.record_io(),fd,loop,ioFailure,loop);
     if(dynamic)mark(done);
   }
-  function invoke(label){
+  const stream=borrowed?.output;
+  function invoke(label,element=false){
     if(borrowed){
       for(const lane of borrowed.lanes)
         emit(gs.record_register_lane(BigInt(lane.register),lane.pointer),lane.offset);
+      if(element)emit(gs.record_register_lane(BigInt(stream.indexRegister),false),stream.indexOffset);
       emit(gs.record_register_call(),label);
     }else emit(gs.record_call(),headerBytes,label,reject);
   }
+  function streamResult(){
+    emit(gs.record_stream_header(),reject,stream.countOffset,stream.countOffset);
+    transfer(1,false);
+    if(stream.kind==="borrowed"){
+      const region=regions[stream.direct],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer),
+        count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
+      emit(gs.record_register_lane(6n,true),ptr.offset);
+      emit(gs.record_register_lane(2n,false),count.offset);
+      emit(gs.record_stream_direct(BigInt(stream.width)));transfer(1,true);
+      return;
+    }
+    emit(gs.record_stream_zero(),stream.indexOffset);emit(gs.record_stream_zero(),stream.usedOffset);
+    const loop=Symbol(),tail=Symbol();
+    mark(loop);emit(gs.record_stream_cursor(),stream.indexOffset,stream.countOffset,tail);
+    invoke("element",true);
+    emit(gs.record_stream_cell(BigInt(stream.width)),...(stream.width===2?[reject]:[]),
+      stream.usedOffset,stream.bufferOffset);
+    emit(gs.record_stream_advance(BigInt(stream.width)),stream.indexOffset,stream.usedOffset,stream.bufferBytes,loop);
+    emit(gs.record_stream_flush(),stream.bufferOffset,stream.usedOffset);transfer(1,true);
+    emit(gs.record_stream_zero(),stream.usedOffset);emit(gs.record_jump(),loop);
+    mark(tail);emit(gs.record_stream_flush(),stream.bufferOffset,stream.usedOffset);transfer(1,true);
+  }
   const stages=[
-    ()=>{emit(gs.record_frame(),frameBytes);emit(gs.record_header(),headerBytes);transfer(0,false);},
+    ()=>{emit(gs.record_frame(),frameBytes);if(headerBytes){emit(gs.record_header(),headerBytes);transfer(0,false);}},
     ()=>{
       emit(gs.record_init());
       for(let i=0;i<regions.length;i++){
@@ -45,14 +69,15 @@ export function linkLinuxRegionPlan(plan,options={}){
         emit(gs.record_store(),headerBytes+regions.length*16+i*8);
       }
     },
-    ()=>emit(gs.record_map(),allocationFailure),
-    ()=>{emit(zeroOwned?gs.record_read_tail():gs.record_payload(false));transfer(0,true);},
+    ()=>{if(!borrowed||regions.length)emit(gs.record_map(),allocationFailure);},
+    ()=>{if(!borrowed||regions.length){emit(zeroOwned?gs.record_read_tail():gs.record_payload(false));transfer(0,true);}},
     ()=>{
       if(guardName){invoke("guard");emit(gs.record_admit(),reject);}
       invoke("kernel");
     },
     ()=>{
-      if(outputSlice){
+      if(stream){streamResult();}
+      else if(outputSlice){
         const {minimumBytes,statusWord,successValue,startWord,lengthWord}=outputSlice,loop=Symbol(),done=Symbol();
         emit(gs.record_slice_bounds(),minimumBytes,reject,4*statusWord,successValue,reject,
           4*startWord,4*lengthWord,reject,reject,done);
@@ -72,6 +97,8 @@ export function linkLinuxRegionPlan(plan,options={}){
     stage();
   }
   if(guardName)mark("guard",kernel.entrypoints[guardName]);
-  mark("kernel",kernel.entrypoints[fn.name]);link.append(kernel.bytes);
+  mark("kernel",kernel.entrypoints[fn.name]);
+  if(stream?.kind==="stream")mark("element",kernel.entrypoints[stream.elementName]);
+  link.append(kernel.bytes);
   return buildNativeLinuxElf(link.finish(),{isolate:options.isolate,memory:true});
 }

@@ -462,6 +462,15 @@ Source requirements are compiled as a separate total guard and
 checked before computation. The ELF decoder independently establishes
 the transport, guard and computation against the original program.
 
+Collection and text results use the same source backend. An eight-byte
+little-endian element count precedes the result payload (i64-le for
+integers, u16-le for text). Returning an input region writes that
+region directly. Other results are projected into independently
+verified length and element demands, with one reusable 4096-byte
+output page. Concatenation, point replacement, conditional collections
+and text slices retain their immutable views. Scalar-only constructors
+need no input arena. The legacy record transport is unchanged.
+
 The module projection adds declaration ranges, exact symbol interning and
 the function-name index in the same native arena:
 

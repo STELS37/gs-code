@@ -416,10 +416,14 @@ fn sv_bound_add(a:int,b:int) -> int
 
 fn sv_first(a:int,b:int) -> int ensures result==(a>0 ? a : b);
 
+fn sv_typed_view(s:ints,n:int,op:int,a:int,b:int,c:int,type:int,length:int,uniform:int,sample:int,bound:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sl_intern_value(ints_set(ints_set(sv_row_prepare(s,op,a,b,c,type,length,uniform),
+    39,sample),40,bound),n);
+
 fn sv_sequence_row(s:ints,n:int,op:int,a:int,b:int,c:int,length:int,uniform:int,sample:int,bound:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sl_intern_value(ints_set(ints_set(sv_row_prepare(s,op,a,b,c,4,length,uniform),
-    39,sample),40,bound),n);
+  = sv_typed_view(s,n,op,a,b,c,4,length,uniform,sample,bound);
 
 fn sv_length_row(s:ints,n:int,op:int,a:int,b:int,c:int,uniform:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -428,7 +432,8 @@ fn sv_length_row(s:ints,n:int,op:int,a:int,b:int,c:int,uniform:int) -> ints
       x=sv_bound(s,b),y=sv_bound(s,c),
       bound=op==20 ? 0 : op==21 ? sv_bound_add(sv_bound(s,a),1) :
         op==22 ? sv_bound_add(sv_bound(s,a),x) : x>y ? x : y in
-    sv_sequence_row(s,n,op,a,b,c,ints_get(s,10,0),uniform,sample,bound);
+    sv_typed_view(s,n,op,a,b,c,op==22 ? sa_row_type(s,a) : op==24 ? sa_row_type(s,b) : 4,
+      ints_get(s,10,0),uniform,sample,bound);
 
 fn sv_empty(s:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -452,7 +457,7 @@ fn sv_append(s:ints,n:int,prefix:int,item:int) -> ints
 
 fn sv_concat(s:ints,n:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_row_type(s,a)!=4 || sa_row_type(s,b)!=4 ? sa_fail(s,a) :
+  = (sa_row_type(s,a)!=4 && sa_row_type(s,a)!=3) || sa_row_type(s,a)!=sa_row_type(s,b) ? sa_fail(s,a) :
     sv_op(s,a)==20 ? ints_set(s,10,b) :
     sv_op(s,b)==20 ? ints_set(s,10,a) :
     sv_length_row(sv_arithmetic(s,n,3,sv_length(s,a),sv_length(s,b)),n,22,a,b,0,
@@ -467,7 +472,8 @@ fn sv_update(s:ints,n:int,base:int,index:int,item:int) -> ints
 
 fn sv_choice(s:ints,n:int,c:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sa_row_type(s,c)!=2 || sa_row_type(s,a)!=4 || sa_row_type(s,b)!=4 ? sa_fail(s,a) :
+  = sa_row_type(s,c)!=2 || (sa_row_type(s,a)!=4 && sa_row_type(s,a)!=3) ||
+    sa_row_type(s,a)!=sa_row_type(s,b) ? sa_fail(s,a) :
     a==b || sv_op(s,c)==18 ? ints_set(s,10,a) :
     sv_op(s,c)==17 ? ints_set(s,10,b) :
     sv_length_row(sv_pick(s,n,c,sv_length(s,a),sv_length(s,b)),n,24,c,a,b,
@@ -518,7 +524,7 @@ fn sv_demand_publish(s:ints,n:int,row:int,kind:int) -> ints
 fn sv_request(s:ints,n:int,view:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
-    (sa_row_type(s,view)!=4 && sv_op(s,view)!=45) || sa_row_type(s,index)!=1 || !sv_value_type(sa_row_type(s,fallback)) ?
+    (sa_row_type(s,view)!=4 && sa_row_type(s,view)!=3) || sa_row_type(s,index)!=1 || !sv_value_type(sa_row_type(s,fallback)) ?
       sa_fail(s,view) :
     sv_demand(s,n,view,index,fallback,0);
 
@@ -640,13 +646,98 @@ fn sv_read_concat(s:ints,n:int,view:int,index:int) -> ints
 fn sv_region(s:ints,n:int,op:int,pointer:int,count:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = op==44 ? sv_sequence_row(s,n,44,pointer,count,0,count,0,0,sl_row_limit()+1) :
-    sv_row(s,n,45,pointer,count,0,3,count,0);
+    sv_typed_view(s,n,45,pointer,count,0,3,count,0,0,sl_row_limit()+1);
 
 fn sv_region_element(s:ints,n:int,view:int,index:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = sa_row_type(s,fallback)!=1 ? sa_fail(s,view) :
     sv_finish_value(sv_row(s,n,sv_op(s,view)==44 ? 42 : 43,
       sv_fact(s,view,1),sv_length(s,view),index,fallback,0,0),n);
+
+// A text slice is another immutable coordinate view. Clamp both ends
+// before subtraction. An invalid demand receives the original fallback;
+// the translated index is formed only from a bounded relative index.
+fn sv_clamp_high(s:ints,n:int,value:int,length:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_pick(s,n,ints_get(s,10,0),length,value);
+
+fn sv_clamp_value(s:ints,n:int,length:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_clamp_high(sv_compare(s,n,9,ints_get(s,10,0),length),n,ints_get(s,10,0),length);
+
+fn sv_clamp_low(s:ints,n:int,index:int,zero:int,length:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_clamp_value(sv_pick(s,n,ints_get(s,10,0),zero,index),n,length);
+
+fn sv_clamp_zero(s:ints,n:int,index:int,length:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_clamp_low(sv_compare(s,n,7,index,ints_get(s,10,0)),n,index,ints_get(s,10,0),length);
+
+fn sv_clamp(s:ints,n:int,index:int,length:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_clamp_zero(sv_number(s,n,0),n,index,length);
+
+fn sv_slice_row(s:ints,n:int,base:int,start:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_typed_view(s,n,49,base,start,0,3,ints_get(s,10,0),
+    sv_uniform(s,base),sv_sample(s,base),sv_bound(s,base));
+
+fn sv_slice_length(s:ints,n:int,base:int,start:int,delta:int,zero:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_row(sv_pick(s,n,ints_get(s,10,0),zero,delta),n,base,start);
+
+fn sv_slice_zero(s:ints,n:int,base:int,start:int,delta:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_length(sv_compare(s,n,7,delta,ints_get(s,10,0)),n,
+    base,start,delta,ints_get(s,10,0));
+
+fn sv_slice_delta(s:ints,n:int,base:int,start:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_zero(sv_number(s,n,0),n,base,start,ints_get(s,10,0));
+
+fn sv_slice_end(s:ints,n:int,base:int,start:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_delta(sv_arithmetic(s,n,4,ints_get(s,10,0),start),n,base,start);
+
+fn sv_slice_start(s:ints,n:int,base:int,to:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_end(sv_clamp(s,n,to,sv_length(s,base)),n,base,ints_get(s,10,0));
+
+fn sv_slice(s:ints,n:int,base:int,from:int,to:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_row_type(s,base)!=3 || sa_row_type(s,from)!=1 || sa_row_type(s,to)!=1 ?
+    sa_fail(s,base) : sv_slice_start(sv_clamp(s,n,from,sv_length(s,base)),n,base,to);
+
+fn sv_slice_read_shifted(s:ints,n:int,base:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let at=sv_frame(n,ints_get(s,11,0)) in
+    sv_request(ints_set(s,at+3,4),n,base,ints_get(s,10,0),ints_get(s,at+2,0));
+
+fn sv_slice_read_final(s:ints,n:int,base:int,valid:int,shifted:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_read_shifted(sv_pick(s,n,valid,shifted,ints_get(s,10,0)),n,base);
+
+fn sv_slice_read_add(s:ints,n:int,view:int,valid:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_read_final(sv_negative_one(s,n),n,sv_fact(s,view,1),valid,ints_get(s,10,0));
+
+fn sv_slice_read_safe(s:ints,n:int,view:int,valid:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_read_add(sv_arithmetic(s,n,3,sv_fact(s,view,2),ints_get(s,10,0)),n,view,valid);
+
+fn sv_slice_read_zero(s:ints,n:int,view:int,index:int,valid:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_read_safe(sv_pick(s,n,valid,index,ints_get(s,10,0)),n,view,valid);
+
+fn sv_slice_read_valid(s:ints,n:int,view:int,index:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_op(s,ints_get(s,10,0))==17 ?
+    sv_finish_read(s,n,ints_get(s,sv_frame(n,ints_get(s,11,0))+2,0)) :
+    sv_slice_read_zero(sv_number(s,n,0),n,view,index,ints_get(s,10,0));
+
+fn sv_read_slice(s:ints,n:int,view:int,index:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_slice_read_valid(sv_valid_index(s,n,view,index),n,view,index);
 
 fn sv_read_open(s:ints,n:int,frame:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -658,6 +749,7 @@ fn sv_read_open(s:ints,n:int,frame:int) -> ints
     op==21 ? sv_read_append(s,n,view,index) :
     op==22 ? sv_read_concat(s,n,view,index) :
     op==23 ? sv_read_update(s,n,view,index) :
+    op==49 ? sv_read_slice(s,n,view,index) :
     op==24 ? sv_read_branch(s,n,sv_fact(s,view,1),
       sv_fact(s,view,2),index,sv_fact(s,view,3),index) : sa_fail(s,view);
 
@@ -788,7 +880,7 @@ fn sr_select_value(s:ints,n:int,condition:int,a:int,b:int) -> ints
     type==0 || type!=sa_row_type(s,b) ? sa_fail(s,a) :
     type==5 ? sr_choice(s,n,condition,a,b) :
     type==6 ? sc_choice(s,n,condition,a,b) :
-    type==4 ? sv_choice(s,n,condition,a,b) :
+    type==4 || type==3 ? sv_choice(s,n,condition,a,b) :
     type==1 || type==2 ? sv_pick(s,n,condition,a,b) : sa_fail(s,a);
 
 // Field selection and typed element selection share the exact
@@ -1133,7 +1225,7 @@ fn sv_negative_one(s:ints,n:int) -> ints
 
 fn sv_text_at(s:ints,n:int,view:int,index:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_op(s,view)!=45 ? sa_fail(s,view) :
+  = sa_row_type(s,view)!=3 ? sa_fail(s,view) :
     sv_text_at_ready(sv_negative_one(s,n),n,view,index);
 
 fn sv_text_at_ready(s:ints,n:int,view:int,index:int) -> ints
@@ -1150,10 +1242,10 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
         (op==23 || op==26) && sa_row_type(s,z)!=1) ? sa_fail(s,x) :
     op==20 ? sl_bind_value(sv_empty(s,n)) :
     op==21 ? (sa_row_type(s,y)!=ints_get(t,at+4,0) ? sa_fail(s,y) : sl_bind_value(sv_append(s,n,x,y))) :
-    op==22 ? sl_bind_value(sv_concat(s,n,x,y)) :
+    op==22 && sa_row_type(s,x)==4 && sa_row_type(s,y)==4 ? sl_bind_value(sv_concat(s,n,x,y)) :
     op==23 ? sl_bind_value(sv_update(s,n,x,y,z)) :
     op==25 && sa_row_type(s,x)==4 ? sl_bind(s,sv_length(s,x)) :
-    op==26 ? sv_read_start(s,n,x,y,z) :
+    op==26 && sa_row_type(s,x)==4 ? sv_read_start(s,n,x,y,z) :
     op==27 ? sl_bind_value(sv_row(s,n,27,0,0,0,5,0,0)) :
     op==28 ? sl_bind_value(sr_insert(s,n,x,c,y)) :
     op==29 ? sr_read_start(s,n,x,b) :
@@ -1164,8 +1256,10 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     op==40 ? sm_arm(s,t,n,at,frame) :
     op==41 && sa_row_type(s,x)>0 && sa_row_type(s,x)!=7 ? sl_bind(s,x) :
     op==44 || op==45 ? sl_bind_value(sv_region(s,n,op,x,y)) :
-    op==46 && sv_op(s,x)==45 ? sl_bind(s,sv_length(s,x)) :
-    op==47 ? sv_text_at(s,n,x,y) : sa_fail(s,op);
+    op==46 && sa_row_type(s,x)==3 ? sl_bind(s,sv_length(s,x)) :
+    op==47 ? sv_text_at(s,n,x,y) :
+    op==48 && sa_row_type(s,x)==3 && sa_row_type(s,y)==3 ? sl_bind_value(sv_concat(s,n,x,y)) :
+    op==49 ? sl_bind_value(sv_slice(s,n,x,y,z)) : sa_fail(s,op);
 
 fn sl_ordinary(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -1182,7 +1276,7 @@ fn sl_ordinary(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     arity>0 && arity<3 && !sa_types_ok(op,xt,yt) ? sa_fail(s,cursor) :
     (op==11 || op==12) && (xt==4 || xt==5 || xt==6) ? sr_equal_start(s,n,op,x,y) :
     arity>0 && arity<3 && (xt>2 || yt>2) ? sa_fail(s,cursor) :
-    op==16 && yt==4 ? sl_bind_value(sv_choice(s,n,x,y,z)) :
+    op==16 && (yt==4 || yt==3) ? sl_bind_value(sv_choice(s,n,x,y,z)) :
     op==16 && yt==5 ? sl_bind_value(sr_choice(s,n,x,y,z)) :
     op==16 && yt==6 ? sl_bind_value(sc_choice(s,n,x,y,z)) :
     op==16 ? sl_bind_value(sv_pick(s,n,x,y,z)) :

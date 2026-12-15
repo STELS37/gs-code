@@ -87,3 +87,24 @@ fn record_register_lane(register:int,pointer:bool) -> ints
     load=ints(register>=8 ? 76 : 72,139,132+8*low,36,-1) in
     pointer ? ints_concat(load,ints(register>=8 ? 77 : 76,1,232+low)) : load);
 fn record_register_call() -> ints ensures result==ints(232,-2);
+
+// Streaming result fragments share the record entry frame. The count
+// is emitted before the payload; a single stack page holds only the
+// currently demanded output cells.
+fn record_stream_header() -> ints ensures result==ints(
+  72,133,192,15,136,-2,72,137,132,36,-1,
+  72,141,180,36,-1,186,8,0,0,0);
+fn record_stream_zero() -> ints ensures result==ints(72,199,132,36,-1,0,0,0,0);
+fn record_stream_cursor() -> ints ensures result==ints(
+  72,139,132,36,-1,72,59,132,36,-1,15,131,-2);
+fn record_stream_cell(width:int) -> ints
+  ensures result==(width==2 ?
+    ints(72,61,255,255,0,0,15,135,-2,76,139,148,36,-1,102,66,137,132,20,-1) :
+    ints(76,139,148,36,-1,74,137,132,20,-1));
+fn record_stream_advance(width:int) -> ints ensures result==ints(
+  72,255,132,36,-1,73,131,194,width,76,137,148,36,-1,
+  73,129,250,-1,15,133,-2);
+fn record_stream_flush() -> ints ensures result==ints(
+  72,141,180,36,-1,72,139,148,36,-1);
+fn record_stream_direct(width:int) -> ints ensures result==ints(
+  72,193,226,width==8?3:1);

@@ -6,6 +6,7 @@ import {verifyNativeMachine} from "./native-machine-verify.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
 import {linuxUsesRegions} from "./native-machine-linux-regions-domain.mjs";
 import {verifyNativeLinuxRegions} from "./native-machine-linux-regions-verify.mjs";
+import {sourceRegionResult} from "./native-machine-linux-borrowed-domain.mjs";
 import {checkNativeLinuxElfHeader} from "./native-machine-linux-header-verify.mjs";
 
 const invalid=reason=>{throw new Error("GS Linux executable: "+reason);};
@@ -21,7 +22,7 @@ function checkKernel(program,name,bytes,proofCacheDir,observation){
 }
 export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regionOptions,observation,selfhost=false,isolate}={}){
   const validated=validateNativeProgram(input);
-  if(linuxUsesRegions(validated,name)){
+  if(linuxUsesRegions(validated,name)||(selfhost||regionOptions?.backend==="source")&&sourceRegionResult(validated.functions.find(f=>f.name===name)?.resultType)){
     if(observation!==undefined)invalid("scalar observation needs fixed input coordinates");
     return verifyNativeLinuxRegions(validated,name,image,{...regionOptions,...(selfhost?{backend:"source"}:{}),isolate});
   }

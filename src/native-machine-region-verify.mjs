@@ -10,7 +10,7 @@ import {createNativeCertificate,verifyNativeCertificate} from "./native-proof.mj
 import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineDomain,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
-import {machineControlPlan} from "./native-machine-control.mjs";
+import {machineControlPlan,machineConditionalInterval} from "./native-machine-control.mjs";
 import {decodeNativeMachine,verifyScalarControlRefinement} from "./native-machine-verify.mjs";
 
 const fail=reason=>{throw new Error("GS native region refinement: "+reason);};
@@ -24,7 +24,7 @@ const select=(condition,a,b)=>op("if",[condition,a,b],a.type);
 const word=condition=>select(condition,literal(1),literal(0));
 const bounded=(name,lo,hi)=>[predicate("gte",variable(name),literal(lo)),predicate("lte",variable(name),literal(hi))];
 
-export function nativeRegionInputLayout(fn){
+export function nativeRegionInputLayout(fn,{allowScalar=false}={}){
   const lanes=[],regions=[];
   for(const p of fn.parameters){
     if(p.type==="int"||p.type==="bool"){
@@ -37,7 +37,7 @@ export function nativeRegionInputLayout(fn){
     lanes.push({parameter:p.name,kind:"pointer",name:pointer},{parameter:p.name,kind:"count",name:count});
     regions.push({parameter:p.name,kind,bytes,pointer,count,maximumCount});
   }
-  if(!regions.length||lanes.length>6)fail("read-only register ABI requires a region and at most six physical lanes");
+  if(!allowScalar&&!regions.length||lanes.length>6)fail("read-only register ABI requires a region and at most six physical lanes");
   return {lanes,regions};
 }
 
@@ -61,12 +61,12 @@ function indexKey(value){
   return JSON.stringify([root,rows]);
 }
 
-export function verifyNativeRegionMachine(input,name,bytes){
+export function verifyNativeRegionMachine(input,name,bytes,{allowScalar=false}={}){
   const program=validateNativeProgram(input),source=program.functions.find(f=>f.name===name);
   if(!source||source.resultType!=="int")fail("expected an integer result");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)fail("invalid byte stream");
   bytes=Buffer.from(bytes);
-  const layout=nativeRegionInputLayout(source),parameters=[],requires=[],bindings=new Map(),
+  const layout=nativeRegionInputLayout(source,{allowScalar}),parameters=[],requires=[],bindings=new Map(),
     regionByPointer=new Map(layout.regions.map(r=>[r.pointer,r])),byName=new Map(),
     reads=new Map(),exactOperands=[],sourceReads=new Set(),decodedReads=new Set();
   let decoding=false;
@@ -103,7 +103,7 @@ export function verifyNativeRegionMachine(input,name,bytes){
     const length=variable(region.count),observe=(index,fallback)=>read(region,index,fallback);
     bindings.set(region.parameter,region.kind==="i64"?
       {type:"ints",sequence:{kind:"external",read:observe},length,bound:BigInt(region.maximumCount)}:
-      {type:"text",textRegion:{read:observe},length});
+      {type:"text",sequence:{kind:"external",read:observe},length,bound:BigInt(region.maximumCount)});
   }
   const composed=composeNativeAdmittedCalls(program,name);
   if(composed.status!=="equivalent")fail("source call admission: "+composed.reason);
@@ -158,6 +158,8 @@ export function verifyNativeRegionMachine(input,name,bytes){
   });
   const domain=machineDomain(fn,target),rangeCertificates=[];
   function exactRange(operand){
+    const interval=machineConditionalInterval(operand,domain);
+    if(interval&&machineResultFits(interval,64,"signed"))return interval;
     let range;
     try{range=isNativeArithmeticRegion(operand)?machineResultRange(fn,domain,machinePolynomial(fn,[operand])[0]):
       machineControlPlan({...fn,body:operand},target).range;}
@@ -172,7 +174,7 @@ export function verifyNativeRegionMachine(input,name,bytes){
     const proof=createNativeCertificate(obligation,name,{timeoutMs:Infinity,maxWork:1000000});
     if(proof.status!=="proven")fail("index, comparison or result is not proved exact in signed 64 bits ("+proof.status+")");
     const receipt=verifyNativeCertificate(obligation,name,proof.certificate,{timeoutMs:Infinity,maxWork:200000});
-    if(receipt.status!=="verified"||receipt.claim!=="proven")fail("range certificate is not established");
+    if(receipt.status!=="verified"||receipt.claim!=="proven")fail("range certificate is not established ("+receipt.status+": "+(receipt.reason??receipt.message??"unknown")+")");
     rangeCertificates.push(receipt.obligationHash);
     return [lo64,hi64];
   }

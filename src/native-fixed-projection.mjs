@@ -146,7 +146,7 @@ function integerBinary(op,a,b){
   const x=literalInteger(a),y=literalInteger(b);
   if(x!==undefined&&y!==undefined){
     if(op==="add"||op==="sub")return intern(int(op==="add"?x+y:x-y));
-    return bool(op==="eq"?x===y:op==="lt"?x<y:op==="gte"?x>=y:false);
+    return bool(op==="eq"?x===y:op==="lt"?x<y:op==="gt"?x>y:op==="gte"?x>=y:op==="lte"?x<=y:false);
   }
   return intern(term(op,op==="add"||op==="sub"?"int":"bool",a,b));
 }
@@ -162,11 +162,12 @@ function sequenceView(type,kind,data,length,uniform){
   const bound=kind==="literal"?BigInt(data.items.length):
     kind==="concat"?data.a.bound+data.b.bound:
     kind==="choice"?(data.a.bound>data.b.bound?data.a.bound:data.b.bound):data.base.bound;
-  const sample=kind==="literal"?data.items[0]:kind==="set"?data.item:data.a.sample??data.b.sample;
+  const sample=kind==="literal"?data.items[0]:kind==="set"?data.item:
+    kind==="slice"?data.base.sample:data.a.sample??data.b.sample;
   return {type,sequence:{kind,...data},length:intern(length),uniform,bound,sample};
 }
 function finiteRead(view,index,fallback,budget={remaining:20000}){
-  if(!view.sequence||nativeSequenceElementType(view.type)!==fallback.type)fail("invalid finite sequence demand");
+  if(!view.sequence||(view.type==="text"?"int":nativeSequenceElementType(view.type))!==fallback.type)fail("invalid finite sequence demand");
   index=intern(index);
   let byIndex=finiteReads.get(view);
   if(!byIndex){byIndex=new WeakMap();finiteReads.set(view,byIndex);}
@@ -209,6 +210,14 @@ function readFinite(view,index,fallback,budget){
     // selected right branch still observes exactly index-left.length.
     const safeShift=scalarSelect(first,index,shifted);
     return select(first,finiteRead(v.a,index,fallback,budget),finiteRead(v.b,safeShift,fallback,budget));
+  }
+  if(v.kind==="slice"){
+    const zero=int(0),valid=literalInteger(view.length)===1n?integerBinary("eq",index,zero):
+      both(integerBinary("gte",index,zero),integerBinary("lt",index,view.length));
+    if(valid.op==="literal"&&!valid.value)return fallback;
+    const shifted=integerBinary("add",v.start,scalarSelect(valid,index,zero)),
+      safe=scalarSelect(valid,shifted,int(-1));
+    return finiteRead(v.base,safe,fallback,budget);
   }
   if(v.kind==="set"){
     const valid=both(integerBinary("gte",index,int(0)),integerBinary("lt",index,view.length)),
@@ -275,9 +284,19 @@ export function projectFixedNativeNode(e,children){
     if(scalar(e.type))return scalarProjection(e);
     fail("unsupported literal in fixed integer projection");
   }
-  if(e.op==="text_len"&&children[0].textRegion)return scalarProjection(children[0].length);
-  if(e.op==="text_at"&&children[0].textRegion)
-    return scalarProjection(children[0].textRegion.read(expression(children[1]),int(-1)));
+  if(e.op==="text_len"&&children[0].sequence)return scalarProjection(children[0].length);
+  if(e.op==="text_at"&&children[0].sequence)
+    return finiteRead(children[0],expression(children[1]),scalarProjection(int(-1)));
+  if(e.op==="text_slice"){
+    const [base,from,to]=children;
+    if(!base.sequence)fail("text slice needs a finite view");
+    const zero=int(0),clamp=v=>{
+      const low=scalarSelect(integerBinary("lt",v,zero),zero,v);
+      return scalarSelect(integerBinary("gt",low,base.length),base.length,low);
+    },start=clamp(expression(from)),end=clamp(expression(to)),delta=integerBinary("sub",end,start);
+    const length=scalarSelect(integerBinary("lt",delta,zero),zero,delta);
+    return sequenceView("text","slice",{base,start},length,base.uniform);
+  }
   if(e.op==="ints"||e.op==="seq"){
     const items=e.op==="seq"?children.slice(1):children;
     if(!items.every(v=>v.type===nativeSequenceElementType(e.type)&&(v.leaves||v.product||v.productChoice||v.sequence||v.variant||v.variantChoice)))fail("unsupported finite sequence element");
@@ -289,7 +308,7 @@ export function projectFixedNativeNode(e,children){
     return scalarProjection(children[0].length);
   }
   if(e.op==="ints_get"||e.op==="seq_get")return finiteRead(children[0],expression(children[1]),children[2]);
-  if(e.op==="ints_concat"||e.op==="seq_concat"){
+  if(e.op==="ints_concat"||e.op==="seq_concat"||e.op==="text_concat"){
     const [a,b]=children;
     if(!a.sequence||!b.sequence)fail("concatenation needs finite local views");
     if(literalInteger(a.length)===0n)return b;

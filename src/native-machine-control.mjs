@@ -3,6 +3,7 @@
 // Decisions compare original signed ABI inputs, never truncated intermediates.
 import {machineTarget,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineDomain,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
+import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {termExpression} from "./native-recurrence.mjs";
 import {machineResidueImage} from "./native-machine-quotient.mjs";
 import {mineMachineLeafObservations,reduceMachineLeafObservation,machineObservationLeaves,placeMachineObservations} from "./native-machine-observation.mjs";
@@ -413,4 +414,71 @@ export function* machineControlPlanAlternatives(fn,target,plan,selection){
       if(placed)yield {...placed,layoutDeferred:true};
     }
   }
+}
+
+// A conservative, exact-integer interval abstract interpretation over the
+// same canonical expression DAG. Unlike decision expansion it preserves
+// shared clamps. Each branch intersects its result with facts from the
+// condition; unsupported predicates simply provide no narrowing.
+export function machineConditionalInterval(root,domain){
+  const [canonical]=shareNativeExpressionRoots([root]),ranges=new Map();
+  const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
+  function refine(target,range,predicate,truth){
+    if(!range)return undefined;
+    let [lo,hi]=range;
+    const work=[[predicate,truth]],seen=[new Set(),new Set()];
+    while(work.length){
+      const [p,yes]=work.pop(),visited=seen[yes?1:0];
+      if(visited.has(p))continue;visited.add(p);
+      const a=p.args??[];
+      if(p.op==="not"){work.push([a[0],!yes]);continue;}
+      if(p.op==="and"&&yes||p.op==="or"&&!yes){
+        work.push([a[0],yes],[a[1],yes]);continue;
+      }
+      if(p.op==="if"&&p.type==="bool"){
+        // If one arm is the opposite literal, the other arm and its
+        // controlling branch must both hold.
+        if(a[2].op==="literal"&&a[2].value!==yes)work.push([a[0],true],[a[1],yes]);
+        if(a[1].op==="literal"&&a[1].value!==yes)work.push([a[0],false],[a[2],yes]);
+        continue;
+      }
+      if(!["lt","lte","gt","gte","eq","ne"].includes(p.op))continue;
+      let relation=yes?p.op:({lt:"gte",lte:"gt",gt:"lte",gte:"lt",eq:"ne",ne:"eq"})[p.op];
+      let other;
+      if(a[0]===target)other=ranges.get(a[1]);
+      else if(a[1]===target){
+        other=ranges.get(a[0]);
+        relation=({lt:"gt",lte:"gte",gt:"lt",gte:"lte",eq:"eq",ne:"ne"})[relation];
+      }
+      if(!other)continue;
+      const [l,h]=other;
+      if(relation==="lt")hi=min(hi,h-1n);
+      else if(relation==="lte")hi=min(hi,h);
+      else if(relation==="gt")lo=max(lo,l+1n);
+      else if(relation==="gte")lo=max(lo,l);
+      else if(relation==="eq"){lo=max(lo,l);hi=min(hi,h);}
+      else if(l===h){if(lo===l)lo++;else if(hi===l)hi--;}
+    }
+    // An unreachable branch may safely retain its original interval.
+    return lo<=hi?[lo,hi]:range;
+  }
+  return mapNativeExpressionGraph([canonical],(e,a)=>{
+    let r;
+    if(e.type==="int"){
+      if(e.op==="literal"){const v=BigInt(e.value);r=[v,v];}
+      else if(e.op==="var")r=domain.box.get(e.name);
+      else if(e.op==="if"){
+        const x=refine(e.args[1],a[1],e.args[0],true),y=refine(e.args[2],a[2],e.args[0],false);
+        if(x&&y)r=[min(x[0],y[0]),max(x[1],y[1])];
+      }else if(e.op==="neg"&&a[0])r=[-a[0][1],-a[0][0]];
+      else if(a?.length===2&&a[0]&&a[1]){
+        const [l,h]=a[0],[x,y]=a[1];
+        if(e.op==="add")r=[l+x,h+y];
+        else if(e.op==="sub")r=[l-y,h-x];
+        else if(e.op==="mul"){const v=[l*x,l*y,h*x,h*y];r=[v.reduce(min),v.reduce(max)];}
+      }
+    }
+    if(r)ranges.set(e,r);
+    return r;
+  })[0];
 }

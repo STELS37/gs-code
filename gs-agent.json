@@ -700,10 +700,12 @@
                   "backend": "source"
                 },
                 "input": "u64-le counts, scalar words, mixed i64-le and u16-le region payloads",
+                "result": "integer word, or u64-le element count followed by i64-le/u16-le cells; identity regions are borrowed, other results use one reusable page",
                 "test": [
                   "node",
                   "--test",
-                  "test/native-machine-linux-borrowed.test.mjs"
+                  "test/native-machine-linux-borrowed.test.mjs",
+                  "test/native-machine-linux-stream.test.mjs"
                 ]
               }
             },
@@ -1306,5 +1308,5 @@
       ]
     ]
   },
-  "identity": "90b782aa3b6aae60c50aff150a7621b472fe7603b8ac0f21f15732b7d579fc4a"
+  "identity": "f4075a24313d596d6e2cfa8d85c9c60ca090b3d97d07497e05728bd2d51b0ea2"
 }

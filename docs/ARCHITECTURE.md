@@ -1879,8 +1879,36 @@ standard executable compiler and checker select this projection with
 uses the existing lossless source renderer and checks the round-trip
 semantic hash before native compilation.
 
-Dynamic structured region layouts and collection-valued results
-remain subsequent physical projections.
+Collection-valued source entries use a logical result demand
+projection rather than a variable-size return register. The typed
+result graph determines two scalar functions, length and element at
+a cursor. Original preconditions are preserved in both, and the
+entry checks the independently compiled admission guard before
+output. The native compiler emits both candidates; the decoder
+derives their source graphs and checks the actual call boundaries.
+
+The wire result begins with a u64-le element count, followed by
+i64-le or u16-le cells. A direct identity of an input region retains
+its original pointer/count pair and transfers the original bytes.
+Other results use one 4096-byte stack page. The checked loop starts
+with zero cursor and occupied bytes, demands exactly one element
+while cursor is below count, writes one complete cell, and flushes
+only a full page or the final occupied prefix. The next cursor is
+loaded as an extra native register lane. No physical result array
+or second mapping is needed; scalar-only constructors omit the
+input mapping entirely.
+
+Text concatenation and conditional selection use the same typed
+immutable sequence views. A text slice clamps both source endpoints,
+derives a nonnegative length and translates only bounded indices.
+The independent projection propagates exact BigInt intervals through
+the shared control graph, intersecting branch results with direct
+comparison facts. This avoids expanding the decision DAG merely to
+prove a clamp fits a signed machine word; the existing control and
+certificate proof remains available for other cases.
+
+Dynamic nested external structures and general iteration-valued
+results remain subsequent physical projections.
 
 The observation compiler adds one result-coordinate ordinal to the
 source input header. It uses the same signature tree, appends a demand

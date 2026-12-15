@@ -136,10 +136,10 @@ fn sa_node_id(s:ints,id:int) -> int
 
 fn sa_row_type(s:ints,row:int) -> int
   ensures result==(let at=ints_get(s,3,0)+11*(row-1),op=ints_get(s,at,0) in
-    row<1 || op<1 ? 0 : op>=20 && op<=24 ? 4 :
+    row<1 || op<1 ? 0 : op>=20 && op<=24 ? (ints_get(s,at+4,0)==3 ? 3 : 4) :
     op==27 || op==28 || op==30 || op==31 ? 5 : op==32 ? 3 :
     op==35 || op==36 ? 6 : op==39 ? 7 :
-    op==42 || op==43 ? 1 : op==44 ? 4 : op==45 ? 3 :
+    op==42 || op==43 ? 1 : op==44 ? 4 : op==45 || op==49 ? 3 :
     op>18 ? 0 : op==16 ? ints_get(s,at+4,0) : op>=7 ? 2 : 1);
 
 fn sa_node_type(s:ints,id:int) -> int
@@ -393,7 +393,7 @@ fn sa_sequence_arg(p:ints,n:int,head:int,index:int) -> int
 
 fn sa_sequence_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int,integerOnly:bool) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let arity=op==25 || op==46 ? 1 : op==22 || op==47 ? 2 : 3,
+  = let arity=op==25 || op==46 ? 1 : op==22 || op==47 || op==48 ? 2 : 3,
       a=sa_sequence_arg(p,n,head,arity-1),
       b=arity>=2 ? sa_sequence_arg(p,n,head,arity-2) : 0,
       c=arity==3 ? sa_sequence_arg(p,n,head,0) : 0,
@@ -421,7 +421,11 @@ fn sa_primitive_op(t:ints,u:ints,token:int) -> int
           ints_get(u,start+9,-1)==116 ? 22 : 0) :
     a==116 && b==101 && c==120 && d==116 && e==95 ?
       (len==8 && f==108 && ints_get(u,start+6,-1)==101 && ints_get(u,start+7,-1)==110 ? 46 :
-       len==7 && f==97 && ints_get(u,start+6,-1)==116 ? 47 : 0) :
+       len==7 && f==97 && ints_get(u,start+6,-1)==116 ? 47 :
+       len==11 && f==99 && ints_get(u,start+6,-1)==111 && ints_get(u,start+7,-1)==110 &&
+         ints_get(u,start+8,-1)==99 && ints_get(u,start+9,-1)==97 && ints_get(u,start+10,-1)==116 ? 48 :
+       len==10 && f==115 && ints_get(u,start+6,-1)==108 && ints_get(u,start+7,-1)==105 &&
+         ints_get(u,start+8,-1)==99 && ints_get(u,start+9,-1)==101 ? 49 : 0) :
     len==6 && a==114 && b==101 && c==99 && d==111 && e==114 && f==100 ? 27 :
     len==5 && a==102 && b==105 && c==101 && d==108 && e==100 ? 29 :
     len==6 && a==99 && b==104 && c==111 && d==105 && e==99 && f==101 ? 34 :
@@ -843,9 +847,9 @@ fn sa_live_step(s:ints,i:int,count:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=count-i,at=sa_row(s,id),op=ints_get(s,at,0),
       arity=op==19 ? ints_get(s,at+2,0) : op==20 || op==27 || op==32 || op==33 ? 0 :
-        op==21 || op==22 || op==28 || op==38 || op==44 || op==45 || op==47 ? 2 :
+        op==21 || op==22 || op==28 || op==38 || op==44 || op==45 || op==47 || op==48 ? 2 :
         op==25 || op==29 || op==34 || op==35 || op==37 || op==46 ? 1 :
-        op==23 || op==24 || op==26 ? 3 : xc_arity(op) in
+        op==23 || op==24 || op==26 || op==49 ? 3 : xc_arity(op) in
     ints_get(s,32+id,0)==0 ? ints_set(s,at,0) :
     op==39 ? sa_live_operand(sa_live_operand(
       ints_set(s,at+5,ints_get(s,32+id,0)==1 ? 1 : 0),0,at+1),0,at+4) :
