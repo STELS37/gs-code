@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="fbac208fcad021d2bc7e81e46d89ec81971e2e09a0c1c35015a5992a19d645fb";
+export const semanticHash="be3203ba70d59e3a3d862fba7cec4acb2b5ff5e8917bdb7f76d766b04b38bdd8";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -85,7 +85,9 @@ function f15(ctx,p0,p1,p2){
   return (((p0===(200n))||(p0===(201n)))?p0:((p1<(0n))?(((p0===(5n))||(p0===(15n)))?(201n):(0n)):(((p0>=(10n))&&(p0<=(15n)))?(p0-(10n)):(((p0<(1n))||(p0>(5n)))?(s0??=f12(ctx,p1,p2)):(((s1??=f13(ctx,p0,p1,p2))===(0n))?(s0??=f12(ctx,p1,p2)):f14(p0,(s1??=f13(ctx,p0,p1,p2))))))));
 }
 function f16(ctx,p0,p1,p2){
-  return f15(ctx,f10(p0),p1,p2);
+  let cache=ctx.get("f16");if(!cache){cache=new Map();ctx.set("f16",cache);}
+  const key=String(p0)+","+String(p1)+","+String(p2);if(cache.has(key))return cache.get(key);
+  const value=f15(ctx,f10(p0),p1,p2);cache.set(key,value);return value;
 }
 function f17(ctx,p0,p1,p2){
   return ints_set(p0,p1,f16(ctx,ints_get(p0,(p1-(1n)),(0n)),text_at(p2,p1),text_at(p2,(p1+(1n)))));
@@ -93,4 +95,10 @@ function f17(ctx,p0,p1,p2){
 function f18(ctx,p0,p1){
   return iterate((...xs)=>f17(ctx,...xs),((ints_len(p0)<=(text_len(p1)+(1n)))?ints_len(p0):(text_len(p1)+(1n))),p0,p1);
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["lexical_class",f0],["lexical_pair",(p0,p1)=>f1(new Map(),p0,p1)],["lexical_singleton",(p0)=>f2(new Map(),p0)],["lexical_symbol",(p0)=>f3(new Map(),p0)],["lexical_prefix",(p0)=>f4(new Map(),p0)],["lexical_start",(p0,p1)=>f5(new Map(),p0,p1)],["lexical_width",f6],["lexical_output",f7],["lexical_span",(p0,p1)=>f8(new Map(),p0,p1)],["lexical_follow",f9],["lexical_trace_next",f10],["lexical_trace_begin_mode",f11],["lexical_trace_begin",(p0,p1)=>f12(new Map(),p0,p1)],["lexical_trace_action",(p0,p1,p2)=>f13(new Map(),p0,p1,p2)],["lexical_trace_continue",f14],["lexical_trace_apply",(p0,p1,p2)=>f15(new Map(),p0,p1,p2)],["lexical_trace_mark",(p0,p1,p2)=>f16(new Map(),p0,p1,p2)],["lexical_trace_step",(p0,p1,p2)=>f17(new Map(),p0,p1,p2)],["lexical_trace",(p0,p1)=>f18(new Map(),p0,p1)]])));
+function f19(ctx,p0,p1,p2){
+  return ints_set(p0,p1,f16(ctx,ints_get(p0,(p1-(1n)),(0n)),ints_get(p2,p1,(-1n)),ints_get(p2,(p1+(1n)),(-1n))));
+}
+function f20(ctx,p0,p1){
+  return iterate((...xs)=>f19(ctx,...xs),((ints_len(p0)<=(ints_len(p1)+(1n)))?ints_len(p0):(ints_len(p1)+(1n))),p0,p1);
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["lexical_class",f0],["lexical_pair",(p0,p1)=>f1(new Map(),p0,p1)],["lexical_singleton",(p0)=>f2(new Map(),p0)],["lexical_symbol",(p0)=>f3(new Map(),p0)],["lexical_prefix",(p0)=>f4(new Map(),p0)],["lexical_start",(p0,p1)=>f5(new Map(),p0,p1)],["lexical_width",f6],["lexical_output",f7],["lexical_span",(p0,p1)=>f8(new Map(),p0,p1)],["lexical_follow",f9],["lexical_trace_next",f10],["lexical_trace_begin_mode",f11],["lexical_trace_begin",(p0,p1)=>f12(new Map(),p0,p1)],["lexical_trace_action",(p0,p1,p2)=>f13(new Map(),p0,p1,p2)],["lexical_trace_continue",f14],["lexical_trace_apply",(p0,p1,p2)=>f15(new Map(),p0,p1,p2)],["lexical_trace_mark",(p0,p1,p2)=>f16(new Map(),p0,p1,p2)],["lexical_trace_step",(p0,p1,p2)=>f17(new Map(),p0,p1,p2)],["lexical_trace",(p0,p1)=>f18(new Map(),p0,p1)],["lexical_trace_units_step",(p0,p1,p2)=>f19(new Map(),p0,p1,p2)],["lexical_trace_units",(p0,p1)=>f20(new Map(),p0,p1)]])));

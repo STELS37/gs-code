@@ -92,16 +92,25 @@ export function executeNativeAppend(plan,op,source,seed,captures,evaluate){
 // Shape-only induction for length proofs. Index/value expressions may
 // contain calls; the proof caller establishes their totality separately.
 // This deliberately does not enable an execution or mutation optimization.
-export function nativeFixedSequenceLength(fn){
+export function nativeFixedSequenceLength(fn,resolve,memo=new Map()){
   if(!fn||fn.resultType!=="ints"||fn.parameters[0]?.type!=="ints"||fn.requires.length)return;
+  if(memo.has(fn))return memo.get(fn);
+  // Mark the unresolved entry before traversing dependencies. Canonical
+  // GS has an acyclic call graph, but this also keeps shape inference total.
+  memo.set(fn,undefined);
   const name=fn.parameters[0].name,seen=new Set(),pending=[fn.body];
   while(pending.length){
     const e=pending.pop();
     if(seen.has(e))continue;seen.add(e);
     if(e.op==="var"&&e.name===name)continue;
     if(e.op==="ints_set"){pending.push(e.args[0]);continue;}
+    if(e.op==="map_ints"){pending.push(e.args[0]);continue;}
     if(e.op==="if"){pending.push(e.args[1],e.args[2]);continue;}
+    if(typeof resolve==="function"&&["call","iterate","fold"].includes(e.op)&&
+      nativeFixedSequenceLength(resolve(e.callee),resolve,memo)){
+      pending.push(e.args[e.op==="call"?0:1]);continue;
+    }
     return;
   }
-  return {kind:"set"};
+  const result=Object.freeze({kind:"set"});memo.set(fn,result);return result;
 }

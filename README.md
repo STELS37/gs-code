@@ -287,6 +287,28 @@ and quoted JSON decoding remain host operations. The region manifest
 distinguishes independently decoded entry instructions and canonical
 record-lowering replay from the scalar machine-equivalence proof.
 
+The next bootstrap stage is a native expression continuation graph. Its three
+standalone entries use signed 32-bit packed regions, with source text
+represented by exact UTF-16 units:
+
+```sh
+node src/cli.mjs native-linux src/selfhost/lexical.gs lexical_trace_units /tmp/gs-trace
+node src/cli.mjs native-linux src/selfhost/parser-graph.gs pg_tokens /tmp/gs-tokens
+node src/cli.mjs native-linux src/selfhost/parser-graph.gs pg_parse /tmp/gs-parser
+node --test test/native-parser-graph.test.mjs
+```
+
+The canonical syntax rules supply the punctuation table. The token stage
+records original source spans; the parser produces a compact backward-linked
+expression graph, including ordered relation chains with shared operands.
+`src/native-parser-graph.mjs` adapts the packed graph to the existing
+canonical typed IR validator. This stage covers the ordinary expression
+grammar (groups, prefix/infix/conditional operators and named calls);
+declaration processing, lexical binding scopes, inline iteration-step
+inference and full typed validation still use the reference frontend.
+The test replays every registered self-host module's canonical function
+body through the native pipeline.
+
 ### Cortex-M3 firmware
 
 ```sh

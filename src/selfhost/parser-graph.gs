@@ -1,0 +1,247 @@
+// Portable continuation machine for the canonical expression grammar.
+// Token buffer: eight header words (status, count, active row, mode,
+// error offset, reserved...) followed by seven-word token facts: kind,
+// prefix binding, following binding (-1 absent), right binding, relation
+// chain flag, UTF-16 start, exclusive end. Existing GS syntax rules own these
+// facts; the executor is independent of token spelling and host type values.
+// Kinds: EOF 0, atom 1, '(' 2, ')' 3, ',' 4, ':' 5, operator 6,
+// conditional 7, unsupported 8, callable spelling 9.
+//
+// Workspace header: status, cursor, depth, node count, root, returned child,
+// error cursor, highest depth. Status: 0 active, 1 complete, 2 syntax error,
+// 3 insufficient/invalid workspace. Ten words per continuation frame:
+// phase, minimum, left, origin, chain right, chain prefix, first, second,
+// unused, chain flag. Five words per node: kind, token, a, b, c.
+// Node kinds: 1 atom, 2 prefix, 3 binary, 4 conditional, 5 call,
+// 6 reversed argument link, 7 conjunction of adjacent ordered relations.
+// Node ids are one-based; zero is absent. All references point backward.
+
+fn pg_workspace(n:int) -> int
+  ensures result == 23+20*n
+  = 8+10*(n+1)+5*(2*n+1);
+
+fn pg_frame(d:int) -> int
+  ensures result == 8+10*d
+  = 8+10*d;
+
+fn pg_address(n:int,id:int) -> int
+  ensures result == 18+10*n+5*id
+  = 8+10*(n+1)+5*id;
+
+fn pg_field(s:ints,slot:int) -> int
+  ensures result==ints_get(s,8+10*ints_get(s,2,0)+slot,0);
+
+fn pg_fact(t:ints,cursor:int,slot:int) -> int
+  ensures result==ints_get(t,8+7*cursor+slot,-1);
+
+fn pg_fail(s:ints,status:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(ints_set(s,0,status),6,ints_get(s,1,0));
+
+fn pg_phase(s:ints,phase:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(s,pg_frame(ints_get(s,2,0)),phase);
+
+fn pg_new_frame(s:ints,d:int,minimum:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let f=pg_frame(d) in
+    ints_set(ints_set(ints_set(ints_set(s,f,0),f+1,minimum),f+2,0),f+4,0);
+
+fn pg_push(s:ints,n:int,minimum:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let d=ints_get(s,2,0)+1 in
+    d>n ? pg_fail(s,3) :
+    ints_set(ints_set(pg_new_frame(s,d,minimum),2,d),7,
+      d>ints_get(s,7,0) ? d : ints_get(s,7,0));
+
+fn pg_node(s:ints,n:int,kind:int,token:int,a:int,b:int,c:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let id=ints_get(s,3,0)+1, at=pg_address(n,id) in
+    id>2*n ? pg_fail(s,3) :
+    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,at,kind),
+      at+1,token),at+2,a),at+3,b),at+4,c),3,id);
+
+fn pg_value(s:ints,value:int,chain:int,phase:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let f=pg_frame(ints_get(s,2,0)) in
+    ints_set(ints_set(ints_set(s,f+2,value),f+4,chain),f,phase);
+
+fn pg_start(s:ints,phase:int,token:int,a:int,b:int,prefix:int,chain:int,advance:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let f=pg_frame(ints_get(s,2,0)) in
+    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
+      f,phase),f+3,token),f+6,a),f+7,b),f+5,prefix),f+9,chain),1,advance);
+
+fn pg_atom(s:ints,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0), k=pg_fact(t,i,0), binding=pg_fact(t,i,1) in
+    k==2 ? pg_push(pg_start(s,2,i,0,0,0,0,i+1),n,0) :
+    binding>0 ? pg_push(pg_start(s,3,i,0,0,0,0,i+1),n,binding) :
+    k==9 && pg_fact(t,i+1,0)==2 ?
+      pg_start(s,7,i,0,0,0,0,i+2) :
+    k==1 || k==9 ?
+      ints_set(pg_value(pg_node(s,n,1,i,0,0,0),ints_get(s,3,0)+1,0,1),1,i+1) :
+    pg_fail(s,2);
+
+fn pg_return(s:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let d=ints_get(s,2,0), value=pg_field(s,2) in
+    d==0 ? (ints_get(s,1,0)==n ?
+      ints_set(ints_set(s,4,value),0,1) : pg_fail(s,2)) :
+    ints_set(ints_set(s,5,value),2,d-1);
+
+fn pg_follow(s:ints,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0), k=pg_fact(t,i,0), binding=pg_fact(t,i,2),
+      right=pg_fact(t,i,3), chain=pg_fact(t,i,4), left=pg_field(s,2),
+      shared=pg_field(s,4), continuing=chain==1 && shared!=0 in
+    binding<0 || binding<pg_field(s,1) ? pg_return(s,n) :
+    k==7 ? pg_push(pg_start(s,5,i,left,0,0,0,i+1),n,right) :
+    k==6 ? pg_push(pg_start(s,4,i,continuing ? shared : left,0,
+      continuing ? left : 0,chain,i+1),n,right) :
+    pg_fail(s,2);
+
+fn pg_binary(s:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let id=ints_get(s,3,0)+1, token=pg_field(s,3), rhs=ints_get(s,5,0),
+      prefix=pg_field(s,5), chain=pg_field(s,9)==1 ? rhs : 0 in
+    prefix==0 ?
+      pg_value(pg_node(s,n,3,token,pg_field(s,6),rhs,0),id,chain,1) :
+      pg_value(pg_node(pg_node(s,n,3,token,pg_field(s,6),rhs,0),
+        n,7,token,prefix,id,0),id+1,chain,1);
+
+fn pg_child(s:ints,t:ints,n:int,phase:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0), rhs=ints_get(s,5,0), token=pg_field(s,3),
+      id=ints_get(s,3,0)+1 in
+    phase==2 ? (pg_fact(t,i,0)==3 ?
+      ints_set(pg_value(s,rhs,0,1),1,i+1) : pg_fail(s,2)) :
+    phase==3 ? pg_value(pg_node(s,n,2,token,rhs,0,0),id,0,1) :
+    phase==4 ? pg_binary(s,n) :
+    phase==5 ? (pg_fact(t,i,0)==5 ?
+      pg_push(pg_start(s,6,token,pg_field(s,6),rhs,0,0,i+1),n,
+        pg_fact(t,token,3)) : pg_fail(s,2)) :
+    pg_value(pg_node(s,n,4,token,pg_field(s,6),pg_field(s,7),rhs),id,0,9);
+
+fn pg_call_next(s:ints,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0), token=pg_field(s,3) in
+    pg_fact(t,i,0)==3 ?
+      ints_set(pg_value(pg_node(s,n,5,token,0,0,0),ints_get(s,3,0)+1,0,1),1,i+1) :
+      pg_push(pg_phase(s,8),n,0);
+
+fn pg_call_child(s:ints,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0), token=pg_field(s,3), rhs=ints_get(s,5,0),
+      id=ints_get(s,3,0)+1, count=pg_field(s,7)+1, head=pg_field(s,6),
+      k=pg_fact(t,i,0) in
+    k==3 ?
+      ints_set(pg_value(pg_node(pg_node(s,n,6,token,rhs,head,0),
+        n,5,token,id,count,0),id+1,0,1),1,i+1) :
+    k==4 ?
+      pg_push(pg_start(pg_node(s,n,6,token,rhs,head,0),
+        8,token,id,count,0,0,i+1),n,0) :
+    pg_fail(s,2);
+
+fn pg_step(s:ints,index:int,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let status=ints_get(s,0,3), phase=pg_field(s,0),
+      i=ints_get(s,1,0), depth=ints_get(s,2,0) in
+    status!=0 ? s :
+    i<0 || i>n || depth<0 || depth>n ? pg_fail(s,3) :
+    phase==0 ? pg_atom(s,t,n) :
+    phase==1 ? pg_follow(s,t,n) :
+    phase>=2 && phase<=6 ? pg_child(s,t,n,phase) :
+    phase==7 ? pg_call_next(s,t,n) :
+    phase==8 ? pg_call_child(s,t,n) :
+    phase==9 ? pg_return(s,n) : pg_fail(s,3);
+
+fn pg_init(s:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = pg_new_frame(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
+    0,0),1,0),2,0),3,0),4,0),5,0),6,0),7,0),0,0);
+
+fn pg_parse(work:ints,tokens:ints) -> ints
+  ensures ints_len(result)==ints_len(work)
+  = let n=ints_get(tokens,1,-1) in
+    ints_get(tokens,0,0)!=1 || n<0 || ints_len(tokens)<8+7*(n+1) ||
+      ints_len(work)<pg_workspace(n) || pg_fact(tokens,n,0)!=0 ? pg_fail(work,3) :
+    iterate(pg_step,8*(n+1),pg_init(work),tokens,n);
+
+
+// Compact the lexical trace to the exact token buffer consumed by pg_parse.
+// The table is serialized from the same canonical syntax module as the
+// hosted parser. Only punctuation needs a grammar lookup; names and
+// literal spans remain references to the original UTF-16 input.
+// Slot 0 is a single punctuation; 1..4 encode the four possible suffixes.
+// The dense encoding is a transport representation, not a second grammar.
+fn pg_punctuation(a:int,b:int) -> int
+  ensures result>=-1 && result<640
+  = a<0 || a>=128 ? -1 :
+    b<0 ? a*5 :
+    b==61 ? a*5+1 :
+    b==62 ? a*5+2 :
+    b==38 ? a*5+3 :
+    b==124 ? a*5+4 : -1;
+
+fn pg_token_capacity(n:int) -> int
+  ensures result==8+7*(n+1)
+  = 8+7*(n+1);
+
+fn pg_token_error(s:ints,status:int,at:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(ints_set(s,0,status),4,at);
+
+fn pg_token_finish(s:ints,at:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let active=ints_get(s,2,0) in
+    active>0 ? ints_set(s,8+7*(active-1)+6,at) : s;
+
+fn pg_token_row(s:ints,kind:int,prefix:int,binding:int,right:int,chain:int,at:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let count=ints_get(s,1,0), row=8+7*count in
+    count<0 || row+6>=ints_len(s) ? pg_token_error(s,3,at) :
+    ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
+      row,kind),row+1,prefix),row+2,binding),row+3,right),row+4,chain),
+      row+5,at),row+6,at),1,count+1),2,count+1);
+
+fn pg_token_begin(s:ints,u:ints,g:ints,mode:int,at:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let a=ints_get(u,at,-1),
+      b=mode==7 ? ints_get(u,at+1,-1) : -1,
+      slot=5*pg_punctuation(a,b) in
+    mode==1 || mode==4 ? ints_set(ints_set(pg_token_finish(s,at),2,0),3,mode) :
+    ints_set(
+      mode==2 || mode==3 || mode==5 ?
+        pg_token_row(pg_token_finish(s,at),mode==2 ? 9 : 1,0,-1,0,0,at) :
+        pg_token_row(pg_token_finish(s,at),ints_get(g,slot,8),ints_get(g,slot+1,0),
+          ints_get(g,slot+2,-1),ints_get(g,slot+3,0),ints_get(g,slot+4,0),at),
+      3,mode);
+
+fn pg_token_eof(s:ints,at:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let count=ints_get(s,1,0) in
+    count<0 || 8+7*count+6>=ints_len(s) ? pg_token_error(s,3,at) :
+    ints_set(ints_set(pg_token_row(pg_token_finish(s,at),0,0,-1,0,0,at),1,count),0,1);
+
+fn pg_token_step(s:ints,i:int,marks:ints,u:ints,g:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let m=ints_get(marks,i,-1), active=ints_get(s,2,0),
+      mode=ints_get(s,3,0), c=ints_get(u,i,-1) in
+    ints_get(s,0,3)!=0 ? s :
+    m==200 ? pg_token_error(s,2,i) :
+    m==201 ? pg_token_error(s,2,ints_get(s,8+7*(active-1)+5,i)) :
+    i==ints_len(u) ? (m==0 ? pg_token_eof(s,i) : pg_token_error(s,3,i)) :
+    c<0 || c>65535 ? pg_token_error(s,3,i) :
+    m>=101 && m<=107 ? pg_token_begin(s,u,g,m-100,i) :
+    m>=0 && m<=5 || m>=10 && m<=15 ?
+      (active>0 && mode==2 && c==46 ? ints_set(s,8+7*(active-1),1) : s) :
+    pg_token_error(s,3,i);
+
+fn pg_tokens(work:ints,marks:ints,units:ints,grammar:ints) -> ints
+  ensures ints_len(result)==ints_len(work)
+  = ints_len(work)<8 || ints_len(marks)!=ints_len(units)+1 || ints_len(grammar)!=3200 ?
+      pg_token_error(work,3,0) :
+    iterate(pg_token_step,ints_len(marks),
+      ints_set(ints_set(ints_set(ints_set(ints_set(work,0,0),1,0),2,0),3,0),4,0),
+      marks,units,grammar);

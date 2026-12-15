@@ -557,7 +557,18 @@
           "lexical_trace",
           "gs-lexer"
         ],
-        "evidence": "Independent entry protocol decoding and exact canonical record-lowering replay"
+        "evidence": "Independent entry protocol decoding and exact canonical record-lowering replay",
+        "expressionFrontend": {
+          "source": "src/selfhost/parser-graph.gs",
+          "adapter": "src/native-parser-graph.mjs",
+          "entries": [
+            "lexical_trace_units",
+            "pg_tokens",
+            "pg_parse"
+          ],
+          "encoding": "s32 packed regions, canonical punctuation table, token spans, backward-linked expression nodes",
+          "validation": "Existing canonical typed IR validator; see docs/ARCHITECTURE.md#native-expression-continuation-graph"
+        }
       }
     },
     "physicalModelFormat": "gs-code/native-physical-v1",
@@ -1071,5 +1082,5 @@
       ]
     ]
   },
-  "identity": "b3f4943d25daff68326caf5350b66ccec5a54a9caa9359a441eda6c653bb40e7"
+  "identity": "5b98ad926dd2991557611e202531bba33b5fd51cbccd442ea4a934ee6d569e90"
 }

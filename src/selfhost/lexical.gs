@@ -134,3 +134,17 @@ fn lexical_trace(marks:ints,s:text) -> ints
   ensures ints_len(result) == ints_len(marks)
   = iterate(lexical_trace_step,
     ints_len(marks) <= text_len(s)+1 ? ints_len(marks) : text_len(s)+1,marks,s);
+
+
+// Physical bootstrap input can use the same signed-32 region encoding
+// as the syntax graph. UTF-16 units are passed as exact integers;
+// the token projection checks the unit representation before admission.
+fn lexical_trace_units_step(marks:ints,index:int,s:ints) -> ints
+  ensures ints_len(result)==ints_len(marks)
+  = ints_set(marks,index,lexical_trace_mark(ints_get(marks,index-1,0),
+    ints_get(s,index,-1),ints_get(s,index+1,-1)));
+
+fn lexical_trace_units(marks:ints,s:ints) -> ints
+  ensures ints_len(result)==ints_len(marks)
+  = iterate(lexical_trace_units_step,
+    ints_len(marks)<=ints_len(s)+1 ? ints_len(marks) : ints_len(s)+1,marks,s);

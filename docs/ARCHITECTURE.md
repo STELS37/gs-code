@@ -1457,6 +1457,45 @@ shape of total indexed updates even when the payload includes calls; the
 proof checks call safety separately and does not grant an execution
 optimization.
 
+### Native expression continuation graph
+
+`selfhost/parser-graph.gs` consumes a packed token buffer rather than
+reimplementing operator spelling or precedence. The eight-word token header
+is followed by seven-word records: kind, prefix/follow/right binding, chain
+flag and original UTF-16 start/end. `pg_tokens` compacts the
+`lexical_trace_units` output into this representation with one traversal.
+The adapter serializes the existing `native-syntax.mjs` grammar into a
+small indexed punctuation table; no independent precedence table is
+maintained.
+
+The `pg_parse` entry executes bounded explicit continuations over a
+caller-owned workspace. The eight-word graph header is followed by
+ten-word frames and five-word node records. Node identities are one-based
+and reference only earlier nodes. Calls use linked argument records;
+ordered comparisons reuse the exact intermediate operand in both
+relations. Group continuations return their child without allocating a
+node. The worst-case workspace is 23+20n signed 32-bit words for n
+non-EOF tokens, and the counted transition budget is 8(n+1).
+The native entry stops on completion or a reported error. This is a
+linear-space physical projection rather than a new source-language limit.
+
+`native-parser-graph.mjs` decodes the source spans and graph records into
+ordinary structured expressions; the existing validator remains the
+authority for types, signatures, contracts and canonical identities.
+Lexical definitions, inline steps and declaration inference remain in the
+reference parser. The three native binaries are currently composed by
+passing packed regions between them; the punctuation table is provided
+as a derived input. This is a functional native expression frontend,
+not a standalone compiler for complete GS declarations.
+
+Length construction proofs now compose through nested total calls,
+fixed-size iteration/fold and equal-length conditional branches, without
+asserting payload equality or changing execution optimizations. Tests
+exercise the native pipeline on the live self-host function bodies,
+original source spans, invalid continuations, shared relations, deep
+groups and long operator sequences, and compare the reconstructed typed
+expression with the canonical reference compiler.
+
 ### Freestanding ARM and physical effects
 
 The ARMv7-M backend consumes the same canonical polynomial candidates and word-operation graph as the x86 backend. It directly emits 16- and 32-bit Thumb instructions using the AAPCS32 caller-saved register subset. An independent decoder reconstructs the arithmetic of actual instruction halfwords and feeds the common modular-equivalence and exact-range proof. Target identity is part of the proof-cache key and verifier fingerprint; x86 proofs do not authorize ARM bytes.

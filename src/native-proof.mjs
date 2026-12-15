@@ -276,6 +276,12 @@ function normalizeCollection(e,appendFor){
     if(a.op==="ints")return intTerm(a.args.length);
     if(a.op==="map_ints"||a.op==="ints_set")return normalizeCollection({op:"ints_len",type:"int",args:[a.args[0]]},appendFor);
     if(a.op==="ints_concat")return {op:"add",type:"int",args:a.args.map(arg=>normalizeCollection({op:"ints_len",type:"int",args:[arg]},appendFor))};
+    if(a.op==="if"){
+      const lengths=a.args.slice(1).map(arg=>normalizeCollection({op:"ints_len",type:"int",args:[arg]},appendFor));
+      if(sameExpression(...lengths))return lengths[0];
+    }
+    if(a.op==="call"&&typeof appendFor==="function"&&appendFor(a.callee)?.kind==="set")
+      return normalizeCollection({op:"ints_len",type:"int",args:[a.args[0]]},appendFor);
     // Induction on a structurally certified, total append recurrence:
     // each admitted step adds exactly width elements, regardless of values.
     if((a.op==="fold"||a.op==="iterate")&&typeof appendFor==="function"){
@@ -637,7 +643,8 @@ function constructCollectionProof(p,fn,prepared,established){
     const proof=established.get(dep),callee=prepared.byName.get(dep);
     if(!callee.execution.requires.every(establishTotal)||(!proof&&callee.hasCalls))return;
   }
-  const appendFor=name=>nativeSequenceBuilderPlan(prepared.byExecution.get(name))??nativeFixedSequenceLength(prepared.byExecution.get(name));
+  const shapeMemo=new Map(),resolve=name=>prepared.byExecution.get(name);
+  const appendFor=name=>nativeSequenceBuilderPlan(resolve(name))??nativeFixedSequenceLength(resolve(name),resolve,shapeMemo);
   if(!p.ensures.every(e=>establishTotal(substituteResult(e,p.execution.body),appendFor)))return;
   const backend=nativeDependencies(fn).some(name=>established.get(name)?.proofBackend==="z3")?"z3":"native";
   return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",proofMethod:"collection-construction",
