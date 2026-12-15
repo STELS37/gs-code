@@ -6,7 +6,9 @@ import {countedRecurrence,polynomialStateRecurrence} from "./native-recurrence-s
 import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {composeNativeAdmittedCalls} from "./native-call-admission.mjs";
-import {projectFixedNativeExpressions,projection,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
+import {projectFixedNativeExpressions,projection,hasFixedCoordinates,coordinates,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
+import {typedRecordCoordinate} from "./native-value-coordinates.mjs";
+import {nativeChoiceCases,nativeRecordFields} from "./native-values.mjs";
 
 import {machineTarget} from "./native-machine-targets.mjs";
 export {machineArguments,machineRegisters,machineTargets,machineTarget} from "./native-machine-targets.mjs";
@@ -87,11 +89,85 @@ function machineCalls(program,source){
 }
 const fixedLowerings=new WeakMap(),fixedOperators=new Set(["record","field","variant","is_case","case_get","ints","seq","ints_len","seq_len",
   "ints_get","seq_get","ints_concat","seq_concat","ints_set","seq_set"]);
-function machineFixedValues(fn){
-  if(fixedLowerings.has(fn))return fixedLowerings.get(fn);
+// The physical ABI is the canonical fixed value coordinate sequence,
+// not the source spelling or the order of fields in an expression.
+// Every lane is a signed word; boolean and choice-tag admission is
+// part of the projected function's exact input domain.
+export function nativeMachineInputLayout(fn){
+  if(!fn.parameters.every(p=>hasFixedCoordinates(p.type)))return;
+  const rows=fn.parameters.flatMap(p=>coordinates(p.type).map(c=>({
+    parameter:p.name,path:c.path,type:c.type,...(c.maxTag===undefined?{}:{maxTag:c.maxTag})
+  })));
+  return Object.freeze(rows.map((c,i)=>Object.freeze({...c,ordinal:i,
+    lane:fn.parameters.every(p=>p.type==="int")?c.parameter:"gs_abi_"+i})));
+}
+export function packNativeMachineArguments(input,name,args,{target="x86_64-sysv"}={}){
+  const program=validateNativeProgram(input),fn=program.functions.find(f=>f.name===name),
+    abi=machineTarget(target);
+  if(!fn)throw Error("Unknown GS function "+name);
+  const layout=nativeMachineInputLayout(fn);
+  if(!layout||layout.length>abi.arguments.length)unsupported("Machine fixed argument coordinate extent");
+  const values=nativeArguments(fn,args),types=new Map(fn.parameters.map(p=>[p.name,p.type])),
+    limit=1n<<BigInt(abi.abiWidth-1);
+  const lanes=layout.map(c=>{
+    const v=typedRecordCoordinate(values.get(c.parameter),types.get(c.parameter),c.path),
+      n=v===undefined?0n:typeof v==="boolean"?BigInt(v):BigInt(v);
+    if(n< -limit||n>=limit)unsupported("Machine argument coordinate does not fit "+c.parameter+"."+c.path.join("."));
+    return n;
+  });
+  return {layout,lanes};
+}
+function fixedMachineBindings(fn){
+  const layout=nativeMachineInputLayout(fn);
+  if(!layout)return;
+  const parameters=layout.map(c=>Object.freeze({name:c.lane,type:"int"})),
+    bindings=new Map(),admission=[],literal=n=>({op:"literal",type:"int",value:String(n)}),
+    operation=(op,a,b)=>({op,type:"bool",args:[a,b]});
+  let i=0;
+  for(const p of fn.parameters){
+    const rows=coordinates(p.type),raw=rows.map(c=>{
+      const v={op:"var",type:"int",name:parameters[i++].name};
+      if(c.type==="bool"||c.maxTag!==undefined){
+        admission.push(operation("gte",v,literal(0)),operation("lte",v,literal(c.maxTag??1)));
+      }
+      return c.type==="bool"?operation("ne",v,literal(0)):v;
+    });
+    const indices=new Map(rows.map((c,i)=>[JSON.stringify(c.path),i]));
+    const leaves=rows.map((c,i)=>{
+      let type=p.type,value=raw[i],prefix=[];
+      for(let j=0;j<c.path.length;j++){
+        const key=c.path[j];
+        if(key==="$tag")break;
+        if(key==="$case"){
+          const name=c.path[++j],cases=nativeChoiceCases(type),ordinal=cases.findIndex(x=>x.name===name),
+            tag=raw[indices.get(JSON.stringify([...prefix,"$tag"]))];
+          value={op:"if",type:c.type,args:[operation("eq",tag,literal(ordinal)),value,
+            c.type==="bool"?{op:"literal",type:"bool",value:false}:literal(0)]};
+          type=cases[ordinal].type;prefix.push("$case",name);
+        }else{
+          type=nativeRecordFields(type).find(f=>f.name===key).type;prefix.push(key);
+        }
+      }
+      return value;
+    });
+    bindings.set(p.name,projection(p.type,leaves));
+  }
+  return {layout,parameters:Object.freeze(parameters),bindings,admission};
+}
+export function nativeMachineOutputLayout(fn){
+  if(!hasFixedCoordinates(fn.resultType))return;
+  return Object.freeze(coordinates(fn.resultType).map((c,i)=>Object.freeze({...c,ordinal:i})));
+}
+function machineFixedValues(fn,observation){
+  let entries=fixedLowerings.get(fn);
+  if(!entries){entries=new Map();fixedLowerings.set(fn,entries);}
+  if(entries.has(observation))return entries.get(observation);
+  const observed=observation!==undefined,output=observed?nativeMachineOutputLayout(fn)?.[observation]:undefined;
+  if(observed&&(!Number.isSafeInteger(observation)||observation<0||!output))unsupported("Machine result coordinate does not exist");
   let result={fn};
-  if(fn.resultType==="int"&&fn.parameters.every(p=>p.type==="int")&&
-    ![fn.body,...fn.requires].every(isMachineControlRegion)){
+  const structured=fn.parameters.some(p=>p.type!=="int");
+  if((fn.resultType==="int"||observed)&&fn.parameters.every(p=>hasFixedCoordinates(p.type))&&
+    (observed||structured||![fn.body,...fn.requires].every(isMachineControlRegion))){
     const seen=new Set(),pending=[fn.body,...fn.requires];
     let structures=0;
     while(pending.length){
@@ -99,34 +175,38 @@ function machineFixedValues(fn){
       if(fixedOperators.has(e.op))structures++;
       pending.push(...(e.args??[]));
     }
-    if(structures){
+    if(structures||structured||observed){
       try{
-        const bindings=new Map(fn.parameters.map(p=>[p.name,projection(p.type,[{op:"var",type:p.type,name:p.name}])])),
-          values=projectFixedNativeExpressions([fn.body,...fn.requires],bindings),
-          [body,...requires]=values.map(v=>v.leaves[0]);
+        const physical=fixedMachineBindings(fn),
+          values=projectFixedNativeExpressions([fn.body,...fn.requires],physical.bindings),
+          value=values[0].leaves[observed?observation:0],
+          projectedRequires=values.slice(1).map(v=>v.leaves[0]),requires=[...physical.admission,...projectedRequires],
+          body=value?.type==="bool"?{op:"if",type:"int",args:[value,{op:"literal",type:"int",value:"1"},{op:"literal",type:"int",value:"0"}]}:value;
         if(body?.type==="int"&&requires.every(e=>e?.type==="bool")&&
           [body,...requires].every(isMachineControlRegion)){
-          const executionHash=hashObject(["gs-code/fixed-machine-coordinates-v1",[body,...requires].map(nativeExpressionObjectHash)]);
-          result={fn:Object.freeze({...fn,body,requires:Object.freeze(requires)}),
-            fixedProjection:Object.freeze({method:"fixed-coordinate-substitution-v1",structuralNodes:structures,executionHash})};
+          const executionHash=hashObject(["gs-code/fixed-machine-coordinates-v1",
+            ...(structured?[physical.layout]:[]),...(observed?[output]:[]),[body,...requires].map(nativeExpressionObjectHash)]);
+          result={fn:Object.freeze({...fn,parameters:physical.parameters,resultType:"int",body,requires:Object.freeze(requires)}),
+            fixedProjection:Object.freeze({method:"fixed-coordinate-substitution-v1",structuralNodes:structures,
+              ...(structured?{inputLayout:physical.layout}:{}),...(observed?{outputCoordinate:output}:{}),executionHash})};
         }
       }catch(error){
         if(!(error instanceof NativeFixedProjectionUnsupported)&&!(error instanceof RangeError&&/Maximum call stack/.test(error.message)))throw error;
       }
     }
   }
-  Object.freeze(result);fixedLowerings.set(fn,result);return result;
+  Object.freeze(result);entries.set(observation,result);return result;
 }
-export function machineFunction(input,name,target="x86_64-sysv"){
+export function machineFunction(input,name,target="x86_64-sysv",{observation}={}){
   const abi=machineTarget(target);
   const program=validateNativeProgram(input),source=program.functions.find(f=>f.name===name);
   if(!source)throw new Error("Unknown GS function "+name);
   const {fn:composed,callComposition}=machineCalls(program,source),
-    {fn:scalar,fixedProjection}=machineFixedValues(composed),
+    {fn:scalar,fixedProjection}=machineFixedValues(composed,observation),
     {fn,iterations,executionHash:recurrenceHash,scale=1n}=isMachineControlRegion(scalar.body)?{fn:scalar}:lowerIterations(program,scalar);
   const composedHash=callComposition?hashObject(["gs-code/machine-composition-v1",callComposition.executionHash,recurrenceHash??null]):recurrenceHash;
   const executionHash=fixedProjection?hashObject(["gs-code/machine-fixed-composition-v1",composedHash??null,fixedProjection.executionHash]):composedHash;
-  if(fn.resultType!=="int"||fn.parameters.some(p=>p.type!=="int")||fn.parameters.length>abi.arguments.length||
+  if(observation!==undefined&&!fixedProjection?.outputCoordinate||fn.resultType!=="int"||fn.parameters.some(p=>p.type!=="int")||fn.parameters.length>abi.arguments.length||
      !isMachineControlRegion(fn.body))
     unsupported("Machine lowering currently supports pure integer ring, conditional and proved polynomial recurrence functions with up to "+abi.arguments.length+" register arguments for "+abi.id);
   return {program,fn,iterations,executionHash,scale,callComposition,fixedProjection};

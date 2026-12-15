@@ -202,8 +202,8 @@ export function decodeNativeMachine(bytes,fn,width,interpretation,{physical,guar
   invalid("missing return");
 }
 
-export function verifyNativeMachine(input,name,bytes,{width,interpretation,proofCacheDir,target="x86_64-sysv"}){
-  const abi=machineTarget(target),{program,fn,iterations,executionHash,scale,callComposition,fixedProjection}=machineFunction(input,name,target);
+export function verifyNativeMachine(input,name,bytes,{width,interpretation,proofCacheDir,target="x86_64-sysv",observation}){
+  const abi=machineTarget(target),{program,fn,iterations,executionHash,scale,callComposition,fixedProjection}=machineFunction(input,name,target,{observation});
   if(![32,64].includes(width)||width>abi.abiWidth||!["signed","unsigned"].includes(interpretation)||width===64&&interpretation!=="signed")invalid("representation");
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>65536)invalid("byte stream");
   const codeHash=createHash("sha256").update(bytes).digest("hex"),functionHash=fn.semanticHash;

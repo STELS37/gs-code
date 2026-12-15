@@ -616,7 +616,37 @@
               "--compiler"
             ],
             "input": "u64-le UTF-16 unit count and declaration ordinal, then s32-le units",
-            "output": "raw candidate x86-64 scalar kernel with typed conditions, lexical bindings, call specialization and local sequence, named product and tagged alternative observations; independently verify call admission, source domain and bytes",
+            "output": "raw candidate x86-64 scalar kernel with typed conditions, lexical bindings, call specialization, local structural observations and canonical fixed input coordinates; independently verify call admission, source domain and bytes",
+            "observation": {
+              "mode": "compiler-observe",
+              "compile": [
+                "node",
+                "src/cli.mjs",
+                "native-linux-frontend",
+                "gs-observe",
+                "--observe"
+              ],
+              "verify": [
+                "node",
+                "src/cli.mjs",
+                "native-linux-frontend-check",
+                "gs-observe",
+                "--observe"
+              ],
+              "input": "u64-le unit count, declaration ordinal, result coordinate ordinal, then s32-le units",
+              "check": [
+                "node",
+                "src/cli.mjs",
+                "native-machine-check",
+                "source.gs",
+                "f",
+                "candidate.bin",
+                "64",
+                "signed",
+                "--observation",
+                "0"
+              ]
+            },
             "entries": [
               "frontend_tokens",
               "dm_index",
@@ -1216,5 +1246,5 @@
       ]
     ]
   },
-  "identity": "46941bc1093bc220c227fcfa176f76206eb252b8a36cddd912319f901b04cf66"
+  "identity": "458aefa8f76d8439a0236fffaceda4a7ba3d8b6895b940616f87f50c80441758"
 }

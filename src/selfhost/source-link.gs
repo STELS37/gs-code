@@ -35,13 +35,14 @@ fn sl_index_done(s:ints,n:int,count:int) -> ints
     ints_get(s,5,0)<=1 || ints_get(s,4,0)<=1 ? sa_fail(s,0) :
     sl_queue_add(ints_set(s,sl_meta(ints_get(s,5,0))+1,count),n,ints_get(s,4,0));
 
-fn sl_init(work:ints,module:ints,symbols:ints,n:int,ordinal:int) -> ints
+fn sl_init(work:ints,module:ints,symbols:ints,n:int,ordinal:int,observation:int) -> ints
   ensures ints_len(result)==ints_len(work)
   = let count=ints_get(module,3,0) in
     n<0 || count<1 || count>2*n || ordinal<0 || ordinal>=ints_get(module,5,0) ||
+    observation< -1 || observation>n ||
     ints_get(module,0,0)!=1 || ints_get(symbols,0,0)!=1 ||
     ints_len(work)<sl_inventory_words(n) ? sa_fail(work,0) :
-    sl_index_done(iterate(sl_index_step,count,iterate(xc_zero,sl_templates(n),work),
+    sl_index_done(iterate(sl_index_step,count,ints_set(iterate(xc_zero,sl_templates(n),work),7,observation),
       module,symbols,n,ordinal),n,count);
 
 fn sl_current(s:ints,n:int) -> int
@@ -52,8 +53,9 @@ fn sl_select(work:ints,inventory:ints,module:ints,tokens:ints,units:ints,symbols
   = let symbol=sl_current(inventory,n),at=sl_meta(symbol) in
     ints_get(inventory,0,2)!=0 || symbol<=1 || symbol>n+1 ||
     ints_get(inventory,at+2,0)!=1 ? sa_fail(work,symbol) :
-    sa_select_template(work,module,tokens,units,symbols,ints_get(symbols,1,0),
-      ints_get(inventory,at,0),ints_get(inventory,at+1,0));
+    ints_set(ints_set(sa_select_template(work,module,tokens,units,symbols,ints_get(symbols,1,0),
+      ints_get(inventory,at,0),ints_get(inventory,at+1,0)),36,symbol==ints_get(inventory,4,0) ? 1 : 0),
+      39,symbol==ints_get(inventory,4,0) ? ints_get(inventory,7,-1) : -1);
 
 fn sl_copy(s:ints,i:int,t:ints,from:int,to:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -70,13 +72,17 @@ fn sl_collect_done(s:ints,template:ints,selection:ints,n:int,at:int,from:int,to:
     ints_get(s,0,2)!=0 ? s :
     ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(s,
       at+2,2),at+3,to),at+4,count),at+5,ints_get(template,4,0)),
-      at+6,ints_get(selection,3,0)),at+7,ints_get(selection,6,0)),
+      at+6,ints_get(selection,36,0)==1 ? ints_get(template,23,0) : ints_get(selection,3,0)),at+7,ints_get(selection,39,-1)>=0 ? 1 : ints_get(selection,6,0)),
       3,ints_get(s,3,0)+count),1,next);
 
 fn sl_collect_status(s:ints) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,0,2)!=0 ? s :
     ints_get(s,1,0)==ints_get(s,2,0) ? ints_set(s,0,1) : s;
+
+fn sl_collect_arg_type(s:ints,i:int,selection:ints,at:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(s,at+8+i,ints_get(selection,36,0)==1 ? 1 : ints_get(selection,16+i,0));
 
 fn sl_collect(work:ints,template:ints,selection:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(work)
@@ -92,7 +98,7 @@ fn sl_collect(work:ints,template:ints,selection:ints,n:int) -> ints
     count+ints_get(work,3,0)>2*n || from<0 || from+11*count>ints_len(template) ||
     to+11*count>ints_len(work) ? sa_fail(work,symbol) :
     sl_collect_status(sl_collect_done(iterate(sl_queue_call,count,
-      iterate(sl_copy,6,iterate(sl_copy,11*count,work,template,from,to),selection,16,at+8),
+      iterate(sl_collect_arg_type,6,iterate(sl_copy,11*count,work,template,from,to),selection,at),
       template,from,n),template,selection,n,at,from,to,count));
 
 // Expansion workspace: compact header, up to the existing physical
@@ -977,9 +983,9 @@ fn sl_expand_chunk(work:ints,inventory:ints,n:int) -> ints
 // Affine layout of the existing one-process source compiler. A fixed
 // virtual machine-row arena is demand-paged, and all live traversal
 // storage is linear in the original source or reachable graph.
-fn frontend_link_parse_base(n:int) -> int ensures result==60*n+3331 = frontend_arithmetic_base(n)+sa_graph_words(n);
-fn frontend_link_inventory_base(n:int) -> int ensures result==80*n+3354 = frontend_link_parse_base(n)+pg_workspace(n);
-fn frontend_link_expansion_base(n:int) -> int ensures result==117*n+3427 = frontend_link_inventory_base(n)+sl_inventory_words(n);
-fn frontend_link_code_base(n:int) -> int ensures result==134*n+2297282 = frontend_link_expansion_base(n)+sl_expansion_words(n);
+fn frontend_link_parse_base(n:int) -> int ensures result==69*n+3380 = frontend_arithmetic_base(n)+sa_graph_words(n);
+fn frontend_link_inventory_base(n:int) -> int ensures result==89*n+3403 = frontend_link_parse_base(n)+pg_workspace(n);
+fn frontend_link_expansion_base(n:int) -> int ensures result==126*n+3476 = frontend_link_inventory_base(n)+sl_inventory_words(n);
+fn frontend_link_code_base(n:int) -> int ensures result==143*n+2297331 = frontend_link_expansion_base(n)+sl_expansion_words(n);
 fn frontend_link_code_words(n:int) -> int ensures result==3342400 = xc_scalar_capacity(sl_row_limit());
-fn frontend_link_total(n:int) -> int ensures result==134*n+5639682 = frontend_link_code_base(n)+frontend_link_code_words(n);
+fn frontend_link_total(n:int) -> int ensures result==143*n+5639731 = frontend_link_code_base(n)+frontend_link_code_words(n);

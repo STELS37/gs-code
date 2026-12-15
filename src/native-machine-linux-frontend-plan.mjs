@@ -7,7 +7,7 @@ import {nativeExpressionGrammarTable} from "./native-parser-graph.mjs";
 import {selfhostModules,readSelfhostSource} from "./selfhost/modules.mjs";
 
 const fail=m=>{throw new Error("GS Linux frontend: "+m);};
-const targets=Object.freeze({expression:"selfhost/frontend.gs",module:"selfhost/symbols.gs",compiler:"selfhost/source-link.gs"});
+const targets=Object.freeze({expression:"selfhost/frontend.gs",module:"selfhost/symbols.gs",compiler:"selfhost/source-link.gs","compiler-observe":"selfhost/source-link.gs"});
 export function nativeFrontendProgram(mode="expression"){
   const target=selfhostModules.find(m=>m.source===targets[mode]);
   if(!target)fail("unknown frontend mode "+mode);
@@ -16,10 +16,10 @@ export function nativeFrontendProgram(mode="expression"){
 export const frontendFrame=Object.freeze({bytes:304,n:0,sourceBytes:8,grammarBase:16,tokenBase:24,
   graphBase:32,tokenBytes:40,tokenCount:48,nodeCount:56,tokenVector:64,graphVector:112,
   symbolBase:160,symbolBytes:168,lookupBase:176,symbolVector:192,lookupVector:240});
-const compilerFrame=Object.freeze({...frontendFrame,bytes:864,selectionBase:304,arithmeticBase:312,codeBase:320,
+const compilerFrame=Object.freeze({...frontendFrame,bytes:880,selectionBase:304,arithmeticBase:312,codeBase:320,
   ordinal:328,bodyStart:336,bodyEnd:344,bodyCount:352,codeBytes:360,
   parseBase:368,inventoryBase:376,expansionBase:384,parseVector:392,initVector:440,
-  selectionVector:504,lowerVector:608,collectVector:704,expansionVector:760,codeVector:800});
+  selectionVector:512,lowerVector:616,collectVector:712,expansionVector:768,codeVector:808,observation:872});
 const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 const add=(a,b)=>a.map((x,i)=>x+b[i]),scale=(a,n)=>a.map(x=>x*n);
 
@@ -70,7 +70,7 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
     !equal(graphBase,add(tokenBase,tokenWords))||!equal(total,add(graphBase,graphWords))||
     !equal(nodeWords,[5n,0n])||!equal(nodeStart,[10n,23n])||
     !equal(graphWords,add(nodeStart,scale(nodeWords,2n))))fail("inconsistent region geometry");
-  const compilerMode=mode==="compiler",moduleMode=mode!=="expression",extra={};
+  const compilerMode=mode==="compiler"||mode==="compiler-observe",moduleMode=mode!=="expression",extra={};
   let arena=total;
   if(moduleMode){
     const symbolBase=affine("frontend_symbol_base"),symbolWords=affine("si_capacity",[n,n]),
@@ -84,20 +84,20 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
       lookupBase:scale(lookupBase,4n),lookupWords,symbolBytes:scale(symbolOutput,4n)});
   }
   if(compilerMode){
-    const selectionBase=affine("frontend_selection_base"),arithmeticBase=affine("frontend_arithmetic_base"),
+    const selectionBase=affine("frontend_selection_base"),selectionWords=affine("frontend_selection_words"),arithmeticBase=affine("frontend_arithmetic_base"),
       arithmeticWords=affine("sa_graph_words"),parseBase=affine("frontend_link_parse_base"),
       inventoryBase=affine("frontend_link_inventory_base"),inventoryWords=affine("sl_inventory_words"),
       expansionBase=affine("frontend_link_expansion_base"),expansionWords=affine("sl_expansion_words"),
       codeBase=affine("frontend_link_code_base"),codeWords=affine("frontend_link_code_words"),
       totalCompiler=affine("frontend_link_total"),rowLimit=affine("sl_row_limit",[]);
-    if(!equal(selectionBase,arena)||!equal(arithmeticBase,add(selectionBase,[0n,24n]))||
+    if(!equal(selectionBase,arena)||!equal(selectionWords,[0n,40n])||!equal(arithmeticBase,add(selectionBase,selectionWords))||
       !equal(parseBase,add(arithmeticBase,arithmeticWords))||
       !equal(inventoryBase,add(parseBase,graphWords))||!equal(expansionBase,add(inventoryBase,inventoryWords))||
       !equal(codeBase,add(expansionBase,expansionWords))||!equal(totalCompiler,add(codeBase,codeWords))||
       !equal(rowLimit,[0n,65536n])||!equal(codeWords,affine("xc_scalar_capacity",[algebra.constant("int",rowLimit[1])])))
       fail("inconsistent compiler arena geometry");
     arena=totalCompiler;
-    Object.assign(extra,{selectionBase:scale(selectionBase,4n),arithmeticBase:scale(arithmeticBase,4n),
+    Object.assign(extra,{selectionBase:scale(selectionBase,4n),selectionWords,arithmeticBase:scale(arithmeticBase,4n),
       parseBase:scale(parseBase,4n),inventoryBase:scale(inventoryBase,4n),expansionBase:scale(expansionBase,4n),
       codeBase:scale(codeBase,4n),arithmeticWords,inventoryWords,expansionWords,codeWords,codeBytes:scale(codeWords,4n)});
   }
@@ -119,11 +119,11 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
         "sl_expand_init","sl_expand_chunk","xc_build_scalar_window"]:[])],
     expected=[["work","units","grammar"],moduleMode?["work","tokens","units"]:["work","tokens"],
       ["work","tokens","units"],["work","module","symbols","n"],
-      ["work","module","symbols","n","ordinal"],
+      ["work","module","symbols","n","ordinal","observation"],
       ["work","inventory","module","tokens","units","symbols","n"],["work","tokens","start","end"],
       ["work","parsed","tokens","units","symbols","selection"],["work","template","selection","n"],
       ["work","inventory","n"],["work","inventory","n"],["work","graph","n","origin","offset","root"]];
-  const scalarNames=new Set(["n","ordinal","start","end","origin","offset","root"]);
+  const scalarNames=new Set(["n","ordinal","observation","start","end","origin","offset","root"]);
   entries.forEach((name,i)=>{
     const f=byName.get(name);
     if(!f||f.resultType!=="ints"||f.requires.length||f.parameters.length!==expected[i].length||
@@ -132,7 +132,7 @@ export function linuxFrontendPlan(input,{registerAllocation=true,mode="expressio
   const kernel=compileNativeRecordBuffer(program,{fields:[{base:0,stride:4,offset:0,kind:"s32"}],
     entries,relocatable:true,multiRegion:true,target:"x86_64-sysv",registerAllocation,
     ...(moduleMode?{entryDomains:{si_declarations:{n:[0,Number(maximum)]},
-      ...(compilerMode?{sl_init:{n:[0,Number(maximum)],ordinal:[0,Number(maximum)]},
+      ...(compilerMode?{sl_init:{n:[0,Number(maximum)],ordinal:[0,Number(maximum)],observation:[-1,Number(maximum)]},
         sl_select:{n:[0,Number(maximum)]},sl_collect:{n:[0,Number(maximum)]},
         sl_expand_init:{n:[0,Number(maximum)]},sl_expand_chunk:{n:[0,Number(maximum)]},
         pg_parse_window:{start:[0,Number(maximum)],end:[0,Number(maximum)]},

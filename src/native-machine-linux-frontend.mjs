@@ -9,7 +9,7 @@ import {checkLinuxFrontendImage} from "./native-machine-linux-frontend-verify.mj
 
 export function compileNativeLinuxFrontend(input,options={}){
   const plan=linuxFrontendPlan(input??nativeFrontendProgram(options.mode),options),{geometry:g,kernel,maximum,table,grammarWords,mode,entry,frame:f}=plan;
-  const compilerMode=mode==="compiler",moduleMode=mode!=="expression";
+  const observeMode=mode==="compiler-observe",compilerMode=mode==="compiler"||observeMode,moduleMode=mode!=="expression";
   const link=createLinuxTemplateLinker(),{emit,mark}=link;
   const io="io",reject="reject",allocation="allocation",success="success",lexical="lexical",noNodes="noNodes",output="output",noSymbols="noSymbols",skipSymbolOutput="skipSymbolOutput";
   function transfer(fd,dynamic){
@@ -36,9 +36,9 @@ export function compileNativeLinuxFrontend(input,options={}){
     // Module inventory remains live while only reachable bodies are parsed.
     affine(f.n,g.inventoryWords,q);copy(f.inventoryBase,q+8);
     copy(v,q+16);copy(f.graphBase,q+24);copy(s,q+32);copy(f.symbolBase,q+40);
-    copy(f.n,q+48);copy(f.ordinal,q+56);call(q,"sl_init");
+    copy(f.n,q+48);copy(f.ordinal,q+56);copy(f.observation,q+64);call(q,"sl_init");
     emit(gs.record_word(),f.inventoryBase,0);emit(gs.record_bool(),reject);
-    constant(24,a);copy(f.selectionBase,a+8);copy(q,a+16);copy(f.inventoryBase,a+24);
+    affine(f.n,g.selectionWords,a);copy(f.selectionBase,a+8);copy(q,a+16);copy(f.inventoryBase,a+24);
     copy(v,a+32);copy(f.graphBase,a+40);copy(v+16,a+48);copy(f.tokenBase,a+56);
     copy(f.n,a+64);constant(0,a+72);copy(s,a+80);copy(f.symbolBase,a+88);copy(f.n,a+96);
     mark(collect);call(a,"sl_select");
@@ -52,10 +52,10 @@ export function compileNativeLinuxFrontend(input,options={}){
     affine(f.n,g.arithmeticWords,l);copy(f.arithmeticBase,l+8);
     copy(p,l+16);copy(f.parseBase,l+24);copy(v+16,l+32);copy(f.tokenBase,l+40);
     copy(f.n,l+48);constant(0,l+56);copy(s,l+64);copy(f.symbolBase,l+72);
-    constant(24,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower_template");
+    affine(f.n,g.selectionWords,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower_template");
     emit(gs.record_word(),f.arithmeticBase,0);emit(gs.record_not_one(),reject);
     copy(q,k);copy(f.inventoryBase,k+8);copy(l,k+16);copy(f.arithmeticBase,k+24);
-    constant(24,k+32);copy(f.selectionBase,k+40);copy(f.n,k+48);call(k,"sl_collect");
+    affine(f.n,g.selectionWords,k+32);copy(f.selectionBase,k+40);copy(f.n,k+48);call(k,"sl_collect");
     emit(gs.record_word(),f.inventoryBase,0);emit(gs.record_bool(),reject);emit(gs.record_admit(),collect);
 
     // Specialization advances in bounded native chunks until the actual
@@ -81,8 +81,10 @@ export function compileNativeLinuxFrontend(input,options={}){
   }
   const stages=[
     ()=>{
-      emit(gs.record_frame(),f.bytes);emit(gs.record_header(),compilerMode?16:8);transfer(0,false);
-      if(compilerMode){copy(f.sourceBytes,f.ordinal);load(f.ordinal);emit(gs.record_limit(),maximum,reject);}
+      emit(gs.record_frame(),f.bytes);emit(gs.record_header(),observeMode?24:compilerMode?16:8);transfer(0,false);
+      if(compilerMode){copy(f.sourceBytes,f.ordinal);load(f.ordinal);emit(gs.record_limit(),maximum,reject);
+        if(observeMode){copy(f.grammarBase,f.observation);load(f.observation);emit(gs.record_limit(),maximum,reject);}
+        else constant(0xffffffff,f.observation);}
       load(f.n);emit(gs.record_limit(),maximum,reject);
     },
     ()=>{

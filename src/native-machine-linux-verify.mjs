@@ -11,19 +11,22 @@ import {checkNativeLinuxElfHeader} from "./native-machine-linux-header-verify.mj
 const invalid=reason=>{throw new Error("GS Linux executable: "+reason);};
 const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
 const entry=176;
-function checkKernel(program,name,bytes,proofCacheDir){
+function checkKernel(program,name,bytes,proofCacheDir,observation){
   const failures=[];
   for(const [width,interpretation] of [[32,"unsigned"],[32,"signed"],[64,"signed"]]){
-    try{return verifyNativeMachine(program,name,bytes,{width,interpretation,proofCacheDir,target:"x86_64-sysv"});}
+    try{return verifyNativeMachine(program,name,bytes,{width,interpretation,proofCacheDir,target:"x86_64-sysv",observation});}
     catch(e){failures.push(e.message);}
   }
   invalid("unverified kernel "+name+": "+failures.join("; "));
 }
-export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regionOptions}={}){
+export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regionOptions,observation}={}){
   const validated=validateNativeProgram(input);
-  if(linuxUsesRegions(validated,name))return verifyNativeLinuxRegions(validated,name,image,regionOptions);
+  if(linuxUsesRegions(validated,name)){
+    if(observation!==undefined)invalid("scalar observation needs fixed input coordinates");
+    return verifyNativeLinuxRegions(validated,name,image,regionOptions);
+  }
   if(regionOptions!==undefined)throw new Error("Region options require a collection or text entry");
-  const {program,fn,guard,guardName}=linuxExecutableDomain(validated,name);
+  const {program,fn,guard,guardName,fixedProjection}=linuxExecutableDomain(validated,name,{observation});
   if(!(image instanceof Uint8Array))invalid("expected executable bytes");
   const b=Buffer.from(image);checkNativeLinuxElfHeader(b);
   let p=entry;
@@ -80,11 +83,12 @@ export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regi
   if(guard?admissionAt!==p||computationAt<=admissionAt:computationAt!==p)
     invalid("noncontiguous kernel layout");
   const admission=guard?checkKernel(guard,guardName,b.subarray(admissionAt,computationAt),proofCacheDir):null;
-  const computation=checkKernel(program,name,b.subarray(computationAt),proofCacheDir);
+  const computation=checkKernel(program,name,b.subarray(computationAt),proofCacheDir,observation);
   return {schema:"gs-code/native-linux-executable-v1",status:"verified",target:"linux-x86_64-elf",
     semanticHash:program.semanticHash,function:name,imageHash:sha(b),bytes:b.length,
-    entry:{offset:entry,bytes:p-entry},input:{encoding:"signed-i64-le",arguments:fn.parameters.map(x=>x.name)},
-    output:{encoding:"signed-i64-le",bytes:8},exitCodes:{success:0,io:2,precondition:3},
+    entry:{offset:entry,bytes:p-entry},input:{encoding:"signed-i64-le",arguments:fn.parameters.map(x=>x.name),
+      ...(fixedProjection?.inputLayout?{coordinates:fixedProjection.inputLayout}:{})},
+    output:{encoding:"signed-i64-le",bytes:8,...(fixedProjection?.outputCoordinate?{coordinate:fixedProjection.outputCoordinate}:{})},exitCodes:{success:0,io:2,precondition:3},
     admission:admission?{offset:admissionAt,bytes:computationAt-admissionAt,evidence:admission}:null,
     computation:{offset:computationAt,bytes:b.length-computationAt,evidence:computation},
     runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:["read","write","exit"]}};

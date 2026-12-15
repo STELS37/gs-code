@@ -11,6 +11,8 @@ import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {linuxExecutableDomain} from "../src/native-machine-linux-domain.mjs";
+import {packNativeMachineArguments,nativeMachineOutputLayout} from "../src/native-machine-domain.mjs";
+import {typedRecordCoordinate} from "../src/native-value-coordinates.mjs";
 import {parseNativeExpressionGraph} from "../src/native-parser-graph.mjs";
 import {linkNativeLinuxScalar} from "../src/native-machine-linux-container.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
@@ -20,10 +22,11 @@ function temp(fn){
   const dir=mkdtempSync(join(tmpdir(),"gs-source-compiler-"));
   try{return fn(dir);}finally{rmSync(dir,{recursive:true,force:true});}
 }
-function input(source,ordinal=0){
-  const b=Buffer.alloc(16+4*source.length);
+function input(source,ordinal=0,observation){
+  const header=observation===undefined?16:24,b=Buffer.alloc(header+4*source.length);
   b.writeBigUInt64LE(BigInt(source.length));b.writeBigUInt64LE(BigInt(ordinal),8);
-  for(let i=0;i<source.length;i++)b.writeInt32LE(source.charCodeAt(i),16+4*i);
+  if(observation!==undefined)b.writeBigUInt64LE(BigInt(observation),16);
+  for(let i=0;i<source.length;i++)b.writeInt32LE(source.charCodeAt(i),header+4*i);
   return b;
 }
 let compiled;
@@ -78,7 +81,7 @@ test("source compiler handles invalid geometry, names and unsupported semantic p
   const c=compiler(dir);
   for(const [source,ordinal] of [
     ["fn f(x:int)->int=x;",1],["fn f(x:int)->int=y;",0],
-    ["fn f(x:bool)->int=1;",0],["fn f(x:int)->bool=x;",0],
+    ["fn f(x:ints)->int=ints_len(x);",0],["fn f(x:int)->bool=x;",0],
     ["fn f(x:int,x:int)->int=x;",0],["fn f()->int=1; fn f()->int=2;",0],
     ["fn f(x:int)->int=x?1:2;",0],["fn f(x:int)->int=x<0?1:false;",0],
     ["fn f(x:int)->int=let y=x in y+y",0],["fn f(x:int)->int=let y=z in x;",0],
@@ -409,3 +412,97 @@ test("the shared expression graph decoder preserves named members, lexical field
   assert.equal(variant.args[0].value,"choice(a:int,z:seq(record(v:int)))");
   assert.throws(()=>parseNativeExpressionGraph("f(a:x)"),/unexpected named argument/);
 });
+
+function verifyCoordinateKernel(dir,p,bytes,{observation}={}){
+  const proof=verifyNativeMachine(p,"f",bytes,{width:64,interpretation:"signed",observation});
+  assert.equal(proof.status,"verified");
+  const {fn,guard,guardName}=linuxExecutableDomain(p,"f",{observation}),
+    admission=guard?Buffer.from(compileNativeMachine(guard,guardName).hex,"hex"):null,
+    image=linkNativeLinuxScalar(fn.parameters.length,bytes,admission),
+    manifest=verifyNativeLinuxExecutable(p,"f",image,{observation}),
+    file=join(dir,"coordinate-kernel");
+  assert.equal(manifest.status,"verified");
+  writeFileSync(file,image,{mode:0o700});
+  function run(lanes){
+    const data=Buffer.alloc(8*lanes.length);lanes.forEach((v,i)=>data.writeBigInt64LE(BigInt(v),8*i));
+    return spawnSync(file,[],{input:data,env:{PATH:""},timeout:5000});
+  }
+  return {proof,manifest,run};
+}
+test("GS source compiler derives canonical fixed structured register arguments and exact admission",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),edges=[-(1n<<63n),-1n,0n,1n,(1n<<63n)-1n],
+    cases=[
+      ["fn f(r:record(b:int,a:int))->int=r.a;",edges.map(x=>({r:{a:x,b:7n}}))],
+      ["fn f(r:record(a:int,b:int))->int=r.b;",edges.map(x=>({r:{a:7n,b:x}}))],
+      ["fn f(b:bool,x:int)->int=b?x:0;",edges.flatMap(x=>[true,false].map(b=>({b,x})))],
+      ["fn f(r:record(b:record(z:int,a:bool),a:int),x:int)->int=r.b.a?r.b.z:x;",
+        edges.flatMap(x=>[true,false].map(a=>({r:{a:1n,b:{a,z:x}},x:7n})))],
+      ['fn f(c:choice(b:record(x:int,a:bool),a:int))->int=is_case(c,"a")?case_get(c,"a",0):field(case_get(c,"b",record(a:false,x:0)),"x");',
+        edges.flatMap(x=>[{c:{tag:"a",value:x}},{c:{tag:"b",value:{a:true,x}}}])],
+      ["fn f(r:record(),x:int)->int=x;",edges.map(x=>({r:{},x}))],
+      ["fn f(r:record(x:int,y:int))->int requires -10<=r.x<=10 && -10<=r.y<=10=r.x*r.y;",
+        [-10n,0n,10n].flatMap(x=>[-10n,0n,10n].map(y=>({r:{x,y}})))]
+    ];
+  for(const [source,samples] of cases){
+    const p=compileNative(source),candidate=c.run(input(source));assert.equal(candidate.status,0,source);
+    const {manifest,run}=verifyCoordinateKernel(dir,p,candidate.stdout);
+    for(const args of samples){
+      const packed=packNativeMachineArguments(p,"f",args);
+      assert.deepEqual(manifest.input.coordinates,packed.layout);
+      const r=run(packed.lanes);assert.equal(r.status,0,source);
+      assert.equal(r.stdout.readBigInt64LE(),runNativeProgram(p,"f",args),source);
+    }
+  }
+  const source="fn f(r:record(b:int,a:int))->int=r.a;";
+  assert.deepEqual(c.run(input(source)).stdout,c.run(input(source.replace("b:int,a:int","a:int,b:int"))).stdout);
+  assert.equal(c.run(input(source)).stdout.length,4);
+  for(const [source,invalid] of [
+    ["fn f(b:bool)->int=b?1:0;",[-1n,2n]],
+    ['fn f(c:choice(a:int,b:int))->int=case_get(c,"a",0);',[-1n,2n]]
+  ]){
+    const p=compileNative(source),{run}=verifyCoordinateKernel(dir,p,c.run(input(source)).stdout);
+    for(const value of invalid)assert.equal(run(source.includes("choice")?[value,0n,0n]:[value]).status,3);
+  }
+  assert.throws(()=>packNativeMachineArguments(compileNative("fn f(r:record(a:int))->int=r.a;"),"f",{r:{a:1n<<63n}}),/does not fit/);
+  const excessive=c.run(input("fn f(r:record(a:int,b:int,c:int,d:int,e:int,f:int,g:int))->int=r.a;"));
+  assert.equal(excessive.status,3);assert.equal(excessive.stdout.length,0);
+}));
+test("native result observations select canonical product and tagged coordinates without building unused outputs",{skip:!linux},()=>temp(dir=>{
+  const a=compileNativeLinuxFrontend(undefined,{mode:"compiler-observe"}),file=join(dir,"observe");
+  assert.deepEqual(verifyNativeLinuxFrontend(undefined,a.image,{mode:"compiler-observe"}),a.manifest);
+  writeFileSync(file,a.image,{mode:0o700});
+  const compile=(source,ordinal)=>spawnSync(file,[],{input:input(source,0,ordinal),env:{PATH:""},timeout:15000}),
+    edges=[-(1n<<63n),-1n,0n,1n,(1n<<63n)-1n],
+    cases=[
+      ["fn f(x:int,y:int)->record(b:int,a:int)=record(b:y,a:x);",edges.map(x=>({x,y:7n}))],
+      ["fn f(x:int)->record(b:record(c:int,a:bool),a:int)=record(a:7,b:record(a:x<0,c:x));",edges.map(x=>({x}))],
+      ['fn f(x:int)->choice(b:int,a:int)=x<0?variant(choice(b:int,a:int),"a",x):variant(choice(b:int,a:int),"b",x);',edges.map(x=>({x}))],
+      ["fn f(x:int)->bool=x<0;",edges.map(x=>({x}))],
+      ["fn f(r:record(b:bool,a:int))->record(b:bool,a:int)=r;",edges.flatMap(x=>[true,false].map(b=>({r:{a:x,b}})))],
+      ["fn f(c:choice(b:record(x:int,a:bool),a:int))->choice(b:record(x:int,a:bool),a:int)=c;",
+        edges.flatMap(x=>[{c:{tag:"a",value:x}},{c:{tag:"b",value:{a:true,x}}}])],
+      ["fn f(x:int,y:int)->record(a:int,b:int)=record(a:x,b:y*y);",edges.map(x=>({x,y:7n}))]
+    ];
+  for(const [source,samples] of cases){
+    const p=compileNative(source),f=p.functions[0],layout=nativeMachineOutputLayout(f);
+    // A deliberately unbounded unused multiplication does not have to
+    // fit the physical word of another independently observed field.
+    const selected=source.includes("y*y")?layout.slice(0,1):layout;
+    for(const coordinate of selected){
+      const candidate=compile(source,coordinate.ordinal);assert.equal(candidate.status,0,source);
+      const {manifest,run}=verifyCoordinateKernel(dir,p,candidate.stdout,{observation:coordinate.ordinal});
+      assert.deepEqual(manifest.output.coordinate,coordinate);
+      for(const args of samples){
+        const r=run(packNativeMachineArguments(p,"f",args).lanes);
+        assert.equal(r.status,0,source);
+        const value=runNativeProgram(p,"f",args),expected=BigInt(typedRecordCoordinate(value,f.resultType,coordinate.path)??0);
+        assert.equal(r.stdout.readBigInt64LE(),expected,source);
+      }
+      if(source.includes("y*y"))assert.equal(candidate.stdout.length,4);
+    }
+    const invalid=compile(source,layout.length);assert.equal(invalid.status,3);assert.equal(invalid.stdout.length,0);
+  }
+  const source="fn f(x:int,y:int)->record(b:int,a:int)=record(b:y,a:x);",p=compileNative(source),
+    candidate=compile(source,0);
+  assert.throws(()=>verifyNativeMachine(p,"f",candidate.stdout,{width:64,interpretation:"signed",observation:1}),/differs/);
+}));

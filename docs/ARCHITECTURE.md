@@ -1664,9 +1664,11 @@ use a direct constructive result equation instead of an explicit
 scalar body. Direct source emission accepts helper bodies with
 requirements as candidates; their execution domain is established by
 the independent verifier. Local named products, tagged alternatives
-and integer sequences participate in source specialization. General
-structural ABI emission, match binding syntax and full contract-driven
-synthesis still use the canonical reference frontend.
+and integer sequences participate in source specialization. Fixed
+structured register arguments and selected fixed result coordinates use
+the direct source ABI below. Variable-shaped region ABI emission,
+match binding syntax and full contract-driven synthesis still use the
+canonical reference frontend.
 
 The source-owned linker keeps each reachable scalar declaration as one
 template with positional formal parameters. A reverse demand pass erases
@@ -1738,6 +1740,30 @@ application cache geometry. Constant Boolean decisions reuse their
 selected row directly. The independent host projection keeps variable-
 shaped product and alternative fields as demand views, while fixed
 physical layouts retain their existing canonical coordinates.
+
+The signature projection walks each fixed type token range into a
+temporary ordered tree of members and alternatives, using exact symbol
+identities and the canonical code-unit name ordering. A depth-first
+walk constructs the same ordinary formal, product and variant template
+rows already accepted by the linker. A Boolean is a predicate over a
+word lane; a choice carries a tag and its canonically ordered payload
+coordinates. Inactive payload values are ignored. The physical word
+count, rather than the logical parameter count, determines register
+admission. The independent verifier derives the fixed coordinates
+from the original typed declaration and checks tag and Boolean domains.
+The ELF entry enforces these along with the source requirements.
+
+The observation compiler adds one result-coordinate ordinal to the
+source input header. It uses the same signature tree, appends a demand
+path to the result row, and selects a scalar, Boolean or active-case
+coordinate. Default payload views make inactive observations exactly
+zero. The ordinary reverse reachability pass and structural demand
+memo then omit unused result coordinates. The independent machine
+proof identity includes the selected output coordinate, so a candidate
+for one coordinate cannot borrow a proof for another. The existing ELF
+wrapper remains a single-word result transport; whole structured
+results and dynamically sized input/output regions remain separate
+physical projections.
 
 Scalar refinement normalizes integer equality to its exact two-threshold
 partition when comparing independent decision layouts. If the conservative

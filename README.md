@@ -389,6 +389,34 @@ intermediate values. Use the canonical native-v1 expression DAG for
 very large logically repeated collections, so the source graph itself
 is not expanded by legacy serialization.
 
+Fixed structured input signatures now use canonical scalar coordinates:
+record members and choice cases are sorted by code unit, tags precede
+payloads, booleans use 0/1, and inactive payload coordinates have no
+semantic value. The direct compiler derives this layout from the source
+signature. The existing x86-64 register ABI admits up to six physical
+word lanes; it does not allocate intermediate records. The independent
+machine and ELF checks include the input coordinate layout, tag and
+Boolean admission and the original source requirements.
+
+For a demanded fixed structured result, use:
+
+```sh
+node src/cli.mjs native-linux-frontend /tmp/gs-observe --observe
+node src/cli.mjs native-linux-frontend-check /tmp/gs-observe --observe
+node src/cli.mjs native-machine-check source.gs f candidate.bin 64 signed --observation 0
+```
+
+The observation compiler reads a third u64-le header word (zero-based
+result coordinate ordinal), followed by the same source units. The
+declared result type supplies its canonical coordinate order. A raw
+candidate computes exactly the chosen coordinate; independent proof
+checks that coordinate against the original structured function.
+`nativeMachineOutputLayout` describes the result coordinates and
+`packNativeMachineArguments` encodes admitted typed inputs. A selected
+Boolean or tag is returned as a signed word, and inactive payload
+observations return zero. This is a demand ABI, not a whole-record
+return convention.
+
 The module projection adds declaration ranges, exact symbol interning and
 the function-name index in the same native arena:
 

@@ -39,7 +39,8 @@ fn sa_select_param(s:ints,t:ints,u:ints,symbols:ints,token:int,a:int,b:int) -> i
   = let arity=ints_get(s,3,0),symbol=ints_get(symbols,8+token,0),type=sa_scalar_type(t,u,a,b) in
     arity>=6 || symbol<=1 || sa_parameter(s,symbol)>=0 || type==0 ||
       ints_get(s,23,0)==0 && type!=1 ? sa_fail(s,token) :
-      ints_set(ints_set(ints_set(s,8+arity,symbol),16+arity,type),3,arity+1);
+      ints_set(ints_set(ints_set(ints_set(ints_set(s,8+arity,symbol),16+arity,type),
+        24+2*arity,a),25+2*arity,b),3,arity+1);
 
 // Recognize the canonical direct constructive equation when there is
 // no explicit body. Other contract forms still use semantic admission.
@@ -57,7 +58,7 @@ fn sa_select_field(s:ints,t:ints,u:ints,symbols:ints,kind:int,token:int,a:int,b:
   = kind==11 ? sa_select_param(s,t,u,symbols,token,a,b) :
     kind==12 ? (sa_scalar_type(t,u,a,b)==0 ||
       ints_get(s,23,0)==0 && !sa_int_type(t,u,a,b) ? sa_fail(s,token) :
-      ints_set(s,6,sa_scalar_type(t,u,a,b))) :
+      ints_set(ints_set(ints_set(s,6,sa_scalar_type(t,u,a,b)),37,a),38,b)) :
     kind==13 ? ints_set(s,22,1) :
     kind==15 ? (ints_get(s,5,0)!=0 || a>=b ? sa_fail(s,token) :
       ints_set(ints_set(s,4,a),5,b)) :
@@ -108,11 +109,11 @@ fn sa_select_owned(s:ints,i:int,m:ints,t:ints,u:ints,symbols:ints,n:int,id:int) 
 fn sa_select_template(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,n:int,id:int,end:int) -> ints
   ensures ints_len(result)==ints_len(work)
   = let count=ints_get(module,3,0) in
-    ints_len(work)<24 || ints_get(module,0,0)!=1 || ints_get(tokens,0,0)!=1 ||
+    ints_len(work)<40 || ints_get(module,0,0)!=1 || ints_get(tokens,0,0)!=1 ||
     ints_get(symbols,0,0)!=1 || id<1 || end<id || end>count ||
     ints_get(module,pg_address(n,id),0)!=10 ? sa_fail(work,id) :
     sa_selection_done(iterate(sa_select_owned,end-id,
-      ints_set(ints_set(iterate(xc_zero,24,work),1,id),23,1),
+      ints_set(ints_set(iterate(xc_zero,40,work),1,id),23,1),
       module,tokens,units,symbols,n,id),n);
 
 // Scalar projection: status, syntax-node count, machine rows, row
@@ -124,7 +125,7 @@ fn sa_select_template(work:ints,module:ints,tokens:ints,units:ints,symbols:ints,
 fn sa_row_base(n:int) -> int ensures result==33+2*n;
 fn sa_scope_base(n:int) -> int ensures result==24*n+44;
 fn sa_symbol_base(n:int) -> int ensures result==26*n+45;
-fn sa_graph_words(n:int) -> int ensures result==27*n+47;
+fn sa_graph_words(n:int) -> int ensures result==36*n+80;
 fn sa_row(s:ints,id:int) -> int
   ensures result==ints_get(s,3,0)+11*(id-1);
 fn sa_node_id(s:ints,id:int) -> int
@@ -475,19 +476,244 @@ fn sa_lower_done(s:ints,root:int) -> ints
     ints_get(s,8,0)==0 && sa_node_type(s,root)!=1 ? sa_fail(s,root) :
     ints_set(ints_set(s,0,1),4,sa_node_id(s,root));
 
+// Root signatures are parsed directly into one canonical type tree. The
+// tree lives in the temporary source workspace, never in the emitted
+// program. Fields and cases are ordered by source code units, just as
+// the typed record coordinate ABI orders them. The tree then generates
+// ordinary specialization rows; no additional runtime representation
+// is introduced for structured register inputs.
+fn sa_shape_base(s:ints) -> int ensures result==ints_get(s,30,0);
+fn sa_shape_node(s:ints,id:int) -> int ensures result==sa_shape_base(s)+24+9*(id-1);
+fn sa_shape_fact(s:ints,id:int,slot:int) -> int
+  ensures result==ints_get(s,sa_shape_node(s,id)+slot,0);
+fn sa_shape_set(s:ints,id:int,slot:int,value:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(s,sa_shape_node(s,id)+slot,value);
+fn sa_shape_state(s:ints,slot:int) -> int
+  ensures result==ints_get(s,sa_shape_base(s)+slot,0);
+fn sa_shape_save(s:ints,slot:int,value:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(s,sa_shape_base(s)+slot,value);
+
+fn sa_type_head(t:ints,u:ints,i:int) -> int
+  ensures result==(let scalar=sa_scalar_type(t,u,i,i+1),op=sa_primitive_op(t,u,i) in
+    scalar!=0 ? scalar : op==27 ? 5 : op==34 ? 6 : 0);
+
+fn sa_name_order_step(order:int,i:int,u:ints,a:int,b:int) -> int
+  ensures result==(order!=0 ? order :
+    ints_get(u,a+i,-1)<ints_get(u,b+i,-1) ? -1 :
+    ints_get(u,a+i,-1)>ints_get(u,b+i,-1) ? 1 : 0);
+
+fn sa_name_order(t:ints,u:ints,a:int,b:int) -> int
+  ensures result==(let x=pg_fact(t,a,5),y=pg_fact(t,b,5),
+    m=pg_fact(t,a,6)-x,n=pg_fact(t,b,6)-y,
+    order=iterate(sa_name_order_step,m<n ? m : n,0,u,x,y) in
+    order!=0 ? order : m<n ? -1 : m>n ? 1 : 0);
+
+fn sa_shape_seek(s:ints,i:int,t:ints,u:ints,labelToken:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let current=sa_shape_state(s,9) in
+    current==0 || sa_name_order(t,u,sa_shape_fact(s,current,2),labelToken)>=0 ? s :
+    sa_shape_save(sa_shape_save(s,8,current),9,sa_shape_fact(s,current,5));
+
+fn sa_shape_link(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let prior=sa_shape_state(s,8),current=sa_shape_state(s,9) in
+    current>0 && sa_name_order(t,u,sa_shape_fact(s,current,2),labelToken)==0 ? sa_fail(s,labelToken) :
+    sa_shape_set(prior==0 ? sa_shape_set(s,parent,4,id) : sa_shape_set(s,prior,5,id),id,5,current);
+
+fn sa_shape_insert(s:ints,t:ints,u:ints,parent:int,id:int,labelToken:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = parent==0 ? sa_shape_save(s,4,id) :
+    sa_shape_link(iterate(sa_shape_seek,sa_shape_state(s,0),
+      sa_shape_save(sa_shape_save(s,8,0),9,sa_shape_fact(s,parent,4)),t,u,labelToken),
+      t,u,parent,id,labelToken);
+
+fn sa_shape_alloc(s:ints,t:ints,u:ints,symbols:ints,type:int,parent:int,labelToken:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let id=sa_shape_state(s,0)+1,at=sa_shape_node(s,id),
+      label=parent==0 ? 0 : ints_get(symbols,8+labelToken,0) in
+    at<0 || at+9>ints_len(s) || parent>0 && label<=1 ? sa_fail(s,labelToken) :
+    sa_shape_insert(sa_shape_save(ints_set(ints_set(ints_set(ints_set(
+      iterate(sa_clear,9,s,at),at,type),at+1,label),at+2,labelToken),at+3,parent),0,id),
+      t,u,parent,id,labelToken);
+
+fn sa_shape_after_type(s:ints,t:ints,cursor:int,type:int,parent:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_get(s,0,2)!=0 ? s :
+    type==1 || type==2 ?
+      sa_shape_save(sa_shape_save(s,1,cursor+1),6,parent==0 ? 3 : 2) :
+    pg_fact(t,cursor+1,0)!=2 ? sa_fail(s,cursor) :
+    sa_shape_save(sa_shape_save(sa_shape_save(s,1,cursor+2),3,sa_shape_state(s,0)),6,1);
+
+fn sa_shape_type_step(s:ints,t:ints,u:ints,symbols:ints,cursor:int,parent:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let type=sa_type_head(t,u,cursor),label=sa_shape_state(s,5) in
+    type!=1 && type!=2 && type!=5 && type!=6 ? sa_fail(s,cursor) :
+    sa_shape_after_type(sa_shape_alloc(s,t,u,symbols,type,parent,label),t,cursor,type,parent);
+
+fn sa_shape_close(s:ints,cursor:int,parent:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let up=sa_shape_fact(s,parent,3) in
+    parent<1 ? sa_fail(s,cursor) :
+    sa_shape_save(sa_shape_save(sa_shape_save(s,1,cursor+1),3,up),6,up==0 ? 3 : 2);
+
+fn sa_shape_parse_step(s:ints,i:int,t:ints,u:ints,symbols:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let cursor=sa_shape_state(s,1),end=sa_shape_state(s,2),parent=sa_shape_state(s,3),
+      mode=sa_shape_state(s,6),kind=pg_fact(t,cursor,0) in
+    ints_get(s,0,2)!=0 || mode==3 ? s :
+    cursor>=end ? sa_fail(s,cursor) :
+    mode==0 ? sa_shape_type_step(s,t,u,symbols,cursor,parent) :
+    mode==1 ? (kind==3 && sa_shape_fact(s,parent,0)==5 && sa_shape_fact(s,parent,4)==0 ?
+      sa_shape_close(s,cursor,parent) :
+      kind==9 && pg_fact(t,cursor+1,0)==5 ?
+        sa_shape_save(sa_shape_save(sa_shape_save(s,5,cursor),1,cursor+2),6,0) : sa_fail(s,cursor)) :
+    mode==2 ? (kind==4 ? sa_shape_save(sa_shape_save(s,1,cursor+1),6,1) :
+      kind==3 ? sa_shape_close(s,cursor,parent) : sa_fail(s,cursor)) : sa_fail(s,cursor);
+
+fn sa_shape_parse(s:ints,t:ints,u:ints,symbols:ints,start:int,end:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = start<0 || end<=start || end>ints_get(t,1,0) ? sa_fail(s,start) :
+    iterate(sa_shape_parse_step,2*(end-start+1),
+      sa_shape_save(sa_shape_save(iterate(sa_clear,24,s,sa_shape_base(s)),1,start),2,end),
+      t,u,symbols);
+
+// Physical scalar lanes are word integers. Boolean lanes are converted
+// to their typed predicate with the same comparison operator used by
+// the source; the checked ABI admits only zero and one.
+fn sa_shape_lane(s:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let index=ints_get(s,23,0),at=sa_row(s,ints_get(s,2,0)+1) in
+    index>=6 ? sa_fail(s,index) :
+    ints_set(ints_set(sa_new(s,0,1,index,0),at+4,1),23,index+1);
+
+fn sa_shape_bool_value(s:ints,lane:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_new(s,0,12,lane,ints_get(s,2,0));
+
+fn sa_shape_bool(s:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_shape_bool_value(sa_new(s,0,2,0,0),ints_get(s,2,0));
+
+fn sa_shape_recipe(s:ints,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_shape_set(s,id,6,ints_get(s,2,0));
+
+fn sa_shape_enter_child(s:ints,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let child=sa_shape_fact(s,id,4) in
+    child>0 ? sa_shape_save(s,10,child) : sa_shape_save(sa_shape_recipe(sa_new(s,0,27,0,0),id),11,1);
+
+fn sa_shape_enter_choice(s:ints,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_shape_enter_child(sa_shape_set(s,id,7,ints_get(s,2,0)),id);
+
+fn sa_shape_enter(s:ints,id:int,type:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = type==1 ? sa_shape_save(sa_shape_recipe(sa_shape_state(s,12)==1 ?
+      sa_new(s,0,2,0,0) : sa_shape_lane(s),id),11,1) :
+    type==2 ? sa_shape_save(sa_shape_recipe(sa_shape_state(s,12)==1 ?
+      sa_new(s,0,17,0,0) : sa_shape_bool(sa_shape_lane(s)),id),11,1) :
+    type==5 ? sa_shape_enter_child(s,id) :
+    type==6 ? (sa_shape_state(s,12)==1 ? sa_shape_enter_child(s,id) :
+      sa_shape_enter_choice(sa_shape_lane(s),id)) : sa_fail(s,id);
+
+fn sa_shape_record_member(s:ints,parent:int,label:int,item:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let at=sa_row(s,ints_get(s,2,0)+1) in
+    sa_shape_recipe(ints_set(sa_new(s,0,28,sa_shape_fact(s,parent,6),item),at+3,label),parent);
+
+fn sa_shape_small_int_bytes(s:ints,at:int,value:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let d=xc_digit(value,16777216),r=value-d*16777216,
+      c=xc_digit(r,65536),q=r-c*65536,b=xc_digit(q,256),a=q-b*256 in
+    ints_set(ints_set(ints_set(ints_set(s,at,a),at+1,b),at+2,c),at+3,d);
+
+fn sa_shape_small_int(s:ints,value:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_shape_small_int_bytes(sa_new(s,0,2,0,0),sa_row(s,ints_get(s,2,0)+1)+3,value);
+
+fn sa_shape_variant_pick(s:ints,parent:int,item:int,condition:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let at=sa_row(s,ints_get(s,2,0)+1),previous=sa_shape_fact(s,parent,6) in
+    sa_shape_recipe(ints_set(sa_new(s,0,16,condition,item),at+3,previous),parent);
+
+fn sa_shape_variant_condition(s:ints,parent:int,item:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_shape_variant_pick(sa_new(s,0,11,sa_shape_fact(s,parent,7),ints_get(s,2,0)),
+      parent,item,ints_get(s,2,0)+1);
+
+fn sa_shape_variant_member(s:ints,parent:int,ordinal:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let item=ints_get(s,2,0) in
+    sa_shape_set(ordinal==0 ? sa_shape_recipe(s,parent) :
+      sa_shape_state(s,12)==1 ? s :
+      sa_shape_variant_condition(sa_shape_small_int(s,ordinal),parent,item),parent,8,ordinal+1);
+
+fn sa_shape_member(s:ints,id:int,parent:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let label=sa_shape_fact(s,id,1),item=sa_shape_fact(s,id,6) in
+    sa_shape_fact(s,parent,0)==5 ? sa_shape_record_member(s,parent,label,item) :
+    sa_shape_variant_member(sa_new(s,0,35,item,label),parent,sa_shape_fact(s,parent,8));
+
+fn sa_shape_leave_next(s:ints,id:int,parent:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let next=sa_shape_fact(s,id,5) in
+    sa_shape_save(sa_shape_save(s,10,next>0 ? next : parent),11,next>0 ? 0 : 1);
+
+fn sa_shape_leave(s:ints,id:int,parent:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = parent==0 ? sa_shape_save(s,10,0) :
+    sa_shape_leave_next(sa_shape_member(s,id,parent),id,parent);
+
+fn sa_shape_build_step(s:ints,i:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let id=sa_shape_state(s,10) in
+    ints_get(s,0,2)!=0 || id==0 ? s :
+    sa_shape_state(s,11)==0 ? sa_shape_enter(s,id,sa_shape_fact(s,id,0)) :
+    sa_shape_leave(s,id,sa_shape_fact(s,id,3));
+
+fn sa_shape_build(s:ints,param:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let root=sa_shape_state(s,4) in
+    ints_get(s,0,2)!=0 ? s :
+    sa_shape_state(s,6)!=3 || sa_shape_state(s,1)!=sa_shape_state(s,2) || root<1 ? sa_fail(s,param) :
+    sa_shape_bind_param(iterate(sa_shape_build_step,2*(sa_shape_state(s,0)+1),
+      sa_shape_save(sa_shape_save(s,10,root),11,0)),param,root);
+
+fn sa_shape_bind_param(s:ints,param:int,root:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_get(s,0,2)!=0 ? s :
+    sa_shape_state(s,10)!=0 || sa_shape_fact(s,root,6)<1 ? sa_fail(s,param) :
+    ints_set(s,16+param,sa_shape_fact(s,root,6));
+
+fn sa_shape_param(s:ints,i:int,t:ints,u:ints,symbols:ints,selection:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_get(s,0,2)!=0 ? s :
+    sa_shape_build(sa_shape_parse(s,t,u,symbols,ints_get(selection,24+2*i,0),
+      ints_get(selection,25+2*i,0)),i);
+
+fn sa_root_prepare(s:ints,t:ints,u:ints,symbols:ints,selection:ints,symbolCount:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_get(selection,36,0)!=1 ? s :
+    iterate(sa_shape_param,ints_get(selection,3,0),
+      ints_set(s,30,sa_symbol_base(ints_get(s,10,0))+symbolCount+1),t,u,symbols,selection);
+
 fn sa_lower_core(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints,template:int) -> ints
   ensures ints_len(result)==ints_len(work)
   = let start=ints_get(selection,4,0),n=ints_get(selection,5,0)-start,
       count=ints_get(parsed,3,0),root=ints_get(parsed,4,0),symbolCount=ints_get(symbols,2,0),
       span=pg_fact(tokens,start+n-1,6)-pg_fact(tokens,start,5),
-      q=span>n ? span : n in
+      q=ints_get(selection,36,0)==1 ? ints_len(units) : span>n ? span : n in
     ints_get(selection,0,0)!=1 || ints_get(parsed,0,0)!=1 ||
     n<1 || count<1 || count>2*n || root<1 || root>count ||
     symbolCount<1 || symbolCount>ints_len(units)+1 ||
     q<1 || q>ints_len(units) || ints_len(work)<sa_symbol_base(q)+symbolCount+1 ? sa_fail(work,0) :
     sa_lower_done(iterate(sa_lower_step,count,
-      ints_set(ints_set(ints_set(ints_set(iterate(sa_clear,symbolCount+1,iterate(xc_zero,sa_row_base(q),work),
+      sa_root_prepare(ints_set(ints_set(ints_set(ints_set(iterate(sa_clear,symbolCount+1,iterate(xc_zero,sa_row_base(q),work),
         sa_symbol_base(q)),1,count),3,sa_row_base(q)),8,template),10,q),
+        tokens,units,symbols,selection,symbolCount),
       parsed,tokens,units,symbols,selection,n,start),root);
 
 fn sa_lower(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints
@@ -516,11 +742,130 @@ fn sa_template_live(s:ints) -> ints
     ints_get(s,0,0)!=1 ? s :
     iterate(sa_live_step,count,ints_set(iterate(sa_clear,count+1,s,32),32+root,1),count);
 
+// A result observation is selected in canonical type order. Only
+// the chosen coordinate is lowered to a scalar root; the subsequent
+// native reachability pass removes every other result computation.
+fn sa_observe_next(s:ints,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let next=sa_shape_fact(s,id,5),parent=sa_shape_fact(s,id,3) in
+    sa_shape_save(sa_shape_save(s,10,next>0 ? next : parent),11,next>0 ? 0 : 1);
+
+fn sa_observe_enter(s:ints,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let child=sa_shape_fact(s,id,4) in
+    child>0 ? sa_shape_save(s,10,child) : sa_observe_next(s,id);
+
+fn sa_observe_find_step(s:ints,i:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let id=sa_shape_state(s,10),type=sa_shape_fact(s,id,0),remaining=sa_shape_state(s,13),
+      coordinate=type==1 || type==2 || type==6 in
+    ints_get(s,0,2)!=0 || id==0 || sa_shape_state(s,14)>0 ? s :
+    sa_shape_state(s,11)==1 ? sa_observe_next(s,id) :
+    coordinate && remaining==0 ? sa_shape_save(s,14,id) :
+    sa_observe_enter(sa_shape_save(s,13,coordinate ? remaining-1 : remaining),id);
+
+fn sa_observe_mark_step(s:ints,i:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let id=sa_shape_state(s,10),parent=sa_shape_fact(s,id,3) in
+    id==0 || parent==0 ? s :
+    sa_shape_save(sa_shape_set(s,parent,7,id),10,parent);
+
+fn sa_observe_member(s:ints,id:int,child:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let label=sa_shape_fact(s,child,1),root=ints_get(s,4,0),
+      at=sa_row(s,ints_get(s,2,0)+1) in
+    child<1 ? sa_fail(s,id) :
+    ints_set(sa_shape_save(sa_shape_fact(s,id,0)==5 ? sa_new(s,0,29,root,label) :
+      ints_set(sa_new(s,0,38,root,sa_shape_fact(s,child,6)),at+3,label),10,child),
+      4,ints_get(s,2,0)+1);
+
+fn sa_observe_walk_step(s:ints,i:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let id=sa_shape_state(s,10) in
+    ints_get(s,0,2)!=0 || id==sa_shape_state(s,14) ? s :
+    sa_observe_member(s,id,sa_shape_fact(s,id,7));
+
+fn sa_observe_select_word(s:ints,condition:int,yes:int,no:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(sa_new(s,0,16,condition,yes),sa_row(s,ints_get(s,2,0)+1)+3,no);
+
+fn sa_observe_boolean(s:ints,condition:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_observe_select_word(sa_shape_small_int(s,1),condition,ints_get(s,2,0)+1,ints_get(s,2,0));
+
+fn sa_observe_tag_value(s:ints,child:int,ordinal:int,condition:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_shape_save(sa_shape_save(sa_shape_save(
+    sa_observe_select_word(sa_shape_small_int(s,ordinal),condition,
+      ints_get(s,2,0)+1,sa_shape_state(s,17)),15,sa_shape_fact(s,child,5)),
+      16,ordinal+1),17,ints_get(s,2,0)+2);
+
+fn sa_observe_tag_step(s:ints,i:int,value:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let child=sa_shape_state(s,15),ordinal=sa_shape_state(s,16),
+      at=sa_row(s,ints_get(s,2,0)+1) in
+    ints_get(s,0,2)!=0 || child==0 ? s :
+    ordinal==0 ? sa_shape_save(sa_shape_save(s,15,sa_shape_fact(s,child,5)),16,1) :
+    sa_observe_tag_value(ints_set(sa_new(s,0,37,value,0),at+3,sa_shape_fact(s,child,1)),
+      child,ordinal,ints_get(s,2,0)+1);
+
+fn sa_observe_tag(s:ints,id:int,value:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = iterate(sa_observe_tag_step,sa_shape_state(s,0),
+    sa_shape_save(sa_shape_save(sa_shape_save(sa_shape_small_int(s,0),
+      15,sa_shape_fact(s,id,4)),16,0),17,ints_get(s,2,0)+1),value);
+
+fn sa_observe_finish(s:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let id=sa_shape_state(s,14),type=sa_shape_fact(s,id,0),value=ints_get(s,4,0) in
+    ints_get(s,0,2)!=0 ? s :
+    id<1 || sa_shape_state(s,10)!=id ? sa_fail(s,id) :
+    type==1 ? s :
+    type==2 ? ints_set(sa_observe_boolean(sa_shape_small_int(s,0),value),4,ints_get(s,2,0)+3) :
+    type==6 ? sa_observe_tag_done(sa_observe_tag(s,id,value)) : sa_fail(s,id);
+
+fn sa_observe_tag_done(s:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(s,4,sa_shape_state(s,17));
+
+fn sa_observe_path(s:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let id=sa_shape_state(s,14),count=sa_shape_state(s,0) in
+    id<1 ? sa_fail(s,id) :
+    sa_observe_finish(iterate(sa_observe_walk_step,count,
+      iterate(sa_observe_mark_step,count,sa_shape_save(s,10,id))));
+
+fn sa_observe_choose(s:ints,ordinal:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_observe_path(iterate(sa_observe_find_step,2*(sa_shape_state(s,0)+1),
+      sa_shape_save(sa_shape_save(sa_shape_save(sa_shape_save(s,10,sa_shape_state(s,4)),
+        11,0),13,ordinal),14,0)));
+
+fn sa_observe_defaults(s:ints,ordinal:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let root=sa_shape_state(s,4) in
+    ints_get(s,0,2)!=0 ? s :
+    sa_shape_state(s,6)!=3 || sa_shape_state(s,1)!=sa_shape_state(s,2) || root<1 ? sa_fail(s,root) :
+    sa_observe_choose(iterate(sa_shape_build_step,2*(sa_shape_state(s,0)+1),
+      sa_shape_save(sa_shape_save(sa_shape_save(s,10,root),11,0),12,1)),ordinal);
+
+fn sa_observe_complete(s:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_get(s,0,2)!=0 ? s : ints_set(s,0,1);
+
+fn sa_observe_result(s:ints,t:ints,u:ints,symbols:ints,selection:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_get(s,0,2)!=1 || ints_get(selection,36,0)!=1 || ints_get(selection,39,-1)<0 ? s :
+    sa_observe_complete(sa_observe_defaults(sa_shape_parse(ints_set(s,0,0),t,u,symbols,
+      ints_get(selection,37,0),ints_get(selection,38,0)),ints_get(selection,39,0)));
+
 fn sa_lower_template(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints
   ensures ints_len(result)==ints_len(work)
-  = sa_template_live(sa_lower_core(work,parsed,tokens,units,symbols,selection,1));
+  = sa_template_live(sa_observe_result(sa_lower_core(work,parsed,tokens,units,symbols,selection,1),
+      tokens,units,symbols,selection));
 
 fn frontend_selection_base(n:int) -> int ensures result==33*n+3260 = frontend_module_total(n);
-fn frontend_arithmetic_base(n:int) -> int ensures result==33*n+3284 = frontend_selection_base(n)+24;
-fn frontend_code_base(n:int) -> int ensures result==60*n+3331 = frontend_arithmetic_base(n)+sa_graph_words(n);
-fn frontend_compiler_total(n:int) -> int ensures result==162*n+3395 = frontend_code_base(n)+xc_scalar_capacity(2*n);
+fn frontend_selection_words(n:int) -> int ensures result==40;
+fn frontend_arithmetic_base(n:int) -> int ensures result==33*n+3300 = frontend_selection_base(n)+frontend_selection_words(n);
+fn frontend_code_base(n:int) -> int ensures result==69*n+3380 = frontend_arithmetic_base(n)+sa_graph_words(n);
+fn frontend_compiler_total(n:int) -> int ensures result==171*n+3444 = frontend_code_base(n)+xc_scalar_capacity(2*n);

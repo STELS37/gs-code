@@ -13,7 +13,7 @@ export function checkLinuxFrontendImage(plan,image){
   const b=Buffer.from(image),entry=176;
   checkNativeLinuxElfHeader(b);
   const {program,kernel,table,grammarWords,geometry:g,maximum,mode,entry:kernelEntry,frame:f}=plan;
-  const compilerMode=mode==="compiler",moduleMode=mode!=="expression";
+  const observeMode=mode==="compiler-observe",compilerMode=mode==="compiler"||observeMode,moduleMode=mode!=="expression";
   let p=entry;
   const errors=[],rejections=[],allocations=[],calls=[];
   function take(...words){
@@ -83,8 +83,8 @@ export function checkLinuxFrontendImage(plan,image){
       q=f.initVector,w=f.parseVector,k=f.collectVector,e=f.expansionVector;
     affine(f.n,g.inventoryWords,q);copy(f.inventoryBase,q+8);
     copy(v,q+16);copy(f.graphBase,q+24);copy(s,q+32);copy(f.symbolBase,q+40);
-    copy(f.n,q+48);copy(f.ordinal,q+56);call(q,"sl_init");activeStatus(f.inventoryBase);
-    constant(24,a);copy(f.selectionBase,a+8);copy(q,a+16);copy(f.inventoryBase,a+24);
+    copy(f.n,q+48);copy(f.ordinal,q+56);copy(f.observation,q+64);call(q,"sl_init");activeStatus(f.inventoryBase);
+    affine(f.n,g.selectionWords,a);copy(f.selectionBase,a+8);copy(q,a+16);copy(f.inventoryBase,a+24);
     copy(v,a+32);copy(f.graphBase,a+40);copy(v+16,a+48);copy(f.tokenBase,a+56);
     copy(f.n,a+64);constant(0,a+72);copy(s,a+80);copy(f.symbolBase,a+88);copy(f.n,a+96);
     const collect=p;call(a,"sl_select");checkedStatus(f.selectionBase);
@@ -97,9 +97,9 @@ export function checkLinuxFrontendImage(plan,image){
     affine(f.n,g.arithmeticWords,l);copy(f.arithmeticBase,l+8);
     copy(w,l+16);copy(f.parseBase,l+24);copy(v+16,l+32);copy(f.tokenBase,l+40);
     copy(f.n,l+48);constant(0,l+56);copy(s,l+64);copy(f.symbolBase,l+72);
-    constant(24,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower_template");checkedStatus(f.arithmeticBase);
+    affine(f.n,g.selectionWords,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower_template");checkedStatus(f.arithmeticBase);
     copy(q,k);copy(f.inventoryBase,k+8);copy(l,k+16);copy(f.arithmeticBase,k+24);
-    constant(24,k+32);copy(f.selectionBase,k+40);copy(f.n,k+48);call(k,"sl_collect");
+    affine(f.n,g.selectionWords,k+32);copy(f.selectionBase,k+40);copy(f.n,k+48);call(k,"sl_collect");
     activeStatus(f.inventoryBase);repeat(collect);
     affine(f.n,g.expansionWords,e);copy(f.expansionBase,e+8);copy(q,e+16);
     copy(f.inventoryBase,e+24);copy(f.n,e+32);call(e,"sl_expand_init");activeStatus(f.expansionBase);
@@ -126,8 +126,10 @@ export function checkLinuxFrontendImage(plan,image){
     take(0x4c,0x89,0xee);transfer(1,true);
   }
   take(0x48,0x81,0xec);imm(f.bytes);
-  take(0x48,0x89,0xe6,0xba);imm(compilerMode?16:8);transfer(0,false);
-  if(compilerMode){copy(f.sourceBytes,f.ordinal);load(f.ordinal);limit(maximum);}
+  take(0x48,0x89,0xe6,0xba);imm(observeMode?24:compilerMode?16:8);transfer(0,false);
+  if(compilerMode){copy(f.sourceBytes,f.ordinal);load(f.ordinal);limit(maximum);
+    if(observeMode){copy(f.grammarBase,f.observation);load(f.observation);limit(maximum);}
+    else constant(0xffffffff,f.observation);}
   load(f.n);take(0x48,0x3d);imm(maximum);rejections.push(relative(0x0f,0x87));
   affine(f.n,g.sourceBytes,f.sourceBytes);copy(f.sourceBytes,f.grammarBase);
   affine(f.n,g.tokenBase,f.tokenBase);affine(f.n,g.graphBase,f.graphBase);
@@ -213,7 +215,7 @@ export function checkLinuxFrontendImage(plan,image){
   return {schema:"gs-code/native-linux-frontend-v1",status:"reproduced",target:"linux-x86_64-elf",
     semanticHash:program.semanticHash,imageHash:digest(b),bytes:b.length,
     entry:{offset:entry,bytes:kernelOffset-entry,verification:"independent-protocol-decoder"},
-    input:{header:compilerMode?"u64-le source-unit count and zero-based declaration ordinal":"u64-le source-unit count",units:"UTF-16 code units in s32-le words",maximumUnits:maximum},
+    input:{header:observeMode?"u64-le source-unit count, zero-based declaration ordinal and result coordinate ordinal":compilerMode?"u64-le source-unit count and zero-based declaration ordinal":"u64-le source-unit count",units:"UTF-16 code units in s32-le words",maximumUnits:maximum},
     output:compilerMode?{encoding:"u8",mode,layout:"candidate signed x86-64 scalar kernel",
       admission:"source-level proof and executable admission are checked separately"}:
       {encoding:"s32-le",mode,layout:"token header and live rows; graph header and live nodes"+(mode==="module"?"; on module success symbol header and token-symbol IDs, declaration lookup diagnostic header":"")+"; on lexical error only token header; on syntax error no graph nodes"},
