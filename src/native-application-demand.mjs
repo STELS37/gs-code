@@ -8,7 +8,7 @@ const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const exact=(value,required,optional=[])=>object(value)&&required.every(k=>Object.hasOwn(value,k))&&
   Object.keys(value).every(k=>required.includes(k)||optional.includes(k));
-export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=>undefined,keyLocator=()=>undefined}={}){
+export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=>undefined,keyLocator=()=>undefined,indexedMembership=()=>undefined}={}){
   const plan=nativePresentationDemandPlan(contract);
   const types=new Map([...contract.fields.map(f=>["state."+f.name,f.type]),...contract.views.map(v=>["view."+v.name,v.type])]);
   const members=new Map(),current=new Map();
@@ -17,14 +17,13 @@ export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=
     if(!isNativeSequence(value))invalid("Expected collection sequence");
     const previous=current.get(binding);
     if(previous===value)return members.get(value);
-    if(previous){
-      const old=members.get(previous);
-      if(!--old.users)members.delete(previous);
-    }
+    const old=previous===undefined?undefined:members.get(previous);
     let index=members.get(value);
     if(!index){
       const order=orderOf(value);
-      const direct=keyLocator(value);
+      // An established exclusive unordered index can update directly;
+      // repeating a speculative uniqueness proof would reread unrelated leaves.
+      const direct=old?.users===1&&old.chunkIndex&&order==="unordered"?undefined:keyLocator(value);
       if(direct||order==="ascending"||order==="descending"){
         // A verified distinct locator or strict ordering proves that the
         // exact first-occurrence projection has the original ordinal space.
@@ -40,14 +39,20 @@ export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=
           positions:{get:locate},users:0};
         members.set(value,index);
       }else{
-      const keys=[],positions=new Map();
-      for(const v of nativeSequenceValues(value)){
-        const key=String(v);
-        if(!positions.has(key)){positions.set(key,keys.length);keys.push(key);}
-      }
-      index={keys,positions,users:0};members.set(value,index);
+        const chunkIndex=indexedMembership(value,old?.users===1?old.chunkIndex:undefined);
+        if(chunkIndex)index={keys:chunkIndex.keys,positions:chunkIndex.positions,chunkIndex,users:0};
+        else{
+          const keys=[],positions=new Map();
+          for(const v of nativeSequenceValues(value)){
+            const key=String(v);
+            if(!positions.has(key)){positions.set(key,keys.length);keys.push(key);}
+          }
+          index={keys,positions,users:0};
+        }
+        members.set(value,index);
       }
     }
+    if(old&&!--old.users)members.delete(previous);
     index.users++;current.set(binding,value);return index;
   }
   function validateWindows(windows){

@@ -21,7 +21,7 @@ export function createNativeTreeApplicationState({store,contract,graph,invalid})
   }
   sync();
   const planner=createNativeApplicationDemand(contract,binding=>projection.typedValue(binding),invalid,
-    {orderOf:store.orderOf,keyLocator:store.keyLocator});
+    {orderOf:store.orderOf,keyLocator:store.keyLocator,indexedMembership:store.indexedMembership});
   const identity=()=>({contractHash:contract.contractHash,modelHash:contract.modelHash,
     revision:head.revision,stateHash:head.stateHash,stateIdentity:contract.transaction.stateIdentity});
   function metrics(before,after){

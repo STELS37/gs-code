@@ -1124,8 +1124,14 @@
             "node",
             "--test",
             "test/native-state-tree.test.mjs",
-            "test/native-state-maintenance.test.mjs"
+            "test/native-state-maintenance.test.mjs",
+            "test/native-chunk-membership.test.mjs"
           ],
+          "membership": {
+            "source": "src/native-chunk-membership.mjs",
+            "geometry": "src/selfhost/state-directory.gs",
+            "docs": "docs/ARCHITECTURE.md#incremental-membership"
+          },
           "integration": [
             "xvfb-run",
             "-a",
@@ -1206,5 +1212,5 @@
       ]
     ]
   },
-  "identity": "c05edcc1311d2bb20994468ba1c4ae32f3e466b8cf8337dff12908125a3cf6cc"
+  "identity": "ba1a6aa600daf75bc4c174600bad9511295810e26b3bb9945288a7362ac97a59"
 }

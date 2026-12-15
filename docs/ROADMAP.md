@@ -174,7 +174,9 @@ durable tree mode now commits canonical sequence blocks and root
 identities with the existing typed transition evaluator and sparse
 application demand. Recursive typed blocks, lossless seekable packing,
 unreachable block reclamation and exact disjoint-range distinctness
-proofs now extend that path. Continue general unordered indexing,
+proofs now extend that path. General unordered membership incrementally
+reuses immutable leaf occurrences across revisions, with source-owned
+GS directory and rank geometry. Continue cold index construction,
 retention-aware history reclamation and selfhosted persistent
 execution while retaining exact state semantics.
 Continue broader creative and structural proposals, multi-round

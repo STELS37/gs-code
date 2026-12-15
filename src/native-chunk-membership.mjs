@@ -1,0 +1,128 @@
+// Exact first-occurrence index of immutable integer blocks. Block identity
+// is content identity; occurrence identity is local to this index because
+// a sequence can contain the same block more than once.
+import {planNativeKeyedChange,validNativeKey} from "./native-keyed-presentation.mjs";
+import {nativeFunctions as geometry} from "./generated/native-state-directory.mjs";
+const fail=m=>{throw new Error("GS chunk membership: "+m);};
+export function createNativeChunkMembership(){
+  let chunks=[],ends=[],ranks=new Map(),size=0,nextId=0n;
+  const entries=new Map();
+  const stats={revisions:0,loadedBlocks:0,loadedCells:0,affectedKeys:0,rebuiltChunks:0,retainedChunks:0};
+  function replace(refs,read){
+    // Plan and authenticate all new block bodies before altering any
+    // existing membership. An unsuccessful read leaves the old index intact.
+    const queues=new Map(),bodies=new Map(),cursors=new Map();
+    for(const chunk of chunks){
+      if(!queues.has(chunk.hash))queues.set(chunk.hash,[]);
+      queues.get(chunk.hash).push(chunk);bodies.set(chunk.hash,{items:chunk.items,length:chunk.length});
+    }
+    let loadedBlocks=0,loadedCells=0;
+    const next=refs.map(ref=>{
+      const queue=queues.get(ref.hash),at=cursors.get(ref.hash)??0;
+      cursors.set(ref.hash,at+1);
+      if(queue?.[at]){
+        const chunk=queue[at];
+        if(chunk.length!==ref.length)fail("inconsistent block reference");
+        return chunk;
+      }
+      let body=bodies.get(ref.hash);
+      if(body&&body.length!==ref.length)fail("inconsistent block body");
+      if(!body){
+        const values=read(ref);
+        if(!Array.isArray(values)||values.length!==ref.length||values.some(v=>!validNativeKey(v)))fail("invalid integer block");
+        body={items:Object.freeze([...new Set(values)]),length:ref.length};
+        bodies.set(ref.hash,body);loadedBlocks++;loadedCells+=values.length;
+      }
+      return {id:String(nextId++),hash:ref.hash,length:ref.length,items:body.items,firsts:new Set(),keys:[],local:new Map()};
+    });
+    const byId=new Map([...chunks,...next].map(c=>[c.id,c]));
+    const plan=planNativeKeyedChange(chunks.map(c=>c.id),next.map(c=>c.id));
+    const moved=plan.placements.filter(p=>p.kind==="move").map(p=>p.key);
+    const removed=[...plan.removed,...moved].map(id=>byId.get(id)),
+      added=[...plan.added,...moved].map(id=>byId.get(id));
+    const affected=new Set(),dirty=new Set(added),order=new Map(next.map((c,i)=>[c,i]));
+    function add(chunk,key){
+      affected.add(key);
+      let entry=entries.get(key);
+      if(!entry){entries.set(key,{first:undefined,at:chunk});return;}
+      if(entry.at===undefined)entry.at=chunk;
+      else if(entry.at instanceof Set)entry.at.add(chunk);
+      else if(entry.at!==chunk)entry.at=new Set([entry.at,chunk]);
+    }
+    function remove(chunk,key){
+      affected.add(key);
+      const entry=entries.get(key);
+      if(!entry)fail("missing indexed occurrence");
+      if(entry.at instanceof Set){
+        if(!entry.at.delete(chunk))fail("missing indexed block");
+        if(entry.at.size===1)entry.at=entry.at.values().next().value;
+        else if(!entry.at.size)entry.at=undefined;
+      }else{
+        if(entry.at!==chunk)fail("inconsistent indexed occurrence");
+        entry.at=undefined;
+      }
+    }
+    for(const chunk of removed)for(const key of chunk.items)remove(chunk,key);
+    for(const chunk of added)for(const key of chunk.items)add(chunk,key);
+    // Retained chunks preserve relative order. Only keys in inserted,
+    // deleted or moved chunks can acquire a different first occurrence.
+    for(const key of affected){
+      const entry=entries.get(key),previous=entry.first;
+      let first=entry.at;
+      if(first instanceof Set){
+        let best,rank=Infinity;
+        for(const candidate of first){
+          const at=order.get(candidate);
+          if(at===undefined)fail("unplaced indexed occurrence");
+          if(at<rank){rank=at;best=candidate;}
+        }
+        first=best;
+      }
+      if(previous!==first){
+        if(previous){previous.firsts.delete(key);if(order.has(previous))dirty.add(previous);}
+        if(first){first.firsts.add(key);dirty.add(first);}
+        entry.first=first;
+      }
+      if(!first)entries.delete(key);
+    }
+    for(const chunk of dirty){
+      chunk.keys=chunk.items.filter(key=>chunk.firsts.has(key));
+      chunk.local=new Map(chunk.keys.map((key,i)=>[key,i]));
+    }
+    chunks=next;ranks=order;size=0;
+    ends=chunks.map(chunk=>size+=chunk.keys.length);
+    stats.revisions++;stats.loadedBlocks+=loadedBlocks;stats.loadedCells+=loadedCells;
+    stats.affectedKeys+=affected.size;stats.rebuiltChunks+=dirty.size;stats.retainedChunks+=chunks.length-added.length;
+    return {loadedBlocks,loadedCells,affectedKeys:affected.size,rebuiltChunks:dirty.size,retainedChunks:chunks.length-added.length};
+  }
+  function select(rank){
+    let lo=0,hi=ends.length;
+    while(lo<hi){
+      const mid=Math.floor((lo+hi)/2),skip=ends[mid]<=rank;
+      const a=BigInt(lo),b=BigInt(mid),c=BigInt(hi);
+      lo=Number(geometry.state_rank_lo(a,b,c,skip));hi=Number(geometry.state_rank_hi(a,b,c,skip));
+    }
+    return lo;
+  }
+  function slice(start,end){
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>size)fail("invalid membership range");
+    const values=[];
+    if(start===end)return values;
+    let i=select(start),base=i?ends[i-1]:0;
+    while(i<chunks.length&&base<end){
+      const keys=chunks[i].keys,to=Math.min(keys.length,end-base);
+      for(let j=Math.max(0,start-base);j<to;j++)values.push(keys[j]);
+      base=ends[i++];
+    }
+    return values;
+  }
+  function locate(key){
+    const chunk=entries.get(key)?.first;
+    if(!chunk)return undefined;
+    const i=ranks.get(chunk),local=chunk.local.get(key);
+    if(i===undefined||local===undefined)fail("invalid first occurrence");
+    return (i?ends[i-1]:0)+local;
+  }
+  return Object.freeze({replace,keys:Object.freeze({get length(){return size;},slice}),
+    positions:Object.freeze({get:locate}),metrics:()=>({...stats,keys:size,chunks:chunks.length})});
+}

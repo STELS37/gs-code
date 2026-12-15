@@ -6,6 +6,8 @@ import {statSync} from "node:fs";
 import path from "node:path";
 import {hashObject,digest} from "./snapshot.mjs";
 import {readNativeStateBlockFile} from "./native-state-block-pack.mjs";
+import {nativeFunctions as directoryGeometry} from "./generated/native-state-directory.mjs";
+import {createNativeChunkMembership} from "./native-chunk-membership.mjs";
 import {ensureDirectory,publishFile,syncDirectory} from "./native-journal.mjs";
 import {lazyNativeSequence,lazyNativeTypedStorage,nativeSequenceCommonEdge,nativeSequenceEqualRange,nativeSequenceValues,isNativeSequence} from "./native-persistent-sequence.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeCaseType,nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionStorage,persistentNativeSequenceValue,encodeNativeValue,decodeNativeValue,variant,nativeEqual} from "./native-values.mjs";
@@ -14,13 +16,16 @@ export const nativeStateTreeIdentity="gs-code/native-state-tree-v1";
 export const nativeStateAnchoredIdentity="gs-code/native-state-tree-v2";
 const leafSize=1024,fanout=32,leafSchema="gs-code/native-state-leaf-v1",branchSchema="gs-code/native-state-branch-v1";
 const typedLeafSchema="gs-code/native-state-typed-leaf-v1",typedBranchSchema="gs-code/native-state-typed-branch-v1";
-const anchorBranchSchema="gs-code/native-state-anchor-branch-v1",anchorMinimum=256;
+const anchorBranchSchema="gs-code/native-state-anchor-branch-v1";
 const chunkCount=ref=>ref.chunks??1;
 // A scalar string's canonical JSON is exactly JSON.stringify(string).
 // Preserve every v2 boundary while avoiding the generic streamed-object
 // serializer for the common integer-cell path.
-const anchor=(value,count)=>count>=leafSize||count>=anchorMinimum&&
-  parseInt((typeof value==="string"?digest(JSON.stringify(value)):hashObject(value)).slice(0,4),16)%512===0;
+const anchorPolicy=Uint8Array.from({length:leafSize+1},(_,n)=>Number(directoryGeometry.state_anchor_policy(BigInt(n))));
+const anchor=(value,count)=>{
+  const policy=anchorPolicy[Math.min(count,leafSize)];
+  return policy===2||policy===1&&parseInt((typeof value==="string"?digest(JSON.stringify(value)):hashObject(value)).slice(0,4),16)%512===0;
+};
 const hash=/^[a-f0-9]{64}$/,decimal=/^(0|-?[1-9][0-9]*)$/;
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const fail=m=>{throw new Error("GS state tree: "+m);};
@@ -83,16 +88,8 @@ function summary(node){
   }
   return {first,last,order:asc?"ascending":desc?"descending":"unordered"};
 }
-function chunkStride(count){
-  let size=1;
-  while(count>size*fanout)size*=fanout;
-  return size;
-}
-function stride(length){
-  let size=leafSize;
-  while(length>size*fanout)size*=fanout;
-  return size;
-}
+const chunkStride=count=>Number(directoryGeometry.state_chunk_stride(BigInt(count)));
+const stride=length=>Number(directoryGeometry.state_ordinal_stride(BigInt(length)));
 function validate(ref,node){
   if(!refValid(ref)||!object(node)||hashObject(node)!==ref.hash)fail("node identity mismatch");
   const n=ref.length,type=refType(ref),typed=type!=="ints",element=nativeSequenceElementType(type),
@@ -122,9 +119,9 @@ function validate(ref,node){
 }
 export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*1024*1024}={}){
   if(!natural(cacheNodes)||!natural(cacheBytes))fail("invalid cache geometry");
-  const root=path.resolve(directory),cache=new Map(),roots=new WeakMap(),restored=new WeakMap(),distinct=new WeakMap(),anchorAudits=new WeakMap();
+  const root=path.resolve(directory),cache=new Map(),roots=new WeakMap(),restored=new WeakMap(),distinct=new WeakMap(),anchorAudits=new WeakMap(),membershipIndexes=new WeakSet();
   let bytes=0,closed=false;
-  const counters={readNodes:0,readBytes:0,decodedCells:0,cacheHits:0,writtenNodes:0,writtenBytes:0,reusedNodes:0,hashedCells:0,reusedChunks:0,reusedDirectories:0,builtDirectories:0,packedReads:0,distinctProofs:0,distinctProofFallbacks:0,distinctProofCells:0};
+  const counters={readNodes:0,readBytes:0,decodedCells:0,cacheHits:0,writtenNodes:0,writtenBytes:0,reusedNodes:0,hashedCells:0,reusedChunks:0,reusedDirectories:0,builtDirectories:0,packedReads:0,distinctProofs:0,distinctProofFallbacks:0,distinctProofCells:0,membershipUpdates:0,membershipLoadedBlocks:0,membershipLoadedCells:0,membershipAffectedKeys:0,membershipRebuiltChunks:0,membershipRetainedChunks:0};
   function assertOpen(){if(closed)fail("store closed");}
   function file(ref){if(!refValid(ref))fail("invalid node reference");return path.join(root,ref.hash+".json");}
   function cacheNode(ref,node,weight){
@@ -283,6 +280,25 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
       distinct.set(value,locator??null);
     }
     return distinct.get(value)??undefined;
+  }
+  // General unordered membership reuses the exact immutable leaf bodies.
+  // The first query establishes the index; later edits revise its chunks.
+  function indexedMembership(value,previous){
+    assertOpen();
+    const root=roots.get(value);
+    if(!root||refType(root)!=="ints")return;
+    const leaves=[];
+    function visit(ref){
+      if(!anchored(ref)&&ref.length<=leafSize){if(ref.length)leaves.push(ref);return;}
+      for(const child of read(ref).children)visit(child);
+    }
+    visit(root);
+    const index=membershipIndexes.has(previous)?previous:createNativeChunkMembership();
+    const result=index.replace(leaves,ref=>read(ref).values);
+    membershipIndexes.add(index);counters.membershipUpdates++;
+    for(const [field,key] of [["LoadedBlocks","loadedBlocks"],["LoadedCells","loadedCells"],["AffectedKeys","affectedKeys"],
+      ["RebuiltChunks","rebuiltChunks"],["RetainedChunks","retainedChunks"]])counters["membership"+field]+=result[key];
+    return index;
   }
   function open(ref){
     if(!refValid(ref))fail("invalid sequence reference");
@@ -547,6 +563,6 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     else if(ref.choice)traceValue(nativeCaseType(type,ref.choice.tag),ref.choice.value,seen,layout);
   }
   return Object.freeze({open,persist,remember,trace,restoreValue,persistValue,rememberValue,traceValue,range,orderOf:value=>roots.get(value)?.order,
-    keyLocator,auditSequence(ref){read(ref);return range(ref,0,ref.length);},metrics:()=>({...counters,cachedNodes:cache.size,cacheBytes:bytes}),
+    keyLocator,indexedMembership,auditSequence(ref){read(ref);return range(ref,0,ref.length);},metrics:()=>({...counters,cachedNodes:cache.size,cacheBytes:bytes}),
     close(){closed=true;cache.clear();bytes=0;}});
 }

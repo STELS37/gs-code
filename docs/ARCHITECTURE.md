@@ -5167,8 +5167,55 @@ For 100,000 keys with one out-of-order final key, the proof inspected
 The duplicate-key fallback is also tested. No extra persistent
 membership files are introduced.
 
+### Incremental membership
+
+When direct ordered lookup or the distinctness proof does not apply,
+the durable tree demand planner can maintain exact first-occurrence
+membership by immutable integer leaf occurrences. The first request
+reads each distinct leaf body once. Each current binding owns or
+shares its membership index; an exclusively owned index can advance
+in place at a new immutable value identity. Identical bodies share
+their local distinct key sequence even when the same leaf occurs
+multiple times. An order-preserving retained subsequence identifies
+which occurrences can remain untouched. Insertions, deletions and
+moves update the occurrence relation only for the involved keys.
+Each affected key selects its earliest remaining chunk; only affected
+chunk ranks are rebuilt. Cumulative counts of active first
+occurrences support ordinal windows and exact tracked-key positions.
+The ordinary flat algorithm remains available when no canonical
+durable leaf source is available.
+
+The index is derived in memory, not a second durable state or a new
+identity scheme. Its initial construction may still require a
+complete scan for arbitrary unique leaf contents. A revision can
+enumerate its directory metadata, and wide rearrangements or
+duplicate relocation may affect many keys. Shared indexes are not
+mutated while another binding retains the earlier value. The
+optimized revision path is conditional on the actual immutable
+block identities, not assumed from an operation's name.
+
+The GS module src/selfhost/state-directory.gs owns the radix-32
+directory stride for both legacy ordinal and content-anchored
+layouts, the anchor decision policy, and the bounded binary-search
+step used for membership ranks. Its five declared contracts are
+proved by the existing verifier. The host still performs filesystem
+I/O, fingerprinting, occurrence-map maintenance and search
+iteration. The generated seed participates in normal bootstrap
+reproduction. The complete incremental algorithm is tested against
+a flat exact oracle rather than claimed to have a universal proof.
+
+Reproduce with node --test test/native-chunk-membership.test.mjs.
+In the real 100,000-element repeated unordered input, initial
+membership construction loaded 30,831 cells from distinct leaf
+bodies. A point change loaded one 745-cell body, affected 746 keys,
+retained 145 chunk occurrences and rebuilt two chunk ranks. Four
+hundred randomized block transformations verify exact windows and
+positions, including repeated blocks, moves, duplicates and failed
+body admission. These are membership-work counts, not measurements
+of total runtime or total I/O.
+
 Explicit flat reads, whole-value invariants, arbitrary edits and
-general overlapping unordered collections can still require full
+initial unordered membership construction can still require full
 materialization. Maintenance currently traces all retained history;
 retention-aware history pruning and a selfhosted persistent machine
 backend remain further development.

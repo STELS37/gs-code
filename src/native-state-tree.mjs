@@ -235,7 +235,7 @@ export function openNativeStateTree(directory,input,options={}){
       catch(error){return {...checkpoint,maintenance:{status:"failed",message:String(error.message??error)}};}
     },
     maintain,blockStorage:()=>nativeStateBlockStorage(blockDirectory),
-    orderOf:blocks.orderOf,keyLocator:blocks.keyLocator,
+    orderOf:blocks.orderOf,keyLocator:blocks.keyLocator,indexedMembership:blocks.indexedMembership,
     storageMetrics:()=>blocks.metrics(),
     audit(){
       requireHead();

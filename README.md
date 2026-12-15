@@ -1230,6 +1230,9 @@ application commands. See [durable tree state](docs/ARCHITECTURE.md#durable-tree
 Tree checkpoints also run reachability-based reclamation and lossless
 seekable block packing while retaining committed history and exact identities.
 See [tree maintenance](docs/ARCHITECTURE.md#durable-tree-maintenance).
+General unordered presentation membership now reuses immutable block
+occurrences across revisions; its directory geometry and rank-search
+decisions originate in GS. See [incremental membership](docs/ARCHITECTURE.md#incremental-membership).
 
 Add `viewport 480` to a repeat declaration for demand-based
 materialization. The browser provides measured continuous scrolling and
