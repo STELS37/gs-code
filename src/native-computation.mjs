@@ -3,7 +3,7 @@
 // compiler-owned code reaches this index.
 import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNativeEntries} from "./native-language.mjs";
 import {isNativeInvocation,encodeNativeValue} from "./native-values.mjs";
-import {isNativePersistentSequence} from "./native-persistent-sequence.mjs";
+import {isNativePersistentSequence,nativeSequenceAt} from "./native-persistent-sequence.mjs";
 import {tryNativeOwnedBatch} from "./native-owned-sequence.mjs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
@@ -210,7 +210,7 @@ export function nativeCallSharing(fn,plan,arithmetic,collection){
 // and failing calls never publish results. All keys include exact values,
 // not a sampling fingerprint. Nothing is persisted or retained between
 // demand scopes; memory pressure changes performance, never semantics.
-export function createNativeDemandScope(input,{resources=nativeResources,maxMemoBytes,sharing=true}={}){
+export function createNativeDemandScope(input,{resources=nativeResources,maxMemoBytes,sharing=true,incrementalInvocations=false}={}){
   const program=validateNativeProgram(input);
   if(maxMemoBytes!==undefined&&(!Number.isSafeInteger(maxMemoBytes)||maxMemoBytes<0))
     throw new Error("Invalid native execution memo budget");
@@ -220,7 +220,47 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   const entries=new Set(),resultEntries=new Set(),tuples=new Map(),liveTuples=new Map(),summaries=new Map(),
     stats={evaluated:0,reused:0,semanticReuses:0,
       evictions:0,bypassed:0,peakMemoBytes:0,priorEvaluationNs:0,measuredEvaluationNs:0,tupleIdentityHits:0};
-  let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sequence,arrayTuples=new WeakMap();
+  const track=incrementalInvocations&&budget>0,
+    revisionStats={crossEpochReuses:0,exactEpochReuses:0,observationalReuses:0,
+      observationChecks:0,invalidatedInvocations:0,wholeSequenceDependencies:0,collapsedObservations:0};
+  let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sequence,arrayTuples=new WeakMap(),epoch=0,trace;
+  // A point footprint is an optimization, not a condition of execution.
+  // Bound transient metadata even for a function reading every element:
+  // a whole-root dependency is always a sound, constant-size fallback.
+  const traceBudget=Math.min(budget,64*1024);
+  function newTrace(){return {whole:false,length:undefined,points:new Map(),bytes:96};}
+  function dependOnWhole(t,collapsed=false){
+    if(t.whole)return;
+    t.whole=true;t.length=undefined;t.points.clear();t.bytes=96;
+    if(collapsed)revisionStats.collapsedObservations++;
+  }
+  function rememberPoint(t,index,value){
+    if(t.whole||t.points.has(index))return;
+    const size=48+valueBytes(value);
+    if(t.bytes+size>traceBudget){dependOnWhole(t,true);return;}
+    t.points.set(index,value);t.bytes+=size;
+  }
+  function mergeTrace(target,source){
+    if(!target||!source||target.whole)return;
+    if(source.whole){dependOnWhole(target);return;}
+    if(source.length!==undefined)target.length=source.length;
+    for(const [index,value] of source.points){
+      rememberPoint(target,index,value);
+      if(target.whole)break;
+    }
+  }
+  function validTrace(t){
+    if(t.whole)return false;
+    if(t.length!==undefined){
+      revisionStats.observationChecks++;
+      if(sequence.length!==t.length)return false;
+    }
+    for(const [index,value] of t.points){
+      revisionStats.observationChecks++;
+      if(nativeSequenceAt(sequence,index)!==value)return false;
+    }
+    return true;
+  }
   function remove(entry,eviction=true){
     if(!entries.delete(entry))return;
     bytes-=entry.bytes;if(eviction)stats.evictions++;
@@ -246,9 +286,9 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     // the live table owns every retained argument tuple.
     const known=array&&liveTuples.get(arrayTuples.get(array));
     if(known){stats.tupleIdentityHits++;return {key:known.key,tuple:known,array};}
-    // Only the admitted sequence root of this epoch can use an ordinal
-    // instead of a value encoding. Result entries are cleared before
-    // changing that root; other values still use exact equality.
+    // The designated immutable root is the only symbolic argument.
+    // Its result entries require observation validation across epochs;
+    // all other tuples continue to use exact value equality.
     const key=JSON.stringify(values.map(v=>sequence!==undefined&&v===sequence?{sequence:true}:encodeNativeValue(v))),tuple=tuples.get(key);
     if(array&&tuple)arrayTuples.set(array,tuple.id);
     return {key,tuple,array};
@@ -268,22 +308,45 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   const memo={
     invoke(name,values,evaluate){
       const representative=plan?.implementation(name)??name;
-      const {key,tuple:initial,array}=findTuple(values),known=initial?.results.get(representative);
+      const bound=track&&sequence!==undefined&&values.includes(sequence),
+        {key,tuple:initial,array}=findTuple(values);
+      let known=initial?.results.get(representative);
+      if(known&&track&&known.epoch!==epoch){
+        if(known.trace&&!validTrace(known.trace)){
+          remove(known,false);client.update(bytes);known=undefined;
+          revisionStats.invalidatedInvocations++;
+        }else{
+          revisionStats.crossEpochReuses++;
+          if(known.trace)revisionStats.observationalReuses++;
+          else revisionStats.exactEpochReuses++;
+          known.epoch=epoch;
+        }
+      }
       if(known){
         entries.delete(known);entries.add(known);
         stats.reused++;if(known.name!==name)stats.semanticReuses++;
         stats.priorEvaluationNs+=known.ns;
-        return known.value;
+        mergeTrace(trace,known.trace);
+        return known.rootResult?sequence:known.value;
       }
       stats.evaluated++;
-      const started=process.hrtime.bigint(),value=evaluate(),ns=Number(process.hrtime.bigint()-started);
+      const started=process.hrtime.bigint(),parent=trace,observed=bound?newTrace():undefined;
+      if(observed)trace=observed;
+      let value;
+      try{value=evaluate();}
+      finally{trace=parent;}
+      const ns=Number(process.hrtime.bigint()-started);
+      mergeTrace(parent,observed);
+      if(observed?.whole)revisionStats.wholeSequenceDependencies++;
       stats.measuredEvaluationNs+=ns;
       // A forwarding root can be equivalent to its nested callee.
       // Re-read the live tuple because nested execution may have
       // inserted or evicted it while the root was running.
       let tuple=key===undefined?undefined:tuples.get(key);
       if(tuple?.results.has(representative))return value;
-      const size=128+2*representative.length+(sequence!==undefined&&value===sequence?8:valueBytes(value)),keyBytes=key===undefined?Infinity:128+2*key.length;
+      const rootResult=bound&&value===sequence;
+      const size=128+2*representative.length+(rootResult||sequence!==undefined&&value===sequence?8:valueBytes(value))+(observed?.bytes??0),
+        keyBytes=key===undefined?Infinity:128+2*key.length;
       if(size+keyBytes>budget){stats.bypassed++;return value;}
       while(bytes+size+(tuple?0:keyBytes)>budget&&entries.size){
         remove(entries.values().next().value);tuple=tuples.get(key);
@@ -293,12 +356,31 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
         tuples.set(key,tuple);liveTuples.set(tuple.id,tuple);bytes+=keyBytes;tupleBytes+=keyBytes;
       }
       if(array)arrayTuples.set(array,tuple.id);
-      const entry={name,representative,value,ns,bytes:size,tuple};
+      // A returned source root denotes the current input, never a
+      // reference retaining a previous revision. Other results are
+      // immutable values with their own retained-byte accounting.
+      const entry={name,representative,value:rootResult?undefined:value,rootResult,trace:observed,epoch,ns,bytes:size,tuple};
       tuple.results.set(representative,entry);entries.add(entry);resultEntries.add(entry);bytes+=size;
       client.update(bytes);
       stats.peakMemoBytes=Math.max(stats.peakMemoBytes,bytes);
       return value;
     }
+  };
+  if(track)memo.observe=(op,values)=>{
+    const t=trace;
+    if(!t||t.whole||sequence===undefined)return;
+    if(op==="ints_len"&&values[0]===sequence){
+      t.length=sequence.length;return;
+    }
+    if(op==="ints_get"&&values[0]===sequence){
+      const index=Number(values[1]);
+      // Outside the representable collection domain, fallback is
+      // independent of every possible revision of this input.
+      if(Number.isSafeInteger(index)&&index>=0&&index<4294967295)
+        rememberPoint(t,index,nativeSequenceAt(sequence,index));
+      return;
+    }
+    if(values.includes(sequence))dependOnWhole(t);
   };
   // Derived summaries and ordinary result entries compete in the same
   // bounded scope. A summary owns no input array or previous revision.
@@ -326,12 +408,19 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   return {
     memo,summary,budget,valueBytes,implementation:name=>plan?.implementation(name)??name,
     beginEpoch(value){
-      for(const entry of resultEntries)remove(entry,false);
+      if(!track)for(const entry of resultEntries)remove(entry,false);
+      // In an incremental demand, neither unchanged exact invocations
+      // nor observed sequence results need a full-table invalidation.
+      // Validation is lazy, in the order actual consumers demand them.
+      if(value!==undefined)epoch++;
       arrayTuples=new WeakMap();sequence=value;client.update(bytes);
+    },
+    work(){
+      return {invocationsEvaluated:stats.evaluated,invocationsReused:stats.reused,...revisionStats};
     },
     report(requests){
       return {schema:"gs-code/native-demand-scope-v1",semanticHash:program.semanticHash,
-        requests,...stats,retainedEntries:entries.size-summaries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
+        requests,...stats,...(track?revisionStats:{}),retainedEntries:entries.size-summaries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
         ...(summaries.size?{retainedSummaries:summaries.size,summaryBytes}:{}),
         retainedBytes:bytes,wallNs:Number(process.hrtime.bigint()-start),
         scope:"Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."};

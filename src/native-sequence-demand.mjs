@@ -156,7 +156,7 @@ export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{reso
   });
   const started=process.hrtime.bigint();
   let sequence=nativeArguments({parameters:[{name:"sequence",type:"ints"}]},{sequence:initial},{persistentSequences:true}).get("sequence");
-  const initialLength=sequence.length,scope=createNativeDemandScope(program,{resources,maxMemoBytes,sharing}),
+  const initialLength=sequence.length,scope=createNativeDemandScope(program,{resources,maxMemoBytes,sharing,incrementalInvocations:incremental}),
     totals=counters(),epochs=[],additiveKeys=new Set(),nodeIds=new WeakMap();
   let metrics=counters(),nextNode=0;
   function contribution(plan,value,index,delta){
@@ -256,7 +256,7 @@ export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{reso
   try{
     for(let epoch=0;epoch<=deltas.length;epoch++){
       metrics=counters();
-      const start=process.hrtime.bigint();
+      const start=process.hrtime.bigint(),prior=scope.work();
       if(epoch)advance(deltas[epoch-1]);
       scope.beginEpoch(sequence);
       const values=prepared.map(({fn,name,env})=>{
@@ -266,13 +266,15 @@ export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{reso
         return evaluateNativeEntry(fn,env,functions,scope.memo);
       });
       for(const key of Object.keys(totals))totals[key]+=metrics[key];
-      epochs.push({epoch,length:sequence.length,values,execution:{...metrics,wallNs:Number(process.hrtime.bigint()-start)}});
+      const work=scope.work();
+      for(const key of Object.keys(work))work[key]-=prior[key];
+      epochs.push({epoch,length:sequence.length,values,execution:{...metrics,...work,wallNs:Number(process.hrtime.bigint()-start)}});
     }
     return {epochs,execution:{...scope.report(requests.length*epochs.length),
       schema:"gs-code/native-sequence-demand-v1",initialLength,epochs:epochs.length,
       ...totals,wallNs:Number(process.hrtime.bigint()-started),
       proof:"Exact additive offsets, certified ordered affine transfers, or exhaustive total Boolean state maps over immutable source-coordinate revisions",
-      scope:"One accepted program and immutable ordered input history. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; step and matrix counters measure executed work. Unsupported folds use ordinary execution."}};
+      scope:"One accepted program and immutable ordered input history. Exact calls and observed point/length dependencies are revalidated on demand; full-source consumers are invalidated conservatively. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; unsupported folds use ordinary execution."}};
   }finally{
     for(const {name,env} of prepared)env.delete(name);
     scope.close();

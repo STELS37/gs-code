@@ -163,7 +163,7 @@ test("deterministic random splices agree with independent flat execution",()=>{
 });
 
 test("sequence demand is exposed through the existing native run transport, not a separate execution mode",async t=>{
-  const source="fn add(a:int,v:int,i:int)->int=a+v; fn total(xs:ints)->int=fold(add,xs,0);";
+  const source="fn add(a:int,v:int,i:int)->int=a+v; fn total(xs:ints)->int=fold(add,xs,0); fn first(xs:ints)->int=ints_get(xs,0,0);";
   const s=await createNativeEditSession({program:graph(source),solver:"native",proofSpace:false});
   const args={expectedRevision:0,requests:[request("total")],
     sequence:{initial:["100000000000000000000",2],deltas:[{length:2,edits:[[1,1,["5"]]]}]}};
@@ -188,6 +188,11 @@ test("sequence demand is exposed through the existing native run transport, not 
     assert.notEqual(r.isError,true,JSON.stringify(r));
     assert.equal(r.structuredContent.epochs[1].results[0].value,"100000000000000000005");
     assert.equal(r.structuredContent.execution.deltaOffsetEvaluations,2);
+    const observed=await client.callTool({name:"gs_native_run",arguments:{...args,requests:[request("first")]}});
+    assert.notEqual(observed.isError,true,JSON.stringify(observed));
+    assert.equal(observed.structuredContent.epochs[1].results[0].value,"100000000000000000000");
+    assert.equal(observed.structuredContent.epochs[1].execution.invocationsEvaluated,0);
+    assert.equal(observed.structuredContent.execution.observationalReuses,1);
   }finally{await client.close();}
 });
 
@@ -275,4 +280,159 @@ test("total Boolean maps do not speculate through partial transitive steps",()=>
   assert.equal(r.execution.orderedBooleanDemands,0);
   assert.equal(r.execution.fallbackFolds,2);
   assert.throws(()=>runNativeSequenceDemand(p,[request("f","xs",{s:true})],sequence),e=>e.callee==="partial");
+});
+
+test("actual lazy read dependencies survive revisions, flow across calls, and stop at unchanged scalar results",()=>{
+  const p=graph("fn tick(a:int,i:int)->int=a<1000000?a+3:a-1000000; "+
+    "fn work(x:int)->int=iterate(tick,1500,x); "+
+    "fn selected(xs:ints)->int=ints_get(xs,0,0)>0?ints_get(xs,1,0):ints_get(xs,2,0); "+
+    "fn left(xs:ints)->int=work(selected(xs)); "+
+    "fn right(xs:ints)->int=work(ints_get(xs,10,0)); "+
+    "fn combined(xs:ints)->int=left(xs)+right(xs)+ints_len(xs); "+
+    "fn report(xs:ints)->int=combined(xs)+left(xs);");
+  const initial=Array.from({length:2048},(_,i)=>i+1),sequence={initial,deltas:[
+    {length:2048,edits:[[100,1,["-100"]]]}, // no demanded input changes
+    {length:2048,edits:[[2,1,["77"]]]}, // inactive branch
+    {length:2048,edits:[[0,1,["-1"]],[2,1,["2"]]]}, // different branch, same value
+    {length:2048,edits:[[1,1,["91"]]]}, // formerly demanded, now inactive
+    {length:2048,edits:[[2,1,["88"]]]}, // left result changes only
+    {length:2048,edits:[[2,1,["2"]]]}, // old exact work result can return
+    {length:2048,edits:[[2048,0,["99"]]]} // length changes only
+  ]},requests=[request("report"),request("left"),request("right"),request("selected")];
+  const result=runNativeSequenceDemand(p,requests,sequence),ordinary=runNativeSequenceDemand(p,requests,sequence,{incremental:false});
+  parity(result,reference(p,requests,sequence));parity(result,ordinary.epochs.map(e=>e.values));
+  const at=i=>result.epochs[i].execution;
+  for(const epoch of [1,2,4]){
+    assert.equal(at(epoch).invocationsEvaluated,0,JSON.stringify(at(epoch)));
+    assert.equal(at(epoch).observationalReuses,4);
+    assert.equal(at(epoch).invalidatedInvocations,0);
+  }
+  assert.equal(at(3).exactEpochReuses,1);
+  assert.equal(at(3).invalidatedInvocations,4);
+  assert.equal(at(5).invalidatedInvocations,4);
+  assert.equal(at(5).invocationsEvaluated,5); // including work with the new scalar
+  assert.equal(at(6).exactEpochReuses,1); // the original scalar is demanded again
+  assert.equal(at(7).invalidatedInvocations,2); // only combined and report read the length
+  assert.equal(at(7).invocationsEvaluated,2);
+  assert.ok(result.execution.crossEpochReuses>0);
+  assert.ok(result.execution.evaluated<ordinary.execution.evaluated/2);
+});
+
+test("source-valued results rebind to the current immutable root; exact point facts include out-of-range transitions",()=>{
+  const p=graph("fn pass(xs:ints)->ints=xs; "+
+    "fn first(xs:ints)->int=ints_get(pass(xs),0,123); "+
+    "fn tail(xs:ints)->int=ints_get(pass(xs),3,91); "+
+    "fn absent(xs:ints)->int=ints_get(xs,90071992547409930001,25); "+
+    "fn derived(xs:ints)->ints=ints(first(xs),tail(xs)); "+
+    "fn equals(xs:ints)->bool=xs==ints(3,4); "+
+    "fn all(xs:ints)->ints=ints_set(xs,0,9);");
+  const requests=["pass","first","tail","absent","derived","equals","all"].map(n=>request(n)),
+    sequence={initial:[3,4],deltas:[
+      {length:2,edits:[[1,1,["8"]]]},
+      {length:2,edits:[[2,0,["7","91"]]]},
+      {length:4,edits:[[3,1,["16"]]]},
+      {length:4,edits:[[0,4,[]]]},
+      {length:0,edits:[[0,0,["3","4"]]]}
+    ]};
+  const r=runNativeSequenceDemand(p,requests,sequence);
+  parity(r,reference(p,requests,sequence));
+  assert.deepEqual(encodeNativeValue(r.epochs[0].values[0]),["3","4"]);
+  assert.deepEqual(encodeNativeValue(r.epochs[1].values[0]),["3","8"]);
+  assert.deepEqual(encodeNativeValue(r.epochs[2].values[0]),["3","8","7","91"]);
+  assert.deepEqual(encodeNativeValue(r.epochs[5].values[0]),["3","4"]);
+  assert.equal(r.epochs[1].execution.invalidatedInvocations,2); // equality and set consume whole
+  assert.equal(r.epochs[1].execution.observationalReuses,5);
+  assert.equal(r.epochs[2].values[2],91n);
+  assert.ok(r.epochs[2].execution.invalidatedInvocations>2); // raw observation changes from absent to present
+  assert.ok(r.epochs[3].execution.invalidatedInvocations>2);
+  assert.equal(r.epochs[4].values[1],123n);
+  assert.equal(r.epochs[5].values[5],true);
+});
+
+test("observational reuse preserves previously successful preconditions and never bypasses a new failure",()=>{
+  const p=graph("fn check(xs:ints)->int requires ints_get(xs,0,0)>0=ints_get(xs,1,0); "+
+    "fn indirect(xs:ints)->int=check(xs)+1; "+
+    "fn gated(xs:ints)->int=ints_get(xs,2,0)>0?indirect(xs):0; "+
+    "fn full(a:int,v:int,i:int)->int=a+v; "+
+    "fn sum(xs:ints)->int=fold(full,xs,0);");
+  const resources=createNativeResourcePool({maxBytes:64*1024});
+  const ok={initial:[1,5,1,2],deltas:[{length:4,edits:[[3,1,["11"]]]}]};
+  const r=runNativeSequenceDemand(p,[request("gated"),request("sum")],ok,{resources});
+  parity(r,reference(p,[request("gated"),request("sum")],ok));
+  assert.equal(r.epochs[1].execution.observationalReuses,1);
+  assert.equal(r.epochs[1].execution.invalidatedInvocations,1);
+  assert.equal(r.epochs[1].execution.deltaOffsetEvaluations,2);
+  assert.throws(()=>runNativeSequenceDemand(p,[request("gated")],
+    {...ok,deltas:[...ok.deltas,{length:4,edits:[[0,1,["-1"]]]}]},{resources}),
+    e=>e.callee==="check");
+  const guarded={initial:[1,5,1,2],deltas:[
+    {length:4,edits:[[0,1,["-1"]],[2,1,["0"]]]},
+    {length:4,edits:[[1,1,["9"]]]}
+  ]};
+  const safe=runNativeSequenceDemand(p,[request("gated")],guarded,{resources});
+  assert.deepEqual(safe.epochs.map(e=>e.values),[[6n],[0n],[0n]]);
+  assert.equal(safe.epochs[2].execution.invocationsEvaluated,0);
+  assert.equal(resources.stats().clients,0);assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("large read footprints and bounded retention fall back conservatively without stale results",()=>{
+  const p=graph("fn step(a:int,i:int,xs:ints)->int=a+ints_get(xs,i,0); "+
+    "fn f(xs:ints)->int=iterate(step,1000,0,xs); "+
+    "fn get(xs:ints)->int=ints_get(xs,0,0); "+
+    "fn h(xs:ints)->int=f(xs)+get(xs);");
+  const input={initial:Array.from({length:1200},(_,i)=>i),deltas:[
+    {length:1200,edits:[[1100,1,["999"]]]},
+    {length:1200,edits:[[500,1,["12345"]]]}
+  ]},req=[request("h"),request("get")];
+  const expected=reference(p,req,input);
+  for(const maxMemoBytes of [0,256,4096,256*1024]){
+    const resources=createNativeResourcePool({maxBytes:256*1024}),
+      r=runNativeSequenceDemand(p,req,input,{resources,maxMemoBytes});
+    parity(r,expected);assert.ok(r.execution.peakMemoBytes<=maxMemoBytes);
+    assert.equal(resources.stats().clients,0);assert.equal(resources.stats().estimatedBytes,0);
+  }
+});
+
+test("large direct observation sets collapse to a whole input dependency under the same memory budget",()=>{
+  const term=i=>"ints_get(xs,"+i+",0)",combine=terms=>{
+    if(terms.length===1)return terms[0];
+    const middle=terms.length>>1;
+    return "("+combine(terms.slice(0,middle))+"+"+combine(terms.slice(middle))+")";
+  };
+  const p=graph("fn f(xs:ints)->int="+combine(Array.from({length:1000},(_,i)=>term(i)))+";");
+  const initial=Array.from({length:1200},(_,i)=>i),sequence={initial,deltas:[
+    {length:1200,edits:[[1100,1,["-8"]]]},{length:1200,edits:[[600,1,["99999"]]]}
+  ]};
+  const r=runNativeSequenceDemand(p,[request("f")],sequence,{resources:false,maxMemoBytes:256*1024});
+  parity(r,reference(p,[request("f")],sequence));
+  assert.equal(r.execution.collapsedObservations,3);
+  assert.equal(r.execution.invalidatedInvocations,2);
+  assert.equal(r.execution.wholeSequenceDependencies,3);
+  assert.ok(r.execution.peakMemoBytes<4096);
+});
+test("mixed dynamic graph dependencies agree with flat interpretation after random edits and repeated values",()=>{
+  const p=graph("fn p(xs:ints,k:int)->int=ints_get(xs,k,19); "+
+    "fn q(xs:ints)->int=p(xs,p(xs,0)); "+
+    "fn r(xs:ints)->int=ints_len(xs)>4?(q(xs)>0?p(xs,4):p(xs,3)):p(xs,1); "+
+    "fn s(xs:ints)->ints=ints(r(xs),q(xs)); "+
+    "fn u(xs:ints)->int=ints_get(s(xs),1,0)*p(xs,2); "+
+    "fn v(xs:ints)->bool=s(xs)==ints(19,19); "+
+    "fn w(xs:ints)->ints=ints_len(xs)>4?xs:ints_concat(xs,ints(7)); "+
+    "fn z(xs:ints)->int=ints_get(w(xs),5,0)+u(xs);");
+  const req=["r","q","s","u","v","w","z"].map(n=>request(n));
+  let seed=2137;const rnd=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  for(let trial=0;trial<35;trial++){
+    const initial=Array.from({length:rnd(32)},()=>rnd(11)-4),deltas=[];
+    let wire=initial.map(String);
+    for(let i=0;i<10;i++){
+      const at=rnd(wire.length+1),remove=Math.min(rnd(4),wire.length-at),
+        insert=Array.from({length:rnd(4)},()=>String(rnd(11)-4));
+      if(!remove&&!insert.length)insert.push("7");
+      if(remove===insert.length&&insert.every((v,j)=>v===wire[at+j]))insert[0]="99";
+      const patch={length:wire.length,edits:[[at,remove,insert]]};
+      deltas.push(patch);wire=applyNativeSequenceDelta(wire,patch);
+    }
+    const sequence={initial,deltas};
+    parity(runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:32*1024}),reference(p,req,sequence));
+  }
 });

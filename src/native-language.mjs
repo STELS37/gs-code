@@ -933,6 +933,10 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     const fn=functions.get(e.callee);
     if(!fn)fail("missing callable "+e.callee);
     const values=e.args.map(childEvaluator??(a=>evaluateNative(a,env,functions,memo)));
+    // Calls propagate observations through their admitted arguments.
+    // Other invocation forms may inspect their complete input, including
+    // optimized iteration paths that do not visit every primitive.
+    if(e.op!=="call")memo.observe?.(e.op,values);
     const invoke=(...args)=>{
       const local=new Map(fn.parameters.map(({name},i)=>[name,args[i]]));
       if(!evaluateNativePreconditions(fn,local,functions,memo))
@@ -976,13 +980,18 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     const a=read(e.args[0]);
     if(typeof rule==="function")return rule.length===1?rule(a):rule(a,read(e.args[1]));
     const type=e.args[0].type??nativeValueType(a),b=read(e.args[1]);
+    if(type==="ints")memo.observe?.(e.op,[a,b]);
     if(type==="ints"&&(e.op==="eq"||e.op==="ne")&&(isNativePersistentSequence(a)||isNativePersistentSequence(b))){
       const same=nativeEqual(a,b);return e.op==="eq"?same:!same;
     }
     const evaluate=rule[type]??rule.int;
     return evaluate(a,b);
   }
-  if(Object.hasOwn(nativePrimitives,e.op))return nativeRuntimePrimitives[e.op](...e.args.map(read));
+  if(Object.hasOwn(nativePrimitives,e.op)){
+    const values=e.args.map(read);
+    memo.observe?.(e.op,values);
+    return nativeRuntimePrimitives[e.op](...values);
+  }
   fail("unknown IR operator "+e.op);
 }
 export class NativeArgumentError extends Error {}
