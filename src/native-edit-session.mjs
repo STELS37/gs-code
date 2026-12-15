@@ -227,13 +227,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     const allowance=request.maxMemoBytes??revisionDemandBudget;
     if(allowance!==undefined&&(!Number.isSafeInteger(allowance)||allowance<0))
       throw new Error("Invalid native execution memo budget");
-    if(!revisionDemand||allowance!==revisionDemandBudget){
+    if(!revisionDemand){
       if(request.sequence?.baseSequenceRevision!==undefined)
-        throw new Error("Sequence continuation requires its existing retained demand and memory budget");
-      clearRevisionDemand();
-      revisionDemandBudget=allowance;
+        throw new Error("Sequence continuation requires its existing retained demand");
       revisionDemand=createNativeRevisionDemand({resources,maxMemoBytes:allowance,initialSequenceRevision:nextSequenceRevision});
-    }
+    }else if(allowance!==revisionDemandBudget)revisionDemand.resize(allowance);
+    revisionDemandBudget=allowance;
     const result=revisionDemand.run(head,requests,request.sequence);
     if(result.sequenceRevision!==undefined)nextSequenceRevision=result.sequenceRevision+1;
     return result;
@@ -320,14 +319,20 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     if(description.goalsHash!==record.goalsHash||
       nativeTaskId(record.revision,record.baseline,description.goalsHash)!==record.id)
       throw new Error("Native task fingerprint mismatch");
-    return {taskId:record.id,description,goals};
+    return {taskId:record.id,description,goals,program,revision:record.revision};
   }
+  // Task identity belongs to the revision at which its meaning was
+  // established, not the revision at which an agent resumes the work.
+  // Historical task programs are demand-loaded, never pinned by the
+  // session-local task map.
   function currentTask(id){
     let task=tasks.get(id);
     if(!task&&memory){
       const record=memory.get(id);
-      if(record?.kind==="task"&&record.revision===revision&&record.baseline===head.semanticHash){
-        task=taskFromRecord(record,head);tasks.set(id,task);
+      if(record?.kind==="task"&&record.revision<=revision){
+        const baseline=record.baseline===head.semanticHash?head:store.checkout(record.revision).program;
+        task=taskFromRecord(record,baseline);
+        if(record.revision===revision)tasks.set(id,task);
       }
     }
     return task;
@@ -340,7 +345,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         goalsHash:description.goalsHash,goals:goals.goals});
       if(saved!==taskId)throw new Error("Native task identity mismatch");
     }
-    return {taskId,description,goals};
+    return {taskId,description,goals,program,revision:baseRevision};
   }
   function normalizeIntent(intent,candidate,baseline=head){
     if(intent===undefined)return undefined;
@@ -555,13 +560,17 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     head=latest.program;report=checked;revision=saved.revision;pending.clear();tasks.clear();
     return {status:handoffChanged(handoffs)?"handoffs-updated":"goals-updated",...evidence,revision,storage:saved};
   }
-  function resolveGoals(captured){
+  function resolveTask(captured){
     const {taskId}=captured;
     if(taskId!==undefined&&captured.goals!==undefined)throw new Error("Supply taskId or inline goals");
-    const task=taskId===undefined?undefined:currentTask(taskId);
-    if(taskId!==undefined&&!task)throw new Error("Native task not found in this revision");
-    return task?.goals??(captured.goals===undefined?undefined:compileNativeTask(head,captured.goals));
+    if(taskId!==undefined){
+      const task=currentTask(taskId);
+      if(!task)throw new Error("Native task not found in this revision");
+      return task;
+    }
+    if(captured.goals!==undefined)return {program:head,revision,goals:compileNativeTask(head,captured.goals)};
   }
+  const resolveGoals=captured=>resolveTask(captured)?.goals;
   function observeProofs(stage,baseline,candidate,goals,affected,behavior,goalsReport){
     if(!capture)return;
     capture.proofs(stage,{baseline,goals,candidate:candidate.semanticHash},
@@ -580,7 +589,8 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     pending.set(id,{id,program:candidate,report:nextReport,compatibility,behavior,intendedChanges:intent,goals,goalsReport,taskId,
       ...(goals?{goalBaseline:origin.program??head,goalRevision:origin.revision??revision}:{}),
       ...(handoffId?{handoffId}:{})});
-    return {revision,id,...(handoffId?{handoffId}:{}),semanticHash:candidate.semanticHash,status:nextReport.status,
+    return {revision,id,...(handoffId?{handoffId}:{}),...(goals&&origin.revision!==undefined&&origin.revision!==revision?{taskBaselineRevision:origin.revision,taskBaseline:origin.program.semanticHash}:{}),
+      semanticHash:candidate.semanticHash,status:nextReport.status,
       checked:nextReport.checked,reused:nextReport.reused,
       constructionChecked:nextReport.constructionChecked,
       composition:{checked:nextReport.compositionChecked,reused:nextReport.compositionReused,fallback:nextReport.compositionFallback},
@@ -772,7 +782,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   function synthesize(captured,shared){
     return synthesizeSites(captured,[{target:captured.target,expectedNode:captured.expectedNode}],shared);
   }
-  async function repair(captured,conjunction,deferPreview=false,initialSamples=[]){
+  async function repair(captured,conjunction,deferPreview=false,initialSamples=[],requestedOrigin){
     const {expectedRevision,maxCandidates=128,maxIterations=12,maxSites=1,maxTopologySteps=maxCandidates*128}=captured;
     ensure(expectedRevision);
     if(!Number.isSafeInteger(maxCandidates)||maxCandidates<1)
@@ -875,20 +885,29 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     // The durable proposal is only a candidate, never proof evidence:
     // reconstruct its original typed delta and independently check the
     // current task, contracts, preservation scope and active lifecycle.
-    if(memory&&!conjunction&&captured.reusePending!==false){
-      const taskId=nativeTaskId(revision,head.semanticHash,goals.goalsHash);
+    if(memory&&(!conjunction||requestedOrigin)&&captured.reusePending!==false){
+      const origin=requestedOrigin??{program:head,revision,goals};
+      const taskId=origin.taskId??nativeTaskId(origin.revision,origin.program.semanticHash,origin.goals.goalsHash);
       const limit=Math.min(4,maxCandidates>1?maxCandidates-1:1);
-      const available=memory.list({state:"pending",taskId,revision,limit});
+      const available=memory.list({state:"pending",taskId,limit});
       if(available.total)pendingReuse={available:available.total,considered:0};
+      const historical=new Map();
       for(const item of available.records){
+        if(item.revision>revision)continue;
         if(attempts.length>=limit)break;
         pendingReuse.considered++;
-        const proposal=loadHandoff(item.id);
-        const operations=proposal.record.operations;
+        const proposal=loadHandoff(item.id,historical);
+        // Only merge the authored delta, never replace the current graph
+        // with a complete historical candidate. The ordinary verifier
+        // then checks the original goal and present-day preservation scope.
+        const same=proposal.base.semanticHash===head.semanticHash;
+        const merged=same?{status:"merged",program:proposal.program}:mergeNativePrograms(proposal.base,head,proposal.program);
+        if(merged.status!=="merged")continue;
+        const operations=same?proposal.record.operations:nativeEditDelta(head,merged.program);
         if(!operations.length||operations.length>maxSites||operations.some(op=>op.target.section!=="body"))continue;
-        const attempt={kind:"pending-reuse",handoffId:item.id,sites:operations.map(op=>copy(op.target))};
+        const attempt={kind:"pending-reuse",handoffId:item.id,...(!same?{baseRevision:proposal.record.revision}:{}),sites:operations.map(op=>copy(op.target))};
         attempts.push(attempt);
-        const preview=await tryConcrete(operations,attempt,proposal.program);
+        const preview=await tryConcrete(operations,attempt,merged.program);
         if(preview){
           pendingReuse.selected=item.id;
           return result("solution",{...(operations.length===1?{operation:operations[0]}:{operations}),preview});
@@ -1094,29 +1113,43 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         remainingCandidates:candidates,remainingTopologySteps:topology,passes:copy(passes),...extra};}
     };
   }
-  async function searchWithActiveGoals(captured,site){
+  async function searchWithActiveGoals(captured,site,requested){
     ensure(captured.expectedRevision);
-    const run=(options,conjunction,deferPreview=false,samples=[])=>site?
-      synthesizeSites(options,[site],undefined,conjunction,deferPreview,samples):repair(options,conjunction,deferPreview,samples);
+    const run=(options,conjunction,deferPreview=false,samples=[],origin)=>site?
+      synthesizeSites(options,[site],undefined,conjunction,deferPreview,samples):repair(options,conjunction,deferPreview,samples,origin);
     if(!memory)return run(captured);
-    let snapshot;
+    const task=requested??resolveTask(captured);
+    if(!task)return run(captured);
+    const goals=task.goals,historical=task.revision!==revision;
+    let snapshot,deferred=false;
     try{snapshot=store.activeGoals(revision,{countOnly:true});}
     catch(error){
       if(error.code!=="GS_NATIVE_STALE_REVISION")throw error;
       // Historical agents can still author proposals against their own
       // immutable baseline. The latest lifecycle is checked at integration.
-      return {...await run(captured),activeGoals:{status:"deferred-to-publication"}};
+      deferred=true;
+      if(!historical)return {...await run(captured),activeGoals:{status:"deferred-to-publication"}};
     }
-    if(!snapshot.total)return run(captured);
-    const goals=resolveGoals(captured);
-    if(!goals)return run(captured);
+    if(!snapshot?.total&&!historical)return run(captured);
+    const originEvidence=historical?{taskId:task.taskId,taskBaselineRevision:task.revision,taskBaseline:task.program.semanticHash}:{};
+    const origin={program:task.program,revision:task.revision};
     // Preserve the caller's intent even when additional goals mention
     // other functions. The original head remains the preservation baseline.
     const options={...captured,intendedChanges:repairIntent(captured,goals),brief:false};
-    const original={baseline:head,goals,sources:goals.goals.map((_,goalIndex)=>
+    const original={baseline:task.program,goals,sources:goals.goals.map((_,goalIndex)=>
       [{...(captured.taskId?{taskId:captured.taskId}:{}),goalIndex,requested:true}])};
-    let found=await run(options,undefined,true);
-    if(!["solution","already-achieved"].includes(found.status))return found;
+    // Reuse the existing multi-origin repair kernel for a task whose
+    // historical execution differs from the current head. Never recompile
+    // a relative goal against the latest program.
+    const conjunction=task.program.semanticHash===head.semanticHash?undefined:createNativeRepairConjunction(head,[original]);
+    if(conjunction){
+      const conflict=await checkGoalConflict(goals,task.program);
+      if(conflict.conflict)return {schema:site?"gs-code/native-literal-synthesis-v1":"gs-code/native-repair-v1",revision,baseline:head.semanticHash,
+        goalsHash:goals.goalsHash,...originEvidence,status:"conflicting-goals",conflict:conflict.conflict,
+        ...(site?{target:copy(site.target),iterations:0}:{candidatesTried:0})};
+    }
+    let found=await run(options,conjunction,true,[],task);
+    if(!["solution","already-achieved"].includes(found.status))return {...found,goalsHash:goals.goalsHash,...originEvidence};
     // Fixed-site synthesis counts candidate vectors against its original
     // iteration budget instead of introducing a second search allowance.
     const work=result=>site?{...result,candidatesTried:result.iterations}:result;
@@ -1126,7 +1159,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     for(;;){
       const candidate=found.status==="already-achieved"?head:found.preview.program;
       const checked=candidate===head?report:await verifier.checkProgram(candidate);
-      try{lifecycle=await verifyLifecycle(revision,candidate,checked);}
+      try{lifecycle=deferred?{ok:true,evidence:{status:"deferred-to-publication"}}:await verifyLifecycle(revision,candidate,checked);}
       catch(error){
         if(error.code!=="GS_NATIVE_STALE_REVISION")throw error;
         // Preserve the useful original-task candidate if another writer
@@ -1134,18 +1167,18 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         lifecycle={ok:true,evidence:{status:"deferred-to-publication"}};
       }
       if(lifecycle.ok){
-        const active=search.evidence(),extra={...lifecycleEvidence(lifecycle),...(active.taskIds.length?{activeRepair:active}:{})};
+        const active=search.evidence(),extra={...originEvidence,...lifecycleEvidence(lifecycle),...(active.taskIds.length?{activeRepair:active}:{})};
         const {preview:unused,operation,operations,...metadata}=found;
         if(candidate===head){
-          const originalEvidence=await verifier.verifyGoals(head,head,goals);
+          const originalEvidence=await verifier.verifyGoals(task.program,head,goals);
           if(captured.brief===true&&checked.status==="proven")
             return {revision,status:"already-achieved",programStatus:checked.status,taskGoals:{status:originalEvidence.status},...extra};
           return {...metadata,goalsHash:goals.goalsHash,...totals(),taskGoals:goalPage(originalEvidence,options.offset,options.limit),...extra};
         }
-        const goalsReport=await verifier.verifyGoals(head,candidate,goals);
+        const goalsReport=await verifier.verifyGoals(task.program,candidate,goals);
         const behavior=await verifier.compareBehavior(head,candidate,{intendedChanges:options.intendedChanges});
         const compatibility=await compareNativeContracts(verifier,head,candidate);
-        const preview=registerPreview(candidate,checked,compatibility,behavior,goalsReport,goals,options,{researchStage:site?"synthesis":"repair"});
+        const preview=registerPreview(candidate,checked,compatibility,behavior,goalsReport,goals,options,{...origin,researchStage:site?"synthesis":"repair"});
         const proof=captured.brief===true&&briefEvidence(preview.status,preview.taskGoals,preview.behaviorImpact,preview.contractCompatibility);
         if(proof)return {revision,status:"solution",candidatesTried:active.candidatesTried,
           ...(found.knowledgeReuse?{knowledgeReuse:copy(found.knowledgeReuse)}:{}),...(found.pendingReuse?{pendingReuse:copy(found.pendingReuse)}:{}),
@@ -1159,7 +1192,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       const failure=extra=>({schema:site?"gs-code/native-literal-synthesis-v1":"gs-code/native-repair-v1",revision,baseline:head.semanticHash,goalsHash:goals.goalsHash,
         ...(site?{target:copy(site.target)}:{}),...(captured.taskId?{taskId:captured.taskId}:{}),
         intendedChanges:options.intendedChanges,status:"unproven-active-goals",
-        ...totals(),...lifecycleEvidence(lifecycle),activeRepair:search.evidence(extra)});
+        ...originEvidence,...totals(),...lifecycleEvidence(lifecycle),activeRepair:search.evidence(extra)});
       if(!search.extend(lifecycle))return failure({reason:"No additional unresolved active task"});
       const conflict=await groupConflict(search.groups,head);
       if(conflict)return failure({status:"conflicting-goals",conflict});
@@ -1177,11 +1210,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   async function sharedRepair(captured){
     if(!repairWork||captured.reusePending===false)return searchWithActiveGoals(captured);
     ensure(captured.expectedRevision);
-    const goals=resolveGoals(captured);
-    if(!goals)return searchWithActiveGoals(captured);
-    const intent=normalizeIntent(repairIntent(captured,goals));
-    const key=hashObject(["gs-code/native-repair-work-v1",revision,head.semanticHash,goals.goalsHash,intent,captured.maxSites??1]);
-    return repairWork.exclusive("repair",key,()=>searchWithActiveGoals(captured));
+    const task=resolveTask(captured);
+    if(!task)return searchWithActiveGoals(captured);
+    const intent=normalizeIntent(repairIntent(captured,task.goals));
+    const taskId=task.taskId??nativeTaskId(task.revision,task.program.semanticHash,task.goals.goalsHash);
+    const key=hashObject(["gs-code/native-repair-work-v2",revision,head.semanticHash,taskId,intent,captured.maxSites??1]);
+    return repairWork.exclusive("repair",key,()=>searchWithActiveGoals(captured,undefined,task));
   }
   function compositionScope(proposals,additional){
     return normalizeIntent([...proposals.flatMap(p=>p.record.intendedChanges??
@@ -1515,12 +1549,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const captured=copy(request);
         return serialize(()=>{
           ensure(captured.expectedRevision);
-          const task=resolveGoals(captured);
+          const task=resolveTask(captured);
           if(!task)throw new Error("Repair trial requires a mathematical task");
-          const {proposal,signal,strategies}=captured;
+          const {proposal,signal,strategies}=captured,baseline=task.program;
           return research.trial({...(proposal===undefined?{}:{proposal}),...(signal===undefined?{}:{signal}),
             ...(strategies===undefined?{}:{strategies}),
-            baseline:head.schema===nativeGraphSchema?exportNativeProgramGraph(head):head,goals:task.goals});
+            baseline:baseline.schema===nativeGraphSchema?exportNativeProgramGraph(baseline):baseline,goals:task.goals.goals});
         });
       }
     }:{}),
@@ -1558,7 +1592,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         const offset=captured.offset??0,limit=captured.limit??defaultPage;
         const selected=page(task.description.goals,offset,limit),definition=page(task.goals.goals,offset,limit);
         return {schema:"gs-code/native-task-v1",revision,taskId:task.taskId,baseline:task.description.baseline,
-          goalsHash:task.description.goalsHash,goals:copy(selected.items),definition:copy(definition.items),
+          ...(task.revision!==revision?{baselineRevision:task.revision}:{}),goalsHash:task.description.goalsHash,goals:copy(selected.items),definition:copy(definition.items),
           total:selected.total,offset:selected.offset,remaining:selected.remaining};
       });
     },
@@ -1567,21 +1601,22 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       return serialize(async()=>{
         const {expectedRevision,operations,source}=captured;ensure(expectedRevision);
         if((operations===undefined)===(source===undefined))throw new Error("Supply operations or a GS source delta");
-        const goals=resolveGoals(captured);
+        const task=resolveTask(captured),goals=task?.goals,origin=task?{program:task.program,revision:task.revision}:{};
         const candidate=source===undefined?applyNativeEdits(head,operations):compileNativeDelta(head,source);
         const intendedChanges=normalizeIntent(captured.intendedChanges,candidate);
         captured.intendedChanges=intendedChanges;
         // Publish a sparse, typed proposal before expensive proof work. A
         // terminated agent no longer owns the only copy of a valid edit.
-        const handoffId=saveHandoff(candidate,goals,intendedChanges);
+        const handoffId=saveHandoff(candidate,goals,intendedChanges,origin);
         const nextReport=await verifier.checkProgram(candidate);
         const compatibility=await compareNativeContracts(verifier,head,candidate);
         const behavior=await verifier.compareBehavior(head,candidate,{intendedChanges});
-        const goalsReport=goals===undefined?undefined:await verifier.verifyGoals(head,candidate,goals);
-        const preview=registerPreview(candidate,nextReport,compatibility,behavior,goalsReport,goals,captured,{handoffId});
+        const goalsReport=goals===undefined?undefined:await verifier.verifyGoals(task.program,candidate,goals);
+        const preview=registerPreview(candidate,nextReport,compatibility,behavior,goalsReport,goals,captured,{...origin,handoffId});
         const proof=captured.brief===true&&briefEvidence(preview.status,goalsReport,behavior,compatibility);
         if(proof)return {revision:preview.revision,id:preview.id,semanticHash:preview.semanticHash,
           ...(preview.handoffId?{handoffId:preview.handoffId}:{}),...(preview.taskId?{taskId:preview.taskId}:{}),
+          ...(preview.taskBaselineRevision!==undefined?{taskBaselineRevision:preview.taskBaselineRevision,taskBaseline:preview.taskBaseline}:{}),
           editedFunctions:preview.editedFunctions,affectedTotal:preview.affectedTotal,sourceParses:preview.sourceParses,...proof};
         return preview;
       });

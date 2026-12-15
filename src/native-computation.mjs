@@ -215,18 +215,21 @@ export function nativeCallSharing(fn,plan,arithmetic,collection){
 // demand scopes; memory pressure changes performance, never semantics.
 export function createNativeDemandScope(input,{resources=nativeResources,maxMemoBytes,sharing=true,incrementalInvocations=false,revisionReuse=false}={}){
   let program=validateNativeProgram(input);
-  if(maxMemoBytes!==undefined&&(!Number.isSafeInteger(maxMemoBytes)||maxMemoBytes<0))
-    throw new Error("Invalid native execution memo budget");
-  const budget=Math.min(maxMemoBytes??Number.MAX_SAFE_INTEGER,resources===false?Number.MAX_SAFE_INTEGER:resources.budget());
+  const allowance=limit=>{
+    if(limit!==undefined&&(!Number.isSafeInteger(limit)||limit<0))
+      throw new Error("Invalid native execution memo budget");
+    return Math.min(limit??Number.MAX_SAFE_INTEGER,resources===false?Number.MAX_SAFE_INTEGER:resources.budget());
+  };
+  let budget=allowance(maxMemoBytes);
   const start=process.hrtime.bigint();
   // A retained demand is keyed by the computation itself, never by the
   // representative name chosen for one particular program revision.
-  const retainRevisions=revisionReuse&&budget>0;
+  const retainRevisions=revisionReuse;
   let plan=sharing&&budget>0&&!retainRevisions?nativeImplementationPlan(program):undefined,
     computationIndex,componentIndex,identities=new Map(),codeEpoch=0,requestEpoch=0,closed=false,
     programHash=program.semanticHash;
   function computationIdentity(name){
-    if(!retainRevisions)return plan?.implementation(name)??name;
+    if(!retainRevisions||!budget)return plan?.implementation(name)??name;
     if(identities.has(name))return identities.get(name);
     let identity;
     if(sharing){
@@ -248,11 +251,11 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     stats={evaluated:0,reused:0,semanticReuses:0,
       evictions:0,bypassed:0,peakMemoBytes:0,priorEvaluationNs:0,measuredEvaluationNs:0,tupleIdentityHits:0},
     codeStats={crossRequestReuses:0,crossProgramReuses:0,programChanges:0};
-  const track=incrementalInvocations&&budget>0,
+  const track=incrementalInvocations,
     revisionStats={crossEpochReuses:0,exactEpochReuses:0,observationalReuses:0,
       observationChecks:0,invalidatedInvocations:0,wholeSequenceDependencies:0,collapsedObservations:0};
   let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sequence,arrayTuples=new WeakMap(),epoch=0,epochToken,trace;
-  const observations=createNativeSequenceObservations({maxBytes:Math.min(budget,64*1024),valueBytes,
+  const observations=createNativeSequenceObservations({maxBytes:()=>Math.min(budget,64*1024),valueBytes,
     onCollapse:()=>revisionStats.collapsedObservations++,onCheck:()=>revisionStats.observationChecks++}),
     {create:newTrace,whole:dependOnWhole,merge:mergeTrace}=observations;
   function remove(entry,eviction=true){
@@ -302,7 +305,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   const memo={
     invoke(name,values,evaluate){
       const representative=computationIdentity(name);
-      const bound=track&&sequence!==undefined&&values.includes(sequence),
+      const bound=track&&budget>0&&sequence!==undefined&&values.includes(sequence),
         {key,tuple:initial,array}=findTuple(values);
       let known=initial?.results.get(representative);
       if(known&&track&&known.epoch!==epoch){
@@ -340,6 +343,9 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       if(parent&&!bound&&value===sequence&&sequence!==undefined)dependOnWhole(parent);
       if(observed?.whole)revisionStats.wholeSequenceDependencies++;
       stats.measuredEvaluationNs+=ns;
+      // In a zero-retention demand, do not encode or size a large
+      // result merely to discover that it cannot enter the table.
+      if(!budget){stats.bypassed++;return value;}
       // A forwarding root can be equivalent to its nested callee.
       // Re-read the live tuple because nested execution may have
       // inserted or evicted it while the root was running.
@@ -395,7 +401,14 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     keys:()=>[...summaries.keys()]
   };
   return {
-    memo,summary,budget,valueBytes,implementation:computationIdentity,
+    memo,summary,get budget(){return budget;},valueBytes,implementation:computationIdentity,
+    resize(limit){
+      if(closed)throw new Error("Native demand scope closed");
+      if(!revisionReuse)throw new Error("Native demand scope has a fixed request budget");
+      budget=allowance(limit);
+      reclaim(budget);client.update(bytes);
+      if(!budget){identities.clear();arrayTuples=new WeakMap();}
+    },
     beginProgram(next){
       if(closed)throw new Error("Native demand scope closed");
       if(!revisionReuse)throw new Error("Native demand scope is bound to one program");
@@ -433,7 +446,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       return {schema:"gs-code/native-demand-scope-v1",semanticHash:programHash,
         requests,...stats,...(track?revisionStats:{}),...(revisionReuse?{...codeStats,scopeRequests:requestEpoch}:{}),retainedEntries:entries.size-summaries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
         ...(summaries.size?{retainedSummaries:summaries.size,summaryBytes}:{}),
-        retainedBytes:bytes,wallNs:Number(process.hrtime.bigint()-start),
+        retainedBytes:bytes,memoBudgetBytes:budget,wallNs:Number(process.hrtime.bigint()-start),
         scope:revisionReuse?"Session-local exact computation/declaration identities and typed values across accepted programs. Measured invocation times are inclusive; memory accounting is estimated, not physical RSS.":
           "Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."};
     },
@@ -464,14 +477,23 @@ const revisionCounters=["evaluated","reused","semanticReuses","evictions","bypas
   "crossEpochReuses","exactEpochReuses","observationalReuses","observationChecks","invalidatedInvocations",
   "wholeSequenceDependencies","collapsedObservations"];
 export function createNativeRevisionDemand(options={}){
-  let scope,sequences,closed=false,totalRequests=0;
+  let scope,sequences,closed=false,totalRequests=0,maxMemoBytes=options.maxMemoBytes;
   return {
+    resize(limit){
+      if(closed)throw new Error("Native revision demand closed");
+      if(limit!==undefined&&(!Number.isSafeInteger(limit)||limit<0))
+        throw new Error("Invalid native execution memo budget");
+      scope?.resize(limit);maxMemoBytes=limit;
+    },
     run(input,requests,sequence){
       if(closed)throw new Error("Native revision demand closed");
       if(!Array.isArray(requests)||!requests.length)throw new Error("Expected native execution requests");
       const program=validateNativeProgram(input),started=process.hrtime.bigint();
-      scope??=createNativeDemandScope(program,{...options,revisionReuse:true,incrementalInvocations:options.incremental!==false});
+      scope??=createNativeDemandScope(program,{...options,maxMemoBytes,revisionReuse:true,incrementalInvocations:options.incremental!==false});
       const before=scope.report(0);
+      // Follow the same resource pool even if its available allowance
+      // changed since the previous request. Inputs are not cache entries.
+      scope.resize(maxMemoBytes);
       scope.beginProgram(program);
       try{
         let result,count=requests.length;

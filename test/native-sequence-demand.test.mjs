@@ -580,7 +580,17 @@ test("clearing or resizing a retained session never recycles its public input re
   try{
     const a=await s.run({...args,maxMemoBytes:8192,sequence:{initial:[1,2,3]}});
     assert.equal(a.sequenceRevision,0);
-    await assert.rejects(s.run({...args,maxMemoBytes:16384,sequence:{baseSequenceRevision:0}}),/existing retained demand/);
+    const resized=await s.run({...args,maxMemoBytes:16384,sequence:{baseSequenceRevision:0}});
+    assert.equal(resized.sequenceRevision,0);
+    assert.equal(resized.epochs[0].results[0].value,"1");
+    assert.equal(resized.execution.memoBudgetBytes,16384);
+    assert.equal(resized.execution.evaluated,0);
+    const zero=await s.run({...args,maxMemoBytes:0,sequence:{baseSequenceRevision:0}});
+    assert.equal(zero.sequenceRevision,0);assert.equal(zero.execution.retainedBytes,0);
+    assert.equal(zero.epochs[0].results[0].value,"1");
+    const restored=await s.run({...args,maxMemoBytes:8192,sequence:{baseSequenceRevision:0}});
+    assert.equal(restored.sequenceRevision,0);assert.equal(restored.execution.evaluated,1);
+    await assert.rejects(s.run({...args,maxMemoBytes:4096,sequence:{initial:["bad"]}}),/invalid ints/);
     assert.equal((await s.run({...args,sequence:{baseSequenceRevision:0}})).epochs[0].results[0].value,"1");
     await s.run({expectedRevision:0,function:"f",arguments:{xs:[99]},reuseResults:false});
     const b=await s.run({...args,sequence:{initial:[7,8]}});
@@ -696,4 +706,30 @@ test("a constant captured additive offset is evaluated from length without visit
   assert.equal(r.execution.deltaOffsetEvaluations,0);
   assert.equal(r.execution.orderedEvaluatedElements,0);
   assert.deepEqual(r.epochs.map(e=>e.values),[8192,8192,8194,8190].map(n=>[11n+10n*BigInt(n),11n]));
+});
+
+test("a temporary resource pool contraction evicts only derived work, not retained sequence revisions",()=>{
+  const p=graph("fn add(a:int,v:int,i:int)->int=a+v; fn sum(xs:ints)->int=fold(add,xs,0); fn first(xs:ints)->int=ints_get(xs,0,0);");
+  const pool=createNativeResourcePool({maxBytes:64*1024}),demand=createNativeRevisionDemand({resources:pool});
+  const req=[request("sum"),request("first")],initial=Array(2048).fill(1);
+  try{
+    const a=demand.run(p,req,{initial});
+    assert.deepEqual(a.epochs[0].values,[2048n,1n]);
+    assert.ok(a.execution.retainedBytes>0);
+    pool.withBudget(0,()=>{
+      const b=demand.run(p,req,{baseSequenceRevision:0,deltas:[{length:2048,edits:[[0,1,["7"]]]}]});
+      assert.equal(b.sequenceRevision,1);
+      assert.deepEqual(b.epochs[0].values,[2054n,7n]);
+      assert.equal(b.execution.memoBudgetBytes,0);
+      assert.equal(b.execution.retainedBytes,0);
+    });
+    const c=demand.run(p,req,{baseSequenceRevision:1});
+    assert.deepEqual(c.epochs[0].values,[2054n,7n]);
+    assert.equal(c.execution.memoBudgetBytes,64*1024);
+    assert.ok(c.execution.retainedBytes>0);
+    assert.equal(demand.run(p,req,{baseSequenceRevision:1}).execution.evaluated,0);
+    assert.throws(()=>demand.resize(-1),/Invalid native execution memo budget/);
+    assert.equal(demand.run(p,req,{baseSequenceRevision:1}).execution.evaluated,0);
+  }finally{demand.close();}
+  assert.equal(pool.stats().clients,0);assert.equal(pool.stats().estimatedBytes,0);
 });

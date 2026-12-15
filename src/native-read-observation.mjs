@@ -14,7 +14,7 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
   function point(trace,index,value){
     if(trace.whole||trace.points.has(index))return;
     const size=48+bytes(value);
-    if(trace.bytes+size>maxBytes){whole(trace,true);return;}
+    if(trace.bytes+size>(typeof maxBytes==="function"?maxBytes():maxBytes)){whole(trace,true);return;}
     trace.points.set(index,value);trace.bytes+=size;
   }
   function merge(target,source){
