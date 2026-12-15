@@ -1653,10 +1653,12 @@ regions. No intermediate serialization or host parser occurs during
 native compilation. The final code view is compacted in place through
 the existing checked record protocol. The selected declaration may
 use a direct constructive result equation instead of an explicit
-scalar body. Direct source emission accepts scalar helper bodies with
+scalar body. Direct source emission accepts helper bodies with
 requirements as candidates; their execution domain is established by
-the independent verifier. Structural source parsing and full
-contract-driven synthesis still use the canonical reference frontend.
+the independent verifier. Local named products, tagged alternatives
+and integer sequences participate in source specialization. General
+structural ABI emission, match binding syntax and full contract-driven
+synthesis still use the canonical reference frontend.
 
 The source-owned linker keeps each reachable scalar declaration as one
 template with positional formal parameters. A reverse demand pass erases
@@ -1710,6 +1712,24 @@ The freestanding compiler can specialize integer sequence arguments and
 results of internal helpers, while its public raw scalar kernel ABI stays
 unchanged. For large repeated sequences, the independent source
 verification path consumes the canonical native-v1 DAG.
+
+Named argument labels remain exact source-token coordinates in the
+parser graph. Qualified local field paths resolve against the existing
+symbol trie and lexical bindings. The linker constructs named products
+as compressed persistent binary radix maps over those exact symbol
+identities; branch geometry and children determine identity regardless
+of insertion order. Duplicate labels are diagnosed. The product nodes,
+sequence views, active tagged payloads and scalar expressions all use
+the same row interner. A conditional product or variant is observed at
+its selected field or case, not flattened into an array. Equality
+traverses distinct pairs of product subtrees and active alternatives,
+reusing the memoized results; equal identities need no traversal.
+An explicit structural demand continuation protocol serves element,
+field, equality and variant-case operations using the same frame and
+application cache geometry. Constant Boolean decisions reuse their
+selected row directly. The independent host projection keeps variable-
+shaped product and alternative fields as demand views, while fixed
+physical layouts retain their existing canonical coordinates.
 
 Scalar refinement normalizes integer equality to its exact two-threshold
 partition when comparing independent decision layouts. If the conservative

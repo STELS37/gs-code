@@ -367,11 +367,14 @@ The selected scalar entry is lowered through twelve native entries in one
 arena; source text and intermediate graphs never cross the process
 boundary. Integer parameters, arithmetic, typed boolean comparisons,
 conditional values, lexical let bindings, direct constructive result
-equations and calls to helpers over scalar values and finite local integer
-sequences share the same source projection. Local sequence construction,
-length, element demand, replacement, concatenation and conditional views
-are compiled by the GS-owned linker without allocating an array of their
-logical elements. Helpers with requirements are admitted by the original caller's
+equations and calls to helpers over scalar values, local integer
+sequences, named products and tagged alternatives share the same source
+projection. The GS-owned linker represents local sequence construction,
+replacement and concatenation, nested record fields, conditional
+structures and active variant payloads as immutable graph coordinates.
+Field and element observations share one exact demand memo. Intermediate
+arrays and structured objects do not need runtime storage when the
+selected entry observes only scalar results. Helpers with requirements are admitted by the original caller's
 independently checked call-safety certificate. Only demanded
 declarations are parsed and specialized;
 identical applications and machine rows are interned by exact keys.

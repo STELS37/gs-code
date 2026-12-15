@@ -11,12 +11,18 @@ fn sa_int_type(t:ints,u:ints,a:int,b:int) -> bool
 
 fn sa_scalar_type(t:ints,u:ints,a:int,b:int) -> int
   ensures result==(let at=ints_get(t,8+7*a+5,-1),end=ints_get(t,8+7*a+6,-1) in
-    b!=a+1 ? 0 :
+    b!=a+1 ? (end==at+6 && pg_fact(t,a+1,0)==2 && pg_fact(t,b-1,0)==3 ?
+      ints_get(u,at,-1)==114 && ints_get(u,at+1,-1)==101 && ints_get(u,at+2,-1)==99 &&
+      ints_get(u,at+3,-1)==111 && ints_get(u,at+4,-1)==114 && ints_get(u,at+5,-1)==100 ? 5 :
+      ints_get(u,at,-1)==99 && ints_get(u,at+1,-1)==104 && ints_get(u,at+2,-1)==111 &&
+      ints_get(u,at+3,-1)==105 && ints_get(u,at+4,-1)==99 && ints_get(u,at+5,-1)==101 ? 6 : 0 : 0) :
     end==at+3 && ints_get(u,at,-1)==105 && ints_get(u,at+1,-1)==110 && ints_get(u,at+2,-1)==116 ? 1 :
     end==at+4 && ints_get(u,at,-1)==98 && ints_get(u,at+1,-1)==111 &&
       ints_get(u,at+2,-1)==111 && ints_get(u,at+3,-1)==108 ? 2 :
     end==at+4 && ints_get(u,at,-1)==105 && ints_get(u,at+1,-1)==110 &&
-      ints_get(u,at+2,-1)==116 && ints_get(u,at+3,-1)==115 ? 4 : 0);
+      ints_get(u,at+2,-1)==116 && ints_get(u,at+3,-1)==115 ? 4 :
+    end==at+4 && ints_get(u,at,-1)==116 && ints_get(u,at+1,-1)==101 &&
+      ints_get(u,at+2,-1)==120 && ints_get(u,at+3,-1)==116 ? 3 : 0);
 
 fn sa_fail(s:ints,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -127,6 +133,8 @@ fn sa_node_id(s:ints,id:int) -> int
 fn sa_row_type(s:ints,row:int) -> int
   ensures result==(let at=ints_get(s,3,0)+11*(row-1),op=ints_get(s,at,0) in
     row<1 || op<1 ? 0 : op>=20 && op<=24 ? 4 :
+    op==27 || op==28 || op==30 || op==31 ? 5 : op==32 ? 3 :
+    op==35 || op==36 ? 6 :
     op>18 ? 0 : op==16 ? ints_get(s,at+4,0) : op>=7 ? 2 : 1);
 
 fn sa_node_type(s:ints,id:int) -> int
@@ -144,7 +152,7 @@ fn sa_clear(s:ints,i:int,at:int) -> ints
 
 fn sa_new_at(s:ints,id:int,row:int,at:int,op:int,a:int,b:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = at<0 || at+11>ints_len(s) ? sa_fail(s,id) :
+  = at<0 || at+11>ints_len(s) || at+11>sa_scope_base(ints_get(s,10,0)) ? sa_fail(s,id) :
     sa_bind(ints_set(ints_set(ints_set(ints_set(iterate(sa_clear,11,s,at),
       at,op),at+1,a),at+2,b),2,row),id,row);
 
@@ -156,7 +164,7 @@ fn sa_new(s:ints,id:int,op:int,a:int,b:int) -> ints
 fn sa_variable(s:ints,id:int,param:int,type:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let existing=ints_get(s,16+param,0),row=ints_get(s,2,0)+1,template=ints_get(s,8,0)==1 in
-    param<0 || param>=6 || type!=1 && type!=2 && (type!=4 || !template) ? sa_fail(s,id) :
+    param<0 || param>=6 || type!=1 && type!=2 && ((type!=4 && type!=5 && type!=6) || !template) ? sa_fail(s,id) :
     existing>0 ? sa_bind(s,id,existing) :
     ints_set(ints_set(sa_new(s,id,1,template ? param : cc_arg_register(param),0),
       sa_row(s,row)+4,template ? type : 0),16+param,row);
@@ -186,13 +194,60 @@ fn sa_boolean(u:ints,start:int,end:int) -> int
     end==start+5 && ints_get(u,start,-1)==102 && ints_get(u,start+1,-1)==97 &&
     ints_get(u,start+2,-1)==108 && ints_get(u,start+3,-1)==115 && ints_get(u,start+4,-1)==101 ? 17 : 0);
 
+fn sa_symbol_seek(node:int,i:int,symbols:ints,n:int,c:int) -> int
+  ensures result==(node==0 || si_get(symbols,n,node,2)==c ? node :
+    si_get(symbols,n,node,1));
+
+fn sa_symbol_char(symbols:ints,node:int,c:int) -> int
+  ensures result==(let n=ints_get(symbols,1,0) in
+    node<1 ? 0 : iterate(sa_symbol_seek,64,si_get(symbols,n,node,0),symbols,n,c));
+
+fn sa_symbol_step(node:int,i:int,symbols:ints,u:ints,start:int) -> int
+  ensures result==sa_symbol_char(symbols,node,ints_get(u,start+i,-1));
+
+fn sa_text_symbol(symbols:ints,u:ints,start:int,end:int) -> int
+  ensures result==(end<=start+2 || ints_get(u,start,-1)!=34 || ints_get(u,end-1,-1)!=34 ? 0 :
+    iterate(sa_symbol_step,end-start-2,1,symbols,u,start+1));
+
+fn sa_resolve(s:ints,selection:ints,id:int,symbol:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let bound=ints_get(s,sa_symbol_base(ints_get(s,10,0))+symbol,0),param=sa_parameter(selection,symbol) in
+    symbol<=1 ? sa_fail(s,id) :
+    bound>0 ? sa_bind(s,id,bound) :
+    sa_variable(s,id,param,ints_get(selection,16+param,0));
+
+fn sa_path_flush(s:ints,selection:ints,id:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let name=ints_get(s,11,0),previous=sa_node_id(s,id) in
+    ints_get(s,0,2)!=0 ? s :
+    name<=1 ? sa_fail(s,id) :
+    ints_get(s,12,0)==0 ? sa_resolve(s,selection,id,name) :
+    previous<1 ? sa_fail(s,id) : sa_new(s,id,29,previous,name);
+
+fn sa_path_next(s:ints) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(ints_set(s,11,1),12,1);
+
+fn sa_path_step(s:ints,i:int,symbols:ints,u:ints,selection:ints,id:int,start:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let c=ints_get(u,start+i,-1) in
+    ints_get(s,0,2)!=0 ? s :
+    c==46 ? sa_path_next(sa_path_flush(s,selection,id)) :
+    ints_set(s,11,sa_symbol_char(symbols,ints_get(s,11,0),c));
+
 fn sa_atom(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int,token:int,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let symbol=ints_get(symbols,8+token,0),start=pg_fact(t,token,5),end=pg_fact(t,token,6),
-      boolean=sa_boolean(u,start,end),bound=ints_get(s,sa_symbol_base(n)+symbol,0) in
+      boolean=sa_boolean(u,start,end),bound=ints_get(s,sa_symbol_base(ints_get(s,10,0))+symbol,0),
+      param=sa_parameter(selection,symbol),label=sa_text_symbol(symbols,u,start,end),
+      type=sa_scalar_type(t,u,token,token+1) in
     boolean!=0 ? sa_new(s,id,boolean,0,0) :
-    symbol>1 ? (bound>0 ? sa_bind(s,id,bound) :
-      sa_variable(s,id,sa_parameter(selection,symbol),ints_get(selection,16+sa_parameter(selection,symbol),0))) :
+    symbol>1 ? (bound>0 || param>=0 ? sa_resolve(s,selection,id,symbol) :
+      ints_get(s,8,0)==1 && type>0 ? sa_new(s,id,33,type,0) :
+      ints_get(s,8,0)==1 ?
+        sa_path_flush(iterate(sa_path_step,end-start,ints_set(ints_set(s,11,1),12,0),
+          symbols,u,selection,id,start),selection,id) : sa_fail(s,id)) :
+    ints_get(s,8,0)==1 && label>1 ? sa_new(s,id,32,label,0) :
     sa_decimal(s,u,id,start,end);
 
 fn sa_operator(t:ints,u:ints,token:int,kind:int) -> int
@@ -233,10 +288,10 @@ fn sa_conditional(s:ints,id:int,a:int,b:int,c:int) -> ints
 fn sa_scope_bind(s:ints,symbols:ints,id:int,token:int,value:int,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let symbol=ints_get(symbols,8+token,0),row=sa_node_id(s,value),
-      slot=sa_symbol_base(n)+symbol in
+      slot=sa_symbol_base(ints_get(s,10,0))+symbol in
     value<1 || value>=id || row<1 || symbol<=1 || symbol>ints_get(symbols,2,0) ?
       sa_fail(s,id) :
-    sa_bind(ints_set(ints_set(s,sa_scope_base(n)+id,ints_get(s,slot,0)),slot,row),id,row);
+    sa_bind(ints_set(ints_set(s,sa_scope_base(ints_get(s,10,0))+id,ints_get(s,slot,0)),slot,row),id,row);
 
 fn sa_scope_pop(s:ints,i:int,p:ints,symbols:ints,n:int,start:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -247,7 +302,7 @@ fn sa_scope_pop(s:ints,i:int,p:ints,symbols:ints,n:int,start:int) -> ints
     head<1 || head>ints_get(s,1,0) || ints_get(p,at,0)!=8 ||
     previous<0 || previous>=head || token<start || token>=start+n ||
     symbol<=1 || symbol>ints_get(symbols,2,0) ? sa_fail(s,head) :
-    ints_set(ints_set(s,sa_symbol_base(n)+symbol,ints_get(s,sa_scope_base(n)+head,0)),5,previous);
+    ints_set(ints_set(s,sa_symbol_base(ints_get(s,10,0))+symbol,ints_get(s,sa_scope_base(ints_get(s,10,0))+head,0)),5,previous);
 
 fn sa_scope_finish(s:ints,id:int,row:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -281,7 +336,7 @@ fn sa_call(s:ints,p:ints,symbols:ints,selection:ints,id:int,token:int,head:int,c
   ensures ints_len(result)==ints_len(s)
   = let symbol=ints_get(symbols,8+token,0),row=ints_get(s,2,0)+1 in
     symbol<=1 || count<0 || count>6 || head<0 || head>=id ||
-    sa_parameter(selection,symbol)>=0 || ints_get(s,sa_symbol_base(n)+symbol,0)>0 ?
+    sa_parameter(selection,symbol)>=0 || ints_get(s,sa_symbol_base(ints_get(s,10,0))+symbol,0)>0 ?
       sa_fail(s,id) :
     sa_call_done(iterate(sa_call_argument,count,
       ints_set(sa_new(s,id,19,symbol,count),9,head),p,n,id,row,count),id);
@@ -330,10 +385,70 @@ fn sa_sequence_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> int
     arity==3 && (c<1 || c>=id || z<1) ? sa_fail(s,id) :
     ints_set(sa_new(s,id,op,x,arity>=2 ? y : 0),at+3,arity==3 ? z : 0);
 
+fn sa_primitive_op(t:ints,u:ints,token:int) -> int
+  ensures result==(let start=pg_fact(t,token,5),len=pg_fact(t,token,6)-start,
+    a=ints_get(u,start,-1),b=ints_get(u,start+1,-1),c=ints_get(u,start+2,-1),
+    d=ints_get(u,start+3,-1),e=ints_get(u,start+4,-1),f=ints_get(u,start+5,-1) in
+    len==6 && a==114 && b==101 && c==99 && d==111 && e==114 && f==100 ? 27 :
+    len==5 && a==102 && b==105 && c==101 && d==108 && e==100 ? 29 :
+    len==6 && a==99 && b==104 && c==111 && d==105 && e==99 && f==101 ? 34 :
+    len==7 && a==118 && b==97 && c==114 && d==105 && e==97 && f==110 &&
+      ints_get(u,start+6,-1)==116 ? 35 :
+    len==7 && a==105 && b==115 && c==95 && d==99 && e==97 && f==115 &&
+      ints_get(u,start+6,-1)==101 ? 37 :
+    len==8 && a==99 && b==97 && c==115 && d==101 && e==95 && f==103 &&
+      ints_get(u,start+6,-1)==101 && ints_get(u,start+7,-1)==116 ? 38 :
+    sa_sequence_op(t,u,token));
+
+fn sa_record_link(s:ints,id:int,p:ints,symbols:ints,at:int,start:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let value=ints_get(p,at+2,0),previous=ints_get(p,at+3,-1),
+      item=sa_node_id(s,value),prefix=previous==0 ? 0 : sa_node_id(s,previous),
+      token=ints_get(p,at+4,0),label=ints_get(symbols,7+start+token,0),
+      row=sa_row(s,ints_get(s,2,0)+1) in
+    value<1 || value>=id || item<1 || previous<0 || previous>=id ||
+    previous>0 && prefix<1 || token<1 || label<=1 ? sa_fail(s,id) :
+    ints_set(sa_new(s,id,28,prefix,item),row+3,label);
+
+fn sa_record_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let a=sa_sequence_arg(p,n,head,1),b=sa_sequence_arg(p,n,head,0),
+      base=sa_node_id(s,a),label=sa_node_id(s,b),at=sa_row(s,label) in
+    op==27 ? (count==0 ? sa_new(s,id,27,0,0) :
+      sa_node_id(s,head)>0 ? sa_bind(s,id,sa_node_id(s,head)) : sa_fail(s,id)) :
+    count!=2 || a<1 || a>=id || b<1 || b>=id || base<1 || label<1 ||
+    ints_get(s,at,0)!=32 ? sa_fail(s,id) :
+    sa_new(s,id,29,base,ints_get(s,at+1,0));
+
+// Choice type syntax contributes no runtime coordinate. Its named case
+// spine is checked at construction and discarded before specialization.
+fn sa_case_search(row:int,i:int,s:ints,label:int) -> int
+  ensures result==(row<=0 || ints_get(s,sa_row(s,row)+3,0)==label ? row :
+    ints_get(s,sa_row(s,row)+1,0));
+
+fn sa_variant_member(s:ints,type:int,label:int) -> bool
+  ensures result==(let at=sa_row(s,type),head=ints_get(s,at+1,0) in
+    ints_get(s,at,0)==34 && head>0 &&
+    iterate(sa_case_search,ints_get(s,2,0),head,s,label)>0);
+
+fn sa_choice_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let a=sa_sequence_arg(p,n,head,op==37 ? 1 : 2),
+      b=sa_sequence_arg(p,n,head,op==37 ? 0 : 1),
+      c=op==37 ? 0 : sa_sequence_arg(p,n,head,0),
+      x=sa_node_id(s,a),y=sa_node_id(s,b),z=sa_node_id(s,c),
+      label=ints_get(s,sa_row(s,y)+1,0),row=sa_row(s,ints_get(s,2,0)+1) in
+    op==34 ? (count<1 || sa_node_id(s,head)<1 ? sa_fail(s,id) :
+      sa_new(s,id,34,sa_node_id(s,head),0)) :
+    count!=(op==37 ? 2 : 3) || x<1 || y<1 ||
+    op!=37 && z<1 || ints_get(s,sa_row(s,y),0)!=32 || label<=1 ? sa_fail(s,id) :
+    op==35 ? (sa_variant_member(s,x,label) ? sa_new(s,id,35,z,label) : sa_fail(s,id)) :
+    ints_set(sa_new(s,id,op,x,op==38 ? z : 0),row+3,label);
+
 fn sa_lower_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=i+1,at=pg_address(n,id),kind=ints_get(p,at,0),
-      token=ints_get(p,at+1,-1)+start,primitive=sa_sequence_op(t,u,token) in
+      token=ints_get(p,at+1,-1)+start,primitive=sa_primitive_op(t,u,token) in
     ints_get(s,0,2)!=0 ? s :
     token<start || token>=start+n ? sa_fail(s,id) :
     kind==1 ? sa_atom(s,t,u,symbols,selection,id,token,n) :
@@ -344,9 +459,13 @@ fn sa_lower_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n
     kind==9 ? sa_scope(s,p,symbols,id,ints_get(p,at+2,0),ints_get(p,at+3,0),
       ints_get(p,at+4,0),n,start) :
     ints_get(s,8,0)==1 && kind==6 ? (primitive==20 ? sa_sequence_link(s,id,p,at) :
+      (primitive==27 || primitive==34) ? sa_record_link(s,id,p,symbols,at,start) :
       primitive!=0 && ints_get(p,at+4,0)!=0 ? sa_fail(s,id) : s) :
-    ints_get(s,8,0)==1 && kind==5 ? (primitive!=0 ?
-      sa_sequence_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
+    ints_get(s,8,0)==1 && kind==5 ? (primitive==34 || primitive==35 || primitive==37 || primitive==38 ?
+      sa_choice_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
+      primitive==27 || primitive==29 ?
+      sa_record_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
+      primitive!=0 ? sa_sequence_call(s,p,n,id,primitive,ints_get(p,at+2,0),ints_get(p,at+3,0)) :
       sa_call(s,p,symbols,selection,id,token,ints_get(p,at+2,0),ints_get(p,at+3,0),n)) : sa_fail(s,id);
 
 fn sa_lower_done(s:ints,root:int) -> ints
@@ -359,14 +478,16 @@ fn sa_lower_done(s:ints,root:int) -> ints
 fn sa_lower_core(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints,template:int) -> ints
   ensures ints_len(result)==ints_len(work)
   = let start=ints_get(selection,4,0),n=ints_get(selection,5,0)-start,
-      count=ints_get(parsed,3,0),root=ints_get(parsed,4,0),symbolCount=ints_get(symbols,2,0) in
+      count=ints_get(parsed,3,0),root=ints_get(parsed,4,0),symbolCount=ints_get(symbols,2,0),
+      span=pg_fact(tokens,start+n-1,6)-pg_fact(tokens,start,5),
+      q=span>n ? span : n in
     ints_get(selection,0,0)!=1 || ints_get(parsed,0,0)!=1 ||
     n<1 || count<1 || count>2*n || root<1 || root>count ||
     symbolCount<1 || symbolCount>ints_len(units)+1 ||
-    ints_len(work)<sa_symbol_base(n)+symbolCount+1 ? sa_fail(work,0) :
+    q<1 || q>ints_len(units) || ints_len(work)<sa_symbol_base(q)+symbolCount+1 ? sa_fail(work,0) :
     sa_lower_done(iterate(sa_lower_step,count,
-      ints_set(ints_set(ints_set(iterate(sa_clear,symbolCount+1,iterate(xc_zero,sa_row_base(n),work),
-        sa_symbol_base(n)),1,count),3,sa_row_base(n)),8,template),
+      ints_set(ints_set(ints_set(ints_set(iterate(sa_clear,symbolCount+1,iterate(xc_zero,sa_row_base(q),work),
+        sa_symbol_base(q)),1,count),3,sa_row_base(q)),8,template),10,q),
       parsed,tokens,units,symbols,selection,n,start),root);
 
 fn sa_lower(work:ints,parsed:ints,tokens:ints,units:ints,symbols:ints,selection:ints) -> ints
@@ -382,8 +503,9 @@ fn sa_live_operand(s:ints,i:int,at:int) -> ints
 fn sa_live_step(s:ints,i:int,count:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=count-i,at=sa_row(s,id),op=ints_get(s,at,0),
-      arity=op==19 ? ints_get(s,at+2,0) : op==20 ? 0 :
-        op==21 || op==22 ? 2 : op==25 ? 1 :
+      arity=op==19 ? ints_get(s,at+2,0) : op==20 || op==27 || op==32 || op==33 ? 0 :
+        op==21 || op==22 || op==28 || op==38 ? 2 :
+        op==25 || op==29 || op==34 || op==35 || op==37 ? 1 :
         op==23 || op==24 || op==26 ? 3 : xc_arity(op) in
     ints_get(s,32+id,0)==0 ? ints_set(s,at,0) :
     iterate(sa_live_operand,arity,s,at+(op==19 ? 3 : 1));

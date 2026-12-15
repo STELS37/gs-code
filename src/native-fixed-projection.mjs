@@ -42,7 +42,21 @@ function coordinate(v,path){
   if(i===undefined)fail("unknown fixed value coordinate");
   return v.leaves[i];
 }
+const productDemands=new WeakMap();
 function part(v,prefix,type){
+  if(v.productChoice){
+    const key=pathKey(prefix),prior=productDemands.get(v);
+    if(prior?.has(key))return prior.get(key);
+    const {condition,a,b}=v.productChoice,value=select(condition,part(a,prefix,type),part(b,prefix,type));
+    const demands=prior??new Map();demands.set(key,value);if(!prior)productDemands.set(v,demands);
+    return value;
+  }
+  if(v.product){
+    if(!prefix.length)return v;
+    const child=v.product.get(prefix[0]);
+    if(!child)fail("unknown product field");
+    return prefix.length===1?child:part(child,prefix.slice(1),type);
+  }
   return projection(type,coordinates(type).map(c=>coordinate(v,[...prefix,...c.path])));
 }
 function select(c,a,b){
@@ -54,20 +68,60 @@ function select(c,a,b){
     return sequenceView(a.type,"choice",{condition:c,a,b},scalarSelect(c,a.length,b.length),
       a.uniform&&a.uniform===b.uniform?a.uniform:undefined);
   }
+  if(a.product||b.product||a.productChoice||b.productChoice){
+    if(!nativeRecordFields(a.type))fail("inconsistent product selection");
+    return {type:a.type,productChoice:{condition:c,a,b}};
+  }
+  if(a.variant||b.variant||a.variantChoice||b.variantChoice){
+    if(!nativeChoiceCases(a.type))fail("inconsistent alternative selection");
+    return {type:a.type,variantChoice:{condition:c,a,b}};
+  }
   return projection(a.type,a.leaves.map((x,i)=>x===b.leaves[i]?x:scalarSelect(c,x,b.leaves[i])));
 }
 function tagTest(value,name){
+  if(value.variant)return bool(value.variant.name===name);
+  if(value.variantChoice){
+    const {condition,a,b}=value.variantChoice;
+    return scalarSelect(condition,tagTest(a,name),tagTest(b,name));
+  }
   const ordinal=nativeChoiceCases(value.type)?.findIndex(c=>c.name===name);
   if(ordinal===undefined||ordinal<0)fail("unknown fixed choice tag");
   return term("eq","bool",coordinate(value,["$tag"]),int(ordinal));
 }
+function caseValue(value,name,fallback){
+  if(value.variant)return value.variant.name===name?value.variant.payload:fallback;
+  if(value.variantChoice){
+    const {condition,a,b}=value.variantChoice;
+    return select(condition,caseValue(a,name,fallback),caseValue(b,name,fallback));
+  }
+  return select(tagTest(value,name),part(value,["$case",name],fallback.type),fallback);
+}
+const equalityMemo=new WeakMap();
 function equalProjection(a,b){
+  if(a===b)return bool(true);
+  let cache=equalityMemo.get(a);if(!cache){cache=new WeakMap();equalityMemo.set(a,cache);}
+  if(cache.has(b))return cache.get(b);
+  const value=compareProjection(a,b);cache.set(b,value);return value;
+}
+function compareProjection(a,b){
+  if(a===b)return bool(true);
   if(scalar(a.type))return term("eq","bool",expression(a),expression(b));
   if(a.sequence||b.sequence)fail("finite sequence equality needs element demand");
   const fields=nativeRecordFields(a.type),and=xs=>xs.reduce((x,y)=>term("and","bool",x,y),bool(true));
   if(fields)return and(fields.map(f=>equalProjection(part(a,[f.name],f.type),part(b,[f.name],f.type))));
   const cases=nativeChoiceCases(a.type);
   if(!cases)fail("equality needs fixed integer coordinates");
+  if(a.variantChoice){
+    const {condition,a:x,b:y}=a.variantChoice;
+    return scalarSelect(condition,equalProjection(x,b),equalProjection(y,b));
+  }
+  if(b.variantChoice){
+    const {condition,a:x,b:y}=b.variantChoice;
+    return scalarSelect(condition,equalProjection(a,x),equalProjection(a,y));
+  }
+  if(a.variant&&b.variant)return a.variant.name!==b.variant.name?bool(false):
+    equalProjection(a.variant.payload,b.variant.payload);
+  if(a.variant||b.variant)fail("inconsistent alternative projection");
   return and([term("eq","bool",coordinate(a,["$tag"]),coordinate(b,["$tag"])),...cases.map(c=>
     term("or","bool",term("not","bool",tagTest(a,c.name)),
       equalProjection(part(a,["$case",c.name],c.type),part(b,["$case",c.name],c.type))))]);
@@ -159,7 +213,7 @@ export function projectFixedNativeNode(e,children){
   }
   if(e.op==="ints"||e.op==="seq"){
     const items=e.op==="seq"?children.slice(1):children;
-    if(!items.every(v=>v.type===nativeSequenceElementType(e.type)&&v.leaves))fail("unsupported finite sequence element");
+    if(!items.every(v=>v.type===nativeSequenceElementType(e.type)&&(v.leaves||v.product||v.productChoice||v.sequence||v.variant||v.variantChoice)))fail("unsupported finite sequence element");
     return sequenceView(e.type,"literal",{items},int(items.length),
       items.length&&items.every(v=>v===items[0])?items[0]:undefined);
   }
@@ -185,18 +239,24 @@ export function projectFixedNativeNode(e,children){
   if(e.op==="record"){
     const fields=new Map();
     for(let i=0;i<children.length;i+=2)fields.set(children[i].label,children[i+1]);
-    return projection(e.type,coordinates(e.type).map(c=>coordinate(fields.get(c.path[0]),c.path.slice(1))));
+    // Products with variable-shaped children have no fixed physical
+    // coordinates until a particular field is demanded. Keep those
+    // children as value views, not as allocated offset/length pairs.
+    return hasFixedCoordinates(e.type)?
+      projection(e.type,coordinates(e.type).map(c=>coordinate(fields.get(c.path[0]),c.path.slice(1)))):
+      {type:e.type,product:fields};
   }
   if(e.op==="field")return part(children[0],[children[1].label],e.type);
   if(e.op==="variant"){
     const name=children[1].label,payload=children[2],ordinal=nativeChoiceCases(e.type).findIndex(c=>c.name===name);
+    if(!hasFixedCoordinates(e.type))return {type:e.type,variant:{name,payload}};
     return projection(e.type,coordinates(e.type).map(c=>c.path[0]==="$tag"?int(ordinal):
       c.path[1]===name?coordinate(payload,c.path.slice(2)):defaultLeaf(c.type)));
   }
   if(e.op==="is_case")return scalarProjection(tagTest(children[0],children[1].label));
   if(e.op==="case_get"){
     const [v,label,fallback]=children;
-    return select(tagTest(v,label.label),part(v,["$case",label.label],e.type),fallback);
+    return caseValue(v,label.label,fallback);
   }
   if(e.op==="if")return select(expression(children[0]),children[1],children[2]);
   if((e.op==="eq"||e.op==="ne")&&!scalar(children[0].type)){

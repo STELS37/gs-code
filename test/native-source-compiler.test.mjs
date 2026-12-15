@@ -324,3 +324,88 @@ test("independent scalar refinement accepts equivalent integer partitions but re
   assert.equal(r.status,0);assert.equal(checked(p,"f",r.stdout).status,"verified");
   assert.throws(()=>checked(compileNative(source.replace(",99)",",98)")),"f",r.stdout),/differs/);
 }));
+
+test("native named product interning is order independent, with nested field and helper demands",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),id=c.run(input("fn f(x:int,y:int)->int=x;")).stdout,
+    labels=Array.from({length:48},(_,i)=>"m"+i),
+    fields=labels.map((name,i)=>name+":"+(i===17?"x":"y")),
+    source="fn f(x:int,y:int)->int=let a=record("+fields.join(",")+"),b=record("+fields.slice().reverse().join(",")+") in a==b?a.m17:y;";
+  const p=compileNative(source,{schema:nativeGraphSchema}),r=c.run(input(source));
+  assert.equal(r.status,0);assert.deepEqual(r.stdout,id);
+  assert.equal(checked(p,"f",r.stdout).status,"verified");
+  const cases=[
+    "fn f(x:int,y:int)->int=let a=record(z:x,b:record(c:y,d:x)),b=record(b:record(d:x,c:y),z:x) in a==b?a.b.c:0;",
+    "fn f(x:int,y:int)->int=pick(record(a:x,b:record(c:y)));fn pick(v:record(b:record(c:int),a:int))->int=v.b.c;",
+    "fn f(x:int,y:int)->int=let r=make(x,y) in r.a.b;fn make(x:int,y:int)->record(a:record(b:int),c:int)=record(c:y,a:record(b:x));",
+    "fn f(x:int,y:int)->int=let r=x<y?record(a:x,b:y):record(b:x,a:y) in r.a;",
+    "fn f(x:int,y:int)->int=let a=record(a:x,b:record(c:y)),b=record(a:y,b:record(c:x)) in a!=b?1:2;",
+    "fn f(x:int,y:int)->int=let a=record(a:record(b:x)),b=record(a:record(b:y)),r=x<0?a:b in r==a?1:2;",
+    'fn f(x:int,y:int)->int=field(record(a:x,b:y),"a");'
+  ];
+  const edges=[-(1n<<63n),-1n,0n,1n,(1n<<63n)-1n];
+  for(const source of cases){
+    const p=compileNative(source),r=c.run(input(source));assert.equal(r.status,0,source);
+    assert.equal(checked(p,"f",r.stdout).status,"verified");
+    executeVerifiedCandidate(dir,p,r.stdout,edges.flatMap(x=>edges.map(y=>[x,y])));
+  }
+}));
+test("record and collection observations compose through the shared source demand continuations",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),cases=[
+    "fn f(x:int,i:int)->int=let r=record(a:ints(x,2)) in ints_get(r.a,i,99);",
+    "fn f(x:int,i:int)->int=let r=x<0?record(a:ints(x)):record(a:ints(2,3)) in ints_get(r.a,i,99);",
+    "fn f(x:int,i:int)->int=read(make(x),i);fn make(x:int)->record(a:record(v:ints))=record(a:record(v:ints(x,2,3)));fn read(r:record(a:record(v:ints)),i:int)->int=ints_get(r.a.v,i,99);",
+    "fn f(x:int,i:int)->int=let r=record(a:ints(x,2)),v=ints_set(r.a,i,7) in ints_get(v,i,99);"
+  ];
+  const samples=[-10n,0n,42n].flatMap(x=>[-(1n<<63n),-1n,0n,1n,2n,3n,(1n<<63n)-1n].map(i=>[x,i]));
+  for(const source of cases){
+    const p=compileNative(source),r=c.run(input(source));assert.equal(r.status,0,source);
+    assert.equal(checked(p,"f",r.stdout).status,"verified");executeVerifiedCandidate(dir,p,r.stdout,samples);
+  }
+}));
+test("native structural alternatives keep only demanded active payloads and compare canonical tags",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),T="choice(a:int,b:int)",C="choice(error:int,ok:record(a:int,b:bool))",
+    D="choice(error:int,ok:ints)",cases=[
+    ['fn f(x:int)->int=case_get(variant('+T+',"a",x),"a",0);',1],
+    ['fn f(x:int)->int=case_get(variant('+T+',"b",x),"a",0);',1],
+    ['fn f(x:int)->int=let v=x<0?variant('+T+',"a",x):variant('+T+',"b",x) in is_case(v,"a")?1:2;',1],
+    ['fn f(x:int)->int=let v=x<0?variant('+C+',"ok",record(a:x,b:true)):variant('+C+',"error",x),r=case_get(v,"ok",record(a:0,b:false)) in r.a;',1],
+    ['fn f(x:int)->int=let v=make(x) in get(v);fn make(x:int)->'+T+'=variant('+T+',"a",x);fn get(v:'+T+')->int=case_get(v,"a",0);',1],
+    ['fn f(x:int,y:int)->int=variant('+T+',"a",x)==variant('+T+',"a",y)?1:2;',2],
+    ['fn f(x:int)->int=variant('+T+',"a",x)!=variant('+T+',"b",x)?1:2;',1],
+    ['fn f(x:int)->int=let v=x<0?variant('+T+',"a",x):variant('+T+',"b",x) in v==variant('+T+',"a",x)?1:2;',1],
+    ['fn f(x:int,i:int)->int=let v=x<0?variant('+D+',"ok",ints(x,2)):variant('+D+',"error",x),r=case_get(v,"ok",ints(7)) in ints_get(r,i,99);',2],
+    ['fn f(x:int)->int=case_get(variant(choice(a:int,b:text),"a",x),"a",0);',1]
+  ];
+  const edges=[-(1n<<63n),-1n,0n,1n,2n,(1n<<63n)-1n];
+  for(const [source,arity] of cases){
+    const p=compileNative(source),r=c.run(input(source));assert.equal(r.status,0,source);
+    assert.equal(checked(p,"f",r.stdout).status,"verified",source);
+    executeVerifiedCandidate(dir,p,r.stdout,edges.flatMap(x=>arity===1?[[x]]:edges.map(y=>[x,y])));
+  }
+  const direct=c.run(input('fn f(x:int)->int=case_get(variant('+T+',"a",x),"a",0);'));
+  assert.equal(direct.stdout.length,4);
+}));
+test("native structural source compiler diagnoses unresolved fields, duplicate labels and invalid tag membership",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir);
+  for(const source of [
+    "fn f(x:int)->int=let r=record(a:x,a:2) in r.a;",
+    "fn f(x:int)->int=let r=record(a:x) in r.b;",
+    "fn f(x:int)->int=let r=record(x) in r.a;",
+    'fn f(x:int)->int=case_get(variant(choice(a:int,b:int),"missing",x),"a",0);',
+    "fn f(x:int)->int=let r=record(a:x) in r.a.b;"
+  ]){
+    const r=c.run(input(source));assert.equal(r.status,3,source);assert.equal(r.stdout.length,0);
+  }
+}));
+
+test("the shared expression graph decoder preserves named members, lexical field paths and canonical type operands",()=>{
+  const graph=parseNativeExpressionGraph("let r=record(a:record(b:x),c:y) in r.a.b");
+  assert.equal(graph.expression.op,"field");assert.equal(graph.expression.args[1].value,"b");
+  const inner=graph.expression.args[0];
+  assert.equal(inner.op,"field");assert.equal(inner.args[1].value,"a");
+  assert.equal(inner.args[0].op,"record");
+  const variant=parseNativeExpressionGraph('variant(choice(z:seq(record(v:int)),a:int),"a",x)').expression;
+  assert.equal(variant.op,"variant");
+  assert.equal(variant.args[0].value,"choice(a:int,z:seq(record(v:int)))");
+  assert.throws(()=>parseNativeExpressionGraph("f(a:x)"),/unexpected named argument/);
+});

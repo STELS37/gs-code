@@ -616,7 +616,7 @@
               "--compiler"
             ],
             "input": "u64-le UTF-16 unit count and declaration ordinal, then s32-le units",
-            "output": "raw candidate x86-64 scalar kernel with typed conditions, lexical bindings, call specialization and finite local integer sequence observations; independently verify call admission, source domain and bytes",
+            "output": "raw candidate x86-64 scalar kernel with typed conditions, lexical bindings, call specialization and local sequence, named product and tagged alternative observations; independently verify call admission, source domain and bytes",
             "entries": [
               "frontend_tokens",
               "dm_index",

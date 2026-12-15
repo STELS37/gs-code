@@ -4,7 +4,7 @@
 import {nativeFunctions as gs} from "./generated/native-parser-graph.mjs";
 import {lexNative} from "./native-lexer.mjs";
 import {nativePrefix,nativeFollowing,nativeConditional} from "./native-syntax.mjs";
-import {nativePrimitives,iterationPrimitives} from "./native-values.mjs";
+import {nativePrimitives,iterationPrimitives,nativeTypes,nativeRecordType,nativeChoiceType,nativeSequenceType} from "./native-values.mjs";
 
 const identifier=/^[A-Za-z_][A-Za-z_0-9]*$/;
 const delimiters=Object.freeze(Object.assign(Object.create(null),{"(":2,")":3,",":4,[nativeConditional.delimiter]:5}));
@@ -62,6 +62,23 @@ function rawAtom(s){
   if(!/^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$/.test(s))fail("invalid atom "+s);
   return {op:"var",name:s};
 }
+// Explicit type operands in a choice constructor use the same
+// canonical spelling as typed declaration parsing.
+function rawType(node){
+  if(node.op==="var"&&nativeTypes.includes(node.name))return node.name;
+  if(node.op==="seq"&&node.args.length===1&&node.args[0].type==="text")return nativeSequenceType(node.args[0].value);
+  if(node.op==="record"||node.op==="choice-type"){
+    const fields=[],seen=new Set();
+    for(let i=0;i<node.args.length;i+=2){
+      const name=node.args[i].value;
+      if(seen.has(name))fail("duplicate structural type member "+name);
+      seen.add(name);fields.push({name,type:rawType(node.args[i+1])});
+    }
+    if(node.op==="choice-type"&&!fields.length)fail("empty choice type");
+    return node.op==="record"?nativeRecordType(fields):nativeChoiceType(fields);
+  }
+  fail("expected structural type operand");
+}
 function rawCall(name,args){
   if(name==="int"){
     const arg=args[0],negative=arg?.op==="neg",value=negative?arg.args[0]:arg;
@@ -70,6 +87,10 @@ function rawCall(name,args){
     return {op:"literal",value:String(BigInt(value.value)*(negative?-1n:1n))};
   }
   if(name==="true"||name==="false"||name==="fn")fail("unsupported callable "+name);
+  if(name==="variant"||name==="seq"){
+    if(!args.length)fail("expected explicit type operand");
+    return {op:name,args:[{op:"literal",type:"text",value:rawType(args[0])},...args.slice(1)]};
+  }
   if(Object.hasOwn(iterationPrimitives,name)){
     if(args[0]?.op!=="var"||!identifier.test(args[0].name))fail("expected named iteration step");
     return {op:name,callee:args[0].name,args:args.slice(1)};
@@ -112,6 +133,15 @@ function resolveExpressionBindings(root){
     if(node.op==="var"&&env.has(node.name)){values.push(env.get(node.name));continue;}
     const prior=memo.get(node);
     if(prior?.epoch===epoch){values.push(prior.value);continue;}
+    if(node.op==="var"&&node.name.includes(".")){
+      const parts=node.name.split(".");let count=parts.length-1;
+      while(count>0&&!env.has(parts.slice(0,count).join(".")))count--;
+      if(count){
+        let value=env.get(parts.slice(0,count).join("."));
+        for(const field of parts.slice(count))value={op:"field",args:[value,{op:"literal",type:"text",value:field}]};
+        memo.set(node,{epoch,value});values.push(value);continue;
+      }
+    }
     if(!node.args?.length){values.push(node);continue;}
     pending.push({finish:true,node,count:node.args.length,epoch});
     for(let i=node.args.length-1;i>=0;i--)pending.push({node:node.args[i]});
@@ -160,16 +190,26 @@ export function decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compac
       value={op:nativeConditional.op,args:[child(a,id),child(b,id),child(c,id)]};
     }else if(kind===6){
       if(!Number.isInteger(b)||b<0||b>=id||b&&!links[b])fail("invalid argument link");
-      link={value:child(a,id),previous:b};
+      if(!Number.isInteger(c)||c<0||c>n)fail("invalid argument label reference");
+      const label=c?span(c-1).s:undefined;
+      if(label!==undefined&&(!identifier.test(label)||span(c).s!==":"))fail("invalid named argument");
+      link={value:child(a,id),previous:b,label};
     }else if(kind===5){
       if(!identifier.test(s)||!Number.isInteger(b)||b<0||b>count)fail("invalid call record");
       const args=[];let next=a;
       for(let j=0;j<b;j++){
         if(!Number.isInteger(next)||next<1||next>=id||!links[next])fail("invalid call argument");
-        args.push(links[next].value);next=links[next].previous;
+        args.push(links[next]);next=links[next].previous;
       }
       if(next!==0)fail("invalid argument count");
-      value=rawCall(s,args.reverse());
+      args.reverse();
+      if(s==="record"||s==="choice"){
+        if(args.some(arg=>arg.label===undefined))fail(s+" requires named fields");
+        value={op:s==="record"?"record":"choice-type",args:args.flatMap(arg=>[{op:"literal",type:"text",value:arg.label},arg.value])};
+      }else{
+        if(args.some(arg=>arg.label!==undefined))fail("unexpected named argument");
+        value=rawCall(s,args.map(arg=>arg.value));
+      }
     }else if(kind===7){
       if(!nativeFollowing[s]?.chain)fail("invalid relation chain token");
       value={op:"and",args:[child(a,id),child(b,id)]};

@@ -13,7 +13,8 @@
 // phase, minimum, left, origin, chain right, chain prefix, first, second,
 // unused, chain flag. Five words per node: kind, token, a, b, c.
 // Node kinds: 1 atom, 2 prefix, 3 binary, 4 conditional, 5 call,
-// 6 reversed argument link, 7 conjunction of adjacent ordered relations.
+// 6 reversed argument link (c is label token + 1, or 0 for positional),
+// 7 conjunction of adjacent ordered relations.
 // 8 binding link: name token, value node, previous binding, 0.
 // 9 lexical scope: let token, newest binding, body node, binding count.
 // Exact let/in/= token markers occupy the otherwise unused negative
@@ -141,24 +142,30 @@ fn pg_child(s:ints,t:ints,n:int,phase:int) -> ints
         pg_peek(s,t,n,token,3)) : pg_fail(s,2)) :
     pg_value(pg_node(s,n,4,token,pg_field(s,6),pg_field(s,7),rhs),id,0,9);
 
+fn pg_call_argument(s:ints,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0), f=pg_frame(ints_get(s,2,0)),
+      named=pg_peek(s,t,n,i,0)==9 && pg_peek(s,t,n,i+1,0)==5 in
+    pg_push(ints_set(ints_set(pg_phase(s,8),f+5,named?i+1:0),1,named?i+2:i),n,0);
+
 fn pg_call_next(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0), token=pg_field(s,3) in
     pg_peek(s,t,n,i,0)==3 ?
       ints_set(pg_value(pg_node(s,n,5,token,0,0,0),ints_get(s,3,0)+1,0,1),1,i+1) :
-      pg_push(pg_phase(s,8),n,0);
+      pg_call_argument(s,t,n);
 
 fn pg_call_child(s:ints,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let i=ints_get(s,1,0), token=pg_field(s,3), rhs=ints_get(s,5,0),
       id=ints_get(s,3,0)+1, count=pg_field(s,7)+1, head=pg_field(s,6),
-      k=pg_peek(s,t,n,i,0) in
+      label=pg_field(s,5), k=pg_peek(s,t,n,i,0) in
     k==3 ?
-      ints_set(pg_value(pg_node(pg_node(s,n,6,token,rhs,head,0),
+      ints_set(pg_value(pg_node(pg_node(s,n,6,token,rhs,head,label),
         n,5,token,id,count,0),id+1,0,1),1,i+1) :
     k==4 ?
-      pg_push(pg_start(pg_node(s,n,6,token,rhs,head,0),
-        8,token,id,count,0,0,i+1),n,0) :
+      pg_call_argument(pg_start(pg_node(s,n,6,token,rhs,head,label),
+        8,token,id,count,0,0,i+1),t,n) :
     pg_fail(s,2);
 
 fn pg_let_value(s:ints,t:ints,n:int) -> ints
