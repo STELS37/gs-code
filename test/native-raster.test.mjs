@@ -266,3 +266,92 @@ test("opaque witnesses remain correct through arbitrary ordered edits and transp
   bg.set("translucent",rect([0,0,35,33],"#abcdef00"));assert.equal(bg.flush().tiles.length,0);
   bg.invalidateAll();assert.equal(bg.flush().tiles.length,bg.stats().totalTiles);
 });
+
+test("ordered compositing prefixes reuse exact premultiplied samples across translucent layer edits",async()=>{
+  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const w=96,h=65,frame=Number(rasterFrameBytes(w,h)),cached=createNativeRasterSurface({width:w,height:h}),
+    bare=createNativeRasterSurface({width:w,height:h,memoryBudget:frame}),
+    bounded=createNativeRasterSurface({width:w,height:h,memoryBudget:frame+22000});
+  const surfaces=[cached,bare,bounded],layers=new Map();
+  function set(id,c){layers.set(id,c);for(const s of surfaces)s.set(id,c);}
+  function remove(id){layers.delete(id);for(const s of surfaces)s.delete(id);}
+  function check(){
+    const [a,b]=surfaces.map(s=>s.flush());
+    assert.deepEqual(cached.pixels(),bare.pixels());assert.deepEqual(bounded.pixels(),bare.pixels());
+    assert.ok(bounded.stats().retainedEstimatedBytes<=bounded.stats().coverageBudget);
+    assert.equal(bare.stats().retainedEstimatedBytes,0);
+    return [a,b];
+  }
+  for(let i=0;i<7;i++)set("layer"+i,rect([-2,-2,w+2,h+2],i%2?"#aabbcc80":"#51347140",{opacity:230-i*11}));
+  set("top",{kind:"rect",coords:[0,0,w,h],visible:true,gradient:{coords:[0,0,w,h],from:"#123456",to:"#f1d3a5"},opacity:129});
+  check();
+  assert.ok(cached.stats().prefixEntries>0);
+  assert.ok(cached.stats().retainedEstimatedBytes<=cached.stats().coverageBudget);
+  for(let i=0;i<5;i++){
+    set("top",{...layers.get("top"),opacity:131+i});
+    const [a,b]=check();
+    assert.equal(a.prefixHits,cached.stats().totalTiles);
+    assert.equal(a.shapeVisits,cached.stats().totalTiles);
+    assert.ok(a.prefixElidedLayers>=cached.stats().totalTiles*7);
+    assert.ok(b.shapeVisits>a.shapeVisits*5);
+  }
+  // Change a lower layer, then return to a high-layer edit. A prefix
+  // must be invalidated before its earlier samples become observable.
+  set("layer2",{...layers.get("layer2"),color:"#ee903384"});
+  const [lower]=check();assert.equal(lower.prefixHits,0);
+  set("top",{...layers.get("top"),opacity:200});check();
+  set("top",{...layers.get("top"),opacity:199});
+  const [recovered]=check();assert.ok(recovered.prefixHits>0);
+  set("cover",rect([0,0,w,h],"#102030"));check();
+  set("layer0",{...layers.get("layer0"),color:"#ffff0067"});
+  const [hidden]=check();assert.equal(hidden.pixels,0);
+  remove("cover");check();
+  remove("top");check();
+  set("top",rect([33,32,67,64],"#ff883380"));check();
+  for(const s of surfaces)s.invalidateAll();
+  const [forced]=check();assert.equal(forced.tiles.length,cached.stats().totalTiles);
+});
+
+test("compositing prefixes are independent of the history of edits, layer removal and memory pressure",async()=>{
+  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const w=39,h=35,frame=Number(rasterFrameBytes(w,h)),s=createNativeRasterSurface({width:w,height:h,memoryBudget:frame+38000}),commands=new Map();
+  let seed=7721;const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+  for(let i=0;i<90;i++){
+    const id=String(rand(9)),x=rand(15)/2,y=rand(13)/2,
+      next=rect(i%3?[x,y,w-x,h-y]:[-1,-1,w+1,h+1],
+        i%7?"#3366aabb":"#aabbcc",{opacity:i%7?40+rand(210):255,visible:i%13!==0});
+    if(i%6===0){s.delete(id);commands.delete(id);}
+    else{s.set(id,next);commands.set(id,next);}
+    if(i%11===0){
+      // More than one changed layer before a flush.
+      const second=String(rand(9)),other=rect([0,0,w,h],"#83ccde70");
+      s.set(second,other);commands.set(second,other);
+    }
+    s.flush();
+    assert.deepEqual(s.pixels(),reference(w,h,[...commands.values()]),"step "+i);
+    assert.ok(s.stats().retainedEstimatedBytes<=38000);
+  }
+});
+
+test("lossless prefix sample encodings retain uniform and axis-aligned backgrounds under small budgets",async()=>{
+  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const w=96,h=65,frame=Number(rasterFrameBytes(w,h));
+  for(const axis of [null,[0,0,w,0],[0,0,0,h]]){
+    const cached=createNativeRasterSurface({width:w,height:h,memoryBudget:frame+5000}),
+      bare=createNativeRasterSurface({width:w,height:h,memoryBudget:frame});
+    const bottom=axis?{kind:"rect",coords:[0,0,w,h],visible:true,gradient:{coords:axis,from:"#123456",to:"#d3a115"},opacity:170}:rect([0,0,w,h],"#9a310d90");
+    const top=rect([0,0,w,h],"#327f50a0");
+    for(const s of [cached,bare]){s.set("bottom",bottom);s.set("middle",rect([0,0,w,h],"#55991740"));s.set("top",top);}
+    const first=cached.flush();bare.flush();
+    assert.equal(first.compactPrefixStores,cached.stats().totalTiles);
+    assert.equal(cached.stats().prefixEntries,cached.stats().totalTiles);
+    assert.ok(cached.stats().prefixEstimatedBytes<=5000);
+    assert.deepEqual(cached.pixels(),bare.pixels());
+    for(let i=0;i<3;i++){
+      for(const s of [cached,bare])s.set("top",{...top,opacity:130+i*10});
+      const update=cached.flush();bare.flush();
+      assert.equal(update.prefixHits,cached.stats().totalTiles);
+      assert.deepEqual(cached.pixels(),bare.pixels());
+    }
+  }
+});
