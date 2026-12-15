@@ -11,7 +11,7 @@ const routes=[
     {tool:"gs_native_repair",purpose:"State exact results or relations (for example limit when high>=0: result>=0 && result<=high); reuse portable identities, isolate integer equations, solve fixed-shape component relations, intersect guarded bounds and construct feasible alternatives before searching new source sites; independently verify every candidate"},
     {tool:"gs_native_preview",purpose:"Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use sum(xs,fn(v)=>v*rate), count/all/any/filter_ints or input-first fold steps for inferred types and lexical captures; omit unused trailing step parameters. Independent total integer reductions in ints(...) share source traversal automatically; fixed products may be defined by relations on their components. Inline goals remain independent; the same canonical proofs and handoffs apply."},
     {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
-    {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code, including format linux-executable for verified standalone Linux x86-64 ELF bytes; optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"},
+    {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code, including format linux-executable for standalone Linux x86-64 ELF bytes (scalar proof or dynamic-region replay); optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"},
     {tool:"gs_native_run",purpose:"Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize sequence once, then supply baseSequenceRevision and sparse deltas; observed dependencies and proved ordered composition use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"}
   ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
   {id:"physical",goal:"Synthesize and verify machine code with physical memory and observable device effects",start:["--native-physical","examples/native-physical.gs"],workflow:[
@@ -99,7 +99,12 @@ const portability={
     target:"linux-x86_64-elf",encoding:"signed-i64-le stdin arguments and stdout result",runtime:"Linux read/write/exit syscalls; no interpreter or libc",
     compile:["node","src/cli.mjs","native-linux","examples/native-machine.gs","cross","program"],
     verify:["node","src/cli.mjs","native-linux-check","examples/native-machine.gs","cross","program"],
-    export:{tool:"gs_native_export",format:"linux-executable",function:"cross"}},
+    export:{tool:"gs_native_export",format:"linux-executable",function:"cross"},
+    regions:{format:"gs-code/native-linux-regions-v1",source:"src/selfhost/elf-record.gs",
+      encoding:"u64-le region counts, scalar words, packed u8/u16/s32/u32 payloads; UTF-16 text uses u16",
+      options:"--region-options options.json or MCP regionOptions",
+      lexical:["node","src/cli.mjs","native-linux","src/selfhost/lexical.gs","lexical_trace","gs-lexer"],
+      evidence:"Independent entry protocol decoding and exact canonical record-lowering replay"}},
   physicalModelFormat:"gs-code/native-physical-v1",
   indexedPhysicalModelFormat:"gs-code/native-physical-v2",
   allocatedPhysicalModelFormat:"gs-code/native-physical-v3",

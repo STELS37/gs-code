@@ -512,18 +512,25 @@ try {
   } else if(["native-linux","native-linux-check"].includes(command)&&args.length>=2){
     const {compileNative}=await import("./native-language.mjs");
     const program=compileNative(readFileSync(input,"utf8"));
+    const linuxArgs=[];let regionOptions;
+    for(let i=2;i<args.length;i++){
+      if(args[i]==="--region-options"){
+        if(regionOptions!==undefined||!args[i+1])throw new Error("Expected one region options JSON file");
+        regionOptions=json(args[++i]);
+      }else linuxArgs.push(args[i]);
+    }
     if(command==="native-linux"){
       const {compileNativeLinuxExecutable}=await import("./native-machine-linux.mjs");
-      const research=await compilationResearch(args.slice(2));
+      const research=await compilationResearch(linuxArgs);
       const artifact=compileNativeLinuxExecutable(program,args[0],
-        {...machineOptions(research.args),...research.options});
+        {...machineOptions(research.args),...research.options,regionOptions});
       const {chmodSync}=await import("node:fs");
       writeFileSync(args[1],artifact.image,{mode:0o755});
       chmodSync(args[1],0o755);
       result=artifact.manifest;
     }else{
       const {verifyNativeLinuxExecutable}=await import("./native-machine-linux-verify.mjs");
-      result=verifyNativeLinuxExecutable(program,args[0],readFileSync(args[1]),machineOptions(args.slice(2)));
+      result=verifyNativeLinuxExecutable(program,args[0],readFileSync(args[1]),{...machineOptions(linuxArgs),regionOptions});
     }
   } else if(command==="native-firmware"&&args.length>=2){
     const {compileNative}=await import("./native-language.mjs");

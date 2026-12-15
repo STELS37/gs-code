@@ -77,3 +77,60 @@ fn lexical_span(mode:int,k:int) -> int
 fn lexical_follow(k:int) -> int
   ensures result == (k == 2 ? 2 : 0)
   = k == 2 ? 2 : 0;
+
+
+// Portable linear trace of the same transducer. A start mark is 100+mode;
+// 1..5 continue that mode, 10..15 consume one additional code unit before
+// resuming it. 200/201 are the first unexpected/unterminated input errors.
+// The final sentinel is included. Quoted JSON decoding is a separate
+// value operation, just as it is in the hosted lexer.
+fn lexical_trace_next(mark:int) -> int
+  ensures result >= 0 && result <= 201
+  = mark == 200 || mark == 201 ? mark :
+    mark == 104 ? 14 : mark == 107 ? 10 :
+    mark >= 101 && mark <= 105 ? mark-100 :
+    (mark >= 1 && mark <= 5) || (mark >= 10 && mark <= 15) ? mark : 0;
+
+fn lexical_trace_begin_mode(mode:int) -> int
+  ensures result >= 101 && result <= 200
+  = mode >= 1 && mode <= 7 ? 100+mode : 200;
+
+fn lexical_trace_begin(c:int,next:int) -> int
+  ensures result >= 101 && result <= 200
+  = lexical_trace_begin_mode(lexical_start(c,next));
+
+fn lexical_trace_action(mode:int,c:int,next:int) -> int
+  ensures result >= 0 && result <= 5
+  = let action=lexical_span(mode,lexical_symbol(c)) in
+    action == 4 ? lexical_follow(lexical_symbol(next)) : action;
+
+fn lexical_trace_continue(mode:int,action:int) -> int
+  ensures result >= 0 && result <= 201
+  = action == 3 ? 0 : action == 5 ? 201 :
+    mode >= 1 && mode <= 5 ? (action == 2 ? 10+mode : mode) : 0;
+
+fn lexical_trace_apply(mode:int,c:int,next:int) -> int
+  ensures result >= 0 && result <= 201
+  = mode == 200 || mode == 201 ? mode :
+    c < 0 ? (mode == 5 || mode == 15 ? 201 : 0) :
+    mode >= 10 && mode <= 15 ? mode-10 :
+    mode < 1 || mode > 5 ? lexical_trace_begin(c,next) :
+    let action=lexical_trace_action(mode,c,next) in
+      action == 0 ? lexical_trace_begin(c,next) :
+      lexical_trace_continue(mode,action);
+
+fn lexical_trace_mark(previous:int,c:int,next:int) -> int
+  ensures result >= 0 && result <= 201
+  = lexical_trace_apply(lexical_trace_next(previous),c,next);
+
+fn lexical_trace_step(marks:ints,index:int,s:text) -> ints
+  ensures ints_len(result) == ints_len(marks)
+  = ints_set(marks,index,lexical_trace_mark(ints_get(marks,index-1,0),
+    text_at(s,index),text_at(s,index+1)));
+
+// The caller chooses output extent. A complete trace uses text length+1;
+// a shorter extent computes its prefix, and a longer one preserves its tail.
+fn lexical_trace(marks:ints,s:text) -> ints
+  ensures ints_len(result) == ints_len(marks)
+  = iterate(lexical_trace_step,
+    ints_len(marks) <= text_len(s)+1 ? ints_len(marks) : text_len(s)+1,marks,s);

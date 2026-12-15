@@ -30,6 +30,7 @@ const min=xs=>xs.reduce((a,b)=>a<b?a:b),max=xs=>xs.reduce((a,b)=>a>b?a:b);
 const integer=(e)=>e?.op==="literal"&&e.type==="int"?BigInt(e.value):undefined;
 const fieldKinds=Object.freeze({
   u8:{bytes:1,min:0n,max:255n},
+  u16:{bytes:2,min:0n,max:65535n},
   u32:{bytes:4,min:0n,max:4294967295n},
   s32:{bytes:4,min:-2147483648n,max:2147483647n},
   exact64:{bytes:8,min:0n,max:SAFE},
@@ -303,8 +304,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       return [...cast(record,"i64"),...get(ref.count),0xad,0x54];
     }
     function load(record,f,ref){
-      const code=[...address(record,f,ref),f.bytes===1?0x2d:f.bytes===4?0x28:f.kind==="safe64"?0x29:0x2b,
-        f.bytes===1?0:f.bytes===4?2:3,...unsigned(f.offset)];
+      const code=[...address(record,f,ref),f.bytes===1?0x2d:f.bytes===2?0x2f:f.bytes===4?0x28:f.kind==="safe64"?0x29:0x2b,
+        f.bytes===1?0:f.bytes===2?1:f.bytes===4?2:3,...unsigned(f.offset)];
       if(f.kind==="exact64")code.push(0xb1);
       else if(f.bytes!==8&&!specialize)code.push(f.kind==="s32"?0xac:0xad);
       return value(code,f.min,f.max,"int",f.bytes===8||!specialize?"i64":f.kind==="s32"?"s32":"u32");
@@ -320,8 +321,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       const check=tests.length?[...tests.flat(),...(tests.length===2?[0x72]:[]),0x04,VOID,0x00,0x0b]:[];
       const fieldCode=f.kind==="exact64"?
         (v.rep==="i64"?[...v.code,0xba]:[...v.code,0xb8]):cast(v,f.bytes===8?"i64":"u32");
-      return [...check,...address(record,f,owner),...fieldCode,f.bytes===1?0x3a:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
-        f.bytes===1?0:f.bytes===4?2:3,...unsigned(f.offset)];
+      return [...check,...address(record,f,owner),...fieldCode,f.bytes===1?0x3a:f.bytes===2?0x3b:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
+        f.bytes===1?0:f.bytes===2?1:f.bytes===4?2:3,...unsigned(f.offset)];
     }
     function invoke(e,mutating){
       const callee=byName.get(e.callee);validateFunction(callee);

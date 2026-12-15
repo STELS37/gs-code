@@ -6,7 +6,7 @@ import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 
-import {nativeSequenceBuilderPlan} from "./native-append.mjs";
+import {nativeSequenceBuilderPlan,nativeFixedSequenceLength} from "./native-append.mjs";
 import {checkLinearRefutation} from "./native-linear-certificate.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
@@ -637,7 +637,7 @@ function constructCollectionProof(p,fn,prepared,established){
     const proof=established.get(dep),callee=prepared.byName.get(dep);
     if(!callee.execution.requires.every(establishTotal)||(!proof&&callee.hasCalls))return;
   }
-  const appendFor=name=>nativeSequenceBuilderPlan(prepared.byExecution.get(name));
+  const appendFor=name=>nativeSequenceBuilderPlan(prepared.byExecution.get(name))??nativeFixedSequenceLength(prepared.byExecution.get(name));
   if(!p.ensures.every(e=>establishTotal(substituteResult(e,p.execution.body),appendFor)))return;
   const backend=nativeDependencies(fn).some(name=>established.get(name)?.proofBackend==="z3")?"z3":"native";
   return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",proofMethod:"collection-construction",

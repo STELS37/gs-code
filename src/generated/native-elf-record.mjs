@@ -1,0 +1,58 @@
+// Generated from canonical GS Code IR. Regenerate from the GS source.
+export const semanticHash="ea35c96158b58821659fd95220f6b58b131c0f8934ce1a7f5abe0ec8a1ae0811";
+export class NativeCompiledPreconditionError extends Error {
+  constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
+}
+function ints(...values){return Object.freeze(values);}
+function f0(){
+  return ints((72n),(129n),(236n),(-1n));
+}
+function f1(){
+  return ints((72n),(137n),(230n),(186n),(-1n));
+}
+function f2(){
+  return ints((69n),(49n),(228n),(69n),(49n),(246n),(185n),(255n),(255n),(255n),(255n));
+}
+function f3(){
+  return ints((72n),(139n),(132n),(36n),(-1n));
+}
+function f4(){
+  return ints((72n),(137n),(132n),(36n),(-1n));
+}
+function f5(){
+  return ints((72n),(57n),(200n),(15n),(135n),(-2n),(72n),(137n),(132n),(36n),(-1n),(76n),(137n),(164n),(36n),(-1n),(72n),(193n),(224n),(-3n),(73n),(1n),(196n),(73n),(57n),(204n),(15n),(135n),(-2n));
+}
+function f6(){
+  return ints((77n),(137n),(230n));
+}
+function f7(){
+  return ints((72n),(131n),(248n),(1n),(15n),(135n),(-2n));
+}
+function f8(){
+  return ints((49n),(255n),(76n),(137n),(230n),(72n),(133n),(246n),(117n),(5n),(190n),(1n),(0n),(0n),(0n),(186n),(3n),(0n),(0n),(0n),(65n),(186n),(34n),(0n),(0n),(0n),(73n),(199n),(192n),(255n),(255n),(255n),(255n),(69n),(49n),(201n),(184n),(9n),(0n),(0n),(0n),(15n),(5n),(72n),(133n),(192n),(15n),(136n),(-2n),(73n),(137n),(197n));
+}
+function f9(p0){
+  return (p0?ints((76n),(137n),(238n),(76n),(137n),(242n)):ints((76n),(137n),(238n),(76n),(137n),(226n)));
+}
+function f10(){
+  return ints((72n),(133n),(210n),(15n),(132n),(-2n));
+}
+function f11(){
+  return ints((191n),(-1n));
+}
+function f12(){
+  return ints((184n),(-1n),(15n),(5n),(72n),(131n),(248n),(252n),(15n),(132n),(-2n),(72n),(133n),(192n),(15n),(142n),(-2n),(72n),(1n),(198n),(72n),(41n),(194n),(15n),(133n),(-2n));
+}
+function f13(){
+  return ints((76n),(137n),(239n),(76n),(137n),(230n),(72n),(141n),(148n),(36n),(-1n),(232n),(-2n),(72n),(133n),(210n),(15n),(133n),(-2n));
+}
+function f14(){
+  return ints((72n),(133n),(192n),(15n),(132n),(-2n));
+}
+function f15(){
+  return ints((72n),(137n),(4n),(36n));
+}
+function f16(){
+  return ints((0n),(1n),(2n),(3n),(4n),(5n),(6n),(7n),(8n),(9n));
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["record_frame",f0],["record_header",f1],["record_init",f2],["record_load",f3],["record_store",f4],["record_region",f5],["record_first",f6],["record_bool",f7],["record_map",f8],["record_payload",f9],["record_empty",f10],["record_fd",f11],["record_io",f12],["record_call",f13],["record_admit",f14],["record_result",f15],["record_plan",f16]])));

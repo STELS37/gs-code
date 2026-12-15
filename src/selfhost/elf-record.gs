@@ -1,0 +1,32 @@
+// GS-owned Linux record entry protocol. Negative template words are
+// typed holes: -1 unsigned imm32, -2 PC-relative branch/call, -3 imm8.
+// The host supplies the already derived layout coordinates and relocations.
+fn record_frame() -> ints ensures result==ints(72,129,236,-1);
+fn record_header() -> ints ensures result==ints(72,137,230,186,-1);
+fn record_init() -> ints ensures result==ints(69,49,228,69,49,246,185,255,255,255,255);
+fn record_load() -> ints ensures result==ints(72,139,132,36,-1);
+fn record_store() -> ints ensures result==ints(72,137,132,36,-1);
+fn record_region() -> ints ensures result==ints(
+  72,57,200,15,135,-2,
+  72,137,132,36,-1,
+  76,137,164,36,-1,
+  72,193,224,-3,73,1,196,73,57,204,15,135,-2);
+fn record_first() -> ints ensures result==ints(77,137,230);
+fn record_bool() -> ints ensures result==ints(72,131,248,1,15,135,-2);
+// Anonymous, private read/write memory. Zero logical extent maps one byte;
+// Linux rounds to pages. The kernel still receives the true logical extent.
+fn record_map() -> ints ensures result==ints(49,255,76,137,230,72,133,246,117,5,190,1,0,0,0,
+  186,3,0,0,0,65,186,34,0,0,0,73,199,192,255,255,255,255,69,49,201,
+  184,9,0,0,0,15,5,72,133,192,15,136,-2,73,137,197);
+fn record_payload(output:bool) -> ints
+  ensures result== (output ? ints(76,137,238,76,137,242) : ints(76,137,238,76,137,226));
+fn record_empty() -> ints ensures result==ints(72,133,210,15,132,-2);
+fn record_fd() -> ints ensures result==ints(191,-1);
+fn record_io() -> ints ensures result==ints(184,-1,15,5,72,131,248,252,15,132,-2,
+  72,133,192,15,142,-2,72,1,198,72,41,194,15,133,-2);
+fn record_call() -> ints ensures result==ints(76,137,239,76,137,230,72,141,148,36,-1,
+  232,-2,72,133,210,15,133,-2);
+fn record_admit() -> ints ensures result==ints(72,133,192,15,132,-2);
+fn record_result() -> ints ensures result==ints(72,137,4,36);
+// Frame/read, region and scalar arguments, mapping/read, kernel, write, exit.
+fn record_plan() -> ints ensures result==ints(0,1,2,3,4,5,6,7,8,9);

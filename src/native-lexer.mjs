@@ -44,9 +44,18 @@ function startMode(a,b){
   }
   return Number(kernel.lexical_start(BigInt(a),Number.isNaN(b)?-1n:BigInt(b)));
 }
+const fail=(message,i)=>{throw new Error("GS "+message+" at offset "+i);};
+function emitToken(tokens,source,start,end,mode){
+  const emit=output[mode];
+  if(!emit)return;
+  const s=source.slice(start,end);
+  if(emit===2){
+    let value;try{value=JSON.parse(s);}catch{fail("invalid text literal",start);}
+    tokens.push({s,pos:start,value});
+  }else tokens.push({s,pos:start});
+}
 export function lexNative(source){
   const tokens=[],n=source.length;
-  const fail=(message,i)=>{throw new Error("GS "+message+" at offset "+i);};
   for(let i=0;i<n;){
     const start=i,c=source.charCodeAt(i);
     let mode=(units[c]>>4)-1;
@@ -72,13 +81,34 @@ export function lexNative(source){
         i+=action;
       }
     }
-    const emit=output[mode];
-    if(!emit)continue;
-    const s=source.slice(start,i);
-    if(emit===2){
-      let value;try{value=JSON.parse(s);}catch{fail("invalid text literal",start);}
-      tokens.push({s,pos:start,value});
-    }else tokens.push({s,pos:start});
+    emitToken(tokens,source,start,i,mode);
+  }
+  tokens.push({s:"",pos:n});return tokens;
+}
+
+// Materialize tokens from the source-owned linear trace (including a
+// standalone GS machine execution). Only token allocation and quoted
+// JSON value decoding remain host operations.
+export function decodeNativeLexicalTrace(source,marks){
+  const tokens=[],n=source.length;
+  if(marks.length!==n+1)throw new Error("Incomplete GS lexical trace");
+  let start=-1,mode=0;
+  const flush=end=>{if(start>=0)emitToken(tokens,source,start,end,mode);};
+  for(let i=0;i<=n;i++){
+    const mark=Number(marks[i]);
+    if(!Number.isInteger(mark))throw new Error("Invalid GS lexical trace mark");
+    if(mark>=101&&mark<=107){
+      if(i===n)throw new Error("Invalid GS lexical trace sentinel");
+      flush(i);start=i;mode=mark-100;continue;
+    }
+    if(mark===200){flush(i);fail("unexpected character",i);}
+    if(mark===201)fail("unterminated text literal",start);
+    if(i===n){
+      if(mark!==0)throw new Error("Invalid GS lexical trace sentinel");
+      flush(i);break;
+    }
+    if(start<0||!(mark>=0&&mark<=5||mark>=10&&mark<=15))
+      throw new Error("Invalid GS lexical trace mark");
   }
   tokens.push({s:"",pos:n});return tokens;
 }

@@ -1,0 +1,113 @@
+// Independent decoder of the dynamic-region entry protocol. The native
+// record body is compared with fresh canonical lowering, not represented
+// as having the independent machine-equivalence proof of scalar kernels.
+import {createHash} from "node:crypto";
+import {checkNativeLinuxElfHeader} from "./native-machine-linux-header-verify.mjs";
+import {linuxRegionPlan} from "./native-machine-linux-regions-domain.mjs";
+
+const invalid=m=>{throw new Error("GS Linux regions image: "+m);};
+const digest=b=>createHash("sha256").update(b).digest("hex");
+
+export function checkLinuxRegionImage(plan,image){
+  if(!(image instanceof Uint8Array))invalid("expected executable bytes");
+  const b=Buffer.from(image),entry=176;
+  checkNativeLinuxElfHeader(b);
+  const {program,fn,projected,guardName,regions,scalars,kind,width,domains,kernel,headerBytes,frameBytes}=plan;
+  let p=entry;
+  function take(...words){
+    const bytes=Buffer.from(words);
+    if(p+bytes.length>b.length||!b.subarray(p,p+bytes.length).equals(bytes))invalid("entry instruction at "+p);
+    p+=bytes.length;
+  }
+  function imm(value){
+    if(p+4>b.length||b.readUInt32LE(p)!==value)invalid("entry immediate at "+p);
+    p+=4;
+  }
+  function relative(...op){
+    take(...op);
+    if(p+4>b.length)invalid("truncated relative transfer");
+    const delta=b.readInt32LE(p);p+=4;
+    const target=p+delta;
+    if(target<entry||target>=b.length)invalid("relative transfer outside executable");
+    return target;
+  }
+  function exit(status){take(0xbf);imm(status);take(0xb8);imm(60);take(0x0f,0x05,0x0f,0x0b);}
+  const errors=[],rejections=[],allocations=[],calls=[];
+  function transfer(fd,dynamic){
+    let empty;
+    if(dynamic){take(0x48,0x85,0xd2);empty=relative(0x0f,0x84);}
+    take(0xbf);imm(fd);
+    const loop=p;
+    take(0xb8);imm(fd);take(0x0f,0x05,0x48,0x83,0xf8,0xfc);
+    if(relative(0x0f,0x84)!==loop)invalid("EINTR retry");
+    take(0x48,0x85,0xc0);errors.push(relative(0x0f,0x8e));
+    take(0x48,0x01,0xc6,0x48,0x29,0xc2);
+    if(relative(0x0f,0x85)!==loop)invalid("partial transfer retry");
+    if(dynamic&&empty!==p)invalid("zero-length transfer target");
+  }
+  function stackTransfer(n,fd){take(0x48,0x89,0xe6,0xba);imm(n);transfer(fd,false);}
+  take(0x48,0x81,0xec);imm(frameBytes);
+  stackTransfer(headerBytes,0);
+  // Each collection count and the cumulative byte extent must fit the
+  // unsigned coordinate range before any memory allocation or copy.
+  take(0x45,0x31,0xe4,0x45,0x31,0xf6,0xb9);imm(0xffffffff);
+  for(let i=0;i<regions.length;i++){
+    take(0x48,0x8b,0x84,0x24);imm(i*8);
+    take(0x48,0x39,0xc8);rejections.push(relative(0x0f,0x87));
+    take(0x48,0x89,0x84,0x24);imm(headerBytes+i*16);
+    take(0x4c,0x89,0xa4,0x24);imm(headerBytes+i*16+8);
+    take(0x48,0xc1,0xe0,Math.log2(width),0x49,0x01,0xc4,0x49,0x39,0xcc);
+    rejections.push(relative(0x0f,0x87));
+    if(!i)take(0x4d,0x89,0xe6);
+  }
+  for(let i=0;i<scalars.length;i++){
+    take(0x48,0x8b,0x84,0x24);imm((regions.length+i)*8);
+    if(scalars[i].type==="bool"){take(0x48,0x83,0xf8,1);rejections.push(relative(0x0f,0x87));}
+    take(0x48,0x89,0x84,0x24);imm(headerBytes+regions.length*16+i*8);
+  }
+  // mmap(0,max(1,total),PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0)
+  // The logical extent remains total even for an empty input.
+  take(0x31,0xff,0x4c,0x89,0xe6,0x48,0x85,0xf6,0x75,5,0xbe);imm(1);
+  take(0xba);imm(3);take(0x41,0xba);imm(34);
+  take(0x49,0xc7,0xc0);imm(0xffffffff);
+  take(0x45,0x31,0xc9,0xb8);imm(9);
+  take(0x0f,0x05,0x48,0x85,0xc0);
+  allocations.push(relative(0x0f,0x88));take(0x49,0x89,0xc5);
+  take(0x4c,0x89,0xee,0x4c,0x89,0xe2);transfer(0,true);
+  function invoke(name){
+    take(0x4c,0x89,0xef,0x4c,0x89,0xe6,0x48,0x8d,0x94,0x24);imm(headerBytes);
+    calls.push({name,target:relative(0xe8)});
+    take(0x48,0x85,0xd2);rejections.push(relative(0x0f,0x85));
+  }
+  if(guardName){invoke(guardName);take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x84));}
+  invoke(fn.name);
+  if(fn.resultType==="ints"){
+    take(0x4c,0x89,0xee,0x4c,0x89,0xf2);transfer(1,true);
+  }else{
+    take(0x48,0x89,0x04,0x24);stackTransfer(8,1);
+  }
+  exit(0);
+  const io=p;exit(2);const reject=p;exit(3);const allocation=p;exit(4);
+  if(errors.some(x=>x!==io)||rejections.some(x=>x!==reject)||allocations.some(x=>x!==allocation))
+    invalid("error branch target");
+  if(calls.some(c=>c.target!==p+kernel.entrypoints[c.name]))invalid("kernel entry relocation");
+  if(!b.subarray(p).equals(Buffer.from(kernel.bytes)))invalid("record body differs from canonical lowering");
+  return {
+    schema:"gs-code/native-linux-regions-v1",status:"reproduced",target:"linux-x86_64-elf",
+    semanticHash:program.semanticHash,projectedSemanticHash:projected.semanticHash,function:fn.name,
+    imageHash:digest(b),bytes:b.length,entry:{offset:entry,bytes:p-entry,verification:"independent-protocol-decoder"},
+    input:{header:"u64-le",regions:regions.map(r=>({name:r.name,type:r.type,encoding:kind+"-le"})),
+      scalars:scalars.map(s=>({name:s.name,type:s.type,encoding:s.type==="bool"?"u64-0-or-1":"i64-le",...(s.type==="int"?{domain:domains[s.name]}:{})})),
+      layout:"region counts, scalar words, contiguous region payloads",maximumRegionBytes:0xffffffff},
+    output:fn.resultType==="ints"?{type:"ints",encoding:kind+"-le",length:"first-input-region"}:
+      {type:fn.resultType,encoding:"i64-le",bytes:8},
+    exitCodes:{success:0,io:2,admissionOrRepresentation:3,allocation:4},
+    kernel:{offset:p,bytes:kernel.bytes.length,hash:digest(kernel.bytes),entrypoints:kernel.entrypoints,
+      verification:"canonical-record-lowering-replay",addressEvidence:kernel.addressEvidence,machine:kernel.machine},
+    options:{kind,entryDomains:domains,registerAllocation:plan.options.registerAllocation},
+    runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:["read","mmap","write","exit"]}
+  };
+}
+export function verifyNativeLinuxRegions(input,name,image,options={}){
+  return checkLinuxRegionImage(linuxRegionPlan(input,name,options),image);
+}

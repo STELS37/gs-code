@@ -261,6 +261,32 @@ compiler for the full GS language. The same binary is available from
 `gs_native_export` with format `linux-executable` and a function name.
 See [freestanding Linux executable architecture](docs/ARCHITECTURE.md#freestanding-linux-executable).
 
+The same commands automatically select the dynamic region backend when an
+entry takes `ints` or `text`. The binary input starts with unsigned 64-bit
+little-endian lengths of each region, then 64-bit scalar arguments, then
+the packed region payloads in parameter order. Integer regions use signed
+32-bit elements by default; text uses unsigned 16-bit UTF-16 code units.
+An optional `--region-options options.json` selects `kind` (u8, u16, s32,
+u32), `entryDomains` for scalar arguments, or `registerAllocation`.
+The native process maps exactly the required logical region extent and
+returns either an eight-byte scalar or the updated first collection.
+Original entry preconditions and physical representability are checked
+before publishing output.
+
+```sh
+node src/cli.mjs native-linux src/selfhost/graph.gs graph_child /tmp/gs-child
+node src/cli.mjs native-linux src/selfhost/lexical.gs lexical_trace /tmp/gs-lexer
+node src/cli.mjs native-linux-check src/selfhost/lexical.gs lexical_trace /tmp/gs-lexer
+node --test test/native-machine-linux-regions.test.mjs
+```
+
+For `lexical_trace`, provide an integer output region of text length+1
+and the UTF-16 text region. The native computation produces lexical marks
+from the same GS transducer used by the hosted lexer. Token materialization
+and quoted JSON decoding remain host operations. The region manifest
+distinguishes independently decoded entry instructions and canonical
+record-lowering replay from the scalar machine-equivalence proof.
+
 ### Cortex-M3 firmware
 
 ```sh

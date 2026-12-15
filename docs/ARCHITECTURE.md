@@ -1422,6 +1422,41 @@ PATH reproduce the same bytes. MCP exports use the accepted or pending
 semantic revision without publishing it. This is native deployment and a
 step toward self-hosting, not yet a host-independent build of the full compiler.
 
+### Standalone dynamic regions and lexical execution
+
+The ELF container and relocation linker are shared across scalar and region
+entries. `selfhost/elf-record.gs` owns the dynamic entry instruction
+templates. The process reads a compact length/scalar header, derives
+disjoint 32-bit region coordinates before allocation, maps anonymous
+read/write memory through Linux, streams the payload, calls the record
+machine ABI and writes the admitted result. Zero-length regions have zero
+logical extent. Header overflow, failed preconditions, unrepresentable
+stores, allocation failures and incomplete transfers have explicit exit
+paths. The record backend supports u8/u16/s32/u32 storage and maps the
+existing immutable GS collection semantics onto owned regions. Text
+`text_len` and `text_at` project to exact UTF-16 code-unit access, including
+unpaired surrogates; arbitrary text construction and variable-length
+collection results remain separate work.
+
+The public native-linux and semantic MCP export routes select this backend
+from the entry signature. The independently implemented entry decoder
+checks the actual header, allocation protocol, transfer loops, guard and
+kernel relocations. Record-body validation currently replays the canonical
+typed record lowering and compares exact bytes. It is not an independent
+symbolic machine equivalence proof. The manifest records that distinction.
+
+The lexical trace in `selfhost/lexical.gs` reuses lexical_start, lexical_span
+and lexical_follow, emits one mark per UTF-16 unit and an EOF sentinel, and
+retains a fixed-size caller-owned output region. Its prefix is meaningful
+when the region is shorter and its unneeded tail is preserved. The hosted
+lexer and trace decoder share token materialization and quoted JSON
+decoding. The standalone trace is exercised against every self-host GS
+source and malformed and generated text. It does not yet replace the
+hosted parser. Fixed-length recurrence proofs now recognize the structural
+shape of total indexed updates even when the payload includes calls; the
+proof checks call safety separately and does not grant an execution
+optimization.
+
 ### Freestanding ARM and physical effects
 
 The ARMv7-M backend consumes the same canonical polynomial candidates and word-operation graph as the x86 backend. It directly emits 16- and 32-bit Thumb instructions using the AAPCS32 caller-saved register subset. An independent decoder reconstructs the arithmetic of actual instruction halfwords and feeds the common modular-equivalence and exact-range proof. Target identity is part of the proof-cache key and verifier fingerprint; x86 proofs do not authorize ARM bytes.

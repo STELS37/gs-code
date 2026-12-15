@@ -70,7 +70,7 @@
         },
         {
           "tool": "gs_native_export",
-          "purpose": "Reuse canonical IR, proof evidence or executable code, including format linux-executable for verified standalone Linux x86-64 ELF bytes; optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"
+          "purpose": "Reuse canonical IR, proof evidence or executable code, including format linux-executable for standalone Linux x86-64 ELF bytes (scalar proof or dynamic-region replay); optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"
         },
         {
           "tool": "gs_native_run",
@@ -543,6 +543,21 @@
         "tool": "gs_native_export",
         "format": "linux-executable",
         "function": "cross"
+      },
+      "regions": {
+        "format": "gs-code/native-linux-regions-v1",
+        "source": "src/selfhost/elf-record.gs",
+        "encoding": "u64-le region counts, scalar words, packed u8/u16/s32/u32 payloads; UTF-16 text uses u16",
+        "options": "--region-options options.json or MCP regionOptions",
+        "lexical": [
+          "node",
+          "src/cli.mjs",
+          "native-linux",
+          "src/selfhost/lexical.gs",
+          "lexical_trace",
+          "gs-lexer"
+        ],
+        "evidence": "Independent entry protocol decoding and exact canonical record-lowering replay"
       }
     },
     "physicalModelFormat": "gs-code/native-physical-v1",
@@ -1056,5 +1071,5 @@
       ]
     ]
   },
-  "identity": "5727fe8f296263b97898b25c4652bc1c6e0e339dc773edef274914c52a27a2f6"
+  "identity": "45ac648f791b7a0b5f0baa3d06b2de519a1cdc17657bccf43939ab7b61cc8e51"
 }

@@ -3,23 +3,14 @@
 import {createHash} from "node:crypto";
 import {linuxExecutableDomain} from "./native-machine-linux-domain.mjs";
 import {verifyNativeMachine} from "./native-machine-verify.mjs";
+import {validateNativeProgram} from "./native-language.mjs";
+import {linuxUsesRegions} from "./native-machine-linux-regions-domain.mjs";
+import {verifyNativeLinuxRegions} from "./native-machine-linux-regions-verify.mjs";
+import {checkNativeLinuxElfHeader} from "./native-machine-linux-header-verify.mjs";
 
 const invalid=reason=>{throw new Error("GS Linux executable: "+reason);};
 const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
-const base=0x400000,entry=176;
-function checkHeader(b){
-  if(b.length<=entry)invalid("truncated image");
-  const ident=Buffer.from("7f454c46020101000000000000000000","hex");
-  if(!b.subarray(0,16).equals(ident))invalid("ELF identification");
-  const field=(at,width,value)=>{
-    const actual=width===8?b.readBigUInt64LE(at):BigInt(b.readUIntLE(at,width));
-    if(actual!==BigInt(value))invalid("ELF field at "+at);
-  };
-  for(const [at,w,v] of [[16,2,2],[18,2,62],[20,4,1],[24,8,base+entry],[32,8,64],[40,8,0],
-    [48,4,0],[52,2,64],[54,2,56],[56,2,2],[58,2,0],[60,2,0],[62,2,0],
-    [64,4,1],[68,4,5],[72,8,0],[80,8,base],[88,8,base],[96,8,b.length],[104,8,b.length],[112,8,4096],
-    [120,4,0x6474e551],[124,4,6],[128,8,0],[136,8,0],[144,8,0],[152,8,0],[160,8,0],[168,8,16]])field(at,w,v);
-}
+const entry=176;
 function checkKernel(program,name,bytes,proofCacheDir){
   const failures=[];
   for(const [width,interpretation] of [[32,"unsigned"],[32,"signed"],[64,"signed"]]){
@@ -28,10 +19,13 @@ function checkKernel(program,name,bytes,proofCacheDir){
   }
   invalid("unverified kernel "+name+": "+failures.join("; "));
 }
-export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir}={}){
-  const {program,fn,guard,guardName}=linuxExecutableDomain(input,name);
+export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regionOptions}={}){
+  const validated=validateNativeProgram(input);
+  if(linuxUsesRegions(validated,name))return verifyNativeLinuxRegions(validated,name,image,regionOptions);
+  if(regionOptions!==undefined)throw new Error("Region options require a collection or text entry");
+  const {program,fn,guard,guardName}=linuxExecutableDomain(validated,name);
   if(!(image instanceof Uint8Array))invalid("expected executable bytes");
-  const b=Buffer.from(image);checkHeader(b);
+  const b=Buffer.from(image);checkNativeLinuxElfHeader(b);
   let p=entry;
   function take(expected){
     const bytes=Buffer.from(expected);

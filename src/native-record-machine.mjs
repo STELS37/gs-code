@@ -169,16 +169,16 @@ export function compileRecordMachine(functions,entrypoints,{registerAllocation=t
         else jmp(destination(depth));continue;
       }
       if(op===0x00){jmp(trap);continue;}
-      if([0x2d,0x28,0x29,0x2b,0x3a,0x36,0x37,0x39].includes(op)){
+      if([0x2d,0x2f,0x28,0x29,0x2b,0x3a,0x3b,0x36,0x37,0x39].includes(op)){
         const alignment=r.u(),offset=r.u(),store=op>=0x36,
-          width=op===0x2d||op===0x3a?1:op===0x28||op===0x36?4:8,
+          width=op===0x2d||op===0x3a?1:op===0x2f||op===0x3b?2:op===0x28||op===0x36?4:8,
           type=op===0x29||op===0x37?I64:width===8?F64:I32;
         if(alignment>Math.log2(width))fail("invalid physical alignment");
         if(store)pop(type,1);
         pop(I32);boundAddress(offset,width);
         const mem=memoryOperand(store?1:0,7,0,0);
-        if(store)emit(...(width===8?[0x48]:[]),width===1?0x88:0x89,...mem);
-        else{emit(...(width===8?[0x48]:width===1?[0x0f]:[]),width===1?0xb6:0x8b,...mem);push(type);}
+        if(store)emit(...(width===8?[0x48]:width===2?[0x66]:[]),width===1?0x88:0x89,...mem);
+        else{emit(...(width===8?[0x48]:width<=2?[0x0f]:[]),width===1?0xb6:width===2?0xb7:0x8b,...mem);push(type);}
         continue;
       }
       if(op===0x45){pop(I32);test();setcc(0x94);push(I32);continue;}

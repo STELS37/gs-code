@@ -88,3 +88,20 @@ export function executeNativeAppend(plan,op,source,seed,captures,evaluate){
   }
   return Object.freeze(state);
 }
+
+// Shape-only induction for length proofs. Index/value expressions may
+// contain calls; the proof caller establishes their totality separately.
+// This deliberately does not enable an execution or mutation optimization.
+export function nativeFixedSequenceLength(fn){
+  if(!fn||fn.resultType!=="ints"||fn.parameters[0]?.type!=="ints"||fn.requires.length)return;
+  const name=fn.parameters[0].name,seen=new Set(),pending=[fn.body];
+  while(pending.length){
+    const e=pending.pop();
+    if(seen.has(e))continue;seen.add(e);
+    if(e.op==="var"&&e.name===name)continue;
+    if(e.op==="ints_set"){pending.push(e.args[0]);continue;}
+    if(e.op==="if"){pending.push(e.args[1],e.args[2]);continue;}
+    return;
+  }
+  return {kind:"set"};
+}
