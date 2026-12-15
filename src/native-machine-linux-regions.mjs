@@ -35,12 +35,14 @@ export function linkLinuxRegionPlan(plan,options={}){
   function streamResult(){
     emit(gs.record_stream_header(),reject,stream.countOffset,stream.countOffset);
     transfer(1,false);
-    if(stream.kind==="borrowed"){
-      const region=regions[stream.direct],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer),
-        count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
-      emit(gs.record_register_lane(6n,true),ptr.offset);
-      emit(gs.record_register_lane(2n,false),count.offset);
-      emit(gs.record_stream_direct(BigInt(stream.width)));transfer(1,true);
+    if(stream.kind!=="stream"){
+      for(const index of stream.segments){
+        const region=regions[index],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer),
+          count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
+        emit(gs.record_register_lane(6n,true),ptr.offset);
+        emit(gs.record_register_lane(2n,false),count.offset);
+        emit(gs.record_stream_direct(BigInt(stream.width)));transfer(1,true);
+      }
       return;
     }
     emit(gs.record_stream_zero(),stream.indexOffset);emit(gs.record_stream_zero(),stream.usedOffset);

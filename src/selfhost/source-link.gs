@@ -435,9 +435,13 @@ fn sv_length_row(s:ints,n:int,op:int,a:int,b:int,c:int,uniform:int) -> ints
     sv_typed_view(s,n,op,a,b,c,op==22 ? sa_row_type(s,a) : op==24 ? sa_row_type(s,b) : 4,
       ints_get(s,10,0),uniform,sample,bound);
 
-fn sv_empty(s:ints,n:int) -> ints
+fn sv_empty_ready(s:ints,n:int,type:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = sv_length_row(sv_number(s,n,0),n,20,0,0,0,0);
+  = sv_typed_view(s,n,20,0,0,0,type,ints_get(s,10,0),0,0,0);
+
+fn sv_empty(s:ints,n:int,type:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_empty_ready(sv_number(s,n,0),n,type);
 
 fn sv_append_length(s:ints,n:int,prefix:int,item:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -447,7 +451,7 @@ fn sv_append_length(s:ints,n:int,prefix:int,item:int) -> ints
       n,21,prefix,item,0,u);
 
 fn sv_value_type(type:int) -> bool
-  ensures result==(type==1 || type==2 || type==4 || type==5 || type==6);
+  ensures result==(type>=1 && type<=6);
 
 fn sv_append(s:ints,n:int,prefix:int,item:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -855,7 +859,7 @@ fn sr_insert_begin(s:ints,n:int,base:int) -> ints
 fn sr_insert(s:ints,n:int,base:int,label:int,item:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let type=sa_row_type(s,item) in
-    label<=1 || label>n+1 || type!=1 && type!=2 && type!=4 && type!=5 && type!=6 ||
+    label<=1 || label>n+1 || !sv_value_type(type) ||
     base!=0 && sa_row_type(s,base)!=5 ? sa_fail(s,label) :
     sr_insert_begin(sr_leaf(s,n,label,item),n,base);
 
@@ -1097,7 +1101,7 @@ fn sr_equal_start(s:ints,n:int,op:int,a:int,b:int) -> ints
 fn sc_variant(s:ints,n:int,label:int,payload:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let type=sa_row_type(s,payload) in
-    label<=1 || label>n+1 || type!=1 && type!=2 && type!=4 && type!=5 && type!=6 ?
+    label<=1 || label>n+1 || !sv_value_type(type) ?
       sa_fail(s,label) : sv_row(s,n,35,label,payload,0,6,0,0);
 
 fn sc_choice(s:ints,n:int,condition:int,a:int,b:int) -> ints
@@ -1240,7 +1244,7 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     ints_get(t,at+4,0)==1 && (op==22 || op==23 || op==25 || op==26) &&
       (!sv_int_sequence(s,x) || op==22 && !sv_int_sequence(s,y) ||
         (op==23 || op==26) && sa_row_type(s,z)!=1) ? sa_fail(s,x) :
-    op==20 ? sl_bind_value(sv_empty(s,n)) :
+    op==20 ? sl_bind_value(sv_empty(s,n,ints_get(t,at+4,0)==3 ? 3 : 4)) :
     op==21 ? (sa_row_type(s,y)!=ints_get(t,at+4,0) ? sa_fail(s,y) : sl_bind_value(sv_append(s,n,x,y))) :
     op==22 && sa_row_type(s,x)==4 && sa_row_type(s,y)==4 ? sl_bind_value(sv_concat(s,n,x,y)) :
     op==23 ? sl_bind_value(sv_update(s,n,x,y,z)) :

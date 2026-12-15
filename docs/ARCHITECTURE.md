@@ -1894,6 +1894,16 @@ derives their source graphs and checks the actual call boundaries.
 The wire result begins with a u64-le element count, followed by
 i64-le or u16-le cells. A direct identity of an input region retains
 its original pointer/count pair and transfers the original bytes.
+An ordered concatenation of immutable input regions uses the same
+bulk transfer primitive once per span, in source order. Exact total
+helper composition can expose repeated or nested concatenations;
+empty spans contribute no bytes. The decoder reconstructs the ordered
+source span list and checks each pointer/count pair, while the
+independent length proof establishes the result count. This path
+does not emit an element kernel or reserve an output page, and can
+therefore use all six incoming register lanes. Longer shared graphs
+retain the general bounded-page path instead of expanding an
+unbounded machine instruction list.
 Other results use one 4096-byte stack page. The checked loop starts
 with zero cursor and occupied bytes, demands exactly one element
 while cursor is below count, writes one complete cell, and flushes
@@ -1910,6 +1920,26 @@ the shared control graph, intersecting branch results with direct
 comparison facts. This avoids expanding the decision DAG merely to
 prove a clamp fits a signed machine word; the existing control and
 certificate proof remains available for other cases.
+
+Local nested records, generic sequences and tagged alternatives can
+contain text and integer collection regions. Their value type admission
+is shared rather than duplicated in each constructor. Empty text uses
+the same typed empty-view operation as an empty sequence. Source
+result demands retain the authored body and lexical arm syntax when
+available and independently check the resulting typed identity.
+The canonical graph route also handles lowered match expressions
+with empty text defaults. The independent verifier retains literal
+text as a UTF-16 string with lazy coordinate demand, not a copied
+array of symbol expressions.
+
+On DE3 an exact comparison of two equivalent result computations
+over 1,048,576 signed 64-bit elements (8 MiB) used seven measured
+process executions per path after two warmups, with alternating
+order and SHA-256 comparison of complete output. Ordered transfers
+had a 37.4 ms median versus 43.8 ms for the element stream; image
+sizes were 788 and 1,180 bytes, respectively. This experiment
+includes process launch and pipe I/O; it is not a general compiler
+or application throughput estimate.
 
 Dynamic nested external structures and general iteration-valued
 results remain subsequent physical projections.

@@ -107,11 +107,16 @@ export function checkLinuxRegionImage(plan,image){
     take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x88));
     take(0x48,0x89,0x84,0x24);imm(stream.countOffset);
     take(0x48,0x8d,0xb4,0x24);imm(stream.countOffset);take(0xba);imm(8);transfer(1,false);
-    if(stream.kind==="borrowed"){
-      const region=regions[stream.direct],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer),
-        count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
-      registerLane(6,ptr.offset,true);registerLane(2,count.offset,false);
-      take(0x48,0xc1,0xe2,stream.width===8?3:1);transfer(1,true);
+    if(stream.kind!=="stream"){
+      // The plan reconstructs the exact ordered source concatenation.
+      // Decode every transfer against the declared pointer/count pair.
+      // With no output stores, no intermediate buffer is addressable.
+      for(const index of stream.segments){
+        const region=regions[index],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer),
+          count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
+        registerLane(6,ptr.offset,true);registerLane(2,count.offset,false);
+        take(0x48,0xc1,0xe2,stream.width===8?3:1);transfer(1,true);
+      }
     }else{
       const zero=offset=>{take(0x48,0xc7,0x84,0x24);imm(offset);imm(0);};
       const flush=()=>{take(0x48,0x8d,0xb4,0x24);imm(stream.bufferOffset);
@@ -172,7 +177,8 @@ export function checkLinuxRegionImage(plan,image){
         layout:"region counts, scalar words, contiguous region payloads",maximumRegionBytes:0xffffffff,
         lanes:borrowed.layout.lanes},
       output:stream?{type:fn.resultType,encoding:stream.width===8?"i64-le":"u16-le",
-        header:"u64-le element count",mode:stream.kind,...(stream.kind==="stream"?{bufferBytes:stream.bufferBytes}:{})}:
+        header:"u64-le element count",mode:stream.kind,...(stream.kind==="stream"?{bufferBytes:stream.bufferBytes}:
+          stream.kind==="segments"?{segments:stream.segments.map(i=>regions[i].name),law:"ordered-borrowed-concatenation-v1"}:{})}:
         {type:"int",encoding:"i64-le",bytes:8},
       exitCodes:{success:0,io:2,admissionOrRepresentation:3,allocation:4},
       admission:admission?{offset:admissionAt,bytes:computationAt-admissionAt,evidence:admission}:null,
@@ -182,7 +188,7 @@ export function checkLinuxRegionImage(plan,image){
       runtime:{interpreter:false,dynamicLinker:false,libc:false,
         systemCalls:[...(headerBytes?["read"]:[]),...(regions.length?["mmap"]:[]),"write","exit"],
         arenaMappings:regions.length?1:0,intermediateCopies:0,
-        ...(stream?{outputMaterialization:stream.kind==="borrowed"?"none":"bounded-page"}:{})}};
+        ...(stream?{outputMaterialization:stream.kind==="stream"?"bounded-page":"none"}:{})}};
   }
   if(calls.some(c=>c.target!==p+kernel.entrypoints[c.name]))invalid("kernel entry relocation");
   if(!b.subarray(p).equals(Buffer.from(kernel.bytes)))invalid("record body differs from canonical lowering");

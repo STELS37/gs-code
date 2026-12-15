@@ -252,6 +252,8 @@ fn sa_atom(s:ints,t:ints,u:ints,symbols:ints,selection:ints,id:int,token:int,n:i
       ints_get(s,8,0)==1 ?
         sa_path_flush(iterate(sa_path_step,end-start,ints_set(ints_set(s,11,1),12,0),
           symbols,u,selection,id,start),selection,id) : sa_fail(s,id)) :
+    ints_get(s,8,0)==1 && end==start+2 && ints_get(u,start,-1)==34 && ints_get(u,end-1,-1)==34 ?
+      ints_set(sa_new(s,id,20,0,0),sa_row(s,ints_get(s,2,0)+1)+4,3) :
     ints_get(s,8,0)==1 && label>1 ? sa_new(s,id,32,label,0) :
     sa_decimal(s,u,id,start,end);
 

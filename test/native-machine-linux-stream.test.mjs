@@ -68,23 +68,35 @@ test("GS streaming result ABI uses fixed pages for computed lengths and directly
     arrays.map(b=>({a:[1n],b,i:0n,j:lo})),"borrowed");
   cases(dir,"fn f(a:ints,i:int)->ints=ints_set(a,i,9);",
     arrays.flatMap(a=>[lo,-1n,0n,BigInt(a.length)-1n,BigInt(a.length),hi].map(i=>({a,i}))));
-  cases(dir,"fn f(a:ints,b:ints)->ints=ints_concat(a,b);",
-    arrays.map(a=>({a,b:[lo,hi]})));
+  const concat=cases(dir,"fn f(a:ints,b:ints)->ints=ints_concat(a,b);",
+    arrays.flatMap(a=>[[],[lo,hi]].map(b=>({a,b}))),"segments");
+  assert.deepEqual(concat.a.manifest.output.segments,["a","b"]);
+  assert.equal(concat.a.manifest.output.bufferBytes,undefined);
+  cases(dir,"fn f(a:ints,b:ints,c:ints)->ints=ints_concat(ints_concat(c,a),b);",
+    arrays.map(a=>({a,b:[hi],c:[lo]})),"segments");
+  cases(dir,"fn f(a:ints)->ints=ints_concat(a,ints());",arrays.map(a=>({a})),"borrowed");
   cases(dir,"fn f(a:ints,b:ints,c:bool)->ints=c?ints_concat(a,b):ints_set(b,0,7);",
     arrays.flatMap(a=>[true,false].map(c=>({a,b:[lo,hi],c}))));
   cases(dir,"fn f(a:ints)->ints=g(a);fn g(a:ints)->ints=ints_concat(a,a);",
-    arrays.map(a=>({a})), "stream",nativeGraphSchema);
+    arrays.map(a=>({a})), "segments",nativeGraphSchema);
   const noRegions=cases(dir,"fn f(x:int)->ints=ints(x,2,x);",edges.map(x=>({x})));
   assert.equal(noRegions.a.manifest.runtime.arenaMappings,0);
   assert.deepEqual(noRegions.a.manifest.runtime.systemCalls,["read","write","exit"]);
   const noInputs=cases(dir,"fn f()->ints=ints(1,2);",[{}]);
   assert.deepEqual(noInputs.a.manifest.runtime.systemCalls,["write","exit"]);
-  cases(dir,"fn f()->ints=ints();",[{}]);
+  cases(dir,"fn f()->ints=ints();",[{}],"segments");
 }));
 test("GS text output preserves UTF-16 code units across direct, concatenated, conditional and clipped views",{skip:!linux},()=>temp(dir=>{
   const texts=["","a","a\u0000\ud800\udfff\uffff",...([2047,2048,2049,4097].map(n=>"a\ud800\uffff".repeat(Math.ceil(n/3)).slice(0,n)))];
   cases(dir,"fn f(a:text)->text=a;",texts.map(a=>({a})),"borrowed");
-  cases(dir,"fn f(a:text,b:text)->text=text_concat(a,b);",texts.map(a=>({a,b:"\u0000\udfff"})));
+  cases(dir,'fn f()->text="";',[{}],"segments");
+  cases(dir,'fn f(a:text)->text=text_concat(a,"");',texts.map(a=>({a})),"borrowed");
+  cases(dir,'fn f(a:text,c:bool)->text=c?a:"";',texts.flatMap(a=>[false,true].map(c=>({a,c}))));
+  const concat=cases(dir,"fn f(a:text,b:text)->text=text_concat(a,b);",
+    texts.flatMap(a=>["","\u0000\udfff"].map(b=>({a,b}))),"segments");
+  assert.deepEqual(concat.a.manifest.output.segments,["a","b"]);
+  cases(dir,"fn f(a:text,b:text,c:text)->text=text_concat(text_concat(c,a),b);",
+    texts.map(a=>({a,b:"\u0000",c:"\udfff"})),"segments");
   cases(dir,"fn f(a:text,b:text,c:bool)->text=c?a:b;",
     texts.flatMap(a=>[true,false].map(c=>({a,b:"\u0000\uffff",c}))));
   cases(dir,"fn f(a:text,i:int,j:int)->text=text_slice(a,i,j);",
@@ -92,6 +104,34 @@ test("GS text output preserves UTF-16 code units across direct, concatenated, co
       .concat(texts.slice(3).map(a=>({a,i:1n,j:hi}))));
   cases(dir,"fn f(a:text,b:text,i:int)->text=text_slice(text_concat(a,b),i,text_len(text_concat(a,b)));",
     edges.map(i=>({a:"a\ud800",b:"\u0000\uffff",i})));
+}));
+test("nested dynamic local values share text and integer regions through records, sequences and active alternatives",{skip:!linux},()=>temp(dir=>{
+  const text="A\u0000\ud800\uffff",long="中\udfff".repeat(2050);
+  const texts=[[],[text,""],["",text],[long,text],[text,long]].filter(pair=>pair.length);
+  const choices=texts.flatMap(([a,b])=>[false,true].map(c=>({a,b,c})));
+  const indices=texts.flatMap(([a,b])=>edges.flatMap(i=>[{a,b,i},{a,b,i:1n}]));
+  cases(dir,'fn f(a:text,b:text,c:bool)->text=field(c?record(payload:a):record(payload:b),"payload");',choices);
+  cases(dir,'fn f(a:text,b:text,c:bool)->text=field(field(record(outer:record(payload:c?a:b)),"outer"),"payload");',choices);
+  cases(dir,'fn f(a:text,b:text,i:int)->text=seq_get(seq(text,a,b),i,a);',indices);
+  cases(dir,'fn f(a:text,b:text,i:int)->text=seq_get(seq_set(seq(text,a,b),i,b),0,a);',indices);
+  const R="record(payload:text)",C="choice(error:text,ok:"+R+")";
+  const choiceSource='fn f(a:text,b:text,c:bool)->text=match(c?variant('+C+',"ok",record(payload:a)):variant('+C+',"error",b),ok(r):field(r,"payload"),error(t):t);';
+  const choice=cases(dir,choiceSource,choices);
+  // Canonical graph input must compile as well as original authored text.
+  // Its lowered match contains synthetic empty text fallbacks.
+  const ir=compileNativeLinuxExecutable(choice.p,"f",{selfhost:true});
+  assert.deepEqual(verifyNativeLinuxExecutable(choice.p,"f",ir.image,{selfhost:true}),ir.manifest);
+  for(const args of choices)assert.equal(output("text",execute(dir,ir.image,input(choice.p,"f",args))),runNativeProgram(choice.p,"f",args));
+  cases(dir,'fn f(a:text,b:text,i:int)->text=field(seq_get(seq('+R+',record(payload:a),record(payload:b)),i,record(payload:b)),"payload");',indices);
+  cases(dir,'fn f(a:ints,b:ints,i:int)->ints=seq_get(seq(ints,a,b),i,a);',
+    edges.map(i=>({a:[lo,hi],b:[3n,0n],i})));
+  const source='fn f(a:text,b:text,i:int)->int=text_len(seq_get(seq(text,a,b),i,a));',
+    {p,a}=build(source);
+  for(const args of indices){
+    const result=execute(dir,a.image,input(p,"f",args));
+    assert.equal(result.status,0);
+    assert.equal(result.stdout.readBigInt64LE(),runNativeProgram(p,"f",args));
+  }
 }));
 test("independent stream decoder rejects corrupt cursor, stores, page geometry and proof bodies",{skip:!linux},()=>temp(dir=>{
   const source="fn f(a:ints,i:int)->ints requires i>=0=ints_set(a,i,9);",{p,a}=build(source);
@@ -116,6 +156,18 @@ test("independent stream decoder rejects corrupt cursor, stores, page geometry a
   const shift=bad.indexOf(Buffer.from([0x48,0xc1,0xe2,3]),direct.a.manifest.entry.offset);
   assert.ok(shift>direct.a.manifest.entry.offset);bad[shift+3]=2;
   assert.throws(()=>verifyNativeLinuxExecutable(direct.p,"f",bad,{selfhost:true}));
+  const concat=build("fn f(a:ints,b:ints)->ints=ints_concat(b,a);");
+  assert.deepEqual(concat.a.manifest.output.segments,["b","a"]);
+  const wrong=Buffer.from(concat.a.image),entryEnd=concat.a.manifest.entry.offset+concat.a.manifest.entry.bytes;
+  // Find the second actual bulk transfer and replace its count lane
+  // with the other region's count. A same-width opcode is not evidence.
+  const shifts=[];for(let at=concat.a.manifest.entry.offset;at<entryEnd-4;at++)
+    if(wrong.subarray(at,at+4).equals(Buffer.from([0x48,0xc1,0xe2,3])))shifts.push(at);
+  assert.equal(shifts.length,2);
+  const countAt=shifts[1]-8;
+  assert.deepEqual([...wrong.subarray(countAt,countAt+4)],[0x48,0x8b,0x94,0x24]);
+  wrong.writeUInt32LE(wrong.readUInt32LE(countAt+4)+16,countAt+4);
+  assert.throws(()=>verifyNativeLinuxExecutable(concat.p,"f",wrong,{selfhost:true}));
 }));
 test("conditional interval reasoning proves clamps without narrowing an unguarded arithmetic operand",()=>{
   const int=value=>({op:"literal",type:"int",value:String(value)}),v=name=>({op:"var",type:"int",name}),

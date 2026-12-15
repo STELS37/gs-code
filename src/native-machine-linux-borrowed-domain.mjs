@@ -2,6 +2,32 @@
 import {validateNativeProgram} from "./native-language.mjs";
 import {nativeRegionInputLayout} from "./native-machine-region-verify.mjs";
 import {machineArguments} from "./native-machine-domain.mjs";
+import {composeNativeTotalCalls} from "./native-link.mjs";
+import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
+
+// The ordered concatenation law is constructive: each leaf is exactly
+// an original immutable input region, in source order and with its own
+// actual count. The verified length demand supplies the same sum.
+// Do not expand exponentially shared concatenations into machine code:
+// a larger expression still uses the ordinary bounded-page stream.
+function borrowedSegments(program,fn,regions){
+  const composed=composeNativeTotalCalls(program,fn.name,{region:fn.body});
+  if(composed.status!=="equivalent")return undefined;
+  const maximumInlineSegments=16;
+  const concat=fn.resultType==="ints"?"ints_concat":"text_concat";
+  const [segments]=mapNativeExpressionGraph([composed.body],(e,children)=>{
+    if(e.type!==fn.resultType)return undefined;
+    if(e.op==="var"){
+      const index=regions.findIndex(r=>r.name===e.name&&r.type===e.type);
+      return index<0?undefined:[index];
+    }
+    if(e.op==="ints"&&!e.args.length||e.op==="literal"&&e.type==="text"&&e.value==="")return [];
+    if(e.op===concat&&children.every(c=>c!==undefined)&&
+      children[0].length+children[1].length<=maximumInlineSegments)
+      return [...children[0],...children[1]];
+  });
+  return segments;
+}
 
 export const sourceRegionResult=type=>type==="ints"||type==="text";
 export function linuxBorrowedRegionPlan(input,name){
@@ -39,25 +65,26 @@ export function linuxBorrowedRegionPlan(input,name){
     const lengthName=fresh("gs_region_result_length"),elementName=fresh("gs_region_result_element");
     let indexName="gs_region_output_index";
     while(fn.parameters.some(p=>p.name===indexName))indexName+="_";
-    const width=fn.resultType==="ints"?8:2,
-      direct=fn.body.op==="var"?regions.findIndex(r=>r.name===fn.body.name&&r.type===fn.resultType):-1;
+    const width=fn.resultType==="ints"?8:2,segments=borrowedSegments(program,fn,regions),
+      direct=segments?.length===1?segments[0]:-1,
+      kind=direct>=0?"borrowed":segments?"segments":"stream";
     const lengthOp=width===8?"ints_len":"text_len",elementOp=width===8?"ints_get":"text_at";
     const length={name:lengthName,parameters:fn.parameters,resultType:"int",requires:fn.requires,ensures:[],
       body:{op:lengthOp,type:"int",args:[fn.body]}};
     const element={name:elementName,parameters:[...fn.parameters,{name:indexName,type:"int"}],
       resultType:"int",requires:fn.requires,ensures:[],
       body:{op:elementOp,type:"int",args:[fn.body,{op:"var",type:"int",name:indexName},...(width===8?[literal(0)]:[])]}};
-    // A direct borrowed result is an exact source identity, so the same
-    // region can be written in bulk. No element kernel or extra lane.
-    if(direct<0&&lanes.length>=6)throw new Error("GS streaming result needs an index lane in the six-word native ABI");
+    // Exact borrowed concatenations use existing input regions directly.
+    // Only a result that needs actual computation needs an index lane.
+    if(kind==="stream"&&lanes.length>=6)throw new Error("GS streaming result needs an index lane in the six-word native ABI");
     const projectionProgram=validateNativeProgram({schema:program.schema,functions:[
-      ...program.functions,length,...(direct<0?[element]:[])]});
+      ...program.functions,length,...(kind==="stream"?[element]:[])]});
     // The frame stores the result count, cursor and occupied byte count.
     // Output uses one reusable stack page, independent of logical length.
     const countOffset=frameBytes,indexOffset=frameBytes+8,usedOffset=frameBytes+16,
       bufferOffset=frameBytes+32,bufferBytes=4096;
-    frameBytes=direct>=0?frameBytes+32:bufferOffset+bufferBytes;
-    output={kind:direct>=0?"borrowed":"stream",width,direct,lengthName,elementName,indexName,
+    frameBytes=kind==="stream"?bufferOffset+bufferBytes:frameBytes+32;
+    output={kind,width,direct,segments,lengthName,elementName,indexName,
       program:projectionProgram,countOffset,indexOffset,usedOffset,bufferOffset,bufferBytes,
       indexRegister:machineArguments[lanes.length]};
   }

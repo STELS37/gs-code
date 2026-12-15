@@ -55,7 +55,25 @@ export function compileNativeLinuxBorrowed(input,name,{isolate=false,compilerIma
     // function anew with a different contract or guessing its shape.
     const names=[output.lengthName,...(output.kind==="stream"?[output.elementName]:[])];
     const declarations=names.map(n=>output.program.functions.find(f=>f.name===n));
-    outputSource=source+"\n"+declarations.map(f=>renderNativeDeclaration(f,{bindings:true})).join("\n")+"\n";
+    const clauses=index.declarations[ordinal].clauses,
+      body=clauses.find(c=>c.kind==="body");
+    // Preserve the original lexical expression, including match arms.
+    // Rendering its lowered graph can introduce synthetic inactive
+    // payloads and lose source constructs the freestanding compiler
+    // already handles. The typed hash still checks every projection.
+    const render=f=>{
+      if(!body)return renderNativeDeclaration(f,{bindings:true});
+      const expression="("+source.slice(body.sourceStart,body.sourceEnd)+")",
+        requires=clauses.filter(c=>c.kind==="requires").map(c=>
+          " requires "+source.slice(c.sourceStart,c.sourceEnd)).join("");
+      const demand=f.name===output.lengthName?
+        (output.width===8?"ints_len":"text_len")+"("+expression+")":
+        (output.width===8?"ints_get":"text_at")+"("+expression+", "+output.indexName+
+          (output.width===8?", 0":"")+")";
+      return "fn "+f.name+"("+f.parameters.map(p=>p.name+":"+p.type).join(",")+
+        ")->int"+requires+" = "+demand+";";
+    };
+    outputSource=source+"\n"+declarations.map(render).join("\n")+"\n";
     const actual=compileNative(outputSource,{schema:program.schema});
     if(declarations.some(f=>actual.functions.find(g=>g.name===f.name)?.semanticHash!==f.semanticHash))
       fail("output demand source differs from canonical projection");

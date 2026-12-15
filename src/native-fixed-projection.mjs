@@ -186,18 +186,20 @@ function readFinite(view,index,fallback,budget){
     const valid=both(integerBinary("gte",index,int(0)),integerBinary("lt",index,view.length));
     return select(valid,view.uniform,fallback);
   }
-  if(v.kind==="literal"){
-    if(i!==undefined)return v.items[Number(i)]??fallback;
-    if(!v.items.length)return fallback;
+  if(v.kind==="literal"||v.kind==="text-literal"){
+    const size=v.kind==="literal"?v.items.length:v.text.length,
+      item=j=>v.kind==="literal"?v.items[j]:scalarProjection(int(v.text.charCodeAt(j)));
+    if(i!==undefined)return item(Number(i))??fallback;
+    if(!size)return fallback;
     // Balanced decisions avoid a linear chain for an unknown index.
     function choose(lo,hi){
       if(--budget.remaining<0)fail("finite element demand exceeds composition work budget");
-      if(hi-lo===1)return v.items[lo];
+      if(hi-lo===1)return item(lo);
       const mid=lo+Math.floor((hi-lo)/2);
       return select(integerBinary("lt",index,int(mid)),choose(lo,mid),choose(mid,hi));
     }
     const valid=both(integerBinary("gte",index,int(0)),integerBinary("lt",index,view.length));
-    return select(valid,choose(0,v.items.length),fallback);
+    return select(valid,choose(0,size),fallback);
   }
   if(v.kind==="choice")return select(v.condition,finiteRead(v.a,index,fallback,budget),finiteRead(v.b,index,fallback,budget));
   if(v.kind==="concat"){
@@ -260,6 +262,7 @@ function equalFiniteSequences(a,b){
   if(length.op==="literal"&&!length.value)return length;
   if(a.bound===0n||b.bound===0n)return length;
   if(a.uniform&&b.uniform)return both(length,equalProjection(a.uniform,b.uniform));
+  if(x.kind==="text-literal"&&y.kind==="text-literal")return bool(x.text===y.text);
   if(x.kind==="literal"&&y.kind==="literal"){
     if(x.items.length!==y.items.length)return bool(false);
     return x.items.reduce((prior,item,i)=>both(prior,equalProjection(item,y.items[i])),length);
@@ -280,7 +283,13 @@ function equalFiniteSequences(a,b){
 
 export function projectFixedNativeNode(e,children){
   if(e.op==="literal"){
-    if(e.type==="text")return {type:"text",label:e.value};
+    // A literal can be a structural label or an ordinary text value.
+    // Both use the same exact UTF-16 string; only an actual element
+    // demand creates scalar coordinates, never one allocation per unit.
+    if(e.type==="text")return {type:"text",label:e.value,
+      sequence:{kind:"text-literal",text:e.value},length:intern(int(e.value.length)),
+      bound:BigInt(e.value.length),
+      sample:e.value.length?scalarProjection(int(e.value.charCodeAt(0))):undefined};
     if(scalar(e.type))return scalarProjection(e);
     fail("unsupported literal in fixed integer projection");
   }
