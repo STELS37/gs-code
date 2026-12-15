@@ -637,6 +637,8 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   // Derived summaries and ordinary result entries compete in the same
   // bounded scope. A summary owns no input array or previous revision.
   const summary={
+    // A planning quote must not promote a rejected alternative.
+    peek:key=>summaries.get(key)?.value,
     get(key){
       const entry=summaries.get(key);
       if(!entry)return;
@@ -774,7 +776,7 @@ export function createNativeRevisionDemand(options={}){
       try{
         let result,count=requests.length;
         if(sequence!==undefined){
-          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0,retainHistory:true,jointMoments:options.jointMoments!==false,observedBlocks:options.observedBlocks!==false,residentStreams:options.residentStreams!==false,observedScalarPlans:options.observedScalarPlans!==false,observedPull:options.observedPull!==false,observedPullAdaptive:options.observedPullAdaptive!==false,observedPullAligned:options.observedPullAligned!==false,observedPullReadLaws:options.observedPullReadLaws!==false,observedPullMoments:options.observedPullMoments!==false,observedPullSpan:options.observedPullSpan!==false,positionalGuards:options.positionalGuards!==false,alignedStreams:options.alignedStreams!==false,observedFilters:options.observedFilters!==false,keyedFolds:options.keyedFolds!==false,keyedOuter:options.keyedOuter!==false});
+          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0,retainHistory:true,jointMoments:options.jointMoments!==false,observedBlocks:options.observedBlocks!==false,residentStreams:options.residentStreams!==false,observedScalarPlans:options.observedScalarPlans!==false,observedPull:options.observedPull!==false,observedPullAdaptive:options.observedPullAdaptive!==false,observedPullAligned:options.observedPullAligned!==false,observedPullReadLaws:options.observedPullReadLaws!==false,observedPullMoments:options.observedPullMoments!==false,observedPullSpan:options.observedPullSpan!==false,observedPullEconomy:options.observedPullEconomy!==false,positionalGuards:options.positionalGuards!==false,alignedStreams:options.alignedStreams!==false,observedFilters:options.observedFilters!==false,keyedFolds:options.keyedFolds!==false,keyedOuter:options.keyedOuter!==false});
           result=sequences.run(program,requests,sequence);
           count*=result.epochs.length;
         }else result={values:evaluateNativeEntries(program,requests,scope.memo)};

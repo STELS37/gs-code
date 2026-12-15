@@ -270,18 +270,52 @@ export function synthesizeObservedAdditiveBasis(fn,offset,captures){
 // scalar work (the current positional compiler's execution model),
 // with a fixed recorder/accumulator cost and a conservative charge for
 // reading a collection. A declined refinement keeps the original law.
+const observedRowCosts=new WeakMap();
 export function observedMomentRowCost(root){
-  return 8+mapNativeExpressionGraph([root],(e,args)=>
+  const canonical=shareNativeExpressionRoots([root])[0],known=observedRowCosts.get(canonical);
+  if(known!==undefined)return known;
+  const cost=8+mapNativeExpressionGraph([canonical],(e,args)=>
     Math.min(65536,(e.op==="ints_get"?8:e.op==="ints_len"?3:e.op==="mul"?2:
       e.op==="var"||e.op==="literal"?0:1)+(args??[]).reduce((a,b)=>a+b,0)))[0];
+  observedRowCosts.set(canonical,cost);return cost;
 }
 // Reduce the span of coefficient-free row laws when the consumers
 // are linearly dependent. Every candidate lives on the same admitted
 // driver and capture ABI (checked by the caller). This is the row-space
 // basis, not a new collection or persistent cache.
-export function synthesizeObservedMomentSpan(offsets,coefficients){
-  const span=exactIntegerRowBasis(coefficients);
-  if(!span||span.basis.length>=Math.min(offsets.length,coefficients.length))return;
+// One weakly owned static certificate per canonical leading expression.
+// No sequence identity or captured value is retained here. Request
+// permutations reuse the same exact coefficient matrix proof.
+const observedMomentSpans=new WeakMap();
+export function synthesizeObservedMomentSpan(offsets,coefficients,metrics){
+  if(!offsets.length||offsets.length>64||coefficients.length>64||
+    coefficients.some(r=>r.length!==offsets.length))return;
+  // Do not retain an unbounded coefficient key for a declined proof.
+  const limit=1n<<4096n;
+  if(coefficients.some(r=>r.some(c=>typeof c!=="bigint"||c>=limit||c<=-limit)))return;
+  offsets=Object.freeze(shareNativeExpressionRoots(offsets).slice());
+  const rows=coefficients.map((row,i)=>({row,i,key:row.join(",")})),
+    ordered=rows.slice().sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0),
+    key=ordered.map(r=>r.key).join(";"),anchor=offsets[0],
+    prior=observedMomentSpans.get(anchor);
+  function reorder(plan){
+    if(!plan)return;
+    const recipes=[];
+    for(let i=0;i<ordered.length;i++)recipes[ordered[i].i]=plan.recipes[i];
+    return {...plan,recipes:Object.freeze(recipes)};
+  }
+  if(prior?.key===key&&prior.offsets.length===offsets.length&&
+    prior.offsets.every((e,i)=>e===offsets[i])){
+    if(metrics)metrics.observedPullSpanProofReuses++;
+    return reorder(prior.plan);
+  }
+  const span=exactIntegerRowBasis(ordered.map(r=>r.row));
+  if(metrics)metrics.observedPullSpanProofBuilds++;
+  function remember(plan){
+    observedMomentSpans.set(anchor,{offsets,key,plan});
+    return reorder(plan);
+  }
+  if(!span||span.basis.length>=Math.min(offsets.length,coefficients.length))return remember(undefined);
   const combine=row=>{
     let terms=row.flatMap((c,i)=>!c?[]:[c===1n?offsets[i]:c===-1n?op("neg",offsets[i]):op("mul",literal(c),offsets[i])]);
     if(!terms.length)return literal(0n);
@@ -293,7 +327,10 @@ export function synthesizeObservedMomentSpan(offsets,coefficients){
     return shareNativeExpressionRoots(terms)[0];
   };
   const basis=span.basis.map(combine);
-  return {basis,recipes:span.recipes,supports:span.basis.map(row=>row.flatMap((c,i)=>c?[i]:[])),cost:basis.reduce((n,e)=>n+observedMomentRowCost(e),0)};
+  return remember(Object.freeze({basis:Object.freeze(basis),
+    recipes:Object.freeze(span.recipes.map(r=>Object.freeze({weights:Object.freeze(r.weights),denominator:r.denominator}))),
+    supports:Object.freeze(span.basis.map(row=>Object.freeze(row.flatMap((c,i)=>c?[i]:[])))),
+    cost:basis.reduce((n,e)=>n+observedMomentRowCost(e),0)}));
 }
 
 // Refine the same verified affine coefficients into index-independent

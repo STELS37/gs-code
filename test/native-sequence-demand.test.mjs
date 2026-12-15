@@ -3761,6 +3761,9 @@ test("exact observed row-space basis combines different powers and survives coef
     r=d.run(p,req.slice().reverse(),{baseSequenceRevision:r.sequenceRevision});
     assert.deepEqual(r.epochs[0].values,expected().reverse());
     assert.equal(r.execution.observedPullBasisRows,0);
+    assert.ok(r.execution.observedPullSpanProofReuses>0);
+    assert.equal(r.execution.observedPullSpanProofBuilds,0);
+    assert.ok(r.execution.observedScalarPlanReuses>0);
     function edit(name,at,remove,insert){
       const xs=initial[name],length=xs.length;
       xs.splice(at,remove,...insert);
@@ -3825,4 +3828,53 @@ test("large factored observed polynomials avoid distributive expansion and retai
     const ordinary=runNativeSequenceDemand(p,req,{initial},{...options,observedPullMoments:false});
     assert.deepEqual(r.epochs[0].values,ordinary.epochs[0].values);
   }finally{d.close();}
+});
+
+test("observed economy reuses established original laws before creating a redundant basis",()=>{
+  const weights=[2,-3,5],source=ws=>[
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    ...ws.flatMap((c,i)=>[
+      "fn econ_step_"+i+"(a:int,x:int,j:int,t:ints)->int=a+("+c+")*ints_get(t,x,0);",
+      "fn econ_root_"+i+"(s:ints,t:ints,u:ints)->int=fold(econ_step_"+i+",s,"+(i+7)+",lookup(t,u));"
+    ])
+  ].join("\n"),p=graph(source(weights)),n=8192,
+    s=Array.from({length:n},(_,i)=>String(i)),t=s.slice(),u=s.map((_,i)=>String(i%31-15)),
+    initial={s,t,u},req=weights.map((_,i)=>namedRequest("econ_root_"+i,{s:"s",t:"t",u:"u"})),
+    options={resources:false,maxMemoBytes:16*1024*1024};
+  const expected=(ws=weights)=>{
+    const sum=s.reduce((a,x)=>a+BigInt(u[Number(t[Number(x)])]),0n);
+    return ws.map((c,i)=>BigInt(i+7)+BigInt(c)*sum);
+  };
+  for(const enabled of [false,true]){
+    const d=createNativeRevisionDemand({...options,observedPullEconomy:enabled});
+    try{
+      let r;
+      for(let i=0;i<req.length;i++){
+        r=d.run(p,[req[i]],i?{baseSequenceRevision:r.sequenceRevision}:{initial});
+        assert.deepEqual(r.epochs[0].values,[expected()[i]]);
+      }
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+      assert.deepEqual(r.epochs[0].values,expected());
+      if(enabled){
+        assert.equal(r.execution.observedPullEconomyDirect,3);
+        assert.equal(r.execution.observedPullEconomyQuotedRows,3*n);
+        assert.equal(r.execution.observedPullBasisRows,0);
+        assert.equal(r.execution.observedPhysicalReads,0);
+      }else{
+        assert.equal(r.execution.observedPullBasisRows,n);
+        assert.equal(r.execution.observedPhysicalReads,2*n);
+      }
+      // A change of the formulas destroys original-law identities, but
+      // does not change the underlying coefficient-free mathematical sum.
+      const next=[19,-7,11],revised=graph(source(next));
+      r=d.run(revised,req,{baseSequenceRevision:r.sequenceRevision});
+      assert.deepEqual(r.epochs[0].values,expected(next));
+      assert.equal(r.execution.observedPullBasisTerms,1);
+      r=d.run(revised,req.slice().reverse(),{baseSequenceRevision:r.sequenceRevision});
+      assert.deepEqual(r.epochs[0].values,expected(next).reverse());
+      assert.equal(r.execution.observedPullBasisRows,0);
+      assert.equal(r.execution.observedPhysicalReads,0);
+    }finally{d.close();}
+  }
 });
