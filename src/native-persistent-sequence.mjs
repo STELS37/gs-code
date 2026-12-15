@@ -308,7 +308,7 @@ export function projectNativeSequenceBlocks(values,{typed=false,project,measure,
       const retained=prior?.children&&same(prior.children[0],left.root)&&same(prior.children[1],right.root);
       const geometry=retained?prior:!left.root?right:!right.root?left:
         {root:join(left.root,right.root),bytes:96+left.bytes+right.bytes};
-      const result=combineRecord?{root:geometry.root,bytes:geometry.bytes,...combineRecord(left,right)}:geometry;
+      const result=combineRecord?{root:geometry.root,bytes:geometry.bytes,...combineRecord(left,right,node,index,prior)}:geometry;
       return previous?{...result,children:[left.root?new WeakRef(left.root):null,right.root?new WeakRef(right.root):null]}:result;
     },
     read,write
@@ -400,7 +400,8 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
       }
       if(remaining.length){
         const right=visit(normalized.map(v=>({...v,offset:v.offset+v.stride*cut})),count-cut,remaining,origin+cut);
-        for(const d of remaining)computed.set(d,algebra.combine(d,left.get(d),right.get(d),cut));
+        for(const d of remaining)computed.set(d,algebra.combine(d,left.get(d),right.get(d),cut,
+          d.columns.map(c=>normalized[c]),origin,count));
         metrics.compositions=(metrics.compositions??0)+remaining.length;
       }
     }

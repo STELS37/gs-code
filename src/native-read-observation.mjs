@@ -497,6 +497,10 @@ function packedRanges(payload){
     for(let i=0;i<d.ranges.n;i+=2)result.push([ordinalAt(d.ranges,i),ordinalAt(d.ranges,i+1)]);
     return result;
   }
+  const c=d.coordinates;
+  // Implicit consecutive ordinals already describe one exact range.
+  // Do not enumerate their points merely to establish its coverage.
+  if(!c.data&&(c.n<=1||c.step===1))return c.n?[[c.first,c.first+c.n]]:[];
   const result=[];
   for(let i=0;i<d.coordinates.n;i++){
     const point=ordinalAt(d.coordinates,i),last=result.at(-1);
@@ -505,7 +509,24 @@ function packedRanges(payload){
   }
   return result;
 }
-export function mergeNativePackedObservation(a,b,limit=128){
+// Both packed operands already supply sorted, disjoint intervals.
+// Preserve exactly the same compaction as compactCoverage, without
+// re-sorting their union or enumerating an implicit progression.
+function unionPackedRanges(a,b,limit){
+  const merged=[];let i=0,j=0;
+  while(i<a.length||j<b.length){
+    const next=j===b.length||i<a.length&&a[i][0]<=b[j][0]?a[i++]:b[j++];
+    const last=merged.at(-1);
+    if(last&&next[0]<=last[1])last[1]=Math.max(last[1],next[1]);
+    else merged.push(next.slice());
+  }
+  if(merged.length<=limit)return merged;
+  const size=Math.ceil(merged.length/limit),result=[];
+  for(let i=0;i<merged.length;i+=size)
+    result.push([merged[i][0],merged[Math.min(i+size,merged.length)-1][1]]);
+  return result;
+}
+export function mergeNativePackedObservation(a,b,limit=128,prior){
   if(!a&&!b)throw new Error("Expected observation evidence");
   if(keyedPayload(a)||keyedPayload(b)){
     const x=a&&packedPayloads.get(a),y=b&&packedPayloads.get(b);
@@ -519,7 +540,7 @@ export function mergeNativePackedObservation(a,b,limit=128){
         keys=[];
       }
     }
-    for(const p of [a,b])if(p?.kind==="key-coverage"){
+    for(const p of [prior,a,b])if(p?.kind==="key-coverage"){
       const d=packedPayloads.get(p);
       if(d.whole===whole&&d.keys.length===keys.length&&keys.every((k,i)=>k===d.keys[i])&&
         (mask?d.mask&&mask.every((word,i)=>word===d.mask[i]):!d.mask))return p;
@@ -529,10 +550,10 @@ export function mergeNativePackedObservation(a,b,limit=128){
   if(a===b&&a.kind==="coverage")return a;
   const x=a&&packedPayloads.get(a),y=b&&packedPayloads.get(b),
     whole=!!(x?.whole||y?.whole),length=whole?undefined:x?.length??y?.length,
-    ranges=whole?[]:compactCoverage([...(a?packedRanges(a):[]),...(b?packedRanges(b):[])],limit);
+    ranges=whole?[]:unionPackedRanges(a?packedRanges(a):[],b?packedRanges(b):[],limit);
   // A union that leaves an existing coverage unchanged needs no new
   // digest, buffer or allocation. This is common along repaired paths.
-  for(const p of [a,b])if(p?.kind==="coverage"){
+  for(const p of [prior,a,b])if(p?.kind==="coverage"){
     const d=packedPayloads.get(p),c=d.ranges;
     if(d.whole===whole&&d.length===length&&c.n===2*ranges.length&&
       ranges.every(([start,end],i)=>start===ordinalAt(c,i*2)&&end===ordinalAt(c,i*2+1)))return p;

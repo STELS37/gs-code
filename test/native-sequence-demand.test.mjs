@@ -2340,7 +2340,8 @@ test("observed gathers repair exactly the dependent rows and remove obsolete ind
     r=edit(r,"t",4097,"99");let e=check(r,0);
     assert.equal(e.observedImpactChecks,1);assert.equal(e.observedPointChecks,0);
     r=edit(r,"t",17,"99");e=check(r,8);
-    assert.equal(e.observedPatchedRows,8);assert.equal(e.observedPointChecks,8);
+    assert.equal(e.observedPatchedRows,8);assert.equal(e.observedPointChecks,1);
+    assert.ok(e.observedProofValidationHits>=7);
     assert.equal(e.observedReusedWithinBlock,8*127);
     r=edit(r,"s",17,"4097");check(r,128);
     r=edit(r,"t",17,"-17");check(r,7);
@@ -3030,7 +3031,8 @@ test("observed projections carry data-defined dependencies through derived captu
     // An input-only revision with identical projected storage must not
     // introduce a new derived token or force every observed point to be
     // checked when the next revision actually changes a projection.
-    assert.equal(e.observedPointChecks,20);
+    assert.equal(e.observedPointChecks,2);
+    assert.ok(e.observedProofValidationHits>=18);
     r=edit(r,"t",17,"77");assert.ok(check(r).observedStepEvaluations<n);
     r=edit(r,"s",7,"21");check(r);
     r=edit(r,"u",77,"19");check(r);
@@ -3093,6 +3095,75 @@ test("sealed observation columns preserve arbitrary integer widths, absence and 
   assert.equal(validNativePackedObservation(old,array),false);
 });
 
+test("unchanged packed parent coverage is reused exactly while changed geometry replaces it",async()=>{
+  const {packNativeObservation,repairNativePackedObservation,mergeNativePackedObservation,
+    nativePackedObservationIntersects,equalNativeObservationPayload}=await import("../src/native-read-observation.mjs");
+  const points=Array.from({length:128},(_,i)=>[i,BigInt(i)]),
+    a=packNativeObservation({whole:false,length:256,points:new Map(points)},new Map(points.map(([i])=>[i,1n<<BigInt(i)])),1n,128),
+    b=packNativeObservation({whole:false,points:new Map([[130,7n],[170,9n]])}),
+    old=mergeNativePackedObservation(a,b),
+    next=repairNativePackedObservation(a,1n<<17n,{whole:false,points:new Map([[17,999n]])},new Map([[17,1n<<17n]]),0n,128);
+  assert.equal(mergeNativePackedObservation(next,b,128,old),old);
+  const moved=repairNativePackedObservation(next,1n<<17n,{whole:false,points:new Map([[129,-111n]])},new Map([[129,1n<<17n]]),0n,128),
+    changed=mergeNativePackedObservation(moved,b,128,old);
+  assert.notEqual(changed,old);
+  assert.equal(nativePackedObservationIntersects(changed,[[17,18]]),false);
+  assert.equal(nativePackedObservationIntersects(changed,[[129,130]]),true);
+  assert.ok(equalNativeObservationPayload(changed,mergeNativePackedObservation(moved,b)));
+  // Compaction and arbitrary nonconsecutive coordinates keep the
+  // canonical coverage, including gaps and independently changed keys.
+  const sparse=packNativeObservation({whole:false,points:new Map(Array.from({length:256},(_,i)=>[i*3,BigInt(i)]))});
+  const compact=mergeNativePackedObservation(sparse,b,16);
+  assert.equal(mergeNativePackedObservation(sparse,b,16,compact),compact);
+  assert.ok(nativePackedObservationIntersects(compact,[[765,766]]));
+  const keyed=packNativeObservation({keyed:true,whole:false,points:new Map([["a",1n],["b",2n]])}),
+    other=packNativeObservation({keyed:true,whole:false,points:new Map([["c",3n]])}),
+    keyCoverage=mergeNativePackedObservation(keyed,other);
+  const changedKeyed=packNativeObservation({keyed:true,whole:false,points:new Map([["a",11n],["b",22n]])});
+  assert.equal(mergeNativePackedObservation(changedKeyed,other,128,keyCoverage),keyCoverage);
+  const changedKeys=packNativeObservation({keyed:true,whole:false,points:new Map([["a",11n],["d",22n]])});
+  const keyNext=mergeNativePackedObservation(changedKeys,other,128,keyCoverage);
+  assert.notEqual(keyNext,keyCoverage);
+  assert.equal(nativePackedObservationIntersects(keyNext,["b"]),false);
+  assert.equal(nativePackedObservationIntersects(keyNext,["d"]),true);
+});
+
+test("revision proof sharing keeps equal relations from independently edited sources distinct",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i; "+
+    "fn sum(s:ints,t:ints)->int=fold(step,s,7,t);"),n=8192,
+    initial={s:Array.from({length:n},(_,i)=>String(i%1024)),
+      t:Array.from({length:n},(_,i)=>String(i%19-9))};
+  initial.u=initial.t.slice();
+  const req=[namedRequest("sum",{s:"s",t:"t"}),namedRequest("sum",{s:"s",t:"u"})];
+  for(const enabled of [false,true]){
+    const s=initial.s.slice(),t=initial.t.slice(),u=initial.u.slice(),
+      resources=createNativeResourcePool({maxBytes:16*1024*1024}),
+      d=createNativeRevisionDemand({resources,maxMemoBytes:12*1024*1024,
+        observedProofReuse:enabled,observedPull:false}),
+      expected=()=>[t,u].map(xs=>s.reduce((a,v,i)=>a+BigInt(xs[Number(v)])*BigInt(i),7n));
+    try{
+      let r=d.run(p,req,{initial:{s,t,u}});
+      assert.deepEqual(r.epochs[0].values,expected());
+      t[17]="999";u[17]="-111";
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[17,1,[t[17]]]]},u:{length:n,edits:[[17,1,[u[17]]]]}}]});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(r.execution.observedPatchedRows,16);
+      assert.equal(r.execution.observedPointChecks,enabled?2:16);
+      if(enabled){
+        assert.ok(r.execution.observedProofValidationHits>=14);
+        assert.ok(r.execution.observedProofCoverageReuses>0);
+      }
+      t[17]="-111";
+      r=d.run(p,req.slice().reverse(),{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[17,1,[t[17]]]]}}]});
+      assert.deepEqual(r.epochs[0].values,expected().reverse());
+      assert.equal(r.execution.observedPatchedRows,8);
+      assert.equal(r.execution.observedPointChecks,enabled?1:8);
+      assert.equal(resources.stats().pinnedBytes,0);
+    }finally{d.close();}
+    assert.equal(resources.stats().estimatedBytes,0);
+  }
+});
+
 test("shared packed evidence respects a tight budget while retaining exact repeated row repairs",()=>{
   const p=graph("fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i; "+
     "fn sum(s:ints,t:ints)->int=fold(step,s,7,t);"),n=16384,
@@ -3109,7 +3180,8 @@ test("shared packed evidence respects a tight budget while retaining exact repea
     t[17]="99";
     r=check(demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[17,1,["99"]]]}}]}));
     assert.equal(r.epochs[0].execution.observedStepEvaluations,n/1024);
-    assert.equal(r.epochs[0].execution.observedPointChecks,n/1024);
+    assert.equal(r.epochs[0].execution.observedPointChecks,1);
+    assert.ok(r.epochs[0].execution.observedProofValidationHits>=n/1024-1);
     t[n-1]="71";
     r=check(demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{t:{length:n,edits:[[n-1,1,["71"]]]}}]}));
     assert.equal(r.epochs[0].execution.observedStepEvaluations,0);

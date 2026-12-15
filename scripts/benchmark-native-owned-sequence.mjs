@@ -686,7 +686,8 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
     lawCompare=process.argv.includes("--observed-pull-law-compare"),
     economyCompare=process.argv.includes("--observed-pull-economy-compare"),
     feedbackCompare=process.argv.includes("--observed-pull-feedback-compare"),
-    repairCompare=process.argv.includes("--observed-pull-repair-compare"),
+    proofCompare=process.argv.includes("--observed-pull-proof-compare"),
+    repairCompare=proofCompare||process.argv.includes("--observed-pull-repair-compare"),
     spanCompare=economyCompare||feedbackCompare||repairCompare||process.argv.includes("--observed-pull-span-compare"),
     factoredCompare=process.argv.includes("--observed-pull-factored-compare"),
     basisCompare=process.argv.includes("--observed-pull-basis-compare")||spanCompare||factoredCompare,
@@ -735,7 +736,8 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
       requests=basisCompare?weights.map((_,i)=>req("basis_root_"+i,{s:"s",t:"t",u:"u"})):
         multi?[req("peek",{t:"t",u:"u"},{j:17}),first,
         req("second",{s:"q",t:"t",u:"u"}),req("compound",{s:"s",t:"t",u:"u"})]:[first],
-      routes=repairCompare?[["full-leaf",{observedSparseRepair:false}],["sparse-mask",{}]]:
+      routes=proofCompare?[["repeated",{observedProofReuse:false}],["shared-proof",{}]]:
+        repairCompare?[["full-leaf",{observedSparseRepair:false}],["sparse-mask",{}]]:
         feedbackCompare?[["structural",{observedPullFeedback:false}],["passive",{}]]:
         economyCompare?[["previous",{observedPullEconomy:false}],["economy",{}]]:spanCompare?[["monomial",{observedPullSpan:false}],["span",{}]]:
         factoredCompare?[["read-law",{observedPullMoments:false}],["factored",{}]]:
@@ -782,6 +784,9 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
           repairRows:e.observedPatchedRows,repairBlocks:e.observedRepairBlocks,
           repairVisited:e.observedRepairVisitedRows,repairAvoided:e.observedRepairAvoidedRows,
           repairCostSamples:e.observedPullRepairCostSamples,repairCostForecasts:e.observedPullRepairCostForecasts,
+          pointChecks:e.observedPointChecks,impactChecks:e.observedImpactChecks,
+          proofValidationHits:e.observedProofValidationHits,proofValidationWorkspaceBytes:e.observedProofValidationWorkspaceBytes,
+          proofCoverageReuses:e.observedProofCoverageReuses,proofCoverageBuilds:e.observedProofCoverageBuilds,
           costSamples:e.observedPullCostSamples,costForecasts:e.observedPullCostForecasts,
           costSelections:e.observedPullCostSelections,costCpuNs:e.observedPullCostCpuNs,
           costProfileBytes:e.observedPullCostProfileBytes,costDeclines:e.observedPullCostDeclines,
@@ -827,7 +832,8 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
             samples.push(stats(r));
           }
           repairs={...samples.at(-1),ms:median(samples.map(s=>s.ms)),
-            ...Object.fromEntries(["repairRows","repairBlocks","repairVisited","repairAvoided","repairCostSamples","repairCostForecasts","sourceReads"].map(k=>[k,samples.reduce((n,s)=>n+s[k],0)])),
+            ...Object.fromEntries(["repairRows","repairBlocks","repairVisited","repairAvoided","repairCostSamples","repairCostForecasts","sourceReads","pointChecks","impactChecks",
+              "proofValidationHits","proofCoverageReuses","proofCoverageBuilds"].map(k=>[k,samples.reduce((n,s)=>n+s[k],0)])),
             revisions:samples.length};
         }
         const coefficients=basisCompare?stats(time(()=>d.run(revised,requests,{baseSequenceRevision:r.value.sequenceRevision})),changedWeights):undefined;
@@ -852,6 +858,6 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
     const results=Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,
       Object.fromEntries((repairCompare?["cold","unused","used","repairs","coefficients","once"]:feedbackCompare?["cold","trained","unused","used","coefficients","once"]:economyCompare?["cold","unused","used","coefficients","once","regroup"]:basisCompare?["cold","unused","used","coefficients","once"]:["cold","unused","used","once"])
         .map(k=>[k,{...rows[0][k],ms:median(rows.map(r=>r[k].ms))}]))]));
-    console.log(JSON.stringify({workload:"observed-"+(repairCompare?"repair-":feedbackCompare?"feedback-":economyCompare?"economy-":spanCompare?"span-":factoredCompare?"factored-":basisCompare?"basis-":"")+workload,length:n,requests:requests.length,budgetMiB,rounds,results,checked:true}));
+    console.log(JSON.stringify({workload:"observed-"+(proofCompare?"proof-":repairCompare?"repair-":feedbackCompare?"feedback-":economyCompare?"economy-":spanCompare?"span-":factoredCompare?"factored-":basisCompare?"basis-":"")+workload,length:n,requests:requests.length,budgetMiB,rounds,results,checked:true}));
   }
 }

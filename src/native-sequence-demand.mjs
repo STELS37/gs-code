@@ -343,6 +343,8 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   observedPullRowWorkspaceBytes:0,observedPullEvidenceShares:0,observedPullTransferShares:0,
   observedPullLawSharedLeaves:0,observedPullLawSharedRows:0,observedPullLawComparedRows:0,
   observedPullEvidenceValidationHits:0,
+  observedProofValidationHits:0,observedProofValidationWorkspaceBytes:0,
+  observedProofCoverageReuses:0,observedProofCoverageBuilds:0,
   observedPullBasisConsumers:0,observedPullBasisTerms:0,observedPullBasisCombinations:0,
   observedPullBasisRows:0,observedPullBasisGroups:0,observedPullBasisPrefixes:0,
   observedPullSpanGroups:0,observedPullSpanRank:0,observedPullSpanWidth:0,observedPullSpanRejections:0,observedPullFactoredConsumers:0,
@@ -366,9 +368,9 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   keyedFoldIndexHits:0,keyedFoldLoadedCells:0,keyedFoldLoadedBlocks:0,keyedFoldAffectedKeys:0,
   keyedFoldRetentionMisses:0,keyedOuterDemands:0,keyedOuterEvaluatedRows:0,keyedOuterReusedRows:0,keyedOuterLookups:0,keyedOuterChecks:0,observedFieldReads:0,observedFieldChecks:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,observedPullFeedback=true,observedSparseRepair=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true,fieldObservations=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,observedPullFeedback=true,observedSparseRepair=true,observedProofReuse=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true,fieldObservations=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
-  const nodeIds=new WeakMap(),lineage=[],sharedReadRelations=new WeakSet();
+  const nodeIds=new WeakMap(),lineage=[],sharedReadRelations=new WeakSet(),repeatedProofRelations=new WeakSet();
   // Store only sparse changed values, never old input roots or programs.
   // This disposable lineage shares the existing cache, and is capped
   // separately so historical changes cannot displace all live summaries.
@@ -461,6 +463,45 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     });
     const initialLengths=lengthsOf(sources),totals=counters(),epochs=[],previous=new Map();
     let metrics=counters(),sourceByValue=new Map(),observedImpacts=new Map(),observedDerived=new Map(),derivedStates=new Map(),keyedProbation=new Map();
+    // One bounded revision-local ledger for already interned shared
+    // evidence. It owns neither an input root nor a persistent proof.
+    let validationLease,validationLedger,validationEntries=0,validationCapacity=0,validationAttempted=false;
+    function releaseValidation(){
+      validationLease?.release();validationLease=undefined;validationLedger=undefined;
+      validationEntries=0;validationCapacity=0;validationAttempted=false;
+    }
+    function validationFor(evidence,pull){
+      if(!sharedReadRelations.has(evidence))return;
+      // Within an aligned group the existing read-law ledger already
+      // serves forwarded evidence. Allocate revision workspace only
+      // for independently interned repeated relations.
+      if(observedProofReuse&&repeatedProofRelations.has(evidence)){
+        if(!validationAttempted){
+          validationAttempted=true;
+          const bytes=Math.min(32768,Math.floor(scope.budget/64));
+          if(bytes>=1024){
+            const lease=scope.reserveWorkspace("native-observed-validation",bytes);
+            if(lease.status==="reserved"){
+              validationLease=lease;validationCapacity=Math.floor(lease.bytes/256);
+              validationLedger=new WeakMap();
+              metrics.observedProofValidationWorkspaceBytes+=lease.bytes;
+            }
+          }
+        }
+        if(validationLedger)return validationLedger;
+      }
+      return pull?.alignedEvidence?.validation;
+    }
+    function rememberValidation(checks,evidence,value){
+      if(!checks)return;
+      if(checks===validationLedger&&!checks.has(evidence)){
+        if(validationEntries>=validationCapacity){
+          validationLedger=new WeakMap();checks=validationLedger;validationEntries=0;
+        }
+        validationEntries++;
+      }
+      checks.set(evidence,value);
+    }
     function changesSince(source,from,readOnly=false){
       const {id,token}=source,prior=previous.get(id);
       if(from===token)return [];
@@ -1110,7 +1151,14 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         namespaceId=++nextNamespace;
         if(!scope.summary.put(namespace,namespaceId,32))return;
       }
-      const prefix="ob:"+namespaceId+":",intern=scope.summary.internEvidence,
+      const prefix="ob:"+namespaceId+":",
+        intern=candidate=>{
+          const owned=scope.summary.internEvidence(candidate);
+          if(observedProofReuse&&owned!==candidate&&owned.kind!=="rows"){
+            sharedReadRelations.add(owned);repeatedProofRelations.add(owned);
+          }
+          return owned;
+        },
         projection=mode==="projection"||mode==="filter";
       const observations=createNativeSequenceObservations({
         // The ordinary Map exists only while building a sealed leaf.
@@ -1136,7 +1184,12 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           known=repairEvidence.get(prior);
         if(known&&known.mask===mask&&known.n===n&&known.lengthUses===lengthUses&&
           known.reads?.whole===reads?.whole&&known.reads?.length===reads?.length&&
-          equalMap(known.reads?.points,reads?.points)&&equalMap(known.uses,uses))return known.result;
+          equalMap(known.reads?.points,reads?.points)&&equalMap(known.uses,uses)){
+          if(observedProofReuse&&known.result){
+            sharedReadRelations.add(known.result);repeatedProofRelations.add(known.result);
+          }
+          return known.result;
+        }
         const result=repairNativePackedObservation(prior,mask,reads,uses,lengthUses,n);
         if(prior){
           if(repairEvidence.size>=64)repairEvidence.delete(repairEvidence.keys().next().value);
@@ -1272,8 +1325,9 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         metrics.observedPackedRows+=rows.length;
         return {facts,rows:retained};
       }
-      function combineFacts(left,right){
-        const facts=new Map(),ids=new Set([...left.facts.keys(),...right.facts.keys()]);
+      function combineFacts(left,right,node,index,span,previous){
+        const prior=observedProofReuse?(previous??(node?scope.summary.peek(key(node,index,false,span)):undefined)):undefined,
+          facts=new Map(),ids=new Set([...left.facts.keys(),...right.facts.keys()]);
         for(const id of ids){
           const a=left.facts.get(id)?.evidence,b=right.facts.get(id)?.evidence,
             shared=pull?.alignedEvidence?.merged,known=shared?.get(id);
@@ -1282,7 +1336,13 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             evidence=known.evidence;metrics.observedPullEvidenceShares++;
             if(sharedReadRelations.has(a)||sharedReadRelations.has(b))sharedReadRelations.add(evidence);
           }else{
-            evidence=intern(mergeNativePackedObservation(a,b));
+            const hint=prior?.facts.get(id)?.evidence,
+              merged=mergeNativePackedObservation(a,b,128,hint);
+            if(hint===merged){metrics.observedProofCoverageReuses++;evidence=merged;}
+            else {
+              if(merged!==a&&merged!==b)metrics.observedProofCoverageBuilds++;
+              evidence=intern(merged);
+            }
             shared?.set(id,{a,b,evidence});
           }
           facts.set(id,{token:byId.get(id).token,evidence});
@@ -1319,12 +1379,12 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           if(!source){metrics.observedInvalidatedBlocks++;return;}
           if(fact.token===source.token)continue;
           const evidence=fact.evidence,detailed=!!prior.rows,
-            checks=sharedReadRelations.has(evidence)?pull?.alignedEvidence?.validation:undefined,
-            known=checks?.get(evidence);
+            checks=validationFor(evidence,pull),known=checks?.get(evidence);
           let valid,changedRows=0n;
           if(known&&known.source===source.value&&known.id===id&&known.current===source.token&&
             known.token===fact.token&&known.detailed===detailed){
             ({valid,changedRows}=known);metrics.observedPullEvidenceValidationHits++;
+            if(checks===validationLedger)metrics.observedProofValidationHits++;
           }else{
             valid=false;
             const c=nativePackedObservationInfo(evidence),repair=detailed&&c.incidence,
@@ -1344,7 +1404,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
               }else if(!lengthChanged&&!affected)valid=true;
               else if(c.exact)valid=validNativePackedObservation(evidence,source.value,()=>metrics.observedPointChecks++,changed,source.readPoint);
             }
-            checks?.set(evidence,{source:source.value,id,current:source.token,token:fact.token,detailed,valid,changedRows});
+            rememberValidation(checks,evidence,{source:source.value,id,current:source.token,token:fact.token,detailed,valid,changedRows});
           }
           mask|=changedRows;
           if(!valid){metrics.observedInvalidatedBlocks++;return;}
@@ -1458,9 +1518,9 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         }
         return work.finish();
       }
-      function combine(left,right){
+      function combine(left,right,node,index,span){
         return {output:plan.affine?composeAffineTransfers(left.output,right.output):right.output,
-          facts:context?context.combineFacts(left,right):facts};
+          facts:context?context.combineFacts(left,right,node,index,plan.affine?span:undefined):facts};
       }
       return {open,block,combine,read:context?.read,write:context?.write,context,
         empty:()=>({output:{multiplier:1n,offset:0n},facts}),
@@ -1967,7 +2027,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           write(d,[view],count,result,index){
             d.kernel.write?.(view.node,index,result,undefined,span(view,count));
           },
-          combine:(d,left,right)=>d.kernel.combine(left,right),
+          combine:(d,left,right,cut,[view],index,count)=>d.kernel.combine(left,right,view.node,index,span(view,count)),
           block(missing,columns,count,index){
             const shared=missing.length>1||missing.some(d=>d.repeatedReads)?rowScope():undefined;
             pull.row=shared;
@@ -2156,7 +2216,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           return {items:output,...evidence,...(filter&&evidence.rows?{membership}:{}),
             ...(unchanged?{reuseRoot:repair.prior.root,reuseBytes:repair.prior.bytes}:{})};
         },
-        combineRecord(left,right){return {facts:combineFacts(left,right)};},
+        combineRecord(left,right,node,index,prior){return {facts:combineFacts(left,right,node,index,undefined,prior)};},
         measure:items=>scope.valueBytes(items,scope.budget),read,write,previous
       },work);
       metrics.observedProjectionEvaluatedRows+=work.evaluatedElements??0;
@@ -3376,6 +3436,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       // not a redundant calculation of the previous input under new code.
       const firstEpoch=initialize||!deltas.length?0:1;
       for(let epoch=firstEpoch;epoch<=deltas.length;epoch++){
+        releaseValidation();
         metrics=counters();observedImpacts=new Map();observedDerived=new Map();derivedStates=new Map();keyedProbation=new Map();
         const start=process.hrtime.bigint(),prior=scope.work();
         if(epoch)advance(deltas[epoch-1]);
@@ -3452,6 +3513,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     }finally{
       if(!succeeded)discardHistory(entry=>entry.to>startingSerial);
       for(const {items,env} of prepared)for(const {name} of items)env.delete(name);
+      releaseValidation();
       sourceByValue.clear();observedDerived.clear();derivedStates.clear();observedImpacts.clear();previous.clear();
       delete scope.memo.fold;delete scope.memo.moment;delete scope.memo.project;scope.endSequence();
     }
