@@ -923,7 +923,16 @@ shared private linear memory when necessary, and writes admitted inputs
 directly into it. It can reclaim excess memory after sustained smaller
 invocations while retaining the compiled modules for later reuse.
 Initial physical capacities are optional hints; the mathematical GS
-declaration and its exact result do not change.
+declaration and its exact result do not change. The resident executor
+also lets generated WASM reserve its workspace and grow a large
+terminal collection only as the result is actually written. Direct
+callers may request `growMemory:true` in `compileNativeIntegerArena`
+for WASM and pack only its admitted input prefix using
+`packNativeIntegerArena(artifact,args,{inputOnly:true})`.
+After invoking the entry, reacquire the memory view: growth can detach
+its old buffer. For lazy-tail artifacts, unpack the committed extent
+(up to the descriptor's logical arena size), not a fabricated padded
+result. The existing fixed-buffer x86-64 interface is unchanged.
 
 ### Typed alternatives and exhaustive matching
 

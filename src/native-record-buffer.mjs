@@ -192,8 +192,18 @@ function recordAddressEvidence(layout,maxRecords){
       return {end:Number(end),slack:Number(slack)};
     })});
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,maximumRecords,collectionDomains={},entryDomains={},materialize=false,fuseStreams=true,specialize=true,preciseDomains=false,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false,multiRegion=false}={}){
+export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,maximumRecords,collectionDomains={},entryDomains={},materialize=false,fuseStreams=true,specialize=true,preciseDomains=false,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false,multiRegion=false,growMemory=false}={}){
   if(!["wasm","x86_64-sysv"].includes(target))fail("unknown physical record target");
+  const growOutput=growMemory===true&&materialize,
+    growWorkspace=growMemory&&typeof growMemory==="object"&&!Array.isArray(growMemory)?
+      growMemory.workspacePrefixRecords:undefined,
+    growCommit=growWorkspace===undefined?undefined:growMemory.workspaceCommitRecords??minimumRecords,
+    lazyTail=growCommit!==undefined&&growCommit<minimumRecords;
+  if(growMemory!==false&&(target!=="wasm"||(!growOutput&&
+    (!Number.isSafeInteger(growWorkspace)||growWorkspace<1||materialize||relocatable||multiRegion||
+     ownedScalarEntries||wordABI||minimumRecords!==maximumRecords||
+     !Number.isSafeInteger(growCommit)||growCommit<growWorkspace||growCommit>minimumRecords))))
+    fail("invalid growing memory projection");
   if(![false,true,"parts","consume"].includes(ownedScalarEntries))fail("invalid owned scalar projection");
   if(multiRegion&&(!relocatable||ownedScalarEntries))fail("multi-region projection requires explicit independent region bindings");
   const program=validateNativeProgram(input);
@@ -377,6 +387,18 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     byName.set(deltaName,increment.functions.at(-1));boundedSteps.set(name,deltaName);
     return deltaName;
   }
+  // The reservation is performed by the generated WASM entry, not by
+  // a host callback. The end is an unsigned i64 byte extent, so 4 GiB
+  // and the final partial page do not wrap through an i32 address.
+  function reserveMemory(end){
+    return [
+      ...end,...i64(4294967296n),0x56,0x04,VOID,0x00,0x0b,
+      ...end,{regionBytes:true},0x56,0x04,VOID,
+      ...end,...i64(65535),0x7c,...i64(16),0x88,0xa7,
+      0x3f,0,0x6b,0x40,0,...i32(-1),0x46,0x04,VOID,0x00,0x0b,
+      0x0b
+    ];
+  }
   function compile(name,domains,ownedScalar=false){
     const key=name+":"+domains.map(r=>r?r.join("/"):"-").join(",")+(ownedScalar?":owned-scalar:"+ownedScalar:"");
     if(cache.has(key))return cache.get(key);
@@ -477,7 +499,16 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       const check=tests.length?[...tests.flat(),...(tests.length===2?[0x72]:[]),0x04,VOID,0x00,0x0b]:[];
       const fieldCode=f.kind==="exact64"?
         (v.rep==="i64"?[...v.code,0xba]:[...v.code,0xb8]):cast(v,f.bytes===8?"i64":"u32");
-      const write=[...address(record,f,ref),...fieldCode,f.bytes===1?0x3a:f.bytes===2?0x3b:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
+      let location=address(record,f,ref);
+      // Only potentially uncommitted output stores need a reservation.
+      // The original checked address and store are used unchanged.
+      if(lazyTail&&(record.hi*BigInt(f.stride)+maxRecords*BigInt(f.base)+BigInt(f.offset+f.bytes)>
+        BigInt(growCommit)*BigInt(layout.recordBytes))){
+        const destination=temp("u32");
+        location=[...location,...set(destination),
+          ...reserveMemory([...get(destination),0xad,...i64(f.offset+f.bytes),0x7c]),...get(destination)];
+      }
+      const write=[...location,...fieldCode,f.bytes===1?0x3a:f.bytes===2?0x3b:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
         f.bytes===1?0:f.bytes===2?1:f.bytes===4?2:3,...unsigned(f.offset)];
       return [...check,...(enabled===undefined?write:[...get(enabled),0x04,VOID,...write,0x0b])];
     }
@@ -1349,7 +1380,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       ...(relocatable?[...get(r.base),0xad,0x7c]:[])];
     const checks=refs.flatMap(r=>[
       ...guard([...get(r.count),...i32(maxRecords),0x4b]),
-      ...guard([...end(r),{regionBytes:true},0x56]),
+      ...guard([...(growWorkspace===undefined?end(r):i64(BigInt(growWorkspace)*BigInt(layout.recordBytes))),{regionBytes:true},0x56]),
       ...(relocatable?guard([...end(r),...i64(4294967296n),0x56]):[]),
       ...(minimumRecords?guard([...get(r.count),...i32(minimumRecords),0x49]):[])
     ]);
@@ -1399,8 +1430,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       // arithmetic are identical; no store executes during preflight.
       body=measure?[0,...checks,...invoke(0),0x0b]:
         [1,1,I64,...checks,...invoke(0),...set(endLocal),
-          ...guard([...get(endLocal),{regionBytes:true},0x56]),...invoke(1),0x0b];
-    }else body=[0,...checks,...args,...call(plan.index),
+          ...(growOutput?reserveMemory(get(endLocal)):guard([...get(endLocal),{regionBytes:true},0x56])),...invoke(1),0x0b];
+    }else body=[0,...checks,...(growWorkspace===undefined?[]:reserveMemory(i64(BigInt(growCommit)*BigInt(layout.recordBytes)))),...args,...call(plan.index),
       ...(fn.resultType==="int"?cast({...plan.range,code:[]},resultRep):[]),0x0b];
     const index=compiled.length;
     compiled.push({type:[0x60,...vec(params.map(t=>[t])),...vec([[ret]])],body});
@@ -1432,6 +1463,9 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       })),spanOffsetBase:"region"}:{})}}:{}),
     ...(materialize?{materialization:{schema:"gs-code/packed-result-v1",headerBytes:8,
       boundaryArgument:"outputBase",result:"endOffset",sharing:"immutable-region-prefix",measureSuffix:"$measure",atomicPreflight:true,entries:Object.fromEntries(entryPlans.map(e=>[e.name,e.fn.resultType]))}}:{}),
+    ...(growOutput?{memoryGrowth:{mode:"measured-output",pageBytes:65536,atomicPreflight:true}}:
+      growWorkspace===undefined?{}:{memoryGrowth:{mode:lazyTail?"owned-lazy-tail":"owned-workspace",pageBytes:65536,inputRecords:growWorkspace,
+        committedRecords:growCommit}}),
     optimization:Object.freeze(stats),addressEvidence,...(relocatable?{relocatable:true}:{}),...(multiRegion?{multiRegion:true}:{})};
   if(target==="x86_64-sysv")return {schema:"gs-code/native-record-machine-v1",target,...common,
     ...compileRecordMachine(selected,entrypoints,{registerAllocation})};

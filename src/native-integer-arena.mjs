@@ -622,10 +622,15 @@ function planIntegerCollections(program,fn,options,parameterShapes){
   const usedKernels=new Set(nodes.map(v=>v.kernel).filter(Boolean));
   for(let i=kernels.length-1;i>=0;i--)if(!usedKernels.has(kernels[i]))kernels.splice(i,1);
   if(options.fuseCollections!==false)fuseIntegerCollectionStages(nodes,result);
-  const storage=machineValueArena(nodes,result,{prefix:1,reuse}),
-    scratchWords=Math.max(0,...kernels.map(k=>k.plan.words)),words=physicalExtent(storage.words+scratchWords);
-  const values=nodes.map((n,i)=>({...n,offset:storage.offsets[i]}));
-  return {values,kernels,result,storage,words,scratchWords};
+  // Only a terminal owned collection can be moved to a lazy tail:
+  // no earlier stage or nested kernel has a live reference to it.
+  const tail=!!options.growMemory&&!parameterShapes&&!nodes[result].initial&&
+      nodes[result].maxCount!==undefined&&nodes[result].words>32768,
+    storage=machineValueArena(tail?nodes.map((v,i)=>i===result?{...v,words:1}:v):nodes,result,{prefix:1,reuse}),
+    scratchWords=Math.max(0,...kernels.map(k=>k.plan.words)),workspaceWords=physicalExtent(storage.words+scratchWords),
+    words=physicalExtent(workspaceWords+(tail?nodes[result].words:0)),
+    values=nodes.map((n,i)=>({...n,offset:tail&&i===result?workspaceWords:storage.offsets[i]}));
+  return {values,kernels,result,storage,words,scratchWords,...(tail?{workspaceWords}:{})};
 }
 // A private single-consumer producer can be traversed directly by its
 // downstream stage. Preserve its own logical index, but retain only
@@ -973,31 +978,44 @@ function needsCollectionProjection(program,fn){
   }
   return false;
 }
+// The shared lifetime allocator places all admitted arguments first.
+function inputExtent(plan){
+  return plan.values.reduce((end,v)=>v.initial?Math.max(end,v.offset+v.words):end,1);
+}
+function growingWorkspace(plan,growMemory){
+  return growMemory?{workspacePrefixRecords:inputExtent(plan),
+    ...(plan.workspaceWords===undefined?{}:{workspaceCommitRecords:plan.workspaceWords})}:false;
+}
 function compileIntegerCollections(program,fn,options){
-  const {target="x86_64-sysv",registerAllocation=true}=options,
+  const {target="x86_64-sysv",registerAllocation=true,growMemory=false}=options,
     plan=planIntegerCollections(program,fn,options),
     projected=compileNative(kernelSource()+"\n"+emitIntegerCollections(plan),{schema:program.schema}),
     machine=compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
-      fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words});
+      fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words,
+      growMemory:growingWorkspace(plan,growMemory)});
   const descriptor=v=>Object.freeze({type:v.type,offset:v.offset,shape:v.shape,...(v.maxCount===undefined?{}:{maxCount:v.maxCount})}),
     arena=Object.freeze({words:plan.words,bytes:plan.words*2,
+      ...(growMemory?{inputBytes:inputExtent(plan)*2}:{}),
+      ...(plan.workspaceWords===undefined?{}:{workspaceBytes:plan.workspaceWords*2}),
       collectionLayout:plan.values.some(v=>v.shape.kind||v.type==="text")?"gs-code/packed-exact-sequences-v2":"gs-code/packed-exact-sequences-v1",
       fusedProducers:plan.values.filter(v=>v.virtual).length,
       arguments:Object.freeze(fn.parameters.map(p=>Object.freeze({name:p.name,type:p.type}))),
       parameters:Object.freeze(plan.values.filter(v=>v.initial).map(v=>Object.freeze({name:v.name,...descriptor(v)}))),
       result:descriptor(plan.values[plan.result]),
       stages:Object.freeze(plan.values.map(v=>Object.freeze({kind:v.kind,inputs:v.inputs,...descriptor(v),...(v.virtual?{virtual:true}:{})}))),
-      kernels:plan.kernels.length,scratchWords:plan.scratchWords,peakLiveWords:plan.storage.peakLiveWords,
+      kernels:plan.kernels.length,scratchWords:plan.scratchWords,
+      peakLiveWords:plan.storage.peakLiveWords+(plan.workspaceWords===undefined?0:plan.values[plan.result].words-1),
       reusedWords:plan.storage.reusedWords,operationCount:plan.values.filter(v=>!v.initial).length});
   return {...machine,schema:"gs-code/native-integer-arena-v1",semanticHash:program.semanticHash,
     functionName:fn.name,functionSemanticHash:fn.semanticHash,projectionHash:projected.semanticHash,
     arena,arenaHash:hashObject(arena),entry:"bi_execute"};
 }
-export function compileNativeIntegerArena(input,name,{argumentBits,collectionLengths,fuseCollections=true,reuse=true,lazy=true,multiplication="auto",karatsubaThreshold=16,target="x86_64-sysv",registerAllocation=true}={}){
+export function compileNativeIntegerArena(input,name,{argumentBits,collectionLengths,fuseCollections=true,reuse=true,lazy=true,multiplication="auto",karatsubaThreshold=16,target="x86_64-sysv",registerAllocation=true,growMemory=false}={}){
+  if(typeof growMemory!=="boolean"||growMemory&&target!=="wasm")fail("invalid growing workspace target");
   if(!["auto","schoolbook"].includes(multiplication)||!Number.isSafeInteger(karatsubaThreshold)||karatsubaThreshold<4)
     fail("invalid multiplication plan");
   const {program,fn}=sourceFunction(input,name),
-    collectionOptions={argumentBits,collectionLengths,fuseCollections,reuse,lazy,multiplication,karatsubaThreshold,target,registerAllocation},
+    collectionOptions={argumentBits,collectionLengths,fuseCollections,reuse,lazy,multiplication,karatsubaThreshold,target,registerAllocation,growMemory},
     dynamicSignature=!fixedCoordinates(fn.resultType)||fn.parameters.some(p=>!fixedCoordinates(p.type));
   if(dynamicSignature)return compileIntegerCollections(program,fn,collectionOptions);
   const capacities=argumentCapacity(fn,argumentBits);
@@ -1016,8 +1034,10 @@ export function compileNativeIntegerArena(input,name,{argumentBits,collectionLen
   const source=emitArenaSource(plan),
     projected=compileNative(kernelSource()+"\n"+source,{schema:program.schema}),
     machine=compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
-      fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words});
+      fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words,
+      growMemory:growingWorkspace(plan,growMemory)});
   const arena=Object.freeze({words:plan.words,bytes:plan.words*2,
+      ...(growMemory?{inputBytes:inputExtent(plan)*2}:{}),
     multiplication:Object.freeze({mode:multiplication,threshold:karatsubaThreshold,entryThreshold:2*karatsubaThreshold,
       specializedProducts:plan.multiplication.selected.size,splitKernels:plan.multiplication.plans.size,
       scratchWords:plan.multiplication.scratchWords}),
@@ -1042,12 +1062,14 @@ function checkedArena(artifact){
 // The public packer still owns a fresh region. Resident execution uses
 // the same admission/encoding path directly in its private machine
 // memory, without allocating or copying a second complete arena.
-export function packNativeIntegerArena(artifact,args){
+export function packNativeIntegerArena(artifact,args,{inputOnly=false}={}){
   const arena=checkedArena(artifact),signature=arena.arguments??arena.parameters;
-  return packAdmittedArena(arena,nativeArguments({parameters:signature},args),new Uint8Array(arena.bytes));
+  if(inputOnly&&!arena.inputBytes)fail("artifact has no growing workspace");
+  return packAdmittedArena(arena,nativeArguments({parameters:signature},args),new Uint8Array(inputOnly?arena.inputBytes:arena.bytes));
 }
 function packAdmittedArena(arena,values,bytes){
-  if(!(bytes instanceof Uint8Array)||bytes.byteLength!==arena.bytes)fail("invalid integer arena extent");
+  if(!(bytes instanceof Uint8Array)||(bytes.byteLength!==arena.bytes&&bytes.byteLength!==arena.inputBytes))
+    fail("invalid integer arena extent");
   const signature=arena.arguments??arena.parameters,types=new Map(signature.map(p=>[p.name,p.type])),
     view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   // Invalidate the old publication before writing any input. Every
@@ -1078,7 +1100,9 @@ export function unpackNativeIntegerArena(artifact,bytes){
   return unpackAdmittedArena(checkedArena(artifact),bytes);
 }
 function unpackAdmittedArena(arena,bytes){
-  if(!(bytes instanceof Uint8Array)||bytes.byteLength!==arena.bytes)fail("invalid integer arena extent");
+  if(!(bytes instanceof Uint8Array)||(bytes.byteLength!==arena.bytes&&
+    (arena.workspaceBytes===undefined||bytes.byteLength<arena.workspaceBytes+4||bytes.byteLength>arena.bytes)))
+    fail("invalid integer arena extent");
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   if(view.getUint16(0,true)!==1)fail("integer arena result was not published");
   function read(r){
@@ -1112,7 +1136,9 @@ export function prepareNativeIntegerArena(input,name,args,options={}){
   const {program,fn}=sourceFunction(input,name),values=nativeArguments(fn,args),capacity=admittedCapacities(fn,values),
     artifact=compileNativeIntegerArena(program,name,{...options,argumentBits:options.argumentBits??capacity.argumentBits,
       collectionLengths:options.collectionLengths??capacity.collectionLengths});
-  return {artifact,bytes:packAdmittedArena(artifact.arena,values,new Uint8Array(artifact.arena.bytes))};
+  if(options.inputOnly&&!artifact.arena.inputBytes)fail("artifact has no growing workspace");
+  return {artifact,bytes:packAdmittedArena(artifact.arena,values,new Uint8Array(
+    options.inputOnly?artifact.arena.inputBytes:artifact.arena.bytes))};
 }
 
 // Physical specializations are immutable; only their admission envelope
@@ -1133,14 +1159,14 @@ function growCapacity(current,previous){
   return result;
 }
 const wasmPageBytes=65536;
-export function createNativeIntegerExecutor(input,name,{argumentBits,collectionLengths,cacheEntries=2,target="wasm",...options}={}){
+export function createNativeIntegerExecutor(input,name,{argumentBits,collectionLengths,cacheEntries=2,target="wasm",growMemory=true,...options}={}){
   if(target!=="wasm")fail("resident executor requires the WASM target");
   if(!Number.isSafeInteger(cacheEntries)||cacheEntries<1)fail("invalid resident specialization cache size");
   const {program,fn}=sourceFunction(input,name);
   let memory,cache=[],lastCapacity,activeBytes=0,smallRuns=0,
     initialHint=argumentBits!==undefined||collectionLengths!==undefined;
   const counters={calls:0,executions:0,compilations:0,instances:0,cacheHits:0,capacityMisses:0,
-    memoryGrowths:0,memoryTrims:0,exactFallbacks:0};
+    memoryGrowths:0,machineGrowths:0,memoryTrims:0,exactFallbacks:0};
   function region(bytes){
     memory??=new WebAssembly.Memory({initial:0});
     const pages=Math.ceil(bytes/wasmPageBytes),present=memory.buffer.byteLength/wasmPageBytes;
@@ -1152,7 +1178,7 @@ export function createNativeIntegerExecutor(input,name,{argumentBits,collectionL
     return new Uint8Array(memory.buffer,0,bytes);
   }
   function compile(capacity){
-    const artifact=compileNativeIntegerArena(program,name,{...options,...capacity,target}),
+    const artifact=compileNativeIntegerArena(program,name,{...options,...capacity,target,growMemory}),
       arena=checkedArena(artifact),module=new WebAssembly.Module(artifact.bytes);
     counters.compilations++;
     return {arena,module,entry:artifact.entry,capacity,codeBytes:artifact.bytes.length};
@@ -1177,13 +1203,19 @@ export function createNativeIntegerExecutor(input,name,{argumentBits,collectionL
     for(const c of cache)c.execute=undefined;
     memory=replacement;smallRuns=0;counters.memoryTrims++;
   }
-  function publish(candidate,bytes){
-    const {arena}=candidate,execute=bind(candidate);
-    // Native status and the publication lane are both checked. A trap,
-    // failed admission or invalid result cannot return an earlier value.
-    if(execute(arena.words)!==1)fail("resident machine rejected admitted arguments");
-    const result=unpackAdmittedArena(arena,bytes);
-    activeBytes=arena.bytes;counters.executions++;
+  function publish(candidate){
+    const {arena}=candidate,execute=bind(candidate),before=memory.buffer.byteLength;
+    // The generated entry may grow the imported memory, detaching the
+    // input view. Reacquire it before observing the published result.
+    let status;
+    try{status=execute(arena.words);}
+    finally{if(memory.buffer.byteLength>before){counters.memoryGrowths++;counters.machineGrowths++;}}
+    if(status!==1)fail("resident machine rejected admitted arguments");
+    const bytes=new Uint8Array(memory.buffer,0,Math.min(memory.buffer.byteLength,arena.bytes)),
+      result=unpackAdmittedArena(arena,bytes);
+    activeBytes=arena.workspaceBytes===undefined?arena.bytes:Math.min(bytes.byteLength,
+      arena.workspaceBytes+4+new DataView(bytes.buffer).getUint32(2*arena.result.offset,true)*arena.result.shape.words*2);
+    counters.executions++;
     cache=[candidate,...cache.filter(c=>c!==candidate)].slice(0,cacheEntries);
     lastCapacity=candidate.capacity;
     reclaim();
@@ -1195,14 +1227,14 @@ export function createNativeIntegerExecutor(input,name,{argumentBits,collectionL
     // Favor the smallest fitting resident arena, not necessarily the
     // most recently used (which may be a large exceptional workload).
     for(const candidate of [...cache].sort((a,b)=>a.arena.bytes-b.arena.bytes)){
-      const bytes=region(candidate.arena.bytes);
+      const bytes=region(candidate.arena.inputBytes??candidate.arena.bytes);
       try{packAdmittedArena(candidate.arena,values,bytes);}
       catch(error){
         if(!(error instanceof ExactArenaCapacityError))throw error;
         counters.capacityMisses++;continue;
       }
       counters.cacheHits++;
-      return publish(candidate,bytes);
+      return publish(candidate);
     }
     const exact=admittedCapacities(fn,values);
     let desired=lastCapacity?{
@@ -1226,7 +1258,7 @@ export function createNativeIntegerExecutor(input,name,{argumentBits,collectionL
     // too small hint is only a physical miss and can still grow.
     if(hinted){candidate=compile(desired);initialHint=false;}
     try{
-      candidate??=compile(desired);bytes=region(candidate.arena.bytes);
+      candidate??=compile(desired);bytes=region(candidate.arena.inputBytes??candidate.arena.bytes);
       packAdmittedArena(candidate.arena,values,bytes);
     }catch(error){
       // A larger envelope can exceed a physical/compiler resource
@@ -1234,10 +1266,10 @@ export function createNativeIntegerExecutor(input,name,{argumentBits,collectionL
       // observed shape, but never retry a failed machine execution.
       if(!hasSlack)throw error;
       counters.exactFallbacks++;
-      candidate=compile(exact);bytes=region(candidate.arena.bytes);
+      candidate=compile(exact);bytes=region(candidate.arena.inputBytes??candidate.arena.bytes);
       packAdmittedArena(candidate.arena,values,bytes);
     }
-    return publish(candidate,bytes);
+    return publish(candidate);
   }
   return Object.freeze({
     run,

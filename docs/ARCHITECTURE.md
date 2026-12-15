@@ -2849,11 +2849,65 @@ results matched the exact interpreter. Alternating 512 one-item
 rows with one 512-item row used about 4.2 KiB of arena in either
 case instead of combining both historical maxima.
 
-The current physical representation reserves each admitted
-recursive capacity before a machine invocation, with automatic
-growth and reclamation between invocations. General runtime heap growth,
-non-total transitions and dependent shape-changing recurrences
-remain separate lowering work. Total collection branches can be
+#### Machine-owned output and workspace growth
+
+The packed WASM backend shares one unsigned byte-extent reservation
+operation in its generated machine code. The required page count
+is the ceiling of the exact end offset divided by 65536; the full
+32-bit byte address extent is checked before converting the page
+count to an i32. The entry uses WebAssembly memory.size/memory.grow
+directly, with no allocation callback or host-side arithmetic
+evaluation. Allocation failure traps instead of publishing a
+partial result.
+
+For the existing immutable packed collection materialization,
+`materialize:true,growMemory:true` reuses the measurement and
+validation phase to reserve exactly the required output pages before
+the write phase. The $measure entry remains read-only. Invalid
+spans, invalid output values, insufficient memory and page-boundary
+cases retain the preflight's no-data-write behavior. Fixed x86-64
+regions keep their established caller-supplied capacity ABI.
+
+For exact integer arenas, `growMemory:true` exposes the admitted
+input prefix separately from the logical maximum workspace.
+The entry validates the input extent and reserves the required
+scratch pages inside the machine invocation. A large terminal owned
+sequence can move to the end of the existing lifetime-planned arena,
+after all scalar and nested scratch regions. Only stores that may
+reach this tail get a checked reservation; the logical maximum
+address remains the same checked capacity. The actual high-water
+mark is determined by the stores, not by the maximum possible
+output count. No intermediate result is copied to a second output
+arena. This selection is made for terminal extents over one page,
+an implementation heuristic rather than a GS type rule.
+
+The resident exact executor uses the growing path by default and
+reacquires the memory view after execution. The input-only packer and
+partial-result decoder share the ordinary canonical admission and
+value reconstruction code. The prefix allocator still reserves
+homogeneous row strides, while unused output suffix pages need not
+exist. Failure inside an owned workspace can leave private scratch
+and partial output bytes; the publication lane remains unset and
+the next admitted invocation can reuse the workspace. Unlike the
+immutable measured materialization, this is not a promise of
+transactional preservation of the private scratch region.
+
+On DE3 a WASM pipeline over 16384 signed integers with up to 144
+input bits selected 17 positive rows or all 16384 rows. With
+identical exact results, the fixed/growing memory sizes were
+1048576/393216 bytes for the sparse output, and both 1048576 bytes
+for the dense output. Eleven alternating timed executions after
+four warmups had medians 2.290/2.229 ms (sparse) and 16.779/17.014
+ms (dense), excluding input packing and result reconstruction.
+The first dense growing call took 27.486 ms versus 19.779 ms for
+the preallocated path. The generated modules were 5784/6192 bytes.
+These are workload-specific measurements of linear memory and
+machine execution, not process RSS or a universal speed claim.
+
+Arbitrary live heap relocation, growth of state-dependent shapes
+beyond their compiled mathematical capacity, non-total transitions
+and dependent shape-changing recurrences remain separate lowering
+work. Total collection branches can be
 materialized eagerly; individual scalar kernels retain guarded
 demand. The finite-horizon majorants and shape invariants are
 compiler analyses, not a standalone whole-machine equivalence

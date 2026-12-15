@@ -719,6 +719,64 @@ test("native materialization measures exactly, shares immutable spans and publis
   execute(dir,"materialization-preflight",c);
 });
 
+test("measured native WASM output grows pages after validation and before publication",async()=>{
+  const {packNativeRecordRegion,unpackNativeRecordRegion}=await import("../src/native-record-buffer.mjs");
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const p=compileNative([
+    "fn select(xs:ints)=map_ints(filter_ints(xs,fn(v)=>v>=0),fn(v,i)=>v+i);",
+    "fn overflow(xs:ints)=map_ints(xs,fn(v)=>v+1);"
+  ].join("\n"));
+  const options={entries:["select","overflow"],materialize:true,growMemory:true,maximumRecords:16384,
+    fields:[{kind:"s32",base:0,stride:4,offset:0}]},
+    a=compileNativeRecordBuffer(p,options);
+  assert.equal(a.memoryGrowth.mode,"measured-output");
+  assert.equal(a.memoryGrowth.atomicPreflight,true);
+  function session(maximum,xs){
+    const memory=new WebAssembly.Memory({initial:1,maximum}),bytes=packNativeRecordRegion(a,xs).bytes;
+    new Uint8Array(memory.buffer).set(bytes);
+    const f=new WebAssembly.Instance(new WebAssembly.Module(a.bytes),{env:{memory}}).exports;
+    return {memory,f,base:bytes.length};
+  }
+  const dense=Array.from({length:10000},(_,i)=>BigInt(i)),
+    sparse=dense.map((v,i)=>i%1000===0?v:-v),s=session(3,sparse);
+  const measured=s.f.select$measure(sparse.length,s.base);
+  assert.equal(s.memory.buffer.byteLength,65536);
+  assert.equal(s.f.select(sparse.length,s.base),measured);
+  assert.equal(s.memory.buffer.byteLength,65536);
+  assert.deepEqual(unpackNativeRecordRegion(a,new Uint8Array(s.memory.buffer),
+    {entry:"select",outputBase:s.base,endOffset:measured}),runNativeProgram(p,"select",{xs:sparse}));
+  new Uint8Array(s.memory.buffer).set(packNativeRecordRegion(a,dense).bytes);
+  const before=new Uint8Array(s.memory.buffer).slice(),end=s.f.select$measure(dense.length,s.base);
+  assert.equal(s.memory.buffer.byteLength,65536);assert.ok(end>65536n);
+  assert.equal(s.f.select(dense.length,s.base),end);
+  assert.equal(s.memory.buffer.byteLength,131072);
+  assert.deepEqual(new Uint8Array(s.memory.buffer,0,s.base),before.subarray(0,s.base));
+  assert.deepEqual(unpackNativeRecordRegion(a,new Uint8Array(s.memory.buffer),
+    {entry:"select",outputBase:s.base,endOffset:end}),runNativeProgram(p,"select",{xs:dense}));
+  const denied=session(1,dense),snapshot=new Uint8Array(denied.memory.buffer).slice();
+  assert.throws(()=>denied.f.select(dense.length,denied.base),WebAssembly.RuntimeError);
+  assert.deepEqual(new Uint8Array(denied.memory.buffer),snapshot);
+  assert.equal(denied.memory.buffer.byteLength,65536);
+  assert.throws(()=>denied.f.select(16385,denied.base),WebAssembly.RuntimeError);
+  assert.deepEqual(new Uint8Array(denied.memory.buffer),snapshot);
+  // Neither an invalid output value nor an invalid input span is a
+  // reason to allocate output pages or change a previous publication.
+  const overflow=session(3,[2147483647n]),old=new Uint8Array(overflow.memory.buffer).slice();
+  assert.throws(()=>overflow.f.overflow(1,65532),WebAssembly.RuntimeError);
+  assert.deepEqual(new Uint8Array(overflow.memory.buffer),old);
+  assert.throws(()=>overflow.f.select(1,2),WebAssembly.RuntimeError);
+  assert.deepEqual(new Uint8Array(overflow.memory.buffer),old);
+  for(const [base,expectedPages] of [[65528,1],[65529,2],[65536,2]]){
+    const empty=session(2,[]),end=BigInt(Math.ceil((base+8)/4)*4);
+    assert.equal(empty.f.select$measure(0,base),end);
+    assert.equal(empty.f.select(0,base),end);
+    assert.equal(empty.memory.buffer.byteLength,expectedPages*65536);
+    assert.deepEqual(unpackNativeRecordRegion(a,new Uint8Array(empty.memory.buffer),
+      {entry:"select",outputBase:base,endOffset:end}),[]);
+  }
+  assert.throws(()=>compileNativeRecordBuffer(p,{...options,target:"x86_64-sysv"}),/growing memory projection/);
+});
+
 test("native materialization reuses canonical integer builders and text views",{skip:!canRun},async t=>{
   const {runNativeProgram}=await import("../src/native-language.mjs");
   const {nativeEqual}=await import("../src/native-values.mjs");
@@ -1377,6 +1435,68 @@ test("resident exact admission handles evolving ragged shapes, choices and insuf
     assert.equal(wide.run(args),runNativeProgram(p,"wide",args));
   }
   assert.equal(wide.stats.cachedSpecializations,1);
+});
+
+test("exact machine arenas commit only the actually written output tail",async()=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {nativeEqual}=await import("../src/native-values.mjs");
+  const {compileNativeIntegerArena,packNativeIntegerArena,unpackNativeIntegerArena,createNativeIntegerExecutor}=await import("../src/native-integer-arena.mjs");
+  const p=compileNative([
+    "fn square(xs:ints)=map_ints(filter_ints(xs,fn(v)=>v>0),fn(v,i)=>v*v+i);",
+    "fn nested(xs:ints)=map(filter_ints(xs,fn(v)=>v>0),fn(v)=>ints(v,v*v));",
+    "fn flatten(xs:seq(ints))=fold(xs,ints(),fn(a,r)=>ints_concat(a,r));",
+    "fn sum_values(xs:ints)=sum(xs,fn(v)=>v*v);"
+  ].join("\n"));
+  const B=1n<<130n,capacity=16384,dense=Array.from({length:capacity},(_,i)=>B+BigInt(i)),
+    sparse=dense.map((v,i)=>i%1000===0?v:-v);
+  for(const [name,options,rows] of [
+    ["square",{argumentBits:144,collectionLengths:capacity},[[],sparse,dense,[B,-B,B+1n]]],
+    ["nested",{argumentBits:144,collectionLengths:capacity},[[],sparse,dense,[B,-B]]],
+    ["flatten",{argumentBits:144,collectionLengths:{xs:{"":2048,"$item":16}}},
+      [[],Array.from({length:2048},(_,i)=>i%100===0?[B,-B]:[]),
+        Array.from({length:2048},(_,i)=>Array.from({length:16},(_,j)=>B+BigInt(i+j))),[[B],[],[-B]]]]
+  ]){
+    const a=compileNativeIntegerArena(p,name,{...options,target:"wasm",growMemory:true});
+    assert.equal(a.memoryGrowth.mode,"owned-lazy-tail",name);
+    assert.ok(a.arena.workspaceBytes<a.arena.bytes);
+    assert.ok(a.arena.inputBytes<=a.arena.workspaceBytes);
+    const pages=Math.ceil(a.arena.bytes/65536),memory=new WebAssembly.Memory({
+        initial:Math.ceil(a.arena.inputBytes/65536),maximum:pages
+      }),f=new WebAssembly.Instance(new WebAssembly.Module(a.bytes),{env:{memory}}).exports[a.entry];
+    for(const [i,xs] of rows.entries()){
+      const input=packNativeIntegerArena(a,{xs},{inputOnly:true});
+      assert.equal(input.byteLength,a.arena.inputBytes);
+      new Uint8Array(memory.buffer).set(input);
+      assert.equal(f(a.arena.words),1,name);
+      const actual=unpackNativeIntegerArena(a,new Uint8Array(memory.buffer,0,Math.min(a.arena.bytes,memory.buffer.byteLength)));
+      assert.ok(nativeEqual(actual,runNativeProgram(p,name,{xs})),name);
+      if(i<2)assert.ok(memory.buffer.byteLength<pages*65536,name+" sparse result must not reserve the full output");
+      if(i===2)assert.equal(memory.buffer.byteLength,pages*65536,name);
+    }
+    const denied=new WebAssembly.Memory({initial:Math.ceil((a.arena.workspaceBytes+4)/65536),
+        maximum:Math.ceil((a.arena.workspaceBytes+4)/65536)}),
+      run=new WebAssembly.Instance(new WebAssembly.Module(a.bytes),{env:{memory:denied}}).exports[a.entry];
+    new Uint8Array(denied.buffer).set(packNativeIntegerArena(a,{xs:rows[2]},{inputOnly:true}));
+    assert.throws(()=>run(a.arena.words),WebAssembly.RuntimeError);
+    assert.equal(new DataView(denied.buffer).getUint16(0,true),0);
+    assert.throws(()=>unpackNativeIntegerArena(a,new Uint8Array(denied.buffer)),/not published/);
+    // The failed private workspace is reusable after admission, even
+    // when partially written output and scratch remain in its pages.
+    new Uint8Array(denied.buffer).set(packNativeIntegerArena(a,{xs:[]},{inputOnly:true}));
+    assert.equal(run(a.arena.words),1);
+    assert.ok(nativeEqual(unpackNativeIntegerArena(a,new Uint8Array(denied.buffer,0,
+      Math.min(a.arena.bytes,denied.buffer.byteLength))),runNativeProgram(p,name,{xs:[]})));
+  }
+  const a=compileNativeIntegerArena(p,"sum_values",{target:"wasm",argumentBits:144,collectionLengths:capacity,growMemory:true});
+  assert.equal(a.memoryGrowth.mode,"owned-workspace");
+  const session=createNativeIntegerExecutor(p,"square",{argumentBits:144,collectionLengths:capacity});
+  assert.deepEqual(session.run({xs:sparse}),runNativeProgram(p,"square",{xs:sparse}));
+  const low=session.stats;
+  assert.ok(low.arenaBytes<400000);assert.ok(low.memoryBytes<500000);
+  assert.deepEqual(session.run({xs:dense}),runNativeProgram(p,"square",{xs:dense}));
+  assert.ok(session.stats.machineGrowths>0);assert.equal(session.stats.compilations,low.compilations);
+  for(let i=0;i<8;i++)assert.deepEqual(session.run({xs:sparse}),runNativeProgram(p,"square",{xs:sparse}));
+  assert.equal(session.stats.compilations,low.compilations);
 });
 
 test("guarded demand schedules evaluate only initialized dependencies across shared Boolean DAGs",async()=>{
