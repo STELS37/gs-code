@@ -3494,6 +3494,46 @@ oracles and regressions cover typed records, point edits, insertions,
 removals, alternate seeds, changed code, partial calls, early matches,
 and zero-retention execution.
 
+#### Relative filtered-ordinal moment transfers
+
+A stable, index-independent filter prefix defines a new ordinal domain.
+All subsequent length-preserving integer polynomial maps and a unit
+additive fold share that ordinal. The resident scalar stream planner
+composes them with the existing polynomial segment certificate, then
+retains only the coefficient-independent moment families of the
+filtered prefix. A value-independent polynomial instead uses its
+verified discrete prefix at the filtered cardinality. The weak
+declaration composition cache retains symbolic plans, not input data
+or specialized captures.
+
+Each retained family stores a count and the exact vector of local
+moments for one value power. Ordered composition shifts the right
+vector by the left filtered count using the existing binomial origin
+translation. Consequently insertion and removal of accepted elements
+do not invalidate unchanged blocks merely because their filtered
+ordinals moved. Concurrent demands for different degrees of the same
+family share the highest required degree; a retained higher-degree
+vector can answer lower coordinates. Changed coefficients, seeds and
+polynomial suffixes reuse the same applicable numerical coordinates.
+
+This path complements, rather than replaces, the existing raw-source
+moment planner for unfiltered polynomial observations. A filter whose
+membership may depend on the shifted ordinal, a non-polynomial indexed
+map, or a non-additive sink keeps ordinary exact execution.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 8192 5 8 --revisions --ordinal-streams
+compared eight insertions and removals at the beginning of a filtered
+sequence with the same 8 MiB retention budget. Five-trial median
+update time was 10.915 ms versus 0.999 ms; logical retained bytes after
+eight edits were 1,636,550 versus 319,073. Each optimized update read
+between 3 and 129 source elements, with zero projected intermediate
+arrays. Cold medians were 81.466 and 60.717 ms. These are local timing
+and estimated retention observations, not RSS or general complexity
+bounds. Independent oracles verify all results; regressions exercise
+both schemas, multiple composed maps, shared degrees, pure index
+prefixes, insertions/removals, zero and negative coefficients, code
+revisions, and zero-budget execution.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

@@ -451,6 +451,56 @@ function segmentStep(segment,fold,foldCaptures){
   if(!moments&&!counted)return;
   return {step,sources,counted};
 }
+// After a stable filter prefix every length-preserving map and the
+// receiving fold have the same ordinal. Reuse the existing composed
+// segment certificate and its coefficient-independent moment basis.
+// A weak declaration trie retains only symbolic compositions, never
+// admitted values or sequence roots. Coefficient changes need no new
+// polynomial certificate.
+const ordinalStreamPlans=new WeakMap();
+function ordinalStreamComposition(stages,fold,captures){
+  const cacheable=Object.isFrozen(fold)&&stages.every(s=>Object.isFrozen(s.fn));
+  let node;
+  if(cacheable){
+    if(!ordinalStreamPlans.has(fold))ordinalStreamPlans.set(fold,{next:new WeakMap()});
+    node=ordinalStreamPlans.get(fold);
+    for(const {fn} of stages){
+      if(!node.next.has(fn))node.next.set(fn,{next:new WeakMap()});
+      node=node.next.get(fn);
+    }
+    if(Object.hasOwn(node,"composed"))return node.composed;
+  }
+  let index=0;
+  const admit=xs=>xs.map(()=>index++),
+    segment={offsets:[],stages:stages.map(s=>({offsets:[],node:{fn:s.fn,captures:admit(s.captures)}}))},
+    composed=segmentStep(segment,fold,admit(captures));
+  if(node)node.composed=composed;
+  return composed;
+}
+export function specializeNativeOrdinalStream(stages,fold,captures,seed,evaluateTerm){
+  if(typeof seed!=="bigint"||!fold||fold.resultType!=="int"||fold.requires.length||
+    fold.parameters.some(p=>p.type!=="int")||!isNativeArithmeticRegion(fold.body)||
+    captures.length!==fold.parameters.length-3||captures.some(v=>typeof v!=="bigint")||
+    stages.some(s=>!mapEligible(s.fn)||s.captures.length!==s.fn.parameters.length-2||
+      s.captures.some(v=>typeof v!=="bigint")))return;
+  const values=[...stages.flatMap(s=>s.captures),...captures],
+    composed=ordinalStreamComposition(stages,fold,captures);
+  if(!composed)return;
+  const bound=composed.sources.map(s=>values[s.operand]),
+    plan=specializeNativeMoments(composed.step,bound,seed,evaluateTerm);
+  if(plan)return plan;
+  // A wholly value-independent polynomial has only a discrete prefix,
+  // not a numerical moment family. Retain the filtered cardinality.
+  const recurrence=composed.counted;
+  if(recurrence&&recurrence.schema!=="gs-code/affine-state-recurrence-v1"){
+    return {families:new Map(),result(_moments,length){
+      const env=new Map([[recurrence.parameters[recurrence.index],BigInt(length)],
+        ...recurrence.parameters.slice(recurrence.index+1).map((name,i)=>[name,bound[i]])]);
+      return seed+evaluateTerm(recurrence.numerator,env)/recurrence.denominator;
+    }};
+  }
+}
+
 export function nativePolynomialDemandPlan(expression,functions){
   if(!candidate(expression))return;
   const prior=plans.get(expression);

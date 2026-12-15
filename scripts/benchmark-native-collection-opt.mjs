@@ -8,22 +8,41 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
 if(process.argv.includes("--revisions")){
-  const streams=process.argv.includes("--resident-streams");
-  const program=compileNative("fn mapped(xs:ints,k:int)->ints=map(xs,fn(v)=>v*k); "+
+  const ordinal=process.argv.includes("--ordinal-streams"),
+    streams=ordinal||process.argv.includes("--resident-streams");
+  const program=compileNative(ordinal?
+    "fn selected(xs:ints)->ints=filter(xs,fn(v)=>v>=0); "+
+    "fn mapped(xs:ints,k:int)->ints=map(selected(xs),fn(v,i)=>v*k+i); "+
+    "fn total(xs:ints,k:int)->int=sum(mapped(xs,k),fn(v,i)=>v*v+i*v); "+
+    "fn weighted(xs:ints,k:int)->int=sum(selected(xs),fn(v,i)=>v*i*k); "+
+    "fn pure(xs:ints)->int=sum(map(selected(xs),fn(v,i)=>i*i),fn(v)=>v);":
+    "fn mapped(xs:ints,k:int)->ints=map(xs,fn(v)=>v*k); "+
     "fn selected(xs:ints,k:int)->ints=filter(mapped(xs,k),fn(v)=>v>=0); "+
     "fn total(xs:ints,k:int)->int=sum(selected(xs,k),fn(v)=>v); "+
     "fn first(xs:ints,k:int)->int=find_index(selected(xs,k),fn(v)=>v==14);",{schema:"gs-code/native-v1"});
-  const requests=["total","first"].map(name=>({function:name,sequenceParameter:"xs",arguments:{k:2}})),
+  let length=count;
+  const requests=(ordinal?["total","weighted","pure"]:["total","first"]).map(name=>({
+      function:name,sequenceParameter:"xs",arguments:name==="pure"?{}:{k:2}})),
     initial=Array.from({length:count},(_,i)=>String(i%19-7)),values=initial.map(BigInt),
     patches=Array.from({length:repeats},(_,i)=>{
+      if(ordinal){
+        const at=(3+Math.floor(i/2)*7)%count,insert=i%2?[]:[String(101+i)],remove=i%2;
+        const patch={length,edits:[[at,remove,insert]]};
+        length+=insert.length-remove;return patch;
+      }
       const at=(3+i*997)%count,insert=String(101+i);
       return {length:count,edits:[[at,1,[insert]]]};
     }),
     oracle=()=>{
+      if(ordinal){
+        const selected=values.filter(v=>v>=0n);
+        return [selected.reduce((a,v,i)=>{const j=BigInt(i),x=v*2n+j;return a+x*x+j*x;},0n),
+          selected.reduce((a,v,i)=>a+v*BigInt(i)*2n,0n),selected.reduce((a,_v,i)=>a+BigInt(i)**2n,0n)];
+      }
       const selected=values.map(v=>v*2n).filter(v=>v>=0n);
       return [selected.reduce((a,b)=>a+b,0n),BigInt(selected.findIndex(v=>v===14n))];
     },expected=[oracle()];
-  for(const patch of patches){const [at,,insert]=patch.edits[0];values[at]=BigInt(insert[0]);expected.push(oracle());}
+  for(const patch of patches){const [at,remove,insert]=patch.edits[0];values.splice(at,remove,...insert.map(BigInt));expected.push(oracle());}
   const budget=Math.min(64*1024*1024,Math.max(8*1024*1024,count*1024)),
     trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
   for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
@@ -41,7 +60,9 @@ if(process.argv.includes("--revisions")){
           orderedEvaluatedElements:e.orderedEvaluatedElements,orderedReusedElements:e.orderedReusedElements,
           firstMatchStepEvaluations:e.firstMatchStepEvaluations,retainedBytes:r.execution.retainedBytes,
           ...(streams?{residentStreamInputReads:e.residentStreamInputReads,residentStreamStageEvaluations:e.residentStreamStageEvaluations,
-            residentStreamSinkEvaluations:e.residentStreamSinkEvaluations,residentStreamReusedRows:e.residentStreamReusedRows}: {})});
+            residentStreamSinkEvaluations:e.residentStreamSinkEvaluations,residentStreamReusedRows:e.residentStreamReusedRows,
+            ...(ordinal?{residentOrdinalDemands:e.residentOrdinalDemands,residentOrdinalMomentUpdates:e.residentOrdinalMomentUpdates,
+              residentOrdinalTranslations:e.residentOrdinalTranslations,residentOrdinalEliminatedStages:e.residentOrdinalEliminatedStages}: {})}: {})});
       }
       trials[i].push({coldMs,updateMs:median(updates),work});
     }finally{demand.close();}
@@ -49,7 +70,7 @@ if(process.argv.includes("--revisions")){
   const summary=rows=>({coldMs:median(rows.map(r=>r.coldMs)),updateMs:median(rows.map(r=>r.updateMs)),
     work:rows[0].work});
   const baseline=summary(trials[0]),optimized=summary(trials[1]);
-  console.log(JSON.stringify({elements:count,rounds,edits:repeats,budget,baseline,optimized,
+  console.log(JSON.stringify({elements:count,rounds,edits:repeats,budget,...(ordinal?{scenario:"filtered-ordinal-translation"}:{}),baseline,optimized,
     updateSpeedup:baseline.updateMs/optimized.updateMs,
     scope:"Independent revision-demand calls, same interpreter and exact input edits. "+(streams?"Both variants use the same retention budget; only the scalar resident stream algebra is disabled in the baseline. ":"Baseline has zero retained bytes; optimized reuses the ordinary bounded revision scope without scalar stream fusion. ")+"Timing includes revision admission and evaluation, excludes oracle construction and checking. Work counts refer to logical block/row evaluations and actual interpreter element reads, not physical memory traffic."},null,2));
 }else{

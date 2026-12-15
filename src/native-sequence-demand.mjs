@@ -5,7 +5,7 @@
 import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody,evaluateNativeCountedRecurrence} from "./native-language.mjs";
 import {createNativeDemandScope} from "./native-computation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
-import {specializeNativeMoments,addNativeMomentPoint as addMomentPoint} from "./native-polynomial-demand.mjs";
+import {specializeNativeMoments,specializeNativeOrdinalStream,addNativeMomentPoint as addMomentPoint} from "./native-polynomial-demand.mjs";
 import {tryNativeResidentAlgebraicGraph,nativeJointMomentCandidate} from "./native-dense-fusion.mjs";
 import {synthesizeAffineFold,synthesizeObservedAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
@@ -307,7 +307,8 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   residentStreamInputReads:0,residentStreamStageEvaluations:0,residentStreamSinkEvaluations:0,
   residentStreamEvaluatedBlocks:0,residentStreamEvaluatedRows:0,residentStreamReusedBlocks:0,
   residentStreamReusedRows:0,residentStreamSkippedRows:0,residentStreamCompositions:0,
-  residentStreamRetentionMisses:0});
+  residentStreamRetentionMisses:0,residentOrdinalDemands:0,residentOrdinalEliminatedStages:0,
+  residentOrdinalMomentUpdates:0,residentOrdinalTranslations:0});
 
 export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
@@ -1264,12 +1265,6 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         if(!shape)return;
         const sourceOperands=new Set(shape.demands.map(d=>d.source));
         if(plan.operands.some((e,i)=>sourceOperands.has(i)?!sourcePath(e):!scalar(e.type)))return;
-        for(const d of shape.demands){
-          for(const stage of d.stages){
-            const step=functions.get(stage.step);
-            if(!step||transitionUsesIndex(step,1))return;
-          }
-        }
         const values=[];
         for(let i=0;i<plan.operands.length;i++)if(sourceOperands.has(i)){
           values[i]=evaluateNative(plan.operands[i],env,functions,scope.memo);
@@ -1279,23 +1274,47 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           values[i]=evaluateNative(plan.operands[i],env,functions,scope.memo);
         const specs=[];
         for(const d of shape.demands){
-          const spec=law(d.sink,values);if(!spec)return;
           const stages=d.stages.map(stage=>{
             const fn=functions.get(stage.step),captures=stage.captures.map(i=>values[i]);
-            return {kind:stage.kind,key:JSON.stringify([stage.kind,scope.implementation(fn.name),captures.map(encodeNativeValue)]),
+            return {kind:stage.kind,fn,captures,indexed:transitionUsesIndex(fn,1),
+              key:JSON.stringify([stage.kind,scope.implementation(fn.name),captures.map(encodeNativeValue)]),
               step:callable(fn,captures,false)};
           });
-          const key=JSON.stringify([stages.map(s=>s.key),spec.kind,spec.identity??null]);
-          if(2*key.length+512>Math.min(64*1024,Math.floor(scope.budget/8)))return;
-          specs.push({source:values[d.source],stages,spec,key});
+          const indexed=stages.findIndex(s=>s.indexed);
+          let spec=indexed<0?law(d.sink,values):undefined,ordinal;
+          if(!spec&&d.sink.kind==="fold"){
+            // A filter following an ordinal-dependent map can change
+            // its membership under translation. Do not infer that
+            // such a stream has an origin-independent moment basis.
+            const start=indexed<0?stages.length:indexed,suffix=stages.slice(start);
+            // Unfiltered polynomial observations already have a shared
+            // raw-source moment basis. Preserve that cheaper route.
+            // Here the relative ordinal belongs to a filtered stream.
+            if(!stages.slice(0,start).some(s=>s.kind==="filter")||suffix.some(s=>s.kind!=="map"))return;
+            ordinal=specializeNativeOrdinalStream(suffix,functions.get(d.sink.step),
+              d.sink.captures.map(i=>values[i]),values[d.sink.seed],(e,env)=>evaluateNative(e,env));
+            if(!ordinal)return;
+            stages.length=start;
+          }
+          if(!spec&&!ordinal)return;
+          const family=ordinal?[...ordinal.families].sort(([a],[b])=>a-b):undefined,
+            parts=ordinal?(family.length?family.map(([power,degree])=>({kind:"moment",identity:[power],power,degree})):
+              [{kind:"length"}]):[spec];
+          const components=parts.map(part=>({...part,key:JSON.stringify([stages.map(s=>s.key),part.kind,part.identity??null])}));
+          if(components.some(part=>2*part.key.length+512>Math.min(64*1024,Math.floor(scope.budget/8))))return;
+          specs.push({source:values[d.source],stages,components,ordinal,
+            eliminated:ordinal?d.stages.length-stages.length:0,
+            finish:ordinal?summaries=>ordinal.result(new Map(family.map(([p],i)=>[p,summaries[i].moments])),summaries[0].count):
+              summaries=>spec.finish(summaries[0])});
         }
         return {shape,values,specs,index};
       }
       for(let i=0;i<rows.length;i++){
         const request=prepare(rows[i],i);if(!request)continue;
         const refs=[];
-        for(const {source,stages,spec,key} of request.specs){
-          if(spec.constant!==undefined){refs.push({constant:spec.constant});continue;}
+        for(const {source,stages,components,ordinal,eliminated,finish} of request.specs){
+          if(ordinal){metrics.residentOrdinalDemands++;metrics.residentOrdinalEliminatedStages+=eliminated;}
+          if(components[0].constant!==undefined){refs.push({constant:components[0].constant});continue;}
           let group=groups.get(source);
           if(!group){
             const root={children:new Map(),parent:null,consumers:[]};
@@ -1311,18 +1330,22 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             }
             parent=child;
           }
-          let demand=group.demands.get(key);
-          if(!demand){
-            demand={...spec,key,parent,columns:[0]};
-            group.demands.set(key,demand);parent.consumers.push(demand);
-          }
-          refs.push({group,demand,finish:spec.finish});
+          const demands=components.map(spec=>{
+            const key=spec.key;
+            let demand=group.demands.get(key);
+            if(!demand){
+              demand={...spec,parent,columns:[0]};
+              group.demands.set(key,demand);parent.consumers.push(demand);
+            }else if(spec.kind==="moment")demand.degree=Math.max(demand.degree,spec.degree);
+            return demand;
+          });
+          refs.push({group,demands,finish});
         }
         metrics.residentStreamDemands+=request.specs.length;
         pending.push({...request,refs});
       }
       const empty=d=>d.kind==="first"?{count:0,first:-1}:d.kind==="boolean"?{value:!d.fixed}:
-        d.kind==="add"?{count:0,value:0n}:{count:0};
+        d.kind==="add"?{count:0,value:0n}:d.kind==="moment"?{count:0,moments:Array(d.degree+1).fill(0n)}:{count:0};
       const done=(d,s)=>d.kind==="first"?s.first>=0:d.kind==="boolean"?s.value===d.fixed:false;
       function combine(d,left,right){
         if(done(d,left))return left;
@@ -1330,6 +1353,11 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           {count:0,first:left.count+right.first};
         if(d.kind==="boolean")return right;
         if(d.kind==="add")return {count:left.count+right.count,value:left.value+right.value};
+        if(d.kind==="moment"){
+          const translated=translateNativeMoments(right.moments,BigInt(left.count));
+          if(d.degree&&left.count)metrics.residentOrdinalTranslations++;
+          return {count:left.count+right.count,moments:left.moments.map((v,i)=>v+translated[i])};
+        }
         return {count:left.count+right.count};
       }
       for(const group of groups.values()){
@@ -1342,7 +1370,15 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         group.results=reduceNativeAlignedSequenceBlocks([group.storage],0,group.storage.length,[...group.demands.values()],{
           empty,combine,
           shortCircuit:(d,s)=>done(d,s)?s:undefined,
-          read:(d,views,count)=>scope.summary.get(key(d,views,count)),
+          read(d,views,count){
+            const prior=scope.summary.get(key(d,views,count));
+            if(d.kind!=="moment"||prior===undefined)return prior;
+            // Higher degrees contain every lower coordinate. Reuse
+            // them without mutating the retained summary or allowing
+            // differently sized children to enter a composition.
+            if(prior.moments.length<d.degree+1)return;
+            return prior.moments.length===d.degree+1?prior:{count:prior.count,moments:prior.moments.slice(0,d.degree+1)};
+          },
           write(d,views,count,value){
             if(!scope.summary.put(key(d,views,count),value,scope.valueBytes(value,scope.budget)))
               metrics.residentStreamRetentionMisses++;
@@ -1365,8 +1401,11 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
                   metrics.residentStreamSinkEvaluations++;
                   state.value=d.step(!d.fixed,value,0n);
                 }else{
-                  state.count++;
-                  if(d.kind==="add"){
+                  const index=state.count++;
+                  if(d.kind==="moment"){
+                    addMomentPoint(state.moments,value,d.power,index,1n);
+                    metrics.residentOrdinalMomentUpdates++;
+                  }else if(d.kind==="add"){
                     metrics.residentStreamSinkEvaluations++;
                     state.value+=d.offset(value);
                   }
@@ -1401,7 +1440,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         const values=request.shape.outputs.map(output=>{
           if(output.operand!==undefined)return request.values[output.operand];
           const ref=request.refs[output.demand];
-          return ref.constant!==undefined?ref.constant:ref.finish(ref.group.results.get(ref.demand));
+          return ref.constant!==undefined?ref.constant:ref.finish(ref.demands.map(d=>ref.group.results.get(d)));
         });
         results.set(request.index,request.shape.product?
           request.shape.record?Object.freeze(Object.fromEntries(Array.from({length:values.length/2},(_,i)=>[values[2*i],values[2*i+1]]))):

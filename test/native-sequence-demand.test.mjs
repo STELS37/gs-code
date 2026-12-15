@@ -1722,6 +1722,81 @@ test("resident typed scalar stream summaries support early absence and translate
   assert.equal(fallback.execution.residentStreamDemands,0);
 });
 
+test("ordinal stream moments translate filtered indices and share coefficients across revisions",()=>{
+  const source=[
+    "fn selected(xs:ints)->ints=filter(xs,fn(v)=>v>=0);",
+    "fn mapped(xs:ints,k:int)->ints=map(selected(xs),fn(v,i)=>v*k+i);",
+    "fn total(xs:ints,k:int,s:int)->int=fold(mapped(xs,k),s,fn(a,v,i)=>a+v*v+i*v);",
+    "fn pure(xs:ints)->int=sum(map(selected(xs),fn(v,i)=>i*i),fn(v)=>v);",
+    "fn weighted(xs:ints,k:int)->int=sum(selected(xs),fn(v,i)=>v*i*k);",
+    "fn count_ok(xs:ints)->int=ints_len(selected(xs));",
+    "fn stats(xs:ints,k:int)=record(total:total(xs,k,3),pure:pure(xs),weighted:weighted(xs,k),n:count_ok(xs));",
+    "fn double_map(xs:ints,k:int)->int=sum(map(mapped(xs,k),fn(v,i)=>v*i+1),fn(v,i)=>v*v-i);",
+    "fn unstable(xs:ints)->int=sum(filter(mapped(xs,2),fn(v)=>v>3),fn(v)=>v);",
+    "fn nonadditive(xs:ints)->int=fold(mapped(xs,2),1,fn(a,v,i)=>a*a+v);"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),n=8192,
+      initial=Array.from({length:n},(_,i)=>String(i%19-7)),
+      requests=k=>[request("stats","xs",{k}),request("total","xs",{k,s:-9}),
+        request("weighted","xs",{k:k+3}),request("pure"),request("double_map","xs",{k})],
+      edits=[{length:n,edits:[[3,0,["7"]]]},{length:n+1,edits:[[7000,1,["-99"]]]},
+        {length:n+1,edits:[[3,1,[]]]},{length:n,edits:[[0,0,["-999","8"]]]}],
+      demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+    let values=initial;
+    function expected(k){
+      const selected=values.map(BigInt).filter(v=>v>=0n),
+        total=selected.reduce((a,v,i)=>{const j=BigInt(i),x=v*BigInt(k)+j;return a+x*x+j*x;},0n),
+        pure=selected.reduce((a,_v,i)=>a+BigInt(i)**2n,0n),
+        weighted=selected.reduce((a,v,i)=>a+v*BigInt(i),0n),
+        double=selected.reduce((a,v,i)=>{const j=BigInt(i),x=(v*BigInt(k)+j)*j+1n;return a+x*x-j;},0n);
+      return [{total:total+3n,pure,weighted:weighted*BigInt(k),n:BigInt(selected.length)},total-9n,
+        weighted*BigInt(k+3),pure,double];
+    }
+    try{
+      const a=demand.run(p,requests(2),{initial});
+      assert.deepEqual(a.epochs[0].values,expected(2));
+      assert.equal(a.execution.residentOrdinalDemands,7);
+      assert.equal(a.execution.residentStreamGroups,1);
+      assert.equal(a.execution.residentStreamProducerStages,1);
+      assert.equal(a.execution.residentStreamInputReads,n);
+      assert.equal(a.execution.projectionEvaluatedElements,0);
+      for(const [i,edit] of edits.entries()){
+        values=applyNativeSequenceDelta(values,edit);
+        const r=demand.run(p,requests(2),{baseSequenceRevision:i,deltas:[edit]});
+        assert.deepEqual(r.epochs[0].values,expected(2));
+        assert.ok(r.execution.residentStreamInputReads<=512,JSON.stringify(r.execution));
+        assert.ok(r.execution.residentOrdinalTranslations>0);
+        assert.equal(r.execution.projectionEvaluatedElements,0);
+      }
+      // Coefficients and initial accumulators are not data moments.
+      const coefficients=demand.run(p,requests(-3),{baseSequenceRevision:4});
+      assert.deepEqual(coefficients.epochs[0].values,expected(-3));
+      assert.equal(coefficients.execution.residentStreamInputReads,0);
+      const lower=demand.run(p,[request("weighted","xs",{k:5})],{baseSequenceRevision:4});
+      assert.equal(lower.epochs[0].values[0],runNativeProgram(p,"weighted",{xs:values,k:5}));
+      assert.equal(lower.execution.residentStreamInputReads,0);
+      const zero=demand.run(p,requests(0),{baseSequenceRevision:4});
+      assert.deepEqual(zero.epochs[0].values,expected(0));
+      assert.equal(zero.execution.residentStreamInputReads,0);
+      const changed=compileNative(source.replace("v*k+i);","v*k+i+1);"),{schema}),
+        revised=demand.run(changed,requests(2),{baseSequenceRevision:4}),
+        oracle=requests(2).map(r=>runNativeProgram(changed,r.function,{xs:values,...r.arguments}));
+      assert.deepEqual(revised.epochs[0].values,oracle);
+      // New coefficient families may be required after a code change,
+      // but already established coordinates still remain reusable.
+      assert.ok(revised.execution.residentStreamReusedRows>0);
+      demand.resize(0);
+      assert.deepEqual(demand.run(p,requests(2),{baseSequenceRevision:4}).epochs[0].values,expected(2));
+    }finally{demand.close();}
+    for(const name of ["unstable","nonadditive"]){
+      const small=["1","2","-1","3"],r=runNativeSequenceDemand(p,[request(name)],{initial:small},{resources:false,maxMemoBytes:1024*1024});
+      assert.equal(r.epochs[0].values[0],runNativeProgram(p,name,{xs:small}));
+      assert.equal(r.execution.residentOrdinalDemands,0);
+    }
+  }
+});
+
 test("projection summaries account shared node ownership once and reclaim it with the existing scope",async()=>{
   const {createNativeDemandScope}=await import("../src/native-computation.mjs"),
     {persistentNativeSequence,projectNativeSequenceBlocks}=await import("../src/native-persistent-sequence.mjs");
