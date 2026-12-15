@@ -17,7 +17,7 @@ import {nativeFormulaIdentity,nativeFormulaEvidence,reuseNativeFormula,nativeCan
 // Symbolic verifier for pure native programs. Proof identity is distinct from
 // source identity; the execution identity of a dependency excludes its own
 // postconditions, which are checked independently and are not runtime effects.
-import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,validateNativeExpression,nativeArguments,nativeExactGoalResults,evaluateNative,evaluateNativeFunctionBody,NativePreconditionError} from "./native-language.mjs";
+import {compileNative,parseNativeGoal,validateNativeProgram,isCanonicalNativeProgram,nativeDependencies,nativeFunctionTotal,validateNativeExpression,nativeArguments,nativeExactGoalResults,evaluateNative,evaluateNativeFunctionBody,NativePreconditionError} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {nativeComputationIndex} from "./native-computation.mjs";
@@ -57,7 +57,7 @@ function buildPlans(program,previous){
     return p;
   }
   for(const f of program.functions)plan(f.name);
-  return {source,byName,byExecution,next};
+  return {source,byName,byExecution,next,total:name=>nativeFunctionTotal(program,name)};
 }
 
 // A contract is a mathematical interface, independent of the implementation.
@@ -766,18 +766,19 @@ function constructCollectionProof(p,fn,prepared,established){
   const generic=anyExpression(p.execution.body,e=>["map","filter","seq_fold"].includes(e.op));
   if(!usesCollection(p.execution.body)||!p.hasCalls||!p.ensures.length&&!generic||
     !p.execution.requires.every(establishTotal))return;
-  // Execution totality is independent of a callee's postconditions.
-  // A call-free body with tautological requirements is structurally total
-  // even if no postcondition was declared. For other dependencies retain
-  // the established proof requirement and reject nontrivial preconditions.
-  for(const dep of nativeDependencies(fn)){
+  // Structural totality covers the complete acyclic call closure.
+  // Shape induction does not require unrelated scalar postconditions
+  // to have been established, even for a multilevel total helper.
+  // Keep the existing composition route for other admitted callees.
+  const total=prepared.total(fn.name);
+  if(!total)for(const dep of nativeDependencies(fn)){
     const proof=established.get(dep),callee=prepared.byName.get(dep);
     if(!callee.execution.requires.every(establishTotal)||(!proof&&callee.hasCalls))return;
   }
   const shapeMemo=new Map(),resolve=name=>prepared.byExecution.get(name);
   const appendFor=name=>nativeSequenceBuilderPlan(resolve(name))??nativeFixedSequenceLength(resolve(name),resolve,shapeMemo);
   if(!p.ensures.every(e=>establishTotal(substituteResult(e,p.execution.body),appendFor)))return;
-  const backend=nativeDependencies(fn).some(name=>established.get(name)?.proofBackend==="z3")?"z3":"native";
+  const backend=!total&&nativeDependencies(fn).some(name=>established.get(name)?.proofBackend==="z3")?"z3":"native";
   return {postconditions:p.ensures.length,status:p.ensures.length?"proven":"unchecked",callSafety:"proven",
     ...(!p.ensures.length?{reason:"No declared postcondition"}:{}),proofMethod:"collection-construction",
     obligationHash:p.proofHash,proofBackend:backend};

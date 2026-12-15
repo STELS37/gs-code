@@ -502,8 +502,14 @@ try {
   } else if(["native-machine","native-emit-x86","native-emit-thumb"].includes(command)&&args.length>=1){
     const {compileNative}=await import("./native-language.mjs");
     const {compileNativeMachine}=await import("./native-machine.mjs");
-    const values=args.slice(1),machineArgs=[];let tune=false,fresh=false,expectedCalls,selfhost=false;
+    const values=args.slice(1),machineArgs=[];let tune=false,fresh=false,expectedCalls,selfhost=false,integerArena;
     for(let i=0;i<values.length;i++){
+      if(values[i]==="--integer-arena"){
+        if(integerArena||command!=="native-machine")throw new Error("Expected one packed integer ABI selection");
+        const value=values[++i];
+        if(value===undefined)throw new Error("Expected integer bit capacities");
+        integerArena={argumentBits:JSON.parse(value)};continue;
+      }
       if(values[i]==="--selfhost"){if(selfhost)throw new Error("Duplicate self-host selection");selfhost=true;continue;}
       if(values[i]==="--tune-machine"){tune=true;continue;}
       if(values[i]==="--fresh-timing"){fresh=true;continue;}
@@ -515,7 +521,9 @@ try {
       machineArgs.push(values[i]);
     }
     const research=await compilationResearch(machineArgs);
-    const options={...machineOptions(research.args,{allowTarget:command==="native-machine"}),...research.options,selfhost};
+    const options={...machineOptions(research.args,{allowTarget:command==="native-machine"}),...research.options,selfhost,
+      ...(integerArena?{integerArena}:{})};
+    if(integerArena&&(tune||selfhost))throw new Error("Packed integer emission uses the GS limb kernel");
     if(selfhost&&tune)throw new Error("Self-host emission does not perform candidate tuning");
     if(command==="native-emit-thumb")options.target="armv7m-thumb";
     const program=compileNative(readFileSync(input,"utf8"));

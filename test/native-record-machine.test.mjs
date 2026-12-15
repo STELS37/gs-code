@@ -764,3 +764,124 @@ test("native materialization reuses canonical integer builders and text views",{
   }
   execute(dir,"text-builders",d);
 });
+
+test("ordinary GS expressions execute exact wide integer arithmetic in a liveness-allocated native arena",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {compileNativeMachine}=await import("../src/native-machine.mjs");
+  const {compileNativeIntegerArena,prepareNativeIntegerArena,packNativeIntegerArena,unpackNativeIntegerArena}=await import("../src/native-integer-arena.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-wide-integer-machine-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);
+  execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const p=compileNative([
+    "fn twice(x:int)=x+x;",
+    "fn calculation(x:int,y:int)=let z=x*y in (z+x)*(z-y)+123456789012345678901234567890;",
+    "fn shared(x:int,y:int)=twice(x*y)+twice(x*y);",
+    "fn difference(x:int,y:int)=x-y;",
+    "fn product(x:int,y:int)=x*y;",
+    "fn choice(x:int,y:int,c:bool)=c?x-y:-(y*x);",
+    "fn ordered(x:int,y:int)=x<y && x*y!=0 || x==y;",
+    "fn identity(x:int)=x;",
+    "fn constant()=-12345678901234567890123456789012345678901234567890;"
+  ].join("\n"));
+  const limit=(1n<<130n)-1n,values=[0n,1n,-1n,65535n,-65536n,65536n,65537n,
+    (1n<<64n)-1n,-((1n<<64n)-1n),limit,-limit];
+  let random=8191n;
+  const sample=()=>{random=(random*6364136223846793005n+1442695040888963407n)&limit;return random&1n?-random:random;};
+  const pairs=values.flatMap(x=>values.map(y=>[x,y])).concat(Array.from({length:32},()=>[sample(),sample()]));
+  const nativeCases=(name,argumentBits,argumentRows)=>{
+    const wasm=compileNativeIntegerArena(p,name,{target:"wasm",argumentBits}),
+      machine=compileNativeMachine(p,name,{integerArena:{argumentBits}}),
+      baseline=compileNativeIntegerArena(p,name,{argumentBits,registerAllocation:false});
+    assert.equal(machine.schema,"gs-code/native-integer-arena-v1");
+    assert.equal(machine.semanticHash,p.semanticHash);
+    assert.deepEqual(machine.arena,wasm.arena);
+    assert.deepEqual(machine.arena,baseline.arena);
+    const size=wasm.arena.bytes,memory=new WebAssembly.Memory({initial:Math.max(1,Math.ceil(size/65536))}),
+      region=new Uint8Array(memory.buffer,0,size),
+      f=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports[wasm.entry],
+      c={machine,records:[],baselineRecords:[]};
+    function record(before,after,value,status=0,span=size){
+      const row=Buffer.concat([u32(size),u32(1),u64(span),u64(value),u64(status),u64(wasm.arena.words),before,after]);
+      c.records.push(Buffer.concat([u32(machine.entrypoints[machine.entry]),row]));
+      c.baselineRecords.push(Buffer.concat([u32(baseline.entrypoints[baseline.entry]),row]));
+    }
+    for(const args of argumentRows){
+      const before=Buffer.from(packNativeIntegerArena(wasm,args));region.set(before);
+      assert.equal(f(wasm.arena.words),1);
+      assert.equal(unpackNativeIntegerArena(wasm,region),runNativeProgram(p,name,args),name);
+      record(before,Buffer.from(region),1);
+    }
+    if(wasm.arena.parameters.length){
+      const before=Buffer.from(packNativeIntegerArena(wasm,argumentRows[0])),v=new DataView(before.buffer,before.byteOffset,before.byteLength);
+      v.setUint16(2*wasm.arena.parameters[0].offset,2,true);region.set(before);
+      assert.equal(f(wasm.arena.words),0);assert.deepEqual(Buffer.from(region),before);
+      assert.throws(()=>unpackNativeIntegerArena(wasm,region),/not published/);
+      record(before,before,0);
+      record(before,before,0,1,size-1);
+    }
+    execute(dir,name,c);
+    execute(dir,name+"-baseline",{machine:baseline,records:c.baselineRecords});
+    return machine;
+  };
+  for(const name of ["calculation","difference","product","ordered"])
+    nativeCases(name,130,pairs.map(([x,y])=>({x,y})));
+  nativeCases("choice",130,pairs.filter((_,i)=>i%5===0).flatMap(([x,y])=>[{x,y,c:true},{x,y,c:false}]));
+  const shared=nativeCases("shared",130,pairs.slice(0,24).map(([x,y])=>({x,y}))),
+    plain=compileNativeIntegerArena(p,"shared",{argumentBits:130,reuse:false});
+  assert.equal(shared.arena.operationCount,3);
+  assert.ok(shared.arena.reusedWords>0);
+  assert.ok(shared.arena.words<plain.arena.words);
+  assert.throws(()=>packNativeIntegerArena(shared,{x:1n<<130n,y:0n}),/capacity/);
+  nativeCases("identity",130,values.map(x=>({x})));
+  nativeCases("constant",130,[{}]);
+  const x=(1n<<2048n)-1n,y=-((1n<<1537n)+1n);
+  const wide=nativeCases("product",{x:2048,y:1538},[{x,y}]);
+  assert.ok(wide.arena.result.bits>3500);
+  const prepared=prepareNativeIntegerArena(p,"product",{x,y},{target:"wasm"});
+  assert.equal(prepared.artifact.arena.parameters[0].bits,2048);
+  assert.equal(prepared.artifact.arena.parameters[1].bits,1538);
+});
+
+test("machine value arena preserves simultaneous operands and reclaims last-use extents",async()=>{
+  const {machineValueArena}=await import("../src/native-machine-storage.mjs");
+  const nodes=[
+    {initial:true,words:5,inputs:[]},{initial:true,words:3,inputs:[]},
+    {words:7,inputs:[0,1]},{words:2,inputs:[]},{words:4,inputs:[2,3]},
+    {words:3,inputs:[4,4]}
+  ];
+  const layout=machineValueArena(nodes,5,{prefix:1}),plain=machineValueArena(nodes,5,{prefix:1,reuse:false});
+  assert.ok(layout.words<plain.words);
+  const live=new Set([0,1]),uses=nodes.map(()=>0);
+  for(const n of nodes)for(const i of n.inputs)uses[i]++;
+  uses[5]++;
+  const overlap=(a,b)=>layout.offsets[a]<layout.offsets[b]+nodes[b].words&&layout.offsets[b]<layout.offsets[a]+nodes[a].words;
+  assert.equal(overlap(0,1),false);
+  for(let i=2;i<nodes.length;i++){
+    for(const j of live)assert.equal(overlap(i,j),false);
+    live.add(i);for(const j of nodes[i].inputs)if(!--uses[j])live.delete(j);
+  }
+  assert.deepEqual([...live],[5]);
+});
+
+test("GS integer limb source establishes shape contracts and the exact carry law",async()=>{
+  const {integerArenaModule,readSelfhostSource,readRegisteredNativeSource}=await import("../src/selfhost/modules.mjs");
+  const {createNativeVerifier}=await import("../src/native-proof.mjs");
+  const source=readSelfhostSource(integerArenaModule);
+  assert.equal(readRegisteredNativeSource(new URL("../src/selfhost/integer-limbs.gs",import.meta.url).pathname),source);
+  const p=compileNative(source),declared=p.functions.filter(f=>f.name.startsWith("bi_")&&f.ensures.length),
+    v=await createNativeVerifier({solver:"native"});
+  try{
+    const proof=await v.checkProgram(p);
+    for(const f of declared.filter(f=>f.name!=="bi_high"))
+      assert.equal(proof.functions.find(x=>x.name===f.name).status,"proven",f.name);
+  }finally{await v.close();}
+  // The carry equation crosses two exact byte-quotient decisions. The
+  // current native linear budget is insufficient; use the existing SMT
+  // verifier, without requiring it in generated arithmetic execution.
+  const solver=await createNativeVerifier({solver:"z3",timeoutMs:8000});
+  try{
+    const proof=await solver.checkProgram(p);
+    assert.equal(proof.functions.find(x=>x.name==="bi_high").status,"proven");
+  }finally{await solver.close();}
+});

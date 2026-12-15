@@ -17,6 +17,7 @@ import {machineScale,machineQuotientRange,quotientArithmeticRoot,finishMachineQu
 import {verifyNativeMachine,verifyMachineLeaf} from "./native-machine-verify.mjs";
 import {createHash} from "node:crypto";
 import {compileNativeSelfhostMachine} from "./native-machine-selfhost.mjs";
+import {compileNativeIntegerArena} from "./native-integer-arena.mjs";
 import {applyMachineTimingFeedback,machineScheduleFootprint,checkedMachineConstructionRecipe,machineFragmentIdentity,machineFragmentLookup,checkedMachineFragment,positionalMachineFragmentRoot,bindMachineFragmentRoot,packMachineFragments} from "./native-machine-feedback.mjs";
 const commutative=new Set(["add","mul"]);
 const cache=new WeakMap();
@@ -59,7 +60,13 @@ function schedule(fn,root,width,interpretation,immediates,preferLea=false,orderi
   return {...frame,schedule:chosen.name,...info,abstractPeakRegisters:chosen.peak};
 }
 function fitsHostResult(range){return machineResultFits(range,64,"signed");}
-export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",objective="latency",rewrites,machineFeedback,collectCandidates,guideCandidates,replayRecipes,kernelFeedback,collectFragments,selfhost=false}={}){
+export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",proofCacheDir,target="x86_64-sysv",scheduling="auto",storage="auto",objective="latency",rewrites,machineFeedback,collectCandidates,guideCandidates,replayRecipes,kernelFeedback,collectFragments,selfhost=false,integerArena}={}){
+  // The packed exact ABI is explicit: a word-returning caller cannot
+  // accidentally receive a region descriptor or a truncated wide result.
+  if(integerArena!==undefined){
+    if(!integerArena||typeof integerArena!=="object"||Array.isArray(integerArena))throw Error("Invalid integer arena options");
+    return compileNativeIntegerArena(input,name,{...integerArena,target});
+  }
   const abi=machineTarget(target),{program,fn,scale}=machineFunction(input,name,target);
   if(!["auto",32,64].includes(wordWidth))throw new Error("Invalid machine word selection");
   if(!["auto","source"].includes(scheduling))throw new Error("Invalid machine scheduling selection");

@@ -823,6 +823,27 @@ sequence operations. The existing `ints` physical optimizations remain
 available. `map` and `filter` are contextual names; the lossless
 export also uses their unambiguous `seq_map` and `seq_filter` spellings.
 
+### Exact wide integer machine execution
+
+Ordinary GS arithmetic can use the packed exact integer ABI without
+changing the declaration:
+
+```gs
+fn product(x:int,y:int)=x*y;
+```
+
+```sh
+node src/cli.mjs native-machine example.gs product --integer-arena '{"x":1024,"y":1024}'
+```
+
+The physical projection derives a limb extent for every intermediate
+from the input bit capacities, shares identical computations and reuses
+storage after last use. The source-owned integer kernel is compiled
+directly to x86-64 or WASM. The programmatic
+`prepareNativeIntegerArena` selects capacities from actual arguments;
+`packNativeIntegerArena` and `unpackNativeIntegerArena` marshal the
+same signed exact values. The ordinary scalar machine ABI is unchanged.
+
 ### Typed alternatives and exhaustive matching
 
 ```gs

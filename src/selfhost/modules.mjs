@@ -31,9 +31,15 @@ export const selfhostModules=Object.freeze([
     dependencies:Object.freeze(["selfhost/symbols.gs","selfhost/x86-control.gs"])})
 ]);
 
+// Runtime-specialized source modules have no fixed JavaScript seed.
+// Their physical layout and compiled bytes depend on the selected entry.
+export const integerArenaModule=Object.freeze({source:"selfhost/integer-limbs.gs",
+  dependencies:Object.freeze(["selfhost/x86-codegen.gs"])});
+const sourceModules=Object.freeze([...selfhostModules,integerArenaModule]);
+
 // Dependency closure is source identity, not a generated copy of GS code.
 // Resolve each registered module exactly once in dependency order.
-export function selfhostSourcePaths(target,registry=selfhostModules){
+export function selfhostSourcePaths(target,registry=sourceModules){
   const bySource=new Map(registry.map(m=>[m.source,m])),seen=new Set(),active=new Set(),paths=[];
   function visit(module){
     if(seen.has(module.source))return;
@@ -48,11 +54,11 @@ export function selfhostSourcePaths(target,registry=selfhostModules){
   }
   visit(target);return paths;
 }
-export function readSelfhostSource(target,root=new URL("../",import.meta.url),registry=selfhostModules){
+export function readSelfhostSource(target,root=new URL("../",import.meta.url),registry=sourceModules){
   return selfhostSourcePaths(target,registry).map(path=>readFileSync(new URL(path,root),"utf8")).join("\n");
 }
 export function readRegisteredNativeSource(file){
   const root=new URL("../",import.meta.url),path=resolve(file);
-  const target=selfhostModules.find(m=>fileURLToPath(new URL(m.source,root))===path);
+  const target=sourceModules.find(m=>fileURLToPath(new URL(m.source,root))===path);
   return target?readSelfhostSource(target,root):readFileSync(file,"utf8");
 }

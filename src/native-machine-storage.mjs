@@ -208,6 +208,67 @@ export function machineControlStorage(actions,slotCount,{volatile=[],preserved=[
 // Resolve simultaneous register assignments without destroying a live
 // source. Memory sources are immutable during this transfer; a reserved
 // scratch register breaks cycles in the register permutation.
+// Variable-size immutable value lifetimes in a caller-owned packed arena.
+// All initial inputs coexist. A destination is allocated before its
+// last-use operands are released, so a transition cannot alias a source.
+// Physical extent reuse is independent of the mathematical value type.
+export function machineValueArena(values,result,{prefix=0,reuse=true}={}){
+  if(!Array.isArray(values)||!Number.isSafeInteger(prefix)||prefix<0||
+    !Number.isSafeInteger(result)||result<0||result>=values.length)throw Error("Invalid machine value arena");
+  const uses=values.map(()=>0),offsets=new Array(values.length),free=[],active=new Set();
+  let end=prefix,highWater=prefix,live=prefix,peak=prefix,reused=0;
+  for(const [i,v] of values.entries()){
+    if(!Number.isSafeInteger(v.words)||v.words<1||!Array.isArray(v.inputs)||
+      v.inputs.some(j=>!Number.isSafeInteger(j)||j<0||j>=i)||v.initial&&v.inputs.length)
+      throw Error("Invalid machine value lifetime");
+    for(const j of v.inputs)uses[j]++;
+  }
+  uses[result]++;
+  function allocate(i){
+    const n=values[i].words;
+    let best=-1;
+    if(reuse)for(let j=0;j<free.length;j++)if(free[j].words>=n&&
+      (best<0||free[j].words<free[best].words||free[j].words===free[best].words&&free[j].offset<free[best].offset))best=j;
+    let offset;
+    if(best>=0){
+      const gap=free[best];offset=gap.offset;gap.offset+=n;gap.words-=n;reused+=n;
+      if(!gap.words)free.splice(best,1);
+    }else{
+      offset=end;end+=n;
+      if(!Number.isSafeInteger(end))throw Error("Machine arena extent overflow");
+      reused+=Math.max(0,Math.min(n,highWater-offset));
+      highWater=Math.max(highWater,end);
+    }
+    offsets[i]=offset;active.add(i);live+=n;peak=Math.max(peak,live);
+  }
+  function release(i){
+    if(!active.delete(i))throw Error("Invalid machine value release");
+    live-=values[i].words;
+    if(!reuse)return;
+    const gap={offset:offsets[i],words:values[i].words};
+    let j=0;while(j<free.length&&free[j].offset<gap.offset)j++;
+    free.splice(j,0,gap);
+    if(j&&free[j-1].offset+free[j-1].words===gap.offset){
+      free[j-1].words+=gap.words;free.splice(j,1);j--;
+    }
+    if(j+1<free.length&&free[j].offset+free[j].words===free[j+1].offset){
+      free[j].words+=free[j+1].words;free.splice(j+1,1);
+    }
+    const tail=free.at(-1);
+    if(tail&&tail.offset+tail.words===end){end=tail.offset;free.pop();}
+  }
+  // Initial values are all resident before the first execution step.
+  for(let i=0;i<values.length;i++)if(values[i].initial)allocate(i);
+  for(let i=0;i<values.length;i++)if(values[i].initial&&!uses[i])release(i);
+  for(let i=0;i<values.length;i++)if(!values[i].initial){
+    if(values[i].inputs.some(j=>!active.has(j)))throw Error("Machine operand lifetime ended prematurely");
+    allocate(i);
+    for(const j of values[i].inputs)if(!--uses[j])release(j);
+    if(!uses[i])release(i);
+  }
+  return Object.freeze({offsets:Object.freeze(offsets),words:highWater,peakLiveWords:peak,reusedWords:reused});
+}
+
 export function machineParallelMoves(assignments,scratch,move){
   if(new Set(assignments.map(a=>a.dst)).size!==assignments.length||
     assignments.some(a=>a.dst===scratch||a.src.register===scratch))

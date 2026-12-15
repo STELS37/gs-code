@@ -2438,6 +2438,66 @@ the same layout, allocates the final region once and shares repeated
 immutable text spans. Existing fixed-width record and integer layouts
 are unchanged.
 
+#### Exact integer arenas and value lifetimes
+
+The mathematical integer type remains unbounded. For a finite machine
+invocation, the packed exact ABI in `native-integer-arena.mjs` derives
+physical limb extents from the argument magnitudes or explicit bit
+capacities. Sign and little-endian base-65536 limbs occupy u16 lanes.
+Zero has sign zero; unused high bits are admitted at entry. Addition,
+subtraction, negation, multiplication and ordering are implemented
+in `selfhost/integer-limbs.gs`. The high-half carry reuses the
+source-owned byte quotient already used by the x86 code emitter.
+The runtime source module is specialized into the requested machine
+artifact; it does not need a separate generated JavaScript seed.
+
+The projection uses the existing canonical typed expression DAG.
+Total scalar calls are substituted and common expressions share an
+identity. Conservative bit bounds follow from exact arithmetic:
+sum/difference need at most max operand bits plus one; product needs
+at most the sum; negation preserves magnitude; selection takes the
+maximum branch magnitude. Boolean values occupy one limb. The
+generated GS transition chain invokes the limb kernel in the existing
+record-buffer compiler, so direct x86-64 and WASM share a physical
+lowering. Constants are written by the generated program, not
+trusted as caller-provided values.
+
+The shared machine storage planner allocates variable-size value
+extents before a transition releases any last-use operand. Initial
+arguments coexist; each destination is disjoint from every live
+operand. Free extents coalesce, including a released tail; the arena
+retains its high-water capacity. The private input workspace can
+therefore be reused by later results. The public entry checks the
+actual extent and argument encoding before any arithmetic write,
+then sets a publication word upon completion.
+
+For 49 arithmetic operations on 1024-bit inputs, the same physical
+program with and without lifetime reuse returned the same mathematical
+result on DE3. The arena occupied 1052 bytes with reuse and 13096 bytes
+without (peak live value extent 790 bytes in both). WASM code sizes were
+8127 and 7290 bytes respectively. This is a capacity measurement for
+that computation, not a universal execution speed claim.
+
+The native proof adapter establishes fixed sequence shape over the
+complete structurally total dependency closure, independently of
+unrelated scalar postconditions. All 18 declared shape contracts of
+the limb module are established by the native verifier. Its exact
+high-half carry law over unsigned 32-bit inputs is established by the
+existing SMT contract-composition route. Direct machine comparisons
+with the exact interpreter exercise signed carry/borrow boundaries,
+zero, shared calls, Boolean decisions and products exceeding 3500
+bits. This is not yet an independent whole-machine equivalence
+certificate for the wide-integer algorithm.
+
+The new ABI specializes a caller-owned finite arena; it does not
+change existing word-returning machine interfaces. The current
+projection executes total scalar arithmetic DAGs, including conditional
+and Boolean values. Its total branch dependencies are currently
+scheduled eagerly. It uses schoolbook multiplication and static
+last-use lifetimes, rather than arbitrary-precision heap allocation
+for every recursive typed collection or a dynamically branching
+allocation schedule.
+
 #### Recursive physical equality, streaming and result arenas
 
 Equality over collections checks their lengths, then compares the
