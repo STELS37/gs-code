@@ -879,6 +879,14 @@ immutable balanced blocks behind the existing ints type. Point edits
 share unchanged subtrees; external state and generated module formats
 remain flat. See [persistent sequence values](docs/ARCHITECTURE.md#persistent-sequence-values).
 
+Large runtime journal snapshots now use independently verified
+compressed sequence pages. An exact checkpoint descriptor supports
+cold range reads. The application demand protocol exposes typed
+sequence ranges and presentation windows at one revision; virtual
+browser collections use it automatically without downloading their
+complete membership. See [paged runtime snapshots](docs/ARCHITECTURE.md#paged-runtime-snapshots)
+and [revision-bound application demand](docs/ARCHITECTURE.md#revision-bound-application-demand).
+
 Add `viewport 480` to a repeat declaration for demand-based
 materialization. The browser provides measured continuous scrolling and
 ordinal seeking; Tk and terminal provide addressable item windows.

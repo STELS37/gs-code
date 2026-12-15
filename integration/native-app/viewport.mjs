@@ -13,6 +13,7 @@ const model=readFileSync(new URL("../../examples/native-keyed-app.gs",import.met
   .replace("view.entities gap 12;","view.entities gap 12 viewport 480 estimate 220;")
   .replace("op toggle(value:bool)","op append(key:int) set keys = ints_concat(before.keys, ints(arg.key));\nop toggle(value:bool)")
   .replace('action edit_keys "Change membership" replace;','action append_key "Add entity" append;\naction edit_keys "Change membership" replace;');
+const remote=process.argv.includes("--remote");
 const count=100000,keys=Array.from({length:count},(_,i)=>String(i));
 const initial={keys,chosen:"0",total:"0",available:true};
 const dir=mkdtempSync(path.join(tmpdir(),"gs-viewport-ui-"));
@@ -24,11 +25,17 @@ try{
   browser=await createChromiumSession(path.join(dir,"chromium"));
   const {command,evaluate,wait}=browser;
   await command("Emulation.setDeviceMetricsOverride",{width:1100,height:900,deviceScaleFactor:1,mobile:false});
-  await command("Page.navigate",{url:origin+"/#resolution=logical"});
+  await command("Page.navigate",{url:origin+"/#resolution=logical"+(remote?"":"&demand=full")});
   const viewport="document.querySelector('.virtual-viewport')";
   await wait("document.getElementById('status')?.textContent==='Application loaded'&&"+viewport+"?.dataset.count==='100000'");
-  const snapshot=async()=>await evaluate("(()=>{const v="+viewport+";return {count:Number(v.dataset.count),start:Number(v.dataset.start),end:Number(v.dataset.end),origin:Number(v.dataset.origin),logicalTop:Number(v.dataset.logicalTop),physicalHeight:v.scrollHeight,mounted:v.querySelectorAll('.collection-item').length,canvases:v.querySelectorAll('canvas').length}})()");
+  const snapshot=async()=>await evaluate("(()=>{const v="+viewport+";return {count:Number(v.dataset.count),start:Number(v.dataset.start),end:Number(v.dataset.end),origin:Number(v.dataset.origin),logicalTop:Number(v.dataset.logicalTop),physicalHeight:v.scrollHeight,mounted:v.querySelectorAll('.collection-item').length,canvases:v.querySelectorAll('canvas').length,residentKeys:Number(v.dataset.residentKeys)||0}})()");
   const initialWindow=await snapshot();
+  const resources=await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/api/')).map(r=>({path:new URL(r.name).pathname,bytes:r.decodedBodySize}))");
+  if(remote){
+    assert.ok(!resources.some(r=>r.path==="/api/state"));
+    assert.ok(initialWindow.residentKeys>0&&initialWindow.residentKeys<100);
+  }
+  const initialDataBytes=resources.filter(r=>r.path==="/api/state"||r.path==="/api/demand").reduce((n,r)=>n+r.bytes,0);
   assert.ok(initialWindow.mounted>0&&initialWindow.mounted<25);
   assert.equal(initialWindow.canvases,initialWindow.mounted);
   const seek=async i=>{
@@ -43,7 +50,7 @@ try{
   // Scroll without seeking, and retain a stable logical mapping when the
   // bounded physical segment is rebased.
   await evaluate(viewport+".scrollTop-=1800");
-  await wait("Number("+viewport+".dataset.start)<"+far.start);
+  await wait("Number("+viewport+".dataset.start)<"+far.start+(remote?"&&"+viewport+".dataset.loading==='false'":""));
   const scrolled=await snapshot();assert.ok(scrolled.mounted<25);
   await seek(0);
   await wait("document.querySelector('[data-node=\"choose:0\"] input')?.value==='19'");
@@ -82,19 +89,24 @@ try{
   await evaluate("window.appendResponse=null;const originalFetch=window.fetch;window.fetch=async(...args)=>{const r=await originalFetch(...args);if(args[0]==='/api/apply')window.appendResponse=await r.clone().json();return r}");
   await evaluate("document.querySelector('[data-node=append_key] input').value='-123';document.querySelector('[data-node=append_key] [data-mode=apply]').click()");
   await wait(viewport+".dataset.count==='100001'&&document.getElementById('status').textContent==='Applied successfully.'");
-  const compact=await evaluate("({bytes:new TextEncoder().encode(JSON.stringify(appendResponse)).length,compact:!!appendResponse.delta.sequences?.state.keys})");
-  assert.equal(compact.compact,true);assert.ok(compact.bytes<2000);
+  const compact=await evaluate("({bytes:new TextEncoder().encode(JSON.stringify(appendResponse)).length,compact:!!appendResponse.delta?.sequences?.state.keys||!!appendResponse.snapshot?.windows?.length})");
+  assert.equal(compact.compact,true);assert.ok(compact.bytes<3000);
   await evaluate("document.querySelector('.viewport-navigation input').value='100001';document.querySelector('.viewport-navigation button').click()");
-  await wait("!!document.querySelector('[data-node=\"choose:-123\"]')");
+  try{await wait(`!!document.querySelector('[data-node="choose:-123"]')`);}catch(e){
+    console.error(JSON.stringify({tail:await snapshot(),status:await evaluate("document.getElementById('status').textContent"),result:await evaluate("document.getElementById('result').textContent.slice(0,1500)"),keys:await evaluate("Array.from(document.querySelectorAll('.collection-item'),r=>r.dataset.key)"),resources:await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/api/demand')).slice(-8).map(r=>({bytes:r.decodedBodySize,status:r.responseStatus}))")}));
+    throw e;
+  }
   assert.equal((await state()).state.keys.at(-1),"-123");
-  console.log(JSON.stringify({status:"passed",target:"Chromium-viewport",logicalItems:count,initialWindow,far,scrolled,narrow,compact,
+  console.log(JSON.stringify({status:"passed",target:remote?"Chromium-remote-viewport":"Chromium-viewport",logicalItems:count,initialDataBytes,initialWindow,far,scrolled,narrow,compact,
     scenarios:["bounded real mount","far seek and segment rebase","native scroll","draft restoration and stale control retirement","far exact operation","offscreen deletion clears drafts","narrow viewport and current state","compact collection response and far insertion"],scenariosPassed:8}));
   await browser.close();browser=null;await app.close();app=null;
+  if(!remote){
   const native=await createNativeApplication({model,initialState:{...initial,keys:keys.slice(0,10000)},storePath:path.join(dir,"native.sqlite"),solver:"native"});
   try{
     const result=await runNativeDesktop(native,{renderer:fileURLToPath(new URL("./desktop.py",import.meta.url)),rendererArgs:["viewport"]});
     assert.equal(result.revision,2);assert.equal(native.snapshot().state.chosen,"9999");
   }finally{native.close();}
+  }
 }finally{
   try{await browser?.close();}finally{try{await app?.close();}finally{await rm(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100});}}
 }

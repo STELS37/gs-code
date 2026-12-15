@@ -3806,10 +3806,137 @@ encoding, real state transitions, projection propagation, compact
 deltas and generated module parity.
 
 This representation is currently implemented in the reference host
-runtime. Initial network snapshots, SQLite fields, native journal
-fingerprints and explicit flat API receipts still require complete
-logical values. Sparse retrieval and persistent client/storage
-boundaries remain additional work.
+runtime. SQLite fields, native journal logical fingerprints and
+explicit flat API receipts still require complete logical values.
+The journal and browser demand boundaries below avoid reading or
+transferring complete snapshots for eligible range requests.
+
+### Paged runtime snapshots
+
+The native runtime journal retains its original logical record and
+state fingerprints. For large integer sequences, genesis and
+checkpoint publication can use a seekable physical representation
+with independently compressed blocks of 1,024 values. The same
+existing journal publication discipline decodes the candidate and
+checks the entire logical record before publishing it. Small and
+legacy records retain their ordinary format. A paged checkpoint
+occupies its existing checkpoint file, not an additional database
+or per-element file hierarchy.
+
+The verified checkpoint receipt can include pageSnapshot: the
+physical directory identity, logical record identity, head identity,
+model, exact revision and state fingerprint. The directory lists
+page offsets, lengths and exact content digests. The exported
+readNativeStateCheckpointRange(directory, token, {field,start,count})
+in src/native-state-journal.mjs reads the named generation and
+verifies its directory identity and touched compressed pages. The
+range preserves raw sequence order and multiplicity. A retired
+checkpoint is not silently substituted with a newer generation.
+A selective read verifies its authenticated directory against the
+issued token and checks only the requested pages; it is not a new
+cryptographic proof of the full flat logical state fingerprint.
+Ordinary opening and recovery continue to verify the entire logical
+snapshot and its committed state.
+
+The runtime adapters also expose immutable residentSnapshot for
+internal consumers. SQLite retains admitted state and its private
+invariant evidence within the exact database version and header
+identity. SQLite data_version invalidates the cache after another
+connection commits, including same-revision direct field changes.
+Transactions publish resident evidence only with their successful
+commit; rollback restores the previous resident view. Public
+snapshot and transaction receipts remain independent flat values.
+Native journal recovery reconstructs compact edits with the existing
+persistent typed splice and reuses unchanged blocks.
+
+Reproduce with node --test test/native-state-pages.test.mjs.
+In the 100,000-key example, the complete flat state is 788,928 bytes
+and its actual paged checkpoint file is 192,349 bytes. Reading the
+last five keys reads 13,306 bytes including the page directory and
+decodes 672 cells of the final page. These are actual file sizes and
+requested read counts, not total database storage or a claim that
+ordinary full recovery is already sparse. Tests corrupt a touched
+page, check legacy recovery, exact migration revisions, checkpoint
+retirement, cross-handle commits and same-revision SQL mutation.
+
+### Revision-bound application demand
+
+POST /api/demand uses the application's exact contract identity.
+An optional expectedRevision and expectedStateHash pair pins the
+read to a single current state; a stale pair produces the existing
+409 stale-state result. The request accepts raw sequence ranges
+(binding, start, count), keyed collection windows (id, start,
+count, optional key anchor and tracked keys), and an optional
+presentation flag. Raw ranges retain duplicates and exact order.
+Collection windows use the same first-occurrence distinct-key
+semantics as repeat. The response identifies its model, contract,
+revision and state fingerprint. Its windows include the total
+membership count, a contiguous key interval and locations or
+absence of the requested tracked keys. A presentation snapshot
+includes only state/view bindings actually consumed by non-window
+presentation slots, plus the demanded windows. A directly
+displayed sequence still receives its whole value.
+
+The server reads raw ranges directly from admitted immutable
+sequence values, without serializing the complete value. A keyed
+membership index is constructed when needed and shared among
+current bindings referring to the same immutable sequence. The
+index is not a second durable state and is released when its last
+current demanded binding changes. General distinct-key ordering
+still needs this full server-side index. The ordinary projection
+engine may update semantic values without emitting unused wire
+patches.
+
+For a virtual presentation, the contract advertises presentationDemand
+and the browser uses it automatically. The same virtual viewport
+geometry now works with sparse ordinal windows and bounded measured
+height corrections. A distant scroll or seek obtains a revision-bound
+window, without loading intervening keys. Explicit ordinal navigation
+retains its logical target through asynchronous window arrival and
+row measurement. The browser keeps the previous compact draft
+semantics and uses tracked-key locations to retire deleted drafts
+and preserve a surviving anchor across revision changes. Superseded
+window responses are ignored; a stale read reports the existing
+refresh condition. During a state request, new window materialization
+is deferred so the submitted tracked keys cover all mounted lifetimes.
+
+An apply or preview may negotiate response: "presentation" with
+collection window requests and an exact base revision/fingerprint.
+Successful apply returns the sparse presentation snapshot of its
+committed revision. Preview returns the actual outcome and only
+relevant full values, with changed sequence lengths for omitted
+state fields. Old full, delta and sequence-delta responses remain
+available. The browser's demand=full fragment option retains the
+original full-replica path for comparative experiments.
+
+Reproduce:
+
+~~~sh
+node --test test/native-application-demand.test.mjs
+xvfb-run -a node integration/native-app/viewport.mjs --remote
+xvfb-run -a node integration/native-app/viewport.mjs
+~~~
+
+The same actual Chromium task trace over 100,000 keys transferred
+1,578,135 bytes of initial state/view data in full-replica mode and
+543 bytes in demand mode (about 2,906 times smaller), excluding
+contract and code downloads. Initially the demand client held
+16 keys and two mounted graphic instances. Subsequent seeks and
+scrolls held 10 to 16 keys and two or three mounted instances in
+the reported states. The tested compact append response was 1,020
+bytes in demand mode versus 671 bytes in the existing compact
+full-replica mode: the demand response additionally supplies its
+current window and presentation values. Three consecutive remote
+runs after the seek correction and a full-mode/native Tk run
+passed the task trace. Tests also cover duplicate memberships,
+raw ranges, huge exact keys, two application handles, invalid
+requests before mutation, preview isolation and sparse geometry.
+The current server still opens complete logical state for ordinary
+execution; explicit flat snapshots and SQLite persistence retain
+their existing ABI. Native Tk and terminal already bound mounted
+demand, but continue to use the local full logical state session.
+These are measured reference-runtime improvements, not yet a
+distributed persistent range-proof engine.
 
 keys, legacy records, concurrent readers, checkpoints and replica
 atomicity. Initial snapshots and SQLite field persistence still use complete

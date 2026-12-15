@@ -104,3 +104,13 @@ export function nativeOccurrenceSlots(instance,read){
   for(const child of instance.children)walk(child);
   return slots;
 }
+
+export function nativePresentationDemandPlan(contract){
+  const remote=new Map([...nativeRepeatNodes(contract.presentation)].filter(([,node])=>node.viewport));
+  const needed=new Set(),fields={state:new Map(),view:new Map()};
+  for(const {binding,targets} of contract.presentation.bindings)
+    if(targets.some(t=>t.slot!=="items"||!remote.has(t.id)))needed.add(binding);
+  for(const [scope,definitions] of [["state",contract.fields],["view",contract.views]])
+    for(const {name,type} of definitions)if(needed.has(scope+"."+name))fields[scope].set(name,type);
+  return {remote,needed,fields};
+}

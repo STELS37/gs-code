@@ -6,12 +6,22 @@ import {compileNativeState,establishNativeState,prepareNativeStateRequest,native
 import {nativeArguments} from "./native-language.mjs";
 import {encodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {planNativeSequenceDelta,applyNativeSequenceDelta} from "./native-sequence-delta.mjs";
+import {planNativeSequenceDelta,validateNativeSequenceDelta} from "./native-sequence-delta.mjs";
+import {knownNativeSequence,nativeSequenceSplice,persistentNativeSequence} from "./native-persistent-sequence.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
+import {readNativeStatePageRange} from "./native-state-pages.mjs";
 
 const validRevision=n=>Number.isSafeInteger(n)&&n>=0;
 const exists=file=>{try{return statSync(file);}catch(error){if(error.code==="ENOENT")return undefined;throw error;}};
 const stale=revision=>new NativeStateConflictError("Stale native runtime revision; current="+revision);
+// An immutable checkpoint token addresses only that published generation.
+// If it has been retired, the read fails rather than switching revisions.
+export function readNativeStateCheckpointRange(directory,token,{field,start,count}){
+  if(!token||!validRevision(token.journalRevision)||typeof token.headHash!=="string")
+    throw new Error("Invalid native state checkpoint token");
+  return readNativeStatePageRange(path.join(path.resolve(directory),"checkpoints",
+    String(token.journalRevision).padStart(16,"0")+".json"),token,field,start,count);
+}
 export function openNativeStateJournal(directory,input){
   const root=path.resolve(directory),model=compileNativeState(input);
   const execution=nativeStateExecutionInfo(input)?input:model;
@@ -57,11 +67,18 @@ export function openNativeStateJournal(directory,input){
         if(field.type!=="ints"||Object.keys(item).length!==2)throw new Error("Invalid native runtime sequence delta");
         // The base is already canonical. The shared codec checks every
         // insertion, so unchanged integers need no decode/encode roundtrip.
-        canonical=applyNativeSequenceDelta(before,item.sequence);
+        const base=knownNativeSequence(before)??persistentNativeSequence(before.map(BigInt));
+        validateNativeSequenceDelta(base,item.sequence);
+        let next=base;
+        for(let i=item.sequence.edits.length-1;i>=0;i--){
+          const [at,remove,insert]=item.sequence.edits[i];
+          next=nativeSequenceSplice(next,at,remove,insert.map(BigInt));
+        }
+        canonical=Object.freeze(encodeNativeValue(next));
       }else{
         if(!nativeEqual(before,item.before))throw new Error("Invalid native runtime delta");
         const typed=nativeArguments({parameters:[field]},{[item.field]:item.after}).get(item.field);
-        canonical=encodeNativeValue(typed);
+        canonical=Object.freeze(encodeNativeValue(typed));
         if(!nativeEqual(canonical,item.after))throw new Error("Invalid native runtime delta encoding");
       }
       if(nativeEqual(before,canonical))throw new Error("Invalid native runtime delta");
@@ -93,9 +110,10 @@ export function openNativeStateJournal(directory,input){
     refresh();
     if(!head)throw new Error("Native runtime state not initialized");
   }
-  function snapshot(){
-    return {modelHash:model.modelHash,revision:revision(),stateHash,state:structuredClone(state)};
+  function residentSnapshot(){
+    return Object.freeze({modelHash:model.modelHash,revision:revision(),stateHash,state});
   }
+  function snapshot(){return structuredClone(residentSnapshot());}
   function initializeSnapshot(initial){
     refresh();
     if(journal)throw new Error("Native runtime state already initialized");
@@ -116,9 +134,10 @@ export function openNativeStateJournal(directory,input){
   return {
     initialize(initial){return initializeSnapshot({...establishNativeState(model,initial),revision:0});},
     initializeSnapshot,
+    residentSnapshot(){requireHead();return residentSnapshot();},
     snapshot(){requireHead();return snapshot();},
     preview(request){const result=prepare(request);return {revision:revision(),...result};},
-    apply(request){
+    apply(request,{resident=false}={}){
       const result=prepare(request);
       if(result.status!=="ok")return {revision:revision(),...result,writtenFields:0};
       const nextRevision=revision()+1;
@@ -137,7 +156,7 @@ export function openNativeStateJournal(directory,input){
         poisoned=true;throw error;
       }
       head=journal.cursor(entry);state=Object.freeze(result.after);stateHash=nextHash;
-      return {status:"applied",modelHash:model.modelHash,revision:nextRevision,stateHash,state:structuredClone(state),
+      return {status:"applied",modelHash:model.modelHash,revision:nextRevision,stateHash,state:resident?state:structuredClone(state),
         changed:result.changed,effects:result.effects,writtenFields:result.changed.length,
         ...(result.stepsApplied!==undefined?{stepsApplied:result.stepsApplied,execution:result.execution}:{})};
     },

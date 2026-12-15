@@ -1,0 +1,93 @@
+// Read plane for native applications. No browser-owned state or durable
+// cursor is required. Each response belongs to a single exact application
+// revision. The full wire ABI remains available for non-demand clients.
+import {nativePresentationDemandPlan,validNativeKey} from "./native-keyed-presentation.mjs";
+import {nativeSequenceValues,isNativeSequence} from "./native-persistent-sequence.mjs";
+const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+const exact=(value,required,optional=[])=>object(value)&&required.every(k=>Object.hasOwn(value,k))&&
+  Object.keys(value).every(k=>required.includes(k)||optional.includes(k));
+export function createNativeApplicationDemand(contract,read,invalid){
+  const plan=nativePresentationDemandPlan(contract);
+  const types=new Map([...contract.fields.map(f=>["state."+f.name,f.type]),...contract.views.map(v=>["view."+v.name,v.type])]);
+  const members=new Map(),current=new Map();
+  function membership(binding){
+    const value=read(binding);
+    if(!isNativeSequence(value))invalid("Expected collection sequence");
+    const previous=current.get(binding);
+    if(previous===value)return members.get(value);
+    if(previous){
+      const old=members.get(previous);
+      if(!--old.users)members.delete(previous);
+    }
+    let index=members.get(value);
+    if(!index){
+      const keys=[],positions=new Map();
+      for(const v of nativeSequenceValues(value)){
+        const key=String(v);
+        if(!positions.has(key)){positions.set(key,keys.length);keys.push(key);}
+      }
+      index={keys,positions,users:0};members.set(value,index);
+    }
+    index.users++;current.set(binding,value);return index;
+  }
+  function validateWindows(windows){
+    if(!Array.isArray(windows))invalid("Expected collection windows");
+    const seen=new Set();
+    for(const w of windows){
+      if(!exact(w,["id","start","count"],["anchor","track"])||!plan.remote.has(w.id)||seen.has(w.id)||
+        !natural(w.start)||!natural(w.count)||!w.count||
+        w.anchor!==undefined&&(!exact(w.anchor,["key","offset"])||!validNativeKey(w.anchor.key)||
+          !natural(w.anchor.offset)||w.anchor.offset>=w.count)||
+        w.track!==undefined&&(!Array.isArray(w.track)||w.track.some(k=>!validNativeKey(k))))
+        invalid("Invalid collection window");
+      seen.add(w.id);
+    }
+  }
+  function defaultWindow(spec){
+    return {id:spec.id,start:0,count:Math.max(1,Math.ceil(spec.viewport/(spec.estimate+spec.gap))*4+4)};
+  }
+  function window(w){
+    const {keys,positions}=membership(plan.remote.get(w.id).binding),length=keys.length;
+    const anchor=w.anchor===undefined?undefined:positions.get(w.anchor.key);
+    const start=Math.min(Math.max(0,anchor===undefined?w.start:anchor-w.anchor.offset),Math.max(0,length-1));
+    return {id:w.id,length,start,keys:keys.slice(start,start+Math.min(w.count,length-start)),
+      locations:[...new Set([...(w.track??[]),...(w.anchor?[w.anchor.key]:[])])].map(key=>[key,positions.get(key)??null])};
+  }
+  function range(r){
+    const value=read(r.binding);
+    if(!isNativeSequence(value)||r.start>value.length||r.count>value.length-r.start)invalid("Sequence range exceeds value");
+    return {binding:r.binding,length:value.length,start:r.start,values:Array.from(nativeSequenceValues(value,r.start,r.start+r.count),String)};
+  }
+  function validateRanges(ranges){
+    if(!Array.isArray(ranges))invalid("Expected sequence ranges");
+    for(const r of ranges)if(!exact(r,["binding","start","count"])||types.get(r.binding)!=="ints"||
+      !natural(r.start)||!natural(r.count))invalid("Invalid sequence range");
+  }
+  function wire(binding){
+    const value=read(binding);
+    return isNativeSequence(value)?Array.from(nativeSequenceValues(value),String):typeof value==="bigint"?String(value):value;
+  }
+  function snapshot(identity,{presentation=false,windows=[],ranges=[]}={}){
+    const requested=new Map(windows.map(w=>[w.id,w]));
+    if(presentation)for(const spec of plan.remote.values())if(!requested.has(spec.id))requested.set(spec.id,defaultWindow(spec));
+    return {schema:"gs-code/native-application-demand-v1",...identity,
+      ...(presentation?{state:Object.fromEntries([...plan.fields.state.keys()].map(k=>[k,wire("state."+k)])),
+        views:Object.fromEntries([...plan.fields.view.keys()].map(k=>[k,wire("view."+k)]))}:{}),
+      windows:[...requested.values()].map(window),ranges:ranges.map(range)};
+  }
+  // A presentation receipt can omit unconsumed arrays, but must still
+  // describe the operation outcome and the actual changed field names.
+  function receipt(result){
+    const selected=(state,scope)=>state?Object.fromEntries(Object.entries(state).filter(([name])=>plan.fields[scope].has(name))):state;
+    const changes=result.changed?.map(c=>plan.fields.state.has(c.field)?c:{
+      field:c.field,...(Array.isArray(c.before)?{beforeLength:c.before.length,afterLength:c.after.length}:{omitted:true})});
+    const {state,before,after,proposed,changed,viewChanges,failedTransition,...rest}=result;
+    return {...rest,
+      ...(state?{state:selected(state,"state")}:{}),...(before?{before:selected(before,"state")}:{}),
+      ...(after?{after:selected(after,"state")}:{}),...(proposed?{proposed:selected(proposed,"state")}:{}),
+      ...(changes?{changed:changes}:{}),...(viewChanges?{viewChanges:selected(viewChanges,"view")}:{}),
+      ...(failedTransition?{failedTransition:receipt(failedTransition)}:{})};
+  }
+  return {validateWindows,validateRanges,snapshot,receipt,viewNames:new Set(plan.fields.view.keys()),available:plan.remote.size>0};
+}

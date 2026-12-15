@@ -8,6 +8,7 @@ import {deflateRawSync,inflateRawSync} from "node:zlib";
 import path from "node:path";
 import {nativeObjectPageSize,nativeObjectRecordMagic,encodeNativeObjectRecord,readNativeObjectRecord,readNativeObjectPage} from "./native-journal-object-pages.mjs";
 
+import {nativeStatePageMagic,readNativeStatePageRecord} from "./native-state-pages.mjs";
 export const nativeJournalPackSize=32;
 const magic=Buffer.from("GSJPACK1"),pagedMagic=Buffer.from("GSJPACK2"),headerSize=24,indexSize=24;
 const fileName=n=>String(n).padStart(16,"0")+".json";
@@ -64,6 +65,7 @@ export function readNativeJournalRecord(file,revision){
     if(length===magic.length){
       if(prefix.equals(magic)||prefix.equals(pagedMagic))return packed(fd,revision);
       if(prefix.equals(nativeObjectRecordMagic))return readNativeObjectRecord(fd,0,fstatSync(fd).size,revision);
+      if(prefix.equals(nativeStatePageMagic))return readNativeStatePageRecord(fd,revision);
     }
     // Positioned reads do not change the descriptor's current file position.
     return JSON.parse(readFileSync(fd,"utf8"));

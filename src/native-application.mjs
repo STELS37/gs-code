@@ -6,6 +6,9 @@ import {openNativeStateStore} from "./native-state-store.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
 import {planNativeSequenceDelta} from "./native-sequence-delta.mjs";
+import {nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
+import {knownNativeSequence} from "./native-persistent-sequence.mjs";
+import {createNativeApplicationDemand} from "./native-application-demand.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "./native-projection.mjs";
 
 const own=(v,k)=>Object.hasOwn(v,k);
@@ -32,6 +35,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
   const execution=await compileVerifiedNativeState(compiled.state,{solver,proofCacheDir,proofSpace});
   const descriptor=describeNativeState(execution);
   const hasSequences=[...descriptor.fields,...compiled.graph.views].some(p=>p.type==="ints");
+  const hasWindows=nativePresentationDemandPlan({presentation:compiled.presentation,fields:descriptor.fields,views:compiled.graph.views}).remote.size>0;
   const semanticContract={
     schema:"gs-code/native-application-v1",modelHash:descriptor.modelHash,
     fields:descriptor.fields,views:compiled.graph.views,operations:descriptor.operations,invariantCount:descriptor.invariantCount,
@@ -39,7 +43,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
     encoding:{int:"decimal-string",bool:"boolean",
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="ints")?{ints:"decimal-string-array"}:{}),
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="text")?{text:"string"}:{})},
-    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true}:{})}
+    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true,sequenceRanges:true}:{}),...(hasWindows?{presentationDemand:true}:{})}
   };
   const contract=immutable({...semanticContract,contractHash:hashObject(semanticContract),
     optimization:descriptor.optimization});
@@ -50,19 +54,27 @@ export async function createNativeApplication({model,storePath,initialState,solv
     head={modelHash:contract.modelHash,revision:snapshot.revision,stateHash:snapshot.stateHash,state:immutable(snapshot.state)};
   }
   try{
-    remember(initialState!==undefined?store.initialize(initialState):store.snapshot());
+    if(initialState!==undefined)store.initialize(initialState);
+    remember(store.residentSnapshot());
     if(contract.views.length)projection=createNativeProjection(compiled.graph,head.state,{resources,maxObservationBytes});
   }catch(error){store.close();throw error;}
+  const demand=createNativeApplicationDemand(contract,binding=>{
+    if(binding.startsWith("state.")){
+      const value=head.state[binding.slice(6)];return knownNativeSequence(value)??value;
+    }
+    return projection?.typedValue(binding);
+  },invalid);
+  const identity=()=>({contractHash:contract.contractHash,modelHash:contract.modelHash,revision:head.revision,stateHash:head.stateHash});
   function reconcile(snapshot){
     let evaluated=0;
     if(projection&&snapshot.stateHash!==head.stateHash){
       const patch=Object.fromEntries(Object.entries(snapshot.state).filter(([name,value])=>!nativeEqual(head.state[name],value)));
-      evaluated=projection.apply(patch).evaluated;
+      evaluated=projection.apply(patch,{output:false}).evaluated;
     }
     remember(snapshot);return evaluated;
   }
   const statePatch=result=>Object.fromEntries(result.changed.map(item=>[item.field,item.after]));
-  function advance(result,req,compactSequences){
+  function advance(result,req,compactSequences,output=true){
     const patch=statePatch(result);
     let catchUpEvaluated=0,resynchronized=false;
     if(projection&&(head.revision!==req.expectedRevision||head.stateHash!==req.expectedStateHash)){
@@ -76,9 +88,9 @@ export async function createNativeApplication({model,storePath,initialState,solv
       catchUpEvaluated=reconcile({revision:req.expectedRevision,stateHash,state:base});
       resynchronized=true;
     }
-    const changes=projection?projection.apply(patch,{compactSequences}):{views:{},evaluated:0,reused:0};
+    const changes=projection?projection.apply(patch,{compactSequences,output}):{views:{},evaluated:0,reused:0};
     const sequences={state:{},views:changes.sequences??{}};
-    if(compactSequences)for(const item of result.changed){
+    if(output&&compactSequences)for(const item of result.changed){
       if(!Array.isArray(item.before))continue;
       const sequence=planNativeSequenceDelta(item.before,item.after);
       if(sequence){
@@ -99,7 +111,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
     return {operation:value.operation,arguments:value.arguments};
   }
   function request(value){
-    exact(value,["contractHash","expectedRevision"],["expectedStateHash","operation","arguments","steps","response"]);
+    exact(value,["contractHash","expectedRevision"],["expectedStateHash","operation","arguments","steps","response","windows"]);
     if(value.contractHash!==contract.contractHash)
       throw new NativeApplicationRequestError("contract-changed","Application contract has changed");
     if(!Number.isSafeInteger(value.expectedRevision)||value.expectedRevision<0)
@@ -118,27 +130,47 @@ export async function createNativeApplication({model,storePath,initialState,solv
   return Object.freeze({
     contract,
     proof:execution.proof,
+    demand(value){
+      exact(value,["contractHash"],["expectedRevision","expectedStateHash","presentation","windows","ranges"]);
+      if(value.contractHash!==contract.contractHash)throw new NativeApplicationRequestError("contract-changed","Application contract has changed");
+      const pinned=own(value,"expectedRevision")||own(value,"expectedStateHash");
+      if(pinned&&(!Number.isSafeInteger(value.expectedRevision)||value.expectedRevision<0||typeof value.expectedStateHash!=="string"||!hash.test(value.expectedStateHash)))
+        invalid("Demand requires an exact revision and state fingerprint");
+      if(own(value,"presentation")&&typeof value.presentation!=="boolean")invalid("Invalid presentation demand");
+      demand.validateWindows(own(value,'windows')?value.windows:[]);demand.validateRanges(own(value,'ranges')?value.ranges:[]);
+      reconcile(store.residentSnapshot());
+      if(pinned&&(value.expectedRevision!==head.revision||value.expectedStateHash!==head.stateHash))
+        throw new NativeStateConflictError("Stale native application demand");
+      return demand.snapshot(identity(),value);
+    },
     snapshot(){
-      reconcile(store.snapshot());
+      reconcile(store.residentSnapshot());
       return {...head,contractHash:contract.contractHash,...(projection?{views:projection.snapshot()}:{})};
     },
     invoke(mode,value){
       if(mode!=="preview"&&mode!=="apply")invalid("Unknown invocation mode");
       const req=request(value);
       const response=value.response??"full";
-      if(!["full","delta","sequence-delta"].includes(response)||own(value,"response")&&value.response!==response||
-        response==="sequence-delta"&&!hasSequences||
-        response!=="full"&&(mode!=="apply"||!req.expectedStateHash))
-        invalid("Delta responses require an apply request with an exact base state fingerprint");
-      const result=store[mode](req);
+      if(!["full","delta","sequence-delta","presentation"].includes(response)||own(value,"response")&&value.response!==response||
+        response==="sequence-delta"&&!hasSequences||response==="presentation"&&!hasWindows||
+        own(value,"windows")&&response!=="presentation"||
+        response!=="full"&&(!req.expectedStateHash||response!=="presentation"&&mode!=="apply"))
+        invalid("Delta responses require an exact base state fingerprint and a supported response mode");
+      if(response==="presentation")demand.validateWindows(own(value,"windows")?value.windows:[]);
+      const result=store[mode](req,{resident:true});
       if(mode==="preview"&&result.status==="ok"&&projection){
         reconcile({revision:result.revision,stateHash:hashObject([contract.modelHash,result.before]),state:result.before});
-        const change=projection.preview(statePatch(result));
-        return {...result,viewChanges:change.views,projection:{evaluated:change.evaluated,reused:change.reused,
+        const change=projection.preview(statePatch(result),response==='presentation'?{viewNames:demand.viewNames}:undefined);
+        const receipt={...result,viewChanges:change.views,projection:{evaluated:change.evaluated,reused:change.reused,
           ...(change.observationReuses?{observationReuses:change.observationReuses}:{})}};
+        return response==="presentation"?demand.receipt(receipt):receipt;
       }
-      if(mode!=="apply"||result.status!=="applied")return result;
-      const update=advance(result,req,response==="sequence-delta");
+      if(mode!=="apply"||result.status!=="applied")return response==="presentation"?demand.receipt(result):result;
+      const update=advance(result,req,response==="sequence-delta",response!=="presentation");
+      if(response==="presentation")return {status:"applied",...identity(),
+        baseRevision:req.expectedRevision,baseStateHash:req.expectedStateHash,writtenFields:result.writtenFields,
+        projection:update.projection,snapshot:demand.snapshot(identity(),{presentation:true,windows:value.windows??[]}),
+        ...(result.stepsApplied!==undefined?{stepsApplied:result.stepsApplied,execution:result.execution}:{})};
       if(response!=="full"){
         return {status:"applied",contractHash:contract.contractHash,modelHash:contract.modelHash,
           baseRevision:req.expectedRevision,baseStateHash:req.expectedStateHash,revision:result.revision,stateHash:result.stateHash,

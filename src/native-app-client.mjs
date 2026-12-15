@@ -1,6 +1,6 @@
 // The application replica is portable JavaScript, with no DOM, network or Node
 // dependency. Desktop, mobile and browser renderers consume the same updates.
-import {nativeRepeatNodes,nativeCollectionKeys,nativeOccurrenceId,nativeItemValue} from "./native-keyed-presentation.mjs";
+import {nativeRepeatNodes,nativeCollectionKeys,nativeOccurrenceId,nativeItemValue,nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
 import {applyNativeSequenceDelta} from "./native-sequence-delta.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
@@ -9,9 +9,10 @@ const fail=m=>{throw new Error("GS application replica: "+m);};
 const fingerprint=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
 const validValue=(type,value)=>type==="int"?typeof value==="string"&&/^(0|-?[1-9]\d*)$/.test(value):
   type==="bool"?typeof value==="boolean":type==="text"?typeof value==="string":type==="ints"?Array.isArray(value)&&Array.from(value).every(v=>validValue("int",v)):false;
-export function createNativeAppReplica(contract,initial,{demand=()=>[]}={}){
-  const definitions={state:new Map(contract.fields.map(f=>[f.name,f.type])),view:new Map(contract.views.map(v=>[v.name,v.type]))};
-  const index=new Map(contract.presentation.bindings.map(b=>[b.binding,b.targets]));
+export function createNativeAppReplica(contract,initial,{demand=()=>[],presentationDemand=false}={}){
+  const plan=presentationDemand?nativePresentationDemandPlan(contract):undefined;
+  const definitions=plan?.fields??{state:new Map(contract.fields.map(f=>[f.name,f.type])),view:new Map(contract.views.map(v=>[v.name,v.type]))};
+  const index=new Map(contract.presentation.bindings.map(b=>[b.binding,b.targets.filter(t=>!(t.slot==="items"&&plan?.remote.has(t.id)))]));
   const repeats=nativeRepeatNodes(contract.presentation);
   let head;
   function values(scope,input,full){
@@ -32,7 +33,8 @@ export function createNativeAppReplica(contract,initial,{demand=()=>[]}={}){
       if(!retained.has(id)){
         const spec=repeats.get(id),[scope,key]=spec.binding.split(".");
         const old=head?.[scope].get(key)??[],next=patch[scope].get(key);
-        if(spec.viewport){
+        if(plan?.remote.has(id))retained.set(id,demand(id));
+        else if(spec.viewport){
           const mounted=demand(id);
           // A global slot update with unchanged membership is bounded by
           // mounted demand, not by the length of the domain sequence.
@@ -69,6 +71,7 @@ export function createNativeAppReplica(contract,initial,{demand=()=>[]}={}){
   replace(initial);
   return Object.freeze({
     revision:()=>head.revision,
+    identity:()=>({contractHash:contract.contractHash,expectedRevision:head.revision,expectedStateHash:head.stateHash}),
     value(binding){const item=nativeItemValue(binding);if(item!==undefined)return item;const dot=binding.indexOf("."),scope=binding.slice(0,dot),key=binding.slice(dot+1);return head[scope]?.get(key);},
     replace,
     previewPatch(state,view={}){

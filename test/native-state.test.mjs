@@ -198,7 +198,8 @@ test("standard MCP exposes verified state and atomic transitions from independen
     const committed=await call("gs_state_apply",transaction);
     assert.equal(committed.revision,3);
     assert.equal(committed.stepsApplied,3);
-    assert.equal(committed.execution.invariantsEvaluated,2);
+    // The validated SQLite resident state survives the preceding preview.
+    assert.equal(committed.execution.invariantsEvaluated,0);
     assert.equal(committed.execution.invariantsProven,4);
     assert.equal(committed.execution.postconditionsEvaluated,0);
     assert.equal(committed.execution.postconditionsProven,7);
@@ -340,7 +341,8 @@ test("durable verified execution retains boundary checks, atomicity and exact mo
     const steps=[step("transfer",{amount:10}),step("transfer",{amount:20})];
     const a=store.apply({expectedRevision:0,steps});
     assert.equal(a.status,"applied");
-    assert.equal(a.execution.invariantsEvaluated,2);
+    // The established initial state is retained across this transaction.
+    assert.equal(a.execution.invariantsEvaluated,0);
     assert.equal(a.execution.invariantsProven,4);
     assert.equal(a.execution.postconditionsEvaluated,0);
     assert.equal(a.execution.postconditionsProven,6);

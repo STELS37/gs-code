@@ -934,6 +934,34 @@
             "7"
           ],
           "docs": "docs/ARCHITECTURE.md#persistent-sequence-values"
+        },
+        "pagedState": {
+          "source": "src/native-state-pages.mjs",
+          "range": "readNativeStateCheckpointRange",
+          "test": [
+            "node",
+            "--test",
+            "test/native-state-pages.test.mjs"
+          ],
+          "docs": "docs/ARCHITECTURE.md#paged-runtime-snapshots"
+        },
+        "demand": {
+          "source": "src/native-application-demand.mjs",
+          "endpoint": "POST /api/demand",
+          "response": "presentation",
+          "test": [
+            "node",
+            "--test",
+            "test/native-application-demand.test.mjs"
+          ],
+          "integration": [
+            "xvfb-run",
+            "-a",
+            "node",
+            "integration/native-app/viewport.mjs",
+            "--remote"
+          ],
+          "docs": "docs/ARCHITECTURE.md#revision-bound-application-demand"
         }
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
@@ -1000,5 +1028,5 @@
       ]
     ]
   },
-  "identity": "3496543d4d81bd9bf1dd7582868bf69f876987009dab417643292a4600b2d487"
+  "identity": "7f8e29d0c45b8323fd12e28d29c088fc8607817b7ac8d02ea19b41d70f530477"
 }

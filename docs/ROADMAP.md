@@ -162,10 +162,14 @@ layout plan. Demand-based projection now virtualizes browser
 scrolling and native/terminal ordinal windows. Compact exact sequence
 transitions now share one codec across native journal recovery and
 negotiated application state/view responses. Extend the collection
-model to structured and nested data and sparse initial retrieval.
-Large native state and projection values now share immutable
-balanced sequence blocks and exact subtree-aware comparisons while
-retaining the existing ints type and flat external ABI.
+model to structured and nested data. Large native state and
+projection values share immutable balanced sequence blocks and exact
+subtree-aware comparisons. Paged journal snapshots permit selective
+checkpoint reads, runtime adapters reuse established resident state,
+and revision-bound presentation demand avoids full initial browser
+membership transfer. Extend sparse retrieval into ordinary cold
+execution and persistent structured data while retaining exact
+state semantics.
 Continue broader creative and structural proposals, multi-round
 evidence reuse, visual preference evaluation, more general
 optimization and coherent event/frame identities.

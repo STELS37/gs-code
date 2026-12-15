@@ -71,15 +71,16 @@ export async function createNativeHttpServer(options){
       if(req.method==="GET"&&target==="/api/contract")return json(res,200,app.contract);
       if(req.method==="GET"&&target==="/api/state")return json(res,200,app.snapshot());
       if(req.method==="GET"&&target==="/api/proof")return json(res,200,app.proof);
-      if(req.method==="POST"&&(target==="/api/preview"||target==="/api/apply")){
+      if(req.method==="POST"&&(target==="/api/preview"||target==="/api/apply"||target==="/api/demand")){
         // Same-origin browser access; no cross-origin mutation or CORS grants.
         if(req.headers.origin!==undefined&&req.headers.origin!=="http://"+req.headers.host)
           return json(res,403,{code:"origin-mismatch",message:"Origin does not match application"});
-        const result=app.invoke(target.slice(5),await body(req));
+        const request=await body(req);
+        const result=target==="/api/demand"?app.demand(request):app.invoke(target.slice(5),request);
         return json(res,result.status==="rejected"?422:200,result);
       }
-      if(Object.hasOwn(assets,target)||["/api/contract","/api/state","/api/proof","/api/preview","/api/apply"].includes(target))
-        return json(res,405,{code:"method-not-allowed",message:"Method not allowed"},{Allow:target==="/api/preview"||target==="/api/apply"?"POST":"GET"});
+      if(Object.hasOwn(assets,target)||["/api/contract","/api/state","/api/proof","/api/preview","/api/apply","/api/demand"].includes(target))
+        return json(res,405,{code:"method-not-allowed",message:"Method not allowed"},{Allow:target==="/api/preview"||target==="/api/apply"||target==="/api/demand"?"POST":"GET"});
       return json(res,404,{code:"not-found",message:"Unknown application endpoint"});
     }catch(error){
       const {status,...detail}=classifyNativeApplicationError(error);

@@ -9,6 +9,7 @@ import {canonical,hashObject} from "./snapshot.mjs";
 import {readNativeJournalRecord,nativeJournalPackSize,nativeJournalStorage,compactNativeJournalRange,nativeJournalPrefixDigest,
   readNativeJournalObjectPage,pageNativeJournalGenesis} from "./native-journal-pack.mjs";
 import {encodeNativeObjectRecord} from "./native-journal-object-pages.mjs";
+import {encodeNativeStatePages,describeNativeStatePageFile} from "./native-state-pages.mjs";
 
 const schema="gs-code/native-journal-v1",checkpointSchema="gs-code/native-checkpoint-v1",retiredSchema="gs-code/native-retired-slot-v1";
 const missing=e=>e?.code==="ENOENT";
@@ -111,7 +112,8 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       if(!genesis)throw new Error("Native journal history gap at revision 0");
     }else{
       const candidate=record({schema,kind,identity,revision:0,previous:null,payload:initial});
-      publishFile(commits,first,candidate,objectPages?encodeNativeObjectRecord(candidate):undefined);
+      publishFile(commits,first,candidate,kind==="runtime-state"?encodeNativeStatePages(candidate):
+        objectPages?encodeNativeObjectRecord(candidate):undefined);
       genesis=read(0);
     }
     if(!genesis)throw new Error("Native journal initialization outcome uncertain");
@@ -252,7 +254,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       throw new Error("Checkpoint cursor mismatch");
     }
     const file=path.join(checkpoints,fileName(head.revision));
-    const created=publishFile(checkpoints,file,value);
+    const created=publishFile(checkpoints,file,value,kind==="runtime-state"?encodeNativeStatePages(value):undefined);
     if(!created){
       const existing=readRecord(file);
       if(!existing){
@@ -276,7 +278,14 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       catch(error){if(!missing(error))throw error;}
     }
     if(removed)syncDirectory(checkpoints);
-    return {revision:head.revision,headHash:head.recordHash,created,retired:removed};
+    let pageSnapshot;
+    if(kind==="runtime-state"){
+      try{pageSnapshot=describeNativeStatePageFile(file);}
+      catch(error){if(!missing(error))throw error;}
+      if(pageSnapshot&&(pageSnapshot.recordHash!==value.recordHash||pageSnapshot.headHash!==head.recordHash))
+        throw new Error("Native state page checkpoint identity mismatch");
+    }
+    return {revision:head.revision,headHash:head.recordHash,created,retired:removed,...(pageSnapshot?{pageSnapshot}:{})};
   }
   // Publication of a replacement commit precedes the checkpoint, and
   // durable checkpoint publication precedes replacing obsolete prefix

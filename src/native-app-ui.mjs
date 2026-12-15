@@ -1,8 +1,8 @@
 // Browser target for the portable GS presentation graph. Business semantics
 // and argument types are supplied by the application contract.
 import {createNativeAppReplica} from "/app-client.mjs";
-import {createNativeKeyedProjection,nativeBoundArguments} from "/native-keyed-presentation.mjs";
-import {createNativeDemandProjection,planNativeScrollSegment} from "/native-viewport.mjs";
+import {createNativeKeyedProjection,nativeBoundArguments,nativePresentationDemandPlan} from "/native-keyed-presentation.mjs";
+import {createNativeDemandProjection,planNativeScrollSegment,validateNativeCollectionWindow} from "/native-viewport.mjs";
 import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
 import {resolveNativeComposition} from "/native-visual-composition.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
@@ -12,7 +12,7 @@ import {createNativeRasterScene,rasterKernelHash,curveKernelHash,pathKernelHash,
 import {materialKernelHash} from "/native-material.mjs";
 import {planNativeRasterResolution,interactiveRasterMemoryBudget} from "/native-raster-resolution.mjs";
 const $=id=>document.getElementById(id);
-let contract,replica,busy=false,ready=false;
+let contract,replica,busy=false,ready=false,remoteDemand=false,initialWindows;
 const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
 const compositions=new Map(),compositionByContent=new Map(),compositionByChild=new Map();
 const collections=new Map(),viewportElements=new Map(),viewportRows=new Map(),virtualTemplates=new Set();
@@ -126,7 +126,7 @@ function observeOccurrence(instance){
   for(const child of instance.children)observe(child);
 }
 function saveDraft(group,item){
-  if(!group.virtual||!group.projection.index.has(item.instance.key))return;
+  if(!group.virtual||(group.remote?group.retired.has(item.instance.key):!group.projection.index.has(item.instance.key)))return;
   const values=[];
   for(const input of item.root.querySelectorAll("form[data-node] input")){
     const checkbox=input.type==="checkbox",value=checkbox?input.checked:input.value;
@@ -192,11 +192,77 @@ function queueViewport(group){
   });
 }
 function logicalTop(group){return group.origin+group.content.scrollTop;}
+function windowRequest(group,range,track=false){
+  const index=group.projection.index,extra=Math.max(4,range.end-range.start);
+  const start=Math.max(0,range.start-extra),count=Math.max(1,range.end-start+extra);
+  const anchor=index.anchor(logicalTop(group));
+  return {id:group.spec.id,start,count,
+    ...(track&&anchor?.key!==undefined&&anchor.index>=start&&anchor.index-start<count?
+      {anchor:{key:anchor.key,offset:anchor.index-start}}:{}),
+    ...(track?{track:[...new Set([...group.drafts.keys(),...group.rows.keys()])]}:{})};
+}
+function windowRequests(){
+  return [...collections.values()].filter(g=>g.remote).map(g=>{
+    const extent=Math.max(1,g.content.clientHeight||g.spec.viewport);
+    return windowRequest(g,g.projection.index.range(logicalTop(g),extent),true);
+  });
+}
+const postJSON=(path,value)=>fetchJSON(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(value)});
+function requestRemoteWindow(group,range){
+  if(busy||group.pendingWindow||group.remoteFailed||!contract||!replica)return;
+  const base=replica.identity(),pending={base};
+  group.pendingWindow=pending;
+  void postJSON("/api/demand",{...base,windows:[windowRequest(group,range)]}).then(result=>{
+    if(group.pendingWindow!==pending||collections.get(group.spec.id)!==group)return;
+    if(replica.identity().expectedRevision!==base.expectedRevision||replica.identity().expectedStateHash!==base.expectedStateHash){group.pendingWindow=null;return;}
+    const reply=required(result),w=reply.windows?.[0];
+    if(reply.schema!=="gs-code/native-application-demand-v1"||reply.contractHash!==base.contractHash||
+      reply.revision!==base.expectedRevision||reply.stateHash!==base.expectedStateHash||
+      reply.windows.length!==1||w?.id!==group.spec.id)throw new Error("Collection window revision mismatch");
+    group.projection.replaceWindow(w);group.pendingWindow=null;renderViewport(group);
+  }).catch(e=>{
+    if(collections.get(group.spec.id)!==group||group.pendingWindow!==pending||
+      replica.identity().expectedRevision!==base.expectedRevision||replica.identity().expectedStateHash!==base.expectedStateHash)return;
+    group.pendingWindow=null;group.remoteFailed=true;ready=false;setBusy(busy);error(e);
+  });
+}
+function applyRemoteWindow(group,window,revision){
+  const index=group.projection.index,anchor=index.anchor(logicalTop(group));
+  group.pendingWindow=null;group.remoteFailed=false;
+  const reset=group.remoteRevision!==revision;
+  if(reset)group.seekOrdinal=undefined;
+  const change=group.projection.replaceWindow(window,{reset});
+  group.remoteRevision=revision;group.retired=new Set(change.retired);
+  for(const key of change.retired)group.drafts.delete(key);
+  renderViewport(group,{anchor,top:index.anchored(anchor)});
+}
+function checkedDemandWindows(snapshot,nextContract){
+  if(snapshot.schema!=="gs-code/native-application-demand-v1"||!Array.isArray(snapshot.windows))
+    throw new Error("Invalid demand snapshot");
+  const expected=nativePresentationDemandPlan(nextContract).remote,windows=new Map();
+  for(const w of snapshot.windows){
+    validateNativeCollectionWindow(w);
+    if(!expected.has(w.id)||windows.has(w.id))throw new Error("Invalid demand collection identity");
+    windows.set(w.id,w);
+  }
+  if(windows.size!==expected.size)throw new Error("Incomplete demand snapshot");
+  return windows;
+}
+function replaceDemandSnapshot(snapshot,windows=checkedDemandWindows(snapshot,contract)){
+  const updates=replica.replace(snapshot);
+  for(const [id,w] of windows)applyRemoteWindow(collections.get(id),w,snapshot.revision);
+  updateSlots(updates);
+}
 function renderViewport(group,{top,reset=false,anchor}={}){
   const {content,mount,projection}=group,index=projection.index;
   const width=content.clientWidth,extent=Math.max(1,content.clientHeight||group.spec.viewport);
   if(content.isConnected&&!width)return;
-  const current=top??logicalTop(group),preserved=anchor??index.anchor(current);
+  const seeking=group.seekOrdinal!==undefined&&group.seekOrdinal<index.count()?group.seekOrdinal:undefined;
+  // An explicit ordinal seek is a logical request, not a transient
+  // physical scroll offset. Retain it through asynchronous page arrival
+  // and changes to estimated row heights until the target is mounted.
+  const current=seeking===undefined?(top??logicalTop(group)):index.offset(seeking);
+  const preserved=seeking===undefined?(anchor??index.anchor(current)):{key:index.at(seeking),index:seeking,within:0};
   if(reset||width&&width!==group.width){index.clearMeasurements();group.width=width;}
   if(width)for(const [key,item] of group.rows){
     const h=item.root.getBoundingClientRect().height;
@@ -210,7 +276,12 @@ function renderViewport(group,{top,reset=false,anchor}={}){
     if(Math.abs(content.scrollTop-segment.scrollTop)>=1)content.scrollTop=segment.scrollTop;
     return segment;
   }
-  let segment=segmentAtAnchor(),range=index.range(segment.top,extent);
+  let segment=segmentAtAnchor(),range=index.range(segment.top,extent),loading=false;
+  if(group.remote&&!index.covers(range.start,range.end)){
+    loading=true;requestRemoteWindow(group,range);
+    const available=index.available(),start=Math.max(range.start,available.start),end=Math.min(range.end,available.end);
+    range=start<end?{start,end}:{start:0,end:0};
+  }
   const change=projection.demand(range.start,range.end);
   applyCollectionChange(group,change);
   // Measure new natural content before positioning it for paint. The
@@ -231,13 +302,22 @@ function renderViewport(group,{top,reset=false,anchor}={}){
     item.root.setAttribute("aria-posinset",String(i+1));item.root.setAttribute("aria-setsize",String(index.count()));
   }
   content.dataset.count=String(index.count());content.dataset.start=String(range.start);content.dataset.end=String(range.end);
+  if(group.remote){
+    content.dataset.residentKeys=String(index.stats().residentKeys);content.dataset.loading=String(loading);
+    content.setAttribute("aria-busy",String(loading));
+  }
   content.dataset.logicalTop=String(segment.top);content.dataset.origin=String(group.origin);
   const first=index.locate(segment.top);
   const last=index.locate(segment.top+extent-1);
-  group.status.textContent=index.count()?String(first+1)+"–"+String(last+1)+" / "+index.count():"0 items";
+  group.status.textContent=(index.count()?String(first+1)+"–"+String(last+1)+" / "+index.count():"0 items")+(loading?" · Loading":"");
   group.jump.max=String(Math.max(1,index.count()));group.jump.disabled=!index.count();
   group.go.disabled=!index.count();
   if(document.activeElement!==group.jump)group.jump.value=String(Math.max(1,first+1));
+  if(seeking!==undefined){
+    const target=group.rows.get(index.at(seeking));
+    if(target&&range.start<=seeking&&seeking<range.end)group.seekOrdinal=undefined;
+    else if(!loading)queueViewport(group);
+  }
 }
 function reconcileCollection(group,values){
   if(!group.virtual){applyCollectionChange(group,group.projection.reconcile(values));return;}
@@ -247,23 +327,25 @@ function reconcileCollection(group,values){
   renderViewport(group,{anchor,top:index.anchored(anchor)});
 }
 function createViewportGroup(spec,content,render){
-  const projection=createNativeDemandProjection(spec);
+  const projection=createNativeDemandProjection(spec,{sparse:remoteDemand});
   const mount=node("div",undefined,"viewport-surface");mount.setAttribute("role","list");content.append(mount);
   const status=node("span",undefined,"viewport-status"),jump=node("input"),go=node("button","Go to item");
   jump.type="number";jump.min="1";jump.step="1";jump.value="1";jump.setAttribute("aria-label","Item number");
   go.type="button";
   const navigation=node("div",undefined,"viewport-navigation");navigation.append(status,jump,go);
-  const group={virtual:true,spec,projection,content,mount,rows:new Map(),drafts:new Map(),render,status,jump,go,origin:0,width:0};
+  const group={virtual:true,remote:remoteDemand,spec,projection,content,mount,rows:new Map(),drafts:new Map(),retired:new Set(),render,status,jump,go,origin:0,width:0};
   content.classList.add("virtual-viewport");content.style.height=spec.viewport+"px";
   content.tabIndex=0;content.setAttribute("role","region");content.setAttribute("aria-label",spec.label+" viewport");
   const seek=()=>{
     const i=Number(jump.value)-1;
     if(!Number.isSafeInteger(i)||i<0||i>=projection.index.count())return;
+    group.seekOrdinal=i;
     renderViewport(group,{top:projection.index.offset(i)});content.focus({preventScroll:true});
   };
   go.addEventListener("click",seek);
   jump.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();seek();}});
   content.addEventListener("scroll",()=>queueViewport(group),{passive:true});
+  for(const event of ["wheel","touchstart","pointerdown"])content.addEventListener(event,()=>{group.seekOrdinal=undefined;},{passive:true});
   viewportElements.set(content,group);
   function visit(node){virtualTemplates.add(node.id);for(const child of node.children??[])visit(child);}
   for(const child of spec.children)visit(child);
@@ -475,6 +557,10 @@ function updateSlots(updates){
 }
 function setBusy(value){
   busy=value;
+  for(const group of collections.values())if(group.remote){
+    if(value)group.pendingWindow=null;
+    else if(group.content.dataset.loading==="true"&&!group.remoteFailed)queueViewport(group);
+  }
   for(const button of document.querySelectorAll("button[data-mode],#refresh"))
     button.disabled=value||(!ready&&button.id!=="refresh");
   $("presentation").setAttribute("aria-busy",String(value));
@@ -494,9 +580,16 @@ async function invoke(mode,operation,controls,spec,form){
   setBusy(true);
   try{
     const payload=replica.request(operation.name,args,mode);
-    const {httpStatus,body}=await fetchJSON("/api/"+mode,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if(remoteDemand)Object.assign(payload,{response:"presentation",windows:windowRequests()});
+    const {httpStatus,body}=await postJSON("/api/"+mode,payload);
     if(httpStatus===200&&mode==="apply"&&body.status==="applied"){
-      updateSlots(replica.applyDelta(body));revisionView();
+      if(remoteDemand){
+        if(body.baseRevision!==payload.expectedRevision||body.baseStateHash!==payload.expectedStateHash||
+          body.revision!==payload.expectedRevision+1||body.snapshot?.revision!==body.revision||body.snapshot.stateHash!==body.stateHash)
+          throw new Error("Presentation response base mismatch");
+        replaceDemandSnapshot(body.snapshot);ready=true;
+      }else updateSlots(replica.applyDelta(body));
+      revisionView();
     }
     if(httpStatus===409)ready=false;
     report(httpStatus===409?"State or model changed. Refresh before retrying.":
@@ -560,7 +653,9 @@ function buildPresentation(){
         const virtual=createViewportGroup(spec,content,child=>render(child,level+1));
         group=virtual.group;root.insertBefore(virtual.navigation,content);
       }else group={projection:createNativeKeyedProjection(spec),content,rows:new Map(),render:child=>render(child,level+1)};
-      collections.set(spec.id,group);reconcileCollection(group,replica.value(spec.binding));
+      collections.set(spec.id,group);
+      if(group.remote)applyRemoteWindow(group,initialWindows.get(spec.id),replica.revision());
+      else reconcileCollection(group,replica.value(spec.binding));
     }else if(spec.kind==="section"||spec.kind==="grid"){
       root=node("section",undefined,"layout "+spec.kind);
       const heading=node("h"+Math.min(6,level),spec.label);
@@ -643,15 +738,20 @@ async function refresh(){
   if(busy)return;
   setBusy(true);
   try{
-    const [nextContract,next]=await Promise.all([fetchJSON("/api/contract"),fetchJSON("/api/state")]).then(results=>results.map(required));
+    const nextContract=required(await fetchJSON("/api/contract"));
+    const sparse=nextContract.transaction.presentationDemand===true&&rasterOptions.get("demand")!=="full";
+    const rebuild=contract?.contractHash!==nextContract.contractHash||remoteDemand!==sparse;
+    const next=required(sparse?await postJSON("/api/demand",{contractHash:nextContract.contractHash,presentation:true,windows:rebuild?[]:windowRequests()}):
+      await fetchJSON("/api/state"));
     if(next.modelHash!==nextContract.modelHash||next.contractHash!==nextContract.contractHash)
       throw new Error("Model changed during refresh");
-    const rebuild=contract?.contractHash!==nextContract.contractHash;
+    const windows=sparse?checkedDemandWindows(next,nextContract):undefined;
     if(rebuild){
-      const nextReplica=createNativeAppReplica(nextContract,next,{demand:id=>collections.get(id)?.projection.keys()??[]});
-      contract=nextContract;replica=nextReplica;
-      try{buildPresentation();}catch(error){contract=undefined;throw error;}
-    }else updateSlots(replica.replace(next));
+      const nextReplica=createNativeAppReplica(nextContract,next,{presentationDemand:sparse,demand:id=>collections.get(id)?.projection.keys()??[]});
+      contract=nextContract;replica=nextReplica;remoteDemand=sparse;initialWindows=windows;
+      try{buildPresentation();}catch(error){contract=undefined;throw error;}finally{initialWindows=undefined;}
+    }else if(sparse)replaceDemandSnapshot(next,windows);
+    else updateSlots(replica.replace(next));
     ready=true;revisionView();
     report("Application loaded",{contractHash:contract.contractHash,revision:replica.revision()});
   }catch(e){ready=false;error(e);}finally{setBusy(false);}

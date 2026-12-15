@@ -158,7 +158,7 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
       if(record)remember(node.key,record);
     }
   }catch(error){facts.clear();resource.close();throw error;}
-  function propagate(patch,commit,{compactSequences=false}={}){
+  function propagate(patch,commit,{compactSequences=false,output=true,viewNames}={}){
     if(closed)fail("projection closed");
     if(!isObject(patch))fail("expected state patch");
     const parameters=Object.keys(patch).map(name=>{
@@ -172,7 +172,7 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
     for(const [name,value] of nativeArguments({parameters},patch,{persistentSequences:true})){
       const key="state."+name;
       if(nativeEqual(values.get(key),value))continue;
-      next.set(key,value);stateChanges.push([name,encoded(value)]);enqueue(key);
+      next.set(key,value);if(output)stateChanges.push([name,encoded(value)]);enqueue(key);
     }
     let evaluated=0,observationReuses=0;
     try{
@@ -192,10 +192,12 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
         }
         evaluated++;
         if(nativeEqual(values.get(key),value))continue;
-        const sequence=compactSequences&&node.descriptor.type==="ints"?planNativeSequenceDelta(values.get(key),value):null;
+        if(output&&(!viewNames||viewNames.has(node.descriptor.name))){
+          const sequence=compactSequences&&node.descriptor.type==="ints"?planNativeSequenceDelta(values.get(key),value):null;
+          if(sequence)sequenceChanges.push([node.descriptor.name,sequence]);
+          else viewChanges.push([node.descriptor.name,encoded(value)]);
+        }
         next.set(key,value);
-        if(sequence)sequenceChanges.push([node.descriptor.name,sequence]);
-        else viewChanges.push([node.descriptor.name,encoded(value)]);
         enqueue(key);
       }
     }catch(error){
@@ -215,7 +217,8 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
   }
   return Object.freeze({
     snapshot:()=>Object.fromEntries(ordered.map(node=>[node.descriptor.name,encoded(values.get(node.key))])),
-    preview:patch=>propagate(patch,false),
+    typedValue:binding=>values.get(binding),
+    preview:(patch,options)=>propagate(patch,false,options),
     apply:(patch,options)=>propagate(patch,true,options),
     observations:()=>({retainedViews:facts.size,estimatedBytes:retainedBytes,evictions:evicted}),
     close(){if(!closed){closed=true;facts.clear();values.clear();retainedBytes=0;resource.close();}}
