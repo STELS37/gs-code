@@ -152,3 +152,30 @@ test("one material renderer produces headless and desktop framebuffer deltas, pr
     assert.match(createNativeTerminalSession(app).render(),/fill: rect .* gradient .* opacity 255/);
   }finally{app.close();}
 });
+
+test("bounded machine gradient phase is exact across rounding boundaries and wide projection fallback",()=>{
+  const fit={scale:1,x:0,y:0},axes=[
+    [0,0,0,0],[0,0,127.5,0],[127.5,0,-3,0],[0,0,0,117],
+    [-50.25,100,92.125,-53.5],[0,0,4194304,4194304],
+    [0,0,2**27,2**26],[2**37,2**37,2**37+127,2**37-151],
+    [0,0,1/256,1/256],[3.125,4.75,3.25,4.625]];
+  let seed=123456789;
+  const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+  for(let i=0;i<200;i++)axes.push(Array.from({length:4},()=> (rand(100000)-50000)/256));
+  for(const axis of axes){
+    const a=createNativeGradientAxis(axis,fit),[x0,y0,x1,y1]=axis.map(v=>BigInt(Math.round(v*256))),
+      dx=x1-x0,dy=y1-y0,den=dx*dx+dy*dy;
+    for(const [sx,sy] of [[-1024,0],[0,0],[33,17],[-17,40],[2**28,2**26],[2**46,0],
+      [Number((x0-64n)/128n),Number((y0-64n)/128n)]]){
+      const row=a.row(sx,sy);
+      for(let i=0;i<129;i++){
+        const n=(BigInt(sx+i)*128n+64n-x0)*dx+(BigInt(sy)*128n+64n-y0)*dy,
+          expected=den===0n||n<=0n?0:n>=den?255:Number((n*255n+den/2n)/den);
+        assert.equal(row(),expected,axis.join(",")+" at "+sx+","+sy+"+"+i);
+      }
+    }
+  }
+  const a=createNativeGradientAxis([0,0,32,0],fit),b=createNativeGradientAxis([0,7,32,7],fit);
+  assert.equal(a.phaseKey,b.phaseKey);
+  assert.notEqual(a.phaseKey,createNativeGradientAxis([1,0,33,0],fit).phaseKey);
+});

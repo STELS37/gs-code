@@ -955,7 +955,9 @@ test("ordered solid transfers reuse exact RGBA8 compositions across changing geo
   }
   try{
     const a=createNativeRasterSurface({width:32,height:32,sharedFacts:pool});
-    const first=populate(a,"rect",[0,0,32,32],32,32,false);
+    // The varying lower gradient deliberately has different support:
+    // this isolates a destination-independent solid transfer.
+    const first=populate(a,"rect",[1,1,31,31],32,32,false);
     assert.ok(first.r.transferBuilds>0);assert.ok(first.r.composedSampleElisions>0);
     assert.equal(first.r.transferTableEvaluations,4*1024);
     const b=createNativeRasterSurface({width:47,height:35,sharedFacts:pool});
@@ -1005,4 +1007,84 @@ test("solid transfer composition preserves rounding, translucent order, and pref
   list.forEach((c,i)=>opaque.set("s"+i,c));
   const r=opaque.flush();assert.ok(r.constantTransferBuilds>0);
   assert.deepEqual(opaque.pixels(),reference(w,h,list));
+});
+
+test("common gradient phase composes exact rounded ramps across geometry and axis motion",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false});
+  const colors=[["#e82764","#34a9dd",168],["#5132be","#dda126",127],
+    ["#1572af","#b16833",94],["#df9c28","#2aee88",203]];
+  function commands(w,h,coords,axis,kind="rect",opaque=false){
+    return [...colors.map(([from,to,opacity],i)=>({kind,coords,visible:true,
+      opacity:i===0&&opaque?255:opacity,gradient:{coords:axis,from,to}})),
+      {kind,coords,color:"#754293",opacity:137,visible:true},
+      rect([0,0,w,h],"#6c42a890")];
+  }
+  function render(surface,cs){
+    cs.forEach((c,i)=>surface.set("s"+i,c));
+    const r=surface.flush();
+    assert.deepEqual(surface.pixels(),reference(surface.width,surface.height,cs));
+    return r;
+  }
+  try{
+    for(const opaque of [false,true]){
+      pool.clear();
+      const a=createNativeRasterSurface({width:32,height:32,sharedFacts:pool}),
+        ca=commands(32,32,[0,0,32,32],[0,0,32,32],"rect",opaque);
+      const first=render(a,ca);
+      assert.ok(first.rampTransferBuilds>0);
+      assert.ok(first.composedRampTransfers>0);
+      assert.equal(first.rampTransferEvaluations,5*256);
+      const b=createNativeRasterSurface({width:47,height:35,sharedFacts:pool}),
+        cb=commands(47,35,[2,1,44,34],[47,2,-3,35],"ellipse",opaque);
+      const second=render(b,cb);
+      assert.ok(second.sharedRampTransferHits>0);
+      assert.equal(second.rampTransferBuilds,0);
+      assert.equal(second.sharedFrameHits,0);
+      for(let frame=0;frame<5;frame++){
+        for(let i=0;i<5;i++){
+          const c=cb[i],coords=[3+frame*.5,1,44-frame*.5,34];
+          cb[i]={...c,coords,...(c.gradient?{gradient:{...c.gradient,coords:[frame,3,47-frame,35]}}:{})};
+          b.set("s"+i,cb[i]);
+        }
+        const r=b.flush();assert.ok(r.sharedRampTransferHits>0);
+        assert.deepEqual(b.pixels(),reference(47,35,cb));
+      }
+      // An independently changed phase cannot be folded into the common ramp.
+      cb[2]={...cb[2],gradient:{...cb[2].gradient,coords:[0,35,47,0]}};
+      b.set("s2",cb[2]);b.flush();
+      assert.deepEqual(b.pixels(),reference(47,35,cb));
+      pool.setBudget(0);b.invalidateAll();b.flush();
+      assert.deepEqual(b.pixels(),reference(47,35,cb));assert.equal(pool.stats().estimatedBytes,0);
+      pool.setBudget(8*1024*1024);
+    }
+  }finally{pool.close();}
+});
+
+test("gradient ramp composition preserves distinct backdrops and exact prefix observations",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=32,h=32;
+  const commands=[
+    {kind:"rect",coords:[0,0,w,h],visible:true,opacity:157,gradient:{coords:[0,0,w,0],from:"#dc1624",to:"#2398b2"}},
+    {kind:"rect",coords:[0,0,w,h],visible:true,opacity:192,gradient:{coords:[0,9,w,9],from:"#2467dd",to:"#d8be43"}},
+    rect([0,0,w,h],"#a841d170"),
+    rect([4,4,23,24],"#18b574a0")
+  ];
+  try{
+    for(const background of ["#00000000","#1e437996","#eabe11"]){
+      const a=createNativeRasterSurface({width:w,height:h,background,sharedFacts:pool}),
+        b=createNativeRasterSurface({width:w,height:h,background});
+      commands.forEach((c,i)=>{a.set("s"+i,c);b.set("s"+i,c);});
+      const r=a.flush();b.flush();
+      assert.ok(r.rampTransferBuilds>0);
+      assert.deepEqual(a.pixels(),b.pixels());
+      for(const opacity of [80,187,255]){
+        const c={...commands[3],opacity};
+        a.set("s3",c);b.set("s3",c);a.flush();b.flush();
+        assert.deepEqual(a.pixels(),b.pixels());
+      }
+      a.delete("s2");b.delete("s2");a.flush();b.flush();
+      assert.deepEqual(a.pixels(),b.pixels());
+    }
+  }finally{pool.close();}
 });

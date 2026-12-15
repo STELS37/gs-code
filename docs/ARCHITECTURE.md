@@ -4909,6 +4909,69 @@ reference rendering, readback, comparisons and display are excluded
 from flush measurements. Sample writes count applied sample
 contributions; table construction evaluations are reported separately.
 
+Exact common-phase gradient composition extends the finite material
+transfer model to varying colors. The phase identity consists of the
+quantized direction, squared length and projected origin; translating
+an axis perpendicular to its direction leaves that identity unchanged.
+Equal-support consecutive gradient and solid materials sharing a
+single phase may be composed into 256 premultiplied RGBA words when
+their incoming color is known or the first material is opaque.
+Each word retains every intermediate RGBA8 rounding operation. The
+palette identity is independent of the axis itself, shape, position
+and dimensions. Known incoming colors are included in its identity
+unless the first operation overwrites the destination. Retained
+prefix observations remain exact. The existing shared fact pool
+accounts for the optional palette; a cache miss or eviction never
+changes the output. Independently varying axes or an unknown
+nonuniform destination retain the general material execution route.
+
+Gradient projection also admits an exact machine-integer row
+evaluation whenever the denominator times 256, the row step and
+initial projection fit in the safe integer domain. The division
+candidate is corrected by exact integer comparisons. Row stepping
+switches to arbitrary-precision arithmetic before exceeding that
+domain. The original GS numerator and saturation semantics are
+unchanged. A deterministic reference check covers negative slopes,
+fractional coordinates, degenerate axes, large projections and
+rounding boundaries.
+
+On DE3, seven paired trials of twelve retained 192-by-128 animation
+frames compared against cd6be4d, including its original material
+module. The six-gradient aligned workload reduced median aggregate
+flush time from 511.25 to 68.17 ms (7.50 times) and sample writes from
+8,257,536 to 1,179,648 (85.7 percent fewer). Neither implementation
+reused a complete frame. There were 287 palette hits and one
+construction after the seed. The moving-ellipse workload reduced
+flush from 449.67 to 64.32 ms (6.99 times), with 288 palette hits,
+zero palette constructions after the seed and a retained palette
+entry of 1,530 estimated bytes. The opaque-first case measured
+500.09 versus 50.58 ms (9.89 times). New palettes on every frame
+measured 495.13 versus 33.57 ms (14.75 times), with twelve
+constructions and 276 hits. Independently changing axes did not
+compose palettes, retained the original number of sample writes
+and measured 457.13 versus 275.45 ms (1.66 times), demonstrating
+the separate benefit of exact bounded projection. A single gradient
+with a solid overlay measured 99.99 versus 28.93 ms (3.46 times).
+These timings describe the specified CPU workloads, not universal
+frame-rate gains. All compared RGBA frames were identical. A
+deterministic differential run of 876 further frames compared
+mixed geometry and axis edits, material changes, deletion,
+opaque covers, eviction and zero shared-fact budget against the
+previous renderer; all comparisons passed.
+
+Reproduce with:
+
+~~~sh
+node scripts/benchmark-native-raster.mjs --gradient-effects 12 7
+~~~
+
+For paired comparison against cd6be4d, export both native-raster.mjs
+and native-material.mjs from that revision into temporary modules
+under src, change the former's material import to the latter, and
+pass the former as the optional fifth argument. The seed, reference
+rendering, readback and display are excluded from timing. Setup and
+flush are separately measured.
+
 ### Semantic materials
 
 A primitive declares either an RGB color or a linear gradient with

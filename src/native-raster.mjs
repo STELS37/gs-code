@@ -483,7 +483,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         let axis=shared?.get(axisKey);
         if(axis!==undefined)sharedPaintHits++;
         else{axis=createNativeGradientAxis(g.coords,fit);shared?.put(axisKey,axis,512);}
-        entry={key,refs:0,palette,paint:{a:c.opacity,axis,ramp:palette.ramp}};
+        entry={key,refs:0,palette,paint:{a:c.opacity,axis,ramp:palette.ramp,
+          rampKey:paletteKey+":"+c.opacity}};
       }else{
         const factKey="paint:"+key;
         let paint=shared?.get(factKey);
@@ -1116,10 +1117,47 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       if(key!==undefined)shared.put(key,composed,immutableFactBytes(composed));
       return composed;
     }
+    // A common quantized gradient phase is a finite scalar domain.
+    // When the incoming color is known, compose the entire sequence
+    // into 256 exact premultiplied RGBA words, independent of axis,
+    // position, geometry and dimensions. A leading opaque material
+    // also supplies its own incoming observation.
+    function composeRamp(group,axis,area,incoming){
+      if(group.length<2||!axis||area<256||incoming===undefined&&group[0].a!==255)return;
+      const key=shared?"ramp-transfer:"+(group[0].a===255?"opaque":incoming)+":"+
+        group.map(p=>p.axis?"g"+p.rampKey:"s"+p.transferKey).join("|"):undefined;
+      let words=key===undefined?undefined:shared.get(key);
+      if(words!==undefined)stats.sharedRampTransferHits++;
+      else{
+        if(area<512&&group.length<4)return;
+        words=new Uint32Array(256);
+        const rgba=new Uint8Array(4),initial=new Uint8Array(new Uint32Array([incoming??0]).buffer);
+        for(let t=0;t<256;t++){
+          rgba.set(initial);
+          for(const p of group){
+            if(p.axis){
+              for(let c=0;c<4;c++){
+                const src=c===3?255:p.ramp[t*3+c];
+                rgba[c]=Math.floor((src*p.a+rgba[c]*(255-p.a)+127)/255);
+              }
+            }else if(p.a===255)rgba.set(p.premul);
+            else for(let c=0;c<4;c++)rgba[c]=p.tables[c][rgba[c]];
+          }
+          words[t]=word(rgba);
+        }
+        stats.rampTransferBuilds++;
+        stats.rampTransferEvaluations+=group.length*256;
+        if(key!==undefined)shared.put(key,words,words.byteLength+64);
+      }
+      return {a:255,axis,wordRamp:words};
+    }
     function paintSpan(p,horizontal,sy,start,end){
       stats.sampleWrites+=end-start;
       let offset=((sy-y*2)*sw+start-x*2)*4;
-      if(p.axis){
+      if(p.wordRamp){
+        const phase=horizontal?null:p.axis.row(start,sy);
+        for(let sx=start;sx<end;sx++,offset+=4)scratchWords[offset/4]=p.wordRamp[horizontal?horizontal[sx-x*2]:phase()];
+      }else if(p.axis){
         const phase=horizontal?null:p.axis.row(start,sy);
         for(let sx=start;sx<end;sx++,offset+=4){
           const index=(horizontal?horizontal[sx-x*2]:phase())*3;
@@ -1147,33 +1185,39 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
           g=uniform?{sampleRect:[x*2,y*2,x*2+sw,y*2+sh]}:item.geometry;
         let p=item.paint.paint,compositionLength=1;
         if(uniform){stats.collapsedOpaqueLayers+=overwrite.end-overwrite.start;i=overwrite.end;}
-        // Consecutive equal supports are one ordered transfer even
-        // when the surrounding geometry and destination vary. Do not
-        // cross the prefix observation boundary. The same transfer
-        // also participates in row-level liveness below.
-        if(i>=deferredUntil&&!p.axis&&i+1<end&&
-            !items[i+1].paint.paint.axis&&items[i+1].paint.paint.a!==255){
+        // Equal clipped supports admit an ordered finite composition.
+        // A gradient ramp is independent of its projection, but all
+        // varying operands must observe the same exact phase.
+        // A known incoming value is available only at a real range
+        // start, before any earlier layer in that range has executed.
+        const incoming=i===begin&&begin===first&&!overwrite?
+          (!restored?bgWord:prefix.mode==="constant"?prefix.value:undefined):undefined;
+        if(i>=deferredUntil&&i+1<end&&items[i+1].paint.paint.a!==255&&
+            (!p.axis&&!items[i+1].paint.paint.axis||p.a===255||incoming!==undefined)){
           const [l,t,r,b]=sampleSupport(g),clipped=[Math.max(x*2,l),Math.max(y*2,t),Math.min(x*2+sw,r),Math.min(y*2+sh,b)],
             area=Math.max(0,clipped[2]-clipped[0])*Math.max(0,clipped[3]-clipped[1]);
           if(area>=64){
-            let j=i+1;
+            let j=i+1,axis=p.axis;
             const group=[p];
+            const rampAllowed=p.a===255||incoming!==undefined;
             for(;j<end;j++){
               const next=items[j],np=next.paint.paint,q=next.geometry.sampleRect;
-              if(np.axis||np.a===255)break;
+              if(np.a===255||np.axis&&(!rampAllowed||axis&&axis.phaseKey!==np.axis.phaseKey))break;
               const identical=g.sampleRect?q&&
                 Math.max(x*2,q[0])===clipped[0]&&Math.max(y*2,q[1])===clipped[1]&&
                 Math.min(x*2+sw,q[2])===clipped[2]&&Math.min(y*2+sh,q[3])===clipped[3]:
                 !q&&sameGeometry(item.command,next.command);
               if(!identical)break;
+              if(np.axis)axis??=np.axis;
               group.push(np);
             }
-            const composed=composePaint(group,area);
+            const composed=axis?composeRamp(group,axis,area,incoming):composePaint(group,area);
             if(composed){
               p=composed;compositionLength=group.length;
               stats.composedTransfers++;stats.composedLayers+=group.length-1;
+              if(axis)stats.composedRampTransfers++;
               stats.shapeVisits+=group.length-1;i=j-1;
-            }else deferredUntil=j;
+            }else if(!axis)deferredUntil=j;
           }
         }
         const horizontal=p.axis?.horizontal?Uint8Array.from({length:sw},p.axis.row(x*2,y*2)):null,
@@ -1271,7 +1315,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         partialElidedLayers:0,partialPrefixDeferrals:0,visibleIdentityAttempts:0,
         visibleIdentityBuilds:0,visibleIdentityDeferrals:0,visibleStackNodes:0,visibleIdentityBytes:0,visibleRowsAnalysed:0,
         sharedVisibleFrameHits:0,composedTransfers:0,composedLayers:0,composedSampleElisions:0,
-        transferBuilds:0,constantTransferBuilds:0,sharedTransferHits:0,transferTableEvaluations:0},cache=new Map(),tiles=[];
+        transferBuilds:0,constantTransferBuilds:0,sharedTransferHits:0,transferTableEvaluations:0,
+        composedRampTransfers:0,rampTransferBuilds:0,sharedRampTransferHits:0,rampTransferEvaluations:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);

@@ -45,13 +45,38 @@ export function createNativeGradientAxis(coords,fit){
   // Exact phase on the same 2x2 sample lattice as the rasterizer.
   // Horizontal/vertical axes need only one phase per column/row.
   const phase=n=>den===0n?0:Number((k.gradient_phase(n,den)+den/2n)/den);
-  const step=128n*dx;
+  const step=128n*dx,safe=BigInt(Number.MAX_SAFE_INTEGER),
+    numeric=den>0n&&den*256n<=safe&&step>=-safe&&step<=safe;
+  // This is an exact bounded projection, not floating-point gradient
+  // interpolation. All integer products fit in the safe integer range.
+  // Correct the candidate quotient by comparing exact integer products.
+  const d=Number(den),half=Number(den/2n),delta=Number(step);
+  function numericPhase(n){
+    if(n<=0)return 0;
+    if(n>=d)return 255;
+    const numerator=n*255+half;
+    let q=Math.floor(numerator/d);
+    if(q*d>numerator)q--;
+    else if((q+1)*d<=numerator)q++;
+    return q;
+  }
   return Object.freeze({
     key:[x0,y0,x1,y1].join(","),
+    phaseKey:den===0n?"0":[dx,dy,den,x0*dx+y0*dy].join(","),
     horizontal:dy===0n,vertical:dx===0n,
     row(sx,sy){
       let n=k.gradient_project(BigInt(sx)*128n+64n,BigInt(sy)*128n+64n,x0,y0,dx,dy);
       if(dx===0n){const fixed=phase(n);return ()=>fixed;}
+      if(numeric&&n>=-safe&&n<=safe){
+        let projected=Number(n),wide;
+        return ()=>{
+          if(wide!==undefined){const value=phase(wide);wide+=step;return value;}
+          const value=numericPhase(projected),next=projected+delta;
+          if(Number.isSafeInteger(next))projected=next;
+          else wide=BigInt(projected)+step;
+          return value;
+        };
+      }
       return ()=>{const value=phase(n);n+=step;return value;};
     }
   });

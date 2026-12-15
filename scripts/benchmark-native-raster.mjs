@@ -285,7 +285,65 @@ async function transferEffects(){
     parity:"byte-identical RGBA against independently rendered reference scenes",
     scope:"Changing visible scenes; shared pool seeded once. Setup and flush timed separately; reference generation, readback and display excluded. Sample writes count applied source-over contributions, table evaluations count byte-level transfer construction."},null,2));
 }
-if(process.argv[2]==="--transfer-effects")await transferEffects();
+async function gradientEffects(){
+  const count=Number(process.argv[3]??12),trials=Number(process.argv[4]??7),baselinePath=process.argv[5];
+  if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(trials)||trials<1)
+    throw new Error("Expected positive frame and paired trial counts");
+  const baseline=baselinePath?await import(pathToFileURL(resolve(baselinePath)).href):current;
+  const w=192,h=128,rgb=n=>"#"+(n%0x1000000).toString(16).padStart(6,"0");
+  function update(s,mode,i){
+    const moving=mode==="motion",single=mode==="single",different=mode==="different",unique=mode==="unique";
+    const coords=moving?[1+i*.25,2,w-1-i*.25,h-2]:[0,0,w,h];
+    const axis=[i*.5,1,w-i*.75,h-1];
+    for(let j=0;j<(single?1:6);j++){
+      s.set("g"+j,{kind:moving?"ellipse":"rect",coords,visible:true,opacity:mode==="opaque"&&j===0?255:103+j*23,
+        gradient:{coords:different?[i*.5+j*4,1+j*7,w-i*.75-j*3,h-1-j*2]:axis,
+          from:rgb(0x195b79+j*94157+(unique?i*673:0)),to:rgb(0xd8a12c-j*7109)}});
+    }
+    if(!single)s.set("solid",{kind:moving?"ellipse":"rect",coords,visible:true,color:"#4071c0",opacity:111});
+    s.set("top",{kind:"rect",coords:[0,0,w,h],visible:true,color:"#213b6d",opacity:57});
+  }
+  function measure(module,mode,expected){
+    const pool=module.createNativeRasterFactPool({resources:false}),
+      s=module.createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
+    let setupMs=0,flushMs=0,pixels=0,sampleWrites=0,frameHits=0,rampHits=0,rampBuilds=0,rampEvaluations=0,elided=0;
+    try{
+      update(s,mode,0);s.flush();assert.deepEqual(s.pixels(),expected[0]);
+      for(let i=1;i<=count;i++){
+        const t=performance.now();update(s,mode,i);const ready=performance.now(),r=s.flush();
+        setupMs+=ready-t;flushMs+=performance.now()-ready;
+        pixels+=r.pixels;sampleWrites+=r.sampleWrites??0;frameHits+=r.sharedFrameHits;
+        rampHits+=r.sharedRampTransferHits??0;rampBuilds+=r.rampTransferBuilds??0;
+        rampEvaluations+=r.rampTransferEvaluations??0;elided+=r.composedSampleElisions??0;
+        assert.deepEqual(s.pixels(),expected[i],mode+" frame "+i);
+      }
+      const memory=pool.stats();
+      return {setupMs,flushMs,totalMs:setupMs+flushMs,pixels,sampleWrites,frameHits,rampHits,rampBuilds,
+        rampEvaluations,elided,sharedEstimatedBytes:memory.estimatedBytes,
+        rampEstimatedBytes:memory.kinds["ramp-transfer"]?.estimatedBytes??0};
+    }finally{pool.close();}
+  }
+  const results=[];
+  for(const mode of ["aligned","motion","opaque","unique","different","single"]){
+    const expected=Array.from({length:count+1},(_,i)=>{
+      const s=baseline.createNativeRasterSurface({width:w,height:h});update(s,mode,i);s.flush();return s.pixels();
+    }),a=[],b=[];
+    for(let i=0;i<trials;i++){
+      if(!baselinePath)b.push(measure(current,mode,expected));
+      else if(i%2){b.push(measure(current,mode,expected));a.push(measure(baseline,mode,expected));}
+      else{a.push(measure(baseline,mode,expected));b.push(measure(current,mode,expected));}
+    }
+    const report=rows=>rows.length?{...rows[0],setupMs:median(rows.map(r=>r.setupMs)),flushMs:median(rows.map(r=>r.flushMs)),
+      totalMs:median(rows.map(r=>r.totalMs))}:null;
+    const before=report(a),after=report(b);
+    results.push({mode,before,after,flushRatio:before?before.flushMs/after.flushMs:null,totalRatio:before?before.totalMs/after.totalMs:null});
+  }
+  console.log(JSON.stringify({width:w,height:h,animationFrames:count,pairedTrials:trials,baseline:baselinePath??null,results,
+    parity:"byte-identical RGBA against independently rendered reference frames",
+    scope:"Retained surface with animated axes and optionally geometry; initial seed, readback, reference rendering and display excluded. Setup and flush separately timed."},null,2));
+}
+if(process.argv[2]==="--gradient-effects")await gradientEffects();
+else if(process.argv[2]==="--transfer-effects")await transferEffects();
 else if(process.argv[2]==="--visible-effects")await visibleEffects();
 else if(process.argv[2]==="--partial-effects")await partialEffects();
 else if(["--shared-effects","--collective-effects"].includes(process.argv[2]))await sharedEffects();
