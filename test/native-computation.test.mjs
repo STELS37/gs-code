@@ -7,7 +7,10 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {compileNative,runNativeProgram,validateNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule,describeNativeOptimization} from "../src/native-codegen.mjs";
-import {nativeComputationIndex,nativeImplementationPlan} from "../src/native-computation.mjs";
+import {nativeComputationIndex,nativeImplementationPlan,runNativeBatch} from "../src/native-computation.mjs";
+import {createNativeResourcePool} from "../src/native-resources.mjs";
+import {Client} from "@modelcontextprotocol/client";
+import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {nativeFunctions as costs} from "../src/generated/native-optimization.mjs";
@@ -312,4 +315,121 @@ test("projection collisions never authorize sharing or certificates, even on 32-
 
 test("a partial first dependency never hides a later cycle",()=>{
   assert.throws(()=>compileNative("fn p(x:int)->int requires x>0=x; fn f(x:int)->int=p(x)+g(x); fn g(x:int)->int=f(x);"),/recursive/);
+});
+
+test("one demand scope shares exact results across independent entry roots and transitive semantic aliases",()=>{
+  const p=compileNative("fn first(x:int)->int=(x+1)*(x+1); fn equivalent(y:int)->int=y*y+2*y+1; fn invoice(q:int)->int=first(q)+3; fn fee(k:int)->int=equivalent(k)+5; fn forward(n:int)->int=first(n);");
+  const requests=[{function:"invoice",arguments:{q:7}},{function:"fee",arguments:{k:"7"}},
+    {function:"first",arguments:{x:7n}},{function:"equivalent",arguments:{y:7}},{function:"forward",arguments:{n:7}},
+    {function:"fee",arguments:{k:8}}];
+  const result=runNativeBatch(p,requests);
+  assert.deepEqual(result.values,requests.map(r=>runNativeProgram(p,r.function,r.arguments)));
+  assert.equal(result.execution.evaluated,5);
+  assert.equal(result.execution.reused,4);
+  assert.equal(result.execution.semanticReuses,3);
+  const without=runNativeBatch(p,requests,{sharing:false});
+  assert.deepEqual(without.values,result.values);
+  assert.ok(without.execution.evaluated>result.execution.evaluated);
+  const only=runNativeBatch(p,[{function:"forward",arguments:{n:7}},{function:"first",arguments:{x:7}}]);
+  assert.equal(only.execution.retainedEntries,1);
+  assert.equal(only.execution.retainedArgumentTuples,1);
+  assert.equal(only.execution.retainedBytes,runNativeBatch(p,[{function:"first",arguments:{x:7}}]).execution.retainedBytes);
+  const cold=runNativeBatch(p,requests,{maxMemoBytes:0});
+  assert.deepEqual(cold.values,result.values);
+  assert.equal(cold.execution.reused,0);assert.equal(cold.execution.retainedBytes,0);
+});
+
+test("demand scopes preserve typed argument equality, partial failures, control flow and revisions",()=>{
+  const p=compileNative("fn a(x:ints)->ints=ints_concat(x,ints(1)); fn b(y:ints)->ints=ints_concat(y,ints(1)); "+
+    "fn flag(x:int)->bool=x>0; fn partial(x:int)->int requires x>=0=x+1; "+
+    "fn other(y:int)->int requires y>=0=y+1; fn guard(x:int)->int=x<0?0:partial(x); "+
+    "fn strict(x:int)->int=partial(x)+other(x);");
+  const requests=[{function:"a",arguments:{x:[0,1,"90071992547409930001"]}},
+    {function:"b",arguments:{y:["0",1n,90071992547409930001n]}},
+    {function:"a",arguments:{x:[0,1,90071992547409930002n]}},
+    {function:"flag",arguments:{x:0}},{function:"flag",arguments:{x:"0"}},
+    {function:"guard",arguments:{x:-3}},{function:"partial",arguments:{x:0}},
+    {function:"other",arguments:{y:0}}];
+  const result=runNativeBatch(p,requests);
+  assert.deepEqual(result.values,requests.map(r=>runNativeProgram(p,r.function,r.arguments)));
+  assert.equal(result.execution.reused,2);assert.equal(result.execution.semanticReuses,1);
+  assert.ok(Object.isFrozen(result.values[0]));
+  const resources=createNativeResourcePool({maxBytes:128*1024});
+  assert.throws(()=>runNativeBatch(p,[requests[0],{function:"strict",arguments:{x:-1}}],{resources}),
+    error=>error.callee==="partial"&&error.argumentsMap.get("x")===-1n);
+  assert.equal(resources.stats().clients,0);assert.equal(resources.stats().estimatedBytes,0);
+  assert.throws(()=>runNativeBatch(p,[{function:"partial",arguments:{x:-1}}]),/precondition failed for partial/);
+  const changed=compileNative("fn a(x:ints)->ints=ints_concat(x,ints(2)); fn b(y:ints)->ints=ints_concat(y,ints(1));");
+  const next=runNativeBatch(changed,requests.slice(0,2));
+  assert.deepEqual(next.values,[[0n,1n,90071992547409930001n,2n],[0n,1n,90071992547409930001n,1n]]);
+  assert.equal(next.execution.semanticReuses,0);
+});
+
+test("eviction and competing resource clients change execution work but not native values",()=>{
+  const p=compileNative("fn f(x:int)->int=x*x; fn other(y:int)->int=y*y;");
+  const requests=[0,1,0,1,0,1].map((x,i)=>({function:i%2?"other":"f",arguments:i%2?{y:x}:{x}}));
+  const resources=createNativeResourcePool({maxBytes:320});
+  const reference=runNativeBatch(p,requests,{resources:false,maxMemoBytes:0});
+  const result=runNativeBatch(p,requests,{resources});
+  assert.deepEqual(result.values,reference.values);
+  assert.ok(result.execution.evictions>0);assert.ok(result.execution.peakMemoBytes<=320);
+  assert.equal(resources.stats().clients,0);assert.equal(resources.stats().estimatedBytes,0);
+  const roomy=runNativeBatch(p,requests,{resources:false,maxMemoBytes:4096});
+  assert.equal(roomy.execution.evaluated,2);assert.equal(roomy.execution.reused,4);
+  const competing=createNativeResourcePool({maxBytes:512});
+  const pinned=competing.register("existing-workspace",()=>{throw Error("Pinned workspace cannot be reclaimed");});
+  pinned.begin();pinned.reserve(300);
+  try{
+    const constrained=runNativeBatch(p,requests,{resources:competing});
+    assert.deepEqual(constrained.values,reference.values);
+    assert.equal(constrained.execution.retainedEntries,0);
+    assert.equal(competing.stats().clients,1);
+    assert.equal(competing.stats().estimatedBytes,300);
+    assert.equal(competing.stats().overBudgetBytes,0);
+  }finally{pinned.end();pinned.close();}
+});
+
+test("the ordered multi-root MCP execution path exposes actual sharing and preserves the revision",async t=>{
+  const p=compileNative("fn first(x:int)->int=x*x; fn other(y:int)->int=y*y; fn extra(x:int)->int=first(x)+5;");
+  const s=await createNativeEditSession({program:p,solver:"native",proofSpace:false});
+  try{
+    const result=await s.run({expectedRevision:0,requests:[{function:"first",arguments:{x:7}},
+      {function:"other",arguments:{y:7}},{function:"extra",arguments:{x:7}}]});
+    assert.deepEqual(result.results,[{type:"int",value:"49"},{type:"int",value:"49"},{type:"int",value:"54"}]);
+    assert.equal(result.execution.evaluated,2);assert.equal(result.execution.reused,2);
+    assert.equal(result.execution.semanticReuses,1);
+    assert.equal(result.revision,0);
+    await assert.rejects(s.run({expectedRevision:0,function:"first",arguments:{x:1},requests:[{function:"first",arguments:{x:1}}]}),/Choose an ordered/);
+    await assert.rejects(s.run({expectedRevision:1,requests:[{function:"first",arguments:{x:1}}]}),/revision/i);
+  }finally{await s.close();}
+  const root=mkdtempSync(path.join(tmpdir(),"gs-demand-mcp-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const file=path.join(root,"source.gs");writeFileSync(file,"fn a(x:int)->int=x+1; fn b(y:int)->int=1+y;");
+  const client=new Client({name:"demand-test",version:"1"});
+  await client.connect(new StdioClientTransport({command:process.execPath,args:[
+    fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url)),"--native-graph",file,
+    "--evolution-store",path.join(root,"research")]}));
+  try{
+    const r=await client.callTool({name:"gs_native_run",arguments:{expectedRevision:0,
+      requests:[{function:"a",arguments:{x:9}},{function:"b",arguments:{y:"9"}}]}});
+    assert.notEqual(r.isError,true,JSON.stringify(r));
+    assert.equal(r.structuredContent.execution.semanticReuses,1);
+    assert.deepEqual(r.structuredContent.results,[{type:"int",value:"10"},{type:"int",value:"10"}]);
+  }finally{await client.close();}
+});
+
+test("large common argument tuples occupy one resident key across distinct computations",()=>{
+  const p=compileNative("fn size(xs:ints)->int=ints_len(xs); fn first(xs:ints)->int=ints_get(xs,0,0); "+
+    "fn last(xs:ints)->int=ints_get(xs,ints_len(xs)-1,0); fn combined(xs:ints)->int=size(xs)+first(xs)+last(xs);");
+  const values=Array.from({length:5000},(_,i)=>i),requests=["combined","size","first","last"].map(name=>({function:name,arguments:{xs:values}}));
+  const result=runNativeBatch(p,requests,{resources:false,maxMemoBytes:128*1024});
+  assert.deepEqual(result.values,[9999n,5000n,0n,4999n]);
+  assert.equal(result.execution.retainedEntries,4);
+  assert.equal(result.execution.retainedArgumentTuples,1);
+  assert.ok(result.execution.tupleIdentityHits>=2);
+  assert.ok(result.execution.retainedBytes-result.execution.argumentTupleBytes<1000);
+  assert.ok(result.execution.retainedBytes<2*result.execution.argumentTupleBytes);
+  const evicted=runNativeBatch(p,requests,{resources:false,maxMemoBytes:0});
+  assert.deepEqual(evicted.values,result.values);
+  assert.equal(evicted.execution.retainedArgumentTuples,0);
 });

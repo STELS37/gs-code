@@ -817,6 +817,14 @@ export function evaluateNativeFunctionBody(fn,env,functions,memo=new Map()){
   if(root===undefined)root=functionInfo.has(fn)?sharedBody(fn):null;
   return root?evaluateNativeGraph([root],env,functions,memo)[0]:evaluateNative(fn.body,env,functions,memo);
 }
+// A demand scope can supply exact computation identities and retention
+// accounting. Ordinary interpretation retains its existing local Map.
+function nativeMemoInvoke(memo,name,values,invoke){
+  if(typeof memo.invoke==="function")return memo.invoke(name,values,()=>invoke(...values));
+  const key=JSON.stringify([name,values.map(encodeNativeValue)]);
+  if(memo.has(key))return memo.get(key);
+  const result=invoke(...values);memo.set(key,result);return result;
+}
 export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEvaluator){
   if(e.op==="literal")return e.type==="int"?BigInt(e.value):e.value;
   if(e.op==="var")return env.get(e.name);
@@ -848,9 +856,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
       }
     }
     if(isNativeIteration(e))return iterationPrimitives[e.op](invoke,...values);
-    const key=JSON.stringify([e.callee,values.map(encodeNativeValue)]);
-    if(memo.has(key))return memo.get(key);
-    const result=invoke(...values);memo.set(key,result);return result;
+    return nativeMemoInvoke(memo,e.callee,values,invoke);
   }
   const read=childEvaluator??(arg=>evaluateNative(arg,env,functions,memo));
   const selection=nativeLazyOperators[e.op];
@@ -895,11 +901,23 @@ export function runNative(source,name,args){
 export function runNativeProgram(program,name,args){
   return executeNative(validateNativeProgram(program),name,args);
 }
-function executeNative(program,name,args){
-  const functions=new Map(program.functions.map(f=>[f.name,f]));
+function executeNative(program,name,args,functions=new Map(program.functions.map(f=>[f.name,f])),memo){
   const fn=functions.get(name);
   if(!fn)fail("unknown function "+name);
   const env=nativeArguments(fn,args);
-  if(!evaluateNativePreconditions(fn,env,functions))fail("precondition failed for "+name);
-  return evaluateNativeFunctionBody(fn,env,functions);
+  if(memo===undefined){
+    if(!evaluateNativePreconditions(fn,env,functions))fail("precondition failed for "+name);
+    return evaluateNativeFunctionBody(fn,env,functions);
+  }
+  return nativeMemoInvoke(memo,name,[...env.values()],()=>{
+    if(!evaluateNativePreconditions(fn,env,functions,memo))fail("precondition failed for "+name);
+    return evaluateNativeFunctionBody(fn,env,functions,memo);
+  });
+}
+// Multiple roots use the same ordinary interpreter, argument admission,
+// lazy control flow and precondition checks, not a separate evaluator.
+export function evaluateNativeEntries(input,requests,memo=new Map()){
+  const program=validateNativeProgram(input),functions=new Map(program.functions.map(f=>[f.name,f]));
+  if(!Array.isArray(requests)||!requests.length)fail("expected native execution requests");
+  return requests.map(request=>executeNative(program,request.function,request.arguments,functions,memo));
 }

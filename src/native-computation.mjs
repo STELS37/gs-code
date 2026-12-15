@@ -1,8 +1,9 @@
 // Typed identities for total computations. Source revisions, implementation
 // identities and proof obligations describe different things. Only immutable
 // compiler-owned code reaches this index.
-import {nativeDependencies,nativeFunctionTotal,validateNativeProgram} from "./native-language.mjs";
-import {isNativeInvocation} from "./native-values.mjs";
+import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNativeEntries} from "./native-language.mjs";
+import {isNativeInvocation,encodeNativeValue} from "./native-values.mjs";
+import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
 import {digest} from "./snapshot.mjs";
@@ -199,4 +200,101 @@ export function nativeCallSharing(fn,plan,arithmetic,collection){
   return {size,get:e=>slots.get(e),change:{function:fn.name,section:"body",path:[],
     method:"call-sharing",beforeCalls:uses,afterCalls:size,
     beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0}};
+}
+
+// One bounded demand scope for an ordered group of pure requests. The
+// compiler's existing exact total-computation equivalence is the only
+// cross-name aliasing authority. Partial functions keep their own name
+// and failing calls never publish results. All keys include exact values,
+// not a sampling fingerprint. Nothing is persisted or retained between
+// demand scopes; memory pressure changes performance, never semantics.
+export function runNativeBatch(input,requests,{resources=nativeResources,maxMemoBytes,sharing=true}={}){
+  const program=validateNativeProgram(input);
+  if(maxMemoBytes!==undefined&&(!Number.isSafeInteger(maxMemoBytes)||maxMemoBytes<0))
+    throw new Error("Invalid native execution memo budget");
+  const budget=Math.min(maxMemoBytes??Number.MAX_SAFE_INTEGER,resources===false?Number.MAX_SAFE_INTEGER:resources.budget());
+  if(!Array.isArray(requests)||!requests.length)throw new Error("Expected native execution requests");
+  const start=process.hrtime.bigint();
+  const plan=sharing&&budget>0?nativeImplementationPlan(program):undefined;
+  const entries=new Set(),tuples=new Map(),liveTuples=new Map(),arrayTuples=new WeakMap(),
+    stats={requests:requests.length,evaluated:0,reused:0,semanticReuses:0,
+      evictions:0,bypassed:0,peakMemoBytes:0,priorEvaluationNs:0,measuredEvaluationNs:0,tupleIdentityHits:0};
+  let bytes=0,tupleBytes=0,nextTuple=0;
+  function remove(entry){
+    if(!entries.delete(entry))return;
+    const tuple=entry.tuple;
+    tuple.results.delete(entry.representative);bytes-=entry.bytes;stats.evictions++;
+    if(!tuple.results.size){
+      tuples.delete(tuple.key);liveTuples.delete(tuple.id);bytes-=tuple.bytes;tupleBytes-=tuple.bytes;
+    }
+  }
+  function reclaim(target){
+    while(bytes>target&&entries.size)remove(entries.values().next().value);
+    return bytes;
+  }
+  function findTuple(values){
+    if(!budget)return {};
+    const array=values.length===1&&Array.isArray(values[0])&&Object.isFrozen(values[0])?values[0]:undefined;
+    // A weak reference to a large tuple could keep an evicted key alive
+    // until the current JS job ends. Store only a small local ordinal;
+    // the live table owns every retained argument tuple.
+    const known=array&&liveTuples.get(arrayTuples.get(array));
+    if(known){stats.tupleIdentityHits++;return {key:known.key,tuple:known,array};}
+    const key=JSON.stringify(values.map(encodeNativeValue)),tuple=tuples.get(key);
+    if(array&&tuple)arrayTuples.set(array,tuple.id);
+    return {key,tuple,array};
+  }
+  const client=nativeResourceClient(resources,"native-demand-results",reclaim);
+  // Logical accounting includes the full equality key and an estimate
+  // of retained host values. It is not a measurement of process RSS.
+  function valueBytes(value){
+    if(typeof value==="bigint")return 32+Math.ceil(value.toString(16).length/2);
+    if(typeof value==="string")return 32+2*value.length;
+    if(Array.isArray(value))return value.reduce((sum,item)=>sum+8+valueBytes(item),32);
+    return 8;
+  }
+  const memo={
+    invoke(name,values,evaluate){
+      const representative=plan?.implementation(name)??name;
+      const {key,tuple:initial,array}=findTuple(values),known=initial?.results.get(representative);
+      if(known){
+        entries.delete(known);entries.add(known);
+        stats.reused++;if(known.name!==name)stats.semanticReuses++;
+        stats.priorEvaluationNs+=known.ns;
+        return known.value;
+      }
+      stats.evaluated++;
+      const started=process.hrtime.bigint(),value=evaluate(),ns=Number(process.hrtime.bigint()-started);
+      stats.measuredEvaluationNs+=ns;
+      // A forwarding root can be equivalent to its nested callee.
+      // Re-read the live tuple because nested execution may have
+      // inserted or evicted it while the root was running.
+      let tuple=key===undefined?undefined:tuples.get(key);
+      if(tuple?.results.has(representative))return value;
+      const size=128+2*representative.length+valueBytes(value),keyBytes=key===undefined?Infinity:128+2*key.length;
+      if(size+keyBytes>budget){stats.bypassed++;return value;}
+      while(bytes+size+(tuple?0:keyBytes)>budget&&entries.size){
+        remove(entries.values().next().value);tuple=tuples.get(key);
+      }
+      if(!tuple){
+        tuple={id:++nextTuple,key,bytes:keyBytes,results:new Map()};
+        tuples.set(key,tuple);liveTuples.set(tuple.id,tuple);bytes+=keyBytes;tupleBytes+=keyBytes;
+      }
+      if(array)arrayTuples.set(array,tuple.id);
+      const entry={name,representative,value,ns,bytes:size,tuple};
+      tuple.results.set(representative,entry);entries.add(entry);bytes+=size;
+      client.update(bytes);
+      stats.peakMemoBytes=Math.max(stats.peakMemoBytes,bytes);
+      return value;
+    }
+  };
+  try{
+    const values=evaluateNativeEntries(program,requests,memo);
+    return {values,execution:{schema:"gs-code/native-demand-scope-v1",semanticHash:program.semanticHash,
+      ...stats,retainedEntries:entries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
+      retainedBytes:bytes,wallNs:Number(process.hrtime.bigint()-start),
+      scope:"Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."}};
+  }finally{
+    entries.clear();tuples.clear();liveTuples.clear();client.close();
+  }
 }

@@ -60,7 +60,10 @@ export function createNativeMcpServer(session,{research}={}){
     timingPlanOnly:z.boolean().optional(),timingWorkload:z.array(z.strictObject({function:name,
       expectedCalls:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)})).min(1).optional(),
     timingBudgetMs:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),...pagination},session.export);
-  register("gs_native_run","Evaluate a function in the accepted program; optional workers enables proved ordered affine-fold synthesis and execution.",{expectedRevision:revision,function:name,arguments:obj,workers:z.union([z.literal("auto"),z.number().int().positive()]).optional()},session.run);
+  register("gs_native_run","Evaluate a function or an ordered group of requests in the accepted program. A group shares exact results across semantically equivalent functions and common call paths, with optional maxMemoBytes. A single request can instead use workers for proved ordered affine-fold execution.",{expectedRevision:revision,function:name.optional(),arguments:obj.optional(),
+    requests:z.array(z.strictObject({function:name,arguments:obj})).min(1).optional(),
+    maxMemoBytes:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+    workers:z.union([z.literal("auto"),z.number().int().positive()]).optional()},session.run);
   if(session.memory){
     register("gs_native_memory","Find durable task definitions and handoffs by program revision or function; state filters outstanding or integrated handoffs. Read one record by id, including atomic acceptance receipts; pagination limits returned context.",{
       id:hash.optional(),kind:z.enum(["task","handoff"]).optional(),revision:revision.optional(),functionName:name.optional(),goalsHash:hash.optional(),taskId:hash.optional(),state:z.enum(["pending","integrated"]).optional(),...pagination},session.memory);

@@ -74,7 +74,7 @@
         },
         {
           "tool": "gs_native_run",
-          "purpose": "Evaluate exact functions; optional workers requests verified ordered affine-fold synthesis and execution"
+          "purpose": "Evaluate exact functions or an ordered group of requests with shared semantic results; optional workers requests verified ordered affine-fold synthesis for a single function"
         }
       ],
       "docs": "docs/ARCHITECTURE.md#independent-task-intent",
@@ -984,5 +984,5 @@
       ]
     ]
   },
-  "identity": "0266cc18c42376ae6e61f50d10ef94a2b5ec7da315a92a6c03e3106cfa8601da"
+  "identity": "fd4c9cce1d6c10272f6b5a3e464e8c2b79f1a240987fa7d3aeca2f5ecbdff6e5"
 }

@@ -1,6 +1,7 @@
 import {nativeValueType,encodeNativeValue,decodeNativeValue} from "./native-values.mjs";
 import {renderNativeSource} from "./native-source.mjs";
 import {emitNativeModule,describeNativeOptimization} from "./native-codegen.mjs";
+import {runNativeBatch} from "./native-computation.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 // Semantic transactions edit canonical typed nodes, not source text.
 // Each preview is bound to a revision; only explicit acceptance changes the head.
@@ -1563,6 +1564,15 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     },
     run:request=>serialize(async()=>{
       ensure(request.expectedRevision);
+      if(request.requests!==undefined){
+        if(request.function!==undefined||request.arguments!==undefined||request.workers!==undefined)
+          throw new Error("Choose an ordered native execution group or a single function");
+        const {values,execution}=runNativeBatch(head,request.requests,{resources,maxMemoBytes:request.maxMemoBytes});
+        return {revision,results:values.map(value=>({type:nativeValueType(value),value:encodeNativeValue(value)})),execution};
+      }
+      if(request.maxMemoBytes!==undefined)throw new Error("maxMemoBytes belongs to a native execution group");
+      if(typeof request.function!=="string"||!request.arguments||typeof request.arguments!=="object"||Array.isArray(request.arguments))
+        throw new Error("Expected native function and arguments");
       if(request.workers!==undefined){
         const {runNativeAffineFold}=await import("./native-fold-parallel.mjs");
         const {result,...report}=await runNativeAffineFold(head,request.function,request.arguments,{workers:request.workers,resources,
