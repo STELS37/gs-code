@@ -6121,6 +6121,42 @@ and after release). These are fixture measurements, not whole-project
 storage savings. The test also covers malformed ownership and
 coalesced marker publication across sixteen synchronous mutations.
 
+### Explicit immutable ownership shared by memory and state
+
+The existing storage lifetime module now also supports dynamic
+acyclic immutable ownership. External leases and distinct incoming
+edges use the same GS-proved count transition, storage_owner_step.
+An iterative zero-count cascade retires only newly unreachable nodes,
+and returns physical extents to the existing coalescing arena. This
+does not traverse the remaining live graph. New nodes refer only to
+already-live immutable dependencies; an identity cannot acquire a
+different payload or dependency set. Repeated edges within one parent
+do not create duplicate ownership.
+
+Tree store leaseSnapshot() exposes an explicitly owned typed snapshot.
+Identical revision/state identities share one restored value and page
+cache, while distinct snapshots share root descriptors by content hash.
+The snapshot node owns its root dependencies; closing its last lease
+invalidates its disk-backed loaders, drops those ownership edges, and
+publishes the remaining roots through the existing reader manifest.
+Historical data then becomes reclaimable on maintenance without a host
+GC cycle, an event-loop turn or closing the store. A cold synchronous
+wire snapshot uses its existing journal pin and closes its temporary
+reader immediately, without publishing extra ownership records.
+Legacy unscoped typed values continue to use the hosted weak-root
+adapter; native compiler lifetime insertion and a freestanding dynamic
+graph implementation remain further development.
+
+The ownership tests verify a shared diamond, complete physical extent
+reuse, failed allocation atomicity, 750 seeded DAG nodes against an
+independent reachability walk and iterative retirement of 20,001
+linked nodes. The owned snapshot test retains one of eleven journal
+revisions while keeping 13 reader-only blocks alive. After the last
+explicit historical owner closes, zero reader-only blocks remain.
+State-block allocation in that fixture changes from 155,648 to 28,672
+to 16,384 bytes. See test/native-storage-ownership.test.mjs and
+test/native-state-owned-snapshot.test.mjs.
+
 Explicit flat reads, whole-value invariants, arbitrary edits and
 initial unordered membership construction can still require full
 materialization. Maintenance traces the retained history DAG.

@@ -10,6 +10,7 @@ import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {openNativeStateBlocks,nativeStateTreeIdentity,nativeStateAnchoredIdentity,validNativeStateValueRef,nativeStateContainsCollection} from "./native-state-blocks.mjs";
 import {acquireNativeStateIntent} from "./native-state-intent.mjs";
+import {createStorageOwnership} from "./native-storage-lifetime.mjs";
 import {maintainNativeStateBlockFiles,nativeStateBlockStorage} from "./native-state-block-pack.mjs";
 import {nativeFunctions as geometry} from "./generated/native-state-directory.mjs";
 
@@ -39,6 +40,18 @@ export function openNativeStateTree(directory,input,options={}){
   const blockDirectory=path.join(root,"state-blocks"),intents=path.join(root,"state-intents");
   let journal,head,state,refs,stateHash,reader,readerPinned=false,origin=0,closed=false,poisoned=false;
   let readerRevision=-1,readerGeneration=-1,readerUpdateQueued=false,readerPinError,readerUpdates=0;
+  let ownership;
+  const scopes=new Map(),finishedScopeMetrics=Object.create(null);
+  function readerRoots(hosted=blocks.liveRoots()){
+    const live=new Map(hosted.map(ref=>[ref.hash,ref]));
+    for(const node of ownership?.values()??[]){
+      if(node.kind!=="root")continue;
+      const ref=node.ref,old=live.get(ref.hash);
+      if(old&&hashObject(old)!==hashObject(ref))fail("inconsistent owned root");
+      live.set(ref.hash,ref);
+    }
+    return [...live.values()].sort((a,b)=>a.hash<b.hash?-1:a.hash>b.hash?1:0);
+  }
   function acquireReader(){
     if(reader)return;
     const intent=acquireNativeStateIntent(intents,"reader");
@@ -49,7 +62,7 @@ export function openNativeStateTree(directory,input,options={}){
     if(!reader||!head||closed||poisoned)return;
     if(!force&&readerPinned&&readerRevision===head.revision&&readerGeneration===blocks.rootGeneration())return;
     try{
-      const roots=blocks.liveRoots();
+      const roots=readerRoots();
       if(reader.update(head.revision,roots))readerUpdates++;
       readerPinned=true;readerRevision=head.revision;readerGeneration=blocks.rootGeneration();
       readerPinError=undefined;
@@ -110,7 +123,7 @@ export function openNativeStateTree(directory,input,options={}){
     }
     return payload;
   }
-  function restore(payload,previous,previousRefs){
+  function restore(payload,previous,previousRefs,storage=blocks){
     // Keep exact typed identities for unchanged roots, including aliases
     // of fields that refer to the same immutable value. The state evaluator
     // rechecks invariants at the recovered boundary, not old operations.
@@ -123,7 +136,7 @@ export function openNativeStateTree(directory,input,options={}){
         if(old&&hashObject(ref)===hashObject(old))return prior;
         return nativeArguments({parameters:[field]},{[field.name]:ref.value},{persistentSequences:true}).get(field.name);
       }
-      return blocks.restoreValue(field.type,ref,prior,old,same);
+      return storage.restoreValue(field.type,ref,prior,old,same);
     }});
   }
   function attach(opened){
@@ -153,7 +166,7 @@ export function openNativeStateTree(directory,input,options={}){
   // Replay identities before constructing any lazy values. A cold open
   // never exposes the intermediate checkpoint/genesis, so its data must
   // not acquire reader ownership merely because it anchors the journal.
-  function recover(payload){
+  function recover(payload,directoryOnly=false){
     let replayed=false;
     for(let entry=journal.next(head);entry;entry=journal.next(head)){
       const p=entry.payload;
@@ -163,24 +176,118 @@ export function openNativeStateTree(directory,input,options={}){
       head=journal.cursor(entry);replayed=true;
     }
     if(payload){
-      state=restore(payload,state,refs);refs=payload.fields;stateHash=payload.stateHash;
+      if(state!==undefined||!directoryOnly)state=restore(payload,state,state===undefined?undefined:refs);
+      refs=payload.fields;stateHash=payload.stateHash;
       if(replayed)journal.sync();
-    }
+    }else if(!directoryOnly&&state===undefined&&refs)state=restore({fields:refs});
   }
-  function refresh(){
+  function refresh(directoryOnly=false){
     assertOpen();
     if(!journal){
       if(!exists(path.join(root,"commits","0000000000000000.json")))return;
       acquireReader();
     }
     try{
-      recover(journal?undefined:attach(openJournal()));
+      recover(journal?undefined:attach(openJournal()),directoryOnly);
       pinReader();
     }catch(error){releasePendingReader();poisoned=true;throw error;}
   }
-  function requireHead(){refresh();if(!head)fail("not initialized");}
+  function requireHead(directoryOnly=false){refresh(directoryOnly);if(!head)fail("not initialized");}
   const metadata=()=>({modelHash:model.modelHash,revision:revision(),stateHash,stateIdentity:schema});
   const typedSnapshot=()=>Object.freeze({...metadata(),state});
+  // An explicitly owned snapshot is a bounded reader capability. Its
+  // loaders and all their derived lazy values share a closeable source.
+  // The journal cursor can advance independently of this lease, while
+  // the root graph pins exactly the leased immutable descriptors.
+  function finishScope(storage){
+    for(const [key,value] of Object.entries(storage.metrics()))
+      if(key!=="cachedNodes"&&key!=="cacheBytes")finishedScopeMetrics[key]=(finishedScopeMetrics[key]??0)+value;
+    storage.close();
+  }
+  function leaseSnapshot(){
+    requireHead(true);
+    ownership??=createStorageOwnership({equal:(a,b)=>a.kind===b.kind&&
+      (a.kind==="root"?hashObject(a.ref)===hashObject(b.ref):a===b)});
+    const snapshotKey="snapshot:"+revision()+":"+stateHash;
+    let owned=ownership.retain(snapshotKey),scope;
+    try{
+      if(!owned){
+        const storage=openNativeStateBlocks(blockDirectory,{...options,onRootReleased:undefined}),
+          unique=new Map(),held=[];
+        function visit(ref){
+          if(ref.sequence){
+            const old=unique.get(ref.sequence.hash);
+            if(old&&hashObject(old)!==hashObject(ref.sequence))fail("inconsistent scoped root");
+            unique.set(ref.sequence.hash,ref.sequence);
+          }else if(ref.fields)for(const item of Object.values(ref.fields))visit(item);
+          else if(ref.choice)visit(ref.choice.value);
+        }
+        try{
+          for(const ref of Object.values(refs))visit(ref);
+          for(const [key,ref] of unique)held.push(ownership.acquire("root:"+key,
+            {value:{kind:"root",ref:Object.freeze({...ref})}}));
+          const snapshot=Object.freeze({...metadata(),state:restore({fields:refs},undefined,undefined,storage)});
+          // Equivalent snapshot leases share one immutable value and cache.
+          owned=ownership.acquire(snapshotKey,{value:{kind:"snapshot",snapshot,storage},children:held});
+        }finally{
+          for(const lease of held)lease.close();
+          if(!owned)storage.close();
+        }
+      }
+      function source(){
+        if(!owned)fail("snapshot ownership closed");
+        return owned.value;
+      }
+      scope=Object.freeze({
+        get snapshot(){return source().snapshot;},
+        orderOf(value){return source().storage.orderOf(value);},
+        keyLocator(value){return source().storage.keyLocator(value);},
+        indexedMembership(value,previous){return source().storage.indexedMembership(value,previous);},
+        close(){
+          if(!owned)return;
+          const storage=owned.value.storage,last=owned.close();
+          owned=undefined;scopes.delete(scope);
+          if(last)finishScope(storage);
+          pinReader(true);
+        }
+      });
+      scopes.set(scope,owned.value.storage);
+      pinReader(true);
+      return scope;
+    }catch(error){
+      if(scope)scope.close();
+      else if(owned){const storage=owned.value.storage;if(owned.close())finishScope(storage);}
+      throw error;
+    }
+  }
+  function flatSnapshot(clone){
+    // Preserve the hot resident path used by mutation/projection callers.
+    // Cold flat readers never expose typed values beyond their scope.
+    if(state!==undefined){
+      requireHead();
+      const value={...metadata(),state:wire(state)};
+      return clone?structuredClone(value):value;
+    }
+    // The synchronous wire conversion never exports a lazy value and
+    // never advances its cursor. Its current journal pin already owns
+    // every source root; no additional manifest write is necessary.
+    requireHead(true);
+    const storage=openNativeStateBlocks(blockDirectory,{...options,onRootReleased:undefined});
+    try{
+      const value={...metadata(),state:wire(restore({fields:refs},undefined,undefined,storage))};
+      return clone?structuredClone(value):value;
+    }finally{finishScope(storage);}
+  }
+  function storageMetrics(){
+    const metrics=blocks.metrics();
+    for(const [key,value] of Object.entries(finishedScopeMetrics))metrics[key]=(metrics[key]??0)+value;
+    const sources=new Set(scopes.values());
+    for(const storage of sources)for(const [key,value] of Object.entries(storage.metrics()))
+      metrics[key]=(metrics[key]??0)+value;
+    return {...metrics,readerUpdates,readerRevision,
+      ...(ownership?{ownedSnapshots:scopes.size,ownedSources:sources.size,ownership:ownership.metrics()}:{}),
+      ...(readerPinError===undefined?{}:{readerPinError})};
+  }
   function makePayload(next,rev,changed){
     const names=changed?new Set(changed.map(c=>c.field)):undefined;
     const directory=Object.fromEntries(model.fields.map(f=>{
@@ -248,7 +355,8 @@ export function openNativeStateTree(directory,input,options={}){
   function collect(intent,options,target){
     const fresh=openNativeStateBlocks(blockDirectory,{cacheNodes:128});
     try{
-      requireHead();
+      requireHead(true);
+      if(state===undefined)restore({fields:refs},undefined,undefined,fresh);
       const retained=journal.latestRetention(),floor=retained?.head.revision??0;
       const nextFloor=target===undefined?floor:Number(geometry.state_retention_floor(
         BigInt(floor),BigInt(target),BigInt(head.revision),BigInt(intent.oldestReader??head.revision)));
@@ -312,7 +420,7 @@ export function openNativeStateTree(directory,input,options={}){
   }
   function prune(beforeRevision){
     if(!valid(beforeRevision))fail("invalid requested retention revision");
-    requireHead();pinReader(true);
+    requireHead(true);pinReader(true);
     const intent=acquireNativeStateIntent(intents,"pruner");
     if(intent.status!=="acquired")return intent;
     const result=collect(intent,{},Math.max(0,beforeRevision-origin));
@@ -330,8 +438,9 @@ export function openNativeStateTree(directory,input,options={}){
     },
     stateIdentity(){refresh();return schema;},
     typedSnapshot(){requireHead();return typedSnapshot();},
-    residentSnapshot(){requireHead();return {...metadata(),state:wire(state)};},
-    snapshot(){requireHead();return structuredClone({...metadata(),state:wire(state)});},
+    leaseSnapshot,
+    residentSnapshot(){return flatSnapshot(false);},
+    snapshot(){return flatSnapshot(true);},
     preview(request,{typed=false}={}){
       const result=prepare(request),receipt={...metadata(),...result};
       return typed?receipt:encodeNativeTreeReceipt(receipt);
@@ -349,8 +458,7 @@ export function openNativeStateTree(directory,input,options={}){
     },
     maintain,prune,blockStorage:()=>nativeStateBlockStorage(blockDirectory),
     orderOf:blocks.orderOf,keyLocator:blocks.keyLocator,indexedMembership:blocks.indexedMembership,
-    storageMetrics:()=>({...blocks.metrics(),readerUpdates,readerRevision,
-      ...(readerPinError===undefined?{}:{readerPinError})}),
+    storageMetrics,
     audit(){
       requireHead();
       // Audit uses an independent cold reader, not cached node bodies or
@@ -367,7 +475,9 @@ export function openNativeStateTree(directory,input,options={}){
         return {...metadata(),status:"verified",readNodes,decodedCells};
       }finally{fresh.close();}
     },
-    close(){if(!closed){closed=true;try{blocks.close();state=refs=head=journal=undefined;}
-      finally{reader?.release();reader=undefined;}}}
+    close(){if(!closed){closed=true;try{
+      for(const scope of scopes.keys())scope.close();
+      ownership?.close();blocks.close();state=refs=head=journal=undefined;
+      }finally{reader?.release();reader=undefined;}}}
   });
 }
