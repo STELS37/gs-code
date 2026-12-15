@@ -96,6 +96,8 @@ fn pg_atom(s:ints,t:ints,n:int) -> ints
       pg_let_begin(s,n,i,0,0,i+1,i+3) :
     k==2 ? pg_push(pg_start(s,2,i,0,0,0,0,i+1),n,0) :
     binding>0 ? pg_push(pg_start(s,3,i,0,0,0,0,i+1),n,binding) :
+    k==9 && binding==-13 && pg_peek(s,t,n,i+1,0)==2 ?
+      pg_push(pg_start(s,12,i,0,0,0,0,i+2),n,0) :
     k==9 && pg_peek(s,t,n,i+1,0)==2 ?
       pg_start(s,7,i,0,0,0,0,i+2) :
     k==1 || k==9 ?
@@ -186,6 +188,36 @@ fn pg_let_body(s:ints,n:int) -> ints
   = pg_value(pg_node(s,n,9,pg_field(s,3),pg_field(s,6),ints_get(s,5,0),
       pg_field(s,7)),ints_get(s,3,0)+1,0,9);
 
+// Match has a lexical binder before each arm body, so the same
+// postorder graph can specialize a case without copying its subject.
+// 10: case binder (binder token, subject, case token, 0)
+// 11: arm (case token, body, previous arm, binder node)
+// 12: match (match token, subject, last arm, arm count)
+fn pg_match_subject(s:ints,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0) in
+    pg_peek(s,t,n,i,0)!=4 ? pg_fail(s,2) :
+    pg_start(s,13,pg_field(s,3),ints_get(s,5,0),0,0,0,i+1);
+
+fn pg_match_arm(s:ints,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0),f=pg_frame(ints_get(s,2,0)),id=ints_get(s,3,0)+1 in
+    pg_peek(s,t,n,i,0)!=9 || pg_peek(s,t,n,i+1,0)!=2 ||
+    pg_peek(s,t,n,i+2,0)!=9 || pg_peek(s,t,n,i+3,0)!=3 ||
+    pg_peek(s,t,n,i+4,0)!=5 ? pg_fail(s,2) :
+    pg_push(ints_set(ints_set(pg_phase(pg_node(s,n,10,i+2,pg_field(s,6),i,0),14),
+      f+9,id),1,i+5),n,0);
+
+fn pg_match_body(s:ints,t:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let i=ints_get(s,1,0),id=ints_get(s,3,0)+1,binder=pg_field(s,9),
+      count=pg_field(s,5)+1,subject=pg_field(s,6),token=pg_field(s,3),
+      label=ints_get(s,pg_address(n,binder)+3,-1),kind=pg_peek(s,t,n,i,0) in
+    kind==4 ? pg_start(pg_node(s,n,11,label,ints_get(s,5,0),pg_field(s,7),binder),
+      13,token,subject,id,count,0,i+1) :
+    kind==3 ? ints_set(pg_value(pg_node(pg_node(s,n,11,label,ints_get(s,5,0),pg_field(s,7),binder),
+      n,12,token,subject,id,count),id+1,0,1),1,i+1) : pg_fail(s,2);
+
 fn pg_step(s:ints,index:int,t:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let status=ints_get(s,0,3), phase=pg_field(s,0),
@@ -199,7 +231,10 @@ fn pg_step(s:ints,index:int,t:ints,n:int) -> ints
     phase==8 ? pg_call_child(s,t,n) :
     phase==9 ? pg_return(s,n) :
     phase==10 ? pg_let_value(s,t,n) :
-    phase==11 ? pg_let_body(s,n) : pg_fail(s,3);
+    phase==11 ? pg_let_body(s,n) :
+    phase==12 ? pg_match_subject(s,t,n) :
+    phase==13 ? pg_match_arm(s,t,n) :
+    phase==14 ? pg_match_body(s,t,n) : pg_fail(s,3);
 
 fn pg_init(s:ints) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -247,7 +282,10 @@ fn pg_token_marker(u:ints,kind:int,start:int,end:int,prefix:int) -> int
     ints_get(u,start+1,-1)==101 && ints_get(u,start+2,-1)==116 ? -10 :
     kind==9 && end==start+2 && ints_get(u,start,-1)==105 &&
     ints_get(u,start+1,-1)==110 ? -11 :
-    kind==8 && end==start+1 && ints_get(u,start,-1)==61 ? -12 : prefix);
+    kind==8 && end==start+1 && ints_get(u,start,-1)==61 ? -12 :
+    kind==9 && end==start+5 && ints_get(u,start,-1)==109 &&
+      ints_get(u,start+1,-1)==97 && ints_get(u,start+2,-1)==116 &&
+      ints_get(u,start+3,-1)==99 && ints_get(u,start+4,-1)==104 ? -13 : prefix);
 
 fn pg_token_finish(s:ints,u:ints,at:int) -> ints
   ensures ints_len(result)==ints_len(s)

@@ -506,3 +506,45 @@ test("native result observations select canonical product and tagged coordinates
     candidate=compile(source,0);
   assert.throws(()=>verifyNativeMachine(p,"f",candidate.stdout,{width:64,interpretation:"signed",observation:1}),/differs/);
 }));
+
+test("GS match binds exact payloads, skips statically absent arms and shares structural demand",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),T="choice(a:int,b:int)",R="choice(error:bool,ok:record(a:int,b:bool))",
+    edges=[-(1n<<63n),-1n,0n,1n,(1n<<63n)-1n],
+    cases=[
+      ['fn f(x:int)->int=match(variant('+T+',"a",x),a(v):v,b(w):w+1);',edges.map(x=>({x})),true],
+      ['fn f(x:int)->int=match(variant('+T+',"b",x),a(v):v+1,b(w):w);',edges.map(x=>({x})),true],
+      ['fn f(x:int)->int=match(x<0?variant('+T+',"a",x):variant('+T+',"b",x),a(v):v,b(w):0);',edges.map(x=>({x}))],
+      ['fn f(x:int,y:int)->int=let v=y in match(variant('+T+',"a",x),a(v):v,b(w):v)==v?1:0;',edges.flatMap(x=>edges.map(y=>({x,y})))],
+      ['fn f(c:'+T+')->int=match(c,a(v):v,b(w):w);',edges.flatMap(x=>[{c:{tag:"a",value:x}},{c:{tag:"b",value:x}}])],
+      ['fn f(c:'+R+')->int=match(c,error(e):e?1:2,ok(r):r.a);',
+        [...edges.map(x=>({c:{tag:"ok",value:{a:x,b:true}}})),{c:{tag:"error",value:true}},{c:{tag:"error",value:false}}]],
+      ['fn f(x:int)->int=match(variant('+R+',"ok",record(a:x,b:true)),error(e):e?1:2,ok(r):r.a);',edges.map(x=>({x})),true],
+      ['fn f(x:int)->int=match(variant('+T+',"a",x),a(v):match(variant('+T+',"b",v),a(y):0,b(z):z),b(w):w);',edges.map(x=>({x})),true],
+      ['fn f(x:int)->int=match(variant('+T+',"a",x),b(w):g(w),a(v):v);fn g(x:int)->int=x*x;',edges.map(x=>({x})),true],
+      ['fn f(x:int)->int=match(variant('+T+',"a",x),b(w):g(w),a(v):v);fn g(x:int)->int=iterate(step,3,x);fn step(x:int,i:int)->int=x+1;',edges.map(x=>({x})),true],
+      ['fn f(x:int,i:int)->int=match(x<0?variant(choice(a:ints,b:int),"a",ints(x,7)):variant(choice(a:ints,b:int),"b",x),a(v):ints_get(v,i,99),b(w):w);',
+        edges.flatMap(x=>[-1n,0n,1n,2n].map(i=>({x,i})))],
+      ['fn f(x:int)->int=let r=match(x<0?variant('+T+',"a",x):variant('+T+',"b",x),a(v):record(a:v,b:1),b(w):record(a:w,b:2)) in r.a;',edges.map(x=>({x}))],
+      ['fn f(c:choice(a:int,b:int,c:int))->int=match(c,c(v):3,a(v):1,b(v):2);',
+        ["a","b","c"].map(tag=>({c:{tag,value:42n}}))],
+    ];
+  for(const [source,samples,identity] of cases){
+    const p=compileNative(source),candidate=c.run(input(source));
+    assert.equal(candidate.status,0,source);
+    const {run}=verifyCoordinateKernel(dir,p,candidate.stdout);
+    for(const args of samples){
+      const r=run(packNativeMachineArguments(p,"f",args).lanes);
+      assert.equal(r.status,0,source);assert.equal(r.stdout.readBigInt64LE(),runNativeProgram(p,"f",args),source);
+    }
+    if(identity)assert.equal(candidate.stdout.length,4,source);
+  }
+  const malformed=[
+    'fn f(x:int)->int=match(variant('+T+',"a",x),a(v):v,a(w):w);',
+    'fn f(x:int)->int=match(variant('+T+',"a",x),a(v));',
+    'fn f(x:int)->int=match(x,a(v):v);',
+    'fn f(x:int)->int=match(variant('+T+',"a",x),b(v):v);'
+  ];
+  for(const source of malformed){
+    const r=c.run(input(source));assert.equal(r.status,3,source);assert.equal(r.stdout.length,0);
+  }
+}));

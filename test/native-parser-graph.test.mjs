@@ -248,3 +248,25 @@ test("frontend CLI builds and independently replays the canonical executable",{s
   const run=spawnSync(file,[],{input:packed([units("x+1")]),env:{PATH:""},timeout:10000});
   assert.equal(run.status,0);assert.equal(decodeNativeFrontendOutput("x+1",run.stdout).expression.op,"add");
 }));
+
+test("native match syntax graph retains exact subject and scoped payload identities",()=>temporary(dir=>{
+  const source='let v=x,s=variant(choice(a:int,b:int),"a",y) in match(s,a(x):v+x,b(x):v)';
+  const hosted=parseNativeExpressionGraph(source);
+  if(linux){
+    const a=compileNativeLinuxFrontend(undefined,{mode:"expression"}),file=join(dir,"match-parser");
+    writeFileSync(file,a.image,{mode:0o700});
+    const r=spawnSync(file,[],{input:packed([units(source)]),env:{PATH:""},timeout:5000});
+    assert.equal(r.status,0);
+    const decoded=decodeNativeFrontendOutput(source,r.stdout);
+    assert.deepEqual(decoded.expression,hosted.expression);
+  }
+  const e=hosted.expression;
+  assert.equal(e.op,"match");
+  assert.deepEqual(e.arms,[{tag:"a",name:"x"},{tag:"b",name:"x"}]);
+  assert.equal(e.args[1].op,"add");
+  assert.deepEqual(e.args[1].args[0],{op:"var",name:"x"});
+  assert.equal(e.args[1].args[1].op,"match-payload");
+  assert.equal(e.args[1].args[1].args[0],e.args[0]);
+  assert.deepEqual(e.args[2],{op:"var",name:"x"});
+  assert.throws(()=>parseNativeExpressionGraph("match(v,a(x):x,a(y):y)"),/duplicate match arm/);
+}));

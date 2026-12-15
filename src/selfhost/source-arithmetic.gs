@@ -135,7 +135,7 @@ fn sa_row_type(s:ints,row:int) -> int
   ensures result==(let at=ints_get(s,3,0)+11*(row-1),op=ints_get(s,at,0) in
     row<1 || op<1 ? 0 : op>=20 && op<=24 ? 4 :
     op==27 || op==28 || op==30 || op==31 ? 5 : op==32 ? 3 :
-    op==35 || op==36 ? 6 :
+    op==35 || op==36 ? 6 : op==39 ? 7 :
     op>18 ? 0 : op==16 ? ints_get(s,at+4,0) : op>=7 ? 2 : 1);
 
 fn sa_node_type(s:ints,id:int) -> int
@@ -446,6 +446,58 @@ fn sa_choice_call(s:ints,p:ints,n:int,id:int,op:int,head:int,count:int) -> ints
     op==35 ? (sa_variant_member(s,x,label) ? sa_new(s,id,35,z,label) : sa_fail(s,id)) :
     ints_set(sa_new(s,id,op,x,op==38 ? z : 0),row+3,label);
 
+// A match arm is an ordinary lexical scope plus a control boundary
+// in the specialization template. Its tag test and subject identities
+// are shared; the arm end points at the same template row sequence.
+fn sa_match_binder_row(s:ints,id:int,symbol:int,subject:int,label:int,test:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let slot=sa_symbol_base(ints_get(s,10,0))+symbol,row=ints_get(s,2,0)+1,at=sa_row(s,row) in
+    ints_set(ints_set(ints_set(sa_new(s,id,39,subject,label),at+4,test),
+      sa_scope_base(ints_get(s,10,0))+id,ints_get(s,slot,0)),slot,row);
+
+fn sa_match_bind(s:ints,p:ints,symbols:ints,id:int,at:int,n:int,start:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let subject=sa_node_id(s,ints_get(p,at+2,0)),token=ints_get(p,at+1,-1)+start,
+      labelToken=ints_get(p,at+3,-1)+start,
+      symbol=ints_get(symbols,8+token,0),label=ints_get(symbols,8+labelToken,0),
+      row=ints_get(s,2,0)+1 in
+    subject<1 || symbol<=1 || label<=1 || token<start || token>=start+n ||
+    labelToken<start || labelToken>=start+n || ints_get(p,at+4,0)!=0 ? sa_fail(s,id) :
+    sa_match_binder_row(ints_set(sa_new(s,0,37,subject,0),sa_row(s,row)+3,label),
+      id,symbol,subject,label,row);
+
+fn sa_match_seen(head:int,i:int,p:ints,symbols:ints,n:int,start:int,label:int) -> int
+  ensures result==(let at=pg_address(n,head),token=ints_get(p,at+1,-1)+start in
+    head<=0 ? head : ints_get(symbols,8+token,0)==label ? -1 :
+    ints_get(p,at+3,0));
+
+fn sa_match_arm_row(s:ints,id:int,binder:int,body:int,previous:int,symbol:int,binderNode:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let at=sa_row(s,ints_get(s,2,0)+1),slot=sa_symbol_base(ints_get(s,10,0))+symbol in
+    ints_set(ints_set(ints_set(sa_new(s,id,40,binder,body),at+3,previous),
+      sa_row(s,binder)+3,ints_get(s,2,0)+1),slot,
+      ints_get(s,sa_scope_base(ints_get(s,10,0))+binderNode,0));
+
+fn sa_match_arm(s:ints,p:ints,symbols:ints,id:int,at:int,n:int,start:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let binderNode=ints_get(p,at+4,0),binderAt=pg_address(n,binderNode),
+      binder=sa_node_id(s,binderNode),body=sa_node_id(s,ints_get(p,at+2,0)),
+      previousNode=ints_get(p,at+3,0),previous=previousNode==0 ? 0 : sa_node_id(s,previousNode),
+      symbol=ints_get(symbols,8+start+ints_get(p,binderAt+1,-1),0),
+      label=ints_get(symbols,8+start+ints_get(p,at+1,-1),0) in
+    binderNode<1 || binderNode>=id || ints_get(p,binderAt,0)!=10 ||
+    binder<1 || ints_get(s,sa_row(s,binder),0)!=39 || body<1 ||
+    previousNode<0 || previousNode>=id || previousNode>0 && previous<1 ||
+    symbol<=1 || label<=1 || iterate(sa_match_seen,id,previousNode,p,symbols,n,start,label)!=0 ?
+      sa_fail(s,id) :
+    sa_match_arm_row(s,id,binder,body,previous,symbol,binderNode);
+
+fn sa_match_result(s:ints,p:ints,id:int,at:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let head=sa_node_id(s,ints_get(p,at+3,0)),subject=sa_node_id(s,ints_get(p,at+2,0)) in
+    head<1 || subject<1 || ints_get(p,at+4,0)<1 ? sa_fail(s,id) :
+    sa_new(s,id,41,head,0);
+
 fn sa_lower_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n:int,start:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=i+1,at=pg_address(n,id),kind=ints_get(p,at,0),
@@ -459,6 +511,9 @@ fn sa_lower_step(s:ints,i:int,p:ints,t:ints,u:ints,symbols:ints,selection:ints,n
     kind==8 ? sa_scope_bind(s,symbols,id,token,ints_get(p,at+2,0),n) :
     kind==9 ? sa_scope(s,p,symbols,id,ints_get(p,at+2,0),ints_get(p,at+3,0),
       ints_get(p,at+4,0),n,start) :
+    ints_get(s,8,0)==1 && kind==10 ? sa_match_bind(s,p,symbols,id,at,n,start) :
+    ints_get(s,8,0)==1 && kind==11 ? sa_match_arm(s,p,symbols,id,at,n,start) :
+    ints_get(s,8,0)==1 && kind==12 ? sa_match_result(s,p,id,at) :
     ints_get(s,8,0)==1 && kind==6 ? (primitive==20 ? sa_sequence_link(s,id,p,at) :
       (primitive==27 || primitive==34) ? sa_record_link(s,id,p,symbols,at,start) :
       primitive!=0 && ints_get(p,at+4,0)!=0 ? sa_fail(s,id) : s) :
@@ -726,6 +781,21 @@ fn sa_live_operand(s:ints,i:int,at:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = ints_get(s,at+i,0)>0 ? ints_set(s,32+ints_get(s,at+i,0),1) : s;
 
+// A guard must stay live even when its arm ignores the bound
+// payload. Bit 2 is control-only demand; normal value edges promote
+// it to bit 1. Literal tags also remove statically absent body edges
+// before the linker collects any named calls.
+fn sa_live_guard(s:ints,binder:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = binder<1 || ints_get(s,32+binder,0)!=0 ? s : ints_set(s,32+binder,2);
+
+fn sa_live_match_arm(s:ints,at:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let binder=ints_get(s,at+1,0),bound=sa_row(s,binder),
+      subject=sa_row(s,ints_get(s,bound+1,0)),
+      absent=ints_get(s,subject,0)==35 && ints_get(s,subject+2,0)!=ints_get(s,bound+2,0) in
+    sa_live_guard(sa_live_operand(absent ? s : sa_live_operand(s,0,at+2),0,at+3),binder);
+
 fn sa_live_step(s:ints,i:int,count:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let id=count-i,at=sa_row(s,id),op=ints_get(s,at,0),
@@ -734,6 +804,10 @@ fn sa_live_step(s:ints,i:int,count:int) -> ints
         op==25 || op==29 || op==34 || op==35 || op==37 ? 1 :
         op==23 || op==24 || op==26 ? 3 : xc_arity(op) in
     ints_get(s,32+id,0)==0 ? ints_set(s,at,0) :
+    op==39 ? sa_live_operand(sa_live_operand(
+      ints_set(s,at+5,ints_get(s,32+id,0)==1 ? 1 : 0),0,at+1),0,at+4) :
+    op==40 ? sa_live_match_arm(s,at) :
+    op==41 ? sa_live_operand(s,0,at+1) :
     iterate(sa_live_operand,arity,s,at+(op==19 ? 3 : 1));
 
 fn sa_template_live(s:ints) -> ints

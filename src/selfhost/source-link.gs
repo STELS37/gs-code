@@ -883,9 +883,65 @@ fn sc_request(s:ints,n:int,root:int,label:int,fallback:int) -> ints
       sv_demand(s,n,root,label,fallback,3) :
     sv_op(s,root)==35 ? sc_read_direct(s,n,root,label,fallback) : sa_fail(s,root);
 
+// Optional payload demand for match: absence is an explicit internal
+// value, never a fabricated default of the wrong payload type. A
+// conditional choice with only one matching child borrows that child's
+// payload on the other path; the arm's tag guard hides it there.
+fn sm_absent(s:ints,n:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_row(s,n,39,0,0,0,7,0,0);
+
+fn sm_request(s:ints,n:int,root:int,label:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_get(s,0,2)!=0 ? s :
+    sa_row_type(s,root)!=6 || label<=1 ? sa_fail(s,label) :
+    sv_op(s,root)==36 ? sv_demand(s,n,root,label,0,4) :
+    sv_op(s,root)!=35 ? sa_fail(s,root) :
+    sv_fact(s,root,1)==label ? ints_set(s,10,sv_fact(s,root,2)) : sm_absent(s,n);
+
+fn sm_select(s:ints,n:int,condition:int,a:int,b:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sv_op(s,a)==39 ? ints_set(s,10,b) :
+    sv_op(s,b)==39 ? ints_set(s,10,a) :
+    sr_select_value(s,n,condition,a,b);
+
+fn sm_skip_arm(s:ints,t:ints,at:int,frame:int,test:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let end=ints_get(t,at+3,0),cursor=ints_get(s,frame+1,0) in
+    end<=cursor ? sa_fail(s,cursor) :
+    ints_set(sl_bind(s,test),frame+1,end);
+
+fn sm_binder(s:ints,t:ints,n:int,at:int,frame:int,subject:int,label:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let test=sl_local(s,frame,ints_get(t,at+4,0)) in
+    sa_row_type(s,test)!=2 || sa_row_type(s,subject)!=6 ? sa_fail(s,subject) :
+    sv_op(s,test)==17 ? sm_skip_arm(s,t,at,frame,test) :
+    ints_get(t,at+5,0)==0 ? sl_bind(s,test) :
+    sv_read_started(sm_request(s,n,subject,label));
+
+fn sm_arm_select(s:ints,n:int,test:int,body:int,prior:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = sa_row_type(s,test)!=2 ? sa_fail(s,test) :
+    sv_op(s,test)==17 ? (prior>0 ? sl_bind(s,prior) : sl_bind_value(sm_absent(s,n))) :
+    body<1 || sa_row_type(s,body)==0 || sa_row_type(s,body)==7 ? sa_fail(s,body) :
+    prior==0 || sv_op(s,prior)==39 || sv_op(s,test)==18 ? sl_bind(s,body) :
+    sl_bind_value(sr_select_value(s,n,test,body,prior));
+
+fn sm_arm(s:ints,t:ints,n:int,at:int,frame:int) -> ints
+  ensures ints_len(result)==ints_len(s)
+  = let binder=ints_get(t,at+1,0),cursor=ints_get(s,frame+1,0),
+      origin=at-11*(cursor-1),binderAt=origin+11*(binder-1),
+      test=sl_local(s,frame,ints_get(t,binderAt+4,0)),
+      body=sl_local(s,frame,ints_get(t,at+2,0)),
+      previous=ints_get(t,at+3,0) in
+    binder<1 || binder>=cursor || ints_get(t,binderAt,0)!=39 ||
+    ints_get(t,binderAt+3,0)!=cursor ? sa_fail(s,cursor) :
+    sm_arm_select(s,n,test,body,previous==0 ? 0 : sl_local(s,frame,previous));
+
 fn sv_struct_request(s:ints,n:int,root:int,label:int,fallback:int,kind:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = kind==1 ? sr_request(s,n,root,label) : sc_request(s,n,root,label,fallback);
+  = kind==1 ? sr_request(s,n,root,label) :
+    kind==4 ? sm_request(s,n,root,label) : sc_request(s,n,root,label,fallback);
 
 fn sv_struct_finish(s:ints,n:int,row:int,kind:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -907,8 +963,9 @@ fn sv_struct_step(s:ints,n:int,at:int,kind:int) -> ints
     phase==0 ? sv_struct_request(ints_set(s,at+3,1),n,sv_fact(s,root,2),label,fallback,kind) :
     phase==1 ? sv_struct_request(ints_set(ints_set(s,at+3,2),at+5,returned),
       n,sv_fact(s,root,3),label,fallback,kind) :
-    phase==2 ? sv_struct_finish_value(sr_select_value(s,n,sv_fact(s,root,1),
-      ints_get(s,at+5,0),returned),n,kind) : sa_fail(s,phase);
+    phase==2 ? sv_struct_finish_value(kind==4 ?
+      sm_select(s,n,sv_fact(s,root,1),ints_get(s,at+5,0),returned) :
+      sr_select_value(s,n,sv_fact(s,root,1),ints_get(s,at+5,0),returned),n,kind) : sa_fail(s,phase);
 
 fn sc_read(s:ints,n:int,root:int,label:int,fallback:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -930,7 +987,10 @@ fn sv_template(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
     op==29 ? sr_read_start(s,n,x,b) :
     op==35 ? sl_bind_value(sc_variant(s,n,b,x)) :
     op==37 ? sc_read(s,n,x,c,0) :
-    op==38 ? sc_read(s,n,x,c,y) : sa_fail(s,op);
+    op==38 ? sc_read(s,n,x,c,y) :
+    op==39 ? sm_binder(s,t,n,at,frame,x,b) :
+    op==40 ? sm_arm(s,t,n,at,frame) :
+    op==41 && sa_row_type(s,x)>0 && sa_row_type(s,x)!=7 ? sl_bind(s,x) : sa_fail(s,op);
 
 fn sl_ordinary(s:ints,t:ints,n:int,at:int,frame:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)

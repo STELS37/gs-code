@@ -86,7 +86,9 @@ function tagTest(value,name){
   }
   const ordinal=nativeChoiceCases(value.type)?.findIndex(c=>c.name===name);
   if(ordinal===undefined||ordinal<0)fail("unknown fixed choice tag");
-  return term("eq","bool",coordinate(value,["$tag"]),int(ordinal));
+  // A known tag is an exact coordinate fact, so its guard can be
+  // discharged before a backend examines the unused branch.
+  return integerBinary("eq",coordinate(value,["$tag"]),int(ordinal));
 }
 function caseValue(value,name,fallback){
   if(value.variant)return value.variant.name===name?value.variant.payload:fallback;

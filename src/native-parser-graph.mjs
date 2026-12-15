@@ -34,7 +34,7 @@ export function nativeExpressionTokenBuffer(source,tokens=lexNative(source)){
     else if(/^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)+$/.test(s)||/^\d+$/.test(s)||s.startsWith('"'))
       facts=[1,0,-1,0,0];
     else facts=punctuationFacts(s);
-    if(s==="let"||s==="in"||s==="=")facts[1]=s==="let"?-10:s==="in"?-11:-12;
+    if(s==="let"||s==="in"||s==="="||s==="match")facts[1]=s==="let"?-10:s==="in"?-11:s==="="? -12:-13;
     words.push(...facts,pos,pos+s.length);
   }
   return words;
@@ -110,6 +110,25 @@ function resolveExpressionBindings(root){
       const args=values.splice(values.length-f.count,f.count),value={...f.node,args};
       memo.set(f.node,{epoch:f.epoch,value});values.push(value);continue;
     }
+    if(f.matchSubject){
+      const subject=values.at(-1),node=f.node;
+      pending.push({finish:true,node,count:node.args.length,epoch:f.epoch});
+      for(let i=node.arms.length-1;i>=0;i--)
+        pending.push({matchArm:true,...node.arms[i],subject,node:node.args[i+1]});
+      continue;
+    }
+    if(f.matchArm){
+      if(f.restore){
+        if(f.had)env.set(f.name,f.previous);else env.delete(f.name);
+        epoch++;continue;
+      }
+      const {name}=f,had=env.has(name),previous=env.get(name);
+      // A bound payload is a raw demand of this exact subject. It is
+      // not a textual variable substitution that can capture a free
+      // name in an outer lexical value.
+      env.set(name,{op:"match-payload",tag:f.tag,args:[f.subject]});epoch++;
+      pending.push({...f,restore:true,had,previous},{node:f.node});continue;
+    }
     if(f.scope){
       if(f.body){
         for(let i=f.saved.length-1;i>=0;i--){
@@ -129,6 +148,9 @@ function resolveExpressionBindings(root){
     const node=f.node;
     if(node.op==="let"){
       pending.push({scope:true,node,index:0,saved:[]});continue;
+    }
+    if(node.op==="match"){
+      pending.push({matchSubject:true,node,epoch},{node:node.args[0]});continue;
     }
     if(node.op==="var"&&env.has(node.name)){values.push(env.get(node.name));continue;}
     const prior=memo.get(node);
@@ -160,7 +182,7 @@ export function decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compac
     !Number.isSafeInteger(root)||root<1||root>count||Number(workspace[1])!==n||
     !Number.isSafeInteger(depth)||depth<0||depth>n||Number(workspace[2])!==0||
     (compact?workspace.length!==8+5*count:workspace.length<Number(gs.pg_workspace(BigInt(n)))))fail("invalid result geometry");
-  const origin=start,nodes=[null],expressions=[null],links=[null],bindings=[null];
+  const origin=start,nodes=[null],expressions=[null],links=[null],bindings=[null],arms=[null];
   let lexical=false;
   function child(id,before){
     if(!Number.isInteger(id)||id<1||id>=before||!expressions[id])fail("invalid expression reference");
@@ -177,7 +199,7 @@ export function decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compac
     const at=compact?8+5*(id-1):Number(gs.pg_address(BigInt(n),BigInt(id)));
     const [kind,token,a,b,c]=Array.from(workspace.slice(at,at+5),Number);
     const {s,start,end}=span(token);
-    let value=null,link=null,binding=null;
+    let value=null,link=null,binding=null,arm=null;
     if(kind===1)value=rawAtom(s);
     else if(kind===2){
       const op=nativePrefix[s]?.op;if(!op)fail("invalid prefix token");
@@ -226,9 +248,29 @@ export function decodeNativeExpressionGraph(source,tokenBuffer,workspace,{compac
       }
       if(next!==0)fail("invalid lexical scope count");
       value={op:"let",bindings:list.reverse(),body:child(b,id)};lexical=true;
+    }else if(kind===10){
+      const tag=span(b).s;
+      if(!identifier.test(s)||!identifier.test(tag)||c!==0||b+2!==token||
+        span(b+1).s!=="("||span(token+1).s!==")"||span(token+2).s!==":")fail("invalid match binder");
+      binding={name:s,tag,subject:child(a,id)};
+    }else if(kind===11){
+      const binder=bindings[c];
+      if(!binder||binder.tag!==s||c<1||c>=id||b<0||b>=id||b&&!arms[b])fail("invalid match arm");
+      arm={name:binder.name,tag:s,subject:binder.subject,body:child(a,id),previous:b};
+    }else if(kind===12){
+      if(s!=="match"||!Number.isInteger(c)||c<1||c>=id)fail("invalid match expression");
+      const subject=child(a,id),list=[],seen=new Set();let next=b;
+      for(let j=0;j<c;j++){
+        const item=arms[next];
+        if(!item||next<1||next>=id||item.subject!==subject||seen.has(item.tag))fail("invalid or duplicate match arm");
+        seen.add(item.tag);list.push(item);next=item.previous;
+      }
+      if(next!==0)fail("invalid match arm count");
+      list.reverse();
+      value={op:"match",args:[subject,...list.map(x=>x.body)],arms:list.map(({tag,name})=>({tag,name}))};lexical=true;
     }else fail("unknown node kind "+kind);
     nodes.push(Object.freeze({id,kind,token:token+origin,start,end,a,b,c}));
-    expressions.push(value);links.push(link);bindings.push(binding);
+    expressions.push(value);links.push(link);bindings.push(binding);arms.push(arm);
   }
   const expression=child(root,count+1);
   return {expression:lexical?resolveExpressionBindings(expression):expression,root,nodes:nodes.slice(1),tokens:n,maxDepth:depth};

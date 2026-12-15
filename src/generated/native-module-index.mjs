@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="42befae0248a0714b8afc294a4af6c5d1161871414004bd0e03a04413452ca13";
+export const semanticHash="a900c2a7f30700edbc6fcb141bd0c4ccfcdeaae55a450848a616da33f50ed327";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -135,7 +135,9 @@ function f27(ctx,p0,p1){
   const value=ints_set(ints_set(p0,(0n),p1),(6n),ints_get(p0,(1n),(0n)));cache.set(key,value);return value;
 }
 function f28(ctx,p0,p1){
-  return ints_set(p0,f22(ctx,ints_get(p0,(2n),(0n))),p1);
+  let cache=ctx.get("f28");if(!cache){cache=new Map();ctx.set("f28",cache);}
+  const key=JSON.stringify([String(p0),String(p1)]);if(cache.has(key))return cache.get(key);
+  const value=ints_set(p0,f22(ctx,ints_get(p0,(2n),(0n))),p1);cache.set(key,value);return value;
 }
 function f29(ctx,p0,p1,p2){
   let cache=ctx.get("f29");if(!cache){cache=new Map();ctx.set("f29",cache);}
@@ -169,7 +171,7 @@ function f34(ctx,p0,p1,p2,p3,p4,p5,p6){
   const value=f30(ctx,f33(ctx,p0,(10n),p2,p3,p4,p5,(0n),p6),p1,(0n));cache.set(key,value);return value;
 }
 function f35(ctx,p0,p1,p2){
-  return (((((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(9n))&&(f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(1n))===(-10n)))&&(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(1n)),(0n))===(9n)))&&(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(2n)),(1n))===(-12n)))?f34(ctx,p0,p2,ints_get(p0,(1n),(0n)),(0n),(0n),(ints_get(p0,(1n),(0n))+(1n)),(ints_get(p0,(1n),(0n))+(3n))):((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(2n))?f30(ctx,f33(ctx,p0,(2n),ints_get(p0,(1n),(0n)),(0n),(0n),(0n),(0n),(ints_get(p0,(1n),(0n))+(1n))),p2,(0n)):((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(1n))>(0n))?f30(ctx,f33(ctx,p0,(3n),ints_get(p0,(1n),(0n)),(0n),(0n),(0n),(0n),(ints_get(p0,(1n),(0n))+(1n))),p2,f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(1n))):(((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(9n))&&(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(1n)),(0n))===(2n)))?f33(ctx,p0,(7n),ints_get(p0,(1n),(0n)),(0n),(0n),(0n),(0n),(ints_get(p0,(1n),(0n))+(2n))):(((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(1n))||(f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(9n)))?ints_set(f32(ctx,f31(ctx,p0,p2,(1n),ints_get(p0,(1n),(0n)),(0n),(0n),(0n)),(ints_get(p0,(3n),(0n))+(1n)),(0n),(1n)),(1n),(ints_get(p0,(1n),(0n))+(1n))):f27(ctx,p0,(2n)))))));
+  return (((((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(9n))&&(f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(1n))===(-10n)))&&(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(1n)),(0n))===(9n)))&&(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(2n)),(1n))===(-12n)))?f34(ctx,p0,p2,ints_get(p0,(1n),(0n)),(0n),(0n),(ints_get(p0,(1n),(0n))+(1n)),(ints_get(p0,(1n),(0n))+(3n))):((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(2n))?f30(ctx,f33(ctx,p0,(2n),ints_get(p0,(1n),(0n)),(0n),(0n),(0n),(0n),(ints_get(p0,(1n),(0n))+(1n))),p2,(0n)):((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(1n))>(0n))?f30(ctx,f33(ctx,p0,(3n),ints_get(p0,(1n),(0n)),(0n),(0n),(0n),(0n),(ints_get(p0,(1n),(0n))+(1n))),p2,f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(1n))):((((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(9n))&&(f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(1n))===(-13n)))&&(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(1n)),(0n))===(2n)))?f30(ctx,f33(ctx,p0,(12n),ints_get(p0,(1n),(0n)),(0n),(0n),(0n),(0n),(ints_get(p0,(1n),(0n))+(2n))),p2,(0n)):(((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(9n))&&(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(1n)),(0n))===(2n)))?f33(ctx,p0,(7n),ints_get(p0,(1n),(0n)),(0n),(0n),(0n),(0n),(ints_get(p0,(1n),(0n))+(2n))):(((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(1n))||(f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(9n)))?ints_set(f32(ctx,f31(ctx,p0,p2,(1n),ints_get(p0,(1n),(0n)),(0n),(0n),(0n)),(ints_get(p0,(3n),(0n))+(1n)),(0n),(1n)),(1n),(ints_get(p0,(1n),(0n))+(1n))):f27(ctx,p0,(2n))))))));
 }
 function f36(ctx,p0,p1){
   let cache=ctx.get("f36");if(!cache){cache=new Map();ctx.set("f36",cache);}
@@ -208,161 +210,171 @@ function f43(ctx,p0,p1,p2){
 function f44(ctx,p0,p1){
   return f32(ctx,f31(ctx,p0,p1,(9n),f24(ctx,p0,(3n)),f24(ctx,p0,(6n)),ints_get(p0,(5n),(0n)),f24(ctx,p0,(7n))),(ints_get(p0,(3n),(0n))+(1n)),(0n),(9n));
 }
-function f45(ctx,p0,p1,p2,p3){
-  let s0,s1;
-  return ((ints_get(p0,(0n),(3n))!==(0n))?p0:(((((ints_get(p0,(1n),(0n))<(0n))||(ints_get(p0,(1n),(0n))>p3))||(ints_get(p0,(2n),(0n))<(0n)))||(ints_get(p0,(2n),(0n))>p3))?(s0??=f27(ctx,p0,(3n))):(((s1??=f24(ctx,p0,(0n)))===(0n))?f35(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(1n))?f37(ctx,p0,p2,p3):((((s1??=f24(ctx,p0,(0n)))>=(2n))&&((s1??=f24(ctx,p0,(0n)))<=(6n)))?f39(ctx,p0,p2,p3,(s1??=f24(ctx,p0,(0n)))):(((s1??=f24(ctx,p0,(0n)))===(7n))?f41(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(8n))?f42(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(9n))?f36(ctx,p0,p3):(((s1??=f24(ctx,p0,(0n)))===(10n))?f43(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(11n))?f44(ctx,p0,p3):(s0??=f27(ctx,p0,(3n)))))))))))));
+function f45(ctx,p0,p1,p2){
+  return ((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))!==(4n))?f27(ctx,p0,(2n)):f33(ctx,p0,(13n),f24(ctx,p0,(3n)),ints_get(p0,(5n),(0n)),(0n),(0n),(0n),(ints_get(p0,(1n),(0n))+(1n))));
 }
-function f46(ctx,p0){
+function f46(ctx,p0,p1,p2){
+  return ((((((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))!==(9n))||(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(1n)),(0n))!==(2n)))||(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(2n)),(0n))!==(9n)))||(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(3n)),(0n))!==(3n)))||(f26(ctx,p0,p1,p2,(ints_get(p0,(1n),(0n))+(4n)),(0n))!==(5n)))?f27(ctx,p0,(2n)):f30(ctx,ints_set(ints_set(f28(ctx,f31(ctx,p0,p2,(10n),(ints_get(p0,(1n),(0n))+(2n)),f24(ctx,p0,(6n)),ints_get(p0,(1n),(0n)),(0n)),(14n)),(f22(ctx,ints_get(p0,(2n),(0n)))+(9n)),(ints_get(p0,(3n),(0n))+(1n))),(1n),(ints_get(p0,(1n),(0n))+(5n))),p2,(0n)));
+}
+function f47(ctx,p0,p1,p2){
+  let s0,s1,s2,s3,s4;
+  return ((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(4n))?f33(ctx,f31(ctx,p0,p2,(11n),ints_get(p0,(f23(ctx,p2,(s0??=f24(ctx,p0,(9n))))+(3n)),(-1n)),ints_get(p0,(5n),(0n)),(s1??=f24(ctx,p0,(7n))),(s0??=f24(ctx,p0,(9n)))),(13n),(s2??=f24(ctx,p0,(3n))),(s3??=f24(ctx,p0,(6n))),(ints_get(p0,(3n),(0n))+(1n)),((s4??=f24(ctx,p0,(5n)))+(1n)),(0n),(ints_get(p0,(1n),(0n))+(1n))):((f26(ctx,p0,p1,p2,ints_get(p0,(1n),(0n)),(0n))===(3n))?ints_set(f32(ctx,f31(ctx,f31(ctx,p0,p2,(11n),ints_get(p0,(f23(ctx,p2,(s0??=f24(ctx,p0,(9n))))+(3n)),(-1n)),ints_get(p0,(5n),(0n)),(s1??=f24(ctx,p0,(7n))),(s0??=f24(ctx,p0,(9n)))),p2,(12n),(s2??=f24(ctx,p0,(3n))),(s3??=f24(ctx,p0,(6n))),(ints_get(p0,(3n),(0n))+(1n)),((s4??=f24(ctx,p0,(5n)))+(1n))),((ints_get(p0,(3n),(0n))+(1n))+(1n)),(0n),(1n)),(1n),(ints_get(p0,(1n),(0n))+(1n))):f27(ctx,p0,(2n))));
+}
+function f48(ctx,p0,p1,p2,p3){
+  let s0,s1;
+  return ((ints_get(p0,(0n),(3n))!==(0n))?p0:(((((ints_get(p0,(1n),(0n))<(0n))||(ints_get(p0,(1n),(0n))>p3))||(ints_get(p0,(2n),(0n))<(0n)))||(ints_get(p0,(2n),(0n))>p3))?(s0??=f27(ctx,p0,(3n))):(((s1??=f24(ctx,p0,(0n)))===(0n))?f35(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(1n))?f37(ctx,p0,p2,p3):((((s1??=f24(ctx,p0,(0n)))>=(2n))&&((s1??=f24(ctx,p0,(0n)))<=(6n)))?f39(ctx,p0,p2,p3,(s1??=f24(ctx,p0,(0n)))):(((s1??=f24(ctx,p0,(0n)))===(7n))?f41(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(8n))?f42(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(9n))?f36(ctx,p0,p3):(((s1??=f24(ctx,p0,(0n)))===(10n))?f43(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(11n))?f44(ctx,p0,p3):(((s1??=f24(ctx,p0,(0n)))===(12n))?f45(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(13n))?f46(ctx,p0,p2,p3):(((s1??=f24(ctx,p0,(0n)))===(14n))?f47(ctx,p0,p2,p3):(s0??=f27(ctx,p0,(3n))))))))))))))));
+}
+function f49(ctx,p0){
   return f29(ctx,ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(p0,(0n),(0n)),(1n),(0n)),(2n),(0n)),(3n),(0n)),(4n),(0n)),(5n),(0n)),(6n),(0n)),(7n),(0n)),(0n),(0n));
 }
-function f47(ctx,p0,p1,p2,p3){
-  return ((((((((ints_get(p1,(0n),(0n))!==(1n))||(p2<(0n)))||(p3<p2))||(p3>ints_get(p1,(1n),(-1n))))||(ints_len(p1)<f50(ints_get(p1,(1n),(-1n)))))||(f25(ctx,p1,ints_get(p1,(1n),(-1n)),(0n))!==(0n)))||(ints_len(p0)<f21((p3-p2))))?f27(ctx,p0,(3n)):iterate((...xs)=>f45(ctx,...xs),((8n)*((p3-p2)+(1n))),ints_set(f46(ctx,p0),(16n),p2),p1,(p3-p2)));
+function f50(ctx,p0,p1,p2,p3){
+  return ((((((((ints_get(p1,(0n),(0n))!==(1n))||(p2<(0n)))||(p3<p2))||(p3>ints_get(p1,(1n),(-1n))))||(ints_len(p1)<f53(ints_get(p1,(1n),(-1n)))))||(f25(ctx,p1,ints_get(p1,(1n),(-1n)),(0n))!==(0n)))||(ints_len(p0)<f21((p3-p2))))?f27(ctx,p0,(3n)):iterate((...xs)=>f48(ctx,...xs),((8n)*((p3-p2)+(1n))),ints_set(f49(ctx,p0),(16n),p2),p1,(p3-p2)));
 }
-function f48(ctx,p0,p1){
-  return f47(ctx,p0,p1,(0n),ints_get(p1,(1n),(-1n)));
+function f51(ctx,p0,p1){
+  return f50(ctx,p0,p1,(0n),ints_get(p1,(1n),(-1n)));
 }
-function f49(ctx,p0,p1){
-  let cache=ctx.get("f49");if(!cache){cache=new Map();ctx.set("f49",cache);}
+function f52(ctx,p0,p1){
+  let cache=ctx.get("f52");if(!cache){cache=new Map();ctx.set("f52",cache);}
   const key=String(p0)+","+String(p1);if(cache.has(key))return cache.get(key);
   const value=(((p0<(0n))||(p0>=(128n)))?(-1n):((p1<(0n))?(p0*(5n)):((p1===(61n))?((p0*(5n))+(1n)):((p1===(62n))?((p0*(5n))+(2n)):((p1===(38n))?((p0*(5n))+(3n)):((p1===(124n))?((p0*(5n))+(4n)):(-1n)))))));cache.set(key,value);return value;
 }
-function f50(p0){
+function f53(p0){
   return (((7n)*p0)+(15n));
 }
-function f51(ctx,p0,p1,p2){
-  let cache=ctx.get("f51");if(!cache){cache=new Map();ctx.set("f51",cache);}
+function f54(ctx,p0,p1,p2){
+  let cache=ctx.get("f54");if(!cache){cache=new Map();ctx.set("f54",cache);}
   const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
   const value=ints_set(ints_set(p0,(0n),p1),(4n),p2);cache.set(key,value);return value;
 }
-function f52(p0,p1,p2,p3,p4){
-  return ((((((p1===(9n))&&(p3===(p2+(3n))))&&(ints_get(p0,p2,(-1n))===(108n)))&&(ints_get(p0,(p2+(1n)),(-1n))===(101n)))&&(ints_get(p0,(p2+(2n)),(-1n))===(116n)))?(-10n):(((((p1===(9n))&&(p3===(p2+(2n))))&&(ints_get(p0,p2,(-1n))===(105n)))&&(ints_get(p0,(p2+(1n)),(-1n))===(110n)))?(-11n):((((p1===(8n))&&(p3===(p2+(1n))))&&(ints_get(p0,p2,(-1n))===(61n)))?(-12n):p4)));
-}
-function f53(ctx,p0,p1,p2){
-  let cache=ctx.get("f53");if(!cache){cache=new Map();ctx.set("f53",cache);}
-  const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
-  const value=((ints_get(p0,(2n),(0n))>(0n))?ints_set(ints_set(p0,(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(6n)),p2),(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(1n)),f52(p1,ints_get(p0,((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n)))),(0n)),ints_get(p0,(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(5n)),p2),p2,ints_get(p0,(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(1n)),(0n)))):p0);cache.set(key,value);return value;
-}
-function f54(ctx,p0,p1,p2,p3,p4,p5,p6){
-  let cache=ctx.get("f54");if(!cache){cache=new Map();ctx.set("f54",cache);}
-  const key=JSON.stringify([String(p0),String(p1),String(p2),String(p3),String(p4),String(p5),String(p6)]);if(cache.has(key))return cache.get(key);
-  const value=(((ints_get(p0,(1n),(0n))<(0n))||((((8n)+((7n)*ints_get(p0,(1n),(0n))))+(6n))>=ints_len(p0)))?f51(ctx,p0,(3n),p6):ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(p0,((8n)+((7n)*ints_get(p0,(1n),(0n)))),p1),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(1n)),p2),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(2n)),p3),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(3n)),p4),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(4n)),p5),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(5n)),p6),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(6n)),p6),(1n),(ints_get(p0,(1n),(0n))+(1n))),(2n),(ints_get(p0,(1n),(0n))+(1n))));cache.set(key,value);return value;
-}
-function f55(ctx,p0,p1,p2,p3,p4){
-  let s0;
-  return (((p3===(1n))||(p3===(4n)))?ints_set(ints_set((s0??=f53(ctx,p0,p1,p4)),(2n),(0n)),(3n),p3):ints_set(((((p3===(2n))||(p3===(3n)))||(p3===(5n)))?f54(ctx,(s0??=f53(ctx,p0,p1,p4)),((p3===(2n))?(9n):(1n)),(0n),(-1n),(0n),(0n),p4):f54(ctx,(s0??=f53(ctx,p0,p1,p4)),ints_get(p2,((5n)*f49(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n)))),(8n)),ints_get(p2,(((5n)*f49(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n))))+(1n)),(0n)),ints_get(p2,(((5n)*f49(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n))))+(2n)),(-1n)),ints_get(p2,(((5n)*f49(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n))))+(3n)),(0n)),ints_get(p2,(((5n)*f49(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n))))+(4n)),(0n)),p4)),(3n),p3));
+function f55(p0,p1,p2,p3,p4){
+  return ((((((p1===(9n))&&(p3===(p2+(3n))))&&(ints_get(p0,p2,(-1n))===(108n)))&&(ints_get(p0,(p2+(1n)),(-1n))===(101n)))&&(ints_get(p0,(p2+(2n)),(-1n))===(116n)))?(-10n):(((((p1===(9n))&&(p3===(p2+(2n))))&&(ints_get(p0,p2,(-1n))===(105n)))&&(ints_get(p0,(p2+(1n)),(-1n))===(110n)))?(-11n):((((p1===(8n))&&(p3===(p2+(1n))))&&(ints_get(p0,p2,(-1n))===(61n)))?(-12n):((((((((p1===(9n))&&(p3===(p2+(5n))))&&(ints_get(p0,p2,(-1n))===(109n)))&&(ints_get(p0,(p2+(1n)),(-1n))===(97n)))&&(ints_get(p0,(p2+(2n)),(-1n))===(116n)))&&(ints_get(p0,(p2+(3n)),(-1n))===(99n)))&&(ints_get(p0,(p2+(4n)),(-1n))===(104n)))?(-13n):p4))));
 }
 function f56(ctx,p0,p1,p2){
-  return (((ints_get(p0,(1n),(0n))<(0n))||((((8n)+((7n)*ints_get(p0,(1n),(0n))))+(6n))>=ints_len(p0)))?f51(ctx,p0,(3n),p2):ints_set(ints_set(f54(ctx,f53(ctx,p0,p1,p2),(0n),(0n),(-1n),(0n),(0n),p2),(1n),ints_get(p0,(1n),(0n))),(0n),(1n)));
+  let cache=ctx.get("f56");if(!cache){cache=new Map();ctx.set("f56",cache);}
+  const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
+  const value=((ints_get(p0,(2n),(0n))>(0n))?ints_set(ints_set(p0,(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(6n)),p2),(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(1n)),f55(p1,ints_get(p0,((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n)))),(0n)),ints_get(p0,(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(5n)),p2),p2,ints_get(p0,(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(1n)),(0n)))):p0);cache.set(key,value);return value;
 }
-function f57(ctx,p0,p1,p2,p3,p4){
+function f57(ctx,p0,p1,p2,p3,p4,p5,p6){
   let cache=ctx.get("f57");if(!cache){cache=new Map();ctx.set("f57",cache);}
-  const key=JSON.stringify([String(p0),String(p1),String(p2),String(p3),String(p4)]);if(cache.has(key))return cache.get(key);
-  let s0;
-  const value=((ints_get(p0,(0n),(3n))!==(0n))?p0:((p2===(200n))?f51(ctx,p0,(2n),p1):((p2===(201n))?f51(ctx,p0,(2n),ints_get(p0,(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(5n)),p1)):((p1===ints_len(p3))?((p2===(0n))?f56(ctx,p0,p3,p1):(s0??=f51(ctx,p0,(3n),p1))):(((ints_get(p3,p1,(-1n))<(0n))||(ints_get(p3,p1,(-1n))>(65535n)))?(s0??=f51(ctx,p0,(3n),p1)):(((p2>=(101n))&&(p2<=(107n)))?f55(ctx,p0,p3,p4,(p2-(100n)),p1):((((p2>=(0n))&&(p2<=(5n)))||((p2>=(10n))&&(p2<=(15n))))?((((ints_get(p0,(2n),(0n))>(0n))&&(ints_get(p0,(3n),(0n))===(2n)))&&(ints_get(p3,p1,(-1n))===(46n)))?ints_set(p0,((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n)))),(1n)):p0):(s0??=f51(ctx,p0,(3n),p1)))))))));cache.set(key,value);return value;
+  const key=JSON.stringify([String(p0),String(p1),String(p2),String(p3),String(p4),String(p5),String(p6)]);if(cache.has(key))return cache.get(key);
+  const value=(((ints_get(p0,(1n),(0n))<(0n))||((((8n)+((7n)*ints_get(p0,(1n),(0n))))+(6n))>=ints_len(p0)))?f54(ctx,p0,(3n),p6):ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(p0,((8n)+((7n)*ints_get(p0,(1n),(0n)))),p1),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(1n)),p2),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(2n)),p3),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(3n)),p4),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(4n)),p5),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(5n)),p6),(((8n)+((7n)*ints_get(p0,(1n),(0n))))+(6n)),p6),(1n),(ints_get(p0,(1n),(0n))+(1n))),(2n),(ints_get(p0,(1n),(0n))+(1n))));cache.set(key,value);return value;
 }
 function f58(ctx,p0,p1,p2,p3,p4){
-  return f57(ctx,p0,p1,ints_get(p2,p1,(-1n)),p3,p4);
+  let s0;
+  return (((p3===(1n))||(p3===(4n)))?ints_set(ints_set((s0??=f56(ctx,p0,p1,p4)),(2n),(0n)),(3n),p3):ints_set(((((p3===(2n))||(p3===(3n)))||(p3===(5n)))?f57(ctx,(s0??=f56(ctx,p0,p1,p4)),((p3===(2n))?(9n):(1n)),(0n),(-1n),(0n),(0n),p4):f57(ctx,(s0??=f56(ctx,p0,p1,p4)),ints_get(p2,((5n)*f52(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n)))),(8n)),ints_get(p2,(((5n)*f52(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n))))+(1n)),(0n)),ints_get(p2,(((5n)*f52(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n))))+(2n)),(-1n)),ints_get(p2,(((5n)*f52(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n))))+(3n)),(0n)),ints_get(p2,(((5n)*f52(ctx,ints_get(p1,p4,(-1n)),((p3===(7n))?ints_get(p1,(p4+(1n)),(-1n)):(-1n))))+(4n)),(0n)),p4)),(3n),p3));
 }
-function f59(ctx,p0,p1,p2,p3){
-  return ((((ints_len(p0)<(8n))||(ints_len(p1)!==(ints_len(p2)+(1n))))||(ints_len(p3)!==(3200n)))?f51(ctx,p0,(3n),(0n)):iterate((...xs)=>f58(ctx,...xs),ints_len(p1),ints_set(ints_set(ints_set(ints_set(ints_set(p0,(0n),(0n)),(1n),(0n)),(2n),(0n)),(3n),(0n)),(4n),(0n)),p1,p2,p3));
+function f59(ctx,p0,p1,p2){
+  return (((ints_get(p0,(1n),(0n))<(0n))||((((8n)+((7n)*ints_get(p0,(1n),(0n))))+(6n))>=ints_len(p0)))?f54(ctx,p0,(3n),p2):ints_set(ints_set(f57(ctx,f56(ctx,p0,p1,p2),(0n),(0n),(-1n),(0n),(0n),p2),(1n),ints_get(p0,(1n),(0n))),(0n),(1n)));
 }
-function f60(ctx,p0,p1,p2,p3){
-  return ((ints_get(p0,(0n),(3n))!==(0n))?p0:ints_set(f57(ctx,p0,p1,f16(ctx,ints_get(p0,(5n),(0n)),ints_get(p2,p1,(-1n)),ints_get(p2,(p1+(1n)),(-1n))),p2,p3),(5n),f16(ctx,ints_get(p0,(5n),(0n)),ints_get(p2,p1,(-1n)),ints_get(p2,(p1+(1n)),(-1n)))));
+function f60(ctx,p0,p1,p2,p3,p4){
+  let cache=ctx.get("f60");if(!cache){cache=new Map();ctx.set("f60",cache);}
+  const key=JSON.stringify([String(p0),String(p1),String(p2),String(p3),String(p4)]);if(cache.has(key))return cache.get(key);
+  let s0;
+  const value=((ints_get(p0,(0n),(3n))!==(0n))?p0:((p2===(200n))?f54(ctx,p0,(2n),p1):((p2===(201n))?f54(ctx,p0,(2n),ints_get(p0,(((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n))))+(5n)),p1)):((p1===ints_len(p3))?((p2===(0n))?f59(ctx,p0,p3,p1):(s0??=f54(ctx,p0,(3n),p1))):(((ints_get(p3,p1,(-1n))<(0n))||(ints_get(p3,p1,(-1n))>(65535n)))?(s0??=f54(ctx,p0,(3n),p1)):(((p2>=(101n))&&(p2<=(107n)))?f58(ctx,p0,p3,p4,(p2-(100n)),p1):((((p2>=(0n))&&(p2<=(5n)))||((p2>=(10n))&&(p2<=(15n))))?((((ints_get(p0,(2n),(0n))>(0n))&&(ints_get(p0,(3n),(0n))===(2n)))&&(ints_get(p3,p1,(-1n))===(46n)))?ints_set(p0,((8n)+((7n)*(ints_get(p0,(2n),(0n))-(1n)))),(1n)):p0):(s0??=f54(ctx,p0,(3n),p1)))))))));cache.set(key,value);return value;
 }
-function f61(ctx,p0,p1,p2){
-  return (((ints_len(p0)<(8n))||(ints_len(p2)!==(3200n)))?f51(ctx,p0,(3n),(0n)):iterate((...xs)=>f60(ctx,...xs),(ints_len(p1)+(1n)),ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(p0,(0n),(0n)),(1n),(0n)),(2n),(0n)),(3n),(0n)),(4n),(0n)),(5n),(0n)),p1,p2));
+function f61(ctx,p0,p1,p2,p3,p4){
+  return f60(ctx,p0,p1,ints_get(p2,p1,(-1n)),p3,p4);
 }
-function f62(){
+function f62(ctx,p0,p1,p2,p3){
+  return ((((ints_len(p0)<(8n))||(ints_len(p1)!==(ints_len(p2)+(1n))))||(ints_len(p3)!==(3200n)))?f54(ctx,p0,(3n),(0n)):iterate((...xs)=>f61(ctx,...xs),ints_len(p1),ints_set(ints_set(ints_set(ints_set(ints_set(p0,(0n),(0n)),(1n),(0n)),(2n),(0n)),(3n),(0n)),(4n),(0n)),p1,p2,p3));
+}
+function f63(ctx,p0,p1,p2,p3){
+  return ((ints_get(p0,(0n),(3n))!==(0n))?p0:ints_set(f60(ctx,p0,p1,f16(ctx,ints_get(p0,(5n),(0n)),ints_get(p2,p1,(-1n)),ints_get(p2,(p1+(1n)),(-1n))),p2,p3),(5n),f16(ctx,ints_get(p0,(5n),(0n)),ints_get(p2,p1,(-1n)),ints_get(p2,(p1+(1n)),(-1n)))));
+}
+function f64(ctx,p0,p1,p2){
+  return (((ints_len(p0)<(8n))||(ints_len(p2)!==(3200n)))?f54(ctx,p0,(3n),(0n)):iterate((...xs)=>f63(ctx,...xs),(ints_len(p1)+(1n)),ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(p0,(0n),(0n)),(1n),(0n)),(2n),(0n)),(3n),(0n)),(4n),(0n)),(5n),(0n)),p1,p2));
+}
+function f65(){
   return (3200n);
 }
-function f63(p0){
+function f66(p0){
   return (p0+(3200n));
 }
-function f64(p0){
+function f67(p0){
   return ((p0*(8n))+(3215n));
 }
-function f65(p0){
+function f68(p0){
   return ((p0*(28n))+(3238n));
 }
-function f67(ctx,p0){
+function f70(ctx,p0){
   return f23(ctx,p0,(1n));
 }
-function f68(p0){
+function f71(p0){
   return ((5n)*p0);
-}
-function f70(ctx,p0,p1,p2){
-  let cache=ctx.get("f70");if(!cache){cache=new Map();ctx.set("f70",cache);}
-  const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
-  const value=((ints_get(p0,((8n)+((7n)*p2)),(-1n))===(0n))?(0n):(((ints_get(p0,((8n)+((7n)*p2)),(-1n))>=(2n))&&(ints_get(p0,((8n)+((7n)*p2)),(-1n))<=(5n)))?ints_get(p0,((8n)+((7n)*p2)),(-1n)):((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(1n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(61n)))?(13n):((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(1n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(59n)))?(15n):(((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(2n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(102n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(110n)))?(10n):(((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(2n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(105n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(110n)))?(17n):(((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(2n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(45n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(62n)))?(14n):((((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(3n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(108n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(2n)),(-1n))===(116n)))?(16n):(((((((((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(8n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(114n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(2n)),(-1n))===(113n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(3n)),(-1n))===(117n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(4n)),(-1n))===(105n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(5n)),(-1n))===(114n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(6n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(7n)),(-1n))===(115n)))?(11n):((((((((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(7n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(110n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(2n)),(-1n))===(115n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(3n)),(-1n))===(117n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(4n)),(-1n))===(114n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(5n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(6n)),(-1n))===(115n)))?(12n):((ints_get(p0,((8n)+((7n)*p2)),(-1n))===(9n))?(1n):(6n))))))))))));cache.set(key,value);return value;
-}
-function f71(ctx,p0,p1,p2){
-  let cache=ctx.get("f71");if(!cache){cache=new Map();ctx.set("f71",cache);}
-  const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
-  const value=ints_set(ints_set(p0,(8n),p1),(1n),p2);cache.set(key,value);return value;
-}
-function f72(p0,p1,p2){
-  return ints_get(p0,((((18n)+((10n)*p1))+((5n)*ints_get(p0,(9n),(0n))))+p2),(0n));
 }
 function f73(ctx,p0,p1,p2){
   let cache=ctx.get("f73");if(!cache){cache=new Map();ctx.set("f73",cache);}
   const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
+  const value=((ints_get(p0,((8n)+((7n)*p2)),(-1n))===(0n))?(0n):(((ints_get(p0,((8n)+((7n)*p2)),(-1n))>=(2n))&&(ints_get(p0,((8n)+((7n)*p2)),(-1n))<=(5n)))?ints_get(p0,((8n)+((7n)*p2)),(-1n)):((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(1n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(61n)))?(13n):((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(1n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(59n)))?(15n):(((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(2n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(102n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(110n)))?(10n):(((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(2n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(105n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(110n)))?(17n):(((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(2n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(45n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(62n)))?(14n):((((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(3n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(108n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(2n)),(-1n))===(116n)))?(16n):(((((((((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(8n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(114n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(2n)),(-1n))===(113n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(3n)),(-1n))===(117n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(4n)),(-1n))===(105n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(5n)),(-1n))===(114n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(6n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(7n)),(-1n))===(115n)))?(11n):((((((((((ints_get(p0,(((7n)*p2)+(14n)),(-1n))-ints_get(p0,(((7n)*p2)+(13n)),(-1n)))===(7n))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(13n)),(-1n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(1n)),(-1n))===(110n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(2n)),(-1n))===(115n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(3n)),(-1n))===(117n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(4n)),(-1n))===(114n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(5n)),(-1n))===(101n)))&&(ints_get(p1,(ints_get(p0,(((7n)*p2)+(13n)),(-1n))+(6n)),(-1n))===(115n)))?(12n):((ints_get(p0,((8n)+((7n)*p2)),(-1n))===(9n))?(1n):(6n))))))))))));cache.set(key,value);return value;
+}
+function f74(ctx,p0,p1,p2){
+  let cache=ctx.get("f74");if(!cache){cache=new Map();ctx.set("f74",cache);}
+  const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
+  const value=ints_set(ints_set(p0,(8n),p1),(1n),p2);cache.set(key,value);return value;
+}
+function f75(p0,p1,p2){
+  return ints_get(p0,((((18n)+((10n)*p1))+((5n)*ints_get(p0,(9n),(0n))))+p2),(0n));
+}
+function f76(ctx,p0,p1,p2){
+  let cache=ctx.get("f76");if(!cache){cache=new Map();ctx.set("f76",cache);}
+  const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
   const value=ints_set(p0,(f23(ctx,p1,ints_get(p0,(9n),(0n)))+(3n)),p2);cache.set(key,value);return value;
 }
-function f74(ctx,p0,p1,p2,p3){
-  return ((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(0n))?ints_set(p0,(0n),(1n)):(((((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))!==(10n))||((ints_get(p0,(1n),(0n))+(2n))>=p3))||(f25(ctx,p1,(ints_get(p0,(1n),(0n))+(1n)),(0n))!==(9n)))||(f70(ctx,p1,p2,(ints_get(p0,(1n),(0n))+(2n)))!==(2n)))?f27(ctx,p0,(2n)):ints_set(ints_set(ints_set(f71(ctx,f31(ctx,p0,p3,(10n),ints_get(p0,(1n),(0n)),(ints_get(p0,(1n),(0n))+(1n)),(0n),(0n)),(1n),(ints_get(p0,(1n),(0n))+(3n))),(9n),(ints_get(p0,(3n),(0n))+(1n))),(4n),((ints_get(p0,(4n),(0n))===(0n))?(ints_get(p0,(3n),(0n))+(1n)):ints_get(p0,(4n),(0n)))),(5n),(ints_get(p0,(5n),(0n))+(1n)))));
-}
-function f75(ctx,p0,p1,p2,p3){
-  let cache=ctx.get("f75");if(!cache){cache=new Map();ctx.set("f75",cache);}
-  const key=JSON.stringify([String(p0),String(p1),String(p2),String(p3)]);if(cache.has(key))return cache.get(key);
-  const value=ints_set(ints_set(ints_set(f71(ctx,p0,p1,p3),(10n),p3),(11n),(0n)),(12n),p2);cache.set(key,value);return value;
-}
-function f76(ctx,p0,p1,p2,p3){
-  return ((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))?f71(ctx,p0,(3n),(ints_get(p0,(1n),(0n))+(1n))):(((((ints_get(p0,(1n),(0n))+(2n))>=p3)||(f25(ctx,p1,ints_get(p0,(1n),(0n)),(0n))!==(9n)))||(f70(ctx,p1,p2,(ints_get(p0,(1n),(0n))+(1n)))!==(5n)))?f27(ctx,p0,(2n)):f75(ctx,p0,(2n),ints_get(p0,(1n),(0n)),(ints_get(p0,(1n),(0n))+(2n)))));
-}
 function f77(ctx,p0,p1,p2,p3){
-  return ((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(14n))?f75(ctx,p0,(4n),ints_get(p0,(1n),(0n)),(ints_get(p0,(1n),(0n))+(1n))):f71(ctx,f73(ctx,p0,p3,ints_get(p0,(1n),(0n))),(5n),ints_get(p0,(1n),(0n))));
+  return ((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(0n))?ints_set(p0,(0n),(1n)):(((((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))!==(10n))||((ints_get(p0,(1n),(0n))+(2n))>=p3))||(f25(ctx,p1,(ints_get(p0,(1n),(0n))+(1n)),(0n))!==(9n)))||(f73(ctx,p1,p2,(ints_get(p0,(1n),(0n))+(2n)))!==(2n)))?f27(ctx,p0,(2n)):ints_set(ints_set(ints_set(f74(ctx,f31(ctx,p0,p3,(10n),ints_get(p0,(1n),(0n)),(ints_get(p0,(1n),(0n))+(1n)),(0n),(0n)),(1n),(ints_get(p0,(1n),(0n))+(3n))),(9n),(ints_get(p0,(3n),(0n))+(1n))),(4n),((ints_get(p0,(4n),(0n))===(0n))?(ints_get(p0,(3n),(0n))+(1n)):ints_get(p0,(4n),(0n)))),(5n),(ints_get(p0,(5n),(0n))+(1n)))));
 }
-function f78(ctx,p0,p1,p2,p3,p4){
-  return ((p4<=ints_get(p0,(10n),(0n)))?f27(ctx,p0,(2n)):((p2===(2n))?f71(ctx,f31(ctx,p0,p1,(11n),ints_get(p0,(12n),(0n)),ints_get(p0,(10n),(0n)),p4,ints_get(p0,(9n),(0n))),((p3===(3n))?(3n):(1n)),(p4+(1n))):f71(ctx,f73(ctx,f31(ctx,p0,p1,(12n),ints_get(p0,(12n),(0n)),ints_get(p0,(10n),(0n)),p4,ints_get(p0,(9n),(0n))),p1,p4),(5n),p4)));
+function f78(ctx,p0,p1,p2,p3){
+  let cache=ctx.get("f78");if(!cache){cache=new Map();ctx.set("f78",cache);}
+  const key=JSON.stringify([String(p0),String(p1),String(p2),String(p3)]);if(cache.has(key))return cache.get(key);
+  const value=ints_set(ints_set(ints_set(f74(ctx,p0,p1,p3),(10n),p3),(11n),(0n)),(12n),p2);cache.set(key,value);return value;
 }
-function f79(ctx,p0,p1,p2,p3,p4){
-  return (((ints_get(p0,(11n),(0n))===(0n))&&((p4===(2n))?((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))||(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(4n))):((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))>=(11n))&&(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))<=(15n)))))?f78(ctx,p0,p3,p4,f70(ctx,p1,p2,ints_get(p0,(1n),(0n))),ints_get(p0,(1n),(0n))):(((((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(0n))||(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(15n)))||(ints_get(p0,(11n),(0n))<(0n)))||((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))&&(ints_get(p0,(11n),(0n))===(0n))))?f27(ctx,p0,(2n)):ints_set(ints_set(p0,(11n),((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(2n))?(ints_get(p0,(11n),(0n))+(1n)):((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))?(ints_get(p0,(11n),(0n))-(1n)):ints_get(p0,(11n),(0n))))),(1n),(ints_get(p0,(1n),(0n))+(1n)))));
+function f79(ctx,p0,p1,p2,p3){
+  return ((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))?f74(ctx,p0,(3n),(ints_get(p0,(1n),(0n))+(1n))):(((((ints_get(p0,(1n),(0n))+(2n))>=p3)||(f25(ctx,p1,ints_get(p0,(1n),(0n)),(0n))!==(9n)))||(f73(ctx,p1,p2,(ints_get(p0,(1n),(0n))+(1n)))!==(5n)))?f27(ctx,p0,(2n)):f78(ctx,p0,(2n),ints_get(p0,(1n),(0n)),(ints_get(p0,(1n),(0n))+(2n)))));
 }
-function f80(ctx,p0,p1,p2){
-  let cache=ctx.get("f80");if(!cache){cache=new Map();ctx.set("f80",cache);}
-  const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
-  const value=ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(f71(ctx,p0,(6n),(p2+(1n))),(11n),(0n)),(13n),p2),(14n),p1),(15n),(0n)),(16n),(1n)),(17n),((p1===(15n))?(1n):ints_get(p0,(17n),(0n))));cache.set(key,value);return value;
+function f80(ctx,p0,p1,p2,p3){
+  return ((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(14n))?f78(ctx,p0,(4n),ints_get(p0,(1n),(0n)),(ints_get(p0,(1n),(0n))+(1n))):f74(ctx,f76(ctx,p0,p3,ints_get(p0,(1n),(0n))),(5n),ints_get(p0,(1n),(0n))));
 }
-function f81(ctx,p0,p1,p2){
-  return ints_set(f71(ctx,ints_set(p0,(f23(ctx,p1,ints_get(p0,(9n),(0n)))+(4n)),p2),(0n),(p2+(1n))),(17n),(0n));
+function f81(ctx,p0,p1,p2,p3,p4){
+  return ((p4<=ints_get(p0,(10n),(0n)))?f27(ctx,p0,(2n)):((p2===(2n))?f74(ctx,f31(ctx,p0,p1,(11n),ints_get(p0,(12n),(0n)),ints_get(p0,(10n),(0n)),p4,ints_get(p0,(9n),(0n))),((p3===(3n))?(3n):(1n)),(p4+(1n))):f74(ctx,f76(ctx,f31(ctx,p0,p1,(12n),ints_get(p0,(12n),(0n)),ints_get(p0,(10n),(0n)),p4,ints_get(p0,(9n),(0n))),p1,p4),(5n),p4)));
 }
-function f82(ctx,p0,p1,p2,p3){
-  return ((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(15n))?f81(ctx,p0,p3,ints_get(p0,(1n),(0n))):(((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(11n))||(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(12n)))?f80(ctx,p0,(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))+(2n)),ints_get(p0,(1n),(0n))):(((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(13n))&&(ints_get(p0,(17n),(0n))===(0n)))?f80(ctx,p0,(15n),ints_get(p0,(1n),(0n))):f27(ctx,p0,(2n)))));
+function f82(ctx,p0,p1,p2,p3,p4){
+  return (((ints_get(p0,(11n),(0n))===(0n))&&((p4===(2n))?((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))||(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(4n))):((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))>=(11n))&&(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))<=(15n)))))?f81(ctx,p0,p3,p4,f73(ctx,p1,p2,ints_get(p0,(1n),(0n))),ints_get(p0,(1n),(0n))):(((((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(0n))||(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(15n)))||(ints_get(p0,(11n),(0n))<(0n)))||((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))&&(ints_get(p0,(11n),(0n))===(0n))))?f27(ctx,p0,(2n)):ints_set(ints_set(p0,(11n),((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(2n))?(ints_get(p0,(11n),(0n))+(1n)):((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))?(ints_get(p0,(11n),(0n))-(1n)):ints_get(p0,(11n),(0n))))),(1n),(ints_get(p0,(1n),(0n))+(1n)))));
 }
 function f83(ctx,p0,p1,p2){
-  return ((p2<=(ints_get(p0,(13n),(0n))+(1n)))?f27(ctx,p0,(2n)):f71(ctx,f31(ctx,p0,p1,ints_get(p0,(14n),(0n)),ints_get(p0,(13n),(0n)),(ints_get(p0,(13n),(0n))+(1n)),p2,ints_get(p0,(9n),(0n))),(5n),p2));
+  let cache=ctx.get("f83");if(!cache){cache=new Map();ctx.set("f83",cache);}
+  const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
+  const value=ints_set(ints_set(ints_set(ints_set(ints_set(ints_set(f74(ctx,p0,(6n),(p2+(1n))),(11n),(0n)),(13n),p2),(14n),p1),(15n),(0n)),(16n),(1n)),(17n),((p1===(15n))?(1n):ints_get(p0,(17n),(0n))));cache.set(key,value);return value;
 }
 function f84(ctx,p0,p1,p2){
-  let cache=ctx.get("f84");if(!cache){cache=new Map();ctx.set("f84",cache);}
+  return ints_set(f74(ctx,ints_set(p0,(f23(ctx,p1,ints_get(p0,(9n),(0n)))+(4n)),p2),(0n),(p2+(1n))),(17n),(0n));
+}
+function f85(ctx,p0,p1,p2,p3){
+  return ((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(15n))?f84(ctx,p0,p3,ints_get(p0,(1n),(0n))):(((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(11n))||(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(12n)))?f83(ctx,p0,(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))+(2n)),ints_get(p0,(1n),(0n))):(((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(13n))&&(ints_get(p0,(17n),(0n))===(0n)))?f83(ctx,p0,(15n),ints_get(p0,(1n),(0n))):f27(ctx,p0,(2n)))));
+}
+function f86(ctx,p0,p1,p2){
+  return ((p2<=(ints_get(p0,(13n),(0n))+(1n)))?f27(ctx,p0,(2n)):f74(ctx,f31(ctx,p0,p1,ints_get(p0,(14n),(0n)),ints_get(p0,(13n),(0n)),(ints_get(p0,(13n),(0n))+(1n)),p2,ints_get(p0,(9n),(0n))),(5n),p2));
+}
+function f87(ctx,p0,p1,p2){
+  let cache=ctx.get("f87");if(!cache){cache=new Map();ctx.set("f87",cache);}
   const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
   const value=(((ints_get(p0,(((7n)*p2)+(15n)),(-1n))===(9n))&&(ints_get(p0,(((7n)*p2)+(28n)),(-1n))===(ints_get(p0,(((7n)*p2)+(27n)),(-1n))+(1n))))&&(ints_get(p1,ints_get(p0,(((7n)*p2)+(27n)),(-1n)),(-1n))===(61n)));cache.set(key,value);return value;
 }
-function f85(p0){
+function f88(p0){
   return ((((((p0===(2n))||(p0===(4n)))||(p0===(5n)))||(p0===(6n)))||(p0===(7n)))?(1n):(0n));
 }
-function f86(ctx,p0,p1,p2){
-  let cache=ctx.get("f86");if(!cache){cache=new Map();ctx.set("f86",cache);}
+function f89(ctx,p0,p1,p2){
+  let cache=ctx.get("f89");if(!cache){cache=new Map();ctx.set("f89",cache);}
   const key=JSON.stringify([String(p0),String(p1),String(p2)]);if(cache.has(key))return cache.get(key);
   const value=ints_set(ints_set(ints_set(p0,(1n),(p1+(3n))),(15n),p2),(16n),(1n));cache.set(key,value);return value;
 }
-function f87(ctx,p0,p1,p2,p3){
-  return (((ints_get(p0,(11n),(0n))===(0n))&&((((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(11n))||(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(12n)))||(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(15n)))||(((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(13n))&&(ints_get(p0,(15n),(0n))===(0n)))&&(ints_get(p0,(17n),(0n))===(0n)))))?f83(ctx,p0,p3,ints_get(p0,(1n),(0n))):((((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(0n))||(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(15n)))||((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))&&(ints_get(p0,(11n),(0n))===(0n))))?f27(ctx,p0,(2n)):(((((ints_get(p0,(11n),(0n))===(0n))&&(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(16n)))&&(ints_get(p0,(16n),(0n))===(1n)))&&f84(ctx,p1,p2,ints_get(p0,(1n),(0n))))?f86(ctx,p0,ints_get(p0,(1n),(0n)),(ints_get(p0,(15n),(0n))+(1n))):((((((ints_get(p0,(11n),(0n))===(0n))&&(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(4n)))&&(ints_get(p0,(15n),(0n))>(0n)))&&(ints_get(p0,(16n),(0n))===(0n)))&&f84(ctx,p1,p2,ints_get(p0,(1n),(0n))))?f86(ctx,p0,ints_get(p0,(1n),(0n)),ints_get(p0,(15n),(0n))):(((((ints_get(p0,(11n),(0n))===(0n))&&(f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(17n)))&&(ints_get(p0,(15n),(0n))>(0n)))&&(ints_get(p0,(16n),(0n))===(0n)))?ints_set(ints_set(ints_set(p0,(15n),(ints_get(p0,(15n),(0n))-(1n))),(16n),(1n)),(1n),(ints_get(p0,(1n),(0n))+(1n))):ints_set(ints_set(ints_set(p0,(11n),((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(2n))?(ints_get(p0,(11n),(0n))+(1n)):((f70(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))?(ints_get(p0,(11n),(0n))-(1n)):ints_get(p0,(11n),(0n))))),(16n),f85(f25(ctx,p1,ints_get(p0,(1n),(0n)),(0n)))),(1n),(ints_get(p0,(1n),(0n))+(1n))))))));
+function f90(ctx,p0,p1,p2,p3){
+  return (((ints_get(p0,(11n),(0n))===(0n))&&((((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(11n))||(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(12n)))||(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(15n)))||(((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(13n))&&(ints_get(p0,(15n),(0n))===(0n)))&&(ints_get(p0,(17n),(0n))===(0n)))))?f86(ctx,p0,p3,ints_get(p0,(1n),(0n))):((((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(0n))||(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(15n)))||((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))&&(ints_get(p0,(11n),(0n))===(0n))))?f27(ctx,p0,(2n)):(((((ints_get(p0,(11n),(0n))===(0n))&&(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(16n)))&&(ints_get(p0,(16n),(0n))===(1n)))&&f87(ctx,p1,p2,ints_get(p0,(1n),(0n))))?f89(ctx,p0,ints_get(p0,(1n),(0n)),(ints_get(p0,(15n),(0n))+(1n))):((((((ints_get(p0,(11n),(0n))===(0n))&&(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(4n)))&&(ints_get(p0,(15n),(0n))>(0n)))&&(ints_get(p0,(16n),(0n))===(0n)))&&f87(ctx,p1,p2,ints_get(p0,(1n),(0n))))?f89(ctx,p0,ints_get(p0,(1n),(0n)),ints_get(p0,(15n),(0n))):(((((ints_get(p0,(11n),(0n))===(0n))&&(f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(17n)))&&(ints_get(p0,(15n),(0n))>(0n)))&&(ints_get(p0,(16n),(0n))===(0n)))?ints_set(ints_set(ints_set(p0,(15n),(ints_get(p0,(15n),(0n))-(1n))),(16n),(1n)),(1n),(ints_get(p0,(1n),(0n))+(1n))):ints_set(ints_set(ints_set(p0,(11n),((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(2n))?(ints_get(p0,(11n),(0n))+(1n)):((f73(ctx,p1,p2,ints_get(p0,(1n),(0n)))===(3n))?(ints_get(p0,(11n),(0n))-(1n)):ints_get(p0,(11n),(0n))))),(16n),f88(f25(ctx,p1,ints_get(p0,(1n),(0n)),(0n)))),(1n),(ints_get(p0,(1n),(0n))+(1n))))))));
 }
-function f88(ctx,p0,p1,p2,p3,p4){
+function f91(ctx,p0,p1,p2,p3,p4){
   let s0;
-  return ((ints_get(p0,(0n),(3n))!==(0n))?p0:(((ints_get(p0,(1n),(0n))<(0n))||(ints_get(p0,(1n),(0n))>p4))?(s0??=f27(ctx,p0,(3n))):((ints_get(p0,(8n),(0n))===(0n))?f74(ctx,p0,p2,p3,p4):((ints_get(p0,(8n),(0n))===(1n))?f76(ctx,p0,p2,p3,p4):(((ints_get(p0,(8n),(0n))===(2n))||(ints_get(p0,(8n),(0n))===(4n)))?f79(ctx,p0,p2,p3,p4,ints_get(p0,(8n),(0n))):((ints_get(p0,(8n),(0n))===(3n))?f77(ctx,p0,p2,p3,p4):((ints_get(p0,(8n),(0n))===(5n))?f82(ctx,p0,p2,p3,p4):((ints_get(p0,(8n),(0n))===(6n))?f87(ctx,p0,p2,p3,p4):(s0??=f27(ctx,p0,(3n)))))))))));
+  return ((ints_get(p0,(0n),(3n))!==(0n))?p0:(((ints_get(p0,(1n),(0n))<(0n))||(ints_get(p0,(1n),(0n))>p4))?(s0??=f27(ctx,p0,(3n))):((ints_get(p0,(8n),(0n))===(0n))?f77(ctx,p0,p2,p3,p4):((ints_get(p0,(8n),(0n))===(1n))?f79(ctx,p0,p2,p3,p4):(((ints_get(p0,(8n),(0n))===(2n))||(ints_get(p0,(8n),(0n))===(4n)))?f82(ctx,p0,p2,p3,p4,ints_get(p0,(8n),(0n))):((ints_get(p0,(8n),(0n))===(3n))?f80(ctx,p0,p2,p3,p4):((ints_get(p0,(8n),(0n))===(5n))?f85(ctx,p0,p2,p3,p4):((ints_get(p0,(8n),(0n))===(6n))?f90(ctx,p0,p2,p3,p4):(s0??=f27(ctx,p0,(3n)))))))))));
 }
-function f89(ctx,p0,p1,p2){
-  return ((((((ints_get(p1,(0n),(0n))!==(1n))||(ints_get(p1,(1n),(-1n))<(0n)))||(ints_len(p1)<f50(ints_get(p1,(1n),(-1n)))))||(ints_len(p0)<f21(ints_get(p1,(1n),(-1n)))))||(f25(ctx,p1,ints_get(p1,(1n),(-1n)),(0n))!==(0n)))?f27(ctx,p0,(3n)):iterate((...xs)=>f88(ctx,...xs),((4n)*(ints_get(p1,(1n),(-1n))+(1n))),ints_set(f46(ctx,p0),(17n),(0n)),p1,p2,ints_get(p1,(1n),(-1n))));
+function f92(ctx,p0,p1,p2){
+  return ((((((ints_get(p1,(0n),(0n))!==(1n))||(ints_get(p1,(1n),(-1n))<(0n)))||(ints_len(p1)<f53(ints_get(p1,(1n),(-1n)))))||(ints_len(p0)<f21(ints_get(p1,(1n),(-1n)))))||(f25(ctx,p1,ints_get(p1,(1n),(-1n)),(0n))!==(0n)))?f27(ctx,p0,(3n)):iterate((...xs)=>f91(ctx,...xs),((4n)*(ints_get(p1,(1n),(-1n))+(1n))),ints_set(f49(ctx,p0),(17n),(0n)),p1,p2,ints_get(p1,(1n),(-1n))));
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["lexical_class",f0],["lexical_pair",(p0,p1)=>f1(new Map(),p0,p1)],["lexical_singleton",(p0)=>f2(new Map(),p0)],["lexical_symbol",(p0)=>f3(new Map(),p0)],["lexical_prefix",(p0)=>f4(new Map(),p0)],["lexical_start",(p0,p1)=>f5(new Map(),p0,p1)],["lexical_width",f6],["lexical_output",f7],["lexical_span",(p0,p1)=>f8(new Map(),p0,p1)],["lexical_follow",f9],["lexical_trace_next",f10],["lexical_trace_begin_mode",f11],["lexical_trace_begin",(p0,p1)=>f12(new Map(),p0,p1)],["lexical_trace_action",(p0,p1,p2)=>f13(new Map(),p0,p1,p2)],["lexical_trace_continue",f14],["lexical_trace_apply",(p0,p1,p2)=>f15(new Map(),p0,p1,p2)],["lexical_trace_mark",(p0,p1,p2)=>f16(new Map(),p0,p1,p2)],["lexical_trace_step",(p0,p1,p2)=>f17(new Map(),p0,p1,p2)],["lexical_trace",(p0,p1)=>f18(new Map(),p0,p1)],["lexical_trace_units_step",(p0,p1,p2)=>f19(new Map(),p0,p1,p2)],["lexical_trace_units",(p0,p1)=>f20(new Map(),p0,p1)],["pg_workspace",f21],["pg_frame",(p0)=>f22(new Map(),p0)],["pg_address",(p0,p1)=>f23(new Map(),p0,p1)],["pg_field",(p0,p1)=>f24(new Map(),p0,p1)],["pg_fact",(p0,p1,p2)=>f25(new Map(),p0,p1,p2)],["pg_peek",(p0,p1,p2,p3,p4)=>f26(new Map(),p0,p1,p2,p3,p4)],["pg_fail",(p0,p1)=>f27(new Map(),p0,p1)],["pg_phase",(p0,p1)=>f28(new Map(),p0,p1)],["pg_new_frame",(p0,p1,p2)=>f29(new Map(),p0,p1,p2)],["pg_push",(p0,p1,p2)=>f30(new Map(),p0,p1,p2)],["pg_node",(p0,p1,p2,p3,p4,p5,p6)=>f31(new Map(),p0,p1,p2,p3,p4,p5,p6)],["pg_value",(p0,p1,p2,p3)=>f32(new Map(),p0,p1,p2,p3)],["pg_start",(p0,p1,p2,p3,p4,p5,p6,p7)=>f33(new Map(),p0,p1,p2,p3,p4,p5,p6,p7)],["pg_let_begin",(p0,p1,p2,p3,p4,p5,p6)=>f34(new Map(),p0,p1,p2,p3,p4,p5,p6)],["pg_atom",(p0,p1,p2)=>f35(new Map(),p0,p1,p2)],["pg_return",(p0,p1)=>f36(new Map(),p0,p1)],["pg_follow",(p0,p1,p2)=>f37(new Map(),p0,p1,p2)],["pg_binary",(p0,p1)=>f38(new Map(),p0,p1)],["pg_child",(p0,p1,p2,p3)=>f39(new Map(),p0,p1,p2,p3)],["pg_call_argument",(p0,p1,p2)=>f40(new Map(),p0,p1,p2)],["pg_call_next",(p0,p1,p2)=>f41(new Map(),p0,p1,p2)],["pg_call_child",(p0,p1,p2)=>f42(new Map(),p0,p1,p2)],["pg_let_value",(p0,p1,p2)=>f43(new Map(),p0,p1,p2)],["pg_let_body",(p0,p1)=>f44(new Map(),p0,p1)],["pg_step",(p0,p1,p2,p3)=>f45(new Map(),p0,p1,p2,p3)],["pg_init",(p0)=>f46(new Map(),p0)],["pg_parse_window",(p0,p1,p2,p3)=>f47(new Map(),p0,p1,p2,p3)],["pg_parse",(p0,p1)=>f48(new Map(),p0,p1)],["pg_punctuation",(p0,p1)=>f49(new Map(),p0,p1)],["pg_token_capacity",f50],["pg_token_error",(p0,p1,p2)=>f51(new Map(),p0,p1,p2)],["pg_token_marker",f52],["pg_token_finish",(p0,p1,p2)=>f53(new Map(),p0,p1,p2)],["pg_token_row",(p0,p1,p2,p3,p4,p5,p6)=>f54(new Map(),p0,p1,p2,p3,p4,p5,p6)],["pg_token_begin",(p0,p1,p2,p3,p4)=>f55(new Map(),p0,p1,p2,p3,p4)],["pg_token_eof",(p0,p1,p2)=>f56(new Map(),p0,p1,p2)],["pg_token_apply",(p0,p1,p2,p3,p4)=>f57(new Map(),p0,p1,p2,p3,p4)],["pg_token_step",(p0,p1,p2,p3,p4)=>f58(new Map(),p0,p1,p2,p3,p4)],["pg_tokens",(p0,p1,p2,p3)=>f59(new Map(),p0,p1,p2,p3)],["frontend_token_step",(p0,p1,p2,p3)=>f60(new Map(),p0,p1,p2,p3)],["frontend_tokens",(p0,p1,p2)=>f61(new Map(),p0,p1,p2)],["frontend_grammar_words",f62],["frontend_token_base",f63],["frontend_graph_base",f64],["frontend_total",f65],["frontend_token_words",f50],["frontend_node_start",(p0)=>f67(new Map(),p0)],["frontend_node_words",f68],["dm_capacity",f21],["dm_tag",(p0,p1,p2)=>f70(new Map(),p0,p1,p2)],["dm_phase",(p0,p1,p2)=>f71(new Map(),p0,p1,p2)],["dm_owner",f72],["dm_header",(p0,p1,p2)=>f73(new Map(),p0,p1,p2)],["dm_open",(p0,p1,p2,p3)=>f74(new Map(),p0,p1,p2,p3)],["dm_type_start",(p0,p1,p2,p3)=>f75(new Map(),p0,p1,p2,p3)],["dm_param",(p0,p1,p2,p3)=>f76(new Map(),p0,p1,p2,p3)],["dm_result",(p0,p1,p2,p3)=>f77(new Map(),p0,p1,p2,p3)],["dm_type_end",(p0,p1,p2,p3,p4)=>f78(new Map(),p0,p1,p2,p3,p4)],["dm_type_scan",(p0,p1,p2,p3,p4)=>f79(new Map(),p0,p1,p2,p3,p4)],["dm_clause_start",(p0,p1,p2)=>f80(new Map(),p0,p1,p2)],["dm_close",(p0,p1,p2)=>f81(new Map(),p0,p1,p2)],["dm_clause",(p0,p1,p2,p3)=>f82(new Map(),p0,p1,p2,p3)],["dm_clause_end",(p0,p1,p2)=>f83(new Map(),p0,p1,p2)],["dm_binding",(p0,p1,p2)=>f84(new Map(),p0,p1,p2)],["dm_expect",f85],["dm_binding_start",(p0,p1,p2)=>f86(new Map(),p0,p1,p2)],["dm_expr_scan",(p0,p1,p2,p3)=>f87(new Map(),p0,p1,p2,p3)],["dm_step",(p0,p1,p2,p3,p4)=>f88(new Map(),p0,p1,p2,p3,p4)],["dm_index",(p0,p1,p2)=>f89(new Map(),p0,p1,p2)]])));
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["lexical_class",f0],["lexical_pair",(p0,p1)=>f1(new Map(),p0,p1)],["lexical_singleton",(p0)=>f2(new Map(),p0)],["lexical_symbol",(p0)=>f3(new Map(),p0)],["lexical_prefix",(p0)=>f4(new Map(),p0)],["lexical_start",(p0,p1)=>f5(new Map(),p0,p1)],["lexical_width",f6],["lexical_output",f7],["lexical_span",(p0,p1)=>f8(new Map(),p0,p1)],["lexical_follow",f9],["lexical_trace_next",f10],["lexical_trace_begin_mode",f11],["lexical_trace_begin",(p0,p1)=>f12(new Map(),p0,p1)],["lexical_trace_action",(p0,p1,p2)=>f13(new Map(),p0,p1,p2)],["lexical_trace_continue",f14],["lexical_trace_apply",(p0,p1,p2)=>f15(new Map(),p0,p1,p2)],["lexical_trace_mark",(p0,p1,p2)=>f16(new Map(),p0,p1,p2)],["lexical_trace_step",(p0,p1,p2)=>f17(new Map(),p0,p1,p2)],["lexical_trace",(p0,p1)=>f18(new Map(),p0,p1)],["lexical_trace_units_step",(p0,p1,p2)=>f19(new Map(),p0,p1,p2)],["lexical_trace_units",(p0,p1)=>f20(new Map(),p0,p1)],["pg_workspace",f21],["pg_frame",(p0)=>f22(new Map(),p0)],["pg_address",(p0,p1)=>f23(new Map(),p0,p1)],["pg_field",(p0,p1)=>f24(new Map(),p0,p1)],["pg_fact",(p0,p1,p2)=>f25(new Map(),p0,p1,p2)],["pg_peek",(p0,p1,p2,p3,p4)=>f26(new Map(),p0,p1,p2,p3,p4)],["pg_fail",(p0,p1)=>f27(new Map(),p0,p1)],["pg_phase",(p0,p1)=>f28(new Map(),p0,p1)],["pg_new_frame",(p0,p1,p2)=>f29(new Map(),p0,p1,p2)],["pg_push",(p0,p1,p2)=>f30(new Map(),p0,p1,p2)],["pg_node",(p0,p1,p2,p3,p4,p5,p6)=>f31(new Map(),p0,p1,p2,p3,p4,p5,p6)],["pg_value",(p0,p1,p2,p3)=>f32(new Map(),p0,p1,p2,p3)],["pg_start",(p0,p1,p2,p3,p4,p5,p6,p7)=>f33(new Map(),p0,p1,p2,p3,p4,p5,p6,p7)],["pg_let_begin",(p0,p1,p2,p3,p4,p5,p6)=>f34(new Map(),p0,p1,p2,p3,p4,p5,p6)],["pg_atom",(p0,p1,p2)=>f35(new Map(),p0,p1,p2)],["pg_return",(p0,p1)=>f36(new Map(),p0,p1)],["pg_follow",(p0,p1,p2)=>f37(new Map(),p0,p1,p2)],["pg_binary",(p0,p1)=>f38(new Map(),p0,p1)],["pg_child",(p0,p1,p2,p3)=>f39(new Map(),p0,p1,p2,p3)],["pg_call_argument",(p0,p1,p2)=>f40(new Map(),p0,p1,p2)],["pg_call_next",(p0,p1,p2)=>f41(new Map(),p0,p1,p2)],["pg_call_child",(p0,p1,p2)=>f42(new Map(),p0,p1,p2)],["pg_let_value",(p0,p1,p2)=>f43(new Map(),p0,p1,p2)],["pg_let_body",(p0,p1)=>f44(new Map(),p0,p1)],["pg_match_subject",(p0,p1,p2)=>f45(new Map(),p0,p1,p2)],["pg_match_arm",(p0,p1,p2)=>f46(new Map(),p0,p1,p2)],["pg_match_body",(p0,p1,p2)=>f47(new Map(),p0,p1,p2)],["pg_step",(p0,p1,p2,p3)=>f48(new Map(),p0,p1,p2,p3)],["pg_init",(p0)=>f49(new Map(),p0)],["pg_parse_window",(p0,p1,p2,p3)=>f50(new Map(),p0,p1,p2,p3)],["pg_parse",(p0,p1)=>f51(new Map(),p0,p1)],["pg_punctuation",(p0,p1)=>f52(new Map(),p0,p1)],["pg_token_capacity",f53],["pg_token_error",(p0,p1,p2)=>f54(new Map(),p0,p1,p2)],["pg_token_marker",f55],["pg_token_finish",(p0,p1,p2)=>f56(new Map(),p0,p1,p2)],["pg_token_row",(p0,p1,p2,p3,p4,p5,p6)=>f57(new Map(),p0,p1,p2,p3,p4,p5,p6)],["pg_token_begin",(p0,p1,p2,p3,p4)=>f58(new Map(),p0,p1,p2,p3,p4)],["pg_token_eof",(p0,p1,p2)=>f59(new Map(),p0,p1,p2)],["pg_token_apply",(p0,p1,p2,p3,p4)=>f60(new Map(),p0,p1,p2,p3,p4)],["pg_token_step",(p0,p1,p2,p3,p4)=>f61(new Map(),p0,p1,p2,p3,p4)],["pg_tokens",(p0,p1,p2,p3)=>f62(new Map(),p0,p1,p2,p3)],["frontend_token_step",(p0,p1,p2,p3)=>f63(new Map(),p0,p1,p2,p3)],["frontend_tokens",(p0,p1,p2)=>f64(new Map(),p0,p1,p2)],["frontend_grammar_words",f65],["frontend_token_base",f66],["frontend_graph_base",f67],["frontend_total",f68],["frontend_token_words",f53],["frontend_node_start",(p0)=>f70(new Map(),p0)],["frontend_node_words",f71],["dm_capacity",f21],["dm_tag",(p0,p1,p2)=>f73(new Map(),p0,p1,p2)],["dm_phase",(p0,p1,p2)=>f74(new Map(),p0,p1,p2)],["dm_owner",f75],["dm_header",(p0,p1,p2)=>f76(new Map(),p0,p1,p2)],["dm_open",(p0,p1,p2,p3)=>f77(new Map(),p0,p1,p2,p3)],["dm_type_start",(p0,p1,p2,p3)=>f78(new Map(),p0,p1,p2,p3)],["dm_param",(p0,p1,p2,p3)=>f79(new Map(),p0,p1,p2,p3)],["dm_result",(p0,p1,p2,p3)=>f80(new Map(),p0,p1,p2,p3)],["dm_type_end",(p0,p1,p2,p3,p4)=>f81(new Map(),p0,p1,p2,p3,p4)],["dm_type_scan",(p0,p1,p2,p3,p4)=>f82(new Map(),p0,p1,p2,p3,p4)],["dm_clause_start",(p0,p1,p2)=>f83(new Map(),p0,p1,p2)],["dm_close",(p0,p1,p2)=>f84(new Map(),p0,p1,p2)],["dm_clause",(p0,p1,p2,p3)=>f85(new Map(),p0,p1,p2,p3)],["dm_clause_end",(p0,p1,p2)=>f86(new Map(),p0,p1,p2)],["dm_binding",(p0,p1,p2)=>f87(new Map(),p0,p1,p2)],["dm_expect",f88],["dm_binding_start",(p0,p1,p2)=>f89(new Map(),p0,p1,p2)],["dm_expr_scan",(p0,p1,p2,p3)=>f90(new Map(),p0,p1,p2,p3)],["dm_step",(p0,p1,p2,p3,p4)=>f91(new Map(),p0,p1,p2,p3,p4)],["dm_index",(p0,p1,p2)=>f92(new Map(),p0,p1,p2)]])));

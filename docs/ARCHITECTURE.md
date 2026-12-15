@@ -1666,9 +1666,8 @@ requirements as candidates; their execution domain is established by
 the independent verifier. Local named products, tagged alternatives
 and integer sequences participate in source specialization. Fixed
 structured register arguments and selected fixed result coordinates use
-the direct source ABI below. Variable-shaped region ABI emission,
-match binding syntax and full contract-driven synthesis still use the
-canonical reference frontend.
+the direct source ABI below. Variable-shaped region ABI emission and
+full contract-driven synthesis still use the canonical reference frontend.
 
 The source-owned linker keeps each reachable scalar declaration as one
 template with positional formal parameters. A reverse demand pass erases
@@ -1740,6 +1739,21 @@ application cache geometry. Constant Boolean decisions reuse their
 selected row directly. The independent host projection keeps variable-
 shaped product and alternative fields as demand views, while fixed
 physical layouts retain their existing canonical coordinates.
+
+Match introduces a source-coordinate binder before each arm and an
+explicit arm-closing continuation. The binder references the same
+subject and exact case symbol. Its lexical table entry is restored when
+the arm closes. A reverse demand pass distinguishes a control-only arm
+guard from a demanded payload and erases body edges of directly known
+absent tags before collecting named dependencies. During specialization
+a known false guard skips the arm's template interval. Otherwise the
+shared demand protocol returns a payload only from matching alternatives;
+absence is internal, not a synthetic value of an unrelated type. At a
+conditional join an available payload is borrowed on the path where
+that arm cannot execute. The resulting value is selected by the exact
+tag predicate. The original typed frontend establishes exhaustiveness,
+branch type compatibility and call admission; machine refinement
+checks the emitted candidate against that source meaning.
 
 The signature projection walks each fixed type token range into a
 temporary ordered tree of members and alternatives, using exact symbol
