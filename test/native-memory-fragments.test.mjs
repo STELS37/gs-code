@@ -370,6 +370,7 @@ test("retention re-interns live fragments whose first owner was forgotten, and p
     assert.equal(plan.removed,33);assert.equal(plan.retained,141);
     const result=writer.reclaim();
     assert.equal(result.status,"reclaimed");assert.equal(result.removed,33);assert.equal(result.retained,141);
+    assert.deepEqual(result.adoption,{records:141,reconstructed:141,replayed:0});
     assert.ok(result.after.storedBytes<result.before.storedBytes/2,JSON.stringify(result));
     assert.ok(result.after.allocatedBytes<result.before.allocatedBytes/2,JSON.stringify(result));
     assert.ok(readFileSync(file(dir,result.memoryRevision)).subarray(0,8).equals(Buffer.from("GSJOBJ01")));

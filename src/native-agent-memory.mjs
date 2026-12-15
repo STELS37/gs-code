@@ -139,14 +139,24 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     const entry=journal.read(revision);
     return entry&&{revision:sequence,payload:entry.payload};
   }
-  function ingestSnapshot(entry){
+  function ingestSnapshot(entry,prepared){
     const {schema,records,forgottenTaskHandoffs:links=[]}=entry.payload;
     if(schema!==retentionSchema||!Array.isArray(records))fail("invalid retained snapshot");
     clearIndexes();
-    const cache=createMemoryReplayCache(),local=sequence=>({revision:sequence,payload:records[sequence-1]});
-    for(let i=0;i<records.length;i++){
-      const sequence=i+1,payload=records[i],record=fragments.decode(payload,sequence,local,cache);
-      indexRecord(record,sequence);fragments.observe(payload,record,sequence,cache,local);
+    // The successful local publisher already decoded and checked every
+    // surviving record against its original identity. Adopt exactly that
+    // codec and those summaries. Recovery in other processes still
+    // independently verifies the complete durable generation.
+    const adopted=!!(prepared&&prepared.records===records&&prepared.summaries.length===records.length);
+    if(adopted){
+      fragments=prepared.codec;
+      for(let i=0;i<records.length;i++)indexSummary(prepared.summaries[i],i+1);
+    }else{
+      const cache=createMemoryReplayCache(),local=sequence=>({revision:sequence,payload:records[sequence-1]});
+      for(let i=0;i<records.length;i++){
+        const sequence=i+1,payload=records[i],record=fragments.decode(payload,sequence,local,cache);
+        indexRecord(record,sequence);fragments.observe(payload,record,sequence,cache,local);
+      }
     }
     validateLinks(links);
     for(const [id,taskId] of links){
@@ -157,7 +167,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     for(let i=0;i<retainedCount;i+=nativeObjectPageSize)
       retainedPageHashes.push(hashObject(records.slice(i,i+nativeObjectPageSize)));
     retentionHead=head=journal.cursor(entry);
-    indexRecovery=undefined;
+    indexRecovery=undefined;return adopted;
   }
   function refresh(create=false){
     if(closed)fail("closed");
@@ -459,7 +469,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         // Re-intern all reachable fragments into a new ordinal space.
         // References to a forgotten first owner become inline definitions
         // or references to another live owner, never dangling history.
-        const codec=newFragments(),records=[],oldCache=createMemoryReplayCache(),newCache=createMemoryReplayCache(),
+        const codec=newFragments(),records=[],summaries=[],oldCache=createMemoryReplayCache(),newCache=createMemoryReplayCache(),
           local=n=>({revision:n,payload:records[n-1]});
         try{
           for(const id of index.keys()){
@@ -468,16 +478,18 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
             const sequence=records.length+1;
             const reconstructed=codec.decode(payload,sequence,local,newCache);
             if(hashObject(reconstructed)!==hashObject(record))fail("retention reconstruction mismatch");
-            records.push(payload);codec.observe(payload,record,sequence,newCache,local);
+            records.push(payload);summaries.push(describe(record));codec.observe(payload,record,sequence,newCache,local);
           }
         }catch(error){if(retentionAdvanced())continue;throw error;}
+        oldCache.clear();newCache.clear();
         let entry;
         try{entry=journal.append(expected,{schema:retentionSchema,records,
           ...(links.size?{forgottenTaskHandoffs:[...links].sort((a,b)=>a[0]<b[0]?-1:1)}:{})});}
         catch(error){if(error instanceof NativeJournalConflict)continue;throw error;}
-        ingestSnapshot(entry);
+        const adopted=ingestSnapshot(entry,{codec,records,summaries});
         const retired=journal.retirePrefix(retentionHead);
-        return {status:"reclaimed",memoryRevision:head.revision,...counts,retired,before,after:storageTotals()};
+        return {status:"reclaimed",memoryRevision:head.revision,...counts,retired,before,after:storageTotals(),
+          adoption:{records:records.length,reconstructed:records.length,replayed:adopted?0:records.length}};
       }
       fail("concurrent retention requires retry");
     },
