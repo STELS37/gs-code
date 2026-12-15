@@ -167,3 +167,19 @@ test("joint construction derives whole expressions for independent goals without
     assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
   }finally{await s.close();}
 });
+
+test("historical conjunction retains the constructive lane under a one-candidate budget",async()=>{
+  const p=compileNative("fn f(x:int,h:int)->int ensures true=x;");
+  const goals=compileNativeTask(p,["f: result+h==before.result"]);
+  const s=await createNativeEditSession({program:p}),verifier=await createNativeVerifier({solver:"native"});
+  try{
+    const r=await s.repairConjunction([{baseline:p,goals}],{expectedRevision:0,
+      intendedChanges:["f"],maxCandidates:1,maxSites:1});
+    assert.equal(r.status,"solution");assert.equal(r.candidatesTried,1);
+    assert.equal(r.attempts[0].kind,"constructive-relation");
+    const candidate=r.preview.program;
+    assert.ok(candidate);assert.equal((await verifier.checkProgram(candidate)).status,"proven");
+    assert.equal((await verifier.verifyGoals(p,candidate,goals)).status,"proven");
+    assert.equal((await s.status({limit:0})).revision,0);
+  }finally{await verifier.close();await s.close();}
+});

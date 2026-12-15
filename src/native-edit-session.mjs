@@ -843,20 +843,37 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       }
     }
     discovery=discoverNativeRepairs(head,goals,baselineGoals);
-    for(const {kind,operations} of discovery.constructive(maxSites)){
-      if(attempts.length>=maxCandidates)return result("search-exhausted",
-        {reason:"Candidate budget exhausted; the repair space has not been exhausted"},"candidate-budget");
-      const attempt={kind,...(operations.length===1?{target:copy(operations[0].target)}:{sites:operations.map(op=>copy(op.target))})};
-      attempts.push(attempt);
-      const preview=await tryConcrete(operations,attempt);
-      if(preview)return result("solution",{...(operations.length===1?{operation:operations[0]}:{operations}),preview});
+    // Fresh intent benefits from construction before source-site search.
+    // Composition also owns independently authored fragments, so prefer
+    // local repair before replacing a whole body. Both paths share the
+    // same budget and verifier. Keep the final candidate slot available
+    // for construction if the structural alternatives do not solve it.
+    function* choices(){
+      if(samples.size&&(conjunction||captured.preferStructural===true)){
+        const local=discovery.candidates();
+        let pending;
+        for(let step=local.next();!step.done;step=local.next()){
+          const candidate=step.value;
+          if(candidate.kind==="goal-expression"||attempts.length+1>=maxCandidates){
+            pending=candidate;break;
+          }
+          yield candidate;
+        }
+        yield* discovery.constructive(maxSites);
+        if(pending)yield pending;
+        yield* local;
+      }else{
+        yield* discovery.constructive(maxSites);
+        if(samples.size)yield* discovery.candidates();
+      }
     }
-    if(!samples.size)return result("not-established",{reason:"No concrete task counterexample",
-      taskGoals:goalPage(baselineGoals,options.offset,options.limit)});
-    for(const candidate of discovery.candidates()){
+    for(const candidate of choices()){
       if(attempts.length>=maxCandidates)return result("search-exhausted",
         {reason:"Candidate budget exhausted; the repair space has not been exhausted"},"candidate-budget");
-      const attempt={kind:candidate.kind,target:copy(candidate.target)};attempts.push(attempt);
+      const operations=candidate.operations??(candidate.operation?[candidate.operation]:undefined);
+      const attempt={kind:candidate.kind,...(candidate.target?{target:copy(candidate.target)}:
+        operations?.length===1?{target:copy(operations[0].target)}:{sites:operations.map(op=>copy(op.target))})};
+      attempts.push(attempt);
       if(candidate.kind==="literal"){
         const found=await synthesize({...options,target:candidate.target,expectedNode:candidate.expectedNode,
           maxIterations},shared);
@@ -866,9 +883,11 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         if(found.status!=="no-solution")unresolved++;
         continue;
       }
-      const preview=await tryConcrete([candidate.operation],attempt);
-      if(preview)return result("solution",{operation:candidate.operation,preview});
+      const preview=await tryConcrete(operations,attempt);
+      if(preview)return result("solution",{...(operations.length===1?{operation:operations[0]}:{operations}),preview});
     }
+    if(!samples.size)return result("not-established",{reason:"No concrete task counterexample",
+      taskGoals:goalPage(baselineGoals,options.offset,options.limit)});
     if(maxSites>1){
       joint=discovery.jointSearch(maxSites,maxTopologySteps);
       for(const sites of joint.combinations()){
@@ -1104,7 +1123,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     let result,program;
     try{
       const known=new Set(baseline.functions.map(f=>f.name));
-      result=await isolated.repair({expectedRevision:0,goals:goals.goals,intendedChanges:scope.filter(name=>known.has(name)),
+      result=await isolated.repair({expectedRevision:0,goals:goals.goals,intendedChanges:scope.filter(name=>known.has(name)),preferStructural:true,
         maxCandidates:options.maxCandidates,maxSites:options.maxSites??Math.max(1,new Set(goals.goals.map(g=>g.function)).size),
         maxTopologySteps:options.maxTopologySteps,maxIterations:options.maxIterations,limit:0});
       if(result.status==="solution")program=(await isolated.export({expectedRevision:0,id:result.preview.id,format:"ir"})).program;
