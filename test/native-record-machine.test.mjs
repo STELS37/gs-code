@@ -443,3 +443,167 @@ test("typed record sequences lower directly to native numeric and Boolean reduct
   assert.equal(defaults.fields[0].kind,"safe64");
   assert.equal(defaults.fields[1].kind,"u8");
 });
+
+test("typed text views use UTF-16 units and fused native reductions",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-typed-text-machine-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);
+  execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const p=compileNative([
+    'fn len(s:text)=text_len(s);',
+    'fn at(s:text,i:int)=text_at(s,i);',
+    'fn slice(s:text,a:int,b:int,i:int)=text_at(text_slice(s,a,b),i);',
+    'fn concat(s:text,i:int)=text_at(text_concat(s,"XYZ"),i);',
+    'fn lens(s:text,a:int,b:int)=text_len(text_slice(text_concat(s,"XYZ"),a,b));',
+    'fn total(s:text)=sum(s,fn(v)=>v);',
+    'fn subtotal(s:text,a:int,b:int)=sum(text_slice(s,a,b),fn(v,i)=>v+i);',
+    'fn valid(s:text)=all(s,fn(v)=>0<=v<=65535);'
+  ].join("\n"));
+  const entries=["len","at","slice","concat","lens","total","subtotal","valid"],
+    bounds=[-9007199254740991,9007199254740991],
+    entryDomains=Object.fromEntries(entries.map(name=>[name,Object.fromEntries(p.functions.find(f=>f.name===name)
+      .parameters.filter(p=>p.type==="int").map(p=>[p.name,bounds]))]));
+  const c=compileCases(p,{entries,entryDomains}),units=new Uint16Array(c.memory.buffer);
+  assert.equal(c.machine.fields[0].kind,"u16");
+  assert.deepEqual(c.machine.typedRecordLayout.coordinates,[{path:[],type:"int",codeUnit:true,field:0}]);
+  for(const s of ["","ABC","A😀Я\u0000","Привет мир",String.fromCharCode(0xd800,0xffff), "a".repeat(128)]){
+    for(let i=0;i<s.length;i++)units[i]=s.charCodeAt(i);
+    const length=BigInt(s.length);
+    function compare(name,args){
+      const expected=BigInt(runNativeProgram(p,name,{s,...args}));
+      assert.equal(c.check(name,[s.length,...Object.values(args)]),expected,name);
+    }
+    for(const name of ["len","total","valid"])compare(name,{});
+    for(const i of [-9007199254740991n,-1n,0n,1n,length-1n,length,length+2n,9007199254740991n]){
+      compare("at",{i});compare("concat",{i});
+    }
+    for(const [a,b] of [[-9007199254740991n,9007199254740991n],[0n,0n],[1n,4n],[4n,1n],[length,length+3n],[-2n,2n]]){
+      compare("lens",{a,b});compare("subtotal",{a,b});
+      for(const i of [-1n,0n,1n,length,9007199254740991n])compare("slice",{a,b,i});
+    }
+  }
+  execute(dir,"typed-text",c);
+  // Check native frame bounds independently of interpreter/WASM.
+  c.check("at",[2,1n],{span:2,trap:true});execute(dir,"typed-text-bounds",c);
+});
+
+test("packed choices check tags, compare only active payloads and reduce typed records",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-typed-choice-machine-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);
+  execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const choice="choice(error:bool,ok:record(n:int,valid:bool))",seq="seq("+choice+")",
+    fallback='variant('+choice+',"error",false)',at='seq_get(xs,i,'+fallback+')',
+    second='seq_get(xs,j,'+fallback+')';
+  const p=compileNative([
+    'fn amount(xs:'+seq+',i:int)=match('+at+',ok(v):v.n,error(e):0);',
+    'fn valid(xs:'+seq+',i:int)=match('+at+',ok(v):v.valid,error(e):e);',
+    'fn sumok(xs:'+seq+')=sum(xs,fn(v)=>match(v,ok(a):a.n,error(e):0));',
+    'fn same(xs:'+seq+',i:int,j:int)='+at+'=='+second+';',
+    'fn construct(xs:'+seq+',i:int)=is_case(variant('+choice+',"ok",record(n:i,valid:true)),"ok");'
+  ].join("\n"));
+  const fields=[{kind:"u8",base:0,stride:8,offset:0},{kind:"u8",base:0,stride:8,offset:1},
+    {kind:"u16",base:0,stride:8,offset:2},{kind:"u8",base:0,stride:8,offset:4}],
+    entries=["amount","valid","sumok","same","construct"],bounds=[-128,128],
+    entryDomains={amount:{i:bounds},valid:{i:bounds},same:{i:bounds,j:bounds},construct:{i:bounds}};
+  const c=compileCases(p,{fields,entries,entryDomains}),v=new DataView(c.memory.buffer);
+  assert.deepEqual(c.machine.typedRecordLayout.coordinates,[
+    {path:["$tag"],type:"int",maxTag:1,field:0},{path:["$case","error"],type:"bool",field:1},
+    {path:["$case","ok","n"],type:"int",field:2},{path:["$case","ok","valid"],type:"bool",field:3}
+  ]);
+  const ok=(n,valid)=>({tag:"ok",value:{n:BigInt(n),valid}}),err=value=>({tag:"error",value});
+  for(const xs of [[],[err(false),err(false),err(true),ok(4,true),ok(4,true),ok(4,false),ok(7,true)],
+    Array.from({length:128},(_,i)=>i%3?ok(i*511,i%2===0):err(i%2===0))]){
+    xs.forEach((x,i)=>{
+      v.setUint8(i*8,x.tag==="ok"?1:0);
+      // Different inactive payloads must have no semantic effect.
+      v.setUint8(i*8+1,x.tag==="error"?+x.value:i%2);
+      v.setUint16(i*8+2,x.tag==="ok"?Number(x.value.n):65535-i,true);
+      v.setUint8(i*8+4,x.tag==="ok"?+x.value.valid:(i+1)%2);
+    });
+    const indices=[-1n,0n,1n,2n,3n,4n,5n,6n,BigInt(xs.length),128n];
+    function compare(name,args){
+      const expected=BigInt(runNativeProgram(p,name,{xs,...args}));
+      assert.equal(c.check(name,[xs.length,...Object.values(args)]),expected,name);
+    }
+    compare("sumok",{});
+    for(const i of indices){
+      compare("amount",{i});compare("valid",{i});compare("construct",{i});
+      for(const j of indices)compare("same",{i,j});
+    }
+  }
+  execute(dir,"typed-choices",c);
+  v.setUint8(0,2);
+  c.check("amount",[1,0n],{trap:true});c.check("same",[1,0n,0n],{trap:true});
+  execute(dir,"typed-choice-tags",c);
+});
+
+test("recursive packed spans share payloads and execute nested reductions with checked native addresses",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {packNativeRecordRegion}=await import("../src/native-record-buffer.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-recursive-packed-machine-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);
+  execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const E="choice(error:text,ok:record(amount:int,notes:seq(text)))",R="record(events:seq("+E+"),name:text,values:ints)",S="seq("+R+")",
+    fallback='record(events:seq('+E+'),name:"fallback",values:ints(9,8))',
+    row='seq_get(xs,i,'+fallback+')',
+    item='seq_get(field('+row+',"events"),j,variant('+E+',"error","fallback"))';
+  const p=compileNative([
+    'fn total(xs:'+S+')=sum(xs,fn(r)=>sum(r.values,fn(v)=>v));',
+    'fn amount(xs:'+S+')=sum(xs,fn(r)=>sum(r.events,fn(e)=>match(e,error(t):0,ok(p):p.amount)));',
+    'fn chars(xs:'+S+')=sum(xs,fn(r)=>text_len(r.name)+sum(r.events,fn(e)=>match(e,error(t):text_len(t),ok(p):sum(p.notes,fn(n)=>text_len(n)))));',
+    'fn read(xs:'+S+',i:int,j:int,k:int,l:int)=match('+item+',error(t):text_at(t,k),ok(p):text_at(seq_get(p.notes,k,""),l));',
+    'fn size(xs:'+S+',i:int)=ints_len(field('+row+',"values"));',
+    'fn value(xs:'+S+',i:int,j:int)=ints_get(field('+row+',"values"),j,-7);',
+    'fn nested_sum(xs:'+S+',i:int)=sum(field('+row+',"values"),fn(v)=>v);',
+    'fn sliced(xs:'+S+',i:int,j:int)=text_at(text_slice(field('+row+',"name"),1,4),j);'
+  ].join("\n"));
+  const entries=["total","amount","chars","read","size","value","nested_sum","sliced"],bounds=[-16,16];
+  const options={entries,maximumRecords:8,entryDomains:Object.fromEntries(entries.map(name=>[name,
+    Object.fromEntries(p.functions.find(f=>f.name===name).parameters.filter(p=>p.type==="int").map(p=>[p.name,bounds]))])),
+    collectionDomains:{ints:{maximumRecords:16},text:{maximumRecords:128},["seq("+E+")"]:{maximumRecords:8},"seq(text)":{maximumRecords:8}}};
+  const c=compileCases(p,options);
+  const ok=(amount,notes)=>({tag:"ok",value:{amount:BigInt(amount),notes}}),err=value=>({tag:"error",value});
+  const rows=[
+    {name:"Общее😀",values:[1n,2n,-5n],events:[ok(12,["Общее😀","A😀"]),err("ошибка"),ok(2,[])]},
+    {name:"Общее😀",values:[8n,7n],events:[err("ошибка"),ok(-4,["Общее😀",""])]},
+    {name:"",values:[],events:[]}
+  ];
+  for(const xs of [[],rows.slice(0,1),rows]){
+    const packed=packNativeRecordRegion(c.machine,xs);
+    assert.equal(packed.count,xs.length);
+    if(xs.length===3)assert.ok(packed.sharedSpans>=4);
+    c.region.fill(0x6b);c.region.set(packed.bytes);
+    const compare=(name,args)=>assert.equal(c.check(name,[xs.length,...Object.values(args)]),
+      BigInt(runNativeProgram(p,name,{xs,...args})),name);
+    for(const name of ["total","amount","chars"])compare(name,{});
+    for(const i of [-1n,0n,1n,2n,3n]){
+      compare("size",{i});compare("nested_sum",{i});
+      for(const j of [-1n,0n,1n,2n,3n,8n]){
+        compare("value",{i,j});compare("sliced",{i,j});
+        for(const k of [0n,1n,3n])compare("read",{i,j,k,l:1n});
+      }
+    }
+  }
+  execute(dir,"recursive-spans",c);
+  const packed=packNativeRecordRegion(c.machine,rows);
+  c.region.set(packed.bytes);
+  const view=new DataView(c.memory.buffer),
+    field=name=>c.machine.fields[c.machine.typedRecordLayout.coordinates.findIndex(x=>x.path.join(".")===name)],
+    address=(f,i=0)=>rows.length*f.base+i*f.stride+f.offset;
+  const nameOffset=address(field("name.$offset")),valuesLength=address(field("values.$length")),valuesOffset=address(field("values.$offset"));
+  view.setUint32(nameOffset,0xffffffff,true);
+  c.check("chars",[rows.length],{trap:true});
+  c.region.set(packed.bytes);view.setUint32(valuesLength,17,true);
+  c.check("total",[rows.length],{trap:true});
+  c.region.set(packed.bytes);
+  const offset=view.getUint32(valuesOffset,true);
+  view.setBigInt64(offset,9223372036854775807n,true);
+  c.check("value",[rows.length,0n,0n],{trap:true});
+  execute(dir,"recursive-span-bounds",c);
+  assert.throws(()=>packNativeRecordRegion(c.machine,[{...rows[0],values:[10n**30n]}]),/field domain/);
+  assert.throws(()=>packNativeRecordRegion(c.machine,[{...rows[0],values:Array(17).fill(0n)}]),/capacity/);
+});

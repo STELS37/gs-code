@@ -2348,20 +2348,47 @@ default, certificates and constructive edit path admit choices. Arbitrary
 symbolic sequence operations inside alternative payloads retain the
 ordinary undecided proof fragments.
 
-The packed record backend derives ordered numeric/Boolean leaf
-coordinates from the canonical sequence element type. Its existing
-layout and physical address proof determine storage widths, with a
-default aligned layout when no physical layout is supplied. Typed
-length and scalar field demands lower directly to existing checked
-loads. A scalar fold derives a typed indexed transition and revalidates
-it in the canonical language before using the existing recurrence
-compiler. Boolean states retain their Boolean representation; independent
-additive increments use a finite-horizon interval proof, and other
-integer transitions retain the existing inductive range proof.
-This emits both WASM and direct x86-64 SysV code. The explicit physical
-domain must represent every actual arithmetic intermediate. Arbitrary
-text, alternative-valued and dynamically nested collections are not yet
-covered by this machine projection.
+The packed record backend derives ordered scalar coordinates and
+collection spans from the canonical sequence element type. A choice
+stores its canonical tag ordinal and the coordinates of each payload;
+only the active payload contributes to a scalar projection or equality.
+A text region stores UTF-16 code units. A nested collection stores a
+region-relative unsigned offset and element count. Its payload is
+addressed through another instance of the same packed layout, with
+independent count and extent evidence. The count check bounds the
+address multiplication before the extent is compared with both the
+actual admitted region and the address domain. This works recursively
+through records, choices and sequences; immutable spans can alias.
+
+Scalar projection carries length and index demands through fields,
+alternatives, constructors, concatenations and indexed updates. A text
+slice clamps its endpoints and forwards code-unit demand to the original
+text. No intermediate string or collection is required for these
+demands. A scalar fold derives a typed indexed transition with the free
+variables of its source view and revalidates it in the canonical
+language before using the existing recurrence compiler. Nested folds
+use the same procedure. Boolean states retain their representation;
+independent additive increments use a finite-horizon interval proof,
+and other integer transitions retain the inductive range proof.
+
+The backend emits WASM and direct x86-64 SysV code. Optional
+`maximumRecords` and per-type `collectionDomains` express physical
+capacities and storage widths; the mathematical source types remain
+unchanged. These capacities are checked on admission and on nested
+span demand. Signed safe64 fields and choice tags are checked before
+their narrower mathematical intervals are used. The host packing
+adapter uses canonical value admission, derives its coordinates from
+the same layout, allocates the final region once and shares repeated
+immutable text spans. Existing fixed-width record and integer layouts
+are unchanged.
+
+The projection covers scalar demands and nested scalar reductions.
+Dynamic collection-producing mutation and ownership reasoning over
+nested span aliases remain separate physical lowering work; the
+fixed-width mutable-region nonaliasing proof is not sufficient for
+these spans. The explicit physical domain must represent each actual
+arithmetic intermediate. General structural equality over dynamically
+sized nested payloads is not yet a machine projection.
 
 #### Structural records and heterogeneous products
 

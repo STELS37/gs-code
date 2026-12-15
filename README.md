@@ -817,8 +817,13 @@ total tag test and fallback projection.
 
 Universal map/filter/fold pipelines can share a traversal, including
 multiple reductions over the same producer. The physical record compiler
-also accepts numeric/Boolean nested record sequences directly for scalar
-reads and reductions; field coordinates follow the canonical type.
+accepts recursively typed collections, including choices and UTF-16
+texts, for scalar reads and nested reductions. Field coordinates and
+nested span layouts follow the canonical type. For a finite physical
+domain, `compileNativeRecordBuffer` emits either WASM or direct x86-64
+code, and `packNativeRecordRegion` admits values using the same typed
+layout. Text slices and concatenations can serve scalar demands without
+materializing a string.
 
 ### Named structural products
 
