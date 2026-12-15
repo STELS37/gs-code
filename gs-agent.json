@@ -1059,6 +1059,26 @@
             "test/native-checkpoint-query.test.mjs"
           ],
           "docs": "docs/ARCHITECTURE.md#cold-checkpoint-execution"
+        },
+        "durableTree": {
+          "source": "src/native-state-tree.mjs",
+          "identity": "gs-code/native-state-tree-v1",
+          "backend": "tree",
+          "applicationOption": "stateBackend",
+          "cliOption": "--state-backend tree",
+          "test": [
+            "node",
+            "--test",
+            "test/native-state-tree.test.mjs"
+          ],
+          "integration": [
+            "xvfb-run",
+            "-a",
+            "node",
+            "integration/native-app/viewport.mjs",
+            "--tree"
+          ],
+          "docs": "docs/ARCHITECTURE.md#durable-tree-state"
         }
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
@@ -1125,5 +1145,5 @@
       ]
     ]
   },
-  "identity": "55cf53280aba964c8cfc351c056ec829e7eff575e4fe586392658789a7e89c5d"
+  "identity": "11b41a84c8e530563669143f79673f833fcecf0e41340ad0104d6ec826fff69d"
 }

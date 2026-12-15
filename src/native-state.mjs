@@ -189,14 +189,14 @@ function violations(expressions,env,kind){
 }
 // current has already passed all invariants. An operation can change only its
 // write slots, so an invariant disjoint from those slots remains true.
-function transitionValues(model,current,operation,args,stats,verified){
+function transitionValues(model,current,operation,args,stats,verified,render=view){
   const plan=plans.get(model).runtime.get(operation);
   if(!plan)fail("unknown operation "+operation);
   const {op,updates,relevant}=plan;
   const values=nativeArguments(op,args,{persistentSequences:true}),argumentsMap=new Map(op.parameters.map((p,i)=>["a"+i,values.get(p.name)]));
   const input={get:name=>argumentsMap.has(name)?argumentsMap.get(name):current.get(name)};
   const blocked=violations(op.requires,input,"precondition");
-  if(blocked.length)return {status:"rejected",reason:"precondition",before:view(model,current),violations:blocked};
+  if(blocked.length)return {status:"rejected",reason:"precondition",before:render(model,current),violations:blocked};
   // Every RHS sees the old state. Only after validating the complete patch
   // may the caller install it into its transaction-local mutable state.
   const patch=new Map(updates.map(u=>{
@@ -223,7 +223,7 @@ function transitionValues(model,current,operation,args,stats,verified){
     ...relevant.flatMap(r=>evaluateNative(r.expression,next)?[]:[{kind:"invariant",index:r.index}]),
     ...violations(op.ensures,output,"postcondition")
   ];
-  if(issues.length)return {status:"rejected",reason:"guarantee",before:view(model,current),proposed:view(model,next),violations:issues};
+  if(issues.length)return {status:"rejected",reason:"guarantee",before:render(model,current),proposed:render(model,next),violations:issues};
   return {status:"ok",patch,effects:op.effects};
 }
 function install(current,patch){for(const [slot,value] of patch)current.set(slot,value);}
@@ -276,12 +276,15 @@ export function batchNativeState(input,state,steps,{retainState=false}={}){
   }
   const initial=initialTransition(model,state,retainState);
   if(initial.status!=="ok")return initial;
+  return executeStateSteps(model,input,initial,steps,(before,current,effects)=>finish(model,before,current,effects,retainState),view);
+}
+function executeStateSteps(model,input,initial,steps,finishState,render){
   const current=initial.current;
   const reads=new Set(),writes=new Set();
   const verified=verifiedPlans.get(input);
   const stats={invariantsEvaluated:initial.initialChecks,invariantsReused:initial.initialReused,invariantsProven:0,postconditionsEvaluated:0,postconditionsProven:0,assignmentEvaluations:0};
   for(let i=0;i<steps.length;i++){
-    const step=steps[i],result=transitionValues(model,current,step.operation,step.arguments,stats,verified);
+    const step=steps[i],result=transitionValues(model,current,step.operation,step.arguments,stats,verified,render);
     if(result.status!=="ok")return {status:"rejected",reason:result.reason,before:initial.before,
       failedStep:i+1,operation:step.operation,failedTransition:result,violations:result.violations};
     install(current,result.patch);
@@ -289,9 +292,50 @@ export function batchNativeState(input,state,steps,{retainState=false}={}){
     for(const field of result.effects.writes)writes.add(field);
   }
   const names=model.fields.map(f=>f.name);
-  return {...finish(model,initial.before,current,{reads:names.filter(n=>reads.has(n)),writes:names.filter(n=>writes.has(n))},retainState),
+  return {...finishState(initial.before,current,{reads:names.filter(n=>reads.has(n)),writes:names.filter(n=>writes.has(n))}),
     stepsApplied:steps.length,execution:stats};
 }
+// The durable tree adapter uses the very same transition evaluator and
+// proof evidence. Its private typed-state capability postpones wire encoding
+// until an explicit public value is requested. The loader is an internal
+// immutable value source; external JSON arguments still undergo admission.
+const typedStates=new WeakMap();
+const typedView=(model,env)=>Object.freeze(Object.fromEntries(model.fields.map((f,i)=>[f.name,env.get("s"+i)])));
+function retainTyped(model,current){
+  const state=typedView(model,current);typedStates.set(state,{model,values:new Map(current)});return state;
+}
+export function establishNativeTypedState(input,state,{readSequence}={}){
+  const model=compileNativeState(input);
+  if(!state||typeof state!=="object"||Object.keys(state).length!==model.fields.length||
+    model.fields.some(f=>!own(state,f.name)))fail("invalid typed state fields");
+  const values=new Map(model.fields.map((field,i)=>{
+    const value=field.type==="ints"&&readSequence?readSequence(field.name,state[field.name]):
+      nativeArguments({parameters:[field]},{[field.name]:state[field.name]},{persistentSequences:true}).get(field.name);
+    if(field.type==="ints"&&readSequence&&!isNativePersistentSequence(value)&&!(Array.isArray(value)&&Object.isFrozen(value)&&value.every(v=>typeof v==="bigint")))fail("expected immutable sequence source");
+    return ["s"+i,value];
+  }));
+  if(violations(model.invariants,values,"initial-invariant").length)fail("initial state violates invariants");
+  return retainTyped(model,values);
+}
+export function prepareNativeTypedStateRequest(input,state,request){
+  const model=compileNativeState(input),evidence=typedStates.get(state);
+  if(evidence?.model!==model)fail("expected admitted typed state");
+  const batch=own(request,"steps");
+  if(batch&&(own(request,"operation")||own(request,"arguments")))fail("supply an operation or transaction, not both");
+  const steps=batch?request.steps:[{operation:request.operation,arguments:request.arguments}];
+  if(!Array.isArray(steps)||!steps.length)fail("expected a nonempty transaction");
+  for(const step of steps){
+    shape(step,["operation","arguments"]);
+    if(typeof step.operation!=="string"||!step.operation)fail("invalid transaction operation");
+  }
+  const initial={current:new Map(evidence.values),before:state,initialChecks:0,initialReused:model.invariants.length};
+  return executeStateSteps(model,input,initial,steps,(before,current,effects)=>{
+    const after=retainTyped(model,current);
+    const changed=model.fields.filter(f=>!nativeEqual(before[f.name],after[f.name])).map(f=>({field:f.name,before:before[f.name],after:after[f.name]}));
+    return {status:"ok",before,after,changed,effects};
+  },typedView);
+}
+
 // A wave contains only operations with no write/read or write/write hazard.
 // Reads by invariants unaffected by a patch have already been discharged by
 // the initial invariant check. Edges preserve every conflicting pair's order.

@@ -3,6 +3,7 @@
 // revision. The full wire ABI remains available for non-demand clients.
 import {nativePresentationDemandPlan,validNativeKey} from "./native-keyed-presentation.mjs";
 import {nativeSequenceValues,isNativeSequence,nativeSequenceAt} from "./native-persistent-sequence.mjs";
+import {encodeNativeValue} from "./native-values.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const exact=(value,required,optional=[])=>object(value)&&required.every(k=>Object.hasOwn(value,k))&&
@@ -84,7 +85,7 @@ export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=
   }
   function wire(binding){
     const value=read(binding);
-    return isNativeSequence(value)?Array.from(nativeSequenceValues(value),String):typeof value==="bigint"?String(value):value;
+    return encodeNativeValue(value);
   }
   function snapshot(identity,{presentation=false,windows=[],ranges=[]}={}){
     const requested=new Map(windows.map(w=>[w.id,w]));
@@ -96,16 +97,17 @@ export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=
   }
   // A presentation receipt can omit unconsumed arrays, but must still
   // describe the operation outcome and the actual changed field names.
-  function receipt(result){
-    const selected=(state,scope)=>state?Object.fromEntries(Object.entries(state).filter(([name])=>plan.fields[scope].has(name))):state;
-    const changes=result.changed?.map(c=>plan.fields.state.has(c.field)?c:{
-      field:c.field,...(Array.isArray(c.before)?{beforeLength:c.before.length,afterLength:c.after.length}:{omitted:true})});
+  function receipt(result,{typed=false}={}){
+    const wire=value=>typed?encodeNativeValue(value):value;
+    const selected=(state,scope)=>state?Object.fromEntries(Object.entries(state).filter(([name])=>plan.fields[scope].has(name)).map(([name,value])=>[name,wire(value)])):state;
+    const changes=result.changed?.map(c=>plan.fields.state.has(c.field)?{field:c.field,before:wire(c.before),after:wire(c.after)}:{
+      field:c.field,...(isNativeSequence(c.before)?{beforeLength:c.before.length,afterLength:c.after.length}:{omitted:true})});
     const {state,before,after,proposed,changed,viewChanges,failedTransition,...rest}=result;
     return {...rest,
       ...(state?{state:selected(state,"state")}:{}),...(before?{before:selected(before,"state")}:{}),
       ...(after?{after:selected(after,"state")}:{}),...(proposed?{proposed:selected(proposed,"state")}:{}),
       ...(changes?{changed:changes}:{}),...(viewChanges?{viewChanges:selected(viewChanges,"view")}:{}),
-      ...(failedTransition?{failedTransition:receipt(failedTransition)}:{})};
+      ...(failedTransition?{failedTransition:receipt(failedTransition,{typed})}:{})};
   }
   return {validateWindows,validateRanges,snapshot,receipt,viewNames:new Set(plan.fields.view.keys()),available:plan.remote.size>0};
 }

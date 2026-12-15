@@ -5,11 +5,13 @@ import {realpathSync} from "node:fs";
 import path from "node:path";
 import {selectNativeStorageBackend} from "./native-storage-backend.mjs";
 import {openNativeStateJournal} from "./native-state-journal.mjs";
+import {openNativeStateTree} from "./native-state-tree.mjs";
 import {compileNativeState,establishNativeState,prepareNativeStateRequest,nativeStateExecutionInfo,NativeStateConflictError} from "./native-state.mjs";
 import {hashObject} from "./snapshot.mjs";
 
 const require=createRequire(import.meta.url);
 export function openNativeStateStore(path,input,{backend}={}){
+  if(backend==="tree")return openNativeStateTree(path,input);
   if(selectNativeStorageBackend(path,backend)==="native")return openNativeStateJournal(path,input);
   const {DatabaseSync}=require("node:sqlite");
   const model=compileNativeState(input),db=new DatabaseSync(path);
@@ -123,7 +125,8 @@ export function openNativeStateStore(path,input,{backend}={}){
 
 // Legacy state stores retain only the latest state, not historical deltas.
 // Preserve that exact revision and state fingerprint as the native genesis.
-export function migrateNativeStateStore(source,destination,input){
+export function migrateNativeStateStore(source,destination,input,{backend="native"}={}){
+  if(!["native","tree"].includes(backend))throw new Error("Unknown migration destination backend");
   const sourcePath=realpathSync(source),targetPath=path.resolve(destination);
   let targetReal;
   try{targetReal=realpathSync(targetPath);}catch(error){if(error.code!=="ENOENT")throw error;}
@@ -131,15 +134,16 @@ export function migrateNativeStateStore(source,destination,input){
   const from=openNativeStateStore(sourcePath,input);let to;
   try{
     const snapshot=from.snapshot();
-    to=openNativeStateStore(targetPath,input,{backend:"native"});
+    to=openNativeStateStore(targetPath,input,{backend});
     let result;
     try{result=to.initializeSnapshot(snapshot);}
     catch(error){
       if(!/already initialized/.test(error.message))throw error;
       result=to.snapshot();
-      if(result.revision!==snapshot.revision||result.stateHash!==snapshot.stateHash)
+      if(result.revision!==snapshot.revision||result.modelHash!==snapshot.modelHash||
+        (backend==="tree"?hashObject(result.state)!==hashObject(snapshot.state):result.stateHash!==snapshot.stateHash))
         throw new Error("Destination state differs from source");
     }
-    return {status:"migrated",...result};
+    return {status:"migrated",...result,...(backend==="tree"?{sourceStateHash:snapshot.stateHash}:{})};
   }finally{try{to?.close();}finally{from.close();}}
 }

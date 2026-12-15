@@ -10,6 +10,8 @@ import {nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
 import {knownNativeSequence} from "./native-persistent-sequence.mjs";
 import {createNativeApplicationDemand} from "./native-application-demand.mjs";
 import {openNativeCheckpointQuery} from "./native-checkpoint-query.mjs";
+import {createNativeTreeApplicationState} from "./native-tree-application.mjs";
+import {nativeStateTreeIdentity} from "./native-state-blocks.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "./native-projection.mjs";
 
 const own=(v,k)=>Object.hasOwn(v,k);
@@ -31,7 +33,7 @@ function exact(value,required,optional=[]){
     Object.keys(value).some(k=>!required.includes(k)&&!optional.includes(k)))
     invalid("Invalid application request envelope");
 }
-export async function createNativeApplication({model,storePath,initialState,solver,proofCacheDir,proofSpace=proofCacheDir===undefined,resources,maxObservationBytes,startupCheckpoint}){
+export async function createNativeApplication({model,storePath,initialState,solver,proofCacheDir,proofSpace=proofCacheDir===undefined,resources,maxObservationBytes,startupCheckpoint,stateBackend}){
   const compiled=compileNativeApplicationModel(model);
   const execution=await compileVerifiedNativeState(compiled.state,{solver,proofCacheDir,proofSpace});
   const descriptor=describeNativeState(execution);
@@ -44,13 +46,13 @@ export async function createNativeApplication({model,storePath,initialState,solv
     encoding:{int:"decimal-string",bool:"boolean",
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="ints")?{ints:"decimal-string-array"}:{}),
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="text")?{text:"string"}:{})},
-    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true,sequenceRanges:true}:{}),...(hasWindows?{presentationDemand:true}:{})}
+    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true,sequenceRanges:true}:{}),...(hasWindows?{presentationDemand:true}:{}),...(stateBackend==="tree"?{stateIdentity:nativeStateTreeIdentity}:{})}
   };
   const contract=immutable({...semanticContract,contractHash:hashObject(semanticContract),
     optimization:descriptor.optimization});
   const operations=new Set(contract.operations.map(o=>o.name));
-  const store=openNativeStateStore(storePath,execution);
-  let head,projection,cold;
+  const store=openNativeStateStore(storePath,execution,{backend:stateBackend});
+  let head,projection,cold,tree;
   function remember(snapshot){
     head={modelHash:contract.modelHash,revision:snapshot.revision,stateHash:snapshot.stateHash,state:immutable(snapshot.state)};
   }
@@ -62,14 +64,18 @@ export async function createNativeApplication({model,storePath,initialState,solv
     remember(snapshot);projection=next;
   }
   try{
-    if(startupCheckpoint!==undefined){
+    if(stateBackend==="tree"){
+      if(startupCheckpoint!==undefined)invalid("Tree state does not use a legacy checkpoint token");
+      if(initialState!==undefined)store.initialize(initialState);
+      tree=createNativeTreeApplicationState({store,contract,graph:compiled.graph,invalid});
+    }else if(startupCheckpoint!==undefined){
       if(initialState!==undefined)invalid("An initial state and a startup checkpoint are distinct sources");
       cold=openNativeCheckpointQuery({model,directory:storePath,token:startupCheckpoint});
       if(!cold.current()){cold.close();cold=undefined;}
     }else if(initialState!==undefined)store.initialize(initialState);
-    if(!cold)ensureResident();
-  }catch(error){cold?.close();store.close();throw error;}
-  const demand=createNativeApplicationDemand(contract,binding=>{
+    if(!cold&&!tree)ensureResident();
+  }catch(error){tree?.close();cold?.close();store.close();throw error;}
+  const demand=tree?.planner??createNativeApplicationDemand(contract,binding=>{
     if(binding.startsWith("state.")){
       const value=head.state[binding.slice(6)];return knownNativeSequence(value)??value;
     }
@@ -149,6 +155,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
         invalid("Demand requires an exact revision and state fingerprint");
       if(own(value,"presentation")&&typeof value.presentation!=="boolean")invalid("Invalid presentation demand");
       demand.validateWindows(own(value,'windows')?value.windows:[]);demand.validateRanges(own(value,'ranges')?value.ranges:[]);
+      if(tree)return tree.query(value,pinned);
       if(cold?.current()){
         if(pinned&&(value.expectedRevision!==cold.identity.revision||value.expectedStateHash!==cold.identity.stateHash))
           throw new NativeStateConflictError("Stale native application demand");
@@ -159,8 +166,9 @@ export async function createNativeApplication({model,storePath,initialState,solv
         throw new NativeStateConflictError("Stale native application demand");
       return demand.snapshot(identity(),value);
     },
-    storageMetrics(){return cold?{mode:"checkpoint",...cold.metrics()}:{mode:"resident"};},
+    storageMetrics(){if(tree)return tree.metrics();return cold?{mode:"checkpoint",...cold.metrics()}:{mode:"resident"};},
     snapshot(){
+      if(tree)return tree.snapshot();
       ensureResident();reconcile(store.residentSnapshot());
       return {...head,contractHash:contract.contractHash,...(projection?{views:projection.snapshot()}:{})};
     },
@@ -174,6 +182,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
         response!=="full"&&(!req.expectedStateHash||response!=="presentation"&&mode!=="apply"))
         invalid("Delta responses require an exact base state fingerprint and a supported response mode");
       if(response==="presentation")demand.validateWindows(own(value,"windows")?value.windows:[]);
+      if(tree)return tree.invoke(mode,req,response,value.windows??[]);
       ensureResident();
       const result=store[mode](req,{resident:true});
       if(mode==="preview"&&result.status==="ok"&&projection){
@@ -197,7 +206,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
       }
       return {...result,...(projection?{views:projection.snapshot(),viewChanges:update.delta.views,projection:update.projection}:{})};
     },
-    close(){try{cold?.close();projection?.close();}finally{store.close();}}
+    close(){try{tree?.close();cold?.close();projection?.close();}finally{store.close();}}
   });
 }
 export function classifyNativeApplicationError(error){

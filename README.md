@@ -1085,6 +1085,12 @@ Use `native-app-checkpoint-query` for pinned reads or supply the
 issued checkpoint receipt to `native-app-serve --checkpoint-token`.
 See [cold checkpoint execution](docs/ARCHITECTURE.md#cold-checkpoint-execution).
 
+An opt-in tree state backend commits canonical immutable sequence
+blocks and a small state root in the existing native journal.
+The ordinary GS transition evaluator can update a cold typed value
+without flattening it. Use `--state-backend tree` with the state and
+application commands. See [durable tree state](docs/ARCHITECTURE.md#durable-tree-state).
+
 Add `viewport 480` to a repeat declaration for demand-based
 materialization. The browser provides measured continuous scrolling and
 ordinal seeking; Tk and terminal provide addressable item windows.

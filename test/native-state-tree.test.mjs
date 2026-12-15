@@ -1,0 +1,202 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync,readdirSync,readFileSync,writeFileSync,statSync} from "node:fs";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {compileNativeState,prepareNativeTypedStateRequest,establishNativeTypedState,prepareNativeStateRequest} from "../src/native-state.mjs";
+import {nativeSequenceAt,nativeSequenceEqualRange,lazyNativeSequence,nativeSequenceSet,nativeSequenceValues,persistentNativeSequence,nativeSequenceConcat} from "../src/native-persistent-sequence.mjs";
+import {encodeNativeValue} from "../src/native-values.mjs";
+const model=[
+  "state keys:ints; state total:int;",
+  "invariant before.total >= 0;",
+  "op edit(i:int,v:int) set keys = ints_set(before.keys,arg.i,arg.v);",
+  "op append(v:int) set keys = ints_concat(before.keys,ints(arg.v));",
+  "op set_total(n:int) set total = arg.n;",
+  "op replace(next:ints) set keys = arg.next;"
+].join("\n");
+const initial={keys:Array.from({length:100000},(_,i)=>String(i)),total:"0"};
+function fixture(t){const dir=mkdtempSync(path.join(tmpdir(),"gs-tree-state-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));return dir;}
+const open=dir=>openNativeStateStore(dir,model,{backend:"tree"});
+const request=(head,operation,args)=>({expectedRevision:head.revision,expectedStateHash:head.stateHash,operation,arguments:args});
+test("exact interval comparison avoids decoding identical lazy leaves and agrees with different shapes",()=>{
+  let decoded=0;
+  const a=lazyNativeSequence(100000,(start,count)=>{decoded+=count;return Array.from({length:count},(_,i)=>BigInt(start+i));});
+  const b=nativeSequenceSet(nativeSequenceSet(a,10n,-1n),90000n,-2n);
+  const before=decoded;
+  assert.equal(nativeSequenceEqualRange(a,b,1024,89000),true);
+  assert.equal(decoded,before);
+  assert.equal(nativeSequenceEqualRange(a,b,0,11),false);
+  assert.equal(nativeSequenceEqualRange(a,b,90000,90001),false);
+  const flat=Array.from({length:2048},(_,i)=>BigInt(i));
+  const x=persistentNativeSequence(flat),y=nativeSequenceConcat(persistentNativeSequence(flat.slice(0,1025)),flat.slice(1025));
+  assert.equal(nativeSequenceEqualRange(x,y,123,1987),true);
+  let seed=731;const rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  for(let i=0;i<150;i++){
+    const start=rand(2048),end=start+rand(2049-start),at=rand(2048),z=nativeSequenceSet(y,BigInt(at),-7n);
+    assert.equal(nativeSequenceEqualRange(x,z,start,end),!(start<=at&&at<end));
+  }
+});
+test("cold sparse point and distant batch edits commit canonical roots without full value materialization",t=>{
+  const dir=fixture(t),a=open(dir);
+  const initialHead=a.initialize(initial);
+  assert.equal(initialHead.stateIdentity,"gs-code/native-state-tree-v1");a.close();
+  const b=open(dir);
+  try{
+    const base=b.typedSnapshot();
+    assert.equal(b.storageMetrics().readNodes,0);
+    const before=b.storageMetrics();
+    const result=b.apply(request(base,"edit",{i:"99998",v:"-7"}),{typed:true});
+    assert.equal(result.revision,1);assert.notEqual(result.stateHash,base.stateHash);
+    assert.equal(nativeSequenceAt(result.state.keys,99998),-7n);
+    assert.equal(nativeSequenceAt(base.state.keys,99998),99998n);
+    const after=b.storageMetrics();
+    assert.equal(after.writtenNodes-before.writtenNodes,3);
+    assert.equal(after.hashedCells-before.hashedCells,672);
+    const commit=statSync(path.join(dir,"commits","0000000000000001.json")).size;
+    assert.ok(commit<1500);
+    t.diagnostic(JSON.stringify({keys:initial.keys.length,readNodes:after.readNodes,decodedCells:after.decodedCells,
+      hashedCells:after.hashedCells,writtenNodes:after.writtenNodes,writtenBytes:after.writtenBytes,commitBytes:commit}));
+    const old=b.typedSnapshot();
+    assert.throws(()=>b.apply({...request(old,"edit",{}),steps:undefined},{typed:true}),/supply an operation or transaction/);
+    const head=b.typedSnapshot(),prior=b.storageMetrics(),batch=b.apply({
+      expectedRevision:head.revision,expectedStateHash:head.stateHash,steps:[
+        {operation:"edit",arguments:{i:"20",v:"-10"}},
+        {operation:"edit",arguments:{i:"70000",v:"-11"}}
+      ]},{typed:true});
+    assert.equal(batch.revision,2);assert.equal(batch.stepsApplied,2);
+    assert.equal(nativeSequenceAt(batch.state.keys,20),-10n);assert.equal(nativeSequenceAt(batch.state.keys,70000),-11n);
+    const batchMetrics=b.storageMetrics();
+    assert.equal(batchMetrics.hashedCells-prior.hashedCells,2048);
+    assert.equal(batchMetrics.writtenNodes-prior.writtenNodes,5);
+    const expected=[...initial.keys];expected[20]="-10";expected[70000]="-11";expected[99998]="-7";
+    const other=open(path.join(dir,"canonical"));
+    try{
+      const independently=other.initialize({keys:expected,total:"0"});
+      assert.equal(independently.stateHash,batch.stateHash);
+    }finally{other.close();}
+    b.checkpoint();
+    const verified=b.audit();assert.equal(verified.decodedCells,100000);
+    assert.deepEqual(b.snapshot().state,{keys:expected,total:"0"});
+  }finally{b.close();}
+  const c=open(dir);try{const cold=c.typedSnapshot();assert.equal(cold.revision,2);assert.equal(c.storageMetrics().readNodes,0);
+    assert.equal(nativeSequenceAt(cold.state.keys,70000),-11n);
+  }finally{c.close();}
+});
+test("rejections and previews publish no blocks, concurrent handles detect stale revisions and recover",t=>{
+  const dir=fixture(t),a=open(dir),b=open(dir);
+  try{
+    a.initialize(initial);const head=b.typedSnapshot(),before=b.storageMetrics();
+    const preview=b.preview(request(head,"edit",{i:10,v:-5}),{typed:true});
+    assert.equal(preview.status,"ok");assert.equal(nativeSequenceAt(preview.after.keys,10),-5n);
+    assert.equal(b.typedSnapshot().revision,0);assert.equal(b.storageMetrics().writtenNodes,before.writtenNodes);
+    const bad=b.apply({expectedRevision:0,steps:[
+      {operation:"edit",arguments:{i:10,v:-5}},
+      {operation:"set_total",arguments:{n:-1}}
+    ]},{typed:true});
+    assert.equal(bad.status,"rejected");assert.equal(bad.failedStep,2);
+    assert.equal(b.storageMetrics().writtenNodes,before.writtenNodes);
+    assert.equal(nativeSequenceAt(b.typedSnapshot().state.keys,10),10n);
+    const first=a.apply(request(head,"append",{v:"9007199254740993123456789"}),{typed:true});
+    assert.throws(()=>b.apply(request(head,"edit",{i:0,v:8}),{typed:true}),/Stale/);
+    const refreshed=b.typedSnapshot();assert.equal(refreshed.stateHash,first.stateHash);
+    assert.equal(nativeSequenceAt(refreshed.state.keys,100000),9007199254740993123456789n);
+    const small=b.apply(request(refreshed,"replace",{next:["1","2"]}),{typed:true});
+    const scalar=a.apply(request(small,"set_total",{n:3}),{typed:true});
+    assert.equal(scalar.revision,3);assert.equal(b.typedSnapshot().state.total,3n);
+    assert.deepEqual(b.snapshot().state,{keys:["1","2"],total:"3"});
+    const unchanged=b.apply(request(scalar,"set_total",{n:3}),{typed:true});
+    assert.equal(unchanged.stateHash,scalar.stateHash);assert.equal(unchanged.writtenFields,0);
+  }finally{a.close();b.close();}
+});
+test("typed and ordinary evaluator agree for actual state transitions and reject forged capabilities",()=>{
+  const compiled=compileNativeState(model),typed=establishNativeTypedState(compiled,initial);
+  const req={steps:[{operation:"edit",arguments:{i:"2",v:"7"}},{operation:"append",arguments:{v:"9"}},{operation:"set_total",arguments:{n:"3"}}]};
+  const a=prepareNativeStateRequest(compiled,initial,req),b=prepareNativeTypedStateRequest(compiled,typed,req);
+  assert.deepEqual(Object.fromEntries(Object.entries(b.after).map(([k,v])=>[k,encodeNativeValue(v)])),a.after);
+  assert.deepEqual(b.effects,a.effects);
+  assert.throws(()=>prepareNativeTypedStateRequest(compiled,{...typed},req),/admitted typed state/);
+});
+test("cold reads verify touched node identity; independent audit detects damage outside the demanded range",t=>{
+  const dir=fixture(t),a=open(dir);
+  a.initialize(initial);a.close();
+  const blocks=path.join(dir,"state-blocks"),file=readdirSync(blocks).map(n=>path.join(blocks,n)).find(p=>{
+    const o=JSON.parse(readFileSync(p,"utf8"));return o.values?.[0]==="99328";
+  });
+  assert.ok(file);
+  const good=readFileSync(file),bad=JSON.parse(good);bad.values[0]="-1";writeFileSync(file,JSON.stringify(bad));
+  const b=open(dir);
+  try{
+    assert.equal(nativeSequenceAt(b.typedSnapshot().state.keys,0),0n);
+    assert.throws(()=>nativeSequenceAt(b.typedSnapshot().state.keys,99999),/identity mismatch/);
+    assert.throws(()=>b.audit(),/identity mismatch/);
+  }finally{b.close();writeFileSync(file,good);}
+  const c=open(dir);try{assert.equal(c.audit().status,"verified");}finally{c.close();}
+});
+
+test("tree-backed HTTP application performs cold ordered demand, sparse mutations and legacy wire deltas",async t=>{
+  const {createNativeApplication}=await import("../src/native-application.mjs");
+  const {createNativeHttpServer}=await import("../src/native-http.mjs");
+  const ui=model.replace("op edit(i:int,v:int)","view entities:ints = state.keys; view count:int = ints_len(state.keys); op edit(i:int,v:int)")+
+    '\nscreen "Tree"; value count "Count" view.count; value total "Total" state.total; repeat entities "Items" view.entities viewport 480; value key "Key" item.key; end; end;';
+  const dir=fixture(t),keys=initial.keys.map(k=>String(BigInt(k)*2n)),opts={model:ui,storePath:dir,stateBackend:"tree",solver:"native"};
+  const created=await createNativeApplication({...opts,initialState:{keys,total:"0"}});created.close();
+  const server=await createNativeHttpServer(opts);
+  try{
+    await new Promise((resolve,reject)=>{server.server.once("error",reject);server.server.listen(0,"127.0.0.1",resolve);});
+    const origin="http://127.0.0.1:"+server.server.address().port,contractHash=server.contract.contractHash;
+    const post=async(p,body)=>{
+      const r=await fetch(origin+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+      return {status:r.status,body:await r.json()};
+    };
+    const base=s=>({contractHash,expectedRevision:s.revision,expectedStateHash:s.stateHash});
+    assert.equal(server.storageMetrics().readNodes,0);
+    const first=await post("/api/demand",{contractHash,presentation:true});
+    assert.equal(first.status,200);assert.equal(first.body.views.count,"100000");
+    assert.equal(first.body.windows[0].length,100000);
+    assert.ok(server.storageMetrics().decodedCells<=2048);
+    const far=await post("/api/demand",{...base(first.body),windows:[{id:"entities",start:99995,count:5,track:["199998","-1"]}]});
+    assert.equal(far.status,200);assert.deepEqual(far.body.windows[0].keys,keys.slice(-5));
+    assert.deepEqual(far.body.windows[0].locations,[["199998",99999],["-1",null]]);
+    const preview=await post("/api/preview",{...base(first.body),operation:"edit",arguments:{i:"99998",v:"199997"},response:"presentation"});
+    assert.equal(preview.status,200);assert.equal(preview.body.status,"ok");
+    assert.deepEqual(preview.body.changed,[{field:"keys",beforeLength:100000,afterLength:100000}]);
+    const applied=await post("/api/apply",{...base(first.body),operation:"edit",arguments:{i:"99998",v:"199997"},response:"presentation",
+      windows:[{id:"entities",start:99995,count:5,track:["199996","199997"]}]});
+    assert.equal(applied.status,200);assert.equal(applied.body.status,"applied");assert.equal(applied.body.revision,1);
+    assert.deepEqual(applied.body.snapshot.windows[0].keys,["199990","199992","199994","199997","199998"]);
+    assert.deepEqual(applied.body.snapshot.windows[0].locations,[["199996",null],["199997",99998]]);
+    const metrics=server.storageMetrics();
+    assert.equal(metrics.mode,"tree");assert.ok(metrics.decodedCells<10000);
+    assert.equal(metrics.hashedCells,672);assert.equal(metrics.writtenNodes,3);
+    t.diagnostic(JSON.stringify({coldTreeHTTP:metrics,initialResponseBytes:Buffer.byteLength(JSON.stringify(first.body)),
+      mutationResponseBytes:Buffer.byteLength(JSON.stringify(applied.body))}));
+    const stale=await post("/api/apply",{...base(first.body),operation:"append",arguments:{v:"200000"},response:"presentation"});
+    assert.equal(stale.status,409);
+    const delta=await post("/api/apply",{...base(applied.body),operation:"append",arguments:{v:"200000"},response:"sequence-delta"});
+    assert.equal(delta.status,200);
+    assert.deepEqual(delta.body.delta.sequences.state.keys.edits,[[100000,0,["200000"]]]);
+    assert.deepEqual(delta.body.delta.sequences.views.entities.edits,[[100000,0,["200000"]]]);
+    const full=await(await fetch(origin+"/api/state")).json();
+    assert.equal(full.revision,2);assert.equal(full.state.keys.at(-1),"200000");
+    assert.equal(full.views.count,"100001");
+  }finally{await server.close();}
+  const reopened=await createNativeApplication(opts);
+  try{assert.equal(reopened.storageMetrics().readNodes,0);const data=reopened.demand({contractHash:reopened.contract.contractHash,
+    ranges:[{binding:"state.keys",start:99998,count:3}]});
+    assert.deepEqual(data.ranges[0].values,["199997","199998","200000"]);assert.equal(data.revision,2);
+  }finally{reopened.close();}
+});
+test("explicit migration preserves source values and revision while changing identity scheme",t=>{
+  const dir=fixture(t),source=path.join(dir,"legacy.sqlite"),target=path.join(dir,"tree");
+  const a=openNativeStateStore(source,model);a.initialize({keys:["7","9"],total:"0"});
+  a.apply({expectedRevision:0,operation:"set_total",arguments:{n:"8"}});a.close();
+  return import("../src/native-state-store.mjs").then(({migrateNativeStateStore})=>{
+    const migrated=migrateNativeStateStore(source,target,model,{backend:"tree"});
+    assert.equal(migrated.revision,1);assert.deepEqual(migrated.state,{keys:["7","9"],total:"8"});
+    assert.notEqual(migrated.sourceStateHash,migrated.stateHash);
+    assert.equal(migrateNativeStateStore(source,target,model,{backend:"tree"}).stateHash,migrated.stateHash);
+    const legacy=openNativeStateStore(source,model);
+    try{assert.equal(legacy.snapshot().stateHash,migrated.sourceStateHash);}finally{legacy.close();}
+  });
+});

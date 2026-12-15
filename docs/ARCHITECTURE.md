@@ -4541,8 +4541,114 @@ bounds. The tests include exact output parity, repeated demand,
 ascending/descending keys, unordered duplicates, corruption,
 retirement, stale concurrent updates and transition to ordinary
 transactional execution. The current implementation is in the
-reference runtime; full lazy mutation and incrementally committed
-state identity remain further development.
+reference runtime. The separate tree identity mode below extends
+lazy evaluation to durable mutation without changing old journals.
+
+### Durable tree state
+
+The existing integer-sequence type can be persisted using the
+opt-in tree backend. The logical identity scheme is
+gs-code/native-state-tree-v1, separate from the legacy SHA-256
+of a complete flat state serialization. A canonical root directory
+binds the model and each field's exact value or sequence reference.
+Integer sequences have fixed ordinal leaves of at most 1,024
+values and a canonical radix-32 directory. Its layout is a function
+of the ordered values and length, independent of the interpreter's
+AVL topology, edit history, and physical locations. Other native
+field types retain their exact canonical inline representation.
+
+A sequence reference binds its content hash, length, and derived
+first/last and strict-order metadata. Branches commit to their
+child references. The existing immutable file publication primitive
+publishes content-addressed nodes in state-blocks; repeated content
+is reused. The existing append-only native journal commits the
+small root directory with its exact base fingerprint and revision.
+All newly referenced nodes are durable before the atomic journal
+publication point. Competing transactions retain ordinary optimistic
+conflict semantics. This mode is not an alternative rule engine:
+typed state admission, affected invariants, simultaneous assignments,
+operation guards, proof evidence and ordered batches use the same
+state transition evaluator as the original runtime. The typed
+receipt is materialized only when a flat external value is requested.
+
+Cold opening loads small committed root records, checks the model
+and state identity, and establishes invariants using immutable
+lazy sequence values. A leaf loader authenticates the addressed
+node and exact geometry on access, with a bounded node cache.
+Point updates and batches reuse unaffected canonical intervals
+using exact shared-subtree comparisons, including disjoint changed
+regions. Append/truncation can reuse aligned old intervals.
+An arbitrary insertion/deletion shifts canonical fixed block
+boundaries and can require rebuilding the affected suffix.
+A full audit independently visits all reachable data and checks
+invariants; partial reads are not represented as a full audit.
+
+Strict order evidence is derived at publication and checked against
+leaf values and branch boundaries during reads. Ordered unique
+collections use the same reference directory for ordinal demand
+and tracked-key search. Unordered and duplicate-containing
+collections retain the exact first-occurrence membership fallback.
+The application adapter uses the existing compiled lazy projection
+reader, demand planner, state request validation and response
+formats. It preserves the full, delta, sequence-delta and
+presentation modes. For a presentation request it does not flatten
+unconsumed state or view values. A revision with a changed state
+root obtains a fresh demand projection; an unchanged root can
+retain its computed values.
+
+The existing flat and SQLite stores remain available. Examples:
+
+~~~sh
+node src/cli.mjs native-app-init model.gs tree-directory initial.json --state-backend tree
+node src/cli.mjs native-app-serve model.gs tree-directory 8080 --state-backend tree
+node src/cli.mjs native-app-checkpoint model.gs tree-directory --state-backend tree
+node src/cli.mjs native-state-migrate state-model.gs legacy.sqlite tree-directory --state-backend tree
+~~~
+
+Library callers select backend:"tree" in openNativeStateStore or
+stateBackend:"tree" in createNativeApplication. Explicit migration
+to a separate destination preserves the exact values and revision
+and reports both the legacy source fingerprint and the new tree
+fingerprint. Existing stores are not converted implicitly.
+The tree store exposes typedSnapshot, typed transaction receipts
+and storageMetrics for internal consumers, ordinary flat snapshots
+for explicit requests, and audit for complete reachable-data
+validation.
+
+Reproduce:
+
+~~~sh
+node --test test/native-state-tree.test.mjs
+xvfb-run -a node integration/native-app/viewport.mjs --tree
+~~~
+
+In the 100,000-key experiment a cold open read zero sequence
+nodes. A final-page point edit decoded 1,696 cells and rehashed
+672 cells, publishing three nodes (6,384 logical file bytes)
+and an 824-byte journal record in the ordered-directory format.
+Two distant point edits rehashed two 1,024-cell leaves and
+published five nodes. The independently rebuilt final value had
+the same canonical root. Real HTTP cold demand and the ordered
+point mutation used 585- and 1,297-byte response bodies in the
+reported experiment, with 2,720 decoded cells and three new nodes.
+The real Chromium trace over 100,000 keys initially transferred
+590 bytes of presentation data and decoded 1,024 cells, with two
+mounted items. Far seeking and a scalar operation decoded 1,696
+cells cumulatively and wrote no sequence nodes. The full browser
+task trace passed, including unordered membership changes.
+These are actual logical file/payload sizes and cell counts, not
+total filesystem allocation or universal latency claims.
+
+The implementation currently retains immutable history blocks as
+individual content-addressed files. A losing or interrupted writer
+may leave reusable unreferenced blocks; packing, reachability-based
+reclamation and incremental durable representations of nested
+structured values are further development. Unordered membership
+may still scan a complete sequence. Explicit flat reads, whole
+value invariants, arbitrary edits and some non-integer structured
+values can require full materialization. The new identity scheme
+is implemented in the reference host runtime, not yet a selfhosted
+persistent machine backend.
 
 keys, legacy records, concurrent readers, checkpoints and replica
 atomicity. Initial snapshots and SQLite field persistence still use complete

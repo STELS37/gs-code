@@ -323,3 +323,44 @@ export function describeNativeSequenceSharing(sequences){
   }
   return {versions:sequences.length,logicalCells:logical,physicalCells:cells,leaves,nodes:seen.size,maxHeight};
 }
+
+// Compare an exact ordinal interval without slicing or loading shared lazy
+// leaves. This is used when a durable canonical block intersects more
+// than one changed region of the interpreter's persistent geometry.
+export function nativeSequenceEqualRange(a,b,start,end){
+  if(!isNativeSequence(a)||!isNativeSequence(b)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
+    start<0||end<start||end>Math.min(a.length,b.length))fail("invalid comparison range");
+  if(a===b||start===end)return true;
+  const stack=value=>{
+    const parts=[];
+    function cover(node,lo,hi){
+      if(lo===0&&hi===node.length||node.height===1){parts.push({node,lo,hi});return;}
+      const split=node.left.length;
+      if(hi>split)cover(node.right,Math.max(0,lo-split),hi-split);
+      if(lo<split)cover(node.left,lo,Math.min(hi,split));
+    }
+    cover(isNativePersistentSequence(value)?roots.get(value):{values:value,length:value.length,height:1},start,end);
+    return parts;
+  };
+  const x=stack(a),y=stack(b);
+  function expand(parts){
+    const {node,lo,hi}=parts.pop(),split=node.left.length;
+    if(hi>split)parts.push({node:node.right,lo:Math.max(0,lo-split),hi:hi-split});
+    if(lo<split)parts.push({node:node.left,lo,hi:Math.min(hi,split)});
+  }
+  while(x.length&&y.length){
+    const l=x.at(-1),r=y.at(-1),n=Math.min(l.hi-l.lo,r.hi-r.lo);
+    if(l.node!==r.node||l.lo!==r.lo){
+      if(l.node.height!==1||r.node.height!==1){
+        if(l.node.height!==1&&(r.node.height===1||l.hi-l.lo>=r.hi-r.lo))expand(x);
+        else expand(y);
+        continue;
+      }
+      const lv=l.node.values,rv=r.node.values;
+      for(let i=0;i<n;i++)if(lv[l.lo+i]!==rv[r.lo+i])return false;
+    }
+    l.lo+=n;r.lo+=n;
+    if(l.lo===l.hi)x.pop();if(r.lo===r.hi)y.pop();
+  }
+  return !x.length&&!y.length;
+}

@@ -13,13 +13,18 @@ const model=readFileSync(new URL("../../examples/native-keyed-app.gs",import.met
   .replace("view.entities gap 12;","view.entities gap 12 viewport 480 estimate 220;")
   .replace("op toggle(value:bool)","op append(key:int) set keys = ints_concat(before.keys, ints(arg.key));\nop toggle(value:bool)")
   .replace('action edit_keys "Change membership" replace;','action append_key "Add entity" append;\naction edit_keys "Change membership" replace;');
-const remote=process.argv.includes("--remote");
+const tree=process.argv.includes("--tree"),remote=tree||process.argv.includes("--remote");
 const count=100000,keys=Array.from({length:count},(_,i)=>String(i));
 const initial={keys,chosen:"0",total:"0",available:true};
 const dir=mkdtempSync(path.join(tmpdir(),"gs-viewport-ui-"));
 let app,browser;
 try{
-  app=await createNativeHttpServer({model,initialState:initial,storePath:":memory:",solver:"native"});
+  if(tree){
+    const options={model,storePath:path.join(dir,"tree"),stateBackend:"tree",solver:"native"};
+    const initialized=await createNativeApplication({...options,initialState:initial});initialized.close();
+    app=await createNativeHttpServer(options);
+    assert.equal(app.storageMetrics().readNodes,0);
+  }else app=await createNativeHttpServer({model,initialState:initial,storePath:":memory:",solver:"native"});
   await new Promise((resolve,reject)=>{app.server.once("error",reject);app.server.listen(0,"127.0.0.1",resolve);});
   const origin="http://127.0.0.1:"+app.server.address().port;
   browser=await createChromiumSession(path.join(dir,"chromium"));
@@ -29,7 +34,8 @@ try{
   const viewport="document.querySelector('.virtual-viewport')";
   await wait("document.getElementById('status')?.textContent==='Application loaded'&&"+viewport+"?.dataset.count==='100000'");
   const snapshot=async()=>await evaluate("(()=>{const v="+viewport+";return {count:Number(v.dataset.count),start:Number(v.dataset.start),end:Number(v.dataset.end),origin:Number(v.dataset.origin),logicalTop:Number(v.dataset.logicalTop),physicalHeight:v.scrollHeight,mounted:v.querySelectorAll('.collection-item').length,canvases:v.querySelectorAll('canvas').length,residentKeys:Number(v.dataset.residentKeys)||0}})()");
-  const initialWindow=await snapshot();
+  const initialWindow=await snapshot(),coldTree=tree?app.storageMetrics():undefined;
+  if(tree)assert.ok(coldTree.decodedCells<=2048);
   const resources=await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/api/')).map(r=>({path:new URL(r.name).pathname,bytes:r.decodedBodySize}))");
   if(remote){
     assert.ok(!resources.some(r=>r.path==="/api/state"));
@@ -56,11 +62,12 @@ try{
   await wait("document.querySelector('[data-node=\"choose:0\"] input')?.value==='19'");
   assert.equal(await evaluate("oldForm!==document.querySelector('[data-node=\"choose:0\"]')"),true);
   assert.equal(await evaluate("document.querySelector('[data-node=\"choose:0\"] input').selectionStart"),1);
-  const state=async()=>await(await fetch(origin+"/api/state")).json();
+  const state=async()=>tree?await(await fetch(origin+"/api/demand",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({contractHash:app.contract.contractHash,presentation:true})})).json():await(await fetch(origin+"/api/state")).json();
   const apply=async(operation,args)=>{
     const s=await state();
     const response=await fetch(origin+"/api/apply",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
-      contractHash:s.contractHash,expectedRevision:s.revision,expectedStateHash:s.stateHash,operation,arguments:args})});
+      contractHash:s.contractHash,expectedRevision:s.revision,expectedStateHash:s.stateHash,operation,arguments:args,...(tree?{response:"presentation"}:{})})});
     assert.equal(response.status,200);
   };
   await evaluate("oldForm.querySelector('[data-mode=apply]').click()");
@@ -71,6 +78,8 @@ try{
   await wait("document.getElementById('status').textContent==='Applied successfully.'");
   assert.equal((await state()).state.chosen,farKey);
   assert.equal((await state()).state.total,"7");
+  const sparseMutation=tree?app.storageMetrics():undefined;
+  if(tree){assert.equal(sparseMutation.writtenNodes,0);assert.ok(sparseMutation.decodedCells<10000);}
   // Retire an edited occurrence while it is outside the mounted window.
   await apply("replace",{next:keys.slice(1),total:"12"});
   await evaluate("document.getElementById('refresh').click()");
@@ -96,8 +105,8 @@ try{
     console.error(JSON.stringify({tail:await snapshot(),status:await evaluate("document.getElementById('status').textContent"),result:await evaluate("document.getElementById('result').textContent.slice(0,1500)"),keys:await evaluate("Array.from(document.querySelectorAll('.collection-item'),r=>r.dataset.key)"),resources:await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/api/demand')).slice(-8).map(r=>({bytes:r.decodedBodySize,status:r.responseStatus}))")}));
     throw e;
   }
-  assert.equal((await state()).state.keys.at(-1),"-123");
-  console.log(JSON.stringify({status:"passed",target:remote?"Chromium-remote-viewport":"Chromium-viewport",logicalItems:count,initialDataBytes,initialWindow,far,scrolled,narrow,compact,
+  assert.equal((await(await fetch(origin+"/api/state")).json()).state.keys.at(-1),"-123");
+  console.log(JSON.stringify({status:"passed",target:tree?"Chromium-tree-viewport":remote?"Chromium-remote-viewport":"Chromium-viewport",logicalItems:count,initialDataBytes,coldTree,sparseMutation,initialWindow,far,scrolled,narrow,compact,
     scenarios:["bounded real mount","far seek and segment rebase","native scroll","draft restoration and stale control retirement","far exact operation","offscreen deletion clears drafts","narrow viewport and current state","compact collection response and far insertion"],scenariosPassed:8}));
   await browser.close();browser=null;await app.close();app=null;
   if(!remote){
