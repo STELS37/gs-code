@@ -7,6 +7,7 @@ import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
 
 import {nativeSequenceBuilderPlan,nativeFixedSequenceLength} from "./native-append.mjs";
+import {nativeSequenceObservation,nativeSequenceObservationMatches} from "./native-semantics.mjs";
 import {checkLinearRefutation} from "./native-linear-certificate.mjs";
 import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 import {createNativeWorkCoordinator} from "./native-work.mjs";
@@ -248,6 +249,11 @@ function structurallyTrue(e,extended=false){
   if(e.op==="or")return e.args.some(a=>structurallyTrue(a,extended));
   if(e.op==="not")return e.args[0].op==="literal"&&e.args[0].value===false;
   if(["eq","gte","lte"].includes(e.op)&&sameExpression(e.args[0],e.args[1]))return true;
+  if(e.op==="eq"){
+    const [a,b]=e.args;
+    if((nativeSequenceObservationMatches(a,b,nativeExpressionObjectHash)||
+      nativeSequenceObservationMatches(b,a,nativeExpressionObjectHash))&&!anyExpression(e,isNativeInvocation))return true;
+  }
   if(!extended)return false;
   if(e.op==="eq"&&sameWord(e.args[0],e.args[1]))return true;
 
@@ -263,70 +269,84 @@ function structurallyTrue(e,extended=false){
   return false;
 }
 function usesText(e){return anyExpression(e,n=>n.type==="text");}
-function normalizeCollection(e,appendFor){
-  if(!e.args)return e;
-  const args=e.args.map(a=>normalizeCollection(a,appendFor)),out={...e,args};
-  const [a,b,c]=args;
+function normalizeCollection(root,appendFor){
+  const memo=new Map(),derived=new Map(),exhausted=Symbol("collection normalization effort");
+  let work=0;
+  function tick(n=1){if((work+=n)>100000)throw exhausted;}
+  function normalize(e){
+    if(memo.has(e))return memo.get(e);
+    tick(1+(e.args?.length??0));
+    const value=rewrite(e);memo.set(e,value);return value;
+  }
+  function derive(e){
+    const key=nativeExpressionObjectHash(e);
+    if(!derived.has(key))derived.set(key,normalize(e));
+    return derived.get(key);
+  }
   const length=value=>({op:value.type==="ints"?"ints_len":"seq_len",type:"int",args:[value]});
-  if((e.op==="ints_len"||e.op==="seq_len")&&a.op==="map")
-    return normalizeCollection(length(a.args[0]),appendFor);
-  if(e.op==="seq_len"){
-    if(a.op==="seq")return intTerm(a.args.length-1);
-    if(a.op==="seq_set")return normalizeCollection(length(a.args[0]),appendFor);
-    if(a.op==="seq_concat")return {op:"add",type:"int",args:a.args.map(arg=>normalizeCollection(length(arg),appendFor))};
-    if(a.op==="if"){
-      const lengths=a.args.slice(1).map(arg=>normalizeCollection(length(arg),appendFor));
+  function projectLength(value){
+    if(value.op==="ints")return intTerm(value.args.length);
+    if(value.op==="seq")return intTerm(value.args.length-1);
+    if(["map","map_ints","ints_set","seq_set"].includes(value.op))
+      return derive(length(value.args[0]));
+    if(value.op==="ints_concat"||value.op==="seq_concat")
+      return {op:"add",type:"int",args:value.args.map(arg=>derive(length(arg)))};
+    if(value.op==="if"){
+      const lengths=value.args.slice(1).map(arg=>derive(length(arg)));
       if(sameExpression(...lengths))return lengths[0];
     }
-  }
-  if(e.op==="ints_concat"){
-    if(a.op==="ints"&&!a.args.length)return b;
-    if(b.op==="ints"&&!b.args.length)return a;
-    if(a.op==="ints"&&b.op==="ints")return {op:"ints",type:"ints",args:[...a.args,...b.args]};
-  }
-  if(e.op==="ints_len"){
-    if(a.op==="ints")return intTerm(a.args.length);
-    if(a.op==="map_ints"||a.op==="ints_set")return normalizeCollection({op:"ints_len",type:"int",args:[a.args[0]]},appendFor);
-    if(a.op==="ints_concat")return {op:"add",type:"int",args:a.args.map(arg=>normalizeCollection({op:"ints_len",type:"int",args:[arg]},appendFor))};
-    if(a.op==="if"){
-      const lengths=a.args.slice(1).map(arg=>normalizeCollection({op:"ints_len",type:"int",args:[arg]},appendFor));
-      if(sameExpression(...lengths))return lengths[0];
-    }
-    if(a.op==="call"&&typeof appendFor==="function"&&appendFor(a.callee)?.kind==="set")
-      return normalizeCollection({op:"ints_len",type:"int",args:[a.args[0]]},appendFor);
+    if(value.type!=="ints"||typeof appendFor!=="function")return;
+    if(value.op==="call"&&appendFor(value.callee)?.kind==="set")
+      return derive(length(value.args[0]));
     // Induction on a structurally certified, total append recurrence:
     // each admitted step adds exactly width elements, regardless of values.
-    if((a.op==="fold"||a.op==="iterate")&&typeof appendFor==="function"){
-      const plan=appendFor(a.callee);
+    if(value.op==="fold"||value.op==="iterate"){
+      const plan=appendFor(value.callee);
       if(plan&&(!plan.guard||plan.kind==="set")){
-        const [source,seed]=a.args,op=(op,type,...args)=>({op,type,args});
-        if(plan.kind==="set")return normalizeCollection(op("ints_len","int",seed),appendFor);
-        const iterations=a.op==="fold"?op(source.type==="text"?"text_len":"ints_len","int",source):
+        const [source,seed]=value.args,op=(op,type,...args)=>({op,type,args});
+        if(plan.kind==="set")return derive(length(seed));
+        const iterations=value.op==="fold"?op(source.type==="text"?"text_len":"ints_len","int",source):
           op("if","int",op("gt","bool",source,intTerm(0)),source,intTerm(0));
-        return normalizeCollection(op("add","int",op("ints_len","int",seed),op("mul","int",intTerm(plan.width),iterations)),appendFor);
+        return derive(op("add","int",length(seed),op("mul","int",intTerm(plan.width),iterations)));
       }
     }
   }
-  if(e.op==="ints_set"&&a.op==="ints"){
-    const index=exactInt(b);
-    if(index!==undefined){
-      if(index<0n||index>=BigInt(a.args.length))return a;
-      const items=a.args.slice();items[Number(index)]=c;
-      return {...a,args:items};
+  function rewrite(e){
+    if(!e.args)return e;
+    // A length observation must not materialize the values being counted.
+    // This is especially important for a shared concat DAG of literals.
+    const isLength=e.op==="ints_len"||e.op==="seq_len";
+    if(isLength){
+      const result=projectLength(e.args[0]);
+      if(result)return result;
     }
+    const args=e.args.map(normalize),out={...e,args};
+    const [a,b,c]=args;
+    if(isLength)return projectLength(a)??out;
+    if(e.op==="ints_concat"){
+      if(a.op==="ints"&&!a.args.length)return b;
+      if(b.op==="ints"&&!b.args.length)return a;
+      if(a.op==="ints"&&b.op==="ints"){
+        tick(a.args.length+b.args.length);return {op:"ints",type:"ints",args:[...a.args,...b.args]};
+      }
+    }
+    if(e.op==="ints_set"&&a.op==="ints"){
+      const index=exactInt(b);
+      if(index!==undefined){
+        if(index<0n||index>=BigInt(a.args.length))return a;
+        tick(a.args.length);const items=a.args.slice();items[Number(index)]=c;
+        return {...a,args:items};
+      }
+    }
+    const observation=nativeSequenceObservation(out);
+    if(observation)return derive(observation);
+    if(e.op==="ints_get"&&a.op==="ints"){
+      const index=exactInt(b);
+      if(index!==undefined)return index<0n||index>=BigInt(a.args.length)?c:a.args[Number(index)];
+    }
+    return out;
   }
-  if(e.op==="ints_get"&&a.op==="ints_set"){
-    const [sequence,index,value]=a.args;
-    const op=(op,type,...args)=>({op,type,args});
-    const valid=op("and","bool",op("and","bool",op("gte","bool",index,intTerm(0)),
-      op("lt","bool",index,op("ints_len","int",sequence))),op("eq","bool",b,index));
-    return normalizeCollection(op("if","int",valid,value,op("ints_get","int",sequence,b,c)),appendFor);
-  }
-  if(e.op==="ints_get"&&a.op==="ints"){
-    const index=exactInt(b);
-    if(index!==undefined)return index<0n||index>=BigInt(a.args.length)?c:a.args[Number(index)];
-  }
-  return out;
+  try{return normalize(root);}catch(error){if(error===exhausted)return root;throw error;}
 }
 function usesCollection(e){return anyExpression(e,n=>n.type==="ints"||isNativeGenericSequenceType(n.type));}
 // A finite integer product can be lowered to the existing scalar theory

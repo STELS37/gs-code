@@ -2747,6 +2747,55 @@ than replace, independent contract proof. This is exact construction
 for the supported polynomial fragment, not general integer division
 or a complete solver for arbitrary integer systems.
 
+#### Constructive sequence observations and shape-only proof
+
+Immutable indexed updates and concatenations have exact observation
+equations, including the fallback for every out-of-range integer index.
+The same symbolic law is used by the proof normalizer and inversely by
+the constructive kernel. For example, an integer sequence update may
+be specified without an implementation:
+
+```gs
+fn put(s:ints,i:int,v:int,j:int,d:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  ensures ints_get(result,j,d)==
+    (i>=0 && i<ints_len(s) && j==i ? v : ints_get(s,j,d));
+```
+
+The constructor derives `ints_set(s,i,v)`. A concatenation observation
+likewise selects the source sequence and translates the index by the
+length of the left operand. The rule works for recursively typed
+sequences, not just integers. Conjunction association and ordering,
+duplicate premises and equivalent comparison orientations are normalized
+as exact Boolean identities. Other postconditions remain independent
+proof obligations. Declaration construction and relational repair share
+the result constructor; this path does not require a generated helper,
+a fixed sequence length, or a new runtime operator.
+
+The collection proof normalizer now shares unchanged graph vertices and
+memoizes derived observations. Length queries project shape before
+normalizing values, so even a concatenation DAG of literal sequences
+does not materialize its logical elements for a length proof. Derived
+normalization uses a local work allowance and leaves the original
+obligation available to the ordinary verifier if the allowance is
+exhausted. The totality conditions on invocation operands remain
+necessary for equational reasoning.
+
+On DE3, a graph with 80 successive shared concatenation levels
+represents 2^80 copies of a singleton in 82 body nodes and 4,131
+encoded bytes. Independent structural verification of its exact length
+took 6.67 ms in one resident-process experiment. The variable-input
+version has 81 nodes and 4,086 bytes and verified in 16.16 ms. These
+tests do not materialize or execute the exponentially sized sequence.
+Regression coverage includes both native schemas, canonical source
+round trips, emitted JavaScript, empty sequences, out-of-range indices,
+large integers, nested records, incorrect updates and constructive
+repair on the first candidate.
+
+General iteration relations in contracts are still a separate extension;
+these laws establish exact immutable sequence updates and concatenation,
+not arbitrary quantified map, filter, search or reduction synthesis.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

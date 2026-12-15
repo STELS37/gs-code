@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {compileNative,compileNativeDelta,validateNativeProgram,runNativeProgram,NativeArgumentError} from "../src/native-language.mjs";
 import {nativeGraphSchema,exportNativeProgramGraph,importNativeProgramGraph} from "../src/native-program-codec.mjs";
 import {renderNativeSource} from "../src/native-source.mjs";
+import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
 import {compileNativeModule} from "../src/native-codegen.mjs";
 import {nativeValueType,nativeEqual,encodeNativeValue,decodeNativeValue,nativeRecordFields,isNativeType} from "../src/native-values.mjs";
 import {createNativeVerifier,createNativeCertificate,verifyNativeCertificate} from "../src/native-proof.mjs";
@@ -184,6 +185,90 @@ test("generic sequence journal recovery and cold checkpoints retain types, order
     assert.equal(q.bindings["view.size"],"1200");assert.equal(q.bindings["view.last"],"2999");
     assert.deepEqual(q.bindings["state.labels"],initial.labels);assert.deepEqual(q.bindings["state.rows"],expected.rows);
   }finally{reader.close();}
+});
+
+test("sequence observation equations construct exact updates and joins for recursive value types",async()=>{
+  const wireValue=value=>typeof value==="bigint"?String(value):Array.isArray(value)?value.map(wireValue):
+    value&&typeof value==="object"?Object.fromEntries(Object.entries(value).map(([k,v])=>[k,wireValue(v)])):value;
+  const types=[
+    {type:"ints",element:"int",prefix:"ints",a:[1n,2n,3n],b:[4n,5n],value:99n,fallback:-7n},
+    {type:"seq(text)",element:"text",prefix:"seq",a:["a","b","c"],b:["d","e"],value:"new",fallback:"missing"},
+    {type:"seq(record(n:int,tags:seq(text)))",element:"record(n:int,tags:seq(text))",prefix:"seq",
+      a:[{n:1n,tags:["a"]},{n:2n,tags:[]},{n:3n,tags:["c"]}],b:[{n:4n,tags:["d"]}],
+      value:{n:99n,tags:["new"]},fallback:{n:-7n,tags:[]}}
+  ];
+  for(const schema of schemas)for(const fixture of types){
+    const {type,element,prefix:p,a,b,value,fallback}=fixture,
+      len=s=>p+"_len("+s+")",get=(s,i)=>p+"_get("+s+","+i+",d)",
+      set="fn put(s:"+type+",i:int,v:"+element+",j:int,d:"+element+")->"+type+
+        " ensures "+len("result")+"=="+len("s")+" ensures "+get("result","j")+
+        "==(j==i && i<"+len("s")+" && 0<=i ? v : "+get("s","j")+");",
+      join="fn join(a:"+type+",b:"+type+",j:int,d:"+element+")->"+type+
+        " ensures "+len("result")+"=="+len("a")+"+"+len("b")+" ensures "+get("result","j")+
+        "==(j<"+len("a")+" ? "+get("a","j")+" : "+get("b","j-"+len("a"))+");",
+      program=compileNative(set+"\n"+join,{schema});
+    assert.equal(program.functions[0].body.op,p+"_set");
+    assert.equal(program.functions[1].body.op,p+"_concat");
+    const explicit=compileNative(set.replace(/;$/,"="+p+"_set(s,i,v);")+"\n"+
+      join.replace(/;$/,"="+p+"_concat(a,b);"),{schema});
+    assert.equal(program.semanticHash,explicit.semanticHash);
+    assert.equal(compileNative(renderNativeSource(program),{schema}).semanticHash,program.semanticHash);
+    const verifier=await createNativeVerifier({solver:"native"});
+    try{
+      const report=await verifier.checkProgram(program);
+      assert.equal(report.status,"proven",JSON.stringify(report.functions));
+      const wrong=compileNative(set.replace(/;$/,"="+p+"_set(s,i+1,v);"),{schema});
+      assert.notEqual((await verifier.checkProgram(wrong)).status,"proven");
+    }finally{await verifier.close();}
+    const js=await load(program);
+    for(const s of [[],a])for(const i of [-1n,0n,1n,3n,10n**60n]){
+      const expected=s.slice();
+      if(i>=0n&&i<BigInt(s.length))expected[Number(i)]=value;
+      for(const j of [-1n,0n,1n,3n,10n**60n]){
+        const args={s,i,v:value,j,d:fallback};
+        assert.deepEqual(run(program,"put",args),wireValue(expected));
+        assert.deepEqual(encodeNativeValue(js.put(...Object.values(args))),wireValue(expected));
+        assert.deepEqual(run(program,"join",{a:s,b,j,d:fallback}),wireValue([...s,...b]));
+        assert.deepEqual(encodeNativeValue(js.join(s,b,j,fallback)),wireValue([...s,...b]));
+      }
+    }
+    const old=compileNative(set.slice(0,set.indexOf(" ensures"))+" ensures "+len("result")+"=="+len("s")+"=s;",{schema});
+    const edit=await createNativeEditSession({program:old,solver:"native"});
+    try{
+      const goal="put: "+get("result","j")+"==(j==i && i<"+len("s")+" && 0<=i ? v : "+get("s","j")+")";
+      const r=await edit.repair({expectedRevision:0,goals:[goal],maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+      assert.equal(r.candidateSites,0);assert.equal(r.candidatesTried,1);
+      assert.equal(r.preview.taskGoals.status,"proven");
+      await edit.accept({expectedRevision:0,id:r.preview.id});
+      const wire=await edit.run({expectedRevision:1,function:"put",arguments:{
+        s:wireValue(a),i:"1",v:wireValue(value),j:"1",d:wireValue(fallback)}});
+      assert.deepEqual(wire.value,wireValue(a.map((v,i)=>i===1?value:v)));
+    }finally{await edit.close();}
+  }
+});
+
+test("collection length proof consumes shared shape rather than expanded values",async()=>{
+  const n=80,count=1n<<BigInt(n);
+  // The logical value has 2^80 copies. Neither the verifier nor this
+  // experiment executes/materializes that collection.
+  for(const base of ["s","ints(1)"]){
+    const bindings=Array.from({length:n},(_,i)=>{
+      const v=i?"v"+(i-1):base;return "v"+i+"=ints_concat("+v+","+v+")";
+    });
+    const code="fn f(s:ints)->ints ensures ints_len(result)=="+count+
+      (base==="s"?"*ints_len(s)":"")+"=let "+bindings.join(",")+" in v"+(n-1)+";";
+    const program=compileNative(code,{schema:nativeGraphSchema}),
+      stats=nativeExpressionGraphStats(encodeNativeExpressionGraph([program.functions[0].body]));
+    assert.ok(stats.nodes<=82,JSON.stringify(stats));
+    assert.ok(stats.graphBytes<4200,JSON.stringify(stats));
+    const v=await createNativeVerifier({solver:"native"});
+    try{
+      const r=await v.checkProgram(program);
+      assert.equal(r.status,"proven");
+      assert.equal(r.functions[0].proofMethod,"structural-construction");
+    }finally{await v.close();}
+  }
 });
 
 test("typed map/filter/fold pipelines and independent reductions share demand without materialization",async()=>{

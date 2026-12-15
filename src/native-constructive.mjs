@@ -2,6 +2,7 @@
 // The caller supplies the exact algebraic isolator and owns verification.
 // Both declaration authoring and repair use this same semantic constructor.
 import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {nativeSequenceObservationMatches} from "./native-semantics.mjs";
 import {nativeRecordFields,isNativeGenericSequenceType,nativeSequenceElementType,nativeChoiceCases,isNativeChoiceType} from "./native-values.mjs";
 
 const yes={op:"literal",type:"bool",value:true},one={op:"literal",type:"int",value:"1"};
@@ -886,6 +887,51 @@ function fixedRecordResult({baseline,rows,resultName,isolate}){
     compose:(solved,replace)=>replace(product,solved)});
 }
 
+// Invert exact observation laws, not the size of the sequence. A
+// symbolic index can describe an immutable update or concatenation of
+// arbitrarily long, recursively typed collections. The candidate is
+// still checked against all original postconditions.
+function observedSequenceResult({baseline,rows,resultName}){
+  if(!nativeSequenceElementType(baseline.type))return;
+  const prefix=baseline.type==="ints"?"ints":"seq",get=prefix+"_get",
+    read=e=>e?.op===get&&e.args[0].type===baseline.type,
+    node=(op,...args)=>({op,type:baseline.type,args});
+  let body=baseline,changed=false;
+  for(const {predicate,guard,contract} of productClauses(rows,resultName)){
+    if(contract||predicate.op!=="eq")continue;
+    const [a,b]=predicate.args,
+      projection=e=>read(e)&&resultVariable(e.args[0],resultName),
+      observation=projection(a)?a:projection(b)?b:undefined,
+      desired=observation===a?b:a;
+    if(!observation||desired.op!=="if")continue;
+    const dependent=resultDependence([predicate],resultName);
+    if(dependent.get(desired)||observation.args.slice(1).some(e=>dependent.get(e)))continue;
+    const [,index,fallback]=observation.args,[condition,yesValue,noValue]=desired.args;
+    const sameRead=e=>read(e)&&sameExpression(e.args[1],index)&&sameExpression(e.args[2],fallback);
+    const matches=sequence=>nativeSequenceObservationMatches({...observation,args:[sequence,index,fallback]},desired,nativeExpressionObjectHash);
+    let candidate;
+    if(sameRead(yesValue)&&read(noValue)&&sameExpression(noValue.args[2],fallback)){
+      const joined=node(prefix+"_concat",yesValue.args[0],noValue.args[0]);
+      if(matches(joined))candidate=joined;
+    }
+    if(!candidate&&sameRead(noValue)){
+      const pending=[condition],seen=new Set();
+      while(pending.length){
+        const e=pending.pop();
+        if(seen.has(e))continue;
+        seen.add(e);
+        if(e.op==="and"){pending.push(...e.args);continue;}
+        if(e.op!=="eq")continue;
+        const [left,right]=e.args,at=sameExpression(left,index)?right:sameExpression(right,index)?left:undefined;
+        if(at?.type!=="int")continue;
+        const updated=node(prefix+"_set",noValue.args[0],at,yesValue);
+        if(matches(updated)){candidate=updated;break;}
+      }
+    }
+    if(candidate){body=conditional(guard,candidate,body);changed=true;}
+  }
+  if(changed)return body;
+}
 function exactStructuralResult({baseline,rows,resultName,isolate}){
   if(!isNativeGenericSequenceType(baseline.type)&&!isNativeChoiceType(baseline.type))return;
   let value=baseline,changed=false;
@@ -907,6 +953,8 @@ export function* nativeConstructiveResults(options){
   if(exclusion)yield exclusion;
   const translated=translatedIntervalResult(options);
   if(translated)yield translated;
+  const observed=observedSequenceResult(options);
+  if(observed)yield observed;
   const vector=fixedVectorResult(options);
   if(vector)yield vector;
   const record=fixedRecordResult(options);

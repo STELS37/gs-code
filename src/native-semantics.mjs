@@ -26,6 +26,65 @@ export const nativeConstructionPlans=Object.freeze(construction),
   nativeSignaturePlans=Object.freeze(signatures),nativeReductionPlans=Object.freeze(reductions),
   nativeLazyOperators=Object.freeze(lazy),nativeStrictOperators=Object.freeze(strict);
 
+// Exact observation laws of immutable sequences. These equations describe
+// total operands, including the out-of-range fallback. The same symbolic
+// law is used forward by verification and backward by construction.
+export function nativeSequenceObservation(read){
+  if(read.op!=="ints_get"&&read.op!=="seq_get")return;
+  const [sequence,index,fallback]=read.args,
+    prefix=sequence.type==="ints"?"ints":"seq",
+    node=(op,type,...args)=>({op,type,args}),
+    length=value=>node(prefix+"_len","int",value),
+    get=(value,i)=>node(read.op,read.type,value,i,fallback);
+  if(sequence.op===prefix+"_set"){
+    const [base,at,value]=sequence.args;
+    const valid=node("and","bool",
+      node("and","bool",node("gte","bool",at,reductionInteger(0)),node("lt","bool",at,length(base))),
+      node("eq","bool",index,at));
+    return node("if",read.type,valid,value,get(base,index));
+  }
+  if(sequence.op===prefix+"_concat"){
+    const [left,right]=sequence.args,extent=length(left);
+    // Negative indices enter the left operand and return the original
+    // fallback. Subtraction occurs only on the right-hand side.
+    return node("if",read.type,node("lt","bool",index,extent),
+      get(left,index),get(right,node("sub","int",index,extent)));
+  }
+}
+
+// Compare the exact observation equation modulo conjunction association,
+// ordering, duplicate terms, and the two spellings of an ordered or
+// symmetric comparison. Only total Boolean operands are admitted by the
+// proof caller; construction merely proposes a candidate.
+export function nativeSequenceObservationMatches(read,expected,identity){
+  const derived=nativeSequenceObservation(read);
+  if(!derived)return false;
+  const same=(a,b)=>a===b||identity(a)===identity(b);
+  if(same(derived,expected))return true;
+  if(expected.op!=="if"||!same(derived.args[1],expected.args[1])||
+    !same(derived.args[2],expected.args[2]))return false;
+  function premises(root){
+    const terms=new Set(),seen=new Set(),pending=[root];
+    while(pending.length){
+      const e=pending.pop();
+      if(seen.has(e))continue;
+      seen.add(e);
+      if(e.op==="and"){pending.push(...e.args);continue;}
+      if(e.op==="literal"&&e.value===true)continue;
+      let op=e.op;
+      if(["eq","ne","lt","lte","gt","gte"].includes(op)){
+        let a=identity(e.args[0]),b=identity(e.args[1]);
+        if(op==="gt"||op==="gte"){op=op==="gt"?"lt":"lte";[a,b]=[b,a];}
+        if((op==="eq"||op==="ne")&&a>b)[a,b]=[b,a];
+        terms.add(op+":"+a+":"+b);
+      }else terms.add(identity(e));
+    }
+    return terms;
+  }
+  const a=premises(derived.args[0]),b=premises(expected.args[0]);
+  return a.size===b.size&&[...a].every(key=>b.has(key));
+}
+
 // One structural lowering serves both the typed parser and lossless source
 // recognition. The constructors emit the existing IR, never runtime operators.
 const reductionInteger=value=>({op:"literal",type:"int",value:String(value)});
