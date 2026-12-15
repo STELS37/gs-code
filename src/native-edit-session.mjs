@@ -359,6 +359,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     const nextVerifier=await createNativeVerifier({timeoutMs,proofCacheDir,proofSpace,resources,coordination,solver});
     let checked;
     try{checked=await nextVerifier.checkProgram(initial);}catch(e){await nextVerifier.close();throw e;}
+    durable?.setResourcePool?.(resources);
     head=initial;memory=durable;report=checked;revision=stored?.revision??0;verifier=nextVerifier;
     capture?.proofs("initial-check",{baseline:head.semanticHash},{contracts:report});
   }
