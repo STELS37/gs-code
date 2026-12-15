@@ -14,13 +14,25 @@ async function sharedEffects(){
   if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(trials)||trials<1)
     throw new Error("Expected positive scene and paired trial counts");
   const baseline=baselinePath?await import(pathToFileURL(resolve(baselinePath)).href):current;
-  const w=192,h=128,rect=(coords,color)=>({kind:"rect",coords,color,visible:true});
+  const w=192,h=128,rect=(coords,color)=>({kind:"rect",coords,color,visible:true}),
+    collective=process.argv[2]==="--collective-effects";
   function make(module,pool,mode,i){
-    const s=module.createNativeRasterSurface({width:w,height:h,background:"#"+(mode==="opaque"?i+1:1).toString(16).padStart(6,"0"),sharedFacts:pool});
-    if(mode==="opaque"){
+    const concealed=mode==="opaque"||mode==="joint"||mode==="partition",
+      s=module.createNativeRasterSurface({width:w,height:h,background:"#"+(concealed?i+1:1).toString(16).padStart(6,"0"),sharedFacts:pool});
+    if(concealed){
       for(let j=0;j<16;j++)s.set("hidden"+j,rect([0,0,w,h],"#"+(i*16+j+1).toString(16).padStart(6,"0")));
-      s.set("cover",{kind:i%2?"ellipse":"rect",coords:i%2?[-w,-h,2*w,2*h]:[0,0,w,h],visible:true,
-        gradient:{coords:[0,0,w,h],from:"#165899",to:"#f1a04b"}});
+      const material={gradient:{coords:[0,0,w,h],from:"#165899",to:"#f1a04b"},visible:true};
+      if(mode==="opaque")s.set("cover",{...material,kind:i%2?"ellipse":"rect",coords:i%2?[-w,-h,2*w,2*h]:[0,0,w,h]});
+      else if(mode==="joint"){
+        for(let y=0;y<h;y+=32){
+          s.set("left"+y,{...material,kind:"rect",coords:[0,y,w,y+16]});
+          s.set("right"+y,rect([0,y+16,w,y+32],"#496c99"));
+        }
+      }else if(i%2){
+        for(let y=0;y<h;y+=16)s.set("part"+y,{...material,kind:"rect",coords:[0,y,w,y+16]});
+      }else{
+        for(let x=0;x<w;x+=16)s.set("part"+x,{...material,kind:"rect",coords:[x,0,x+16,h]});
+      }
     }else for(let j=0;j<12;j++)s.set("layer"+j,{kind:"ellipse",coords:[j*4-20,j*3-12,w-j*3,h-j*2],
       visible:true,color:mode==="translucent"?"#317f5a88":"#317f5a"});
     s.set("top",rect([5,7,w-5,h-7],"#40503088"));
@@ -41,7 +53,7 @@ async function sharedEffects(){
     }finally{pool?.close?.();}
   }
   const results=[];
-  for(const mode of ["opaque","translucent","partialOpaque"]){
+  for(const mode of collective?["joint","partition","opaque","translucent","partialOpaque"]:["opaque","translucent","partialOpaque"]){
     const bare=make(current,false,mode,0);bare.flush();const expected=bare.pixels(),a=[],b=[];
     for(let i=0;i<trials;i++){
       const before=()=>a.push(measure(baseline,Boolean(baselinePath),mode,expected));
@@ -53,13 +65,33 @@ async function sharedEffects(){
     const before=report(a),after=report(b);
     results.push({mode,before,after,flushRatio:before.flushMs/after.flushMs,totalRatio:before.totalMs/after.totalMs});
   }
+  if(collective){
+    function updates(module){
+      const s=make(module,false,"joint",0);s.flush();const expected=s.pixels();
+      let ms=0,pixels=0,visits=0;
+      for(let i=0;i<count;i++){
+        const start=performance.now();
+        s.set("hidden15",rect([0,0,w,h],"#"+(i+1000).toString(16).padStart(6,"0")));
+        const r=s.flush();ms+=performance.now()-start;pixels+=r.pixels;visits+=r.shapeVisits;
+        assert.deepEqual(s.pixels(),expected);
+      }
+      return {ms,pixels,visits};
+    }
+    if(baselinePath){
+      const a=[],b=[];
+      for(let i=0;i<trials;i++)if(i%2){b.push(updates(current));a.push(updates(baseline));}
+      else{a.push(updates(baseline));b.push(updates(current));}
+      const report=rows=>({...rows[0],ms:median(rows.map(r=>r.ms))}),before=report(a),after=report(b);
+      results.push({mode:"hiddenEdits",before,after,ratio:before.ms/after.ms});
+    }
+  }
   console.log(JSON.stringify({width:w,height:h,independentScenes:count,pairedTrials:trials,
     baseline:baselinePath?"previous shared raster implementation":"current raster without shared facts",results,
     parity:"byte-identical RGBA against uncached reference",
     scope:"Warm shared pool, distinct scene creation and flush timed separately; excludes initial seed, readback, parity comparison, display and PNG encoding."},null,2));
 }
 
-if(process.argv[2]==="--shared-effects")await sharedEffects();
+if(["--shared-effects","--collective-effects"].includes(process.argv[2]))await sharedEffects();
 else{
 const rounds=Number(process.argv[2]??100);
 if(!Number.isSafeInteger(rounds)||rounds<1)throw new Error("Expected positive update count");

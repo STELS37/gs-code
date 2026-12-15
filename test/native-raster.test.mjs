@@ -646,3 +646,125 @@ test("rectangle support excludes zero-sample adjacent tiles and retains fraction
   s.delete("r");assert.equal(s.stats().dirtyTiles,4);s.flush();
   assert.ok(s.pixels().every(v=>v===0));
 });
+
+test("collective opaque overwrite preserves order, fractional gaps, edits and prefix boundaries",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=32,h=32;
+  const a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+    b=createNativeRasterSurface({width:w,height:h,memoryBudget:Number(rasterFrameBytes(w,h))});
+  const commands=new Map(),surfaces=[a,b];
+  const set=(id,c)=>{commands.set(id,c);for(const s of surfaces)s.set(id,c);};
+  const remove=id=>{commands.delete(id);for(const s of surfaces)s.delete(id);};
+  function check(){
+    const r=surfaces.map(s=>s.flush()),expected=reference(w,h,[...commands.values()]);
+    for(const s of surfaces)assert.deepEqual(s.pixels(),expected);
+    return r[0];
+  }
+  try{
+    set("hidden",rect([0,0,w,h],"#ab1244"));
+    const left=rect([0,0,16.5,h],"#11aa44"),right=rect([16.5,0,w,h],"#5577aa");
+    set("left",left);set("between",rect([0,0,w,h],"#dd551080"));set("right",right);
+    const first=check();
+    assert.equal(first.jointOpaqueTiles,1);assert.equal(first.jointOccludedShapes,1);
+    assert.equal(first.shapeVisits,3);assert.equal(a.stats().prefixEntries,0,"incomplete overwrite cannot be retained");
+    set("hidden",rect([0,0,w,h],"#d3c25a"));
+    assert.equal(check().pixels,0);
+    set("overlay",rect([0,0,w,h],"#dcfe0050"));check();
+    assert.equal(a.stats().prefixEntries,1);
+    set("overlay",rect([0,0,w,h],"#ae15ff50"));
+    assert.equal(check().prefixHits,1);
+    for(const c of [{...right,coords:[17,0,w,h]},{...right,opacity:254},right]){
+      set("right",c);check();
+    }
+    // Invalidate a witness and edit a covered layer before a single flush.
+    remove("left");set("hidden",rect([0,0,w,h],"#446699"));check();
+    set("left",left);check();
+    pool.setBudget(0);
+    set("overlay",rect([0,0,w,h],"#2c810094"));check();
+    assert.equal(pool.stats().estimatedBytes,0);
+    pool.setBudget(1024*1024);
+    remove("right");check();
+  }finally{pool.close();}
+});
+
+test("arbitrary polygon unions use exact sample rows across word and tile boundaries",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false});
+  try{
+    for(const w of [1,15,16,17,31,32,33,65])for(const h of [3,31,35]){
+      const a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),commands=new Map();
+      function set(id,c){commands.set(id,c);a.set(id,c);}
+      const check=()=>{const r=a.flush();assert.deepEqual(a.pixels(),reference(w,h,[...commands.values()]),w+"x"+h);return r;};
+      set("base",rect([0,0,w,h],"#925a16"));
+      const upper={kind:"polygon",coords:[0,0,w,0,w,h],color:"#25ad44",visible:true},
+        lower={kind:"polygon",coords:[0,0,w,h,0,h],color:"#283acc",visible:true};
+      set("upper",upper);set("lower",lower);
+      const first=check();assert.ok(first.jointOpaqueTiles>0);
+      set("base",rect([0,0,w,h],"#9966ab"));assert.equal(check().pixels,0);
+      set("lower",{...lower,coords:[0,.5,w,h+.5,0,h+.5]});check();
+      set("upper",{...upper,opacity:254});check();
+      set("upper",upper);set("lower",lower);check();
+      set("base",rect([0,0,w,h],"#ae237a"));assert.equal(check().pixels,0);
+      a.delete("upper");commands.delete("upper");check();
+    }
+  }finally{pool.close();}
+});
+
+test("uniform collective covers canonicalize different subdivisions and gradients into a single effect",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=64,h=64;
+  const make=background=>createNativeRasterSurface({width:w,height:h,background,sharedFacts:pool});
+  try{
+    for(const paint of [{color:"#337ac2"},{gradient:{coords:[0,0,w,h],from:"#123456",to:"#cf8d12"}}]){
+      pool.clear();
+      const a=make("#ffffff"),b=make("#140f0a"),c=make("#e5ea11"),cold=make("#e5ea11");
+      const shape=coords=>({kind:"rect",coords,visible:true,...paint});
+      a.set("full",shape([0,0,w,h]));a.flush();
+      for(const [s,vertical] of [[b,true],[c,false]]){
+        s.set("hidden",rect([0,0,w,h],"#c92a44"));
+        for(let i=0;i<4;i++){
+          const t=i*16;
+          s.set("part"+i,shape(vertical?[t,0,t+16,h]:[0,t,w,t+16]));
+        }
+        const r=s.flush();assert.equal(r.sharedOpaqueFrameHits,4);
+        assert.equal(r.shapeVisits,0);assert.equal(r.pixels,0);
+        assert.deepEqual(s.pixels(),a.pixels());
+        s.set("hidden",rect([0,0,w,h],"#3873c4"));assert.equal(s.flush().pixels,0);
+      }
+      // Cold union collapse must also work without any shared frame.
+      pool.clear();
+      for(let i=0;i<4;i++)cold.set("p"+i,shape([0,i*16,w,i*16+16]));
+      const r=cold.flush();assert.ok(r.collapsedOpaqueLayers>0);
+      assert.deepEqual(cold.pixels(),a.pixels());
+      // Adding a nonopaque overlay makes the collapsed group a reusable
+      // prefix; changing a witness restores the ordinary ordered effects.
+      const top=rect([0,0,w,h],"#cc351580");
+      for(const s of [a,b,c,cold])s.set("top",top);
+      a.flush();for(const s of [b,c,cold]){s.flush();assert.deepEqual(s.pixels(),a.pixels());}
+      b.set("part0",{...shape([0,0,16,h]),opacity:200});b.flush();
+      assert.notDeepEqual(b.pixels(),a.pixels());
+      b.set("part0",shape([0,0,16,h]));b.flush();assert.deepEqual(b.pixels(),a.pixels());
+    }
+  }finally{pool.close();}
+});
+
+test("known conservative frame defers a stronger collective proof without suppressing visible edits",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=32,h=32,
+    make=()=>createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
+  const commands=[rect([0,0,w,h],"#5171ae"),
+    {kind:"ellipse",coords:[0,0,32,32],color:"#125599",visible:true},
+    {kind:"ellipse",coords:[1,1,31,31],color:"#193341",visible:true}];
+  try{
+    const a=make(),b=make();
+    for(const [i,c] of commands.entries()){a.set(String(i),c);b.set(String(i),c);}
+    const first=a.flush(),second=b.flush();
+    assert.ok(first.jointCoverageAttempts>0);assert.equal(first.jointOpaqueTiles,0);
+    assert.equal(second.jointProofElisions,1);assert.equal(second.jointCoverageAttempts,0);
+    assert.equal(second.sharedFrameHits,1);
+    assert.deepEqual(b.pixels(),reference(w,h,commands));
+    commands[0]=rect([0,0,w,h],"#cc4510");b.set("0",commands[0]);b.flush();
+    assert.deepEqual(b.pixels(),reference(w,h,commands));assert.notDeepEqual(b.pixels(),a.pixels());
+  }finally{pool.close();}
+});

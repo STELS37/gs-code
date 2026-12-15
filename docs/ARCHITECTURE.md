@@ -4387,6 +4387,26 @@ establishes its own current overwrite rank; no cached scene rank or ID
 can suppress an unrelated edit. Optional facts may be evicted without
 changing committed pixels or future results.
 
+Several opaque layers can jointly erase the incoming destination.
+The renderer searches backwards in source order, accumulating exact
+sample spans, and establishes an overwrite boundary only when their
+union covers the entire tile. An upper bound on total support first
+rejects unions that cannot fill it. The temporary coverage lattice
+uses at most 512 bytes of the existing 16 KiB scratch tile, rather
+than a separate resident allocation. Geometry bounds alone never
+certify coverage. Contour holes, fractional edges and translucent
+materials preserve their original semantics. When all layers in a
+complete overwrite interval have the same opaque paint, the interval
+reduces to one full-support effect; different subdivisions share the
+same frame identity. A mixed-material interval keeps its original
+source order. No prefix depending on an incoming destination may be
+retained until its complete overwrite has executed. The surface tracks
+its own first and last witness ranks; edits inside that interval
+invalidate dependent facts, whereas changes below it need no raster
+work. Exact union proof results are optional shared facts. If a
+conservative exact frame is already available, evaluation may reuse
+it without spending resources on a stronger overwrite proof.
+
 The native-app-raster CLI opens committed application state and exports
 a selected scene with optional width, height and background, without a
 window, browser or external imaging library. A hidden scene or hidden
@@ -4451,6 +4471,45 @@ node scripts/benchmark-native-raster.mjs --shared-effects 20 7
 
 An optional fifth argument is a previous raster module with compatible
 relative imports, to compare two shared implementations.
+
+The collective-effect experiment on DE3 (baseline fc63407, 20
+independent 192-by-128 surfaces, seven paired trials) used 16
+different covered layers and distinct backgrounds. Two opaque
+materials covered each tile jointly, with a translucent overlay.
+The previous implementation rasterized 491,520 pixels and visited
+1,680 layers after seeding; the new implementation reused all 480
+tiles with zero rasterized pixels or layer visits. Median flush time
+was 123.66 versus 3.74 ms (33.1 times), setup plus flush 130.66 versus
+9.27 ms (14.1 times), and shared estimated fact residency 7,563,847
+versus 637,423 bytes. Alternating horizontal and vertical subdivisions
+of an equal gradient produced 152.42 versus 3.20 ms flush time
+(47.7 times), with 480 reused tiles and no rasterized pixels. Twenty
+edits to a covered lower layer on an already committed surface
+processed 491,520 versus zero pixels, in 101.29 versus 0.30 ms
+(340.5 times, including set and flush, excluding readback).
+An independent differential run compared 972 frames against
+fc63407 with mixed rectangles, ellipses, polygons, compound paths,
+gradients, deletion, eviction and forced invalidation; all RGBA
+outputs were byte-identical. Unit tests also use independent
+sample-level references and cover compound holes, arbitrary tile
+sizes, fractional gaps, witness mutation, prefix invalidation,
+different subdivisions and memory pressure.
+
+The same comparative run measured partial-coverage flush time
+5.03 versus 4.25 ms; single opaque cover 2.31 versus 2.39 ms and
+translucent-only 4.49 versus 4.95 ms. These small absolute control
+differences do not establish universal acceleration. The reported
+cache figures are estimated shared fact residency, not process RSS.
+Reproduce the collective experiment with:
+
+~~~sh
+node scripts/benchmark-native-raster.mjs --collective-effects 20 7
+~~~
+
+For direct comparison against fc63407, pass a temporary module
+obtained from that revision as the optional fifth argument, with
+imports relative to src. The comparative run additionally measures
+local hidden edits in the two implementations.
 
 ### Semantic materials
 

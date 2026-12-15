@@ -566,6 +566,40 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     for(let sy=t+1;sy<b-1;sy++)if(!full(sy))return false;
     return true;
   }
+  // Reverse ordered opaque support union. The existing scratch tile is
+  // temporarily a 64-row, two-word-per-row coverage lattice. No sample
+  // buffer or resident mask is allocated. A bit is set only by a proved
+  // opaque span; all bits set means every incoming destination is erased.
+  function jointCoverage(items,candidates,x,y,sw,sh,rowCache,stats){
+    const lowMask=n=>n===32?0xffffffff:(2**n-1)>>>0,
+      lowFull=lowMask(Math.min(sw,32)),highFull=lowMask(Math.max(0,sw-32));
+    scratchWords.fill(0,0,sh*2);
+    let missing=sh*(sw>32?2:1);
+    function merge(i,mask,full){
+      const before=scratchWords[i],after=(before|mask)>>>0;
+      if(before!==full&&after===full)missing--;
+      scratchWords[i]=after;
+    }
+    for(let j=0;j<candidates.length;j++){
+      const g=items[candidates[j]].geometry,b=g.sampleRect??[g.bounds.l*2,g.bounds.t*2,g.bounds.r*2,g.bounds.b*2],
+        top=Math.max(y*2,b[1]),bottom=Math.min(y*2+sh,b[3]),
+        rowSpan=g.sampleRect?[[b[0],b[2]]]:undefined;
+      for(let sy=top;sy<bottom;sy++){
+        const i=(sy-y*2)*2;
+        if(scratchWords[i]===lowFull&&scratchWords[i+1]===highFull)continue;
+        const spans=rowSpan??spanAt(g,sy,rowCache,stats);
+        if(!spans)continue;
+        for(const [lo,hi] of spans){
+          const l=Math.max(0,lo-x*2),r=Math.min(sw,hi-x*2);
+          if(l>=r)continue;
+          if(l<32)merge(i,lowMask(Math.min(32,r))&~lowMask(l),lowFull);
+          if(r>32)merge(i+1,lowMask(r-32)&~lowMask(Math.max(0,l-32)),highFull);
+        }
+      }
+      if(!missing)return j;
+    }
+    return -1;
+  }
   // Common UI backgrounds and axis-aligned gradients do not need a
   // dense sample tile. These are lossless physical representations of
   // the same ordered prefix, chosen only after exact word comparison.
@@ -734,48 +768,97 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       shared.put(key,result,16);
       return result;
     }
-    let resume=prefix?rankIndex(prefix.cut):0,first=0,cover,restored=false;
+    let resume=prefix?rankIndex(prefix.cut):0,first=0,overwrite,restored=false;
+    let candidates,area=0;
     // A valid prefix already establishes its last complete overwrite.
-    // Search only the suffix, using reusable exact coverage witnesses.
+    // Search the suffix from top to bottom. Before a single witness,
+    // partial opaque supports can jointly establish a later boundary.
     for(let i=items.length-1;i>=resume;i--){
-      const item=items[i];
-      if(item.paint.paint.a===255&&completeCoverage(i)){first=i;cover=item;break;}
+      const item=items[i],g=item.geometry;
+      if(item.paint.paint.a!==255)continue;
+      if(completeCoverage(i)){
+        overwrite={start:i,end:i,uniform:true};break;
+      }
+      const b=g.sampleRect??[g.bounds.l*2,g.bounds.t*2,g.bounds.r*2,g.bounds.b*2],
+        a=Math.max(0,Math.min(x*2+sw,b[2])-Math.max(x*2,b[0]))*
+          Math.max(0,Math.min(y*2+sh,b[3])-Math.max(y*2,b[1]));
+      if(a){(candidates??=[]).push(i);area+=a;}
     }
-    const barrierIndex=cover?first:prefix?.barrier===undefined?undefined:rankIndex(prefix.barrier),
-      barrier=barrierIndex===undefined?undefined:items[barrierIndex].rank;
-    setBarrier(barrier);
-    if(shared&&barrierIndex!==undefined)stats.keyElidedLayers+=barrierIndex;
-    // After a proved complete overwrite, the preceding composition
-    // (including the background) has no semantic effect. The witness
-    // itself has identical sample support regardless of its geometry.
-    // Build the observable ordered key once for both frame and prefix.
-    const start=barrierIndex??0,keys=keyBase===undefined?undefined:[],
-      keyHead=keyBase===undefined?undefined:keyBase+(barrierIndex===undefined?bgWord:"opaque")+":";
-    if(keys)for(let i=start;i<items.length;i++){
-      const geometry=i===barrierIndex?"r/0,0,"+sw+","+sh:
-        geometryKeys[i]??tileGeometryKey(items[i].geometry,x*2,y*2,sw,sh,qx,qy);
-      keys.push(geometry+"/"+tileMaterialKey(items[i].materialBasis,qx,qy));
+    const inherited=prefix?.barrier===undefined?undefined:{
+      start:rankIndex(prefix.barrier),end:rankIndex(prefix.barrierEnd),uniform:prefix.barrierUniform};
+    function effectKeys(effect){
+      const start=effect?.start??0,keys=[],
+        head=keyBase+(effect===undefined?bgWord:"opaque")+":",
+        collapsed=effect?.uniform?effect.end-effect.start:0;
+      for(let i=start;i<items.length;i++){
+        const uniform=effect?.uniform&&i===effect.start,
+          geometry=uniform?"r/0,0,"+sw+","+sh:
+            geometryKeys[i]??tileGeometryKey(items[i].geometry,x*2,y*2,sw,sh,qx,qy);
+        keys.push(geometry+"/"+tileMaterialKey(items[i].materialBasis,qx,qy));
+        if(uniform)i=effect.end;
+      }
+      return {keys,head,collapsed,frameKey:"frame:"+head+keys.join("|")};
     }
-    const frameKey=keys?"frame:"+keyHead+keys.join("|"):undefined,
-      known=frameKey===undefined?undefined:shared.get(frameKey);
-    if(known!==undefined){
+    function reuseFrame(effect,known){
+      setBarrier(effect===undefined?undefined:items[effect.start].rank);
+      if(effect){stats.keyElidedLayers+=effect.start;stats.sharedOpaqueFrameHits++;}
       stats.sharedFrameHits++;stats.sharedPixels+=w*h;
-      if(barrierIndex!==undefined)stats.sharedOpaqueFrameHits++;
       return {tile,changed:publishFrame(index,known,true)};
     }
+    let effect=overwrite??inherited,identity,checked=false;
+    if(candidates?.length>1&&area>=samples){
+      // If the conservative effect already has an exact frame, a
+      // stronger overwrite proof would not eliminate any current work.
+      // Retain its valid barrier and defer the optional proof until a
+      // different effect actually needs evaluation.
+      if(keyBase!==undefined){
+        identity=effectKeys(effect);
+        const known=shared.get(identity.frameKey);
+        if(known!==undefined){stats.jointProofElisions++;return reuseFrame(effect,known);}
+        checked=true;
+      }
+      stats.jointCoverageAttempts++;
+      const key=shared?"union:"+keyBase+candidates.map(geometryKey).join("|"):undefined;
+      let witness=key===undefined?undefined:shared.get(key);
+      if(witness!==undefined)stats.sharedJointCoverageHits++;
+      else{
+        witness=jointCoverage(items,candidates,x,y,sw,sh,rowCache,stats);
+        if(key!==undefined)shared.put(key,witness,16);
+      }
+      if(witness>=0){
+        const start=candidates[witness],end=candidates[0],paint=items[start].paint;
+        let uniform=true;
+        for(let i=start+1;i<=end;i++)if(items[i].paint!==paint){uniform=false;break;}
+        overwrite={start,end,uniform};effect=overwrite;identity=undefined;checked=false;
+        stats.jointOpaqueTiles++;stats.jointOccludedShapes+=start;
+      }
+    }
+    const barrier=effect===undefined?undefined:items[effect.start].rank,
+      barrierEnd=effect===undefined?undefined:items[effect.end].rank,
+      barrierUniform=effect?.uniform;
+    // A collective overwrite erases its incoming destination only after
+    // the final witness has executed. Equal opaque paints over the whole
+    // support are also one full-tile effect, independent of subdivision.
+    const start=effect?.start??0;
+    if(keyBase!==undefined)identity??=effectKeys(effect);
+    const {keys,head:keyHead,collapsed=0,frameKey}=identity??{},
+      known=frameKey===undefined||checked?undefined:shared.get(frameKey);
+    if(known!==undefined)return reuseFrame(effect,known);
+    setBarrier(barrier);
+    if(shared&&effect)stats.keyElidedLayers+=effect.start;
     const cut=dirtyRanks.get(index)??items.at(-1)?.rank,cutIndex=cut===undefined?0:rankIndex(cut),
-      prefixKey=keys&&cutIndex>start?"prefix:"+keyHead+keys.slice(0,cutIndex-start).join("|"):undefined;
+      prefixSafe=effect===undefined||cutIndex>effect.end,
+      prefixKey=keys&&prefixSafe&&cutIndex>start?"prefix:"+keyHead+keys.slice(0,cutIndex-start-collapsed).join("|"):undefined;
     if(prefixKey!==undefined&&cutIndex>resume){
       const knownPrefix=shared.get(prefixKey);
       if(knownPrefix!==undefined){
-        prefix={...knownPrefix,cut,barrier};
+        prefix={...knownPrefix,cut,barrier,barrierEnd,barrierUniform};
         resume=cutIndex;stats.sharedPrefixHits++;
-        if(cover&&first<resume)cover=undefined;
+        overwrite=undefined;
       }
     }
-    if(!cover&&prefix){
-      first=resume;restored=true;
-    }
+    if(overwrite)first=overwrite.start;
+    else if(prefix){first=resume;restored=true;}
     function finishFrame(fact){
       const changed=publishFrame(index,fact);
       if(frameKey!==undefined){
@@ -785,13 +868,15 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       }
       return {tile,changed};
     }
-    if(cover)stats.occludedShapes+=first;
-    if(!items.length||cover&&first===items.length-1&&cover.paint.paint.word!==undefined){
+    if(overwrite)stats.occludedShapes+=first;
+    const uniformPaint=overwrite?.uniform?items[overwrite.start].paint.paint:undefined;
+    if(!items.length||uniformPaint?.word!==undefined&&overwrite.end===items.length-1){
       // A uniform, fully resolved tile bypasses sample buffers entirely.
       // Compare with the committed pixels so a reverted or hidden edit
       // does not cross the renderer boundary.
-      const value=cover?cover.paint.paint.word:backgroundWord;
-      stats.constantTiles++;stats.shapeVisits+=cover?1:0;stats.pixels+=w*h;
+      const value=uniformPaint?.word??backgroundWord;
+      stats.constantTiles++;stats.shapeVisits+=uniformPaint?1:0;stats.pixels+=w*h;
+      if(overwrite?.uniform)stats.collapsedOpaqueLayers+=overwrite.end-overwrite.start;
       return finishFrame({mode:"constant",value,bytes:132});
     }
     if(restored){
@@ -802,17 +887,17 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         retainFact({kind:"prefix",tile:index,...prefix});
       }
       stats.prefixHits++;stats.prefixElidedLayers+=resume;
-    }else if(!cover)scratchWords.fill(bgWord,0,samples);
+    }else if(!overwrite)scratchWords.fill(bgWord,0,samples);
     // Cache one useful prefix per tile. After a real edit its boundary
     // follows the earliest changed layer, not a fixed scene partition.
     // On first paint the last layer is a sensible initial candidate.
-    const save=cut!==undefined&&cutIndex>first&&(coverageBudget>=132||prefixKey!==undefined)&&
-        !(cover&&cutIndex===first+1&&cover.paint.paint.word!==undefined);
+    const save=cut!==undefined&&cutIndex>first&&prefixSafe&&(coverageBudget>=132||prefixKey!==undefined)&&
+        !(uniformPaint?.word!==undefined&&cutIndex===overwrite.end+1);
     function rememberPrefix(){
       const fact=sampleFact(scratchWords,sw,sh,sw,0,prefixKey===undefined?coverageBudget:Infinity);
       if(!fact)return;
       const old=prefixes.get(index);if(old)dropFact(old);
-      if(retainFact({kind:"prefix",tile:index,cut,barrier,...fact})){
+      if(retainFact({kind:"prefix",tile:index,cut,barrier,barrierEnd,barrierUniform,...fact})){
         stats.prefixStores++;
         if(fact.mode!=="dense")stats.compactPrefixStores++;
       }
@@ -821,7 +906,9 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     for(let i=first;i<items.length;i++){
       if(save&&i===cutIndex)rememberPrefix();
       const item=items[i];stats.shapeVisits++;
-      const g=item.geometry,p=item.paint.paint;
+      const uniform=overwrite?.uniform&&i===overwrite.start,
+        g=uniform?{sampleRect:[x*2,y*2,x*2+sw,y*2+sh]}:item.geometry,p=item.paint.paint;
+      if(uniform){stats.collapsedOpaqueLayers+=overwrite.end-overwrite.start;i=overwrite.end;}
       // The horizontal phase field is identical for every sample row of this tile.
       const horizontal=p.axis?.horizontal?Uint8Array.from({length:sw},p.axis.row(x*2,y*2)):null;
       const rowSpan=g.sampleRect?[[g.sampleRect[0],g.sampleRect[2]]]:undefined,
@@ -877,7 +964,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       const run=()=>{
       const stats={shapeVisits:0,scanlines:0,pixels:0,coverageHits:0,occludedShapes:0,constantTiles:0,unchangedTiles:0,
         prefixHits:0,prefixElidedLayers:0,prefixStores:0,compactPrefixStores:0,sharedRowHits:0,sharedFrameHits:0,
-        sharedFrameStores:0,sharedPixels:0,sharedPrefixHits:0,sharedCoverHits:0,sharedOpaqueFrameHits:0,keyElidedLayers:0},cache=new Map(),tiles=[];
+        sharedFrameStores:0,sharedPixels:0,sharedPrefixHits:0,sharedCoverHits:0,sharedOpaqueFrameHits:0,keyElidedLayers:0,jointCoverageAttempts:0,sharedJointCoverageHits:0,
+        jointOpaqueTiles:0,jointOccludedShapes:0,collapsedOpaqueLayers:0,jointProofElisions:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);

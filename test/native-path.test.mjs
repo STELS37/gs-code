@@ -192,3 +192,34 @@ test("translated compound contours retain exact winding and clipping across scen
     }
   }finally{pool.close();}
 });
+
+test("collective overwrite uses the filled support of compound paths rather than their bounds",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=32,h=32,
+    a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+    b=createNativeRasterSurface({width:w,height:h});
+  const outer=box(0,0,w,h),hole=box(7,9,25,23),
+    rect=(coords,color,opacity=255)=>({kind:"rect",coords,color,opacity,visible:true}),
+    shape=poly([outer,hole],"evenodd",{color:"#476caa"});
+  try{
+    a.set("base",rect([0,0,w,h],"#aabbcc"));
+    a.set("ring",shape);a.set("hole",rect([7,9,25,23],"#476caa"));
+    const r=a.flush();assert.equal(r.jointOpaqueTiles,1);
+    b.set("full",rect([0,0,w,h],"#476caa"));b.flush();
+    assert.deepEqual(a.pixels(),b.pixels());
+    a.set("base",rect([0,0,w,h],"#36bc24"));assert.equal(a.flush().pixels,0);
+    a.set("hole",rect([7.5,9,25,23],"#476caa"));a.flush();
+    assert.deepEqual(pixel(a,7,10),[63,148,103,255]);
+    assert.deepEqual(pixel(a,10,10),[71,108,170,255]);
+    a.set("hole",rect([7,9,25,23],"#476caa",254));a.flush();
+    assert.deepEqual(pixel(a,10,10),[71,108,169,255]);
+    a.set("hole",rect([7,9,25,23],"#476caa"));a.flush();
+    assert.deepEqual(a.pixels(),b.pixels());
+    // The hole changes its support; prior opaque facts must not hide
+    // newly exposed samples or confuse even-odd and winding semantics.
+    a.set("ring",poly([outer,box(6,9,25,23)],"evenodd",{color:"#476caa"}));a.flush();
+    assert.deepEqual(pixel(a,6,10),[54,188,36,255]);
+    a.set("ring",poly([outer,box(6,9,25,23)],"nonzero",{color:"#476caa"}));a.flush();
+    assert.deepEqual(a.pixels(),b.pixels());
+  }finally{pool.close();}
+});
