@@ -206,16 +206,26 @@ function changedContourBounds(before,after){
 // Cross-surface facts have no scene identity or mutable renderer state.
 // The exact key is the authority; interned ordinals are never recycled.
 // An evicted identity can only cause a miss, not a false equivalence.
-const rasterFactPools=new WeakMap();
+const rasterFactPools=new WeakMap(),zeroRasterFrame=Object.freeze({mode:"constant",value:0,bytes:132});
 export function createNativeRasterFactPool({maxBytes=8*1024*1024,resources=nativeResources}={}){
   if(!integer(maxBytes,0))throw new Error("Invalid raster fact budget");
-  const entries=new Map();
-  let bytes=0,serial=0n,hits=0,misses=0,evictions=0,closed=false;
-  function reclaim(target){
-    while(bytes>target&&entries.size){
-      const [key,entry]=entries.entries().next().value;
-      entries.delete(key);bytes-=entry.bytes;evictions++;
+  if(resources!==false&&(!resources||typeof resources.register!=="function"||typeof resources.budget!=="function"))
+    throw new Error("Invalid raster resource pool");
+  const entries=new Map(),payloads=new Map(),objects=new WeakMap();
+  let bytes=0,payloadBytes=0,serial=0n,hits=0,misses=0,evictions=0,closed=false;
+  function drop(key,entry){
+    entries.delete(key);bytes-=entry.bytes;
+    if(entry.payload){
+      const owner=payloads.get(entry.payload);
+      if(!--owner.refs){payloads.delete(entry.payload);bytes-=owner.bytes;payloadBytes-=owner.bytes;}
     }
+  }
+  function evict(){
+    const [key,entry]=entries.entries().next().value;
+    drop(key,entry);evictions++;
+  }
+  function reclaim(target){
+    while(bytes>target&&entries.size)evict();
     return bytes;
   }
   const client=resources===false?null:resources.register("raster-facts",reclaim);
@@ -227,19 +237,31 @@ export function createNativeRasterFactPool({maxBytes=8*1024*1024,resources=nativ
     entries.delete(key);entries.set(key,entry);hits++;
     return entry.value;
   }
-  function put(key,value,cost){
+  function put(key,value,cost,payload,payloadCost=0){
     if(closed)return value;
-    const size=cost+128+key.length*2;
-    if(!Number.isSafeInteger(size)||size>maxBytes)return value;
-    const old=entries.get(key);
-    if(old){entries.delete(key);bytes-=old.bytes;}
-    reclaim(maxBytes-size);
-    entries.set(key,{value,bytes:size});bytes+=size;account();
+    const size=cost+128+key.length*2,
+      budget=resources===false?maxBytes:Math.min(maxBytes,resources.budget());
+    if(!Number.isSafeInteger(size+payloadCost)||size+payloadCost>budget)return value;
+    const old=entries.get(key);if(old)drop(key,old);
+    while(bytes+size+(payload&&!payloads.has(payload)?payloadCost:0)>budget)evict();
+    if(payload){
+      let owner=payloads.get(payload);
+      if(!owner){
+        owner={refs:0,bytes:payloadCost};payloads.set(payload,owner);
+        bytes+=payloadCost;payloadBytes+=payloadCost;
+      }
+      owner.refs++;
+    }
+    entries.set(key,{value,bytes:size,payload});bytes+=size;account();
     return value;
   }
   const internal={get,put,intern(key){
     key="identity:"+key;
     return get(key)??put(key,(++serial).toString(),32);
+  },objectIdentity(value){
+    let id=objects.get(value);
+    if(id===undefined){id=(++serial).toString();objects.set(value,id);}
+    return id;
   },run(fn){return closed||!client?fn():client.run(fn);}};
   const pool=Object.freeze({
     stats(){
@@ -249,7 +271,8 @@ export function createNativeRasterFactPool({maxBytes=8*1024*1024,resources=nativ
         const group=kinds[kind]??={entries:0,estimatedBytes:0};
         group.entries++;group.estimatedBytes+=entry.bytes;
       }
-      return {maxBytes,estimatedBytes:bytes,entries:entries.size,hits,misses,evictions,kinds,closed};
+      return {maxBytes,estimatedBytes:bytes,entries:entries.size,hits,misses,evictions,kinds,closed,
+        sharedPayloads:payloads.size,sharedPayloadEstimatedBytes:payloadBytes};
     },
     setBudget(value){
       if(!integer(value,0)||closed)throw new Error("Invalid raster fact budget");
@@ -280,12 +303,16 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   if(sharedFacts!==false&&!shared)throw new Error("Invalid raster fact pool");
   const fit={logicalWidth,logicalHeight,scale:Math.min(width/logicalWidth,height/logicalHeight)};
   fit.x=(width-logicalWidth*fit.scale)/2;fit.y=(height-logicalHeight*fit.scale)/2;
-  const pixels=new Uint8Array(width*height*4),scratch=new Uint8Array(TILE*TILE*16);
-  const columns=Math.ceil(width/TILE),rows=Math.ceil(height/TILE),count=columns*rows;
+  const scratch=new Uint8Array(TILE*TILE*16);
+  const columns=Math.ceil(width/TILE),rows=Math.ceil(height/TILE),count=columns*rows,
+    frames=new Array(count);
+  const zeroFrame=zeroRasterFrame;
+  let framePayloadBytes=0,frameEstimatedBytes=0,residentFrameTiles=0,frameFactBuilds=0,sharedFrameAdoptions=0,
+    contentFrameAdoptions=0,tileTextBuilds=0,tileTextHits=0;
   const entries=new Map(),buckets=new Map(),dirty=new Set(),dirtyRanks=new Map();
   const paintCache=new Map(),paletteCache=new Map(),opaqueRanks=new WeakMap();
   const bg=makePaint(color(background),255).premul;
-  const pixelWords=new Uint32Array(pixels.buffer),scratchWords=new Uint32Array(scratch.buffer),
+  const scratchWords=new Uint32Array(scratch.buffer),
     packBytes=new Uint8Array(4),packWord=new Uint32Array(packBytes.buffer);
   const word=rgba=>{packBytes.set(rgba);return packWord[0];};
   const bgWord=word(bg),backgroundWord=word([...bg.slice(0,3).map(v=>bg[3]?Math.min(255,divRound(v*255,bg[3])):0),bg[3]]),
@@ -545,24 +572,95 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     else if(prefix.mode==="column")for(let y=0;y<sh;y++)scratchWords.fill(prefix.data[y],y*sw,(y+1)*sw);
     else scratchWords.set(prefix.data,0);
   }
-  function restoreFrame(fact,tile){
-    const {x,y,width:w,height:h}=tile;
-    let changed=false;
-    for(let py=0;py<h;py++){
-      const start=(y+py)*width+x;
-      if(fact.mode==="constant"||fact.mode==="column"){
-        const value=fact.mode==="constant"?fact.value:fact.data[py];
-        for(let px=0;px<w;px++)if(pixelWords[start+px]!==value){
-          pixelWords.fill(value,start+px,start+w);changed=true;break;
-        }
-      }else{
-        const base=fact.mode==="row"?0:py*w;
-        for(let px=0;px<w;px++)if(pixelWords[start+px]!==fact.data[base+px]){
-          pixelWords[start+px]=fact.data[base+px];changed=true;
-        }
-      }
+  function sameFrame(a,b){
+    if(a===b)return true;
+    if(a.mode!==b.mode)return false;
+    if(a.mode==="constant")return a.value===b.value;
+    if(a.data.length!==b.data.length)return false;
+    for(let i=0;i<a.data.length;i++)if(a.data[i]!==b.data[i])return false;
+    return true;
+  }
+  const payloadBytes=fact=>fact.mode==="constant"?4:fact.data.byteLength;
+  function internFrame(fact){
+    if(!shared)return fact;
+    if(fact.mode==="constant"&&fact.value===0)return zeroFrame;
+    let key;
+    if(fact.mode==="constant")key="pixels:constant:"+fact.value;
+    else{
+      // The fingerprint selects a candidate only. Exact word equality
+      // proves the identity; a collision merely replaces a cache entry.
+      let hash=2166136261;
+      for(const value of fact.data)hash=Math.imul(hash^value,16777619);
+      key="pixels:"+fact.mode+":"+fact.data.length+":"+(hash>>>0);
+    }
+    const retained=shared.get(key);
+    if(retained!==undefined&&sameFrame(retained,fact))return retained;
+    return shared.put(key,fact,32,fact,fact.bytes);
+  }
+  function publishFrame(index,fact,adopt=false){
+    const old=frames[index]??zeroFrame,changed=!sameFrame(old,fact);
+    if(old===fact||!changed&&!adopt)return false;
+    // Live frame references are independent of optional fact residency.
+    // A cache eviction can never erase a visible pixel or mutate a peer.
+    if(adopt)sharedFrameAdoptions++;
+    else if(shared){
+      const canonical=internFrame(fact);
+      if(canonical!==fact){fact=canonical;adopt=true;contentFrameAdoptions++;}
+    }
+    const next=fact.mode==="constant"&&fact.value===0?undefined:fact;
+    if(frames[index]){
+      framePayloadBytes-=payloadBytes(old);frameEstimatedBytes-=old.bytes;residentFrameTiles--;
+    }
+    frames[index]=next;
+    if(next){
+      framePayloadBytes+=payloadBytes(next);frameEstimatedBytes+=next.bytes;residentFrameTiles++;
+      if(!adopt&&old!==next)frameFactBuilds++;
     }
     return changed;
+  }
+  function readRegion({x,y,width:w,height:h}){
+    const bytes=new Uint8Array(w*h*4),words=new Uint32Array(bytes.buffer);
+    for(let ty=Math.floor(y/TILE);ty<=Math.floor((y+h-1)/TILE);ty++)
+      for(let tx=Math.floor(x/TILE);tx<=Math.floor((x+w-1)/TILE);tx++){
+        const index=ty*columns+tx,fact=frames[index];
+        if(!fact)continue;
+        const tile=region(index),left=Math.max(x,tile.x),right=Math.min(x+w,tile.x+tile.width),
+          top=Math.max(y,tile.y),bottom=Math.min(y+h,tile.y+tile.height),length=right-left;
+        for(let py=top;py<bottom;py++){
+          const out=(py-y)*w+left-x,localY=py-tile.y,localX=left-tile.x;
+          if(fact.mode==="constant"||fact.mode==="column"){
+            words.fill(fact.mode==="constant"?fact.value:fact.data[localY],out,out+length);
+          }else{
+            const start=(fact.mode==="row"?0:localY*tile.width)+localX;
+            words.set(fact.data.subarray(start,start+length),out);
+          }
+        }
+      }
+    return bytes;
+  }
+  function validateRegion({x,y,width:w,height:h}){
+    if(!integer(x,0)||!integer(y,0)||!integer(w,1)||!integer(h,1)||x+w>width||y+h>height)
+      throw new Error("Invalid raster tile");
+  }
+  function tileText(tile,encode){
+    validateRegion(tile);
+    if(typeof encode!=="function")throw new Error("Invalid raster text projection");
+    const {x,y,width:w,height:h}=tile,index=Math.floor(y/TILE)*columns+Math.floor(x/TILE),
+      canonical=region(index),exact=x===canonical.x&&y===canonical.y&&w===canonical.width&&h===canonical.height,
+      fact=exact?frames[index]??zeroFrame:undefined;
+    // The caller supplies the pure transport encoder. Its function
+    // identity, pixel identity and dimensions are the complete input.
+    const key=shared&&fact?"text:"+shared.objectIdentity(encode)+":"+shared.objectIdentity(fact)+":"+w+":"+h:undefined;
+    const project=()=>{
+      const known=key===undefined?undefined:shared.get(key);
+      if(known!==undefined){tileTextHits++;return known;}
+      const value=encode(w,h,readRegion(tile));
+      if(typeof value!=="string")throw new Error("Invalid raster text result");
+      tileTextBuilds++;
+      if(key!==undefined)shared.put(key,value,32+value.length*2);
+      return value;
+    };
+    return shared?shared.run(project):project();
   }
   function drawTile(index,rowCache,stats){
     const tile=region(index),{x,y,width:w,height:h}=tile,sw=w*2,sh=h*2;
@@ -583,7 +681,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     if(known!==undefined){
       setBarrier(known.barrierIndex===undefined?undefined:items[known.barrierIndex].rank);
       stats.sharedFrameHits++;stats.sharedPixels+=w*h;
-      return {tile,changed:restoreFrame(known,tile)};
+      return {tile,changed:publishFrame(index,known.frame,true)};
     }
     const cut=dirtyRanks.get(index)??items.at(-1)?.rank,cutIndex=cut===undefined?0:rankIndex(cut),
       prefixKey=cutIndex?semanticKey("prefix",cutIndex):undefined;
@@ -611,11 +709,14 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     const barrier=cover?.rank??(restored?prefix.barrier:undefined);
     setBarrier(barrier);
     const barrierIndex=barrier===undefined?undefined:rankIndex(barrier);
-    function rememberFrame(fact){
-      if(frameKey!==undefined&&fact){
-        shared.put(frameKey,{...fact,barrierIndex},fact.bytes);
+    function finishFrame(fact){
+      const changed=publishFrame(index,fact);
+      if(frameKey!==undefined){
+        const frame=frames[index]??zeroFrame;
+        shared.put(frameKey,{frame,barrierIndex},64,frame,frame.bytes);
         stats.sharedFrameStores++;
       }
+      return {tile,changed};
     }
     if(cover)stats.occludedShapes+=first;
     if(!items.length||cover&&first===items.length-1&&cover.paint.paint.word!==undefined){
@@ -623,16 +724,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       // Compare with the committed pixels so a reverted or hidden edit
       // does not cross the renderer boundary.
       const value=cover?cover.paint.paint.word:backgroundWord;
-      let changed=false;
-      for(let py=0;py<h;py++){
-        const start=(y+py)*width+x,end=start+w;
-        for(let i=start;i<end;i++)if(pixelWords[i]!==value){
-          pixelWords.fill(value,i,end);changed=true;break;
-        }
-      }
       stats.constantTiles++;stats.shapeVisits+=cover?1:0;stats.pixels+=w*h;
-      if(frameKey!==undefined)rememberFrame({mode:"constant",value,bytes:132});
-      return {tile,changed};
+      return finishFrame({mode:"constant",value,bytes:132});
     }
     if(restored){
       restorePrefix(prefix,sw,sh);
@@ -693,20 +786,18 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       }
     }
     if(save&&cutIndex===items.length)rememberPrefix();
-    let changed=false;
+    // Downsample in the existing workspace. The output word for pixel
+    // (px,py) precedes its first 2x2 source sample, so no unread sample
+    // is overwritten. This needs no second frame or output scratch.
     for(let py=0;py<h;py++)for(let px=0;px<w;px++){
-      const a=(py*2*sw+px*2)*4,b=a+sw*4,o=((y+py)*width+x+px)*4;
+      const a=(py*2*sw+px*2)*4,b=a+sw*4,o=(py*w+px)*4;
       const sum=c=>scratch[a+c]+scratch[a+4+c]+scratch[b+c]+scratch[b+4+c];
       const alpha=sum(3),outAlpha=divRound(alpha,4);
-      if(pixels[o+3]!==outAlpha){pixels[o+3]=outAlpha;changed=true;}
-      for(let c=0;c<3;c++){
-        const value=outAlpha?Math.min(255,divRound(sum(c)*255,alpha)):0;
-        if(pixels[o+c]!==value){pixels[o+c]=value;changed=true;}
-      }
+      scratch[o+3]=outAlpha;
+      for(let c=0;c<3;c++)scratch[o+c]=outAlpha?Math.min(255,divRound(sum(c)*255,alpha)):0;
     }
     stats.pixels+=w*h;
-    if(frameKey!==undefined)rememberFrame(sampleFact(pixelWords,w,h,width,y*width+x,Infinity));
-    return {tile,changed};
+    return finishFrame(sampleFact(scratchWords,w,h,w,0,Infinity));
   }
   return Object.freeze({
     width,height,
@@ -732,20 +823,23 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       return shared?shared.run(run):run();
     },
     invalidateAll(){forceAll=true;for(let i=0;i<count;i++)dirty.add(i);},
-    pixels:()=>pixels.slice(),
-    readTile({x,y,width:w,height:h}){
-      if(!integer(x,0)||!integer(y,0)||!integer(w,1)||!integer(h,1)||x+w>width||y+h>height)throw new Error("Invalid raster tile");
-      const bytes=new Uint8Array(w*h*4);
-      for(let row=0;row<h;row++){const a=((y+row)*width+x)*4;bytes.set(pixels.subarray(a,a+w*4),row*w*4);}
-      return bytes;
-    },
+    pixels:()=>readRegion({x:0,y:0,width,height}),
+    readTile(tile){validateRegion(tile);return readRegion(tile);},
+    tileText,
     curveStats(id){
       const g=entries.get(id)?.geometry;
       return g?.curveMetrics?{vertices:g.points.length/2,...g.curveMetrics}:null;
     },
-    stats:()=>({shapes:entries.size,geometryBuilds,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,paletteEntries:paletteCache.size,frameBytes:pixels.byteLength,scratchBytes:scratch.byteLength,
-      coverageEntries:rowCount,coverageEstimatedBytes:coverageBytes,coverageBudget,coveredUpdates,reusedContourRows,
-      prefixEntries:prefixes.size,prefixEstimatedBytes:prefixBytes,retainedEstimatedBytes:coverageBytes+prefixBytes,
-      sharedGeometryHits,sharedPaintHits})
+    stats(){
+      const unique=new Set(frames.filter(Boolean));
+      let uniqueFramePayloadBytes=0;
+      for(const fact of unique)uniqueFramePayloadBytes+=payloadBytes(fact);
+      return {shapes:entries.size,geometryBuilds,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,paletteEntries:paletteCache.size,frameBytes:width*height*4,scratchBytes:scratch.byteLength,
+        framePayloadBytes,frameEstimatedBytes,residentFrameTiles,uniqueFrameFacts:unique.size,uniqueFramePayloadBytes,
+        frameFactBuilds,sharedFrameAdoptions,contentFrameAdoptions,tileTextBuilds,tileTextHits,
+        coverageEntries:rowCount,coverageEstimatedBytes:coverageBytes,coverageBudget,coveredUpdates,reusedContourRows,
+        prefixEntries:prefixes.size,prefixEstimatedBytes:prefixBytes,retainedEstimatedBytes:coverageBytes+prefixBytes,
+        sharedGeometryHits,sharedPaintHits};
+    }
   });
 }

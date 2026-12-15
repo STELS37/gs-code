@@ -451,3 +451,85 @@ test("cross-scene coverage and opaque witnesses remain independent under removal
     assert.deepEqual(b.pixels(),bare.pixels());
   }finally{pool.close();}
 });
+
+test("committed raster tiles share immutable payloads and exact PNG text across independent frames",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=97,h=65,
+    a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+    b=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+    c=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+    solid=rect([0,0,w,h],"#1266ac");
+  let encodes=0;
+  const encode=(w,h,rgba)=>{encodes++;return encodeNativeRasterPNG(w,h,rgba).toString("base64");};
+  try{
+    assert.ok(a.pixels().every(v=>v===0));
+    a.set("solid",solid);const first=a.flush();
+    assert.equal(a.stats().uniqueFrameFacts,1);
+    assert.equal(a.stats().uniqueFramePayloadBytes,4);
+    assert.equal(a.stats().frameFactBuilds,1);
+    assert.equal(a.stats().contentFrameAdoptions,first.tiles.length-1);
+    b.set("another",solid);const second=b.flush();
+    assert.equal(second.sharedFrameHits,first.tiles.length);
+    assert.equal(b.stats().frameFactBuilds,0);
+    assert.equal(b.stats().sharedFrameAdoptions,first.tiles.length);
+    assert.deepEqual(a.pixels(),b.pixels());
+    // A different ordered paint program has exactly the same output.
+    c.set("covered",rect([0,0,w,h],"#ab1100"));c.set("new",solid);
+    const third=c.flush();
+    assert.equal(third.sharedFrameHits,0);
+    assert.equal(c.stats().frameFactBuilds,0);
+    assert.equal(c.stats().uniqueFrameFacts,1);
+    assert.deepEqual(c.pixels(),a.pixels());
+    const texts=first.tiles.map(t=>a.tileText(t,encode));
+    assert.equal(encodes,4,"only distinct edge tile dimensions need encoding");
+    assert.deepEqual(second.tiles.map(t=>b.tileText(t,encode)),texts);
+    assert.deepEqual(third.tiles.map(t=>c.tileText(t,encode)),texts);
+    assert.equal(encodes,4);
+    assert.equal(b.stats().tileTextBuilds,0);
+    assert.equal(b.stats().tileTextHits,second.tiles.length);
+    const old=b.pixels();
+    const region={x:27,y:29,width:52,height:34},part=b.readTile(region);
+    for(let y=0;y<region.height;y++)
+      assert.deepEqual(part.subarray(y*region.width*4,(y+1)*region.width*4),
+        old.subarray(((region.y+y)*w+region.x)*4,((region.y+y)*w+region.x+region.width)*4));
+    part.fill(0);
+    assert.deepEqual(b.pixels(),old);
+    const facts=pool.stats();
+    assert.ok(facts.sharedPayloads>=1);
+    assert.ok(facts.sharedPayloadEstimatedBytes<=facts.estimatedBytes);
+    pool.setBudget(0);
+    assert.equal(pool.stats().estimatedBytes,0);assert.equal(pool.stats().sharedPayloads,0);
+    assert.deepEqual(b.pixels(),old);assert.deepEqual(c.pixels(),old);
+    a.set("solid",{...solid,color:"#a2b3c4"});a.flush();
+    assert.deepEqual(b.pixels(),old);assert.notDeepEqual(a.pixels(),old);
+    a.delete("solid");a.flush();assert.ok(a.pixels().every(v=>v===0));
+    assert.equal(a.stats().residentFrameTiles,0);
+    const again=b.tileText(first.tiles[0],encode);
+    assert.equal(again,texts[0]);assert.equal(encodes,5);
+  }finally{pool.close();}
+});
+
+test("compact tile directory reads arbitrary regions and preserves gradient and dense sample parity",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=73,h=69,
+    s=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),b=createNativeRasterSurface({width:w,height:h});
+  try{
+    const colors=["#155a97","#f6e8b1"];
+    for(const axis of [[0,0,w,0],[0,0,0,h],[0,0,w,h]]){
+      for(const r of [s,b])r.set("g",{kind:"rect",coords:[0,0,w,h],visible:true,
+        gradient:{coords:axis,from:colors[0],to:colors[1]},opacity:177});
+      s.flush();b.flush();assert.deepEqual(s.pixels(),b.pixels());
+      if(axis[1]===axis[3]||axis[0]===axis[2])assert.ok(s.stats().framePayloadBytes<w*h*4/8);
+      const full=s.pixels();
+      for(const region of [{x:0,y:0,width:w,height:h},{x:17,y:23,width:47,height:42},{x:w-2,y:h-2,width:2,height:2}]){
+        const actual=s.readTile(region);
+        for(let y=0;y<region.height;y++)assert.deepEqual(actual.subarray(y*region.width*4,(y+1)*region.width*4),
+          full.subarray(((region.y+y)*w+region.x)*4,((region.y+y)*w+region.x+region.width)*4));
+      }
+      const copy=s.pixels();copy.fill(9);assert.deepEqual(s.pixels(),full);
+      pool.clear();assert.deepEqual(s.pixels(),full);
+    }
+    s.delete("g");s.flush();assert.ok(s.pixels().every(v=>v===0));
+    assert.equal(s.stats().framePayloadBytes,0);
+  }finally{pool.close();}
+});

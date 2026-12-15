@@ -3,6 +3,7 @@
 import {createNativeRasterScene,needsNativeRasterScene} from "./native-raster-scene.mjs";
 import {encodeNativeRasterPNG} from "./native-raster-png.mjs";
 import {planNativeRasterResolution,interactiveRasterMemoryBudget} from "./native-raster-resolution.mjs";
+const pngTileText=(width,height,rgba)=>encodeNativeRasterPNG(width,height,rgba).toString("base64");
 
 export function createNativeRasterBridge(presentation,read,{reduced=false,adaptive=false,collections=[]}={}){
   const scenes=new Map(),owners=new Map(),active=new Set(),instances=new Map();
@@ -35,7 +36,7 @@ export function createNativeRasterBridge(presentation,read,{reduced=false,adapti
     const {tiles}=surface.flush();
     if(renderer.active())active.add(item);else active.delete(item);
     return {id:item.id,width:surface.width,height:surface.height,active:!!renderer.active(),
-      tiles:tiles.map(tile=>({...tile,png:encodeNativeRasterPNG(tile.width,tile.height,surface.readTile(tile)).toString("base64")}))};
+      tiles:tiles.map(tile=>({...tile,png:surface.tileText(tile,pngTileText)}))};
   }
   return Object.freeze({
     get size(){return scenes.size;},
