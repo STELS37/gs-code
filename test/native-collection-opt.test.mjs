@@ -159,6 +159,71 @@ test("shared branching streams preserve ordinals, stop completed demands, and ad
   }
 });
 
+test("modular total collection contracts compose into one stream without erasing partial arguments",async()=>{
+  const source=[
+    "fn checked(x:int)->int requires x>=0=x;",
+    "fn transform(xs:ints,k:int)->ints ensures ints_len(result)==ints_len(xs) ensures all(xs,fn(v,i)=>ints_get(result,i,0)==v*k+i);",
+    "fn selected(xs:ints,k:int)->ints ensures result==filter(transform(xs,k),fn(v,i)=>v>=i);",
+    "fn total(xs:ints,k:int)->int ensures result==sum(selected(xs,k),fn(v,i)=>v+i);",
+    "fn count_ok(xs:ints,k:int)->int=ints_len(selected(xs,k));",
+    "fn first(xs:ints,k:int)->int=find_index(transform(xs,k),fn(v)=>v>=0);",
+    "fn stats(xs:ints,k:int)=record(total:total(xs,k),n:count_ok(xs,k),first:first(xs,k),values:selected(xs,k));",
+    "fn choose(xs:ints,unused:ints)->ints=map(xs,fn(v)=>v*2);",
+    "fn partial(xs:ints)->int=ints_len(choose(xs,map(xs,fn(v)=>checked(v))));",
+    "fn mixed(xs:ints,k:int)->record(total:int,checked:int)=record(total:total(xs,k),checked:checked(k));"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const program=compileNative(source,{schema}),compiled=compileNativeModule(program),
+      local=compileNativeModule(program,{collectionComposition:false});
+    const plan=compiled.optimization.changes.find(r=>r.function==="stats"&&r.path.length===0&&r.demand==="product-fold");
+    assert.ok(plan?.callComposition);
+    assert.equal(plan.sourceGroups,1);
+    assert.equal(plan.sharedDemands,4);
+    assert.equal(plan.producerStages,2);
+    assert.ok(plan.callComposition.reused>0);
+    assert.ok(!local.optimization.changes.some(r=>r.callComposition));
+    assert.ok(!compiled.optimization.changes.some(r=>r.function==="partial"&&r.callComposition));
+    assert.ok(compiled.optimization.changes.some(r=>r.function==="mixed"&&r.callComposition));
+    const fast=await load(compiled),slow=await load(local);
+    for(const xs of [[],[1n,-3n,0n,9n,-7n],[1n,2n,3n],[10n**70n,-1n,0n]])for(const k of [-2n,0n,3n]){
+      const expected=runNativeProgram(program,"stats",{xs,k});
+      assert.deepEqual(fast.stats(xs,k),expected);
+      assert.deepEqual(slow.stats(xs,k),expected);
+      if(k>=0n)assert.deepEqual(fast.mixed(xs,k),runNativeProgram(program,"mixed",{xs,k}));
+      else assert.throws(()=>fast.mixed(xs,k),/precondition/);
+    }
+    for(const m of [fast,slow])assert.throws(()=>m.partial([1n,-1n]),/precondition/);
+    function measured(fn){
+      let reads=0;
+      const xs=new Proxy(Array(10000).fill(7n),{get(t,k,r){if(typeof k==="string"&&/^[0-9]+$/.test(k))reads++;return Reflect.get(t,k,r);}});
+      const value=fn(xs,3n);return {reads,value};
+    }
+    const a=measured(fast.stats),b=measured(slow.stats);
+    assert.deepEqual(a.value,b.value);
+    assert.equal(a.reads,10000);
+    assert.ok(b.reads>a.reads);
+  }
+});
+
+test("composed stream caches bind exact reachable names and retain unrelated plans",async()=>{
+  const a=compileNative("fn oldstep(v:int,i:int)->int=v+i; fn producer(xs:ints)->ints=map_ints(oldstep,xs); fn relay(xs:ints)->ints=producer(xs); fn top(xs:ints)->int=ints_get(relay(xs),1,-99); fn unrelated(x:int)->int=x+1;");
+  const old=nativeCollectionPlans(a),top=a.functions[3],unrelated=a.functions[4],
+    plan=old.get(top),stable=old.get(unrelated);
+  assert.ok(plan.changes.some(r=>r.callComposition));
+  const replacements=compileNative("fn newstep(v:int,i:int)->int=v+i; fn producer(xs:ints)->ints=map_ints(newstep,xs);");
+  const b=validateNativeProgram({schema:a.schema,functions:[...replacements.functions,...a.functions.slice(2)]});
+  assert.equal(b.functions[3],top);
+  const next=nativeCollectionPlans(b);
+  assert.notEqual(next.get(top),plan);
+  assert.equal(next.get(unrelated),stable);
+  const f=await load(compileNativeModule(b));
+  assert.equal(f.top([2n,9n]),10n);
+  const c=validateNativeProgram({schema:a.schema,functions:[
+    compileNative("fn newstep(v:int,i:int)->int=v+i+100;").functions[0],...b.functions.slice(1)]});
+  assert.notEqual(nativeCollectionPlans(c).get(top),next.get(top));
+  assert.equal((await load(compileNativeModule(c))).top([2n,9n]),110n);
+});
+
 test("a changed total transition invalidates an absorbing fold without changing callers",async()=>{
   const p=compileNative("fn step(a:bool,v:int,i:int)->bool=a||v>0; fn f(xs:ints)->bool=fold(step,xs,false);");
   const old=nativeCollectionPlans(p).get(p.functions[1]);

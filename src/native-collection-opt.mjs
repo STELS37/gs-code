@@ -9,9 +9,13 @@ import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold} from "./native-vector-fold.mjs";
 
 import {nativeSequenceBuilderPlan} from "./native-append.mjs";
-import {nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {nativeExpressionObjectHash,mapNativeExpressionGraph,nativeExpressionReferenceStats} from "./native-expression-graph.mjs";
+import {composeNativeTotalCalls} from "./native-link.mjs";
+import {nativeComponentIndex} from "./native-components.mjs";
 
-const programCache=new WeakMap(),functionCache=new WeakMap(),foldDependencies=new WeakMap();
+const programCache=new WeakMap(),localProgramCache=new WeakMap(),functionCache=new WeakMap(),localFunctionCache=new WeakMap(),foldDependencies=new WeakMap();
+const collectionOperations=new Set(["map_ints","map","filter","fold","seq_fold","iterate","ints_len","ints_get","ints_concat","seq_len","seq_get","seq_concat"]);
+const compositionRoots=new Set([...collectionOperations,"call","record","ints"]);
 class PlanBudget extends Error {}
 
 // Fold and counted iteration use one checked discrete antiderivative.
@@ -247,15 +251,38 @@ function extract(root,isTotal,recurrenceFor,appendFor,absorptionFor){
   }catch(error){if(!(error instanceof PlanBudget))throw error;return builder;}
 }
 
-function functionPlan(fn,isTotal,recurrenceFor,appendFor,absorptionFor){
-  const selected=new Map(),changes=[];
-  let work=0;
-  function visit(e,section,path){
-    if(++work>20000)return;
-    const plan=extract(e,isTotal,recurrenceFor,appendFor,absorptionFor);
+// Composition is a candidate for demand lowering, not a general-purpose
+// inlining pass. Expose a total region only when the existing collection
+// planner can remove more work. Unselected regions keep their calls.
+function functionPlan(fn,isTotal,recurrenceFor,appendFor,absorptionFor,compose){
+  const selected=new Map(),changes=[],visited=new Set();
+  let work=0,compositionWork=0;
+  const benefit=plan=>plan?plan.removedMaterializations+plan.removedFullPasses+
+    Number(!!plan.sink.absorption)+(plan.demand==="product-fold"?
+      plan.sink.groups.reduce((n,g)=>n+g.demands.filter(d=>d.kind==="get"||d.absorption).length,0):0):0;
+  function visit(e,section,path,composedPath=false){
+    if(visited.has(e)||++work>20000)return;
+    visited.add(e);
+    let plan=extract(e,isTotal,recurrenceFor,appendFor,absorptionFor),expanded,composition;
+    if(!composedPath&&compose&&compositionRoots.has(e.op)&&compositionWork<20000){
+      const result=compose(e,Math.min(4000,20000-compositionWork));
+      if(result){
+        compositionWork+=result.work??1;
+        if(result.status==="equivalent"&&result.calls){
+          const candidate=extract(result.body,isTotal,recurrenceFor,appendFor,absorptionFor);
+          if(candidate&&(!plan||benefit(candidate)>benefit(plan))&&nativeExpressionReferenceStats(candidate.operands).occurrences<=8000){
+            plan=candidate;expanded=result.body;
+            composition={calls:result.calls,reused:result.reused,executionHash:result.executionHash};
+          }
+        }
+      }
+    }
     if(plan){
       selected.set(e,plan);
-      changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.demand==="state-power"?"state-recurrence":plan.demand==="counted-polynomial"?"iteration-recurrence":plan.demand==="affine-fold"?"collection-recurrence":(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition")?"fold-composition":"collection-demand",
+      changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),
+        ...(composedPath?{pathSpace:"composed-operands"}:{}),
+        ...(composition?{callComposition:composition}:{}),
+        method:plan.demand==="state-power"?"state-recurrence":plan.demand==="counted-polynomial"?"iteration-recurrence":plan.demand==="affine-fold"?"collection-recurrence":(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition")?"fold-composition":"collection-demand",
         operation:e.op,demand:plan.demand,beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0,
         removedMaterializations:plan.removedMaterializations,removedFullPasses:plan.removedFullPasses,
 
@@ -287,25 +314,51 @@ function functionPlan(fn,isTotal,recurrenceFor,appendFor,absorptionFor){
           recurrence:"checked-discrete-antiderivative",degree:plan.sink.recurrence.degree,
           denominator:String(plan.sink.recurrence.denominator)}:{recurrence:"accumulator+base+index*slope",zeroBase:plan.sink.recurrence.zeroBase,
           zeroSlope:plan.sink.recurrence.zeroSlope}:{})}));
-      // Nested independent plans in captured operands remain eligible.
-      // Preserve their paths in the original residual expression tree.
-      const pending=plan.operands.slice();
-      function operands(n,p){
-        if(pending[0]===n){pending.shift();visit(n,section,p);return;}
-        for(let i=0;i<(n.args?.length??0);i++)operands(n.args[i],[...p,i]);
+      // Visit surviving operands by unique graph identity rather than
+      // recursively walking every expanded occurrence of a shared DAG.
+      // A composed operand has a path in the projected graph, not source.
+      const pending=new Set(plan.operands),seen=new Set(),stack=[[expanded??e,path]];
+      while(pending.size&&stack.length){
+        const [n,p]=stack.pop();
+        if(seen.has(n))continue;
+        seen.add(n);
+        if(pending.delete(n)){visit(n,section,p,composedPath||!!expanded);continue;}
+        for(let i=(n.args?.length??0)-1;i>=0;i--)stack.push([n.args[i],[...p,i]]);
       }
-      operands(e,path);
+      // Some existing specializations synthesize their own operands.
+      for(const operand of pending)visit(operand,section,path,true);
       return;
     }
-    for(let i=0;i<(e.args?.length??0);i++)visit(e.args[i],section,[...path,i]);
+    for(let i=0;i<(e.args?.length??0);i++)visit(e.args[i],section,[...path,i],composedPath);
   }
   fn.requires.forEach((e,i)=>visit(e,"requires",[i]));
   visit(fn.body,"body",[]);
   return Object.freeze({get:e=>selected.get(e),changes:Object.freeze(changes)});
 }
-export function nativeCollectionPlans(program){
-  if(programCache.has(program))return programCache.get(program);
+export function nativeCollectionPlans(program,{interprocedural=true}={}){
+  const programs=interprocedural?programCache:localProgramCache,functions=interprocedural?functionCache:localFunctionCache;
+  if(programs.has(program))return programs.get(program);
   const isTotal=name=>nativeFunctionTotal(program,name),byName=new Map(program.functions.map(f=>[f.name,f]));
+  const potential=new Map();
+  function hasCollection(name){
+    if(potential.has(name))return potential.get(name);
+    const fn=byName.get(name);
+    const found=mapNativeExpressionGraph([fn.body],(e,args)=>collectionOperations.has(e.op)||
+      e.op==="call"&&hasCollection(e.callee)||!!args?.some(Boolean))[0];
+    potential.set(name,found);return found;
+  }
+  function compositionCandidates(fn){
+    if(!interprocedural||!nativeDependencies(fn).length)return;
+    const eligible=new Set();
+    mapNativeExpressionGraph([fn.body,...fn.requires],(e,args)=>{
+      const call=e.op==="call"||!!args?.some(a=>a.call),
+        collection=collectionOperations.has(e.op)||e.op==="call"&&hasCollection(e.callee)||!!args?.some(a=>a.collection),
+        total=(!e.callee||isTotal(e.callee))&&(!args||args.every(a=>a.total));
+      if(call&&collection&&total&&compositionRoots.has(e.op))eligible.add(e);
+      return {call,collection,total};
+    });
+    if(eligible.size)return eligible;
+  }
 
   const appendFor=name=>{const plan=nativeSequenceBuilderPlan(byName.get(name));return plan?.inline?plan:undefined;};
   const absorptionFor=name=>isTotal(name)?absorbingFold(byName.get(name)):undefined;
@@ -336,13 +389,17 @@ export function nativeCollectionPlans(program){
       return appendFor(name)?"append:"+byName.get(name).semanticHash:
         (recurrenceFor(name,op)?.key??"")+":"+(op==="fold"?recurrenceFor(name,"fold-count")?.key??"":"")+":"+(absorptionFor(name)??"");
     });
-    const old=functionCache.get(fn);
-    if(old&&deps.length===old.deps.length&&deps.every((d,i)=>d===old.deps[i])&&
+    const candidates=compositionCandidates(fn),
+      identity=candidates?nativeComponentIndex(program).get(fn.name).bindingIdentity:undefined;
+    const old=functions.get(fn);
+    if(old&&identity===old.identity&&deps.length===old.deps.length&&deps.every((d,i)=>d===old.deps[i])&&
       folds.length===old.folds.length&&folds.every((d,i)=>d===old.folds[i]))return old.plan;
-    const plan=functionPlan(fn,isTotal,recurrenceFor,appendFor,absorptionFor);
-    functionCache.set(fn,{deps,folds,plan});return plan;
+    const compose=candidates?(e,maxWork)=>candidates.has(e)?
+      composeNativeTotalCalls(program,fn.name,{region:e,maxWork,allowIterations:true,select:hasCollection}):undefined:undefined;
+    const plan=functionPlan(fn,isTotal,recurrenceFor,appendFor,absorptionFor,compose);
+    functions.set(fn,{deps,folds,identity,plan});return plan;
   }});
-  programCache.set(program,result);return result;
+  programs.set(program,result);return result;
 }
 
 // Dynamic producers do not have a length until their guards run. Emit

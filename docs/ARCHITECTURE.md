@@ -3088,6 +3088,52 @@ concatenation boundaries, early and absent matches, large indices,
 duplicate result references, partial transitions and eager operands,
 and transition changes invalidating a retained plan.
 
+#### Interprocedural collection composition
+
+The hosted collection optimizer now exposes useful total producer and
+consumer regions through the same typed call-substitution kernel used
+by native scalar specialization. It selects collection-related callees
+rather than inlining every scalar helper. A composed candidate is used
+only when the ordinary collection planner can exploit the projected
+region; otherwise the existing call and local execution plan remain.
+Partial siblings and eager arguments are not erased. All invocation
+operands, including iterations in an unused argument, must be total
+for this substitution. A retained scalar call keeps its ordinary
+compiled implementation. The planner bounds speculative composition
+and the size of expanded surviving operands.
+
+For example, separately declared transform, filter, sum, count, and
+first-match functions can feed a record of observations through one
+source traversal. Functions synthesized from total postconditions
+participate in the same lowering. The original declarations, contracts,
+program identity and public function entry points remain unchanged.
+The linker remaps body and contract invocation dependencies together
+over the canonical expression graph, including named iteration steps.
+
+The component index distinguishes alpha-normalized semantic identity
+from exact named binding identity. The former remains suitable for
+reusing equivalent components; the latter includes the complete
+reachable named declaration revisions and invalidates a compiled
+plan if a renamed dependency disappears or a transitive helper changes.
+Unrelated retained collection plans remain reusable. Collection plan
+reports identify composed regions; surviving operand paths are marked
+as projected paths rather than source edit locations.
+
+On DE3, the reproducible experiment
+`node scripts/benchmark-native-collection-opt.mjs 200000 5 8 --modules`
+used a 100,000-element source and a 100,000-element capture. With all
+other optimizers enabled in both variants, disabling only collection
+composition gave 180.72 ms per call versus 20.64 ms with composition
+(five-sample medians, eight calls per sample). Instrumented source and
+capture element reads fell from 700,000 each to 100,000 each. The
+accepted graph specializes seven distinct call applications, reuses
+four, and dispatches three unique producer stages in one source group.
+This measures hosted JavaScript execution, not a universal speedup
+or physical memory traffic. Regression coverage includes contract
+round trips through linked units, exact named dependency changes,
+large signed inputs, partial ignored arguments, partial siblings,
+and comparison with the original interpreter and local-only plans.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

@@ -27,15 +27,15 @@ export function linkNativePrograms(inputs){
     }
     // Reuse unchanged compiler-owned subtrees, including every binding
     // and contract. Calls and iteration steps resolve within this unit.
-    function bind(e){
-      if(!e.args)return e;
-      const args=e.args.map(bind);
-      if(isNativeInvocation(e))return {...e,callee:names.get(e.callee),args};
-      return args.every((arg,i)=>arg===e.args[i])?e:{...e,args};
-    }
     for(const fn of p.functions){
       const {semanticHash,...fields}=fn;
-      functions.push({...fields,name:names.get(fn.name),body:bind(fn.body)});
+      const [body,...contracts]=mapNativeExpressionGraph([fn.body,...fn.requires,...fn.ensures],(e,args)=>{
+        if(args===undefined)return e;
+        if(isNativeInvocation(e))return {...e,callee:names.get(e.callee),args};
+        return args.every((arg,i)=>arg===e.args[i])?e:{...e,args};
+      });
+      functions.push({...fields,name:names.get(fn.name),body,
+        requires:contracts.slice(0,fn.requires.length),ensures:contracts.slice(fn.requires.length)});
     }
     return {semanticHash:p.semanticHash,symbols:[...names.values()]};
   });
@@ -68,7 +68,7 @@ export function linkNativePrograms(inputs){
 // template. Actual arguments keep their interned identities, and an
 // identical application is specialized only once. Entry requirements
 // remain part of the domain, even if the entry itself is partial.
-export function composeNativeTotalCalls(input,name,{maxWork=20000,allowIterations=false}={}){
+export function composeNativeTotalCalls(input,name,{maxWork=20000,allowIterations=false,region,select}={}){
   const program=validateNativeProgram(input),functions=new Map(program.functions.map(f=>[f.name,f])),root=functions.get(name);
   if(!root)return {status:"unsupported",reason:"unknown-entry"};
   const templates=new Map(),applications=new Map(),dependencies=new Map(),ids=new WeakMap();
@@ -100,9 +100,18 @@ export function composeNativeTotalCalls(input,name,{maxWork=20000,allowIteration
       if(e.op==="call"){
         const callee=functions.get(e.callee);
         if(!callee)throw new Error("Unknown GS template "+e.callee);
+        if(select&&!select(callee.name)){
+          if(!nativeFunctionTotal(program,callee.name))throw new Undecided("partial-callee:"+callee.name);
+          dependencies.set(callee.name,callee.semanticHash);
+          return intern({...e,args});
+        }
         return substitute(callee,args);
       }
-      if(isNativeInvocation(e)&&!allowIterations)throw new Undecided("iteration-substitution-not-modeled");
+      if(isNativeInvocation(e)){
+        if(!allowIterations)throw new Undecided("iteration-substitution-not-modeled");
+        if(!nativeFunctionTotal(program,e.callee))throw new Undecided("partial-iteration:"+e.callee);
+        dependencies.set(e.callee,functions.get(e.callee).semanticHash);
+      }
       return intern(args?{...e,args}:e);
     });
   }
@@ -111,7 +120,10 @@ export function composeNativeTotalCalls(input,name,{maxWork=20000,allowIteration
     return templates.get(fn.name);
   }
   try{
-    const [body,...requires]=roots([root.body,...root.requires]);
+    // A compiler-owned subregion may be composed without disturbing
+    // partial siblings or the entry's independently admitted domain.
+    // The ordinary public entry path still composes its complete domain.
+    const [body,...requires]=roots(region?[region]:[root.body,...root.requires]);
     const closure=[...dependencies].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([name,semanticHash])=>({name,semanticHash}));
     return {status:"equivalent",body,requires,work,calls,reused,dependencies:closure,
       executionHash:hashObject(["gs-code/total-call-composition-v1",closure,

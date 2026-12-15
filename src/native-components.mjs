@@ -20,10 +20,17 @@ export function nativeComponentIndex(input){
     if(entries.has(name))return entries.get(name);
     const fn=functions.get(name);
     if(!fn)throw new Error("Unknown component function "+name);
-    const deps=new Map(nativeDependencies(fn).map(n=>[n,get(n).identity]));
+    const children=nativeDependencies(fn).map(n=>[n,get(n)]);
+    const deps=new Map(children.map(([n,child])=>[n,child.identity]));
+    // Alpha identity is a reusable semantic component; a compiled plan
+    // additionally binds exact declaration names and current revisions.
+    // A rename-equivalent child may disappear from the executable table.
+    const bindingIdentity=hashObject(["gs-code/native-component-bindings-v1",fn.semanticHash,
+      children.map(([n,child])=>[n,child.bindingIdentity]).sort(([a],[b])=>compare(a,b))]);
     const previous=summaries.get(fn);
     if(previous&&previous.deps.size===deps.size&&[...deps].every(([n,id])=>previous.deps.get(n)===id)){
-      entries.set(name,previous);return previous;
+      const entry=previous.bindingIdentity===bindingIdentity?previous:{...previous,bindingIdentity};
+      entries.set(name,entry);summaries.set(fn,entry);return entry;
     }
     const slots=new Map(fn.parameters.map((p,i)=>[p.name,"$"+i]));
     const roots=mapNativeExpressionGraph([fn.body,...fn.requires,...fn.ensures],(e,args)=>{
@@ -33,7 +40,7 @@ export function nativeComponentIndex(input){
     });
     const identity=hashObject([schema,fn.parameters.map(p=>p.type),fn.resultType,fn.requires.length,
       roots.map(nativeExpressionObjectHash)]);
-    const entry={identity,fn,deps,roots};
+    const entry={identity,bindingIdentity,fn,deps,roots};
     entries.set(name,entry);summaries.set(fn,entry);return entry;
   }
   // Build identity buckets only for requested interfaces, and reuse them

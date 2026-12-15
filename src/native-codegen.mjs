@@ -96,11 +96,11 @@ export function nativeArithmeticTuningTarget(input,name){
   const {program,targets}=nativeArithmeticTuningTargets(input,[name]);
   return {program,functionName:targets[0].implementation};
 }
-function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,sharing=true,rewrites,arithmeticProfile,arithmeticFeedback}={},functionName){
+function lowerModule(original,{optimize=true,interprocedural=true,conditions=true,collections=true,collectionComposition=interprocedural,sharing=true,rewrites,arithmeticProfile,arithmeticFeedback}={},functionName){
   const profile=optimize?normalizeArithmeticProfile(arithmeticProfile):undefined;
   const {control,program,sharingPlan,implementation}=compilationView(original,{optimize,conditions,sharing});
   const plans=optimize?(interprocedural?nativeProgramArithmeticPlans(program,rewrites,profile):{get:fn=>nativeFunctionArithmeticPlan(fn,rewrites,profile)}):undefined;
-  const sequences=optimize&&collections?nativeCollectionPlans(program):undefined;
+  const sequences=optimize&&collections?nativeCollectionPlans(program,{interprocedural:collectionComposition}):undefined;
   const selected=functionName===undefined?program.functions:program.functions.filter(f=>f.name===functionName);
   if(!selected.length)throw new Error("Unknown native function "+functionName);
   const changes=[...control.changes,...(sharingPlan?.changes??[])]

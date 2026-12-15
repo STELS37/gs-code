@@ -64,6 +64,23 @@ test("static linking shares typed computations across units, preserving independ
   assert.equal(plain.optimization.semanticHash,report.semanticHash);
 });
 
+test("bundled collection contracts bind their own iteration and ordinary call dependencies",async()=>{
+  const source=k=>[
+    "fn enrich(xs:ints)->ints ensures result==map(xs,fn(v)=>v*"+k+");",
+    "fn total(xs:ints)->int ensures result==sum(enrich(xs),fn(v)=>v);",
+    "fn stats(xs:ints)->record(total:int,n:int)=record(total:total(xs),n:ints_len(filter(enrich(xs),fn(v)=>v>0)));"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const programs=[compileNative(source(2),{schema}),compileNative(source(3),{schema})],
+      compiled=compileNativeBundle(programs),mod=await load(compiled.source);
+    const rows=compiled.optimization.changes.filter(r=>r.function==="stats"&&r.callComposition);
+    assert.equal(rows.length,2);
+    assert.deepEqual(rows.map(r=>r.programIndex),[0,1]);
+    for(const [i,unit] of mod.nativePrograms.entries())
+      assert.deepEqual(unit.nativeFunctions.stats([2n,-1n,4n]),{total:5n*BigInt(i+2),n:2n});
+  }
+});
+
 test("a unit never resolves an absent declaration through its neighbor or a fabricated fingerprint",()=>{
   const p=compileNative(left);
   const invalid=structuredClone(compileNative(right));
