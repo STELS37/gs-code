@@ -2436,6 +2436,44 @@ constructive benchmark reports the new bounded fixtures. These are
 measurements of the synthesized body and verification session, not
 model-token counts or whole-program speedups.
 
+#### Coupled guarded products and exact component proofs
+
+Fixed integer products and named heterogeneous records share the sparse
+unit-pivot elimination kernel. Conditional postconditions, implications
+and complementary disjunctions lower to the same guarded clauses as task
+repair. The original logical relation remains the independent proof
+obligation.
+
+The incidence graph partitions coordinates into connected components.
+Within a component, group identical and complementary conditions and
+solve simultaneously active equations. Across independent components,
+avoid a Cartesian product of conditions. Retain baseline coordinates
+when no task applies and share identical branches. Costly or unsupported
+partitions retain the ordinary constructive path.
+
+Scalar product projection now resolves exact cells and lengths through
+total acyclic calls. It establishes totality of all original operands,
+including unselected cells and unused arguments, before substituting a
+callee body. Nontrivial preconditions, unresolved iterations, explicit
+symbolic holes and contract abstraction retain ordinary lowering.
+Contracts, relational proofs and portable certificates share this
+lowering. A changed coordinate need not prevent proving preservation of
+a downstream observation of another coordinate.
+
+On DE3, two formerly exhausted guarded simultaneous repair cases now
+produce verified candidates on the first attempt, with zero enumerated
+source-edit sites. Independent pairs with 4, 16, 32 and 64 decisions
+produce 21, 57, 105 and 201 implementation graph nodes, respectively,
+all at depth six. The 64-pair case has 128 integer fields and 8,725 body
+graph bytes. Three-trial resident-process medians were 135.28 ms
+compilation and 381.80 ms verification. Reproduce using
+`node scripts/benchmark-native-repair.mjs 96 3 --constructive`.
+Tests include overlapping and complementary guards, unchanged nested
+fields and dependent observations, inconsistent goals, both schemas,
+source round trips, generated JS and attempts to erase partial calls.
+These are local graph and toolchain measurements, not model-token or
+whole-application performance claims.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

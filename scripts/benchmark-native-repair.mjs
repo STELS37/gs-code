@@ -30,7 +30,19 @@ if(process.argv.includes("--constructive")){
       input:x=>({x}),expected:x=>{
         const lo=x+BigInt(n),hi=lo+1n;
         return lo>0n?lo:hi<0n?hi:0n;
-      }}))
+      }})),
+    ...[4,16,32,64].map(n=>{
+      const guards=Array.from({length:n},(_,i)=>"g"+i),
+        clauses=guards.map((guard,i)=>{
+          const a="ints_get(result,"+2*i+",0)",b="ints_get(result,"+(2*i+1)+",0)";
+          return "ensures "+guard+" ? ("+a+"+"+b+"==x && 2*"+a+"+"+b+"==y) : ("+a+"==x && "+b+"==y)";
+        });
+      const active=(x,i)=>!!(x&(1n<<BigInt(i)));
+      return {name:"guarded-products-"+n,
+        source:"fn f(x:int,y:int,"+guards.map(g=>g+":bool").join(",")+")->ints ensures ints_len(result)=="+2*n+" "+clauses.join(" ")+";",
+        input:x=>({x,y:14n,...Object.fromEntries(guards.map((g,i)=>[g,active(x,i)]))}),
+        expected:x=>guards.flatMap((g,i)=>active(x,i)?[14n-x,2n*x-14n]:[x,14n])};
+    })
   ];
   const results=[];
   for(const fixture of fixtures){
@@ -52,7 +64,7 @@ if(process.argv.includes("--constructive")){
       if(stats)assert.deepEqual(next,stats);
       stats=next;
       for(const x of [-100000000000000000000n,-193n,-191n,-3n,-1n,0n,1n,100000000000000000000n])
-        assert.equal(runNativeProgram(program,"f",fixture.input(x)),fixture.expected(x),fixture.name);
+        assert.deepEqual(runNativeProgram(program,"f",fixture.input(x)),fixture.expected(x),fixture.name);
     }
     results.push({fixture:fixture.name,...stats,compileMedianMs:median(compile),verificationSessionMedianMs:median(verify),
       proof:"proven",method,...(replay.length?{certificateReplayMedianMs:median(replay),certificateBytes,proofWork}:{})});

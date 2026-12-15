@@ -2,7 +2,7 @@
 // The caller supplies the exact algebraic isolator and owns verification.
 // Both declaration authoring and repair use this same semantic constructor.
 import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {nativeRecordFields} from "./native-values.mjs";
+import {nativeRecordFields,isNativeGenericSequenceType,nativeSequenceElementType} from "./native-values.mjs";
 
 const yes={op:"literal",type:"bool",value:true},one={op:"literal",type:"int",value:"1"};
 const isTrue=e=>e.op==="literal"&&e.value===true;
@@ -444,6 +444,85 @@ function booleanResult(options){
   // Otherwise use an ordered decision tree, not a deeper source limit.
   return depth<=128?body:conditional(preserved,baseline,orderedChoices(choices,baseline));
 }
+// A product contract uses the same input-guarded clauses as task repair.
+// Expose independent Boolean decisions without enumerating result values.
+// Any residual relation stays intact for the existing proof obligations.
+function productClauses(rows,resultName){
+  const out=[],no={op:"literal",type:"bool",value:false};
+  const isFalse=e=>e.op==="literal"&&e.value===false,
+    inverse=e=>e.op==="not"?e.args[0]:isTrue(e)?no:isFalse(e)?yes:negate(e),
+    intersect=(a,b)=>isFalse(a)||isFalse(b)||complementary(a,b)?no:sameExpression(a,b)?a:both(a,b);
+  for(const row of rows){
+    const dependent=resultDependence(row.predicates,resultName),
+      pending=row.predicates.slice().reverse().map(predicate=>({predicate,guard:row.guard})),seen=new Set(),
+      start=out.length,budget=32*(dependent.size+1);
+    let work=0;
+    while(pending.length){
+      if(++work>budget){
+        // Shared conditional graphs may have exponentially many paths.
+        // Retain the ordinary conjunction form if splitting is costly.
+        out.length=start;
+        const stack=row.predicates.slice().reverse(),visited=new Set();
+        while(stack.length){
+          const predicate=stack.pop();
+          if(visited.has(predicate))continue;
+          visited.add(predicate);
+          if(predicate.op==="and")stack.push(predicate.args[1],predicate.args[0]);
+          else out.push({predicate,guard:row.guard,contract:row.contract});
+        }
+        break;
+      }
+      const {predicate,guard}=pending.pop();
+      if(isFalse(guard))continue;
+      const key=nativeExpressionObjectHash(predicate)+":"+nativeExpressionObjectHash(guard);
+      if(seen.has(key))continue;
+      seen.add(key);
+      const [a,b,c]=predicate.args??[];
+      if(predicate.op==="and"){
+        pending.push({predicate:b,guard},{predicate:a,guard});continue;
+      }
+      if(predicate.op==="if"&&predicate.type==="bool"&&!dependent.get(a)){
+        if(sameExpression(b,c))pending.push({predicate:b,guard});
+        else pending.push({predicate:c,guard:intersect(guard,inverse(a))},{predicate:b,guard:intersect(guard,a)});
+        continue;
+      }
+      if(predicate.op==="or"){
+        if(!dependent.get(a)&&dependent.get(b)){
+          pending.push({predicate:b,guard:intersect(guard,inverse(a))});continue;
+        }
+        if(!dependent.get(b)&&dependent.get(a)){
+          pending.push({predicate:a,guard:intersect(guard,inverse(b))});continue;
+        }
+        if(a.op==="and"&&b.op==="and"){
+          // Conjunction association is irrelevant to the partition.
+          // Gather all independent conditions and retain every remaining
+          // dependent conjunct in its respective branch.
+          function split(branch){
+            const conditions=[],terms=[],stack=[branch],visited=new Set();
+            while(stack.length){
+              const e=stack.pop();
+              if(visited.has(e))continue;
+              visited.add(e);
+              if(e.op==="and"){stack.push(e.args[1],e.args[0]);continue;}
+              (dependent.get(e)?terms:conditions).push(e);
+            }
+            if(conditions.length&&terms.length)
+              return {guard:reduce(conditions,both),terms};
+          }
+          const left=split(a),right=split(b);
+          if(left&&right&&complementary(left.guard,right.guard)){
+            for(const choice of [right,left])
+              for(let i=choice.terms.length-1;i>=0;i--)
+                pending.push({predicate:choice.terms[i],guard:intersect(guard,choice.guard)});
+            continue;
+          }
+        }
+      }
+      out.push({predicate,guard,contract:row.contract});
+    }
+  }
+  return out;
+}
 // Construct a fixed-shape integer product from its component relations.
 // The existing integer isolator is a unit-pivot elimination kernel. Work
 // on a sparse incidence graph and keep solved definitions as shared terms;
@@ -455,24 +534,16 @@ function fixedVectorResult({baseline,rows,resultName,isolate,force}){
     literal=n=>n?.op==="literal"&&n.type==="int"?BigInt(n.value):undefined,
     result=n=>n?.op==="var"&&n.name===resultName,
     projection=(n,op)=>n?.op===op&&result(n.args[0]);
-  const clauses=[],observed=new Set();
+  const clauses=productClauses(rows,resultName),observed=new Set();
   let shape,taskShape=false;
-  for(const row of rows){
-    const stack=row.predicates.slice().reverse(),seen=new Set();
-    while(stack.length){
-      const e=stack.pop();
-      if(seen.has(e))continue;
-      seen.add(e);
-      if(e.op==="and"){stack.push(e.args[1],e.args[0]);continue;}
-      if(isTrue(row.guard)&&e.op==="eq"){
-        const [a,b]=e.args;
-        const n=projection(a,"ints_len")?literal(b):projection(b,"ints_len")?literal(a):undefined;
-        if(n!==undefined){
-          if(n<0n||shape!==undefined&&shape!==n)return;
-          shape=n;if(!row.contract)taskShape=true;
-        }
+  for(const {predicate:e,guard,contract} of clauses){
+    if(isTrue(guard)&&e.op==="eq"){
+      const [a,b]=e.args;
+      const n=projection(a,"ints_len")?literal(b):projection(b,"ints_len")?literal(a):undefined;
+      if(n!==undefined){
+        if(n<0n||shape!==undefined&&shape!==n)return;
+        shape=n;if(!contract)taskShape=true;
       }
-      clauses.push({guard:row.guard,predicate:e,contract:row.contract});
     }
   }
   const baseWidth=baseline.op==="ints"?baseline.args.length:undefined;
@@ -516,7 +587,108 @@ function fixedVectorResult({baseline,rows,resultName,isolate,force}){
 
 // The same sparse unit-pivot elimination handles a fixed integer vector
 // and a named heterogeneous product. Coordinates keep their actual types.
-function solveProductCoordinates({fields,clauses,project,base,isolate,forceShape=false,compose}){
+// Guarded equations are simultaneous relations, not independent field
+// assignments. Partition only within a connected coordinate component;
+// unrelated conditions must never create a Cartesian product of cases.
+// The leaf uses the ordinary sparse elimination kernel.
+function guardedProductCoordinates({fields,clauses,project,base,isolate,forceShape,compose}){
+  if(!clauses.some(c=>!c.contract&&!isTrue(c.guard)))return;
+  const indices=new Map(fields.map((f,i)=>[f.name,i])),parent=fields.map((_,i)=>i),entries=[];
+  function root(i){
+    while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}
+    return i;
+  }
+  const projected=clauses.map(c=>({...c,predicate:project(c.predicate)})).filter(c=>c.predicate);
+  // Each equation joins exactly the coordinates it actually mentions.
+  // Walk each shared predicate once, preserving its typed input operands.
+  for(const clause of projected){
+    const names=new Set();
+    mapNativeExpressionGraph([clause.predicate],n=>{
+      if(n.op==="var"&&indices.has(n.name))names.add(indices.get(n.name));
+    });
+    const coordinates=[...names];
+    if(!coordinates.length)continue;
+    for(let i=1;i<coordinates.length;i++)parent[root(coordinates[i])]=root(coordinates[0]);
+    entries.push({...clause,coordinates});
+  }
+  const components=new Map();
+  for(const [i,field] of fields.entries()){
+    const key=root(i);
+    let component=components.get(key);
+    if(!component){component={fields:[],entries:[]};components.set(key,component);}
+    component.fields.push(field);
+  }
+  for(const entry of entries)components.get(root(entry.coordinates[0])).entries.push(entry);
+  if(![...components.values()].some(c=>c.fields.length>1&&
+    c.entries.some(e=>!e.contract&&!isTrue(e.guard))))return;
+  const bases=new Map(fields.map((f,i)=>[f.name,base(i)])),solved=new Map(bases);
+  // The ordinary constructive path remains available if a component
+  // has too many distinct overlapping conditions for this bounded
+  // symbolic construction. No constraint or proof is discarded.
+  const exhausted=Symbol("guarded product construction effort"),
+    budget=32*(fields.length+entries.length+1);
+  let work=0;
+  const tick=n=>{if((work+=n)>budget)throw exhausted;};
+  const replace=(expression,values)=>mapNativeExpressionGraph([expression],(n,args)=>{
+    if(n.op==="var"&&values.has(n.name))return values.get(n.name);
+    return args===undefined||args.every((v,i)=>v===n.args[i])?n:{...n,args};
+  })[0];
+  try{
+    for(const component of components.values()){
+      const localFields=component.fields,local=component.entries;
+      if(!local.some(e=>!e.contract))continue;
+      const initial=new Map(localFields.map(f=>[f.name,bases.get(f.name)]));
+      const solve=(active,unconditional)=> {
+        tick(active.length+localFields.length);
+        return solveProductCoordinates({fields:localFields,clauses:unconditional?
+          active.map(e=>({...e,guard:yes})):active,project:e=>e,
+          base:i=>initial.get(localFields[i].name),isolate,forceShape,
+          compose:values=>values,partition:false})??initial;
+      };
+      let values;
+      if(localFields.length===1||local.every(e=>isTrue(e.guard)))values=solve(local,false);
+      else{
+        const active=[],decisions=[],byGuard=new Map();
+        for(const entry of local){
+          const guard=entry.guard;
+          if(isTrue(guard)){active.push(entry);continue;}
+          if(guard.op==="literal"&&guard.value===false)continue;
+          const key=nativeExpressionObjectHash(guard);
+          let choice=byGuard.get(key);
+          if(!choice){
+            let decision=decisions.find(d=>complementary(d.guard,guard));
+            if(decision)choice=decision.no;
+            else{
+              decision={guard,yes:[],no:[]};decisions.push(decision);
+              choice=decision.yes;
+            }
+            byGuard.set(key,choice);
+          }
+          choice.push(entry);
+        }
+        function select(i){
+          tick(1);
+          if(i===decisions.length)return active.some(e=>!e.contract)?solve(active,true):initial;
+          const {guard,yes:positive,no:negative}=decisions[i],start=active.length;
+          active.push(...positive);const a=select(i+1);active.length=start;
+          active.push(...negative);const b=select(i+1);active.length=start;
+          return new Map(localFields.map(({name})=>{
+            const left=a.get(name),right=b.get(name);
+            return [name,sameExpression(left,right)?left:conditional(guard,left,right)];
+          }));
+        }
+        values=select(0);
+      }
+      for(const [name,value] of values)solved.set(name,value);
+    }
+    return compose(solved,replace);
+  }catch(error){if(error!==exhausted)throw error;}
+}
+function solveProductCoordinates({fields,clauses,project,base,isolate,forceShape=false,compose,partition=true}){
+  if(partition){
+    const guarded=guardedProductCoordinates({fields,clauses,project,base,isolate,forceShape,compose});
+    if(guarded)return guarded;
+  }
   let taskField=false;
   const fieldSet=new Set(fields.map(f=>f.name));
   const definitions=new Map(),incidence=new Map(),entries=[],queue=[],queued=new Set();
@@ -613,6 +785,7 @@ function fieldNode(value,name,type){
   return {op:"field",type,args:[value,label(name)]};
 }
 export function nativeDefaultExpression(type){
+  if(isNativeGenericSequenceType(type))return {op:"seq",type,args:[label(nativeSequenceElementType(type))]};
   const fields=nativeRecordFields(type);
   if(fields)return recordNode(type,fields.map(f=>[f.name,nativeDefaultExpression(f.type)]));
   return type==="int"?{op:"literal",type:"int",value:"0"}:
@@ -621,7 +794,7 @@ export function nativeDefaultExpression(type){
 }
 function fixedRecordResult({baseline,rows,resultName,isolate}){
   if(!nativeRecordFields(baseline.type))return;
-  const fields=[],bases=[],clauses=[];
+  const fields=[],bases=[],clauses=productClauses(rows,resultName);
   function template(type,value){
     const descriptor=nativeRecordFields(type);
     if(!descriptor){
@@ -633,16 +806,6 @@ function fixedRecordResult({baseline,rows,resultName,isolate}){
     return recordNode(type,order.map(f=>[f.name,template(f.type,fieldNode(value,f.name,f.type))]));
   }
   const product=template(baseline.type,baseline);
-  for(const row of rows){
-    const pending=row.predicates.slice().reverse(),seen=new Set();
-    while(pending.length){
-      const predicate=pending.pop();
-      if(seen.has(predicate))continue;
-      seen.add(predicate);
-      if(predicate.op==="and"){pending.push(predicate.args[1],predicate.args[0]);continue;}
-      clauses.push({guard:row.guard,predicate,contract:row.contract});
-    }
-  }
   function project(root){
     return mapNativeExpressionGraph([root],(node,args)=>{
       if(resultVariable(node,resultName))return product;

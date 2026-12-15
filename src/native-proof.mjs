@@ -317,17 +317,35 @@ function normalizeCollection(e,appendFor){
   return out;
 }
 function usesCollection(e){return anyExpression(e,n=>n.type==="ints");}
-// A call-free finite integer product can be lowered to the existing
-// scalar theory without introducing a collection variable or another
-// solver. Rewrite the shared graph, not its expanded tree. Erasing an
-// unselected component is sound only for total (here call-free) terms.
-// Contracts, relational goals and behavior certificates use this same
-// projection, including feasibility and concrete counterexample checks.
-function scalarProductPredicates(roots){
-  if(roots.some(e=>anyExpression(e,isNativeInvocation)))return;
+// A finite integer product can be lowered to the existing scalar theory
+// without introducing a collection variable or another solver. Rewrite
+// the shared graph, not its expanded tree. Erasing an unselected field
+// requires totality of the entire original computation, including calls
+// and unused arguments. Nontrivial call domains retain ordinary lowering.
+function scalarProductPredicates(roots,functions,blocked){
   const exhausted=Symbol("finite product projection budget");
   let work=0;
   const tick=(n=1)=>{if((work+=n)>100000)throw exhausted;};
+  const total=new Map(),calls=new Map();
+  function totalFunction(name){
+    if(total.has(name))return total.get(name);
+    total.set(name,false);
+    const fn=functions?.get(name);
+    if(!fn||!fn.requires.every(e=>!anyExpression(e,isNativeInvocation)&&establishTotal(e)))return false;
+    const value=totalRoots([fn.body]);
+    total.set(name,value);return value;
+  }
+  function totalRoots(terms){
+    const seen=new Set(),pending=terms.slice();
+    while(pending.length){
+      const e=pending.pop();
+      if(seen.has(e))continue;
+      seen.add(e);tick();
+      if(blocked?.(e)||isNativeInvocation(e)&&(e.op!=="call"||!totalFunction(e.callee)))return false;
+      pending.push(...(e.args??[]));
+    }
+    return true;
+  }
   const node=(op,type,...args)=>{tick();return {op,type,args};},bool=value=>({op:"literal",type:"bool",value});
   const product=args=>{tick(args.length);return {op:"ints",type:"ints",args};};
   const vector=e=>e?.op==="ints";
@@ -341,9 +359,16 @@ function scalarProductPredicates(roots){
     }
     return level[0]??bool(true);
   }
-  try{
-    const terms=mapNativeExpressionGraph(roots,(e,args)=>{
+  function expand(roots,bindings){
+    return mapNativeExpressionGraph(roots,(e,args)=>{
       tick();
+      if(e.op==="var"&&bindings?.has(e.name))return bindings.get(e.name);
+      if(e.op==="call"){
+        const fn=functions.get(e.callee),key=nativeExpressionObjectHash({...e,args});
+        if(!calls.has(key))calls.set(key,expand([fn.body],
+          new Map(fn.parameters.map(({name},i)=>[name,args[i]])))[0]);
+        return calls.get(key);
+      }
       if(args===undefined)return e;
       const [a,b,c]=args;
       if(e.op==="ints_concat"&&vector(a)&&vector(b)){
@@ -382,6 +407,10 @@ function scalarProductPredicates(roots){
       }
       return args.every((v,i)=>v===e.args[i])?e:{...e,args};
     });
+  }
+  try{
+    if(!totalRoots(roots))return;
+    const terms=expand(roots);
     if(terms.some(e=>anyExpression(e,n=>n.type!=="int"&&n.type!=="bool")))return;
     return terms;
   }catch(error){if(error!==exhausted)throw error;}
@@ -864,6 +893,13 @@ function lowerNode(algebra,e,env,functions,memo){
     return {value:algebra.field(base.value,e.args[1].value),safe:base.safe};
   }
   if(!isNativeRecordType(e.type)&&!(e.op==="if"&&(e.type==="text"||e.type==="ints")))requireNumericTheory(e.type);
+  // Resolve an exact finite component before asking the scalar algebra
+  // to represent its entire collection. Contract abstraction and explicit
+  // synthesis holes must retain their own symbolic bindings.
+  if((e.op==="ints_get"||e.op==="ints_len")&&!memo.has(abstraction)){
+    const projected=scalarProductPredicates([e],functions,node=>memo.has(node))?.[0];
+    if(projected)return lower(algebra,projected,env,functions,memo);
+  }
   // A fixed-shape pure vector projection has a proved scalar polynomial
   // representation. The shared scaled lowerer rejects partial operands
   // and shape-changing initial states, so no safety obligation is erased.

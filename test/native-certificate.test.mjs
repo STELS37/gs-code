@@ -131,6 +131,43 @@ test("finite result sets have independently replayable certificates, without sca
   assert.equal(createNativeCertificate(empty,"f").status,"unreachable");
 });
 
+test("exact product-call projection proves selected values without erasing partial computations",async()=>{
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const code="fn pair(x:int)->ints=ints(x+1,7); fn next(x:int)->ints=pair(x); "+
+      "fn stable(x:int)->int ensures result==7=ints_get(next(x),1,0); "+
+      "fn indexed(x:int,i:int)->int ensures result==(i==0?x+1:i==1?7:-1)=ints_get(next(x),i,-1);";
+    const program=compileNative(code,{schema}),changed=compileNative(code.replace("x+1,7","x+2,7")
+      .replace("i==0?x+1","i==0?x+2"),{schema});
+    for(const name of ["stable","indexed"]){
+      const proof=createNativeCertificate(program,name);
+      assert.equal(proof.status,"proven",JSON.stringify(proof));
+      assert.equal(verifyNativeCertificate(program,name,proof.certificate).status,"verified");
+      assert.equal(verifyNativeCertificate(changed,name,proof.certificate).status,"rejected");
+    }
+    const v=await createNativeVerifier({solver:"native"});
+    try{
+      const report=await v.checkProgram(program);
+      assert.equal(report.functions.find(f=>f.name==="stable").status,"proven");
+      const comparison=await v.compareBehavior(program,changed);
+      assert.equal(comparison.functions.find(f=>f.name==="stable").status,"preserved");
+      assert.equal(comparison.functions.find(f=>f.name==="indexed").status,"changed");
+    }finally{await v.close();}
+    const partial=[
+      "fn risky(x:int)->int requires x>=0=x; fn pair(x:int)->ints=ints(risky(x),7); fn stable(x:int)->int ensures result==7=ints_get(pair(x),1,0);",
+      "fn risky(x:int)->int requires x>=0=x; fn pair(x:int,y:int)->ints=ints(x,7); fn stable(x:int)->int ensures result==7=ints_get(pair(x,risky(x)),1,0);",
+      "fn pair(x:int)->ints requires x>=0=ints(x,7); fn stable(x:int)->int ensures result==7=ints_get(pair(x),1,0);"
+    ];
+    for(const source of partial){
+      const p=compileNative(source,{schema}),v=await createNativeVerifier({solver:"native"});
+      try{
+        const r=await v.checkProgram(p);
+        assert.notEqual(r.functions.find(f=>f.name==="stable").status,"proven",source);
+        assert.notEqual(createNativeCertificate(p,"stable").status,"proven",source);
+      }finally{await v.close();}
+    }
+  }
+});
+
 test("agent exports a certificate without changing a revision or invoking proof search",async()=>{
   const s=await createNativeEditSession({source});
   try{

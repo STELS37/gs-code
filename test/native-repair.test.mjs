@@ -514,6 +514,106 @@ test("Boolean witness synthesis does not certify infeasible relations",async()=>
   }finally{await s.close();}
 });
 
+test("coupled guarded product goals solve the entire active system and preserve its complement",async()=>{
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const source="fn pair(x:int,y:int,a:bool,b:bool)->ints ensures ints_len(result)==3 ensures ints_get(result,2,0)==7=ints(x,y,7);"+
+      "fn stable(x:int,y:int,a:bool,b:bool)->int ensures result==7=ints_get(pair(x,y,a,b),2,0);";
+    const initial=compileNative(source,{schema}),s=await createNativeEditSession({program:initial,solver:"native"});
+    try{
+      const r=await request(s,[
+        "pair when a: ints_get(result,0,0)+ints_get(result,1,0)==x",
+        "pair when b: 2*ints_get(result,0,0)+ints_get(result,1,0)==y"
+      ],{maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+      assert.equal(r.candidatesTried,1);assert.equal(r.candidateSites,0);
+      assert.equal(r.preview.taskGoals.status,"proven");
+      assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+      await s.accept({expectedRevision:0,id:r.preview.id});
+      for(const x of [-100000000000000000000n,-1n,0n,9n])for(const y of [-8n,0n,14n])
+        for(const a of [false,true])for(const b of [false,true]){
+          const args={x:String(x),y:String(y),a,b};
+          const actual=(await s.run({expectedRevision:1,function:"pair",arguments:args})).value.map(BigInt);
+          if(a)assert.equal(actual[0]+actual[1],x);
+          if(b)assert.equal(2n*actual[0]+actual[1],y);
+          if(!a&&!b)assert.deepEqual(actual,[x,y,7n]);
+          assert.equal(actual[2],7n);
+          assert.equal((await s.run({expectedRevision:1,function:"stable",arguments:args})).value,"7");
+        }
+    }finally{await s.close();}
+    const record=compileNative('fn f(x:int,y:int,b:bool)->record(a:int,b:int,info:record(name:text,valid:bool)) ensures result.info.name=="GS"=record(a:x,b:y,info:record(name:"GS",valid:true));',{schema});
+    const edit=await createNativeEditSession({program:record,solver:"native"});
+    try{
+      const r=await request(edit,[
+        "f when b: result.a+result.b==x",
+        "f when b: 2*result.a+result.b==y",
+        "f when !b: result.a+result.b==y",
+        "f when !b: 2*result.a+result.b==x"
+      ],{maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+      assert.equal(r.candidateSites,0);assert.equal(r.preview.taskGoals.status,"proven");
+      assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+      await edit.accept({expectedRevision:0,id:r.preview.id});
+      for(const b of [false,true]){
+        const value=(await edit.run({expectedRevision:1,function:"f",arguments:{x:9,y:14,b}})).value;
+        assert.deepEqual(value,{a:b?"5":"-5",b:b?"4":"19",info:{name:"GS",valid:true}});
+      }
+    }finally{await edit.close();}
+    const inconsistent=await createNativeEditSession({program:initial,solver:"native"});
+    try{
+      const r=await request(inconsistent,[
+        "pair when a: ints_get(result,0,0)+ints_get(result,1,0)==x",
+        "pair when a: ints_get(result,0,0)+ints_get(result,1,0)==x+1"
+      ],{maxCandidates:1,reuseResearch:false});
+      assert.notEqual(r.status,"solution");
+    }finally{await inconsistent.close();}
+  }
+});
+
+test("conditional product declarations share construction across logical forms and independent components",async()=>{
+  const a="ints_get(result,0,0)",b="ints_get(result,1,0)",
+    vector="fn vector(x:int,y:int,g:bool)->ints ensures ints_len(result)==2 ensures g ? ("+a+"+"+b+"==x && 2*"+a+"+"+b+"==y) : ("+a+"==x && "+b+"==y);";
+  const prefix=name=>"fn "+name+"(x:int,y:int,g:bool)->record(a:int,b:int) ",
+    yes="result.a+result.b==x && 2*result.a+result.b==y",
+    no="result.a==x && result.b==y";
+  const source=[vector,prefix("conditional")+"ensures g ? ("+yes+") : ("+no+");",
+    prefix("implication")+"ensures !g || ("+yes+") ensures g || ("+no+");",
+    prefix("disjunction")+"ensures (g && "+yes+") || (!g && "+no+");"].join("\n");
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const program=compileNative(source,{schema}),s=await createNativeEditSession({program,solver:"native"});
+    try{assert.equal((await s.status()).status,"proven");}finally{await s.close();}
+    const compact=program.functions.map(f=>renderNativeDeclaration(f,{compact:true})).join("\n");
+    assert.equal(compileNative(compact,{schema}).semanticHash,program.semanticHash);
+    const js=(await import("data:text/javascript,"+encodeURIComponent(emitNativeModule(program)))).nativeFunctions;
+    for(const x of [-10n,0n,9n,10n**60n])for(const y of [-8n,0n,14n])for(const g of [false,true]){
+      const aa=g?y-x:x,bb=g?2n*x-y:y;
+      for(const {name} of program.functions){
+        const want=name==="vector"?[aa,bb]:{a:aa,b:bb};
+        assert.deepEqual(runNativeProgram(program,name,{x,y,g}),want);
+        assert.deepEqual(js[name](x,y,g),want);
+      }
+    }
+  }
+  // Thirty-two independent Boolean decisions have 2^32 global
+  // valuations, but each connected pair needs just two local systems.
+  const count=32,parameters=Array.from({length:count},(_,i)=>"g"+i+":bool"),clauses=[];
+  for(let i=0;i<count;i++){
+    const a="ints_get(result,"+2*i+",0)",b="ints_get(result,"+(2*i+1)+",0)";
+    clauses.push("ensures g"+i+" ? ("+a+"+"+b+"==x && 2*"+a+"+"+b+"==y) : ("+a+"==x && "+b+"==y)");
+  }
+  const code="fn f(x:int,y:int,"+parameters.join(",")+")->ints ensures ints_len(result)=="+2*count+" "+clauses.join(" ")+";";
+  const program=compileNative(code,{schema:"gs-code/native-v1"});
+  const stats=nativeExpressionGraphStats(encodeNativeExpressionGraph([program.functions[0].body]));
+  assert.ok(stats.nodes<=4*count+16,JSON.stringify(stats));
+  assert.ok(stats.depth<=8,JSON.stringify(stats));
+  const session=await createNativeEditSession({program,solver:"native"});
+  try{assert.equal((await session.status()).status,"proven");}finally{await session.close();}
+  for(const pattern of [0n,0xaaaaaaaan,0x12345678n,0xffffffffn]){
+    const guards=Array.from({length:count},(_,i)=>!!(pattern&(1n<<BigInt(i))));
+    const args={x:9n,y:14n,...Object.fromEntries(guards.map((g,i)=>["g"+i,g]))};
+    assert.deepEqual(runNativeProgram(program,"f",args),guards.flatMap(g=>g?[5n,4n]:[9n,14n]));
+  }
+});
+
 test("component goals synthesize guarded product edits and keep independent coordinates",async()=>{
   for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
     const initial=compileNative("fn pair(x:int,y:int)->ints requires x>=0 ensures ints_len(result)==2=ints(x,y); fn stable(x:int)->int ensures result==x;",{schema});
