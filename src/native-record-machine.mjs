@@ -169,9 +169,10 @@ export function compileRecordMachine(functions,entrypoints,{registerAllocation=t
         else jmp(destination(depth));continue;
       }
       if(op===0x00){jmp(trap);continue;}
-      if([0x2d,0x28,0x2b,0x3a,0x36,0x39].includes(op)){
+      if([0x2d,0x28,0x29,0x2b,0x3a,0x36,0x37,0x39].includes(op)){
         const alignment=r.u(),offset=r.u(),store=op>=0x36,
-          width=op===0x2d||op===0x3a?1:op===0x28||op===0x36?4:8,type=width===8?F64:I32;
+          width=op===0x2d||op===0x3a?1:op===0x28||op===0x36?4:8,
+          type=op===0x29||op===0x37?I64:width===8?F64:I32;
         if(alignment>Math.log2(width))fail("invalid physical alignment");
         if(store)pop(type,1);
         pop(I32);boundAddress(offset,width);

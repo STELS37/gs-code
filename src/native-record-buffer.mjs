@@ -29,9 +29,11 @@ const call=i=>[{target:i}],i64=n=>[0x42,...signed(n)],i32=n=>[0x41,...signed(Big
 const min=xs=>xs.reduce((a,b)=>a<b?a:b),max=xs=>xs.reduce((a,b)=>a>b?a:b);
 const integer=(e)=>e?.op==="literal"&&e.type==="int"?BigInt(e.value):undefined;
 const fieldKinds=Object.freeze({
-  u8:{bytes:1,max:255n},
-  u32:{bytes:4,max:4294967295n},
-  exact64:{bytes:8,max:SAFE}
+  u8:{bytes:1,min:0n,max:255n},
+  u32:{bytes:4,min:0n,max:4294967295n},
+  s32:{bytes:4,min:-2147483648n,max:2147483647n},
+  exact64:{bytes:8,min:0n,max:SAFE},
+  safe64:{bytes:8,min:-SAFE,max:SAFE}
 });
 function checkedLayout(fields){
   if(!Array.isArray(fields)||!fields.length)fail("empty record layout");
@@ -55,6 +57,7 @@ function checkedLayout(fields){
 // physical field at compile time. Other pure GS programs retain their
 // ordinary collection representation rather than guessing a field type.
 function fieldIndex(e,stride){
+  if(stride===1)return {record:e,field:0};
   const n=integer(e);
   if(n!==undefined){
     const f=(n%BigInt(stride)+BigInt(stride))%BigInt(stride);
@@ -219,18 +222,24 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       return [...cast(record,"i64"),...get(0),0xad,0x54];
     }
     function load(record,f){
-      const code=[...address(record,f),f.bytes===1?0x2d:f.bytes===4?0x28:0x2b,
+      const code=[...address(record,f),f.bytes===1?0x2d:f.bytes===4?0x28:f.kind==="safe64"?0x29:0x2b,
         f.bytes===1?0:f.bytes===4?2:3,...unsigned(f.offset)];
-      if(f.bytes===8)code.push(0xb1);
-      else if(!specialize)code.push(0xad);
-      return value(code,0n,f.max,"int",f.bytes===8||!specialize?"i64":"u32");
+      if(f.kind==="exact64")code.push(0xb1);
+      else if(f.bytes!==8&&!specialize)code.push(f.kind==="s32"?0xac:0xad);
+      return value(code,f.min,f.max,"int",f.bytes===8||!specialize?"i64":f.kind==="s32"?"s32":"u32");
     }
     function store(record,v,f){
-      const check=v.lo>=0n&&v.hi<=f.max?[]:
-        [...cast(v,"i64"),...i64(f.max),0x56,0x04,VOID,0x00,0x0b];
-      const fieldCode=f.bytes===8?
-        (v.rep==="i64"?[...v.code,0xba]:[...v.code,0xb8]):cast(v,"u32");
-      return [...check,...address(record,f),...fieldCode,f.bytes===1?0x3a:f.bytes===4?0x36:0x39,
+      const tests=[];
+      if(f.min===0n){
+        if(v.lo<0n||v.hi>f.max)tests.push([...cast(v,"i64"),...i64(f.max),0x56]);
+      }else{
+        if(v.lo<f.min)tests.push([...cast(v,"i64"),...i64(f.min),0x53]);
+        if(v.hi>f.max)tests.push([...cast(v,"i64"),...i64(f.max),0x55]);
+      }
+      const check=tests.length?[...tests.flat(),...(tests.length===2?[0x72]:[]),0x04,VOID,0x00,0x0b]:[];
+      const fieldCode=f.kind==="exact64"?
+        (v.rep==="i64"?[...v.code,0xba]:[...v.code,0xb8]):cast(v,f.bytes===8?"i64":"u32");
+      return [...check,...address(record,f),...fieldCode,f.bytes===1?0x3a:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
         f.bytes===1?0:f.bytes===4?2:3,...unsigned(f.offset)];
     }
     function invoke(e,mutating){
@@ -365,7 +374,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         if(r.lo>=0n&&r.hi<BigInt(minimumRecords)){
           stats.directFieldAccesses++;return {...item,code:[...before,...item.code]};
         }
-        const lo=min([0n,fallback.lo]),hi=max([f.max,fallback.hi]),rep=machine(lo,hi);
+        const lo=min([f.min,fallback.lo]),hi=max([f.max,fallback.hi]),rep=machine(lo,hi);
         return value([...before,...valid(r),0x04,wasmType(rep),...cast(item,rep),0x05,...cast(d,rep),0x0b],lo,hi,"int",rep);
       }
       if(e.op==="if"){

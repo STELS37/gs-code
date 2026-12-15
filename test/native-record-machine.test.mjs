@@ -152,6 +152,21 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
   c.check("sum",[c.cap,4294967295n,4294967295n]);
   c.check("write",[c.cap,1n,255n]);c.check("write",[c.cap,1n,256n],{trap:true});
   c.check("read",[c.cap,0n],{span:0,trap:true});
+  // Signed records use integer words, not unsigned binary64 conversion.
+  const signed=compileNative("fn read(s:ints,i:int)->int=ints_get(s,i,-99); fn bump(s:ints,i:int,k:int)->ints=ints_set(s,0,ints_get(s,0,0)+k); fn run(s:ints,n:int,k:int)->ints=iterate(bump,n,s,k);");
+  for(const kind of ["s32","safe64"]){
+    const bytes=kind==="s32"?4:8,
+      x=compileCases(signed,{fields:[{base:0,stride:bytes,offset:0,kind}]});
+    const words=kind==="s32"?new Int32Array(x.memory.buffer,0,x.cap):new BigInt64Array(x.memory.buffer,0,x.cap),
+      min=kind==="s32"?-2147483648n:-9007199254740991n,max=-min-(kind==="s32"?1n:0n);
+    const set=v=>words[0]=kind==="s32"?Number(v):v;
+    set(min);x.check("read",[x.cap,0n]);x.check("read",[x.cap,-1n]);
+    x.check("run",[x.cap,4n,1n]);set(max);x.check("run",[x.cap,1n,1n],{trap:true});
+    set(min);x.check("run",[x.cap,1n,-1n],{trap:true});
+    set(-40n);x.check("run",[x.cap,5n,-2n]);x.check("read",[x.cap,0n]);
+    execute(dir,kind,x);
+    execute(dir,kind+"-stack",{machine:x.baseline,records:x.baselineRecords});
+  }
   execute(dir,"scalar",c);
   execute(dir,"scalar-stack",{machine:c.baseline,records:c.baselineRecords});
 });

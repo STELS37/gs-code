@@ -10,6 +10,7 @@ import {countedRecurrence,executeStateRecurrence} from "./native-recurrence-stat
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
 
 import {nativeSequenceBuilderPlan,executeNativeAppend} from "./native-append.mjs";
+import {tryNativeOwnedRegion} from "./native-owned-sequence.mjs";
 import {lexNative} from "./native-lexer.mjs";
 import {createNativeExpressionParser} from "./native-parser.mjs";
 import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
@@ -982,16 +983,20 @@ export function nativeArguments(fn,args,{persistentSequences=false}={}){
     argumentError("invalid "+type+" argument "+name);
   }));
 }
-export function runNative(source,name,args){
-  return executeNative(compileNative(source),name,args);
+export function runNative(source,name,args,options){
+  return executeNative(compileNative(source),name,args,undefined,undefined,options);
 }
-export function runNativeProgram(program,name,args){
-  return executeNative(validateNativeProgram(program),name,args);
+export function runNativeProgram(program,name,args,options){
+  return executeNative(validateNativeProgram(program),name,args,undefined,undefined,options);
 }
-function executeNative(program,name,args,functions=new Map(program.functions.map(f=>[f.name,f])),memo){
+function executeNative(program,name,args,functions=new Map(program.functions.map(f=>[f.name,f])),memo,{physicalRegions=true}={}){
   const fn=functions.get(name);
   if(!fn)fail("unknown function "+name);
   const env=nativeArguments(fn,args);
+  if(memo===undefined&&physicalRegions&&fn.resultType==="ints"){
+    const region=tryNativeOwnedRegion(program,fn,env,functions);
+    if(region!==undefined)return region.value;
+  }
   if(memo===undefined){
     if(!evaluateNativePreconditions(fn,env,functions))fail("precondition failed for "+name);
     return evaluateNativeFunctionBody(fn,env,functions);
