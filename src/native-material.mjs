@@ -39,6 +39,47 @@ export function createNativeGradientRamp(from,to){
   for(let t=0;t<256;t++)for(let c=0;c<3;c++)ramp[t*3+c]=Number((blend.raster_over(b[c],a[c],BigInt(t))+127n)/255n);
   return ramp;
 }
+// Every rounded source-over channel is monotone and advances by at
+// most one when its input advances by one. Composition preserves both
+// properties. The bound is independent of source colors and phases.
+export function nativeTransferRange(opacities){
+  let range=255;
+  for(const a of opacities)range=Math.ceil(range*(255-a)/255);
+  return range;
+}
+
+// A narrow monotone byte transfer is represented by its value at zero
+// and the least inputs attaining each successive output. Threshold 256
+// pads unused entries. There is no sampling approximation: each reverse
+// step solves floor((s*a+d*(255-a)+127)/255) >= threshold exactly.
+export function createNativePhaseTransfer(materials,range){
+  const stride=range+1,table=new Uint16Array(256*4*stride);
+  const sources=new Uint8Array(materials.length);
+  table.fill(256);
+  for(let t=0;t<256;t++)for(let c=0;c<4;c++){
+    let lo=0,hi=255;
+    for(let i=0;i<materials.length;i++){
+      const p=materials[i],a=p.a,src=c===3?255:p.ramp?p.ramp[t*3+c]:p.rgb[c];
+      sources[i]=src;
+      lo=Math.floor((src*a+lo*(255-a)+127)/255);
+      hi=Math.floor((src*a+hi*(255-a)+127)/255);
+    }
+    if(hi-lo>range)throw new Error("Invalid native transfer range");
+    const offset=(t*4+c)*stride;
+    table[offset]=lo;
+    for(let v=lo+1;v<=hi;v++){
+      let threshold=v;
+      for(let i=materials.length-1;i>=0;i--){
+        const a=materials[i].a;
+        // A nonconstant threshold always lies between the two endpoint
+        // images, so an opaque step cannot occur on this inverse path.
+        threshold=Math.ceil((threshold*255-sources[i]*a-127)/(255-a));
+      }
+      table[offset+v-lo]=threshold;
+    }
+  }
+  return {stride,table};
+}
 export function createNativeGradientAxis(coords,fit){
   const [x0,y0,x1,y1]=coords.map((v,i)=>BigInt(Math.round((v*fit.scale+(i%2?fit.y:fit.x))*256)));
   const dx=x1-x0,dy=y1-y0,den=dx*dx+dy*dy;
@@ -63,6 +104,9 @@ export function createNativeGradientAxis(coords,fit){
   return Object.freeze({
     key:[x0,y0,x1,y1].join(","),
     phaseKey:den===0n?"0":[dx,dy,den,x0*dx+y0*dy].join(","),
+    localPhaseKey(sx,sy){
+      return den===0n?"0":[dx,dy,den,k.gradient_project(BigInt(sx)*128n+64n,BigInt(sy)*128n+64n,x0,y0,dx,dy)].join(",");
+    },
     horizontal:dy===0n,vertical:dx===0n,
     row(sx,sy){
       let n=k.gradient_project(BigInt(sx)*128n+64n,BigInt(sy)*128n+64n,x0,y0,dx,dy);

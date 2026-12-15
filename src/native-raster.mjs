@@ -2,7 +2,7 @@
 // Coverage: 2x2 sample grid; geometry quantized to 1/256 device pixel.
 // Color: RGBA8 premultiplied per sample, ordered source-over, straight RGBA output.
 import {nativeFunctions as k,semanticHash} from "./generated/native-raster.mjs";
-import {createNativeGradientRamp,createNativeGradientAxis,rgbColor} from "./native-material.mjs";
+import {createNativeGradientRamp,createNativeGradientAxis,rgbColor,nativeTransferRange,createNativePhaseTransfer} from "./native-material.mjs";
 import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-resolution.mjs";
 import {projectNativeCurve,projectNativePath} from "./native-curve.mjs";
 import {nativePathTopology,pathFillRules} from "./native-path.mjs";
@@ -10,6 +10,20 @@ import {nativeFunctions as pathKernel} from "./generated/native-path.mjs";
 import {nativeResources} from "./native-resources.mjs";
 export const rasterKernelHash=semanticHash;
 const Q=256n,H=128n,C=64n,TILE=32;
+// Packed prefix sums of the eight bits of a transition byte. The
+// native byte view defines lane order on either machine endianness.
+// Adding/subtracting a replicated phase cannot carry between lanes:
+// every decoded phase is already proved to be a byte.
+let phaseByteSums;
+function phaseBytePrefixes(){
+  if(phaseByteSums)return phaseByteSums;
+  const words=new Uint32Array(512),bytes=new Uint8Array(words.buffer);
+  for(let mask=0;mask<256;mask++){
+    let sum=0;
+    for(let bit=0;bit<8;bit++){sum+=(mask>>>bit)&1;bytes[mask*8+bit]=sum;}
+  }
+  return phaseByteSums={words,bytes};
+}
 const equal=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 const integer=(x,min)=>Number.isSafeInteger(x)&&x>=min;
 const color=(value)=>{
@@ -327,7 +341,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   const word=rgba=>{packBytes.set(rgba);return packWord[0];};
   const bgWord=word(bg),backgroundWord=word([...bg.slice(0,3).map(v=>bg[3]?Math.min(255,divRound(v*255,bg[3])):0),bg[3]]),
     projectionKey=JSON.stringify([width,height,logicalWidth,logicalHeight]);
-  let sharedGeometryHits=0,sharedPaintHits=0;
+  let sharedGeometryHits=0,sharedPaintHits=0,flushGeneration=0;
+  const phaseObservations=new WeakMap();
   // Exact retained facts share one spare-memory budget. Both sample
   // coverage and ordered compositing prefixes are optional accelerators.
   // Metadata estimates are accounted alongside actual sample buffers.
@@ -1151,16 +1166,163 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       }
       return {a:255,axis,wordRamp:words};
     }
-    function paintSpan(p,horizontal,sy,start,end){
+    // Unlike a resolved palette, this compact transfer accepts an
+    // arbitrary destination. Retain it by material program alone:
+    // independent backgrounds, motion and axis changes can all reuse it.
+    function composePhaseTransfer(group,axis,area){
+      if(group.length<3||!axis||area<64)return;
+      const range=nativeTransferRange(group.map(p=>p.a));
+      if(range>4)return;
+      const key=shared?"phase-transfer:"+group.map(p=>p.axis?"g"+p.rampKey:"s"+p.transferKey).join("|"):undefined;
+      let transfer=key===undefined?undefined:shared.get(key);
+      if(transfer!==undefined)stats.sharedPhaseTransferHits++;
+      else{
+        // Select a narrow representation only when its application and
+        // construction are economically competitive. Ordinary rendering
+        // is still the exact route for wider or very small transfers.
+        const bytes=256*4*(range+1)*2;
+        if(area<256*(2+range)||(shared?.capacity()??coverageBudget)<bytes+512)return;
+        const materials=group.map(p=>p.axis?{a:p.a,ramp:p.ramp}:
+          {a:p.a,rgb:p.transferKey.split(",").slice(0,3).map(Number)});
+        transfer=createNativePhaseTransfer(materials,range);
+        stats.phaseTransferBuilds++;
+        stats.phaseTransferEntries+=transfer.table.length;
+        if(key!==undefined)shared.put(key,transfer,transfer.table.byteLength+128);
+      }
+      return {a:1,axis,phaseTransfer:transfer};
+    }
+    // Factor projection away from the palette. Only an axis already
+    // observed in an earlier flush is admitted to the shared field pool;
+    // continuously moving axes need no retained sample lattice.
+    // A field contains bytes of phase, not colors or source identities.
+    let phaseFields,phaseFieldBytes=0;
+    function packPhaseField(data){
+      // For the common shallow projection, consecutive quantized
+      // values differ by zero or one in a fixed direction. Each row
+      // then needs its first byte and at most two transition words.
+      const words=Math.ceil(sw/32),base=new Uint8Array(sh),bits=new Uint32Array(sh*words);
+      let direction=0;
+      for(let j=0;j<sh;j++){
+        const offset=j*sw;
+        base[j]=data[offset];
+        for(let i=1;i<sw;i++){
+          const delta=data[offset+i]-data[offset+i-1];
+          if(!delta)continue;
+          if(Math.abs(delta)!==1||direction&&direction!==delta)
+            return {mode:"dense",data,bytes:data.byteLength+96};
+          direction=delta;bits[j*words+(i>>>5)]|=1<<(i&31);
+        }
+      }
+      if(!direction)return {mode:"column",base,bytes:base.byteLength+96};
+      return {mode:"delta",base,bits,direction,bytes:base.byteLength+bits.byteLength+144};
+    }
+    function expandPhaseField(fact){
+      if(fact.mode==="dense")return fact.data;
+      const data=new Uint8Array(sw*sh);
+      if(fact.mode==="column")for(let j=0;j<sh;j++)data.fill(fact.base[j],j*sw,(j+1)*sw);
+      else{
+        const words=Math.ceil(sw/32),{base,bits,direction}=fact;
+        if(sw%8===0){
+          const packed=new Uint32Array(data.buffer),prefix=phaseBytePrefixes();
+          for(let j=0;j<sh;j++){
+            let phase=base[j],offset=j*sw/4;
+            for(let k=0;k<words;k++){
+              let mask=bits[j*words+k];
+              for(let i=k*32,end=Math.min(sw,i+32);i<end;i+=8){
+                const byte=mask&255,replicated=phase*0x01010101;
+                packed[offset++]=replicated+direction*prefix.words[byte*2];
+                packed[offset++]=replicated+direction*prefix.words[byte*2+1];
+                phase+=direction*prefix.bytes[byte*8+7];mask>>>=8;
+              }
+            }
+          }
+        }else for(let j=0;j<sh;j++){
+          let phase=base[j],offset=j*sw;
+          for(let k=0;k<words;k++){
+            let mask=bits[j*words+k];
+            for(let i=k*32,end=Math.min(sw,i+32);i<end;i++){
+              phase+=direction*(mask&1);mask>>>=1;
+              data[offset+i]=phase;
+            }
+          }
+        }
+      }
+      stats.phaseFieldExpandedSamples+=data.length;
+      return data;
+    }
+    function phaseField(axis,g){
+      if(!shared||!axis||axis.horizontal||axis.vertical)return;
+      const b=sampleSupport(g),area=Math.max(0,Math.min(x*2+sw,b[2])-Math.max(x*2,b[0]))*
+        Math.max(0,Math.min(y*2+sh,b[3])-Math.max(y*2,b[1]));
+      if(area<2048)return;
+      let seen=phaseObservations.get(axis);
+      if(!seen){phaseObservations.set(axis,{generation:flushGeneration,recurrent:false});return;}
+      if(seen.generation!==flushGeneration){seen.generation=flushGeneration;seen.recurrent=true;}
+      if(!seen.recurrent)return;
+      const capacity=shared.capacity();
+      if(capacity<65536)return;
+      phaseFields??=new Map();
+      if(phaseFields.has(axis))return phaseFields.get(axis);
+      // Local execution holds references only to a bounded tile working
+      // set, including facts evicted by another operation in this tile.
+      if(phaseFieldBytes+sw*sh>Math.min(65536,capacity/8))return;
+      const key="phase-field:"+sw+","+sh+":"+axis.localPhaseKey(x*2,y*2);
+      const known=shared.get(key);
+      let data;
+      if(known!==undefined){
+        stats.sharedPhaseFieldHits++;stats.phaseSamplesReused+=sw*sh;
+        data=expandPhaseField(known);
+      }else{
+        data=new Uint8Array(sw*sh);
+        for(let j=0;j<sh;j++){
+          const phase=axis.row(x*2,y*2+j),offset=j*sw;
+          for(let i=0;i<sw;i++)data[offset+i]=phase();
+        }
+        stats.phaseFieldBuilds++;stats.phaseFieldSamples+=data.length;
+        const fact=packPhaseField(data);
+        if(fact.mode!=="dense")stats.compactPhaseFieldBuilds++;
+        shared.put(key,fact,fact.bytes);
+      }
+      phaseFields.set(axis,data);phaseFieldBytes+=data.byteLength;
+      return data;
+    }
+    function paintSpan(p,horizontal,sy,start,end,field){
       stats.sampleWrites+=end-start;
       let offset=((sy-y*2)*sw+start-x*2)*4;
+      if(!p.axis){
+        if(p.a===255)scratchWords.fill(p.word,offset/4,offset/4+end-start);
+        else for(let sx=start;sx<end;sx++,offset+=4)
+          for(let c=0;c<4;c++)scratch[offset+c]=p.tables[c][scratch[offset+c]];
+        return;
+      }
+      const phaseData=field??horizontal,phaseOffset=field?(sy-y*2)*sw:0;
+      if(field)stats.phaseFieldReads+=end-start;
       if(p.wordRamp){
-        const phase=horizontal?null:p.axis.row(start,sy);
-        for(let sx=start;sx<end;sx++,offset+=4)scratchWords[offset/4]=p.wordRamp[horizontal?horizontal[sx-x*2]:phase()];
-      }else if(p.axis){
-        const phase=horizontal?null:p.axis.row(start,sy);
+        const phase=phaseData?null:p.axis.row(start,sy);
+        for(let sx=start;sx<end;sx++,offset+=4)scratchWords[offset/4]=p.wordRamp[phaseData?phaseData[phaseOffset+sx-x*2]:phase()];
+      }else if(p.phaseTransfer){
+        const phase=phaseData?null:p.axis.row(start,sy),{stride,table}=p.phaseTransfer;
+        if(stride===2){
+          for(let sx=start;sx<end;sx++,offset+=4){
+            const t=(phaseData?phaseData[phaseOffset+sx-x*2]:phase())*8;
+            for(let c=0;c<4;c++){
+              const i=t+c*2;
+              scratch[offset+c]=table[i]+(scratch[offset+c]>=table[i+1]?1:0);
+            }
+          }
+        }else for(let sx=start;sx<end;sx++,offset+=4){
+          let i=(phaseData?phaseData[phaseOffset+sx-x*2]:phase())*4*stride;
+          for(let c=0;c<4;c++,i+=stride){
+            const d=scratch[offset+c];
+            let k=1;
+            while(k<stride&&d>=table[i+k])k++;
+            scratch[offset+c]=table[i]+k-1;
+          }
+        }
+      }else{
+        const phase=phaseData?null:p.axis.row(start,sy);
         for(let sx=start;sx<end;sx++,offset+=4){
-          const index=(horizontal?horizontal[sx-x*2]:phase())*3;
+          const index=(phaseData?phaseData[phaseOffset+sx-x*2]:phase())*3;
           if(p.a===255){
             scratch[offset]=p.ramp[index];scratch[offset+1]=p.ramp[index+1];scratch[offset+2]=p.ramp[index+2];scratch[offset+3]=255;
           }else{
@@ -1168,9 +1330,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
             scratch[offset+3]=Math.floor((255*p.a+scratch[offset+3]*(255-p.a)+127)/255);
           }
         }
-      }else if(p.a===255)scratchWords.fill(p.word,offset/4,offset/4+end-start);
-      else for(let sx=start;sx<end;sx++,offset+=4)
-        for(let c=0;c<4;c++)scratch[offset+c]=p.tables[c][scratch[offset+c]];
+      }
     }
     function paintRange(begin,end){
       if(begin>=end)return;
@@ -1178,7 +1338,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       // Construct only row-local execution schedules, not a full
       // per-layer mask or an extra framebuffer.
       const layers=partial?[]:undefined;
-      let deferredUntil=begin;
+      let deferredUntil=begin,deferredPhaseUntil=begin;
       for(let i=begin;i<end;i++){
         const item=items[i];stats.shapeVisits++;
         const uniform=overwrite?.uniform&&i===overwrite.start,
@@ -1192,17 +1352,19 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         // start, before any earlier layer in that range has executed.
         const incoming=i===begin&&begin===first&&!overwrite?
           (!restored?bgWord:prefix.mode==="constant"?prefix.value:undefined):undefined;
-        if(i>=deferredUntil&&i+1<end&&items[i+1].paint.paint.a!==255&&
-            (!p.axis&&!items[i+1].paint.paint.axis||p.a===255||incoming!==undefined)){
+        const phaseAllowed=p.a===255||incoming!==undefined||i>=deferredPhaseUntil;
+        const nextPaint=i+1<end?items[i+1].paint.paint:undefined;
+        if(i>=deferredUntil&&nextPaint&&nextPaint.a!==255&&
+            (!p.axis||!nextPaint.axis||p.axis.phaseKey===nextPaint.axis.phaseKey)&&
+            (phaseAllowed||!p.axis&&!nextPaint.axis)){
           const [l,t,r,b]=sampleSupport(g),clipped=[Math.max(x*2,l),Math.max(y*2,t),Math.min(x*2+sw,r),Math.min(y*2+sh,b)],
             area=Math.max(0,clipped[2]-clipped[0])*Math.max(0,clipped[3]-clipped[1]);
           if(area>=64){
             let j=i+1,axis=p.axis;
             const group=[p];
-            const rampAllowed=p.a===255||incoming!==undefined;
             for(;j<end;j++){
               const next=items[j],np=next.paint.paint,q=next.geometry.sampleRect;
-              if(np.a===255||np.axis&&(!rampAllowed||axis&&axis.phaseKey!==np.axis.phaseKey))break;
+              if(np.a===255||np.axis&&(!phaseAllowed||axis&&axis.phaseKey!==np.axis.phaseKey))break;
               const identical=g.sampleRect?q&&
                 Math.max(x*2,q[0])===clipped[0]&&Math.max(y*2,q[1])===clipped[1]&&
                 Math.min(x*2+sw,q[2])===clipped[2]&&Math.min(y*2+sh,q[3])===clipped[3]:
@@ -1211,19 +1373,32 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
               if(np.axis)axis??=np.axis;
               group.push(np);
             }
-            const composed=axis?composeRamp(group,axis,area,incoming):composePaint(group,area);
+            let composed=axis?(p.a===255||incoming!==undefined?
+              composeRamp(group,axis,area,incoming):composePhaseTransfer(group,axis,area)):composePaint(group,area);
+            // A rejected phase program must not remove an independently
+            // useful solid prefix. Preserve the existing cheaper route.
+            if(!composed&&axis&&!p.axis){
+              const solidEnd=group.findIndex(q=>q.axis);
+              if(solidEnd>1){
+                composed=composePaint(group.slice(0,solidEnd),area);
+                if(composed){group.length=solidEnd;j=i+solidEnd;}
+              }
+            }
             if(composed){
               p=composed;compositionLength=group.length;
               stats.composedTransfers++;stats.composedLayers+=group.length-1;
-              if(axis)stats.composedRampTransfers++;
+              if(p.wordRamp)stats.composedRampTransfers++;
+              if(p.phaseTransfer)stats.composedPhaseTransfers++;
               stats.shapeVisits+=group.length-1;i=j-1;
             }else if(!axis)deferredUntil=j;
+            else if(incoming===undefined&&p.a!==255)deferredPhaseUntil=j;
           }
         }
         const horizontal=p.axis?.horizontal?Uint8Array.from({length:sw},p.axis.row(x*2,y*2)):null,
+          field=p.axis?phaseField(p.axis,g):undefined,
           rowSpan=g.sampleRect?[[g.sampleRect[0],g.sampleRect[2]]]:undefined,
           minY=Math.max(y*2,g.sampleRect?.[1]??g.bounds.t*2),maxY=Math.min((y+h)*2,g.sampleRect?.[3]??g.bounds.b*2);
-        if(partial){layers.push({g,p,horizontal,rowSpan,minY,maxY,compositionLength,painted:false});continue;}
+        if(partial){layers.push({g,p,horizontal,field,rowSpan,minY,maxY,compositionLength,painted:false});continue;}
         for(let sy=minY;sy<maxY;sy++){
           const span=rowSpan??spanAt(g,sy,rowCache,stats);
           if(!span)continue;
@@ -1231,7 +1406,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
             const start=Math.max(x*2,lo),end=Math.min((x+w)*2,hi);
             if(start<end){
               if(compositionLength>1)stats.composedSampleElisions+=(compositionLength-1)*(end-start);
-              paintSpan(p,horizontal,sy,start,end);
+              paintSpan(p,horizontal,sy,start,end,field);
             }
           }
         }
@@ -1278,7 +1453,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
           const layer=layers[schedule[i]];
           layer.painted=true;
           if(layer.compositionLength>1)stats.composedSampleElisions+=(layer.compositionLength-1)*(schedule[i+2]-schedule[i+1]);
-          paintSpan(layer.p,layer.horizontal,sy,schedule[i+1],schedule[i+2]);
+          paintSpan(layer.p,layer.horizontal,sy,schedule[i+1],schedule[i+2],layer.field);
         }
       }
       stats.partialElidedLayers+=layers.reduce((n,layer)=>n+(layer.painted?0:layer.compositionLength),0);
@@ -1307,6 +1482,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     },
     flush(){
       const run=()=>{
+      flushGeneration++;
       const stats={shapeVisits:0,scanlines:0,pixels:0,coverageHits:0,occludedShapes:0,constantTiles:0,unchangedTiles:0,
         prefixHits:0,prefixElidedLayers:0,prefixStores:0,compactPrefixStores:0,sharedRowHits:0,sharedFrameHits:0,
         sharedFrameStores:0,sharedPixels:0,sharedPrefixHits:0,sharedCoverHits:0,sharedOpaqueFrameHits:0,keyElidedLayers:0,jointCoverageAttempts:0,sharedJointCoverageHits:0,
@@ -1316,7 +1492,10 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         visibleIdentityBuilds:0,visibleIdentityDeferrals:0,visibleStackNodes:0,visibleIdentityBytes:0,visibleRowsAnalysed:0,
         sharedVisibleFrameHits:0,composedTransfers:0,composedLayers:0,composedSampleElisions:0,
         transferBuilds:0,constantTransferBuilds:0,sharedTransferHits:0,transferTableEvaluations:0,
-        composedRampTransfers:0,rampTransferBuilds:0,sharedRampTransferHits:0,rampTransferEvaluations:0},cache=new Map(),tiles=[];
+        composedRampTransfers:0,rampTransferBuilds:0,sharedRampTransferHits:0,rampTransferEvaluations:0,
+        composedPhaseTransfers:0,phaseTransferBuilds:0,sharedPhaseTransferHits:0,phaseTransferEntries:0,
+        phaseFieldBuilds:0,phaseFieldSamples:0,sharedPhaseFieldHits:0,phaseSamplesReused:0,phaseFieldReads:0,
+        compactPhaseFieldBuilds:0,phaseFieldExpandedSamples:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);

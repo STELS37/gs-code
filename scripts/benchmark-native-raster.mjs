@@ -290,8 +290,32 @@ async function gradientEffects(){
   if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(trials)||trials<1)
     throw new Error("Expected positive frame and paired trial counts");
   const baseline=baselinePath?await import(pathToFileURL(resolve(baselinePath)).href):current;
-  const w=192,h=128,rgb=n=>"#"+(n%0x1000000).toString(16).padStart(6,"0");
+  const w=192,h=128,rgb=n=>"#"+(n%0x1000000).toString(16).padStart(6,"0"),
+    incremental=process.argv[2]==="--incremental-effects";
   function update(s,mode,i){
+    if(incremental){
+      const suffix=mode==="suffix"||mode==="segmented"||mode==="wideSuffix",
+        wide=mode==="wideSuffix",moving=mode==="movingAxes";
+      if(suffix){
+        s.set("base",{kind:"rect",coords:[0,0,w,h],visible:true,opacity:175,
+          gradient:{coords:[w,1+i*.5,0,h-i*.25],from:rgb(0x255682+i*761),to:"#b1c324"}});
+        const n=mode==="segmented"?12:wide?4:6;
+        for(let j=0;j<n;j++){
+          const phase=j>=6?[0,h-i*.5,w,1+i*.25]:[i*.5,1,w-i*.75,h-1];
+          s.set("g"+j,{kind:"rect",coords:[0,0,w,h],visible:true,opacity:wide?45+j*7:187+(j%6)*4,
+            gradient:{coords:phase,from:rgb(0x195b79+j*94157),to:rgb(0xd8a12c-j*7109)}});
+        }
+      }else{
+        for(let j=0;j<6;j++){
+          const shift=moving?i*.5:0;
+          s.set("g"+j,{kind:"rect",coords:[0,0,w,h],visible:true,opacity:103+j*23,
+            gradient:{coords:[shift+j*4,1+j*7,w-shift-j*3,h-1-j*2],
+              from:rgb(0x195b79+j*94157+(j===0?i*673:0)),to:rgb(0xd8a12c-j*7109)}});
+        }
+      }
+      s.set("top",{kind:"rect",coords:[0,0,w,h],visible:true,color:"#213b6d",opacity:57});
+      return;
+    }
     const moving=mode==="motion",single=mode==="single",different=mode==="different",unique=mode==="unique";
     const coords=moving?[1+i*.25,2,w-1-i*.25,h-2]:[0,0,w,h];
     const axis=[i*.5,1,w-i*.75,h-1];
@@ -306,7 +330,8 @@ async function gradientEffects(){
   function measure(module,mode,expected){
     const pool=module.createNativeRasterFactPool({resources:false}),
       s=module.createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
-    let setupMs=0,flushMs=0,pixels=0,sampleWrites=0,frameHits=0,rampHits=0,rampBuilds=0,rampEvaluations=0,elided=0;
+    let setupMs=0,flushMs=0,pixels=0,sampleWrites=0,frameHits=0,rampHits=0,rampBuilds=0,rampEvaluations=0,elided=0,
+      phaseHits=0,phaseBuilds=0,phaseEntries=0,fieldHits=0,fieldBuilds=0,fieldReads=0;
     try{
       update(s,mode,0);s.flush();assert.deepEqual(s.pixels(),expected[0]);
       for(let i=1;i<=count;i++){
@@ -315,16 +340,21 @@ async function gradientEffects(){
         pixels+=r.pixels;sampleWrites+=r.sampleWrites??0;frameHits+=r.sharedFrameHits;
         rampHits+=r.sharedRampTransferHits??0;rampBuilds+=r.rampTransferBuilds??0;
         rampEvaluations+=r.rampTransferEvaluations??0;elided+=r.composedSampleElisions??0;
+        phaseHits+=r.sharedPhaseTransferHits??0;phaseBuilds+=r.phaseTransferBuilds??0;phaseEntries+=r.phaseTransferEntries??0;
+        fieldHits+=r.sharedPhaseFieldHits??0;fieldBuilds+=r.phaseFieldBuilds??0;fieldReads+=r.phaseFieldReads??0;
         assert.deepEqual(s.pixels(),expected[i],mode+" frame "+i);
       }
       const memory=pool.stats();
       return {setupMs,flushMs,totalMs:setupMs+flushMs,pixels,sampleWrites,frameHits,rampHits,rampBuilds,
         rampEvaluations,elided,sharedEstimatedBytes:memory.estimatedBytes,
-        rampEstimatedBytes:memory.kinds["ramp-transfer"]?.estimatedBytes??0};
+        rampEstimatedBytes:memory.kinds["ramp-transfer"]?.estimatedBytes??0,
+        phaseHits,phaseBuilds,phaseEntries,fieldHits,fieldBuilds,fieldReads,
+        phaseEstimatedBytes:memory.kinds["phase-transfer"]?.estimatedBytes??0,
+        fieldEstimatedBytes:memory.kinds["phase-field"]?.estimatedBytes??0};
     }finally{pool.close();}
   }
   const results=[];
-  for(const mode of ["aligned","motion","opaque","unique","different","single"]){
+  for(const mode of incremental?["suffix","segmented","stableAxes","movingAxes","wideSuffix"]:["aligned","motion","opaque","unique","different","single"]){
     const expected=Array.from({length:count+1},(_,i)=>{
       const s=baseline.createNativeRasterSurface({width:w,height:h});update(s,mode,i);s.flush();return s.pixels();
     }),a=[],b=[];
@@ -342,7 +372,7 @@ async function gradientEffects(){
     parity:"byte-identical RGBA against independently rendered reference frames",
     scope:"Retained surface with animated axes and optionally geometry; initial seed, readback, reference rendering and display excluded. Setup and flush separately timed."},null,2));
 }
-if(process.argv[2]==="--gradient-effects")await gradientEffects();
+if(["--gradient-effects","--incremental-effects"].includes(process.argv[2]))await gradientEffects();
 else if(process.argv[2]==="--transfer-effects")await transferEffects();
 else if(process.argv[2]==="--visible-effects")await visibleEffects();
 else if(process.argv[2]==="--partial-effects")await partialEffects();

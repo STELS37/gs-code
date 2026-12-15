@@ -1088,3 +1088,110 @@ test("gradient ramp composition preserves distinct backdrops and exact prefix ob
     }
   }finally{pool.close();}
 });
+
+test("narrow gradient transfers survive changing arbitrary destinations and independent phase groups",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false});
+  const palette=[
+    ["#c12b89","#2477dc"],["#3fa1bd","#d8b442"],["#cc791a","#427319"],
+    ["#419bd1","#8e2765"],["#aa2992","#dca4a1"],["#37a16b","#cddd37"]];
+  const w=32,h=32;
+  function make(width,height,kind,coords,axis,baseAxis,variant){
+    const base={kind:"rect",coords:[0,0,width,height],visible:true,opacity:175,
+      gradient:{coords:baseAxis,from:variant?"#9bc114":"#372d88",to:"#e35c3a"}};
+    return [base,...palette.map(([from,to],i)=>({kind,coords,visible:true,opacity:187+i*4,
+      gradient:{coords:axis,from,to}})),rect([0,0,width,height],"#182a4b60")];
+  }
+  function populate(surface,commands){
+    commands.forEach((c,i)=>surface.set("s"+i,c));
+    const r=surface.flush();
+    assert.deepEqual(surface.pixels(),reference(surface.width,surface.height,commands));
+    return r;
+  }
+  try{
+    const a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+      first=make(w,h,"rect",[0,0,w,h],[0,0,w,h],[w,0,0,h],false);
+    const r=populate(a,first);
+    assert.equal(r.phaseTransferBuilds,1);
+    assert.ok(r.composedPhaseTransfers>0);
+    assert.ok(r.phaseTransferEntries<=256*4*5);
+    const b=createNativeRasterSurface({width:47,height:37,sharedFacts:pool}),
+      second=make(47,37,"ellipse",[1,1,46,36],[47,0,0,37],[0,0,47,37],true);
+    const reused=populate(b,second);
+    assert.ok(reused.sharedPhaseTransferHits>0);
+    assert.equal(reused.phaseTransferBuilds,0);
+    assert.equal(reused.sharedFrameHits,0);
+    // Change a lower independently phased material and the group's
+    // projection. The transfer must remain a function of its input.
+    for(let i=0;i<4;i++){
+      second[0]={...second[0],gradient:{...second[0].gradient,coords:[i,2,47,37-i]}};
+      for(let j=1;j<=palette.length;j++)second[j]={...second[j],gradient:{
+        ...second[j].gradient,coords:[47-i,2,0,37-i]}};
+      second.forEach((c,j)=>b.set("s"+j,c));
+      const update=b.flush();assert.ok(update.sharedPhaseTransferHits>0);
+      assert.deepEqual(b.pixels(),reference(47,37,second));
+    }
+    second[3]={...second[3],gradient:{...second[3].gradient,coords:[0,0,47,37]}};
+    b.set("s3",second[3]);b.flush();
+    assert.deepEqual(b.pixels(),reference(47,37,second));
+    pool.setBudget(0);b.invalidateAll();b.flush();
+    assert.deepEqual(b.pixels(),reference(47,37,second));
+    assert.equal(pool.stats().estimatedBytes,0);
+  }finally{pool.close();}
+});
+
+test("recurrent diagonal phase fields are shared independently of material edits and clipped supports",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=64,h=32,
+    a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
+  const commands=[{kind:"rect",coords:[0,0,w,h],visible:true,opacity:150,
+      gradient:{coords:[0,0,w,h],from:"#175a8b",to:"#d4ab32"}},
+    {kind:"ellipse",coords:[0,0,w,h],visible:true,opacity:176,
+      gradient:{coords:[w,1,0,h],from:"#34a2bb",to:"#ce4931"}},
+    rect([0,0,w,h],"#c25a8180")];
+  const check=()=>{const r=a.flush();assert.deepEqual(a.pixels(),reference(w,h,commands));return r;};
+  try{
+    commands.forEach((c,i)=>a.set("s"+i,c));assert.equal(check().phaseFieldBuilds,0);
+    for(let i=0;i<3;i++){
+      commands[0]={...commands[0],gradient:{...commands[0].gradient,
+        from:["#ab1347","#226db4","#15a76c"][i]}};
+      a.set("s0",commands[0]);
+      const r=check();
+      if(i===0)assert.ok(r.phaseFieldBuilds>0);
+      else{assert.ok(r.sharedPhaseFieldHits>0);assert.ok(r.phaseFieldReads>0);}
+    }
+    commands[1]={...commands[1],coords:[3.5,2,61,30]};
+    a.set("s1",commands[1]);assert.ok(check().sharedPhaseFieldHits>0);
+    pool.clear();a.invalidateAll();check();
+    pool.setBudget(0);a.invalidateAll();const r=check();
+    assert.equal(r.phaseFieldReads,0);assert.equal(pool.stats().estimatedBytes,0);
+  }finally{pool.close();}
+});
+
+test("packed recurrent phase fields preserve positive and negative deltas, saturated rows and dense fallback",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false});
+  try{
+    for(const [w,h,axis,compact] of [
+      [64,32,[0,0,512,400],true],
+      [63,32,[512,0,0,400],true],
+      [32,32,[512,512,600,600],true],
+      [32,32,[1,1,7,4],false]
+    ]){
+      pool.clear();
+      const s=createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
+      const commands=[{kind:"rect",coords:[0,0,w,h],visible:true,opacity:177,
+        gradient:{coords:axis,from:"#c7157b",to:"#2c88b7"}}];
+      let builds=0,packed=0,expanded=0;
+      for(const from of ["#c7157b","#27a4e1","#a1cd35"]){
+        commands[0]={...commands[0],gradient:{...commands[0].gradient,from}};
+        s.set("g",commands[0]);const r=s.flush();
+        builds+=r.phaseFieldBuilds;packed+=r.compactPhaseFieldBuilds;expanded+=r.phaseFieldExpandedSamples;
+        assert.deepEqual(s.pixels(),reference(w,h,commands));
+      }
+      assert.ok(builds>0);
+      assert.equal(packed>0,compact);
+      assert.equal(expanded>0,compact);
+    }
+  }finally{pool.close();}
+});

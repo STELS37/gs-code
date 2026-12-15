@@ -5234,6 +5234,77 @@ pass the former as the optional fifth argument. The seed, reference
 rendering, readback and display are excluded from timing. Setup and
 flush are separately measured.
 
+Compact phase transfers extend exact material composition to
+unknown, nonuniform incoming colors. Each rounded byte-valued
+source-over operator is monotone and has adjacent output differences
+of zero or one. Composition preserves both properties. The output
+range over a byte domain is bounded by repeatedly applying
+ceil(range * (255 - opacity) / 255). A narrow composite function
+stores its value at zero and the first destination input at which
+each subsequent output is attained. Each threshold is derived by
+inverting the original rounded operators in reverse order, not by
+approximating accumulated alpha. An unused threshold is 256.
+For a common gradient phase, the table depends only on the ordered
+materials and not on the incoming color or axis. The renderer
+admits narrow compositions when the range and projected work
+justify construction and the available memory budget permits it.
+Consecutive groups with independent phases remain independent
+transfers; an ordinary solid prefix remains available if a wider
+phase composition is not selected. Wider transfers use the original
+exact execution route. Exact intermediate observation boundaries
+are preserved.
+
+Projection is also factored independently of paint. Repeated
+diagonal axes may reuse exact tile-local quantized phase fields,
+identified by sample dimensions, direction, denominator and local
+projected origin. Only axes observed in an earlier flush are
+admitted by this route. One-use moving axes do not retain such
+fields. Shallow monotone projections are packed as the initial
+byte of each row and bitsets of adjacent unit phase transitions.
+Steep projections retain their dense byte representation; constant
+rows need only their initial values. Packed decoding uses shared
+eight-bit prefix sums and integer lane arithmetic on aligned rows,
+with exact scalar decoding for other widths. The temporary decoded
+working set is bounded per tile, and retained facts participate
+in the existing resource budget. No color framebuffer is retained
+by this mechanism.
+
+On DE3, against 0026dd4 (including its original material module),
+twelve animation frames and seven paired trials measured a changing
+gradient destination under six common-phase translucent gradients:
+393.23 versus 117.10 ms aggregate median flush (3.36 times), with
+sample writes decreasing from 9,437,184 to 2,359,296 (75 percent),
+287 transfer hits and one construction after the seed. Two
+successive independent phase groups measured 682.38 versus
+196.77 ms (3.47 times); sample writes decreased from 16,515,072
+to 3,538,944 (78.6 percent), with 575 transfer hits. No complete
+frames were reused. The estimated shared fact increment was
+9,292 and 13,924 bytes respectively. With six stable independent
+axes and changing colors, flush was 302.99 versus 233.64 ms
+(1.30 times), with 1,584 phase field hits and 144 builds.
+Estimated phase field residency was 136,662 bytes, versus 632,022
+bytes in the earlier uncompressed implementation. The independent
+moving-axis control measured 369.37 versus 346.60 ms without
+retained phase fields; the wide-suffix control measured 238.25
+versus 252.90 ms (6.1 percent slower). These controls establish
+neither universal acceleration nor universal cache benefit.
+All benchmark outputs were byte-identical to independent previous
+renderer references. A separate deterministic differential run
+compared 876 frames under material, phase, geometry, deletion,
+occlusion and budget changes with exact RGBA parity. Exhaustive
+byte-input and phase checks for representative transfer programs
+also matched the original rounded operators.
+
+Reproduce with:
+
+~~~sh
+node scripts/benchmark-native-raster.mjs --incremental-effects 12 7
+~~~
+
+For paired comparison, export the two source modules from 0026dd4
+using the procedure above. The first seed frame, reference
+rendering, readback and display are excluded from timing.
+
 ### Semantic materials
 
 A primitive declares either an RGB color or a linear gradient with

@@ -6,7 +6,8 @@ import {compileNative,parseNativeStateSource} from "../src/native-language.mjs";
 import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
-import {createNativeMaterial,createNativeGradientRamp,createNativeGradientAxis,materialKernelHash} from "../src/native-material.mjs";
+import {createNativeMaterial,createNativeGradientRamp,createNativeGradientAxis,materialKernelHash,
+  nativeTransferRange,createNativePhaseTransfer} from "../src/native-material.mjs";
 import {createNativeRasterSurface} from "../src/native-raster.mjs";
 import {createNativeRasterPresentation} from "../src/native-raster-scene.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
@@ -178,4 +179,37 @@ test("bounded machine gradient phase is exact across rounding boundaries and wid
   const a=createNativeGradientAxis([0,0,32,0],fit),b=createNativeGradientAxis([0,7,32,7],fit);
   assert.equal(a.phaseKey,b.phaseKey);
   assert.notEqual(a.phaseKey,createNativeGradientAxis([1,0,33,0],fit).phaseKey);
+});
+
+test("compact monotone gradient transfers preserve every byte input and phase including integer ties",()=>{
+  const rampA=createNativeGradientRamp("#002155","#fedcba"),
+    rampB=createNativeGradientRamp("#ef4310","#1043ed");
+  const programs=[
+    [{a:180,ramp:rampA},{a:205,rgb:[19,145,244]},{a:193,ramp:rampB},{a:222,ramp:rampA}],
+    [{a:128,ramp:rampA},{a:200,ramp:rampB},{a:190,rgb:[254,0,125]},{a:182,ramp:rampB},{a:212,ramp:rampA}],
+    [{a:255,ramp:rampA},{a:117,ramp:rampB}],
+    [{a:0,ramp:rampA},{a:240,ramp:rampB},{a:245,rgb:[0,255,127]}]
+  ];
+  for(const materials of programs){
+    const range=nativeTransferRange(materials.map(p=>p.a));
+    const {stride,table}=createNativePhaseTransfer(materials,range);
+    assert.equal(stride,range+1);
+    for(let t=0;t<256;t++)for(let c=0;c<4;c++){
+      const offset=(t*4+c)*stride;
+      let last=0;
+      for(let d=0;d<256;d++){
+        let expected=d;
+        for(const p of materials){
+          const src=c===3?255:p.ramp?p.ramp[t*3+c]:p.rgb[c];
+          expected=Math.floor((src*p.a+expected*(255-p.a)+127)/255);
+        }
+        let k=1;
+        while(k<stride&&d>=table[offset+k])k++;
+        const actual=table[offset]+k-1;
+        if(actual!==expected)assert.equal(actual,expected,"phase "+t+" channel "+c+" destination "+d);
+        if(d)assert.ok(actual===last||actual===last+1);
+        last=actual;
+      }
+    }
+  }
 });
