@@ -12,6 +12,7 @@ import {createNativeApplicationDemand} from "./native-application-demand.mjs";
 import {openNativeCheckpointQuery} from "./native-checkpoint-query.mjs";
 import {createNativeTreeApplicationState} from "./native-tree-application.mjs";
 import {nativeStateTreeIdentity} from "./native-state-blocks.mjs";
+import {nativeSequenceElementType} from "./native-values.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "./native-projection.mjs";
 
 const own=(v,k)=>Object.hasOwn(v,k);
@@ -38,6 +39,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
   const execution=await compileVerifiedNativeState(compiled.state,{solver,proofCacheDir,proofSpace});
   const descriptor=describeNativeState(execution);
   const hasSequences=[...descriptor.fields,...compiled.graph.views].some(p=>p.type==="ints");
+  const hasSequenceRanges=[...descriptor.fields,...compiled.graph.views].some(p=>nativeSequenceElementType(p.type));
   const hasWindows=nativePresentationDemandPlan({presentation:compiled.presentation,fields:descriptor.fields,views:compiled.graph.views}).remote.size>0;
   const semanticContract={
     schema:"gs-code/native-application-v1",modelHash:descriptor.modelHash,
@@ -46,7 +48,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
     encoding:{int:"decimal-string",bool:"boolean",
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="ints")?{ints:"decimal-string-array"}:{}),
       ...([...descriptor.fields,...compiled.graph.views,...descriptor.operations.flatMap(o=>o.parameters)].some(p=>p.type==="text")?{text:"string"}:{})},
-    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true,sequenceRanges:true}:{}),...(hasWindows?{presentationDemand:true}:{}),...(stateBackend==="tree"?{stateIdentity:nativeStateTreeIdentity}:{})}
+    transaction:{ordered:true,atomic:true,revision:"optimistic",preview:true,delta:true,...(hasSequences?{sequenceDelta:true}:{}),...(hasSequenceRanges?{sequenceRanges:true}:{}),...(hasWindows?{presentationDemand:true}:{}),...(stateBackend==="tree"?{stateIdentity:nativeStateTreeIdentity}:{})}
   };
   const contract=immutable({...semanticContract,contractHash:hashObject(semanticContract),
     optimization:descriptor.optimization});

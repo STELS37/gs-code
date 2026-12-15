@@ -8,7 +8,7 @@ import {encodeNativeValue} from "./native-values.mjs";
 import {nativeArguments} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
-import {openNativeStateBlocks,nativeStateTreeIdentity,validNativeStateBlockRef} from "./native-state-blocks.mjs";
+import {openNativeStateBlocks,nativeStateTreeIdentity,validNativeStateValueRef,nativeStateContainsCollection} from "./native-state-blocks.mjs";
 
 const kind="runtime-state-tree",schema=nativeStateTreeIdentity;
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
@@ -43,14 +43,8 @@ export function openNativeStateTree(directory,input,options={}){
       !hash.test(payload.stateHash)||!object(payload.fields)||Object.keys(payload.fields).length!==fields.size||
       digest(payload.fields)!==payload.stateHash)fail("invalid committed state root");
     for(const [name,field] of fields){
-      const r=payload.fields[name];
-      if(field.type==="ints"){
-        if(!exact(r,["sequence"])||!validNativeStateBlockRef(r.sequence))fail("invalid sequence reference");
-      }else{
-        if(!exact(r,["value"]))fail("invalid inline field");
-        const value=nativeArguments({parameters:[field]},{[name]:r.value},{persistentSequences:true}).get(name);
-        if(hashObject(encodeNativeValue(value))!==hashObject(r.value))fail("noncanonical inline field");
-      }
+      if(!validNativeStateValueRef(field.type,payload.fields[name],{legacyInline:true}))
+        fail("invalid typed field reference "+name);
     }
     return payload;
   }
@@ -58,16 +52,16 @@ export function openNativeStateTree(directory,input,options={}){
     // Keep exact typed identities for unchanged roots, including aliases
     // of fields that refer to the same immutable value. The state evaluator
     // rechecks invariants at the recovered boundary, not old operations.
-    const same=new Map(),values=Object.fromEntries([...fields].map(([name,f])=>{
-      const r=payload.fields[name];
-      return [name,f.type==="ints"?r.sequence:r.value];
-    }));
-    return establishNativeTypedState(execution,values,{readSequence:(name,ref)=>{
-      const old=previousRefs?.[name]?.sequence;
-      if(old?.hash===ref.hash&&old.length===ref.length)return previous[name];
-      const key=ref.hash+":"+ref.length;
-      if(!same.has(key))same.set(key,blocks.open(ref));
-      return same.get(key);
+    const same=new Map();
+    return establishNativeTypedState(execution,payload.fields,{readValue:(field,ref)=>{
+      const old=previousRefs?.[field.name],prior=previous?.[field.name];
+      // Older tree stores represented noninteger collections inline.
+      // Keep their committed encoding readable, including exact hashes.
+      if(Object.hasOwn(ref,"value")&&nativeStateContainsCollection(field.type)){
+        if(old&&hashObject(ref)===hashObject(old))return prior;
+        return nativeArguments({parameters:[field]},{[field.name]:ref.value},{persistentSequences:true}).get(field.name);
+      }
+      return blocks.restoreValue(field.type,ref,prior,old,same);
     }});
   }
   function attach(opened){
@@ -111,17 +105,23 @@ export function openNativeStateTree(directory,input,options={}){
     const directory=Object.fromEntries(model.fields.map(f=>{
       if(names&&!names.has(f.name))return [f.name,refs[f.name]];
       const value=next[f.name];
-      return [f.name,f.type==="ints"?{sequence:blocks.persist(value,state?.[f.name],refs?.[f.name]?.sequence)}:
-        {value:encodeNativeValue(value)}];
+      const old=refs?.[f.name];
+      // A legacy field retains its historical encoding; new roots use
+      // the recursive directory. Representation never changes just
+      // because an old journal is reopened or a value is restored.
+      return [f.name,old&&Object.hasOwn(old,"value")&&nativeStateContainsCollection(f.type)?
+        {value:encodeNativeValue(value)}:blocks.persistValue(f.type,value,state?.[f.name],old)];
     }));
     return {schema,modelHash:model.modelHash,revision:rev,stateHash:digest(directory),fields:directory};
   }
   function initialize(initial,rev=0){
     refresh();if(journal)fail("already initialized");
     if(!valid(rev))fail("invalid initial revision");
-    const admitted=establishNativeTypedState(execution,initial),payload=makePayload(admitted,rev);
-    try{attach(openNativeJournal(root,{kind,identity:model.modelHash,initial:payload}));}
-    catch(error){poisoned=true;throw error;}
+    const admitted=establishNativeTypedState(execution,initial);
+    try{
+      const payload=makePayload(admitted,rev);
+      attach(openNativeJournal(root,{kind,identity:model.modelHash,initial:payload}));
+    }catch(error){poisoned=true;throw error;}
     return {...metadata(),state:wire(state)};
   }
   function prepare(request){
@@ -148,6 +148,7 @@ export function openNativeStateTree(directory,input,options={}){
       poisoned=true;throw error;
     }
     head=journal.cursor(entry);state=result.after;refs=payload.fields;stateHash=payload.stateHash;
+    for(const [name,field] of fields)blocks.rememberValue(field.type,state[name],refs[name]);
     const receipt={status:"applied",...metadata(),baseStateHash:beforeHash,state,
       changed:result.changed,effects:result.effects,writtenFields:result.changed.length,
       ...(result.stepsApplied!==undefined?{stepsApplied:result.stepsApplied,execution:result.execution}:{})};
@@ -183,9 +184,12 @@ export function openNativeStateTree(directory,input,options={}){
       // previously serialized values. It verifies every reachable block.
       const fresh=openNativeStateBlocks(path.join(root,"state-blocks"),options);
       try{
-        const values=Object.fromEntries([...fields].map(([name,field])=>[name,field.type==="ints"?
-          fresh.auditSequence(refs[name].sequence).map(String):refs[name].value]));
-        establishNativeTypedState(execution,values);
+        const reachable=new Map(),shared=new Map();
+        for(const [name,field] of fields)fresh.traceValue(field.type,refs[name],reachable);
+        establishNativeTypedState(execution,refs,{readValue:(field,ref)=>
+          Object.hasOwn(ref,"value")&&nativeStateContainsCollection(field.type)?
+            nativeArguments({parameters:[field]},{[field.name]:ref.value},{persistentSequences:true}).get(field.name):
+            fresh.restoreValue(field.type,ref,undefined,undefined,shared)});
         const {readNodes,decodedCells}=fresh.metrics();
         return {...metadata(),status:"verified",readNodes,decodedCells};
       }finally{fresh.close();}

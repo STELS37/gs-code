@@ -1066,6 +1066,7 @@
           "backend": "tree",
           "applicationOption": "stateBackend",
           "cliOption": "--state-backend tree",
+          "values": "Canonical typed recursive roots, shared immutable collection blocks, lazy bounded ranges and compatible historical integer/inline root encodings.",
           "test": [
             "node",
             "--test",
@@ -1145,5 +1146,5 @@
       ]
     ]
   },
-  "identity": "6df49a49f69a80f47c1108758aa2cb43b4246205da590be441db697bf1738db3"
+  "identity": "f8a5072775f01f5b9467c3e2d697cebda7a294de774ea2621908d676285fddbf"
 }

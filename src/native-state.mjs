@@ -1,4 +1,4 @@
-import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordType} from "./native-values.mjs";
+import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordType,nativeValueType} from "./native-values.mjs";
 import {persistentNativeSequence,isNativePersistentSequence} from "./native-persistent-sequence.mjs";
 // Native state is a deterministic transition relation over typed values.
 // One canonical relation supplies both the mathematical proof and the runtime.
@@ -304,13 +304,17 @@ const typedView=(model,env)=>Object.freeze(Object.fromEntries(model.fields.map((
 function retainTyped(model,current){
   const state=typedView(model,current);typedStates.set(state,{model,values:new Map(current)});return state;
 }
-export function establishNativeTypedState(input,state,{readSequence}={}){
+export function establishNativeTypedState(input,state,{readSequence,readValue}={}){
   const model=compileNativeState(input);
   if(!state||typeof state!=="object"||Object.keys(state).length!==model.fields.length||
     model.fields.some(f=>!own(state,f.name)))fail("invalid typed state fields");
   const values=new Map(model.fields.map((field,i)=>{
-    const value=field.type==="ints"&&readSequence?readSequence(field.name,state[field.name]):
+    const value=readValue?readValue(field,state[field.name]):field.type==="ints"&&readSequence?readSequence(field.name,state[field.name]):
       nativeArguments({parameters:[field]},{[field.name]:state[field.name]},{persistentSequences:true}).get(field.name);
+    // An internal durable loader returns admitted, immutable values. Its
+    // collection brand establishes the element type without reading pages.
+    if(readValue&&(nativeValueType(value)!==field.type||value&&typeof value==="object"&&!Object.isFrozen(value)))
+      fail("invalid immutable typed state source "+field.name);
     if(field.type==="ints"&&readSequence&&!isNativePersistentSequence(value)&&!(Array.isArray(value)&&Object.isFrozen(value)&&value.every(v=>typeof v==="bigint")))fail("expected immutable sequence source");
     return ["s"+i,value];
   }));

@@ -216,6 +216,7 @@ const portability={
         test:["node","--test","test/native-checkpoint-query.test.mjs"],docs:"docs/ARCHITECTURE.md#cold-checkpoint-execution"},
       durableTree:{source:"src/native-state-tree.mjs",identity:"gs-code/native-state-tree-v1",
         backend:"tree",applicationOption:"stateBackend",cliOption:"--state-backend tree",
+        values:"Canonical typed recursive roots, shared immutable collection blocks, lazy bounded ranges and compatible historical integer/inline root encodings.",
         test:["node","--test","test/native-state-tree.test.mjs"],
         integration:["xvfb-run","-a","node","integration/native-app/viewport.mjs","--tree"],
         docs:"docs/ARCHITECTURE.md#durable-tree-state"}},

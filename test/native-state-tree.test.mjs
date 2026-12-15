@@ -200,3 +200,108 @@ test("explicit migration preserves source values and revision while changing ide
     try{assert.equal(legacy.snapshot().stateHash,migrated.sourceStateHash);}finally{legacy.close();}
   });
 });
+
+test("recursive typed state blocks restore only demanded paths and publish only changed ordinal blocks",t=>{
+  const source=[
+    "state account:record(rows:seq(record(id:int,values:ints)),tags:seq(text));",
+    "state selection:choice(empty:record(),ready:record(flags:seq(bool))); state total:int;",
+    "invariant before.total>=0;",
+    "op edit(i:int,j:int,v:int) set account=let row=seq_get(before.account.rows,arg.i,record(id:-1,values:ints())) in record(rows:seq_set(before.account.rows,arg.i,record(id:row.id,values:ints_set(row.values,arg.j,arg.v))),tags:before.account.tags);",
+    "op clear() set selection=variant(choice(empty:record(),ready:record(flags:seq(bool))),\"empty\",record());",
+    "op set_total(v:int) set total=arg.v;"
+  ].join("\n"),dir=fixture(t),n=4096,
+    rows=Array.from({length:n},(_,i)=>({id:String(i),values:i===n-1?Array.from({length:n},(_,j)=>String(j)):["1","2"]})),
+    initial={account:{rows,tags:Array.from({length:2048},(_,i)=>"tag"+i)},selection:{tag:"ready",value:{flags:[true,false,true]}},total:"0"};
+  const open=()=>openNativeStateStore(dir,source,{backend:"tree"}),a=open();
+  const genesis=a.initialize(initial);a.close();
+  const b=open();
+  try{
+    const base=b.typedSnapshot();
+    assert.equal(b.storageMetrics().readNodes,0);
+    assert.equal(base.state.account.rows.values.length,n);
+    assert.equal(base.state.selection.tag,"ready");
+    const oldRow=nativeSequenceAt(base.state.account.rows.values,n-1);
+    assert.equal(nativeSequenceAt(oldRow.values,n-2),BigInt(n-2));
+    assert.ok(b.storageMetrics().decodedCells<=2048);
+    const before=b.storageMetrics(),applied=b.apply(request(base,"edit",{i:n-1,j:n-2,v:-7}),{typed:true});
+    assert.equal(applied.revision,1);
+    const row=nativeSequenceAt(applied.state.account.rows.values,n-1);
+    assert.equal(nativeSequenceAt(row.values,n-2),-7n);
+    assert.equal(nativeSequenceAt(oldRow.values,n-2),BigInt(n-2));
+    assert.equal(applied.state.account.tags,base.state.account.tags);
+    const after=b.storageMetrics();
+    assert.equal(after.hashedCells-before.hashedCells,2048);
+    assert.equal(after.writtenNodes-before.writtenNodes,4);
+    const commit=statSync(path.join(dir,"commits","0000000000000001.json")).size;
+    assert.ok(commit<1800);
+    const rejected=b.apply({expectedRevision:1,steps:[
+      {operation:"edit",arguments:{i:n-1,j:0,v:999}},{operation:"set_total",arguments:{v:-1}}
+    ]},{typed:true});
+    assert.equal(rejected.status,"rejected");assert.equal(b.typedSnapshot().stateHash,applied.stateHash);
+    assert.equal(b.storageMetrics().writtenNodes,after.writtenNodes);
+    const expected=structuredClone(initial);expected.account.rows[n-1].values[n-2]="-7";
+    const independent=openNativeStateStore(path.join(dir,"independent"),source,{backend:"tree"});
+    try{assert.equal(independent.initialize(expected).stateHash,applied.stateHash);}
+    finally{independent.close();}
+    const cleared=b.apply(request(applied,"clear",{}),{typed:true});
+    assert.equal(cleared.state.selection.tag,"empty");
+    assert.equal(b.audit().status,"verified");
+    if(b.maintain){
+      const maintained=b.maintain({pack:false,reclaim:true});
+      assert.equal(maintained.status,"maintained");
+      assert.equal(nativeSequenceAt(oldRow.values,n-2),BigInt(n-2));
+      assert.equal(nativeSequenceAt(base.state.selection.value.flags.values,0),true);
+    }
+    b.checkpoint({maintenance:false});
+    expected.selection={tag:"empty",value:{}};
+    assert.deepEqual(b.snapshot().state,expected);
+    t.diagnostic(JSON.stringify({rows:n,nestedIntegers:n,readNodes:after.readNodes,hashedCells:after.hashedCells-before.hashedCells,
+      writtenNodes:after.writtenNodes-before.writtenNodes,writtenBytes:after.writtenBytes-before.writtenBytes,commitBytes:commit}));
+  }finally{b.close();}
+  const cold=open();try{
+    const snap=cold.typedSnapshot();
+    assert.equal(snap.revision,2);assert.equal(cold.storageMetrics().readNodes,0);
+    assert.equal(nativeSequenceAt(nativeSequenceAt(snap.state.account.rows.values,n-1).values,n-2),-7n);
+  }finally{cold.close();}
+});
+
+test("older inline structural tree roots keep their exact identity and remain writable",async t=>{
+  const {openNativeJournal}=await import("../src/native-journal.mjs"),{hashObject}=await import("../src/snapshot.mjs");
+  const source="state rows:seq(record(n:int,ok:bool)); op change(n:int) set rows=seq_set(before.rows,0,record(n:arg.n,ok:true));",
+    dir=fixture(t),model=compileNativeState(source),schema="gs-code/native-state-tree-v1",
+    fields={rows:{value:[{n:"1",ok:false}]}},stateHash=hashObject({schema,modelHash:model.modelHash,fields});
+  openNativeJournal(dir,{kind:"runtime-state-tree",identity:model.modelHash,initial:{schema,modelHash:model.modelHash,revision:0,stateHash,fields}});
+  const store=openNativeStateStore(dir,model,{backend:"tree"});
+  try{
+    assert.equal(store.snapshot().stateHash,stateHash);
+    const next=store.apply({expectedRevision:0,operation:"change",arguments:{n:2}});
+    assert.deepEqual(next.state.rows,[{n:"2",ok:true}]);
+    const updated={rows:{value:next.state.rows}};
+    assert.equal(next.stateHash,hashObject({schema,modelHash:model.modelHash,fields:updated}));
+    assert.equal(store.storageMetrics().writtenNodes,0);
+  }finally{store.close();}
+});
+
+test("typed tree application supports cold bounded ranges for nested sequence elements",async t=>{
+  const {createNativeApplication}=await import("../src/native-application.mjs");
+  const source=[
+    "state rows:seq(record(id:int,values:seq(text)));",
+    "view count:int=seq_len(state.rows);",
+    "view exposed:seq(record(id:int,values:seq(text)))=state.rows;",
+    "op replace(i:int,id:int) set rows=seq_set(before.rows,arg.i,record(id:arg.id,values:seq(text,\"new\")));",
+    "screen \"Typed\"; value count \"Count\" view.count; end;"
+  ].join("\n"),dir=fixture(t),n=4096,opts={model:source,storePath:dir,stateBackend:"tree",solver:"native"};
+  const created=await createNativeApplication({...opts,initialState:{rows:Array.from({length:n},(_,i)=>({id:String(i),values:[String(i),"label"]}))}});
+  created.close();
+  const app=await createNativeApplication(opts);
+  try{
+    assert.equal(app.contract.transaction.sequenceRanges,true);
+    assert.equal(app.contract.transaction.sequenceDelta,undefined);
+    assert.equal(app.storageMetrics().readNodes,0);
+    const value=app.demand({contractHash:app.contract.contractHash,ranges:[
+      {binding:"state.rows",start:n-2,count:2},{binding:"view.exposed",start:n-1,count:1}]});
+    assert.deepEqual(value.ranges[0].values,[{id:String(n-2),values:[String(n-2),"label"]},{id:String(n-1),values:[String(n-1),"label"]}]);
+    assert.deepEqual(value.ranges[1].values,value.ranges[0].values.slice(1));
+    assert.ok(app.storageMetrics().decodedCells<n*2);
+  }finally{app.close();}
+});

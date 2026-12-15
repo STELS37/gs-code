@@ -98,13 +98,15 @@ function wrap(root,typed=false){
 // A verified immutable source can supply leaf values on demand. Geometry
 // is expanded along traversed paths, not preallocated for every element.
 // The owner of the source controls page caching and lifetime.
-export function lazyNativeSequence(size,load){
+export function lazyNativeSequence(size,load){return lazyStorage(size,load,false);}
+export function lazyNativeTypedStorage(size,load){return lazyStorage(size,load,true);}
+function lazyStorage(size,load,typed){
   if(!Number.isSafeInteger(size)||size<0||size>4294967295||typeof load!=="function")fail("invalid lazy sequence");
   function range(start,n){
     if(!n)return null;
     if(n<=BLOCK)return Object.freeze({length:n,height:1,get values(){
       const values=load(start,n);
-      if(!Array.isArray(values)||values.length!==n||values.some(v=>typeof v!=="bigint"))fail("invalid lazy leaf");
+      if(!Array.isArray(values)||values.length!==n||!typed&&values.some(v=>typeof v!=="bigint"))fail("invalid lazy leaf");
       return Object.isFrozen(values)?values:Object.freeze(values.slice());
     }});
     const leftSize=Math.floor(n/2),rightSize=n-leftSize;
@@ -112,7 +114,7 @@ export function lazyNativeSequence(size,load){
     return Object.freeze({length:n,height:1+Math.ceil(Math.log2(n/BLOCK)),
       get left(){return left??=range(start,leftSize);},get right(){return right??=range(start+leftSize,rightSize);}});
   }
-  return wrap(range(0,size));
+  return wrap(range(0,size),typed);
 }
 // Typed storage handles are private payloads of a branded GS collection.
 // They share the AVL nodes, but never masquerade as an integer value.
@@ -354,8 +356,8 @@ export function describeNativeSequenceSharing(sequences){
 // Compare an exact ordinal interval without slicing or loading shared lazy
 // leaves. This is used when a durable canonical block intersects more
 // than one changed region of the interpreter's persistent geometry.
-export function nativeSequenceEqualRange(a,b,start,end){
-  if(!isNativeSequence(a)||!isNativeSequence(b)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
+export function nativeSequenceEqualRange(a,b,start,end,equal=(a,b)=>a===b){
+  if(!isStorage(a)||!isStorage(b)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
     start<0||end<start||end>Math.min(a.length,b.length))fail("invalid comparison range");
   if(a===b||start===end)return true;
   const stack=value=>{
@@ -366,7 +368,7 @@ export function nativeSequenceEqualRange(a,b,start,end){
       if(hi>split)cover(node.right,Math.max(0,lo-split),hi-split);
       if(lo<split)cover(node.left,lo,Math.min(hi,split));
     }
-    cover(isNativePersistentSequence(value)?roots.get(value):{values:value,length:value.length,height:1},start,end);
+    cover(isNativePersistentStorage(value)?roots.get(value):{values:value,length:value.length,height:1},start,end);
     return parts;
   };
   const x=stack(a),y=stack(b);
@@ -384,7 +386,7 @@ export function nativeSequenceEqualRange(a,b,start,end){
         continue;
       }
       const lv=l.node.values,rv=r.node.values;
-      for(let i=0;i<n;i++)if(lv[l.lo+i]!==rv[r.lo+i])return false;
+      for(let i=0;i<n;i++)if(!equal(lv[l.lo+i],rv[r.lo+i]))return false;
     }
     l.lo+=n;r.lo+=n;
     if(l.lo===l.hi)x.pop();if(r.lo===r.hi)y.pop();

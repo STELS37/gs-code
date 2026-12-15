@@ -3,7 +3,7 @@
 // revision. The full wire ABI remains available for non-demand clients.
 import {nativePresentationDemandPlan,validNativeKey} from "./native-keyed-presentation.mjs";
 import {nativeSequenceValues,isNativeSequence,nativeSequenceAt} from "./native-persistent-sequence.mjs";
-import {encodeNativeValue} from "./native-values.mjs";
+import {encodeNativeValue,nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionLength,nativeCollectionValues} from "./native-values.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const exact=(value,required,optional=[])=>object(value)&&required.every(k=>Object.hasOwn(value,k))&&
@@ -24,11 +24,11 @@ export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=
     let index=members.get(value);
     if(!index){
       const order=orderOf(value);
-      if(order==="ascending"||order==="descending"){
-        // Strict ordering established at verified checkpoint publication
-        // proves distinct membership. Seek and tracked-key lookup do not
-        // require a second full sequence or a full distinct-key map.
-        const locate=keyLocator(value)??(key=>{
+      const direct=keyLocator(value);
+      if(direct||order==="ascending"||order==="descending"){
+        // A verified distinct locator or strict ordering proves that the
+        // exact first-occurrence projection has the original ordinal space.
+        const locate=direct??(key=>{
           const target=BigInt(key);let lo=0,hi=value.length;
           while(lo<hi){
             const mid=Math.floor((lo+hi)/2),v=BigInt(nativeSequenceAt(value,mid));
@@ -75,12 +75,17 @@ export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=
   }
   function range(r){
     const value=read(r.binding);
-    if(!isNativeSequence(value)||r.start>value.length||r.count>value.length-r.start)invalid("Sequence range exceeds value");
-    return {binding:r.binding,length:value.length,start:r.start,values:Array.from(nativeSequenceValues(value,r.start,r.start+r.count),String)};
+    if(!isNativeSequence(value)&&!nativeGenericSequenceType(value))invalid("Expected sequence value");
+    const length=nativeCollectionLength(value);
+    if(r.start>length||r.count>length-r.start)invalid("Sequence range exceeds value");
+    // Legacy resident state already contains wire arrays; the durable
+    // tree and projection readers return admitted typed collections.
+    const encode=nativeSequenceElementType(types.get(r.binding))!=="int"&&!nativeGenericSequenceType(value)?v=>v:encodeNativeValue;
+    return {binding:r.binding,length,start:r.start,values:Array.from(nativeCollectionValues(value,r.start,r.start+r.count),encode)};
   }
   function validateRanges(ranges){
     if(!Array.isArray(ranges))invalid("Expected sequence ranges");
-    for(const r of ranges)if(!exact(r,["binding","start","count"])||types.get(r.binding)!=="ints"||
+    for(const r of ranges)if(!exact(r,["binding","start","count"])||!nativeSequenceElementType(types.get(r.binding))||
       !natural(r.start)||!natural(r.count))invalid("Invalid sequence range");
   }
   function wire(binding){
@@ -101,7 +106,7 @@ export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=
     const wire=value=>typed?encodeNativeValue(value):value;
     const selected=(state,scope)=>state?Object.fromEntries(Object.entries(state).filter(([name])=>plan.fields[scope].has(name)).map(([name,value])=>[name,wire(value)])):state;
     const changes=result.changed?.map(c=>plan.fields.state.has(c.field)?{field:c.field,before:wire(c.before),after:wire(c.after)}:{
-      field:c.field,...(isNativeSequence(c.before)?{beforeLength:c.before.length,afterLength:c.after.length}:{omitted:true})});
+      field:c.field,...(isNativeSequence(c.before)||nativeGenericSequenceType(c.before)?{beforeLength:nativeCollectionLength(c.before),afterLength:nativeCollectionLength(c.after)}:{omitted:true})});
     const {state,before,after,proposed,changed,viewChanges,failedTransition,...rest}=result;
     return {...rest,
       ...(state?{state:selected(state,"state")}:{}),...(before?{before:selected(before,"state")}:{}),
