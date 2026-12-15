@@ -189,8 +189,12 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
       s.referencedRecords>s.records||s.uniqueFragments!==(whole?.count??snapshot.locations.length)||
       s.uniqueFragments>s.inlineOccurrences||s.logicalBytes<s.encodedBytes)
       fail("invalid fragment snapshot counters");
+    const shape=shared?.summaries?.shape;
     let count=0;
-    for(const row of summaries)count+=row.goalCount??row.operationCount;
+    if(shape){
+      if(shape.records!==summaries.length||!validIndex(shape.occurrences))fail("invalid fragment summary shape");
+      count=shape.occurrences;
+    }else for(const row of summaries)count+=row.goalCount??row.operationCount;
     if(s.inlineOccurrences+s.references!==count)fail("invalid fragment snapshot occurrence count");
     let previousSequence=0,previousSlot=-1;
     const restored=createNativeHashTupleIndex(2);
@@ -206,7 +210,7 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
     }
     reset();locations=restored;
     ({records,referencedRecords,references,inlineOccurrences,logicalBytes,encodedBytes}=s);
-    expressions.restore(snapshot.expressions,summaries,shared?.expressions);
+    expressions.restore(snapshot.expressions,summaries,shared?.expressions,shape);
   }
   return Object.freeze({encode,decode,observe,rememberSource,stats,reset,restore,
     sortedSnapshot:()=>({fragments:{stats:stats(),locations:locations.sortedSource()},expressions:expressions.sortedSnapshot()}),

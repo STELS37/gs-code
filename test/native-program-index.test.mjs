@@ -533,3 +533,42 @@ test("paged primary directory must exactly match authenticated summaries and can
   assert.throws(()=>codec.open(staged.descriptor,1),/primary key differs|shared index fingerprint|invalid shared index/);
   keys.clear();fragments.clear();nodes.clear();
 });
+
+test("verified primary pages reuse exact page identities and coalesce interleaved mixed demand",t=>{
+  const dir=fixture(t),codec=createNativeSharedMemoryIndexCodec(dir,{minObjects:1}),keys=createNativeProgramLocations(),
+    fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3);
+  const summaries=Array.from({length:513},(_,i)=>({kind:i%2?"handoff":"task",
+    id:hashObject(["batched-primary",i]),revision:i,baseline:hashObject("baseline"),
+    ...(i%2?{candidate:hashObject(["candidate",i]),operationCount:2}:{goalsHash:hashObject(["goals",i]),goalCount:1}),functions:["f"]}));
+  for(const row of summaries)keys.appendVerified(row.id);
+  const snapshot={summaries,pagedSummaries:true,primary:keys.sortedSource(),
+    fragments:{stats:{},locations:fragments.sortedSource()},expressions:{stats:{},locations:nodes.sortedSource()}};
+  const stages=[64,16,8].map(summaryPageSize=>codec.stageDirect({...snapshot,summaryPageSize},1));
+  let first;
+  try{
+    for(const stage of stages){
+      stage.publish();const opened=codec.open(stage.descriptor,1),reader=opened.readers.summaries;
+      try{
+        assert.equal(stage.descriptor.summaries.recordHash,stages[0].descriptor.summaries.recordHash);
+        assert.equal(reader.shape.records,summaries.length);
+        assert.equal(reader.shape.occurrences,769);
+        assert.equal(reader.shape.handoffBytes,65);
+        for(let i=0;i<summaries.length;i++)assert.equal(reader.shape.isHandoff(i+1),i%2===1);
+        assert.equal(reader.shape.isHandoff(0),false);
+        assert.equal(reader.shape.isHandoff(514),false);
+        const query=[];
+        for(let pass=0;pass<4;pass++)for(let i=0;i<summaries.length;i+=reader.pageSize)
+          query.push(Math.min(i+pass,summaries.length-1));
+        query.push(-1,undefined,513);
+        const before=reader.stats(),found=reader.getMany(query),after=reader.stats();
+        assert.deepEqual(found,query.map(i=>i>=0?summaries[i]:undefined));
+        assert.equal(after.reads-before.reads,Math.ceil(summaries.length/reader.pageSize));
+        assert.equal(after.batches-before.batches,1);
+        assert.ok(after.cachedPages<=8);
+        assert.equal(after.verificationBytes,Math.ceil(summaries.length/reader.pageSize)*56);
+        if(!first)first=reader.pageDigest(0);
+        else assert.notEqual(first,reader.pageDigest(0));
+      }finally{opened.reader.close();}
+    }
+  }finally{for(const stage of stages)stage.discard();keys.clear();fragments.clear();nodes.clear();}
+});

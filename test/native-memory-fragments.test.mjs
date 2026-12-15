@@ -600,6 +600,9 @@ test("shared memory checkpoint supports lazy writers, old readers and exact pref
     assert.equal(memory.putTask(records[64]),records[64].id);
     let stats=memory.catalogResidency();
     assert.equal(stats.resident,true);assert.equal(stats.restoredRecords,64);assert.equal(stats.replayedRecords,0);
+    const prefix=memory.selectionStorage().prefixComparison;
+    assert.equal(prefix.comparedRows,0);assert.equal(prefix.reusedRows,64);
+    assert.ok(prefix.reusedPages>0);
     assert.ok(stats.sharedLocations>64&&stats.localLocations<stats.sharedLocations,JSON.stringify(stats));
     assert.ok(stats.sharedReads>0);
     reader=openNativeAgentMemory(dir,config);reader.putTask(records[65]);
@@ -611,6 +614,8 @@ test("shared memory checkpoint supports lazy writers, old readers and exact pref
     const next=memory.fragmentStats().indexRecovery.construction;
     assert.equal(next.streamed,true);assert.equal(next.mergedObjects,initial.objects);
     assert.equal(next.sortedObjects,next.objects-next.mergedObjects);
+    const replacement=memory.selectionStorage().prefixComparison;
+    assert.equal(replacement.reusedRows,64);assert.equal(replacement.comparedRows,64);
     // This writer still owns an open file descriptor into the previous
     // immutable generation and can safely replay and append after unlink.
     assert.equal(reader.putTask(records[128]),records[128].id);
@@ -733,6 +738,14 @@ test("paged primary summaries preserve exact mixed selections and task dependenc
     assert.equal(primary.sharedRecords,192);assert.equal(primary.localRecords,0);
     assert.equal(primary.identities.sharedObjects,192);assert.equal(primary.identities.keyBytes,0);
     assert.ok(primary.sharedPages.cachedPages<=8);
+    assert.equal(primary.sharedPages.pages,12); // default sixteen rows per page
+    const missing=hashObject("missing primary identity"),beforeKindReads=memory.selectionStorage().primary.sharedPages.reads;
+    assert.deepEqual(memory.missingTasks([tasks[0].id,handoffs[63],missing,tasks[95].id]),[handoffs[63],missing]);
+    assert.deepEqual(memory.missingHandoffs([handoffs[0],tasks[63].id,missing,handoffs[95]]),[tasks[63].id,missing]);
+    assert.equal(memory.selectionStorage().primary.sharedPages.reads,beforeKindReads);
+    const order=Array.from({length:96},(_,i)=>(i*37)%96);
+    assert.deepEqual([...memory.handoffTaskIds(order.map(i=>handoffs[i]))],order.map(i=>[handoffs[i],tasks[i].id]));
+    assert.deepEqual([...memory.taskDependents(order.map(i=>tasks[i].id))],order.map(i=>[tasks[i].id,[handoffs[i]]]));
     assert.deepEqual(memory.list({limit:1000}),expected);
     assert.deepEqual(memory.list({kind:"task",functionName:"g",offset:4,limit:13}),filtered);
     assert.deepEqual(memory.list({kind:"handoff",state:"pending",offset:3,limit:17}),pending);

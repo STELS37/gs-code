@@ -168,6 +168,19 @@ export function createNativeMemoryRows(){
     if(!rev(sequence)||sequence<1||sequence>locations.size)return undefined;
     return sequence<=(shared?.length??0)?shared.at(sequence-1):tail[sequence-1-(shared?.length??0)];
   };
+  function atMany(sequences){
+    if(!shared||sequences.length<8)return sequences.map(at);
+    const result=new Array(sequences.length).fill(undefined),ordinals=[],positions=[];
+    for(let i=0;i<sequences.length;i++){
+      const sequence=sequences[i];
+      if(!rev(sequence)||sequence<1||sequence>locations.size)continue;
+      if(sequence<=shared.length){ordinals.push(sequence-1);positions.push(i);}
+      else result[i]=tail[sequence-1-shared.length];
+    }
+    const rows=shared.getMany(ordinals);
+    for(let i=0;i<positions.length;i++)result[positions[i]]=rows[i];
+    return result;
+  }
   function* values(){
     let sequence=0;
     if(shared)for(const summary of shared){
@@ -178,8 +191,9 @@ export function createNativeMemoryRows(){
   }
   return Object.freeze({
     get size(){return locations.size;},
-    at,
+    at,atMany,
     has:key=>locations.has(key),
+    sequencesOf:keys=>locations.getMany(keys).map(ordinal=>ordinal===undefined?undefined:nativeObjectOrdinal(ordinal)+1),
     sequenceOf(key){
       const ordinal=locations.get(key);
       return ordinal===undefined?undefined:nativeObjectOrdinal(ordinal)+1;
@@ -190,6 +204,23 @@ export function createNativeMemoryRows(){
       const summary=at(sequence);
       if(summary?.id!==key)fail("primary summary identity mismatch");
       return {sequence,summary};
+    },
+    getMany(keys){
+      const sequences=this.sequencesOf(keys),rows=atMany(sequences);
+      return sequences.map((sequence,i)=>{
+        if(sequence===undefined)return undefined;
+        if(rows[i]?.id!==keys[i])fail("primary summary identity mismatch");
+        return {sequence,summary:rows[i]};
+      });
+    },
+    sameSharedPage(reader,ordinal){
+      if(!shared||shared.pageSize!==reader.pageSize||!reader.pageSize||ordinal%reader.pageSize||
+        typeof shared.pageDigest!=="function"||typeof reader.pageDigest!=="function")return false;
+      const end=Math.min(reader.length,ordinal+reader.pageSize);
+      if(end>locations.size||end>shared.length||
+        end!==Math.min(shared.length,ordinal+reader.pageSize))return false;
+      const page=ordinal/reader.pageSize,digest=reader.pageDigest(page);
+      return hash(digest)&&digest===shared.pageDigest(page);
     },
     set(key,{sequence,summary}){
       if(sequence!==locations.size+1||summary?.id!==key)fail("invalid primary summary append");
@@ -218,7 +249,7 @@ export function createNativeMemoryRows(){
   });
 }
 export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5,sharedIndexMinObjects=32768,
-  sharedSummaryMinRecords=Math.min(4096,sharedIndexMinObjects),resources}){
+  sharedSummaryMinRecords=Math.min(4096,sharedIndexMinObjects),sharedSummaryPageSize=16,resources}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
   const index=createNativeMemoryRows(),byRevision=createNativeMemoryPostings(),byFunction=createNativeMemoryPostings(),
     byKind=createNativeMemoryPostings(),byGoal=createNativeMemoryPostings(),byTask=createNativeMemoryPostings(),
@@ -230,14 +261,15 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
   let catalogPool=resources,catalogResource,catalogDepth=0,catalogAccounted=0,catalogEvictions=0;
   let retentionHead,retainedCount=0,retainedPageHashes=[];
   if(!rev(indexCheckpointMinRecords)||indexCheckpointMinRecords<1||!Number.isFinite(indexCheckpointMaxRatio)||indexCheckpointMaxRatio<=0||
-    !rev(sharedIndexMinObjects)||sharedIndexMinObjects<1||!rev(sharedSummaryMinRecords)||sharedSummaryMinRecords<1)
+    !rev(sharedIndexMinObjects)||sharedIndexMinObjects<1||!rev(sharedSummaryMinRecords)||sharedSummaryMinRecords<1||
+    !rev(sharedSummaryPageSize)||sharedSummaryPageSize<1||sharedSummaryPageSize>nativeObjectPageSize)
     fail("invalid index checkpoint configuration");
   const sharedIndex=createNativeSharedMemoryIndexCodec(path.join(root,"checkpoints"),{minObjects:sharedIndexMinObjects});
-  let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache,pendingProjection,lifecycleProjection;
+  let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache,pendingProjection,lifecycleProjection,lastPrefixComparison;
   function clearIndexes(){
     index.clear();byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();forgottenTaskHandoffs.clear();
     fragments.reset();catalogResident=false;catalogStats=undefined;restoredPrefix=undefined;
-    publicationCache?.clear();publicationCache=undefined;pendingProjection=lifecycleProjection=undefined;
+    publicationCache?.clear();publicationCache=undefined;pendingProjection=lifecycleProjection=lastPrefixComparison=undefined;
     retentionHead=undefined;retainedCount=0;retainedPageHashes=[];
   }
   function indexSummary(summary,sequence,restored=false,sharedRow=false){
@@ -324,7 +356,8 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     // independently of the number of interned expression vertices.
     if(!paged)return sharedIndex.stageDirect({summaries:indexSummaries(),...fragments.sortedSnapshot()},revision);
     const summaries={length:index.size,*[Symbol.iterator](){for(const {summary} of index.values())yield summary;}};
-    return sharedIndex.stageDirect({summaries,pagedSummaries:true,primary:index.sortedSource(),...fragments.sortedSnapshot()},revision);
+    return sharedIndex.stageDirect({summaries,pagedSummaries:true,summaryPageSize:sharedSummaryPageSize,
+      primary:index.sortedSource(),...fragments.sortedSnapshot()},revision);
   }
   function checkpointIndex(recovery=indexRecovery){
     recovery?.atRevision(head,encodeIndex,(_reader,raw)=>{
@@ -394,13 +427,30 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     if(!summaries||typeof summaries[Symbol.iterator]!=="function"||summaries.length!==count||count>index.size)
       fail("invalid catalog checkpoint rows");
     const paged=!Array.isArray(summaries);
-    let i=0;
-    for(const row of summaries){
-      const summary=summaryAt(++i);
-      if(hashObject(paged?summary:encodedSummary(summary))!==hashObject(row))
-        fail("catalog checkpoint summary mismatch");
+    let comparedRows=0,reusedRows=0,reusedPages=0;
+    if(paged&&rev(summaries.pageSize)&&summaries.pageSize>0&&typeof summaries.at==="function"){
+      for(let start=0;start<count;start+=summaries.pageSize){
+        const end=Math.min(count,start+summaries.pageSize);
+        // Both readers independently established the exact compressed
+        // page bytes and their logical hashes. Equality of a complete
+        // page proves equality of every row, without decoding it again.
+        if(index.sameSharedPage(summaries,start)){reusedRows+=end-start;reusedPages++;continue;}
+        for(let i=start;i<end;i++){
+          if(hashObject(summaryAt(i+1))!==hashObject(summaries.at(i)))fail("catalog checkpoint summary mismatch");
+          comparedRows++;
+        }
+      }
+    }else{
+      let i=0;
+      for(const row of summaries){
+        const summary=summaryAt(++i);
+        if(hashObject(paged?summary:encodedSummary(summary))!==hashObject(row))
+          fail("catalog checkpoint summary mismatch");
+        comparedRows++;
+      }
+      if(i!==count)fail("incomplete catalog checkpoint rows");
     }
-    if(i!==count)fail("incomplete catalog checkpoint rows");
+    lastPrefixComparison={comparedRows,reusedRows,reusedPages};
     return summaries;
   }
   function ensureCatalog(){
@@ -727,24 +777,37 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       typeof snapshot.changesSince!=="function"||typeof snapshot.changedTasksSince!=="function")return undefined;
     const initial=!lifecycleProjection||snapshot.revision<lifecycleProjection.revision,
       states=initial?new Map():lifecycleProjection.states,affected=new Set();
-    const addHandoff=id=>{
-      const sequence=index.sequenceOf(id);
-      if(sequence!==undefined&&byKind.get("handoff").has(sequence))affected.add(sequence);
-    };
+    const handoffs=byKind.get("handoff");
+    function addHandoffs(ids){
+      let batch=[];
+      function flush(){
+        for(const sequence of index.sequencesOf(batch))if(sequence!==undefined&&handoffs.has(sequence))affected.add(sequence);
+        batch=[];
+      }
+      for(const id of ids){batch.push(id);if(batch.length===4096)flush();}
+      if(batch.length)flush();
+    }
     const addTask=id=>{for(const sequence of byTask.get(id))affected.add(sequence);};
     if(initial){
-      for(const id of snapshot.nonPendingHandoffs())addHandoff(id);
+      addHandoffs(snapshot.nonPendingHandoffs());
       for(const id of snapshot.forgottenTaskIds())addTask(id);
     }else{
-      for(const id of snapshot.changesSince(lifecycleProjection.revision))addHandoff(id);
+      addHandoffs(snapshot.changesSince(lifecycleProjection.revision));
       for(const id of snapshot.changedTasksSince(lifecycleProjection.revision))addTask(id);
       for(let sequence=lifecycleProjection.records+1;sequence<=index.size;sequence++)affected.add(sequence);
     }
-    for(const sequence of affected){
-      const summary=summaryAt(sequence),life=disposition(snapshot,summary);
-      if(life.state==="forgotten"||summary.kind==="handoff"&&life.state!=="pending")states.set(sequence,life);
-      else states.delete(sequence);
+    let batch=[];
+    function apply(){
+      const summaries=index.atMany(batch);
+      for(let i=0;i<batch.length;i++){
+        const sequence=batch[i],summary=summaries[i],life=disposition(snapshot,summary);
+        if(life.state==="forgotten"||summary.kind==="handoff"&&life.state!=="pending")states.set(sequence,life);
+        else states.delete(sequence);
+      }
+      batch=[];
     }
+    for(const sequence of affected){batch.push(sequence);if(batch.length===4096)apply();}
+    if(batch.length)apply();
     lifecycleProjection={states,revision:snapshot.revision,records:index.size,
       last:{examined:affected.size,mode:initial?"initial":"incremental"}};
     return states;
@@ -805,25 +868,47 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     get(id){if(!hash(id))fail("invalid identity");return get(id);},
     missingTasks(ids){
       if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid task identities");
-      refresh();return ids.filter(id=>index.get(id)?.summary.kind!=="task");
+      refresh();
+      const tasks=byKind.get("task"),sequences=index.sequencesOf(ids);
+      return ids.filter((_id,i)=>!tasks.has(sequences[i]));
     },
     handoffTaskIds(ids){
       if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid handoff identities");
       refresh();
-      return new Map(ids.map(id=>[id,index.get(id)?.summary.taskId??forgottenTaskHandoffs.get(id)]));
+      const entries=index.getMany(ids);
+      return new Map(ids.map((id,i)=>[id,entries[i]?.summary.taskId??forgottenTaskHandoffs.get(id)]));
     },
     forgottenHandoffLinks(){
       refresh();return [...retentionLinks(handoffSnapshot?.())].sort((a,b)=>a[0]<b[0]?-1:1);
     },
     taskDependents(ids){
       if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid task identities");
-      refresh();const snapshot=handoffSnapshot?.();
-      return new Map(ids.map(taskId=>[taskId,Array.from(byTask.get(taskId),summaryAt)
-        .filter(summary=>summary.kind==="handoff"&&disposition(snapshot,summary).state!=="forgotten").map(summary=>summary.id)]));
+      refresh();const snapshot=handoffSnapshot?.(),handoffs=byKind.get("handoff"),result=new Map(),
+        positions=[],sequences=[];
+      function flush(){
+        const summaries=index.atMany(sequences);
+        for(let i=0;i<summaries.length;i++){
+          const summary=summaries[i];
+          if(disposition(snapshot,summary).state!=="forgotten")positions[i].push(summary.id);
+        }
+        positions.length=sequences.length=0;
+      }
+      for(const taskId of ids){
+        if(result.has(taskId))continue;
+        const selected=[];result.set(taskId,selected);
+        for(const sequence of byTask.get(taskId))if(handoffs.has(sequence)){
+          positions.push(selected);sequences.push(sequence);
+          if(sequences.length===4096)flush();
+        }
+      }
+      if(sequences.length)flush();
+      return result;
     },
     missingHandoffs(ids){
       if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid handoff identities");
-      refresh();return ids.filter(id=>index.get(id)?.summary.kind!=="handoff");
+      refresh();
+      const handoffs=byKind.get("handoff"),sequences=index.sequencesOf(ids);
+      return ids.filter((_id,i)=>!handoffs.has(sequences[i]));
     },
     list({kind,revision,functionName,goalsHash,taskId,state,offset=0,limit=32}={}){
       if(!rev(offset)||!rev(limit)||revision!==undefined&&!rev(revision)||
@@ -892,6 +977,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       const indexes=Object.fromEntries(Object.entries({byRevision,byFunction,byKind,byGoal,byTask})
         .map(([name,postings])=>[name,postings.stats()]));
       return {records:index.size,primary:index.stats(),indexes,
+        ...(lastPrefixComparison?{prefixComparison:lastPrefixComparison}:{}),
         ...(lifecycleProjection?{lifecycle:{exceptions:lifecycleProjection.states.size,revision:lifecycleProjection.revision,
           ...lifecycleProjection.last}}:{}),allocatedBytes:Object.values(indexes).reduce((n,row)=>n+row.allocatedBytes,0),
         entries:Object.values(indexes).reduce((n,row)=>n+row.entries,0)};

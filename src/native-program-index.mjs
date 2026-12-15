@@ -946,29 +946,39 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes){
   if(descriptor?.schema!==summarySchema||!natural(descriptor.revision)||!natural(descriptor.records)||
     !descriptor.records||descriptor.records>0xffffffff||!natural(descriptor.bytes)||!descriptor.bytes||
     !hash(descriptor.recordHash)||base+descriptor.bytes!==fileBytes)fail("invalid summary pages descriptor");
+  const pageSize=descriptor.pageSize??nativeObjectPageSize;
+  if(!natural(pageSize)||pageSize<1||pageSize>nativeObjectPageSize)fail("invalid summary page size");
   let fd=openSync(file,"r");
   try{
     if(fstatSync(fd,{bigint:true}).size!==BigInt(fileBytes)||
-      Math.ceil(descriptor.records/nativeObjectPageSize)*24>=descriptor.bytes)fail("summary file size mismatch");
+      Math.ceil(descriptor.records/pageSize)*24>=descriptor.bytes)fail("summary file size mismatch");
     let prefix=new Float64Array(descriptor.records+1),kinds=new Uint8Array(descriptor.records),
       keys=Buffer.allocUnsafe(descriptor.records*32);
-    const entry=readNativeObjectRecordStream(fd,base,descriptor.bytes,descriptor.revision,summarySchema,{physicalPages:true,observePage(rows,start){
+    const handoffBits=new Uint8Array(Math.ceil(descriptor.records/8));
+    const entry=readNativeObjectRecordStream(fd,base,descriptor.bytes,descriptor.revision,summarySchema,{physicalPages:true,pageSize,observePage(rows,start){
       for(let i=0;i<rows.length;i++){
         const at=start+i,row=rows[i],count=row?.goalCount??row?.operationCount;
         if(at>=descriptor.records||!["task","handoff"].includes(row?.kind)||!natural(count)||
           !natural(prefix[at]+count)||!hash(row.id))fail("invalid summary page row");
         prefix[at+1]=prefix[at]+count;kinds[at]=row.kind==="task"?1:2;
+        if(row.kind==="handoff")handoffBits[Math.floor(at/8)]|=1<<(at%8);
         keys.write(row.id,at*32,32,"hex");
       }
     }}),verified=entry?.[nativeObjectRecordStream];
     if(entry?.recordHash!==descriptor.recordHash||verified?.count!==descriptor.records)
       fail("summary page fingerprint mismatch");
+    const shape=Object.freeze({records:descriptor.records,occurrences:prefix[descriptor.records],
+      handoffBytes:handoffBits.byteLength,isHandoff(sequence){
+        const ordinal=sequence-1;
+        return natural(ordinal)&&ordinal<descriptor.records&&
+          (handoffBits[Math.floor(ordinal/8)]&(1<<(ordinal%8)))!==0;
+      }});
     const cache=new Map(),budget=2*1024*1024;
-    let used=0,reads=0,hits=0;
+    let used=0,reads=0,hits=0,batches=0;
     function at(ordinal){
       if(fd===undefined)fail("closed summary pages");
       if(!natural(ordinal)||ordinal>=descriptor.records)return undefined;
-      const page=Math.floor(ordinal/nativeObjectPageSize);
+      const page=Math.floor(ordinal/pageSize);
       let cached=cache.get(page);
       if(cached){cache.delete(page);cache.set(page,cached);hits++;}
       else{
@@ -984,17 +994,43 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes){
         }
         cache.set(page,cached);used+=cached.bytes;
       }
-      return cached.objects[ordinal%nativeObjectPageSize];
+      return cached.objects[ordinal%pageSize];
     }
-    const reader=Object.freeze({length:descriptor.records,at,
+    function getMany(ordinals){
+      if(fd===undefined)fail("closed summary pages");
+      if(ordinals.length<8)return ordinals.map(at);
+      if(ordinals.length>65536){
+        const result=[];
+        for(let start=0;start<ordinals.length;start+=65536)
+          for(const row of getMany(ordinals.slice(start,start+65536)))result.push(row);
+        return result;
+      }
+      batches++;
+      // Sort positions, not decoded rows. One verified decode per
+      // requested page, even for a deliberately interleaved query.
+      const result=new Array(ordinals.length).fill(undefined),order=[];
+      for(let i=0;i<ordinals.length;i++)if(natural(ordinals[i])&&ordinals[i]<descriptor.records)order.push(i);
+      order.sort((a,b)=>ordinals[a]-ordinals[b]);
+      for(let i=0;i<order.length;){
+        const ordinal=ordinals[order[i]],page=Math.floor(ordinal/pageSize);
+        at(ordinal);const rows=cache.get(page).objects;
+        do{
+          const position=order[i++];result[position]=rows[ordinals[position]%pageSize];
+        }while(i<order.length&&Math.floor(ordinals[order[i]]/pageSize)===page);
+      }
+      return result;
+    }
+    const reader=Object.freeze({length:descriptor.records,at,getMany,shape,pageSize,
+      pageDigest:page=>verified.physicalPages.digestAt(page),
       *[Symbol.iterator](){
-        for(let i=0;i<descriptor.records;i+=nativeObjectPageSize){
-          at(i);const rows=cache.get(Math.floor(i/nativeObjectPageSize)).objects;
+        for(let i=0;i<descriptor.records;i+=pageSize){
+          at(i);const rows=cache.get(Math.floor(i/pageSize)).objects;
           yield* rows;
         }
       },
       stats:()=>({records:descriptor.records,fileBytes:descriptor.bytes,pages:verified.physicalPages.length,
-        cachedPages:cache.size,cachedBytes:used,reads,hits}),
+        cachedPages:cache.size,cachedBytes:used,reads,hits,batches,shapeBytes:shape.handoffBytes,
+        verificationBytes:verified.physicalPages.allocatedBytes}),
       close(){if(fd!==undefined){closeSync(fd);fd=undefined;}cache.clear();used=0;}
     });
     const result={reader,prefix,kinds,keys};
@@ -1087,7 +1123,7 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768}=
       return stageSharedAttachment(directory,revision,descriptor,[first.bytes,second.bytes],file=>openSharedMemoryIndex(file,descriptor));
     },
     stageDirect(snapshot,revision){
-      const {summaries,fragments,expressions,primary,pagedSummaries=false}=snapshot,
+      const {summaries,fragments,expressions,primary,pagedSummaries=false,summaryPageSize=nativeObjectPageSize}=snapshot,
         first=fragments.locations,second=expressions.locations;
       if(pagedSummaries&&primary?.count!==summaries.length)fail("invalid paged primary source");
       if(first.count+second.count+(pagedSummaries?primary.count:0)<minObjects)return undefined;
@@ -1113,10 +1149,11 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768}=
             for(const row of summaries){
               summaryBytes+=Buffer.byteLength(JSON.stringify(row))+(emitted++?1:0);yield row;
             }
-          },{base:base+primaryDescriptor.bytes});
+          },{base:base+primaryDescriptor.bytes,pageSize:summaryPageSize});
           summaryMetrics=written.metrics;
           summaryDescriptor={schema:summarySchema,revision,records:summaries.length,bytes:written.metrics.storedBytes,
-            recordHash:written.entry.recordHash};
+            recordHash:written.entry.recordHash,
+            ...(summaryPageSize!==nativeObjectPageSize?{pageSize:summaryPageSize}:{})};
         }
         const descriptor={schema:pagedSummaries?pagedCatalogSchema:catalogSchema,
           digest:pagedSummaries?pagedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):catalogIdentity(sections),
@@ -1131,6 +1168,7 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768}=
             outputBufferBytes:Math.max(a.bufferBytes,b.bufferBytes),
             ...(summaryMetrics?{summaryPages:summaryMetrics.pages,summaryRecords:summaryMetrics.records,
               summaryBytes:summaryMetrics.storedBytes,peakSummaryPageRecords:summaryMetrics.peakPageRecords,
+              summaryPageSize,
               primaryObjects:primary.count,primaryMerged:primary.sharedObjects,primarySorted:primary.tailObjects}:{})},
           publish({adopt=false}={}){
             // Keep the independently verified descriptor open when the

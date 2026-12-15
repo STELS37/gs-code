@@ -292,7 +292,7 @@ function primaryWorker(mode,count,directory,descriptor){
     if(mode==="legacy"){
       rows=opened.metadata.summaries;map=new Map();
       for(let i=0;i<rows.length;i++)map.set(rows[i].id,{sequence:i+1,summary:rows[i]});
-    }else if(mode==="shared"){
+    }else if(mode.startsWith("shared")){
       shared=createNativeMemoryRows();shared.attachShared(opened.readers.summaries,opened.readers.identities);
       let sequence=0;
       for(const summary of opened.metadata.summaries)shared.set(summary.id,{sequence:++sequence,summary});
@@ -308,13 +308,28 @@ function primaryWorker(mode,count,directory,descriptor){
       const actual=mode==="legacy"?map.get(row.id):shared.get(row.id);
       assert.equal(actual.sequence,ordinal+1);assert.deepEqual(actual.summary,row);checksum+=actual.sequence;
     }
-    const lookupMs=performance.now()-at,scanStart=performance.now();
+    const lookupMs=performance.now()-at,beforeBatch=shared?.stats().sharedPages.reads??0;
+    // Interleave several demands into the same pages so the benchmark
+    // distinguishes a coalesced request from repeated isolated reads.
+    const batchQueries=[];
+    for(let pass=0;pass<4;pass++)for(const {ordinal} of queries){
+      const i=(ordinal-ordinal%8+pass)%count;batchQueries.push({ordinal:i,row:primaryRow(i)});
+    }
+    const batchAt=performance.now(),found=mode==="legacy"?batchQueries.map(({row})=>map.get(row.id)):
+      shared.getMany(batchQueries.map(({row})=>row.id));
+    let batchChecksum=0;
+    for(let i=0;i<found.length;i++){
+      assert.equal(found[i].sequence,batchQueries[i].ordinal+1);assert.deepEqual(found[i].summary,batchQueries[i].row);
+      batchChecksum+=found[i].sequence;
+    }
+    const batchMs=performance.now()-batchAt,batchReads=(shared?.stats().sharedPages.reads??0)-beforeBatch,
+      scanStart=performance.now();
     let scanned=0,scanChecksum=0;
     for(const row of mode==="legacy"?rows:(function*(){for(const entry of shared.values())yield entry.summary;})()){
       scanChecksum+=row.revision+(row.kind==="task"?1:2);scanned++;
     }
     assert.equal(scanned,count);
-    return {openMs,lookupMs,scanMs:performance.now()-scanStart,checksum,scanChecksum,
+    return {openMs,lookupMs,batchMs,batchReads,batchChecksum,scanMs:performance.now()-scanStart,checksum,scanChecksum,
       peak,delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),
       ...(shared?{stats:shared.stats()}:{})};
   }finally{opened?.reader.close();shared?.clear();}
@@ -323,7 +338,9 @@ async function primaryBenchmark(){
   const count=Number(args[1]??100000),agents=Number(args[2]??4),repeats=Number(args[3]??3);
   if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Invalid primary benchmark dimensions");
   const root=mkdtempSync(path.join(tmpdir(),"gs-primary-index-bench-")),exec=promisify(execFile),script=fileURLToPath(import.meta.url),
-    codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1}),runs={legacy:[],shared:[]},
+    codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1}),
+    sizes=(args[4]??"64,16,8").split(",").map(Number),
+    runs={legacy:[],...Object.fromEntries(sizes.map(size=>["shared"+size,[]]))},
     locations=createNativeProgramLocations(),fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3);
   try{
     const rows=Array.from({length:count},(_,i)=>primaryRow(i));
@@ -331,21 +348,28 @@ async function primaryBenchmark(){
     fragments.insert(key(-1000000000),[1,0]);
     const source={summaries:rows,fragments:{stats:{},locations:fragments.sortedSource()},
       expressions:{stats:{},locations:nodes.sortedSource()}};
-    const legacy=codec.stageDirect(source,0),shared=codec.stageDirect({...source,pagedSummaries:true,primary:locations.sortedSource()},0),
-      descriptors={legacy:legacy.descriptor,shared:shared.descriptor};
-    try{legacy.publish();shared.publish();}finally{legacy.discard();shared.discard();}
+    const descriptors={};
+    function publish(mode,snapshot){
+      const stage=codec.stageDirect(snapshot,0);
+      try{stage.publish();descriptors[mode]=stage.descriptor;}finally{stage.discard();}
+    }
+    publish("legacy",source);
+    for(const size of sizes)publish("shared"+size,{...source,pagedSummaries:true,primary:locations.sortedSource(),summaryPageSize:size});
     locations.clear();fragments.clear();nodes.clear();rows.length=0;
-    for(let i=0;i<repeats;i++)for(const mode of i%2?["shared","legacy"]:["legacy","shared"]){
+    const modes=Object.keys(runs);
+    for(let i=0;i<repeats;i++)for(const mode of i%2?modes.slice().reverse():modes){
       const batch=await Promise.all(Array.from({length:agents},()=>exec(process.execPath,["--expose-gc",script,
         "--primary-worker",mode,String(count),root,JSON.stringify(descriptors[mode])])));
       runs[mode].push(batch.map(({stdout})=>JSON.parse(stdout)));
     }
     const all=Object.values(runs).flat(2);
-    for(const row of all){assert.equal(row.checksum,all[0].checksum);assert.equal(row.scanChecksum,all[0].scanChecksum);}
+    for(const row of all){assert.equal(row.checksum,all[0].checksum);assert.equal(row.scanChecksum,all[0].scanChecksum);
+      assert.equal(row.batchChecksum,all[0].batchChecksum);}
     console.log(JSON.stringify({records:count,agents,repeats,queries:1024,
       result:Object.fromEntries(Object.entries(runs).map(([mode,batches])=>{
         const rows=batches.flat(),sum=(batch,k)=>batch.reduce((n,r)=>n+r.delta[k],0);
         return [mode,{openMs:median(rows.map(r=>r.openMs)),lookupMs:median(rows.map(r=>r.lookupMs)),
+          batchMs:median(rows.map(r=>r.batchMs)),batchReads:median(rows.map(r=>r.batchReads)),
           scanMs:median(rows.map(r=>r.scanMs)),memory:median(batches.map(b=>sum(b,"accounted"))),
           pss:median(batches.map(b=>sum(b,"pss"))),fileBytes:descriptors[mode].bytes,peakRSS:median(rows.map(r=>r.peak)),
           ...(rows[0].stats?{sample:rows[0].stats}:{})}];

@@ -59,16 +59,17 @@ export function encodeNativeObjectRecord(entry){
   if(offset>=rawTotal)return undefined;
   return Buffer.concat(chunks,offset);
 }
-function layout(fd,base,length,revision,expectedCount){
+function layout(fd,base,length,revision,expectedCount,pageSize=nativeObjectPageSize){
   if(!natural(base)||!natural(length)||length<headerSize||base>fstatSync(fd).size-length)
     fail("invalid record bounds");
   const header=exact(fd,headerSize,base),count=header.readUInt32LE(16),size=header.readUInt32LE(20);
   if(!header.subarray(0,8).equals(nativeObjectRecordMagic)||integer(header,8)!==revision||
-    count<1||size!==nativeObjectPageSize||expectedCount!==undefined&&count!==expectedCount)
+    count<1||!natural(pageSize)||pageSize<1||pageSize>nativeObjectPageSize||
+    size!==pageSize||expectedCount!==undefined&&count!==expectedCount)
     fail("invalid record header");
   const pages=Math.ceil(count/size),metadataLength=integer(header,24),metadataOffset=headerSize+pages*indexSize;
   if(!metadataLength||metadataOffset>length-metadataLength)fail("invalid metadata bounds");
-  return {base,length,count,pages,metadataOffset,metadataLength,dataOffset:metadataOffset+metadataLength};
+  return {base,length,count,pages,pageSize:size,metadataOffset,metadataLength,dataOffset:metadataOffset+metadataLength};
 }
 function indexRow(record,row,at=0){
   const offset=integer(row,at),length=integer(row,at+8),rawLength=integer(row,at+16);
@@ -80,8 +81,8 @@ function decodePage(record,page,row,encoded){
   try{raw=inflateSync(encoded,{maxOutputLength:row.rawLength});}
   catch(error){throw new Error("Native object page decompression failed",{cause:error});}
   if(raw.length!==row.rawLength)fail("length mismatch");
-  const objects=JSON.parse(raw.toString("utf8")),start=page*nativeObjectPageSize;
-  if(!Array.isArray(objects)||objects.length!==Math.min(nativeObjectPageSize,record.count-start))
+  const objects=JSON.parse(raw.toString("utf8")),size=record.pageSize??nativeObjectPageSize,start=page*size;
+  if(!Array.isArray(objects)||objects.length!==Math.min(size,record.count-start))
     fail("invalid object count");
   return {start,objects,storedBytes:row.length+headerSize+indexSize,rawBytes:row.rawLength};
 }
@@ -104,23 +105,24 @@ function streamedHash(entry,field,count,values){
 // resolve earlier ordinals while interning new fragments; the staging file
 // itself is that backing store. At most the current and one prior page
 // are materialized here, regardless of the retained record count.
-export function writeNativeObjectRecordStream(fd,body,count,produce,{base=0}={}){
+export function writeNativeObjectRecordStream(fd,body,count,produce,{base=0,pageSize=nativeObjectPageSize}={}){
   if(!natural(base)||fstatSync(fd).size!==base)fail("invalid streamed section base");
+  if(!natural(pageSize)||pageSize<1||pageSize>nativeObjectPageSize)fail("invalid streamed page size");
   const write=(bytes,offset)=>writeExact(fd,bytes,base+offset);
   const field=objectField(body?.kind);
   if(!field||!body.payload||Object.hasOwn(body.payload,field)||!natural(count)||!count||
     count>0xffffffff||!natural(body.revision)||typeof produce!=="function")fail("invalid streamed publication");
   const entry={...body,recordHash:"0".repeat(64)},placeholder=Buffer.from(JSON.stringify(entry),"utf8"),
-    pages=Math.ceil(count/nativeObjectPageSize),metadataOffset=headerSize+pages*indexSize,
+    pages=Math.ceil(count/pageSize),metadataOffset=headerSize+pages*indexSize,
     header=Buffer.alloc(headerSize);
   nativeObjectRecordMagic.copy(header);put(header,8,body.revision);
-  header.writeUInt32LE(count,16);header.writeUInt32LE(nativeObjectPageSize,20);put(header,24,placeholder.length);
+  header.writeUInt32LE(count,16);header.writeUInt32LE(pageSize,20);put(header,24,placeholder.length);
   write(header,0);write(placeholder,metadataOffset);
   let page=[],priorPage,priorStart=-1,written=0,offset=metadataOffset+placeholder.length,
     stageReads=0,peakPageRecords=0;
   function flush(){
     const raw=Buffer.from(JSON.stringify(page),"utf8"),compressed=deflateSync(raw),row=Buffer.alloc(indexSize),
-      ordinal=written-page.length,pageIndex=ordinal/nativeObjectPageSize;
+      ordinal=written-page.length,pageIndex=ordinal/pageSize;
     if(!natural(pageIndex))fail("invalid streamed page start");
     put(row,0,offset);put(row,8,compressed.length);put(row,16,raw.length);
     write(compressed,offset);write(row,headerSize+pageIndex*indexSize);
@@ -132,7 +134,7 @@ export function writeNativeObjectRecordStream(fd,body,count,produce,{base=0}={})
     if(ordinal>=start)return page[ordinal-start];
     if(priorPage&&ordinal>=priorStart&&ordinal<priorStart+priorPage.length)
       return priorPage[ordinal-priorStart];
-    const result=readNativeObjectPage(fd,base,offset,body.revision,ordinal,count);
+    const result=readNativeObjectPage(fd,base,offset,body.revision,ordinal,count,{pageSize});
     priorPage=result.objects;priorStart=result.start;stageReads++;
     return priorPage[ordinal-priorStart];
   }
@@ -141,7 +143,7 @@ export function writeNativeObjectRecordStream(fd,body,count,produce,{base=0}={})
       if(written>=count)fail("too many streamed records");
       page.push(value);written++;
       peakPageRecords=Math.max(peakPageRecords,page.length+(priorPage?.length??0));
-      if(page.length===nativeObjectPageSize)flush();
+      if(page.length===pageSize)flush();
       yield value;
     }
     if(written!==count)fail("incomplete streamed records");
@@ -156,24 +158,27 @@ export function writeNativeObjectRecordStream(fd,body,count,produce,{base=0}={})
 }
 // Decode and verify the logical hash incrementally, retaining only
 // per-page fingerprints for the consumer's later authenticated reads.
-export function readNativeObjectRecordStream(fd,base,length,revision,retainedSchema,{observePage,physicalPages=false}={}){
-  const initial=fstatSync(fd,{bigint:true}),record=layout(fd,base,length,revision),
+export function readNativeObjectRecordStream(fd,base,length,revision,retainedSchema,{observePage,physicalPages=false,pageSize=nativeObjectPageSize}={}){
+  const initial=fstatSync(fd,{bigint:true}),record=layout(fd,base,length,revision,undefined,pageSize),
     metadata=JSON.parse(exact(fd,record.metadataLength,base+record.metadataOffset).toString("utf8"));
   if(metadata.payload?.schema!==retainedSchema||metadata.kind!=="agent-memory")return undefined;
   const field=objectField(metadata.kind);
   if(metadata.revision!==revision||Object.hasOwn(metadata.payload,field)||
     typeof metadata.recordHash!=="string"||!/^[a-f0-9]{64}$/.test(metadata.recordHash))
     fail("invalid streamed record metadata");
-  const pageHashes=[],physical=physicalPages?[]:undefined;
+  const pageHashes=[],physical=physicalPages?new Float64Array(record.pages*3):undefined,
+    digests=physicalPages?Buffer.allocUnsafe(record.pages*32):undefined;
   function* values(){
     let offset=record.dataOffset;
     for(let i=0;i<record.pages;i++){
       const row=indexRow(record,exact(fd,indexSize,base+headerSize+i*indexSize));
       if(row.offset!==offset)fail("noncontiguous page layout");
       const encoded=exact(fd,row.length,base+row.offset),{objects}=decodePage(record,i,row,encoded);
-      if(physical)physical.push(Object.freeze({...row,digest:createHash("sha256").update(encoded).digest("hex")}));
-      else pageHashes.push(hashObject(objects));
-      observePage?.(objects,i*nativeObjectPageSize);
+      if(physical){
+        const at=i*3;physical[at]=row.offset;physical[at+1]=row.length;physical[at+2]=row.rawLength;
+        createHash("sha256").update(encoded).digest().copy(digests,i*32);
+      }else pageHashes.push(hashObject(objects));
+      observePage?.(objects,i*pageSize);
       for(const value of objects)yield value;
       offset+=row.length;
     }
@@ -183,8 +188,21 @@ export function readNativeObjectRecordStream(fd,base,length,revision,retainedSch
   const final=fstatSync(fd,{bigint:true});
   if(initial.dev!==final.dev||initial.ino!==final.ino||initial.size!==final.size||
     initial.mtimeNs!==final.mtimeNs)fail("streamed file changed during verification");
-  Object.defineProperty(metadata,nativeObjectRecordStream,{value:Object.freeze({count:record.count,pageHashes:Object.freeze(pageHashes),
-    ...(physical?{physicalPages:Object.freeze(physical)}:{}),
+  Object.defineProperty(metadata,nativeObjectRecordStream,{value:Object.freeze({count:record.count,pageSize,pageHashes:Object.freeze(pageHashes),
+    ...(physical?{physicalPages:Object.freeze({length:record.pages,allocatedBytes:physical.byteLength+digests.byteLength,
+      row(page){
+        if(!natural(page)||page>=record.pages)return undefined;
+        const at=page*3;
+        return {offset:physical[at],length:physical[at+1],rawLength:physical[at+2]};
+      },
+      digestAt(page){
+        if(!natural(page)||page>=record.pages)return undefined;
+        return digests.toString("hex",page*32,page*32+32);
+      },
+      matches(page,bytes){
+        return natural(page)&&page<record.pages&&createHash("sha256").update(bytes).digest()
+          .equals(digests.subarray(page*32,page*32+32));
+      }})}:{}),
     fileIdentity:Object.freeze({dev:final.dev,ino:final.ino,size:final.size,mtimeNs:final.mtimeNs,ctimeNs:final.ctimeNs})})});
   return metadata;
 }
@@ -194,16 +212,17 @@ export function readNativeObjectRecordStream(fd,base,length,revision,retainedSch
 // before decoding, rather than repeatedly canonicalizing all page rows.
 export function readVerifiedNativeObjectPage(fd,base,verified,ordinal){
   if(!natural(ordinal)||ordinal>=verified?.count||!natural(base))fail("invalid verified object ordinal");
-  const page=Math.floor(ordinal/nativeObjectPageSize),row=verified.physicalPages?.[page];
+  const pageSize=verified.pageSize??nativeObjectPageSize,page=Math.floor(ordinal/pageSize),directory=verified.physicalPages,
+    row=directory?.row(page);
   if(!row)fail("missing verified page");
   const encoded=exact(fd,row.length,base+row.offset);
-  if(createHash("sha256").update(encoded).digest("hex")!==row.digest)fail("verified page changed after verification");
-  return decodePage({count:verified.count},page,row,encoded);
+  if(!directory.matches(page,encoded))fail("verified page changed after verification");
+  return decodePage({count:verified.count,pageSize},page,row,encoded);
 }
-export function readNativeObjectPage(fd,base,length,revision,ordinal,expectedCount){
-  const record=layout(fd,base,length,revision,expectedCount);
+export function readNativeObjectPage(fd,base,length,revision,ordinal,expectedCount,{pageSize=nativeObjectPageSize}={}){
+  const record=layout(fd,base,length,revision,expectedCount,pageSize);
   if(!natural(ordinal)||ordinal>=record.count)fail("invalid object ordinal");
-  const page=Math.floor(ordinal/nativeObjectPageSize);
+  const page=Math.floor(ordinal/pageSize);
   const row=indexRow(record,exact(fd,indexSize,base+headerSize+page*indexSize));
   return decodePage(record,page,row,exact(fd,row.length,base+row.offset));
 }

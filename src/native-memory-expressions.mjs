@@ -112,7 +112,7 @@ function expandGoal(item,pool,kind){
 }
 
 export function createNativeMemoryExpressions({programObjects,shareProgramExpressions=true}={}){
-  let locations=createNativeHashTupleIndex(3),handoffSequences=new Set(),storedNodes=0,reusedNodes=0,pooledRecords=0,packedGoals=0,packedOperations=0,programReferences=0;
+  let locations=createNativeHashTupleIndex(3),handoffSequences=new Set(),sharedShape,storedNodes=0,reusedNodes=0,pooledRecords=0,packedGoals=0,packedOperations=0,programReferences=0;
   // A read context owns its bounded source cache. Weak keys ensure that a
   // decoded source DAG is released when that source payload is evicted.
   const contexts=new WeakMap();
@@ -273,7 +273,7 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
           if(typeof cut==="string"){
             shared=true;
             if(verified[i])programProofs.set(cut,{revision:record.revision,node:nodes[i]});
-          }else if(handoffSequences.has(cut[0]))shared=true;
+          }else if(sharedShape?.isHandoff(cut[0])||handoffSequences.has(cut[0]))shared=true;
         }
         else{
           const {fields,args}=splitNode(graph.nodes[i],i),children=args?.map(n=>byKey.get(nodes[n].key));
@@ -321,8 +321,8 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
     }
   }
   function stats(){return {uniqueNodes:locations.size,storedNodes,reusedNodes,pooledRecords,packedGoals,packedOperations,programReferences};}
-  function reset(){locations.clear();handoffSequences.clear();storedNodes=reusedNodes=pooledRecords=packedGoals=packedOperations=programReferences=0;}
-  function restore(snapshot,summaries,shared){
+  function reset(){locations.clear();handoffSequences.clear();sharedShape=undefined;storedNodes=reusedNodes=pooledRecords=packedGoals=packedOperations=programReferences=0;}
+  function restore(snapshot,summaries,shared,shape){
     reset();if(snapshot===undefined&&!shared)return;
     const s=snapshot?.stats,entries=snapshot?.locations,count=shared?.count??entries?.length;
     if(!s||(shared?entries!==undefined||shared.width!==3:!Array.isArray(entries))||
@@ -340,8 +340,13 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
       restored.insert(key,[sequence,slot,node]);
     }
     locations=restored;
-    let sequence=0;
-    for(const summary of summaries){sequence++;if(summary.kind==="handoff")handoffSequences.add(sequence);}
+    if(shape){
+      if(shape.records!==summaries.length||typeof shape.isHandoff!=="function")fail("invalid node summary shape");
+      sharedShape=shape;
+    }else{
+      let sequence=0;
+      for(const summary of summaries){sequence++;if(summary.kind==="handoff")handoffSequences.add(sequence);}
+    }
     ({storedNodes,reusedNodes,pooledRecords,packedGoals}=s);
     packedOperations=s.packedOperations??0;programReferences=s.programReferences??0;
   }
