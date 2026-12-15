@@ -6,6 +6,7 @@ import {nativeTypes,encodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {parseNativeStateSource,validateNativeExpression,nativeArguments,evaluateNative} from "./native-language.mjs";
 import {compileNativeState} from "./native-state.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {planNativeSequenceDelta} from "./native-sequence-delta.mjs";
 
 const plans=new WeakMap();
 const validName=name=>typeof name==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(name);
@@ -76,12 +77,12 @@ export function createNativeProjection(graph,initialState){
   const {fields,nodes,consumers,ordered,rank}=plan,fieldMap=new Map(fields.map(f=>[f.name,f]));
   const values=new Map([...nativeArguments({parameters:fields},initialState)].map(([name,value])=>["state."+name,value]));
   for(const node of ordered)values.set(node.key,evaluateNative(node.expression,values));
-  function propagate(patch,commit){
+  function propagate(patch,commit,{compactSequences=false}={}){
     if(!isObject(patch))fail("expected state patch");
     const parameters=Object.keys(patch).map(name=>{
       const field=fieldMap.get(name);if(!field)fail("unknown state field "+name);return field;
     });
-    const next=new Map(),queue=createDataflowQueue(rank),stateChanges=[],viewChanges=[];
+    const next=new Map(),queue=createDataflowQueue(rank),stateChanges=[],viewChanges=[],sequenceChanges=[];
     const env={get:key=>next.has(key)?next.get(key):values.get(key)};
     const enqueue=key=>{
       for(const consumer of consumers.get(key)??[])queue.add(consumer);
@@ -96,15 +97,20 @@ export function createNativeProjection(graph,initialState){
       const key=queue.pop(),node=nodes.get(key),value=evaluateNative(node.expression,env);
       evaluated++;
       if(nativeEqual(values.get(key),value))continue;
-      next.set(key,value);viewChanges.push([node.descriptor.name,encoded(value)]);enqueue(key);
+      const sequence=compactSequences&&node.descriptor.type==="ints"?planNativeSequenceDelta(values.get(key),value):null;
+      next.set(key,value);
+      if(sequence)sequenceChanges.push([node.descriptor.name,sequence]);
+      else viewChanges.push([node.descriptor.name,encoded(value)]);
+      enqueue(key);
     }
     if(commit)for(const [key,value] of next)values.set(key,value);
     return {state:Object.fromEntries(stateChanges),views:Object.fromEntries(viewChanges),
+      ...(sequenceChanges.length?{sequences:Object.fromEntries(sequenceChanges)}:{}),
       evaluated,reused:ordered.length-evaluated};
   }
   return Object.freeze({
     snapshot:()=>Object.fromEntries(ordered.map(node=>[node.descriptor.name,encoded(values.get(node.key))])),
     preview:patch=>propagate(patch,false),
-    apply:patch=>propagate(patch,true)
+    apply:(patch,options)=>propagate(patch,true,options)
   });
 }

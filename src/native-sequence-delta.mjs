@@ -1,0 +1,85 @@
+// Exact edit encoding for the existing flat native integer-sequence value.
+// Offsets refer to the original sequence, not the progressively edited one.
+// A compact representation is chosen by actual JSON value length; recovery
+// is independent of the planning heuristic and of the original operation.
+const fail=m=>{throw new Error("GS sequence delta: "+m);};
+const integer=n=>Number.isSafeInteger(n)&&n>=0;
+const decimal=x=>typeof x==="string"&&/^(0|-?[1-9][0-9]*)$/.test(x);
+const exact=(x,keys)=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const encoded=x=>typeof x==="bigint"?x.toString():x;
+function arrayBytes(values,start=0,end=values.length){
+  let bytes=2+Math.max(0,end-start-1);
+  for(let i=start;i<end;i++)bytes+=encoded(values[i]).length+2;
+  return bytes;
+}
+// Descriptor [original start, remove count, new start, new end].
+const rangeBytes=(after,r)=>4+String(r[0]).length+String(r[1]).length+arrayBytes(after,r[2],r[3]);
+const patchBytes=(before,ranges,after)=>22+String(before.length).length+
+  Math.max(0,ranges.length-1)+ranges.reduce((n,r)=>n+rangeBytes(after,r),0);
+// Compact a local insertion, deletion, append or replacement by removing
+// the common prefix and suffix. For positional edits of equal length,
+// preserve every unchanged island when this reduces the encoded cost.
+export function planNativeSequenceDelta(before,after,{journal=false}={}){
+  if(!Array.isArray(before)||!Array.isArray(after))fail("expected sequences");
+  if(before===after)return null;
+  let lo=0,a=before.length,b=after.length;
+  while(lo<a&&lo<b&&before[lo]===after[lo])lo++;
+  if(lo===a&&lo===b)return null;
+  while(a>lo&&b>lo&&before[a-1]===after[b-1]){a--;b--;}
+  const one=[lo,a-lo,lo,b],oneBytes=rangeBytes(after,one);
+  let ranges=[one];
+  if(a===b&&a>lo){
+    const sparse=[];let bytes=0,i=lo;
+    while(i<a){
+      if(before[i]===after[i]){i++;continue;}
+      const start=i++;
+      while(i<a&&before[i]!==after[i])i++;
+      const r=[start,i-start,start,i];
+      bytes+=rangeBytes(after,r)+(sparse.length?1:0);
+      // No remaining edit can lower the size of this candidate.
+      if(bytes>=oneBytes)break;
+      sparse.push(r);
+    }
+    if(i===a&&bytes<oneBytes&&sparse.length)ranges=sparse;
+  }
+  const cost=patchBytes(before,ranges,after)+(journal?0:40);
+  // The legacy wire value is the complete after array. A journal entry
+  // formerly retained both before and after; its exact committed base is
+  // already bound by the journal's revision and state fingerprint.
+  const lower=n=>n?4*n+1:2;
+  const minimum=lower(after.length)+(journal?lower(before.length)+7:0);
+  if(cost>=minimum){
+    const full=arrayBytes(after)+(journal?arrayBytes(before)+7:0);
+    if(cost>=full)return null;
+  }
+  return {length:before.length,edits:ranges.map(([at,remove,start,end])=>{
+    const insert=new Array(end-start);
+    for(let i=start;i<end;i++)insert[i-start]=encoded(after[i]);
+    return [at,remove,insert];
+  })};
+}
+export function applyNativeSequenceDelta(before,patch){
+  if(!Array.isArray(before)||!exact(patch,["length","edits"])||patch.length!==before.length||
+    !Array.isArray(patch.edits)||!patch.edits.length)fail("base length or patch shape mismatch");
+  let end=0,length=before.length,first=true;
+  for(const edit of patch.edits){
+    if(!Array.isArray(edit)||edit.length!==3)fail("invalid edit");
+    const [at,remove,insert]=edit;
+    if(!integer(at)||!integer(remove)||at>before.length||remove>before.length-at||
+      !first&&at<=end||!Array.isArray(insert)||!remove&&!insert.length)fail("unordered or out-of-range edit");
+    for(const value of insert)if(!decimal(value))fail("invalid inserted integer");
+    if(remove===insert.length&&insert.every((x,i)=>x===before[at+i]))fail("empty semantic edit");
+    end=at+remove;first=false;length+=insert.length-remove;
+    if(!integer(length)||length>4294967295)fail("result length is not representable");
+  }
+  const next=new Array(length);
+  let read=0,write=0;
+  for(const [at,remove,insert] of patch.edits){
+    while(read<at)next[write++]=before[read++];
+    for(const value of insert)next[write++]=value;
+    read=at+remove;
+  }
+  while(read<before.length)next[write++]=before[read++];
+  if(write!==length)fail("result length mismatch");
+  return next;
+}

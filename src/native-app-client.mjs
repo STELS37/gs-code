@@ -2,6 +2,7 @@
 // dependency. Desktop, mobile and browser renderers consume the same updates.
 import {nativeRepeatNodes,nativeCollectionKeys,nativeOccurrenceId,nativeItemValue} from "./native-keyed-presentation.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
+import {applyNativeSequenceDelta} from "./native-sequence-delta.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const own=(x,k)=>Object.hasOwn(x,k);
 const fail=m=>{throw new Error("GS application replica: "+m);};
@@ -79,6 +80,17 @@ export function createNativeAppReplica(contract,initial,{demand=()=>[]}={}){
         body.revision!==head.revision+1||!object(body.delta))fail("delta base mismatch");
       // Validate the entire patch before publishing any part of it.
       const state=values("state",body.delta.state,false),view=values("view",body.delta.views,false);
+      if(own(body.delta,"sequences")){
+        const sequences=body.delta.sequences;
+        if(!contract.transaction.sequenceDelta||!object(sequences)||Object.keys(sequences).length!==2||
+          !object(sequences.state)||!object(sequences.views))fail("invalid sequence delta envelope");
+        for(const [scope,full,edits] of [["state",state,sequences.state],["view",view,sequences.views]]){
+          for(const [key,edit] of Object.entries(edits)){
+            if(full.has(key)||definitions[scope].get(key)!=="ints")fail("invalid sequence delta target "+key);
+            full.set(key,Object.freeze(applyNativeSequenceDelta(head[scope].get(key),edit)));
+          }
+        }
+      }
       const updates=changes({state,view});
       // Commit only changed entries after validating both patches; a sparse
       // update does not copy the entire client state or presentation tree.
@@ -89,7 +101,7 @@ export function createNativeAppReplica(contract,initial,{demand=()=>[]}={}){
     },
     request(operation,args,mode){
       return {contractHash:contract.contractHash,expectedRevision:head.revision,expectedStateHash:head.stateHash,
-        operation,arguments:args,...(mode==="apply"?{response:"delta"}:{})};
+        operation,arguments:args,...(mode==="apply"?{response:contract.transaction.sequenceDelta?"sequence-delta":"delta"}:{})};
     }
   });
 }

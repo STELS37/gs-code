@@ -908,6 +908,16 @@
             "integration/native-app/viewport.mjs"
           ],
           "docs": "docs/ARCHITECTURE.md#virtualized-keyed-presentation"
+        },
+        "sequenceDelta": {
+          "source": "src/native-sequence-delta.mjs",
+          "response": "sequence-delta",
+          "test": [
+            "node",
+            "--test",
+            "test/native-sequence-delta.test.mjs"
+          ],
+          "docs": "docs/ARCHITECTURE.md#compact-sequence-transitions"
         }
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
@@ -974,5 +984,5 @@
       ]
     ]
   },
-  "identity": "fadb766c9ee265f0cb13660fb17eb3c2bbc94a7575d34d5670e29ad5040af268"
+  "identity": "0266cc18c42376ae6e61f50d10ef94a2b5ec7da315a92a6c03e3106cfa8601da"
 }

@@ -6,6 +6,7 @@ import {compileNativeState,establishNativeState,prepareNativeStateRequest,native
 import {nativeArguments} from "./native-language.mjs";
 import {encodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {planNativeSequenceDelta,applyNativeSequenceDelta} from "./native-sequence-delta.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 
 const validRevision=n=>Number.isSafeInteger(n)&&n>=0;
@@ -48,14 +49,22 @@ export function openNativeStateJournal(directory,input){
       throw new Error("Native runtime state journal base mismatch");
     const patch=new Map();
     for(const item of payload.changed){
-      if(!item||!fields.has(item.field)||patch.has(item.field)||
-        !nativeEqual(state[item.field],item.before)||nativeEqual(item.before,item.after))
+      if(!item||!fields.has(item.field)||patch.has(item.field))
         throw new Error("Invalid native runtime delta");
-      // Canonical state values are strings, booleans, or decimal integers.
-      // Recheck type and encoding, but do not reexecute the business rules.
-      const field=fields.get(item.field),typed=nativeArguments({parameters:[field]},{[item.field]:item.after}).get(item.field);
-      const canonical=encodeNativeValue(typed);
-      if(!nativeEqual(canonical,item.after))throw new Error("Invalid native runtime delta encoding");
+      const field=fields.get(item.field),before=state[item.field];
+      let canonical;
+      if(Object.hasOwn(item,"sequence")){
+        if(field.type!=="ints"||Object.keys(item).length!==2)throw new Error("Invalid native runtime sequence delta");
+        // The base is already canonical. The shared codec checks every
+        // insertion, so unchanged integers need no decode/encode roundtrip.
+        canonical=applyNativeSequenceDelta(before,item.sequence);
+      }else{
+        if(!nativeEqual(before,item.before))throw new Error("Invalid native runtime delta");
+        const typed=nativeArguments({parameters:[field]},{[item.field]:item.after}).get(item.field);
+        canonical=encodeNativeValue(typed);
+        if(!nativeEqual(canonical,item.after))throw new Error("Invalid native runtime delta encoding");
+      }
+      if(nativeEqual(before,canonical))throw new Error("Invalid native runtime delta");
       patch.set(item.field,canonical);
     }
     const next={...state,...Object.fromEntries(patch)},hash=hashObject([model.modelHash,next]);
@@ -117,8 +126,12 @@ export function openNativeStateJournal(directory,input){
       const nextHash=hashObject([model.modelHash,result.after]);
       let entry;
       try{
+        const changed=result.changed.map(item=>{
+          const sequence=fields.get(item.field).type==="ints"?planNativeSequenceDelta(item.before,item.after,{journal:true}):null;
+          return sequence?{field:item.field,sequence}:item;
+        });
         entry=journal.append(head,{expectedRevision:revision(),beforeHash:stateHash,
-          changed:result.changed,stateHash:nextHash});
+          changed,stateHash:nextHash});
       }catch(error){
         if(error instanceof NativeJournalConflict){refresh();throw stale(revision());}
         poisoned=true;throw error;

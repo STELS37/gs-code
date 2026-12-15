@@ -10,7 +10,9 @@ import {createNativeApplication} from "../../src/native-application.mjs";
 import {runNativeDesktop} from "../../src/native-app-desktop.mjs";
 import {createChromiumSession} from "./chromium.mjs";
 const model=readFileSync(new URL("../../examples/native-keyed-app.gs",import.meta.url),"utf8")
-  .replace("view.entities gap 12;","view.entities gap 12 viewport 480 estimate 220;");
+  .replace("view.entities gap 12;","view.entities gap 12 viewport 480 estimate 220;")
+  .replace("op toggle(value:bool)","op append(key:int) set keys = ints_concat(before.keys, ints(arg.key));\nop toggle(value:bool)")
+  .replace('action edit_keys "Change membership" replace;','action append_key "Add entity" append;\naction edit_keys "Change membership" replace;');
 const count=100000,keys=Array.from({length:count},(_,i)=>String(i));
 const initial={keys,chosen:"0",total:"0",available:true};
 const dir=mkdtempSync(path.join(tmpdir(),"gs-viewport-ui-"));
@@ -76,8 +78,17 @@ try{
   await wait("window.innerWidth===390");
   const narrow=await snapshot();assert.ok(narrow.mounted<25);
   assert.equal(await evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"),true);
-  console.log(JSON.stringify({status:"passed",target:"Chromium-viewport",logicalItems:count,initialWindow,far,scrolled,narrow,
-    scenarios:["bounded real mount","far seek and segment rebase","native scroll","draft restoration and stale control retirement","far exact operation","offscreen deletion clears drafts","narrow viewport and current state"],scenariosPassed:7}));
+  // The actual browser negotiates and applies the compact response.
+  await evaluate("window.appendResponse=null;const originalFetch=window.fetch;window.fetch=async(...args)=>{const r=await originalFetch(...args);if(args[0]==='/api/apply')window.appendResponse=await r.clone().json();return r}");
+  await evaluate("document.querySelector('[data-node=append_key] input').value='-123';document.querySelector('[data-node=append_key] [data-mode=apply]').click()");
+  await wait(viewport+".dataset.count==='100001'&&document.getElementById('status').textContent==='Applied successfully.'");
+  const compact=await evaluate("({bytes:new TextEncoder().encode(JSON.stringify(appendResponse)).length,compact:!!appendResponse.delta.sequences?.state.keys})");
+  assert.equal(compact.compact,true);assert.ok(compact.bytes<2000);
+  await evaluate("document.querySelector('.viewport-navigation input').value='100001';document.querySelector('.viewport-navigation button').click()");
+  await wait("!!document.querySelector('[data-node=\"choose:-123\"]')");
+  assert.equal((await state()).state.keys.at(-1),"-123");
+  console.log(JSON.stringify({status:"passed",target:"Chromium-viewport",logicalItems:count,initialWindow,far,scrolled,narrow,compact,
+    scenarios:["bounded real mount","far seek and segment rebase","native scroll","draft restoration and stale control retirement","far exact operation","offscreen deletion clears drafts","narrow viewport and current state","compact collection response and far insertion"],scenariosPassed:8}));
   await browser.close();browser=null;await app.close();app=null;
   const native=await createNativeApplication({model,initialState:{...initial,keys:keys.slice(0,10000)},storePath:path.join(dir,"native.sqlite"),solver:"native"});
   try{

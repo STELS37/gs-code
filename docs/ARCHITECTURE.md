@@ -3369,9 +3369,10 @@ operation-count result, not an end-to-end rendering-speed comparison.
 
 This slice supports one keyed collection scope with arbitrary
 non-collection child composition and exact integer identities. Nested
-collections, general structured record keys and semantic per-item
-durable deltas remain further development. Sequence-valued state changes currently carry the entire
-changed sequence; native Tk may update multiple retained grid positions
+collections and general structured record keys remain further
+development. Native sequence changes can use compact exact edits in
+the native journal and negotiated application deltas; native Tk may
+update multiple retained grid positions
 on reorder. The browser's minimum-move guarantee concerns DOM
 occurrences, not all renderer work. Platform validation here is real
 Chromium and Linux Tk; Windows and mobile native targets have not
@@ -3431,6 +3432,71 @@ mounted updates. These results measure materialization, not total
 resident memory: the full membership index and domain arrays still
 occupy space. Browser scrolling and native ordinal paging are
 distinct target implementations.
+
+### Compact sequence transitions
+
+The existing exact integer sequence value has a common change codec
+in src/native-sequence-delta.mjs. It derives a splice against the
+original sequence using the common prefix and suffix. For equal-length
+changes, it also considers separated runs of changed positions and
+retains unchanged islands when the resulting encoding is smaller.
+The planner chooses the compact encoding only when its estimated
+JSON cost, including transport overhead, is smaller than the
+appropriate full-value representation. Planning does not change
+the semantics of the GS operation.
+
+A patch contains the original length and ordered triples of
+original ordinal, removal count and exact decimal-string insertions.
+The decoder validates its entire structure, ranges and inserted
+values before constructing the next sequence. Multiple edits refer
+to the same original sequence. This preserves ordering, duplicates
+and arbitrary-size integers without relying on host floating point.
+
+The native runtime journal can retain a compact sequence change
+instead of the complete before and after arrays. Recovery accepts
+both historical full-value records and compact records, checks
+the original revision and state fingerprint, reconstructs the exact
+next state and checks its committed fingerprint. Unchanged canonical
+integers do not need a decode/encode roundtrip during compact replay.
+The public execution receipt remains compatible with full-value
+state transitions.
+
+An application contract with sequence-valued state or views
+advertises sequenceDelta support. A client may request
+response: "sequence-delta" for an apply with the exact base revision
+and state fingerprint. The result has ordinary state and view
+patches, optionally accompanied by delta.sequences.state and
+delta.sequences.views. Derived views use the same codec directly
+over their native integer values. The replica reconstructs and
+validates every changed value before publishing any part of the
+patch. The existing delta and full responses remain supported.
+Browser and local presentation clients select the compact response
+automatically when the contract advertises it.
+
+Reproduce:
+
+~~~sh
+node --test test/native-sequence-delta.test.mjs
+xvfb-run -a node integration/native-app/viewport.mjs
+~~~
+
+A real HTTP comparison appended one exact large integer to a
+100,000-element state sequence and its derived sequence view. The
+ordinary response body was 1,578,402 bytes and the compact response
+735 bytes (about 2,147 times smaller); the resulting snapshots,
+including fingerprints, were identical. In a separate native journal
+experiment with 10,000 original keys, the changed-field payload was
+107 bytes instead of the full receipt's 137,858 bytes. Those are
+payload measurements, not a measurement of entire database size or
+universal execution speed. A browser integration also exercised a
+real compact append and ordinal seeking to the inserted item.
+The tests cover malformed edits, sparse positional changes, duplicate
+keys, legacy records, concurrent readers, checkpoints and replica
+atomicity. Initial snapshots, SQLite field persistence and the
+interpreter's in-memory sequence values still use complete arrays.
+General persistent sequence structures, sparse initial retrieval
+and more general multi-range insertion/deletion planning are further
+development.
 
 ## Compatibility
 

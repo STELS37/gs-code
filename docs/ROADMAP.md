@@ -159,9 +159,11 @@ needed. Dynamic keyed presentation now retains arbitrary composed
 item occurrences across insertion, removal and reorder, binds exact
 integer identities to ordinary operations and shares the canonical
 layout plan. Demand-based projection now virtualizes browser
-scrolling and native/terminal ordinal windows. Extend the collection
-model to structured and nested data and sparse durable collection
-deltas.
+scrolling and native/terminal ordinal windows. Compact exact sequence
+transitions now share one codec across native journal recovery and
+negotiated application state/view responses. Extend the collection
+model to structured and nested data, persistent sequence structures
+and sparse initial retrieval.
 Continue broader creative and structural proposals, multi-round
 evidence reuse, visual preference evaluation, more general
 optimization and coherent event/frame identities.

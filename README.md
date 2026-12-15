@@ -809,6 +809,11 @@ materialization. The browser provides measured continuous scrolling and
 ordinal seeking; Tk and terminal provide addressable item windows.
 See [virtualized presentation](docs/ARCHITECTURE.md#virtualized-keyed-presentation).
 
+Native sequence edits now share one exact splice codec across journal
+recovery and application delta responses. Compatible clients negotiate
+`sequence-delta` responses; ordinary full-value responses remain
+available. See [compact sequence transitions](docs/ARCHITECTURE.md#compact-sequence-transitions).
+
 ## Design and development
 
 - [Architecture and evidence model](docs/ARCHITECTURE.md)
