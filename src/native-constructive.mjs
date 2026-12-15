@@ -2,6 +2,7 @@
 // The caller supplies the exact algebraic isolator and owns verification.
 // Both declaration authoring and repair use this same semantic constructor.
 import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {nativeRecordFields} from "./native-values.mjs";
 
 const yes={op:"literal",type:"bool",value:true},one={op:"literal",type:"int",value:"1"};
 const isTrue=e=>e.op==="literal"&&e.value===true;
@@ -455,7 +456,7 @@ function fixedVectorResult({baseline,rows,resultName,isolate,force}){
     result=n=>n?.op==="var"&&n.name===resultName,
     projection=(n,op)=>n?.op===op&&result(n.args[0]);
   const clauses=[],observed=new Set();
-  let shape,taskShape=false,taskField=false;
+  let shape,taskShape=false;
   for(const row of rows){
     const stack=row.predicates.slice().reverse(),seen=new Set();
     while(stack.length){
@@ -492,17 +493,7 @@ function fixedVectorResult({baseline,rows,resultName,isolate,force}){
   // the baseline product. Sparse/opaque shapes retain the ordinary search.
   if(shape>BigInt((baseWidth??0)+observed.size))return;
   const width=Number(shape),fields=Array.from({length:width},(_,i)=>
-    ({op:"var",type:"int",name:"$field_"+i})),fieldSet=new Set(fields.map(f=>f.name));
-  const definitions=new Map(),incidence=new Map(),entries=[],queue=[],queued=new Set();
-  function dependencies(root){
-    const names=new Set();
-    mapNativeExpressionGraph([root],n=>{if(n.op==="var"&&fieldSet.has(n.name))names.add(n.name);});
-    return names;
-  }
-  const replace=(root,values)=>mapNativeExpressionGraph([root],(n,args)=>{
-    if(n.op==="var"&&values.has(n.name))return values.get(n.name);
-    return args===undefined||args.every((v,i)=>v===n.args[i])?n:{...n,args};
-  })[0];
+    ({op:"var",type:"int",name:"$field_"+i}));
   // Rewrite only projections at statically known coordinates. Raw result
   // uses and dynamic indices remain obligations for the final verifier.
   function project(root){
@@ -517,6 +508,27 @@ function fixedVectorResult({baseline,rows,resultName,isolate,force}){
       return args?.includes(null)?null:args===undefined?n:{...n,args};
     })[0];
   }
+  const base=i=>baseWidth!==undefined?(baseline.args[i]??zero):
+    {op:"ints_get",type:"int",args:[baseline,integer(i),zero]};
+  return solveProductCoordinates({fields,clauses,project,base,isolate,forceShape:taskShape&&shape!==BigInt(baseWidth??-1),
+    compose:solved=>({op:"ints",type:"ints",args:fields.map(f=>solved.get(f.name))})});
+}
+
+// The same sparse unit-pivot elimination handles a fixed integer vector
+// and a named heterogeneous product. Coordinates keep their actual types.
+function solveProductCoordinates({fields,clauses,project,base,isolate,forceShape=false,compose}){
+  let taskField=false;
+  const fieldSet=new Set(fields.map(f=>f.name));
+  const definitions=new Map(),incidence=new Map(),entries=[],queue=[],queued=new Set();
+  function dependencies(root){
+    const names=new Set();
+    mapNativeExpressionGraph([root],n=>{if(n.op==="var"&&fieldSet.has(n.name))names.add(n.name);});
+    return names;
+  }
+  const replace=(root,values)=>mapNativeExpressionGraph([root],(n,args)=>{
+    if(n.op==="var"&&values.has(n.name))return values.get(n.name);
+    return args===undefined||args.every((v,i)=>v===n.args[i])?n:{...n,args};
+  })[0];
   function enqueue(entry){
     if(entry.deps.size&&entry.predicate.op==="eq"&&isTrue(entry.guard)&&!queued.has(entry)){
       queued.add(entry);queue.push(entry);
@@ -535,7 +547,7 @@ function fixedVectorResult({baseline,rows,resultName,isolate,force}){
     const entry={...clause,predicate};attach(entry);entries.push(entry);
     if(!entry.contract&&entry.deps.size)taskField=true;
   }
-  if(!taskShape&&!taskField)return;
+  if(!forceShape&&!taskField)return;
   // Prefer already isolated equations. Substitution can expose further
   // exact equations, including systems with unit pivots but no initially
   // isolated component. Only incident relations are rebuilt.
@@ -554,37 +566,94 @@ function fixedVectorResult({baseline,rows,resultName,isolate,force}){
     while(cursor<queue.length){
       const entry=queue[cursor++];queued.delete(entry);
       for(const name of entry.deps){
-        const bound=isolate(entry.predicate,name);
-        if(bound?.kind!=="exact")continue;
-        if(dependencies(bound.expression).has(name))continue;
-        define(name,bound.expression);constructed=true;break;
+        const value=exactValue(entry.predicate,name,isolate,resultDependence([entry.predicate],name));
+        if(!value||dependencies(value).has(name))continue;
+        define(name,value);constructed=true;break;
       }
     }
   }
   eliminate();
-  const base=i=>baseWidth!==undefined?(baseline.args[i]??zero):
-    {op:"ints_get",type:"int",args:[baseline,integer(i),zero]};
   for(const [i,field] of fields.entries()){
     if(definitions.has(field.name))continue;
     const local=[...(incidence.get(field.name)??[])].filter(e=>e.deps.size===1);
     const scalarRows=local.map(e=>({guard:e.guard,predicates:[e.predicate],contract:e.contract}));
-    const candidate=scalarRows.some(r=>!r.contract)?nativeConstructiveResults({
+    let candidate=scalarRows.some(r=>!r.contract)?nativeConstructiveResults({
       baseline:base(i),rows:scalarRows,resultName:field.name,isolate,force:true
     }).next().value:undefined;
+    if(!candidate){
+      let value=base(i),changed=false;
+      for(const row of scalarRows){
+        if(row.contract)continue;
+        const exact=exactValue(row.predicates[0],field.name,isolate,resultDependence(row.predicates,field.name));
+        if(exact){value=conditional(row.guard,exact,value);changed=true;}
+      }
+      if(changed)candidate=value;
+    }
     if(candidate&&!dependencies(candidate).size){
       define(field.name,candidate);constructed=true;
     }else define(field.name,base(i));
     eliminate();
   }
-  if(!constructed&&!(taskShape&&shape!==BigInt(baseWidth??-1)))return;
+  if(!constructed&&!forceShape)return;
   // Reverse elimination resolves free coordinates first. Earlier symbolic
   // definitions reference only later coordinates and retain shared nodes.
   const solved=new Map();
   for(const [name,value] of [...definitions].reverse())
     solved.set(name,replace(value,solved));
-  const body={op:"ints",type:"ints",args:fields.map(f=>solved.get(f.name))};
-  return body;
+  return compose(solved,replace);
 }
+const label=value=>({op:"literal",type:"text",value});
+function recordNode(type,entries){
+  return {op:"record",type,args:entries.flatMap(([name,value])=>[label(name),value])};
+}
+function fieldNode(value,name,type){
+  if(value.op==="record"){
+    for(let i=0;i<value.args.length;i+=2)if(value.args[i].value===name)return value.args[i+1];
+  }
+  return {op:"field",type,args:[value,label(name)]};
+}
+export function nativeDefaultExpression(type){
+  const fields=nativeRecordFields(type);
+  if(fields)return recordNode(type,fields.map(f=>[f.name,nativeDefaultExpression(f.type)]));
+  return type==="int"?{op:"literal",type:"int",value:"0"}:
+    type==="bool"?{op:"literal",type:"bool",value:false}:
+    type==="text"?label(""):type==="ints"?{op:"ints",type:"ints",args:[]}:undefined;
+}
+function fixedRecordResult({baseline,rows,resultName,isolate}){
+  if(!nativeRecordFields(baseline.type))return;
+  const fields=[],bases=[],clauses=[];
+  function template(type,value){
+    const descriptor=nativeRecordFields(type);
+    if(!descriptor){
+      const field={op:"var",type,name:"$field_"+fields.length};
+      fields.push(field);bases.push(value);return field;
+    }
+    const byName=new Map(descriptor.map(f=>[f.name,f]));
+    const order=value.op==="record"?value.args.filter((_,i)=>i%2===0).map(e=>byName.get(e.value)):descriptor;
+    return recordNode(type,order.map(f=>[f.name,template(f.type,fieldNode(value,f.name,f.type))]));
+  }
+  const product=template(baseline.type,baseline);
+  for(const row of rows){
+    const pending=row.predicates.slice().reverse(),seen=new Set();
+    while(pending.length){
+      const predicate=pending.pop();
+      if(seen.has(predicate))continue;
+      seen.add(predicate);
+      if(predicate.op==="and"){pending.push(predicate.args[1],predicate.args[0]);continue;}
+      clauses.push({guard:row.guard,predicate,contract:row.contract});
+    }
+  }
+  function project(root){
+    return mapNativeExpressionGraph([root],(node,args)=>{
+      if(resultVariable(node,resultName))return product;
+      if(node.op==="field")return fieldNode(args[0],args[1].value,node.type);
+      return args===undefined||args.every((v,i)=>v===node.args[i])?node:{...node,args};
+    })[0];
+  }
+  return solveProductCoordinates({fields,clauses,project,base:i=>bases[i],isolate,
+    compose:(solved,replace)=>replace(product,solved)});
+}
+
 export function* nativeConstructiveResults(options){
   const functional=functionalResult(options);
   if(functional)yield functional;
@@ -596,6 +665,8 @@ export function* nativeConstructiveResults(options){
   if(translated)yield translated;
   const vector=fixedVectorResult(options);
   if(vector)yield vector;
+  const record=fixedRecordResult(options);
+  if(record)yield record;
   const boolean=booleanResult(options);
   if(boolean)yield boolean;
   const interval=intervalResult(options);

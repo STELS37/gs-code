@@ -350,6 +350,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     if(isNativePersistentSequence(value)){
       let bytes=32;for(const item of value)bytes+=8+valueBytes(item);return bytes;
     }
+    if(value&&typeof value==="object")return Object.entries(value).reduce((sum,[name,item])=>sum+16+2*name.length+valueBytes(item),32);
     return 8;
   }
   const memo={

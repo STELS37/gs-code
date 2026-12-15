@@ -5,24 +5,25 @@ import {pathSegmentArity,pathCoordinateKey,nativePathTopology} from "./native-pa
 import {nativeCompositionBindings} from "./native-visual-composition.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
-import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
+import {nativeTypes,isNativeType,isNativeRecordType,nativeRecordFields,nativeRecordType,nativeFieldName,nativeFieldType,nativeRecordValueObject,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,countedFoldRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {nativePolynomialDemandPlan,createNativePolynomialAdmission,admitNativePolynomialOperand,executeNativePolynomialDemand} from "./native-polynomial-demand.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
-import {nativeConstructiveResults} from "./native-constructive.mjs";
+import {nativeConstructiveResults,nativeDefaultExpression} from "./native-constructive.mjs";
 
 import {nativeSequenceBuilderPlan,executeNativeAppend} from "./native-append.mjs";
+
 import {tryNativeOwnedRegion} from "./native-owned-sequence.mjs";
 import {lexNative} from "./native-lexer.mjs";
 import {createNativeExpressionParser} from "./native-parser.mjs";
 import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
-import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,everyNativeGraph,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {nativeGraphSchema,nativeFunctionObject,nativeFunctionIndex,nativeProgramRoot,isNativeProgramGraph,importNativeProgramGraph} from "./native-program-codec.mjs";
 import {nativeRuntimePrimitives,nativeRuntimeIterationPrimitives,nativeEqual} from "./native-values.mjs";
 import {isNativePersistentSequence,persistentNativeSequence,knownNativeSequence} from "./native-persistent-sequence.mjs";
+import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,everyNativeGraph,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {nativeGraphSchema,nativeFunctionObject,nativeFunctionIndex,nativeProgramRoot,isNativeProgramGraph,importNativeProgramGraph} from "./native-program-codec.mjs";
 
 const reserved=new Set(["fn","int","bool","text","requires","ensures","true","false","result",...Object.keys(nativePrimitives),...Object.keys(iterationPrimitives)]);
-const types=new Set(nativeTypes);
+const types=Object.freeze({has:isNativeType});
 const int=(value)=>({op:"literal",type:"int",value:BigInt(value).toString()});
 const bool=(value)=>({op:"literal",type:"bool",value});
 const text=(value)=>({op:"literal",type:"text",value});
@@ -40,6 +41,40 @@ const operatorRules=Object.freeze({
   ints_len:typeKernel.type_ints_len,ints_get:typeKernel.type_ints_get,ints_concat:typeKernel.type_ints_concat,ints_set:typeKernel.type_ints_set
 });
 function checked(op,args,pos){
+  if(op==="record"){
+    const fields=[],names=new Set();
+    if(args.length%2)fail("record fields require names and values",pos);
+    for(let i=0;i<args.length;i+=2){
+      const label=args[i];
+      if(label.op!=="literal"||label.type!=="text"||!nativeFieldName(label.value)||names.has(label.value))
+        fail("invalid or duplicate record field "+label.value,pos);
+      names.add(label.value);fields.push({name:label.value,type:args[i+1].type});
+    }
+    // Named products are unordered values. Canonicalize call-free
+    // constructions by field name; preserve the order of eager
+    // invocations, which may have distinct failing preconditions.
+    if(fields.length>1){
+      let calls=false;
+      mapNativeExpressionGraph(args.filter((_,i)=>i%2===1),node=>{if(isNativeInvocation(node))calls=true;});
+      if(!calls){
+        const order=fields.map((f,i)=>({name:f.name,i})).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+        args=order.flatMap(({i})=>[args[2*i],args[2*i+1]]);
+      }
+    }
+    return {op,type:nativeRecordType(fields),args};
+  }
+  if(op==="field"){
+    const [value,label]=args,type=args.length===2&&label.op==="literal"&&label.type==="text"?
+      nativeFieldType(value.type,label.value):undefined;
+    if(!type)fail("unknown or nonstatic record field "+label?.value,pos);
+    return {op,type,args};
+  }
+  // Structural equality and selection use the exact canonical type, not
+  // a lossy numeric code for all record shapes.
+  if((op==="eq"||op==="ne")&&args.length===2&&isNativeRecordType(args[0].type)&&args[0].type===args[1].type)
+    return {op,type:"bool",args};
+  if(op==="if"&&args.length===3&&args[0].type==="bool"&&isNativeRecordType(args[1].type)&&args[1].type===args[2].type)
+    return {op,type:args[1].type,args};
   if(op==="ints"){
     if(args.some(a=>a.type!=="int"))fail("incompatible operands for ints",pos);
     return {op,type:"ints",args};
@@ -86,7 +121,20 @@ function nativeParser(source,variableName,inlineStep,{tokens,signatures=new Map(
   const match=s=>peek()===s?(take(),true):false;
   const need=s=>{const t=take();if(t.s!==s)fail("expected "+JSON.stringify(s)+", got "+JSON.stringify(t.s),t.pos);};
   const ident=(allowReserved=false)=>{const t=take();if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(t.s)||(!allowReserved&&reserved.has(t.s)))fail("expected identifier",t.pos);return t.s;};
-  const type=()=>{const t=take();if(!types.has(t.s))fail("expected native type",t.pos);return t.s;};
+  function type(){
+    const t=take();
+    if(t.s==="record"){
+      need("(");const fields=[],names=new Set();
+      if(peek()!==")")do{
+        const name=ident(true);
+        if(names.has(name))fail("duplicate record type field "+name,t.pos);
+        names.add(name);need(":");fields.push({name,type:type()});
+      }while(match(","));
+      need(")");return nativeRecordType(fields);
+    }
+    if(!types.has(t.s))fail("expected native type",t.pos);
+    return t.s;
+  }
   const expr=createNativeExpressionParser({peek,take,match,need,ident,type,signatures,variableName,inlineStep,deferReturns,
     peekPosition:()=>ts[Math.min(i,ts.length-1)].pos,checked,checkedInvocation,int,bool,text,fail,
     noteBinding:()=>{usedBinding=true;}});
@@ -229,8 +277,7 @@ export function nativeConstructiveBody(ensures,resultType){
   }
   // A missing implementation is a deterministic witness request.
   // Exact equations retain their historical canonical identities.
-  const baseline=resultType==="int"?int(0):resultType==="bool"?bool(false):
-    resultType==="text"?text(""):resultType==="ints"?{op:"ints",type:"ints",args:[]}:undefined;
+  const baseline=nativeDefaultExpression(resultType);
   if(!baseline)return;
   return nativeConstructiveResults({baseline,rows:[{guard:{op:"literal",type:"bool",value:true},predicates:ensures}],
     resultName:"result",isolate:nativeIntegerResultBound,force:true}).next().value;
@@ -307,13 +354,33 @@ function compileNativeDeclarations(source,version,baseline){
         if(c.expr(scope).type!=="bool")fail(kind.s+" must be bool",kind.pos);
       }
       while(cursor.peek()==="requires")readClause(cursor,d.env);
-      let types=nativeTypes,bodyStart=cursor.mark();
+      let types,bodyStart=cursor.mark();
       if(cursor.peek()==="ensures"){
         types=[];let firstError;
+        // A body can determine an unbounded structural result type. A
+        // contract-only declaration can also mention a record type via a
+        // known parameter or a result-independent record constructor.
+        const candidates=new Set(nativeTypes);
+        for(const t of d.env.values())if(isNativeRecordType(t))candidates.add(t);
+        const probe=fork(stepType,true);probe.restore(bodyStart);
+        let separator;
+        while(probe.peek()!==";"&&probe.peek()!==""){
+          if(probe.peek()==="record"&&probe.peek(1)==="("){
+            const p=fork(stepType,true);p.restore(probe.mark());
+            try{const e=p.expr(d.env);if(isNativeRecordType(e.type))candidates.add(e.type);}
+            catch(error){if(!String(error.message).startsWith("GS "))throw error;}
+          }
+          if(probe.peek()==="="){
+            const p=probe.mark(),back=fork(stepType,true);back.restore(Math.max(0,p-2));
+            const prior=back.take().s,binding=back.take().s;
+            if(!(prior==="let"||prior===",")||!nativeFieldName(binding)){separator=p;break;}
+          }
+          probe.take();
+        }
         // Contracts cannot invoke functions. Enumerate the existing finite
         // type domain using the actual typed parser, including unused aliases.
         // Do not prefer a type merely because synthesis happens to succeed.
-        for(const type of nativeTypes){
+        for(const type of candidates){
           const candidate=fork(stepType,true);candidate.restore(cursor.mark());
           const postEnv=new Map(d.env);postEnv.set("result",type);
           try{
@@ -326,7 +393,12 @@ function compileNativeDeclarations(source,version,baseline){
             firstError??=error;
           }
         }
-        if(!types.length)throw firstError;
+        if(separator!==undefined){
+          // Parse the implementation using its ordinary typed continuations.
+          // The main pass checks every contract against the actual type.
+          bodyStart=separator;
+          if(types.length!==1)types=undefined;
+        }else if(!types.length)throw firstError;
       }
       const result={types,bodyStart};headers.set(d.name,result);return result;
     }
@@ -335,7 +407,7 @@ function compileNativeDeclarations(source,version,baseline){
     for(const d of inferred.values()){
       if(d.duplicate)fail("duplicate parameter "+d.duplicate.name,d.duplicate.pos);
       const {types}=header(d);
-      if(types.length===1)signatures.get(d.name).resultType=types[0];
+      if(types?.length===1)signatures.get(d.name).resultType=types[0];
     }
     for(const start of inferred.values()){
       if(signatures.get(start.name).resultType!==undefined)continue;
@@ -348,7 +420,7 @@ function compileNativeDeclarations(source,version,baseline){
         }else{
           const cursor=fork(stepType,true);cursor.restore(bodyStart);
           if(!cursor.match("=")){
-            if(cursor.peek()===";")fail("ambiguous result type of "+d.name+": "+types.join(", "));
+            if(cursor.peek()===";")fail("ambiguous result type of "+d.name+": "+(types??nativeTypes).join(", "));
             cursor.need("=");
           }
           body=cursor.expr(d.env,0,0,true);
@@ -359,7 +431,7 @@ function compileNativeDeclarations(source,version,baseline){
           if(!dependency)fail("unresolved result type of "+name);
           frame.resume=body.resume;active.add(name);stack.push({d:dependency});continue;
         }
-        if(!types.includes(body.type))fail("body type conflicts with result contract of "+d.name);
+        if(types&&!types.includes(body.type))fail("body type conflicts with result contract of "+d.name);
         signatures.get(d.name).resultType=body.type;
         active.delete(d.name);stack.pop();
       }
@@ -964,7 +1036,7 @@ function checkExpression(e,env,signatures,allowCalls,stats,depth=0,validated=new
     out=checkedInvocation(e.op,e.callee,args,{parameterTypes:sig.parameters.map(p=>p.type),resultType:sig.resultType});
   }else{
     shape(e,["op","args"],["type"]);
-    if(!Array.isArray(e.args)||e.op!=="ints"&&(!arity.has(e.op)||e.args.length!==arity.get(e.op)))
+    if(!Array.isArray(e.args)||!["ints","record","field"].includes(e.op)&&(!arity.has(e.op)||e.args.length!==arity.get(e.op)))
       fail("unknown operator or invalid arity "+e.op);
     out=checked(e.op,e.args.map(sub));
   }
@@ -1159,6 +1231,9 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     const a=read(e.args[0]);
     if(typeof rule==="function")return rule.length===1?rule(a):rule(a,read(e.args[1]));
     const type=e.args[0].type??nativeValueType(a),b=read(e.args[1]);
+    if(isNativeRecordType(type)&&(e.op==="eq"||e.op==="ne")){
+      const same=nativeEqual(a,b);return e.op==="eq"?same:!same;
+    }
     if(type==="ints")memo.observe?.(e.op,[a,b]);
     if(type==="ints"&&(e.op==="eq"||e.op==="ne")&&(isNativePersistentSequence(a)||isNativePersistentSequence(b))){
       const same=nativeEqual(a,b);return e.op==="eq"?same:!same;
@@ -1199,23 +1274,31 @@ function admitNativeSequence(input,name,witness){
 }
 export function nativeArguments(fn,args,{persistentSequences=false,sequenceWitness}={}){
   if(!args||typeof args!=="object"||Array.isArray(args)||Object.keys(args).length!==fn.parameters.length)argumentError("argument shape mismatch");
-  return new Map(fn.parameters.map(({name,type})=>{
-    if(!Object.hasOwn(args,name))argumentError("missing argument "+name);
-    const v=args[name];
-    if(type==="bool"&&typeof v==="boolean"||type==="text"&&typeof v==="string")return [name,v];
-    if(type==="int"&&(typeof v==="bigint"||Number.isSafeInteger(v)||(typeof v==="string"&&/^-?\d+$/.test(v))))return [name,BigInt(v)];
+  function admit(type,v,name){
+    if(type==="bool"&&typeof v==="boolean"||type==="text"&&typeof v==="string")return v;
+    if(type==="int"&&(typeof v==="bigint"||Number.isSafeInteger(v)||(typeof v==="string"&&/^-?\d+$/.test(v))))return BigInt(v);
+    const fields=nativeRecordFields(type);
+    if(fields){
+      if(!nativeRecordValueObject(v)||Object.keys(v).length!==fields.length||
+        fields.some(f=>!Object.hasOwn(v,f.name)))argumentError("invalid record argument "+name);
+      return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,admit(f.type,v[f.name],name+"."+f.name)])));
+    }
     if(type==="ints"&&Array.isArray(v)){
       if(persistentSequences){
-        const retained=knownNativeSequence(v);if(retained)return [name,retained];
+        const retained=knownNativeSequence(v);if(retained)return retained;
       }
       // Select a candidate witness without trusting the identity of
       // caller-owned mutable arrays. Admission still compares each cell.
       const witness=persistentSequences?undefined:
         typeof sequenceWitness==="function"?sequenceWitness(v):sequenceWitness;
       const values=admitNativeSequence(v,name,witness);
-      return [name,persistentSequences?persistentNativeSequence(values):values];
+      return persistentSequences?persistentNativeSequence(values):values;
     }
     argumentError("invalid "+type+" argument "+name);
+  }
+  return new Map(fn.parameters.map(({name,type})=>{
+    if(!Object.hasOwn(args,name))argumentError("missing argument "+name);
+    return [name,admit(type,args[name],name)];
   }));
 }
 export function runNative(source,name,args,options){

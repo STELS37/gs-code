@@ -176,6 +176,18 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
               const value=current.scope.get(s);
               current.left=typeof value==="string"?{op:"var",type:value,name:variableName?variableName(s):s}:value;
             }
+            else if(s.includes(".")){
+              // Qualified bindings (row.x, before.result) retain precedence.
+              // A longer qualified spelling projects static record fields
+              // from the longest admitted binding in the current scope.
+              const parts=s.split(".");let count=parts.length-1;
+              while(count>0&&!current.scope.has(parts.slice(0,count).join(".")))count--;
+              if(!count)fail("unknown expression or variable "+JSON.stringify(s),token.pos);
+              const name=parts.slice(0,count).join("."),value=current.scope.get(name);
+              let result=typeof value==="string"?{op:"var",type:value,name:variableName?variableName(name):name}:value;
+              for(const field of parts.slice(count))result=checked("field",[result,text(field)],token.pos);
+              current.left=result;
+            }
             else fail("unknown expression or variable "+JSON.stringify(s),token.pos);
         }
       }
@@ -206,6 +218,9 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
             if(action){
               if(action===2)need(",");
               current.state=1;binding=current.call.binding;
+              if(current.op==="record"){
+                const label=ident(true);need(":");current.args.push(text(label));
+              }
               if(current.trailing&&peek()==="fn"){
                 const form=current.reduction,shape=form?invocationSignature("fold",reductionArgs(form,current.args)):
                   invocationSignature(current.op,current.args);

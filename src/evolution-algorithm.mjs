@@ -4,7 +4,7 @@
 // losing eager argument definedness. Receiving edits remain body edits.
 import {hashObject} from "./snapshot.mjs";
 import {nativeExactGoalResults,nativeFunctionTotal,nativeNodeIdentity,validateNativeProgram,nativeDependencies} from "./native-language.mjs";
-import {nativeTypes,isNativeInvocation} from "./native-values.mjs";
+import {isNativeType,isNativeInvocation} from "./native-values.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,
   shareEncodedNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionObjectHash,nativeExpressionTransport} from "./native-expression-graph.mjs";
@@ -129,7 +129,7 @@ export function* acceptedAlgorithmAlternatives(before,after,goals){
 function decodeRecipe(recipe){
   try{
     if(recipe?.schema!==algorithmSchema||!Array.isArray(recipe.inputTypes)||
-      recipe.inputTypes.some(t=>!nativeTypes.includes(t))||!nativeTypes.includes(recipe.resultType)||
+      recipe.inputTypes.some(t=>!isNativeType(t))||!isNativeType(recipe.resultType)||
       typeof recipe.relative!=="boolean"||recipe.parameters!==0||
       recipe.signature!==signatureOf(recipe)||recipe.identity!==identityOf(recipe)||
       recipe.root!==graphRoot(recipe.pattern))return;

@@ -6,15 +6,92 @@ import {isNativeSequence,isNativePersistentSequence,encodeNativePersistentSequen
 export const nativeScalarTypes=Object.freeze(["int","bool","text"]);
 export const nativeTypes=Object.freeze([...nativeScalarTypes,"ints"]);
 
+// Structural product types have one canonical spelling. Field names are
+// sorted by code unit, independent of construction/evaluation order.
+// The cache is disposable: evicting a descriptor never changes a type.
+const recordTypes=new Map(),fieldName=/^[A-Za-z_][A-Za-z_0-9]*$/;
+export const nativeRecordType=fields=>"record("+fields.slice().sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)
+  .map(({name,type})=>name+":"+type).join(",")+")";
+export function nativeRecordFields(type){
+  if(typeof type!=="string"||!type.startsWith("record("))return;
+  if(recordTypes.has(type))return recordTypes.get(type);
+  let i=0;
+  const invalid=Symbol("invalid structural type"),identifier=/[A-Za-z_][A-Za-z_0-9]*/y;
+  function name(){
+    identifier.lastIndex=i;const match=identifier.exec(type);
+    if(!match)throw invalid;
+    i=identifier.lastIndex;return match[0];
+  }
+  try{
+    // Parse nested products with an explicit stack, not host recursion.
+    const frames=[];let value,fields;
+    for(;;){
+      const start=i,t=name();
+      if(nativeTypes.includes(t))value=t;
+      else if(t==="record"&&type[i++]==="("){
+        const frame={start,fields:[],previous:undefined};
+        if(type[i]===")"){i++;value=type.slice(start,i);fields=frame.fields;}
+        else {
+          frame.name=name();if(type[i++]!==":")throw invalid;
+          frames.push(frame);continue;
+        }
+      }else throw invalid;
+      for(;;){
+        if(!frames.length){
+          if(i!==type.length||value!==type||!fields)throw invalid;
+          const result=Object.freeze(fields.map(Object.freeze));
+          recordTypes.set(type,result);
+          if(recordTypes.size>512)recordTypes.delete(recordTypes.keys().next().value);
+          return result;
+        }
+        const frame=frames.at(-1);
+        if(frame.previous!==undefined&&frame.previous>=frame.name)throw invalid;
+        frame.fields.push({name:frame.name,type:value});frame.previous=frame.name;
+        const separator=type[i++];
+        if(separator===","){
+          frame.name=name();if(type[i++]!==":")throw invalid;
+          break;
+        }
+        if(separator!==")")throw invalid;
+        frames.pop();value=type.slice(frame.start,i);fields=frame.fields;
+      }
+    }
+  }catch(error){if(error!==invalid)throw error;}
+}
+export const isNativeType=type=>nativeTypes.includes(type)||nativeRecordFields(type)!==undefined;
+export const isNativeRecordType=type=>nativeRecordFields(type)!==undefined;
+export const nativeFieldName=name=>typeof name==="string"&&fieldName.test(name);
+export const nativeFieldType=(type,name)=>nativeRecordFields(type)?.find(f=>f.name===name)?.type;
+export const nativeRecordValueObject=value=>value!==null&&typeof value==="object"&&!isNativeSequence(value)&&
+  (Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
+
+
 const nativeTypeCodes=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(nativeTypes.map((type,i)=>[type,BigInt(i+1)]))));
 export const nativeTypeCode=type=>nativeTypeCodes[type]??0n;
 export const nativeTypeName=code=>nativeTypes[Number(code)-1];
-export const nativeValueType=value=>typeof value==="bigint"?"int":typeof value==="boolean"?"bool":typeof value==="string"?"text":isNativeSequence(value)?"ints":undefined;
-export const encodeNativeValue=value=>typeof value==="bigint"?value.toString():isNativePersistentSequence(value)?
-  encodeNativePersistentSequence(value):Array.isArray(value)?value.map(v=>v.toString()):value;
+export function nativeValueType(value){
+  const type=typeof value==="bigint"?"int":typeof value==="boolean"?"bool":typeof value==="string"?"text":isNativeSequence(value)?"ints":undefined;
+  if(type!==undefined)return type;
+  if(nativeRecordValueObject(value)){
+    const fields=Object.keys(value).map(name=>({name,type:nativeValueType(value[name])}));
+    if(fields.every(f=>nativeFieldName(f.name)&&f.type!==undefined))return nativeRecordType(fields);
+  }
+}
+export function encodeNativeValue(value){
+  if(typeof value==="bigint")return value.toString();
+  if(isNativePersistentSequence(value))return encodeNativePersistentSequence(value);
+  if(Array.isArray(value))return value.map(v=>v.toString());
+  if(nativeRecordValueObject(value))return Object.freeze(Object.fromEntries(Object.keys(value).sort().map(name=>{
+    const encoded=encodeNativeValue(value[name]);
+    return [name,encoded&&typeof encoded==="object"?Object.freeze(encoded):encoded];
+  })));
+  return value;
+}
 export function decodeNativeValue(type,value){
   if(type==="int")return BigInt(value);
   if(type==="ints")return Object.freeze(value.map(v=>BigInt(v)));
+  const fields=nativeRecordFields(type);
+  if(fields)return Object.freeze(Object.fromEntries(fields.map(({name,type})=>[name,decodeNativeValue(type,value[name])])));
   return value;
 }
 export class NativeTheoryUndecided extends Error {}
@@ -63,7 +140,15 @@ function fold(step,values,seed,...captures){
   return result;
 }
 export const collectionPrimitives=Object.freeze({ints,ints_len,ints_get,ints_concat,ints_set});
-export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrimitives});
+// Field labels are static typed literals in the existing expression DAG.
+// Construct in source evaluation order, then expose an immutable record.
+function record(...pairs){
+  const fields=[];
+  for(let i=0;i<pairs.length;i+=2)fields.push([pairs[i],pairs[i+1]]);
+  return Object.freeze(Object.fromEntries(fields));
+}
+function field(value,name){return value[name];}
+export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrimitives,record,field});
 // The standalone emitter retains its flat ABI. The interpreter additionally
 // accepts compiler-owned persistent values for state and projection.
 export const nativeRuntimePrimitives=Object.freeze({...nativePrimitives,

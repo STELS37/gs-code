@@ -38,10 +38,10 @@ function usedFolds(fn){
 // A closed-form or composed transition keeps its existing cheaper route;
 // a partial transition must retain the original complete evaluation order.
 function foldProduct(root,isTotal,recurrenceFor){
-  if(root.op!=="ints"||root.args.length<2)return;
+  if(!["ints","record"].includes(root.op)||root.args.length<2)return;
   const groups=new Map();
   for(const [index,e] of root.args.entries()){
-    if(e.op!=="fold"||e.type!=="int"||!isTotal(e.callee)||
+    if(e.op!=="fold"||!["int","bool"].includes(e.type)||!isTotal(e.callee)||
       recurrenceFor(e.callee,"fold")||
       e.args[0].op==="var"&&recurrenceFor(e.callee,"fold-count"))continue;
     const key=nativeExpressionObjectHash(e.args[0]);
@@ -139,7 +139,7 @@ function extract(root,isTotal,recurrenceFor,appendFor){
       if(operands.length>64)return;
       const steps=[...nodes.filter(n=>n.kind==="map").map(n=>n.step),...groups.flatMap(g=>g.folds.map(f=>f.step))];
       const streams=groups.map(g=>Object.freeze({input:g.input,folds:Object.freeze(g.folds)}));
-      return Object.freeze({sink:Object.freeze({kind:"product-fold",outputs:Object.freeze(outputs),groups:Object.freeze(streams)}),
+      return Object.freeze({sink:Object.freeze({kind:"product-fold",record:op==="record",outputs:Object.freeze(outputs),groups:Object.freeze(streams)}),
         operands:Object.freeze(operands),nodes:Object.freeze(nodes),steps:Object.freeze(steps),
         demand:"product-fold",dynamic:true,removedMaterializations:removed,
         removedFullPasses:removed+product.size-streams.length,finalMaterialization:true});
@@ -333,8 +333,12 @@ function renderDynamicCollection(plan,{expression,stepCall,appendExpression}){
       },true);
       return names;
     });
-    lines.push("return Object.freeze(["+sink.outputs.map(output=>
-      output.fold!==undefined?accumulators[output.group][output.fold]:q(output.operand)).join(",")+"]);");
+    const values=sink.outputs.map(output=>output.fold!==undefined?accumulators[output.group][output.fold]:q(output.operand));
+    if(sink.record){
+      const pairs=[];
+      for(let i=0;i<values.length;i+=2)pairs.push("["+values[i]+"]:"+values[i+1]);
+      lines.push("return Object.freeze({"+pairs.join(",")+"});");
+    }else lines.push("return Object.freeze(["+values.join(",")+"]);");
   }else if(sink.kind==="affine-fold"&&sink.recurrence.zeroBase&&sink.recurrence.zeroSlope)
     lines.push("return "+q(sink.seed)+";");
   else{

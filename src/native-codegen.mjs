@@ -14,7 +14,7 @@ import {executeEventRecurrence,eventAffineFlip} from "./native-recurrence-event.
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {applyArithmeticFeedback} from "./native-arithmetic-feedback.mjs";
-import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration} from "./native-values.mjs";
+import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,isNativeRecordType} from "./native-values.mjs";
 import {nativeFlatEqual as nativeEqual} from "./native-value-equality.mjs";
 
 import {nativeFunctions as emitter} from "./generated/native-emitter.mjs";
@@ -25,7 +25,7 @@ function literalExpression(e){
   return e.type==="int"?emitter.js_int(e.value):e.type==="text"?JSON.stringify(e.value):String(e.value);
 }
 function pureExpression(e,args){
-  if((e.op==="eq"||e.op==="ne")&&e.args[0].type==="ints")
+  if((e.op==="eq"||e.op==="ne")&&(e.args[0].type==="ints"||isNativeRecordType(e.args[0].type)))
     return emitter["js_"+e.op+"_ints"](...args);
   if(Object.hasOwn(nativePrimitives,e.op))return emitter.emit_call(e.op,args.join(","));
   const render=operators[e.op];
@@ -39,7 +39,7 @@ function appendExpression(e,names){
 }
 function recordPrimitive(e,primitives){
   if(Object.hasOwn(nativePrimitives,e.op)||isNativeIteration(e))primitives.add(e.op);
-  if((e.op==="eq"||e.op==="ne")&&e.args[0].type==="ints")primitives.add("nativeEqual");
+  if((e.op==="eq"||e.op==="ne")&&(e.args[0].type==="ints"||isNativeRecordType(e.args[0].type)))primitives.add("nativeEqual");
 }
 function appendPrimitives(plan,primitives){
   const pending=plan.guard?[plan.guard,...plan.suffix]:plan.suffix.slice(),seen=new Set();
@@ -259,7 +259,9 @@ function emit(original,options,link){
     const memo=memoized.has(fn.name);
     if(memo){
       const id=JSON.stringify(functions.get(fn.name));
-      const key=args.length===0?'""':args.length===1?args[0]:
+      const key=fn.parameters.some(p=>isNativeRecordType(p.type))?
+        "JSON.stringify(["+args.join(",")+"],(k,v)=>typeof v===\"bigint\"?v.toString():v)":
+        args.length===0?'""':args.length===1?args[0]:
         fn.parameters.some(p=>p.type==="text"||p.type==="ints")?"JSON.stringify(["+args.map(arg=>"String("+arg+")").join(",")+"])" :
         args.map(arg=>"String("+arg+")").join('+","+');
       lines.push("  let cache=ctx.get("+id+");if(!cache){cache=new Map();ctx.set("+id+",cache);}",

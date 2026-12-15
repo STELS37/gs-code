@@ -717,6 +717,28 @@ fn flag(x:int)->bool ensures (x>=0 && result) || (x<0 && !result);
 
 For new integer and Boolean witnesses the deterministic starting values are zero and false; repair retains its original result wherever all active relations hold. Alternative integer witnesses are derived from comparison boundaries and neighboring integers, rather than searching source edits or expanding every combination of alternatives. The existing verifier establishes feasibility and contracts; an unsupported or infeasible relation is not a verified program. Compact source projection can omit generated bodies while preserving the canonical semantic identity.
 
+### Named structural products
+
+GS records are immutable structural values with named, recursively typed
+fields. Field order does not change a record's type. A call-free record
+constructor is also canonicalized by field name, while effectful
+evaluation order is preserved.
+
+```gs
+fn split(x:int,y:int)
+  -> record(a:int,b:int)
+  ensures result.a+result.b==x
+  ensures 2*result.a+result.b==y;
+fn account(balance:int,name:text)
+  = record(balance:balance,name:name,active:true);
+```
+
+Use `value.field` or `field(expression,"field")` to project a field.
+Records share the native expression graph, typed value codec, mathematical
+witness construction, verified edit pipeline, interpreter, JavaScript
+emitter, state journal and derived-view system. Independent integer and
+Boolean reductions in a named record can share one traversal.
+
 ### Constructive products and shared aggregate passes
 
 A fixed integer product can be defined by simultaneous relations on its

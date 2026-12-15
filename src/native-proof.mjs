@@ -1,7 +1,7 @@
 import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {countedRecurrence} from "./native-recurrence-state.mjs";
 import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
-import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual} from "./native-values.mjs";
+import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual,nativeRecordFields,isNativeRecordType} from "./native-values.mjs";
 import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
@@ -707,6 +707,132 @@ async function proveComposition(algebra,plan){
 // It is not a source language operation and cannot enter validated IR.
 // Every expression yields both its mathematical value and its definedness.
 // In particular &&, || and ?: check only the branches actually evaluated.
+// Structural types use the ordinary exact scalar algebra. The layout
+// flattens named numeric coordinates only for proof; the executable
+// signature, obligation identity and concrete witnesses stay unchanged.
+const proofProduct=Symbol("proof product"),proofOpaque=Symbol("proof opaque field");
+const defaultProofValue=type=>{
+  const fields=nativeRecordFields(type);
+  if(fields)return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,defaultProofValue(f.type)])));
+  return type==="int"?0n:type==="bool"?false:type==="text"?"":Object.freeze([]);
+};
+function proofParameterLayout(parameters){
+  const flat=[],roots=new Map();
+  function layout(name,type,nested=false){
+    const fields=nativeRecordFields(type);
+    if(fields)return {type,fields:fields.map(f=>[f.name,layout(name+"."+f.name,f.type,true)])};
+    // Equality over an infinite opaque domain is exactly representable
+    // by integer class labels. Labels never enter source arithmetic.
+    if(nested&&(type==="text"||type==="ints")){
+      flat.push({name,type:"int"});return {type,name,opaque:true};
+    }
+    requireNumericTheory(type);flat.push({name,type});return {type,name};
+  }
+  for(const {name,type} of parameters)roots.set(name,layout(name,type));
+  return {parameters:flat,roots};
+}
+function recordProofAlgebra(base,layout){
+  const product=entries=>({[proofProduct]:true,fields:new Map(entries)}),
+    opaque=(type,term)=>({[proofOpaque]:true,type,term});
+  const isProduct=v=>v?.[proofProduct]===true,isOpaque=v=>v?.[proofOpaque]===true;
+  const truth=b=>base.constant("bool",b),all=terms=>terms.length?base.and(...terms):truth(true);
+  // Distinct literal values get distinct labels, in lowering order.
+  // A finite model can always be realized in each infinite source domain.
+  const classes=new Map();
+  function domain(type){
+    let d=classes.get(type);
+    if(!d){d={byValue:new Map(),byLabel:new Map()};classes.set(type,d);}
+    return d;
+  }
+  function literalClass(type,value){
+    const d=domain(type),key=JSON.stringify(encodeNativeValue(value));
+    if(!d.byValue.has(key)){
+      const label=BigInt(d.byValue.size);
+      d.byValue.set(key,label);d.byLabel.set(label,value);
+    }
+    return opaque(type,base.constant("int",d.byValue.get(key)));
+  }
+  let realizations;
+  function concreteClass(type,label){
+    const d=domain(type);
+    if(d.byLabel.has(label))return d.byLabel.get(label);
+    let model=realizations.get(type);
+    if(!model){model={byLabel:new Map(),used:new Set(d.byValue.keys()),next:0n};realizations.set(type,model);}
+    if(model.byLabel.has(label))return model.byLabel.get(label);
+    let value,key;
+    do{
+      const n=model.next++;
+      value=type==="text"?n.toString():Object.freeze([n]);
+      key=JSON.stringify(encodeNativeValue(value));
+    }while(model.used.has(key));
+    model.used.add(key);model.byLabel.set(label,value);return value;
+  }
+  function fromLayout(node){
+    if(node.fields)return product(node.fields.map(([name,child])=>[name,fromLayout(child)]));
+    return node.opaque?opaque(node.type,base.variable("int",node.name)):base.variable(node.type,node.name);
+  }
+  function unpack(node,values){
+    if(node.fields)return Object.freeze(Object.fromEntries(node.fields.map(([name,child])=>[name,unpack(child,values)])));
+    return node.opaque?concreteClass(node.type,values.get(node.name)):values.get(node.name);
+  }
+  function constant(type,value){
+    const fields=nativeRecordFields(type);
+    if(fields)return product(fields.map(f=>[f.name,constant(f.type,value[f.name])]));
+    if(type==="text"||type==="ints")return literalClass(type,value);
+    return base.constant(type,value);
+  }
+  function equal(a,b){
+    if(a===b)return truth(true);
+    if(isProduct(a)&&isProduct(b)){
+      if(a.fields.size!==b.fields.size||[...a.fields.keys()].some(k=>!b.fields.has(k)))return truth(false);
+      return all([...a.fields].map(([k,v])=>equal(v,b.fields.get(k))));
+    }
+    if(isOpaque(a)||isOpaque(b)){
+      if(isOpaque(a)&&isOpaque(b)&&a.type===b.type)return base.binary("eq",a.term,b.term);
+      throw new NativeTheoryUndecided("Symbolic equality over incompatible structural fields");
+    }
+    return base.binary("eq",a,b);
+  }
+  function select(condition,a,b){
+    if(isProduct(a)&&isProduct(b))return product([...a.fields].map(([k,v])=>[k,select(condition,v,b.fields.get(k))]));
+    if(isOpaque(a)||isOpaque(b)){
+      if(isOpaque(a)&&isOpaque(b)&&a.type===b.type)return opaque(a.type,base.select(condition,a.term,b.term));
+      throw new NativeTheoryUndecided("Symbolic conditional over opaque record fields");
+    }
+    return base.select(condition,a,b);
+  }
+  function identity(value){
+    if(isProduct(value))return ["record",[...value.fields].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,identity(v)])];
+    if(isOpaque(value))return ["opaque",value.type,base.identity(value.term)];
+    return base.identity(value);
+  }
+  function restore(result){
+    if(result.status!=="sat")return result;
+    realizations=new Map();
+    try{return {...result,values:new Map([...layout.roots].map(([name,node])=>[name,unpack(node,result.values)]))};}
+    finally{realizations=undefined;}
+  }
+  return {...base,proofParameters:layout.parameters,record:product,field(value,name){
+      if(!isProduct(value)||!value.fields.has(name))throw new NativeTheoryUndecided("Invalid symbolic product projection");
+      return value.fields.get(name);
+    },
+    constant,variable(type,name){return fromLayout(layout.roots.get(name)??{type,name});},select,identity,
+    binary(op,a,b){
+      if(isProduct(a)||isProduct(b)||isOpaque(a)||isOpaque(b)){
+        if(op==="eq"||op==="ne"){const result=equal(a,b);return op==="eq"?result:base.not(result);}
+        throw new NativeTheoryUndecided("Symbolic operator "+op+" over structural value");
+      }
+      return base.binary(op,a,b);
+    },
+    solve(...args){
+      const result=base.solve(...args);
+      return result?.then?result.then(restore):restore(result);
+    }};
+}
+function recordLinearAlgebra(parameters,options){
+  const layout=proofParameterLayout(parameters);
+  return recordProofAlgebra(createLinearAlgebra(layout.parameters,options),layout);
+}
 const loweredScopes=Symbol("lowered expressions by binding environment");
 function lower(algebra,e,env,functions,memo){
   // Explicit synthesis holes and goal graph lowering provide their own
@@ -722,7 +848,22 @@ function lower(algebra,e,env,functions,memo){
   nodes.set(e,result);return result;
 }
 function lowerNode(algebra,e,env,functions,memo){
-  requireNumericTheory(e.type);
+  if(e.op==="literal"&&e.type==="text")return {value:algebra.constant("text",e.value),safe:null};
+  if(e.op==="record"){
+    const fields=[],safety=[];
+    for(let i=0;i<e.args.length;i+=2){
+      const term=e.args[i+1],value=term.op==="literal"&&term.type==="text"?
+        {value:algebra.constant("text",term.value),safe:null}:lower(algebra,term,env,functions,memo);
+      fields.push([e.args[i].value,value.value]);
+      if(value.safe!==null)safety.push(value.safe);
+    }
+    return {value:algebra.record(fields),safe:safety.length?algebra.and(...safety):null};
+  }
+  if(e.op==="field"){
+    const base=lower(algebra,e.args[0],env,functions,memo);
+    return {value:algebra.field(base.value,e.args[1].value),safe:base.safe};
+  }
+  if(!isNativeRecordType(e.type)&&!(e.op==="if"&&(e.type==="text"||e.type==="ints")))requireNumericTheory(e.type);
   // A fixed-shape pure vector projection has a proved scalar polynomial
   // representation. The shared scaled lowerer rejects partial operands
   // and shape-changing initial states, so no safety obligation is erased.
@@ -791,6 +932,10 @@ function lowerNode(algebra,e,env,functions,memo){
   }
 }
 function z3Algebra(ctx,parameters,timeoutMs){
+  const layout=proofParameterLayout(parameters);
+  return recordProofAlgebra(scalarZ3Algebra(ctx,layout.parameters,timeoutMs),layout);
+}
+function scalarZ3Algebra(ctx,parameters,timeoutMs){
   for(const p of parameters)requireNumericTheory(p.type);
   const solver=new ctx.Solver(),variables=new Map();
   solver.set("timeout",timeoutMs);
@@ -902,7 +1047,7 @@ async function proveWith(algebra,p,functions){
     if(violation.status==="sat")return {...base,status:"failed",counterexample:witness(fn,violation.values,functions)};
     if(violation.status==="unknown")return {...base,status:"unknown",reason:violation.reason};
     if(violation.status!=="unsat")throw new Error("Unexpected proof result "+violation.status);
-    let domainWitness=Object.fromEntries(fn.parameters.map(x=>[x.name,x.type==="int"?"0":false]));
+    let domainWitness=Object.fromEntries(fn.parameters.map(x=>[x.name,encodeNativeValue(defaultProofValue(x.type))]));
     if(fn.requires.length){
       const feasible=await algebra.solve(pre);
       if(feasible.status==="unsat")return {...base,status:"unreachable",reason:"Preconditions admit no input",
@@ -925,7 +1070,7 @@ function certificatePlan(input,name){
   return {program,prepared,p};
 }
 function certificateInput(plan,options){
-  const {prepared,p}=plan,algebra=createLinearAlgebra(p.execution.parameters,options);
+  const {prepared,p}=plan,algebra=recordLinearAlgebra(p.execution.parameters,options);
   const obligation=lowerContractObligation(algebra,p,prepared.byExecution);
   return {...plan,algebra,...obligation};
 }
@@ -950,7 +1095,7 @@ export function createNativeCertificate(input,name,{timeoutMs=2000,maxWork=10000
       if(!fn.requires.every(e=>evaluateNative(e,domain.values,prepared.byExecution)))
         throw new Error("Certificate domain witness disagrees with source");
       domainWitness=argsJSON(domain.values);
-    }else domainWitness=Object.fromEntries(fn.parameters.map(x=>[x.name,x.type==="int"?"0":false]));
+    }else domainWitness=Object.fromEntries(fn.parameters.map(x=>[x.name,encodeNativeValue(defaultProofValue(x.type))]));
     const result=algebra.solve(violation);
     if(result.status==="sat")return {status:"failed",...present(prepared.source.get(name),p,
       {status:"failed",counterexample:witness(fn,result.values,prepared.byExecution)},prepared.source)};
@@ -979,7 +1124,7 @@ export function verifyNativeCertificate(input,name,certificate,{timeoutMs=2000,m
         branches:proof.branches,steps:proof.work,work:proof.work};
     }
     if(certificate.method!==undefined)throw new Error("Unknown contract certificate method");
-    const {fn,pre,violation}=certificateInput(plan,{timeoutMs,maxWork});
+    const {fn,pre,violation,algebra}=certificateInput(plan,{timeoutMs,maxWork});
     if(certificate.claim==="unreachable"){
       if(certificate.domainWitness!==undefined)throw new Error("Unexpected domain witness");
     }else{
@@ -990,7 +1135,7 @@ export function verifyNativeCertificate(input,name,certificate,{timeoutMs=2000,m
     }
     // No call to algebra.solve: only a deterministic derivation checker.
     const checked=checkLinearRefutation(certificate.claim==="unreachable"?pre:violation,
-      fn.parameters,certificate.refutation,{timeoutMs,maxWork,maxBits});
+      algebra.proofParameters,certificate.refutation,{timeoutMs,maxWork,maxBits});
     if(checked.status!=="verified")return checked;
     return {...checked,claim:certificate.claim,obligationHash:p.proofHash};
   }catch(error){return {status:"rejected",reason:error.message};}
@@ -1454,13 +1599,13 @@ export function verifyNativeRelationCertificate(before,after,selector,certificat
       if(kind!=="goal"||!plan||certificate.claim!=="proven"||
         !goalAdmissible(old,goal,nativeArguments(old,certificate.domainWitness),new Map([...a.byExecution,...b.byExecution])))
         throw new Error("Invalid relative result abstraction evidence");
-      const algebra=createLinearAlgebra(plan.parameters,{timeoutMs,maxWork});
+      const algebra=recordLinearAlgebra(plan.parameters,{timeoutMs,maxWork});
       const checked=checkLinearRefutation(relativeResultViolation(algebra,plan,goal),plan.parameters,
         certificate.refutation,{timeoutMs,maxWork,maxBits});
       return checked.status==="verified"?{...checked,claim:"proven",obligationHash:key,method:certificate.method}:checked;
     }
     if(certificate.method!==undefined)throw new Error("Unknown relation certificate method");
-    const algebra=createLinearAlgebra(old.parameters,{timeoutMs,maxWork});
+    const algebra=recordLinearAlgebra(old.parameters,{timeoutMs,maxWork});
     const functions=new Map([...a.byExecution,...b.byExecution]);
     const {domain,violation}=goal?lowerGoalObligation(algebra,old,current,functions,goal):
       lowerBehaviorObligation(algebra,old,current,functions);
@@ -1473,7 +1618,7 @@ export function verifyNativeRelationCertificate(before,after,selector,certificat
         throw new Error("Relation certificate domain witness is not admissible");
     }
     const checked=checkLinearRefutation(certificate.claim==="unreachable"?domain:violation,
-      old.parameters,certificate.refutation,{timeoutMs,maxWork,maxBits});
+      algebra.proofParameters,certificate.refutation,{timeoutMs,maxWork,maxBits});
     return checked.status==="verified"?{...checked,claim:certificate.claim,obligationHash:key}:checked;
   }catch(error){return {status:"rejected",reason:error.message};}
 }
@@ -1976,7 +2121,11 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       if(result)return result;
     }
   }
-  function nativeAlgebra(parameters,{certificates=false}={}){
+  function nativeAlgebra(parameters,options){
+    const layout=proofParameterLayout(parameters);
+    return recordProofAlgebra(scalarNativeAlgebra(layout.parameters,options),layout);
+  }
+  function scalarNativeAlgebra(parameters,{certificates=false}={}){
     const disk=knowledgeEnabled?diskFor("native"):undefined;
     const base=createLinearAlgebra(parameters,{timeoutMs,certificates:certificates||!!disk});
     if(!disk)return base;
@@ -2305,7 +2454,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
     }
     if(solver==="z3"||solver==="auto"&&result.status==="unknown"&&!result.theoryUnsupported){
       try{
-        for(const p of parameters)requireNumericTheory(p.type);
+        proofParameterLayout(parameters);
         const reused=solver==="auto"?lookupExternal?.():undefined;
         if(reused){result=reused;backend="z3";persistentHit=true;}
         else{
@@ -2666,7 +2815,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
               }
             }else{
               try{
-                for(const param of plan.parameters)requireNumericTheory(param.type);
+                proofParameterLayout(plan.parameters);
                 const solved=await externalWork(["composition",plan.hash],()=>freshTheorem(plan,p),async()=>{
                   externalChecked++;
                   const result=await proveComposition(z3Algebra(await context(),plan.parameters,timeoutMs),plan);
@@ -2718,7 +2867,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
             if(hit)({result,shown}=hit);
             else{
               try{
-                for(const param of p.execution.parameters)requireNumericTheory(param.type);
+                proofParameterLayout(p.execution.parameters);
                 const solved=await externalWork(["contract",p.proofHash],()=>{
                   const hit=lookup("z3",fn,p,undefined,true);
                   return hit?.result?hit:undefined;

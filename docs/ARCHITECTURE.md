@@ -2188,6 +2188,41 @@ for this scalar consumer. These are workload-specific measurements under
 the shared DE3 load, not universal speedup guarantees or measured token
 counts.
 
+#### Structural records and heterogeneous products
+
+Named products extend the existing native type identity with recursively
+canonical field-name/type pairs. Their expression nodes use the ordinary
+graph argument encoding with static text labels, so source projection,
+graph transport, validation and incremental identities need no parallel
+representation. Pure call-free constructors normalize field order; other
+constructors retain operand order. The value codec admits and recursively
+freezes typed records.
+
+The finite-product constructor flattens nested named coordinates and uses
+the same sparse elimination and guarded witness construction as integer
+vectors. Direct typed equalities can determine nonnumeric coordinates;
+integer unit pivots determine coupled arithmetic coordinates. Unresolved
+obligations remain subject to independent verification.
+
+The proof adapter lowers numeric leaves into the existing exact algebra.
+Equality-only text and integer-sequence leaves of record inputs use
+integer equivalence classes with distinct literal labels and a concrete
+realization of solver witnesses. Record equality and conditional selection
+are componentwise. The class labels are internal to proof and are not
+source arithmetic values. Existing certificate production and replay use
+the same flattened parameter layout. This supports invariant preservation
+over record-valued state, including relational equations binding the next
+state to an update. General symbolic text and sequence operations and
+arbitrary nonlinear systems are separate proof fragments.
+
+The existing grouped-fold planner can assemble a named record of integer
+and Boolean results in a shared traversal. State and derived views reuse
+the typed value codec and immutable journal. Source type inference uses
+implementation types and identifiable structural candidates in contracts;
+an explicit result shape can describe a product through field equations
+alone. The interpreter and JavaScript emitter execute this representation;
+physical machine targets retain their existing supported type fragments.
+
 #### Constructive finite products and shared aggregate passes
 
 For an integer collection with an explicitly fixed shape, the constructive

@@ -22,6 +22,17 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
   function render(e,args){
     if(e.op==="literal")return atom(e.type==="text"?JSON.stringify(e.value):e.type==="int"&&e.value.startsWith("-")?"int("+e.value+")":String(e.value));
     if(e.op==="var")return atom(e.name);
+    if(e.op==="record"){
+      const fields=[];
+      for(let i=0;i<args.length;i+=2)fields.push(concat([e.args[i].value,":",child(args[i+1])]));
+      return atom(concat(["record(",fields.join(", "),")"]));
+    }
+    if(e.op==="field"){
+      const base=child(args[0]),name=e.args[1].value;
+      if(/^[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*$/.test(base))
+        return atom(concat([base,".",name]));
+      return atom(concat(["field(",base,", ",JSON.stringify(name),")"]));
+    }
     if(isNativeIteration(e)||e.op==="call"||Object.hasOwn(nativePrimitives,e.op)){
       const iteration=isNativeIteration(e),operands=args.map(a=>child(a)),step=iteration?stepSource?.(e):undefined;
       const call=iteration?step?.call??e.op:e.callee??e.op;
@@ -81,10 +92,10 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
 export function renderNativeDeclaration(f,{mode="implementation",compact=false,maxCharacters=Infinity,bindings=compact,stepSource,inferReturn=compact}={}){
   const signature="fn "+f.name+"("+f.parameters.map(p=>p.name+":"+p.type).join(", ")+")";
   if(mode==="signatures")return signature+" -> "+f.resultType;
-  const exact=mode==="implementation"&&compact?nativeConstructiveBody(f.ensures,["if","ints"].includes(f.body.op)?f.resultType:undefined):undefined;
+  const exact=mode==="implementation"&&compact?nativeConstructiveBody(f.ensures,["if","ints","record"].includes(f.body.op)?f.resultType:undefined):undefined;
   const omitBody=exact&&nativeExpressionObjectHash(exact)===nativeExpressionObjectHash(f.body);
   const inferred=mode==="implementation"&&inferReturn&&
-    (!omitBody||nativeContractResultTypes(f.ensures).length===1);
+    (!omitBody||!f.resultType.startsWith("record(")&&nativeContractResultTypes(f.ensures).length===1);
   const lines=[signature+(inferred?"":" -> "+f.resultType)];
   const requirements=expressions([...f.requires,...f.ensures],maxCharacters,bindings,stepSource);
   const pre=f.requires.map((_,i)=>"  requires "+requirements[i]);

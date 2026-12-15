@@ -190,8 +190,12 @@ export function decodeNativeExpressionGraph(graph,bindings){
     if(isNativeInvocation(n))throw new Error("GS function calls in contracts are not implemented in this fragment");
     if(!n.args)return validateNativeExpression(n,bindings);
     const local=new Map(n.args.map((a,i)=>["$"+i,a.type]));
-    const validated=validateNativeExpression({...n,args:n.args.map((a,i)=>({op:"var",type:a.type,name:"$"+i}))},local);
-    return intern(validated,n.args);
+    // Record labels are compile-time operands, never arbitrary dynamic
+    // values. Keep them when checking the local node signature.
+    const validated=validateNativeExpression({...n,args:n.args.map((a,i)=>
+      n.op==="record"&&i%2===0||n.op==="field"&&i===1?a:{op:"var",type:a.type,name:"$"+i})},local);
+    const args=n.op==="record"?validated.args.map(a=>a.op==="var"?n.args[Number(a.name.slice(1))]:a):n.args;
+    return intern(validated,args);
   });
 }
 export function nativeExpressionTransport(node){

@@ -4,7 +4,7 @@
 import {hashObject} from "./snapshot.mjs";
 import {validateNativeProgram,nativeDependencies,nativeFunctionTotal,nativeNodeIdentity} from "./native-language.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
-import {isNativeInvocation,nativeTypes} from "./native-values.mjs";
+import {isNativeInvocation,isNativeType} from "./native-values.mjs";
 import {nativeComponentIndex,exportNativeComponent} from "./native-components.mjs";
 import {algorithmGoalTransitions} from "./evolution-algorithm.mjs";
 import {transitionSignature} from "./evolution-chain.mjs";
@@ -87,8 +87,8 @@ export function* acceptedComponentAlternatives(before,after,goals){
 function decodeRecipe(recipe){
   try{
     if(recipe?.schema!==componentRecipeSchema||recipe.relative!==false||recipe.parameters!==0||
-      !Array.isArray(recipe.inputTypes)||recipe.inputTypes.some(t=>!nativeTypes.includes(t))||
-      !nativeTypes.includes(recipe.resultType)||recipe.signature!==hashObject([recipe.inputTypes,recipe.resultType])||
+      !Array.isArray(recipe.inputTypes)||recipe.inputTypes.some(t=>!isNativeType(t))||
+      !isNativeType(recipe.resultType)||recipe.signature!==hashObject([recipe.inputTypes,recipe.resultType])||
       recipe.root!==rootOf(recipe.pattern)||recipe.identity!==identityOf(recipe))return;
     const program=validateNativeProgram(recipe.component.program);
     const fn=program.functions.find(f=>f.name===recipe.component.entry);

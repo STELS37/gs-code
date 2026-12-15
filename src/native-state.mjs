@@ -1,4 +1,4 @@
-import {nativeTypes,encodeNativeValue,nativeEqual} from "./native-values.mjs";
+import {isNativeType,encodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {persistentNativeSequence} from "./native-persistent-sequence.mjs";
 // Native state is a deterministic transition relation over typed values.
 // One canonical relation supplies both the mathematical proof and the runtime.
@@ -12,7 +12,7 @@ const irSchema="gs-code/native-v0";
 const own=(x,k)=>Object.hasOwn(x,k);
 const fail=message=>{throw new Error("GS state "+message);};
 const isName=x=>typeof x==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(x);
-const types=new Set(nativeTypes);
+const types=Object.freeze({has:isNativeType});
 const truth={op:"literal",value:true};
 const variable=name=>({op:"var",name});
 const equal=(a,b)=>({op:"eq",args:[a,b]});

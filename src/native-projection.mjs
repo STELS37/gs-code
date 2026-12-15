@@ -1,6 +1,6 @@
 import {createDataflowQueue} from "./native-dataflow.mjs";
 import {compileNativePresentation} from "./native-presentation.mjs";
-import {nativeTypes,encodeNativeValue,nativeEqual} from "./native-values.mjs";
+import {isNativeType,encodeNativeValue,nativeEqual} from "./native-values.mjs";
 // A read-only semantic graph derived from the same typed expression IR as
 // native state. Only changed values invalidate their direct consumers.
 import {parseNativeStateSource,validateNativeExpression,nativeArguments,evaluateNative} from "./native-language.mjs";
@@ -41,7 +41,7 @@ export function compileNativeProjection(state,declarations){
   const fields=model.fields,bindings=new Map(fields.map(f=>["state."+f.name,f.type])),raw=new Map();
   for(const view of declarations){
     if(!isObject(view)||Object.keys(view).length!==3||!Object.hasOwn(view,"expression")||
-      !validName(view.name)||!nativeTypes.includes(view.type)||raw.has(view.name))
+      !validName(view.name)||!isNativeType(view.type)||raw.has(view.name))
       fail("invalid or duplicate view declaration");
     raw.set(view.name,view);bindings.set("view."+view.name,view.type);
   }
