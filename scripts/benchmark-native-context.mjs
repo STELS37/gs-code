@@ -6,13 +6,12 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {compileNative} from "../src/native-language.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph,createNativeObjectReader} from "../src/native-program-codec.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
-import {unpackNativeExpressionGraph,nativeExpressionObjectHash} from "../src/native-expression-graph.mjs";
+import {unpackNativeExpressionGraph,nativeExpressionObjectHash,encodeNativeExpressionGraph} from "../src/native-expression-graph.mjs";
 const count=Number(process.argv[2]??512),depth=Number(process.argv[3]??24),repeats=Number(process.argv[4]??5);
 if(!Number.isSafeInteger(count)||count<4||!Number.isSafeInteger(depth)||depth<1||depth>96||
   !Number.isSafeInteger(repeats)||repeats<1)throw new Error("Expected positive count/depth/repetitions");
-const dir=mkdtempSync(path.join(tmpdir(),"gs-context-benchmark-")),project=path.join(dir,"project");
 const source=Array.from({length:count},(_,i)=>{
   let body="x+"+(10000+i*128);
   for(let j=1;j<depth;j++)body="("+body+"+"+(10000+i*128+j)+")";
@@ -22,6 +21,40 @@ const program=compileNative(source,{schema:nativeGraphSchema}),i=Math.floor(coun
 let store;
 const bytes=value=>Buffer.byteLength(JSON.stringify(value));
 const median=values=>{const a=values.slice().sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
+if(process.argv.includes("--wire")){
+  // Compare equal wire projections, with fresh hash-checking readers.
+  // No persistent store, model inference or proof work is involved.
+  const results=[];
+  for(const kind of ["shared","partial","unique"]){
+    let common="x";
+    for(let j=1;j<=depth;j++)common="("+common+"+"+j+")";
+    const p=kind==="unique"?program:compileNative(Array.from({length:count},(_,i)=>
+      "fn f"+i+"(x:int)->int ensures result>=x = "+
+      (kind==="shared"?common:"("+common+"+"+(10000+i)+")")+";").join("\n"),{schema:nativeGraphSchema});
+    const exported=exportNativeProgramGraph(p),objects=new Map(exported.objects);
+    const roots=[...new Set(p.functions.flatMap(f=>[...f.requires,...f.ensures,f.body]).map(nativeExpressionObjectHash))];
+    const run=direct=>{
+      const reader=createNativeObjectReader(h=>objects.get(h));
+      const start=performance.now(),graph=direct?reader.expressionGraph(roots):
+        encodeNativeExpressionGraph(roots.map(h=>reader.expression(h).value));
+      return {graph,ms:performance.now()-start};
+    };
+    const reference=run(false).graph;
+    assert.deepEqual(run(true).graph,reference);
+    const old=[],next=[];
+    for(let i=0;i<repeats;i++)for(const direct of i%2?[true,false]:[false,true]){
+      const sample=run(direct);
+      assert.deepEqual(sample.graph,reference);
+      (direct?next:old).push(sample.ms);
+    }
+    results.push({kind,roots:roots.length,nodes:reference.nodes.length,bytes:bytes(reference),
+      decodedMedianMs:median(old),directMedianMs:median(next),exactParity:true});
+  }
+  console.log(JSON.stringify({functions:count,depth,repeats,results,
+    scope:"Equal canonical DAG bytes and node order; fresh object readers including hash validation; in-memory object map, no storage I/O or model inference."},null,2));
+  process.exit(0);
+}
+const dir=mkdtempSync(path.join(tmpdir(),"gs-context-benchmark-")),project=path.join(dir,"project");
 const samples={full:[],named:[],ordinal:[],objects:[],delta:[]};
 try{
   store=openNativeStore(project,{indexCheckpoints:false});store.initialize(program);store.close();store=undefined;

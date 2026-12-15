@@ -2,7 +2,7 @@
 // A revision root is independent of the physical storage format.
 import {hashObject} from "./snapshot.mjs";
 import {validateNativeProgram,nativeProgramIdentityIndex} from "./native-language.mjs";
-import {shareNativeExpressionRoots,nativeExpressionObject,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
+import {shareNativeExpressionRoots,nativeExpressionObject,nativeExpressionObjectHash,nativeExpressionGraphEnvelope} from "./native-expression-graph.mjs";
 
 export const isNativeObjectHash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const isHash=isNativeObjectHash;
@@ -116,29 +116,46 @@ export function createNativeObjectReader(loadObject){
         value=loadObject(hash);
         if(!value)throw new Error("Missing native object "+hash);
         if(hashObject(value)!==hash)throw new Error("Native object fingerprint mismatch "+hash);
+        if(value.kind==="expression"&&(Object.hasOwn(value,"args")||
+          value.children!==undefined&&(!Array.isArray(value.children)||!value.children.every(isHash))))
+          throw new Error("Invalid native stored expression children");
         memo.set(hash,value);
       }
       if(value.kind!==kind)throw new Error("Native object kind mismatch");
       return value;
     };
-    const expressions=new Map(),visiting=new Set();
-    const expression=(hash,depth=0)=>{
-      if(depth>128)throw new Error("Native stored expression nesting exceeds 128");
-      if(expressions.has(hash)){
-        const entry=expressions.get(hash);
-        if(depth+entry.height>128)throw new Error("Native stored expression nesting exceeds 128");
-        return entry;
+    // Share the checked traversal between decoded expressions and ordinal
+    // wire projections. An authenticated hash already identifies a vertex.
+    function expressionProjection(make){
+      const expressions=new Map(),visiting=new Set();
+      function project(hash,depth=0){
+        if(depth>128)throw new Error("Native stored expression nesting exceeds 128");
+        const old=expressions.get(hash);
+        if(old){
+          if(depth+old.height>128)throw new Error("Native stored expression nesting exceeds 128");
+          return old;
+        }
+        if(visiting.has(hash))throw new Error("Native stored expression cycle");
+        visiting.add(hash);
+        const {kind,children,...fields}=get(hash,"expression");
+        const args=children?.map(h=>project(h,depth+1));
+        const height=args?.reduce((n,a)=>Math.max(n,a.height+1),0)??0;
+        const entry={height,value:make(fields,args?.map(a=>a.value))};
+        expressions.set(hash,entry);visiting.delete(hash);return entry;
       }
-      if(visiting.has(hash))throw new Error("Native stored expression cycle");
-      visiting.add(hash);
-      const {kind,children,...fields}=get(hash,"expression");
-      if(children!==undefined&&!Array.isArray(children))throw new Error("Invalid native stored expression children");
-      const args=children?.map(h=>expression(h,depth+1));
-      const height=args?.reduce((n,a)=>Math.max(n,a.height+1),0)??0;
-      const value={...fields,...(args===undefined?{}:{args:args.map(a=>a.value)})};
-      const entry={height,value};expressions.set(hash,entry);visiting.delete(hash);return entry;
-    };
-    return {get,expression};
+      return project;
+    }
+    const expression=expressionProjection((fields,args)=>({...fields,...(args===undefined?{}:{args})}));
+    function expressionGraph(roots){
+      const nodes=[];
+      const project=expressionProjection((fields,args)=>{
+        const id=nodes.length;
+        nodes.push(Object.freeze({...fields,...(args===undefined?{}:{args:Object.freeze(args)})}));
+        return id;
+      });
+      return nativeExpressionGraphEnvelope(nodes,roots.map(hash=>project(hash).value));
+    }
+    return {get,expression,expressionGraph};
 }
 // The canonical 32-way function index supports both complete replay and
 // ordinal-range projection. Selected ranges validate their original root

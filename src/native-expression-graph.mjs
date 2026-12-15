@@ -120,7 +120,11 @@ export function encodeNativeExpressionGraph(roots){
     if(byKey.has(key))return byKey.get(key);
     const id=nodes.length;nodes.push(value);byKey.set(key,id);return id;
   });
-  return Object.freeze({schema,nodes:Object.freeze(nodes),roots:Object.freeze(indices)});
+  return nativeExpressionGraphEnvelope(nodes,indices);
+}
+// Shared wire envelope for topologically ordered canonical projections.
+export function nativeExpressionGraphEnvelope(nodes,roots){
+  return Object.freeze({schema,nodes:Object.freeze(nodes),roots:Object.freeze(roots)});
 }
 export function nativeExpressionGraphStats(graph){
   const counts=[],depths=[],sizes=[],cap=Number.MAX_SAFE_INTEGER;

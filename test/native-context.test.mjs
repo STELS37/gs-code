@@ -7,8 +7,8 @@ import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative,validateNativeProgram} from "../src/native-language.mjs";
-import {nativeGraphSchema,exportNativeProgramGraph} from "../src/native-program-codec.mjs";
-import {unpackNativeExpressionGraph,nativeExpressionObjectHash} from "../src/native-expression-graph.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph,createNativeObjectReader} from "../src/native-program-codec.mjs";
+import {unpackNativeExpressionGraph,nativeExpressionObjectHash,encodeNativeExpressionGraph} from "../src/native-expression-graph.mjs";
 import {openNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
 import {hashObject} from "../src/snapshot.mjs";
@@ -86,6 +86,89 @@ test("semantic projection preserves canonical roots, expands exact dependencies,
     result.functions[0].name="mutated";
     assert.equal(store.context({names:["entry"]}).functions[0].name,"entry");
   }finally{store.close();}
+});
+
+test("shared exact expression roots reuse dependency scans without hiding emitted objects",t=>{
+  const count=128;
+  let body="leaf(x)";
+  for(let i=1;i<=32;i++)body="("+body+"+"+i+")";
+  const p=compileNative(["fn leaf(x:int)->int=x+1;",
+    ...Array.from({length:count},(_,i)=>"fn alias"+i+"(x:int)->int ensures result>=x = "+body+";")].join("\n"),{schema});
+  const {store}=create(t,p);
+  try{
+    const result=store.context({query:"alias",mode:"implementation",limit:count,transport:"objects"});
+    validateContext(result,p);
+    assert.equal(result.functions.length,count);
+    for(const f of result.functions)assert.deepEqual(f.dependencies,["leaf"]);
+    assert.equal(result.selection.reusedScans,2*(count-1));
+    const single=store.context({names:["alias0"],transport:"objects"});
+    assert.equal(result.selection.expressionVisits,single.selection.expressionVisits);
+    assert.equal(result.selection.expressionObjects,single.selection.expressionObjects);
+    assert.deepEqual(result.objects,single.objects);
+    const knownObjects=result.objects.map(([key])=>key);
+    const delta=store.context({query:"alias",mode:"implementation",limit:count,knownObjects});
+    assert.deepEqual(delta.objects,[]);
+    assert.equal(delta.selection.reusedObjects,knownObjects.length);
+    assert.equal(delta.selection.reusedScans,result.selection.reusedScans);
+    const dag=store.context({query:"alias",mode:"implementation",limit:count});
+    validateContext(dag,p);
+    assert.equal(dag.selection.expressionVisits,single.selection.expressionVisits);
+  }finally{store.close();}
+
+  // A signature-only dependency search can encounter a root before a
+  // different selected declaration actually requests its implementation.
+  const mixed=compileNative(`fn target(x:int)->int=x+1;
+fn helper(x:int)->int=target(x);
+fn caller(x:int)->int=target(x);
+fn entry(x:int)->int=helper(x)+target(x);`,{schema});
+  const second=create(t,mixed).store;
+  try{
+    const options={names:["caller","entry"],mode:"signatures",dependencyDepth:1,dependencyMode:"implementation"};
+    const result=second.context({...options,transport:"objects"});
+    validateContext(result,mixed);
+    const helper=result.functions.find(f=>f.name==="helper");
+    assert.equal(helper.mode,"implementation");
+    assert.deepEqual(helper.dependencies,["target"]);
+    assert.ok(result.objects.some(([hash])=>hash===helper.body));
+    const dag=second.context(options);
+    validateContext(dag,mixed);
+    assert.ok(dag.rootHashes.includes(helper.body));
+  }finally{second.close();}
+});
+
+test("canonical object projection is identical to decoded expression graph encoding",()=>{
+  const p=compileNative(`fn leaf(x:int)->int=x+1;
+fn step(a:int,i:int)->int=a+i;
+fn branch(x:int)->int= x>0?leaf(x):iterate(step,4,x);
+fn alias(x:int)->int= x>0?leaf(x):iterate(step,4,x);`,{schema});
+  const exported=exportNativeProgramGraph(p),objects=new Map(exported.objects);
+  const roots=p.functions.flatMap(f=>[...f.requires,...f.ensures,f.body]).map(nativeExpressionObjectHash);
+  roots.push(roots[0],roots.at(-1));
+  const reader=createNativeObjectReader(h=>objects.get(h));
+  const expected=encodeNativeExpressionGraph(roots.map(h=>reader.expression(h).value));
+  assert.deepEqual(reader.expressionGraph(roots),expected);
+  assert.deepEqual(reader.expressionGraph(roots.slice().reverse()),
+    encodeNativeExpressionGraph(roots.slice().reverse().map(h=>reader.expression(h).value)));
+  assert.deepEqual(reader.expressionGraph([]),encodeNativeExpressionGraph([]));
+  assert.ok(Object.isFrozen(reader.expressionGraph(roots).nodes));
+});
+
+test("canonical reader enforces the same edge shape and depth for both projections",()=>{
+  const objects=new Map(),put=value=>{const hash=hashObject(value);objects.set(hash,value);return hash;};
+  const malformed=put({kind:"expression",op:"var",type:"int",name:"x",args:[]});
+  const invalidEdge=put({kind:"expression",op:"neg",type:"int",children:["not-a-hash"]});
+  const reader=createNativeObjectReader(h=>objects.get(h));
+  for(const root of [malformed,invalidEdge]){
+    assert.throws(()=>reader.expression(root),/stored expression children/);
+    assert.throws(()=>reader.expressionGraph([root]),/stored expression children/);
+  }
+  let root=put({kind:"expression",op:"var",type:"int",name:"x"});
+  const leaf=root;
+  for(let i=0;i<128;i++)root=put({kind:"expression",op:"neg",type:"int",children:[root]});
+  assert.deepEqual(reader.expressionGraph([leaf,root]),encodeNativeExpressionGraph([reader.expression(leaf).value,reader.expression(root).value]));
+  const deep=put({kind:"expression",op:"neg",type:"int",children:[root]});
+  assert.throws(()=>reader.expression(deep),/nesting exceeds/);
+  assert.throws(()=>reader.expressionGraph([root,deep]),/nesting exceeds/);
 });
 
 test("ordinal and name queries are sparse, page-bounded and paginated without decoding unrelated bodies",t=>{

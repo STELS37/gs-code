@@ -3,7 +3,6 @@
 // are reached through the original ordered Merkle index. Expressions use
 // the same content-addressed objects as the compiler and storage adapters.
 import {createNativeObjectReader,createNativeFunctionDirectory,isNativeObjectHash} from "./native-program-codec.mjs";
-import {encodeNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {isNativeInvocation} from "./native-values.mjs";
 import {renderNativeDeclaration,NativeSourceProjectionOverflow} from "./native-source.mjs";
 
@@ -69,32 +68,68 @@ export function createNativeContextQuery({nameOf,activeGoals}={}){
         .map(([ordinal,key])=>({ordinal,key}));
     }
     const queue=selected.map(e=>({...e,distance:0})),enqueued=new Set(queue.map(e=>e.key)),functions=[],deferred=new Set();
-    let reusedObjects=0,expressionObjects=0;
-    const emitted=new Set(),visited=new Set(),emittedRoots=new Set();
-    // Walk canonical objects rather than expanding repeated tree paths.
+    let reusedObjects=0,expressionObjects=0,expressionVisits=0,reusedScans=0;
+    const hidden=new Set(),emittedRoots=new Set(),facts=new Map(),pending=Symbol("pending");
+    // Project each canonical expression into a shared invocation-only DAG.
+    // Pure nodes disappear and single-child projections share their child.
+    // Keep unions as references, not a copied transitive set at every node.
+    function finish(key,node){
+      const invocation=isNativeInvocation(node);
+      if(invocation&&!text(node.callee))fail("invalid invocation");
+      let fact=invocation?node.callee:null,parts;
+      for(const child of node.children??[]){
+        const next=facts.get(child);
+        if(next===undefined||next===pending)fail("incomplete invocation projection");
+        if(next===null||next===fact)continue;
+        if(fact===null){fact=next;continue;}
+        (parts??=[fact]).push(next);
+      }
+      facts.set(key,parts??fact);
+    }
     function scan(roots,emit,calls){
+      if(!roots.length)return;
       if(emit)for(const key of roots)emittedRoots.add(key);
-      const stack=roots.slice(),seen=new Set();
+      if(roots.every(key=>facts.has(key)&&(!emit||!hidden.has(key))))reusedScans++;
+      // Validation and emission are independent: a signature-only traversal
+      // may establish facts before another declaration requests its objects.
+      // Emit in the original depth-first order, including known-object counts.
+      const stack=roots.slice();
       while(stack.length){
-        const key=stack.pop();
-        if(seen.has(key))continue;
-        seen.add(key);
+        const item=stack.pop();
+        if(typeof item!=="string"){finish(item.key,item.node);continue;}
+        const key=item,prior=facts.get(key);
+        if(prior===pending)fail("cyclic expression projection");
+        if(prior!==undefined&&(!emit||!hidden.has(key)))continue;
         const node=get(key,"expression");
-        if(!visited.has(key)){visited.add(key);expressionObjects++;}
-        if(node.children!==undefined&&(!Array.isArray(node.children)||!node.children.every(isNativeObjectHash)))
-          fail("invalid expression edges");
-        if(calls&&isNativeInvocation(node)){
-          if(!text(node.callee))fail("invalid invocation");
-          calls.add(node.callee);
+        expressionVisits++;
+        if(prior===undefined){
+          expressionObjects++;
+          if(node.children?.length){facts.set(key,pending);stack.push({key,node});}
+          else finish(key,node);
         }
-        if(emit&&!emitted.has(key)){
-          emitted.add(key);
+        // Only nodes first visited without emission need extra state.
+        if(emit){
+          hidden.delete(key);
           if(transport==="objects"){
             if(known.has(key))reusedObjects++;
             else objects.set(key,node);
           }
+        }else{
+          hidden.add(key);
         }
         for(let n=(node.children?.length??0)-1;n>=0;n--)stack.push(node.children[n]);
+      }
+      // Only visit the invocation projection to enumerate per-declaration
+      // dependencies. Its size is independent of intervening pure arithmetic.
+      const seen=new Set();
+      for(const key of roots)stack.push(facts.get(key));
+      while(stack.length){
+        const fact=stack.pop();
+        if(fact===null)continue;
+        if(typeof fact==="string"){calls.add(fact);continue;}
+        if(seen.has(fact))continue;
+        seen.add(fact);
+        for(const next of fact)stack.push(next);
       }
     }
     for(let i=0;i<queue.length;i++){
@@ -119,7 +154,7 @@ export function createNativeContextQuery({nameOf,activeGoals}={}){
       }
     }
     const selectedNames=new Set(functions.map(f=>f.name)),rootHashes=[...emittedRoots];
-    const graph=transport!=="objects"?encodeNativeExpressionGraph(rootHashes.map(key=>reader.expression(key).value)):undefined;
+    const graph=transport!=="objects"?reader.expressionGraph(rootHashes):undefined;
     let projection=graph?{graph,rootHashes}:{objects:[...objects]},actualTransport=transport,sourceCharacters;
     if(transport==="source"){
       // The expression DAG is the lossless fallback. Bound rendering by
@@ -152,7 +187,7 @@ export function createNativeContextQuery({nameOf,activeGoals}={}){
       selected: selected.length,functions,...projection,
       unexpandedDependencies:[...deferred].filter(n=>!selectedNames.has(n)).sort(),
       ...(includeActiveGoals?{goalEvidence:activeGoals?.(selectedNames,row)??{status:"unavailable"}}:{}),
-      selection:{expressionObjects,reusedObjects,emittedObjects:actualTransport==="source"?0:graph?.nodes.length??objects.size,
+      selection:{expressionObjects,expressionVisits,reusedScans,reusedObjects,emittedObjects:actualTransport==="source"?0:graph?.nodes.length??objects.size,
         ...(sourceCharacters!==undefined?{sourceCharacters}:{})}};
   }
   return Object.freeze({read,clear(){catalog=undefined;}});
