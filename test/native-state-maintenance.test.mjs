@@ -161,7 +161,7 @@ test("live cross-process intents exclude collection and publication; crashed own
     }finally{await collector.stop();}
     const after=store.apply(request(before,"edit",{i:2,v:3}),{typed:true});
     assert.equal(after.revision,1);assert.equal(nativeSequenceAt(after.state.keys,2),3n);
-    assert.deepEqual(readdirSync(intents),[]);
+    assert.equal(readdirSync(intents).filter(n=>!n.startsWith("reader-")).length,0);
   }finally{store.close();}
 });
 test("two process publishers retain one atomic winner and collect abandoned candidates",{timeout:20000},async t=>{

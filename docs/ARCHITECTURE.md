@@ -5221,7 +5221,7 @@ checkpoint({maintenance:false}) when only a checkpoint is needed.
 Maintenance verifies the committed chain, root identities, checkpoint
 agreement and the reachable typed block graph across every retained
 revision. It removes only unreachable block names and abandoned
-private staging files. All committed historical roots remain usable,
+private staging files. Ordinary maintenance preserves all retained historical roots,
 including typed values held by earlier live readers. Existing
 journal packing also compacts sealed commit ranges.
 
@@ -5230,7 +5230,7 @@ process intents before observing the other side. Multiple writers
 still use the ordinary journal compare-and-swap. A collector proceeds
 only in the absence of active writers and other collectors; a writer
 that encounters maintenance receives a retryable revision conflict.
-Readers of committed immutable values need no collection intent.
+Readers of committed immutable values register their first observed revision; ordinary collection can coexist with them.
 Crashed local owners can be reaped using process identity, including
 boot and process start evidence on Linux; unconfirmed foreign owners
 are not inferred dead from elapsed time. Publication does not trust
@@ -5337,11 +5337,47 @@ cells from 145,232 to 72,616. These are deterministic work counts,
 not a claim of the same wall-clock speedup. See
 test/native-state-audit.test.mjs.
 
+### Reader-aware history retention
+
+Explicit tree retention uses the existing journal checkpoint and
+retirement protocol, without appending a mutation or changing the
+current revision, model or state identity. The first retained
+revision is calculated by the proved GS state_retention_floor
+function in src/selfhost/state-directory.gs. A live handle registers
+before opening the journal and pins its first observed revision
+until close, including lazy values obtained from later revisions.
+The pruner advances only as far as the oldest live pin, the requested
+revision and the current head permit. New readers and writers
+rendezvous with the pruner; established readers continue reading.
+Dead local process intents are reaped by process identity.
+
+The retained suffix is validated before publishing its existing
+materialized root as a retention checkpoint. Only then are retired
+journal bodies and blocks unreachable from every surviving root
+reclaimed. Genesis identity metadata and compact retired-slot
+sentinels preserve the existing journal's identity and CAS protocol.
+A later maintenance pass completes interrupted physical retirement;
+a durable retention result is distinguishable from failed physical
+maintenance. Ordinary maintenance does not advance the retention
+floor. All processes accessing a tree need the reader-pin-aware
+implementation before its history is explicitly pruned.
+
+Library callers use store.prune(firstRetainedRevision); the CLI is
+node src/cli.mjs native-state-prune model.gs directory revision.
+A fresh handle avoids pinning unnecessary earlier history. In the
+37-revision experiment a reader at revision 8 retained revisions
+8 through 36; after closing that reader the floor advanced to 36.
+Allocated state-block data decreased from 131,072 to 4,096 bytes,
+excluding journal allocation. Tests cover cross-process readers,
+crashed and pending pins, migrated revision coordinates, malformed
+surviving blocks, and interruption after anchor publication. See
+test/native-state-retention.test.mjs.
+
 Explicit flat reads, whole-value invariants, arbitrary edits and
 initial unordered membership construction can still require full
-materialization. Maintenance currently traces all retained history;
-retention-aware history pruning and a selfhosted persistent machine
-backend remain further development.
+materialization. Maintenance traces the retained history DAG.
+A fully selfhosted persistent machine backend remains further
+development.
 
 keys, legacy records, concurrent readers, checkpoints and replica
 atomicity. Initial snapshots and SQLite field persistence still use complete

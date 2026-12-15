@@ -81,13 +81,14 @@ export function publishFile(directory,file,value,encoded){
   }
 }
 
-export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false,objectPages=false,retainedPrefixSchema,separateRetention=false,streamRetention=false}){
+export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false,objectPages=false,retainedPrefixSchema,separateRetention=false,streamRetention=false,retentionBase}){
   if(retainedPrefixSchema!==undefined&&(typeof retainedPrefixSchema!=="string"||!retainedPrefixSchema))
     throw new Error("Invalid native journal retention schema");
   if(typeof kind!=="string"||!kind||!hash(identity))throw new Error("Invalid journal identity");
   const root=path.resolve(directory),commits=path.join(root,"commits"),checkpoints=path.join(root,"checkpoints");
   const retention=separateRetention?path.join(root,"retention"):checkpoints;
   if(separateRetention&&!retainedPrefixSchema)throw new Error("Separate retention requires a snapshot schema");
+  const isRetentionBase=retentionBase??(entry=>entry?.payload?.schema===retainedPrefixSchema);
   if(streamRetention&&(!retainedPrefixSchema||kind!=="agent-memory"||!objectPages))
     throw new Error("Streamed retention requires an agent-memory object journal");
   const first=path.join(commits,fileName(0)),issued=new WeakSet();
@@ -342,7 +343,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
           value.revision!==revision||value.head!==head.recordHash||!Object.hasOwn(value,"payload"))
           throw new Error("Invalid native journal checkpoint");
         if(retaining&&(value.payload?.schema!==retainedPrefixSchema||
-          head.payload?.schema!==retainedPrefixSchema||value.payload.snapshot!==head.recordHash))
+          !isRetentionBase(head)||value.payload.snapshot!==head.recordHash))
           throw new Error("Invalid native journal retention anchor");
         syncDirectory(directory);
         return {head:cursor(head),payload:value.payload,...(retaining?{entry:head}:{})};
@@ -364,6 +365,8 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       throw new Error("Checkpoint cursor mismatch");
     }
     const retaining=retainedPrefixSchema&&payload?.schema===retainedPrefixSchema;
+    if(retaining&&(!isRetentionBase(anchor)||payload.snapshot!==head.recordHash))
+      throw new Error("Invalid native journal retention base");
     const directory=retaining?retention:checkpoints;
     ensureDirectory(directory);
     const file=path.join(directory,fileName(head.revision));
@@ -419,7 +422,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     if(!retainedPrefixSchema||!issued.has(head)||head.revision<1)throw new Error("Invalid native journal retention cursor");
     if(checkpointRevision()<head.revision){
       const entry=read(head.revision);
-      if(entry?.payload?.schema!==retainedPrefixSchema||entry.recordHash!==head.recordHash)
+      if(!entry||!isRetentionBase(entry)||entry.recordHash!==head.recordHash)
         throw new Error("Expected materialized retention commit");
       checkpoint(head,{schema:retainedPrefixSchema,snapshot:head.recordHash});
     }

@@ -40,3 +40,14 @@ fn state_rank_hi(lo:int,mid:int,hi:int,skip:bool)->int
   ensures result>=lo && result<=hi
   ensures skip ? result==hi : result==mid
   = skip ? hi : mid;
+
+// The greatest admissible history floor cannot pass a live reader's
+// earliest observed revision. A previously published floor never moves
+// backwards. Exact coordinates are independent of host integer width.
+fn state_retention_floor(floor:int,requested:int,head:int,oldest:int)->int
+  requires floor>=0 && floor<=oldest && oldest<=head && requested>=0
+  ensures result>=floor && result<=oldest && result<=head
+  ensures requested<=floor ? result==floor : result<=requested
+  ensures requested>floor && requested<=oldest ? result==requested : true
+  ensures requested>oldest ? result==oldest : true
+  = requested<=floor ? floor : requested<=oldest ? requested : oldest;

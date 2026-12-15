@@ -11,8 +11,9 @@ import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {openNativeStateBlocks,nativeStateTreeIdentity,nativeStateAnchoredIdentity,validNativeStateValueRef,nativeStateContainsCollection} from "./native-state-blocks.mjs";
 import {acquireNativeStateIntent} from "./native-state-intent.mjs";
 import {maintainNativeStateBlockFiles,nativeStateBlockStorage} from "./native-state-block-pack.mjs";
+import {nativeFunctions as geometry} from "./generated/native-state-directory.mjs";
 
-const kind="runtime-state-tree";
+const kind="runtime-state-tree",retentionSchema="gs-code/native-state-tree-retention-v1";
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const hash=/^[a-f0-9]{64}$/;
@@ -36,7 +37,28 @@ export function openNativeStateTree(directory,input,options={}){
   const root=path.resolve(directory),model=compileNativeState(input),execution=nativeStateExecutionInfo(input)?input:model;
   const blocks=openNativeStateBlocks(path.join(root,"state-blocks"),options),fields=new Map(model.fields.map(f=>[f.name,f]));
   const blockDirectory=path.join(root,"state-blocks"),intents=path.join(root,"state-intents");
-  let journal,head,state,refs,stateHash,origin=0,closed=false,poisoned=false;
+  let journal,head,state,refs,stateHash,reader,readerPinned=false,origin=0,closed=false,poisoned=false;
+  function acquireReader(){
+    if(reader)return;
+    const intent=acquireNativeStateIntent(intents,"reader");
+    if(intent.status!=="acquired")throw new NativeStateConflictError("Native state history maintenance in progress");
+    reader=intent;
+  }
+  function pinReader(){
+    if(!readerPinned&&head){reader.pin(head.revision);readerPinned=true;}
+  }
+  function releasePendingReader(){
+    if(reader&&!readerPinned){reader.release();reader=undefined;}
+  }
+  // Existing state commits already carry a complete immutable directory.
+  // They can serve as a retention base without appending a fake mutation.
+  function openJournal(initial){
+    return openNativeJournal(root,{kind,identity:model.modelHash,
+      retainedPrefixSchema:retentionSchema,separateRetention:true,
+      retentionBase:entry=>entry.revision>0&&exact(entry.payload,["beforeHash","snapshot"])&&
+        hash.test(entry.payload.beforeHash)&&object(entry.payload.snapshot),
+      ...(initial===undefined?{}:{initial})});
+  }
   function writer(){
     const intent=acquireNativeStateIntent(intents,"writer");
     if(intent.status!=="acquired")throw new NativeStateConflictError("Native state maintenance in progress");
@@ -82,21 +104,31 @@ export function openNativeStateTree(directory,input,options={}){
     schema=genesis.schema;
     const initial=checked(genesis);origin=initial.revision;head=journal.genesis;
     let payload=initial;
+    const retained=journal.takeRetentionAnchor();
+    if(retained){
+      payload=checked(retained.entry.payload.snapshot);
+      if(payload.revision!==origin+retained.head.revision)fail("retention revision mismatch");
+      head=retained.head;
+    }
     const checkpoint=journal.latestCheckpoint();
-    if(checkpoint){
+    if(checkpoint&&checkpoint.head.revision>=head.revision){
       payload=checked(checkpoint.payload);
-      if(payload.revision!==origin+checkpoint.head.revision)fail("checkpoint revision mismatch");
+      const committed=journal.read(checkpoint.head.revision),
+        expected=checkpoint.head.revision===0?committed.payload:committed.payload.snapshot;
+      if(payload.revision!==origin+checkpoint.head.revision||payload.stateHash!==checked(expected).stateHash)
+        fail("checkpoint differs from committed revision");
       head=checkpoint.head;
     }
     refs=payload.fields;stateHash=payload.stateHash;state=restore(payload);
   }
   function refresh(){
     assertOpen();
+    if(!journal){
+      if(!exists(path.join(root,"commits","0000000000000000.json")))return;
+      acquireReader();
+    }
     try{
-      if(!journal){
-        if(!exists(path.join(root,"commits","0000000000000000.json")))return;
-        attach(openNativeJournal(root,{kind,identity:model.modelHash}));
-      }
+      if(!journal)attach(openJournal());
       let payload;
       for(let entry=journal.next(head);entry;entry=journal.next(head)){
         const p=entry.payload;
@@ -109,7 +141,8 @@ export function openNativeStateTree(directory,input,options={}){
         state=restore(payload,state,refs);refs=payload.fields;stateHash=payload.stateHash;
         journal.sync();
       }
-    }catch(error){poisoned=true;throw error;}
+      pinReader();
+    }catch(error){releasePendingReader();poisoned=true;throw error;}
   }
   function requireHead(){refresh();if(!head)fail("not initialized");}
   const metadata=()=>({modelHash:model.modelHash,revision:revision(),stateHash,stateIdentity:schema});
@@ -131,11 +164,14 @@ export function openNativeStateTree(directory,input,options={}){
   function initialize(initial,rev=0){
     refresh();if(journal)fail("already initialized");
     if(!valid(rev))fail("invalid initial revision");
-    const admitted=establishNativeTypedState(execution,initial),intent=writer();
+    const admitted=establishNativeTypedState(execution,initial);
+    acquireReader();
+    let intent;
+    try{intent=writer();}catch(error){releasePendingReader();throw error;}
     try{
       const payload=makePayload(admitted,rev);
-      attach(openNativeJournal(root,{kind,identity:model.modelHash,initial:payload}));
-    }catch(error){poisoned=true;throw error;}
+      attach(openJournal(payload));pinReader();
+    }catch(error){releasePendingReader();poisoned=true;throw error;}
     finally{intent.release();}
     return {...metadata(),state:wire(state)};
   }
@@ -170,41 +206,74 @@ export function openNativeStateTree(directory,input,options={}){
       ...(result.stepsApplied!==undefined?{stepsApplied:result.stepsApplied,execution:result.execution}:{})};
     return typed?receipt:encodeNativeTreeReceipt(receipt);
   }
-  // All committed generations remain roots, including those older than
-  // the latest checkpoint. Therefore existing cold/historical readers
-  // never lose the content behind their retained typed value.
+  // The retained journal suffix is the authority. A new retention
+  // anchor is published only after validating the old chain and every
+  // surviving typed directory. Physical reclamation follows that durable
+  // publication; repeating maintenance completes interrupted retirement.
+  function collect(intent,options,target){
+    const fresh=openNativeStateBlocks(blockDirectory,{cacheNodes:128});
+    try{
+      requireHead();
+      const retained=journal.latestRetention(),floor=retained?.head.revision??0;
+      const nextFloor=target===undefined?floor:Number(geometry.state_retention_floor(
+        BigInt(floor),BigInt(target),BigInt(head.revision),BigInt(intent.oldestReader??head.revision)));
+      const reachable=new Map();
+      let previous,prior,records=0,retainedRecords=0,base;
+      for(let n=floor;n<=head.revision;n++){
+        const entry=journal.read(n);
+        if(!entry||(n===floor?(n===0?entry.previous!==null:entry.recordHash!==retained.head.recordHash):
+          entry.previous!==previous))fail("maintenance history chain mismatch");
+        const payload=checked(n===0?entry.payload:entry.payload?.snapshot);
+        if(payload.revision!==origin+n||n>0&&(!exact(entry.payload,["beforeHash","snapshot"])||
+          !hash.test(entry.payload.beforeHash)||n>floor&&entry.payload.beforeHash!==prior))
+          fail("maintenance history revision mismatch");
+        if(n>=nextFloor){
+          for(const [name,field] of fields)fresh.traceValue(field.type,payload.fields[name],reachable,layout());
+          retainedRecords++;
+          if(n===nextFloor)base=journal.cursor(entry);
+        }
+        prior=payload.stateHash;previous=entry.recordHash;records++;
+      }
+      if(previous!==head.recordHash||prior!==stateHash)fail("maintenance head mismatch");
+      const checkpoint=journal.latestCheckpoint();
+      if(checkpoint&&checkpoint.head.revision>=floor){
+        const committed=journal.read(checkpoint.head.revision),expected=checkpoint.head.revision===0?committed.payload:committed.payload.snapshot;
+        if(checked(checkpoint.payload).stateHash!==expected.stateHash||checkpoint.payload.revision!==expected.revision)
+          fail("maintenance checkpoint differs from committed state");
+      }
+      const report={...metadata(),historyRecords:retainedRecords,scannedHistoryRecords:records,
+        retainedFrom:origin+nextFloor,retiredRevisions:nextFloor-floor,reachableBlocks:reachable.size,
+        reapedIntents:intent.reaped};
+      // Separate logical retention publication from physical compaction.
+      // Once the anchor is durable, a failed sweep cannot roll it back.
+      if(nextFloor>floor)journal.checkpoint(base,{schema:retentionSchema,snapshot:base.recordHash});
+      try{
+        const retirement=nextFloor>0?journal.retirePrefix(base):undefined;
+        const result=maintainNativeStateBlockFiles(blockDirectory,reachable,options);
+        const journalStorage=options.pack===false?undefined:journal.compact(head);
+        return {status:"maintained",...report,...(retirement?{retirement}:{}),
+          ...result,...(journalStorage?{journalStorage}:{})};
+      }catch(error){
+        if(nextFloor===floor)throw error;
+        return {status:"retained",...report,maintenance:{status:"failed",message:String(error.message??error)}};
+      }
+    }finally{fresh.close();intent.release();}
+  }
   function maintain(options={}){
     assertOpen();
     if(!object(options)||Object.keys(options).some(k=>!["pack","reclaim"].includes(k)||typeof options[k]!=="boolean"))
       fail("invalid maintenance options");
     const intent=acquireNativeStateIntent(intents,"collector");
+    return intent.status==="acquired"?collect(intent,options):intent;
+  }
+  function prune(beforeRevision){
+    if(!valid(beforeRevision))fail("invalid requested retention revision");
+    requireHead();
+    const intent=acquireNativeStateIntent(intents,"pruner");
     if(intent.status!=="acquired")return intent;
-    const fresh=openNativeStateBlocks(blockDirectory,{...options,cacheNodes:128});
-    try{
-      requireHead();
-      const reachable=new Map();
-      let previous,prior,records=0;
-      for(let n=0;n<=head.revision;n++){
-        const entry=journal.read(n);
-        if(!entry||entry.previous!==(previous??null))fail("maintenance history chain mismatch");
-        const payload=checked(n===0?entry.payload:entry.payload?.snapshot);
-        if(payload.revision!==origin+n||n>0&&(!exact(entry.payload,["beforeHash","snapshot"])||
-          entry.payload.beforeHash!==prior))fail("maintenance history revision mismatch");
-        for(const [name,field] of fields)fresh.traceValue(field.type,payload.fields[name],reachable,layout());
-        prior=payload.stateHash;previous=entry.recordHash;records++;
-      }
-      if(previous!==head.recordHash||prior!==stateHash)fail("maintenance head mismatch");
-      const checkpoint=journal.latestCheckpoint();
-      if(checkpoint){
-        const committed=journal.read(checkpoint.head.revision),expected=checkpoint.head.revision===0?committed.payload:committed.payload.snapshot;
-        if(checked(checkpoint.payload).stateHash!==expected.stateHash||checkpoint.payload.revision!==expected.revision)
-          fail("maintenance checkpoint differs from committed state");
-      }
-      const result=maintainNativeStateBlockFiles(blockDirectory,reachable,options);
-      const journalStorage=options.pack===false?undefined:journal.compact(head);
-      return {status:"maintained",...metadata(),historyRecords:records,reachableBlocks:reachable.size,
-        reapedIntents:intent.reaped,...result,...(journalStorage?{journalStorage}:{})};
-    }finally{fresh.close();intent.release();}
+    const result=collect(intent,{},Math.max(0,beforeRevision-origin));
+    return {...result,status:result.status==="maintained"?"pruned":result.status,requestedRevision:beforeRevision,
+      ...(intent.oldestReader===undefined?{}:{oldestReaderRevision:origin+intent.oldestReader})};
   }
   return Object.freeze({
     initialize,
@@ -234,7 +303,7 @@ export function openNativeStateTree(directory,input,options={}){
       try{return {...checkpoint,maintenance:maintain()};}
       catch(error){return {...checkpoint,maintenance:{status:"failed",message:String(error.message??error)}};}
     },
-    maintain,blockStorage:()=>nativeStateBlockStorage(blockDirectory),
+    maintain,prune,blockStorage:()=>nativeStateBlockStorage(blockDirectory),
     orderOf:blocks.orderOf,keyLocator:blocks.keyLocator,indexedMembership:blocks.indexedMembership,
     storageMetrics:()=>blocks.metrics(),
     audit(){
@@ -253,6 +322,7 @@ export function openNativeStateTree(directory,input,options={}){
         return {...metadata(),status:"verified",readNodes,decodedCells};
       }finally{fresh.close();}
     },
-    close(){if(!closed){closed=true;blocks.close();state=refs=head=journal=undefined;}}
+    close(){if(!closed){closed=true;try{blocks.close();state=refs=head=journal=undefined;}
+      finally{reader?.release();reader=undefined;}}}
   });
 }
