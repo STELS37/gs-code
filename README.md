@@ -352,6 +352,26 @@ byte view using `statusWord`, `successValue`, `startWord` and
 `lengthWord`. Indices and byte values are checked before output;
 unused state is neither copied nor returned.
 
+The same native frontend has a direct source compiler mode:
+
+```sh
+node src/cli.mjs native-linux-frontend /tmp/gs-compiler --compiler
+node src/cli.mjs native-linux-frontend-check /tmp/gs-compiler --compiler
+node --test test/native-source-compiler.test.mjs
+```
+
+This freestanding compiler reads a little-endian u64 source-unit count,
+a u64 zero-based declaration ordinal, and the original UTF-16 units as
+s32 words. It emits the live signed x86-64 arithmetic kernel as raw bytes.
+The selected arithmetic entry is lowered by eight native stages in one
+arena; source text and intermediate graphs never cross the process
+boundary. The source projection supports integer parameters, arithmetic
+bodies and direct constructive result equations. Independently check
+the emitted candidate with the existing `native-machine-check` command
+and the original source, including its exact result domain; raw kernel
+execution assumes the source admission domain. The ordinary compiler
+continues to handle richer semantic projections.
+
 The module projection adds declaration ranges, exact symbol interning and
 the function-name index in the same native arena:
 

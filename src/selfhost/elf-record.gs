@@ -42,6 +42,8 @@ fn record_limit() -> ints ensures result==ints(72,61,-1,15,135,-2);
 fn record_slot_limit() -> ints ensures result==ints(72,59,132,36,-1,15,135,-2);
 fn record_total() -> ints ensures result==ints(73,137,196);
 fn record_add_slot() -> ints ensures result==ints(72,3,132,36,-1);
+fn record_sub_slot() -> ints ensures result==ints(72,43,132,36,-1);
+fn record_select_region() -> ints ensures result==ints(76,3,172,36,-1,76,139,180,36,-1);
 fn record_view() -> ints ensures result==ints(
   76,137,238,72,3,180,36,-1,72,139,148,36,-1);
 fn record_view_fixed() -> ints ensures result==ints(

@@ -1605,6 +1605,30 @@ admission kernels use the same native emission route. The reference
 compiler still derives and proves source-level decision and recurrence
 relations, and collection lowering remains a separate physical path.
 
+### Direct native source-to-arithmetic compilation
+
+The compiler mode of the existing native frontend links eight entries:
+token production, module inventory, symbol interning, declaration
+lookup, selected-entry projection, expression-window parsing,
+source arithmetic lowering, and native machine emission. The module
+region is reused for the selected body after its source coordinates
+and parameter identities have been recorded. The arithmetic projection
+uses exact token-symbol identities for argument reuse, and constructs
+integer literals by byte-wise decimal accumulation modulo the machine
+word. Original integer semantics and representability remain the
+independent machine verifier's responsibility. The source compiler
+returns a candidate byte stream, not a proof or a complete admitted ELF.
+
+The affine arena is derived from the linked GS capacity laws. All
+eight entries share original source units and disjoint writable
+regions. No intermediate serialization or host parser occurs during
+native compilation. The final code view is compacted in place through
+the existing checked record protocol. The selected declaration may
+use a direct constructive result equation instead of an explicit
+arithmetic body; full contract-driven synthesis, general lexical
+binding, calls, structural types and decision extraction still use
+the canonical reference frontend.
+
 ### Freestanding ARM and physical effects
 
 The ARMv7-M backend consumes the same canonical polynomial candidates and word-operation graph as the x86 backend. It directly emits 16- and 32-bit Thumb instructions using the AAPCS32 caller-saved register subset. An independent decoder reconstructs the arithmetic of actual instruction halfwords and feeds the common modular-equivalence and exact-range proof. Target identity is part of the proof-cache key and verifier fingerprint; x86 proofs do not authorize ARM bytes.
