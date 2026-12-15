@@ -157,6 +157,73 @@ export function compileNativeObservedTerm(root,parameters,resolveLeaf){
   return lower(root)?.run;
 }
 
+// The exact read law of a total positional scalar expression is the
+// set of base reads it performs, including the guard of each lazy
+// alternative. Arithmetic whose value never determines a read drops
+// out. Intern complete tuples, not fingerprints, and retain the
+// structural value of every index/guard/fallback that can affect a
+// subsequent read. The compiled scalar operator table is the authority
+// for strictness and branch selection.
+export function createNativeObservedReadLaws(){
+  const interned=new Map();
+  function intern(tuple){
+    const key=JSON.stringify(tuple);
+    let id=interned.get(key);
+    if(id===undefined){id=interned.size+1;interned.set(key,id);}
+    return id;
+  }
+  const union=sets=>[...new Set(sets.flat())].sort((a,b)=>a-b);
+  const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+  return (roots,parameters,bindings,varyingSlot=1)=>{
+    const slots=new Map(parameters.map((p,i)=>[p.name,i])),plans=new Map();
+    let work=0;
+    function lower(e,depth=0){
+      if(depth>128||++work>4096)return;
+      if(plans.has(e))return plans.get(e);
+      let value,reads=[],varying=false,readVaries=false;
+      if(e.op==="var"&&slots.has(e.name)){
+        const at=slots.get(e.name);
+        value=intern(["binding",e.type,bindings[at]]);varying=at===varyingSlot;
+      }else if(e.op==="literal"&&["int","bool"].includes(e.type)){
+        value=intern(["literal",e.type,e.type==="int"?String(BigInt(e.value)):e.value]);
+      }else{
+        const children=(e.args??[]).map(a=>lower(a,depth+1));
+        if(children.some(p=>!p))return;
+        const values=children.map(p=>p.value),effects=children.map(p=>p.reads),
+          lazy=nativeLazyOperators[e.op],strict=nativeStrictOperators[e.op];
+        varying=children.some(p=>p.varying);
+        readVaries=children.some(p=>p.readVaries);
+        if(e.op==="ints_get"&&children.length===3){
+          reads=union([...effects,[intern(["point",values[0],values[1]])]]);
+          readVaries||=children[0].varying||children[1].varying;
+        }else if(e.op==="ints_len"&&children.length===1){
+          reads=union([...effects,[intern(["length",values[0]])]]);
+          readVaries||=children[0].varying;
+        }else if(lazy&&children.length>=2){
+          const branch=lazy.map(i=>i===0?[]:effects[i]);
+          if(branch.some(v=>!v))return;
+          const identical=same(branch[0],branch[1]);
+          reads=identical?union([effects[0],branch[0]]):
+            union([effects[0],[intern(["choice",values[0],...branch])]]);
+          // The choice is irrelevant to observation when both
+          // alternatives have the same exact read law.
+          if(!identical)readVaries||=children[0].varying;
+        }else if(strict&&e.args.every(x=>["int","bool"].includes(x.type))){
+          const rule=typeof strict==="function"?strict:strict[e.args[0]?.type];
+          if(!rule||rule.length!==children.length||children.length<1||children.length>2)return;
+          reads=union(effects);
+        }else return;
+        value=intern(["value",e.op,e.type,values]);
+      }
+      const plan={value,reads,varying,readVaries};plans.set(e,plan);return plan;
+    }
+    const result=roots.map(e=>lower(e));
+    if(result.some(p=>!p))return;
+    return {key:intern(["read-law",union(result.map(p=>p.reads))]),
+      varies:result.some(p=>p.readVaries)};
+  };
+}
+
 // Compact hierarchical coverage of observed ordinal points. The
 // exact leaves retain the ordinary read facts; internal nodes may
 // coalesce intervals to bound memory. Coverage is a conservative

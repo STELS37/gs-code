@@ -682,8 +682,9 @@ if(process.argv.includes("--observed-graph")&&!process.argv.includes("--observed
 // All variants compute the same GS program and are independently checked.
 if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-pull-multi-compare")){
   const option=name=>process.argv.find(a=>a.startsWith(name+"="))?.slice(name.length+1),
-    n=Number(option("--observed-length")??65536),budgetMiB=Number(option("--observed-budget-mib")??48);
-  if(!Number.isSafeInteger(n)||n<4096||!Number.isFinite(budgetMiB)||budgetMiB<=0)
+    n=Number(option("--observed-length")??65536),budgetMiB=Number(option("--observed-budget-mib")??48),
+    lawCompare=process.argv.includes("--observed-pull-law-compare"),rounds=Number(option("--observed-rounds")??3);
+  if(!Number.isSafeInteger(n)||n<4096||!Number.isFinite(budgetMiB)||budgetMiB<=0||!Number.isSafeInteger(rounds)||rounds<1)
     throw new Error("Invalid observed multi-root benchmark options");
   const p=compileNative([
     "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
@@ -695,7 +696,7 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
     "fn peek(t:ints,u:ints,j:int)->int=ints_get(lookup(t,u),j,-7);",
     "fn compound(s:ints,t:ints,u:ints)->int=first(s,t,u)+ints_len(lookup(t,u));"
   ].join("\n")),opts={resources:false,maxMemoBytes:Math.floor(budgetMiB*1024*1024)};
-  for(const workload of ["sparse-multi","dense-multi","dense-single"]){
+  for(const workload of lawCompare?["sparse-multi","dense-multi"]:["sparse-multi","dense-multi","dense-single"]){
     const dense=workload!=="sparse-multi",multi=workload!=="dense-single",
       s=Array.from({length:n},(_,i)=>String(dense?i:i%512)),
       q=Array.from({length:n},(_,i)=>String(dense?i:i%512+256)),
@@ -705,7 +706,9 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
       first=req("first",{s:"s",t:"t",u:"u"}),
       requests=multi?[req("peek",{t:"t",u:"u"},{j:17}),first,
         req("second",{s:"q",t:"t",u:"u"}),req("compound",{s:"s",t:"t",u:"u"})]:[first],
-      routes=multi?[["eager",{observedPull:false}],["shared",{observedPullAligned:false}],["aligned",{}]]:
+      routes=multi?(lawCompare?
+        [["aligned",{observedPullReadLaws:false}],["read-law",{}]]:
+        [["eager",{observedPull:false}],["shared",{observedPullAligned:false}],["aligned",{}]]):
         [["first-hit",{observedPullAdaptive:false}],["adaptive",{}]],
       samples=Object.fromEntries(routes.map(([name])=>[name,[]]));
     function expected(state){
@@ -727,6 +730,9 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
           alignedRows:e.observedPullAlignedRows,driverReads:e.observedPullAlignedDriverReads,
           rowHits:e.observedPullRowHits,rowWorkspaceBytes:e.observedPullRowWorkspaceBytes,
           evidenceShares:e.observedPullEvidenceShares,transferShares:e.observedPullTransferShares,
+          lawLeaves:e.observedPullLawSharedLeaves,lawRows:e.observedPullLawSharedRows,
+          lawComparedRows:e.observedPullLawComparedRows,validationHits:e.observedPullEvidenceValidationHits,
+          observedReads:e.observedReads,evidenceReplays:e.observedPullEvidenceReplays,
           memoBytes:e.observedPullMemoBytes,probationBytes:e.observedPullProbationBytes,
           workspaceBytes:e.observedPullWorkspaceBytes,skippedAdmissions:e.observedPullMemoSkips,
           retainedBytes:r.value.execution.retainedBytes};
@@ -743,10 +749,10 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
         return {cold,unused,used,once};
       }finally{d.close();}
     }
-    for(let round=0;round<3;round++)
+    for(let round=0;round<rounds;round++)
       for(const [name,config] of round%2?routes.slice().reverse():routes)samples[name].push(trial(config));
     const results=Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,
       Object.fromEntries(["cold","unused","used","once"].map(k=>[k,{...rows[0][k],ms:median(rows.map(r=>r[k].ms))}]))]));
-    console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:requests.length,budgetMiB,results,checked:true}));
+    console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:requests.length,budgetMiB,rounds,results,checked:true}));
   }
 }

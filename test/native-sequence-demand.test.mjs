@@ -3114,6 +3114,8 @@ test("aligned pull computes dense coordinates once and shares exact transfer evi
     assert.equal(r.execution.observedPhysicalReads,2*n);
     assert.equal(r.execution.observedPullTransferShares,1);
     assert.ok(r.execution.observedPullEvidenceShares>0);
+    assert.equal(r.execution.observedPullLawSharedRows,n);
+    assert.equal(r.execution.observedReads,2*n);
     assert.equal(resources.stats().pinnedBytes,0);
     function edit(name,edits,apply){
       const length=initial[name].length;
@@ -3126,6 +3128,8 @@ test("aligned pull computes dense coordinates once and shares exact transfer evi
     const warm=edit("u",[[17,1,["101"]]],()=>{u[17]="101";});
     assert.equal(warm.observedPatchedRows,2);
     assert.equal(warm.observedPullProjectedRows,1);
+    assert.equal(warm.observedPullLawSharedRows,1);
+    assert.ok(warm.observedPullEvidenceValidationHits>0);
     // Equal lengths no longer imply equal physical leaf geometry.
     edit("q",[[7,0,["-1"]],[n-1,1,[]]],()=>{q.splice(7,0,"-1");q.pop();});
     edit("u",[[255,2,["-117","99"]]],()=>{u[255]="-117";u[256]="99";});
@@ -3210,5 +3214,107 @@ test("aligned nested observations keep distinct branches, absence and source len
     edit("v",2,1,[String(1n<<180n)]);
     const ordinary=runNativeSequenceDemand(p,req,{initial},{...options,observedPull:false});
     assert.deepEqual(r.epochs[0].values,ordinary.epochs[0].values);
+  }finally{d.close();}
+});
+
+
+test("canonical read laws share only identical actual reads across lazy arithmetic and independent driver edits",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn a(acc:int,x:int,i:int,t:ints)->int=acc+(x<0?ints_len(t):ints_get(t,x,ints_get(t,0,0)))*i;",
+    "fn b(sum:int,y:int,j:int,z:ints)->int=sum+(y<0?ints_len(z)+1:ints_get(z,y,ints_get(z,0,9)))*(j+1);",
+    "fn c(acc:int,x:int,i:int,t:ints)->int=acc+(x<=0?ints_len(t):ints_get(t,x,ints_get(t,0,0)))*i;",
+    "fn first(s:ints,t:ints,u:ints)->int=fold(a,s,7,lookup(t,u));",
+    "fn second(s:ints,t:ints,u:ints)->int=fold(b,s,11,lookup(t,u));",
+    "fn third(s:ints,t:ints,u:ints)->int=fold(c,s,13,lookup(t,u));"
+  ].join("\n")),n=4096,m=1024,
+    s=Array.from({length:n},(_,i)=>String([-1,0,1,3,m,m+3,5,7][i%8])),
+    q=s.slice(),t=Array.from({length:m},(_,i)=>String(i%127)),
+    u=Array.from({length:128},(_,i)=>String(i%23-11)),
+    initial={s,q,t,u},req=[
+      namedRequest("first",{s:"s",t:"t",u:"u"}),
+      namedRequest("second",{s:"q",t:"t",u:"u"}),
+      namedRequest("third",{s:"s",t:"t",u:"u"})
+    ],resources=createNativeResourcePool({maxBytes:12*1024*1024}),
+    options={resources,maxMemoBytes:8*1024*1024};
+  const get=(xs,i,f)=>i>=0n&&i<BigInt(xs.length)?BigInt(xs[Number(i)]):f;
+  function expected(){
+    const v=t.map(x=>get(u,BigInt(x),-1n)),len=BigInt(v.length);
+    return [
+      s.reduce((a,x,i)=>a+(BigInt(x)<0n?len:get(v,BigInt(x),get(v,0n,0n)))*BigInt(i),7n),
+      q.reduce((a,x,i)=>a+(BigInt(x)<0n?len+1n:get(v,BigInt(x),get(v,0n,9n)))*BigInt(i+1),11n),
+      s.reduce((a,x,i)=>a+(BigInt(x)<=0n?len:get(v,BigInt(x),get(v,0n,0n)))*BigInt(i),13n)
+    ];
+  }
+  const d=createNativeRevisionDemand(options);
+  try{
+    let r=d.run(p,req,{initial});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullLawSharedRows,n);
+    assert.equal(r.execution.observedPullLawComparedRows,n);
+    assert.ok(r.execution.observedPullLawSharedLeaves>0);
+    function edit(name,at,remove,insert){
+      const xs=initial[name],length=xs.length;
+      xs.splice(at,remove,...insert);
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{[name]:{length,edits:[[at,remove,insert]]}}]});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(resources.stats().pinnedBytes,0);
+      return r.epochs[0].execution;
+    }
+    edit("u",0,1,["99"]);
+    edit("q",17,1,["5"]);
+    edit("u",5,1,["-101"]);
+    edit("t",0,m,[]);
+    edit("t",0,0,["0","1","2","5"]);
+    edit("q",17,1,["0"]);
+    edit("u",1,1,[String(1n<<180n)]);
+    const baseline=runNativeSequenceDemand(p,req,{initial},{resources:false,maxMemoBytes:8*1024*1024,observedPullReadLaws:false});
+    assert.deepEqual(r.epochs[0].values,baseline.epochs[0].values);
+    d.resize(0);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.retainedBytes,0);
+  }finally{d.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
+});
+
+
+test("a driver-independent read law shares evidence without comparing different input values",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn a(acc:int,x:int,i:int,t:ints)->int=acc+x*ints_get(t,i,0);",
+    "fn b(acc:int,y:int,j:int,t:ints)->int=acc+(y+1)*ints_get(t,j,7);",
+    "fn first(s:ints,t:ints,u:ints)->int=fold(a,s,7,lookup(t,u));",
+    "fn second(s:ints,t:ints,u:ints)->int=fold(b,s,11,lookup(t,u));"
+  ].join("\n")),n=4096,
+    s=Array.from({length:n},(_,i)=>String(i%19-9)),
+    q=s.map(x=>String(BigInt(x)*-3n+7n)),
+    t=s.map((_,i)=>String(i%128)),u=t.slice(0,128),
+    initial={s,q,t,u},req=[
+      namedRequest("first",{s:"s",t:"t",u:"u"}),
+      namedRequest("second",{s:"q",t:"t",u:"u"})
+    ],options={resources:false,maxMemoBytes:8*1024*1024};
+  const get=(i,f)=>i<t.length?BigInt(u[Number(t[i])]??-1):f;
+  const expected=()=>[
+    s.reduce((a,x,i)=>a+BigInt(x)*get(i,0n),7n),
+    q.reduce((a,x,i)=>a+(BigInt(x)+1n)*get(i,7n),11n)
+  ];
+  const d=createNativeRevisionDemand(options);
+  try{
+    let r=d.run(p,req,{initial});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullLawSharedRows,n);
+    assert.equal(r.execution.observedPullLawComparedRows,0);
+    assert.equal(r.execution.observedReads,2*n);
+    u[7]="-117";
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{u:{length:u.length,edits:[[7,1,["-117"]]]}}]});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullLawSharedRows,n/128);
+    assert.equal(r.execution.observedPullLawComparedRows,0);
+    q[7]="111";
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{q:{length:n,edits:[[7,1,["111"]]]}}]});
+    assert.deepEqual(r.epochs[0].values,expected());
   }finally{d.close();}
 });

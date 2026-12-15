@@ -22,7 +22,7 @@ import {nativeRegionScalarExpression} from "./native-owned-graph.mjs";
 import {createNativeSequenceObservations,mergeNativeObservationCoverage,nativeObservationImpact,nativeObservationDifferences,
   packNativeObservation,packNativeObservationRows,unpackNativeObservationRows,mergeNativePackedObservation,
   nativePackedObservationInfo,nativePackedObservationEntries,nativePackedObservationIntersects,
-  validNativePackedObservation,stripNativeObservationIncidence,repairNativePackedObservation,compileNativeObservedTerm} from "./native-read-observation.mjs";
+  validNativePackedObservation,stripNativeObservationIncidence,repairNativePackedObservation,compileNativeObservedTerm,createNativeObservedReadLaws} from "./native-read-observation.mjs";
 import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,reduceNativeAlignedSequenceBlocks,projectNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices,nativeSequenceWeakWitness,restoreNativeSequenceWeakWitness,nativeSequenceSameRoot,nativeProjectionNodeValues,createNativeSequenceReader} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
@@ -313,6 +313,8 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   observedPullProbationNodes:0,observedPullAlignedGroups:0,observedPullAlignedSinks:0,
   observedPullAlignedRows:0,observedPullAlignedDriverReads:0,observedPullRowHits:0,
   observedPullRowWorkspaceBytes:0,observedPullEvidenceShares:0,observedPullTransferShares:0,
+  observedPullLawSharedLeaves:0,observedPullLawSharedRows:0,observedPullLawComparedRows:0,
+  observedPullEvidenceValidationHits:0,
   residentStreamDemands:0,residentStreamGroups:0,residentStreamProducerStages:0,
   residentStreamInputReads:0,residentStreamStageEvaluations:0,residentStreamSinkEvaluations:0,
   residentStreamEvaluatedBlocks:0,residentStreamEvaluatedRows:0,residentStreamReusedBlocks:0,
@@ -324,9 +326,9 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   residentAlignedDemands:0,residentAlignedGroups:0,residentAlignedPartitions:0,
   residentAlignedSourceReads:0,residentAlignedSecondaryReads:0,residentAlignedFixedReads:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,positionalGuards=true,alignedStreams=true,observedFilters=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,positionalGuards=true,alignedStreams=true,observedFilters=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
-  const nodeIds=new WeakMap(),lineage=[];
+  const nodeIds=new WeakMap(),lineage=[],sharedReadRelations=new WeakSet();
   // Store only sparse changed values, never old input roots or programs.
   // This disposable lineage shares the existing cache, and is capped
   // separately so historical changes cannot displace all live summaries.
@@ -625,6 +627,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     function pullScalarAccess(pull,point,length){
       const consumer=++pull.consumer;
       let active;
+      const originalPoint=point,originalLength=length;
       function emit(kind,values,index,value,physical=false){
         if(kind===0){
           if(physical)metrics.observedPhysicalReads++;
@@ -742,7 +745,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         }
         return value;
       }
-      const access={get,length(values){
+      const access={get,mute(value){point=value?undefined:originalPoint;length=value?undefined:originalLength;},length(values){
         let node;while((node=pull.nodes.get(values)))values=node.input;
         emit(1,values,values.length);
       }};
@@ -1077,42 +1080,54 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         if(activeRepair)metrics.observedRepairBlocks++;
         return activeRepair;
       }
-      function row(j,repair){
-        rowBit=incidence?1n<<BigInt(j):0n;
+      function row(j,repair,forward=false){
+        rowBit=incidence&&(!forward||repair)?1n<<BigInt(j):0n;
         if(repair&&!(repair.mask&rowBit)){metrics.observedReusedWithinBlock++;return false;}
         metrics.observedStepEvaluations++;
         if(repair)metrics.observedPatchedRows++;
         return true;
       }
-      function finish(rows){
-        incidence=incidence&&![...observed.values()].some(f=>f.reads.whole);
-        const facts=new Map(),old=activeRepair?.prior.facts,
-          ids=new Set([...(old?.keys()??[]),...observed.keys()]);
-        for(const id of ids){
-          const fact=observed.get(id),prior=old?.get(id)?.evidence;
-          // In a multi-consumer leaf, the first exact fact relation may
-          // not yet have a retained owner when the second is sealed.
-          // Compare the actual immutable coordinate/value and incidence
-          // maps before packing, so equal facts share one in-flight
-          // certificate, not just a later hash candidate.
-          const shared=pull?.alignedEvidence?.leaf,
-            known=shared?.get(id),reads=fact?.reads,uses=fact?.uses,
-            lengthUses=fact?.lengthUses??0n,n=rows?.length??0,mask=activeRepair?.mask;
-          let evidence;
-          if(known&&known.prior===prior&&known.mask===mask&&known.n===n&&known.incidence===incidence&&
-            known.lengthUses===lengthUses&&known.reads?.whole===reads?.whole&&known.reads?.length===reads?.length&&
-            equalMap(known.reads?.points,reads?.points)&&equalMap(known.uses,uses)){
-            evidence=known.evidence;metrics.observedPullEvidenceShares++;
-          }else{
-            const packed=activeRepair?repairPayload(prior,mask,fact,n):
-              packNativeObservation(fact.reads,incidence?uses:undefined,lengthUses,n);
-            if(!packed)continue;
-            evidence=intern(incidence?packed:stripNativeObservationIncidence(packed));
-            shared?.set(id,{prior,mask,n,incidence,reads,uses,lengthUses,evidence});
+      function finish(rows,shared){
+        let facts;
+        if(shared){
+          // Token wrappers remain independently owned by each sink.
+          // Only the immutable exact relation is shared.
+          incidence=!!shared.rows;
+          facts=new Map();
+          for(const [id,fact] of shared.facts){
+            sharedReadRelations.add(fact.evidence);
+            facts.set(id,{token:fact.token,evidence:fact.evidence});
           }
-          metrics.observedPackedPoints+=fact?.reads.points.size??0;
-          metrics.observedPackedPayloadBytes+=evidence.bytes;
-          facts.set(id,{token:byId.get(id).token,evidence});
+        }else{
+          incidence=incidence&&![...observed.values()].some(f=>f.reads.whole);
+          facts=new Map();
+          const old=activeRepair?.prior.facts,ids=new Set([...(old?.keys()??[]),...observed.keys()]);
+          for(const id of ids){
+            const fact=observed.get(id),prior=old?.get(id)?.evidence;
+            // In a multi-consumer leaf, the first exact fact relation may
+            // not yet have a retained owner when the second is sealed.
+            // Compare the actual immutable coordinate/value and incidence
+            // maps before packing, so equal facts share one in-flight
+            // certificate, not just a later hash candidate.
+            const shared=pull?.alignedEvidence?.leaf,
+              known=shared?.get(id),reads=fact?.reads,uses=fact?.uses,
+              lengthUses=fact?.lengthUses??0n,n=rows?.length??0,mask=activeRepair?.mask;
+            let evidence;
+            if(known&&known.prior===prior&&known.mask===mask&&known.n===n&&known.incidence===incidence&&
+              known.lengthUses===lengthUses&&known.reads?.whole===reads?.whole&&known.reads?.length===reads?.length&&
+              equalMap(known.reads?.points,reads?.points)&&equalMap(known.uses,uses)){
+              evidence=known.evidence;metrics.observedPullEvidenceShares++;
+            }else{
+              const packed=activeRepair?repairPayload(prior,mask,fact,n):
+                packNativeObservation(fact.reads,incidence?uses:undefined,lengthUses,n);
+              if(!packed)continue;
+              evidence=intern(incidence?packed:stripNativeObservationIncidence(packed));
+              shared?.set(id,{prior,mask,n,incidence,reads,uses,lengthUses,evidence});
+            }
+            metrics.observedPackedPoints+=fact?.reads.points.size??0;
+            metrics.observedPackedPayloadBytes+=evidence.bytes;
+            facts.set(id,{token:byId.get(id).token,evidence});
+          }
         }
         observed=undefined;activeRepair=undefined;
         if(!incidence)return {facts};
@@ -1131,6 +1146,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           let evidence;
           if(known&&known.a===a&&known.b===b){
             evidence=known.evidence;metrics.observedPullEvidenceShares++;
+            if(sharedReadRelations.has(a)||sharedReadRelations.has(b))sharedReadRelations.add(evidence);
           }else{
             evidence=intern(mergeNativePackedObservation(a,b));
             shared?.set(id,{a,b,evidence});
@@ -1167,24 +1183,34 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           const source=byId.get(id);
           if(!source){metrics.observedInvalidatedBlocks++;return;}
           if(fact.token===source.token)continue;
-          const evidence=fact.evidence,c=nativePackedObservationInfo(evidence),
-            lengthChanged=c.length!==undefined&&c.length!==source.value.length;
-          let valid=false;
-          if(!c.whole){
-            const changed=c.hasPoints?impact(source,fact.token):[];
-            if(c.hasPoints)metrics.observedImpactChecks++;
-            const affected=changed===null||nativePackedObservationIntersects(evidence,changed);
-            if(prior.rows&&c.incidence){
-              if(lengthChanged)mask|=c.lengthUses;
-              if(affected)for(const [point,value,rows] of nativePackedObservationEntries(evidence,changed)){
-                metrics.observedPointChecks++;
-                if(nativeSequenceAt(source.value,point)!==value)mask|=rows;
-              }
-              continue;
+          const evidence=fact.evidence,detailed=!!prior.rows,
+            checks=sharedReadRelations.has(evidence)?pull?.alignedEvidence?.validation:undefined,
+            known=checks?.get(evidence);
+          let valid,changedRows=0n;
+          if(known&&known.source===source.value&&known.id===source.id&&known.current===source.token&&
+            known.token===fact.token&&known.detailed===detailed){
+            ({valid,changedRows}=known);metrics.observedPullEvidenceValidationHits++;
+          }else{
+            valid=false;
+            const c=nativePackedObservationInfo(evidence),repair=detailed&&c.incidence,
+              lengthChanged=c.length!==undefined&&c.length!==source.value.length;
+            if(!c.whole){
+              const changed=c.hasPoints?impact(source,fact.token):[];
+              if(c.hasPoints)metrics.observedImpactChecks++;
+              const affected=changed===null||nativePackedObservationIntersects(evidence,changed);
+              if(repair){
+                if(lengthChanged)changedRows|=c.lengthUses;
+                if(affected)for(const [point,value,rows] of nativePackedObservationEntries(evidence,changed)){
+                  metrics.observedPointChecks++;
+                  if(nativeSequenceAt(source.value,point)!==value)changedRows|=rows;
+                }
+                valid=true;
+              }else if(!lengthChanged&&!affected)valid=true;
+              else if(c.exact)valid=validNativePackedObservation(evidence,source.value,()=>metrics.observedPointChecks++,changed);
             }
-            if(!lengthChanged&&!affected)valid=true;
-            else if(c.exact)valid=validNativePackedObservation(evidence,source.value,()=>metrics.observedPointChecks++,changed);
+            checks?.set(evidence,{source:source.value,id:source.id,current:source.token,token:fact.token,detailed,valid,changedRows});
           }
+          mask|=changedRows;
           if(!valid){metrics.observedInvalidatedBlocks++;return;}
         }
         if(mask){
@@ -1249,10 +1275,13 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         const detailed=!!context&&!!plan.affine?.unitMultiplier&&count<=256,
           repair=context?.begin(node,detailed,index,span),
           rows=detailed?(repair?unpackNativeObservationRows(repair.prior.rows):[]):undefined;
-        let transfer=repair?{...repair.prior.output}:{multiplier:1n,offset:0n},state=incoming;
+        let transfer=repair?{...repair.prior.output}:{multiplier:1n,offset:0n},state=incoming,forward=false;
         return {
+          detailed,repair,canShare:!!context&&compiled,
+          share(){forward=true;observer.mute(true);},
           step(value,j,indexValue){
-            if(context&&!context.row(j,repair))return;
+            if(context&&!context.row(j,repair,forward))return;
+            if(forward)metrics.observedPullLawSharedRows++;
             if(compiled){
               slots[1]=value;slots[2]=indexValue;
               if(context)metrics.observedScalarPlanRows++;
@@ -1268,7 +1297,11 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
               else{env.set(a,state);state=term(plan.body);}
             }
           },
-          finish(){return {output:plan.affine?transfer:state,...(context?context.finish(rows):{facts})};}
+          finish(shared){
+            try{return {output:plan.affine?transfer:state,...(context?context.finish(rows,shared):{facts})};}
+            finally{if(forward)observer.mute(false);}
+          },
+          close(){if(forward)observer.mute(false);}
         };
       }
       function block(values,index,incoming,node){
@@ -1317,7 +1350,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     // are shared. Partial spans retain an exact local coordinate key.
     function executeAlignedPull(group,pull){
       group.started=true;
-      const columns=[],columnIds=new Map(),work={},transfers=new Map();
+      const columns=[],columnIds=new Map(),work={},transfers=new Map(),
+        readLaw=observedPullReadLaws?createNativeObservedReadLaws():undefined;
       for(const sink of group.sinks){
         const {input,step,seed,captures,plan}=sink,
           identity=JSON.stringify([scope.implementation(step.name),[input,...captures].map(pull.identity)]);
@@ -1326,19 +1360,65 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         let column=columnIds.get(input);
         if(column===undefined){column=columns.length;columnIds.set(input,column);columns.push(input);}
         const kernel=observedFoldKernel(step,seed,captures,plan,observedFoldContext(step,captures,plan,pull),pull);
-        transfers.set(identity,{sinks:[sink],kernel,columns:[column]});
+        const law=kernel.context&&readLaw?.(plan.affine.unitMultiplier?[plan.affine.offset]:
+          [plan.affine.multiplier,plan.affine.offset],step.parameters,
+          [["seed",pull.identity(seed)],["driver"],["ordinal"],...captures.map(pull.identity)]);
+        // Identical admitted captures also imply the same source
+        // namespace and observation budget in both recorders.
+        const relation=law===undefined||!kernel.context?undefined:JSON.stringify([law.key,captures.map(pull.identity)]);
+        transfers.set(identity,{sinks:[sink],kernel,columns:[column],relation,readVaries:law?.varies});
       }
-      const demands=[...transfers.values()];
+      const demands=[...transfers.values()],lawCounts=new Map();
+      for(const d of demands)if(d.relation!==undefined)lawCounts.set(d.relation,(lawCounts.get(d.relation)??0)+1);
+      const shareLaws=[...lawCounts.values()].some(n=>n>1);
       // A single leaf owns the mutable comparison witnesses. Parent
       // compositions keep only the most recent exact payload pair per
       // source, never a second persistent dependency cache.
-      const sharedEvidence={leaf:new Map(),merged:new Map()};
+      const sharedEvidence={leaf:new Map(),merged:new Map(),
+        validation:observedPullReadLaws&&demands.length>1?new WeakMap():undefined};
       pull.alignedEvidence=sharedEvidence;
       const span=(view,count)=>view.offset===0&&count===view.node.length?undefined:":"+view.offset+"/"+count;
       let closeRow,opened=false,scratch;
       function rowScope(){
         if(!opened){opened=true;closeRow=pull.openRow();scratch=pull.row;}
         return scratch;
+      }
+      function sameRepair(a,b){
+        if(a===b)return true;
+        if(!a||!b||a.mask!==b.mask||a.prior.facts.size!==b.prior.facts.size)return false;
+        for(const [id,fact] of a.prior.facts)
+          if(b.prior.facts.get(id)?.evidence!==fact.evidence)return false;
+        return true;
+      }
+      function sameDriver(a,b,count,repair){
+        if(a.values===b.values&&a.offset===b.offset&&a.stride===b.stride)return true;
+        if(repair){
+          let bits=repair.mask;
+          while(bits){
+            const bit=bits&-bits,j=bit.toString(2).length-1;
+            bits^=bit;metrics.observedPullLawComparedRows++;
+            if(a.values[a.offset+j*a.stride]!==b.values[b.offset+j*b.stride])return false;
+          }
+          return true;
+        }
+        let j=0;
+        for(;j<count;j++)if(a.values[a.offset+j*a.stride]!==b.values[b.offset+j*b.stride])break;
+        metrics.observedPullLawComparedRows+=Math.min(j+1,count);
+        return j===count;
+      }
+      function shareReadLaws(live,count){
+        const leaders=new Map();
+        for(const entry of live){
+          const {d,column,block}=entry;
+          if((lawCounts.get(d.relation)??0)<2||!block.canShare)continue;
+          let group=leaders.get(d.relation);
+          if(!group){group=[];leaders.set(d.relation,group);}
+          const leader=group.find(other=>block.detailed===other.block.detailed&&
+            sameRepair(block.repair,other.block.repair)&&
+            (!d.readVaries&&!other.d.readVaries||sameDriver(column,other.column,count,block.repair)));
+          if(leader){entry.leader=leader;block.share();metrics.observedPullLawSharedLeaves++;}
+          else group.push(entry);
+        }
       }
       try{
         const results=reduceNativeAlignedSequenceBlocks(columns,0,group.length,demands,{
@@ -1361,13 +1441,17 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             });
             sharedEvidence.leaf.clear();
             try{
+              if(shareLaws&&live.length>1)shareReadLaws(live,count);
               for(let j=0;j<count;j++){
                 if(shared){shared.cells.clear();shared.bytes=0;shared.serial=++pull.rowSerial;}
                 const at=BigInt(index+j);
                 for(const {column,block} of live)block.step(column.values[column.offset+j*column.stride],j,at);
               }
-              return new Map(live.map(({d,block})=>[d,block.finish()]));
+              const results=new Map();
+              for(const {d,block,leader} of live)results.set(d,block.finish(leader?results.get(leader.d):undefined));
+              return results;
             }finally{
+              for(const {block} of live)block.close();
               if(shared){shared.cells.clear();shared.bytes=0;}
               sharedEvidence.leaf.clear();pull.row=undefined;
             }
