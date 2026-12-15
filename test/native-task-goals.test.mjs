@@ -627,3 +627,17 @@ test("new compact goals have one canonical identity across tree and DAG input, w
     assert.ok(repaired.attempts.some(a=>a.kind==="goal-expression"));
   }finally{await direct.close();}
 });
+
+test("compact guarded relations compile to the same typed task without widening guard scope",()=>{
+  const p=compileNative("fn f(x:int)->int=x;");
+  const text="f when x>=0: result+1==before.result && result>=0";
+  const structured={function:"f",when:op("gte",x,literal(0)),ensures:[
+    op("and",op("eq",op("add",after,literal(1)),before),op("gte",after,literal(0)))]};
+  assert.deepEqual(compileNativeTask(p,[text]),compileNativeTask(p,[structured]));
+  assert.deepEqual(compileNativeTask(p,[text]),compileNativeTask(p,[text.replace("result+1","after.result+1").replace("&& result","&& after.result")]));
+  for(const bad of ["f: x+1","f when x: result==x","f when before.result>=0: result==x",
+    "f when result>=0: result==x","f when x>=0 = x","f: missing(x)==result","f: result==x; f=0;"])
+    assert.throws(()=>compileNativeTask(p,[bad]),/GS /,bad);
+  const bool=compileNative("fn flag(x:int)->bool=x>=0;");
+  assert.ok(compileNativeTask(bool,["flag: result==before.result"]));
+});

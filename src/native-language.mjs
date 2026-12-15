@@ -7,6 +7,7 @@ import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
+import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
 
 import {nativeSequenceBuilderPlan,executeNativeAppend} from "./native-append.mjs";
 import {lexNative} from "./native-lexer.mjs";
@@ -72,18 +73,91 @@ function nativeParser(source,variableName){
 // An agent can state a result directly against the baseline signature. Parse
 // one GS expression in contract scope, then use the ordinary task compiler.
 export function parseNativeGoal(source,functions){
-  const {ident,need,match,expr}=nativeParser(source,s=>s==="before.result"?s:"arg."+s);
+  let relational=false;
+  const {ident,need,match,expr}=nativeParser(source,s=>s==="before.result"?s:
+    relational&&(s==="result"||s==="after.result")?"after.result":"arg."+s);
   const name=ident(),fn=functions.get(name);
   if(!fn)fail("Unknown goal function "+name);
+  const inputs=new Map(fn.parameters.map(p=>[p.name,p.type]));
+  const when=match("when")?expr(inputs):undefined;
+  if(when&&when.type!=="bool")fail("goal guard must be bool");
+  relational=match(":");
+  if(when&&!relational)fail("expected relational goal after guard");
+  if(relational){
+    const scope=new Map([...inputs,["result",fn.resultType],["after.result",fn.resultType],["before.result",fn.resultType]]);
+    const predicate=expr(scope);match(";");need("");
+    if(predicate.type!=="bool")fail("goal relation must be bool");
+    return {function:name,...(when?{when}:{}),ensures:[predicate]};
+  }
   const forward=match("=>");
   if(!forward)need("=");
-  const inputs=new Map(fn.parameters.map(p=>[p.name,p.type]));
   inputs.set("before.result",fn.resultType);
   const value=expr(inputs);
   match(";");need("");
   if(value.type!==fn.resultType)fail("goal type differs from result type of "+name);
   return {function:name,ensures:[{op:"eq",args:[{op:"var",name:"after.result"},value]}],
     ...(forward?{forward:true}:{})};
+}
+// One integer result, a unit coefficient, and an arbitrary expression
+// over the other operands. Use the existing exact polynomial basis;
+// independent subgraphs are opaque atoms, not expanded computations.
+// The returned bound is a constructive identity, not a proof of the
+// feasibility of all surrounding constraints.
+export function nativeIntegerResultBound(predicate,resultName="after.result"){
+  const operator=predicate.op;
+  if(!["eq","lt","lte","gt","gte"].includes(operator)||predicate.args?.length!==2||
+    predicate.args.some(a=>a.type!=="int"))return;
+  let [left,right]=predicate.args;
+  if(operator==="gt"||operator==="gte")[left,right]=[right,left];
+  const strict=operator==="lt"||operator==="gt",equality=operator==="eq";
+  const result=n=>n.op==="var"&&n.name===resultName;
+  const dependent=new Map();
+  mapNativeExpressionGraph([left,right],(n,args)=>{
+    const value=result(n)||!!args?.some(Boolean);dependent.set(n,value);return value;
+  });
+  const node=(op,...args)=>({op,type:"int",args});
+  function bound(value,lower){
+    return {kind:equality?"exact":lower?"lower":"upper",
+      expression:strict?node(lower?"add":"sub",value,int(1)):value};
+  }
+  // Avoid normalization of an already isolated result or its bound.
+  if(result(left)&&!dependent.get(right))return bound(right,false);
+  if(result(right)&&!dependent.get(left))return bound(left,true);
+  if(!dependent.get(left)&&!dependent.get(right))return;
+  const atoms=[],slots=new Map(),names=[{name:"$result"}];
+  const variable=name=>({op:"var",type:"int",name});
+  function atom(n){
+    const key=nativeExpressionObjectHash(n);
+    if(!slots.has(key)){
+      const name="$atom"+atoms.length;
+      slots.set(key,variable(name));atoms.push(n);names.push({name});
+    }
+    return slots.get(key);
+  }
+  // A result-dependent non-ring operation is outside this exact
+  // construction. An independent one is simply an input expression.
+  const input=n=>n.type!=="int"?undefined:n.op==="literal"?n:atom(n);
+  // Skip the interior of an independent operand; only its maximal
+  // boundary becomes a polynomial variable, not every descendant.
+  const [a,b]=mapNativeExpressionGraph([left,right],(n,args)=>{
+    if(result(n))return variable("$result");
+    if(n.type!=="int"||!["add","sub","neg","mul"].includes(n.op))return;
+    const children=args.map((v,i)=>dependent.get(n.args[i])?v:input(n.args[i]));
+    if(children.every(Boolean))return {...n,args:children};
+  },n=>!dependent.get(n)).map((v,i)=>dependent.get(i===0?left:right)?v:input(i===0?left:right));
+  if(!a||!b)return;
+  const terms=recurrencePolynomialTerms(node("sub",a,b),names);
+  if(!terms)return;
+  const carrying=terms.filter(t=>t.powers[0]===0);
+  if(carrying.length!==1||carrying[0].powers.length!==2||carrying[0].powers[1]!==1||
+    carrying[0].coefficient!==1n&&carrying[0].coefficient!==-1n)return;
+  const slope=carrying[0].coefficient,offset=terms.filter(t=>t.powers[0]!==0),
+    isolated=termExpression(offset.map(t=>({...t,coefficient:-slope*t.coefficient})),names.map(n=>n.name));
+  const expression=mapNativeExpressionGraph([isolated],(n,args)=>{
+    if(n.op==="var")return atoms[Number(n.name.slice(5))];
+    return args===undefined?n:{...n,args};
+  })[0];
+  return bound(expression,slope===-1n);
 }
 // An exact result equality supplies a target expression independent of
 // the candidate result. Repair and consistency use the same extraction.
@@ -116,6 +190,10 @@ function exactResultExpressions(e,resultName){
     const [a,b]=n.args;
     if(result(a)&&independent(b))out.push(b);
     else if(result(b)&&independent(a))out.push(a);
+    else {
+      const bound=nativeIntegerResultBound(n,resultName);
+      if(bound?.kind==="exact")out.push(bound.expression);
+    }
   }
   return out;
 }

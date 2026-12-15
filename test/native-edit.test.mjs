@@ -202,3 +202,15 @@ test("standard MCP accepts a compact declaration and body edit without inspectin
     assert.equal(readFileSync(file,"utf8"),source);
   }finally{await client.close();}
 });
+
+test("constructive declarations solve unit-affine result equations with opaque input expressions",async()=>{
+  const source="fn net(gross:int,fee:int)->int ensures result+fee==gross; fn inverse(x:int,fee:int)->int ensures 2*result-result+fee==x*x;";
+  const p=compileNative(source,{schema:nativeGraphSchema});
+  assert.equal(runNativeProgram(p,"net",{gross:17,fee:2}),15n);
+  assert.equal(runNativeProgram(p,"inverse",{x:9,fee:2}),79n);
+  const session=await createNativeEditSession({program:p});
+  try{assert.equal((await session.status()).status,"proven");}finally{await session.close();}
+  for(const bad of ["fn f(x:int)->int ensures 2*result==x;","fn f(x:int)->int ensures result*result==x;",
+    "fn f(x:int)->int ensures result+x==result;","fn f(x:int)->int ensures result>=x;"])
+    assert.throws(()=>compileNative(bad),/exact constructive result/);
+});

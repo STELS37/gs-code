@@ -842,9 +842,17 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         }
       }
     }
+    discovery=discoverNativeRepairs(head,goals,baselineGoals);
+    for(const {kind,operations} of discovery.constructive(maxSites)){
+      if(attempts.length>=maxCandidates)return result("search-exhausted",
+        {reason:"Candidate budget exhausted; the repair space has not been exhausted"},"candidate-budget");
+      const attempt={kind,...(operations.length===1?{target:copy(operations[0].target)}:{sites:operations.map(op=>copy(op.target))})};
+      attempts.push(attempt);
+      const preview=await tryConcrete(operations,attempt);
+      if(preview)return result("solution",{...(operations.length===1?{operation:operations[0]}:{operations}),preview});
+    }
     if(!samples.size)return result("not-established",{reason:"No concrete task counterexample",
       taskGoals:goalPage(baselineGoals,options.offset,options.limit)});
-    discovery=discoverNativeRepairs(head,goals,baselineGoals);
     for(const candidate of discovery.candidates()){
       if(attempts.length>=maxCandidates)return result("search-exhausted",
         {reason:"Candidate budget exhausted; the repair space has not been exhausted"},"candidate-budget");

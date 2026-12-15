@@ -138,3 +138,60 @@ test("single-site repair searches the intersection of failing goal dependencies,
     assert.equal((await s.status({limit:0})).pending.length,0);
   }finally{await s.close();}
 });
+
+test("constructive relations isolate an integer result and intersect guarded bounds without searching source sites",async()=>{
+  const source="fn f(x:int,fee:int)->int ensures true=x; fn stable(x:int,fee:int)->int ensures result==0=f(x,fee)-f(x,fee);",
+    cases=[
+      [["f: result+fee==before.result"],(x,h)=>x-h],
+      [["f: 2*result-result+fee==x*x"],(x,h)=>x*x-h],
+      [["f: result*result-result*result+result==x+fee"],(x,h)=>x+h],
+      [["f when fee>=0: result>=0","f when fee>=0: result<=fee"],(x,h)=>h<0n?x:x<0n?0n:x>h?h:x],
+      [["f: result>fee-1","f: result+2<fee+6"],(x,h)=>x<h?h:x>h+3n?h+3n:x],
+      [["f: result>=x*x+fee","f: result<=x*x+fee+3"],(x,h)=>{const low=x*x+h;return x<low?low:x>low+3n?low+3n:x;}],
+      [["f when x>=0: result>=fee","f when fee>=0: result<=fee+5"],(x,h)=>{const lo=x>=0n&&x<h?h:x;return h>=0n&&lo>h+5n?h+5n:lo;}]
+    ];
+  for(const [goals,expected] of cases){
+    const s=await createNativeEditSession({source});
+    try{
+      const r=await request(s,goals,{maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify({goals,result:r}));
+      assert.equal(r.candidatesTried,1);assert.equal(r.candidateSites,0);
+      assert.equal(r.attempts[0].kind,"constructive-relation");
+      assert.equal(r.preview.taskGoals.status,"proven");assert.equal(r.preview.status,"proven");
+      assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+      await s.accept({expectedRevision:0,id:r.preview.id});
+      for(const x of [-100n,-9n,-1n,0n,1n,8n,100n])for(const fee of [-20n,-1n,0n,1n,10n,200n]){
+        const args={x:x.toString(),fee:fee.toString()};
+        assert.equal((await s.run({expectedRevision:1,function:"f",arguments:args})).value,expected(x,fee).toString());
+        assert.equal((await s.run({expectedRevision:1,function:"stable",arguments:args})).value,"0");
+      }
+    }finally{await s.close();}
+  }
+});
+
+test("joint constructive relations solve distinct functions under the existing site budget",async()=>{
+  const s=await createNativeEditSession({source:"fn f(x:int,h:int)->int ensures true=x+0; fn g(x:int,h:int)->int ensures true=x-0;"});
+  try{
+    const goals=["f when h>=0: result>=0 && result<=h","g: result+h==before.result"];
+    const result=await request(s,goals,{maxCandidates:1,maxSites:2,reuseResearch:false});
+    assert.equal(result.status,"solution");assert.equal(result.candidatesTried,1);assert.equal(result.candidateSites,0);
+    assert.equal(result.attempts[0].kind,"joint-constructive-relation");assert.equal(result.operations.length,2);
+    assert.equal(result.preview.taskGoals.status,"proven");assert.equal(result.preview.behaviorImpact.unexpectedChanges,0);
+    await s.accept({expectedRevision:0,id:result.preview.id});
+    assert.equal((await s.run({expectedRevision:1,function:"f",arguments:{x:10,h:4}})).value,"4");
+    assert.equal((await s.run({expectedRevision:1,function:"g",arguments:{x:10,h:4}})).value,"6");
+  }finally{await s.close();}
+});
+
+test("constructive relations do not claim inconsistent intervals or nonunit equations are solved",async()=>{
+  const s=await createNativeEditSession({source:"fn f(x:int)->int ensures result>=0 = x<0?0:x;"});
+  try{
+    const conflict=await request(s,["f: result+1==x","f: 1+result==x+2"],{reuseResearch:false,maxCandidates:1});
+    assert.equal(conflict.status,"conflicting-goals");assert.equal(conflict.candidatesTried,0);
+    for(const goals of [["f: result>=x+1 && result<=x"],["f when x<0: result+1==0"],["f: 2*result==x"],["f: result*result==x"]]){
+      const r=await request(s,goals,{reuseResearch:false,maxCandidates:1});
+      assert.notEqual(r.status,"solution",JSON.stringify(r));
+      assert.equal((await s.status({limit:0})).pending.length,0);
+    }
+  }finally{await s.close();}
+});

@@ -68,18 +68,27 @@ test("joint repair discovers a compensation site outside the failing goal depend
   }finally{await s.close();}
 });
 
-test("two independent literal holes in one expression are jointly constrained",async()=>{
-  const s=await createNativeEditSession({source:"fn f(x:int) -> int ensures true = x*1+0;"});
+test("one constructive relation replaces two literal searches; explicit joint holes remain solvable",async()=>{
+  const source="fn f(x:int) -> int ensures true = x*1+0;",
+    p=compileNative(source),goals=[{function:"f",ensures:[op("eq",op("sub",after,op("mul",x,lit(3))),lit(7))]}];
+  const s=await createNativeEditSession({source});
   try{
-    const r=await request(s,[{function:"f",ensures:[op("eq",op("sub",after,op("mul",x,lit(3))),lit(7))]}]);
-    assert.equal(r.status,"solution");
-    assert.equal(r.operations.length,2);
-    assert.deepEqual(r.operations.map(o=>[o.target.path,o.expression.value]),[[[1],"7"],[[0,1],"3"]]);
+    const r=await request(s,goals);
+    assert.equal(r.status,"solution");assert.equal(r.candidatesTried,1);assert.equal(r.candidateSites,0);
+    assert.equal(r.attempts[0].kind,"constructive-relation");
+    assert.equal(r.operation.target.function,"f");
     assert.equal(r.preview.taskGoals.status,"proven");
     assert.equal(r.externalChecked,0);
     await s.accept({expectedRevision:0,id:r.preview.id});
     assert.equal((await s.run({expectedRevision:1,function:"f",arguments:{x:10}})).value,"37");
   }finally{await s.close();}
+  const verifier=await createNativeVerifier({solver:"native"});
+  try{
+    const result=await verifier.solveLiteralSetSamples(p,compileNativeTask(p,goals),
+      [{function:"f",section:"body",path:[1]},{function:"f",section:"body",path:[0,1]}],
+      [0,1,10].map(x=>({kind:"goal",function:"f",goal:0,arguments:{x}})));
+    assert.equal(result.status,"sat");assert.deepEqual(result.values,["7","3"]);
+  }finally{await verifier.close();}
 });
 
 test("joint literal constraints support mixed types and reject duplicate sites",async()=>{

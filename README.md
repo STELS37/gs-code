@@ -546,6 +546,16 @@ The compiler creates the same typed declaration as the explicit body `= x*x`. Ot
 
 The delta is parsed against the exact existing signatures. It retains existing contracts, supports forward references to new declarations, and produces the same canonical proposal as structured edits. Use `brief:true` for a compact successful proof report where the existing brief-evidence conditions hold; complete diagnostics remain available. The ordinary acceptance and multi-agent composition paths are unchanged.
 
+### Constructive result relations
+
+An exact result can be specified implicitly, for example `fn net(gross:int,fee:int)->int ensures result+fee==gross;`. GS isolates the integer result with the same exact polynomial machinery used by the compiler. Existing functions can also be changed by describing a relation rather than implementing an algorithm:
+
+```json
+{"expectedRevision":0,"goals":["limit when high>=0: result>=0 && result<=high"],"maxCandidates":1}
+```
+
+The existing repair tool constructs a candidate that projects the old result onto the feasible guarded interval. It can combine several bounds and several functions under the ordinary site budget. All original task goals, contracts and unaffected behavior still require independent verification before the proposed edit can be accepted.
+
 ### Collaborative native development without working copies
 
 Initialize one shared directory store and connect independent agents to it:

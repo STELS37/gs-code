@@ -58,7 +58,7 @@
         },
         {
           "tool": "gs_native_repair",
-          "purpose": "State typed mathematical goals; reuse and compose portable identities directly inside shared goal graphs, independently verify the receiving program, then search new solutions when needed"
+          "purpose": "State exact results or relations (for example limit when high>=0: result>=0 && result<=high); reuse portable identities, isolate integer equations and intersect guarded bounds before searching new source sites; independently verify every candidate"
         },
         {
           "tool": "gs_native_preview",
@@ -984,5 +984,5 @@
       ]
     ]
   },
-  "identity": "fd4c9cce1d6c10272f6b5a3e464e8c2b79f1a240987fa7d3aeca2f5ecbdff6e5"
+  "identity": "285fda8ee445460903fc563927e6d49c2af57fa93351e78c49450c378ea7f353"
 }
