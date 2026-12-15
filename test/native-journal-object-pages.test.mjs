@@ -200,3 +200,44 @@ test("a misplaced or damaged object page cannot satisfy a canonical object refer
   store=openNativeStore(dir,config);
   try{assert.deepEqual(store.agentMemory().get(saved.id),original);}finally{store.close();}
 });
+
+test("streamed retained pages are the same logical journal record and remain compatible with legacy readers",t=>{
+  const dir=fixture(t),schema="test/retained",config={kind:"agent-memory",identity:hashObject("streamed retained object test"),
+    initial:{schema:"test/genesis"},objectPages:true,retainedPrefixSchema:schema,separateRetention:true};
+  const j=openNativeJournal(dir,{...config,streamRetention:true}),records=Array.from({length:321},(_,i)=>({i,
+    content:"\u0000😀".repeat(100)+String(i),nested:{z:[null,1],a:"[]"}})),payload={schema,links:[["x","y"]]};
+  const written=j.appendRetainedRecords(j.genesis,payload,records.length,function*(load){
+    for(let i=0;i<records.length;i++){
+      // The first owner remains resolvable after several flushed pages.
+      if(i>0)assert.deepEqual(load(1),records[0]);
+      if(i>64)assert.deepEqual(load(i-63),records[i-64]);
+      yield records[i];
+    }
+  });
+  const legacy=readNativeJournalRecord(file(dir,1),1),{recordHash,...body}=legacy;
+  assert.deepEqual(legacy.payload,{...payload,records});
+  assert.equal(recordHash,hashObject(body));assert.equal(written.entry.recordHash,recordHash);
+  assert.equal(written.entry.payload.records,undefined);
+  assert.equal(written.metrics.records,321);assert.equal(written.metrics.pages,6);
+  assert.ok(written.metrics.peakPageRecords<=128);
+  assert.ok(written.metrics.stageReads>0);
+  const old=openNativeJournal(dir,config);
+  assert.deepEqual(old.read(1),legacy);
+  assert.deepEqual(j.readObjectPage(1,300,records.length).objects,records.slice(256,320));
+  const head=j.cursor(written.entry);
+  assert.throws(()=>j.appendRetainedRecords(head,payload,2,function*(){yield records[0];}),/ended early|incomplete streamed/);
+  assert.throws(()=>j.appendRetainedRecords(head,payload,1,function*(){yield records[0];yield records[1];}),/extra values|too many/);
+  assert.equal(j.read(2),undefined);
+  assert.ok(!readdirSync(path.join(dir,"commits")).some(n=>n.startsWith(".stage-")));
+  j.retirePrefix(head);
+  const reopened=openNativeJournal(dir,{...config,streamRetention:true}),anchor=reopened.takeRetentionAnchor();
+  assert.equal(anchor.entry.recordHash,recordHash);assert.equal(anchor.entry.payload.records,undefined);
+  assert.throws(()=>j.appendRetainedRecords(j.genesis,payload,1,function*(){yield records[0];}),NativeJournalConflict);
+  // Cached transport metadata cannot be altered by a reader, and a
+  // modified inode must be checked again even in an already open journal.
+  const mutable=j.read(1);mutable.payload.links[0][1]="wrong";
+  assert.deepEqual(j.read(1).payload.links,payload.links);
+  const damaged=readFileSync(file(dir,1));damaged[damaged.length-2]^=1;writeFileSync(file(dir,1),damaged);
+  assert.throws(()=>j.read(1),/decompression|fingerprint|length mismatch/);
+  assert.throws(()=>openNativeJournal(dir,{...config,streamRetention:true}),/decompression|fingerprint|length mismatch/);
+});

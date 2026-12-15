@@ -29,11 +29,15 @@ const omitted=value=>value===undefined||typeof value==="function"||typeof value=
 // second object tree or a whole-document string. The format and SHA-256
 // identities are unchanged for JSON data. Output chunks contain complete
 // UTF-16 characters, including when a string crosses a chunk boundary.
-export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536}={}) {
+export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536,arraySource}={}) {
   if(!Number.isSafeInteger(chunkChars)||chunkChars<16||
      !Number.isSafeInteger(space)||space<0||space>10)
     throw new Error("Invalid JSON stream formatting");
   if(omitted(value))throw new TypeError("Expected JSON value");
+  if(arraySource!==undefined&&(!Array.isArray(arraySource.array)||!Number.isSafeInteger(arraySource.length)||
+    arraySource.length<0||typeof arraySource.values?.[Symbol.iterator]!=="function"))
+    throw new TypeError("Invalid streamed JSON array");
+  let sourceUsed=false,sourceIterator,sourceFinished=false;
   const active=new Set(),stack=[];
   const quotes=new Map();
   const quoteKey=k=>{
@@ -47,43 +51,58 @@ export function* jsonChunks(value,{canonicalOrder=true,space=0,chunkChars=65536}
   let out="",next=value,hasNext=true;
   const append=s=>{out+=s;};
   const indent=depth=>space?"\n"+" ".repeat(depth*space):"";
-  while(hasNext||stack.length){
-    if(hasNext){
-      const v=next;hasNext=false;
-      if(typeof v==="string"&&v.length>chunkChars){
-        append('"');
-        for(let start=0;start<v.length;){
-          let end=Math.min(v.length,start+Math.max(2,Math.floor(chunkChars/6)));
-          if(end<v.length&&/[\uD800-\uDBFF]/.test(v[end-1])&&/[\uDC00-\uDFFF]/.test(v[end]))end++;
-          append(JSON.stringify(v.slice(start,end)).slice(1,-1));start=end;
-          if(out.length>=chunkChars){yield out;out="";}
-        }
-        append('"');
-      }else if(v!==null&&typeof v==="object"){
-        if(active.has(v))throw new TypeError("Circular JSON value");
-        active.add(v);
-        const array=Array.isArray(v),keys=array?null:canonicalOrder?canonicalKeys(v):Object.keys(v);
-        append(array?"[":"{");
-        stack.push({value:v,array,keys,length:array?v.length:keys.length,index:0,emitted:0});
-      }else append(omitted(v)?"null":JSON.stringify(v));
-    }else{
-      const f=stack.at(-1);
-      if(f.index===f.length){
-        if(f.emitted)append(indent(stack.length-1));
-        append(f.array?"]":"}");active.delete(f.value);stack.pop();
+  try{
+    while(hasNext||stack.length){
+      if(hasNext){
+        const v=next;hasNext=false;
+        if(typeof v==="string"&&v.length>chunkChars){
+          append('"');
+          for(let start=0;start<v.length;){
+            let end=Math.min(v.length,start+Math.max(2,Math.floor(chunkChars/6)));
+            if(end<v.length&&/[\uD800-\uDBFF]/.test(v[end-1])&&/[\uDC00-\uDFFF]/.test(v[end]))end++;
+            append(JSON.stringify(v.slice(start,end)).slice(1,-1));start=end;
+            if(out.length>=chunkChars){yield out;out="";}
+          }
+          append('"');
+        }else if(v!==null&&typeof v==="object"){
+          if(active.has(v))throw new TypeError("Circular JSON value");
+          active.add(v);
+          const array=Array.isArray(v),keys=array?null:canonicalOrder?canonicalKeys(v):Object.keys(v),
+            streamed=array&&arraySource?.array===v;
+          if(streamed&&sourceUsed)throw new TypeError("Streamed JSON array reused");
+          if(streamed){sourceUsed=true;sourceIterator=arraySource.values[Symbol.iterator]();}
+          append(array?"[":"{");
+          stack.push({value:v,array,keys,length:streamed?arraySource.length:array?v.length:keys.length,index:0,emitted:0,
+            ...(streamed?{source:sourceIterator}:{})});
+        }else append(omitted(v)?"null":JSON.stringify(v));
       }else{
-        const key=f.array?f.index:f.keys[f.index];f.index++;
-        const v=f.value[key];
-        if(!f.array&&omitted(v))continue;
-        if(f.emitted++)append(",");
-        append(indent(stack.length));
-        if(!f.array){append(quoteKey(key));append(space?": ":":");}
-        next=v;hasNext=true;
+        const f=stack.at(-1);
+        if(f.index===f.length){
+          if(f.source){
+            if(!f.source.next().done)throw new TypeError("Streamed JSON array has extra values");
+            sourceFinished=true;
+          }
+          if(f.emitted)append(indent(stack.length-1));
+          append(f.array?"]":"}");active.delete(f.value);stack.pop();
+        }else{
+          const key=f.array?f.index:f.keys[f.index];f.index++;
+          const item=f.source?.next();
+          if(item?.done){sourceFinished=true;throw new TypeError("Streamed JSON array ended early");}
+          const v=f.source?item.value:f.value[key];
+          if(!f.array&&omitted(v))continue;
+          if(f.emitted++)append(",");
+          append(indent(stack.length));
+          if(!f.array){append(quoteKey(key));append(space?": ":":");}
+          next=v;hasNext=true;
+        }
       }
+      if(out.length>=chunkChars){yield out;out="";}
     }
-    if(out.length>=chunkChars){yield out;out="";}
+    if(arraySource&&!sourceUsed)throw new TypeError("Streamed JSON array not found");
+    if(out)yield out;
+  }finally{
+    if(sourceIterator&&!sourceFinished)sourceIterator.return?.();
   }
-  if(out)yield out;
 }
 export function hashObject(value) {
   const hash=createHash("sha256");

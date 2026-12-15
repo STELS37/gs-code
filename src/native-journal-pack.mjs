@@ -6,7 +6,7 @@ import {openSync,closeSync,readSync,readFileSync,writeFileSync,writeSync,fsyncSy
 import {randomUUID,createHash} from "node:crypto";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import path from "node:path";
-import {nativeObjectPageSize,nativeObjectRecordMagic,encodeNativeObjectRecord,readNativeObjectRecord,readNativeObjectPage} from "./native-journal-object-pages.mjs";
+import {nativeObjectPageSize,nativeObjectRecordMagic,encodeNativeObjectRecord,readNativeObjectRecord,readNativeObjectPage,readNativeObjectRecordStream} from "./native-journal-object-pages.mjs";
 
 import {nativeStatePageMagic,readNativeStatePageRecord} from "./native-state-pages.mjs";
 export const nativeJournalPackSize=32;
@@ -65,7 +65,7 @@ export function isNativeJournalPacked(file){
     return readSync(fd,prefix,0,prefix.length,0)===prefix.length&&(prefix.equals(magic)||prefix.equals(pagedMagic));
   }finally{closeSync(fd);}
 }
-export function readNativeJournalRecord(file,revision){
+export function readNativeJournalRecord(file,revision,{streamRetentionSchema}={}){
   let fd;
   try{fd=openSync(file,"r");}
   catch(error){if(missing(error))return undefined;throw error;}
@@ -73,7 +73,14 @@ export function readNativeJournalRecord(file,revision){
     const prefix=Buffer.alloc(magic.length),length=readSync(fd,prefix,0,prefix.length,0);
     if(length===magic.length){
       if(prefix.equals(magic)||prefix.equals(pagedMagic))return packed(fd,revision);
-      if(prefix.equals(nativeObjectRecordMagic))return readNativeObjectRecord(fd,0,fstatSync(fd).size,revision);
+      if(prefix.equals(nativeObjectRecordMagic)){
+        const size=fstatSync(fd).size;
+        if(streamRetentionSchema){
+          const streamed=readNativeObjectRecordStream(fd,0,size,revision,streamRetentionSchema);
+          if(streamed)return streamed;
+        }
+        return readNativeObjectRecord(fd,0,size,revision);
+      }
       if(prefix.equals(nativeStatePageMagic))return readNativeStatePageRecord(fd,revision);
     }
     // Positioned reads do not change the descriptor's current file position.

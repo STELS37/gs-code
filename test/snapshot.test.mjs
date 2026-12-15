@@ -78,3 +78,20 @@ test("canonical-equal records with distinct own undefined properties retain thei
   assert.notEqual(first.nodes[4],second.nodes[4]);
   assertSnapshot(second);
 });
+
+test("a streamed canonical array has exactly the ordinary JSON identity and checks its declared extent",()=>{
+  const array=[],value={z:"end",payload:{schema:"retained",records:array,links:[["a","b"]]}};
+  const records=[{unicode:"😀".repeat(100),nested:[1,undefined,null]},{z:1,a:2},["[]",{}]];
+  const expected={...value,payload:{...value.payload,records}};
+  assert.equal([...jsonChunks(value,{chunkChars:17,arraySource:{array,length:records.length,values:records}})].join(""),
+    JSON.stringify(canonical(expected)));
+  for(const length of [records.length-1,records.length+1])
+    assert.throws(()=>[...jsonChunks(value,{arraySource:{array,length,values:records}})],/Streamed JSON array/);
+  assert.throws(()=>[...jsonChunks(value,{arraySource:{array:[],length:0,values:[]}})],/not found/);
+  assert.throws(()=>[...jsonChunks({a:array,b:array},{arraySource:{array,length:0,values:[]}})],/reused/);
+  let closed=false;
+  function* values(){try{yield "x".repeat(1024);yield "y";}finally{closed=true;}}
+  const chunks=jsonChunks(value,{chunkChars:16,arraySource:{array,length:2,values:values()}});
+  for(const chunk of chunks){if(chunk.includes("xxx"))break;}
+  assert.equal(closed,true);
+});

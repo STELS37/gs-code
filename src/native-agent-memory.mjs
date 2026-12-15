@@ -7,7 +7,7 @@ import path from "node:path";
 import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {createNativeMemoryFragments,createMemoryReplayCache} from "./native-memory-fragments.mjs";
-import {nativeObjectPageSize} from "./native-journal-object-pages.mjs";
+import {nativeObjectPageSize,nativeObjectRecordStream} from "./native-journal-object-pages.mjs";
 
 const indexSchema="gs-code/native-agent-memory-index-v1";
 const retentionSchema="gs-code/native-agent-memory-retained-v1";
@@ -115,24 +115,28 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
   // Fragment references are logical record ordinals, independent of the
   // physical journal revision. A replacement snapshot renumbers its live
   // records; later single-record commits continue the same ordinal space.
+  function retainedPage(page,cache){
+    const key="retained:"+retentionHead.revision+":"+page;
+    return cache.load(key,()=>{
+      const at=page*nativeObjectPageSize;
+      let result=journal.readObjectPage(retentionHead.revision,at,retainedCount)?.objects;
+      if(!result){
+        const allKey="retained-all:"+retentionHead.revision;
+        const all=cache.load(allKey,()=>{
+          const entry=journal.read(retentionHead.revision);
+          if(!entry||entry.recordHash!==retentionHead.recordHash||!Array.isArray(entry.payload.records))
+            fail("missing retained snapshot");
+          return {revision:allKey,payload:entry.payload.records};
+        });
+        result=all.slice(at,at+nativeObjectPageSize);
+      }
+      if(hashObject(result)!==retainedPageHashes[page])fail("retained page fingerprint mismatch");
+      return {revision:key,payload:result};
+    });
+  }
   function source(sequence,cache){
     if(sequence<=retainedCount){
-      const page=Math.floor((sequence-1)/nativeObjectPageSize),key="retained:"+retentionHead.revision+":"+page;
-      const items=cache.load(key,()=>{
-        const at=page*nativeObjectPageSize;
-        let result=journal.readObjectPage(retentionHead.revision,at,retainedCount)?.objects;
-        if(!result){
-          const allKey="retained-all:"+retentionHead.revision;
-          const all=cache.load(allKey,()=>{
-            const entry=journal.read(retentionHead.revision);
-            if(!entry||entry.recordHash!==retentionHead.recordHash)fail("missing retained snapshot");
-            return {revision:allKey,payload:entry.payload.records};
-          });
-          result=all.slice(at,at+nativeObjectPageSize);
-        }
-        if(hashObject(result)!==retainedPageHashes[page])fail("retained page fingerprint mismatch");
-        return {revision:key,payload:result};
-      });
+      const items=retainedPage(Math.floor((sequence-1)/nativeObjectPageSize),cache);
       return {revision:sequence,payload:items[(sequence-1)%nativeObjectPageSize]};
     }
     const revision=(retentionHead?.revision??0)+sequence-retainedCount;
@@ -140,34 +144,46 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     return entry&&{revision:sequence,payload:entry.payload};
   }
   function ingestSnapshot(entry,prepared){
-    const {schema,records,forgottenTaskHandoffs:links=[]}=entry.payload;
-    if(schema!==retentionSchema||!Array.isArray(records))fail("invalid retained snapshot");
+    const {schema,records,forgottenTaskHandoffs:links=[]}=entry.payload,stream=entry[nativeObjectRecordStream],
+      count=stream?.count??records?.length;
+    if(schema!==retentionSchema||!rev(count)||!stream&&!Array.isArray(records))fail("invalid retained snapshot");
+    validateLinks(links);
     clearIndexes();
-    // The successful local publisher already decoded and checked every
-    // surviving record against its original identity. Adopt exactly that
-    // codec and those summaries. Recovery in other processes still
-    // independently verifies the complete durable generation.
-    const adopted=!!(prepared&&prepared.records===records&&prepared.summaries.length===records.length);
+    // The verified page fingerprints come from the complete logical
+    // journal hash check. Fragment references can read prior pages without
+    // retaining the full replacement array.
+    retentionHead=journal.cursor(entry);retainedCount=count;
+    if(stream)retainedPageHashes=stream.pageHashes.slice();
+    else for(let i=0;i<count;i+=nativeObjectPageSize)
+      retainedPageHashes.push(hashObject(records.slice(i,i+nativeObjectPageSize)));
+    const adopted=!!(prepared&&prepared.summaries.length===count&&
+      (stream?prepared.streamed===true:prepared.records===records));
     if(adopted){
       fragments=prepared.codec;
-      for(let i=0;i<records.length;i++)indexSummary(prepared.summaries[i],i+1);
+      for(let i=0;i<count;i++)indexSummary(prepared.summaries[i],i+1);
     }else{
-      const cache=createMemoryReplayCache(),local=sequence=>({revision:sequence,payload:records[sequence-1]});
-      for(let i=0;i<records.length;i++){
-        const sequence=i+1,payload=records[i],record=fragments.decode(payload,sequence,local,cache);
+      const cache=createMemoryReplayCache();
+      let primary,primaryStart=0;
+      const local=stream?sequence=>{
+        const at=sequence-1-primaryStart;
+        if(primary&&at>=0&&at<primary.length)return {revision:sequence,payload:primary[at]};
+        return source(sequence,cache);
+      }:sequence=>({revision:sequence,payload:records[sequence-1]});
+      for(let i=0;i<count;i++){
+        // Keep the current sequential page even if it individually exceeds
+        // the optional replay cache budget; never inflate it 64 times.
+        if(stream&&i%nativeObjectPageSize===0){
+          primaryStart=i;primary=retainedPage(i/nativeObjectPageSize,cache);
+        }
+        const sequence=i+1,payload=local(sequence)?.payload,record=fragments.decode(payload,sequence,local,cache);
         indexRecord(record,sequence);fragments.observe(payload,record,sequence,cache,local);
       }
     }
-    validateLinks(links);
     for(const [id,taskId] of links){
       if(index.has(id))fail("forgotten handoff remains in retained records");
       forgottenTaskHandoffs.set(id,taskId);
     }
-    retainedCount=records.length;
-    for(let i=0;i<retainedCount;i+=nativeObjectPageSize)
-      retainedPageHashes.push(hashObject(records.slice(i,i+nativeObjectPageSize)));
-    retentionHead=head=journal.cursor(entry);
-    indexRecovery=undefined;return adopted;
+    head=retentionHead;indexRecovery=undefined;return adopted;
   }
   function refresh(create=false){
     if(closed)fail("closed");
@@ -175,14 +191,22 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     let opened=false;
     if(!journal){
       if(!create&&!exists(path.join(root,"commits","0000000000000000.json")))return;
-      journal=openNativeJournal(root,{kind:"agent-memory",identity,autoCompact,objectPages:true,
+      journal=openNativeJournal(root,{kind:"agent-memory",identity,autoCompact,objectPages:true,streamRetention:true,
         retainedPrefixSchema:retentionSchema,separateRetention:true,...(create?{initial:{schema:"gs-code/native-agent-memory-v1"}}:{})});
       const genesis=journal.takeGenesisPayload();
       if(genesis?.schema!=="gs-code/native-agent-memory-v1")fail("invalid genesis");
       opened=true;
-      const retained=journal.takeRetentionAnchor();
-      if(retained)ingestSnapshot(retained.entry);
-      else{
+      let retained=journal.takeRetentionAnchor();
+      if(retained){
+        for(;;){
+          try{ingestSnapshot(retained.entry);break;}
+          catch(error){
+            if(journal.checkpointRevision()<=retained.head.revision){poisoned=true;throw error;}
+            retained=journal.latestRetention();
+            if(!retained)fail("missing retention anchor");
+          }
+        }
+      }else{
         indexRecovery=createNativeJournalIndexRecovery(journal,{schema:indexSchema,enabled:indexCheckpoints,autoCompact,
           minRecords:indexCheckpointMinRecords,maxRatio:indexCheckpointMaxRatio});
         head=indexRecovery.begin(restoreIndex,clearIndexes);
@@ -466,30 +490,40 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
           return {status:retired?.removed?"reclaimed":"unchanged",memoryRevision:head.revision,...counts,
             ...(retired?{retired}:{}),before,after:storageTotals()};
         }
-        // Re-intern all reachable fragments into a new ordinal space.
-        // References to a forgotten first owner become inline definitions
-        // or references to another live owner, never dangling history.
-        const codec=newFragments(),records=[],summaries=[],oldCache=createMemoryReplayCache(),newCache=createMemoryReplayCache(),
-          local=n=>({revision:n,payload:records[n-1]});
-        try{
+        // Re-intern reachable fragments in a single streamed pass. The
+        // staged journal pages are the backing store for already emitted
+        // fragment references, rather than an in-memory retained array.
+        const codec=newFragments(),summaries=[],oldCache=createMemoryReplayCache(),newCache=createMemoryReplayCache(),
+          payload={schema:retentionSchema,...(links.size?{forgottenTaskHandoffs:[...links].sort((a,b)=>a[0]<b[0]?-1:1)}:{})};
+        function* produce(readStaged){
+          const local=n=>({revision:n,payload:readStaged(n)});
           for(const id of index.keys()){
             if(omit.has(id))continue;
-            const record=read(id,oldCache),payload=deduplicateFragments?codec.encode(record,new Map()):record;
-            const sequence=records.length+1;
-            const reconstructed=codec.decode(payload,sequence,local,newCache);
+            const record=read(id,oldCache),encoded=deduplicateFragments?codec.encode(record,new Map()):record,
+              sequence=summaries.length+1,reconstructed=codec.decode(encoded,sequence,local,newCache);
             if(hashObject(reconstructed)!==hashObject(record))fail("retention reconstruction mismatch");
-            records.push(payload);summaries.push(describe(record));codec.observe(payload,record,sequence,newCache,local);
+            summaries.push(describe(record));
+            yield encoded;
+            codec.observe(encoded,record,sequence,newCache,local);
           }
-        }catch(error){if(retentionAdvanced())continue;throw error;}
-        oldCache.clear();newCache.clear();
-        let entry;
-        try{entry=journal.append(expected,{schema:retentionSchema,records,
-          ...(links.size?{forgottenTaskHandoffs:[...links].sort((a,b)=>a[0]<b[0]?-1:1)}:{})});}
-        catch(error){if(error instanceof NativeJournalConflict)continue;throw error;}
-        const adopted=ingestSnapshot(entry,{codec,records,summaries});
+        }
+        let entry,streaming,empty;
+        try{
+          if(counts.retained){
+            const written=journal.appendRetainedRecords(expected,payload,counts.retained,produce);
+            entry=written.entry;streaming=written.metrics;
+          }else{
+            empty=[];entry=journal.append(expected,{...payload,records:empty});
+          }
+        }catch(error){
+          if(error instanceof NativeJournalConflict||retentionAdvanced())continue;
+          throw error;
+        }finally{oldCache.clear();newCache.clear();}
+        const adopted=ingestSnapshot(entry,{codec,summaries,streamed:!!streaming,records:empty});
         const retired=journal.retirePrefix(retentionHead);
         return {status:"reclaimed",memoryRevision:head.revision,...counts,retired,before,after:storageTotals(),
-          adoption:{records:records.length,reconstructed:records.length,replayed:adopted?0:records.length}};
+          adoption:{records:counts.retained,reconstructed:counts.retained,replayed:adopted?0:counts.retained},
+          ...(streaming?{streaming}: {})};
       }
       fail("concurrent retention requires retry");
     },

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import {performance} from "node:perf_hooks";
 import {mkdtempSync,rmSync,statSync} from "node:fs";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {fileURLToPath} from "node:url";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {compileNative} from "../src/native-language.mjs";
@@ -9,16 +12,18 @@ import {openNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession,nativeEditDelta} from "../src/native-edit-session.mjs";
 import {nativeJournalStorage} from "../src/native-journal-pack.mjs";
 import {hashObject} from "../src/snapshot.mjs";
+import {openNativeJournal} from "../src/native-journal.mjs";
 
-const queueMode=process.argv.includes("--queue"),reclaimMode=process.argv.includes("--reclaim");
-const args=process.argv.slice(2).filter(value=>!["--queue","--reclaim"].includes(value));
-const count=Number(args[0]??(reclaimMode?256:queueMode?1000:32)),repeats=Number(args[1]??3);
+const queueMode=process.argv.includes("--queue"),reclaimMode=process.argv.includes("--reclaim"),
+  streamMode=process.argv.includes("--stream-retention"),streamWorker=process.argv.includes("--stream-retention-worker");
+const args=process.argv.slice(2).filter(value=>!["--queue","--reclaim","--stream-retention","--stream-retention-worker"].includes(value));
+const count=Number(args[0]??(streamMode?1024:reclaimMode?256:queueMode?1000:32)),repeats=Number(args[1]??3);
 if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected positive proposal count and repeats");
 const root=mkdtempSync(path.join(tmpdir(),"gs-collaboration-bench-"));
 const source=offset=>Array.from({length:count},(_,i)=>"fn f"+i+"(x:int) -> int ensures result >= x = x+"+(offset?i+1:0)+";").join("\n");
-const program=queueMode||reclaimMode?undefined:compileNative(source(false),{schema:nativeGraphSchema});
-const expected=queueMode||reclaimMode?undefined:compileNative(source(true),{schema:nativeGraphSchema});
+const program=queueMode||reclaimMode||streamMode||streamWorker?undefined:compileNative(source(false),{schema:nativeGraphSchema});
+const expected=queueMode||reclaimMode||streamMode||streamWorker?undefined:compileNative(source(true),{schema:nativeGraphSchema});
 function commitSize(directory){
   const stats=nativeJournalStorage(directory),genesis=statSync(path.join(directory,"0000000000000000.json"));
   return {files:stats.entries-1,physicalFiles:stats.physicalFiles-1,logicalBytes:stats.storedBytes-genesis.size,allocatedBytes:stats.allocatedBytes-genesis.blocks*512};
@@ -123,11 +128,49 @@ function reclaimRun(index){
       assert.deepEqual([...cold.agentMemory().records()],kept);
       assert.equal(cold.head().program.semanticHash,base.semanticHash);
     }finally{cold.close();}
-    return {elapsedMs,removed:result.removed,retained:result.retained,before:result.before,after:result.after};
+    return {elapsedMs,removed:result.removed,retained:result.retained,before:result.before,after:result.after,streaming:result.streaming};
   }finally{store.close();}
 }
+function measureStreamedRetention(mode){
+  if(typeof global.gc!=="function")throw new Error("Retention worker requires --expose-gc");
+  const directory=path.join(root,"stream"),schema="gs-benchmark/retained-v1",
+    j=openNativeJournal(directory,{kind:"agent-memory",identity:hashObject("streamed-retention-benchmark"),
+      initial:{schema:"benchmark"},objectPages:true,separateRetention:true,retainedPrefixSchema:schema,
+      streamRetention:mode==="stream"});
+  const record=i=>({i,text:hashObject(["stream-retention",i]).repeat(1024),nested:{z:[i,null],a:"record"}});
+  global.gc();global.gc();
+  const before=process.memoryUsage().rss,peakBefore=process.resourceUsage().maxRSS*1024,start=performance.now();
+  let entry,metrics;
+  if(mode==="stream"){
+    const result=j.appendRetainedRecords(j.genesis,{schema},count,function*(){
+      for(let i=0;i<count;i++)yield record(i);
+    });
+    entry=result.entry;metrics=result.metrics;
+  }else if(mode==="legacy")entry=j.append(j.genesis,{schema,records:Array.from({length:count},(_,i)=>record(i))});
+  else throw new Error("Unknown retention benchmark mode");
+  j.retirePrefix(j.cursor(entry));
+  const elapsedMs=performance.now()-start,peak=process.resourceUsage().maxRSS*1024;
+  const file=path.join(directory,"commits","0000000000000001.json");
+  const bytes=statSync(file).size;
+  return {elapsedMs,before,peakBefore,peak,incrementalPeak:Math.max(0,peak-before),bytes,hash:entry.recordHash,metrics};
+}
+async function compareStreaming(){
+  const exec=promisify(execFile),script=fileURLToPath(import.meta.url),runs={legacy:[],stream:[]};
+  for(let i=0;i<repeats;i++)for(const mode of i%2?["stream","legacy"]:["legacy","stream"]){
+    const {stdout}=await exec(process.execPath,["--expose-gc",script,"--stream-retention-worker",String(count),"1",mode]);
+    runs[mode].push(JSON.parse(stdout));
+  }
+  const hashes=Object.values(runs).flat().map(run=>run.hash);
+  assert.ok(hashes.every(hash=>hash===hashes[0]));
+  console.log(JSON.stringify({records:count,rawTextBytes:count*65536,repeats,
+    median:Object.fromEntries(Object.entries(runs).map(([mode,rows])=>[mode,Object.fromEntries(
+      ["elapsedMs","before","peakBefore","peak","incrementalPeak","bytes"].map(key=>[key,median(rows.map(row=>row[key]))]))])),
+    hash:hashes[0],runs,scope:"Independent Node processes; identical deterministic 64 KiB text records and logical journal hashes. Measures array construction, publication, independent verification and prefix retirement; excludes agent graph interning and model work. Peak RSS is process lifetime maximum, incrementalPeak subtracts pre-publication RSS; includes runtime and zlib memory. Highly compressible synthetic text."},null,2));
+}
 try{
-  if(reclaimMode){
+  if(streamWorker)console.log(JSON.stringify(measureStreamedRetention(args[2])));
+  else if(streamMode)await compareStreaming();
+  else if(reclaimMode){
     const runs=Array.from({length:repeats},(_,index)=>reclaimRun(index));
     console.log(JSON.stringify({proposals:count,repeats,
       medianMs:median(runs.map(run=>run.elapsedMs)),

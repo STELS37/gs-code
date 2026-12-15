@@ -8,7 +8,7 @@ import path from "node:path";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {readNativeJournalRecord,nativeJournalPackSize,nativeJournalStorage,compactNativeJournalRange,nativeJournalPrefixDigest,
   readNativeJournalObjectPage,pageNativeJournalGenesis,isNativeJournalPacked} from "./native-journal-pack.mjs";
-import {encodeNativeObjectRecord} from "./native-journal-object-pages.mjs";
+import {encodeNativeObjectRecord,writeNativeObjectRecordStream,nativeObjectRecordStream} from "./native-journal-object-pages.mjs";
 import {encodeNativeStatePages,describeNativeStatePageFile} from "./native-state-pages.mjs";
 
 const schema="gs-code/native-journal-v1",checkpointSchema="gs-code/native-checkpoint-v1",retiredSchema="gs-code/native-retired-slot-v1";
@@ -38,12 +38,15 @@ export function ensureDirectory(directory){
     }
   }
 }
-function readRecord(file,revision){
-  const value=readNativeJournalRecord(file,revision);
+function readRecord(file,revision,streamRetentionSchema){
+  const value=readNativeJournalRecord(file,revision,{streamRetentionSchema});
   if(value===undefined)return undefined;
   if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("Invalid native journal record "+file);
   const {recordHash,...body}=value;
-  if(!hash(recordHash)||hashObject(body)!==recordHash)throw new Error("Native journal checksum mismatch "+file);
+  // The streamed object reader has independently checked the same
+  // canonical record hash without materializing its ordered array.
+  if(!hash(recordHash)||!value[nativeObjectRecordStream]&&hashObject(body)!==recordHash)
+    throw new Error("Native journal checksum mismatch "+file);
   return value;
 }
 // One immutable publication boundary for journal records and byte objects.
@@ -78,13 +81,15 @@ export function publishFile(directory,file,value,encoded){
   }
 }
 
-export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false,objectPages=false,retainedPrefixSchema,separateRetention=false}){
+export function openNativeJournal(directory,{kind,identity,initial,autoCompact=false,objectPages=false,retainedPrefixSchema,separateRetention=false,streamRetention=false}){
   if(retainedPrefixSchema!==undefined&&(typeof retainedPrefixSchema!=="string"||!retainedPrefixSchema))
     throw new Error("Invalid native journal retention schema");
   if(typeof kind!=="string"||!kind||!hash(identity))throw new Error("Invalid journal identity");
   const root=path.resolve(directory),commits=path.join(root,"commits"),checkpoints=path.join(root,"checkpoints");
   const retention=separateRetention?path.join(root,"retention"):checkpoints;
   if(separateRetention&&!retainedPrefixSchema)throw new Error("Separate retention requires a snapshot schema");
+  if(streamRetention&&(!retainedPrefixSchema||kind!=="agent-memory"||!objectPages))
+    throw new Error("Streamed retention requires an agent-memory object journal");
   const first=path.join(commits,fileName(0)),issued=new WeakSet();
   function validate(value,n){
     if(value.schema!==schema||value.kind!==kind||value.identity!==identity||value.revision!==n||
@@ -97,9 +102,37 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     const head=Object.freeze({revision:entry.revision,recordHash:entry.recordHash});
     issued.add(head);return head;
   }
+  // A single verified retention descriptor is sufficient for repeated
+  // anchor and checkpoint checks. It contains only metadata and page
+  // hashes, never record bodies. File identity includes ctime so changed
+  // bytes invalidate it even if a writer restores mtime.
+  let retainedRecordCache;
+  const sameFile=(a,b,ctime=true)=>a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&
+    a.mtimeNs===b.mtimeNs&&(!ctime||a.ctimeNs===b.ctimeNs);
+  function copyStreamRecord(value){
+    const copy=structuredClone(value);
+    Object.defineProperty(copy,nativeObjectRecordStream,{value:value[nativeObjectRecordStream]});
+    return copy;
+  }
+  function rememberStreamRecord(value,fileIdentity=value[nativeObjectRecordStream]?.fileIdentity){
+    if(streamRetention&&value[nativeObjectRecordStream]&&fileIdentity)
+      retainedRecordCache={revision:value.revision,entry:copyStreamRecord(value),fileIdentity};
+  }
   function read(n,{requireRetained=false}={}){
     if(!validRevision(n))throw new Error("Invalid journal revision");
-    const value=readRecord(path.join(commits,fileName(n)),n);
+    const file=path.join(commits,fileName(n));
+    let value;
+    if(retainedRecordCache?.revision===n){
+      let current;
+      try{current=statSync(file,{bigint:true});}catch(error){if(!missing(error))throw error;}
+      if(current&&sameFile(current,retainedRecordCache.fileIdentity))
+        value=copyStreamRecord(retainedRecordCache.entry);
+      else retainedRecordCache=undefined;
+    }
+    if(value===undefined){
+      value=readRecord(file,n,streamRetention?retainedPrefixSchema:undefined);
+      if(value?.[nativeObjectRecordStream])rememberStreamRecord(value);
+    }
     if(value?.schema===retiredSchema){
       if(!retainedPrefixSchema||value.kind!==kind||value.identity!==identity||n===0||n>=checkpointRevision())
         throw new Error("Native journal retired slot outside retained prefix");
@@ -235,7 +268,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
     if(value&&value.previous!==head.recordHash)throw new Error("Native journal chain mismatch");
     return value;
   }
-  function append(head,payload){
+  function appendRevision(head){
     if(!issued.has(head)||head.revision===Number.MAX_SAFE_INTEGER)throw new Error("Invalid journal cursor");
     // The cursor has already been decoded and checked. Do not deserialize
     // the entire previous batch (or a large genesis) on every small update.
@@ -245,13 +278,50 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       if(missing(error)&&retainedPrefixSchema&&checkpointRevision()>head.revision)throw new NativeJournalConflict();
       throw error;
     }
-    const revision=head.revision+1;
+    return head.revision+1;
+  }
+  function append(head,payload){
+    const revision=appendRevision(head);
     const entry=record({schema,kind,identity,revision,previous:head.recordHash,payload});
     if(!publishFile(commits,path.join(commits,fileName(revision)),entry,objectPages?encodeNativeObjectRecord(entry):undefined))
       throw new NativeJournalConflict();
     Object.freeze(entry);issued.add(entry);
     if(!retainedPrefixSchema||payload?.schema!==retainedPrefixSchema)maybeCompact(revision);
     return entry;
+  }
+  // Same immutable CAS as append. The staged paged body is both the
+  // replacement payload and the temporary source of prior record ordinals.
+  function appendRetainedRecords(head,payload,count,produce){
+    if(!streamRetention||payload?.schema!==retainedPrefixSchema||Object.hasOwn(payload,"records"))
+      throw new Error("Invalid streamed retention request");
+    const revision=appendRevision(head),temporary=path.join(commits,".stage-retained-record-"+randomUUID());
+    let fd;
+    try{
+      fd=openSync(temporary,"wx+",0o600);
+      const written=writeNativeObjectRecordStream(fd,{schema,kind,identity,revision,previous:head.recordHash,payload},count,produce);
+      fsyncSync(fd);closeSync(fd);fd=undefined;
+      const entry=readRecord(temporary,revision,retainedPrefixSchema);
+      if(entry?.recordHash!==written.entry.recordHash||entry[nativeObjectRecordStream]?.count!==count)
+        throw new Error("Native streamed retention publication mismatch");
+      const file=path.join(commits,fileName(revision));
+      if(!publishStagedFile(commits,file,temporary))throw new NativeJournalConflict();
+      validate(entry,revision);
+      // Publishing changes link count/ctime, not file bytes. Only the
+      // independently verified inode can seed this small descriptor cache.
+      try{
+        const current=statSync(file,{bigint:true});
+        if(sameFile(current,entry[nativeObjectRecordStream].fileIdentity,false))
+          rememberStreamRecord(entry,current);
+      }catch{
+        // Descriptor caching is optional after the durable CAS. A failed
+        // stat or clone cannot turn a committed replacement into failure.
+        retainedRecordCache=undefined;
+      }
+      return {entry,metrics:written.metrics};
+    }finally{
+      if(fd!==undefined)closeSync(fd);
+      try{unlinkSync(temporary);}catch(error){if(!missing(error))throw error;}
+    }
   }
   function latestCheckpoint(directory=checkpoints,retaining=!!retainedPrefixSchema&&!separateRetention){
     // A retired checkpoint or its anchor may disappear during a read.
@@ -431,6 +501,7 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
   }
   return Object.freeze({genesis,takeGenesisPayload,cursor,read,next,append,latestCheckpoint,checkpoint,
     ...(retainedPrefixSchema?{checkpointRevision,retirePrefix,latestRetention}:{}),
+    ...(streamRetention?{appendRetainedRecords}:{}),
     ...(separateRetention?{takeRetentionAnchor(){
       const cached=openingRetention;openingRetention=undefined;
       return cached?.head.revision===checkpointRevision()?cached:latestRetention();
