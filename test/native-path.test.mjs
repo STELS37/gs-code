@@ -158,3 +158,37 @@ test("compound contour revisions keep exact unaffected sample rows even when the
   retained.set("p",flipped);fresh.set("p",flipped);retained.flush();fresh.flush();
   assert.deepEqual(retained.pixels(),fresh.pixels());
 });
+
+test("translated compound contours retain exact winding and clipping across scenes and tile boundaries",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=192,h=128,
+    a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),b=createNativeRasterSurface({width:w,height:h});
+  function component(x,y,fill="evenodd",extra={}){
+    return poly([box(x+2,y+2,x+62,y+62),box(x+11,y+14,x+47,y+46),
+      box(x+16,y+20,x+29,y+37)],fill,{opacity:190,...extra});
+  }
+  try{
+    for(let j=0;j<6;j++){
+      const c=component(j%3*64,Math.floor(j/3)*64);
+      a.set("p"+j,c);b.set("p"+j,c);
+    }
+    const first=a.flush();b.flush();
+    assert.equal(first.sharedFrameHits,20);
+    assert.deepEqual(a.pixels(),b.pixels());
+    const variants=[
+      component(0,0,"nonzero"),component(-30,-15,"evenodd"),
+      component(128.25,64.5,"evenodd"),
+      component(0,0,"nonzero",{transform:["2048","0","0","2048","-4096","0"]}),
+      component(0,0,"evenodd")
+    ];
+    for(const c of variants){
+      a.set("p0",c);b.set("p0",c);a.flush();b.flush();
+      assert.deepEqual(a.pixels(),b.pixels());
+    }
+    // Same geometry, different contour multiplicity and paint rule.
+    const outer=box(1,1,62,62),inner=box(8,8,56,56);
+    for(const c of [poly([outer,inner,inner],"evenodd"),poly([outer,inner],"evenodd"),poly([outer,inner],"nonzero")]){
+      a.set("p0",c);b.set("p0",c);a.flush();b.flush();assert.deepEqual(a.pixels(),b.pixels());
+    }
+  }finally{pool.close();}
+});

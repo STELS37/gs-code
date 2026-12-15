@@ -472,6 +472,22 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     paintCache.delete(entry.key);
     if(entry.palette&&!--entry.palette.refs)paletteCache.delete(entry.palette.key);
   }
+  function geometryBasis(g){
+    if(!shared||!g||g.sampleRect)return;
+    const [ox,oy]=g.points,relative=points=>points.map((v,i)=>(v-(i%2?oy:ox)).toString()),
+      points=g.contours?g.contours.map(c=>relative(c.points)):relative(g.points),
+      identity=shared.intern(JSON.stringify([g.type,g.fill,points]));
+    const b=g.bounds;
+    return {identity,ox,oy,bounds:[b.l*2,b.t*2,b.r*2,b.b*2],
+      clip:g.clip?.map(sampleStart),contours:g.contours?.map(c=>c.bounds?[c.bounds.t*2,c.bounds.b*2]:null)};
+  }
+  function materialBasis(command,paint){
+    if(!shared)return;
+    if(!command.gradient)return {solid:command.color.slice(0,7)+":"+paint.a};
+    const [x0,y0,x1,y1]=paint.axis.key.split(",").map(BigInt),dx=x1-x0,dy=y1-y0,
+      identity=shared.intern(JSON.stringify([command.gradient.from,command.gradient.to,paint.a,dx.toString(),dy.toString()]));
+    return {identity,dx,dy,phase:C*(dx+dy)-x0*dx-y0*dy};
+  }
   function set(id,command){
     if(typeof id!=="string"||!id)throw new Error("Invalid raster shape identity");
     const next=validate(command),old=entries.get(id);
@@ -494,7 +510,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
           }
           // Local geometry identity remains distinct for row transfer
           // and deletion. Only immutable coordinates/contours are shared.
-          geometry=fact?{...fact,sharedIdentity:identity}:null;
+          geometry=fact?{...fact,sharedIdentity:identity,basis:geometryBasis(fact)}:null;
         }
       }else geometry=null;
     }
@@ -512,7 +528,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       reviseCoverage(old.geometry,geometry,bounds);
     }
     const entry={id,rank:old?.rank??sequence++,command:next,geometry,tiles,paint,
-      commandIdentity:shared?.intern(JSON.stringify([projectionKey,next]))};
+      materialBasis:geometry?materialBasis(next,paint.paint):undefined};
     entries.set(id,entry);add(entry,!local);
     return true;
   }
@@ -662,12 +678,31 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     };
     return shared?shared.run(project):project();
   }
+  function tileLayerKey(item,sx,sy,sw,sh,qx,qy){
+    const g=item.geometry,m=item.materialBasis,
+      cx=v=>Math.max(0,Math.min(sw,v-sx)),cy=v=>Math.max(0,Math.min(sh,v-sy)),
+      support=r=>cx(r[0])+","+cy(r[1])+","+cx(r[2])+","+cy(r[3]);
+    // All fields are canonical integers, hex colors or interned ordinals.
+    // Delimiters cannot occur in those atoms. No hashing or ambiguous
+    // concatenation is used in the semantic key.
+    let geometry;
+    if(g.sampleRect)geometry="r/"+support(g.sampleRect);
+    else{
+      const b=g.basis;
+      geometry="s/"+b.identity+"/"+(b.ox-qx)+"/"+(b.oy-qy)+"/"+support(b.bounds)+"/"+
+        (b.clip?support(b.clip):"0,0,"+sw+","+sh)+"/"+
+        (b.contours?"c"+b.contours.map(c=>c?cy(c[0])+","+cy(c[1]):"n").join(";"):"n");
+    }
+    const paint=m.solid??m.identity+":"+(qx*m.dx+qy*m.dy+m.phase);
+    return geometry+"/"+(m.solid?"s":"g")+paint;
+  }
   function drawTile(index,rowCache,stats){
     const tile=region(index),{x,y,width:w,height:h}=tile,sw=w*2,sh=h*2;
     const samples=sw*sh,bucket=buckets.get(index),items=[...(bucket??[])].sort((a,b)=>a.rank-b.rank),
-      keyBase=shared&&items.length?projectionKey+":"+bgWord+":"+x+":"+y+":"+w+":"+h+":":undefined,
-      commandKeys=keyBase===undefined?undefined:items.map(item=>item.commandIdentity);
-    const semanticKey=(kind,end)=>keyBase===undefined?undefined:kind+":"+keyBase+commandKeys.slice(0,end).join(",");
+      keyBase=shared&&items.length?w+","+h+","+bgWord+":":undefined,
+      qx=keyBase===undefined?0n:BigInt(x)*Q,qy=keyBase===undefined?0n:BigInt(y)*Q,
+      commandKeys=keyBase===undefined?undefined:items.map(item=>tileLayerKey(item,x*2,y*2,sw,sh,qx,qy));
+    const semanticKey=(kind,end)=>keyBase===undefined?undefined:kind+":"+keyBase+commandKeys.slice(0,end).join("|");
     const frameKey=semanticKey("frame",items.length),known=frameKey===undefined?undefined:shared.get(frameKey);
     let prefix=prefixes.get(index);
     const rankIndex=cut=>{

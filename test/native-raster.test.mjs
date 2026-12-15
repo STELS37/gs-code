@@ -467,7 +467,8 @@ test("committed raster tiles share immutable payloads and exact PNG text across 
     assert.equal(a.stats().uniqueFrameFacts,1);
     assert.equal(a.stats().uniqueFramePayloadBytes,4);
     assert.equal(a.stats().frameFactBuilds,1);
-    assert.equal(a.stats().contentFrameAdoptions,first.tiles.length-1);
+    assert.equal(a.stats().contentFrameAdoptions+a.stats().sharedFrameAdoptions,first.tiles.length-1);
+    assert.equal(first.sharedFrameHits,first.tiles.length-4);
     b.set("another",solid);const second=b.flush();
     assert.equal(second.sharedFrameHits,first.tiles.length);
     assert.equal(b.stats().frameFactBuilds,0);
@@ -476,7 +477,7 @@ test("committed raster tiles share immutable payloads and exact PNG text across 
     // A different ordered paint program has exactly the same output.
     c.set("covered",rect([0,0,w,h],"#ab1100"));c.set("new",solid);
     const third=c.flush();
-    assert.equal(third.sharedFrameHits,0);
+    assert.equal(third.sharedFrameHits,first.sharedFrameHits);
     assert.equal(c.stats().frameFactBuilds,0);
     assert.equal(c.stats().uniqueFrameFacts,1);
     assert.deepEqual(c.pixels(),a.pixels());
@@ -531,5 +532,46 @@ test("compact tile directory reads arbitrary regions and preserves gradient and 
     }
     s.delete("g");s.flush();assert.ok(s.pixels().every(v=>v===0));
     assert.equal(s.stats().framePayloadBytes,0);
+  }finally{pool.close();}
+});
+
+test("translated GS components share exact local tile effects, not absolute positions or source names",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=256,h=128,
+    a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),b=createNativeRasterSurface({width:w,height:h});
+  const shapes=[
+    rect([1,1,63,63],"#517f9b"),
+    {kind:"polygon",coords:[3,6,55,4,61,29,36,28,59,58,4,59,20,30],visible:true,
+      gradient:{coords:[2,3,60,57],from:"#ae7630",to:"#26518a"},opacity:190},
+    {kind:"ellipse",coords:[9,7,56,57],visible:true,color:"#a438aa80"}
+  ];
+  const translate=(c,x,y,scale=1)=>({...c,coords:c.coords.map((v,i)=>(v+(i%2?y:x))*scale),
+    ...(c.gradient?{gradient:{...c.gradient,coords:c.gradient.coords.map((v,i)=>(v+(i%2?y:x))*scale)}}:{})});
+  try{
+    for(let j=0;j<8;j++)for(const [i,c] of shapes.entries()){
+      const next=translate(c,j%4*64,Math.floor(j/4)*64);
+      a.set(j+":"+i,next);b.set(j+":"+i,next);
+    }
+    const f=a.flush();b.flush();
+    assert.equal(f.sharedFrameHits,28);
+    assert.equal(f.pixels,4096);
+    assert.deepEqual(a.pixels(),b.pixels());
+    const cropped=a.readTile({x:64,y:64,width:64,height:64});
+    assert.deepEqual(cropped,a.readTile({x:0,y:0,width:64,height:64}));
+    const changed=translate(shapes[1],128.25,64);
+    a.set("6:1",changed);b.set("6:1",changed);a.flush();b.flush();
+    assert.deepEqual(a.pixels(),b.pixels());
+    const shifted=translate(shapes[1],128,64);
+    a.set("6:1",shifted);b.set("6:1",shifted);
+    const reverted=a.flush();b.flush();
+    assert.ok(reverted.sharedFrameHits>0);assert.deepEqual(a.pixels(),b.pixels());
+    const c=createNativeRasterSurface({width:64,height:64,logicalWidth:128,logicalHeight:128,sharedFacts:pool}),
+      d=createNativeRasterSurface({width:64,height:64});
+    for(const [i,s] of shapes.entries()){
+      c.set("rescaled"+i,translate(s,0,0,2));d.set("original"+i,s);
+    }
+    const exact=c.flush();d.flush();
+    assert.equal(exact.sharedFrameHits,4);
+    assert.deepEqual(c.pixels(),d.pixels());
   }finally{pool.close();}
 });
