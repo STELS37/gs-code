@@ -288,3 +288,19 @@ test("internal record arithmetic may exceed the host integer range without losin
   assert.throws(()=>run.save(1,max,1n),WebAssembly.RuntimeError);
   assert.equal(new Float64Array(memory.buffer)[0],Number(max-1n));
 });
+
+test("relocated record entries guard the entire logical span before memory effects",()=>{
+  const p=compileNative("fn write(s:ints,i:int,v:int)->ints=ints_set(s,i,v); fn read(s:ints,i:int)->int=ints_get(s,i,-1);");
+  const c=compileNativeRecordBuffer(p,{fields:[{base:0,stride:4,offset:0,kind:"s32"}],
+    entries:["write","read"],relocatable:true,wordABI:true});
+  const {memory,run}=instance(c),a=new Int32Array(memory.buffer);
+  a.fill(-10);
+  run.write(4,32,0n,11n);run.write(4,64,3n,22n);
+  assert.equal(run.read(4,32,0n),11n);assert.equal(run.read(4,64,3n),22n);
+  assert.equal(run.read(4,32,4n),-1n);
+  assert.equal(a[7],-10);assert.equal(a[12],-10);
+  const before=Buffer.from(memory.buffer).slice();
+  for(const args of [[4,a.byteLength-4,0n,1n],[4,0xfffffffc,0n,1n],[4,-1,0n,1n],[0xffffffff,0,0n,1n]])
+    assert.throws(()=>run.write(...args),WebAssembly.RuntimeError);
+  assert.deepEqual(Buffer.from(memory.buffer),before);
+});

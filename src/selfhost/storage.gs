@@ -128,3 +128,34 @@ fn storage_field_address(records:int,index:int,base:int,step:int,offset:int)->in
   ensures result >= 0
   ensures result == records*base+index*step+offset
   = records*base+index*step+offset;
+
+// Each ordered event reads at most one version. The final read plus one
+// is the exclusive lifetime endpoint; absent reads leave the seed intact.
+fn storage_last_use_step(state:ints,node:int,index:int)->ints
+  ensures ints_len(result)==ints_len(state)
+  = ints_set(state,node,index+1);
+fn storage_last_uses(reads:ints,state:ints)->ints
+  ensures ints_len(result)==ints_len(state)
+  = fold(storage_last_use_step,reads,state);
+
+// Destructive transfer is permitted at the last read of a version.
+// Any other reader must use its earlier immutable physical contents.
+fn storage_transfer(last:int,event:int)->bool
+  ensures result == (last==event+1)
+  = last==event+1;
+
+// Relocating an admitted extent preserves its exclusive address bound.
+fn storage_relocated_slack(base:int,span:int,relative:int,width:int,capacity:int)->int
+  requires base>=0 && span>=0 && relative>=0 && width>0
+  requires relative+width<=span && base+span<=capacity
+  ensures result>=0
+  ensures result==capacity-(base+relative+width)
+  = (capacity-base-span)+(span-relative-width);
+
+// Equal-size tree scheduling: retain the parent for earlier children,
+// transfer it to the last. The maximum-pressure child is last.
+fn storage_branch_requirement(largest:int,second:int)->int
+  requires largest>=second && second>=0
+  ensures result>=1 && result>=largest && result>=second+1
+  ensures result==largest || result==second+1
+  = largest>=second+1 ? largest : second+1;

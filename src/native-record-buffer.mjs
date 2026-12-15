@@ -149,9 +149,9 @@ export function nativeOwnedScalarCut(fn){
   if(Object.isFrozen(fn))scalarCuts.set(fn,cut);
   return cut;
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false}={}){
+export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false}={}){
   if(!["wasm","x86_64-sysv"].includes(target))fail("unknown physical record target");
-  if(![false,true,"parts"].includes(ownedScalarEntries))fail("invalid owned scalar projection");
+  if(![false,true,"parts","consume"].includes(ownedScalarEntries))fail("invalid owned scalar projection");
   const program=validateNativeProgram(input),layout=checkedLayout(fields),stride=layout.fields.length;
   if(!Number.isSafeInteger(minimumRecords)||minimumRecords<0||minimumRecords>4294967295)fail("invalid minimum record count");
   const maxRecords=BigInt(Math.min(4294967295,Math.floor(4294967296/layout.recordBytes)));
@@ -170,6 +170,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     })});
   const machine=(lo,hi)=>!specialize?"i64":unsigned32(lo,hi)?"u32":signed32(lo,hi)?"s32":"i64";
   const wasmType=rep=>rep==="i64"?I64:I32;
+  const regionParams=relocatable?[I32,I32]:[I32],regionArgs=relocatable?[...get(0),...get(1)]:get(0);
   function value(code,lo,hi,type="int",rep=type==="bool"?"bool":machine(lo,hi)){
     if(lo<MIN||hi>MAX)fail("integer expression exceeds exact i64 range");
     return {code,lo,hi,type,rep};
@@ -221,7 +222,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     if(active.has(name))fail("recursive physical projection");
     const fn=byName.get(name);validateFunction(fn);active.add(name);
     let env=new Map(),arrayName;
-    const params=[I32],argumentReps=[];
+    const params=regionParams.slice(),argumentReps=[];
     for(let j=0;j<fn.parameters.length;j++){
       const p=fn.parameters[j];
       if(p.type==="ints"){arrayName=p.name;argumentReps.push(null);continue;}
@@ -270,6 +271,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       const code=f.base?[...get(0),...(f.base===1?[]:[...i32(f.base),0x6c])]:[];
       code.push(...cast(record,"u32"),...(f.stride===1?[]:[...i32(f.stride),0x6c]));
       if(f.base)code.push(0x6a);
+      if(relocatable)code.push(...get(1),0x6a);
       return code;
     }
     function valid(record){
@@ -328,7 +330,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         }
       }
       const plan=compile(e.callee,args.map(v=>v?argumentDomain(v):null));
-      const code=[...before,...base,...get(0),...args.flatMap((v,i)=>v?cast(v,plan.argumentReps[i]):[]),...call(plan.index)];
+      const code=[...before,...base,...regionArgs,...args.flatMap((v,i)=>v?cast(v,plan.argumentReps[i]):[]),...call(plan.index)];
       // Callee locals are never caller locals, even for a scalar identity.
       return mutating?[...code,0x1a]:value(code,plan.range.lo,plan.range.hi,plan.range.type,plan.range.rep);
     }
@@ -373,7 +375,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       }
       const autonomous=!dependsOn(spec.body,spec.parameters[1].name);
       if(autonomous)stats.identityLoopExits++;
-      const body=[...get(0),...(mutating?[]:cast(result,step.argumentReps[0])),...cast(clock,step.argumentReps[1]),
+      const body=[...regionArgs,...(mutating?[]:cast(result,step.argumentReps[0])),...cast(clock,step.argumentReps[1]),
         ...captures.flatMap((v,i)=>v?cast(v,step.argumentReps[i+2]):[]),...call(step.index)];
       if(mutating)body.push(...(autonomous?[0x45,0x0d,1]:[0x1a]));
       else{
@@ -544,7 +546,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         plan:compile(name,domains,"prepare")}]:[]),
         {name:name+"$consume",fn,domains,plan:compile(name,domains,"consume")}];
     }
-    return [{name,fn,domains,plan:compile(name,domains,ownedScalarEntries&&fn.resultType!=="ints")}];
+    return [{name,fn,domains,plan:compile(name,domains,fn.resultType==="ints"?false:
+      ownedScalarEntries==="consume"?"consume":ownedScalarEntries)}];
   });
   // Public arguments retain the exact i64 ABI. Only the independently
   // established entry box is admitted before converting to narrow words.
@@ -553,9 +556,12 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   function wrapper({name,fn,domains,plan},words=false){
     const checks=[
       ...guard([...get(0),...i32(maxRecords),0x4b]),
-      ...guard([...get(0),0xad,...i64(layout.recordBytes),0x7e,{regionBytes:true},0x56]),
+      ...guard([...get(0),0xad,...i64(layout.recordBytes),0x7e,
+        ...(relocatable?[...get(1),0xad,0x7c]:[]),{regionBytes:true},0x56]),
+      ...(relocatable?guard([...get(0),0xad,...i64(layout.recordBytes),0x7e,...get(1),0xad,0x7c,
+        ...i64(4294967296n),0x56]):[]),
       ...(minimumRecords?guard([...get(0),...i32(minimumRecords),0x49]):[])
-    ],params=[I32],args=[...get(0)];let param=1;
+    ],params=regionParams.slice(),args=regionArgs.slice();let param=regionParams.length;
     for(let j=0;j<fn.parameters.length;j++){
       const p=fn.parameters[j],rep=plan.argumentReps[j];
       if(p.type==="ints")continue;
@@ -601,7 +607,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   const entrypoints=exports.map(e=>({name:e.name,index:remap.get(e.index)}));
   const common={semanticHash:program.semanticHash,recordBytes:layout.recordBytes,
     fields:fields.map(f=>({...f})),entries:entryPlans.map(e=>e.name),wordSignatures:Object.freeze(wordSignatures),
-    optimization:Object.freeze(stats),addressEvidence};
+    optimization:Object.freeze(stats),addressEvidence,...(relocatable?{relocatable:true}:{})};
   if(target==="x86_64-sysv")return {schema:"gs-code/native-record-machine-v1",target,...common,
     ...compileRecordMachine(selected,entrypoints,{registerAllocation})};
   const bodies=selected.map(c=>c.body.flatMap(x=>typeof x!=="object"?[x]:

@@ -197,6 +197,35 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
       execute(dir,kind+"-demand-stack-"+mode,{machine:x.baseline,records:x.baselineRecords});
     }
   }
+  // A shared allocation can contain several exact logical regions.
+  // Both direct machine projections must respect each relocated span.
+  const relocated=compileNative([
+    "fn step(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(step,n,s,k);",
+    "fn report(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0)+ints_get(stage(s,n,k),1,0);",
+    "fn read(s:ints,i:int)->int=ints_get(s,i,-77);"
+  ].join("\n"));
+  for(const kind of ["s32","safe64"]){
+    const width=kind==="s32"?4:8,options={fields:[{base:0,stride:width,offset:0,kind}],
+      entries:["stage","report"],entryDomains:{stage:{n:[0,100],k:[-100,100]},report:{n:[0,100],k:[-100,100]}},
+      ownedScalarEntries:"consume",relocatable:true,wordABI:true};
+    const x=compileCases(relocated,options),view=kind==="s32"?new Int32Array(x.memory.buffer,0,x.cap):
+      new BigInt64Array(x.memory.buffer,0,x.cap);
+    const word=v=>kind==="s32"?v:BigInt(v);
+    view.fill(word(-100));view.set([word(10),word(20)],16);view.set([word(30),word(40)],48);
+    x.check("stage",[8,16*width,2n,3n]);
+    assert.equal(x.check("report",[8,16*width,2n,3n]),36n);
+    assert.equal(x.check("report",[8,48*width,2n,3n]),70n);
+    x.check("stage",[8,48*width,2n,-5n]);
+    assert.equal(x.check("report",[8,48*width,2n,-5n]),60n);
+    assert.equal(x.check("report",[8,16*width,2n,3n]),36n);
+    assert.equal(view[15],word(-100));assert.equal(view[24],word(-100));
+    x.check("stage",[8,127*width,2n,3n],{trap:true});
+    x.check("stage",[8,0xfffffffc,2n,3n],{trap:true});
+    x.check("stage",[8,16*width,2n,3n],{span:23*width,trap:true});
+    execute(dir,kind+"-relocated",x);
+    execute(dir,kind+"-relocated-stack",{machine:x.baseline,records:x.baselineRecords});
+  }
   execute(dir,"scalar",c);
   execute(dir,"scalar-stack",{machine:c.baseline,records:c.baselineRecords});
 });

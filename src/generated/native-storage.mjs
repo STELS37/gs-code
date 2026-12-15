@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="a7a131e8c824bca2497daf36a11809f7910b0a6f11f717fde6c00d1d1c1de094";
+export const semanticHash="f549d3eec3b5c630d8d67cdd6e488fa85ccadff427204a412933ebafa2d3b0c2";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -75,4 +75,21 @@ function f16(p0,p1,p2,p3,p4){
   if(!((((p0>=(1n))&&(p1>=(0n)))&&(p1<p0))&&(((p2>=(0n))&&(p3>=(1n)))&&(p4>=(0n)))))throw new NativeCompiledPreconditionError("storage_field_address",new Map([["records",p0],["index",p1],["base",p2],["step",p3],["offset",p4]]));
   return (((p0*p2)+(p1*p3))+p4);
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11],["storage_coordinate_width",f12],["storage_record_layout",f13],["storage_link_index",f14],["storage_field_slack",f15],["storage_field_address",f16]])));
+function f17(p0,p1,p2){
+  return ints_set(p0,p1,(p2+(1n)));
+}
+function f18(p0,p1){
+  return ((q0,q1)=>{if(q0.length===0)return q1;const r=q1.slice();for(let j=0;j<q0.length;j++){const i=BigInt(j),v=typeof q0==="string"?BigInt(q0.charCodeAt(j)):q0[j];const at=v,item=(i+(1n));if(at>=0n&&at<BigInt(r.length))r[Number(at)]=item;}return Object.freeze(r);})(p0,p1);
+}
+function f19(p0,p1){
+  return (p0===(p1+(1n)));
+}
+function f20(p0,p1,p2,p3,p4){
+  if(!(((((p0>=(0n))&&(p1>=(0n)))&&(p2>=(0n)))&&(p3>(0n)))&&(((p2+p3)<=p1)&&((p0+p1)<=p4))))throw new NativeCompiledPreconditionError("storage_relocated_slack",new Map([["base",p0],["span",p1],["relative",p2],["width",p3],["capacity",p4]]));
+  return (((p4-p0)-p1)+((p1-p2)-p3));
+}
+function f21(p0,p1){
+  if(!(((p0>=p1)&&(p1>=(0n)))))throw new NativeCompiledPreconditionError("storage_branch_requirement",new Map([["largest",p0],["second",p1]]));
+  return ((p0>=(p1+(1n)))?p0:(p1+(1n)));
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11],["storage_coordinate_width",f12],["storage_record_layout",f13],["storage_link_index",f14],["storage_field_slack",f15],["storage_field_address",f16],["storage_last_use_step",f17],["storage_last_uses",f18],["storage_transfer",f19],["storage_relocated_slack",f20],["storage_branch_requirement",f21]])));

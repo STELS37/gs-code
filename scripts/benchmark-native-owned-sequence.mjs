@@ -17,7 +17,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -132,5 +132,49 @@ if(process.argv.includes("--versions")){
       ...Object.fromEntries(Object.entries(times).map(([k,v])=>[k+"Ms",median(v)])),
       snapshots:e.snapshots,producerExecutions:e.producerExecutions,workspace:e.workspace,peakSnapshotBytes:e.peakSnapshotBytes,
       separateWorkspaceAllocations:versionCount,materializedElements:e.materializedElements,checked:true}));
+  }
+}
+
+// A stronger baseline already shares identical results within each
+// version. Only common-prefix execution and region lifetimes differ.
+if(process.argv.includes("--graph")){
+  const source=pair+"\n"+[
+    "fn branch(s:ints,n:int,k:int,m:int,d:int)->ints=run(run(s,n,k),m,d);",
+    "fn report(s:ints,n:int,k:int,m:int,d:int,j:int)->int=ints_get(branch(s,n,k,m,d),j,0);",
+    "fn flag(a:ints,count:int,delta:int,m:int,d:int,j:int)->bool=ints_get(branch(a,count,delta,m,d),j,0)>0;"
+  ].join("\n");
+  for(const [length,n,m,versions] of [[2049,2048,128,8],[16385,16384,256,12]]){
+    const p=compileNative(source),s=Array.from({length},(_,i)=>BigInt(i%17-8)),k=3;
+    const groups=Array.from({length:versions},(_,v)=>[
+      {function:"report",arguments:{s,n,k,m,d:v-4,j:m}},
+      {function:"flag",arguments:{a:s,count:n,delta:k,m,d:v-4,j:0}}
+    ]);
+    const requests=[0,1].flatMap(i=>groups.map(g=>g[i]));
+    function transform(input,count,delta){
+      const a=input.slice();
+      for(let i=0;i<count;i++){const old=a[i];a[i]=old+delta;if(i+1<a.length)a[i+1]=old-delta;}
+      return a;
+    }
+    const base=transform(s,n,BigInt(k)),leaves=groups.map(g=>transform(base,m,BigInt(g[0].arguments.d))),
+      expected=[...leaves.map(a=>a[m]),...leaves.map(a=>a[0]>0n)];
+    const scheduled=()=>runNativeBatch(p,requests),
+      separate=()=>{
+        const outputs=groups.map(g=>runNativeBatch(p,g).values);
+        return [0,1].flatMap(j=>outputs.map(x=>x[j]));
+      };
+    const first=scheduled();
+    assert.deepEqual(first.values,expected);
+    const graph=first.execution.ownedRegion.versionGraph;
+    assert.equal(graph.stages,versions+1);
+    assert.equal(graph.avoidedStages,versions-1);
+    const routes=[["separate",separate],["graph",()=>scheduled().values]],times={separate:[],graph:[]};
+    for(let i=-2;i<7;i++)for(const [name,fn] of i%2?routes.slice().reverse():routes){
+      const r=time(fn);assert.deepEqual(r.value,expected);
+      if(i>=0)times[name].push(r.ms);
+    }
+    console.log(JSON.stringify({workload:"shared-prefix-graph",length,prefixIterations:n,suffixIterations:m,versions,
+      separateMs:median(times.separate),graphMs:median(times.graph),
+      speedup:median(times.separate)/median(times.graph),separateStages:2*versions,
+      graph,workspace:first.execution.ownedRegion.workspace,checked:true}));
   }
 }

@@ -442,3 +442,55 @@ export function planStorageLifetimes(objects,{alignment=4,capacity=Number.MAX_SA
   if(!candidates.length)fail("no lifetime placement fits arena capacity");
   return candidates[0];
 }
+
+// Each event creates at most one version and reads at most one earlier
+// version. Read and write coexist at that event unless the parent is
+// transferred at its last use. All other overlap is checked by the
+// existing byte-lifetime verifier.
+export function planStorageTransfers(events,{alignment=8,capacity=4294967296}={}){
+  if(!Array.isArray(events)||!events.length)fail("invalid version events");
+  const versions=[],reads=[],expected=[];
+  for(let i=0;i<events.length;i++){
+    const e=events[i],read=e.read??-1,write=e.write;
+    if(!Number.isSafeInteger(read)||read< -1||read>=versions.length)fail("invalid version read");
+    if(read>=0)expected[read]=BigInt(i+1);
+    reads.push(BigInt(read));
+    if(write!==undefined){
+      if(write!==versions.length||!positive(e.bytes))fail("invalid version production");
+      versions.push({start:i,bytes:e.bytes});expected.push(BigInt(i+1));
+    }else if(read<0)fail("empty version event");
+  }
+  if(!versions.length)fail("missing version production");
+  const last=storage.storage_last_uses(reads,versions.map(v=>BigInt(v.start+1)));
+  if(last.length!==expected.length||last.some((n,i)=>n!==expected[i]))fail("invalid GS last-use schedule");
+  const objects=[],owners=[],transfers=[];
+  for(let i=0;i<events.length;i++){
+    const e=events[i],node=e.write;
+    if(node===undefined)continue;
+    const parent=e.read,old=parent===undefined?undefined:versions[parent];
+    const end=Number(last[node]);
+    if(old&&old.bytes===e.bytes&&storage.storage_transfer(last[parent],BigInt(i))){
+      const object=objects[owners[parent]];
+      if(object.end!==i+1)fail("invalid lifetime transfer");
+      owners[node]=owners[parent];object.end=end;transfers[node]=true;
+    }else{
+      owners[node]=objects.length;
+      objects.push({id:String(objects.length),bytes:e.bytes,start:i,end});
+      transfers[node]=false;
+    }
+  }
+  const placed=planStorageLifetimes(objects,{alignment,capacity}),
+    byId=new Map(placed.placements.map(p=>[Number(p.id),p.offset]));
+  return {offsets:owners.map(id=>byId.get(id)),transfers,lastUses:last.map(Number),
+    lifetimes:objects,placement:placed.evidence,requiredBytes:placed.evidence.requiredBytes,
+    separateVersionBytes:versions.reduce((sum,v)=>sum+aligned(v.bytes,alignment),0),
+    transfersCount:transfers.filter(Boolean).length};
+}
+
+// The child with the greatest pressure is executed last, when its
+// parent can hand off ownership. Earlier children need one extra slot
+// for that parent. The rule itself is source-owned and bootstrap-proved.
+export function storageBranchRequirement(largest,second){
+  if(!natural(largest)||!natural(second)||second>largest)fail("invalid branch pressure");
+  return Number(storage.storage_branch_requirement(BigInt(largest),BigInt(second)));
+}

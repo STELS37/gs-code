@@ -2,10 +2,11 @@
 // This is an execution alternative, not a new source type or a separate
 // language. The mathematical array stays immutable; failed physical
 // projections are discarded in their entirety before reference execution.
-import {nativeFunctionTotal,nativeDependencies,nativeArguments,NativeArgumentError,evaluateNativeEntry,evaluateNativeEntries} from "./native-language.mjs";
+import {nativeFunctionTotal,nativeDependencies,nativeArguments,NativeArgumentError,evaluateNative,evaluateNativeEntry,evaluateNativeEntries} from "./native-language.mjs";
 import {compileNativeRecordBuffer,nativeOwnedScalarCut} from "./native-record-buffer.mjs";
 import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {nativeResources,nativeResourceClient,reserveNativeWorkspace} from "./native-resources.mjs";
+import {planStorageTransfers,storageBranchRequirement} from "./native-storage-lifetime.mjs";
 
 const SAFE=9007199254740991n,U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
 const programs=new WeakMap();
@@ -73,7 +74,13 @@ function regionPlan(program,fn,functions){
       nodes.push(...(e.args??[]));
     }
   }
-  const plan={array:array[0].name,cut,loops,pools:new WeakMap(),unaccounted:null};
+  // A collection result may itself be a demanded physical version.
+  // Its synthetic call is an execution-only view of the real entry.
+  const batchCut=cut??{
+    producer:{op:"call",type:"ints",callee:fn.name,args:fn.parameters.map(p=>({op:"var",type:p.type,name:p.name}))},
+    shape:fn,bindings:fn.parameters.map(p=>p.name)
+  };
+  const plan={array:array[0].name,cut,batchCut,loops,pools:new WeakMap(),unaccounted:null};
   cache.set(fn.name,plan);return plan;
 }
 function workFor(plan,env,length){
@@ -223,10 +230,10 @@ function argumentsFor(fn,env){
   }
   return {domains,args};
 }
-function callWords(exports,signatures,name,length,args){
+function callWords(exports,signatures,name,length,args,base){
   const signature=signatures[name];
   const words=args.map((v,i)=>signature.parameters[i]==="i64"?v:Number(v));
-  return exports[name+"$word"](length,...words);
+  return base===undefined?exports[name+"$word"](length,...words):exports[name+"$word"](length,base,...words);
 }
 function scalarValue(result,type,signature){
   return type==="bool"?Boolean(result):signature.result==="u32"?BigInt(result>>>0):BigInt(result);
@@ -261,7 +268,7 @@ function inputBucket(a){
   return a.length+":"+a[0]+":"+a[Math.floor(a.length/2)]+":"+a[a.length-1];
 }
 function producerKey(row,env){
-  return row.plan.cut.bindings.filter(name=>name!==row.plan.array).map(name=>{
+  return row.plan.batchCut.bindings.filter(name=>name!==row.plan.array).map(name=>{
     const v=env.get(name);return typeof v==="boolean"?(v?"t":"f"):"i"+v;
   }).join(";");
 }
@@ -297,14 +304,253 @@ function executeGroup(program,group,resources,workspace){
     return {value:values,hostCalls:rows.length+1,materializedElements:0,consumers:rows.length};
   },workspace,snapshot.format);
 }
+// Discover closed single-input transition chains. Scalar bindings are
+// actual admitted values, not expression hashes. A chain may branch at
+// any computed prefix; a non-linear or data-dependent argument remains
+// on the ordinary physical or mathematical route.
+function transitionChain(row,functions,program){
+  // Scalar-only pure expressions may be evaluated once while deriving
+  // the concrete version identity. Never inspect a sequence or run a
+  // potentially large recurrence just to construct a candidate graph.
+  function scalarArgument(e,env){
+    const pending=[e],seen=new Set();
+    while(pending.length){
+      const a=pending.pop();if(seen.has(a))continue;seen.add(a);
+      if(seen.size>64||!["int","bool"].includes(a.type)||
+        !["var","literal","if","and","or","not","add","sub","mul","neg","eq","ne","lt","lte","gt","gte"].includes(a.op)||
+        a.op==="var"&&!env.has(a.name))return;
+      pending.push(...(a.args??[]));
+    }
+    return evaluateNative(e,env,functions);
+  }
+  function extract(e,arrayName,bindings){
+    const chain=[];
+    while(e?.op==="call"&&e.type==="ints"){
+      const fn=functions.get(e.callee),array=fn?.parameters.filter(p=>p.type==="ints");
+      if(!fn||fn.resultType!=="ints"||array.length!==1||fn.requires.length)return;
+      const args=[],env=new Map();let parent;
+      for(let i=0;i<fn.parameters.length;i++){
+        const p=fn.parameters[i],a=e.args[i];
+        if(p.type==="ints"){parent=a;continue;}
+        if(!["int","bool"].includes(p.type))return;
+        const v=scalarArgument(a,bindings);
+        if(p.type==="int"&&(typeof v!=="bigint"||!scalarDomain(v))||p.type==="bool"&&typeof v!=="boolean")return;
+        args.push(v);env.set(p.name,v);
+      }
+      chain.push({fn,args,env,array:array[0].name});
+      e=parent;
+    }
+    if(e?.op!=="var"||e.name!==arrayName)return;
+    return chain.reverse();
+  }
+  const original=extract(row.plan.batchCut.producer,row.plan.array,row.env);
+  if(!original?.length)return;
+  // Forwarding and composed declarations are transparent to the
+  // execution graph. Atomic stages retain their original GS bodies.
+  const chain=[],pending=original.slice().reverse();let expanded=0;
+  while(pending.length){
+    if(++expanded>512)return;
+    const stage=pending.pop(),inner=extract(stage.fn.body,stage.array,stage.env);
+    if(inner?.length){for(let i=inner.length-1;i>=0;i--)pending.push(inner[i]);continue;}
+    const plan=regionPlan(program,stage.fn,functions),
+      work=plan?workFor(plan,stage.env,row.snapshot.input.length):{iterations:0n,copies:0n};
+    chain.push({fn:stage.fn,args:stage.args,work});
+  }
+  return chain;
+}
+function graphProjection(events){
+  const ranges=new Map();
+  function admit(fn,args){
+    let row=ranges.get(fn.name);
+    if(!row){row={fn,values:new Map()};ranges.set(fn.name,row);}
+    let at=0;
+    for(const p of fn.parameters){
+      if(p.type==="ints")continue;
+      const v=args[at++];
+      if(p.type!=="int")continue;
+      const prior=row.values.get(p.name);
+      row.values.set(p.name,prior?[v<prior[0]?v:prior[0],v>prior[1]?v:prior[1]]:[v,v]);
+    }
+  }
+  for(const event of events){
+    if(event.node?.fn)admit(event.node.fn,event.node.args);
+    if(event.group)for(const row of event.group.rows)if(row.fn.resultType!=="ints")admit(row.fn,row.args);
+  }
+  const entries=[...ranges.keys()].sort(),entryDomains=Object.create(null);
+  for(const name of entries){
+    const domains=Object.create(null),row=ranges.get(name);
+    for(const p of row.fn.parameters)if(p.type==="int"){
+      const domain=scalarDomain(...row.values.get(p.name));
+      if(!domain)return;
+      domains[p.name]=domain;
+    }
+    entryDomains[name]=domains;
+  }
+  return {entries,entryDomains,ownedScalarEntries:"consume",relocatable:true};
+}
+function versionGraphs(program,rows,functions){
+  const roots=new Map(),seen=new Set();
+  for(const row of rows){
+    const group=row.group;
+    if(!group||seen.has(group))continue;
+    seen.add(group);
+    const chain=transitionChain(row,functions,program);
+    if(!chain)continue;
+    let root=roots.get(group.snapshot);
+    if(!root){root={children:new Map()};roots.set(group.snapshot,root);}
+    let parent=root,first;
+    for(const stage of chain){
+      const key=stage.fn.name+":"+stage.args.map(v=>typeof v==="boolean"?(v?"t":"f"):"i"+v).join(";");
+      let node=parent.children.get(key);
+      if(!node){
+        node={...stage,parent,children:new Map(),uses:0};
+        parent.children.set(key,node);
+      }
+      node.uses++;first??=node;parent=node;
+    }
+    (first.demands??=[]).push({group,node:parent});
+  }
+  const result=new Map();
+  for(const [snapshot,root] of roots)for(const first of root.children.values()){
+    const demands=first.demands;
+    if(demands.length<2)continue;
+    const events=[{write:0}],ids=new Map([[root,0]]),readers=new Map(),order=[first];
+    for(const {node,group} of demands){
+      let list=readers.get(node);if(!list){list=[];readers.set(node,list);}
+      list.push(group);
+    }
+    // Every node has one predecessor. Evaluate its scalar consumers
+    // before children; run the child requiring the most slots last,
+    // so that its parent can be destructively transferred to it.
+    for(let i=0;i<order.length;i++)for(const child of order[i].children.values())order.push(child);
+    const pressure=new Map(),children=new Map();
+    for(let i=order.length-1;i>=0;i--){
+      const node=order[i],list=[...node.children.values()];
+      let largest=0,second=0,last=-1;
+      for(let j=0;j<list.length;j++){
+        const n=pressure.get(list[j]);
+        if(n>=largest){second=largest;largest=n;last=j;}
+        else second=Math.max(second,n);
+      }
+      pressure.set(node,storageBranchRequirement(largest,second));
+      if(last>=0)list.push(...list.splice(last,1));
+      children.set(node,list);
+    }
+    let stages=0,avoidedStages=0,iterations=0n,copies=0n,avoidedIterations=0n;
+    const pending=[first];
+    while(pending.length){
+      const n=pending.pop(),id=ids.size;
+      ids.set(n,id);events.push({read:ids.get(n.parent),write:id,node:n});
+      stages++;avoidedStages+=n.uses-1;
+      iterations+=n.work.iterations;copies+=n.work.copies;
+      avoidedIterations+=BigInt(n.uses-1)*n.work.iterations;
+      for(const group of readers.get(n)??[])events.push({read:id,group});
+      const list=children.get(n);
+      for(let i=list.length-1;i>=0;i--)pending.push(list[i]);
+    }
+    // The exact sharing cut alone does not imply a useful optimization.
+    // Avoid duplicating the physical array merely to save a trivial call.
+    if(avoidedIterations<64n)continue;
+    const projection=graphProjection(events);
+    if(!projection)continue;
+    const graph={snapshot,events,groups:demands.map(d=>d.group),projection,
+      stages,avoidedStages,iterations,copies,avoidedIterations,peakSlots:pressure.get(first)};
+    for(const group of graph.groups)result.set(group,graph);
+  }
+  return result;
+}
+function executeVersionGraph(program,graph,resources,workspace){
+  const {snapshot,events,groups,projection}=graph,input=snapshot.input,
+    cachePlan=groups.map(g=>g.rows[0]).sort((a,b)=>a.fn.name.localeCompare(b.fn.name))[0].plan;
+  for(const kind of snapshot.format==="safe64"?["safe64"]:[snapshot.format,"safe64"]){
+    const format=formats[kind],bytes=input.length*format.bytes;
+    if(!Number.isSafeInteger(bytes)||bytes>4294967296)continue;
+    let layout;
+    try{
+      layout=planStorageTransfers(events.map(e=>({
+        ...(e.read===undefined?{}:{read:e.read}),
+        ...(e.write===undefined?{}:{write:e.write,bytes})
+      })));
+    }catch(error){
+      if(error.message==="GS storage: no lifetime placement fits arena capacity")continue;
+      throw error;
+    }
+    try{
+      // For equal-sized versions the interval packing must attain the
+      // independently derived tree pressure. Any disagreement is an
+      // implementation fault, not a reason to publish a candidate.
+      if(layout.requiredBytes!==graph.peakSlots*Math.ceil(bytes/8)*8||
+        layout.placement.peakLiveBytes!==layout.requiredBytes)throw Error("GS version graph: lifetime pressure mismatch");
+      const memory=workspace.acquire(Math.ceil(layout.requiredBytes/65536));
+      if(!memory)continue;
+      const variant=getVariant(program,cacheFor(cachePlan,resources),kind,projection,resources);
+      if(variant.unsupported)continue;
+      const raw=new Uint8Array(memory.buffer),offsets=layout.offsets,
+        initial=new format.Array(memory.buffer,offsets[0],input.length),
+        exports=workspace.exports(variant.module),signatures=variant.signatures;
+      if(kind==="safe64")for(let i=0;i<input.length;i++)initial[i]=input[i];
+      else for(let i=0;i<input.length;i++)initial[i]=Number(input[i]);
+      const values=new Map(),materialized=new Map();
+      let forkCopies=0,consumers=0,scalarConsumers=0,materializedElements=0,collectionOutputs=0;
+      for(const event of events.slice(1)){
+        const source=offsets[event.read];
+        if(event.node){
+          const target=offsets[event.write];
+          if(!layout.transfers[event.write]){
+            raw.copyWithin(target,source,source+bytes);forkCopies++;
+          }
+          callWords(exports,signatures,event.node.fn.name,input.length,event.node.args,target);
+        }else{
+          values.set(event.group,event.group.rows.map(({fn,args})=>{
+            if(fn.resultType==="ints"){
+              let result=materialized.get(event.read);
+              if(!result){
+                result=Object.freeze(Array.from(new format.Array(memory.buffer,source,input.length),BigInt));
+                materialized.set(event.read,result);materializedElements+=result.length;
+              }
+              collectionOutputs++;return result;
+            }
+            scalarConsumers++;
+            const value=callWords(exports,signatures,fn.name,input.length,args,source);
+            return scalarValue(value,fn.resultType,signatures[fn.name]);
+          }));
+          consumers+=event.group.rows.length;
+        }
+      }
+      return {values,execution:{
+        groups:groups.length,backend:"wasm",format:kind,consumers,
+        hostCalls:graph.stages+scalarConsumers,materializedElements,collectionOutputs,
+        iterations:String(graph.iterations),estimatedCopiedElements:String(graph.copies),
+        cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,compiledBytes:variant.bytes,
+        versionGraph:{components:1,stages:graph.stages,avoidedStages:graph.avoidedStages,
+          avoidedIterations:String(graph.avoidedIterations),transfers:layout.transfersCount,
+          forkCopies,copiedBytes:forkCopies*bytes,requiredBytes:layout.requiredBytes,
+          separateVersionBytes:layout.separateVersionBytes,
+          peakLiveBytes:layout.placement.peakLiveBytes,verifiedPlacements:layout.placement.objects}
+      }};
+    }catch(error){
+      if(!(error instanceof RangeError)&&!(error instanceof WebAssembly.RuntimeError))throw error;
+    }
+  }
+}
 function recordRegion(stats,execution){
-  stats.groups++;stats.first??=execution;
+  const groups=execution.groups??1;
+  stats.groups+=groups;stats.first??=execution;
   stats.consumers+=execution.consumers;stats.hostCalls+=execution.hostCalls;
+  stats.materializedElements+=execution.materializedElements;
+  stats.collectionOutputs+=execution.collectionOutputs??0;
   stats.iterations+=BigInt(execution.iterations);
   stats.copies+=BigInt(execution.estimatedCopiedElements);
   stats.cached&&=execution.cached;
   stats.compileNs+=execution.compileNs;
-  stats.formats[execution.format]=(stats.formats[execution.format]??0)+1;
+  stats.formats[execution.format]=(stats.formats[execution.format]??0)+groups;
+  if(execution.versionGraph){
+    const g=execution.versionGraph;
+    for(const k of ["components","stages","avoidedStages","transfers","forkCopies","copiedBytes","separateVersionBytes","verifiedPlacements"])
+      stats.graph[k]+=g[k];
+    stats.graph.avoidedIterations+=BigInt(g.avoidedIterations);
+    for(const k of ["requiredBytes","peakLiveBytes"])stats.graph[k]=Math.max(stats.graph[k],g[k]);
+  }
 }
 
 // A run contains only total scalar entries with a proved demand cut.
@@ -313,13 +559,10 @@ function recordRegion(stats,execution){
 // before its ordered mathematical evaluation has succeeded.
 function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
   const reference=()=>evaluateNativeEntries(program,rows.map(row=>row.request),memo);
-  const seen=new Set();
-  if(rows.length<2||!rows.some(row=>{
-    const shape=row.plan.cut.shape,known=seen.has(shape);seen.add(shape);return known;
-  }))return reference();
+  if(rows.length<2)return reference();
   const buckets=new Map(),identities=new WeakMap(),groups=new Map(),snapshots=[],
     workspace=regionWorkspace(resources,stats.workspace);
-  let admittedBytes=0,witness,remainingGroups=0,rawWitnesses=new WeakMap();
+  let admittedBytes=0,witness,rawWitnesses=new WeakMap();
   function close(){
     workspace.close();buckets.clear();groups.clear();witness=undefined;rawWitnesses=undefined;
     for(const snapshot of snapshots){snapshot.input=undefined;snapshot.reservation.release();}
@@ -367,7 +610,7 @@ function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
       if(rawInput)rawWitnesses.set(rawInput,snapshot);
       witness=snapshot.input;env.set(row.plan.array,witness);
       row.env=env;row.args=admitted.args;row.snapshot=snapshot;snapshot.remaining++;
-      const shape=row.plan.cut.shape,key=producerKey(row,env);
+      const shape=row.plan.batchCut.shape,key=producerKey(row,env);
       let inputs=groups.get(shape);
       if(!inputs){inputs=new Map();groups.set(shape,inputs);}
       let bindings=inputs.get(snapshot);
@@ -375,26 +618,42 @@ function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
       let group=bindings.get(key);
       if(!group){group={rows:[],snapshot,work};bindings.set(key,group);}
       group.rows.push(row);row.group=group;
-      if(group.rows.length===2)remainingGroups++;
+
     }
     // Release the planning indexes before running any producer. Only
     // a group's remaining uses own its admitted input from this point.
+    const graphs=versionGraphs(program,rows,functions),pending=new Set();
+    const canExecuteGroup=g=>g.rows.length>=2&&g.rows[0].fn.resultType!=="ints";
+    for(const row of rows)if(row.group&&(canExecuteGroup(row.group)||graphs.has(row.group)))pending.add(row.group);
+    const completed=new Set();
+    function finishGroup(group,values){
+      group.rows.forEach((member,i)=>{member.value=values[i];member.done=true;retire(member);});
+      group.rows.length=0;pending.delete(group);
+    }
     buckets.clear();groups.clear();witness=undefined;rawWitnesses=undefined;
     for(const row of rows){
       if(row.done)continue;
       const group=row.group;
-      if(group&&group.rows.length>=2&&!group.failed){
-        const result=executeGroup(program,group,resources,workspace);
-        if(--remainingGroups===0)workspace.close();
+      const graph=graphs.get(group);
+      if(graph&&!completed.has(graph)){
+        completed.add(graph);
+        const result=executeVersionGraph(program,graph,resources,workspace);
         if(result){
           recordRegion(stats,result.execution);
-          group.rows.forEach((member,i)=>{
-            member.value=result.value[i];member.done=true;retire(member);
-          });
-          group.rows.length=0;continue;
+          for(const g of graph.groups)finishGroup(g,result.values.get(g));
+          if(!pending.size)workspace.close();
+          continue;
         }
+        for(const g of graph.groups)if(!canExecuteGroup(g))pending.delete(g);
+      }
+      if(group&&canExecuteGroup(group)&&!group.failed){
+        const result=executeGroup(program,group,resources,workspace);
+        pending.delete(group);
+        if(!pending.size)workspace.close();
+        if(result){recordRegion(stats,result.execution);finishGroup(group,result.value);continue;}
         group.failed=true;
       }
+      if(!pending.size)workspace.close();
       row.value=row.env?evaluateNativeEntry(row.fn,row.env,functions,memo):
         evaluateNativeEntries(program,[row.request],memo)[0];
       row.done=true;retire(row);
@@ -404,8 +663,10 @@ function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
 }
 export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false}={}){
   const functions=new Map(program.functions.map(f=>[f.name,f])),values=[],
-    stats={groups:0,consumers:0,hostCalls:0,iterations:0n,copies:0n,cached:true,compileNs:0,
-      snapshots:0,peakSnapshotBytes:0,formats:Object.create(null),workspace:workspaceStats()};
+    stats={groups:0,consumers:0,hostCalls:0,iterations:0n,copies:0n,cached:true,compileNs:0,materializedElements:0,collectionOutputs:0,
+      snapshots:0,peakSnapshotBytes:0,formats:Object.create(null),workspace:workspaceStats(),
+      graph:{components:0,stages:0,avoidedStages:0,avoidedIterations:0n,transfers:0,
+        forkCopies:0,copiedBytes:0,requiredBytes:0,separateVersionBytes:0,peakLiveBytes:0,verifiedPlacements:0}};
   let rows=[],ordinary=[];
   function flushOwned(){
     if(!rows.length)return;
@@ -419,17 +680,19 @@ export function evaluateNativeOwnedBatch(program,requests,memo,{resources=native
   }
   for(const request of requests){
     const fn=functions.get(request?.function),
-      plan=fn&&["int","bool"].includes(fn.resultType)?regionPlan(program,fn,functions):undefined;
-    if(plan?.cut){flushOrdinary();rows.push({fn,plan,request});}
+      plan=fn&&["int","bool","ints"].includes(fn.resultType)?regionPlan(program,fn,functions):undefined;
+    if(plan?.batchCut){flushOrdinary();rows.push({fn,plan,request});}
     else{flushOwned();ordinary.push(request);}
   }
   flushOwned();flushOrdinary();
   if(!stats.groups)return {value:values};
   const common={groups:stats.groups,producerExecutions:stats.groups,consumers:stats.consumers,
-    fallbackRequests:requests.length-stats.consumers,hostCalls:stats.hostCalls,materializedElements:0,
+    fallbackRequests:requests.length-stats.consumers,hostCalls:stats.hostCalls,materializedElements:stats.materializedElements,
+    collectionOutputs:stats.collectionOutputs,intermediateMaterializedElements:0,
     iterations:stats.iterations.toString(),estimatedCopiedElements:stats.copies.toString(),
     cached:stats.cached,compileNs:stats.compileNs,formats:stats.formats,
-    snapshots:stats.snapshots,peakSnapshotBytes:stats.peakSnapshotBytes,workspace:stats.workspace};
+    snapshots:stats.snapshots,peakSnapshotBytes:stats.peakSnapshotBytes,workspace:stats.workspace,
+    ...(stats.graph.components?{versionGraph:{...stats.graph,avoidedIterations:String(stats.graph.avoidedIterations)}}:{})};
   return {value:values,execution:stats.groups===1?{...stats.first,...common}:
     {schema:"gs-code/native-owned-schedule-v1",backend:"wasm",...common}};
 }

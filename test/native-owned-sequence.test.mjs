@@ -299,3 +299,99 @@ test("abandoned multi-version admission releases snapshots before reference exec
   assert.equal(resources.stats().pinnedBytes,0);
   resources.setBudget(0);assert.equal(resources.stats().estimatedBytes,0);
 });
+
+test("GS shares nested transition prefixes across distinct declarations and orders branches by pressure",()=>{
+  const p=compileNative([
+    "fn edit(s:ints,i:int,k:int)->ints=ints_set(ints_set(s,i,ints_get(s,i,0)+k),i+1,ints_get(s,i,0)-k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+    "fn prep(a:ints,count:int,delta:int)->ints=stage(a,count,delta);",
+    "fn branch(a:ints,n:int,k:int,m:int,d:int)->ints=stage(prep(a,n,k),m,d+1);",
+    "fn deep(a:ints,n:int,k:int,m:int,d:int,e:int)->ints=stage(branch(a,n,k,m,d),m,e);",
+    "fn root(s:ints,n:int,k:int,j:int)->int=ints_get(prep(s,n,k),j,-77);",
+    "fn leaf(s:ints,n:int,k:int,m:int,d:int,j:int)->int=ints_get(branch(s,n,k,m,d),j,-77);",
+    "fn twig(s:ints,n:int,k:int,m:int,d:int,e:int,j:int)->int=ints_get(deep(s,n,k,m,d,e),j,-77);"
+  ].join("\n")),s=Array.from({length:513},(_,i)=>BigInt(i%17-8)),n=512,k=3,m=128,
+    args={s,n,k},resources=createNativeResourcePool({maxBytes:1024*1024});
+  const requests=[
+    {function:"twig",arguments:{...args,m,d:1,e:5,j:127}},
+    {function:"leaf",arguments:{...args,m,d:9,j:128}},
+    {function:"twig",arguments:{...args,m,d:1,e:-5,j:0}},
+    {function:"root",arguments:{...args,j:512}},
+    {function:"leaf",arguments:{...args,m,d:1,j:0}}
+  ];
+  function stage(a,count,delta){
+    const copy=a.slice();
+    for(let i=0;i<count;i++){
+      const old=copy[i];copy[i]=old+BigInt(delta);if(i+1<copy.length)copy[i+1]=old-BigInt(delta);
+    }
+    return copy;
+  }
+  const prefix=stage(s,n,k),branchA=stage(prefix,m,2),branchB=stage(prefix,m,10),
+    expected=[stage(branchA,m,5)[127],branchB[128],stage(branchA,m,-5)[0],prefix[512],branchA[0]];
+  const result=runNativeBatch(p,requests,{resources}),graph=result.execution.ownedRegion.versionGraph;
+  assert.deepEqual(result.values,expected);
+  assert.deepEqual(result.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(graph.components,1);assert.equal(graph.stages,5);assert.equal(graph.avoidedStages,6);
+  assert.equal(graph.avoidedIterations,String(4*n+2*m));
+  assert.equal(graph.forkCopies,2);assert.equal(graph.transfers,3);
+  assert.equal(graph.requiredBytes,2*Math.ceil(s.length*4/8)*8);
+  assert.equal(graph.separateVersionBytes,6*Math.ceil(s.length*4/8)*8);
+  assert.equal(graph.verifiedPlacements,3);
+  assert.equal(result.execution.ownedRegion.workspace.allocations,1);
+  assert.equal(result.execution.ownedRegion.materializedElements,0);
+  assert.deepEqual(s,Array.from({length:513},(_,i)=>BigInt(i%17-8)));
+  assert.equal(resources.stats().pinnedBytes,0);
+  const reverse=runNativeBatch(p,requests.slice().reverse(),{resources});
+  assert.deepEqual(reverse.values,expected.slice().reverse());
+  assert.equal(reverse.execution.ownedRegion.versionGraph.requiredBytes,graph.requiredBytes);
+  assert.equal(reverse.execution.ownedRegion.cached,true);
+  resources.setBudget(0);assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("version graphs retry wide private regions and abandon overflowing or unadmitted graphs",()=>{
+  const p=compileNative([
+    "fn edit(s:ints,i:int,k:int)->ints=ints_set(s,0,ints_get(s,0,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+    "fn base(s:ints,n:int,k:int)->int=ints_get(stage(s,n,k),0,0);",
+    "fn branch(s:ints,n:int,k:int,d:int)->int=ints_get(stage(stage(s,n,k),n,d),0,0);"
+  ].join("\n")),n=2048,resources=createNativeResourcePool({maxBytes:2*1024*1024});
+  function requests(s){return [{function:"branch",arguments:{s,n,k:1,d:2}},
+    {function:"base",arguments:{s,n,k:1}},{function:"branch",arguments:{s,n,k:1,d:-2}}];}
+  const s=[2147483647n],result=runNativeBatch(p,requests(s),{resources});
+  assert.deepEqual(result.values,[s[0]+6144n,s[0]+2048n,s[0]-2048n]);
+  assert.equal(result.execution.ownedRegion.formats.safe64,3);
+  assert.equal(result.execution.ownedRegion.versionGraph.stages,3);
+  assert.equal(result.execution.ownedRegion.versionGraph.requiredBytes,16);
+  assert.equal(resources.stats().pinnedBytes,0);
+  const large=Array(8193).fill(0n),limited=createNativeResourcePool({maxBytes:200000});
+  const constrained=runNativeBatch(p,requests(large),{resources:limited});
+  assert.deepEqual(constrained.values,[6144n,2048n,-2048n]);
+  assert.equal(constrained.execution.ownedRegion,undefined);
+  assert.equal(limited.stats().pinnedBytes,0);
+  const max=9007199254740991n,overflow=runNativeBatch(p,requests([max-3n]),{resources});
+  assert.deepEqual(overflow.values,[max+6141n,max+2045n,max-2051n]);
+  assert.equal(overflow.execution.ownedRegion,undefined);
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("collection outputs and scalar demands share a prefix without aliasing later versions",()=>{
+  const p=compileNative([
+    "fn edit(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+    "fn next(s:ints,n:int,k:int,d:int)->ints=stage(stage(s,n,k),n,d);",
+    "fn read(s:ints,n:int,k:int,d:int,j:int)->int=ints_get(next(s,n,k,d),j,0);"
+  ].join("\n")),s=Array(2048).fill(-5n),args={s,n:2048,k:7},
+    requests=[{function:"next",arguments:{...args,d:3}},
+      {function:"read",arguments:{...args,d:-9,j:0}},
+      {function:"stage",arguments:args},{function:"next",arguments:{...args,d:3}},
+      {function:"read",arguments:{...args,d:3,j:2047}}];
+  const resources=createNativeResourcePool({maxBytes:1024*1024}),
+    result=runNativeBatch(p,requests,{resources}),e=result.execution.ownedRegion;
+  assert.deepEqual(result.values,[Array(2048).fill(5n),-7n,Array(2048).fill(2n),Array(2048).fill(5n),5n]);
+  assert.deepEqual(result.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(result.values[0],result.values[3]);assert.ok(Object.isFrozen(result.values[0]));
+  assert.equal(e.versionGraph.stages,3);assert.equal(e.versionGraph.avoidedStages,4);
+  assert.equal(e.collectionOutputs,3);assert.equal(e.materializedElements,4096);
+  assert.equal(e.intermediateMaterializedElements,0);assert.equal(e.hostCalls,5);
+  assert.deepEqual(s,Array(2048).fill(-5n));assert.equal(resources.stats().pinnedBytes,0);
+});

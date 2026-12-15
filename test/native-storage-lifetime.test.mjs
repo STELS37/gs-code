@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {createStorageArena,planStorageLifetimes,verifyStorageLifetimes} from "../src/native-storage-lifetime.mjs";
+import {createStorageArena,planStorageLifetimes,verifyStorageLifetimes,planStorageTransfers,storageBranchRequirement} from "../src/native-storage-lifetime.mjs";
 import {compileNativePhysical,runNativePhysical,describeNativePhysical} from "../src/native-physical.mjs";
 import {verifyPhysicalObjectLayout} from "../src/native-physical-address.mjs";
 import {compileNativePhysicalCode,verifyNativePhysicalCode} from "../src/native-physical-codegen.mjs";
@@ -293,5 +293,62 @@ test("wide packed coordinates preserve exact addresses through split and retirem
     arena.release(0,prefix);
     assert.equal(arena.allocate(prefix+48*n),0);
     assert.equal(arena.metadata.reservedBytes,0);
+  }
+});
+
+test("GS version lifetime placement transfers only the final reader and certifies every fork",()=>{
+  const events=[
+    {write:0,bytes:32},{read:0,write:1,bytes:32},
+    {read:1,write:2,bytes:32},{read:2,write:3,bytes:32},
+    {read:3},{read:1,write:4,bytes:32},{read:4},{read:2}
+  ];
+  const plan=planStorageTransfers(events);
+  assert.deepEqual(plan.lastUses,[2,6,8,5,7]);
+  assert.deepEqual(plan.transfers,[false,true,false,false,true]);
+  assert.equal(plan.offsets[0],plan.offsets[1]);
+  assert.equal(plan.offsets[1],plan.offsets[4]);
+  assert.notEqual(plan.offsets[1],plan.offsets[2]);
+  assert.notEqual(plan.offsets[2],plan.offsets[3]);
+  assert.equal(plan.requiredBytes,96);
+  assert.equal(plan.separateVersionBytes,160);
+  assert.equal(plan.placement.status,"verified");
+  assert.throws(()=>planStorageTransfers([{read:0,write:0,bytes:32}]),/invalid version read/);
+  assert.throws(()=>planStorageTransfers([{write:1,bytes:32}]),/invalid version production/);
+  const different=planStorageTransfers([{write:0,bytes:16},{read:0,write:1,bytes:32},{read:1}]);
+  assert.equal(different.transfers[1],false);
+  assert.equal(different.requiredBytes,48);
+});
+
+test("version placement matches independent live-interval and copy-on-fork checks",()=>{
+  let seed=0x51e3d201;
+  const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;};
+  for(let trial=0;trial<32;trial++){
+    const n=12+random(100),events=[],starts=[],ends=[],sizes=[],parents=[];
+    for(let v=0;v<n;v++){
+      const read=v?random(v):undefined,bytes=8*(1+random(8));
+      starts[v]=events.length;ends[v]=events.length+1;sizes[v]=bytes;parents[v]=read;
+      if(read!==undefined)ends[read]=events.length+1;
+      events.push({...(read===undefined?{}:{read}),write:v,bytes});
+      if(v&&random(3)===0){const r=random(v+1);ends[r]=events.length+1;events.push({read:r});}
+    }
+    for(let j=0;j<n;j++){const read=random(n);ends[read]=events.length+1;events.push({read});}
+    const plan=planStorageTransfers(events);
+    assert.deepEqual(plan.lastUses,ends);
+    for(let i=0;i<n;i++){
+      const p=parents[i];
+      assert.equal(plan.transfers[i],p!==undefined&&sizes[i]===sizes[p]&&ends[p]===starts[i]+1);
+      if(plan.transfers[i])assert.equal(plan.offsets[i],plan.offsets[p]);
+      for(let j=0;j<i;j++){
+        if(ends[j]<=starts[i])continue;
+        if(plan.transfers[i]&&p===j)continue;
+        assert.ok(plan.offsets[j]+sizes[j]<=plan.offsets[i]||plan.offsets[i]+sizes[i]<=plan.offsets[j]);
+      }
+    }
+  }
+  // Independent exhaustive local scheduling: each non-last child
+  // retains its parent; the last may take the parent's slot.
+  for(let a=0;a<8;a++)for(let b=0;b<=a;b++){
+    const best=Math.min(Math.max(1,a,b+1),Math.max(1,b,a+1));
+    assert.equal(storageBranchRequirement(a,b),best);
   }
 });
