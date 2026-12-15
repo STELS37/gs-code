@@ -7,6 +7,7 @@ import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {compileNative,compileNativeDelta,validateNativeProgram,runNativeProgram,nativeValidationStats} from "../src/native-language.mjs";
 import {createNativeEditSession,nativeEditDelta,applyNativeEdits} from "../src/native-edit-session.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
+import {renderNativeDeclaration} from "../src/native-source.mjs";
 const file=fileURLToPath(new URL("../examples/native-wallet.gs",import.meta.url));
 const entry=fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url));
 const source=readFileSync(file,"utf8");
@@ -136,7 +137,7 @@ test("constructive declarations and compact source deltas share canonical semant
     for(let x=0;x<=30;x++)assert.equal(runNativeProgram(candidate,"display",{x}),5n*BigInt(x));
     for(const invalid of ["total = true;","total = missing(x);","missing = x;","total=x; total=x+1;",
       "fn subtotal(x:int)->int ensures result==x;","total = total(x);","total=x; fn a(x:int)->int=b(x); fn b(x:int)->int=a(x);",
-      "fn bad(x:int)->int ensures result>=x;","fn bad(x:int)->int ensures result==result+x;",""])
+      "fn bad(x:int)->int ensures true;","fn bad(x:int)->int ensures result==result+x;",""])
       assert.throws(()=>compileNativeDelta(initial,invalid));
     assert.equal(compileNativeDelta(initial,patch).semanticHash,candidate.semanticHash);
   }
@@ -211,6 +212,43 @@ test("constructive declarations solve unit-affine result equations with opaque i
   const session=await createNativeEditSession({program:p});
   try{assert.equal((await session.status()).status,"proven");}finally{await session.close();}
   for(const bad of ["fn f(x:int)->int ensures 2*result==x;","fn f(x:int)->int ensures result*result==x;",
-    "fn f(x:int)->int ensures result+x==result;","fn f(x:int)->int ensures result>=x;"])
-    assert.throws(()=>compileNative(bad),/exact constructive result/);
+    "fn f(x:int)->int ensures result+x==result;","fn f(x:int)->int ensures true;"])
+    assert.throws(()=>compileNative(bad),/constructive result/);
+});
+
+test("declarations construct integer and Boolean witnesses from alternative goals",async()=>{
+  const source=[
+    "fn band(x:int)->int ensures result>=x && result<=x+2;",
+    "fn outside(h:int)->int requires h>=0 ensures result<-h || result>h;",
+    "fn eligible(x:int,h:int)->int requires h>=0 ensures result>=x && result<=x+h ensures result!=x+1;",
+    "fn flag(x:int)->bool ensures (x>=0 && result) || (x<0 && !result);",
+    "fn distinct(x:int)->int ensures result!=x;"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const program=compileNative(source,{schema});
+    const projected=program.functions.map(f=>renderNativeDeclaration(f,{compact:true})).join("\n");
+    assert.equal(compileNative(projected,{schema}).semanticHash,program.semanticHash);
+    assert.ok(!projected.includes("\n  = "),projected);
+    const session=await createNativeEditSession({program});
+    try{
+      assert.equal((await session.status()).status,"proven");
+      for(const x of [-100000000000000000000n,-3n,-1n,0n,1n,3n,100000000000000000000n]){
+        const a={x:String(x)},r=runNativeProgram(program,"band",a);
+        assert.ok(r>=x&&r<=x+2n);
+        assert.equal(runNativeProgram(program,"flag",a),x>=0n);
+        assert.notEqual(runNativeProgram(program,"distinct",a),x);
+        for(const h of [0n,1n,2n,20n]){
+          const outside=runNativeProgram(program,"outside",{h:String(h)});
+          assert.ok(outside < -h || outside > h);
+          const eligible=runNativeProgram(program,"eligible",{...a,h:String(h)});
+          assert.ok(eligible>=x&&eligible<=x+h&&eligible!==x+1n);
+        }
+      }
+    }finally{await session.close();}
+  }
+  const s=await createNativeEditSession({source:"fn existing(x:int)->int ensures result==x;"});
+  try{
+    const failed=await s.preview({expectedRevision:0,source:"fn impossible(x:int)->int ensures result>=x && result<x;"});
+    assert.equal(failed.status,"failed");
+  }finally{await s.close();}
 });

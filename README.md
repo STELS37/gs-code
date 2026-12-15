@@ -556,6 +556,17 @@ An exact result can be specified implicitly, for example `fn net(gross:int,fee:i
 
 The existing repair tool constructs a candidate that projects the old result onto the feasible guarded interval. It can combine several bounds and several functions under the ordinary site budget. All original task goals, contracts and unaffected behavior still require independent verification before the proposed edit can be accepted.
 
+The same constructor also handles Boolean combinations of isolated integer bounds and Boolean results. New declarations may specify a feasible result without writing an implementation:
+
+```gs
+fn outside(h:int)->int requires h>=0
+  ensures result < -h || result > h;
+fn band(x:int)->int ensures result>=x && result<=x+2;
+fn flag(x:int)->bool ensures (x>=0 && result) || (x<0 && !result);
+```
+
+For new integer and Boolean witnesses the deterministic starting values are zero and false; repair retains its original result wherever all active relations hold. Alternative integer witnesses are derived from comparison boundaries and neighboring integers, rather than searching source edits or expanding every combination of alternatives. The existing verifier establishes feasibility and contracts; an unsupported or infeasible relation is not a verified program. Compact source projection can omit generated bodies while preserving the canonical semantic identity.
+
 ### Collaborative native development without working copies
 
 Initialize one shared directory store and connect independent agents to it:

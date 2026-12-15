@@ -3,6 +3,7 @@
 // while acceptance of a proposed repair uses the existing verifier.
 import {nativeDependencies,nativeExactGoalResults,nativeIntegerResultBound,nativeNodeIdentity} from "./native-language.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
+import {nativeConstructiveResults} from "./native-constructive.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,decodeNativeExpressionGraph,nativeExpressionGraphStats,nativeExpressionTransport,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 
@@ -36,7 +37,7 @@ const positional=(node,fn)=>{
   return out;
 };
 
-function substitute(e,fn,origin=fn){
+function substitute(e,fn,origin=fn,result){
   const names=new Map(origin.parameters.map((p,i)=>["arg."+p.name,{op:"var",type:p.type,name:fn.parameters[i].name}]));
   const rename=new Map(origin.parameters.map((p,i)=>[p.name,fn.parameters[i].name]));
   // These are candidate expressions only. Historical call results are
@@ -44,6 +45,7 @@ function substitute(e,fn,origin=fn){
   const before=origin===fn?fn.body:mapNativeExpressionGraph([origin.body],(node,args)=>
     node.op==="var"?{...node,name:rename.get(node.name)}:args===undefined?node:{...node,args})[0];
   names.set("before.result",before);
+  if(result!==undefined)names.set("after.result",result);
   return mapNativeExpressionGraph([e],(node,args)=>{
     if(node.op==="var")return names.get(node.name);
     return args===undefined?node:args.every(Boolean)?{...node,args}:undefined;
@@ -81,66 +83,25 @@ function* goalClauses(fn,goal,origin=fn){
     if(expression&&expression.type===fn.resultType)yield {condition,expression};
   }
 }
-// Project the current result onto all constructively isolated integer
-// intervals, retaining it wherever it already satisfies the bounds.
-// Guards retain their own original domains. The same verifier checks
-// feasibility, residual predicates, contracts and collateral behavior.
+// Map historical goals and current contracts to a single result
+// coordinate, then use the same witness constructor as declarations.
 function* relationalGoalExpressions(fn,task,construction,graph){
-  if(fn.resultType!=="int")return;
-  let novel=false;
-  const groups=new Map();
+  if(fn.resultType!=="int"&&fn.resultType!=="bool")return;
+  const result={op:"var",type:fn.resultType,name:"$result"},rows=[];
   for(const [index,goal] of task.goals.entries()){
     if(goal.function!==fn.name)continue;
     const origin=task.origins?.[index]??fn,{when,ensures}=goalParts(goal,origin),
-      condition=goalCondition(fn,goal,when,origin);
-    if(!condition)continue;
-    const key=nativeExpressionObjectHash(condition);
-    let group=groups.get(key);
-    if(!group){group={condition,lower:new Map(),upper:new Map(),exact:new Map()};groups.set(key,group);}
-    const stack=ensures.slice().reverse(),visited=new Set();
-    while(stack.length){
-      const predicate=stack.pop();
-      if(visited.has(predicate))continue;
-      visited.add(predicate);
-      if(predicate.op==="and"){stack.push(predicate.args[1],predicate.args[0]);continue;}
-      const bound=nativeIntegerResultBound(predicate);
-      if(!bound)continue;
-      const expression=substitute(bound.expression,fn,origin);
-      if(!expression||expression.type!=="int")continue;
-      if(bound.kind!=="exact"||!predicate.args.some(a=>a.op==="var"&&a.name==="after.result"))novel=true;
-      group[bound.kind].set(nativeExpressionObjectHash(expression),expression);
-    }
+      guard=goalCondition(fn,goal,when,origin);
+    if(!guard)continue;
+    const predicates=ensures.map(e=>substitute(e,fn,origin,result));
+    if(!predicates.every(Boolean))continue;
+    rows.push({guard,predicates});
   }
-  if(!novel)return;
-  const choose=(left,right,lower)=>({op:"if",type:"int",args:[
-    {op:lower?"lt":"gt",type:"bool",args:[left,right]},right,left]});
-  // The intersection of bounds on one guard is max(lower)..min(upper).
-  // Reduce shared endpoints in a balanced graph, not a repeated chain
-  // of guards. All exact values are still checked by the goal verifier.
-  function extremum(values,lower){
-    let row=[...values.values()];
-    while(row.length>1){
-      const next=[];
-      for(let i=0;i<row.length;i+=2)next.push(i+1<row.length?choose(row[i],row[i+1],lower):row[i]);
-      row=next;
-    }
-    return row[0];
-  }
-  let body=fn.body;
-  for(const {condition,lower,upper,exact} of groups.values()){
-    const lo=extremum(lower,true),hi=extremum(upper,false);
-    let projected=exact.values().next().value;
-    if(!projected){
-      // For a feasible interval, testing the original value against
-      // each endpoint is equivalent to nested min(max(x,lo),hi).
-      // The simpler conditional graph avoids testing an intermediate.
-      projected=hi?choose(body,hi,false):body;
-      if(lo)projected={op:"if",type:"int",args:[
-        {op:"lt",type:"bool",args:[body,lo]},lo,projected]};
-    }
-    if(projected!==body)body=guardedBody(fn,{condition,expression:projected},body);
-  }
-  if(novel&&affordableBody(body,construction,graph))yield body;
+  const contracts=mapNativeExpressionGraph(fn.ensures,(e,args)=>
+    e.op==="var"&&e.name==="result"?result:args===undefined?e:{...e,args});
+  rows.push({guard:{op:"literal",type:"bool",value:true},predicates:contracts,contract:true});
+  for(const body of nativeConstructiveResults({baseline:fn.body,rows,resultName:result.name,isolate:nativeIntegerResultBound}))
+    if(affordableBody(body,construction,graph))yield body;
 }
 function guardedBody(fn,{condition,expression},fallback=fn.body){
   return condition.op==="literal"&&condition.value===true?expression:

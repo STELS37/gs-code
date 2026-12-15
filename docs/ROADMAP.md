@@ -228,7 +228,7 @@ Exact result contracts can now define executable functions without a duplicated 
 
 ### Constructive relation synthesis
 
-The existing goal and repair path can now isolate a unit-coefficient integer result, combine guarded bounds into interval projections and construct joint edits before source-site search. The same exact-result extraction supports implicit constructive declarations. Controlled comparisons establish broader solved-task coverage and preservation of already feasible results, not a universal synthesizer. Extend this direction by measuring end-to-end completed application tasks and letting evidence determine the most useful next mathematical fragment.
+The existing goal and repair path can now isolate a unit-coefficient integer result, combine guarded bounds into interval projections and construct joint edits before source-site search. The same constructive kernel now supports implicit declarations from interval constraints, Boolean combinations of isolated integer relations, and Boolean result predicates, using deterministic witnesses and the existing independent verifier. Controlled comparisons establish broader solved-task coverage and preservation of already feasible results, not a universal synthesizer. Extend this direction by measuring end-to-end completed application tasks and letting evidence determine the most useful next mathematical fragment.
 
 ## Work ordering
 

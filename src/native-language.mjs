@@ -8,6 +8,7 @@ import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
+import {nativeConstructiveResults} from "./native-constructive.mjs";
 
 import {nativeSequenceBuilderPlan,executeNativeAppend} from "./native-append.mjs";
 import {tryNativeOwnedRegion} from "./native-owned-sequence.mjs";
@@ -202,11 +203,17 @@ function exactResultExpressions(e,resultName){
 }
 // Deterministically select a constructively specified result. The
 // ordinary verifier must still establish all other contract clauses.
-export function nativeConstructiveBody(ensures){
+export function nativeConstructiveBody(ensures,resultType){
   for(const predicate of ensures){
     const value=exactResultExpressions(predicate,"result")[0];
     if(value)return value;
   }
+  // A missing implementation is a deterministic witness request.
+  // Exact equations retain their historical canonical identities.
+  const baseline=resultType==="int"?int(0):resultType==="bool"?{op:"literal",type:"bool",value:false}:undefined;
+  if(!baseline)return;
+  return nativeConstructiveResults({baseline,rows:[{guard:{op:"literal",type:"bool",value:true},predicates:ensures}],
+    resultName:"result",isolate:nativeIntegerResultBound,force:true}).next().value;
 }
 export function compileNative(source,{schema:version=schema}={}){
   return compileNativeDeclarations(source,version);
@@ -274,8 +281,8 @@ function compileNativeDeclarations(source,version,baseline){
     let body;
     if(match("="))body=expr(env,0,0,true);
     else if(peek()===";"){
-      body=nativeConstructiveBody(ensures);
-      if(!body)fail("expected a body or an exact constructive result of "+name);
+      body=nativeConstructiveBody(ensures,resultType);
+      if(!body)fail("expected a body or a constructive result of "+name);
     }else need("=");
     need(";");
     if(body.type!==resultType)fail("body type differs from result type of "+name);

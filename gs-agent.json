@@ -58,11 +58,11 @@
         },
         {
           "tool": "gs_native_repair",
-          "purpose": "State exact results or relations (for example limit when high>=0: result>=0 && result<=high); reuse portable identities, isolate integer equations and intersect guarded bounds before searching new source sites; independently verify every candidate"
+          "purpose": "State exact results or relations (for example limit when high>=0: result>=0 && result<=high); reuse portable identities, isolate integer equations, intersect guarded bounds and construct feasible alternatives before searching new source sites; independently verify every candidate"
         },
         {
           "tool": "gs_native_preview",
-          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result equalities can define new functions without repeating their bodies. Inline goals remain independent; the same canonical proofs and handoffs apply."
+          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact results, integer bounds and supported Boolean relations can define new functions without repeating their bodies. Inline goals remain independent; the same canonical proofs and handoffs apply."
         },
         {
           "tool": "gs_native_accept",

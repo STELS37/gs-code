@@ -195,3 +195,67 @@ test("constructive relations do not claim inconsistent intervals or nonunit equa
     }
   }finally{await s.close();}
 });
+
+test("Boolean combinations of integer relations construct a shared feasible witness without site search",async()=>{
+  const cases=[
+    {source:"fn f(x:int,h:int)->int ensures true=x;",
+      goals:["f when h>=0: result<=-h || result>=h","f when h>=0: result>=-h && result<=h"],
+      valid:(x,h,r)=>h<0n?r===x:(r===-h||r===h)&&((x===-h||x===h)?r===x:true)},
+    {source:"fn f(x:int,h:int)->int ensures result>=x=x;",
+      goals:["f: result!=x && result>=x"],
+      valid:(x,h,r)=>r===x+1n},
+    {source:"fn f(x:int,h:int)->int ensures true=x;",
+      goals:["f: result>=x-10 && result<=x+10 && !(result>=x-2 && result<=x+2)"],
+      valid:(x,h,r)=>r>=x-10n&&r<=x+10n&&(r<x-2n||r>x+2n)},
+    {source:"fn f(x:int,h:int)->int ensures true=x;",
+      goals:["f: result==x+1 || result==x+2","f: result!=x+1"],
+      valid:(x,h,r)=>r===x+2n},
+    {source:"fn f(x:int,h:int)->int ensures result>=x=x;",
+      goals:["f: result==x-1 || result==x+1"],
+      valid:(x,h,r)=>r===x+1n},
+    {source:"fn f(x:int,h:int)->int ensures true=x;",
+      goals:["f when h>=0: result>=h+1 || result<=-h-1","f when x>=0: result>=0"],
+      valid:(x,h,r)=>(h<0n||r>=h+1n||r<=-h-1n)&&(x<0n||r>=0n)&&
+        (!(h<0n||x>=h+1n||x<=-h-1n)||r===x)}
+  ];
+  for(const {source,goals,valid} of cases){
+    const s=await createNativeEditSession({source});
+    try{
+      const r=await request(s,goals,{maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify({goals,result:r}));
+      assert.equal(r.candidatesTried,1);assert.equal(r.candidateSites,0);
+      assert.equal(r.attempts[0].kind,"constructive-relation");
+      assert.equal(r.preview.taskGoals.status,"proven");
+      assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+      await s.accept({expectedRevision:0,id:r.preview.id});
+      for(const x of [-100000000000000000000n,-9n,-1n,0n,1n,8n,100000000000000000000n])
+        for(const h of [-20n,-1n,0n,1n,10n,200n]){
+          const args={x:x.toString(),h:h.toString()};
+          const actual=BigInt((await s.run({expectedRevision:1,function:"f",arguments:args})).value);
+          assert.ok(valid(x,h,actual),JSON.stringify({goals,x:String(x),h:String(h),actual:String(actual)}));
+        }
+    }finally{await s.close();}
+  }
+});
+
+test("Boolean result synthesis needs no enumeration of implementation expressions",async()=>{
+  const s=await createNativeEditSession({source:"fn f(x:int)->bool ensures true=x>=0;"});
+  try{
+    const r=await request(s,["f: (x>=0 && !result) || (x<0 && result)"],{maxCandidates:1,reuseResearch:false});
+    assert.equal(r.status,"solution",JSON.stringify(r));
+    assert.equal(r.candidatesTried,1);assert.equal(r.candidateSites,0);
+    assert.equal(r.preview.taskGoals.status,"proven");
+    await s.accept({expectedRevision:0,id:r.preview.id});
+    for(const x of [-100,-1,0,1,100])
+      assert.equal((await s.run({expectedRevision:1,function:"f",arguments:{x}})).value,x<0);
+  }finally{await s.close();}
+});
+
+test("Boolean witness synthesis does not certify infeasible relations",async()=>{
+  const s=await createNativeEditSession({source:"fn f(x:int)->int ensures result>=x=x;"});
+  try{
+    const r=await request(s,["f: result==x-1 || result==x-2"],{maxCandidates:1,reuseResearch:false});
+    assert.notEqual(r.status,"solution",JSON.stringify(r));
+    assert.equal((await s.status({limit:0})).pending.length,0);
+  }finally{await s.close();}
+});

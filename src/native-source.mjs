@@ -40,7 +40,7 @@ export function renderNativeDeclaration(f,{mode="implementation",compact=false,m
   const requirements=expressions([...f.requires,...f.ensures],maxCharacters);
   lines.push(...f.requires.map((_,i)=>"  requires "+requirements[i]),...f.ensures.map((_,i)=>"  ensures "+requirements[f.requires.length+i]));
   if(mode==="implementation"){
-    const exact=compact?nativeConstructiveBody(f.ensures):undefined;
+    const exact=compact?nativeConstructiveBody(f.ensures,f.body.op==="if"?f.resultType:undefined):undefined;
     if(exact&&nativeExpressionObjectHash(exact)===nativeExpressionObjectHash(f.body))lines[lines.length-1]+=";";
     else lines.push("  = "+expressions([f.body],maxCharacters)[0]+";");
   }
