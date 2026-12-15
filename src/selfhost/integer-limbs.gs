@@ -178,12 +178,17 @@ fn bi_index_slot(s:ints,d:int,n:int)->ints
 fn bi_index(s:ints,a:int,n:int)->int
   = bi_negative(s,a,n) || bi_used(s,a,n)>2 ? -1 :
     bi_limb(s,a,n,0)+65536*bi_limb(s,a,n,1);
+fn bi_clamped_index(s:ints,a:int,n:int,limit:int)->int
+  = bi_negative(s,a,n) ? 0 : let i=bi_index(s,a,n) in i<0 || i>limit ? limit : i;
 fn bi_move_word(s:ints,i:int,d:int,a:int)->ints
   ensures ints_len(result)==ints_len(s)
   = ints_set(s,d+i,ints_get(s,a+i,0));
 fn bi_move(s:ints,d:int,a:int,n:int)->ints
   ensures ints_len(result)==ints_len(s)
   = iterate(bi_move_word,n,s,d,a);
+fn bi_zero_extend(s:ints,d:int,n:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = iterate(bi_clear,n-1,s,d+1);
 fn bi_assign(s:ints,d:int,nd:int,a:int,na:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_copy(s,d,nd,a,na,bi_negative(s,a,na));

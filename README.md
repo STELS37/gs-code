@@ -865,8 +865,8 @@ with per-field capacities if desired. For a parameter `order`, an
 specializes the two fields independently. The ordinary scalar machine
 ABI is unchanged.
 
-The same exact arena accepts dynamically sized sequences of fixed
-integer/Boolean records and choices:
+The same exact arena accepts recursively structured sequences, records,
+choices and UTF-16 text:
 
 ```gs
 fn revenue(xs:seq(record(price:int,quantity:int,active:bool)))
@@ -882,6 +882,22 @@ both lengths and per-coordinate magnitudes from admitted values.
 The native kernel traverses the actual length, derives finite
 accumulator capacities, and streams private map/filter chains into
 their consumer without allocating whole intermediate collections.
+Nested collections use the same value layout, and a variable choice
+uses one shared payload extent for its active alternative. For example:
+
+```gs
+fn total(rows:seq(ints))=sum(rows,fn(row)=>sum(row,fn(v)=>v));
+fn flatten(rows:seq(ints))=fold(rows,ints(),fn(a,row)=>ints_concat(a,row));
+```
+
+For explicit nested capacity maps, `collectionLengths:{rows:{"":100,"$item":20}}`
+admits up to 100 rows of up to 20 integers, and
+`argumentBits:{rows:{"$item":256}}` selects the integer extent.
+The outer sequence's element bit coordinates retain their established
+relative paths; deeper sequence elements use `$item`. For a record
+with a sequence field `lines`, the length path is `lines` and the
+element bit path is `lines.$item`. Preparation from actual arguments
+requires no such capacity declarations.
 
 ### Typed alternatives and exhaustive matching
 

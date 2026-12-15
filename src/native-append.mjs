@@ -3,7 +3,7 @@
 // No caller-provided certificate is trusted. A step can append a fixed
 // suffix or replace one existing cell, optionally under a pure guard.
 // Every admitted operand read precedes mutation.
-import {isNativeInvocation} from "./native-values.mjs";
+import {isNativeInvocation,nativeSequenceElementType} from "./native-values.mjs";
 const cache=new WeakMap();
 export function nativeSequenceBuilderPlan(fn,{totalCall}={}){
   if(!fn)return;
@@ -61,6 +61,28 @@ export function nativeSequenceBuilderPlan(fn,{totalCall}={}){
   }
   if(immutable)cache.set(fn,plan);
   return plan;
+}
+// A variable-width suffix is still a private builder when neither its
+// value nor its guard reads the accumulator. The caller establishes
+// totality of the entire transition, including nested collection calls.
+export function nativeConcatBuilderPlan(fn){
+  if(!fn||fn.requires.length||fn.parameters[0]?.type!==fn.resultType||
+    !(nativeSequenceElementType(fn.resultType)||fn.resultType==="text"))return;
+  const name=fn.parameters[0].name,prefix=e=>e?.op==="var"&&e.name===name;
+  let update=fn.body,guard,when;
+  if(update.op==="if"){
+    const [condition,yes,no]=update.args;
+    if(prefix(no)){update=yes;guard=condition;when=true;}
+    else if(prefix(yes)){update=no;guard=condition;when=false;}
+  }
+  if(!["ints_concat","seq_concat","text_concat"].includes(update.op)||!prefix(update.args[0]))return;
+  const suffix=update.args[1],pending=guard?[suffix,guard]:[suffix],seen=new Set();
+  while(pending.length){
+    const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+    if(prefix(e))return;
+    for(const a of e.args??[])pending.push(a);
+  }
+  return {suffix,guard,when};
 }
 export function nativeAppendPlan(fn){
   const plan=nativeSequenceBuilderPlan(fn);

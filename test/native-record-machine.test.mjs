@@ -1181,6 +1181,117 @@ test("exact wide collections execute variable-length typed pipelines and finite-
   assert.equal(local.arena.collectionLayout,undefined,"finite local view must retain fixed projection");
 });
 
+test("recursive exact arenas share nested GS collection kernels and preserve active variable values",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {nativeEqual}=await import("../src/native-values.mjs");
+  const {compileNativeIntegerArena,prepareNativeIntegerArena,packNativeIntegerArena,unpackNativeIntegerArena}=await import("../src/native-integer-arena.mjs");
+  const {exactArgumentShape}=await import("../src/native-exact-layout.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-recursive-arena-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const R="record(label:text,rows:seq(ints),n:int)",C="choice(error:text,ok:"+R+",retry:ints)",
+    A="record(rows:ints,x:int)";
+  const p=compileNative([
+    "fn row_sums(xs:seq(ints))=map(xs,fn(r,i)=>sum(r,fn(v,j)=>v*v+i+j));",
+    "fn grand_total(xs:seq(ints))=sum(xs,fn(r,i)=>sum(r,fn(v,j)=>v+i+j));",
+    "fn flatten(xs:seq(ints))=fold(xs,ints(),fn(a,r)=>ints_concat(a,r));",
+    "fn guarded_flatten(xs:seq(ints))=fold(xs,ints(9),fn(a,r,i)=>i>=1?ints_concat(a,r):a);",
+    "fn flat_pipeline(xs:seq(ints))=fold(map(filter(xs,fn(r)=>ints_len(r)>0),fn(r,i)=>map_ints(r,fn(v,j)=>v+i+j)),ints(),fn(a,r)=>ints_concat(a,r));",
+    "fn nested(xs:seq(ints))=map(filter(xs,fn(r)=>ints_len(r)>1),fn(r,i)=>map_ints(r,fn(v,j)=>v*v+i+j));",
+    "fn builder(xs:ints)=fold(xs,seq(ints),fn(a,v)=>seq_concat(a,seq(ints,ints(v,v*v))));",
+    "fn select_row(xs:seq(ints),i:int)=seq_get(xs,i,ints(7));",
+    "fn replace_row(xs:seq(ints),i:int,v:ints)=seq_set(xs,i,v);",
+    "fn equal_rows(xs:seq(ints),ys:seq(ints))=xs==ys;",
+    "fn report(o:"+R+")=record(label:text_concat(o.label,\"!\"),rows:map(o.rows,fn(r)=>map_ints(r,fn(v)=>v+o.n)),n:grand_total(o.rows));",
+    "fn equal_report(x:"+R+",y:"+R+")=x==y;",
+    "fn choose(x:"+C+")=match(x,error(t):text_len(t),ok(r):grand_total(r.rows)+r.n,retry(v):sum(v,fn(n)=>n));",
+    "fn make(o:"+R+",c:bool)=c?variant("+C+",\"ok\",o):variant("+C+",\"error\",o.label);",
+    "fn equal_choice(x:"+C+",y:"+C+")=x==y;",
+    "fn stable(xs:ints,a:"+A+")=fold(xs,a,fn(s,v)=>record(rows:ints_set(s.rows,0,v),x:s.x));",
+    "fn text_join(xs:seq(text))=fold(xs,\"\",fn(a,v)=>text_concat(a,v));",
+    "fn slice(x:text,a:int,b:int)=text_slice(x,a,b);",
+    "fn character(x:text,i:int)=text_at(x,i);",
+    "fn text_sum(x:text)=fold(x,0,fn(a,v,i)=>a+v+i);",
+    "fn text_equal(x:text,y:text)=x==y;"
+  ].join("\n"));
+  const B=(1n<<200n)-1n,rows=[[B,3n],[],[-B,7n,5n],[0n]],lists=[[],[[]],rows,rows.slice(0,1),rows.slice(2)],
+    text="A中文\u0000\ud83d\ude42\ud800Z",report={label:text,rows,n:B},other={label:"other",rows:[[-B]],n:-B},
+    reports=[report,other,{label:"",rows:[],n:0n},{...report,rows:[...rows.slice(0,3),[1n]]}],
+    choices=[{tag:"error",value:text},{tag:"retry",value:[B,-3n]},{tag:"ok",value:report},{tag:"ok",value:other}],
+    indices=[-(1n<<220n),-1n,0n,1n,3n,7n,1n<<220n],
+    examples=[
+      ["row_sums",lists.map(xs=>({xs}))],["grand_total",lists.map(xs=>({xs}))],
+      ["flatten",lists.map(xs=>({xs}))],["guarded_flatten",lists.map(xs=>({xs}))],
+      ["flat_pipeline",lists.map(xs=>({xs}))],
+      ["nested",lists.map(xs=>({xs}))],["builder",[[],[B],[-B,0n,7n]].map(xs=>({xs}))],
+      ["select_row",indices.flatMap(i=>[{xs:rows,i},{xs:[],i}])],
+      ["replace_row",indices.flatMap(i=>[{xs:rows,i,v:[B,5n,9n,10n]},{xs:[],i,v:[-B]}])],
+      ["equal_rows",lists.flatMap(xs=>lists.map(ys=>({xs,ys})))],
+      ["report",reports.map(o=>({o}))],["equal_report",reports.flatMap(x=>reports.map(y=>({x,y})))],
+      ["choose",choices.map(x=>({x}))],["make",reports.flatMap(o=>[false,true].map(c=>({o,c})))],
+      ["equal_choice",choices.flatMap(x=>choices.map(y=>({x,y})))],
+      ["stable",[[],[B,-B,5n]].flatMap(xs=>[{xs,a:{rows:[1n,2n],x:B}},{xs,a:{rows:[],x:-B}}])],
+      ["text_join",[[],[""],["A","中文","\u0000\ud83d\ude42",text]].map(xs=>({xs}))],
+      ["slice",indices.flatMap(a=>indices.map(b=>({x:text,a,b})))],
+      ["character",indices.map(i=>({x:text,i}))],["text_sum",["",text,"\ud83d\ude42","\ud800"].map(x=>({x}))],
+      ["text_equal",["",text,"\ud800","中文"].flatMap(x=>["",text,"\ud800","中文"].map(y=>({x,y})))]
+    ];
+  for(const [name,inputs] of examples){
+    const options={argumentBits:224,collectionLengths:16},
+      wasm=compileNativeIntegerArena(p,name,{...options,target:"wasm"}),
+      machine=compileNativeIntegerArena(p,name,options),size=wasm.arena.bytes,
+      memory=new WebAssembly.Memory({initial:Math.max(1,Math.ceil(size/65536))}),bytes=new Uint8Array(memory.buffer,0,size),
+      run=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports[wasm.entry],c={machine,records:[]};
+    assert.deepEqual(machine.arena,wasm.arena);
+    assert.equal(wasm.arena.collectionLayout,"gs-code/packed-exact-sequences-v2");
+    if(name==="flat_pipeline")assert.ok(wasm.arena.fusedProducers>=2);
+    function record(before,after,value,status=0,span=size){
+      const data=Buffer.concat([u32(size),u32(1),u64(span),u64(value),u64(status),u64(wasm.arena.words),before,after]);
+      c.records.push(Buffer.concat([u32(machine.entrypoints[machine.entry]),data]));
+    }
+    for(const args of inputs){
+      bytes.set(packNativeIntegerArena(wasm,args));const before=Buffer.from(bytes);
+      assert.equal(run(wasm.arena.words),1,name);
+      assert.ok(nativeEqual(unpackNativeIntegerArena(wasm,bytes),runNativeProgram(p,name,args)),name);
+      record(before,Buffer.from(bytes),1);
+    }
+    const arg=wasm.arena.parameters[0];
+    if(arg.maxCount!==undefined&&arg.shape.kind==="sequence"){
+      const args=inputs.find(a=>a[arg.name].length>0),raw=packNativeIntegerArena(wasm,args),view=new DataView(raw.buffer);
+      view.setUint32(2*(arg.offset+2),arg.shape.maxCount+1,true);
+      bytes.set(raw);assert.equal(run(wasm.arena.words),0);assert.deepEqual(bytes,raw);
+      record(Buffer.from(raw),Buffer.from(raw),0);
+    }
+    if(arg.shape.kind==="choice"&&arg.maxCount===undefined){
+      const raw=packNativeIntegerArena(wasm,inputs[0]),view=new DataView(raw.buffer);
+      view.setUint16(2*(arg.offset+1),arg.shape.tag.maxTag+1,true);
+      bytes.set(raw);assert.equal(run(wasm.arena.words),0);assert.deepEqual(bytes,raw);
+      record(Buffer.from(raw),Buffer.from(raw),0);
+    }
+    if(arg.type==="text"){
+      const raw=packNativeIntegerArena(wasm,inputs.find(a=>a[arg.name].length>0)),view=new DataView(raw.buffer);
+      view.setUint32(2*arg.offset,arg.maxCount+1,true);
+      assert.equal(arg.shape.words,1);
+      bytes.set(raw);assert.equal(run(wasm.arena.words),0);assert.deepEqual(bytes,raw);
+      record(Buffer.from(raw),Buffer.from(raw),0);
+    }
+    execute(dir,name+"-recursive",c);
+  }
+  const shape=exactArgumentShape(p.functions.find(f=>f.name==="choose").parameters[0].type,224,16);
+  assert.equal(shape.words,shape.tag.words+Math.max(...shape.cases.map(c=>c.shape.words)));
+  assert.ok(shape.cases.every(c=>c.offset===shape.tag.words));
+  const prepared=prepareNativeIntegerArena(p,"report",{o:report},{target:"wasm"}),
+    field=prepared.artifact.arena.parameters[0].shape.fields.find(f=>f.name==="rows").shape;
+  assert.equal(field.maxCount,rows.length);assert.equal(field.element.maxCount,3);
+  assert.equal(field.element.element.coordinates[0].bits,200);
+  const narrow=compileNativeIntegerArena(p,"flatten",{target:"wasm",argumentBits:{xs:{"$item":224}},collectionLengths:{xs:{"":4,"$item":2}}});
+  assert.throws(()=>packNativeIntegerArena(narrow,{xs:[[1n,2n,3n]]}),/collection capacity/);
+  const wide=compileNativeIntegerArena(p,"grand_total",{target:"wasm",argumentBits:224,collectionLengths:{xs:{"":256,"$item":256}}}),
+    small=compileNativeIntegerArena(p,"grand_total",{target:"wasm",argumentBits:224,collectionLengths:{xs:{"":16,"$item":16}}});
+  assert.equal(wide.arena.kernels,small.arena.kernels);
+  assert.ok(wide.bytes.length<small.bytes.length*2);
+});
+
 test("guarded demand schedules evaluate only initialized dependencies across shared Boolean DAGs",async()=>{
   const {machineDemandSchedule}=await import("../src/native-machine-schedule.mjs");
   let seed=17;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};

@@ -2722,15 +2722,72 @@ not a general time-complexity claim. The direct machine harness
 compares full region bytes, guards against out-of-region writes,
 and cross-checks native results against the exact interpreter.
 
-The projection currently uses fixed rows containing integer and
-Boolean leaves, including nested records and choices. Dynamic
-collections inside rows, text spans, non-total transitions,
-runtime growth beyond the admitted physical capacity, general
-heap allocation, and branch-specific extent reduction remain
-separate lowering work. Total collection branches can be
+#### Recursive exact values and nested execution
+
+The recursive layout in `native-exact-layout.mjs` extends the same
+canonical fixed-coordinate representation. A variable sequence holds
+its actual count and homogeneous element layouts; a record composes
+field layouts. A choice containing a variable child stores its tag
+and one payload extent sized to the largest alternative. Admission,
+copying, reconstruction and equality inspect only its active payload.
+Flat fixed-coordinate records and choices preserve their existing
+physical layout. UTF-16 text stores one unsigned u16 per code unit,
+including isolated surrogates. Text length, code-unit lookup, clamped
+slicing, concatenation, equality and counted folds use the same
+collection projection; arithmetic promotes an unsigned unit to a
+signed exact slot only when demanded.
+
+Nested transitions recursively specialize the existing collection
+planner and scalar arena, rather than introduce another evaluator.
+The subplan has one reusable scratch extent within the parent's
+scratch region. Generated GS helpers copy actual nested contents
+and never traverse reserved inactive rows. Nested map/filter/fold
+pipelines retain their own indices. Independent variable-length
+concatenation folds compute their finite output extent from the
+source horizon and suffix capacity, then append only the actual
+suffix at each step. Empty and guarded suffixes preserve the
+original immutable sequence semantics.
+
+When a fixed accumulator depends on nested reductions, a preliminary
+shape graph identifies accumulator-independent observations. Their
+bounds become parameters of the same finite-horizon scalar
+recurrence analysis. Dependent fixed arithmetic remains a canonical
+expression graph. A variable structured accumulator may also use
+a checked shape invariant: the seed and one-step bounds must be
+contained in a common shape, and re-specializing the transition
+at that shape must preserve it. Other state-dependent variable
+recurrences still need a stronger capacity analysis.
+
+Physical capacities are inferred from actual values recursively,
+or supplied as per-path bit and length maps. The existing flat
+`gs-code/packed-exact-sequences-v1` descriptor remains unchanged;
+recursive layouts and text use `gs-code/packed-exact-sequences-v2`
+under the same integer arena artifact interface. The outer
+sequence element bit paths remain relative to that element;
+deeper sequence elements use `$item`. Length paths start at the
+argument root (the empty path denotes a root sequence). Invalid
+nested counts and choice tags are rejected before data writes.
+
+On DE3 a direct x86-64 nested pipeline used identical 128-bit data,
+variable inner lengths 0..16, three warm-ups and nine alternating
+measurements. Fused/materialized arena sizes were 75230/150210
+bytes at 256 outer rows and 598496/1196738 bytes at 2048 rows.
+At 2048 rows the medians were 23.885/25.980 ms, with identical
+exact results and machine code sizes 26488/30308 bytes. At 256
+rows the fused median was slower (3.577/3.069 ms). Thus the memory
+benefit is established for this workload, while latency remains
+size-dependent. The regression exercises nested arithmetic, variable
+records and choices, flattened builders, UTF-16 edge values, shape
+inference, malformed inputs and native/WASM result equivalence.
+
+The current physical representation reserves each admitted
+recursive capacity before invocation. General runtime heap growth,
+non-total transitions and dependent shape-changing recurrences
+remain separate lowering work. Total collection branches can be
 materialized eagerly; individual scalar kernels retain guarded
-demand. The finite-horizon majorants are compiler analyses, not
-a standalone whole-machine equivalence certificate.
+demand. The finite-horizon majorants and shape invariants are
+compiler analyses, not a standalone whole-machine equivalence
+certificate.
 
 #### Recursive physical equality, streaming and result arenas
 
