@@ -1,8 +1,10 @@
-import {isNativeType,encodeNativeValue,nativeEqual} from "./native-values.mjs";
-import {persistentNativeSequence} from "./native-persistent-sequence.mjs";
+import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordType} from "./native-values.mjs";
+import {persistentNativeSequence,isNativePersistentSequence} from "./native-persistent-sequence.mjs";
 // Native state is a deterministic transition relation over typed values.
 // One canonical relation supplies both the mathematical proof and the runtime.
-import {parseNativeStateSource,validateNativeProgram,nativeArguments,evaluateNative} from "./native-language.mjs";
+import {parseNativeStateSource,validateNativeProgram,validateNativeExpression,nativeIntegerResultBound,nativeArguments,evaluateNative} from "./native-language.mjs";
+import {nativeConstructiveResults} from "./native-constructive.mjs";
+import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {createNativeVerifier} from "./native-proof.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {planEffectWaves} from "./native-effect-schedule.mjs";
@@ -56,6 +58,41 @@ const bindings=(items,prefix,scope)=>items.map((d,i)=>[scope+"."+d.name,prefix+i
 function functionIR(name,parameters,requires,ensures){
   return {name,parameters,resultType:"bool",requires,ensures,body:truth};
 }
+// State authoring shares the function-result constructor. Declared write
+// fields form the product of unknowns; explicit assignments and untouched
+// fields are known expressions in the old-state environment. The result is
+// ordinary simultaneous RHS expressions, not a second execution model.
+function constructStateUpdates(fields,before,argParams,after,updates,unknowns,ensures,post){
+  const inputTypes=new Map([...before,...argParams].map(p=>[p.name,p.type])),
+    outputTypes=new Map([...inputTypes,...after.map(p=>[p.name,p.type])]),
+    position=new Map(fields.map((f,i)=>[f.name,i])),unknownNames=new Set(unknowns.map(f=>f.name));
+  const label=value=>({op:"literal",type:"text",value}),
+    typedVar=(name,type)=>({op:"var",name,type}),
+    productType=nativeRecordType(unknowns),
+    result=typedVar("$transition",productType),
+    field=(record,name,type)=>({op:"field",type,args:[record,label(name)]}),
+    baseline={op:"record",type:productType,args:unknowns.flatMap(f=>
+      [label(f.name),typedVar(before[position.get(f.name)].name,f.type)])};
+  const next=new Map(fields.map((f,i)=>[after[i].name,
+    unknownNames.has(f.name)?field(result,f.name,f.type):
+      validateNativeExpression(updates.get(f.name)??variable(before[i].name),inputTypes,f.type)]));
+  const typed=terms=>mapNativeExpressionGraph(terms.map(e=>validateNativeExpression(e,outputTypes,"bool")),(n,args)=>{
+    if(n.op==="var"&&next.has(n.name))return next.get(n.name);
+    return args===undefined?n:{...n,args};
+  });
+  const rows=[{guard:{op:"literal",type:"bool",value:true},predicates:typed(ensures)},
+    {guard:{op:"literal",type:"bool",value:true},predicates:typed(post),contract:true}];
+  const candidate=nativeConstructiveResults({baseline,rows,resultName:result.name,isolate:nativeIntegerResultBound,force:true}).next().value;
+  if(!candidate)fail("cannot construct updates from operation guarantees");
+  const components=new Map();
+  if(candidate.op==="record")
+    for(let i=0;i<candidate.args.length;i+=2)components.set(candidate.args[i].value,candidate.args[i+1]);
+  for(const f of unknowns){
+    const value=candidate.op==="record"?components.get(f.name):field(candidate,f.name,f.type);
+    if(!value)fail("constructed transition lacks "+f.name);
+    updates.set(f.name,validateNativeExpression(value,inputTypes,f.type));
+  }
+}
 export function compileNativeState(input){
   const verified=verifiedPlans.get(input);
   if(verified)return verified.model;
@@ -82,12 +119,15 @@ export function compileNativeState(input){
     const outputs=new Map([...inputs,...bindings(fields,"n","after")]);
     const guards=list(operation.requires,"requires").map(e=>translate(e,inputs));
     const ensures=list(operation.ensures,"ensures").map(e=>translate(e,outputs));
-    const updates=new Map();
+    const updates=new Map(),unknowns=[];
     for(const u of list(operation.updates,"updates")){
-      shape(u,["field","expression"]);
-      if(!fields.some(f=>f.name===u.field)||updates.has(u.field))fail("invalid or duplicate update "+u.field);
-      updates.set(u.field,translate(u.expression,inputs));
+      shape(u,["field"],["expression"]);
+      const field=fields.find(f=>f.name===u.field);
+      if(!field||updates.has(u.field))fail("invalid or duplicate update "+u.field);
+      updates.set(u.field,own(u,"expression")?translate(u.expression,inputs):undefined);
+      if(!own(u,"expression"))unknowns.push(field);
     }
+    if(unknowns.length)constructStateUpdates(fields,before,argParams,after,updates,unknowns,ensures,post);
     // Equations bind every next-state field, including unchanged fields.
     // This avoids copying expanded update expressions into every obligation.
     const relation=fields.map((f,i)=>equal(variable("n"+i),updates.get(f.name)??variable("s"+i)));

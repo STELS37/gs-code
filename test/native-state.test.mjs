@@ -36,6 +36,72 @@ test("native state proves invariants and operation guarantees over exact integer
   assert.equal(compileNativeState(copy()).modelHash,model.modelHash);
   assert.ok(Object.isFrozen(model.operations[0].updates[0].expression));
 });
+test("state operations construct atomic updates from guarantees in the existing proof and journal",async t=>{
+  const source=[
+    "state balance:int; state savings:int; state frozen:bool; state label:text; state history:ints;",
+    "invariant before.balance>=0; invariant before.savings>=0;",
+    "op transfer(amount:int) requires 0<=arg.amount<=before.balance requires !before.frozen set balance set savings ensures after.balance+arg.amount==before.balance ensures after.balance+after.savings==before.balance+before.savings;",
+    "op withdraw(amount:int) requires 0<=arg.amount<=before.savings set savings ensures after.savings+arg.amount==before.savings;",
+    "op swap() set balance set savings ensures after.balance==before.savings && after.savings==before.balance;",
+    "op freeze(value:bool) set frozen ensures after.frozen==arg.value;",
+    "op rename(value:text) set label ensures after.label==arg.value;"
+  ].join("\n");
+  const explicit=source.replace("set balance set savings ensures after.balance+arg.amount",
+    "set balance=before.balance-arg.amount set savings=before.savings+arg.amount ensures after.balance+arg.amount")
+    .replace("set savings ensures after.savings+arg.amount","set savings=before.savings-arg.amount ensures after.savings+arg.amount")
+    .replace("set balance set savings ensures after.balance==before.savings","set balance=before.savings set savings=before.balance ensures after.balance==before.savings")
+    .replace("set frozen ensures","set frozen=arg.value ensures").replace("set label ensures","set label=arg.value ensures");
+  const execution=await compileVerifiedNativeState(source,{solver:"native"});
+  assert.equal(execution.proof.status,"proven",JSON.stringify(execution.proof.operations));
+  assert.deepEqual(execution.optimization.provenOperations,["transfer","withdraw","swap","freeze","rename"]);
+  assert.deepEqual(execution.model.operations[0].effects.writes,["balance","savings"]);
+  const steps=[
+    {operation:"transfer",arguments:{amount:30}},
+    {operation:"withdraw",arguments:{amount:10}},
+    {operation:"swap",arguments:{}},
+    {operation:"rename",arguments:{value:"NEXT"}},
+    {operation:"freeze",arguments:{value:true}}
+  ];
+  const initial={balance:"100",savings:"25",frozen:false,label:"GS",history:["2","8"]},
+    expected={balance:"45",savings:"70",frozen:true,label:"NEXT",history:["2","8"]};
+  const result=batchNativeState(execution,initial,steps);
+  assert.deepEqual(result.after,expected);
+  assert.deepEqual(result.after,batchNativeState(explicit,initial,steps).after);
+  assert.equal(result.execution.postconditionsEvaluated,0);
+  const filename=temp(t),store=openNativeStateStore(filename,execution);
+  try{
+    store.initialize(initial);
+    assert.equal(store.apply({expectedRevision:0,steps}).status,"applied");
+    assert.deepEqual(store.snapshot().state,expected);
+    const before=store.snapshot();
+    assert.equal(store.apply({expectedRevision:1,steps:[
+      {operation:"rename",arguments:{value:"BAD"}},
+      {operation:"transfer",arguments:{amount:1}}
+    ]}).status,"rejected");
+    assert.deepEqual(store.snapshot(),before);
+  }finally{store.close();}
+  const reopened=openNativeStateStore(filename,execution);
+  try{assert.deepEqual(reopened.snapshot().state,expected);}finally{reopened.close();}
+});
+
+test("constructive state operations preserve nested fields and solve mixed explicit and implicit updates",async()=>{
+  const source='state account:record(balance:int,active:bool,name:text); state savings:int; invariant before.account.balance>=0; invariant before.savings>=0; '+
+    'op transfer(amount:int) requires 0<=arg.amount<=before.account.balance set account set savings=before.savings+arg.amount ensures after.account.balance+arg.amount==before.account.balance; '+
+    'op replace(value:record(balance:int,active:bool,name:text)) requires arg.value.balance>=0 set account ensures after.account==arg.value;';
+  const execution=await compileVerifiedNativeState(source,{solver:"native"});
+  assert.equal(execution.proof.status,"proven",JSON.stringify(execution.proof.operations));
+  const initial={account:{balance:"100",active:true,name:"GS"},savings:"25"};
+  assert.deepEqual(stepNativeState(execution,initial,"transfer",{amount:30}).after,
+    {account:{balance:"70",active:true,name:"GS"},savings:"55"});
+  assert.deepEqual(stepNativeState(execution,initial,"replace",{value:{balance:42,active:false,name:"NEXT"}}).after,
+    {account:{balance:"42",active:false,name:"NEXT"},savings:"25"});
+  const impossible="state a:int; op change() set a ensures after.a==1 ensures after.a==2;";
+  assert.equal((await verifyNativeState(impossible,{solver:"native"})).status,"failed");
+  assert.equal(stepNativeState(impossible,{a:0},"change",{}).status,"rejected");
+  assert.throws(()=>compileNativeState("state a:int; op change() set a;"),/cannot construct updates/);
+  assert.throws(()=>compileNativeState("state a:int; op change() set a set a ensures after.a==1;"),/duplicate update/);
+});
+
 test("state transition evaluates all updates from the old state and leaves rejected transitions untouched",()=>{
   const s=createNativeStateSession(model,{balance:"1000000000000000000000",savings:"25",frozen:false});
   const before=s.snapshot();

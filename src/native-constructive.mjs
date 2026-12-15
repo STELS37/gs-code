@@ -691,7 +691,8 @@ function solveProductCoordinates({fields,clauses,project,base,isolate,forceShape
   }
   let taskField=false;
   const fieldSet=new Set(fields.map(f=>f.name));
-  const definitions=new Map(),incidence=new Map(),entries=[],queue=[],queued=new Set();
+  const definitions=new Map(),incidence=new Map(),entries=[],queue=[],queued=new Set(),pivotNames=new Set();
+  const integerFields=new Set(fields.filter(f=>f.type==="int").map(f=>f.name));
   function dependencies(root){
     const names=new Set();
     mapNativeExpressionGraph([root],n=>{if(n.op==="var"&&fieldSet.has(n.name))names.add(n.name);});
@@ -711,6 +712,7 @@ function solveProductCoordinates({fields,clauses,project,base,isolate,forceShape
     for(const name of entry.deps){
       let adjacent=incidence.get(name);if(!adjacent)incidence.set(name,adjacent=new Set());
       adjacent.add(entry);
+      if(integerFields.has(name)&&entry.predicate.op==="eq"&&isTrue(entry.guard))pivotNames.add(name);
     }
   }
   for(const clause of clauses){
@@ -734,14 +736,50 @@ function solveProductCoordinates({fields,clauses,project,base,isolate,forceShape
       attach(entry);enqueue(entry);
     }
   }
-  function eliminate(){
-    while(cursor<queue.length){
-      const entry=queue[cursor++];queued.delete(entry);
-      for(const name of entry.deps){
-        const value=exactValue(entry.predicate,name,isolate,resultDependence([entry.predicate],name));
-        if(!value||dependencies(value).has(name))continue;
-        define(name,value);constructed=true;break;
+  // The scalar isolator also exposes an exact constant coefficient
+  // and its residual expression. If no unit pivot exists, synthesize
+  // one by integer row combinations, without introducing division.
+  // Only incident equalities participate; guarded/inequality relations
+  // remain obligations of the original system.
+  const literal=value=>({op:"literal",type:"int",value:String(value)}),
+    scale=(value,k)=>k===1n?value:k===-1n?{op:"neg",type:"int",args:[value]}:
+      k===0n?literal(0):{op:"mul",type:"int",args:[literal(k),value]},
+    sum=(a,b)=>({op:"add",type:"int",args:[a,b]});
+  function primitivePivot(name){
+    let divisor,rhs;
+    for(const entry of incidence.get(name)??[]){
+      if(entry.predicate.op!=="eq"||!isTrue(entry.guard))continue;
+      const form=isolate(entry.predicate,name,{affine:true});
+      if(!form?.coefficient||dependencies(form.expression).has(name))continue;
+      let {coefficient,expression}=form;
+      if(coefficient<0n){coefficient=-coefficient;expression=scale(expression,-1n);}
+      if(divisor===undefined){divisor=coefficient;rhs=expression;}
+      else if(coefficient%divisor!==0n){
+        // Extended Euclid: u*divisor + v*coefficient = gcd.
+        // Each derived row is an exact consequence of both premises.
+        let a=divisor,b=coefficient,u=1n,v=0n,c=0n,d=1n;
+        while(b){const q=a/b;[a,b]=[b,a-q*b];[u,c]=[c,u-q*c];[v,d]=[d,v-q*d];}
+        rhs=u===0n?scale(expression,v):v===0n?scale(rhs,u):sum(scale(rhs,u),scale(expression,v));
+        divisor=a;
       }
+      if(divisor===1n)return rhs;
+    }
+  }
+  function eliminate(){
+    for(;;){
+      while(cursor<queue.length){
+        const entry=queue[cursor++];queued.delete(entry);
+        for(const name of entry.deps){
+          const value=exactValue(entry.predicate,name,isolate,resultDependence([entry.predicate],name));
+          if(!value||dependencies(value).has(name))continue;
+          define(name,value);constructed=true;break;
+        }
+      }
+      if(!pivotNames.size)break;
+      const name=pivotNames.values().next().value;pivotNames.delete(name);
+      if(definitions.has(name))continue;
+      const value=primitivePivot(name);
+      if(value){define(name,value);constructed=true;}
     }
   }
   eliminate();
@@ -813,7 +851,27 @@ function fixedRecordResult({baseline,rows,resultName,isolate}){
       return args===undefined||args.every((v,i)=>v===node.args[i])?node:{...node,args};
     })[0];
   }
-  return solveProductCoordinates({fields,clauses,project,base:i=>bases[i],isolate,
+  // Equality of a structural product is the conjunction of its leaf
+  // equalities. Use the same coordinates for a whole-record assignment
+  // as for individually authored component relations.
+  const projected=[];
+  for(const clause of clauses){
+    const pending=[project(clause.predicate)],seen=new Set();
+    while(pending.length){
+      const predicate=pending.pop();
+      if(seen.has(predicate))continue;
+      seen.add(predicate);
+      const [a,b]=predicate.args??[];
+      const members=predicate.op==="eq"?nativeRecordFields(a.type):undefined;
+      if(members){
+        for(let i=members.length-1;i>=0;i--){
+          const {name,type}=members[i];
+          pending.push({op:"eq",type:"bool",args:[fieldNode(a,name,type),fieldNode(b,name,type)]});
+        }
+      }else projected.push({...clause,predicate});
+    }
+  }
+  return solveProductCoordinates({fields,clauses:projected,project:e=>e,base:i=>bases[i],isolate,
     compose:(solved,replace)=>replace(product,solved)});
 }
 

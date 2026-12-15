@@ -2532,6 +2532,55 @@ source round trips, generated JS and attempts to erase partial calls.
 These are local graph and toolchain measurements, not model-token or
 whole-application performance claims.
 
+#### Constructive state transitions and integer row combinations
+
+The sparse product constructor now derives a unit pivot from incident
+integer equations with coprime coefficients, using extended Euclid.
+The scalar isolator exposes the exact affine coefficient and residual
+through the same polynomial basis. Derived rows are integer linear
+combinations; the emitted program requires no division. Ordinary unit
+pivots retain their previous path. Structural record equality decomposes
+into typed leaf equations. All original contracts and task goals remain
+independent proof obligations. This handles additional systems, including
+two-by-two unimodular matrices with no initial unit coefficient; it is
+not a complete integer equation solver.
+
+A state operation can request construction of the RHS by declaring
+`set field` without an assignment. For example:
+
+```gs
+state balance:int;
+state savings:int;
+invariant before.balance>=0;
+invariant before.savings>=0;
+op transfer(amount:int)
+  requires 0<=arg.amount<=before.balance
+  set balance set savings
+  ensures after.balance+arg.amount==before.balance
+  ensures after.balance+after.savings==before.balance+before.savings;
+```
+
+The compiler substitutes explicit assignments and unchanged state fields,
+then constructs the requested output product with the same function
+result constructor. The emitted updates are validated old-state RHS
+expressions in the ordinary state model. They retain simultaneous update
+semantics, invariant checking, effect derivation, journal atomicity,
+application views and existing proof/replay paths. No write is inferred
+for an undeclared state field. Nested record components use the prior
+record value for unconstrained leaves. The existing verifier decides
+whether the resulting transition is established; a constructed candidate
+does not confer proof status.
+
+The structural proof algebra represents text and integer collections
+used only through equality as opaque value classes, including top-level
+parameters. The same rule previously applied to opaque record leaves.
+It reconstructs concrete witnesses, and unsupported value operations
+remain unresolved rather than reasoning about class labels as source
+integers. Regression tests cover a five-operation ledger transaction,
+mixed explicit and implicit updates, nested replacement, atomic rejection,
+durable reopening, contradictory guarantees, coprime simultaneous rows,
+guarded repairs, both native schemas and generated JS.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

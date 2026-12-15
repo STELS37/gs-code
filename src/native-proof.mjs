@@ -762,12 +762,12 @@ const defaultProofValue=type=>{
 };
 function proofParameterLayout(parameters){
   const flat=[],roots=new Map();
-  function layout(name,type,nested=false){
+  function layout(name,type){
     const fields=nativeRecordFields(type);
-    if(fields)return {type,fields:fields.map(f=>[f.name,layout(name+"."+f.name,f.type,true)])};
+    if(fields)return {type,fields:fields.map(f=>[f.name,layout(name+"."+f.name,f.type)])};
     // Equality over an infinite opaque domain is exactly representable
     // by integer class labels. Labels never enter source arithmetic.
-    if(isNativeGenericSequenceType(type)||nested&&(type==="text"||type==="ints")){
+    if(isNativeGenericSequenceType(type)||type==="text"||type==="ints"){
       flat.push({name,type:"int"});return {type,name,opaque:true};
     }
     requireNumericTheory(type);flat.push({name,type});return {type,name};
@@ -937,7 +937,8 @@ function lowerNode(algebra,e,env,functions,memo){
     const base=lower(algebra,e.args[0],env,functions,memo);
     return {value:algebra.field(base.value,e.args[1].value),safe:base.safe};
   }
-  if(!isNativeRecordType(e.type)&&!isNativeGenericSequenceType(e.type)&&!(e.op==="if"&&(e.type==="text"||e.type==="ints")))requireNumericTheory(e.type);
+  if(!isNativeRecordType(e.type)&&!isNativeGenericSequenceType(e.type)&&
+    !(["var","if"].includes(e.op)&&(e.type==="text"||e.type==="ints")))requireNumericTheory(e.type);
   // Resolve an exact finite component before asking the scalar algebra
   // to represent its entire collection. Contract abstraction and explicit
   // synthesis holes must retain their own symbolic bindings.

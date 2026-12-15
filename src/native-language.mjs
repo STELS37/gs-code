@@ -193,7 +193,7 @@ export function parseNativeGoal(source,functions){
 // independent subgraphs are opaque atoms, not expanded computations.
 // The returned bound is a constructive identity, not a proof of the
 // feasibility of all surrounding constraints.
-export function nativeIntegerResultBound(predicate,resultName="after.result"){
+export function nativeIntegerResultBound(predicate,resultName="after.result",{affine=false}={}){
   const operator=predicate.op;
   if(!["eq","lt","lte","gt","gte"].includes(operator)||predicate.args?.length!==2||
     predicate.args.some(a=>a.type!=="int"))return;
@@ -211,8 +211,9 @@ export function nativeIntegerResultBound(predicate,resultName="after.result"){
       expression:strict?node(lower?"add":"sub",value,int(1)):value};
   }
   // Avoid normalization of an already isolated result or its bound.
-  if(result(left)&&!dependent.get(right))return bound(right,false);
-  if(result(right)&&!dependent.get(left))return bound(left,true);
+  if(affine&&!equality)return;
+  if(result(left)&&!dependent.get(right))return affine?{coefficient:1n,expression:right}:bound(right,false);
+  if(result(right)&&!dependent.get(left))return affine?{coefficient:1n,expression:left}:bound(left,true);
   if(!dependent.get(left)&&!dependent.get(right))return;
   const atoms=[],slots=new Map(),names=[{name:"$result"}];
   const variable=name=>({op:"var",type:"int",name});
@@ -240,14 +241,14 @@ export function nativeIntegerResultBound(predicate,resultName="after.result"){
   if(!terms)return;
   const carrying=terms.filter(t=>t.powers[0]===0);
   if(carrying.length!==1||carrying[0].powers.length!==2||carrying[0].powers[1]!==1||
-    carrying[0].coefficient!==1n&&carrying[0].coefficient!==-1n)return;
+    !affine&&carrying[0].coefficient!==1n&&carrying[0].coefficient!==-1n)return;
   const slope=carrying[0].coefficient,offset=terms.filter(t=>t.powers[0]!==0),
-    isolated=termExpression(offset.map(t=>({...t,coefficient:-slope*t.coefficient})),names.map(n=>n.name));
+    isolated=termExpression(offset.map(t=>({...t,coefficient:-(affine?1n:slope)*t.coefficient})),names.map(n=>n.name));
   const expression=mapNativeExpressionGraph([isolated],(n,args)=>{
     if(n.op==="var")return atoms[Number(n.name.slice(5))];
     return args===undefined?n:{...n,args};
   })[0];
-  return bound(expression,slope===-1n);
+  return affine?{coefficient:slope,expression}:bound(expression,slope===-1n);
 }
 // An exact result equality supplies a target expression independent of
 // the candidate result. Repair and consistency use the same extraction.
@@ -607,7 +608,8 @@ export function parseNativeStateSource(source,{withViews=false}={}){
     while(["requires","set","ensures"].includes(peek())){
       const clause=take().s;
       if(clause==="set"){
-        const field=ident(true);need("=");updates.push({field,expression:expr(inputEnv)});
+        const field=ident(true);
+        updates.push(match("=")?{field,expression:expr(inputEnv)}:{field});
       }else (clause==="requires"?requires:ensures).push(expr(clause==="requires"?inputEnv:outputEnv));
     }
     need(";");

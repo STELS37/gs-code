@@ -514,6 +514,40 @@ test("Boolean witness synthesis does not certify infeasible relations",async()=>
   }finally{await s.close();}
 });
 
+test("integer product elimination derives unit pivots from coprime rows without division",async()=>{
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const code=[
+      "fn positive(x:int,y:int)->record(a:int,b:int) ensures 2*result.a+3*result.b==x ensures 3*result.a+5*result.b==y;",
+      "fn negative(x:int,y:int)->record(a:int,b:int) ensures 6*result.a+5*result.b==x ensures 5*result.a+4*result.b==y;",
+      "fn vector(x:int,y:int)->ints ensures ints_len(result)==2 ensures 2*ints_get(result,0,0)+3*ints_get(result,1,0)==x ensures 3*ints_get(result,0,0)+5*ints_get(result,1,0)==y;"
+    ].join("\n");
+    const p=compileNative(code,{schema}),s=await createNativeEditSession({program:p,solver:"native"});
+    try{assert.equal((await s.status()).status,"proven");}finally{await s.close();}
+    const js=(await import("data:text/javascript,"+encodeURIComponent(emitNativeModule(p)))).nativeFunctions;
+    for(const x of [-9n,0n,9n,10n**60n])for(const y of [-14n,0n,14n,10n**65n]){
+      const positive={a:5n*x-3n*y,b:2n*y-3n*x},
+        negative={a:5n*y-4n*x,b:5n*x-6n*y};
+      for(const [name,expected] of [["positive",positive],["negative",negative],["vector",[positive.a,positive.b]]]){
+        assert.deepEqual(runNativeProgram(p,name,{x,y}),expected);
+        assert.deepEqual(js[name](x,y),expected);
+      }
+    }
+    const compact=p.functions.map(f=>renderNativeDeclaration(f,{compact:true})).join("\n");
+    assert.equal(compileNative(compact,{schema}).semanticHash,p.semanticHash);
+    const baseline=compileNative("fn f(x:int,y:int,g:bool)->record(a:int,b:int,stable:text) ensures result.stable==\"GS\"=record(a:x,b:y,stable:\"GS\");",{schema});
+    const edit=await createNativeEditSession({program:baseline,solver:"native"});
+    try{
+      const r=await request(edit,["f when g: 2*result.a+3*result.b==x","f when g: 3*result.a+5*result.b==y"],{maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+      assert.equal(r.candidateSites,0);assert.equal(r.preview.taskGoals.status,"proven");
+      assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+      await edit.accept({expectedRevision:0,id:r.preview.id});
+      for(const g of [false,true])assert.deepEqual((await edit.run({expectedRevision:1,function:"f",arguments:{x:9,y:14,g}})).value,
+        {a:g?"3":"9",b:g?"1":"14",stable:"GS"});
+    }finally{await edit.close();}
+  }
+});
+
 test("coupled guarded product goals solve the entire active system and preserve its complement",async()=>{
   for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
     const source="fn pair(x:int,y:int,a:bool,b:bool)->ints ensures ints_len(result)==3 ensures ints_get(result,2,0)==7=ints(x,y,7);"+
