@@ -1,7 +1,7 @@
 import {nativeValueType,encodeNativeValue,decodeNativeValue} from "./native-values.mjs";
 import {renderNativeSource} from "./native-source.mjs";
 import {emitNativeModule,describeNativeOptimization} from "./native-codegen.mjs";
-import {runNativeBatch} from "./native-computation.mjs";
+import {runNativeBatch,createNativeRevisionDemand} from "./native-computation.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 // Semantic transactions edit canonical typed nodes, not source text.
 // Each preview is bound to a revision; only explicit acceptance changes the head.
@@ -218,7 +218,21 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   if(store?supplied>0:supplied!==1)throw new Error("Supply a store or exactly one source or program");
   const hasMemory=typeof store?.agentMemory==="function";
   let head,memory,verifier,report,revision;
-  let pending=new Map(),tasks=new Map(),queue=Promise.resolve(),closed=false,closing;
+  let pending=new Map(),tasks=new Map(),queue=Promise.resolve(),closed=false,closing,revisionDemand,revisionDemandBudget;
+  function clearRevisionDemand(){
+    revisionDemand?.close();revisionDemand=undefined;revisionDemandBudget=undefined;
+  }
+  function retainedRun(request,requests){
+    const allowance=request.maxMemoBytes??revisionDemandBudget;
+    if(allowance!==undefined&&(!Number.isSafeInteger(allowance)||allowance<0))
+      throw new Error("Invalid native execution memo budget");
+    if(!revisionDemand||allowance!==revisionDemandBudget){
+      clearRevisionDemand();
+      revisionDemandBudget=allowance;
+      revisionDemand=createNativeRevisionDemand({resources,maxMemoBytes:allowance});
+    }
+    return revisionDemand.run(head,requests);
+  }
   if(proofCacheDir===undefined&&proofSpace===false)proofCacheDir=store?.proofCacheDirectory?.();
   async function initialize(){
     if(verifier)return;
@@ -1591,7 +1605,10 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     },
     run:request=>serialize(async()=>{
       ensure(request.expectedRevision);
+      if(request.reuseResults!==undefined&&typeof request.reuseResults!=="boolean")throw new Error("Expected reuseResults boolean");
+      if(request.reuseResults===false)clearRevisionDemand();
       if(request.sequence!==undefined){
+        if(request.reuseResults===true)throw new Error("Sequence demand already manages its own input revision history");
         if(request.function!==undefined||request.arguments!==undefined||request.workers!==undefined||request.requests===undefined)
           throw new Error("Sequence demand requires an ordered group of bound requests");
         const {runNativeSequenceDemand}=await import("./native-sequence-demand.mjs");
@@ -1603,12 +1620,19 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
         if(request.requests.some(r=>r.sequenceParameter!==undefined))throw new Error("Sequence binding requires a sequence demand");
         if(request.function!==undefined||request.arguments!==undefined||request.workers!==undefined)
           throw new Error("Choose an ordered native execution group or a single function");
-        const {values,execution}=runNativeBatch(head,request.requests,{resources,maxMemoBytes:request.maxMemoBytes});
+        const {values,execution}=request.reuseResults===true?retainedRun(request,request.requests):
+          runNativeBatch(head,request.requests,{resources,maxMemoBytes:request.maxMemoBytes});
         return {revision,results:values.map(value=>({type:nativeValueType(value),value:encodeNativeValue(value)})),execution};
       }
-      if(request.maxMemoBytes!==undefined)throw new Error("maxMemoBytes belongs to a native execution group");
+      if(request.maxMemoBytes!==undefined&&request.reuseResults!==true)
+        throw new Error("maxMemoBytes belongs to a native execution group or retained demand");
       if(typeof request.function!=="string"||!request.arguments||typeof request.arguments!=="object"||Array.isArray(request.arguments))
         throw new Error("Expected native function and arguments");
+      if(request.reuseResults===true){
+        if(request.workers!==undefined)throw new Error("Choose retained invocations or affine-fold workers");
+        const {values:[result],execution}=retainedRun(request,[{function:request.function,arguments:request.arguments}]);
+        return {revision,type:nativeValueType(result),value:encodeNativeValue(result),execution};
+      }
       if(request.workers!==undefined){
         const {runNativeAffineFold}=await import("./native-fold-parallel.mjs");
         const {result,...report}=await runNativeAffineFold(head,request.function,request.arguments,{workers:request.workers,resources,
@@ -1711,7 +1735,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       })
     }:{}),
     close(){
-      if(!closing){closed=true;closing=queue.then(async()=>{pending.clear();tasks.clear();try{localContext.clear();await verifier?.close();}finally{store?.close();}});}
+      if(!closing){closed=true;closing=queue.then(async()=>{pending.clear();tasks.clear();try{clearRevisionDemand();localContext.clear();await verifier?.close();}finally{store?.close();}});}
       return closing;
     }
   };

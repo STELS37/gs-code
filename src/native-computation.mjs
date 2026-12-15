@@ -9,6 +9,7 @@ import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
 import {digest} from "./snapshot.mjs";
+import {nativeComponentIndex} from "./native-components.mjs";
 
 const schema="gs-code/native-computation-v1";
 const indexes=new WeakMap(),summaries=new WeakMap(),plans=new WeakMap();
@@ -210,16 +211,41 @@ export function nativeCallSharing(fn,plan,arithmetic,collection){
 // and failing calls never publish results. All keys include exact values,
 // not a sampling fingerprint. Nothing is persisted or retained between
 // demand scopes; memory pressure changes performance, never semantics.
-export function createNativeDemandScope(input,{resources=nativeResources,maxMemoBytes,sharing=true,incrementalInvocations=false}={}){
-  const program=validateNativeProgram(input);
+export function createNativeDemandScope(input,{resources=nativeResources,maxMemoBytes,sharing=true,incrementalInvocations=false,revisionReuse=false}={}){
+  let program=validateNativeProgram(input);
   if(maxMemoBytes!==undefined&&(!Number.isSafeInteger(maxMemoBytes)||maxMemoBytes<0))
     throw new Error("Invalid native execution memo budget");
   const budget=Math.min(maxMemoBytes??Number.MAX_SAFE_INTEGER,resources===false?Number.MAX_SAFE_INTEGER:resources.budget());
   const start=process.hrtime.bigint();
-  const plan=sharing&&budget>0?nativeImplementationPlan(program):undefined;
+  // A retained demand is keyed by the computation itself, never by the
+  // representative name chosen for one particular program revision.
+  const retainRevisions=revisionReuse&&budget>0;
+  let plan=sharing&&budget>0&&!retainRevisions?nativeImplementationPlan(program):undefined,
+    computationIndex,componentIndex,identities=new Map(),codeEpoch=0,requestEpoch=0,closed=false,
+    programHash=program.semanticHash;
+  function computationIdentity(name){
+    if(!retainRevisions)return plan?.implementation(name)??name;
+    if(identities.has(name))return identities.get(name);
+    let identity;
+    if(sharing){
+      computationIndex??=nativeComputationIndex(program);
+      const total=computationIndex.get(name);
+      if(total)identity="total:"+total.key;
+    }
+    if(identity===undefined){
+      // Exact normalized declaration closure includes contracts, types
+      // and every transitive invocation, including named iteration.
+      // Partial functions never acquire a different name's entry.
+      componentIndex??=nativeComponentIndex(program);
+      const component=componentIndex.get(name);
+      identity=(sharing&&nativeFunctionTotal(program,name)?"component:":"named:"+name+":")+component.identity;
+    }
+    identities.set(name,identity);return identity;
+  }
   const entries=new Set(),resultEntries=new Set(),tuples=new Map(),liveTuples=new Map(),summaries=new Map(),
     stats={evaluated:0,reused:0,semanticReuses:0,
-      evictions:0,bypassed:0,peakMemoBytes:0,priorEvaluationNs:0,measuredEvaluationNs:0,tupleIdentityHits:0};
+      evictions:0,bypassed:0,peakMemoBytes:0,priorEvaluationNs:0,measuredEvaluationNs:0,tupleIdentityHits:0},
+    codeStats={crossRequestReuses:0,crossProgramReuses:0,programChanges:0};
   const track=incrementalInvocations&&budget>0,
     revisionStats={crossEpochReuses:0,exactEpochReuses:0,observationalReuses:0,
       observationChecks:0,invalidatedInvocations:0,wholeSequenceDependencies:0,collapsedObservations:0};
@@ -307,7 +333,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   }
   const memo={
     invoke(name,values,evaluate){
-      const representative=plan?.implementation(name)??name;
+      const representative=computationIdentity(name);
       const bound=track&&sequence!==undefined&&values.includes(sequence),
         {key,tuple:initial,array}=findTuple(values);
       let known=initial?.results.get(representative);
@@ -324,6 +350,11 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       }
       if(known){
         entries.delete(known);entries.add(known);
+        if(retainRevisions){
+          if(known.requestEpoch!==requestEpoch)codeStats.crossRequestReuses++;
+          if(known.codeEpoch!==codeEpoch)codeStats.crossProgramReuses++;
+          known.requestEpoch=requestEpoch;known.codeEpoch=codeEpoch;
+        }
         stats.reused++;if(known.name!==name)stats.semanticReuses++;
         stats.priorEvaluationNs+=known.ns;
         mergeTrace(trace,known.trace);
@@ -359,7 +390,8 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       // A returned source root denotes the current input, never a
       // reference retaining a previous revision. Other results are
       // immutable values with their own retained-byte accounting.
-      const entry={name,representative,value:rootResult?undefined:value,rootResult,trace:observed,epoch,ns,bytes:size,tuple};
+      const entry={name,representative,value:rootResult?undefined:value,rootResult,trace:observed,epoch,
+        ...(retainRevisions?{codeEpoch,requestEpoch}:{}),ns,bytes:size,tuple};
       tuple.results.set(representative,entry);entries.add(entry);resultEntries.add(entry);bytes+=size;
       client.update(bytes);
       stats.peakMemoBytes=Math.max(stats.peakMemoBytes,bytes);
@@ -406,7 +438,27 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     keys:()=>[...summaries.keys()]
   };
   return {
-    memo,summary,budget,valueBytes,implementation:name=>plan?.implementation(name)??name,
+    memo,summary,budget,valueBytes,implementation:computationIdentity,
+    beginProgram(next){
+      if(closed)throw new Error("Native demand scope closed");
+      if(!revisionReuse)throw new Error("Native demand scope is bound to one program");
+      next=validateNativeProgram(next);
+      requestEpoch++;
+      if(next.semanticHash!==programHash){
+        programHash=next.semanticHash;codeEpoch++;codeStats.programChanges++;identities.clear();
+      }
+      if(next===program)return;
+      program=next;computationIndex=undefined;componentIndex=undefined;
+      plan=sharing&&budget>0&&!retainRevisions?nativeImplementationPlan(program):undefined;
+    },
+    endProgram(){
+      if(revisionReuse){
+        // A session can accept many edits without executing anything.
+        // The result scope must not pin the last executed source graph
+        // or any historical component/implementation index in that gap.
+        program=undefined;computationIndex=undefined;componentIndex=undefined;plan=undefined;
+      }
+    },
     beginEpoch(value){
       if(!track)for(const entry of resultEntries)remove(entry,false);
       // In an incremental demand, neither unchanged exact invocations
@@ -419,13 +471,19 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       return {invocationsEvaluated:stats.evaluated,invocationsReused:stats.reused,...revisionStats};
     },
     report(requests){
-      return {schema:"gs-code/native-demand-scope-v1",semanticHash:program.semanticHash,
-        requests,...stats,...(track?revisionStats:{}),retainedEntries:entries.size-summaries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
+      return {schema:"gs-code/native-demand-scope-v1",semanticHash:programHash,
+        requests,...stats,...(track?revisionStats:{}),...(revisionReuse?{...codeStats,scopeRequests:requestEpoch}:{}),retainedEntries:entries.size-summaries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
         ...(summaries.size?{retainedSummaries:summaries.size,summaryBytes}:{}),
         retainedBytes:bytes,wallNs:Number(process.hrtime.bigint()-start),
-        scope:"Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."};
+        scope:revisionReuse?"Session-local exact computation/declaration identities and typed values across accepted programs. Measured invocation times are inclusive; memory accounting is estimated, not physical RSS.":
+          "Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."};
     },
-    close(){entries.clear();resultEntries.clear();tuples.clear();liveTuples.clear();summaries.clear();sequence=undefined;client.close();}
+    close(){
+      if(closed)return;
+      closed=true;entries.clear();resultEntries.clear();tuples.clear();liveTuples.clear();summaries.clear();
+      sequence=undefined;program=undefined;plan=undefined;computationIndex=undefined;componentIndex=undefined;
+      identities.clear();arrayTuples=new WeakMap();client.close();
+    }
   };
 }
 export function runNativeBatch(input,requests,options={}){
@@ -438,4 +496,31 @@ export function runNativeBatch(input,requests,options={}){
     const values=evaluateNativeEntries(program,requests,scope.memo);
     return {values,execution:scope.report(requests.length)};
   }finally{scope.close();}
+}
+
+const revisionCounters=["evaluated","reused","semanticReuses","evictions","bypassed","priorEvaluationNs",
+  "measuredEvaluationNs","tupleIdentityHits","crossRequestReuses","crossProgramReuses","programChanges"];
+export function createNativeRevisionDemand(options={}){
+  let scope,closed=false,totalRequests=0;
+  return {
+    run(input,requests){
+      if(closed)throw new Error("Native revision demand closed");
+      if(!Array.isArray(requests)||!requests.length)throw new Error("Expected native execution requests");
+      const program=validateNativeProgram(input),started=process.hrtime.bigint();
+      scope??=createNativeDemandScope(program,{...options,revisionReuse:true});
+      const before=scope.report(0);
+      scope.beginProgram(program);
+      totalRequests+=requests.length;
+      try{
+        const values=evaluateNativeEntries(program,requests,scope.memo),after=scope.report(requests.length);
+        const counters=Object.fromEntries(revisionCounters.map(k=>[k,after[k]-before[k]]));
+        return {values,execution:{...after,...counters,schema:"gs-code/native-revision-demand-v1",
+          wallNs:Number(process.hrtime.bigint()-started),
+          history:{requests:totalRequests,scopeRequests:after.scopeRequests,programChanges:after.programChanges,
+            evaluated:after.evaluated,reused:after.reused,crossRequestReuses:after.crossRequestReuses,
+            crossProgramReuses:after.crossProgramReuses,peakMemoBytes:after.peakMemoBytes}}};
+      }finally{scope.endProgram();}
+    },
+    close(){if(!closed){closed=true;scope?.close();scope=undefined;}}
+  };
 }

@@ -74,7 +74,7 @@
         },
         {
           "tool": "gs_native_run",
-          "purpose": "Evaluate exact functions, ordered requests with shared results, or sparse sequence revisions using observed function dependencies and proved additive, ordered affine and total Boolean composition on shared storage blocks; optional workers requests verified ordered affine-fold synthesis for a single function"
+          "purpose": "Evaluate exact functions and ordered requests; reuseResults:true retains exact computation identities and values across accepted code revisions in this session, while sparse sequence revisions use observed dependencies and proved ordered composition on shared storage blocks; optional workers requests verified ordered affine-fold synthesis for a single function"
         }
       ],
       "docs": "docs/ARCHITECTURE.md#independent-task-intent",
@@ -1000,5 +1000,5 @@
       ]
     ]
   },
-  "identity": "29ca9cb6d4b772f9424292d3ff1ae9cdfcd7e206bf765822cb335b7f6e439779"
+  "identity": "f4d8c6368892c9253b319ec972770e55bd83c4b5bb5d51107d3ef54006b90909"
 }

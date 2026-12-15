@@ -7,12 +7,13 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {compileNative,runNativeProgram,validateNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule,describeNativeOptimization} from "../src/native-codegen.mjs";
-import {nativeComputationIndex,nativeImplementationPlan,runNativeBatch} from "../src/native-computation.mjs";
+import {nativeComputationIndex,nativeImplementationPlan,runNativeBatch,createNativeRevisionDemand} from "../src/native-computation.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {createNativeVerifier,verifyNativeRelationCertificate} from "../src/native-proof.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {openNativeStore} from "../src/native-store.mjs";
 import {nativeFunctions as costs} from "../src/generated/native-optimization.mjs";
 
 const load=async compiled=>(await import("data:text/javascript,"+encodeURIComponent(compiled.source))).nativeFunctions;
@@ -432,4 +433,188 @@ test("large common argument tuples occupy one resident key across distinct compu
   const evicted=runNativeBatch(p,requests,{resources:false,maxMemoBytes:0});
   assert.deepEqual(evicted.values,result.values);
   assert.equal(evicted.execution.retainedArgumentTuples,0);
+});
+
+test("retained demand identities survive independent and equivalent code revisions, but follow changed transitive calls",()=>{
+  const source=(step,fee,extra="fn unrelated(x:int)->int=x;")=>[
+    "fn step(a:int,i:int)->int="+step+";",
+    "fn expensive(x:int)->int=iterate(step,4000,x);",
+    "fn fee(x:int)->int="+fee+";",
+    "fn invoice(x:int)->int=expensive(x)+fee(x);",
+    "fn alias(x:int)->int=expensive(x);",
+    extra
+  ].join("\n");
+  const p=compileNative(source("a<10000?a*2+1:a-10000","x+3")),
+    unrelated=compileNative(source("a<10000?a*2+1:a-10000","x+3","fn unrelated(x:int)->int=x+99;")),
+    equivalent=compileNative(source("a<10000?1+2*a:a-10000","3+x")),
+    changed=compileNative(source("a<10000?1+2*a:a-10000","x+7")),
+    recurrence=compileNative(source("a<10000?3+2*a:a-10000","x+7"));
+  const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:128*1024});
+  const requests=["invoice","alias","fee"].map(functionName=>({function:functionName,arguments:{x:13}}));
+  const run=(program,expectedEvaluated,expectedReused)=>{
+    const result=demand.run(program,requests);
+    assert.deepEqual(result.values,requests.map(r=>runNativeProgram(program,r.function,r.arguments)));
+    assert.equal(result.execution.evaluated,expectedEvaluated,JSON.stringify(result.execution));
+    assert.equal(result.execution.crossProgramReuses,expectedReused,JSON.stringify(result.execution));
+    return result;
+  };
+  try{
+    const first=run(p,3,0);
+    assert.equal(first.execution.history.programChanges,0);
+    const other=run(unrelated,0,3);assert.equal(other.execution.programChanges,1);
+    run(equivalent,0,3);
+    const updated=run(changed,2,1);
+    assert.equal(updated.execution.reused,3); // unchanged expensive, its alias, and the newly computed fee
+    run(recurrence,2,1);
+    const restored=run(p,0,3);
+    assert.equal(restored.execution.history.programChanges,5);
+    assert.equal(restored.execution.history.evaluated,7);
+    const renamed=compileNative("fn transition(b:int,j:int)->int=b<10000?2*b+1:b-10000; "+
+      "fn charge(y:int)->int=iterate(transition,4000,y); fn f(y:int)->int=3+y; "+
+      "fn bill(y:int)->int=charge(y)+f(y);");
+    const result=demand.run(renamed,[{function:"bill",arguments:{y:"13"}},{function:"charge",arguments:{y:13}},
+      {function:"f",arguments:{y:13n}}]);
+    assert.deepEqual(result.values,first.values);
+    assert.equal(result.execution.evaluated,0);
+    assert.equal(result.execution.crossProgramReuses,3);
+    assert.equal(result.execution.semanticReuses,3);
+    const repeat=demand.run(renamed,[{function:"bill",arguments:{y:13}}]);
+    assert.equal(repeat.execution.crossRequestReuses,1);
+    assert.equal(repeat.execution.crossProgramReuses,0);
+  }finally{demand.close();}
+  assert.throws(()=>demand.run(p,requests),/closed/);
+});
+
+test("retained computation never crosses incompatible types, changed preconditions or partial callee behavior",()=>{
+  const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:64*1024});
+  const p=compileNative("fn part(x:int)->int requires x>=0=x+2; fn f(x:int)->int=part(x)+1;"),
+    unrelated=compileNative("fn part(z:int)->int requires z>=0=z+2; fn f(x:int)->int=part(x)+1; fn extra(x:int)->int=x;"),
+    changed=compileNative("fn part(x:int)->int requires x>0=x+2; fn f(x:int)->int=part(x)+1;"),
+    total=compileNative("fn part(x:int)->int=x+2; fn f(x:int)->int=part(x)+1;"),
+    text=compileNative('fn f(x:text)->text=text_concat(x,"!");');
+  const req=[{function:"f",arguments:{x:0}}];
+  try{
+    assert.deepEqual(demand.run(p,req).values,[3n]);
+    assert.equal(demand.run(unrelated,req).execution.crossProgramReuses,1);
+    assert.throws(()=>demand.run(changed,req),e=>e.callee==="part"&&e.argumentsMap.get("x")===0n);
+    assert.throws(()=>demand.run(changed,req),e=>e.callee==="part");
+    const recovered=demand.run(total,req);assert.deepEqual(recovered.values,[3n]);
+    assert.ok(recovered.execution.evaluated>0);
+    assert.deepEqual(demand.run(text,[{function:"f",arguments:{x:"0"}}]).values,["0!"]);
+    assert.throws(()=>demand.run(text,req),/invalid text/);
+    assert.equal(demand.run(p,req).execution.crossProgramReuses,1);
+    assert.throws(()=>demand.run({...p,semanticHash:"0".repeat(64)},req),/fingerprint/);
+  }finally{demand.close();}
+});
+
+test("retained demand is bounded, can be evicted by other resource clients and releases without a historical code store",()=>{
+  const pool=createNativeResourcePool({maxBytes:2048});
+  const demand=createNativeRevisionDemand({resources:pool,maxMemoBytes:1024});
+  const p=compileNative("fn a(x:int)->int=x*x+1; fn b(x:int)->int=a(x)+3;");
+  try{
+    for(let i=0;i<24;i++){
+      const current=compileNative("fn a(x:int)->int=x*x+1; fn b(x:int)->int=a(x)+"+(i+3)+";");
+      const request={function:"b",arguments:{x:17}};
+      const result=demand.run(current,[request]);
+      assert.deepEqual(result.values,[runNativeProgram(current,request.function,request.arguments)]);
+      assert.ok(result.execution.retainedBytes<=1024);
+      assert.ok(pool.stats().estimatedBytes<=1024);
+    }
+    const first=demand.run(p,[{function:"b",arguments:{x:17}}]);
+    assert.deepEqual(first.values,[293n]);
+    assert.ok(first.execution.history.programChanges>=24);
+    pool.withBudget(0,()=>assert.equal(pool.stats().estimatedBytes,0));
+    const cold=demand.run(p,[{function:"b",arguments:{x:17}}]);
+    assert.equal(cold.execution.evaluated,2);
+    assert.deepEqual(cold.values,first.values);
+  }finally{demand.close();}
+  assert.equal(pool.stats().clients,0);assert.equal(pool.stats().estimatedBytes,0);
+});
+
+test("retained invocations follow accepted edit-session revisions without bypassing previews or stale revision checks",async()=>{
+  const pool=createNativeResourcePool({maxBytes:16*1024*1024}),session=await createNativeEditSession({
+    source:"fn step(a:int,i:int)->int=a<100000?a*2+1:a-100000; fn base(x:int)->int=iterate(step,500,x); "+
+      "fn fee(x:int)->int=x+3; fn invoice(x:int)->int=base(x)+fee(x);",
+    solver:"native",resources:pool,proofSpace:false});
+  const req=[{function:"invoice",arguments:{x:7}},{function:"base",arguments:{x:7}}];
+  try{
+    const first=await session.run({expectedRevision:0,requests:req,reuseResults:true,maxMemoBytes:64*1024});
+    assert.equal(first.execution.evaluated,3);
+    const preview=await session.preview({expectedRevision:0,source:"fee=x+9;",intendedChanges:["fee","invoice"]});
+    const still=await session.run({expectedRevision:0,requests:req,reuseResults:true});
+    assert.deepEqual(still.results,first.results);
+    assert.equal(still.execution.evaluated,0);
+    assert.equal(still.execution.crossRequestReuses,2);
+    const accepted=await session.accept({expectedRevision:0,id:preview.id});
+    assert.equal(accepted.revision,1);
+    await assert.rejects(session.run({expectedRevision:0,requests:req,reuseResults:true}),/stale/i);
+    const changed=await session.run({expectedRevision:1,requests:req,reuseResults:true});
+    assert.equal(changed.results[1].value,first.results[1].value);
+    assert.equal(BigInt(changed.results[0].value),BigInt(first.results[0].value)+6n);
+    assert.equal(changed.execution.evaluated,2);
+    assert.equal(changed.execution.crossProgramReuses,1);
+    const one=await session.run({expectedRevision:1,...req[1],reuseResults:true});
+    assert.equal(one.value,changed.results[1].value);
+    assert.equal(one.execution.evaluated,0);
+    await session.run({expectedRevision:1,...req[1],reuseResults:false});
+    assert.equal(pool.stats().kinds["native-demand-results"],undefined);
+    const cold=await session.run({expectedRevision:1,requests:req,reuseResults:true,maxMemoBytes:64*1024});
+    assert.equal(cold.execution.evaluated,3);
+    assert.equal(cold.execution.history.scopeRequests,1);
+  }finally{await session.close();}
+  assert.equal(pool.stats().kinds["native-demand-results"],undefined);
+});
+
+test("the existing native MCP transport retains exact code results across accepted edits",async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-code-retained-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const source=path.join(dir,"program.gs");
+  writeFileSync(source,"fn a(x:int)->int=x*x; fn b(x:int)->int=a(x)+3;");
+  const client=new Client({name:"revision-reuse-test",version:"1"});
+  await client.connect(new StdioClientTransport({command:process.execPath,args:[
+    fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url)),"--native-graph",source,
+    "--evolution-store",path.join(dir,"research")]}));
+  const call=async(name,args)=>{
+    const r=await client.callTool({name,arguments:args});assert.notEqual(r.isError,true,JSON.stringify(r));return r.structuredContent;
+  };
+  try{
+    const args={expectedRevision:0,function:"b",arguments:{x:7},reuseResults:true,maxMemoBytes:4096};
+    const initial=await call("gs_native_run",args);assert.equal(initial.value,"52");
+    const preview=await call("gs_native_preview",{expectedRevision:0,source:"b=a(x)+9;",intendedChanges:["b"]});
+    const accepted=await call("gs_native_accept",{expectedRevision:0,id:preview.id});
+    assert.equal(accepted.revision,1);
+    const next=await call("gs_native_run",{...args,expectedRevision:1});
+    assert.equal(next.value,"58");assert.equal(next.execution.evaluated,1);assert.equal(next.execution.crossProgramReuses,1);
+  }finally{await client.close();}
+});
+
+test("independent sessions share accepted revisions through refresh but retain only their own execution results",async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-revision-refresh-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=path.join(dir,"program.sqlite"),initial=compileNative("fn a(x:int)->int=x*x+1; fn b(x:int)->int=a(x)+3;");
+  const store=openNativeStore(file);
+  try{store.initialize(initial);}finally{store.close();}
+  const a=await createNativeEditSession({store:openNativeStore(file),proofSpace:false,solver:"native"});
+  let b;
+  const req={expectedRevision:0,function:"b",arguments:{x:7},reuseResults:true,maxMemoBytes:8192};
+  try{
+    b=await createNativeEditSession({store:openNativeStore(file),proofSpace:false,solver:"native"});
+    const first=await a.run(req);assert.equal(first.value,"53");assert.equal(first.execution.evaluated,2);
+    const independent=await b.run(req);assert.equal(independent.execution.evaluated,2);
+    const preview=await b.preview({expectedRevision:0,source:"b=a(x)+5;",intendedChanges:["b"]});
+    const accepted=await b.accept({expectedRevision:0,id:preview.id});assert.equal(accepted.revision,1);
+    const writer=await b.run({...req,expectedRevision:1});assert.equal(writer.value,"55");assert.equal(writer.execution.crossProgramReuses,1);
+    const old=await a.run(req);assert.equal(old.value,"53");assert.equal(old.execution.evaluated,0);
+    assert.equal((await a.refresh()).revision,1);
+    await assert.rejects(a.run(req),/stale/i);
+    const latest=await a.run({...req,expectedRevision:1});
+    assert.equal(latest.value,"55");assert.equal(latest.execution.evaluated,1);
+    assert.equal(latest.execution.crossProgramReuses,1);
+    assert.equal(latest.execution.history.evaluated,3);
+    const reopened=await createNativeEditSession({store:openNativeStore(file),proofSpace:false,solver:"native"});
+    try{
+      const fresh=await reopened.run({...req,expectedRevision:1});
+      assert.equal(fresh.value,"55");assert.equal(fresh.execution.evaluated,2);assert.equal(fresh.execution.crossProgramReuses,0);
+    }finally{await reopened.close();}
+  }finally{await b?.close();await a.close();}
 });
