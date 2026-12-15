@@ -35,6 +35,26 @@ const LEGACY_SOURCE="";
 // its ABI and the generated semantic operators. The caller supplies
 // actual state and observation capabilities on every invocation.
 const observedScalarExecutors=new WeakMap();
+// Incidence masks describe positions in one leaf (at most 256 rows).
+// The proof already established which rows can change; walking the
+// remaining positions would not provide any additional evidence.
+function visitObservedRepairRows(count,mask,visit){
+  if(mask===(1n<<BigInt(count))-1n){
+    for(let j=0;j<count;j++)visit(j);
+    return count;
+  }
+  let visited=0,origin=0;
+  while(mask){
+    let word=Number(mask&0xffffffffn)>>>0;
+    while(word){
+      const bit=word&-word;
+      visit(origin+31-Math.clz32(bit));
+      word=(word^bit)>>>0;visited++;
+    }
+    mask>>=32n;origin+=32;
+  }
+  return visited;
+}
 const lengthsOf=sources=>Object.fromEntries([...sources].map(([name,state])=>[name,nativeCollectionLength(state.value)]));
 // Bind source capabilities at typed record paths, not by cloning or
 // decoding their contents. A dotted key is just a path through existing
@@ -305,6 +325,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   observedReusedBlocks:0,observedEvaluatedRows:0,observedReusedRows:0,
   observedCompositions:0,observedRetentionMisses:0,
   observedRepairBlocks:0,observedPatchedRows:0,observedReusedWithinBlock:0,
+  observedRepairVisitedRows:0,observedRepairAvoidedRows:0,
   observedIncidenceRetentionMisses:0,observedProjectionDemands:0,
   observedProjectionEvaluatedRows:0,observedProjectionReusedRows:0,observedProjectionUnchangedBlocks:0,
   observedFilterDemands:0,observedFilterEvaluatedRows:0,observedFilterReusedRows:0,observedFilterUnchangedBlocks:0,
@@ -330,6 +351,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   observedPullEconomyQuotedRows:0,observedPullEconomyProbes:0,
   observedPullCostSamples:0,observedPullCostForecasts:0,observedPullCostSelections:0,
   observedPullCostCpuNs:0,observedPullCostProfileBytes:0,observedPullCostDeclines:0,
+  observedPullRepairCostSamples:0,observedPullRepairCostForecasts:0,
   residentStreamDemands:0,residentStreamGroups:0,residentStreamProducerStages:0,
   residentStreamInputReads:0,residentStreamStageEvaluations:0,residentStreamSinkEvaluations:0,
   residentStreamEvaluatedBlocks:0,residentStreamEvaluatedRows:0,residentStreamReusedBlocks:0,
@@ -344,7 +366,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   keyedFoldIndexHits:0,keyedFoldLoadedCells:0,keyedFoldLoadedBlocks:0,keyedFoldAffectedKeys:0,
   keyedFoldRetentionMisses:0,keyedOuterDemands:0,keyedOuterEvaluatedRows:0,keyedOuterReusedRows:0,keyedOuterLookups:0,keyedOuterChecks:0,observedFieldReads:0,observedFieldChecks:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,observedPullFeedback=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true,fieldObservations=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,observedPullFeedback=true,observedSparseRepair=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true,fieldObservations=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[],sharedReadRelations=new WeakSet();
   // Store only sparse changed values, never old input roots or programs.
@@ -1425,8 +1447,15 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         };
       }
       function block(values,index,incoming,node){
-        const work=open(values.length,index,incoming,node);
-        for(let j=0;j<values.length;j++)work.step(values[j],j,BigInt(index+j));
+        const count=values.length,work=open(count,index,incoming,node);
+        if(work.repair&&observedSparseRepair){
+          const visited=visitObservedRepairRows(count,work.repair.mask,j=>work.step(values[j],j,BigInt(index+j)));
+          metrics.observedRepairVisitedRows+=visited;metrics.observedRepairAvoidedRows+=count-visited;
+          metrics.observedReusedWithinBlock+=count-visited;
+        }else{
+          if(work.repair)metrics.observedRepairVisitedRows+=count;
+          for(let j=0;j<count;j++)work.step(values[j],j,BigInt(index+j));
+        }
         return work.finish();
       }
       function combine(left,right){
@@ -1496,7 +1525,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     // nor promotes summaries. Unknown coverage is priced as work, not
     // as a proven hit. The actual evaluator still validates every read.
     function observedFoldQuote(d,pull,impacts){
-      const result={ready:0,missing:d.input.length,probes:0};
+      const result={ready:0,missing:d.input.length,probes:0,repairOnly:false,dirtyLeaves:0};
       if(!pull.retainEvidence||!scope.budget||!d.input.length)return result;
       const binding=observedBlockBinding(d.step,d.captures,3,"affine",pull);
       if(!binding)return result;
@@ -1504,25 +1533,27 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       if(id===undefined)return result;
       const root=nativeSequenceWeakWitness(d.input)?.deref();
       if(!root)return result;
+      let repairOnly=true;
       function potential(prior,count,leaf){
-        if(!prior)return count;
+        const cold=()=>{if(leaf)repairOnly=false;return count;};
+        if(!prior)return cold();
         let mask=0n;
         for(const [id,fact] of prior.facts){
           const source=binding.byId.get(id);
-          if(!source)return count;
+          if(!source)return cold();
           if(fact.token===source.token)continue;
-          if(source.fixed||source.derived||source.keyed)return count;
+          if(source.fixed||source.derived||source.keyed)return cold();
           const key=JSON.stringify([source.id,fact.token,source.token]);
           if(!impacts.has(key)){
             const path=changesSince(source,fact.token,true);
             impacts.set(key,path?nativeObservationImpact(path):null);
           }
           const changed=impacts.get(key),c=nativePackedObservationInfo(fact.evidence);
-          if(changed===null)return count;
+          if(changed===null)return cold();
           const lengthChanged=c.length!==undefined&&c.length!==source.value.length,
             affected=c.whole?changed.length>0:c.hasPoints&&nativePackedObservationIntersects(fact.evidence,changed);
           if(!lengthChanged&&!affected)continue;
-          if(!leaf||!prior.rows||!c.incidence||c.whole)return count;
+          if(!leaf||!prior.rows||!c.incidence||c.whole)return cold();
           if(lengthChanged)mask|=c.lengthUses;
           if(affected)for(const [point,value,rows] of nativePackedObservationEntries(fact.evidence,changed))mask|=rows;
         }
@@ -1543,16 +1574,36 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       // actual results still go through the normal validation/repair.
       const frontier=[[root,0]],unresolved=[];
       let estimated=0;
-      for(let cursor=0;cursor<frontier.length;cursor++){
-        const [node,index]=frontier[cursor],prior=peek(node,index),
-          missing=potential(prior,node.length,node.height===1);
-        if(!missing){result.ready+=node.length;continue;}
+      function inspect(node,index,descend){
+        const prior=peek(node,index),missing=potential(prior,node.length,node.height===1);
+        if(!missing){result.ready+=node.length;return;}
         if(node.height===1){
-          result.ready+=node.length-missing;estimated+=missing;
-        }else if(frontier.length<7){
-          frontier.push([node.left,index],[node.right,index+node.left.length]);
+          result.ready+=node.length-missing;estimated+=missing;result.dirtyLeaves++;
+        }else if(descend){
+          return [[node.left,index],[node.right,index+node.left.length]];
         }else unresolved.push({node,index,prior});
       }
+      for(let cursor=0;cursor<frontier.length;cursor++){
+        const children=inspect(...frontier[cursor],frontier.length<7);
+        if(children)frontier.push(...children);
+      }
+      // A narrow dirty frontier commonly denotes a localized edit.
+      // Follow that frontier within the same bounded quote instead of
+      // assigning a whole subtree the cost of two sampled leaves.
+      // Broad dirty coverage retains the established sampled route.
+      if(unresolved.length>0&&unresolved.length<=2&&unresolved.every(x=>x.prior)){
+        const narrow=unresolved.splice(0);
+        for(let i=0;i<narrow.length;i++){
+          const {node,index}=narrow[i];
+          if(result.probes+2>31){
+            unresolved.push(...narrow.slice(i));break;
+          }
+          const before=unresolved.length;
+          inspect(node.left,index,false);inspect(node.right,index+node.left.length,false);
+          narrow.push(...unresolved.splice(before));
+        }
+      }
+      result.repairOnly=repairOnly&&unresolved.length===0;
       for(const {node,index,prior} of unresolved){
         // Absent parent summaries can still have reusable children,
         // but a bounded quote must not assume such unseen ownership.
@@ -1623,7 +1674,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       function forecast(choice,state){
         const cost=choice.price;
         if(!cost.footprint)return;
-        const estimate=forecastNativePhysicalCostFeedback(state?.profiles[choice.kind],cost.footprint);
+        const estimate=forecastNativePhysicalCostFeedback(state?.profiles[choice.kind+(cost.repair?":repair":"")],cost.footprint);
         if(!estimate)return;
         // The same lifecycle memory surcharge is expressed relative
         // to measured CPU cost. Measured retained growth replaces the
@@ -1632,6 +1683,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           memoryCharge(estimate.retainedBytes??cost.bytes))/cost.rowWork;
         if(!Number.isFinite(factor)||factor<=0)return;
         metrics.observedPullCostForecasts++;
+        if(cost.repair)metrics.observedPullRepairCostForecasts++;
         return {ns:estimate.ns*factor,lowerNs:estimate.lowerNs*factor,upperNs:estimate.upperNs*factor};
       }
       function choose(choices,baseline,wholeFamily){
@@ -1643,7 +1695,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         for(const choice of choices)choice.forecast=forecast(choice,state);
         const chosen=chooseNativePhysicalCostFeedback(baseline,choices);
         if(chosen!==baseline)metrics.observedPullCostSelections++;
-        if(chosen.price.footprint)measurement={regime,state,kind:chosen.kind,price:chosen.price};
+        if(chosen.price.footprint)measurement={regime,state,kind:chosen.kind+(chosen.price.repair?":repair":""),price:chosen.price};
         return chosen;
       }
       function quote(d){
@@ -1654,11 +1706,13 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         return quotes.get(d);
       }
       function price(terms,parts){
-        let work=0,ready=0,rows=0,bytes=0,rowWork=0,cold=true;
+        let work=0,ready=0,rows=0,bytes=0,rowWork=0,missingRows=0,dirtyLeaves=0,cold=true,repairOnly=true;
         for(const d of terms){
           const q=quote(d),missing=q.missing??d.input.length-q.ready;
           ready+=q.ready;rows+=d.input.length;
           cold&&=missing===d.input.length&&q.ready===0;
+          repairOnly&&=missing===0||q.repairOnly;
+          missingRows+=missing;dirtyLeaves+=q.dirtyLeaves??0;
           const weighted=missing*observedMomentRowCost(d.plan.affine.offset);
           rowWork+=weighted;work+=12+4*q.probes+weighted;
           // Retention is a marginal estimate, not an allocation.
@@ -1669,13 +1723,18 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         for(const r of parts)work+=8+4*r.terms.length+(r.denominator>1n?4:0);
         work+=memoryCharge(bytes);
         metrics.observedPullEconomyCandidates++;
-        // Only a complete cold execution has this exact logical work
-        // footprint. Sparse repairs keep their existing proof quote.
-        const footprint=observedPullFeedback&&retainHistory&&cold&&terms.length&&rowWork>=65536&&
-          [rowWork,bytes,rows].every(Number.isSafeInteger)?
-          {shape:[group.length,terms.length,new Set(terms.map(d=>d.input)).size,
-            Math.max(1,Math.ceil(rowWork/rows))],work:rowWork,bytes}:undefined;
-        return {work,ready,rows,rowWork,bytes,footprint};
+        // The localized-repair footprint is separate from cold work.
+        // Its candidate incidence is an upper bound; admit a sample
+        // only if actual visited contributions and repair blocks agree.
+        const repair=!cold&&repairOnly&&missingRows>0&&dirtyLeaves>0,
+          eligible=observedPullFeedback&&retainHistory&&terms.length&&
+            (cold&&rowWork>=65536||repair&&group.length>=4096)&&
+            [rowWork,bytes,rows,missingRows,dirtyLeaves].every(Number.isSafeInteger),
+          shape=eligible?[group.length,terms.length,new Set(terms.map(d=>d.input)).size,
+            Math.max(1,Math.ceil(rowWork/missingRows))]:undefined;
+        if(shape&&repair)shape.push(missingRows,dirtyLeaves);
+        const footprint=shape?{shape,work:rowWork,bytes}:undefined;
+        return {work,ready,rows,rowWork,bytes,footprint,repair,missingRows,dirtyLeaves};
       }
       if(observedPullMoments){
         const moments=new Map(),candidates=[],parents=new Map(),owners=new Map();
@@ -1827,7 +1886,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       const before=measurement&&{
         cpu:process.cpuUsage(),usage:scope.summary.usage(),
         rows:metrics.observedScalarPlanRows+metrics.observedDirectRows,
-        repairs:metrics.observedPatchedRows,misses:metrics.observedRetentionMisses
+        repairs:metrics.observedPatchedRows,repairBlocks:metrics.observedRepairBlocks,misses:metrics.observedRetentionMisses
       };
       for(const d of selectedTerms){
         const {input,step,seed,captures,plan}=d;
@@ -1919,12 +1978,32 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             sharedEvidence.leaf.clear();
             try{
               if(shareLaws&&live.length>1)shareReadLaws(live,count);
-              for(let j=0;j<count;j++){
-                if(shared){shared.cells.clear();shared.bytes=0;shared.serial=++pull.rowSerial;}
-                const at=BigInt(index+j);
-                for(const {d,column,block} of live){
-                  const ran=block.step(column.values[column.offset+j*column.stride],j,at);
-                  if(d.basis&&ran)metrics.observedPullBasisRows++;
+              // All repaired consumers can share the union of their
+              // proven affected positions. A cold consumer still needs
+              // every row; no observation is dropped in that case.
+              if(live.every(({block})=>!!block.repair)){
+                let union=0n;
+                for(const {block} of live)union|=block.repair.mask;
+                if(!observedSparseRepair)union=(1n<<BigInt(count))-1n;
+                const visited=visitObservedRepairRows(count,union,j=>{
+                  if(shared){shared.cells.clear();shared.bytes=0;shared.serial=++pull.rowSerial;}
+                  const at=BigInt(index+j);
+                  for(const {d,column,block} of live){
+                    const ran=block.step(column.values[column.offset+j*column.stride],j,at);
+                    if(d.basis&&ran)metrics.observedPullBasisRows++;
+                  }
+                });
+                metrics.observedRepairVisitedRows+=visited;metrics.observedRepairAvoidedRows+=count-visited;
+                metrics.observedReusedWithinBlock+=(count-visited)*live.length;
+              }else{
+                if(live.some(({block})=>!!block.repair))metrics.observedRepairVisitedRows+=count;
+                for(let j=0;j<count;j++){
+                  if(shared){shared.cells.clear();shared.bytes=0;shared.serial=++pull.rowSerial;}
+                  const at=BigInt(index+j);
+                  for(const {d,column,block} of live){
+                    const ran=block.step(column.values[column.offset+j*column.stride],j,at);
+                    if(d.basis&&ran)metrics.observedPullBasisRows++;
+                  }
                 }
               }
               const results=new Map();
@@ -1960,9 +2039,13 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           }
           for(const sink of d.sinks)sink.pending=sink.seed+prefix+total;
         }
-        if(before&&demands.every(d=>d.kernel.context)&&!work.reusedBlocks&&
-          metrics.observedPatchedRows===before.repairs&&metrics.observedRetentionMisses===before.misses&&
-          metrics.observedScalarPlanRows+metrics.observedDirectRows-before.rows===measurement.price.rows){
+        const measuredRepair=measurement?.price.repair;
+        if(before&&demands.every(d=>d.kernel.context)&&metrics.observedRetentionMisses===before.misses&&
+          (measuredRepair?
+            metrics.observedPatchedRows-before.repairs===measurement.price.missingRows&&
+            metrics.observedRepairBlocks-before.repairBlocks===measurement.price.dirtyLeaves:
+            !work.reusedBlocks&&metrics.observedPatchedRows===before.repairs)&&
+          metrics.observedScalarPlanRows+metrics.observedDirectRows-before.rows===measurement.price.missingRows){
           const cpu=process.cpuUsage(before.cpu),ns=(cpu.user+cpu.system)*1000,usage=scope.summary.usage(),
             retainedBytes=usage.evictions===before.usage.evictions&&usage.bytes>=before.usage.bytes?
               usage.bytes-before.usage.bytes:undefined;
@@ -1975,6 +2058,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
               regime:measurement.regime,profiles:Object.freeze(profiles)
             }),bytes)){
               metrics.observedPullCostSamples++;metrics.observedPullCostCpuNs+=ns;
+              if(measuredRepair)metrics.observedPullRepairCostSamples++;
               metrics.observedPullCostProfileBytes+=bytes;
             }else metrics.observedPullCostDeclines++;
           }

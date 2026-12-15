@@ -686,7 +686,8 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
     lawCompare=process.argv.includes("--observed-pull-law-compare"),
     economyCompare=process.argv.includes("--observed-pull-economy-compare"),
     feedbackCompare=process.argv.includes("--observed-pull-feedback-compare"),
-    spanCompare=economyCompare||feedbackCompare||process.argv.includes("--observed-pull-span-compare"),
+    repairCompare=process.argv.includes("--observed-pull-repair-compare"),
+    spanCompare=economyCompare||feedbackCompare||repairCompare||process.argv.includes("--observed-pull-span-compare"),
     factoredCompare=process.argv.includes("--observed-pull-factored-compare"),
     basisCompare=process.argv.includes("--observed-pull-basis-compare")||spanCompare||factoredCompare,
     rounds=Number(option("--observed-rounds")??3);
@@ -727,14 +728,15 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
     const dense=workload!=="sparse-multi",multi=workload!=="dense-single",
       s=Array.from({length:n},(_,i)=>String(dense?i:i%512)),
       q=Array.from({length:n},(_,i)=>String(dense?i:i%512+256)),
-      t=Array.from({length:n},(_,i)=>String(i%2048)),
+      t=Array.from({length:n},(_,i)=>String(repairCompare?i:i%2048)),
       u=Array.from({length:n},(_,i)=>String(i%19-9)),
       req=(name,bindings,args={})=>({function:name,sequenceBindings:bindings,arguments:args}),
       first=req("first",{s:"s",t:"t",u:"u"}),
       requests=basisCompare?weights.map((_,i)=>req("basis_root_"+i,{s:"s",t:"t",u:"u"})):
         multi?[req("peek",{t:"t",u:"u"},{j:17}),first,
         req("second",{s:"q",t:"t",u:"u"}),req("compound",{s:"s",t:"t",u:"u"})]:[first],
-      routes=feedbackCompare?[["structural",{observedPullFeedback:false}],["passive",{}]]:
+      routes=repairCompare?[["full-leaf",{observedSparseRepair:false}],["sparse-mask",{}]]:
+        feedbackCompare?[["structural",{observedPullFeedback:false}],["passive",{}]]:
         economyCompare?[["previous",{observedPullEconomy:false}],["economy",{}]]:spanCompare?[["monomial",{observedPullSpan:false}],["span",{}]]:
         factoredCompare?[["read-law",{observedPullMoments:false}],["factored",{}]]:
         basisCompare?[["read-law",{observedPullMoments:false}],["basis",{}]]:multi?(lawCompare?
@@ -777,6 +779,9 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
           factoredConsumers:e.observedPullFactoredConsumers,
           quotedRows:e.observedPullEconomyQuotedRows,quoteProbes:e.observedPullEconomyProbes,
           proofBuilds:e.observedPullSpanProofBuilds,proofReuses:e.observedPullSpanProofReuses,
+          repairRows:e.observedPatchedRows,repairBlocks:e.observedRepairBlocks,
+          repairVisited:e.observedRepairVisitedRows,repairAvoided:e.observedRepairAvoidedRows,
+          repairCostSamples:e.observedPullRepairCostSamples,repairCostForecasts:e.observedPullRepairCostForecasts,
           costSamples:e.observedPullCostSamples,costForecasts:e.observedPullCostForecasts,
           costSelections:e.observedPullCostSelections,costCpuNs:e.observedPullCostCpuNs,
           costProfileBytes:e.observedPullCostProfileBytes,costDeclines:e.observedPullCostDeclines,
@@ -812,6 +817,19 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
         state.u[17]="99";
         r=time(()=>d.run(p,requests,{baseSequenceRevision:next,deltas:[{u:{length:n,edits:[[17,1,["99"]]]}}]}));
         const used=stats(r);
+        let repairs;
+        if(repairCompare){
+          const samples=[used];
+          for(let round=1;round<=8;round++){
+            const at=dense?17+Math.floor(n/16)*round:17+round*7;
+            state.u[at]=String(111+round);
+            r=time(()=>d.run(p,requests,{baseSequenceRevision:r.value.sequenceRevision,deltas:[{u:{length:n,edits:[[at,1,[state.u[at]]]]}}]}));
+            samples.push(stats(r));
+          }
+          repairs={...samples.at(-1),ms:median(samples.map(s=>s.ms)),
+            ...Object.fromEntries(["repairRows","repairBlocks","repairVisited","repairAvoided","repairCostSamples","repairCostForecasts","sourceReads"].map(k=>[k,samples.reduce((n,s)=>n+s[k],0)])),
+            revisions:samples.length};
+        }
         const coefficients=basisCompare?stats(time(()=>d.run(revised,requests,{baseSequenceRevision:r.value.sequenceRevision})),changedWeights):undefined;
         const once=stats(time(()=>runNativeSequenceDemand(p,requests,{initial:state},{...opts,...config})));
         let regroup;
@@ -826,14 +844,14 @@ if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-
             regroup=stats(time(()=>separate.run(p,requests,{baseSequenceRevision:single.sequenceRevision})));
           }finally{separate.close();}
         }
-        return {cold,unused,used,once,...(coefficients?{coefficients}:{}),...(regroup?{regroup}:{}),...(trained?{trained}:{})};
+        return {cold,unused,used,once,...(coefficients?{coefficients}:{}),...(regroup?{regroup}:{}),...(trained?{trained}:{}),...(repairs?{repairs}:{})};
       }finally{d.close();}
     }
     for(let round=0;round<rounds;round++)
       for(const [name,config] of round%2?routes.slice().reverse():routes)samples[name].push(trial(config));
     const results=Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,
-      Object.fromEntries((feedbackCompare?["cold","trained","unused","used","coefficients","once"]:economyCompare?["cold","unused","used","coefficients","once","regroup"]:basisCompare?["cold","unused","used","coefficients","once"]:["cold","unused","used","once"])
+      Object.fromEntries((repairCompare?["cold","unused","used","repairs","coefficients","once"]:feedbackCompare?["cold","trained","unused","used","coefficients","once"]:economyCompare?["cold","unused","used","coefficients","once","regroup"]:basisCompare?["cold","unused","used","coefficients","once"]:["cold","unused","used","once"])
         .map(k=>[k,{...rows[0][k],ms:median(rows.map(r=>r[k].ms))}]))]));
-    console.log(JSON.stringify({workload:"observed-"+(feedbackCompare?"feedback-":economyCompare?"economy-":spanCompare?"span-":factoredCompare?"factored-":basisCompare?"basis-":"")+workload,length:n,requests:requests.length,budgetMiB,rounds,results,checked:true}));
+    console.log(JSON.stringify({workload:"observed-"+(repairCompare?"repair-":feedbackCompare?"feedback-":economyCompare?"economy-":spanCompare?"span-":factoredCompare?"factored-":basisCompare?"basis-":"")+workload,length:n,requests:requests.length,budgetMiB,rounds,results,checked:true}));
   }
 }

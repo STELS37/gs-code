@@ -4160,3 +4160,100 @@ test("observed physical economy learns only from executed cold groups and preser
   assert.equal(resources.stats().estimatedBytes,0);
   assert.equal(resources.stats().pinnedBytes,0);
 });
+
+test("sparse observed repair traverses only the union of exact consumer incidence masks",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn a(acc:int,x:int,j:int,t:ints)->int=acc+ints_get(t,x,0);",
+    "fn b(acc:int,x:int,j:int,t:ints)->int=acc+2*ints_get(t,x+1,0);",
+    "fn first(s:ints,t:ints,u:ints)->int=fold(a,s,7,lookup(t,u));",
+    "fn second(s:ints,t:ints,u:ints)->int=fold(b,s,11,lookup(t,u));"
+  ].join("\n")),n=8192,initial={s:Array.from({length:n},(_,i)=>String(i)),
+    t:Array.from({length:n},(_,i)=>String(i)),u:Array.from({length:n},(_,i)=>String(i%37-19))},
+    req=["first","second"].map(name=>namedRequest(name,{s:"s",t:"t",u:"u"}));
+  for(const sparse of [false,true]){
+    const s=initial.s.slice(),t=initial.t.slice(),u=initial.u.slice(),
+      d=createNativeRevisionDemand({resources:false,maxMemoBytes:16*1024*1024,observedPullMoments:false,
+        observedPullFeedback:false,observedSparseRepair:sparse});
+    const expected=()=>{
+      let a=7n,b=11n;
+      for(const x of s){
+        a+=BigInt(u[Number(t[Number(x)])]??0);
+        b+=2n*BigInt(u[Number(t[Number(x)+1])]??0);
+      }
+      return [a,b];
+    };
+    try{
+      let r=d.run(p,req,{initial:{s,t,u}});
+      assert.deepEqual(r.epochs[0].values,expected());
+      u[17]="-117";u[31]="311";
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{u:{length:n,edits:[[17,1,[u[17]]],[31,1,[u[31]]]]}}]});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(r.execution.observedPatchedRows,4);
+      assert.equal(r.execution.observedRepairBlocks,2);
+      if(sparse){
+        assert.equal(r.execution.observedRepairVisitedRows,4);
+        assert.ok(r.execution.observedRepairAvoidedRows>=60);
+      }else{
+        assert.ok(r.execution.observedRepairVisitedRows>=64);
+        assert.equal(r.execution.observedRepairAvoidedRows,0);
+      }
+      u[127]="1234";u[128]="5678";
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{u:{length:n,edits:[[127,2,[u[127],u[128]]]]}}]});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(r.execution.observedPatchedRows,4);
+      // The masks overlap at ordinal 127, so that driver position
+      // is dispatched just once for both consumers.
+      if(sparse)assert.equal(r.execution.observedRepairVisitedRows,3);
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(r.execution.observedRepairVisitedRows,0);
+      assert.equal(r.execution.observedPhysicalReads,0);
+    }finally{d.close();}
+  }
+});
+
+test("observed physical economy learns localized repairs separately from complete cold work",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    ...[2,-3,5].flatMap((c,i)=>[
+      "fn repair_feedback_step_"+i+"(a:int,x:int,j:int,t:ints)->int=a+("+c+")*ints_get(t,x,0);",
+      "fn repair_feedback_root_"+i+"(s:ints,t:ints,u:ints)->int=fold(repair_feedback_step_"+i+",s,"+(i+7)+",lookup(t,u));"
+    ])
+  ].join("\n")),n=8192,s=Array.from({length:n},(_,i)=>String(i)),t=s.slice(),
+    u=s.map((_,i)=>String(i%37-19)),
+    req=[0,1,2].map(i=>namedRequest("repair_feedback_root_"+i,{s:"s",t:"t",u:"u"})),
+    resources=createNativeResourcePool({maxBytes:32*1024*1024}),
+    d=createNativeRevisionDemand({resources,maxMemoBytes:24*1024*1024});
+  const expected=()=>{
+    const sum=u.reduce((a,x)=>a+BigInt(x),0n);
+    return [7n+2n*sum,8n-3n*sum,9n+5n*sum];
+  };
+  try{
+    let r=d.run(p,req,{initial:{s,t,u}});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullRepairCostSamples,0);
+    let samples=0,forecasts=0;
+    for(let round=0;round<6;round++){
+      const at=17+round*1024;u[at]=String(1234+round);
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{u:{length:n,edits:[[at,1,[u[at]]]]}}]});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(r.execution.observedPatchedRows,1);
+      assert.equal(r.execution.observedRepairVisitedRows,1);
+      assert.ok(r.execution.observedRepairAvoidedRows>0);
+      samples+=r.execution.observedPullRepairCostSamples;
+      forecasts+=r.execution.observedPullRepairCostForecasts;
+    }
+    assert.ok(samples>=3,"localized repairs supply comparable passive evidence");
+    assert.ok(forecasts>0,"measured repair geometry supports a separate forecast");
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullRepairCostSamples,0);
+    assert.equal(r.execution.observedRepairVisitedRows,0);
+    assert.equal(r.execution.observedPhysicalReads,0);
+  }finally{d.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
+  assert.equal(resources.stats().pinnedBytes,0);
+});
