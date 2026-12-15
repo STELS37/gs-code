@@ -9,13 +9,15 @@ import {createHash} from "node:crypto";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {performance} from "node:perf_hooks";
-import {compileNative} from "../src/native-language.mjs";
-import {nativeGraphSchema} from "../src/native-program-codec.mjs";
-import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
-import {createNativeMemoryPostings,createNativeMemoryRows,nativeTaskId} from "../src/native-agent-memory.mjs";
 import {createNativeProgramLocations,nativeRecoveredLocation,encodeNativeProgramIndex,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex,createNativeSharedMemoryIndexCodec} from "../src/native-program-index.mjs";
 const median=xs=>{const a=xs.slice().sort((a,b)=>a-b),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
 const args=process.argv.slice(2),key=i=>createHash("sha256").update("program-index-benchmark:"+i).digest("hex");
+// Isolated index measurements must not load unrelated compiler or
+// execution modules. Load the authoring helpers only for their workers.
+const {createNativeMemoryPostings,createNativeMemoryRows,nativeTaskId}=
+  ["--primary-worker","--primary-metadata","--selection-worker","--selection-index"].includes(args[0])?
+    await import("../src/native-agent-memory.mjs"):{};
+
 function memory(){
   const {rss,heapUsed,external,arrayBuffers}=process.memoryUsage();
   let pss,privateBytes;
@@ -75,7 +77,7 @@ function locationWorker(mode,count,queries,directory,descriptor){
   const buildMs=performance.now()-start,after=collect();
   const order=Array.from({length:queries},(_,n)=>(Math.imul(n+1,2654435761)>>>0)%count);
   const requests=order.map(key),at=performance.now();let sum=0;
-  if(mode==="shared-batched"){
+  if(mode==="shared-batched"||mode==="shared-authenticated-batched"){
     const chunk=65536;
     for(let start=0;start<queries;start+=chunk){
       const positions=index.getMany(requests.slice(start,start+chunk));
@@ -107,11 +109,12 @@ function locationWorker(mode,count,queries,directory,descriptor){
 async function locationBenchmark(){
   const count=Number(args[1]??500000),agents=Number(args[2]??4),repeats=Number(args[3]??3),queries=Math.min(count,100000);
   if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Expected positive index counts");
-  const exec=promisify(execFile),file=fileURLToPath(import.meta.url),includeShared=["--shared-locations","--batched-locations","--prefix-locations"].includes(args[0]),
+  const exec=promisify(execFile),file=fileURLToPath(import.meta.url),includeShared=["--shared-locations","--batched-locations","--prefix-locations","--authenticated-locations"].includes(args[0]),
+    authenticated=args[0]==="--authenticated-locations",
     sharedTuples=args[0]==="--shared-tuple-locations",tupleMode=sharedTuples||args[0]==="--tuple-locations",
-    runs=tupleMode?{"tuple-map":[],"tuple-packed":[],...(sharedTuples?{"tuple-shared":[],"tuple-shared-batched":[]}: {})}:includeShared?{map:[],compact:[],...(args[0]==="--prefix-locations"?{"shared-original":[]}:{}),shared:[],
+    runs=authenticated?{shared:[],"shared-batched":[],"shared-authenticated":[],"shared-authenticated-batched":[]}:tupleMode?{"tuple-map":[],"tuple-packed":[],...(sharedTuples?{"tuple-shared":[],"tuple-shared-batched":[]}: {})}:includeShared?{map:[],compact:[],...(args[0]==="--prefix-locations"?{"shared-original":[]}:{}),shared:[],
       ...(args[0]==="--batched-locations"?{"shared-batched":[]}: {})}:{map:[],compact:[]};
-  let directory,descriptor;
+  let directory,descriptor,authenticatedDescriptor;
   try{
     if(sharedTuples){
       directory=mkdtempSync(path.join(tmpdir(),"gs-shared-tuple-bench-"));
@@ -126,12 +129,17 @@ async function locationBenchmark(){
       for(let n=0;n<count;n++)index.appendVerified(key(n));
       const rows=[{revision:0,root:key(0),semanticHash:key(0),objectStart:0,objectCount:count}];
       const raw=encodeNativeProgramIndex(rows,index,new Map(),new Map()),codec=createNativeSharedProgramIndexCodec(directory,{minObjects:1});
-      const staged=codec.stage(raw,0);staged.publish();descriptor=staged.descriptor;index.clear();
+      const staged=codec.stage(raw,0);staged.publish();descriptor=staged.descriptor;
+      if(authenticated){
+        const paged=createNativeSharedProgramIndexCodec(directory,{minObjects:1,authenticatedPages:true}).stage(raw,0);
+        paged.publish();authenticatedDescriptor=paged.descriptor;
+      }
+      index.clear();
     }
     for(let i=0;i<repeats;i++)for(const mode of i%2?Object.keys(runs).reverse():Object.keys(runs)){
       const batch=await Promise.all(Array.from({length:agents},async()=>{
         const {stdout}=await exec(process.execPath,["--expose-gc",file,"--location-worker",mode,String(count),String(queries),
-          ...(mode.startsWith("shared")||mode.startsWith("tuple-shared")?[directory,JSON.stringify(descriptor)]:[])]);
+          ...(mode.startsWith("shared")||mode.startsWith("tuple-shared")?[directory,JSON.stringify(mode.startsWith("shared-authenticated")?authenticatedDescriptor:descriptor)]:[])]);
         return JSON.parse(stdout);
       }));
       assert.ok(batch.every(r=>r.checksum===batch[0].checksum));runs[mode].push(batch);
@@ -144,9 +152,10 @@ async function locationBenchmark(){
       medianBuildMs:median(all.map(r=>r.buildMs)),medianLookupMs:median(all.map(r=>r.lookupMs)),
       medianHotMs:median(all.map(r=>r.hotMs)),...(!tupleMode?{medianMissMs:median(all.map(r=>r.missMs))}:{}),sample:all[0]}];
   }));
-  for(const value of Object.values(result))assert.equal(result[tupleMode?"tuple-map":"map"].sample.checksum,value.sample.checksum);
-  console.log(JSON.stringify({objects:count,agents,repeats,queries,...(descriptor?{sharedFileBytes:descriptor.bytes}:{}),result,
-    scope:"Isolated index benchmark. Independent Node processes use identical SHA-256 keys and exact lookups, generated on demand. Memory sampled after two explicit garbage collections, before query arrays are created. Batch totals sum process baseline deltas, not simultaneous whole-system memory. Accounted is heapUsed plus arrayBuffers; PSS and private bytes are Linux smaps_rollup when available. Shared file creation is untimed; shared open includes a streamed integrity and ordering check. Process PSS excludes the kernel file cache, whose one shared file is reported separately. Lookup time excludes key generation. No compiler, proof, program journal I/O or model inference."},null,2));
+  for(const value of Object.values(result))assert.equal(result[authenticated?"shared":tupleMode?"tuple-map":"map"].sample.checksum,value.sample.checksum);
+  console.log(JSON.stringify({objects:count,agents,repeats,queries,...(descriptor?{sharedFileBytes:descriptor.bytes}:{}),
+    ...(authenticatedDescriptor?{authenticatedFileBytes:authenticatedDescriptor.bytes}:{}),result,
+    scope:"Isolated index benchmark. Independent Node processes use identical SHA-256 keys and exact lookups, generated on demand. Memory sampled after two explicit garbage collections, before query arrays are created. Batch totals sum process baseline deltas, not simultaneous whole-system memory. Accounted is heapUsed plus arrayBuffers; PSS and private bytes are Linux smaps_rollup when available. Shared file creation is untimed; legacy shared open includes a streamed integrity and ordering check, authenticated open checks the directory and metadata with demand-verified data pages. Process PSS excludes the kernel file cache, whose one shared file is reported separately. Lookup time excludes key generation. No compiler, proof, program journal I/O or model inference."},null,2));
 }
 // Compare replacement of an already shared sorted prefix with a small
 // local tail. Both paths start with the same open tables, and include
@@ -390,9 +399,11 @@ if(args[0]==="--primary-worker"){
   await catalogBenchmark();
 }else if(args[0]==="--location-worker"){
   console.log(JSON.stringify(locationWorker(args[1],Number(args[2]),Number(args[3]),args[4],args[5]?JSON.parse(args[5]):undefined)));
-}else if(["--locations","--shared-locations","--batched-locations","--prefix-locations","--tuple-locations","--shared-tuple-locations"].includes(args[0])){
+}else if(["--locations","--shared-locations","--batched-locations","--prefix-locations","--tuple-locations","--shared-tuple-locations","--authenticated-locations"].includes(args[0])){
   await locationBenchmark();
 }else{
+const [{compileNative},{nativeGraphSchema},{openNativeProgramJournal}]=await Promise.all([
+  import("../src/native-language.mjs"),import("../src/native-program-codec.mjs"),import("../src/native-program-journal.mjs")]);
 const compare=args[0]==="--compare-locations",parameters=compare?args.slice(1):args;
 const count=Number(parameters[0]??512),revisions=Number(parameters[1]??128),repeats=Number(parameters[2]??5);
 if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(revisions)||revisions<32||

@@ -572,3 +572,84 @@ test("verified primary pages reuse exact page identities and coalesce interleave
     }
   }finally{for(const stage of stages)stage.discard();keys.clear();fragments.clear();nodes.clear();}
 });
+
+test("authenticated program key generation verifies only demanded pages while preserving exact order and negative membership",t=>{
+  const dir=fixture(t),count=50000,locations=createNativeProgramLocations(),
+    keys=Array.from({length:count},(_,i)=>hashObject(["authenticated keys",i]));
+  for(const key of keys)locations.appendVerified(key);
+  const rows=[{revision:0,root:keys[0],semanticHash:keys[0],objectStart:0,objectCount:count}],
+    raw=encodeNativeProgramIndex(rows,locations,new Map(),new Map()),
+    codec=createNativeSharedProgramIndexCodec(dir,{minObjects:1,authenticatedPages:true}),
+    stage=codec.stage(raw,0);
+  stage.publish();
+  const descriptor=stage.descriptor,file=path.join(dir,readdirSync(dir).find(name=>name.startsWith(".index-")));
+  assert.equal(descriptor.schema,"gs-code/native-program-index-pages-v1");
+  assert.ok(descriptor.bytes-descriptor.content.bytes<count*1);
+  let opened=codec.open(descriptor,0);
+  try{
+    const reader=opened.reader;
+    assert.equal(reader.stats().verifiedPages,0);
+    assert.ok(reader.stats().openingBytes<descriptor.bytes/20);
+    assert.equal(reader.find(keys[0]),0);
+    assert.equal(reader.stats().verifiedPages,1);
+    const query=[keys[999],keys[0],keys[count-1],...keys.slice(120,200),keys[999],null,"bad"];
+    const expected=query.map(key=>keys.indexOf(key)).map(n=>n<0?undefined:n);
+    assert.deepEqual(reader.findMany(query),expected);
+    assert.equal(reader.find("0".repeat(64)),undefined);
+    assert.equal(reader.find("f".repeat(64)),undefined);
+    assert.ok(reader.stats().verifiedPages<reader.stats().pages);
+    const copy=Buffer.allocUnsafe(count*32);reader.copyHashes(copy);
+    for(let i=0;i<count;i++)assert.equal(copy.toString("hex",i*32,i*32+32),keys[i]);
+  }finally{opened.reader.close();}
+  const original=readFileSync(file),start=24+Number(original.readBigUInt64LE(8)),page=10,
+    first=original.toString("hex",start+page*128*36,start+page*128*36+32),damaged=Buffer.from(original);
+  // Corruption inside a page not yet requested is not read at open.
+  damaged[start+page*128*36+33]^=1;writeFileSync(file,damaged);
+  opened=codec.open(descriptor,0);
+  try{
+    assert.equal(opened.reader.stats().verifiedPages,0);
+    assert.throws(()=>opened.reader.find(first),/page fingerprint mismatch/);
+    assert.equal(opened.reader.find(original.toString("hex",start,start+32)),original.readUInt32LE(start+32));
+  }finally{opened.reader.close();}
+  assert.throws(()=>codec.open(descriptor,0,{verifyAll:true}),/page fingerprint mismatch/);
+  const wrongDirectory=Buffer.from(original);wrongDirectory[wrongDirectory.length-1]^=1;writeFileSync(file,wrongDirectory);
+  assert.throws(()=>codec.open(descriptor,0),/directory fingerprint mismatch/);
+  const wrongHeader=Buffer.from(original);wrongHeader[24]^=1;writeFileSync(file,wrongHeader);
+  assert.throws(()=>codec.open(descriptor,0),/header fingerprint mismatch/);
+  writeFileSync(file,original);
+  // Legacy readers remain available; a new reader can use either format.
+  const legacy=createNativeSharedProgramIndexCodec(dir,{minObjects:1}).stage(raw,1);legacy.publish();
+  opened=codec.open(legacy.descriptor,1);
+  try{assert.equal(opened.reader.find(keys[count-1]),count-1);}finally{opened.reader.close();}
+  locations.clear();
+});
+
+test("authenticated key reader adapts dense demand and keeps retired generations independently readable",t=>{
+  const dir=fixture(t),count=20000,locations=createNativeProgramLocations(),
+    keys=Array.from({length:count},(_,i)=>hashObject(["adaptive authenticated",i]));
+  for(const key of keys)locations.appendVerified(key);
+  const raw=encodeNativeProgramIndex([{revision:0,root:keys[0],semanticHash:keys[0],objectStart:0,objectCount:count}],
+    locations,new Map(),new Map()),codec=createNativeSharedProgramIndexCodec(dir,{minObjects:1,authenticatedPages:true}),
+    staged=codec.stage(raw,0);
+  staged.publish();
+  const opened=codec.open(staged.descriptor,0),retired=codec.open(staged.descriptor,0);
+  try{
+    const reader=opened.reader;
+    assert.equal(reader.find(keys[0]),0);
+    for(let i=0;i<100;i++)assert.equal(reader.find(keys[0]),0);
+    assert.equal(reader.stats().verifiedPages,1);
+    assert.equal(reader.stats().hotHits,100);
+    assert.equal(reader.stats().mode,"demand");
+    const query=keys.slice(100,1500);
+    assert.deepEqual(reader.findMany(query),query.map((_,i)=>100+i));
+    assert.equal(reader.stats().mode,"full");
+    assert.equal(reader.stats().promotedBytes,staged.descriptor.content.bytes);
+    assert.equal(reader.find(keys[count-1]),count-1);
+    const file=path.join(dir,readdirSync(dir).find(n=>n.startsWith(".index-")));
+    rmSync(file);
+    assert.deepEqual(retired.reader.findMany(query),query.map((_,i)=>100+i));
+    assert.equal(retired.reader.stats().mode,"demand");
+    assert.equal(retired.reader.find(keys[count-1]),count-1);
+    assert.equal(reader.find(keys[count-2]),count-2);
+  }finally{opened.reader.close();retired.reader.close();locations.clear();}
+});

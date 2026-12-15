@@ -262,7 +262,10 @@ export function createNativeProgramLocations(){
         verificationBytes:localVerification,allocatedBytes:keyBytes+table.byteLength+localVerification+scratch.byteLength+(file?.allocatedBytes??0),
         ...(file?{sharedObjects:sharedSize,tailObjects:size,sharedFileBytes:file.fileBytes,sharedReads:file.reads,
           sharedReadBytes:file.bytesRead,sharedHits:file.hits,sharedBatches:file.batches,
-          sharedPrefixMisses:file.prefixMisses,sharedDiscriminatorBytes:file.discriminatorBytes}: {})};
+          sharedPrefixMisses:file.prefixMisses,sharedDiscriminatorBytes:file.discriminatorBytes,
+          ...(file.authenticated?{authenticated:true,authenticatedPages:file.pages,verifiedPages:file.verifiedPages,
+            openingBytes:file.openingBytes,directoryBytes:file.directoryBytes,verificationMode:file.mode,
+            promotedBytes:file.promotedBytes,hotEntries:file.hotEntries,hotHits:file.hotHits}:{})}: {})};
     },
     clear(){
       shared?.close();shared=undefined;sharedSize=0;sharedVerified=undefined;
@@ -522,6 +525,240 @@ function encodeSharedIndex(raw){
     bytes.writeUInt32LE(ordinal,offset+32);offset+=sharedEntry;
   }
   return bytes;
+}
+
+// An authenticated directory is the physical analogue of the ordered
+// block directory used by snapshot Merkle identities. The checkpoint
+// binds its root; a publisher validates the entire generation before
+// making it available. Consumers authenticate the compact directory
+// and then only the demanded pages, including exact negative ranges.
+const authenticatedKeySchema="gs-code/native-program-index-pages-v1",keyDirectoryRow=96,keyPageEntries=128;
+const shaBytes=bytes=>createHash("sha256").update(bytes).digest("hex");
+const keyDirectoryRoot=({content,headerHash,directoryHash,pageEntries})=>
+  hashObject([authenticatedKeySchema,content,headerHash,directoryHash,pageEntries]);
+function authenticatedKeyDirectory(bytes,content){
+  const count=content.objects,start=sharedHeader+Number(bytes.readBigUInt64LE(8)),
+    directory=Buffer.allocUnsafe(Math.ceil(count/keyPageEntries)*keyDirectoryRow);
+  for(let i=0;i<count;i+=keyPageEntries){
+    const page=bytes.subarray(start+i*sharedEntry,start+Math.min(count,i+keyPageEntries)*sharedEntry),
+      at=i/keyPageEntries*keyDirectoryRow;
+    page.copy(directory,at,0,32);page.copy(directory,at+32,page.length-sharedEntry,page.length-sharedEntry+32);
+    createHash("sha256").update(page).digest().copy(directory,at+64);
+  }
+  const body={content,headerHash:shaBytes(bytes.subarray(0,start)),directoryHash:shaBytes(directory),pageEntries:keyPageEntries};
+  return {directory,descriptor:{schema:authenticatedKeySchema,digest:keyDirectoryRoot(body),
+    bytes:content.bytes+directory.length,objects:count,...body}};
+}
+function openAuthenticatedKeyIndex(file,descriptor,{verifyAll=false}={}){
+  const {content,headerHash,directoryHash,pageEntries,objects:count,bytes:fileBytes}=descriptor;
+  if(content?.schema!==sharedSchema||!hash(content.digest)||!hash(headerHash)||!hash(directoryHash)||
+    !natural(count)||count<1||count>0xffffffff||content.objects!==count||pageEntries!==keyPageEntries||
+    !natural(content.bytes)||!natural(fileBytes)||fileBytes!==content.bytes+Math.ceil(count/pageEntries)*keyDirectoryRow||
+    descriptor.digest!==keyDirectoryRoot(descriptor))fail("invalid authenticated shared index descriptor");
+  let fd=openSync(file,"r");
+  try{
+    const initial=fstatSync(fd,{bigint:true});
+    if(!initial.isFile()||initial.size!==BigInt(fileBytes))fail("shared index size mismatch");
+    const pages=Math.ceil(count/pageEntries),directoryBytes=pages*keyDirectoryRow;
+    let directory=Buffer.allocUnsafe(directoryBytes);
+    readExact(fd,directory,0,directory.length,content.bytes);
+    if(shaBytes(directory)!==directoryHash)fail("shared index directory fingerprint mismatch");
+    for(let p=0;p<pages;p++){
+      const at=p*keyDirectoryRow;
+      if(directory.compare(directory,at+32,at+64,at,at+32)>0||
+        p&&directory.compare(directory,at,at+32,at-keyDirectoryRow+32,at-keyDirectoryRow+64)>=0)
+        fail("invalid authenticated key ranges");
+    }
+    const header=Buffer.allocUnsafe(sharedHeader);readExact(fd,header,0,header.length,0);
+    const length=Number(header.readBigUInt64LE(8)),start=sharedHeader+length;
+    if(!header.subarray(0,8).equals(sharedMagic)||!natural(length)||Number(header.readBigUInt64LE(16))!==count||
+      start+count*sharedEntry!==content.bytes)fail("invalid authenticated shared index dimensions");
+    const meta=Buffer.allocUnsafe(length);readExact(fd,meta,0,length,sharedHeader);
+    if(createHash("sha256").update(header).update(meta).digest("hex")!==headerHash)fail("shared index header fingerprint mismatch");
+    const metadata=JSON.parse(meta.toString("utf8"));
+    if(!sameFile(initial,fstatSync(fd,{bigint:true})))fail("shared index changed during opening");
+    const key=Buffer.allocUnsafe(32),cache=new Map(),capacity=16,hot=new Map(),hotCapacity=1024,
+      pageBytes=pageEntries*sharedEntry;
+    let reads=0,bytesRead=0,hits=0,batches=0,prefixMisses=0,verifiedPages=0,cacheBytes=0,
+      promoted,closed=false,promotionUnavailable=false,activeScans=0,promotedBytes=0,hotHits=0;
+    function assertStable(){
+      if(closed)fail("closed shared index");
+      if(promoted)return promoted.assertStable();
+      if(fd===undefined)fail("closed shared index");
+      const current=fstatSync(fd,{bigint:true});
+      // An unlinked old generation is still the same immutable inode.
+      if(current.size!==initial.size||current.mtimeNs!==initial.mtimeNs||
+        current.dev!==initial.dev||current.ino!==initial.ino)fail("shared index changed after opening; reopen the store");
+    }
+    function load(page){
+      if(fd===undefined)fail("closed shared index");
+      let buffer=cache.get(page);
+      if(buffer){cache.delete(page);cache.set(page,buffer);hits++;return buffer;}
+      const rows=Math.min(pageEntries,count-page*pageEntries),at=page*keyDirectoryRow;
+      buffer=Buffer.allocUnsafe(rows*sharedEntry);
+      readExact(fd,buffer,0,buffer.length,start+page*pageBytes);
+      reads++;bytesRead+=buffer.length;
+      if(!createHash("sha256").update(buffer).digest().equals(directory.subarray(at+64,at+96)))
+        fail("shared index page fingerprint mismatch");
+      if(buffer.compare(directory,at,at+32,0,32)!==0||
+        buffer.compare(directory,at+32,at+64,buffer.length-sharedEntry,buffer.length-sharedEntry+32)!==0)
+        fail("shared index page boundary mismatch");
+      verifiedPages++;
+      if(cache.size===capacity){
+        const first=cache.keys().next().value;cacheBytes-=cache.get(first).length;cache.delete(first);
+      }
+      cache.set(page,buffer);cacheBytes+=buffer.length;return buffer;
+    }
+    function route(){
+      // Find the first authenticated range whose last key is >= demand.
+      let lo=0,hi=pages;
+      while(lo<hi){
+        const middle=lo+Math.floor((hi-lo)/2),at=middle*keyDirectoryRow;
+        if(key.compare(directory,at+32,at+64)>0)lo=middle+1;else hi=middle;
+      }
+      if(lo===pages||key.compare(directory,lo*keyDirectoryRow,lo*keyDirectoryRow+32)<0){prefixMisses++;return -1;}
+      return lo;
+    }
+    function search(buffer){
+      let lo=0,hi=buffer.length/sharedEntry;
+      while(lo<hi){
+        const middle=lo+Math.floor((hi-lo)/2),at=middle*sharedEntry,cmp=key.compare(buffer,at,at+32);
+        if(cmp===0){
+          const ordinal=buffer.readUInt32LE(at+32);
+          if(ordinal>=count)fail("invalid authenticated object ordinal");
+          return ordinal;
+        }
+        if(cmp<0)hi=middle;else lo=middle+1;
+      }
+    }
+    function remember(value,ordinal){
+      if(hot.size===hotCapacity)hot.delete(hot.keys().next().value);
+      hot.set(value,ordinal);return ordinal;
+    }
+    function cached(value){
+      const ordinal=hot.get(value);hot.delete(value);hot.set(value,ordinal);hotHits++;return ordinal;
+    }
+    function maybePromote(demand=0){
+      if(promoted||verifyAll||promotionUnavailable||activeScans||closed)return;
+      // For dense demand, one contiguous verification and the established
+      // exact-prefix router cost less than repeatedly hashing the same pages.
+      // The whole content digest is committed by the authenticated root.
+      if(bytesRead<content.bytes/4&&demand<Math.max(128,pages*2))return;
+      assertStable();
+      let replacement;
+      try{
+        replacement=openNativeSharedProgramIndex(file,content,{fileBytes}).reader;
+      }catch(error){
+        // A newer checkpoint may have retired this pathname. The old
+        // descriptor remains sufficient for authenticated page demand.
+        if(error.code==="ENOENT"){promotionUnavailable=true;return;}
+        throw error;
+      }
+      try{closeSync(fd);}
+      catch(error){replacement.close();throw error;}
+      fd=undefined;promoted=replacement;promotedBytes=content.bytes;
+      cache.clear();hot.clear();cacheBytes=0;directory=undefined;
+    }
+    function find(value){
+      if(closed)fail("closed shared index");
+      if(!hash(value))return undefined;
+      if(promoted)return promoted.find(value);
+      if(hot.has(value))return cached(value);
+      maybePromote();
+      if(promoted)return promoted.find(value);
+      key.write(value,0,32,"hex");
+      const page=route();return remember(value,page<0?undefined:search(load(page)));
+    }
+    function findMany(values){
+      if(closed)fail("closed shared index");
+      if(promoted)return promoted.findMany(values);
+      if(values.length<8)return values.map(find);
+      maybePromote(values.length);
+      if(promoted)return promoted.findMany(values);
+      if(values.length>65536){
+        const result=[];
+        for(let start=0;start<values.length;start+=65536)for(const row of findMany(values.slice(start,start+65536)))result.push(row);
+        return result;
+      }
+      batches++;
+      const result=new Array(values.length).fill(undefined),routes=new Uint32Array(values.length),order=[];
+      for(let i=0;i<values.length;i++){
+        if(!hash(values[i]))continue;
+        if(hot.has(values[i])){result[i]=cached(values[i]);continue;}
+        key.write(values[i],0,32,"hex");const page=route();
+        if(page>=0){routes[i]=page;order.push(i);}
+        else remember(values[i],undefined);
+      }
+      order.sort((a,b)=>routes[a]-routes[b]);
+      for(let i=0;i<order.length;){
+        const page=routes[order[i]],buffer=load(page);
+        do{
+          const position=order[i++];key.write(values[position],0,32,"hex");result[position]=remember(values[position],search(buffer));
+        }while(i<order.length&&routes[order[i]]===page);
+      }
+      return result;
+    }
+    function* sortedKeys(){
+      assertStable();
+      if(promoted){yield* promoted.sortedKeys();return;}
+      activeScans++;
+      try{
+        for(let page=0;page<pages;page++){
+          const buffer=load(page);
+          for(let at=0;at<buffer.length;at+=sharedEntry)yield [buffer.toString("hex",at,at+32),buffer.readUInt32LE(at+32)];
+        }
+        assertStable();
+      }finally{activeScans--;}
+    }
+    if(verifyAll){
+      // This is the publication-time proof obligation: every ordinal
+      // occurs once, and every range contains exactly its sorted keys.
+      const seen=new Uint8Array(Math.ceil(count/8)),digest=createHash("sha256").update(header).update(meta);
+      let previous;
+      for(let page=0;page<pages;page++){
+        const buffer=load(page);digest.update(buffer);
+        for(let at=0;at<buffer.length;at+=sharedEntry){
+          const ordinal=buffer.readUInt32LE(at+32),value=buffer.toString("hex",at,at+32);
+          if(ordinal>=count||seen[ordinal>>>3]&(1<<(ordinal&7))||previous!==undefined&&value<=previous)
+            fail("invalid authenticated key order or ordinal");
+          seen[ordinal>>>3]|=1<<(ordinal&7);previous=value;
+        }
+      }
+      if(digest.digest("hex")!==content.digest)fail("shared index content fingerprint mismatch");
+      if(!sameFile(initial,fstatSync(fd,{bigint:true})))fail("shared index changed during verification");
+    }
+    const reader=Object.freeze({count,find,findMany,sortedKeys,assertStable,
+      copyHashes(target){
+        if(!Buffer.isBuffer(target)||target.length%32||target.length/32>count)fail("invalid shared copy target");
+        assertStable();
+        if(promoted)return promoted.copyHashes(target);
+        for(let page=0;page<pages;page++){
+          const buffer=load(page);
+          for(let at=0;at<buffer.length;at+=sharedEntry){
+            const ordinal=buffer.readUInt32LE(at+32);
+            if(ordinal>=count)fail("invalid authenticated object ordinal");
+            if(ordinal*32<target.length)buffer.copy(target,ordinal*32,at,at+32);
+          }
+        }
+        assertStable();
+      },
+      stats(){
+        const full=promoted?.stats();
+        return {fileBytes,reads:reads+(full?.reads??0),bytesRead:bytesRead+(full?.bytesRead??0),
+          hits:hits+hotHits+(full?.hits??0),batches:batches+(full?.batches??0),
+          prefixMisses:prefixMisses+(full?.prefixMisses??0),discriminatorBytes:full?.discriminatorBytes??0,
+          allocatedBytes:(directory?.byteLength??0)+key.byteLength+cacheBytes+hot.size*160+(full?.allocatedBytes??0),
+          authenticated:true,pages,verifiedPages,directoryBytes,openingBytes:directoryBytes+sharedHeader+length,
+          mode:promoted?"full":"demand",promotedBytes,hotEntries:hot.size,hotHits};
+      },
+      close(){
+        if(closed)return;closed=true;
+        if(fd!==undefined){closeSync(fd);fd=undefined;}
+        promoted?.close();promoted=undefined;directory=undefined;cache.clear();hot.clear();cacheBytes=0;
+      }
+    });
+    return {reader,metadata};
+  }catch(error){if(fd!==undefined)closeSync(fd);throw error;}
 }
 
 // The immutable sorted key file is the checkpoint's location payload, not
@@ -801,7 +1038,7 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
   }catch(error){if(fd!==undefined)closeSync(fd);throw error;}
 }
 
-function stageSharedAttachment(directory,revision,descriptor,parts,verify){
+function stageSharedAttachment(directory,revision,descriptor,parts,verify,{verifyStaged=false}={}){
   return {descriptor,bytes:descriptor.bytes,publish(){
     const file=path.join(directory,fileName(revision,descriptor.digest)),temporary=path.join(directory,".stage-index-"+randomUUID());
     let fd;
@@ -809,6 +1046,7 @@ function stageSharedAttachment(directory,revision,descriptor,parts,verify){
       fd=openSync(temporary,"wx",0o600);
       for(const bytes of parts)writeFileSync(fd,bytes);
       fsyncSync(fd);closeSync(fd);fd=undefined;
+      if(verifyStaged){const checked=verify(temporary);checked.reader.close();}
       try{linkSync(temporary,file);}
       catch(error){
         if(error.code!=="EEXIST")throw error;
@@ -822,7 +1060,7 @@ function stageSharedAttachment(directory,revision,descriptor,parts,verify){
     }
   }};
 }
-export function createNativeSharedProgramIndexCodec(directory,{minObjects=32768}={}){
+export function createNativeSharedProgramIndexCodec(directory,{minObjects=32768,authenticatedPages=false}={}){
   if(!natural(minObjects)||minObjects<1)fail("invalid shared checkpoint threshold");
   return Object.freeze({
     stage(raw,revision){
@@ -830,11 +1068,19 @@ export function createNativeSharedProgramIndexCodec(directory,{minObjects=32768}
       if(objects<minObjects||objects>0xffffffff)return undefined;
       const bytes=encodeSharedIndex(raw),digest=createHash("sha256").update(bytes).digest("hex");
       const descriptor={schema:sharedSchema,digest,bytes:bytes.length,objects};
+      if(authenticatedPages){
+        const authenticated=authenticatedKeyDirectory(bytes,descriptor),root=authenticated.descriptor;
+        return stageSharedAttachment(directory,revision,root,[bytes,authenticated.directory],
+          file=>openAuthenticatedKeyIndex(file,root,{verifyAll:true}),{verifyStaged:true});
+      }
       return stageSharedAttachment(directory,revision,descriptor,[bytes],file=>openNativeSharedProgramIndex(file,descriptor));
     },
     open(descriptor,revision,options){
-      if(descriptor?.schema!==sharedSchema||!hash(descriptor.digest)||!natural(revision))fail("invalid shared checkpoint");
-      return openNativeSharedProgramIndex(path.join(directory,fileName(revision,descriptor.digest)),descriptor,options);
+      if(![sharedSchema,authenticatedKeySchema].includes(descriptor?.schema)||!hash(descriptor.digest)||!natural(revision))
+        fail("invalid shared checkpoint");
+      const file=path.join(directory,fileName(revision,descriptor.digest));
+      return descriptor.schema===authenticatedKeySchema?openAuthenticatedKeyIndex(file,descriptor,options):
+        openNativeSharedProgramIndex(file,descriptor,options);
     }
   });
 }
