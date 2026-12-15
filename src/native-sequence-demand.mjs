@@ -4,7 +4,7 @@
 // blocks. The latter is associative, not necessarily commutative.
 import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody} from "./native-language.mjs";
 import {createNativeDemandScope} from "./native-computation.mjs";
-import {synthesizeAffineFold,synthesizeAffineIndexPlan,synthesizeAdditiveMomentPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
+import {synthesizeAffineFold,synthesizeAffineIndexPlan,synthesizeAdditiveMomentPlan,synthesizeVectorAdditiveMomentPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
@@ -61,28 +61,47 @@ function additivePlan(fn,captures){
 // Specialize only the small coefficient expressions. Neither captures nor
 // the surrounding declaration are part of the canonical data-moment key.
 function specializeMoments(fn,captures,seed){
-  if(typeof seed!=="bigint")return;
-  const plan=synthesizeAdditiveMomentPlan(fn);
-  if(!plan)return;
+  const scalar=typeof seed==="bigint",
+    plan=scalar?synthesizeAdditiveMomentPlan(fn):Array.isArray(seed)?synthesizeVectorAdditiveMomentPlan(fn):undefined;
+  if(!plan||!scalar&&seed.length!==plan.width)return;
   const names=fn.parameters.map(p=>p.name),env=new Map(names.map((name,i)=>[name,i<3?0n:captures[i-3]])),
     empty=new Map(),evaluate=e=>evaluateNative(e,env,empty,empty);
-  if(!plan.unitMultiplier&&evaluate(plan.multiplier)!==1n)return;
-  const families=new Map();
-  for(const component of plan.components){
-    const coefficient=evaluate(component.coefficient);
-    if(!coefficient)continue;
-    const {valuePower:p,indexPower:q}=component;
-    let coefficients=families.get(p);
-    if(!coefficients)families.set(p,coefficients=[]);
-    while(coefficients.length<=q)coefficients.push(0n);
-    coefficients[q]=coefficient;
+  if(!plan.unitMultiplier){
+    if(scalar){
+      if(evaluate(plan.multiplier)!==1n)return;
+    }else{
+      // A capture-specialized fixed matrix may be exactly the identity
+      // even if its unspecialized coefficients are not.
+      const linear=evaluateExactMatrixRows(plan.matrix.slice(0,plan.width).map(row=>row.filter(([j])=>j!==plan.width)),
+        [0n,0n,...captures]);
+      if(!linear.every((row,i)=>row.length===1&&row[0][0]===i&&row[0][1]===1n))return;
+    }
   }
-  return {families,indexed:plan.components.some(c=>c.indexPower>0),separable:Boolean(plan.prefix)&&!plan.components.some(c=>c.indexPower>0),
-    prefix(length){
-      if(!plan.prefix)return 0n;
+  const families=new Map(),rows=[],compiled=scalar?[plan]:plan.rows;
+  let coefficientCount=0;
+  for(const row of compiled){
+    const coefficients=[];
+    for(const component of row.components){
+      const coefficient=evaluate(component.coefficient);
+      if(!coefficient)continue;
+      const {valuePower:p,indexPower:q}=component;
+      families.set(p,Math.max(families.get(p)??0,q));
+      coefficients.push({p,q,coefficient});coefficientCount++;
+    }
+    rows.push({coefficients,prefix:row.prefix});
+  }
+  const separable=compiled.some(row=>row.prefix)&&!compiled.some(row=>row.components.some(c=>c.indexPower>0));
+  return {families,coefficientCount,separable,vector:!scalar,
+    result(moments,length){
       env.set(names[2],BigInt(length));
-      try{return evaluate(plan.prefix.numerator)/plan.prefix.denominator;}
-      finally{env.set(names[2],0n);}
+      try{
+        const values=rows.map((row,i)=>{
+          let total=(scalar?seed:seed[i])+(row.prefix?evaluate(row.prefix.numerator)/row.prefix.denominator:0n);
+          for(const {p,q,coefficient} of row.coefficients)total+=coefficient*moments.get(p)[q];
+          return total;
+        });
+        return scalar?values[0]:Object.freeze(values);
+      }finally{env.set(names[2],0n);}
     }};
 }
 const elementPower=(value,p)=>p===1?value:p===2?value*value:value**BigInt(p);
@@ -233,7 +252,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   orderedRetentionMisses:0,orderedBooleanDemands:0,separableIndexDemands:0,
   relativeFoldDemands:0,relativeCoefficientEvaluations:0,relativeEvaluatedElements:0,relativeReusedElements:0,
   relativeCompositions:0,momentDemands:0,momentHits:0,momentBuilds:0,
-  momentUpdated:0,momentElementEvaluations:0,momentCoefficients:0,
+  momentUpdated:0,momentElementEvaluations:0,momentCoefficients:0,vectorMomentDemands:0,
   lineageRetained:0,lineageRetentionMisses:0,lineageReused:0,lineageTransitions:0,
   lineageMisses:0,lineageCombinedContributions:0});
 
@@ -392,15 +411,15 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     // One immutable numerical family per element exponent. A degree-d
     // record also answers every lower-degree query; different consumers
     // never retain separate copies just because coefficients differ.
-    function momentSum(plan,seed){
+    function momentSum(plan){
       metrics.momentDemands++;
+      if(plan.vector)metrics.vectorMomentDemands++;
       if(plan.separable)metrics.separableIndexDemands++;
+      metrics.momentCoefficients+=plan.coefficientCount;
       const families=[],cold=[],updates=new Map(),paths=new Map();
-      for(const [p,coefficients] of plan.families){
-        const key="moment:"+p,degree=coefficients.length-1,record=scope.summary.get(key),
-          item={p,key,degree,coefficients};
+      for(const [p,degree] of plan.families){
+        const key="moment:"+p,record=scope.summary.get(key),item={p,key,degree};
         families.push(item);
-        metrics.momentCoefficients+=coefficients.filter(c=>c!==0n).length;
         if(record?.token===token&&record.total.length>degree){
           item.total=record.total;metrics.momentHits++;metrics.summaryHits++;continue;
         }
@@ -413,7 +432,10 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         if(path&&(!degree||!shifted)){
           // A dormant demand can use every surviving sparse transition.
           // No historical input root is required.
-          item.total=record.total.slice(0,degree+1);
+          // Preserve the already known higher orders for point changes;
+          // a low-degree reader must not destroy a high-degree result.
+          item.total=shifted?record.total.slice(0,degree+1):record.total.slice();
+          item.degree=item.total.length-1;
           if(!updates.has(record.token))updates.set(record.token,{path,items:[]});
           updates.get(record.token).items.push(item);continue;
         }
@@ -507,10 +529,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           retain(item.key,{token,total:item.total});
         }
       }
-      let result=seed+plan.prefix(sequence.length);
-      for(const item of families)
-        for(let i=0;i<item.coefficients.length;i++)if(item.coefficients[i])result+=item.coefficients[i]*item.total[i];
-      return result;
+      return plan.result(new Map(families.map(item=>[item.p,item.total])),sequence.length);
     }
     scope.memo.fold=(fn,values)=>{
       if(values[0]!==sequence)return;
@@ -520,7 +539,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       const [,seed,...captures]=values;
       if(captures.some(v=>typeof v!=="bigint"))return fallback();
       const shared=specializeMoments(fn,captures,seed);
-      if(shared)return momentSum(shared,seed);
+      if(shared)return momentSum(shared);
       const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]);
       const plan=additivePlan(fn,captures);
       if(!plan?.accept(seed))return ordered(fn,seed,captures,identity,fallback);

@@ -99,9 +99,10 @@ test("scalar capture specialization and vector identity transfers are exact; non
   const sequence={initial:[1,-2,3],deltas:[{length:3,edits:[[1,1,["4"]]]},{length:3,edits:[[3,0,["2"]]]}]};
   const r=runNativeSequenceDemand(p,requests,sequence);
   parity(r,reference(p,requests,sequence));
-  assert.equal(r.execution.summaryBuilds,2);
-  assert.equal(r.execution.updatedSummaries,4);
-  assert.equal(r.execution.deltaOffsetEvaluations,6);
+  assert.equal(r.execution.summaryBuilds,1); // scalar and both vector coordinates share one moment family
+  assert.equal(r.execution.updatedSummaries,2);
+  assert.equal(r.execution.deltaOffsetEvaluations,3);
+  assert.equal(r.execution.vectorMomentDemands,3);
   assert.equal(r.execution.fallbackFolds,6);
   assert.equal(r.execution.orderedFoldDemands,3);
   assert.equal(r.epochs[1].execution.initialOffsetEvaluations,0);
@@ -854,5 +855,60 @@ test("missing or oversized lineage safely rebuilds dormant computations instead 
     assert.equal(c.execution.initialOffsetEvaluations,n);
     assert.ok(c.execution.lineageMisses>0);
     assert.ok(c.execution.retainedBytes<=8192);
+  }finally{demand.close();}
+});
+
+test("scalar and vector capture-specialized identity transfers share one canonical numerical basis",()=>{
+  const p=graph("fn scalar(a:int,v:int,i:int,c:int)->int=a+c*v*i*i+v*v+2*i; "+
+    "fn vec(a:ints,v:int,i:int,c:int)->ints=ints("+
+    "ints_get(a,0,0)+c*v*i*i+v*v+2*i,"+
+    "ints_get(a,1,0)-v*v+c*v*i+3,"+
+    "ints_get(a,2,0)+v,"+
+    "ints_get(a,3,0)+i*i); "+
+    "fn specialized(a:ints,v:int,i:int,c:int)->ints=ints(c*ints_get(a,0,0)+v*i,ints_get(a,1,0)+v*v); "+
+    "fn f(xs:ints,c:int)->int=fold(scalar,xs,7,c); "+
+    "fn g(xs:ints,c:int)->ints=fold(vec,xs,ints(7,11,13,17),c); "+
+    "fn h(xs:ints,c:int)->ints=fold(specialized,xs,ints(3,5),c); "+
+    "fn wrong(xs:ints)->ints=fold(vec,xs,ints(9),3);");
+  const n=4096,initial=Array.from({length:n},(_,i)=>i%7-3),
+    req=[request("g","xs",{c:3}),request("f","xs",{c:3}),request("g","xs",{c:-7}),
+      request("h","xs",{c:1}),request("h","xs",{c:-1}),request("wrong")],
+    sequence={initial,deltas:[
+      {length:n,edits:[[40,1,["1234567890123456789"]]]},
+      {length:n,edits:[[5,0,["9","-5"]]]},
+      {length:n+2,edits:[[300,2,[]]]}
+    ]};
+  const r=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:4*1024*1024});
+  parity(r,reference(p,req,sequence));
+  assert.equal(r.epochs[0].execution.momentBuilds,2);
+  assert.equal(r.epochs[0].execution.momentElementEvaluations,2*n);
+  assert.equal(r.epochs[0].execution.vectorMomentDemands,3);
+  assert.ok(r.epochs[0].execution.momentHits>=5);
+  assert.equal(r.epochs[0].values[0][0],r.epochs[0].values[1]);
+  assert.equal(r.epochs[0].execution.fallbackFolds,1);
+  for(const epoch of r.epochs.slice(1)){
+    assert.equal(epoch.execution.initialOffsetEvaluations,0);
+    assert.equal(epoch.execution.momentUpdated,2);
+    assert.ok(epoch.execution.momentElementEvaluations<1024);
+    assert.equal(epoch.values[0][0],epoch.values[1]);
+  }
+  const constrained=runNativeSequenceDemand(p,req,sequence,{maxMemoBytes:2048,resources:false});
+  parity(constrained,r.epochs.map(e=>e.values));
+  assert.ok(constrained.execution.peakMemoBytes<=2048);
+});
+
+test("a lower-degree consumer does not destroy already retained higher moments during point edits",()=>{
+  const p=graph("fn high(a:int,v:int,i:int)->int=a+v*i*i*i; fn low(a:int,v:int,i:int)->int=a+v; "+
+    "fn h(xs:ints)->int=fold(high,xs,0); fn l(xs:ints)->int=fold(low,xs,0);");
+  const n=8192,initial=Array(n).fill("1"),demand=createNativeRevisionDemand({resources:false,maxMemoBytes:2*1024*1024});
+  try{
+    demand.run(p,[request("h")],{initial});
+    const patch={length:n,edits:[[123,1,["7"]]]},flat=applyNativeSequenceDelta(initial,patch);
+    const low=demand.run(p,[request("l")],{baseSequenceRevision:0,deltas:[patch]});
+    assert.equal(low.epochs[0].values[0],BigInt(n+6));assert.equal(low.execution.deltaOffsetEvaluations,2);
+    const high=demand.run(p,[request("h")],{baseSequenceRevision:1});
+    assert.equal(high.epochs[0].values[0],runNativeProgram(p,"h",{xs:flat}));
+    assert.equal(high.execution.momentHits,1);assert.equal(high.execution.momentElementEvaluations,0);
+    assert.equal(high.execution.relativeEvaluatedElements,0);
   }finally{demand.close();}
 });
