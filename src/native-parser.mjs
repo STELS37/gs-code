@@ -3,7 +3,7 @@
 // No host recursion is needed for groups, operator operands or call arguments.
 import {nativeFunctions as kernel} from "./generated/native-parser.mjs";
 import {nativePrefix,nativeFollowing} from "./native-syntax.mjs";
-import {nativePrimitives,iterationPrimitives} from "./native-values.mjs";
+import {nativePrimitives,iterationPrimitives,invocationSignature} from "./native-values.mjs";
 
 const atomTable=new Uint8Array(8*8),fixedAtoms=new Int8Array(8).fill(-1);
 for(let head=0;head<8;head++){
@@ -15,8 +15,8 @@ for(let head=0;head<8;head++){
 const argumentTable=Array.from({length:2},(_,state)=>Uint8Array.from({length:3},(_,next)=>
   Number(kernel.parser_argument(BigInt(state),BigInt(next)))));
 const callPlans=[kernel.parser_call_iteration(),kernel.parser_call_primitive(),kernel.parser_call_direct()].map(values=>{
-  const [restriction,target,openFirst,initial,binding,inline=0]=values.map(Number);
-  return Object.freeze({restriction,target,openFirst:!!openFirst,initial,binding,inline:!!inline});
+  const [restriction,target,openFirst,initial,binding,inline=0,trailing=0]=values.map(Number);
+  return Object.freeze({restriction,target,openFirst:!!openFirst,initial,binding,inline:!!inline,trailing:!!trailing});
 });
 const [groupBinding,groupClose,...groupSteps]=kernel.parser_group().map(Number);
 const group=Object.freeze({right:groupBinding,delimiter:String.fromCharCode(groupClose),
@@ -57,7 +57,7 @@ function startProduction(f,rule,left,operatorPos){
   f.operatorPos=operatorPos;f.pc=0;
 }
 export function createNativeExpressionParser({peek,take,match,need,ident,type,peekPosition,signatures,variableName,
-  checked,checkedInvocation,int,bool,text,fail,noteBinding,inlineStep}){
+  checked,checkedInvocation,int,bool,text,fail,noteBinding,inlineStep,deferReturns=false}){
   // Frames belong to this source cursor and are recycled at each depth.
   // Returned nodes are owned by the semantic tree, not retained by the pool.
   const frames=[];let parameterSerial=0;
@@ -65,11 +65,31 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
     const f=frames[level]??(frames[level]={minimum:0,tail:null,origin:undefined,left:undefined,
       rule:null,call:null,args:null,operatorPos:0,pc:0,state:0,op:null,callee:null,signature:null});
     f.minimum=minimum;f.tail=tails[0][minimum];f.origin=undefined;f.scope=scope;f.binding=null;
-    f.chainRight=undefined;f.chainPrefix=undefined;f.inline=undefined;
+    f.chainRight=undefined;f.chainPrefix=undefined;f.inline=undefined;f.trailing=undefined;
     return f;
   }
   function clearProduction(f){
-    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;f.inline=undefined;
+    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;f.inline=undefined;f.trailing=undefined;
+  }
+  function readInline(f,env,expected){
+    if(!inlineStep)fail("inline iteration step requires a function declaration context",f.operatorPos);
+    take();need("(");
+    const scope=new Map(env),parameters=[],names=new Set();
+    if(peek()!==")")do{
+      const name=ident(),index=parameters.length;
+      const t=match(":")?type():expected?.[index];
+      if(!t)fail("expected inline parameter type",peekPosition());
+      if(expected&&t!==expected[index])fail("inline parameter type differs from operand type",peekPosition());
+      if(names.has(name))fail("duplicate inline parameter "+name,f.operatorPos);
+      names.add(name);
+      // Temporary lexical identities prevent capture of an outer variable
+      // referenced through an alias with the same user-visible name.
+      const variable={op:"var",name:"$inline_"+parameterSerial++,type:t};
+      parameters.push(variable);scope.set(name,variable);
+    }while(match(","));
+    need(")");need("=>");
+    if(expected&&parameters.length!==expected.length)fail("inline parameter count differs from operand signature",f.operatorPos);
+    return {scope,parameters,body:undefined,pending:true,trailing:expected!==undefined};
   }
   function beginCall(f,mode,token,env,allowCalls){
     const plan=callPlans[mode-7];
@@ -78,22 +98,19 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
         "function calls in contracts are not implemented in this fragment",token.pos);
     if(plan.openFirst)need("(");
     if(plan.inline&&peek()==="fn"){
-      if(!inlineStep)fail("inline iteration step requires a function declaration context",token.pos);
-      take();need("(");
-      const scope=new Map(env),parameters=[],names=new Set();
-      if(peek()!==")")do{
-        const name=ident();need(":");const t=type();
-        if(names.has(name))fail("duplicate inline parameter "+name,token.pos);
-        names.add(name);
-        // Temporary lexical identities prevent capture of an outer variable
-        // referenced through an alias with the same user-visible name.
-        const variable={op:"var",name:"$inline_"+parameterSerial++,type:t};
-        parameters.push(variable);scope.set(name,variable);
-      }while(match(","));
-      need(")");need("=>");
       f.call=plan;f.op=token.s;f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
-      f.inline={scope,parameters,body:undefined};
-      return;
+      f.inline=readInline(f,env);return;
+    }
+    // A bare, unshadowed callable in the first slot retains the original
+    // named-step grammar. An actual operand opens the input-first form.
+    // Its final inline step obtains its types from the parsed operands.
+    if(plan.trailing){
+      const first=peek(),named=/^[A-Za-z_][A-Za-z_0-9]*$/.test(first)&&
+        first!=="true"&&first!=="false"&&peek(1)===","&&!env.has(first);
+      if(!named){
+        f.call=plan;f.op=token.s;f.args=[];f.state=0;f.operatorPos=token.pos;
+        f.trailing={shadowed:env.has(first)&&peek(1)===","?first:undefined};return;
+      }
     }
     let callee,signature;
     if(plan.target){
@@ -106,8 +123,8 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
     f.call=plan;f.op=plan.target===1?"call":token.s;f.callee=callee;f.signature=signature;
     f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
   }
-  return function expr(env,min=0,depth=0,allowCalls=false){
-    let level=0,current=enter(0,min,env);
+  return function expr(env,min=0,depth=0,allowCalls=false,paused){
+    let level=paused?.level??0,current=paused?.current??enter(0,min,env);
     for(;;){
       if(current.origin===undefined){
         // Preserve the existing source-depth contract independently of the
@@ -154,16 +171,34 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
           }
         }else if(current.call){
           const inline=current.inline;
-          if(inline&&!inline.body&&!current.args.length){
-            binding=current.call.binding;scope=inline.scope;
+          if(inline?.pending){
+            inline.pending=false;binding=current.call.binding;scope=inline.scope;
+          }else if(inline?.trailing){
+            const body=current.args.pop();need(")");
+            current.left=inlineStep(current.op,inline.parameters,body,current.args,current.operatorPos);
           }else{
             if(inline&&!inline.body)inline.body=current.args.pop();
             const next=peek(),action=argumentTable[current.state][next===")"?1:next===","?2:0];
             if(action){
               if(action===2)need(",");
               current.state=1;binding=current.call.binding;
+              if(current.trailing&&peek()==="fn"){
+                const shape=invocationSignature(current.op,current.args);
+                if(!shape)fail("inline iteration operands do not match "+current.op,current.operatorPos);
+                const step=current.inline=readInline(current,current.scope,shape.parameters);
+                step.pending=false;scope=step.scope;
+              }
             }else{
+              // During return inference, keep the exact operand and cursor
+              // continuations while a forward signature is being resolved.
+              // Ordinary typed parsing never suspends here.
+              if(current.signature&&current.signature.resultType===undefined){
+                if(!deferReturns)fail("unresolved result type of "+current.callee,current.operatorPos);
+                return {dependency:current.callee,resume:()=>expr(env,min,depth,allowCalls,{level,current})};
+              }
               need(")");
+              if(current.trailing)fail(current.trailing.shadowed?"parameter is not callable "+current.trailing.shadowed:
+                "expected trailing inline step for "+current.op,current.operatorPos);
               current.left=inline?inlineStep(current.op,inline.parameters,inline.body,current.args,current.operatorPos):
                 current.signature?checkedInvocation(current.op,current.callee,current.args,current.signature,current.operatorPos):
                 checked(current.op,current.args,current.operatorPos);

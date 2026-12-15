@@ -62,7 +62,7 @@
         },
         {
           "tool": "gs_native_preview",
-          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact results, integer bounds and supported Boolean relations can define new functions without repeating their bodies. Inline goals remain independent; the same canonical proofs and handoffs apply."
+          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use input-first steps such as fold(xs,0,fn(a,v,i)=>a+v*rate) for inferred parameter types and lexical captures. Inline goals remain independent; the same canonical proofs and handoffs apply."
         },
         {
           "tool": "gs_native_accept",
@@ -1000,5 +1000,5 @@
       ]
     ]
   },
-  "identity": "8f6f305eea46e913288d1dc850dada350661acac23d03cc3b21a9756cd700948"
+  "identity": "3496543d4d81bd9bf1dd7582868bf69f876987009dab417643292a4600b2d487"
 }

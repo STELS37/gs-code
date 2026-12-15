@@ -1968,6 +1968,43 @@ text and vector accumulation, partial calls, source round-trips, collection
 fusion, and a verified source-delta publication. This is a source-size
 measurement, not an inference-token benchmark.
 
+#### Type inference and compact iteration source
+
+Input-first iteration notation supplies typed operands before the anonymous
+step. The compiler derives its parameter types from the existing invocation
+signature plans; there is no additional runtime operator or generic runtime
+representation. Explicit step types are checked against the same signature.
+The old named and typed step-first forms retain their existing meanings.
+
+Native declarations may omit the result annotation. A result contract is
+checked against the existing finite native type domain; a unique type fixes
+the signature without choosing a type according to synthesis success. When
+an implementation determines the type, the ordinary typed parser handles
+forward calls using suspended continuation frames. Each unresolved body is
+parsed once during type discovery without restarting a parsed prefix. The
+main typed compilation and independent proof checks still apply. Contracts
+before or after the body are checked in the ordinary result scope. Contract-
+only declarations must have a uniquely determined type or an explicit one.
+
+Complete source export can reconstruct the input-first step, infer its
+parameter types and recover lexical captures only from variable-valued
+operands in the original first-use order. Computed and partial capture
+operands retain explicit eager evaluation. The shortened projection is
+accepted only when recompilation preserves the complete semantic hash;
+otherwise named declarations or the explicit step representation remain.
+A compact contract-only declaration can omit its result annotation when
+retyping its canonical contract establishes exactly one admitted type.
+
+On DE3, the scaled-elements fold projects to 70 characters rather than
+243 characters of expanded declarations (105 in the preceding typed inline
+projection), in both native schemas. Eleven existing function programs
+containing 177 declarations round-tripped with identical semantic hashes:
+20,160 to 18,861 characters, a 6.44% reduction against the typed projection.
+Tests cover all four current value types, inferred contracts, partial
+captures, forward declarations and a 160-function dependency chain plus
+160 distinct forward dependencies in one balanced expression. These are
+source-size and semantic-identity measurements, not model-token benchmarks.
+
 #### Ordered mathematical relations
 
 Ordered comparison rules in the GS-owned syntax module declare their chaining property. The existing continuation parser retains the preceding right operand within the current expression frame and folds adjacent relations into a left-associated lazy conjunction. No additional IR operator, proof theory or backend is required. Grouped expressions and nonordered operators end the chain; existing Boolean equality remains unchanged. The source projection recovers an ordered chain only when adjacent operands are identical typed expressions and the conjunction has the corresponding grouping, preserving semantic identity on recompilation. This applies equally to function bodies, contracts, and parsed task goals. Tests exercise all sixteen adjacent ordered-operator combinations over exact integers, partial calls, grouping, both native program schemas, and synthesis of a bounded result from the compact goal `0<=result<=high`.

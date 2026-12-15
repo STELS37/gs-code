@@ -256,12 +256,140 @@ test("inline iteration steps capture lexical values and reuse canonical declarat
   }
 });
 
+test("input-first iteration derives step types and captures from ordinary operands",async()=>{
+  const typed=[
+    "fn map_values(xs:ints,k:int)->ints=map_ints(fn(v:int,i:int)=>v*k+i,xs);",
+    "fn sum_values(xs:ints,k:int)->int=fold(fn(a:int,v:int,i:int)=>a+v*k,xs,0);",
+    "fn all_positive(xs:ints)->bool=fold(fn(a:bool,v:int,i:int)=>a&&v>0,xs,true);",
+    'fn labels(xs:ints,p:text)->text=fold(fn(a:text,v:int,i:int)=>text_concat(a,p),xs,"");',
+    "fn collect(xs:ints)->ints=fold(fn(a:ints,v:int,i:int)=>ints_concat(a,ints(v+i)),xs,ints());",
+    "fn counted(n:int)->int=iterate(fn(a:int,i:int)=>a+i,n,0);",
+    "fn explicit(xs:ints,k:int)->int=fold(fn(a:int,v:int,i:int,c:int)=>a+v*c,xs,0,k);",
+    "fn shadow(xs:ints,k:int)->int=let old=k in fold(fn(a:int,k:int,i:int)=>a+k*old,xs,0);"
+  ].join("\n");
+  const short=[
+    "fn map_values(xs:ints,k:int)=map_ints(xs,fn(v,i)=>v*k+i);",
+    "fn sum_values(xs:ints,k:int)=fold(xs,0,fn(a,v,i)=>a+v*k);",
+    "fn all_positive(xs:ints)=fold(xs,true,fn(a,v,i)=>a&&v>0);",
+    'fn labels(xs:ints,p:text)=fold(xs,"",fn(a,v,i)=>text_concat(a,p));',
+    "fn collect(xs:ints)=fold(xs,ints(),fn(a,v,i)=>ints_concat(a,ints(v+i)));",
+    "fn counted(n:int)=iterate(n,0,fn(a,i)=>a+i);",
+    "fn explicit(xs:ints,k:int)=fold(xs,0,k,fn(a:int,v,i:int,c)=>a+v*c);",
+    "fn shadow(xs:ints,k:int)=let old=k in fold(xs,0,fn(a,k,i)=>a+k*old);"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(short,{schema}),q=compileNative(typed,{schema});
+    assert.equal(p.semanticHash,q.semanticHash);
+    const projected=renderNativeSource(p);
+    assert.equal(compileNative(projected,{schema}).semanticHash,p.semanticHash);
+    const js=(await import("data:text/javascript,"+encodeURIComponent(compileNativeModule(p).source))).nativeFunctions;
+    const samples=[
+      ["map_values",{xs:[2n,-3n,7n],k:4n},[2n,-3n,7n].map((v,i)=>v*4n+BigInt(i))],
+      ["sum_values",{xs:[2n,-3n,7n],k:4n},24n],
+      ["all_positive",{xs:[2n,-3n,7n]},false],
+      ["labels",{xs:[2n,-3n,7n],p:"x"},"xxx"],
+      ["collect",{xs:[2n,-3n,7n]},[2n,-2n,9n]],
+      ["counted",{n:10n},45n],
+      ["explicit",{xs:[2n,-3n,7n],k:4n},24n],
+      ["shadow",{xs:[2n,-3n,7n],k:4n},24n]
+    ];
+    for(const [name,args,expected] of samples){
+      assert.deepEqual(runNativeProgram(p,name,args),expected);
+      assert.deepEqual(js[name](...Object.values(args)),expected);
+    }
+  }
+  for(const bad of [
+    "fn f(xs:ints)=map_ints(xs,fn(v)=>v);",
+    "fn f(xs:ints)=map_ints(xs,fn(v:bool,i)=>1);",
+    "fn f(xs:ints)=fold(xs,0,fn(a,v,i)=>true);",
+    "fn f(xs:ints)=map_ints(xs,fn(v,v)=>v);",
+    "fn f(xs:ints)=fold(xs,fn(a,v,i)=>a);",
+    "fn f(xs:ints)=map_ints(xs,fn(v,i)=>v,0);"
+  ])assert.throws(()=>compileNative(bad),/GS /,bad);
+});
+
+test("result inference combines contracts with exact suspended forward dependencies",async()=>{
+  const short=[
+    "fn forward(x:int)=add(x)+twice(x);",
+    "fn add(x:int)=twice(x)+1;",
+    "fn twice(x:int) ensures result==2*x;",
+    "fn balance(gross:int,fee:int) requires fee>=0 ensures result+fee==gross;",
+    "fn eligible(x:int) ensures result==(x>0);",
+    'fn label(s:text) ensures result==text_concat(s,"!");',
+    "fn pair(x:int) ensures result==ints(x,x+1);",
+    "fn checked(x:int) requires x>=0 ensures result>=x = add(x) ensures result>=0;",
+    "fn body_only(xs:ints)=fold(xs,0,fn(a,v,i)=>a+later(v));",
+    "fn later(v:int)=v*v;",
+    "fn via_step(xs:ints)=fold(step,xs,0);",
+    "fn step(a:int,v:int,i:int)=a+v;",
+    "fn dead(x:int) ensures result==x = let unused=dead(x) in x;"
+  ].join("\n");
+  const explicit=[
+    "fn forward(x:int)->int=add(x)+twice(x);",
+    "fn add(x:int)->int=twice(x)+1;",
+    "fn twice(x:int)->int ensures result==2*x;",
+    "fn balance(gross:int,fee:int)->int requires fee>=0 ensures result+fee==gross;",
+    "fn eligible(x:int)->bool ensures result==(x>0);",
+    'fn label(s:text)->text ensures result==text_concat(s,"!");',
+    "fn pair(x:int)->ints ensures result==ints(x,x+1);",
+    "fn checked(x:int)->int requires x>=0 ensures result>=x ensures result>=0 = add(x);",
+    "fn body_only(xs:ints)->int=fold(fn(a:int,v:int,i:int)=>a+later(v),xs,0);",
+    "fn later(v:int)->int=v*v;",
+    "fn via_step(xs:ints)->int=fold(step,xs,0);",
+    "fn step(a:int,v:int,i:int)->int=a+v;",
+    "fn dead(x:int)->int ensures result==x = let unused=dead(x) in x;"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(short,{schema}),q=compileNative(explicit,{schema});
+    assert.equal(p.semanticHash,q.semanticHash);
+    assert.equal(compileNative(renderNativeSource(p),{schema}).semanticHash,p.semanticHash);
+    assert.equal(runNativeProgram(p,"forward",{x:5}),21n);
+    assert.equal(runNativeProgram(p,"balance",{gross:17,fee:2}),15n);
+    assert.equal(runNativeProgram(p,"eligible",{x:-1}),false);
+    assert.equal(runNativeProgram(p,"label",{s:"GS"}),"GS!");
+    assert.deepEqual(runNativeProgram(p,"pair",{x:7}),[7n,8n]);
+    assert.equal(runNativeProgram(p,"body_only",{xs:[2n,-3n,7n]}),62n);
+    assert.equal(runNativeProgram(p,"via_step",{xs:[2n,-3n,7n]}),6n);
+    const constructive=p.functions.slice(2,7);
+    const projection=constructive.map(f=>renderNativeDeclaration(f,{compact:true})).join("\n");
+    assert.doesNotMatch(projection,/->|\n  = /);
+    const repro=compileNative(projection,{schema});
+    assert.deepEqual(repro.functions.map(f=>f.semanticHash),constructive.map(f=>f.semanticHash));
+    const delta="forward = inferred(x); fn inferred(x:int) ensures result==3*x;";
+    const updated=compileNativeDelta(p,delta);
+    assert.equal(runNativeProgram(updated,"forward",{x:9}),27n);
+  }
+  const n=160;
+  const chain=Array.from({length:n},(_,i)=>"fn f"+i+"(x:int)="+(i===n-1?"x":"f"+(i+1)+"(x)+1")+";").join("\n");
+  const p=compileNative(chain,{schema:nativeGraphSchema});
+  assert.equal(p.functions.length,n);assert.equal(p.functions[0].resultType,"int");
+  function balanced(values){
+    if(values.length===1)return values[0];
+    const mid=Math.floor(values.length/2);
+    return "("+balanced(values.slice(0,mid))+"+"+balanced(values.slice(mid))+")";
+  }
+  const fanout="fn root(x:int)="+balanced(Array.from({length:n},(_,i)=>"g"+i+"(x)"))+";"+
+    Array.from({length:n},(_,i)=>"fn g"+i+"(x:int)=x+"+i+";").join("\n");
+  const q=compileNative(fanout,{schema:nativeGraphSchema});
+  assert.equal(runNativeProgram(q,"root",{x:2}),BigInt(n*2+n*(n-1)/2));
+  for(const [bad,message] of [
+    ["fn f(x:int) ensures true;",/ambiguous result type/],
+    ["fn f(x:int) ensures result==result;",/ambiguous result type/],
+    ["fn f(x:int) ensures result==true=x;",/body type/],
+    ["fn f(x:int) ensures result==x && result==true;",/incompatible operands/],
+    ["fn f(x:int)=g(x);fn g(x:int)=f(x);",/recursive function dependency/],
+    ["fn f(x:int) requires result>=0=x;",/unknown expression or variable/],
+    ["fn f(x:int)=x ensures result;",/must be bool/]
+  ])assert.throws(()=>compileNative(bad),message,bad);
+});
+
 test("inline step source projection stays compact and preserves explicit dependencies",async()=>{
   for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
     const p=compileNative("fn total(xs:ints,rate:int)->int=fold(fn(a:int,v:int,i:int)=>a+v*rate,xs,0);",{schema});
     const explicit=p.functions.map(f=>renderNativeDeclaration(f)).join("\n\n")+"\n";
     const compact=renderNativeSource(p);
-    assert.match(compact,/fold\(fn\(/);
+    assert.match(compact,/fold\(xs, 0, fn\(a,v,i\)=>a \+ v \* rate\)/);
+    assert.doesNotMatch(compact,/->/);
     assert.doesNotMatch(compact,/gs_step_/);
     assert.ok(compact.length<explicit.length);
     assert.equal(compileNative(compact,{schema}).semanticHash,p.semanticHash);

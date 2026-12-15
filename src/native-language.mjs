@@ -52,6 +52,23 @@ function checked(op,args,pos){
   if(!type)fail("incompatible operands for "+op,pos);
   return {op,type,args};
 }
+// Retype only the result variable in a canonical contract. The ordinary
+// operator kernel determines whether another result type is admissible.
+// Export uses this to elide an annotation only when the contract determines it.
+export function nativeContractResultTypes(ensures){
+  return nativeTypes.filter(type=>{
+    try{
+      return mapNativeExpressionGraph(ensures,(e,args)=>{
+        if(e.op==="literal")return e;
+        if(e.op==="var")return e.name==="result"?{...e,type}:e;
+        return checked(e.op,args);
+      }).every(e=>e.type==="bool");
+    }catch(error){
+      if(String(error.message).startsWith("GS "))return false;
+      throw error;
+    }
+  });
+}
 function checkedInvocation(op,callee,args,signature,pos){
   const shape=invocationSignature(op,args);
   if(!shape||shape.parameters.length!==signature.parameterTypes.length||
@@ -60,20 +77,20 @@ function checkedInvocation(op,callee,args,signature,pos){
     fail("argument types do not match "+callee,pos);
   return {op,type:shape.resultType??signature.resultType,callee,args};
 }
-function nativeParser(source,variableName,inlineStep){
+function nativeParser(source,variableName,inlineStep,{tokens,signatures=new Map(),deferReturns=false}={}){
   if(typeof source!=="string")fail("expected source text");
-  const ts=lexNative(source);let i=0,usedBinding=false;
+  const ts=tokens??lexNative(source);let i=0,usedBinding=false;
   const peek=(offset=0)=>ts[Math.min(i+offset,ts.length-1)].s;
   const take=()=>ts[Math.min(i++,ts.length-1)];
   const match=s=>peek()===s?(take(),true):false;
   const need=s=>{const t=take();if(t.s!==s)fail("expected "+JSON.stringify(s)+", got "+JSON.stringify(t.s),t.pos);};
   const ident=(allowReserved=false)=>{const t=take();if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(t.s)||(!allowReserved&&reserved.has(t.s)))fail("expected identifier",t.pos);return t.s;};
   const type=()=>{const t=take();if(!types.has(t.s))fail("expected native type",t.pos);return t.s;};
-  const signatures=new Map();
-  const expr=createNativeExpressionParser({peek,take,match,need,ident,type,signatures,variableName,inlineStep,
+  const expr=createNativeExpressionParser({peek,take,match,need,ident,type,signatures,variableName,inlineStep,deferReturns,
     peekPosition:()=>ts[Math.min(i,ts.length-1)].pos,checked,checkedInvocation,int,bool,text,fail,
     noteBinding:()=>{usedBinding=true;}});
-  return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;usedBinding=false;},reset:()=>{i=0;usedBinding=false;},bindingUsed:()=>usedBinding,position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos};
+  return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;usedBinding=false;},reset:()=>{i=0;usedBinding=false;},bindingUsed:()=>usedBinding,position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos,
+    fork:(step,deferReturns=false)=>nativeParser(source,variableName,step,{tokens:ts,signatures,deferReturns})};
 }
 // An agent can state a result directly against the baseline signature. Parse
 // one GS expression in contract scope, then use the ordinary task compiler.
@@ -234,7 +251,7 @@ export function nativeInlineStepName(parameters,resultType,bodyHash){
 }
 function compileNativeDeclarations(source,version,baseline){
   if(version!==schema&&version!==nativeGraphSchema)fail("unknown native program schema");
-  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position,bindingUsed}=nativeParser(source,undefined,declareInlineStep);
+  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position,bindingUsed,fork}=nativeParser(source,undefined,declareInlineStep);
   const existing=new Map((baseline?.functions??[]).map(f=>[f.name,f])),changed=new Set(),generated=new Map();
   for(const f of existing.values())signatures.set(f.name,{parameterTypes:f.parameters.map(p=>p.type),resultType:f.resultType});
   // Discover each signature once. Body offsets retain forward references
@@ -261,11 +278,91 @@ function compileNativeDeclarations(source,version,baseline){
       if(env.has(name)&&!duplicate)duplicate={name,pos:position()};
       env.set(name,t);parameters.push({name,type:t});parameterTypes.push(t);
     }while(match(","));
-    need(")");need("->");const resultType=type();
+    need(")");const resultType=match("->")?type():undefined;
+    if(resultType===undefined&&!(["=","requires","ensures"].includes(peek())))
+      fail("expected a result type or a body of "+name,position());
     signatures.set(name,{parameterTypes,resultType});
     declarations.push({name,parameters,resultType,env,duplicate,bodyStart:mark()});
     while(peek()!==";"&&peek()!=="")take();
     need(";");
+  }
+  // Infer only omitted result types, using the ordinary typed expression
+  // parser over the same lexical token array. An unresolved call exposes a
+  // real dependency, rather than guessing from identifier spellings. The
+  // work stack handles forward references without recursive parser calls.
+  const inferred=new Map(declarations.filter(d=>!d.fn&&d.resultType===undefined).map(d=>[d.name,d]));
+  if(inferred.size){
+    // Closure conversion does not need to allocate declarations in a
+    // type-discovery pass. Implicit captures extend both ABI lists equally.
+    function stepType(op,locals,body,args,pos){
+      return checkedInvocation(op,"inline step",args,{parameterTypes:locals.map(v=>v.type),resultType:body.type},pos);
+    }
+    const headers=new Map();
+    function header(d){
+      if(headers.has(d.name))return headers.get(d.name);
+      const cursor=fork(stepType,true);cursor.restore(d.bodyStart);
+      function readClause(c,scope){
+        const kind=c.take();
+        if(c.expr(scope).type!=="bool")fail(kind.s+" must be bool",kind.pos);
+      }
+      while(cursor.peek()==="requires")readClause(cursor,d.env);
+      let types=nativeTypes,bodyStart=cursor.mark();
+      if(cursor.peek()==="ensures"){
+        types=[];let firstError;
+        // Contracts cannot invoke functions. Enumerate the existing finite
+        // type domain using the actual typed parser, including unused aliases.
+        // Do not prefer a type merely because synthesis happens to succeed.
+        for(const type of nativeTypes){
+          const candidate=fork(stepType,true);candidate.restore(cursor.mark());
+          const postEnv=new Map(d.env);postEnv.set("result",type);
+          try{
+            while(candidate.peek()==="requires"||candidate.peek()==="ensures")
+              readClause(candidate,candidate.peek()==="requires"?d.env:postEnv);
+            if(types.length&&bodyStart!==candidate.mark())fail("inconsistent contract boundary of "+d.name);
+            bodyStart=candidate.mark();types.push(type);
+          }catch(error){
+            if(!String(error.message).startsWith("GS "))throw error;
+            firstError??=error;
+          }
+        }
+        if(!types.length)throw firstError;
+      }
+      const result={types,bodyStart};headers.set(d.name,result);return result;
+    }
+    // A uniquely typed relation is sufficient to determine a signature.
+    // Its implementation is still checked normally in the main pass.
+    for(const d of inferred.values()){
+      if(d.duplicate)fail("duplicate parameter "+d.duplicate.name,d.duplicate.pos);
+      const {types}=header(d);
+      if(types.length===1)signatures.get(d.name).resultType=types[0];
+    }
+    for(const start of inferred.values()){
+      if(signatures.get(start.name).resultType!==undefined)continue;
+      const stack=[{d:start}],active=new Set([start.name]);
+      while(stack.length){
+        const frame=stack.at(-1),d=frame.d,{types,bodyStart}=header(d);
+        let body;
+        if(frame.resume){
+          body=frame.resume();
+        }else{
+          const cursor=fork(stepType,true);cursor.restore(bodyStart);
+          if(!cursor.match("=")){
+            if(cursor.peek()===";")fail("ambiguous result type of "+d.name+": "+types.join(", "));
+            cursor.need("=");
+          }
+          body=cursor.expr(d.env,0,0,true);
+        }
+        if(body.dependency!==undefined){
+          const name=body.dependency,dependency=inferred.get(name);
+          if(active.has(name))fail("recursive function dependency not implemented: "+name);
+          if(!dependency)fail("unresolved result type of "+name);
+          frame.resume=body.resume;active.add(name);stack.push({d:dependency});continue;
+        }
+        if(!types.includes(body.type))fail("body type conflicts with result contract of "+d.name);
+        signatures.get(d.name).resultType=body.type;
+        active.delete(d.name);stack.pop();
+      }
+    }
   }
   const functions=[],replacements=new Map();
   function admitBindings(roots){
@@ -314,7 +411,7 @@ function compileNativeDeclarations(source,version,baseline){
     }
     return invocation;
   }
-  for(const {name,fn,parameters,resultType,env,duplicate,bodyStart} of declarations){
+  for(const {name,fn,parameters,env,duplicate,bodyStart} of declarations){
     if(fn){
       restore(bodyStart);
       const body=expr(new Map(fn.parameters.map(p=>[p.name,p.type])),0,0,true);need(";");
@@ -325,19 +422,22 @@ function compileNativeDeclarations(source,version,baseline){
     }
     if(duplicate)fail("duplicate parameter "+duplicate.name,duplicate.pos);
     restore(bodyStart);
+    const resultType=signatures.get(name).resultType;
     const postEnv=new Map(env);postEnv.set("result",resultType);
     const requires=[],ensures=[];
-    while(peek()==="requires"||peek()==="ensures"){
+    function clause(){
       const kind=take(),x=expr(kind.s==="requires"?env:postEnv);
       if(x.type!=="bool")fail(kind.s+" must be bool",kind.pos);
       (kind.s==="requires"?requires:ensures).push(x);
     }
+    while(peek()==="requires"||peek()==="ensures")clause();
     let body;
     if(match("="))body=expr(env,0,0,true);
     else if(peek()===";"){
       body=nativeConstructiveBody(ensures,resultType);
       if(!body)fail("expected a body or a constructive result of "+name);
     }else need("=");
+    while(peek()==="ensures")clause();
     need(";");
     if(body.type!==resultType)fail("body type differs from result type of "+name);
     admitBindings([body,...requires,...ensures]);

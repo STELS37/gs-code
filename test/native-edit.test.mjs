@@ -215,7 +215,7 @@ test("standard MCP accepts a compact declaration and body edit without inspectin
     await client.connect(new StdioClientTransport({command:process.execPath,args:[entry,"--native",file]}));
     const context=await call("gs_native_context",{names:["checkout"],transport:"source"});
     assert.equal(context.transport,"source");assert.match(context.source,/fn checkout\(/);
-    const delta="checkout = remaining(balance,amount); fn remaining(balance:int,amount:int)->int requires balance>=0 && amount>=0 ensures result==(amount<=balance?balance-amount:balance);";
+    const delta="checkout = remaining(balance,amount); fn remaining(balance:int,amount:int) requires balance>=0 && amount>=0 ensures result==(amount<=balance?balance-amount:balance);";
     const r=await call("gs_native_preview",{expectedRevision:context.revision,source:delta,goals:["checkout = before.result"],intendedChanges:[]});
     assert.equal(r.status,"proven");assert.equal(r.taskGoals.status,"proven");
     assert.equal(r.sourceParses,1);

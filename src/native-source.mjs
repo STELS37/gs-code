@@ -1,7 +1,8 @@
 // Lossless semantic source projection. Comments and whitespace are not part
 // of canonical IR; parenthesize expressions so reparsing preserves the tree.
-import {validateNativeProgram,compileNative,nativeConstructiveBody,nativeInlineStepName} from "./native-language.mjs";
+import {validateNativeProgram,compileNative,nativeConstructiveBody,nativeInlineStepName,nativeContractResultTypes} from "./native-language.mjs";
 import {nativePrimitives,isNativeIteration} from "./native-values.mjs";
+import {nativeSignaturePlans} from "./native-semantics.mjs";
 import {nativeOperatorSyntax} from "./native-syntax.mjs";
 import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
@@ -22,8 +23,10 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
     if(e.op==="literal")return atom(e.type==="text"?JSON.stringify(e.value):e.type==="int"&&e.value.startsWith("-")?"int("+e.value+")":String(e.value));
     if(e.op==="var")return atom(e.name);
     if(isNativeIteration(e)||e.op==="call"||Object.hasOwn(nativePrimitives,e.op)){
-      const call=isNativeIteration(e)?e.op:e.callee??e.op,
-        parameters=isNativeIteration(e)?[stepSource?.(e)??e.callee,...args.map(a=>child(a))]:args.map(a=>child(a));
+      const iteration=isNativeIteration(e),call=iteration?e.op:e.callee??e.op;
+      const operands=args.map(a=>child(a)),step=iteration?stepSource?.(e):undefined;
+      const parameters=!iteration?operands:typeof step==="object"?
+        [...operands.slice(0,step.argumentCount),step.text]:[step??e.callee,...operands];
       const parts=[call,"("];for(let i=0;i<parameters.length;i++){if(i)parts.push(", ");parts.push(parameters[i]);}
       parts.push(")");return atom(concat(parts));
     }
@@ -75,15 +78,23 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
     return definitions.length?concat(["let ",definitions.join(", ")," in ",value.text]):value.text;
   });
 }
-export function renderNativeDeclaration(f,{mode="implementation",compact=false,maxCharacters=Infinity,bindings=compact,stepSource}={}){
-  const lines=["fn "+f.name+"("+f.parameters.map(p=>p.name+":"+p.type).join(", ")+") -> "+f.resultType];
-  if(mode==="signatures")return lines[0];
+export function renderNativeDeclaration(f,{mode="implementation",compact=false,maxCharacters=Infinity,bindings=compact,stepSource,inferReturn=compact}={}){
+  const signature="fn "+f.name+"("+f.parameters.map(p=>p.name+":"+p.type).join(", ")+")";
+  if(mode==="signatures")return signature+" -> "+f.resultType;
+  const exact=mode==="implementation"&&compact?nativeConstructiveBody(f.ensures,f.body.op==="if"?f.resultType:undefined):undefined;
+  const omitBody=exact&&nativeExpressionObjectHash(exact)===nativeExpressionObjectHash(f.body);
+  const inferred=mode==="implementation"&&inferReturn&&
+    (!omitBody||nativeContractResultTypes(f.ensures).length===1);
+  const lines=[signature+(inferred?"":" -> "+f.resultType)];
   const requirements=expressions([...f.requires,...f.ensures],maxCharacters,bindings,stepSource);
-  lines.push(...f.requires.map((_,i)=>"  requires "+requirements[i]),...f.ensures.map((_,i)=>"  ensures "+requirements[f.requires.length+i]));
+  const pre=f.requires.map((_,i)=>"  requires "+requirements[i]);
+  const post=f.ensures.map((_,i)=>"  ensures "+requirements[f.requires.length+i]);
+  lines.push(...pre);
+  if(!inferred||omitBody)lines.push(...post);
   if(mode==="implementation"){
-    const exact=compact?nativeConstructiveBody(f.ensures,f.body.op==="if"?f.resultType:undefined):undefined;
-    if(exact&&nativeExpressionObjectHash(exact)===nativeExpressionObjectHash(f.body))lines[lines.length-1]+=";";
-    else lines.push("  = "+expressions([f.body],maxCharacters,bindings,stepSource)[0]+";");
+    if(!omitBody)lines.push("  = "+expressions([f.body],maxCharacters,bindings,stepSource)[0]);
+    if(inferred&&!omitBody)lines.push(...post);
+    lines[lines.length-1]+=";";
   }
   const length=lines.reduce((n,x)=>n+x.length+1,0)-1;
   if(length>maxCharacters)throw new NativeSourceProjectionOverflow();
@@ -91,7 +102,7 @@ export function renderNativeDeclaration(f,{mode="implementation",compact=false,m
 }
 export function renderNativeSource(input){
   const program=validateNativeProgram(input),bindings=program.schema===nativeGraphSchema;
-  const explicit=program.functions.map(f=>renderNativeDeclaration(f,{bindings})).join("\n\n")+"\n";
+  const explicit=program.functions.map(f=>renderNativeDeclaration(f,{bindings,inferReturn:true})).join("\n\n")+"\n";
   // Generated steps are ordinary declarations. Recover anonymous source
   // from an exact generated suffix, without making its technical names
   // part of the authored algorithm. Repeated or independently referenced
@@ -111,41 +122,66 @@ export function renderNativeSource(input){
     if(e.op==="call"&&steps.has(e.callee))directReference=true;
   });
   if(directReference)return explicit;
-  const memo=new Map(),budget=explicit.length;
-  function stepSource(e){
-    const f=steps.get(e.callee);
-    if(!f)return e.callee;
-    if(memo.has(f))return memo.get(f);
-    const names=new Set(),slots=new Map();
-    mapNativeExpressionGraph([f.body],n=>{if(n.callee)names.add(n.callee);});
-    const parameters=f.parameters.map((p,i)=>{
-      let name="p"+i;while(names.has(name))name+="_";
-      slots.set(p.name,name);return name+":"+p.type;
-    });
-    const [body]=mapNativeExpressionGraph([f.body],(n,args)=>
-      n.op==="var"?{...n,name:slots.get(n.name)}:args===undefined?n:{...n,args});
-    // Explicit capture operands preserve eager evaluation, even when a
-    // step never executes. The compiler canonicalizes these parameters.
-    const value="fn("+parameters.join(",")+")=>"+
-      expressions([body],budget,bindings,stepSource)[0];
-    if(value.length>budget)throw new NativeSourceProjectionOverflow();
-    memo.set(f,value);return value;
-  }
-  try{
-    let used=0;const pieces=[];
-    for(const f of program.functions.slice(0,first)){
-      const piece=renderNativeDeclaration(f,{bindings,stepSource,maxCharacters:budget-used});
-      used+=piece.length+(pieces.length?2:1);
-      if(used>=budget)return explicit;
-      pieces.push(piece);
+  const budget=explicit.length;
+  function projectSteps(trailing,recoverCaptures){
+    const memo=new Map();
+    function stepSource(e){
+      const f=steps.get(e.callee);
+      if(!f)return e.callee;
+      const names=new Set(),slots=new Map(),firstUse=new Set();
+      mapNativeExpressionGraph([f.body],n=>{
+        if(n.callee)names.add(n.callee);
+        if(n.op==="var")firstUse.add(n.name);
+      });
+      // Only variable-valued suffix operands can become lexical captures.
+      // Preserve the exact first-use capture order and never move a partial
+      // or computed operand into the step's demand-dependent body.
+      const rule=nativeSignaturePlans[e.op];
+      let captured=[];
+      if(trailing&&recoverCaptures){
+        const suffix=e.args.slice(rule.minimum),parameters=f.parameters.slice(rule.prefix.length);
+        const ordered=[...firstUse].filter(name=>parameters.some(p=>p.name===name));
+        if(suffix.length===parameters.length&&suffix.every(v=>v.op==="var")&&
+          new Set(suffix.map(v=>v.name)).size===suffix.length&&
+          ordered.length===parameters.length&&ordered.every((name,i)=>name===parameters[i].name)){
+          captured=suffix;
+        }
+      }
+      const key=JSON.stringify([f.name,e.op,captured.map(v=>v.name)]);
+      if(memo.has(key))return memo.get(key);
+      const localCount=f.parameters.length-captured.length;
+      captured.forEach((v,i)=>{names.add(v.name);slots.set(f.parameters[localCount+i].name,v.name);});
+      const role=e.op==="map_ints"?["v","i"]:e.op==="fold"?["a","v","i"]:["a","i"];
+      const parameters=f.parameters.slice(0,localCount).map((p,i)=>{
+        let name=role[i]??"c"+(i-role.length);while(names.has(name))name+="_";
+        names.add(name);slots.set(p.name,name);return trailing?name:name+":"+p.type;
+      });
+      const [body]=mapNativeExpressionGraph([f.body],(n,args)=>
+        n.op==="var"?{...n,name:slots.get(n.name)}:args===undefined?n:{...n,args});
+      const text="fn("+parameters.join(",")+")=>"+expressions([body],budget,bindings,stepSource)[0];
+      if(text.length>budget)throw new NativeSourceProjectionOverflow();
+      const value=trailing?{text,argumentCount:e.args.length-captured.length}:text;
+      memo.set(key,value);return value;
     }
-    const source=pieces.join("\n\n")+"\n";
-    // A source view is not a rewrite of the program. Check exact identity
-    // including declaration order, capture order, and every contract.
-    if(source.length<explicit.length&&compileNative(source,{schema:program.schema}).semanticHash===program.semanticHash)
-      return source;
-  }catch(error){
-    if(!(error instanceof NativeSourceProjectionOverflow)&&!String(error.message).startsWith("GS "))throw error;
+    try{
+      let used=0;const pieces=[];
+      for(const f of program.functions.slice(0,first)){
+        const piece=renderNativeDeclaration(f,{bindings,stepSource,inferReturn:true,maxCharacters:budget-used});
+        used+=piece.length+(pieces.length?2:1);
+        if(used>=budget)return;
+        pieces.push(piece);
+      }
+      const source=pieces.join("\n\n")+"\n";
+      // The source view is not a rewrite: declaration order, captures,
+      // proof contracts and the complete original identity must agree.
+      if(source.length<budget&&compileNative(source,{schema:program.schema}).semanticHash===program.semanticHash)
+        return source;
+    }catch(error){
+      if(!(error instanceof NativeSourceProjectionOverflow)&&!String(error.message).startsWith("GS "))throw error;
+    }
   }
-  return explicit;
+  // Input-first notation can change the encounter order of nested step
+  // declarations. Preserve the exact historical graph with the explicit
+  // projection whenever that order or a lexical capture cannot be recovered.
+  return projectSteps(true,true)??projectSteps(true,false)??projectSteps(false,false)??explicit;
 }
