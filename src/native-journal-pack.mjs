@@ -189,10 +189,23 @@ export function createNativeJournalFingerprintCache(maxFiles=4096){
     clear(){entries.clear();}
   });
 }
-const sourceProofSchema="gs-code/native-journal-source-pages-v1",sourceBlockBytes=64*1024;
+const sourceProofSchema="gs-code/native-journal-source-pages-v1";
+export const nativeVerifiedBlockBytes=64*1024;
+const sourceBlockBytes=nativeVerifiedBlockBytes;
 const sourceHash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const sourceNatural=n=>Number.isSafeInteger(n)&&n>=0;
 const sourceFail=message=>{throw new Error("Native journal source "+message);};
+// One fixed-block integrity primitive for source files and embedded
+// derived sections. Callers own the enclosing authenticated directory.
+export function readNativeVerifiedBlock(fd,base,length,digests,index,label="Native verified block"){
+  if(!sourceNatural(base)||!sourceNatural(length)||!sourceNatural(index)||
+    !Buffer.isBuffer(digests)||digests.length!==Math.ceil(length/sourceBlockBytes)*32||
+    index>=digests.length/32)throw new Error(label+" invalid coordinates");
+  const offset=index*sourceBlockBytes,value=readExact(fd,Math.min(sourceBlockBytes,length-offset),base+offset);
+  if(!createHash("sha256").update(value).digest().equals(digests.subarray(index*32,index*32+32)))
+    throw new Error(label+" fingerprint mismatch at block "+index);
+  return value;
+}
 export function nativeJournalPrefixDigest(directory,revision,{from=0,fingerprints,captureProof=false,committedSource}={}){
   if(!sourceNatural(revision)||!sourceNatural(from)||from>revision)
     throw new Error("Invalid native journal digest revision");
@@ -327,10 +340,8 @@ export function createNativeJournalSourceReader(directory,proof,{from,through,di
       const key=identity+":"+index;
       let value=cache.get(key);
       if(value){hits++;cache.delete(key);cache.set(key,value);return value;}
-      const offset=index*sourceBlockBytes,length=Math.min(sourceBlockBytes,file.bytes-offset);
-      value=readExact(fd,length,offset);readBytes+=length;verifiedBlocks++;
-      if(!createHash("sha256").update(value).digest().equals(file.blocks.subarray(index*32,index*32+32)))
-        sourceFail("block fingerprint mismatch at revision "+revision+" block "+index);
+      value=readNativeVerifiedBlock(fd,0,file.bytes,file.blocks,index,
+        "Native journal source block");readBytes+=value.length;verifiedBlocks++;
       if(cache.size===capacity)cache.delete(cache.keys().next().value);
       cache.set(key,value);return value;
     }

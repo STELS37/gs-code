@@ -115,7 +115,9 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
         if(estimate>captured.bytes*maxRatio)return false;
         staged=candidate;return true;
       };
-      direct=stageDirect?.(target);
+      direct=stageDirect?.(target,{acceptAttachment:candidate=>
+        candidate.bytes+Buffer.byteLength(JSON.stringify({...envelope(candidate.rawBytes),shared:candidate.descriptor}))+512
+          <=captured.bytes*maxRatio});
       if(!useShared(direct)){
         direct?.discard?.();
         raw=encode();

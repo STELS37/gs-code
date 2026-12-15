@@ -3,11 +3,14 @@
 // from the row counts. Object bodies and secondary receipt indexes are not
 // duplicated. The ordinary program journal validates the restored rows.
 import {createHash,randomUUID} from "node:crypto";
-import {openSync,closeSync,readSync,writeSync,writeFileSync,fsyncSync,linkSync,unlinkSync,fstatSync} from "node:fs";
+import {openSync,closeSync,readSync,writeSync,writeFileSync,fsyncSync,linkSync,unlinkSync,fstatSync,ftruncateSync} from "node:fs";
 import path from "node:path";
 import {syncDirectory} from "./native-journal.mjs";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {hashObject} from "./snapshot.mjs";
+import {emptyNativePostingGroup,createNativeMemoryPostings,nativeMemorySelectionDomains,
+  nativeMemorySelectionKeys,nativeMemorySelectionKey} from "./native-memory-postings.mjs";
+import {nativeVerifiedBlockBytes,readNativeVerifiedBlock} from "./native-journal-pack.mjs";
 import {nativeObjectPageSize,nativeObjectRecordStream,writeNativeObjectRecordStream,readNativeObjectRecordStream,
   readVerifiedNativeObjectPage,openNativeObjectPageDirectory} from "./native-journal-object-pages.mjs";
 
@@ -492,6 +495,8 @@ const sharedSchema="gs-code/native-program-index-file-v1",
   tupleSchema="gs-code/native-hash-tuple-file-v1",tupleMagic=Buffer.from("GSTIX001"),
   catalogSchema="gs-code/native-memory-index-file-v1",pagedCatalogSchema="gs-code/native-memory-index-file-v2",
   authenticatedCatalogSchema="gs-code/native-memory-index-file-v3",
+  selectionCatalogSchema="gs-code/native-memory-index-file-v4",
+  selectionSchema="gs-code/native-memory-selection-postings-v1",
   summarySchema="gs-code/native-memory-summary-pages-v1";
 const fileName=(revision,digest)=>".index-"+String(revision).padStart(16,"0")+"-"+digest+".bin";
 function readExact(fd,target,offset,length,position){
@@ -1266,14 +1271,196 @@ function streamKeySection(source,write,authenticated=false){
   if(wrapped)write(wrapped.directory);
   return wrapped?.descriptor??content;
 }
+function createSelectionProjection(){
+  const domains=Object.fromEntries(nativeMemorySelectionDomains.map(name=>[name,createNativeMemoryPostings()]));
+  let records=0;
+  return {get records(){return records;},
+    append(summary){
+      records++;
+      for(const [domain,key] of nativeMemorySelectionKeys(summary))domains[domain].append(key,records);
+    },
+    stats:()=>Object.fromEntries(nativeMemorySelectionDomains.map(domain=>{
+      const {groups,entries}=domains[domain].stats();return [domain,{groups,entries}];
+    })),
+    *groups(){
+      for(const domain of nativeMemorySelectionDomains)
+        for(const [key,group] of domains[domain].localGroups())yield {domain,key,group};
+    },
+    clear(){for(const group of Object.values(domains))group.clear();records=0;}
+  };
+}
+function* selectionLayout(projection){
+  let offset=0;
+  for(const {domain,key,group} of projection.groups()){
+    let first,last,count=0;
+    for(const sequence of group){
+      if(count&&sequence<=last)fail("invalid selection posting order");
+      if(!count)first=sequence;last=sequence;count++;
+    }
+    if(!count||count!==group.size||first<1||last>projection.records)fail("invalid selection posting group");
+    const range=last-first+1===count,pair=!range&&count===2,
+      external=!range&&!pair,tuple=[first,count,range?-1:pair?last:offset];
+    yield {key:nativeMemorySelectionKey(domain,key),group,tuple,external};
+    if(external)offset+=count;
+  }
+}
+const selectionIdentity=({records,directory,values})=>hashObject([selectionSchema,records,directory,values]);
+function writeSharedSelections(fd,base,projection){
+  if(fstatSync(fd).size!==base)fail("invalid selection section base");
+  const keys=createNativeHashTupleIndex(3);
+  let count=0,position=base;
+  const write=bytes=>{writeExact(fd,bytes,position);position+=bytes.length;};
+  try{
+    for(const row of selectionLayout(projection)){
+      if(!keys.insert(row.key,row.tuple))fail("duplicate selection key");
+      if(row.external)count+=row.tuple[1];
+    }
+    if(!natural(count)||!natural(count*4))fail("invalid selection value count");
+    const metadata={records:projection.records,domains:projection.stats(),values:count},
+      directory=streamTupleSection(keys.sortedSource(),metadata,write,true).descriptor,
+      rawBytes=count*4,digests=Buffer.allocUnsafe(Math.ceil(rawBytes/nativeVerifiedBlockBytes)*32),
+      buffer=Buffer.allocUnsafe(nativeVerifiedBlockBytes);
+    let used=0,emitted=0,pages=0;
+    function flush(){
+      if(!used)return;
+      const bytes=buffer.subarray(0,used);
+      createHash("sha256").update(bytes).digest().copy(digests,pages++*32);
+      write(bytes);used=0;
+    }
+    for(const row of selectionLayout(projection))if(row.external)
+      for(const sequence of row.group){
+        buffer.writeUInt32LE(sequence,used);used+=4;emitted++;
+        if(used===buffer.length)flush();
+      }
+    flush();
+    if(emitted!==count||pages*32!==digests.length)fail("incomplete selection values");
+    write(digests);
+    const values={count,bytes:rawBytes+digests.length,directoryHash:shaBytes(digests)},
+      body={records:projection.records,directory,values};
+    return {schema:selectionSchema,digest:selectionIdentity(body),bytes:position-base,...body};
+  }finally{keys.clear();}
+}
+function openSharedSelections(file,descriptor,base,fileBytes,projection){
+  const {records,directory,values}=descriptor??{},rawBytes=values?.count*4;
+  if(descriptor?.schema!==selectionSchema||!natural(records)||records<1||records>0xffffffff||
+    directory?.schema!==authenticatedKeySchema||directory.content?.schema!==tupleSchema||directory.content.width!==3||
+    !natural(directory.bytes)||!natural(values?.count)||!natural(rawBytes)||!hash(values.directoryHash)||
+    values.bytes!==rawBytes+Math.ceil(rawBytes/nativeVerifiedBlockBytes)*32||
+    descriptor.bytes!==directory.bytes+values.bytes||base+descriptor.bytes!==fileBytes||
+    descriptor.digest!==selectionIdentity(descriptor))fail("invalid selection section descriptor");
+  let opened,fd,closed=false;
+  const cache=new Map(),capacity=8;
+  let reads=0,hits=0,used=0;
+  function validateTuple(tuple){
+    const [first,count,offset]=tuple;
+    if(!natural(first)||!first||first>records||!natural(count)||!count||count>records||
+      (offset===-1?first+count-1>records:
+        count===1||count===2&&(offset<=first||offset>records)||
+        count>=3&&(!natural(offset)||offset>values.count-count)))
+      fail("invalid selection group coordinates");
+  }
+  try{
+    opened=openAuthenticatedKeyIndex(file,directory,{sectionOffset:base,fileBytes,verifyAll:!!projection,validateTuple});
+    const meta=opened.metadata,domains=meta?.domains;
+    if(meta?.records!==records||meta.values!==values.count||!domains||
+      Object.keys(domains).length!==nativeMemorySelectionDomains.length||
+      nativeMemorySelectionDomains.some(domain=>!natural(domains[domain]?.groups)||!natural(domains[domain]?.entries)||
+        domains[domain].groups>domains[domain].entries)||
+      nativeMemorySelectionDomains.reduce((n,domain)=>n+domains[domain].groups,0)!==directory.objects)
+      fail("invalid selection metadata");
+    const valueBase=base+directory.bytes,digests=Buffer.allocUnsafe(Math.ceil(rawBytes/nativeVerifiedBlockBytes)*32);
+    fd=openSync(file,"r");
+    if(fstatSync(fd,{bigint:true}).size!==BigInt(fileBytes))fail("selection file size mismatch");
+    readExact(fd,digests,0,digests.length,valueBase+rawBytes);
+    if(shaBytes(digests)!==values.directoryHash)fail("selection value directory fingerprint mismatch");
+    function block(page){
+      if(closed)fail("closed shared selections");
+      let bytes=cache.get(page);
+      if(bytes){hits++;cache.delete(page);cache.set(page,bytes);return bytes;}
+      bytes=readNativeVerifiedBlock(fd,valueBase,rawBytes,digests,page,"Native selection value block");reads++;
+      if(cache.size===capacity){
+        const key=cache.keys().next().value;used-=cache.get(key).length;cache.delete(key);
+      }
+      cache.set(page,bytes);used+=bytes.length;return bytes;
+    }
+    const cells=nativeVerifiedBlockBytes/4;
+    function at(ordinal){
+      const value=block(Math.floor(ordinal/cells)).readUInt32LE(ordinal%cells*4);
+      if(!value||value>records)fail("invalid selection ordinal");return value;
+    }
+    function view(tuple){
+      if(tuple===undefined)return emptyNativePostingGroup;
+      validateTuple(tuple);
+      const [first,size,offset]=tuple;
+      if(offset===-1)return {size,has:n=>natural(n)&&n>=first&&n<first+size,
+        *[Symbol.iterator](){for(let n=first;n<first+size;n++)yield n;}};
+      if(size===2)return {size,has:n=>n===first||n===offset,*[Symbol.iterator](){yield first;yield offset;}};
+      return {size,has(n){
+        if(!natural(n)||n<first||n>records)return false;
+        let lo=0,hi=size;
+        while(lo<hi){
+          const mid=lo+Math.floor((hi-lo)/2),value=at(offset+mid);
+          if(value===n)return true;
+          if(value<n)lo=mid+1;else hi=mid;
+        }
+        return false;
+      },*[Symbol.iterator](){
+        let previous=0;
+        for(let i=offset;i<offset+size;){
+          const page=Math.floor(i/cells),bytes=block(page),end=Math.min(offset+size,(page+1)*cells);
+          for(;i<end;i++){
+            const value=bytes.readUInt32LE(i%cells*4);
+            if(value<=previous||value>records)fail("invalid selection ordinal order");
+            previous=value;yield value;
+          }
+        }
+      }};
+    }
+    if(projection){
+      if(projection.records!==records||hashObject(projection.stats())!==hashObject(domains))
+        fail("selection projection metadata mismatch");
+      let groups=0,externalValues=0;
+      for(const row of selectionLayout(projection)){
+        const tuple=opened.reader.findTuple(row.key);
+        if(!tuple||tuple.some((value,i)=>value!==row.tuple[i]))fail("selection group differs from summaries");
+        const actual=view(tuple)[Symbol.iterator]();
+        for(const value of row.group){
+          const next=actual.next();
+          if(next.done||next.value!==value)fail("selection posting differs from summaries");
+        }
+        if(!actual.next().done)fail("trailing selection postings");
+        if(row.external)externalValues+=row.tuple[1];
+        groups++;
+      }
+      if(groups!==directory.objects||externalValues!==values.count)fail("incomplete selection projection");
+    }
+    return Object.freeze({records,
+      domain(name){
+        if(!nativeMemorySelectionDomains.includes(name))fail("invalid selection domain");
+        return Object.freeze({get:key=>key===undefined?emptyNativePostingGroup:
+          view(opened.reader.findTuple(nativeMemorySelectionKey(name,key))),
+          stats:()=>({...domains[name]})});
+      },
+      stats(){
+        const keys=opened.reader.stats();
+        return {records,groups:directory.objects,values:values.count,fileBytes:descriptor.bytes,
+          allocatedBytes:keys.allocatedBytes+digests.length+used,directory:keys,
+          valueReads:reads,valueHits:hits,valueCacheBytes:used,valueDirectoryBytes:digests.length};
+      },
+      close(){
+        if(closed)return;closed=true;opened.reader.close();
+        if(fd!==undefined){closeSync(fd);fd=undefined;}cache.clear();used=0;
+      }});
+  }catch(error){opened?.reader.close();if(fd!==undefined)closeSync(fd);throw error;}
+}
 function catalogIdentity(sections){return hashObject([catalogSchema,sections]);}
 // Summary pages reuse the journal's authenticated ordered object format.
 // Verification scans the logical rows once, retaining only page hashes
 // and a temporary numeric shape projection for tuple validation.
-function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false}={}){
+function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false,collectSelections=false}={}){
   if(descriptor?.schema!==summarySchema||!natural(descriptor.revision)||!natural(descriptor.records)||
     !descriptor.records||descriptor.records>0xffffffff||!natural(descriptor.bytes)||!descriptor.bytes||
-    !hash(descriptor.recordHash)||base+descriptor.bytes!==fileBytes)fail("invalid summary pages descriptor");
+    !hash(descriptor.recordHash)||base+descriptor.bytes>fileBytes)fail("invalid summary pages descriptor");
   const pageSize=descriptor.pageSize??nativeObjectPageSize,proof=descriptor.proof,
     pages=Math.ceil(descriptor.records/pageSize),shapeBytes=Math.ceil(descriptor.records/8),
     contentBytes=proof?proof.contentBytes:descriptor.bytes;
@@ -1286,7 +1473,8 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false}
     const initial=fstatSync(fd,{bigint:true});
     if(initial.size!==BigInt(fileBytes)||pages*24>=contentBytes)fail("summary file size mismatch");
     let prefix,kinds,keys,verified,proofVerified,openingBytes=0,occurrences=0,
-      handoffBits=new Uint8Array(shapeBytes),checkedRows=0;
+      handoffBits=new Uint8Array(shapeBytes),checkedRows=0,
+      selectionProjection=collectSelections?createSelectionProjection():undefined;
     if(proof){
       const directory=Buffer.allocUnsafe(pages*32+shapeBytes);
       readExact(fd,directory,0,directory.length,base+contentBytes);
@@ -1311,6 +1499,7 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false}
             prefix[at+1]=prefix[at]+count;kinds[at]=row.kind==="task"?1:2;
             if(row.kind==="handoff")handoffBits[Math.floor(at/8)]|=1<<(at%8);
             keys.write(row.id,at*32,32,"hex");
+            selectionProjection?.append(row);
           }
         }});
       verified=entry?.[nativeObjectRecordStream];occurrences=prefix[descriptor.records];openingBytes+=contentBytes;
@@ -1328,12 +1517,32 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false}
       }
     }
     if(!sameFile(initial,fstatSync(fd,{bigint:true})))fail("summary file changed during opening");
-    const shape=Object.freeze({records:descriptor.records,occurrences,
-      handoffBytes:handoffBits.byteLength,isHandoff(sequence){
-        const ordinal=sequence-1;
-        return natural(ordinal)&&ordinal<descriptor.records&&
-          (handoffBits[Math.floor(ordinal/8)]&(1<<(ordinal%8)))!==0;
-      }});
+    const count=descriptor.records;
+    function isHandoff(sequence){
+      const ordinal=sequence-1;
+      return natural(ordinal)&&ordinal<count&&(handoffBits[ordinal>>>3]&(1<<(ordinal&7)))!==0;
+    }
+    function popcount(byte){
+      byte-=byte>>>1&0x55;byte=(byte&0x33)+(byte>>>2&0x33);return (byte+(byte>>>4))&15;
+    }
+    let handoffCount=0;
+    for(const byte of handoffBits)handoffCount+=popcount(byte);
+    const kindGroups=Object.fromEntries(["task","handoff"].map(kind=>{
+      const handoff=kind==="handoff";
+      return [kind,Object.freeze({size:handoff?handoffCount:count-handoffCount,
+        has:sequence=>natural(sequence)&&sequence>=1&&sequence<=count&&isHandoff(sequence)===handoff,
+        *[Symbol.iterator](){
+          for(let i=0;i<handoffBits.length;i++){
+            let byte=handoff?handoffBits[i]:~handoffBits[i]&255;
+            if(i===handoffBits.length-1&&count%8)byte&=(1<<(count%8))-1;
+            while(byte){
+              const bit=31-Math.clz32(byte&-byte);yield i*8+bit+1;byte&=byte-1;
+            }
+          }
+        }})];
+    }));
+    const shape=Object.freeze({records:count,occurrences,handoffBytes:handoffBits.byteLength,isHandoff,
+      kind:kind=>Object.hasOwn(kindGroups,kind)?kindGroups[kind]:emptyNativePostingGroup});
     // The independently checked publication directory or the full scan
     // supplies exactly the same physical page reader.
     proofVerified=undefined;
@@ -1398,17 +1607,19 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false}
         authenticated:!!proof,openingBytes,openingDecodedRows:checkedRows}),
       close(){if(fd!==undefined){closeSync(fd);fd=undefined;}cache.clear();used=0;}
     });
-    const result={reader,prefix,kinds,keys};
+    const result={reader,prefix,kinds,keys,selectionProjection};
     // Do not retain verification scratch through reader closures.
-    prefix=kinds=keys=undefined;return result;
+    prefix=kinds=keys=selectionProjection=undefined;return result;
   }catch(error){if(fd!==undefined)closeSync(fd);throw error;}
 }
 function pagedCatalogIdentity(sections,primary,summaries){return hashObject([pagedCatalogSchema,sections,primary,summaries]);}
-const authenticatedCatalogIdentity=(sections,primary,summaries)=>
-  hashObject([authenticatedCatalogSchema,sections,primary??null,summaries??null]);
+const authenticatedCatalogIdentity=(sections,primary,summaries,postings)=>
+  postings?hashObject([selectionCatalogSchema,sections,primary,summaries,postings]):
+    hashObject([authenticatedCatalogSchema,sections,primary??null,summaries??null]);
 function openSharedMemoryIndex(file,descriptor,{verifyAll=false}={}){
-  const sections=descriptor?.sections,authenticated=descriptor?.schema===authenticatedCatalogSchema,
-    summaryDescriptor=descriptor?.summaries,primaryDescriptor=descriptor?.primary,
+  const sections=descriptor?.sections,sharedSelections=descriptor?.schema===selectionCatalogSchema,
+    authenticated=descriptor?.schema===authenticatedCatalogSchema||sharedSelections,
+    summaryDescriptor=descriptor?.summaries,primaryDescriptor=descriptor?.primary,selectionDescriptor=descriptor?.postings,
     paged=descriptor?.schema===pagedCatalogSchema||authenticated&&summaryDescriptor!==undefined,
     body=section=>authenticated?section?.content:section,
     validSection=(section,schema,width)=>natural(section?.bytes)&&
@@ -1416,21 +1627,25 @@ function openSharedMemoryIndex(file,descriptor,{verifyAll=false}={}){
       (width===undefined||body(section).width===width),
     openSection=(section,options)=>authenticated?
       openAuthenticatedKeyIndex(file,section,{...options,verifyAll}):openNativeSharedProgramIndex(file,section,options);
-  if(![catalogSchema,pagedCatalogSchema,authenticatedCatalogSchema].includes(descriptor?.schema)||
+  if(![catalogSchema,pagedCatalogSchema,authenticatedCatalogSchema,selectionCatalogSchema].includes(descriptor?.schema)||
+    (sharedSelections?selectionDescriptor?.schema!==selectionSchema||!natural(selectionDescriptor.bytes)||
+      !paged||selectionDescriptor.records!==summaryDescriptor.records:selectionDescriptor!==undefined)||
     !Array.isArray(sections)||sections.length!==2||sections.some((section,i)=>!validSection(section,tupleSchema,i+2))||
     (paged?!validSection(primaryDescriptor,sharedSchema)||primaryDescriptor.objects!==summaryDescriptor?.records||
       authenticated&&!summaryDescriptor?.proof:
       summaryDescriptor!==undefined||primaryDescriptor!==undefined)||
-    descriptor.digest!==(authenticated?authenticatedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):
+    descriptor.digest!==(authenticated?authenticatedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor,selectionDescriptor):
       paged?pagedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):catalogIdentity(sections))||
-    descriptor.bytes!==sections.reduce((n,s)=>n+s.bytes,0)+(paged?summaryDescriptor?.bytes+primaryDescriptor.bytes:0))
+    descriptor.bytes!==sections.reduce((n,s)=>n+s.bytes,0)+(paged?summaryDescriptor?.bytes+primaryDescriptor.bytes:0)+(selectionDescriptor?.bytes??0))
     fail("invalid shared memory index descriptor");
-  let whole,expressions,summaryPages,identities,positions,prefix,kinds;
+  let whole,expressions,summaryPages,identities,positions,prefix,kinds,selections,selectionProjection;
   try{
     if(paged){
       const base=sections[0].bytes+sections[1].bytes,
-        opened=openSharedSummaryPages(file,summaryDescriptor,base+primaryDescriptor.bytes,descriptor.bytes,{verifyAll:!authenticated||verifyAll});
+        opened=openSharedSummaryPages(file,summaryDescriptor,base+primaryDescriptor.bytes,descriptor.bytes,
+          {verifyAll:!authenticated||verifyAll,collectSelections:sharedSelections&&verifyAll});
       summaryPages=opened.reader;prefix=opened.prefix;kinds=opened.kinds;
+      selectionProjection=opened.selectionProjection;opened.selectionProjection=undefined;
       // Verify that the sorted exact-key directory is a bijection to
       // the authenticated ordered summary rows. Temporary packed bytes
       // are discarded before the resident reader is returned.
@@ -1477,10 +1692,19 @@ function openSharedMemoryIndex(file,descriptor,{verifyAll=false}={}){
       }});
     prefix=kinds=undefined;
     if(expressions.metadata!==null)fail("invalid expression catalog metadata");
+    if(sharedSelections){
+      selections=openSharedSelections(file,selectionDescriptor,descriptor.bytes-selectionDescriptor.bytes,
+        descriptor.bytes,selectionProjection);
+      selectionProjection?.clear();selectionProjection=undefined;
+    }
     return {metadata:paged?{...metadata,summaries}:metadata,
-      readers:{fragments:whole.reader,expressions:expressions.reader,...(paged?{summaries:summaryPages,identities:identities.reader}:{})},
-      reader:{close(){whole.reader.close();expressions.reader.close();summaryPages?.close();identities?.reader.close();}}};
-  }catch(error){whole?.reader.close();expressions?.reader.close();summaryPages?.close();identities?.reader.close();throw error;}
+      readers:{fragments:whole.reader,expressions:expressions.reader,...(paged?{summaries:summaryPages,identities:identities.reader}:{}),
+        ...(selections?{selections}:{})},
+      reader:{close(){whole.reader.close();expressions.reader.close();summaryPages?.close();identities?.reader.close();selections?.close();}}};
+  }catch(error){
+    whole?.reader.close();expressions?.reader.close();summaryPages?.close();identities?.reader.close();selections?.close();
+    selectionProjection?.clear();throw error;
+  }
 }
 export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,authenticatedPages=false}={}){
   if(!natural(minObjects)||minObjects<1)fail("invalid shared memory index threshold");
@@ -1498,14 +1722,16 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
         descriptor={schema:catalogSchema,digest:catalogIdentity(sections),bytes:first.bytes.length+second.bytes.length,sections};
       return stageSharedAttachment(directory,revision,descriptor,[first.bytes,second.bytes],file=>openSharedMemoryIndex(file,descriptor));
     },
-    stageDirect(snapshot,revision){
-      const {summaries,fragments,expressions,primary,pagedSummaries=false,summaryPageSize=nativeObjectPageSize}=snapshot,
+    stageDirect(snapshot,revision,{acceptAttachment}={}){
+      const {summaries,fragments,expressions,primary,pagedSummaries=false,summaryPageSize=nativeObjectPageSize,
+        sharedSelections=false}=snapshot,
         first=fragments.locations,second=expressions.locations;
       if(pagedSummaries&&primary?.count!==summaries.length)fail("invalid paged primary source");
+      if(sharedSelections&&(!authenticatedPages||!pagedSummaries))fail("shared selections require authenticated primary pages");
       if(first.count+second.count+(pagedSummaries?primary.count:0)<minObjects)return undefined;
       const meta={...(pagedSummaries?{}:{summaries}),fragments:{stats:fragments.stats,expressions:{stats:expressions.stats}}},
         temporary=path.join(directory,".stage-index-"+randomUUID());
-      let fd,discarded=false;
+      let fd,discarded=false,selectionProjection;
       const discard=()=>{
         if(discarded)return;
         try{unlinkSync(temporary);}catch(error){if(error.code!=="ENOENT")throw error;}
@@ -1516,10 +1742,11 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
         const write=bytes=>writeFileSync(fd,bytes),
           a=streamTupleSection(first,meta,write,authenticatedPages),b=streamTupleSection(second,null,write,authenticatedPages),
           sections=[a.descriptor,b.descriptor],base=a.descriptor.bytes+b.descriptor.bytes;
-        let summaryBytes=0,summaryDescriptor,summaryMetrics,primaryDescriptor;
+        let summaryBytes=0,summaryDescriptor,summaryMetrics,primaryDescriptor,selectionDescriptor;
         if(pagedSummaries){
           primaryDescriptor=streamKeySection(primary,write,authenticatedPages);
           let emitted=0,occurrences=0;
+          selectionProjection=sharedSelections?createSelectionProjection():undefined;
           const handoffs=authenticatedPages?Buffer.alloc(Math.ceil(summaries.length/8)):undefined,
             summaryBase=base+primaryDescriptor.bytes;
           const written=writeNativeObjectRecordStream(fd,{schema:summarySchema,kind:"agent-memory",revision,
@@ -1532,6 +1759,7 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
                 occurrences+=count;
                 if(row.kind==="handoff")handoffs[emitted>>>3]|=1<<(emitted&7);
               }
+              selectionProjection?.append(row);
               summaryBytes+=Buffer.byteLength(JSON.stringify(row))+(emitted++?1:0);yield row;
             }
           },{base:summaryBase,pageSize:summaryPageSize,authenticate:authenticatedPages});
@@ -1546,18 +1774,36 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
             recordHash:written.entry.recordHash,...(proof?{proof}:{}),
             ...(summaryPageSize!==nativeObjectPageSize?{pageSize:summaryPageSize}:{})};
         }
-        const descriptor={schema:authenticatedPages?authenticatedCatalogSchema:pagedSummaries?pagedCatalogSchema:catalogSchema,
-          digest:authenticatedPages?authenticatedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):
+        const primaryBytes=base+(primaryDescriptor?.bytes??0)+(summaryDescriptor?.bytes??0);
+        if(selectionProjection){
+          selectionDescriptor=writeSharedSelections(fd,primaryBytes,selectionProjection);
+          selectionProjection.clear();selectionProjection=undefined;
+        }
+        const describe=()=>({schema:selectionDescriptor?selectionCatalogSchema:
+            authenticatedPages?authenticatedCatalogSchema:pagedSummaries?pagedCatalogSchema:catalogSchema,
+          digest:authenticatedPages?authenticatedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor,selectionDescriptor):
             pagedSummaries?pagedCatalogIdentity(sections,primaryDescriptor,summaryDescriptor):catalogIdentity(sections),
-          bytes:base+(primaryDescriptor?.bytes??0)+(summaryDescriptor?.bytes??0),sections,
-          ...(pagedSummaries?{primary:primaryDescriptor,summaries:summaryDescriptor}:{})},
+          bytes:primaryBytes+(selectionDescriptor?.bytes??0),sections,
+          ...(pagedSummaries?{primary:primaryDescriptor,summaries:summaryDescriptor}:{}),
+          ...(selectionDescriptor?{postings:selectionDescriptor}:{})}),
           rawBytes=Buffer.byteLength(JSON.stringify({summaries:pagedSummaries?[]:summaries,fragments:{stats:fragments.stats,locations:[],
             expressions:{stats:expressions.stats,locations:[]}}}))+a.jsonBytes+b.jsonBytes+summaryBytes;
+        let descriptor=describe(),selectionOmittedBytes=0;
+        // Sharing the secondary projection must not sacrifice an already
+        // economical primary catalog. Discard only the optional section
+        // using the recovery protocol's exact admission calculation.
+        if(selectionDescriptor&&acceptAttachment&&!acceptAttachment({descriptor,bytes:descriptor.bytes,rawBytes})){
+          selectionOmittedBytes=selectionDescriptor.bytes;selectionDescriptor=undefined;
+          ftruncateSync(fd,primaryBytes);descriptor=describe();
+        }
         fsyncSync(fd);closeSync(fd);fd=undefined;
         return {descriptor,bytes:descriptor.bytes,rawBytes,discard,
           metrics:{streamed:true,objects:first.count+second.count,
             mergedObjects:first.sharedObjects+second.sharedObjects,sortedObjects:first.tailObjects+second.tailObjects,
-            outputBufferBytes:Math.max(a.bufferBytes,b.bufferBytes),
+            outputBufferBytes:Math.max(a.bufferBytes,b.bufferBytes,selectionDescriptor?nativeVerifiedBlockBytes:0),
+            ...(selectionDescriptor?{selectionGroups:selectionDescriptor.directory.objects,
+              selectionValues:selectionDescriptor.values.count,selectionBytes:selectionDescriptor.bytes}:{}),
+            ...(selectionOmittedBytes?{selectionOmittedBytes}:{}),
             ...(summaryMetrics?{summaryPages:summaryMetrics.pages,summaryRecords:summaryMetrics.records,
               summaryBytes:summaryMetrics.storedBytes,peakSummaryPageRecords:summaryMetrics.peakPageRecords,
               summaryPageSize,
@@ -1581,7 +1827,7 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
           }};
       }catch(error){
         if(fd!==undefined)closeSync(fd);
-        discard();throw error;
+        selectionProjection?.clear();discard();throw error;
       }
     },
     open(descriptor,revision,options){

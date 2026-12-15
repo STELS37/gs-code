@@ -802,3 +802,60 @@ test("a new program checkpoint extends the previous source commitment without re
     assert.deepEqual(store.checkout(96).program,program(1));
   }finally{store.close();}
 });
+
+test("shared secondary groups retain exact ranges pairs and sparse ordinals with authenticated demand",t=>{
+  const dir=fixture(t),count=20001,codec=createNativeSharedMemoryIndexCodec(dir,{minObjects:1,authenticatedPages:true}),
+    keys=createNativeProgramLocations(),fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3);
+  const baseline=hashObject("selection baseline"),goal=hashObject("selection goal");
+  const summaries=Array.from({length:count},(_,i)=>({kind:"task",id:hashObject(["selection",i]),
+    revision:Math.floor(i/3),baseline,goalsHash:goal,goalCount:3,
+    functions:["all",i%2?"odd":"even",...(i===0||i===count-1?["pair"]:[])]}));
+  for(const row of summaries)keys.appendVerified(row.id);
+  const snapshot={summaries,pagedSummaries:true,summaryPageSize:16,sharedSelections:true,
+    primary:keys.sortedSource(),fragments:{stats:{},locations:fragments.sortedSource()},
+    expressions:{stats:{},locations:nodes.sortedSource()}};
+  const stage=codec.stageDirect(snapshot,1);stage.publish();
+  const descriptor=stage.descriptor,file=path.join(dir,readdirSync(dir).find(name=>name.startsWith(".index-")));
+  assert.equal(descriptor.schema,"gs-code/native-memory-index-file-v4");
+  assert.ok(descriptor.postings.values.count>16384);
+  let opened=codec.open(descriptor,1);
+  try{
+    const shared=opened.readers.selections,functions=shared.domain("byFunction");
+    assert.equal(shared.stats().directory.verifiedPages,0);
+    assert.equal(shared.stats().valueReads,0);
+    const range=functions.get("all");
+    assert.equal(range.size,count);assert.equal(range.has(count),true);assert.equal(range.has(count+1),false);
+    assert.deepEqual([...functions.get("pair")],[1,count]);
+    assert.equal(shared.stats().valueReads,0);
+    const sparse=functions.get("even"),expected=Array.from({length:10001},(_,i)=>i*2+1);
+    assert.equal(sparse.size,expected.length);
+    assert.deepEqual([...sparse],expected);
+    for(const n of [0,1,2,3,4096,16383,16384,count,count+1])assert.equal(sparse.has(n),expected.includes(n));
+    assert.deepEqual([...shared.domain("byRevision").get(123)],[370,371,372]);
+    assert.equal(shared.domain("byGoal").get(goal).size,count);
+    assert.equal(shared.domain("byTask").get(summaries[0].id).size,0);
+    assert.equal(functions.get("missing").size,0);
+  }finally{opened.reader.close();}
+  const original=readFileSync(file),start=descriptor.bytes-descriptor.postings.bytes+descriptor.postings.directory.bytes,
+    bad=Buffer.from(original);
+  bad[start]^=1;writeFileSync(file,bad);
+  opened=codec.open(descriptor,1);
+  try{
+    assert.equal(opened.readers.selections.domain("byFunction").get("all").size,count);
+    assert.throws(()=>[...opened.readers.selections.domain("byFunction").get("even")],/selection value block fingerprint mismatch/);
+  }finally{opened.reader.close();}
+  assert.throws(()=>codec.open(descriptor,1,{verifyAll:true}),/selection value block fingerprint mismatch/);
+  const badDirectory=Buffer.from(original);badDirectory[badDirectory.length-1]^=1;writeFileSync(file,badDirectory);
+  assert.throws(()=>codec.open(descriptor,1),/selection value directory fingerprint mismatch/);
+  writeFileSync(file,original);
+  const smaller=codec.stageDirect(snapshot,2,{acceptAttachment:()=>false});
+  try{
+    assert.equal(smaller.descriptor.schema,"gs-code/native-memory-index-file-v3");
+    assert.equal(smaller.descriptor.postings,undefined);
+    assert.equal(smaller.metrics.selectionOmittedBytes,descriptor.postings.bytes);
+    smaller.publish();
+    opened=codec.open(smaller.descriptor,2);
+    try{assert.deepEqual(opened.readers.summaries.at(count-1),summaries[count-1]);}
+    finally{opened.reader.close();}
+  }finally{smaller.discard();keys.clear();fragments.clear();nodes.clear();}
+});

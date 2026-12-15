@@ -9,13 +9,15 @@ import {createHash} from "node:crypto";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {performance} from "node:perf_hooks";
+import {nativeMemorySelectionDomains,nativeMemorySelectionKeys} from "../src/native-memory-postings.mjs";
 import {createNativeProgramLocations,nativeRecoveredLocation,encodeNativeProgramIndex,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex,createNativeSharedMemoryIndexCodec} from "../src/native-program-index.mjs";
 const median=xs=>{const a=xs.slice().sort((a,b)=>a-b),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
 const args=process.argv.slice(2),key=i=>createHash("sha256").update("program-index-benchmark:"+i).digest("hex");
 // Isolated index measurements must not load unrelated compiler or
 // execution modules. Load the authoring helpers only for their workers.
 const {createNativeMemoryPostings,createNativeMemoryRows,nativeTaskId}=
-  ["--primary-worker","--primary-metadata","--authenticated-primary","--selection-worker","--selection-index"].includes(args[0])?
+  ["--primary-worker","--primary-metadata","--authenticated-primary","--selection-worker","--selection-index",
+    "--shared-selection-worker","--shared-selection-catalog"].includes(args[0])?
     await import("../src/native-agent-memory.mjs"):{};
 
 function memory(){
@@ -395,7 +397,75 @@ async function primaryBenchmark(){
       })),scope:"Independent processes load identical synthetic task/handoff summaries from the old full metadata attachment or the paged primary attachment. Includes either full or demand verification and constructing the primary lookup; attachmentOpenMs separately measures opening the attachment before reconstructing the primary lookup. Excludes secondary selection indexes, journal replay and model work. Resident incremental heapUsed plus arrayBuffers and PSS sampled after two GCs; PSS excludes the kernel file cache. File creation untimed. Exact random lookup and full sequential scan checksums agree."},null,2));
   }finally{locations.clear();fragments.clear();nodes.clear();rmSync(root,{recursive:true,force:true});}
 }
-if(args[0]==="--primary-worker"){
+function sharedSelectionWorker(mode,count,root,descriptor){
+  const before=collect(),start=performance.now(),codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1}),
+    opened=codec.open(descriptor,0),primary=createNativeMemoryRows(),selection=opened.readers.selections,
+    domains=Object.fromEntries(nativeMemorySelectionDomains.map(name=>[name,
+      mode==="shared"?selection.domain(name):createNativeMemoryPostings()]));
+  try{
+    primary.attachShared(opened.readers.summaries,opened.readers.identities);
+    let sequence=0;
+    for(const summary of opened.metadata.summaries){
+      primary.set(summary.id,{sequence:++sequence,summary});
+      if(mode==="local")for(const [domain,value] of nativeMemorySelectionKeys(summary))domains[domain].append(value,sequence);
+    }
+    assert.equal(sequence,count);
+    opened.readers.fragments.close();opened.readers.expressions.close();
+    globalThis.selectionCatalogRoots={primary,domains,selection};
+    const buildMs=performance.now()-start,after=collect(),at=performance.now();
+    let checksum=0;
+    for(let i=0;i<2048;i++){
+      const ordinal=(Math.imul(i+1,2654435761)>>>0)%count,row=primaryRow(ordinal);
+      const revision=domains.byRevision.get(row.revision),fn=domains.byFunction.get(row.functions[0]),
+        goal=domains.byGoal.get(row.goalsHash),task=domains.byTask.get(row.taskId??row.id);
+      for(const n of revision)if(fn.has(n)&&goal.has(n))checksum+=n;
+      for(const n of task)if(goal.has(n))checksum+=n;
+      checksum+=fn.size+goal.size+task.size;
+    }
+    return {buildMs,queryMs:performance.now()-at,checksum,
+      delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),
+      ...(selection?{shared:selection.stats()}:{}),
+      groups:Object.fromEntries(nativeMemorySelectionDomains.map(name=>[name,domains[name].stats()]))};
+  }finally{opened.reader.close();primary.clear();}
+}
+async function sharedSelectionBenchmark(){
+  const count=Number(args[1]??100000),agents=Number(args[2]??4),repeats=Number(args[3]??3);
+  if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Invalid shared selection benchmark dimensions");
+  const root=mkdtempSync(path.join(tmpdir(),"gs-selection-catalog-bench-")),exec=promisify(execFile),script=fileURLToPath(import.meta.url),
+    codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1,authenticatedPages:true}),
+    keys=createNativeProgramLocations(),fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3),
+    descriptors={},runs={local:[],shared:[]};
+  try{
+    const summaries=Array.from({length:count},(_,i)=>primaryRow(i));
+    for(const row of summaries)keys.appendVerified(row.id);
+    const snapshot={summaries,pagedSummaries:true,summaryPageSize:16,primary:keys.sortedSource(),
+      fragments:{stats:{},locations:fragments.sortedSource()},expressions:{stats:{},locations:nodes.sortedSource()}};
+    for(const mode of ["local","shared"]){
+      const staged=codec.stageDirect({...snapshot,sharedSelections:mode==="shared"},0);
+      try{staged.publish();descriptors[mode]=staged.descriptor;}finally{staged.discard();}
+    }
+    summaries.length=0;keys.clear();
+    for(let i=0;i<repeats;i++)for(const mode of i%2?["shared","local"]:["local","shared"]){
+      const batch=await Promise.all(Array.from({length:agents},()=>exec(process.execPath,["--expose-gc",script,
+        "--shared-selection-worker",mode,String(count),root,JSON.stringify(descriptors[mode])])));
+      runs[mode].push(batch.map(({stdout})=>JSON.parse(stdout)));
+    }
+    const all=Object.values(runs).flat(2);
+    for(const row of all)assert.equal(row.checksum,all[0].checksum);
+    console.log(JSON.stringify({records:count,agents,repeats,queries:2048,checksum:all[0].checksum,
+      result:Object.fromEntries(Object.entries(runs).map(([mode,batches])=>{
+        const rows=batches.flat(),sum=(batch,k)=>batch.reduce((n,r)=>n+r.delta[k],0);
+        return [mode,{buildMs:median(rows.map(r=>r.buildMs)),queryMs:median(rows.map(r=>r.queryMs)),
+          memory:median(batches.map(b=>sum(b,"accounted"))),pss:median(batches.map(b=>sum(b,"pss"))),
+          fileBytes:descriptors[mode].bytes,groups:rows[0].groups,...(rows[0].shared?{shared:rows[0].shared}:{})}];
+      })),scope:"Same authenticated primary summary catalog and record sequence reconstruction in independent workers; local adaptive secondary groups versus shared authenticated groups. Includes secondary setup, excludes model, journal replay and program-baseline validation. Memory is summed incremental heapUsed plus arrayBuffers after two GCs; PSS excludes kernel file cache. Query checksums agree. File creation untimed."},null,2));
+  }finally{keys.clear();fragments.clear();nodes.clear();rmSync(root,{recursive:true,force:true});}
+}
+if(args[0]==="--shared-selection-worker"){
+  console.log(JSON.stringify(sharedSelectionWorker(args[1],Number(args[2]),args[3],JSON.parse(args[4]))));
+}else if(args[0]==="--shared-selection-catalog"){
+  await sharedSelectionBenchmark();
+}else if(args[0]==="--primary-worker"){
   console.log(JSON.stringify(primaryWorker(args[1],Number(args[2]),args[3],JSON.parse(args[4]))));
 }else if(["--primary-metadata","--authenticated-primary"].includes(args[0])){
   await primaryBenchmark();

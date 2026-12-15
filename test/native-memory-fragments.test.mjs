@@ -634,7 +634,7 @@ test("shared memory checkpoint supports lazy writers, old readers and exact pref
 
 test("retention releases obsolete shared catalog attachments with their retired source prefix",t=>{
   const dir=fixture(t),forgotten=new Set(),config={...opts,indexCheckpointMinRecords:16,indexCheckpointMaxRatio:8,
-    sharedIndexMinObjects:1,authenticatedSourceMinBytes:1,handoffSnapshot:()=>({revision:forgotten.size,
+    sharedIndexMinObjects:1,sharedSelectionMinRecords:1,authenticatedSourceMinBytes:1,handoffSnapshot:()=>({revision:forgotten.size,
       taskState:id=>forgotten.has(id)?{state:"forgotten",forgottenRevision:1}:{state:"available"},
       state:()=>({state:"pending"})})};
   const records=Array.from({length:64},(_,i)=>task(i,common));
@@ -717,7 +717,7 @@ test("semantic posting lists preserve singleton, ordered and wide exact record c
 
 test("paged primary summaries preserve exact mixed selections and task dependencies across generations",t=>{
   const dir=fixture(t),retired=new Set(),config={...opts,indexCheckpointMinRecords:16,indexCheckpointMaxRatio:16,
-    sharedIndexMinObjects:1,handoffSnapshot:()=>({revision:retired.size,
+    sharedIndexMinObjects:1,sharedSelectionMinRecords:1,handoffSnapshot:()=>({revision:retired.size,
       state:id=>({state:retired.has(id)?"retired":"pending"}),
       taskState:()=>({state:"available"})})};
   let memory=openNativeAgentMemory(dir,config);
@@ -738,6 +738,15 @@ test("paged primary summaries preserve exact mixed selections and task dependenc
     assert.equal(primary.sharedRecords,192);assert.equal(primary.localRecords,0);
     assert.equal(primary.identities.sharedObjects,192);assert.equal(primary.identities.keyBytes,0);
     assert.ok(primary.sharedPages.cachedPages<=8);
+    const selection=memory.selectionStorage();
+    assert.equal(selection.sharedSelections.records,192);
+    for(const domain of ["byRevision","byFunction","byGoal","byTask","byKind"]){
+      assert.equal(selection.indexes[domain].sharedRecords,192);
+      assert.equal(selection.indexes[domain].localEntries,0);
+    }
+    assert.equal(selection.indexes.byTask.entries,96);
+    assert.equal(selection.indexes.byKind.entries,192);
+    assert.equal(selection.indexes.byTask.sharedGroups,96);
     assert.equal(primary.sharedPages.pages,12); // default sixteen rows per page
     const missing=hashObject("missing primary identity"),beforeKindReads=memory.selectionStorage().primary.sharedPages.reads;
     assert.deepEqual(memory.missingTasks([tasks[0].id,handoffs[63],missing,tasks[95].id]),[handoffs[63],missing]);
@@ -761,6 +770,12 @@ test("paged primary summaries preserve exact mixed selections and task dependenc
     assert.equal(extended.identities.tailObjects,1);
     assert.deepEqual(memory.get(next.id),next);
     assert.equal(memory.list({kind:"task"}).total,97);
+    assert.equal(memory.list({taskId:next.id}).total,1);
+    assert.equal(memory.list({taskId:tasks[0].id}).total,2);
+    const tail=memory.selectionStorage();
+    assert.equal(tail.sharedSelections.records,192);
+    assert.equal(tail.indexes.byKind.localEntries,1);
+    assert.equal(tail.indexes.byTask.localEntries,0);
   }finally{memory.close();}
 });
 
