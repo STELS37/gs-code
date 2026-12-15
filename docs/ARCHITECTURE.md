@@ -4777,16 +4777,80 @@ task trace passed, including unordered membership changes.
 These are actual logical file/payload sizes and cell counts, not
 total filesystem allocation or universal latency claims.
 
-The implementation currently retains immutable history blocks as
-individual content-addressed files. A losing or interrupted writer
-may leave reusable unreferenced blocks; packing, reachability-based
-reclamation and incremental durable representations of nested
-structured values are further development. Unordered membership
-may still scan a complete sequence. Explicit flat reads, whole
-value invariants, arbitrary edits and some non-integer structured
-values can require full materialization. The new identity scheme
-is implemented in the reference host runtime, not yet a selfhosted
-persistent machine backend.
+New recursive typed state directories share the same durable block
+mechanism. Records and choices can retain nested collections by
+reference; generic typed sequence leaves commit to recursive value
+descriptors. Older inline structural fields retain their existing
+encoding and exact historical identity.
+
+### Durable tree maintenance
+
+The physical representation of a state block is independent of its
+semantic hash. A seekable pack contains up to 64 independently
+compressed and verified frames and a sorted content-hash directory.
+Each original hash filename remains the direct lookup address through
+a hard link to the packed inode. Staging, verification, atomic
+replacement and directory synchronization retain the existing
+immutable publication semantics. A partially replaced group can
+resume from a surviving packed link without creating another copy.
+Only a requested frame is decompressed during ordinary reads.
+Physical packing never changes a model, revision, value or state hash.
+
+The tree checkpoint runs maintenance after its durable publication.
+Library callers can invoke maintain({pack,reclaim}) separately or
+checkpoint({maintenance:false}) when only a checkpoint is needed.
+Maintenance verifies the committed chain, root identities, checkpoint
+agreement and the reachable typed block graph across every retained
+revision. It removes only unreachable block names and abandoned
+private staging files. All committed historical roots remain usable,
+including typed values held by earlier live readers. Existing
+journal packing also compacts sealed commit ranges.
+
+On the local filesystem, publication and maintenance register unique
+process intents before observing the other side. Multiple writers
+still use the ordinary journal compare-and-swap. A collector proceeds
+only in the absence of active writers and other collectors; a writer
+that encounters maintenance receives a retryable revision conflict.
+Readers of committed immutable values need no collection intent.
+Crashed local owners can be reaped using process identity, including
+boot and process start evidence on Linux; unconfirmed foreign owners
+are not inferred dead from elapsed time. Publication does not trust
+cached uncommitted objects after collection. Maintenance returns a
+separate status and cannot retroactively change the outcome of a
+durably published checkpoint.
+
+Reproduce with:
+
+~~~sh
+node --test test/native-state-maintenance.test.mjs
+~~~
+
+For 100,000 integer keys and 35 committed records, the measured
+block storage fell from 1,232,896 allocated bytes (109 physical
+files) to 204,800 bytes (two physical files and 106 logical names).
+Three unreachable blocks and an interrupted stage were reclaimed.
+Journal allocation fell separately from 143,360 to 28,672 bytes.
+A cold point read decoded 672 cells in three packed nodes. Tests
+exercise interrupted pack replacement, damaged frames, retained old
+readers, real concurrent process writers, crashed intents, and
+republication of previously collected cached candidates.
+
+Unordered integer collections can now use an exact distinctness
+proof over disjoint closed ranges of strictly ordered subtrees and
+runs in a small number of unordered leaves. The proof permits direct
+ordinal windows and tracked-key search without building a global
+first-occurrence map. An overlap or exhausted speculative proof
+budget uses the ordinary exact first-occurrence algorithm instead.
+For 100,000 keys with one out-of-order final key, the proof inspected
+672 cells; the full cold demand decoded 1,696 cells in five nodes.
+The duplicate-key fallback is also tested. No extra persistent
+membership files are introduced.
+
+Explicit flat reads, whole-value invariants, arbitrary edits and
+general overlapping unordered collections can still require full
+materialization. Maintenance currently traces all retained history;
+retention-aware history pruning and a selfhosted persistent machine
+backend remain further development.
 
 keys, legacy records, concurrent readers, checkpoints and replica
 atomicity. Initial snapshots and SQLite field persistence still use complete

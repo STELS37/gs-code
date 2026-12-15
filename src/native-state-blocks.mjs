@@ -2,9 +2,10 @@
 // AVL shape, edit history, file locations and checkpoint compression.
 // Fixed ordinal leaves and a radix directory commit to exact ordered data.
 // All records use the existing native immutable publication primitive.
-import {readFileSync,statSync} from "node:fs";
+import {statSync} from "node:fs";
 import path from "node:path";
 import {hashObject} from "./snapshot.mjs";
+import {readNativeStateBlockFile} from "./native-state-block-pack.mjs";
 import {ensureDirectory,publishFile,syncDirectory} from "./native-journal.mjs";
 import {lazyNativeSequence,lazyNativeTypedStorage,nativeSequenceCommonEdge,nativeSequenceEqualRange,nativeSequenceValues,isNativeSequence} from "./native-persistent-sequence.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeCaseType,nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionStorage,persistentNativeSequenceValue,encodeNativeValue,decodeNativeValue,variant,nativeEqual} from "./native-values.mjs";
@@ -113,7 +114,7 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
   if(!natural(cacheNodes)||!natural(cacheBytes))fail("invalid cache geometry");
   const root=path.resolve(directory),cache=new Map(),roots=new WeakMap(),restored=new WeakMap(),distinct=new WeakMap();
   let bytes=0,closed=false;
-  const counters={readNodes:0,readBytes:0,decodedCells:0,cacheHits:0,writtenNodes:0,writtenBytes:0,reusedNodes:0,hashedCells:0,distinctProofs:0,distinctProofFallbacks:0,distinctProofCells:0};
+  const counters={readNodes:0,readBytes:0,decodedCells:0,cacheHits:0,writtenNodes:0,writtenBytes:0,reusedNodes:0,hashedCells:0,packedReads:0,distinctProofs:0,distinctProofFallbacks:0,distinctProofCells:0};
   function assertOpen(){if(closed)fail("store closed");}
   function file(ref){if(!refValid(ref))fail("invalid node reference");return path.join(root,ref.hash+".json");}
   function cacheNode(ref,node,weight){
@@ -130,9 +131,9 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
       if(!sameRef(cached.ref,ref))fail("inconsistent node reference");
       counters.cacheHits++;cache.delete(ref.hash);cache.set(ref.hash,cached);return cached.node;
     }
-    const raw=readFileSync(location);
+    const {raw,readBytes,packed}=readNativeStateBlockFile(location,ref.hash);
     const node=validate(ref,JSON.parse(raw.toString("utf8")));
-    counters.readNodes++;counters.readBytes+=raw.length;
+    counters.readNodes++;counters.readBytes+=readBytes;if(packed)counters.packedReads++;
     if(node.values)counters.decodedCells+=node.values.length;
     cacheNode(ref,node,raw.length*4+(node.values?.length??node.children.length)*32);
     return node;
@@ -141,9 +142,13 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     assertOpen();
     const ref=Object.freeze({hash:hashObject(node),length,...(node.type?{type:node.type}:summary(node))});
     const location=file(ref),existing=cache.get(ref.hash);
-    if(existing){
-      if(!sameRef(existing.ref,ref))fail("inconsistent node reference");
-      counters.reusedNodes++;return ref;
+    if(existing&&!sameRef(existing.ref,ref))fail("inconsistent node reference");
+    // The cache may contain an uncommitted candidate reclaimed while this
+    // handle was idle. Only a present durable name can satisfy reuse.
+    let present;
+    try{present=statSync(location).isFile();}catch(error){if(error.code!=="ENOENT")throw error;}
+    if(present){
+      read(ref);syncDirectory(root);counters.reusedNodes++;return ref;
     }
     // The directory is content-addressed, so failed competing publications
     // cannot replace a block. A later writer can reuse an identical block.

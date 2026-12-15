@@ -1162,6 +1162,9 @@ blocks and a small state root in the existing native journal.
 The ordinary GS transition evaluator can update a cold typed value
 without flattening it. Use `--state-backend tree` with the state and
 application commands. See [durable tree state](docs/ARCHITECTURE.md#durable-tree-state).
+Tree checkpoints also run reachability-based reclamation and lossless
+seekable block packing while retaining committed history and exact identities.
+See [tree maintenance](docs/ARCHITECTURE.md#durable-tree-maintenance).
 
 Add `viewport 480` to a repeat declaration for demand-based
 materialization. The browser provides measured continuous scrolling and

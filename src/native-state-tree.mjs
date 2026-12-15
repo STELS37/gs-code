@@ -9,6 +9,8 @@ import {nativeArguments} from "./native-language.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {openNativeStateBlocks,nativeStateTreeIdentity,validNativeStateValueRef,nativeStateContainsCollection} from "./native-state-blocks.mjs";
+import {acquireNativeStateIntent} from "./native-state-intent.mjs";
+import {maintainNativeStateBlockFiles,nativeStateBlockStorage} from "./native-state-block-pack.mjs";
 
 const kind="runtime-state-tree",schema=nativeStateTreeIdentity;
 const valid=n=>Number.isSafeInteger(n)&&n>=0;
@@ -30,7 +32,13 @@ export function openNativeStateTree(directory,input,options={}){
   if(directory===":memory:")fail("persistent storage directory required");
   const root=path.resolve(directory),model=compileNativeState(input),execution=nativeStateExecutionInfo(input)?input:model;
   const blocks=openNativeStateBlocks(path.join(root,"state-blocks"),options),fields=new Map(model.fields.map(f=>[f.name,f]));
+  const blockDirectory=path.join(root,"state-blocks"),intents=path.join(root,"state-intents");
   let journal,head,state,refs,stateHash,origin=0,closed=false,poisoned=false;
+  function writer(){
+    const intent=acquireNativeStateIntent(intents,"writer");
+    if(intent.status!=="acquired")throw new NativeStateConflictError("Native state maintenance in progress");
+    return intent;
+  }
   const revision=()=>origin+head.revision;
   function assertOpen(){
     if(closed)fail("store closed");
@@ -117,11 +125,12 @@ export function openNativeStateTree(directory,input,options={}){
   function initialize(initial,rev=0){
     refresh();if(journal)fail("already initialized");
     if(!valid(rev))fail("invalid initial revision");
-    const admitted=establishNativeTypedState(execution,initial);
+    const admitted=establishNativeTypedState(execution,initial),intent=writer();
     try{
       const payload=makePayload(admitted,rev);
       attach(openNativeJournal(root,{kind,identity:model.modelHash,initial:payload}));
     }catch(error){poisoned=true;throw error;}
+    finally{intent.release();}
     return {...metadata(),state:wire(state)};
   }
   function prepare(request){
@@ -140,19 +149,56 @@ export function openNativeStateTree(directory,input,options={}){
     const next=revision()+1;if(!valid(next))fail("revision exhausted");
     const beforeHash=stateHash;
     let payload,entry;
+    const intent=writer();
     try{
       payload=makePayload(result.after,next,result.changed);
       entry=journal.append(head,{beforeHash,snapshot:payload});
     }catch(error){
       if(error instanceof NativeJournalConflict){refresh();throw stale(revision());}
       poisoned=true;throw error;
-    }
+    }finally{intent.release();}
     head=journal.cursor(entry);state=result.after;refs=payload.fields;stateHash=payload.stateHash;
     for(const [name,field] of fields)blocks.rememberValue(field.type,state[name],refs[name]);
     const receipt={status:"applied",...metadata(),baseStateHash:beforeHash,state,
       changed:result.changed,effects:result.effects,writtenFields:result.changed.length,
       ...(result.stepsApplied!==undefined?{stepsApplied:result.stepsApplied,execution:result.execution}:{})};
     return typed?receipt:encodeNativeTreeReceipt(receipt);
+  }
+  // All committed generations remain roots, including those older than
+  // the latest checkpoint. Therefore existing cold/historical readers
+  // never lose the content behind their retained typed value.
+  function maintain(options={}){
+    assertOpen();
+    if(!object(options)||Object.keys(options).some(k=>!["pack","reclaim"].includes(k)||typeof options[k]!=="boolean"))
+      fail("invalid maintenance options");
+    const intent=acquireNativeStateIntent(intents,"collector");
+    if(intent.status!=="acquired")return intent;
+    const fresh=openNativeStateBlocks(blockDirectory,{...options,cacheNodes:128});
+    try{
+      requireHead();
+      const reachable=new Map();
+      let previous,prior,records=0;
+      for(let n=0;n<=head.revision;n++){
+        const entry=journal.read(n);
+        if(!entry||entry.previous!==(previous??null))fail("maintenance history chain mismatch");
+        const payload=checked(n===0?entry.payload:entry.payload?.snapshot);
+        if(payload.revision!==origin+n||n>0&&(!exact(entry.payload,["beforeHash","snapshot"])||
+          entry.payload.beforeHash!==prior))fail("maintenance history revision mismatch");
+        for(const [name,field] of fields)fresh.traceValue(field.type,payload.fields[name],reachable);
+        prior=payload.stateHash;previous=entry.recordHash;records++;
+      }
+      if(previous!==head.recordHash||prior!==stateHash)fail("maintenance head mismatch");
+      const checkpoint=journal.latestCheckpoint();
+      if(checkpoint){
+        const committed=journal.read(checkpoint.head.revision),expected=checkpoint.head.revision===0?committed.payload:committed.payload.snapshot;
+        if(checked(checkpoint.payload).stateHash!==expected.stateHash||checkpoint.payload.revision!==expected.revision)
+          fail("maintenance checkpoint differs from committed state");
+      }
+      const result=maintainNativeStateBlockFiles(blockDirectory,reachable,options);
+      const journalStorage=options.pack===false?undefined:journal.compact(head);
+      return {status:"maintained",...metadata(),historyRecords:records,reachableBlocks:reachable.size,
+        reapedIntents:intent.reaped,...result,...(journalStorage?{journalStorage}:{})};
+    }finally{fresh.close();intent.release();}
   }
   return Object.freeze({
     initialize,
@@ -171,11 +217,17 @@ export function openNativeStateTree(directory,input,options={}){
       return typed?receipt:encodeNativeTreeReceipt(receipt);
     },
     apply(request,{typed=false}={}){return apply(request,typed);},
-    checkpoint(){
+    checkpoint({maintenance=true}={}){
       requireHead();
-      const payload={schema,modelHash:model.modelHash,revision:revision(),stateHash,fields:refs};
-      return {...journal.checkpoint(head,payload),...metadata()};
+      const payload={schema,modelHash:model.modelHash,revision:revision(),stateHash,fields:refs},
+        checkpoint={...journal.checkpoint(head,payload),...metadata()};
+      // A checkpoint is already durable. Optional physical maintenance
+      // cannot change its publication outcome.
+      if(!maintenance)return checkpoint;
+      try{return {...checkpoint,maintenance:maintain()};}
+      catch(error){return {...checkpoint,maintenance:{status:"failed",message:String(error.message??error)}};}
     },
+    maintain,blockStorage:()=>nativeStateBlockStorage(blockDirectory),
     orderOf:blocks.orderOf,keyLocator:blocks.keyLocator,
     storageMetrics:()=>blocks.metrics(),
     audit(){

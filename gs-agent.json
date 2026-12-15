@@ -1085,7 +1085,8 @@
           "test": [
             "node",
             "--test",
-            "test/native-state-tree.test.mjs"
+            "test/native-state-tree.test.mjs",
+            "test/native-state-maintenance.test.mjs"
           ],
           "integration": [
             "xvfb-run",
@@ -1094,6 +1095,12 @@
             "integration/native-app/viewport.mjs",
             "--tree"
           ],
+          "maintenance": {
+            "source": "src/native-state-block-pack.mjs",
+            "method": "maintain",
+            "checkpoint": "automatic",
+            "docs": "docs/ARCHITECTURE.md#durable-tree-maintenance"
+          },
           "docs": "docs/ARCHITECTURE.md#durable-tree-state"
         }
       },
@@ -1161,5 +1168,5 @@
       ]
     ]
   },
-  "identity": "60aace3758e29218ba01b1a90b6c39ab456d621047d7b6b4c88846cb8d78423d"
+  "identity": "8084fe76ca3d3fbf3b5fc6fa5c5ec4364c40834230b544e4be6118b5386f0bf0"
 }

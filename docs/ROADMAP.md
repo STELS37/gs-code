@@ -172,9 +172,11 @@ trusted checkpoint startup use lazy persistent sequences, bounded
 page caches and verified ordered membership boundaries. The opt-in
 durable tree mode now commits canonical sequence blocks and root
 identities with the existing typed transition evaluator and sparse
-application demand. Extend persistent structures to nested values,
-unordered membership indexes, packed block residency and reachable
-history reclamation while retaining exact state semantics.
+application demand. Recursive typed blocks, lossless seekable packing,
+unreachable block reclamation and exact disjoint-range distinctness
+proofs now extend that path. Continue general unordered indexing,
+retention-aware history reclamation and selfhosted persistent
+execution while retaining exact state semantics.
 Continue broader creative and structural proposals, multi-round
 evidence reuse, visual preference evaluation, more general
 optimization and coherent event/frame identities.
