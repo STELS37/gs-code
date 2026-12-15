@@ -9,6 +9,8 @@ import {nativeResources,nativeResourceClient,reserveNativeWorkspace} from "./nat
 import {planStorageTransfers,storageBranchRequirement} from "./native-storage-lifetime.mjs";
 import {nativeMultiRegionCandidate,prepareNativeMultiGraph,nativeMultiGraphEvents} from "./native-owned-graph.mjs";
 
+import {nativePointwiseCandidate,executeNativePointwiseGraph} from "./native-pointwise-graph.mjs";
+
 const SAFE=9007199254740991n,U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
 const programs=new WeakMap();
 const formats=Object.freeze({
@@ -242,11 +244,14 @@ function scalarValue(result,type,signature){
 // The general graph shares the same compiler, variant cache, placement
 // allocator and resource pool as the smaller one-predecessor route.
 const multiPrograms=new WeakMap();
-function tryMultiGraph(program,requests,resources,admitted=false){
+function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand=true){
   const functions=new Map(program.functions.map(f=>[f.name,f])),rows=[],snapshots=new Map(),
     identities=new WeakMap(),rawWitnesses=new WeakMap(),reservations=[];
   const stats=workspaceStats(),workspace=regionWorkspace(resources,stats);
   let snapshotBytes=0,kind;
+  const requestFunction=r=>admitted?r.fn:functions.get(r?.function);
+  const allowPointwise=pointwiseDemand&&requests.every(r=>["int","bool","ints"].includes(requestFunction(r)?.resultType))&&
+    requests.some(r=>nativePointwiseCandidate(program,requestFunction(r)));
   function snapshot(input){
     if(!Array.isArray(input))return;
     let source=identities.get(input);
@@ -254,12 +259,10 @@ function tryMultiGraph(program,requests,resources,admitted=false){
     const key=inputBucket(input),bucket=snapshots.get(key)??[];
     source=bucket.find(s=>sameSequence(s.input,input));
     if(!source){
-      const format=sequenceFormat(input);if(!format)return;
       const bytes=32+16*input.length,r=reserveNativeWorkspace(resources,"native-owned-input-snapshots",bytes);
       if(r.status!=="reserved")return;
       reservations.push(r);snapshotBytes+=bytes;
-      source={input,format};bucket.push(source);snapshots.set(key,bucket);
-      kind=kind===undefined?format:kind===format?kind:"safe64";
+      source={input};bucket.push(source);snapshots.set(key,bucket);
     }
     identities.set(input,source);return source;
   }
@@ -280,9 +283,36 @@ function tryMultiGraph(program,requests,resources,admitted=false){
       }
       rows.push({fn,env});
     }
-    const graph=prepareNativeMultiGraph(program,rows,{snapshot,
-      admitScalar:(v,type)=>type==="bool"?typeof v==="boolean":typeof v==="bigint"&&!!scalarDomain(v)});
+    const graph=prepareNativeMultiGraph(program,rows,{snapshot,allowPointwise,
+      admitScalar:(v,type)=>type==="bool"?typeof v==="boolean":typeof v==="bigint"&&(allowPointwise||!!scalarDomain(v))});
     if(!graph)return;
+    if(allowPointwise){
+      const cellReservations=[];
+      let cellBytes=0,pointwise;
+      try{
+        pointwise=executeNativePointwiseGraph(program,graph,{reserve:bytes=>{
+          const r=reserveNativeWorkspace(resources,"native-pointwise-cells",bytes);
+          if(r.status!=="reserved")return false;
+          cellReservations.push(r);cellBytes+=bytes;return true;
+        }});
+      }finally{for(const r of cellReservations)r.release();}
+      if(pointwise)return {value:pointwise.values,execution:{
+        schema:"gs-code/native-pointwise-demand-v1",backend:"exact-cell-graph",
+        consumers:graph.demands.length,groups:graph.demands.length,
+        producerExecutions:0,hostCalls:0,materializedElements:pointwise.execution.materializedElements,intermediateMaterializedElements:0,
+        collectionOutputs:pointwise.execution.collectionOutputs,fallbackRequests:0,snapshots:[...snapshots.values()].reduce((n,b)=>n+b.length,0),
+        peakSnapshotBytes:snapshotBytes,workspace:stats,estimatedCellCacheBytes:cellBytes,
+        versionGraph:{components:1,stages:pointwise.execution.stages,forkCopies:0,copiedBytes:0,
+          requiredBytes:0},pointwise:pointwise.execution
+      }};
+    }
+    // A failed sparse projection has no visible effects. Only now
+    // require a physical word representation for the dense alternative.
+    if(!requests.some(r=>nativeMultiRegionCandidate(program,requestFunction(r))))return;
+    for(const bucket of snapshots.values())for(const source of bucket){
+      const format=sequenceFormat(source.input);if(!format)return;
+      kind=kind===undefined?format:kind===format?kind:"safe64";
+    }
     const invocations=graph.nodes.filter(n=>n.fn).concat(graph.demands.filter(d=>d.fn));
     const projection=invocationProjection(invocations,{relocatable:true,multiRegion:true});
     if(!projection)return;
@@ -375,9 +405,9 @@ function tryMultiGraph(program,requests,resources,admitted=false){
     }
   }finally{workspace.close();for(const r of reservations)r.release();}
 }
-export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeResources,force=false}={}){
-  if(nativeMultiRegionCandidate(program,fn)){
-    const graph=tryMultiGraph(program,[{fn,env}],resources,true);
+export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeResources,force=false,pointwiseDemand=true}={}){
+  if(nativeMultiRegionCandidate(program,fn)||pointwiseDemand&&nativePointwiseCandidate(program,fn)){
+    const graph=tryMultiGraph(program,[{fn,env}],resources,true,pointwiseDemand);
     if(graph)return {value:graph.value[0],execution:graph.execution};
   }
   const plan=regionPlan(program,fn,functions);
@@ -807,10 +837,11 @@ function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
     return rows.map(row=>row.value);
   }finally{close();}
 }
-export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false}={}){
+export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false,pointwiseDemand=true}={}){
   const functions=new Map(program.functions.map(f=>[f.name,f]));
-  if(requests.some(r=>nativeMultiRegionCandidate(program,functions.get(r?.function)))){
-    const graph=tryMultiGraph(program,requests,resources);
+  if(requests.some(r=>nativeMultiRegionCandidate(program,functions.get(r?.function))||
+    pointwiseDemand&&nativePointwiseCandidate(program,functions.get(r?.function)))){
+    const graph=tryMultiGraph(program,requests,resources,false,pointwiseDemand);
     if(graph)return graph;
   }
   const values=[],

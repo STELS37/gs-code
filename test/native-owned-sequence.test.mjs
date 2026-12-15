@@ -441,10 +441,170 @@ test("multi-input projection handles empty inputs, exact widening, and mathemati
     [Array(n).fill(2147483647n),Array(n).fill(1n),"safe64",2147483648n],
     [Array(n).fill(9007199254740991n),Array(n).fill(1n),undefined,9007199254740992n]
   ]){
-    const args={s,t,n},result=project(p,"answer",args,{resources});
+    const args={s,t,n},result=project(p,"answer",args,{resources,pointwiseDemand:false});
     assert.equal(result?.execution.format,format);
     if(result)assert.equal(result.value,expected);
     assert.equal(runNativeProgram(p,"answer",args),expected);
     assert.equal(resources.stats().pinnedBytes,0);
+  }
+});
+
+
+test("pointwise demand eliminates intermediate versions and exact per-cell work across multi-input branches",()=>{
+  const p=compileNative([
+    "fn delta(x:int,k:int)->int=x+k;",
+    "fn step(s:ints,i:int,k:int)->ints=i>=2?ints_set(s,i,delta(ints_get(s,i,-9),k)):s;",
+    "fn prep(s:ints,n:int,k:int)->ints=iterate(step,n,s,k);",
+    "fn join_step(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i-1,7)+k);",
+    "fn join(s:ints,t:ints,n:int,k:int)->ints=iterate(join_step,n,s,t,k);",
+    "fn branch(a:ints,b:ints,n:int,k:int)->ints=join(prep(a,n,3),prep(b,n,5),n,k);",
+    "fn read(a:ints,b:ints,n:int,k:int,j:int)->int=ints_get(branch(a,b,n,k),j,-77)+ints_get(prep(a,n,3),j,0);",
+    "fn flag(a:ints,b:ints,n:int,k:int,j:int)->bool=ints_get(branch(a,b,n,k),j,0)>0;"
+  ].join("\n")),n=2048,a=Array.from({length:n},(_,i)=>BigInt(i%17-8)),b=Array.from({length:n-1},(_,i)=>BigInt(i%11-5)),
+    resources=createNativeResourcePool({maxBytes:1024*1024});
+  const requests=[0,1,2,17,n-1,n,-1].flatMap(j=>[0,1].flatMap(k=>[
+    {function:"read",arguments:{a,b,n,k,j}},{function:"flag",arguments:{a,b,n,k,j}}]));
+  const before=[a.slice(),b.slice()],result=runNativeBatch(p,requests,{resources}),e=result.execution.ownedRegion;
+  assert.deepEqual(result.values,runNativeBatch(p,requests,{pointwiseDemand:false}).values);
+  assert.deepEqual(result.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(e.schema,"gs-code/native-pointwise-demand-v1");
+  assert.equal(e.pointwise.stages,4);
+  assert.ok(e.pointwise.cellHits>0);
+  assert.ok(BigInt(e.pointwise.evaluatedUpdates)<40n);
+  assert.ok(BigInt(e.pointwise.eliminatedIterations)>8000n);
+  assert.equal(e.workspace.allocations,0);assert.equal(e.versionGraph.copiedBytes,0);
+  assert.equal(e.materializedElements,0);assert.deepEqual([a,b],before);
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("pointwise projection admits arbitrary exact integers and skips unreachable updates",()=>{
+  const p=compileNative([
+    "fn step(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)*k+i);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(step,n,s,k);",
+    "fn read(s:ints,n:int,k:int,j:int)->int=ints_get(stage(s,n,k),j,-7);",
+    "fn size(s:ints,n:int,k:int)->int=ints_len(stage(s,n,k));"
+  ].join("\n")),n=10n**30n,k=2n**90n,s=[2n**100n,3n,-4n],resources=createNativeResourcePool({maxBytes:65536});
+  // Keep the regression bounded even if the demand optimization is
+  // removed: the public batch may otherwise execute the huge count.
+  const count=2048;
+  const result=runNativeBatch(p,[
+    {function:"read",arguments:{s,n:count,k,j:0}},
+    {function:"read",arguments:{s,n:count,k,j:2}},
+    {function:"read",arguments:{s,n:count,k,j:3}},
+    {function:"size",arguments:{s,n:count,k}}
+  ],{resources});
+  assert.deepEqual(result.values,[s[0]*k,-4n*k+2n,-7n,3n]);
+  assert.equal(result.execution.ownedRegion.pointwise.evaluatedUpdates,"2");
+  assert.equal(result.execution.ownedRegion.pointwise.plannedUpdates,"3");
+  assert.equal(result.execution.ownedRegion.pointwise.eliminatedIterations,String(count-2));
+  const huge=project(p,"read",{s,n,k,j:1},{resources});
+  assert.equal(huge.value,3n*k+1n);
+  assert.equal(huge.execution.pointwise.eliminatedIterations,String(n-1n));
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("pointwise projection combines maps and counted updates, including guarded identity cells",()=>{
+  const p=compileNative([
+    "fn m(x:int,i:int,t:ints)->int=x+ints_get(t,i+1,4)+i;",
+    "fn mapped(s:ints,t:ints)->ints=map_ints(m,s,t);",
+    "fn change(s:ints,i:int)->ints=i<2?s:i<4?ints_set(s,i,2*ints_get(s,i,0)):s;",
+    "fn stage(s:ints,t:ints,n:int)->ints=iterate(change,n,mapped(s,t));",
+    "fn prepared(s:ints,n:int)->ints=iterate(change,n,s);",
+    "fn output(s:ints,t:ints,n:int)->ints=prepared(mapped(s,t),n);",
+    "fn read(s:ints,t:ints,n:int,j:int)->int=ints_get(output(s,t,n),j,-7);"
+  ].join("\n")),s=Array.from({length:128},(_,i)=>BigInt(i-5)),t=[1n,2n,3n,4n],n=100,
+    requests=[-1,0,2,3,4,127,128].map(j=>({function:"read",arguments:{s,t,n,j}}));
+  const result=runNativeBatch(p,requests);
+  assert.deepEqual(result.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(result.execution.ownedRegion.schema,"gs-code/native-pointwise-demand-v1");
+  assert.equal(result.execution.ownedRegion.pointwise.stages,2);
+  assert.equal(result.execution.ownedRegion.workspace.peakBytes,0);
+});
+
+test("cross-cell dependence and optional branches preserve their mathematical evaluation",()=>{
+  const p=compileNative([
+    "fn local(s:ints,i:int)->ints=ints_set(s,i,ints_get(s,i,0)+1);",
+    "fn prepare(s:ints,n:int)->ints=iterate(local,n,s);",
+    "fn adjacent(s:ints,i:int)->ints=ints_set(s,i,ints_get(s,i-1,0)+1);",
+    "fn dependent(s:ints,n:int)->ints=iterate(adjacent,n,s);",
+    "fn read(s:ints,n:int,j:int)->int=ints_get(dependent(prepare(s,n),n),j,-1);",
+    "fn optional(s:ints,n:int,b:bool)->int=b?ints_get(prepare(s,n),0,0):7;"
+  ].join("\n")),s=Array(2048).fill(10n),args={s,n:2048,j:2047},
+    r=project(p,"read",args);
+  assert.equal(r.value,2048n);assert.notEqual(r.execution.schema,"gs-code/native-pointwise-demand-v1");
+  const requests=[{function:"read",arguments:args},{function:"optional",arguments:{s,n:2048,b:false}}];
+  assert.deepEqual(runNativeBatch(p,requests).values,[2048n,7n]);
+  assert.equal(runNativeProgram(p,"optional",{s,n:10n**30n,b:false}),7n);
+  const resources=createNativeResourcePool({maxBytes:64});
+  const limited=runNativeBatch(p,requests,{resources});
+  assert.deepEqual(limited.values,[2048n,7n]);assert.equal(resources.stats().pinnedBytes,0);
+});
+
+
+test("inline iterations, nested maps and selected collection branches use canonical pointwise stages",()=>{
+  const p=compileNative([
+    "fn m(x:int,i:int,k:int)->int=x+k+i;",
+    "fn change(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)*k);",
+    "fn coupled(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i-1,0)+k);",
+    "fn direct(s:ints,n:int,k:int,j:int)->int=ints_get(iterate(change,n,map_ints(m,s,k),k),j,-7);",
+    "fn nested(s:ints,n:int,k:int)->ints=iterate(change,n,map_ints(m,s,k),k);",
+    "fn read(s:ints,n:int,k:int,j:int)->int=ints_get(nested(s,n,k),j,-7);",
+    "fn choose(s:ints,n:int,k:int,b:bool,j:int)->int=ints_get(b?iterate(change,n,map_ints(m,s,k),k):iterate(coupled,n,s,k),j,-7);"
+  ].join("\n")),s=Array.from({length:512},(_,i)=>BigInt(i%17-8)),n=256,k=3,
+    requests=[{function:"direct",arguments:{s,n,k,j:51}},
+      {function:"read",arguments:{s,n,k,j:51}},{function:"choose",arguments:{s,n,k,b:true,j:300}}];
+  const result=runNativeBatch(p,requests),e=result.execution.ownedRegion;
+  assert.deepEqual(result.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(e.schema,"gs-code/native-pointwise-demand-v1");
+  assert.equal(e.pointwise.stages,2);
+  assert.equal(e.pointwise.uniqueCells,4);
+  assert.ok(e.pointwise.cellHits>0);
+  assert.equal(project(p,"choose",{s,n:10n**30n,k,b:true,j:0}).value,3n*(s[0]+3n));
+  assert.equal(runNativeProgram(p,"choose",{s,n,k,b:false,j:51}),156n);
+});
+
+
+test("exact pointwise final outputs materialize only demanded cells and preserve duplicate identity",()=>{
+  const p=compileNative([
+    "fn change(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)*k+i);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(change,n,s,k);",
+    "fn read(s:ints,n:int,k:int,j:int)->int=ints_get(stage(s,n,k),j,-7);"
+  ].join("\n")),s=[2n**90n,-3n,5n],n=4096,k=2n**70n,args={s,n,k},
+    expected=[s[0]*k,-3n*k+1n,5n*k+2n],resources=createNativeResourcePool({maxBytes:65536});
+  const result=runNativeBatch(p,[{function:"stage",arguments:args},
+    {function:"read",arguments:{...args,j:1}},{function:"stage",arguments:args}],{resources});
+  assert.deepEqual(result.values,[expected,expected[1],expected]);
+  assert.equal(result.values[0],result.values[2]);assert.ok(Object.isFrozen(result.values[0]));
+  const e=result.execution.ownedRegion;
+  assert.equal(e.schema,"gs-code/native-pointwise-demand-v1");
+  assert.equal(e.materializedElements,3);assert.equal(e.collectionOutputs,2);
+  assert.equal(e.intermediateMaterializedElements,0);
+  assert.equal(e.pointwise.evaluatedUpdates,"3");
+  assert.equal(project(p,"stage",{...args,n:10n**30n},{resources}).execution.pointwise.eliminatedIterations,String(10n**30n-3n));
+  const empty=project(p,"stage",{s:[],n:10n**30n,k},{resources});
+  assert.deepEqual(empty.value,[]);assert.equal(empty.execution.pointwise.evaluatedUpdates,"0");
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("independent indexed demand matches randomized mathematical captures and branch guards",()=>{
+  const p=compileNative([
+    "fn m(x:int,i:int,t:ints,k:int)->int=x+ints_get(t,i-2,k)-i;",
+    "fn step(s:ints,i:int,t:ints,k:int)->ints=i<k?s:ints_set(s,i,ints_get(s,i,0)*2+ints_get(t,i+1,-3));",
+    "fn read(s:ints,t:ints,n:int,k:int,j:int)->int=ints_get(iterate(step,n,map_ints(m,s,t,k),t,k),j,-77);"
+  ].join("\n"));
+  let state=0x4a1081c7;
+  const rnd=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)%n;};
+  const at=(s,i,d)=>i>=0&&i<s.length?s[i]:d;
+  for(let trial=0;trial<48;trial++){
+    const s=Array.from({length:rnd(40)},()=>BigInt(rnd(31)-15)),
+      t=Array.from({length:rnd(40)},()=>BigInt(rnd(31)-15)),
+      n=64+rnd(128),k=rnd(18)-5;
+    const initial=s.map((x,i)=>x+at(t,i-2,BigInt(k))-BigInt(i)),
+      expected=initial.map((x,i)=>i<n&&i>=k?2n*x+at(t,i+1,-3n):x),
+      requests=[-1,0,rnd(42),s.length-1,s.length].map(j=>({function:"read",arguments:{s,t,n,k,j}}));
+    const result=runNativeBatch(p,requests);
+    assert.deepEqual(result.values,requests.map(r=>at(expected,r.arguments.j,-77n)));
+    assert.equal(result.execution.ownedRegion.schema,"gs-code/native-pointwise-demand-v1");
+    assert.equal(result.execution.ownedRegion.workspace.peakBytes,0);
   }
 });

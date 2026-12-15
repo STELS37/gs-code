@@ -174,3 +174,13 @@ fn storage_edge_uses(nodes:ints,ends:ints,state:ints)->ints
 fn storage_transfer_edges(last:int,event:int,occurrences:int)->bool
   ensures result == (last==event+1 && occurrences==1)
   = last==event+1 && occurrences==1;
+
+
+// A counted independent indexed update visits exactly the intersection
+// of its iteration domain and the fixed-length collection. Every valid
+// index in this prefix is visited once; the rest retain their old value.
+fn storage_pointwise_extent(count:int,length:int)->int
+  requires length>=0
+  ensures result>=0 && result<=length
+  ensures count<=0 ? result==0 : count<=length ? result==count : result==length
+  = count<=0 ? 0 : count<=length ? count : length;

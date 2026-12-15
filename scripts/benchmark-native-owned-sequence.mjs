@@ -17,7 +17,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -202,9 +202,9 @@ if(process.argv.includes("--dag")){
     const requests=[0,1].flatMap(i=>groups.map(g=>g[i]));
     const expected=[...groups.map((_,k)=>2n*a[j]+b[j]+11n+BigInt(k-4)),
       ...groups.map((_,k)=>a[j]+b[j]+8n+BigInt(k-4)>0n)];
-    const scheduled=()=>runNativeBatch(p,requests),
+    const scheduled=()=>runNativeBatch(p,requests,{pointwiseDemand:false}),
       separate=()=>{
-        const outputs=groups.map(g=>runNativeBatch(p,g).values);
+        const outputs=groups.map(g=>runNativeBatch(p,g,{pointwiseDemand:false}).values);
         return [0,1].flatMap(j=>outputs.map(x=>x[j]));
       };
     const first=scheduled(),e=first.execution.ownedRegion;
@@ -219,5 +219,46 @@ if(process.argv.includes("--dag")){
     console.log(JSON.stringify({workload:"multi-input-graph",length:n,versions,
       separateMs:median(times.separate),dagMs:median(times.dag),speedup:median(times.separate)/median(times.dag),
       separateStages:3*versions,graph:e.versionGraph,workspace:e.workspace,checked:true}));
+  }
+}
+
+
+// Independent cell demand against the already optimized physical DAG.
+// Both routes include argument admission, graph planning and all results.
+if(process.argv.includes("--pointwise")){
+  const source=[
+    "fn edit(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn prep(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+    "fn mix(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,0)+k);",
+    "fn join(s:ints,t:ints,n:int,k:int)->ints=iterate(mix,n,s,t,k);",
+    "fn branch(a:ints,b:ints,n:int,k:int)->ints=join(prep(a,n,3),prep(b,n,5),n,k);",
+    "fn read(a:ints,b:ints,n:int,k:int,j:int)->int=ints_get(branch(a,b,n,k),j,0)+ints_get(prep(a,n,3),j,0);",
+    "fn flag(a:ints,b:ints,n:int,k:int,j:int)->bool=ints_get(branch(a,b,n,k),j,0)>0;"
+  ].join("\n");
+  for(const [n,versions] of [[2048,8],[16384,12],[65536,12]]){
+    const p=compileNative(source),rawA=Array.from({length:n},(_,i)=>BigInt(i%17-8)),
+      rawB=Array.from({length:n},(_,i)=>BigInt(i%23-11)),j=n-1;
+    const admitted=nativeArguments(p.functions.find(f=>f.name==="read"),{a:rawA,b:rawB,n,k:0,j});
+    for(const [mode,a,b] of [["raw",rawA,rawB],["admitted",admitted.get("a"),admitted.get("b")]]){
+      const requests=["read","flag"].flatMap(name=>Array.from({length:versions},(_,k)=>({
+        function:name,arguments:{a,b,n,k:k-4,j}
+      })));
+      const expected=[...Array.from({length:versions},(_,k)=>2n*a[j]+b[j]+11n+BigInt(k-4)),
+        ...Array.from({length:versions},(_,k)=>a[j]+b[j]+8n+BigInt(k-4)>0n)];
+      const dense=()=>runNativeBatch(p,requests,{pointwiseDemand:false}),sparse=()=>runNativeBatch(p,requests);
+      const first=sparse(),d=dense(),e=first.execution.ownedRegion;
+      assert.deepEqual(first.values,expected);assert.deepEqual(d.values,expected);
+      assert.equal(e.schema,"gs-code/native-pointwise-demand-v1");
+      assert.equal(d.execution.ownedRegion.schema,"gs-code/native-owned-dag-v1");
+      const routes=[["dense",dense],["sparse",sparse]],times={dense:[],sparse:[]};
+      for(let i=-2;i<7;i++)for(const [name,fn] of i%2?routes.slice().reverse():routes){
+        const r=time(fn);assert.deepEqual(r.value.values,expected);
+        if(i>=0)times[name].push(r.ms);
+      }
+      console.log(JSON.stringify({workload:"pointwise-demand",mode,length:n,versions,
+        denseMs:median(times.dense),sparseMs:median(times.sparse),
+        speedup:median(times.dense)/median(times.sparse),denseGraph:d.execution.ownedRegion.versionGraph,
+        pointwise:e.pointwise,estimatedCellCacheBytes:e.estimatedCellCacheBytes,workspace:e.workspace,checked:true}));
+    }
   }
 }

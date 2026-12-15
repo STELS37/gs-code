@@ -16,7 +16,7 @@ function programPlan(program){
   let plan=plans.get(program);
   if(!plan){
     plan={functions:new Map(program.functions.map(f=>[f.name,f])),candidates:new Map(),
-      sinks:new Map(),names:new Set(program.functions.map(f=>f.name))};
+      sinks:new Map(),transitions:new Map(),executables:new Map(),names:new Set(program.functions.map(f=>f.name))};
     plans.set(program,plan);
   }
   return plan;
@@ -76,6 +76,26 @@ function scalarSink(plan,fn){
   const result={fn:sink,collections,scalar};plan.sinks.set(fn.name,result);return result;
 }
 
+// Inline iteration expressions use the same stage ABI as named
+// declarations. The normalized callable is independent of the concrete
+// seed expression and runtime values, so distinct callers can share it.
+function iterationStage(plan,e){
+  const key=e.op+":"+e.callee,known=plan.transitions.get(key);
+  if(known)return known;
+  const step=plan.functions.get(e.callee),map=e.op==="map_ints";
+  if(!step||step.requires.length||step.parameters[0]?.type!==(map?"int":"ints")||
+    step.parameters[1]?.type!=="int"||step.resultType!==(map?"int":"ints"))decline();
+  const parameters=[{name:"s",type:"ints"},...(map?[]:[{name:"n",type:"int"}]),
+    ...step.parameters.slice(2).map((p,i)=>({name:"c"+i,type:p.type}))];
+  const vars=parameters.map(p=>({op:"var",type:p.type,name:p.name}));
+  let name="gs_region_"+e.op+"_"+e.callee;
+  while(plan.names.has(name))name+="_";
+  plan.names.add(name);
+  const fn={name,parameters,resultType:"ints",requires:[],ensures:[],
+    body:{op:e.op,type:"ints",callee:e.callee,args:map?vars:[vars[1],vars[0],...vars.slice(2)]}};
+  plan.transitions.set(key,fn);return fn;
+}
+
 // Scalar bindings can be reduced without touching physical data. Length
 // is known geometry, not a materialized array read. The evaluator owns the
 // arithmetic and lazy semantics; this planner does not reimplement them.
@@ -99,6 +119,7 @@ function stageWork(fn,env,functions,length){
   const seen=new Set(),pending=[fn.body];let iterations=0n,copies=0n;
   while(pending.length){
     const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+    if(e.op==="map_ints"&&e.type==="ints")iterations+=BigInt(length);
     if(e.op==="iterate"&&e.type==="ints"){
       let n;
       try{n=scalarBinding(e.args[0],env,functions);}catch(error){if(!(error instanceof Unsupported))throw error;}
@@ -116,7 +137,7 @@ const scalarKey=v=>typeof v==="boolean"?(v?"t":"f"):"i"+v;
 // Build exact producer identities from admitted arrays and typed scalar
 // values. Source declarations with nested collection calls are transparent
 // at this boundary; atomic stages use their canonical GS bodies unchanged.
-export function prepareNativeMultiGraph(program,requests,{snapshot,admitScalar}){
+export function prepareNativeMultiGraph(program,requests,{snapshot,admitScalar,allowPointwise=false}){
   const plan=programPlan(program),functions=plan.functions,nodes=[],intern=new Map(),inputs=new Map(),sinks=new Map();
   let work=0,uses=0,sharedStages=0,avoidedIterations=0n,iterations=0n,copies=0n,multi=false;
   function input(value){
@@ -131,7 +152,19 @@ export function prepareNativeMultiGraph(program,requests,{snapshot,admitScalar})
       const node=env.get(e.name);if(!node||typeof node!=="object")decline();
       return node;
     }
-    if(e.op!=="call"||e.type!=="ints")decline();
+    if(e.type!=="ints")decline();
+    if(e.op==="if")return collection(e.args[scalarBinding(e.args[0],env,functions)?1:2],env);
+    if(e.op==="iterate"||e.op==="map_ints"){
+      const fn=iterationStage(plan,e);
+      if(!nativeFunctionTotal(program,e.callee))decline();
+      const map=e.op==="map_ints",seed=e.args[map?0:1],values=[collection(seed,env)];
+      if(!map)values.push(scalarBinding(e.args[0],env,functions));
+      for(const a of e.args.slice(map?1:2))
+        values.push(a.type==="ints"?collection(a,env):scalarBinding(a,env,functions));
+      sinks.set(fn.name,fn);
+      return appendStage(fn,values);
+    }
+    if(e.op!=="call")decline();
     const fn=functions.get(e.callee);if(!fn)decline();
     return invoke(fn,e.args.map((a,i)=>fn.parameters[i].type==="ints"?collection(a,env):scalarBinding(a,env,functions)));
   }
@@ -141,7 +174,22 @@ export function prepareNativeMultiGraph(program,requests,{snapshot,admitScalar})
     // A forwarding declaration can select any immutable input. A
     // mutating stage below still owns only its first collection.
     if(fn.body.op==="var"||fn.body.op==="call")return collection(fn.body,env);
-    const deps=[],args=[];
+    if(fn.body.op==="if"&&allowPointwise){
+      let choice;
+      try{choice=scalarBinding(fn.body.args[0],env,functions);}
+      catch(error){if(!(error instanceof Unsupported))throw error;}
+      if(typeof choice==="boolean")return collection(fn.body.args[choice?1:2],env);
+    }
+    if(["iterate","map_ints"].includes(fn.body.op)){
+      const seed=fn.body.args[fn.body.op==="iterate"?1:0],
+        owner=fn.parameters.find(p=>p.type==="ints");
+      if(seed.op!=="var"||seed.name!==owner?.name)return collection(fn.body,env);
+    }
+    return appendStage(fn,values);
+  }
+  function appendStage(fn,values){
+    if(++work>8192||fn.parameters.some(p=>p.type!=="ints"&&!scalarTypes.has(p.type)))decline();
+    const env=new Map(fn.parameters.map((p,i)=>[p.name,values[i]])),deps=[],args=[];
     for(let i=0;i<fn.parameters.length;i++){
       const p=fn.parameters[i],v=values[i];
       if(p.type==="ints"){if(!v||typeof v!=="object")decline();deps.push(v);}
@@ -175,11 +223,22 @@ export function prepareNativeMultiGraph(program,requests,{snapshot,admitScalar})
       multi||=deps.length>1;sinks.set(sink.fn.name,sink.fn);
       return {index,fn:sink.fn,deps,args};
     });
-    if(!multi||!uses||iterations<2048n&&(iterations<64n||copies<131072n))return;
+    if(!uses||(!multi&&!allowPointwise)||
+      (allowPointwise?iterations<64n:iterations<2048n&&(iterations<64n||copies<131072n)))return;
     // A small synthetic declaration set is validated against the same
     // canonical signatures. The original functions and identity remain
     // untouched; generated names do not depend on runtime values.
-    const executable=validateNativeProgram({schema:program.schema,functions:[...program.functions,...sinks.values()]});
+    const names=[...sinks.keys()].sort(),key=names.join("\u0000");
+    let executable=plan.executables.get(key)?.deref();
+    if(executable){plan.executables.delete(key);}
+    else executable=validateNativeProgram({schema:program.schema,functions:[...program.functions,...names.map(name=>sinks.get(name))]});
+    // Generated declarations have stable identities and immutable bodies.
+    // Weak retention avoids keeping a second copy of large source graphs.
+    while(plan.executables.size>=8)plan.executables.delete(plan.executables.keys().next().value);
+    plan.executables.set(key,new WeakRef(executable));
+    const validated=new Map(executable.functions.map(f=>[f.name,f]));
+    for(const node of nodes)if(node.fn)node.fn=validated.get(node.fn.name);
+    for(const demand of demands)if(demand.fn)demand.fn=validated.get(demand.fn.name);
     return {nodes,demands,executable,iterations,copies,sharedStages,avoidedIterations};
   }catch(error){if(!(error instanceof Unsupported))throw error;}
 }
