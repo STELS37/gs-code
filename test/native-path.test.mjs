@@ -140,3 +140,21 @@ test("reactive compound cubic path retains unaffected contours, animates through
     assert.match(createNativeTerminalSession(app).render(),/emblem: path evenodd move line cubic line close/);
   }finally{app.close();}
 });
+
+test("compound contour revisions keep exact unaffected sample rows even when the paint changes",()=>{
+  const w=160,h=128,retained=createNativeRasterSurface({width:w,height:h}),
+    fresh=createNativeRasterSurface({width:w,height:h,memoryBudget:w*h*4+32*32*16});
+  const a=box(1,1,60,35),b=box(80,70,150,120),hole=box(100,90,125,110);
+  const initial=poly([a,b,hole],"evenodd",{opacity:200});
+  for(const s of [retained,fresh]){s.set("p",initial);s.flush();}
+  const changed=poly([box(3,3,64,38),b,hole],"evenodd",{opacity:130});
+  for(const s of [retained,fresh])s.set("p",changed);
+  const result=retained.flush(),full=fresh.flush();
+  assert.ok(retained.stats().reusedContourRows>=80);
+  assert.ok(result.coverageHits>=80);
+  assert.ok(result.scanlines<full.scanlines);
+  assert.deepEqual(retained.pixels(),fresh.pixels());
+  const flipped={...changed,fill:"nonzero"};
+  retained.set("p",flipped);fresh.set("p",flipped);retained.flush();fresh.flush();
+  assert.deepEqual(retained.pixels(),fresh.pixels());
+});

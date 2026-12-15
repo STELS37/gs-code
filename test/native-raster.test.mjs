@@ -174,3 +174,95 @@ test("PNG encoder round-trips RGBA scanlines with correct dimensions and CRCs",(
   const raw=inflateSync(Buffer.concat(idat)),pixels=s.pixels();
   for(let y=0;y<7;y++){assert.equal(raw[y*37],0);assert.deepEqual(new Uint8Array(raw.subarray(y*37+1,(y+1)*37)),pixels.subarray(y*36,(y+1)*36));}
 });
+
+test("complete sample coverage eliminates hidden layers, not just conservative bounds",()=>{
+  const w=67,h=65,s=createNativeRasterSurface({width:w,height:h});
+  let lower=rect([0,0,w,h],"#ff0000"),cover=rect([-1,-1,w+1,h+1],"#124578");
+  s.set("lower",lower);s.set("cover",cover);
+  const initial=s.flush();
+  assert.equal(initial.tiles.length,s.stats().totalTiles);
+  assert.equal(initial.occludedShapes,s.stats().totalTiles);
+  assert.equal(initial.constantTiles,s.stats().totalTiles);
+  lower={...lower,color:"#abcdef"};
+  s.set("lower",lower);
+  assert.equal(s.stats().dirtyTiles,0);
+  assert.equal(s.flush().pixels,0);
+  assert.ok(s.stats().coveredUpdates>0);
+  s.delete("cover");
+  s.flush();assert.deepEqual(s.pixels(),reference(w,h,[lower]));
+  // A nonrectangular contour can prove complete sample coverage too.
+  cover={kind:"ellipse",coords:[-w,-h,2*w,2*h],visible:true,color:"#115599"};
+  s.set("cover",cover);s.flush();
+  const before=s.stats().coveredUpdates;
+  lower={...lower,color:"#deb078"};s.set("lower",lower);
+  assert.equal(s.flush().tiles.length,0);
+  assert.ok(s.stats().coveredUpdates>before);
+  cover={...cover,opacity:128};s.set("cover",cover);s.flush();
+  assert.deepEqual(s.pixels(),reference(w,h,[lower,cover]));
+  // A partial sample boundary is not an opaque witness, even when
+  // the conservative pixel rectangle contains the whole edge tile.
+  cover=rect([.5,0,w,h],"#223344");
+  s.set("cover",cover);s.flush();
+  lower={...lower,color:"#9020f0"};s.set("lower",lower);
+  const edge=s.flush();assert.ok(edge.tiles.length>0);
+  assert.deepEqual(s.pixels(),reference(w,h,[lower,cover]));
+  // A semantic edit can quantize to precisely the old pixels.
+  s.set("cover",rect([.50001,0,w,h],"#223344"));
+  const same=s.flush();assert.equal(same.tiles.length,0);assert.ok(same.unchangedTiles>0);
+  s.invalidateAll();assert.equal(s.flush().tiles.length,s.stats().totalTiles);
+});
+
+test("coverage facts survive paint changes and remain optional under the exact frame budget",async()=>{
+  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const w=97,h=81,frame=Number(rasterFrameBytes(w,h)),
+    cached=createNativeRasterSurface({width:w,height:h}),
+    bare=createNativeRasterSurface({width:w,height:h,memoryBudget:frame}),
+    small=createNativeRasterSurface({width:w,height:h,memoryBudget:frame+640});
+  const coords=Array.from({length:80},(_,i)=>{
+    const a=i*Math.PI/40,r=i%2?24:37;
+    return [Math.round((48+r*Math.cos(a))*256)/256,Math.round((40+r*Math.sin(a))*256)/256];
+  }).flat();
+  const shape={kind:"polygon",coords,visible:true,color:"#ff3300a0"};
+  for(const s of [cached,bare,small]){
+    s.set("p",shape);const first=s.flush();assert.ok(first.scanlines>0);
+  }
+  assert.equal(bare.stats().coverageEntries,0);
+  assert.ok(cached.stats().coverageEntries>0);
+  assert.ok(small.stats().coverageEstimatedBytes<=640);
+  for(const color of ["#0088ff70","#009900e0","#111111ff"]){
+    const next={...shape,color};
+    for(const s of [cached,bare,small])s.set("p",next);
+    const retained=cached.flush(),uncached=bare.flush();small.flush();
+    assert.equal(retained.scanlines,0);
+    assert.ok(retained.coverageHits>0);
+    assert.ok(uncached.scanlines>0);
+    assert.deepEqual(cached.pixels(),bare.pixels());
+    assert.deepEqual(small.pixels(),bare.pixels());
+    assert.ok(small.stats().coverageEstimatedBytes<=640);
+  }
+  cached.delete("p");cached.flush();
+  assert.equal(cached.stats().coverageEntries,0);
+  assert.equal(cached.stats().coverageEstimatedBytes,0);
+});
+
+test("opaque witnesses remain correct through arbitrary ordered edits and transparent backgrounds",()=>{
+  const w=35,h=33,s=createNativeRasterSurface({width:w,height:h}),commands=new Map();
+  let seed=631;const rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  for(let i=0;i<60;i++){
+    const id=String(rand(6));
+    if(i%7===0){commands.delete(id);s.delete(id);}
+    else{
+      const x=rand(45)/2-4,y=rand(45)/2-4,r=x+rand(40)/2+2,b=y+rand(40)/2+2,
+        c=i%4===0?rect([-2,-2,w+2,h+2],"#57a3f0"):
+          i%4===1?{kind:"ellipse",coords:[-15,-12,w+15,h+12],visible:true,color:"#ab1266",opacity:i%3?255:192}:
+          rect([x,y,r,b],i%2?"#006644":"#99aa77af",{visible:i%5!==0});
+      commands.set(id,c);s.set(id,c);
+    }
+    s.flush();assert.deepEqual(s.pixels(),reference(w,h,[...commands.values()]),"step "+i);
+  }
+  const bg=createNativeRasterSurface({width:35,height:33,background:"#75432137"});
+  bg.flush();const first=pixel(bg,0,0);
+  assert.ok(bg.pixels().every((v,i)=>v===first[i%4]));
+  bg.set("translucent",rect([0,0,35,33],"#abcdef00"));assert.equal(bg.flush().tiles.length,0);
+  bg.invalidateAll();assert.equal(bg.flush().tiles.length,bg.stats().totalTiles);
+});
