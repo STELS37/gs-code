@@ -12,7 +12,7 @@ export function checkLinuxRegionImage(plan,image){
   if(!(image instanceof Uint8Array))invalid("expected executable bytes");
   const b=Buffer.from(image),entry=176;
   checkNativeLinuxElfHeader(b);
-  const {program,fn,projected,guardName,regions,scalars,kind,width,domains,kernel,headerBytes,frameBytes}=plan;
+  const {program,fn,projected,guardName,regions,scalars,kind,width,domains,kernel,headerBytes,frameBytes,outputSlice,zeroOwned}=plan;
   let p=entry;
   function take(...words){
     const bytes=Buffer.from(words);
@@ -73,7 +73,9 @@ export function checkLinuxRegionImage(plan,image){
   take(0x45,0x31,0xc9,0xb8);imm(9);
   take(0x0f,0x05,0x48,0x85,0xc0);
   allocations.push(relative(0x0f,0x88));take(0x49,0x89,0xc5);
-  take(0x4c,0x89,0xee,0x4c,0x89,0xe2);transfer(0,true);
+  if(zeroOwned)take(0x4c,0x89,0xee,0x4c,0x01,0xf6,0x4c,0x89,0xe2,0x4c,0x29,0xf2);
+  else take(0x4c,0x89,0xee,0x4c,0x89,0xe2);
+  transfer(0,true);
   function invoke(name){
     take(0x4c,0x89,0xef,0x4c,0x89,0xe6,0x48,0x8d,0x94,0x24);imm(headerBytes);
     calls.push({name,target:relative(0xe8)});
@@ -81,7 +83,20 @@ export function checkLinuxRegionImage(plan,image){
   }
   if(guardName){invoke(guardName);take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x84));}
   invoke(fn.name);
-  if(fn.resultType==="ints"){
+  if(outputSlice){
+    const {minimumBytes,statusWord,successValue,startWord,lengthWord}=outputSlice;
+    take(0x49,0x81,0xfe);imm(minimumBytes);rejections.push(relative(0x0f,0x82));
+    take(0x41,0x81,0xbd);imm(4*statusWord);imm(successValue);rejections.push(relative(0x0f,0x85));
+    take(0x49,0x63,0xb5);imm(4*startWord);take(0x49,0x63,0x95);imm(4*lengthWord);
+    take(0x4c,0x89,0xf0,0x48,0xc1,0xe8,2,0x48,0x39,0xc6);rejections.push(relative(0x0f,0x87));
+    take(0x48,0x29,0xf0,0x48,0x39,0xc2);rejections.push(relative(0x0f,0x87));
+    take(0x49,0x8d,0x74,0xb5,0,0x4c,0x89,0xef,0x48,0x89,0xd1,0x48,0x85,0xc9);
+    const done=relative(0x0f,0x84),loop=p;
+    take(0x8b,0x06,0x3d);imm(255);rejections.push(relative(0x0f,0x87));
+    take(0x88,0x07,0x48,0x83,0xc6,4,0x48,0xff,0xc7,0x48,0xff,0xc9);
+    if(relative(0x0f,0x85)!==loop||done!==p)invalid("compact byte loop target");
+    take(0x4c,0x89,0xee);transfer(1,true);
+  }else if(fn.resultType==="ints"){
     take(0x4c,0x89,0xee,0x4c,0x89,0xf2);transfer(1,true);
   }else{
     take(0x48,0x89,0x04,0x24);stackTransfer(8,1);
@@ -98,13 +113,18 @@ export function checkLinuxRegionImage(plan,image){
     imageHash:digest(b),bytes:b.length,entry:{offset:entry,bytes:p-entry,verification:"independent-protocol-decoder"},
     input:{header:"u64-le",regions:regions.map(r=>({name:r.name,type:r.type,encoding:kind+"-le"})),
       scalars:scalars.map(s=>({name:s.name,type:s.type,encoding:s.type==="bool"?"u64-0-or-1":"i64-le",...(s.type==="int"?{domain:domains[s.name]}:{})})),
-      layout:"region counts, scalar words, contiguous region payloads",maximumRegionBytes:0xffffffff},
-    output:fn.resultType==="ints"?{type:"ints",encoding:kind+"-le",length:"first-input-region"}:
+      layout:zeroOwned?"region counts, scalar words, payloads excluding zero-initialized first region":
+        "region counts, scalar words, contiguous region payloads",maximumRegionBytes:0xffffffff,
+      ...(zeroOwned?{zeroInitializedRegion:regions[0].name}:{})},
+    output:outputSlice?{type:"bytes",encoding:"u8",length:"checked-first-region-slice",projection:outputSlice}:
+      fn.resultType==="ints"?{type:"ints",encoding:kind+"-le",length:"first-input-region"}:
       {type:fn.resultType,encoding:"i64-le",bytes:8},
     exitCodes:{success:0,io:2,admissionOrRepresentation:3,allocation:4},
     kernel:{offset:p,bytes:kernel.bytes.length,hash:digest(kernel.bytes),entrypoints:kernel.entrypoints,
       verification:"canonical-record-lowering-replay",addressEvidence:kernel.addressEvidence,machine:kernel.machine},
-    options:{kind,entryDomains:domains,registerAllocation:plan.options.registerAllocation},
+    options:{kind,entryDomains:domains,registerAllocation:plan.options.registerAllocation,
+      ...(outputSlice?{outputSlice:Object.fromEntries(Object.entries(outputSlice).filter(([key])=>key!=="minimumBytes"))}:{}),
+      ...(zeroOwned?{zeroOwned:true}:{})},
     runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:["read","mmap","write","exit"]}
   };
 }

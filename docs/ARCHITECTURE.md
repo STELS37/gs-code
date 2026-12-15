@@ -1564,6 +1564,36 @@ native type solver is directly executable through the existing record
 ABI. Neither source-level type compatibility nor record-byte replay is
 a general proof of program correctness.
 
+### GS-owned native x86 DAG emission and image assembly
+
+The canonical arithmetic DAG projects to fixed eleven-word rows: an
+operation, two operand identities and the eight exact little-endian
+literal bytes. The `x86-codegen.gs` emitter scans last uses once,
+allocates caller-saved registers, and reuses private stack slots through
+an intrusive free list. RAX and R10 are transient operands. The
+high-water mark determines the aligned frame, whose prologue is filled
+after the body. Node, storage and instruction coordinates share one
+owned region. Scalar snapshots cross each owned-state transition
+explicitly; previous mutable versions are not retained.
+
+The hosted bootstrap seed and the freestanding record-machine emitter
+share these GS declarations. In native execution the generator reads
+only graph records, not zero-filled scratch memory, and emits only the
+live byte stream. The general region protocol supports zero-owned input
+and checked s32-to-byte output projection; the entry decoder checks
+both the extent and every byte before any output transfer. Compaction
+is forward and in-place, so it never overwrites a future source word.
+
+For ELF construction the existing GS-owned scalar wrapper linker
+provides a prefix with all relative targets resolved to an adjacent
+computation. The GS native image builder emits that prefix immediately
+before its generated body and fills the actual PT_LOAD sizes without
+copying the computation. The same independent scalar/ELF verifier
+checks the final bytes and exact result domain. This stage does not
+replace the reference semantic admission or guard construction, and
+the explicit self-host route currently implements signed x86-64
+arithmetic rather than the entire machine-control and region compiler.
+
 ### Freestanding ARM and physical effects
 
 The ARMv7-M backend consumes the same canonical polynomial candidates and word-operation graph as the x86 backend. It directly emits 16- and 32-bit Thumb instructions using the AAPCS32 caller-saved register subset. An independent decoder reconstructs the arithmetic of actual instruction halfwords and feeds the common modular-equivalence and exact-range proof. Target identity is part of the proof-cache key and verifier fingerprint; x86 proofs do not authorize ARM bytes.

@@ -14,7 +14,7 @@ export function linuxUsesRegions(program,name){
   return !!program.functions.find(f=>f.name===name)?.parameters.some(p=>collection(p.type));
 }
 
-export function linuxRegionPlan(input,name,{kind,entryDomains,registerAllocation=true}={}){
+export function linuxRegionPlan(input,name,{kind,entryDomains,registerAllocation=true,outputSlice,zeroOwned=false}={}){
   const program=validateNativeProgram(input),fn=program.functions.find(f=>f.name===name);
   if(!fn)fail("unknown function "+name);
   if(!fn.parameters.some(p=>collection(p.type)))fail("expected a collection or text parameter");
@@ -38,6 +38,16 @@ export function linuxRegionPlan(input,name,{kind,entryDomains,registerAllocation
     fail("expected scalar entry domains");
   if(typeof registerAllocation!=="boolean")fail("invalid register allocation selection");
   const width=formats[kind];
+  if(typeof zeroOwned!=="boolean"||zeroOwned&&fn.resultType!=="ints")fail("invalid zero-owned region projection");
+  if(outputSlice!==undefined){
+    if(kind!=="s32"||fn.resultType!=="ints"||!outputSlice||typeof outputSlice!=="object"||
+      Object.keys(outputSlice).sort().join(",")!=="lengthWord,startWord,statusWord,successValue"||
+      [outputSlice.statusWord,outputSlice.startWord,outputSlice.lengthWord].some(v=>!Number.isInteger(v)||v<0||v>0x1ffffffd)||
+      new Set([outputSlice.statusWord,outputSlice.startWord,outputSlice.lengthWord]).size!==3||
+      !Number.isInteger(outputSlice.successValue)||outputSlice.successValue<0||outputSlice.successValue>0x7fffffff)
+      fail("invalid compact byte projection");
+    outputSlice={...outputSlice,minimumBytes:4*(1+Math.max(outputSlice.statusWord,outputSlice.startWord,outputSlice.lengthWord))};
+  }
   const literal=n=>({op:"literal",type:"int",value:String(n)});
   function project(roots){
     return mapNativeExpressionGraph(roots,(e,args)=>{
@@ -80,5 +90,5 @@ export function linuxRegionPlan(input,name,{kind,entryDomains,registerAllocation
   const headerBytes=(regions.length+scalars.length)*8,vectorBytes=(regions.length*2+scalars.length)*8;
   const frameBytes=Math.ceil((headerBytes+vectorBytes)/16)*16;
   if(!Number.isSafeInteger(frameBytes)||frameBytes>0x7ffffff0)fail("entry frame exceeds machine displacement");
-  return {program,fn,projected,guardName,regions,scalars,kind,width,domains,options,kernel,headerBytes,vectorBytes,frameBytes};
+  return {program,fn,projected,guardName,regions,scalars,kind,width,domains,options,kernel,headerBytes,vectorBytes,frameBytes,outputSlice,zeroOwned};
 }

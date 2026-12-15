@@ -68,3 +68,34 @@ export function createLinuxTemplateLinker(){
   }
   return {append,mark,emit,finish,offset:()=>length};
 }
+
+// Shared scalar-entry linking. The same wrapper can be materialized
+// with a one-byte placeholder to produce the prefix consumed by the
+// GS native image builder. All relative call targets remain identical.
+export function linkNativeLinuxScalar(arity,computation,admission){
+  const n=BigInt(arity),link=createLinuxTemplateLinker();
+  const fragments=[
+    ()=>elf.elf_frame(),()=>elf.elf_transfer(n*8n,0n),()=>elf.elf_args(n),
+    ()=>elf.elf_guard(),()=>elf.elf_result(),()=>elf.elf_transfer(8n,1n),
+    ()=>elf.elf_exit(0n),()=>elf.elf_exit(2n),()=>elf.elf_exit(3n)
+  ];
+  const emit=words=>{
+    const operands=[];
+    const template=words.map(word=>{
+      if(word>=0n)return word;
+      if(word< -4n)throw new Error("Unknown GS ELF relocation");
+      operands.push(Number(word));return -2n;
+    });
+    link.emit(template,...operands);
+  };
+  for(const word of elf.elf_plan(n,!!admission)){
+    const op=Number(word);
+    if(!fragments[op])throw new Error("Unknown GS ELF entry operation");
+    if(op===7)link.mark(-1);
+    if(op===8)link.mark(-4);
+    emit(fragments[op]());
+  }
+  if(admission){link.mark(-2);link.append(admission);}
+  link.mark(-3);link.append(computation);
+  return buildNativeLinuxElf(link.finish());
+}

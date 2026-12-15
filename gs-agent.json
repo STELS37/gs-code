@@ -544,6 +544,21 @@
         "format": "linux-executable",
         "function": "cross"
       },
+      "selfhost": {
+        "source": "src/selfhost/x86-codegen.gs",
+        "adapter": "src/native-machine-selfhost.mjs",
+        "cli": "--selfhost",
+        "exportOption": {
+          "selfhost": true
+        },
+        "execution": "Native x86-64 arithmetic DAG instruction selection, last-use registers and reusable private stack, contiguous ELF assembly",
+        "evidence": "Independent scalar machine and ELF verification",
+        "test": [
+          "node",
+          "--test",
+          "test/native-machine-selfhost.test.mjs"
+        ]
+      },
       "regions": {
         "format": "gs-code/native-linux-regions-v1",
         "source": "src/selfhost/elf-record.gs",
@@ -1146,5 +1161,5 @@
       ]
     ]
   },
-  "identity": "f8a5072775f01f5b9467c3e2d697cebda7a294de774ea2621908d676285fddbf"
+  "identity": "60aace3758e29218ba01b1a90b6c39ab456d621047d7b6b4c88846cb8d78423d"
 }

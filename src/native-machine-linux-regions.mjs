@@ -8,7 +8,7 @@ import {checkLinuxRegionImage} from "./native-machine-linux-regions-verify.mjs";
 
 export function compileNativeLinuxRegions(input,name,options={}){
   const plan=linuxRegionPlan(input,name,options);
-  const {fn,guardName,regions,scalars,width,kernel,headerBytes,frameBytes}=plan;
+  const {fn,guardName,regions,scalars,width,kernel,headerBytes,frameBytes,outputSlice,zeroOwned}=plan;
   const link=createLinuxTemplateLinker(),{emit,mark}=link;
   const reject="reject",ioFailure="io",allocationFailure="allocation";
   function transfer(fd,dynamic){
@@ -34,13 +34,19 @@ export function compileNativeLinuxRegions(input,name,options={}){
       }
     },
     ()=>emit(gs.record_map(),allocationFailure),
-    ()=>{emit(gs.record_payload(false));transfer(0,true);},
+    ()=>{emit(zeroOwned?gs.record_read_tail():gs.record_payload(false));transfer(0,true);},
     ()=>{
       if(guardName){emit(gs.record_call(),headerBytes,"guard",reject);emit(gs.record_admit(),reject);}
       emit(gs.record_call(),headerBytes,"kernel",reject);
     },
     ()=>{
-      if(fn.resultType==="ints"){emit(gs.record_payload(true));transfer(1,true);}
+      if(outputSlice){
+        const {minimumBytes,statusWord,successValue,startWord,lengthWord}=outputSlice,loop=Symbol(),done=Symbol();
+        emit(gs.record_slice_bounds(),minimumBytes,reject,4*statusWord,successValue,reject,
+          4*startWord,4*lengthWord,reject,reject,done);
+        mark(loop);emit(gs.record_slice_byte(),reject,loop);mark(done);emit(gs.record_slice_end());
+        transfer(1,true);
+      }else if(fn.resultType==="ints"){emit(gs.record_payload(true));transfer(1,true);}
       else{emit(gs.record_result());emit(gs.record_header(),8);transfer(1,false);}
     },
     ()=>emit(elf.elf_exit(0n)),

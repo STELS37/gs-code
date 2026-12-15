@@ -1887,11 +1887,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       return status();
     }),
     export:request=>{
-      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true,arithmeticProfile,tune=false,freshTiming=false,timingSamples,timingRepeats,expectedCalls,timingPlanOnly=false,timingWorkload,timingBudgetMs,regionOptions}=copy(request);
+      const {expectedRevision,id,format="ir",function:functionName,relation,goalIndex,offset=0,limit=defaultPage,reuseResearch=true,arithmeticProfile,tune=false,freshTiming=false,timingSamples,timingRepeats,expectedCalls,timingPlanOnly=false,timingWorkload,timingBudgetMs,regionOptions,selfhost}=copy(request);
       return serialize(async()=>{
         ensure(expectedRevision);
         const selected=id===undefined?undefined:previewBody(id),program=selected?.program??head;
         if(tune&&format!=="js"&&format!=="optimization")throw new Error("Arithmetic tuning requires a JavaScript or optimization export");
+        if(selfhost!==undefined&&format!=="linux-executable")throw new Error("Self-host emission applies to executable exports");
         if(format==="ir"||format==="graph")return {revision,
           program:format==="graph"||program.schema===nativeGraphSchema?exportNativeProgramGraph(program):copy(program),
           ...(id!==undefined?{id}:{})};
@@ -1903,7 +1904,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           if(reuseResearch!==false&&typeof research?.optimizationRules==="function"){
             try{rewrites=await research.optimizationRules();}catch{/* ordinary verified lowering remains available */}
           }
-          const {image,manifest}=compileNativeLinuxExecutable(program,functionName,{rewrites,proofCacheDir,regionOptions});
+          const {image,manifest}=compileNativeLinuxExecutable(program,functionName,{rewrites,proofCacheDir,regionOptions,selfhost});
           return {...base,function:functionName,encoding:"base64",image:image.toString("base64"),manifest};
         }
         if(format==="component"){

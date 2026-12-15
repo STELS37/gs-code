@@ -53,3 +53,26 @@ fn record_not_one() -> ints ensures result==ints(72,131,248,1,15,133,-2);
 fn record_positive() -> ints ensures result==ints(72,133,192,15,142,-2);
 fn record_jump() -> ints ensures result==ints(233,-2);
 fn record_frontend_plan() -> ints ensures result==ints(0,1,2,3,4,5,6,7,8,9,10);
+
+
+// Compact byte output from a first-region s32 state. Status and the
+// [start,length] view are checked before reading any payload. Forward
+// compaction to the region base cannot overwrite a future source word.
+// The actual native entry decoder independently checks all branches.
+fn record_slice_bounds() -> ints ensures result==ints(
+  73,129,254,-1,15,130,-2,
+  65,129,189,-1,-1,15,133,-2,
+  73,99,181,-1,73,99,149,-1,
+  76,137,240,72,193,232,2,
+  72,57,198,15,135,-2,
+  72,41,240,72,57,194,15,135,-2,
+  73,141,116,181,0,76,137,239,72,137,209,
+  72,133,201,15,132,-2);
+fn record_slice_byte() -> ints ensures result==ints(
+  139,6,61,255,0,0,0,15,135,-2,
+  136,7,72,131,198,4,72,255,199,72,255,201,15,133,-2);
+fn record_slice_end() -> ints ensures result==ints(76,137,238);
+
+// A zero-owned region is anonymous memory, not an input payload.
+// Read only subsequent regions; the same region vector is passed.
+fn record_read_tail() -> ints ensures result==ints(76,137,238,76,1,246,76,137,226,76,41,242);

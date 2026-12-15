@@ -323,6 +323,32 @@ same memory. Output contains the live token records and graph nodes,
 without continuation frames or unused capacity. The separate entries
 remain available for focused verification and execution.
 
+The GS-owned x86-64 DAG emitter also has a native execution route:
+
+```sh
+node src/cli.mjs native-machine examples/native-machine.gs cross --selfhost
+node src/cli.mjs native-linux examples/native-machine.gs cross /tmp/gs-cross --selfhost
+node src/cli.mjs native-linux-check examples/native-machine.gs cross /tmp/gs-cross
+node --test test/native-machine-selfhost.test.mjs
+```
+
+The explicit self-host selection runs a freestanding GS-compiled emitter
+over the canonical integer arithmetic DAG. It assigns registers and
+reusable private stack slots, emits signed-64-bit machine instructions,
+and can assemble the final ELF around the canonical entry prefix.
+The existing independent machine/ELF verifier checks the emitted bytes.
+The reference frontend, admission-prefix construction, richer control
+and collection lowering, and optimized alternative search remain available
+through the ordinary compiler. The MCP executable export accepts
+`selfhost:true` for this route.
+
+Region executables may request `zeroOwned:true` to map the first owned
+integer region as zero-initialized scratch without transmitting its
+payload. For s32 owned results, `outputSlice` selects a checked compact
+byte view using `statusWord`, `successValue`, `startWord` and
+`lengthWord`. Indices and byte values are checked before output;
+unused state is neither copied nor returned.
+
 The module projection adds declaration ranges, exact symbol interning and
 the function-name index in the same native arena:
 
