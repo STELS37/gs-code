@@ -144,6 +144,15 @@ fn storage_transfer(last:int,event:int)->bool
   ensures result == (last==event+1)
   = last==event+1;
 
+// One external owner or one distinct live incoming edge changes the
+// exact count by one. Zero is the unique retirement boundary.
+fn storage_owner_step(owners:int,acquire:bool)->int
+  requires owners>=0 && (acquire || owners>0)
+  ensures result>=0
+  ensures acquire ? result==owners+1 : result+1==owners
+  ensures (result==0)==(!acquire && owners==1)
+  = acquire ? owners+1 : owners-1;
+
 // Relocating an admitted extent preserves its exclusive address bound.
 fn storage_relocated_slack(base:int,span:int,relative:int,width:int,capacity:int)->int
   requires base>=0 && span>=0 && relative>=0 && width>0

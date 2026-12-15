@@ -320,6 +320,98 @@ export function createStorageArena({alignment=4,capacity=Number.MAX_SAFE_INTEGER
   }
   return {allocate,release,get byteLength(){return high;},get metadata(){return free?.metadata()??{representation:"separate",freeExtents:0,packedPayloadBytes:0,reservedBytes:0};}};
 }
+// Dynamic ownership for immutable acyclic values. An owner is either
+// an explicit lease or an edge from a live parent. New nodes can depend
+// only on already-live nodes; consequently zero-count retirement is
+// complete without tracing cycles, weak references or a host GC.
+export function createStorageOwnership({arena,equal=Object.is}={}){
+  if(typeof equal!=="function"||arena&&
+    (typeof arena.allocate!=="function"||typeof arena.release!=="function"))fail("invalid ownership domain");
+  const nodes=new Map(),leases=new Map();
+  let closed=false,liveBytes=0,peakBytes=0,edges=0,created=0,retired=0,generation=0;
+  function requireOpen(){if(closed)fail("ownership domain closed");}
+  function nodeOf(lease){
+    const node=leases.get(lease);
+    if(!node)fail("unknown or released owner");
+    return node;
+  }
+  function step(node,acquire){
+    if(acquire&&node.owners===Number.MAX_SAFE_INTEGER||!acquire&&!node.owners)
+      fail("invalid owner count");
+    node.owners=Number(storage.storage_owner_step(BigInt(node.owners),acquire));
+  }
+  function admit(node){
+    if(node.owners===Number.MAX_SAFE_INTEGER)fail("owner count exhausted");
+  }
+  function leaseFor(node){
+    admit(node);
+    const lease=Object.freeze({
+      get key(){return nodeOf(lease).key;},
+      get value(){return nodeOf(lease).value;},
+      get offset(){return nodeOf(lease).offset;},
+      get bytes(){return nodeOf(lease).bytes;},
+      retain(){requireOpen();return leaseFor(nodeOf(lease));},
+      close(){
+        const held=leases.get(lease);
+        if(!held)return false;
+        leases.delete(lease);drop(held);
+        return held.owners===0;
+      }
+    });
+    step(node,true);leases.set(lease,node);return lease;
+  }
+  function drop(node){
+    const pending=[node];
+    while(pending.length){
+      const current=pending.pop();
+      step(current,false);
+      if(current.owners)continue;
+      nodes.delete(current.key);
+      if(current.bytes)arena.release(current.offset,current.bytes);
+      liveBytes-=current.bytes;edges-=current.children.length;retired++;generation++;
+      for(const child of current.children)pending.push(child);
+      // Closed leases never keep the retired payload or descendants alive.
+      current.children=[];current.value=undefined;
+    }
+  }
+  function acquire(key,{value,bytes=0,children=[]}={}){
+    requireOpen();
+    if(key===undefined||!natural(bytes)||bytes&&!arena||!Array.isArray(children))
+      fail("invalid owned value");
+    const dependencies=[...new Set(children.map(nodeOf))];
+    let node=nodes.get(key);
+    if(node){
+      const known=new Set(node.children);
+      if(node.bytes!==bytes||!equal(node.value,value)||known.size!==dependencies.length||
+        dependencies.some(child=>!known.has(child)))fail("immutable owner identity differs");
+      return leaseFor(node);
+    }
+    for(const child of dependencies)admit(child);
+    if(!Number.isSafeInteger(liveBytes+bytes))fail("owned extent overflow");
+    const offset=bytes?arena.allocate(bytes):undefined;
+    node={key,value,bytes,offset,children:dependencies,owners:0};
+    for(const child of dependencies)step(child,true);
+    nodes.set(key,node);edges+=dependencies.length;liveBytes+=bytes;created++;generation++;
+    peakBytes=Math.max(peakBytes,liveBytes);
+    return leaseFor(node);
+  }
+  return Object.freeze({
+    acquire,
+    retain(key){requireOpen();const node=nodes.get(key);return node?leaseFor(node):undefined;},
+    values(){requireOpen();return Array.from(nodes.values(),node=>node.value);},
+    generation:()=>generation,
+    metrics:()=>({liveNodes:nodes.size,leases:leases.size,edges,liveBytes,peakBytes,created,retired,
+      ...(arena?{arenaBytes:arena.byteLength}:{})}),
+    close(){
+      if(closed)return;
+      // Each external lease is released exactly once. Shared children
+      // disappear only when the last live incoming edge disappears.
+      for(const lease of leases.keys())lease.close();
+      closed=true;
+      if(nodes.size||edges||liveBytes)fail("ownership graph did not retire");
+    }
+  });
+}
 function checkedObjects(objects,alignment){
   if(!Array.isArray(objects)||!positive(alignment))fail("invalid lifetime domain");
   const ids=new Set();
