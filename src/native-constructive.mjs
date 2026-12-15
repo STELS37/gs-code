@@ -817,7 +817,19 @@ function fixedRecordResult({baseline,rows,resultName,isolate}){
     compose:(solved,replace)=>replace(product,solved)});
 }
 
+function exactSequenceResult({baseline,rows,resultName,isolate}){
+  if(!isNativeGenericSequenceType(baseline.type))return;
+  let value=baseline,changed=false;
+  for(const {predicate,guard,contract} of productClauses(rows,resultName)){
+    if(contract)continue;
+    const exact=exactValue(predicate,resultName,isolate,resultDependence([predicate],resultName));
+    if(exact?.type===baseline.type){value=conditional(guard,exact,value);changed=true;}
+  }
+  if(changed)return value;
+}
 export function* nativeConstructiveResults(options){
+  const sequence=exactSequenceResult(options);
+  if(sequence)yield sequence;
   const functional=functionalResult(options);
   if(functional)yield functional;
   const finite=finiteResult(options);

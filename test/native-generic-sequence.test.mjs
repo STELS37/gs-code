@@ -1,0 +1,187 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {compileNative,compileNativeDelta,validateNativeProgram,runNativeProgram,NativeArgumentError} from "../src/native-language.mjs";
+import {nativeGraphSchema,exportNativeProgramGraph,importNativeProgramGraph} from "../src/native-program-codec.mjs";
+import {renderNativeSource} from "../src/native-source.mjs";
+import {compileNativeModule} from "../src/native-codegen.mjs";
+import {nativeValueType,nativeEqual,encodeNativeValue,decodeNativeValue,nativeRecordFields,isNativeType} from "../src/native-values.mjs";
+import {createNativeVerifier,createNativeCertificate,verifyNativeCertificate} from "../src/native-proof.mjs";
+import {openNativeStateStore} from "../src/native-state-store.mjs";
+import {compileNativeApplicationModel} from "../src/native-projection.mjs";
+import {openNativeCheckpointQuery} from "../src/native-checkpoint-query.mjs";
+import {createNativeEditSession} from "../src/native-edit-session.mjs";
+
+const schemas=["gs-code/native-v0",nativeGraphSchema];
+const load=async (p,options)=>(await import("data:text/javascript,"+encodeURIComponent(compileNativeModule(p,options).source))).nativeFunctions;
+const run=(p,name,args)=>encodeNativeValue(runNativeProgram(p,name,args));
+const source=[
+  'fn enrich(xs:ints) ensures seq_len(result)==ints_len(xs)=map(xs,fn(v)=>record(n:v,ok:v>=0));',
+  'fn selected(xs:seq(record(n:int,ok:bool)),minimum:int)=filter(xs,fn(v)=>v.ok&&v.n>=minimum);',
+  'fn amounts(xs:seq(record(n:int,ok:bool))) ensures ints_len(result)==seq_len(xs)=map(xs,fn(v)=>v.n);',
+  'fn total(xs:seq(record(n:int,ok:bool)))=sum(xs,fn(v)=>v.n);',
+  'fn stats(xs:seq(record(n:int,ok:bool)))=record(total:sum(xs,fn(v)=>v.n),valid:all(xs,fn(v)=>v.ok),n:count(xs,fn(v)=>v.n>0));',
+  'fn nested(x:int)=seq(seq(record(n:int)),seq(record(n:int),record(n:x)),seq(record(n:int)));',
+  'fn empty()=seq(record(n:int,ok:bool));',
+  'fn textset(i:int)=seq_set(seq(text,"a","b"),i,"c");',
+  'fn textget(i:int)=seq_get(seq(text,"a","b"),i,"fallback");',
+  'fn join(a:seq(bool),b:seq(bool))=seq_concat(a,b);',
+  'fn equal(a:seq(record(n:int)),b:seq(record(n:int)))=a==b;',
+  'fn nested_input(r:record(items:seq(seq(bool))))=seq_len(seq_get(r.items,0,seq(bool)));',
+  'fn named(v:record(n:int,ok:bool),i:int,k:int)=v.n+k+i;',
+  'fn named_map(xs:seq(record(n:int,ok:bool)),k:int)=map(named,xs,k);',
+  'fn output(x:int) ensures result==seq(record(n:int),record(n:x));'
+].join("\n");
+
+test("recursive homogeneous sequence types reuse the existing integer representation",async()=>{
+  for(const schema of schemas){
+    const a=compileNative("fn f(x:seq(int))=seq_concat(x,seq(int,1,2));",{schema});
+    const b=compileNative("fn f(x:ints)=ints_concat(x,ints(1,2));",{schema});
+    assert.equal(a.semanticHash,b.semanticHash);
+    assert.equal(compileNative("fn f(x:ints)=map(x,fn(v)=>v+1);",{schema}).semanticHash,
+      compileNative("fn f(x:ints)=map_ints(x,fn(v)=>v+1);",{schema}).semanticHash);
+    const p=compileNative(source,{schema}),text=renderNativeSource(p);
+    assert.equal(compileNative(text,{schema}).semanticHash,p.semanticHash,text);
+    assert.equal(importNativeProgramGraph(exportNativeProgramGraph(p)).semanticHash,p.semanticHash);
+    assert.equal(validateNativeProgram(JSON.parse(JSON.stringify(p))).semanticHash,p.semanticHash);
+    const [js,plain]=await Promise.all([load(p),load(p,{optimize:false})]);
+    const large=10n**80n,rows=[{n:large,ok:true},{n:-4n,ok:false},{n:3n,ok:true}];
+    for(const [name,args,expected] of [
+      ["enrich",{xs:[large,-4n,3n]},[{n:String(large),ok:true},{n:"-4",ok:false},{n:"3",ok:true}]],
+      ["selected",{xs:rows,minimum:4n},[{n:String(large),ok:true}]],
+      ["amounts",{xs:rows},[String(large),"-4","3"]],
+      ["total",{xs:rows},String(large-1n)],
+      ["stats",{xs:rows},{total:String(large-1n),valid:false,n:"2"}],
+      ["nested",{x:large},[[{n:String(large)}],[]]],
+      ["empty",{},[]],["textset",{i:0n},["c","b"]],["textset",{i:large},["a","b"]],
+      ["textget",{i:-1n},"fallback"],["textget",{i:1n},"b"],
+      ["join",{a:[true,false],b:[false,true]},[true,false,false,true]],
+      ["equal",{a:[{n:large}],b:[{n:large}]},true],
+      ["equal",{a:[{n:large}],b:[{n:large+1n}]},false],
+      ["nested_input",{r:{items:[[true,false],[]]}},"2"],
+      ["named_map",{xs:rows,k:2n},[String(large+2n),"-1","7"]],
+      ["output",{x:large},[{n:String(large)}]]
+    ]){
+      const value=runNativeProgram(p,name,args);
+      assert.deepEqual(encodeNativeValue(value),expected,name);
+      assert.deepEqual(encodeNativeValue(js[name](...Object.values(args))),expected,name);
+      assert.deepEqual(encodeNativeValue(plain[name](...Object.values(args))),expected,name);
+      assert.ok(nativeEqual(value,decodeNativeValue(nativeValueType(value),expected)),name);
+    }
+    assert.equal(nativeValueType(runNativeProgram(p,"empty",{})),"seq(record(n:int,ok:bool))");
+    assert.equal(p.functions.find(f=>f.name==="nested").resultType,"seq(seq(record(n:int)))");
+    assert.deepEqual(nativeRecordFields("record(items:seq(record(n:int)),x:ints)"),[{name:"items",type:"seq(record(n:int))"},{name:"x",type:"ints"}]);
+    assert.deepEqual(run(compileNativeDelta(p,"textset=seq(text,\"new\");"),"textset",{i:0}),["new"]);
+    assert.throws(()=>run(p,"selected",{xs:[{n:"3",ok:1}],minimum:0}),NativeArgumentError);
+    assert.throws(()=>run(p,"selected",{xs:[{n:"3",ok:true,extra:1}],minimum:0}),NativeArgumentError);
+  }
+  for(const type of ["seq(int)","seq(unknown)","seq(record(b:int,a:int))","seq(text)x","seq()"])
+    assert.equal(isNativeType(type),false,type);
+  for(const invalid of [
+    "fn f()=seq(bool,true,1);",
+    "fn f()=seq_get(seq(bool,true),0,1);",
+    "fn f()=seq_concat(seq(bool),seq(text));",
+    "fn f()=seq_set(seq(bool),0,1);",
+    "fn f(xs:seq(bool))=filter(xs,fn(v)=>1);",
+    "fn f(xs:seq(bool))=map(xs,fn(v:int)=>v);",
+    "fn f(xs:seq(bool))=fold(xs,0,fn(a,v)=>v);",
+    "fn f() ensures seq_len(result)==0;"
+  ])assert.throws(()=>compileNative(invalid),/GS /,invalid);
+});
+
+test("finite generic sequence projection and equality reuse exact proof certificates",async()=>{
+  for(const schema of schemas){
+    const p=compileNative([
+      'fn pick(x:int,i:int)->int ensures result==(i==0?x:i==1?x+1:0)=field(seq_get(seq(record(n:int),record(n:x),record(n:x+1)),i,record(n:0)),"n");',
+      'fn update(x:int,i:int)->seq(bool) ensures seq_len(result)==2 ensures seq_get(result,0,false)==(i==0?x>=0:true) ensures seq_get(result,1,true)==(i==1?x>=0:false)=seq_set(seq_concat(seq(bool,true),seq(bool,false)),i,x>=0);',
+      'fn equivalent(a:seq(text),b:seq(text))->bool ensures result==(a==b)=a==b;',
+      'fn impossible(a:seq(record(n:int)),b:seq(record(n:int)))->bool ensures result==true=a==b;'
+    ].join("\n"),{schema});
+    const v=await createNativeVerifier({solver:"native"});
+    try{
+      const report=await v.checkProgram(p);
+      for(const name of ["pick","update","equivalent"]){
+        const f=report.functions.find(f=>f.name===name);
+        assert.equal(f.status,"proven",JSON.stringify(f));
+        const c=createNativeCertificate(p,name);
+        assert.equal(c.status,"proven",JSON.stringify(c));
+        assert.equal(verifyNativeCertificate(p,name,c.certificate).status,"verified");
+      }
+      const wrong=report.functions.find(f=>f.name==="impossible");
+      assert.equal(wrong.status,"failed");
+      assert.equal(runNativeProgram(p,"impossible",wrong.counterexample.arguments),false);
+    }finally{await v.close();}
+    for(const i of [-1n,0n,1n,2n,10n**80n]){
+      assert.equal(runNativeProgram(p,"pick",{x:42,i}),i===0n?42n:i===1n?43n:0n);
+      assert.deepEqual(run(p,"update",{x:-1,i}),[i===0n?false:true,false]);
+    }
+  }
+});
+
+test("map shape and generic iteration totality are proved without treating partial steps as total",async()=>{
+  const p=compileNative(source);
+  const v=await createNativeVerifier({solver:"native"});
+  try{
+    const q=await v.checkProgram(p);
+    for(const name of ["enrich","amounts"])assert.equal(q.functions.find(f=>f.name===name).status,"proven");
+    for(const name of ["total","selected","stats"])assert.equal(q.functions.find(f=>f.name===name).callSafety,"proven");
+    const partial=compileNative([
+      "fn take(v:bool,i:int)->int requires v=1;",
+      "fn f(xs:seq(bool))->ints ensures ints_len(result)==seq_len(xs)=map(take,xs);",
+      'fn checked(x:int)->record(n:int) requires x>0=record(n:x);',
+      'fn fallback(x:int)->int ensures result==1=field(seq_get(seq(record(n:int),record(n:1)),0,checked(x)),"n");'
+    ].join("\n"));
+    const report=await v.checkProgram(partial);
+    assert.notEqual(report.functions.find(f=>f.name==="f").status,"proven");
+    assert.equal(report.functions.find(f=>f.name==="fallback").status,"failed");
+    assert.throws(()=>runNativeProgram(partial,"f",{xs:[false]}),/precondition/);
+    assert.throws(()=>runNativeProgram(partial,"fallback",{x:0}),/precondition/);
+  }finally{await v.close();}
+});
+
+test("nested sequence values can be authored and transported through verified edit sessions",async()=>{
+  const initial=compileNative('fn f(x:int)->seq(record(n:int)) ensures seq_len(result)==1=seq(record(n:int),record(n:x));',{schema:nativeGraphSchema});
+  const s=await createNativeEditSession({program:initial,solver:"native"});
+  try{
+    const r=await s.repair({expectedRevision:0,goals:['f: result==seq(record(n:int),record(n:x+1))'],maxCandidates:1,reuseResearch:false});
+    assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+    assert.equal(r.preview.taskGoals.status,"proven");
+    await s.accept({expectedRevision:0,id:r.preview.id});
+    const result=await s.run({expectedRevision:1,function:"f",arguments:{x:3}});
+    assert.deepEqual(result.value,[{n:"4"}]);
+    assert.equal(result.type,"seq(record(n:int))");
+  }finally{await s.close();}
+});
+
+test("generic sequence journal recovery and cold checkpoints retain types, order and nested wire values",t=>{
+  const model=[
+    "state rows:seq(record(n:int,ok:bool)); state labels:seq(text); state keys:ints;",
+    "view size:int=seq_len(state.rows);",
+    'view last:text=seq_get(state.labels,seq_len(state.labels)-1,"");',
+    "op update(i:int,n:int) set rows=seq_set(before.rows,arg.i,record(n:arg.n,ok:true));"
+  ].join("\n");
+  const dir=mkdtempSync(join(tmpdir(),"gs-generic-sequence-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  // Force the page codec to handle both a nonnumeric structural field
+  // and a decimal-looking text sequence alongside actual integer pages.
+  const initial={rows:Array.from({length:1200},(_,i)=>({n:String(i),ok:false})),labels:Array.from({length:3000},(_,i)=>String(i)),keys:Array.from({length:3000},(_,i)=>String(i))};
+  let token,expected;
+  const compiled=compileNativeApplicationModel(model);
+  const a=openNativeStateStore(dir,compiled.state);
+  try{
+    a.initialize(initial);
+    const applied=a.apply({expectedRevision:0,operation:"update",arguments:{i:1199,n:42}});
+    assert.equal(applied.status,"applied");expected=applied.state;
+    assert.deepEqual(expected.rows.at(-1),{n:"42",ok:true});
+    token=a.checkpoint().pageSnapshot;assert.ok(token);
+  }finally{a.close();}
+  const b=openNativeStateStore(dir,compiled.state);
+  try{assert.deepEqual(b.snapshot().state,expected);}finally{b.close();}
+  const reader=openNativeCheckpointQuery({model,directory:dir,token});
+  try{
+    const q=reader.query({bindings:["view.size","view.last","state.labels","state.rows"]});
+    assert.equal(q.bindings["view.size"],"1200");assert.equal(q.bindings["view.last"],"2999");
+    assert.deepEqual(q.bindings["state.labels"],initial.labels);assert.deepEqual(q.bindings["state.rows"],expected.rows);
+  }finally{reader.close();}
+});

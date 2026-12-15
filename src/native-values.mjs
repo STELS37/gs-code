@@ -12,8 +12,11 @@ export const nativeTypes=Object.freeze([...nativeScalarTypes,"ints"]);
 const recordTypes=new Map(),fieldName=/^[A-Za-z_][A-Za-z_0-9]*$/;
 export const nativeRecordType=fields=>"record("+fields.slice().sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)
   .map(({name,type})=>name+":"+type).join(",")+")";
-export function nativeRecordFields(type){
-  if(typeof type!=="string"||!type.startsWith("record("))return;
+// All structural types share a single descriptor parser. Only the
+// spelling of a homogeneous integer sequence aliases the existing ABI.
+export const nativeSequenceType=element=>element==="int"?"ints":"seq("+element+")";
+function structuralType(type){
+  if(typeof type!=="string"||!type.startsWith("record(")&&!type.startsWith("seq("))return;
   if(recordTypes.has(type))return recordTypes.get(type);
   let i=0;
   const invalid=Symbol("invalid structural type"),identifier=/[A-Za-z_][A-Za-z_0-9]*/y;
@@ -23,28 +26,34 @@ export function nativeRecordFields(type){
     i=identifier.lastIndex;return match[0];
   }
   try{
-    // Parse nested products with an explicit stack, not host recursion.
-    const frames=[];let value,fields;
+    const frames=[];let value,descriptor;
     for(;;){
-      const start=i,t=name();
+      const start=i,t=name();descriptor=undefined;
       if(nativeTypes.includes(t))value=t;
-      else if(t==="record"&&type[i++]==="("){
+      else if(t==="seq"&&type[i++]==="("){
+        frames.push({start,sequence:true});continue;
+      }else if(t==="record"&&type[i++]==="("){
         const frame={start,fields:[],previous:undefined};
-        if(type[i]===")"){i++;value=type.slice(start,i);fields=frame.fields;}
-        else {
+        if(type[i]===")"){i++;value=type.slice(start,i);descriptor={fields:[]};}
+        else{
           frame.name=name();if(type[i++]!==":")throw invalid;
           frames.push(frame);continue;
         }
       }else throw invalid;
       for(;;){
         if(!frames.length){
-          if(i!==type.length||value!==type||!fields)throw invalid;
-          const result=Object.freeze(fields.map(Object.freeze));
+          if(i!==type.length||value!==type||!descriptor)throw invalid;
+          if(descriptor.fields)descriptor.fields=Object.freeze(descriptor.fields.map(Object.freeze));
+          const result=Object.freeze(descriptor);
           recordTypes.set(type,result);
           if(recordTypes.size>512)recordTypes.delete(recordTypes.keys().next().value);
           return result;
         }
         const frame=frames.at(-1);
+        if(frame.sequence){
+          if(value==="int"||type[i++]!==")")throw invalid;
+          frames.pop();descriptor={element:value};value=type.slice(frame.start,i);continue;
+        }
         if(frame.previous!==undefined&&frame.previous>=frame.name)throw invalid;
         frame.fields.push({name:frame.name,type:value});frame.previous=frame.name;
         const separator=type[i++];
@@ -53,16 +62,20 @@ export function nativeRecordFields(type){
           break;
         }
         if(separator!==")")throw invalid;
-        frames.pop();value=type.slice(frame.start,i);fields=frame.fields;
+        frames.pop();value=type.slice(frame.start,i);descriptor={fields:frame.fields};
       }
     }
   }catch(error){if(error!==invalid)throw error;}
 }
-export const isNativeType=type=>nativeTypes.includes(type)||nativeRecordFields(type)!==undefined;
+export const nativeRecordFields=type=>structuralType(type)?.fields;
+export const nativeSequenceElementType=type=>type==="ints"?"int":structuralType(type)?.element;
+export const isNativeGenericSequenceType=type=>structuralType(type)?.element!==undefined;
+export const isNativeType=type=>nativeTypes.includes(type)||structuralType(type)!==undefined;
 export const isNativeRecordType=type=>nativeRecordFields(type)!==undefined;
+export const nativeGenericSequenceType=value=>value?.[Symbol.for("gs-code/native-sequence-type")];
 export const nativeFieldName=name=>typeof name==="string"&&fieldName.test(name);
 export const nativeFieldType=(type,name)=>nativeRecordFields(type)?.find(f=>f.name===name)?.type;
-export const nativeRecordValueObject=value=>value!==null&&typeof value==="object"&&!isNativeSequence(value)&&
+export const nativeRecordValueObject=value=>value!==null&&typeof value==="object"&&!isNativeSequence(value)&&!nativeGenericSequenceType(value)&&
   (Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
 
 
@@ -70,6 +83,7 @@ const nativeTypeCodes=Object.freeze(Object.assign(Object.create(null),Object.fro
 export const nativeTypeCode=type=>nativeTypeCodes[type]??0n;
 export const nativeTypeName=code=>nativeTypes[Number(code)-1];
 export function nativeValueType(value){
+  const sequence=nativeGenericSequenceType(value);if(sequence)return sequence;
   const type=typeof value==="bigint"?"int":typeof value==="boolean"?"bool":typeof value==="string"?"text":isNativeSequence(value)?"ints":undefined;
   if(type!==undefined)return type;
   if(nativeRecordValueObject(value)){
@@ -80,6 +94,7 @@ export function nativeValueType(value){
 export function encodeNativeValue(value){
   if(typeof value==="bigint")return value.toString();
   if(isNativePersistentSequence(value))return encodeNativePersistentSequence(value);
+  if(nativeGenericSequenceType(value))return Object.freeze(value.values.map(encodeNativeValue));
   if(Array.isArray(value))return value.map(v=>v.toString());
   if(nativeRecordValueObject(value))return Object.freeze(Object.fromEntries(Object.keys(value).sort().map(name=>{
     const encoded=encodeNativeValue(value[name]);
@@ -90,6 +105,8 @@ export function encodeNativeValue(value){
 export function decodeNativeValue(type,value){
   if(type==="int")return BigInt(value);
   if(type==="ints")return Object.freeze(value.map(v=>BigInt(v)));
+  const element=nativeSequenceElementType(type);
+  if(element)return nativeSequenceValue(type,value.map(v=>decodeNativeValue(element,v)));
   const fields=nativeRecordFields(type);
   if(fields)return Object.freeze(Object.fromEntries(fields.map(({name,type})=>[name,decodeNativeValue(type,value[name])])));
   return value;
@@ -139,7 +156,37 @@ function fold(step,values,seed,...captures){
     result=step(result,text?BigInt(values.charCodeAt(i)):values[i],BigInt(i),...captures);
   return result;
 }
-export const collectionPrimitives=Object.freeze({ints,ints_len,ints_get,ints_concat,ints_set});
+// Generic sequences use the same immutable value model. The brand is
+// not a source field and keeps integer-only physical optimizations exact.
+export function nativeSequenceValue(type,values){
+  const immutable=Object.freeze(values);
+  return type==="ints"?immutable:Object.freeze({[Symbol.for("gs-code/native-sequence-type")]:type,values:immutable});
+}
+function seq(element,...values){return nativeSequenceValue(element==="int"?"ints":"seq("+element+")",values);}
+function seq_len(value){return BigInt(value.values.length);}
+function seq_get(value,index,fallback){
+  return index>=0n&&index<BigInt(value.values.length)?value.values[Number(index)]:fallback;
+}
+function seq_concat(a,b){
+  return nativeSequenceValue(a[Symbol.for("gs-code/native-sequence-type")],a.values.concat(b.values));
+}
+function seq_set(value,index,item){
+  if(index<0n||index>=BigInt(value.values.length))return value;
+  const values=value.values.slice();values[Number(index)]=item;
+  return nativeSequenceValue(value[Symbol.for("gs-code/native-sequence-type")],values);
+}
+function map(step,type,source,...captures){
+  const values=Array.isArray(source)?source:source.values,result=Array(values.length);
+  for(let i=0;i<values.length;i++)result[i]=step(values[i],BigInt(i),...captures);
+  return nativeSequenceValue(type,result);
+}
+function filter(step,source,...captures){
+  const values=Array.isArray(source)?source:source.values,result=[];
+  for(let i=0;i<values.length;i++)if(step(values[i],BigInt(i),...captures))result.push(values[i]);
+  return nativeSequenceValue(Array.isArray(source)?"ints":source[Symbol.for("gs-code/native-sequence-type")],result);
+}
+function seq_fold(step,source,seed,...captures){return fold(step,source.values,seed,...captures);}
+export const collectionPrimitives=Object.freeze({ints,ints_len,ints_get,ints_concat,ints_set,seq,seq_len,seq_get,seq_concat,seq_set});
 // Field labels are static typed literals in the existing expression DAG.
 // Construct in source evaluation order, then expose an immutable record.
 function record(...pairs){
@@ -162,8 +209,18 @@ function iterate(step,count,seed,...captures){
   for(let i=0n;i<count;i++)result=step(result,i,...captures);
   return result;
 }
-export const iterationPrimitives=Object.freeze({map_ints,fold,iterate});
+export const iterationPrimitives=Object.freeze({map_ints,fold,iterate,map,filter,seq_map:map,seq_filter:filter,seq_fold});
 export const nativeRuntimeIterationPrimitives=Object.freeze({...iterationPrimitives,
+  map(step,type,source,...captures){
+    if(!isNativePersistentSequence(source))return map(step,type,source,...captures);
+    const result=[];let i=0n;for(const value of source)result.push(step(value,i++,...captures));
+    return type==="ints"?persistentNativeSequence(result):nativeSequenceValue(type,result);
+  },
+  filter(step,source,...captures){
+    if(!isNativePersistentSequence(source))return filter(step,source,...captures);
+    const result=[];let i=0n;for(const value of source)if(step(value,i++,...captures))result.push(value);
+    return persistentNativeSequence(result);
+  },
   map_ints(step,values,...captures){
     if(!isNativePersistentSequence(values))return map_ints(step,values,...captures);
     const result=[];let i=0n;
@@ -182,8 +239,25 @@ export const isNativeInvocation=e=>e.op==="call"||isNativeIteration(e);
 // Arguments of a loop step are determined by the sequence and seed types.
 // The step is a named, statically resolved dependency, never an arbitrary
 // callable value. All captures are evaluated once before iteration begins.
-export function invocationSignature(op,args){
-  const rule=nativeSignaturePlans[op];
+export const nativeIterationRule=op=>nativeSignaturePlans[["map","filter"].includes(op)?"map_ints":op==="seq_fold"?"fold":op];
+export function invocationSignature(op,args,stepResult){
+  if(op==="seq_map"||op==="seq_filter")op=op.slice(4);
+  const source=args[0]?.type,element=nativeSequenceElementType(source);
+  if(op==="filter"){
+    if(!element||!args.length)return;
+    return {parameters:[element,"int",...args.slice(1).map(a=>a.type)],stepResult:"bool",resultType:source};
+  }
+  if(op==="map"){
+    if(!element||!args.length)return;
+    return {parameters:[element,"int",...args.slice(1).map(a=>a.type)],
+      ...(stepResult===undefined?{}:{stepResult,resultType:nativeSequenceType(stepResult)})};
+  }
+  if(op==="seq_fold"||op==="fold"&&isNativeGenericSequenceType(source)){
+    if(!isNativeGenericSequenceType(source)||args.length<2)return;
+    const seed=args[1].type;
+    return {parameters:[seed,element,"int",...args.slice(2).map(a=>a.type)],stepResult:seed,resultType:seed};
+  }
+  const rule=nativeIterationRule(op);
   if(!rule||args.length<rule.minimum)return;
   if(rule.firstA&&args[0].type!==nativeTypeName(rule.firstA)&&args[0].type!==nativeTypeName(rule.firstB))return;
   const resolve=code=>code===-1?args[1].type:nativeTypeName(code);

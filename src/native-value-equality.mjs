@@ -8,8 +8,22 @@ export const nativeFlatEqual=function nativeEqual(a,b){
   const keys=Object.keys(a);
   return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&nativeEqual(a[k],b[k]));
 };
+// Structural sequence modules select this recursive equality ABI; integer
+// and existing flat record modules keep their smaller generated kernel.
+export const nativeStructuralFlatEqual=function nativeEqual(a,b){
+  if(a===b)return true;
+  const brand=Symbol.for("gs-code/native-sequence-type"),ta=a?.[brand],tb=b?.[brand];
+  if(ta||tb)return ta===tb&&nativeEqual(a.values,b.values);
+  if(Array.isArray(a)||Array.isArray(b))
+    return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>v===b[i]||nativeEqual(v,b[i]));
+  if(!a||!b||typeof a!=="object"||typeof b!=="object")return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&nativeEqual(a[k],b[k]));
+};
 export function nativeEqual(a,b){
   if(a===b)return true;
+  const brand=Symbol.for("gs-code/native-sequence-type"),ta=a?.[brand],tb=b?.[brand];
+  if(ta||tb)return ta===tb&&nativeEqual(a.values,b.values);
   const seqA=isNativeSequence(a),seqB=isNativeSequence(b);
   if(!seqA&&!seqB){
     if(!a||!b||typeof a!=="object"||typeof b!=="object")return false;
@@ -21,5 +35,5 @@ export function nativeEqual(a,b){
   if(x&&y)return nativeSequenceCommonEdge(x,y)===a.length;
   if(isNativePersistentSequence(a)||isNativePersistentSequence(b))
     return nativeSequenceCommonEdge(a,b)===a.length;
-  return nativeFlatEqual(a,b);
+  return a.every((v,i)=>v===b[i]||nativeEqual(v,b[i]));
 }

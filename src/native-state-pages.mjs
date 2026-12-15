@@ -31,7 +31,7 @@ export function encodeNativeStatePages(entry){
   if(!validRecord(entry))return undefined;
   const state=[],fields=[],chunks=[];let rawBytes=0,offset=0;
   for(const [name,value] of Object.entries(entry.payload.state)){
-    if(!Array.isArray(value)||value.length<nativeStatePageSize){state.push([name,value]);continue;}
+    if(!Array.isArray(value)||value.length<nativeStatePageSize||value.some(v=>typeof v!=="string"||!decimal.test(v))){state.push([name,value]);continue;}
     const pages=[];let previous,ascending=true,descending=true;
     for(let start=0;start<value.length;start+=nativeStatePageSize){
       const items=value.slice(start,start+nativeStatePageSize);

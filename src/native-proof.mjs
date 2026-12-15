@@ -1,7 +1,7 @@
 import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {countedRecurrence} from "./native-recurrence-state.mjs";
 import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
-import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual,nativeRecordFields,isNativeRecordType} from "./native-values.mjs";
+import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual,nativeRecordFields,isNativeRecordType,isNativeGenericSequenceType,nativeSequenceElementType,nativeSequenceValue} from "./native-values.mjs";
 import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
@@ -267,6 +267,18 @@ function normalizeCollection(e,appendFor){
   if(!e.args)return e;
   const args=e.args.map(a=>normalizeCollection(a,appendFor)),out={...e,args};
   const [a,b,c]=args;
+  const length=value=>({op:value.type==="ints"?"ints_len":"seq_len",type:"int",args:[value]});
+  if((e.op==="ints_len"||e.op==="seq_len")&&a.op==="map")
+    return normalizeCollection(length(a.args[0]),appendFor);
+  if(e.op==="seq_len"){
+    if(a.op==="seq")return intTerm(a.args.length-1);
+    if(a.op==="seq_set")return normalizeCollection(length(a.args[0]),appendFor);
+    if(a.op==="seq_concat")return {op:"add",type:"int",args:a.args.map(arg=>normalizeCollection(length(arg),appendFor))};
+    if(a.op==="if"){
+      const lengths=a.args.slice(1).map(arg=>normalizeCollection(length(arg),appendFor));
+      if(sameExpression(...lengths))return lengths[0];
+    }
+  }
   if(e.op==="ints_concat"){
     if(a.op==="ints"&&!a.args.length)return b;
     if(b.op==="ints"&&!b.args.length)return a;
@@ -316,7 +328,7 @@ function normalizeCollection(e,appendFor){
   }
   return out;
 }
-function usesCollection(e){return anyExpression(e,n=>n.type==="ints");}
+function usesCollection(e){return anyExpression(e,n=>n.type==="ints"||isNativeGenericSequenceType(n.type));}
 // A finite integer product can be lowered to the existing scalar theory
 // without introducing a collection variable or another solver. Rewrite
 // the shared graph, not its expanded tree. Erasing an unselected field
@@ -662,7 +674,8 @@ function constructPureProof(p){
     obligationHash:p.proofHash,proofBackend:"native"};
 }
 function constructCollectionProof(p,fn,prepared,established){
-  if(!usesCollection(p.execution.body)||!p.hasCalls||!p.ensures.length||
+  const generic=anyExpression(p.execution.body,e=>["map","filter","seq_fold"].includes(e.op));
+  if(!usesCollection(p.execution.body)||!p.hasCalls||!p.ensures.length&&!generic||
     !p.execution.requires.every(establishTotal))return;
   // Execution totality is independent of a callee's postconditions.
   // A call-free body with tautological requirements is structurally total
@@ -676,7 +689,8 @@ function constructCollectionProof(p,fn,prepared,established){
   const appendFor=name=>nativeSequenceBuilderPlan(resolve(name))??nativeFixedSequenceLength(resolve(name),resolve,shapeMemo);
   if(!p.ensures.every(e=>establishTotal(substituteResult(e,p.execution.body),appendFor)))return;
   const backend=nativeDependencies(fn).some(name=>established.get(name)?.proofBackend==="z3")?"z3":"native";
-  return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",proofMethod:"collection-construction",
+  return {postconditions:p.ensures.length,status:p.ensures.length?"proven":"unchecked",callSafety:"proven",
+    ...(!p.ensures.length?{reason:"No declared postcondition"}:{}),proofMethod:"collection-construction",
     obligationHash:p.proofHash,proofBackend:backend};
 }
 function constructForwardingProof(plan){
@@ -741,6 +755,7 @@ async function proveComposition(algebra,plan){
 // signature, obligation identity and concrete witnesses stay unchanged.
 const proofProduct=Symbol("proof product"),proofOpaque=Symbol("proof opaque field");
 const defaultProofValue=type=>{
+  if(isNativeGenericSequenceType(type))return nativeSequenceValue(type,[]);
   const fields=nativeRecordFields(type);
   if(fields)return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,defaultProofValue(f.type)])));
   return type==="int"?0n:type==="bool"?false:type==="text"?"":Object.freeze([]);
@@ -752,7 +767,7 @@ function proofParameterLayout(parameters){
     if(fields)return {type,fields:fields.map(f=>[f.name,layout(name+"."+f.name,f.type,true)])};
     // Equality over an infinite opaque domain is exactly representable
     // by integer class labels. Labels never enter source arithmetic.
-    if(nested&&(type==="text"||type==="ints")){
+    if(isNativeGenericSequenceType(type)||nested&&(type==="text"||type==="ints")){
       flat.push({name,type:"int"});return {type,name,opaque:true};
     }
     requireNumericTheory(type);flat.push({name,type});return {type,name};
@@ -791,7 +806,7 @@ function recordProofAlgebra(base,layout){
     let value,key;
     do{
       const n=model.next++;
-      value=type==="text"?n.toString():Object.freeze([n]);
+      value=type==="text"?n.toString():type==="ints"?Object.freeze([n]):nativeSequenceValue(type,Array(Number(n)).fill(defaultProofValue(nativeSequenceElementType(type))));
       key=JSON.stringify(encodeNativeValue(value));
     }while(model.used.has(key));
     model.used.add(key);model.byLabel.set(label,value);return value;
@@ -807,7 +822,7 @@ function recordProofAlgebra(base,layout){
   function constant(type,value){
     const fields=nativeRecordFields(type);
     if(fields)return product(fields.map(f=>[f.name,constant(f.type,value[f.name])]));
-    if(type==="text"||type==="ints")return literalClass(type,value);
+    if(type==="text"||type==="ints"||isNativeGenericSequenceType(type))return literalClass(type,value);
     return base.constant(type,value);
   }
   function equal(a,b){
@@ -823,7 +838,11 @@ function recordProofAlgebra(base,layout){
     return base.binary("eq",a,b);
   }
   function select(condition,a,b){
-    if(isProduct(a)&&isProduct(b))return product([...a.fields].map(([k,v])=>[k,select(condition,v,b.fields.get(k))]));
+    if(isProduct(a)&&isProduct(b)){
+      if(a.fields.size!==b.fields.size||[...a.fields.keys()].some(k=>!b.fields.has(k)))
+        throw new NativeTheoryUndecided("Symbolic conditional with different sequence lengths");
+      return product([...a.fields].map(([k,v])=>[k,select(condition,v,b.fields.get(k))]));
+    }
     if(isOpaque(a)||isOpaque(b)){
       if(isOpaque(a)&&isOpaque(b)&&a.type===b.type)return opaque(a.type,base.select(condition,a.term,b.term));
       throw new NativeTheoryUndecided("Symbolic conditional over opaque record fields");
@@ -841,7 +860,27 @@ function recordProofAlgebra(base,layout){
     try{return {...result,values:new Map([...layout.roots].map(([name,node])=>[name,unpack(node,result.values)]))};}
     finally{realizations=undefined;}
   }
-  return {...base,proofParameters:layout.parameters,record:product,field(value,name){
+  function sequenceItems(value){
+    if(!isProduct(value))throw new NativeTheoryUndecided("Symbolic sequence shape is not fixed");
+    return [...value.fields.values()];
+  }
+  const sequence=items=>product(items.map((v,i)=>[String(i),v]));
+  function sequenceOperation(op,args){
+    const [source,index,item]=args,items=sequenceItems(source),n=items.length,
+      integer=i=>base.constant("int",BigInt(i));
+    if(op==="seq_len")return integer(n);
+    if(op==="seq_concat")return sequence(items.concat(sequenceItems(index)));
+    if(op==="seq_set")return sequence(items.map((v,i)=>select(base.binary("eq",index,integer(i)),item,v)));
+    // Balanced, total selection includes both fallback boundaries.
+    if(!n)return item;
+    function pick(lo,hi){
+      if(hi-lo===1)return items[lo];
+      const mid=lo+Math.floor((hi-lo)/2);
+      return select(base.binary("lt",index,integer(mid)),pick(lo,mid),pick(mid,hi));
+    }
+    return select(all([base.binary("gte",index,integer(0)),base.binary("lt",index,integer(n))]),pick(0,n),item);
+  }
+  return {...base,proofParameters:layout.parameters,record:product,sequence,sequenceOperation,field(value,name){
       if(!isProduct(value)||!value.fields.has(name))throw new NativeTheoryUndecided("Invalid symbolic product projection");
       return value.fields.get(name);
     },
@@ -878,6 +917,12 @@ function lower(algebra,e,env,functions,memo){
 }
 function lowerNode(algebra,e,env,functions,memo){
   if(e.op==="literal"&&e.type==="text")return {value:algebra.constant("text",e.value),safe:null};
+  if(e.op==="seq"||["seq_len","seq_get","seq_concat","seq_set"].includes(e.op)){
+    const terms=(e.op==="seq"?e.args.slice(1):e.args).map(x=>lower(algebra,x,env,functions,memo));
+    const values=terms.map(x=>x.value),safety=terms.map(x=>x.safe).filter(x=>x!==null);
+    return {value:e.op==="seq"?algebra.sequence(values):algebra.sequenceOperation(e.op,values),
+      safe:safety.length?algebra.and(...safety):null};
+  }
   if(e.op==="record"){
     const fields=[],safety=[];
     for(let i=0;i<e.args.length;i+=2){
@@ -892,7 +937,7 @@ function lowerNode(algebra,e,env,functions,memo){
     const base=lower(algebra,e.args[0],env,functions,memo);
     return {value:algebra.field(base.value,e.args[1].value),safe:base.safe};
   }
-  if(!isNativeRecordType(e.type)&&!(e.op==="if"&&(e.type==="text"||e.type==="ints")))requireNumericTheory(e.type);
+  if(!isNativeRecordType(e.type)&&!isNativeGenericSequenceType(e.type)&&!(e.op==="if"&&(e.type==="text"||e.type==="ints")))requireNumericTheory(e.type);
   // Resolve an exact finite component before asking the scalar algebra
   // to represent its entire collection. Contract abstraction and explicit
   // synthesis holes must retain their own symbolic bindings.

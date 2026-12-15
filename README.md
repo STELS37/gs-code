@@ -731,6 +731,28 @@ fn flag(x:int)->bool ensures (x>=0 && result) || (x<0 && !result);
 
 For new integer and Boolean witnesses the deterministic starting values are zero and false; repair retains its original result wherever all active relations hold. Alternative integer witnesses are derived from comparison boundaries and neighboring integers, rather than searching source edits or expanding every combination of alternatives. The existing verifier establishes feasibility and contracts; an unsupported or infeasible relation is not a verified program. Compact source projection can omit generated bodies while preserving the canonical semantic identity.
 
+### Universal typed sequences
+
+```gs
+fn accepted(xs:seq(record(amount:int,ok:bool)),minimum:int)
+  = filter(xs,fn(v)=>v.ok&&v.amount>=minimum);
+fn amounts(xs:seq(record(amount:int,ok:bool)))
+  = map(xs,fn(v)=>v.amount);
+fn revenue(xs:seq(record(amount:int,ok:bool)))
+  = sum(xs,fn(v)=>v.amount);
+```
+
+A sequence can contain any one native type, including nested sequences
+and records. Use `seq(text,"a","b")` or `seq(text)` for a typed empty
+sequence. `seq(int)` and integer constructors/projections normalize to
+the existing `ints` representation. Mapping infers its output element
+type from the step; filtering preserves the input type and order, and
+folding and reductions consume the same typed elements. Use
+`seq_len`, `seq_get`, `seq_concat`, and `seq_set` for ordinary
+sequence operations. The existing `ints` physical optimizations remain
+available. `map` and `filter` are contextual names; the lossless
+export also uses their unambiguous `seq_map` and `seq_filter` spellings.
+
 ### Named structural products
 
 GS records are immutable structural values with named, recursively typed

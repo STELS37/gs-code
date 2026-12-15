@@ -22,10 +22,16 @@ export function openNativeCheckpointQuery({model,directory,token,cachePages,cach
   try{
     const names=reader.fieldNames();
     if(names.length!==fields.size||names.some(k=>!fields.has(k))||
-      reader.identity.fields.some(f=>fields.get(f.name)?.type!=="ints"))fail("checkpoint field schema mismatch");
+      reader.identity.fields.some(f=>!["ints","seq(text)"].includes(fields.get(f.name)?.type)))fail("checkpoint field schema mismatch");
     const projection=createNativeProjectionReader(compiled.graph,name=>{
       const field=fields.get(name);
-      if(reader.hasPagedField(name))return reader.sequence(name);
+      if(reader.hasPagedField(name)){
+        if(field.type==="ints")return reader.sequence(name);
+        // A sequence of decimal-looking text can use the same lossless
+        // physical pages, but its source type remains text, not integer.
+        const length=reader.identity.fields.find(f=>f.name===name).length;
+        return nativeArguments({parameters:[field]},{[name]:reader.range(name,0,length)}).get(name);
+      }
       return nativeArguments({parameters:[field]},{[name]:reader.inlineValue(name)},{persistentSequences:true}).get(name);
     });
     let closed=false,demandPlan,demandContract;

@@ -2211,6 +2211,41 @@ for this scalar consumer. These are workload-specific measurements under
 the shared DE3 load, not universal speedup guarantees or measured token
 counts.
 
+#### Universal homogeneous sequences
+
+The structural type descriptor recursively admits records and sequences.
+The canonical type `seq(int)` is `ints`; its ordinary operations and
+integer-to-integer maps use the original integer nodes. Other homogeneous
+sequence values retain a canonical element type, including empty
+sequences. Their runtime representation is immutable and distinct from
+integer-only physical storage, with recursive wire encoding and equality.
+The JavaScript host entry admits ordinary arrays at generic coordinates.
+
+Generic iteration steps reuse the existing typed declaration and closure
+conversion. Map infers the output element type, filter preserves the
+source element type and original order, and fold admits the same
+accumulator and element signatures. Generic fold uses the ordinary fold
+runtime without entering integer-specific recurrence specialization.
+Scalar reductions can consume generic elements through the same source
+forms. Legacy user-defined map/filter names retain their meaning.
+
+The exact algebra projects fixed-shape sequences into shared indexed
+products, including dynamic indexing with both fallback boundaries,
+updates, concatenation and equality. Arbitrary-length equality-only
+sequence variables use the existing infinite-domain equivalence-class
+lowering and concrete counterexample reconstruction. Total maps preserve
+cardinality; declared preconditions and partial step failures remain
+obligations. Exact sequence-valued task equalities use the existing
+constructive edit path. General symbolic iteration and arbitrary
+sequence-length reasoning are not covered by those proof fragments.
+
+State storage uses the same recursive value codec and journal. The
+integer-shaped page representation remains unchanged; cold typed reads
+distinguish decimal-looking text sequences from integer sequences.
+Noninteger-shaped arrays use the ordinary immutable snapshot value.
+Generic sequence physical lowering and general incremental collection
+fusion are separate next steps, not additional source-level data models.
+
 #### Structural records and heterogeneous products
 
 Named products extend the existing native type identity with recursively

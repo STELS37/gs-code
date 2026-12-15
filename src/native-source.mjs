@@ -1,7 +1,7 @@
 // Lossless semantic source projection. Comments and whitespace are not part
 // of canonical IR; parenthesize expressions so reparsing preserves the tree.
 import {validateNativeProgram,compileNative,nativeConstructiveBody,nativeInlineStepName,nativeContractResultTypes} from "./native-language.mjs";
-import {nativePrimitives,isNativeIteration,nativeTypeName} from "./native-values.mjs";
+import {nativePrimitives,isNativeIteration,nativeTypeName,nativeIterationRule} from "./native-values.mjs";
 import {nativeSignaturePlans,nativeReductionPlans,nativeReductionSeed,nativeReductionBody} from "./native-semantics.mjs";
 import {nativeOperatorSyntax} from "./native-syntax.mjs";
 import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
@@ -22,6 +22,7 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
   function render(e,args){
     if(e.op==="literal")return atom(e.type==="text"?JSON.stringify(e.value):e.type==="int"&&e.value.startsWith("-")?"int("+e.value+")":String(e.value));
     if(e.op==="var")return atom(e.name);
+    if(e.op==="seq")return atom(concat(["seq(",e.args[0].value,...args.slice(1).flatMap(a=>[", ",child(a)]),")"]));
     if(e.op==="record"){
       const fields=[];
       for(let i=0;i<args.length;i+=2)fields.push(concat([e.args[i].value,":",child(args[i+1])]));
@@ -35,7 +36,7 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
     }
     if(isNativeIteration(e)||e.op==="call"||Object.hasOwn(nativePrimitives,e.op)){
       const iteration=isNativeIteration(e),operands=args.map(a=>child(a)),step=iteration?stepSource?.(e):undefined;
-      const call=iteration?step?.call??e.op:e.callee??e.op;
+      const call=iteration?step?.call??(e.op==="seq_fold"?"fold":["map","filter"].includes(e.op)?"seq_"+e.op:e.op):e.callee??e.op;
       const parameters=!iteration?operands:typeof step==="object"?
         [...operands.slice(0,step.argumentCount).filter((_,i)=>!step.skipSeed||i!==1),step.text]:[step??e.callee,...operands];
       const parts=[call,"("];for(let i=0;i<parameters.length;i++){if(i)parts.push(", ");parts.push(parameters[i]);}
@@ -176,7 +177,7 @@ export function renderNativeSource(input){
       // Only variable-valued suffix operands can become lexical captures.
       // Preserve the exact first-use capture order and never move a partial
       // or computed operand into the step's demand-dependent body.
-      const rule=nativeSignaturePlans[e.op];
+      const rule=nativeIterationRule(e.op);
       let captured=[];
       if(trailing&&recoverCaptures){
         const suffix=e.args.slice(rule.minimum),parameters=f.parameters.slice(rule.prefix.length);
@@ -191,7 +192,7 @@ export function renderNativeSource(input){
       if(memo.has(key))return memo.get(key);
       const localCount=f.parameters.length-captured.length;
       captured.forEach((v,i)=>{names.add(v.name);slots.set(f.parameters[localCount+i].name,v.name);});
-      const role=reduction||e.op==="map_ints"?["v","i"]:e.op==="fold"?["a","v","i"]:["a","i"];
+      const role=reduction||["map_ints","map","filter"].includes(e.op)?["v","i"]:["fold","seq_fold"].includes(e.op)?["a","v","i"]:["a","i"];
       const locals=f.parameters.slice(reduction?1:0,localCount);
       const parameters=locals.map((p,i)=>{
         let name=role[i]??"c"+(i-role.length);while(names.has(name))name+="_";

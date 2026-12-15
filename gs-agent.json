@@ -62,7 +62,7 @@
         },
         {
           "tool": "gs_native_preview",
-          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use sum(xs,fn(v)=>v*rate), count/all/any/filter_ints or input-first fold steps for inferred types and lexical captures; omit unused trailing step parameters. Independent total integer reductions in ints(...) and integer/Boolean reductions in record(name:expression,...) share source traversal automatically; record(name:type,...) defines a structural product, result.field selects a field, and fixed products may be defined by relations on their components. Inline goals remain independent; the same canonical proofs and handoffs apply."
+          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use sum(xs,fn(v)=>v*rate), count/all/any/filter_ints or input-first fold steps for inferred types and lexical captures; omit unused trailing step parameters. Independent total integer reductions in ints(...) and integer/Boolean reductions in record(name:expression,...) share source traversal automatically; record(name:type,...) defines a structural product, result.field selects a field, and fixed products may be defined by relations on their components. Use seq(T) for a homogeneous collection of any native type, seq(T,values...) for construction, map(xs,fn(v)=>expression) for inferred result elements, filter(xs,fn(v)=>predicate) for stable selection, and ordinary fold/reductions for typed elements; seq(int) shares the ints ABI. Inline goals remain independent; the same canonical proofs and handoffs apply."
         },
         {
           "tool": "gs_native_accept",
@@ -1125,5 +1125,5 @@
       ]
     ]
   },
-  "identity": "ca80d4b256391e01bbc0d03948f7b4c49d8f606b0b40ede6eb15018c3d566a39"
+  "identity": "9e8ba2f72a296287c7a7fca5c64755574b01b9dce104afdf93a1d3c5dcc8ec32"
 }

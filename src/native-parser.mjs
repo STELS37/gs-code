@@ -45,7 +45,8 @@ function atom(s,peek,scope,signatures){
   const paren=peek()==="(";
   let callable=0;
   if(paren&&head===0){
-    callable=Object.hasOwn(iterationPrimitives,s)||reduction(s,scope,signatures)?1:Object.hasOwn(nativePrimitives,s)?2:
+    const shadowed=(s==="map"||s==="filter")&&(scope.has(s)||signatures.has(s));
+    callable=shadowed?3:Object.hasOwn(iterationPrimitives,s)||reduction(s,scope,signatures)?1:Object.hasOwn(nativePrimitives,s)?2:
       /^[A-Za-z_][A-Za-z_0-9]*$/.test(s)?3:0;
   }
   return atomTable[head*8+(paren?4:0)+callable];
@@ -133,6 +134,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
     if(!plan.openFirst)need("(");
     f.call=plan;f.op=plan.target===1?"call":token.s;f.callee=callee;f.signature=signature;
     f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
+    if(f.op==="seq"){f.args.push(text(type()));f.state=1;}
   }
   function reductionArgs(form,args){
     return args.length?[args[0],nativeReductionSeed(form),...args.slice(1)]:[];
