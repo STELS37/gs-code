@@ -1153,7 +1153,8 @@ test("random independent and simultaneous splices preserve exact multi-source po
 });
 
 test("named sequence revisions are available through the existing native MCP run tool",async t=>{
-  const source="fn add(a:int,v:int,i:int)->int=a+v; fn sum(xs:ints)->int=fold(add,xs,0); fn both(a:ints,b:ints)->int=sum(a)+sum(b);";
+  const source="fn add(a:int,v:int,i:int)->int=a+v; fn sum(xs:ints)->int=fold(add,xs,0); fn both(a:ints,b:ints)->int=sum(a)+sum(b); "+
+    "fn nested(r:record(left:ints,right:ints),k:int)=ints_get(r.left,0,0)+ints_get(r.right,0,0)*k;";
   const dir=mkdtempSync(path.join(tmpdir(),"gs-named-demand-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const file=path.join(dir,"program.gs");writeFileSync(file,source);
   const client=new Client({name:"named-demand-test",version:"1"});
@@ -1167,6 +1168,10 @@ test("named sequence revisions are available through the existing native MCP run
     assert.notEqual(b.isError,true,JSON.stringify(b));assert.equal(b.structuredContent.epochs[0].results[0].value,"100000000000000000012");
     assert.equal(b.structuredContent.sequenceRevision,1);assert.equal(b.structuredContent.execution.deltaOffsetEvaluations,2);
     assert.deepEqual(b.structuredContent.epochs[0].lengths,{left:2,right:2});
+    const nested=await client.callTool({name:"gs_native_run",arguments:{...base,
+      requests:[namedRequest("nested",{"r.left":"left","r.right":"right"},{k:2})],sequence:{baseSequenceRevision:1}}});
+    assert.notEqual(nested.isError,true,JSON.stringify(nested));
+    assert.equal(nested.structuredContent.epochs[0].results[0].value,"100000000000000000006");
     const bad=await client.callTool({name:"gs_native_run",arguments:{...base}});
     assert.equal(bad.isError,true);
   }finally{await client.close();}
@@ -1332,4 +1337,113 @@ test("two independent named sources that share physical input blocks also share 
   assert.equal(r.epochs[0].execution.transitionReusedElements,n);
   assert.ok(r.epochs[1].execution.transitionEvaluatedElements<=512);
   assert.ok(r.epochs[1].execution.transitionReusedElements>=n-512);
+});
+
+test("symbolic source references flow through nested records and structural sequences without retaining old roots",()=>{
+  const p=graph("fn pack(a:ints,b:ints,k:int)=record(a:a,nested:record(k:k,items:seq(ints,b,a))); "+
+    "fn read(r:record(a:ints,nested:record(items:seq(ints),k:int)))=ints_get(r.a,5,0)*r.nested.k+ints_get(seq_get(r.nested.items,0,ints()),2,0); "+
+    "fn select(r:record(a:ints,nested:record(items:seq(ints),k:int)))=record(selected:ints_get(r.a,0,0)>0?seq_get(r.nested.items,0,ints()):r.a); "+
+    "fn f(a:ints,b:ints,k:int)=read(pack(a,b,k)); "+
+    "fn g(a:ints,b:ints,k:int)=select(pack(a,b,k)); "+
+    "fn q(a:ints,b:ints,k:int)=let r=g(a,b,k) in ints_get(r.selected,2,0);");
+  const n=16384,a=Array(n).fill("2"),b=Array(n).fill("3"),
+    req=[namedRequest("f",{a:"a",b:"b"},{k:7}),namedRequest("pack",{a:"a",b:"b"},{k:7}),
+      namedRequest("g",{a:"a",b:"b"},{k:7}),namedRequest("q",{a:"a",b:"b"},{k:7})],
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:64*1024});
+  try{
+    const first=demand.run(p,req,{initial:{a,b}});
+    assert.equal(first.epochs[0].values[0],17n);assert.equal(first.epochs[0].values[3],3n);
+    assert.ok(first.execution.structuredArgumentBindings>=2);
+    assert.ok(first.execution.retainedBytes<16*1024,JSON.stringify(first.execution));
+    const saved=first.epochs[0].values[1],firstSelected=first.epochs[0].values[2];
+    const unrelated=demand.run(p,req,{baseSequenceRevision:0,deltas:[{a:{length:n,edits:[[100,1,["99"]]]},b:{length:n,edits:[[101,1,["77"]]]}}]});
+    assert.equal(unrelated.epochs[0].values[0],17n);assert.equal(unrelated.epochs[0].values[3],3n);
+    assert.equal(unrelated.execution.evaluated,0);
+    assert.ok(unrelated.execution.structuredResultRebindings>=2);
+    assert.equal(encodeNativeValue(unrelated.epochs[0].values[1].a)[100],"99");
+    assert.equal(encodeNativeValue(unrelated.epochs[0].values[1].nested.items)[0][101],"77");
+    assert.equal(encodeNativeValue(unrelated.epochs[0].values[2].selected)[101],"77");
+    assert.equal(encodeNativeValue(saved.a)[100],"2");
+    assert.equal(encodeNativeValue(firstSelected.selected)[101],"3");
+    const changed=demand.run(p,req,{baseSequenceRevision:1,deltas:[{b:{length:n,edits:[[2,1,["11"]]]}}]});
+    assert.equal(changed.epochs[0].values[0],25n);assert.equal(changed.epochs[0].values[3],11n);
+    assert.ok(changed.execution.structuredArgumentBindings>=1);
+    const branch=demand.run(p,req,{baseSequenceRevision:2,deltas:[{a:{length:n,edits:[[0,1,["-1"]]]}}]});
+    assert.equal(branch.epochs[0].values[3],2n);
+    assert.equal(encodeNativeValue(branch.epochs[0].values[2].selected)[100],"99");
+    const again=demand.run(p,req,{baseSequenceRevision:3,deltas:[{b:{length:n,edits:[[2,1,["-7"]]]}}]});
+    assert.equal(again.epochs[0].values[0],7n);assert.equal(again.epochs[0].values[3],2n);
+  }finally{demand.close();}
+});
+
+test("nested record bindings admit fixed fields once and preserve independent source changes",()=>{
+  const p=graph("fn read(r:record(meta:record(k:int,label:text),payload:record(a:ints,b:ints)))=ints_get(r.payload.a,5,0)*r.meta.k+ints_get(r.payload.b,2,0); "+
+    "fn expose(r:record(meta:record(k:int,label:text),payload:record(a:ints,b:ints)))=r.payload;");
+  const n=4096,initial={a:Array(n).fill("2"),b:Array(n).fill("3")},
+    bindings={"r.payload.a":"a","r.payload.b":"b"},args={r:{meta:{k:7,label:"fixed"}}},
+    req=[namedRequest("read",bindings,args),namedRequest("expose",bindings,args)],
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:64*1024});
+  try{
+    const first=demand.run(p,req,{initial});
+    assert.equal(first.epochs[0].values[0],17n);assert.equal(first.execution.structuredArgumentBindings,2);
+    const next=demand.run(p,req,{baseSequenceRevision:0,deltas:[{a:{length:n,edits:[[99,1,["9"]]]}}]});
+    assert.equal(next.execution.evaluated,0);
+    assert.equal(encodeNativeValue(next.epochs[0].values[1].a)[99],"9");
+    assert.equal(encodeNativeValue(first.epochs[0].values[1].a)[99],"2");
+    assert.equal(args.r.payload,undefined);
+    assert.throws(()=>demand.run(p,[namedRequest("read",bindings,{r:{...args.r,payload:{a:[3]}}})],{baseSequenceRevision:1}),/explicit argument/);
+    assert.throws(()=>demand.run(p,[namedRequest("read",{"r.meta.k":"a","r.payload.b":"b"},args)],{baseSequenceRevision:1}),/sequence binding/);
+    assert.throws(()=>demand.run(p,[namedRequest("read",{"r.payload.missing":"a"},args)],{baseSequenceRevision:1}),/sequence binding/);
+    assert.throws(()=>demand.run(p,[namedRequest("read",{"r.payload":"a","r.payload.a":"b"},args)],{baseSequenceRevision:1}),/sequence binding/);
+    const point=demand.run(p,req,{baseSequenceRevision:1,deltas:[{a:{length:n,edits:[[5,1,["4"]]]},b:{length:n,edits:[[2,1,["8"]]]}}]});
+    assert.equal(point.epochs[0].values[0],36n);
+    assert.equal(point.execution.evaluated,1);
+  }finally{demand.close();}
+});
+
+test("structural equality consumes nested source contents rather than reusing a transport-only result",()=>{
+  const p=graph("fn wrap(xs:ints)=record(items:seq(ints,xs),label:\"same\"); "+
+    "fn eq(r:record(items:seq(ints),label:text))=r==record(items:seq(ints,ints(1,2)),label:\"same\"); "+
+    "fn f(xs:ints)=eq(wrap(xs)); "+
+    "fn g(xs:ints)=seq(ints,xs)==seq(ints,ints(1,2)); "+
+    "fn h(xs:ints)=record(v:xs)!=record(v:ints(1,2));");
+  const req=["f","g","h"].map(f=>request(f));
+  const r=runNativeSequenceDemand(p,req,{initial:[1,2],deltas:[
+    {length:2,edits:[[0,1,["3"]]]},{length:2,edits:[[0,1,["1"]]]}]},{resources:false,maxMemoBytes:64*1024});
+  assert.deepEqual(r.epochs.map(e=>e.values),[[true,true,false],[false,false,true],[true,true,false]]);
+  assert.ok(r.execution.wholeSequenceDependencies>=3);
+});
+
+test("generic sequence transport preserves selected roots, fixed shapes and eager preconditions",()=>{
+  const p=graph("fn pack(a:ints,b:ints)=seq(ints,a,b); "+
+    "fn select(s:seq(ints),i:int)=seq_get(seq_set(seq_concat(s,seq(ints,ints(99))),2,seq_get(s,0,ints())),i,ints()); "+
+    "fn f(a:ints,b:ints,i:int)=select(pack(a,b),i); "+
+    "fn check(s:seq(ints)) requires ints_get(seq_get(s,0,ints()),0,0)>=0=seq_get(s,1,ints()); "+
+    "fn g(a:ints,b:ints)=check(pack(a,b));");
+  const req=[0,1,2,3].map(i=>namedRequest("f",{a:"a",b:"b"},{i})).concat(namedRequest("g",{a:"a",b:"b"})),
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:64*1024});
+  try{
+    const r=demand.run(p,req,{initial:{a:[1,2],b:[3,4]}});
+    assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),[["1","2"],["3","4"],["1","2"],[],["3","4"]]);
+    const next=demand.run(p,req,{baseSequenceRevision:0,deltas:[{b:{length:2,edits:[[1,1,["5"]]]}}]});
+    assert.equal(next.execution.evaluated,0);
+    assert.deepEqual(next.epochs[0].values.map(encodeNativeValue),[["1","2"],["3","5"],["1","2"],[],["3","5"]]);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:1,deltas:[{a:{length:2,edits:[[0,1,["-1"]]]}}]}),/precondition failed/);
+    const stable=demand.run(p,req,{baseSequenceRevision:1});
+    assert.deepEqual(stable.epochs[0].values.map(encodeNativeValue),next.epochs[0].values.map(encodeNativeValue));
+  }finally{demand.close();}
+});
+
+test("oversized exact keys bypass retention without visiting a huge lazy integer collection",async()=>{
+  const {createNativeDemandScope}=await import("../src/native-computation.mjs"),
+    {lazyNativeSequence}=await import("../src/native-persistent-sequence.mjs");
+  const p=graph("fn f(xs:ints)->int=ints_len(xs);"),scope=createNativeDemandScope(p,{resources:false,maxMemoBytes:4096});
+  let visits=0;
+  const source=lazyNativeSequence(4294967295,()=>{visits++;throw new Error("unnecessary leaf read");});
+  try{
+    const result=scope.memo.invoke("f",[source],()=>BigInt(source.length));
+    assert.equal(result,4294967295n);
+    assert.equal(visits,0);assert.equal(scope.report(1).retainedBytes,0);
+    assert.equal(scope.work().boundedArgumentBypasses,1);
+  }finally{scope.close();}
 });

@@ -11,7 +11,7 @@ import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {validateNativeSequenceDelta} from "./native-sequence-delta.mjs";
-import {encodeNativeValue} from "./native-values.mjs";
+import {encodeNativeValue,nativeRecordFields,nativeFieldName} from "./native-values.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
 import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence} from "./native-persistent-sequence.mjs";
 
@@ -20,6 +20,53 @@ const has=(o,k)=>Object.hasOwn(o,k);
 const record=o=>o!==null&&typeof o==="object"&&!Array.isArray(o);
 const LEGACY_SOURCE="";
 const lengthsOf=sources=>Object.fromEntries([...sources].map(([name,state])=>[name,state.value.length]));
+// Bind source capabilities at typed record paths, not by cloning or
+// decoding their contents. A dotted key is just a path through existing
+// product fields; the ordinary native argument admission validates all
+// fixed values and the complete shape once.
+function prepareSequenceBindings(fn,args,bindings,sources){
+  const parameters=new Map(fn.parameters.map(p=>[p.name,p.type])),trees=new Map();
+  for(const [path,source] of Object.entries(bindings)){
+    const names=path.split(".");
+    if(!names.every(nativeFieldName)||typeof source!=="string"||!sources.has(source)||!parameters.has(names[0]))
+      fail("invalid sequence binding");
+    let type=parameters.get(names[0]),children=trees,node;
+    for(let i=0;i<names.length;i++){
+      const name=names[i];
+      node=children.get(name);
+      if(!node){node={children:new Map()};children.set(name,node);}
+      if(node.source!==undefined)fail("overlapping sequence binding");
+      if(i+1===names.length){
+        if(type!=="ints"||node.children.size)fail("invalid sequence binding");
+        node.source=source;break;
+      }
+      type=nativeRecordFields(type)?.find(field=>field.name===names[i+1])?.type;
+      if(!type)fail("invalid sequence binding");
+      children=node.children;
+    }
+  }
+  function placeholder(node,present,raw){
+    if(node.source!==undefined){
+      if(present)fail("sequence binding replaces an explicit argument");
+      return [];
+    }
+    if(present&&!record(raw))fail("invalid sequence binding record");
+    const fields=new Map(Object.entries(present?raw:{}));
+    for(const [name,child] of node.children)fields.set(name,placeholder(child,fields.has(name),fields.get(name)));
+    return Object.fromEntries(fields);
+  }
+  const admitted=new Map(Object.entries(args));
+  for(const [name,tree] of trees)admitted.set(name,placeholder(tree,admitted.has(name),admitted.get(name)));
+  const env=nativeArguments(fn,Object.fromEntries(admitted)),items=[...trees].map(([name,tree])=>({name,tree,base:env.get(name)}));
+  return {fn,items,env};
+}
+function bindSequenceValue(base,tree,sources){
+  if(tree.source!==undefined)return sources.get(tree.source).value;
+  return Object.freeze(Object.fromEntries(Object.entries(base).map(([name,value])=>{
+    const child=tree.children.get(name);
+    return [name,child?bindSequenceValue(value,child,sources):value];
+  })));
+}
 const scalarAdd=(a,b)=>a+b,scalarSub=(a,b)=>a-b;
 const vectorAdd=(a,b)=>a.map((x,i)=>x+b[i]),vectorSub=(a,b)=>a.map((x,i)=>x-b[i]);
 
@@ -293,19 +340,15 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         sources.set(name,{id:++nextSource,value:aliasNativeSequence(value),token:epochToken});
       }
     }
-    // Admit fixed operands once. Every bound argument must be an ints
-    // parameter with exactly one named source (several may share it).
+    // Admit fixed operands once. Each bound leaf is an ints parameter
+    // or a typed record field; several leaves may name the same source.
     const prepared=requests.map(request=>{
       const fn=functions.get(request?.function),args=request?.arguments;
       if(!fn||!record(args))fail("invalid sequence binding");
       const bindings=named?request.sequenceBindings:typeof request.sequenceParameter==="string"?{[request.sequenceParameter]:LEGACY_SOURCE}:undefined;
-      if((named&&request.sequenceParameter!==undefined)||(!named&&request.sequenceBindings!==undefined)||
+      if((named&&request.sequenceParameter!==undefined)||(!named&&(request.sequenceBindings!==undefined||!nativeFieldName(request.sequenceParameter)))||
          !record(bindings)||!Object.keys(bindings).length)fail("invalid sequence binding");
-      const items=Object.entries(bindings);
-      for(const [parameter,source] of items)
-        if(typeof source!=="string"||!sources.has(source)||has(args,parameter)||
-           fn.parameters.find(p=>p.name===parameter)?.type!=="ints")fail("invalid sequence binding");
-      return {fn,items,env:nativeArguments(fn,{...args,...Object.fromEntries(items.map(([name])=>[name,[]]))})};
+      return prepareSequenceBindings(fn,args,bindings,sources);
     });
     const initialLengths=lengthsOf(sources),totals=counters(),epochs=[],previous=new Map();
     let metrics=counters(),sourceByValue=new Map();
@@ -676,7 +719,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         sourceByValue=new Map([...sources.values()].map(state=>[state.value,state]));
         scope.beginSources(new Map([...sources.values()].map(state=>[state.id,state])),epochToken);
         const values=prepared.map(({fn,items,env})=>{
-          for(const [name,source] of items)env.set(name,sources.get(source).value);
+          for(const {name,tree,base} of items)env.set(name,bindSequenceValue(base,tree,sources));
           // The storage root is already immutable. Returning it does not
           // require an epoch snapshot, even when old values stay visible.
           return evaluateNativeEntry(fn,env,functions,scope.memo);
@@ -701,7 +744,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         scope:"Immutable input history. Exact calls and observed point/length dependencies are revalidated on demand; full-source consumers are invalidated conservatively. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; unsupported transfer laws use exact sequential transitions or ordinary execution."}};
     }finally{
       if(!succeeded)discardHistory(entry=>entry.to>startingSerial);
-      for(const {items,env} of prepared)for(const [name] of items)env.delete(name);
+      for(const {items,env} of prepared)for(const {name} of items)env.delete(name);
       sourceByValue.clear();previous.clear();
       delete scope.memo.fold;delete scope.memo.moment;scope.endSequence();
     }

@@ -1,6 +1,6 @@
 import {createDataflowQueue} from "./native-dataflow.mjs";
 import {compileNativePresentation} from "./native-presentation.mjs";
-import {isNativeType,encodeNativeValue,nativeEqual} from "./native-values.mjs";
+import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordValueObject,nativeGenericSequenceType} from "./native-values.mjs";
 // A read-only semantic graph derived from the same typed expression IR as
 // native state. Only changed values invalidate their direct consumers.
 import {parseNativeStateSource,validateNativeExpression,nativeArguments,evaluateNative} from "./native-language.mjs";
@@ -8,7 +8,7 @@ import {compileNativeState} from "./native-state.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {planNativeSequenceDelta} from "./native-sequence-delta.mjs";
 import {persistentNativeSequence,isNativeSequence} from "./native-persistent-sequence.mjs";
-import {createNativeSequenceObservations} from "./native-read-observation.mjs";
+import {createNativeValueObservations,visitNativeValueObjects} from "./native-read-observation.mjs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 const retain=value=>Array.isArray(value)?persistentNativeSequence(value):value;
 
@@ -85,7 +85,7 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
   const budget=Math.min(maxObservationBytes??Number.MAX_SAFE_INTEGER,resources===false?Number.MAX_SAFE_INTEGER:resources.budget()),
     perView=Math.min(budget,64*1024),facts=new Map();
   let retainedBytes=0,evicted=0,closed=false;
-  const observations=createNativeSequenceObservations({maxBytes:perView});
+  const observations=createNativeValueObservations({maxBytes:perView});
   function forget(key,eviction=false){
     const prior=facts.get(key);if(!prior)return;
     facts.delete(key);retainedBytes-=prior.bytes;if(eviction)evicted++;
@@ -102,53 +102,107 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
     }
     resource.update(retainedBytes);
   }
-  // Observe the actual selected branch and sequence operations. A
-  // scalar binding is a full dependency; an integer sequence can
-  // instead carry exact length/point observations. No input root is
-  // kept in the record. Aliased roots conservatively share observations.
+  // Observe exact paths through typed products and sequences. A
+  // scalar read consumes its value; a structural field selection only
+  // exposes a new alias until something actually reads its contents.
+  const structural=value=>isNativeSequence(value)||nativeRecordValueObject(value)||Boolean(nativeGenericSequenceType(value));
   function evaluate(node,env){
     if(!perView||!node.descriptor.dependencies.length)return {value:retain(evaluateNative(node.expression,env))};
     const reads=new Map(),byValue=new Map();
-    let bytes=96,collapsed=false;
+    let bytes=96,transient=0,collapsed=false;
+    function checkBudget(){
+      if(bytes+transient<=perView)return true;
+      collapsed=true;reads.clear();byValue.clear();return false;
+    }
+    function bind(value,trace,path){
+      if(collapsed||!structural(value)||trace.whole)return;
+      let aliases=byValue.get(value);
+      if(!aliases){aliases=[];byValue.set(value,aliases);}
+      const key=JSON.stringify(path);
+      if(aliases.some(a=>a.trace===trace&&a.key===key))return;
+      transient+=40+2*key.length;
+      if(checkBudget())aliases.push({trace,path,key});
+    }
+    function update(trace,apply){
+      if(collapsed||trace.whole)return;
+      const prior=trace.bytes;apply();bytes+=trace.bytes-prior;checkBudget();
+    }
     const binding={get(key){
       const value=env.get(key);
       if(collapsed||reads.has(key))return value;
-      const trace=isNativeSequence(value)?observations.create():null;
+      const trace=structural(value)?observations.create():null;
       bytes+=64+2*key.length+(trace?.bytes??0);
-      if(bytes>perView){collapsed=true;reads.clear();byValue.clear();return value;}
+      if(!checkBudget())return value;
       reads.set(key,trace);
-      if(trace){
-        let aliases=byValue.get(value);
-        if(!aliases){aliases=[];byValue.set(value,aliases);}
-        aliases.push(trace);
-      }
+      if(trace)bind(value,trace,[]);
       return value;
     }};
+    // A result/strict consumer may contain aliases at arbitrary
+    // structural depth. A complete alias covers its descendants.
+    function consume(value){
+      visitNativeValueObjects(value,object=>{
+        if(collapsed)return false;
+        const aliases=byValue.get(object);
+        if(!aliases)return;
+        for(const {trace,path} of aliases)update(trace,()=>observations.whole(trace,path));
+        return false;
+      });
+    }
     const memo={observe(op,args){
       if(collapsed)return;
-      for(const value of args){
-        const aliases=byValue.get(value);
-        if(!aliases)continue;
-        for(const trace of aliases){
-          const before=trace.bytes;observations.observe(trace,value,op,args);bytes+=trace.bytes-before;
-          if(bytes>perView){collapsed=true;reads.clear();byValue.clear();return;}
+      const value=args[0],aliases=byValue.get(value);
+      if(op==="record"||op==="seq")return;
+      if(op==="field"){
+        // A constructed record may itself have no provenance; its
+        // structural children still retain their original identities.
+        if(!aliases||!nativeRecordValueObject(value))return;
+        const child=value[args[1]];
+        for(const {trace,path} of aliases.slice()){
+          const selected=[...path,args[1]];
+          if(structural(child))bind(child,trace,selected);
+          else update(trace,()=>observations.whole(trace,selected));
         }
+        return;
       }
+      if(op==="seq_len"){
+        if(aliases&&nativeGenericSequenceType(value))
+          for(const {trace,path} of aliases)update(trace,()=>observations.length(trace,path));
+        return;
+      }
+      if(op==="seq_get"){
+        if(!aliases||!nativeGenericSequenceType(value))return;
+        const index=Number(args[1]);
+        if(!Number.isSafeInteger(index)||index<0||index>=4294967295)return;
+        for(const {trace,path} of aliases.slice()){
+          const selected=[...path,index];
+          update(trace,()=>observations.presence(trace,selected));
+          if(index<value.values.length){
+            const child=value.values[index];
+            if(structural(child))bind(child,trace,selected);
+            else update(trace,()=>observations.whole(trace,selected));
+          }
+        }
+        return;
+      }
+      if((op==="ints_len"||op==="ints_get")&&aliases&&isNativeSequence(value)){
+        for(const {trace,path} of aliases)update(trace,()=>observations.integer(trace,path,value,op,args));
+        return;
+      }
+      // Generic concat/set/filter and other full-value operators are
+      // conservative unless their structural read law is established.
+      for(const arg of args)consume(arg);
     }};
     const value=retain(evaluateNative(node.expression,binding,new Map(),memo));
     if(collapsed)return {value};
-    // A view returning a state sequence exposes all of its contents.
-    // It must not treat the bare binding as an empty read footprint.
-    for(const trace of byValue.get(value)??[]){
-      const before=trace.bytes;observations.whole(trace);bytes+=trace.bytes-before;
-    }
+    consume(value);
+    if(collapsed)return {value};
     const useful=reads.size<node.descriptor.dependencies.length||[...reads.values()].some(trace=>trace&&!trace.whole);
     return {value,record:useful?{reads,bytes}:undefined};
   }
   function valid(record,next){
     for(const [key,trace] of record.reads){
       if(!next.has(key))continue;
-      if(!trace||!observations.valid(trace,next.get(key)))return false;
+      if(!trace||!observations.valid(trace,values.get(key),next.get(key)))return false;
     }
     return true;
   }

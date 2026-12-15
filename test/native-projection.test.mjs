@@ -277,3 +277,102 @@ test("random multi-field projection updates agree with a fresh exact graph under
   }finally{p.close();}
   assert.equal(pool.stats().clients,0);
 });
+
+test("projection observes nested record fields and generic sequence positions rather than whole product values",()=>{
+  const source=[
+    "state account:record(balance:int,meta:record(label:text,enabled:bool),rows:seq(record(id:int,values:ints)));",
+    "state index:int; state gate:bool;",
+    "view balance:int=state.account.balance;",
+    "view label:text=state.account.meta.label;",
+    "view meta:record(enabled:bool,label:text)=state.account.meta;",
+    "view count:int=seq_len(state.account.rows);",
+    "view row:record(id:int,values:ints)=seq_get(state.account.rows,state.index,record(id:-1,values:ints()));",
+    "view point:int=let r=seq_get(state.account.rows,state.index,record(id:-1,values:ints())) in ints_get(r.values,0,-7);",
+    "view first:int=ints_get(view.row.values,0,-7);",
+    "view choice:int=state.gate?view.point:state.account.balance;",
+    "view box:record(meta:record(enabled:bool,label:text),gate:bool)=record(meta:state.account.meta,gate:state.gate);",
+    "view equal:bool=state.account.meta==record(label:\"old\",enabled:true);",
+    "op choose(i:int) set index=arg.i;"
+  ].join("\n");
+  const {graph}=compileNativeApplicationModel(source),n=2048,initial={
+    account:{balance:"11",meta:{label:"old",enabled:true},
+      rows:[{id:"1",values:Array(n).fill("3")},{id:"2",values:Array(n).fill("5")}]},
+    index:"0",gate:true};
+  let state=initial;
+  const pool=createNativeResourcePool({maxBytes:128*1024}),p=createNativeProjection(graph,state,{resources:pool});
+  function apply(patch){
+    const before=p.snapshot(),preview=p.preview(patch);
+    assert.deepEqual(p.snapshot(),before);
+    const r=p.apply(patch);assert.deepEqual(r,preview);state={...state,...patch};
+    const cold=createNativeProjection(graph,state,{resources:false,maxObservationBytes:0});
+    try{assert.deepEqual(p.snapshot(),cold.snapshot());}finally{cold.close();}
+    return r;
+  }
+  function account(patch){return apply({account:{...state.account,...patch}});}
+  function row(i,patch){return account({rows:state.account.rows.map((v,j)=>j===i?{...v,...patch}:v)});}
+  try{
+    assert.equal(p.snapshot().point,"3");
+    const meta=account({meta:{...state.account.meta,label:"new"}});
+    assert.equal(meta.evaluated,4);assert.ok(meta.observationReuses>=4);
+    assert.deepEqual(Object.keys(meta.views).sort(),["box","equal","label","meta"]);
+    const unrelated=state.account.rows[1].values.slice();unrelated[0]="99";
+    const other=row(1,{values:unrelated});
+    assert.equal(other.evaluated,0);assert.deepEqual(other.views,{});
+    const later=state.account.rows[0].values.slice();later[100]="81";
+    const hidden=row(0,{values:later});
+    assert.equal(hidden.evaluated,1);assert.deepEqual(Object.keys(hidden.views),["row"]);
+    const observed=state.account.rows[0].values.slice();observed[0]="17";
+    const changed=row(0,{values:observed});
+    assert.equal(changed.views.point,"17");assert.equal(changed.views.first,"17");assert.equal(changed.views.choice,"17");
+    apply({index:"9"});assert.equal(p.snapshot().point,"-7");
+    const length=account({rows:[...state.account.rows,{id:"3",values:["8"]}]});
+    assert.equal(length.evaluated,1);assert.deepEqual(length.views,{count:"3"});
+    const grown=account({rows:[...state.account.rows,...Array.from({length:7},(_,i)=>({id:String(i+4),values:[String(i+20)]}))]});
+    assert.equal(grown.views.point,"26");assert.equal(grown.views.first,"26");
+    apply({gate:false});assert.equal(p.snapshot().choice,"11");
+    const balance=account({balance:"13"});assert.equal(balance.evaluated,2);assert.equal(balance.views.choice,"13");
+    assert.ok(p.observations().estimatedBytes<=128*1024);
+  }finally{p.close();}
+  assert.equal(pool.stats().clients,0);assert.equal(pool.stats().estimatedBytes,0);
+});
+
+test("random structural projection patches preserve exact selected paths, aliases, equality and absent positions",()=>{
+  const source=[
+    "state r:record(items:seq(record(n:int,values:ints)),flag:bool); state i:int;",
+    "view selected:record(n:int,values:ints)=seq_get(state.r.items,state.i,record(n:-1,values:ints()));",
+    "view cell:int=ints_get(view.selected.values,1,-3);",
+    "view direct:int=let x=seq_get(state.r.items,state.i,record(n:-1,values:ints())) in ints_get(x.values,1,-3);",
+    "view count:int=seq_len(state.r.items);",
+    "view flag:bool=state.r.flag;",
+    "view conditional:int=state.r.flag?view.selected.n:view.direct;",
+    "view equal:bool=state.r.items==seq(record(n:int,values:ints));",
+    "view boxed:record(v:record(n:int,values:ints))=record(v:view.selected);",
+    "op choose(i:int) set i=arg.i;"
+  ].join("\n"),{graph}=compileNativeApplicationModel(source);
+  const pool=createNativeResourcePool({maxBytes:32768});
+  let state={r:{items:[{n:"1",values:["2","3"]},{n:"4",values:["5"]}],flag:true},i:"0"},seed=73;
+  const rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  const p=createNativeProjection(graph,state,{resources:pool,maxObservationBytes:8192});
+  try{
+    for(let i=0;i<100;i++){
+      const patch={},r=structuredClone(state.r);
+      if(i%5===0)patch.i=String(rand(12)-3);
+      if(i%3===0)r.flag=!r.flag;
+      if(i%4===0&&r.items.length){
+        const x=r.items[rand(r.items.length)];
+        if(i%8===0)x.n=String(rand(31)-15);
+        else x.values.splice(rand(x.values.length+1),rand(3),String(rand(19)-9));
+      }else{
+        const at=rand(r.items.length+1),remove=rand(Math.min(2,r.items.length-at)+1);
+        r.items.splice(at,remove,...Array.from({length:rand(3)},()=>({n:String(rand(21)-10),values:Array.from({length:rand(5)},()=>String(rand(17)-8))})));
+      }
+      patch.r=r;
+      if(i%9===0)p.preview({r:{items:[],flag:!r.flag},i:"99"});
+      p.apply(patch);state={...state,...patch};
+      const cold=createNativeProjection(graph,state,{resources:false,maxObservationBytes:0});
+      try{assert.deepEqual(p.snapshot(),cold.snapshot());}finally{cold.close();}
+      if(i%11===0)pool.withBudget(0,()=>assert.equal(p.observations().retainedViews,0));
+    }
+  }finally{p.close();}
+  assert.equal(pool.stats().clients,0);
+});

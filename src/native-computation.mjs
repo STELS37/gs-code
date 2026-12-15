@@ -2,9 +2,9 @@
 // identities and proof obligations describe different things. Only immutable
 // compiler-owned code reaches this index.
 import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNativeEntries} from "./native-language.mjs";
-import {isNativeInvocation,encodeNativeValue} from "./native-values.mjs";
-import {isNativePersistentSequence} from "./native-persistent-sequence.mjs";
-import {createNativeSequenceObservations} from "./native-read-observation.mjs";
+import {isNativeInvocation,encodeNativeValue,nativeRecordValueObject,nativeGenericSequenceType,nativeSequenceElementType,nativeSequenceValue} from "./native-values.mjs";
+import {isNativeSequence,isNativePersistentSequence} from "./native-persistent-sequence.mjs";
+import {createNativeSequenceObservations,visitNativeValueObjects} from "./native-read-observation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
@@ -254,7 +254,8 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     codeStats={crossRequestReuses:0,crossProgramReuses:0,programChanges:0};
   const track=incrementalInvocations,
     revisionStats={crossEpochReuses:0,exactEpochReuses:0,observationalReuses:0,
-      observationChecks:0,invalidatedInvocations:0,wholeSequenceDependencies:0,collapsedObservations:0};
+      observationChecks:0,invalidatedInvocations:0,wholeSequenceDependencies:0,collapsedObservations:0,
+      structuredArgumentBindings:0,structuredResultRebindings:0,boundedArgumentBypasses:0};
   let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sources=new Map(),sourceIds=new Map(),
     arrayTuples=new WeakMap(),epoch=0,epochToken,trace;
   const observations=createNativeSequenceObservations({maxBytes:()=>Math.min(budget,64*1024),valueBytes,
@@ -263,6 +264,61 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   // facts. Each source is independently valid, even in a call that
   // observes several roots or conditionally returns one of them.
   const sourceId=value=>sourceIds.get(value);
+  // Inspect structural edges, never the cells of an integer sequence.
+  // The source capability is recognized at any depth, including a
+  // generic sequence of records. The shape itself remains exact.
+  function visitSourceReferences(value,visit){
+    visitNativeValueObjects(value,v=>{
+      const id=sourceId(v);
+      if(id!==undefined){visit(id,v);return false;}
+    });
+  }
+  function sourceReferences(values){
+    if(!track||!budget||!sources.size)return;
+    const ids=new Set();
+    for(const value of values)visitSourceReferences(value,id=>ids.add(id));
+    if(ids.size&&values.some(v=>sourceId(v)===undefined&&v&&typeof v==="object"&&!isNativeSequence(v)))
+      revisionStats.structuredArgumentBindings++;
+    return ids;
+  }
+  // A symbolic result is a recipe for rebuilding only the structural
+  // paths containing live source capabilities. Other subtrees retain
+  // their immutable values. No old input root is owned by the recipe.
+  function captureResult(value,limit){
+    let remaining=limit;
+    const exhausted=Symbol("result recipe budget");
+    const spend=n=>{remaining-=n;if(remaining<0)throw exhausted;};
+    function capture(v){
+      const id=sourceId(v);
+      if(id!==undefined){spend(96);return {kind:"source",id};}
+      const sequence=nativeGenericSequenceType(v),element=sequence?nativeSequenceElementType(sequence):undefined;
+      if(element==="int"||element==="bool"||element==="text")return;
+      const fields=sequence?v.values.entries():nativeRecordValueObject(v)?Object.entries(v):undefined;
+      if(!fields)return;
+      let children,position=0;
+      // Do not allocate descriptors for a large subtree which contains
+      // no source. Allocate only when a reference is first found.
+      for(const [key,item] of fields){
+        const child=capture(item);
+        if(child&&!children){
+          spend(96+80*position);children=[];
+          if(sequence)for(let i=0;i<position;i++)children.push([i,{kind:"literal",value:v.values[i]}]);
+          else for(const name of Object.keys(v).slice(0,position))children.push([name,{kind:"literal",value:v[name]}]);
+        }
+        if(children){spend(80);children.push([key,child??{kind:"literal",value:item}]);}
+        position++;
+      }
+      if(children)return {kind:sequence?"sequence":"record",type:sequence,children};
+    }
+    try{return capture(value);}
+    catch(error){if(error===exhausted)return null;throw error;}
+  }
+  function restoreResult(template){
+    if(template.kind==="source")return sources.get(template.id).value;
+    if(template.kind==="literal")return template.value;
+    if(template.kind==="sequence")return nativeSequenceValue(template.type,template.children.map(([,child])=>restoreResult(child)));
+    return Object.freeze(Object.fromEntries(template.children.map(([key,child])=>[key,restoreResult(child)])));
+  }
   function fact(target,id){
     let entry=target.facts.get(id);
     if(!entry){
@@ -324,19 +380,67 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     while(bytes>target&&entries.size)remove(entries.values().next().value);
     return bytes;
   }
+  // Build the same exact wire equality key with source markers at
+  // arbitrary structural depth. Bound key construction before walking
+  // an oversized integer collection. Unlike encoding a resident root,
+  // this never installs a whole decimal array as a side effect.
+  function tupleKey(values){
+    const limit=Math.floor((budget-128)/2),parts=[];
+    let length=0;
+    function put(part){
+      length+=part.length;if(length>limit)return false;
+      parts.push(part);return true;
+    }
+    function list(items,write){
+      if(!put("["))return false;
+      let first=true;
+      for(const value of items){
+        if(!first&&!put(","))return false;
+        first=false;if(!write(value))return false;
+      }
+      return put("]");
+    }
+    function write(v){
+      const id=sourceId(v);
+      if(id!==undefined)return put('{"sequence":'+id+'}');
+      if(typeof v==="bigint")return put(JSON.stringify(v.toString()));
+      if(typeof v==="string")return v.length<=limit-length&&put(JSON.stringify(v));
+      if(typeof v==="boolean")return put(v?"true":"false");
+      if(isNativeSequence(v)){
+        // Each encoded integer requires at least three characters,
+        // plus separators. Test that lower bound before reading cells.
+        if(4*v.length+1>limit-length&&v.length)return false;
+        return list(v,write);
+      }
+      if(nativeGenericSequenceType(v)){
+        if(3*v.values.length+1>limit-length&&v.values.length)return false;
+        return list(v.values,write);
+      }
+      if(nativeRecordValueObject(v)){
+        if(!put("{"))return false;
+        let first=true;
+        for(const name of Object.keys(v).sort()){
+          if(!first&&!put(","))return false;
+          first=false;
+          if(!put(JSON.stringify(name))||!put(":")||!write(v[name]))return false;
+        }
+        return put("}");
+      }
+      return put(JSON.stringify(encodeNativeValue(v)));
+    }
+    if(limit<2||!list(values,write)){revisionStats.boundedArgumentBypasses++;return;}
+    return parts.join("");
+  }
   function findTuple(values){
     if(!budget)return {};
-    const array=values.length===1&&Array.isArray(values[0])&&Object.isFrozen(values[0])?values[0]:undefined;
-    // A weak reference to a large tuple could keep an evicted key alive
-    // until the current JS job ends. Store only a small local ordinal;
-    // the live table owns every retained argument tuple.
+    // Frozen records and structural sequences can share their exact
+    // argument tuple just as immutable integer arrays already do.
+    const array=values.length===1&&values[0]&&typeof values[0]==="object"&&Object.isFrozen(values[0])?values[0]:undefined;
     const known=array&&liveTuples.get(arrayTuples.get(array));
     if(known){stats.tupleIdentityHits++;return {key:known.key,tuple:known,array};}
-    // Designated roots are symbolic arguments with independent
-    // identities. All other arguments use exact typed value equality.
-    const key=JSON.stringify(values.map(v=>{
-      const id=sourceId(v);return id===undefined?encodeNativeValue(v):{sequence:id};
-    })),tuple=tuples.get(key);
+    const key=tupleKey(values);
+    if(key===undefined)return {};
+    const tuple=tuples.get(key);
     if(array&&tuple)arrayTuples.set(array,tuple.id);
     return {key,tuple,array};
   }
@@ -370,7 +474,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   const memo={
     invoke(name,values,evaluate){
       const representative=computationIdentity(name);
-      const ids=track&&budget>0&&sources.size?new Set(values.map(sourceId).filter(id=>id!==undefined)):undefined,
+      const ids=sourceReferences(values),
         bound=Boolean(ids?.size),{key,tuple:initial,array}=findTuple(values);
       let known=initial?.results.get(representative);
       if(known&&track&&known.epoch!==epoch){
@@ -394,8 +498,10 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
         stats.reused++;if(known.name!==name)stats.semanticReuses++;
         stats.priorEvaluationNs+=known.ns;
         mergeTrace(trace,known.trace);
-        if(trace&&known.rootResult===undefined)dependOnWhole(trace,sourceId(known.value));
-        return known.rootResult===undefined?known.value:sources.get(known.rootResult).value;
+        if(known.rootResult!==undefined)return sources.get(known.rootResult).value;
+        if(known.template){revisionStats.structuredResultRebindings++;return restoreResult(known.template);}
+        if(trace&&sources.size)visitSourceReferences(known.value,id=>dependOnWhole(trace,id));
+        return known.value;
       }
       stats.evaluated++;
       const started=process.hrtime.bigint(),parent=trace,observed=bound?newTrace(ids):undefined;
@@ -406,20 +512,26 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       const ns=Number(process.hrtime.bigint()-started);
       mergeTrace(parent,observed);
       const resultId=sourceId(value);
-      if(parent&&!ids?.has(resultId))dependOnWhole(parent,resultId);
+      let unbound=false,hasResultSources=false;
+      if(track&&budget&&sources.size)visitSourceReferences(value,id=>{
+        hasResultSources=true;
+        if(!ids?.has(id)){unbound=true;dependOnWhole(parent,id);}
+      });
       if(observed?.whole)revisionStats.wholeSequenceDependencies++;
       stats.measuredEvaluationNs+=ns;
       // In a zero-retention demand, do not encode or size a large
       // result merely to discover that it cannot enter the table.
-      if(!budget){stats.bypassed++;return value;}
+      if(!budget||key===undefined||unbound){stats.bypassed++;return value;}
       // A forwarding root can be equivalent to its nested callee.
       // Re-read the live tuple because nested execution may have
       // inserted or evicted it while the root was running.
       let tuple=key===undefined?undefined:tuples.get(key);
       if(tuple?.results.has(representative))return value;
-      const rootResult=bound&&ids.has(resultId)?resultId:undefined;
+      const rootResult=bound&&ids.has(resultId)?resultId:undefined,
+        template=rootResult===undefined&&hasResultSources?captureResult(value,budget):undefined;
+      if(template===null){stats.bypassed++;return value;}
       const overhead=128+2*representative.length+(observed?.bytes??0),
-        size=overhead+(rootResult===undefined?valueBytes(value,Math.max(0,budget-overhead)):8),
+        size=overhead+(rootResult===undefined?valueBytes(template??value,Math.max(0,budget-overhead)):8),
         keyBytes=key===undefined?Infinity:128+2*key.length;
       if(size+keyBytes>budget){stats.bypassed++;return value;}
       while(bytes+size+(tuple?0:keyBytes)>budget&&entries.size){
@@ -433,7 +545,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       // A returned source root denotes the current input, never a
       // reference retaining a previous revision. Other results are
       // immutable values with their own retained-byte accounting.
-      const entry={name,representative,value:rootResult===undefined?value:undefined,rootResult,trace:observed,epoch,
+      const entry={name,representative,value:rootResult===undefined&&!template?value:undefined,rootResult,template,trace:observed,epoch,
         ...(retainRevisions?{codeEpoch,requestEpoch}:{}),ns,bytes:size,tuple};
       tuple.results.set(representative,entry);entries.add(entry);resultEntries.add(entry);bytes+=size;
       client.update(bytes);
@@ -443,15 +555,23 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   };
   if(track)memo.observe=(op,values,fn)=>{
     if(!trace||!sources.size)return;
+    // These operators transport typed structural references without
+    // inspecting integer sequence contents. The exact shape, selected
+    // index and other scalar operands are already part of the demand.
+    if(op==="record"||op==="field"||op==="seq"||op==="seq_len"||op==="seq_get"||
+      op==="seq_concat"||op==="seq_set")return;
     let changed=false;
     for(const value of new Set(values)){
       const id=sourceId(value);
-      if(id===undefined)continue;
-      const reads=fact(trace,id);
-      if(op==="fold"&&values[0]===value&&!values.slice(1).includes(value)&&countedFoldRecurrence(fn))
-        observations.observe(reads,value,"ints_len",[value]);
-      else observations.observe(reads,value,op,values);
-      changed=true;
+      if(id!==undefined){
+        const reads=fact(trace,id);
+        if(op==="fold"&&values[0]===value&&!values.slice(1).includes(value)&&countedFoldRecurrence(fn))
+          observations.observe(reads,value,"ints_len",[value]);
+        else observations.observe(reads,value,op,values);
+        changed=true;
+      }else visitSourceReferences(value,nested=>{
+        observations.whole(fact(trace,nested));changed=true;
+      });
     }
     if(changed)sizeTrace(trace);
   };

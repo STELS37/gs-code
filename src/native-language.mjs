@@ -1254,6 +1254,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     if(typeof rule==="function")return rule.length===1?rule(a):rule(a,read(e.args[1]));
     const type=e.args[0].type??nativeValueType(a),b=read(e.args[1]);
     if((isNativeRecordType(type)||isNativeGenericSequenceType(type))&&(e.op==="eq"||e.op==="ne")){
+      memo.observe?.(e.op,[a,b]);
       const same=nativeEqual(a,b);return e.op==="eq"?same:!same;
     }
     if(type==="ints")memo.observe?.(e.op,[a,b]);

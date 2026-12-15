@@ -2,6 +2,32 @@
 // owns when these operators are actually reached; this algebra owns only
 // the facts needed to reuse their results. No old sequence is retained.
 import {isNativeSequence,nativeSequenceAt} from "./native-persistent-sequence.mjs";
+import {nativeRecordValueObject,nativeGenericSequenceType,nativeSequenceElementType,nativeEqual} from "./native-values.mjs";
+
+// Walk only structural value edges. An integer array is an opaque leaf;
+// a recognized capability can terminate the descent at any depth.
+// The iterator stack bounds temporary traversal memory by nesting depth.
+export function visitNativeValueObjects(value,visit){
+  if(!value||typeof value!=="object")return;
+  const seen=new WeakSet(),stack=[];
+  function enter(v){
+    if(!v||typeof v!=="object"||seen.has(v))return;
+    seen.add(v);
+    if(visit(v)===false||isNativeSequence(v))return;
+    const type=nativeGenericSequenceType(v),element=type?nativeSequenceElementType(type):undefined;
+    // A homogeneous scalar collection cannot contain a structural
+    // source capability. Its type proves that without visiting cells.
+    if(element==="int"||element==="bool"||element==="text")return;
+    const values=type?v.values:nativeRecordValueObject(v)?Object.values(v):undefined;
+    if(values?.length)stack.push(values[Symbol.iterator]());
+  }
+  enter(value);
+  while(stack.length){
+    const next=stack.at(-1).next();
+    if(next.done)stack.pop();else enter(next.value);
+  }
+}
+
 
 export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,onCollapse,onCheck}={}){
   const bytes=valueBytes??(value=>typeof value==="bigint"?32+Math.ceil(value.toString(16).length/2):8);
@@ -52,4 +78,67 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
     if(values.includes(sequence))whole(trace);
   }
   return Object.freeze({create,whole,merge,valid,observe});
+}
+
+// Structural paths use the same integer-sequence read algebra. A
+// projection already owns its committed input, so a whole subvalue can
+// be checked against that input without retaining a second copy.
+const absent=Symbol("absent structural path");
+function atPath(value,path){
+  for(const part of path){
+    if(typeof part==="number"){
+      if(!nativeGenericSequenceType(value)||part<0||part>=value.values.length)return absent;
+      value=value.values[part];
+    }else{
+      if(!nativeRecordValueObject(value)||!Object.hasOwn(value,part))return absent;
+      value=value[part];
+    }
+  }
+  return value;
+}
+export function createNativeValueObservations({maxBytes=64*1024}={}){
+  const integers=createNativeSequenceObservations({maxBytes});
+  const create=()=>({whole:false,paths:new Map(),bytes:96});
+  const limit=()=>typeof maxBytes==="function"?maxBytes():maxBytes;
+  function collapse(trace){trace.whole=true;trace.paths.clear();trace.bytes=96;}
+  function entry(trace,path){
+    if(trace.whole)return;
+    const key=JSON.stringify(path),prior=trace.paths.get(key);
+    if(prior)return prior;
+    const bytes=80+2*key.length;
+    if(trace.bytes+bytes>limit()){collapse(trace);return;}
+    const fact={path:path.slice(),whole:false,presence:false,length:false};
+    trace.paths.set(key,fact);trace.bytes+=bytes;return fact;
+  }
+  function whole(trace,path){
+    if(!path.length){collapse(trace);return;}
+    const fact=entry(trace,path);
+    if(!fact)return;
+    fact.whole=true;
+    if(fact.reads){trace.bytes-=fact.reads.bytes;delete fact.reads;}
+  }
+  function presence(trace,path){const fact=entry(trace,path);if(fact)fact.presence=true;}
+  function length(trace,path){const fact=entry(trace,path);if(fact)fact.length=true;}
+  function integer(trace,path,value,op,args){
+    const fact=entry(trace,path);
+    if(!fact||fact.whole)return;
+    if(!fact.reads){fact.reads=integers.create();trace.bytes+=fact.reads.bytes;}
+    const before=fact.reads.bytes;
+    integers.observe(fact.reads,value,op,args);
+    trace.bytes+=fact.reads.bytes-before;
+    if(trace.bytes>limit())collapse(trace);
+    else if(fact.reads.whole)whole(trace,path);
+  }
+  function valid(trace,before,after){
+    if(trace.whole)return nativeEqual(before,after);
+    for(const fact of trace.paths.values()){
+      const a=atPath(before,fact.path),b=atPath(after,fact.path);
+      if(fact.presence&&(a===absent)!==(b===absent))return false;
+      if(fact.whole){if(a===absent||b===absent){if(a!==b)return false;}else if(!nativeEqual(a,b))return false;continue;}
+      if(fact.length&&(!nativeGenericSequenceType(a)||!nativeGenericSequenceType(b)||a.values.length!==b.values.length))return false;
+      if(fact.reads&&(a===absent||b===absent||!integers.valid(fact.reads,b)))return false;
+    }
+    return true;
+  }
+  return Object.freeze({create,whole,presence,length,integer,valid});
 }
