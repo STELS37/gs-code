@@ -223,7 +223,70 @@ async function visibleEffects(){
     parity:"byte-identical RGBA against independently rendered reference scenes",
     scope:"Shared fact pool seeded once; separately timed surface setup and flush. Reference generation, readback, comparisons, display and encoding excluded."},null,2));
 }
-if(process.argv[2]==="--visible-effects")await visibleEffects();
+async function transferEffects(){
+  const count=Number(process.argv[3]??20),trials=Number(process.argv[4]??7),baselinePath=process.argv[5];
+  if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(trials)||trials<1)
+    throw new Error("Expected positive scene and paired trial counts");
+  const baseline=baselinePath?await import(pathToFileURL(resolve(baselinePath)).href):current;
+  const w=192,h=128,rect=(coords,color,extra={})=>({kind:"rect",coords,color,visible:true,...extra}),
+    rgb=n=>"#"+(n%0x1000000).toString(16).padStart(6,"0");
+  function make(module,pool,mode,i){
+    const s=module.createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
+    if(mode==="constant")s.set("base",rect([0,0,w,h],rgb(0x145821+i*173)));
+    else s.set("base",{kind:"rect",coords:[0,0,w,h],visible:true,opacity:197,
+      gradient:{coords:[0,0,w,h],from:rgb(0x145821+i*173),to:"#e8a332"}});
+    for(let j=0;j<10;j++){
+      const opacity=41+j*13,color=rgb(0x2368a1+j*123019+(mode==="unique"?i*731:0));
+      if(mode==="control")
+        s.set("paint"+j,rect([j*3,j,w-j*2,h-j],color,{opacity}));
+      else if(mode==="moving")
+        s.set("paint"+j,{kind:"ellipse",coords:[i%8+1,3,w-i%8-2,h-3],color,opacity,visible:true});
+      else s.set("paint"+j,rect([0,0,w,h],color,{opacity}));
+    }
+    s.set("top",rect([0,0,w,h],"#4275aa",{opacity:70}));
+    return s;
+  }
+  function measure(module,mode,expected){
+    const pool=module.createNativeRasterFactPool({resources:false});
+    let setupMs=0,flushMs=0,pixels=0,sampleWrites=0,frameHits=0,transferHits=0,transferBuilds=0,constantBuilds=0,tableEvaluations=0,elided=0;
+    try{
+      const seed=make(module,pool,mode,0);seed.flush();assert.deepEqual(seed.pixels(),expected[0]);
+      for(let i=1;i<=count;i++){
+        const t=performance.now(),s=make(module,pool,mode,i),ready=performance.now(),r=s.flush();
+        setupMs+=ready-t;flushMs+=performance.now()-ready;
+        pixels+=r.pixels;sampleWrites+=r.sampleWrites??0;frameHits+=r.sharedFrameHits;
+        transferHits+=r.sharedTransferHits??0;transferBuilds+=r.transferBuilds??0;
+        constantBuilds+=r.constantTransferBuilds??0;tableEvaluations+=r.transferTableEvaluations??0;
+        elided+=r.composedSampleElisions??0;
+        assert.deepEqual(s.pixels(),expected[i]);
+      }
+      const memory=pool.stats();
+      return {setupMs,flushMs,totalMs:setupMs+flushMs,pixels,sampleWrites,frameHits,transferHits,transferBuilds,
+        constantBuilds,tableEvaluations,elided,sharedEstimatedBytes:memory.estimatedBytes,
+        transferEstimatedBytes:memory.kinds.transfer?.estimatedBytes??0};
+    }finally{pool.close();}
+  }
+  const results=[];
+  for(const mode of ["shared","moving","constant","unique","control"]){
+    const expected=Array.from({length:count+1},(_,i)=>{
+      const s=make(baseline,false,mode,i);s.flush();return s.pixels();
+    }),a=[],b=[];
+    for(let i=0;i<trials;i++){
+      if(!baselinePath)b.push(measure(current,mode,expected));
+      else if(i%2){b.push(measure(current,mode,expected));a.push(measure(baseline,mode,expected));}
+      else{a.push(measure(baseline,mode,expected));b.push(measure(current,mode,expected));}
+    }
+    const report=rows=>rows.length?{...rows[0],setupMs:median(rows.map(r=>r.setupMs)),flushMs:median(rows.map(r=>r.flushMs)),
+      totalMs:median(rows.map(r=>r.totalMs))}:null;
+    const before=report(a),after=report(b);
+    results.push({mode,before,after,flushRatio:before?before.flushMs/after.flushMs:null,totalRatio:before?before.totalMs/after.totalMs:null});
+  }
+  console.log(JSON.stringify({width:w,height:h,independentScenes:count,pairedTrials:trials,baseline:baselinePath??null,results,
+    parity:"byte-identical RGBA against independently rendered reference scenes",
+    scope:"Changing visible scenes; shared pool seeded once. Setup and flush timed separately; reference generation, readback and display excluded. Sample writes count applied source-over contributions, table evaluations count byte-level transfer construction."},null,2));
+}
+if(process.argv[2]==="--transfer-effects")await transferEffects();
+else if(process.argv[2]==="--visible-effects")await visibleEffects();
 else if(process.argv[2]==="--partial-effects")await partialEffects();
 else if(["--shared-effects","--collective-effects"].includes(process.argv[2]))await sharedEffects();
 else{

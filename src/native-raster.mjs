@@ -29,11 +29,12 @@ function isqrt(n){
 function makePaint(rgb,opacity){
   const a=divRound(rgb[3]*opacity,255),channels=[...rgb.slice(0,3),255];
   const premul=channels.map(v=>divRound(v*a,255));
-  if(a===0||a===255)return {a,premul};
+  const transferKey=channels.slice(0,3).join(",")+","+a;
+  if(a===0||a===255)return {a,premul,transferKey};
   // Compile the GS numerator into lookup tables once per distinct paint.
   const tables=channels.map(s=>Uint8Array.from({length:256},(_,d)=>
     Number((k.raster_over(BigInt(s),BigInt(d),BigInt(a))+127n)/255n)));
-  return {a,premul,tables};
+  return {a,premul,tables,transferKey};
 }
 function boundsFor(kind,points,width,height){
   if(!points.length)return null;
@@ -1070,6 +1071,51 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       }
       if(prefixKey!==undefined)shared.put(prefixKey,fact,fact.bytes);
     }
+    // Equal support permits exact composition of source-over transfer
+    // functions. Each channel has a finite domain of 256 values;
+    // function composition retains every original rounding operation.
+    // Keys contain effective paint parameters, not geometry, scene IDs,
+    // positions, dimensions, or transient material ordinals.
+    function composePaint(group,area){
+      if(group.length<2||area<64)return;
+      const key=shared?"transfer:"+group.map(p=>p.transferKey).join("|"):undefined;
+      let composed=key===undefined?undefined:shared.get(key);
+      if(composed!==undefined){stats.sharedTransferHits++;return composed;}
+      // An opaque first operand reduces the entire program to a
+      // constant. Otherwise building a table must be cheaper than
+      // the sample operations it eliminates. Tiny cold groups keep
+      // their original contiguous execution.
+      if(group[0].word===undefined&&area<1024)return;
+      if(group[0].word!==undefined){
+        const rgba=group[0].premul.slice();
+        for(let i=1;i<group.length;i++){
+          const p=group[i];
+          for(let c=0;c<4;c++)rgba[c]=p.tables[c][rgba[c]];
+        }
+        composed={a:255,word:word(rgba)};
+        stats.constantTransferBuilds++;
+      }else{
+        const tables=Array.from({length:4},(_,c)=>{
+          const map=group[0].tables[c].slice();
+          for(let i=1;i<group.length;i++){
+            const t=group[i].tables[c];
+            for(let d=0;d<256;d++)map[d]=t[map[d]];
+          }
+          return map;
+        });
+        // Rounding can make a long translucent chain independent
+        // of its destination even without an individually opaque
+        // layer. Detect equality of the entire finite domain.
+        if(tables.every(t=>t.every(v=>v===t[0]))){
+          composed={a:255,word:word(tables.map(t=>t[0]))};
+          stats.constantTransferBuilds++;
+        }else composed={a:1,tables};
+        stats.transferTableEvaluations+=(group.length-1)*1024;
+      }
+      stats.transferBuilds++;
+      if(key!==undefined)shared.put(key,composed,immutableFactBytes(composed));
+      return composed;
+    }
     function paintSpan(p,horizontal,sy,start,end){
       stats.sampleWrites+=end-start;
       let offset=((sy-y*2)*sw+start-x*2)*4;
@@ -1094,21 +1140,55 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       // Construct only row-local execution schedules, not a full
       // per-layer mask or an extra framebuffer.
       const layers=partial?[]:undefined;
+      let deferredUntil=begin;
       for(let i=begin;i<end;i++){
         const item=items[i];stats.shapeVisits++;
         const uniform=overwrite?.uniform&&i===overwrite.start,
-          g=uniform?{sampleRect:[x*2,y*2,x*2+sw,y*2+sh]}:item.geometry,p=item.paint.paint;
+          g=uniform?{sampleRect:[x*2,y*2,x*2+sw,y*2+sh]}:item.geometry;
+        let p=item.paint.paint,compositionLength=1;
         if(uniform){stats.collapsedOpaqueLayers+=overwrite.end-overwrite.start;i=overwrite.end;}
+        // Consecutive equal supports are one ordered transfer even
+        // when the surrounding geometry and destination vary. Do not
+        // cross the prefix observation boundary. The same transfer
+        // also participates in row-level liveness below.
+        if(i>=deferredUntil&&!p.axis&&i+1<end&&
+            !items[i+1].paint.paint.axis&&items[i+1].paint.paint.a!==255){
+          const [l,t,r,b]=sampleSupport(g),clipped=[Math.max(x*2,l),Math.max(y*2,t),Math.min(x*2+sw,r),Math.min(y*2+sh,b)],
+            area=Math.max(0,clipped[2]-clipped[0])*Math.max(0,clipped[3]-clipped[1]);
+          if(area>=64){
+            let j=i+1;
+            const group=[p];
+            for(;j<end;j++){
+              const next=items[j],np=next.paint.paint,q=next.geometry.sampleRect;
+              if(np.axis||np.a===255)break;
+              const identical=g.sampleRect?q&&
+                Math.max(x*2,q[0])===clipped[0]&&Math.max(y*2,q[1])===clipped[1]&&
+                Math.min(x*2+sw,q[2])===clipped[2]&&Math.min(y*2+sh,q[3])===clipped[3]:
+                !q&&sameGeometry(item.command,next.command);
+              if(!identical)break;
+              group.push(np);
+            }
+            const composed=composePaint(group,area);
+            if(composed){
+              p=composed;compositionLength=group.length;
+              stats.composedTransfers++;stats.composedLayers+=group.length-1;
+              stats.shapeVisits+=group.length-1;i=j-1;
+            }else deferredUntil=j;
+          }
+        }
         const horizontal=p.axis?.horizontal?Uint8Array.from({length:sw},p.axis.row(x*2,y*2)):null,
           rowSpan=g.sampleRect?[[g.sampleRect[0],g.sampleRect[2]]]:undefined,
           minY=Math.max(y*2,g.sampleRect?.[1]??g.bounds.t*2),maxY=Math.min((y+h)*2,g.sampleRect?.[3]??g.bounds.b*2);
-        if(partial){layers.push({g,p,horizontal,rowSpan,minY,maxY,painted:false});continue;}
+        if(partial){layers.push({g,p,horizontal,rowSpan,minY,maxY,compositionLength,painted:false});continue;}
         for(let sy=minY;sy<maxY;sy++){
           const span=rowSpan??spanAt(g,sy,rowCache,stats);
           if(!span)continue;
           for(const [lo,hi] of span){
             const start=Math.max(x*2,lo),end=Math.min((x+w)*2,hi);
-            if(start<end)paintSpan(p,horizontal,sy,start,end);
+            if(start<end){
+              if(compositionLength>1)stats.composedSampleElisions+=(compositionLength-1)*(end-start);
+              paintSpan(p,horizontal,sy,start,end);
+            }
           }
         }
       }
@@ -1153,10 +1233,11 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         for(let i=schedule.length-3;i>=0;i-=3){
           const layer=layers[schedule[i]];
           layer.painted=true;
+          if(layer.compositionLength>1)stats.composedSampleElisions+=(layer.compositionLength-1)*(schedule[i+2]-schedule[i+1]);
           paintSpan(layer.p,layer.horizontal,sy,schedule[i+1],schedule[i+2]);
         }
       }
-      stats.partialElidedLayers+=layers.filter(layer=>!layer.painted).length;
+      stats.partialElidedLayers+=layers.reduce((n,layer)=>n+(layer.painted?0:layer.compositionLength),0);
     }
     if(save){paintRange(first,cutIndex);rememberPrefix();paintRange(cutIndex,items.length);}
     else paintRange(first,items.length);
@@ -1189,7 +1270,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         sampleWrites:0,partialRanges:0,partialClippedSpans:0,partialSkippedLayerRows:0,
         partialElidedLayers:0,partialPrefixDeferrals:0,visibleIdentityAttempts:0,
         visibleIdentityBuilds:0,visibleIdentityDeferrals:0,visibleStackNodes:0,visibleIdentityBytes:0,visibleRowsAnalysed:0,
-        sharedVisibleFrameHits:0},cache=new Map(),tiles=[];
+        sharedVisibleFrameHits:0,composedTransfers:0,composedLayers:0,composedSampleElisions:0,
+        transferBuilds:0,constantTransferBuilds:0,sharedTransferHits:0,transferTableEvaluations:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);

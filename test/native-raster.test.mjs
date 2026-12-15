@@ -783,7 +783,8 @@ test("partial sample liveness eliminates only hidden contributions and preserves
   set("cover",rect([0,0,24,h],"#507799"));
   const first=check();
   assert.equal(first.partialRanges,1);assert.equal(first.partialPrefixDeferrals,1);
-  assert.equal(first.sampleWrites,12*8*32*4+24*32*4);
+  assert.equal(first.sampleWrites,32*32*4);
+  assert.equal(first.composedSampleElisions,11*8*32*4);
   assert.ok(first.partialClippedSpans>0);
   set("cover",rect([8.5,0,29.5,h],"#df9922"));
   check();assert.ok(s.stats().prefixEntries>0,"actual cover edits retain their exact lower observation");
@@ -936,4 +937,72 @@ test("visible composition admission remains optional under budget pressure",asyn
     assert.deepEqual(s.pixels(),reference(32,32,commands));
     assert.equal(pool.stats().estimatedBytes,0);
   }finally{pool.close();}
+});
+
+test("ordered solid transfers reuse exact RGBA8 compositions across changing geometry and destinations",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const pool=createNativeRasterFactPool({resources:false});
+  const paints=[["#c3412a80",231],["#1597ce",93],["#231983a0",187],["#ebbb43",142],["#64a17e",67]];
+  function populate(surface,kind,coords,width,height,variant){
+    const base={kind:"rect",coords:[0,0,width,height],visible:true,opacity:165,
+      gradient:{coords:[0,0,width,height],from:variant?"#43261b":"#1362b4",to:variant?"#a0d1ef":"#e7bd36"}};
+    const commands=[base,...paints.map(([color,opacity])=>({kind,coords,color,opacity,visible:true})),
+      rect([0,0,width,height],"#3e91ac80")];
+    commands.forEach((c,i)=>surface.set("layer"+i,c));
+    const r=surface.flush();
+    assert.deepEqual(surface.pixels(),reference(width,height,commands));
+    return {r,commands};
+  }
+  try{
+    const a=createNativeRasterSurface({width:32,height:32,sharedFacts:pool});
+    const first=populate(a,"rect",[0,0,32,32],32,32,false);
+    assert.ok(first.r.transferBuilds>0);assert.ok(first.r.composedSampleElisions>0);
+    assert.equal(first.r.transferTableEvaluations,4*1024);
+    const b=createNativeRasterSurface({width:47,height:35,sharedFacts:pool});
+    const second=populate(b,"ellipse",[3,1,43,34],47,35,true);
+    assert.ok(second.r.sharedTransferHits>0);assert.ok(second.r.composedSampleElisions>0);
+    assert.equal(second.r.transferBuilds,0,"same transfer does not depend on shape or dimensions");
+    assert.equal(second.r.sharedFrameHits,0,"must reuse algebra, not the entire frame");
+    const moved=[8,2,44,31];
+    for(let i=1;i<=paints.length;i++){
+      second.commands[i]={...second.commands[i],coords:moved};
+      b.set("layer"+i,second.commands[i]);
+    }
+    const update=b.flush();
+    assert.ok(update.sharedTransferHits>0);
+    assert.deepEqual(b.pixels(),reference(47,35,second.commands));
+    const changed={...second.commands[3],opacity:201};
+    second.commands[3]=changed;b.set("layer3",changed);b.flush();
+    assert.deepEqual(b.pixels(),reference(47,35,second.commands));
+    pool.clear();b.invalidateAll();b.flush();
+    assert.deepEqual(b.pixels(),reference(47,35,second.commands));
+    pool.setBudget(0);b.invalidateAll();b.flush();
+    assert.deepEqual(b.pixels(),reference(47,35,second.commands));
+    assert.equal(pool.stats().estimatedBytes,0);
+  }finally{pool.close();}
+});
+
+test("solid transfer composition preserves rounding, translucent order, and prefix boundaries",()=>{
+  const w=32,h=32,s=createNativeRasterSurface({width:w,height:h}),commands=new Map();
+  const set=(id,c)=>{commands.set(id,c);s.set(id,c);};
+  const check=()=>{const r=s.flush();assert.deepEqual(s.pixels(),reference(w,h,[...commands.values()]));return r;};
+  const colors=["#bd2174","#b9e93a","#1425d0","#62a98c","#efb156"];
+  for(let i=0;i<colors.length;i++)set("s"+i,rect([0,0,w,h],colors[i],{opacity:61+i*35}));
+  set("top",rect([0,0,5,7],"#2060ae80"));
+  const first=check();assert.equal(first.transferBuilds,1);assert.equal(first.composedLayers,4);
+  set("top",rect([1,2,7,9],"#348cb9a0"));assert.ok(check().prefixHits>0);
+  const prev=s.pixels();
+  set("s1",rect([0,0,w,h],colors[3],{opacity:166}));
+  set("s3",rect([0,0,w,h],colors[1],{opacity:96}));
+  check();assert.notDeepEqual(s.pixels(),prev);
+  set("s2",rect([.5,0,w,h],colors[2],{opacity:131}));check();
+  s.delete("s3");commands.delete("s3");check();
+  // A known opaque input followed by several rounded operators
+  // produces one destination-independent packed word.
+  const opaque=createNativeRasterSurface({width:w,height:h}),list=[
+    rect([0,0,w,h],"#b32375"),...colors.map((c,i)=>rect([0,0,w,h],c,{opacity:61+i*35})),
+    rect([1,1,2,2],"#aa113380")];
+  list.forEach((c,i)=>opaque.set("s"+i,c));
+  const r=opaque.flush();assert.ok(r.constantTransferBuilds>0);
+  assert.deepEqual(opaque.pixels(),reference(w,h,list));
 });

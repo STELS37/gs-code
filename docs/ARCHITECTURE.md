@@ -4844,6 +4844,71 @@ as the optional fifth argument for a paired comparison. Setup and
 flush are separately timed; reference generation, readback,
 comparisons, display and encoding are excluded.
 
+Ordered solid material transfer composition eliminates repeated
+color operations even when final pixels differ between scenes.
+A solid source-over operator is an exact function on each of the
+four byte-valued destination channels. Consecutive solid operators
+with the same proven sample support compose their 256-entry channel
+maps in original source order, retaining the intermediate integer
+rounding of each operation. Identical rectangle support is checked
+after tile clipping; coincident nonrectangular commands use exact
+geometry equality. The composition never crosses an observation
+boundary at a retained prefix. It also participates in the existing
+partial sample liveness route.
+
+The transfer key contains the ordered RGB sources and effective
+opacity, independent of geometric identity, size, location,
+destination color and scene. A varying gradient can therefore be
+painted once and followed by a previously compiled solid transfer.
+For an opaque first operand the result is one packed constant word;
+otherwise a composition that is constant on the entire byte domain
+also reduces to a word. These reductions erase the destination
+without relying on an approximate accumulated alpha. Optional maps
+use the existing shared fact pool and resource accounting. The
+admission estimate avoids cold table construction for very small
+groups. Eviction or lack of shared facts never changes output.
+The current grouping is sufficient for equal-support consecutive
+solid layers; arbitrary interleaved supports and gradient operators
+are not yet universally composed by this route.
+
+On DE3, 12 independent 192-by-128 scenes and seven paired trials
+against 1316964 compared changing destinations under ten solid
+translucent layers. With the same ordered solid program, aggregate
+median flush was 253.49 versus 127.59 ms (1.99 times), and sample
+writes decreased from 11,796,480 to 2,949,120 (75 percent).
+Both implementations had 48 shared frame hits; the new implementation
+had 240 transfer hits and no transfer construction after the seed.
+Its retained transfer entry was estimated at 1,922 bytes.
+Total estimated shared fact residency was 1,983,360 versus
+1,986,422 bytes. In the moving-ellipse workload, neither implementation
+had any shared frame hits. Flush was 264.69 versus 141.64 ms
+(1.87 times), with 288 transfer hits and sample writes decreasing
+from 10,761,896 to 3,199,556. With an opaque first operand, flush
+was 11.19 versus 3.15 ms (3.55 times), with 12 newly evaluated
+constant transfers and 276 shared frame hits in each implementation.
+With new solid material programs in each scene, flush was 236.52
+versus 139.27 ms (1.70 times), with 12 transfer constructions and
+228 transfer hits. The differing-rectangle control still had
+equal clipped support on interior tiles and measured 258.81
+versus 211.25 ms (1.23 times). It is not a no-composition control.
+These are workload-specific measurements, not a universal speedup.
+All images matched independent previous-renderer references exactly.
+A deterministic differential run of 876 frames also completed with
+exact RGBA parity through layer edits, geometry changes, deletion,
+opaque inputs, eviction and zero shared-fact budget.
+
+Reproduce with:
+
+~~~sh
+node scripts/benchmark-native-raster.mjs --transfer-effects 12 7
+~~~
+
+Pass a temporary module from 1316964 with imports relative to src
+as the optional fifth argument for paired comparison. The seed,
+reference rendering, readback, comparisons and display are excluded
+from flush measurements. Sample writes count applied sample
+contributions; table construction evaluations are reported separately.
+
 ### Semantic materials
 
 A primitive declares either an RGB color or a linear gradient with
