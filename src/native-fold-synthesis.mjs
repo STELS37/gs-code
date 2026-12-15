@@ -6,6 +6,7 @@ import {sameTerms,termExpression,additivePolynomialRecurrence} from "./native-re
 import {shareNativeExpressionRoots,nativeExpressionObjectHash,mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {synthesizeVectorFold} from "./native-vector-fold.mjs";
+import {exactIntegerRowBasis} from "./native-exact-matrix.mjs";
 
 const cache=new WeakMap();
 class FoldBudget extends Error {}
@@ -149,30 +150,89 @@ export function synthesizeObservedAdditiveBasis(fn,offset,captures){
       }
       return args?{...e,args}:e;
     }))[0];
-    const atoms=new Map(),visited=new Set(),pending=[normalized];
-    while(pending.length){
-      const e=pending.pop();if(visited.has(e))continue;visited.add(e);
-      if(visited.size>2048||e.type!=="int")throw new FoldBudget();
-      if(e.op==="literal")continue;
-      if(ring.has(e.op))pending.push(...e.args);
-      else atoms.set(e,nativeExpressionObjectHash(e));
+    // Bound distributive growth before invoking the polynomial kernel.
+    // A factored alternative preserves multiplication of nonconstant
+    // expressions and extracts only its exact outer integer coefficient.
+    const expanded=mapNativeExpressionGraph([normalized],(e,args)=>{
+      if(!ring.has(e.op))return 1;
+      const [a,b]=args;
+      return Math.min(129,e.op==="mul"?a*b:e.op==="neg"?a:a+b);
+    })[0];
+    function partition(factored){
+      const atoms=new Map(),memo=new Map(),factors=new Map(),names=[],ordered=[];
+      let work=0;
+      function charge(n=1){
+        if((work+=n)>16384)throw new FoldBudget();
+      }
+      function atom(e){
+        e=shareNativeExpressionRoots([e])[0];
+        if(!atoms.has(e)){
+          if(atoms.size>=64)throw new FoldBudget();
+          const name="$moment_"+atoms.size;
+          ordered.push(e);names.push(name);atoms.set(e,variable(name));
+        }
+        return atoms.get(e);
+      }
+      function factor(e,depth=0){
+        if(factors.has(e))return factors.get(e);
+        if(depth>128)throw new FoldBudget();
+        charge();
+        let coefficient=1n,core=e;
+        if(e.op==="literal"&&e.type==="int"){
+          coefficient=BigInt(e.value);core=undefined;
+        }else if(e.op==="neg"){
+          const a=factor(e.args[0],depth+1);
+          coefficient=-a.coefficient;core=a.core;
+        }else if(e.op==="mul"){
+          const a=factor(e.args[0],depth+1),b=factor(e.args[1],depth+1);
+          coefficient=a.coefficient*b.coefficient;
+          if(!coefficient)core=undefined;
+          else if(!a.core||!b.core)core=a.core??b.core;
+          else{
+            const x=nativeExpressionObjectHash(a.core),y=nativeExpressionObjectHash(b.core);
+            core=shareNativeExpressionRoots([x<=y?op("mul",a.core,b.core):op("mul",b.core,a.core)])[0];
+          }
+        }
+        if(coefficient>=1n<<4096n||coefficient<=-(1n<<4096n))throw new FoldBudget();
+        const result={coefficient,core};factors.set(e,result);return result;
+      }
+      function abstract(e,depth=0){
+        if(memo.has(e))return memo.get(e);
+        if(depth>128||e.type!=="int")throw new FoldBudget();
+        charge();
+        let result;
+        if(e.op==="literal")result=e;
+        else if(ring.has(e.op)&&(!factored||e.op!=="mul"))
+          result={...e,args:e.args.map(a=>abstract(a,depth+1))};
+        else if(factored&&e.op==="mul"){
+          const {coefficient,core}=factor(e);
+          // Zero and literal factors are exact identities in the
+          // integer ring. Every remaining core is an opaque value.
+          if(!coefficient||!core)result=literal(coefficient);
+          else{
+            const v=atom(core);
+            result=coefficient===1n?v:op("mul",literal(coefficient),v);
+          }
+        }else result=atom(e);
+        memo.set(e,result);return result;
+      }
+      const root=abstract(normalized),terms=basisFor(names),source=terms(root);
+      if(source.length>32||source.some(t=>t.powers.some((p,i)=>i%2===1&&p>16)))return;
+      if(!sameTerms(source,terms(termExpression(source,names))))throw new Error("Invalid observed moment partition");
+      const order=ordered.map((e,i)=>({i,key:nativeExpressionObjectHash(e)}))
+        .sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0),positions=new Map(order.map(({i},j)=>[i,j]));
+      return {source:source.map(t=>({...t,powers:Array.from({length:t.powers.length/2},(_,j)=>
+        [positions.get(t.powers[2*j]),t.powers[2*j+1]]).sort((a,b)=>a[0]-b[0]).flat()})),
+        names,ordered:order.map(({i})=>ordered[i]),factored};
     }
-    if(atoms.size>64)return;
-    // Structural canonicalization precedes the ring proof, so atom
-    // ordering is independent of the consumer's source spelling.
-    const ordered=[...atoms].sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0).map(([e])=>e),
-      names=ordered.map((_,i)=>"$moment_"+i),
-      abstracted=new Map(ordered.map((e,i)=>[e,variable(names[i])]));
-    function abstract(e,depth=0){
-      if(abstracted.has(e))return abstracted.get(e);
-      if(depth>128)throw new FoldBudget();
-      const r=e.op==="literal"?e:{...e,args:e.args.map(a=>abstract(a,depth+1))};
-      abstracted.set(e,r);return r;
+    let partitioned;
+    if(expanded<=128){
+      try{partitioned=partition(false);}
+      catch(error){if(!(error instanceof FoldBudget))throw error;}
     }
-    const terms=basisFor(names),source=terms(abstract(normalized));
-    if(source.length>32||source.some(t=>t.powers.some((p,i)=>i%2===1&&p>16)))return;
-    const rebuilt=termExpression(source,names);
-    if(!sameTerms(source,terms(rebuilt)))throw new Error("Invalid observed moment partition");
+    if(!partitioned)partitioned=partition(true);
+    if(!partitioned)return;
+    const {source,names,ordered,factored}=partitioned;
     const byName=new Map(names.map((name,i)=>[name,ordered[i]])),components=[];
     let constant=0n;
     for(const term of source){
@@ -200,10 +260,40 @@ export function synthesizeObservedAdditiveBasis(fn,offset,captures){
       components.push(Object.freeze({identity,parameters:Object.freeze(compact.map(Object.freeze)),
         captureIndices:Object.freeze(indices),coefficient:term.coefficient,offset:expression,indexed,driverDependent,prefix}));
     }
-    const plan=Object.freeze({constant,components:Object.freeze(components)});
+    const plan=Object.freeze({constant,components:Object.freeze(components),factored});
     if(reusable)observedBasisPlans.set(fn,{offset:canonical,plan});
     return plan;
   }catch(error){if(!(error instanceof FoldBudget))throw error;}
+}
+
+// A row law costs more than just a monomial count. Estimate expanded
+// scalar work (the current positional compiler's execution model),
+// with a fixed recorder/accumulator cost and a conservative charge for
+// reading a collection. A declined refinement keeps the original law.
+export function observedMomentRowCost(root){
+  return 8+mapNativeExpressionGraph([root],(e,args)=>
+    Math.min(65536,(e.op==="ints_get"?8:e.op==="ints_len"?3:e.op==="mul"?2:
+      e.op==="var"||e.op==="literal"?0:1)+(args??[]).reduce((a,b)=>a+b,0)))[0];
+}
+// Reduce the span of coefficient-free row laws when the consumers
+// are linearly dependent. Every candidate lives on the same admitted
+// driver and capture ABI (checked by the caller). This is the row-space
+// basis, not a new collection or persistent cache.
+export function synthesizeObservedMomentSpan(offsets,coefficients){
+  const span=exactIntegerRowBasis(coefficients);
+  if(!span||span.basis.length>=Math.min(offsets.length,coefficients.length))return;
+  const combine=row=>{
+    let terms=row.flatMap((c,i)=>!c?[]:[c===1n?offsets[i]:c===-1n?op("neg",offsets[i]):op("mul",literal(c),offsets[i])]);
+    if(!terms.length)return literal(0n);
+    while(terms.length>1){
+      const next=[];
+      for(let i=0;i<terms.length;i+=2)next.push(i+1<terms.length?op("add",terms[i],terms[i+1]):terms[i]);
+      terms=next;
+    }
+    return shareNativeExpressionRoots(terms)[0];
+  };
+  const basis=span.basis.map(combine);
+  return {basis,recipes:span.recipes,supports:span.basis.map(row=>row.flatMap((c,i)=>c?[i]:[])),cost:basis.reduce((n,e)=>n+observedMomentRowCost(e),0)};
 }
 
 // Refine the same verified affine coefficients into index-independent

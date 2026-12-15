@@ -3718,3 +3718,111 @@ test("non-polynomial lazy observed atoms remain intact while their coefficients 
     edit("v",2,1,[String(1n<<180n)]);
   }finally{d.close();}
 });
+
+test("exact observed row-space basis combines different powers and survives coefficient revisions",()=>{
+  // Two independent polynomials of four separate data moments.
+  const weights=[[2,3],[-1,5],[7,-2],[1,1],[3,4],[5,1]],
+    changed=weights.map(([a,b],i)=>[a+2*b+i,b-a-3]),
+    source=ws=>[
+      "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+      "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+      ...ws.flatMap(([a,b],i)=>[
+        "fn rank_step_"+i+"(acc:int,x:int,j:int,z:ints)->int=acc+("+2*a+")*ints_get(z,x,0)+("+3*a+")*ints_get(z,x,0)*ints_get(z,x,0)+("+5*b+")*j*ints_get(z,x,0)+("+7*b+")*j*j*ints_get(z,x,0);",
+        "fn rank_root_"+i+"(s:ints,t:ints,u:ints)->int=fold(rank_step_"+i+",s,"+(i+7)+",lookup(t,u));"
+      ])
+    ].join("\n");
+  let active=weights,p=graph(source(active));
+  const n=8192,s=Array.from({length:n},(_,i)=>String(i)),t=s.slice(),
+    u=s.map((_,i)=>String(i%37-19)),initial={s,t,u},
+    req=weights.map((_,i)=>namedRequest("rank_root_"+i,{s:"s",t:"t",u:"u"})),
+    resources=createNativeResourcePool({maxBytes:16*1024*1024}),
+    options={resources,maxMemoBytes:12*1024*1024};
+  const expected=()=>active.map(([a,b],k)=>s.reduce((sum,x,i)=>{
+    const at=Number(x),v=at>=0&&at<t.length?BigInt(u[Number(t[at])]??-1):0n,j=BigInt(i);
+    return sum+BigInt(a)*(2n*v+3n*v*v)+BigInt(b)*(5n*j*v+7n*j*j*v);
+  },BigInt(k+7)));
+  const ordinary=runNativeSequenceDemand(p,req,{initial},{resources:false,maxMemoBytes:12*1024*1024,observedPullSpan:false});
+  assert.deepEqual(ordinary.epochs[0].values,expected());
+  assert.equal(ordinary.execution.observedPullBasisTerms,4);
+  const d=createNativeRevisionDemand(options);
+  try{
+    let r=d.run(p,req,{initial});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullSpanGroups,1);
+    assert.equal(r.execution.observedPullSpanRank,2);
+    assert.equal(r.execution.observedPullSpanWidth,4);
+    assert.equal(r.execution.observedPullBasisRows,2*n);
+    p=graph(source(changed));active=changed;
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullSpanRank,2);
+    assert.equal(r.execution.observedPullBasisRows,0);
+    assert.equal(r.execution.observedPhysicalReads,0);
+    r=d.run(p,req.slice().reverse(),{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected().reverse());
+    assert.equal(r.execution.observedPullBasisRows,0);
+    function edit(name,at,remove,insert){
+      const xs=initial[name],length=xs.length;
+      xs.splice(at,remove,...insert);
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{[name]:{length,edits:[[at,remove,insert]]}}]});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(resources.stats().pinnedBytes,0);
+      return r.execution;
+    }
+    assert.equal(edit("u",17,1,["-117"]).observedPullBasisRows,2);
+    edit("s",7,1,["-1"]);edit("s",9,0,["3"]);edit("s",10,1,[]);
+    edit("u",3,1,[String(1n<<180n)]);
+    d.resize(0);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.retainedBytes,0);
+  }finally{d.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("large factored observed polynomials avoid distributive expansion and retain coefficient-free summaries",()=>{
+  const factor="(ints_get(t,x,0)+j+1)",body=Array(6).fill(factor).join("*"),
+    source=weights=>[
+      "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+      "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+      ...weights.flatMap((c,i)=>[
+        "fn factored_step_"+i+"(a:int,x:int,j:int,t:ints)->int=a+("+c+")*("+body+")+"+(i+3)+";",
+        "fn factored_root_"+i+"(s:ints,t:ints,u:ints)->int=fold(factored_step_"+i+",s,"+(i+7)+",lookup(t,u));"
+      ])
+    ].join("\n");
+  let weights=[2,-3,5],p=graph(source(weights));
+  const n=4096,s=Array.from({length:n},(_,i)=>String(i)),t=s.slice(),
+    u=s.map((_,i)=>String(i%31-15)),initial={s,t,u},
+    req=weights.map((_,i)=>namedRequest("factored_root_"+i,{s:"s",t:"t",u:"u"})),
+    options={resources:false,maxMemoBytes:8*1024*1024};
+  const expected=()=>{
+    const sum=s.reduce((a,x,i)=>{
+      const at=Number(x),v=at>=0&&at<t.length?BigInt(u[Number(t[at])]??-1):0n;
+      return a+(v+BigInt(i)+1n)**6n;
+    },0n);
+    return weights.map((c,i)=>BigInt(i+7)+BigInt(c)*sum+BigInt(i+3)*BigInt(s.length));
+  };
+  const d=createNativeRevisionDemand(options);
+  try{
+    let r=d.run(p,req,{initial});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullFactoredConsumers,3);
+    assert.equal(r.execution.observedPullBasisTerms,1);
+    assert.equal(r.execution.observedPullBasisRows,n);
+    assert.equal(r.execution.observedPhysicalReads,2*n);
+    weights=[19,7,-2];p=graph(source(weights));
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullBasisRows,0);
+    assert.equal(r.execution.observedPhysicalReads,0);
+    u[17]=String(1n<<180n);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{u:{length:n,edits:[[17,1,[u[17]]]]}}]});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullBasisRows,1);
+    s.splice(9,0,"-1");
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{s:{length:n,edits:[[9,0,["-1"]]]}}]});
+    assert.deepEqual(r.epochs[0].values,expected());
+    const ordinary=runNativeSequenceDemand(p,req,{initial},{...options,observedPullMoments:false});
+    assert.deepEqual(r.epochs[0].values,ordinary.epochs[0].values);
+  }finally{d.close();}
+});

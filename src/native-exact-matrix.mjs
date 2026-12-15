@@ -42,4 +42,69 @@ export function powerExactMatrix(matrix,count,metrics){
   }
   return result;
 }
+// Canonical primitive integer rows spanning the same rational row
+// space. Fraction-free Gauss-Jordan elimination, with exact reconstruction
+// of every original row. The rational weights are evaluated only on the
+// reduced scalar results; all data-row arithmetic remains integer.
+export function exactIntegerRowBasis(source){
+  const width=source[0]?.length??0;
+  if(!width||width>64||source.length>64||source.some(r=>r.length!==width))return;
+  const abs=a=>a<0n?-a:a;
+  let work=0;
+  const limit=1n<<4096n;
+  const tick=(a=0n)=>{
+    if(++work>200000||abs(a)>=limit)throw budget;
+  },budget=Symbol("row basis work");
+  function gcd(a,b){
+    a=abs(a);b=abs(b);
+    while(b){tick();[a,b]=[b,a%b];}
+    return a;
+  }
+  function primitive(row){
+    let g=0n;
+    for(const c of row){tick(c);g=gcd(g,c);}
+    if(!g)return row;
+    if(row.find(c=>c!==0n)<0n)g=-g;
+    return g===1n?row:row.map(c=>c/g);
+  }
+  try{
+    const rows=source.map(r=>primitive(r.slice())),pivots=[];
+    let rank=0;
+    for(let column=0;column<width&&rank<rows.length;column++){
+      const next=rows.findIndex((r,i)=>i>=rank&&r[column]!==0n);
+      if(next<0)continue;
+      [rows[rank],rows[next]]=[rows[next],rows[rank]];
+      const pivot=rows[rank],a=pivot[column];
+      for(let i=0;i<rows.length;i++){
+        if(i===rank||!rows[i][column])continue;
+        const row=rows[i],b=row[column],g=gcd(a,b);
+        rows[i]=primitive(row.map((c,j)=>{
+          const v=c*(a/g)-pivot[j]*(b/g);tick(v);return v;
+        }));
+      }
+      pivots.push(column);rank++;
+    }
+    const basis=rows.slice(0,rank);
+    const recipes=source.map(row=>{
+      let denominator=1n;
+      for(let i=0;i<rank;i++){
+        const p=basis[i][pivots[i]],d=p/gcd(p,row[pivots[i]]);
+        denominator=denominator/gcd(denominator,d)*d;tick(denominator);
+      }
+      const weights=basis.map((r,i)=>{
+        const c=row[pivots[i]]*denominator/r[pivots[i]];tick(c);return c;
+      });
+      // Reconstruct the exact source, not a numerical sample or a
+      // fingerprint. Also establish that each coefficient is integral
+      // after multiplication by the common positive denominator.
+      for(let j=0;j<width;j++){
+        let total=0n;
+        for(let i=0;i<rank;i++){total+=weights[i]*basis[i][j];tick(total);}
+        if(total!==row[j]*denominator)throw new Error("Invalid exact row basis");
+      }
+      return {weights,denominator};
+    });
+    return {basis,pivots,recipes};
+  }catch(error){if(error!==budget)throw error;}
+}
 export const exactMatrixRuntime=Object.freeze({evaluateExactMatrixRows,applyExactMatrix,multiplyExactMatrices,identityExactMatrix,powerExactMatrix});

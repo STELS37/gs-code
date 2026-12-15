@@ -134,3 +134,27 @@ test("native CLI and MCP expose actual fold execution without changing program r
     assert.equal((await call("gs_native_status",{})).revision,revision);
   }finally{await client.close();rmSync(dir,{recursive:true,force:true});}
 });
+
+test("exact integer row-space basis is canonical and reconstructs rational weights",async()=>{
+  const {exactIntegerRowBasis}=await import("../src/native-exact-matrix.mjs");
+  const base=[[2n,1n,4n],[0n,3n,1n],[4n,5n,9n]],p=exactIntegerRowBasis(base);
+  assert.deepEqual(p.basis,[[6n,0n,11n],[0n,3n,1n]]);
+  assert.deepEqual(exactIntegerRowBasis(base.slice().reverse()).basis,p.basis);
+  assert.equal(p.recipes[0].denominator,3n);
+  let state=17;
+  const random=()=>BigInt((state=(Math.imul(state,1664525)+1013904223)>>>0)%29)-14n;
+  for(let trial=0;trial<80;trial++){
+    const generators=Array.from({length:3},()=>Array.from({length:7},random)),
+      rows=Array.from({length:6},()=>{
+        const weights=generators.map(random);
+        return generators[0].map((_,j)=>generators.reduce((a,r,i)=>a+weights[i]*r[j],0n));
+      });
+    const p=exactIntegerRowBasis(rows);
+    assert.ok(p&&p.basis.length<=3);
+    assert.deepEqual(exactIntegerRowBasis(rows.slice().reverse()).basis,p.basis);
+    for(let i=0;i<rows.length;i++)for(let j=0;j<7;j++){
+      const {weights,denominator}=p.recipes[i];
+      assert.equal(p.basis.reduce((a,r,k)=>a+weights[k]*r[j],0n),rows[i][j]*denominator);
+    }
+  }
+});
