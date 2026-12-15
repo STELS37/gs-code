@@ -148,6 +148,17 @@ export function createNativeProgramLocations(){
       if(sharedOrdinal(key)!==undefined)fail("duplicate object location");
       append(scratch,0,true,slot);
     },
+    internVerified(key){
+      // Other exact identity dictionaries use the same ordinal directory.
+      // Do not probe twice for first occurrences.
+      const slot=locate(key);
+      if(slot<0)fail("invalid object hash");
+      if(table[slot])return sharedSize+table[slot]-1;
+      const prior=sharedOrdinal(key);
+      if(prior!==undefined)return prior;
+      const ordinal=sharedSize+size;
+      append(scratch,0,true,slot);return ordinal;
+    },
     attachShared(reader){
       if(shared||size||sharedSize)fail("nonempty shared location index");
       shared=reader;sharedVerified=new Uint8Array(Math.ceil(reader.count/8));
@@ -216,6 +227,60 @@ export function createNativeProgramLocations(){
       shared?.close();shared=undefined;sharedSize=0;sharedVerified=undefined;
       pages=[];verified=[];table=new Uint32Array(16);size=0;
     }
+  });
+}
+
+// Fixed-width integer locations indexed by full SHA-256 identities.
+// Reuse the canonical ordinal directory rather than keeping a second
+// hash-table implementation for memory fragments and expression vertices.
+// Columns start compact and widen only a page that actually requires it.
+export function createNativeHashTupleIndex(width){
+  if(!natural(width)||width<1||width>16)fail("invalid tuple width");
+  const directory=createNativeProgramLocations(),pageSize=4096;
+  let pages=[];
+  function validateTuple(tuple){
+    if(!Array.isArray(tuple)||tuple.length!==width||tuple.some(n=>!Number.isSafeInteger(n)||n< -1))
+      fail("invalid hash tuple");
+  }
+  function write(ordinal,tuple){
+    const page=Math.floor(ordinal/pageSize),offset=(ordinal%pageSize)*width;
+    let cells=pages[page];
+    if(!cells)cells=pages[page]=new Int32Array(256*width);
+    const wide=tuple.some(n=>n>0x7fffffff);
+    if(offset+width>cells.length||wide&&cells instanceof Int32Array){
+      const length=Math.min(pageSize*width,Math.max(cells.length,offset+width,cells.length*(offset+width>cells.length?2:1)));
+      const next=wide||cells instanceof Float64Array?new Float64Array(length):new Int32Array(length);
+      next.set(cells);cells=pages[page]=next;
+    }
+    for(let i=0;i<width;i++)cells[offset+i]=tuple[i];
+  }
+  function read(ordinal){
+    const cells=pages[Math.floor(ordinal/pageSize)],offset=(ordinal%pageSize)*width;
+    // The common fragment and expression coordinates have two or
+    // three columns. Avoid an iterator and callback for every lookup.
+    if(width===2)return [cells[offset],cells[offset+1]];
+    if(width===3)return [cells[offset],cells[offset+1],cells[offset+2]];
+    const result=new Array(width);
+    for(let i=0;i<width;i++)result[i]=cells[offset+i];
+    return result;
+  }
+  return Object.freeze({
+    get size(){return directory.size;},
+    has:key=>directory.has(key),
+    get(key){const ordinal=directory.get(key);return ordinal===undefined?undefined:read(ordinal);},
+    insert(key,tuple){
+      validateTuple(tuple);
+      const prior=directory.size,ordinal=directory.internVerified(key);
+      if(ordinal!==prior)return false;
+      write(ordinal,tuple);return true;
+    },
+    set(key,tuple){validateTuple(tuple);write(directory.internVerified(key),tuple);return this;},
+    *[Symbol.iterator](){for(const [key,ordinal] of directory)yield [key,read(ordinal)];},
+    stats(){
+      const keys=directory.stats(),tupleBytes=pages.reduce((n,p)=>n+p.byteLength,0);
+      return {...keys,format:"packed-sha256-tuples",width,tupleBytes,allocatedBytes:keys.allocatedBytes+tupleBytes};
+    },
+    clear(){directory.clear();pages=[];}
   });
 }
 

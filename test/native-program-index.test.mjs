@@ -11,7 +11,7 @@ import {promisify} from "node:util";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
 import {nativeTaskId} from "../src/native-agent-memory.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations,createNativeSharedProgramIndexCodec} from "../src/native-program-index.mjs";
+import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex} from "../src/native-program-index.mjs";
 
 const config={indexCheckpointMinRecords:32};
 const fixture=t=>{
@@ -380,4 +380,22 @@ test("eight independent readers share one exact file-backed checkpoint generatio
   const files=readdirSync(path.join(dir,"checkpoints"));
   assert.equal(files.filter(n=>n.startsWith(".index-")).length,1);
   assert.equal(files.filter(n=>n.endsWith(".json")).length,1);
+});
+
+test("packed integer tuple dictionary preserves exact keys, first ownership, order and wide ordinals",()=>{
+  const index=createNativeHashTupleIndex(3),rows=new Map();
+  for(let i=0;i<10000;i++){
+    const key=hashObject(["tuple-index",i]),tuple=[i,i%7-1,i*3];
+    assert.equal(index.insert(key,tuple),true);rows.set(key,tuple);
+    assert.equal(index.insert(key,[0,0,0]),false);
+  }
+  const key=rows.keys().next().value,wide=[Number.MAX_SAFE_INTEGER,-1,2147483648];
+  index.set(key,wide);rows.set(key,wide);
+  assert.deepEqual(index.get(key),wide);
+  const copy=index.get(key);copy[0]=0;assert.deepEqual(index.get(key),wide);
+  assert.equal(index.get(hashObject("absent tuple")),undefined);
+  assert.throws(()=>index.set(hashObject("invalid tuple"),[1,2,Infinity]),/invalid hash tuple/);
+  assert.deepEqual([...index],[...rows]);assert.equal(index.size,10000);
+  assert.ok(index.stats().tupleBytes<10000*24);
+  index.clear();assert.equal(index.size,0);assert.deepEqual([...index],[]);
 });

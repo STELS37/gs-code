@@ -8,6 +8,7 @@ import {hashObject} from "./snapshot.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {createNativeMemoryFragments,createMemoryReplayCache} from "./native-memory-fragments.mjs";
 import {nativeObjectPageSize,nativeObjectRecordStream} from "./native-journal-object-pages.mjs";
+import {nativeResourceClient} from "./native-resources.mjs";
 
 const indexSchema="gs-code/native-agent-memory-index-v1";
 const retentionSchema="gs-code/native-agent-memory-retained-v1";
@@ -39,12 +40,14 @@ function validate(record){
   }else fail("unknown record kind");
   return record;
 }
-export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5}){
+export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5,resources}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
   const index=new Map(),byRevision=new Map(),byFunction=new Map(),byKind=new Map(),byGoal=new Map(),byTask=new Map(),
     forgottenTaskHandoffs=new Map();
   const newFragments=()=>createNativeMemoryFragments({deduplicateExpressions,preferPackedSize:autoCompact,programObjects,shareProgramExpressions});
-  let fragments=newFragments();
+  let fragments=newFragments(),catalogResident=false,catalogDemand=false,catalogStats,
+    catalogBuilds=0,catalogReleases=0,catalogRestored=0,catalogReplayed=0;
+  let catalogPool=resources,catalogResource,catalogDepth=0,catalogAccounted=0,catalogEvictions=0;
   let retentionHead,retainedCount=0,retainedPageHashes=[];
   if(!rev(indexCheckpointMinRecords)||indexCheckpointMinRecords<1||!Number.isFinite(indexCheckpointMaxRatio)||indexCheckpointMaxRatio<=0)
     fail("invalid index checkpoint configuration");
@@ -55,7 +58,8 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
   }
   function clearIndexes(){
     index.clear();byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();forgottenTaskHandoffs.clear();
-    fragments.reset();restoredPrefix=undefined;publicationCache?.clear();publicationCache=undefined;pendingProjection=undefined;
+    fragments.reset();catalogResident=false;catalogStats=undefined;restoredPrefix=undefined;
+    publicationCache?.clear();publicationCache=undefined;pendingProjection=undefined;
     retentionHead=undefined;retainedCount=0;retainedPageHashes=[];
   }
   function indexSummary(summary,sequence,restored=false){
@@ -100,16 +104,107 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     const snapshot=JSON.parse(raw.toString("utf8")),summaries=snapshot.summaries;
     if(!Array.isArray(summaries)||summaries.length!==revision)fail("invalid index checkpoint rows");
     for(let i=0;i<summaries.length;i++)indexSummary(summaries[i],i+1,true);
-    fragments.restore(snapshot.fragments,summaries);
+    if(catalogDemand){fragments.restore(snapshot.fragments,summaries);catalogResident=true;}
     restoredPrefix=true;
   }
+  function encodedSummary(summary){
+    // Derived identities are reconstructed, not redundantly stored.
+    if(summary.kind==="task"){const {id,...rest}=summary;return rest;}
+    const {goalsHash,...rest}=summary;return rest;
+  }
   function encodeIndex(){
-    const summaries=[...index.values()].map(({summary})=>{
-      // Derived identities are reconstructed, not redundantly stored.
-      if(summary.kind==="task"){const {id,...rest}=summary;return rest;}
-      const {goalsHash,...rest}=summary;return rest;
-    });
+    ensureCatalog();
+    const summaries=Array.from(index.values(),({summary})=>encodedSummary(summary));
     return Buffer.from(JSON.stringify({summaries,fragments:fragments.snapshot()}),"utf8");
+  }
+  function releaseCatalog(){
+    if(!catalogResident)return false;
+    catalogStats={head:head?.recordHash,stats:fragments.stats()};
+    fragments.reset();catalogResident=false;catalogReleases++;
+    publicationCache?.clear();publicationCache=undefined;
+    return true;
+  }
+  function catalogBytes(){
+    if(!catalogResident)return 0;
+    const tables=fragments.indexStorage();
+    return tables.fragments.allocatedBytes+tables.expressions.allocatedBytes;
+  }
+  function accountCatalog(){
+    const bytes=catalogBytes();
+    if(!catalogResource&&bytes&&catalogPool!==false)
+      catalogResource=nativeResourceClient(catalogPool,"memory-fragments",target=>{
+        if(target>=catalogAccounted)return catalogAccounted;
+        // The pool invokes this only outside a pinned catalog operation.
+        // The journal remains authoritative; eviction cannot retire tasks.
+        catalogDemand=false;
+        if(releaseCatalog())catalogEvictions++;
+        catalogAccounted=0;return 0;
+      },{priority:0,atomic:true});
+    if(catalogResource&&bytes!==catalogAccounted){
+      catalogAccounted=bytes;catalogResource.update(bytes);
+    }
+  }
+  function withCatalogWork(fn){
+    const outer=catalogDepth++===0,pin=outer?catalogResource:undefined;
+    pin?.begin();
+    try{return fn();}
+    finally{
+      catalogDepth--;
+      if(outer){try{accountCatalog();}finally{pin?.end();}}
+    }
+  }
+  function setResourcePool(pool){
+    if(catalogPool===pool)return;
+    if(catalogDepth)fail("cannot replace a pinned catalog resource pool");
+    catalogResource?.close();catalogResource=undefined;catalogAccounted=0;
+    catalogPool=pool;accountCatalog();
+  }
+  function catalogResidency(){
+    const tables=fragments.indexStorage();
+    return {resident:catalogResident,records:catalogResident?index.size:0,
+      locations:tables.fragments.objects+tables.expressions.objects,
+      allocatedBytes:catalogResident?tables.fragments.allocatedBytes+tables.expressions.allocatedBytes:0,
+      builds:catalogBuilds,releases:catalogReleases,evictions:catalogEvictions,
+      restoredRecords:catalogRestored,replayedRecords:catalogReplayed};
+  }
+  function ensureCatalog(){
+    if(catalogResident)return;
+    const codec=newFragments(),cache=createMemoryReplayCache();
+    let restored=0;
+    // On first write, prefer the verified derived prefix already present
+    // in the journal. A reader never keeps its inflated location arrays.
+    if(!retentionHead&&indexRecovery){
+      restored=indexRecovery.restorePrefix(index.size,(raw,revision)=>{
+        const snapshot=JSON.parse(raw.toString("utf8")),summaries=snapshot.summaries;
+        if(!Array.isArray(summaries)||summaries.length!==revision)fail("invalid catalog checkpoint rows");
+        let i=0;
+        for(const {summary} of index.values()){
+          if(i===revision)break;
+          if(hashObject(encodedSummary(summary))!==hashObject(summaries[i++]))
+            fail("catalog checkpoint summary mismatch");
+        }
+        codec.restore(snapshot.fragments,summaries);
+      })??0;
+      if(!restored)codec.reset();
+    }
+    const load=sequentialSource(cache);
+    let replayed=0;
+    try{
+      for(const [id,{sequence,summary}] of index){
+        if(sequence<=restored)continue;
+        const entry=load(sequence);
+        if(!entry)fail("missing catalog record");
+        const record=codec.decode(entry.payload,sequence,load,cache);
+        validate(record);
+        const actual=describe(record);
+        if(actual.kind==="handoff"&&actual.taskId)actual.goalsHash=index.get(actual.taskId)?.summary.goalsHash;
+        if(record.id!==id||hashObject(actual)!==hashObject(summary))fail("catalog record summary mismatch");
+        codec.observe(entry.payload,record,sequence,cache,load);replayed++;
+      }
+    }finally{cache.clear();}
+    fragments.reset();fragments=codec;catalogResident=true;catalogBuilds++;
+    catalogRestored=restored;catalogReplayed=replayed;
+    if(restored)restoredPrefix=true;
   }
   const retentionAdvanced=()=>journal&&journal.checkpointRevision()>(retentionHead?.revision??0);
   // Fragment references are logical record ordinals, independent of the
@@ -143,6 +238,22 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     const entry=journal.read(revision);
     return entry&&{revision:sequence,payload:entry.payload};
   }
+  // Sequential reconstruction keeps its current page even when that
+  // page is individually larger than the optional replay cache.
+  function sequentialSource(cache){
+    let primary,primaryStart=-1;
+    return sequence=>{
+      if(sequence<=retainedCount){
+        const start=Math.floor((sequence-1)/nativeObjectPageSize)*nativeObjectPageSize;
+        if(start!==primaryStart&&start>primaryStart){
+          primary=retainedPage(start/nativeObjectPageSize,cache);primaryStart=start;
+        }
+        const at=sequence-1-primaryStart;
+        if(primary&&at>=0&&at<primary.length)return {revision:sequence,payload:primary[at]};
+      }
+      return source(sequence,cache);
+    };
+  }
   function ingestSnapshot(entry,prepared){
     const {schema,records,forgottenTaskHandoffs:links=[]}=entry.payload,stream=entry[nativeObjectRecordStream],
       count=stream?.count??records?.length;
@@ -159,24 +270,17 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     const adopted=!!(prepared&&prepared.summaries.length===count&&
       (stream?prepared.streamed===true:prepared.records===records));
     if(adopted){
-      fragments=prepared.codec;
+      fragments=prepared.codec;catalogResident=true;
       for(let i=0;i<count;i++)indexSummary(prepared.summaries[i],i+1);
     }else{
-      const cache=createMemoryReplayCache();
-      let primary,primaryStart=0;
-      const local=stream?sequence=>{
-        const at=sequence-1-primaryStart;
-        if(primary&&at>=0&&at<primary.length)return {revision:sequence,payload:primary[at]};
-        return source(sequence,cache);
-      }:sequence=>({revision:sequence,payload:records[sequence-1]});
+      const cache=createMemoryReplayCache(),local=stream?sequentialSource(cache):
+        sequence=>({revision:sequence,payload:records[sequence-1]});
+      catalogResident=catalogDemand;
       for(let i=0;i<count;i++){
-        // Keep the current sequential page even if it individually exceeds
-        // the optional replay cache budget; never inflate it 64 times.
-        if(stream&&i%nativeObjectPageSize===0){
-          primaryStart=i;primary=retainedPage(i/nativeObjectPageSize,cache);
-        }
         const sequence=i+1,payload=local(sequence)?.payload,record=fragments.decode(payload,sequence,local,cache);
-        indexRecord(record,sequence);fragments.observe(payload,record,sequence,cache,local);
+        indexRecord(record,sequence);
+        if(catalogResident)fragments.observe(payload,record,sequence,cache,local);
+        else fragments.rememberSource(payload,sequence,cache);
       }
     }
     for(const [id,taskId] of links){
@@ -185,7 +289,8 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     }
     head=retentionHead;indexRecovery=undefined;return adopted;
   }
-  function refresh(create=false){
+  function refresh(create=false){return withCatalogWork(()=>refreshInner(create));}
+  function refreshInner(create=false){
     if(closed)fail("closed");
     if(poisoned)fail("requires reopening");
     let opened=false;
@@ -217,6 +322,9 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     for(;;){
       const cache=createMemoryReplayCache(),load=sequence=>source(sequence,cache);
       try{
+        // A writer or a process constructing a sealed checkpoint needs
+        // the authoring catalog. Ordinary readers do not.
+        if((catalogDemand||opened&&indexRecovery?.willBuild())&&!catalogResident)ensureCatalog();
         // Every old CAS slot remains occupied, even after its body is
         // retired. A missing next slot is therefore the ordinary exact
         // tail; only an encountered sentinel or failed historical read
@@ -228,7 +336,8 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
           else{
             const sequence=index.size+1,record=fragments.decode(entry.payload,sequence,load,cache);
             indexRecord(record,sequence);
-            fragments.observe(entry.payload,record,sequence,cache,load);
+            if(catalogResident)fragments.observe(entry.payload,record,sequence,cache,load);
+            else fragments.rememberSource(entry.payload,sequence,cache);
             head=journal.cursor(entry);
           }
           replayed++;
@@ -236,6 +345,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         }
         if(replayed)journal.sync();
         if(replayed||opened)lastReplay={records:replayed,...cache.stats(),...(restoredRecords?{restoredRecords}:{})};
+        if(!catalogDemand)releaseCatalog();
         break;
       }catch(error){
         if(retentionAdvanced()){
@@ -299,8 +409,9 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     }
     fail("concurrent read requires retry");
   }
-  function put(record){
-    validate(record);refresh(true);
+  function put(record){return withCatalogWork(()=>putInner(record));}
+  function putInner(record){
+    validate(record);catalogDemand=true;refresh(true);
     if(revisionHash(record.revision)!==record.baseline)fail("unknown record baseline");
     for(let attempt=0;attempt<16;attempt++){
       assertWritable(record);
@@ -314,6 +425,10 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         catch(error){if(retentionAdvanced()){refresh();continue;}throw error;}
         if(hashObject(old)!==hashObject(record))fail("conflicting record identity");
         return record.id;
+      }
+      if(!catalogResident){
+        try{ensureCatalog();}
+        catch(error){if(retentionAdvanced()){refresh();continue;}throw error;}
       }
       const programProofs=shareProgramExpressions&&programObjects?new Map():undefined;
       const payload=deduplicateFragments?fragments.encode(record,programProofs):record;
@@ -454,9 +569,31 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       return {records,total,offset,remaining:Math.max(0,total-offset-records.length),memoryRevision:head?.revision??0,
         ...(snapshot?{headRevision:snapshot.revision}:{})};
     },
-    fragmentStats(){refresh();return {...fragments.stats(),...(lastReplay?{lastReplay}:{}),...(indexRecovery?.stats()?{indexRecovery:indexRecovery.stats()}:{}),
-      ...(pendingProjection?{pendingSelection:{active:pendingProjection.ids.size,revision:pendingProjection.revision,
-        unseen:pendingProjection.unseen.size,builds:pendingProjection.builds,...pendingProjection.last}}:{})};},
+    setResourcePool,
+    catalogResidency(){refresh();return catalogResidency();},
+    releaseCatalog(){return withCatalogWork(()=>{refresh();catalogDemand=false;return releaseCatalog();});},
+    fragmentStats(){
+      const result=withCatalogWork(()=>{
+      for(let attempt=0;attempt<16;attempt++){
+        refresh();
+        let stats;
+        try{
+          if(catalogResident)stats=fragments.stats();
+          else if(catalogStats?.head===head?.recordHash&&catalogStats)stats=catalogStats.stats;
+          else{
+            ensureCatalog();stats=fragments.stats();
+            if(!catalogDemand)releaseCatalog();
+          }
+        }catch(error){if(retentionAdvanced())continue;throw error;}
+        return {...structuredClone(stats),catalogResidency:catalogResidency(),
+          ...(lastReplay?{lastReplay}:{}),...(indexRecovery?.stats()?{indexRecovery:indexRecovery.stats()}:{}),
+          ...(pendingProjection?{pendingSelection:{active:pendingProjection.ids.size,revision:pendingProjection.revision,
+            unseen:pendingProjection.unseen.size,builds:pendingProjection.builds,...pendingProjection.last}}:{})};
+      }
+      fail("concurrent catalog statistics require retry");
+      });
+      return {...result,catalogResidency:catalogResidency()};
+    },
     storage(){
       refresh();
       return journal?{revision:head.revision,...journal.storage(head.revision),indexCheckpoint:journal.checkpointStorage(),
@@ -464,6 +601,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         {revision:null,entries:0,physicalFiles:0,storedBytes:0,allocatedBytes:0,packAnchors:0,indexCheckpoint:{files:0,storedBytes:0,allocatedBytes:0}};
     },
     reclaim({apply=true,forgottenTaskHandoffs:imported=[]}={}){
+      return withCatalogWork(()=>{
       if(typeof apply!=="boolean")fail("invalid retention apply flag");
       validateLinks(imported);
       for(let attempt=0;attempt<16;attempt++){
@@ -521,11 +659,13 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         }finally{oldCache.clear();newCache.clear();}
         const adopted=ingestSnapshot(entry,{codec,summaries,streamed:!!streaming,records:empty});
         const retired=journal.retirePrefix(retentionHead);
+        if(!catalogDemand)releaseCatalog();
         return {status:"reclaimed",memoryRevision:head.revision,...counts,retired,before,after:storageTotals(),
           adoption:{records:counts.retained,reconstructed:counts.retained,replayed:adopted?0:counts.retained},
           ...(streaming?{streaming}: {})};
       }
       fail("concurrent retention requires retry");
+      });
     },
     compact(){
       refresh();
@@ -554,6 +694,9 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         if(record)yield record;
       }
     },
-    close(){closed=true;clearIndexes();journal=undefined;head=undefined;indexRecovery=undefined;}
+    close(){
+      closed=true;catalogResource?.close();catalogResource=undefined;catalogAccounted=0;
+      clearIndexes();journal=undefined;head=undefined;indexRecovery=undefined;
+    }
   });
 }

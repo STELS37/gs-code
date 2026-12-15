@@ -4,6 +4,7 @@
 import {hashObject} from "./snapshot.mjs";
 import {deflateRawSync} from "node:zlib";
 import {nativeObjectPageSize} from "./native-journal-object-pages.mjs";
+import {createNativeHashTupleIndex} from "./native-program-index.mjs";
 import {createNativeMemoryExpressions,memoryExpressionSchema,memorySharedExpressionSchema,isPackedMemoryFragment} from "./native-memory-expressions.mjs";
 
 const schema="gs-code/native-memory-fragments-v1";
@@ -81,7 +82,7 @@ export function createMemoryReplayCache(maxBytes=2*1024*1024){
   };
 }
 export function createNativeMemoryFragments({deduplicateExpressions=true,preferPackedSize=false,programObjects,shareProgramExpressions=true}={}){
-  let locations=new Map();
+  let locations=createNativeHashTupleIndex(2);
   const expressions=createNativeMemoryExpressions({programObjects,shareProgramExpressions});
   let records=0,referencedRecords=0,references=0,inlineOccurrences=0,logicalBytes=0,encodedBytes=0;
   function decode(payload,sequence,read,cache=createMemoryReplayCache(),programProofs){
@@ -122,7 +123,7 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
       if(!inline(item))fail("invalid inline fragment");
       const location=locations.get(fingerprint(record.kind,item));
       if(!location)return item;
-      const ref=[location.sequence,location.slot];
+      const ref=location;
       if(bytes(ref)>=bytes(item))return item;
       reused++;return ref;
     });
@@ -154,7 +155,7 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
       if(!inline(items[slot])&&!(source.pool&&isPackedMemoryFragment(items[slot]))){references++;hasWholeReference=true;continue;}
       hasInline=true;inlineOccurrences++;
       const key=fingerprint(record.kind,expanded[slot]);
-      if(!locations.has(key)){locations.set(key,{sequence,slot});firstFragments.push(slot);}
+      if(locations.insert(key,[sequence,slot]))firstFragments.push(slot);
     }
     if(hasWholeReference)referencedRecords++;
     if(deduplicateExpressions||source.pool){
@@ -162,6 +163,13 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
       expressions.observe(payload,source,logical,sequence,firstFragments,n=>context.load(n,read),unpack,context);
     }
     if(hasInline&&rememberSource)cache?.remember(sequence,payload,physicalBytes);
+  }
+  // Reading an immutable record can seed backward-reference demand
+  // without also creating its authoring dictionary.
+  function rememberSource(payload,sequence,cache){
+    const source=unpack(payload),{items}=parts(source.record);
+    if(items.some(item=>inline(item)||source.pool&&isPackedMemoryFragment(item)))
+      cache.remember(sequence,payload);
   }
   function stats(){return {records,referencedRecords,references,inlineOccurrences,uniqueFragments:locations.size,logicalBytes,encodedBytes,
     expressions:expressions.stats()};}
@@ -178,7 +186,7 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
     const count=summaries.reduce((n,r)=>n+(r.goalCount??r.operationCount),0);
     if(s.inlineOccurrences+s.references!==count)fail("invalid fragment snapshot occurrence count");
     let previousSequence=0,previousSlot=-1;
-    const restored=new Map();
+    const restored=createNativeHashTupleIndex(2);
     for(const item of snapshot.locations){
       if(!Array.isArray(item)||item.length!==3)fail("invalid fragment location");
       const [key,sequence,slot]=item;
@@ -186,14 +194,15 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
         !validIndex(slot)||slot>=(summaries[sequence-1].goalCount??summaries[sequence-1].operationCount)||
         sequence<previousSequence||sequence===previousSequence&&slot<=previousSlot||restored.has(key))
         fail("invalid fragment snapshot location");
-      restored.set(key,{sequence,slot});previousSequence=sequence;previousSlot=slot;
+      restored.insert(key,[sequence,slot]);previousSequence=sequence;previousSlot=slot;
     }
     reset();locations=restored;
     ({records,referencedRecords,references,inlineOccurrences,logicalBytes,encodedBytes}=s);
     expressions.restore(snapshot.expressions,summaries);
   }
-  return Object.freeze({encode,decode,observe,stats,reset,restore,
-    snapshot:()=>({stats:stats(),locations:[...locations].map(([key,location])=>[key,location.sequence,location.slot]),expressions:expressions.snapshot()}),
+  return Object.freeze({encode,decode,observe,rememberSource,stats,reset,restore,
+    snapshot:()=>({stats:stats(),locations:Array.from(locations,([key,location])=>[key,...location]),expressions:expressions.snapshot()}),
+    indexStorage:()=>({fragments:locations.stats(),expressions:expressions.indexStorage()}),
     requiresVerification:payload=>Array.isArray(payload)&&[memoryExpressionSchema,memorySharedExpressionSchema].includes(payload[0]),
     close:reset});
 }

@@ -4,6 +4,7 @@
 // never an alias. Child edges remain topological; cross-record traversal
 // follows expression dependencies, not a chain of historical aliases.
 import {hashObject} from "./snapshot.mjs";
+import {createNativeHashTupleIndex} from "./native-program-index.mjs";
 import {encodeNativeExpressionGraph,nativeExpressionObject} from "./native-expression-graph.mjs";
 
 export const memoryExpressionSchema="gs-code/native-memory-expressions-v1";
@@ -111,7 +112,7 @@ function expandGoal(item,pool,kind){
 }
 
 export function createNativeMemoryExpressions({programObjects,shareProgramExpressions=true}={}){
-  let locations=new Map(),handoffSequences=new Set(),storedNodes=0,reusedNodes=0,pooledRecords=0,packedGoals=0,packedOperations=0,programReferences=0;
+  let locations=createNativeHashTupleIndex(3),handoffSequences=new Set(),storedNodes=0,reusedNodes=0,pooledRecords=0,packedGoals=0,packedOperations=0,programReferences=0;
   // A read context owns its bounded source cache. Weak keys ensure that a
   // decoded source DAG is released when that source payload is evicted.
   const contexts=new WeakMap();
@@ -290,7 +291,7 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
         }
         storedNodes++;
         const key=pool[n].key;
-        if(!locations.has(key))locations.set(key,[sequence,-1,n]);
+        locations.insert(key,[sequence,-1,n]);
       }
     }
     for(const slot of firstFragments){
@@ -301,7 +302,7 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
       for(let n=0;n<descriptor.nodes.length;n++){
         storedNodes++;
         const key=descriptor.nodes[n].key;
-        if(!locations.has(key))locations.set(key,[sequence,slot,n]);
+        locations.insert(key,[sequence,slot,n]);
       }
     }
   }
@@ -314,13 +315,13 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
       s.uniqueNodes!==entries.length||s.uniqueNodes>s.storedNodes||s.pooledRecords>summaries.length||
       !natural(s.packedOperations??0)||!natural(s.programReferences??0)||(s.programReferences??0)>s.reusedNodes)
       fail("invalid node index snapshot");
-    const restored=new Map();
+    const restored=createNativeHashTupleIndex(3);
     for(const item of entries){
       if(!Array.isArray(item)||item.length!==4)fail("invalid node location");
       const [key,sequence,slot,node]=item,summary=summaries[sequence-1];
       if(!hash(key)||restored.has(key)||!natural(sequence)||sequence<1||!["task","handoff"].includes(summary?.kind)||
         !(slot===-1||natural(slot)&&slot<(summary.goalCount??summary.operationCount))||!natural(node))fail("invalid node location");
-      restored.set(key,[sequence,slot,node]);
+      restored.insert(key,[sequence,slot,node]);
     }
     locations=restored;
     for(let i=0;i<summaries.length;i++)if(summaries[i].kind==="handoff")handoffSequences.add(i+1);
@@ -328,5 +329,6 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
     packedOperations=s.packedOperations??0;programReferences=s.programReferences??0;
   }
   return Object.freeze({encode,decodePool,expandGoal,observe,stats,reset,restore,
-    snapshot:()=>({stats:stats(),locations:[...locations].map(([key,location])=>[key,...location])})});
+    indexStorage:()=>locations.stats(),
+    snapshot:()=>({stats:stats(),locations:Array.from(locations,([key,location])=>[key,...location])})});
 }

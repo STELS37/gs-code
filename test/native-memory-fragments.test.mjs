@@ -13,6 +13,7 @@ import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession,nativeEditDelta} from "../src/native-edit-session.mjs";
 import {hashObject} from "../src/snapshot.mjs";
 import {createNativeMemoryFragments,createMemoryReplayCache} from "../src/native-memory-fragments.mjs";
+import {createNativeResourcePool} from "../src/native-resources.mjs";
 
 const exec=promisify(execFile);
 const source="fn f(x:int)->int ensures result >= x = x+1; fn g(x:int)->int ensures result >= x = x+2;";
@@ -519,4 +520,60 @@ test("a handoff append racing a forgotten task is logically removed and its body
     reader.close();reader=undefined;memory.close();memory=openNativeAgentMemory(dir,config);
     assert.equal(memory.list().total,0);assert.equal(memory.reclaim().status,"unchanged");
   }finally{reader?.close();memory.close();}
+});
+
+test("read-only catalogs stay dormant, restore a verified prefix on first authoring and release again",t=>{
+  const dir=fixture(t),config={...opts,indexCheckpointMinRecords:32},records=Array.from({length:72},(_,i)=>task(i,common));
+  let memory=openNativeAgentMemory(dir,config),writer;
+  try{
+    for(const record of records.slice(0,64))memory.putTask(record);
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,64);
+    assert.equal(memory.fragmentStats().indexRecovery.status,"created");
+    assert.equal(memory.catalogResidency().resident,false);
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    writer=openNativeAgentMemory(dir,config);
+    for(const record of records.slice(64,71))writer.putTask(record);
+    assert.equal(memory.list().total,71);
+    const cold=memory.catalogResidency();
+    assert.equal(cold.resident,false);assert.equal(cold.locations,0);assert.equal(cold.allocatedBytes,0);
+    assert.equal(cold.builds,0);
+    assert.deepEqual(memory.get(records[70].id),records[70]);
+    assert.equal(memory.catalogResidency().resident,false);
+    assert.equal(memory.putTask(records[71]),records[71].id);
+    const hot=memory.catalogResidency();
+    assert.equal(hot.resident,true);assert.equal(hot.records,72);
+    assert.equal(hot.restoredRecords,64);assert.equal(hot.replayedRecords,7);
+    assert.ok(hot.locations>0&&hot.allocatedBytes>0);
+    const exact=memory.fragmentStats();
+    assert.equal(memory.releaseCatalog(),true);assert.equal(memory.catalogResidency().resident,false);
+    assert.equal(memory.fragmentStats().uniqueFragments,exact.uniqueFragments);
+    assert.deepEqual(memory.fragmentStats().expressions,exact.expressions);
+    assert.equal(memory.catalogResidency().resident,false);
+    assert.deepEqual([...memory.records()],records);
+    assert.equal(memory.catalogResidency().resident,false);
+  }finally{writer?.close();memory.close();}
+});
+
+test("the shared resource budget evicts and restores durable authoring catalogs without deleting intent",t=>{
+  const dir=fixture(t),pool=createNativeResourcePool({maxBytes:16*1024*1024}),
+    config={...opts,resources:pool,indexCheckpoints:false},memory=openNativeAgentMemory(dir,config);
+  const records=Array.from({length:12},(_,i)=>task(i,common));
+  try{
+    for(const record of records.slice(0,10))assert.equal(memory.putTask(record),record.id);
+    const warm=memory.catalogResidency();assert.equal(warm.resident,true);
+    assert.equal(pool.stats().kinds["memory-fragments"].estimatedBytes,warm.allocatedBytes);
+    pool.setBudget(0);
+    const cold=memory.catalogResidency();
+    assert.equal(cold.resident,false);assert.equal(cold.evictions,1);assert.equal(cold.locations,0);
+    assert.equal(memory.list().total,10);assert.deepEqual(memory.get(records[3].id),records[3]);
+    assert.equal(memory.putTask(records[10]),records[10].id);
+    assert.equal(memory.catalogResidency().resident,false);
+    assert.equal(memory.list().total,11);
+    pool.setBudget(16*1024*1024);
+    assert.equal(memory.putTask(records[11]),records[11].id);
+    assert.equal(memory.catalogResidency().resident,true);
+    assert.deepEqual([...memory.records()],records);
+  }finally{memory.close();}
+  assert.equal(pool.stats().kinds["memory-fragments"],undefined);
 });

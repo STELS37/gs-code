@@ -14,6 +14,35 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
   if(typeof schema!=="string"||!schema||!natural(minRecords)||minRecords<1||!Number.isFinite(maxRatio)||maxRatio<=0)
     fail("invalid checkpoint configuration");
   let status,source,target,restored,checkpointRevision;
+  function restoreCheckpoint(checkpoint,restore){
+    const {payload}=checkpoint;
+    if(payload?.schema!==schema||!hash(payload.sourceDigest)||!natural(payload.rawBytes)||
+      payload.rawBytes<1||(payload.shared!==undefined?
+        !shared||payload.compressed!==undefined:typeof payload.compressed!=="string"))fail("invalid checkpoint envelope");
+    const physical=journal.prefixDigest(checkpoint.head.revision);
+    if(physical.digest!==payload.sourceDigest)fail("checkpoint source digest mismatch");
+    if(payload.shared!==undefined){
+      const raw=shared.open(payload.shared,checkpoint.head.revision);
+      try{restore(raw,checkpoint.head.revision);}
+      catch(error){raw.reader.close();throw error;}
+    }else{
+      const raw=inflateRawSync(Buffer.from(payload.compressed,"base64"),{maxOutputLength:payload.rawBytes});
+      if(raw.length!==payload.rawBytes)fail("checkpoint length mismatch");
+      restore(raw,checkpoint.head.revision);
+    }
+    return physical;
+  }
+  function restorePrefix(throughRevision,restore){
+    if(!enabled)return undefined;
+    // A delayed consumer of the same derived index can reuse a durable
+    // prefix without retaining its inflated snapshot in every process.
+    try{
+      const checkpoint=journal.latestCheckpoint();
+      if(!checkpoint||checkpoint.head.revision>throughRevision)return undefined;
+      restoreCheckpoint(checkpoint,restore);
+      return checkpoint.head.revision;
+    }catch{return undefined;}
+  }
   function begin(restore,reset){
     let head=journal.genesis;
     if(!enabled)return head;
@@ -21,21 +50,7 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
       const checkpoint=journal.latestCheckpoint();
       if(checkpoint){
         checkpointRevision=checkpoint.head.revision;
-        const {payload}=checkpoint;
-        if(payload?.schema!==schema||!hash(payload.sourceDigest)||!natural(payload.rawBytes)||
-          payload.rawBytes<1||(payload.shared!==undefined?
-            !shared||payload.compressed!==undefined:typeof payload.compressed!=="string"))fail("invalid checkpoint envelope");
-        const physical=journal.prefixDigest(checkpointRevision);
-        if(physical.digest!==payload.sourceDigest)fail("checkpoint source digest mismatch");
-        if(payload.shared!==undefined){
-          const raw=shared.open(payload.shared,checkpointRevision);
-          try{restore(raw,checkpointRevision);}
-          catch(error){raw.reader.close();throw error;}
-        }else{
-          const raw=inflateRawSync(Buffer.from(payload.compressed,"base64"),{maxOutputLength:payload.rawBytes});
-          if(raw.length!==payload.rawBytes)fail("checkpoint length mismatch");
-          restore(raw,checkpointRevision);
-        }
+        const physical=restoreCheckpoint(checkpoint,restore);
         head=checkpoint.head;restored={revision:checkpointRevision,digest:physical.digest};
         status={status:"reused",revision:checkpointRevision,sourceBytes:physical.bytes,sourceFiles:physical.physicalFiles};
       }
@@ -88,5 +103,5 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
       }
     }catch(error){status={...status,status:status?.status??"unavailable",maintenanceError:String(error.message??error)};}
   }
-  return Object.freeze({begin,atRevision,stats:()=>status});
+  return Object.freeze({begin,atRevision,restorePrefix,willBuild:()=>!!source,stats:()=>status});
 }
