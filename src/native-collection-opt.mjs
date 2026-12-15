@@ -381,6 +381,60 @@ export function nativeCollectionPlans(program,{interprocedural=true}={}){
   programs.set(program,result);return result;
 }
 
+// The resident interpreter consumes the same admitted producer graph as
+// the hosted emitter. Scalar observation sinks need no materialized
+// sequence. Only the execution algebra differs: resident blocks carry
+// composable summaries instead of final flat loop accumulators.
+const residentShapes=new WeakMap();
+export function nativeResidentStreamShape(plan){
+  if(!plan)return;
+  if(residentShapes.has(plan))return residentShapes.get(plan);
+  function describe(){
+    const demands=[],outputs=[];
+    function chain(node){
+      const stages=[];
+      while(node.kind==="map"||node.kind==="filter"){stages.push(node);node=node.input;}
+      if(node.kind!=="leaf")return;
+      return {source:node.operand,stages:stages.reverse()};
+    }
+    function demand(base,stages,sink){
+      if(!["length","fold"].includes(sink.kind))return;
+      const path=[...base.stages,...stages];
+      // Total trailing maps cannot affect a length observation.
+      if(sink.kind==="length")while(path.at(-1)?.kind==="map")path.pop();
+      const index=demands.length;
+      demands.push({source:base.source,stages:path,sink});
+      return index;
+    }
+    if(plan.sink.kind==="product-fold"){
+      const groups=[];
+      for(const group of plan.sink.groups){
+        const base=chain(group.input);if(!base)return;
+        const paths=[];
+        for(const stage of group.stages)paths.push([...(stage.parent<0?[]:paths[stage.parent]),stage]);
+        const indices=[];
+        for(const sink of group.demands){
+          const index=demand(base,sink.parent<0?[]:paths[sink.parent],sink);
+          if(index===undefined)return;
+          indices.push(index);
+        }
+        groups.push(indices);
+      }
+      for(const output of plan.sink.outputs)
+        outputs.push(output.demand===undefined?{operand:output.operand}:{demand:groups[output.group][output.demand]});
+      if(!demands.some(d=>d.stages.length))return;
+      return {demands,outputs,record:plan.sink.record,product:true};
+    }
+    if(!plan.input)return;
+    const base=chain(plan.input);if(!base)return;
+    const index=demand(base,[],plan.sink);
+    if(index===undefined||!demands[index].stages.length)return;
+    return {demands,outputs:[{demand:index}],product:false};
+  }
+  const shape=describe();
+  residentShapes.set(plan,shape);return shape;
+}
+
 // Dynamic producers do not have a length until their guards run. Emit
 // one traversal of the same producer graph, giving each stage its own
 // input index and the sink its output index. No intermediate sequence or

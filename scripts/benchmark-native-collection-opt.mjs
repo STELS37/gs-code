@@ -8,6 +8,7 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
 if(process.argv.includes("--revisions")){
+  const streams=process.argv.includes("--resident-streams");
   const program=compileNative("fn mapped(xs:ints,k:int)->ints=map(xs,fn(v)=>v*k); "+
     "fn selected(xs:ints,k:int)->ints=filter(mapped(xs,k),fn(v)=>v>=0); "+
     "fn total(xs:ints,k:int)->int=sum(selected(xs,k),fn(v)=>v); "+
@@ -26,7 +27,7 @@ if(process.argv.includes("--revisions")){
   const budget=Math.min(64*1024*1024,Math.max(8*1024*1024,count*1024)),
     trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
   for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
-    const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:i?budget:0});
+    const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:i||streams?budget:0,residentStreams:streams&&Boolean(i)});
     try{
       let t=performance.now(),r=demand.run(program,requests,{initial});
       const coldMs=performance.now()-t,updates=[],work=[];
@@ -38,7 +39,9 @@ if(process.argv.includes("--revisions")){
         const e=r.epochs[0].execution;
         work.push({projectionEvaluatedElements:e.projectionEvaluatedElements,projectionReusedElements:e.projectionReusedElements,
           orderedEvaluatedElements:e.orderedEvaluatedElements,orderedReusedElements:e.orderedReusedElements,
-          firstMatchStepEvaluations:e.firstMatchStepEvaluations,retainedBytes:r.execution.retainedBytes});
+          firstMatchStepEvaluations:e.firstMatchStepEvaluations,retainedBytes:r.execution.retainedBytes,
+          ...(streams?{residentStreamInputReads:e.residentStreamInputReads,residentStreamStageEvaluations:e.residentStreamStageEvaluations,
+            residentStreamSinkEvaluations:e.residentStreamSinkEvaluations,residentStreamReusedRows:e.residentStreamReusedRows}: {})});
       }
       trials[i].push({coldMs,updateMs:median(updates),work});
     }finally{demand.close();}
@@ -48,7 +51,7 @@ if(process.argv.includes("--revisions")){
   const baseline=summary(trials[0]),optimized=summary(trials[1]);
   console.log(JSON.stringify({elements:count,rounds,edits:repeats,budget,baseline,optimized,
     updateSpeedup:baseline.updateMs/optimized.updateMs,
-    scope:"Independent revision-demand calls, same interpreter and exact input edits. Baseline has zero retained bytes; optimized reuses the ordinary bounded revision scope. Timing includes revision admission and evaluation, excludes oracle construction and checking. Work counts refer to projection and ordered block evaluation, not physical memory traffic."},null,2));
+    scope:"Independent revision-demand calls, same interpreter and exact input edits. "+(streams?"Both variants use the same retention budget; only the scalar resident stream algebra is disabled in the baseline. ":"Baseline has zero retained bytes; optimized reuses the ordinary bounded revision scope without scalar stream fusion. ")+"Timing includes revision admission and evaluation, excludes oracle construction and checking. Work counts refer to logical block/row evaluations and actual interpreter element reads, not physical memory traffic."},null,2));
 }else{
 const source=`
 fn map_step(v:int,i:int,k:int)->int=v*k+i;

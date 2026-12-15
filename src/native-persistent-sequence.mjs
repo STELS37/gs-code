@@ -351,10 +351,21 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
       metrics.evaluatedElements=(metrics.evaluatedElements??0)+count;
       metrics.sourceReads=(metrics.sourceReads??0)+count*needed.size;
     }else{
-      const left=visit(normalized,cut,missing),
-        right=visit(normalized.map(v=>({...v,offset:v.offset+v.stride*cut})),count-cut,missing);
-      computed=new Map(missing.map(d=>[d,algebra.combine(d,left.get(d),right.get(d),cut)]));
-      metrics.compositions=(metrics.compositions??0)+missing.length;
+      const left=visit(normalized,cut,missing),remaining=[];
+      computed=new Map();
+      for(const d of missing){
+        const done=algebra.shortCircuit?.(d,left.get(d),count,cut);
+        if(done===undefined)remaining.push(d);
+        else{
+          computed.set(d,done);
+          metrics.skippedElements=(metrics.skippedElements??0)+count-cut;
+        }
+      }
+      if(remaining.length){
+        const right=visit(normalized.map(v=>({...v,offset:v.offset+v.stride*cut})),count-cut,remaining);
+        for(const d of remaining)computed.set(d,algebra.combine(d,left.get(d),right.get(d),cut));
+        metrics.compositions=(metrics.compositions??0)+remaining.length;
+      }
     }
     for(const d of missing){
       const result=computed.get(d);

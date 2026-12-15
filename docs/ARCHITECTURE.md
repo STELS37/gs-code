@@ -3377,6 +3377,46 @@ computes expected results. Regression cases cover nested records,
 index shifts, changed code, partial transitions, negative and
 nonnegative seeds, duplicate owners, eviction and zero retention.
 
+#### Resident scalar stream transfers
+
+The resident revision interpreter uses the hosted collection planner's
+existing total producer graph. Independent scalar observations across
+named calls and separate requests share admitted sources and exact
+map/filter prefixes. For index-independent producer steps, the
+immutable input block is a sufficient identity for its local stream
+transfer. Additive scalar folds (including a certified separable index
+term), lengths, absorbing Boolean folds and seed-independent
+first-match reductions retain numerical summaries instead of projected
+arrays. First-match summaries preserve the count of preceding filtered
+elements; ordered composition shifts the relative result by that
+count. A completed finite demand no longer visits subsequent blocks.
+Other live consumers of the same source continue normally.
+
+The existing aligned block reducer answers independently retained
+summary coordinates and evaluates only the missing coordinates in one
+prefix traversal. Retention uses the same bounded demand resource
+table, including exact typed closure identity and scalar captures.
+Different seeds reuse the same additive or first-match transfer.
+Non-admitted regions, index-dependent producer steps, non-scalar
+captures and other unsupported sink laws retain ordinary execution.
+A materialized collection demand still uses the persistent projection
+tree. No alternate representation of the source program is published.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 8192 5 8 --revisions --resident-streams
+compares the same interpreter, edits and retention budget with only
+resident scalar stream fusion disabled in the baseline. The final
+five-trial run measured 4.065 ms versus 0.690 ms per update; retained
+logical bytes after eight edits were 1,451,052 versus 184,130.
+Every fused update read 128 source elements, executed 256 producer
+steps and created no intermediate projection arrays. Cold medians
+were 54.243 and 39.378 ms. A separate experiment measured 4.45x
+update acceleration; timings depend on workload and host state.
+These are logical retention estimates, not RSS, and demand reuse
+counts can overlap across distinct output coordinates. Independent
+oracles and regressions cover typed records, point edits, insertions,
+removals, alternate seeds, changed code, partial calls, early matches,
+and zero-retention execution.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

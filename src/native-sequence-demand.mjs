@@ -15,13 +15,14 @@ import {validateNativeSequenceDelta,validateNativeEditCoordinates,applyNativeVal
 import {encodeNativeValue,nativeRecordFields,nativeFieldName,nativeSequenceElementType,nativeGenericSequenceType,persistentNativeSequenceValue,nativeCollectionStorage,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
 import {nativeFoldAbsorption} from "./native-semantics.mjs";
+import {nativeCollectionPlans,nativeResidentStreamShape} from "./native-collection-opt.mjs";
 import {nativeScalarRegionTerm} from "./native-pointwise-graph.mjs";
 import {nativeRegionScalarExpression} from "./native-owned-graph.mjs";
 import {createNativeSequenceObservations,mergeNativeObservationCoverage,nativeObservationImpact,nativeObservationDifferences,
   packNativeObservation,packNativeObservationRows,unpackNativeObservationRows,mergeNativePackedObservation,
   nativePackedObservationInfo,nativePackedObservationEntries,nativePackedObservationIntersects,
   validNativePackedObservation,stripNativeObservationIncidence,repairNativePackedObservation} from "./native-read-observation.mjs";
-import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,projectNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices,nativeSequenceWeakWitness,restoreNativeSequenceWeakWitness,nativeSequenceSameRoot,nativeProjectionNodeValues} from "./native-persistent-sequence.mjs";
+import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,reduceNativeAlignedSequenceBlocks,projectNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices,nativeSequenceWeakWitness,restoreNativeSequenceWeakWitness,nativeSequenceSameRoot,nativeProjectionNodeValues} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
 const has=(o,k)=>Object.hasOwn(o,k);
@@ -301,9 +302,14 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   observedProjectionEvaluatedRows:0,observedProjectionReusedRows:0,observedProjectionUnchangedBlocks:0,
   observedDerivedSources:0,observedDerivedDiffs:0,
   observedPackedPoints:0,observedPackedPayloadBytes:0,observedPackedRows:0,
-  observedCoverageOnlyRetentions:0});
+  observedCoverageOnlyRetentions:0,
+  residentStreamDemands:0,residentStreamGroups:0,residentStreamProducerStages:0,
+  residentStreamInputReads:0,residentStreamStageEvaluations:0,residentStreamSinkEvaluations:0,
+  residentStreamEvaluatedBlocks:0,residentStreamEvaluatedRows:0,residentStreamReusedBlocks:0,
+  residentStreamReusedRows:0,residentStreamSkippedRows:0,residentStreamCompositions:0,
+  residentStreamRetentionMisses:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[];
   // Store only sparse changed values, never old input roots or programs.
@@ -1200,6 +1206,208 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       retain(key,{total,token});
       return plan.result(total,seed,sequence.length);
     };
+    // The compiler already describes total producer graphs. Execute only
+    // the demanded scalar observations on resident storage, with one
+    // exact transfer per output and a shared traversal of missing rows.
+    function executeResidentStreams(rows,results){
+      const groups=new Map(),pending=[],plans=nativeCollectionPlans(program);
+      const scalar=t=>["int","bool","text"].includes(t);
+      const sourcePath=e=>{
+        while(e.op==="field")e=e.args[0];
+        return e.op==="var";
+      };
+      const callable=(fn,captures,fold)=>{
+        const env=new Map();
+        return (...args)=>{
+          const values=[...args,...captures];
+          fn.parameters.forEach((p,i)=>env.set(p.name,values[i]));
+          try{return evaluateNativeFunctionBody(fn,env,functions,new Map());}
+          finally{env.clear();}
+        };
+      };
+      const directOffset=fn=>{
+        if(fn.body.op!=="add"||transitionUsesIndex(fn))return false;
+        const acc=fn.parameters[0].name,
+          variable=e=>e.op==="var"&&e.name===acc;
+        const term=variable(fn.body.args[0])?fn.body.args[1]:
+          variable(fn.body.args[1])?fn.body.args[0]:undefined;
+        if(!term)return false;
+        return !mapNativeExpressionGraph([term],(e,args)=>
+          variable(e)||Boolean(args?.some(Boolean)))[0];
+      };
+      function law(sink,values){
+        if(sink.kind==="length")return {kind:"length",finish:s=>BigInt(s.count)};
+        const fn=functions.get(sink.step),seed=values[sink.seed],
+          captures=sink.captures.map(i=>values[i]),
+          step=callable(fn,captures,true),
+          absorb=nativeFoldAbsorption(fn),
+          identity=[scope.implementation(fn.name),captures.map(encodeNativeValue)];
+        if(typeof seed==="boolean"&&["true","false"].includes(absorb?.kind)&&!transitionUsesIndex(fn)){
+          const fixed=absorb.kind==="true";
+          return {kind:"boolean",identity,fixed,step,constant:seed===fixed?seed:undefined,
+            finish:s=>seed===fixed?seed:s.value};
+        }
+        if(typeof seed!=="bigint")return;
+        if(absorb?.firstMatch&&!absorb.indexSensitive)
+          return {kind:"first",identity,step,constant:seed>=0n?seed:undefined,
+            finish:s=>s.first<0?seed:BigInt(s.first)};
+        const additive=additivePlan(fn,captures);
+        if(additive?.accept(seed)&&!additive.indexSensitive)
+          return {kind:"add",identity,offset:v=>additive.offset(v,0),finish:s=>additive.result(s.value,seed,s.count)};
+        if(fn.resultType==="int"&&fn.parameters[0].type==="int"&&directOffset(fn))
+          return {kind:"add",identity,offset:v=>step(0n,v,0n),finish:s=>seed+s.value};
+      }
+      function prepare(row,index){
+        const {fn,env}=row;
+        if(results.has(index)||!nativeFunctionTotal(program,fn.name))return;
+        const plan=plans.get(fn).get(fn.body),shape=nativeResidentStreamShape(plan);
+        if(!shape)return;
+        const sourceOperands=new Set(shape.demands.map(d=>d.source));
+        if(plan.operands.some((e,i)=>sourceOperands.has(i)?!sourcePath(e):!scalar(e.type)))return;
+        for(const d of shape.demands){
+          for(const stage of d.stages){
+            const step=functions.get(stage.step);
+            if(!step||transitionUsesIndex(step,1))return;
+          }
+        }
+        const values=[];
+        for(let i=0;i<plan.operands.length;i++)if(sourceOperands.has(i)){
+          values[i]=evaluateNative(plan.operands[i],env,functions,scope.memo);
+          if(!isNativePersistentStorage(nativeCollectionStorage(values[i])))return;
+        }
+        for(let i=0;i<plan.operands.length;i++)if(!sourceOperands.has(i))
+          values[i]=evaluateNative(plan.operands[i],env,functions,scope.memo);
+        const specs=[];
+        for(const d of shape.demands){
+          const spec=law(d.sink,values);if(!spec)return;
+          const stages=d.stages.map(stage=>{
+            const fn=functions.get(stage.step),captures=stage.captures.map(i=>values[i]);
+            return {kind:stage.kind,key:JSON.stringify([stage.kind,scope.implementation(fn.name),captures.map(encodeNativeValue)]),
+              step:callable(fn,captures,false)};
+          });
+          const key=JSON.stringify([stages.map(s=>s.key),spec.kind,spec.identity??null]);
+          if(2*key.length+512>Math.min(64*1024,Math.floor(scope.budget/8)))return;
+          specs.push({source:values[d.source],stages,spec,key});
+        }
+        return {shape,values,specs,index};
+      }
+      for(let i=0;i<rows.length;i++){
+        const request=prepare(rows[i],i);if(!request)continue;
+        const refs=[];
+        for(const {source,stages,spec,key} of request.specs){
+          if(spec.constant!==undefined){refs.push({constant:spec.constant});continue;}
+          let group=groups.get(source);
+          if(!group){
+            const root={children:new Map(),parent:null,consumers:[]};
+            group={root,storage:nativeCollectionStorage(source),demands:new Map(),stages:0};
+            groups.set(source,group);
+          }
+          let parent=group.root;
+          for(const stage of stages){
+            let child=parent.children.get(stage.key);
+            if(!child){
+              child={...stage,parent,children:new Map(),consumers:[]};
+              parent.children.set(stage.key,child);group.stages++;
+            }
+            parent=child;
+          }
+          let demand=group.demands.get(key);
+          if(!demand){
+            demand={...spec,key,parent,columns:[0]};
+            group.demands.set(key,demand);parent.consumers.push(demand);
+          }
+          refs.push({group,demand,finish:spec.finish});
+        }
+        metrics.residentStreamDemands+=request.specs.length;
+        pending.push({...request,refs});
+      }
+      const empty=d=>d.kind==="first"?{count:0,first:-1}:d.kind==="boolean"?{value:!d.fixed}:
+        d.kind==="add"?{count:0,value:0n}:{count:0};
+      const done=(d,s)=>d.kind==="first"?s.first>=0:d.kind==="boolean"?s.value===d.fixed:false;
+      function combine(d,left,right){
+        if(done(d,left))return left;
+        if(d.kind==="first")return right.first<0?{count:left.count+right.count,first:-1}:
+          {count:0,first:left.count+right.first};
+        if(d.kind==="boolean")return right;
+        if(d.kind==="add")return {count:left.count+right.count,value:left.value+right.value};
+        return {count:left.count+right.count};
+      }
+      for(const group of groups.values()){
+        metrics.residentStreamGroups++;metrics.residentStreamProducerStages+=group.stages;
+        const work={},key=(d,[view],count)=>{
+          let id=nodeIds.get(view.node);
+          if(id===undefined){id=++nextNode;nodeIds.set(view.node,id);}
+          return "resident-stream:"+d.key+":"+id+":"+view.offset+":"+view.stride+":"+count;
+        };
+        group.results=reduceNativeAlignedSequenceBlocks([group.storage],0,group.storage.length,[...group.demands.values()],{
+          empty,combine,
+          shortCircuit:(d,s)=>done(d,s)?s:undefined,
+          read:(d,views,count)=>scope.summary.get(key(d,views,count)),
+          write(d,views,count,value){
+            if(!scope.summary.put(key(d,views,count),value,scope.valueBytes(value,scope.budget)))
+              metrics.residentStreamRetentionMisses++;
+          },
+          block(missing,columns,count){
+            const states=new Map(missing.map(d=>[d,empty(d)])),live=new Map();
+            function adjust(node,delta){
+              for(;node;node=node.parent)live.set(node,(live.get(node)??0)+delta);
+            }
+            for(const d of missing)adjust(d.parent,1);
+            function dispatch(node,value){
+              for(const d of node.consumers){
+                const state=states.get(d);
+                if(!state||done(d,state))continue;
+                if(d.kind==="first"){
+                  metrics.residentStreamSinkEvaluations++;
+                  if(d.step(-1n,value,0n)>=0n)state.first=state.count;
+                  else state.count++;
+                }else if(d.kind==="boolean"){
+                  metrics.residentStreamSinkEvaluations++;
+                  state.value=d.step(!d.fixed,value,0n);
+                }else{
+                  state.count++;
+                  if(d.kind==="add"){
+                    metrics.residentStreamSinkEvaluations++;
+                    state.value+=d.offset(value);
+                  }
+                }
+                if(done(d,state))adjust(node,-1);
+              }
+              for(const child of node.children.values()){
+                if(!(live.get(child)>0))continue;
+                metrics.residentStreamStageEvaluations++;
+                const next=child.step(value,0n);
+                if(child.kind==="map")dispatch(child,next);
+                else if(next)dispatch(child,value);
+              }
+            }
+            const column=columns.get(0);
+            for(let i=0;i<count;i++){
+              if(!(live.get(group.root)>0)){
+                metrics.residentStreamSkippedRows+=count-i;break;
+              }
+              metrics.residentStreamInputReads++;
+              dispatch(group.root,column.values[column.offset+i*column.stride]);
+            }
+            return states;
+          }
+        },work);
+        for(const [from,to] of [["evaluatedBlocks","residentStreamEvaluatedBlocks"],["evaluatedElements","residentStreamEvaluatedRows"],
+          ["reusedBlocks","residentStreamReusedBlocks"],["reusedElements","residentStreamReusedRows"],
+          ["skippedElements","residentStreamSkippedRows"],["compositions","residentStreamCompositions"]])
+          metrics[to]+=work[from]??0;
+      }
+      for(const request of pending){
+        const values=request.shape.outputs.map(output=>{
+          if(output.operand!==undefined)return request.values[output.operand];
+          const ref=request.refs[output.demand];
+          return ref.constant!==undefined?ref.constant:ref.finish(ref.group.results.get(ref.demand));
+        });
+        results.set(request.index,request.shape.product?
+          request.shape.record?Object.freeze(Object.fromEntries(Array.from({length:values.length/2},(_,i)=>[values[2*i],values[2*i+1]]))):
+            Object.freeze(values):values[0]);
+      }
+    }
     function advance(patch){
       if(named&&!record(patch))fail("expected named source delta transaction");
       const changes=named?Object.entries(patch):[[LEGACY_SOURCE,patch]],updates=[];
@@ -1287,6 +1495,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             }
           }
         }
+        if(incremental&&residentStreams&&scope.budget)executeResidentStreams(prepared,projected);
         const values=prepared.map(({fn,env},index)=>{
           // The storage root is already immutable. Returning it does not
           // require an epoch snapshot, even when old values stay visible.
