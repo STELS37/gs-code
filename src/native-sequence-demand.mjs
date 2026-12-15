@@ -10,7 +10,7 @@ import {synthesizeAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,tr
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
-import {validateNativeSequenceDelta,validateNativeEditCoordinates} from "./native-sequence-delta.mjs";
+import {validateNativeSequenceDelta,validateNativeEditCoordinates,applyNativeValueDelta} from "./native-sequence-delta.mjs";
 import {encodeNativeValue,nativeRecordFields,nativeFieldName,nativeSequenceElementType,nativeGenericSequenceType,persistentNativeSequenceValue,nativeCollectionStorage,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
 import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices} from "./native-persistent-sequence.mjs";
@@ -233,11 +233,14 @@ function describeDelta(before,patch){
       insert=Array.from(nativeCollectionStorage(admitted));
     typedInserts.set(wire,insert);
     return remove===insert.length&&insert.every((item,i)=>nativeEqual(item,nativeCollectionAt(before,at+i)));
-  }):validateNativeSequenceDelta(before,patch),edits=[];
+  }):validateNativeSequenceDelta(before,patch);
+  return describeTypedEdits(baseLength,patch.edits.map(([at,remove,wire])=>({at,remove,insert:type?typedInserts.get(wire):wire.map(v=>BigInt(v))})),length);
+}
+function describeTypedEdits(baseLength,changes,length){
+  const edits=[];
   let shift=0,last=0,shifted=0,removed=0,inserted=0;
-  for(const [at,remove,wire] of patch.edits){
+  for(const {at,remove,insert} of changes){
     if(shift)shifted+=at-last;
-    const insert=type?typedInserts.get(wire):wire.map(v=>BigInt(v));
     edits.push({at,remove,insert,next:at+shift});
     shift+=insert.length-remove;last=at+remove;removed+=remove;inserted+=insert.length;
   }
@@ -256,7 +259,7 @@ function applyResidentDelta(before,delta,metrics){
 const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummaries:0,
   initialOffsetEvaluations:0,deltaOffsetEvaluations:0,unchangedElementsShifted:0,
   invalidatedIndexSummaries:0,fallbackFolds:0,copiedUnchangedElements:0,outputSnapshotElements:0,
-  removedElements:0,insertedElements:0,summaryRetentionMisses:0,allocatedLeafCells:0,
+  recursiveValueDeltas:0,patchedSequenceCells:0,removedElements:0,insertedElements:0,summaryRetentionMisses:0,allocatedLeafCells:0,
   orderedFoldDemands:0,orderedEvaluatedBlocks:0,orderedReusedBlocks:0,orderedEvaluatedElements:0,
   orderedReusedElements:0,orderedCompositions:0,orderedStepEvaluations:0,orderedMatrixProducts:0,
   orderedRetentionMisses:0,orderedBooleanDemands:0,separableIndexDemands:0,
@@ -716,18 +719,35 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       for(const [name,edit] of changes){
         const state=sources.get(name);
         if(!state)fail("unknown sequence source "+name);
-        updates.push({name,state,delta:describeDelta(state.value,edit)});
+        if(record(edit)&&has(edit,"valueDelta")){
+          if(Object.keys(edit).length!==1)fail("invalid recursive sequence delta envelope");
+          const storage={};let edits;
+          const next=applyNativeValueDelta(state.value,edit.valueDelta,state.type,{typed:true,metrics:storage,onRootEdits:value=>{edits=value;}});
+          const delta=edits?describeTypedEdits(nativeCollectionLength(state.value),edits,nativeCollectionLength(next)):undefined;
+          updates.push({name,state,delta,next,storage});
+        }else updates.push({name,state,delta:describeDelta(state.value,edit)});
       }
       epochToken=++serial;sequenceRevision++;
-      for(const {name,state,delta} of updates){
+      for(const {name,state,delta,next:recursive,storage} of updates){
         const {id,value,token}=state;
-        if(!delta.edits.length)continue;
+        if(delta&&!delta.edits.length)continue;
         metrics.changedSources++;
-        metrics.unchangedElementsShifted+=delta.shifted;metrics.removedElements+=delta.removed;metrics.insertedElements+=delta.inserted;
-        previous.set(id,{value,token,delta});
-        const next=applyResidentDelta(value,delta,metrics);
+        metrics.unchangedElementsShifted+=delta?.shifted??0;
+        metrics.removedElements+=delta?.removed??nativeCollectionLength(value);
+        metrics.insertedElements+=delta?.inserted??nativeCollectionLength(recursive);
+        // A whole replacement has no exact incremental lineage. Never
+        // manufacture an edit proof; block and read-observation reuse
+        // remain available independently of numerical delta summaries.
+        if(delta)previous.set(id,{value,token,delta});
+        if(storage){
+          metrics.recursiveValueDeltas++;
+          metrics.patchedSequenceCells+=storage.patchedSequenceCells??0;
+          metrics.copiedUnchangedElements+=storage.flatCopiedCells??0;
+          metrics.allocatedLeafCells+=storage.allocatedLeafCells??0;
+        }
+        const next=storage?recursive:applyResidentDelta(value,delta,metrics);
         sources.set(name,{id,type:state.type,value:next,token:epochToken});
-        if(state.type==="ints")rememberTransition(id,value,delta,token,epochToken,metrics);
+        if(delta&&state.type==="ints")rememberTransition(id,value,delta,token,epochToken,metrics);
       }
     }
     try{

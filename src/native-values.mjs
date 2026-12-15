@@ -111,16 +111,21 @@ export function encodeNativeValue(value){
   })));
   return value;
 }
-export function decodeNativeValue(type,value){
-  if(type==="int")return BigInt(value);
-  if(type==="ints")return Object.freeze(value.map(v=>BigInt(v)));
-  const element=nativeSequenceElementType(type);
-  if(element)return nativeSequenceValue(type,value.map(v=>decodeNativeValue(element,v)));
-  const cases=nativeChoiceCases(type);
-  if(cases)return variant(type,value.tag,decodeNativeValue(nativeCaseType(type,value.tag),value.value));
-  const fields=nativeRecordFields(type);
-  if(fields)return Object.freeze(Object.fromEntries(fields.map(({name,type})=>[name,decodeNativeValue(type,value[name])])));
-  return value;
+export function decodeNativeValue(type,value,{persistentSequences=false}={}){
+  const decode=(type,value)=>{
+    if(type==="int")return BigInt(value);
+    const element=nativeSequenceElementType(type);
+    if(element){
+      const values=value.map(v=>decode(element,v));
+      return persistentSequences?persistentNativeSequenceValue(type,values):nativeSequenceValue(type,values);
+    }
+    const cases=nativeChoiceCases(type);
+    if(cases)return variant(type,value.tag,decode(nativeCaseType(type,value.tag),value.value));
+    const fields=nativeRecordFields(type);
+    if(fields)return Object.freeze(Object.fromEntries(fields.map(({name,type})=>[name,decode(type,value[name])])));
+    return value;
+  };
+  return decode(type,value);
 }
 export class NativeTheoryUndecided extends Error {}
 export function requireNumericTheory(type){

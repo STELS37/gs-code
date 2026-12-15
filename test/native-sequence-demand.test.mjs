@@ -1557,5 +1557,49 @@ test("typed named sources work through the existing stdio tool with nested bindi
     assert.equal(bad.isError,true);
     const c=await client.callTool({name:"gs_native_run",arguments:{...args,sequence:{baseSequenceRevision:1}}});
     assert.notEqual(c.isError,true,JSON.stringify(c));assert.equal(c.structuredContent.epochs[0].results[0].value,"100000000000000000007");
+    const d=await client.callTool({name:"gs_native_run",arguments:{...args,sequence:{baseSequenceRevision:1,deltas:[
+      {rows:{valueDelta:{items:{length:2,edits:[[1,{fields:{n:{value:"13"}}}]]}}}}
+    ]}}});
+    assert.notEqual(d.isError,true,JSON.stringify(d));assert.equal(d.structuredContent.epochs[0].results[0].value,"100000000000000000013");
+    const malformed=await client.callTool({name:"gs_native_run",arguments:{...args,sequence:{baseSequenceRevision:2,deltas:[
+      {rows:{valueDelta:{items:{length:2,edits:[[1,{fields:{n:{value:"01"}}}]]}}}}
+    ]}}});
+    assert.equal(malformed.isError,true);
+    const e=await client.callTool({name:"gs_native_run",arguments:{...args,sequence:{baseSequenceRevision:2}}});
+    assert.notEqual(e.isError,true,JSON.stringify(e));assert.equal(e.structuredContent.epochs[0].results[0].value,"100000000000000000013");
   }finally{await client.close();}
+});
+
+test("resident recursive patches edit nested typed roots without copying and preserve exact numeric lineage",async()=>{
+  const {nativeCollectionAt}=await import("../src/native-values.mjs");
+  const type="seq(record(id:int,values:ints))",n=65536,size=4096,
+    p=graph("fn point(rows:"+type+",i:int,j:int)=let row=seq_get(rows,i,record(id:-1,values:ints())) in ints_get(row.values,j,-1); "+
+      "fn expose(rows:"+type+")=rows; fn step(a:int,v:int,i:int)=a+v*v; fn total(xs:ints)=fold(step,xs,0);"),
+    requests=[namedRequest("point",{rows:"rows"},{i:4000,j:30000}),namedRequest("point",{rows:"rows"},{i:4001,j:1}),
+      namedRequest("expose",{rows:"rows"}),namedRequest("total",{xs:"xs"})],
+    rows=Array.from({length:size},(_,i)=>({id:String(i),values:i===4000?Array.from({length:n},(_,j)=>String(j)):["0","1"]})),
+    xs=Array.from({length:8192},(_,i)=>String(i%19)),initial={rows:{type,values:rows},xs},
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  const patch=v=>({valueDelta:{items:{length:size,edits:[[4000,{fields:{values:{items:{length:n,edits:[[30000,{value:String(v)}]]}}}}]]}}});
+  const expectedTotal=xs.reduce((a,v)=>a+BigInt(v)**2n,0n);
+  try{
+    const first=demand.run(p,requests,{initial}),base=first.epochs[0].values[2];
+    assert.equal(first.epochs[0].values[0],30000n);
+    const next=demand.run(p,requests,{baseSequenceRevision:0,deltas:[{rows:patch(-9),xs:{valueDelta:{items:{length:xs.length,edits:[[0,{value:"17"}],[1,{value:"18"}]]}}}}]});
+    const v=next.epochs[0].values;
+    assert.equal(v[0],-9n);assert.equal(v[1],1n);assert.equal(v[3],expectedTotal+17n**2n+18n**2n-1n);
+    assert.equal(nativeCollectionAt(nativeCollectionAt(base,4000).values,30000),30000n);
+    assert.equal(nativeCollectionAt(nativeCollectionAt(v[2],4000).values,30000),-9n);
+    assert.equal(nativeCollectionAt(base,2000),nativeCollectionAt(v[2],2000));
+    assert.equal(next.execution.recursiveValueDeltas,2);assert.equal(next.execution.patchedSequenceCells,8);
+    assert.equal(next.execution.copiedUnchangedElements,0);assert.ok(next.execution.allocatedLeafCells<=512);
+    assert.throws(()=>demand.run(p,requests,{baseSequenceRevision:1,deltas:[{rows:patch(-8),xs:{valueDelta:{items:{length:xs.length,edits:[[0,{value:"01"}]]}}}}]}),/replacement/);
+    const same=demand.run(p,requests,{baseSequenceRevision:1});
+    assert.equal(same.epochs[0].values[0],-9n);assert.equal(same.epochs[0].values[3],v[3]);
+    const replaced=demand.run(p,requests,{baseSequenceRevision:1,deltas:[{xs:{valueDelta:{value:["2","3"]}}}]});
+    assert.equal(replaced.epochs[0].values[3],13n);
+    const after=demand.run(p,requests,{baseSequenceRevision:2,deltas:[{xs:{valueDelta:{splice:{length:2,edits:[[1,1,["4"]]]}}}}]});
+    assert.equal(after.epochs[0].values[3],20n);
+    assert.equal(after.sequenceRevision,3);
+  }finally{demand.close();}
 });

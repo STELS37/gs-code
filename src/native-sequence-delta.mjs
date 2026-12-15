@@ -2,8 +2,8 @@
 // Offsets refer to the original sequence, not the progressively edited one.
 // A compact representation is chosen by actual JSON value length; recovery
 // is independent of the planning heuristic and of the original operation.
-import {isNativeSequence,knownNativeSequence,nativeSequenceValues,nativeSequenceCommonEdge,nativeSequenceAt,visitNativeSequenceDifferences} from "./native-persistent-sequence.mjs";
-import {nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionStorage,encodeNativeValue,nativeRecordFields,nativeChoiceCases,nativeCaseType,nativeEqual} from "./native-values.mjs";
+import {isNativeSequence,knownNativeSequence,nativeSequenceValues,nativeSequenceCommonEdge,nativeSequenceAt,visitNativeSequenceDifferences,nativeSequenceSplices,nativeTypedStorageSplices} from "./native-persistent-sequence.mjs";
+import {nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionStorage,encodeNativeValue,nativeRecordFields,nativeChoiceCases,nativeCaseType,nativeEqual,persistentNativeSequenceValue,variant,decodeNativeValue} from "./native-values.mjs";
 import {nativeStructuralFlatEqual} from "./native-value-equality.mjs";
 const fail=m=>{throw new Error("GS sequence delta: "+m);};
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
@@ -253,35 +253,67 @@ export function immutableNativeWire(value){
   if(value&&typeof value==="object")return Object.freeze(Object.fromEntries(Object.entries(value).map(([k,v])=>[k,immutableNativeWire(v)])));
   return value;
 }
-export function applyNativeValueDelta(before,patch,type){
-  const invalid=message=>fail("invalid value delta: "+message);
-  function apply(a,p,t){
+// The same canonical wire admission and recursive patch grammar serve
+// browser replicas and the interpreter. Typed mode edits immutable GS
+// storage directly; the legacy flat result remains available.
+export function admitNativeWireValue(type,value,invalid=()=>fail("invalid typed wire value")){
+  if(!validNativeWireValue(type,value))return invalid();
+  return decodeAdmittedWire(type,value);
+}
+const decodeAdmittedWire=(type,value)=>decodeNativeValue(type,value,{persistentSequences:true});
+export function applyNativeValueDelta(before,patch,type,{typed=false,metrics,onRootEdits}={}){
+  const invalid=message=>fail("invalid value delta: "+message),equal=typed?nativeEqual:nativeStructuralFlatEqual;
+  const admit=(t,v)=>typed?decodeAdmittedWire(t,v):immutableNativeWire(v);
+  function splice(a,t,edits,root){
+    if(metrics)metrics.patchedSequenceCells=(metrics.patchedSequenceCells??0)+edits.reduce((n,e)=>n+e.remove+e.insert.length,0);
+    let result;
+    if(typed){
+      const storage=nativeCollectionStorage(a),next=t==="ints"?nativeSequenceSplices(storage,edits,metrics):nativeTypedStorageSplices(storage,edits,metrics);
+      result=t==="ints"?next:persistentNativeSequenceValue(t,next);
+    }else{
+      result=new Array(a.length+edits.reduce((n,e)=>n+e.insert.length-e.remove,0));
+      let read=0,write=0;
+      for(const {at,remove,insert} of edits){
+        for(;read<at;read++)result[write++]=a[read];
+        for(const value of insert)result[write++]=value;
+        read=at+remove;
+      }
+      for(;read<a.length;read++)result[write++]=a[read];
+      Object.freeze(result);
+    }
+    if(root&&onRootEdits)onRootEdits(edits);
+    return result;
+  }
+  function apply(a,p,t,root=false){
     if(exact(p,["value"])){
-      if(!validNativeWireValue(t,p.value)||nativeStructuralFlatEqual(a,p.value))invalid("replacement");
-      return immutableNativeWire(p.value);
+      if(!validNativeWireValue(t,p.value))invalid("replacement");
+      const value=admit(t,p.value);
+      if(equal(a,value))invalid("replacement");
+      return value;
     }
     const element=nativeSequenceElementType(t),fields=nativeRecordFields(t);
     if(element&&exact(p,["splice"])){
-      const next=applyNativeSequenceDelta(a,p.splice,t);
-      let shift=0;
-      for(const [at,remove,insert] of p.splice.edits){
-        for(let i=0;i<insert.length;i++)next[at+shift+i]=immutableNativeWire(insert[i]);
-        shift+=insert.length-remove;
-      }
-      return Object.freeze(next);
+      const storage=nativeCollectionStorage(a),edits=[];
+      validateNativeEditCoordinates(storage.length,p.splice,(at,remove,insert)=>{
+        if(!Array.from(insert).every(v=>validNativeWireValue(element,v)))fail(t==="ints"?"invalid inserted integer":"invalid inserted typed value");
+        const values=Array.from(insert,v=>admit(element,v));
+        if(remove===values.length&&values.every((v,i)=>equal(v,nativeSequenceAt(storage,at+i))))return true;
+        edits.push({at,remove,insert:values});return false;
+      });
+      return splice(a,t,edits,root);
     }
     if(element&&exact(p,["items"])){
-      const items=p.items;
-      if(!Array.isArray(a)||!exact(items,["length","edits"])||items.length!==a.length||!Array.isArray(items.edits)||!items.edits.length)
+      const storage=nativeCollectionStorage(a),items=p.items;
+      if(!exact(items,["length","edits"])||items.length!==storage.length||!Array.isArray(items.edits)||!items.edits.length)
         invalid("item base");
       let previous=-1;
-      const changed=new Map();
+      const edits=[];
       for(const edit of items.edits){
-        if(!Array.isArray(edit)||edit.length!==2||!integer(edit[0])||edit[0]<=previous||edit[0]>=a.length)invalid("item coordinate");
-        previous=edit[0];changed.set(previous,apply(a[previous],edit[1],element));
+        if(!Array.isArray(edit)||edit.length!==2||!integer(edit[0])||edit[0]<=previous||edit[0]>=storage.length)invalid("item coordinate");
+        previous=edit[0];
+        edits.push({at:previous,remove:1,insert:[apply(nativeSequenceAt(storage,previous),edit[1],element)]});
       }
-      const result=a.slice();for(const [i,value] of changed)result[i]=value;
-      return Object.freeze(result);
+      return splice(a,t,edits,root);
     }
     if(fields&&exact(p,["fields"])){
       const edits=p.fields;
@@ -296,9 +328,10 @@ export function applyNativeValueDelta(before,patch,type){
     if(nativeChoiceCases(t)&&exact(p,["case"])){
       const choice=p.case,selected=nativeCaseType(t,choice?.tag);
       if(!exact(choice,["tag","patch"])||selected===undefined||a.tag!==choice.tag)invalid("choice tag");
-      return Object.freeze({tag:a.tag,value:apply(a.value,choice.patch,selected)});
+      const value=apply(a.value,choice.patch,selected);
+      return typed?variant(t,a.tag,value):Object.freeze({tag:a.tag,value});
     }
     invalid("constructor or type");
   }
-  return apply(before,patch,type);
+  return apply(before,patch,type,true);
 }

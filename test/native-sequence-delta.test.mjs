@@ -364,3 +364,43 @@ test("value-delta receipts and native journal replay agree for records with larg
     try{assert.deepEqual(restored.snapshot(),expected);}finally{restored.close();}
   }
 });
+
+test("replica sparse nested changes allocate only touched GS blocks and materialize only demanded wire paths",()=>{
+  const n=65536,rows=4096,type="record(rows:seq(record(id:int,values:ints)),stamp:int)",
+    hash=i=>String(i).padStart(64,"0"),
+    contract={contractHash:hash(7),modelHash:hash(8),fields:[{name:"account",type}],views:[],
+      presentation:{children:[],bindings:[]},transaction:{valueDelta:true,sequenceDelta:true}},
+    snapshot={contractHash:contract.contractHash,modelHash:contract.modelHash,revision:0,stateHash:hash(0),state:{
+      account:{rows:Array.from({length:rows},(_,i)=>({id:String(i),values:i===4000?Array.from({length:n},(_,j)=>String(j)):["0","1"]})),stamp:"0"}}},
+    replica=createNativeAppReplica(contract,snapshot);
+  const read=(...path)=>replica.value("state.account",path);
+  assert.equal(read("rows",4000,"values",30000),"30000");
+  assert.equal(replica.storageMetrics().materializedCells,0);
+  let previous=0;
+  for(let i=1;i<=20;i++){
+    const receipt={status:"applied",contractHash:contract.contractHash,modelHash:contract.modelHash,
+      baseRevision:i-1,baseStateHash:hash(i-1),revision:i,stateHash:hash(i),
+      delta:{state:{},views:{},values:{state:{account:{fields:{
+        stamp:{value:String(i)},rows:{items:{length:rows,edits:[[4000,{fields:{values:{items:{length:n,edits:[[30000,{value:String(-i)}]]}}}}]]}}
+      }}},views:{}}}};
+    const before=replica.storageMetrics();
+    assert.deepEqual(replica.applyDelta(receipt),[]);
+    assert.equal(read("rows",4000,"values",30000),String(-i));assert.equal(read("stamp"),String(i));
+    const after=replica.storageMetrics();
+    assert.equal(after.materializedCells,0);assert.equal(after.flatCopiedCells,0);
+    assert.ok(after.allocatedLeafCells-before.allocatedLeafCells<=256,JSON.stringify(after));
+    assert.equal(after.patchedSequenceCells-before.patchedSequenceCells,4);
+    previous=i;
+  }
+  assert.equal(replica.revision(),previous);
+  assert.equal(read("rows",4001,"values",0),"0");
+  const full=replica.value("state.account");
+  assert.equal(full.rows[4000].values[30000],"-20");
+  assert.equal(full.rows[4000].values[30001],"30001");
+  assert.equal(snapshot.state.account.rows[4000].values[30000],"30000");
+  assert.ok(Object.isFrozen(full.rows[4000].values));
+  const final=replica.storageMetrics();
+  assert.ok(final.materializedCells>=n+rows);
+  assert.equal(replica.value("state.account"),full);
+  assert.deepEqual(replica.storageMetrics(),final);
+});
