@@ -29,6 +29,21 @@ function expressions(roots,maxCharacters=Infinity,bindings=false){
     }
     const rule=nativeOperatorSyntax[e.op];
     if(!rule)throw new Error("Unsupported canonical source operation "+e.op);
+    // Recover a chain only from the exact left-associated conjunction.
+    // A shared spelling alone is not enough: the middle typed expression
+    // must also be identical. Keep grouping of every other conjunction.
+    if(e.op==="and"){
+      const [left,right]=args,a=left.relation,b=right.relation;
+      if(a&&b?.single&&(a.end===b.start||
+          nativeExpressionObjectHash(a.end)===nativeExpressionObjectHash(b.start))){
+        return {text:concat([left.text,b.suffix]),left:right.left,relation:{start:a.start,end:b.end}};
+      }
+    }
+    if(rule.chain){
+      const suffix=concat([" ",rule.token," ",child(args[1],rule.right)]);
+      return {text:concat([child(args[0],rule.left),suffix]),left:rule.left,
+        relation:{start:e.args[0],end:e.args[1],suffix,single:true}};
+    }
     const parts=rule.kind==="conditional"?
       [child(args[0],rule.left+1)," ",rule.token," ",child(args[1],rule.right)," ",rule.delimiter," ",child(args[2],rule.right)]:
       rule.kind==="prefix"?[rule.token,child(args[0],rule.right)]:[child(args[0],rule.left)," ",rule.token," ",child(args[1],rule.right)];

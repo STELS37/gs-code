@@ -133,6 +133,63 @@ test("the live continuation parser compiles and verifies its own GS control modu
   }finally{await verifier.close();}
 });
 
+test("ordered relation chains share operands and preserve the canonical typed graph",async()=>{
+  const relations=["<","<=",">",">="];
+  const chained=[],expanded=[];
+  for(const [i,a] of relations.entries())for(const [j,b] of relations.entries()){
+    const head="fn cmp"+i+j+"(x:int,y:int,z:int)->bool=";
+    chained.push(head+"x"+a+"y"+b+"z;");
+    expanded.push(head+"x"+a+"y && y"+b+"z;");
+  }
+  chained.push(
+    "fn bounds(x:int,lo:int,hi:int)->int requires lo<=hi ensures lo<=result<=hi = x<lo?lo:x>hi?hi:x;",
+    "fn mix(x:int)->bool=0<=x<10>=x;",
+    "fn grouping(x:int)->bool=(0<=x<=10)==true;",
+    "fn precedence(x:int)->bool=x<0 || 0<=x<=10 && x!=5;",
+    "fn right_group(x:int)->bool=0<=x && (x<=10 && 10>=x);",
+    "fn partial(x:int)->int requires x>=0 ensures result==x=x;",
+    "fn guard(x:int)->bool ensures true = 0<=x<=partial(x);",
+    "fn middle(x:int)->bool requires x>=0 ensures true = 0<=partial(x)<=10;",
+    "fn let_chain(x:int)->bool=let v=x*x in 0<=v<100;"
+  );
+  expanded.push(
+    "fn bounds(x:int,lo:int,hi:int)->int requires lo<=hi ensures lo<=result && result<=hi = x<lo?lo:x>hi?hi:x;",
+    "fn mix(x:int)->bool=0<=x && x<10 && 10>=x;",
+    "fn grouping(x:int)->bool=(0<=x && x<=10)==true;",
+    "fn precedence(x:int)->bool=x<0 || 0<=x && x<=10 && x!=5;",
+    "fn right_group(x:int)->bool=0<=x && (x<=10 && 10>=x);",
+    "fn partial(x:int)->int requires x>=0 ensures result==x=x;",
+    "fn guard(x:int)->bool ensures true = 0<=x && x<=partial(x);",
+    "fn middle(x:int)->bool requires x>=0 ensures true = 0<=partial(x) && partial(x)<=10;",
+    "fn let_chain(x:int)->bool=let v=x*x in 0<=v && v<100;"
+  );
+  const compare=(op,a,b)=>op==="<"?a<b:op==="<="?a<=b:op===">"?a>b:a>=b;
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(chained.join("\n"),{schema}),q=compileNative(expanded.join("\n"),{schema});
+    assert.equal(p.semanticHash,q.semanticHash);
+    const rendered=renderNativeSource(p);
+    assert.match(rendered,/lo <= result <= hi/);
+    assert.match(rendered,/0 <= x < 10 >= x/);
+    assert.equal(compileNative(rendered,{schema}).semanticHash,p.semanticHash);
+    const values=[-100000000000000000001n,-1n,0n,1n,100000000000000000001n];
+    for(const [i,a] of relations.entries())for(const [j,b] of relations.entries())
+      for(const x of values)for(const y of values)for(const z of values)
+        assert.equal(runNativeProgram(p,"cmp"+i+j,{x:x.toString(),y:y.toString(),z:z.toString()}),compare(a,x,y)&&compare(b,y,z));
+    assert.equal(runNativeProgram(p,"guard",{x:-1}),false);
+    assert.equal(runNativeProgram(p,"guard",{x:1}),true);
+    assert.equal(runNativeProgram(p,"middle",{x:11}),false);
+    assert.equal(compileNativeDelta(p,"mix = 0<=x<10>=x;").semanticHash,p.semanticHash);
+    const verifier=await createNativeVerifier({solver:"native"});
+    try{
+      const report=await verifier.checkProgram(p);
+      for(const name of ["bounds","guard","middle"])
+        assert.equal(report.functions.find(f=>f.name===name).status,"proven");
+    }finally{await verifier.close();}
+  }
+  for(const bad of ["(0<=x)<=10","0<=true<=10","0<=x<","0<=x && x<=10<=true"])
+    assert.throws(()=>compileNative("fn f(x:int)->bool="+bad+";"),/GS /);
+});
+
 test("lexical definitions preserve the canonical typed program, scopes and lazy branches",async()=>{
   const source=[
     "fn let(in:int)->int=in+1;",

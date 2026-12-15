@@ -10,6 +10,7 @@ test("GS grammar is shared by lexical, parsing and lossless source projection",(
   const expected={"||":["or",1],"&&":["and",2],"==":["eq",3],"!=":["ne",3],"<":["lt",4],"<=":["lte",4],">":["gt",4],">=":["gte",4],"+":["add",5],"-":["sub",5],"*":["mul",6]};
   assert.deepEqual(Object.fromEntries(Object.entries(nativeInfix).map(([token,r])=>[token,[r.op,r.left]])),expected);
   assert.equal(Object.keys(nativeOperatorSyntax).length,14);
+  assert.deepEqual(Object.values(nativeInfix).filter(r=>r.chain).map(r=>r.token).sort(),["<","<=",">",">="]);
   for(const r of [...Object.values(nativeInfix),...Object.values(nativePrefix),nativeConditional]){
     assert.equal(lexNative(r.token)[0].s,r.token);
     if(r.delimiter)assert.equal(lexNative(r.delimiter)[0].s,r.delimiter);

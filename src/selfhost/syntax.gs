@@ -1,5 +1,7 @@
 // The canonical expression grammar. Each named function exports a rule:
 // [opening UTF-16 unit, second unit or -1, precedence, operand binding].
+// Ordered relations additionally carry a chain flag (1). Adjacent relations
+// form a lazy conjunction with the intervening typed operand shared.
 // For a conditional the second unit is its closing delimiter.
 // The canonical IR operation is the suffix of the function name.
 
@@ -24,24 +26,28 @@ fn infix_ne() -> ints
   = ints(33,61,3,4);
 
 fn infix_lt() -> ints
-  ensures ints_len(result) == 4
+  ensures ints_len(result) == 5
   ensures ints_get(result,2,0) >= 1 && ints_get(result,3,0) == ints_get(result,2,0)+1
-  = ints(60,-1,4,5);
+  ensures ints_get(result,4,0) == 1
+  = ints(60,-1,4,5,1);
 
 fn infix_lte() -> ints
-  ensures ints_len(result) == 4
+  ensures ints_len(result) == 5
   ensures ints_get(result,2,0) >= 1 && ints_get(result,3,0) == ints_get(result,2,0)+1
-  = ints(60,61,4,5);
+  ensures ints_get(result,4,0) == 1
+  = ints(60,61,4,5,1);
 
 fn infix_gt() -> ints
-  ensures ints_len(result) == 4
+  ensures ints_len(result) == 5
   ensures ints_get(result,2,0) >= 1 && ints_get(result,3,0) == ints_get(result,2,0)+1
-  = ints(62,-1,4,5);
+  ensures ints_get(result,4,0) == 1
+  = ints(62,-1,4,5,1);
 
 fn infix_gte() -> ints
-  ensures ints_len(result) == 4
+  ensures ints_len(result) == 5
   ensures ints_get(result,2,0) >= 1 && ints_get(result,3,0) == ints_get(result,2,0)+1
-  = ints(62,61,4,5);
+  ensures ints_get(result,4,0) == 1
+  = ints(62,61,4,5,1);
 
 fn infix_add() -> ints
   ensures ints_len(result) == 4

@@ -7,12 +7,12 @@ const infix=Object.create(null),prefix=Object.create(null),byName=Object.create(
 let conditional;
 for(const [name,rule] of Object.entries(nativeFunctions)){
   const [kind,op]=name.split("_");
-  const [a,b,left,right]=rule().map(Number);
+  const [a,b,left,right,chain=0]=rule().map(Number);
   const first=String.fromCharCode(a),second=b<0?"":String.fromCharCode(b);
   const token=kind==="conditional"?first:first+second;
   const construction=nativeConstructionPlans[kind];
   if(!construction)throw new Error("Missing native construction plan "+kind);
-  const record=Object.freeze({kind,op,token,left,right,construction,...(kind==="conditional"?{delimiter:second}:{})});
+  const record=Object.freeze({kind,op,token,left,right,construction,...(chain?{chain:true}:{}),...(kind==="conditional"?{delimiter:second}:{})});
   if(Object.hasOwn(byName,op))throw new Error("Duplicate native syntax operation "+op);
   byName[op]=record;
   const table=kind==="infix"?infix:kind==="prefix"?prefix:null;

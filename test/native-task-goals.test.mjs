@@ -641,3 +641,20 @@ test("compact guarded relations compile to the same typed task without widening 
   const bool=compileNative("fn flag(x:int)->bool=x>=0;");
   assert.ok(compileNativeTask(bool,["flag: result==before.result"]));
 });
+
+test("ordered chains preserve task identity and construct the same verified bounded repair",async()=>{
+  const p=compileNative("fn limit(x:int,high:int)->int=x;");
+  const chain="limit when 0<=high: 0<=result<=high";
+  const expanded="limit when 0<=high: 0<=result && result<=high";
+  assert.deepEqual(compileNativeTask(p,[chain]),compileNativeTask(p,[expanded]));
+  const session=await createNativeEditSession({program:p});
+  try{
+    const repair=await session.repair({expectedRevision:0,goals:[chain],maxCandidates:1,reuseResearch:false});
+    assert.equal(repair.status,"solution");
+    assert.equal(repair.candidatesTried,1);
+    assert.equal(repair.preview.taskGoals.status,"proven");
+    await session.accept({expectedRevision:0,id:repair.preview.id});
+    for(const [x,high,expected] of [[-7,10,0],[5,10,5],[20,10,10],[4,-1,4]])
+      assert.equal((await session.run({expectedRevision:1,function:"limit",arguments:{x,high}})).value,String(expected));
+  }finally{await session.close();}
+});

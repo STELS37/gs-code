@@ -557,6 +557,17 @@ fn invoice(x:int,rate:int,fee:int)->int
 
 A `let name=expression, ... in expression` definition names a typed computation in the existing semantic graph. Later definitions can reference earlier ones. Names are lexical aliases, not eager assignments: unused or unselected computations retain GS's ordinary demand semantics. The same expressions may be used in contracts and source deltas. Export of graph-native programs can introduce these names when this makes the source smaller without changing the canonical program identity.
 
+### Ordered mathematical relations
+
+```gs
+fn debit(balance:int,amount:int)->int
+  requires 0<=amount<=balance
+  ensures result==balance-amount
+  = balance-amount;
+```
+
+Adjacent ordered comparisons lower to the existing lazy conjunction of typed relations. For example, `lo<=x<hi` has the same canonical identity as `lo<=x && x<hi`. Intermediate expressions are shared; source export recovers a chain where the same conjunction is represented. This syntax is available in expressions, contracts and task goals.
+
 ### Constructive result relations
 
 An exact result can be specified implicitly, for example `fn net(gross:int,fee:int)->int ensures result+fee==gross;`. GS isolates the integer result with the same exact polynomial machinery used by the compiler. Existing functions can also be changed by describing a relation rather than implementing an algorithm:

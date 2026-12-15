@@ -49,7 +49,11 @@ function atom(s,peek){
   return atomTable[head*8+(paren?4:0)+callable];
 }
 function startProduction(f,rule,left,operatorPos){
-  f.rule=rule;f.args=rule.construction.initial?[left]:[];
+  f.rule=rule;
+  const continuing=rule.chain&&f.chainRight!==undefined;
+  f.chainPrefix=continuing?left:undefined;
+  f.args=rule.construction.initial?[continuing?f.chainRight:left]:[];
+  f.chainRight=undefined;
   f.operatorPos=operatorPos;f.pc=0;
 }
 export function createNativeExpressionParser({peek,take,match,need,ident,peekPosition,signatures,variableName,
@@ -61,6 +65,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,peekPos
     const f=frames[level]??(frames[level]={minimum:0,tail:null,origin:undefined,left:undefined,
       rule:null,call:null,args:null,operatorPos:0,pc:0,state:0,op:null,callee:null,signature:null});
     f.minimum=minimum;f.tail=tails[0][minimum];f.origin=undefined;f.scope=scope;f.binding=null;
+    f.chainRight=undefined;f.chainPrefix=undefined;
     return f;
   }
   function clearProduction(f){
@@ -150,6 +155,12 @@ export function createNativeExpressionParser({peek,take,match,need,ident,peekPos
           if(binding===undefined){
             current.left=rule.op===undefined?current.args[0]:
               checked(rule.op,current.args,plan.origin?current.origin:current.operatorPos);
+            if(rule.chain){
+              if(current.chainPrefix!==undefined)
+                current.left=checked("and",[current.chainPrefix,current.left],current.operatorPos);
+              current.chainRight=current.args[1];
+            }
+            current.chainPrefix=undefined;
             if(plan.finish)current.tail=tails[1][current.minimum];
           }
         }
@@ -164,7 +175,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,peekPos
         continue;
       }
       const value=current.left;
-      current.left=undefined;current.scope=undefined;
+      current.left=undefined;current.scope=undefined;current.chainRight=undefined;current.chainPrefix=undefined;
       if(!level)return value;
       current=frames[--level];current.args.push(value);
     }
