@@ -189,7 +189,8 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
       s.referencedRecords>s.records||s.uniqueFragments!==(whole?.count??snapshot.locations.length)||
       s.uniqueFragments>s.inlineOccurrences||s.logicalBytes<s.encodedBytes)
       fail("invalid fragment snapshot counters");
-    const count=summaries.reduce((n,r)=>n+(r.goalCount??r.operationCount),0);
+    let count=0;
+    for(const row of summaries)count+=row.goalCount??row.operationCount;
     if(s.inlineOccurrences+s.references!==count)fail("invalid fragment snapshot occurrence count");
     let previousSequence=0,previousSlot=-1;
     const restored=createNativeHashTupleIndex(2);

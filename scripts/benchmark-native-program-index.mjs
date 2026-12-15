@@ -12,7 +12,7 @@ import {performance} from "node:perf_hooks";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
-import {createNativeMemoryPostings} from "../src/native-agent-memory.mjs";
+import {createNativeMemoryPostings,createNativeMemoryRows,nativeTaskId} from "../src/native-agent-memory.mjs";
 import {createNativeProgramLocations,nativeRecoveredLocation,encodeNativeProgramIndex,createNativeSharedProgramIndexCodec,createNativeHashTupleIndex,createNativeSharedMemoryIndexCodec} from "../src/native-program-index.mjs";
 const median=xs=>{const a=xs.slice().sort((a,b)=>a-b),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
 const args=process.argv.slice(2),key=i=>createHash("sha256").update("program-index-benchmark:"+i).digest("hex");
@@ -274,7 +274,89 @@ async function selectionBenchmark(){
       checksum:rows[0].checksum,...(rows[0].postings?{storage:rows[0].postings}:{})}])),
     scope:"Independent workers retain identical primary identities and groups before the baseline. Measures five secondary selection indexes, including the new ordinal-to-row reference array, after two GCs. Synthetic groups and exact three-filter intersection; not whole agent memory or shared metadata."},null,2));
 }
-if(args[0]==="--selection-worker"){
+// Compare the same full logical summary rows in the original metadata
+// representation and in the paged primary catalog. No agent bodies or
+// secondary selection indexes participate in this isolated measurement.
+const primaryBaseline=key(-1);
+function primaryRow(i){
+  const revision=Math.floor(i/2),goalsHash=key(-revision-2),taskId=nativeTaskId(revision,primaryBaseline,goalsHash);
+  return i%2?{kind:"handoff",id:key(i),revision,baseline:primaryBaseline,goalsHash,
+    candidate:key(i+1000000000),taskId,functions:["f"+(revision%128)],operationCount:1}:
+    {kind:"task",id:taskId,revision,baseline:primaryBaseline,goalsHash,functions:["f"+(revision%128)],goalCount:1};
+}
+function primaryWorker(mode,count,directory,descriptor){
+  const before=collect(),start=performance.now(),codec=createNativeSharedMemoryIndexCodec(directory,{minObjects:1});
+  let opened=codec.open(descriptor,0),rows,map,shared;
+  try{
+    opened.readers.fragments.close();opened.readers.expressions.close();
+    if(mode==="legacy"){
+      rows=opened.metadata.summaries;map=new Map();
+      for(let i=0;i<rows.length;i++)map.set(rows[i].id,{sequence:i+1,summary:rows[i]});
+    }else if(mode==="shared"){
+      shared=createNativeMemoryRows();shared.attachShared(opened.readers.summaries,opened.readers.identities);
+      let sequence=0;
+      for(const summary of opened.metadata.summaries)shared.set(summary.id,{sequence:++sequence,summary});
+    }else throw new Error("Invalid primary worker mode");
+    // Keep exactly the resident data structures live during GC.
+    opened=undefined;globalThis.primaryBenchmarkRoots={rows,map,shared};
+    const openMs=performance.now()-start,after=collect(),peak=process.resourceUsage().maxRSS*1024;
+    const queries=Array.from({length:1024},(_,i)=>{
+      const ordinal=(Math.imul(i+1,2654435761)>>>0)%count;return {ordinal,row:primaryRow(ordinal)};
+    });
+    const at=performance.now();let checksum=0;
+    for(const {ordinal,row} of queries){
+      const actual=mode==="legacy"?map.get(row.id):shared.get(row.id);
+      assert.equal(actual.sequence,ordinal+1);assert.deepEqual(actual.summary,row);checksum+=actual.sequence;
+    }
+    const lookupMs=performance.now()-at,scanStart=performance.now();
+    let scanned=0,scanChecksum=0;
+    for(const row of mode==="legacy"?rows:(function*(){for(const entry of shared.values())yield entry.summary;})()){
+      scanChecksum+=row.revision+(row.kind==="task"?1:2);scanned++;
+    }
+    assert.equal(scanned,count);
+    return {openMs,lookupMs,scanMs:performance.now()-scanStart,checksum,scanChecksum,
+      peak,delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),
+      ...(shared?{stats:shared.stats()}:{})};
+  }finally{opened?.reader.close();shared?.clear();}
+}
+async function primaryBenchmark(){
+  const count=Number(args[1]??100000),agents=Number(args[2]??4),repeats=Number(args[3]??3);
+  if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Invalid primary benchmark dimensions");
+  const root=mkdtempSync(path.join(tmpdir(),"gs-primary-index-bench-")),exec=promisify(execFile),script=fileURLToPath(import.meta.url),
+    codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1}),runs={legacy:[],shared:[]},
+    locations=createNativeProgramLocations(),fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3);
+  try{
+    const rows=Array.from({length:count},(_,i)=>primaryRow(i));
+    for(const row of rows)locations.appendVerified(row.id);
+    fragments.insert(key(-1000000000),[1,0]);
+    const source={summaries:rows,fragments:{stats:{},locations:fragments.sortedSource()},
+      expressions:{stats:{},locations:nodes.sortedSource()}};
+    const legacy=codec.stageDirect(source,0),shared=codec.stageDirect({...source,pagedSummaries:true,primary:locations.sortedSource()},0),
+      descriptors={legacy:legacy.descriptor,shared:shared.descriptor};
+    try{legacy.publish();shared.publish();}finally{legacy.discard();shared.discard();}
+    locations.clear();fragments.clear();nodes.clear();rows.length=0;
+    for(let i=0;i<repeats;i++)for(const mode of i%2?["shared","legacy"]:["legacy","shared"]){
+      const batch=await Promise.all(Array.from({length:agents},()=>exec(process.execPath,["--expose-gc",script,
+        "--primary-worker",mode,String(count),root,JSON.stringify(descriptors[mode])])));
+      runs[mode].push(batch.map(({stdout})=>JSON.parse(stdout)));
+    }
+    const all=Object.values(runs).flat(2);
+    for(const row of all){assert.equal(row.checksum,all[0].checksum);assert.equal(row.scanChecksum,all[0].scanChecksum);}
+    console.log(JSON.stringify({records:count,agents,repeats,queries:1024,
+      result:Object.fromEntries(Object.entries(runs).map(([mode,batches])=>{
+        const rows=batches.flat(),sum=(batch,k)=>batch.reduce((n,r)=>n+r.delta[k],0);
+        return [mode,{openMs:median(rows.map(r=>r.openMs)),lookupMs:median(rows.map(r=>r.lookupMs)),
+          scanMs:median(rows.map(r=>r.scanMs)),memory:median(batches.map(b=>sum(b,"accounted"))),
+          pss:median(batches.map(b=>sum(b,"pss"))),fileBytes:descriptors[mode].bytes,peakRSS:median(rows.map(r=>r.peak)),
+          ...(rows[0].stats?{sample:rows[0].stats}:{})}];
+      })),scope:"Independent processes load identical synthetic task/handoff summaries from the old full metadata attachment or the paged primary attachment. Includes full file verification and constructing the primary lookup, excludes secondary selection indexes, journal replay and model work. Resident incremental heapUsed plus arrayBuffers and PSS sampled after two GCs; PSS excludes the kernel file cache. File creation untimed. Exact random lookup and full sequential scan checksums agree."},null,2));
+  }finally{locations.clear();fragments.clear();nodes.clear();rmSync(root,{recursive:true,force:true});}
+}
+if(args[0]==="--primary-worker"){
+  console.log(JSON.stringify(primaryWorker(args[1],Number(args[2]),args[3],JSON.parse(args[4]))));
+}else if(args[0]==="--primary-metadata"){
+  await primaryBenchmark();
+}else if(args[0]==="--selection-worker"){
   console.log(JSON.stringify(selectionWorker(args[1],Number(args[2]))));
 }else if(args[0]==="--selection-index"){
   await selectionBenchmark();

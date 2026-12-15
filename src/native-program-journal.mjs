@@ -534,7 +534,11 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       handoffSnapshot:()=>{
         refresh();const revision=head.revision;
         return {revision,state:handoffState,taskState,changesSince:after=>changedHandoffs(after,revision),
-          changedTasksSince:after=>changedTasks(after,revision)};
+          changedTasksSince:after=>changedTasks(after,revision),
+          *nonPendingHandoffs(){
+            yield* retiredHandoffs.keys();yield* forgottenHandoffs.keys();yield* handoffReceipts.keys();
+          },
+          forgottenTaskIds:()=>forgottenTasks.keys()};
       }
     });
   }

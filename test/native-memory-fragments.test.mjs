@@ -709,3 +709,88 @@ test("semantic posting lists preserve singleton, ordered and wide exact record c
   assert.equal(postings.stats().smallGroups,2999);
   postings.clear();assert.deepEqual(postings.stats(),{groups:0,entries:0,singletons:0,smallGroups:0,denseGroups:0,sparseGroups:0,allocatedBytes:0});
 });
+
+test("paged primary summaries preserve exact mixed selections and task dependencies across generations",t=>{
+  const dir=fixture(t),retired=new Set(),config={...opts,indexCheckpointMinRecords:16,indexCheckpointMaxRatio:16,
+    sharedIndexMinObjects:1,handoffSnapshot:()=>({revision:retired.size,
+      state:id=>({state:retired.has(id)?"retired":"pending"}),
+      taskState:()=>({state:"available"})})};
+  let memory=openNativeAgentMemory(dir,config);
+  const tasks=[],handoffs=[];
+  try{
+    for(let i=0;i<96;i++){
+      const record=task(i,["f=before.result+"+(i+1),...(i%2?["g=before.result+2"]:[])]);
+      memory.putTask(record);tasks.push(record);
+      const id=memory.putHandoff({revision:i,baseline:program.semanticHash,candidate:hashObject(["mixed",i]),
+        taskId:record.id,operations:[]});
+      handoffs.push(id);if(i%7===0)retired.add(id);
+    }
+    const expected=memory.list({limit:1000}),filtered=memory.list({kind:"task",functionName:"g",offset:4,limit:13}),
+      pending=memory.list({kind:"handoff",state:"pending",offset:3,limit:17});
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,192);
+    const primary=memory.selectionStorage().primary;
+    assert.equal(primary.sharedRecords,192);assert.equal(primary.localRecords,0);
+    assert.equal(primary.identities.sharedObjects,192);assert.equal(primary.identities.keyBytes,0);
+    assert.ok(primary.sharedPages.cachedPages<=8);
+    assert.deepEqual(memory.list({limit:1000}),expected);
+    assert.deepEqual(memory.list({kind:"task",functionName:"g",offset:4,limit:13}),filtered);
+    assert.deepEqual(memory.list({kind:"handoff",state:"pending",offset:3,limit:17}),pending);
+    for(const i of [0,33,63,95]){
+      assert.deepEqual(memory.taskDependents([tasks[i].id]).get(tasks[i].id),[handoffs[i]]);
+      assert.equal(memory.handoffTaskIds([handoffs[i]]).get(handoffs[i]),tasks[i].id);
+      assert.equal(memory.get(handoffs[i]).taskId,tasks[i].id);
+      assert.deepEqual(memory.get(tasks[i].id),tasks[i]);
+    }
+    const next=task(96,common);memory.putTask(next);
+    const extended=memory.selectionStorage().primary;
+    assert.equal(extended.sharedRecords,192);assert.equal(extended.localRecords,1);
+    assert.equal(extended.identities.tailObjects,1);
+    assert.deepEqual(memory.get(next.id),next);
+    assert.equal(memory.list({kind:"task"}).total,97);
+  }finally{memory.close();}
+});
+
+test("lifecycle exception selections count and filter shared ordinals without loading summary pages",t=>{
+  const dir=fixture(t),states=new Map(),forgotten=new Set(),history=[];
+  const config={...opts,indexCheckpointMinRecords:16,indexCheckpointMaxRatio:16,sharedIndexMinObjects:1,
+    handoffSnapshot:()=>({revision:history.length,
+      state:(id,taskId)=>forgotten.has(taskId)?{state:"forgotten"}:states.get(id)??{state:"pending"},
+      taskState:id=>({state:forgotten.has(id)?"forgotten":"available"}),
+      nonPendingHandoffs:()=>states.keys(),forgottenTaskIds:()=>forgotten.keys(),
+      changesSince:after=>history.slice(after).filter(row=>row.handoff).map(row=>row.handoff),
+      changedTasksSince:after=>history.slice(after).filter(row=>row.task).map(row=>row.task)})};
+  let memory=openNativeAgentMemory(dir,config);const tasks=[],handoffs=[];
+  try{
+    for(let i=0;i<96;i++){
+      const record=task(i,["f=before.result+"+(i+1),...(i%2?["g=before.result+2"]:[])]);
+      memory.putTask(record);tasks.push(record);
+      handoffs.push(memory.putHandoff({revision:i,baseline:program.semanticHash,candidate:hashObject(["exceptions",i]),
+        taskId:record.id,operations:[]}));
+    }
+    states.set(handoffs[0],{state:"retired",retiredRevision:1});history.push({handoff:handoffs[0]});
+    states.set(handoffs[70],{state:"integrated",acceptedRevision:2});history.push({handoff:handoffs[70]});
+    forgotten.add(tasks[35].id);history.push({task:tasks[35].id});
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list({limit:0}).total,190);
+    assert.equal(memory.selectionStorage().lifecycle.exceptions,4);
+    const reads=memory.selectionStorage().primary.sharedPages.reads;
+    assert.equal(memory.list({kind:"task",functionName:"g",limit:0}).total,47);
+    assert.equal(memory.list({kind:"handoff",state:"pending",limit:0}).total,93);
+    assert.equal(memory.list({state:"retired",limit:0}).total,1);
+    assert.equal(memory.list({state:"integrated",limit:0}).total,1);
+    assert.equal(memory.selectionStorage().primary.sharedPages.reads,reads);
+    const selected=memory.list({state:"retired",limit:1});
+    assert.equal(selected.records[0].id,handoffs[0]);assert.equal(selected.records[0].retiredRevision,1);
+    states.delete(handoffs[0]);history.push({handoff:handoffs[0]});
+    assert.equal(memory.list({state:"pending",limit:0}).total,94);
+    assert.equal(memory.selectionStorage().lifecycle.examined,1);
+    const extra=task(96,common);memory.putTask(extra);
+    const extraId=memory.putHandoff({revision:96,baseline:program.semanticHash,candidate:hashObject("new exception row"),
+      taskId:extra.id,operations:[]});
+    assert.equal(memory.list({state:"pending",limit:0}).total,95);
+    states.set(extraId,{state:"retired",retiredRevision:5});history.push({handoff:extraId});
+    assert.equal(memory.list({state:"pending",limit:0}).total,94);
+    assert.equal(memory.list({state:"retired",limit:0}).total,1);
+  }finally{memory.close();}
+});

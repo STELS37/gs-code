@@ -340,7 +340,8 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
       restored.insert(key,[sequence,slot,node]);
     }
     locations=restored;
-    for(let i=0;i<summaries.length;i++)if(summaries[i].kind==="handoff")handoffSequences.add(i+1);
+    let sequence=0;
+    for(const summary of summaries){sequence++;if(summary.kind==="handoff")handoffSequences.add(sequence);}
     ({storedNodes,reusedNodes,pooledRecords,packedGoals}=s);
     packedOperations=s.packedOperations??0;programReferences=s.programReferences??0;
   }

@@ -491,3 +491,45 @@ test("streamed tuple generations match the original checkpoint bytes, sort only 
     assert.equal(readdirSync(dir).filter(n=>n.startsWith(".stage-index-")).length,0);
   }finally{fragments.clear();nodes.clear();}
 });
+
+test("paged primary directory must exactly match authenticated summaries and cannot publish a mismatched index",t=>{
+  const dir=fixture(t),codec=createNativeSharedMemoryIndexCodec(dir,{minObjects:1}),keys=createNativeProgramLocations(),
+    fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3);
+  const summaries=Array.from({length:257},(_,i)=>({kind:"task",id:hashObject(["paged-primary",i]),
+    revision:i,baseline:hashObject("baseline"),goalsHash:hashObject(["goals",i]),functions:["f"],goalCount:1}));
+  for(const summary of summaries)keys.appendVerified(summary.id);
+  const snapshot={summaries,pagedSummaries:true,primary:keys.sortedSource(),fragments:{stats:{},locations:fragments.sortedSource()},
+    expressions:{stats:{},locations:nodes.sortedSource()}};
+  const staged=codec.stageDirect(snapshot,1);
+  try{
+    const opened=staged.publish({adopt:true});
+    try{
+      assert.equal(opened.metadata.summaries.length,257);
+      assert.equal(opened.readers.identities.count,257);
+      for(const i of [256,0,128,32,64,190]){
+        assert.equal(opened.readers.identities.find(summaries[i].id),i);
+        assert.deepEqual(opened.readers.summaries.at(i),summaries[i]);
+      }
+      assert.throws(()=>{opened.readers.summaries.at(0).functions.push("corruption");},TypeError);
+      assert.deepEqual([...opened.readers.summaries],summaries);
+      assert.ok(opened.readers.summaries.stats().cachedPages<=8);
+    }finally{opened.reader.close();}
+  }finally{staged.discard();}
+  const wrong=createNativeProgramLocations();
+  for(let i=0;i<summaries.length;i++)wrong.appendVerified(i===0?summaries[1].id:i===1?summaries[0].id:summaries[i].id);
+  const invalid=codec.stageDirect({...snapshot,primary:wrong.sortedSource()},2);
+  try{assert.throws(()=>invalid.publish(),/primary key differs from summary identity/);}
+  finally{invalid.discard();wrong.clear();}
+  assert.equal(readdirSync(dir).filter(name=>name.startsWith(".index-")).length,1);
+  assert.equal(readdirSync(dir).filter(name=>name.startsWith(".stage-index-")).length,0);
+  const file=path.join(dir,readdirSync(dir).find(name=>name.startsWith(".index-"))),data=readFileSync(file);
+  const live=codec.open(staged.descriptor,1),damaged=Buffer.from(data);
+  try{
+    damaged[damaged.length-1]^=1;writeFileSync(file,damaged);
+    assert.throws(()=>live.readers.summaries.at(256),/verified page changed/);
+  }finally{live.reader.close();writeFileSync(file,data);}
+  const offset=staged.descriptor.sections.reduce((n,s)=>n+s.bytes,0)+24+4;
+  data[offset]^=1;writeFileSync(file,data);
+  assert.throws(()=>codec.open(staged.descriptor,1),/primary key differs|shared index fingerprint|invalid shared index/);
+  keys.clear();fragments.clear();nodes.clear();
+});
