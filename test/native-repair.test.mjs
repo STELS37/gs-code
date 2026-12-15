@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
+import {compileNative} from "../src/native-language.mjs";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
@@ -236,6 +237,67 @@ test("Boolean combinations of integer relations construct a shared feasible witn
         }
     }finally{await s.close();}
   }
+});
+
+test("convex new goals construct witnesses inside existing nonconvex contracts",async()=>{
+  const cases=[
+    {source:"fn f(x:int)->int ensures result!=x=x-1;",
+      goals:["f: result>=x"],expected:(x,h)=>x+1n},
+    {source:"fn f(x:int)->int ensures result<=x-2 || result>=x+2=x-2;",
+      goals:["f: result>=x"],expected:(x,h)=>x+2n},
+    {source:"fn f(x:int)->int ensures result<=x-2 || result>=x+2=x+2;",
+      goals:["f: result<=x"],expected:(x,h)=>x-2n},
+    {source:"fn f(x:int,h:int)->int requires h>=0 ensures result==0 || result>=h=0;",
+      goals:["f: result>=1"],expected:(x,h)=>h>1n?h:1n},
+    {source:"fn f(x:int,h:int)->int ensures result!=x=x-1;",
+      goals:["f when h>=0: result>=x"],expected:(x,h)=>h>=0n?x+1n:x-1n},
+    {source:"fn f(x:int,h:int)->int requires h>=0 ensures result!=x+100=x+10;",
+      goals:["f: result>=x && result<=x+h"],expected:(x,h)=>x+(h<10n?h:10n)}
+  ];
+  for(const {source,goals,expected} of cases){
+    for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+      const s=await createNativeEditSession({program:compileNative(source,{schema})});
+      try{
+        const r=await request(s,goals,{maxCandidates:1,reuseResearch:false});
+        assert.equal(r.status,"solution",JSON.stringify({source,goals,result:r}));
+        assert.equal(r.candidateSites,0);
+        assert.equal(r.candidatesTried,1);
+        assert.equal(r.attempts[0].kind,"constructive-relation");
+        assert.equal(r.preview.status,"proven");
+        assert.equal(r.preview.taskGoals.status,"proven");
+        assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+        await s.accept({expectedRevision:0,id:r.preview.id});
+        for(const x of [-10n,-1n,0n,1n,10n,100000000000000000000n]){
+          for(const h of [-1n,0n,1n,2n,9n,10n,11n,100n]){
+            if(source.includes("requires h>=0")&&h<0n)continue;
+            const args={x:String(x),...(source.includes("h:int")?{h:String(h)}:{})};
+            const actual=(await s.run({expectedRevision:1,function:"f",arguments:args})).value;
+            assert.equal(actual,String(expected(x,h)),JSON.stringify({source,goals,args}));
+          }
+        }
+      }finally{await s.close();}
+    }
+  }
+});
+
+test("input-only contract alternatives do not enlarge a convex result repair",async()=>{
+  const source="fn f(x:int,h:int)->int requires h>=0 ensures h==0 || h>0 ensures result>=x=x+10;";
+  const s=await createNativeEditSession({source});
+  try{
+    const r=await request(s,["f: result<=x+h"],{maxCandidates:1,reuseResearch:false});
+    assert.equal(r.status,"solution");
+    const expected=compileNative(source.replace("=x+10;","=x+10>x+h?x+h:x+10;"));
+    assert.equal(r.preview.semanticHash,expected.semanticHash);
+  }finally{await s.close();}
+});
+
+test("a convex goal cannot silently fill an excluded result interval",async()=>{
+  const s=await createNativeEditSession({source:"fn f(x:int)->int ensures result<=x-2 || result>=x+2=x-2;"});
+  try{
+    const r=await request(s,["f: result>=x-1 && result<=x+1"],{maxCandidates:1,reuseResearch:false});
+    assert.notEqual(r.status,"solution");
+    assert.equal((await s.status({limit:0})).pending.length,0);
+  }finally{await s.close();}
 });
 
 test("Boolean result synthesis needs no enumeration of implementation expressions",async()=>{

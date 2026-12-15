@@ -65,11 +65,13 @@ function intervalResult({baseline,rows,resultName,isolate,force}){
 // possible values. No expansion into disjunctive normal form is needed.
 // Unsupported residual predicates remain in the candidate tests and in
 // the independent proof obligations, not treated as established facts.
-function booleanResult({baseline,rows,resultName,isolate,force}){
-  const type=baseline.type;
+function booleanResult(options){
+  const {baseline,rows,resultName,isolate,force}=options,type=baseline.type;
   if(type!=="int"&&type!=="bool")return;
   const endpoints=new Map();
-  let complex=false,mentionsResult=false;
+  let complex=false,mentionsResult=false,taskHasRange=false;
+  const nonConvex=e=>e.type==="bool"&&(["or","not","ne","if"].includes(e.op)||
+    e.op==="eq"&&e.args[0].type==="bool");
   function addEndpoint(expression,guard){
     const key=nativeExpressionObjectHash(expression),prior=endpoints.get(key);
     if(prior){
@@ -84,8 +86,7 @@ function booleanResult({baseline,rows,resultName,isolate,force}){
       if(seen.has(e))continue;
       seen.add(e);
       if(e.op==="var"&&e.name===resultName){
-        mentionsResult=true;
-        if(taskGoal&&type==="bool")complex=true;
+        if(taskGoal){mentionsResult=true;if(type==="bool")complex=true;}
       }
       if(type==="bool"&&e.op==="eq"&&e.args.some(a=>a.op==="var"&&a.name===resultName)&&
         !e.args.every(a=>a.op==="var"&&a.name===resultName)){
@@ -93,15 +94,14 @@ function booleanResult({baseline,rows,resultName,isolate,force}){
         const other=e.args.find(a=>!(a.op==="var"&&a.name===resultName));
         let nestedResult=false;
         mapNativeExpressionGraph([other],n=>{if(n.op==="var"&&n.name===resultName)nestedResult=true;});
-        mentionsResult=true;
+        if(taskGoal)mentionsResult=true;
         if(!nestedResult)continue;
       }
-      if(taskGoal&&e.type==="bool"&&(["or","not","ne","if"].includes(e.op)||
-        e.op==="eq"&&e.args[0].type==="bool"))complex=true;
+      if(taskGoal&&nonConvex(e))complex=true;
       if(type==="int"){
         const bound=isolate(e.op==="ne"?{...e,op:"eq"}:e,resultName);
         if(bound){
-          mentionsResult=true;
+          if(taskGoal){mentionsResult=true;if(bound.kind!=="exact")taskHasRange=true;}
           addEndpoint(bound.expression,guard);
           // Strict bounds have already been shifted by the isolator.
           // Include complementary regions on the other side.
@@ -114,10 +114,22 @@ function booleanResult({baseline,rows,resultName,isolate,force}){
     }
   }
   for(const {guard,predicates,contract} of rows)if(!contract)collect(predicates,guard,true);
-  if(!(complex||force&&type==="bool")||!mentionsResult)return;
-  // Include the existing result contract: a task-satisfying alternative
-  // is not admissible if it violates an invariant.
-  for(const {guard,predicates,contract} of rows)if(contract)collect(predicates,guard,false);
+  const taskComplex=complex||force&&type==="bool";
+  if(!mentionsResult||!taskComplex&&!taskHasRange)return;
+  // The admissible result space is the intersection of new goals with
+  // the existing contract. Even a convex task can need disjunctive
+  // construction when the contract has holes or disconnected regions.
+  const contracts=rows.filter(row=>row.contract);
+  if(!taskComplex){
+    let contractComplex=false;
+    mapNativeExpressionGraph(contracts.flatMap(row=>row.predicates),(node,children)=>{
+      const dependent=node.op==="var"&&node.name===resultName||!!children?.some(Boolean);
+      if(dependent&&nonConvex(node))contractComplex=true;
+      return dependent;
+    });
+    if(!contractComplex)return;
+  }
+  for(const {guard,predicates} of contracts)collect(predicates,guard,false);
   function valid(value){
     return reduce(rows.map(({guard,predicates})=>{
       const substituted=mapNativeExpressionGraph(predicates,(e,args)=>
@@ -130,6 +142,13 @@ function booleanResult({baseline,rows,resultName,isolate,force}){
   let body=baseline;
   for(const {expression,guard} of [...endpoints.values()].reverse())
     body=conditional(both(guard,valid(expression)),expression,body);
+  // When only the contract is disjunctive, retain the ordinary interval
+  // projection whenever it is admissible. Search boundaries only when
+  // the new interval and the old contract require a different witness.
+  if(!taskComplex){
+    const preferred=intervalResult(options);
+    if(preferred)body=conditional(valid(preferred),preferred,body);
+  }
   return conditional(valid(baseline),baseline,body);
 }
 export function* nativeConstructiveResults(options){
