@@ -288,7 +288,20 @@ test("shared file prefix preserves exact identities, ordering and local verifica
     assert.deepEqual(encodeNativeProgramIndex(rows,index,receipts,restoredNames),raw);
     const stats=index.stats();
     assert.equal(stats.sharedObjects,count);assert.equal(stats.keyBytes,0);assert.equal(stats.tailObjects,0);
-    assert.ok(stats.allocatedBytes<400000,JSON.stringify(stats));
+    assert.equal(stats.sharedDiscriminatorBytes,count);
+    assert.ok(stats.allocatedBytes<400000+count,JSON.stringify(stats));
+    const absent=Array.from({length:10000},(_,i)=>hashObject(["absent-shared-prefix",i]));
+    assert.ok(absent.every(key=>!map.has(key)));
+    const missingBefore=index.stats();
+    assert.ok(index.getMany(absent).every(value=>value===undefined));
+    const missingAfter=index.stats();
+    assert.ok(missingAfter.sharedPrefixMisses-missingBefore.sharedPrefixMisses>9900);
+    assert.ok(missingAfter.sharedReads-missingBefore.sharedReads<100);
+    // A matching 24-bit route is not an identity. Deliberately preserve
+    // the first three bytes and change all remaining key material.
+    const collision=keys[0].slice(0,6)+("0".repeat(58));
+    assert.ok(!map.has(collision));
+    assert.equal(index.get(collision),undefined);
     const tail=hashObject("new tail");index.appendVerified(tail);
     assert.equal(index.get(tail),count);assert.equal(index.stats().tailObjects,1);
     assert.equal(index.get(keys[3]),nativeRecoveredLocation(3));

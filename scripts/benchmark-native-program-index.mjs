@@ -36,7 +36,7 @@ function locationWorker(mode,count,queries,directory,descriptor){
   index.clear();
   const before=collect(),start=performance.now();
   if(mode.startsWith("shared")){
-    const opened=createNativeSharedProgramIndexCodec(directory).open(descriptor,0);
+    const opened=createNativeSharedProgramIndexCodec(directory).open(descriptor,0,{discriminate:mode!=="shared-original"});
     index.attachShared(opened.reader);index.appendShared(count);
   }else for(let n=0;n<count;n++)index.set(key(n),nativeRecoveredLocation(n));
   const buildMs=performance.now()-start,after=collect();
@@ -54,6 +54,9 @@ function locationWorker(mode,count,queries,directory,descriptor){
     const result=index.get(requests[n]);assert.equal(result,nativeRecoveredLocation(order[n]));sum+=result;
   }
   const lookupMs=performance.now()-at,lookupStats=index.stats?.();
+  const absent=Array.from({length:queries},(_,n)=>key(count+n+1)),missStart=performance.now();
+  for(const value of absent)assert.equal(index.get(value),undefined);
+  const missMs=performance.now()-missStart,missStats=index.stats?.();
   // Repeat the same small hot working set. This distinguishes cacheable
   // agent demand from uniform random index access.
   const hot=Array.from({length:256},(_,i)=>key(i%count)),hotStart=performance.now();
@@ -66,13 +69,14 @@ function locationWorker(mode,count,queries,directory,descriptor){
   assert.equal(index.get(key(count+1)),undefined);
   const stats=index.stats?.();index.clear();
   return {before,after,delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),
-    buildMs,lookupMs,hotMs,lookupStats,checksum:sum,stats};
+    buildMs,lookupMs,hotMs,missMs,lookupStats,missStats,checksum:sum,stats};
 }
 async function locationBenchmark(){
   const count=Number(args[1]??500000),agents=Number(args[2]??4),repeats=Number(args[3]??3),queries=Math.min(count,100000);
   if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Expected positive index counts");
-  const exec=promisify(execFile),file=fileURLToPath(import.meta.url),includeShared=args[0]==="--shared-locations"||args[0]==="--batched-locations",
-    runs=includeShared?{map:[],compact:[],shared:[],...(args[0]==="--batched-locations"?{"shared-batched":[]}: {})}:{map:[],compact:[]};
+  const exec=promisify(execFile),file=fileURLToPath(import.meta.url),includeShared=["--shared-locations","--batched-locations","--prefix-locations"].includes(args[0]),
+    runs=includeShared?{map:[],compact:[],...(args[0]==="--prefix-locations"?{"shared-original":[]}:{}),shared:[],
+      ...(args[0]==="--batched-locations"?{"shared-batched":[]}: {})}:{map:[],compact:[]};
   let directory,descriptor;
   try{
     if(includeShared){
@@ -97,7 +101,7 @@ async function locationBenchmark(){
     return [mode,{medianPerProcess:Object.fromEntries(keys.map(k=>[k,median(all.map(r=>r.delta[k]))])),
       medianBatch:Object.fromEntries(keys.map(k=>[k,median(batches.map(batch=>batch.reduce((n,r)=>n+r.delta[k],0)))])),
       medianBuildMs:median(all.map(r=>r.buildMs)),medianLookupMs:median(all.map(r=>r.lookupMs)),
-      medianHotMs:median(all.map(r=>r.hotMs)),sample:all[0]}];
+      medianHotMs:median(all.map(r=>r.hotMs)),medianMissMs:median(all.map(r=>r.missMs)),sample:all[0]}];
   }));
   for(const value of Object.values(result))assert.equal(result.map.sample.checksum,value.sample.checksum);
   console.log(JSON.stringify({objects:count,agents,repeats,queries,...(descriptor?{sharedFileBytes:descriptor.bytes}:{}),result,
@@ -105,7 +109,7 @@ async function locationBenchmark(){
 }
 if(args[0]==="--location-worker"){
   console.log(JSON.stringify(locationWorker(args[1],Number(args[2]),Number(args[3]),args[4],args[5]?JSON.parse(args[5]):undefined)));
-}else if(["--locations","--shared-locations","--batched-locations"].includes(args[0])){
+}else if(["--locations","--shared-locations","--batched-locations","--prefix-locations"].includes(args[0])){
   await locationBenchmark();
 }else{
 const compare=args[0]==="--compare-locations",parameters=compare?args.slice(1):args;

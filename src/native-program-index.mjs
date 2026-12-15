@@ -209,7 +209,8 @@ export function createNativeProgramLocations(){
       return {format:shared?"shared-file-prefix":"packed-sha256-ordinals",objects:sharedSize+size,keyBytes,slotBytes:table.byteLength,
         verificationBytes:localVerification,allocatedBytes:keyBytes+table.byteLength+localVerification+scratch.byteLength+(file?.allocatedBytes??0),
         ...(file?{sharedObjects:sharedSize,tailObjects:size,sharedFileBytes:file.fileBytes,sharedReads:file.reads,
-          sharedReadBytes:file.bytesRead,sharedHits:file.hits,sharedBatches:file.batches}: {})};
+          sharedReadBytes:file.bytesRead,sharedHits:file.hits,sharedBatches:file.batches,
+          sharedPrefixMisses:file.prefixMisses,sharedDiscriminatorBytes:file.discriminatorBytes}: {})};
     },
     clear(){
       shared?.close();shared=undefined;sharedSize=0;sharedVerified=undefined;
@@ -354,7 +355,7 @@ function encodeSharedIndex(raw){
 // an additional copy of a compressed checkpoint. The OS caches its pages
 // once across processes. Each reader retains only a prefix directory, a
 // bounded bucket buffer, and local verification bits. No native addon.
-export function openNativeSharedProgramIndex(file,descriptor){
+export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true}={}){
   if(descriptor?.schema!==sharedSchema||!hash(descriptor.digest)||!natural(descriptor.bytes)||!natural(descriptor.objects))
     fail("invalid shared index descriptor");
   let fd=openSync(file,"r");
@@ -370,7 +371,8 @@ export function openNativeSharedProgramIndex(file,descriptor){
     const meta=Buffer.allocUnsafe(metaLength);readExact(fd,meta,0,metaLength,sharedHeader);
     const metadata=JSON.parse(meta.toString("utf8"));
     const digest=createHash("sha256").update(header).update(meta);
-    const directory=new Uint32Array(prefixCount+1),seen=new Uint8Array(Math.ceil(count/8));
+    const directory=new Uint32Array(prefixCount+1),seen=new Uint8Array(Math.ceil(count/8)),
+      discriminators=discriminate?new Uint8Array(count):undefined;
     const block=Buffer.allocUnsafe(2048*sharedEntry),previous=Buffer.allocUnsafe(32);
     let prefix=0;
     for(let base=0;base<count;base+=2048){
@@ -382,6 +384,7 @@ export function openNativeSharedProgramIndex(file,descriptor){
           (base+i>0&&previous.compare(block,at,at+32)>=0))fail("invalid shared index key order or ordinal");
         seen[Math.floor(ordinal/8)]|=1<<(ordinal%8);
         while(prefix<=p)directory[prefix++]=base+i;
+        if(discriminators)discriminators[base+i]=block[at+2];
         block.copy(previous,0,at,at+32);
       }
     }
@@ -394,7 +397,7 @@ export function openNativeSharedProgramIndex(file,descriptor){
     const hotCount=1024,ways=4,sets=hotCount/ways,hotKeys=Buffer.allocUnsafe(hotCount*32),
       hotOrdinals=new Uint32Array(hotCount),hotNext=new Uint8Array(sets);
     const blockEntries=Math.floor(bucket.length/sharedEntry);
-    let loadedStart=-1,loadedEnd=-1,reads=0,bytesRead=0,hits=0,batches=0;
+    let loadedStart=-1,loadedEnd=-1,reads=0,bytesRead=0,hits=0,batches=0,prefixMisses=0;
     const hotSet=()=>((key.readUInt32LE(0)^key.readUInt32LE(12)^key.readUInt32LE(28))>>>0)%sets;
     function cached(){
       const first=hotSet()*ways;
@@ -432,6 +435,32 @@ export function openNativeSharedProgramIndex(file,descriptor){
         if(cmp<0)hi=middle;else lo=middle+1;
       }
     }
+    // The verified sorted file implies a monotone third byte within
+    // each 16-bit prefix. One byte per object can prove an absent 24-bit
+    // prefix without any file read. Positive candidates still compare
+    // every byte of the SHA-256 identity before returning an ordinal.
+    function narrowedStart(p){
+      let lo=directory[p],hi=directory[p+1];
+      if(!discriminators)return lo;
+      const value=key[2];
+      while(lo<hi){
+        const mid=lo+Math.floor((hi-lo)/2);
+        if(discriminators[mid]<value)lo=mid+1;else hi=mid;
+      }
+      return lo;
+    }
+    function narrowedEnd(p,first){
+      const end=directory[p+1];
+      if(!discriminators)return end;
+      let at=first;
+      while(at<end&&discriminators[at]===key[2])at++;
+      return at;
+    }
+    function searchPrefix(p){
+      const first=narrowedStart(p),end=narrowedEnd(p,first);
+      if(first===end){prefixMisses++;return undefined;}
+      return search(first,end);
+    }
     function find(value){
       if(fd===undefined)fail("closed shared index");
       if(!hash(value))return undefined;
@@ -439,7 +468,7 @@ export function openNativeSharedProgramIndex(file,descriptor){
       const prior=cached();
       if(prior!==undefined)return prior;
       const p=key.readUInt16BE(0);
-      return search(directory[p],directory[p+1]);
+      return searchPrefix(p);
     }
     function findMany(values){
       if(fd===undefined)fail("closed shared index");
@@ -460,7 +489,10 @@ export function openNativeSharedProgramIndex(file,descriptor){
         const prior=cached();
         if(prior!==undefined){result[i]=prior;continue;}
         const p=key.readUInt16BE(0);
-        if(directory[p]===directory[p+1])continue;
+        const first=narrowedStart(p);
+        if(first===directory[p+1]||discriminators&&discriminators[first]!==key[2]){
+          prefixMisses++;continue;
+        }
         order[selectedCount++]=p*65536+i;
       }
       // Native integer sorting of (prefix,index) pairs avoids an O(n log n)
@@ -482,7 +514,7 @@ export function openNativeSharedProgramIndex(file,descriptor){
           const n=order[i]&65535,p=order[i]>>>16;
           key.write(values[n],0,32,"hex");
           const prior=cached();
-          result[n]=prior!==undefined?prior:search(directory[p],directory[p+1]);
+          result[n]=prior!==undefined?prior:searchPrefix(p);
         }
       }
       return result;
@@ -507,8 +539,10 @@ export function openNativeSharedProgramIndex(file,descriptor){
           }
         }
       },
-      stats:()=>({fileBytes:descriptor.bytes,reads,bytesRead,hits,batches,
-        allocatedBytes:directory.byteLength+bucket.byteLength+key.byteLength+one.byteLength+hotKeys.byteLength+hotOrdinals.byteLength+hotNext.byteLength}),
+      stats:()=>({fileBytes:descriptor.bytes,reads,bytesRead,hits,batches,prefixMisses,
+        discriminatorBytes:discriminators?.byteLength??0,
+        allocatedBytes:directory.byteLength+bucket.byteLength+key.byteLength+one.byteLength+hotKeys.byteLength+hotOrdinals.byteLength+hotNext.byteLength+
+          (discriminators?.byteLength??0)}),
       close(){if(fd!==undefined){closeSync(fd);fd=undefined;}}
     });
     return {reader,metadata};
@@ -542,9 +576,9 @@ export function createNativeSharedProgramIndexCodec(directory,{minObjects=32768}
         }
       }};
     },
-    open(descriptor,revision){
+    open(descriptor,revision,options){
       if(descriptor?.schema!==sharedSchema||!hash(descriptor.digest)||!natural(revision))fail("invalid shared checkpoint");
-      return openNativeSharedProgramIndex(path.join(directory,fileName(revision,descriptor.digest)),descriptor);
+      return openNativeSharedProgramIndex(path.join(directory,fileName(revision,descriptor.digest)),descriptor,options);
     }
   });
 }
