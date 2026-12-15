@@ -301,6 +301,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   observedRepairBlocks:0,observedPatchedRows:0,observedReusedWithinBlock:0,
   observedIncidenceRetentionMisses:0,observedProjectionDemands:0,
   observedProjectionEvaluatedRows:0,observedProjectionReusedRows:0,observedProjectionUnchangedBlocks:0,
+  observedFilterDemands:0,observedFilterEvaluatedRows:0,observedFilterReusedRows:0,observedFilterUnchangedBlocks:0,
   observedDerivedSources:0,observedDerivedDiffs:0,
   observedPackedPoints:0,observedPackedPayloadBytes:0,observedPackedRows:0,
   observedCoverageOnlyRetentions:0,observedScalarPlans:0,observedScalarPlanRows:0,
@@ -323,7 +324,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   residentAlignedDemands:0,residentAlignedGroups:0,residentAlignedPartitions:0,
   residentAlignedSourceReads:0,residentAlignedSecondaryReads:0,residentAlignedFixedReads:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,positionalGuards=true,alignedStreams=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,positionalGuards=true,alignedStreams=true,observedFilters=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[];
   // Store only sparse changed values, never old input roots or programs.
@@ -998,7 +999,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         namespaceId=++nextNamespace;
         if(!scope.summary.put(namespace,namespaceId,32))return;
       }
-      const prefix="ob:"+namespaceId+":",intern=scope.summary.internEvidence;
+      const prefix="ob:"+namespaceId+":",intern=scope.summary.internEvidence,
+        projection=mode==="projection"||mode==="filter";
       const observations=createNativeSequenceObservations({
         // The ordinary Map exists only while building a sealed leaf.
         // Its larger transient representation must not determine the
@@ -1007,7 +1009,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         valueBytes:scope.valueBytes,onCheck:()=>metrics.observedPointChecks++
       });
       let observed,rowBit=0n,incidence=false,activeRepair;
-      const repairs=new Map(),repairEvidence=new Map();
+      const repairs=new Map(),repairEvidence=new Map(),priorProjections=new Map();
+      function previous(node){const prior=priorProjections.get(node);priorProjections.delete(node);return prior;}
       // Identical interned leaf relations often repeat across many
       // blocks. A small execution-local memo shares a repeated repair
       // only after exact equality of the new observations and masks.
@@ -1070,7 +1073,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       function begin(node,trackRows,index,span){
         observed=new Map();incidence=trackRows;
         const k=key(node,index,false,span);
-        activeRepair=repairs.get(k);repairs.delete(k);
+        activeRepair=repairs.get(k);repairs.delete(k);previous(node);
         if(activeRepair)metrics.observedRepairBlocks++;
         return activeRepair;
       }
@@ -1115,7 +1118,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         if(!incidence)return {facts};
         // For a map, the resource-owned output root IS its row vector.
         // Only additive folds need an additional packed contribution vector.
-        const retained=mode==="projection"?true:intern(packNativeObservationRows(rows));
+        const retained=projection?true:intern(packNativeObservationRows(rows));
         if(retained!==true)metrics.observedPackedPayloadBytes+=retained.bytes;
         metrics.observedPackedRows+=rows.length;
         return {facts,rows:retained};
@@ -1158,6 +1161,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         const k=key(node,index,false,span),prior=k===undefined?undefined:scope.summary.get(k);
         if(!prior)return;
         if(mode==="transition"&&prior.input!==incoming){metrics.observedStateMisses++;return;}
+        if(projection&&prior.children)priorProjections.set(node,prior);
         let mask=0n;
         for(const [id,fact] of prior.facts){
           const source=byId.get(id);
@@ -1190,10 +1194,11 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         // Advance the witness only after every dependency was checked.
         // The token is never recycled, even on a failed transaction.
         for(const [id,fact] of prior.facts)fact.token=byId.get(id).token;
-        return prior;
+        previous(node);return prior;
       }
       function write(node,index,result,incoming,span){
         const bytes=96+64*result.facts.size+scope.valueBytes(result.output,limit)+
+          (result.children?64:0)+(mode==="filter"&&result.membership!==undefined?scope.valueBytes(result.membership,limit):0)+
           (mode==="transition"?scope.valueBytes(incoming,limit):0),overhead=2*prefix.length+192;
         let stored=result;
         const payloads=r=>[...new Set([...r.facts.values()].map(f=>f.evidence)
@@ -1214,11 +1219,11 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           metrics.observedCoverageOnlyRetentions++;
         }
         if(cost(stored)>limit){metrics.observedRetentionMisses++;return;}
-        const ownership={...(mode==="projection"?{root:stored.root,upperBytes:stored.bytes}:{}),evidence:payloads(stored)};
+        const ownership={...(projection?{root:stored.root,upperBytes:stored.bytes}:{}),evidence:payloads(stored)};
         if(!scope.summary.put(key(node,index,true,span),{...stored,...(mode==="transition"?{input:incoming}:{})},bytes,ownership))
           metrics.observedRetentionMisses++;
       }
-      return {memo,observer,begin,row,finish,combineFacts,read,write,work};
+      return {memo,observer,begin,row,finish,combineFacts,read,write,work,previous};
     }
     function observedFoldContext(fn,captures,plan,pull){
       return !singleSnapshot&&(!pull||pull.retainEvidence)&&scope.budget?
@@ -1379,34 +1384,37 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         }
       }finally{pull.alignedEvidence=undefined;closeRow?.();}
     }
-    function observedProjection(input,fn,captures){
-      if(fn.resultType!=="int"||fn.parameters[0]?.type!=="int"||fn.parameters[1]?.type!=="int"||
+    function observedProjection(input,fn,captures,filter=false){
+      if(fn.resultType!==(filter?"bool":"int")||fn.parameters[0]?.type!=="int"||fn.parameters[1]?.type!=="int"||
         !fn.parameters.slice(2).some(p=>p.type==="ints")||
-        fn.parameters.slice(2).some(p=>!["int","bool","ints"].includes(p.type))||
-        !nativeScalarRegionTerm(program,fn))return;
-      const body=nativeRegionScalarExpression(fn.body,program,functions,true);if(!body)return;
+        fn.parameters.slice(2).some(p=>!["int","bool","ints"].includes(p.type)))return;
+      const body=nativeRegionScalarExpression(fn.body,program,functions,true);
+      if(!body||!nativeScalarRegionTerm(program,{...fn,body}))return;
       const compiled=scalarPlan(fn,body),slots=[0n,0n,...captures],
-        context=!singleSnapshot&&scope.budget?observedBlockContext(fn,captures,2,"projection",transitionUsesIndex(fn,1)):undefined;
+        context=!singleSnapshot&&scope.budget?observedBlockContext(fn,captures,2,filter?"filter":"projection",transitionUsesIndex(fn,1)):undefined;
       if(!context){
         if(!compiled)return;
         metrics.observedDirectDemands++;
         const result=[];let index=0;const access=scalarAccess(captures);
         for(const value of nativeSequenceValues(input)){
-          slots[0]=value;slots[1]=BigInt(index++);result.push(compiled(slots,access));
+          slots[0]=value;slots[1]=BigInt(index++);
+          const next=compiled(slots,access);
+          if(filter){if(next)result.push(value);}else result.push(next);
         }
         metrics.observedDirectRows+=index;
         return persistentNativeSequenceValue("ints",result);
       }
-      const {memo,observer,begin,row,finish,combineFacts,read,write,work}=context,
+      const {memo,observer,begin,row,finish,combineFacts,read,write,work,previous}=context,
         env=new Map(fn.parameters.slice(2).map((p,i)=>[p.name,captures[i]])),
         v=fn.parameters[0].name,i=fn.parameters[1].name;
       if(compiled)metrics.observedScalarPlans++;
       metrics.observedProjectionDemands++;
-      const identity=projectedIdentity("map_ints",fn,input,captures);
+      if(filter)metrics.observedFilterDemands++;
+      const identity=projectedIdentity(filter?"filter":"map_ints",fn,input,captures);
       const result=projectNativeSequenceBlocks(input,{
         projectRecord(items,index,node){
-          const repair=begin(node,items.length<=256,index),output=repair?nativeProjectionNodeValues(repair.prior.root):[];
-          let unchanged=!!repair;
+          const repair=begin(node,items.length<=256,index),output=repair&&!filter?nativeProjectionNodeValues(repair.prior.root):[];
+          let unchanged=!!repair,membership=repair&&filter?repair.prior.membership:0n;
           for(let j=0;j<items.length;j++){
             if(!row(j,repair))continue;
             let value;
@@ -1416,17 +1424,29 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             }else{
               env.set(v,items[j]);env.set(i,BigInt(index+j));value=evaluateNative(body,env,functions,memo);
             }
-            if(repair){unchanged&&=output[j]===value;output[j]=value;}
+            if(filter){
+              const bit=1n<<BigInt(j);
+              if(value)membership|=bit;else membership&=~bit;
+            }else if(repair){unchanged&&=output[j]===value;output[j]=value;}
             else output.push(value);
           }
-          if(unchanged)metrics.observedProjectionUnchangedBlocks++;
-          return {items:output,...finish(output),...(unchanged?{reuseRoot:repair.prior.root}:{})};
+          if(filter){
+            unchanged=!!repair&&membership===repair.prior.membership;
+            if(!unchanged)for(let j=0;j<items.length;j++)if(membership&(1n<<BigInt(j)))output.push(items[j]);
+          }
+          if(unchanged){metrics.observedProjectionUnchangedBlocks++;if(filter)metrics.observedFilterUnchangedBlocks++;}
+          // Incidence refers to input rows, not the compacted output.
+          // A surviving exact output already owns its measured geometry.
+          const evidence=finish(filter?items:output);
+          return {items:output,...evidence,...(filter&&evidence.rows?{membership}:{}),
+            ...(unchanged?{reuseRoot:repair.prior.root,reuseBytes:repair.prior.bytes}:{})};
         },
         combineRecord(left,right){return {facts:combineFacts(left,right)};},
-        measure:items=>scope.valueBytes(items,scope.budget),read,write
+        measure:items=>scope.valueBytes(items,scope.budget),read,write,previous
       },work);
       metrics.observedProjectionEvaluatedRows+=work.evaluatedElements??0;
       metrics.observedProjectionReusedRows+=work.reusedElements??0;
+      if(filter){metrics.observedFilterEvaluatedRows+=work.evaluatedElements??0;metrics.observedFilterReusedRows+=work.reusedElements??0;}
       return projectedValue(result,identity);
     }
     function exactTransition(source,fn,seed,captures,invoke){
@@ -1639,8 +1659,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       if(!incremental||!nativeFunctionTotal(program,fn.name))return;
       const [input,...captures]=values,storage=nativeCollectionStorage(input);
       if(!isNativePersistentStorage(storage)||!storage.length)return;
-      if(observedBlocks&&op==="map_ints"&&type==="ints"&&isNativePersistentSequence(input)){
-        const result=observedProjection(input,fn,captures);if(result!==undefined)return result;
+      if(observedBlocks&&(op==="map_ints"||op==="filter"&&observedFilters)&&type==="ints"&&isNativePersistentSequence(input)){
+        const result=observedProjection(input,fn,captures,op==="filter");if(result!==undefined)return result;
       }
       if(!scope.budget)return;
       // Small exact scalar specializations are independent of source

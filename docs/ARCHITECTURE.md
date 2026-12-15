@@ -3788,6 +3788,49 @@ empty captures, self-aliasing, fixed-coordinate observations,
 request reordering, changed code, partial calls and data-dependent
 indices that retain the ordinary exact observation path.
 
+#### Observed filter incidence and unchanged projection geometry
+
+A total integer filter whose captured collections are addressed by
+data-defined coordinates now uses the existing observed projection
+kernel. Exact row incidence refers to the source rows, including
+rejected rows, not the compacted result. A leaf retains a compact
+membership mask alongside its existing packed read evidence. When a
+captured value changes, only affected row decisions are reevaluated.
+Repair removes obsolete read incidences, admits new observations and
+preserves the source order and exact missing-value semantics. Nested
+read coordinates and lazy predicates use the ordinary expanded scalar
+semantics. Unsupported predicates and partial functions retain ordinary
+execution.
+
+When repaired membership is unchanged, the exact owned output root
+and its already measured geometry survive without rematerializing the
+leaf. An internal projection uses weak witnesses of its two admitted
+child outputs to preserve its previously joined root when both survive.
+These witnesses do not keep additional storage alive. Consequently
+rebalance or compaction of small projected blocks cannot cause
+spurious downstream recomputation merely because dependency evidence
+was refreshed. Map projections benefit from the same parent rule.
+Eviction or an unavailable weak witness can cause recomputation, never
+an incorrect retained result.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 8192 5 8 --observed-filters
+compared eight changes to a 1,024-cell lookup table driving 8,192 rows.
+The same interpreter, retention budget and other optimizers were used
+with only observed filter repair disabled in the baseline. Five-trial
+median update time was 17.579 versus 6.954 ms; cold time was 32.002
+versus 25.383 ms. Each repaired revision reevaluated eight predicates
+and read eight lookup cells. Revisions with unchanged membership
+required zero downstream ordered-fold element evaluations. Changed
+membership still requires the affected projected output blocks and
+their downstream transfers; the experiment does not establish a
+generic constant-time join. Logical retained bytes after eight edits
+were 432,329 versus 628,655. These local timings and retention
+estimates are not process RSS or physical memory traffic. Independent
+oracles and regressions cover both schemas, two-hop references,
+dormant derived consumers, lazy branches, absent-to-present
+coordinates, code revisions, request reordering, partial predicates
+and zero retention.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

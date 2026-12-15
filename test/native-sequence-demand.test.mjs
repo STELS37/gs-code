@@ -2438,6 +2438,105 @@ test("observed ordered transitions reuse only exact incoming states and retain c
   }finally{demand.close();}
 });
 
+test("data-defined filters repair only dependent decisions and preserve unchanged output ancestors",()=>{
+  const source=[
+    "fn visible(k:int,table:ints)->bool=ints_get(table,k,0)>0;",
+    "fn selected(keys:ints,table:ints)->ints=filter(keys,fn(v)=>visible(v,table));",
+    "fn stats(keys:ints,table:ints)=record(n:ints_len(selected(keys,table)),total:sum(selected(keys,table),fn(v)=>v),first:find_index(selected(keys,table),fn(v)=>v==77));",
+    "fn read_selected(keys:ints,table:ints,probe:ints)->int=let chosen=selected(keys,table) in sum(probe,fn(v)=>ints_get(chosen,v,-100));"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),n=8192,keys=Array.from({length:n},(_,i)=>String((i*17)%1024)),
+      table=Array.from({length:1024},(_,i)=>String(i%7-3)),probe=["0","5","77","-1","4000"],
+      requests=[namedRequest("stats",{keys:"keys",table:"table"}),namedRequest("selected",{keys:"keys",table:"table"})],
+      d=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+    const state={keys,table,probe};
+    const oracle=(reverse=false)=>{
+      const selected=state.keys.map(BigInt).filter(v=>{
+        const value=BigInt(state.table[Number(v)]??0);return reverse?value<0n:value>0n;
+      });
+      return [{n:BigInt(selected.length),total:selected.reduce((a,v)=>a+v,0n),first:BigInt(selected.findIndex(v=>v===77n))},selected];
+    };
+    function check(r,expected=oracle()){
+      assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),expected.map(encodeNativeValue));
+    }
+    try{
+      let r=d.run(p,requests,{initial:state});check(r);
+      assert.equal(r.execution.observedFilterDemands,1);
+      assert.equal(r.execution.observedStepEvaluations,n);
+      for(const [value,unchanged] of [["9",false],["11",true],["-11",false],["-7",true]]){
+        const patch={table:{length:table.length,edits:[[77,1,[value]]]}};
+        state.table=applyNativeSequenceDelta(state.table,patch.table);
+        r=d.run(p,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});check(r);
+        assert.equal(r.execution.observedStepEvaluations,8);
+        assert.equal(r.execution.observedPatchedRows,8);
+        assert.equal(r.execution.observedPhysicalReads,8);
+        if(unchanged){
+          assert.equal(r.execution.observedFilterUnchangedBlocks,8);
+          assert.equal(r.execution.orderedEvaluatedElements,0);
+        }
+      }
+      const reordered=d.run(p,[...requests].reverse(),{baseSequenceRevision:r.sequenceRevision});
+      check(reordered,oracle().reverse());
+      assert.equal(reordered.execution.observedStepEvaluations,0);
+      const changed=compileNative(source.replace("table,k,0)>0","table,k,0)<0"),{schema});
+      check(d.run(changed,requests,{baseSequenceRevision:r.sequenceRevision}),oracle(true));
+      check(d.run(p,requests,{baseSequenceRevision:r.sequenceRevision}));
+      const probes=[namedRequest("read_selected",{keys:"keys",table:"table",probe:"probe"})],
+        probeOracle=()=>probe.reduce((sum,k)=>sum+(oracle()[1][Number(k)]??-100n),0n);
+      assert.equal(d.run(p,probes,{baseSequenceRevision:r.sequenceRevision}).epochs[0].values[0],probeOracle());
+      const edit={table:{length:table.length,edits:[[0,1,["99"]]]}};
+      state.table=applyNativeSequenceDelta(state.table,edit.table);
+      r=d.run(p,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[edit]});check(r);
+      assert.equal(d.run(p,probes,{baseSequenceRevision:r.sequenceRevision}).epochs[0].values[0],probeOracle());
+      const small={keys:state.keys.slice(0,33),table:state.table,probe};
+      parity(runNativeSequenceDemand(p,requests,{initial:small},{resources:false,maxMemoBytes:8*1024*1024}),
+        runNativeSequenceDemand(p,requests,{initial:small},{resources:false,maxMemoBytes:0}).epochs.map(e=>e.values));
+    }finally{d.close();}
+  }
+});
+
+test("observed filter repairs follow changing two-hop references, lazy branches and missing coordinates",()=>{
+  const p=graph([
+    "fn selected(keys:ints,links:ints,values:ints)->ints=filter(keys,fn(v)=>v>=0&&ints_get(values,ints_get(links,v,-1),0)>0);",
+    "fn total(keys:ints,links:ints,values:ints)->int=sum(selected(keys,links,values),fn(v)=>v);",
+    "fn count_ok(keys:ints,links:ints,values:ints)->int=ints_len(selected(keys,links,values));",
+    "fn checked(k:int)->int requires k>=0=k;",
+    "fn partial(keys:ints,values:ints)->ints=filter(keys,fn(v)=>ints_get(values,checked(v),0)>0);"
+  ].join("\n")),n=4096,
+    state={keys:Array.from({length:n},(_,i)=>String(i%256-1)),
+      links:Array.from({length:255},(_,i)=>String(i*2)),values:Array.from({length:510},(_,i)=>String(i%3-1))},
+    requests=["total","count_ok","selected"].map(name=>namedRequest(name,{keys:"keys",links:"links",values:"values"})),
+    d=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  function oracle(){
+    const s=state.keys.map(BigInt).filter(v=>v>=0n&&BigInt(state.values[Number(state.links[Number(v)]??-1)]??0)>0n);
+    return [s.reduce((a,v)=>a+v,0n),BigInt(s.length),s];
+  }
+  function check(r){assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle().map(encodeNativeValue));}
+  try{
+    let r=d.run(p,requests,{initial:state});check(r);
+    const update=(name,edits)=>{
+      const patch={length:state[name].length,edits};
+      state[name]=applyNativeSequenceDelta(state[name],patch);
+      r=d.run(p,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[{[name]:patch}]});check(r);
+      return r.execution;
+    };
+    // Odd coordinates are not read by any currently admitted row.
+    assert.equal(update("values",[[17,1,["9"]]]).observedStepEvaluations,0);
+    assert.equal(update("links",[[8,1,["17"]]]).observedPatchedRows,16);
+    assert.equal(update("values",[[16,1,["99"]]]).observedStepEvaluations,0);
+    assert.equal(update("values",[[17,1,["-9"]]]).observedPatchedRows,16);
+    // The exact absent read becomes present, then shifts again.
+    assert.equal(update("links",[[9,1,["510"]]]).observedPatchedRows,16);
+    assert.equal(update("values",[[510,0,["7"]]]).observedPatchedRows,16);
+    update("keys",[[0,0,["9","-7"]]]);
+    update("keys",[[0,2,[]]]);
+    // A partial predicate is never admitted as a total observation.
+    assert.throws(()=>runNativeSequenceDemand(p,[namedRequest("partial",{keys:"keys",values:"values"})],
+      {initial:{keys:["1","-1"],values:["0","1"]}},{resources:false,maxMemoBytes:8*1024*1024}),/precondition/);
+  }finally{d.close();}
+});
+
 test("observed projections carry data-defined dependencies through derived captures and driver roots",()=>{
   const p=graph([
     "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",

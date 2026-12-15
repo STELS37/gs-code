@@ -288,21 +288,27 @@ export function nativeProjectionNodeValues(node){
 // its existing resource table. Branches join output roots, never flatten
 // their elements; an unchanged admitted input block can therefore retain
 // its output identity through arbitrarily many downstream demands.
-export function projectNativeSequenceBlocks(values,{typed=false,project,measure,read,write,projectRecord,combineRecord},metrics){
+export function projectNativeSequenceBlocks(values,{typed=false,project,measure,read,write,projectRecord,combineRecord,previous},metrics){
   const empty=()=>({root:null,bytes:64});
   const result=reduceNativeSequenceBlocks(values,{
     empty,
     block(items,index,_state,node){
-      const {items:output,reuseRoot,...evidence}=projectRecord?projectRecord(items,index,node):{items:project(items,index)};
-      const geometry=output.length?{root:reuseRoot??build(output,undefined,typed),bytes:96+measure(output)}:empty();
+      const {items:output,reuseRoot,reuseBytes,...evidence}=projectRecord?projectRecord(items,index,node):{items:project(items,index)};
+      const geometry=reuseBytes!==undefined?{root:reuseRoot,bytes:reuseBytes}:
+        output.length?{root:reuseRoot??build(output,undefined,typed),bytes:96+measure(output)}:empty();
       return {...geometry,...evidence};
     },
-    combine(left,right){
-      // Conservative inclusive ownership: a retained parent owns its
-      // descendants even when their independent cache entries are gone.
-      const geometry=!left.root?right:!right.root?left:
+    combine(left,right,node,index){
+      // Joining can rebalance or compact small output leaves. If both
+      // exact child outputs survived dependency repair, preserve the
+      // already joined parent instead of rebuilding that geometry.
+      // Weak child witnesses do not own additional storage.
+      const prior=previous?.(node,index),same=(w,r)=>r===null?w===null:w?.deref()===r;
+      const retained=prior?.children&&same(prior.children[0],left.root)&&same(prior.children[1],right.root);
+      const geometry=retained?prior:!left.root?right:!right.root?left:
         {root:join(left.root,right.root),bytes:96+left.bytes+right.bytes};
-      return combineRecord?{root:geometry.root,bytes:geometry.bytes,...combineRecord(left,right)}:geometry;
+      const result=combineRecord?{root:geometry.root,bytes:geometry.bytes,...combineRecord(left,right)}:geometry;
+      return previous?{...result,children:[left.root?new WeakRef(left.root):null,right.root?new WeakRef(right.root):null]}:result;
     },
     read,write
   },metrics);
@@ -437,7 +443,7 @@ function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,writ
       }else{
         const right=visit(node.right,index+node.left.length,rightInput?rightInput(state,left):state);
         if(metrics)metrics.compositions=(metrics.compositions??0)+1;
-        result=combine(left,right);
+        result=combine(left,right,node,index,state);
       }
     }
     write?.(node,index,result,state);

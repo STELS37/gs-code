@@ -7,7 +7,50 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
   modules=process.argv.includes("--modules"),products=modules||process.argv.includes("--products");
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
-if(process.argv.includes("--aligned-streams")){
+if(process.argv.includes("--observed-filters")){
+  const program=compileNative(
+    "fn selected(keys:ints,table:ints)->ints=filter(keys,fn(v)=>ints_get(table,v,0)>0); "+
+    "fn stats(keys:ints,table:ints)=record(n:ints_len(selected(keys,table)),total:sum(selected(keys,table),fn(v)=>v),first:find_index(selected(keys,table),fn(v)=>v==77));",
+    {schema:"gs-code/native-v1"});
+  const keys=Array.from({length:count},(_,i)=>String((i*17)%1024)),
+    table=Array.from({length:1024},(_,i)=>String(i%7-3)),
+    initial={keys,table},state=table.map(BigInt),
+    requests=[{function:"stats",sequenceBindings:{keys:"keys",table:"table"},arguments:{}}],
+    oracle=()=>{
+      const s=keys.map(BigInt).filter(v=>state[Number(v)]>0n);
+      return [{n:BigInt(s.length),total:s.reduce((a,v)=>a+v,0n),first:BigInt(s.findIndex(v=>v===77n))}];
+    },expected=[oracle()],patches=[];
+  for(let i=0;i<repeats;i++){
+    const at=(77+Math.floor(i/2)*19)%table.length,insert=String(i%4<2?9+i:-9-i);
+    state[at]=BigInt(insert);patches.push({table:{length:table.length,edits:[[at,1,[insert]]]}});
+    expected.push(oracle());
+  }
+  const budget=Math.min(64*1024*1024,Math.max(8*1024*1024,count*1024)),
+    trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+  for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
+    const d=createNativeRevisionDemand({resources:false,maxMemoBytes:budget,observedFilters:Boolean(i)});
+    try{
+      let t=performance.now(),r=d.run(program,requests,{initial});
+      const coldMs=performance.now()-t,updates=[],work=[];
+      assert.deepEqual(r.epochs[0].values,expected[0]);
+      for(const [j,patch] of patches.entries()){
+        t=performance.now();r=d.run(program,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});
+        updates.push(performance.now()-t);
+        assert.deepEqual(r.epochs[0].values,expected[j+1]);
+        const e=r.epochs[0].execution;
+        work.push({predicateEvaluations:e.observedStepEvaluations,patchedRows:e.observedPatchedRows,
+          observedReads:e.observedPhysicalReads,unchangedBlocks:e.observedFilterUnchangedBlocks,
+          orderedElements:e.orderedEvaluatedElements,retainedBytes:r.execution.retainedBytes});
+      }
+      trials[i].push({coldMs,updateMs:median(updates),work});
+    }finally{d.close();}
+  }
+  const summary=rows=>({coldMs:median(rows.map(r=>r.coldMs)),updateMs:median(rows.map(r=>r.updateMs)),work:rows[0].work}),
+    baseline=summary(trials[0]),optimized=summary(trials[1]);
+  console.log(JSON.stringify({elements:count,lookupElements:table.length,rounds,edits:repeats,budget,baseline,optimized,
+    updateSpeedup:baseline.updateMs/optimized.updateMs,
+    scope:"Identical revision scope, retention budget and other optimizers; only observed filter repair disabled in baseline. Independent oracles verify all results. Predicate evaluation counters describe the new path, not baseline reads. Logical retention is not RSS."},null,2));
+}else if(process.argv.includes("--aligned-streams")){
   const program=compileNative(
     "fn selected(xs:ints,ys:ints)->ints=filter(xs,fn(v,i)=>v>=ints_get(ys,i+3,100)); "+
     "fn stats(xs:ints,ys:ints)=record(n:ints_len(selected(xs,ys)),total:sum(selected(xs,ys),fn(v)=>v),first:find_index(selected(xs,ys),fn(v)=>v==7),weighted:sum(map(selected(xs,ys),fn(v,i)=>v+i),fn(v,i)=>v*v+i));",
