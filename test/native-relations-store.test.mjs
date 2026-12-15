@@ -150,3 +150,81 @@ test("standard MCP durable session observes another process and can restart with
     assert.equal(restored.revision,2);assert.equal(restored.row.profit,"89");
   }finally{await client.close();}
 });
+
+test("pinned change feed pages retain their immutable head during concurrent publication",t=>{
+  const dir=setup(t),a=openNativeRelationsStore(dir,source,{initial:empty}),b=openNativeRelationsStore(dir,source);
+  a.apply({expectedRevision:0,changes:[order,expense(1)]});
+  const second=a.apply({expectedRevision:1,changes:[expense(2)]});
+  const page=a.changes({afterRevision:0,throughRevision:2,limit:1,includeChanges:true});
+  assert.equal(page.revision,2);assert.equal(page.headHash,second.headHash);assert.equal(page.remaining,1);
+  b.apply({expectedRevision:2,changes:[expense(3)]});
+  const next=a.changes({afterRevision:page.nextAfterRevision,throughRevision:2,limit:5,includeChanges:true});
+  assert.equal(next.revision,2);assert.equal(next.headHash,second.headHash);
+  assert.equal(next.transactions.length,1);assert.equal(next.transactions[0].changes[0].row.amount,"2");
+  assert.equal(next.remaining,0);assert.equal(next.replayed,1);
+  const emptyPage=a.changes({afterRevision:0,throughRevision:0,limit:5});
+  assert.equal(emptyPage.revision,0);assert.equal(emptyPage.transactions.length,0);
+  assert.throws(()=>a.changes({afterRevision:2,throughRevision:1}),/cursor/);
+  assert.throws(()=>a.changes({afterRevision:0,throughRevision:4}),/ahead/);
+  assert.throws(()=>a.query({relation:"customer_profit",key:{customer:"A"},expectedRevision:2}),/revision conflict/);
+  assert.equal(a.changes({afterRevision:2,limit:5,includeChanges:true}).transactions[0].changes[0].row.amount,"3");
+  a.checkpoint();
+  const reopened=openNativeRelationsStore(dir,source);
+  assert.equal(reopened.changes({afterRevision:1,throughRevision:2}).headHash,second.headHash);
+});
+
+
+test("one native relation lineage evolves executable rules and additive schemas without copying durable rows",t=>{
+  const dir=setup(t),lineage="fixture/relation-evolution";
+  const v1=`relation jobs(id:text,n:int) key(id);
+action bump(id:text)
+  read item from jobs(id=arg.id);
+  require present.item else "missing";
+  set item(n=item.n+1);
+  return (n=item.n+1);
+end;`;
+  const v2=v1.replaceAll("item.n+1","item.n+2");
+  const v3=v2.replace("id:text,n:int)","id:text,n:int,note:text)")+
+    '\nrelation receipts(id:text,job:text) key(id); reference receipts(job) to jobs(id);';
+  const a=openNativeRelationsStore(dir,v1,{lineage,initial:{jobs:[{id:"a",n:0},{id:"b",n:4}]}});
+  const peer=openNativeRelationsStore(dir,v1,{lineage});
+  const request={operation:"bump",arguments:{id:"a"},limit:0};
+  assert.equal(a.apply(request).result.n,"1");
+  const genesis=a.describe().storage.genesis;
+  const u1=a.upgrade(v2,{expectedRevision:1});
+  assert.equal(u1.revision,2);
+  assert.throws(()=>peer.apply(request),/executable model changed/);
+  assert.throws(()=>openNativeRelationsStore(dir,v1,{lineage}),/executable model changed/);
+  const b=openNativeRelationsStore(dir,v2,{lineage});
+  assert.equal(b.describe().storage.genesis,genesis);
+  assert.equal(b.apply(request).result.n,"3");
+  assert.throws(()=>b.upgrade(v3,{expectedRevision:2,defaults:{jobs:{note:"new"}}}),/revision conflict/);
+  assert.throws(()=>b.upgrade(v3,{expectedRevision:3}),/Missing relation evolution default/);
+  assert.throws(()=>b.upgrade(v3,{expectedRevision:3,defaults:{jobs:{note:1}}}),/invalid text argument/);
+  const invalid=v3+'\nderive negative from jobs where row.n>0 select n:int=row.n; assert empty negative;';
+  assert.throws(()=>b.upgrade(invalid,{expectedRevision:3,defaults:{jobs:{note:"new"}}}),/constraint|assert|empty/);
+  assert.equal(b.describe().revision,3);
+  const u2=b.upgrade(v3,{expectedRevision:3,defaults:{jobs:{note:"new"}}});
+  assert.equal(u2.revision,4);
+  const c=openNativeRelationsStore(dir,v3,{lineage});
+  assert.equal(c.describe().revision,4);
+  assert.equal(c.query({relation:"jobs",key:{id:"a"}}).row.note,"new");
+  assert.equal(c.query({relation:"jobs",key:{id:"b"}}).row.n,"4");
+  assert.equal(c.query({relation:"receipts"}).total,0);
+  assert.equal(c.apply(request).result.n,"5");
+  const history=c.changes({afterRevision:0,includeChanges:true,limit:20});
+  assert.equal(history.transactions.length,5);
+  assert.equal(history.transactions[1].totalChanges,0);
+  assert.deepEqual(history.transactions[1].modelTransition,{previous:u1.previousModelHash,next:u1.modelHash});
+  assert.deepEqual(history.transactions[3].modelTransition,{previous:u2.previousModelHash,next:u2.modelHash});
+  const entry=JSON.parse(readFileSync(path.join(dir,"commits",revFile(4)),"utf8"));
+  assert.equal(entry.payload.changes,undefined);
+  assert.deepEqual(entry.payload.modelUpgrade.defaults,{jobs:{note:"new"}});
+  c.checkpoint();
+  const reopened=openNativeRelationsStore(dir,v3,{lineage});
+  assert.equal(reopened.describe().storage.genesis,genesis);
+  assert.equal(reopened.query({relation:"jobs",key:{id:"a"}}).row.n,"5");
+  assert.equal(reopened.changes({afterRevision:0,limit:20}).transactions.length,5);
+  assert.equal(reopened.upgrade(v3,{expectedRevision:5}).changed,false);
+  assert.throws(()=>openNativeRelationsStore(dir,v3,{lineage:"different"}),/identity/);
+});
