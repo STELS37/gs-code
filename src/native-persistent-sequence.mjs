@@ -103,6 +103,13 @@ export function persistentNativeSequence(values){
   if(values.length<THRESHOLD)return Object.freeze(values);
   return wrap(build(values));
 }
+// Distinct argument capabilities can share the same immutable storage
+// geometry. A source ID must never become an alias for another source
+// just because the caller reused the same encoded input object.
+export function aliasNativeSequence(values){
+  if(!isNativeSequence(values))fail("expected integer sequence");
+  return isNativePersistentSequence(values)?wrap(roots.get(values)):Object.freeze(values.slice());
+}
 export function nativeSequenceAt(values,index){
   if(!Number.isSafeInteger(index)||index<0||index>=values.length)return undefined;
   return isNativePersistentSequence(values)?at(roots.get(values),index):values[index];

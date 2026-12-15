@@ -74,7 +74,7 @@
         },
         {
           "tool": "gs_native_run",
-          "purpose": "Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize sequence once, then supply baseSequenceRevision and sparse deltas; observed dependencies and proved ordered composition use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"
+          "purpose": "Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize a sequence array with sequenceParameter or independent named arrays with sequenceBindings:{parameter:source}, then supply baseSequenceRevision and atomic sparse source deltas; observed dependencies and proved ordered composition use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"
         }
       ],
       "docs": "docs/ARCHITECTURE.md#independent-task-intent",
@@ -1071,5 +1071,5 @@
       ]
     ]
   },
-  "identity": "45ac648f791b7a0b5f0baa3d06b2de519a1cdc17657bccf43939ab7b61cc8e51"
+  "identity": "b3f4943d25daff68326caf5350b66ccec5a54a9caa9359a441eda6c653bb40e7"
 }

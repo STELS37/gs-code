@@ -1044,3 +1044,129 @@ test("composed plans follow changed declarations without invalidating the unchan
     assert.equal(b.execution.momentHits,1);
   }finally{demand.close();}
 });
+
+const namedRequest=(fn,sequenceBindings,args={})=>({function:fn,sequenceBindings,arguments:args});
+test("independent named sources share a demand without invalidating unrelated full-sequence consumers",()=>{
+  const p=graph("fn step(a:int,v:int,i:int)->int=a+v*v+i*v; fn sum(xs:ints)->int=fold(step,xs,0); "+
+    "fn both(a:ints,b:ints)->int=sum(a)+sum(b); fn choose(a:ints,b:ints)->ints=ints_get(a,0,0)>0?b:a; "+
+    "fn selected(a:ints,b:ints)->int=ints_get(choose(a,b),1,0); fn head(xs:ints)->int=ints_get(xs,0,0);");
+  const requests=[namedRequest("sum",{xs:"a"}),namedRequest("sum",{xs:"b"}),namedRequest("both",{a:"a",b:"b"}),
+    namedRequest("selected",{a:"a",b:"b"}),namedRequest("head",{xs:"a"}),namedRequest("choose",{a:"a",b:"b"})];
+  const n=4096,a=Array(n).fill("1"),b=Array(n).fill("2"),demand=createNativeRevisionDemand({resources:false,maxMemoBytes:2*1024*1024});
+  let state={a,b};
+  function check(r){
+    assert.deepEqual(r.epochs.at(-1).values.map(encodeNativeValue),requests.map(q=>encodeNativeValue(runNativeProgram(p,q.function,
+      {...q.arguments,...Object.fromEntries(Object.entries(q.sequenceBindings).map(([k,v])=>[k,state[v]]))}))));
+  }
+  function update(r,patches){
+    for(const [k,v] of Object.entries(patches))state[k]=applyNativeSequenceDelta(state[k],v);
+    const next=demand.run(p,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[patches]});check(next);return next;
+  }
+  try{
+    let r=demand.run(p,requests,{initial:state});check(r);
+    assert.equal(r.execution.sourceCount,2);assert.equal(r.execution.initialOffsetEvaluations,2*n);
+    assert.equal(r.execution.momentElementEvaluations,4*n);
+    const original=r.epochs[0].values.at(-1);
+    r=update(r,{a:{length:n,edits:[[100,1,["7"]]]}});
+    assert.equal(r.execution.changedSources,1);assert.equal(r.execution.deltaOffsetEvaluations,4);
+    assert.equal(r.execution.initialOffsetEvaluations,0);assert.ok(r.execution.observationalReuses>=4);
+    r=update(r,{b:{length:n,edits:[[1,1,["9"]]]}});
+    assert.equal(r.epochs[0].values[3],9n);assert.equal(r.execution.deltaOffsetEvaluations,4);
+    assert.equal(encodeNativeValue(original)[1],"2");
+    r=update(r,{a:{length:n,edits:[[0,1,["-1"]]]},b:{length:n,edits:[[3,1,["13"]]]}});
+    assert.equal(r.execution.changedSources,2);assert.equal(r.execution.deltaOffsetEvaluations,8);
+    assert.equal(r.epochs[0].values[3],1n);
+    r=update(r,{b:{length:n,edits:[[1,1,["23"]]]}});
+    assert.equal(r.epochs[0].values[3],1n);
+    assert.deepEqual(r.epochs[0].lengths,{a:n,b:n});
+    assert.ok(r.execution.retainedBytes<=2*1024*1024);
+  }finally{demand.close();}
+});
+
+test("named roots may share storage while bindings and edits remain independent",async()=>{
+  const {describeNativeSequenceSharing}=await import("../src/native-persistent-sequence.mjs");
+  const p=graph("fn same(a:ints,b:ints)->bool=a==b; fn pass(xs:ints)->ints=xs; "+
+    "fn difference(a:ints,b:ints)->int=ints_get(a,0,0)-ints_get(b,0,0);");
+  const raw=Array(2048).fill("5"),requests=[namedRequest("pass",{xs:"left"}),namedRequest("pass",{xs:"right"}),
+    namedRequest("same",{a:"left",b:"right"}),namedRequest("difference",{a:"left",b:"right"}),
+    namedRequest("difference",{a:"left",b:"left"})];
+  const r=runNativeSequenceDemand(p,requests,{initial:{left:raw,right:raw},deltas:[
+    {left:{length:2048,edits:[[0,1,["11"]]]}}, {right:{length:2048,edits:[[0,1,["-2"]]]}}]});
+  assert.notEqual(r.epochs[0].values[0],r.epochs[0].values[1]);
+  assert.equal(describeNativeSequenceSharing(r.epochs[0].values.slice(0,2)).physicalCells,2048);
+  assert.deepEqual(r.epochs.map(e=>e.values.slice(2)),[[true,0n,0n],[false,6n,0n],[false,13n,0n]]);
+  assert.equal(encodeNativeValue(r.epochs[0].values[0])[0],"5");
+  assert.equal(encodeNativeValue(r.epochs[1].values[1])[0],"5");
+  assert.equal(describeNativeSequenceSharing(r.epochs.flatMap(e=>e.values.slice(0,2))).physicalCells,2304);
+});
+
+test("named multi-source transactions roll back on a bad patch or a later evaluation failure",()=>{
+  const p=graph("fn add(a:int,v:int,i:int)->int=a+v; fn sum(xs:ints)->int=fold(add,xs,0); "+
+    "fn both(a:ints,b:ints)->int requires ints_get(b,0,0)>=0=sum(a)+sum(b);");
+  const req=[namedRequest("both",{a:"a",b:"b"})],resources=createNativeResourcePool({maxBytes:1024*1024}),
+    demand=createNativeRevisionDemand({resources});
+  try{
+    const first=demand.run(p,req,{initial:{a:[1,2],b:[3,4]}});assert.equal(first.epochs[0].values[0],10n);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:0,deltas:[
+      {a:{length:2,edits:[[0,1,["100"]]]},b:{length:3,edits:[[0,1,["7"]]]}}]}),/sequence delta/);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:0,deltas:[
+      {a:{length:2,edits:[[0,1,["100"]]]}}, {b:{length:2,edits:[[0,1,["-3"]]]}}]}),/precondition failed/);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:1}),/stale sequence revision/);
+    const recovered=demand.run(p,req,{baseSequenceRevision:0});assert.equal(recovered.epochs[0].values[0],10n);
+    const next=demand.run(p,req,{baseSequenceRevision:0,deltas:[{b:{length:2,edits:[[1,1,["7"]]]}}]});
+    assert.equal(next.sequenceRevision,1);assert.equal(next.epochs[0].values[0],13n);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:1,deltas:[{missing:{length:2,edits:[[0,1,["7"]]]}}]}),/unknown sequence source/);
+    assert.throws(()=>demand.run(p,[namedRequest("both",{a:"a",b:"missing"})],{baseSequenceRevision:1}),/sequence binding/);
+    assert.equal(demand.run(p,req,{baseSequenceRevision:1}).epochs[0].values[0],13n);
+    demand.resize(0);
+    const cold=demand.run(p,req,{baseSequenceRevision:1});assert.equal(cold.epochs[0].values[0],13n);assert.equal(cold.execution.retainedBytes,0);
+    demand.resize(1024*1024);
+    const reset=demand.run(p,req,{initial:{a:[20],b:[30]}});assert.equal(reset.sequenceRevision,2);assert.equal(reset.epochs[0].values[0],50n);
+  }finally{demand.close();}
+  assert.equal(resources.stats().clients,0);assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("random independent and simultaneous splices preserve exact multi-source polynomial and conditional demands",()=>{
+  const p=graph("fn map(v:int,i:int,c:int)->int=c*v+i; fn step(a:int,v:int,i:int)->int=a+v*v+i*v; "+
+    "fn sum(a:ints,b:ints,c:int)->int=fold(step,ints_concat(map_ints(map,a,c),b),0); "+
+    "fn at(a:ints,b:ints,i:int)->int=ints_get(ints_concat(a,b),i,-7); "+
+    "fn select(a:ints,b:ints)->ints=ints_len(a)>ints_len(b)?a:b;");
+  const req=[namedRequest("sum",{a:"x",b:"y"},{c:3}),namedRequest("sum",{a:"y",b:"x"},{c:-2}),
+    namedRequest("at",{a:"x",b:"y"},{i:5}),namedRequest("select",{a:"x",b:"y"})];
+  let seed=37;const rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  for(let trial=0;trial<16;trial++){
+    const initial={x:Array.from({length:rand(30)},()=>String(rand(15)-7)),y:Array.from({length:rand(30)},()=>String(rand(17)-8))},state={...initial},deltas=[],expected=[];
+    const evaluate=()=>req.map(r=>runNativeProgram(p,r.function,{...r.arguments,...Object.fromEntries(Object.entries(r.sequenceBindings).map(([k,v])=>[k,state[v]]))}));
+    expected.push(evaluate());
+    for(let i=0;i<12;i++){
+      const patch={};for(const k of i%3===0?["x","y"]:i%3===1?["x"]:["y"]){
+        const old=state[k],at=rand(old.length+1),remove=rand(old.length-at+1),insert=Array.from({length:rand(5)},()=>String(rand(21)-10));
+        if(!remove&&!insert.length)insert.push("77");
+        if(remove===insert.length&&insert.every((v,j)=>v===old[at+j]))insert[0]="77";
+        patch[k]={length:old.length,edits:[[at,remove,insert]]};state[k]=applyNativeSequenceDelta(old,patch[k]);
+      }
+      deltas.push(patch);expected.push(evaluate());
+    }
+    parity(runNativeSequenceDemand(p,req,{initial,deltas},{resources:false,maxMemoBytes:128*1024}),expected);
+  }
+});
+
+test("named sequence revisions are available through the existing native MCP run tool",async t=>{
+  const source="fn add(a:int,v:int,i:int)->int=a+v; fn sum(xs:ints)->int=fold(add,xs,0); fn both(a:ints,b:ints)->int=sum(a)+sum(b);";
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-named-demand-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=path.join(dir,"program.gs");writeFileSync(file,source);
+  const client=new Client({name:"named-demand-test",version:"1"});
+  await client.connect(new StdioClientTransport({command:process.execPath,args:[
+    fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url)),"--native-graph",file,"--evolution-store",path.join(dir,"research")]}));
+  const requests=[namedRequest("both",{a:"left",b:"right"})],base={expectedRevision:0,reuseResults:true,requests};
+  try{
+    const a=await client.callTool({name:"gs_native_run",arguments:{...base,sequence:{initial:{left:["100000000000000000000",2],right:[3,4]}}}});
+    assert.notEqual(a.isError,true,JSON.stringify(a));assert.equal(a.structuredContent.epochs[0].results[0].value,"100000000000000000009");
+    const b=await client.callTool({name:"gs_native_run",arguments:{...base,sequence:{baseSequenceRevision:0,deltas:[{right:{length:2,edits:[[1,1,["7"]]]}}]}}});
+    assert.notEqual(b.isError,true,JSON.stringify(b));assert.equal(b.structuredContent.epochs[0].results[0].value,"100000000000000000012");
+    assert.equal(b.structuredContent.sequenceRevision,1);assert.equal(b.structuredContent.execution.deltaOffsetEvaluations,2);
+    assert.deepEqual(b.structuredContent.epochs[0].lengths,{left:2,right:2});
+    const bad=await client.callTool({name:"gs_native_run",arguments:{...base}});
+    assert.equal(bad.isError,true);
+  }finally{await client.close();}
+});

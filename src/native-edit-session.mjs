@@ -1853,7 +1853,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
           results:values.map(value=>({type:nativeValueType(value),value:encodeNativeValue(value)}))})),execution:result.execution};
       }
       if(request.requests!==undefined){
-        if(request.requests.some(r=>r.sequenceParameter!==undefined))throw new Error("Sequence binding requires a sequence demand");
+        if(request.requests.some(r=>r.sequenceParameter!==undefined||r.sequenceBindings!==undefined))throw new Error("Sequence binding requires a sequence demand");
         if(request.function!==undefined||request.arguments!==undefined||request.workers!==undefined)
           throw new Error("Choose an ordered native execution group or a single function");
         const {values,execution}=request.reuseResults===true?retainedRun(request,request.requests):
