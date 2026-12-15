@@ -1098,10 +1098,10 @@ export function packNativeRecordRegion(artifact,input){
   const admitted=nativeArguments({parameters:[{name:"value",type:root.type}]},{value:input}).get("value");
   const descriptors=new Map();
   function descriptor(type,fields,maximumRecords,coordinates,recordBytes){
-    const canonical=type==="text"?[{path:[],type:"int",codeUnit:true}]:typedRecordCoordinates(nativeSequenceElementType(type));
-    if(!canonical)fail("invalid packed collection type");
-    const rows=canonical.length?canonical:[{path:[],type:"int",padding:true}];
-    if(canonical(rows.map((c,i)=>({...c,field:i})))!==canonical(coordinates))fail("packed coordinate identity differs from source type");
+    const coordinatesOfType=type==="text"?[{path:[],type:"int",codeUnit:true}]:typedRecordCoordinates(nativeSequenceElementType(type));
+    if(!coordinatesOfType)fail("invalid packed collection type");
+    const rows=coordinatesOfType.length?coordinatesOfType:[{path:[],type:"int",padding:true}];
+    if(JSON.stringify(canonical(rows.map((c,i)=>({...c,field:i}))))!==JSON.stringify(canonical(coordinates)))fail("packed coordinate identity differs from source type");
     const layout=checkedLayout(fields),limit=recordLimit(layout,maximumRecords);
     checkTypedCoordinates(rows,layout);
     if(layout.recordBytes!==recordBytes)fail("packed record extent differs from layout");
