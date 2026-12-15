@@ -382,6 +382,76 @@ test("finite result alternatives avoid quadratic candidate tests and preserve ad
   }finally{await s.close();}
 });
 
+test("translated integer intervals subtract holes at compile time and preserve the nearest admissible result",async()=>{
+  const join=terms=>terms.length===1?terms[0]:"("+join(terms.slice(0,terms.length>>1))+" && "+join(terms.slice(terms.length>>1))+")";
+  const fixtures=[
+    {name:"compact",base:"x",lo:-2,hi:50,holes:Array.from({length:48},(_,i)=>i)},
+    {name:"sparse",base:"x",lo:-10,hi:10,holes:[-10,-8,-7,-3,-1,0,1,2,5,7,8]},
+    {name:"nonlinear",base:"x*x",lo:-4,hi:6,holes:[-4,-3,-2,0,2,4,5,6]}
+  ];
+  function nearest(input,values){
+    return values.reduce((best,value)=>{
+      const distance=v=>v>input?v-input:input-v;
+      return distance(value)<distance(best)?value:best;
+    });
+  }
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const sources=fixtures.map(({name,base,lo,hi,holes})=>{
+      const shifted=n=>"("+base+")+"+n;
+      return "fn "+name+"(x:int)->int ensures result>="+shifted(lo)+
+        " ensures result<="+shifted(hi)+" ensures "+join(holes.map(n=>"result!="+shifted(n)))+";";
+    });
+    const p=compileNative(sources.join("\n"),{schema}),s=await createNativeEditSession({program:p});
+    try{assert.equal((await s.status()).status,"proven");}finally{await s.close();}
+    assert.equal(compileNative(p.functions.map(f=>renderNativeDeclaration(f,{compact:true})).join("\n"),{schema}).semanticHash,p.semanticHash);
+    const js=(await import("data:text/javascript,"+encodeURIComponent(emitNativeModule(p)))).nativeFunctions;
+    for(const fixture of fixtures){
+      const {name,base,lo,hi,holes}=fixture,allowed=Array.from({length:hi-lo+1},(_,i)=>lo+i).filter(i=>!holes.includes(i));
+      const f=p.functions.find(f=>f.name===name);
+      const stats=nativeExpressionGraphStats(encodeNativeExpressionGraph([f.body]));
+      assert.ok(stats.nodes<120,JSON.stringify({name,stats}));
+      for(const x of [-100000000000000000000n,...Array.from({length:161},(_,i)=>BigInt(i-80)),100000000000000000000n]){
+        const origin=base==="x"?x:x*x,expected=nearest(0n,allowed.map(i=>origin+BigInt(i)));
+        assert.equal(runNativeProgram(p,name,{x}),expected,JSON.stringify({name,x:String(x)}));
+        assert.equal(js[name](x),expected);
+      }
+    }
+    const before=compileNative("fn f(x:int,h:int)->int ensures result>=x ensures result<=x+10=x+3;",{schema});
+    const edit=await createNativeEditSession({program:before});
+    try{
+      const r=await request(edit,["f when h>=0: result!=x+2 && result!=x+3 && result!=x+4"],{maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify(r));
+      assert.equal(r.candidateSites,0);assert.equal(r.candidatesTried,1);
+      assert.equal(r.preview.taskGoals.status,"proven");
+      assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+      await edit.accept({expectedRevision:0,id:r.preview.id});
+      for(const x of [-100,0,100])for(const h of [-1,0,1])
+        assert.equal((await edit.run({expectedRevision:1,function:"f",arguments:{x,h}})).value,String(x+(h<0?3:1)));
+    }finally{await edit.close();}
+    const impossible=await createNativeEditSession({program:compileNative("fn f(x:int)->int ensures result>=x ensures result<=x+1=x;",{schema})});
+    try{
+      const r=await request(impossible,["f: result!=x && result!=x+1"],{maxCandidates:1,reuseResearch:false});
+      assert.notEqual(r.status,"solution");
+    }finally{await impossible.close();}
+  }
+});
+
+test("large contiguous translated exclusions compile to a constant-size projection",async()=>{
+  const count=256,and=terms=>terms.length===1?terms[0]:
+    "("+and(terms.slice(0,terms.length>>1))+" && "+and(terms.slice(terms.length>>1))+")";
+  const source="fn f(x:int)->int ensures result>=x ensures result<=x+"+(count+1)+
+    " ensures "+and(Array.from({length:count},(_,i)=>"result!=x+"+i))+";";
+  const p=compileNative(source,{schema:"gs-code/native-v1"}),
+    stats=nativeExpressionGraphStats(encodeNativeExpressionGraph([p.functions[0].body]));
+  assert.ok(stats.nodes<=12,JSON.stringify(stats));
+  const s=await createNativeEditSession({program:p});
+  try{assert.equal((await s.status()).status,"proven");}finally{await s.close();}
+  for(const x of [-100000000000000000000n,-258n,-257n,-256n,-255n,0n,1n,100000000000000000000n]){
+    const lo=x+BigInt(count),hi=lo+1n,expected=lo>0n?lo:hi<0n?hi:0n;
+    assert.equal(runNativeProgram(p,"f",{x}),expected);
+  }
+});
+
 test("general boundary synthesis balances deep witness chains without changing result preference",()=>{
   const count=48,and=terms=>terms.length===1?terms[0]:
     "("+and(terms.slice(0,terms.length>>1))+" && "+and(terms.slice(terms.length>>1))+")";

@@ -2320,6 +2320,42 @@ to reproduce graph sizes, verification and replay measurements. These are
 separate resident-process benchmark runs, not model-token, end-to-end
 application or guaranteed wall-clock speedups.
 
+#### Translated integer domains with excluded points
+
+When isolated integer bounds and excluded results differ only by exact
+constant offsets from the same input expression, normalize them into a
+shared translated coordinate. Intersect the interval bounds and subtract
+the sorted excluded points before emitting an implementation. Consecutive
+exclusions collapse into gaps between the remaining disjoint intervals.
+The generated selector projects the starting result onto the nearest
+remaining integer (lower endpoint on a tie), preserving the original
+value on its entire admissible region. A balanced selector over the
+surviving intervals avoids tests for each of the excluded values at
+runtime. When the baseline itself is expressed in the same coordinate,
+the projection is computed entirely during construction. Guarded repairs
+retain the baseline outside the task domain; existing contracts remain
+independent obligations. Other relations and empty intersections retain
+the ordinary synthesis and proof paths.
+
+The shared coordinate can be a nonlinear or otherwise opaque input
+expression; only the exact additive offset is normalized. Strict
+inequalities use the existing integer bound isolator. All resulting
+programs pass the existing verifier, not a trusted synthesis receipt.
+Tests compare nearest values against an independent finite oracle,
+including sparse and contiguous exclusions, large exact integers,
+nonlinear input coordinates, both native schemas, generated JavaScript,
+compact source round trips, guarded edits and infeasible intersections.
+
+In the DE3 comparison, a bounded relation with 48 contiguous excluded
+points previously required 15,244 implementation graph nodes; the
+translated projection requires 11 nodes. At 256 exclusions the body
+still has 11 nodes, depth 4, and 510 encoded graph bytes. The latter
+compiled and passed independent contract verification in medians of
+34.12 ms and 16.77 ms across five resident-process trials. The existing
+constructive benchmark reports the new bounded fixtures. These are
+measurements of the synthesized body and verification session, not
+model-token counts or whole-program speedups.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

@@ -23,7 +23,14 @@ if(process.argv.includes("--constructive")){
     ...[...new Set([48,count])].flatMap(n=>[false,true].map(separate=>({name:"excluded-"+n+(separate?"-clauses":""),
       source:"fn f(x:int)->int "+(separate?Array.from({length:n},(_,i)=>"ensures result!=x+"+(i+1)).join(" "):
         "ensures "+join(Array.from({length:n},(_,i)=>"result!=x+"+(i+1))," && "))+";",
-      input:x=>({x}),expected:x=>x<0n&&x>=-BigInt(n)?x:0n})))
+      input:x=>({x}),expected:x=>x<0n&&x>=-BigInt(n)?x:0n}))),
+    ...[...new Set([8,24,48,count])].map(n=>({name:"bounded-excluded-"+n,
+      source:"fn f(x:int)->int ensures result>=x ensures result<=x+"+(n+1)+
+        " ensures "+join(Array.from({length:n},(_,i)=>"result!=x+"+i)," && ")+";",
+      input:x=>({x}),expected:x=>{
+        const lo=x+BigInt(n),hi=lo+1n;
+        return lo>0n?lo:hi<0n?hi:0n;
+      }}))
   ];
   const results=[];
   for(const fixture of fixtures){

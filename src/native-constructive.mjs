@@ -200,6 +200,106 @@ function finiteResult({baseline,rows,resultName,isolate}){
   const choices=alternatives.map(({guard,value})=>({condition:both(guard,admissible(value)),value}));
   return conditional(valid(baseline),baseline,conditional(task.guard,orderedChoices(choices,baseline),baseline));
 }
+// Normalize a translated integer coordinate: a shared input expression
+// plus an exact constant. Independent non-additive terms are opaque,
+// retaining their original semantics and identity.
+function translatedIntegers(expressions){
+  return mapNativeExpressionGraph(expressions,(node,children)=>{
+    if(node.op==="literal"&&node.type==="int")return {offset:BigInt(node.value)};
+    const [a,b]=children??[];
+    if(node.op==="neg"&&!a.base)return {offset:-a.offset};
+    if(node.op==="add"){
+      if(!a.base)return {base:b.base,offset:a.offset+b.offset};
+      if(!b.base)return {base:a.base,offset:a.offset+b.offset};
+    }
+    if(node.op==="sub"&&!b.base)return {base:a.base,offset:a.offset-b.offset};
+    return {base:node,offset:0n};
+  });
+}
+// In one translated coordinate, interval intersection and finite point
+// subtraction are compile-time set operations. Project to the closest
+// remaining integer, preserving every already admissible baseline.
+// The balanced selector visits only the relevant surviving interval.
+function translatedIntervalResult({baseline,rows,resultName,isolate}){
+  if(baseline.type!=="int")return;
+  const bounds=[];
+  let guard,guardKey,exclusions=0,ranges=0;
+  for(const row of rows){
+    if(row.contract&&!isTrue(row.guard))return;
+    const stack=row.predicates.slice().reverse(),seen=new Set();
+    while(stack.length){
+      const predicate=stack.pop();
+      if(seen.has(predicate))continue;
+      seen.add(predicate);
+      if(isTrue(predicate))continue;
+      if(predicate.op==="and"){stack.push(predicate.args[1],predicate.args[0]);continue;}
+      const excluded=predicate.op==="ne",
+        bound=isolate(excluded?{...predicate,op:"eq"}:predicate,resultName);
+      if(!bound||excluded&&bound.kind!=="exact")return;
+      if(!row.contract){
+        const key=nativeExpressionObjectHash(row.guard);
+        if(guardKey!==undefined&&key!==guardKey)return;
+        guard=row.guard;guardKey=key;
+      }
+      bounds.push({kind:excluded?"excluded":bound.kind,expression:bound.expression});
+      if(excluded)exclusions++;else ranges++;
+    }
+  }
+  // The existing exact, convex, and unbounded exclusion constructors
+  // remain the canonical representations for their simpler fragments.
+  if(!guard||exclusions<2||!ranges)return;
+  const parts=translatedIntegers([...bounds.map(b=>b.expression),baseline]),prior=parts.pop(),base=parts[0].base,
+    identity=base&&nativeExpressionObjectHash(base),sameBase=p=>(p.base&&nativeExpressionObjectHash(p.base))===identity;
+  if(parts.some(p=>!sameBase(p)))return;
+  let lower,upper;
+  const holes=new Set();
+  for(const [i,bound] of bounds.entries()){
+    const value=parts[i].offset;
+    if(bound.kind==="excluded"){holes.add(value);continue;}
+    if(bound.kind!=="upper")lower=lower===undefined||value>lower?value:lower;
+    if(bound.kind!=="lower")upper=upper===undefined||value<upper?value:upper;
+  }
+  if(lower!==undefined&&upper!==undefined&&lower>upper)return;
+  const intervals=[],ordered=[...holes].filter(v=>(lower===undefined||v>=lower)&&(upper===undefined||v<=upper))
+    .sort((a,b)=>a<b?-1:a>b?1:0);
+  let start=lower;
+  for(const value of ordered){
+    if(start===undefined||start<value)intervals.push({lo:start,hi:value-1n});
+    start=value+1n;
+  }
+  if(upper===undefined||start===undefined||start<=upper)intervals.push({lo:start,hi:upper});
+  if(!intervals.length)return;
+  const int=value=>({op:"literal",type:"int",value:String(value)}),
+    offset=base?{op:"sub",type:"int",args:[baseline,base]}:baseline,
+    absolute=value=>!base?int(value):value===0n?base:{op:"add",type:"int",args:[base,int(value)]},
+    compare=(op,value)=>({op,type:"bool",args:[offset,int(value)]});
+  // A baseline expressed in the same coordinate can be projected entirely
+  // during construction, without emitting a runtime selector.
+  if(sameBase(prior)){
+    let best,distance;
+    for(const {lo,hi} of intervals){
+      const value=lo!==undefined&&prior.offset<lo?lo:hi!==undefined&&prior.offset>hi?hi:prior.offset,
+        delta=value<prior.offset?prior.offset-value:value-prior.offset;
+      if(distance===undefined||delta<distance){best=value;distance=delta;}
+      if(delta===0n)return baseline;
+    }
+    return conditional(guard,absolute(best),baseline);
+  }
+  function select(lo,hi){
+    if(hi-lo===1){
+      const range=intervals[lo];
+      let value=baseline;
+      if(range.hi!==undefined)value=conditional(compare("gt",range.hi),absolute(range.hi),value);
+      if(range.lo!==undefined)value=conditional(compare("lt",range.lo),absolute(range.lo),value);
+      return value;
+    }
+    const mid=lo+Math.floor((hi-lo)/2),
+      // Arithmetic right shift is exact floor division for negative sums.
+      split=(intervals[mid-1].hi+intervals[mid].lo)>>1n;
+    return conditional(compare("lte",split),select(lo,mid),select(mid,hi));
+  }
+  return conditional(guard,select(0,intervals.length),baseline);
+}
 // A finite set of excluded integers does not need an adjacent witness
 // test for every endpoint. When the baseline is excluded, an integer
 // strictly below every forbidden value is a constructive witness.
@@ -492,6 +592,8 @@ export function* nativeConstructiveResults(options){
   if(finite)yield finite;
   const exclusion=exclusionResult(options);
   if(exclusion)yield exclusion;
+  const translated=translatedIntervalResult(options);
+  if(translated)yield translated;
   const vector=fixedVectorResult(options);
   if(vector)yield vector;
   const boolean=booleanResult(options);
