@@ -3,6 +3,7 @@
 // compiler-owned code reaches this index.
 import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNativeEntries} from "./native-language.mjs";
 import {isNativeInvocation,encodeNativeValue} from "./native-values.mjs";
+import {isNativePersistentSequence} from "./native-persistent-sequence.mjs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
@@ -215,7 +216,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   const budget=Math.min(maxMemoBytes??Number.MAX_SAFE_INTEGER,resources===false?Number.MAX_SAFE_INTEGER:resources.budget());
   const start=process.hrtime.bigint();
   const plan=sharing&&budget>0?nativeImplementationPlan(program):undefined;
-  const entries=new Set(),tuples=new Map(),liveTuples=new Map(),summaries=new Map(),
+  const entries=new Set(),resultEntries=new Set(),tuples=new Map(),liveTuples=new Map(),summaries=new Map(),
     stats={evaluated:0,reused:0,semanticReuses:0,
       evictions:0,bypassed:0,peakMemoBytes:0,priorEvaluationNs:0,measuredEvaluationNs:0,tupleIdentityHits:0};
   let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sequence,arrayTuples=new WeakMap();
@@ -225,6 +226,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     if(entry.summary){
       summaries.delete(entry.key);summaryBytes-=entry.bytes;return;
     }
+    resultEntries.delete(entry);
     const tuple=entry.tuple;
     tuple.results.delete(entry.representative);
     if(!tuple.results.size){
@@ -243,9 +245,9 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     // the live table owns every retained argument tuple.
     const known=array&&liveTuples.get(arrayTuples.get(array));
     if(known){stats.tupleIdentityHits++;return {key:known.key,tuple:known,array};}
-    // Only the privately owned input of this epoch can use an ordinal
+    // Only the admitted sequence root of this epoch can use an ordinal
     // instead of a value encoding. Result entries are cleared before
-    // that input changes; other values still use exact equality.
+    // changing that root; other values still use exact equality.
     const key=JSON.stringify(values.map(v=>sequence!==undefined&&v===sequence?{sequence:true}:encodeNativeValue(v))),tuple=tuples.get(key);
     if(array&&tuple)arrayTuples.set(array,tuple.id);
     return {key,tuple,array};
@@ -257,6 +259,9 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     if(typeof value==="bigint")return 32+Math.ceil(value.toString(16).length/2);
     if(typeof value==="string")return 32+2*value.length;
     if(Array.isArray(value))return value.reduce((sum,item)=>sum+8+valueBytes(item),32);
+    if(isNativePersistentSequence(value)){
+      let bytes=32;for(const item of value)bytes+=8+valueBytes(item);return bytes;
+    }
     return 8;
   }
   const memo={
@@ -288,7 +293,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       }
       if(array)arrayTuples.set(array,tuple.id);
       const entry={name,representative,value,ns,bytes:size,tuple};
-      tuple.results.set(representative,entry);entries.add(entry);bytes+=size;
+      tuple.results.set(representative,entry);entries.add(entry);resultEntries.add(entry);bytes+=size;
       client.update(bytes);
       stats.peakMemoBytes=Math.max(stats.peakMemoBytes,bytes);
       return value;
@@ -320,7 +325,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   return {
     memo,summary,budget,valueBytes,implementation:name=>plan?.implementation(name)??name,
     beginEpoch(value){
-      for(const entry of entries)if(!entry.summary)remove(entry,false);
+      for(const entry of resultEntries)remove(entry,false);
       arrayTuples=new WeakMap();sequence=value;client.update(bytes);
     },
     report(requests){
@@ -330,7 +335,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
         retainedBytes:bytes,wallNs:Number(process.hrtime.bigint()-start),
         scope:"Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."};
     },
-    close(){entries.clear();tuples.clear();liveTuples.clear();summaries.clear();sequence=undefined;client.close();}
+    close(){entries.clear();resultEntries.clear();tuples.clear();liveTuples.clear();summaries.clear();sequence=undefined;client.close();}
   };
 }
 export function runNativeBatch(input,requests,options={}){

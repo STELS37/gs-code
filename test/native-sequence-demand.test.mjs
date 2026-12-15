@@ -82,7 +82,7 @@ test("middle splices update position-independent folds, invalidate only shifted 
   assert.deepEqual(encodeNativeValue(r.epochs[0].values[2]),["1","2","3","4","5","6"]);
   assert.equal(r.epochs[0].values[2],r.epochs[0].values[3]);
   assert.ok(Object.isFrozen(r.epochs[0].values[2]));
-  assert.equal(r.epochs[0].execution.outputSnapshotElements,6);
+  assert.equal(r.epochs[0].execution.outputSnapshotElements,0);
   assert.equal(r.epochs[4].length,2);
 });
 
@@ -101,7 +101,8 @@ test("scalar capture specialization and vector identity transfers are exact; non
   assert.equal(r.execution.summaryBuilds,2);
   assert.equal(r.execution.updatedSummaries,4);
   assert.equal(r.execution.deltaOffsetEvaluations,6);
-  assert.equal(r.execution.fallbackFolds,9);
+  assert.equal(r.execution.fallbackFolds,6);
+  assert.equal(r.execution.orderedFoldDemands,3);
   assert.equal(r.epochs[1].execution.initialOffsetEvaluations,0);
   const cold=runNativeSequenceDemand(p,requests,sequence,{maxMemoBytes:0});
   parity(cold,reference(p,requests,sequence));
@@ -188,4 +189,90 @@ test("sequence demand is exposed through the existing native run transport, not 
     assert.equal(r.structuredContent.epochs[1].results[0].value,"100000000000000000005");
     assert.equal(r.structuredContent.execution.deltaOffsetEvaluations,2);
   }finally{await client.close();}
+});
+
+test("ordered affine transfers reuse immutable subtrees across point edits and middle splices",t=>{
+  const p=graph("fn step(a:int,v:int,i:int)->int=a*v+v*v+3*v; "+
+    "fn renamed(b:int,w:int,j:int)->int=b*w+3*w+w*w; "+
+    "fn f(xs:ints,s:int)->int=fold(step,xs,s); "+
+    "fn g(ys:ints,s:int)->int=fold(renamed,ys,s); "+
+    "fn view(xs:ints)->ints=xs;");
+  const n=32768,initial=Array.from({length:n},(_,i)=>i%5===0?-1:1);
+  const sequence={initial,deltas:[
+    {length:n,edits:[[12000,1,["-1"]]]},
+    {length:n,edits:[[100,0,["1","-1","2"]]]},
+    {length:n+3,edits:[[9000,4,[]]]},
+    {length:n-1,edits:[[n-2,1,["-1"]]]}
+  ]};
+  // Avoid no-op point patches, independently of the implementation.
+  sequence.deltas[0].edits[0][0]=12001;
+  const req=[request("f","xs",{s:4}),request("g","ys",{s:11}),request("view")];
+  const result=runNativeSequenceDemand(p,req,sequence);
+  parity(result,reference(p,req,sequence));
+  assert.equal(result.execution.fallbackFolds,0);
+  assert.equal(result.epochs[0].execution.orderedEvaluatedElements,n);
+  assert.equal(result.epochs[0].execution.orderedReusedElements,n);
+  for(const epoch of result.epochs.slice(1)){
+    assert.ok(epoch.execution.orderedEvaluatedElements<=512,JSON.stringify(epoch.execution));
+    assert.ok(epoch.execution.orderedReusedElements>n,JSON.stringify(epoch.execution));
+    assert.equal(epoch.execution.copiedUnchangedElements,0);
+    assert.ok(epoch.execution.allocatedLeafCells<=1024);
+    assert.equal(epoch.execution.outputSnapshotElements,0);
+  }
+  assert.equal(result.epochs[1].execution.orderedEvaluatedBlocks,1);
+  assert.equal(result.epochs[1].execution.orderedCompositions,8);
+  assert.ok(result.epochs.every(e=>Object.isFrozen(e.values[2])));
+  t.diagnostic(JSON.stringify({length:n,updates:result.epochs.slice(1).map(e=>({
+    evaluated:e.execution.orderedEvaluatedElements,reused:e.execution.orderedReusedElements,
+    compositions:e.execution.orderedCompositions,allocatedLeafCells:e.execution.allocatedLeafCells
+  }))}));
+});
+
+test("ordered vector and exact Boolean maps preserve source order, index-sensitive shifts and seed semantics",()=>{
+  const p=graph("fn rotate(a:ints,v:int,i:int)->ints=ints(ints_get(a,1,0)+v,ints_get(a,0,0)-v); "+
+    "fn indexed(a:int,v:int,i:int)->int= -a+v*i; "+
+    "fn positive(v:int)->bool=v>0; "+
+    "fn toggle(a:bool,v:int,i:int)->bool=positive(v)?!a:(v==0?false:a); "+
+    "fn conditional(a:bool,v:int,i:int)->bool=v>0?false:!a; "+
+    "fn p(xs:ints)->ints=fold(rotate,xs,ints(3,9)); "+
+    "fn q(xs:ints)->int=fold(indexed,xs,2); "+
+    "fn b(xs:ints,s:bool)->bool=fold(toggle,xs,s); "+
+    "fn c(xs:ints)->bool=fold(conditional,xs,true);");
+  const initial=Array.from({length:4096},(_,i)=>i%3-1),sequence={initial,deltas:[
+    {length:4096,edits:[[177,1,["7"]]]},
+    {length:4096,edits:[[1024,0,["4","0","-9"]]]},
+    {length:4099,edits:[[3,2,[]],[4000,1,["-2"]]]}
+  ]};
+  const req=[request("p"),request("q"),request("b","xs",{s:false}),request("b","xs",{s:true}),request("c")];
+  const result=runNativeSequenceDemand(p,req,sequence);
+  parity(result,reference(p,req,sequence));
+  assert.equal(result.execution.fallbackFolds,0);
+  assert.equal(result.execution.orderedBooleanDemands,3*result.epochs.length);
+  assert.ok(result.execution.orderedMatrixProducts>0);
+  assert.equal(result.epochs[1].execution.orderedEvaluatedElements,4*128);
+  // After insertion, absolute-index transfers cannot borrow shifted
+  // subtrees, whereas the other three transition maps can.
+  assert.ok(result.epochs[2].execution.orderedEvaluatedElements>3072);
+  assert.ok(result.epochs[2].execution.orderedReusedElements>4096*3);
+  const cold=runNativeSequenceDemand(p,req,sequence,{maxMemoBytes:0});
+  parity(cold,result.epochs.map(e=>e.values));
+  assert.equal(cold.execution.orderedFoldDemands,0);
+  const resources=createNativeResourcePool({maxBytes:4096});
+  const limited=runNativeSequenceDemand(p,req,sequence,{resources});
+  parity(limited,result.epochs.map(e=>e.values));
+  assert.ok(limited.execution.peakMemoBytes<=4096);
+  assert.equal(resources.stats().clients,0);
+  assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("total Boolean maps do not speculate through partial transitive steps",()=>{
+  const p=graph("fn partial(v:int)->bool requires v>0=true; "+
+    "fn step(a:bool,v:int,i:int)->bool=a?partial(v):false; "+
+    "fn f(xs:ints,s:bool)->bool=fold(step,xs,s);");
+  const sequence={initial:[-1,0,1],deltas:[{length:3,edits:[[0,1,["-2"]]]}]};
+  const r=runNativeSequenceDemand(p,[request("f","xs",{s:false})],sequence);
+  assert.deepEqual(r.epochs.map(e=>e.values),[[false],[false]]);
+  assert.equal(r.execution.orderedBooleanDemands,0);
+  assert.equal(r.execution.fallbackFolds,2);
+  assert.throws(()=>runNativeSequenceDemand(p,[request("f","xs",{s:true})],sequence),e=>e.callee==="partial");
 });

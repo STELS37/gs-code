@@ -2,7 +2,7 @@
 // Offsets refer to the original sequence, not the progressively edited one.
 // A compact representation is chosen by actual JSON value length; recovery
 // is independent of the planning heuristic and of the original operation.
-import {isNativeSequence,knownNativeSequence,nativeSequenceValues,nativeSequenceCommonEdge} from "./native-persistent-sequence.mjs";
+import {isNativeSequence,knownNativeSequence,nativeSequenceValues,nativeSequenceCommonEdge,nativeSequenceAt} from "./native-persistent-sequence.mjs";
 const fail=m=>{throw new Error("GS sequence delta: "+m);};
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const decimal=x=>typeof x==="string"&&/^(0|-?[1-9][0-9]*)$/.test(x);
@@ -71,7 +71,7 @@ export function planNativeSequenceDelta(before,after,{journal=false}={}){
   })};
 }
 export function validateNativeSequenceDelta(before,patch){
-  if(!Array.isArray(before)||!exact(patch,["length","edits"])||patch.length!==before.length||
+  if(!isNativeSequence(before)||!exact(patch,["length","edits"])||patch.length!==before.length||
     !Array.isArray(patch.edits)||!patch.edits.length)fail("base length or patch shape mismatch");
   let end=0,length=before.length,first=true;
   for(const edit of patch.edits){
@@ -80,13 +80,16 @@ export function validateNativeSequenceDelta(before,patch){
     if(!integer(at)||!integer(remove)||at>before.length||remove>before.length-at||
       !first&&at<=end||!Array.isArray(insert)||!remove&&!insert.length)fail("unordered or out-of-range edit");
     for(const value of insert)if(!decimal(value))fail("invalid inserted integer");
-    if(remove===insert.length&&insert.every((x,i)=>x===encoded(before[at+i])))fail("empty semantic edit");
+    if(remove===insert.length&&insert.every((x,i)=>x===encoded(nativeSequenceAt(before,at+i))))fail("empty semantic edit");
     end=at+remove;first=false;length+=insert.length-remove;
     if(!integer(length)||length>4294967295)fail("result length is not representable");
   }
   return length;
 }
 export function applyNativeSequenceDelta(before,patch){
+  // The wire ABI still owns a flat string array. Typed resident splices
+  // use nativeSequenceSplice with the same validation boundary.
+  if(!Array.isArray(before))fail("expected flat wire sequence");
   const length=validateNativeSequenceDelta(before,patch),next=new Array(length);
   let read=0,write=0;
   for(const [at,remove,insert] of patch.edits){

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {persistentNativeSequence,isNativePersistentSequence,nativeSequenceSet,nativeSequenceConcat,nativeSequenceAt,nativeSequenceValues,nativeSequenceCommonEdge,encodeNativePersistentSequence,describeNativeSequenceSharing} from "../src/native-persistent-sequence.mjs";
+import {persistentNativeSequence,isNativePersistentSequence,nativeSequenceSet,nativeSequenceConcat,nativeSequenceSplice,reduceNativeSequenceBlocks,nativeSequenceAt,nativeSequenceValues,nativeSequenceCommonEdge,encodeNativePersistentSequence,describeNativeSequenceSharing} from "../src/native-persistent-sequence.mjs";
 import {nativeEqual,encodeNativeValue} from "../src/native-values.mjs";
 import {nativeArguments,runNativeProgram,compileNative,evaluateNative} from "../src/native-language.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
@@ -111,4 +111,34 @@ test("compact deltas plan directly from shared roots or their canonical wire val
   const append=nativeSequenceConcat(b,[9007199254740993n]);
   assert.deepEqual(planNativeSequenceDelta(b,append).edits,[[10000,0,["9007199254740993"]]]);
   assert.equal(planNativeSequenceDelta(a,persistentNativeSequence(initial)),null);
+});
+
+test("canonical splices share surviving nodes, retain balance and support exact ordered reduction",()=>{
+  let flat=Array.from({length:8192},(_,i)=>BigInt(i%13-6)),root=persistentNativeSequence(flat.slice()),seed=91;
+  const old=root,rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  for(let i=0;i<320;i++){
+    const at=rand(flat.length+1),remove=Math.min(rand(13),flat.length-at),
+      insert=Array.from({length:rand(19)},()=>BigInt(rand(33)-16));
+    root=nativeSequenceSplice(root,at,remove,insert);
+    flat.splice(at,remove,...insert);
+    if(i%13===0){
+      assert.deepEqual([...root],flat);
+      assert.ok(describeNativeSequenceSharing([root]).maxHeight<2*Math.log2(root.length)+3);
+    }
+  }
+  assert.deepEqual([...root],flat);
+  assert.deepEqual([...old],Array.from({length:8192},(_,i)=>BigInt(i%13-6)));
+  const base=persistentNativeSequence(Array.from({length:16384},(_,i)=>BigInt(i))),
+    next=nativeSequenceSplice(base,5200,1,[-7n]),cache=new WeakMap(),algebra={
+      empty:()=>0n,block:xs=>xs.reduce((a,b)=>a+b,0n),combine:(a,b)=>a+b,
+      read:n=>cache.get(n),write:(n,_,v)=>cache.set(n,v)
+    },metrics={};
+  const a=reduceNativeSequenceBlocks(base,algebra),b=reduceNativeSequenceBlocks(next,algebra,metrics);
+  assert.equal(b,a-5207n);
+  assert.equal(metrics.evaluatedElements,128);
+  assert.equal(metrics.reusedElements,16384-128);
+  assert.equal(metrics.compositions,7);
+  assert.throws(()=>reduceNativeSequenceBlocks([1n],algebra),/immutable/);
+  assert.throws(()=>nativeSequenceSplice(base,-1,1,[3n]),/invalid typed splice/);
+  assert.deepEqual([...nativeSequenceSplice(base,0,base.length,[])],[]);
 });

@@ -74,7 +74,7 @@
         },
         {
           "tool": "gs_native_run",
-          "purpose": "Evaluate exact functions, ordered requests with shared results, or sparse sequence revisions using proved additive delta evaluation; optional workers requests verified ordered affine-fold synthesis for a single function"
+          "purpose": "Evaluate exact functions, ordered requests with shared results, or sparse sequence revisions using proved additive, ordered affine and total Boolean state composition on shared storage blocks; optional workers requests verified ordered affine-fold synthesis for a single function"
         }
       ],
       "docs": "docs/ARCHITECTURE.md#independent-task-intent",
@@ -1000,5 +1000,5 @@
       ]
     ]
   },
-  "identity": "2e776eecf7c733493788dafcf5dc4317b4406ed01e2e767d21751aa587b62335"
+  "identity": "c87343307b006980a056c34d79ef47d496c77e4b0f8328cfba49072445667fd0"
 }

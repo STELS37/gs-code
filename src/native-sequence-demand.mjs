@@ -1,16 +1,16 @@
-// Incremental evaluation of a privately owned sequence through the ordinary
-// native interpreter. Derive the delta law from existing affine certificates:
-// with unit multiplier, the fold is seed + sum(offset(value,index,captures)).
-// The scalar and vector cases are the same additive group. No sampled
-// equality, assumed associativity of an arbitrary step, or input snapshots.
-import {validateNativeProgram,nativeArguments,evaluateNative,evaluateNativeEntry} from "./native-language.mjs";
+// Incremental evaluation of immutable sequence revisions through the
+// ordinary interpreter. Use the existing affine certificate to select
+// either the additive delta law or ordered composition on shared storage
+// blocks. The latter is associative, not necessarily commutative.
+import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody} from "./native-language.mjs";
 import {createNativeDemandScope} from "./native-computation.mjs";
-import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
-import {synthesizeVectorFold} from "./native-vector-fold.mjs";
-import {evaluateExactMatrixRows} from "./native-exact-matrix.mjs";
+import {synthesizeAffineFold,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
+import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
+import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {validateNativeSequenceDelta} from "./native-sequence-delta.mjs";
 import {encodeNativeValue} from "./native-values.mjs";
+import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplice,reduceNativeSequenceBlocks} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
 const has=(o,k)=>Object.hasOwn(o,k);
@@ -48,6 +48,65 @@ function additivePlan(fn,captures){
     }};
 }
 
+// Use the same certified transfer representation as the compiler and
+// worker runtime. A leaf summarizes its original source interval; an
+// internal node composes left THEN right. The input index is in the cache
+// identity only if a coefficient actually depends on the absolute index.
+function orderedPlan(program,functions,fn,captures,metrics){
+  const scalar=synthesizeAffineFold(fn),vector=scalar?undefined:synthesizeVectorFold(fn),
+    finite=!scalar&&!vector&&fn.resultType==="bool"&&fn.parameters[0]?.type==="bool"&&nativeFunctionTotal(program,fn.name);
+  if(!scalar&&!vector&&!finite)return;
+  const env=new Map(),
+    step=(...args)=>{
+      metrics.orderedStepEvaluations++;
+      fn.parameters.forEach((p,i)=>env.set(p.name,args[i]));
+      try{return evaluateNativeFunctionBody(fn,env,functions,new Map());}
+      finally{env.clear();}
+    };
+  if(scalar){
+    const [a,b]=mapNativeExpressionGraph([scalar.multiplier,scalar.offset],(n,args)=>
+      n.op==="var"&&n.name===fn.parameters[2].name||Boolean(args?.some(Boolean)));
+    const flags=Number(scalar.fixedMultiplier)+2*Number(scalar.zeroOffset),
+      config=affineFoldFactor(step,captures,flags);
+    return {indexSensitive:a||b,accept:seed=>typeof seed==="bigint",
+      empty:()=>summarizeAffineFold(step,[],captures,config,flags),
+      block:(values,index)=>summarizeAffineFold(step,values,captures,config,flags,index),
+      combine:composeAffineTransfers,result:applyAffineTransfer,
+      payload:summary=>Object.values(summary)};
+  }
+  if(finite){
+    const [indexSensitive]=mapNativeExpressionGraph([fn.body],(n,args)=>
+      n.op==="var"&&n.name===fn.parameters[2].name||Boolean(args?.some(Boolean)));
+    // Exhaust the two possible accumulator states, not sampled inputs.
+    // Transitive totality is established before evaluating alternatives.
+    // Function composition is exact on this closed finite state space.
+    return {finite:true,indexSensitive,accept:seed=>typeof seed==="boolean",
+      empty:()=>[false,true],
+      block(values,index){
+        let left=false,right=true;
+        for(let i=0;i<values.length;i++){
+          const a=step(left,values[i],BigInt(index+i),...captures);
+          right=left===right?a:step(right,values[i],BigInt(index+i),...captures);left=a;
+        }
+        return [left,right];
+      },
+      combine:(left,right)=>[right[Number(left[0])],right[Number(left[1])]],
+      result:(transfer,seed)=>transfer[Number(seed)],payload:summary=>summary};
+  }
+  const indexSensitive=vector.rows.some(row=>row.some(([,terms])=>terms.some(([,powers])=>
+    powers.some((v,i)=>i%2===0&&v===1))));
+  return {indexSensitive,accept:seed=>Array.isArray(seed)&&seed.length===vector.width,
+    empty:()=>identityExactMatrix(vector.width+1),
+    block(values,index){
+      const report={},matrix=summarizeVectorFold(step,values,captures,vector,index,0,report);
+      metrics.orderedMatrixProducts+=report.matrixProducts??0;
+      metrics.orderedMatrixProducts+=report.compositions??0;
+      return matrix;
+    },
+    combine(left,right){metrics.orderedMatrixProducts++;return multiplyExactMatrices(right,left);},
+    result:applyVectorFold,payload:summary=>summary};
+}
+
 // The wire delta is already canonical. Interpret its offsets against the
 // old input, deriving both old and new coordinates without scanning it.
 function describeDelta(before,patch){
@@ -63,28 +122,26 @@ function describeDelta(before,patch){
   return {length,edits,shifted,removed,inserted};
 }
 function applyResidentDelta(before,delta,metrics){
-  if(!delta.shifted){
-    // Point replacements and edits at the tail do not move an unchanged
-    // element. No array clone, splice expansion or full input admission.
-    for(const {next,insert} of delta.edits)for(let i=0;i<insert.length;i++)before[next+i]=insert[i];
-    before.length=delta.length;
-    return before;
+  const storage={};
+  let next=before;
+  // The original coordinate system remains valid when edits are
+  // applied from right to left. Every surviving AVL subtree is shared.
+  for(let i=delta.edits.length-1;i>=0;i--){
+    const {at,remove,insert}=delta.edits[i];
+    next=nativeSequenceSplice(next,at,remove,insert,storage);
   }
-  const next=new Array(delta.length);
-  let read=0,write=0;
-  for(const {at,remove,insert} of delta.edits){
-    while(read<at){next[write++]=before[read++];metrics.copiedUnchangedElements++;}
-    for(const value of insert)next[write++]=value;
-    read=at+remove;
-  }
-  while(read<before.length){next[write++]=before[read++];metrics.copiedUnchangedElements++;}
-  if(write!==next.length)fail("delta length mismatch");
+  if(next.length!==delta.length)fail("delta length mismatch");
+  metrics.copiedUnchangedElements+=storage.flatCopiedCells??0;
+  metrics.allocatedLeafCells+=storage.allocatedLeafCells??0;
   return next;
 }
 const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummaries:0,
   initialOffsetEvaluations:0,deltaOffsetEvaluations:0,unchangedElementsShifted:0,
   invalidatedIndexSummaries:0,fallbackFolds:0,copiedUnchangedElements:0,outputSnapshotElements:0,
-  removedElements:0,insertedElements:0,summaryRetentionMisses:0});
+  removedElements:0,insertedElements:0,summaryRetentionMisses:0,allocatedLeafCells:0,
+  orderedFoldDemands:0,orderedEvaluatedBlocks:0,orderedReusedBlocks:0,orderedEvaluatedElements:0,
+  orderedReusedElements:0,orderedCompositions:0,orderedStepEvaluations:0,orderedMatrixProducts:0,
+  orderedRetentionMisses:0,orderedBooleanDemands:0});
 
 export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{resources,maxMemoBytes,sharing=true,incremental=true}={}){
   const program=validateNativeProgram(input),functions=new Map(program.functions.map(f=>[f.name,f]));
@@ -98,10 +155,10 @@ export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{reso
     return {fn,name,env:nativeArguments(fn,{...args,[name]:[]})};
   });
   const started=process.hrtime.bigint();
-  let sequence=nativeArguments({parameters:[{name:"sequence",type:"ints"}]},{sequence:initial}).get("sequence").slice();
+  let sequence=nativeArguments({parameters:[{name:"sequence",type:"ints"}]},{sequence:initial},{persistentSequences:true}).get("sequence");
   const initialLength=sequence.length,scope=createNativeDemandScope(program,{resources,maxMemoBytes,sharing}),
-    totals=counters(),epochs=[];
-  let metrics=counters();
+    totals=counters(),epochs=[],additiveKeys=new Set(),nodeIds=new WeakMap();
+  let metrics=counters(),nextNode=0;
   function contribution(plan,value,index,delta){
     metrics[delta?"deltaOffsetEvaluations":"initialOffsetEvaluations"]++;
     return plan.offset(value,index);
@@ -110,7 +167,36 @@ export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{reso
     // Count the retained numerical payload and estimated metadata; the
     // proved immutable plan is already owned by the compiler.
     const bytes=256+scope.valueBytes(record.captures)+scope.valueBytes(record.total);
-    if(!scope.summary.put(key,record,bytes))metrics.summaryRetentionMisses++;
+    if(scope.summary.put(key,record,bytes))additiveKeys.add(key);
+    else{additiveKeys.delete(key);metrics.summaryRetentionMisses++;}
+  }
+  function ordered(fn,seed,captures,identity,fallback){
+    const plan=orderedPlan(program,functions,fn,captures,metrics);
+    if(!plan?.accept(seed))return fallback();
+    metrics.orderedFoldDemands++;if(plan.finite)metrics.orderedBooleanDemands++;
+    const prefix="ordered:"+identity+":",work={};
+    function key(node,index,create=false){
+      let id=nodeIds.get(node);
+      if(id===undefined&&create){id=++nextNode;nodeIds.set(node,id);}
+      if(id===undefined)return;
+      return prefix+id+(plan.indexSensitive?":"+index:"");
+    }
+    const transfer=reduceNativeSequenceBlocks(sequence,{
+      empty:plan.empty,block:plan.block,combine:plan.combine,
+      read(node,index){
+        const k=key(node,index);
+        return k===undefined?undefined:scope.summary.get(k);
+      },
+      write(node,index,summary){
+        if(!scope.summary.put(key(node,index,true),summary,scope.valueBytes(plan.payload(summary))))
+          metrics.orderedRetentionMisses++;
+      }
+    },work);
+    for(const [source,destination] of [
+      ["evaluatedBlocks","orderedEvaluatedBlocks"],["reusedBlocks","orderedReusedBlocks"],
+      ["evaluatedElements","orderedEvaluatedElements"],["reusedElements","orderedReusedElements"],
+      ["compositions","orderedCompositions"]])metrics[destination]+=work[source]??0;
+    return plan.result(transfer,seed);
   }
   scope.memo.fold=(fn,values)=>{
     if(values[0]!==sequence)return;
@@ -119,17 +205,18 @@ export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{reso
     if(!incremental||!scope.budget)return fallback();
     const [,seed,...captures]=values;
     if(captures.some(v=>typeof v!=="bigint"))return fallback();
-    const key=JSON.stringify(["additive-fold",scope.implementation(fn.name),captures.map(encodeNativeValue)]);
+    const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]),
+      key="additive:"+identity;
     let record=scope.summary.get(key);
     if(record){
-      if(!record.plan.accept(seed))return fallback();
+      if(!record.plan.accept(seed))return ordered(fn,seed,captures,identity,fallback);
       metrics.summaryHits++;
       return record.plan.result(record.total,seed);
     }
     const plan=additivePlan(fn,captures);
-    if(!plan?.accept(seed))return fallback();
-    let total=plan.zero();
-    if(!plan.zeroOffset)for(let i=0;i<sequence.length;i++)total=plan.add(total,contribution(plan,sequence[i],i,false));
+    if(!plan?.accept(seed))return ordered(fn,seed,captures,identity,fallback);
+    let total=plan.zero(),i=0;
+    if(!plan.zeroOffset)for(const value of nativeSequenceValues(sequence))total=plan.add(total,contribution(plan,value,i++,false));
     record={plan,total,captures};
     metrics.summaryBuilds++;
     retain(key,record);
@@ -138,25 +225,26 @@ export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{reso
   function advance(patch){
     const delta=describeDelta(sequence,patch);
     metrics.unchangedElementsShifted=delta.shifted;metrics.removedElements=delta.removed;metrics.insertedElements=delta.inserted;
-    // Nothing derived from the previous mutable binding survives an
-    // epoch except these independently proved additive summaries.
+    // Only certified summaries survive an epoch. Ordered summaries
+    // are lazily discovered by immutable storage identity at the next
+    // demand; do not scan their block index on each point update.
     scope.beginEpoch(undefined);
-    for(const key of scope.summary.keys()){
+    for(const key of additiveKeys){
       const record=scope.summary.get(key);
-      if(!record)continue;
+      if(!record){additiveKeys.delete(key);continue;}
       const {plan}=record;
       if(plan.indexSensitive&&delta.shifted){
         // The changed absolute index changes the offset of a surviving
         // element. Until a symbolic shift law is available, rebuild on
         // demand instead of treating that unchanged value as unchanged work.
-        scope.summary.delete(key);metrics.invalidatedIndexSummaries++;continue;
+        scope.summary.delete(key);additiveKeys.delete(key);metrics.invalidatedIndexSummaries++;continue;
       }
       let total=record.total;
       if(!plan.zeroOffset)for(const {at,next,remove,insert} of delta.edits){
         for(let i=0;i<Math.max(remove,insert.length);i++){
           const old=i<remove,newValue=i<insert.length;
-          if(old&&newValue&&sequence[at+i]===insert[i]&&(!plan.indexSensitive||at===next))continue;
-          if(old)total=plan.sub(total,contribution(plan,sequence[at+i],at+i,true));
+          if(old&&newValue&&nativeSequenceAt(sequence,at+i)===insert[i]&&(!plan.indexSensitive||at===next))continue;
+          if(old)total=plan.sub(total,contribution(plan,nativeSequenceAt(sequence,at+i),at+i,true));
           if(newValue)total=plan.add(total,contribution(plan,insert[i],next+i,true));
         }
       }
@@ -171,16 +259,11 @@ export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{reso
       const start=process.hrtime.bigint();
       if(epoch)advance(deltas[epoch-1]);
       scope.beginEpoch(sequence);
-      let snapshot;
       const values=prepared.map(({fn,name,env})=>{
         env.set(name,sequence);
-        const value=evaluateNativeEntry(fn,env,functions,scope.memo);
-        // The native language has value semantics. If a program returns
-        // its input (even through several calls), publish one immutable
-        // snapshot for this epoch, never the next epoch's mutable buffer.
-        if(value!==sequence)return value;
-        if(!snapshot){snapshot=Object.freeze(sequence.slice());metrics.outputSnapshotElements+=sequence.length;}
-        return snapshot;
+        // The storage root is already immutable. Returning it does not
+        // require an epoch snapshot, even when old values stay visible.
+        return evaluateNativeEntry(fn,env,functions,scope.memo);
       });
       for(const key of Object.keys(totals))totals[key]+=metrics[key];
       epochs.push({epoch,length:sequence.length,values,execution:{...metrics,wallNs:Number(process.hrtime.bigint()-start)}});
@@ -188,8 +271,8 @@ export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{reso
     return {epochs,execution:{...scope.report(requests.length*epochs.length),
       schema:"gs-code/native-sequence-demand-v1",initialLength,epochs:epochs.length,
       ...totals,wallNs:Number(process.hrtime.bigint()-started),
-      proof:"unit affine multiplier; exact additive offsets over validated source-coordinate edits",
-      scope:"One accepted program and private ordered input history. Offset counts measure actual incremental work; unsupported folds use ordinary execution."}};
+      proof:"Exact additive offsets, certified ordered affine transfers, or exhaustive total Boolean state maps over immutable source-coordinate revisions",
+      scope:"One accepted program and immutable ordered input history. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; step and matrix counters measure executed work. Unsupported folds use ordinary execution."}};
   }finally{
     for(const {name,env} of prepared)env.delete(name);
     scope.close();

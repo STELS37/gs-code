@@ -5,8 +5,9 @@
 const BLOCK=128,THRESHOLD=1024,roots=new WeakMap(),encoded=new WeakMap(),decoded=new WeakMap(),encodedLeaves=new WeakMap();
 const fail=m=>{throw new Error("GS persistent sequence: "+m);};
 const length=n=>n?.length??0,height=n=>n?.height??0;
-function leaf(values){
+function leaf(values,metrics){
   if(!values.length)return null;
+  if(metrics)metrics.allocatedLeafCells=(metrics.allocatedLeafCells??0)+values.length;
   return Object.freeze({values:Object.freeze(values),length:values.length,height:1});
 }
 function branch(left,right){
@@ -33,18 +34,18 @@ function balance(left,right){
   }
   return branch(left,right);
 }
-function join(a,b){
+function join(a,b,metrics){
   if(!a||!b)return a??b;
-  if(a.values&&b.values&&a.length+b.length<=BLOCK)return leaf(a.values.concat(b.values));
-  if(height(a)>height(b)+1)return balance(a.left,join(a.right,b));
-  if(height(b)>height(a)+1)return balance(join(a,b.left),b.right);
+  if(a.values&&b.values&&a.length+b.length<=BLOCK)return leaf(a.values.concat(b.values),metrics);
+  if(height(a)>height(b)+1)return balance(a.left,join(a.right,b,metrics));
+  if(height(b)>height(a)+1)return balance(join(a,b.left,metrics),b.right);
   return branch(a,b);
 }
-function build(values){
+function build(values,metrics){
   for(const value of values)if(typeof value!=="bigint")fail("invalid native integer");
   function range(start,end){
     if(start===end)return null;
-    if(end-start<=BLOCK)return leaf(values.slice(start,end));
+    if(end-start<=BLOCK)return leaf(values.slice(start,end),metrics);
     const mid=start+Math.floor((end-start)/2);
     return branch(range(start,mid),range(mid,end));
   }
@@ -57,17 +58,30 @@ function at(node,index){
   }
   return node.values[index];
 }
-function update(node,index,value){
+function update(node,index,value,metrics){
   if(node.values){
     if(node.values[index]===value)return node;
-    const values=node.values.slice();values[index]=value;return leaf(values);
+    const values=node.values.slice();values[index]=value;return leaf(values,metrics);
   }
   if(index<node.left.length){
-    const next=update(node.left,index,value);
+    const next=update(node.left,index,value,metrics);
     return next===node.left?node:branch(next,node.right);
   }
-  const next=update(node.right,index-node.left.length,value);
+  const next=update(node.right,index-node.left.length,value,metrics);
   return next===node.right?node:branch(node.left,next);
+}
+// Split only the boundary path; whole surviving subtrees keep their exact
+// immutable identity. Joining uses the existing AVL geometry.
+function split(node,index,metrics){
+  if(!index)return [null,node];
+  if(index===node.length)return [node,null];
+  if(node.values)return [leaf(node.values.slice(0,index),metrics),leaf(node.values.slice(index),metrics)];
+  if(index<node.left.length){
+    const [a,b]=split(node.left,index,metrics);
+    return [a,join(b,node.right,metrics)];
+  }
+  const [a,b]=split(node.right,index-node.left.length,metrics);
+  return [join(node.left,a,metrics),b];
 }
 function* visit(node,start,end){
   if(!node||start>=end)return;
@@ -110,6 +124,66 @@ export function nativeSequenceConcat(a,b){
   if(!b.length)return a;
   const root=v=>isNativePersistentSequence(v)?roots.get(v):build(v);
   return wrap(join(root(a),root(b)));
+}
+// Exact typed splice. Source coordinates are relative to this root; a
+// caller can apply a validated multi-edit delta from right to left.
+export function nativeSequenceSplice(values,at,remove,insert,metrics){
+  if(!isNativeSequence(values)||!Number.isSafeInteger(at)||at<0||at>values.length||
+    !Number.isSafeInteger(remove)||remove<0||remove>values.length-at||!Array.isArray(insert)||
+    insert.some(v=>typeof v!=="bigint")||values.length-remove+insert.length>4294967295)fail("invalid typed splice");
+  if(!remove&&!insert.length)return values;
+  const persistent=isNativePersistentSequence(values),size=values.length-remove+insert.length;
+  if(!persistent&&size<THRESHOLD){
+    const next=new Array(size);let write=0;
+    for(let i=0;i<at;i++)next[write++]=values[i];
+    for(const value of insert)next[write++]=value;
+    for(let i=at+remove;i<values.length;i++)next[write++]=values[i];
+    if(metrics)metrics.flatCopiedCells=(metrics.flatCopiedCells??0)+values.length-remove;
+    return Object.freeze(next);
+  }
+  const root=persistent?roots.get(values):build(values,metrics);
+  if(remove===1&&insert.length===1){
+    const next=update(root,at,insert[0],metrics);
+    return persistent&&next===root?values:wrap(next);
+  }
+  const [left,tail]=split(root,at,metrics),[,right]=split(tail,remove,metrics);
+  return wrap(join(join(left,build(insert,metrics),metrics),right,metrics));
+}
+// Evaluate a caller's exact ordered algebra on the existing storage
+// topology. The immutable node itself is an identity capability, not a
+// digest or a second tree. Callers own memoization and its resource cost.
+export function reduceNativeSequenceBlocks(values,{empty,block,combine,read,write},metrics){
+  if(!isNativeSequence(values)||!Object.isFrozen(values))fail("expected immutable sequence reduction");
+  if(!values.length)return empty();
+  function visit(node,index){
+    const prior=read?.(node,index);
+    if(prior!==undefined){
+      if(metrics){metrics.reusedBlocks=(metrics.reusedBlocks??0)+1;metrics.reusedElements=(metrics.reusedElements??0)+node.length;}
+      return prior;
+    }
+    let result;
+    if(node.values){
+      if(metrics){metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;metrics.evaluatedElements=(metrics.evaluatedElements??0)+node.length;}
+      result=block(node.values,index);
+    }else{
+      const left=visit(node.left,index),right=visit(node.right,index+node.left.length);
+      if(metrics)metrics.compositions=(metrics.compositions??0)+1;
+      result=combine(left,right);
+    }
+    write?.(node,index,result);
+    return result;
+  }
+  if(isNativePersistentSequence(values))return visit(roots.get(values),0);
+  // Flat values below the persistent threshold have no internal
+  // geometry. Treat one immutable array as one leaf, without wrapping it
+  // in a fresh identity on every reduction.
+  const prior=read?.(values,0);
+  if(prior!==undefined){
+    if(metrics){metrics.reusedBlocks=(metrics.reusedBlocks??0)+1;metrics.reusedElements=(metrics.reusedElements??0)+values.length;}
+    return prior;
+  }
+  if(metrics){metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;metrics.evaluatedElements=(metrics.evaluatedElements??0)+values.length;}
+  const result=block(values,0);write?.(values,0,result);return result;
 }
 export function* nativeSequenceValues(values,start=0,end=values.length){
   if(isNativePersistentSequence(values))yield* visit(roots.get(values),start,end);
