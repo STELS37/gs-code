@@ -2073,6 +2073,151 @@ test("resident joint polynomial summaries survive independent edits, coefficient
   assert.equal(resources.stats().pinnedBytes,0);
 });
 
+test("aligned nonlinear streams share exact source block dependencies across independent and simultaneous revisions",()=>{
+  const source=[
+    "fn sample(xs:ints,i:int,f:int)->int=ints_get(xs,i,f);",
+    "fn selected(xs:ints,ys:ints,k:int)->ints=filter(xs,fn(v,i)=>v>=sample(ys,i+k,100));",
+    "fn mapped(xs:ints,zs:ints)->ints=map(xs,fn(v,i)=>v+ints_get(zs,i,0));",
+    "fn selected_both(xs:ints,ys:ints,zs:ints,k:int)->ints=selected(mapped(xs,zs),ys,k);",
+    "fn total(xs:ints,ys:ints,k:int)->int=sum(selected(xs,ys,k),fn(v)=>v);",
+    "fn stats(xs:ints,ys:ints,zs:ints,k:int)=record(n:ints_len(selected_both(xs,ys,zs,k)),total:sum(selected_both(xs,ys,zs,k),fn(v)=>v),first:find_index(selected_both(xs,ys,zs,k),fn(v)=>v==7),weighted:sum(map(selected_both(xs,ys,zs,k),fn(v,i)=>v+i),fn(v,i)=>v*v+i));"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),n=8192,
+      x=Array.from({length:n},(_,i)=>String(i%19-7)),y=Array.from({length:n-123},(_,i)=>String(i%13-6)),
+      z=Array.from({length:n+17},(_,i)=>String(i%7-3));
+    let state={x,y,z};
+    const req=[namedRequest("stats",{xs:"x",ys:"y",zs:"z"},{k:3}),
+      namedRequest("total",{xs:"x",ys:"y"},{k:3})],
+      d=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+    const reference=(strict=false)=>{
+      const accepts=(v,i)=>strict?v>BigInt(state.y[i+3]??100):v>=BigInt(state.y[i+3]??100),
+        s=state.x.map((v,i)=>BigInt(v)+BigInt(state.z[i]??0)).filter(accepts),
+        t=state.x.map(BigInt).filter(accepts);
+      return [{n:BigInt(s.length),total:s.reduce((a,v)=>a+v,0n),first:BigInt(s.findIndex(v=>v===7n)),
+        weighted:s.reduce((a,v,i)=>a+(v+BigInt(i))**2n+BigInt(i),0n)},t.reduce((a,v)=>a+v,0n)];
+    };
+    try{
+      let r=d.run(p,req,{initial:state});
+      assert.deepEqual(r.epochs[0].values,reference());
+      assert.equal(r.execution.residentAlignedGroups,1);
+      assert.equal(r.execution.residentAlignedDemands,5);
+      assert.equal(r.execution.residentStreamInputReads,n);
+      assert.equal(r.execution.projectionEvaluatedElements,0);
+      const update=patch=>{
+        for(const [name,delta] of Object.entries(patch))state[name]=applyNativeSequenceDelta(state[name],delta);
+        r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});
+        assert.deepEqual(r.epochs[0].values,reference());
+        assert.equal(r.execution.projectionEvaluatedElements,0);
+        assert.ok(r.execution.residentAlignedSourceReads<2048,JSON.stringify(r.execution));
+      };
+      update({y:{length:y.length,edits:[[1000,1,["99"]]]}});
+      update({z:{length:z.length,edits:[[2600,1,["-8"]]]}});
+      update({x:{length:x.length,edits:[[3,0,["7"]]]},
+        y:{length:y.length,edits:[[3,0,["8"]]]},z:{length:z.length,edits:[[3,0,["0"]]]}});
+      const reordered=d.run(p,[...req].reverse(),{baseSequenceRevision:r.sequenceRevision});
+      assert.deepEqual(reordered.epochs[0].values,reference().reverse());
+      assert.equal(reordered.execution.residentAlignedSourceReads,0);
+      const changed=compileNative(source.replace("v>=sample","v>sample"),{schema}),
+        revised=d.run(changed,req,{baseSequenceRevision:r.sequenceRevision});
+      assert.deepEqual(revised.epochs[0].values,reference(true));
+      assert.ok(revised.execution.residentAlignedSourceReads>0);
+      const small=Object.fromEntries(Object.entries(state).map(([name,values])=>[name,values.slice(0,33)]));
+      const ordinary=runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:0});
+      const optimized=runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:8*1024*1024});
+      parity(optimized,ordinary.epochs.map(e=>e.values));
+    }finally{d.close();}
+  }
+});
+
+test("aligned affine captures preserve reverse strides, absent cells, aliasing and short-circuit semantics",()=>{
+  const p=graph([
+    "fn selected(xs:ints,ys:ints,m:int,b:int)->ints=filter(xs,fn(v,i)=>v>=ints_get(ys,m*i+b,100));",
+    "fn stats(xs:ints,ys:ints,m:int,b:int)=record(n:ints_len(selected(xs,ys,m,b)),total:sum(selected(xs,ys,m,b),fn(v)=>v),first:find_index(selected(xs,ys,m,b),fn(v)=>v==7));",
+    "fn first(xs:ints,ys:ints)->int=find_index(filter(xs,fn(v,i)=>v>=ints_get(ys,i,0)),fn(v)=>v==7);",
+    "fn nonlinear(xs:ints,ys:ints)->int=sum(filter(xs,fn(v,i)=>v>=ints_get(ys,i*i,0)),fn(v)=>v);",
+    "fn checked(x:int)->int requires x>=0=x;",
+    "fn partial(xs:ints,ys:ints,k:int)->int=sum(filter(xs,fn(v,i)=>v>=ints_get(ys,i,checked(k))),fn(v)=>v);"
+  ].join("\n")),n=4096,x=Array.from({length:n},(_,i)=>String(i%19-7)),y=Array.from({length:n-51},(_,i)=>String(i%13-6));
+  x[0]="7";
+  const options={resources:false,maxMemoBytes:8*1024*1024},
+    d=createNativeRevisionDemand(options),
+    requests=[[1,3,"y"],[-1,n-1,"y"],[2,-20,"y"],[-2,n-1,"y"],[0,11,"y"],
+      ["1000000000000000000000000000",0,"y"],[1,0,"x"],[1,0,"empty"]].map(([m,b,s])=>namedRequest("stats",{xs:"x",ys:s},{m,b}));
+  let state={x,y,empty:[]};
+  function oracle(q){
+    const m=BigInt(q.arguments.m),b=BigInt(q.arguments.b),s=state[q.sequenceBindings.ys],
+      selected=state.x.map(BigInt).filter((v,i)=>{
+        const j=m*BigInt(i)+b;
+        return v>=(j>=0n&&j<BigInt(s.length)?BigInt(s[Number(j)]):100n);
+      });
+    return {n:BigInt(selected.length),total:selected.reduce((a,v)=>a+v,0n),first:BigInt(selected.findIndex(v=>v===7n))};
+  }
+  try{
+    let r=d.run(p,requests,{initial:state});
+    assert.deepEqual(r.epochs[0].values,requests.map(oracle));
+    assert.equal(r.execution.residentAlignedDemands,requests.length*3);
+    const patch={y:{length:y.length,edits:[[11,1,["101"]],[1000,1,["-88"]]]}};
+    state.y=applyNativeSequenceDelta(state.y,patch.y);
+    r=d.run(p,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});
+    assert.deepEqual(r.epochs[0].values,requests.map(oracle));
+    const first=d.run(p,[namedRequest("first",{xs:"x",ys:"x"})],{baseSequenceRevision:r.sequenceRevision});
+    assert.equal(first.epochs[0].values[0],0n);
+    assert.equal(first.execution.residentAlignedSourceReads,1);
+    assert.equal(first.execution.residentAlignedSecondaryReads,0);
+    const small={x:state.x.slice(0,33),y:state.y.slice(0,33)},
+      fallback=runNativeSequenceDemand(p,[namedRequest("nonlinear",{xs:"x",ys:"y"})],{initial:small},options);
+    assert.equal(fallback.epochs[0].values[0],small.x.map(BigInt).filter((v,i)=>v>=BigInt(small.y[i*i]??0)).reduce((a,v)=>a+v,0n));
+    assert.equal(fallback.execution.residentAlignedDemands,0);
+    assert.throws(()=>d.run(p,[namedRequest("partial",{xs:"x",ys:"y"},{k:-1})],{baseSequenceRevision:r.sequenceRevision}),/precondition/);
+  }finally{d.close();}
+});
+
+test("a fixed secondary cell specializes by observed value, not by its surrounding block",()=>{
+  const p=graph("fn selected(xs:ints,ys:ints,j:int)->ints=filter(xs,fn(v,i)=>v>=ints_get(ys,j,100)); "+
+    "fn stats(xs:ints,ys:ints,j:int)=record(n:ints_len(selected(xs,ys,j)),total:sum(selected(xs,ys,j),fn(v)=>v));"),
+    n=8192,x=Array.from({length:n},(_,i)=>String(i%19-7)),y=Array(n).fill("3"),
+    req=[namedRequest("stats",{xs:"x",ys:"y"},{j:17})],
+    d=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  const oracle=k=>{
+    const s=x.map(BigInt).filter(v=>v>=k);return [{n:BigInt(s.length),total:s.reduce((a,v)=>a+v,0n)}];
+  };
+  try{
+    let r=d.run(p,req,{initial:{x,y}});
+    assert.deepEqual(r.epochs[0].values,oracle(3n));
+    assert.equal(r.execution.residentAlignedFixedReads,1);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{y:{length:n,edits:[[18,1,["99"]]]}}]});
+    assert.deepEqual(r.epochs[0].values,oracle(3n));
+    assert.equal(r.execution.residentStreamInputReads,0);
+    assert.equal(r.execution.residentAlignedFixedReads,1);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{y:{length:n,edits:[[17,1,["8"]]]}}]});
+    assert.deepEqual(r.epochs[0].values,oracle(8n));
+    assert.equal(r.execution.residentStreamInputReads,n);
+  }finally{d.close();}
+});
+
+test("aligned captured record collections retain their typed row observations",()=>{
+  const type="seq(record(n:int,tag:text))",
+    p=graph("fn selected(xs:"+type+",ys:"+type+")->"+type+"=filter(xs,fn(v,i)=>let row=seq_get(ys,i,record(n:100,tag:\"none\")) in v.n>=row.n); "+
+      "fn stats(xs:"+type+",ys:"+type+")=record(n:seq_len(selected(xs,ys)),total:sum(selected(xs,ys),fn(v)=>v.n),first:find_index(selected(xs,ys),fn(v)=>v.tag==\"yes\"));"),
+    n=4096,rows=Array.from({length:n},(_,i)=>({n:String(i%19-9),tag:i%3===0?"yes":"no"})),
+    other=Array.from({length:n-13},(_,i)=>({n:String(i%13-6),tag:"none"})),
+    initial={x:{type,values:rows},y:{type,values:other}},
+    req=[namedRequest("stats",{xs:"x",ys:"y"})],
+    edit={y:{length:other.length,edits:[[1000,1,[{n:"99",tag:"yes"}]]]}},
+    options={resources:false,maxMemoBytes:8*1024*1024},
+    r=runNativeSequenceDemand(p,req,{initial,deltas:[edit]},options);
+  const oracle=ys=>{
+    const s=rows.filter((v,i)=>BigInt(v.n)>=BigInt(ys[i]?.n??100));
+    return [{n:BigInt(s.length),total:s.reduce((a,v)=>a+BigInt(v.n),0n),first:BigInt(s.findIndex(v=>v.tag==="yes"))}];
+  };
+  const changed=other.slice();changed[1000]={n:"99",tag:"yes"};
+  assert.deepEqual(r.epochs.map(e=>e.values),[oracle(other),oracle(changed)]);
+  assert.equal(r.epochs[0].execution.residentAlignedDemands,3);
+  assert.ok(r.epochs[1].execution.residentAlignedSourceReads<=256);
+  assert.equal(r.epochs[1].execution.projectionEvaluatedElements,0);
+});
+
 test("resident joint moments translate local indices across aligned and asymmetric splices",()=>{
   const p=graph("fn step(a:int,v:int,i:int,t:ints,k:int)->int=a+v*ints_get(t,i,k+i)+i*v+ints_len(t); "+
     "fn f(s:ints,t:ints,k:int)->int=fold(step,s,13,t,k);"),

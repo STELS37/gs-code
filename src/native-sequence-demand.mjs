@@ -5,6 +5,7 @@
 import {validateNativeProgram,nativeFunctionTotal,nativeArguments,nativeOrdinalPredicatePlan,evaluateNativeOrdinalPredicate,intersectNativeOrdinalIntervals,nativeOrdinalIntervalContains,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody,evaluateNativeCountedRecurrence} from "./native-language.mjs";
 import {createNativeDemandScope} from "./native-computation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
+import {recurrencePolynomialTerms} from "./native-recurrence.mjs";
 import {specializeNativeMoments,specializeNativeOrdinalStream,addNativeMomentPoint as addMomentPoint} from "./native-polynomial-demand.mjs";
 import {tryNativeResidentAlgebraicGraph,nativeJointMomentCandidate} from "./native-dense-fusion.mjs";
 import {synthesizeAffineFold,synthesizeObservedAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
@@ -316,9 +317,11 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   residentStreamRetentionMisses:0,residentOrdinalDemands:0,residentOrdinalEliminatedStages:0,
   residentOrdinalMomentUpdates:0,residentOrdinalTranslations:0,
   positionalGuardDemands:0,positionalGuardChecks:0,positionalGuardReusedRows:0,
-  positionalGuardInvalidatedBlocks:0,positionalGuardCompositions:0,positionalGuardDerivedRows:0});
+  positionalGuardInvalidatedBlocks:0,positionalGuardCompositions:0,positionalGuardDerivedRows:0,
+  residentAlignedDemands:0,residentAlignedGroups:0,residentAlignedPartitions:0,
+  residentAlignedSourceReads:0,residentAlignedSecondaryReads:0,residentAlignedFixedReads:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,positionalGuards=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,positionalGuards=true,alignedStreams=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[];
   // Store only sparse changed values, never old input roots or programs.
@@ -1652,6 +1655,104 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           finally{env.clear();}
         };
       };
+      // Specialize affine reads of admitted capture roots to scalar
+      // column slots. The existing aligned storage reducer supplies
+      // exact node/offset/stride witnesses for those slots. No capture
+      // array is serialized into the identity of a retained transfer.
+      const alignedAbsent=Object.freeze([0n]),alignmentSpecializations=new WeakMap(),alignmentResult=Symbol();
+      function alignedStage(fn,captures){
+        let node=alignmentSpecializations.get(fn);
+        if(!node){node=new Map();alignmentSpecializations.set(fn,node);}
+        for(const capture of captures){
+          if(!node.has(capture))node.set(capture,new Map());
+          node=node.get(capture);
+        }
+        if(!node.has(alignmentResult))node.set(alignmentResult,constructAlignedStage(fn,captures));
+        return node.get(alignmentResult);
+      }
+      function constructAlignedStage(fn,captures){
+        if(!alignedStreams)return;
+        const captured=new Map(fn.parameters.slice(2).map((p,i)=>[p.name,{p,value:captures[i]}])),
+          arrays=new Map([...captured].filter(([,c])=>nativeSequenceElementType(c.p.type)!==undefined)),
+          bindings=new Map([...captured].filter(([name])=>!arrays.has(name)).map(([name,c])=>[name,c.value])),
+          clock=fn.parameters[1].name,reads=[],lengths=[],fixed=[],
+          allowance=Math.min(64*1024,Math.floor(scope.budget/8));
+        if(!arrays.size||scope.valueBytes([...bindings.values()],allowance)>allowance)return;
+        if([...arrays.values()].some(c=>{
+          const storage=nativeCollectionStorage(c.value);
+          return !isNativePersistentStorage(storage)&&!(Array.isArray(storage)&&Object.isFrozen(storage));
+        }))return;
+        const literals=new Map([...bindings].filter(([,v])=>typeof v==="bigint").map(([name,v])=>
+          [name,{op:"literal",type:"int",value:String(v)}]));
+        const expanded=nativeRegionScalarExpression(fn.body,program,functions,true)??fn.body;
+        let valid=true;
+        const body=mapNativeExpressionGraph([expanded],(e,args)=>{
+          if(e.op==="var"&&literals.has(e.name))return literals.get(e.name);
+          if((e.op==="ints_len"||e.op==="seq_len")&&e.args[0].op==="var"&&arrays.has(e.args[0].name)){
+            const length=nativeCollectionLength(arrays.get(e.args[0].name).value);
+            lengths.push(length);
+            return {op:"literal",type:"int",value:String(length)};
+          }
+          if((e.op==="ints_get"||e.op==="seq_get")&&e.args[0].op==="var"&&arrays.has(e.args[0].name)){
+            const capture=arrays.get(e.args[0].name),index=args[1],fallback=args[2];
+            if(mapNativeExpressionGraph([index],(n,cs)=>
+              n.op==="var"&&n.name!==clock||!!cs?.some(Boolean))[0]){
+              valid=false;return e;
+            }
+            const terms=recurrencePolynomialTerms(index,[{name:clock}]);
+            if(!terms){valid=false;return e;}
+            let slope=0n,offset=0n;
+            for(const t of terms){
+              if(!t.powers.length)offset=t.coefficient;
+              else if(t.powers.length===2&&t.powers[0]===0&&t.powers[1]===1)slope=t.coefficient;
+              else valid=false;
+            }
+            // A fallback is an eagerly admitted, total scalar value
+            // independent of the row. Other fallback laws stay exact
+            // on the ordinary interpreter path.
+            if(mapNativeExpressionGraph([fallback],(n,cs)=>
+              n.op==="var"&&!bindings.has(n.name)||!!cs?.some(Boolean))[0]){
+              valid=false;return e;
+            }
+            if(!valid)return e;
+            const value=evaluateNative(fallback,bindings,functions,new Map());
+            if(scope.valueBytes(value,allowance)>allowance){valid=false;return e;}
+            if(slope===0n){
+              const present=offset>=0n&&offset<BigInt(nativeCollectionLength(capture.value)),
+                actual=present?nativeCollectionAt(capture.value,Number(offset)):value,
+                name="$aligned_fixed_"+fixed.length;
+              if(present){
+                metrics.residentAlignedFixedReads++;metrics.residentAlignedSourceReads++;
+                metrics.residentAlignedSecondaryReads++;
+              }
+              if(scope.valueBytes(actual,allowance)>allowance){valid=false;return e;}
+              // A fixed coordinate is a scalar observation, not a
+              // dependency on the entire block containing that cell.
+              fixed.push([e.type,encodeNativeValue(actual)]);bindings.set(name,actual);
+              return e.type==="int"?{op:"literal",type:"int",value:String(actual)}:{op:"var",type:e.type,name};
+            }
+            const name="$aligned_"+reads.length;
+            reads.push({storage:nativeCollectionStorage(capture.value),slope,offset,fallback:value,name,type:e.type});
+            return {op:"var",type:e.type,name};
+          }
+          return args===undefined?e:{...e,args};
+        })[0];
+        if(!valid||!reads.length&&!fixed.length||mapNativeExpressionGraph([body],(e,args)=>
+          e.op==="var"&&(arrays.has(e.name)||e.name===clock)||!!args?.some(Boolean))[0])return;
+        const env=new Map(bindings);
+        return {reads,key:JSON.stringify([
+          [...captured].map(([name,c])=>arrays.has(name)?["column",c.p.type]:["scalar",encodeNativeValue(c.value)]),
+          reads.map(r=>[String(r.slope),String(r.offset),r.type,encodeNativeValue(r.fallback)]),lengths,fixed
+        ]),step(value,read){
+          env.set(fn.parameters[0].name,value);
+          for(let i=0;i<reads.length;i++)env.set(reads[i].name,read(i,reads[i].fallback));
+          try{return evaluateNative(body,env,functions,new Map());}
+          finally{
+            env.delete(fn.parameters[0].name);
+            for(const r of reads)env.delete(r.name);
+          }
+        }};
+      }
       const directOffset=fn=>{
         if(fn.body.op!=="add"||transitionUsesIndex(fn))return false;
         const acc=fn.parameters[0].name,
@@ -1690,7 +1791,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         const plan=plans.get(fn).get(fn.body),shape=nativeResidentStreamShape(plan);
         if(!shape)return;
         const sourceOperands=new Set(shape.demands.map(d=>d.source));
-        if(plan.operands.some((e,i)=>sourceOperands.has(i)?!sourcePath(e):!scalar(e.type)))return;
+        if(plan.operands.some((e,i)=>sourceOperands.has(i)?!sourcePath(e):
+          !scalar(e.type)&&!(alignedStreams&&nativeSequenceElementType(e.type)!==undefined&&sourcePath(e))))return;
         const values=[];
         for(let i=0;i<plan.operands.length;i++)if(sourceOperands.has(i)){
           values[i]=evaluateNative(plan.operands[i],env,functions,scope.memo);
@@ -1700,12 +1802,26 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           values[i]=evaluateNative(plan.operands[i],env,functions,scope.memo);
         const specs=[];
         for(const d of shape.demands){
-          const stages=d.stages.map(stage=>{
-            const fn=functions.get(stage.step),captures=stage.captures.map(i=>values[i]);
-            return {kind:stage.kind,fn,captures,indexed:transitionUsesIndex(fn,1),
-              key:JSON.stringify([stage.kind,scope.implementation(fn.name),captures.map(encodeNativeValue)]),
-              step:callable(fn,captures,false)};
-          });
+          const stages=[];
+          let filteredBefore=false;
+          for(const stage of d.stages){
+            const fn=functions.get(stage.step),captures=stage.captures.map(i=>values[i]),
+              hasArrays=fn.parameters.slice(2).some(p=>nativeSequenceElementType(p.type)!==undefined);
+            if(hasArrays){
+              // A capture coordinate belongs to the original source
+              // ordinal only before the first cardinality change.
+              if(filteredBefore)return;
+              const aligned=alignedStage(fn,captures);if(!aligned)return;
+              stages.push({kind:stage.kind,fn,captures,indexed:false,aligned,
+                key:JSON.stringify([stage.kind,scope.implementation(fn.name),"aligned",aligned.key])});
+            }else{
+              stages.push({kind:stage.kind,fn,captures,indexed:transitionUsesIndex(fn,1),
+                key:JSON.stringify([stage.kind,scope.implementation(fn.name),captures.map(encodeNativeValue)]),
+                step:callable(fn,captures,false)});
+            }
+            if(stage.kind==="filter")filteredBefore=true;
+          }
+          if(d.sink.kind==="fold"&&d.sink.captures.some(i=>!scalar(plan.operands[i].type)))return;
           // The first filter consumes the original ordinal as long as
           // every preceding producer preserves length and is invariant
           // under index translation. Later indexed filters have their
@@ -1758,23 +1874,36 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           let group=groups.get(source);
           if(!group){
             const root={children:new Map(),parent:null,consumers:[]};
-            group={root,storage:nativeCollectionStorage(source),demands:new Map(),stages:0};
+            const storage=nativeCollectionStorage(source);
+            group={root,storage,demands:new Map(),stages:0,columns:[{storage,slope:1n,offset:0n}],columnIndex:new Map()};
+            group.columnIndex.set(storage,new Map([["1:0",0]]));
             groups.set(source,group);
           }
           let parent=group.root;
+          const columns=[0];
           for(const stage of stages){
-            let child=parent.children.get(stage.key);
+            const bindings=stage.aligned?.reads.map(read=>{
+              let mappings=group.columnIndex.get(read.storage);
+              if(!mappings){mappings=new Map();group.columnIndex.set(read.storage,mappings);}
+              const key=read.slope+":"+read.offset;
+              let index=mappings.get(key);
+              if(index===undefined){index=group.columns.length;mappings.set(key,index);group.columns.push(read);}
+              columns.push(index);return index;
+            });
+            const stageKey=bindings?JSON.stringify([stage.key,bindings]):stage.key;
+            let child=parent.children.get(stageKey);
             if(!child){
-              child={...stage,parent,children:new Map(),consumers:[],guardedDemands:[]};
-              parent.children.set(stage.key,child);group.stages++;
+              child={...stage,bindings,parent,children:new Map(),consumers:[],guardedDemands:[]};
+              parent.children.set(stageKey,child);group.stages++;
             }
             parent=child;
           }
+          if(stages.some(s=>s.aligned)){group.hasAligned=true;metrics.residentAlignedDemands++;}
           const demands=components.map(spec=>{
-            const key=spec.key;
+            const key=columns.length>1?JSON.stringify([spec.key,columns]):spec.key;
             let demand=group.demands.get(key);
             if(!demand){
-              demand={...spec,parent,columns:[0]};
+              demand={...spec,parent,columns};
               group.demands.set(key,demand);parent.consumers.push(demand);
               if(demand.guarded){
                 let filters=0;
@@ -1821,18 +1950,42 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       }
       for(const group of groups.values()){
         metrics.residentStreamGroups++;metrics.residentStreamProducerStages+=group.stages;
-        const work={},key=(d,[view],count)=>{
-          let id=nodeIds.get(view.node);
-          if(id===undefined){id=++nextNode;nodeIds.set(view.node,id);}
-          return "resident-stream:"+d.key+":"+id+":"+view.offset+":"+view.stride+":"+count;
+        const work={},key=(d,views,count)=>{
+          const witness=views.map(view=>{
+            if(view.node===alignedAbsent)return "absent";
+            let id=nodeIds.get(view.node);
+            if(id===undefined){id=++nextNode;nodeIds.set(view.node,id);}
+            return id+":"+view.offset+":"+view.stride;
+          });
+          return "resident-stream:"+d.key+":"+witness.join(";")+":"+count;
         };
+        // Each affine coordinate is monotone. Partition only at exact
+        // in-range boundaries, then let the canonical aligned reducer
+        // discover the shared physical block intersections.
+        const length=group.storage.length,cuts=new Set([0,length]);
+        function boundary(predicate){
+          let lo=0,hi=length;
+          while(lo<hi){
+            const mid=lo+Math.floor((hi-lo)/2);
+            if(predicate(mid))hi=mid;else lo=mid+1;
+          }
+          return lo;
+        }
+        for(const column of group.columns.slice(1)){
+          const {slope,offset,storage}=column,at=i=>slope*BigInt(i)+offset,n=BigInt(storage.length);
+          if(slope>0n){cuts.add(boundary(i=>at(i)>=0n));cuts.add(boundary(i=>at(i)>=n));}
+          else if(slope<0n){cuts.add(boundary(i=>at(i)<n));cuts.add(boundary(i=>at(i)<0n));}
+        }
+        const bounds=[...cuts].sort((a,b)=>a-b);
+        if(group.hasAligned)metrics.residentAlignedGroups++;
+        let activeColumns;
         const gateFacts=new Map();
         function gateEvidence(guard,index){
           const prior=gateFacts.get(guard);
           if(prior&&nativeOrdinalIntervalContains(prior,index))return prior;
           const fact=guard(undefined,index);gateFacts.set(guard,fact);return fact;
         }
-        group.results=reduceNativeAlignedSequenceBlocks([group.storage],0,group.storage.length,[...group.demands.values()],{
+        const algebra={
           empty,combine,
           derive(d,count,origin){
             if(!d.ordinalGate)return;
@@ -1878,6 +2031,18 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           block(missing,columns,count,origin){
             const states=new Map(missing.map(d=>[d,empty(d)])),live=new Map();
             let rowIndex=0;
+            const rowValues=new Map();
+            function readColumn(index,fallback){
+              if(!activeColumns[index])return fallback;
+              if(rowValues.has(index))return rowValues.get(index);
+              const c=columns.get(index),value=c.values[c.offset+rowIndex*c.stride];
+              rowValues.set(index,value);
+              if(group.hasAligned){
+                metrics.residentAlignedSourceReads++;
+                if(index!==0)metrics.residentAlignedSecondaryReads++;
+              }
+              return value;
+            }
             function adjust(node,delta){
               for(;node;node=node.parent)live.set(node,(live.get(node)??0)+delta);
             }
@@ -1918,7 +2083,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
                       state.interval=intersectNativeOrdinalIntervals(state.interval,evidence,BigInt(rowIndex));
                   }
                   next=evidence.value;
-                }else next=child.step(value,0n);
+                }else if(child.aligned)next=child.aligned.step(value,(i,fallback)=>readColumn(child.bindings[i],fallback));
+                else next=child.step(value,0n);
                 if(child.kind==="map")dispatch(child,next);
                 else if(next)dispatch(child,value);
               }
@@ -1930,11 +2096,29 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
               }
               metrics.residentStreamInputReads++;
               rowIndex=i;
-              dispatch(group.root,column.values[column.offset+i*column.stride]);
+              if(group.hasAligned){
+                rowValues.clear();dispatch(group.root,readColumn(0));
+              }else dispatch(group.root,column.values[column.offset+i*column.stride]);
             }
             return states;
           }
-        },work);
+        };
+        const demands=[...group.demands.values()];
+        group.results=new Map(demands.map(d=>[d,empty(d)]));
+        for(let i=0;i+1<bounds.length;i++){
+          const start=bounds[i],end=bounds[i+1],count=end-start,
+            pending=demands.filter(d=>!done(d,group.results.get(d)));
+          if(!pending.length)break;
+          if(group.hasAligned)metrics.residentAlignedPartitions++;
+          const sources=[],origins=[],strides=[];
+          activeColumns=group.columns.map(({storage,slope,offset})=>{
+            const at=slope*BigInt(start)+offset,valid=at>=0n&&at<BigInt(storage.length);
+            sources.push(valid?storage:alignedAbsent);origins.push(valid?Number(at):0);
+            strides.push(valid&&count>1?Number(slope):0);return valid;
+          });
+          const part=reduceNativeAlignedSequenceBlocks(sources,start,end,pending,algebra,work,origins,strides);
+          for(const d of pending)group.results.set(d,start?combine(d,group.results.get(d),part.get(d),start):part.get(d));
+        }
         for(const [from,to] of [["evaluatedBlocks","residentStreamEvaluatedBlocks"],["evaluatedElements","residentStreamEvaluatedRows"],
           ["reusedBlocks","residentStreamReusedBlocks"],["reusedElements","residentStreamReusedRows"],
           ["skippedElements","residentStreamSkippedRows"],["compositions","residentStreamCompositions"]])

@@ -7,7 +7,56 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
   modules=process.argv.includes("--modules"),products=modules||process.argv.includes("--products");
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
-if(process.argv.includes("--revisions")){
+if(process.argv.includes("--aligned-streams")){
+  const program=compileNative(
+    "fn selected(xs:ints,ys:ints)->ints=filter(xs,fn(v,i)=>v>=ints_get(ys,i+3,100)); "+
+    "fn stats(xs:ints,ys:ints)=record(n:ints_len(selected(xs,ys)),total:sum(selected(xs,ys),fn(v)=>v),first:find_index(selected(xs,ys),fn(v)=>v==7),weighted:sum(map(selected(xs,ys),fn(v,i)=>v+i),fn(v,i)=>v*v+i));",
+    {schema:"gs-code/native-v1"});
+  const initial={x:Array.from({length:count},(_,i)=>String(i%19-7)),y:Array.from({length:Math.max(0,count-123)},(_,i)=>String(i%13-6))},
+    state=Object.fromEntries(Object.entries(initial).map(([name,values])=>[name,values.map(BigInt)])),
+    requests=[{function:"stats",sequenceBindings:{xs:"x",ys:"y"},arguments:{}}],
+    oracle=()=>{
+      const selected=state.x.filter((v,i)=>v>=(state.y[i+3]??100n));
+      return [{n:BigInt(selected.length),total:selected.reduce((a,v)=>a+v,0n),
+        first:BigInt(selected.findIndex(v=>v===7n)),
+        weighted:selected.reduce((a,v,i)=>a+(v+BigInt(i))**2n+BigInt(i),0n)}];
+    },expected=[oracle()],patches=[];
+  for(let i=0;i<repeats;i++){
+    const patch={},names=i%3===2?["x","y"]:[i%3===0&&state.y.length?"y":"x"];
+    for(const name of names){
+      const values=state[name],at=i%3===2?Math.min(3,values.length):(997*i+19)%values.length,
+        remove=i%3===2?0:1,insert=[String(101+i)],length=values.length;
+      values.splice(at,remove,...insert.map(BigInt));
+      patch[name]={length,edits:[[at,remove,insert]]};
+    }
+    patches.push(patch);expected.push(oracle());
+  }
+  const budget=Math.min(64*1024*1024,Math.max(8*1024*1024,count*1024)),
+    trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+  for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
+    const d=createNativeRevisionDemand({resources:false,maxMemoBytes:budget,alignedStreams:Boolean(i)});
+    try{
+      let t=performance.now(),r=d.run(program,requests,{initial});
+      const coldMs=performance.now()-t,updates=[],work=[];
+      assert.deepEqual(r.epochs[0].values,expected[0]);
+      for(const [j,patch] of patches.entries()){
+        t=performance.now();r=d.run(program,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});
+        updates.push(performance.now()-t);
+        assert.deepEqual(r.epochs[0].values,expected[j+1]);
+        const e=r.epochs[0].execution;
+        work.push({sourceReads:e.residentAlignedSourceReads,secondaryReads:e.residentAlignedSecondaryReads,
+          primaryRows:e.residentStreamInputReads,orderedEvaluatedElements:e.orderedEvaluatedElements,
+          projectedElements:e.projectionEvaluatedElements,retainedBytes:r.execution.retainedBytes});
+      }
+      trials[i].push({coldMs,updateMs:median(updates),work});
+    }finally{d.close();}
+  }
+  const summary=rows=>({coldMs:median(rows.map(r=>r.coldMs)),updateMs:median(rows.map(r=>r.updateMs)),work:rows[0].work}),
+    baseline=summary(trials[0]),optimized=summary(trials[1]);
+  console.log(JSON.stringify({elements:count,secondaryElements:initial.y.length,rounds,edits:repeats,budget,baseline,optimized,
+    updateSpeedup:baseline.updateMs/optimized.updateMs,
+    scope:"Identical admitted inputs, revision scope, budget and other optimizations. Only aligned scalar stream execution is disabled in baseline. All results checked against independent JS oracles. Aligned read counters are actual interpreter reads on the new path, not baseline read counters or physical memory traffic. Retention is logical accounting, not RSS."},null,2));
+}else if(process.argv.includes("--revisions")){
   const accumulating=process.argv.includes("--accumulating-shifts"),
     positional=process.argv.includes("--positional-guards"),ordinal=positional||process.argv.includes("--ordinal-streams"),
     streams=ordinal||process.argv.includes("--resident-streams");

@@ -3734,6 +3734,53 @@ conditions, shifts, typed results, unsupported predicates and
 zero-retention execution. These are local timings and logical
 retention estimates, not physical memory traffic or RSS.
 
+#### Aligned multi-source scalar stream transfers
+
+The resident stream interpreter now admits total map/filter stages
+whose captured collections are read at affine coordinates of the
+original source ordinal. The scalar region expander and existing
+exact polynomial basis specialize a read into a typed column slot
+with a signed slope and offset. Scalar captures and fallbacks are
+admitted before execution. Unsupported coordinate expressions and
+captures after a cardinality change retain ordinary evaluation,
+including the existing observed-dependency route.
+
+Source groups share their actual column geometry and producer prefixes.
+The aligned storage reducer partitions at exact in-range boundaries
+and combines the independently shaped immutable trees. Out-of-range
+columns have an absent witness, distinct from every present cell.
+Each retained demand names only its actual participating columns,
+including node identity, local offset, stride and extent. Stage
+binding identities are distinct from the retained transfer identity,
+so changing the order of independent requests need not invalidate
+the underlying facts. Aliased coordinates share a cell read. Fixed
+coordinates specialize by the observed typed scalar value rather
+than by ownership of the surrounding block. A changed neighboring
+cell therefore does not invalidate a fixed-coordinate transfer.
+
+Nonlinear predicates and conditional maps participate in the same
+length, additive, first-match and filtered-ordinal moment algebra.
+No intermediate collection is constructed for admitted scalar
+observations. Existing totality and resource admission determine
+when this route is useful; it does not change source semantics.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 8192 5 8 --aligned-streams
+compared eight independent point changes and simultaneous insertions
+over collections of lengths 8,192 and 8,069. The same retention
+budget and other optimizations were used in both variants. Median
+update time was 33.512 versus 1.542 ms and cold time 51.422 versus
+17.358 ms. Each aligned update read 10--258 cells in total, without
+a materialized intermediate projection. Logical retained bytes
+after eight edits increased from 719,487 to 1,368,861: additional
+alignment witnesses and scalar transfers trade memory for speed.
+These local timings and retention estimates are not physical
+memory traffic or RSS. Independent oracles verify all outputs.
+Regression cases cover three sources, simultaneous and independent
+edits, typed records, reversed and strided coordinates, huge indices,
+empty captures, self-aliasing, fixed-coordinate observations,
+request reordering, changed code, partial calls and data-dependent
+indices that retain the ordinary exact observation path.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.
