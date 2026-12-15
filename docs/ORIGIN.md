@@ -40,3 +40,17 @@ This record documents the origin of this specific project and its published
 source, not worldwide priority over programming ideas, a patent filing, a
 registered trademark or proof of legal title. Applicable license terms are
 found in the LICENSE associated with each source version.
+
+## Founder and rights provenance
+
+The project identifies Иван Кропотких (Ivan Kropotkikh, STELS37) as the
+founder and originator of the GS Code project concept. This attribution
+records the project's stated origin; it is not a declaration that the
+founder authored every line of code or owns all third-party contributions.
+
+The copyright notice identifies GlobalSystem. Legal title to pre-existing
+rights is determined by applicable law and actual assignments or agreements,
+not by the repository account, a notice, or an attribution entry. The
+[contributor agreement](../CLA.md) establishes a separate prospective
+mechanism for voluntary grants to the designated project steward and its
+lawful successors. Previous license grants remain unchanged.
