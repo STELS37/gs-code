@@ -140,3 +140,43 @@ fn avl_insert_result(s:ints,id:int,by_size:bool,limit:int)->ints =
 fn avl_rekey(s:ints,root:int,id:int,offset:int,length:int,by_size:bool,limit:int)->ints =
   avl_insert_result(avl_reset_record(avl_remove(s,root,id,by_size,limit),id,offset,length),
     id,by_size,limit);
+
+// The unused coordinate fields and right link of ancestor record 2
+// retain the old extent. The path algorithm owns only left and height.
+fn avl_take_receipt(s:ints,id:int)->ints
+  ensures ints_len(result)==ints_len(s) =
+  ints_set(ints_set(ints_set(s,12,ints_get(s,6*id,0)),
+    13,ints_get(s,6*id+1,0)),16,id);
+fn avl_take_update(s:ints,root:int,id:int,need:int,by_size:bool,limit:int)->ints =
+  avl_length(s,id)==need ? avl_remove(s,root,id,by_size,limit) :
+  by_size ? avl_rekey(s,root,id,avl_offset(s,id)+need,avl_length(s,id)-need,true,limit) :
+  avl_resize(s,root,id,avl_offset(s,id)+need,avl_length(s,id)-need,limit);
+fn avl_take_selected(s:ints,root:int,id:int,need:int,by_size:bool,limit:int)->ints =
+  id<=0 ? ints_set(avl_set_result(s,root),16,0) :
+  avl_take_update(avl_take_receipt(s,id),root,id,need,by_size,limit);
+fn avl_take(s:ints,root:int,need:int,by_size:bool,limit:int)->ints =
+  avl_take_selected(s,root,avl_find(s,root,need,limit),need,by_size,limit);
+
+// A region is an ordinary GS recurrence over the same owned vector.
+// Disjoint tail records contain request data and results; no host calls
+// or precomputed roots are needed between consecutive transitions.
+// Height 1 means find, 2 means revise an existing record. For a find,
+// length is the request, right is the resulting record handle. For a
+// revision, left is the target and offset/length are its replacement.
+fn avl_region_limit(s:ints)->int = avl_height(s,avl_result(s))+1;
+fn avl_region_find(s:ints,row:int)->ints =
+  avl_set_right(s,row,avl_find(s,avl_result(s),avl_length(s,row),avl_region_limit(s)));
+fn avl_region_revise(s:ints,row:int,by_size:bool)->ints =
+  by_size ? avl_rekey(s,avl_result(s),avl_left(s,row),avl_offset(s,row),
+    avl_length(s,row),true,avl_region_limit(s)) :
+  avl_resize(s,avl_result(s),avl_left(s,row),avl_offset(s,row),
+    avl_length(s,row),avl_region_limit(s));
+fn avl_region_step_at(s:ints,row:int,by_size:bool)->ints =
+  avl_height(s,row)==1 ? avl_region_find(s,row) :
+  avl_height(s,row)==2 ? avl_region_revise(s,row,by_size) : s;
+fn avl_region_step(s:ints,i:int,start:int,by_size:bool)->ints =
+  avl_region_step_at(s,start+i,by_size);
+fn avl_region(s:ints,root:int,start:int,count:int,by_size:bool)->ints =
+  count<=0 || start<avl_reserved() || root<0 || root>=start ||
+  6*(start+count)>ints_len(s) ? s :
+  iterate(avl_region_step,count,avl_set_result(s,root),start,by_size);

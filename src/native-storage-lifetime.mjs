@@ -172,7 +172,11 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
   }
   function dropId(id){
     const offset=offsets[id],length=lengths[id];
-    root=updateTree("avl_remove",id);starts.delete(offset);ends.delete(offset+length);
+    root=updateTree("avl_remove",id);
+    retireId(id,offset,length);
+  }
+  function retireId(id,offset,length){
+    starts.delete(offset);ends.delete(offset+length);
     links[2*id]=recycled;recycled=id;count--;
     if(count<=demoteAt)demote();
     else if(count*4<recordCapacity)rebuild(collect());
@@ -214,6 +218,19 @@ function createFreeExtentIndex(bySize,maximumCoordinate){
       return offset;
     }
     if(maximums[root]<length)return;
+    if(wasmTree?.avl_take&&!bySize&&width===8){
+      // Wide address-order placement avoids a host transition and extra
+      // wide-coordinate conversions. Retain the prior route for the
+      // measured workloads without a consistent fused-path benefit.
+      wasmTree.avl_take(recordCapacity,root,length,bySize?1:0,heights[root]+1);
+      const n=links[5],offset=offsets[2],previousLength=lengths[2];
+      if(n<reservedRecords||n>=next||previousLength<length||starts.get(offset)!==n)
+        fail("invalid generated allocation receipt");
+      root=links[3];
+      if(previousLength===length)retireId(n,offset,previousLength);
+      else{starts.delete(offset);starts.set(offset+length,n);}
+      return offset;
+    }
     if(wasmTree){
       const n=Number(wasmTree.avl_find(recordCapacity,root,length,heights[root]+1));
       if(n<reservedRecords||n>=next||lengths[n]<length)fail("invalid generated free extent selection");

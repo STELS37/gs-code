@@ -10,7 +10,8 @@ import {performance} from "node:perf_hooks";
 import {compileNative} from "../src/native-language.mjs";
 import {compileStorageTreeVariant} from "../src/selfhost/bootstrap-targets.mjs";
 
-const count=Number(process.argv[2]??20000),nodes=Number(process.argv[3]??4096);
+const regionMode=process.argv.includes("--region"),positional=process.argv.slice(2).filter(x=>x!=="--region");
+const count=Number(positional[0]??20000),nodes=Number(positional[1]??4096);
 if(process.arch!=="x64"||process.platform!=="linux")throw Error("This experiment measures Linux x86-64 machine code");
 if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(nodes)||nodes<1)throw Error("Expected positive counts");
 const source=readFileSync(new URL("../src/selfhost/storage-tree.gs",import.meta.url),"utf8"),program=compileNative(source);
@@ -134,7 +135,7 @@ try{
       machine=compileStorageTreeVariant(program,width,{target:"x86_64-sysv"});
     writeFileSync(join(dir,"stack.bin"),baseline.bytes);writeFileSync(join(dir,"register.bin"),machine.bytes);
     for(const bySize of [false,true]){
-      const cap=nodes+66,span=cap*wasm.recordBytes,memory=new WebAssembly.Memory({initial:Math.ceil(span/65536)}),
+      const commandStart=nodes+66,cap=commandStart+(regionMode?2*count:0),span=cap*wasm.recordBytes,memory=new WebAssembly.Memory({initial:Math.ceil(span/65536)}),
         run=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports,
         coord=width===4?Uint32Array:Float64Array,offsets=new coord(memory.buffer,0,cap),lengths=new coord(memory.buffer,width*cap,cap),
         maxima=new coord(memory.buffer,2*width*cap,cap),links=new Uint32Array(memory.buffer,3*width*cap,2*cap),
@@ -145,9 +146,58 @@ try{
       function args(name,values){
         return [cap,...values.map((v,i)=>wasm.wordSignatures[name].parameters[i]==="i64"?BigInt(v):v)];
       }
-      for(let id=66;id<cap;id++){
+      for(let id=66;id<commandStart;id++){
         offsets[id]=prefix+256*id;lengths[id]=maxima[id]=1+rand(97);heights[id]=1;
         run.avl_insert$word(...args("avl_insert",[root,id,flag,heights[root]+1]));root=links[3];
+      }
+      if(regionMode){
+        const initialRoot=root,operations=count*2;
+        const packStart=performance.now();
+        for(let i=0;i<count;i++){
+          const q=commandStart+2*i,r=q+1,id=66+rand(nodes);
+          heights[q]=1;lengths[q]=1+rand(100);
+          heights[r]=2;links[2*r]=id;offsets[r]=prefix+256*id+rand(16);lengths[r]=1+rand(97);
+        }
+        const packMs=performance.now()-packStart,initial=Buffer.from(region),
+          find=run.avl_find$word,revise=bySize?run.avl_rekey$word:run.avl_resize$word,
+          coordinate=width===8?BigInt:v=>v;
+        function sequential(){
+          let current=initialRoot;
+          for(let i=0;i<operations;i++){
+            const row=commandStart+i,limit=heights[current]+1;
+            if(heights[row]===1)links[2*row+1]=Number(find(cap,current,coordinate(lengths[row]),limit));
+            else{
+              const id=links[2*row],offset=coordinate(offsets[row]),length=coordinate(lengths[row]);
+              if(bySize)revise(cap,current,id,offset,length,flag,limit);
+              else revise(cap,current,id,offset,length,limit);
+              current=links[3];
+            }
+          }
+        }
+        sequential();
+        const expected=Buffer.from(region),regionArgs=[cap,initialRoot,commandStart,operations,flag];
+        const routes=[["sequential",sequential],["wasmRegion",()=>run.avl_region$word(...regionArgs)]];
+        if(host){
+          const sig=machine.wordSignatures.avl_region,
+            mask=sig.parameters.reduce((bits,r,i)=>bits|(r==="i64"?1<<(i+1):0),0),
+            native=host.bind(Buffer.from(machine.bytes),machine.entrypoints["avl_region$word"],
+              memory.buffer,sig.parameters.length+1,mask,sig.result==="i64"?1:0);
+          routes.push(["nativeRegion",()=>native(...regionArgs)]);
+        }
+        const timings=Object.fromEntries(routes.map(([name])=>[name,[]]));
+        for(let sample=-2;sample<7;sample++){
+          const order=sample%2?routes.slice().reverse():routes;
+          for(const [name,fn] of order){
+            region.set(initial);const t=performance.now();fn();const ms=performance.now()-t;
+            assert.ok(Buffer.from(region).equals(expected),name+" differs from sequential");
+            if(sample>=0)timings[name].push(ms);
+          }
+        }
+        const measured=Object.fromEntries(Object.entries(timings).map(([name,ms])=>[name,median(ms)]));
+        console.log(JSON.stringify({mode:"region",width,strategy:bySize?"best-fit":"first-fit",
+          nodes,operations,hostCallsBefore:operations,hostCallsAfter:1,commandBytes:operations*wasm.recordBytes,
+          packMs,...measured,checked:true}));
+        continue;
       }
       const initial=Buffer.from(region),names=["avl_find",bySize?"avl_rekey":"avl_resize"],
         trace=[],rows=Buffer.alloc(count*2*80);

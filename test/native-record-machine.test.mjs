@@ -92,9 +92,9 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     const kind=width===4?"u32":"exact64",
       fields=[0,width,2*width].map(base=>({base,stride:width,offset:0,kind}))
         .concat([0,4].map(offset=>({base:3*width,stride:8,offset,kind:"u32"})),[{base:3*width+8,stride:1,offset:0,kind:"u8"}]);
-    const entries=["avl_find","avl_insert","avl_remove","avl_resize","avl_rekey"],
+    const entries=["avl_find","avl_insert","avl_remove","avl_resize","avl_rekey","avl_take","avl_region"],
       maximum=width===4?4294967295:Number.MAX_SAFE_INTEGER,
-      domains={root:[0,1000000],id:[0,1000000],limit:[0,65],need:[0,maximum],offset:[0,maximum],length:[0,maximum]};
+      domains={root:[0,1000000],id:[0,1000000],limit:[0,65],need:[0,maximum],offset:[0,maximum],length:[0,maximum],start:[0,1000000],count:[0,1000000]};
     const entryDomains=Object.fromEntries(entries.map(name=>[name,Object.fromEntries(p.functions.find(f=>f.name===name)
       .parameters.filter(p=>p.type==="int").map(p=>[p.name,domains[p.name]]))]));
     const c=compileCases(p,{fields,entries,minimumRecords:66,entryDomains,wordABI:true}),
@@ -107,7 +107,7 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     const live=new Set(),prefix=width===4?2**31:2**45;
     const limit=()=>BigInt(heights[root]+1),flag=bySize?1:0;
     for(let i=0;i<100;i++){
-      const id=66+rnd(cap-66),offset=prefix+id*128+rnd(16),length=1+rnd(90);
+      const id=66+rnd(cap-66-16),offset=prefix+id*128+rnd(16),length=1+rnd(90);
       if(!live.has(id)){
         o[id]=offset;l[id]=m[id]=length;heights[id]=1;links[2*id]=links[2*id+1]=0;
         check("avl_insert",[cap,BigInt(root),BigInt(id),flag,limit()]);live.add(id);
@@ -120,6 +120,16 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
       const args=[root,50,Number(limit())].map((v,j)=>sig.parameters[j]==="i64"?BigInt(v):v);
       check("avl_find$word",[cap,...args]);
     }
+    const start=cap-16,ids=[...live];
+    for(let i=0;i<16;i++){
+      const row=start+i;
+      heights[row]=i%2?2:1;l[row]=1+rnd(90);
+      if(i%2){const id=ids[rnd(ids.length)];links[2*row]=id;o[row]=prefix+id*128+rnd(16);}
+    }
+    check("avl_region",[cap,BigInt(root),BigInt(start),16n,flag]);root=links[3];
+    check("avl_region",[cap,BigInt(root),BigInt(start),17n,flag]);
+    check("avl_take",[cap,BigInt(root),1n,flag,limit()]);root=links[3];
+    if(l[2]===1)live.delete(links[5]);
     for(const id of live){check("avl_remove",[cap,BigInt(root),BigInt(id),flag,limit()]);root=links[3];}
     assert.equal(root,0);
     // The native region span is exact, not rounded up to a WASM page.

@@ -205,3 +205,86 @@ test("record specialization shares identical physical functions and does not lea
   const expected=runNativeProgram(p,"change",{s:state(),n:0n});
   run.change(4,0n);assert.deepEqual(state(),expected);
 });
+
+
+test("a fused GS transition takes an extent and executes a dependent region without host roots",()=>{
+  const p=compileNative(readFileSync(new URL("../src/selfhost/storage-tree.gs",import.meta.url),"utf8"));
+  for(const width of [4,8])for(const bySize of [false,true]){
+    const cap=112,start=96,count=12,flag=bySize?1:0,Coord=width===4?Uint32Array:Float64Array;
+    const {memory,run}=instance({bytes:Buffer.from(variants[width].hex,"hex")});
+    const offsets=new Coord(memory.buffer,0,cap),lengths=new Coord(memory.buffer,width*cap,cap),
+      maximums=new Coord(memory.buffer,2*width*cap,cap),links=new Uint32Array(memory.buffer,3*width*cap,2*cap),
+      heights=new Uint8Array(memory.buffer,(3*width+8)*cap,cap),
+      bytes=new Uint8Array(memory.buffer,0,cap*(3*width+9));
+    const snapshot=()=>Array.from({length:cap},(_,id)=>[offsets[id],lengths[id],maximums[id],links[2*id],links[2*id+1],heights[id]].map(BigInt)).flat();
+    const prefix=width===4?2**31:2**45;
+    let root=0;
+    for(let id=reservedRecords;id<start;id++){
+      offsets[id]=prefix+256*id;lengths[id]=maximums[id]=20+id%13;heights[id]=1;
+      run.avl_insert(cap,BigInt(root),BigInt(id),flag,BigInt(heights[root]+1));root=links[3];
+    }
+    const initial=Buffer.from(bytes),initialRoot=root;
+    for(const need of [8,20,200]){
+      bytes.set(initial);root=initialRoot;
+      const limit=BigInt(heights[root]+1),n=Number(run.avl_find(cap,BigInt(root),BigInt(need),limit));
+      const offset=offsets[n],length=lengths[n];
+      const original=snapshot(),expected=runNativeProgram(p,"avl_take",{s:original,root:BigInt(root),need:BigInt(need),by_size:bySize,limit});
+      run.avl_take(cap,BigInt(root),BigInt(need),flag,limit);
+      assert.deepEqual(snapshot(),expected);
+      assert.equal(links[5],n);
+      if(n){
+        assert.equal(offsets[2],offset);assert.equal(lengths[2],length);
+        if(length!==need){assert.equal(offsets[n],offset+need);assert.equal(lengths[n],length-need);}
+      }else assert.equal(links[3],root);
+      assert.equal(links[0],0);assert.equal(heights[0],0);
+    }
+    bytes.set(initial);root=initialRoot;
+    for(let i=0;i<count;i++){
+      const row=start+i;heights[row]=i%2?2:1;
+      lengths[row]=i%2?11+i:24+i;
+      if(i%2){const id=reservedRecords+i;links[2*row]=id;offsets[row]=prefix+256*id+7;}
+    }
+    const commands=Buffer.from(bytes),mathematical=runNativeProgram(p,"avl_region",{s:snapshot(),root:BigInt(root),start:BigInt(start),count:BigInt(count),by_size:bySize});
+    for(let i=0;i<count;i++){
+      const row=start+i,limit=BigInt(heights[root]+1);
+      if(heights[row]===1)links[2*row+1]=Number(run.avl_find(cap,BigInt(root),BigInt(lengths[row]),limit));
+      else{
+        const args=[cap,BigInt(root),BigInt(links[2*row]),BigInt(offsets[row]),BigInt(lengths[row])];
+        if(bySize)run.avl_rekey(...args,flag,limit);else run.avl_resize(...args,limit);
+        root=links[3];
+      }
+    }
+    const expected=Buffer.from(bytes);assert.deepEqual(snapshot(),mathematical);
+    bytes.set(commands);
+    run.avl_region(cap,BigInt(initialRoot),BigInt(start),BigInt(count),flag);
+    assert.deepEqual(Buffer.from(bytes),expected);
+    bytes.set(commands);
+    run.avl_region(cap,BigInt(initialRoot),BigInt(start),5n,flag);
+    run.avl_region(cap,BigInt(links[3]),BigInt(start+5),BigInt(count-5),flag);
+    assert.deepEqual(Buffer.from(bytes),expected,"chunked region");
+    for(const [base,n] of [[0,1],[start,cap-start+1],[start,0]]){
+      const before=Buffer.from(bytes);run.avl_region(cap,BigInt(links[3]),BigInt(base),BigInt(n),flag);
+      assert.deepEqual(Buffer.from(bytes),before);
+    }
+  }
+});
+
+
+test("internal record arithmetic may exceed the host integer range without losing exactness",()=>{
+  const p=compileNative([
+    "fn bump(x:int)->int=x+1;",
+    "fn identity(x:int)->int=bump(x)-1;",
+    "fn total(x:int,y:int)->int=identity(x+y);",
+    "fn save(s:ints,x:int,y:int)->ints=ints_set(s,0,identity(x+y));"
+  ].join("\n"));
+  const fields=[{base:0,stride:8,offset:0,kind:"exact64"}],
+    c=compileNativeRecordBuffer(p,{fields,entries:["total","save"]}),
+    {memory,run}=instance(c),max=9007199254740991n;
+  assert.equal(run.total(1,max,max),2n*max);
+  assert.equal(run.total(1,-max,-max),-2n*max);
+  assert.throws(()=>run.total(1,max+1n,0n),WebAssembly.RuntimeError);
+  run.save(1,max,-1n);
+  assert.equal(new Float64Array(memory.buffer)[0],Number(max-1n));
+  assert.throws(()=>run.save(1,max,1n),WebAssembly.RuntimeError);
+  assert.equal(new Float64Array(memory.buffer)[0],Number(max-1n));
+});

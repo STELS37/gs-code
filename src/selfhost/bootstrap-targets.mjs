@@ -41,12 +41,13 @@ export function compileStorageTreeVariant(program,width,options={}){
   const kind=width===4?"u32":"exact64";
   const fields=[a,b,c].map(base=>({base,stride:width,offset:0,kind}))
     .concat([0,4].map(offset=>({base:d,stride:8,offset,kind:"u32"})),[{base:h,stride:1,offset:0,kind:"u8"}]);
-  const entries=["avl_find","avl_insert","avl_remove","avl_resize","avl_rekey"];
+  const entries=["avl_find","avl_insert","avl_remove","avl_resize","avl_rekey","avl_take","avl_region"];
   // These are physical entry boxes, derived from the region's address
   // span and the source-owned ancestor path, not new GS restrictions.
   const handle=[0,Math.floor(4294967296/total)-1],limit=[0,reserved-1],
     coordinate=[0,width===4?4294967295:Number.MAX_SAFE_INTEGER];
-  const domains={root:handle,id:handle,limit,need:coordinate,offset:coordinate,length:coordinate};
+  const domains={root:handle,id:handle,limit,need:coordinate,offset:coordinate,length:coordinate,
+    start:handle,count:handle};
   const entryDomains=Object.fromEntries(entries.map(name=>[name,Object.fromEntries(
     program.functions.find(f=>f.name===name).parameters.filter(p=>p.type==="int").map(p=>[p.name,domains[p.name]]))]));
   const code=compileNativeRecordBuffer(program,{fields,entries,minimumRecords:reserved,entryDomains,wordABI:true,...options});

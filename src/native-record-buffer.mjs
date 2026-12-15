@@ -77,7 +77,11 @@ function fieldIndex(e,stride){
 const U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
 const buckets=[
   [0n,255n],[-128n,127n],[0n,65535n],[-32768n,32767n],
-  [0n,S32_MAX],[S32_MIN,S32_MAX],[0n,U32],[-U32,U32],[0n,SAFE],[-SAFE,SAFE]
+  [0n,S32_MAX],[S32_MIN,S32_MAX],[0n,U32],[-U32,U32],[0n,SAFE],[-SAFE,SAFE],
+  // Internal arithmetic is exact i64, even if a temporary is wider
+  // than any admitted host coordinate. Field stores still check their
+  // own representable domain, and the public exact-number ABI is unchanged.
+  ...[54n,56n,60n,63n].flatMap(bits=>[[0n,(1n<<bits)-1n],[-(1n<<bits),(1n<<bits)-1n]])
 ];
 const contains=(range,lo,hi)=>lo>=range[0]&&hi<=range[1];
 const signed32=(lo,hi)=>lo>=S32_MIN&&hi<=S32_MAX;
@@ -140,7 +144,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     return true;
   }
   function admitted(v){
-    if(v.lo< -SAFE||v.hi>SAFE)fail("scalar invocation exceeds exact argument domain: "+v.lo+".."+v.hi);
+    if(v.lo<MIN||v.hi>MAX)fail("scalar invocation exceeds exact argument domain: "+v.lo+".."+v.hi);
     return v;
   }
   const argumentDomain=v=>v.type==="bool"?null:domain(v.lo,v.hi);

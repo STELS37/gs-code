@@ -276,19 +276,22 @@ test("packed numeric records grow, recycle, compact and release their physical r
   assert.equal(arena.metadata.representation,"vector");assert.equal(arena.metadata.reservedBytes,0);
   assert.equal(arena.allocate(arena.byteLength),0);
 });
-test("wide packed coordinates preserve exact addresses beyond uint32 units",()=>{
-  const arena=createStorageArena({alignment:16}),prefix=2**52,holes=[],guards=[];
-  assert.equal(arena.allocate(prefix),0);
-  for(let i=0;i<1200;i++){
-    holes.push(arena.allocate(16));guards.push(arena.allocate(16));
-    assert.equal(holes[i],prefix+32*i);
+test("wide packed coordinates preserve exact addresses through split and retirement in both strategies",()=>{
+  for(const strategy of ["first-fit","best-fit"]){
+    const arena=createStorageArena({alignment:16,strategy}),prefix=2**52,holes=[],guards=[];
+    const n=strategy==="first-fit"?4608:1200;
+    assert.equal(arena.allocate(prefix),0);
+    for(let i=0;i<n;i++){
+      holes.push(arena.allocate(32));guards.push(arena.allocate(16));
+      assert.equal(holes[i],prefix+48*i);
+    }
+    for(const x of holes)arena.release(x,32);
+    assert.equal(arena.metadata.coordinateBytes,8);assert.equal(arena.metadata.recordBytes,33);
+    for(const x of holes){assert.equal(arena.allocate(16),x);assert.equal(arena.allocate(16),x+16);}
+    for(const x of holes){arena.release(x,16);arena.release(x+16,16);}
+    for(const x of guards)arena.release(x,16);
+    arena.release(0,prefix);
+    assert.equal(arena.allocate(prefix+48*n),0);
+    assert.equal(arena.metadata.reservedBytes,0);
   }
-  for(const x of holes)arena.release(x,16);
-  assert.equal(arena.metadata.coordinateBytes,8);assert.equal(arena.metadata.recordBytes,33);
-  for(const x of holes)assert.equal(arena.allocate(16),x);
-  for(const x of holes)arena.release(x,16);
-  for(const x of guards)arena.release(x,16);
-  arena.release(0,prefix);
-  assert.equal(arena.allocate(prefix+32*1200),0);
-  assert.equal(arena.metadata.reservedBytes,0);
 });
