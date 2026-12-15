@@ -74,7 +74,7 @@
         },
         {
           "tool": "gs_native_run",
-          "purpose": "Evaluate exact functions and ordered requests; reuseResults:true retains exact computation identities and values across accepted code revisions in this session, while sparse sequence revisions use observed dependencies and proved ordered composition on shared storage blocks; optional workers requests verified ordered affine-fold synthesis for a single function"
+          "purpose": "Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize sequence once, then supply baseSequenceRevision and sparse deltas; observed dependencies and proved ordered composition use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"
         }
       ],
       "docs": "docs/ARCHITECTURE.md#independent-task-intent",
@@ -1000,5 +1000,5 @@
       ]
     ]
   },
-  "identity": "f4d8c6368892c9253b319ec972770e55bd83c4b5bb5d51107d3ef54006b90909"
+  "identity": "8f6f305eea46e913288d1dc850dada350661acac23d03cc3b21a9756cd700948"
 }

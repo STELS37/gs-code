@@ -218,7 +218,7 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
   if(store?supplied>0:supplied!==1)throw new Error("Supply a store or exactly one source or program");
   const hasMemory=typeof store?.agentMemory==="function";
   let head,memory,verifier,report,revision;
-  let pending=new Map(),tasks=new Map(),queue=Promise.resolve(),closed=false,closing,revisionDemand,revisionDemandBudget;
+  let pending=new Map(),tasks=new Map(),queue=Promise.resolve(),closed=false,closing,revisionDemand,revisionDemandBudget,nextSequenceRevision=0;
   function clearRevisionDemand(){
     revisionDemand?.close();revisionDemand=undefined;revisionDemandBudget=undefined;
   }
@@ -227,11 +227,15 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
     if(allowance!==undefined&&(!Number.isSafeInteger(allowance)||allowance<0))
       throw new Error("Invalid native execution memo budget");
     if(!revisionDemand||allowance!==revisionDemandBudget){
+      if(request.sequence?.baseSequenceRevision!==undefined)
+        throw new Error("Sequence continuation requires its existing retained demand and memory budget");
       clearRevisionDemand();
       revisionDemandBudget=allowance;
-      revisionDemand=createNativeRevisionDemand({resources,maxMemoBytes:allowance});
+      revisionDemand=createNativeRevisionDemand({resources,maxMemoBytes:allowance,initialSequenceRevision:nextSequenceRevision});
     }
-    return revisionDemand.run(head,requests);
+    const result=revisionDemand.run(head,requests,request.sequence);
+    if(result.sequenceRevision!==undefined)nextSequenceRevision=result.sequenceRevision+1;
+    return result;
   }
   if(proofCacheDir===undefined&&proofSpace===false)proofCacheDir=store?.proofCacheDirectory?.();
   async function initialize(){
@@ -1608,12 +1612,12 @@ export async function createNativeEditSession({source,program,store,timeoutMs,pr
       if(request.reuseResults!==undefined&&typeof request.reuseResults!=="boolean")throw new Error("Expected reuseResults boolean");
       if(request.reuseResults===false)clearRevisionDemand();
       if(request.sequence!==undefined){
-        if(request.reuseResults===true)throw new Error("Sequence demand already manages its own input revision history");
         if(request.function!==undefined||request.arguments!==undefined||request.workers!==undefined||request.requests===undefined)
           throw new Error("Sequence demand requires an ordered group of bound requests");
         const {runNativeSequenceDemand}=await import("./native-sequence-demand.mjs");
-        const result=runNativeSequenceDemand(head,request.requests,request.sequence,{resources,maxMemoBytes:request.maxMemoBytes});
-        return {revision,epochs:result.epochs.map(({values,...epoch})=>({...epoch,
+        const result=request.reuseResults===true?retainedRun(request,request.requests):
+          runNativeSequenceDemand(head,request.requests,request.sequence,{resources,maxMemoBytes:request.maxMemoBytes});
+        return {revision,sequenceRevision:result.sequenceRevision,epochs:result.epochs.map(({values,...epoch})=>({...epoch,
           results:values.map(value=>({type:nativeValueType(value),value:encodeNativeValue(value)}))})),execution:result.execution};
       }
       if(request.requests!==undefined){

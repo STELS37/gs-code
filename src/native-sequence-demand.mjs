@@ -143,140 +143,163 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   orderedReusedElements:0,orderedCompositions:0,orderedStepEvaluations:0,orderedMatrixProducts:0,
   orderedRetentionMisses:0,orderedBooleanDemands:0});
 
-export function runNativeSequenceDemand(input,requests,{initial,deltas=[]},{resources,maxMemoBytes,sharing=true,incremental=true}={}){
-  const program=validateNativeProgram(input),functions=new Map(program.functions.map(f=>[f.name,f]));
-  if(!Array.isArray(requests)||!requests.length||!Array.isArray(deltas))fail("expected requests and ordered deltas");
-  // Admit every fixed argument through the normal type boundary once.
-  // A designated ints argument is supplied by this demand, not by callers.
-  const prepared=requests.map(request=>{
-    const fn=functions.get(request?.function),name=request?.sequenceParameter,args=request?.arguments;
-    if(!fn||typeof name!=="string"||fn.parameters.find(p=>p.name===name)?.type!=="ints"||
-      !args||typeof args!=="object"||Array.isArray(args)||has(args,name))fail("invalid sequence binding");
-    return {fn,name,env:nativeArguments(fn,{...args,[name]:[]})};
-  });
-  const started=process.hrtime.bigint();
-  let sequence=nativeArguments({parameters:[{name:"sequence",type:"ints"}]},{sequence:initial},{persistentSequences:true}).get("sequence");
-  const initialLength=sequence.length,scope=createNativeDemandScope(program,{resources,maxMemoBytes,sharing,incrementalInvocations:incremental}),
-    totals=counters(),epochs=[],additiveKeys=new Set(),nodeIds=new WeakMap();
-  let metrics=counters(),nextNode=0;
-  function contribution(plan,value,index,delta){
-    metrics[delta?"deltaOffsetEvaluations":"initialOffsetEvaluations"]++;
-    return plan.offset(value,index);
-  }
-  function retain(key,record){
-    // Count the retained numerical payload and estimated metadata; the
-    // proved immutable plan is already owned by the compiler.
-    const bytes=256+scope.valueBytes(record.captures)+scope.valueBytes(record.total);
-    if(scope.summary.put(key,record,bytes))additiveKeys.add(key);
-    else{additiveKeys.delete(key);metrics.summaryRetentionMisses++;}
-  }
-  function ordered(fn,seed,captures,identity,fallback){
-    const plan=orderedPlan(program,functions,fn,captures,metrics);
-    if(!plan?.accept(seed))return fallback();
-    metrics.orderedFoldDemands++;if(plan.finite)metrics.orderedBooleanDemands++;
-    const prefix="ordered:"+identity+":",work={};
-    function key(node,index,create=false){
-      let id=nodeIds.get(node);
-      if(id===undefined&&create){id=++nextNode;nodeIds.set(node,id);}
-      if(id===undefined)return;
-      return prefix+id+(plan.indexSensitive?":"+index:"");
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0}={}){
+  let committed,serial=0,nextNode=0,closed=false;
+  const nodeIds=new WeakMap();
+  function run(input,requests,request){
+    if(closed)fail("execution closed");
+    const program=validateNativeProgram(input),functions=new Map(program.functions.map(f=>[f.name,f]));
+    if(!request||typeof request!=="object"||Array.isArray(request)||
+       Object.keys(request).some(k=>!["initial","baseSequenceRevision","deltas"].includes(k)))fail("invalid sequence request");
+    const {initial,baseSequenceRevision,deltas=[]}=request,initialize=has(request,"initial");
+    if(initialize===has(request,"baseSequenceRevision")||!Array.isArray(deltas)||!Array.isArray(requests)||!requests.length)
+      fail("supply initial or baseSequenceRevision and ordered deltas");
+    if(!initialize&&(!committed||!Number.isSafeInteger(baseSequenceRevision)||baseSequenceRevision!==committed.revision))
+      fail("stale sequence revision; current="+(committed?.revision??"none"));
+    // Admit every fixed argument through the normal type boundary once.
+    // A designated ints argument is supplied by this demand, not by callers.
+    const prepared=requests.map(request=>{
+      const fn=functions.get(request?.function),name=request?.sequenceParameter,args=request?.arguments;
+      if(!fn||typeof name!=="string"||fn.parameters.find(p=>p.name===name)?.type!=="ints"||
+        !args||typeof args!=="object"||Array.isArray(args)||has(args,name))fail("invalid sequence binding");
+      return {fn,name,env:nativeArguments(fn,{...args,[name]:[]})};
+    });
+    const started=process.hrtime.bigint();
+    let sequence=initialize?nativeArguments({parameters:[{name:"sequence",type:"ints"}]},{sequence:initial},{persistentSequences:true}).get("sequence"):committed.value,
+      token=initialize?++serial:committed.token,
+      sequenceRevision=initialize?(committed?committed.revision+1:initialRevision):committed.revision,
+      previous;
+    if(!Number.isSafeInteger(sequenceRevision)||sequenceRevision<0||!Number.isSafeInteger(sequenceRevision+deltas.length))fail("sequence revision exhausted");
+    const initialLength=sequence.length,totals=counters(),epochs=[];
+    let metrics=counters();
+    function contribution(plan,value,index,delta){
+      metrics[delta?"deltaOffsetEvaluations":"initialOffsetEvaluations"]++;
+      return plan.offset(value,index);
     }
-    const transfer=reduceNativeSequenceBlocks(sequence,{
-      empty:plan.empty,block:plan.block,combine:plan.combine,
-      read(node,index){
-        const k=key(node,index);
-        return k===undefined?undefined:scope.summary.get(k);
-      },
-      write(node,index,summary){
-        if(!scope.summary.put(key(node,index,true),summary,scope.valueBytes(plan.payload(summary))))
-          metrics.orderedRetentionMisses++;
+    function retain(key,record){
+      // Only the exact numerical summary survives execution. Do not
+      // retain a former function, evaluator closure or sequence root.
+      const bytes=128+scope.valueBytes(record.total);
+      if(!scope.summary.put(key,record,bytes))metrics.summaryRetentionMisses++;
+    }
+    function ordered(fn,seed,captures,identity,fallback){
+      const plan=orderedPlan(program,functions,fn,captures,metrics);
+      if(!plan?.accept(seed))return fallback();
+      metrics.orderedFoldDemands++;if(plan.finite)metrics.orderedBooleanDemands++;
+      const prefix="ordered:"+identity+":",work={};
+      function key(node,index,create=false){
+        let id=nodeIds.get(node);
+        if(id===undefined&&create){id=++nextNode;nodeIds.set(node,id);}
+        if(id===undefined)return;
+        return prefix+id+(plan.indexSensitive?":"+index:"");
       }
-    },work);
-    for(const [source,destination] of [
-      ["evaluatedBlocks","orderedEvaluatedBlocks"],["reusedBlocks","orderedReusedBlocks"],
-      ["evaluatedElements","orderedEvaluatedElements"],["reusedElements","orderedReusedElements"],
-      ["compositions","orderedCompositions"]])metrics[destination]+=work[source]??0;
-    return plan.result(transfer,seed);
-  }
-  scope.memo.fold=(fn,values)=>{
-    if(values[0]!==sequence)return;
-    metrics.foldDemands++;
-    const fallback=()=>{metrics.fallbackFolds++;return undefined;};
-    if(!incremental||!scope.budget)return fallback();
-    const [,seed,...captures]=values;
-    if(captures.some(v=>typeof v!=="bigint"))return fallback();
-    const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]),
-      key="additive:"+identity;
-    let record=scope.summary.get(key);
-    if(record){
-      if(!record.plan.accept(seed))return ordered(fn,seed,captures,identity,fallback);
-      metrics.summaryHits++;
-      return record.plan.result(record.total,seed);
+      const transfer=reduceNativeSequenceBlocks(sequence,{
+        empty:plan.empty,block:plan.block,combine:plan.combine,
+        read(node,index){
+          const k=key(node,index);
+          return k===undefined?undefined:scope.summary.get(k);
+        },
+        write(node,index,summary){
+          if(!scope.summary.put(key(node,index,true),summary,scope.valueBytes(plan.payload(summary))))
+            metrics.orderedRetentionMisses++;
+        }
+      },work);
+      for(const [source,destination] of [
+        ["evaluatedBlocks","orderedEvaluatedBlocks"],["reusedBlocks","orderedReusedBlocks"],
+        ["evaluatedElements","orderedEvaluatedElements"],["reusedElements","orderedReusedElements"],
+        ["compositions","orderedCompositions"]])metrics[destination]+=work[source]??0;
+      return plan.result(transfer,seed);
     }
-    const plan=additivePlan(fn,captures);
-    if(!plan?.accept(seed))return ordered(fn,seed,captures,identity,fallback);
-    let total=plan.zero(),i=0;
-    if(!plan.zeroOffset)for(const value of nativeSequenceValues(sequence))total=plan.add(total,contribution(plan,value,i++,false));
-    record={plan,total,captures};
-    metrics.summaryBuilds++;
-    retain(key,record);
-    return plan.result(total,seed);
-  };
-  function advance(patch){
-    const delta=describeDelta(sequence,patch);
-    metrics.unchangedElementsShifted=delta.shifted;metrics.removedElements=delta.removed;metrics.insertedElements=delta.inserted;
-    // Only certified summaries survive an epoch. Ordered summaries
-    // are lazily discovered by immutable storage identity at the next
-    // demand; do not scan their block index on each point update.
-    scope.beginEpoch(undefined);
-    for(const key of additiveKeys){
+    scope.memo.fold=(fn,values)=>{
+      if(values[0]!==sequence)return;
+      metrics.foldDemands++;
+      const fallback=()=>{metrics.fallbackFolds++;return undefined;};
+      if(!incremental||!scope.budget)return fallback();
+      const [,seed,...captures]=values;
+      if(captures.some(v=>typeof v!=="bigint"))return fallback();
+      const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]),
+        key="additive:"+identity;
+      const plan=additivePlan(fn,captures);
+      if(!plan?.accept(seed))return ordered(fn,seed,captures,identity,fallback);
       const record=scope.summary.get(key);
-      if(!record){additiveKeys.delete(key);continue;}
-      const {plan}=record;
-      if(plan.indexSensitive&&delta.shifted){
-        // The changed absolute index changes the offset of a surviving
-        // element. Until a symbolic shift law is available, rebuild on
-        // demand instead of treating that unchanged value as unchanged work.
-        scope.summary.delete(key);additiveKeys.delete(key);metrics.invalidatedIndexSummaries++;continue;
+      if(record?.token===token){
+        metrics.summaryHits++;
+        return plan.result(record.total,seed);
       }
-      let total=record.total;
-      if(!plan.zeroOffset)for(const {at,next,remove,insert} of delta.edits){
-        for(let i=0;i<Math.max(remove,insert.length);i++){
-          const old=i<remove,newValue=i<insert.length;
-          if(old&&newValue&&nativeSequenceAt(sequence,at+i)===insert[i]&&(!plan.indexSensitive||at===next))continue;
-          if(old)total=plan.sub(total,contribution(plan,nativeSequenceAt(sequence,at+i),at+i,true));
-          if(newValue)total=plan.add(total,contribution(plan,insert[i],next+i,true));
+      if(record&&previous&&record.token===previous.token){
+        const {delta,value:oldSequence}=previous;
+        if(plan.indexSensitive&&delta.shifted)metrics.invalidatedIndexSummaries++;
+        else{
+          // Do this only when a current consumer demands the computation.
+          // Inactive code/branches need no updates or previous-root history.
+          let total=record.total;
+          if(!plan.zeroOffset)for(const {at,next,remove,insert} of delta.edits){
+            for(let i=0;i<Math.max(remove,insert.length);i++){
+              const old=i<remove,newValue=i<insert.length;
+              if(old&&newValue&&nativeSequenceAt(oldSequence,at+i)===insert[i]&&(!plan.indexSensitive||at===next))continue;
+              if(old)total=plan.sub(total,contribution(plan,nativeSequenceAt(oldSequence,at+i),at+i,true));
+              if(newValue)total=plan.add(total,contribution(plan,insert[i],next+i,true));
+            }
+          }
+          metrics.updatedSummaries++;
+          retain(key,{total,token});
+          return plan.result(total,seed);
         }
       }
-      metrics.updatedSummaries++;
-      retain(key,{...record,total});
+      let total=plan.zero(),i=0;
+      if(!plan.zeroOffset)for(const value of nativeSequenceValues(sequence))total=plan.add(total,contribution(plan,value,i++,false));
+      metrics.summaryBuilds++;
+      retain(key,{total,token});
+      return plan.result(total,seed);
+    };
+    function advance(patch){
+      const delta=describeDelta(sequence,patch);
+      metrics.unchangedElementsShifted=delta.shifted;metrics.removedElements=delta.removed;metrics.insertedElements=delta.inserted;
+      previous={value:sequence,token,delta};
+      sequence=applyResidentDelta(sequence,delta,metrics);
+      token=++serial;sequenceRevision++;
     }
-    sequence=applyResidentDelta(sequence,delta,metrics);
-  }
-  try{
-    for(let epoch=0;epoch<=deltas.length;epoch++){
-      metrics=counters();
-      const start=process.hrtime.bigint(),prior=scope.work();
-      if(epoch)advance(deltas[epoch-1]);
-      scope.beginEpoch(sequence);
-      const values=prepared.map(({fn,name,env})=>{
-        env.set(name,sequence);
-        // The storage root is already immutable. Returning it does not
-        // require an epoch snapshot, even when old values stay visible.
-        return evaluateNativeEntry(fn,env,functions,scope.memo);
-      });
-      for(const key of Object.keys(totals))totals[key]+=metrics[key];
-      const work=scope.work();
-      for(const key of Object.keys(work))work[key]-=prior[key];
-      epochs.push({epoch,length:sequence.length,values,execution:{...metrics,...work,wallNs:Number(process.hrtime.bigint()-start)}});
+    try{
+      // A continuation with new edits requests those new revisions,
+      // not a redundant calculation of the previous input under new code.
+      const firstEpoch=initialize||!deltas.length?0:1;
+      for(let epoch=firstEpoch;epoch<=deltas.length;epoch++){
+        metrics=counters();
+        const start=process.hrtime.bigint(),prior=scope.work();
+        if(epoch)advance(deltas[epoch-1]);
+        scope.beginEpoch(sequence,token);
+        const values=prepared.map(({fn,name,env})=>{
+          env.set(name,sequence);
+          // The storage root is already immutable. Returning it does not
+          // require an epoch snapshot, even when old values stay visible.
+          return evaluateNativeEntry(fn,env,functions,scope.memo);
+        });
+        for(const key of Object.keys(totals))totals[key]+=metrics[key];
+        const work=scope.work();
+        for(const key of Object.keys(work))work[key]-=prior[key];
+        epochs.push({epoch,sequenceRevision,length:sequence.length,values,execution:{...metrics,...work,wallNs:Number(process.hrtime.bigint()-start)}});
+        previous=undefined;
+      }
+      // Commit the input revision only after all ordered evaluations
+      // succeeded. Pure speculative results remain safe under their exact
+      // code and input identities; the source token is never recycled.
+      committed={value:sequence,token,revision:sequenceRevision};
+      return {sequenceRevision,epochs,execution:{...scope.report(requests.length*epochs.length),
+        schema:"gs-code/native-sequence-demand-v1",initialLength,epochs:epochs.length,
+        ...totals,wallNs:Number(process.hrtime.bigint()-started),
+        proof:"Exact additive offsets, certified ordered affine transfers, or exhaustive total Boolean state maps over immutable source-coordinate revisions",
+        scope:"Immutable input history. Exact calls and observed point/length dependencies are revalidated on demand; full-source consumers are invalidated conservatively. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; unsupported folds use ordinary execution."}};
+    }finally{
+      for(const {name,env} of prepared)env.delete(name);
+      delete scope.memo.fold;scope.endSequence();
     }
-    return {epochs,execution:{...scope.report(requests.length*epochs.length),
-      schema:"gs-code/native-sequence-demand-v1",initialLength,epochs:epochs.length,
-      ...totals,wallNs:Number(process.hrtime.bigint()-started),
-      proof:"Exact additive offsets, certified ordered affine transfers, or exhaustive total Boolean state maps over immutable source-coordinate revisions",
-      scope:"One accepted program and immutable ordered input history. Exact calls and observed point/length dependencies are revalidated on demand; full-source consumers are invalidated conservatively. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; unsupported folds use ordinary execution."}};
-  }finally{
-    for(const {name,env} of prepared)env.delete(name);
-    scope.close();
   }
+  return {run,close(){closed=true;committed=undefined;}};
+}
+export function runNativeSequenceDemand(input,requests,request,options={}){
+  if(!request||!has(request,"initial")||has(request,"baseSequenceRevision"))fail("standalone sequence demand requires initial input");
+  const program=validateNativeProgram(input),scope=createNativeDemandScope(program,{...options,incrementalInvocations:options.incremental!==false});
+  const execution=createNativeSequenceExecution(scope,options);
+  try{return execution.run(program,requests,request);}
+  finally{execution.close();scope.close();}
 }

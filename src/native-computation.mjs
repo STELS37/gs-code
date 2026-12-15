@@ -10,6 +10,7 @@ import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polyno
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
 import {digest} from "./snapshot.mjs";
 import {nativeComponentIndex} from "./native-components.mjs";
+import {createNativeSequenceExecution} from "./native-sequence-demand.mjs";
 
 const schema="gs-code/native-computation-v1";
 const indexes=new WeakMap(),summaries=new WeakMap(),plans=new WeakMap();
@@ -249,7 +250,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   const track=incrementalInvocations&&budget>0,
     revisionStats={crossEpochReuses:0,exactEpochReuses:0,observationalReuses:0,
       observationChecks:0,invalidatedInvocations:0,wholeSequenceDependencies:0,collapsedObservations:0};
-  let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sequence,arrayTuples=new WeakMap(),epoch=0,trace;
+  let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sequence,arrayTuples=new WeakMap(),epoch=0,epochToken,trace;
   // A point footprint is an optimization, not a condition of execution.
   // Bound transient metadata even for a function reading every element:
   // a whole-root dependency is always a sound, constant-size fallback.
@@ -358,6 +359,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
         stats.reused++;if(known.name!==name)stats.semanticReuses++;
         stats.priorEvaluationNs+=known.ns;
         mergeTrace(trace,known.trace);
+        if(trace&&!known.rootResult&&known.value===sequence&&sequence!==undefined)dependOnWhole(trace);
         return known.rootResult?sequence:known.value;
       }
       stats.evaluated++;
@@ -368,6 +370,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       finally{trace=parent;}
       const ns=Number(process.hrtime.bigint()-started);
       mergeTrace(parent,observed);
+      if(parent&&!bound&&value===sequence&&sequence!==undefined)dependOnWhole(parent);
       if(observed?.whole)revisionStats.wholeSequenceDependencies++;
       stats.measuredEvaluationNs+=ns;
       // A forwarding root can be equivalent to its nested callee.
@@ -376,7 +379,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       let tuple=key===undefined?undefined:tuples.get(key);
       if(tuple?.results.has(representative))return value;
       const rootResult=bound&&value===sequence;
-      const size=128+2*representative.length+(rootResult||sequence!==undefined&&value===sequence?8:valueBytes(value))+(observed?.bytes??0),
+      const size=128+2*representative.length+(rootResult?8:valueBytes(value))+(observed?.bytes??0),
         keyBytes=key===undefined?Infinity:128+2*key.length;
       if(size+keyBytes>budget){stats.bypassed++;return value;}
       while(bytes+size+(tuple?0:keyBytes)>budget&&entries.size){
@@ -459,16 +462,18 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
         program=undefined;computationIndex=undefined;componentIndex=undefined;plan=undefined;
       }
     },
-    beginEpoch(value){
+    beginEpoch(value,token){
       if(!track)for(const entry of resultEntries)remove(entry,false);
-      // In an incremental demand, neither unchanged exact invocations
-      // nor observed sequence results need a full-table invalidation.
-      // Validation is lazy, in the order actual consumers demand them.
-      if(value!==undefined)epoch++;
+      // A token is a private input revision capability. Resuming the
+      // same committed root after another request is not a data edit.
+      // Speculative tokens are never reused after a failed transaction.
+      if(value!==undefined&&(token===undefined||token!==epochToken)){epoch++;epochToken=token;}
       arrayTuples=new WeakMap();sequence=value;client.update(bytes);
     },
+    endSequence(){sequence=undefined;arrayTuples=new WeakMap();},
     work(){
-      return {invocationsEvaluated:stats.evaluated,invocationsReused:stats.reused,...revisionStats};
+      return {invocationsEvaluated:stats.evaluated,invocationsReused:stats.reused,...revisionStats,
+        ...(revisionReuse?codeStats:{})};
     },
     report(requests){
       return {schema:"gs-code/native-demand-scope-v1",semanticHash:programHash,
@@ -501,28 +506,37 @@ export function runNativeBatch(input,requests,options={}){
 }
 
 const revisionCounters=["evaluated","reused","semanticReuses","evictions","bypassed","priorEvaluationNs",
-  "measuredEvaluationNs","tupleIdentityHits","crossRequestReuses","crossProgramReuses","programChanges"];
+  "measuredEvaluationNs","tupleIdentityHits","crossRequestReuses","crossProgramReuses","programChanges",
+  "crossEpochReuses","exactEpochReuses","observationalReuses","observationChecks","invalidatedInvocations",
+  "wholeSequenceDependencies","collapsedObservations"];
 export function createNativeRevisionDemand(options={}){
-  let scope,closed=false,totalRequests=0;
+  let scope,sequences,closed=false,totalRequests=0;
   return {
-    run(input,requests){
+    run(input,requests,sequence){
       if(closed)throw new Error("Native revision demand closed");
       if(!Array.isArray(requests)||!requests.length)throw new Error("Expected native execution requests");
       const program=validateNativeProgram(input),started=process.hrtime.bigint();
-      scope??=createNativeDemandScope(program,{...options,revisionReuse:true});
+      scope??=createNativeDemandScope(program,{...options,revisionReuse:true,incrementalInvocations:options.incremental!==false});
       const before=scope.report(0);
       scope.beginProgram(program);
-      totalRequests+=requests.length;
       try{
-        const values=evaluateNativeEntries(program,requests,scope.memo),after=scope.report(requests.length);
-        const counters=Object.fromEntries(revisionCounters.map(k=>[k,after[k]-before[k]]));
-        return {values,execution:{...after,...counters,schema:"gs-code/native-revision-demand-v1",
+        let result,count=requests.length;
+        if(sequence!==undefined){
+          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0});
+          result=sequences.run(program,requests,sequence);
+          count*=result.epochs.length;
+        }else result={values:evaluateNativeEntries(program,requests,scope.memo)};
+        totalRequests+=count;
+        const after=scope.report(count),counters=Object.fromEntries(revisionCounters.filter(k=>after[k]!==undefined).map(k=>[k,after[k]-(before[k]??0)]));
+        return {...result,execution:{...after,...result.execution,...counters,
+          schema:sequence===undefined?"gs-code/native-revision-demand-v1":"gs-code/native-sequence-demand-v1",
           wallNs:Number(process.hrtime.bigint()-started),
+          scope:"Session-local exact code identities and immutable input revisions; retained values and summaries share one bounded resource table.",
           history:{requests:totalRequests,scopeRequests:after.scopeRequests,programChanges:after.programChanges,
             evaluated:after.evaluated,reused:after.reused,crossRequestReuses:after.crossRequestReuses,
             crossProgramReuses:after.crossProgramReuses,peakMemoBytes:after.peakMemoBytes}}};
-      }finally{scope.endProgram();}
+      }finally{scope.endSequence();scope.endProgram();}
     },
-    close(){if(!closed){closed=true;scope?.close();scope=undefined;}}
+    close(){if(!closed){closed=true;sequences?.close();sequences=undefined;scope?.close();scope=undefined;}}
   };
 }
