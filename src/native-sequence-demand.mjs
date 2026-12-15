@@ -4,7 +4,7 @@
 // blocks. The latter is associative, not necessarily commutative.
 import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody} from "./native-language.mjs";
 import {createNativeDemandScope} from "./native-computation.mjs";
-import {synthesizeAffineFold,synthesizeAffineIndexPlan,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
+import {synthesizeAffineFold,synthesizeAffineIndexPlan,synthesizeAdditiveMomentPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
@@ -58,6 +58,44 @@ function additivePlan(fn,captures){
     }};
 }
 
+// Specialize only the small coefficient expressions. Neither captures nor
+// the surrounding declaration are part of the canonical data-moment key.
+function specializeMoments(fn,captures,seed){
+  if(typeof seed!=="bigint")return;
+  const plan=synthesizeAdditiveMomentPlan(fn);
+  if(!plan)return;
+  const names=fn.parameters.map(p=>p.name),env=new Map(names.map((name,i)=>[name,i<3?0n:captures[i-3]])),
+    empty=new Map(),evaluate=e=>evaluateNative(e,env,empty,empty);
+  if(!plan.unitMultiplier&&evaluate(plan.multiplier)!==1n)return;
+  const families=new Map();
+  for(const component of plan.components){
+    const coefficient=evaluate(component.coefficient);
+    if(!coefficient)continue;
+    const {valuePower:p,indexPower:q}=component;
+    let coefficients=families.get(p);
+    if(!coefficients)families.set(p,coefficients=[]);
+    while(coefficients.length<=q)coefficients.push(0n);
+    coefficients[q]=coefficient;
+  }
+  return {families,indexed:plan.components.some(c=>c.indexPower>0),separable:Boolean(plan.prefix)&&!plan.components.some(c=>c.indexPower>0),
+    prefix(length){
+      if(!plan.prefix)return 0n;
+      env.set(names[2],BigInt(length));
+      try{return evaluate(plan.prefix.numerator)/plan.prefix.denominator;}
+      finally{env.set(names[2],0n);}
+    }};
+}
+const elementPower=(value,p)=>p===1?value:p===2?value*value:value**BigInt(p);
+function addMomentPoint(moments,value,p,index,sign){
+  let contribution=elementPower(value,p);
+  if(sign!==1n)contribution*=sign;
+  moments[0]+=contribution;
+  if(moments.length===1)return;
+  const coordinate=BigInt(index);
+  for(let j=1;j<moments.length;j++){
+    contribution*=coordinate;moments[j]+=contribution;
+  }
+}
 // Relative-index affine transfer: for a block of length L, the
 // accumulator transformation is M*a+P(origin). The right block starts
 // at origin+L, so composing transfers uses exact Horner translation.
@@ -194,11 +232,61 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   orderedReusedElements:0,orderedCompositions:0,orderedStepEvaluations:0,orderedMatrixProducts:0,
   orderedRetentionMisses:0,orderedBooleanDemands:0,separableIndexDemands:0,
   relativeFoldDemands:0,relativeCoefficientEvaluations:0,relativeEvaluatedElements:0,relativeReusedElements:0,
-  relativeCompositions:0});
+  relativeCompositions:0,momentDemands:0,momentHits:0,momentBuilds:0,
+  momentUpdated:0,momentElementEvaluations:0,momentCoefficients:0,
+  lineageRetained:0,lineageRetentionMisses:0,lineageReused:0,lineageTransitions:0,
+  lineageMisses:0,lineageCombinedContributions:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0}={}){
-  let committed,serial=0,nextNode=0,closed=false;
-  const nodeIds=new WeakMap();
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false}={}){
+  let committed,serial=0,nextNode=0,closed=false,lineageBytes=0;
+  const nodeIds=new WeakMap(),lineage=[];
+  // Store only sparse changed values, never old input roots or programs.
+  // This disposable lineage shares the existing cache, and is capped
+  // separately so historical changes cannot displace all live summaries.
+  function pruneHistory(limit){
+    while(lineage.length&&(lineageBytes>limit||lineage.length>128)){
+      const entry=lineage.shift();lineageBytes-=entry.bytes;
+      scope.summary.delete(entry.key);
+    }
+  }
+  function discardHistory(select){
+    for(let i=lineage.length-1;i>=0;i--){
+      const entry=lineage[i];if(!select(entry))continue;
+      lineage.splice(i,1);lineageBytes-=entry.bytes;scope.summary.delete(entry.key);
+    }
+  }
+  function rememberTransition(before,delta,from,to,metrics){
+    if(!retainHistory||!incremental)return;
+    const limit=Math.min(1024*1024,Math.floor(scope.budget/8)),
+      max=Math.min(64*1024,limit);
+    pruneHistory(limit);
+    if(!max||128+64*delta.edits.length+40*(delta.removed+delta.inserted)>max){
+      metrics.lineageRetentionMisses++;return;
+    }
+    let bytes=128;
+    const edits=[];
+    for(const {at,next,remove,insert} of delta.edits){
+      const removed=[];
+      bytes+=64;
+      for(const value of nativeSequenceValues(before,at,at+remove)){
+        bytes+=8+scope.valueBytes(value);
+        if(bytes>max){metrics.lineageRetentionMisses++;return;}
+        removed.push(value);
+      }
+      for(const value of insert){
+        bytes+=8+scope.valueBytes(value);
+        if(bytes>max){metrics.lineageRetentionMisses++;return;}
+      }
+      edits.push({at,next,remove,insert,removed});
+    }
+    const key="lineage:"+to;
+    // Keep at most a small fraction of the numerical retention budget.
+    pruneHistory(Math.max(0,limit-bytes-128));
+    if(scope.summary.put(key,{from,shifted:delta.shifted,edits,bytes},bytes)){
+      lineage.push({key,to,bytes:bytes+128});lineageBytes+=bytes+128;
+      pruneHistory(limit);metrics.lineageRetained++;
+    }else metrics.lineageRetentionMisses++;
+  }
   function run(input,requests,request){
     if(closed)fail("execution closed");
     const program=validateNativeProgram(input),functions=new Map(program.functions.map(f=>[f.name,f]));
@@ -217,7 +305,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         !args||typeof args!=="object"||Array.isArray(args)||has(args,name))fail("invalid sequence binding");
       return {fn,name,env:nativeArguments(fn,{...args,[name]:[]})};
     });
-    const started=process.hrtime.bigint();
+    const started=process.hrtime.bigint(),startingSerial=serial;
+    let succeeded=false;
     let sequence=initialize?nativeArguments({parameters:[{name:"sequence",type:"ints"}]},{sequence:initial},{persistentSequences:true}).get("sequence"):committed.value,
       token=initialize?++serial:committed.token,
       sequenceRevision=initialize?(committed?committed.revision+1:initialRevision):committed.revision,
@@ -225,6 +314,37 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     if(!Number.isSafeInteger(sequenceRevision)||sequenceRevision<0||!Number.isSafeInteger(sequenceRevision+deltas.length))fail("sequence revision exhausted");
     const initialLength=sequence.length,totals=counters(),epochs=[];
     let metrics=counters();
+    function changesSince(from){
+      if(from===token)return [];
+      if(previous&&from===previous.token)return [{...previous.delta,oldSequence:previous.value}];
+      if(!retainHistory||!Number.isSafeInteger(from)||from>=token)return;
+      const path=[];
+      let cursor=token,bytes=0;
+      while(cursor!==from&&path.length<128){
+        if(cursor===token&&previous){
+          path.push({...previous.delta,oldSequence:previous.value});cursor=previous.token;continue;
+        }
+        const link=scope.summary.get("lineage:"+cursor);
+        if(!link||link.from>=cursor||link.from<from){metrics.lineageMisses++;return;}
+        bytes+=link.bytes;
+        if(bytes>Math.min(1024*1024,Math.floor(scope.budget/8))){metrics.lineageMisses++;return;}
+        path.push(link);cursor=link.from;
+      }
+      if(cursor!==from){metrics.lineageMisses++;return;}
+      metrics.lineageReused++;metrics.lineageTransitions+=path.length;
+      return path.reverse();
+    }
+    // All coordinates in a transition refer to its exact old/new bases.
+    // A history record is equivalent to the live transition, not a claim
+    // about similarity of two arrays.
+    function changedCells(path,visit){
+      for(const delta of path)for(const {at,next,remove,insert,removed} of delta.edits)
+        for(let i=0;i<Math.max(remove,insert.length);i++){
+          const old=i<remove,newValue=i<insert.length;
+          visit(old?removed?removed[i]:nativeSequenceAt(delta.oldSequence,at+i):undefined,at+i,
+            newValue?insert[i]:undefined,next+i);
+        }
+    }
     function contribution(plan,value,index,delta){
       metrics[delta?"deltaOffsetEvaluations":"initialOffsetEvaluations"]++;
       return plan.offset(value,index);
@@ -269,6 +389,129 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       }
       return plan.result(transfer,seed);
     }
+    // One immutable numerical family per element exponent. A degree-d
+    // record also answers every lower-degree query; different consumers
+    // never retain separate copies just because coefficients differ.
+    function momentSum(plan,seed){
+      metrics.momentDemands++;
+      if(plan.separable)metrics.separableIndexDemands++;
+      const families=[],cold=[],updates=new Map(),paths=new Map();
+      for(const [p,coefficients] of plan.families){
+        const key="moment:"+p,degree=coefficients.length-1,record=scope.summary.get(key),
+          item={p,key,degree,coefficients};
+        families.push(item);
+        metrics.momentCoefficients+=coefficients.filter(c=>c!==0n).length;
+        if(record?.token===token&&record.total.length>degree){
+          item.total=record.total;metrics.momentHits++;metrics.summaryHits++;continue;
+        }
+        let path;
+        if(record&&record.total.length>degree){
+          if(!paths.has(record.token))paths.set(record.token,changesSince(record.token));
+          path=paths.get(record.token);
+        }
+        const shifted=path?.some(delta=>delta.shifted);
+        if(path&&(!degree||!shifted)){
+          // A dormant demand can use every surviving sparse transition.
+          // No historical input root is required.
+          item.total=record.total.slice(0,degree+1);
+          if(!updates.has(record.token))updates.set(record.token,{path,items:[]});
+          updates.get(record.token).items.push(item);continue;
+        }
+        if(degree&&isNativePersistentSequence(sequence)){
+          const work={},prefix="moment-block:"+p+":";
+          const transfer=reduceNativeSequenceBlocks(sequence,{
+            empty:()=>({length:0,total:Array(degree+1).fill(0n)}),
+            block(values){
+              const total=Array(degree+1).fill(0n);
+              for(let i=0;i<values.length;i++){
+                addMomentPoint(total,values[i],p,i,1n);
+                metrics.momentElementEvaluations++;
+              }
+              return {length:values.length,total};
+            },
+            combine(left,right){
+              const shifted=translateNativeMoments(right.total.slice(0,degree+1),BigInt(left.length));
+              return {length:left.length+right.length,total:shifted.map((v,i)=>v+left.total[i])};
+            },
+            read(node){
+              const id=nodeIds.get(node),prior=id===undefined?undefined:scope.summary.get(prefix+id);
+              return prior?.total.length>degree?prior:undefined;
+            },
+            write(node,index,summary){
+              let id=nodeIds.get(node);
+              if(id===undefined){id=++nextNode;nodeIds.set(node,id);}
+              if(!scope.summary.put(prefix+id,summary,64+scope.valueBytes(summary.total)))metrics.orderedRetentionMisses++;
+            }
+          },work);
+          item.total=transfer.total;
+          metrics.orderedFoldDemands++;metrics.relativeFoldDemands++;
+          for(const [from,to] of [["evaluatedBlocks","orderedEvaluatedBlocks"],["reusedBlocks","orderedReusedBlocks"],
+              ["evaluatedElements","orderedEvaluatedElements"],["reusedElements","orderedReusedElements"],["compositions","orderedCompositions"],
+              ["evaluatedElements","relativeEvaluatedElements"],["reusedElements","relativeReusedElements"],["compositions","relativeCompositions"]])
+            metrics[to]+=work[from]??0;
+          metrics.relativeCoefficientEvaluations+=work.evaluatedElements??0;
+          if(path){metrics.updatedSummaries++;metrics.momentUpdated++;}
+          else{metrics.summaryBuilds++;metrics.momentBuilds++;}
+          retain(key,{token,total:item.total});continue;
+        }
+        if(degree&&shifted)metrics.invalidatedIndexSummaries++;
+        item.total=Array(degree+1).fill(0n);cold.push(item);
+      }
+      // All missing unweighted powers are fused into one input traversal.
+      // There is no separate array scan for every output formula.
+      if(cold.length){
+        let index=0;
+        for(const value of nativeSequenceValues(sequence)){
+          metrics.initialOffsetEvaluations++;
+          for(const item of cold){
+            addMomentPoint(item.total,value,item.p,index,1n);
+            metrics.momentElementEvaluations++;
+          }
+          index++;
+        }
+        for(const item of cold){
+          metrics.summaryBuilds++;metrics.momentBuilds++;
+          retain(item.key,{token,total:item.total});
+        }
+      }
+      for(const {path,items} of updates.values()){
+        function apply(item,value,index,count){
+          if(!count)return;
+          addMomentPoint(item.total,value,item.p,index,count);
+          metrics.deltaOffsetEvaluations++;metrics.momentElementEvaluations++;
+        }
+        const scalar=items.filter(item=>!item.degree),indexed=items.filter(item=>item.degree);
+        // For a dormant unweighted moment, changes of the same value
+        // cancel algebraically across revisions, including a move.
+        if(path.length>1&&scalar.length){
+          const net=new Map();let cells=0;
+          changedCells(path,(before,at,after,next)=>{
+            if(before===after)return;
+            if(before!==undefined){net.set(before,(net.get(before)??0n)-1n);cells++;}
+            if(after!==undefined){net.set(after,(net.get(after)??0n)+1n);cells++;}
+          });
+          const remaining=[...net].filter(([,count])=>count!==0n);
+          metrics.lineageCombinedContributions+=cells-remaining.length;
+          for(const [value,count] of remaining)for(const item of scalar)apply(item,value,0,count);
+        }
+        const direct=path.length>1?indexed:items;
+        if(direct.length)changedCells(path,(before,at,after,next)=>{
+          for(const item of direct){
+            if(before===after&&(!item.degree||at===next))continue;
+            if(before!==undefined)apply(item,before,at,-1n);
+            if(after!==undefined)apply(item,after,next,1n);
+          }
+        });
+        for(const item of items){
+          metrics.updatedSummaries++;metrics.momentUpdated++;
+          retain(item.key,{token,total:item.total});
+        }
+      }
+      let result=seed+plan.prefix(sequence.length);
+      for(const item of families)
+        for(let i=0;i<item.coefficients.length;i++)if(item.coefficients[i])result+=item.coefficients[i]*item.total[i];
+      return result;
+    }
     scope.memo.fold=(fn,values)=>{
       if(values[0]!==sequence)return;
       metrics.foldDemands++;
@@ -276,6 +519,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       if(!incremental||!scope.budget)return fallback();
       const [,seed,...captures]=values;
       if(captures.some(v=>typeof v!=="bigint"))return fallback();
+      const shared=specializeMoments(fn,captures,seed);
+      if(shared)return momentSum(shared,seed);
       const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]);
       const plan=additivePlan(fn,captures);
       if(!plan?.accept(seed))return ordered(fn,seed,captures,identity,fallback);
@@ -287,9 +532,9 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         metrics.summaryHits++;
         return plan.result(record.total,seed,sequence.length);
       }
-      if(record&&previous&&record.token===previous.token){
-        const {delta,value:oldSequence}=previous;
-        if(plan.indexSensitive&&delta.shifted){
+      const path=record?changesSince(record.token):undefined;
+      if(path){
+        if(plan.indexSensitive&&path.some(delta=>delta.shifted)){
           const relative=getRelative();
           if(relative){
             const total=ordered(fn,0n,captures,identity,fallback,relative);
@@ -301,14 +546,11 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           // Do this only when a current consumer demands the computation.
           // Inactive code/branches need no updates or previous-root history.
           let total=record.total;
-          if(!plan.zeroOffset)for(const {at,next,remove,insert} of delta.edits){
-            for(let i=0;i<Math.max(remove,insert.length);i++){
-              const old=i<remove,newValue=i<insert.length;
-              if(old&&newValue&&nativeSequenceAt(oldSequence,at+i)===insert[i]&&(!plan.indexSensitive||at===next))continue;
-              if(old)total=plan.sub(total,contribution(plan,nativeSequenceAt(oldSequence,at+i),at+i,true));
-              if(newValue)total=plan.add(total,contribution(plan,insert[i],next+i,true));
-            }
-          }
+          if(!plan.zeroOffset)changedCells(path,(before,at,after,next)=>{
+            if(before===after&&(!plan.indexSensitive||at===next))return;
+            if(before!==undefined)total=plan.sub(total,contribution(plan,before,at,true));
+            if(after!==undefined)total=plan.add(total,contribution(plan,after,next,true));
+          });
           metrics.updatedSummaries++;
           retain(key,{total,token});
           return plan.result(total,seed,sequence.length);
@@ -328,6 +570,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       previous={value:sequence,token,delta};
       sequence=applyResidentDelta(sequence,delta,metrics);
       token=++serial;sequenceRevision++;
+      rememberTransition(previous.value,delta,previous.token,token,metrics);
     }
     try{
       // A continuation with new edits requests those new revisions,
@@ -353,18 +596,20 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       // Commit the input revision only after all ordered evaluations
       // succeeded. Pure speculative results remain safe under their exact
       // code and input identities; the source token is never recycled.
-      committed={value:sequence,token,revision:sequenceRevision};
+      committed={value:sequence,token,revision:sequenceRevision};succeeded=true;
+      if(initialize)discardHistory(entry=>entry.to<=startingSerial);
       return {sequenceRevision,epochs,execution:{...scope.report(requests.length*epochs.length),
         schema:"gs-code/native-sequence-demand-v1",initialLength,epochs:epochs.length,
         ...totals,wallNs:Number(process.hrtime.bigint()-started),
-        proof:"Exact additive offsets and discrete prefixes, relative-index polynomial or certified ordered affine transfers, and exhaustive total Boolean state maps over immutable source-coordinate revisions",
+        proof:"Exact shared polynomial moments, additive offsets and discrete prefixes, relative-index polynomial or certified ordered affine transfers, and exhaustive total Boolean state maps over immutable source-coordinate revisions",
         scope:"Immutable input history. Exact calls and observed point/length dependencies are revalidated on demand; full-source consumers are invalidated conservatively. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; unsupported folds use ordinary execution."}};
     }finally{
+      if(!succeeded)discardHistory(entry=>entry.to>startingSerial);
       for(const {name,env} of prepared)env.delete(name);
       delete scope.memo.fold;scope.endSequence();
     }
   }
-  return {run,close(){closed=true;committed=undefined;}};
+  return {run,close(){closed=true;committed=undefined;lineage.length=0;lineageBytes=0;}};
 }
 export function runNativeSequenceDemand(input,requests,request,options={}){
   if(!request||!has(request,"initial")||has(request,"baseSequenceRevision"))fail("standalone sequence demand requires initial input");

@@ -485,8 +485,9 @@ test("one retained scope composes code changes, sequence changes, exact calls an
     const patch2={length:n,edits:[[5,1,["2"]]]};flat=applyNativeSequenceDelta(flat,patch2);
     const d=demand.run(changed,req,{baseSequenceRevision:1,deltas:[patch2]});check(changed,d);
     assert.equal(d.execution.initialOffsetEvaluations,n);
-    assert.equal(d.execution.deltaOffsetEvaluations,0);
-    assert.equal(d.execution.updatedSummaries,0); // retired code is not updated
+    assert.equal(d.execution.deltaOffsetEvaluations,2);
+    assert.equal(d.execution.updatedSummaries,1); // the new formula reuses its existing quadratic moment
+    assert.equal(d.execution.momentBuilds,1); // only the new linear moment needs a scan
     assert.equal(d.execution.orderedEvaluatedElements,128);
     assert.equal(d.sequenceRevision,2);
     const repeat=demand.run(changed,req,{baseSequenceRevision:2});check(changed,repeat);
@@ -732,4 +733,126 @@ test("a temporary resource pool contraction evicts only derived work, not retain
     assert.equal(demand.run(p,req,{baseSequenceRevision:1}).execution.evaluated,0);
   }finally{demand.close();}
   assert.equal(pool.stats().clients,0);assert.equal(pool.stats().estimatedBytes,0);
+});
+
+test("one canonical moment basis serves different captures, functions, seeds and changed code",()=>{
+  const source=(changed=false)=>"fn step(a:int,v:int,i:int,c:int)->int=a+c*v*v+(c+1)*v+c*i; "+
+    "fn other(a:int,v:int,i:int,d:int)->int=a+2*v*v-d*v+5*i; "+
+    "fn f(xs:ints,c:int,s:int)->int=fold(step,xs,s,c); "+
+    "fn g(xs:ints,d:int)->int=fold(other,xs,17,d); "+
+    "fn h(xs:ints)->int="+(changed?"fold(other,xs,19,7)-fold(step,xs,3,5)":"fold(other,xs,19,7)+fold(step,xs,3,5)")+";";
+  const p=graph(source()),q=graph(source(true)),n=16384,initial=Array.from({length:n},(_,i)=>i%19-9),
+    requests=[-2,-1,0,1,2,7].map(c=>request("f","xs",{c,s:13})).concat(
+      [0,3,-5].map(d=>request("g","xs",{d})),request("h")),
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:2*1024*1024});
+  let flat=initial.map(String);
+  const check=(program,result)=>assert.deepEqual(result.epochs.at(-1).values.map(encodeNativeValue),
+    requests.map(r=>encodeNativeValue(runNativeProgram(program,r.function,{...r.arguments,xs:flat}))));
+  try{
+    const a=demand.run(p,requests,{initial});check(p,a);
+    // The first capture needs both powers. Nine different consumers
+    // calculate the same two numerical families only once.
+    assert.equal(a.execution.initialOffsetEvaluations,n);
+    assert.equal(a.execution.momentBuilds,2);
+    assert.equal(a.execution.momentElementEvaluations,2*n);
+    assert.ok(a.execution.momentHits>=12);
+    const patch={length:n,edits:[[13,1,["123456789012345678901"]]]};
+    flat=applyNativeSequenceDelta(flat,patch);
+    const b=demand.run(q,requests,{baseSequenceRevision:0,deltas:[patch]});check(q,b);
+    assert.equal(b.execution.initialOffsetEvaluations,0);
+    assert.equal(b.execution.momentBuilds,0);
+    assert.equal(b.execution.momentUpdated,2);
+    assert.equal(b.execution.deltaOffsetEvaluations,4);
+    const same=demand.run(p,requests,{baseSequenceRevision:1});check(p,same);
+    assert.equal(same.execution.momentBuilds,0);
+    assert.equal(same.execution.momentElementEvaluations,0);
+  }finally{demand.close();}
+});
+
+test("weighted moment degrees share the same coefficient-independent immutable storage summaries",()=>{
+  const p=graph("fn high(a:int,v:int,i:int,c:int)->int=a+c*v*i*i+v*i+3*v; "+
+    "fn low(a:int,v:int,i:int,c:int)->int=a+c*v*i-v; "+
+    "fn plain(a:int,v:int,i:int)->int=a+v; "+
+    "fn h(xs:ints,c:int)->int=fold(high,xs,9,c); "+
+    "fn l(xs:ints,c:int)->int=fold(low,xs,11,c); fn s(xs:ints)->int=fold(plain,xs,0);");
+  const n=16384,initial=Array.from({length:n},(_,i)=>i%23-11),
+    requests=[request("h","xs",{c:3}),request("h","xs",{c:-5}),request("l","xs",{c:7}),request("s")],
+    sequence={initial,deltas:[
+      {length:n,edits:[[17,0,["7","-9"]]]},
+      {length:n+2,edits:[[300,1,["1234567890123456789"]]]},
+      {length:n+2,edits:[[10,2,[]],[1000,1,["-99"]]]}
+    ]};
+  const r=runNativeSequenceDemand(p,requests,sequence,{resources:false,maxMemoBytes:4*1024*1024});
+  parity(r,reference(p,requests,sequence));
+  assert.equal(r.epochs[0].execution.relativeEvaluatedElements,n);
+  assert.equal(r.epochs[0].execution.momentBuilds,1);
+  assert.equal(r.epochs[0].execution.momentElementEvaluations,n);
+  assert.ok(r.epochs[0].execution.momentHits>=3);
+  for(const e of r.epochs.slice(1)){
+    assert.equal(e.execution.initialOffsetEvaluations,0);
+    assert.ok(e.execution.relativeEvaluatedElements<=512,JSON.stringify(e.execution));
+    assert.equal(e.execution.momentUpdated,1);
+  }
+  const reversed=runNativeSequenceDemand(p,requests.slice().reverse(),sequence);
+  parity(reversed,reference(p,requests.slice().reverse(),sequence));
+});
+
+test("dormant additive computations replay sparse committed changes and cancel intermediate values",()=>{
+  const p=graph("fn add(a:int,v:int,i:int)->int=a+v*v; fn sum(xs:ints)->int=fold(add,xs,0); "+
+    "fn first(xs:ints)->int=ints_get(xs,0,0); fn checked(xs:ints)->int requires ints_get(xs,0,0)>0=sum(xs);");
+  const n=32768,initial=Array(n).fill("1"),pool=createNativeResourcePool({maxBytes:2*1024*1024}),
+    demand=createNativeRevisionDemand({resources:pool,maxMemoBytes:1024*1024});
+  let flat=initial,revision=0;
+  try{
+    const a=demand.run(p,[request("sum")],{initial});
+    assert.equal(a.epochs[0].values[0],BigInt(n));
+    for(let i=0;i<16;i++){
+      const patch={length:n,edits:[[50,1,[i%2?"1":"2"]],[100+i,1,["3"]]]};
+      flat=applyNativeSequenceDelta(flat,patch);
+      const b=demand.run(p,[request("first")],{baseSequenceRevision:revision,deltas:[patch]});
+      revision=b.sequenceRevision;
+      assert.equal(b.execution.momentElementEvaluations,0); // no eager updates
+    }
+    const c=demand.run(p,[request("sum")],{baseSequenceRevision:revision});
+    assert.equal(c.epochs[0].values[0],runNativeProgram(p,"sum",{xs:flat}));
+    assert.equal(c.execution.initialOffsetEvaluations,0);
+    assert.equal(c.execution.lineageTransitions,16);
+    assert.equal(c.execution.deltaOffsetEvaluations,2); // 16 copies of the same net replacement
+    assert.ok(c.execution.lineageCombinedContributions>=60);
+    const bad={length:n,edits:[[0,1,["-1"]]]};
+    assert.throws(()=>demand.run(p,[request("checked")],{baseSequenceRevision:revision,deltas:[bad]}),/precondition failed/);
+    const good={length:n,edits:[[1,1,["7"]]]};
+    flat=applyNativeSequenceDelta(flat,good);
+    const d=demand.run(p,[request("first")],{baseSequenceRevision:revision,deltas:[good]});revision=d.sequenceRevision;
+    const after=demand.run(p,[request("sum")],{baseSequenceRevision:revision});
+    assert.equal(after.epochs[0].values[0],runNativeProgram(p,"sum",{xs:flat}));
+    assert.equal(after.execution.initialOffsetEvaluations,0);
+    assert.equal(after.execution.lineageTransitions,1);
+    // A reset is a new input, not a continuation of an old lineage.
+    const reset=demand.run(p,[request("first")],{initial:Array(n).fill("5")});
+    const cold=demand.run(p,[request("sum")],{baseSequenceRevision:reset.sequenceRevision});
+    assert.equal(cold.epochs[0].values[0],25n*BigInt(n));
+    assert.equal(cold.execution.initialOffsetEvaluations,n);
+    demand.resize(0);
+    const noCache=demand.run(p,[request("sum")],{baseSequenceRevision:reset.sequenceRevision});
+    assert.equal(noCache.epochs[0].values[0],25n*BigInt(n));
+    assert.equal(noCache.execution.retainedBytes,0);
+  }finally{demand.close();}
+  assert.equal(pool.stats().clients,0);assert.equal(pool.stats().estimatedBytes,0);
+});
+
+test("missing or oversized lineage safely rebuilds dormant computations instead of assuming unchanged values",()=>{
+  const p=graph("fn step(a:int,v:int,i:int)->int=a+v*v; fn s(xs:ints)->int=fold(step,xs,0); fn first(xs:ints)->int=ints_get(xs,0,0);");
+  const n=4096,initial=Array(n).fill("1"),demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8192});
+  try{
+    demand.run(p,[request("s")],{initial});
+    const patch={length:n,edits:[[100,500,Array(500).fill("3")]]};
+    const b=demand.run(p,[request("first")],{baseSequenceRevision:0,deltas:[patch]});
+    assert.ok(b.execution.lineageRetentionMisses>0);
+    const c=demand.run(p,[request("s")],{baseSequenceRevision:1});
+    assert.equal(c.epochs[0].values[0],BigInt(n+4000));
+    assert.equal(c.execution.initialOffsetEvaluations,n);
+    assert.ok(c.execution.lineageMisses>0);
+    assert.ok(c.execution.retainedBytes<=8192);
+  }finally{demand.close();}
 });

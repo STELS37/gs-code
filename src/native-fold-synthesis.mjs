@@ -122,6 +122,75 @@ export function synthesizeAffineIndexPlan(fn){
   return result;
 }
 
+// A unit accumulator admits a common basis independent of function names,
+// capture values and even the polynomial used by a particular consumer:
+//   sum B(v,i,c) = sum_(p,q) C[p,q](c) * sum_i v[i]^p * i^q.
+// Derive the basis from the independently checked affine coefficients.
+// Reconstruct the coefficient partition using the same exact ring.
+const momentPlans=new WeakMap();
+export function synthesizeAdditiveMomentPlan(fn){
+  if(!fn)return;
+  if(momentPlans.has(fn))return momentPlans.get(fn);
+  const scalar=synthesizeAffineFold(fn);
+  let result;
+  if(scalar?.fixedMultiplier)try{
+    const names=fn.parameters.map(p=>p.name),terms=basisFor(names),source=terms(scalar.offset),
+      groups=new Map(),independent=[],reconstructed=[];
+    let eligible=true;
+    for(const term of source){
+      let valuePower=0,indexPower=0;
+      const powers=[];
+      for(let i=0;i<term.powers.length;i+=2){
+        const slot=term.powers[i],exponent=term.powers[i+1];
+        if(slot===1)valuePower=exponent;
+        else if(slot===2)indexPower=exponent;
+        else powers.push(slot,exponent);
+      }
+      if(!valuePower){independent.push(term);continue;}
+      // Bound representation work, not the language or its semantics.
+      // The ordinary certified offset/transfer remains available.
+      if(valuePower>16||indexPower>8){eligible=false;break;}
+      const key=valuePower+":"+indexPower;
+      if(!groups.has(key))groups.set(key,{valuePower,indexPower,terms:[]});
+      groups.get(key).terms.push({coefficient:term.coefficient,powers});
+    }
+    if(eligible&&groups.size&&groups.size<=32){
+      const components=[...groups.values()].sort((a,b)=>a.valuePower-b.valuePower||a.indexPower-b.indexPower)
+        .map(({valuePower,indexPower,terms:coefficients})=>{
+          for(const t of coefficients)reconstructed.push({coefficient:t.coefficient,
+            powers:[1,valuePower,...(indexPower?[2,indexPower]:[]),...t.powers]});
+          return Object.freeze({valuePower,indexPower,coefficient:termExpression(coefficients,names)});
+        });
+      if(!sameTerms(source,[...reconstructed,...independent]))
+        throw new Error("Invalid additive moment partition");
+      const prefix=independent.length?additivePolynomialRecurrence({parameters:fn.parameters,requires:[],resultType:"int",
+        body:op("add",variable(names[0]),termExpression(independent,names))},{index:2,ignored:[1]}):undefined;
+      if(!independent.length||prefix)result=Object.freeze({components:Object.freeze(components),prefix,
+        multiplier:scalar.multiplier,unitMultiplier:scalar.unitMultiplier,evidence:scalar.evidence});
+    }
+  }catch(error){if(!(error instanceof FoldBudget))throw error;}
+  if(Object.isFrozen(fn))momentPlans.set(fn,result);
+  return result;
+}
+
+// Translate ordinary moments by an exact binomial change of origin.
+// This is the transpose of translating a polynomial's coefficients.
+// M[k] represents sum(v^p * localIndex^k); the first k+1 values
+// suffice for every requested degree <= k.
+export function translateNativeMoments(moments,delta){
+  if(delta===0n)return moments.slice();
+  const powers=[1n];
+  for(let i=1;i<moments.length;i++)powers.push(powers[i-1]*delta);
+  return moments.map((_,k)=>{
+    let coefficient=1n,total=0n;
+    for(let j=0;j<=k;j++){
+      total+=coefficient*powers[k-j]*moments[j];
+      if(j<k)coefficient=coefficient*BigInt(k-j)/BigInt(j+1);
+    }
+    return total;
+  });
+}
+
 // Horner translation p(x+d). Each stage multiplies the partial
 // polynomial by (x+d), then adds the next exact integer coefficient.
 // Thus the vector represents the same polynomial at a new origin.

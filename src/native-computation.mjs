@@ -498,7 +498,7 @@ export function createNativeRevisionDemand(options={}){
       try{
         let result,count=requests.length;
         if(sequence!==undefined){
-          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0});
+          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0,retainHistory:true});
           result=sequences.run(program,requests,sequence);
           count*=result.epochs.length;
         }else result={values:evaluateNativeEntries(program,requests,scope.memo)};
