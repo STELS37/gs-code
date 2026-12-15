@@ -8,7 +8,9 @@ if(!Number.isSafeInteger(count)||count<3||!Number.isSafeInteger(rounds)||rounds<
 if(process.argv.includes("--constructive")){
   const {compileNative,runNativeProgram}=await import("../src/native-language.mjs");
   const {encodeNativeExpressionGraph,nativeExpressionGraphStats}=await import("../src/native-expression-graph.mjs");
-  const or=terms=>terms.length===1?terms[0]:"("+or(terms.slice(0,terms.length>>1))+" || "+or(terms.slice(terms.length>>1))+")";
+  const {createNativeCertificate,verifyNativeCertificate}=await import("../src/native-proof.mjs");
+  const join=(terms,op)=>terms.length===1?terms[0]:"("+join(terms.slice(0,terms.length>>1),op)+op+join(terms.slice(terms.length>>1),op)+")";
+  const or=terms=>join(terms," || ");
   const median=values=>values.slice().sort((a,b)=>a-b)[Math.floor(values.length/2)];
   const fixtures=[
     {name:"piecewise",source:"fn f(x:int,h:int)->int ensures (x>=0 && result==x+h) || (x<0 && result==x-h);",
@@ -17,24 +19,36 @@ if(process.argv.includes("--constructive")){
       input:x=>({x,h:9n}),expected:x=>x>=0n?x-9n:x+9n},
     ...[...new Set([12,32,48,96,count])].map(n=>({name:"finite-"+n,
       source:"fn f(x:int)->int ensures "+or(Array.from({length:n},(_,i)=>"result==x+"+(2*i+1)))+";",
-      input:x=>({x}),expected:x=>x<0n&&x>=-BigInt(2*n-1)&&(-x)%2n===1n?0n:x+1n}))
+      input:x=>({x}),expected:x=>x<0n&&x>=-BigInt(2*n-1)&&(-x)%2n===1n?0n:x+1n})),
+    ...[...new Set([48,count])].flatMap(n=>[false,true].map(separate=>({name:"excluded-"+n+(separate?"-clauses":""),
+      source:"fn f(x:int)->int "+(separate?Array.from({length:n},(_,i)=>"ensures result!=x+"+(i+1)).join(" "):
+        "ensures "+join(Array.from({length:n},(_,i)=>"result!=x+"+(i+1))," && "))+";",
+      input:x=>({x}),expected:x=>x<0n&&x>=-BigInt(n)?x:0n})))
   ];
   const results=[];
   for(const fixture of fixtures){
-    const compile=[],verify=[];let stats;
+    const compile=[],verify=[],replay=[];let stats,method,certificateBytes,proofWork;
     for(let i=0;i<rounds;i++){
       const start=performance.now(),program=compileNative(fixture.source,{schema:"gs-code/native-v1"});
       compile.push(performance.now()-start);
       const begin=performance.now(),session=await createNativeEditSession({program});
-      try{assert.equal((await session.status()).status,"proven");verify.push(performance.now()-begin);}
+      try{const report=await session.status();assert.equal(report.status,"proven");verify.push(performance.now()-begin);
+        method=report.functions[0].proofMethod;}
       finally{await session.close();}
+      if(method==="finite-result-set-construction"){
+        const evidence=createNativeCertificate(program,"f");assert.equal(evidence.status,"proven");
+        const start=performance.now(),checked=verifyNativeCertificate(program,"f",evidence.certificate);
+        replay.push(performance.now()-start);assert.equal(checked.status,"verified");
+        proofWork=checked.work;certificateBytes=Buffer.byteLength(JSON.stringify(evidence.certificate));
+      }
       const next=nativeExpressionGraphStats(encodeNativeExpressionGraph([program.functions[0].body]));
       if(stats)assert.deepEqual(next,stats);
       stats=next;
       for(const x of [-100000000000000000000n,-193n,-191n,-3n,-1n,0n,1n,100000000000000000000n])
         assert.equal(runNativeProgram(program,"f",fixture.input(x)),fixture.expected(x),fixture.name);
     }
-    results.push({fixture:fixture.name,...stats,compileMedianMs:median(compile),verificationSessionMedianMs:median(verify),proof:"proven"});
+    results.push({fixture:fixture.name,...stats,compileMedianMs:median(compile),verificationSessionMedianMs:median(verify),
+      proof:"proven",method,...(replay.length?{certificateReplayMedianMs:median(replay),certificateBytes,proofWork}:{})});
   }
   console.log(JSON.stringify({rounds,results,scope:"Body-free native-v1 declarations, exact graph size, independent contract verification and interpreter reference checks; no model token or application latency measurement."},null,2));
   process.exit(0);

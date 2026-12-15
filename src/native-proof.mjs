@@ -476,6 +476,148 @@ function establishConditionalTotal(root){
 }
 const establishTypedTotal=e=>establishTotal(e)||
   (usesText(e)||usesCollection(e))&&establishConditionalTotal(e);
+// Finite result membership and exclusion are mathematical relations over
+// exact typed expressions. Independently check the actual body: a branch
+// satisfies the relation by construction or by a sufficient selection
+// condition. An extremum shifted outward strictly excludes every member.
+const finiteMembershipMethod="finite-result-set";
+function finiteMembershipProof(p,maxWork=100000){
+  if(p.hasCalls||!p.ensures.some(e=>["or","and","ne"].includes(e.op)))return;
+  const roots=[p.execution.body,...p.execution.requires,...p.ensures];
+  if(roots.some(e=>anyExpression(e,isNativeInvocation))||
+    !p.execution.requires.every(establishTotal))return;
+  const exhausted=Symbol("finite membership effort"),hash=nativeExpressionObjectHash;
+  let work=0,branches=0,matched=0;
+  const tick=()=>{if(++work>maxWork)throw exhausted;};
+  const isResult=e=>e.op==="var"&&e.name==="result";
+  const extrema=new Map();
+  function outsideBounds(value){
+    if(extrema.has(value))return extrema.get(value);
+    let bounds;
+    if(value.type==="int"&&(value.op==="sub"||value.op==="add")&&
+      (exactInt(value.args[1])??0n)>0n){
+      const lower=value.op==="sub",stack=[value.args[0]],seen=new Set();
+      bounds=new Set();
+      while(stack.length){
+        const node=stack.pop();
+        if(seen.has(node))continue;
+        seen.add(node);tick();bounds.add(hash(node));
+        if(node.op!=="if"||node.type!=="int")continue;
+        const [c,a,b]=node.args;
+        if(!["lt","lte","gt","gte"].includes(c.op)||c.args.some(v=>v.type!=="int"))continue;
+        const ordered=c.op==="lt"||c.op==="lte",direct=ordered===lower;
+        if(sameExpression(c.args[0],direct?a:b)&&sameExpression(c.args[1],direct?b:a))
+          stack.push(a,b);
+      }
+    }
+    extrema.set(value,bounds);return bounds;
+  }
+  function proveMembership(predicate){
+    const exclusion=predicate.op==="and"||predicate.op==="ne";
+    if(!exclusion&&predicate.op!=="or")return false;
+    const dependent=new Map();
+    mapNativeExpressionGraph([predicate],(node,children)=>{
+      tick();
+      const value=isResult(node)||!!children?.some(Boolean);
+      dependent.set(node,value);return value;
+    });
+    const allowed=new Set(),pending=[predicate],seen=new Set();
+    while(pending.length){
+      const e=pending.pop();
+      if(seen.has(e))continue;
+      seen.add(e);tick();
+      if(e.op===(exclusion?"and":"or")){pending.push(...e.args);continue;}
+      if(exclusion&&e.op==="literal"&&e.value===true)continue;
+      if(e.op!==(exclusion?"ne":"eq"))return false;
+      const [a,b]=e.args,value=isResult(a)&&!dependent.get(b)?b:isResult(b)&&!dependent.get(a)?a:undefined;
+      if(!value)return false;
+      allowed.add(hash(value));
+    }
+    if(!allowed.size)return false;
+    // The condition is a sufficient premise, not a sample. For a
+    // conjunction one true member suffices; for a disjunction both must
+    // imply the target. Negation dualizes these rules.
+    function implies(condition,truth,target,memo){
+      tick();
+      const key=(truth?"t":"f")+hash(condition);
+      if(memo.has(key))return memo.get(key);
+      let holds=false;
+      if(condition.op==="literal")holds=condition.value!==truth;
+      else if(truth&&hash(condition)===target)holds=true;
+      else if(condition.op==="not")holds=implies(condition.args[0],!truth,target,memo);
+      else if(condition.op==="and"||condition.op==="or"){
+        const combine=(condition.op==="and")===truth?"some":"every";
+        holds=condition.args[combine](e=>implies(e,truth,target,memo));
+      }
+      memo.set(key,holds);return holds;
+    }
+    const checked=new Map(),targets=new Map();
+    function target(value){
+      if(!targets.has(value)){
+        const [expression]=mapNativeExpressionGraph([predicate],(node,args)=>{
+          tick();return isResult(node)?value:args===undefined?node:{...node,args};
+        },node=>!dependent.get(node));
+        targets.set(value,hash(expression));
+      }
+      return targets.get(value);
+    }
+    function prove(value){
+      if(checked.has(value))return checked.get(value);
+      tick();
+      const bounds=exclusion?outsideBounds(value):undefined;
+      let ok=exclusion?!!bounds&&[...allowed].every(key=>{tick();return bounds.has(key);}):allowed.has(hash(value));
+      if(!ok&&value.op==="if"){
+        branches++;
+        const [condition,left,right]=value.args;
+        const side=(truth,child)=>condition.op==="literal"&&condition.value!==truth||
+          prove(child)||implies(condition,truth,target(child),new Map());
+        ok=side(true,left)&&side(false,right);
+      }
+      checked.set(value,ok);return ok;
+    }
+    return prove(p.execution.body);
+  }
+  try{
+    // The declaration may spell a conjunction as many ensures clauses.
+    // Use the same balanced conjunction as the canonical witness guard,
+    // so the checker visits the guard once rather than once per clause.
+    if(p.ensures.length>1&&p.ensures.every(e=>e.op==="ne"||e.op==="and"||e.op==="literal"&&e.value===true)){
+      const truth=e=>e.op==="literal"&&e.value===true;
+      let level=p.ensures.slice();
+      while(level.length>1){
+        const next=[];
+        for(let i=0;i<level.length;i+=2){
+          const a=level[i],b=level[i+1];tick();
+          next.push(!b||truth(b)?a:truth(a)?b:{op:"and",type:"bool",args:[a,b]});
+        }
+        level=next;
+      }
+      if(proveMembership(level[0]))return {work,branches,matched:p.ensures.length};
+    }
+    for(const predicate of p.ensures){
+      if(proveMembership(predicate)){matched++;continue;}
+      if(!establishTotal(substituteResult(predicate,p.execution.body)))return;
+    }
+    if(matched)return {work,branches,matched};
+  }catch(error){if(error!==exhausted)throw error;}
+}
+function finiteDomainWitness(execution){
+  return Object.fromEntries(execution.parameters.map(({name,type})=>
+    [name,type==="int"?"0":type==="bool"?false:type==="text"?"":[]]));
+}
+function finiteMembershipEvidence(p,maxWork){
+  const proof=finiteMembershipProof(p,maxWork);
+  if(!proof)return;
+  const domainWitness=finiteDomainWitness(p.execution);
+  return {proof,certificate:{schema:contractCertificateSchema,obligationHash:p.proofHash,
+    claim:"proven",method:finiteMembershipMethod,domainWitness}};
+}
+function constructFiniteMembershipProof(p){
+  const evidence=finiteMembershipEvidence(p);
+  if(!evidence)return;
+  return {postconditions:p.ensures.length,status:"proven",proofMethod:"finite-result-set-construction",
+    proofBackend:"native",obligationHash:p.proofHash,certificate:evidence.certificate};
+}
 function constructPureProof(p){
   // All operators in the call-free scalar fragment are total. A tautological
   // precondition also establishes that the typed input domain is nonempty.
@@ -769,13 +911,16 @@ async function proveWith(algebra,p,functions){
   }finally{algebra.close?.();}
 }
 const contractCertificateSchema="gs-code/native-contract-certificate-v1";
-function certificateInput(input,name,options){
+function certificatePlan(input,name){
   const program=typeof input==="string"?compileNative(input):validateNativeProgram(input);
   const prepared=buildPlans(program,new Map()),p=prepared.byName.get(name);
   if(!p)throw new Error("Unknown native function "+name);
-  const algebra=createLinearAlgebra(p.execution.parameters,options);
+  return {program,prepared,p};
+}
+function certificateInput(plan,options){
+  const {prepared,p}=plan,algebra=createLinearAlgebra(p.execution.parameters,options);
   const obligation=lowerContractObligation(algebra,p,prepared.byExecution);
-  return {program,prepared,p,algebra,...obligation};
+  return {...plan,algebra,...obligation};
 }
 function certificateClaim(p){return p.ensures.length?"proven":"call-safe";}
 function contractEvidence(p,claim,refutation,domainWitness){
@@ -787,7 +932,9 @@ function contractEvidence(p,claim,refutation,domainWitness){
 // source spelling, the generating agent, a local secret, or cached status.
 export function createNativeCertificate(input,name,{timeoutMs=2000,maxWork=100000}={}){
   try{
-    const {prepared,p,algebra,fn,pre,violation}=certificateInput(input,name,{timeoutMs,maxWork,certificates:true});
+    const plan=certificatePlan(input,name),finite=finiteMembershipEvidence(plan.p,maxWork);
+    if(finite)return {status:"proven",certificate:finite.certificate};
+    const {prepared,p,algebra,fn,pre,violation}=certificateInput(plan,{timeoutMs,maxWork,certificates:true});
     let domainWitness;
     if(fn.requires.length){
       const domain=algebra.solve(pre);
@@ -810,9 +957,22 @@ export function createNativeCertificate(input,name,{timeoutMs=2000,maxWork=10000
 }
 export function verifyNativeCertificate(input,name,certificate,{timeoutMs=2000,maxWork=200000,maxBits=65536}={}){
   try{
-    const {prepared,p,fn,pre,violation}=certificateInput(input,name,{timeoutMs,maxWork});
+    const plan=certificatePlan(input,name),{p,prepared}=plan;
     if(!certificate||certificate.schema!==contractCertificateSchema||certificate.obligationHash!==p.proofHash)
       throw new Error("Certificate obligation identity mismatch");
+    if(certificate.method===finiteMembershipMethod){
+      if(certificate.claim!=="proven"||certificate.refutation!==undefined)
+        throw new Error("Invalid finite membership certificate");
+      const proof=finiteMembershipProof(p,maxWork);
+      if(!proof)throw new Error("Finite membership derivation not established");
+      const values=nativeArguments(p.execution,certificate.domainWitness);
+      if(!everyNativeGraph(p.execution.requires,values,prepared.byExecution))
+        throw new Error("Certificate domain witness is not admissible");
+      return {status:"verified",claim:"proven",method:finiteMembershipMethod,obligationHash:p.proofHash,
+        branches:proof.branches,steps:proof.work,work:proof.work};
+    }
+    if(certificate.method!==undefined)throw new Error("Unknown contract certificate method");
+    const {fn,pre,violation}=certificateInput(plan,{timeoutMs,maxWork});
     if(certificate.claim==="unreachable"){
       if(certificate.domainWitness!==undefined)throw new Error("Unexpected domain witness");
     }else{
@@ -1273,6 +1433,15 @@ export function verifyNativeRelationCertificate(before,after,selector,certificat
         certificate.domainWitness!==undefined)throw new Error("Invalid execution identity evidence");
       return {status:"verified",claim:"preserved",obligationHash:key,method:"execution-identity",branches:0,steps:0,work:0};
     }
+    if(certificate.method===finiteMembershipMethod){
+      if(kind!=="goal"||certificate.claim!=="proven"||certificate.refutation!==undefined)
+        throw new Error("Invalid finite result set relation evidence");
+      const proof=finiteGoalProof(old,current,goal,maxWork);
+      if(!proof||!goalAdmissible(old,goal,nativeArguments(old,certificate.domainWitness),new Map([...a.byExecution,...b.byExecution])))
+        throw new Error("Finite result set relation not established");
+      return {status:"verified",claim:"proven",method:finiteMembershipMethod,obligationHash:key,
+        branches:proof.branches,steps:proof.work,work:proof.work};
+    }
     if(certificate.method==="relative-result-abstraction"){
       const plan=relativeResultPlan(old,current,goal);
       if(kind!=="goal"||!plan||certificate.claim!=="proven"||
@@ -1325,6 +1494,27 @@ function inspectGoalSample(old,current,goal,canonicalArgs,oldFunctions,newFuncti
 // obligation as a declaration after substituting both pinned results.
 // In particular, a collection result need not be encoded as integers in
 // a scalar solver. Nontrivial domains retain the ordinary relation path.
+// Apply the same checked result-set theorem to a pinned task relation.
+// Historical results are substituted, not assumed equal to the current
+// implementation. The conservative total-domain path requires both
+// definedness and a nonempty task domain before issuing evidence.
+function finiteGoalProof(old,current,goal,maxWork){
+  if(!goal?.ensures.some(e=>["or","and","ne"].includes(e.op)))return;
+  const needsOld=goal.domain==="baseline"||goal.usesBefore;
+  if(needsOld&&anyExpression(old.body,isNativeInvocation))return;
+  const ensures=mapNativeExpressionGraph(goal.ensures,(node,args)=>{
+    if(node.op==="var"&&node.name==="$before")return old.body;
+    if(node.op==="var"&&node.name==="$after")return {...node,name:"result"};
+    return args===undefined?node:{...node,args};
+  });
+  const execution={...current,requires:[goal.when,...current.requires,...(needsOld?old.requires:[])]};
+  return finiteMembershipProof({execution,ensures,hasCalls:false},maxWork);
+}
+function constructFiniteGoal(old,current,goal,key){
+  if(!finiteGoalProof(old,current,goal))return;
+  return {status:"proven",method:finiteMembershipMethod,
+    certificate:{...relationEvidence("goal",key,"proven",undefined,finiteDomainWitness(old)),method:finiteMembershipMethod}};
+}
 function constructConditionalGoal(old,current,goal){
   const terms=[...old.requires,old.body,...current.requires,current.body,goal.when,...goal.ensures];
   const conditional=terms.some(e=>anyExpression(e,n=>n.op==="if"));
@@ -2227,7 +2417,8 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       else{
         checked++;
         const oldExecution=a.byExecution.get(left),newExecution=b.byExecution.get(right);
-        result=constructConditionalGoal(oldExecution,newExecution,goal)??constructTextGoal(oldExecution,newExecution,goal);
+        result=(solver!=="z3"?constructFiniteGoal(oldExecution,newExecution,goal,key):undefined)??
+          constructConditionalGoal(oldExecution,newExecution,goal)??constructTextGoal(oldExecution,newExecution,goal);
         if(result){constructionChecked++;persistent.remember("native",key,result);}
         else{
           const solved=await solveRelation(oldExecution.parameters,algebra=>
@@ -2500,7 +2691,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
         if(!p.ensures.length&&!p.hasCalls)result={postconditions:0,status:"unchecked",reason:"No declared postcondition"};
         else{
           if(solver!=="z3"){
-            result=constructPureProof(p)??constructCollectionProof(p,fn,prepared,established)??constructClosedValueProof(p,prepared.byExecution);
+            result=constructFiniteMembershipProof(p)??constructPureProof(p)??constructCollectionProof(p,fn,prepared,established)??constructClosedValueProof(p,prepared.byExecution);
             if(result)constructionChecked++;
             else{
               nativeChecked++;

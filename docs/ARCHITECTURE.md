@@ -2237,6 +2237,54 @@ declarations and repairs, and an incorrect collection implementation.
 These graph-size measurements concern the implementation, not model
 tokens or whole-application delivery time.
 
+#### Finite result-set construction and structural certificates
+
+A conjunction of finitely many excluded integer results needs no
+quadratic boundary-candidate search. The constructive kernel preserves the
+baseline whenever it is admissible; otherwise a balanced minimum of the
+excluded expressions, shifted down by one, supplies a witness. Existing
+single-point witness identities are retained. The other obligations
+remain independently verified. General mixed interval and Boolean
+relations still use the ordinary witness mechanisms.
+
+The contract verifier now recognizes finite membership and exclusion
+directly in the compiled body, independent of the constructor that
+produced it. A member expression establishes its equality; an exact
+outward shift of a checked minimum or maximum establishes strict
+nonmembership in every certified constituent. A conditional branch is
+accepted only when its result satisfies the relation or its actual
+selection condition implies that relation. Boolean conjunction,
+disjunction and negation have their usual sufficient-premise rules.
+Separate exclusion postconditions are checked together as a balanced
+conjunction, avoiding one scan of the same guard per clause. The current
+structural path requires total call-free expressions and a tautological
+input domain. Other shapes or unresolved domains use the existing
+verification paths. The same theorem applies to task relations after
+substitution of the pinned historical result and canonical renaming of
+the candidate result.
+
+The portable certificate method `finite-result-set` binds to the ordinary
+contract or task obligation hash. The checker reconstructs the typed
+relation, verifies the structural derivation and rechecks the domain
+witness; it neither trusts synthesis provenance nor invokes a scalar
+solver to validate this evidence. Existing linear-refutation certificates
+retain their original format. Contract and task evidence use the existing
+cache, export and replay paths. A forged obligation identity alone is
+insufficient to establish the theorem.
+
+In a DE3 experiment, the previous 256-alternative finite declaration
+took 2,149.74 ms median to verify (three trials). The revised constructor
+and verifier kept its 1,026-node graph and reduced verification session
+time to 9.08 ms median (five trials). A 48-exclusion declaration shrank
+from 14,257 to 289 graph nodes; 256 exclusions use 1,537 nodes and verify
+in 11.50 ms median. The single-parameter certificates in these experiments
+are 208 JSON bytes. For 256 separately authored exclusion clauses, the
+checker work counter fell from 70,143 before grouping to 3,074 after
+grouping. Run `node scripts/benchmark-native-repair.mjs 256 5 --constructive`
+to reproduce graph sizes, verification and replay measurements. These are
+separate resident-process benchmark runs, not model-token, end-to-end
+application or guaranteed wall-clock speedups.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

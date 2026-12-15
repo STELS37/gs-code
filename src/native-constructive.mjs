@@ -200,6 +200,43 @@ function finiteResult({baseline,rows,resultName,isolate}){
   const choices=alternatives.map(({guard,value})=>({condition:both(guard,admissible(value)),value}));
   return conditional(valid(baseline),baseline,conditional(task.guard,orderedChoices(choices,baseline),baseline));
 }
+// A finite set of excluded integers does not need an adjacent witness
+// test for every endpoint. When the baseline is excluded, an integer
+// strictly below every forbidden value is a constructive witness.
+function exclusionResult({baseline,rows,resultName,isolate}){
+  if(baseline.type!=="int")return;
+  const forbidden=new Map();
+  let taskGuard,taskKey;
+  for(const row of rows){
+    const stack=row.predicates.slice(),seen=new Set();
+    while(stack.length){
+      const predicate=stack.pop();
+      if(seen.has(predicate))continue;
+      seen.add(predicate);
+      if(isTrue(predicate))continue;
+      if(predicate.op==="and"){stack.push(predicate.args[1],predicate.args[0]);continue;}
+      if(predicate.op!=="ne"||predicate.args.length!==2)return;
+      const bound=isolate({...predicate,op:"eq"},resultName);
+      if(bound?.kind!=="exact")return;
+      if(row.contract){
+        if(!isTrue(row.guard))return;
+      }else{
+        const key=nativeExpressionObjectHash(row.guard);
+        if(taskKey!==undefined&&key!==taskKey)return;
+        taskKey=key;taskGuard=row.guard;
+      }
+      forbidden.set(nativeExpressionObjectHash(bound.expression),bound.expression);
+    }
+  }
+  // Retain the existing single-point witness identity. For multiple
+  // points the same balanced extremum is shared by the entire relation.
+  if(!taskGuard||forbidden.size<2)return;
+  const least=reduce([...forbidden.values()],(left,right)=>
+    conditional({op:"lt",type:"bool",args:[left,right]},left,right));
+  const outside={op:"sub",type:"int",args:[least,one]};
+  const valid=relationTester(rows,resultName);
+  return conditional(taskGuard,conditional(valid(baseline),baseline,outside),baseline);
+}
 // For fixed inputs, a Boolean combination of isolated integer comparisons
 // is constant between consecutive boundaries. A feasible integer is the
 // baseline or a boundary/adjacent integer. Boolean outputs have just two
@@ -453,6 +490,8 @@ export function* nativeConstructiveResults(options){
   if(functional)yield functional;
   const finite=finiteResult(options);
   if(finite)yield finite;
+  const exclusion=exclusionResult(options);
+  if(exclusion)yield exclusion;
   const vector=fixedVectorResult(options);
   if(vector)yield vector;
   const boolean=booleanResult(options);

@@ -13,6 +13,42 @@ const after=before.replace("= x;","= x <= 10 ? x : 10;");
 const goal={function:"f",ensures:[{op:"eq",args:[{op:"var",name:"after.result"},{op:"var",name:"before.result"}]}]};
 const fixture=t=>{const d=mkdtempSync(path.join(tmpdir(),"gs-rel-cert-"));t.after(()=>rmSync(d,{recursive:true,force:true}));return d;};
 
+test("finite result set task proofs retain the historical result and reject forged obligations",async()=>{
+  const source="fn f(x:int)->int ensures true=x;";
+  const old=compileNative(source,{schema:"gs-code/native-v1"});
+  const current=compileNative(source.replace("=x;","=x+1;"),{schema:"gs-code/native-v1"});
+  const goal="f: result==before.result+1 || result==before.result+3";
+  const selector={kind:"goal",goal};
+  const v=await createNativeVerifier({solver:"native"});
+  try{
+    const report=await v.verifyGoals(old,current,[goal]);
+    assert.equal(report.status,"proven",JSON.stringify(report));
+    assert.equal(report.nativeChecked,0);assert.equal(report.externalChecked,0);
+    assert.equal(report.goals[0].method,"finite-result-set");
+    const evidence=await v.relationCertificate(old,current,selector);
+    assert.equal(evidence.status,"available");
+    assert.equal(verifyNativeRelationCertificate(old,current,selector,evidence.certificate).status,"verified");
+    const wrong=compileNative(source.replace("=x;","=x+2;"),{schema:"gs-code/native-v1"});
+    const failed=await v.verifyGoals(old,wrong,[goal]);
+    assert.equal(failed.status,"failed");
+    assert.equal(verifyNativeRelationCertificate(old,wrong,selector,{...evidence.certificate,
+      obligationHash:failed.goals[0].obligationHash}).status,"rejected");
+    assert.equal(verifyNativeRelationCertificate(wrong,current,selector,evidence.certificate).status,"rejected");
+    const empty="f when false: result==before.result+1 || result==before.result+3";
+    assert.notEqual((await v.verifyGoals(old,current,[empty])).status,"proven");
+  }finally{await v.close();}
+  const s=await createNativeEditSession({program:old});
+  try{
+    const r=await s.repair({expectedRevision:0,goals:["f: result!=before.result && result!=x-1 && result!=x+1"],
+      maxCandidates:1,reuseResearch:false});
+    assert.equal(r.status,"solution",JSON.stringify(r));
+    assert.equal(r.candidatesTried,1);assert.equal(r.candidateSites,0);
+    assert.equal(r.preview.taskGoals.goals[0].method,"finite-result-set");
+    await s.accept({expectedRevision:0,id:r.preview.id});
+    assert.equal((await s.run({expectedRevision:1,function:"f",arguments:{x:9}})).value,"7");
+  }finally{await s.close();}
+});
+
 test("ordinary relational verification produces portable proofs once, without transmitting derivations in summaries",async t=>{
   const dir=fixture(t),a=compileNative(before),b=compileNative(after);
   let v=await createNativeVerifier({solver:"native",proofCacheDir:dir});

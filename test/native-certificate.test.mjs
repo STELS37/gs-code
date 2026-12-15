@@ -69,6 +69,68 @@ test("ordinary verification produces evidence once and can retrieve it from a ne
     assert.equal(report.checked,0);assert.equal(report.persistent.hits,1);
   }finally{await v.close();}
 });
+test("finite result sets have independently replayable certificates, without scalar search",async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-finite-certificate-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const count=256,join=(terms,op)=>terms.length===1?terms[0]:
+    "("+join(terms.slice(0,terms.length>>1),op)+op+join(terms.slice(terms.length>>1),op)+")";
+  const allowed=join(Array.from({length:count},(_,i)=>"result==x+"+(2*i+1))," || ");
+  const excluded=join(Array.from({length:count},(_,i)=>"result!=x+"+(i+1))," && ");
+  const p=compileNative("fn allowed(x:int)->int ensures "+allowed+"; fn excluded(x:int)->int ensures "+excluded+";",{schema:"gs-code/native-v1"});
+  let v=await createNativeVerifier({solver:"native",proofCacheDir:dir});
+  const certificates=[];
+  try{
+    const r=await v.checkProgram(p);
+    assert.equal(r.status,"proven");
+    assert.equal(r.nativeChecked,0);assert.equal(r.externalChecked,0);assert.equal(r.constructionChecked,2);
+    for(const name of ["allowed","excluded"]){
+      const evidence=await v.certificate(p,name);
+      assert.equal(evidence.status,"available");
+      assert.equal(evidence.certificate.method,"finite-result-set");
+      assert.equal(evidence.certificate.refutation,undefined);
+      const verified=verifyNativeCertificate(p,name,evidence.certificate);
+      assert.equal(verified.status,"verified",JSON.stringify(verified));
+      assert.ok(verified.work<40*count,JSON.stringify(verified));
+      assert.deepEqual(createNativeCertificate(p,name).certificate,evidence.certificate);
+      certificates.push(evidence);
+      const tampered={...evidence.certificate,refutation:{}};
+      assert.equal(verifyNativeCertificate(p,name,tampered).status,"rejected");
+    }
+  }finally{await v.close();}
+  v=await createNativeVerifier({solver:"native",proofCacheDir:dir});
+  try{
+    const report=await v.checkProgram(p);
+    assert.equal(report.checked,0);assert.equal(report.persistent.hits,2);
+    for(const [i,name] of ["allowed","excluded"].entries())
+      assert.deepEqual(await v.certificate(p,name),certificates[i]);
+  }finally{await v.close();}
+  const separate=compileNative("fn f(x:int)->int "+Array.from({length:count},(_,i)=>"ensures result!=x+"+(i+1)).join(" ")+";",{schema:"gs-code/native-v1"});
+  const separateProof=createNativeCertificate(separate,"f");
+  assert.equal(separateProof.certificate.method,"finite-result-set");
+  const separateCheck=verifyNativeCertificate(separate,"f",separateProof.certificate);
+  assert.equal(separateCheck.status,"verified");
+  assert.ok(separateCheck.work<40*count,JSON.stringify(separateCheck));
+  const good="fn f(x:int,b:bool)->int ensures result==x || result==x+1 = ((0==x || 0==x+1) && b)?0:x;";
+  const goodProof=createNativeCertificate(good,"f");
+  assert.equal(goodProof.certificate.method,"finite-result-set");
+  assert.equal(verifyNativeCertificate(good,"f",goodProof.certificate).status,"verified");
+  const wrong=good.replace("&& b","|| b");
+  const wrongMin="fn f(a:int,b:int)->int ensures result!=a && result!=b = (a>b?a:b)-1;";
+  const correctMin=wrongMin.replace("a>b","a<b");
+  const minProof=createNativeCertificate(correctMin,"f");
+  assert.equal(minProof.certificate.method,"finite-result-set");
+  for(const [code,evidence] of [[wrong,goodProof.certificate],[wrongMin,minProof.certificate]]){
+    const v=await createNativeVerifier({solver:"native"});
+    try{
+      const r=await v.check(code);
+      assert.equal(r.status,"failed",JSON.stringify(r));
+      assert.equal(verifyNativeCertificate(code,"f",{...evidence,obligationHash:r.functions[0].proofHash}).status,"rejected");
+    }finally{await v.close();}
+  }
+  const empty=good.replace("ensures","requires false ensures");
+  assert.equal(createNativeCertificate(empty,"f").status,"unreachable");
+});
+
 test("agent exports a certificate without changing a revision or invoking proof search",async()=>{
   const s=await createNativeEditSession({source});
   try{
