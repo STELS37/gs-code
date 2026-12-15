@@ -5,8 +5,7 @@ import {machineFunction,isMachineControlRegion,MachineLoweringUnsupported} from 
 
 export function linuxExecutableDomain(input,name){
   const program=validateNativeProgram(input);
-  machineFunction(program,name,"x86_64-sysv");
-  const fn=program.functions.find(f=>f.name===name);
+  const {fn}=machineFunction(program,name,"x86_64-sysv");
   if(!fn.requires.length)return {program,fn,guard:null};
   if(!fn.requires.every(isMachineControlRegion))
     throw new MachineLoweringUnsupported("Standalone Linux admission needs machine-lowerable exact requirements");

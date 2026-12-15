@@ -363,12 +363,15 @@ node --test test/native-source-compiler.test.mjs
 This freestanding compiler reads a little-endian u64 source-unit count,
 a u64 zero-based declaration ordinal, and the original UTF-16 units as
 s32 words. It emits the live signed x86-64 scalar kernel as raw bytes.
-The selected scalar entry is lowered by eight native stages in one
+The selected scalar entry is lowered through twelve native entries in one
 arena; source text and intermediate graphs never cross the process
 boundary. Integer parameters, arithmetic, typed boolean comparisons,
-conditional values, lexical let bindings and direct constructive result
-equations share the same source projection. Local values retain their
-DAG identity; a reverse lifetime pass emits only reachable rows. Independently check
+conditional values, lexical let bindings, direct constructive result
+equations and calls to total scalar helpers share the same source
+projection. Only demanded declarations are parsed and specialized;
+identical applications and machine rows are interned by exact keys.
+Local values retain their DAG identity and unused computations disappear.
+Independently check
 the emitted candidate with the existing `native-machine-check` command
 and the original source, including its exact result domain; raw kernel
 execution assumes the source admission domain. The ordinary compiler

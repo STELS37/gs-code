@@ -29,7 +29,9 @@ export const selfhostModules=Object.freeze([
   Object.freeze({source:"selfhost/x86-control.gs",output:"generated/native-x86-control.mjs",
     dependencies:Object.freeze(["selfhost/x86-codegen.gs"])}),
   Object.freeze({source:"selfhost/source-arithmetic.gs",output:"generated/native-source-arithmetic.mjs",
-    dependencies:Object.freeze(["selfhost/symbols.gs","selfhost/x86-control.gs"])})
+    dependencies:Object.freeze(["selfhost/symbols.gs","selfhost/x86-control.gs"])}),
+  Object.freeze({source:"selfhost/source-link.gs",output:"generated/native-source-link.mjs",
+    dependencies:Object.freeze(["selfhost/source-arithmetic.gs"])})
 ]);
 
 // Runtime-specialized source modules have no fixed JavaScript seed.

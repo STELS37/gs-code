@@ -37,7 +37,8 @@ function checked(p,name,bytes){
 }
 test("one native GS compiler turns original source units into independently verified arithmetic code",{skip:!linux},()=>temp(dir=>{
   const c=compiler(dir);
-  assert.equal(c.manifest.runtime.recordEntries,8);
+  assert.equal(c.manifest.runtime.recordEntries,12);
+  assert.ok(Object.hasOwn(c.manifest.kernel.entrypoints,"sl_expand_chunk"));
   assert.equal(c.manifest.runtime.processes,1);
   assert.equal(c.manifest.runtime.arenaMappings,1);
   assert.equal(c.manifest.runtime.intermediateTransfers,0);
@@ -187,4 +188,73 @@ test("scalar control proof rejects wrapped comparisons, changed conditions and n
   const overflow="fn f(x:int)->int=x+1<0?1:2;",raw=c.run(input(overflow));
   assert.equal(raw.status,0);
   assert.throws(()=>checked(compileNative(overflow),"f",raw.stdout),/comparison operand is not proved exact/);
+}));
+
+test("native source linker resolves forward calls, inferred boolean results and typed actual arguments",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir);
+  const sources=[
+    "fn f(x:int,y:int)->int=pick(x,y); fn pick(a:int,b:int)->int=smaller(a,b)?a:b; fn smaller(a:int,b:int) ensures result==a<b;",
+    "fn f(x:int)->int requires -10<=x<=10 = twice(x)+twice(x); fn twice(v:int)->int=square(v)+square(v); fn square(a:int)->int=a*a;",
+    "fn f(x:int)->int = choose(x,x<0); fn choose(v:int,b:bool)->int=b?v:0;",
+    "fn g(v:int)->int=v; fn f(x:int)->int=g(x);",
+    "fn f()->int=g(); fn g()->int=42;"
+  ];
+  for(const source of sources){
+    const p=compileNative(source),ordinal=p.functions.findIndex(f=>f.name==="f"),r=c.run(input(source,ordinal));
+    assert.equal(r.status,0,source);
+    const proof=checked(p,"f",r.stdout);assert.equal(proof.status,"verified");
+    assert.ok(proof.callComposition?.dependencies.length);
+    const f=p.functions.find(f=>f.name==="f"),samples=f.parameters.length===0?[[]]:
+      f.parameters.length===1?[[-10],[-1],[0],[10]]:[[-5,3],[4,1],[0,0]];
+    executeVerifiedCandidate(dir,p,r.stdout,samples);
+  }
+}));
+test("native linker interns identical applications and machine rows across declarations",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),sources=[
+    "fn f(x:int)->int requires -10<=x<=10 = let a=x*x in a+a;",
+    "fn f(x:int)->int requires -10<=x<=10 = g(x)+g(x); fn g(v:int)->int=v*v;",
+    "fn f(x:int)->int requires -10<=x<=10 = g(x)+h(x); fn g(v:int)->int=v*v; fn h(z:int)->int=z*z;"
+  ];
+  const outputs=sources.map(source=>{
+    const r=c.run(input(source));assert.equal(r.status,0,source);
+    assert.equal(checked(compileNative(source),"f",r.stdout).status,"verified");return r.stdout;
+  });
+  assert.deepEqual(outputs[0],outputs[1]);assert.deepEqual(outputs[0],outputs[2]);
+}));
+test("native link demand excludes unused calls and unrelated non-scalar declarations",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),identity=c.run(input("fn f(x:int)->int=x;")).stdout;
+  for(const source of [
+    "fn f(x:int)->int=let a=unused(x) in x; fn unused(v:int)->ints=ints(v,v);",
+    "fn f(x:int)->int=x; fn unrelated(v:ints)->ints=v;",
+    "fn f(x:int)->int=let a=unused(x) in x; fn unused(v:int)->int requires v>0=v;"
+  ]){
+    const p=compileNative(source),r=c.run(input(source));assert.equal(r.status,0,source);
+    assert.deepEqual(r.stdout,identity);assert.equal(checked(p,"f",r.stdout).status,"verified");
+  }
+}));
+test("link continuations traverse deep forward dependency graphs without duplicating machine code",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),n=160,
+    source="fn f(x:int)->int=h0(x);"+Array.from({length:n},(_,i)=>
+      "fn h"+i+"(v:int)->int="+(i===n-1?"v":"h"+(i+1)+"(v)")+";").join("");
+  const r=c.run(input(source));assert.equal(r.status,0);
+  assert.equal(r.stdout.length,4);
+  const p=compileNative(source),proof=checked(p,"f",r.stdout);
+  assert.equal(proof.callComposition.dependencies.length,n);
+  executeVerifiedCandidate(dir,p,r.stdout,[[-100],[0],[100]]);
+}));
+test("native source linker rejects unresolved calls, active cycles, arity and type mismatches",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir);
+  for(const source of [
+    "fn f(x:int)->int=missing(x);",
+    "fn f(x:int)->int=f(x);",
+    "fn f(x:int)->int=g(x); fn g(v:int)->int=f(v);",
+    "fn f(x:int)->int=g(x); fn g(v:int,w:int)->int=v;",
+    "fn f(x:int)->int=g(x); fn g(v:bool)->int=1;",
+    "fn f(x:int)->int=g(x); fn g(v:int)->bool=true;",
+    "fn f(x:int)->int=g(x); fn g(v:int)->int requires v>0=v;",
+    "fn f(x:int)->int=let g=x in g(x); fn g(v:int)->int=v;",
+    "fn f(x:int)->int=g(x); fn g(v:int)->ints=ints(v);"
+  ]){
+    const r=c.run(input(source));assert.equal(r.status,3,source);assert.equal(r.stdout.length,0);
+  }
 }));

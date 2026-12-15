@@ -72,28 +72,43 @@ export function checkLinuxFrontendImage(plan,image){
   function limit(n){take(0x48,0x3d);imm(n);rejections.push(relative(0x0f,0x87));}
   function positive(){take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x8e));}
   function checkedStatus(base){word(base,0);rejections.push(notOne());}
+  function activeStatus(base){
+    word(base,0);take(0x48,0x83,0xf8,1);rejections.push(relative(0x0f,0x87));
+  }
+  function repeat(target){
+    take(0x48,0x85,0xc0);if(relative(0x0f,0x84)!==target)invalid("compiler continuation target");
+  }
   function checkCompiler(){
-    const v=f.graphVector,s=f.symbolVector,a=f.selectionVector,l=f.lowerVector,c=f.codeVector;
-    constant(24,a);copy(f.selectionBase,a+8);
-    copy(v,a+16);copy(f.graphBase,a+24);copy(v+16,a+32);copy(f.tokenBase,a+40);
-    copy(f.n,a+48);constant(0,a+56);copy(s,a+64);copy(f.symbolBase,a+72);
-    copy(f.tokenCount,a+80);copy(f.ordinal,a+88);call(a,"sa_select");
-    checkedStatus(f.selectionBase);
+    const v=f.graphVector,s=f.symbolVector,a=f.selectionVector,l=f.lowerVector,c=f.codeVector,
+      q=f.initVector,w=f.parseVector,k=f.collectVector,e=f.expansionVector;
+    affine(f.n,g.inventoryWords,q);copy(f.inventoryBase,q+8);
+    copy(v,q+16);copy(f.graphBase,q+24);copy(s,q+32);copy(f.symbolBase,q+40);
+    copy(f.n,q+48);copy(f.ordinal,q+56);call(q,"sl_init");activeStatus(f.inventoryBase);
+    constant(24,a);copy(f.selectionBase,a+8);copy(q,a+16);copy(f.inventoryBase,a+24);
+    copy(v,a+32);copy(f.graphBase,a+40);copy(v+16,a+48);copy(f.tokenBase,a+56);
+    copy(f.n,a+64);constant(0,a+72);copy(s,a+80);copy(f.symbolBase,a+88);copy(f.n,a+96);
+    const collect=p;call(a,"sl_select");checkedStatus(f.selectionBase);
     word(f.selectionBase,16);slotLimit(f.tokenCount);save(f.bodyStart);
     word(f.selectionBase,20);slotLimit(f.tokenCount);save(f.bodyEnd);
     load(f.bodyEnd);take(0x48,0x2b,0x84,0x24);imm(f.bodyStart);positive();save(f.bodyCount);
-    affine(f.bodyCount,g.graphWords,v);copy(f.bodyStart,v+32);copy(f.bodyEnd,v+40);
-    call(v,"pg_parse_window");checkedStatus(f.graphBase);
+    affine(f.bodyCount,g.graphWords,w);copy(f.parseBase,w+8);
+    copy(v+16,w+16);copy(f.tokenBase,w+24);copy(f.bodyStart,w+32);copy(f.bodyEnd,w+40);
+    call(w,"pg_parse_window");checkedStatus(f.parseBase);
     affine(f.n,g.arithmeticWords,l);copy(f.arithmeticBase,l+8);
-    copy(v,l+16);copy(f.graphBase,l+24);copy(v+16,l+32);copy(f.tokenBase,l+40);
+    copy(w,l+16);copy(f.parseBase,l+24);copy(v+16,l+32);copy(f.tokenBase,l+40);
     copy(f.n,l+48);constant(0,l+56);copy(s,l+64);copy(f.symbolBase,l+72);
-    constant(24,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower");
-    checkedStatus(f.arithmeticBase);
-    word(f.arithmeticBase,8);positive();limit(65536);save(f.nodeCount);
-    affine(f.n,g.codeWords,c);copy(f.codeBase,c+8);copy(l,c+16);copy(f.arithmeticBase,c+24);
+    constant(24,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower_template");checkedStatus(f.arithmeticBase);
+    copy(q,k);copy(f.inventoryBase,k+8);copy(l,k+16);copy(f.arithmeticBase,k+24);
+    constant(24,k+32);copy(f.selectionBase,k+40);copy(f.n,k+48);call(k,"sl_collect");
+    activeStatus(f.inventoryBase);repeat(collect);
+    affine(f.n,g.expansionWords,e);copy(f.expansionBase,e+8);copy(q,e+16);
+    copy(f.inventoryBase,e+24);copy(f.n,e+32);call(e,"sl_expand_init");activeStatus(f.expansionBase);
+    const expand=p;call(e,"sl_expand_chunk");activeStatus(f.expansionBase);repeat(expand);
+    word(f.expansionBase,8);positive();limit(65536);save(f.nodeCount);
+    affine(f.n,g.codeWords,c);copy(f.codeBase,c+8);copy(e,c+16);copy(f.expansionBase,c+24);
     copy(f.nodeCount,c+32);affine(f.nodeCount,[3,32],c+40);
-    word(f.arithmeticBase,12);save(c+48);
-    word(f.arithmeticBase,16);save(c+56);call(c,"xc_build_scalar_window");
+    word(f.expansionBase,12);save(c+48);
+    word(f.expansionBase,16);save(c+56);call(c,"xc_build_scalar_window");
     word(f.codeBase,36);positive();limit(65536);
     affine(f.n,g.codeBytes,f.codeBytes);
     take(0x4c,0x03,0xac,0x24);imm(f.codeBase);
@@ -121,7 +136,8 @@ export function checkLinuxFrontendImage(plan,image){
   }
   if(compilerMode){
     affine(f.n,g.selectionBase,f.selectionBase);affine(f.n,g.arithmeticBase,f.arithmeticBase);
-    affine(f.n,g.codeBase,f.codeBase);
+    affine(f.n,g.parseBase,f.parseBase);affine(f.n,g.inventoryBase,f.inventoryBase);
+    affine(f.n,g.expansionBase,f.expansionBase);affine(f.n,g.codeBase,f.codeBase);
   }
   affine(f.n,g.totalBytes);take(0x49,0x89,0xc4);
   const t=f.tokenVector,v=f.graphVector;

@@ -1611,27 +1611,43 @@ relations, and collection lowering remains a separate physical path.
 
 ### Direct native source-to-scalar compilation
 
-The compiler mode of the existing native frontend links eight entries:
+The compiler mode of the existing native frontend links twelve entries:
 token production, module inventory, symbol interning, declaration
-lookup, selected-entry projection, expression-window parsing,
-source arithmetic lowering, and native machine emission. The module
-region is reused for the selected body after its source coordinates
-and parameter identities have been recorded. The arithmetic projection
-uses exact token-symbol identities for argument reuse, and constructs
+lookup, reachable-template inventory, declaration selection,
+expression-window parsing, scalar template lowering, template collection,
+specialization initialization, specialization continuation and native
+machine emission. The module inventory remains live while one parser
+window and one temporary scalar template are reused for each demanded
+declaration. The projection uses exact token-symbol identities for
+argument reuse, and constructs
 integer literals by byte-wise decimal accumulation modulo the machine
 word. Original integer semantics and representability remain the
 independent machine verifier's responsibility. The source compiler
 returns a candidate byte stream, not a proof or a complete admitted ELF.
 
 The affine arena is derived from the linked GS capacity laws. All
-eight entries share original source units and disjoint writable
+twelve entries share original source units and disjoint writable
 regions. No intermediate serialization or host parser occurs during
 native compilation. The final code view is compacted in place through
 the existing checked record protocol. The selected declaration may
 use a direct constructive result equation instead of an explicit
-scalar body; full contract-driven synthesis, general calls, structural
-types and mathematical decision extraction still use the canonical
-reference frontend.
+scalar body; full contract-driven synthesis, calls requiring additional
+precondition proofs, structural types and mathematical decision extraction
+still use the canonical reference frontend.
+
+The source-owned linker keeps each reachable scalar declaration as one
+template with positional formal parameters. A reverse demand pass erases
+unused rows before discovering dependencies. Explicit continuation frames
+instantiate the templates, restore their local maps on return, and detect
+active dependency cycles. The shared interner uses exact application
+keys (callee and argument row identities) and exact machine row keys;
+a bounded hash only chooses a chain. Identical keys reuse the same row.
+The reserved virtual machine arena follows the existing scalar machine
+row extent; pages are touched by live work. The independent machine
+verification boundary re-derives total call substitution from the
+original typed program on all scalar targets. Its proof identity includes
+the reachable helper implementations, so changing a helper invalidates
+a cached result even when the caller's source hash is unchanged.
 
 The scalar projection now accepts pure boolean comparisons, logical
 operations and conditional values inside arithmetic and lexical let

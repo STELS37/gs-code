@@ -5,6 +5,7 @@ import {evaluateNativeGraph,nativeExpressionObjectHash,shareNativeExpressionRoot
 import {countedRecurrence,polynomialStateRecurrence} from "./native-recurrence-state.mjs";
 import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {composeNativeTotalCalls} from "./native-link.mjs";
 
 import {machineTarget} from "./native-machine-targets.mjs";
 export {machineArguments,machineRegisters,machineTargets,machineTarget} from "./native-machine-targets.mjs";
@@ -59,15 +60,40 @@ function lowerIterations(program,source){
   }
   Object.freeze(result);plans.set(source,result);return result;
 }
+const callLowerings=new WeakMap();
+function machineCalls(program,source){
+  let entries=callLowerings.get(program);
+  if(!entries){entries=new WeakMap();callLowerings.set(program,entries);}
+  if(entries.has(source))return entries.get(source);
+  const seen=new Set(),pending=[source.body,...source.requires];
+  let hasCalls=false;
+  while(pending.length){
+    const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+    if(e.op==="call"){hasCalls=true;break;}
+    pending.push(...(e.args??[]));
+  }
+  let result={fn:source};
+  if(hasCalls){
+    const composed=composeNativeTotalCalls(program,source.name,{allowIterations:true});
+    if(composed.status!=="equivalent")unsupported("Machine call composition: "+composed.reason);
+    result={fn:Object.freeze({...source,body:composed.body,requires:Object.freeze(composed.requires)}),
+      callComposition:Object.freeze({method:"total-typed-dag-substitution-v1",specializations:composed.calls,
+        reused:composed.reused,dependencies:Object.freeze(composed.dependencies.map(Object.freeze)),
+        executionHash:composed.executionHash})};
+  }
+  Object.freeze(result);entries.set(source,result);return result;
+}
 export function machineFunction(input,name,target="x86_64-sysv"){
   const abi=machineTarget(target);
   const program=validateNativeProgram(input),source=program.functions.find(f=>f.name===name);
   if(!source)throw new Error("Unknown GS function "+name);
-  const {fn,iterations,executionHash,scale=1n}=isMachineControlRegion(source.body)?{fn:source}:lowerIterations(program,source);
+  const {fn:composed,callComposition}=machineCalls(program,source),
+    {fn,iterations,executionHash:recurrenceHash,scale=1n}=isMachineControlRegion(composed.body)?{fn:composed}:lowerIterations(program,composed);
+  const executionHash=callComposition?hashObject(["gs-code/machine-composition-v1",callComposition.executionHash,recurrenceHash??null]):recurrenceHash;
   if(fn.resultType!=="int"||fn.parameters.some(p=>p.type!=="int")||fn.parameters.length>abi.arguments.length||
      !isMachineControlRegion(fn.body))
     unsupported("Machine lowering currently supports pure integer ring, conditional and proved polynomial recurrence functions with up to "+abi.arguments.length+" register arguments for "+abi.id);
-  return {program,fn,iterations,executionHash,scale};
+  return {program,fn,iterations,executionHash,scale,callComposition};
 }
 
 // The domain is a conservative box over representable ABI inputs. Each

@@ -2,7 +2,7 @@
 // each program's call graph. Only the ordinary compiler may then coalesce
 // computations. User-facing identifiers stay in the per-program tables.
 import {validateNativeProgram,nativeFunctionTotal} from "./native-language.mjs";
-import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
+import {mapNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {isNativeInvocation} from "./native-values.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -63,47 +63,80 @@ export function linkNativePrograms(inputs){
   return {program,semanticHash,units,origins,report};
 }
 
-// Constructive substitution of a total, acyclic call graph. This is an
-// equality of pure return values, not a transformation of partial calls,
-// iteration effects or contracts. The caller chooses whether the compact
-// call representation or the substituted expression is useful.
-export function inlineNativeTotalEntry(input,name,{maxWork=20000}={}){
-  const program=validateNativeProgram(input),functions=new Map(program.functions.map(f=>[f.name,f]));
-  const root=functions.get(name);
-  if(!root||!nativeFunctionTotal(program,name))return {status:"unsupported",reason:"entry-not-total"};
-  const expanded=new Map();
-  let work=0,calls=0;
+// Constructive substitution of the existing typed, acyclic call graph.
+// A callee with a structural totality theorem is a pure expression
+// template. Actual arguments keep their interned identities, and an
+// identical application is specialized only once. Entry requirements
+// remain part of the domain, even if the entry itself is partial.
+export function composeNativeTotalCalls(input,name,{maxWork=20000,allowIterations=false}={}){
+  const program=validateNativeProgram(input),functions=new Map(program.functions.map(f=>[f.name,f])),root=functions.get(name);
+  if(!root)return {status:"unsupported",reason:"unknown-entry"};
+  const templates=new Map(),applications=new Map(),dependencies=new Map(),ids=new WeakMap();
+  let serial=0,work=0,calls=0,reused=0;
   class Undecided extends Error{}
   function tick(){if(++work>maxWork)throw new Undecided("inline-work-budget");}
-  function expand(fn){
-    if(expanded.has(fn.name))return expanded.get(fn.name);
-    const [body]=mapNativeExpressionGraph([fn.body],(e,args)=>{
+  const intern=e=>shareNativeExpressionRoots([e])[0];
+  function identity(e){if(!ids.has(e))ids.set(e,++serial);return ids.get(e);}
+  function substitute(fn,args){
+    if(!nativeFunctionTotal(program,fn.name))throw new Undecided("partial-callee:"+fn.name);
+    dependencies.set(fn.name,fn.semanticHash);
+    const values=new Map(fn.parameters.map((p,i)=>[p.name,args[i]])),
+      key=JSON.stringify([fn.name,args.map(identity)]);
+    if(applications.has(key)){reused++;return applications.get(key);}
+    const template=expand(fn),value=mapNativeExpressionGraph([template],(node,children)=>{
+      tick();
+      if(node.op==="var"){
+        const bound=values.get(node.name);
+        if(!bound)throw new Error("Unknown GS template binding "+node.name);
+        return bound;
+      }
+      return intern(children?{...node,args:children}:node);
+    })[0];
+    applications.set(key,value);calls++;return value;
+  }
+  function roots(expressions){
+    return mapNativeExpressionGraph(expressions,(e,args)=>{
       tick();
       if(e.op==="call"){
         const callee=functions.get(e.callee);
-        if(!callee||!nativeFunctionTotal(program,callee.name))throw new Undecided("partial-callee");
-        const values=new Map(callee.parameters.map((p,i)=>[p.name,args[i]]));
-        const template=expand(callee);calls++;
-        return mapNativeExpressionGraph([template],(node,children)=>{
-          tick();
-          if(node.op==="var")return values.get(node.name);
-          return children?{...node,args:children}:node;
-        })[0];
+        if(!callee)throw new Error("Unknown GS template "+e.callee);
+        return substitute(callee,args);
       }
-      if(isNativeInvocation(e))throw new Undecided("iteration-substitution-not-modeled");
-      return args?{...e,args}:e;
+      if(isNativeInvocation(e)&&!allowIterations)throw new Undecided("iteration-substitution-not-modeled");
+      return intern(args?{...e,args}:e);
     });
-    expanded.set(fn.name,body);return body;
+  }
+  function expand(fn){
+    if(!templates.has(fn.name))templates.set(fn.name,roots([fn.body])[0]);
+    return templates.get(fn.name);
   }
   try{
-    const body=expand(root);
-    const result=validateNativeProgram({schema:nativeGraphSchema,functions:[{
-      name:root.name,parameters:root.parameters,resultType:root.resultType,requires:[],ensures:[],body
-    }]});
-    return {status:"equivalent",program:result,work,calls};
+    const [body,...requires]=roots([root.body,...root.requires]);
+    const closure=[...dependencies].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([name,semanticHash])=>({name,semanticHash}));
+    return {status:"equivalent",body,requires,work,calls,reused,dependencies:closure,
+      executionHash:hashObject(["gs-code/total-call-composition-v1",closure,
+        [body,...requires].map(nativeExpressionObjectHash)])};
   }catch(error){
-    if(error instanceof Undecided||/expression nesting exceeds/.test(error.message))
-      return {status:"unknown",reason:error.message,work,calls};
+    if(error instanceof Undecided||/expression nesting exceeds|Maximum call stack/.test(error.message))
+      return {status:"unknown",reason:error.message,work,calls,reused};
+    throw error;
+  }
+}
+
+// The migration boundary additionally requires a total entry and returns
+// the existing single-declaration canonical program representation.
+export function inlineNativeTotalEntry(input,name,{maxWork=20000}={}){
+  const program=validateNativeProgram(input),root=program.functions.find(f=>f.name===name);
+  if(!root||!nativeFunctionTotal(program,name))return {status:"unsupported",reason:"entry-not-total"};
+  const result=composeNativeTotalCalls(program,name,{maxWork});
+  if(result.status!=="equivalent")return result;
+  try{
+    const projected=validateNativeProgram({schema:nativeGraphSchema,functions:[{
+      name:root.name,parameters:root.parameters,resultType:root.resultType,requires:[],ensures:[],body:result.body
+    }]});
+    return {status:"equivalent",program:projected,work:result.work,calls:result.calls,reused:result.reused};
+  }catch(error){
+    if(/expression nesting exceeds/.test(error.message))return {status:"unknown",reason:error.message,work:result.work,calls:result.calls};
     throw error;
   }
 }

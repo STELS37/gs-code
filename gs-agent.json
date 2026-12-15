@@ -599,7 +599,7 @@
             "pg_parse"
           ],
           "sourceCompiler": {
-            "source": "src/selfhost/source-arithmetic.gs",
+            "source": "src/selfhost/source-link.gs",
             "mode": "compiler",
             "compile": [
               "node",
@@ -616,15 +616,19 @@
               "--compiler"
             ],
             "input": "u64-le UTF-16 unit count and declaration ordinal, then s32-le units",
-            "output": "raw candidate x86-64 scalar kernel with typed conditions and lexical binding reuse; independently verify source domain and bytes",
+            "output": "raw candidate x86-64 scalar kernel with typed conditions, lexical bindings and total call specialization; independently verify source domain and bytes",
             "entries": [
               "frontend_tokens",
               "dm_index",
               "si_index",
               "si_declarations",
-              "sa_select",
+              "sl_init",
+              "sl_select",
               "pg_parse_window",
-              "sa_lower",
+              "sa_lower_template",
+              "sl_collect",
+              "sl_expand_init",
+              "sl_expand_chunk",
               "xc_build_scalar_window"
             ],
             "test": [

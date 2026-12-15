@@ -30,32 +30,47 @@ export function compileNativeLinuxFrontend(input,options={}){
   function writeHeader(base){emit(gs.record_view_fixed(),base,32);transfer(1,false);}
   function call(vector,name){emit(gs.record_call(),vector,name,reject);}
   function compileSource(){
-    const v=f.graphVector,s=f.symbolVector,a=f.selectionVector,l=f.lowerVector,c=f.codeVector;
-    // Select the entry before reusing the module region as an expression window.
-    constant(24,a);copy(f.selectionBase,a+8);
-    copy(v,a+16);copy(f.graphBase,a+24);copy(v+16,a+32);copy(f.tokenBase,a+40);
-    copy(f.n,a+48);constant(0,a+56);copy(s,a+64);copy(f.symbolBase,a+72);
-    copy(f.tokenCount,a+80);copy(f.ordinal,a+88);call(a,"sa_select");
+    const v=f.graphVector,s=f.symbolVector,a=f.selectionVector,l=f.lowerVector,c=f.codeVector,
+      q=f.initVector,p=f.parseVector,k=f.collectVector,e=f.expansionVector;
+    const collect=Symbol(),expand=Symbol();
+    // Module inventory remains live while only reachable bodies are parsed.
+    affine(f.n,g.inventoryWords,q);copy(f.inventoryBase,q+8);
+    copy(v,q+16);copy(f.graphBase,q+24);copy(s,q+32);copy(f.symbolBase,q+40);
+    copy(f.n,q+48);copy(f.ordinal,q+56);call(q,"sl_init");
+    emit(gs.record_word(),f.inventoryBase,0);emit(gs.record_bool(),reject);
+    constant(24,a);copy(f.selectionBase,a+8);copy(q,a+16);copy(f.inventoryBase,a+24);
+    copy(v,a+32);copy(f.graphBase,a+40);copy(v+16,a+48);copy(f.tokenBase,a+56);
+    copy(f.n,a+64);constant(0,a+72);copy(s,a+80);copy(f.symbolBase,a+88);copy(f.n,a+96);
+    mark(collect);call(a,"sl_select");
     emit(gs.record_word(),f.selectionBase,0);emit(gs.record_not_one(),reject);
     emit(gs.record_word(),f.selectionBase,16);emit(gs.record_slot_limit(),f.tokenCount,reject);save(f.bodyStart);
     emit(gs.record_word(),f.selectionBase,20);emit(gs.record_slot_limit(),f.tokenCount,reject);save(f.bodyEnd);
     load(f.bodyEnd);emit(gs.record_sub_slot(),f.bodyStart);emit(gs.record_positive(),reject);save(f.bodyCount);
-    affine(f.bodyCount,g.graphWords,v);copy(f.bodyStart,v+32);copy(f.bodyEnd,v+40);
-    call(v,"pg_parse_window");
-    emit(gs.record_word(),f.graphBase,0);emit(gs.record_not_one(),reject);
-
-    // All source spans, identifier identities and parser records remain in the arena.
+    affine(f.bodyCount,g.graphWords,p);copy(f.parseBase,p+8);
+    copy(v+16,p+16);copy(f.tokenBase,p+24);copy(f.bodyStart,p+32);copy(f.bodyEnd,p+40);
+    call(p,"pg_parse_window");emit(gs.record_word(),f.parseBase,0);emit(gs.record_not_one(),reject);
     affine(f.n,g.arithmeticWords,l);copy(f.arithmeticBase,l+8);
-    copy(v,l+16);copy(f.graphBase,l+24);copy(v+16,l+32);copy(f.tokenBase,l+40);
+    copy(p,l+16);copy(f.parseBase,l+24);copy(v+16,l+32);copy(f.tokenBase,l+40);
     copy(f.n,l+48);constant(0,l+56);copy(s,l+64);copy(f.symbolBase,l+72);
-    constant(24,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower");
+    constant(24,l+80);copy(f.selectionBase,l+88);call(l,"sa_lower_template");
     emit(gs.record_word(),f.arithmeticBase,0);emit(gs.record_not_one(),reject);
-    emit(gs.record_word(),f.arithmeticBase,8);emit(gs.record_positive(),reject);
+    copy(q,k);copy(f.inventoryBase,k+8);copy(l,k+16);copy(f.arithmeticBase,k+24);
+    constant(24,k+32);copy(f.selectionBase,k+40);copy(f.n,k+48);call(k,"sl_collect");
+    emit(gs.record_word(),f.inventoryBase,0);emit(gs.record_bool(),reject);emit(gs.record_admit(),collect);
+
+    // Specialization advances in bounded native chunks until the actual
+    // reachable graph is complete. No host graph materialization is needed.
+    affine(f.n,g.expansionWords,e);copy(f.expansionBase,e+8);copy(q,e+16);
+    copy(f.inventoryBase,e+24);copy(f.n,e+32);call(e,"sl_expand_init");
+    emit(gs.record_word(),f.expansionBase,0);emit(gs.record_bool(),reject);
+    mark(expand);call(e,"sl_expand_chunk");
+    emit(gs.record_word(),f.expansionBase,0);emit(gs.record_bool(),reject);emit(gs.record_admit(),expand);
+    emit(gs.record_word(),f.expansionBase,8);emit(gs.record_positive(),reject);
     emit(gs.record_limit(),65536,reject);save(f.nodeCount);
-    affine(f.n,g.codeWords,c);copy(f.codeBase,c+8);copy(l,c+16);copy(f.arithmeticBase,c+24);
+    affine(f.n,g.codeWords,c);copy(f.codeBase,c+8);copy(e,c+16);copy(f.expansionBase,c+24);
     copy(f.nodeCount,c+32);affine(f.nodeCount,[3,32],c+40);
-    emit(gs.record_word(),f.arithmeticBase,12);save(c+48);
-    emit(gs.record_word(),f.arithmeticBase,16);save(c+56);call(c,"xc_build_scalar_window");
+    emit(gs.record_word(),f.expansionBase,12);save(c+48);
+    emit(gs.record_word(),f.expansionBase,16);save(c+56);call(c,"xc_build_scalar_window");
     emit(gs.record_word(),f.codeBase,36);emit(gs.record_positive(),reject);emit(gs.record_limit(),65536,reject);
     affine(f.n,g.codeBytes,f.codeBytes);
     emit(gs.record_select_region(),f.codeBase,f.codeBytes);
@@ -78,7 +93,8 @@ export function compileNativeLinuxFrontend(input,options={}){
       }
       if(compilerMode){
         affine(f.n,g.selectionBase,f.selectionBase);affine(f.n,g.arithmeticBase,f.arithmeticBase);
-        affine(f.n,g.codeBase,f.codeBase);
+        affine(f.n,g.parseBase,f.parseBase);affine(f.n,g.inventoryBase,f.inventoryBase);
+        affine(f.n,g.expansionBase,f.expansionBase);affine(f.n,g.codeBase,f.codeBase);
       }
       affine(f.n,g.totalBytes);emit(gs.record_total());
       const v=f.tokenVector;
