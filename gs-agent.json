@@ -1016,6 +1016,31 @@
             "--remote"
           ],
           "docs": "docs/ARCHITECTURE.md#revision-bound-application-demand"
+        },
+        "coldCheckpoint": {
+          "source": "src/native-checkpoint-query.mjs",
+          "checkpoint": [
+            "node",
+            "src/cli.mjs",
+            "native-app-checkpoint",
+            "model.gs",
+            "state-directory"
+          ],
+          "query": [
+            "node",
+            "src/cli.mjs",
+            "native-app-checkpoint-query",
+            "model.gs",
+            "state-directory",
+            "request.json"
+          ],
+          "startupOption": "--checkpoint-token checkpoint.json",
+          "test": [
+            "node",
+            "--test",
+            "test/native-checkpoint-query.test.mjs"
+          ],
+          "docs": "docs/ARCHITECTURE.md#cold-checkpoint-execution"
         }
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
@@ -1082,5 +1107,5 @@
       ]
     ]
   },
-  "identity": "0b693d3d0ba304d0de83b1b02b649e8610d530a1e0fb6cbf2b1b165ed364bc14"
+  "identity": "c3d891401db64fc15163d8f0cc013948ceb07e2c910653b955783e351b3361a7"
 }

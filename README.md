@@ -1043,6 +1043,12 @@ browser collections use it automatically without downloading their
 complete membership. See [paged runtime snapshots](docs/ARCHITECTURE.md#paged-runtime-snapshots)
 and [revision-bound application demand](docs/ARCHITECTURE.md#revision-bound-application-demand).
 
+A verified checkpoint can also back cold GS expression and
+presentation demand without materializing its complete state.
+Use `native-app-checkpoint-query` for pinned reads or supply the
+issued checkpoint receipt to `native-app-serve --checkpoint-token`.
+See [cold checkpoint execution](docs/ARCHITECTURE.md#cold-checkpoint-execution).
+
 Add `viewport 480` to a repeat declaration for demand-based
 materialization. The browser provides measured continuous scrolling and
 ordinal seeking; Tk and terminal provide addressable item windows.

@@ -9,18 +9,23 @@ import {hashObject} from "./snapshot.mjs";
 import {planNativeSequenceDelta,validateNativeSequenceDelta} from "./native-sequence-delta.mjs";
 import {knownNativeSequence,nativeSequenceSplice,persistentNativeSequence} from "./native-persistent-sequence.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
-import {readNativeStatePageRange} from "./native-state-pages.mjs";
+import {readNativeStatePageRange,openNativeStatePageSnapshot} from "./native-state-pages.mjs";
 
 const validRevision=n=>Number.isSafeInteger(n)&&n>=0;
 const exists=file=>{try{return statSync(file);}catch(error){if(error.code==="ENOENT")return undefined;throw error;}};
 const stale=revision=>new NativeStateConflictError("Stale native runtime revision; current="+revision);
 // An immutable checkpoint token addresses only that published generation.
 // If it has been retired, the read fails rather than switching revisions.
-export function readNativeStateCheckpointRange(directory,token,{field,start,count}){
+function checkpointFile(directory,token){
   if(!token||!validRevision(token.journalRevision)||typeof token.headHash!=="string")
     throw new Error("Invalid native state checkpoint token");
-  return readNativeStatePageRange(path.join(path.resolve(directory),"checkpoints",
-    String(token.journalRevision).padStart(16,"0")+".json"),token,field,start,count);
+  return path.join(path.resolve(directory),"checkpoints",String(token.journalRevision).padStart(16,"0")+".json");
+}
+export function readNativeStateCheckpointRange(directory,token,{field,start,count}){
+  return readNativeStatePageRange(checkpointFile(directory,token),token,field,start,count);
+}
+export function openNativeStateCheckpoint(directory,token,options){
+  return openNativeStatePageSnapshot(checkpointFile(directory,token),token,options);
 }
 export function openNativeStateJournal(directory,input){
   const root=path.resolve(directory),model=compileNativeState(input);

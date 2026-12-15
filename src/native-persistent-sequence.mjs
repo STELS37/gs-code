@@ -36,7 +36,7 @@ function balance(left,right){
 }
 function join(a,b,metrics){
   if(!a||!b)return a??b;
-  if(a.values&&b.values&&a.length+b.length<=BLOCK)return leaf(a.values.concat(b.values),metrics);
+  if(a.height===1&&b.height===1&&a.length+b.length<=BLOCK)return leaf(a.values.concat(b.values),metrics);
   if(height(a)>height(b)+1)return balance(a.left,join(a.right,b,metrics));
   if(height(b)>height(a)+1)return balance(join(a,b.left,metrics),b.right);
   return branch(a,b);
@@ -52,16 +52,17 @@ function build(values,metrics){
   return range(0,values.length);
 }
 function at(node,index){
-  while(!node.values){
+  while(node.height!==1){
     if(index<node.left.length)node=node.left;
     else{index-=node.left.length;node=node.right;}
   }
   return node.values[index];
 }
 function update(node,index,value,metrics){
-  if(node.values){
-    if(node.values[index]===value)return node;
-    const values=node.values.slice();values[index]=value;return leaf(values,metrics);
+  if(node.height===1){
+    const current=node.values;
+    if(current[index]===value)return node;
+    const values=current.slice();values[index]=value;return leaf(values,metrics);
   }
   if(index<node.left.length){
     const next=update(node.left,index,value,metrics);
@@ -75,7 +76,7 @@ function update(node,index,value,metrics){
 function split(node,index,metrics){
   if(!index)return [null,node];
   if(index===node.length)return [node,null];
-  if(node.values)return [leaf(node.values.slice(0,index),metrics),leaf(node.values.slice(index),metrics)];
+  if(node.height===1){const values=node.values;return [leaf(values.slice(0,index),metrics),leaf(values.slice(index),metrics)];}
   if(index<node.left.length){
     const [a,b]=split(node.left,index,metrics);
     return [a,join(b,node.right,metrics)];
@@ -85,7 +86,7 @@ function split(node,index,metrics){
 }
 function* visit(node,start,end){
   if(!node||start>=end)return;
-  if(node.values){for(let i=start;i<end;i++)yield node.values[i];return;}
+  if(node.height===1){const values=node.values;for(let i=start;i<end;i++)yield values[i];return;}
   const split=node.left.length;
   if(start<split)yield* visit(node.left,start,Math.min(split,end));
   if(end>split)yield* visit(node.right,Math.max(0,start-split),end-split);
@@ -93,6 +94,25 @@ function* visit(node,start,end){
 function wrap(root){
   const value=Object.freeze({length:length(root),[Symbol.iterator](){return visit(root,0,length(root));}});
   roots.set(value,root);return value;
+}
+// A verified immutable source can supply leaf values on demand. Geometry
+// is expanded along traversed paths, not preallocated for every element.
+// The owner of the source controls page caching and lifetime.
+export function lazyNativeSequence(size,load){
+  if(!Number.isSafeInteger(size)||size<0||size>4294967295||typeof load!=="function")fail("invalid lazy sequence");
+  function range(start,n){
+    if(!n)return null;
+    if(n<=BLOCK)return Object.freeze({length:n,height:1,get values(){
+      const values=load(start,n);
+      if(!Array.isArray(values)||values.length!==n||values.some(v=>typeof v!=="bigint"))fail("invalid lazy leaf");
+      return Object.isFrozen(values)?values:Object.freeze(values.slice());
+    }});
+    const leftSize=Math.floor(n/2),rightSize=n-leftSize;
+    let left,right;
+    return Object.freeze({length:n,height:1+Math.ceil(Math.log2(n/BLOCK)),
+      get left(){return left??=range(start,leftSize);},get right(){return right??=range(start+leftSize,rightSize);}});
+  }
+  return wrap(range(0,size));
 }
 export const isNativePersistentSequence=v=>v!==null&&typeof v==="object"&&roots.has(v);
 export const isNativeSequence=v=>Array.isArray(v)||isNativePersistentSequence(v);
@@ -169,7 +189,7 @@ export function reduceNativeSequenceBlocks(values,{empty,block,combine,read,writ
       return prior;
     }
     let result;
-    if(node.values){
+    if(node.height===1){
       if(metrics){metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;metrics.evaluatedElements=(metrics.evaluatedElements??0)+node.length;}
       result=block(node.values,index);
     }else{
@@ -203,7 +223,7 @@ export function encodeNativePersistentSequence(values){
     result=new Array(values.length);let i=0;
     function write(node){
       if(!node)return;
-      if(node.values){
+      if(node.height===1){
         let strings=encodedLeaves.get(node);
         if(!strings){strings=Object.freeze(node.values.map(v=>v.toString()));encodedLeaves.set(node,strings);}
         for(const value of strings)result[i++]=value;
@@ -223,7 +243,7 @@ export function nativeSequenceCommonEdge(a,b,reverse=false,limit=Math.min(a.leng
     for(;i<limit;i++)if(a[reverse?a.length-i-1:i]!==b[reverse?b.length-i-1:i])break;
     return i;
   }
-  const root=v=>isNativePersistentSequence(v)?roots.get(v):{values:v,length:v.length};
+  const root=v=>isNativePersistentSequence(v)?roots.get(v):{values:v,length:v.length,height:1};
   const x=[root(a)],y=[root(b)];
   let xo=0,yo=0,matched=0;
   function expand(stack,node){stack.pop();if(reverse)stack.push(node.left,node.right);else stack.push(node.right,node.left);}
@@ -232,14 +252,14 @@ export function nativeSequenceCommonEdge(a,b,reverse=false,limit=Math.min(a.leng
     if(l===r&&xo===yo){
       const n=Math.min(l.length-xo,limit-matched);matched+=n;xo+=n;yo+=n;
     }else{
-      if(!l.values||!r.values){
-        if(!l.values&&(r.values||l.length>=r.length))expand(x,l);
-        if(!r.values&&(l.values||r.length>=l.length))expand(y,r);
+      if(l.height!==1||r.height!==1){
+        if(l.height!==1&&(r.height===1||l.length>=r.length))expand(x,l);
+        if(r.height!==1&&(l.height===1||r.length>=l.length))expand(y,r);
         continue;
       }
-      const n=Math.min(l.length-xo,r.length-yo,limit-matched);
+      const n=Math.min(l.length-xo,r.length-yo,limit-matched),lv=l.values,rv=r.values;
       for(let i=0;i<n;i++){
-        if(l.values[reverse?l.length-xo-i-1:xo+i]!==r.values[reverse?r.length-yo-i-1:yo+i])return matched+i;
+        if(lv[reverse?l.length-xo-i-1:xo+i]!==rv[reverse?r.length-yo-i-1:yo+i])return matched+i;
       }
       matched+=n;xo+=n;yo+=n;
     }
@@ -255,8 +275,8 @@ export function describeNativeSequenceSharing(sequences){
   function count(node){
     if(!node||seen.has(node))return;
     seen.add(node);
-    if(node.values){
-      if(node.height!==1||node.length!==node.values.length||node.length>BLOCK)fail("invalid leaf geometry");
+    if(node.height===1){
+      if(node.length!==node.values.length||node.length>BLOCK)fail("invalid leaf geometry");
       leaves++;cells+=node.length;
     }else{
       if(node.length!==node.left.length+node.right.length||

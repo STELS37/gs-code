@@ -167,9 +167,11 @@ projection values share immutable balanced sequence blocks and exact
 subtree-aware comparisons. Paged journal snapshots permit selective
 checkpoint reads, runtime adapters reuse established resident state,
 and revision-bound presentation demand avoids full initial browser
-membership transfer. Extend sparse retrieval into ordinary cold
-execution and persistent structured data while retaining exact
-state semantics.
+membership transfer. Cold checkpoint expression evaluation and
+trusted checkpoint startup use lazy persistent sequences, bounded
+page caches and verified ordered membership boundaries. Extend
+sparse execution into durable mutations and persistent structured
+data while retaining exact state semantics.
 Continue broader creative and structural proposals, multi-round
 evidence reuse, visual preference evaluation, more general
 optimization and coherent event/frame identities.

@@ -90,7 +90,7 @@ export async function createNativeHttpServer(options){
     }
   });
   server.on("close",()=>app.close());
-  return {server,contract:app.contract,close:()=>new Promise((resolve,reject)=>{
+  return {server,contract:app.contract,storageMetrics:app.storageMetrics,close:()=>new Promise((resolve,reject)=>{
     if(!server.listening){app.close();resolve();return;}
     server.close(error=>error?reject(error):resolve());
   })};

@@ -2,12 +2,12 @@
 // cursor is required. Each response belongs to a single exact application
 // revision. The full wire ABI remains available for non-demand clients.
 import {nativePresentationDemandPlan,validNativeKey} from "./native-keyed-presentation.mjs";
-import {nativeSequenceValues,isNativeSequence} from "./native-persistent-sequence.mjs";
+import {nativeSequenceValues,isNativeSequence,nativeSequenceAt} from "./native-persistent-sequence.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 const exact=(value,required,optional=[])=>object(value)&&required.every(k=>Object.hasOwn(value,k))&&
   Object.keys(value).every(k=>required.includes(k)||optional.includes(k));
-export function createNativeApplicationDemand(contract,read,invalid){
+export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=>undefined,keyLocator=()=>undefined}={}){
   const plan=nativePresentationDemandPlan(contract);
   const types=new Map([...contract.fields.map(f=>["state."+f.name,f.type]),...contract.views.map(v=>["view."+v.name,v.type])]);
   const members=new Map(),current=new Map();
@@ -22,12 +22,30 @@ export function createNativeApplicationDemand(contract,read,invalid){
     }
     let index=members.get(value);
     if(!index){
+      const order=orderOf(value);
+      if(order==="ascending"||order==="descending"){
+        // Strict ordering established at verified checkpoint publication
+        // proves distinct membership. Seek and tracked-key lookup do not
+        // require a second full sequence or a full distinct-key map.
+        const locate=keyLocator(value)??(key=>{
+          const target=BigInt(key);let lo=0,hi=value.length;
+          while(lo<hi){
+            const mid=Math.floor((lo+hi)/2),v=BigInt(nativeSequenceAt(value,mid));
+            if(order==="ascending"?v<target:v>target)lo=mid+1;else hi=mid;
+          }
+          return lo<value.length&&BigInt(nativeSequenceAt(value,lo))===target?lo:undefined;
+        });
+        index={keys:{length:value.length,slice:(start,end)=>Array.from(nativeSequenceValues(value,start,end),String)},
+          positions:{get:locate},users:0};
+        members.set(value,index);
+      }else{
       const keys=[],positions=new Map();
       for(const v of nativeSequenceValues(value)){
         const key=String(v);
         if(!positions.has(key)){positions.set(key,keys.length);keys.push(key);}
       }
       index={keys,positions,users:0};members.set(value,index);
+      }
     }
     index.users++;current.set(binding,value);return index;
   }

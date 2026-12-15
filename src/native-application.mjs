@@ -9,6 +9,7 @@ import {planNativeSequenceDelta} from "./native-sequence-delta.mjs";
 import {nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
 import {knownNativeSequence} from "./native-persistent-sequence.mjs";
 import {createNativeApplicationDemand} from "./native-application-demand.mjs";
+import {openNativeCheckpointQuery} from "./native-checkpoint-query.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "./native-projection.mjs";
 
 const own=(v,k)=>Object.hasOwn(v,k);
@@ -30,7 +31,7 @@ function exact(value,required,optional=[]){
     Object.keys(value).some(k=>!required.includes(k)&&!optional.includes(k)))
     invalid("Invalid application request envelope");
 }
-export async function createNativeApplication({model,storePath,initialState,solver,proofCacheDir,proofSpace=proofCacheDir===undefined,resources,maxObservationBytes}){
+export async function createNativeApplication({model,storePath,initialState,solver,proofCacheDir,proofSpace=proofCacheDir===undefined,resources,maxObservationBytes,startupCheckpoint}){
   const compiled=compileNativeApplicationModel(model);
   const execution=await compileVerifiedNativeState(compiled.state,{solver,proofCacheDir,proofSpace});
   const descriptor=describeNativeState(execution);
@@ -49,15 +50,25 @@ export async function createNativeApplication({model,storePath,initialState,solv
     optimization:descriptor.optimization});
   const operations=new Set(contract.operations.map(o=>o.name));
   const store=openNativeStateStore(storePath,execution);
-  let head,projection;
+  let head,projection,cold;
   function remember(snapshot){
     head={modelHash:contract.modelHash,revision:snapshot.revision,stateHash:snapshot.stateHash,state:immutable(snapshot.state)};
   }
+  function ensureResident(){
+    if(head)return;
+    if(cold){cold.close();cold=undefined;}
+    const snapshot=store.residentSnapshot();
+    const next=contract.views.length?createNativeProjection(compiled.graph,snapshot.state,{resources,maxObservationBytes}):undefined;
+    remember(snapshot);projection=next;
+  }
   try{
-    if(initialState!==undefined)store.initialize(initialState);
-    remember(store.residentSnapshot());
-    if(contract.views.length)projection=createNativeProjection(compiled.graph,head.state,{resources,maxObservationBytes});
-  }catch(error){store.close();throw error;}
+    if(startupCheckpoint!==undefined){
+      if(initialState!==undefined)invalid("An initial state and a startup checkpoint are distinct sources");
+      cold=openNativeCheckpointQuery({model,directory:storePath,token:startupCheckpoint});
+      if(!cold.current()){cold.close();cold=undefined;}
+    }else if(initialState!==undefined)store.initialize(initialState);
+    if(!cold)ensureResident();
+  }catch(error){cold?.close();store.close();throw error;}
   const demand=createNativeApplicationDemand(contract,binding=>{
     if(binding.startsWith("state.")){
       const value=head.state[binding.slice(6)];return knownNativeSequence(value)??value;
@@ -138,13 +149,19 @@ export async function createNativeApplication({model,storePath,initialState,solv
         invalid("Demand requires an exact revision and state fingerprint");
       if(own(value,"presentation")&&typeof value.presentation!=="boolean")invalid("Invalid presentation demand");
       demand.validateWindows(own(value,'windows')?value.windows:[]);demand.validateRanges(own(value,'ranges')?value.ranges:[]);
-      reconcile(store.residentSnapshot());
+      if(cold?.current()){
+        if(pinned&&(value.expectedRevision!==cold.identity.revision||value.expectedStateHash!==cold.identity.stateHash))
+          throw new NativeStateConflictError("Stale native application demand");
+        return cold.demand(contract,value,invalid);
+      }
+      ensureResident();reconcile(store.residentSnapshot());
       if(pinned&&(value.expectedRevision!==head.revision||value.expectedStateHash!==head.stateHash))
         throw new NativeStateConflictError("Stale native application demand");
       return demand.snapshot(identity(),value);
     },
+    storageMetrics(){return cold?{mode:"checkpoint",...cold.metrics()}:{mode:"resident"};},
     snapshot(){
-      reconcile(store.residentSnapshot());
+      ensureResident();reconcile(store.residentSnapshot());
       return {...head,contractHash:contract.contractHash,...(projection?{views:projection.snapshot()}:{})};
     },
     invoke(mode,value){
@@ -157,6 +174,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
         response!=="full"&&(!req.expectedStateHash||response!=="presentation"&&mode!=="apply"))
         invalid("Delta responses require an exact base state fingerprint and a supported response mode");
       if(response==="presentation")demand.validateWindows(own(value,"windows")?value.windows:[]);
+      ensureResident();
       const result=store[mode](req,{resident:true});
       if(mode==="preview"&&result.status==="ok"&&projection){
         reconcile({revision:result.revision,stateHash:hashObject([contract.modelHash,result.before]),state:result.before});
@@ -179,7 +197,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
       }
       return {...result,...(projection?{views:projection.snapshot(),viewChanges:update.delta.views,projection:update.projection}:{})};
     },
-    close(){try{projection?.close();}finally{store.close();}}
+    close(){try{cold?.close();projection?.close();}finally{store.close();}}
   });
 }
 export function classifyNativeApplicationError(error){

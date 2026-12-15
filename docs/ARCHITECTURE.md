@@ -4276,12 +4276,94 @@ runs after the seek correction and a full-mode/native Tk run
 passed the task trace. Tests also cover duplicate memberships,
 raw ranges, huge exact keys, two application handles, invalid
 requests before mutation, preview isolation and sparse geometry.
-The current server still opens complete logical state for ordinary
-execution; explicit flat snapshots and SQLite persistence retain
-their existing ABI. Native Tk and terminal already bound mounted
-demand, but continue to use the local full logical state session.
-These are measured reference-runtime improvements, not yet a
-distributed persistent range-proof engine.
+The ordinary transactional server still opens complete logical state;
+explicit flat snapshots and SQLite persistence retain their existing
+ABI. A trusted checkpoint can supply the cold demand path below.
+Native Tk and terminal already bound mounted demand, but continue to
+use the local full logical state session.
+
+### Cold checkpoint execution
+
+An issued checkpoint descriptor identifies an immutable generation.
+The existing page reader now supports one opened generation with a
+bounded page cache, shared across requests. A paged integer sequence
+can be represented in the existing persistent tree by lazily
+expanded geometry and leaf reads. A point lookup expands its path;
+a point edit, splice or concatenation uses the same persistent
+operations as an admitted in-memory sequence. Exact values, ordering
+and the external flat ABI are unchanged. The page cache bounds the
+retained page payload rather than all possible query result or tree
+metadata memory. A whole-sequence request can still evaluate and
+materialize the whole value.
+
+The compiler-owned projection graph also has a demand reader using
+the ordinary expression evaluator and lazy control flow. Requested
+views recursively admit only the actual state/view operands read,
+memoizing their values for this immutable generation. A length
+operation does not require decoding a leaf. Point reads and selected
+ranges of derived edited sequences may touch just their source
+pages. This is not another language or a separate semantic engine.
+
+Create and query a checkpoint using the existing CLI:
+
+~~~sh
+node src/cli.mjs native-app-checkpoint model.gs state-directory
+node src/cli.mjs native-app-checkpoint-query model.gs state-directory request.json
+node src/cli.mjs native-app-serve model.gs state-directory 8080 --checkpoint-token checkpoint.json
+~~~
+
+The query request contains the previously issued pageSnapshot
+descriptor as token, optional bindings (state.name or view.name),
+and ranges ({binding,start,count}). The command returns exact
+selected values and ranges, the pinned state and checkpoint
+identities, and page/read/evaluation metrics. Library callers may
+use openNativeCheckpointQuery for repeated reads or
+queryNativeCheckpoint for one request. An opened reader retains
+its descriptor and file handle through normal checkpoint retirement;
+opening a retired generation anew does not switch to a later one.
+Selective reads verify the directory against the previously issued
+token and every touched page. They do not prove anew the full
+history, invariant evidence or flat state fingerprint.
+
+New paged snapshots record strict ascending or descending order
+when the actual values establish it. Publication's full decode
+checks that evidence, including each page's exact first and last
+keys. The verified directory then supports direct ordinal windows
+and binary search of page boundaries for tracked keys, without
+building a complete distinct-key map. A key within a page may
+require reading that page. Unordered or duplicate-containing
+sequences use the existing exact first-occurrence membership
+algorithm. Older checkpoints without ordering or page-boundary
+metadata remain readable.
+
+The application server may start with a trusted startupCheckpoint
+(the CLI accepts the issued descriptor or its containing checkpoint
+receipt). Existing /api/demand reads then use the same application
+demand planner over the pinned lazy graph while the append-only
+journal has no successor. The contiguous commit inventory is checked
+at admission; subsequent reads check the current anchor and next
+slot. On a subsequent commit, or on the first ordinary transaction
+or full snapshot request, the server opens the ordinary validated
+resident state. A stale revision request still receives the usual
+conflict. Historical reads remain explicit; the server does not
+silently serve a retired snapshot as the current state.
+
+Reproduce with node --test test/native-checkpoint-query.test.mjs.
+In a two-sequence, 200,000-cell example the length view decoded no
+pages; a selected conditional view and derived edit/append range
+decoded just 672 cells in one page, reading 31,067 bytes including
+the ordered directory (390,941-byte checkpoint). The real HTTP
+startup experiment returned a 696-byte initial presentation using
+two pages. Including subsequent far windows, tracked keys and a
+derived range, it read four pages, decoding 3,392 cells. A version
+without page-boundary search read 29 pages in that trace. These
+measurements describe the tested data, not general page-count
+bounds. The tests include exact output parity, repeated demand,
+ascending/descending keys, unordered duplicates, corruption,
+retirement, stale concurrent updates and transition to ordinary
+transactional execution. The current implementation is in the
+reference runtime; full lazy mutation and incrementally committed
+state identity remain further development.
 
 keys, legacy records, concurrent readers, checkpoints and replica
 atomicity. Initial snapshots and SQLite field persistence still use complete

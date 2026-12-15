@@ -224,3 +224,28 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
     close(){if(!closed){closed=true;facts.clear();values.clear();retainedBytes=0;resource.close();}}
   });
 }
+
+// Read-only, immutable state sources can evaluate the same compiled graph
+// on demand. Eager transactional projection and cold checkpoint reading
+// deliberately share the expression IR and interpreter.
+export function createNativeProjectionReader(graph,readField){
+  const plan=plans.get(graph);
+  if(!plan||typeof readField!=="function")fail("expected compiler-owned projection graph and field reader");
+  const fields=new Set(plan.fields.map(f=>"state."+f.name)),values=new Map();
+  let admittedFields=0,evaluatedViews=0,closed=false;
+  function typedValue(key){
+    if(closed)fail("projection reader closed");
+    if(values.has(key))return values.get(key);
+    let value;
+    if(fields.has(key)){value=readField(key.slice(6));admittedFields++;}
+    else{
+      const node=plan.nodes.get(key);
+      if(!node)fail("unknown binding "+key);
+      value=retain(evaluateNative(node.expression,{get:typedValue}));
+      evaluatedViews++;
+    }
+    values.set(key,value);return value;
+  }
+  return Object.freeze({typedValue,metrics:()=>({admittedFields,evaluatedViews}),
+    close(){closed=true;values.clear();}});
+}
