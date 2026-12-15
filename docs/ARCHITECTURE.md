@@ -2581,6 +2581,34 @@ mixed explicit and implicit updates, nested replacement, atomic rejection,
 durable reopening, contradictory guarantees, coprime simultaneous rows,
 guarded repairs, both native schemas and generated JS.
 
+#### Exact scaled integer synthesis
+
+The integer result isolator now accepts nonunit constant coefficients
+when their residual polynomial is exactly divisible. It uses the same
+integer-ring normal form as recurrence reasoning and retains opaque
+non-arithmetic input expressions as atoms. The inexpensive isolated
+and unit-coefficient paths retain their existing representations.
+When a coefficient itself contains arithmetic, such as a negative
+constant or a cancelling input expression, the ring fallback establishes
+the constant slope rather than treating it as an unknown multiplier.
+
+For inequalities, all nonconstant polynomial coefficients must divide
+exactly. The remaining integer constant uses the appropriate floor or
+ceiling, including strict comparisons and negative slopes. No
+runtime division is needed. Nonunit gcd rows produced by the sparse
+product elimination kernel use this same isolator, allowing additional
+integer systems whose solutions are integral polynomials. Original
+contracts and task obligations still require independent verification.
+A nondivisible residual is not accepted as an exact solution.
+
+Regression tests cover both native schemas, generated JS, compact
+round trips, guarded repair, scaled product systems, large integers
+and 27,000 finite equivalence observations across signed coefficients
+and all four inequality operators. The observations supplement, rather
+than replace, independent contract proof. This is exact construction
+for the supported polynomial fragment, not general integer division
+or a complete solver for arbitrary integer systems.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

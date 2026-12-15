@@ -764,6 +764,15 @@ function solveProductCoordinates({fields,clauses,project,base,isolate,forceShape
       }
       if(divisor===1n)return rhs;
     }
+    // A nonunit gcd can still give an exact integer expression if the
+    // combined right-hand polynomial is divisible by that coefficient.
+    // Reuse the ordinary scaled isolator instead of adding a quotient
+    // operator or assuming divisibility from the surrounding domain.
+    if(divisor!==undefined){
+      const lhs=scale({op:"var",type:"int",name},divisor),
+        bound=isolate({op:"eq",type:"bool",args:[lhs,rhs]},name);
+      if(bound?.kind==="exact"&&!dependencies(bound.expression).has(name))return bound.expression;
+    }
   }
   function eliminate(){
     for(;;){

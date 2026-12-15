@@ -188,7 +188,43 @@ export function parseNativeGoal(source,functions){
   return {function:name,ensures:[{op:"eq",args:[{op:"var",name:"after.result"},value]}],
     ...(forward?{forward:true}:{})};
 }
-// One integer result, a unit coefficient, and an arbitrary expression
+// Divide an integer polynomial at construction time. A non-arithmetic
+// input expression is a single opaque atom, so its value and definedness
+// are still owned by the ordinary source semantics. Only the constant
+// term may be rounded for an integer inequality.
+const integerRingNode=n=>n.type==="int"&&["literal","add","sub","neg","mul"].includes(n.op);
+function projectIntegerRing(root,atom){
+  return integerRingNode(root)?mapNativeExpressionGraph([root],(n,args)=>
+    args===undefined?n:{...n,args:args.map((a,i)=>integerRingNode(n.args[i])?a:atom(n.args[i]))},
+    n=>!integerRingNode(n))[0]:atom(root);
+}
+function scaledIntegerExpression(root,divisor,rounding){
+  const atoms=[],slots=new Map(),names=[];
+  function atom(n){
+    const key=nativeExpressionObjectHash(n);
+    if(!slots.has(key)){
+      const name="$scaled"+atoms.length;
+      names.push({name});atoms.push(n);slots.set(key,{op:"var",type:"int",name});
+    }
+    return slots.get(key);
+  }
+  const normalized=projectIntegerRing(root,atom);
+  const terms=recurrencePolynomialTerms(normalized,names);
+  if(!terms)return;
+  const divided=[];
+  for(const t of terms){
+    let q=t.coefficient/divisor,r=t.coefficient%divisor;
+    if(r){
+      if(t.powers.length||rounding==="exact")return;
+      if(rounding==="floor"&&r<0n)q--;
+      if(rounding==="ceil"&&r>0n)q++;
+    }
+    if(q)divided.push({...t,coefficient:q});
+  }
+  return mapNativeExpressionGraph([termExpression(divided,names.map(n=>n.name))],(n,args)=>
+    n.op==="var"?atoms[Number(n.name.slice(7))]:args===undefined?n:{...n,args})[0];
+}
+// One integer result, a constant coefficient, and an arbitrary expression
 // over the other operands. Use the existing exact polynomial basis;
 // independent subgraphs are opaque atoms, not expanded computations.
 // The returned bound is a constructive identity, not a proof of the
@@ -237,18 +273,40 @@ export function nativeIntegerResultBound(predicate,resultName="after.result",{af
     if(children.every(Boolean))return {...n,args:children};
   },n=>!dependent.get(n)).map((v,i)=>dependent.get(i===0?left:right)?v:input(i===0?left:right));
   if(!a||!b)return;
-  const terms=recurrencePolynomialTerms(node("sub",a,b),names);
-  if(!terms)return;
-  const carrying=terms.filter(t=>t.powers[0]===0);
-  if(carrying.length!==1||carrying[0].powers.length!==2||carrying[0].powers[1]!==1||
-    !affine&&carrying[0].coefficient!==1n&&carrying[0].coefficient!==-1n)return;
+  let terms=recurrencePolynomialTerms(node("sub",a,b),names),
+    carrying=terms?.filter(t=>t.powers[0]===0);
+  const constantSlope=ts=>ts?.length===1&&ts[0].powers.length===2&&ts[0].powers[1]===1;
+  if(!constantSlope(carrying)){
+    // The opaque fast path cannot see arithmetic inside a coefficient
+    // such as -6, or x-x+2. Expand the exact ring only when necessary.
+    // Non-ring operands containing the result remain unsupported.
+    if(!terms)return;
+    atoms.length=0;names.length=1;slots.clear();
+    let supported=true;
+    const leaf=n=>{
+      if(result(n))return variable("$result");
+      if(dependent.get(n)){supported=false;return int(0);}
+      return atom(n);
+    };
+    const aa=projectIntegerRing(left,leaf),bb=projectIntegerRing(right,leaf);
+    if(!supported)return;
+    terms=recurrencePolynomialTerms(node("sub",aa,bb),names);
+    carrying=terms?.filter(t=>t.powers[0]===0);
+    if(!constantSlope(carrying))return;
+  }
   const slope=carrying[0].coefficient,offset=terms.filter(t=>t.powers[0]!==0),
-    isolated=termExpression(offset.map(t=>({...t,coefficient:-(affine?1n:slope)*t.coefficient})),names.map(n=>n.name));
+    unit=slope===1n||slope===-1n,sign=slope<0n?-1n:1n,
+    isolated=termExpression(offset.map(t=>({...t,coefficient:-(affine?1n:sign)*t.coefficient})),names.map(n=>n.name));
   const expression=mapNativeExpressionGraph([isolated],(n,args)=>{
     if(n.op==="var")return atoms[Number(n.name.slice(5))];
     return args===undefined?n:{...n,args};
   })[0];
-  return affine?{coefficient:slope,expression}:bound(expression,slope===-1n);
+  if(affine)return {coefficient:slope,expression};
+  if(unit)return bound(expression,slope===-1n);
+  const lower=slope<0n,divisor=lower?-slope:slope,
+    adjusted=strict?node(lower?"add":"sub",expression,int(1)):expression,
+    quotient=scaledIntegerExpression(adjusted,divisor,equality?"exact":lower?"ceil":"floor");
+  if(quotient)return {kind:equality?"exact":lower?"lower":"upper",expression:quotient};
 }
 // An exact result equality supplies a target expression independent of
 // the candidate result. Repair and consistency use the same extraction.

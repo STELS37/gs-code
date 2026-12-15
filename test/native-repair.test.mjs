@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {compileNative,runNativeProgram} from "../src/native-language.mjs";
+import {compileNative,runNativeProgram,nativeIntegerResultBound,evaluateNative} from "../src/native-language.mjs";
 import {renderNativeDeclaration} from "../src/native-source.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
@@ -512,6 +512,65 @@ test("Boolean witness synthesis does not certify infeasible relations",async()=>
     assert.notEqual(r.status,"solution",JSON.stringify(r));
     assert.equal((await s.status({limit:0})).pending.length,0);
   }finally{await s.close();}
+});
+
+test("scaled integer relations normalize exact coefficients and signed strict bounds",async()=>{
+  const cases=[
+    ["half","2*result==2*x",x=>x],
+    ["polynomial","6*result==6*x*x+12*x+18",x=>x*x+2n*x+3n],
+    ["negative","-6*result==-6*x*x-12*x-18",x=>x*x+2n*x+3n],
+    ["cancelled","(x-x+2)*result==2*x",x=>x],
+    ["interval","3*result>=3*x-2 ensures 3*result<=3*x+2",x=>x],
+    ["strict","3*result>3*x-1 ensures -3*result> -3*x-1",x=>x]
+  ];
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const source=cases.map(([name,relation])=>"fn "+name+"(x:int)->int ensures "+relation+";").join("\n")+
+      "\nfn pair(x:int,y:int)->record(a:int,b:int) ensures 2*result.a+4*result.b==2*x ensures 6*result.a+8*result.b==2*x+4*y;"+
+      "\nfn gcd(x:int,y:int)->record(a:int,b:int) ensures 6*result.a+10*result.b==6*x+10*y ensures 10*result.a+14*result.b==10*x+14*y;";
+    const program=compileNative(source,{schema});
+    const session=await createNativeEditSession({program,solver:"native"});
+    try{assert.equal((await session.status()).status,"proven");}finally{await session.close();}
+    const js=(await import("data:text/javascript,"+encodeURIComponent(emitNativeModule(program)))).nativeFunctions;
+    for(const x of [-10n,-1n,0n,1n,10n**60n]){
+      for(const [name,,expected] of cases){
+        assert.equal(runNativeProgram(program,name,{x}),expected(x));
+        assert.equal(js[name](x),expected(x));
+      }
+      for(const y of [-14n,0n,14n,10n**62n]){
+        const expected={a:2n*y-x,b:x-y};
+        assert.deepEqual(runNativeProgram(program,"pair",{x,y}),expected);
+        assert.deepEqual(js.pair(x,y),expected);
+        assert.deepEqual(runNativeProgram(program,"gcd",{x,y}),{a:x,b:y});
+        assert.deepEqual(js.gcd(x,y),{a:x,b:y});
+      }
+    }
+    assert.equal(compileNative(program.functions.map(f=>renderNativeDeclaration(f,{compact:true})).join("\n"),{schema}).semanticHash,program.semanticHash);
+    const old=compileNative("fn f(x:int,g:bool)->int=x-3;",{schema});
+    const edit=await createNativeEditSession({program:old,solver:"native"});
+    try{
+      const r=await request(edit,["f when g: 3*result>3*x-1 && -3*result> -3*x-1"],{maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+      assert.equal(r.candidateSites,0);assert.equal(r.preview.taskGoals.status,"proven");
+      await edit.accept({expectedRevision:0,id:r.preview.id});
+      for(const g of [false,true])assert.equal((await edit.run({expectedRevision:1,function:"f",arguments:{x:-9,g}})).value,g?"-9":"-12");
+    }finally{await edit.close();}
+    assert.throws(()=>compileNative("fn f(x:int)->int ensures 2*result==2*x+1;",{schema}),/constructive result/);
+  }
+});
+
+test("scaled bounds are equivalent over signed coefficients and all strictness combinations",()=>{
+  let comparisons=0;
+  for(const k of [-7,-3,-2,2,3,7])for(const c of [-8,-1,0,1,8])for(const operator of ["<","<=",">",">="]){
+    const source="fn f(x:int)->int ensures ("+k+")*result"+operator+"("+k+")*x+("+c+") = 0;";
+    const e=compileNative(source).functions[0].ensures[0],bound=nativeIntegerResultBound(e,"result");
+    assert.ok(bound,source);
+    for(let x=-4n;x<=4n;x++)for(let result=-12n;result<=12n;result++){
+      const env=new Map([["x",x],["result",result]]),v=evaluateNative(bound.expression,env);
+      assert.equal(evaluateNative(e,env),bound.kind==="lower"?result>=v:result<=v,source);
+      comparisons++;
+    }
+  }
+  assert.equal(comparisons,27000);
 });
 
 test("integer product elimination derives unit pivots from coprime rows without division",async()=>{
