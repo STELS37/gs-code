@@ -97,12 +97,33 @@ export function createNativeProgramLocations(){
   }
   return Object.freeze({
     get size(){return sharedSize+size;},
+    get usesShared(){return shared!==undefined;},
     has(key){return this.get(key)!==undefined;},
     get(key){
+      if(shared&&!size){
+        const ordinal=sharedOrdinal(key);
+        return ordinal===undefined?undefined:sharedPosition(ordinal);
+      }
       const slot=locate(key),stored=slot<0?0:table[slot];
       if(stored)return position(stored-1);
       const ordinal=sharedOrdinal(key);
       return ordinal===undefined?undefined:sharedPosition(ordinal);
+    },
+    getMany(keys){
+      if(!shared)return keys.map(key=>this.get(key));
+      if(!size)return shared.findMany(keys).map(ordinal=>ordinal!==undefined&&ordinal<sharedSize?sharedPosition(ordinal):undefined);
+      const result=new Array(keys.length),missing=[],positions=[];
+      for(let i=0;i<keys.length;i++){
+        const slot=locate(keys[i]),stored=slot<0?0:table[slot];
+        if(stored)result[i]=position(stored-1);
+        else{missing.push(keys[i]);positions.push(i);}
+      }
+      const ordinals=shared.findMany(missing);
+      for(let i=0;i<positions.length;i++){
+        const ordinal=ordinals[i];
+        result[positions[i]]=ordinal!==undefined&&ordinal<sharedSize?sharedPosition(ordinal):undefined;
+      }
+      return result;
     },
     set(key,value){
       if(!Number.isSafeInteger(value))fail("invalid location");
@@ -187,7 +208,8 @@ export function createNativeProgramLocations(){
       const file=shared?.stats(),localVerification=verificationBytes+(sharedVerified?.byteLength??0);
       return {format:shared?"shared-file-prefix":"packed-sha256-ordinals",objects:sharedSize+size,keyBytes,slotBytes:table.byteLength,
         verificationBytes:localVerification,allocatedBytes:keyBytes+table.byteLength+localVerification+scratch.byteLength+(file?.allocatedBytes??0),
-        ...(file?{sharedObjects:sharedSize,tailObjects:size,sharedFileBytes:file.fileBytes,sharedReads:file.reads}: {})};
+        ...(file?{sharedObjects:sharedSize,tailObjects:size,sharedFileBytes:file.fileBytes,sharedReads:file.reads,
+          sharedReadBytes:file.bytesRead,sharedHits:file.hits,sharedBatches:file.batches}: {})};
     },
     clear(){
       shared?.close();shared=undefined;sharedSize=0;sharedVerified=undefined;
@@ -366,28 +388,106 @@ export function openNativeSharedProgramIndex(file,descriptor){
     while(prefix<=prefixCount)directory[prefix++]=count;
     if(digest.digest("hex")!==descriptor.digest||!sameFile(initial,fstatSync(fd,{bigint:true})))fail("shared index fingerprint mismatch");
     const key=Buffer.allocUnsafe(32),bucket=Buffer.allocUnsafe(64*1024),one=Buffer.allocUnsafe(sharedEntry);
-    let lastPrefix=-1,reads=0;
+    // Exact small hot cache. It is deliberately bounded independently of
+    // project size; neither a hash prefix nor a truncated fingerprint can
+    // establish a location.
+    const hotCount=1024,ways=4,sets=hotCount/ways,hotKeys=Buffer.allocUnsafe(hotCount*32),
+      hotOrdinals=new Uint32Array(hotCount),hotNext=new Uint8Array(sets);
+    const blockEntries=Math.floor(bucket.length/sharedEntry);
+    let loadedStart=-1,loadedEnd=-1,reads=0,bytesRead=0,hits=0,batches=0;
+    const hotSet=()=>((key.readUInt32LE(0)^key.readUInt32LE(12)^key.readUInt32LE(28))>>>0)%sets;
+    function cached(){
+      const first=hotSet()*ways;
+      for(let slot=first;slot<first+ways;slot++){
+        const ordinal=hotOrdinals[slot];
+        if(ordinal&&key.compare(hotKeys,slot*32,slot*32+32)===0){hits++;return ordinal-1;}
+      }
+    }
+    function retain(ordinal){
+      if(ordinal!==undefined){
+        const set=hotSet(),first=set*ways;
+        let slot=first;
+        while(slot<first+ways&&hotOrdinals[slot])slot++;
+        if(slot===first+ways){slot=first+hotNext[set];hotNext[set]=(hotNext[set]+1)%ways;}
+        key.copy(hotKeys,slot*32);hotOrdinals[slot]=ordinal+1;
+      }
+      return ordinal;
+    }
+    function readRange(first,end){
+      const length=(end-first)*sharedEntry;
+      readExact(fd,bucket,0,length,start+first*sharedEntry);
+      loadedStart=first;loadedEnd=end;reads++;bytesRead+=length;
+    }
+    function search(first,end){
+      if(first===end)return undefined;
+      const local=end-first<=blockEntries;
+      if(local&&(first<loadedStart||end>loadedEnd))readRange(first,end);
+      let lo=first,hi=end;
+      while(lo<hi){
+        const middle=lo+Math.floor((hi-lo)/2),bytes=local?bucket:one,
+          at=local?(middle-loadedStart)*sharedEntry:0;
+        if(!local){readExact(fd,one,0,sharedEntry,start+middle*sharedEntry);reads++;bytesRead+=sharedEntry;}
+        const cmp=key.compare(bytes,at,at+32);
+        if(cmp===0)return retain(bytes.readUInt32LE(at+32));
+        if(cmp<0)hi=middle;else lo=middle+1;
+      }
+    }
     function find(value){
       if(fd===undefined)fail("closed shared index");
       if(!hash(value))return undefined;
       key.write(value,0,32,"hex");
-      const p=key.readUInt16BE(0),first=directory[p],end=directory[p+1],length=(end-first)*sharedEntry;
-      if(!length)return undefined;
-      const local=length<=bucket.length;
-      if(local&&lastPrefix!==p){
-        readExact(fd,bucket,0,length,start+first*sharedEntry);lastPrefix=p;reads++;
-      }
-      let lo=first,hi=end;
-      while(lo<hi){
-        const middle=lo+Math.floor((hi-lo)/2);
-        let bytes=local?bucket:one,at=local?(middle-first)*sharedEntry:0;
-        if(!local){readExact(fd,one,0,sharedEntry,start+middle*sharedEntry);reads++;}
-        const cmp=key.compare(bytes,at,at+32);
-        if(cmp===0)return bytes.readUInt32LE(at+32);
-        if(cmp<0)hi=middle;else lo=middle+1;
-      }
+      const prior=cached();
+      if(prior!==undefined)return prior;
+      const p=key.readUInt16BE(0);
+      return search(directory[p],directory[p+1]);
     }
-    const reader=Object.freeze({count,find,
+    function findMany(values){
+      if(fd===undefined)fail("closed shared index");
+      if(values.length<8||values.length*32<count)return values.map(find);
+      if(values.length>65536){
+        const result=[];
+        for(let at=0;at<values.length;at+=65536)
+          for(const ordinal of findMany(values.slice(at,at+65536)))result.push(ordinal);
+        return result;
+      }
+      batches++;
+      const result=new Array(values.length).fill(undefined),order=new Uint32Array(values.length);
+      let selectedCount=0;
+      for(let i=0;i<values.length;i++){
+        const value=values[i];
+        if(!hash(value))continue;
+        key.write(value,0,32,"hex");
+        const prior=cached();
+        if(prior!==undefined){result[i]=prior;continue;}
+        const p=key.readUInt16BE(0);
+        if(directory[p]===directory[p+1])continue;
+        order[selectedCount++]=p*65536+i;
+      }
+      // Native integer sorting of (prefix,index) pairs avoids an O(n log n)
+      // JavaScript comparator and preserves the original result positions.
+      order.subarray(0,selectedCount).sort();
+      for(let i=0;i<selectedCount;){
+        const p=order[i]>>>16,first=directory[p],end=directory[p+1];
+        let j=i+1,through=end;
+        if(end-first<=blockEntries)while(j<selectedCount){
+          const p=order[j]>>>16,next=directory[p+1];
+          // Do not bridge arbitrary gaps: the extra bytes must fit a
+          // small fraction of one file-cache page. Dense demands naturally
+          // coalesce long contiguous ranges; sparse demands stay local.
+          if(next-first>blockEntries||directory[p]-through>Math.floor(1024/sharedEntry))break;
+          through=next;j++;
+        }
+        if(j>i+1&&(first<loadedStart||through>loadedEnd))readRange(first,through);
+        for(;i<j;i++){
+          const n=order[i]&65535,p=order[i]>>>16;
+          key.write(values[n],0,32,"hex");
+          const prior=cached();
+          result[n]=prior!==undefined?prior:search(directory[p],directory[p+1]);
+        }
+      }
+      return result;
+    }
+    const reader=Object.freeze({count,find,findMany,
       assertStable(){
         if(fd===undefined)fail("closed shared index");
         const current=fstatSync(fd,{bigint:true});
@@ -407,7 +507,8 @@ export function openNativeSharedProgramIndex(file,descriptor){
           }
         }
       },
-      stats:()=>({fileBytes:descriptor.bytes,reads,allocatedBytes:directory.byteLength+bucket.byteLength+key.byteLength+one.byteLength}),
+      stats:()=>({fileBytes:descriptor.bytes,reads,bytesRead,hits,batches,
+        allocatedBytes:directory.byteLength+bucket.byteLength+key.byteLength+one.byteLength+hotKeys.byteLength+hotOrdinals.byteLength+hotNext.byteLength}),
       close(){if(fd!==undefined){closeSync(fd);fd=undefined;}}
     });
     return {reader,metadata};

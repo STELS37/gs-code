@@ -26,7 +26,7 @@ function build(dir,count=70){
   const programs=[program(1),program(2),program(3)],first=programs[0];
   const goalsHash=hashObject(["test goal"]),taskId=nativeTaskId(0,first.semanticHash,goalsHash);
   const active={taskId,baselineRevision:0,baseline:first.semanticHash,goalsHash,functions:["f"],fingerprint:hashObject("f initial")};
-  const handoff=hashObject("one handoff"),retiredHandoff=hashObject("retired handoff"),forgottenHandoff=hashObject("forgotten handoff"),
+  const handoff=hashObject("one handoff"),retiredHandoff=hashObject("retired handoff"),forgottenHandoff=hashObject("forgotten handoff"),forgottenTask=hashObject("forgotten task"),
     members=[hashObject("composition a"),hashObject("composition b")].sort();
   const accepted={handoffId:handoff,taskId,baselineRevision:0,baseline:first.semanticHash,goalsHash,
     programStatus:"proven",behaviorStatus:"preserved",taskStatus:"proven"};
@@ -39,13 +39,13 @@ function build(dir,count=70){
       const p=programs[n===2?1:n>=33?2:0],changes=n===1?{activate:[active]}:
         n===5?{acceptance:accepted}:n===10?{acceptance:composition}:
         n===33?{rechecked:[{taskId,fingerprint:hashObject("f changed") }]}:
-        n===23?{schema:"gs-code/native-goal-lifecycle-v3",handoffs:{retire:[],restore:[],forget:[forgottenHandoff]}}:
+        n===23?{schema:"gs-code/native-goal-lifecycle-v4",forgetTasks:[forgottenTask],handoffs:{retire:[],restore:[],forget:[forgottenHandoff]}}:
         n===11||n===67?{schema:"gs-code/native-goal-lifecycle-v2",handoffs:{retire:[retiredHandoff],restore:[]}}:
         n===35?{schema:"gs-code/native-goal-lifecycle-v2",handoffs:{retire:[],restore:[retiredHandoff]}}: {};
       const r=receipt(n,p,changes);
       store.commit(n-1,p,r);history.push(p);receipts.push(r);
     }
-    return {history,receipts,taskId,handoff,retiredHandoff,forgottenHandoff,members,stats:store.stats(),active:store.activeGoals()};
+    return {history,receipts,taskId,handoff,retiredHandoff,forgottenHandoff,forgottenTask,members,stats:store.stats(),active:store.activeGoals()};
   }finally{store.close();}
 }
 
@@ -91,6 +91,7 @@ test("sealed program checkpoint restores roots, receipts and goals and replays o
       {state:"retired",retiredRevision:67});
     assert.deepEqual(store.handoffStates([expected.forgottenHandoff]).get(expected.forgottenHandoff),
       {state:"forgotten",forgottenRevision:23});
+    assert.deepEqual(store.taskStates([expected.forgottenTask]).get(expected.forgottenTask),{state:"forgotten",forgottenRevision:23});
     assert.equal(store.memoryRetentionRevision(),23);
     assert.deepEqual([...store.firstHandoffReceipts(expected.members,70).keys()],expected.members);
     other=openNativeProgramJournal(dir,config);
@@ -265,6 +266,18 @@ test("shared file prefix preserves exact identities, ordering and local verifica
       for(const [key,name] of names)restoredNames.set(key,name);
     },{packedRows:true});
     assert.deepEqual(restoredNames,names);
+    const batch=Array.from({length:count},(_,i)=>keys[(i*7919)%count]);
+    batch.splice(3,0,hashObject("absent-batch-key"),keys[4],keys[4],"bad");
+    const before=index.stats().sharedReads,positions=index.getMany(batch);
+    assert.deepEqual(positions,batch.map(key=>map.has(key)?nativeRecoveredLocation(map.get(key)):undefined));
+    const after=index.stats();
+    assert.ok(after.sharedReads-before<count/20,JSON.stringify(after));
+    assert.ok(after.sharedBatches>0);
+    const recent=keys.slice(-64);
+    for(const key of recent)index.get(key);
+    const warm=index.stats();
+    assert.deepEqual(index.getMany(recent),recent.map(key=>nativeRecoveredLocation(map.get(key))));
+    assert.ok(index.stats().sharedHits>warm.sharedHits);
     for(let n=0;n<count;n++){
       assert.equal(index.get(keys[n]),nativeRecoveredLocation(n));
       if(n%7===0)index.establish(n);
@@ -279,6 +292,8 @@ test("shared file prefix preserves exact identities, ordering and local verifica
     const tail=hashObject("new tail");index.appendVerified(tail);
     assert.equal(index.get(tail),count);assert.equal(index.stats().tailObjects,1);
     assert.equal(index.get(keys[3]),nativeRecoveredLocation(3));
+    assert.deepEqual(index.getMany([tail,keys[7],keys[8],hashObject("missing"),tail]),
+      [count,7,nativeRecoveredLocation(8),undefined,count]);
   }finally{index.clear();}
   const name=readdirSync(dir).find(n=>n.startsWith(".index-")),file=path.join(dir,name),broken=readFileSync(file);
   broken[broken.length-1]^=1;writeFileSync(file,broken);
@@ -322,6 +337,7 @@ test("shared checkpoints restore historical goals, accept concurrent tail change
     assert.equal(c.storage().programIndex.locations.format,"shared-file-prefix");
     assert.equal(c.storage().programIndex.lastReplay.records,0);
     assert.equal(c.memoryRetentionRevision(),23);
+    assert.deepEqual(c.taskStates([expected.forgottenTask]).get(expected.forgottenTask),{state:"forgotten",forgottenRevision:23});
     assert.equal(c.handoffStates([expected.forgottenHandoff]).get(expected.forgottenHandoff).state,"forgotten");
     for(let n=0;n<=70;n++)assert.deepEqual(c.checkout(n).program,expected.history[n]);
     c.close();c=undefined;

@@ -140,7 +140,7 @@ export function migrateNativeStore(source,destination){
     }
     let memoryRecords=0,reclamation;
     if(from.agentMemory){
-      const targetMemory=to.agentMemory();
+      const targetMemory=to.agentMemory(),sourceMemory=from.agentMemory();
       const ensureRetainedPrefix=()=>{
         if((from.memoryRetentionRevision?.()??0)>sourceHead){
           const error=new Error("Source memory retention advanced beyond the migration revision; retry against its new head");
@@ -148,13 +148,14 @@ export function migrateNativeStore(source,destination){
         }
       };
       ensureRetainedPrefix();
-      for(const record of from.agentMemory().records({throughRevision:sourceHead})){
+      for(const record of sourceMemory.records({throughRevision:sourceHead})){
         const id=record.kind==="task"?targetMemory.putTask(record):targetMemory.putHandoff(record);
         if(id!==record.id)throw new Error("Native migration memory fingerprint mismatch");
         memoryRecords++;
       }
+      const forgottenTaskHandoffs=sourceMemory.forgottenHandoffLinks();
       ensureRetainedPrefix();
-      const reclaimed=targetMemory.reclaim();
+      const reclaimed=targetMemory.reclaim({forgottenTaskHandoffs});
       if(reclaimed.status!=="unchanged")reclamation=reclaimed;
     }
     return {status:"migrated",sourceRevision:sourceHead,headRevision:to.stats().headRevision,

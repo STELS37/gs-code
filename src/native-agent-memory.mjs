@@ -41,7 +41,8 @@ function validate(record){
 }
 export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
-  const index=new Map(),byRevision=new Map(),byFunction=new Map(),byKind=new Map(),byGoal=new Map(),byTask=new Map();
+  const index=new Map(),byRevision=new Map(),byFunction=new Map(),byKind=new Map(),byGoal=new Map(),byTask=new Map(),
+    forgottenTaskHandoffs=new Map();
   const newFragments=()=>createNativeMemoryFragments({deduplicateExpressions,preferPackedSize:autoCompact,programObjects,shareProgramExpressions});
   let fragments=newFragments();
   let retentionHead,retainedCount=0,retainedPageHashes=[];
@@ -53,7 +54,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     map.get(key).add(id);
   }
   function clearIndexes(){
-    index.clear();byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();
+    index.clear();byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();forgottenTaskHandoffs.clear();
     fragments.reset();restoredPrefix=undefined;publicationCache?.clear();publicationCache=undefined;pendingProjection=undefined;
     retentionHead=undefined;retainedCount=0;retainedPageHashes=[];
   }
@@ -77,7 +78,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     const id=summary.id;
     if(!hash(id))fail("invalid index identity");
     if(revisionHash(revision)!==baseline)fail("record baseline differs from program history");
-    if(index.has(id))fail("duplicate durable record");
+    if(index.has(id)||forgottenTaskHandoffs.has(id))fail("duplicate durable record");
     const task=taskId===undefined?undefined:index.get(taskId)?.summary;
     if(taskId!==undefined&&(task?.kind!=="task"||task.revision>revision))fail("missing or incompatible referenced task");
     if(kind==="handoff"){
@@ -139,13 +140,18 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     return entry&&{revision:sequence,payload:entry.payload};
   }
   function ingestSnapshot(entry){
-    const {schema,records}=entry.payload;
+    const {schema,records,forgottenTaskHandoffs:links=[]}=entry.payload;
     if(schema!==retentionSchema||!Array.isArray(records))fail("invalid retained snapshot");
     clearIndexes();
     const cache=createMemoryReplayCache(),local=sequence=>({revision:sequence,payload:records[sequence-1]});
     for(let i=0;i<records.length;i++){
       const sequence=i+1,payload=records[i],record=fragments.decode(payload,sequence,local,cache);
       indexRecord(record,sequence);fragments.observe(payload,record,sequence,cache,local);
+    }
+    validateLinks(links);
+    for(const [id,taskId] of links){
+      if(index.has(id))fail("forgotten handoff remains in retained records");
+      forgottenTaskHandoffs.set(id,taskId);
     }
     retainedCount=records.length;
     for(let i=0;i<retainedCount;i+=nativeObjectPageSize)
@@ -221,13 +227,39 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     if(hashObject(actual)!==hashObject(entry.summary))fail("record summary mismatch");
     return cache?structuredClone(record):record;
   }
-  function forgotten(id){
-    return handoffSnapshot?.()?.state(id).state==="forgotten";
+  function validateLinks(links){
+    if(!Array.isArray(links)||links.some((row,i)=>!Array.isArray(row)||row.length!==2||
+      !hash(row[0])||!hash(row[1])||i>0&&links[i-1][0]>=row[0]))fail("invalid forgotten task handoff identities");
+  }
+  function retentionLinks(snapshot){
+    const links=new Map(forgottenTaskHandoffs);
+    // Explicit handoff tombstones are already in the program journal.
+    // Only the late dependent handoffs need a compact identity link.
+    for(const id of byKind.get("handoff")??[]){
+      const taskId=index.get(id).summary.taskId;
+      if(taskId&&snapshot?.taskState?.(taskId).state==="forgotten"&&snapshot.state(id).state!=="forgotten")
+        links.set(id,taskId);
+    }
+    return links;
+  }
+  function disposition(snapshot,summary){
+    if(!summary)return {};
+    return summary.kind==="task"?(snapshot?.taskState?.(summary.id)??{}):
+      (snapshot?.state(summary.id,summary.taskId)??{state:"pending"});
+  }
+  function assertWritable(record){
+    const snapshot=handoffSnapshot?.();
+    if(disposition(snapshot,record).state==="forgotten"||
+      record.taskId!==undefined&&snapshot?.taskState?.(record.taskId).state==="forgotten"){
+      const error=new Error("GS agent memory forgotten "+record.kind+" "+record.id);
+      error.code=record.kind==="task"?"GS_NATIVE_FORGOTTEN_TASK":"GS_NATIVE_FORGOTTEN_HANDOFF";
+      throw error;
+    }
   }
   function get(id){
     for(let attempt=0;attempt<16;attempt++){
       refresh();
-      if(index.get(id)?.summary.kind==="handoff"&&forgotten(id))return undefined;
+      if(disposition(handoffSnapshot?.(),index.get(id)?.summary).state==="forgotten")return undefined;
       try{return read(id);}
       catch(error){if(!retentionAdvanced())throw error;}
     }
@@ -236,12 +268,12 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
   function put(record){
     validate(record);refresh(true);
     if(revisionHash(record.revision)!==record.baseline)fail("unknown record baseline");
-    if(record.taskId!==undefined){
-      const task=index.get(record.taskId)?.summary;
-      if(task?.kind!=="task"||task.revision>record.revision)fail("unknown or incompatible handoff task");
-    }
     for(let attempt=0;attempt<16;attempt++){
-      if(record.kind==="handoff"&&forgotten(record.id))fail("forgotten handoff "+record.id);
+      assertWritable(record);
+      if(record.taskId!==undefined){
+        const task=index.get(record.taskId)?.summary;
+        if(task?.kind!=="task"||task.revision>record.revision)fail("unknown or incompatible handoff task");
+      }
       if(index.has(record.id)){
         let old;
         try{old=read(record.id);}
@@ -264,8 +296,12 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       catch(error){if(error instanceof NativeJournalConflict){refresh();continue;}throw error;}
       try{
         indexRecord(record,sequence);fragments.observe(entry.payload,record,sequence,cache,load,false);
-        head=journal.cursor(entry);return record.id;
+        head=journal.cursor(entry);
       }catch(error){poisoned=true;throw error;}
+      // The task can be forgotten by a program CAS between the memory
+      // preflight and append. Such an unaccepted record is unreachable;
+      // report the concurrent deletion rather than returning success.
+      assertWritable(record);return record.id;
     }
     fail("concurrent writes require retry");
   }
@@ -277,7 +313,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       const ids=new Set();let examined=0;
       for(const id of byKind.get("handoff")??[]){
         examined++;
-        if(snapshot.state(id).state==="pending")ids.add(id);
+        if(disposition(snapshot,index.get(id)?.summary).state==="pending")ids.add(id);
       }
       pendingProjection={ids,revision:snapshot.revision,unseen:new Set(),
         builds:(pendingProjection?.builds??0)+1,last:{examined,mode:"initial"}};
@@ -285,12 +321,14 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       const {ids,unseen}=pendingProjection,affected=new Set(unseen);
       for(const id of snapshot.changesSince(pendingProjection.revision))
         if(index.has(id))affected.add(id);
+      for(const taskId of snapshot.changedTasksSince?.(pendingProjection.revision)??[])
+        for(const id of byTask.get(taskId)??[])if(index.get(id)?.summary.kind==="handoff")affected.add(id);
       let reorder=false;
       // New memory rows have monotonically increasing sequence numbers.
       // A restored old handoff can precede them; preserve authoring order
       // for pagination regardless of the order of program transactions.
       for(const id of affected){
-        if(snapshot.state(id).state==="pending"){
+        if(disposition(snapshot,index.get(id)?.summary).state==="pending"){
           if(!ids.has(id)){
             ids.add(id);
             if(!unseen.has(id))reorder=true;
@@ -318,6 +356,24 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       return put({...body,id:hashObject(["gs-code/native-handoff-v1",body])});
     },
     get(id){if(!hash(id))fail("invalid identity");return get(id);},
+    missingTasks(ids){
+      if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid task identities");
+      refresh();return ids.filter(id=>index.get(id)?.summary.kind!=="task");
+    },
+    handoffTaskIds(ids){
+      if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid handoff identities");
+      refresh();
+      return new Map(ids.map(id=>[id,index.get(id)?.summary.taskId??forgottenTaskHandoffs.get(id)]));
+    },
+    forgottenHandoffLinks(){
+      refresh();return [...retentionLinks(handoffSnapshot?.())].sort((a,b)=>a[0]<b[0]?-1:1);
+    },
+    taskDependents(ids){
+      if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid task identities");
+      refresh();const snapshot=handoffSnapshot?.();
+      return new Map(ids.map(taskId=>[taskId,[...(byTask.get(taskId)??[])]
+        .filter(id=>index.get(id)?.summary.kind==="handoff"&&disposition(snapshot,index.get(id).summary).state!=="forgotten")]));
+    },
     missingHandoffs(ids){
       if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid handoff identities");
       refresh();return ids.filter(id=>index.get(id)?.summary.kind!=="handoff");
@@ -356,9 +412,10 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       }else for(const id of source){
         if(!filters.every(set=>set.has(id)))continue;
         const summary=index.get(id).summary;
-        const lifecycle=projected?{state:"pending"}:summary.kind==="handoff"?(snapshot?.state(id)??{state:"pending"}):{};
+        const lifecycle=projected?{state:"pending"}:disposition(snapshot,summary);
         if(lifecycle.state==="forgotten"||state!==undefined&&state!==lifecycle.state)continue;
-        if(total++>=offset&&records.length<limit)records.push(structuredClone({...summary,...lifecycle}));
+        if(total++>=offset&&records.length<limit)
+          records.push(structuredClone({...summary,...(summary.kind==="handoff"?lifecycle:{})}));
       }
       return {records,total,offset,remaining:Math.max(0,total-offset-records.length),memoryRevision:head?.revision??0,
         ...(snapshot?{headRevision:snapshot.revision}:{})};
@@ -372,17 +429,29 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         ...(retentionHead?{retention:{revision:retentionHead.revision,records:retainedCount}}:{})}:
         {revision:null,entries:0,physicalFiles:0,storedBytes:0,allocatedBytes:0,packAnchors:0,indexCheckpoint:{files:0,storedBytes:0,allocatedBytes:0}};
     },
-    reclaim({apply=true}={}){
+    reclaim({apply=true,forgottenTaskHandoffs:imported=[]}={}){
       if(typeof apply!=="boolean")fail("invalid retention apply flag");
+      validateLinks(imported);
       for(let attempt=0;attempt<16;attempt++){
-        refresh();
+        refresh(apply&&imported.length>0);
         if(!journal)return {status:"unchanged",removed:0,retained:0};
-        const expected=head,snapshot=handoffSnapshot?.(),omit=new Set();
-        if(snapshot)for(const id of byKind.get("handoff")??[])
-          if(snapshot.state(id).state==="forgotten")omit.add(id);
-        const before=storageTotals(),counts={removed:omit.size,retained:index.size-omit.size};
+        const expected=head,snapshot=handoffSnapshot?.(),omit=new Set(),links=retentionLinks(snapshot);
+        for(const [id,taskId] of imported){
+          const prior=links.get(id),record=index.get(id)?.summary;
+          if(snapshot?.taskState?.(taskId).state!=="forgotten"||prior!==undefined&&prior!==taskId||
+            record&&(record.kind!=="handoff"||record.taskId!==taskId))
+            fail("incompatible forgotten task handoff identity");
+          if(snapshot.state(id).state!=="forgotten")links.set(id,taskId);
+        }
+        let removedTasks=0;
+        if(snapshot)for(const [id,{summary}] of index)
+          if(disposition(snapshot,summary).state==="forgotten"){
+            omit.add(id);if(summary.kind==="task")removedTasks++;
+          }
+        const before=storageTotals(),counts={removed:omit.size,retained:index.size-omit.size,
+          ...(removedTasks?{removedTasks}: {})};
         if(!apply)return {status:"planned",memoryRevision:expected.revision,...counts,before};
-        if(!omit.size){
+        if(!omit.size&&links.size===forgottenTaskHandoffs.size){
           const retired=retentionHead?journal.retirePrefix(retentionHead):undefined;
           return {status:retired?.removed?"reclaimed":"unchanged",memoryRevision:head.revision,...counts,
             ...(retired?{retired}:{}),before,after:storageTotals()};
@@ -403,7 +472,8 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
           }
         }catch(error){if(retentionAdvanced())continue;throw error;}
         let entry;
-        try{entry=journal.append(expected,{schema:retentionSchema,records});}
+        try{entry=journal.append(expected,{schema:retentionSchema,records,
+          ...(links.size?{forgottenTaskHandoffs:[...links].sort((a,b)=>a[0]<b[0]?-1:1)}:{})});}
         catch(error){if(error instanceof NativeJournalConflict)continue;throw error;}
         ingestSnapshot(entry);
         const retired=journal.retirePrefix(retentionHead);
@@ -428,7 +498,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       for(const id of selected){
         const nextGeneration=retentionHead?.revision??0;
         if(nextGeneration!==generation){cache.clear();generation=nextGeneration;}
-        if(snapshot?.state(id).state==="forgotten")continue;
+        if(disposition(snapshot,index.get(id)?.summary).state==="forgotten")continue;
         let record;
         try{record=read(id,cache);}
         catch(error){

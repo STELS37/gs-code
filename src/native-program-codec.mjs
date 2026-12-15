@@ -138,6 +138,7 @@ export function createNativeObjectReader(loadObject,{memoize=true}={}){
         if(visiting.has(hash))throw new Error("Native stored expression cycle");
         visiting.add(hash);
         const {kind,children,...fields}=get(hash,"expression");
+        if(children?.length>1)loadObject.prefetch?.(children.filter(h=>!expressions.has(h)));
         const args=children?.map(h=>project(h,depth+1));
         const height=args?.reduce((n,a)=>Math.max(n,a.height+1),0)??0;
         const entry={height,value:make(fields,args?.map(a=>a.value))};
@@ -155,7 +156,7 @@ export function createNativeObjectReader(loadObject,{memoize=true}={}){
       });
       return nativeExpressionGraphEnvelope(nodes,roots.map(hash=>project(hash).value));
     }
-    return {get,expression,expressionGraph};
+    return {get,expression,expressionGraph,prefetch:keys=>loadObject.prefetch?.(keys.filter(key=>!memo?.has(key)))};
 }
 // The canonical 32-way function index supports both complete replay and
 // ordinal-range projection. Selected ranges validate their original root
@@ -178,6 +179,8 @@ export function createNativeFunctionDirectory(row,reader){
       if(node.level!==depth||!Array.isArray(node.children)||
         node.children.length!==Math.ceil(length/stride)||node.children.some(h=>!isHash(h)))
         throw new Error("Invalid native function index");
+      if(depth>0&&node.children.length>1)
+        reader.prefetch?.(node.children.slice(Math.max(0,Math.floor((start-base)/stride)),Math.min(node.children.length,Math.ceil((end-base)/stride))));
       for(let i=0;i<node.children.length;i++){
         const begin=base+i*stride,size=Math.min(stride,base+length-begin);
         if(start>=begin+size||end<=begin)continue;
@@ -203,11 +206,13 @@ export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
     const {kind,functions,functionsRoot,functionCount,...fields}=root,graph=fields.schema===nativeGraphSchema;
     const refs=[...range(0,count)].map(([,hash])=>hash);
     const reusable=programFunctions.get(prior);
-    const program=validateNativeProgram({...fields,...(graph?{semanticHash:row.root}:{}),functions:refs.map(hash=>{
+    const program=validateNativeProgram({...fields,...(graph?{semanticHash:row.root}:{}),functions:refs.map((hash,i)=>{
+      if(i%128===0)reader.prefetch(refs.slice(i,i+128).filter(h=>!reusable?.has(h)));
       const old=reusable?.get(hash);
       if(old)return old;
       const {kind,body,requires,ensures,...f}=get(hash,"function");
       if(graph&&f.semanticHash!==undefined)throw new Error("Invalid native graph function record");
+      reader.prefetch([body,...requires,...ensures]);
       return {...f,...(graph?{semanticHash:hash}:{}),body:expression(body).value,requires:requires.map(h=>expression(h).value),ensures:ensures.map(h=>expression(h).value)};
     })},{prior});
     if(program.semanticHash!==row.semanticHash)throw new Error("Native revision fingerprint mismatch");

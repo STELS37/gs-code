@@ -483,3 +483,37 @@ test("independent processes append live semantic records while forgotten fragmen
       assert.equal(JSON.parse(readFileSync(file(dir,n),"utf8")).schema,"gs-code/native-retired-slot-v1");
   }finally{memory.close();}
 });
+
+test("a handoff append racing a forgotten task is logically removed and its body is reclaimable",t=>{
+  const dir=fixture(t),definition=task(0,common);
+  let armed=false,calls=0,forgotten=false;
+  const config={...opts,autoCompact:false,handoffSnapshot:()=>{
+    if(armed&&++calls===2)forgotten=true;
+    const taskState=id=>id===definition.id&&forgotten?{state:"forgotten",forgottenRevision:1}:{state:"available"};
+    return {revision:forgotten?1:0,taskState,state:(id,taskId)=>taskState(taskId).state==="forgotten"?
+      {state:"forgotten",forgottenRevision:1}:{state:"pending"},changesSince:()=>[],
+      changedTasksSince:after=>forgotten&&after<1?[definition.id]:[]};
+  }};
+  let memory=openNativeAgentMemory(dir,config),reader;
+  try{
+    memory.putTask(definition);
+    reader=openNativeAgentMemory(dir,config);
+    assert.equal(reader.list({state:"pending",limit:0}).total,0);
+    armed=true;
+    assert.throws(()=>memory.putHandoff({revision:0,baseline:program.semanticHash,candidate:hashObject("late handoff"),
+      taskId:definition.id,operations:[]}),error=>error.code==="GS_NATIVE_FORGOTTEN_HANDOFF");
+    assert.equal(forgotten,true);
+    assert.equal(reader.list({state:"pending",limit:0}).total,0);
+    assert.equal(reader.list({kind:"task",limit:0}).total,0);
+    assert.equal(memory.get(definition.id),undefined);
+    assert.equal(memory.reclaim({apply:false}).removed,2);
+    const retained=reader.reclaim();
+    assert.equal(retained.removed,2);assert.equal(retained.removedTasks,1);assert.equal(retained.retained,0);
+    assert.throws(()=>memory.putTask(definition),error=>error.code==="GS_NATIVE_FORGOTTEN_TASK");
+    assert.throws(()=>memory.putHandoff({revision:0,baseline:program.semanticHash,candidate:hashObject("later handoff"),
+      taskId:definition.id,operations:[]}),error=>error.code==="GS_NATIVE_FORGOTTEN_HANDOFF");
+    assert.deepEqual([...memory.records()],[]);
+    reader.close();reader=undefined;memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list().total,0);assert.equal(memory.reclaim().status,"unchanged");
+  }finally{reader?.close();memory.close();}
+});

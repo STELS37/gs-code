@@ -17,8 +17,8 @@ import {createNativeActiveGoalIndex,nativeActiveGoalFingerprint} from "./native-
 
 const kind="program-objects",identity=hashObject("gs-code/native-program-journal-v1");
 const goalLifecycleV1="gs-code/native-goal-lifecycle-v1",goalLifecycleV2="gs-code/native-goal-lifecycle-v2",
-  goalLifecycleV3="gs-code/native-goal-lifecycle-v3";
-const isLifecycle=receipt=>[goalLifecycleV1,goalLifecycleV2,goalLifecycleV3].includes(receipt?.schema);
+  goalLifecycleV3="gs-code/native-goal-lifecycle-v3",goalLifecycleV4="gs-code/native-goal-lifecycle-v4";
+const isLifecycle=receipt=>[goalLifecycleV1,goalLifecycleV2,goalLifecycleV3,goalLifecycleV4].includes(receipt?.schema);
 const exists=file=>{try{return statSync(file);}catch(error){if(error.code==="ENOENT")return undefined;throw error;}};
 const stale=revision=>{
   const e=new Error("Stale native store revision; current="+(revision??"none"));
@@ -30,14 +30,14 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   const status=exists(root);
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
   const locations=compactLocations?createNativeProgramLocations():new Map(),rows=[],receipts=new Map(),handoffReceipts=new Map(),receiptByRevision=new Map();
-  const activeGoals=new Map(),retiredHandoffs=new Map(),forgottenHandoffs=new Map(),functionNames=new Map(),goalIndex=createNativeActiveGoalIndex();
+  const activeGoals=new Map(),retiredHandoffs=new Map(),forgottenHandoffs=new Map(),forgottenTasks=new Map(),functionNames=new Map(),goalIndex=createNativeActiveGoalIndex();
   let journal,head,decoded,memory,knownFunctions=new Map(),closed=false,poisoned=false;
   let indexRecovery,lastReplay,lastObjectRow,restoredThrough=-1,latestForgetRevision=0;
   const assertOpen=()=>{
     if(closed)throw new Error("Native store closed");
     if(poisoned)throw new Error("Native program store requires reopening");
   };
-  function validSingleReceipt(receipt,revision,changes){
+  function validSingleReceipt(receipt,revision,changes,forgetTasks){
     if(!receipt||receipt.schema!==undefined||!["proven","failed","unknown","unchecked"].includes(receipt.programStatus)||
       !["preserved","changed","not-established"].includes(receipt.behaviorStatus)||
       receipt.handoffId!==undefined&&!isNativeObjectHash(receipt.handoffId))
@@ -48,6 +48,8 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       changes?.retire.includes(receipt.handoffId)||
       retiredHandoffs.has(receipt.handoffId)&&!changes?.restore.includes(receipt.handoffId)))
       throw new Error("Cannot publish a retired native handoff without restoring it");
+    if(receipt.taskId!==undefined&&(forgottenTasks.has(receipt.taskId)||forgetTasks?.includes(receipt.taskId)))
+      throw new Error("Cannot publish a forgotten native task");
     // Task-free edits also have a durable receipt, tied to the same atomic
     // publication. Historical task receipts retain their original format.
     if(receipt.taskId===undefined){
@@ -63,9 +65,9 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   }
   // A composition is one publication, not a sequence of partially accepted
   // proposals. Keep the historical single-receipt format readable.
-  function validAcceptance(receipt,revision,changes){
+  function validAcceptance(receipt,revision,changes,forgetTasks){
     if(receipt?.schema!=="gs-code/native-composition-receipt-v1")
-      return validSingleReceipt(receipt,revision,changes);
+      return validSingleReceipt(receipt,revision,changes,forgetTasks);
     const {members,items,method}=receipt;
     if(!["structural","synthesized"].includes(method)||!Array.isArray(members)||!members.length||
       members.some((id,i)=>!isNativeObjectHash(id)||i>0&&members[i-1]>=id)||
@@ -74,7 +76,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     const memberSet=new Set(members);
     for(let i=0;i<items.length;i++){
       const item=items[i];
-      validSingleReceipt(item,revision,changes);
+      validSingleReceipt(item,revision,changes,forgetTasks);
       if(!memberSet.has(item.handoffId)||i>0&&items[i-1].handoffId>=item.handoffId||
         item.programStatus!=="proven"||item.taskId!==undefined&&item.taskStatus!=="proven"||
         item.replacedOperations!==undefined&&(method!=="synthesized"||item.taskId===undefined||
@@ -93,9 +95,11 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       if(receipt!==undefined)validAcceptance(receipt,revision);
       return;
     }
-    const {activate,retire,rechecked,handoffs}=receipt;
-    if(receipt.schema===goalLifecycleV2||receipt.schema===goalLifecycleV3){
-      const v3=receipt.schema===goalLifecycleV3;
+    const {activate,retire,rechecked,handoffs,forgetTasks}=receipt,v4=receipt.schema===goalLifecycleV4;
+    if(v4?(!ordered(forgetTasks,x=>x)||!forgetTasks.length):forgetTasks!==undefined)
+      throw new Error("Invalid native task retention receipt");
+    if(receipt.schema===goalLifecycleV2||receipt.schema===goalLifecycleV3||v4&&handoffs!==undefined){
+      const v3=receipt.schema===goalLifecycleV3||v4&&handoffs?.forget!==undefined;
       if(!handoffs||!ordered(handoffs.retire,x=>x)||!ordered(handoffs.restore,x=>x)||
         (v3?(!ordered(handoffs.forget,x=>x)||!handoffs.forget.length):
           (handoffs.forget!==undefined||!handoffs.retire.length&&!handoffs.restore.length)))
@@ -112,11 +116,15 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     if(receipt.parentRevision!==revision-1||receipt.candidate!==semanticHash||
       !ordered(activate,x=>x?.taskId)||!ordered(retire,x=>x)||!ordered(rechecked,x=>x?.taskId))
       throw new Error("Invalid native goal lifecycle receipt");
-    const retired=new Set(retire);
+    const retired=new Set(retire),forgettingTasks=new Set(forgetTasks??[]);
+    for(const id of forgettingTasks)
+      if(forgottenTasks.has(id)||receipts.has(id)||activeGoals.has(id)&&!retired.has(id))
+        throw new Error("Native task is still required or already forgotten");
     for(const id of retire)if(!activeGoals.has(id))throw new Error("Unknown active native goal");
     for(const item of activate){
       const {taskId,baselineRevision,baseline,goalsHash,functions,fingerprint}=item;
-      if(activeGoals.has(taskId)||retired.has(taskId)||!isNativeObjectHash(goalsHash)||!isNativeObjectHash(fingerprint)||
+      if(activeGoals.has(taskId)||retired.has(taskId)||forgottenTasks.has(taskId)||forgettingTasks.has(taskId)||
+        !isNativeObjectHash(goalsHash)||!isNativeObjectHash(fingerprint)||
         !Number.isSafeInteger(baselineRevision)||baselineRevision<0||baselineRevision>=revision||
         rows[baselineRevision]?.semanticHash!==baseline||nativeTaskId(baselineRevision,baseline,goalsHash)!==taskId||
         !Array.isArray(functions)||!functions.length||functions.some((name,i)=>
@@ -148,7 +156,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       }
       if(names.size!==executions.size)throw new Error("Unused native goal execution binding");
     }
-    if(receipt.acceptance!==undefined)validAcceptance(receipt.acceptance,revision,handoffs);
+    if(receipt.acceptance!==undefined)validAcceptance(receipt.acceptance,revision,handoffs,forgetTasks);
   }
   function applyGoalReceipt(body,revision){
     if(!isLifecycle(body))return body;
@@ -157,6 +165,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     for(const id of body.handoffs?.forget??[]){
       retiredHandoffs.delete(id);forgottenHandoffs.set(id,revision);latestForgetRevision=revision;
     }
+    for(const id of body.forgetTasks??[]){forgottenTasks.set(id,revision);latestForgetRevision=revision;}
     const executions=body.executionBindings?new Map(body.executionBindings.functions):undefined;
     for(const id of body.retire){
       goalIndex.remove(activeGoals.get(id));activeGoals.delete(id);
@@ -253,7 +262,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     return row;
   }
   function clearIndexes(){
-    activeGoals.clear();retiredHandoffs.clear();forgottenHandoffs.clear();goalIndex.clear();receipts.clear();handoffReceipts.clear();receiptByRevision.clear();locations.clear();rows.length=0;
+    activeGoals.clear();retiredHandoffs.clear();forgottenHandoffs.clear();forgottenTasks.clear();goalIndex.clear();receipts.clear();handoffReceipts.clear();receiptByRevision.clear();locations.clear();rows.length=0;
     functionNames.clear();
     restoredThrough=-1;lastObjectRow=undefined;latestForgetRevision=0;
   }
@@ -273,20 +282,32 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     lastObjectRow=row;
     return {revision:row.revision,ordinal:ordinal-row.objectStart,count:row.objectCount};
   }
-  function indexedPack(payload,revision){
+  function indexedPack(payload,revision,materialize=true){
     const row=rows[revision];
     if(!payload||!row||payload.root!==row.root||payload.semanticHash!==row.semanticHash||
       hashObject(payload.receipt??null)!==hashObject(receiptByRevision.get(revision)??null)||
       !Array.isArray(payload.objects)||payload.objects.length!==row.objectCount)
       throw new Error("Native program checkpoint revision mismatch");
-    const objects=new Map();
-    for(let i=0;i<payload.objects.length;i++){
-      const item=payload.objects[i];
-      if(!Array.isArray(item)||item.length!==2||nativeObjectOrdinal(locations.get(item[0]))!==row.objectStart+i||
-        objects.has(item[0]))throw new Error("Native program checkpoint object location mismatch");
-      if(functionNames.has(item[0])&&(item[1]?.kind!=="function"||item[1]?.name!==functionNames.get(item[0])))
-        throw new Error("Native program checkpoint function name mismatch");
-      objects.set(item[0],item[1]);
+    const objects=materialize?new Map():undefined,chunk=locations.usesShared?65536:1024;
+    for(let start=0;start<payload.objects.length;start+=chunk){
+      const length=Math.min(chunk,payload.objects.length-start),keys=[];
+      for(let i=0;i<length;i++){
+        const item=payload.objects[start+i];
+        if(!Array.isArray(item)||item.length!==2||!isNativeObjectHash(item[0]))
+          throw new Error("Native program checkpoint object location mismatch");
+        keys.push(item[0]);
+      }
+      const positions=locations.getMany?locations.getMany(keys):keys.map(key=>locations.get(key));
+      for(let i=0;i<length;i++){
+        const item=payload.objects[start+i],key=keys[i],position=positions[i];
+        // An exact global first-occurrence ordinal also establishes
+        // uniqueness within this row. No separate duplicate set needed.
+        if(position===undefined||nativeObjectOrdinal(position)!==row.objectStart+start+i)
+          throw new Error("Native program checkpoint object location mismatch");
+        if(functionNames.has(key)&&(item[1]?.kind!=="function"||item[1]?.name!==functionNames.get(key)))
+          throw new Error("Native program checkpoint function name mismatch");
+        objects?.set(key,item[1]);
+      }
     }
     return objects;
   }
@@ -301,8 +322,8 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
         if(raw.reader&&compactLocations)locations.attachShared(raw.reader);
         try{restoreNativeProgramIndex(raw,revision,indexMetadata,{packedRows:compactLocations});}
         finally{if(raw.reader&&!compactLocations)raw.reader.close();}
-        indexedPack(genesis,0);
-        if(revision!==0)indexedPack(journal.read(revision)?.payload,revision);
+        indexedPack(genesis,0,false);
+        if(revision!==0)indexedPack(journal.read(revision)?.payload,revision,false);
         restoredThrough=revision;
       },clearIndexes);
     }
@@ -330,19 +351,43 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   }
   function prepare(program){
     const objects=[],cache=createMemoryReplayCache();
-    const encode=load=>encodeProgramObjects(program,(hash,value)=>{
-      const position=locations.get(hash);
-      if(position!==undefined){
+    const encode=load=>{
+      if(!locations.usesShared)return encodeProgramObjects(program,(hash,value)=>{
+        const position=locations.get(hash);
+        if(position===undefined){objects.push([hash,value]);return true;}
         if(position<0){
-          // A derived index is not authority for skipping a write. Verify
-          // the actual content-addressed object before establishing it.
-          const stored=load(hash);
+          const stored=load(hash,position);
           if(!stored||hashObject(stored)!==hash)throw new Error("Native recovered object fingerprint mismatch "+hash);
         }
         return false;
+      },reuseFunctions?knownFunctions:new Map());
+      const staged=[];let reused=0;
+      function flush(){
+        if(!staged.length)return;
+        const hashes=staged.map(item=>item[0]),
+          positions=locations.getMany?locations.getMany(hashes):hashes.map(hash=>locations.get(hash));
+        for(let i=0;i<staged.length;i++){
+          const item=staged[i],hash=item[0],position=positions[i];
+          if(position===undefined)objects.push(item);
+          else{
+            reused++;
+            if(position<0){
+              const stored=load(hash,position);
+              if(!stored||hashObject(stored)!==hash)throw new Error("Native recovered object fingerprint mismatch "+hash);
+            }
+          }
+        }
+        staged.length=0;
       }
-      objects.push([hash,value]);return true;
-    },reuseFunctions?knownFunctions:new Map());
+      const encoded=encodeProgramObjects(program,(hash,value)=>{
+        staged.push([hash,value]);if(staged.length>=1024)flush();
+        // The encoder uses this Boolean solely for insertion/reuse
+        // accounting. Resolve actual membership for each bounded batch.
+        return true;
+      },reuseFunctions?knownFunctions:new Map());
+      flush();encoded.saved.inserted-=reused;encoded.saved.reused+=reused;
+      return encoded;
+    };
     const encoded=head?withProgramObjects(head.revision,cache,encode):encode(()=>undefined);
     locations.assertStable?.();
     const {root}=encoded.saved;
@@ -376,9 +421,14 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   function withProgramObjects(through,context,consume){
     assertOpen();
     let lastPack,lastRevision;
-    const verified=[];
-    const load=key=>{
-      const position=programObjectPosition(key,through);
+    const verified=[],prefetched=new Map(),row=rows[through],end=row.objectStart+row.objectCount;
+    const load=(key,knownPosition)=>{
+      let position=knownPosition;
+      if(position===undefined){
+        if(prefetched.has(key)){position=prefetched.get(key);prefetched.delete(key);}
+        else position=programObjectPosition(key,through);
+      }
+      if(position!==undefined&&nativeObjectOrdinal(position)>=end)position=undefined;
       if(position===undefined)return undefined;
       const {revision,ordinal,count}=objectLocation(position);
       const page=context.loadProgramPage?.(revision,ordinal,n=>journal.readObjectPage(revision,n,count));
@@ -406,6 +456,15 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
         verified.push(compactLocations?nativeObjectOrdinal(position):[key,nativeObjectOrdinal(position)]);
       return value;
     };
+    if(locations.usesShared)load.prefetch=keys=>{
+      if(keys.length<2)return;
+      // Keep only one bounded window of speculative positions. Any
+      // unused location is disposable; no verification state changes.
+      const selected=[...new Set(keys.filter(key=>!prefetched.has(key)))].slice(0,1024);
+      if(prefetched.size+selected.length>2048)prefetched.clear();
+      const positions=locations.getMany(selected);
+      for(let i=0;i<selected.length;i++)prefetched.set(selected[i],positions[i]);
+    };
     const result=consume(load);
     // The consumer uses the canonical object reader to hash and kind-check
     // all loaded objects before these recovered locations become established.
@@ -430,8 +489,13 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       return withProgramObjects(through,context,load=>createNativeObjectReader(load).expression(hash).value);
     }
   });
-  function handoffState(id){
-    const forgottenRevision=forgottenHandoffs.get(id);
+  function taskState(id){
+    const forgottenRevision=forgottenTasks.get(id);
+    if(forgottenRevision!==undefined)return {state:"forgotten",forgottenRevision};
+    return {state:"available",active:activeGoals.has(id),accepted:receipts.get(id)?.length??0};
+  }
+  function handoffState(id,taskId){
+    const forgottenRevision=forgottenHandoffs.get(id)??forgottenTasks.get(taskId);
     if(forgottenRevision!==undefined)return {state:"forgotten",forgottenRevision};
     const accepted=handoffReceipts.get(id)?.[0];
     if(accepted)return {state:"integrated",acceptedRevision:accepted.revision};
@@ -453,6 +517,10 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       }else if(acceptance?.handoffId!==undefined)yield acceptance.handoffId;
     }
   }
+  function* changedTasks(after,through){
+    for(let revision=after+1;revision<=through;revision++)
+      yield* receiptByRevision.get(revision)?.forgetTasks??[];
+  }
   function agentMemory(){
     refresh();
     if(!journal)throw new Error("Native store not initialized");
@@ -465,7 +533,8 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       },
       handoffSnapshot:()=>{
         refresh();const revision=head.revision;
-        return {revision,state:handoffState,changesSince:after=>changedHandoffs(after,revision)};
+        return {revision,state:handoffState,taskState,changesSince:after=>changedHandoffs(after,revision),
+          changedTasksSince:after=>changedTasks(after,revision)};
       }
     });
   }
@@ -524,6 +593,12 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
     },
     agentMemory,
     memoryRetentionRevision(){refresh();return latestForgetRevision;},
+    taskStates(ids,expectedRevision){
+      refresh();
+      if(expectedRevision!==undefined&&head?.revision!==expectedRevision)throw stale(head?.revision);
+      if(!Array.isArray(ids)||ids.some(id=>!isNativeObjectHash(id)))throw new Error("Invalid native task state query");
+      return new Map(ids.map(id=>[id,taskState(id)]));
+    },
     taskReceipts(taskId,{offset=0,limit=32}={}){
       refresh();
       if(!isNativeObjectHash(taskId)||!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<0)
@@ -553,7 +628,9 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       refresh();
       if(expectedRevision!==undefined&&head?.revision!==expectedRevision)throw stale(head?.revision);
       if(!Array.isArray(ids)||ids.some(id=>!isNativeObjectHash(id)))throw new Error("Invalid native handoff state query");
-      return new Map(ids.map(id=>[id,handoffState(id)]));
+      const tasks=forgottenTasks.size?agentMemory().handoffTaskIds(ids):undefined;
+      if(expectedRevision!==undefined&&head?.revision!==expectedRevision)throw stale(head?.revision);
+      return new Map(ids.map(id=>[id,handoffState(id,tasks?.get(id))]));
     },
     firstHandoffReceipts(ids,throughRevision){
       refresh();
@@ -573,7 +650,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
         throw new Error("Invalid native handoff receipt query");
       const all=handoffReceipts.get(handoffId)??[],items=all.slice(offset,offset+limit);
       return {items:structuredClone(items),total:all.length,offset,remaining:Math.max(0,all.length-offset-items.length),
-        ...(includeState?{lifecycle:handoffState(handoffId)}:{})};
+        ...(includeState?{lifecycle:handoffState(handoffId,forgottenTasks.size?agentMemory().handoffTaskIds([handoffId]).get(handoffId):undefined)}:{})};
     },
     storage(){
       refresh();
