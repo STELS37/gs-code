@@ -557,6 +557,32 @@ fn invoice(x:int,rate:int,fee:int)->int
 
 A `let name=expression, ... in expression` definition names a typed computation in the existing semantic graph. Later definitions can reference earlier ones. Names are lexical aliases, not eager assignments: unused or unselected computations retain GS's ordinary demand semantics. The same expressions may be used in contracts and source deltas. Export of graph-native programs can introduce these names when this makes the source smaller without changing the canonical program identity.
 
+### Inline iteration steps
+
+Iteration can describe its step directly rather than declaring a separate
+named helper and passing each captured value manually:
+
+```gs
+fn total(xs:ints,rate:int)->int
+  = fold(fn(a:int,v:int,i:int)=>a+v*rate,xs,0);
+
+fn scaled(xs:ints,rate:int)->ints
+  = map_ints(fn(v:int,i:int)=>v*rate+i,xs);
+
+fn triangular(n:int)->int
+  = iterate(fn(a:int,i:int)=>a+i,n,0);
+```
+
+The native function frontend derives the used lexical captures and lowers
+the step to an ordinary typed GS declaration. Renamed equivalent steps
+share the same generated declaration. An alias to a computation retains
+its lazy expression semantics inside the step; explicitly supplied capture
+operands retain ordinary eager argument semantics. Existing proof,
+dependency and collection optimization paths operate on the resulting
+canonical program. Complete source export can reconstruct anonymous steps
+when the source is smaller and recompilation establishes the exact original
+semantic identity.
+
 ### Ordered mathematical relations
 
 ```gs

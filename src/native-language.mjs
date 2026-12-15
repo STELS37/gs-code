@@ -60,7 +60,7 @@ function checkedInvocation(op,callee,args,signature,pos){
     fail("argument types do not match "+callee,pos);
   return {op,type:shape.resultType??signature.resultType,callee,args};
 }
-function nativeParser(source,variableName){
+function nativeParser(source,variableName,inlineStep){
   if(typeof source!=="string")fail("expected source text");
   const ts=lexNative(source);let i=0,usedBinding=false;
   const peek=(offset=0)=>ts[Math.min(i+offset,ts.length-1)].s;
@@ -70,7 +70,7 @@ function nativeParser(source,variableName){
   const ident=(allowReserved=false)=>{const t=take();if(!/^[A-Za-z_][A-Za-z_0-9]*$/.test(t.s)||(!allowReserved&&reserved.has(t.s)))fail("expected identifier",t.pos);return t.s;};
   const type=()=>{const t=take();if(!types.has(t.s))fail("expected native type",t.pos);return t.s;};
   const signatures=new Map();
-  const expr=createNativeExpressionParser({peek,take,match,need,ident,signatures,variableName,
+  const expr=createNativeExpressionParser({peek,take,match,need,ident,type,signatures,variableName,inlineStep,
     peekPosition:()=>ts[Math.min(i,ts.length-1)].pos,checked,checkedInvocation,int,bool,text,fail,
     noteBinding:()=>{usedBinding=true;}});
   return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;usedBinding=false;},reset:()=>{i=0;usedBinding=false;},bindingUsed:()=>usedBinding,position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos};
@@ -226,10 +226,15 @@ export function compileNativeDelta(input,source){
   const baseline=validateNativeProgram(input);
   return compileNativeDeclarations(source,baseline.schema,baseline);
 }
+// Generated iteration declarations share one content identity with the
+// reversible source projection; a name alone never establishes equivalence.
+export function nativeInlineStepName(parameters,resultType,bodyHash){
+  return "gs_step_"+hashObject([parameters,resultType,bodyHash]).slice(0,24);
+}
 function compileNativeDeclarations(source,version,baseline){
   if(version!==schema&&version!==nativeGraphSchema)fail("unknown native program schema");
-  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position,bindingUsed}=nativeParser(source);
-  const existing=new Map((baseline?.functions??[]).map(f=>[f.name,f])),changed=new Set();
+  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position,bindingUsed}=nativeParser(source,undefined,declareInlineStep);
+  const existing=new Map((baseline?.functions??[]).map(f=>[f.name,f])),changed=new Set(),generated=new Map();
   for(const f of existing.values())signatures.set(f.name,{parameterTypes:f.parameters.map(p=>p.type),resultType:f.resultType});
   // Discover each signature once. Body offsets retain forward references
   // without re-reading or re-allocating the declaration's parameter syntax.
@@ -272,6 +277,42 @@ function compileNativeDeclarations(source,version,baseline){
     // Cache the expression facts before a delta's normal signature check.
     for(const root of roots)registerExpression(root);
   }
+  // Closure conversion uses the existing typed declarations and invocation
+  // ABI. Only free variables are captured; computations named by lexical
+  // aliases remain expressions in the step and retain their demand semantics.
+  function declareInlineStep(op,locals,body,args,pos){
+    const variables=locals.slice(),slots=new Map(locals.map((v,i)=>[v.name,i])),captures=[],callees=new Set();
+    mapNativeExpressionGraph([body],e=>{
+      if(isNativeInvocation(e))callees.add(e.callee);
+      if(e.op==="var"&&!slots.has(e.name)){
+        slots.set(e.name,variables.length);variables.push(e);captures.push(e);
+      }
+    });
+    const parameters=variables.map((v,i)=>{
+      let name="gs_arg_"+i;
+      while(callees.has(name))name+="_";
+      return {name,type:v.type};
+    });
+    const [normalized]=mapNativeExpressionGraph([body],(e,children)=>
+      e.op==="var"?{...e,name:parameters[slots.get(e.name)].name}:
+      children===undefined?e:{...e,args:children});
+    admitBindings([normalized]);
+    const signature={parameterTypes:parameters.map(p=>p.type),resultType:normalized.type};
+    const bodyHash=nativeExpressionObjectHash(normalized);
+    let name=nativeInlineStepName(parameters,normalized.type,bodyHash);
+    const same=f=>f&&f.resultType===normalized.type&&f.requires.length===0&&
+      f.ensures.length===1&&f.ensures[0].op==="literal"&&f.ensures[0].value===true&&
+      f.parameters.length===parameters.length&&f.parameters.every((p,i)=>
+        p.name===parameters[i].name&&p.type===parameters[i].type)&&nativeExpressionObjectHash(f.body)===bodyHash;
+    while(signatures.has(name)&&!same(generated.get(name)??(!changed.has(name)&&existing.get(name))))name+="_";
+    const invocation=checkedInvocation(op,name,[...args,...captures],signature,pos);
+    if(!signatures.has(name)){
+      signatures.set(name,signature);
+      generated.set(name,canonicalFunction({name,parameters,resultType:normalized.type,
+        requires:[],ensures:[bool(true)],body:normalized},version));
+    }
+    return invocation;
+  }
   for(const {name,fn,parameters,resultType,env,duplicate,bodyStart} of declarations){
     if(fn){
       restore(bodyStart);
@@ -301,6 +342,20 @@ function compileNativeDeclarations(source,version,baseline){
     admitBindings([body,...requires,...ensures]);
     const declaration={name,parameters,resultType,requires,ensures,body};
     functions.push(baseline?declaration:canonicalFunction(declaration,version));
+  }
+  if(generated.size){
+    // An unused lexical expression cannot introduce a live declaration.
+    // Include only steps reachable from the explicit declarations/deltas.
+    const needed=new Set(),pending=[];
+    for(const f of [...functions,...replacements.values()])
+      for(const root of [f.body,...f.requires,...f.ensures])
+        pending.push(...registerExpression(root).calls.keys());
+    while(pending.length){
+      const name=pending.pop();
+      if(needed.has(name)||!generated.has(name))continue;
+      needed.add(name);pending.push(...nativeDependencies(generated.get(name)));
+    }
+    for(const [name,fn] of generated)if(needed.has(name))functions.push(fn);
   }
   if(baseline){
     if(!declarations.length)fail("empty native delta");

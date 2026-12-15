@@ -147,6 +147,27 @@ test("constructive declarations and compact source deltas share canonical semant
   assert.deepEqual(runNativeProgram(types,"pair",{x:3}),[3n,4n]);
 });
 
+test("inline iteration source deltas publish ordinary verified declarations",async()=>{
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const initial=compileNative("fn total(n:int)->int requires n>=0 ensures result>=0=0;",{schema});
+    const patch="total=iterate(fn(a:int,i:int)=>a+2,n,0);";
+    const candidate=compileNativeDelta(initial,patch),operations=nativeEditDelta(initial,candidate);
+    assert.equal(candidate.functions.length,2);
+    assert.equal(applyNativeEdits(initial,operations).semanticHash,candidate.semanticHash);
+    const session=await createNativeEditSession({program:initial,solver:"native"});
+    try{
+      const request={expectedRevision:0,goals:["total=2*n"],intendedChanges:["total"]};
+      const a=await session.preview({...request,source:patch});
+      const b=await session.preview({...request,operations});
+      assert.equal(a.status,"proven",JSON.stringify(a));
+      assert.equal(a.taskGoals.status,"proven");
+      assert.equal(a.id,b.id);
+      assert.equal((await session.accept({expectedRevision:0,id:a.id})).revision,1);
+      assert.equal((await session.run({expectedRevision:1,function:"total",arguments:{n:7}})).value,"14");
+    }finally{await session.close();}
+  }
+});
+
 test("source delta preview verifies independent goals, preserves contracts and matches typed preview",async()=>{
   const initial=compileNative("fn subtotal(x:int)->int requires x>=0 ensures result==3*x; fn total(x:int)->int requires x>=0 ensures result>=0 = subtotal(x)+1; fn display(x:int)->int requires x>=0 ensures result>=0 = total(x); fn untouched(x:int)->int ensures result==x*x;",{schema:nativeGraphSchema}),
     session=await createNativeEditSession({program:initial}),patch="total = subtotal(x)+fee(x); fn fee(x:int)->int ensures result==2*x;",

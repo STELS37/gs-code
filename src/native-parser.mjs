@@ -15,8 +15,8 @@ for(let head=0;head<8;head++){
 const argumentTable=Array.from({length:2},(_,state)=>Uint8Array.from({length:3},(_,next)=>
   Number(kernel.parser_argument(BigInt(state),BigInt(next)))));
 const callPlans=[kernel.parser_call_iteration(),kernel.parser_call_primitive(),kernel.parser_call_direct()].map(values=>{
-  const [restriction,target,openFirst,initial,binding]=values.map(Number);
-  return Object.freeze({restriction,target,openFirst:!!openFirst,initial,binding});
+  const [restriction,target,openFirst,initial,binding,inline=0]=values.map(Number);
+  return Object.freeze({restriction,target,openFirst:!!openFirst,initial,binding,inline:!!inline});
 });
 const [groupBinding,groupClose,...groupSteps]=kernel.parser_group().map(Number);
 const group=Object.freeze({right:groupBinding,delimiter:String.fromCharCode(groupClose),
@@ -56,20 +56,20 @@ function startProduction(f,rule,left,operatorPos){
   f.chainRight=undefined;
   f.operatorPos=operatorPos;f.pc=0;
 }
-export function createNativeExpressionParser({peek,take,match,need,ident,peekPosition,signatures,variableName,
-  checked,checkedInvocation,int,bool,text,fail,noteBinding}){
+export function createNativeExpressionParser({peek,take,match,need,ident,type,peekPosition,signatures,variableName,
+  checked,checkedInvocation,int,bool,text,fail,noteBinding,inlineStep}){
   // Frames belong to this source cursor and are recycled at each depth.
   // Returned nodes are owned by the semantic tree, not retained by the pool.
-  const frames=[];
+  const frames=[];let parameterSerial=0;
   function enter(level,minimum,scope){
     const f=frames[level]??(frames[level]={minimum:0,tail:null,origin:undefined,left:undefined,
       rule:null,call:null,args:null,operatorPos:0,pc:0,state:0,op:null,callee:null,signature:null});
     f.minimum=minimum;f.tail=tails[0][minimum];f.origin=undefined;f.scope=scope;f.binding=null;
-    f.chainRight=undefined;f.chainPrefix=undefined;
+    f.chainRight=undefined;f.chainPrefix=undefined;f.inline=undefined;
     return f;
   }
   function clearProduction(f){
-    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;
+    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;f.inline=undefined;
   }
   function beginCall(f,mode,token,env,allowCalls){
     const plan=callPlans[mode-7];
@@ -77,6 +77,24 @@ export function createNativeExpressionParser({peek,take,match,need,ident,peekPos
       fail(plan.restriction===1?"iteration in contracts is not implemented in this fragment":
         "function calls in contracts are not implemented in this fragment",token.pos);
     if(plan.openFirst)need("(");
+    if(plan.inline&&peek()==="fn"){
+      if(!inlineStep)fail("inline iteration step requires a function declaration context",token.pos);
+      take();need("(");
+      const scope=new Map(env),parameters=[],names=new Set();
+      if(peek()!==")")do{
+        const name=ident();need(":");const t=type();
+        if(names.has(name))fail("duplicate inline parameter "+name,token.pos);
+        names.add(name);
+        // Temporary lexical identities prevent capture of an outer variable
+        // referenced through an alias with the same user-visible name.
+        const variable={op:"var",name:"$inline_"+parameterSerial++,type:t};
+        parameters.push(variable);scope.set(name,variable);
+      }while(match(","));
+      need(")");need("=>");
+      f.call=plan;f.op=token.s;f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
+      f.inline={scope,parameters,body:undefined};
+      return;
+    }
     let callee,signature;
     if(plan.target){
       callee=plan.target===2?ident():token.s;
@@ -135,14 +153,21 @@ export function createNativeExpressionParser({peek,take,match,need,ident,peekPos
             current.left=current.args[0];current.tail=tails[1][current.minimum];
           }
         }else if(current.call){
-          const next=peek(),action=argumentTable[current.state][next===")"?1:next===","?2:0];
-          if(action){
-            if(action===2)need(",");
-            current.state=1;binding=current.call.binding;
+          const inline=current.inline;
+          if(inline&&!inline.body&&!current.args.length){
+            binding=current.call.binding;scope=inline.scope;
           }else{
-            need(")");
-            current.left=current.signature?checkedInvocation(current.op,current.callee,current.args,current.signature,current.operatorPos):
-              checked(current.op,current.args,current.operatorPos);
+            if(inline&&!inline.body)inline.body=current.args.pop();
+            const next=peek(),action=argumentTable[current.state][next===")"?1:next===","?2:0];
+            if(action){
+              if(action===2)need(",");
+              current.state=1;binding=current.call.binding;
+            }else{
+              need(")");
+              current.left=inline?inlineStep(current.op,inline.parameters,inline.body,current.args,current.operatorPos):
+                current.signature?checkedInvocation(current.op,current.callee,current.args,current.signature,current.operatorPos):
+                checked(current.op,current.args,current.operatorPos);
+            }
           }
         }else{
           const rule=current.rule,plan=rule.construction;

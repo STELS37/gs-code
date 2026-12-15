@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="d7ceb8e24c0a118f0f37356808029f5bca83cb1be7b972cd454e217408c00b31";
+export const semanticHash="b4944f8faacc447c457ff5ea98ed6d57bc9c86b6d70d39c6bec99f7d14d7c68c";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -14,7 +14,7 @@ function f2(){
   return ints((0n),(41n),(1n),(2n));
 }
 function f3(){
-  return ints((1n),(2n),(1n),(1n),(0n));
+  return ints((1n),(2n),(1n),(1n),(0n),(1n));
 }
 function f4(){
   return ints((0n),(0n),(0n),(0n),(0n));

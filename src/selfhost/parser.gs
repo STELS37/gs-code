@@ -28,10 +28,11 @@ fn parser_group() -> ints
 
 // Call plans: [restriction (0 none, 1 iteration, 2 direct),
 // target (0 primitive, 1 current spelling, 2 read named target),
-// open before target, initial list state, argument binding power].
+// open before target, initial list state, argument binding power,
+// optional inline typed step flag].
 fn parser_call_iteration() -> ints
-  ensures result == ints(1,2,1,1,0)
-  = ints(1,2,1,1,0);
+  ensures result == ints(1,2,1,1,0,1)
+  = ints(1,2,1,1,0,1);
 
 fn parser_call_primitive() -> ints
   ensures result == ints(0,0,0,0,0)

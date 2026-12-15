@@ -1927,6 +1927,41 @@ The contextual `let name=expression, ... in expression` production is selected b
 
 On DE3, a graph of 80 consecutive doublings round-tripped through 1241 characters of exported GS source with identical semantic identity and exact execution. Expanding the corresponding tree would require an exponential number of occurrences. This is a source representation result, not a measured inference-token benchmark. The tests also compare aliases to explicit source, verify shadowing and guarded calls, and check flat lists of 500 definitions.
 
+#### Inline iteration steps and canonical closure conversion
+
+The GS-owned iteration call plan admits an inline typed `fn(...)=>expression`
+step. The continuation parser allocates
+temporary lexical identities for its parameters, so an alias referring to
+an outer variable cannot accidentally capture an identically spelled local
+parameter. Closure conversion normalizes the step to an ordinary declaration,
+orders implicit captures by their first structural use, and appends the
+corresponding variable operands to the existing invocation. A computation
+referred to by a lexical alias remains inside the step; it is not eagerly
+evaluated as a captured operand. Explicit capture operands keep the original
+invocation semantics.
+
+Content-derived names use the normalized typed parameters and body graph.
+The compiler reuses only an exactly matching existing declaration and does
+not reuse one scheduled for modification in the same delta. Unused lexical
+steps do not add declarations. The generated closure travels through the
+same typed edit, dependency, contract-verification, graph and optimization
+paths as a named step; it requires no function-valued runtime representation
+or new backend operator. The current syntax applies to native function
+programs and their source deltas.
+
+Complete source export recognizes an exact generated declaration suffix.
+When it can express those steps inline more economically, it checks the
+recompiled program identity before returning the shorter source; otherwise
+it retains the ordinary declarations. Explicit capture parameters in this
+projection preserve the original operand order and eager evaluation.
+In a controlled total-of-scaled-elements example on DE3, the explicit
+generated source occupies 243 characters and the recovered inline source
+105 characters, with the same identity in both native program schemas.
+Tests also exercise lexical shadowing, nested steps, arbitrary-size integers,
+text and vector accumulation, partial calls, source round-trips, collection
+fusion, and a verified source-delta publication. This is a source-size
+measurement, not an inference-token benchmark.
+
 #### Ordered mathematical relations
 
 Ordered comparison rules in the GS-owned syntax module declare their chaining property. The existing continuation parser retains the preceding right operand within the current expression frame and folds adjacent relations into a left-associated lazy conjunction. No additional IR operator, proof theory or backend is required. Grouped expressions and nonordered operators end the chain; existing Boolean equality remains unchanged. The source projection recovers an ordered chain only when adjacent operands are identical typed expressions and the conjunction has the corresponding grouping, preserving semantic identity on recompilation. This applies equally to function bodies, contracts, and parsed task goals. Tests exercise all sixteen adjacent ordered-operator combinations over exact integers, partial calls, grouping, both native program schemas, and synthesis of a bounded result from the compact goal `0<=result<=high`.

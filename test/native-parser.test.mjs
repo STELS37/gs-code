@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {compileNative,compileNativeDelta,runNativeProgram} from "../src/native-language.mjs";
-import {renderNativeSource} from "../src/native-source.mjs";
+import {compileNative,compileNativeDelta,runNativeProgram,nativeDependencies,nativeFunctionTotal} from "../src/native-language.mjs";
+import {compileNativeModule} from "../src/native-codegen.mjs";
+import {renderNativeSource,renderNativeDeclaration} from "../src/native-source.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {nativeFunctions as parser} from "../src/generated/native-parser.mjs";
@@ -188,6 +189,124 @@ test("ordered relation chains share operands and preserve the canonical typed gr
   }
   for(const bad of ["(0<=x)<=10","0<=true<=10","0<=x<","0<=x && x<=10<=true"])
     assert.throws(()=>compileNative("fn f(x:int)->bool="+bad+";"),/GS /);
+});
+
+
+test("inline iteration steps capture lexical values and reuse canonical declarations",async()=>{
+  const source=[
+    "fn times(xs:ints,rate:int)->ints ensures ints_len(result)==ints_len(xs)=map_ints(fn(v:int,i:int)=>v*rate+i,xs);",
+    "fn scaled(ys:ints,k:int)->ints ensures true=map_ints(fn(item:int,index:int)=>item*k+index,ys);",
+    "fn explicit(xs:ints,k:int)->ints ensures true=map_ints(fn(v:int,i:int,q:int)=>v*q+i,xs,k);",
+    "fn total(xs:ints,rate:int)->int ensures true=fold(fn(a:int,v:int,i:int)=>a+v*rate,xs,0);",
+    "fn count(n:int)->int ensures true=iterate(fn(a:int,i:int)=>a+i,n,0);",
+    "fn text_sum(s:text)->int ensures true=fold(fn(a:int,v:int,i:int)=>a+v,s,0);",
+    "fn nested(xs:ints,n:int)->int ensures true=iterate(fn(a:int,i:int)=>a+fold(fn(b:int,v:int,j:int)=>b+v*i,xs,0),n,0);",
+    "fn vector(xs:ints,k:int)->ints ensures true=fold(fn(a:ints,v:int,i:int)=>ints(ints_get(a,0,0)+v*k,ints_get(a,1,0)+i),xs,ints(0,0));",
+    "fn shadow(xs:ints,k:int)->ints ensures true=let old=k in map_ints(fn(k:int,i:int)=>k+old,xs);"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),byName=new Map(p.functions.map(f=>[f.name,f]));
+    const step=byName.get("times").body.callee;
+    assert.match(step,/^gs_step_[a-f0-9]{24}$/);
+    assert.equal(byName.get("scaled").body.callee,step);
+    assert.equal(byName.get("explicit").body.callee,step);
+    assert.deepEqual(byName.get(step).parameters.map(p=>p.type),["int","int","int"]);
+    assert.deepEqual(byName.get("times").body.args.map(a=>a.name),["xs","rate"]);
+    assert.equal(compileNative(renderNativeSource(p),{schema}).semanticHash,p.semanticHash);
+    const changed=compileNativeDelta(p,"times=map_ints(fn(item:int,index:int)=>item*rate+index,xs);");
+    assert.equal(changed.semanticHash,p.semanticHash);
+    const [optimized,plain]=await Promise.all([{}, {collections:false}].map(async options=>
+      (await import("data:text/javascript,"+encodeURIComponent(compileNativeModule(p,options).source))).nativeFunctions));
+    for(const xs of [[],[0n],[1n,-3n,10n**70n]])for(const k of [-2n,0n,5n]){
+      const sum=xs.reduce((a,b)=>a+b,0n),mapped=xs.map((v,i)=>v*k+BigInt(i));
+      for(const [name,args,values,expected] of [
+        ["times",{xs,rate:k},[xs,k],mapped],["scaled",{ys:xs,k},[xs,k],mapped],
+        ["explicit",{xs,k},[xs,k],mapped],["total",{xs,rate:k},[xs,k],sum*k],
+        ["nested",{xs,n:4n},[xs,4n],sum*6n],
+        ["vector",{xs,k},[xs,k],[sum*k,BigInt(xs.length*(xs.length-1)/2)]],
+        ["shadow",{xs,k},[xs,k],xs.map(v=>v+k)]
+      ]){
+        assert.deepEqual(runNativeProgram(p,name,args),expected,name);
+        assert.deepEqual(optimized[name](...values),expected,name);
+        assert.deepEqual(plain[name](...values),expected,name);
+      }
+    }
+    for(const n of [-1n,0n,1n,7n,100n]){
+      const expected=n>0n?n*(n-1n)/2n:0n;
+      assert.equal(runNativeProgram(p,"count",{n}),expected);
+      assert.equal(optimized.count(n),expected);assert.equal(plain.count(n),expected);
+    }
+    for(const s of ["","A","A\\ud83d\\ude00"]){
+      const expected=s.split("").reduce((n,c)=>n+BigInt(c.charCodeAt(0)),0n);
+      assert.equal(runNativeProgram(p,"text_sum",{s}),expected);
+      assert.equal(optimized.text_sum(s),expected);assert.equal(plain.text_sum(s),expected);
+    }
+    const v=await createNativeVerifier({solver:"native"});
+    try{
+      const report=await v.checkProgram(p);
+      assert.equal(report.functions.find(f=>f.name===step).status,"proven");
+      assert.equal(report.functions.find(f=>f.name==="times").status,"proven");
+    }finally{await v.close();}
+    const dead=compileNative("fn f(x:int)->int=let unused=iterate(fn(a:int,i:int)=>a*2+i,5,0) in x;",{schema});
+    assert.equal(dead.semanticHash,compileNative("fn f(x:int)->int=x;",{schema}).semanticHash);
+    const original=byName.get("total").body.callee;
+    const edited=compileNativeDelta(p,original+"=gs_arg_0+gs_arg_1; total=fold(fn(a:int,v:int,i:int)=>a+v*rate,xs,0);");
+    assert.notEqual(edited.functions.find(f=>f.name==="total").body.callee,original);
+    assert.equal(runNativeProgram(edited,"total",{xs:[1n,2n],rate:5n}),15n);
+  }
+});
+
+test("inline step source projection stays compact and preserves explicit dependencies",async()=>{
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative("fn total(xs:ints,rate:int)->int=fold(fn(a:int,v:int,i:int)=>a+v*rate,xs,0);",{schema});
+    const explicit=p.functions.map(f=>renderNativeDeclaration(f)).join("\n\n")+"\n";
+    const compact=renderNativeSource(p);
+    assert.match(compact,/fold\(fn\(/);
+    assert.doesNotMatch(compact,/gs_step_/);
+    assert.ok(compact.length<explicit.length);
+    assert.equal(compileNative(compact,{schema}).semanticHash,p.semanticHash);
+    const step=p.functions[0].body.callee;
+    const extended=compileNativeDelta(p,"fn direct(a:int,v:int,i:int,r:int)->int="+step+"(a,v,i,r);");
+    const exported=renderNativeSource(extended);
+    assert.match(exported,/gs_step_/);
+    assert.equal(compileNative(exported,{schema}).semanticHash,extended.semanticHash);
+    const pipeline=compileNative("fn f(xs:ints,k:int)->int=fold(fn(a:int,v:int,i:int)=>a+v,map_ints(fn(v:int,i:int)=>v*k+i,xs),0);",{schema});
+    const compiled=compileNativeModule(pipeline);
+    assert.ok(compiled.optimization.changes.some(r=>r.function==="f"&&r.method==="collection-demand"&&r.removedMaterializations>0));
+    const m=(await import("data:text/javascript,"+encodeURIComponent(compiled.source))).nativeFunctions;
+    assert.equal(m.f([2n,-3n,7n],4n),27n);
+  }
+});
+
+test("inline steps preserve lazy aliases and do not fuse partial calls unsafely",async()=>{
+  const p=compileNative([
+    "fn partial(x:int)->int requires x>=0 ensures result==x=x;",
+    "fn f(xs:ints,x:int)->int=let q=partial(x) in fold(fn(a:int,v:int,i:int)=>a+(v==0?q:v),xs,0);",
+    "fn g(xs:ints,x:int)->int=ints_len(map_ints(fn(v:int,i:int)=>partial(v+x),xs));",
+    "fn explicit(xs:ints,x:int)->ints=map_ints(fn(v:int,i:int,c:int)=>v+c,xs,partial(x));"
+  ].join("\n"));
+  const generated=p.functions.find(f=>f.name===p.functions.find(f=>f.name==="f").body.callee);
+  assert.ok(nativeDependencies(generated).includes("partial"));
+  assert.equal(nativeFunctionTotal(p,generated.name),false);
+  for(const options of [{},{collections:false}]){
+    const compiled=compileNativeModule(p,options);
+    const m=(await import("data:text/javascript,"+encodeURIComponent(compiled.source))).nativeFunctions;
+    assert.equal(m.f([],-1n),0n);assert.equal(m.f([1n,2n],-1n),3n);
+    assert.throws(()=>m.f([0n],-1n),e=>e.callee==="partial");
+    assert.throws(()=>m.g([-2n],1n),e=>e.callee==="partial");
+    assert.throws(()=>m.explicit([],-1n),e=>e.callee==="partial");
+    assert.equal(runNativeProgram(p,"f",{xs:[1n,2n],x:-1n}),3n);
+    assert.throws(()=>runNativeProgram(p,"f",{xs:[0n],x:-1n}),e=>e.callee==="partial");
+  }
+  for(const body of [
+    "map_ints(fn(v:int,v:int)=>v,xs)",
+    "map_ints(fn(v:bool,i:int)=>v,xs)",
+    "map_ints(fn(v:int)=>v,xs)",
+    "fold(fn(a:int,v:int,i:int)=>true,xs,0)",
+    "map_ints(fn(v:int,i:int)=>missing,xs)",
+    "map_ints(fn(v:int,i:int)=>v)",
+    "map_ints(fn(v:int,i:int)=>v,xs,0)"
+  ])assert.throws(()=>compileNative("fn f(xs:ints)->ints="+body+";"),/GS /,body);
 });
 
 test("lexical definitions preserve the canonical typed program, scopes and lazy branches",async()=>{
