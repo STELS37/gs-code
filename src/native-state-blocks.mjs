@@ -9,6 +9,7 @@ import {readNativeStateBlockFile} from "./native-state-block-pack.mjs";
 import {ensureDirectory,publishFile,syncDirectory} from "./native-journal.mjs";
 import {lazyNativeSequence,lazyNativeTypedStorage,nativeSequenceCommonEdge,nativeSequenceEqualRange,nativeSequenceValues,isNativeSequence} from "./native-persistent-sequence.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeCaseType,nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionStorage,persistentNativeSequenceValue,encodeNativeValue,decodeNativeValue,variant,nativeEqual} from "./native-values.mjs";
+import {validNativeWireValue} from "./native-sequence-delta.mjs";
 export const nativeStateTreeIdentity="gs-code/native-state-tree-v1";
 const leafSize=1024,fanout=32,leafSchema="gs-code/native-state-leaf-v1",branchSchema="gs-code/native-state-branch-v1";
 const typedLeafSchema="gs-code/native-state-typed-leaf-v1",typedBranchSchema="gs-code/native-state-typed-branch-v1";
@@ -32,27 +33,12 @@ export function nativeStateContainsCollection(type){
   if(nativeSequenceElementType(type))return true;
   return (nativeRecordFields(type)??nativeChoiceCases(type)??[]).some(f=>nativeStateContainsCollection(f.type));
 }
-function validWire(type,value){
-  if(type==="int")return typeof value==="string"&&decimal.test(value);
-  if(type==="bool")return typeof value==="boolean";
-  if(type==="text")return typeof value==="string";
-  const element=nativeSequenceElementType(type);
-  if(element)return Array.isArray(value)&&value.every(v=>validWire(element,v));
-  const fields=nativeRecordFields(type);
-  if(fields)return exact(value,fields.map(f=>f.name))&&fields.every(f=>validWire(f.type,value[f.name]));
-  if(nativeChoiceCases(type)){
-    if(!exact(value,["tag","value"]))return false;
-    const selected=nativeCaseType(type,value.tag);
-    return selected!==undefined&&validWire(selected,value.value);
-  }
-  return false;
-}
 // This is a recursive directory of typed values, not a second sequence
 // format. Products without collections keep their existing compact wire ABI.
 export function validNativeStateValueRef(type,ref,{legacyInline=false}={}){
   const element=nativeSequenceElementType(type);
   if(element&&exact(ref,["sequence"]))return refValid(ref.sequence)&&refType(ref.sequence)===type;
-  if(exact(ref,["value"]))return type!=="ints"&&(legacyInline||!nativeStateContainsCollection(type))&&validWire(type,ref.value);
+  if(exact(ref,["value"]))return type!=="ints"&&(legacyInline||!nativeStateContainsCollection(type))&&validNativeWireValue(type,ref.value);
   if(element||!nativeStateContainsCollection(type))return false;
   const fields=nativeRecordFields(type);
   if(fields)return exact(ref,["fields"])&&exact(ref.fields,fields.map(f=>f.name))&&

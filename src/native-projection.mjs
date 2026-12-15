@@ -1,6 +1,6 @@
 import {createDataflowQueue} from "./native-dataflow.mjs";
 import {compileNativePresentation} from "./native-presentation.mjs";
-import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordValueObject,nativeGenericSequenceType,nativeCollectionAt} from "./native-values.mjs";
+import {isNativeType,encodeNativeValue,nativeEqual,nativeRecordValueObject,nativeGenericSequenceType,nativeCollectionAt,nativeSequenceElementType} from "./native-values.mjs";
 // A read-only semantic graph derived from the same typed expression IR as
 // native state. Only changed values invalidate their direct consumers.
 import {parseNativeStateSource,validateNativeExpression,nativeArguments,evaluateNative} from "./native-language.mjs";
@@ -247,7 +247,7 @@ export function createNativeProjection(graph,initialState,{resources=nativeResou
         evaluated++;
         if(nativeEqual(values.get(key),value))continue;
         if(output&&(!viewNames||viewNames.has(node.descriptor.name))){
-          const sequence=compactSequences&&node.descriptor.type==="ints"?planNativeSequenceDelta(values.get(key),value):null;
+          const sequence=compactSequences&&nativeSequenceElementType(node.descriptor.type)?planNativeSequenceDelta(values.get(key),value,{type:node.descriptor.type}):null;
           if(sequence)sequenceChanges.push([node.descriptor.name,sequence]);
           else viewChanges.push([node.descriptor.name,encoded(value)]);
         }

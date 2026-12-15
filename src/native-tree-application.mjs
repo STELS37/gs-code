@@ -6,7 +6,7 @@ import {createNativeProjectionReader} from "./native-projection.mjs";
 import {createNativeApplicationDemand} from "./native-application-demand.mjs";
 import {encodeNativeTreeReceipt} from "./native-state-tree.mjs";
 import {NativeStateConflictError} from "./native-state.mjs";
-import {encodeNativeValue,nativeEqual} from "./native-values.mjs";
+import {encodeNativeValue,nativeEqual,nativeSequenceElementType} from "./native-values.mjs";
 import {planNativeSequenceDelta} from "./native-sequence-delta.mjs";
 
 const wire=values=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,encodeNativeValue(v)]));
@@ -34,7 +34,7 @@ export function createNativeTreeApplicationState({store,contract,graph,invalid})
       if(names&&!names.has(v.name))continue;
       const binding="view."+v.name,a=before.typedValue(binding),b=after.typedValue(binding);
       if(nativeEqual(a,b))continue;
-      const sequence=compact&&v.type==="ints"?planNativeSequenceDelta(a,b):null;
+      const sequence=compact&&nativeSequenceElementType(v.type)?planNativeSequenceDelta(a,b,{type:v.type}):null;
       if(sequence)Object.defineProperty(sequences,v.name,{value:sequence,enumerable:true});
       else Object.defineProperty(values,v.name,{value:b,enumerable:true});
     }
@@ -90,7 +90,7 @@ export function createNativeTreeApplicationState({store,contract,graph,invalid})
         const state={},sequences={state:{},views:changes.sequences};
         for(const c of result.changed){
           const type=contract.fields.find(f=>f.name===c.field).type;
-          const sequence=compact&&type==="ints"?planNativeSequenceDelta(c.before,c.after):null;
+          const sequence=compact&&nativeSequenceElementType(type)?planNativeSequenceDelta(c.before,c.after,{type}):null;
           Object.defineProperty(sequence?sequences.state:state,c.field,
             {value:sequence??encodeNativeValue(c.after),enumerable:true});
         }

@@ -1,74 +1,99 @@
-// Exact edit encoding for the existing flat native integer-sequence value.
+// Exact edit encoding for recursively typed native sequence values.
 // Offsets refer to the original sequence, not the progressively edited one.
 // A compact representation is chosen by actual JSON value length; recovery
 // is independent of the planning heuristic and of the original operation.
-import {isNativeSequence,knownNativeSequence,nativeSequenceValues,nativeSequenceCommonEdge,nativeSequenceAt} from "./native-persistent-sequence.mjs";
+import {isNativeSequence,knownNativeSequence,nativeSequenceValues,nativeSequenceCommonEdge,nativeSequenceAt,visitNativeSequenceDifferences} from "./native-persistent-sequence.mjs";
+import {nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionStorage,encodeNativeValue,nativeRecordFields,nativeChoiceCases,nativeCaseType,nativeEqual} from "./native-values.mjs";
+import {nativeStructuralFlatEqual} from "./native-value-equality.mjs";
 const fail=m=>{throw new Error("GS sequence delta: "+m);};
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const decimal=x=>typeof x==="string"&&/^(0|-?[1-9][0-9]*)$/.test(x);
 const exact=(x,keys)=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const encoded=x=>typeof x==="bigint"?x.toString():x;
-function arrayBytes(values,start=0,end=values.length){
+// Shared canonical wire admission, usable by the browser, durable
+// stores and the sequence codec. Decimal-looking text stays text.
+export function validNativeWireValue(type,value){
+  if(type==="int")return decimal(value);
+  if(type==="bool")return typeof value==="boolean";
+  if(type==="text")return typeof value==="string";
+  const element=nativeSequenceElementType(type);
+  if(element)return Array.isArray(value)&&Array.from(value).every(v=>validNativeWireValue(element,v));
+  const fields=nativeRecordFields(type);
+  if(fields)return exact(value,fields.map(f=>f.name))&&fields.every(f=>validNativeWireValue(f.type,value[f.name]));
+  if(nativeChoiceCases(type)){
+    if(!exact(value,["tag","value"]))return false;
+    const selected=nativeCaseType(type,value.tag);
+    return selected!==undefined&&validNativeWireValue(selected,value.value);
+  }
+  return false;
+}
+function codec(type,typed=false){
+  if(type==="ints")return {encode:encoded,equal:(a,b)=>a===b,min:3};
+  if(!nativeSequenceElementType(type))fail("expected sequence type");
+  return {encode:typed?encodeNativeValue:v=>v,equal:typed?nativeEqual:nativeStructuralFlatEqual,min:2};
+}
+function arrayBytes(values,start,end,c,limit=Infinity){
   let bytes=2+Math.max(0,end-start-1);
-  if(Array.isArray(values)){for(let i=start;i<end;i++)bytes+=encoded(values[i]).length+2;}
-  else for(const value of nativeSequenceValues(values,start,end))bytes+=encoded(value).length+2;
+  for(const value of nativeSequenceValues(values,start,end)){
+    const wire=c.encode(value);
+    bytes+=c.min===3?wire.length+2:JSON.stringify(wire).length;
+    if(bytes>=limit)return bytes;
+  }
   return bytes;
 }
 // Descriptor [original start, remove count, new start, new end].
-const rangeBytes=(after,r)=>4+String(r[0]).length+String(r[1]).length+arrayBytes(after,r[2],r[3]);
-const patchBytes=(before,ranges,after)=>22+String(before.length).length+
-  Math.max(0,ranges.length-1)+ranges.reduce((n,r)=>n+rangeBytes(after,r),0);
-// Compact a local insertion, deletion, append or replacement by removing
-// the common prefix and suffix. For positional edits of equal length,
-// preserve every unchanged island when this reduces the encoded cost.
-export function planNativeSequenceDelta(before,after,{journal=false}={}){
-  if(!isNativeSequence(before)||!isNativeSequence(after))fail("expected sequences");
+const rangeBytes=(after,r,c,limit)=>4+String(r[0]).length+String(r[1]).length+arrayBytes(after,r[2],r[3],c,limit);
+const patchBytes=(before,ranges,after,c)=>22+String(before.length).length+
+  Math.max(0,ranges.length-1)+ranges.reduce((n,r)=>n+rangeBytes(after,r,c),0);
+function differenceRanges(before,after,lo,hi,equal){
+  const result=[];
+  visitNativeSequenceDifferences(before,after,lo,hi,equal,i=>{
+    const last=result.at(-1);
+    if(last&&last[3]===i){last[1]++;last[3]++;}
+    else result.push([i,1,i,i+1]);
+  });
+  return result;
+}
+// Original coordinates and exact structural equality, independent of
+// the physical sequence geometry. For sparse equal-length mutations,
+// shared immutable intervals are skipped before costing a wire payload.
+export function planNativeSequenceDelta(before,after,{journal=false,type=nativeGenericSequenceType(before)??nativeGenericSequenceType(after)??"ints"}={}){
+  const ta=nativeGenericSequenceType(before),tb=nativeGenericSequenceType(after);
+  if(ta!==tb||ta&&ta!==type)fail("sequence type mismatch");
+  if(!ta&&(!isNativeSequence(before)||!isNativeSequence(after)))fail("expected sequences");
   if(before===after)return null;
-  // Canonical wire arrays produced by these roots can share their exact
-  // typed identity. Use it only when both sides have private provenance.
-  const x=knownNativeSequence(before),y=knownNativeSequence(after);
-  if(x&&y){before=x;after=y;}
+  const c=codec(type,Boolean(ta));
+  if(ta){before=nativeCollectionStorage(before);after=nativeCollectionStorage(after);}
+  else if(type==="ints"){
+    const x=knownNativeSequence(before),y=knownNativeSequence(after);
+    if(x&&y){before=x;after=y;}
+  }
   let a=before.length,b=after.length;
-  const lo=nativeSequenceCommonEdge(before,after);
+  const lo=nativeSequenceCommonEdge(before,after,false,Math.min(a,b),c.equal);
   if(lo===a&&lo===b)return null;
-  const suffix=nativeSequenceCommonEdge(before,after,true,Math.min(a,b)-lo);
+  const suffix=nativeSequenceCommonEdge(before,after,true,Math.min(a,b)-lo,c.equal);
   a-=suffix;b-=suffix;
-  const one=[lo,a-lo,lo,b],oneBytes=rangeBytes(after,one);
+  const one=[lo,a-lo,lo,b];
   let ranges=[one];
   if(a===b&&a>lo){
-    const sparse=[];let bytes=0,i=lo,start=-1;
-    const right=nativeSequenceValues(after,lo,b);
-    for(const value of nativeSequenceValues(before,lo,a)){
-      const changed=value!==right.next().value;
-      if(changed&&start<0)start=i;
-      if(!changed&&start>=0){
-        const r=[start,i-start,start,i];
-        bytes+=rangeBytes(after,r)+(sparse.length?1:0);
-        if(bytes>=oneBytes)break;
-        sparse.push(r);start=-1;
-      }
-      i++;
+    const sparse=differenceRanges(before,after,lo,a,c.equal);
+    if(sparse.length>1){
+      const sparseBytes=Math.max(0,sparse.length-1)+sparse.reduce((n,r)=>n+rangeBytes(after,r,c),0);
+      // If the contiguous envelope is provably larger, never encode
+      // or even visit its unchanged cells to estimate a size.
+      const lower=4+String(lo).length+String(a-lo).length+2+Math.max(0,b-lo-1)+(b-lo)*c.min;
+      if(sparseBytes<lower||sparseBytes<rangeBytes(after,one,c,sparseBytes+1))ranges=sparse;
     }
-    if(i===a&&start>=0){
-      const r=[start,i-start,start,i];
-      bytes+=rangeBytes(after,r)+(sparse.length?1:0);sparse.push(r);
-    }
-    if(i===a&&bytes<oneBytes&&sparse.length)ranges=sparse;
   }
-  const cost=patchBytes(before,ranges,after)+(journal?0:40);
-  // The legacy wire value is the complete after array. A journal entry
-  // formerly retained both before and after; its exact committed base is
-  // already bound by the journal's revision and state fingerprint.
-  const lower=n=>n?4*n+1:2;
+  const cost=patchBytes(before,ranges,after,c)+(journal?0:40);
+  const lower=n=>n?(c.min+1)*n+1:2;
   const minimum=lower(after.length)+(journal?lower(before.length)+7:0);
   if(cost>=minimum){
-    const full=arrayBytes(after)+(journal?arrayBytes(before)+7:0);
+    const full=arrayBytes(after,0,after.length,c,cost)+(journal?arrayBytes(before,0,before.length,c,cost)+7:0);
     if(cost>=full)return null;
   }
-  return {length:before.length,edits:ranges.map(([at,remove,start,end])=>{
-    const insert=Array.from(nativeSequenceValues(after,start,end),encoded);
-    return [at,remove,insert];
-  })};
+  return {length:before.length,edits:ranges.map(([at,remove,start,end])=>
+    [at,remove,Array.from(nativeSequenceValues(after,start,end),c.encode)])};
 }
 export function validateNativeSequenceDelta(before,patch){
   if(!isNativeSequence(before))fail("base length or patch shape mismatch");
@@ -96,11 +121,16 @@ export function validateNativeEditCoordinates(baseLength,patch,empty){
   if(!integer(length)||length>4294967295)fail("result length is not representable");
   return length;
 }
-export function applyNativeSequenceDelta(before,patch){
-  // The wire ABI still owns a flat string array. Typed resident splices
-  // use nativeSequenceSplices with the same original-coordinate validation boundary.
+export function applyNativeSequenceDelta(before,patch,type="ints"){
+  // The wire ABI is flat at the outer sequence, not at nested elements.
+  // Insertions are admitted recursively before publishing any part.
   if(!Array.isArray(before))fail("expected flat wire sequence");
-  const length=validateNativeSequenceDelta(before,patch),next=new Array(length);
+  const element=nativeSequenceElementType(type);
+  if(!element)fail("expected sequence type");
+  const length=type==="ints"?validateNativeSequenceDelta(before,patch):validateNativeEditCoordinates(before.length,patch,(at,remove,insert)=>{
+    if(!Array.from(insert).every(v=>validNativeWireValue(element,v)))fail("invalid inserted typed value");
+    return remove===insert.length&&insert.every((v,i)=>nativeStructuralFlatEqual(v,before[at+i]));
+  }),next=new Array(length);
   let read=0,write=0;
   for(const [at,remove,insert] of patch.edits){
     while(read<at)next[write++]=before[read++];

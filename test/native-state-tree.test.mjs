@@ -296,7 +296,7 @@ test("typed tree application supports cold bounded ranges for nested sequence el
   const app=await createNativeApplication(opts);
   try{
     assert.equal(app.contract.transaction.sequenceRanges,true);
-    assert.equal(app.contract.transaction.sequenceDelta,undefined);
+    assert.equal(app.contract.transaction.sequenceDelta,true);
     assert.equal(app.storageMetrics().readNodes,0);
     const value=app.demand({contractHash:app.contract.contractHash,ranges:[
       {binding:"state.rows",start:n-2,count:2},{binding:"view.exposed",start:n-1,count:1}]});

@@ -4,9 +4,9 @@ import {statSync} from "node:fs";
 import path from "node:path";
 import {compileNativeState,establishNativeState,prepareNativeStateRequest,nativeStateExecutionInfo,NativeStateConflictError} from "./native-state.mjs";
 import {nativeArguments} from "./native-language.mjs";
-import {encodeNativeValue,nativeEqual} from "./native-values.mjs";
+import {encodeNativeValue,nativeEqual,nativeSequenceElementType} from "./native-values.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {planNativeSequenceDelta,validateNativeSequenceDelta} from "./native-sequence-delta.mjs";
+import {planNativeSequenceDelta,validateNativeSequenceDelta,applyNativeSequenceDelta} from "./native-sequence-delta.mjs";
 import {knownNativeSequence,nativeSequenceSplices,persistentNativeSequence} from "./native-persistent-sequence.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {readNativeStatePageRange,openNativeStatePageSnapshot} from "./native-state-pages.mjs";
@@ -69,13 +69,15 @@ export function openNativeStateJournal(directory,input){
       const field=fields.get(item.field),before=state[item.field];
       let canonical;
       if(Object.hasOwn(item,"sequence")){
-        if(field.type!=="ints"||Object.keys(item).length!==2)throw new Error("Invalid native runtime sequence delta");
+        if(!nativeSequenceElementType(field.type)||Object.keys(item).length!==2)throw new Error("Invalid native runtime sequence delta");
         // The base is already canonical. The shared codec checks every
         // insertion, so unchanged integers need no decode/encode roundtrip.
-        const base=knownNativeSequence(before)??persistentNativeSequence(before.map(BigInt));
-        validateNativeSequenceDelta(base,item.sequence);
-        const next=nativeSequenceSplices(base,item.sequence.edits.map(([at,remove,insert])=>({at,remove,insert:insert.map(BigInt)})));
-        canonical=Object.freeze(encodeNativeValue(next));
+        if(field.type==="ints"){
+          const base=knownNativeSequence(before)??persistentNativeSequence(before.map(BigInt));
+          validateNativeSequenceDelta(base,item.sequence);
+          const next=nativeSequenceSplices(base,item.sequence.edits.map(([at,remove,insert])=>({at,remove,insert:insert.map(BigInt)})));
+          canonical=Object.freeze(encodeNativeValue(next));
+        }else canonical=Object.freeze(applyNativeSequenceDelta(before,item.sequence,field.type));
       }else{
         if(!nativeEqual(before,item.before))throw new Error("Invalid native runtime delta");
         const typed=nativeArguments({parameters:[field]},{[item.field]:item.after}).get(item.field);
@@ -147,7 +149,7 @@ export function openNativeStateJournal(directory,input){
       let entry;
       try{
         const changed=result.changed.map(item=>{
-          const sequence=fields.get(item.field).type==="ints"?planNativeSequenceDelta(item.before,item.after,{journal:true}):null;
+          const sequence=nativeSequenceElementType(fields.get(item.field).type)?planNativeSequenceDelta(item.before,item.after,{journal:true,type:fields.get(item.field).type}):null;
           return sequence?{field:item.field,sequence}:item;
         });
         entry=journal.append(head,{expectedRevision:revision(),beforeHash:stateHash,

@@ -2,13 +2,19 @@
 // dependency. Desktop, mobile and browser renderers consume the same updates.
 import {nativeRepeatNodes,nativeCollectionKeys,nativeOccurrenceId,nativeItemValue,nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
-import {applyNativeSequenceDelta} from "./native-sequence-delta.mjs";
+import {applyNativeSequenceDelta,validNativeWireValue} from "./native-sequence-delta.mjs";
+import {nativeSequenceElementType} from "./native-values.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const own=(x,k)=>Object.hasOwn(x,k);
 const fail=m=>{throw new Error("GS application replica: "+m);};
 const fingerprint=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
-const validValue=(type,value)=>type==="int"?typeof value==="string"&&/^(0|-?[1-9]\d*)$/.test(value):
-  type==="bool"?typeof value==="boolean":type==="text"?typeof value==="string":type==="ints"?Array.isArray(value)&&Array.from(value).every(v=>validValue("int",v)):false;
+// Keep immutable copies at the replica boundary; a nested payload
+// returned by the transport must not mutate a committed client revision.
+function immutableWire(value){
+  if(Array.isArray(value))return Object.freeze(value.map(immutableWire));
+  if(object(value))return Object.freeze(Object.fromEntries(Object.entries(value).map(([k,v])=>[k,immutableWire(v)])));
+  return value;
+}
 export function createNativeAppReplica(contract,initial,{demand=()=>[],presentationDemand=false}={}){
   const plan=presentationDemand?nativePresentationDemandPlan(contract):undefined;
   const definitions=plan?.fields??{state:new Map(contract.fields.map(f=>[f.name,f.type])),view:new Map(contract.views.map(v=>[v.name,v.type]))};
@@ -19,8 +25,8 @@ export function createNativeAppReplica(contract,initial,{demand=()=>[],presentat
     if(!object(input))fail("invalid "+scope+" values");
     const expected=definitions[scope],keys=Object.keys(input);
     if(full&&(keys.length!==expected.size||[...expected.keys()].some(key=>!own(input,key))))fail("incomplete "+scope+" values");
-    for(const key of keys)if(!expected.has(key)||!validValue(expected.get(key),input[key]))fail("invalid "+scope+" value "+key);
-    return new Map(Object.entries(input).map(([key,value])=>[key,Array.isArray(value)?Object.freeze([...value]):value]));
+    for(const key of keys)if(!expected.has(key)||!validNativeWireValue(expected.get(key),input[key]))fail("invalid "+scope+" value "+key);
+    return new Map(Object.entries(input).map(([key,value])=>[key,immutableWire(value)]));
   }
   function identity(value){
     if(!object(value)||value.contractHash!==contract.contractHash||value.modelHash!==contract.modelHash||
@@ -89,8 +95,17 @@ export function createNativeAppReplica(contract,initial,{demand=()=>[],presentat
           !object(sequences.state)||!object(sequences.views))fail("invalid sequence delta envelope");
         for(const [scope,full,edits] of [["state",state,sequences.state],["view",view,sequences.views]]){
           for(const [key,edit] of Object.entries(edits)){
-            if(full.has(key)||definitions[scope].get(key)!=="ints")fail("invalid sequence delta target "+key);
-            full.set(key,Object.freeze(applyNativeSequenceDelta(head[scope].get(key),edit)));
+            const type=definitions[scope].get(key);
+            if(full.has(key)||!nativeSequenceElementType(type))fail("invalid sequence delta target "+key);
+            // Reuse existing immutable cells. Only newly inserted wire
+            // objects need an immutable copy, not the entire collection.
+            const next=applyNativeSequenceDelta(head[scope].get(key),edit,type);
+            let shift=0;
+            for(const [at,remove,insert] of edit.edits){
+              for(let i=0;i<insert.length;i++)next[at+shift+i]=immutableWire(insert[i]);
+              shift+=insert.length-remove;
+            }
+            full.set(key,Object.freeze(next));
           }
         }
       }

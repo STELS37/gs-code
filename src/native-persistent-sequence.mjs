@@ -356,11 +356,19 @@ export function describeNativeSequenceSharing(sequences){
 // Compare an exact ordinal interval without slicing or loading shared lazy
 // leaves. This is used when a durable canonical block intersects more
 // than one changed region of the interpreter's persistent geometry.
-export function nativeSequenceEqualRange(a,b,start,end,equal=(a,b)=>a===b){
+export function nativeSequenceEqualRange(a,b,start,end,equal=(a,b)=>a===b,otherStart=start){
+  return compareRange(a,b,start,end,equal,otherStart);
+}
+// Visit only changed cells in two aligned ranges. A shared node with
+// equal local coordinates establishes equality of its entire interval.
+export function visitNativeSequenceDifferences(a,b,start,end,equal,visit){
+  return compareRange(a,b,start,end,equal,start,visit);
+}
+function compareRange(a,b,start,end,equal,otherStart,visit){
   if(!isStorage(a)||!isStorage(b)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
-    start<0||end<start||end>Math.min(a.length,b.length))fail("invalid comparison range");
-  if(a===b||start===end)return true;
-  const stack=value=>{
+    !Number.isSafeInteger(otherStart)||start<0||otherStart<0||end<start||end>a.length||otherStart+end-start>b.length)fail("invalid comparison range");
+  if(a===b&&start===otherStart||start===end)return true;
+  const stack=(value,from,to)=>{
     const parts=[];
     function cover(node,lo,hi){
       if(lo===0&&hi===node.length||node.height===1){parts.push({node,lo,hi});return;}
@@ -368,15 +376,16 @@ export function nativeSequenceEqualRange(a,b,start,end,equal=(a,b)=>a===b){
       if(hi>split)cover(node.right,Math.max(0,lo-split),hi-split);
       if(lo<split)cover(node.left,lo,Math.min(hi,split));
     }
-    cover(isNativePersistentStorage(value)?roots.get(value):{values:value,length:value.length,height:1},start,end);
+    cover(isNativePersistentStorage(value)?roots.get(value):{values:value,length:value.length,height:1},from,to);
     return parts;
   };
-  const x=stack(a),y=stack(b);
+  const x=stack(a,start,end),y=stack(b,otherStart,otherStart+end-start);
   function expand(parts){
     const {node,lo,hi}=parts.pop(),split=node.left.length;
     if(hi>split)parts.push({node:node.right,lo:Math.max(0,lo-split),hi:hi-split});
     if(lo<split)parts.push({node:node.left,lo,hi:Math.min(hi,split)});
   }
+  let ordinal=start;
   while(x.length&&y.length){
     const l=x.at(-1),r=y.at(-1),n=Math.min(l.hi-l.lo,r.hi-r.lo);
     if(l.node!==r.node||l.lo!==r.lo){
@@ -386,9 +395,11 @@ export function nativeSequenceEqualRange(a,b,start,end,equal=(a,b)=>a===b){
         continue;
       }
       const lv=l.node.values,rv=r.node.values;
-      for(let i=0;i<n;i++)if(!equal(lv[l.lo+i],rv[r.lo+i]))return false;
+      for(let i=0;i<n;i++)if(!equal(lv[l.lo+i],rv[r.lo+i])){
+        if(!visit||visit(ordinal+i,lv[l.lo+i],rv[r.lo+i])===false)return false;
+      }
     }
-    l.lo+=n;r.lo+=n;
+    ordinal+=n;l.lo+=n;r.lo+=n;
     if(l.lo===l.hi)x.pop();if(r.lo===r.hi)y.pop();
   }
   return !x.length&&!y.length;

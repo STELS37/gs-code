@@ -181,3 +181,76 @@ test("real HTTP append transfers compact state and derived-view edits with ident
     t.diagnostic(JSON.stringify({keys:keys.length,legacyBytes:legacy.bytes,compactBytes:compact.bytes,ratio:legacy.bytes/compact.bytes}));
   }finally{await a.close();await b.close();}
 });
+
+test("recursive typed sequence edits preserve canonical cells and skip unchanged persistent intervals",async()=>{
+  const {nativeArguments}=await import("../src/native-language.mjs"),{encodeNativeValue,nativeCollectionStorage,persistentNativeSequenceValue}=await import("../src/native-values.mjs"),
+    {nativeTypedStorageSet,lazyNativeTypedStorage}=await import("../src/native-persistent-sequence.mjs");
+  const type="seq(record(id:int,labels:seq(text),ok:bool))",n=65536;
+  let reads=0;
+  const cell=i=>Object.freeze({id:BigInt(i),labels:persistentNativeSequenceValue("seq(text)",["001","a"]),ok:false});
+  const before=persistentNativeSequenceValue(type,lazyNativeTypedStorage(n,(at,count)=>{
+    reads+=count;return Array.from({length:count},(_,i)=>cell(at+i));
+  }));
+  let storage=nativeCollectionStorage(before);
+  storage=nativeTypedStorageSet(storage,17n,Object.freeze({...cell(17),ok:true}));
+  storage=nativeTypedStorageSet(storage,60001n,Object.freeze({...cell(60001),id:9007199254740993123456789n}));
+  const after=persistentNativeSequenceValue(type,storage);
+  const baseReads=reads,patch=planNativeSequenceDelta(before,after,{type});
+  assert.equal(patch.edits.length,2);
+  assert.deepEqual(patch.edits.map(e=>e.slice(0,2)),[[17,1],[60001,1]]);
+  assert.ok(reads-baseReads<=2048,"decoded "+(reads-baseReads));
+  const expected=Array.from({length:n},(_,i)=>({id:String(i),labels:["001","a"],ok:false}));
+  const result=applyNativeSequenceDelta(expected,patch,type);
+  assert.equal(result[1000],expected[1000]);
+  assert.deepEqual(result[17],{id:"17",labels:["001","a"],ok:true});
+  assert.deepEqual(result[60001],{id:"9007199254740993123456789",labels:["001","a"],ok:false});
+  for(const invalid of [{id:"01",labels:["a"],ok:true},{id:"1",labels:[1],ok:true},{id:"1",labels:["a"],ok:1},{id:"1",labels:["a"],ok:true,extra:0}]){
+    assert.throws(()=>applyNativeSequenceDelta(expected,{length:n,edits:[[17,1,[invalid]]]},type),/invalid inserted typed value/);
+  }
+  const cases="seq(choice(flag:bool,word:text))",a=[{tag:"flag",value:true},{tag:"word",value:"01"},...Array(200).fill({tag:"word",value:"x"})],b=a.slice();
+  b[1]={tag:"word",value:"002"};
+  const edit=planNativeSequenceDelta(a,b,{type:cases});
+  assert.deepEqual(applyNativeSequenceDelta(a,edit,cases),b);
+  assert.throws(()=>applyNativeSequenceDelta(a,{length:a.length,edits:[[0,1,[{tag:"absent",value:0}]]]},cases),/invalid inserted/);
+  const fn={parameters:[{name:"xs",type}]};
+  const admitted=nativeArguments(fn,{xs:expected.slice(0,128)},{persistentSequences:true}).get("xs");
+  assert.deepEqual(encodeNativeValue(admitted),expected.slice(0,128));
+});
+
+test("typed application compact receipts reconstruct independent replica state and replay native journal",async t=>{
+  const source=[
+    "state rows:seq(record(id:int,tags:seq(text))); state stamp:int;",
+    "view exposed:seq(record(id:int,tags:seq(text)))=state.rows;",
+    "view count:int=seq_len(state.rows);",
+    'op edit(i:int,id:int) set rows=seq_set(before.rows,arg.i,record(id:arg.id,tags:seq(text,"001","new"))) set stamp=before.stamp+1;',
+    'screen "Typed"; value count "Count" view.count; end;'
+  ].join("\n"),initial={rows:Array.from({length:2048},(_,i)=>({id:String(i),tags:["old","001"]})),stamp:"0"},
+    root=mkdtempSync(path.join(tmpdir(),"gs-typed-delta-"));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  for(const backend of ["native","tree"]){
+    const dir=path.join(root,backend),options={model:source,storePath:dir,stateBackend:backend,solver:"native"};
+    const app=await createNativeApplication({...options,initialState:initial});
+    let expected;
+    try{
+      assert.equal(app.contract.transaction.sequenceDelta,true);
+      const initialSnapshot=app.snapshot(),replica=createNativeAppReplica(app.contract,initialSnapshot);
+      const request={...replica.identity(),operation:"edit",arguments:{i:1999,id:"9007199254740993123456789"},response:"sequence-delta"};
+      const result=app.invoke("apply",request);
+      assert.equal(result.status,"applied");
+      assert.ok(result.delta.sequences.state.rows);assert.ok(result.delta.sequences.views.exposed);
+      assert.ok(JSON.stringify(result).length<1800);
+      const bad=structuredClone(result);bad.delta.sequences.views.exposed.edits[0][2][0].id="001";
+      assert.throws(()=>replica.applyDelta(bad),/invalid inserted typed value/);
+      assert.equal(replica.revision(),0);assert.equal(replica.value("state.stamp"),"0");
+      const received=structuredClone(result);
+      replica.applyDelta(received);
+      expected=app.snapshot();
+      assert.deepEqual(replica.value("state.rows"),expected.state.rows);
+      assert.deepEqual(replica.value("view.exposed"),expected.views.exposed);
+      assert.equal(replica.value("state.stamp"),"1");
+      received.delta.sequences.state.rows.edits[0][2][0].tags[0]="mutated";
+      assert.equal(replica.value("state.rows")[1999].tags[0],"001");
+    }finally{app.close();}
+    const restored=await createNativeApplication(options);
+    try{assert.deepEqual(restored.snapshot(),expected);}finally{restored.close();}
+  }
+});

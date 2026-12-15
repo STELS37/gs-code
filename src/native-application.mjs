@@ -38,7 +38,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
   const compiled=compileNativeApplicationModel(model);
   const execution=await compileVerifiedNativeState(compiled.state,{solver,proofCacheDir,proofSpace});
   const descriptor=describeNativeState(execution);
-  const hasSequences=[...descriptor.fields,...compiled.graph.views].some(p=>p.type==="ints");
+  const hasSequences=[...descriptor.fields,...compiled.graph.views].some(p=>nativeSequenceElementType(p.type));
   const hasSequenceRanges=[...descriptor.fields,...compiled.graph.views].some(p=>nativeSequenceElementType(p.type));
   const hasWindows=nativePresentationDemandPlan({presentation:compiled.presentation,fields:descriptor.fields,views:compiled.graph.views}).remote.size>0;
   const semanticContract={
@@ -110,8 +110,9 @@ export async function createNativeApplication({model,storePath,initialState,solv
     const changes=projection?projection.apply(patch,{compactSequences,output}):{views:{},evaluated:0,reused:0};
     const sequences={state:{},views:changes.sequences??{}};
     if(output&&compactSequences)for(const item of result.changed){
-      if(!Array.isArray(item.before))continue;
-      const sequence=planNativeSequenceDelta(item.before,item.after);
+      const type=contract.fields.find(f=>f.name===item.field).type;
+      if(!nativeSequenceElementType(type))continue;
+      const sequence=planNativeSequenceDelta(item.before,item.after,{type});
       if(sequence){
         Object.defineProperty(sequences.state,item.field,{value:sequence,enumerable:true});
         delete patch[item.field];
