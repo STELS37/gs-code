@@ -89,16 +89,19 @@ function describe(program,node,functions){
 // own stage. Replace mutable reads at that index with the incoming
 // scalar. The invariant length is supplied explicitly. All other
 // array reads address immutable captures, including shifted indices.
-function cellFunction(d,define){
+function cellFunction(d,define,scalarCaptures=new Set()){
   const {step,map}=d.law,guarded=!d.complete,previous=variable("v"),index=variable("i"),length=variable("length"),
+    captureParameters=step.parameters.slice(2).map((p,i)=>parameter("c"+i,scalarCaptures.has(i)?"int":p.type)),
     parameters=[parameter("v"),parameter("i"),parameter("length"),
-      ...(guarded?[parameter("active")]:[]),...step.parameters.slice(2).map((p,i)=>parameter("c"+i,p.type))],
+      ...(guarded?[parameter("active")]:[]),...captureParameters],
     state=step.parameters[0].name,bindings=new Map([[state,previous],[step.parameters[1].name,index],
-      ...step.parameters.slice(2).map((p,i)=>[p.name,variable("c"+i,p.type)])]);
+      ...step.parameters.slice(2).map((p,i)=>[p.name,variable("c"+i,captureParameters[i].type)])]),
+    localCells=new Set([...scalarCaptures].map(i=>step.parameters[i+2].name));
+  if(!map)localCells.add(state);
   let body=mapNativeExpressionGraph([step.body],(e,args)=>{
     if(e.op==="var")return bindings.get(e.name);
-    if(!map&&e.op==="ints_get"&&e.args[0].name===state)return previous;
-    if(!map&&e.op==="ints_len"&&e.args[0].name===state)return length;
+    if(e.op==="ints_get"&&localCells.has(e.args[0].name))return bindings.get(e.args[0].name);
+    if(e.op==="ints_len"&&localCells.has(e.args[0].name))return length;
     if(!map&&e.op==="ints_set")return args[2];
     if(!map&&e.type==="ints"&&e.op==="if")return op("if","int",...args);
     return args?{...e,args}:e;
@@ -260,4 +263,137 @@ export function prepareNativeDenseGraph(graph){
   }
   for(const d of demands)if(d.fn)d.fn=validated.get(d.fn.name);
   return {...graph,nodes,demands,executable,denseFusion:{fusedStages,pointwiseKernels,algebraicKernels,sourceIterations}};
+}
+
+
+// A captured derived version can become a scalar only if all its
+// element reads select the current index. Its length remains invariant.
+// The caller establishes equal logical lengths before applying this law.
+function localCapture(step,position){
+  const name=step.parameters[position+2].name,clock=step.parameters[1].name,
+    seen=new Set(),pending=[step.body];
+  while(pending.length){
+    const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+    if(e.op==="ints_get"&&e.args[0].name===name&&
+      (e.args[1].op!=="var"||e.args[1].name!==clock))return false;
+    pending.push(...(e.args??[]));
+  }
+  return true;
+}
+
+// Fuse the complete demanded pointwise subgraph, rather than one
+// predecessor chain. The scalar DAG for one row is shared across every
+// output field. A tile owns a compact planar vector of final results;
+// raw source regions remain read-only and keep their own lengths.
+export function prepareNativeFanoutGraph(graph){
+  if(graph.demands.some(d=>!d.node))return;
+  const outputs=[...new Set(graph.demands.map(d=>d.node))],length=outputs[0]?.length;
+  if(outputs.length<2||outputs.length>32||!length||
+    outputs.some(n=>n.length!==length)||length*outputs.length<4096)return;
+  const program=graph.executable,functions=new Map(program.functions.map(f=>[f.name,f])),
+    descriptions=new Map(),reachable=new Set(),uses=new Map(),pending=outputs.slice();
+  const use=n=>uses.set(n,(uses.get(n)??0)+1);
+  for(const n of outputs)use(n);
+  let sourceIterations=0n;
+  while(pending.length){
+    const n=pending.pop();if(reachable.has(n))continue;
+    reachable.add(n);
+    if(n.input)continue;
+    if(!n.fn||n.length!==length||descriptions.size>=64)return;
+    const d=describe(program,n,functions);
+    if(!d)return;
+    const scalarCaptures=new Set();
+    for(let i=0;i<d.captures.length;i++){
+      if(d.law.captures[i].type!=="ints")continue;
+      const dep=d.captures[i];
+      if(dep.input)continue;
+      if(dep.length!==length||!localCapture(d.law.step,i))return;
+      scalarCaptures.add(i);
+    }
+    descriptions.set(n,{...d,scalarCaptures});
+    sourceIterations+=d.count>0n?d.count:0n;
+    for(const dep of d.deps){use(dep);pending.push(dep);}
+  }
+  if(!descriptions.size||sourceIterations<BigInt(length)||
+    ![...uses.values()].some(n=>n>1))return;
+  const nodes=graph.nodes.filter(n=>reachable.has(n)),inputs=nodes.filter(n=>n.input),
+    stages=nodes.filter(n=>!n.input),ids=new Map(nodes.map((n,i)=>[n,i])),
+    inputParams=inputs.map((_,i)=>parameter("r"+i,"ints")),
+    raw=new Map(inputs.map((n,i)=>[n,variable(inputParams[i].name,"ints")])),
+    parameters=[],actual=[],bindings=new Map(),scalarBindings=new Map();
+  function capture(type,value){
+    const key=typeof value+":"+String(value);
+    if(scalarBindings.has(key))return scalarBindings.get(key);
+    const p=parameter("p"+parameters.length,type),v=variable(p.name,type);
+    parameters.push(p);actual.push(value);scalarBindings.set(key,v);
+    return v;
+  }
+  for(const n of stages){
+    const d=descriptions.get(n),args=[];
+    if(!d.complete)args.push({value:capture("int",d.active)});
+    for(let i=0;i<d.captures.length;i++){
+      const v=d.captures[i],type=d.law.captures[i].type;
+      args.push(type!=="ints"?{value:capture(type,v)}:d.scalarCaptures.has(i)?{node:v}:{value:raw.get(v)});
+    }
+    bindings.set(n,args);
+  }
+  const shape=JSON.stringify(["fanout",inputs.map(n=>ids.get(n)),stages.map(n=>{
+    const d=descriptions.get(n);
+    return [ids.get(n),d.law.step.name,d.law.map,d.complete,ids.get(d.deps[0]),[...d.scalarCaptures],
+      bindings.get(n).map(a=>a.node?["node",ids.get(a.node)]:["var",a.value.name,a.value.type])];
+  }),outputs.map(n=>ids.get(n))]);
+  const registry=declarations(program),absorbed=new Set();
+  for(const [n,d] of descriptions){
+    const parent=d.deps[0];
+    if(uses.get(parent)===1&&descriptions.has(parent))absorbed.add(parent);
+  }
+  const {fn,algebraicChains}=registry.template(shape,()=>{
+    const define=registry.define,owner=parameter("out","ints"),clock=parameter("j"),
+      offset=parameter("offset"),count=parameter("count"),pitch=parameter("pitch"),size=parameter("length"),
+      ov=variable("out","ints"),j=variable("j"),ix=op("add","int",variable("offset"),j),
+      len=variable("length"),pv=variable("pitch"),values=new Map();
+    function value(n){
+      if(!values.has(n))values.set(n,op("ints_get","int",raw.get(n),ix,int(0)));
+      return values.get(n);
+    }
+    let algebraicChains=0;
+    for(const n of stages){
+      if(absorbed.has(n))continue;
+      const chain=[n];let base=descriptions.get(n).deps[0];
+      while(absorbed.has(base)){
+        chain.push(base);base=descriptions.get(base).deps[0];
+      }
+      chain.reverse();
+      const applications=chain.map(node=>{
+        const d=descriptions.get(node);
+        return {fn:cellFunction(d,define,d.scalarCaptures),
+          args:bindings.get(node).map(a=>a.node?value(a.node):a.value)};
+      });
+      const initial=value(base),composed=composeArithmetic(applications,initial,ix,len);
+      let result=initial;
+      if(composed){result=composed.value;if(composed.optimized)algebraicChains++;}
+      else for(const {fn,args} of applications)result=call(fn,"int",result,ix,len,...args);
+      values.set(n,result);
+    }
+    // All values in this update chain are read from the immutable
+    // inputs. The record backend's common-expression scope binds each
+    // shared scalar before stores, independent of output order.
+    let body=ov;
+    for(let lane=0;lane<outputs.length;lane++){
+      const position=lane?op("add","int",j,op("mul","int",pv,int(lane))):j;
+      body=op("ints_set","ints",body,position,value(outputs[lane]));
+    }
+    const stepParams=[owner,clock,...inputParams,offset,pitch,size,...parameters],
+      step=define("fanout_step",stepParams,"ints",body);
+    return {fn:define("fanout",[owner,...inputParams,offset,count,pitch,size,...parameters],"ints",
+      {op:"iterate",type:"ints",callee:step.name,args:[variable("count"),ov,...vars(inputParams),
+        variable("offset"),pv,len,...vars(parameters)]}),algebraicChains};
+  });
+  const executable=registry.finish(),validated=executable.functions.find(f=>f.name===fn.name),
+    lanes=new Map(outputs.map((n,i)=>[n,i]));
+  return {executable,fn:validated,inputs,outputs,length,args:actual,
+    demandLanes:graph.demands.map(d=>lanes.get(d.node)),
+    sourceIterations,stages:stages.length,sharedVersions:stages.filter(n=>uses.get(n)>1).length,
+    algebraicChains,logicalLengths:nodes.map(n=>n.length),sharedStages:graph.sharedStages,avoidedIterations:graph.avoidedIterations,
+    scalarCaptureEdges:[...descriptions.values()].reduce((n,d)=>n+d.scalarCaptures.size,0)};
 }

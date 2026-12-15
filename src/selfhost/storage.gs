@@ -194,3 +194,17 @@ fn storage_pointwise_union(left:int,right:int,length:int)->int
   ensures result>=left && result>=right && result<=length
   ensures result==left || result==right
   = left>=right ? left : right;
+
+
+// A tile traverses a disjoint consecutive interval of the logical
+// collection. Each output lane owns one disjoint pitch-sized extent.
+fn storage_tile_count(length:int,start:int,pitch:int)->int
+  requires length>=0 && start>=0 && start<=length && pitch>0
+  ensures result>=0 && result<=pitch && start+result<=length
+  ensures result==pitch || start+result==length
+  = length-start<pitch ? length-start : pitch;
+
+fn storage_tile_index(lane:int,pitch:int,index:int)->int
+  requires lane>=0 && pitch>0 && index>=0 && index<pitch
+  ensures result>=lane*pitch && result<(lane+1)*pitch
+  = lane*pitch+index;

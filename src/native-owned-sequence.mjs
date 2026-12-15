@@ -2,7 +2,7 @@
 // This is an execution alternative, not a new source type or a separate
 // language. The mathematical array stays immutable; failed physical
 // projections are discarded in their entirety before reference execution.
-import {nativeFunctionTotal,nativeDependencies,nativeArguments,NativeArgumentError,evaluateNative,evaluateNativeEntry,evaluateNativeEntries} from "./native-language.mjs";
+import {nativeFunctionTotal,nativeDependencies,nativeArguments,NativeArgumentError,evaluateNative,evaluateNativeEntry,evaluateNativeEntries,isAdmittedNativeSequence} from "./native-language.mjs";
 import {compileNativeRecordBuffer,nativeOwnedScalarCut} from "./native-record-buffer.mjs";
 import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {nativeResources,nativeResourceClient,reserveNativeWorkspace} from "./native-resources.mjs";
@@ -10,7 +10,8 @@ import {planStorageTransfers,storageBranchRequirement} from "./native-storage-li
 import {nativeMultiRegionCandidate,prepareNativeMultiGraph,nativeMultiGraphEvents} from "./native-owned-graph.mjs";
 
 import {nativePointwiseCandidate,executeNativePointwiseGraph} from "./native-pointwise-graph.mjs";
-import {prepareNativeDenseGraph} from "./native-dense-fusion.mjs";
+import {prepareNativeDenseGraph,prepareNativeFanoutGraph} from "./native-dense-fusion.mjs";
+import {nativeFunctions as storageLaws} from "./generated/native-storage.mjs";
 
 const SAFE=9007199254740991n,U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
 const programs=new WeakMap();
@@ -143,13 +144,21 @@ function getVariant(program,cache,kind,projection,resources){
   cache.client.update(cache.bytes);
   return {...variant,cached:false};
 }
+// Representation observations belong to the compiler-owned immutable
+// admission witness, never to a mutable caller array or a hash alone.
+const sequenceFormats=new WeakMap();
 function sequenceFormat(input){
-  let lo=0n,hi=0n;
+  const admitted=isAdmittedNativeSequence(input);
+  if(admitted&&sequenceFormats.has(input))return sequenceFormats.get(input);
+  let lo=0n,hi=0n,format;
+  let exact=true;
   for(const v of input){
-    if(typeof v!=="bigint"||v< -SAFE||v>SAFE)return;
+    if(typeof v!=="bigint"||v< -SAFE||v>SAFE){exact=false;break;}
     if(v<lo)lo=v;if(v>hi)hi=v;
   }
-  return lo>=S32_MIN&&hi<=S32_MAX?"s32":lo>=0n&&hi<=U32?"u32":"safe64";
+  if(exact)format=lo>=S32_MIN&&hi<=S32_MAX?"s32":lo>=0n&&hi<=U32?"u32":"safe64";
+  if(admitted)sequenceFormats.set(input,format);
+  return format;
 }
 
 // One scoped physical workspace serves successive exclusive regions.
@@ -245,7 +254,84 @@ function scalarValue(result,type,signature){
 // The general graph shares the same compiler, variant cache, placement
 // allocator and resource pool as the smaller one-predecessor route.
 const multiPrograms=new WeakMap();
-function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand=true,denseFusion=true){
+// A fused output DAG has no physical intermediate collection. Keep
+// only its immutable inputs and one bounded planar output tile. All
+// result arrays remain private until every tile has succeeded.
+function executeFanoutGraph(fanout,kind,plan,resources,workspace,stats,snapshotBytes){
+  const {fn,inputs,length,outputs,args,demandLanes}=fanout,lanes=outputs.length,
+    resultCells=length*lanes;
+  const reservation=reserveNativeWorkspace(resources,"native-fanout-final-outputs",32*lanes+16*resultCells);
+  if(reservation.status!=="reserved")return;
+  try{
+    for(const selected of kind==="safe64"?["safe64"]:[kind,"safe64"]){
+      const format=formats[selected],tileBudget=Math.min(65536,length*format.bytes),
+        pitch=Math.min(length,Math.max(1,2**Math.floor(Math.log2(tileBudget/(lanes*format.bytes))))),
+        tileCells=pitch*lanes,geometry=inputs.map((n,i)=>({write:i,bytes:Math.max(1,n.length*format.bytes)}));
+      geometry.push({write:inputs.length,bytes:tileCells*format.bytes});
+      geometry.push({reads:geometry.map(e=>e.write)});
+      let layout;
+      try{layout=planStorageTransfers(geometry);}
+      catch(error){if(error.message==="GS storage: no lifetime placement fits arena capacity")continue;throw error;}
+      const callArgs=(start,count)=>[BigInt(start),BigInt(count),BigInt(pitch),BigInt(length),...args],
+        projection=invocationProjection([{fn,args:callArgs(0,pitch)},{fn,args:callArgs(length-1,1)}],
+          {relocatable:true,multiRegion:true});
+      if(!projection)continue;
+      try{
+        const variant=getVariant(fanout.executable,cacheFor(plan,resources),selected,projection,resources);
+        if(variant.unsupported)continue;
+        const memory=workspace.acquire(Math.ceil(layout.requiredBytes/65536));
+        if(!memory)continue;
+        const tileBase=layout.offsets[inputs.length],regions=[tileCells,tileBase];
+        for(let i=0;i<inputs.length;i++){
+          const input=inputs[i].input.input,base=layout.offsets[i],
+            view=new format.Array(memory.buffer,base,input.length);
+          if(selected==="safe64")for(let j=0;j<input.length;j++)view[j]=input[j];
+          else for(let j=0;j<input.length;j++)view[j]=Number(input[j]);
+          regions.push(input.length,base);
+        }
+        const exports=workspace.exports(variant.module),signature=variant.signatures[fn.name],
+          run=exports[fn.name+"$word"],values=outputs.map(()=>Array(length)),
+          tiles=outputs.map((_,lane)=>new format.Array(memory.buffer,
+            tileBase+Number(storageLaws.storage_tile_index(BigInt(lane),BigInt(pitch),0n))*format.bytes,pitch));
+        if(signature.regions!==inputs.length+1)throw Error("GS fanout: invalid region arity");
+        let calls=0;
+        for(let start=0;start<length;){
+          const count=Number(storageLaws.storage_tile_count(BigInt(length),BigInt(start),BigInt(pitch))),
+            words=callArgs(start,count).map((v,i)=>signature.parameters[i]==="i64"?v:Number(v));
+          run(...regions,...words);calls++;
+          for(let lane=0;lane<lanes;lane++){
+            const row=tiles[lane],out=values[lane];
+            if(selected==="safe64")for(let i=0;i<count;i++)out[start+i]=row[i];
+            else for(let i=0;i<count;i++)out[start+i]=BigInt(row[i]);
+          }
+          start+=count;
+        }
+        for(const value of values)Object.freeze(value);
+        return {value:demandLanes.map(i=>values[i]),execution:{
+          schema:"gs-code/native-owned-dag-v1",backend:"wasm",format:selected,
+          groups:demandLanes.length,consumers:demandLanes.length,producerExecutions:calls,
+          fallbackRequests:0,hostCalls:calls,materializedElements:resultCells,
+          collectionOutputs:demandLanes.length,intermediateMaterializedElements:0,
+          cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,compiledBytes:variant.bytes,
+          snapshots:inputs.length,peakSnapshotBytes:snapshotBytes,workspace:stats,
+          fanoutFusion:{outputs:lanes,logicalStages:fanout.stages,sharedVersions:fanout.sharedVersions,
+            scalarCaptureEdges:fanout.scalarCaptureEdges,algebraicChains:fanout.algebraicChains,tiles:calls,pitch,
+            tileBytes:tileCells*format.bytes,sourceIterations:String(fanout.sourceIterations),
+            machineIterations:String(length),eliminatedIterations:String(fanout.sourceIterations-BigInt(length)),
+            estimatedFinalOutputBytes:32*lanes+16*resultCells},
+          versionGraph:{components:1,stages:1,avoidedStages:fanout.sharedStages,avoidedIterations:String(fanout.avoidedIterations),
+            edges:inputs.length,transfers:0,forkCopies:0,copiedBytes:0,requiredBytes:layout.requiredBytes,
+            separateVersionBytes:fanout.logicalLengths.reduce((n,length)=>n+Math.ceil(Math.max(1,length*format.bytes)/8)*8,0),
+            peakLiveBytes:layout.placement.peakLiveBytes,
+            verifiedPlacements:layout.placement.objects,schedulesCompared:1}
+        }};
+      }catch(error){
+        if(!(error instanceof RangeError)&&!(error instanceof WebAssembly.RuntimeError))throw error;
+      }
+    }
+  }finally{reservation.release();}
+}
+function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand=true,denseFusion=true,fanoutFusion=true){
   const functions=new Map(program.functions.map(f=>[f.name,f])),rows=[],snapshots=new Map(),
     identities=new WeakMap(),rawWitnesses=new WeakMap(),reservations=[];
   const stats=workspaceStats(),workspace=regionWorkspace(resources,stats);
@@ -309,15 +395,27 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
     }
     // Exact sparse and dense projections share the same graph. A
     // failed fused kernel leaves the prior physical route available.
-    const prior= requests.some(r=>nativeMultiRegionCandidate(program,requestFunction(r))),
-      dense=allowPointwise&&denseFusion?prepareNativeDenseGraph(graph):undefined;
-    if(!dense&&!prior)return;
+    const prior=requests.some(r=>nativeMultiRegionCandidate(program,requestFunction(r))),
+      outputNodes=new Set(graph.demands.map(d=>d.node)),
+      length=graph.demands[0]?.node?.length??0,
+      // Small terminal batches often favor the already compiled dense
+      // route. Admission is a cost estimate, not a semantic limitation.
+      worthwhileFanout=outputNodes.size>1&&(length>=8192||length*outputNodes.size>=65536),
+      fanout=allowPointwise&&denseFusion&&fanoutFusion&&worthwhileFanout?prepareNativeFanoutGraph(graph):undefined;
+    if(!fanout&&!prior&&!allowPointwise)return;
     for(const bucket of snapshots.values())for(const source of bucket){
       const format=sequenceFormat(source.input);if(!format)return;
       kind=kind===undefined?format:kind===format?kind:"safe64";
     }
     let plan=multiPrograms.get(program);
     if(!plan){plan={pools:new WeakMap(),unaccounted:null};multiPrograms.set(program,plan);}
+
+    if(fanout){
+      const result=executeFanoutGraph(fanout,kind,plan,resources,workspace,stats,snapshotBytes);
+      if(result)return result;
+    }
+    const dense=allowPointwise&&denseFusion?prepareNativeDenseGraph(graph):undefined;
+    if(!dense&&!prior)return;
     for(const candidate of [dense,...(prior?[graph]:[])].filter(Boolean)){
       const graph=candidate;
       const orders=[graph.demands];
@@ -858,11 +956,11 @@ function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
     return rows.map(row=>row.value);
   }finally{close();}
 }
-export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true}={}){
+export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true,fanoutFusion=true}={}){
   const functions=new Map(program.functions.map(f=>[f.name,f]));
   if(requests.some(r=>nativeMultiRegionCandidate(program,functions.get(r?.function))||
     (pointwiseDemand||denseFusion)&&nativePointwiseCandidate(program,functions.get(r?.function)))){
-    const graph=tryMultiGraph(program,requests,resources,false,pointwiseDemand,denseFusion);
+    const graph=tryMultiGraph(program,requests,resources,false,pointwiseDemand,denseFusion,fanoutFusion);
     if(graph)return graph;
   }
   const values=[],

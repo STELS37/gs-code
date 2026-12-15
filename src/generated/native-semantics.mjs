@@ -6,7 +6,11 @@ export class NativeCompiledPreconditionError extends Error {
 function ints(...values){return Object.freeze(values);}
 function nativeEqual(a,b){
   if(a===b)return true;
-  return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+  if(Array.isArray(a)||Array.isArray(b))
+    return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+  if(!a||!b||typeof a!=="object"||typeof b!=="object")return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&nativeEqual(a[k],b[k]));
 }
 function f0(){
   return ints((0n),(0n),(0n),(1n));

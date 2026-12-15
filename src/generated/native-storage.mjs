@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="8e378d73f1d3c1b2008bc0cc9c34a8eca1127172953e1bfd4cf72a487b9f2d0e";
+export const semanticHash="819d4d7d1f67d2d58ae1427f55a74a26c9b0f56ba104220044ab694b428ad9be";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -109,4 +109,12 @@ function f26(p0,p1,p2){
   if(!(((((p0>=(0n))&&(p1>=(0n)))&&(p0<=p2))&&(p1<=p2))))throw new NativeCompiledPreconditionError("storage_pointwise_union",new Map([["left",p0],["right",p1],["length",p2]]));
   return ((p0>=p1)?p0:p1);
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11],["storage_coordinate_width",f12],["storage_record_layout",f13],["storage_link_index",f14],["storage_field_slack",f15],["storage_field_address",f16],["storage_last_use_step",f17],["storage_last_uses",f18],["storage_transfer",f19],["storage_relocated_slack",f20],["storage_branch_requirement",f21],["storage_edge_use_step",f22],["storage_edge_uses",f23],["storage_transfer_edges",f24],["storage_pointwise_extent",f25],["storage_pointwise_union",f26]])));
+function f27(p0,p1,p2){
+  if(!(((((p0>=(0n))&&(p1>=(0n)))&&(p1<=p0))&&(p2>(0n)))))throw new NativeCompiledPreconditionError("storage_tile_count",new Map([["length",p0],["start",p1],["pitch",p2]]));
+  return (((p0-p1)<p2)?(p0-p1):p2);
+}
+function f28(p0,p1,p2){
+  if(!(((((p0>=(0n))&&(p1>(0n)))&&(p2>=(0n)))&&(p2<p1))))throw new NativeCompiledPreconditionError("storage_tile_index",new Map([["lane",p0],["pitch",p1],["index",p2]]));
+  return ((p0*p1)+p2);
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11],["storage_coordinate_width",f12],["storage_record_layout",f13],["storage_link_index",f14],["storage_field_slack",f15],["storage_field_address",f16],["storage_last_use_step",f17],["storage_last_uses",f18],["storage_transfer",f19],["storage_relocated_slack",f20],["storage_branch_requirement",f21],["storage_edge_use_step",f22],["storage_edge_uses",f23],["storage_transfer_edges",f24],["storage_pointwise_extent",f25],["storage_pointwise_union",f26],["storage_tile_count",f27],["storage_tile_index",f28]])));

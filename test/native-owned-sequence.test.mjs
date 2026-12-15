@@ -659,7 +659,7 @@ test("dense branches write fresh results directly and preserve aliased immutable
     resources=createNativeResourcePool({maxBytes:2*1024*1024});
   const expected=[...([1,2].map(k=>s.map((v,i)=>v+5n+(t[i-1]??5n)+BigInt(k)))),
     s.map(v=>v+2n),s.map((v,i)=>v+(s[i-1]??5n)+7n)];
-  const r=runNativeBatch(p,requests,{resources,pointwiseDemand:false}),e=r.execution.ownedRegion;
+  const r=runNativeBatch(p,requests,{resources,pointwiseDemand:false,fanoutFusion:false}),e=r.execution.ownedRegion;
   assert.deepEqual(r.values,expected);assert.deepEqual(r.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
   assert.equal(e.denseFusion.fusedStages,2);assert.ok(e.denseFusion.directWrites>=2);
   assert.equal(e.versionGraph.forkCopies,0);assert.equal(e.versionGraph.copiedBytes,0);
@@ -729,4 +729,136 @@ test("dense arithmetic composition shares immutable reads and uses the exact rin
   assert.equal(r.execution.denseFusion.eliminatedIterations,String(3*n));
   assert.equal(r.execution.versionGraph.edges,3);
   assert.deepEqual(r.value,runNativeProgram(p,"pipeline",args,{physicalRegions:false}));
+});
+
+
+test("tiled multi-output GS DAG shares derived values and returns distinct immutable versions",()=>{
+  const p=compileNative([
+    "fn adjust(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(adjust,n,s,k);",
+    "fn combine(s:ints,i:int,t:ints,k:int)->ints=i<2?s:ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,7)+k+ints_len(t));",
+    "fn join(s:ints,t:ints,n:int,k:int)->ints=iterate(combine,n,s,t,k);",
+    "fn map_cell(x:int,i:int,t:ints)->int=x+ints_get(t,i-1,5);",
+    "fn mapped(s:ints,t:ints)->ints=map_ints(map_cell,s,t);",
+    "fn branch(a:ints,b:ints,n:int,m:int,k:int)->ints=join(stage(a,n,3),stage(mapped(b,a),m,5),m,k);",
+    "fn double(a:ints,n:int,k:int)->ints=join(stage(a,n,3),stage(a,n,3),n,k);"
+  ].join("\n")),length=10001,n=9001,m=7003,
+    a=Array.from({length},(_,i)=>BigInt(i%17-8)),b=Array.from({length},(_,i)=>BigInt(i%13-6)),
+    args={a,b,n,m,k:4},
+    requests=[{function:"branch",arguments:args},{function:"double",arguments:{a,n,k:7}},
+      {function:"stage",arguments:{s:a,n,k:3}},{function:"branch",arguments:{...args,k:-2}},
+      {function:"branch",arguments:args}],resources=createNativeResourcePool({maxBytes:4*1024*1024});
+  const left=a.map((v,i)=>v+(i<n?3n:0n)),right=b.map((v,i)=>v+(a[i-1]??5n)+(i<m?5n:0n)),
+    expected=[left.map((v,i)=>i>=2&&i<m?v+right[i]+4n+BigInt(length):v),
+      left.map((v,i)=>i>=2&&i<n?2n*v+7n+BigInt(length):v),left,
+      left.map((v,i)=>i>=2&&i<m?v+right[i]-2n+BigInt(length):v)];
+  expected.push(expected[0]);
+  const r=runNativeBatch(p,requests,{resources,pointwiseDemand:false}),e=r.execution.ownedRegion;
+  assert.deepEqual(r.values,expected);assert.deepEqual(r.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(e.fanoutFusion.outputs,4);assert.ok(e.fanoutFusion.sharedVersions>=2);
+  assert.ok(e.fanoutFusion.scalarCaptureEdges>=3);
+  assert.equal(e.fanoutFusion.machineIterations,String(length));
+  assert.equal(e.fanoutFusion.tiles,Math.ceil(length/e.fanoutFusion.pitch));
+  assert.ok(e.fanoutFusion.tiles>1);assert.ok(e.fanoutFusion.tileBytes<=65536);
+  assert.equal(e.materializedElements,4*length);assert.equal(e.versionGraph.forkCopies,0);
+  assert.equal(e.intermediateMaterializedElements,0);assert.equal(r.values[0],r.values[4]);
+  assert.ok(r.values.every(Object.isFrozen));assert.equal(resources.stats().pinnedBytes,0);
+  const warm=runNativeBatch(p,requests,{resources,pointwiseDemand:false});
+  assert.equal(warm.execution.ownedRegion.cached,true);assert.deepEqual(warm.values,expected);
+});
+
+test("tiled multi-output projection retries wide values and does not publish failed partial tiles",()=>{
+  const p=compileNative([
+    "fn add(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(add,n,s,k);",
+    "fn branch(s:ints,n:int,k:int)->ints=stage(stage(s,n,1),n,k);"
+  ].join("\n")),length=10001,resources=createNativeResourcePool({maxBytes:4*1024*1024});
+  function requests(s){return [0,1].map(k=>({function:"branch",arguments:{s,n:length,k}}));}
+  const a=Array(length).fill(0n);a[length-1]=2147483647n;
+  const wide=runNativeBatch(p,requests(a),{resources,pointwiseDemand:false});
+  assert.deepEqual(wide.values,[a.map(v=>v+1n),a.map(v=>v+2n)]);
+  assert.equal(wide.execution.ownedRegion.format,"safe64");
+  assert.ok(wide.execution.ownedRegion.fanoutFusion.tiles>1);
+  assert.equal(a[length-1],2147483647n);
+  const b=Array(length).fill(0n);b[length-1]=9007199254740991n;
+  const exact=runNativeBatch(p,requests(b),{resources,pointwiseDemand:false});
+  assert.deepEqual(exact.values,[b.map(v=>v+1n),b.map(v=>v+2n)]);
+  assert.equal(exact.execution.ownedRegion?.fanoutFusion,undefined);
+  assert.equal(resources.stats().pinnedBytes,0);
+  // Mutable external arrays are never representation-cache witnesses.
+  const c=Array(length).fill(1n);
+  assert.equal(runNativeBatch(p,requests(c),{resources}).values[0][0],2n);
+  c[0]=2147483647n;
+  const changed=runNativeBatch(p,requests(c),{resources,pointwiseDemand:false});
+  assert.equal(changed.values[0][0],2147483648n);
+  assert.equal(changed.execution.ownedRegion.format,"safe64");
+});
+
+test("fanout keeps shifted derived captures on the ordinary immutable version route",()=>{
+  const p=compileNative([
+    "fn add(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn prep(s:ints,n:int,k:int)->ints=iterate(add,n,s,k);",
+    "fn step(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i-1,5)+k);",
+    "fn mix(s:ints,t:ints,n:int,k:int)->ints=iterate(step,n,s,t,k);",
+    "fn branch(s:ints,n:int,k:int)->ints=mix(prep(s,n,2),prep(s,n,2),n,k);"
+  ].join("\n")),s=Array.from({length:2048},(_,i)=>BigInt(i%17-8)),n=s.length,
+    requests=[0,1,2].map(k=>({function:"branch",arguments:{s,n,k}}));
+  const base=s.map(v=>v+2n),r=runNativeBatch(p,requests,{pointwiseDemand:false});
+  assert.deepEqual(r.values,[0n,1n,2n].map(k=>base.map((v,i)=>v+(base[i-1]??5n)+k)));
+  assert.equal(r.execution.ownedRegion.fanoutFusion,undefined);
+  assert.equal(r.execution.ownedRegion.backend,"wasm");
+});
+
+
+test("fanout scalar DAGs match randomized branches and changing input alias geometry",()=>{
+  const p=compileNative([
+    "fn adjust(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn prep(s:ints,n:int,k:int)->ints=iterate(adjust,n,s,k);",
+    "fn mix(s:ints,i:int,t:ints,k:int)->ints=i<k?s:ints_set(s,i,ints_get(s,i,0)+2*ints_get(t,i,0));",
+    "fn join(s:ints,t:ints,n:int,k:int)->ints=iterate(mix,n,s,t,k);",
+    "fn joint(a:ints,b:ints,n:int,m:int,k:int)->ints=join(prep(a,n,k),prep(b,m,k+1),n,k);",
+    "fn branch(a:ints,b:ints,n:int,m:int,k:int,d:int)->ints=prep(joint(a,b,n,m,k),m,d);"
+  ].join("\n")),resources=createNativeResourcePool({maxBytes:4*1024*1024});
+  let state=0x619cba21;
+  const rnd=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)%n;};
+  for(let trial=0;trial<12;trial++){
+    const length=8192+rnd(65),a=Array.from({length},(_,i)=>BigInt(i%17-8)),
+      b=trial%3===0?a:trial%3===1?a.slice():Array.from({length},(_,i)=>BigInt(i%11-5)),
+      n=rnd(length)+1,m=rnd(length)+1,k=rnd(17)-8,args={a,b,n,m,k};
+    const expected=a.map((x,i)=>{
+      const left=x+(i<n?BigInt(k):0n),right=b[i]+(i<m?BigInt(k+1):0n);
+      return i<n&&i>=k?left+2n*right:left;
+    });
+    const requests=[{function:"branch",arguments:{...args,d:3}},
+      {function:"branch",arguments:{...args,d:-5}},
+      {function:"joint",arguments:args}];
+    const r=runNativeBatch(p,requests,{resources,pointwiseDemand:false});
+    assert.deepEqual(r.values,[expected.map((v,i)=>v+(i<m?3n:0n)),
+      expected.map((v,i)=>v-(i<m?5n:0n)),expected]);
+    if(2*n+3*m>=length){
+      assert.equal(r.execution.ownedRegion.fanoutFusion.outputs,3);
+      assert.equal(r.execution.ownedRegion.fanoutFusion.scalarCaptureEdges,1);
+      assert.equal(r.execution.ownedRegion.snapshots,trial%3===2?2:1);
+      assert.equal(r.execution.ownedRegion.versionGraph.forkCopies,0);
+    }else assert.equal(r.execution.ownedRegion?.fanoutFusion,undefined);
+    assert.equal(resources.stats().pinnedBytes,0);
+  }
+});
+
+test("fanout normalizes an exclusive common arithmetic prefix once per row",()=>{
+  const p=compileNative([
+    "fn cell(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,0)+k);",
+    "fn stage(s:ints,t:ints,n:int,k:int)->ints=iterate(cell,n,s,t,k);",
+    "fn base(s:ints,t:ints,n:int)->ints=stage(stage(stage(stage(s,t,n,1),t,n,2),t,n,3),t,n,4);",
+    "fn branch(s:ints,t:ints,n:int,k:int)->ints=stage(base(s,t,n),t,n,k);"
+  ].join("\n")),n=8193,s=Array.from({length:n},(_,i)=>BigInt(i%17-8)),
+    t=Array.from({length:n},(_,i)=>BigInt(i%23-11)),
+    requests=[5,6,7].map(k=>({function:"branch",arguments:{s,t,n,k}})),
+    result=runNativeBatch(p,requests,{pointwiseDemand:false}),e=result.execution.ownedRegion;
+  assert.deepEqual(result.values,[5n,6n,7n].map(k=>s.map((v,i)=>v+5n*t[i]+10n+k)));
+  assert.equal(e.fanoutFusion.algebraicChains,1);
+  assert.equal(e.fanoutFusion.logicalStages,7);
+  assert.equal(e.fanoutFusion.sharedVersions,1);
+  assert.equal(e.fanoutFusion.machineIterations,String(n));
+  assert.equal(e.versionGraph.stages,1);
 });

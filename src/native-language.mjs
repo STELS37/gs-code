@@ -1274,6 +1274,8 @@ const argumentError=message=>{throw new NativeArgumentError("GS "+message);};
 // demand may offer an earlier admitted array as an equality witness;
 // every element of the new input is still admitted in its original order.
 const admittedNativeSequences=new WeakSet();
+
+export const isAdmittedNativeSequence=value=>admittedNativeSequences.has(value);
 function admitNativeSequence(input,name,witness){
   if(admittedNativeSequences.has(input))return input;
   const prior=admittedNativeSequences.has(witness)?witness:undefined;

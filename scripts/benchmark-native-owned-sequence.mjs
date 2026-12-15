@@ -17,7 +17,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -267,8 +267,8 @@ if(process.argv.includes("--pointwise")){
 // Compare the original owned DAG against synthesized dense GS kernels.
 // Use already admitted inputs to separate kernel costs from raw ABI
 // admission, while retaining planning and final output materialization.
-if(process.argv.includes("--dense")){
-  const steps=8;
+if(process.argv.includes("--dense")||process.argv.includes("--fanout")){
+  const fanout=process.argv.includes("--fanout"),steps=8;
   let expression="s";
   for(let i=0;i<steps;i++)expression="stage("+expression+",t,n,k+"+i+")";
   const source=[
@@ -277,7 +277,7 @@ if(process.argv.includes("--dense")){
     "fn pipeline(s:ints,t:ints,n:int,k:int)->ints="+expression+";",
     "fn branch(s:ints,t:ints,n:int,k:int)->ints=stage(pipeline(s,t,n,2),t,n,k);"
   ].join("\n");
-  for(const [n,branches] of [[16384,1],[65536,1],[16384,6],[65536,6]]){
+  for(const [n,branches] of fanout?[[4096,6],[16384,6],[65536,6],[65536,12]]:[[16384,1],[65536,1],[16384,6],[65536,6]]){
     const p=compileNative(source),fn=p.functions.find(f=>f.name==="pipeline"),
       env=nativeArguments(fn,{s:Array.from({length:n},(_,i)=>BigInt(i%17-8)),
         t:Array.from({length:n},(_,i)=>BigInt(i%23-11)),n,k:2}),
@@ -286,20 +286,23 @@ if(process.argv.includes("--dense")){
         Array.from({length:branches},(_,k)=>({function:"branch",arguments:{...args,k}}));
     const base=s.map((v,i)=>v+BigInt(steps)*t[i]+BigInt(2*steps+steps*(steps-1)/2)),
       expected=branches===1?[base]:Array.from({length:branches},(_,k)=>base.map((v,i)=>v+t[i]+BigInt(k)));
-    const staged=()=>runNativeBatch(p,requests,{pointwiseDemand:false,denseFusion:false}),
-      fused=()=>runNativeBatch(p,requests,{pointwiseDemand:false}),
+    const staged=()=>runNativeBatch(p,requests,{pointwiseDemand:false,denseFusion:fanout,fanoutFusion:false}),
+      fused=()=>runNativeBatch(p,requests,{pointwiseDemand:false,fanoutFusion:fanout}),
       old=staged(),next=fused(),e=next.execution.ownedRegion;
     assert.deepEqual(old.values,expected);assert.deepEqual(next.values,expected);
     assert.equal(old.execution.ownedRegion.backend,"wasm");
-    assert.equal(e.backend,"wasm");assert.ok(e.denseFusion.fusedStages>0);
+    assert.equal(e.backend,"wasm");
+    if(fanout){if(n>=8192)assert.equal(e.fanoutFusion.outputs,branches);else assert.equal(e.fanoutFusion,undefined);}
+    else assert.ok(e.denseFusion.fusedStages>0);
     const routes=[["staged",staged],["fused",fused]],times={staged:[],fused:[]};
     for(let i=-2;i<7;i++)for(const [name,fn] of i%2?routes.slice().reverse():routes){
       const r=time(fn);assert.deepEqual(r.value.values,expected);
       if(i>=0)times[name].push(r.ms);
     }
-    console.log(JSON.stringify({workload:"dense-fusion",length:n,branches,stagedMs:median(times.staged),
+    console.log(JSON.stringify({workload:fanout?"fanout-fusion":"dense-fusion",length:n,branches,stagedMs:median(times.staged),
       fusedMs:median(times.fused),speedup:median(times.staged)/median(times.fused),
-      before:old.execution.ownedRegion.versionGraph,after:e.versionGraph,fusion:e.denseFusion,
+      before:old.execution.ownedRegion.versionGraph,after:e.versionGraph,
+      selected:fanout&&e.fanoutFusion?"fanout":"dense",fusion:e.fanoutFusion??e.denseFusion,
       materializedElements:e.materializedElements,checked:true}));
   }
 }

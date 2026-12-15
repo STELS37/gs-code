@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {execFileSync,spawnSync} from "node:child_process";
 import {compileNative,nativeArguments} from "../src/native-language.mjs";
 import {prepareNativeMultiGraph} from "../src/native-owned-graph.mjs";
-import {prepareNativeDenseGraph} from "../src/native-dense-fusion.mjs";
+import {prepareNativeDenseGraph,prepareNativeFanoutGraph} from "../src/native-dense-fusion.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 
 import {machineControlStorage,machineParallelMoves} from "../src/native-machine-storage.mjs";
@@ -287,6 +287,45 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     x.check(node.freshFn.name,[32,0,32,0,19,32*width,...node.args],{trap:true});
     execute(dir,kind+"-dense-fused",x);
     execute(dir,kind+"-dense-fused-stack",{machine:x.baseline,records:x.baselineRecords});
+  }
+  // Execute the actual tiled multi-output projection on the processor.
+  // The tile count is independent of the full source length and pitch.
+  const fanoutSource=compileNative([
+    "fn add(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn prep(s:ints,n:int,k:int)->ints=iterate(add,n,s,k);",
+    "fn mix(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,0)+k);",
+    "fn join(s:ints,t:ints,n:int,k:int)->ints=iterate(mix,n,s,t,k);",
+    "fn branch(s:ints,n:int,k:int)->ints=join(prep(s,n,3),prep(s,n,3),n,k);"
+  ].join("\n"));
+  const branch=fanoutSource.functions.find(f=>f.name==="branch"),witness={input:Array(2048).fill(0n)},
+    fg=prepareNativeMultiGraph(fanoutSource,[4,5].map(k=>({fn:branch,
+      env:nativeArguments(branch,{s:witness.input,n:2048,k})})),
+      {snapshot:()=>witness,admitScalar:()=>true,allowPointwise:true}),
+    fanout=prepareNativeFanoutGraph(fg),name=fanout.fn.name;
+  assert.equal(fanout.sharedVersions,1);assert.equal(fanout.scalarCaptureEdges,2);
+  assert.equal(fanout.inputs.length,1);
+  for(const kind of ["s32","safe64"]){
+    const width=kind==="s32"?4:8,args=[27n,5n,8n,32n,...fanout.args],
+      domains=Object.fromEntries(fanout.fn.parameters.filter(p=>p.type==="int").map((p,i)=>
+        [p.name,i===0?[0,32]:i===1?[1,8]:[args[i],args[i]]])),
+      x=compileCases(fanout.executable,{fields:[{base:0,stride:width,offset:0,kind}],
+        entries:[name],entryDomains:{[name]:domains},relocatable:true,multiRegion:true,wordABI:true}),
+      view=kind==="s32"?new Int32Array(x.memory.buffer,0,x.cap):new BigInt64Array(x.memory.buffer,0,x.cap),
+      word=v=>kind==="s32"?Number(v):BigInt(v),input=Array.from({length:32},(_,i)=>word(i-15));
+    view.fill(word(-99));view.set(input,0);
+    x.check(name,[16,64*width,32,0,...args]);
+
+    assert.ok(x.machine.optimization.sharedScalarReads>0);
+    for(let lane=0;lane<2;lane++){
+      assert.deepEqual([...view.slice(64+lane*8,69+lane*8)],
+        input.slice(27).map(v=>word(2n*BigInt(v)+BigInt(10+lane))));
+      assert.deepEqual([...view.slice(69+lane*8,72+lane*8)],Array(3).fill(word(-99)));
+    }
+    assert.deepEqual([...view.slice(0,32)],input);
+    x.check(name,[16,0,32,0,...args],{trap:true});
+    x.check(name,[16,64*width,32,0,...args],{span:79*width,trap:true});
+    execute(dir,kind+"-fanout",x);
+    execute(dir,kind+"-fanout-stack",{machine:x.baseline,records:x.baselineRecords});
   }
   execute(dir,"scalar",c);
   execute(dir,"scalar-stack",{machine:c.baseline,records:c.baselineRecords});
