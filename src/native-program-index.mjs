@@ -2,6 +2,11 @@
 // Hashes occupy exactly 32 bytes each; first-occurrence revisions follow
 // from the row counts. Object bodies and secondary receipt indexes are not
 // duplicated. The ordinary program journal validates the restored rows.
+import {createHash,randomUUID} from "node:crypto";
+import {openSync,closeSync,readSync,writeFileSync,fsyncSync,linkSync,unlinkSync,fstatSync} from "node:fs";
+import path from "node:path";
+import {syncDirectory} from "./native-journal.mjs";
+
 const hash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
 const fail=message=>{throw new Error("Native program index "+message);};
@@ -19,8 +24,19 @@ export const nativeRecoveredLocation=ordinal=>-ordinal-1;
 // verified ones, so establishing a recovered object never copies its key.
 export function createNativeProgramLocations(){
   const pageSize=4096,keySize=32,loadFactor=0.75;
-  let pages=[],verified=[],table=new Uint32Array(16),size=0;
+  let pages=[],verified=[],table=new Uint32Array(16),size=0,shared,sharedSize=0,sharedVerified;
   const scratch=Buffer.allocUnsafe(keySize);
+  function sharedOrdinal(key){
+    const ordinal=shared?.find(key);
+    return ordinal!==undefined&&ordinal<sharedSize?ordinal:undefined;
+  }
+  function sharedPosition(ordinal){
+    return sharedVerified[Math.floor(ordinal/8)]&(1<<(ordinal%8))?ordinal:nativeRecoveredLocation(ordinal);
+  }
+  function markShared(ordinal,established){
+    const at=Math.floor(ordinal/8),mask=1<<(ordinal%8);
+    if(established)sharedVerified[at]|=mask;else sharedVerified[at]&=~mask;
+  }
   const pageOf=n=>Math.floor(n/pageSize),offsetOf=n=>(n%pageSize)*keySize;
   function mix(bytes,at){
     // The entire identity is compared on a hit; this mixes independent
@@ -55,8 +71,9 @@ export function createNativeProgramLocations(){
     table=next;
   }
   function position(ordinal){
+    const global=sharedSize+ordinal;
     return (verified[pageOf(ordinal)][(ordinal%pageSize)>>>3]&(1<<(ordinal&7)))!==0?
-      ordinal:nativeRecoveredLocation(ordinal);
+      global:nativeRecoveredLocation(global);
   }
   function mark(ordinal,established){
     const bits=verified[pageOf(ordinal)],at=(ordinal%pageSize)>>>3,mask=1<<(ordinal&7);
@@ -79,11 +96,13 @@ export function createNativeProgramLocations(){
     table[slot]=ordinal+1;size++;
   }
   return Object.freeze({
-    get size(){return size;},
-    has(key){const slot=locate(key);return slot>=0&&table[slot]!==0;},
+    get size(){return sharedSize+size;},
+    has(key){return this.get(key)!==undefined;},
     get(key){
       const slot=locate(key),stored=slot<0?0:table[slot];
-      return stored===0?undefined:position(stored-1);
+      if(stored)return position(stored-1);
+      const ordinal=sharedOrdinal(key);
+      return ordinal===undefined?undefined:sharedPosition(ordinal);
     },
     set(key,value){
       if(!Number.isSafeInteger(value))fail("invalid location");
@@ -91,20 +110,48 @@ export function createNativeProgramLocations(){
       const slot=locate(key);
       if(slot<0)fail("invalid object hash");
       if(table[slot]){
-        if(table[slot]-1!==ordinal)fail("location identity changed");
-        mark(ordinal,value>=0);return this;
+        if(sharedSize+table[slot]-1!==ordinal)fail("location identity changed");
+        mark(ordinal-sharedSize,value>=0);return this;
       }
-      if(ordinal!==size)fail("invalid location order");
+      const prior=sharedOrdinal(key);
+      if(prior!==undefined){
+        if(prior!==ordinal)fail("location identity changed");
+        markShared(prior,value>=0);return this;
+      }
+      if(ordinal!==sharedSize+size)fail("invalid location order");
       append(scratch,0,value>=0,slot);return this;
     },
     appendVerified(key){
       const slot=locate(key);
       if(slot<0)fail("invalid object hash");
+      if(sharedOrdinal(key)!==undefined)fail("duplicate object location");
       append(scratch,0,true,slot);
     },
+    attachShared(reader){
+      if(shared||size||sharedSize)fail("nonempty shared location index");
+      shared=reader;sharedVerified=new Uint8Array(Math.ceil(reader.count/8));
+    },
+    appendShared(count){
+      if(!shared||!natural(count)||size||sharedSize+count>shared.count)fail("invalid shared location range");
+      sharedSize+=count;
+    },
+    // A file just encoded from this exact resident index can replace
+    // its complete prefix without dropping the local verified bits.
+    adoptEncodedShared(reader){
+      if(reader.count!==sharedSize+size)fail("shared index adoption count mismatch");
+      const next=new Uint8Array(Math.ceil(reader.count/8));
+      if(sharedVerified)next.set(sharedVerified.subarray(0,next.length));
+      for(let ordinal=0;ordinal<size;ordinal++)if(position(ordinal)>=0){
+        const global=sharedSize+ordinal;next[Math.floor(global/8)]|=1<<(global%8);
+      }
+      shared?.close();shared=reader;sharedSize=reader.count;sharedVerified=next;
+      pages=[];verified=[];table=new Uint32Array(16);size=0;
+    },
+    assertStable(){shared?.assertStable();},
     copyHashes(target){
-      if(!Buffer.isBuffer(target)||target.length!==size*keySize)fail("invalid hash target");
-      let at=0;
+      if(!Buffer.isBuffer(target)||target.length!==(sharedSize+size)*keySize)fail("invalid hash target");
+      if(sharedSize)shared.copyHashes(target.subarray(0,sharedSize*keySize));
+      let at=sharedSize*keySize;
       for(const page of pages){
         const length=Math.min(target.length-at,page.length);
         page.copy(target,at,0,length);at+=length;
@@ -115,13 +162,21 @@ export function createNativeProgramLocations(){
       // Restore from the canonical binary checkpoint directly. There is
       // no intermediate Set of hex strings and duplicate detection is
       // performed against the actual index, including all previous rows.
-      for(let at=0;at<bytes.length;at+=keySize)append(bytes,at,false,locateBytes(bytes,at));
+      for(let at=0;at<bytes.length;at+=keySize){
+        if(shared&&sharedOrdinal(bytes.toString("hex",at,at+keySize))!==undefined)fail("duplicate object location");
+        append(bytes,at,false,locateBytes(bytes,at));
+      }
     },
     establish(ordinal){
-      if(!natural(ordinal)||ordinal>=size)fail("invalid established ordinal");
-      mark(ordinal,true);
+      if(!natural(ordinal)||ordinal>=sharedSize+size)fail("invalid established ordinal");
+      if(ordinal<sharedSize)markShared(ordinal,true);else mark(ordinal-sharedSize,true);
     },
     *[Symbol.iterator](){
+      if(sharedSize){
+        const hashes=Buffer.allocUnsafe(sharedSize*keySize);shared.copyHashes(hashes);
+        for(let ordinal=0;ordinal<sharedSize;ordinal++)
+          yield [hashes.toString("hex",ordinal*keySize,(ordinal+1)*keySize),sharedPosition(ordinal)];
+      }
       for(let ordinal=0;ordinal<size;ordinal++){
         const at=offsetOf(ordinal);
         yield [pages[pageOf(ordinal)].toString("hex",at,at+keySize),position(ordinal)];
@@ -129,10 +184,15 @@ export function createNativeProgramLocations(){
     },
     stats(){
       const keyBytes=pages.reduce((n,p)=>n+p.byteLength,0),verificationBytes=verified.reduce((n,p)=>n+p.byteLength,0);
-      return {format:"packed-sha256-ordinals",objects:size,keyBytes,slotBytes:table.byteLength,verificationBytes,
-        allocatedBytes:keyBytes+table.byteLength+verificationBytes+scratch.byteLength};
+      const file=shared?.stats(),localVerification=verificationBytes+(sharedVerified?.byteLength??0);
+      return {format:shared?"shared-file-prefix":"packed-sha256-ordinals",objects:sharedSize+size,keyBytes,slotBytes:table.byteLength,
+        verificationBytes:localVerification,allocatedBytes:keyBytes+table.byteLength+localVerification+scratch.byteLength+(file?.allocatedBytes??0),
+        ...(file?{sharedObjects:sharedSize,tailObjects:size,sharedFileBytes:file.fileBytes,sharedReads:file.reads}: {})};
     },
-    clear(){pages=[];verified=[];table=new Uint32Array(16);size=0;}
+    clear(){
+      shared?.close();shared=undefined;sharedSize=0;sharedVerified=undefined;
+      pages=[];verified=[];table=new Uint32Array(16);size=0;
+    }
   });
 }
 
@@ -183,33 +243,41 @@ export function encodeNativeProgramIndex(rows,locations,receiptByRevision,functi
 // code can replay the original ordered lifecycle, without a second copy of
 // the full object-location map. Caller discards any partial state on error.
 export function restoreNativeProgramIndex(raw,revision,indexRow,{packedRows=false}={}){
-  if(!Buffer.isBuffer(raw)||raw.length<8||!natural(revision))fail("invalid snapshot");
-  const size=raw.readBigUInt64LE(0);
-  if(size>BigInt(raw.length-8))fail("invalid metadata length");
-  const start=8+Number(size),metadata=JSON.parse(raw.toString("utf8",8,start));
-  if(!Array.isArray(metadata)||metadata.length!==revision+1||(raw.length-start)%32!==0)
+  const shared=raw?.reader;
+  if(!natural(revision)||!shared&&(!Buffer.isBuffer(raw)||raw.length<8))fail("invalid snapshot");
+  let metadata,start=0,total,keys=raw;
+  if(shared){
+    metadata=raw.metadata;total=shared.count*32;
+    if(!packedRows){keys=Buffer.allocUnsafe(total);shared.copyHashes(keys);}
+  }else{
+    const size=raw.readBigUInt64LE(0);
+    if(size>BigInt(raw.length-8))fail("invalid metadata length");
+    start=8+Number(size);metadata=JSON.parse(raw.toString("utf8",8,start));total=raw.length;
+  }
+  if(!Array.isArray(metadata)||metadata.length!==revision+1||(total-start)%32!==0)
     fail("invalid snapshot dimensions");
   let offset=start;
   for(let n=0;n<metadata.length;n++){
     const row=metadata[n];
     if(!Array.isArray(row)||row.length<3||row.length>5)fail("invalid revision row");
     const [count,root,semantic,receipt,names]=row;
-    if(!natural(count)||count>(raw.length-offset)/32||!hash(root)||(semantic!==null&&!hash(semantic))||
+    if(!natural(count)||count>(total-offset)/32||!hash(root)||(semantic!==null&&!hash(semantic))||
       row.length>=4&&!(row.length===5&&receipt===null)&&(!receipt||typeof receipt!=="object"||Array.isArray(receipt))||
       row.length===5&&(!Array.isArray(names)||!names.length||names.some((item,i)=>
-        !Array.isArray(item)||item.length!==2||!natural(item[0])||item[0]>=count||
-        i>0&&item[0]<=names[i-1][0]||typeof item[1]!=="string"||!item[1])))fail("invalid revision row");
+        !Array.isArray(item)||item.length!==(shared?3:2)||!natural(item[0])||item[0]>=count||
+        i>0&&item[0]<=names[i-1][0]||typeof item[1]!=="string"||!item[1]||
+        shared&&(!hash(item[2])||shared.find(item[2])!==offset/32+item[0]))))fail("invalid revision row");
     const functionNames=new Map();let objects;
     if(packedRows){
-      objects=raw.subarray(offset,offset+count*32);
-      for(const [ordinal,name] of names??[]){
-        const at=offset+ordinal*32;functionNames.set(raw.toString("hex",at,at+32),name);
+      objects=shared?{sharedCount:count}:raw.subarray(offset,offset+count*32);
+      for(const [ordinal,name,key] of names??[]){
+        const at=offset+ordinal*32;functionNames.set(shared?key:raw.toString("hex",at,at+32),name);
       }
       offset+=count*32;
     }else{
       objects=new Set();let named=0;
       for(let i=0;i<count;i++){
-        const key=raw.toString("hex",offset,offset+32);offset+=32;
+        const key=keys.toString("hex",offset,offset+32);offset+=32;
         if(objects.has(key))fail("duplicate object location");
         objects.add(key);
         if(names?.[named]?.[0]===i){functionNames.set(key,names[named][1]);named++;}
@@ -217,5 +285,165 @@ export function restoreNativeProgramIndex(raw,revision,indexRow,{packedRows=fals
     }
     indexRow({root,semanticHash:semantic??root,...(receipt==null?{}:{receipt})},n,objects,true,functionNames);
   }
-  if(offset!==raw.length)fail("unused object locations");
+  if(offset!==total)fail("unused object locations");
+}
+
+const sharedMagic=Buffer.from("GSPIX001"),sharedHeader=24,sharedEntry=36,prefixCount=65536;
+const sharedSchema="gs-code/native-program-index-file-v1";
+const fileName=(revision,digest)=>".index-"+String(revision).padStart(16,"0")+"-"+digest+".bin";
+function readExact(fd,target,offset,length,position){
+  let done=0;
+  while(done<length){
+    const n=readSync(fd,target,offset+done,length-done,position+done);
+    if(!n)fail("truncated shared index");
+    done+=n;
+  }
+}
+function sameFile(a,b){
+  return a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
+}
+function encodeSharedIndex(raw){
+  const start=8+Number(raw.readBigUInt64LE(0)),count=(raw.length-start)/32;
+  if(!natural(count)||count>0xffffffff)fail("invalid shared object count");
+  const metadata=JSON.parse(raw.toString("utf8",8,start));
+  let ordinal=0;
+  for(const row of metadata){
+    for(const name of row[4]??[]){
+      const at=start+(ordinal+name[0])*32;
+      name.push(raw.toString("hex",at,at+32));
+    }
+    ordinal+=row[0];
+  }
+  if(ordinal!==count)fail("invalid shared object range");
+  const meta=Buffer.from(JSON.stringify(metadata),"utf8"),order=new Uint32Array(count);
+  for(let i=0;i<count;i++)order[i]=i;
+  order.sort((a,b)=>raw.compare(raw,start+b*32,start+b*32+32,start+a*32,start+a*32+32));
+  const bytes=Buffer.allocUnsafe(sharedHeader+meta.length+count*sharedEntry);
+  sharedMagic.copy(bytes);bytes.writeBigUInt64LE(BigInt(meta.length),8);bytes.writeBigUInt64LE(BigInt(count),16);
+  meta.copy(bytes,sharedHeader);let offset=sharedHeader+meta.length;
+  for(const ordinal of order){
+    raw.copy(bytes,offset,start+ordinal*32,start+(ordinal+1)*32);
+    bytes.writeUInt32LE(ordinal,offset+32);offset+=sharedEntry;
+  }
+  return bytes;
+}
+
+// The immutable sorted key file is the checkpoint's location payload, not
+// an additional copy of a compressed checkpoint. The OS caches its pages
+// once across processes. Each reader retains only a prefix directory, a
+// bounded bucket buffer, and local verification bits. No native addon.
+export function openNativeSharedProgramIndex(file,descriptor){
+  if(descriptor?.schema!==sharedSchema||!hash(descriptor.digest)||!natural(descriptor.bytes)||!natural(descriptor.objects))
+    fail("invalid shared index descriptor");
+  let fd=openSync(file,"r");
+  try{
+    const initial=fstatSync(fd,{bigint:true});
+    if(initial.size!==BigInt(descriptor.bytes)||!initial.isFile())fail("shared index size mismatch");
+    const header=Buffer.allocUnsafe(sharedHeader);readExact(fd,header,0,header.length,0);
+    if(!header.subarray(0,8).equals(sharedMagic))fail("invalid shared index header");
+    const metaLength=Number(header.readBigUInt64LE(8)),count=Number(header.readBigUInt64LE(16)),
+      start=sharedHeader+metaLength;
+    if(!natural(metaLength)||!natural(count)||count!==descriptor.objects||count>0xffffffff||
+      start+count*sharedEntry!==descriptor.bytes)fail("invalid shared index dimensions");
+    const meta=Buffer.allocUnsafe(metaLength);readExact(fd,meta,0,metaLength,sharedHeader);
+    const metadata=JSON.parse(meta.toString("utf8"));
+    const digest=createHash("sha256").update(header).update(meta);
+    const directory=new Uint32Array(prefixCount+1),seen=new Uint8Array(Math.ceil(count/8));
+    const block=Buffer.allocUnsafe(2048*sharedEntry),previous=Buffer.allocUnsafe(32);
+    let prefix=0;
+    for(let base=0;base<count;base+=2048){
+      const n=Math.min(2048,count-base),length=n*sharedEntry;
+      readExact(fd,block,0,length,start+base*sharedEntry);digest.update(block.subarray(0,length));
+      for(let i=0;i<n;i++){
+        const at=i*sharedEntry,ordinal=block.readUInt32LE(at+32),p=block.readUInt16BE(at);
+        if(ordinal>=count||(seen[Math.floor(ordinal/8)]&(1<<(ordinal%8)))||
+          (base+i>0&&previous.compare(block,at,at+32)>=0))fail("invalid shared index key order or ordinal");
+        seen[Math.floor(ordinal/8)]|=1<<(ordinal%8);
+        while(prefix<=p)directory[prefix++]=base+i;
+        block.copy(previous,0,at,at+32);
+      }
+    }
+    while(prefix<=prefixCount)directory[prefix++]=count;
+    if(digest.digest("hex")!==descriptor.digest||!sameFile(initial,fstatSync(fd,{bigint:true})))fail("shared index fingerprint mismatch");
+    const key=Buffer.allocUnsafe(32),bucket=Buffer.allocUnsafe(64*1024),one=Buffer.allocUnsafe(sharedEntry);
+    let lastPrefix=-1,reads=0;
+    function find(value){
+      if(fd===undefined)fail("closed shared index");
+      if(!hash(value))return undefined;
+      key.write(value,0,32,"hex");
+      const p=key.readUInt16BE(0),first=directory[p],end=directory[p+1],length=(end-first)*sharedEntry;
+      if(!length)return undefined;
+      const local=length<=bucket.length;
+      if(local&&lastPrefix!==p){
+        readExact(fd,bucket,0,length,start+first*sharedEntry);lastPrefix=p;reads++;
+      }
+      let lo=first,hi=end;
+      while(lo<hi){
+        const middle=lo+Math.floor((hi-lo)/2);
+        let bytes=local?bucket:one,at=local?(middle-first)*sharedEntry:0;
+        if(!local){readExact(fd,one,0,sharedEntry,start+middle*sharedEntry);reads++;}
+        const cmp=key.compare(bytes,at,at+32);
+        if(cmp===0)return bytes.readUInt32LE(at+32);
+        if(cmp<0)hi=middle;else lo=middle+1;
+      }
+    }
+    const reader=Object.freeze({count,find,
+      assertStable(){
+        if(fd===undefined)fail("closed shared index");
+        const current=fstatSync(fd,{bigint:true});
+        // Unlinking an old generation changes ctime, not its bytes.
+        if(current.size!==initial.size||current.mtimeNs!==initial.mtimeNs||
+          current.dev!==initial.dev||current.ino!==initial.ino)fail("shared index changed after opening; reopen the store");
+      },
+      copyHashes(target){
+        if(fd===undefined||!Buffer.isBuffer(target)||target.length%32!==0||target.length/32>count)fail("invalid shared copy target");
+        const buffer=Buffer.allocUnsafe(2048*sharedEntry);
+        for(let base=0;base<count;base+=2048){
+          const n=Math.min(2048,count-base);
+          readExact(fd,buffer,0,n*sharedEntry,start+base*sharedEntry);
+          for(let i=0;i<n;i++){
+            const at=i*sharedEntry,ordinal=buffer.readUInt32LE(at+32);
+            if(ordinal*32<target.length)buffer.copy(target,ordinal*32,at,at+32);
+          }
+        }
+      },
+      stats:()=>({fileBytes:descriptor.bytes,reads,allocatedBytes:directory.byteLength+bucket.byteLength+key.byteLength+one.byteLength}),
+      close(){if(fd!==undefined){closeSync(fd);fd=undefined;}}
+    });
+    return {reader,metadata};
+  }catch(error){if(fd!==undefined)closeSync(fd);throw error;}
+}
+
+export function createNativeSharedProgramIndexCodec(directory,{minObjects=32768}={}){
+  if(!natural(minObjects)||minObjects<1)fail("invalid shared checkpoint threshold");
+  return Object.freeze({
+    stage(raw,revision){
+      const start=8+Number(raw.readBigUInt64LE(0)),objects=(raw.length-start)/32;
+      if(objects<minObjects||objects>0xffffffff)return undefined;
+      const bytes=encodeSharedIndex(raw),digest=createHash("sha256").update(bytes).digest("hex");
+      const descriptor={schema:sharedSchema,digest,bytes:bytes.length,objects};
+      return {descriptor,bytes:bytes.length,publish(){
+        const file=path.join(directory,fileName(revision,digest)),temporary=path.join(directory,".stage-index-"+randomUUID());
+        let fd;
+        try{
+          fd=openSync(temporary,"wx",0o600);writeFileSync(fd,bytes);fsyncSync(fd);closeSync(fd);fd=undefined;
+          try{linkSync(temporary,file);}
+          catch(error){
+            if(error.code!=="EEXIST")throw error;
+            // A simultaneous builder must have published the identical
+            // bytes, not simply a file with a matching name.
+            const existing=openNativeSharedProgramIndex(file,descriptor);existing.reader.close();
+          }
+          syncDirectory(directory);
+        }finally{
+          if(fd!==undefined)closeSync(fd);
+          try{unlinkSync(temporary);}catch(error){if(error.code!=="ENOENT")throw error;}
+        }
+      }};
+    },
+    open(descriptor,revision){
+      if(descriptor?.schema!==sharedSchema||!hash(descriptor.digest)||!natural(revision))fail("invalid shared checkpoint");
+      return openNativeSharedProgramIndex(path.join(directory,fileName(revision,descriptor.digest)),descriptor);
+    }
+  });
 }

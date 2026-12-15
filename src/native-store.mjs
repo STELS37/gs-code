@@ -16,9 +16,9 @@ const require=createRequire(import.meta.url);
 // Existing SQLite files retain their adapter. A new directory store uses
 // native immutable revision packs, with the same public program API.
 export function openNativeStore(path,options={}){
-  const {backend,reuseFunctions=true,autoCompact=true,indexCheckpoints,indexCheckpointMinRecords,indexCheckpointMaxRatio,shareProgramExpressions,objectPages}=options;
+  const {backend,reuseFunctions=true,autoCompact=true,indexCheckpoints,indexCheckpointMinRecords,indexCheckpointMaxRatio,shareProgramExpressions,objectPages,compactLocations,sharedIndexMinObjects}=options;
   const selected=selectNativeStorageBackend(path,backend);
-  if(selected==="native")return openNativeProgramJournal(path,{reuseFunctions,autoCompact,indexCheckpoints,indexCheckpointMinRecords,indexCheckpointMaxRatio,shareProgramExpressions,objectPages});
+  if(selected==="native")return openNativeProgramJournal(path,{reuseFunctions,autoCompact,indexCheckpoints,indexCheckpointMinRecords,indexCheckpointMaxRatio,shareProgramExpressions,objectPages,compactLocations,sharedIndexMinObjects});
   const {DatabaseSync}=require("node:sqlite");
   const db=new DatabaseSync(path);
   let closed=false;

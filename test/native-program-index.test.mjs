@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,readFileSync,writeFileSync} from "node:fs";
+import {mkdtempSync,rmSync,readFileSync,writeFileSync,readdirSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {compileNative} from "../src/native-language.mjs";
@@ -11,7 +11,7 @@ import {promisify} from "node:util";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
 import {nativeTaskId} from "../src/native-agent-memory.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations} from "../src/native-program-index.mjs";
+import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations,createNativeSharedProgramIndexCodec} from "../src/native-program-index.mjs";
 
 const config={indexCheckpointMinRecords:32};
 const fixture=t=>{
@@ -248,4 +248,88 @@ test("binary restoration streams packed rows and names without changing the chec
   assert.deepEqual(restoredNames,names);
   assert.deepEqual(encodeNativeProgramIndex(rows,index,receipts,restoredNames),raw);
   assert.ok([...index].every(([key,position],i)=>key===keys[i]&&position===nativeRecoveredLocation(i)));
+});
+
+test("shared file prefix preserves exact identities, ordering and local verification without materializing the keys",t=>{
+  const dir=fixture(t),count=50000,keys=Array.from({length:count},(_,i)=>hashObject(["shared-prefix",i]));
+  const map=new Map(keys.map((key,i)=>[key,i])),rows=[{revision:0,root:keys[0],semanticHash:keys[0],objectStart:0,objectCount:count}];
+  const names=new Map([[keys[4],"first"],[keys[count-1],"last"]]),receipts=new Map();
+  const raw=encodeNativeProgramIndex(rows,map,receipts,names);
+  const codec=createNativeSharedProgramIndexCodec(dir,{minObjects:1}),staged=codec.stage(raw,0);
+  staged.publish();staged.publish();
+  const shared=codec.open(staged.descriptor,0),index=createNativeProgramLocations(),restoredNames=new Map();
+  index.attachShared(shared.reader);
+  try{
+    restoreNativeProgramIndex(shared,0,(payload,revision,objects,recovered,names)=>{
+      assert.equal(objects.sharedCount,count);index.appendShared(objects.sharedCount);
+      for(const [key,name] of names)restoredNames.set(key,name);
+    },{packedRows:true});
+    assert.deepEqual(restoredNames,names);
+    for(let n=0;n<count;n++){
+      assert.equal(index.get(keys[n]),nativeRecoveredLocation(n));
+      if(n%7===0)index.establish(n);
+    }
+    assert.equal(index.get(keys[7]),7);assert.equal(index.get(keys[8]),nativeRecoveredLocation(8));
+    assert.equal(index.get(hashObject("missing")),undefined);
+    assert.throws(()=>index.appendVerified(keys[55]),/duplicate object location/);
+    assert.deepEqual(encodeNativeProgramIndex(rows,index,receipts,restoredNames),raw);
+    const stats=index.stats();
+    assert.equal(stats.sharedObjects,count);assert.equal(stats.keyBytes,0);assert.equal(stats.tailObjects,0);
+    assert.ok(stats.allocatedBytes<400000,JSON.stringify(stats));
+    const tail=hashObject("new tail");index.appendVerified(tail);
+    assert.equal(index.get(tail),count);assert.equal(index.stats().tailObjects,1);
+    assert.equal(index.get(keys[3]),nativeRecoveredLocation(3));
+  }finally{index.clear();}
+  const name=readdirSync(dir).find(n=>n.startsWith(".index-")),file=path.join(dir,name),broken=readFileSync(file);
+  broken[broken.length-1]^=1;writeFileSync(file,broken);
+  assert.throws(()=>codec.open(staged.descriptor,0),/shared index/);
+});
+
+test("shared checkpoints restore historical goals, accept concurrent tail changes and retire old generations",t=>{
+  const dir=fixture(t),expected=build(dir,70),sharedConfig={...config,sharedIndexMinObjects:1,indexCheckpointMaxRatio:4};
+  let a=openNativeProgramJournal(dir,sharedConfig),b,c;
+  try{
+    assert.equal(a.storage().programIndex.recovery.status,"created");
+    assert.equal(a.storage().program.indexCheckpoint.attachments,1);
+  }finally{a.close();}
+  a=openNativeProgramJournal(dir,sharedConfig);
+  try{
+    const stats=a.storage().programIndex;
+    assert.equal(stats.recovery.status,"reused");assert.equal(stats.locations.format,"shared-file-prefix");
+    assert.equal(stats.lastReplay.records,6);
+    assert.deepEqual(a.activeGoals(),expected.active);
+    assert.deepEqual(a.head().program,expected.history[70]);
+    b=openNativeProgramJournal(dir,{...sharedConfig,compactLocations:false});
+    assert.deepEqual(b.stats(),a.stats());assert.deepEqual(b.checkout(3).program,expected.history[3]);
+    b.close();b=undefined;
+    const oldName=readdirSync(path.join(dir,"checkpoints")).find(n=>n.startsWith(".index-"));
+    b=openNativeProgramJournal(dir,sharedConfig);
+    const p=program(4);
+    a.commit(70,p,receipt(71,p));
+    assert.deepEqual(b.head().program,p);assert.ok(b.storage().programIndex.locations.tailObjects>0);
+    assert.throws(()=>b.commit(70,expected.history[0],receipt(71,expected.history[0])),/Stale native store revision/);
+    for(let n=72;n<=96;n++)a.commit(n-1,p,receipt(n,p));
+    c=openNativeProgramJournal(dir,sharedConfig);
+    assert.equal(c.storage().programIndex.recovery.status,"created");
+    c.close();c=undefined;
+    const names=readdirSync(path.join(dir,"checkpoints")).filter(n=>n.startsWith(".index-"));
+    assert.equal(names.length,1);assert.notEqual(names[0],oldName);
+    // The old reader still has a valid open descriptor to the old
+    // immutable file after its directory entry has been retired.
+    assert.deepEqual(b.checkout(0).program,expected.history[0]);
+    assert.deepEqual(b.head().program,p);
+    c=openNativeProgramJournal(dir,sharedConfig);
+    assert.equal(c.storage().programIndex.locations.format,"shared-file-prefix");
+    assert.equal(c.storage().programIndex.lastReplay.records,0);
+    assert.equal(c.memoryRetentionRevision(),23);
+    assert.equal(c.handoffStates([expected.forgottenHandoff]).get(expected.forgottenHandoff).state,"forgotten");
+    for(let n=0;n<=70;n++)assert.deepEqual(c.checkout(n).program,expected.history[n]);
+    c.close();c=undefined;
+    const file=path.join(dir,"checkpoints",names[0]),damaged=readFileSync(file);
+    damaged[damaged.length-1]^=1;writeFileSync(file,damaged);
+    c=openNativeProgramJournal(dir,sharedConfig);
+    assert.equal(c.storage().programIndex.recovery.status,"rejected");
+    assert.equal(c.storage().programIndex.locations.format,"packed-sha256-ordinals");
+    assert.deepEqual(c.head().program,p);
+  }finally{a.close();b?.close();c?.close();}
 });

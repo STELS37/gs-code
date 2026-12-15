@@ -20,7 +20,7 @@ const record=body=>({...body,recordHash:hashObject(body)});
 export class NativeJournalConflict extends Error {
   constructor(){super("GS journal revision conflict");this.name="NativeJournalConflict";}
 }
-function syncDirectory(directory){
+export function syncDirectory(directory){
   const fd=openSync(directory,"r");
   try{fsyncSync(fd);}finally{closeSync(fd);}
 }
@@ -46,9 +46,23 @@ function readRecord(file,revision){
   if(!hash(recordHash)||hashObject(body)!==recordHash)throw new Error("Native journal checksum mismatch "+file);
   return value;
 }
+// One immutable publication boundary for journal records and byte objects.
+export function publishStagedFile(directory,file,temporary){
+  let linked=false;
+  try{
+    try{linkSync(temporary,file);linked=true;}
+    catch(error){if(error.code==="EEXIST")return false;throw error;}
+    unlinkSync(temporary);
+    syncDirectory(directory);
+    return true;
+  }catch(error){
+    if(linked)throw new Error("Native immutable publication outcome uncertain; reopen the store",{cause:error});
+    throw error;
+  }
+}
 export function publishFile(directory,file,value,encoded){
   const temporary=path.join(directory,".stage-"+randomUUID());
-  let fd,linked=false;
+  let fd;
   try{
     fd=openSync(temporary,"wx",0o600);
     writeFileSync(fd,encoded??JSON.stringify(canonical(value))+"\n","utf8");
@@ -57,16 +71,7 @@ export function publishFile(directory,file,value,encoded){
     // before it can win publication. The ordinary JSON path is unchanged.
     if(encoded&&readRecord(temporary,value.revision)?.recordHash!==value.recordHash)
       throw new Error("Native journal object page publication mismatch");
-    try{linkSync(temporary,file);linked=true;}
-    catch(error){if(error.code==="EEXIST")return false;throw error;}
-    unlinkSync(temporary);
-    syncDirectory(directory);
-    return true;
-  }catch(error){
-    // If fsync fails after the link, the caller must reopen and resolve the
-    // outcome from the durable log; do not report it as a rejected write.
-    if(linked)throw new Error("Native journal publication outcome uncertain; reopen the store",{cause:error});
-    throw error;
+    return publishStagedFile(directory,file,temporary);
   }finally{
     if(fd!==undefined)closeSync(fd);
     try{unlinkSync(temporary);}catch(error){if(!missing(error))throw error;}
@@ -315,6 +320,18 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       try{unlinkSync(path.join(directory,name));removed++;}
       catch(error){if(!missing(error))throw error;}
     }
+    if(kind==="program-objects"&&directory===checkpoints&&newest){
+      // Data attachments are published before the checkpoint descriptor.
+      // Only a newer durable descriptor makes an earlier attachment
+      // obsolete. Existing readers keep their already open inode.
+      for(const name of readdirSync(directory)){
+        const match=/^\.index-(\d{16})-[a-f0-9]{64}\.bin$/.exec(name);
+        if(match&&match[1]<newest.slice(0,-5)){
+          try{unlinkSync(path.join(directory,name));removed++;}
+          catch(error){if(!missing(error)&&error.code!=="EPERM"&&error.code!=="EBUSY")throw error;}
+        }
+      }
+    }
     if(removed)syncDirectory(directory);
     let pageSnapshot;
     if(kind==="runtime-state"){
@@ -425,13 +442,17 @@ export function openNativeJournal(directory,{kind,identity,initial,autoCompact=f
       return readNativeJournalObjectPage(path.join(commits,fileName(revision)),revision,ordinal,count);
     },
     checkpointStorage(){
-      let storedBytes=0,allocatedBytes=0,count=0;
-      for(const directory of separateRetention?[checkpoints,retention]:[checkpoints])
-        for(const name of checkpointNames(directory)){
+      let storedBytes=0,allocatedBytes=0,count=0,attachments=0;
+      for(const directory of separateRetention?[checkpoints,retention]:[checkpoints]){
+        const names=checkpointNames(directory),data=kind==="program-objects"&&directory===checkpoints?
+          readdirSync(directory).filter(name=>/^\.index-\d{16}-[a-f0-9]{64}\.bin$/.test(name)):[];
+        for(const name of [...names,...data]){
           let s;try{s=statSync(path.join(directory,name));}catch(error){if(missing(error))continue;throw error;}
-          storedBytes+=s.size;allocatedBytes+=s.blocks*512;count++;
+          storedBytes+=s.size;allocatedBytes+=s.blocks*512;
+          if(name.endsWith(".json"))count++;else attachments++;
         }
-      return {files:count,storedBytes,allocatedBytes};
+      }
+      return {files:count,storedBytes,allocatedBytes,...(attachments?{attachments}:{})};
     },
     storage:(revision=Number.MAX_SAFE_INTEGER)=>({...nativeJournalStorage(commits,revision),
       ...(compactionError?{compactionError}:{})}),

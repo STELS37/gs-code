@@ -12,7 +12,7 @@ import {performance} from "node:perf_hooks";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
-import {createNativeProgramLocations,nativeRecoveredLocation} from "../src/native-program-index.mjs";
+import {createNativeProgramLocations,nativeRecoveredLocation,encodeNativeProgramIndex,createNativeSharedProgramIndexCodec} from "../src/native-program-index.mjs";
 const median=xs=>{const a=xs.slice().sort((a,b)=>a-b),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
 const args=process.argv.slice(2),key=i=>createHash("sha256").update("program-index-benchmark:"+i).digest("hex");
 function memory(){
@@ -29,13 +29,16 @@ function collect(){
   if(typeof global.gc!=="function")throw new Error("Run index worker with --expose-gc");
   global.gc();global.gc();return memory();
 }
-function locationWorker(mode,count,queries){
-  const index=mode==="compact"?createNativeProgramLocations():new Map();
+function locationWorker(mode,count,queries,directory,descriptor){
+  const index=mode==="map"?new Map():createNativeProgramLocations();
   // Warm exactly the hash generation and lookup machinery in both workers.
   for(let n=0;n<1000;n++){const k=key(n);index.set(k,nativeRecoveredLocation(n));assert.equal(index.get(k),nativeRecoveredLocation(n));}
   index.clear();
   const before=collect(),start=performance.now();
-  for(let n=0;n<count;n++)index.set(key(n),nativeRecoveredLocation(n));
+  if(mode==="shared"){
+    const opened=createNativeSharedProgramIndexCodec(directory).open(descriptor,0);
+    index.attachShared(opened.reader);index.appendShared(count);
+  }else for(let n=0;n<count;n++)index.set(key(n),nativeRecoveredLocation(n));
   const buildMs=performance.now()-start,after=collect();
   const order=Array.from({length:queries},(_,n)=>(Math.imul(n+1,2654435761)>>>0)%count);
   const requests=order.map(key),at=performance.now();let sum=0;
@@ -48,33 +51,47 @@ function locationWorker(mode,count,queries){
   }
   assert.equal(index.size,count);
   assert.equal(index.get(key(count+1)),undefined);
+  const stats=index.stats?.();index.clear();
   return {before,after,delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),
-    buildMs,lookupMs,checksum:sum,stats:index.stats?.()};
+    buildMs,lookupMs,checksum:sum,stats};
 }
 async function locationBenchmark(){
   const count=Number(args[1]??500000),agents=Number(args[2]??4),repeats=Number(args[3]??3),queries=Math.min(count,100000);
   if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Expected positive index counts");
-  const exec=promisify(execFile),file=fileURLToPath(import.meta.url),runs={map:[],compact:[]};
-  for(let i=0;i<repeats;i++)for(const mode of i%2?["compact","map"]:["map","compact"]){
-    const batch=await Promise.all(Array.from({length:agents},async()=>{
-      const {stdout}=await exec(process.execPath,["--expose-gc",file,"--location-worker",mode,String(count),String(queries)]);
-      return JSON.parse(stdout);
-    }));
-    assert.ok(batch.every(r=>r.checksum===batch[0].checksum));runs[mode].push(batch);
-  }
+  const exec=promisify(execFile),file=fileURLToPath(import.meta.url),includeShared=args[0]==="--shared-locations",
+    runs=includeShared?{map:[],compact:[],shared:[]}:{map:[],compact:[]};
+  let directory,descriptor;
+  try{
+    if(includeShared){
+      directory=mkdtempSync(path.join(tmpdir(),"gs-shared-index-bench-"));
+      const index=createNativeProgramLocations();
+      for(let n=0;n<count;n++)index.appendVerified(key(n));
+      const rows=[{revision:0,root:key(0),semanticHash:key(0),objectStart:0,objectCount:count}];
+      const raw=encodeNativeProgramIndex(rows,index,new Map(),new Map()),codec=createNativeSharedProgramIndexCodec(directory,{minObjects:1});
+      const staged=codec.stage(raw,0);staged.publish();descriptor=staged.descriptor;index.clear();
+    }
+    for(let i=0;i<repeats;i++)for(const mode of i%2?Object.keys(runs).reverse():Object.keys(runs)){
+      const batch=await Promise.all(Array.from({length:agents},async()=>{
+        const {stdout}=await exec(process.execPath,["--expose-gc",file,"--location-worker",mode,String(count),String(queries),
+          ...(mode==="shared"?[directory,JSON.stringify(descriptor)]:[])]);
+        return JSON.parse(stdout);
+      }));
+      assert.ok(batch.every(r=>r.checksum===batch[0].checksum));runs[mode].push(batch);
+    }
+  }finally{if(directory)rmSync(directory,{recursive:true,force:true});}
   const result=Object.fromEntries(Object.entries(runs).map(([mode,batches])=>{
     const all=batches.flat(),keys=Object.keys(all[0].delta);
     return [mode,{medianPerProcess:Object.fromEntries(keys.map(k=>[k,median(all.map(r=>r.delta[k]))])),
       medianBatch:Object.fromEntries(keys.map(k=>[k,median(batches.map(batch=>batch.reduce((n,r)=>n+r.delta[k],0)))])),
       medianBuildMs:median(all.map(r=>r.buildMs)),medianLookupMs:median(all.map(r=>r.lookupMs)),sample:all[0]}];
   }));
-  assert.equal(result.map.sample.checksum,result.compact.sample.checksum);
-  console.log(JSON.stringify({objects:count,agents,repeats,queries,result,
-    scope:"Isolated index benchmark. Independent Node processes use identical SHA-256 keys and exact lookups, generated on demand. Memory sampled after two explicit garbage collections, before query arrays are created. Batch totals sum process baseline deltas, not simultaneous whole-system memory. Accounted is heapUsed plus arrayBuffers; PSS and private bytes are Linux smaps_rollup when available. Lookup time excludes key generation. No compiler, proof, journal I/O or model inference."},null,2));
+  for(const value of Object.values(result))assert.equal(result.map.sample.checksum,value.sample.checksum);
+  console.log(JSON.stringify({objects:count,agents,repeats,queries,...(descriptor?{sharedFileBytes:descriptor.bytes}:{}),result,
+    scope:"Isolated index benchmark. Independent Node processes use identical SHA-256 keys and exact lookups, generated on demand. Memory sampled after two explicit garbage collections, before query arrays are created. Batch totals sum process baseline deltas, not simultaneous whole-system memory. Accounted is heapUsed plus arrayBuffers; PSS and private bytes are Linux smaps_rollup when available. Shared file creation is untimed; shared open includes a streamed integrity and ordering check. Process PSS excludes the kernel file cache, whose one shared file is reported separately. Lookup time excludes key generation. No compiler, proof, program journal I/O or model inference."},null,2));
 }
 if(args[0]==="--location-worker"){
-  console.log(JSON.stringify(locationWorker(args[1],Number(args[2]),Number(args[3]))));
-}else if(args[0]==="--locations"){
+  console.log(JSON.stringify(locationWorker(args[1],Number(args[2]),Number(args[3]),args[4],args[5]?JSON.parse(args[5]):undefined)));
+}else if(args[0]==="--locations"||args[0]==="--shared-locations"){
   await locationBenchmark();
 }else{
 const compare=args[0]==="--compare-locations",parameters=compare?args.slice(1):args;
