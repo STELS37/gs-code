@@ -1589,10 +1589,21 @@ provides a prefix with all relative targets resolved to an adjacent
 computation. The GS native image builder emits that prefix immediately
 before its generated body and fills the actual PT_LOAD sizes without
 copying the computation. The same independent scalar/ELF verifier
-checks the final bytes and exact result domain. This stage does not
-replace the reference semantic admission or guard construction, and
-the explicit self-host route currently implements signed x86-64
-arithmetic rather than the entire machine-control and region compiler.
+checks the final bytes and exact result domain.
+
+`x86-control.gs` uses the same arithmetic kernel over windows of a
+shared input DAG. Its eight-word records encode the canonical reduced
+decision graph, not an independent language. One arena retains
+locations and reusable arithmetic scratch while native blocks are
+laid out backwards: all forward destinations are already known when
+the shortest branch encoding is selected. Signed comparisons select
+one-, four- or eight-byte immediates. Computed guards save and restore
+the original ABI arguments, and exact quotient tails and masked/odd
+residue guards use the existing mathematical reduction identities.
+Each emitted block is checked by the independent control verifier;
+admission kernels use the same native emission route. The reference
+compiler still derives and proves source-level decision and recurrence
+relations, and collection lowering remains a separate physical path.
 
 ### Freestanding ARM and physical effects
 

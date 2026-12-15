@@ -551,7 +551,7 @@
         "exportOption": {
           "selfhost": true
         },
-        "execution": "Native x86-64 arithmetic DAG instruction selection, last-use registers and reusable private stack, contiguous ELF assembly",
+        "execution": "Native x86-64 arithmetic and decision DAG instruction selection, last-use registers, reusable private stack, compact branches, exact quotient/residue tails, admission and ELF assembly",
         "evidence": "Independent scalar machine and ELF verification",
         "test": [
           "node",

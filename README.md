@@ -333,14 +333,17 @@ node --test test/native-machine-selfhost.test.mjs
 ```
 
 The explicit self-host selection runs a freestanding GS-compiled emitter
-over the canonical integer arithmetic DAG. It assigns registers and
-reusable private stack slots, emits signed-64-bit machine instructions,
-and can assemble the final ELF around the canonical entry prefix.
+over the canonical integer arithmetic and reduced decision DAGs. It
+assigns registers and reusable private stack slots, emits signed-64-bit
+machine instructions, and lays out shared decisions with compact forward
+branches. Computed guards preserve the original arguments, and proved
+exact quotient and residue recurrences use the same native emitter.
+The final ELF includes native GS admission and computation kernels.
 The existing independent machine/ELF verifier checks the emitted bytes.
-The reference frontend, admission-prefix construction, richer control
-and collection lowering, and optimized alternative search remain available
-through the ordinary compiler. The MCP executable export accepts
-`selfhost:true` for this route.
+The reference frontend, mathematical decision construction, collection
+lowering and optimized alternative search remain available through the
+ordinary compiler. The MCP executable export accepts `selfhost:true`
+for this route.
 
 Region executables may request `zeroOwned:true` to map the first owned
 integer region as zero-initialized scratch without transmitting its

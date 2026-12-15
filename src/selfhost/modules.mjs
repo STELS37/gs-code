@@ -24,7 +24,9 @@ export const selfhostModules=Object.freeze([
     dependencies:Object.freeze(["selfhost/module-index.gs"])}),
   Object.freeze({source:"selfhost/type-graph.gs",output:"generated/native-type-graph.mjs",
     dependencies:Object.freeze(["selfhost/types.gs"])}),
-  Object.freeze({source:"selfhost/x86-codegen.gs",output:"generated/native-x86-codegen.mjs"})
+  Object.freeze({source:"selfhost/x86-codegen.gs",output:"generated/native-x86-codegen.mjs"}),
+  Object.freeze({source:"selfhost/x86-control.gs",output:"generated/native-x86-control.mjs",
+    dependencies:Object.freeze(["selfhost/x86-codegen.gs"])})
 ]);
 
 // Dependency closure is source identity, not a generated copy of GS code.

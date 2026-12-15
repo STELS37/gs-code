@@ -68,7 +68,7 @@ export function compileNativeMachine(input,name,{optimize=true,wordWidth="auto",
   if(typeof selfhost!=="boolean")throw new Error("Invalid self-host machine selection");
   if(selfhost){
     if(target!=="x86_64-sysv"||wordWidth===32||collectCandidates||collectFragments||replayRecipes)
-      unsupported("The self-host DAG emitter currently selects a single signed x86-64 arithmetic kernel");
+      unsupported("The self-host DAG emitter currently selects a single signed x86-64 scalar kernel");
     const result=compileNativeSelfhostMachine(program,name,{proofCacheDir});
     if(storage==="registers"&&result.evidence.stackBytes)unsupported("Self-host allocation needs private stack storage");
     return result;

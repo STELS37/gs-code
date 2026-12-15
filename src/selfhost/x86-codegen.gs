@@ -16,8 +16,8 @@
 fn xc_capacity(n:int) -> int ensures result==35*n+64;
 fn xc_base(n:int) -> int ensures result==32+3*n;
 fn xc_row(id:int) -> int ensures result==32+2*(id-1);
-fn xc_fact(g:ints,id:int,slot:int) -> int
-  ensures result==ints_get(g,11*(id-1)+slot,-1);
+fn xc_fact(s:ints,g:ints,id:int,slot:int) -> int
+  ensures result==ints_get(g,ints_get(s,12,0)+11*(id-1)+slot,-1);
 fn xc_last(s:ints,id:int) -> int
   ensures result==ints_get(s,32+2*(id-1),0);
 fn xc_location(s:ints,id:int) -> int
@@ -51,8 +51,8 @@ fn xc_arg(s:ints,id:int,r:int) -> ints
 
 fn xc_scan(s:ints,index:int,g:ints) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let id=index+1,op=xc_fact(g,id,0),a=xc_fact(g,id,1),
-      b=xc_fact(g,id,2),arity=xc_arity(op) in
+  = let id=index+1,op=xc_fact(s,g,id,0),a=xc_fact(s,g,id,1),
+      b=xc_fact(s,g,id,2),arity=xc_arity(op) in
     ints_get(s,0,2)!=0 ? s :
     op==1 ? xc_arg(s,id,a) :
     arity<0 || arity>0 && (a<1 || a>=id) ||
@@ -131,7 +131,7 @@ fn xc_arithmetic(s:ints,op:int,dst:int,src:int) -> ints
 
 fn xc_literal_byte(s:ints,i:int,g:ints,id:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = xc_put(s,xc_fact(g,id,3+i));
+  = xc_put(s,xc_fact(s,g,id,3+i));
 
 fn xc_literal(s:ints,g:ints,id:int,dst:int) -> ints
   ensures ints_len(result)==ints_len(s)
@@ -191,11 +191,11 @@ fn xc_compute_bound(s:ints,g:ints,n:int,id:int,op:int,a:int,b:int,arity:int) -> 
 
 fn xc_compute(s:ints,g:ints,n:int,id:int,op:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = xc_compute_bound(s,g,n,id,op,xc_fact(g,id,1),xc_fact(g,id,2),xc_arity(op));
+  = xc_compute_bound(s,g,n,id,op,xc_fact(s,g,id,1),xc_fact(s,g,id,2),xc_arity(op));
 
 fn xc_emit_node(s:ints,index:int,g:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
-  = let id=index+1,op=xc_fact(g,id,0) in
+  = let id=index+1,op=xc_fact(s,g,id,0) in
     ints_get(s,0,2)!=0 ? s : xc_last(s,id)==0 ? xc_error(s,id) :
     op==1 ? (id==n ? xc_load(s,0,xc_location(s,id)) : s) :
     xc_compute(s,g,n,id,op);
@@ -221,13 +221,21 @@ fn xc_finish(s:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = xc_prologue(xc_inc(xc_put(xc_frame_op(s,ints_get(s,3,0),true),195),5),n);
 
-fn xc_build_at(work:ints,graph:ints,n:int,origin:int) -> ints
+// Arithmetic windows share an immutable input graph. The caller may
+// retain disjoint state and output regions above the local scratch.
+fn xc_build_window(work:ints,graph:ints,n:int,origin:int,offset:int) -> ints
   ensures ints_len(result)==ints_len(work)
-  = n<1 || ints_len(graph)!=11*n || origin<xc_base(n) ||
+  = n<1 || offset<0 || offset+11*n>ints_len(graph) || origin<xc_base(n) ||
     ints_len(work)<origin+32*n+32 ? xc_error(work,0) :
     xc_finish(iterate(xc_emit_node,n,xc_mark(
-      iterate(xc_scan,n,ints_set(ints_set(iterate(xc_zero,xc_base(n),work),1,origin+7),11,origin),graph),
+      iterate(xc_scan,n,ints_set(ints_set(ints_set(iterate(xc_zero,xc_base(n),work),
+        1,origin+7),11,origin),12,offset),graph),
       n,n+1),graph,n),n);
+
+fn xc_build_at(work:ints,graph:ints,n:int,origin:int) -> ints
+  ensures ints_len(result)==ints_len(work)
+  = ints_len(graph)!=11*n ? xc_error(work,0) :
+    xc_build_window(work,graph,n,origin,0);
 
 fn xc_build(work:ints,graph:ints,n:int) -> ints
   ensures ints_len(result)==ints_len(work)

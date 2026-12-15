@@ -102,7 +102,7 @@ const portability={
     export:{tool:"gs_native_export",format:"linux-executable",function:"cross"},
     selfhost:{source:"src/selfhost/x86-codegen.gs",adapter:"src/native-machine-selfhost.mjs",
       cli:"--selfhost",exportOption:{selfhost:true},
-      execution:"Native x86-64 arithmetic DAG instruction selection, last-use registers and reusable private stack, contiguous ELF assembly",
+      execution:"Native x86-64 arithmetic and decision DAG instruction selection, last-use registers, reusable private stack, compact branches, exact quotient/residue tails, admission and ELF assembly",
       evidence:"Independent scalar machine and ELF verification",
       test:["node","--test","test/native-machine-selfhost.test.mjs"]},
     regions:{format:"gs-code/native-linux-regions-v1",source:"src/selfhost/elf-record.gs",

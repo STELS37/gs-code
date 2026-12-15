@@ -14,13 +14,13 @@ export function compileNativeLinuxExecutable(input,name,{proofCacheDir,optimize=
   if(typeof selfhost!=="boolean")throw new Error("Invalid self-host machine selection");
   const validated=validateNativeProgram(input);
   if(linuxUsesRegions(validated,name)){
-    if(selfhost)throw new Error("Self-host machine emission currently expects an integer arithmetic entry");
+    if(selfhost)throw new Error("Self-host machine emission currently expects a scalar integer entry");
     return compileNativeLinuxRegions(validated,name,regionOptions);
   }
   if(regionOptions!==undefined)throw new Error("Region options require a collection or text entry");
   const {program,fn,guard,guardName}=linuxExecutableDomain(validated,name);
   const options={target:"x86_64-sysv",proofCacheDir,optimize,objective,rewrites};
-  const admission=guard?Buffer.from(compileNativeMachine(guard,guardName,options).hex,"hex"):null;
+  const admission=guard?Buffer.from(compileNativeMachine(guard,guardName,{...options,selfhost}).hex,"hex"):null;
   let image;
   if(selfhost){
     // The prefix is source-owned and its relative targets remain valid
