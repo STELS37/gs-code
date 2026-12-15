@@ -124,15 +124,16 @@ export const isNativeSequence=v=>Array.isArray(v)||isNativePersistentSequence(v)
 // A weak witness names the immutable physical root, not a transient
 // language-value wrapper. Rebuilding the wrapper cannot change its value.
 export function nativeSequenceWeakWitness(value){
-  if(!isNativePersistentSequence(value))fail("expected persistent integer sequence");
+  if(!isNativePersistentStorage(value))fail("expected persistent sequence storage");
   const root=roots.get(value);return root?new WeakRef(root):null;
 }
-export function restoreNativeSequenceWeakWitness(witness){
-  if(witness===null)return wrap(null);
-  const root=witness?.deref();return root?wrap(root):undefined;
+export function restoreNativeSequenceWeakWitness(witness,typed=false){
+  if(witness===null)return wrap(null,typed);
+  const root=witness?.deref();return root?wrap(root,typed):undefined;
 }
 export function nativeSequenceSameRoot(a,b){
-  return isNativePersistentSequence(a)&&isNativePersistentSequence(b)&&roots.get(a)===roots.get(b);
+  return isNativePersistentStorage(a)&&isNativePersistentStorage(b)&&
+    typedStorage.has(a)===typedStorage.has(b)&&roots.get(a)===roots.get(b);
 }
 const isStorage=v=>Array.isArray(v)||isNativePersistentStorage(v);
 export function persistentNativeTypedStorage(values){

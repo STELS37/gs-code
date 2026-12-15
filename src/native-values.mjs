@@ -77,6 +77,12 @@ export const isNativeChoiceType=type=>nativeChoiceCases(type)!==undefined;
 export const nativeCaseType=(type,tag)=>nativeChoiceCases(type)?.find(f=>f.name===tag)?.type;
 export const nativeVariantType=value=>value?.[Symbol.for("gs-code/native-choice-type")];
 export const nativeSequenceElementType=type=>type==="ints"?"int":structuralType(type)?.element;
+// Structural products of scalar leaves have exact, finite typed keys.
+export function nativeScalarProductType(type){
+  if(["int","bool","text"].includes(type))return true;
+  const fields=nativeRecordFields(type);
+  return !!fields&&fields.every(f=>nativeScalarProductType(f.type));
+}
 export const isNativeGenericSequenceType=type=>structuralType(type)?.element!==undefined;
 export const isNativeType=type=>nativeTypes.includes(type)||structuralType(type)!==undefined;
 export const isNativeRecordType=type=>nativeRecordFields(type)!==undefined;

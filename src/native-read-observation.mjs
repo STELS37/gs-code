@@ -81,7 +81,7 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
     if(trace.whole)return "whole";
     trace.length=length;return "length";
   }
-  function observe(trace,sequence,op,values){
+  function observe(trace,sequence,op,values,pointValue=v=>v){
     if(trace.whole)return "whole";
     if((op==="ints_len"||op==="seq_len")&&values[0]===sequence)return observeLength(trace,nativeCollectionLength(sequence));
     if((op==="ints_get"||op==="seq_get")&&values[0]===sequence){
@@ -89,7 +89,7 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
       // Outside the representable domain, fallback is independent of
       // every possible revision. Inside it, absence is an exact fact.
       if(Number.isSafeInteger(index)&&index>=0&&index<4294967295){
-        if(!trace.points.has(index))point(trace,index,nativeCollectionAt(sequence,index));
+        if(!trace.points.has(index))point(trace,index,pointValue(nativeCollectionAt(sequence,index)));
         return trace.whole?"whole":index;
       }
       return;
@@ -272,9 +272,9 @@ export function nativeObservationImpact(path){
 // A derived immutable value may still have a live earlier root. Its
 // shared storage proves unchanged intervals without an invented delta.
 // If the exact difference is too large, use ordinary leaf observations.
-export function nativeObservationDifferences(before,after,limit=4096){
+export function nativeObservationDifferences(before,after,limit=4096,equal=(a,b)=>a===b){
   const end=Math.min(before.length,after.length),ranges=[];
-  const complete=visitNativeSequenceDifferences(before,after,0,end,(a,b)=>a===b,index=>{
+  const complete=visitNativeSequenceDifferences(before,after,0,end,equal,index=>{
     ranges.push([index,index+1]);return ranges.length<limit;
   });
   if(!complete)return null;
@@ -377,6 +377,8 @@ function integerColumn(values){
   let lo,hi,absent=false;
   for(const v of values){
     if(v===undefined){absent=true;continue;}
+    // Typed observations carry exact canonical encodings, never host identities.
+    if(typeof v==="string")return {n,wide:Object.freeze(values.slice())};
     if(lo===undefined||v<lo)lo=v;
     if(hi===undefined||v>hi)hi=v;
   }
@@ -638,7 +640,7 @@ export function validNativePackedObservation(payload,sequence,onCheck,impact=nul
   const d=packedPayloads.get(payload);
   if(d.whole||!d.coordinates&&payload.kind!=="key-points")return false;
   if(d.length!==undefined){
-    onCheck?.();if(sequence.length!==d.length)return false;
+    onCheck?.();if(nativeCollectionLength(sequence)!==d.length)return false;
   }
   for(const [point,value] of nativePackedObservationEntries(payload,impact)){
     onCheck?.();if(readPoint(sequence,point)!==value)return false;

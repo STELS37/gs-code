@@ -8,7 +8,72 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
   modules=process.argv.includes("--modules"),products=modules||process.argv.includes("--products");
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
-if(process.argv.includes("--keyed-folds")||process.argv.includes("--keyed-outer")){
+if(process.argv.includes("--typed-joins")){
+  const key="record(id:int,region:text)",item="record(id:int,price:int,region:text,tier:int)",
+    rate="record(fee:int,region:text,tier:int)",quote="record(amount:int,item:"+item+",rate:"+rate+")",
+    kt="seq("+key+")",it="seq("+item+")",rt="seq("+rate+")",qt="seq("+quote+")";
+  const program=compileNative([
+    "fn lookup(items:"+it+",k:"+key+")->"+item+"=seq_get(items,find_index(items,fn(v)=>record(id:v.id,region:v.region)==k),record(id:k.id,region:k.region,price:0,tier:-1));",
+    "fn tariff(rates:"+rt+",p:"+item+")->"+rate+"=seq_get(rates,find_index(rates,fn(v)=>record(region:v.region,tier:v.tier)==record(region:p.region,tier:p.tier)),record(fee:0,region:p.region,tier:p.tier));",
+    "fn quote_for(items:"+it+",rates:"+rt+",k:"+key+")->"+quote+"=let p=lookup(items,k),r=tariff(rates,p) in record(amount:p.price+r.fee,item:p,rate:r);",
+    "fn report(keys:"+kt+",items:"+it+",rates:"+rt+")=record(rows:map(keys,fn(k)=>quote_for(items,rates,k)),total:sum(keys,fn(k)=>let q=quote_for(items,rates,k) in q.amount),selected:filter(keys,fn(k)=>let q=quote_for(items,rates,k) in q.amount>=200));",
+    "fn warm(keys:"+kt+",items:"+it+",rates:"+rt+")->int=sum(keys,fn(k)=>count(items,fn(v)=>record(id:v.id,region:v.region)==k)+count(rates,fn(v)=>record(region:v.region,tier:v.tier)==record(region:k.region,tier:k.id)));"
+  ].join("\n"),{schema:"gs-code/native-v1"});
+  const types={keys:kt,items:it,rates:rt},distinct=Math.max(1,Math.floor(count/4)-9),
+    bands=Math.max(1,Math.floor(count/16)-1),state={
+      keys:Array.from({length:count},(_,i)=>({id:String(i-50),region:i%2?"east":"west"})),
+      items:Array.from({length:count},(_,i)=>({id:String(i%distinct),region:i%2?"east":"west",price:String(i),tier:String(i%bands)})),
+      rates:Array.from({length:Math.max(1,Math.floor(count/2))},(_,i)=>({fee:String(i%23),region:i%2?"east":"west",tier:String(i%bands)}))
+    },initial=Object.fromEntries(Object.entries(state).map(([name,values])=>[name,{type:types[name],values:values.slice()}])),
+    sequenceBindings={keys:"keys",items:"items",rates:"rates"},
+    requests=[{function:"report",sequenceBindings,arguments:{}}],
+    warm=[{function:"warm",sequenceBindings,arguments:{}}],
+    id=v=>JSON.stringify([v.id,v.region]),rid=v=>JSON.stringify([v.tier,v.region]);
+  function oracle(){
+    const byItem=new Map(),byRate=new Map();
+    for(const v of state.items)if(!byItem.has(id(v)))byItem.set(id(v),v);
+    for(const v of state.rates)if(!byRate.has(rid(v)))byRate.set(rid(v),v);
+    const rows=state.keys.map(k=>{
+      const item=byItem.get(id(k))??{...k,price:"0",tier:"-1"},
+        rate=byRate.get(rid(item))??{fee:"0",tier:item.tier,region:item.region};
+      return {item,rate,amount:String(BigInt(item.price)+BigInt(rate.fee))};
+    });
+    return [{rows,total:String(rows.reduce((a,v)=>a+BigInt(v.amount),0n)),
+      selected:state.keys.filter((_,i)=>BigInt(rows[i].amount)>=200n)}];
+  }
+  const expected=[oracle()],patches=[];
+  for(let i=0;i<repeats;i++){
+    const name=i%3===1?"rates":"items",values=state[name],at=(77+i*131)%values.length,
+      next={...values[at],...(name==="rates"?{fee:String(9000+i)}:i%3===2?{tier:String(bands+i)}:{price:String(10000+i)})};
+    values[at]=next;patches.push({[name]:{length:values.length,edits:[[at,1,[next]]]}});
+    expected.push(oracle());
+  }
+  const budget=32*1024*1024,trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+  for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
+    const d=createNativeRevisionDemand({resources:false,maxMemoBytes:budget,keyedOuter:Boolean(i)});
+    try{
+      let t=performance.now(),w=d.run(program,warm,{initial});
+      const warmMs=performance.now()-t;
+      t=performance.now();let r=d.run(program,requests,{baseSequenceRevision:w.sequenceRevision});
+      const coldMs=performance.now()-t,updates=[],work=[];
+      assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),expected[0]);
+      for(const [j,patch] of patches.entries()){
+        t=performance.now();r=d.run(program,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});
+        updates.push(performance.now()-t);
+        assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),expected[j+1]);
+        const e=r.execution;
+        work.push({indexed:e.keyedFoldDemands,outerLookups:e.keyedOuterLookups,patchedRows:e.observedPatchedRows,
+          checks:e.keyedOuterChecks,loadedCells:e.keyedFoldLoadedCells,retainedBytes:e.retainedBytes});
+      }
+      trials[i].push({warmMs,coldMs,updateMs:median(updates),work});
+    }finally{d.close();}
+  }
+  const summary=rows=>({warmMs:median(rows.map(r=>r.warmMs)),coldMs:median(rows.map(r=>r.coldMs)),
+    updateMs:median(rows.map(r=>r.updateMs)),work:rows[0].work}),baseline=summary(trials[0]),optimized=summary(trials[1]);
+  console.log(JSON.stringify({elements:count,rateElements:initial.rates.values.length,rounds,edits:repeats,budget,
+    baseline,optimized,updateSpeedup:baseline.updateMs/optimized.updateMs,
+    scope:"Same GS source, typed inputs, key indexes, retention budget and other optimizations. Warm count query establishes both indexes before the first report. Cold report excludes warm query. All report results checked against independent map oracle. Logical retention is not RSS."},null,2));
+}else if(process.argv.includes("--keyed-folds")||process.argv.includes("--keyed-outer")){
   const outer=process.argv.includes("--keyed-outer");
   const program=compileNative(
     "fn locate(xs:ints,k:int)->int=find_index(xs,fn(v)=>v==k); "+

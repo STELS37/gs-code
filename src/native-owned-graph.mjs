@@ -5,6 +5,7 @@
 import {nativeDependencies,nativeFunctionTotal,evaluateNative,validateNativeProgram} from "./native-language.mjs";
 import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {shareNativeExpressionRoots,mapNativeExpressionGraph} from "./native-expression-graph.mjs";
+import {nativeScalarProductType,nativeSequenceElementType} from "./native-values.mjs";
 
 const plans=new WeakMap();
 const scalarTypes=new Set(["int","bool"]);
@@ -41,8 +42,10 @@ export function nativeMultiRegionCandidate(program,fn){
 // Total scalar wrappers are transparent to this demand cut. Keep
 // collection producers and iteration declarations in their ordinary
 // canonical form; substitute only scalar calls consuming regions.
-export function nativeRegionScalarExpression(root,program,functions,allScalar=false){
-  const expanded=new Map(),mandatory=new WeakMap();
+export function nativeRegionScalarExpression(root,program,functions,allScalar=false,typedProducts=false){
+  const expanded=new Map(),mandatory=new WeakMap(),
+    scalar=typedProducts?nativeScalarProductType:t=>scalarTypes.has(t),
+    sequence=typedProducts?t=>nativeSequenceElementType(t)!==undefined:t=>t==="ints";
   let work=0;
   const tick=()=>{if(++work>8192)decline();};
   // Do not turn a strict collection argument into an optional producer.
@@ -68,13 +71,13 @@ export function nativeRegionScalarExpression(root,program,functions,allScalar=fa
     if(depth>64)decline();
     return mapNativeExpressionGraph([body],(e,args)=>{
       tick();
-      if(e.op==="call"&&scalarTypes.has(e.type)&&(allScalar||e.args.some(a=>a.type==="ints"))){
+      if(e.op==="call"&&scalar(e.type)&&(allScalar||e.args.some(a=>sequence(a.type)))){
         const fn=functions.get(e.callee);
         if(!fn||fn.requires.length||!nativeFunctionTotal(program,fn.name)||
-          fn.parameters.some(p=>p.type!=="ints"&&!scalarTypes.has(p.type)))decline();
+          fn.parameters.some(p=>!sequence(p.type)&&!scalar(p.type)))decline();
         let template=expanded.get(fn.name);
         if(!template){template=expand(fn.body,depth+1);expanded.set(fn.name,template);}
-        if(!allScalar&&args.some((arg,i)=>arg.type==="ints"&&arg.op!=="var"&&!required(template).has(fn.parameters[i].name)))
+        if(!allScalar&&args.some((arg,i)=>sequence(arg.type)&&arg.op!=="var"&&!required(template).has(fn.parameters[i].name)))
           return {...e,args};
         const bindings=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
         return mapNativeExpressionGraph([template],(node,children)=>{

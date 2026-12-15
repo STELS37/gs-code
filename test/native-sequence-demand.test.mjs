@@ -2630,6 +2630,132 @@ test("equality index admission preserves cheap early probes and bounded fallback
   }finally{demand.close();}
 });
 
+test("typed compound-key observations repair multi-table joins and additive outputs through shared incidence",()=>{
+  const key="record(id:int,region:text)",item="record(id:int,price:int,region:text,tier:int)",
+    rate="record(fee:int,region:text,tier:int)",quote="record(amount:int,item:"+item+",rate:"+rate+")",
+    keys="seq("+key+")",items="seq("+item+")",rates="seq("+rate+")",quotes="seq("+quote+")",
+    source=[
+      "fn locate(items:"+items+",k:"+key+")->int=find_index(items,fn(v)=>record(id:v.id,region:v.region)==k);",
+      "fn lookup(items:"+items+",k:"+key+")->"+item+"=seq_get(items,locate(items,k),record(id:k.id,region:k.region,price:0,tier:-1));",
+      "fn tariff(rates:"+rates+",p:"+item+")->"+rate+"=seq_get(rates,find_index(rates,fn(v)=>record(region:v.region,tier:v.tier)==record(region:p.region,tier:p.tier)),record(fee:0,region:p.region,tier:p.tier));",
+      "fn quote_for(items:"+items+",rates:"+rates+",k:"+key+")->"+quote+"=let p=lookup(items,k),r=tariff(rates,p) in record(amount:p.price+r.fee,item:p,rate:r);",
+      "fn matched(keys:"+keys+",items:"+items+",rates:"+rates+")->"+quotes+"=map(keys,fn(k)=>quote_for(items,rates,k));",
+      "fn total(keys:"+keys+",items:"+items+",rates:"+rates+")->int=sum(keys,fn(k)=>let q=quote_for(items,rates,k) in q.amount);",
+      "fn eligible(keys:"+keys+",items:"+items+",rates:"+rates+")->"+keys+"=filter(keys,fn(k)=>let q=quote_for(items,rates,k) in q.amount>=200);",
+      "fn report(keys:"+keys+",items:"+items+",rates:"+rates+")=record(rows:matched(keys,items,rates),total:total(keys,items,rates),selected:eligible(keys,items,rates));",
+      "fn warm(keys:"+keys+",items:"+items+",rates:"+rates+")->int=sum(keys,fn(k)=>count(items,fn(v)=>record(id:v.id,region:v.region)==k)+count(rates,fn(v)=>record(region:v.region,tier:v.tier)==record(region:k.region,tier:k.id)));",
+      "fn price_list(keys:"+keys+",items:"+items+")->"+items+"=map(keys,fn(k)=>lookup(items,k));",
+      "fn priced(items:"+items+",rates:"+rates+")->int=sum(items,fn(p)=>let r=tariff(rates,p) in p.price+r.fee);",
+      "fn pipeline(keys:"+keys+",items:"+items+",rates:"+rates+")->int=priced(price_list(keys,items),rates);",
+      "fn nested(keys:"+keys+",items:"+items+",rates:"+rates+")->ints=let table=matched(keys,items,rates) in map(keys,fn(k)=>let q=seq_get(table,find_index(table,fn(v)=>record(id:v.item.id,region:v.item.region)==k),quote_for(items,rates,k)) in q.amount);"
+    ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),n=2048,big=10n**55n,
+      state={keys:Array.from({length:n},(_,i)=>({id:String(big+BigInt(i-50)),region:i%2?"东":"west"})),
+        items:Array.from({length:n},(_,i)=>({id:String(big+BigInt(i%503)),region:i%2?"东":"west",price:String(i),tier:String(i%127)})),
+        rates:Array.from({length:1024},(_,i)=>({fee:String(i%23),region:i%2?"东":"west",tier:String(i%127)}))},
+      types={keys,items,rates},
+      initial=()=>Object.fromEntries(Object.entries(state).map(([name,values])=>[name,{type:types[name],values}])),
+      bindings={keys:"keys",items:"items",rates:"rates"},
+      requests=[namedRequest("report",bindings)],extra=[namedRequest("pipeline",bindings),namedRequest("nested",bindings)],
+      d=createNativeRevisionDemand({resources:false,maxMemoBytes:32*1024*1024});
+    const id=v=>JSON.stringify([v.id,v.region]),rid=v=>JSON.stringify([v.tier,v.region]);
+    function oracle(){
+      const byItem=new Map(),byRate=new Map();
+      for(const v of state.items)if(!byItem.has(id(v)))byItem.set(id(v),v);
+      for(const v of state.rates)if(!byRate.has(rid(v)))byRate.set(rid(v),v);
+      const rows=state.keys.map(k=>{
+        const item=byItem.get(id(k))??{...k,price:"0",tier:"-1"},
+          rate=byRate.get(rid(item))??{fee:"0",tier:item.tier,region:item.region};
+        return {item,rate,amount:String(BigInt(item.price)+BigInt(rate.fee))};
+      }),total=rows.reduce((a,v)=>a+BigInt(v.amount),0n);
+      return [{rows,total:String(total),selected:state.keys.filter((_,i)=>BigInt(rows[i].amount)>=200n)}];
+    }
+    const check=r=>assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle());
+    try{
+      // Count observations admit both indexes before the first
+      // report. The first few missing product keys share a missing
+      // tariff, so first-match probation alone may decline cold fusion.
+      const warm=d.run(p,[namedRequest("warm",bindings)],{initial:initial()});
+      assert.equal(warm.execution.keyedFoldIndexBuilds,2);
+      let r=d.run(p,requests,{baseSequenceRevision:warm.sequenceRevision});check(r);
+      assert.equal(r.execution.keyedOuterDemands,3);
+      assert.equal(r.execution.keyedFoldIndexBuilds,0);
+      let revision=r.sequenceRevision;
+      const update=(name,at,remove,insert)=>{
+        const patch={length:state[name].length,edits:[[at,remove,insert]]};
+        state[name].splice(at,remove,...insert);
+        r=d.run(p,requests,{baseSequenceRevision:revision,deltas:[{[name]:patch}]});
+        revision=r.sequenceRevision;check(r);return r.execution;
+      };
+      const point=update("items",77,1,[{...state.items[77],price:"99999"}]);
+      assert.equal(point.keyedFoldLoadedCells,128);
+      assert.equal(point.observedPatchedRows,3);
+      assert.equal(point.keyedOuterLookups,6);
+      // A non-first duplicate is not read by any row.
+      const duplicate=update("items",1083,1,[{...state.items[1083],price:"123456"}]);
+      assert.equal(duplicate.keyedOuterLookups,0);
+      // Changing a tier changes the second-hop observation, not the
+      // first-hop key. Later edits of the old tier must not affect it.
+      update("items",77,1,[{...state.items[77],tier:"31"}]);
+      update("rates",77,1,[{...state.rates[77],fee:"999"}]);
+      update("rates",31,1,[{...state.rates[31],fee:"888"}]);
+      const first=state.items[77];
+      update("items",0,0,[{...first,price:"7777"}]);
+      update("items",0,1,[]);
+      update("keys",0,1,[{id:first.id,region:first.region}]);
+      const expected=oracle()[0],
+        pipeline=d.run(p,[extra[0]],{baseSequenceRevision:revision});
+      assert.equal(String(pipeline.epochs[0].values[0]),expected.total);
+      assert.ok(pipeline.execution.observedDerivedSources>=1);
+      // Derived record roots are valid indexed sources. Avoid a large
+      // deliberately redundant oracle traversal by using a smaller
+      // independent pipeline with repeated source keys.
+      const small=initial();
+      small.keys={type:keys,values:state.keys.slice(0,40)};
+      small.items={type:items,values:state.items.slice(0,128)};
+      small.rates={type:rates,values:state.rates.slice(0,128)};
+      const both=[...requests,...extra],ordinary=runNativeSequenceDemand(p,both,{initial:small},
+        {resources:false,maxMemoBytes:0}),optimized=runNativeSequenceDemand(p,both,{initial:small},
+        {resources:false,maxMemoBytes:32*1024*1024});
+      parity(optimized,ordinary.epochs.map(e=>e.values));
+    }finally{d.close();}
+  }
+});
+
+test("typed direct reads preserve exact missing values and record equality across repairs",()=>{
+  const item="record(active:bool,id:int,tag:text)",items="seq("+item+")",
+    p=graph("fn rows(keys:ints,items:"+items+")->"+items+"=map(keys,fn(k)=>seq_get(items,k,record(active:false,id:k,tag:\"missing\"))); "+
+      "fn total(keys:ints,items:"+items+")->int=sum(keys,fn(k)=>let v=seq_get(items,k,record(active:false,id:k,tag:\"missing\")) in v.active?v.id:0); "+
+      "fn report(keys:ints,items:"+items+")=record(rows:rows(keys,items),total:total(keys,items));"),
+    n=2048,state={keys:Array.from({length:n},(_,i)=>String(i%512-1)),
+      items:Array.from({length:510},(_,i)=>({active:i%2===0,id:String(i),tag:i%3===0?"中文":"abc"}))},
+    req=[namedRequest("report",{keys:"keys",items:"items"})],
+    d=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  function oracle(){
+    const rows=state.keys.map(k=>state.items[Number(k)]??{active:false,id:k,tag:"missing"});
+    return [{rows,total:String(rows.reduce((sum,v)=>sum+(v.active?BigInt(v.id):0n),0n))}];
+  }
+  try{
+    let r=d.run(p,req,{initial:{keys:state.keys,items:{type:items,values:state.items}}});
+    assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle());
+    function update(at,remove,insert){
+      const patch={length:state.items.length,edits:[[at,remove,insert]]};
+      state.items.splice(at,remove,...insert);
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{items:patch}]});
+      assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle());
+      return r.execution;
+    }
+    const appeared=update(510,0,[{active:true,id:"999",tag:"😀"}]);
+    assert.equal(appeared.observedPatchedRows,8);
+    const changed=update(31,1,[{...state.items[31],tag:"changed"}]);
+    assert.equal(changed.observedPatchedRows,8);
+    update(510,1,[]);
+    update(0,0,[{active:true,id:"-1",tag:"shift"}]);
+    update(0,1,[]);
+  }finally{d.close();}
+});
+
 test("typed composite keys use canonical field paths and preserve exact text and large integers",()=>{
   const type="record(active:bool,id:int,tag:text)",seq="seq("+type+")",
     p=graph([

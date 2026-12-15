@@ -4036,6 +4036,61 @@ cover repeated keys, unchanged observations, multiple distinct
 queries sharing an index, branches, missing keys, very large integer
 keys, shifts, dormant consumers, changed drivers and zero retention.
 
+#### Structured keyed observations and composed record joins
+
+Scalar-product types include integer, Boolean and text leaves and
+recursively typed records. The existing total region expander can
+expose a scalar-product helper with admitted typed sequence operands
+to the observation planner. The structured observation cut admits
+sequence capabilities as actual read or recognized equality-fold
+sources, not as opaque scalar values. Multiple indexes and ordinary
+ordinal reads may coexist in the same lazy scalar graph. Its
+canonical DAG is evaluated once per row, so a repeated lookup or
+record construction inside a composed helper is not executed again.
+
+Structured driver maps, filters, and additive integer folds use
+the existing observed projection and affine transfer kernels.
+A typed point observation retains the exact canonical encoding of
+the admitted value (or exact absence), with the same row incidence
+and bounded ownership as numeric evidence. The typed value column
+is lossless; numerical columns keep their existing compact forms.
+A value too large for the observation budget uses conservative
+whole-source evidence. Neither a hash nor host object identity
+establishes a structured value's equality.
+
+Observed record outputs retain their immutable typed geometry
+when repaired values are structurally equal. The derived source
+identity and weak physical-root witness now also support typed
+storage, so a downstream lookup can share an index or reuse an
+unaffected ordinal observation of a derived record collection.
+A changed driver block still uses ordinary immutable block
+geometry. Structured point reads presently observe the complete
+record, not an inferred individual field path.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 2048 3 8 --typed-joins
+compared a two-hop compound-key join with 2,048 driver rows,
+2,048 item records and 1,024 rate records. Three consumers return
+nested quote records, an additive total and filtered driver
+records. Both variants used the same 32 MiB retention budget and
+the existing equality indexes. A count request admitted the two
+indexes before the measured first report. Three-trial median
+report times were 270.853 and 246.627 ms; median revision times
+were 210.162 and 15.650 ms (13.43x). The separate warm-query
+medians were 104.558 and 93.763 ms. Logical retained bytes after
+eight point edits were 9,379,476 and 4,330,626. The earlier route
+performed 2,048--2,049 indexed observations per edit. The new
+route performed 0--12 indexed observations and repaired 0--6
+outer rows across the three consumers. Both loaded 128 index
+input cells per edit. All reported values were checked by an
+independent exact map oracle. These are local timings and
+logical retention estimates, not process RSS or physical memory
+traffic. Tests cover both source schemas, nested products,
+arbitrary integer and Unicode keys, duplicate matches, changing
+second-hop references, missing values, shifts, typed derived
+sources, ordinary direct reads and zero retention. Other shapes,
+including opaque sequence-bearing scalar results, retain their
+ordinary exact execution.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.
