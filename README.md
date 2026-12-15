@@ -841,12 +841,30 @@ total tag test and fallback projection.
 Universal map/filter/fold pipelines can share a traversal, including
 multiple reductions over the same producer. The physical record compiler
 accepts recursively typed collections, including choices and UTF-16
-texts, for scalar reads and nested reductions. Field coordinates and
-nested span layouts follow the canonical type. For a finite physical
-domain, `compileNativeRecordBuffer` emits either WASM or direct x86-64
-code, and `packNativeRecordRegion` admits values using the same typed
-layout. Text slices and concatenations can serve scalar demands without
-materializing a string.
+texts, for scalar reads, recursive equality and nested reductions.
+Field coordinates and nested span layouts follow the canonical type.
+For a finite physical domain, `compileNativeRecordBuffer` emits either
+WASM or direct x86-64 code, and `packNativeRecordRegion` admits values
+using the same typed layout. Text slices and concatenations can serve
+scalar demands without materializing a string.
+
+With `materialize:true`, collection-valued entries produce packed
+results directly in the same region. For example:
+
+```gs
+fn process(xs:seq(record(n:int,name:text)))
+  = map(filter(xs,fn(r)=>r.n>=0),fn(r,i)=>record(n:r.n+i,name:r.name));
+```
+
+The entry takes the input count, an output-base offset and its ordinary
+scalar arguments. Its `$measure` companion computes the exact ending
+offset without writing. The ordinary entry preflights size and field
+domains, then publishes the root offset/count descriptor at outputBase.
+Unchanged admitted spans can be shared with the immutable input prefix.
+`unpackNativeRecordRegion` reads either an input collection or a
+published result using the artifact's typed layout. The source language
+does not acquire physical capacity bounds; the finite domain belongs
+to the selected machine projection.
 
 ### Named structural products
 

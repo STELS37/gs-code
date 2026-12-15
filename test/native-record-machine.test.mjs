@@ -607,3 +607,160 @@ test("recursive packed spans share payloads and execute nested reductions with c
   assert.throws(()=>packNativeRecordRegion(c.machine,[{...rows[0],values:[10n**30n]}]),/field domain/);
   assert.throws(()=>packNativeRecordRegion(c.machine,[{...rows[0],values:Array(17).fill(0n)}]),/capacity/);
 });
+
+test("recursive value equality and fused scalar collection pipelines execute directly on x86-64",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {packNativeRecordRegion}=await import("../src/native-record-buffer.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-recursive-equality-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);
+  execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const C="choice(error:text,ok:seq(ints))",R="record(name:text,n:int,state:"+C+")",S="seq("+R+")",
+    empty='record(name:"",n:0,state:variant('+C+',"ok",seq(ints)))',
+    item=i=>'seq_get(xs,'+i+','+empty+')';
+  const p=compileNative([
+    'fn same(xs:'+S+',i:int,j:int)='+item("i")+'=='+item("j")+';',
+    'fn diff(xs:'+S+',i:int,j:int)='+item("i")+'!='+item("j")+';',
+    'fn total(xs:'+S+',k:int)=sum(map(filter(xs,fn(r)=>r.n>=0),fn(r,i)=>r.n*k+i),fn(v)=>v);',
+    'fn maxval(xs:'+S+')=fold(filter(xs,fn(r)=>r.n>=0),0,fn(a,r)=>r.n>a?r.n:a);',
+    'fn pick(xs:'+S+',i:int)=ints_get(map(filter(xs,fn(r)=>r.n>=0),fn(r,j)=>r.n+j),i,-9);'
+  ].join("\n"));
+  const entries=["same","diff","total","maxval","pick"],bounds=[-16,16],
+    options={entries,maximumRecords:16,collectionDomains:{ints:{maximumRecords:8},"seq(ints)":{maximumRecords:8},text:{maximumRecords:32}},
+      entryDomains:{same:{i:bounds,j:bounds},diff:{i:bounds,j:bounds},total:{k:[-3,3]},pick:{i:bounds}}};
+  const c=compileCases(p,options);
+  assert.ok(c.machine.optimization.streamedFolds>=2);
+  const ok=value=>({tag:"ok",value}),err=value=>({tag:"error",value});
+  const rows=[
+    {name:"A😀",n:4n,state:ok([[1n,2n],[]])},{name:"A😀",n:4n,state:ok([[1n,2n],[]])},
+    {name:"A😀",n:4n,state:ok([[1n],[]])},{name:"A😀",n:4n,state:ok([[1n,3n],[]])},
+    {name:"Я",n:-1n,state:err("ошибка")},{name:"Я",n:-1n,state:err("ошибка")},
+    {name:"Я",n:-1n,state:err("другая")},{name:"",n:0n,state:ok([])}
+  ];
+  for(const xs of [[],rows,rows.slice(2,5)]){
+    c.region.fill(0);c.region.set(packNativeRecordRegion(c.machine,xs).bytes);
+    const compare=(name,args)=>assert.equal(c.check(name,[xs.length,...Object.values(args)]),
+      BigInt(runNativeProgram(p,name,{xs,...args})),name);
+    for(const k of [-3n,0n,3n])compare("total",{k});
+    compare("maxval",{});
+    for(const i of [-1n,0n,1n,2n,3n,4n,5n,6n,7n,16n]){
+      compare("pick",{i});
+      for(const j of [-1n,0n,1n,2n,3n,4n,5n,6n,7n,16n]){
+        compare("same",{i,j});compare("diff",{i,j});
+      }
+    }
+  }
+  execute(dir,"recursive-equality",c);
+  const plain=compileNativeRecordBuffer(p,{...options,fuseStreams:false});
+  assert.equal(plain.optimization.streamedFolds,undefined);
+  const memory=new WebAssembly.Memory({initial:1});
+  new Uint8Array(memory.buffer).set(packNativeRecordRegion(plain,rows).bytes);
+  const run=new WebAssembly.Instance(new WebAssembly.Module(plain.bytes),{env:{memory}}).exports;
+  assert.equal(run.total(rows.length,3n),runNativeProgram(p,"total",{xs:rows,k:3n}));
+});
+
+test("native materialization measures exactly, shares immutable spans and publishes only after preflight",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {nativeEqual}=await import("../src/native-values.mjs");
+  const {packNativeRecordRegion,unpackNativeRecordRegion}=await import("../src/native-record-buffer.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-native-materialize-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);
+  execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const R="record(n:int,name:text,values:ints)",S="seq("+R+")",E="choice(error:text,ok:record(name:text,values:ints))";
+  const p=compileNative([
+    'fn transform(xs:'+S+')=map(filter(xs,fn(r)=>r.n>=0),fn(r,i)=>record(name:r.name,n:r.n+i,values:ints_concat(r.values,ints(i))));',
+    'fn shared(xs:'+S+')=filter(xs,fn(r)=>r.n>=0);',
+    'fn identity(xs:'+S+')=xs;',
+    'fn labels(xs:'+S+')=map(xs,fn(r)=>text_concat(r.name,"!"));',
+    'fn event(xs:'+S+')=map(xs,fn(r)=>r.n>=0?variant('+E+',"ok",record(name:r.name,values:r.values)):variant('+E+',"error","negative"));',
+    'fn replace(xs:'+S+',i:int)=seq_set(xs,i,record(n:9,name:"new",values:ints(7,8)));',
+    'fn append(xs:'+S+')=seq_concat(xs,seq('+R+',record(n:0,name:"last",values:ints())));'
+  ].join("\n"));
+  const entries=["transform","shared","identity","labels","event","replace","append"],
+    options={entries,materialize:true,maximumRecords:16,entryDomains:{replace:{i:[-16,16]}},
+      collectionDomains:{ints:{maximumRecords:16},text:{maximumRecords:32},"seq(text)":{maximumRecords:16},["seq("+E+")"]:{maximumRecords:16}}};
+  const c=compileCases(p,options);
+  assert.equal(c.machine.materialization.atomicPreflight,true);
+  assert.ok(c.machine.optimization.reusedOutputSpans>=3);
+  const rows=[{name:"A😀",n:4n,values:[1n,2n]},{name:"Я",n:-1n,values:[-5n]},{name:"A😀",n:5n,values:[6n]}];
+  for(const xs of [[],rows.slice(0,1),rows]){
+    const packed=packNativeRecordRegion(c.machine,xs),base=Math.ceil((packed.bytes.length+32)/8)*8;
+    c.region.fill(0x6b);c.region.set(packed.bytes);
+    assert.ok(nativeEqual(unpackNativeRecordRegion(c.machine,packed.bytes,{count:xs.length}),runNativeProgram(p,"identity",{xs})));
+    for(const name of entries)for(const i of name==="replace"?[-1n,0n,2n,16n]:[null]){
+      const extra=i===null?{}:{i},args=[xs.length,base,...Object.values(extra)],before=Buffer.from(c.region),
+        measured=c.check(name+"$measure",args);
+      assert.deepEqual(Buffer.from(c.region),before);
+      const end=c.check(name,args),got=unpackNativeRecordRegion(c.machine,c.region,{entry:name,outputBase:base,endOffset:end});
+      assert.equal(end,measured,name);
+      assert.ok(nativeEqual(got,runNativeProgram(p,name,{xs,...extra})),name);
+      assert.deepEqual(c.region.slice(0,packed.bytes.length),packed.bytes);
+      if(name==="identity")assert.equal(end,BigInt(base+8));
+      if(name==="transform"&&xs.length)c.check(name,args,{span:Number(end)-1,trap:true});
+    }
+  }
+  execute(dir,"materialized-values",c);
+  const packed=packNativeRecordRegion(c.machine,rows),base=1024;
+  c.region.fill(0x6b);c.region.set(packed.bytes);
+  const run=new WebAssembly.Instance(new WebAssembly.Module(compileNativeRecordBuffer(p,options).bytes),{env:{memory:c.memory}}).exports;
+  const largeBase=65532,before=new Uint8Array(c.memory.buffer).slice();
+  assert.ok(run.transform$measure(rows.length,largeBase)>65536n);
+  assert.throws(()=>run.transform(rows.length,largeBase),WebAssembly.RuntimeError);
+  assert.deepEqual(new Uint8Array(c.memory.buffer),before);
+  // A reused nested block may never extend into the output arena.
+  const field=c.machine.fields[c.machine.typedRecordLayout.coordinates.findIndex(c=>c.path.join(".")==="name.$offset")];
+  new DataView(c.memory.buffer).setUint32(rows.length*field.base+field.offset,base,true);
+  const malformed=Buffer.from(c.region);
+  assert.throws(()=>run.identity(rows.length,base),WebAssembly.RuntimeError);
+  assert.deepEqual(Buffer.from(c.region),malformed);
+  c.check("identity",[rows.length,base],{trap:true});
+  c.check("identity$measure",[rows.length,base],{trap:true});
+  execute(dir,"materialization-preflight",c);
+});
+
+test("native materialization reuses canonical integer builders and text views",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {nativeEqual}=await import("../src/native-values.mjs");
+  const {packNativeRecordRegion,unpackNativeRecordRegion}=await import("../src/native-record-buffer.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-native-materialize-leaves-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);
+  execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const p=compileNative([
+    "fn selected(xs:ints)=filter_ints(xs,fn(v,i)=>v>i);",
+    "fn output(xs:ints)=map_ints(filter_ints(xs,fn(v)=>v>=0),fn(v,i)=>v+i);",
+    "fn update(xs:ints,i:int)=ints_set(xs,i,17);",
+    "fn append(xs:ints)=ints_concat(xs,ints(3,4));",
+    "fn overflow(xs:ints)=map_ints(xs,fn(v)=>v+1);"
+  ].join("\n"));
+  const options={entries:["selected","output","update","append","overflow"],materialize:true,maximumRecords:32,
+    fields:[{kind:"s32",base:0,stride:4,offset:0}],entryDomains:{update:{i:[-10,10]}}};
+  const c=compileCases(p,options);
+  for(const xs of [[],[4n,-1n,5n,0n]]){
+    c.region.fill(0);c.region.set(packNativeRecordRegion(c.machine,xs).bytes);
+    for(const [name,extra] of [["selected",{}],["output",{}],["update",{i:-1n}],["update",{i:1n}],["append",{}],["overflow",{}]]){
+      const args=[xs.length,128,...Object.values(extra)],end=c.check(name,args);
+      assert.ok(nativeEqual(unpackNativeRecordRegion(c.machine,c.region,{entry:name,outputBase:128,endOffset:end}),
+        runNativeProgram(p,name,{xs,...extra})),name);
+    }
+  }
+  c.region.set(packNativeRecordRegion(c.machine,[2147483647n]).bytes);
+  const before=Buffer.from(c.region),
+    run=new WebAssembly.Instance(new WebAssembly.Module(compileNativeRecordBuffer(p,options).bytes),{env:{memory:c.memory}}).exports;
+  assert.throws(()=>run.overflow(1,128),WebAssembly.RuntimeError);
+  assert.throws(()=>run.overflow$measure(1,128),WebAssembly.RuntimeError);
+  assert.deepEqual(Buffer.from(c.region),before);
+  c.check("overflow",[1,128],{trap:true});c.check("overflow$measure",[1,128],{trap:true});
+  execute(dir,"integer-builders",c);
+  const text=compileNative('fn change(s:text,a:int,b:int)=text_concat(text_slice(s,a,b),"!"); fn identity(s:text)=s;'),
+    d=compileCases(text,{entries:["change","identity"],materialize:true,maximumRecords:64,entryDomains:{change:{a:[-16,16],b:[-16,16]}}});
+  for(const s of ["","A😀Я","Привет",String.fromCharCode(0xd800,0xffff)]){
+    d.region.fill(0);d.region.set(packNativeRecordRegion(d.machine,s).bytes);
+    for(const [name,extra] of [["identity",{}],["change",{a:-3n,b:3n}],["change",{a:3n,b:1n}]]){
+      const args=[s.length,64,...Object.values(extra)],end=d.check(name,args);
+      assert.equal(unpackNativeRecordRegion(d.machine,d.region,{entry:name,outputBase:64,endOffset:end}),runNativeProgram(text,name,{s,...extra}));
+    }
+  }
+  execute(dir,"text-builders",d);
+});

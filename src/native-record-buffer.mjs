@@ -4,8 +4,9 @@
 // only the final collection is observable. This is an explicit physical
 // projection, not a change to the unbounded mathematical language.
 import {validateNativeProgram,nativeFunctionTotal,nativeArguments} from "./native-language.mjs";
-import {nativeRecordFields,nativeSequenceElementType,isNativeGenericSequenceType,nativeChoiceCases,nativeCollectionStorage} from "./native-values.mjs";
+import {nativeRecordFields,nativeSequenceElementType,isNativeGenericSequenceType,nativeChoiceCases,nativeCollectionStorage,nativeSequenceValue,variant} from "./native-values.mjs";
 import {nativeDefaultExpression} from "./native-constructive.mjs";
+import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {canonical} from "./snapshot.mjs";
 
 import {shareNativeExpressionRoots,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
@@ -207,16 +208,21 @@ function recordAddressEvidence(layout,maxRecords){
       return {end:Number(end),slack:Number(slack)};
     })});
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,maximumRecords,collectionDomains={},entryDomains={},specialize=true,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false,multiRegion=false}={}){
+export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,maximumRecords,collectionDomains={},entryDomains={},materialize=false,fuseStreams=true,specialize=true,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false,multiRegion=false}={}){
   if(!["wasm","x86_64-sysv"].includes(target))fail("unknown physical record target");
   if(![false,true,"parts","consume"].includes(ownedScalarEntries))fail("invalid owned scalar projection");
   if(multiRegion&&(!relocatable||ownedScalarEntries))fail("multi-region projection requires explicit independent region bindings");
   const program=validateNativeProgram(input);
-  const typedInputs=[...new Set(program.functions.filter(fn=>!entries||entries.includes(fn.name))
-    .flatMap(fn=>fn.parameters.map(p=>p.type)).filter(t=>t==="text"||isNativeGenericSequenceType(t)))];
+  const selectedFunctions=program.functions.filter(fn=>!entries||entries.includes(fn.name)),
+    collectionType=t=>t==="text"||nativeSequenceElementType(t)!==undefined;
+  if(materialize&&(!entries?.length||ownedScalarEntries||wordABI||selectedFunctions.some(fn=>!collectionType(fn.resultType))))
+    fail("materialization entries must return collections");
+  const typedInputs=[...new Set(selectedFunctions
+    .flatMap(fn=>fn.parameters.map(p=>p.type)).filter(t=>t==="text"||isNativeGenericSequenceType(t)||materialize&&t==="ints"))];
   let typedLayout;
   if(typedInputs.length){
-    const type=typedInputs[0],coordinates=type==="text"?[{path:[],type:"int",codeUnit:true}]:typedRecordCoordinates(nativeSequenceElementType(type));
+    const type=typedInputs[0],leaves=type==="text"?[{path:[],type:"int",codeUnit:true}]:typedRecordCoordinates(nativeSequenceElementType(type)),
+      coordinates=leaves?.length===0?[{path:[],type:"int",padding:true}]:leaves;
     if(typedInputs.length!==1||!coordinates?.length)fail("physical typed sequences need one fixed element layout");
     typedLayout={type,coordinates};
     fields??=defaultTypedLayout(coordinates);
@@ -224,7 +230,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     const selected=entries??program.functions.filter(fn=>fn.parameters.some(p=>p.type===type)).map(fn=>fn.name);
     for(const name of selected)if(!nativeFunctionTotal(program,name))fail("typed physical projection needs total entry "+name);
   }
-  const regionType=type=>type==="ints"||type===typedLayout?.type;
+  if(materialize&&!typedLayout)fail("materialization needs a typed input region");
+  const regionType=type=>type===typedLayout?.type||!materialize&&type==="ints";
   const layout=checkedLayout(fields),stride=layout.fields.length;
   if(typedLayout)checkTypedCoordinates(typedLayout.coordinates,layout);
   if(!Number.isSafeInteger(minimumRecords)||minimumRecords<0||minimumRecords>4294967295)fail("invalid minimum record count");
@@ -251,7 +258,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   // Include every reachable layout, even when this entry only demands
   // a subset of the structure's fields.
   if(typedLayout){
-    const pending=[collectionLayout(typedLayout.type)],visited=new Set();
+    const pending=[collectionLayout(typedLayout.type),...(materialize?selectedFunctions.map(fn=>collectionLayout(fn.resultType)):[])],visited=new Set();
     while(pending.length){
       const current=pending.pop();
       if(visited.has(current.type))continue;visited.add(current.type);
@@ -264,7 +271,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   // A nested read-only span can reference bytes beyond its root record
   // header. The legacy mutable-region ownership check covers only fixed
   // extents, so it is not evidence of nonaliasing for these spans.
-  if(collectionLayouts.size>1&&(ownedScalarEntries||program.functions.some(fn=>
+  if(!materialize&&collectionLayouts.size>1&&(ownedScalarEntries||program.functions.some(fn=>
     (!entries||entries.includes(fn.name))&&fn.resultType==="ints"&&fn.parameters.some(p=>p.type===typedLayout.type))))
     fail("no ownership proof for mutable projection alongside nested spans");
 
@@ -276,7 +283,12 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   const wasmType=rep=>rep==="i64"?I64:I32;
   const regionCount=fn=>multiRegion?fn.parameters.filter(p=>regionType(p.type)).length:1;
   const regionWidth=relocatable?2:1;
-  const regionParams=fn=>Array(regionWidth*regionCount(fn)).fill(I32);
+  // In materialization mode every internal call carries the same input
+  // boundary. The output arena starts at that boundary; source spans
+  // can never read an output written by an earlier stage.
+  const boundaryParam=fn=>regionWidth*regionCount(fn);
+  const writeParam=fn=>boundaryParam(fn)+1;
+  const regionParams=fn=>Array(boundaryParam(fn)+(materialize?2:0)).fill(I32);
   const regionRef=i=>({count:i*regionWidth,base:relocatable?i*regionWidth+1:undefined});
   const regionWords=r=>[...get(r.count),...(relocatable?get(r.base):[])];
   function value(code,lo,hi,type="int",rep=type==="bool"?"bool":machine(lo,hi)){
@@ -315,13 +327,17 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     if(v.lo<MIN||v.hi>MAX)fail("scalar invocation exceeds exact argument domain: "+v.lo+".."+v.hi);
     return v;
   }
-  const argumentDomain=v=>v.type==="bool"?null:domain(v.lo,v.hi);
+  // A typed layout and its entry domains are already established bounds.
+  // Keep those bounds for captured operands instead of widening a small
+  // parameter to a machine bucket that may make a valid product overflow.
+  // The legacy packed integer recurrence specialization retains its buckets.
+  const argumentDomain=v=>v.type==="bool"?null:typedLayout?[v.lo,v.hi]:domain(v.lo,v.hi);
   const defaultDomain=p=>p.type==="int"?[-SAFE,SAFE]:null;
   function validateFunction(fn){
-    if(!fn||fn.requires.length||!["int","bool","ints"].includes(fn.resultType)||
+    if(!fn||fn.requires.length||!["int","bool","ints"].includes(fn.resultType)&&!(materialize&&collectionType(fn.resultType))||
       fn.parameters.some(p=>!["int","bool"].includes(p.type)&&!regionType(p.type))||
       !multiRegion&&fn.parameters.filter(p=>regionType(p.type)).length>1||
-      fn.resultType==="ints"&&!fn.parameters.some(p=>p.type==="ints"))
+      !materialize&&fn.resultType==="ints"&&!fn.parameters.some(p=>p.type==="ints"))
       fail("record projection requires total functions and one collection value");
   }
   function typedStep(e){
@@ -404,7 +420,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       if(array(e)!==owner)fail("read-only region cannot be mutated");
       return owner;
     };
-    const callRegions=refs=>multiRegion?refs.flatMap(regionWords):regionWords(implicit);
+    const callRegions=refs=>[...(multiRegion?refs.flatMap(regionWords):regionWords(implicit)),
+      ...(materialize?[...get(boundaryParam(fn)),...get(writeParam(fn))]:[])];
     const captureRegion=(e,mutating)=>{
       const ref=array(e);
       if(mutating&&ref===owner)fail("mutable region aliases a captured old collection");
@@ -459,7 +476,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       else if(f.bytes!==8&&!specialize)code.push(f.kind==="s32"?0xac:0xad);
       return value(code,f.min,f.max,"int",f.bytes===8||!specialize?"i64":f.kind==="s32"?"s32":"u32");
     }
-    function store(record,v,f){
+    function store(record,v,f,ref=owner,enabled){
       const tests=[];
       if(f.min===0n){
         if(v.lo<0n||v.hi>f.max)tests.push([...cast(v,"i64"),...i64(f.max),0x56]);
@@ -470,8 +487,9 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       const check=tests.length?[...tests.flat(),...(tests.length===2?[0x72]:[]),0x04,VOID,0x00,0x0b]:[];
       const fieldCode=f.kind==="exact64"?
         (v.rep==="i64"?[...v.code,0xba]:[...v.code,0xb8]):cast(v,f.bytes===8?"i64":"u32");
-      return [...check,...address(record,f,owner),...fieldCode,f.bytes===1?0x3a:f.bytes===2?0x3b:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
+      const write=[...address(record,f,ref),...fieldCode,f.bytes===1?0x3a:f.bytes===2?0x3b:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
         f.bytes===1?0:f.bytes===2?1:f.bytes===4?2:3,...unsigned(f.offset)];
+      return [...check,...(enabled===undefined?write:[...get(enabled),0x04,VOID,...write,0x0b])];
     }
     function invoke(e,mutating){
       const callee=byName.get(e.callee);validateFunction(callee);
@@ -533,7 +551,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         }
       }
       const indexDomain=argumentDomain(clock);
-      let stateDomain=mutating||booleanState?null:argumentDomain(seedValue),step;
+      let stateDomain=mutating||booleanState?null:argumentDomain(seedValue),step,preState;
       const increment=boundedSteps.get(e.callee);
       if(increment){
         const delta=compile(increment,[[0n,0n],indexDomain,...captureDomains]).range,
@@ -544,7 +562,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         // unbounded fixed point. Its pre-state range excludes the final
         // iteration. Every actual intermediate/result must fit i64.
         admitted(value([],stateDomain[0],stateDomain[1]));
-        step=compile(e.callee,[[lower(beforeCount),upper(beforeCount)],indexDomain,...captureDomains]);
+        preState=[lower(beforeCount),upper(beforeCount)];
+        step=compile(e.callee,[preState,indexDomain,...captureDomains]);
       }
       for(;!step||!increment;){
         step=compile(e.callee,[stateDomain,indexDomain,...captureDomains]);
@@ -559,7 +578,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       if(!mutating){
         const range=booleanState?[0n,1n]:stateDomain,rep=booleanState?"bool":machine(...range),local=temp(rep);
         result=value(get(local),...range,seed.type,rep);
-        result.index=local;seedCode=[...cast(seedValue,rep),...set(local)];
+        result.index=local;result.preRange=preState??range;seedCode=[...cast(seedValue,rep),...set(local)];
       }
       const autonomous=!dependsOn(spec.body,spec.parameters[1].name);
       if(autonomous)stats.identityLoopExits++;
@@ -615,6 +634,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     const lengthDemand=Object.freeze({kind:"length"});
     const elementDemand=(index,fallback)=>({kind:"element",index,fallback});
     function projectedField(root,path,type){
+      if(root.op==="call"&&path.length)return projectedField(inlineProjection(byName.get(root.callee),root.args),path,type);
       if(root.op==="field")return projectedField(root.args[0],[root.args[1].value,...path],type);
       if(root.op==="case_get"){
         const [subject,label,fallback]=root.args,tag=label.value,before=[];
@@ -624,7 +644,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         const selected=selectValue(condition,project(subject,["$case",tag,...path],type),d,type);
         return {...selected,code:[...before,...selected.code]};
       }
-      if(root.op==="seq_get"||root.op==="ints_get"&&typedLayout&&root.args[0].op!=="var"){
+      if(root.op==="seq_get"||root.op==="ints_get"&&typedLayout&&(typedLayout.type==="ints"||root.args[0].op!=="var")){
         return projectedField(root.args[0],[elementDemand(root.args[1],root.args[2]),...path],type);
       }
       if(!path.length)return scalar(root);
@@ -687,7 +707,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       // The count check bounds the multiplication to 2^32, so this
       // exact i64 extent computation cannot wrap.
       const extent=[...cast(offset,"i64"),...cast(length,"i64"),...i64(child.layout.recordBytes),0x7e,0x7c];
-      before.push(...guard([...extent,{regionBytes:true},0x56]),
+      before.push(...guard([...extent,...(materialize?[...get(boundaryParam(fn)),0xad]:[{regionBytes:true}]),0x56]),
         ...guard([...extent,...i64(4294967296n),0x56]),
         ...cast(offset,"u32"),...set(base),...cast(length,"u32"),...set(count));
       return {descriptor:child,ref:{base,count,maxRecords:child.maxRecords,nested:true},before};
@@ -715,8 +735,127 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       return {...selected,code:[...before,...selected.code]};
     }
     function collectionLength(source){return term(source.type==="text"?"text_len":source.type==="ints"?"ints_len":"seq_len","int",source);}
+    function substituteProjection(expr,bindings){
+      return mapNativeExpressionGraph([expr],(n,children)=>n.op==="var"?bindings.get(n.name):
+        children===undefined?n:{...n,args:children})[0];
+    }
+    function inlineProjection(fn,args){
+      if(!fn||fn.parameters.length!==args.length||fn.parameters.some((p,i)=>p.type!==args[i].type)||!nativeFunctionTotal(program,fn.name))
+        fail("physical projection requires an admitted total declaration");
+      const bindings=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
+      return substituteProjection(fn.body,bindings);
+    }
+    function collectionStep(source,element,index){
+      return inlineProjection(byName.get(source.callee),[element,index,...source.args.slice(1)]);
+    }
+    // The indexed producer is shared by scalar demand and materialization.
+    // A filtering stage advances its own output index only when selected.
+    function appendProducer(source){
+      if(source.op!=="fold"||source.type!=="ints"||!nativeFunctionTotal(program,source.callee))return;
+      const plan=nativeSequenceBuilderPlan(byName.get(source.callee));
+      return plan?.kind==="append"&&plan.inline&&plan.independent?plan:undefined;
+    }
+    const knownElements=new WeakSet();
+    function streamSource(source,consume){
+      const append=appendProducer(source);
+      if(append){
+        const upper=collectionUpper(source);
+        return withPhysicalIndex(max([0n,upper-1n]),(index,local)=>{
+          const forward=item=>[...isolated(()=>consume(item,index)),...get(local),...i64(1),0x7c,...set(local)];
+          const seed=streamSource(source.args[1],forward),
+            body=streamSource(source.args[0],(item,at)=>{
+              const bindings=new Map(append.parameters.map((p,i)=>[p,[source.args[1],item,at,...source.args.slice(2)][i]])),
+                values=()=>append.suffix.flatMap(expr=>forward(substituteProjection(expr,bindings)));
+              if(!append.guard)return values();
+              const condition=isolated(()=>scalar(substituteProjection(append.guard,bindings))),code=isolated(values);
+              return [...condition.code,...(append.when?[]:[0x45]),0x04,VOID,...code,0x0b];
+            });
+          return [...i64(0),...set(local),...seed,...body];
+        });
+      }
+      if(source.op==="call")return streamSource(inlineProjection(byName.get(source.callee),source.args),consume);
+      if(source.op==="if"){
+        const condition=scalar(source.args[0]),
+          yes=isolated(()=>streamSource(source.args[1],consume)),
+          no=isolated(()=>streamSource(source.args[2],consume));
+        return [...condition.code,0x04,VOID,...yes,0x05,...no,0x0b];
+      }
+      if(["map","map_ints"].includes(source.op))
+        return streamSource(source.args[0],(item,index)=>consume(collectionStep(source,item,index),index));
+      if(source.op==="filter"){
+        // The output can never exceed the input cardinality. The actual
+        // counter uses i64 and retains a conservative exact bound.
+        const upper=collectionUpper(source.args[0]);
+        return withPhysicalIndex(max([0n,upper-1n]),(selected,local)=>{
+          const stream=streamSource(source.args[0],(item,index)=>{
+            const predicate=isolated(()=>scalar(collectionStep(source,item,index))),
+              body=isolated(()=>consume(item,selected));
+            return [...predicate.code,0x04,VOID,...body,
+              ...get(local),...i64(1),0x7c,...set(local),0x0b];
+          });
+          return [...i64(0),...set(local),...stream];
+        });
+      }
+      if(["seq_concat","ints_concat","text_concat"].includes(source.op)){
+        const upper=collectionUpper(source);
+        return withPhysicalIndex(max([0n,upper-1n]),(index,local)=>{
+          const forward=item=>[...isolated(()=>consume(item,index)),...get(local),...i64(1),0x7c,...set(local)];
+          return [...i64(0),...set(local),...streamSource(source.args[0],forward),...streamSource(source.args[1],forward)];
+        });
+      }
+      const before=[],length=bind(scalar(collectionLength(source)),before);
+      return withPhysicalIndex(max([0n,length.hi-1n]),(index,clock)=>{
+        const item=collectionElement(source,index);
+        knownElements.add(item);
+        const body=isolated(()=>consume(item,index));
+        return [...before,...i64(0),...set(clock),0x02,VOID,0x03,VOID,
+          ...get(clock),...cast(length,"i64"),0x59,0x0d,1,...body,
+          ...get(clock),...i64(1),0x7c,...set(clock),0x0c,0,0x0b,0x0b];
+      });
+    }
+    function collectionUpper(source){
+      const append=appendProducer(source);
+      if(append)return collectionUpper(source.args[1])+BigInt(append.width)*collectionUpper(source.args[0]);
+      if(["map","map_ints","filter"].includes(source.op))return collectionUpper(source.args[0]);
+      if(source.op==="call")return collectionUpper(inlineProjection(byName.get(source.callee),source.args));
+      if(["seq_concat","ints_concat","text_concat"].includes(source.op))return source.args.map(collectionUpper).reduce((a,b)=>a+b,0n);
+      if(source.op==="if")return max(source.args.slice(1).map(collectionUpper));
+      return max([0n,isolated(()=>scalar(collectionLength(source))).hi]);
+    }
+    function streamCount(source){
+      const result=temp("i64"),upper=collectionUpper(source),
+        code=streamSource(source,()=>[...get(result),...i64(1),0x7c,...set(result)]);
+      return value([...i64(0),...set(result),...code,...get(result)],0n,upper,"int","i64");
+    }
     function collectionDemand(source,path,type){
       const [demand,...rest]=path;
+      if(["map","map_ints"].includes(source.op)){
+        const input=source.args[0],length=collectionLength(input);
+        if(demand.kind==="length")return scalar(length);
+        const condition=scalar(term("and","bool",term("gte","bool",demand.index,literal(0)),term("lt","bool",demand.index,length))),
+          item=collectionStep(source,collectionElement(input,demand.index),demand.index),
+          before=[],fallback=bind(projectedField(demand.fallback,rest,type),before),
+          selected=selectValue(condition,project(item,rest,type),fallback,type);
+        return {...selected,code:[...before,...selected.code]};
+      }
+      const append=appendProducer(source);
+      if(source.op==="filter"||append){
+        if(demand.kind==="length"){
+          if(append&&!append.guard)return scalar(term("add","int",collectionLength(source.args[1]),
+            term("mul","int",literal(append.width),collectionLength(source.args[0]))));
+          return streamCount(source);
+        }
+        const before=[],index=bind(scalar(demand.index),before),fallback=bind(projectedField(demand.fallback,rest,type),before),
+          rep=type==="bool"?"bool":"i64",result=temp(rep);
+        let range=fallback;
+        const code=streamSource(source,(item,at)=>{
+          const projected=project(item,rest,type);
+          range={lo:min([range.lo,projected.lo]),hi:max([range.hi,projected.hi])};
+          return [...cast(scalar(at),"i64"),...cast(index,"i64"),0x51,0x04,VOID,
+            ...cast(projected,rep),...set(result),0x0b];
+        });
+        return value([...before,...cast(fallback,rep),...set(result),...code,...get(result)],range.lo,range.hi,type,rep);
+      }
       if(source.op==="var"){
         if(source.type==="ints"&&typedLayout?.type!=="ints"){
           if(rest.length)fail("invalid integer element projection");
@@ -784,7 +923,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       return undefined;
     }
     function textLengthDemand(source){
-      if(source.op==="var"||["field","case_get","seq_get","ints_get"].includes(source.op))
+      if(source.op==="var"||["field","case_get","seq_get","ints_get","call"].includes(source.op))
         return projectedField(source,[lengthDemand],"int");
       if(source.op==="literal")return scalar(literal(source.value.length));
       if(source.op==="text_concat")return scalar(term("add","int",...source.args.map(textLength)));
@@ -824,6 +963,36 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       if(source.op==="if")return scalar(choose(source.args[0],at(source.args[1],index),at(source.args[2],index)));
       fail("physical text index requires an admitted view");
     }
+    // A collection equality is a scalar demand with a length check and
+    // a short-circuit traversal. The clock is local to the current loop;
+    // nested comparisons introduce independent clocks.
+    function withPhysicalIndex(hi,run){
+      let name="gs_physical_index";
+      while(env.has(name)||arrays.has(name))name+="_";
+      const local=temp("i64"),binding={index:local,type:"int",lo:0n,hi:max([0n,hi]),rep:"i64"};
+      env.set(name,binding);
+      try{return run({op:"var",type:"int",name},local);}
+      finally{env.delete(name);}
+    }
+    function collectionElement(source,index){
+      if(source.type==="text")return term("text_at","int",source,index);
+      const element=nativeSequenceElementType(source.type);
+      return term(source.type==="ints"?"ints_get":"seq_get",element,source,index,nativeDefaultExpression(element));
+    }
+    function collectionEquality(a,b){
+      const before=[],left=bind(scalar(collectionLength(a)),before),right=bind(scalar(collectionLength(b)),before),
+        result=temp("bool"),hi=max([0n,left.hi]);
+      const loop=withPhysicalIndex(max([0n,hi-1n]),(index,clock)=>{
+        const av=collectionElement(a,index),bv=collectionElement(b,index),
+          item=isolated(()=>scalar(equalityExpression(av,bv,av.type)));
+        return [...i64(0),...set(clock),0x02,VOID,0x03,VOID,
+          ...get(clock),...cast(left,"i64"),0x59,0x0d,1,
+          ...item.code,0x45,0x04,VOID,...i32(0),...set(result),0x0c,2,0x0b,
+          ...get(clock),...i64(1),0x7c,...set(clock),0x0c,0,0x0b,0x0b];
+      });
+      return truth([...before,...cast(left,"i64"),...cast(right,"i64"),0x51,...set(result),
+        ...get(result),0x04,VOID,...loop,0x0b,...get(result)]);
+    }
     function equalityExpression(a,b,type){
       const eq=(x,y)=>term("eq","bool",x,y),and=xs=>xs.reduce((x,y)=>term("and","bool",x,y),{op:"literal",type:"bool",value:true});
       const fields=nativeRecordFields(type);
@@ -834,8 +1003,47 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         return and([eq(active,other),term("or","bool",term("not","bool",active),
           equalityExpression(term("case_get",f.type,a,tag,fallback),term("case_get",f.type,b,tag,fallback),f.type))]);
       }));
-      if(type!=="int"&&type!=="bool")fail("physical equality requires fixed numeric/Boolean coordinates");
+      if(type==="text"||nativeSequenceElementType(type))return eq(a,b);
+      if(type!=="int"&&type!=="bool")fail("physical equality requires a typed value");
       return eq(a,b);
+    }
+    function streamFold(e,reference){
+      const source=e.args[0],step=byName.get(e.callee);
+      // Retain the existing recurrence proof as the range authority.
+      // A stream replaces only the indexed traversal, not the proof.
+      const before=[],bindings=[],seed=bind(scalar(e.args[1]),before),
+        stateLocal=temp(reference.rep);
+      function variable(binding){
+        let name="gs_stream_value";
+        while(env.has(name)||arrays.has(name))name+="_";
+        env.set(name,binding);bindings.push(name);
+        return {op:"var",type:binding.type,name};
+      }
+      try{
+        const state=variable({index:stateLocal,type:e.type,rep:reference.rep,
+          lo:reference.preRange[0],hi:reference.preRange[1]}),
+          captures=e.args.slice(2).map(expr=>{
+            if(expr.type!=="int"&&expr.type!=="bool")return expr;
+            const v=bind(scalar(expr),before);
+            return variable({index:v.local,type:v.type,rep:v.rep,lo:v.lo,hi:v.hi});
+          });
+        const stream=streamSource(source,(item,index)=>{
+          const next=isolated(()=>scalar(inlineProjection(step,[state,item,index,...captures])));
+          if(!contains([reference.lo,reference.hi],next.lo,next.hi))fail("stream transition differs from admitted recurrence range");
+          return [...cast(next,reference.rep),...set(stateLocal)];
+        });
+        stats.streamedFolds=(stats.streamedFolds??0)+1;
+        return value([...before,...cast(seed,reference.rep),...set(stateLocal),...stream,...get(stateLocal)],
+          reference.lo,reference.hi,e.type,reference.rep);
+      }catch(error){
+        if(!String(error.message).startsWith("GS record buffer:"))throw error;
+        return reference;
+      }finally{for(const name of bindings)env.delete(name);}
+    }
+    function virtualProducer(source){
+      if(["map","map_ints","filter","seq_concat","ints_concat","text_concat"].includes(source.op)||appendProducer(source))return true;
+      if(source.op==="if")return source.args.slice(1).some(virtualProducer);
+      return false;
     }
     function scalarInner(e){
       if(e.op==="literal"){
@@ -851,7 +1059,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       if(e.op==="iterate")return isolated(()=>iteration(e,false));
       if(e.op==="seq_fold"||e.op==="fold"&&(e.args[0].type==="text"||typedLayout&&e.args[0].type==="ints")){
         const source=e.args[0],count=collectionLength(source),step=typedStep(e);
-        return isolated(()=>iteration({op:"iterate",type:e.type,callee:step.name,args:[count,e.args[1],...step.operands,...e.args.slice(2)]},false));
+        const reference=isolated(()=>iteration({op:"iterate",type:e.type,callee:step.name,args:[count,e.args[1],...step.operands,...e.args.slice(2)]},false));
+        return fuseStreams&&virtualProducer(source)?isolated(()=>streamFold(e,reference)):reference;
       }
       if(e.op==="text_len")return textLengthDemand(e.args[0]);
       if(e.op==="text_at")return textReadDemand(e.args[0],e.args[1]);
@@ -860,18 +1069,22 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         return truth([...cast(actual,"i64"),...i64(tag),0x51]);
       }
       if(e.op==="case_get")return projectedField(e,[],e.type);
+      if((e.op==="eq"||e.op==="ne")&&(e.args[0].type==="text"||nativeSequenceElementType(e.args[0].type))){
+        const result=collectionEquality(...e.args);
+        return e.op==="eq"?result:truth([...result.code,0x45]);
+      }
       if((e.op==="eq"||e.op==="ne")&&(nativeRecordFields(e.args[0].type)||nativeChoiceCases(e.args[0].type))){
         const eq=equalityExpression(...e.args,e.args[0].type);
         return isolated(()=>scalar(e.op==="eq"?eq:term("not","bool",eq)));
       }
-      if(e.op==="seq_len"||typedLayout&&e.op==="ints_len"&&e.args[0].op!=="var")
+      if(e.op==="seq_len"||typedLayout&&e.op==="ints_len"&&(typedLayout.type==="ints"||e.args[0].op!=="var"))
         return projectedField(e.args[0],[lengthDemand],"int");
       if(e.op==="field"){
         const path=[];let root=e;
         while(root.op==="field"){path.unshift(root.args[1].value);root=root.args[0];}
         return projectedField(root,path,e.type);
       }
-      if(e.op==="seq_get"||typedLayout&&e.op==="ints_get"&&e.args[0].op!=="var")return projectedField(e,[],e.type);
+      if(e.op==="seq_get"||typedLayout&&e.op==="ints_get"&&(typedLayout.type==="ints"||e.args[0].op!=="var"))return projectedField(e,[],e.type);
       if(e.op==="ints_len"){
         const ref=array(e.args[0]),hi=maxRecords*BigInt(stride),rep=machine(0n,hi);
         return value([...get(ref.count),...(rep==="i64"?[0xad]:[]),...constant(BigInt(stride),rep),rep==="i64"?0x7e:0x6c],0n,hi);
@@ -949,8 +1162,142 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       if(e.op==="if")return [...scalar(e.args[0]).code,0x04,I32,...reported(e.args[1]),0x05,...reported(e.args[2]),0x0b];
       return [...state(e),...i32(1)];
     }
+    // A result is written into a separate bump arena in the existing
+    // packed address space. Input spans are admitted against its prefix.
+    // The root descriptor is published only after every output cell and
+    // nested span has been completed.
+    function materializeResult(source){
+      const cursor=temp("i64"),headerBase=boundaryParam(fn),limit=4294967296n;
+      const check=code=>[...code,0x04,VOID,0x00,0x0b];
+      const localValue=(local,lo,hi,rep="i64")=>value(get(local),lo,hi,"int",rep);
+      function allocate(descriptor,source){
+        const before=[],length=bind(scalar(collectionLength(source)),before),
+          count=temp("u32"),base=temp("u32"),end=temp("i64"),
+          alignment=Math.max(...descriptor.layout.fields.map(f=>f.bytes));
+        before.push(...check([...cast(length,"i64"),...i64(descriptor.maxRecords),0x56]),
+          ...cast(length,"u32"),...set(count));
+        // Round the cursor up in exact arithmetic before narrowing.
+        before.push(...get(cursor),...i64(alignment-1),0x7c,...set(end),
+          ...check([...get(end),...i64(U32),0x56]),
+          ...get(end),0xa7,...i32(-alignment),0x71,...set(base),
+          ...get(base),0xad,...get(count),0xad,...i64(descriptor.layout.recordBytes),0x7e,0x7c,...set(end),
+          ...check([...get(end),...i64(limit),0x56]),
+          ...get(writeParam(fn)),0x04,VOID,...check([...get(end),{regionBytes:true},0x56]),0x0b,
+          ...get(end),...set(cursor));
+        return {descriptor,ref:{base,count,maxRecords:descriptor.maxRecords,nested:true},before};
+      }
+      function fieldAt(descriptor,path){
+        const at=descriptor.coordinates.findIndex(c=>c.path.length===path.length&&c.path.every((p,i)=>p===path[i]));
+        if(at<0)fail("unknown materialized coordinate");
+        return descriptor.layout.fields[at];
+      }
+      function write(descriptor,ref,index,path,source){
+        const before=[],v=bind(source,before);
+        return [...before,...store(index,v,fieldAt(descriptor,path),ref,writeParam(fn))];
+      }
+      function emitValue(expr,type,path,descriptor,ref,index){
+        if(type==="int"||type==="bool")return write(descriptor,ref,index,path,scalar(expr));
+        if(collectionType(type)){
+          const child=emitCollection(expr),offset=localValue(child.ref.base,0n,U32,"u32"),
+            count=localValue(child.ref.count,0n,child.descriptor.maxRecords,"u32");
+          return [...child.code,...write(descriptor,ref,index,[...path,"$offset"],offset),
+            ...write(descriptor,ref,index,[...path,"$length"],count)];
+        }
+        const fields=nativeRecordFields(type);
+        if(fields)return fields.flatMap(f=>emitValue(term("field",f.type,expr,textLabel(f.name)),f.type,[...path,f.name],descriptor,ref,index));
+        const cases=nativeChoiceCases(type);
+        if(!cases)fail("unknown materialized value type");
+        const before=[],tag=bind(projectedField(expr,["$tag"],"int"),before);
+        before.push(...write(descriptor,ref,index,[...path,"$tag"],tag));
+        for(const [ordinal,c] of cases.entries()){
+          const prefix=[...path,"$case",c.name],payload=term("case_get",c.type,expr,textLabel(c.name),nativeDefaultExpression(c.type)),
+            active=isolated(()=>emitValue(payload,c.type,prefix,descriptor,ref,index)),
+            inactive=descriptor.coordinates.filter(f=>prefix.every((p,i)=>p===f.path[i])).flatMap(f=>
+              write(descriptor,ref,index,f.path,value(i32(0),0n,0n,"int","u32")));
+          before.push(...cast(tag,"i64"),...i64(ordinal),0x51,0x04,VOID,...active,0x05,...inactive,0x0b);
+        }
+        return before;
+      }
+      // The only reusable source span is an already admitted immutable
+      // region or a field of a proven in-bounds stream element. Its
+      // coordinates remain relative to the same region. No output
+      // allocation is needed for that payload.
+      function reusableSpan(expr,path=[]){
+        if(expr.op==="field")return reusableSpan(expr.args[0],[expr.args[1].value,...path]);
+        if(expr.op==="var"&&!path.length&&regionType(expr.type)){
+          const ref=array(expr),descriptor=collectionLayout(expr.type);
+          if(ref.base!==undefined)return {descriptor,ref,code:[]};
+          const base=temp("u32");
+          return {descriptor,ref:{...ref,base},code:[...i32(0),...set(base)]};
+        }
+        if(expr.op==="seq_get"&&knownElements.has(expr)&&expr.args[0].op==="var"&&regionType(expr.args[0].type)){
+          const descriptor=collectionLayout(expr.args[0].type),ref=array(expr.args[0]),before=[],
+            index=bind(scalar(expr.args[1]),before),span=spanRef(descriptor,ref,index,path);
+          return {...span,code:[...before,...span.before]};
+        }
+      }
+      function validateReference(descriptor,ref){
+        // A reused payload may itself contain spans. Before publishing
+        // it, establish the transitive input-prefix boundary, including
+        // the active branch of every tagged value. Full-width scalar
+        // lanes and ordinary UTF-16 units require no extra validation.
+        const clock=temp("i64"),index=localValue(clock,0n,descriptor.maxRecords);
+        function visit(type,path){
+          if(type==="int"||type==="bool"){
+            if(type==="bool")return [];
+            const f=fieldAt(descriptor,path),c=descriptor.coordinates.find(c=>c.path.length===path.length&&c.path.every((p,i)=>p===path[i]));
+            if(f.kind!=="safe64"&&f.kind!=="exact64"&&!(c.codeUnit&&(f.min<0n||f.max>65535n)))return [];
+            return [...coordinateRead(descriptor,ref,index,path,type).code,0x1a];
+          }
+          if(collectionType(type)){
+            const child=spanRef(descriptor,ref,index,path);
+            return [...child.before,...validateReference(child.descriptor,child.ref)];
+          }
+          const fields=nativeRecordFields(type);
+          if(fields)return fields.flatMap(f=>visit(f.type,[...path,f.name]));
+          const cases=nativeChoiceCases(type),before=[],tag=bind(coordinateRead(descriptor,ref,index,[...path,"$tag"],"int"),before);
+          for(const [ordinal,c] of cases.entries()){
+            const payload=visit(c.type,[...path,"$case",c.name]);
+            if(payload.length)before.push(...cast(tag,"i64"),...i64(ordinal),0x51,0x04,VOID,...payload,0x0b);
+          }
+          return before;
+        }
+        const body=visit(descriptor.type==="text"?"int":nativeSequenceElementType(descriptor.type),[]);
+        if(!body.length)return [];
+        return [...i64(0),...set(clock),0x02,VOID,0x03,VOID,
+          ...get(clock),...get(ref.count),0xad,0x59,0x0d,1,...body,
+          ...get(clock),...i64(1),0x7c,...set(clock),0x0c,0,0x0b,0x0b];
+      }
+      function emitCollection(expr){
+        const reused=reusableSpan(expr);
+        if(reused){
+          stats.reusedOutputSpans=(stats.reusedOutputSpans??0)+1;
+          const validate=validateReference(reused.descriptor,reused.ref);
+          return {...reused,code:[...reused.code,...(validate.length?[...get(writeParam(fn)),0x45,0x04,VOID,...validate,0x0b]:[])]};
+        }
+        const descriptor=collectionLayout(expr.type),allocated=allocate(descriptor,expr),
+          {ref,before}=allocated,written=temp("i64"),element=expr.type==="text"?"int":nativeSequenceElementType(expr.type);
+        const stream=streamSource(expr,item=>{
+          const index=localValue(written,0n,descriptor.maxRecords);
+          const body=isolated(()=>emitValue(item,element,[],descriptor,ref,index));
+          return [...check([...get(written),...get(ref.count),0xad,0x5a]),...body,
+            ...get(written),...i64(1),0x7c,...set(written)];
+        });
+        return {...allocated,code:[...before,...i64(0),...set(written),...stream,
+          ...check([...get(written),...get(ref.count),0xad,0x52])]};
+      }
+      const root=emitCollection(source),header={base:headerBase},zero=value(i32(0),0n,0n,"int","u32"),
+        headerField=offset=>({kind:"u32",base:0,stride:8,offset,bytes:4,min:0n,max:U32}),
+        offset=localValue(root.ref.base,0n,U32,"u32"),count=localValue(root.ref.count,0n,root.descriptor.maxRecords,"u32");
+      stats.materializedEntries=(stats.materializedEntries??0)+1;
+      return value([...get(headerBase),0xad,...i64(8),0x7c,...set(cursor),
+        ...root.code,...store(zero,offset,headerField(0),header,writeParam(fn)),...store(zero,count,headerField(4),header,writeParam(fn)),
+        ...get(cursor)],0n,limit,"int","i64");
+    }
+    const materialized=materialize&&collectionType(fn.resultType);
     let result;
-    if(ownedScalar){
+    if(materialized)result=materializeResult(fn.body);
+    else if(ownedScalar){
       const cut=nativeOwnedScalarCut(fn);
       if(!cut)fail("scalar entry has no exclusive demanded sequence");
       if(ownedScalar==="prepare")result={code:[...state(cut.producer),...i32(1)],rep:"bool"};
@@ -970,7 +1317,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     if(index===undefined){
       index=compiled.length;codePool.set(codeKey,index);compiled.push({type,body});
     }else stats.identicalBodies++;
-    const plan={index,argumentReps,type,body,range:result};
+    const plan={index,argumentReps,type,body,range:result,materialized};
     cache.set(key,plan);active.delete(name);stats.specializations++;return plan;
   }
   const targets=entries??(typedLayout?functions.filter(f=>f.parameters.some(p=>p.type===typedLayout.type)):functions).map(f=>f.name);
@@ -1005,7 +1352,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   // established entry box is admitted before converting to narrow words.
   const guard=code=>[...code,0x04,VOID,0x00,0x0b];
   const wordSignatures={};
-  function wrapper({name,fn,domains,plan},words=false){
+  function wrapper({name,fn,domains,plan},words=false,measure=false){
     const refs=Array.from({length:regionCount(fn)},(_,i)=>regionRef(i));
     const end=r=>[...get(r.count),0xad,...i64(layout.recordBytes),0x7e,
       ...(relocatable?[...get(r.base),0xad,0x7c]:[])];
@@ -1017,13 +1364,21 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     ]);
     // The writable first collection cannot overlap any captured immutable
     // input. Read-only views may alias each other. Check before any store.
-    if(multiRegion&&fn.resultType==="ints")for(const r of refs.slice(1)){
+    if(!materialize&&multiRegion&&fn.resultType==="ints")for(const r of refs.slice(1)){
       const first=refs[0];
       checks.push(...guard([...get(first.count),0x45,0x45,...get(r.count),0x45,0x45,0x71,
         ...end(first),...get(r.base),0xad,0x56,0x71,
         ...end(r),...get(first.base),0xad,0x56,0x71]));
     }
-    const params=regionParams(fn),args=refs.flatMap(regionWords);let param=params.length;
+    const params=materialize?Array(boundaryParam(fn)+1).fill(I32):regionParams(fn),
+      args=refs.flatMap(regionWords);let param=params.length,modeAt;
+    if(materialize){
+      const boundary=boundaryParam(fn);
+      for(const r of refs)checks.push(...guard([...end(r),...get(boundary),0xad,0x56]));
+      const headerEnd=[...get(boundary),0xad,...i64(8),0x7c];
+      checks.push(...guard([...get(boundary),0xad,{regionBytes:true},0x56]),...guard([...headerEnd,...i64(4294967296n),0x56]));
+      args.push(...get(boundary));modeAt=args.length;
+    }
     for(let j=0;j<fn.parameters.length;j++){
       const p=fn.parameters[j],rep=plan.argumentReps[j];
       if(regionType(p.type))continue;
@@ -1044,15 +1399,25 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       }
       param++;
     }
-    const resultRep=fn.resultType==="int"?(words?plan.range.rep:"i64"):"bool",ret=wasmType(resultRep);
-    const body=[0,...checks,...args,...call(plan.index),
+    const resultRep=plan.materialized?"i64":fn.resultType==="int"?(words?plan.range.rep:"i64"):"bool",ret=wasmType(resultRep);
+    let body;
+    if(plan.materialized){
+      const endLocal=params.length,invoke=mode=>[...args.slice(0,modeAt),...i32(mode),...args.slice(modeAt),...call(plan.index)];
+      // One shared machine implementation has a validation/measurement
+      // phase and a write phase. All input reads, range checks and size
+      // arithmetic are identical; no store executes during preflight.
+      body=measure?[0,...checks,...invoke(0),0x0b]:
+        [1,1,I64,...checks,...invoke(0),...set(endLocal),
+          ...guard([...get(endLocal),{regionBytes:true},0x56]),...invoke(1),0x0b];
+    }else body=[0,...checks,...args,...call(plan.index),
       ...(fn.resultType==="int"?cast({...plan.range,code:[]},resultRep):[]),0x0b];
     const index=compiled.length;
     compiled.push({type:[0x60,...vec(params.map(t=>[t])),...vec([[ret]])],body});
     if(words)wordSignatures[name]={parameters:plan.argumentReps.filter(x=>x!==null),result:resultRep,...(multiRegion?{regions:refs.length}:{})};
-    return {name:words?name+"$word":name,index};
+    return {name:measure?name+"$measure":words?name+"$word":name,index};
   }
-  const exports=entryPlans.flatMap(entry=>wordABI?[wrapper(entry),wrapper(entry,true)]:[wrapper(entry)]);
+  const exports=entryPlans.flatMap(entry=>materialize?[wrapper(entry),wrapper(entry,false,true)]:
+    wordABI?[wrapper(entry),wrapper(entry,true)]:[wrapper(entry)]);
   // Widening may have compiled transient recurrence specializations.
   // Emit only the transitive closure of the public entry wrappers.
   const live=new Set(),pending=exports.map(e=>e.index);
@@ -1074,6 +1439,8 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
         type:c.type,recordBytes:c.layout.recordBytes,maximumRecords:Number(c.maxRecords),addressEvidence:recordAddressEvidence(c.layout,c.maxRecords),fields:c.layout.fields.map(({kind,base,stride,offset})=>({kind,base,stride,offset})),
         coordinates:c.coordinates.map((x,i)=>({...x,field:i}))
       })),spanOffsetBase:"region"}:{})}}:{}),
+    ...(materialize?{materialization:{schema:"gs-code/packed-result-v1",headerBytes:8,
+      boundaryArgument:"outputBase",result:"endOffset",sharing:"immutable-region-prefix",measureSuffix:"$measure",atomicPreflight:true,entries:Object.fromEntries(entryPlans.map(e=>[e.name,e.fn.resultType]))}}:{}),
     optimization:Object.freeze(stats),addressEvidence,...(relocatable?{relocatable:true}:{}),...(multiRegion?{multiRegion:true}:{})};
   if(target==="x86_64-sysv")return {schema:"gs-code/native-record-machine-v1",target,...common,
     ...compileRecordMachine(selected,entrypoints,{registerAllocation})};
@@ -1092,10 +1459,9 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
 // Host admission for the physical projection. It is intentionally not a
 // second value codec: source values are admitted by the canonical type
 // checker and the compiler's own coordinate descriptors drive packing.
-export function packNativeRecordRegion(artifact,input){
+function packedDescriptors(artifact){
   const root=artifact?.typedRecordLayout;
   if(!root)fail("expected typed physical record artifact");
-  const admitted=nativeArguments({parameters:[{name:"value",type:root.type}]},{value:input}).get("value");
   const descriptors=new Map();
   function descriptor(type,fields,maximumRecords,coordinates,recordBytes){
     const coordinatesOfType=type==="text"?[{path:[],type:"int",codeUnit:true}]:typedRecordCoordinates(nativeSequenceElementType(type));
@@ -1111,6 +1477,11 @@ export function packNativeRecordRegion(artifact,input){
   }
   const first=descriptor(root.type,artifact.fields,artifact.addressEvidence.maximumRecords,root.coordinates,artifact.recordBytes);
   for(const child of root.nestedLayouts??[])descriptor(child.type,child.fields,child.maximumRecords,child.coordinates,child.recordBytes);
+  return {first,descriptors};
+}
+export function packNativeRecordRegion(artifact,input){
+  const {first,descriptors}=packedDescriptors(artifact),root=artifact.typedRecordLayout;
+  const admitted=nativeArguments({parameters:[{name:"value",type:root.type}]},{value:input}).get("value");
   const blocks=[],shared=new Map();let extent=0,sharedSpans=0;
   function reserve(d,value){
     const storage=d.type==="text"?value:nativeCollectionStorage(value),
@@ -1186,4 +1557,76 @@ export function packNativeRecordRegion(artifact,input){
     }
   }
   return {bytes,count:base.count,layoutType:root.type,blocks:blocks.length,sharedSpans};
+}
+
+// Read the very same admitted physical representation. The optional
+// result header can reference immutable source blocks as well as the
+// newly allocated output suffix. Cache repeated spans by their type and
+// extent; return ordinary canonical native values, not physical views.
+export function unpackNativeRecordRegion(artifact,bytes,{type=artifact?.typedRecordLayout?.type,base=0,count,outputBase,entry,endOffset}={}){
+  if(!(bytes instanceof Uint8Array))fail("expected packed region bytes");
+  const {descriptors}=packedDescriptors(artifact),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),
+    end=endOffset===undefined?bytes.length:Number(endOffset);
+  if(!Number.isSafeInteger(end)||end<0||end>bytes.length)fail("invalid packed region extent");
+  if(outputBase!==undefined){
+    if(!artifact.materialization||!Object.hasOwn(artifact.materialization.entries,entry))fail("unknown materialized result");
+    if(!Number.isSafeInteger(outputBase)||outputBase<0||outputBase+8>end)fail("invalid materialized result header");
+    type=artifact.materialization.entries[entry];
+    base=view.getUint32(outputBase,true);count=view.getUint32(outputBase+4,true);
+  }
+  const cache=new Map();
+  function readCollection(type,base,count){
+    const d=descriptors.get(type);
+    if(!d||!Number.isSafeInteger(base)||!Number.isSafeInteger(count)||base<0||count<0||
+      base>4294967295||BigInt(count)>d.maxRecords||BigInt(base)+BigInt(count)*BigInt(d.layout.recordBytes)>BigInt(end))
+      fail("invalid packed collection span");
+    const key=type+"@"+base+":"+count;
+    if(cache.has(key))return cache.get(key);
+    const fields=new Map(d.coordinates.map((c,i)=>[JSON.stringify(c.path),d.layout.fields[i]]));
+    function lane(index,path){
+      const f=fields.get(JSON.stringify(path));
+      if(!f)fail("missing packed coordinate");
+      const at=base+count*f.base+index*f.stride+f.offset;
+      let value;
+      if(f.kind==="exact64"){
+        const n=view.getFloat64(at,true);
+        if(!Number.isSafeInteger(n))fail("invalid packed exact word");
+        value=BigInt(n);
+      }else if(f.bytes===8)value=view.getBigInt64(at,true);
+      else if(f.bytes===4)value=BigInt(f.kind==="s32"?view.getInt32(at,true):view.getUint32(at,true));
+      else value=BigInt(f.bytes===2?view.getUint16(at,true):view.getUint8(at));
+      if(value<f.min||value>f.max)fail("packed scalar exceeds admitted field domain");
+      return value;
+    }
+    function item(index,type,path){
+      if(type==="int")return lane(index,path);
+      if(type==="bool")return lane(index,path)!==0n;
+      if(type==="text"||nativeSequenceElementType(type))
+        return readCollection(type,Number(lane(index,[...path,"$offset"])),Number(lane(index,[...path,"$length"])));
+      const record=nativeRecordFields(type);
+      if(record)return Object.freeze(Object.fromEntries(record.map(f=>[f.name,item(index,f.type,[...path,f.name])])));
+      const cases=nativeChoiceCases(type),tag=Number(lane(index,[...path,"$tag"])),active=cases?.[tag];
+      if(!active)fail("invalid packed choice tag");
+      return variant(type,active.name,item(index,active.type,[...path,"$case",active.name]));
+    }
+    let result;
+    if(type==="text"){
+      const chunks=[];
+      for(let i=0;i<count;i+=8192){
+        const units=[];
+        for(let j=i;j<Math.min(i+8192,count);j++){
+          const unit=lane(j,[]);
+          if(unit<0n||unit>65535n)fail("invalid packed text code unit");
+          units.push(Number(unit));
+        }
+        chunks.push(String.fromCharCode(...units));
+      }
+      result=chunks.join("");
+    }else{
+      const element=nativeSequenceElementType(type);
+      result=nativeSequenceValue(type,Array.from({length:count},(_,i)=>item(i,element,[])));
+    }
+    cache.set(key,result);return result;
+  }
+  return readCollection(type,base,count);
 }

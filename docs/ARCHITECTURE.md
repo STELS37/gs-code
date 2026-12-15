@@ -2417,13 +2417,75 @@ the same layout, allocates the final region once and shares repeated
 immutable text spans. Existing fixed-width record and integer layouts
 are unchanged.
 
-The projection covers scalar demands and nested scalar reductions.
-Dynamic collection-producing mutation and ownership reasoning over
-nested span aliases remain separate physical lowering work; the
-fixed-width mutable-region nonaliasing proof is not sufficient for
-these spans. The explicit physical domain must represent each actual
-arithmetic intermediate. General structural equality over dynamically
-sized nested payloads is not yet a machine projection.
+#### Recursive physical equality, streaming and result arenas
+
+Equality over collections checks their lengths, then compares the
+demanded elements in an exact short-circuit loop. Each nested
+comparison owns its own loop clock. Named products compare their fields;
+alternatives compare the active tag and payload. Text comparisons use
+the same UTF-16 code-unit semantics as the source primitives. No
+intermediate collection or text is required.
+
+The packed compiler shares a typed streaming traversal for maps,
+filters, concatenations and independent append transitions recognized
+by the existing sequence-builder analysis. Each filtering stage
+advances its output index only when an element is selected. Scalar
+folds may replace the indexed recurrence traversal with this stream
+after establishing their accumulator range using the existing
+recurrence proof. Captured typed operands retain their admitted bounds
+instead of widening a small known interval into a machine-word bucket.
+The indexed implementation remains a fallback when the streamed
+transition cannot establish the same range; `fuseStreams:false`
+selects it explicitly for comparison.
+
+In a DE3 x86-64 benchmark, both machine artifacts executed the same
+map/filter/sum declaration on 16,384 signed 32-bit record fields
+((i*97)%101-50). Three warm-ups and nine alternating measured calls per
+route returned the exact result 34432251 every time. The indexed route
+repeated its selection traversal, with median 933.656250 ms and 1587
+code bytes. The streaming route used one traversal, with median
+0.054462 ms and 627 code bytes. This is a workload-specific algorithmic
+complexity comparison against the indexed fallback, not a general
+performance claim for native programs.
+
+Collection-valued entries can use `materialize:true`. The input prefix
+and output suffix share the existing packed region address model. The
+public argument following the input region words is an output-base
+offset. A private bump cursor allocates aligned packed blocks with
+checked count and byte extent, using the canonical element coordinates.
+The root is an eight-byte offset/count descriptor at outputBase; the
+return value is the absolute end offset. The machine output may contain
+texts, products, alternatives and dynamically nested collections.
+Source constructors, indexed updates and virtual producers feed the
+same streaming materializer. Inactive alternative lanes are not
+evaluated and their output coordinates are cleared.
+
+One compiled result kernel has measurement and write phases. Its
+`$measure` companion executes the first phase only. The ordinary entry
+runs a no-store preflight over the deterministic immutable input,
+validates the exact extent against the actual region capacity, then
+runs the write phase and publishes the root descriptor last. Thus
+admission, field-domain and capacity failures detected by preflight do
+not change the region. This deliberately trades an additional
+deterministic traversal for checked publication without a second full
+output buffer.
+
+An unchanged source region or admitted in-bounds element span can be
+reused directly. Preflight validates the transitive span boundary,
+including nested active alternatives, so a reused payload cannot
+reference the output suffix. An identity result needs only the root
+descriptor. The caller's immutable prefix remains part of the
+published value's backing storage. This is persistent construction,
+not mutation of aliased source blocks.
+
+Packing and unpacking share canonical descriptor admission and the
+source value types; neither introduces a second semantic data model.
+The native execution entry does not invoke the host language or a WASM
+engine. The host adapters still marshal ordinary values and arrange
+the caller-owned region. The selected finite physical domain must
+represent every computed arithmetic intermediate; arbitrary precision
+machine allocation and general in-place mutation of nested aliased
+blocks remain distinct lowering work.
 
 #### Structural records and heterogeneous products
 
