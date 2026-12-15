@@ -107,11 +107,11 @@ export function encodeProgramObjects(input,storeObject,prior=new Map()){
 
 // Both program decoding and durable task references use the same
 // content-hash, kind, and expression-depth validation.
-export function createNativeObjectReader(loadObject){
-    const memo=new Map();
+export function createNativeObjectReader(loadObject,{memoize=true}={}){
+    const memo=memoize?new Map():undefined;
     const get=(hash,kind)=>{
       if(!isHash(hash))throw new Error("Invalid native object reference");
-      let value=memo.get(hash);
+      let value=memo?.get(hash);
       if(!value){
         value=loadObject(hash);
         if(!value)throw new Error("Missing native object "+hash);
@@ -119,7 +119,7 @@ export function createNativeObjectReader(loadObject){
         if(value.kind==="expression"&&(Object.hasOwn(value,"args")||
           value.children!==undefined&&(!Array.isArray(value.children)||!value.children.every(isHash))))
           throw new Error("Invalid native stored expression children");
-        memo.set(hash,value);
+        memo?.set(hash,value);
       }
       if(value.kind!==kind)throw new Error("Native object kind mismatch");
       return value;
@@ -195,7 +195,10 @@ export function createNativeFunctionDirectory(row,reader){
     return {root,count,range};
 }
 export function decodeProgramObjects(row,loadObject,{prior,onFunctions}={}){
-    const reader=createNativeObjectReader(loadObject),{get,expression}=reader;
+    // The decoded expression projection already interns every expression
+    // vertex and the function directory is traversed once. Retaining a
+    // second raw-object dictionary here only duplicates the working set.
+    const reader=createNativeObjectReader(loadObject,{memoize:false}),{get,expression}=reader;
     const {root,count,range}=createNativeFunctionDirectory(row,reader);
     const {kind,functions,functionsRoot,functionCount,...fields}=root,graph=fields.schema===nativeGraphSchema;
     const refs=[...range(0,count)].map(([,hash])=>hash);

@@ -9,7 +9,7 @@ import {validateNativeProgram} from "./native-language.mjs";
 import {openNativeAgentMemory,nativeTaskId} from "./native-agent-memory.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {encodeProgramObjects,decodeProgramObjects,isNativeObjectHash,createNativeObjectReader} from "./native-program-codec.mjs";
-import {nativeObjectOrdinal,nativeRecoveredLocation,encodeNativeProgramIndex,restoreNativeProgramIndex} from "./native-program-index.mjs";
+import {nativeObjectOrdinal,nativeRecoveredLocation,createNativeProgramLocations,encodeNativeProgramIndex,restoreNativeProgramIndex} from "./native-program-index.mjs";
 import {createNativeJournalIndexRecovery} from "./native-journal-index.mjs";
 import {createMemoryReplayCache} from "./native-memory-fragments.mjs";
 import {createNativeContextQuery} from "./native-context.mjs";
@@ -25,11 +25,11 @@ const stale=revision=>{
   e.code="GS_NATIVE_STALE_REVISION";return e;
 };
 export function openNativeProgramJournal(directory,{reuseFunctions=true,autoCompact=true,indexCheckpoints=true,
-  indexCheckpointMinRecords=128,indexCheckpointMaxRatio=0.5,shareProgramExpressions=true,objectPages=true}={}){
+  indexCheckpointMinRecords=128,indexCheckpointMaxRatio=0.5,shareProgramExpressions=true,objectPages=true,compactLocations=true}={}){
   const root=path.resolve(directory);
   const status=exists(root);
   if(status&&!status.isDirectory())throw new Error("Native program journal requires a directory");
-  const locations=new Map(),rows=[],receipts=new Map(),handoffReceipts=new Map(),receiptByRevision=new Map();
+  const locations=compactLocations?createNativeProgramLocations():new Map(),rows=[],receipts=new Map(),handoffReceipts=new Map(),receiptByRevision=new Map();
   const activeGoals=new Map(),retiredHandoffs=new Map(),forgottenHandoffs=new Map(),functionNames=new Map(),goalIndex=createNativeActiveGoalIndex();
   let journal,head,decoded,memory,knownFunctions=new Map(),closed=false,poisoned=false;
   let indexRecovery,lastReplay,lastObjectRow,restoredThrough=-1,latestForgetRevision=0;
@@ -178,34 +178,53 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   function index(payload,revision){
     if(!payload||!isNativeObjectHash(payload.root)||!isNativeObjectHash(payload.semanticHash)||
       !Array.isArray(payload.objects))throw new Error("Invalid native program pack");
-    const staged=new Set(),names=new Map();
+    const staged=compactLocations?undefined:new Set(),names=new Map(),start=locations.size;
     for(const item of payload.objects){
       if(!Array.isArray(item)||item.length!==2)throw new Error("Invalid native program object entry");
       const [hash,value]=item;
       if(!isNativeObjectHash(hash)||hashObject(value)!==hash)throw new Error("Native object fingerprint mismatch "+hash);
-      if(staged.has(hash)||locations.has(hash))throw new Error("Duplicate native object "+hash);
-      staged.add(hash);
+      if(compactLocations)locations.appendVerified(hash);
+      else{
+        if(staged.has(hash)||locations.has(hash))throw new Error("Duplicate native object "+hash);
+        staged.add(hash);
+      }
       if(value.kind==="function"){
         if(typeof value.name!=="string"||!value.name)throw new Error("Invalid native function name");
         names.set(hash,value.name);
       }
     }
-    return indexMetadata(payload,revision,staged,false,names);
+    return indexMetadata(payload,revision,staged,false,names,compactLocations?start:undefined);
   }
-  function indexMetadata(payload,revision,staged,recovered=false,names=new Map()){
+  function indexMetadata(payload,revision,staged,recovered=false,names=new Map(),indexedStart){
     if(!payload||revision!==rows.length||!isNativeObjectHash(payload.root)||!isNativeObjectHash(payload.semanticHash))
       throw new Error("Invalid native program revision metadata");
-    if(recovered)for(const hash of staged)if(locations.has(hash))throw new Error("Duplicate native object "+hash);
-    if(!locations.has(payload.root)&&!staged.has(payload.root))throw new Error("Missing native revision root");
+    const packed=recovered&&Buffer.isBuffer(staged),preindexed=indexedStart!==undefined,
+      start=preindexed?indexedStart:locations.size,count=preindexed?locations.size-start:packed?staged.length/32:staged.size;
+    if(preindexed){
+      // Authoritative replay verifies and interns each object in one pass.
+      // An invalid durable row poisons the open store, just as before.
+      if(!locations.has(payload.root))throw new Error("Missing native revision root");
+    }else if(packed){
+      // Recovery resets the complete derived state on any invalid row.
+      // Append binary identities directly instead of expanding a second
+      // full dictionary before installing the authoritative locations.
+      locations.appendRecovered(staged);
+      if(!locations.has(payload.root))throw new Error("Missing native revision root");
+    }else{
+      if(recovered)for(const hash of staged)if(locations.has(hash))throw new Error("Duplicate native object "+hash);
+      if(!locations.has(payload.root)&&!staged.has(payload.root))throw new Error("Missing native revision root");
+    }
     validReceipt(payload.receipt,revision,payload.semanticHash);
     const row=Object.freeze({revision,parent:revision===0?null:revision-1,root:payload.root,semanticHash:payload.semanticHash,
-      objectStart:locations.size,objectCount:staged.size});
-    let ordinal=row.objectStart;
-    for(const hash of staged){
-      locations.set(hash,recovered?nativeRecoveredLocation(ordinal):ordinal);ordinal++;
+      objectStart:start,objectCount:count});
+    if(!packed&&!preindexed){
+      let ordinal=start;
+      for(const hash of staged){locations.set(hash,recovered?nativeRecoveredLocation(ordinal):ordinal);ordinal++;}
     }
     for(const [hash,name] of names){
-      if(!staged.has(hash))throw new Error("Invalid native function name location");
+      const ordinal=nativeObjectOrdinal(locations.get(hash));
+      if(!Number.isSafeInteger(ordinal)||ordinal<start||ordinal>=start+count)
+        throw new Error("Invalid native function name location");
       functionNames.set(hash,name);
     }
     rows.push(row);
@@ -273,7 +292,7 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       indexRecovery=createNativeJournalIndexRecovery(journal,{schema:"gs-code/native-program-index-v1",enabled:indexCheckpoints,autoCompact,
         minRecords:indexCheckpointMinRecords,maxRatio:indexCheckpointMaxRatio});
       head=indexRecovery.begin((raw,revision)=>{
-        restoreNativeProgramIndex(raw,revision,indexMetadata);
+        restoreNativeProgramIndex(raw,revision,indexMetadata,{packedRows:compactLocations});
         indexedPack(genesis,0);
         if(revision!==0)indexedPack(journal.read(revision)?.payload,revision);
         restoredThrough=revision;
@@ -299,51 +318,33 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       if(replayed||opened)lastReplay={records:replayed,objects,...(opened&&restoredThrough>=0?{restoredRecords:restoredThrough+1}:{})};
     }catch(error){poisoned=true;throw error;}
   }
-  function loadPack(revision,packs){
-    if(!packs.has(revision)){
-      const entry=journal.read(revision);
-      if(!entry)throw new Error("Missing native program pack "+revision);
-      packs.set(revision,revision<=restoredThrough?indexedPack(entry.payload,revision):new Map(entry.payload.objects));
-    }
-    return packs.get(revision);
-  }
   function prepare(program){
-    const objects=[],packs=new Map();
-    const encoded=encodeProgramObjects(program,(hash,value)=>{
+    const objects=[],cache=createMemoryReplayCache();
+    const encode=load=>encodeProgramObjects(program,(hash,value)=>{
       const position=locations.get(hash);
       if(position!==undefined){
         if(position<0){
-          // Before a recovered location suppresses a new object write,
-          // independently establish that its authoritative body exists.
-          const {revision}=objectLocation(position),stored=loadPack(revision,packs).get(hash);
+          // A derived index is not authority for skipping a write. Verify
+          // the actual content-addressed object before establishing it.
+          const stored=load(hash);
           if(!stored||hashObject(stored)!==hash)throw new Error("Native recovered object fingerprint mismatch "+hash);
-          locations.set(hash,nativeObjectOrdinal(position));
         }
         return false;
       }
       objects.push([hash,value]);return true;
     },reuseFunctions?knownFunctions:new Map());
+    const encoded=head?withProgramObjects(head.revision,cache,encode):encode(()=>undefined);
     const {root}=encoded.saved;
     return {...encoded,payload:{root,semanticHash:program.semanticHash,objects}};
   }
   function read(row,remember=false){
     if(!row)throw new Error("Native store revision not found");
     if(decoded?.revision===row.revision)return decoded;
-    const packs=new Map(),verified=[];
-    if(row.revision<=restoredThrough)loadPack(row.revision,packs);
-    const loaded=decodeProgramObjects(row,hash=>{
-      const position=locations.get(hash);
-      if(position===undefined||nativeObjectOrdinal(position)>=row.objectStart+row.objectCount)return undefined;
-      const {revision}=objectLocation(position),value=loadPack(revision,packs).get(hash);
-      if(position<0&&value!==undefined)verified.push([hash,nativeObjectOrdinal(position)]);
-      return value;
-    },{
+    const cache=createMemoryReplayCache();
+    const loaded=withProgramObjects(row.revision,cache,load=>decodeProgramObjects(row,load,{
       prior:remember?decoded?.program:undefined,
       onFunctions:remember?refs=>{knownFunctions=refs;}:undefined
-    });
-    // The decoder validates every requested content hash and the typed root
-    // before any recovered location becomes an established reference.
-    for(const [hash,ordinal] of verified)locations.set(hash,ordinal);
+    }));
     if(remember)decoded=Object.freeze(loaded);
     return loaded;
   }
@@ -363,7 +364,8 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
   }
   function withProgramObjects(through,context,consume){
     assertOpen();
-    const packs=new Map(),verified=[];
+    let lastPack,lastRevision;
+    const verified=[];
     const load=key=>{
       const position=programObjectPosition(key,through);
       if(position===undefined)return undefined;
@@ -376,24 +378,28 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
           throw new Error("Native program object page location mismatch");
         value=item[1];
       }else{
-        if(!packs.has(revision)){
+        if(lastRevision!==revision){
           const payload=context.loadProgram(revision,journal.read);
           let objects=sharedPacks.get(payload);
           if(!objects){
             objects=revision<=restoredThrough?indexedPack(payload,revision):new Map(payload.objects);
             sharedPacks.set(payload,objects);
           }
-          packs.set(revision,objects);
+          // Cache ownership follows the bounded replay cache. At most
+          // one uncached oversize legacy pack is retained by the demand.
+          lastPack=objects;lastRevision=revision;
         }
-        value=packs.get(revision).get(key);
+        value=lastPack.get(key);
       }
-      if(position<0&&value!==undefined)verified.push([key,nativeObjectOrdinal(position)]);
+      if(position<0&&value!==undefined)
+        verified.push(compactLocations?nativeObjectOrdinal(position):[key,nativeObjectOrdinal(position)]);
       return value;
     };
     const result=consume(load);
     // The consumer uses the canonical object reader to hash and kind-check
     // all loaded objects before these recovered locations become established.
-    for(const [key,ordinal] of verified)locations.set(key,ordinal);
+    if(compactLocations)for(const ordinal of verified)locations.establish(ordinal);
+    else for(const [key,ordinal] of verified)locations.set(key,ordinal);
     return result;
   }
   const contextQuery=createNativeContextQuery({nameOf:key=>functionNames.get(key),
@@ -564,7 +570,8 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
       const revision=head.revision;
       return {revision,program:{...journal.storage(revision),indexCheckpoint:journal.checkpointStorage()},
         agentMemory:agentMemory().storage(),agentFragments:agentMemory().fragmentStats(),
-        programIndex:{...(lastReplay?{lastReplay}:{}),...(indexRecovery?.stats()?{recovery:indexRecovery.stats()}:{})}};
+        programIndex:{...(lastReplay?{lastReplay}:{}),...(indexRecovery?.stats()?{recovery:indexRecovery.stats()}:{}),
+          ...(locations.stats?{locations:locations.stats()}:{locations:{format:"string-map",objects:locations.size}})}};
     },
     compact(){
       refresh();

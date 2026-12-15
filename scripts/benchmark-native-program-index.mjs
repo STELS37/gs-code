@@ -1,14 +1,84 @@
 // Measure the same native graph history with full replay and its derived index.
 // Compilation, generation, writes and final checkout verification are untimed.
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdtempSync,rmSync,readFileSync} from "node:fs";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {performance} from "node:perf_hooks";
 import {compileNative} from "../src/native-language.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
-const count=Number(process.argv[2]??512),revisions=Number(process.argv[3]??128),repeats=Number(process.argv[4]??5);
+import {createNativeProgramLocations,nativeRecoveredLocation} from "../src/native-program-index.mjs";
+const median=xs=>{const a=xs.slice().sort((a,b)=>a-b),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
+const args=process.argv.slice(2),key=i=>createHash("sha256").update("program-index-benchmark:"+i).digest("hex");
+function memory(){
+  const {rss,heapUsed,external,arrayBuffers}=process.memoryUsage();
+  let pss,privateBytes;
+  try{
+    const rollup=readFileSync("/proc/self/smaps_rollup","utf8");
+    const value=name=>Number(rollup.match(new RegExp("^"+name+":\\s+(\\d+)","m"))?.[1]??0)*1024;
+    pss=value("Pss");privateBytes=value("Private_Clean")+value("Private_Dirty");
+  }catch{}
+  return {rss,heapUsed,external,arrayBuffers,...(pss===undefined?{}:{pss,privateBytes}),accounted:heapUsed+arrayBuffers};
+}
+function collect(){
+  if(typeof global.gc!=="function")throw new Error("Run index worker with --expose-gc");
+  global.gc();global.gc();return memory();
+}
+function locationWorker(mode,count,queries){
+  const index=mode==="compact"?createNativeProgramLocations():new Map();
+  // Warm exactly the hash generation and lookup machinery in both workers.
+  for(let n=0;n<1000;n++){const k=key(n);index.set(k,nativeRecoveredLocation(n));assert.equal(index.get(k),nativeRecoveredLocation(n));}
+  index.clear();
+  const before=collect(),start=performance.now();
+  for(let n=0;n<count;n++)index.set(key(n),nativeRecoveredLocation(n));
+  const buildMs=performance.now()-start,after=collect();
+  const order=Array.from({length:queries},(_,n)=>(Math.imul(n+1,2654435761)>>>0)%count);
+  const requests=order.map(key),at=performance.now();let sum=0;
+  for(let n=0;n<queries;n++){
+    const result=index.get(requests[n]);assert.equal(result,nativeRecoveredLocation(order[n]));sum+=result;
+  }
+  const lookupMs=performance.now()-at;
+  for(let n=0;n<count;n+=Math.max(1,Math.floor(count/1000))){
+    const k=key(n);index.set(k,n);assert.equal(index.get(k),n);
+  }
+  assert.equal(index.size,count);
+  assert.equal(index.get(key(count+1)),undefined);
+  return {before,after,delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),
+    buildMs,lookupMs,checksum:sum,stats:index.stats?.()};
+}
+async function locationBenchmark(){
+  const count=Number(args[1]??500000),agents=Number(args[2]??4),repeats=Number(args[3]??3),queries=Math.min(count,100000);
+  if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Expected positive index counts");
+  const exec=promisify(execFile),file=fileURLToPath(import.meta.url),runs={map:[],compact:[]};
+  for(let i=0;i<repeats;i++)for(const mode of i%2?["compact","map"]:["map","compact"]){
+    const batch=await Promise.all(Array.from({length:agents},async()=>{
+      const {stdout}=await exec(process.execPath,["--expose-gc",file,"--location-worker",mode,String(count),String(queries)]);
+      return JSON.parse(stdout);
+    }));
+    assert.ok(batch.every(r=>r.checksum===batch[0].checksum));runs[mode].push(batch);
+  }
+  const result=Object.fromEntries(Object.entries(runs).map(([mode,batches])=>{
+    const all=batches.flat(),keys=Object.keys(all[0].delta);
+    return [mode,{medianPerProcess:Object.fromEntries(keys.map(k=>[k,median(all.map(r=>r.delta[k]))])),
+      medianBatch:Object.fromEntries(keys.map(k=>[k,median(batches.map(batch=>batch.reduce((n,r)=>n+r.delta[k],0)))])),
+      medianBuildMs:median(all.map(r=>r.buildMs)),medianLookupMs:median(all.map(r=>r.lookupMs)),sample:all[0]}];
+  }));
+  assert.equal(result.map.sample.checksum,result.compact.sample.checksum);
+  console.log(JSON.stringify({objects:count,agents,repeats,queries,result,
+    scope:"Isolated index benchmark. Independent Node processes use identical SHA-256 keys and exact lookups, generated on demand. Memory sampled after two explicit garbage collections, before query arrays are created. Batch totals sum process baseline deltas, not simultaneous whole-system memory. Accounted is heapUsed plus arrayBuffers; PSS and private bytes are Linux smaps_rollup when available. Lookup time excludes key generation. No compiler, proof, journal I/O or model inference."},null,2));
+}
+if(args[0]==="--location-worker"){
+  console.log(JSON.stringify(locationWorker(args[1],Number(args[2]),Number(args[3]))));
+}else if(args[0]==="--locations"){
+  await locationBenchmark();
+}else{
+const compare=args[0]==="--compare-locations",parameters=compare?args.slice(1):args;
+const count=Number(parameters[0]??512),revisions=Number(parameters[1]??128),repeats=Number(parameters[2]??5);
 if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(revisions)||revisions<32||
   !Number.isSafeInteger(repeats)||repeats<1)throw new Error("Expected positive function/repeat counts and at least 32 revisions");
 const root=mkdtempSync(path.join(tmpdir(),"gs-program-index-bench-")),directory=path.join(root,"project");
@@ -16,7 +86,7 @@ const values=Array.from({length:count},(_,i)=>i),hashes=[];
 const make=()=>compileNative(values.map((v,i)=>"fn f"+i+"(x:int) -> int ensures result >= x = x+"+v+";").join("\n"),{schema:nativeGraphSchema});
 const options={indexCheckpointMinRecords:32};
 let store;
-const median=xs=>{const a=xs.slice().sort((a,b)=>a-b),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;};
+
 try{
   store=openNativeProgramJournal(directory,{...options,indexCheckpoints:false});
   let p=make();store.initialize(p);hashes.push(p.semanticHash);
@@ -24,28 +94,35 @@ try{
     values[(n-1)%count]=count+n;p=make();store.commit(n-1,p);hashes.push(p.semanticHash);
   }
   const expected=store.stats();store.close();store=undefined;
-  function run(enabled){
-    const start=performance.now(),s=openNativeProgramJournal(directory,{...options,indexCheckpoints:enabled});
+  function run(enabled,compactLocations=true){
+    const start=performance.now(),s=openNativeProgramJournal(directory,{...options,indexCheckpoints:enabled,compactLocations});
     try{
       const stats=s.stats(),openedMs=performance.now()-start;
       assert.deepEqual(stats,expected);
       const index=s.storage();
+      const queryStarted=performance.now(),context=s.context({indices:[count-1],mode:"implementation"});
+      const contextMs=performance.now()-queryStarted;
+      assert.equal(context.total,1);
+      assert.equal(context.functions[0].name,"f"+(count-1));
       const checkStarted=performance.now();
       assert.equal(s.head().program.semanticHash,hashes[revisions]);
       const headMs=performance.now()-checkStarted;
       for(const n of [0,Math.floor(revisions/2),revisions])assert.equal(s.checkout(n).program.semanticHash,hashes[n]);
-      return {openedMs,headMs,storage:index.program,index:index.programIndex};
+      return {openedMs,contextMs,headMs,storage:index.program,index:index.programIndex};
     }finally{s.close();}
   }
-  const build=run(true),runs={replay:[],recovered:[]};
-  for(let i=0;i<repeats;i++)for(const mode of i%2?["recovered","replay"]:["replay","recovered"])
-    runs[mode].push(run(mode==="recovered"));
+  const build=run(true),runs={replay:[],recovered:[],...(compare?{mapRecovered:[]}: {})};
+  for(let i=0;i<repeats;i++){
+    const modes=Object.keys(runs),order=i%2?modes.reverse():modes;
+    for(const mode of order)runs[mode].push(run(mode!=="replay",mode!=="mapRecovered"));
+  }
   if(build.index.recovery?.status==="created")for(const r of runs.recovered){
     assert.equal(r.index.recovery.status,"reused");
     assert.equal(r.index.lastReplay.records,revisions%32);
   }
   console.log(JSON.stringify({functions:count,revisions,repeats,objects:expected.objects,build,
-    medianMs:Object.fromEntries(Object.entries(runs).map(([k,v])=>[k,{open:median(v.map(r=>r.openedMs)),decodeHead:median(v.map(r=>r.headMs))}])),
-    sample:{replay:runs.replay[0],recovered:runs.recovered[0]},
+    medianMs:Object.fromEntries(Object.entries(runs).map(([k,v])=>[k,{open:median(v.map(r=>r.openedMs)),context:median(v.map(r=>r.contextMs)),decodeHead:median(v.map(r=>r.headMs))}])),
+    sample:Object.fromEntries(Object.entries(runs).map(([mode,values])=>[mode,values[0]])),
     scope:"Same local graph journal; warm filesystem cache, alternating reads, exact historical root checks. Index construction separately measured. Open includes journal initialization, genesis and verified prefix or full record replay; head decode is separate. Excludes compiler, edits, proof time and model inference. Checkpoint bytes separate from journal bytes."},null,2));
 }finally{store?.close();rmSync(root,{recursive:true,force:true});}
+}

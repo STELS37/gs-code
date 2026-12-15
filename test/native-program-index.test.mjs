@@ -11,7 +11,7 @@ import {promisify} from "node:util";
 import {openNativeProgramJournal} from "../src/native-program-journal.mjs";
 import {nativeTaskId} from "../src/native-agent-memory.mjs";
 import {hashObject} from "../src/snapshot.mjs";
-import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation} from "../src/native-program-index.mjs";
+import {encodeNativeProgramIndex,restoreNativeProgramIndex,nativeRecoveredLocation,createNativeProgramLocations} from "../src/native-program-index.mjs";
 
 const config={indexCheckpointMinRecords:32};
 const fixture=t=>{
@@ -194,4 +194,58 @@ finally{store.close();}`;
     assert.equal(store.storage().programIndex.lastReplay.records,0);
     assert.equal(store.storage().program.indexCheckpoint.files,1);
   }finally{store.close();}
+});
+
+test("packed location index keeps exact ordered SHA-256 identities through collisions, growth and verification",()=>{
+  const index=createNativeProgramLocations(),expected=new Map();
+  const keys=Array.from({length:18000},(_,i)=>hashObject(["location stress",i]));
+  // Force the same initial probe word in a cluster. All identities still
+  // differ in their remaining 224 bits, which must be compared exactly.
+  for(let i=0;i<32;i++){
+    const b=Buffer.from(keys[i],"hex");
+    b.writeUInt32LE((b.readUInt32LE(12)^b.readUInt32LE(28))>>>0,0);
+    keys[i]=b.toString("hex");
+  }
+  for(let start=0;start<keys.length;start+=73){
+    const batch=keys.slice(start,start+73),raw=Buffer.from(batch.join(""),"hex");
+    index.appendRecovered(raw);
+    for(let i=0;i<batch.length;i++)expected.set(batch[i],nativeRecoveredLocation(start+i));
+  }
+  assert.equal(index.size,expected.size);
+  for(let n=0;n<keys.length;n+=3){
+    index.establish(n);expected.set(keys[n],n);
+  }
+  assert.deepEqual([...index],[...expected]);
+  for(const [key,position] of expected){
+    assert.equal(index.has(key),true);assert.equal(index.get(key),position);
+  }
+  assert.equal(index.get(hashObject("not in index")),undefined);
+  assert.equal(index.has("bad"),false);
+  assert.throws(()=>index.appendRecovered(Buffer.from(keys[99],"hex")),/duplicate object location/);
+  assert.throws(()=>index.set(keys[99],1),/location identity changed/);
+  assert.throws(()=>index.set(hashObject("nonconsecutive"),index.size+1),/location order/);
+  const added=hashObject("append after checkpoint");
+  index.set(added,index.size);expected.set(added,expected.size);
+  assert.deepEqual([...index],[...expected]);
+  const stats=index.stats();
+  assert.ok(stats.allocatedBytes/index.size<48,JSON.stringify(stats));
+  index.clear();assert.equal(index.size,0);assert.equal(index.get(keys[0]),undefined);
+  index.set(keys[0],0);assert.equal(index.get(keys[0]),0);
+});
+
+test("binary restoration streams packed rows and names without changing the checkpoint bytes",()=>{
+  const keys=Array.from({length:96},(_,i)=>hashObject(["packed restore",i])),old=new Map(keys.map((key,i)=>[key,i]));
+  const rows=[{revision:0,root:keys[0],semanticHash:keys[0],objectStart:0,objectCount:65},
+    {revision:1,root:keys[65],semanticHash:keys[65],objectStart:65,objectCount:31}];
+  const names=new Map([[keys[4],"first"],[keys[66],"second"]]),receipts=new Map();
+  const raw=encodeNativeProgramIndex(rows,old,receipts,names),index=createNativeProgramLocations(),restoredNames=new Map();
+  restoreNativeProgramIndex(raw,1,(payload,revision,objects,recovered,names)=>{
+    assert.ok(Buffer.isBuffer(objects));assert.equal(recovered,true);
+    assert.equal(objects.length,rows[revision].objectCount*32);
+    index.appendRecovered(objects);
+    for(const [key,name] of names)restoredNames.set(key,name);
+  },{packedRows:true});
+  assert.deepEqual(restoredNames,names);
+  assert.deepEqual(encodeNativeProgramIndex(rows,index,receipts,restoredNames),raw);
+  assert.ok([...index].every(([key,position],i)=>key===keys[i]&&position===nativeRecoveredLocation(i)));
 });
