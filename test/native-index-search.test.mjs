@@ -52,3 +52,27 @@ test("native exact lookup respects every key bit, row stride, candidate range an
     w.set(0,sorted[0],0,n+1);w.run(1,stride,n);assert.equal(w.result(0),undefined);
   }
 });
+
+test("wide source-owned search compacts original ordinals without overwriting future keys",()=>{
+  const program=compileNative(source),count=4099,stride=9,
+    rows=Array.from({length:count},(_,i)=>[key(i),i]).sort((a,b)=>a[0]<b[0]?-1:1),
+    words=rows.flatMap(([key,ordinal])=>{
+      const bytes=Buffer.from(key,"hex");
+      return [...Array.from({length:8},(_,i)=>BigInt(bytes.readUInt32LE(i*4))),BigInt(ordinal)];
+    }),requests=[0n,0n,0n],expected=[];
+  const demands=[
+    [0,0,count],[count-1,0,count],[2049,0,count],[3500,3498,3502],[2500,2500,2501],
+    [100,0,0],[101,100,101],[2001,2000,2004],[2001,0,count]
+  ];
+  for(const [n,lo,hi] of demands){
+    const bytes=Buffer.from(rows[n][0],"hex");
+    requests.push(...Array.from({length:8},(_,i)=>BigInt(bytes.readUInt32LE(i*4))),BigInt(lo),BigInt(hi));
+    expected.push(n>=lo&&n<hi?BigInt(rows[n][1]+1):0n);
+  }
+  const before=requests.slice(),out=runNativeProgram(program,"index_lookup_ordinal_compact",
+    {requests,rows:words,stride,count:demands.length});
+  assert.deepEqual(out.slice(0,3),[1n,12n,BigInt(demands.length*4)]);
+  assert.deepEqual(out.slice(3,3+demands.length),expected);
+  assert.deepEqual(requests,before);
+  assert.deepEqual(runNativeProgram(program,"index_lookup_ordinal_compact",{requests:[0,0,0],rows:words,stride,count:0}),[1n,12n,0n]);
+});
