@@ -1447,3 +1447,115 @@ test("oversized exact keys bypass retention without visiting a huge lazy integer
     assert.equal(scope.work().boundedArgumentBypasses,1);
   }finally{scope.close();}
 });
+
+test("typed resident sources preserve generic block identity and exact nonlinear transitions across atomic splices",async()=>{
+  const {describeNativeSequenceSharing,isNativePersistentStorage,isNativePersistentSequence}=await import("../src/native-persistent-sequence.mjs");
+  const {nativeCollectionStorage,nativeCollectionAt,nativeCollectionLength}=await import("../src/native-values.mjs");
+  const p=graph("fn step(a:int,row:record(n:int,reset:bool),i:int)->int=row.reset?0:(a>=0?row.n-a:a+row.n); "+
+    "fn sum(rows:seq(record(n:int,reset:bool)))=fold(step,rows,0); "+
+    "fn first(rows:seq(record(n:int,reset:bool)))=let row=seq_get(rows,0,record(n:-1,reset:false)) in row.n; "+
+    "fn count(rows:seq(record(n:int,reset:bool)))=seq_len(rows); "+
+    "fn expose(rows:seq(record(n:int,reset:bool)))=rows; "+
+    "fn labels(s:seq(text))=seq_get(s,1,\"missing\"); "+
+    "fn nested(r:record(rows:seq(record(n:int,reset:bool)),k:int))=sum(r.rows)+r.k;");
+  const type="seq(record(n:int,reset:bool))",n=8192,
+    rows=Array.from({length:n},(_,i)=>({n:String(i%13-6),reset:i%256===255})),
+    initial={rows:{type,values:rows},labels:{type:"seq(text)",values:["a","b","c"]}},
+    req=[...["sum","first","count","expose"].map(f=>namedRequest(f,{rows:"rows"})),
+      namedRequest("labels",{s:"labels"}),namedRequest("nested",{"r.rows":"rows"},{r:{k:7}})],
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  let flat=rows.slice(),labels=["a","b","c"],revision=0;
+  const oracle=()=>{let a=0n;for(const r of flat){const v=BigInt(r.n);a=r.reset?0n:a>=0n?v-a:a+v;}return a;};
+  function check(r){
+    const v=r.epochs.at(-1).values,expected=oracle();
+    assert.equal(v[0],expected);assert.equal(v[1],BigInt(flat[0]?.n??-1));assert.equal(v[2],BigInt(flat.length));
+    assert.deepEqual(encodeNativeValue(v[3]),flat);assert.equal(v[4],labels[1]??"missing");assert.equal(v[5],expected+7n);
+    return v[3];
+  }
+  function update(patches){
+    for(const [name,patch] of Object.entries(patches)){
+      const target=name==="rows"?flat:labels;
+      for(let i=patch.edits.length-1;i>=0;i--){const [at,remove,insert]=patch.edits[i];target.splice(at,remove,...insert);}
+    }
+    const r=demand.run(p,req,{baseSequenceRevision:revision,deltas:[patches]});
+    revision=r.sequenceRevision;check(r);return r;
+  }
+  try{
+    const first=demand.run(p,req,{initial}),root=check(first);
+    assert.equal(first.execution.transitionEvaluatedElements,n);
+    assert.equal(isNativePersistentStorage(nativeCollectionStorage(root)),true);
+    assert.equal(isNativePersistentSequence(nativeCollectionStorage(root)),false);
+    const a=update({rows:{length:n,edits:[[123,1,[{n:"99",reset:false}]]]}});
+    assert.equal(a.execution.changedSources,1);assert.ok(a.execution.transitionReusedElements>=n-512,JSON.stringify(a.execution));
+    assert.ok(a.execution.transitionEvaluatedElements<=512);
+    assert.ok(a.execution.observationalReuses>=3);
+    const next=a.epochs[0].values[3];
+    assert.equal(nativeCollectionAt(root,123).n,BigInt(rows[123].n));
+    assert.equal(nativeCollectionAt(next,123).n,99n);
+    assert.equal(describeNativeSequenceSharing([nativeCollectionStorage(root),nativeCollectionStorage(next)]).physicalCells,n+128);
+    const b=update({rows:{length:n,edits:[[0,0,[{n:"0",reset:true}]]]},labels:{length:3,edits:[[1,1,["new"]]]}});
+    assert.equal(b.execution.changedSources,2);assert.equal(nativeCollectionLength(b.epochs[0].values[3]),n+1);
+    assert.ok(b.execution.transitionReusedElements>=n-256);
+    assert.equal(b.execution.copiedUnchangedElements,2);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:revision,deltas:[
+      {labels:{length:3,edits:[[0,1,["not committed"]]]},rows:{length:n+1,edits:[[0,1,[{n:"5",reset:"bad"}]]]}}]}),/invalid bool/);
+    const unchanged=demand.run(p,req,{baseSequenceRevision:revision});check(unchanged);assert.equal(unchanged.execution.evaluated,0);
+    assert.throws(()=>demand.run(p,[namedRequest("labels",{s:"rows"})],{baseSequenceRevision:revision}),/sequence binding/);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:revision,deltas:[{labels:{length:3,edits:[[1,1,["new"]]]}}]}),/empty semantic edit/);
+  }finally{demand.close();}
+});
+
+test("typed sequences share geometry through runtime concat and set, nested mapping, and generated flat execution",async()=>{
+  const {nativeArguments}=await import("../src/native-language.mjs"),{nativeCollectionStorage,nativeEqual}=await import("../src/native-values.mjs"),
+    {describeNativeSequenceSharing,isNativePersistentStorage}=await import("../src/native-persistent-sequence.mjs"),
+    {evaluateNativeEntry}=await import("../src/native-language.mjs"),{compileNativeModule}=await import("../src/native-codegen.mjs");
+  const p=graph("fn rewrite(s:seq(text),i:int)=seq_set(s,i,\"new\"); "+
+    "fn join(a:seq(text),b:seq(text))=seq_concat(a,b); "+
+    "fn mapper(v:text,i:int)=record(label:v,size:text_len(v)); "+
+    "fn mapit(s:seq(text))=map(mapper,s); "+
+    "fn step(a:int,v:text,i:int)=a+text_len(v); "+
+    "fn sum(s:seq(text))=fold(step,s,0); "+
+    "fn equal(a:seq(text),b:seq(text))=a==b;");
+  const n=4096,raw=Array.from({length:n},(_,i)=>"label"+i),
+    functions=new Map(p.functions.map(f=>[f.name,f])),fn=functions.get("rewrite"),
+    env=nativeArguments(fn,{s:raw,i:2000},{persistentSequences:true}),before=env.get("s"),
+    after=evaluateNativeEntry(fn,env,functions),flat=raw.slice();flat[2000]="new";
+  assert.equal(isNativePersistentStorage(before.values),true);assert.equal(isNativePersistentStorage(after.values),true);
+  assert.deepEqual(encodeNativeValue(after),flat);
+  assert.equal(describeNativeSequenceSharing([before.values,after.values]).physicalCells,n+128);
+  const run=(name,entries)=>evaluateNativeEntry(functions.get(name),new Map(entries),functions);
+  const joined=run("join",[["a",before],["b",after]]);
+  assert.equal(describeNativeSequenceSharing([before.values,after.values,joined.values]).physicalCells,n+128);
+  assert.deepEqual(encodeNativeValue(joined),raw.concat(flat));
+  const mapped=run("mapit",[["s",after]]);
+  assert.equal(isNativePersistentStorage(mapped.values),true);
+  assert.deepEqual(encodeNativeValue(mapped)[2000],{label:"new",size:"3"});
+  assert.equal(run("equal",[["a",before],["b",after]]),false);
+  assert.ok(nativeEqual(after,nativeArguments(fn,{s:flat,i:0}).get("s")));
+  const js=(await import("data:text/javascript,"+encodeURIComponent(compileNativeModule(p).source))).nativeFunctions;
+  assert.deepEqual(encodeNativeValue(js.rewrite(raw,2000n)),flat);
+  assert.deepEqual(encodeNativeValue(js.rewrite(before,2000n)),flat);
+  assert.equal(js.sum(after),run("sum",[["s",after]]));
+  assert.equal(js.sum(flat),run("sum",[["s",after]]));
+  assert.deepEqual(encodeNativeValue(js.mapit(flat)),encodeNativeValue(mapped));
+});
+
+test("typed named sources work through the existing stdio tool with nested bindings and exact rollback",async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-typed-demand-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=path.join(dir,"program.gs");
+  writeFileSync(file,"fn f(r:record(items:seq(record(n:int,ok:bool))))=sum(r.items,fn(v)=>v.ok?v.n:0);");
+  const client=new Client({name:"typed-demand-test",version:"1"});
+  await client.connect(new StdioClientTransport({command:process.execPath,args:[
+    fileURLToPath(new URL("../src/mcp-stdio.mjs",import.meta.url)),"--native-graph",file,"--evolution-store",path.join(dir,"research")]}));
+  const args={expectedRevision:0,reuseResults:true,requests:[namedRequest("f",{"r.items":"rows"})]};
+  try{
+    const a=await client.callTool({name:"gs_native_run",arguments:{...args,sequence:{initial:{rows:{type:"seq(record(n:int,ok:bool))",values:[{n:"100000000000000000000",ok:true},{n:"3",ok:false}]}}}}});
+    assert.notEqual(a.isError,true,JSON.stringify(a));assert.equal(a.structuredContent.epochs[0].results[0].value,"100000000000000000000");
+    const b=await client.callTool({name:"gs_native_run",arguments:{...args,sequence:{baseSequenceRevision:0,deltas:[{rows:{length:2,edits:[[1,1,[{n:"7",ok:true}]]]}}]}}});
+    assert.notEqual(b.isError,true,JSON.stringify(b));assert.equal(b.structuredContent.epochs[0].results[0].value,"100000000000000000007");
+    const bad=await client.callTool({name:"gs_native_run",arguments:{...args,sequence:{baseSequenceRevision:1,deltas:[{rows:{length:2,edits:[[0,1,[{n:2,ok:9}]]]}}]}}});
+    assert.equal(bad.isError,true);
+    const c=await client.callTool({name:"gs_native_run",arguments:{...args,sequence:{baseSequenceRevision:1}}});
+    assert.notEqual(c.isError,true,JSON.stringify(c));assert.equal(c.structuredContent.epochs[0].results[0].value,"100000000000000000007");
+  }finally{await client.close();}
+});

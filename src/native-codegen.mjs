@@ -40,9 +40,9 @@ function hostSequenceArgument(layout,value){
     return variant(layout.type,value.tag,hostSequenceArgument(entry[1],value.value));
   }
   if(layout.type){
-    const items=value?.[Symbol.for("gs-code/native-sequence-type")]===layout.type?value.values:value;
-    if(!Array.isArray(items))throw new TypeError("Expected GS sequence "+layout.type);
-    return nativeSequenceValue(layout.type,items.map(item=>hostSequenceArgument(layout.element,item)));
+    const branded=value?.[Symbol.for("gs-code/native-sequence-type")]===layout.type,items=branded?value.values:value;
+    if(!Array.isArray(items)&&!(branded&&items&&typeof items[Symbol.iterator]==="function"))throw new TypeError("Expected GS sequence "+layout.type);
+    return nativeSequenceValue(layout.type,Array.from(items,item=>hostSequenceArgument(layout.element,item)));
   }
   return Object.freeze({...value,...Object.fromEntries(layout.fields.map(([name,child])=>[name,hostSequenceArgument(child,value[name])]))});
 }

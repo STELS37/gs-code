@@ -10,16 +10,16 @@ import {synthesizeAffineFold,synthesizeAffineIndexPlan,translateNativeMoments,tr
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
-import {validateNativeSequenceDelta} from "./native-sequence-delta.mjs";
-import {encodeNativeValue,nativeRecordFields,nativeFieldName} from "./native-values.mjs";
+import {validateNativeSequenceDelta,validateNativeEditCoordinates} from "./native-sequence-delta.mjs";
+import {encodeNativeValue,nativeRecordFields,nativeFieldName,nativeSequenceElementType,nativeGenericSequenceType,persistentNativeSequenceValue,nativeCollectionStorage,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
-import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence} from "./native-persistent-sequence.mjs";
+import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
 const has=(o,k)=>Object.hasOwn(o,k);
 const record=o=>o!==null&&typeof o==="object"&&!Array.isArray(o);
 const LEGACY_SOURCE="";
-const lengthsOf=sources=>Object.fromEntries([...sources].map(([name,state])=>[name,state.value.length]));
+const lengthsOf=sources=>Object.fromEntries([...sources].map(([name,state])=>[name,nativeCollectionLength(state.value)]));
 // Bind source capabilities at typed record paths, not by cloning or
 // decoding their contents. A dotted key is just a path through existing
 // product fields; the ordinary native argument admission validates all
@@ -37,7 +37,7 @@ function prepareSequenceBindings(fn,args,bindings,sources){
       if(!node){node={children:new Map()};children.set(name,node);}
       if(node.source!==undefined)fail("overlapping sequence binding");
       if(i+1===names.length){
-        if(type!=="ints"||node.children.size)fail("invalid sequence binding");
+        if(!nativeSequenceElementType(type)||type!==sources.get(source).type||node.children.size)fail("invalid sequence binding");
         node.source=source;break;
       }
       type=nativeRecordFields(type)?.find(field=>field.name===names[i+1])?.type;
@@ -227,21 +227,28 @@ function transitionUsesIndex(fn){
 // The wire delta is already canonical. Interpret its offsets against the
 // old input, deriving both old and new coordinates without scanning it.
 function describeDelta(before,patch){
-  const length=validateNativeSequenceDelta(before,patch),edits=[];
+  const type=nativeGenericSequenceType(before),baseLength=nativeCollectionLength(before),typedInserts=new Map();
+  const length=type?validateNativeEditCoordinates(baseLength,patch,(at,remove,wire)=>{
+    const admitted=nativeArguments({parameters:[{name:"sequence",type}]},{sequence:wire},{persistentSequences:true}).get("sequence"),
+      insert=Array.from(nativeCollectionStorage(admitted));
+    typedInserts.set(wire,insert);
+    return remove===insert.length&&insert.every((item,i)=>nativeEqual(item,nativeCollectionAt(before,at+i)));
+  }):validateNativeSequenceDelta(before,patch),edits=[];
   let shift=0,last=0,shifted=0,removed=0,inserted=0;
   for(const [at,remove,wire] of patch.edits){
     if(shift)shifted+=at-last;
-    const insert=wire.map(v=>BigInt(v));
+    const insert=type?typedInserts.get(wire):wire.map(v=>BigInt(v));
     edits.push({at,remove,insert,next:at+shift});
     shift+=insert.length-remove;last=at+remove;removed+=remove;inserted+=insert.length;
   }
-  if(shift)shifted+=before.length-last;
+  if(shift)shifted+=baseLength-last;
   return {length,edits,shifted,removed,inserted};
 }
 function applyResidentDelta(before,delta,metrics){
-  const storage={};
-  const next=nativeSequenceSplices(before,delta.edits,storage);
-  if(next.length!==delta.length)fail("delta length mismatch");
+  const storage={},type=nativeGenericSequenceType(before);
+  const next=type?persistentNativeSequenceValue(type,nativeTypedStorageSplices(before.values,delta.edits,storage)):
+    nativeSequenceSplices(before,delta.edits,storage);
+  if(nativeCollectionLength(next)!==delta.length)fail("delta length mismatch");
   metrics.copiedUnchangedElements+=storage.flatCopiedCells??0;
   metrics.allocatedLeafCells+=storage.allocatedLeafCells??0;
   return next;
@@ -335,13 +342,19 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       for(const [name,raw] of entries){
         // Repeated encoded inputs can share physical storage, but must
         // have distinct symbolic identities before independent edits.
-        const known=admitted.get(raw),value=known??nativeArguments({parameters:[{name:"sequence",type:"ints"}]},{sequence:raw},{persistentSequences:true}).get("sequence");
-        admitted.set(raw,value);
-        sources.set(name,{id:++nextSource,value:aliasNativeSequence(value),token:epochToken});
+        const typed=named&&record(raw),type=typed?raw.type:"ints",wire=typed?raw.values:raw;
+        if(typed&&(Object.keys(raw).length!==2||!has(raw,"type")||!has(raw,"values"))||
+          typeof type!=="string"||!nativeSequenceElementType(type)||!Array.isArray(wire))fail("invalid typed sequence source");
+        let byType=admitted.get(wire);
+        if(!byType){byType=new Map();admitted.set(wire,byType);}
+        const value=byType.get(type)??nativeArguments({parameters:[{name:"sequence",type}]},{sequence:wire},{persistentSequences:true}).get("sequence");
+        byType.set(type,value);
+        const alias=type==="ints"?aliasNativeSequence(value):persistentNativeSequenceValue(type,aliasNativeStorage(value.values));
+        sources.set(name,{id:++nextSource,type,value:alias,token:epochToken});
       }
     }
-    // Admit fixed operands once. Each bound leaf is an ints parameter
-    // or a typed record field; several leaves may name the same source.
+    // Admit fixed operands once. Each bound leaf is a sequence
+    // parameter or typed record field of the source's exact type.
     const prepared=requests.map(request=>{
       const fn=functions.get(request?.function),args=request?.arguments;
       if(!fn||!record(args))fail("invalid sequence binding");
@@ -429,8 +442,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       return plan.result(transfer,seed);
     }
     function exactTransition(source,fn,seed,captures,invoke){
-      const sequence=source.value;
-      if(!isNativePersistentSequence(sequence)||!sequence.length||typeof invoke!=="function")return;
+      const sequence=nativeCollectionStorage(source.value);
+      if(!isNativePersistentStorage(sequence)||!sequence.length||typeof invoke!=="function")return;
       // Keep a single exact incoming/outgoing pair per physical block
       // and specialized declaration. No history of accumulator values,
       // no second cache, and no speculative alternate seeds.
@@ -606,6 +619,15 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     };
     scope.memo.fold=(fn,values,invoke)=>{
       const [input,seed,...captures]=values,source=sourceByValue.get(input);
+      // Noninteger elements have no implicit numerical laws. The same
+      // exact block transitions apply to arbitrary admitted GS values.
+      if(nativeGenericSequenceType(input)){
+        if(source)metrics.foldDemands++;
+        const result=incremental&&scope.budget?exactTransition(source??{value:input},fn,seed,captures,invoke):undefined;
+        if(result===undefined){if(source)metrics.fallbackFolds++;}
+        else if(!source)metrics.derivedFoldDemands++;
+        return result;
+      }
       // Derived persistent roots (concatenation, replacement, or a
       // returned collection) have the same immutable block identities.
       // They need neither a named source ID nor an invented delta.
@@ -704,8 +726,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         metrics.unchangedElementsShifted+=delta.shifted;metrics.removedElements+=delta.removed;metrics.insertedElements+=delta.inserted;
         previous.set(id,{value,token,delta});
         const next=applyResidentDelta(value,delta,metrics);
-        sources.set(name,{id,value:next,token:epochToken});
-        rememberTransition(id,value,delta,token,epochToken,metrics);
+        sources.set(name,{id,type:state.type,value:next,token:epochToken});
+        if(state.type==="ints")rememberTransition(id,value,delta,token,epochToken,metrics);
       }
     }
     try{

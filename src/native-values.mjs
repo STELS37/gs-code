@@ -2,7 +2,7 @@
 // Text is an immutable sequence of UTF-16 code units. Integer collections
 // have value semantics; their host ABI uses read-only arrays of BigInts.
 import {nativeSignaturePlans} from "./native-semantics.mjs";
-import {isNativeSequence,isNativePersistentSequence,encodeNativePersistentSequence,persistentNativeSequence,nativeSequenceAt,nativeSequenceConcat,nativeSequenceSet} from "./native-persistent-sequence.mjs";
+import {isNativeSequence,isNativePersistentSequence,encodeNativePersistentSequence,persistentNativeSequence,nativeSequenceAt,nativeSequenceConcat,nativeSequenceSet,persistentNativeTypedStorage,nativeTypedStorageSet,nativeTypedStorageConcat,nativeSequenceValues} from "./native-persistent-sequence.mjs";
 export const nativeScalarTypes=Object.freeze(["int","bool","text"]);
 export const nativeTypes=Object.freeze([...nativeScalarTypes,"ints"]);
 
@@ -102,7 +102,7 @@ export function nativeValueType(value){
 export function encodeNativeValue(value){
   if(typeof value==="bigint")return value.toString();
   if(isNativePersistentSequence(value))return encodeNativePersistentSequence(value);
-  if(nativeGenericSequenceType(value))return Object.freeze(value.values.map(encodeNativeValue));
+  if(nativeGenericSequenceType(value))return Object.freeze(Array.from(value.values,encodeNativeValue));
   if(nativeVariantType(value))return Object.freeze({tag:value.tag,value:encodeNativeValue(value.value)});
   if(Array.isArray(value))return value.map(v=>v.toString());
   if(nativeRecordValueObject(value))return Object.freeze(Object.fromEntries(Object.keys(value).sort().map(name=>{
@@ -173,6 +173,17 @@ export function nativeSequenceValue(type,values){
   const immutable=Object.freeze(values);
   return type==="ints"?immutable:Object.freeze({[Symbol.for("gs-code/native-sequence-type")]:type,values:immutable});
 }
+// The generated flat ABI keeps nativeSequenceValue self-contained.
+// The interpreter selects the same value brand with shared typed
+// physical storage, never changing the logical value or its type.
+export function persistentNativeSequenceValue(type,values){
+  if(type==="ints")return persistentNativeSequence(values);
+  return Object.freeze({[Symbol.for("gs-code/native-sequence-type")]:type,values:persistentNativeTypedStorage(values)});
+}
+export const nativeCollectionStorage=value=>nativeGenericSequenceType(value)?value.values:value;
+export const nativeCollectionLength=value=>nativeCollectionStorage(value).length;
+export const nativeCollectionAt=(value,index)=>nativeSequenceAt(nativeCollectionStorage(value),index);
+export const nativeCollectionValues=(value,start,end)=>nativeSequenceValues(nativeCollectionStorage(value),start,end);
 function seq(element,...values){return nativeSequenceValue(element==="int"?"ints":"seq("+element+")",values);}
 function seq_len(value){return BigInt(value.values.length);}
 function seq_get(value,index,fallback){
@@ -216,7 +227,14 @@ export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrim
 // accepts compiler-owned persistent values for state and projection.
 export const nativeRuntimePrimitives=Object.freeze({...nativePrimitives,
   ints_get:(values,index,fallback)=>nativeSequenceAt(values,Number(index))??fallback,
-  ints_concat:nativeSequenceConcat,ints_set:nativeSequenceSet
+  ints_concat:nativeSequenceConcat,ints_set:nativeSequenceSet,
+  seq:(element,...values)=>persistentNativeSequenceValue(element==="int"?"ints":"seq("+element+")",values),
+  seq_get:(value,index,fallback)=>nativeCollectionAt(value,Number(index))??fallback,
+  seq_concat:(a,b)=>persistentNativeSequenceValue(nativeGenericSequenceType(a),nativeTypedStorageConcat(a.values,b.values)),
+  seq_set:(value,index,item)=>{
+    const next=nativeTypedStorageSet(value.values,index,item);
+    return next===value.values?value:persistentNativeSequenceValue(nativeGenericSequenceType(value),next);
+  }
 });
 // Count is an exact integer; a nonpositive count is the empty iteration.
 // Captures and seed are evaluated eagerly, exactly as for fold.
@@ -228,14 +246,19 @@ function iterate(step,count,seed,...captures){
 export const iterationPrimitives=Object.freeze({map_ints,fold,iterate,map,filter,seq_map:map,seq_filter:filter,seq_fold});
 export const nativeRuntimeIterationPrimitives=Object.freeze({...iterationPrimitives,
   map(step,type,source,...captures){
-    if(!isNativePersistentSequence(source))return map(step,type,source,...captures);
-    const result=[];let i=0n;for(const value of source)result.push(step(value,i++,...captures));
-    return type==="ints"?persistentNativeSequence(result):nativeSequenceValue(type,result);
+    const result=[];let i=0n;
+    for(const value of nativeCollectionValues(source))result.push(step(value,i++,...captures));
+    return persistentNativeSequenceValue(type,result);
   },
   filter(step,source,...captures){
-    if(!isNativePersistentSequence(source))return filter(step,source,...captures);
-    const result=[];let i=0n;for(const value of source)if(step(value,i++,...captures))result.push(value);
-    return persistentNativeSequence(result);
+    const result=[];let i=0n;
+    for(const value of nativeCollectionValues(source))if(step(value,i++,...captures))result.push(value);
+    return persistentNativeSequenceValue(nativeGenericSequenceType(source)??"ints",result);
+  },
+  seq_fold(step,source,seed,...captures){
+    let result=seed,i=0n;
+    for(const value of nativeCollectionValues(source))result=step(result,value,i++,...captures);
+    return result;
   },
   map_ints(step,values,...captures){
     if(!isNativePersistentSequence(values))return map_ints(step,values,...captures);

@@ -2,8 +2,8 @@
 // identities and proof obligations describe different things. Only immutable
 // compiler-owned code reaches this index.
 import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNativeEntries} from "./native-language.mjs";
-import {isNativeInvocation,encodeNativeValue,nativeRecordValueObject,nativeGenericSequenceType,nativeSequenceElementType,nativeSequenceValue} from "./native-values.mjs";
-import {isNativeSequence,isNativePersistentSequence} from "./native-persistent-sequence.mjs";
+import {isNativeInvocation,encodeNativeValue,nativeRecordValueObject,nativeGenericSequenceType,nativeSequenceElementType,persistentNativeSequenceValue,nativeCollectionAt} from "./native-values.mjs";
+import {isNativeSequence,isNativePersistentSequence,isNativePersistentStorage} from "./native-persistent-sequence.mjs";
 import {createNativeSequenceObservations,visitNativeValueObjects} from "./native-read-observation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
@@ -293,7 +293,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       if(id!==undefined){spend(96);return {kind:"source",id};}
       const sequence=nativeGenericSequenceType(v),element=sequence?nativeSequenceElementType(sequence):undefined;
       if(element==="int"||element==="bool"||element==="text")return;
-      const fields=sequence?v.values.entries():nativeRecordValueObject(v)?Object.entries(v):undefined;
+      const fields=sequence?(function*(){let i=0;for(const item of v.values)yield [i++,item];})():nativeRecordValueObject(v)?Object.entries(v):undefined;
       if(!fields)return;
       let children,position=0;
       // Do not allocate descriptors for a large subtree which contains
@@ -302,7 +302,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
         const child=capture(item);
         if(child&&!children){
           spend(96+80*position);children=[];
-          if(sequence)for(let i=0;i<position;i++)children.push([i,{kind:"literal",value:v.values[i]}]);
+          if(sequence)for(let i=0;i<position;i++)children.push([i,{kind:"literal",value:nativeCollectionAt(v,i)}]);
           else for(const name of Object.keys(v).slice(0,position))children.push([name,{kind:"literal",value:v[name]}]);
         }
         if(children){spend(80);children.push([key,child??{kind:"literal",value:item}]);}
@@ -316,7 +316,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   function restoreResult(template){
     if(template.kind==="source")return sources.get(template.id).value;
     if(template.kind==="literal")return template.value;
-    if(template.kind==="sequence")return nativeSequenceValue(template.type,template.children.map(([,child])=>restoreResult(child)));
+    if(template.kind==="sequence")return persistentNativeSequenceValue(template.type,template.children.map(([,child])=>restoreResult(child)));
     return Object.freeze(Object.fromEntries(template.children.map(([key,child])=>[key,restoreResult(child)])));
   }
   function fact(target,id){
@@ -456,7 +456,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     function visit(v){
       if(typeof v==="bigint")return add(32+Math.ceil(v.toString(16).length/2));
       if(typeof v==="string")return add(32+2*v.length);
-      if(Array.isArray(v)||isNativePersistentSequence(v)){
+      if(Array.isArray(v)||isNativePersistentStorage(v)){
         if(!add(32+8*v.length))return false;
         for(const item of v)if(!visit(item))return false;
         return true;
@@ -558,8 +558,16 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     // These operators transport typed structural references without
     // inspecting integer sequence contents. The exact shape, selected
     // index and other scalar operands are already part of the demand.
-    if(op==="record"||op==="field"||op==="seq"||op==="seq_len"||op==="seq_get"||
-      op==="seq_concat"||op==="seq_set")return;
+    if(op==="record"||op==="field"||op==="seq")return;
+    if(op==="seq_len"||op==="seq_get"||op==="seq_concat"||op==="seq_set"){
+      // A generic source can itself change length or content. A
+      // constructed collection only transports its nested references.
+      for(const value of (op==="seq_concat"?values:values.slice(0,1))){
+        const id=sourceId(value);
+        if(id!==undefined)observations.observe(fact(trace,id),value,op,values);
+      }
+      sizeTrace(trace);return;
+    }
     let changed=false;
     for(const value of new Set(values)){
       const id=sourceId(value);

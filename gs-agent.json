@@ -74,7 +74,7 @@
         },
         {
           "tool": "gs_native_run",
-          "purpose": "Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize a sequence array with sequenceParameter or independent named arrays with sequenceBindings:{parameter:source} (including dotted typed record paths), then supply baseSequenceRevision and atomic sparse source deltas; observed dependencies, proved ordered composition and exact successful incoming-state transitions over original or derived immutable blocks use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"
+          "purpose": "Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize a sequence array with sequenceParameter or independent named arrays or typed {type,values} sequence sources with sequenceBindings:{parameter:source} (including dotted typed record paths), then supply baseSequenceRevision and atomic sparse source deltas; observed dependencies, proved ordered composition and exact successful incoming-state transitions over original or derived immutable blocks use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"
         }
       ],
       "docs": "docs/ARCHITECTURE.md#independent-task-intent",
@@ -1145,5 +1145,5 @@
       ]
     ]
   },
-  "identity": "11b41a84c8e530563669143f79673f833fcecf0e41340ad0104d6ec826fff69d"
+  "identity": "6df49a49f69a80f47c1108758aa2cb43b4246205da590be441db697bf1738db3"
 }

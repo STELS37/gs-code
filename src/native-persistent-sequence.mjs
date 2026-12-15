@@ -2,7 +2,7 @@
 // an internal AVL node owns only lengths, height and two child references.
 // Roots are private capabilities. Existing GS integer-sequence semantics
 // and the flat external ABI do not depend on a particular tree shape.
-const BLOCK=128,THRESHOLD=1024,roots=new WeakMap(),encoded=new WeakMap(),decoded=new WeakMap(),encodedLeaves=new WeakMap();
+const BLOCK=128,THRESHOLD=1024,roots=new WeakMap(),typedStorage=new WeakSet(),encoded=new WeakMap(),decoded=new WeakMap(),encodedLeaves=new WeakMap();
 const fail=m=>{throw new Error("GS persistent sequence: "+m);};
 const length=n=>n?.length??0,height=n=>n?.height??0;
 function leaf(values,metrics){
@@ -41,8 +41,8 @@ function join(a,b,metrics){
   if(height(b)>height(a)+1)return balance(join(a,b.left,metrics),b.right);
   return branch(a,b);
 }
-function build(values,metrics){
-  for(const value of values)if(typeof value!=="bigint")fail("invalid native integer");
+function build(values,metrics,typed=false){
+  if(!typed)for(const value of values)if(typeof value!=="bigint")fail("invalid native integer");
   function range(start,end){
     if(start===end)return null;
     if(end-start<=BLOCK)return leaf(values.slice(start,end),metrics);
@@ -91,9 +91,9 @@ function* visit(node,start,end){
   if(start<split)yield* visit(node.left,start,Math.min(split,end));
   if(end>split)yield* visit(node.right,Math.max(0,start-split),end-split);
 }
-function wrap(root){
+function wrap(root,typed=false){
   const value=Object.freeze({length:length(root),[Symbol.iterator](){return visit(root,0,length(root));}});
-  roots.set(value,root);return value;
+  roots.set(value,root);if(typed)typedStorage.add(value);return value;
 }
 // A verified immutable source can supply leaf values on demand. Geometry
 // is expanded along traversed paths, not preallocated for every element.
@@ -114,8 +114,18 @@ export function lazyNativeSequence(size,load){
   }
   return wrap(range(0,size));
 }
-export const isNativePersistentSequence=v=>v!==null&&typeof v==="object"&&roots.has(v);
+// Typed storage handles are private payloads of a branded GS collection.
+// They share the AVL nodes, but never masquerade as an integer value.
+export const isNativePersistentStorage=v=>v!==null&&typeof v==="object"&&roots.has(v);
+export const isNativePersistentSequence=v=>isNativePersistentStorage(v)&&!typedStorage.has(v);
 export const isNativeSequence=v=>Array.isArray(v)||isNativePersistentSequence(v);
+const isStorage=v=>Array.isArray(v)||isNativePersistentStorage(v);
+export function persistentNativeTypedStorage(values){
+  if(typedStorage.has(values))return values;
+  if(!Array.isArray(values))fail("expected admitted typed array");
+  if(values.length<THRESHOLD)return Object.freeze(values);
+  return wrap(build(values,undefined,true),true);
+}
 export const knownNativeSequence=v=>decoded.get(v);
 export function persistentNativeSequence(values){
   if(isNativePersistentSequence(values))return values;
@@ -128,29 +138,44 @@ export function persistentNativeSequence(values){
 // just because the caller reused the same encoded input object.
 export function aliasNativeSequence(values){
   if(!isNativeSequence(values))fail("expected integer sequence");
-  return isNativePersistentSequence(values)?wrap(roots.get(values)):Object.freeze(values.slice());
+  return aliasNativeStorage(values);
+}
+export function aliasNativeStorage(values){
+  if(!isStorage(values))fail("expected sequence storage");
+  return isNativePersistentStorage(values)?wrap(roots.get(values),typedStorage.has(values)):Object.freeze(values.slice());
 }
 export function nativeSequenceAt(values,index){
   if(!Number.isSafeInteger(index)||index<0||index>=values.length)return undefined;
-  return isNativePersistentSequence(values)?at(roots.get(values),index):values[index];
+  return isNativePersistentStorage(values)?at(roots.get(values),index):values[index];
 }
 export function nativeSequenceSet(values,index,value){
+  return setStorage(values,index,value,false);
+}
+export function nativeTypedStorageSet(values,index,value){
+  return setStorage(values,index,value,true);
+}
+function setStorage(values,index,value,typed){
   if(index<0n||index>=BigInt(values.length))return values;
   const i=Number(index);
-  if(!isNativePersistentSequence(values)){
+  if(!isNativePersistentStorage(values)){
     if(values[i]===value)return values;
     const result=values.slice();result[i]=value;return Object.freeze(result);
   }
-  if(typeof value!=="bigint")fail("invalid native integer");
+  if(!typed&&typeof value!=="bigint")fail("invalid native integer");
   const root=roots.get(values),next=update(root,i,value);
-  return next===root?values:wrap(next);
+  return next===root?values:wrap(next,typed);
 }
-export function nativeSequenceConcat(a,b){
-  if(!isNativePersistentSequence(a)&&!isNativePersistentSequence(b))return Object.freeze(a.concat(b));
+export function nativeSequenceConcat(a,b){return concatStorage(a,b,false);}
+export function nativeTypedStorageConcat(a,b){return concatStorage(a,b,true);}
+function concatStorage(a,b,typed){
+  if(!isNativePersistentStorage(a)&&!isNativePersistentStorage(b)){
+    const values=a.concat(b);
+    return typed?persistentNativeTypedStorage(values):Object.freeze(values);
+  }
   if(!a.length)return b;
   if(!b.length)return a;
-  const root=v=>isNativePersistentSequence(v)?roots.get(v):build(v);
-  return wrap(join(root(a),root(b)));
+  const root=v=>isNativePersistentStorage(v)?roots.get(v):build(v,undefined,typed);
+  return wrap(join(root(a),root(b)),typed);
 }
 // Exact typed edits refer to one original immutable root. Assemble
 // the final sequence in source order, rather than constructing a chain
@@ -158,15 +183,17 @@ export function nativeSequenceConcat(a,b){
 export function nativeSequenceSplice(values,at,remove,insert,metrics){
   return nativeSequenceSplices(values,[{at,remove,insert}],metrics);
 }
-export function nativeSequenceSplices(values,edits,metrics){
-  if(!isNativeSequence(values)||!Array.isArray(edits))fail("invalid typed splice");
+export function nativeSequenceSplices(values,edits,metrics){return spliceStorage(values,edits,metrics,false);}
+export function nativeTypedStorageSplices(values,edits,metrics){return spliceStorage(values,edits,metrics,true);}
+function spliceStorage(values,edits,metrics,typed){
+  if(!isStorage(values)||!Array.isArray(edits))fail("invalid typed splice");
   let read=0,produced=0;
   const active=[];
   for(const edit of edits){
     const {at,remove,insert}=edit??{};
     if(!Number.isSafeInteger(at)||at<read||at>values.length||
       !Number.isSafeInteger(remove)||remove<0||remove>values.length-at||
-      !Array.isArray(insert)||insert.some(v=>typeof v!=="bigint"))fail("invalid typed splice");
+      !Array.isArray(insert)||!typed&&insert.some(v=>typeof v!=="bigint"))fail("invalid typed splice");
     produced+=at-read+insert.length;read=at+remove;
     if(produced>4294967295)fail("invalid typed splice");
     if(remove||insert.length)active.push(edit);
@@ -174,7 +201,7 @@ export function nativeSequenceSplices(values,edits,metrics){
   const size=produced+values.length-read;
   if(size>4294967295)fail("invalid typed splice");
   if(!active.length)return values;
-  const persistent=isNativePersistentSequence(values);
+  const persistent=isNativePersistentStorage(values);
   if(!persistent&&size<THRESHOLD){
     const next=new Array(size);let write=0;read=0;
     const copy=end=>{for(;read<end;read++)next[write++]=values[read];};
@@ -188,20 +215,20 @@ export function nativeSequenceSplices(values,edits,metrics){
     if(metrics)metrics.flatCopiedCells=(metrics.flatCopiedCells??0)+unchanged;
     return Object.freeze(next);
   }
-  const root=persistent?roots.get(values):build(values,metrics);
+  const root=persistent?roots.get(values):build(values,metrics,typed);
   if(active.every(({remove,insert})=>remove===1&&insert.length===1)){
     let next=root;
     for(const {at,insert} of active)next=update(next,at,insert[0],metrics);
-    return persistent&&next===root?values:wrap(next);
+    return persistent&&next===root?values:wrap(next,typed);
   }
   let tail=root,result=null;read=0;
   for(const {at,remove,insert} of active){
     const [unchanged,rest]=split(tail,at-read,metrics);
     const [,remaining]=split(rest,remove,metrics);
-    result=join(join(result,unchanged,metrics),build(insert,metrics),metrics);
+    result=join(join(result,unchanged,metrics),build(insert,metrics,typed),metrics);
     tail=remaining;read=at+remove;
   }
-  return wrap(join(result,tail,metrics));
+  return wrap(join(result,tail,metrics),typed);
 }
 // Evaluate a caller's exact ordered algebra on the existing storage
 // topology. The immutable node itself is an identity capability, not a
@@ -218,7 +245,7 @@ export function scanNativeSequenceBlocks(values,seed,{block,read,write},metrics)
     rightInput:(_state,left)=>left,combine:(_left,right)=>right},metrics);
 }
 function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,write,rightInput},metrics){
-  if(!isNativeSequence(values)||!Object.isFrozen(values))fail("expected immutable sequence reduction");
+  if(!isStorage(values)||!Object.isFrozen(values))fail("expected immutable sequence reduction");
   if(!values.length)return empty(seed);
   function visit(node,index,state,flat=false){
     const prior=read?.(node,index,state);
@@ -240,10 +267,10 @@ function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,writ
     return result;
   }
   // Flat immutable arrays are a single leaf with their own identity.
-  return isNativePersistentSequence(values)?visit(roots.get(values),0,seed):visit(values,0,seed,true);
+  return isNativePersistentStorage(values)?visit(roots.get(values),0,seed):visit(values,0,seed,true);
 }
 export function* nativeSequenceValues(values,start=0,end=values.length){
-  if(isNativePersistentSequence(values))yield* visit(roots.get(values),start,end);
+  if(isNativePersistentStorage(values))yield* visit(roots.get(values),start,end);
   else for(let i=start;i<end;i++)yield values[i];
 }
 export function encodeNativePersistentSequence(values){
@@ -266,14 +293,14 @@ export function encodeNativePersistentSequence(values){
 }
 // Compare exact edges, descending only into differing nodes. A shared
 // subtree can be skipped even when it is reached through different parents.
-export function nativeSequenceCommonEdge(a,b,reverse=false,limit=Math.min(a.length,b.length)){
+export function nativeSequenceCommonEdge(a,b,reverse=false,limit=Math.min(a.length,b.length),equal=(a,b)=>a===b){
   if(a===b)return limit;
-  if(!isNativePersistentSequence(a)&&!isNativePersistentSequence(b)){
+  if(!isNativePersistentStorage(a)&&!isNativePersistentStorage(b)){
     let i=0;
-    for(;i<limit;i++)if(a[reverse?a.length-i-1:i]!==b[reverse?b.length-i-1:i])break;
+    for(;i<limit;i++)if(!equal(a[reverse?a.length-i-1:i],b[reverse?b.length-i-1:i]))break;
     return i;
   }
-  const root=v=>isNativePersistentSequence(v)?roots.get(v):{values:v,length:v.length,height:1};
+  const root=v=>isNativePersistentStorage(v)?roots.get(v):{values:v,length:v.length,height:1};
   const x=[root(a)],y=[root(b)];
   let xo=0,yo=0,matched=0;
   function expand(stack,node){stack.pop();if(reverse)stack.push(node.left,node.right);else stack.push(node.right,node.left);}
@@ -289,7 +316,7 @@ export function nativeSequenceCommonEdge(a,b,reverse=false,limit=Math.min(a.leng
       }
       const n=Math.min(l.length-xo,r.length-yo,limit-matched),lv=l.values,rv=r.values;
       for(let i=0;i<n;i++){
-        if(lv[reverse?l.length-xo-i-1:xo+i]!==rv[reverse?r.length-yo-i-1:yo+i])return matched+i;
+        if(!equal(lv[reverse?l.length-xo-i-1:xo+i],rv[reverse?r.length-yo-i-1:yo+i]))return matched+i;
       }
       matched+=n;xo+=n;yo+=n;
     }
@@ -317,7 +344,7 @@ export function describeNativeSequenceSharing(sequences){
   }
   for(const value of sequences){
     logical+=value.length;
-    if(isNativePersistentSequence(value)){
+    if(isNativePersistentStorage(value)){
       const root=roots.get(value);maxHeight=Math.max(maxHeight,height(root));count(root);
     }else if(!seen.has(value)){seen.add(value);leaves++;cells+=value.length;}
   }

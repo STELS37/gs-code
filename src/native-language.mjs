@@ -5,7 +5,7 @@ import {pathSegmentArity,pathCoordinateKey,nativePathTopology} from "./native-pa
 import {nativeCompositionBindings} from "./native-visual-composition.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
-import {nativeTypes,isNativeType,isNativeRecordType,nativeRecordFields,nativeRecordType,nativeSequenceType,nativeSequenceElementType,isNativeGenericSequenceType,nativeGenericSequenceType,nativeSequenceValue,nativeChoiceType,nativeChoiceCases,nativeCaseType,isNativeChoiceType,nativeVariantType,variant,nativeFieldName,nativeFieldType,nativeRecordValueObject,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
+import {nativeTypes,isNativeType,isNativeRecordType,nativeRecordFields,nativeRecordType,nativeSequenceType,nativeSequenceElementType,isNativeGenericSequenceType,nativeGenericSequenceType,nativeSequenceValue,persistentNativeSequenceValue,nativeChoiceType,nativeChoiceCases,nativeCaseType,isNativeChoiceType,nativeVariantType,variant,nativeFieldName,nativeFieldType,nativeRecordValueObject,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,countedFoldRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {nativePolynomialDemandPlan,createNativePolynomialAdmission,admitNativePolynomialOperand,executeNativePolynomialDemand} from "./native-polynomial-demand.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
@@ -18,7 +18,7 @@ import {lexNative} from "./native-lexer.mjs";
 import {createNativeExpressionParser} from "./native-parser.mjs";
 import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
 import {nativeRuntimePrimitives,nativeRuntimeIterationPrimitives,nativeEqual} from "./native-values.mjs";
-import {isNativePersistentSequence,persistentNativeSequence,knownNativeSequence} from "./native-persistent-sequence.mjs";
+import {isNativePersistentSequence,persistentNativeSequence,knownNativeSequence,isNativePersistentStorage} from "./native-persistent-sequence.mjs";
 import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,everyNativeGraph,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema,nativeFunctionObject,nativeFunctionIndex,nativeProgramRoot,isNativeProgramGraph,importNativeProgramGraph} from "./native-program-codec.mjs";
 
@@ -1293,7 +1293,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
         throw new NativePreconditionError(e.callee,local);
       return evaluateNativeFunctionBody(fn,local,functions,memo);
     };
-    if(e.op==="fold"&&typeof memo.fold==="function"){
+    if((e.op==="fold"||e.op==="seq_fold")&&typeof memo.fold==="function"){
       // The scope receives the eagerly admitted operands, never a
       // speculative branch. Undefined delegates to ordinary evaluation.
       const incremental=memo.fold(fn,values,invoke);
@@ -1384,9 +1384,9 @@ export function nativeArguments(fn,args,{persistentSequences=false,sequenceWitne
     const element=isNativeGenericSequenceType(type)?nativeSequenceElementType(type):undefined;
     if(element){
       const input=nativeGenericSequenceType(v)===type?v.values:v;
-      if(!Array.isArray(input))argumentError("invalid sequence argument "+name);
-      const values=input.map((item,i)=>admit(element,item,name+"["+i+"]"));
-      return nativeSequenceValue(type,values);
+      if(!Array.isArray(input)&&!isNativePersistentStorage(input))argumentError("invalid sequence argument "+name);
+      const values=Array.from(input,(item,i)=>admit(element,item,name+"["+i+"]"));
+      return persistentSequences?persistentNativeSequenceValue(type,values):nativeSequenceValue(type,values);
     }
     const fields=nativeRecordFields(type);
     if(fields){
