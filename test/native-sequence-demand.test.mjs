@@ -885,7 +885,8 @@ test("scalar and vector capture-specialized identity transfers share one canonic
   assert.equal(r.epochs[0].execution.vectorMomentDemands,3);
   assert.ok(r.epochs[0].execution.momentHits>=5);
   assert.equal(r.epochs[0].values[0][0],r.epochs[0].values[1]);
-  assert.equal(r.epochs[0].execution.fallbackFolds,1);
+  assert.equal(r.epochs[0].execution.fallbackFolds,0);
+  assert.equal(r.epochs[0].execution.transitionFoldDemands,1); // exact shape-establishing execution
   for(const epoch of r.epochs.slice(1)){
     assert.equal(epoch.execution.initialOffsetEvaluations,0);
     assert.equal(epoch.execution.momentUpdated,2);
@@ -1169,4 +1170,166 @@ test("named sequence revisions are available through the existing native MCP run
     const bad=await client.callTool({name:"gs_native_run",arguments:{...base}});
     assert.equal(bad.isError,true);
   }finally{await client.close();}
+});
+
+test("nonlinear folds reuse exact incoming-state transitions once an edited computation converges",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,c:int)->int=v==0?0:(a>=0?v-a+c:v+a-c); "+
+    "fn f(xs:ints,c:int,s:int)->int=fold(step,xs,s,c);");
+  const n=32768,initial=Array.from({length:n},(_,i)=>i%512===511?0:1+i%13),
+    requests=[request("f","xs",{c:3,s:0})],demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  const oracle=xs=>{let a=0n;for(const v of xs.map(BigInt))a=v===0n?0n:a>=0n?v-a+3n:v+a-3n;return a;};
+  let flat=initial.map(String);
+  try{
+    const first=demand.run(p,requests,{initial});
+    assert.equal(first.epochs[0].values[0],oracle(flat));
+    assert.equal(first.execution.transitionFoldDemands,1);
+    assert.equal(first.execution.transitionEvaluatedElements,n);
+    assert.equal(first.execution.transitionReusedElements,0);
+    const patch={length:n,edits:[[6191,1,["9001"]]]};flat=applyNativeSequenceDelta(flat,patch);
+    const next=demand.run(p,requests,{baseSequenceRevision:0,deltas:[patch]});
+    assert.equal(next.epochs[0].values[0],oracle(flat));
+    assert.ok(next.execution.transitionEvaluatedElements<=512,JSON.stringify(next.execution));
+    assert.equal(next.execution.transitionReusedElements+next.execution.transitionEvaluatedElements,n);
+    assert.ok(next.execution.transitionStateMisses>0);
+    // The inserted reset leaves the incoming state of the entire
+    // previous sequence equal. Shifted immutable blocks are reusable.
+    const shift={length:n,edits:[[0,0,["0"]]]};flat=applyNativeSequenceDelta(flat,shift);
+    const moved=demand.run(p,requests,{baseSequenceRevision:1,deltas:[shift]});
+    assert.equal(moved.epochs[0].values[0],oracle(flat));
+    assert.ok(moved.execution.transitionEvaluatedElements<=256,JSON.stringify(moved.execution));
+    assert.ok(moved.execution.transitionReusedElements>n-256);
+    assert.equal(moved.execution.copiedUnchangedElements,0);
+    const cached=demand.run(p,requests,{baseSequenceRevision:2});
+    assert.equal(cached.execution.evaluated,0);
+    assert.equal(cached.epochs[0].values[0],oracle(flat));
+  }finally{demand.close();}
+});
+
+test("exact transition reuse never assumes convergence or ignores a changed index",()=>{
+  const p=graph("fn drift(a:int,v:int,i:int)->int=a>=0?a+v:a-v; "+
+    "fn clock(a:int,v:int,i:int)->int=v==0?i:(a>=0?v-a+i:a+v-i); "+
+    "fn f(xs:ints)->int=fold(drift,xs,1); fn g(xs:ints)->int=fold(clock,xs,0);");
+  const n=4096,initial=Array(n).fill(1),req=[request("f"),request("g")],
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:2*1024*1024});
+  try{
+    demand.run(p,req,{initial});
+    const patch={length:n,edits:[[0,1,["2"]]]},changed=applyNativeSequenceDelta(initial.map(String),patch);
+    const next=demand.run(p,req,{baseSequenceRevision:0,deltas:[patch]});
+    assert.equal(next.epochs[0].values[0],BigInt(n+2));
+    assert.equal(next.epochs[0].values[1],runNativeProgram(p,"g",{xs:changed}));
+    assert.ok(next.execution.transitionEvaluatedElements>=n);
+    const shift={length:n,edits:[[0,0,["0"]]]},moved=applyNativeSequenceDelta(changed,shift);
+    const last=demand.run(p,[request("g")],{baseSequenceRevision:1,deltas:[shift]});
+    assert.equal(last.epochs[0].values[0],runNativeProgram(p,"g",{xs:moved}));
+    assert.equal(last.execution.transitionEvaluatedElements,n+1);
+    assert.equal(last.execution.transitionReusedElements,0);
+  }finally{demand.close();}
+});
+
+test("exact transitions support structured accumulator state and typed captures under resource pressure",()=>{
+  const p=graph('fn step(a:record(n:int,ok:bool),v:int,i:int,c:record(k:int,flag:bool),label:text) = '+
+    'v==0?record(n:c.k,ok:c.flag):record(n:a.n>=0?v-a.n:v+a.n,ok:a.ok&&label=="ok"); '+
+    'fn f(xs:ints,c:record(k:int,flag:bool),label:text)=fold(step,xs,record(n:7,ok:true),c,label);');
+  const n=8192,initial=Array.from({length:n},(_,i)=>i%256===255?0:1+i%7),
+    req=[request("f","xs",{c:{k:3,flag:true},label:"ok"}),request("f","xs",{c:{k:-2,flag:false},label:"other"})],
+    sequence={initial,deltas:[{length:n,edits:[[331,1,["888"]]]},{length:n,edits:[[33,0,["0"]]]}]};
+  const normal=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:4*1024*1024});
+  parity(normal,reference(p,req,sequence));
+  assert.equal(normal.epochs[0].execution.transitionFoldDemands,2);
+  assert.equal(normal.epochs[0].execution.transitionEvaluatedElements,2*n);
+  for(const epoch of normal.epochs.slice(1))assert.ok(epoch.execution.transitionReusedElements>n,JSON.stringify(epoch.execution));
+  const pool=createNativeResourcePool({maxBytes:4096});
+  const limited=runNativeSequenceDemand(p,req,sequence,{resources:pool,maxMemoBytes:4096});
+  parity(limited,normal.epochs.map(e=>e.values));
+  assert.ok(limited.execution.peakMemoBytes<=4096);
+  const zero=runNativeSequenceDemand(p,req,sequence,{resources:pool,maxMemoBytes:0});
+  parity(zero,normal.epochs.map(e=>e.values));assert.equal(zero.execution.transitionFoldDemands,0);
+  assert.equal(pool.stats().clients,0);assert.equal(pool.stats().estimatedBytes,0);
+});
+
+test("only successful partial transitions are reusable and index-dependent preconditions remain exact",()=>{
+  const p=graph("fn step(a:int,v:int,i:int,c:int)->int requires i!=c || v>=0=v==0?0:a+v; "+
+    "fn f(xs:ints,c:int)->int=fold(step,xs,0,c);");
+  const n=4096,initial=Array(n).fill("0");initial[2048]="-5";
+  const req=[request("f","xs",{c:2049})],demand=createNativeRevisionDemand({resources:false,maxMemoBytes:4*1024*1024});
+  try{
+    const r=demand.run(p,req,{initial});assert.equal(r.epochs[0].values[0],0n);
+    assert.equal(r.execution.transitionFoldDemands,1);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:0,deltas:[{length:n,edits:[[0,0,["0"]]]}]}),
+      e=>e.callee==="step"&&e.argumentsMap.get("i")===2049n&&e.argumentsMap.get("v")===-5n);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:1}),/stale sequence revision/);
+    const repaired=demand.run(p,req,{baseSequenceRevision:0,deltas:[{length:n,edits:[[2048,1,["5"]]]}]});
+    assert.equal(repaired.epochs[0].values[0],0n);assert.equal(repaired.sequenceRevision,1);
+    assert.equal(repaired.execution.transitionEvaluatedElements,128);
+    assert.equal(repaired.execution.transitionReusedElements,n-128);
+    assert.throws(()=>demand.run(p,req,{baseSequenceRevision:1,deltas:[{length:n,edits:[[2049,1,["-3"]]]}]}),
+      e=>e.callee==="step"&&e.argumentsMap.get("i")===2049n);
+    assert.equal(demand.run(p,req,{baseSequenceRevision:1}).epochs[0].values[0],0n);
+  }finally{demand.close();}
+});
+
+test("nonlinear transition identity includes changed transitive code and exact captures",async()=>{
+  const {compileNativeDelta}=await import("../src/native-language.mjs"),
+    p=graph("fn adjust(a:int,v:int,k:int)->int=a>=0?a+v+k:a-v-k; "+
+      "fn step(a:int,v:int,i:int,k:int)->int=v==0?0:adjust(a,v,k); "+
+      "fn f(xs:ints,k:int)->int=fold(step,xs,0,k);"),
+    q=compileNativeDelta(p,"adjust=a>=0?a+v+k+1:a-v-k-1;"),n=4096,
+    initial=Array(n).fill("2"),demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  try{
+    const a=demand.run(p,[request("f","xs",{k:3})],{initial});
+    assert.equal(a.epochs[0].values[0],5n*BigInt(n));
+    const b=demand.run(q,[request("f","xs",{k:3})],{baseSequenceRevision:0});
+    assert.equal(b.epochs[0].values[0],6n*BigInt(n));
+    assert.equal(b.execution.transitionEvaluatedElements,n);assert.equal(b.execution.transitionReusedElements,0);
+    const c=demand.run(q,[request("f","xs",{k:5})],{baseSequenceRevision:0});
+    assert.equal(c.epochs[0].values[0],8n*BigInt(n));
+    assert.equal(c.execution.transitionEvaluatedElements,n);assert.equal(c.execution.transitionReusedElements,0);
+    const back=demand.run(p,[request("f","xs",{k:3})],{baseSequenceRevision:0});
+    assert.equal(back.epochs[0].values[0],a.epochs[0].values[0]);
+  }finally{demand.close();}
+});
+
+
+test("derived persistent roots reuse nonlinear transitions and affine summaries without named delta histories",()=>{
+  const p=graph("fn nonlinear(a:int,v:int,i:int)->int=v==0?0:(a>=0?v-a:v+a); "+
+    "fn affine(a:int,v:int,i:int)->int=v*a+v*v; "+
+    "fn f(a:ints,b:ints)->int=fold(nonlinear,ints_concat(a,b),0); "+
+    "fn g(a:ints,b:ints)->int=fold(affine,ints_concat(a,b),7); "+
+    "fn h(a:ints,b:ints)->int=fold(nonlinear,ints_concat(a,ints_set(b,3,2)),0);");
+  const n=8192,a=Array.from({length:n},(_,i)=>i%256===255?0:1),b=Array.from({length:n},(_,i)=>i%512===511?0:-1),
+    req=["f","g","h"].map(f=>namedRequest(f,{a:"a",b:"b"})),
+    sequence={initial:{a,b},deltas:[
+      {a:{length:n,edits:[[1000,1,["7"]]]}}, {b:{length:n,edits:[[3000,1,["-3"]]]}},
+      {a:{length:n,edits:[[0,0,["0"]]]}}]};
+  const r=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:8*1024*1024});
+  const state={a:a.map(String),b:b.map(String)},expected=[];
+  const evalFlat=()=>req.map(q=>runNativeProgram(p,q.function,state));
+  expected.push(evalFlat());
+  for(const delta of sequence.deltas){
+    for(const [name,edit] of Object.entries(delta))state[name]=applyNativeSequenceDelta(state[name],edit);
+    expected.push(evalFlat());
+  }
+  parity(r,expected);
+  assert.equal(r.epochs[0].execution.derivedFoldDemands,3);
+  for(const epoch of r.epochs.slice(1)){
+    assert.ok(epoch.execution.transitionReusedElements>=n,JSON.stringify(epoch.execution));
+    assert.ok(epoch.execution.transitionEvaluatedElements<=1024);
+    assert.ok(epoch.execution.orderedEvaluatedElements<=256);
+    assert.ok(epoch.execution.orderedReusedElements>=2*n-256);
+  }
+  const cold=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:0});
+  parity(cold,expected);
+});
+
+test("two independent named sources that share physical input blocks also share successful nonlinear transitions",()=>{
+  const p=graph("fn step(a:int,v:int,i:int)->int=v==0?0:(a>=0?v-a:v+a); fn f(xs:ints)->int=fold(step,xs,0);");
+  const n=8192,raw=Array.from({length:n},(_,i)=>i%512===511?0:1+i%9),
+    req=[namedRequest("f",{xs:"a"}),namedRequest("f",{xs:"b"})];
+  const r=runNativeSequenceDemand(p,req,{initial:{a:raw,b:raw},deltas:[{b:{length:n,edits:[[3,1,["100"]]]}}]},
+    {resources:false,maxMemoBytes:4*1024*1024});
+  assert.deepEqual(r.epochs.map(e=>e.values),[[0n,0n],[0n,0n]]);
+  assert.equal(r.epochs[0].execution.transitionEvaluatedElements,n);
+  assert.equal(r.epochs[0].execution.transitionReusedElements,n);
+  assert.ok(r.epochs[1].execution.transitionEvaluatedElements<=512);
+  assert.ok(r.epochs[1].execution.transitionReusedElements>=n-512);
 });

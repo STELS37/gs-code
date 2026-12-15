@@ -7,7 +7,7 @@ import {nativeArguments} from "./native-language.mjs";
 import {encodeNativeValue,nativeEqual} from "./native-values.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {planNativeSequenceDelta,validateNativeSequenceDelta} from "./native-sequence-delta.mjs";
-import {knownNativeSequence,nativeSequenceSplice,persistentNativeSequence} from "./native-persistent-sequence.mjs";
+import {knownNativeSequence,nativeSequenceSplices,persistentNativeSequence} from "./native-persistent-sequence.mjs";
 import {openNativeJournal,NativeJournalConflict} from "./native-journal.mjs";
 import {readNativeStatePageRange,openNativeStatePageSnapshot} from "./native-state-pages.mjs";
 
@@ -74,11 +74,7 @@ export function openNativeStateJournal(directory,input){
         // insertion, so unchanged integers need no decode/encode roundtrip.
         const base=knownNativeSequence(before)??persistentNativeSequence(before.map(BigInt));
         validateNativeSequenceDelta(base,item.sequence);
-        let next=base;
-        for(let i=item.sequence.edits.length-1;i>=0;i--){
-          const [at,remove,insert]=item.sequence.edits[i];
-          next=nativeSequenceSplice(next,at,remove,insert.map(BigInt));
-        }
+        const next=nativeSequenceSplices(base,item.sequence.edits.map(([at,remove,insert])=>({at,remove,insert:insert.map(BigInt)})));
         canonical=Object.freeze(encodeNativeValue(next));
       }else{
         if(!nativeEqual(before,item.before))throw new Error("Invalid native runtime delta");

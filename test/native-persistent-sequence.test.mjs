@@ -142,3 +142,56 @@ test("canonical splices share surviving nodes, retain balance and support exact 
   assert.throws(()=>nativeSequenceSplice(base,-1,1,[3n]),/invalid typed splice/);
   assert.deepEqual([...nativeSequenceSplice(base,0,base.length,[])],[]);
 });
+
+test("multi-splice copies each surviving flat cell at most once and preserves original coordinates",async()=>{
+  const {nativeSequenceSplices}=await import("../src/native-persistent-sequence.mjs");
+  const a=Object.freeze(Array.from({length:100},(_,i)=>BigInt(i))),metrics={},
+    edits=[{at:3,remove:2,insert:[-1n,-2n,-3n]},{at:14,remove:5,insert:[]},{at:77,remove:1,insert:[123n]},{at:100,remove:0,insert:[9n]}];
+  const r=nativeSequenceSplices(a,edits,metrics);
+  assert.deepEqual(r,[...a.slice(0,3),-1n,-2n,-3n,...a.slice(5,14),...a.slice(19,77),123n,...a.slice(78),9n]);
+  assert.equal(metrics.flatCopiedCells,92);
+  assert.equal(a[3],3n);
+  assert.throws(()=>nativeSequenceSplices(a,[{at:5,remove:10,insert:[]},{at:7,remove:0,insert:[1n]}]),/invalid typed splice/);
+});
+
+test("maximum-length immutable sequences admit valid simultaneous insertion and removal without transient overflow",async()=>{
+  const {lazyNativeSequence,nativeSequenceSplices}=await import("../src/native-persistent-sequence.mjs");
+  const {validateNativeSequenceDelta}=await import("../src/native-sequence-delta.mjs");
+  const n=4294967295;let read=0;
+  const base=lazyNativeSequence(n,(start,length)=>{read+=length;return Array.from({length},(_,i)=>BigInt(start+i));});
+  for(const edits of [[[0,0,["-9"]],[n-1,1,[]]],[[0,1,[]],[n,0,["-7"]]]]){
+    assert.equal(validateNativeSequenceDelta(base,{length:n,edits}),n);
+    const result=nativeSequenceSplices(base,edits.map(([at,remove,insert])=>({at,remove,insert:insert.map(BigInt)})));
+    assert.equal(result.length,n);
+    if(edits[0][1]===0){
+      assert.equal(nativeSequenceAt(result,0),-9n);assert.equal(nativeSequenceAt(result,1),0n);
+      assert.equal(nativeSequenceAt(result,n-1),BigInt(n-2));assert.equal(nativeSequenceAt(result,1000000000),999999999n);
+    }else{
+      assert.equal(nativeSequenceAt(result,0),1n);assert.equal(nativeSequenceAt(result,n-2),BigInt(n-1));
+      assert.equal(nativeSequenceAt(result,n-1),-7n);assert.equal(nativeSequenceAt(result,1000000000),1000000001n);
+    }
+  }
+  assert.throws(()=>validateNativeSequenceDelta(base,{length:n,edits:[[0,0,["9"]]]}),/not representable/);
+  assert.throws(()=>nativeSequenceSplices(base,[{at:n,remove:0,insert:[9n]}]),/invalid typed splice/);
+  assert.ok(read<4096,"Boundary reads: "+read);
+});
+
+test("batched persistent splices match independent flat replacements and leave all old roots immutable",async()=>{
+  const {nativeSequenceSplices}=await import("../src/native-persistent-sequence.mjs");
+  const n=8192;let flat=Array.from({length:n},(_,i)=>BigInt(i)),root=persistentNativeSequence(flat.slice()),seed=37;
+  const rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  for(let round=0;round<32;round++){
+    const old=root,before=flat.slice(),edits=[];
+    let at=rand(16);
+    for(let i=0;i<8&&at<flat.length;i++){
+      const remove=Math.min(rand(9),flat.length-at),insert=Array.from({length:rand(12)},()=>BigInt(rand(200)-100));
+      if(remove||insert.length)edits.push({at,remove,insert});
+      at+=remove+1+rand(Math.max(1,Math.floor(flat.length/9)));
+    }
+    for(let i=edits.length-1;i>=0;i--){const {at,remove,insert}=edits[i];flat.splice(at,remove,...insert);}
+    root=nativeSequenceSplices(root,edits);
+    assert.deepEqual([...root],flat);
+    assert.deepEqual([...old],before);
+    assert.ok(describeNativeSequenceSharing([old,root]).physicalCells<before.length+flat.length);
+  }
+});

@@ -1202,7 +1202,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     if(e.op==="fold"&&typeof memo.fold==="function"){
       // The scope receives the eagerly admitted operands, never a
       // speculative branch. Undefined delegates to ordinary evaluation.
-      const incremental=memo.fold(fn,values);
+      const incremental=memo.fold(fn,values,invoke);
       if(incremental!==undefined)return incremental;
     }
     if((e.op==="iterate"||e.op==="fold")&&functionInfo.has(fn)){

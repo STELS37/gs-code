@@ -343,15 +343,29 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   const client=nativeResourceClient(resources,"native-demand-results",reclaim);
   // Logical accounting includes the full equality key and an estimate
   // of retained host values. It is not a measurement of process RSS.
-  function valueBytes(value){
-    if(typeof value==="bigint")return 32+Math.ceil(value.toString(16).length/2);
-    if(typeof value==="string")return 32+2*value.length;
-    if(Array.isArray(value))return value.reduce((sum,item)=>sum+8+valueBytes(item),32);
-    if(isNativePersistentSequence(value)){
-      let bytes=32;for(const item of value)bytes+=8+valueBytes(item);return bytes;
+  function valueBytes(value,limit=Infinity){
+    // The same accounting admits ordinary results, summaries and
+    // transition states. A finite limit stops before scanning an entire
+    // value which cannot fit; no approximate key is ever accepted.
+    let total=0;
+    const add=n=>(total+=n)<=limit;
+    function visit(v){
+      if(typeof v==="bigint")return add(32+Math.ceil(v.toString(16).length/2));
+      if(typeof v==="string")return add(32+2*v.length);
+      if(Array.isArray(v)||isNativePersistentSequence(v)){
+        if(!add(32+8*v.length))return false;
+        for(const item of v)if(!visit(item))return false;
+        return true;
+      }
+      if(v&&typeof v==="object"){
+        if(!add(32))return false;
+        for(const [name,item] of Object.entries(v))
+          if(!add(16+2*name.length)||!visit(item))return false;
+        return true;
+      }
+      return add(8);
     }
-    if(value&&typeof value==="object")return Object.entries(value).reduce((sum,[name,item])=>sum+16+2*name.length+valueBytes(item),32);
-    return 8;
+    return visit(value)?total:Infinity;
   }
   const memo={
     invoke(name,values,evaluate){
@@ -404,7 +418,8 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       let tuple=key===undefined?undefined:tuples.get(key);
       if(tuple?.results.has(representative))return value;
       const rootResult=bound&&ids.has(resultId)?resultId:undefined;
-      const size=128+2*representative.length+(rootResult===undefined?valueBytes(value):8)+(observed?.bytes??0),
+      const overhead=128+2*representative.length+(observed?.bytes??0),
+        size=overhead+(rootResult===undefined?valueBytes(value,Math.max(0,budget-overhead)):8),
         keyBytes=key===undefined?Infinity:128+2*key.length;
       if(size+keyBytes>budget){stats.bypassed++;return value;}
       while(bytes+size+(tuple?0:keyBytes)>budget&&entries.size){

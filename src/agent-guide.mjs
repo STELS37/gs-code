@@ -12,7 +12,7 @@ const routes=[
     {tool:"gs_native_preview",purpose:"Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use sum(xs,fn(v)=>v*rate), count/all/any/filter_ints or input-first fold steps for inferred types and lexical captures; omit unused trailing step parameters. Independent total integer reductions in ints(...) and integer/Boolean reductions in record(name:expression,...) share source traversal automatically; record(name:type,...) defines a structural product, result.field selects a field, and fixed products may be defined by relations on their components. Inline goals remain independent; the same canonical proofs and handoffs apply."},
     {tool:"gs_native_accept",purpose:"Apply the selected verified preview to its exact revision"},
     {tool:"gs_native_export",purpose:"Reuse canonical IR, proof evidence or executable code, including format linux-executable for standalone Linux x86-64 ELF bytes (scalar proof or dynamic-region replay); optionally use a calibrated arithmeticProfile and tune:true to measure exact arithmetic plans, forecast payback with expectedCalls, or allocate timingBudgetMs across timingWorkload"},
-    {tool:"gs_native_run",purpose:"Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize a sequence array with sequenceParameter or independent named arrays with sequenceBindings:{parameter:source}, then supply baseSequenceRevision and atomic sparse source deltas; observed dependencies and proved ordered composition use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"}
+    {tool:"gs_native_run",purpose:"Evaluate exact functions and ordered requests; reuseResults:true retains exact computations across accepted code and input revisions; initialize a sequence array with sequenceParameter or independent named arrays with sequenceBindings:{parameter:source}, then supply baseSequenceRevision and atomic sparse source deltas; observed dependencies, proved ordered composition and exact successful incoming-state transitions over original or derived immutable blocks use the same resource table; optional workers requests verified ordered affine-fold synthesis for a single function"}
   ],docs:"docs/ARCHITECTURE.md#independent-task-intent"},
   {id:"physical",goal:"Synthesize and verify machine code with physical memory and observable device effects",start:["--native-physical","examples/native-physical.gs"],workflow:[
     {tool:"gs_physical_describe",purpose:"Discover canonical physical words, bounded index domains, object lifetimes, verified storage placement, SSA dependencies and ordered observable effects"},
@@ -105,9 +105,13 @@ const portability={
       options:"--region-options options.json or MCP regionOptions",
       lexical:["node","src/cli.mjs","native-linux","src/selfhost/lexical.gs","lexical_trace","gs-lexer"],
       evidence:"Independent entry protocol decoding and exact canonical record-lowering replay",
-      expressionFrontend:{source:"src/selfhost/parser-graph.gs",adapter:"src/native-parser-graph.mjs",
-        entries:["lexical_trace_units","pg_tokens","pg_parse"],
-        encoding:"s32 packed regions, canonical punctuation table, token spans, backward-linked expression nodes",
+      expressionFrontend:{source:"src/selfhost/frontend.gs",adapter:"src/native-parser-graph.mjs",
+        format:"gs-code/native-linux-frontend-v1",
+        compile:["node","src/cli.mjs","native-linux-frontend","gs-frontend"],
+        verify:["node","src/cli.mjs","native-linux-frontend-check","gs-frontend"],
+        entries:["frontend_tokens","pg_parse"],diagnosticEntries:["lexical_trace_units","pg_tokens","pg_parse"],
+        encoding:"u64-le source-unit count, s32-le UTF-16 units; compact token and node records",
+        runtime:"One mapped arena, embedded canonical grammar, no lexical trace buffer or intermediate process transfers",
         validation:"Existing canonical typed IR validator; see docs/ARCHITECTURE.md#native-expression-continuation-graph"}}},
   physicalModelFormat:"gs-code/native-physical-v1",
   indexedPhysicalModelFormat:"gs-code/native-physical-v2",

@@ -12,7 +12,8 @@ import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from 
 import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {validateNativeSequenceDelta} from "./native-sequence-delta.mjs";
 import {encodeNativeValue} from "./native-values.mjs";
-import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplice,reduceNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence} from "./native-persistent-sequence.mjs";
+import {nativeEqual} from "./native-value-equality.mjs";
+import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
 const has=(o,k)=>Object.hasOwn(o,k);
@@ -163,6 +164,19 @@ function orderedPlan(program,functions,fn,captures,metrics,preferRelative){
     result:applyVectorFold,payload:summary=>summary};
 }
 
+const transitionIndexDependencies=new WeakMap();
+function transitionUsesIndex(fn){
+  if(transitionIndexDependencies.has(fn))return transitionIndexDependencies.get(fn);
+  // Named invocations have no implicit caller environment. If the
+  // index is absent from every executed expression, no transitive call
+  // can receive it. Preconditions count as executed expressions.
+  const name=fn.parameters[2].name,
+    sensitive=mapNativeExpressionGraph([fn.body,...fn.requires],(n,args)=>
+      n.op==="var"&&n.name===name||Boolean(args?.some(Boolean))).some(Boolean);
+  if(Object.isFrozen(fn))transitionIndexDependencies.set(fn,sensitive);
+  return sensitive;
+}
+
 // The wire delta is already canonical. Interpret its offsets against the
 // old input, deriving both old and new coordinates without scanning it.
 function describeDelta(before,patch){
@@ -179,13 +193,7 @@ function describeDelta(before,patch){
 }
 function applyResidentDelta(before,delta,metrics){
   const storage={};
-  let next=before;
-  // The original coordinate system remains valid when edits are
-  // applied from right to left. Every surviving AVL subtree is shared.
-  for(let i=delta.edits.length-1;i>=0;i--){
-    const {at,remove,insert}=delta.edits[i];
-    next=nativeSequenceSplice(next,at,remove,insert,storage);
-  }
+  const next=nativeSequenceSplices(before,delta.edits,storage);
   if(next.length!==delta.length)fail("delta length mismatch");
   metrics.copiedUnchangedElements+=storage.flatCopiedCells??0;
   metrics.allocatedLeafCells+=storage.allocatedLeafCells??0;
@@ -203,7 +211,10 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   momentUpdated:0,momentElementEvaluations:0,momentCoefficients:0,vectorMomentDemands:0,
   lineageRetained:0,lineageRetentionMisses:0,lineageReused:0,lineageTransitions:0,
   lineageMisses:0,lineageCombinedContributions:0,lengthOnlyFoldDemands:0,
-  lengthOnlyStepEvaluations:0,lengthOnlyMatrixProducts:0,composedMomentDemands:0,changedSources:0});
+  lengthOnlyStepEvaluations:0,lengthOnlyMatrixProducts:0,composedMomentDemands:0,changedSources:0,
+  transitionFoldDemands:0,transitionEvaluatedBlocks:0,transitionReusedBlocks:0,transitionEvaluatedElements:0,
+  transitionReusedElements:0,transitionCompositions:0,transitionStateMisses:0,transitionRetentionMisses:0,
+  derivedFoldDemands:0});
 
 export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false}={}){
   let committed,serial=0,nextSource=0,nextNode=0,closed=false,lineageBytes=0;
@@ -337,7 +348,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     function retain(key,record){
       // Only the exact numerical summary survives execution. Do not
       // retain a former function, evaluator closure or sequence root.
-      const bytes=128+scope.valueBytes(record.total);
+      const bytes=128+scope.valueBytes(record.total,Math.max(0,scope.budget-128));
       if(!scope.summary.put(key,record,bytes))metrics.summaryRetentionMisses++;
     }
     function ordered(source,fn,seed,captures,identity,fallback,supplied){
@@ -359,7 +370,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           return k===undefined?undefined:scope.summary.get(k);
         },
         write(node,index,summary){
-          if(!scope.summary.put(key(node,index,true),summary,scope.valueBytes(plan.payload(summary))))
+          if(!scope.summary.put(key(node,index,true),summary,scope.valueBytes(plan.payload(summary),scope.budget)))
             metrics.orderedRetentionMisses++;
         }
       },work);
@@ -373,6 +384,52 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         metrics.relativeCompositions+=work.compositions??0;
       }
       return plan.result(transfer,seed);
+    }
+    function exactTransition(source,fn,seed,captures,invoke){
+      const sequence=source.value;
+      if(!isNativePersistentSequence(sequence)||!sequence.length||typeof invoke!=="function")return;
+      // Keep a single exact incoming/outgoing pair per physical block
+      // and specialized declaration. No history of accumulator values,
+      // no second cache, and no speculative alternate seeds.
+      const limit=Math.min(64*1024,Math.floor(scope.budget/8));
+      if(limit<512||scope.valueBytes(seed,limit)>limit||
+        scope.valueBytes(captures,limit)>limit)return;
+      // Captures can be records, sequences, Booleans or text. Their
+      // fixed declared types distinguish e.g. integer and text keys.
+      const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]),
+        prefix="transition:"+identity+":",indexed=transitionUsesIndex(fn),work={};
+      if(2*prefix.length+256>limit)return;
+      metrics.transitionFoldDemands++;
+      function key(node,index,create=false){
+        let id=nodeIds.get(node);
+        if(id===undefined&&create){id=++nextNode;nodeIds.set(node,id);}
+        return id===undefined?undefined:prefix+id+(indexed?":"+index:"");
+      }
+      const result=scanNativeSequenceBlocks(sequence,seed,{
+        block(values,index,state){
+          for(let i=0;i<values.length;i++)state=invoke(state,values[i],BigInt(index+i),...captures);
+          return state;
+        },
+        read(node,index,state){
+          const k=key(node,index),prior=k===undefined?undefined:scope.summary.get(k);
+          if(!prior)return;
+          if(!nativeEqual(prior.input,state)){metrics.transitionStateMisses++;return;}
+          return prior.output;
+        },
+        write(node,index,output,input){
+          const allowance=limit-2*prefix.length-192,
+            a=scope.valueBytes(input,allowance),
+            b=a>allowance?Infinity:input===output?0:scope.valueBytes(output,allowance-a);
+          if(a+b>allowance){metrics.transitionRetentionMisses++;return;}
+          if(!scope.summary.put(key(node,index,true),{input,output},64+a+b))metrics.transitionRetentionMisses++;
+        }
+      },work);
+      // Only successful transitions reach write; a failing precondition
+      // executes in the original order and is never cached as a value.
+      for(const [from,to] of [["evaluatedBlocks","transitionEvaluatedBlocks"],["reusedBlocks","transitionReusedBlocks"],
+          ["evaluatedElements","transitionEvaluatedElements"],["reusedElements","transitionReusedElements"],
+          ["compositions","transitionCompositions"]])metrics[to]+=work[from]??0;
+      return result;
     }
     // One immutable numerical family per element exponent. A degree-d
     // record also answers every lower-degree query; different consumers
@@ -504,16 +561,30 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       metrics.composedMomentDemands++;
       return momentSum(source,plan);
     };
-    scope.memo.fold=(fn,values)=>{
-      const source=sourceByValue.get(values[0]);
-      if(!source)return;
+    scope.memo.fold=(fn,values,invoke)=>{
+      const [input,seed,...captures]=values,source=sourceByValue.get(input);
+      // Derived persistent roots (concatenation, replacement, or a
+      // returned collection) have the same immutable block identities.
+      // They need neither a named source ID nor an invented delta.
+      if(!source){
+        if(!incremental||!scope.budget||!isNativePersistentSequence(input)||countedFoldRecurrence(fn))return;
+        const derived={value:input};
+        let result;
+        if(captures.every(v=>typeof v==="bigint")){
+          const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]);
+          result=ordered(derived,fn,seed,captures,identity,()=>undefined);
+        }
+        if(result===undefined)result=exactTransition(derived,fn,seed,captures,invoke);
+        if(result!==undefined)metrics.derivedFoldDemands++;
+        return result;
+      }
       const {id,token,value:sequence}=source;
       metrics.foldDemands++;
       const fallback=()=>{metrics.fallbackFolds++;return undefined;};
       if(!incremental||!scope.budget)return fallback();
-      const [,seed,...captures]=values;
-      if(captures.some(v=>typeof v!=="bigint"))return fallback();
-      const counted=countedFoldRecurrence(fn);
+      const counted=countedFoldRecurrence(fn),
+        transition=()=>counted?fallback():exactTransition(source,fn,seed,captures,invoke)??fallback();
+      if(captures.some(v=>typeof v!=="bigint"))return transition();
       if(counted?.schema==="gs-code/affine-state-recurrence-v1"){
         metrics.lengthOnlyFoldDemands++;
         const env=new Map(),work={};
@@ -531,7 +602,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       if(shared)return momentSum(source,shared);
       const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]);
       const plan=additivePlan(fn,captures);
-      if(!plan?.accept(seed))return ordered(source,fn,seed,captures,identity,fallback);
+      if(!plan?.accept(seed))return ordered(source,fn,seed,captures,identity,transition);
       if(plan.kind==="separable-index")metrics.separableIndexDemands++;
       const key="additive:"+id+":"+(plan.kind??"vector")+":"+identity,
         getRelative=()=>plan.indexSensitive&&typeof seed==="bigint"&&isNativePersistentSequence(sequence)?relativePlan(fn,captures,metrics):undefined;
@@ -626,8 +697,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         schema:"gs-code/native-sequence-demand-v1",...(named?{initialLengths}:{initialLength:initialLengths[LEGACY_SOURCE]}),
         sourceCount:sources.size,epochs:epochs.length,
         ...totals,wallNs:Number(process.hrtime.bigint()-started),
-        proof:"Exact shared polynomial moments, additive offsets and discrete prefixes, relative-index polynomial or certified ordered affine transfers, and exhaustive total Boolean state maps over immutable source-coordinate revisions",
-        scope:"Immutable input history. Exact calls and observed point/length dependencies are revalidated on demand; full-source consumers are invalidated conservatively. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; unsupported folds use ordinary execution."}};
+        proof:"Exact shared polynomial moments, additive offsets and discrete prefixes, relative-index polynomial or certified ordered affine transfers, exhaustive total Boolean state maps, and exact successful incoming-state transitions over immutable source-coordinate revisions",
+        scope:"Immutable input history. Exact calls and observed point/length dependencies are revalidated on demand; full-source consumers are invalidated conservatively. Ordered element counts describe evaluated or skipped leaf spans, not arithmetic operations; unsupported transfer laws use exact sequential transitions or ordinary execution."}};
     }finally{
       if(!succeeded)discardHistory(entry=>entry.to>startingSerial);
       for(const {items,env} of prepared)for(const [name] of items)env.delete(name);

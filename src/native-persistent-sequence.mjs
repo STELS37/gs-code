@@ -152,65 +152,95 @@ export function nativeSequenceConcat(a,b){
   const root=v=>isNativePersistentSequence(v)?roots.get(v):build(v);
   return wrap(join(root(a),root(b)));
 }
-// Exact typed splice. Source coordinates are relative to this root; a
-// caller can apply a validated multi-edit delta from right to left.
+// Exact typed edits refer to one original immutable root. Assemble
+// the final sequence in source order, rather than constructing a chain
+// of intermediate arrays whose lengths may exceed the final value.
 export function nativeSequenceSplice(values,at,remove,insert,metrics){
-  if(!isNativeSequence(values)||!Number.isSafeInteger(at)||at<0||at>values.length||
-    !Number.isSafeInteger(remove)||remove<0||remove>values.length-at||!Array.isArray(insert)||
-    insert.some(v=>typeof v!=="bigint")||values.length-remove+insert.length>4294967295)fail("invalid typed splice");
-  if(!remove&&!insert.length)return values;
-  const persistent=isNativePersistentSequence(values),size=values.length-remove+insert.length;
+  return nativeSequenceSplices(values,[{at,remove,insert}],metrics);
+}
+export function nativeSequenceSplices(values,edits,metrics){
+  if(!isNativeSequence(values)||!Array.isArray(edits))fail("invalid typed splice");
+  let read=0,produced=0;
+  const active=[];
+  for(const edit of edits){
+    const {at,remove,insert}=edit??{};
+    if(!Number.isSafeInteger(at)||at<read||at>values.length||
+      !Number.isSafeInteger(remove)||remove<0||remove>values.length-at||
+      !Array.isArray(insert)||insert.some(v=>typeof v!=="bigint"))fail("invalid typed splice");
+    produced+=at-read+insert.length;read=at+remove;
+    if(produced>4294967295)fail("invalid typed splice");
+    if(remove||insert.length)active.push(edit);
+  }
+  const size=produced+values.length-read;
+  if(size>4294967295)fail("invalid typed splice");
+  if(!active.length)return values;
+  const persistent=isNativePersistentSequence(values);
   if(!persistent&&size<THRESHOLD){
-    const next=new Array(size);let write=0;
-    for(let i=0;i<at;i++)next[write++]=values[i];
-    for(const value of insert)next[write++]=value;
-    for(let i=at+remove;i<values.length;i++)next[write++]=values[i];
-    if(metrics)metrics.flatCopiedCells=(metrics.flatCopiedCells??0)+values.length-remove;
+    const next=new Array(size);let write=0;read=0;
+    const copy=end=>{for(;read<end;read++)next[write++]=values[read];};
+    let unchanged=0;
+    for(const {at,remove,insert} of active){
+      unchanged+=at-read;copy(at);
+      for(const value of insert)next[write++]=value;
+      read=at+remove;
+    }
+    unchanged+=values.length-read;copy(values.length);
+    if(metrics)metrics.flatCopiedCells=(metrics.flatCopiedCells??0)+unchanged;
     return Object.freeze(next);
   }
   const root=persistent?roots.get(values):build(values,metrics);
-  if(remove===1&&insert.length===1){
-    const next=update(root,at,insert[0],metrics);
+  if(active.every(({remove,insert})=>remove===1&&insert.length===1)){
+    let next=root;
+    for(const {at,insert} of active)next=update(next,at,insert[0],metrics);
     return persistent&&next===root?values:wrap(next);
   }
-  const [left,tail]=split(root,at,metrics),[,right]=split(tail,remove,metrics);
-  return wrap(join(join(left,build(insert,metrics),metrics),right,metrics));
+  let tail=root,result=null;read=0;
+  for(const {at,remove,insert} of active){
+    const [unchanged,rest]=split(tail,at-read,metrics);
+    const [,remaining]=split(rest,remove,metrics);
+    result=join(join(result,unchanged,metrics),build(insert,metrics),metrics);
+    tail=remaining;read=at+remove;
+  }
+  return wrap(join(result,tail,metrics));
 }
 // Evaluate a caller's exact ordered algebra on the existing storage
 // topology. The immutable node itself is an identity capability, not a
 // digest or a second tree. Callers own memoization and its resource cost.
-export function reduceNativeSequenceBlocks(values,{empty,block,combine,read,write},metrics){
+export function reduceNativeSequenceBlocks(values,algebra,metrics){
+  return traverseNativeSequenceBlocks(values,undefined,algebra,metrics);
+}
+// The same immutable storage geometry also supports dependent, ordered
+// transitions. The right child's input is the actual result of the
+// left child. A read hit certifies an exact (block, incoming state)
+// transition, not an associative law or a prediction of convergence.
+export function scanNativeSequenceBlocks(values,seed,{block,read,write},metrics){
+  return traverseNativeSequenceBlocks(values,seed,{empty:state=>state,block,read,write,
+    rightInput:(_state,left)=>left,combine:(_left,right)=>right},metrics);
+}
+function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,write,rightInput},metrics){
   if(!isNativeSequence(values)||!Object.isFrozen(values))fail("expected immutable sequence reduction");
-  if(!values.length)return empty();
-  function visit(node,index){
-    const prior=read?.(node,index);
+  if(!values.length)return empty(seed);
+  function visit(node,index,state,flat=false){
+    const prior=read?.(node,index,state);
     if(prior!==undefined){
       if(metrics){metrics.reusedBlocks=(metrics.reusedBlocks??0)+1;metrics.reusedElements=(metrics.reusedElements??0)+node.length;}
       return prior;
     }
     let result;
-    if(node.height===1){
+    if(flat||node.height===1){
       if(metrics){metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;metrics.evaluatedElements=(metrics.evaluatedElements??0)+node.length;}
-      result=block(node.values,index);
+      result=block(flat?node:node.values,index,state);
     }else{
-      const left=visit(node.left,index),right=visit(node.right,index+node.left.length);
+      const left=visit(node.left,index,state),
+        right=visit(node.right,index+node.left.length,rightInput?rightInput(state,left):state);
       if(metrics)metrics.compositions=(metrics.compositions??0)+1;
       result=combine(left,right);
     }
-    write?.(node,index,result);
+    write?.(node,index,result,state);
     return result;
   }
-  if(isNativePersistentSequence(values))return visit(roots.get(values),0);
-  // Flat values below the persistent threshold have no internal
-  // geometry. Treat one immutable array as one leaf, without wrapping it
-  // in a fresh identity on every reduction.
-  const prior=read?.(values,0);
-  if(prior!==undefined){
-    if(metrics){metrics.reusedBlocks=(metrics.reusedBlocks??0)+1;metrics.reusedElements=(metrics.reusedElements??0)+values.length;}
-    return prior;
-  }
-  if(metrics){metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;metrics.evaluatedElements=(metrics.evaluatedElements??0)+values.length;}
-  const result=block(values,0);write?.(values,0,result);return result;
+  // Flat immutable arrays are a single leaf with their own identity.
+  return isNativePersistentSequence(values)?visit(roots.get(values),0,seed):visit(values,0,seed,true);
 }
 export function* nativeSequenceValues(values,start=0,end=values.length){
   if(isNativePersistentSequence(values))yield* visit(roots.get(values),start,end);

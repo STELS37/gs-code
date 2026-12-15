@@ -73,7 +73,7 @@ export function planNativeSequenceDelta(before,after,{journal=false}={}){
 export function validateNativeSequenceDelta(before,patch){
   if(!isNativeSequence(before)||!exact(patch,["length","edits"])||patch.length!==before.length||
     !Array.isArray(patch.edits)||!patch.edits.length)fail("base length or patch shape mismatch");
-  let end=0,length=before.length,first=true;
+  let end=0,produced=0,first=true;
   for(const edit of patch.edits){
     if(!Array.isArray(edit)||edit.length!==3)fail("invalid edit");
     const [at,remove,insert]=edit;
@@ -81,14 +81,18 @@ export function validateNativeSequenceDelta(before,patch){
       !first&&at<=end||!Array.isArray(insert)||!remove&&!insert.length)fail("unordered or out-of-range edit");
     for(const value of insert)if(!decimal(value))fail("invalid inserted integer");
     if(remove===insert.length&&insert.every((x,i)=>x===encoded(nativeSequenceAt(before,at+i))))fail("empty semantic edit");
-    end=at+remove;first=false;length+=insert.length-remove;
-    if(!integer(length)||length>4294967295)fail("result length is not representable");
+    // Count the final output prefix, not a hypothetical progressive
+    // edit of the base. Later removals may offset an earlier insertion.
+    produced+=at-end+insert.length;end=at+remove;first=false;
+    if(!integer(produced)||produced>4294967295)fail("result length is not representable");
   }
+  const length=produced+before.length-end;
+  if(!integer(length)||length>4294967295)fail("result length is not representable");
   return length;
 }
 export function applyNativeSequenceDelta(before,patch){
   // The wire ABI still owns a flat string array. Typed resident splices
-  // use nativeSequenceSplice with the same validation boundary.
+  // use nativeSequenceSplices with the same original-coordinate validation boundary.
   if(!Array.isArray(before))fail("expected flat wire sequence");
   const length=validateNativeSequenceDelta(before,patch),next=new Array(length);
   let read=0,write=0;
