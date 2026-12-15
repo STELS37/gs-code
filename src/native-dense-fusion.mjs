@@ -2,8 +2,10 @@
 // one owned record traversal. The pointwise analysis is shared with
 // sparse demand: no second definition of independence is introduced.
 import {nativePointwiseStage,nativeScalarRegionTerm} from "./native-pointwise-graph.mjs";
-import {nativeRegionScalarBinding} from "./native-owned-graph.mjs";
-import {validateNativeProgram,nativeFunctionTotal,evaluateNative} from "./native-language.mjs";
+import {nativeRegionScalarBinding,nativeRegionScalarExpression} from "./native-owned-graph.mjs";
+import {validateNativeProgram,nativeFunctionTotal,evaluateNative,evaluateNativeCountedRecurrence,isAdmittedNativeSequence} from "./native-language.mjs";
+import {countedRecurrence,countedFoldRecurrence} from "./native-recurrence-state.mjs";
+import {specializeNativeMoments,evaluateNativeMomentRange} from "./native-polynomial-demand.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -289,32 +291,10 @@ const literal=v=>typeof v==="boolean"?{op:"literal",type:"bool",value:v}:int(v);
 const scalarKey=v=>typeof v+":"+String(v);
 class UnsupportedStream extends Error {}
 const declineStream=()=>{throw new UnsupportedStream();};
-// Total scalar wrappers are transparent to this demand cut. Keep
-// collection producers and iteration declarations in their ordinary
-// canonical form; substitute only scalar calls consuming regions.
-function streamExpression(root,program,functions){
-  const expanded=new Map();
-  let work=0;
-  const tick=()=>{if(++work>8192)declineStream();};
-  function expand(body,depth){
-    if(depth>64)declineStream();
-    return mapNativeExpressionGraph([body],(e,args)=>{
-      tick();
-      if(e.op==="call"&&scalarType(e.type)&&e.args.some(a=>a.type==="ints")){
-        const fn=functions.get(e.callee);
-        if(!fn||fn.requires.length||!nativeFunctionTotal(program,fn.name)||
-          fn.parameters.some(p=>p.type!=="ints"&&!scalarType(p.type)))declineStream();
-        let template=expanded.get(fn.name);
-        if(!template){template=expand(fn.body,depth+1);expanded.set(fn.name,template);}
-        const bindings=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
-        return mapNativeExpressionGraph([template],(node,children)=>{
-          tick();return node.op==="var"?bindings.get(node.name):children?{...node,args:children}:node;
-        })[0];
-      }
-      return args?{...e,args}:e;
-    })[0];
-  }
-  return shareNativeExpressionRoots([expand(root,0)])[0];
+function streamExpression(root,program,functions,allScalar=false){
+  const result=nativeRegionScalarExpression(root,program,functions,allScalar);
+  if(!result)declineStream();
+  return result;
 }
 
 function streamConsumers(graph,outputs){
@@ -399,14 +379,228 @@ function streamConsumers(graph,outputs){
   }catch(error){if(!(error instanceof UnsupportedStream))throw error;}
 }
 
+// Derive a scalar recurrence over a complete pointwise version graph.
+// A raw source is a distinct indeterminate, not an assumed constant.
+// Prefix boundaries partition the traversal into exact intervals where
+// every counted update either applies once or is the identity.
+const algebraicPlans=new WeakMap();
+function algebraicSlot(graph,slot,allowMoments,sourceProgram,metrics){
+  const program=graph.executable,functions=new Map(program.functions.map(f=>[f.name,f])),
+    length=slot.node.length,acc=variable("gs_acc"),clock=variable("gs_index");
+  if(slot.kind==="fold"&&slot.type!=="int")return;
+  const integerCaptures=slot.kind==="fold"&&slot.step.parameters.slice(3).every(p=>p.type==="int");
+  if(integerCaptures){
+    const recurrence=countedFoldRecurrence(slot.step);
+    if(recurrence)return {intervals:[{start:0,end:length,recurrence,step:slot.step,
+      captures:slot.captures,ignoreValue:true}],stages:0,raw:[]};
+  }
+  const roots=[slot.node,...(slot.captures??[]).filter((v,i)=>slot.step.parameters[i+3].type==="ints")],
+    seen=new Set(),descriptions=new Map(),pending=roots.slice(),boundaries=new Set([0,length]);
+  while(pending.length){
+    const n=pending.pop();
+    if(seen.has(n))continue;seen.add(n);
+    if(seen.size>64||n.length!==length)return;
+    if(n.input)continue;
+    const d=describe(program,n,functions);
+    if(!d)return;
+    const local=new Set();
+    for(let i=0;i<d.captures.length;i++)if(d.law.captures[i].type==="ints"){
+      if(!localCapture(d.law.step,i))return;
+      local.add(i);
+    }
+    descriptions.set(n,{...d,local});
+    boundaries.add(Number(d.active));pending.push(...d.deps);
+  }
+  if(slot.kind==="fold"&&!nativeScalarRegionTerm(program,slot.step))return;
+  if(slot.kind==="fold")for(let i=0;i<slot.captures.length;i++)
+    if(slot.step.parameters[i+3].type==="ints"&&!localCapture(slot.step,i,3,2))return;
+  const nodes=graph.nodes.filter(n=>seen.has(n)),raw=nodes.filter(n=>n.input),
+    rawVariables=raw.map((_,i)=>variable("gs_raw_"+i)),
+    params=[parameter(acc.name),parameter(clock.name),...rawVariables.map(v=>parameter(v.name))],
+    rawBindings=new Map(raw.map((n,i)=>[n,rawVariables[i]])),intervals=[];
+  const points=slot.kind==="sample"?[Number(slot.index),Number(slot.index)+1]:[...boundaries].sort((a,b)=>a-b);
+  if(points.length>33)return;
+  // Plans contain only symbolic expressions and exact scalar bindings.
+  // Raw source identities are represented by local coordinates; attach
+  // today's admitted arrays after lookup, never retain them in a plan.
+  const ids=new Map(nodes.map((n,i)=>[n,i])),
+    captureKey=(v,type)=>type==="ints"?["region",ids.get(v)]:scalarKey(v),
+    key=JSON.stringify([allowMoments,length,slot.kind,ids.get(slot.node),slot.step?.name,
+      slot.index===undefined?null:String(slot.index),
+      (slot.captures??[]).map((v,i)=>captureKey(v,slot.step.parameters[i+3].type)),
+      nodes.map(n=>{
+        if(n.input)return ["input",n.length];
+        const d=descriptions.get(n);
+        return [d.law.step.name,d.law.map,String(d.active),ids.get(d.deps[0]),
+          d.captures.map((v,i)=>captureKey(v,d.law.captures[i].type))];
+      })]);
+  let cache=algebraicPlans.get(sourceProgram);
+  if(!cache){cache=new Map();algebraicPlans.set(sourceProgram,cache);}
+  const cached=cache.get(key);
+  if(cached){
+    if(cached.intervals.some(p=>p.moment&&!isAdmittedNativeSequence(raw[p.source].input.input)))return;
+    cache.delete(key);cache.set(key,cached);metrics.planHits++;
+    return {...cached,raw};
+  }
+  const define=(_prefix,parameters,resultType,body)=>({parameters,resultType,body}),
+    substitute=(fn,args)=>mapNativeExpressionGraph([fn.body],(e,children)=>{
+      if(e.op==="var")return args.get(e.name);
+      return children?{...e,args:children}:e;
+    })[0];
+  for(let p=1;p<points.length;p++){
+    const start=points[p-1],end=points[p];
+    if(start===end)continue;
+    const index=start?op("add","int",clock,int(start)):clock,cells=new Map(rawBindings);
+    for(const n of nodes){
+      if(n.input)continue;
+      const d=descriptions.get(n),prior=cells.get(d.deps[0]);
+      if(BigInt(start)>=d.active){cells.set(n,prior);continue;}
+      const fn=cellFunction({...d,complete:true},define,d.local),
+        args=[prior,index,int(length),...d.captures.map((v,i)=>d.local.has(i)?cells.get(v):literal(v))];
+      cells.set(n,substitute(fn,new Map(fn.parameters.map((param,i)=>[param.name,args[i]]))));
+    }
+    let body=cells.get(slot.node);
+    if(slot.kind==="fold"){
+      const args=[acc,body,index,...slot.captures.map((v,i)=>slot.step.parameters[i+3].type==="ints"?cells.get(v):literal(v))],
+        bindings=new Map(slot.step.parameters.map((param,i)=>[param.name,args[i]])),
+        arrays=new Set(slot.step.parameters.filter(p=>p.type==="ints").map(p=>p.name));
+      body=mapNativeExpressionGraph([slot.step.body],(e,children)=>{
+        if(e.op==="var")return bindings.get(e.name);
+        if(e.op==="ints_get"&&arrays.has(e.args[0].name))return bindings.get(e.args[0].name);
+        if(e.op==="ints_len"&&arrays.has(e.args[0].name))return int(length);
+        return children?{...e,args:children}:e;
+      })[0];
+    }
+    body=streamExpression(body,program,functions,true);
+    const compact=nativeExpressionGraphStats(encodeNativeExpressionGraph([body]));
+    if(compact.nodes>1024||compact.depth>192)return;
+    // The canonical polynomial basis is also used by the recurrence
+    // checker. Cancellation must be an exact identity for arbitrary
+    // source cells, rather than an observation about today's input.
+    const terms=recurrencePolynomialTerms(body,params);
+    if(terms)body=termExpression(terms,params.map(p=>p.name));
+    const used=new Set(),visited=new Set(),todo=[body];
+    while(todo.length){
+      const e=todo.pop();if(visited.has(e))continue;visited.add(e);
+      if(e.op==="var")used.add(e.name);
+      todo.push(...(e.args??[]));
+    }
+    const dependencies=rawVariables.flatMap((v,i)=>used.has(v.name)?[i]:[]);
+    if(slot.kind==="sample"){
+      intervals.push({start,end,body,dependencies});continue;
+    }
+    const step={parameters:[parameter(acc.name),parameter(clock.name)],resultType:"int",requires:[],ensures:[],body};
+    if(!dependencies.length){
+      const recurrence=countedRecurrence(step);
+      if(!recurrence)return;
+      intervals.push({start,end,step,recurrence,captures:[]});
+    }else if(allowMoments&&dependencies.length===1&&terms){
+      const source=dependencies[0];
+      if(!isAdmittedNativeSequence(raw[source].input.input))return;
+      const momentStep={...step,parameters:[parameter(acc.name),parameter(rawVariables[source].name),parameter(clock.name)]},
+        moment=specializeNativeMoments(momentStep,[],0n,(e,env)=>evaluateNative(e,env));
+      if(!moment)return;
+      intervals.push({start,end,moment,source});
+    }else return;
+  }
+  const plan={intervals,rawVariables,stages:descriptions.size};
+  while(cache.size>=64)cache.delete(cache.keys().next().value);
+  cache.set(key,plan);metrics.planBuilds++;
+  return {...plan,raw};
+}
+
+function executeAlgebraicSlot(slot,plan,resources,metrics){
+  let state=slot.seed;
+  for(const part of plan.intervals){
+    const count=BigInt(part.end-part.start);
+    if(part.moment){
+      state+=evaluateNativeMomentRange(part.moment,plan.raw[part.source].input.input,part.start,part.end,{resources,metrics});
+      metrics.momentIntervals++;
+    }else if(part.recurrence){
+      const r=part.recurrence,f=part.step;
+      state=evaluateNativeCountedRecurrence(count,state,part.captures,r,(a,i,...captures)=>{
+        const args=part.ignoreValue?[a,0n,i,...captures]:[a,i,...captures];
+        return evaluateNative(f.body,new Map(f.parameters.map((p,j)=>[p.name,args[j]])));
+      },metrics);
+      metrics.closedIntervals++;
+    }else{
+      const env=new Map([["gs_index",0n]]);
+      for(const i of part.dependencies){
+        env.set(plan.rawVariables[i].name,plan.raw[i].input.input[part.start]);metrics.sourceReads++;
+      }
+      state=evaluateNative(part.body,env);
+    }
+  }
+  return state;
+}
+
+// Share the stream's observation descriptors with exact symbolic
+// execution. Closed consumers can disappear before machine planning;
+// data-dependent moment summaries are worthwhile for scalar-only demand,
+// not for rows which must already be materialized by another consumer.
+const foldDemand=new WeakMap();
+function hasFoldDemand(fn){
+  if(foldDemand.has(fn))return foldDemand.get(fn);
+  let result=false;
+  const seen=new Set(),pending=[fn.body];
+  while(pending.length){
+    const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+    if(e.op==="fold"){result=true;break;}
+    pending.push(...(e.args??[]));
+  }
+  foldDemand.set(fn,result);return result;
+}
+export function prepareNativeAlgebraicGraph(graph,{resources,sourceProgram=graph.executable}={}){
+  if(!graph.demands.some(d=>d.fn&&hasFoldDemand(d.fn)))return;
+  const outputs=[...new Set(graph.demands.filter(d=>d.node).map(d=>d.node))];
+  const stream=streamConsumers(graph,outputs);
+  if(!stream?.slots.some(s=>s.kind==="fold"))return;
+  const metrics={closedReductions:0,momentReductions:0,samples:0,closedIntervals:0,momentIntervals:0,
+    momentHits:0,momentBuilds:0,planHits:0,planBuilds:0,sourceReads:0,eliminatedReductionIterations:"0"};
+  let eliminated=0n;
+  const solved=new Map(),remaining=[],renumber=new Map();
+  for(const slot of stream.slots){
+    let plan,value;
+    const trial={...metrics};
+    try{
+      plan=algebraicSlot(graph,slot,!outputs.length,sourceProgram,trial);
+      if(plan)value=executeAlgebraicSlot(slot,plan,resources,trial);
+    }catch(error){
+      if(!(error instanceof UnsupportedStream)&&!(error instanceof RangeError))throw error;
+      plan=undefined;
+    }
+    if(plan){
+      Object.assign(metrics,trial);
+      solved.set(slot.slot,value);
+      if(slot.kind==="sample")metrics.samples++;
+      else{
+        if(plan.intervals.some(p=>p.moment))metrics.momentReductions++;
+        else metrics.closedReductions++;
+        eliminated+=BigInt(slot.node.length);
+      }
+    }else{
+      renumber.set(slot.slot,remaining.length);remaining.push({...slot,slot:remaining.length});
+    }
+  }
+  if(!metrics.closedReductions&&!metrics.momentReductions)return;
+  metrics.eliminatedReductionIterations=String(eliminated);
+  const consumers=stream.consumers.map(c=>c.lane!==undefined?c:{...c,observations:c.observations.map(o=>
+    o.slot===undefined?o:solved.has(o.slot)?{...o,exact:solved.get(o.slot)}:{...o,slot:renumber.get(o.slot)})}),
+    next={...stream,consumers,slots:remaining,algebraic:metrics,
+      roots:[...outputs,...remaining.flatMap(s=>[s.node,...(s.captures??[]).filter((v,i)=>s.step.parameters[i+3].type==="ints")])],
+      reductionIterations:remaining.reduce((n,s)=>n+(s.kind==="fold"?BigInt(s.node.length):0n),0n)};
+  return {stream:next,outputs,metrics,
+    ...(!outputs.length&&!remaining.length?{values:finishNativeFanoutConsumers(next,[],[])}:{})};
+}
+
 export function finishNativeFanoutConsumers(fanout,arrays,slots){
   const memo=new Map();
   return fanout.consumers.map(c=>{
     if(c.lane!==undefined)return arrays[c.lane];
     const env=new Map(c.env);
     for(const o of c.observations){
-      const v=o.lane===undefined?slots[o.slot]:arrays[o.lane][o.index];
-      env.set(o.name,o.type==="bool"?v!==0n:v);
+      const v=Object.hasOwn(o,"exact")?o.exact:o.lane===undefined?slots[o.slot]:arrays[o.lane][o.index];
+      env.set(o.name,o.type==="bool"?typeof v==="boolean"?v:v!==0n:v);
     }
     return evaluateNative(c.residual,env,fanout.functions,memo);
   });
@@ -416,9 +610,9 @@ export function finishNativeFanoutConsumers(fanout,arrays,slots){
 // predecessor chain. The scalar DAG for one row is shared across every
 // output field. A tile owns a compact planar vector of final results;
 // raw source regions remain read-only and keep their own lengths.
-export function prepareNativeFanoutGraph(graph){
-  const outputs=[...new Set(graph.demands.filter(d=>d.node).map(d=>d.node))],
-    stream=streamConsumers(graph,outputs);
+export function prepareNativeFanoutGraph(graph,algebraic){
+  const outputs=algebraic?.outputs??[...new Set(graph.demands.filter(d=>d.node).map(d=>d.node))],
+    stream=algebraic?.stream??streamConsumers(graph,outputs);
   if(!stream)return;
   const length=outputs[0]?.length??stream.roots.find(n=>!n.input)?.length??stream.roots[0]?.length,
     {slots,roots,reductionIterations}=stream;
@@ -451,7 +645,7 @@ export function prepareNativeFanoutGraph(graph){
     for(const dep of d.deps){use(dep);pending.push(dep);}
   }
   if(!descriptions.size||sourceIterations+reductionIterations<BigInt(length)||
-    !reductionIterations&&![...uses.values()].some(n=>n>1))return;
+    !stream.algebraic&&!reductionIterations&&![...uses.values()].some(n=>n>1))return;
   const nodes=graph.nodes.filter(n=>reachable.has(n)),inputs=nodes.filter(n=>n.input),
     stages=nodes.filter(n=>!n.input),ids=new Map(nodes.map((n,i)=>[n,i])),
     inputParams=inputs.map((_,i)=>parameter("r"+i,"ints")),
@@ -581,7 +775,7 @@ export function prepareNativeFanoutGraph(graph){
   });
   const executable=registry.finish(),validated=executable.functions.find(f=>f.name===fn.name);
   return {executable,fn:validated,inputs,outputs,length,args:actual,
-    consumers:stream.consumers,functions,slots,reductionIterations,
+    consumers:stream.consumers,functions,slots,reductionIterations,algebraic:stream.algebraic,
     demandLanes:stream.consumers.map(c=>c.lane),
     sourceIterations:sourceIterations+reductionIterations,stages:stages.length,
     sharedVersions:stages.filter(n=>uses.get(n)>1).length,

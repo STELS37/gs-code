@@ -958,3 +958,136 @@ test("mixed stream leaves optional folds and shifted derived captures to the ori
   assert.deepEqual(r.values,[a,7n,a.reduce((x,v,i)=>x+v*(a[i-1]??0n),0n)]);
   assert.equal(r.execution.ownedRegion?.fanoutFusion,undefined);
 });
+
+test("derived polynomial reductions eliminate raw cells and split exact prefix intervals",()=>{
+  const p=compileNative([
+    "fn base(x:int,i:int,k:int)->int=i*i+k;",
+    "fn indexed(s:ints,k:int)->ints=map_ints(base,s,k);",
+    "fn update(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k*i);",
+    "fn prepare(s:ints,n:int,k:int)->ints=iterate(update,n,s,k);",
+    "fn add(a:int,v:int,i:int)->int=a+v;",
+    "fn total(s:ints,n:int,k:int)->int=fold(add,prepare(indexed(s,3),n,k),7);",
+    "fn shift(x:int,i:int,k:int)->int=x+i*i+k;",
+    "fn shifted(s:ints,k:int)->ints=map_ints(shift,s,k);",
+    "fn subtract(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)-ints_get(t,i,0)+k*i);",
+    "fn difference(s:ints,t:ints,n:int,k:int)->ints=iterate(subtract,n,s,t,k);",
+    "fn cancel(s:ints,n:int,k:int)->int=fold(add,difference(shifted(s,7),shifted(s,2),n,k),11);",
+    "fn report(s:ints,n:int,k:int,j:int)->int=total(s,n,k)+ints_get(shifted(s,7),j,0);"
+  ].join("\n")),length=8193,s=Array.from({length},(_,i)=>(1n<<100n)+BigInt(i%19-9)),
+    n=7001,k=-4,j=7000,args={s,n,k},resources=createNativeResourcePool({maxBytes:4*1024*1024});
+  const sum=i=>i*(i-1n)/2n,square=i=>i*(i-1n)*(2n*i-1n)/6n,
+    expected=7n+square(BigInt(length))+3n*BigInt(length)+BigInt(k)*sum(BigInt(n)),
+    requests=[{function:"total",arguments:args},{function:"cancel",arguments:{s,n:10n**30n,k}}];
+  const r=runNativeBatch(p,requests,{resources});
+  assert.deepEqual(r.values,[expected,11n+5n*BigInt(length)+BigInt(k)*sum(BigInt(length))]);
+  assert.equal(r.execution.ownedRegion.schema,"gs-code/native-algebraic-demand-v1");
+  const e=r.execution.ownedRegion.algebraicDemand;
+  assert.equal(e.closedReductions,2);assert.equal(e.closedIntervals,3);
+  assert.equal(e.sourceReads,0);assert.equal(e.momentBuilds,0);
+  assert.equal(e.eliminatedReductionIterations,String(2*length));
+  assert.equal(r.execution.ownedRegion.workspace.peakBytes,0);
+  const again=runNativeBatch(p,requests,{resources});
+  assert.deepEqual(again.values,r.values);
+  assert.equal(again.execution.ownedRegion.algebraicDemand.planHits,2);
+  assert.equal(again.execution.ownedRegion.algebraicDemand.planBuilds,0);
+  const report=runNativeBatch(p,[{function:"report",arguments:{...args,j}}],{resources});
+  assert.equal(report.values[0],expected+s[j]+BigInt(j)*BigInt(j)+7n);
+  assert.equal(report.execution.ownedRegion.algebraicDemand.samples,1);
+  assert.equal(report.execution.ownedRegion.algebraicDemand.sourceReads,1);
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("ordered polynomial state uses the existing checked recurrence powers without a traversal",()=>{
+  const p=compileNative([
+    "fn by_index(x:int,i:int,k:int)->int=i*i+k;",
+    "fn stage(s:ints,k:int)->ints=map_ints(by_index,s,k);",
+    "fn step(a:int,v:int,i:int)->int=2*a+v;",
+    "fn total(s:ints,k:int)->int=fold(step,stage(s,k),11);"
+  ].join("\n")),s=Array(257).fill(2n**100n),k=7,args={s,k};
+  const expected=s.reduce((a,_,i)=>2n*a+BigInt(i)*BigInt(i)+BigInt(k),11n);
+  const r=project(p,"total",args);
+  assert.equal(r.value,expected);
+  assert.equal(r.execution.schema,"gs-code/native-algebraic-demand-v1");
+  assert.equal(r.execution.algebraicDemand.closedReductions,1);
+  assert.equal(r.execution.algebraicDemand.sourceReads,0);
+  assert.ok(r.execution.algebraicDemand.matrixSquares>0);
+  assert.equal(runNativeProgram(p,"total",args,{physicalRegions:false}),expected);
+});
+
+test("polynomial moment identities survive changing coefficients but not changed admitted values",()=>{
+  const p=compileNative([
+    "fn map_cell(x:int,i:int,k:int)->int=k*x*x+i*x+3;",
+    "fn stage(s:ints,k:int)->ints=map_ints(map_cell,s,k);",
+    "fn add(a:int,v:int,i:int)->int=a+v;",
+    "fn total(s:ints,k:int)->int=fold(add,stage(s,k),17);",
+    "fn plus(s:ints,k:int)->int=fold(add,stage(s,k),29);"
+  ].join("\n")),n=8193,raw=Array.from({length:n},(_,i)=>BigInt(i%17-8)),
+    s=nativeArguments(p.functions.find(f=>f.name==="total"),{s:raw,k:2}).get("s"),
+    resources=createNativeResourcePool({maxBytes:4*1024*1024}),
+    ref=(s,k,seed)=>s.reduce((a,x,i)=>a+BigInt(k)*x*x+BigInt(i)*x+3n,seed),
+    run=requests=>runNativeBatch(p,requests,{resources});
+  const first=run([{function:"total",arguments:{s,k:2}},{function:"plus",arguments:{s,k:3}}]),
+    e=first.execution.ownedRegion.algebraicDemand;
+  assert.deepEqual(first.values,[ref(s,2,17n),ref(s,3,29n)]);
+  assert.equal(e.momentReductions,2);assert.equal(e.momentBuilds,2);
+  assert.equal(e.momentHits,2);assert.equal(e.sourceReads,n);
+  const warm=run([{function:"total",arguments:{s,k:5}}]);
+  assert.equal(warm.values[0],ref(s,5,17n));assert.equal(warm.execution.ownedRegion.algebraicDemand.sourceReads,0);
+  assert.equal(warm.execution.ownedRegion.algebraicDemand.momentHits,2);
+  resources.withBudget(0,()=>assert.equal(resources.stats().estimatedBytes,0));
+  const rebuilt=run([{function:"total",arguments:{s,k:6}}]);
+  assert.equal(rebuilt.values[0],ref(s,6,17n));assert.equal(rebuilt.execution.ownedRegion.algebraicDemand.sourceReads,n);
+  const before=run([{function:"total",arguments:{s:raw,k:4}}]).values[0];
+  raw[17]+=123n;
+  const changed=run([{function:"total",arguments:{s:raw,k:4}}]);
+  assert.equal(changed.values[0],ref(raw,4,17n));assert.notEqual(changed.values[0],before);
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("closed reductions disappear from mixed streaming accumulator state",()=>{
+  const p=compileNative([
+    "fn idx(x:int,i:int,k:int)->int=i*i+k;",
+    "fn independent(s:ints,k:int)->ints=map_ints(idx,s,k);",
+    "fn add_cell(x:int,i:int,k:int)->int=x+k;",
+    "fn stage(s:ints,k:int)->ints=map_ints(add_cell,s,k);",
+    "fn sumstep(a:int,v:int,i:int)->int=a+v;",
+    "fn total(s:ints,k:int)->int=fold(sumstep,independent(s,k),7);",
+    "fn ordinary(s:ints,k:int)->int=fold(sumstep,stage(s,k),11);"
+  ].join("\n")),n=8193,s=Array.from({length:n},(_,i)=>BigInt(i%19-9)),k=4,args={s,k},
+    requests=["stage","total","ordinary"].map(functionName=>({function:functionName,arguments:args})),
+    r=runNativeBatch(p,requests),e=r.execution.ownedRegion;
+  assert.deepEqual(r.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(e.backend,"wasm");assert.equal(e.algebraicDemand.closedReductions,1);
+  assert.equal(e.algebraicDemand.sourceReads,0);assert.equal(e.fanoutFusion.reductionSlots,1);
+  assert.equal(e.fanoutFusion.stateBytes,4);assert.equal(e.materializedElements,n);
+  const previous=runNativeBatch(p,requests,{algebraicDemand:false});
+  assert.deepEqual(previous.values,r.values);assert.equal(previous.execution.ownedRegion.fanoutFusion.reductionSlots,2);
+});
+
+test("randomized prefix algebra matches exact independent references with shared and distinct inputs",()=>{
+  const p=compileNative([
+    "fn shift(x:int,i:int,k:int)->int=x+k*i*i;",
+    "fn stage(s:ints,k:int)->ints=map_ints(shift,s,k);",
+    "fn step(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)-ints_get(t,i,0)+k);",
+    "fn diff(s:ints,t:ints,n:int,k:int)->ints=iterate(step,n,s,t,k);",
+    "fn sumstep(a:int,v:int,i:int)->int=a+v;",
+    "fn total(s:ints,t:ints,n:int,k:int)->int=fold(sumstep,diff(stage(s,2),stage(t,1),n,k),7);"
+  ].join("\n"));
+  let state=0x312cfa51;const rnd=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)%n;};
+  for(let trial=0;trial<24;trial++){
+    const length=128+rnd(89),s=Array.from({length},(_,i)=>BigInt(i%19-9)),
+      t=trial%3===0?s:trial%3===1?s.slice():Array.from({length},(_,i)=>BigInt(i%23-11)),
+      n=rnd(length+100),k=rnd(21)-10,args={s,t,n,k},
+      expected=s.reduce((a,v,i)=>{
+        const j=BigInt(i),left=v+2n*j*j;
+        return a+(i<n?left-t[i]-j*j+BigInt(k):left);
+      },7n);
+    const r=runNativeBatch(p,[{function:"total",arguments:args}]);
+    assert.equal(r.values[0],expected);
+    assert.equal(r.values[0],runNativeProgram(p,"total",args,{physicalRegions:false}));
+    if(trial%3!==2){
+      assert.equal(r.execution.ownedRegion.schema,"gs-code/native-algebraic-demand-v1");
+      assert.equal(r.execution.ownedRegion.algebraicDemand.sourceReads,Math.max(0,length-n));
+    }
+  }
+});

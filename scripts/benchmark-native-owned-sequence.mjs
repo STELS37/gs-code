@@ -5,6 +5,7 @@ import {performance} from "node:perf_hooks";
 import {compileNative,runNativeProgram,nativeArguments} from "../src/native-language.mjs";
 import {tryNativeOwnedRegion} from "../src/native-owned-sequence.mjs";
 import {runNativeBatch} from "../src/native-computation.mjs";
+import {createNativeResourcePool} from "../src/native-resources.mjs";
 
 const pair=[
   "fn pair(s:ints,i:int,k:int)->ints=ints_set(ints_set(s,i,ints_get(s,i,0)+k),i+1,ints_get(s,i,0)-k);",
@@ -17,7 +18,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream")&&!process.argv.includes("--algebraic"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -349,6 +350,56 @@ if(process.argv.includes("--mixed-stream")){
         previousMs:median(times.previous),streamedMs:median(times.streamed),
         speedup:median(times.previous)/median(times.streamed),before:before.execution.ownedRegion,
         after:e,checked:true}));
+    }
+  }
+}
+
+// Compare against the immediately preceding machine stream, not the
+// unfused interpreter. Admission and all scalar results are included.
+if(process.argv.includes("--algebraic")){
+  const p=compileNative([
+    "fn index_cell(x:int,i:int,k:int)->int=i*i+k;",
+    "fn indexed(s:ints,k:int)->ints=map_ints(index_cell,s,k);",
+    "fn edit(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k*i);",
+    "fn prep(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+    "fn sumstep(a:int,v:int,i:int)->int=a+v;",
+    "fn closed(s:ints,n:int,k:int)->int=fold(sumstep,prep(indexed(s,3),n,k),7);",
+    "fn data_cell(x:int,i:int,k:int)->int=k*x*x+i*x+3;",
+    "fn data(s:ints,k:int)->ints=map_ints(data_cell,s,k);",
+    "fn moment(s:ints,k:int)->int=fold(sumstep,data(s,k),17);",
+    "fn linear_cell(x:int,i:int,k:int)->int=k*x+i+3;",
+    "fn linear_data(s:ints,k:int)->ints=map_ints(linear_cell,s,k);",
+    "fn linear(s:ints,k:int)->int=fold(sumstep,linear_data(s,k),17);"
+  ].join("\n")),fn=p.functions.find(f=>f.name==="closed");
+  for(const n of [8193,65536]){
+    const raw=Array.from({length:n},(_,i)=>BigInt(i%17-8)),
+      s=nativeArguments(fn,{s:raw,n,k:0}).get("s"),length=BigInt(n),prefix=Math.floor(3*n/4),
+      square=length*(length-1n)*(2n*length-1n)/6n,triangle=BigInt(prefix)*BigInt(prefix-1)/2n,
+      sum=s.reduce((a,x)=>a+x,0n),sum2=s.reduce((a,x)=>a+x*x,0n),weighted=s.reduce((a,x,i)=>a+x*BigInt(i),0n);
+    for(const name of ["closed","linear","moment"]){
+      const resources=createNativeResourcePool({maxBytes:32*1024*1024}),count=6,
+        requests=Array.from({length:count},(_,k)=>({function:name,arguments:name==="closed"?{s,n:prefix,k:k+1}:{s,k:k+1}})),
+        expected=Array.from({length:count},(_,k)=>name==="closed"?
+          7n+square+3n*length+BigInt(k+1)*triangle:name==="linear"?
+          17n+BigInt(k+1)*sum+length*(length-1n)/2n+3n*length:17n+BigInt(k+1)*sum2+weighted+3n*length),
+        previous=()=>runNativeBatch(p,requests,{resources,algebraicDemand:false}),
+        algebraic=()=>runNativeBatch(p,requests,{resources});
+      const cold=time(algebraic),before=previous(),after=algebraic(),e=after.execution.ownedRegion;
+      assert.deepEqual(cold.value.values,expected);assert.deepEqual(before.values,expected);assert.deepEqual(after.values,expected);
+      assert.equal(e.schema,"gs-code/native-algebraic-demand-v1");
+      const routes=[["previous",previous],["algebraic",algebraic]],times={previous:[],algebraic:[]};
+      for(let i=-2;i<7;i++)for(const [key,run] of i%2?routes.slice().reverse():routes){
+        const r=time(run);assert.deepEqual(r.value.values,expected);
+        if(i>=0)times[key].push(r.ms);
+      }
+      console.log(JSON.stringify({workload:"algebraic-"+name,length:n,requests:count,
+        previousMs:median(times.previous),algebraicMs:median(times.algebraic),coldMs:cold.ms,
+        speedup:median(times.previous)/median(times.algebraic),
+        previousBackend:before.execution.ownedRegion?.backend??"reference",
+        previousStream:before.execution.ownedRegion?.fanoutFusion,
+        cold:cold.value.execution.ownedRegion.algebraicDemand,warm:e.algebraicDemand,
+        workspace:e.workspace,checked:true}));
+      resources.withBudget(0,()=>{});
     }
   }
 }

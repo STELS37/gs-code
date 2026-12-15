@@ -38,12 +38,68 @@ export function nativeMultiRegionCandidate(program,fn){
   plan.candidates.set(fn.name,result);return result;
 }
 
+// Total scalar wrappers are transparent to this demand cut. Keep
+// collection producers and iteration declarations in their ordinary
+// canonical form; substitute only scalar calls consuming regions.
+export function nativeRegionScalarExpression(root,program,functions,allScalar=false){
+  const expanded=new Map(),mandatory=new WeakMap();
+  let work=0;
+  const tick=()=>{if(++work>8192)decline();};
+  // Do not turn a strict collection argument into an optional producer.
+  // A region variable is already admitted; other expressions must
+  // remain demanded on every lazy alternative after substitution.
+  function required(template){
+    if(mandatory.has(template))return mandatory.get(template);
+    const names=mapNativeExpressionGraph([template],(e,args)=>{
+      tick();
+      if(e.op==="var")return new Set([e.name]);
+      if(!args?.length)return new Set();
+      const out=new Set(args[0]);
+      if(e.op==="if"){
+        for(const name of args[1])if(args[2].has(name))out.add(name);
+      }else if(e.op!=="and"&&e.op!=="or"){
+        for(const arg of args.slice(1))for(const name of arg)out.add(name);
+      }
+      return out;
+    })[0];
+    mandatory.set(template,names);return names;
+  }
+  function expand(body,depth){
+    if(depth>64)decline();
+    return mapNativeExpressionGraph([body],(e,args)=>{
+      tick();
+      if(e.op==="call"&&scalarTypes.has(e.type)&&(allScalar||e.args.some(a=>a.type==="ints"))){
+        const fn=functions.get(e.callee);
+        if(!fn||fn.requires.length||!nativeFunctionTotal(program,fn.name)||
+          fn.parameters.some(p=>p.type!=="ints"&&!scalarTypes.has(p.type)))decline();
+        let template=expanded.get(fn.name);
+        if(!template){template=expand(fn.body,depth+1);expanded.set(fn.name,template);}
+        if(!allScalar&&args.some((arg,i)=>arg.type==="ints"&&arg.op!=="var"&&!required(template).has(fn.parameters[i].name)))
+          return {...e,args};
+        const bindings=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
+        return mapNativeExpressionGraph([template],(node,children)=>{
+          tick();
+          if(node.op==="var"){
+            if(!bindings.has(node.name))decline();
+            return bindings.get(node.name);
+          }
+          return children?{...node,args:children}:node;
+        })[0];
+      }
+      return args?{...e,args}:e;
+    })[0];
+  }
+  try{return shareNativeExpressionRoots([expand(root,0)])[0];}
+  catch(error){if(!(error instanceof Unsupported))throw error;}
+}
+
 // Replace the maximal demanded collections of a scalar expression with
 // region parameters. Lazy non-variable collections must be demanded
 // on every alternative; a pure but optional long recurrence is not hoisted.
-function scalarSink(plan,fn){
+function scalarSink(plan,fn,program){
   if(plan.sinks.has(fn.name))return plan.sinks.get(fn.name);
-  const root=shareNativeExpressionRoots([fn.body])[0],collections=[],seen=new Set(),pending=[root];
+  const root=nativeRegionScalarExpression(fn.body,program,plan.functions)??shareNativeExpressionRoots([fn.body])[0],
+    collections=[],seen=new Set(),pending=[root];
   while(pending.length){
     const e=pending.pop();if(seen.has(e))continue;seen.add(e);
     if(e.type==="ints"){collections.push(e);continue;}
@@ -222,7 +278,7 @@ export function prepareNativeMultiGraph(program,requests,{snapshot,admitScalar,a
         return [p.name,v];
       }));
       if(fn.resultType==="ints")return {index,node:invoke(fn,fn.parameters.map(p=>bindings.get(p.name)))};
-      const sink=scalarSink(plan,fn);if(!sink)decline();
+      const sink=scalarSink(plan,fn,program);if(!sink)decline();
       const deps=sink.collections.map(e=>collection(e,bindings)),args=sink.scalar.map(p=>bindings.get(p.name));
       multi||=deps.length>1;sinks.set(sink.fn.name,sink.fn);
       return {index,fn:sink.fn,deps,args};

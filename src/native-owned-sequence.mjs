@@ -10,7 +10,7 @@ import {planStorageTransfers,storageBranchRequirement} from "./native-storage-li
 import {nativeMultiRegionCandidate,prepareNativeMultiGraph,nativeMultiGraphEvents} from "./native-owned-graph.mjs";
 
 import {nativePointwiseCandidate,executeNativePointwiseGraph} from "./native-pointwise-graph.mjs";
-import {prepareNativeDenseGraph,prepareNativeFanoutGraph,finishNativeFanoutConsumers} from "./native-dense-fusion.mjs";
+import {prepareNativeDenseGraph,prepareNativeFanoutGraph,finishNativeFanoutConsumers,prepareNativeAlgebraicGraph} from "./native-dense-fusion.mjs";
 import {nativeFunctions as storageLaws} from "./generated/native-storage.mjs";
 
 const SAFE=9007199254740991n,U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
@@ -321,6 +321,7 @@ function executeFanoutGraph(fanout,kind,plan,resources,workspace,stats,snapshotB
           collectionOutputs:consumers.filter(c=>c.lane!==undefined).length,intermediateMaterializedElements:0,
           cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,compiledBytes:variant.bytes,
           snapshots:inputs.length,peakSnapshotBytes:snapshotBytes,workspace:stats,
+          ...(fanout.algebraic?{algebraicDemand:fanout.algebraic}:{}),
           fanoutFusion:{outputs:lanes,logicalStages:fanout.stages,sharedVersions:fanout.sharedVersions,
             scalarConsumers:consumers.filter(c=>c.lane===undefined).length,
             reductionSlots:slots.filter(s=>s.kind==="fold").length,sampleSlots:slots.filter(s=>s.kind==="sample").length,
@@ -341,7 +342,7 @@ function executeFanoutGraph(fanout,kind,plan,resources,workspace,stats,snapshotB
     }
   }finally{reservation.release();}
 }
-function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand=true,denseFusion=true,fanoutFusion=true){
+function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand=true,denseFusion=true,fanoutFusion=true,algebraicDemand=true){
   const functions=new Map(program.functions.map(f=>[f.name,f])),rows=[],snapshots=new Map(),
     identities=new WeakMap(),rawWitnesses=new WeakMap(),reservations=[];
   const stats=workspaceStats(),workspace=regionWorkspace(resources,stats);
@@ -383,6 +384,15 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
     const graph=prepareNativeMultiGraph(program,rows,{snapshot,allowPointwise,
       admitScalar:(v,type)=>type==="bool"?typeof v==="boolean":typeof v==="bigint"&&(allowPointwise||!!scalarDomain(v))});
     if(!graph)return;
+    const algebraic=allowPointwise&&denseFusion&&fanoutFusion&&algebraicDemand?prepareNativeAlgebraicGraph(graph,{resources,sourceProgram:program}):undefined;
+    if(algebraic?.values)return {value:algebraic.values,execution:{
+      schema:"gs-code/native-algebraic-demand-v1",backend:"exact-recurrence-graph",
+      consumers:graph.demands.length,groups:graph.demands.length,producerExecutions:0,hostCalls:0,
+      materializedElements:0,intermediateMaterializedElements:0,collectionOutputs:0,fallbackRequests:0,
+      snapshots:[...snapshots.values()].reduce((n,b)=>n+b.length,0),peakSnapshotBytes:snapshotBytes,
+      workspace:stats,algebraicDemand:algebraic.metrics,
+      versionGraph:{components:1,stages:0,forkCopies:0,copiedBytes:0,requiredBytes:0}
+    }};
     if(allowPointwise&&pointwiseDemand){
       const cellReservations=[];
       let cellBytes=0,pointwise;
@@ -412,7 +422,7 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
       // Small terminal batches often favor the already compiled dense
       // route. Admission is a cost estimate, not a semantic limitation.
       worthwhileFanout=(outputNodes.size>1||mixed)&&(length>=8192||length*outputNodes.size>=65536),
-      fanout=allowPointwise&&denseFusion&&fanoutFusion&&worthwhileFanout?prepareNativeFanoutGraph(graph):undefined;
+      fanout=allowPointwise&&denseFusion&&fanoutFusion&&worthwhileFanout?prepareNativeFanoutGraph(graph,algebraic):undefined;
     if(!fanout&&!prior&&!allowPointwise)return;
     for(const bucket of snapshots.values())for(const source of bucket){
       const format=sequenceFormat(source.input);if(!format)return;
@@ -535,9 +545,9 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
     }
   }finally{workspace.close();for(const r of reservations)r.release();}
 }
-export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true}={}){
+export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true,algebraicDemand=true}={}){
   if(nativeMultiRegionCandidate(program,fn)||(pointwiseDemand||denseFusion)&&nativePointwiseCandidate(program,fn)){
-    const graph=tryMultiGraph(program,[{fn,env}],resources,true,pointwiseDemand,denseFusion);
+    const graph=tryMultiGraph(program,[{fn,env}],resources,true,pointwiseDemand,denseFusion,true,algebraicDemand);
     if(graph)return {value:graph.value[0],execution:graph.execution};
   }
   const plan=regionPlan(program,fn,functions);
@@ -967,11 +977,11 @@ function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
     return rows.map(row=>row.value);
   }finally{close();}
 }
-export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true,fanoutFusion=true}={}){
+export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true,fanoutFusion=true,algebraicDemand=true}={}){
   const functions=new Map(program.functions.map(f=>[f.name,f]));
   if(requests.some(r=>nativeMultiRegionCandidate(program,functions.get(r?.function))||
     (pointwiseDemand||denseFusion)&&nativePointwiseCandidate(program,functions.get(r?.function)))){
-    const graph=tryMultiGraph(program,requests,resources,false,pointwiseDemand,denseFusion,fanoutFusion);
+    const graph=tryMultiGraph(program,requests,resources,false,pointwiseDemand,denseFusion,fanoutFusion,algebraicDemand);
     if(graph)return graph;
   }
   const values=[],

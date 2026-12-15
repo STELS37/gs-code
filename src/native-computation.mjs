@@ -673,7 +673,7 @@ export function runNativeBatch(input,requests,options={}){
   const program=validateNativeProgram(input),scope=createNativeDemandScope(program,options);
   try{
     if(options.physicalRegions!==false&&options.sharing!==false&&scope.budget>0){
-      const result=evaluateNativeOwnedBatch(program,requests,scope.memo,{resources:options.resources??nativeResources,pointwiseDemand:options.pointwiseDemand!==false,denseFusion:options.denseFusion!==false,fanoutFusion:options.fanoutFusion!==false});
+      const result=evaluateNativeOwnedBatch(program,requests,scope.memo,{resources:options.resources??nativeResources,pointwiseDemand:options.pointwiseDemand!==false,denseFusion:options.denseFusion!==false,fanoutFusion:options.fanoutFusion!==false,algebraicDemand:options.algebraicDemand!==false});
       return {values:result.value,execution:{...scope.report(requests.length),
         ...(result.execution?{ownedRegion:result.execution}:{})}};
     }

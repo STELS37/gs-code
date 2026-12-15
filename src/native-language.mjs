@@ -1443,12 +1443,12 @@ export function runNative(source,name,args,options){
 export function runNativeProgram(program,name,args,options){
   return executeNative(validateNativeProgram(program),name,args,undefined,undefined,options);
 }
-function executeNative(program,name,args,functions=new Map(program.functions.map(f=>[f.name,f])),memo,{physicalRegions=true,pointwiseDemand=true,denseFusion=true}={}){
+function executeNative(program,name,args,functions=new Map(program.functions.map(f=>[f.name,f])),memo,{physicalRegions=true,pointwiseDemand=true,denseFusion=true,algebraicDemand=true}={}){
   const fn=functions.get(name);
   if(!fn)fail("unknown function "+name);
   const env=nativeArguments(fn,args);
   if(memo===undefined&&physicalRegions&&fn.parameters.some(p=>p.type==="ints")){
-    const region=tryNativeOwnedRegion(program,fn,env,functions,{pointwiseDemand,denseFusion});
+    const region=tryNativeOwnedRegion(program,fn,env,functions,{pointwiseDemand,denseFusion,algebraicDemand});
     if(region!==undefined)return region.value;
   }
   return evaluateNativeEntry(fn,env,functions,memo);

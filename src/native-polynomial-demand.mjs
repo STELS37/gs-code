@@ -9,6 +9,7 @@ import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateExactMatrixRows} from "./native-exact-matrix.mjs";
 import {isNativePersistentSequence,nativeSequenceAt,nativeSequenceValues} from "./native-persistent-sequence.mjs";
 import {hashObject} from "./snapshot.mjs";
+import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
 
 const plans=new WeakMap();
 const variable=(name,type="int")=>({op:"var",type,name});
@@ -84,6 +85,69 @@ export function evaluateNativeMoments(plan,source){
     }
   }
   return plan.result(new Map(entries),source.length);
+}
+
+// Exact moments of an admitted immutable numeric source. The resource
+// pool owns reconstructible summaries, not the input collection. Identity
+// is a weak key and the summary key contains range and power; coefficients
+// and the requesting computation do not belong to it.
+const momentPools=new WeakMap();
+let unaccountedMoments;
+function momentCache(resources){
+  let c=resources===false?unaccountedMoments:momentPools.get(resources);
+  if(c)return c;
+  c={ids:new WeakMap(),serial:0,entries:new Map(),bytes:0};
+  c.client=nativeResourceClient(resources,"native-polynomial-moments",target=>{
+    while(c.bytes>target&&c.entries.size){
+      const key=c.entries.keys().next().value;
+      c.bytes-=c.entries.get(key).bytes;c.entries.delete(key);
+    }
+    return c.bytes;
+  });
+  if(resources===false)unaccountedMoments=c;else momentPools.set(resources,c);
+  return c;
+}
+export function evaluateNativeMomentRange(plan,source,start=0,end=source.length,{resources=nativeResources,metrics}={}){
+  if(!Array.isArray(source)||!Object.isFrozen(source)||!Number.isSafeInteger(start)||
+    !Number.isSafeInteger(end)||start<0||end<start||end>source.length)
+    throw new Error("GS moments: expected admitted immutable source range");
+  if(!plan.families.size)return plan.result(new Map(),end-start);
+  const cache=momentCache(resources);
+  let id=cache.ids.get(source);
+  if(id===undefined){id=++cache.serial;cache.ids.set(source,id);}
+  const values=new Map(),missing=[];
+  for(const [p,degree] of plan.families){
+    const key=id+":"+start+":"+end+":"+p,prior=cache.entries.get(key);
+    if(prior&&prior.total.length>degree){
+      cache.entries.delete(key);cache.entries.set(key,prior);
+      values.set(p,prior.total);
+      if(metrics)metrics.momentHits++;
+    }else{
+      const total=Array(degree+1).fill(0n);
+      missing.push({p,key,total});values.set(p,total);
+    }
+  }
+  if(missing.length){
+    // Scan a range once for every missing family, in its local
+    // coordinates. The caller's recurrence already owns the origin.
+    for(let i=start;i<end;i++){
+      const value=source[i];
+      for(const {p,total} of missing)addNativeMomentPoint(total,value,p,i-start,1n);
+    }
+    if(metrics){metrics.momentBuilds+=missing.length;metrics.sourceReads+=end-start;}
+    for(const {key,total} of missing){
+      const prior=cache.entries.get(key);
+      if(prior){cache.entries.delete(key);cache.bytes-=prior.bytes;}
+      const bytes=96+total.reduce((n,v)=>n+32+Math.ceil(v.toString(16).length/2),0);
+      while(cache.entries.size>=128){
+        const oldest=cache.entries.keys().next().value;
+        cache.bytes-=cache.entries.get(oldest).bytes;cache.entries.delete(oldest);
+      }
+      cache.entries.set(key,{total:Object.freeze(total),bytes});cache.bytes+=bytes;
+    }
+    cache.client.update(cache.bytes);
+  }
+  return plan.result(values,end-start);
 }
 
 // Structural beta substitution of total pointwise producers. Each leaf
