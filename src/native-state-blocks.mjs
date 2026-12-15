@@ -350,15 +350,6 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
   // The same old leaf is reusable at a shifted position once both
   // partitions reach the same content boundary. The directory groups
   // leaves by count, so changing chunk count rewrites only metadata.
-  function anchoredLeaves(ref){
-    const result=[];
-    function visit(r,base){
-      if(!anchored(r)){result.push({ref:r,start:base,end:base+r.length});return;}
-      for(const child of read(r).children){visit(child,base);base+=child.length;}
-    }
-    if(ref)visit(ref,0);
-    return result;
-  }
   function persistAnchored(type,storage,old,priorRef,prefix,suffix){
     const typed=type!=="ints",element=nativeSequenceElementType(type),equal=typed?nativeEqual:undefined,
       spans=[],shift=storage.length-(old?.length??0),tail=storage.length-suffix;
@@ -532,33 +523,42 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     for(const child of node.children??[])trace(child,seen);
     if(ref.type&&node.values)for(const value of node.values)traceValue(nativeSequenceElementType(ref.type),value,seen);
   }
+  // A directory's anchor certificate composes from its children.
+  // Every nonterminal child must end at a real content boundary; only
+  // the last child may be short. Memoize the final-boundary evidence by
+  // verified content identity, not by its position in a historical root.
+  // This makes tracing a history DAG proportional to distinct blocks
+  // and edges, rather than repeatedly enumerating every root's leaves.
+  function traceAnchored(ref,seen,verified){
+    if(!refValid(ref)||!anchored(ref)&&ref.length>leafSize)fail("ordinal root in anchored state");
+    const prior=seen.get(ref.hash);
+    if(prior&&!sameRef(prior,ref))fail("inconsistent reachable reference");
+    if(verified.has(ref.hash))return verified.get(ref.hash);
+    const node=read(ref);seen.set(ref.hash,ref);
+    let boundary=false;
+    if(node.children){
+      for(let i=0;i<node.children.length;i++){
+        boundary=traceAnchored(node.children[i],seen,verified);
+        if(!boundary&&i+1<node.children.length)fail("noncanonical anchored boundary");
+      }
+    }else{
+      for(let i=0;i<node.values.length;i++){
+        boundary=anchor(node.values[i],i+1);
+        if(boundary&&i+1<node.values.length)fail("noncanonical anchored boundary");
+      }
+      if(ref.type)for(const value of node.values)traceValue(nativeSequenceElementType(ref.type),value,seen,"anchored");
+    }
+    verified.set(ref.hash,boundary);
+    return boundary;
+  }
   function traceValue(type,ref,seen,layout){
     if(!validNativeStateValueRef(type,ref,{legacyInline:true}))fail("invalid reachable typed value");
     if(ref.sequence){
-      let verified=anchorAudits.get(seen);
-      if(layout==="anchored"&&!verified){verified={roots:new Set(),leaves:new Map()};anchorAudits.set(seen,verified);}
-      if(layout==="anchored"&&!verified.roots.has(ref.sequence.hash)){
-        if(!anchored(ref.sequence)&&ref.sequence.length>leafSize)fail("ordinal root in anchored state");
-        const chunks=anchoredLeaves(ref.sequence);
-        for(let i=0;i<chunks.length;i++){
-          const leaf=chunks[i].ref,key=leaf.hash;
-          let boundary=verified.leaves.get(key);
-          if(boundary===undefined){
-            const node=read(leaf),values=node.values;
-            if(!values)fail("invalid anchored leaf");
-            boundary=false;
-            for(let j=0;j<values.length;j++){
-              boundary=anchor(values[j],j+1);
-              if(boundary&&j+1<values.length)fail("noncanonical anchored boundary");
-            }
-            if(type!=="ints")for(const cell of values)traceValue(nativeSequenceElementType(type),cell,seen,layout);
-            verified.leaves.set(key,boundary);
-          }
-          if(!boundary&&i+1<chunks.length)fail("noncanonical anchored boundary");
-        }
-        verified.roots.add(ref.sequence.hash);
-      }
-      trace(ref.sequence,seen);
+      if(layout==="anchored"){
+        let verified=anchorAudits.get(seen);
+        if(!verified){verified=new Map();anchorAudits.set(seen,verified);}
+        traceAnchored(ref.sequence,seen,verified);
+      }else trace(ref.sequence,seen);
     }else if(ref.fields)for(const f of nativeRecordFields(type))traceValue(f.type,ref.fields[f.name],seen,layout);
     else if(ref.choice)traceValue(nativeCaseType(type,ref.choice.tag),ref.choice.value,seen,layout);
   }
