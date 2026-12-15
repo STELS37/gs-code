@@ -159,3 +159,18 @@ fn storage_branch_requirement(largest:int,second:int)->int
   ensures result>=1 && result>=largest && result>=second+1
   ensures result==largest || result==second+1
   = largest>=second+1 ? largest : second+1;
+
+// Sparse read edges carry the event clock explicitly; a node may have
+// any number of predecessors. Last-use state is fixed-length.
+fn storage_edge_use_step(state:ints,node:int,index:int,ends:ints)->ints
+  ensures ints_len(result)==ints_len(state)
+  = ints_set(state,node,ints_get(ends,index,0));
+fn storage_edge_uses(nodes:ints,ends:ints,state:ints)->ints
+  ensures ints_len(result)==ints_len(state)
+  = fold(storage_edge_use_step,nodes,state,ends);
+
+// A version which is also read as an immutable capture cannot be
+// transferred to the writable destination, even at its final event.
+fn storage_transfer_edges(last:int,event:int,occurrences:int)->bool
+  ensures result == (last==event+1 && occurrences==1)
+  = last==event+1 && occurrences==1;

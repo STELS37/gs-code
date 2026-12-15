@@ -226,6 +226,30 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     execute(dir,kind+"-relocated",x);
     execute(dir,kind+"-relocated-stack",{machine:x.baseline,records:x.baselineRecords});
   }
+  const joined=compileNative([
+    "fn step(s:ints,i:int,t:ints,u:ints)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,0)-ints_get(u,i,0));",
+    "fn mix(s:ints,n:int,t:ints,u:ints)->ints=iterate(step,n,s,t,u);",
+    "fn read(a:ints,b:ints,i:int)->int=ints_get(a,i,100)+ints_get(b,i,200)+ints_len(a)-ints_len(b);"
+  ].join("\n"));
+  for(const kind of ["s32","safe64"]){
+    const width=kind==="s32"?4:8,x=compileCases(joined,{fields:[{base:0,stride:width,offset:0,kind}],
+      entries:["mix","read"],entryDomains:{mix:{n:[0,16]},read:{i:[-1,16]}},
+      relocatable:true,multiRegion:true,wordABI:true});
+    const view=kind==="s32"?new Int32Array(x.memory.buffer,0,x.cap):new BigInt64Array(x.memory.buffer,0,x.cap),
+      word=v=>kind==="s32"?v:BigInt(v);
+    view.fill(word(-99));view.set([1,2,3,4].map(word),0);
+    view.set([10,20].map(word),8);view.set([5,7,9].map(word),16);
+    x.check("mix",[4,0,2,8*width,3,16*width,4n]);
+    assert.deepEqual([...view.slice(0,4)],[6,15,-6,4].map(word));
+    assert.equal(x.check("read",[4,0,2,8*width,3n]),206n);
+    assert.equal(x.check("read",[4,0,2,0,0n]),14n);
+    x.check("mix",[4,0,2,8*width,2,8*width,4n]);
+    x.check("mix",[4,0,2,width,3,16*width,4n],{trap:true});
+    x.check("mix",[4,0,2,8*width,3,127*width,4n],{trap:true});
+    x.check("mix",[4,0,2,8*width,3,16*width,4n],{span:18*width,trap:true});
+    execute(dir,kind+"-multi-region",x);
+    execute(dir,kind+"-multi-region-stack",{machine:x.baseline,records:x.baselineRecords});
+  }
   execute(dir,"scalar",c);
   execute(dir,"scalar-stack",{machine:c.baseline,records:c.baselineRecords});
 });

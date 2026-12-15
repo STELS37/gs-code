@@ -449,27 +449,35 @@ export function planStorageLifetimes(objects,{alignment=4,capacity=Number.MAX_SA
 // existing byte-lifetime verifier.
 export function planStorageTransfers(events,{alignment=8,capacity=4294967296}={}){
   if(!Array.isArray(events)||!events.length)fail("invalid version events");
-  const versions=[],reads=[],expected=[];
+  const versions=[],reads=[],ends=[],expected=[],predecessors=[];
+  let multi=false;
   for(let i=0;i<events.length;i++){
-    const e=events[i],read=e.read??-1,write=e.write;
-    if(!Number.isSafeInteger(read)||read< -1||read>=versions.length)fail("invalid version read");
-    if(read>=0)expected[read]=BigInt(i+1);
-    reads.push(BigInt(read));
+    const e=events[i],write=e.write,parents=e.reads??(e.read===undefined||e.read===-1?[]:[e.read]);
+    if(!Array.isArray(parents)||parents.some(read=>!Number.isSafeInteger(read)||read<0||read>=versions.length)||
+      e.reads!==undefined&&e.read!==undefined)fail("invalid version read");
+    if(e.reads!==undefined)multi=true;
+    predecessors.push(parents);
     if(write!==undefined){
       if(write!==versions.length||!positive(e.bytes))fail("invalid version production");
       versions.push({start:i,bytes:e.bytes});expected.push(BigInt(i+1));
-    }else if(read<0)fail("empty version event");
+    }else if(!parents.length)fail("empty version event");
+    for(const read of parents){expected[read]=BigInt(i+1);reads.push(BigInt(read));ends.push(BigInt(i+1));}
   }
   if(!versions.length)fail("missing version production");
-  const last=storage.storage_last_uses(reads,versions.map(v=>BigInt(v.start+1)));
+  const seed=versions.map(v=>BigInt(v.start+1));
+  const last=multi?storage.storage_edge_uses(reads,ends,seed):
+    storage.storage_last_uses(predecessors.map(p=>BigInt(p[0]??-1)),seed);
   if(last.length!==expected.length||last.some((n,i)=>n!==expected[i]))fail("invalid GS last-use schedule");
   const objects=[],owners=[],transfers=[];
   for(let i=0;i<events.length;i++){
     const e=events[i],node=e.write;
     if(node===undefined)continue;
-    const parent=e.read,old=parent===undefined?undefined:versions[parent];
+    const parents=predecessors[i],parent=parents[0],old=versions[parent];
     const end=Number(last[node]);
-    if(old&&old.bytes===e.bytes&&storage.storage_transfer(last[parent],BigInt(i))){
+    const exclusive=old&&old.bytes===e.bytes&&(multi?
+      storage.storage_transfer_edges(last[parent],BigInt(i),BigInt(parents.filter(p=>p===parent).length)):
+      storage.storage_transfer(last[parent],BigInt(i)));
+    if(exclusive){
       const object=objects[owners[parent]];
       if(object.end!==i+1)fail("invalid lifetime transfer");
       owners[node]=owners[parent];object.end=end;transfers[node]=true;

@@ -149,9 +149,10 @@ export function nativeOwnedScalarCut(fn){
   if(Object.isFrozen(fn))scalarCuts.set(fn,cut);
   return cut;
 }
-export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false}={}){
+export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0,entryDomains={},specialize=true,wordABI=false,target="wasm",registerAllocation=true,ownedScalarEntries=false,relocatable=false,multiRegion=false}={}){
   if(!["wasm","x86_64-sysv"].includes(target))fail("unknown physical record target");
   if(![false,true,"parts","consume"].includes(ownedScalarEntries))fail("invalid owned scalar projection");
+  if(multiRegion&&(!relocatable||ownedScalarEntries))fail("multi-region projection requires explicit independent region bindings");
   const program=validateNativeProgram(input),layout=checkedLayout(fields),stride=layout.fields.length;
   if(!Number.isSafeInteger(minimumRecords)||minimumRecords<0||minimumRecords>4294967295)fail("invalid minimum record count");
   const maxRecords=BigInt(Math.min(4294967295,Math.floor(4294967296/layout.recordBytes)));
@@ -170,7 +171,11 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     })});
   const machine=(lo,hi)=>!specialize?"i64":unsigned32(lo,hi)?"u32":signed32(lo,hi)?"s32":"i64";
   const wasmType=rep=>rep==="i64"?I64:I32;
-  const regionParams=relocatable?[I32,I32]:[I32],regionArgs=relocatable?[...get(0),...get(1)]:get(0);
+  const regionCount=fn=>multiRegion?fn.parameters.filter(p=>p.type==="ints").length:1;
+  const regionWidth=relocatable?2:1;
+  const regionParams=fn=>Array(regionWidth*regionCount(fn)).fill(I32);
+  const regionRef=i=>({count:i*regionWidth,base:relocatable?i*regionWidth+1:undefined});
+  const regionWords=r=>[...get(r.count),...(relocatable?get(r.base):[])];
   function value(code,lo,hi,type="int",rep=type==="bool"?"bool":machine(lo,hi)){
     if(lo<MIN||hi>MAX)fail("integer expression exceeds exact i64 range");
     return {code,lo,hi,type,rep};
@@ -212,7 +217,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   function validateFunction(fn){
     if(!fn||fn.requires.length||!["int","bool","ints"].includes(fn.resultType)||
       fn.parameters.some(p=>!["int","bool","ints"].includes(p.type))||
-      fn.parameters.filter(p=>p.type==="ints").length>1||
+      !multiRegion&&fn.parameters.filter(p=>p.type==="ints").length>1||
       fn.resultType==="ints"&&!fn.parameters.some(p=>p.type==="ints"))
       fail("record projection requires total functions and one collection value");
   }
@@ -221,11 +226,17 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     if(cache.has(key))return cache.get(key);
     if(active.has(name))fail("recursive physical projection");
     const fn=byName.get(name);validateFunction(fn);active.add(name);
-    let env=new Map(),arrayName;
-    const params=regionParams.slice(),argumentReps=[];
+    let env=new Map(),arrays=new Map();
+    const params=regionParams(fn),argumentReps=[];
+    let arrayIndex=0,owner;
+    const implicit=regionRef(0);
     for(let j=0;j<fn.parameters.length;j++){
       const p=fn.parameters[j];
-      if(p.type==="ints"){arrayName=p.name;argumentReps.push(null);continue;}
+      if(p.type==="ints"){
+        const ref=multiRegion?regionRef(arrayIndex++):implicit;
+        if(!owner)owner=ref;
+        arrays.set(p.name,ref);argumentReps.push(null);continue;
+      }
       const [lo,hi]=p.type==="bool"?[0n,1n]:domains[j];
       const rep=p.type==="bool"?"bool":machine(lo,hi);
       if(p.type==="int"&&rep!=="i64")stats.narrowParameters++;
@@ -235,7 +246,19 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
     const locals=[];
     const temp=rep=>{const i=params.length+locals.length;locals.push(wasmType(rep));return i;};
     const array=e=>{
-      if(e?.op!=="var"||e.name!==arrayName||e.type!=="ints")fail("old collection version escapes physical projection");
+      const ref=e?.op==="var"&&e.type==="ints"?arrays.get(e.name):undefined;
+      if(!ref)fail("old collection version escapes physical projection");
+      return ref;
+    };
+    const owned=e=>{
+      if(array(e)!==owner)fail("read-only region cannot be mutated");
+      return owner;
+    };
+    const callRegions=refs=>multiRegion?refs.flatMap(regionWords):regionWords(implicit);
+    const captureRegion=(e,mutating)=>{
+      const ref=array(e);
+      if(mutating&&ref===owner)fail("mutable region aliases a captured old collection");
+      return ref;
     };
     function bind(v,before){
       if(v.local!==undefined)return v;
@@ -265,22 +288,22 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       shared={repeated:outer.repeated,values:new Map(outer.values)};
       try{return scalar(e);}finally{shared=outer;}
     }
-    function address(record,f){
+    function address(record,f,ref){
       // Memarg offsets carry the constant field displacement. A layout
       // group with base zero or unit stride needs no redundant multiply.
-      const code=f.base?[...get(0),...(f.base===1?[]:[...i32(f.base),0x6c])]:[];
+      const code=f.base?[...get(ref.count),...(f.base===1?[]:[...i32(f.base),0x6c])]:[];
       code.push(...cast(record,"u32"),...(f.stride===1?[]:[...i32(f.stride),0x6c]));
       if(f.base)code.push(0x6a);
-      if(relocatable)code.push(...get(1),0x6a);
+      if(relocatable)code.push(...get(ref.base),0x6a);
       return code;
     }
-    function valid(record){
+    function valid(record,ref){
       if(record.rep!=="i64"&&(record.lo>=0n||maxRecords<=2147483648n))
-        return [...record.code,...get(0),0x49];
-      return [...cast(record,"i64"),...get(0),0xad,0x54];
+        return [...record.code,...get(ref.count),0x49];
+      return [...cast(record,"i64"),...get(ref.count),0xad,0x54];
     }
-    function load(record,f){
-      const code=[...address(record,f),f.bytes===1?0x2d:f.bytes===4?0x28:f.kind==="safe64"?0x29:0x2b,
+    function load(record,f,ref){
+      const code=[...address(record,f,ref),f.bytes===1?0x2d:f.bytes===4?0x28:f.kind==="safe64"?0x29:0x2b,
         f.bytes===1?0:f.bytes===4?2:3,...unsigned(f.offset)];
       if(f.kind==="exact64")code.push(0xb1);
       else if(f.bytes!==8&&!specialize)code.push(f.kind==="s32"?0xac:0xad);
@@ -297,40 +320,42 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       const check=tests.length?[...tests.flat(),...(tests.length===2?[0x72]:[]),0x04,VOID,0x00,0x0b]:[];
       const fieldCode=f.kind==="exact64"?
         (v.rep==="i64"?[...v.code,0xba]:[...v.code,0xb8]):cast(v,f.bytes===8?"i64":"u32");
-      return [...check,...address(record,f),...fieldCode,f.bytes===1?0x3a:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
+      return [...check,...address(record,f,owner),...fieldCode,f.bytes===1?0x3a:f.bytes===4?0x36:f.kind==="safe64"?0x37:0x39,
         f.bytes===1?0:f.bytes===4?2:3,...unsigned(f.offset)];
     }
     function invoke(e,mutating){
       const callee=byName.get(e.callee);validateFunction(callee);
       if(mutating!==(callee.resultType==="ints")||e.args.length!==callee.parameters.length)fail("invalid invocation");
       if(!mutating&&inlineLeaf(callee.body)){
-        const bindings=new Map(),before=[];let owned;
+        const bindings=new Map(),before=[],readOnly=new Map();
         for(let i=0;i<e.args.length;i++){
           const p=callee.parameters[i],a=e.args[i];
-          if(p.type==="ints"){array(a);owned=p.name;continue;}
+          if(p.type==="ints"){readOnly.set(p.name,array(a));continue;}
           const v=admitted(scalar(a)),local=temp(v.rep);
           before.push(...v.code,...set(local));bindings.set(p.name,{index:local,type:p.type,lo:v.lo,hi:v.hi,rep:v.rep});
         }
-        const outer=env,outerArray=arrayName;
-        env=bindings;arrayName=owned;
+        const outer=env,outerArrays=arrays;
+        env=bindings;arrays=readOnly;
         try{
           const v=isolated(()=>scalar(callee.body));
           // The returned code includes eager argument evaluation and
           // must not be treated as a bare local read.
           const {local,...result}=v;return {...result,code:[...before,...v.code]};
-        }finally{env=outer;arrayName=outerArray;}
+        }finally{env=outer;arrays=outerArrays;}
       }
-      const before=[],args=[];let base=[];
+      const before=[],args=[],refs=[];let base=[];
       for(let i=0;i<e.args.length;i++){
         const a=e.args[i],p=callee.parameters[i];
         if(p.type==="ints"){
-          if(mutating)base=state(a);else array(a);args.push(null);
+          if(mutating&&!refs.length){base=state(a);refs.push(owner);}
+          else refs.push(captureRegion(a,mutating));
+          args.push(null);
         }else{
           const v=admitted(scalar(a));args.push(mutating?bind(v,before):v);
         }
       }
       const plan=compile(e.callee,args.map(v=>v?argumentDomain(v):null));
-      const code=[...before,...base,...regionArgs,...args.flatMap((v,i)=>v?cast(v,plan.argumentReps[i]):[]),...call(plan.index)];
+      const code=[...before,...base,...callRegions(refs),...args.flatMap((v,i)=>v?cast(v,plan.argumentReps[i]):[]),...call(plan.index)];
       // Callee locals are never caller locals, even for a scalar identity.
       return mutating?[...code,0x1a]:value(code,plan.range.lo,plan.range.hi,plan.range.type,plan.range.rep);
     }
@@ -343,15 +368,15 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       // largest positive count in its admitted domain.
       const clockRep=machine(0n,n.hi>0n?n.hi:0n),index=temp(clockRep);
       const clock=value(get(index),indexRange[0],indexRange[1],"int",clockRep);
-      const captures=[],captureDomains=[];
+      const captures=[],captureDomains=[],refs=mutating?[owner]:[];
       let seedCode,seedValue;
       if(mutating)seedCode=state(seed);
       else seedValue=admitted(scalar(seed));
       for(let i=2;i<e.args.length;i++){
         const a=e.args[i],p=spec.parameters[i];
         if(p.type==="ints"){
-          if(mutating)fail("mutable recurrence captures an old collection version");
-          array(a);captures.push(null);captureDomains.push(null);
+          if(mutating&&!multiRegion)fail("mutable recurrence captures an old collection version");
+          refs.push(captureRegion(a,mutating));captures.push(null);captureDomains.push(null);
         }else{
           const v=admitted(scalar(a));captures.push(bind(v,before));captureDomains.push(argumentDomain(v));
         }
@@ -375,7 +400,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       }
       const autonomous=!dependsOn(spec.body,spec.parameters[1].name);
       if(autonomous)stats.identityLoopExits++;
-      const body=[...regionArgs,...(mutating?[]:cast(result,step.argumentReps[0])),...cast(clock,step.argumentReps[1]),
+      const body=[...callRegions(refs),...(mutating?[]:cast(result,step.argumentReps[0])),...cast(clock,step.argumentReps[1]),
         ...captures.flatMap((v,i)=>v?cast(v,step.argumentReps[i+2]):[]),...call(step.index)];
       if(mutating)body.push(...(autonomous?[0x45,0x0d,1]:[0x1a]));
       else{
@@ -421,19 +446,19 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       if(e.op==="call")return invoke(e,false);
       if(e.op==="iterate")return isolated(()=>iteration(e,false));
       if(e.op==="ints_len"){
-        array(e.args[0]);const hi=maxRecords*BigInt(stride),rep=machine(0n,hi);
-        return value([...get(0),...(rep==="i64"?[0xad]:[]),...constant(BigInt(stride),rep),rep==="i64"?0x7e:0x6c],0n,hi);
+        const ref=array(e.args[0]),hi=maxRecords*BigInt(stride),rep=machine(0n,hi);
+        return value([...get(ref.count),...(rep==="i64"?[0xad]:[]),...constant(BigInt(stride),rep),rep==="i64"?0x7e:0x6c],0n,hi);
       }
       if(e.op==="ints_get"){
-        array(e.args[0]);
+        const ref=array(e.args[0]);
         const {record,field}=fieldIndex(e.args[1],stride),f=layout.fields[field],before=[],r=bind(scalar(record),before),
           fallback=scalar(e.args[2]),fixedFallback=integer(e.args[2])!==undefined,d=fixedFallback?fallback:bind(fallback,before);
-        const item=load(r,f);
+        const item=load(r,f,ref);
         if(r.lo>=0n&&r.hi<BigInt(minimumRecords)){
           stats.directFieldAccesses++;return {...item,code:[...before,...item.code]};
         }
         const lo=min([f.min,fallback.lo]),hi=max([f.max,fallback.hi]),rep=machine(lo,hi);
-        return value([...before,...valid(r),0x04,wasmType(rep),...cast(item,rep),0x05,...cast(d,rep),0x0b],lo,hi,"int",rep);
+        return value([...before,...valid(r,ref),0x04,wasmType(rep),...cast(item,rep),0x05,...cast(d,rep),0x0b],lo,hi,"int",rep);
       }
       if(e.op==="if"){
         const c=scalar(e.args[0]),a=branch(e.args[1]),b=branch(e.args[2]);
@@ -467,7 +492,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       fail("unsupported scalar operation "+e.op);
     }
     function state(e){
-      if(e.op==="var"){array(e);return [];}
+      if(e.op==="var"){owned(e);return [];}
       if(e.op==="if")return [...scalar(e.args[0]).code,0x04,VOID,...state(e.args[1]),0x05,...state(e.args[2]),0x0b];
       if(e.op==="call")return invoke(e,true);
       if(e.op==="iterate")return iteration(e,true);
@@ -485,7 +510,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
             const r=bind(scalar(record),before),v=bind(scalar(item),before),write=store(r,v,layout.fields[field]);
             const certain=r.lo>=0n&&r.hi<BigInt(minimumRecords);
             if(certain)stats.directFieldAccesses++;
-            writes.push(certain?write:[...valid(r),0x04,VOID,...write,0x0b]);
+            writes.push(certain?write:[...valid(r,owner),0x04,VOID,...write,0x0b]);
           }
         });
         return [...before,...state(base),...writes.reverse().flat()];
@@ -493,7 +518,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       fail("collection is not a linear update of the owned region");
     }
     function reported(e){
-      if(e.op==="var"){array(e);return i32(0);}
+      if(e.op==="var"){owned(e);return i32(0);}
       if(e.op==="if")return [...scalar(e.args[0]).code,0x04,I32,...reported(e.args[1]),0x05,...reported(e.args[2]),0x0b];
       return [...state(e),...i32(1)];
     }
@@ -554,14 +579,24 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   const guard=code=>[...code,0x04,VOID,0x00,0x0b];
   const wordSignatures={};
   function wrapper({name,fn,domains,plan},words=false){
-    const checks=[
-      ...guard([...get(0),...i32(maxRecords),0x4b]),
-      ...guard([...get(0),0xad,...i64(layout.recordBytes),0x7e,
-        ...(relocatable?[...get(1),0xad,0x7c]:[]),{regionBytes:true},0x56]),
-      ...(relocatable?guard([...get(0),0xad,...i64(layout.recordBytes),0x7e,...get(1),0xad,0x7c,
-        ...i64(4294967296n),0x56]):[]),
-      ...(minimumRecords?guard([...get(0),...i32(minimumRecords),0x49]):[])
-    ],params=regionParams.slice(),args=regionArgs.slice();let param=regionParams.length;
+    const refs=Array.from({length:regionCount(fn)},(_,i)=>regionRef(i));
+    const end=r=>[...get(r.count),0xad,...i64(layout.recordBytes),0x7e,
+      ...(relocatable?[...get(r.base),0xad,0x7c]:[])];
+    const checks=refs.flatMap(r=>[
+      ...guard([...get(r.count),...i32(maxRecords),0x4b]),
+      ...guard([...end(r),{regionBytes:true},0x56]),
+      ...(relocatable?guard([...end(r),...i64(4294967296n),0x56]):[]),
+      ...(minimumRecords?guard([...get(r.count),...i32(minimumRecords),0x49]):[])
+    ]);
+    // The writable first collection cannot overlap any captured immutable
+    // input. Read-only views may alias each other. Check before any store.
+    if(multiRegion&&fn.resultType==="ints")for(const r of refs.slice(1)){
+      const first=refs[0];
+      checks.push(...guard([...get(first.count),0x45,0x45,...get(r.count),0x45,0x45,0x71,
+        ...end(first),...get(r.base),0xad,0x56,0x71,
+        ...end(r),...get(first.base),0xad,0x56,0x71]));
+    }
+    const params=regionParams(fn),args=refs.flatMap(regionWords);let param=params.length;
     for(let j=0;j<fn.parameters.length;j++){
       const p=fn.parameters[j],rep=plan.argumentReps[j];
       if(p.type==="ints")continue;
@@ -587,7 +622,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
       ...(fn.resultType==="int"?cast({...plan.range,code:[]},resultRep):[]),0x0b];
     const index=compiled.length;
     compiled.push({type:[0x60,...vec(params.map(t=>[t])),...vec([[ret]])],body});
-    if(words)wordSignatures[name]={parameters:plan.argumentReps.filter(x=>x!==null),result:resultRep};
+    if(words)wordSignatures[name]={parameters:plan.argumentReps.filter(x=>x!==null),result:resultRep,...(multiRegion?{regions:refs.length}:{})};
     return {name:words?name+"$word":name,index};
   }
   const exports=entryPlans.flatMap(entry=>wordABI?[wrapper(entry),wrapper(entry,true)]:[wrapper(entry)]);
@@ -607,7 +642,7 @@ export function compileNativeRecordBuffer(input,{fields,entries,minimumRecords=0
   const entrypoints=exports.map(e=>({name:e.name,index:remap.get(e.index)}));
   const common={semanticHash:program.semanticHash,recordBytes:layout.recordBytes,
     fields:fields.map(f=>({...f})),entries:entryPlans.map(e=>e.name),wordSignatures:Object.freeze(wordSignatures),
-    optimization:Object.freeze(stats),addressEvidence,...(relocatable?{relocatable:true}:{})};
+    optimization:Object.freeze(stats),addressEvidence,...(relocatable?{relocatable:true}:{}),...(multiRegion?{multiRegion:true}:{})};
   if(target==="x86_64-sysv")return {schema:"gs-code/native-record-machine-v1",target,...common,
     ...compileRecordMachine(selected,entrypoints,{registerAllocation})};
   const bodies=selected.map(c=>c.body.flatMap(x=>typeof x!=="object"?[x]:

@@ -395,3 +395,56 @@ test("collection outputs and scalar demands share a prefix without aliasing late
   assert.equal(e.intermediateMaterializedElements,0);assert.equal(e.hostCalls,5);
   assert.deepEqual(s,Array(2048).fill(-5n));assert.equal(resources.stats().pinnedBytes,0);
 });
+
+
+test("multi-input DAGs reuse prepared versions and retain captured originals",()=>{
+  const p=compileNative([
+    "fn edit(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+    "fn combine(s:ints,i:int,t:ints)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,0));",
+    "fn zip(s:ints,t:ints,n:int)->ints=iterate(combine,n,s,t);",
+    "fn joined(a:ints,b:ints,n:int)->ints=zip(stage(a,n,3),stage(b,n,5),n);",
+    "fn read(a:ints,b:ints,n:int)->int=ints_get(joined(a,b,n),0,0)+ints_get(stage(a,n,3),0,0);",
+    "fn doubled(a:ints,n:int)->ints=zip(stage(a,n,3),stage(a,n,3),n);",
+    "fn measure(a:ints,b:ints,n:int)->int=ints_len(joined(a,b,n))+ints_len(stage(b,n,5));"
+  ].join("\n")),n=2048,a=Array(n).fill(1n),b=Array(n-1).fill(2n),args={a,b,n},
+    requests=[{function:"read",arguments:args},{function:"joined",arguments:args},
+      {function:"doubled",arguments:{a,n}},{function:"measure",arguments:args},
+      {function:"joined",arguments:args}],
+    resources=createNativeResourcePool({maxBytes:1024*1024});
+  const cold=runNativeBatch(p,requests,{resources}),warm=runNativeBatch(p,requests,{resources});
+  const expected=Array(n).fill(11n);expected[n-1]=4n;
+  assert.deepEqual(cold.values,[15n,expected,Array(n).fill(8n),BigInt(2*n-1),expected]);
+  assert.deepEqual(cold.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.deepEqual(warm.values,cold.values);
+  const e=cold.execution.ownedRegion,g=e.versionGraph;
+  assert.equal(e.schema,"gs-code/native-owned-dag-v1");
+  assert.equal(g.stages,4);assert.ok(g.avoidedStages>=5);
+  assert.equal(e.snapshots,2);assert.equal(e.intermediateMaterializedElements,0);
+  assert.equal(e.materializedElements,n*2);assert.equal(cold.values[1],cold.values[4]);
+  assert.ok(g.forkCopies>=1);assert.ok(g.requiredBytes<g.separateVersionBytes);
+  assert.equal(warm.execution.ownedRegion.cached,true);
+  assert.equal(project(p,"read",args,{resources}).value,15n);
+  assert.deepEqual(a,Array(n).fill(1n));assert.deepEqual(b,Array(n-1).fill(2n));
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("multi-input projection handles empty inputs, exact widening, and mathematical overflow fallback",()=>{
+  const p=compileNative([
+    "fn add(s:ints,i:int,t:ints)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,7));",
+    "fn zip(s:ints,t:ints,n:int)->ints=iterate(add,n,s,t);",
+    "fn answer(s:ints,t:ints,n:int)->int=ints_get(zip(s,t,n),0,-1);"
+  ].join("\n")),n=2048,resources=createNativeResourcePool({maxBytes:1024*1024});
+  for(const [s,t,format,expected] of [
+    [Array(n).fill(2n),[],"s32",9n],
+    [[],Array(n).fill(2n),"s32",-1n],
+    [Array(n).fill(2147483647n),Array(n).fill(1n),"safe64",2147483648n],
+    [Array(n).fill(9007199254740991n),Array(n).fill(1n),undefined,9007199254740992n]
+  ]){
+    const args={s,t,n},result=project(p,"answer",args,{resources});
+    assert.equal(result?.execution.format,format);
+    if(result)assert.equal(result.value,expected);
+    assert.equal(runNativeProgram(p,"answer",args),expected);
+    assert.equal(resources.stats().pinnedBytes,0);
+  }
+});

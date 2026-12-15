@@ -304,3 +304,30 @@ test("relocated record entries guard the entire logical span before memory effec
     assert.throws(()=>run.write(...args),WebAssembly.RuntimeError);
   assert.deepEqual(Buffer.from(memory.buffer),before);
 });
+
+
+test("multiple record regions have independent lengths and reject writable aliases before stores",()=>{
+  const p=compileNative([
+    "fn step(s:ints,i:int,t:ints,u:ints)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,0)-ints_get(u,i,0));",
+    "fn mix(t:ints,n:int,s:ints,u:ints)->ints=iterate(step,n,t,s,u);",
+    "fn read(a:ints,b:ints,i:int)->int=ints_get(a,i,100)+ints_get(b,i,200)+ints_len(a)-ints_len(b);"
+  ].join("\n")),c=compileNativeRecordBuffer(p,{fields:[{base:0,stride:4,offset:0,kind:"s32"}],
+    entries:["mix","read"],entryDomains:{mix:{n:[0,16]},read:{i:[-1,16]}},relocatable:true,multiRegion:true,wordABI:true});
+  const {memory,run}=instance(c),words=new Int32Array(memory.buffer);
+  words.fill(-99);words.set([1,2,3,4],0);words.set([10,20],8);words.set([5,7,9],16);
+  run.mix(4,0,2,32,3,64,4n);
+  assert.deepEqual([...words.slice(0,4)],[6,15,-6,4]);
+  assert.deepEqual([...words.slice(8,10)],[10,20]);
+  assert.deepEqual([...words.slice(16,19)],[5,7,9]);
+  assert.equal(run.read(4,0,2,32,3n),206n);
+  assert.equal(run.read(4,0,2,0,0n),14n);
+  const before=Buffer.from(memory.buffer).slice();
+  run.mix(4,0,2,32,2,32,4n);
+  assert.deepEqual(Buffer.from(memory.buffer),before);
+  for(const args of [[4,0,2,4,3,64,4n],[4,0,2,32,3,12,4n],
+    [4,0,2,32,3,words.byteLength-4,4n],[4,0,2,0xfffffffc,3,64,4n]])
+    assert.throws(()=>run.mix(...args),WebAssembly.RuntimeError);
+  assert.deepEqual(Buffer.from(memory.buffer),before);
+  assert.equal(c.wordSignatures.mix.regions,3);
+  assert.equal(c.wordSignatures.read.regions,2);
+});

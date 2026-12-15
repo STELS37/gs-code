@@ -7,6 +7,7 @@ import {compileNativeRecordBuffer,nativeOwnedScalarCut} from "./native-record-bu
 import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {nativeResources,nativeResourceClient,reserveNativeWorkspace} from "./native-resources.mjs";
 import {planStorageTransfers,storageBranchRequirement} from "./native-storage-lifetime.mjs";
+import {nativeMultiRegionCandidate,prepareNativeMultiGraph,nativeMultiGraphEvents} from "./native-owned-graph.mjs";
 
 const SAFE=9007199254740991n,U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
 const programs=new WeakMap();
@@ -238,7 +239,147 @@ function callWords(exports,signatures,name,length,args,base){
 function scalarValue(result,type,signature){
   return type==="bool"?Boolean(result):signature.result==="u32"?BigInt(result>>>0):BigInt(result);
 }
+// The general graph shares the same compiler, variant cache, placement
+// allocator and resource pool as the smaller one-predecessor route.
+const multiPrograms=new WeakMap();
+function tryMultiGraph(program,requests,resources,admitted=false){
+  const functions=new Map(program.functions.map(f=>[f.name,f])),rows=[],snapshots=new Map(),
+    identities=new WeakMap(),rawWitnesses=new WeakMap(),reservations=[];
+  const stats=workspaceStats(),workspace=regionWorkspace(resources,stats);
+  let snapshotBytes=0,kind;
+  function snapshot(input){
+    if(!Array.isArray(input))return;
+    let source=identities.get(input);
+    if(source)return source;
+    const key=inputBucket(input),bucket=snapshots.get(key)??[];
+    source=bucket.find(s=>sameSequence(s.input,input));
+    if(!source){
+      const format=sequenceFormat(input);if(!format)return;
+      const bytes=32+16*input.length,r=reserveNativeWorkspace(resources,"native-owned-input-snapshots",bytes);
+      if(r.status!=="reserved")return;
+      reservations.push(r);snapshotBytes+=bytes;
+      source={input,format};bucket.push(source);snapshots.set(key,bucket);
+      kind=kind===undefined?format:kind===format?kind:"safe64";
+    }
+    identities.set(input,source);return source;
+  }
+  try{
+    for(const request of requests){
+      const fn=admitted?request.fn:functions.get(request?.function);
+      if(!fn||!nativeFunctionTotal(program,fn.name)||
+        !["ints","int","bool"].includes(fn.resultType)||
+        fn.parameters.some(p=>!["ints","int","bool"].includes(p.type)))return;
+      let env=admitted?request.env:undefined;
+      if(!env){
+        let rawInputs=[];
+        try{env=nativeArguments(fn,request.arguments,{sequenceWitness:raw=>{
+          rawInputs.push(raw);return rawWitnesses.get(raw);
+        }});}catch(error){if(error instanceof NativeArgumentError)return;throw error;}
+        let i=0;
+        for(const p of fn.parameters)if(p.type==="ints")rawWitnesses.set(rawInputs[i++],env.get(p.name));
+      }
+      rows.push({fn,env});
+    }
+    const graph=prepareNativeMultiGraph(program,rows,{snapshot,
+      admitScalar:(v,type)=>type==="bool"?typeof v==="boolean":typeof v==="bigint"&&!!scalarDomain(v)});
+    if(!graph)return;
+    const invocations=graph.nodes.filter(n=>n.fn).concat(graph.demands.filter(d=>d.fn));
+    const projection=invocationProjection(invocations,{relocatable:true,multiRegion:true});
+    if(!projection)return;
+    let plan=multiPrograms.get(program);
+    if(!plan){plan={pools:new WeakMap(),unaccounted:null};multiPrograms.set(program,plan);}
+    const orders=[graph.demands];
+    const addOrder=order=>{
+      if(!orders.some(prior=>prior.every((d,i)=>d===order[i])))orders.push(order);
+    };
+    addOrder(graph.demands.slice().sort((a,b)=>(b.deps?.length??1)-(a.deps?.length??1)||a.index-b.index));
+    // Consume related versions together instead of extending their
+    // lifetimes across every intervening independent demand. This is
+    // a candidate, not a universal optimality claim for arbitrary DAGs.
+    const newest=d=>d.node?.id??d.deps.reduce((id,n)=>Math.max(id,n.id),-1);
+    addOrder(graph.demands.slice().sort((a,b)=>newest(a)-newest(b)||a.index-b.index));
+    const schedules=orders.map(order=>nativeMultiGraphEvents(graph,order));
+    for(const selected of kind==="safe64"?["safe64"]:[kind,"safe64"]){
+      const format=formats[selected],candidates=[];
+      for(const events of schedules){
+        const geometry=events.map(e=>({reads:e.reads,...(e.write===undefined?{}:{
+          write:e.write,bytes:Math.max(1,e.node.length*format.bytes)})}));
+        let layout;
+        try{layout=planStorageTransfers(geometry);}
+        catch(error){if(error.message==="GS storage: no lifetime placement fits arena capacity")continue;throw error;}
+        const copiedBytes=events.reduce((sum,e)=>sum+(e.node?.fn&&!layout.transfers[e.write]?e.node.length*format.bytes:0),0);
+        candidates.push({events,layout,copiedBytes});
+      }
+      candidates.sort((a,b)=>a.layout.requiredBytes-b.layout.requiredBytes||a.copiedBytes-b.copiedBytes);
+      if(!candidates.length)continue;
+      const {events,layout,copiedBytes}=candidates[0];
+      try{
+        const memory=workspace.acquire(Math.ceil(layout.requiredBytes/65536));
+        if(!memory)continue;
+        const variant=getVariant(graph.executable,cacheFor(plan,resources),selected,projection,resources);
+        if(variant.unsupported)continue;
+        const raw=new Uint8Array(memory.buffer),exports=workspace.exports(variant.module),signatures=variant.signatures,
+          offsets=layout.offsets,versions=[],values=[],materialized=new Map();
+        let calls=0,materializedElements=0,collectionOutputs=0,stages=0,forks=0,inputs=0;
+        function call(fn,args,regions){
+          const signature=signatures[fn.name];
+          if(signature.regions!==regions.length)throw Error("GS version graph: invalid region arity");
+          const words=args.map((v,i)=>signature.parameters[i]==="i64"?v:Number(v));
+          calls++;
+          return exports[fn.name+"$word"](...regions.flatMap(r=>[r.length,r.base]),...words);
+        }
+        for(const e of events){
+          if(e.node){
+            const node=e.node,base=offsets[e.write],region={length:node.length,base};
+            versions[e.write]=region;
+            if(node.input){
+              const input=node.input.input,view=new format.Array(memory.buffer,base,input.length);
+              if(selected==="safe64")for(let i=0;i<input.length;i++)view[i]=input[i];
+              else for(let i=0;i<input.length;i++)view[i]=Number(input[i]);
+              inputs++;continue;
+            }
+            const parents=e.reads.map(id=>versions[id]),source=parents[0];
+            if(!layout.transfers[e.write]){
+              raw.copyWithin(base,source.base,source.base+node.length*format.bytes);forks++;
+            }
+            call(node.fn,node.args,[region,...parents.slice(1)]);stages++;
+          }else{
+            const d=e.demand,regions=e.reads.map(id=>versions[id]);
+            if(d.node){
+              const id=e.reads[0],r=regions[0];let value=materialized.get(id);
+              if(!value){
+                value=Object.freeze(Array.from(new format.Array(memory.buffer,r.base,r.length),BigInt));
+                materialized.set(id,value);materializedElements+=r.length;
+              }
+              values[d.index]=value;collectionOutputs++;
+            }else values[d.index]=scalarValue(call(d.fn,d.args,regions),d.fn.resultType,signatures[d.fn.name]);
+          }
+        }
+        return {value:values,execution:{
+          schema:"gs-code/native-owned-dag-v1",backend:"wasm",format:selected,
+          groups:graph.demands.length,consumers:graph.demands.length,producerExecutions:stages,
+          fallbackRequests:0,hostCalls:calls,materializedElements,collectionOutputs,intermediateMaterializedElements:0,
+          iterations:String(graph.iterations),estimatedCopiedElements:String(graph.copies),
+          cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,compiledBytes:variant.bytes,
+          snapshots:inputs,peakSnapshotBytes:snapshotBytes,workspace:stats,
+          versionGraph:{components:1,stages,avoidedStages:graph.sharedStages,avoidedIterations:String(graph.avoidedIterations),
+            edges:events.reduce((sum,e)=>sum+e.reads.length,0),
+            transfers:layout.transfersCount,forkCopies:forks,copiedBytes,
+            requiredBytes:layout.requiredBytes,separateVersionBytes:layout.separateVersionBytes,
+            peakLiveBytes:layout.placement.peakLiveBytes,verifiedPlacements:layout.placement.objects,
+            schedulesCompared:candidates.length}
+        }};
+      }catch(error){
+        if(!(error instanceof RangeError)&&!(error instanceof WebAssembly.RuntimeError))throw error;
+      }
+    }
+  }finally{workspace.close();for(const r of reservations)r.release();}
+}
 export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeResources,force=false}={}){
+  if(nativeMultiRegionCandidate(program,fn)){
+    const graph=tryMultiGraph(program,[{fn,env}],resources,true);
+    if(graph)return {value:graph.value[0],execution:graph.execution};
+  }
   const plan=regionPlan(program,fn,functions);
   if(!plan)return;
   const input=env.get(plan.array);
@@ -358,7 +499,7 @@ function transitionChain(row,functions,program){
   }
   return chain;
 }
-function graphProjection(events){
+function invocationProjection(invocations,options){
   const ranges=new Map();
   function admit(fn,args){
     let row=ranges.get(fn.name);
@@ -372,10 +513,7 @@ function graphProjection(events){
       row.values.set(p.name,prior?[v<prior[0]?v:prior[0],v>prior[1]?v:prior[1]]:[v,v]);
     }
   }
-  for(const event of events){
-    if(event.node?.fn)admit(event.node.fn,event.node.args);
-    if(event.group)for(const row of event.group.rows)if(row.fn.resultType!=="ints")admit(row.fn,row.args);
-  }
+  for(const invocation of invocations)admit(invocation.fn,invocation.args);
   const entries=[...ranges.keys()].sort(),entryDomains=Object.create(null);
   for(const name of entries){
     const domains=Object.create(null),row=ranges.get(name);
@@ -386,7 +524,15 @@ function graphProjection(events){
     }
     entryDomains[name]=domains;
   }
-  return {entries,entryDomains,ownedScalarEntries:"consume",relocatable:true};
+  return {entries,entryDomains,...options};
+}
+function graphProjection(events){
+  const invocations=[];
+  for(const event of events){
+    if(event.node?.fn)invocations.push(event.node);
+    if(event.group)for(const row of event.group.rows)if(row.fn.resultType!=="ints")invocations.push(row);
+  }
+  return invocationProjection(invocations,{ownedScalarEntries:"consume",relocatable:true});
 }
 function versionGraphs(program,rows,functions){
   const roots=new Map(),seen=new Set();
@@ -662,7 +808,12 @@ function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
   }finally{close();}
 }
 export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false}={}){
-  const functions=new Map(program.functions.map(f=>[f.name,f])),values=[],
+  const functions=new Map(program.functions.map(f=>[f.name,f]));
+  if(requests.some(r=>nativeMultiRegionCandidate(program,functions.get(r?.function)))){
+    const graph=tryMultiGraph(program,requests,resources);
+    if(graph)return graph;
+  }
+  const values=[],
     stats={groups:0,consumers:0,hostCalls:0,iterations:0n,copies:0n,cached:true,compileNs:0,materializedElements:0,collectionOutputs:0,
       snapshots:0,peakSnapshotBytes:0,formats:Object.create(null),workspace:workspaceStats(),
       graph:{components:0,stages:0,avoidedStages:0,avoidedIterations:0n,transfers:0,

@@ -352,3 +352,48 @@ test("version placement matches independent live-interval and copy-on-fork check
     assert.equal(storageBranchRequirement(a,b),best);
   }
 });
+
+
+test("multi-predecessor lifetime placement preserves immutable captures and repeated reads",()=>{
+  const events=[{write:0,bytes:24},{write:1,bytes:16},{reads:[0,1],write:2,bytes:24},
+    {reads:[2,2],write:3,bytes:24},{reads:[1,3],write:4,bytes:16},{reads:[4,3]}];
+  const plan=planStorageTransfers(events);
+  assert.deepEqual(plan.lastUses,[3,5,4,6,6]);
+  assert.deepEqual(plan.transfers,[false,false,true,false,true]);
+  assert.equal(plan.offsets[0],plan.offsets[2]);
+  assert.notEqual(plan.offsets[2],plan.offsets[3]);
+  assert.equal(plan.offsets[1],plan.offsets[4]);
+  assert.equal(plan.placement.status,"verified");
+  let seed=0x7842a519;
+  const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return (seed>>>8)%n;};
+  for(let trial=0;trial<48;trial++){
+    const n=16+random(60),events=[],starts=[],ends=[],sizes=[],parents=[];
+    for(let v=0;v<n;v++){
+      const reads=v?Array.from({length:1+random(4)},()=>random(v)):[],
+        bytes=8*(1+random(8)),i=events.length;
+      starts[v]=i;ends[v]=i+1;sizes[v]=bytes;parents[v]=reads;
+      for(const r of reads)ends[r]=i+1;
+      events.push({reads,write:v,bytes});
+      if(v&&random(4)===0){
+        const rs=Array.from({length:1+random(3)},()=>random(v+1));
+        for(const r of rs)ends[r]=events.length+1;
+        events.push({reads:rs});
+      }
+    }
+    const layout=planStorageTransfers(events);
+    assert.deepEqual(layout.lastUses,ends);
+    for(let i=0;i<n;i++){
+      const rs=parents[i],p=rs[0],transfer=p!==undefined&&sizes[p]===sizes[i]&&
+        ends[p]===starts[i]+1&&rs.filter(r=>r===p).length===1;
+      assert.equal(layout.transfers[i],transfer);
+      if(transfer)assert.equal(layout.offsets[i],layout.offsets[p]);
+      for(let j=0;j<i;j++){
+        if(ends[j]<=starts[i]||transfer&&j===p)continue;
+        assert.ok(layout.offsets[j]+sizes[j]<=layout.offsets[i]||
+          layout.offsets[i]+sizes[i]<=layout.offsets[j]);
+      }
+    }
+  }
+  for(const event of [{reads:[0],write:0,bytes:8},{reads:[],read:0,write:0,bytes:8},{reads:[-1],write:0,bytes:8}])
+    assert.throws(()=>planStorageTransfers([event]),/invalid version read/);
+});

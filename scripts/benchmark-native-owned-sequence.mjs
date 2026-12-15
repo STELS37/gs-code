@@ -17,7 +17,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -176,5 +176,48 @@ if(process.argv.includes("--graph")){
       separateMs:median(times.separate),graphMs:median(times.graph),
       speedup:median(times.separate)/median(times.graph),separateStages:2*versions,
       graph,workspace:first.execution.ownedRegion.workspace,checked:true}));
+  }
+}
+
+
+// Compare independent multi-input physical groups with a single shared
+// graph. Both routes use the same machine compiler and exact semantics.
+if(process.argv.includes("--dag")){
+  const source=[
+    "fn edit(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn prep(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+    "fn mix(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,0)+k);",
+    "fn join(s:ints,t:ints,n:int,k:int)->ints=iterate(mix,n,s,t,k);",
+    "fn branch(a:ints,b:ints,n:int,k:int)->ints=join(prep(a,n,3),prep(b,n,5),n,k);",
+    "fn read(a:ints,b:ints,n:int,k:int,j:int)->int=ints_get(branch(a,b,n,k),j,0)+ints_get(prep(a,n,3),j,0);",
+    "fn flag(a:ints,b:ints,n:int,k:int,j:int)->bool=ints_get(branch(a,b,n,k),j,0)>0;"
+  ].join("\n");
+  for(const [n,versions] of [[2048,8],[16384,12]]){
+    const p=compileNative(source),a=Array.from({length:n},(_,i)=>BigInt(i%17-8)),
+      b=Array.from({length:n},(_,i)=>BigInt(i%23-11)),j=n-1;
+    const groups=Array.from({length:versions},(_,k)=>[
+      {function:"read",arguments:{a,b,n,k:k-4,j}},
+      {function:"flag",arguments:{a,b,n,k:k-4,j}}
+    ]);
+    const requests=[0,1].flatMap(i=>groups.map(g=>g[i]));
+    const expected=[...groups.map((_,k)=>2n*a[j]+b[j]+11n+BigInt(k-4)),
+      ...groups.map((_,k)=>a[j]+b[j]+8n+BigInt(k-4)>0n)];
+    const scheduled=()=>runNativeBatch(p,requests),
+      separate=()=>{
+        const outputs=groups.map(g=>runNativeBatch(p,g).values);
+        return [0,1].flatMap(j=>outputs.map(x=>x[j]));
+      };
+    const first=scheduled(),e=first.execution.ownedRegion;
+    assert.deepEqual(first.values,expected);assert.equal(e.schema,"gs-code/native-owned-dag-v1");
+    assert.equal(e.versionGraph.stages,versions+2);
+    assert.equal(e.intermediateMaterializedElements,0);
+    const routes=[["separate",separate],["dag",()=>scheduled().values]],times={separate:[],dag:[]};
+    for(let i=-2;i<7;i++)for(const [name,fn] of i%2?routes.slice().reverse():routes){
+      const r=time(fn);assert.deepEqual(r.value,expected);
+      if(i>=0)times[name].push(r.ms);
+    }
+    console.log(JSON.stringify({workload:"multi-input-graph",length:n,versions,
+      separateMs:median(times.separate),dagMs:median(times.dag),speedup:median(times.separate)/median(times.dag),
+      separateStages:3*versions,graph:e.versionGraph,workspace:e.workspace,checked:true}));
   }
 }

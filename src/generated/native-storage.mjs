@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="f549d3eec3b5c630d8d67cdd6e488fa85ccadff427204a412933ebafa2d3b0c2";
+export const semanticHash="c5e5c24d73af286139bc0efcd70012fcfcd489a156004f46acfb45a02656c67e";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -92,4 +92,13 @@ function f21(p0,p1){
   if(!(((p0>=p1)&&(p1>=(0n)))))throw new NativeCompiledPreconditionError("storage_branch_requirement",new Map([["largest",p0],["second",p1]]));
   return ((p0>=(p1+(1n)))?p0:(p1+(1n)));
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11],["storage_coordinate_width",f12],["storage_record_layout",f13],["storage_link_index",f14],["storage_field_slack",f15],["storage_field_address",f16],["storage_last_use_step",f17],["storage_last_uses",f18],["storage_transfer",f19],["storage_relocated_slack",f20],["storage_branch_requirement",f21]])));
+function f22(p0,p1,p2,p3){
+  return ints_set(p0,p1,ints_get(p3,p2,(0n)));
+}
+function f23(p0,p1,p2){
+  return ((q0,q1,q2)=>{if(q0.length===0)return q1;const r=q1.slice();for(let j=0;j<q0.length;j++){const i=BigInt(j),v=typeof q0==="string"?BigInt(q0.charCodeAt(j)):q0[j];const at=v,item=ints_get(q2,i,(0n));if(at>=0n&&at<BigInt(r.length))r[Number(at)]=item;}return Object.freeze(r);})(p0,p2,p1);
+}
+function f24(p0,p1,p2){
+  return ((p0===(p1+(1n)))&&(p2===(1n)));
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["storage_disjoint",f0],["storage_fits",f1],["storage_align",f2],["storage_tree_step",f3],["storage_tree_apply",f4],["storage_order",f5],["storage_choice",f6],["storage_rotation",f7],["storage_summary_slot",f8],["storage_remaining",f9],["storage_single_rotation_law",f10],["storage_double_rotation_law",f11],["storage_coordinate_width",f12],["storage_record_layout",f13],["storage_link_index",f14],["storage_field_slack",f15],["storage_field_address",f16],["storage_last_use_step",f17],["storage_last_uses",f18],["storage_transfer",f19],["storage_relocated_slack",f20],["storage_branch_requirement",f21],["storage_edge_use_step",f22],["storage_edge_uses",f23],["storage_transfer_edges",f24]])));
