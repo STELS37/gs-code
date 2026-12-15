@@ -107,3 +107,42 @@ test("expansion reuses independent cohorts rather than replaying their measured 
   assert.throws(()=>rankTensorDispatchCohorts([first,[t("baseline",100),t("a",50)]],{baseline:"baseline"}),/duplicate cohort alternative/);
   assert.throws(()=>rankTensorDispatchCohorts([[t("a",50)]],{baseline:"baseline"}),/missing cohort baseline/);
 });
+
+test("passive physical evidence is bounded, rejects unstable samples and prefers only supported gains",async()=>{
+  const {recordNativePhysicalCostFeedback:record,forecastNativePhysicalCostFeedback:forecast,
+    nativePhysicalCostFeedbackBytes:bytes,chooseNativePhysicalCostFeedback:choose}=await import("../src/native-physical-cost.mjs");
+  const shape={shape:[8192,2,1,17],work:278528,bytes:425984};
+  let p;
+  for(const t of [1000,1050,1100])p=record(p,shape,t,2048);
+  assert.equal(p.observations,3);
+  assert.deepEqual(forecast(p,shape),{ns:1050,lowerNs:850,upperNs:1265,measured:true,retainedBytes:2048});
+  const baseline={forecast:forecast(p,shape)},unknown={},fast={forecast:{ns:450,lowerNs:400,upperNs:500}},
+    overlapping={forecast:{ns:700,lowerNs:500,upperNs:950}};
+  assert.equal(choose(baseline,[unknown,overlapping]),baseline);
+  assert.equal(choose(baseline,[unknown,fast]),fast);
+  assert.equal(choose(unknown,[fast]),unknown);
+  p=record(p,shape,10000,2048);
+  assert.equal(forecast(p,shape),undefined);
+  for(let i=0;i<30;i++){
+    const row={shape:[4096+i,2,1,17],work:4096+i,bytes:2048};
+    p=record(p,row,1000+i);
+  }
+  assert.equal(p.rows.length,12);
+  assert.ok(p.rows.every(r=>r.measurements.length<=3));
+  assert.ok(bytes(p)<32*1024);
+  assert.equal(record(p,shape,0),p);
+});
+
+test("passive measurements reuse the canonical physical interpolation law and do not extrapolate",async()=>{
+  const {recordNativePhysicalCostFeedback:record,forecastNativePhysicalCostFeedback:forecast}=await import("../src/native-physical-cost.mjs");
+  let p;
+  for(const s of points){
+    const r=footprint(s);
+    p=record(p,r,law(r));
+  }
+  const target=footprint([5,1024,1536]),estimate=forecast(p,target);
+  assert.ok(estimate);
+  assert.equal(estimate.measured,false);
+  close(estimate.ns,law(target));
+  assert.equal(forecast(p,footprint([17,1024,1536])),undefined);
+});

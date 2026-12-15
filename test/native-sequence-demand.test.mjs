@@ -4004,3 +4004,51 @@ test("observed economy reuses established original laws before creating a redund
     }finally{d.close();}
   }
 });
+
+test("observed physical economy learns only from executed cold groups and preserves warm exact reuse",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    ...[2,-3,5].flatMap((c,i)=>[
+      "fn feedback_step_"+i+"(a:int,x:int,j:int,t:ints)->int=a+("+c+")*ints_get(t,x,0);",
+      "fn feedback_root_"+i+"(s:ints,t:ints,u:ints)->int=fold(feedback_step_"+i+",s,"+(i+7)+",lookup(t,u));"
+    ])
+  ].join("\n")),n=8192,
+    s=Array.from({length:n},(_,i)=>String(i)),t=s.slice(),u=s.map((_,i)=>String(i%37-19)),
+    req=[0,1,2].map(i=>namedRequest("feedback_root_"+i,{s:"s",t:"t",u:"u"})),
+    resources=createNativeResourcePool({maxBytes:32*1024*1024}),
+    options={resources,maxMemoBytes:24*1024*1024};
+  const expected=()=>{
+    const sum=s.reduce((a,x)=>a+BigInt(u[Number(t[Number(x)])]),0n);
+    return [7n+2n*sum,8n-3n*sum,9n+5n*sum];
+  };
+  const d=createNativeRevisionDemand(options);
+  try{
+    let r=d.run(p,req,{initial:{s,t,u}}),samples=r.execution.observedPullCostSamples;
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullBasisRows,n);
+    for(let round=1;round<=4;round++){
+      const inserted=s.map((_,i)=>String((i+round*7919)%n));
+      s.splice(0,n,...inserted);
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{s:{length:n,edits:[[0,n,inserted]]}}]});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(r.execution.observedPullBasisRows,n);
+      assert.equal(r.execution.observedPhysicalReads,2*n);
+      assert.ok(r.execution.observedPullCostProfileBytes<64*1024);
+      samples+=r.execution.observedPullCostSamples;
+    }
+    assert.ok(samples>=3,"real cold groups supply passive measurements");
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullCostSamples,0);
+    assert.equal(r.execution.observedPullBasisRows,0);
+    assert.equal(r.execution.observedPhysicalReads,0);
+    d.resize(0);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullCostSamples,0);
+    assert.equal(r.execution.retainedBytes,0);
+  }finally{d.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
+  assert.equal(resources.stats().pinnedBytes,0);
+});

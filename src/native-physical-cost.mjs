@@ -123,6 +123,74 @@ export function fitNativePhysicalCost(observations,{minShapes=6,maxShapes=48,max
   return Object.freeze({describe:()=>structuredClone(description),estimate});
 }
 
+// Passive evidence from real completed executions. Keep only recent
+// measurements of bounded geometry, never programs, values or payloads.
+// The fitted law is the same physical cost model used by device placement.
+// A rejected or unsupported forecast has no effect on semantic execution.
+const passiveCostModels=new WeakMap(),passiveShapes=12,passiveRepeats=3;
+const passiveKey=r=>JSON.stringify([r.shape,r.work,r.bytes]);
+export function recordNativePhysicalCostFeedback(prior,footprint,ns,retainedBytes){
+  if(!comparable(footprint)||footprint.shape.length>8||!finite(ns)||ns<=0||
+    retainedBytes!==undefined&&!extent(retainedBytes))return prior;
+  const key=passiveKey(footprint),rows=(prior?.rows??[]).filter(r=>r.key!==key),
+    previous=prior?.rows.find(r=>r.key===key),
+    measurements=Object.freeze([...(previous?.measurements??[]),Object.freeze({ns,retainedBytes})].slice(-passiveRepeats)),
+    row=Object.freeze({key,shape:Object.freeze(footprint.shape.slice()),work:footprint.work,bytes:footprint.bytes,measurements});
+  rows.push(row);
+  const retired=rows.length>passiveShapes;
+  if(retired)rows.shift();
+  const observations=(prior?.observations??0)+1,
+    profile=Object.freeze({rows:Object.freeze(rows),observations});
+  let model=prior&&passiveCostModels.get(prior);
+  const prediction=model?.estimate(footprint),
+    stable=r=>Math.max(...r.measurements.map(m=>m.ns))<=3*Math.min(...r.measurements.map(m=>m.ns)),
+    stableWindow=rows.every(stable);
+  if(retired||!stableWindow||prediction&&(ns<prediction.lowerNs*.8||ns>prediction.upperNs*1.25))model=undefined;
+  // Refitting is bounded and amortized. Do not repeatedly fit an
+  // unstable regime between scheduled observations.
+  if(stableWindow&&rows.length>=6&&(prior?.rows.length<6||observations%4===0)){
+    const unique=new Set(rows.map(r=>JSON.stringify(r.shape)));
+    model=unique.size===rows.length?fitNativePhysicalCost(rows.map(r=>({
+      shape:r.shape,work:r.work,bytes:r.bytes,ns:median(r.measurements.map(m=>m.ns))
+    })),{maxShapes:passiveShapes}):undefined;
+  }
+  if(model)passiveCostModels.set(profile,model);
+  return profile;
+}
+export function forecastNativePhysicalCostFeedback(profile,footprint){
+  if(!profile||!comparable(footprint))return;
+  const row=profile.rows.find(r=>r.key===passiveKey(footprint));
+  if(row?.measurements.length===passiveRepeats){
+    const times=row.measurements.map(m=>m.ns),lo=Math.min(...times),hi=Math.max(...times);
+    if(hi>lo*3)return;
+    const memory=row.measurements.map(m=>m.retainedBytes);
+    return {ns:median(times),lowerNs:lo*.85,upperNs:hi*1.15,measured:true,
+      ...(memory.every(extent)?{retainedBytes:median(memory)}:{})};
+  }
+  const estimated=passiveCostModels.get(profile)?.estimate(footprint);
+  return estimated?{...estimated,measured:false}:undefined;
+}
+// This is a conservative accounting estimate for the small numeric
+// profile and its optional fitted model, including duplicate fit rows.
+export function nativePhysicalCostFeedbackBytes(profile){
+  if(!profile)return 0;
+  return 512+profile.rows.reduce((n,r)=>n+384+2*r.key.length+32*r.shape.length+64*r.measurements.length,0)+
+    (passiveCostModels.has(profile)?4096+profile.rows.length*256:0);
+}
+// Cost feedback can overturn a structural choice only with separated
+// empirical intervals on both alternatives. Missing measurements are
+// not treated as zero cost. No alternative is run to obtain evidence.
+export function chooseNativePhysicalCostFeedback(baseline,alternatives){
+  if(!baseline.forecast)return baseline;
+  let best=baseline;
+  for(const candidate of alternatives){
+    if(candidate===baseline||!candidate.forecast)continue;
+    if(candidate.forecast.upperNs<baseline.forecast.lowerNs*.9&&
+      candidate.forecast.upperNs<best.forecast.upperNs)best=candidate;
+  }
+  return best;
+}
+
 // Logical operand extent, not a claim of physical cache traffic. Fit
 // coefficients absorb local vector width, memory hierarchy and thread
 // overhead. Keep kernel/format and alignment regimes separate.

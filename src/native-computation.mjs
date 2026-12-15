@@ -7,7 +7,7 @@ import {isNativeSequence,isNativePersistentSequence,isNativePersistentStorage,na
 import {createNativeSequenceObservations,visitNativeValueObjects,equalNativeObservationPayload} from "./native-read-observation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
-import {nativeResources,nativeResourceClient,reserveNativeWorkspace} from "./native-resources.mjs";
+import {nativeResources,nativeResourceClient,reserveNativeWorkspace,quoteNativeWorkspace} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
 import {digest} from "./snapshot.mjs";
@@ -666,6 +666,19 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       client.update(bytes);stats.peakMemoBytes=Math.max(stats.peakMemoBytes,bytes);
       return summaries.has(key);
     },
+    // Optional planning metadata must not evict an existing numerical
+    // result merely to improve a future decision. Use the same local
+    // accounting and shared pool quotation as ordinary workspace.
+    offer(key,value,payloadBytes){
+      const delta=128+2*key.length+payloadBytes-(summaries.get(key)?.bytes??0);
+      if(bytes+delta>budget)return false;
+      if(delta>0){
+        const quote=quoteNativeWorkspace(resources,delta);
+        if(!quote.feasible||quote.reclaimBytes>0)return false;
+      }
+      return summary.put(key,value,payloadBytes);
+    },
+    usage:()=>({bytes,evictions:stats.evictions}),
     delete(key){
       const prior=summaries.get(key);if(prior){remove(prior,false);client.update(bytes);}
     },
@@ -776,7 +789,7 @@ export function createNativeRevisionDemand(options={}){
       try{
         let result,count=requests.length;
         if(sequence!==undefined){
-          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0,retainHistory:true,jointMoments:options.jointMoments!==false,observedBlocks:options.observedBlocks!==false,residentStreams:options.residentStreams!==false,observedScalarPlans:options.observedScalarPlans!==false,observedPull:options.observedPull!==false,observedPullAdaptive:options.observedPullAdaptive!==false,observedPullAligned:options.observedPullAligned!==false,observedPullReadLaws:options.observedPullReadLaws!==false,observedPullMoments:options.observedPullMoments!==false,observedPullSpan:options.observedPullSpan!==false,observedPullEconomy:options.observedPullEconomy!==false,positionalGuards:options.positionalGuards!==false,alignedStreams:options.alignedStreams!==false,observedFilters:options.observedFilters!==false,keyedFolds:options.keyedFolds!==false,keyedOuter:options.keyedOuter!==false});
+          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0,retainHistory:true,jointMoments:options.jointMoments!==false,observedBlocks:options.observedBlocks!==false,residentStreams:options.residentStreams!==false,observedScalarPlans:options.observedScalarPlans!==false,observedPull:options.observedPull!==false,observedPullAdaptive:options.observedPullAdaptive!==false,observedPullAligned:options.observedPullAligned!==false,observedPullReadLaws:options.observedPullReadLaws!==false,observedPullMoments:options.observedPullMoments!==false,observedPullSpan:options.observedPullSpan!==false,observedPullEconomy:options.observedPullEconomy!==false,observedPullFeedback:options.observedPullFeedback!==false,positionalGuards:options.positionalGuards!==false,alignedStreams:options.alignedStreams!==false,observedFilters:options.observedFilters!==false,keyedFolds:options.keyedFolds!==false,keyedOuter:options.keyedOuter!==false});
           result=sequences.run(program,requests,sequence);
           count*=result.epochs.length;
         }else result={values:evaluateNativeEntries(program,requests,scope.memo)};

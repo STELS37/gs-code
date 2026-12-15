@@ -11,6 +11,7 @@ import {tryNativeResidentAlgebraicGraph,nativeJointMomentCandidate} from "./nati
 import {synthesizeAffineFold,synthesizeObservedAffineFold,synthesizeObservedAdditiveBasis,synthesizeObservedMomentSpan,observedMomentRowCost,synthesizeAffineIndexPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
+import {recordNativePhysicalCostFeedback,forecastNativePhysicalCostFeedback,nativePhysicalCostFeedbackBytes,chooseNativePhysicalCostFeedback} from "./native-physical-cost.mjs";
 import {mapNativeExpressionGraph,nativeExpressionObjectHash,evaluateNativeGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {validateNativeSequenceDelta,validateNativeEditCoordinates,applyNativeValueDelta} from "./native-sequence-delta.mjs";
 import {isNativeInvocation,encodeNativeValue,nativeRecordFields,nativeScalarProductType,nativeFieldName,nativeSequenceElementType,nativeGenericSequenceType,persistentNativeSequenceValue,nativeCollectionStorage,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
@@ -327,6 +328,8 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   observedPullSpanProofBuilds:0,observedPullSpanProofReuses:0,
   observedPullEconomyCandidates:0,observedPullEconomyDirect:0,observedPullEconomyResident:0,
   observedPullEconomyQuotedRows:0,observedPullEconomyProbes:0,
+  observedPullCostSamples:0,observedPullCostForecasts:0,observedPullCostSelections:0,
+  observedPullCostCpuNs:0,observedPullCostProfileBytes:0,observedPullCostDeclines:0,
   residentStreamDemands:0,residentStreamGroups:0,residentStreamProducerStages:0,
   residentStreamInputReads:0,residentStreamStageEvaluations:0,residentStreamSinkEvaluations:0,
   residentStreamEvaluatedBlocks:0,residentStreamEvaluatedRows:0,residentStreamReusedBlocks:0,
@@ -341,7 +344,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   keyedFoldIndexHits:0,keyedFoldLoadedCells:0,keyedFoldLoadedBlocks:0,keyedFoldAffectedKeys:0,
   keyedFoldRetentionMisses:0,keyedOuterDemands:0,keyedOuterEvaluatedRows:0,keyedOuterReusedRows:0,keyedOuterLookups:0,keyedOuterChecks:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,observedPullFeedback=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[],sharedReadRelations=new WeakSet();
   // Store only sparse changed values, never old input roots or programs.
@@ -1537,7 +1540,65 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         originals.set(identity,{...sink,sinks:[sink]});
       }
       const selected=new Set(),basis=[],recipes=[];
-      const quotes=new Map(),quoteImpacts=new Map();
+      const quotes=new Map(),quoteImpacts=new Map(),feedbackKey="observed-economy:physical-v1";
+      let measurement;
+      // One bounded profile is owned by the ordinary demand scope.
+      // Keep the source/projection topology, not input values or tokens.
+      // Revision changes can therefore teach the cost of the same work.
+      function feedbackRegime(){
+        if(!observedPullFeedback||!retainHistory||!pull.retainEvidence||!scope.budget)return;
+        const sources=new Set(),views=new Set(),drivers=new Set(),seen=new Set(),pending=[];
+        for(const d of originals.values()){
+          const driver=observedSource(d.input);
+          if(!driver)return;
+          drivers.add(String(driver.id));pending.push(d.input,...d.captures);
+        }
+        while(pending.length){
+          const v=pending.pop();
+          if(!v||typeof v!=="object"||seen.has(v))continue;
+          seen.add(v);
+          if(seen.size>128)return;
+          const view=pull.nodes.get(v);
+          if(view){
+            views.add(String(view.identity));pending.push(view.input,...view.captures);
+          }else{
+            const source=observedSource(v);
+            if(!source)return;
+            sources.add(JSON.stringify([source.id,Math.ceil(Math.log2(Math.max(1,v.length)))]));
+          }
+        }
+        const regime=JSON.stringify([[...drivers].sort(),[...sources].sort(),[...views].sort()]);
+        return regime.length<=2048?regime:undefined;
+      }
+      function memoryCharge(bytes){
+        return pull.retainEvidence&&scope.budget?bytes/32*(1+Math.min(32,bytes/scope.budget*8)):0;
+      }
+      function forecast(choice,state){
+        const cost=choice.price;
+        if(!cost.footprint)return;
+        const estimate=forecastNativePhysicalCostFeedback(state?.profiles[choice.kind],cost.footprint);
+        if(!estimate)return;
+        // The same lifecycle memory surcharge is expressed relative
+        // to measured CPU cost. Measured retained growth replaces the
+        // structural estimate only for a comparable, exact footprint.
+        const factor=1+(cost.work-cost.rowWork-memoryCharge(cost.bytes)+
+          memoryCharge(estimate.retainedBytes??cost.bytes))/cost.rowWork;
+        if(!Number.isFinite(factor)||factor<=0)return;
+        metrics.observedPullCostForecasts++;
+        return {ns:estimate.ns*factor,lowerNs:estimate.lowerNs*factor,upperNs:estimate.upperNs*factor};
+      }
+      function choose(choices,baseline,wholeFamily){
+        if(!wholeFamily||!choices.some(c=>c.price.footprint))return baseline;
+        const regime=feedbackRegime();
+        if(regime===undefined)return baseline;
+        const stored=scope.summary.peek(feedbackKey),
+          state=stored?.regime===regime?stored:undefined;
+        for(const choice of choices)choice.forecast=forecast(choice,state);
+        const chosen=chooseNativePhysicalCostFeedback(baseline,choices);
+        if(chosen!==baseline)metrics.observedPullCostSelections++;
+        if(chosen.price.footprint)measurement={regime,state,kind:chosen.kind,price:chosen.price};
+        return chosen;
+      }
       function quote(d){
         if(!quotes.has(d)){
           const q=observedPullEconomy?observedFoldQuote(d,pull,quoteImpacts):{ready:0,probes:0};
@@ -1546,21 +1607,28 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         return quotes.get(d);
       }
       function price(terms,parts){
-        let work=0,ready=0,rows=0,bytes=0;
+        let work=0,ready=0,rows=0,bytes=0,rowWork=0,cold=true;
         for(const d of terms){
           const q=quote(d),missing=q.missing??d.input.length-q.ready;
           ready+=q.ready;rows+=d.input.length;
-          work+=12+4*q.probes+missing*observedMomentRowCost(d.plan.affine.offset);
+          cold&&=missing===d.input.length&&q.ready===0;
+          const weighted=missing*observedMomentRowCost(d.plan.affine.offset);
+          rowWork+=weighted;work+=12+4*q.probes+weighted;
           // Retention is a marginal estimate, not an allocation.
           // Charge the same unit to all candidate representations;
           // under pressure additional contribution vectors are dearer.
           if(pull.retainEvidence)bytes+=24*missing+256*Math.ceil(missing/128);
         }
         for(const r of parts)work+=8+4*r.terms.length+(r.denominator>1n?4:0);
-        if(pull.retainEvidence&&scope.budget)
-          work+=bytes/32*(1+Math.min(32,bytes/scope.budget*8));
+        work+=memoryCharge(bytes);
         metrics.observedPullEconomyCandidates++;
-        return {work,ready,rows};
+        // Only a complete cold execution has this exact logical work
+        // footprint. Sparse repairs keep their existing proof quote.
+        const footprint=observedPullFeedback&&retainHistory&&cold&&terms.length&&rowWork>=65536&&
+          [rowWork,bytes,rows].every(Number.isSafeInteger)?
+          {shape:[group.length,terms.length,new Set(terms.map(d=>d.input)).size,
+            Math.max(1,Math.ceil(rowWork/rows))],work:rowWork,bytes}:undefined;
+        return {work,ready,rows,rowWork,bytes,footprint};
       }
       if(observedPullMoments){
         const moments=new Map(),candidates=[],parents=new Map(),owners=new Map();
@@ -1631,7 +1699,10 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           const original=family.recipes.map(r=>r.d);
           let terms=[...family.moments],parts=family.recipes,spanWidth=0;
           const direct=observedPullEconomy?price(original,[]):undefined,
-            simple=observedPullEconomy?price(terms,parts):undefined;
+            simple=observedPullEconomy?price(terms,parts):undefined,
+            choices=observedPullEconomy?[{kind:"original",terms:original,parts:[],price:direct},
+              {kind:parts.some(r=>r.factored)?"factored":"monomial",terms,parts,price:simple}]:[];
+          let chosenPrice=simple;
           // If the ordinary monomials are already established, do not
           // synthesize another span merely to make the basis smaller.
           if(observedPullSpan&&terms.length>1&&parts.length>1&&
@@ -1661,15 +1732,26 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
                     terms:span.recipes[i].weights.flatMap((coefficient,j)=>coefficient?
                       [{moment:reduced[j],coefficient}]:[])})),
                     rank=observedPullEconomy?price(reduced,reducedParts):undefined;
-                  if(!observedPullEconomy||rank.work<Math.min(direct.work,simple.work)){
-                    terms=reduced;parts=reducedParts;spanWidth=ordered.length;
-                  }
+                  if(observedPullEconomy)choices.push({kind:"span",terms:reduced,parts:reducedParts,price:rank,spanWidth:ordered.length});
+                  else {terms=reduced;parts=reducedParts;spanWidth=ordered.length;}
                 }
               }
             }
           }
-          const chosen=observedPullEconomy?price(terms,parts):undefined;
-          if(observedPullEconomy?chosen.work>=direct.work:terms.length>=parts.length){
+          let useOriginal=false;
+          if(observedPullEconomy){
+            // Preserve the structural choice on ties, then consider
+            // only already measured alternatives with comparable cost.
+            const baseline=choices.reduce((best,c)=>c.price.work<best.price.work?c:best);
+            const winner=choose(choices,baseline,family.recipes.length===originals.size);
+            useOriginal=winner.kind==="original";
+            if(!useOriginal){
+              terms=winner.terms;parts=winner.parts;spanWidth=winner.spanWidth??0;
+            }
+            chosenPrice=winner.price;
+          }
+          const chosen=chosenPrice;
+          if(observedPullEconomy?useOriginal:terms.length>=parts.length){
             metrics.observedPullEconomyDirect+=observedPullEconomy?parts.length:0;
             if(observedPullSpan&&family.moments.size>=parts.length)metrics.observedPullSpanRejections++;
             if(observedPullEconomy&&direct.ready){
@@ -1694,8 +1776,13 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           metrics.observedPullBasisTerms+=terms.length;
         }
       }
-      const transfers=new Map();
-      for(const d of [...originals.values()].filter(d=>!selected.has(d)).concat(basis)){
+      const transfers=new Map(),selectedTerms=[...originals.values()].filter(d=>!selected.has(d)).concat(basis);
+      const before=measurement&&{
+        cpu:process.cpuUsage(),usage:scope.summary.usage(),
+        rows:metrics.observedScalarPlanRows+metrics.observedDirectRows,
+        repairs:metrics.observedPatchedRows,misses:metrics.observedRetentionMisses
+      };
+      for(const d of selectedTerms){
         const {input,step,seed,captures,plan}=d;
         let column=columnIds.get(input);
         if(column===undefined){column=columns.length;columnIds.set(input,column);columns.push(input);}
@@ -1825,6 +1912,25 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             total/=denominator;
           }
           for(const sink of d.sinks)sink.pending=sink.seed+prefix+total;
+        }
+        if(before&&demands.every(d=>d.kernel.context)&&!work.reusedBlocks&&
+          metrics.observedPatchedRows===before.repairs&&metrics.observedRetentionMisses===before.misses&&
+          metrics.observedScalarPlanRows+metrics.observedDirectRows-before.rows===measurement.price.rows){
+          const cpu=process.cpuUsage(before.cpu),ns=(cpu.user+cpu.system)*1000,usage=scope.summary.usage(),
+            retainedBytes=usage.evictions===before.usage.evictions&&usage.bytes>=before.usage.bytes?
+              usage.bytes-before.usage.bytes:undefined;
+          if(ns>=100000){
+            const profiles={...measurement.state?.profiles},
+              prior=profiles[measurement.kind];
+            profiles[measurement.kind]=recordNativePhysicalCostFeedback(prior,measurement.price.footprint,ns,retainedBytes);
+            const bytes=256+2*measurement.regime.length+Object.values(profiles).reduce((n,p)=>n+nativePhysicalCostFeedbackBytes(p),0);
+            if(bytes<=scope.budget/64&&scope.summary.offer(feedbackKey,Object.freeze({
+              regime:measurement.regime,profiles:Object.freeze(profiles)
+            }),bytes)){
+              metrics.observedPullCostSamples++;metrics.observedPullCostCpuNs+=ns;
+              metrics.observedPullCostProfileBytes+=bytes;
+            }else metrics.observedPullCostDeclines++;
+          }
         }
       }finally{pull.alignedEvidence=undefined;closeRow?.();}
     }
