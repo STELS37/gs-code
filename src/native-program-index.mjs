@@ -11,7 +11,7 @@ import {hashObject} from "./snapshot.mjs";
 import {emptyNativePostingGroup,createNativeMemoryPostings,nativeMemorySelectionDomains,
   nativeMemorySelectionKeys,nativeMemorySelectionKey,validateNativeMemorySummary} from "./native-memory-postings.mjs";
 import {nativeVerifiedBlockBytes,readNativeVerifiedBlock} from "./native-journal-pack.mjs";
-import {createNativeIndexSearchWindow} from "./native-index-search.mjs";
+import {createNativeIndexSearchWindow,openNativeMappedIndexSearch} from "./native-index-search.mjs";
 import {nativeObjectPageSize,nativeObjectRecordStream,writeNativeObjectRecordStream,readNativeObjectRecordStream,
   readVerifiedNativeObjectPage,openNativeObjectPageDirectory} from "./native-journal-object-pages.mjs";
 
@@ -972,21 +972,20 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
     // each 16-bit prefix. One byte per object can prove an absent 24-bit
     // prefix without any file read. Positive candidates still compare
     // every byte of the SHA-256 identity before returning an ordinal.
-    function narrowedStart(p){
+    function narrowedStart(p,value=key[discriminatorAt]){
       let lo=directory[p],hi=directory[p+1];
       if(!discriminators)return lo;
-      const value=key[discriminatorAt];
       while(lo<hi){
         const mid=lo+Math.floor((hi-lo)/2);
         if(discriminators[mid]<value)lo=mid+1;else hi=mid;
       }
       return lo;
     }
-    function narrowedEnd(p,first){
+    function narrowedEnd(p,first,value=key[discriminatorAt]){
       const end=directory[p+1];
       if(!discriminators)return end;
       let at=first;
-      while(at<end&&discriminators[at]===key[discriminatorAt])at++;
+      while(at<end&&discriminators[at]===value)at++;
       return at;
     }
     function searchPrefix(p){
@@ -1097,6 +1096,30 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
       return result;
     }
     const reader=Object.freeze({count,find,findMany:values=>findMany(values),
+      // The fully checked immutable generation may be borrowed by a
+      // native file-backed session. The existing exact prefix router is
+      // shared; there is no extra key table or index file. The session
+      // owns its lease independently of this synchronous reader.
+      async openMappedLookup(options={}){
+        this.assertStable();
+        const mapped=await openNativeMappedIndexSearch({...options,fileDescriptor:fd,offset:start,rows:count,entryBytes:sharedEntry});
+        let closed=false;
+        return Object.freeze({pid:mapped.pid,manifest:mapped.manifest,capacity:mapped.capacity,
+          async findMany(values){
+            if(closed)fail("closed mapped lookup");
+            if(!Array.isArray(values))fail("expected mapped key demand");
+            return mapped.findKeys(values,(bytes,at)=>{
+              const p=prefixOf(bytes,at),value=bytes[at+discriminatorAt],
+                lo=narrowedStart(p,value),hi=narrowedEnd(p,lo,value);
+              if(lo===hi)return false;
+              bytes.writeUInt32LE(lo,at+32);bytes.writeUInt32LE(hi,at+36);
+              return true;
+            });
+          },
+          stats:mapped.stats,
+          close(){closed=true;return mapped.close();},
+          abort(){closed=true;return mapped.abort();}});
+      },
       *sortedKeys(){
         this.assertStable();
         const buffer=Buffer.allocUnsafe(2048*sharedEntry);

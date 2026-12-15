@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,readFileSync,writeFileSync,readdirSync} from "node:fs";
+import {mkdtempSync,rmSync,readFileSync,writeFileSync,readdirSync,unlinkSync} from "node:fs";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {compileNative} from "../src/native-language.mjs";
@@ -954,4 +954,28 @@ test("native packed search participates in shared program batch lookup with exac
       assert.equal(positions[262145],undefined);
     }
   }finally{normal.reader.close();native.reader.close();locations.clear();}
+});
+
+test("a fully checked shared catalog lends its immutable inode to the native mapped lookup",{skip:process.platform!=="linux"||process.arch!=="x64"},async t=>{
+  const dir=fixture(t),count=18000,locations=createNativeProgramLocations(),
+    keys=Array.from({length:count},(_,i)=>hashObject(["mapped shared lookup",i]));
+  for(const key of keys)locations.appendVerified(key);
+  const raw=encodeNativeProgramIndex([{revision:0,root:keys[0],semanticHash:keys[0],objectStart:0,objectCount:count}],
+    locations,new Map(),new Map()),codec=createNativeSharedProgramIndexCodec(dir,{minObjects:1}),stage=codec.stage(raw,0);
+  stage.publish();
+  const reader=codec.open(stage.descriptor,0).reader;
+  let mapped;
+  try{
+    mapped=await reader.openMappedLookup({capacity:1024,timeout:10000});
+    const requests=Array.from({length:12003},(_,i)=>i%13===0?null:i%11===0?hashObject(["absent mapped",i]):keys[(i*37)%count]),
+      expected=reader.findMany(requests),before=reader.stats().reads;
+    assert.deepEqual(await mapped.findMany(requests),expected);
+    assert.equal(reader.stats().reads,before);
+    assert.ok(mapped.stats().queries>10000);
+    reader.close();
+    const file=path.join(dir,readdirSync(dir).find(name=>name.startsWith(".index-")));
+    unlinkSync(file);
+    assert.deepEqual(await mapped.findMany([keys[0],keys[count-1],keys[0],null]),[0,count-1,0,undefined]);
+    await mapped.close();mapped=undefined;
+  }finally{reader.close();if(mapped)await mapped.abort();locations.clear();}
 });
