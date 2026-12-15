@@ -164,33 +164,64 @@ export function nativeJournalStorage(commits,throughRevision=Number.MAX_SAFE_INT
 // representation. Hash a shared packed inode once and never inflate it.
 // An open descriptor couples the inode identity to the bytes being read;
 // concurrent physical replacement can only invalidate the optional cache.
-export function nativeJournalPrefixDigest(directory,revision,{from=0}={}){
+// A recovery session can retain a bounded set of physical fingerprints.
+// Every use still opens the actual slot and checks its full inode metadata;
+// this is not a persisted authority or a shortcut for first verification.
+export function createNativeJournalFingerprintCache(maxFiles=4096){
+  if(!Number.isSafeInteger(maxFiles)||maxFiles<0)throw new Error("Invalid journal fingerprint cache size");
+  const entries=new Map();
+  return Object.freeze({
+    get(key){
+      const value=entries.get(key);
+      if(value!==undefined){entries.delete(key);entries.set(key,value);}
+      return value;
+    },
+    set(key,value){
+      if(!maxFiles)return;
+      entries.delete(key);entries.set(key,value);
+      if(entries.size>maxFiles)entries.delete(entries.keys().next().value);
+    },
+    get size(){return entries.size;},
+    clear(){entries.clear();}
+  });
+}
+export function nativeJournalPrefixDigest(directory,revision,{from=0,fingerprints}={}){
   if(!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(from)||from<0||from>revision)
     throw new Error("Invalid native journal digest revision");
-  const digest=createHash("sha256"),seen=new Map(),buffer=Buffer.allocUnsafe(64*1024);
-  let bytes=0;
+  const digest=createHash("sha256"),seen=new Map(),buffer=Buffer.allocUnsafe(64*1024),
+    physicalIdentity=s=>inode(s)+":"+s.size+":"+s.mtimeNs+":"+s.ctimeNs+":"+s.birthtimeNs;
+  let bytes=0,hashedBytes=0,reusedFiles=0;
   // Retained generations have an independently verified base record.
   // Their derived indexes need not visit the obsolete occupied CAS slots.
   for(let n=from;n<=revision;n++){
     const fd=openSync(path.join(directory,fileName(n)),"r");
     try{
-      const s=fstatSync(fd,{bigint:true}),key=inode(s)+":"+s.size+":"+s.mtimeNs+":"+s.birthtimeNs;
+      const s=fstatSync(fd,{bigint:true}),key=physicalIdentity(s);
       if(!s.isFile())throw new Error("Invalid native journal digest slot");
       let value=seen.get(key);
       if(value===undefined){
-        const h=createHash("sha256");let length=0;
-        for(let size=readSync(fd,buffer,0,buffer.length,null);size;size=readSync(fd,buffer,0,buffer.length,null)){
-          h.update(buffer.subarray(0,size));length+=size;
+        value=fingerprints?.get(key);
+        if(value!==undefined)reusedFiles++;
+        else{
+          const h=createHash("sha256");let length=0;
+          for(let size=readSync(fd,buffer,0,buffer.length,null);size;size=readSync(fd,buffer,0,buffer.length,null)){
+            h.update(buffer.subarray(0,size));length+=size;
+          }
+          if(BigInt(length)!==s.size)throw new Error("Native journal representation changed during digest");
+          value=h.digest("hex");hashedBytes+=length;
         }
-        const after=fstatSync(fd,{bigint:true});
-        if(BigInt(length)!==s.size||after.size!==s.size||after.mtimeNs!==s.mtimeNs)
+        // ctime is required even if the writer restores the original
+        // mtime. Legitimate hard-link changes may cause a cache miss.
+        if(physicalIdentity(fstatSync(fd,{bigint:true}))!==key)
           throw new Error("Native journal representation changed during digest");
-        value=h.digest("hex");seen.set(key,value);bytes+=length;
+        fingerprints?.set(key,value);
+        seen.set(key,value);bytes+=Number(s.size);
       }
       digest.update(String(n)+":"+value+"\n");
     }finally{closeSync(fd);}
   }
-  return {digest:digest.digest("hex"),physicalFiles:seen.size,bytes};
+  return {digest:digest.digest("hex"),physicalFiles:seen.size,bytes,
+    ...(fingerprints?{hashedBytes,reusedFiles}: {})};
 }
 function replaceLink(anchor,file,directory){
   const temporary=path.join(directory,".stage-pack-link-"+randomUUID());

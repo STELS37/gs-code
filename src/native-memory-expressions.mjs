@@ -346,5 +346,6 @@ export function createNativeMemoryExpressions({programObjects,shareProgramExpres
   }
   return Object.freeze({encode,decodePool,expandGoal,observe,stats,reset,restore,
     indexStorage:()=>locations.stats(),
+    sortedSnapshot:()=>({stats:stats(),locations:locations.sortedSource()}),
     snapshot:()=>({stats:stats(),locations:Array.from(locations,([key,location])=>[key,...location])})});
 }

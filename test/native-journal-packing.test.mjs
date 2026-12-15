@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,rmSync,readFileSync,writeFileSync,renameSync,statSync,readdirSync,openSync,closeSync,writeSync,unlinkSync} from "node:fs";
+import {mkdtempSync,rmSync,readFileSync,writeFileSync,renameSync,statSync,readdirSync,openSync,closeSync,writeSync,unlinkSync,utimesSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
 import {execFile} from "node:child_process";
@@ -10,7 +10,7 @@ import {fileURLToPath} from "node:url";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {openNativeJournal,NativeJournalConflict} from "../src/native-journal.mjs";
-import {nativeJournalPackSize as size} from "../src/native-journal-pack.mjs";
+import {nativeJournalPackSize as size,createNativeJournalFingerprintCache} from "../src/native-journal-pack.mjs";
 import {compileNative} from "../src/native-language.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
@@ -240,4 +240,28 @@ for(const orphan of [false,true])test("retention detaches a legacy "+(orphan?"or
   assert.equal(reopened.latestRetention().head.revision,17);
   assert.equal(reopened.read(size+1).recordHash,next.recordHash);
   assert.equal(reopened.retirePrefix(reopened.latestRetention().head).removed,0);
+});
+
+test("bounded physical fingerprint reuse preserves exact prefix identity and invalidates changed inodes",t=>{
+  const dir=fixture(t),j=openNativeJournal(dir,{...opts,initial:{index:0}});
+  const {head}=fill(j,2*size+3);
+  j.compact(head);
+  const fingerprints=createNativeJournalFingerprintCache(16),revision=head.revision;
+  const baseline=j.prefixDigest(revision),first=j.prefixDigest(revision,{fingerprints}),again=j.prefixDigest(revision,{fingerprints});
+  assert.equal(first.digest,baseline.digest);assert.equal(first.bytes,baseline.bytes);
+  assert.equal(first.hashedBytes,baseline.bytes);assert.equal(first.reusedFiles,0);
+  assert.equal(again.digest,baseline.digest);assert.equal(again.bytes,baseline.bytes);
+  assert.equal(again.hashedBytes,0);assert.equal(again.reusedFiles,baseline.physicalFiles);
+  const suffix=j.prefixDigest(revision,{from:revision-1,fingerprints});
+  assert.equal(suffix.digest,j.prefixDigest(revision,{from:revision-1}).digest);
+  assert.equal(suffix.hashedBytes,0);
+  const last=file(dir,revision),before=statSync(last),data=readFileSync(last);
+  data[data.length-2]^=1;writeFileSync(last,data);
+  utimesSync(last,before.atime,before.mtime);
+  const changed=j.prefixDigest(revision,{fingerprints});
+  assert.notEqual(changed.digest,baseline.digest);assert.equal(changed.hashedBytes,data.length);
+  assert.equal(changed.digest,j.prefixDigest(revision).digest);
+  const small=createNativeJournalFingerprintCache(1);
+  assert.equal(j.prefixDigest(revision,{fingerprints:small}).digest,changed.digest);assert.equal(small.size,1);
+  assert.equal(j.prefixDigest(revision,{fingerprints:small}).digest,changed.digest);assert.equal(small.size,1);
 });

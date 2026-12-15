@@ -1,6 +1,6 @@
 // Shared recovery protocol for immutable, derived journal indexes.
 import {deflateRawSync,inflateRawSync} from "node:zlib";
-import {nativeJournalPackSize} from "./native-journal-pack.mjs";
+import {nativeJournalPackSize,createNativeJournalFingerprintCache} from "./native-journal-pack.mjs";
 
 const hash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
 const natural=value=>Number.isSafeInteger(value)&&value>=0;
@@ -16,7 +16,12 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
     !natural(throughRevision)||throughRevision<baseHead.revision)
     fail("invalid checkpoint configuration");
   const base=baseHead.revision?{revision:baseHead.revision,recordHash:baseHead.recordHash}:undefined,
-    physicalDigest=revision=>journal.prefixDigest(revision,base?{from:base.revision}:undefined),
+    fingerprints=createNativeJournalFingerprintCache(),checks={passes:0,hashedBytes:0,reusedFiles:0},
+    physicalDigest=revision=>{
+      const result=journal.prefixDigest(revision,{from:base?.revision??0,fingerprints});
+      checks.passes++;checks.hashedBytes+=result.hashedBytes;checks.reusedFiles+=result.reusedFiles;
+      return result;
+    },
     inGeneration=checkpoint=>checkpoint&&checkpoint.head.revision>=baseHead.revision&&
       checkpoint.head.revision<=throughRevision;
   let status,source,target,restored,checkpointRevision;
@@ -74,9 +79,10 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
     }
     return head;
   }
-  function atRevision(head,encode,adopt){
+  function atRevision(head,encode,adopt,{stageDirect}={}){
     if(!source||head.revision!==target)return;
     const captured=source;source=undefined;
+    let direct,published;
     try{
       // Genesis is read by openNativeJournal before the prefix capture.
       // Recheck its exact identity before certifying the replayed prefix.
@@ -86,32 +92,50 @@ export function createNativeJournalIndexRecovery(journal,{schema,enabled=true,au
         restored&&physicalDigest(restored.revision).digest!==restored.digest)
         fail("checkpoint source changed during replay");
       journal.sync();
-      const raw=encode(),envelope={schema,sourceDigest:captured.digest,rawBytes:raw.length,...(base?{base}:{})};
-      let staged=shared?.stage(raw,target),payload,estimate;
-      if(staged){
-        payload={...envelope,shared:staged.descriptor};
-        estimate=staged.bytes+Buffer.byteLength(JSON.stringify(payload))+512;
-        if(estimate>captured.bytes*maxRatio)staged=undefined;
-      }
-      if(!staged){
-        payload={...envelope,compressed:deflateRawSync(raw).toString("base64")};
-        estimate=Buffer.byteLength(JSON.stringify(payload))+512;
+      const envelope=rawBytes=>({schema,sourceDigest:captured.digest,rawBytes,...(base?{base}:{})});
+      let raw,staged,payload,estimate;
+      const useShared=candidate=>{
+        if(!candidate)return false;
+        payload={...envelope(candidate.rawBytes??raw?.length),shared:candidate.descriptor};
+        estimate=candidate.bytes+Buffer.byteLength(JSON.stringify(payload))+512;
+        if(estimate>captured.bytes*maxRatio)return false;
+        staged=candidate;return true;
+      };
+      direct=stageDirect?.(target);
+      if(!useShared(direct)){
+        direct?.discard?.();
+        raw=encode();
+        // A direct candidate already established the exact file size.
+        // If it was uneconomic, do not reconstruct that same file again.
+        if(direct||!useShared(shared?.stage(raw,target))){
+          payload={...envelope(raw.length),compressed:deflateRawSync(raw).toString("base64")};
+          estimate=Buffer.byteLength(JSON.stringify(payload))+512;
+        }
       }
       if(estimate>captured.bytes*maxRatio){
         status={...status,status:status?.status??"not-beneficial",estimatedBytes:estimate,consideredRevision:target};return;
       }
-      staged?.publish();
+      published=staged?.publish({adopt:!!adopt});
       const result=journal.checkpoint(head,payload);
       if(!result.superseded){
         status={status:"created",revision:target,sourceBytes:captured.bytes,
-          sourceFiles:captured.physicalFiles,checkpointBytes:journal.checkpointStorage().storedBytes};
+          sourceFiles:captured.physicalFiles,checkpointBytes:journal.checkpointStorage().storedBytes,
+          ...(staged?.metrics?{construction:staged.metrics}:{})};
         if(staged&&adopt){
-          const opened=shared.open(staged.descriptor,target);
-          try{adopt(opened.reader);}
+          const opened=published??shared.open(staged.descriptor,target);
+          published=undefined;
+          try{adopt(opened.reader,opened);}
           catch(error){opened.reader.close();throw error;}
         }
       }
     }catch(error){status={...status,status:status?.status??"unavailable",maintenanceError:String(error.message??error)};}
+    finally{
+      // A derived attachment is optional maintenance. Its cleanup must
+      // not change the outcome of the authoritative journal operation.
+      try{published?.reader.close();direct?.discard?.();}
+      catch(error){status={...status,status:status?.status??"unavailable",maintenanceError:String(error.message??error)};}
+    }
   }
-  return Object.freeze({begin,atRevision,restorePrefix,willBuild:()=>!!source,stats:()=>status});
+  return Object.freeze({begin,atRevision,restorePrefix,willBuild:()=>!!source,stats:()=>status&&{
+    ...status,verification:{...checks,cachedFiles:fingerprints.size}}});
 }

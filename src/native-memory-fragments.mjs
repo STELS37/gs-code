@@ -208,6 +208,7 @@ export function createNativeMemoryFragments({deduplicateExpressions=true,preferP
     expressions.restore(snapshot.expressions,summaries,shared?.expressions);
   }
   return Object.freeze({encode,decode,observe,rememberSource,stats,reset,restore,
+    sortedSnapshot:()=>({fragments:{stats:stats(),locations:locations.sortedSource()},expressions:expressions.sortedSnapshot()}),
     snapshot:()=>({stats:stats(),locations:Array.from(locations,([key,location])=>[key,...location]),expressions:expressions.snapshot()}),
     indexStorage:()=>({fragments:locations.stats(),expressions:expressions.indexStorage()}),
     requiresVerification:payload=>Array.isArray(payload)&&[memoryExpressionSchema,memorySharedExpressionSchema].includes(payload[0]),

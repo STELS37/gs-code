@@ -41,10 +41,129 @@ function validate(record){
   }else fail("unknown record kind");
   return record;
 }
+// Semantic selections use one logical record sequence. Small groups
+// share a slab, dense groups use bit ranges, and sparse groups keep exact
+// numeric membership. The representation follows actual group geometry.
+export function createNativeMemoryPostings(){
+  const groups=new Map(),empty=Object.freeze({size:0,has:()=>false,*[Symbol.iterator](){}});
+  const slotsPerPage=1024;
+  let pages=[],free=[],nextSlot=0,entries=0,bytes=0,singletons=0,smallGroups=0,denseGroups=0,sparseGroups=0;
+  function smallSlot(handle){
+    const ordinal=-handle-1;
+    return [pages[Math.floor(ordinal/slotsPerPage)],(ordinal%slotsPerPage)*4];
+  }
+  function allocateSmall(a,b){
+    const ordinal=free.length?free.pop():nextSlot++;
+    const page=Math.floor(ordinal/slotsPerPage),offset=(ordinal%slotsPerPage)*4;
+    let cells=pages[page];
+    if(!cells){cells=pages[page]=new Uint32Array(64*4);bytes+=cells.byteLength;}
+    if(offset+4>cells.length){
+      const grown=new Uint32Array(Math.min(slotsPerPage*4,cells.length*2));
+      grown.set(cells);bytes+=grown.byteLength-cells.byteLength;pages[page]=cells=grown;
+    }
+    cells[offset]=a;cells[offset+1]=b;cells[offset+2]=cells[offset+3]=0;
+    smallGroups++;return -ordinal-1;
+  }
+  function releaseSmall(handle){
+    const [cells,at]=smallSlot(handle);cells.fill(0,at,at+4);
+    free.push(-handle-1);smallGroups--;
+  }
+  function sparse(values,first,last){
+    sparseGroups++;return {kind:"sparse",values,first,last,size:values.size};
+  }
+  function* denseValues(row){
+    const {words,first}=row;
+    for(let i=0;i<words.length;i++){
+      let word=words[i];
+      while(word){
+        const bit=31-Math.clz32(word&-word);
+        yield first+i*32+bit;word=(word&(word-1))>>>0;
+      }
+    }
+  }
+  function dense(row){
+    const words=new Uint32Array(Math.floor((row.last-row.first)/32)+1);
+    for(const sequence of row.values){
+      const offset=sequence-row.first;words[Math.floor(offset/32)]|=1<<(offset%32);
+    }
+    bytes+=words.byteLength;sparseGroups--;denseGroups++;
+    return {kind:"dense",words,first:row.first,last:row.last,size:row.size};
+  }
+  function append(key,sequence){
+    if(!rev(sequence)||sequence<1)fail("invalid posting sequence");
+    const prior=groups.get(key);
+    if(prior===undefined){groups.set(key,sequence);entries++;singletons++;return;}
+    if(typeof prior==="number"){
+      if(prior>0){
+        if(sequence===prior)return;
+        if(sequence<prior)fail("posting order changed");
+        groups.set(key,sequence<=0xffffffff?allocateSmall(prior,sequence):sparse(new Set([prior,sequence]),prior,sequence));
+        singletons--;entries++;return;
+      }
+      const [cells,at]=smallSlot(prior);
+      let size=2;while(size<4&&cells[at+size])size++;
+      const last=cells[at+size-1];
+      if(sequence===last)return;
+      if(sequence<last)fail("posting order changed");
+      if(size<4&&sequence<=0xffffffff)cells[at+size]=sequence;
+      else{
+        const values=new Set(cells.subarray(at,at+size));values.add(sequence);
+        groups.set(key,sparse(values,cells[at],sequence));releaseSmall(prior);
+      }
+      entries++;return;
+    }
+    if(sequence===prior.last)return;
+    if(sequence<prior.last)fail("posting order changed");
+    let row=prior;
+    if(row.kind==="dense"){
+      const offset=sequence-row.first;
+      // A distant new coordinate may make a previously dense range
+      // sparse. Convert before allocating its intervening empty words.
+      if(offset+1>16*(row.size+1)){
+        const values=new Set(denseValues(row));
+        bytes-=row.words.byteLength;denseGroups--;
+        groups.set(key,row=sparse(values,row.first,row.last));
+      }else{
+        const word=Math.floor(offset/32);
+        if(word>=row.words.length){
+          const grown=new Uint32Array(Math.max(word+1,row.words.length*2));
+          grown.set(row.words);bytes+=grown.byteLength-row.words.byteLength;row.words=grown;
+        }
+        row.words[word]|=1<<(offset%32);row.last=sequence;row.size++;entries++;return;
+      }
+    }
+    row.values.add(sequence);row.last=sequence;row.size++;entries++;
+    // Reconsider only at geometrically spaced growth boundaries, not
+    // after every insertion. Membership never becomes probabilistic.
+    if(row.size>=32&&Number.isInteger(Math.log2(row.size))&&row.last-row.first+1<=8*row.size)
+      groups.set(key,dense(row));
+  }
+  function get(key){
+    const row=groups.get(key);
+    if(row===undefined)return empty;
+    if(typeof row==="number"){
+      if(row>0)return {size:1,has:sequence=>sequence===row,*[Symbol.iterator](){yield row;}};
+      const [cells,at]=smallSlot(row);let size=2;while(size<4&&cells[at+size])size++;
+      return {size,has:sequence=>{
+        for(let i=0;i<size;i++)if(cells[at+i]===sequence)return true;return false;
+      },*[Symbol.iterator](){for(let i=0;i<size;i++)yield cells[at+i];}};
+    }
+    if(row.kind==="sparse")return {get size(){return row.size;},has:sequence=>row.values.has(sequence),
+      *[Symbol.iterator](){yield* row.values;}};
+    return {get size(){return row.size;},has(sequence){
+      if(!rev(sequence)||sequence<row.first||sequence>row.last)return false;
+      const offset=sequence-row.first;return (row.words[Math.floor(offset/32)]&(1<<(offset%32)))!==0;
+    },*[Symbol.iterator](){yield* denseValues(row);}};
+  }
+  return Object.freeze({append,get,stats:()=>({groups:groups.size,entries,singletons,smallGroups,denseGroups,sparseGroups,allocatedBytes:bytes}),
+    clear(){groups.clear();pages=[];free=[];nextSlot=entries=bytes=singletons=smallGroups=denseGroups=sparseGroups=0;}});
+}
 export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5,sharedIndexMinObjects=32768,resources}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
-  const index=new Map(),byRevision=new Map(),byFunction=new Map(),byKind=new Map(),byGoal=new Map(),byTask=new Map(),
+  const index=new Map(),sequenceRows=[],byRevision=createNativeMemoryPostings(),byFunction=createNativeMemoryPostings(),
+    byKind=createNativeMemoryPostings(),byGoal=createNativeMemoryPostings(),byTask=createNativeMemoryPostings(),
     forgottenTaskHandoffs=new Map();
+  const summaryAt=sequence=>sequenceRows[sequence-1];
   const newFragments=()=>createNativeMemoryFragments({deduplicateExpressions,preferPackedSize:autoCompact,programObjects,shareProgramExpressions});
   let fragments=newFragments(),catalogResident=false,catalogDemand=false,catalogStats,
     catalogBuilds=0,catalogReleases=0,catalogRestored=0,catalogReplayed=0;
@@ -54,12 +173,8 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     !rev(sharedIndexMinObjects)||sharedIndexMinObjects<1)fail("invalid index checkpoint configuration");
   const sharedIndex=createNativeSharedMemoryIndexCodec(path.join(root,"checkpoints"),{minObjects:sharedIndexMinObjects});
   let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache,pendingProjection;
-  function addIndex(map,key,id){
-    if(!map.has(key))map.set(key,new Set());
-    map.get(key).add(id);
-  }
   function clearIndexes(){
-    index.clear();byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();forgottenTaskHandoffs.clear();
+    index.clear();sequenceRows.length=0;byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();forgottenTaskHandoffs.clear();
     fragments.reset();catalogResident=false;catalogStats=undefined;restoredPrefix=undefined;
     publicationCache?.clear();publicationCache=undefined;pendingProjection=undefined;
     retentionHead=undefined;retainedCount=0;retainedPageHashes=[];
@@ -91,13 +206,13 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       if(restored&&summary.goalsHash!==undefined&&summary.goalsHash!==task?.goalsHash)fail("invalid indexed handoff goal identity");
       if(task)summary.goalsHash=task.goalsHash;
     }
-    index.set(id,{sequence,summary});
-    addIndex(byRevision,revision,id);
-    addIndex(byKind,kind,id);
-    if(kind==="handoff"&&pendingProjection)pendingProjection.unseen.add(id);
-    if(summary.goalsHash)addIndex(byGoal,summary.goalsHash,id);
-    if(kind==="task"||taskId)addIndex(byTask,taskId??id,id);
-    for(const name of functions)addIndex(byFunction,name,id);
+    index.set(id,{sequence,summary});sequenceRows.push(summary);
+    byRevision.append(revision,sequence);
+    byKind.append(kind,sequence);
+    if(kind==="handoff"&&pendingProjection)pendingProjection.unseen.add(sequence);
+    if(summary.goalsHash)byGoal.append(summary.goalsHash,sequence);
+    if(kind==="task"||taskId)byTask.append(taskId??id,sequence);
+    for(const name of functions)byFunction.append(name,sequence);
   }
   function indexRecord(record,sequence){
     validate(record);indexSummary(describe(record),sequence);
@@ -126,10 +241,24 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     if(summary.kind==="task"){const {id,...rest}=summary;return rest;}
     const {goalsHash,...rest}=summary;return rest;
   }
+  const indexSummaries=()=>Array.from(index.values(),({summary})=>encodedSummary(summary));
   function encodeIndex(){
     ensureCatalog();
-    const summaries=Array.from(index.values(),({summary})=>encodedSummary(summary));
-    return Buffer.from(JSON.stringify({summaries,fragments:fragments.snapshot()}),"utf8");
+    return Buffer.from(JSON.stringify({summaries:indexSummaries(),fragments:fragments.snapshot()}),"utf8");
+  }
+  function stageIndex(revision){
+    ensureCatalog();
+    const tables=fragments.indexStorage();
+    if(tables.fragments.objects+tables.expressions.objects<sharedIndexMinObjects)return undefined;
+    return sharedIndex.stageDirect({summaries:indexSummaries(),...fragments.sortedSnapshot()},revision);
+  }
+  function checkpointIndex(recovery=indexRecovery){
+    recovery?.atRevision(head,encodeIndex,(_reader,raw)=>{
+      const snapshot=indexSnapshot(raw),summaries=checkCatalogPrefix(snapshot,head.revision),codec=newFragments();
+      try{codec.restore(snapshot.fragments,summaries,raw.readers);}
+      catch(error){codec.reset();throw error;}
+      fragments.reset();fragments=codec;catalogResident=true;
+    },{stageDirect:stageIndex});
   }
   function releaseCatalog(){
     if(!catalogResident)return false;
@@ -329,7 +458,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     if(recovery.stats()?.status==="reused")head=restored;
     else ingestSnapshot(entry,undefined,recovery.willBuild());
     indexRecovery=recovery;
-    recovery.atRevision(head,encodeIndex);
+    checkpointIndex(recovery);
   }
   function checkpointRetainedCatalog(){
     if(!indexCheckpoints||retentionAdvanced())return;
@@ -341,7 +470,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       try{checkCatalogPrefix(indexSnapshot(raw),revision);}
       finally{raw.reader?.close();}
     },()=>{});
-    indexRecovery=recovery;recovery.atRevision(head,encodeIndex);
+    indexRecovery=recovery;checkpointIndex(recovery);
   }
   function refresh(create=false){return withCatalogWork(()=>refreshInner(create));}
   function refreshInner(create=false){
@@ -398,7 +527,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
             head=journal.cursor(entry);
           }
           replayed++;
-          indexRecovery?.atRevision(head,encodeIndex);
+          checkpointIndex();
         }
         if(replayed)journal.sync();
         if(replayed||opened)lastReplay={records:replayed,...cache.stats(),...(restoredRecords?{restoredRecords}:{})};
@@ -436,8 +565,8 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     const links=new Map(forgottenTaskHandoffs);
     // Explicit handoff tombstones are already in the program journal.
     // Only the late dependent handoffs need a compact identity link.
-    for(const id of byKind.get("handoff")??[]){
-      const taskId=index.get(id).summary.taskId;
+    for(const sequence of byKind.get("handoff")){
+      const {id,taskId}=summaryAt(sequence);
       if(taskId&&snapshot?.taskState?.(taskId).state==="forgotten"&&snapshot.state(id).state!=="forgotten")
         links.set(id,taskId);
     }
@@ -517,31 +646,33 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     // mentioned by subsequent program receipts. No proposal body is loaded.
     if(!pendingProjection||snapshot.revision<pendingProjection.revision){
       const ids=new Set();let examined=0;
-      for(const id of byKind.get("handoff")??[]){
+      for(const sequence of byKind.get("handoff")){
         examined++;
-        if(disposition(snapshot,index.get(id)?.summary).state==="pending")ids.add(id);
+        if(disposition(snapshot,summaryAt(sequence)).state==="pending")ids.add(sequence);
       }
       pendingProjection={ids,revision:snapshot.revision,unseen:new Set(),
         builds:(pendingProjection?.builds??0)+1,last:{examined,mode:"initial"}};
     }else{
       const {ids,unseen}=pendingProjection,affected=new Set(unseen);
-      for(const id of snapshot.changesSince(pendingProjection.revision))
-        if(index.has(id))affected.add(id);
+      for(const id of snapshot.changesSince(pendingProjection.revision)){
+        const sequence=index.get(id)?.sequence;
+        if(sequence!==undefined)affected.add(sequence);
+      }
       for(const taskId of snapshot.changedTasksSince?.(pendingProjection.revision)??[])
-        for(const id of byTask.get(taskId)??[])if(index.get(id)?.summary.kind==="handoff")affected.add(id);
+        for(const sequence of byTask.get(taskId))if(summaryAt(sequence).kind==="handoff")affected.add(sequence);
       let reorder=false;
       // New memory rows have monotonically increasing sequence numbers.
       // A restored old handoff can precede them; preserve authoring order
       // for pagination regardless of the order of program transactions.
-      for(const id of affected){
-        if(disposition(snapshot,index.get(id)?.summary).state==="pending"){
-          if(!ids.has(id)){
-            ids.add(id);
-            if(!unseen.has(id))reorder=true;
+      for(const sequence of affected){
+        if(disposition(snapshot,summaryAt(sequence)).state==="pending"){
+          if(!ids.has(sequence)){
+            ids.add(sequence);
+            if(!unseen.has(sequence))reorder=true;
           }
-        }else ids.delete(id);
+        }else ids.delete(sequence);
       }
-      if(reorder)pendingProjection.ids=new Set([...ids].sort((a,b)=>index.get(a).sequence-index.get(b).sequence));
+      if(reorder)pendingProjection.ids=new Set([...ids].sort((a,b)=>a-b));
       unseen.clear();pendingProjection.revision=snapshot.revision;
       pendingProjection.last={examined:affected.size,mode:"incremental"};
     }
@@ -577,8 +708,8 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     taskDependents(ids){
       if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid task identities");
       refresh();const snapshot=handoffSnapshot?.();
-      return new Map(ids.map(taskId=>[taskId,[...(byTask.get(taskId)??[])]
-        .filter(id=>index.get(id)?.summary.kind==="handoff"&&disposition(snapshot,index.get(id).summary).state!=="forgotten")]));
+      return new Map(ids.map(taskId=>[taskId,Array.from(byTask.get(taskId),summaryAt)
+        .filter(summary=>summary.kind==="handoff"&&disposition(snapshot,summary).state!=="forgotten").map(summary=>summary.id)]));
     },
     missingHandoffs(ids){
       if(!Array.isArray(ids)||ids.some(id=>!hash(id)))fail("invalid handoff identities");
@@ -595,29 +726,30 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       const selective=revision!==undefined||functionName!==undefined||goalsHash!==undefined||taskId!==undefined;
       const projected=state==="pending"&&typeof snapshot?.changesSince==="function"&&(pendingProjection||!selective);
       if(projected)filters.push(pendingHandoffs(snapshot));
-      else if(kind!==undefined||state!==undefined)filters.push(byKind.get(kind??"handoff")??new Set());
-      if(revision!==undefined)filters.push(byRevision.get(revision)??new Set());
-      if(functionName!==undefined)filters.push(byFunction.get(functionName)??new Set());
-      if(goalsHash!==undefined)filters.push(byGoal.get(goalsHash)??new Set());
-      if(taskId!==undefined)filters.push(byTask.get(taskId)??new Set());
+      else if(kind!==undefined||state!==undefined)filters.push(byKind.get(kind??"handoff"));
+      if(revision!==undefined)filters.push(byRevision.get(revision));
+      if(functionName!==undefined)filters.push(byFunction.get(functionName));
+      if(goalsHash!==undefined)filters.push(byGoal.get(goalsHash));
+      if(taskId!==undefined)filters.push(byTask.get(taskId));
       filters.sort((a,b)=>a.size-b.size);
       const records=[];let total=0;
-      const source=filters[0]??index.keys();
+      function* allSequences(){for(let sequence=1;sequence<=sequenceRows.length;sequence++)yield sequence;}
+      const source=filters[0]??allSequences();
       // The unfiltered queue count is already known; do not walk it for
       // limit:0. Other filters use the smallest applicable semantic index.
       if(projected&&filters.length===1){
         total=source.size;
         if(limit&&offset<total){
           let position=0;
-          for(const id of source){
+          for(const sequence of source){
             if(position++<offset)continue;
-            records.push(structuredClone({...index.get(id).summary,state:"pending"}));
+            records.push(structuredClone({...summaryAt(sequence),state:"pending"}));
             if(records.length===limit)break;
           }
         }
-      }else for(const id of source){
-        if(!filters.every(set=>set.has(id)))continue;
-        const summary=index.get(id).summary;
+      }else for(const sequence of source){
+        if(!filters.every(set=>set.has(sequence)))continue;
+        const summary=summaryAt(sequence);
         const lifecycle=projected?{state:"pending"}:disposition(snapshot,summary);
         if(lifecycle.state==="forgotten"||state!==undefined&&state!==lifecycle.state)continue;
         if(total++>=offset&&records.length<limit)
@@ -625,6 +757,13 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       }
       return {records,total,offset,remaining:Math.max(0,total-offset-records.length),memoryRevision:head?.revision??0,
         ...(snapshot?{headRevision:snapshot.revision}:{})};
+    },
+    selectionStorage(){
+      refresh();
+      const indexes=Object.fromEntries(Object.entries({byRevision,byFunction,byKind,byGoal,byTask})
+        .map(([name,postings])=>[name,postings.stats()]));
+      return {records:sequenceRows.length,indexes,allocatedBytes:Object.values(indexes).reduce((n,row)=>n+row.allocatedBytes,0),
+        entries:Object.values(indexes).reduce((n,row)=>n+row.entries,0)};
     },
     setResourcePool,
     catalogResidency(){refresh();return catalogResidency();},

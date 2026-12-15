@@ -8,7 +8,7 @@ import {promisify} from "node:util";
 import {compileNative} from "../src/native-language.mjs";
 import {compileNativeTask,restoreNativeTask} from "../src/native-proof.mjs";
 import {openNativeJournal} from "../src/native-journal.mjs";
-import {openNativeAgentMemory,nativeTaskId} from "../src/native-agent-memory.mjs";
+import {openNativeAgentMemory,nativeTaskId,createNativeMemoryPostings} from "../src/native-agent-memory.mjs";
 import {openNativeStore,migrateNativeStore} from "../src/native-store.mjs";
 import {createNativeEditSession,nativeEditDelta} from "../src/native-edit-session.mjs";
 import {hashObject} from "../src/snapshot.mjs";
@@ -588,6 +588,9 @@ test("shared memory checkpoint supports lazy writers, old readers and exact pref
     assert.equal(memory.list().total,64);
     assert.equal(memory.fragmentStats().indexRecovery.status,"created");
     assert.equal(memory.storage().indexCheckpoint.attachments,1);
+    const initial=memory.fragmentStats().indexRecovery.construction;
+    assert.equal(initial.streamed,true);assert.equal(initial.mergedObjects,0);
+    assert.equal(initial.sortedObjects,initial.objects);
     const files=()=>readdirSync(path.join(dir,"checkpoints")).filter(name=>name.startsWith(".index-"));
     assert.equal(files().length,1);const first=files()[0];
     memory.close();memory=openNativeAgentMemory(dir,config);
@@ -605,6 +608,9 @@ test("shared memory checkpoint supports lazy writers, old readers and exact pref
     assert.equal(memory.list().total,128);
     assert.equal(memory.fragmentStats().indexRecovery.status,"created");
     assert.equal(files().length,1);assert.notEqual(files()[0],first);
+    const next=memory.fragmentStats().indexRecovery.construction;
+    assert.equal(next.streamed,true);assert.equal(next.mergedObjects,initial.objects);
+    assert.equal(next.sortedObjects,next.objects-next.mergedObjects);
     // This writer still owns an open file descriptor into the previous
     // immutable generation and can safely replay and append after unlink.
     assert.equal(reader.putTask(records[128]),records[128].id);
@@ -670,4 +676,36 @@ test("retention releases obsolete shared catalog attachments with their retired 
     assert.equal(memory.get(records[1].id),undefined);
     assert.deepEqual([...memory.records()],[...records.slice(2),extra,next]);
   }finally{reader?.close();memory.close();}
+});
+
+test("semantic posting lists preserve singleton, ordered and wide exact record coordinates",()=>{
+  const postings=createNativeMemoryPostings();
+  assert.equal(postings.get("absent").size,0);assert.equal(postings.get("absent").has(1),false);
+  postings.append("single",7);postings.append("single",7);
+  assert.deepEqual([...postings.get("single")],[7]);
+  assert.equal(postings.stats().allocatedBytes,0);
+  const expected=Array.from({length:10000},(_,i)=>i*3+1);
+  for(const sequence of expected)postings.append("many",sequence);
+  postings.append("many",expected.at(-1));
+  assert.deepEqual([...postings.get("many")],expected);
+  for(let i=1;i<1000;i++)assert.equal(postings.get("many").has(i),i%3===1);
+  assert.throws(()=>postings.append("many",1),/posting order changed/);
+  postings.append("wide",4294967295);postings.append("wide",4294967296);
+  postings.append("wide",Number.MAX_SAFE_INTEGER);
+  assert.deepEqual([...postings.get("wide")],[4294967295,4294967296,Number.MAX_SAFE_INTEGER]);
+  assert.ok(postings.get("wide").has(Number.MAX_SAFE_INTEGER));
+  assert.equal(postings.stats().entries,10004);assert.equal(postings.stats().singletons,1);
+  assert.ok(postings.stats().allocatedBytes<10004*8);
+  assert.equal(postings.stats().denseGroups,1);assert.equal(postings.stats().sparseGroups,1);
+  postings.append("many",Number.MAX_SAFE_INTEGER);
+  assert.deepEqual([...postings.get("many")],[...expected,Number.MAX_SAFE_INTEGER]);
+  assert.equal(postings.stats().denseGroups,0);
+  // Thousands of small groups share pages, without individual buffers.
+  for(let i=0;i<3000;i++)for(let j=1;j<=4;j++)postings.append(i,4*i+j);
+  assert.equal(postings.stats().smallGroups,3000);
+  assert.deepEqual([...postings.get(2999)],[11997,11998,11999,12000]);
+  postings.append(2999,12001);
+  assert.deepEqual([...postings.get(2999)],[11997,11998,11999,12000,12001]);
+  assert.equal(postings.stats().smallGroups,2999);
+  postings.clear();assert.deepEqual(postings.stats(),{groups:0,entries:0,singletons:0,smallGroups:0,denseGroups:0,sparseGroups:0,allocatedBytes:0});
 });

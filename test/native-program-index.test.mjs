@@ -443,3 +443,51 @@ test("shared tuple checkpoint retains exact coordinates and insertion order with
   damaged[damaged.length-1]^=1;writeFileSync(file,damaged);
   assert.throws(()=>codec.open(staged.descriptor,0),/shared index fingerprint|shared integer tuple|shared expression location/);
 });
+
+test("streamed tuple generations match the original checkpoint bytes, sort only the tail and discard abandoned stages",t=>{
+  const dir=fixture(t),codec=createNativeSharedMemoryIndexCodec(dir,{minObjects:1}),fragments=createNativeHashTupleIndex(2),
+    nodes=createNativeHashTupleIndex(3),summaries=[{kind:"task",goalCount:256},{kind:"handoff",operationCount:256}],
+    wholeStats={records:2},nodeStats={uniqueNodes:0};
+  const input=()=>({summaries,fragments:{stats:wholeStats,locations:fragments.sortedSource()},
+    expressions:{stats:nodeStats,locations:nodes.sortedSource()}});
+  const legacy=()=>Buffer.from(JSON.stringify({summaries,fragments:{stats:wholeStats,
+    locations:Array.from(fragments,([key,tuple])=>[key,...tuple]),
+    expressions:{stats:nodeStats,locations:Array.from(nodes,([key,tuple])=>[key,...tuple])}}}));
+  function add(start,end){
+    for(let i=start;i<end;i++){
+      const key=hashObject(["streamed-tuple",i]),sequence=1+Math.floor(i/256),slot=i%256;
+      fragments.insert(key,[sequence,slot]);
+      nodes.insert(key,[sequence,slot-1,i===end-1?Number.MAX_SAFE_INTEGER:i]);
+    }
+    nodeStats.uniqueNodes=nodes.size;
+  }
+  function identical(revision,merged,sorted){
+    const raw=legacy(),old=codec.stage(raw,revision),stream=codec.stageDirect(input(),revision);
+    assert.equal(stream.rawBytes,raw.length);
+    assert.deepEqual(stream.descriptor,old.descriptor);
+    assert.equal(stream.metrics.mergedObjects,merged);assert.equal(stream.metrics.sortedObjects,sorted);
+    assert.ok(stream.metrics.outputBufferBytes<=65536);
+    old.publish();
+    const opened=stream.publish({adopt:true});
+    assert.equal(readdirSync(dir).filter(n=>n.startsWith(".stage-index-")).length,0);
+    assert.deepEqual(opened.metadata.summaries,summaries);
+    stream.discard();return opened;
+  }
+  try{
+    add(0,256);
+    const first=identical(1,0,512);
+    fragments.clear();nodes.clear();fragments.attachShared(first.readers.fragments);nodes.attachShared(first.readers.expressions);
+    add(256,512);
+    const second=identical(2,512,512);
+    assert.deepEqual([...second.readers.fragments.orderedTuples()],[...fragments]);
+    assert.deepEqual([...second.readers.expressions.orderedTuples()],[...nodes]);
+    second.reader.close();
+    const abandoned=codec.stageDirect(input(),3);abandoned.discard();abandoned.discard();
+    assert.equal(readdirSync(dir).filter(n=>n.startsWith(".stage-index-")).length,0);
+    assert.equal(readdirSync(dir).filter(n=>n.startsWith(".index-")).length,2);
+    const failing=input();
+    failing.expressions.locations={...failing.expressions.locations,*rows(){throw new Error("interrupted merge");}};
+    assert.throws(()=>codec.stageDirect(failing,3),/interrupted merge/);
+    assert.equal(readdirSync(dir).filter(n=>n.startsWith(".stage-index-")).length,0);
+  }finally{fragments.clear();nodes.clear();}
+});

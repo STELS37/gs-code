@@ -205,6 +205,21 @@ export function createNativeProgramLocations(){
       if(!natural(ordinal)||ordinal>=sharedSize+size)fail("invalid established ordinal");
       if(ordinal<sharedSize)markShared(ordinal,true);else mark(ordinal-sharedSize,true);
     },
+    *sortedLocalKeys(){
+      // The existing packed directory is the sort backing store. Only
+      // the ordinal permutation is allocated, never copies of the keys.
+      if(size>0xffffffff)fail("local sort exceeds ordinal range");
+      const order=new Uint32Array(size);
+      for(let i=0;i<size;i++)order[i]=i;
+      order.sort((a,b)=>{
+        const p=pages[pageOf(a)],q=pages[pageOf(b)],at=offsetOf(a),bt=offsetOf(b);
+        return p.compare(q,bt,bt+keySize,at,at+keySize);
+      });
+      for(const ordinal of order){
+        const at=offsetOf(ordinal);
+        yield [pages[pageOf(ordinal)].toString("hex",at,at+keySize),ordinal];
+      }
+    },
     *[Symbol.iterator](){
       if(sharedSize){
         const hashes=Buffer.allocUnsafe(sharedSize*keySize);shared.copyHashes(hashes);
@@ -307,6 +322,32 @@ export function createNativeHashTupleIndex(width){
       if(shared||directory.size||reader.width!==width||typeof reader.findTuple!=="function")
         fail("invalid shared tuple attachment");
       shared=reader;
+    },
+    sortedSource(){
+      const prefix=shared,count=this.size,base=prefix?.count??0,tail=directory.size;
+      let cellBytes=prefix?.cellBytes??4;
+      // An existing immutable section already declares its exact width.
+      // Only the newly added packed coordinates can widen the next section.
+      if(cellBytes===4)for(let i=0;i<tail;i++){
+        if(read(i).some(n=>n>0x7fffffff)){cellBytes=8;break;}
+      }
+      return {count,width,cellBytes,tailObjects:tail,sharedObjects:base,
+        *rows(){
+          const left=prefix?.sortedTuples(),right=directory.sortedLocalKeys();
+          let a=left?.next(),b=right.next();
+          try{
+            while(a&&!a.done||!b.done){
+              if(directory.size!==tail||shared!==prefix)fail("tuple source changed during merge");
+              if(a&&!a.done&&(b.done||a.value[0]<b.value[0])){
+                yield a.value;a=left.next();
+              }else{
+                if(a&&!a.done&&a.value[0]===b.value[0])fail("duplicate merged tuple identity");
+                const [key,ordinal]=b.value;
+                yield [key,base+ordinal,read(ordinal)];b=right.next();
+              }
+            }
+          }finally{left?.return?.();right.return?.();}
+        }};
     },
     *[Symbol.iterator](){
       if(shared)yield* shared.orderedTuples();
@@ -658,7 +699,20 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
       return result;
     }
     const reader=Object.freeze({count,find,findMany:values=>findMany(values),
-      ...(tuples?{width,findTuple,findTuples:values=>findMany(values,true),
+      ...(tuples?{width,cellBytes,findTuple,findTuples:values=>findMany(values,true),
+        *sortedTuples(){
+          this.assertStable();
+          const buffer=Buffer.allocUnsafe(2048*sharedEntry);
+          for(let base=0;base<count;base+=2048){
+            const n=Math.min(2048,count-base);
+            readExact(fd,buffer,0,n*sharedEntry,start+base*sharedEntry);
+            for(let i=0;i<n;i++){
+              const at=i*sharedEntry;
+              yield [buffer.toString("hex",at,at+32),buffer.readUInt32LE(at+32),readTuple(buffer,at+36)];
+            }
+          }
+          this.assertStable();
+        },
         *orderedTuples(){
           // Only checkpoint construction needs all rows in original
           // first-occurrence order. Ordinary lookup retains no coordinate array.
@@ -782,6 +836,47 @@ function encodeTupleSection(rows,metadata,width){
   return {bytes,descriptor:{schema:tupleSchema,digest:createHash("sha256").update(bytes).digest("hex"),
     bytes:bytes.length,objects:count,width,cellBytes,metadataBytes:raw.length}};
 }
+// Same GSTIX001 bytes as encodeTupleSection, emitted in sorted key order.
+// The source owns the first-occurrence ordinals. The writer retains only
+// one output block and the source's bounded input pages/local permutation.
+function streamTupleSection(source,metadata,write){
+  const {count,width,cellBytes}=source;
+  if(!natural(count)||count>0xffffffff||![2,3].includes(width)||![4,8].includes(cellBytes))
+    fail("invalid streamed tuple dimensions");
+  const raw=Buffer.from(JSON.stringify(metadata),"utf8"),meta=deflateRawSync(raw),entryBytes=36+width*cellBytes,
+    header=Buffer.allocUnsafe(sharedHeader),block=Buffer.allocUnsafe(Math.floor(65536/entryBytes)*entryBytes),
+    digest=createHash("sha256");
+  tupleMagic.copy(header);header.writeBigUInt64LE(BigInt(meta.length),8);header.writeBigUInt64LE(BigInt(count),16);
+  let bytes=0,offset=0,rows=0,jsonBytes=0,previous;
+  function emit(buffer){
+    digest.update(buffer);write(buffer);bytes+=buffer.length;
+  }
+  emit(header);emit(meta);
+  for(const [key,ordinal,tuple] of source.rows()){
+    if(rows>=count||!hash(key)||previous!==undefined&&previous>=key||
+      !natural(ordinal)||ordinal>=count||!Array.isArray(tuple)||tuple.length!==width)
+      fail("invalid streamed tuple row");
+    previous=key;block.write(key,offset,32,"hex");block.writeUInt32LE(ordinal,offset+32);
+    // ASCII keys and integer coordinates make the legacy JSON byte
+    // count exact without assembling any of the location arrays.
+    let rowBytes=68;
+    for(let i=0;i<width;i++){
+      const n=tuple[i],at=offset+36+i*cellBytes;
+      if(!Number.isSafeInteger(n)||n< -1||cellBytes===4&&n>0x7fffffff)fail("invalid streamed tuple coordinate");
+      if(cellBytes===4)block.writeInt32LE(n,at);else block.writeDoubleLE(n,at);
+      rowBytes+=1+String(n).length;
+    }
+    // [ "64-byte key", firstCoordinate, ... ] without whitespace:
+    // 2 brackets + 2 quotes + 64 characters + one comma per coordinate.
+    jsonBytes+=rowBytes+(rows?1:0);
+    rows++;offset+=entryBytes;
+    if(offset===block.length){emit(block);offset=0;}
+  }
+  if(rows!==count)fail("incomplete streamed tuple section");
+  if(offset)emit(block.subarray(0,offset));
+  return {descriptor:{schema:tupleSchema,digest:digest.digest("hex"),bytes,objects:count,width,cellBytes,
+    metadataBytes:raw.length},jsonBytes,bufferBytes:block.length};
+}
 function catalogIdentity(sections){return hashObject([catalogSchema,sections]);}
 function openSharedMemoryIndex(file,descriptor){
   const sections=descriptor?.sections;
@@ -800,7 +895,8 @@ function openSharedMemoryIndex(file,descriptor){
           if(!natural(count)||!natural(prefix[i]+count))fail("invalid fragment occurrence count");
           prefix[i+1]=prefix[i]+count;
         }
-        positions=new Float64Array(sections[0].objects);
+        const total=prefix[prefix.length-1];
+        positions=total<=0xffffffff?new Uint32Array(sections[0].objects):new Float64Array(sections[0].objects);
       }
       const [sequence,slot]=tuple;
       if(sequence<1||sequence>=prefix.length||slot<0||slot>=prefix[sequence]-prefix[sequence-1])
@@ -839,6 +935,53 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768}=
         second=encodeTupleSection(expressions.locations,null,3),sections=[first.descriptor,second.descriptor],
         descriptor={schema:catalogSchema,digest:catalogIdentity(sections),bytes:first.bytes.length+second.bytes.length,sections};
       return stageSharedAttachment(directory,revision,descriptor,[first.bytes,second.bytes],file=>openSharedMemoryIndex(file,descriptor));
+    },
+    stageDirect(snapshot,revision){
+      const {summaries,fragments,expressions}=snapshot,
+        first=fragments.locations,second=expressions.locations;
+      if(first.count+second.count<minObjects)return undefined;
+      const meta={summaries,fragments:{stats:fragments.stats,expressions:{stats:expressions.stats}}},
+        temporary=path.join(directory,".stage-index-"+randomUUID());
+      let fd,discarded=false;
+      const discard=()=>{
+        if(discarded)return;
+        try{unlinkSync(temporary);}catch(error){if(error.code!=="ENOENT")throw error;}
+        discarded=true;
+      };
+      try{
+        fd=openSync(temporary,"wx",0o600);
+        const write=bytes=>writeFileSync(fd,bytes),
+          a=streamTupleSection(first,meta,write),b=streamTupleSection(second,null,write),
+          sections=[a.descriptor,b.descriptor],
+          descriptor={schema:catalogSchema,digest:catalogIdentity(sections),bytes:a.descriptor.bytes+b.descriptor.bytes,sections},
+          rawBytes=Buffer.byteLength(JSON.stringify({summaries,fragments:{stats:fragments.stats,locations:[],
+            expressions:{stats:expressions.stats,locations:[]}}}))+a.jsonBytes+b.jsonBytes;
+        fsyncSync(fd);closeSync(fd);fd=undefined;
+        return {descriptor,bytes:descriptor.bytes,rawBytes,discard,
+          metrics:{streamed:true,objects:first.count+second.count,
+            mergedObjects:first.sharedObjects+second.sharedObjects,sortedObjects:first.tailObjects+second.tailObjects,
+            outputBufferBytes:Math.max(a.bufferBytes,b.bufferBytes)},
+          publish({adopt=false}={}){
+            // Keep the independently verified descriptor open when the
+            // caller is about to adopt this exact immutable generation.
+            // Linking the file changes its name/link count, not the bytes.
+            let opened=openSharedMemoryIndex(temporary,descriptor);
+            try{
+              const file=path.join(directory,fileName(revision,descriptor.digest));
+              try{linkSync(temporary,file);}
+              catch(error){
+                if(error.code!=="EEXIST")throw error;
+                const existing=openSharedMemoryIndex(file,descriptor);
+                opened.reader.close();opened=existing;
+              }
+              syncDirectory(directory);discard();
+              if(adopt){const result=opened;opened=undefined;return result;}
+            }finally{opened?.reader.close();}
+          }};
+      }catch(error){
+        if(fd!==undefined)closeSync(fd);
+        discard();throw error;
+      }
     },
     open(descriptor,revision){
       if(!hash(descriptor?.digest)||!natural(revision))fail("invalid shared memory checkpoint");
