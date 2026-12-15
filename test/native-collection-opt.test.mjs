@@ -91,6 +91,87 @@ test("partial transformations remain eager and all captures, seeds and fallbacks
   }
 });
 
+test("shared branching streams preserve ordinals, stop completed demands, and admit eager operands",async()=>{
+  const source=[
+    "fn checked(x:int)->int requires x>0=x;",
+    "fn first(xs:ints,k:int)->int=find_index(xs,fn(v)=>v==k);",
+    "fn exists(xs:ints,k:int)->bool=any(xs,fn(v)=>v==k);",
+    "fn positive(xs:ints)->bool=all(xs,fn(v)=>v>0);",
+    "fn pair(xs:ints,j:int,k:int)->ints=let selected=filter(xs,fn(v,i)=>v>i) in ints(ints_get(selected,j,-1),ints_get(selected,k,-2));",
+    "fn mixed(xs:ints,probe:ints)->record(total:int,first:int)=record(total:sum(xs,fn(v)=>v),first:find_index(map(xs,fn(v,i)=>v+ints_get(probe,i,0)),fn(v)=>v==7));",
+    "fn partial(xs:ints,k:int)->int=find_index(map(xs,fn(v)=>checked(v)),fn(v)=>v==k);",
+    "fn checked_step(a:bool,v:int,i:int,k:int)->bool=checked(v)==k||a;",
+    "fn partial_step(xs:ints,k:int)->bool=fold(checked_step,xs,false,k);",
+    "fn lazy_step(xs:ints,k:int)->bool=any(xs,fn(v)=>checked(v)==k);",
+    "fn offset(v:int,i:int,k:int)->int=v+k;",
+    "fn captures(xs:ints,k:int)->bool=any(map_ints(offset,xs,checked(k)),fn(v)=>v==0);",
+    "fn eager(xs:ints,j:int,k:int)->ints=let selected=filter(xs,fn(v)=>v>0) in ints(ints_get(selected,j,checked(k)),ints_get(selected,0,2));",
+    "fn branch(xs:ints,k:int,j:int)=let mapped=map(xs,fn(v,i)=>record(n:v*k+i)), selected=filter(mapped,fn(v,i)=>v.n>=i) in record(total:sum(selected,fn(v,i)=>v.n+i),n:seq_len(selected),one:seq_get(selected,j,record(n:-99)),copy:selected,again:selected,other:sum(filter(mapped,fn(v)=>v.n<0),fn(v,i)=>v.n-i),first:find_index(xs,fn(v)=>v==0));",
+    "fn joined(xs:ints,ys:ints,j:int,k:int)->ints=let selected=filter(ints_concat(xs,ys),fn(v,i)=>v>i) in ints(ints_get(selected,j,-1),ints_get(selected,k,-2));"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const p=compileNative(source,{schema}),compiled=compileNativeModule(p),
+      fast=await load(compiled),slow=await load(compileNativeModule(p,{collections:false}));
+    const plans=new Map(compiled.optimization.changes.filter(r=>r.section==="body"&&r.path.length===0&&r.method==="collection-demand").map(r=>[r.function,r]));
+    assert.equal(plans.get("branch").sourceGroups,1);
+    assert.equal(plans.get("branch").sharedDemands,6);
+    assert.equal(plans.get("branch").producerStages,3);
+    assert.ok(plans.get("branch").sharedProducerStages>0);
+    assert.equal(plans.get("pair").finiteDemands,2);
+    assert.equal(plans.get("first").absorbingState,"nonnegative");
+    assert.equal(plans.get("exists").absorbingState,"true");
+    assert.equal(plans.get("positive").absorbingState,"false");
+    assert.equal(plans.has("partial_step"),false);
+    function observed(values){
+      let reads=0;
+      const xs=new Proxy(values,{get(t,k,r){if(typeof k==="string"&&/^[0-9]+$/.test(k))reads++;return Reflect.get(t,k,r);}});
+      return {xs,reads:()=>reads};
+    }
+    const data=Array(10000).fill(7n);
+    for(const [name,args,want,reads] of [["first",[7n],0n,1],["exists",[7n],true,1],
+      ["pair",[0n,2n],[7n,7n],3],["pair",[-1n,-2n],[-1n,-2n],0]]){
+      const input=observed(data);
+      assert.deepEqual(fast[name](input.xs,...args),want);
+      assert.equal(input.reads(),reads,name);
+      const base=observed(data);assert.deepEqual(slow[name](base.xs,...args),want);
+      assert.ok(base.reads()>reads,name);
+    }
+    const probe=observed(Array(10000).fill(0n)),base=observed(data);
+    assert.deepEqual(fast.mixed(base.xs,probe.xs),{total:70000n,first:0n});
+    assert.equal(base.reads(),10000);assert.equal(probe.reads(),1);
+    const input=observed(data);
+    assert.equal(fast.joined(input.xs,[],0n,2n)[1],7n);assert.equal(input.reads(),3);
+    for(const xs of [[],[1n,-3n,0n,9n,-7n],[1n,2n,3n],[10n**70n,-4n,0n]])for(const k of [-2n,0n,3n])for(const j of [-1n,0n,1n,9n,10n**70n]){
+      for(const [name,args] of [["first",{xs,k}],["exists",{xs,k}],["positive",{xs}],["pair",{xs,j,k}],["branch",{xs,k,j}],["joined",{xs,ys:xs,j,k}]]){
+        const expected=runNativeProgram(p,name,args);
+        assert.deepEqual(fast[name](...Object.values(args)),expected,name);
+        assert.deepEqual(slow[name](...Object.values(args)),expected,name);
+      }
+      const result=fast.branch(xs,k,j);assert.equal(result.copy,result.again);
+    }
+    for(const m of [fast,slow]){
+      assert.throws(()=>m.partial([7n,-1n],7n),/precondition/);
+      assert.throws(()=>m.partial_step([7n,-1n],7n),/precondition/);
+      assert.equal(m.lazy_step([7n,-1n],7n),true);
+      assert.throws(()=>m.captures([],0n),/precondition/);
+      assert.throws(()=>m.eager([1n],0n,0n),/precondition/);
+    }
+  }
+});
+
+test("a changed total transition invalidates an absorbing fold without changing callers",async()=>{
+  const p=compileNative("fn step(a:bool,v:int,i:int)->bool=a||v>0; fn f(xs:ints)->bool=fold(step,xs,false);");
+  const old=nativeCollectionPlans(p).get(p.functions[1]);
+  assert.equal(old.changes[0].absorbingState,"true");
+  const step=compileNative("fn step(a:bool,v:int,i:int)->bool=!a;").functions[0];
+  const next=validateNativeProgram({schema:p.schema,functions:[step,p.functions[1]]});
+  const plan=nativeCollectionPlans(next).get(next.functions[1]);
+  assert.notEqual(plan,old);
+  assert.equal(plan.changes.some(r=>r.absorbingState),false);
+  const f=await load(compileNativeModule(next));
+  assert.equal(f.f([1n,2n]),false);
+});
+
 test("a transitive totality change invalidates demand plans without changing callers",async()=>{
   const a=compileNative("fn helper(v:int)->int=v; fn step(v:int,i:int)->int=helper(v)+i; fn f(x:ints)->int=ints_len(map_ints(step,x)); fn g(x:ints)->int=ints_len(x);");
   const plans=nativeCollectionPlans(a),prior=plans.get(a.functions[2]),unrelated=plans.get(a.functions[3]);

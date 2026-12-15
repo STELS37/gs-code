@@ -27,7 +27,7 @@ function usedFolds(fn){
       const e=pending.pop();
       if(seen.has(e))continue;
       seen.add(e);
-      if(e.op==="fold"||e.op==="iterate")names.add(e.op+":"+e.callee);
+      if(e.op==="fold"||e.op==="seq_fold"||e.op==="iterate")names.add(e.op+":"+e.callee);
       for(const child of e.args??[])pending.push(child);
     }
     foldDependencies.set(fn,Object.freeze([...names]));
@@ -35,29 +35,63 @@ function usedFolds(fn){
   return foldDependencies.get(fn);
 }
 
-// Independent total transitions commute across the same admitted source.
-// A closed-form or composed transition keeps its existing cheaper route;
-// a partial transition must retain the original complete evaluation order.
+// Independent total demands commute across one admitted source. Factor
+// unary producer chains by their exact prefix, not their final shape.
+// Cheap closed forms and direct static index/length queries remain
+// independent; partial transitions retain the original evaluation order.
 function foldProduct(root,isTotal,recurrenceFor){
   if(!["ints","record"].includes(root.op)||root.args.length<2)return;
-  const groups=new Map();
+  const groups=new Map(),stage=e=>["map_ints","map","filter"].includes(e.op)&&isTotal(e.callee);
   for(const [index,e] of root.args.entries()){
-    if(!["fold","seq_fold"].includes(e.op)||!["int","bool"].includes(e.type)||!isTotal(e.callee)||
-      e.op==="fold"&&(recurrenceFor(e.callee,"fold")||
-      e.args[0].op==="var"&&recurrenceFor(e.callee,"fold-count")))continue;
-    const key=nativeExpressionObjectHash(e.args[0]);
+    let kind,source;
+    if(["fold","seq_fold"].includes(e.op)&&["int","bool"].includes(e.type)&&isTotal(e.callee)&&
+      !(e.op==="fold"&&(recurrenceFor(e.callee,"fold")||
+        e.args[0].op==="var"&&recurrenceFor(e.callee,"fold-count")))){
+      kind="fold";source=e.args[0];
+    }else if(["ints_len","seq_len","ints_get","seq_get"].includes(e.op)){
+      kind=e.op.endsWith("_len")?"length":"get";source=e.args[0];
+    }else if(stage(e)){kind="copy";source=e;}
+    else continue;
+    const chain=[];let base=source;
+    while(stage(base)){chain.push(base);base=base.args[0];}
+    if((kind==="get"||kind==="length")&&!chain.some(e=>e.op==="filter"))continue;
+    if(kind==="copy"&&!chain.length)continue;
+    const key=nativeExpressionObjectHash(base);
     let group=groups.get(key);if(!group)groups.set(key,group=[]);
-    group.push(index);
+    group.push({index,kind,base,chain:chain.reverse()});
   }
   const selected=new Map();let serial=0;
   for(const group of groups.values())if(group.length>1){
-    for(const index of group)selected.set(index,serial);
+    for(const demand of group)selected.set(demand.index,{...demand,group:serial});
     serial++;
   }
   if(selected.size)return selected;
 }
-function extract(root,isTotal,recurrenceFor,appendFor){
-  const op=root.op,product=foldProduct(root,isTotal,recurrenceFor);
+// An absorbing state is an identity of the actual total transition,
+// independent of the source spelling or the input element. Once reached,
+// every subsequent application preserves the accumulator.
+function absorbingFold(fn){
+  if(!fn||fn.parameters.length<3)return;
+  const [acc,,index]=fn.parameters,body=fn.body;
+  const variable=(e,p)=>e.op==="var"&&e.name===p.name&&e.type===p.type;
+  if(acc.type==="bool"&&["and","or"].includes(body.op)&&body.args.some(e=>variable(e,acc)))
+    return body.op==="and"?"false":"true";
+  if(acc.type!=="int"||index.type!=="int"||body.op!=="if"||
+    !variable(body.args[1],index)||!variable(body.args[2],acc))return;
+  const zero=e=>e.op==="literal"&&e.type==="int"&&e.value==="0",
+    pending=[body.args[0]],seen=new Set();
+  while(pending.length){
+    const e=pending.pop();
+    if(seen.has(e))continue;
+    seen.add(e);
+    if(e.op==="and"){pending.push(...e.args);continue;}
+    if(e.op==="lt"&&variable(e.args[0],acc)&&zero(e.args[1])||
+      e.op==="gt"&&zero(e.args[0])&&variable(e.args[1],acc))return "nonnegative";
+  }
+}
+function extract(root,isTotal,recurrenceFor,appendFor,absorptionFor){
+  const op=root.op,product=foldProduct(root,isTotal,recurrenceFor),
+    absorption=["fold","seq_fold"].includes(op)?absorptionFor(root.callee):undefined;
   const streamAppend=e=>{
     if(e.op!=="fold"||e.args[1].op!=="ints"||e.args[1].args.length||!isTotal(e.callee))return;
     const append=appendFor(e.callee);
@@ -90,7 +124,7 @@ function extract(root,isTotal,recurrenceFor,appendFor){
   const candidate=op==="fold"&&!builder?recurrenceFor(root.callee,op):undefined;
   const vectorComposition=candidate?.schema==="gs-code/affine-vector-fold-v1"?candidate:undefined;
   const composition=vectorComposition??(candidate?.schema==="gs-code/affine-fold-v1"?candidate:undefined),recurrence=composition?undefined:candidate;
-  if(!product&&root.args[0].type!=="ints"&&!isNativeGenericSequenceType(root.args[0].type)&&!((rootStream||recurrence||composition)&&root.args[0].type==="text"))return builder;
+  if(!product&&root.args[0].type!=="ints"&&!isNativeGenericSequenceType(root.args[0].type)&&!((rootStream||recurrence||composition||absorption)&&root.args[0].type==="text"))return builder;
   const operands=[],nodes=[];
   let removed=0,work=0;
   const tick=()=>{if(++work>192)throw new PlanBudget();};
@@ -124,27 +158,50 @@ function extract(root,isTotal,recurrenceFor,appendFor){
     let input,sink;
     if(product){
       const outputs=[],groups=[];
+      let stageOccurrences=0,materialized=0,foldOccurrences=0;
       for(const [index,e] of root.args.entries()){
-        const group=product.get(index);
-        if(group===undefined){outputs.push(Object.freeze({operand:operand(e)}));continue;}
-        const entry=groups[group]??(groups[group]={input:producer(e.args[0]),folds:[],identities:new Map()});
+        const descriptor=product.get(index);
+        if(!descriptor){outputs.push(Object.freeze({operand:operand(e)}));continue;}
+        const {group,kind,base,chain}=descriptor;
+        if(kind==="fold")foldOccurrences++;
+        const entry=groups[group]??(groups[group]={input:producer(base),stages:[],demands:[],prefixes:new Map(),identities:new Map()});
+        let parent=-1;
+        for(const stage of chain){
+          tick();stageOccurrences++;
+          const key=nativeExpressionObjectHash(stage);
+          if(!entry.prefixes.has(key)){
+            entry.prefixes.set(key,entry.stages.length);
+            entry.stages.push(Object.freeze({parent,kind:stage.op==="filter"?"filter":"map",step:stage.callee,
+              captures:Object.freeze(stage.args.slice(1).map(operand))}));
+          }
+          parent=entry.prefixes.get(key);
+        }
         const identity=nativeExpressionObjectHash(e);
         if(!entry.identities.has(identity)){
-          entry.identities.set(identity,entry.folds.length);
-          entry.folds.push(Object.freeze({step:e.callee,seed:operand(e.args[1]),captures:Object.freeze(e.args.slice(2).map(operand))}));
+          entry.identities.set(identity,entry.demands.length);
+          const demand={kind,parent,type:e.type};
+          if(kind==="fold")Object.assign(demand,{step:e.callee,seed:operand(e.args[1]),captures:Object.freeze(e.args.slice(2).map(operand)),
+            absorption:absorptionFor(e.callee)});
+          else if(kind==="get")Object.assign(demand,{index:operand(e.args[1]),fallback:operand(e.args[2])});
+          else if(kind==="copy")materialized++;
+          entry.demands.push(Object.freeze(demand));
         }
-        outputs.push(Object.freeze({group,fold:entry.identities.get(identity)}));
+        outputs.push(Object.freeze({group,demand:entry.identities.get(identity)}));
       }
-      // Preserve the eager left-to-right admission of every seed, capture
-      // and independent output. Repeated identical source admission is
-      // redundant in the pure IR; all delayed transitions are total.
+      // Admit every operand in its original eager order. Only identical
+      // pure prefixes share their admission; all delayed steps are total.
       if(operands.length>64)return;
-      const steps=[...nodes.filter(n=>n.kind==="map"||n.kind==="filter").map(n=>n.step),...groups.flatMap(g=>g.folds.map(f=>f.step))];
-      const streams=groups.map(g=>Object.freeze({input:g.input,folds:Object.freeze(g.folds)}));
+      const steps=[...nodes.filter(n=>n.kind==="map"||n.kind==="filter").map(n=>n.step),
+        ...groups.flatMap(g=>[...g.stages.map(s=>s.step),...g.demands.filter(d=>d.kind==="fold").map(d=>d.step)])];
+      const streams=groups.map(g=>Object.freeze({input:g.input,stages:Object.freeze(g.stages),demands:Object.freeze(g.demands)}));
+      const uniqueStages=streams.reduce((n,g)=>n+g.stages.length,0);
+      const passes=Math.max(0,removed+stageOccurrences+foldOccurrences-streams.length);
+      removed+=stageOccurrences-materialized;
       return Object.freeze({sink:Object.freeze({kind:"product-fold",record:op==="record",outputs:Object.freeze(outputs),groups:Object.freeze(streams)}),
         operands:Object.freeze(operands),nodes:Object.freeze(nodes),steps:Object.freeze(steps),
         demand:"product-fold",dynamic:true,removedMaterializations:removed,
-        removedFullPasses:removed+product.size-streams.length,finalMaterialization:true});
+        sharedProducerStages:stageOccurrences-uniqueStages,producerStages:uniqueStages,
+        removedFullPasses:passes,finalMaterialization:true});
     }
     if(op==="ints_concat"||op==="seq_concat"||op==="filter"||rootStream){
       // The outer producer is the final materialization, not an eliminated
@@ -154,7 +211,7 @@ function extract(root,isTotal,recurrenceFor,appendFor){
     }else{
       input=producer(root.args[0]);
       if(op==="map_ints"||op==="map")sink={kind:"map",type:root.type,step:root.callee,captures:root.args.slice(1).map(operand)};
-      else if(op==="fold"||op==="seq_fold")sink={kind:recurrence?"affine-fold":"fold",step:root.callee,seed:operand(root.args[1]),captures:root.args.slice(2).map(operand),recurrence};
+      else if(op==="fold"||op==="seq_fold")sink={kind:recurrence?"affine-fold":"fold",step:root.callee,seed:operand(root.args[1]),captures:root.args.slice(2).map(operand),recurrence,absorption};
       else if(op==="ints_get"||op==="seq_get")sink={kind:"get",index:operand(root.args[1]),fallback:operand(root.args[2])};
       else sink={kind:"length"};
     }
@@ -166,10 +223,10 @@ function extract(root,isTotal,recurrenceFor,appendFor){
         operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([root.callee]),
         demand:kind,removedMaterializations:0,removedFullPasses:0,finalMaterialization:Boolean(vectorComposition)});
     }
-    if(removed<=0&&!recurrence||operands.length>64)return builder;
+    if(removed<=0&&!recurrence&&!absorption||operands.length>64)return builder;
     if(sink.captures)Object.freeze(sink.captures);
     const demand=sink.kind==="length"?"length":sink.kind==="get"?"element":recurrence?"affine-fold":"stream";
-    const dynamic=nodes.some(n=>n.kind==="guarded-append"||n.kind==="filter"),steps=[];
+    const dynamic=!!absorption||nodes.some(n=>n.kind==="guarded-append"||n.kind==="filter"),steps=[];
     function needed(n,values){
       if(n.kind==="map"){
         if(values)steps.push(n.step);
@@ -190,12 +247,12 @@ function extract(root,isTotal,recurrenceFor,appendFor){
   }catch(error){if(!(error instanceof PlanBudget))throw error;return builder;}
 }
 
-function functionPlan(fn,isTotal,recurrenceFor,appendFor){
+function functionPlan(fn,isTotal,recurrenceFor,appendFor,absorptionFor){
   const selected=new Map(),changes=[];
   let work=0;
   function visit(e,section,path){
     if(++work>20000)return;
-    const plan=extract(e,isTotal,recurrenceFor,appendFor);
+    const plan=extract(e,isTotal,recurrenceFor,appendFor,absorptionFor);
     if(plan){
       selected.set(e,plan);
       changes.push(Object.freeze({function:fn.name,section,path:Object.freeze(path),method:plan.demand==="state-power"?"state-recurrence":plan.demand==="counted-polynomial"?"iteration-recurrence":plan.demand==="affine-fold"?"collection-recurrence":(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition")?"fold-composition":"collection-demand",
@@ -208,8 +265,12 @@ function functionPlan(fn,isTotal,recurrenceFor,appendFor){
           plan.demand==="indexed-builder"?{strategy:plan.sink.append.guard?"private-guarded-update":"private-indexed-update"}:{}),
         ...(plan.dynamic?{strategy:plan.demand==="product-fold"?"stream-product-fold":"stream-guarded-append",
           guardedProducers:plan.nodes.filter(n=>n.kind==="guarded-append").length,
-          ...(plan.demand==="product-fold"?{sharedFolds:plan.sink.groups.reduce((n,g)=>n+g.folds.length,0),sourceGroups:plan.sink.groups.length}: {})}:{}),
+          ...(plan.demand==="product-fold"?{sharedFolds:plan.sink.groups.reduce((n,g)=>n+g.demands.filter(d=>d.kind==="fold").length,0),
+            sharedDemands:plan.sink.groups.reduce((n,g)=>n+g.demands.length,0),sourceGroups:plan.sink.groups.length,
+            sharedProducerStages:plan.sharedProducerStages,producerStages:plan.producerStages}: {})}:{}),
         finalMaterialization:plan.finalMaterialization,...(plan.sink.fromLength?{source:"length-only"}:{}),
+        ...(plan.sink.absorption?{absorbingState:plan.sink.absorption}:{}),
+        ...(plan.demand==="product-fold"?{finiteDemands:plan.sink.groups.reduce((n,g)=>n+g.demands.filter(d=>d.kind==="get"||d.absorption).length,0)}:{}),
         ...(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition"?{composition:plan.sink.composition.evidence.proof,planHash:plan.sink.composition.key,
           fixedMultiplier:plan.sink.composition.fixedMultiplier,zeroOffset:plan.sink.composition.zeroOffset,
           ...(plan.demand==="vector-affine-composition"?{width:plan.sink.composition.width,constantTransfer:plan.sink.composition.constantTransfer}:{}),
@@ -247,6 +308,7 @@ export function nativeCollectionPlans(program){
   const isTotal=name=>nativeFunctionTotal(program,name),byName=new Map(program.functions.map(f=>[f.name,f]));
 
   const appendFor=name=>{const plan=nativeSequenceBuilderPlan(byName.get(name));return plan?.inline?plan:undefined;};
+  const absorptionFor=name=>isTotal(name)?absorbingFold(byName.get(name)):undefined;
   const recurrenceFor=(name,op)=>{
     if(!isTotal(name))return;
     const fn=byName.get(name);
@@ -272,12 +334,12 @@ export function nativeCollectionPlans(program){
     const folds=usedFolds(fn).map(key=>{
       const i=key.indexOf(":"),name=key.slice(i+1),op=key.slice(0,i);
       return appendFor(name)?"append:"+byName.get(name).semanticHash:
-        (recurrenceFor(name,op)?.key??"")+":"+(op==="fold"?recurrenceFor(name,"fold-count")?.key??"":"");
+        (recurrenceFor(name,op)?.key??"")+":"+(op==="fold"?recurrenceFor(name,"fold-count")?.key??"":"")+":"+(absorptionFor(name)??"");
     });
     const old=functionCache.get(fn);
     if(old&&deps.length===old.deps.length&&deps.every((d,i)=>d===old.deps[i])&&
       folds.length===old.folds.length&&folds.every((d,i)=>d===old.folds[i]))return old.plan;
-    const plan=functionPlan(fn,isTotal,recurrenceFor,appendFor);
+    const plan=functionPlan(fn,isTotal,recurrenceFor,appendFor,absorptionFor);
     functionCache.set(fn,{deps,folds,plan});return plan;
   }});
   programCache.set(program,result);return result;
@@ -290,7 +352,8 @@ export function nativeCollectionPlans(program){
 // omitted, but guards remain demanded even for a length-only consumer.
 function renderDynamicCollection(plan,{expression,stepCall,appendExpression}){
   const {input,sink}=plan,q=i=>"q"+i,lines=[];
-  const captures=n=>n.captures.map(q);
+  const captures=n=>n.captures.map(q),
+    activeFold=(d,r)=>d.absorption==="true"?"!"+r:d.absorption==="false"?r:d.absorption==="nonnegative"?r+"<0n":"true";
   let serial=0;
   const fresh=prefix=>prefix+serial++;
   function walk(n,consume,values){
@@ -329,18 +392,99 @@ function renderDynamicCollection(plan,{expression,stepCall,appendExpression}){
   }
   if(sink.kind==="product-fold"){
     const accumulators=sink.groups.map(group=>{
-      const names=group.folds.map(fold=>{
-        const name=fresh("r");lines.push("let "+name+"="+q(fold.seed)+";");return name;
+      // The group is a tree of distinct stream prefixes. Each prefix
+      // owns its input ordinal; fan-out shares the computed element.
+      // Mark value demand backwards, so a map feeding only lengths
+      // does not run its total element transformation.
+      const consumers=new Map(),children=new Map(),needed=new Set();
+      const add=(map,key,value)=>{
+        if(!map.has(key))map.set(key,[]);
+        map.get(key).push(value);
+      };
+      const names=group.demands.map((d,i)=>{
+        add(consumers,d.parent,i);
+        const name=fresh("r");
+        if(d.kind!=="length")needed.add(d.parent);
+        const initial=d.kind==="fold"?q(d.seed):d.kind==="get"?q(d.fallback):d.kind==="copy"?"[]":"0n";
+        lines.push("let "+name+"="+initial+";");
+        return name;
       });
-      const j=fresh("j");lines.push("let "+j+"=0n;");
+      for(let i=group.stages.length-1;i>=0;i--){
+        const stage=group.stages[i];add(children,stage.parent,i);
+        if(stage.kind==="filter"||needed.has(i))needed.add(stage.parent);
+      }
+      const stageIndices=group.stages.map((s,i)=>{
+        if(s.kind==="map"&&!needed.has(i))return;
+        const name=fresh("k");lines.push("let "+name+"=0n;");return name;
+      });
+      // All direct consumers of a prefix share its output ordinal.
+      const indices=new Map();
+      for(const [parent,items] of consumers){
+        if(items.some(i=>["fold","get"].includes(group.demands[i].kind))){
+          const name=fresh("j");lines.push("let "+name+"=0n;");indices.set(parent,name);
+        }
+      }
+      const active=new Map();
+      function live(parent){
+        if(active.has(parent))return active.get(parent);
+        const conditions=(consumers.get(parent)??[]).map(i=>{
+          const d=group.demands[i];
+          return d.kind==="fold"?activeFold(d,names[i]):d.kind==="get"?
+            "("+q(d.index)+">=0n&&"+indices.get(parent)+"<="+q(d.index)+")":"true";
+        });
+        for(const child of children.get(parent)??[])conditions.push(live(child));
+        const condition=conditions.includes("true")?"true":conditions.length?
+          "("+[...new Set(conditions)].join("||")+")":"false";
+        active.set(parent,condition);return condition;
+      }
+      function dispatch(parent,v){
+        const ordinal=indices.get(parent),at=ordinal?fresh("t"):undefined;
+        if(ordinal)lines.push("const "+at+"="+ordinal+"++;");
+        for(const i of consumers.get(parent)??[]){
+          const d=group.demands[i],r=names[i];
+          if(d.kind==="fold"){
+            const condition=activeFold(d,r);
+            lines.push((condition==="true"?"":"if("+condition+")")+r+"="+stepCall(d.step,[r,v,at,...captures(d)])+";");
+          }
+          else if(d.kind==="get")lines.push("if("+at+"==="+q(d.index)+")"+r+"="+v+";");
+          else if(d.kind==="length")lines.push(r+"++;");
+          else lines.push(r+".push("+v+");");
+        }
+        for(const i of children.get(parent)??[]){
+          const s=group.stages[i],k=stageIndices[i],condition=live(i);
+          if(condition!=="true")lines.push("if("+condition+"){");
+          if(!k)dispatch(i,undefined);
+          else{
+            const at=fresh("t");lines.push("const "+at+"="+k+"++;");
+            const value=stepCall(s.step,[v,at,...captures(s)]);
+            if(s.kind==="filter"){
+              lines.push("if("+value+"){");dispatch(i,v);lines.push("}");
+            }else{
+              const name=fresh("v");lines.push("const "+name+"="+value+";");dispatch(i,name);
+            }
+          }
+          if(condition!=="true")lines.push("}");
+        }
+      }
+      const condition=live(-1),label=fresh("scan");
+      if(condition!=="true")lines.push(label+":{if(!("+condition+"))break "+label+";");
       walk(group.input,v=>{
-        const index=fresh("t");lines.push("const "+index+"="+j+"++;");
-        group.folds.forEach((fold,i)=>lines.push(names[i]+"="+stepCall(fold.step,
-          [names[i],v,index,...captures(fold)])+";"));
-      },true);
-      return names;
+        dispatch(-1,v);
+        if(condition!=="true")lines.push("if(!("+condition+"))break "+label+";");
+      },needed.has(-1));
+      if(condition!=="true")lines.push("}");
+      return names.map((name,i)=>{
+        const d=group.demands[i];
+        return d.kind!=="copy"?name:isNativeGenericSequenceType(d.type)?
+          "nativeSequenceValue("+JSON.stringify(d.type)+","+name+")":"Object.freeze("+name+")";
+      });
     });
-    const values=sink.outputs.map(output=>output.fold!==undefined?accumulators[output.group][output.fold]:q(output.operand));
+    // A repeated sequence-valued output must share its final immutable
+    // value too, not allocate a second typed wrapper.
+    for(const group of accumulators)for(let i=0;i<group.length;i++)if(group[i].includes("(")){
+      const name=fresh("o");lines.push("const "+name+"="+group[i]+";");group[i]=name;
+    }
+    const values=sink.outputs.map(output=>output.demand!==undefined?accumulators[output.group][output.demand]:q(output.operand));
     if(sink.record){
       const pairs=[];
       for(let i=0;i<values.length;i+=2)pairs.push("["+values[i]+"]:"+values[i+1]);
@@ -350,14 +494,20 @@ function renderDynamicCollection(plan,{expression,stepCall,appendExpression}){
     lines.push("return "+q(sink.seed)+";");
   else{
     if(sink.kind==="get")lines.push("if("+q(sink.index)+"<0n)return "+q(sink.fallback)+";");
-    if(sink.kind==="fold")lines.push("let r="+q(sink.seed)+";");
+    if(sink.kind==="fold"){
+      lines.push("let r="+q(sink.seed)+";");
+      if(sink.absorption)lines.push("if(!("+activeFold(sink,"r")+"))return r;");
+    }
     if(sink.kind==="map"||sink.kind==="copy")lines.push("const r=[];");
     if(sink.kind!=="copy")lines.push("let j=0n;");
     const lengthOnly=sink.kind==="length"||sink.kind==="affine-fold";
     walk(input,v=>{
       if(lengthOnly)lines.push("j++;");
       else if(sink.kind==="get")lines.push("if(j++==="+q(sink.index)+")return "+v+";");
-      else if(sink.kind==="fold")lines.push("r="+stepCall(sink.step,["r",v,"j++",...captures(sink)])+";");
+      else if(sink.kind==="fold"){
+        lines.push("r="+stepCall(sink.step,["r",v,"j++",...captures(sink)])+";");
+        if(sink.absorption)lines.push("if(!("+activeFold(sink,"r")+"))return r;");
+      }
       else if(sink.kind==="map")lines.push("r.push("+stepCall(sink.step,[v,"j++",...captures(sink)])+");");
       else lines.push("r.push("+v+");");
     },!lengthOnly);

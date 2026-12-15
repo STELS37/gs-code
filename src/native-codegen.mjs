@@ -183,7 +183,9 @@ function emit(original,options,link){
       }
       const sequence=collection?.get(e);
       if(sequence){
-        if(isNativeGenericSequenceType(sequence.sink.type))primitives.add("nativeSequenceValue");
+        if(isNativeGenericSequenceType(sequence.sink.type)||
+          sequence.sink.groups?.some(g=>g.demands.some(d=>d.kind==="copy"&&isNativeGenericSequenceType(d.type))))
+          primitives.add("nativeSequenceValue");
 
         if(sequence.demand==="append-builder"||sequence.demand==="indexed-builder")appendPrimitives(sequence.sink.append,primitives);
         for(const node of sequence.nodes)if(node.kind==="guarded-append")appendPrimitives(node.append,primitives);

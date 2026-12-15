@@ -2936,6 +2936,45 @@ do not constitute a complete solver for arbitrary quantified sequence
 relations. Partial postcondition calls and domains without an established
 witness remain outside the new proof path.
 
+#### Shared branching streams and completed demands
+
+The hosted collection planner factors a product of total scalar folds,
+dynamic lengths, indexed reads, and materialized map/filter results by
+their admitted source and exact producer prefixes. A single traversal
+dispatches each element to its live consumers. Each filter and map
+retains its own input ordinal; downstream consumers share the output
+ordinal of their prefix. Typed result sequences are finalized once
+and shared by repeated immutable result fields. Ordinary static lengths
+and direct indexed projections retain their cheaper paths. Partial
+operations are admitted eagerly or retain their existing execution
+order; the planner does not infer totality from a successful example.
+
+A total Boolean fold with the accumulator as an operand of conjunction
+or disjunction has an absorbing false or true state, respectively. A
+total index search whose transition retains a nonnegative accumulator
+also has an absorbing state. The planner derives these identities from
+the typed transition, not its source name. Once all finite demands of a
+branch are completed, the branch stops computing; when every demand of
+a source group is complete, the traversal ends. The plan cache records
+absorption identity alongside its existing dependency and recurrence
+identities. Seeds, captures and fallbacks are still eagerly admitted.
+
+On DE3, `node scripts/benchmark-native-collection-opt.mjs 200000 5 8 --products`
+uses a 100,000-element source and a separate 100,000-element capture.
+The branching fixture reduced actual source and capture element reads
+from 500,000 each to 100,000 each. Five-trial median hosted execution
+time was 69.22 ms with collection optimization disabled and 17.29 ms
+with it enabled. A first-position search reduced source reads from
+100,000 to one; two early indexed filter observations reduced reads
+from 400,000 to three. These are instrumented element reads and local
+generated-JavaScript timings, not physical memory traffic or a
+whole-application speedup. The reported eliminated materializations
+and passes describe the structural lowering plan. Regression tests
+cover independent and overlapping prefixes, nested records,
+concatenation boundaries, early and absent matches, large indices,
+duplicate result references, partial transitions and eager operands,
+and transition changes invalidating a retained plan.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.
