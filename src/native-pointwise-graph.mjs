@@ -68,7 +68,7 @@ function pointwiseStep(program,step,map){
   }
   c.steps.set(key,valid);return valid;
 }
-function pointwiseStage(program,fn){
+export function nativePointwiseStage(program,fn){
   const c=context(program);
   if(c.stages.has(fn.name))return c.stages.get(fn.name);
   let plan;
@@ -147,7 +147,7 @@ export function executeNativePointwiseGraph(program,graph,{reserve=()=>true}={})
   function stage(node){
     let p=prepared.get(node);
     if(p)return p;
-    const law=pointwiseStage(original.has(node.fn.name)?program:graph.executable,node.fn);
+    const law=nativePointwiseStage(original.has(node.fn.name)?program:graph.executable,node.fn);
     if(!law)decline();
     const env=bind(node.fn,node.deps,node.args),length=BigInt(node.length);
     const count=law.map?length:scalar(law.count,env);

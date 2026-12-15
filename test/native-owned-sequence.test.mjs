@@ -386,7 +386,7 @@ test("collection outputs and scalar demands share a prefix without aliasing late
       {function:"stage",arguments:args},{function:"next",arguments:{...args,d:3}},
       {function:"read",arguments:{...args,d:3,j:2047}}];
   const resources=createNativeResourcePool({maxBytes:1024*1024}),
-    result=runNativeBatch(p,requests,{resources}),e=result.execution.ownedRegion;
+    result=runNativeBatch(p,requests,{resources,denseFusion:false}),e=result.execution.ownedRegion;
   assert.deepEqual(result.values,[Array(2048).fill(5n),-7n,Array(2048).fill(2n),Array(2048).fill(5n),5n]);
   assert.deepEqual(result.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
   assert.equal(result.values[0],result.values[3]);assert.ok(Object.isFrozen(result.values[0]));
@@ -412,7 +412,7 @@ test("multi-input DAGs reuse prepared versions and retain captured originals",()
       {function:"doubled",arguments:{a,n}},{function:"measure",arguments:args},
       {function:"joined",arguments:args}],
     resources=createNativeResourcePool({maxBytes:1024*1024});
-  const cold=runNativeBatch(p,requests,{resources}),warm=runNativeBatch(p,requests,{resources});
+  const cold=runNativeBatch(p,requests,{resources,denseFusion:false}),warm=runNativeBatch(p,requests,{resources,denseFusion:false});
   const expected=Array(n).fill(11n);expected[n-1]=4n;
   assert.deepEqual(cold.values,[15n,expected,Array(n).fill(8n),BigInt(2*n-1),expected]);
   assert.deepEqual(cold.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
@@ -441,7 +441,7 @@ test("multi-input projection handles empty inputs, exact widening, and mathemati
     [Array(n).fill(2147483647n),Array(n).fill(1n),"safe64",2147483648n],
     [Array(n).fill(9007199254740991n),Array(n).fill(1n),undefined,9007199254740992n]
   ]){
-    const args={s,t,n},result=project(p,"answer",args,{resources,pointwiseDemand:false});
+    const args={s,t,n},result=project(p,"answer",args,{resources,pointwiseDemand:false,denseFusion:false});
     assert.equal(result?.execution.format,format);
     if(result)assert.equal(result.value,expected);
     assert.equal(runNativeProgram(p,"answer",args),expected);
@@ -465,7 +465,7 @@ test("pointwise demand eliminates intermediate versions and exact per-cell work 
   const requests=[0,1,2,17,n-1,n,-1].flatMap(j=>[0,1].flatMap(k=>[
     {function:"read",arguments:{a,b,n,k,j}},{function:"flag",arguments:{a,b,n,k,j}}]));
   const before=[a.slice(),b.slice()],result=runNativeBatch(p,requests,{resources}),e=result.execution.ownedRegion;
-  assert.deepEqual(result.values,runNativeBatch(p,requests,{pointwiseDemand:false}).values);
+  assert.deepEqual(result.values,runNativeBatch(p,requests,{pointwiseDemand:false,denseFusion:false}).values);
   assert.deepEqual(result.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
   assert.equal(e.schema,"gs-code/native-pointwise-demand-v1");
   assert.equal(e.pointwise.stages,4);
@@ -607,4 +607,126 @@ test("independent indexed demand matches randomized mathematical captures and br
     assert.equal(result.execution.ownedRegion.schema,"gs-code/native-pointwise-demand-v1");
     assert.equal(result.execution.ownedRegion.workspace.peakBytes,0);
   }
+});
+
+test("dense fusion composes maps and guarded independent updates into one machine traversal",()=>{
+  const p=compileNative([
+    "fn mapped_value(x:int,i:int,t:ints)->int=x+ints_get(t,i-1,3)+i;",
+    "fn mapped(s:ints,t:ints)->ints=map_ints(mapped_value,s,t);",
+    "fn scale_cell(s:ints,i:int,k:int)->ints=i>=2?ints_set(s,i,ints_get(s,i,0)*k+ints_len(s)):s;",
+    "fn scale(s:ints,n:int,k:int)->ints=iterate(scale_cell,n,s,k);",
+    "fn mix_cell(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i+1,5)+k);",
+    "fn mix(s:ints,t:ints,n:int,k:int)->ints=iterate(mix_cell,n,s,t,k);",
+    "fn output(s:ints,t:ints,n:int,k:int)->ints=mix(scale(mapped(s,t),n,k),t,n+11,k);"
+  ].join("\n")),s=Array.from({length:2048},(_,i)=>BigInt(i%17-8)),
+    t=Array.from({length:1023},(_,i)=>BigInt(i%11-5)),n=1536,k=2,args={s,t,n,k},
+    resources=createNativeResourcePool({maxBytes:2*1024*1024});
+  const at=(a,i,d)=>a[i]??d,
+    expected=s.map((v,i)=>{
+      let x=v+at(t,i-1,3n)+BigInt(i);
+      if(i>=2&&i<n)x=x*BigInt(k)+BigInt(s.length);
+      return i<n+11?x+at(t,i+1,5n)+BigInt(k):x;
+    });
+  const r=project(p,"output",args,{resources,pointwiseDemand:false});
+  assert.deepEqual(r.value,expected);
+  assert.deepEqual(r.value,runNativeProgram(p,"output",args,{physicalRegions:false}));
+  const e=r.execution;
+  assert.equal(e.backend,"wasm");assert.equal(e.denseFusion.fusedStages,2);
+  assert.equal(e.denseFusion.pointwiseKernels,1);assert.equal(e.hostCalls,1);
+  assert.equal(e.denseFusion.machineIterations,String(s.length));
+  assert.equal(e.denseFusion.eliminatedIterations,String(2*n+11));
+  assert.equal(e.intermediateMaterializedElements,0);
+  assert.deepEqual(s,Array.from({length:2048},(_,i)=>BigInt(i%17-8)));
+  const warm=project(p,"output",args,{resources,pointwiseDemand:false});
+  assert.equal(warm.execution.cached,true);assert.deepEqual(warm.value,expected);
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("dense branches write fresh results directly and preserve aliased immutable captures",()=>{
+  const p=compileNative([
+    "fn plus(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn prep(s:ints,n:int,k:int)->ints=iterate(plus,n,s,k);",
+    "fn adjacent(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i-1,5)+k);",
+    "fn mix(s:ints,t:ints,n:int,k:int)->ints=iterate(adjacent,n,s,t,k);",
+    "fn alias(s:ints,n:int,k:int)->ints=iterate(adjacent,n,s,s,k);",
+    "fn branch(s:ints,t:ints,n:int,k:int)->ints=prep(mix(prep(s,n,2),t,n,k),n,3);"
+  ].join("\n")),n=2048,s=Array.from({length:n},(_,i)=>BigInt(i%17-8)),
+    t=Array.from({length:n-1},(_,i)=>BigInt(i%13-6)),
+    requests=[{function:"branch",arguments:{s,t,n,k:1}},
+      {function:"branch",arguments:{s,t,n,k:2}},
+      {function:"prep",arguments:{s,n,k:2}},
+      {function:"alias",arguments:{s,n,k:7}}],
+    resources=createNativeResourcePool({maxBytes:2*1024*1024});
+  const expected=[...([1,2].map(k=>s.map((v,i)=>v+5n+(t[i-1]??5n)+BigInt(k)))),
+    s.map(v=>v+2n),s.map((v,i)=>v+(s[i-1]??5n)+7n)];
+  const r=runNativeBatch(p,requests,{resources,pointwiseDemand:false}),e=r.execution.ownedRegion;
+  assert.deepEqual(r.values,expected);assert.deepEqual(r.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(e.denseFusion.fusedStages,2);assert.ok(e.denseFusion.directWrites>=2);
+  assert.equal(e.versionGraph.forkCopies,0);assert.equal(e.versionGraph.copiedBytes,0);
+  assert.equal(e.denseFusion.avoidedCopyBytes,e.denseFusion.directWrites*n*4);
+  assert.equal(e.intermediateMaterializedElements,0);
+  assert.deepEqual(s,Array.from({length:n},(_,i)=>BigInt(i%17-8)));
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("dense extent clamping preserves exact counts and mathematical fallback",()=>{
+  const p=compileNative([
+    "fn edit(s:ints,i:int,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+k);",
+    "fn stage(s:ints,n:int,k:int)->ints=iterate(edit,n,s,k);",
+    "fn finish(s:ints,n:int,k:int)->ints=stage(stage(s,n,k),n,k);",
+    "fn coupled(s:ints,i:int)->ints=ints_set(s,i,ints_get(s,i-1,0)+1);",
+    "fn unsafe_to_fuse(s:ints,n:int,k:int)->ints=iterate(coupled,n,stage(s,n,k));"
+  ].join("\n")),s=Array(128).fill(4n),n=10n**30n,k=3,
+    r=project(p,"finish",{s,n,k},{pointwiseDemand:false});
+  assert.deepEqual(r.value,Array(128).fill(10n));
+  assert.equal(r.execution.denseFusion.machineIterations,"128");
+  assert.equal(r.execution.denseFusion.eliminatedIterations,String(2n*n-128n));
+  const args={s:Array(2048).fill(2147483647n),n:2048,k:1},wide=project(p,"finish",args,{pointwiseDemand:false});
+  assert.equal(wide.execution.format,"safe64");assert.deepEqual(wide.value,Array(2048).fill(2147483649n));
+  const max=9007199254740991n,overflow={s:Array(128).fill(max),n:128,k:1};
+  assert.equal(project(p,"finish",overflow,{pointwiseDemand:false}),undefined);
+  assert.deepEqual(runNativeProgram(p,"finish",overflow),Array(128).fill(max+2n));
+  const coupled={s:Array(2048).fill(4n),n:2048,k:3};
+  const got=runNativeProgram(p,"unsafe_to_fuse",coupled);
+  assert.deepEqual(got,runNativeProgram(p,"unsafe_to_fuse",coupled,{physicalRegions:false}));
+  assert.equal(got[2047],2048n);
+});
+
+test("dense fusion matches independent integer references for varying prefix lengths and captures",()=>{
+  const p=compileNative([
+    "fn step(s:ints,i:int,t:ints,k:int)->ints=i<k?s:ints_set(s,i,ints_get(s,i,0)+ints_get(t,i-2,-4));",
+    "fn stage(s:ints,t:ints,n:int,k:int)->ints=iterate(step,n,s,t,k);",
+    "fn run(s:ints,t:ints,n:int,m:int,k:int)->ints=stage(stage(s,t,n,k),t,m,k+1);"
+  ].join("\n"));
+  let state=0x81bb4d12;
+  const rnd=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return (state>>>8)%n;};
+  for(let trial=0;trial<40;trial++){
+    const s=Array.from({length:64+rnd(96)},()=>BigInt(rnd(31)-15)),
+      t=Array.from({length:rnd(128)},()=>BigInt(rnd(31)-15)),
+      n=64+rnd(128),m=64+rnd(128),k=rnd(140)-10,
+      args={s,t,n,m,k};
+    const expected=s.map((x,i)=>x+((i<n&&i>=k?1n:0n)+(i<m&&i>=k+1?1n:0n))*(t[i-2]??-4n));
+    const r=project(p,"run",args,{pointwiseDemand:false});
+    assert.deepEqual(r.value,expected);
+    assert.equal(r.execution.denseFusion.fusedStages,1);
+    assert.equal(r.execution.denseFusion.machineIterations,String(Math.min(s.length,Math.max(n,m))));
+  }
+});
+
+
+test("dense arithmetic composition shares immutable reads and uses the exact ring optimizer",()=>{
+  const p=compileNative([
+    "fn cell(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i,0)+k);",
+    "fn stage(s:ints,t:ints,n:int,k:int)->ints=iterate(cell,n,s,t,k);",
+    "fn pipeline(s:ints,t:ints,n:int,k:int)->ints=stage(stage(stage(stage(s,t,n,k),t,n,k+1),t,n,k+2),t,n,k+3);"
+  ].join("\n")),n=2048,s=Array.from({length:n},(_,i)=>BigInt(i%17-8)),
+    t=Array.from({length:n},(_,i)=>BigInt(i%23-11)),k=4,args={s,t,n,k};
+  const r=project(p,"pipeline",args,{pointwiseDemand:false});
+  assert.deepEqual(r.value,s.map((v,i)=>v+4n*t[i]+22n));
+  assert.equal(r.execution.denseFusion.fusedStages,3);
+  assert.equal(r.execution.denseFusion.algebraicKernels,1);
+  assert.equal(r.execution.denseFusion.machineIterations,String(n));
+  assert.equal(r.execution.denseFusion.eliminatedIterations,String(3*n));
+  assert.equal(r.execution.versionGraph.edges,3);
+  assert.deepEqual(r.value,runNativeProgram(p,"pipeline",args,{physicalRegions:false}));
 });

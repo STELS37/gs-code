@@ -184,3 +184,13 @@ fn storage_pointwise_extent(count:int,length:int)->int
   ensures result>=0 && result<=length
   ensures count<=0 ? result==0 : count<=length ? result==count : result==length
   = count<=0 ? 0 : count<=length ? count : length;
+
+
+// Fusion visits the union of independently updated prefixes. Each
+// stage still selects its own prefix; the final traversal is bounded
+// by the common logical length.
+fn storage_pointwise_union(left:int,right:int,length:int)->int
+  requires left>=0 && right>=0 && left<=length && right<=length
+  ensures result>=left && result>=right && result<=length
+  ensures result==left || result==right
+  = left>=right ? left : right;

@@ -4,7 +4,9 @@ import {readFileSync,writeFileSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync,spawnSync} from "node:child_process";
-import {compileNative} from "../src/native-language.mjs";
+import {compileNative,nativeArguments} from "../src/native-language.mjs";
+import {prepareNativeMultiGraph} from "../src/native-owned-graph.mjs";
+import {prepareNativeDenseGraph} from "../src/native-dense-fusion.mjs";
 import {compileNativeRecordBuffer} from "../src/native-record-buffer.mjs";
 
 import {machineControlStorage,machineParallelMoves} from "../src/native-machine-storage.mjs";
@@ -249,6 +251,42 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     x.check("mix",[4,0,2,8*width,3,16*width,4n],{span:18*width,trap:true});
     execute(dir,kind+"-multi-region",x);
     execute(dir,kind+"-multi-region-stack",{machine:x.baseline,records:x.baselineRecords});
+  }
+  // The dense graph emits ordinary typed GS. Verify that the same
+  // fused and fresh-destination kernels execute directly on x86-64.
+  const pipeline=compileNative([
+    "fn map_step(x:int,i:int,t:ints)->int=x+ints_get(t,i-1,3);",
+    "fn mapped(s:ints,t:ints)->ints=map_ints(map_step,s,t);",
+    "fn next(s:ints,i:int,t:ints,k:int)->ints=ints_set(s,i,ints_get(s,i,0)+ints_get(t,i+1,5)+k);",
+    "fn advance(s:ints,t:ints,n:int,k:int)->ints=iterate(next,n,s,t,k);",
+    "fn finish(s:ints,t:ints,n:int,k:int)->ints=advance(mapped(s,t),t,n,k);"
+  ].join("\n"));
+  const entry=pipeline.functions.find(f=>f.name==="finish"),
+    source=Array.from({length:32},(_,i)=>BigInt(i-7)),capture=Array.from({length:19},(_,i)=>BigInt(i%7-3)),
+    env=nativeArguments(entry,{s:source,t:capture,n:32,k:4}),
+    graph=prepareNativeMultiGraph(pipeline,[{fn:entry,env}],{snapshot:input=>({input}),admitScalar:()=>true,allowPointwise:true}),
+    fused=prepareNativeDenseGraph(graph),node=fused.demands[0].node,
+    expected=source.map((v,i)=>v+(capture[i-1]??3n)+(capture[i+1]??5n)+4n);
+  assert.equal(fused.denseFusion.fusedStages,1);
+  assert.equal(node.deps.length,2);
+  for(const kind of ["s32","safe64"]){
+    const width=kind==="s32"?4:8,entries=[node.fn.name,node.freshFn.name],
+      entryDomains=Object.fromEntries([node.fn,node.freshFn].map(f=>[f.name,
+        Object.fromEntries(f.parameters.filter(p=>p.type==="int").map((p,i)=>[p.name,[node.args[i],node.args[i]]]))])),
+      x=compileCases(fused.executable,{fields:[{base:0,stride:width,offset:0,kind}],
+        entries,entryDomains,relocatable:true,multiRegion:true,wordABI:true}),
+      view=kind==="s32"?new Int32Array(x.memory.buffer,0,x.cap):new BigInt64Array(x.memory.buffer,0,x.cap),
+      word=v=>kind==="s32"?Number(v):BigInt(v);
+    view.fill(word(-99));view.set(source.map(word),0);view.set(capture.map(word),32);
+    x.check(node.freshFn.name,[32,64*width,32,0,19,32*width,...node.args]);
+    assert.deepEqual([...view.slice(64,96)],expected.map(word));
+    assert.deepEqual([...view.slice(0,32)],source.map(word));
+    assert.deepEqual([...view.slice(32,51)],capture.map(word));
+    x.check(node.fn.name,[32,0,19,32*width,...node.args]);
+    assert.deepEqual([...view.slice(0,32)],expected.map(word));
+    x.check(node.freshFn.name,[32,0,32,0,19,32*width,...node.args],{trap:true});
+    execute(dir,kind+"-dense-fused",x);
+    execute(dir,kind+"-dense-fused-stack",{machine:x.baseline,records:x.baselineRecords});
   }
   execute(dir,"scalar",c);
   execute(dir,"scalar-stack",{machine:c.baseline,records:c.baselineRecords});

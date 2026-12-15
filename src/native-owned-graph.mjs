@@ -115,6 +115,10 @@ function scalarBinding(e,env,functions){
   if(typeof value!=="bigint"&&typeof value!=="boolean")decline();
   return value;
 }
+export function nativeRegionScalarBinding(e,env,functions){
+  try{return scalarBinding(e,env,functions);}
+  catch(error){if(!(error instanceof Unsupported))throw error;}
+}
 function stageWork(fn,env,functions,length){
   const seen=new Set(),pending=[fn.body];let iterations=0n,copies=0n;
   while(pending.length){

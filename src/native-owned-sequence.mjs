@@ -10,6 +10,7 @@ import {planStorageTransfers,storageBranchRequirement} from "./native-storage-li
 import {nativeMultiRegionCandidate,prepareNativeMultiGraph,nativeMultiGraphEvents} from "./native-owned-graph.mjs";
 
 import {nativePointwiseCandidate,executeNativePointwiseGraph} from "./native-pointwise-graph.mjs";
+import {prepareNativeDenseGraph} from "./native-dense-fusion.mjs";
 
 const SAFE=9007199254740991n,U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
 const programs=new WeakMap();
@@ -106,7 +107,7 @@ function cacheFor(plan,resources){
   return cache;
 }
 function getVariant(program,cache,kind,projection,resources){
-  const key=kind+":"+JSON.stringify(projection,(_,v)=>typeof v==="bigint"?String(v):v);
+  const key=program.semanticHash+":"+kind+":"+JSON.stringify(projection,(_,v)=>typeof v==="bigint"?String(v):v);
   const known=cache.variants.get(key);
   if(known){cache.variants.delete(key);cache.variants.set(key,known);return {...known,cached:true};}
   // Compile one canonical closed region; the existing physical compiler
@@ -244,13 +245,13 @@ function scalarValue(result,type,signature){
 // The general graph shares the same compiler, variant cache, placement
 // allocator and resource pool as the smaller one-predecessor route.
 const multiPrograms=new WeakMap();
-function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand=true){
+function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand=true,denseFusion=true){
   const functions=new Map(program.functions.map(f=>[f.name,f])),rows=[],snapshots=new Map(),
     identities=new WeakMap(),rawWitnesses=new WeakMap(),reservations=[];
   const stats=workspaceStats(),workspace=regionWorkspace(resources,stats);
   let snapshotBytes=0,kind;
   const requestFunction=r=>admitted?r.fn:functions.get(r?.function);
-  const allowPointwise=pointwiseDemand&&requests.every(r=>["int","bool","ints"].includes(requestFunction(r)?.resultType))&&
+  const allowPointwise=(pointwiseDemand||denseFusion)&&requests.every(r=>["int","bool","ints"].includes(requestFunction(r)?.resultType))&&
     requests.some(r=>nativePointwiseCandidate(program,requestFunction(r)));
   function snapshot(input){
     if(!Array.isArray(input))return;
@@ -286,7 +287,7 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
     const graph=prepareNativeMultiGraph(program,rows,{snapshot,allowPointwise,
       admitScalar:(v,type)=>type==="bool"?typeof v==="boolean":typeof v==="bigint"&&(allowPointwise||!!scalarDomain(v))});
     if(!graph)return;
-    if(allowPointwise){
+    if(allowPointwise&&pointwiseDemand){
       const cellReservations=[];
       let cellBytes=0,pointwise;
       try{
@@ -306,108 +307,128 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
           requiredBytes:0},pointwise:pointwise.execution
       }};
     }
-    // A failed sparse projection has no visible effects. Only now
-    // require a physical word representation for the dense alternative.
-    if(!requests.some(r=>nativeMultiRegionCandidate(program,requestFunction(r))))return;
+    // Exact sparse and dense projections share the same graph. A
+    // failed fused kernel leaves the prior physical route available.
+    const prior= requests.some(r=>nativeMultiRegionCandidate(program,requestFunction(r))),
+      dense=allowPointwise&&denseFusion?prepareNativeDenseGraph(graph):undefined;
+    if(!dense&&!prior)return;
     for(const bucket of snapshots.values())for(const source of bucket){
       const format=sequenceFormat(source.input);if(!format)return;
       kind=kind===undefined?format:kind===format?kind:"safe64";
     }
-    const invocations=graph.nodes.filter(n=>n.fn).concat(graph.demands.filter(d=>d.fn));
-    const projection=invocationProjection(invocations,{relocatable:true,multiRegion:true});
-    if(!projection)return;
     let plan=multiPrograms.get(program);
     if(!plan){plan={pools:new WeakMap(),unaccounted:null};multiPrograms.set(program,plan);}
-    const orders=[graph.demands];
-    const addOrder=order=>{
-      if(!orders.some(prior=>prior.every((d,i)=>d===order[i])))orders.push(order);
-    };
-    addOrder(graph.demands.slice().sort((a,b)=>(b.deps?.length??1)-(a.deps?.length??1)||a.index-b.index));
-    // Consume related versions together instead of extending their
-    // lifetimes across every intervening independent demand. This is
-    // a candidate, not a universal optimality claim for arbitrary DAGs.
-    const newest=d=>d.node?.id??d.deps.reduce((id,n)=>Math.max(id,n.id),-1);
-    addOrder(graph.demands.slice().sort((a,b)=>newest(a)-newest(b)||a.index-b.index));
-    const schedules=orders.map(order=>nativeMultiGraphEvents(graph,order));
-    for(const selected of kind==="safe64"?["safe64"]:[kind,"safe64"]){
-      const format=formats[selected],candidates=[];
-      for(const events of schedules){
-        const geometry=events.map(e=>({reads:e.reads,...(e.write===undefined?{}:{
-          write:e.write,bytes:Math.max(1,e.node.length*format.bytes)})}));
-        let layout;
-        try{layout=planStorageTransfers(geometry);}
-        catch(error){if(error.message==="GS storage: no lifetime placement fits arena capacity")continue;throw error;}
-        const copiedBytes=events.reduce((sum,e)=>sum+(e.node?.fn&&!layout.transfers[e.write]?e.node.length*format.bytes:0),0);
-        candidates.push({events,layout,copiedBytes});
-      }
-      candidates.sort((a,b)=>a.layout.requiredBytes-b.layout.requiredBytes||a.copiedBytes-b.copiedBytes);
-      if(!candidates.length)continue;
-      const {events,layout,copiedBytes}=candidates[0];
-      try{
-        const memory=workspace.acquire(Math.ceil(layout.requiredBytes/65536));
-        if(!memory)continue;
-        const variant=getVariant(graph.executable,cacheFor(plan,resources),selected,projection,resources);
-        if(variant.unsupported)continue;
-        const raw=new Uint8Array(memory.buffer),exports=workspace.exports(variant.module),signatures=variant.signatures,
-          offsets=layout.offsets,versions=[],values=[],materialized=new Map();
-        let calls=0,materializedElements=0,collectionOutputs=0,stages=0,forks=0,inputs=0;
-        function call(fn,args,regions){
-          const signature=signatures[fn.name];
-          if(signature.regions!==regions.length)throw Error("GS version graph: invalid region arity");
-          const words=args.map((v,i)=>signature.parameters[i]==="i64"?v:Number(v));
-          calls++;
-          return exports[fn.name+"$word"](...regions.flatMap(r=>[r.length,r.base]),...words);
+    for(const candidate of [dense,...(prior?[graph]:[])].filter(Boolean)){
+      const graph=candidate;
+      const orders=[graph.demands];
+      const addOrder=order=>{
+        if(!orders.some(prior=>prior.every((d,i)=>d===order[i])))orders.push(order);
+      };
+      addOrder(graph.demands.slice().sort((a,b)=>(b.deps?.length??1)-(a.deps?.length??1)||a.index-b.index));
+      // Consume related versions together instead of extending their
+      // lifetimes across every intervening independent demand. This is
+      // a candidate, not a universal optimality claim for arbitrary DAGs.
+      const newest=d=>d.node?.id??d.deps.reduce((id,n)=>Math.max(id,n.id),-1);
+      addOrder(graph.demands.slice().sort((a,b)=>newest(a)-newest(b)||a.index-b.index));
+      const schedules=orders.map(order=>nativeMultiGraphEvents(graph,order));
+      for(const selected of kind==="safe64"?["safe64"]:[kind,"safe64"]){
+        const format=formats[selected],candidates=[];
+        for(const events of schedules){
+          const geometry=events.map(e=>({reads:e.reads,...(e.write===undefined?{}:{
+            write:e.write,bytes:Math.max(1,e.node.length*format.bytes)})}));
+          let layout;
+          try{layout=planStorageTransfers(geometry);}
+          catch(error){if(error.message==="GS storage: no lifetime placement fits arena capacity")continue;throw error;}
+          const copiedBytes=events.reduce((sum,e)=>sum+(e.node?.fn&&!layout.transfers[e.write]&&!e.node.freshFn?e.node.length*format.bytes:0),0);
+          candidates.push({events,layout,copiedBytes});
         }
-        for(const e of events){
-          if(e.node){
-            const node=e.node,base=offsets[e.write],region={length:node.length,base};
-            versions[e.write]=region;
-            if(node.input){
-              const input=node.input.input,view=new format.Array(memory.buffer,base,input.length);
-              if(selected==="safe64")for(let i=0;i<input.length;i++)view[i]=input[i];
-              else for(let i=0;i<input.length;i++)view[i]=Number(input[i]);
-              inputs++;continue;
-            }
-            const parents=e.reads.map(id=>versions[id]),source=parents[0];
-            if(!layout.transfers[e.write]){
-              raw.copyWithin(base,source.base,source.base+node.length*format.bytes);forks++;
-            }
-            call(node.fn,node.args,[region,...parents.slice(1)]);stages++;
-          }else{
-            const d=e.demand,regions=e.reads.map(id=>versions[id]);
-            if(d.node){
-              const id=e.reads[0],r=regions[0];let value=materialized.get(id);
-              if(!value){
-                value=Object.freeze(Array.from(new format.Array(memory.buffer,r.base,r.length),BigInt));
-                materialized.set(id,value);materializedElements+=r.length;
-              }
-              values[d.index]=value;collectionOutputs++;
-            }else values[d.index]=scalarValue(call(d.fn,d.args,regions),d.fn.resultType,signatures[d.fn.name]);
+        candidates.sort((a,b)=>a.layout.requiredBytes-b.layout.requiredBytes||a.copiedBytes-b.copiedBytes);
+        if(!candidates.length)continue;
+        const {events,layout,copiedBytes}=candidates[0];
+        const invocations=events.flatMap(e=>e.node?.fn?[{
+          fn:!layout.transfers[e.write]&&e.node.freshFn?e.node.freshFn:e.node.fn,args:e.node.args
+        }]:e.demand?.fn?[e.demand]:[]);
+        const projection=invocationProjection(invocations,{relocatable:true,multiRegion:true});
+        if(!projection)continue;
+        try{
+          const memory=workspace.acquire(Math.ceil(layout.requiredBytes/65536));
+          if(!memory)continue;
+          const variant=getVariant(graph.executable,cacheFor(plan,resources),selected,projection,resources);
+          if(variant.unsupported)continue;
+          const raw=new Uint8Array(memory.buffer),exports=workspace.exports(variant.module),signatures=variant.signatures,
+            offsets=layout.offsets,versions=[],values=[],materialized=new Map();
+          let calls=0,materializedElements=0,collectionOutputs=0,stages=0,forks=0,inputs=0,
+            directWrites=0,avoidedCopyBytes=0,machineIterations=0n;
+          function call(fn,args,regions){
+            const signature=signatures[fn.name];
+            if(signature.regions!==regions.length)throw Error("GS version graph: invalid region arity");
+            const words=args.map((v,i)=>signature.parameters[i]==="i64"?v:Number(v));
+            calls++;
+            return exports[fn.name+"$word"](...regions.flatMap(r=>[r.length,r.base]),...words);
           }
+          for(const e of events){
+            if(e.node){
+              const node=e.node,base=offsets[e.write],region={length:node.length,base};
+              versions[e.write]=region;
+              if(node.input){
+                const input=node.input.input,view=new format.Array(memory.buffer,base,input.length);
+                if(selected==="safe64")for(let i=0;i<input.length;i++)view[i]=input[i];
+                else for(let i=0;i<input.length;i++)view[i]=Number(input[i]);
+                inputs++;continue;
+              }
+              const parents=e.reads.map(id=>versions[id]),source=parents[0];
+              const transfer=layout.transfers[e.write],fresh=!transfer&&node.freshFn;
+              if(fresh){
+                call(node.freshFn,node.args,[region,...parents]);
+                directWrites++;avoidedCopyBytes+=node.length*format.bytes;
+              }else{
+                if(!transfer){
+                  raw.copyWithin(base,source.base,source.base+node.length*format.bytes);forks++;
+                }
+                call(node.fn,node.args,[region,...parents.slice(1)]);
+              }
+              if(node.dense)machineIterations+=fresh?BigInt(node.length):node.dense.active;
+              stages++;
+            }else{
+              const d=e.demand,regions=e.reads.map(id=>versions[id]);
+              if(d.node){
+                const id=e.reads[0],r=regions[0];let value=materialized.get(id);
+                if(!value){
+                  value=Object.freeze(Array.from(new format.Array(memory.buffer,r.base,r.length),BigInt));
+                  materialized.set(id,value);materializedElements+=r.length;
+                }
+                values[d.index]=value;collectionOutputs++;
+              }else values[d.index]=scalarValue(call(d.fn,d.args,regions),d.fn.resultType,signatures[d.fn.name]);
+            }
+          }
+          return {value:values,execution:{
+            schema:"gs-code/native-owned-dag-v1",backend:"wasm",format:selected,
+            groups:graph.demands.length,consumers:graph.demands.length,producerExecutions:stages,
+            fallbackRequests:0,hostCalls:calls,materializedElements,collectionOutputs,intermediateMaterializedElements:0,
+            iterations:String(graph.iterations),estimatedCopiedElements:String(graph.copies),
+            cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,compiledBytes:variant.bytes,
+            snapshots:inputs,peakSnapshotBytes:snapshotBytes,workspace:stats,
+            ...(graph.denseFusion?{denseFusion:{...graph.denseFusion,
+              sourceIterations:String(graph.denseFusion.sourceIterations),machineIterations:String(machineIterations),
+              eliminatedIterations:String(graph.denseFusion.sourceIterations-machineIterations),
+              directWrites,avoidedCopyBytes}}:{}),
+            versionGraph:{components:1,stages,avoidedStages:graph.sharedStages,avoidedIterations:String(graph.avoidedIterations),
+              edges:events.reduce((sum,e)=>sum+e.reads.length,0),
+              transfers:layout.transfersCount,forkCopies:forks,copiedBytes,
+              requiredBytes:layout.requiredBytes,separateVersionBytes:layout.separateVersionBytes,
+              peakLiveBytes:layout.placement.peakLiveBytes,verifiedPlacements:layout.placement.objects,
+              schedulesCompared:candidates.length}
+          }};
+        }catch(error){
+          if(!(error instanceof RangeError)&&!(error instanceof WebAssembly.RuntimeError))throw error;
         }
-        return {value:values,execution:{
-          schema:"gs-code/native-owned-dag-v1",backend:"wasm",format:selected,
-          groups:graph.demands.length,consumers:graph.demands.length,producerExecutions:stages,
-          fallbackRequests:0,hostCalls:calls,materializedElements,collectionOutputs,intermediateMaterializedElements:0,
-          iterations:String(graph.iterations),estimatedCopiedElements:String(graph.copies),
-          cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,compiledBytes:variant.bytes,
-          snapshots:inputs,peakSnapshotBytes:snapshotBytes,workspace:stats,
-          versionGraph:{components:1,stages,avoidedStages:graph.sharedStages,avoidedIterations:String(graph.avoidedIterations),
-            edges:events.reduce((sum,e)=>sum+e.reads.length,0),
-            transfers:layout.transfersCount,forkCopies:forks,copiedBytes,
-            requiredBytes:layout.requiredBytes,separateVersionBytes:layout.separateVersionBytes,
-            peakLiveBytes:layout.placement.peakLiveBytes,verifiedPlacements:layout.placement.objects,
-            schedulesCompared:candidates.length}
-        }};
-      }catch(error){
-        if(!(error instanceof RangeError)&&!(error instanceof WebAssembly.RuntimeError))throw error;
       }
     }
   }finally{workspace.close();for(const r of reservations)r.release();}
 }
-export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeResources,force=false,pointwiseDemand=true}={}){
-  if(nativeMultiRegionCandidate(program,fn)||pointwiseDemand&&nativePointwiseCandidate(program,fn)){
-    const graph=tryMultiGraph(program,[{fn,env}],resources,true,pointwiseDemand);
+export function tryNativeOwnedRegion(program,fn,env,functions,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true}={}){
+  if(nativeMultiRegionCandidate(program,fn)||(pointwiseDemand||denseFusion)&&nativePointwiseCandidate(program,fn)){
+    const graph=tryMultiGraph(program,[{fn,env}],resources,true,pointwiseDemand,denseFusion);
     if(graph)return {value:graph.value[0],execution:graph.execution};
   }
   const plan=regionPlan(program,fn,functions);
@@ -837,11 +858,11 @@ function executeOwnedRun(program,rows,functions,memo,resources,force,stats){
     return rows.map(row=>row.value);
   }finally{close();}
 }
-export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false,pointwiseDemand=true}={}){
+export function evaluateNativeOwnedBatch(program,requests,memo,{resources=nativeResources,force=false,pointwiseDemand=true,denseFusion=true}={}){
   const functions=new Map(program.functions.map(f=>[f.name,f]));
   if(requests.some(r=>nativeMultiRegionCandidate(program,functions.get(r?.function))||
-    pointwiseDemand&&nativePointwiseCandidate(program,functions.get(r?.function)))){
-    const graph=tryMultiGraph(program,requests,resources,false,pointwiseDemand);
+    (pointwiseDemand||denseFusion)&&nativePointwiseCandidate(program,functions.get(r?.function)))){
+    const graph=tryMultiGraph(program,requests,resources,false,pointwiseDemand,denseFusion);
     if(graph)return graph;
   }
   const values=[],
