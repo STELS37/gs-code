@@ -71,10 +71,16 @@ function reference(width,height,commands){
   };
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     const sums=[0,0,0,0];
-    for(const dy of [.25,.75])for(const dx of [.25,.75]){
+    for(const dySample of [.25,.75])for(const dxSample of [.25,.75]){
       let p=[0,0,0,0];
-      for(const c of commands)if(covered(c,x+dx,y+dy)){
-        const rgba=[1,3,5,7].map(i=>i===7&&c.color.length===7?255:parseInt(c.color.slice(i,i+2),16));
+      for(const c of commands)if(covered(c,x+dxSample,y+dySample)){
+        const rgba=c.gradient?(()=>{
+          const [x0,y0,x1,y1]=c.gradient.coords.map(v=>BigInt(Math.round(v*256))),
+            dx=x1-x0,dy=y1-y0,d=dx*dx+dy*dy,
+            n=(BigInt(Math.round((x+dxSample)*256))-x0)*dx+(BigInt(Math.round((y+dySample)*256))-y0)*dy;
+          const t=d===0n||n<=0n?0:n>=d?255:Number((n*255n+d/2n)/d);
+          return [...[1,3,5].map(i=>Math.round((parseInt(c.gradient.from.slice(i,i+2),16)*(255-t)+parseInt(c.gradient.to.slice(i,i+2),16)*t)/255)),255];
+        })():[1,3,5,7].map(i=>i===7&&c.color.length===7?255:parseInt(c.color.slice(i,i+2),16));
         const a=Math.round(rgba[3]*(c.opacity??255)/255);
         p=[...rgba.slice(0,3),255].map((v,i)=>Math.round((v*a+p[i]*(255-a))/255));
       }
@@ -767,4 +773,62 @@ test("known conservative frame defers a stronger collective proof without suppre
     commands[0]=rect([0,0,w,h],"#cc4510");b.set("0",commands[0]);b.flush();
     assert.deepEqual(b.pixels(),reference(w,h,commands));assert.notDeepEqual(b.pixels(),a.pixels());
   }finally{pool.close();}
+});
+
+test("partial sample liveness eliminates only hidden contributions and preserves exact prefix observations",()=>{
+  const w=32,h=32,s=createNativeRasterSurface({width:w,height:h}),commands=new Map();
+  const set=(id,c)=>{commands.set(id,c);s.set(id,c);};
+  const check=()=>{const r=s.flush();assert.deepEqual(s.pixels(),reference(w,h,[...commands.values()]));return r;};
+  for(let i=0;i<12;i++)set("layer"+i,rect([0,0,w,h],"#2277b480",{opacity:160+i*3}));
+  set("cover",rect([0,0,24,h],"#507799"));
+  const first=check();
+  assert.equal(first.partialRanges,1);assert.equal(first.partialPrefixDeferrals,1);
+  assert.equal(first.sampleWrites,12*8*32*4+24*32*4);
+  assert.ok(first.partialClippedSpans>0);
+  set("cover",rect([8.5,0,29.5,h],"#df9922"));
+  check();assert.ok(s.stats().prefixEntries>0,"actual cover edits retain their exact lower observation");
+  set("cover",rect([3.5,3.5,27.5,29.5],"#4067aa"));assert.ok(check().prefixHits>0);
+  set("layer0",rect([0,0,w,h],"#ee5580aa"));check();
+  set("cover",rect([0,0,24,h],"#7095b0",{opacity:254}));check();
+  s.delete("cover");commands.delete("cover");check();
+});
+
+test("partial coverage uses exact disjoint runs across both mask words, with gradients and fractional edges",()=>{
+  for(const w of [15,16,17,31,32,33,47,65]){
+    const h=23,s=createNativeRasterSurface({width:w,height:h}),commands=new Map();
+    const set=(id,c)=>{commands.set(id,c);s.set(id,c);};
+    const check=()=>{const r=s.flush();assert.deepEqual(s.pixels(),reference(w,h,[...commands.values()]),"width "+w);return r;};
+    for(let i=0;i<5;i++)set("g"+i,{kind:"rect",coords:[0,0,w,h],visible:true,opacity:120+i*20,
+      gradient:{coords:i%3===0?[w,h,0,0]:i%3===1?[0,0,w,0]:[0,0,0,h],from:"#123456",to:"#dcae39"}});
+    set("island",{kind:"polygon",coords:[1,1,w-1,1,w-1,8,Math.floor(w/2)+.5,8,
+      Math.floor(w/2)+.5,15,w-1,15,w-1,22,1,22],color:"#a061d9",visible:true});
+    set("stripe",rect([2.5,4.5,Math.floor(w/2)+.5,20.5],"#77aabb"));
+    const a=check();assert.ok(a.partialRanges>0);assert.ok(a.partialClippedSpans>0);
+    set("stripe",rect([w/2-.5,4.5,w-1.5,20.5],"#3777aa"));check();
+    set("island",{...commands.get("island"),opacity:254});check();
+    set("island",{...commands.get("island"),opacity:255});check();
+    s.delete("stripe");commands.delete("stripe");check();
+  }
+});
+
+test("edits wholly inside a partial opaque rectangle need no raster work; exposure restores them",()=>{
+  const w=32,h=32,s=createNativeRasterSurface({width:w,height:h}),commands=new Map();
+  const set=(id,c)=>{commands.set(id,c);s.set(id,c);};
+  const del=id=>{commands.delete(id);s.delete(id);};
+  const check=()=>{const r=s.flush();assert.deepEqual(s.pixels(),reference(w,h,[...commands.values()]));return r;};
+  set("hidden",rect([2,2,8,8],"#f124cc"));
+  set("overlay",rect([1,1,19,19],"#abc33380"));
+  set("cover",rect([0,0,20,20],"#4177aa"));
+  check();
+  for(let i=0;i<6;i++){
+    set("hidden",rect([2+i*.5,2,8+i*.5,8],"#bb6a34"));
+    const r=check();assert.equal(r.pixels,0);assert.equal(r.sampleWrites,0);
+  }
+  assert.ok(s.stats().partialCoveredUpdates>0);
+  set("hidden",rect([17,17,25,25],"#55aaff"));assert.ok(check().pixels>0);
+  set("hidden",rect([2,2,8,8],"#cc1122"));assert.ok(check().pixels>0);
+  set("hidden",rect([3,3,9,9],"#cd8832"));set("cover",rect([10,10,20,20],"#4177aa"));assert.ok(check().pixels>0);
+  set("cover",rect([0,0,20,20],"#4177aa"));check();
+  del("hidden");assert.equal(check().pixels,0);
+  del("cover");assert.ok(check().pixels>0);
 });

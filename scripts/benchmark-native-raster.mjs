@@ -91,7 +91,82 @@ async function sharedEffects(){
     scope:"Warm shared pool, distinct scene creation and flush timed separately; excludes initial seed, readback, parity comparison, display and PNG encoding."},null,2));
 }
 
-if(["--shared-effects","--collective-effects"].includes(process.argv[2]))await sharedEffects();
+async function partialEffects(){
+  const count=Number(process.argv[3]??8),trials=Number(process.argv[4]??7),baselinePath=process.argv[5];
+  if(!Number.isSafeInteger(count)||count<1||!Number.isSafeInteger(trials)||trials<1)
+    throw new Error("Expected positive scene and paired trial counts");
+  const baseline=baselinePath?await import(pathToFileURL(resolve(baselinePath)).href):undefined;
+  const w=192,h=128,rect=(coords,color,extra={})=>({kind:"rect",coords,color,visible:true,...extra});
+  const modes=["partialGradient","translucentGradient","partialSolid","cheapOpaque"];
+  function make(module,mode){
+    const s=module.createNativeRasterSurface({width:w,height:h});
+    for(let j=0;j<6;j++){
+      const opacity=mode==="cheapOpaque"?255:150+j*12,
+        solid=mode==="partialSolid"||mode==="cheapOpaque";
+      s.set("layer"+j,solid?rect([0,0,w,h],"#3e77a8",{opacity}):{
+        kind:"rect",coords:[0,0,w,h],visible:true,opacity,
+        gradient:{coords:j%3===0?[0,0,w,h]:j%3===1?[w,0,0,h]:[0,0,w,0],
+          from:"#165899",to:"#f1a04b"}});
+    }
+    for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32)
+      s.set("cover"+x+":"+y,rect([x+2,y+2,x+30,y+30],"#396a86",{
+        opacity:mode==="translucentGradient"?254:255}));
+    return s;
+  }
+  function measure(module,mode,expected){
+    let flushMs=0,sampleWrites=0,pixels=0,partialRanges=0;
+    for(let i=0;i<count;i++){
+      const s=make(module,mode),start=performance.now(),r=s.flush();
+      flushMs+=performance.now()-start;
+      sampleWrites+=r.sampleWrites??0;pixels+=r.pixels;partialRanges+=r.partialRanges??0;
+      assert.deepEqual(s.pixels(),expected);
+    }
+    return {flushMs,sampleWrites:module===baseline?null:sampleWrites,pixels,partialRanges};
+  }
+  function paired(before,after){
+    const a=[],b=[];
+    for(let i=0;i<trials;i++){
+      if(!baseline)b.push(after());
+      else if(i%2){b.push(after());a.push(before());}
+      else{a.push(before());b.push(after());}
+    }
+    const report=rows=>rows.length?{...rows[0],flushMs:median(rows.map(r=>r.flushMs))}:null;
+    return {before:report(a),after:report(b)};
+  }
+  const results=[];
+  for(const mode of modes){
+    const seed=make(baseline??current,mode);seed.flush();const expected=seed.pixels();
+    const {before,after}=paired(()=>measure(baseline,mode,expected),()=>measure(current,mode,expected));
+    const nominalSamples=count*(w*h*4*(mode==="cheapOpaque"?1:6)+(w/32)*(h/32)*28*28*4);
+    results.push({mode,before,after,nominalSamples,ratio:before?before.flushMs/after.flushMs:null});
+  }
+  function edits(module,expected){
+    const s=module.createNativeRasterSurface({width:w,height:h});
+    for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32)
+      s.set("hidden"+x+":"+y,rect([x+5,y+5,x+20,y+20],"#c83e14"));
+    for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32)
+      s.set("cover"+x+":"+y,rect([x+2,y+2,x+30,y+30],"#396a86"));
+    s.flush();
+    const initial=s.pixels();if(expected)assert.deepEqual(initial,expected);
+    let flushMs=0,pixels=0,sampleWrites=0;
+    for(let i=0;i<count*5;i++){
+      const x=(i%6)*32,y=(Math.floor(i/6)%4)*32,
+        start=performance.now();
+      s.set("hidden"+x+":"+y,rect([x+5,y+5,x+20,y+20],"#"+(0x102030+i*13).toString(16).padStart(6,"0")));
+      const r=s.flush();flushMs+=performance.now()-start;
+      pixels+=r.pixels;sampleWrites+=r.sampleWrites??0;
+      assert.deepEqual(s.pixels(),initial);
+    }
+    return {flushMs,pixels,sampleWrites:module===baseline?null:sampleWrites,partialCoveredUpdates:s.stats().partialCoveredUpdates??0};
+  }
+  const {before,after}=paired(()=>edits(baseline),()=>edits(current));
+  results.push({mode:"hiddenPartialEdits",edits:count*5,before,after,ratio:before?before.flushMs/after.flushMs:null});
+  console.log(JSON.stringify({width:w,height:h,independentScenes:count,pairedTrials:trials,
+    baseline:baselinePath??null,results,parity:"byte-identical RGBA",
+    scope:"Cold independent surfaces without shared facts; scene setup, readback and comparisons excluded. Hidden edits include set and flush. Nominal samples count the visible primitive coverage before partial liveness, after any complete overwrite. Constant tile shortcuts do not write scratch samples."},null,2));
+}
+if(process.argv[2]==="--partial-effects")await partialEffects();
+else if(["--shared-effects","--collective-effects"].includes(process.argv[2]))await sharedEffects();
 else{
 const rounds=Number(process.argv[2]??100);
 if(!Number.isSafeInteger(rounds)||rounds<1)throw new Error("Expected positive update count");

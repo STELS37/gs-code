@@ -4586,6 +4586,59 @@ obtained from that revision as the optional fifth argument, with
 imports relative to src. The comparative run additionally measures
 local hidden edits in the two implementations.
 
+Partial sample liveness extends complete overwrite to individual
+sample intervals. A backwards scan of each row unions the exact spans
+of later opaque layers into two 32-bit words. Only the surviving
+runs are replayed in source order, preserving the existing integer
+RGBA8 rounding and gradient coordinates. A fully dead row prefix
+requires no geometry scans or paint evaluations. The temporary run
+schedule is row-local; no second framebuffer or resident coverage
+mask is needed. Bounds and a weighted overlap estimate select the
+route, but never certify sample invisibility. Cheap contiguous
+opaque fills and ranges without later opaque candidates keep the
+ordinary traversal. Exact retained prefixes are separate observation
+boundaries. On cold tiles an optional prefix is deferred when
+constructing it would defeat substantial sample elimination; later
+edits can retain the exact lower observation.
+
+An edit inside a partially covered tile can also be irrelevant.
+A current higher opaque rectangle certifies containment of the
+changed old or new sample support, using conservative support for
+nonrectangular shapes. This suppresses tile invalidation without
+removing the edited shape from the scene; changing or deleting
+the cover exposes its current content. Earlier retained prefixes
+are still invalidated when necessary. This mutation-time shortcut
+currently certifies rectangular covers, while row liveness supports
+arbitrary rasterized contours.
+
+On DE3, seven paired trials of eight independent 192-by-128 surfaces
+with six translucent full-frame layers and an opaque 28-by-28
+rectangle inside each 32-by-32 tile compared against d956a7e.
+The analytical primitive sample contributions were 5,320,704 before
+elimination; 1,708,032 scratch sample contributions were evaluated
+afterwards (67.9 percent fewer). The measured median aggregate
+flush was 272.76 versus 99.72 ms for mixed gradient axes (2.74 times),
+and 104.66 versus 38.54 ms for solid translucent layers (2.72 times).
+All outputs matched the previous implementation byte for byte.
+Forty hidden local edits inside partially covered tiles changed
+the processed pixel count from 40,960 to zero, with set-plus-flush
+time 2.57 versus 0.51 ms (5.03 times). The translucent-only gradient
+control measured 260.29 versus 275.55 ms, a 5.9 percent slowdown;
+the cheap opaque control measured 12.88 versus 10.62 ms. These
+controls are retained rather than assuming a universal speedup.
+Scratch sample contribution counts do not include initialization,
+prefix restoration, downsampling or constant-tile shortcuts.
+Reproduce with:
+
+~~~sh
+node scripts/benchmark-native-raster.mjs --partial-effects 8 7
+~~~
+
+Pass a temporary module from d956a7e with imports relative to src
+as the optional fifth argument for a paired comparison. These
+measurements exclude surface setup, readback, comparisons and display,
+except that the hidden-edit measurement includes the set operation.
+
 ### Semantic materials
 
 A primitive declares either an RGB color or a linear gradient with

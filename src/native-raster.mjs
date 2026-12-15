@@ -331,7 +331,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   const coverageBudget=Math.max(0,Math.min(8*1024*1024,memoryBudget-Number(rasterFrameBytes(width,height)))),
     coverage=new Map(),prefixes=new Map(),factsLRU=new Map();
   let coverageBytes=0,prefixBytes=0,rowCount=0,sequence=0,geometryBuilds=0,
-    coveredUpdates=0,reusedContourRows=0,forceAll=true,committed=false;
+    coveredUpdates=0,partialCoveredUpdates=0,reusedContourRows=0,forceAll=true,committed=false;
   function dropFact(record){
     factsLRU.delete(record);
     if(record.kind==="prefix"){
@@ -393,18 +393,40 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     retainFact({kind:"row",geometry,sy,span,bytes:128+64*(span?.length??0)});
     return span;
   }
-  function markTile(tile,rank){
+  function sampleSupport(g){
+    return g.sampleRect??[g.bounds.l*2,g.bounds.t*2,g.bounds.r*2,g.bounds.b*2];
+  }
+  function rectangleCoversChange(tile,rank,g,bucket){
+    if(!g||!bucket?.size)return false;
+    const b=sampleSupport(g),x=tile%columns*TILE*2,y=Math.floor(tile/columns)*TILE*2,
+      l=Math.max(x,b[0]),t=Math.max(y,b[1]),r=Math.min(x+TILE*2,width*2,b[2]),
+      bottom=Math.min(y+TILE*2,height*2,b[3]);
+    if(l>=r||t>=bottom)return true;
+    // Use the current ordered scene, not an obsolete committed mask.
+    // A changed cover is itself an edit and must either be hidden by
+    // a still higher cover or dirty its own old/new support.
+    for(const item of bucket){
+      const cover=item.geometry?.sampleRect;
+      if(item.rank>rank&&item.paint.paint.a===255&&cover&&
+        cover[0]<=l&&cover[1]<=t&&cover[2]>=r&&cover[3]>=bottom)return true;
+    }
+    return false;
+  }
+  function markTile(tile,rank,g){
     // The prefix is an exact source-over result before an exclusive
     // layer rank. An edit below that boundary invalidates it even if a
     // higher opaque cover makes the edit invisible in the current frame.
     const prefix=prefixes.get(tile);
     if(prefix&&rank<prefix.cut)dropFact(prefix);
-    const barrier=opaqueRanks.get(buckets.get(tile));
+    const bucket=buckets.get(tile),barrier=opaqueRanks.get(bucket);
     // If the last committed tile contains an unchanged higher opaque
     // cover, edits strictly below it cannot affect a single sample.
     // A changed/deleted cover always marks its own tiles; lower edits
     // then become visible when that tile is recomputed.
     if(barrier!==undefined&&rank<barrier){coveredUpdates++;return;}
+    if(committed&&!dirty.has(tile)&&rectangleCoversChange(tile,rank,g,bucket)){
+      partialCoveredUpdates++;return;
+    }
     dirty.add(tile);
     if(committed)dirtyRanks.set(tile,Math.min(dirtyRanks.get(tile)??rank,rank));
   }
@@ -423,14 +445,14 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   }
   function remove(entry,mark=true){
     for(const tile of entry.tiles){
-      if(mark)markTile(tile,entry.rank);
+      if(mark)markTile(tile,entry.rank,entry.geometry);
       const bucket=buckets.get(tile);bucket.delete(entry);
       if(!bucket.size)buckets.delete(tile);
     }
   }
   function add(entry,mark=true){
     for(const tile of entry.tiles){
-      if(mark)markTile(tile,entry.rank);
+      if(mark)markTile(tile,entry.rank,entry.geometry);
       let bucket=buckets.get(tile);
       if(!bucket)buckets.set(tile,bucket=new Set());
       bucket.add(entry);
@@ -527,8 +549,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     // its old/new support. Other contours remain in the same paint layer.
     const bounds=changedContourBounds(old?.geometry,geometry),local=bounds!==undefined&&old.paint===paint;
     if(local){
-      const affected={add:tile=>markTile(tile,old.rank)};
-      for(const b of bounds)addBoundsTiles(affected,b);
+      for(const b of bounds)addBoundsTiles({add:tile=>markTile(tile,old.rank,{bounds:b})},b);
     }
     if(old){
       remove(old,!local);releasePaint(old.paint);
@@ -566,13 +587,13 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     for(let sy=t+1;sy<b-1;sy++)if(!full(sy))return false;
     return true;
   }
+  const lowMask=n=>n===32?0xffffffff:(2**n-1)>>>0;
   // Reverse ordered opaque support union. The existing scratch tile is
   // temporarily a 64-row, two-word-per-row coverage lattice. No sample
   // buffer or resident mask is allocated. A bit is set only by a proved
   // opaque span; all bits set means every incoming destination is erased.
   function jointCoverage(items,candidates,x,y,sw,sh,rowCache,stats){
-    const lowMask=n=>n===32?0xffffffff:(2**n-1)>>>0,
-      lowFull=lowMask(Math.min(sw,32)),highFull=lowMask(Math.max(0,sw-32));
+    const lowFull=lowMask(Math.min(sw,32)),highFull=lowMask(Math.max(0,sw-32));
     scratchWords.fill(0,0,sh*2);
     let missing=sh*(sw>32?2:1);
     function merge(i,mask,full){
@@ -888,11 +909,35 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       }
       stats.prefixHits++;stats.prefixElidedLayers+=resume;
     }else if(!overwrite)scratchWords.fill(bgWord,0,samples);
-    // Cache one useful prefix per tile. After a real edit its boundary
-    // follows the earliest changed layer, not a fixed scene partition.
-    // On first paint the last layer is a sensible initial candidate.
-    const save=cut!==undefined&&cutIndex>first&&prefixSafe&&(coverageBudget>=132||prefixKey!==undefined)&&
+    // Estimate the work potentially hidden by later opaque supports.
+    // Bounds only select an execution route; they never suppress a
+    // sample. Cheap opaque fills keep the existing contiguous path.
+    function partialOpportunity(begin,end){
+      if(!candidates?.length||end-begin<2)return 0;
+      let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity,cost=0;
+      for(let i=end-1;i>=begin;i--){
+        const item=items[i],p=item.paint.paint,g=item.geometry;
+        const q=sampleSupport(g),x0=Math.max(x*2,q[0]),y0=Math.max(y*2,q[1]),
+          x1=Math.min(x*2+sw,q[2]),y1=Math.min(y*2+sh,q[3]);
+        if((p.axis||p.a!==255)&&r>l&&b>t){
+          const overlap=Math.max(0,Math.min(r,x1)-Math.max(l,x0))*
+            Math.max(0,Math.min(b,y1)-Math.max(t,y0));
+          cost+=overlap*(p.axis?(p.axis.horizontal||p.axis.vertical?2:4):1);
+        }
+        if(p.a===255&&x1>x0&&y1>y0){l=Math.min(l,x0);t=Math.min(t,y0);r=Math.max(r,x1);b=Math.max(b,y1);}
+      }
+      return cost;
+    }
+    const partialThreshold=512;
+    // An exact prefix is a separate observation boundary: a suffix
+    // must never erase its inputs. On a cold frame, defer an optional
+    // prefix if constructing it would defeat substantial sample elision.
+    let save=cut!==undefined&&cutIndex>first&&prefixSafe&&(coverageBudget>=132||prefixKey!==undefined)&&
         !(uniformPaint?.word!==undefined&&cutIndex===overwrite.end+1);
+    if(save&&!committed&&partialOpportunity(first,items.length)-
+        partialOpportunity(first,cutIndex)-partialOpportunity(cutIndex,items.length)>=partialThreshold){
+      save=false;stats.partialPrefixDeferrals++;
+    }
     function rememberPrefix(){
       const fact=sampleFact(scratchWords,sw,sh,sw,0,prefixKey===undefined?coverageBudget:Infinity);
       if(!fact)return;
@@ -903,43 +948,96 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       }
       if(prefixKey!==undefined)shared.put(prefixKey,fact,fact.bytes);
     }
-    for(let i=first;i<items.length;i++){
-      if(save&&i===cutIndex)rememberPrefix();
-      const item=items[i];stats.shapeVisits++;
-      const uniform=overwrite?.uniform&&i===overwrite.start,
-        g=uniform?{sampleRect:[x*2,y*2,x*2+sw,y*2+sh]}:item.geometry,p=item.paint.paint;
-      if(uniform){stats.collapsedOpaqueLayers+=overwrite.end-overwrite.start;i=overwrite.end;}
-      // The horizontal phase field is identical for every sample row of this tile.
-      const horizontal=p.axis?.horizontal?Uint8Array.from({length:sw},p.axis.row(x*2,y*2)):null;
-      const rowSpan=g.sampleRect?[[g.sampleRect[0],g.sampleRect[2]]]:undefined,
-        minY=Math.max(y*2,g.sampleRect?.[1]??g.bounds.t*2),maxY=Math.min((y+h)*2,g.sampleRect?.[3]??g.bounds.b*2);
-      for(let sy=minY;sy<maxY;sy++){
-        const span=rowSpan??spanAt(g,sy,rowCache,stats);
-        if(!span)continue;
-        for(const [lo,hi] of span){
-          const start=Math.max(x*2,lo),end=Math.min((x+w)*2,hi);
-          if(start>=end)continue;
-          let offset=((sy-y*2)*sw+start-x*2)*4;
-          if(p.axis){
-            const phase=horizontal?null:p.axis.row(start,sy);
-            for(let sx=start;sx<end;sx++,offset+=4){
-              const index=(horizontal?horizontal[sx-x*2]:phase())*3;
-              if(p.a===255){
-                scratch[offset]=p.ramp[index];scratch[offset+1]=p.ramp[index+1];scratch[offset+2]=p.ramp[index+2];scratch[offset+3]=255;
-              }else{
-                // Same bounded integer source-over numerator as the verified GS
-                // kernel, without allocating a 256x256 table for each gradient.
-                for(let c=0;c<3;c++)scratch[offset+c]=Math.floor((p.ramp[index+c]*p.a+scratch[offset+c]*(255-p.a)+127)/255);
-                scratch[offset+3]=Math.floor((255*p.a+scratch[offset+3]*(255-p.a)+127)/255);
-              }
-            }
-          }else if(p.a===255)scratchWords.fill(p.word,offset/4,offset/4+end-start);
-          else for(let sx=start;sx<end;sx++,offset+=4)
-            for(let c=0;c<4;c++)scratch[offset+c]=p.tables[c][scratch[offset+c]];
+    function paintSpan(p,horizontal,sy,start,end){
+      stats.sampleWrites+=end-start;
+      let offset=((sy-y*2)*sw+start-x*2)*4;
+      if(p.axis){
+        const phase=horizontal?null:p.axis.row(start,sy);
+        for(let sx=start;sx<end;sx++,offset+=4){
+          const index=(horizontal?horizontal[sx-x*2]:phase())*3;
+          if(p.a===255){
+            scratch[offset]=p.ramp[index];scratch[offset+1]=p.ramp[index+1];scratch[offset+2]=p.ramp[index+2];scratch[offset+3]=255;
+          }else{
+            for(let c=0;c<3;c++)scratch[offset+c]=Math.floor((p.ramp[index+c]*p.a+scratch[offset+c]*(255-p.a)+127)/255);
+            scratch[offset+3]=Math.floor((255*p.a+scratch[offset+3]*(255-p.a)+127)/255);
+          }
+        }
+      }else if(p.a===255)scratchWords.fill(p.word,offset/4,offset/4+end-start);
+      else for(let sx=start;sx<end;sx++,offset+=4)
+        for(let c=0;c<4;c++)scratch[offset+c]=p.tables[c][scratch[offset+c]];
+    }
+    function paintRange(begin,end){
+      if(begin>=end)return;
+      const partial=partialOpportunity(begin,end)>=partialThreshold;
+      // Construct only row-local execution schedules, not a full
+      // per-layer mask or an extra framebuffer.
+      const layers=partial?[]:undefined;
+      for(let i=begin;i<end;i++){
+        const item=items[i];stats.shapeVisits++;
+        const uniform=overwrite?.uniform&&i===overwrite.start,
+          g=uniform?{sampleRect:[x*2,y*2,x*2+sw,y*2+sh]}:item.geometry,p=item.paint.paint;
+        if(uniform){stats.collapsedOpaqueLayers+=overwrite.end-overwrite.start;i=overwrite.end;}
+        const horizontal=p.axis?.horizontal?Uint8Array.from({length:sw},p.axis.row(x*2,y*2)):null,
+          rowSpan=g.sampleRect?[[g.sampleRect[0],g.sampleRect[2]]]:undefined,
+          minY=Math.max(y*2,g.sampleRect?.[1]??g.bounds.t*2),maxY=Math.min((y+h)*2,g.sampleRect?.[3]??g.bounds.b*2);
+        if(partial){layers.push({g,p,horizontal,rowSpan,minY,maxY,painted:false});continue;}
+        for(let sy=minY;sy<maxY;sy++){
+          const span=rowSpan??spanAt(g,sy,rowCache,stats);
+          if(!span)continue;
+          for(const [lo,hi] of span){
+            const start=Math.max(x*2,lo),end=Math.min((x+w)*2,hi);
+            if(start<end)paintSpan(p,horizontal,sy,start,end);
+          }
         }
       }
+      if(!partial)return;
+      stats.partialRanges++;
+      const lowFull=lowMask(Math.min(sw,32)),highFull=lowMask(Math.max(0,sw-32)),schedule=[];
+      function emitRuns(mask,base,j){
+        mask>>>=0;
+        while(mask){
+          const a=31-Math.clz32(mask&-mask),inverse=~(mask>>>a),
+            b=a+(inverse===0?32:31-Math.clz32(inverse&-inverse));
+          schedule.push(j,x*2+base+a,x*2+base+b);
+          mask=(mask&~lowMask(b))>>>0;
+        }
+      }
+      for(let sy=y*2;sy<y*2+sh;sy++){
+        let low=0,high=0;
+        schedule.length=0;
+        for(let j=layers.length-1;j>=0;j--){
+          if(low===lowFull&&high===highFull){stats.partialSkippedLayerRows+=j+1;break;}
+          const layer=layers[j];
+          if(sy<layer.minY||sy>=layer.maxY)continue;
+          const spans=layer.rowSpan??spanAt(layer.g,sy,rowCache,stats);
+          if(!spans)continue;
+          for(const [lo,hi] of spans){
+            const a=Math.max(0,lo-x*2),b=Math.min(sw,hi-x*2);
+            if(a>=b)continue;
+            const loMask=a<32?(lowMask(Math.min(b,32))&~lowMask(a))>>>0:0,
+              hiMask=b>32?(lowMask(b-32)&~lowMask(Math.max(0,a-32)))>>>0:0,
+              liveLo=(loMask&~low)>>>0,liveHi=(hiMask&~high)>>>0;
+            if(liveLo===loMask&&liveHi===hiMask)schedule.push(j,x*2+a,x*2+b);
+            else{
+              emitRuns(liveLo,0,j);emitRuns(liveHi,32,j);
+              stats.partialClippedSpans++;
+            }
+            if(layer.p.a===255){low=(low|loMask)>>>0;high=(high|hiMask)>>>0;}
+          }
+        }
+        // The reverse liveness pass changes support only. Replay
+        // surviving contributions in the original source order,
+        // preserving exact per-operation RGBA8 rounding.
+        for(let i=schedule.length-3;i>=0;i-=3){
+          const layer=layers[schedule[i]];
+          layer.painted=true;
+          paintSpan(layer.p,layer.horizontal,sy,schedule[i+1],schedule[i+2]);
+        }
+      }
+      stats.partialElidedLayers+=layers.filter(layer=>!layer.painted).length;
     }
-    if(save&&cutIndex===items.length)rememberPrefix();
+    if(save){paintRange(first,cutIndex);rememberPrefix();paintRange(cutIndex,items.length);}
+    else paintRange(first,items.length);
     // Downsample in the existing workspace. The output word for pixel
     // (px,py) precedes its first 2x2 source sample, so no unread sample
     // is overwritten. This needs no second frame or output scratch.
@@ -965,7 +1063,9 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       const stats={shapeVisits:0,scanlines:0,pixels:0,coverageHits:0,occludedShapes:0,constantTiles:0,unchangedTiles:0,
         prefixHits:0,prefixElidedLayers:0,prefixStores:0,compactPrefixStores:0,sharedRowHits:0,sharedFrameHits:0,
         sharedFrameStores:0,sharedPixels:0,sharedPrefixHits:0,sharedCoverHits:0,sharedOpaqueFrameHits:0,keyElidedLayers:0,jointCoverageAttempts:0,sharedJointCoverageHits:0,
-        jointOpaqueTiles:0,jointOccludedShapes:0,collapsedOpaqueLayers:0,jointProofElisions:0},cache=new Map(),tiles=[];
+        jointOpaqueTiles:0,jointOccludedShapes:0,collapsedOpaqueLayers:0,jointProofElisions:0,
+        sampleWrites:0,partialRanges:0,partialClippedSpans:0,partialSkippedLayerRows:0,
+        partialElidedLayers:0,partialPrefixDeferrals:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);
@@ -992,7 +1092,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       return {shapes:entries.size,geometryBuilds,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,paletteEntries:paletteCache.size,frameBytes:width*height*4,scratchBytes:scratch.byteLength,
         framePayloadBytes,frameEstimatedBytes,residentFrameTiles,uniqueFrameFacts:unique.size,uniqueFramePayloadBytes,
         frameFactBuilds,sharedFrameAdoptions,contentFrameAdoptions,tileTextBuilds,tileTextHits,
-        coverageEntries:rowCount,coverageEstimatedBytes:coverageBytes,coverageBudget,coveredUpdates,reusedContourRows,
+        coverageEntries:rowCount,coverageEstimatedBytes:coverageBytes,coverageBudget,coveredUpdates,partialCoveredUpdates,reusedContourRows,
         prefixEntries:prefixes.size,prefixEstimatedBytes:prefixBytes,retainedEstimatedBytes:coverageBytes+prefixBytes,
         sharedGeometryHits,sharedPaintHits};
     }
