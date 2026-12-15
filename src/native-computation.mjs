@@ -5,6 +5,7 @@ import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNat
 import {isNativeInvocation,encodeNativeValue} from "./native-values.mjs";
 import {isNativePersistentSequence} from "./native-persistent-sequence.mjs";
 import {createNativeSequenceObservations} from "./native-read-observation.mjs";
+import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
@@ -374,8 +375,11 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       return value;
     }
   };
-  if(track)memo.observe=(op,values)=>{
-    if(trace&&sequence!==undefined)observations.observe(trace,sequence,op,values);
+  if(track)memo.observe=(op,values,fn)=>{
+    if(!trace||sequence===undefined)return;
+    if(op==="fold"&&values[0]===sequence&&!values.slice(1).includes(sequence)&&countedFoldRecurrence(fn))
+      observations.observe(trace,sequence,"ints_len",[sequence]);
+    else observations.observe(trace,sequence,op,values);
   };
   // Derived summaries and ordinary result entries compete in the same
   // bounded scope. A summary owns no input array or previous revision.

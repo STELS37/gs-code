@@ -3,7 +3,7 @@
 // state coordinates, the exact index and captured integer inputs.
 import {createNativeIntegerBasis,isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
-import {sameTerms,termExpression,reduceRecurrenceScale,additivePolynomialRecurrence} from "./native-recurrence.mjs";
+import {sameTerms,termExpression,reduceRecurrenceScale,additivePolynomialRecurrence,recurrencePolynomialTerms} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {normalizeStateCoordinates} from "./native-state-coordinates.mjs";
 import {evaluateExactMatrixRows,applyExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
@@ -45,6 +45,42 @@ export function affineStateRecurrence(fn){
   return result;
 }
 export const countedRecurrence=fn=>additivePolynomialRecurrence(fn)??affineStateRecurrence(fn);
+
+// A fold that does not depend on the element is a counted recurrence,
+// including non-unit affine operators and checked event transitions.
+// Drop the unused coordinate before using the existing recurrence proof.
+// Algebraically cancelled scalar dependencies use the same exact basis.
+const foldCounts=new WeakMap();
+export function countedFoldRecurrence(fn){
+  if(!fn)return;
+  if(foldCounts.has(fn))return foldCounts.get(fn);
+  let result;
+  if(fn.requires.length===0&&fn.parameters.length>=3&&
+     fn.parameters[1].type==="int"&&fn.parameters[2].type==="int"){
+    const valueName=fn.parameters[1].name,seen=new Set(),pending=[fn.body];
+    let readsValue=false,invokes=false;
+    while(pending.length){
+      const node=pending.pop();if(seen.has(node))continue;seen.add(node);
+      if(node.op==="var"&&node.name===valueName)readsValue=true;
+      if(node.callee!==undefined)invokes=true;
+      pending.push(...(node.args??[]));
+    }
+    let body=fn.body;
+    if(!invokes&&readsValue&&fn.resultType==="int"&&fn.parameters.every(p=>p.type==="int")){
+      const terms=recurrencePolynomialTerms(body,fn.parameters);
+      if(terms&&!terms.some(t=>t.powers.some((slot,i)=>i%2===0&&slot===1))){
+        body=termExpression(terms,fn.parameters.map(p=>p.name));readsValue=false;
+      }
+    }
+    if(!invokes&&!readsValue){
+      const projected={parameters:[fn.parameters[0],...fn.parameters.slice(2)],requires:[],
+        resultType:fn.resultType,body};
+      result=countedRecurrence(projected);
+    }
+  }
+  if(Object.isFrozen(fn))foldCounts.set(fn,result);
+  return result;
+}
 function extract(fn){
   let work=0;
   const tick=(n=1)=>{if((work+=n)>100000)throw new StateBudget();};

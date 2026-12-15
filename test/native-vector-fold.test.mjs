@@ -50,7 +50,8 @@ test("shared sparse exact operators compose in order and agree with an independe
 test("portable vector folds preserve arbitrary seeds, signs, captures, lengths and global indices",async()=>{
   const report=compileNativeModule(program),fast=await load(report),plain=await load(compileNativeModule(program,{collections:false}));
   assert.deepEqual(report.optimization,describeNativeOptimization(program));
-  assert.equal(report.optimization.composedFolds,3);
+  assert.equal(report.optimization.composedFolds,2);
+  assert.ok(report.optimization.changes.some(c=>c.function==="accumulated"&&c.source==="length-only"&&c.demand==="state-power"));
   assert.ok(report.optimization.changes.some(c=>c.function==="packed"&&c.width===2&&c.demand==="vector-affine-composition"));
   const seeds=[[],[1n],[3n,-7n],[2n,3n,5n]];
   for(const n of [0,1,2,127,128,255,256,257,511,512,513,1024]){

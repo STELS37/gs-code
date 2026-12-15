@@ -2,8 +2,9 @@
 // ordinary interpreter. Use the existing affine certificate to select
 // either the additive delta law or ordered composition on shared storage
 // blocks. The latter is associative, not necessarily commutative.
-import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody} from "./native-language.mjs";
+import {validateNativeProgram,nativeFunctionTotal,nativeArguments,evaluateNative,evaluateNativeEntry,evaluateNativeFunctionBody,evaluateNativeCountedRecurrence} from "./native-language.mjs";
 import {createNativeDemandScope} from "./native-computation.mjs";
+import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {synthesizeAffineFold,synthesizeAffineIndexPlan,synthesizeAdditiveMomentPlan,synthesizeVectorAdditiveMomentPlan,translateNativeMoments,translateAffinePolynomial,affineFoldFactor,summarizeAffineFold,composeAffineTransfers,applyAffineTransfer} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold,summarizeVectorFold,applyVectorFold} from "./native-vector-fold.mjs";
 import {evaluateExactMatrixRows,identityExactMatrix,multiplyExactMatrices} from "./native-exact-matrix.mjs";
@@ -254,7 +255,8 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   relativeCompositions:0,momentDemands:0,momentHits:0,momentBuilds:0,
   momentUpdated:0,momentElementEvaluations:0,momentCoefficients:0,vectorMomentDemands:0,
   lineageRetained:0,lineageRetentionMisses:0,lineageReused:0,lineageTransitions:0,
-  lineageMisses:0,lineageCombinedContributions:0});
+  lineageMisses:0,lineageCombinedContributions:0,lengthOnlyFoldDemands:0,
+  lengthOnlyStepEvaluations:0,lengthOnlyMatrixProducts:0});
 
 export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false}={}){
   let committed,serial=0,nextNode=0,closed=false,lineageBytes=0;
@@ -538,6 +540,20 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       if(!incremental||!scope.budget)return fallback();
       const [,seed,...captures]=values;
       if(captures.some(v=>typeof v!=="bigint"))return fallback();
+      const counted=countedFoldRecurrence(fn);
+      if(counted?.schema==="gs-code/affine-state-recurrence-v1"){
+        metrics.lengthOnlyFoldDemands++;
+        const env=new Map(),work={};
+        const result=evaluateNativeCountedRecurrence(BigInt(sequence.length),seed,captures,counted,(a,i,...cs)=>{
+          metrics.lengthOnlyStepEvaluations++;
+          const args=[a,0n,i,...cs];
+          fn.parameters.forEach((p,j)=>env.set(p.name,args[j]));
+          try{return evaluateNativeFunctionBody(fn,env,functions,new Map());}
+          finally{env.clear();}
+        },work);
+        metrics.lengthOnlyMatrixProducts+=(work.matrixSquares??0)+(work.matrixVectorProducts??0);
+        return result;
+      }
       const shared=specializeMoments(fn,captures,seed);
       if(shared)return momentSum(shared);
       const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]);

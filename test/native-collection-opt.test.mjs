@@ -274,3 +274,58 @@ test("guarded append establishes length bounds but never substitutes a false fix
       assert.notEqual(byName.get(name).status,"proven",JSON.stringify(byName.get(name)));
   }finally{await verifier.close();}
 });
+
+test("value-independent folds share the checked counted recurrence in the interpreter and emitted module",async()=>{
+  const source=[
+    "fn polynomial(a:int,v:int,i:int,c:int)->int=a+c*i*i+3*i+v-v;",
+    "fn affine(a:int,v:int,i:int,c:int)->int=-a+c*i*i+3;",
+    "fn vector(a:ints,v:int,i:int)->ints=ints(ints_get(a,0,0)+ints_get(a,1,0)+i,ints_get(a,1,0)+1);",
+    "fn p(xs:ints,c:int)->int=fold(polynomial,xs,7,c);",
+    "fn a(xs:ints,c:int)->int=fold(affine,xs,11,c);",
+    "fn t(xs:text,c:int)->int=fold(affine,xs,11,c);",
+    "fn v(xs:ints,s:ints)->ints=fold(vector,xs,s);",
+    "fn data(a:int,v:int,i:int)->int=a+v;",
+    "fn partial(a:int,v:int,i:int)->int requires v>=0=a+i;",
+    "fn dependent(xs:ints)->int=fold(data,xs,0);",
+    "fn guarded(xs:ints)->int=fold(partial,xs,0);"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const p=compileNative(source,{schema}),compiled=compileNativeModule(p),fast=await load(compiled),plain=await load(compileNativeModule(p,{collections:false}));
+    const plans=compiled.optimization.changes.filter(r=>r.source==="length-only");
+    assert.deepEqual(plans.map(r=>r.function).sort(),["a","p","t","v"]);
+    assert.equal(plans.find(r=>r.function==="p").demand,"counted-polynomial");
+    assert.equal(plans.find(r=>r.function==="v").demand,"state-power");
+    for(const xs of [[],[3n],[0n,-1n,3n],Array.from({length:19},(_,i)=>BigInt(i%5-2))])for(const c of [-5n,0n,7n]){
+      let sum=7n,affine=11n;
+      for(let i=0;i<xs.length;i++){const j=BigInt(i);sum+=c*j*j+3n*j;affine=-affine+c*j*j+3n;}
+      for(const [name,expected] of [["p",sum],["a",affine]]){
+        assert.equal(runNativeProgram(p,name,{xs,c}),expected);assert.equal(fast[name](xs,c),expected);assert.equal(plain[name](xs,c),expected);
+      }
+      for(const seed of [[],[9n],[2n,3n],[2n,3n,4n]]){
+        let result=seed;
+        for(let i=0;i<xs.length;i++)result=[(result[0]??0n)+(result[1]??0n)+BigInt(i),(result[1]??0n)+1n];
+        assert.deepEqual(runNativeProgram(p,"v",{xs,s:seed}),result);
+        assert.deepEqual(fast.v(xs,seed),result);assert.deepEqual(plain.v(xs,seed),result);
+      }
+      const text="a💡z".slice(0,xs.length);
+      let expected=11n;for(let i=0;i<text.length;i++)expected=-expected+c*BigInt(i)*BigInt(i)+3n;
+      assert.equal(runNativeProgram(p,"t",{xs:text,c}),expected);assert.equal(fast.t(text,c),expected);
+    }
+    assert.equal(fast.dependent([1n,2n]),3n);
+    assert.throws(()=>runNativeProgram(p,"guarded",{xs:[1,-1]}),/precondition failed/);
+    assert.throws(()=>fast.guarded([1n,-1n]),/precondition failed/i);
+  }
+});
+
+test("a length-only fold lowering invalidates its caller plan when the step acquires a data dependency",async()=>{
+  const {compileNativeDelta}=await import("../src/native-language.mjs");
+  const p=compileNative("fn step(a:int,v:int,i:int)->int=-a+i*i; fn f(xs:ints)->int=fold(step,xs,0);",{schema:"gs-code/native-v1"});
+  const first=compileNativeModule(p);
+  assert.ok(first.optimization.changes.some(r=>r.function==="f"&&r.source==="length-only"));
+  const q=compileNativeDelta(p,"step=-a+i*i+v;");
+  const changed=compileNativeModule(q),fn=await load(changed);
+  assert.ok(!changed.optimization.changes.some(r=>r.function==="f"&&r.source==="length-only"));
+  const xs=[3n,4n,7n];
+  assert.equal(fn.f(xs),runNativeProgram(q,"f",{xs}));
+  assert.notEqual(fn.f(xs),(await load(first)).f(xs));
+});

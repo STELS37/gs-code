@@ -3,7 +3,7 @@
 // may be virtualized; an eager partial producer remains an operand.
 import {nativeDependencies,nativeFunctionTotal} from "./native-language.mjs";
 import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
-import {countedRecurrence} from "./native-recurrence-state.mjs";
+import {countedRecurrence,countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold} from "./native-vector-fold.mjs";
 
@@ -46,18 +46,22 @@ function extract(root,isTotal,recurrenceFor,appendFor){
     demand:append.kind==="set"?"indexed-builder":"append-builder",removedMaterializations:1,removedFullPasses:0,finalMaterialization:true}):undefined;
   const rootStream=append&&streamAppend(root);
   if(builder&&!rootStream)return builder;
-  if(op==="iterate"){
-    const recurrence=recurrenceFor(root.callee,op);
-    if(!recurrence)return;
+  // Direct length demands keep eager source admission. Existing fused
+  // producer plans remain preferable when a source is itself a producer.
+  const fromLength=op==="fold"&&!builder&&root.args[0].op==="var",
+    counted=op==="iterate"?recurrenceFor(root.callee,op):fromLength?recurrenceFor(root.callee,"fold-count"):undefined;
+  if(counted){
+    const recurrence=counted;
     if(recurrence.schema==="gs-code/affine-state-recurrence-v1"){
-      return Object.freeze({sink:Object.freeze({kind:"state-power",recurrence,step:root.callee}),
+      return Object.freeze({sink:Object.freeze({kind:"state-power",recurrence,step:root.callee,fromLength}),
         operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze(recurrence.vector||recurrence.events?[root.callee]:[]),
         demand:"state-power",removedMaterializations:0,removedFullPasses:1,finalMaterialization:recurrence.vector});
     }
-    return Object.freeze({sink:Object.freeze({kind:"counted-polynomial",recurrence}),
+    return Object.freeze({sink:Object.freeze({kind:"counted-polynomial",recurrence,fromLength}),
       operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([]),
       demand:"counted-polynomial",removedMaterializations:0,removedFullPasses:1,finalMaterialization:false});
   }
+  if(op==="iterate")return;
   if(!["map_ints","fold","ints_len","ints_get","ints_concat"].includes(op))return;
   const candidate=op==="fold"&&!builder?recurrenceFor(root.callee,op):undefined;
   const vectorComposition=candidate?.schema==="gs-code/affine-vector-fold-v1"?candidate:undefined;
@@ -154,7 +158,7 @@ function functionPlan(fn,isTotal,recurrenceFor,appendFor){
           {strategy:"private-linear-append",appendWidth:plan.sink.append.width}:
           plan.demand==="indexed-builder"?{strategy:plan.sink.append.guard?"private-guarded-update":"private-indexed-update"}:{}),
         ...(plan.dynamic?{strategy:"stream-guarded-append",guardedProducers:plan.nodes.filter(n=>n.kind==="guarded-append").length}:{}),
-        finalMaterialization:plan.finalMaterialization,
+        finalMaterialization:plan.finalMaterialization,...(plan.sink.fromLength?{source:"length-only"}:{}),
         ...(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition"?{composition:plan.sink.composition.evidence.proof,planHash:plan.sink.composition.key,
           fixedMultiplier:plan.sink.composition.fixedMultiplier,zeroOffset:plan.sink.composition.zeroOffset,
           ...(plan.demand==="vector-affine-composition"?{width:plan.sink.composition.width,constantTransfer:plan.sink.composition.constantTransfer}:{}),
@@ -196,6 +200,11 @@ export function nativeCollectionPlans(program){
     if(!isTotal(name))return;
     const fn=byName.get(name);
     if(op==="iterate")return countedRecurrence(fn);
+    if(op==="fold-count"){
+      // The degree-one fused length lowering already handles this case.
+      if(affineRecurrence(fn))return;
+      return countedFoldRecurrence(fn);
+    }
     if(fn.resultType==="ints"){
       const vector=synthesizeVectorFold(fn);
       if(vector&&(vector.constantTransfer||vector.zeroMultiplier||vector.fixedMultiplier&&!vector.unitMultiplier))return vector;
@@ -209,7 +218,11 @@ export function nativeCollectionPlans(program){
   };
   const result=Object.freeze({get(fn){
     const deps=nativeDependencies(fn).map(isTotal);
-    const folds=usedFolds(fn).map(key=>{const i=key.indexOf(":"),name=key.slice(i+1);return appendFor(name)?"append:"+byName.get(name).semanticHash:recurrenceFor(name,key.slice(0,i))?.key;});
+    const folds=usedFolds(fn).map(key=>{
+      const i=key.indexOf(":"),name=key.slice(i+1),op=key.slice(0,i);
+      return appendFor(name)?"append:"+byName.get(name).semanticHash:
+        (recurrenceFor(name,op)?.key??"")+":"+(op==="fold"?recurrenceFor(name,"fold-count")?.key??"":"");
+    });
     const old=functionCache.get(fn);
     if(old&&deps.length===old.deps.length&&deps.every((d,i)=>d===old.deps[i])&&
       folds.length===old.folds.length&&folds.every((d,i)=>d===old.folds[i]))return old.plan;
@@ -319,13 +332,15 @@ export function renderNativeCollection(plan,{expression,stepCall,appendExpressio
   }
   if(plan.sink.kind==="state-power"){
     const r=plan.sink.recurrence,args=plan.operands.map(expression);
-    const step=r.vector||r.events?"(a,i,...cs)=>"+stepCall(plan.sink.step,["a","i","...cs"]):"undefined";
-    return "executeStateRecurrence("+args[0]+","+args[1]+",["+args.slice(2).join(",")+"],"+
+    const fromLength=plan.sink.fromLength,count=fromLength?"BigInt(("+args[0]+").length)":args[0];
+    const step=r.vector||r.events?"(a,i,...cs)=>"+stepCall(plan.sink.step,fromLength?["a","0n","i","...cs"]:["a","i","...cs"]):"undefined";
+    return "executeStateRecurrence("+count+","+args[1]+",["+args.slice(2).join(",")+"],"+
       statePlan(r)+","+step+")";
   }
 
   if(plan.sink.kind==="counted-polynomial"){
-    const r=plan.sink.recurrence,names=new Map([[r.parameters[r.index],"q0"],...r.parameters.slice(r.index+1).map((p,i)=>[p,"q"+(i+2)])]);
+    const r=plan.sink.recurrence,count=plan.sink.fromLength?"n":"q0",
+      names=new Map([[r.parameters[r.index],count],...r.parameters.slice(r.index+1).map((p,i)=>[p,"q"+(i+2)])]);
     // Emit shared polynomial subexpressions once, after the empty-count
     // check. The IIFE retains the original eager argument evaluation.
     const declarations=[],memo=new WeakMap();
@@ -338,7 +353,7 @@ export function renderNativeCollection(plan,{expression,stepCall,appendExpressio
       declarations.push("const "+name+"="+value+";");memo.set(e,name);return name;
     }
     const value=render(r.numerator),args=plan.operands.map((_,i)=>"q"+i);
-    return "(("+args.join(",")+")=>{if(q0<=0n)return q1;"+declarations.join("")+"return q1+"+value+
+    return "(("+args.join(",")+")=>{"+(plan.sink.fromLength?"const n=BigInt(q0.length);":"")+"if("+count+"<=0n)return q1;"+declarations.join("")+"return q1+"+value+
       (r.denominator===1n?"":"/"+r.denominator+"n")+";})("+plan.operands.map(expression).join(",")+")";
   }
 

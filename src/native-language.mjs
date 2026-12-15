@@ -6,7 +6,7 @@ import {nativeCompositionBindings} from "./native-visual-composition.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
 import {nativeTypes,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
-import {countedRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
+import {countedRecurrence,countedFoldRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
 import {nativeConstructiveResults} from "./native-constructive.mjs";
 
@@ -1082,6 +1082,15 @@ function nativeMemoInvoke(memo,name,values,invoke){
   if(memo.has(key))return memo.get(key);
   const result=invoke(...values);memo.set(key,result);return result;
 }
+export function evaluateNativeCountedRecurrence(count,seed,captures,recurrence,invoke,metrics){
+  if(count<=0n)return seed;
+  if(recurrence.schema==="gs-code/affine-state-recurrence-v1")
+    return executeStateRecurrence(count,seed,captures,recurrence,invoke,metrics);
+  const local=new Map([[recurrence.parameters[recurrence.index],count],
+    ...recurrence.parameters.slice(recurrence.index+1).map((name,i)=>[name,captures[i]])]);
+  const numerator=evaluateNativeGraph([recurrence.numerator],local)[0];
+  return seed+numerator/recurrence.denominator;
+}
 export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEvaluator){
   if(e.op==="literal")return e.type==="int"?BigInt(e.value):e.value;
   if(e.op==="var")return env.get(e.name);
@@ -1092,7 +1101,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     // Calls propagate observations through their admitted arguments.
     // Other invocation forms may inspect their complete input, including
     // optimized iteration paths that do not visit every primitive.
-    if(e.op!=="call")memo.observe?.(e.op,values);
+    if(e.op!=="call")memo.observe?.(e.op,values,fn);
     const invoke=(...args)=>{
       const local=new Map(fn.parameters.map(({name},i)=>[name,args[i]]));
       if(!evaluateNativePreconditions(fn,local,functions,memo))
@@ -1109,18 +1118,13 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
       const append=nativeSequenceBuilderPlan(fn);
       if(append?.inline&&!values.some(isNativePersistentSequence))return executeNativeAppend(append,e.op,values[0],values[1],values.slice(2),(term,local)=>evaluateNative(term,local,functions,memo));
     }
-    if(e.op==="iterate"){
-      const [count,seed,...captures]=values;
+    if(e.op==="iterate"||e.op==="fold"){
+      const [source,seed,...captures]=values,fold=e.op==="fold",
+        count=fold?BigInt(source.length):source;
       if(count<=0n)return seed;
-      const recurrence=countedRecurrence(fn);
-      if(recurrence?.schema==="gs-code/affine-state-recurrence-v1")
-        return executeStateRecurrence(count,seed,captures,recurrence,invoke);
-      if(recurrence){
-        const local=new Map([[recurrence.parameters[recurrence.index],count],
-          ...recurrence.parameters.slice(recurrence.index+1).map((name,i)=>[name,captures[i]])]);
-        const numerator=evaluateNativeGraph([recurrence.numerator],local)[0];
-        return seed+numerator/recurrence.denominator;
-      }
+      const recurrence=fold?countedFoldRecurrence(fn):countedRecurrence(fn);
+      if(recurrence)return evaluateNativeCountedRecurrence(count,seed,captures,recurrence,
+        fold?(a,i,...cs)=>invoke(a,0n,i,...cs):invoke);
     }
     if(isNativeIteration(e))return nativeRuntimeIterationPrimitives[e.op](invoke,...values);
     return nativeMemoInvoke(memo,e.callee,values,invoke);

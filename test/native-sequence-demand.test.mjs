@@ -912,3 +912,41 @@ test("a lower-degree consumer does not destroy already retained higher moments d
     assert.equal(high.execution.relativeEvaluatedElements,0);
   }finally{demand.close();}
 });
+
+test("length-only state transitions observe length, not values, and retain exact source-dependent seed semantics",()=>{
+  const p=graph("fn step(a:int,v:int,i:int)->int=-a+i*i+v-v; "+
+    "fn count(a:int,v:int,i:int)->int=a+i*i; "+
+    "fn vec(a:ints,v:int,i:int)->ints=ints(ints_get(a,0,0)+i,ints_get(a,1,0)+1); "+
+    "fn f(xs:ints)->int=fold(step,xs,3); fn c(xs:ints)->int=fold(count,xs,1); "+
+    "fn g(xs:ints)->ints=fold(vec,xs,ints(5,7)); "+
+    "fn alias(xs:ints)->ints=fold(vec,xs,xs);");
+  const n=65536,initial=Array(n).fill("1"),req=[request("f"),request("c"),request("g")],
+    demand=createNativeRevisionDemand({resources:false,maxMemoBytes:1024*1024});
+  const expected=n=>{
+    let signed=3n;for(let i=0;i<n;i++)signed=-signed+BigInt(i)*BigInt(i);
+    const len=BigInt(n),sum=len*(len-1n)/2n,squares=len*(len-1n)*(2n*len-1n)/6n;
+    return [signed,1n+squares,[5n+sum,7n+len]];
+  };
+  try{
+    const a=demand.run(p,req,{initial});
+    assert.deepEqual(a.epochs[0].values,expected(n));
+    assert.equal(a.execution.lengthOnlyFoldDemands,2);
+    assert.equal(a.execution.lengthOnlyStepEvaluations,0);
+    assert.equal(a.execution.orderedEvaluatedElements,0);
+    assert.equal(a.execution.initialOffsetEvaluations,0);
+    assert.ok(a.execution.lengthOnlyMatrixProducts<100);
+    const b=demand.run(p,req,{baseSequenceRevision:0,deltas:[{length:n,edits:[[123,1,["77"]]]}]});
+    assert.deepEqual(b.epochs[0].values,expected(n));
+    assert.equal(b.execution.evaluated,0);assert.ok(b.execution.observationalReuses>=3);
+    const c=demand.run(p,req,{baseSequenceRevision:1,deltas:[{length:n,edits:[[3,0,["9"]]]}]});
+    assert.deepEqual(c.epochs[0].values,expected(n+1));
+    assert.equal(c.execution.lengthOnlyFoldDemands,2);
+    assert.equal(c.execution.lengthOnlyStepEvaluations,0);
+    assert.equal(c.execution.orderedEvaluatedElements,0);
+    const alias=demand.run(p,[request("alias")],{initial:[1,2]});
+    assert.deepEqual(alias.epochs[0].values,[[2n,4n]]);
+    const changed=demand.run(p,[request("alias")],{baseSequenceRevision:alias.sequenceRevision,deltas:[{length:2,edits:[[0,1,["9"]]]}]});
+    assert.deepEqual(changed.epochs[0].values,[[10n,4n]]);
+    assert.equal(changed.execution.evaluated,1);
+  }finally{demand.close();}
+});
