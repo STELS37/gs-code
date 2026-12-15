@@ -117,10 +117,42 @@ function validate(ref,node){
   }
   return freezeNode(node);
 }
-export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*1024*1024}={}){
+export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*1024*1024,onRootReleased}={}){
   if(!natural(cacheNodes)||!natural(cacheBytes))fail("invalid cache geometry");
   const root=path.resolve(directory),cache=new Map(),roots=new WeakMap(),restored=new WeakMap(),distinct=new WeakMap(),anchorAudits=new WeakMap(),membershipIndexes=new WeakSet();
   let bytes=0,closed=false;
+  // The descriptor is the lifetime capability, shared by lazy loaders,
+  // derived persistent subtrees and identity-based lookup closures.
+  // A weak registry observes it without keeping historical data alive.
+  const live=onRootReleased?new Map():undefined;
+  let rootGeneration=0;
+  const finalizer=live?new FinalizationRegistry(({hash,weak})=>{
+    if(closed||live.get(hash)!==weak)return;
+    live.delete(hash);rootGeneration++;
+    onRootReleased();
+  }):undefined;
+  function rootCapability(ref){
+    if(!live)return Object.freeze({...ref});
+    const previous=live.get(ref.hash)?.deref();
+    if(previous){
+      if(!sameRef(previous,ref))fail("inconsistent live root reference");
+      return previous;
+    }
+    const stable=Object.freeze({...ref}),weak=new WeakRef(stable);
+    live.set(ref.hash,weak);rootGeneration++;
+    finalizer.register(stable,{hash:ref.hash,weak});
+    return stable;
+  }
+  function liveRoots(){
+    const refs=[];
+    for(const [hash,weak] of live??[]){
+      const ref=weak.deref();
+      if(ref)refs.push(ref);
+      else{live.delete(hash);rootGeneration++;}
+    }
+    refs.sort((a,b)=>a.hash<b.hash?-1:a.hash>b.hash?1:0);
+    return refs;
+  }
   const counters={readNodes:0,readBytes:0,decodedCells:0,cacheHits:0,writtenNodes:0,writtenBytes:0,reusedNodes:0,hashedCells:0,reusedChunks:0,reusedDirectories:0,builtDirectories:0,packedReads:0,distinctProofs:0,distinctProofFallbacks:0,distinctProofCells:0,membershipUpdates:0,membershipLoadedBlocks:0,membershipLoadedCells:0,membershipAffectedKeys:0,membershipRebuiltChunks:0,membershipRetainedChunks:0};
   function assertOpen(){if(closed)fail("store closed");}
   function file(ref){if(!refValid(ref))fail("invalid node reference");return path.join(root,ref.hash+".json");}
@@ -277,7 +309,9 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     if(!distinct.has(value)){
       const locator=proveDistinct(ref);
       if(locator)counters.distinctProofs++;else counters.distinctProofFallbacks++;
-      distinct.set(value,locator??null);
+      // Even a locator retained after its value wrapper dies owns the
+      // root on which its segment references depend.
+      distinct.set(value,locator?(key=>ref.length?locator(key):undefined):null);
     }
     return distinct.get(value)??undefined;
   }
@@ -302,7 +336,7 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
   }
   function open(ref){
     if(!refValid(ref))fail("invalid sequence reference");
-    const stable=Object.freeze({...ref}),load=(start,count)=>range(stable,start,count),type=refType(ref),
+    const stable=rootCapability(ref),load=(start,count)=>range(stable,start,count),type=refType(ref),
       value=type==="ints"?lazyNativeSequence(ref.length,load):persistentNativeSequenceValue(type,lazyNativeTypedStorage(ref.length,load));
     roots.set(value,stable);return value;
   }
@@ -507,7 +541,7 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
     const type=nativeGenericSequenceType(value)??"ints";
     if(!Object.isFrozen(value)||!refValid(ref)||refType(ref)!==type||
       nativeCollectionStorage(value).length!==ref.length)fail("invalid committed sequence");
-    roots.set(value,Object.freeze({...ref}));
+    roots.set(value,rootCapability(ref));
   }
   function rememberValue(type,value,ref){
     if(ref.sequence)remember(value,ref.sequence);
@@ -564,5 +598,6 @@ export function openNativeStateBlocks(directory,{cacheNodes=128,cacheBytes=2*102
   }
   return Object.freeze({open,persist,remember,trace,restoreValue,persistValue,rememberValue,traceValue,range,orderOf:value=>roots.get(value)?.order,
     keyLocator,indexedMembership,auditSequence(ref){read(ref);return range(ref,0,ref.length);},metrics:()=>({...counters,cachedNodes:cache.size,cacheBytes:bytes}),
-    close(){closed=true;cache.clear();bytes=0;}});
+    liveRoots,rootGeneration:()=>rootGeneration,
+    close(){closed=true;cache.clear();live?.clear();bytes=0;}});
 }

@@ -35,17 +35,46 @@ export function openNativeStateTree(directory,input,options={}){
   let schema=options.layout==="ordinal"?nativeStateTreeIdentity:nativeStateAnchoredIdentity;
   const layout=()=>schema===nativeStateTreeIdentity?"ordinal":"anchored";
   const root=path.resolve(directory),model=compileNativeState(input),execution=nativeStateExecutionInfo(input)?input:model;
-  const blocks=openNativeStateBlocks(path.join(root,"state-blocks"),options),fields=new Map(model.fields.map(f=>[f.name,f]));
+  const blocks=openNativeStateBlocks(path.join(root,"state-blocks"),{...options,onRootReleased:scheduleReaderUpdate}),fields=new Map(model.fields.map(f=>[f.name,f]));
   const blockDirectory=path.join(root,"state-blocks"),intents=path.join(root,"state-intents");
   let journal,head,state,refs,stateHash,reader,readerPinned=false,origin=0,closed=false,poisoned=false;
+  let readerRevision=-1,readerGeneration=-1,readerUpdateQueued=false,readerPinError,readerUpdates=0;
   function acquireReader(){
     if(reader)return;
     const intent=acquireNativeStateIntent(intents,"reader");
     if(intent.status!=="acquired")throw new NativeStateConflictError("Native state history maintenance in progress");
     reader=intent;
   }
-  function pinReader(){
-    if(!readerPinned&&head){reader.pin(head.revision);readerPinned=true;}
+  function publishReaderPins(force=false){
+    if(!reader||!head||closed||poisoned)return;
+    if(!force&&readerPinned&&readerRevision===head.revision&&readerGeneration===blocks.rootGeneration())return;
+    try{
+      const roots=blocks.liveRoots();
+      if(reader.update(head.revision,roots))readerUpdates++;
+      readerPinned=true;readerRevision=head.revision;readerGeneration=blocks.rootGeneration();
+      readerPinError=undefined;
+    }catch(error){
+      // An already-published manifest and cursor cover the roots
+      // observed since that publication. Failed updates leave the old
+      // manifest intact and only defer reclamation.
+      if(!readerPinned)throw error;
+      readerPinError=String(error.message??error);
+    }
+  }
+  function pinReader(force=false){
+    // A first observation must register before it escapes the handle.
+    // Later publications can coalesce: the older cursor protects its
+    // retained suffix and the previous manifest protects older roots.
+    if(force||!readerPinned)publishReaderPins(force);
+    else if(head&&(readerRevision!==head.revision||readerGeneration!==blocks.rootGeneration()))scheduleReaderUpdate();
+  }
+  function scheduleReaderUpdate(){
+    if(readerUpdateQueued||closed||poisoned)return;
+    readerUpdateQueued=true;
+    queueMicrotask(()=>{
+      readerUpdateQueued=false;
+      if(readerPinned&&!closed&&!poisoned)publishReaderPins();
+    });
   }
   function releasePendingReader(){
     if(reader&&!readerPinned){reader.release();reader=undefined;}
@@ -119,7 +148,24 @@ export function openNativeStateTree(directory,input,options={}){
         fail("checkpoint differs from committed revision");
       head=checkpoint.head;
     }
-    refs=payload.fields;stateHash=payload.stateHash;state=restore(payload);
+    return payload;
+  }
+  // Replay identities before constructing any lazy values. A cold open
+  // never exposes the intermediate checkpoint/genesis, so its data must
+  // not acquire reader ownership merely because it anchors the journal.
+  function recover(payload){
+    let replayed=false;
+    for(let entry=journal.next(head);entry;entry=journal.next(head)){
+      const p=entry.payload;
+      if(!exact(p,["beforeHash","snapshot"])||p.beforeHash!==(payload?.stateHash??stateHash))fail("transaction base mismatch");
+      payload=checked(p.snapshot);
+      if(payload.revision!==origin+entry.revision)fail("transaction revision mismatch");
+      head=journal.cursor(entry);replayed=true;
+    }
+    if(payload){
+      state=restore(payload,state,refs);refs=payload.fields;stateHash=payload.stateHash;
+      if(replayed)journal.sync();
+    }
   }
   function refresh(){
     assertOpen();
@@ -128,19 +174,7 @@ export function openNativeStateTree(directory,input,options={}){
       acquireReader();
     }
     try{
-      if(!journal)attach(openJournal());
-      let payload;
-      for(let entry=journal.next(head);entry;entry=journal.next(head)){
-        const p=entry.payload;
-        if(!exact(p,["beforeHash","snapshot"])||p.beforeHash!==(payload?.stateHash??stateHash))fail("transaction base mismatch");
-        payload=checked(p.snapshot);
-        if(payload.revision!==origin+entry.revision)fail("transaction revision mismatch");
-        head=journal.cursor(entry);
-      }
-      if(payload){
-        state=restore(payload,state,refs);refs=payload.fields;stateHash=payload.stateHash;
-        journal.sync();
-      }
+      recover(journal?undefined:attach(openJournal()));
       pinReader();
     }catch(error){releasePendingReader();poisoned=true;throw error;}
   }
@@ -170,7 +204,7 @@ export function openNativeStateTree(directory,input,options={}){
     try{intent=writer();}catch(error){releasePendingReader();throw error;}
     try{
       const payload=makePayload(admitted,rev);
-      attach(openJournal(payload));pinReader();
+      recover(attach(openJournal(payload)));pinReader();
     }catch(error){releasePendingReader();poisoned=true;throw error;}
     finally{intent.release();}
     return {...metadata(),state:wire(state)};
@@ -201,6 +235,7 @@ export function openNativeStateTree(directory,input,options={}){
     }finally{intent.release();}
     head=journal.cursor(entry);state=result.after;refs=payload.fields;stateHash=payload.stateHash;
     for(const [name,field] of fields)blocks.rememberValue(field.type,state[name],refs[name]);
+    pinReader();
     const receipt={status:"applied",...metadata(),baseStateHash:beforeHash,state,
       changed:result.changed,effects:result.effects,writtenFields:result.changed.length,
       ...(result.stepsApplied!==undefined?{stepsApplied:result.stepsApplied,execution:result.execution}:{})};
@@ -241,8 +276,16 @@ export function openNativeStateTree(directory,input,options={}){
         if(checked(checkpoint.payload).stateHash!==expected.stateHash||checkpoint.payload.revision!==expected.revision)
           fail("maintenance checkpoint differs from committed state");
       }
+      // The journal cursor and immutable data lifetimes are independent.
+      // Historical roots can remain live after the corresponding journal
+      // record is retired. Trace their full typed DAG using the same
+      // validator and deduplicate it against the retained journal suffix.
+      const historyBlocks=reachable.size;
+      for(const ref of intent.readerRoots??[])
+        fresh.traceValue(ref.type??"ints",{sequence:ref},reachable,layout());
       const report={...metadata(),historyRecords:retainedRecords,scannedHistoryRecords:records,
         retainedFrom:origin+nextFloor,retiredRevisions:nextFloor-floor,reachableBlocks:reachable.size,
+        historyBlocks,liveReaderRoots:intent.readerRoots?.length??0,readerOnlyBlocks:reachable.size-historyBlocks,
         reapedIntents:intent.reaped};
       // Separate logical retention publication from physical compaction.
       // Once the anchor is durable, a failed sweep cannot roll it back.
@@ -263,12 +306,13 @@ export function openNativeStateTree(directory,input,options={}){
     assertOpen();
     if(!object(options)||Object.keys(options).some(k=>!["pack","reclaim"].includes(k)||typeof options[k]!=="boolean"))
       fail("invalid maintenance options");
+    pinReader(true);
     const intent=acquireNativeStateIntent(intents,"collector");
     return intent.status==="acquired"?collect(intent,options):intent;
   }
   function prune(beforeRevision){
     if(!valid(beforeRevision))fail("invalid requested retention revision");
-    requireHead();
+    requireHead();pinReader(true);
     const intent=acquireNativeStateIntent(intents,"pruner");
     if(intent.status!=="acquired")return intent;
     const result=collect(intent,{},Math.max(0,beforeRevision-origin));
@@ -305,7 +349,8 @@ export function openNativeStateTree(directory,input,options={}){
     },
     maintain,prune,blockStorage:()=>nativeStateBlockStorage(blockDirectory),
     orderOf:blocks.orderOf,keyLocator:blocks.keyLocator,indexedMembership:blocks.indexedMembership,
-    storageMetrics:()=>blocks.metrics(),
+    storageMetrics:()=>({...blocks.metrics(),readerUpdates,readerRevision,
+      ...(readerPinError===undefined?{}:{readerPinError})}),
     audit(){
       requireHead();
       // Audit uses an independent cold reader, not cached node bodies or
