@@ -10,31 +10,35 @@ class GridLayout:
         if type(columns) is not int or columns < 1 or type(minimum) is not int or minimum < 1 or type(gap) is not int or gap < 0:
             raise ValueError("Invalid grid policy")
         self.columns, self.minimum, self.gap = columns, minimum, gap
-        self.items = {}
-        self.weight = 0
-        self.dirty = True
-        self.current = 0
-        self.previous = {}
+        self.items, self.ordered, self.dirty = {}, [], set()
+        self.weight, self.current = 0, 0
+        self.end = (0, 0)
         for child in children:
             self.add(child["id"], child.get("span", 1), child.get("visible", True))
 
     def add(self, ident, span=1, visible=True):
         if not isinstance(ident, str) or ident in self.items or type(span) is not int or not 1 <= span <= self.columns or type(visible) is not bool:
             raise ValueError("Invalid grid child")
-        self.items[ident] = [span, visible]
+        item = dict(id=ident, index=len(self.ordered), span=span, visible=visible,
+                    committed=None, before=self.end, place=None)
+        self.items[ident] = item
+        self.ordered.append(item)
         if visible:
             self.weight += span
-        self.dirty = True
+        self.dirty.add(item["index"])
 
     def set_visible(self, ident, value):
-        span, old = self.items[ident]
+        item = self.items[ident]
         if type(value) is not bool:
             raise ValueError("Invalid grid visibility")
-        if old == value:
+        if item["visible"] == value:
             return False
-        self.items[ident][1] = value
-        self.weight += span if value else -span
-        self.dirty = True
+        item["visible"] = value
+        self.weight += item["span"] if value else -item["span"]
+        if item["committed"] == value:
+            self.dirty.discard(item["index"])
+        else:
+            self.dirty.add(item["index"])
         return True
 
     def reflow(self, width):
@@ -51,21 +55,42 @@ class GridLayout:
         tracks_changed = self.current != selected
         if not tracks_changed and not self.dirty:
             return dict(columns=selected, tracksChanged=False, placements=[], removed=[], visited=0)
-        row, col = 0, 0
-        next_places, placements = {}, []
-        for ident, (requested, visible) in self.items.items():
-            if not visible:
-                continue
-            span = k["grid_span"](requested, selected)
-            if k["grid_skip"](col, span, selected):
-                row, col = row+1, 0
-            place = dict(id=ident, row=row, column=col, span=span)
-            next_places[ident] = place
-            if self.previous.get(ident) != place:
-                placements.append(place)
-            col += span
-            if col == selected:
-                row, col = row+1, 0
-        removed = [ident for ident in self.previous if ident not in next_places]
-        self.current, self.previous, self.dirty = selected, next_places, False
-        return dict(columns=selected, tracksChanged=tracks_changed, placements=placements, removed=removed, visited=len(self.items))
+        pending = [] if tracks_changed else sorted(self.dirty)
+        i = 0 if tracks_changed else pending[0]
+        row, col = (0, 0) if tracks_changed else self.ordered[i]["before"]
+        p, visited = 0, 0
+        placements, removed = [], []
+        while i < len(self.ordered):
+            item = self.ordered[i]
+            if not tracks_changed:
+                while p < len(pending) and pending[p] < i:
+                    p += 1
+                if (p == len(pending) or pending[p] != i) and item["before"] == (row, col):
+                    if p == len(pending):
+                        break
+                    i = pending[p]
+                    item = self.ordered[i]
+                    row, col = item["before"]
+            visited += 1
+            item["before"] = (row, col)
+            item["committed"] = item["visible"]
+            if item["visible"]:
+                span = k["grid_span"](item["span"], selected)
+                if k["grid_skip"](col, span, selected):
+                    row, col = row+1, 0
+                place = dict(id=item["id"], row=row, column=col, span=span)
+                if item["place"] != place:
+                    item["place"] = place
+                    placements.append(dict(place))
+                col += span
+                if col == selected:
+                    row, col = row+1, 0
+            elif item["place"] is not None:
+                removed.append(item["id"])
+                item["place"] = None
+            i += 1
+        if i == len(self.ordered):
+            self.end = (row, col)
+        self.current = selected
+        self.dirty.clear()
+        return dict(columns=selected, tracksChanged=tracks_changed, placements=placements, removed=removed, visited=visited)

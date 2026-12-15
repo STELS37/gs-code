@@ -120,3 +120,52 @@ test("randomized geometry parity: JavaScript and Python match independent packin
   const actual=JSON.parse(r.stdout);
   assert.equal(actual.hash,layoutKernelHash);assert.deepEqual(actual.deltas,expected);
 });
+
+test("grid cursor convergence skips unchanged intervals between distant batched visibility edits",()=>{
+  const n=65536,positions=[10,20000,60000],hidden=new Set(positions.map(i=>i+1)),
+    policy={columns:4,minWidth:100,gap:8},children=Array.from({length:n},(_,i)=>({id:String(i),span:1,visible:!hidden.has(i)})),
+    layout=createNativeGridLayout(policy,children),initial=layout.reflow(800);
+  assert.equal(initial.visited,n);
+  for(const i of positions){
+    layout.setVisible(String(i),false);children[i].visible=false;
+    layout.setVisible(String(i+1),true);children[i+1].visible=true;
+  }
+  const delta=layout.reflow(800);
+  assert.equal(delta.columns,4);assert.equal(delta.visited,positions.length*2);
+  assert.deepEqual(delta.removed,positions.map(String));
+  assert.deepEqual(delta.placements.map(p=>p.id),positions.map(i=>String(i+1)));
+  assert.deepEqual(layout.snapshot(),reference(policy,children,800).placements);
+  layout.setVisible("20001",false);layout.setVisible("20001",true);
+  assert.equal(layout.reflow(800).visited,0);
+  layout.setVisible("65535",false);children[65535].visible=false;
+  assert.equal(layout.reflow(800).visited,1);
+  assert.deepEqual(layout.snapshot(),reference(policy,children,800).placements);
+  const resized=layout.reflow(250);
+  assert.equal(resized.tracksChanged,true);assert.equal(resized.visited,n);
+  assert.deepEqual(layout.snapshot(),reference(policy,children,250).placements);
+});
+
+test("batched GS grid updates match exact Python placement and native append semantics",t=>{
+  const policy={columns:5,minWidth:50,gap:6},children=Array.from({length:180},(_,i)=>({id:String(i),span:i%5+1,visible:i%3!==0})),
+    current=children.map(c=>({...c})),layout=createNativeGridLayout(policy,children),steps=[],deltas=[];
+  let seed=811;const rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  for(let j=0;j<80;j++){
+    const changes=[];
+    for(let k=0;k<1+rand(9);k++){
+      const i=rand(current.length),value=rand(2)===0;
+      current[i].visible=value;layout.setVisible(current[i].id,value);changes.push([current[i].id,value]);
+    }
+    const width=j%8===0?rand(400):500;
+    const delta=layout.reflow(width),ref=reference(policy,current,width);
+    assert.equal(delta.columns,ref.columns);assert.deepEqual(layout.snapshot(),ref.placements);
+    steps.push({width,changes});deltas.push(delta);
+  }
+  const script="import json,sys\nfrom native_layout import GridLayout\nw=json.load(sys.stdin)\np=w['policy'];g=GridLayout(p['columns'],p['minWidth'],p['gap'],w['children']);d=[]\nfor s in w['steps']:\n for c in s['changes']:g.set_visible(*c)\n d.append(g.reflow(s['width']))\ng.add('new',1,True);a=g.reflow(500)\ng.add('hidden',1,False);b=g.reflow(500)\nprint(json.dumps({'deltas':d,'append':a,'hidden':b}))";
+  const r=runPython(script,{policy,children,steps});
+  if(r.error?.code==="ENOENT"){t.skip("Python interpreter not installed");return;}
+  assert.equal(r.status,0,r.stderr);
+  const actual=JSON.parse(r.stdout);
+  assert.deepEqual(actual.deltas,deltas);
+  assert.ok(actual.append.placements.some(p=>p.id==="new"));
+  assert.equal(actual.hidden.visited,1);assert.deepEqual(actual.hidden.placements,[]);
+});
