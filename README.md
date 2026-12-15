@@ -849,7 +849,12 @@ scratch extent. The kernel is compiled directly to x86-64 or WASM.
 The programmatic
 `prepareNativeIntegerArena` selects capacities from actual arguments;
 `packNativeIntegerArena` and `unpackNativeIntegerArena` marshal the
-same signed exact values. The ordinary scalar machine ABI is unchanged.
+same signed exact values. Fixed records and choices (including nested
+records and choices) use the same canonical physical coordinates,
+with per-field capacities if desired. For a parameter `order`, an
+`argumentBits` entry such as `{"order":{"price":256,"quantity":64}}`
+specializes the two fields independently. The ordinary scalar machine
+ABI is unchanged.
 
 ### Typed alternatives and exhaustive matching
 

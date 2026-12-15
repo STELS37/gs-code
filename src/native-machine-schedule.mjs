@@ -176,7 +176,8 @@ export function machineDemandSchedule(nodes,result,{lazy=true}={}){
     return [...refs];
   }
   for(;;){
-    const demand=nodes.map(()=>lazy?0:1);demand[result]=1;
+    const demand=nodes.map(()=>lazy?0:1);
+    for(const i of Array.isArray(result)?result:[result])demand[i]=1;
     for(const i of forced)demand[i]=1;
     for(let i=nodes.length-1;i>=0;i--){
       const n=nodes[i],g=demand[i];

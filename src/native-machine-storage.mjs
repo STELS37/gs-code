@@ -213,8 +213,9 @@ export function machineControlStorage(actions,slotCount,{volatile=[],preserved=[
 // last-use operands are released, so a transition cannot alias a source.
 // Physical extent reuse is independent of the mathematical value type.
 export function machineValueArena(values,result,{prefix=0,reuse=true}={}){
+  const results=[...new Set(Array.isArray(result)?result:[result])];
   if(!Array.isArray(values)||!Number.isSafeInteger(prefix)||prefix<0||
-    !Number.isSafeInteger(result)||result<0||result>=values.length)throw Error("Invalid machine value arena");
+    results.some(i=>!Number.isSafeInteger(i)||i<0||i>=values.length))throw Error("Invalid machine value arena");
   const uses=values.map(()=>0),offsets=new Array(values.length),free=[],active=new Set();
   let end=prefix,highWater=prefix,live=prefix,peak=prefix,reused=0;
   for(const [i,v] of values.entries()){
@@ -223,7 +224,7 @@ export function machineValueArena(values,result,{prefix=0,reuse=true}={}){
       throw Error("Invalid machine value lifetime");
     for(const j of v.inputs)uses[j]++;
   }
-  uses[result]++;
+  for(const i of results)uses[i]++;
   function allocate(i){
     const n=values[i].words;
     let best=-1;

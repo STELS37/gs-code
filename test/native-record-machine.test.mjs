@@ -983,6 +983,91 @@ test("adaptive wide multiplication shares recursive scratch and chooses dense or
   }
 });
 
+test("wide integer coordinate projection preserves nested records and active choices in machine results",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {nativeEqual}=await import("../src/native-values.mjs");
+  const {typedRecordCoordinates}=await import("../src/native-record-buffer.mjs");
+  const {compileNativeIntegerArena,prepareNativeIntegerArena,packNativeIntegerArena,unpackNativeIntegerArena}=await import("../src/native-integer-arena.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-wide-coordinates-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const R="record(meta:record(approved:bool,discount:int),price:int,quantity:int)",
+    C="choice(error:int,ok:"+R+",retry:record(at:int,valid:bool))",O="choice(error:int,ok:record(net:int,verified:bool),retry:int)";
+  const p=compileNative([
+    'fn amount(x:'+R+')=x.meta.approved?x.price*x.quantity-x.meta.discount:0;',
+    'fn report(x:'+R+')=let z=amount(x) in record(total:z,duplicate:z,meta:x.meta,previous:x.price);',
+    'fn normalize(x:'+C+')=match(x,error(e):-e,ok(r):amount(r),retry(r):r.valid?r.at:0);',
+    'fn same(x:'+C+',y:'+C+')=x==y;',
+    'fn different(x:'+C+',y:'+C+')=x!=y;',
+    'fn output(x:'+C+')=match(x,error(e):variant('+O+',"error",e),ok(r):variant('+O+',"ok",record(net:amount(r),verified:r.meta.approved)),retry(r):variant('+O+',"retry",r.at));',
+    'fn identity(x:'+C+')=x;',
+    'fn select(x:'+C+',y:'+C+',c:bool)=c?x:y;'
+  ].join("\n"));
+  const r0={price:(1n<<1023n)+5n,quantity:(1n<<512n)-3n,meta:{discount:(1n<<200n)+1n,approved:true}},
+    r1={...r0,price:-r0.price},r2={...r0,meta:{...r0.meta,approved:false}},
+    row=[r0,r1,r2,{price:0n,quantity:0n,meta:{discount:0n,approved:false}}],
+    cases=[{tag:"error",value:-(1n<<700n)},{tag:"error",value:0n},...row.map(value=>({tag:"ok",value})),
+      {tag:"retry",value:{at:1n<<512n,valid:true}},{tag:"retry",value:{at:-7n,valid:false}}],
+    recordBits={"meta.discount":201,price:1024,quantity:513},
+    choiceBits={"$case.error":701,"$case.ok.meta.discount":201,"$case.ok.price":1024,"$case.ok.quantity":513,"$case.retry.at":513};
+  for(const name of ["amount","report","normalize","same","different","output","identity","select"]){
+    const isRecord=name==="amount"||name==="report",two=["same","different","select"].includes(name),
+      opts={argumentBits:{x:isRecord?recordBits:choiceBits,...(two?{y:choiceBits}:{}),...(name==="select"?{c:1}:{})}},
+      wasm=compileNativeIntegerArena(p,name,{...opts,target:"wasm"}),machine=compileNativeIntegerArena(p,name,opts),
+      memory=new WebAssembly.Memory({initial:Math.max(1,Math.ceil(wasm.arena.bytes/65536))}),
+      bytes=new Uint8Array(memory.buffer,0,wasm.arena.bytes),
+      f=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports[wasm.entry],
+      c={machine,records:[]},size=wasm.arena.bytes;
+    assert.deepEqual(machine.arena,wasm.arena);
+    assert.deepEqual(wasm.arena.parameters.filter(p=>p.argument==="x").map(p=>({path:p.path,type:p.type,...(p.maxTag===undefined?{}:{maxTag:p.maxTag})})),
+      typedRecordCoordinates(isRecord?R:C));
+    const rows=isRecord?row.map(x=>({x})):two?cases.flatMap(x=>cases.map(y=>({x,y,...(name==="select"?{c:x.tag==="ok"}:{})}))):cases.map(x=>({x}));
+    function record(before,after,value,status=0){
+      const row=Buffer.concat([u32(size),u32(1),u64(size),u64(value),u64(status),u64(wasm.arena.words),before,after]);
+      c.records.push(Buffer.concat([u32(machine.entrypoints[machine.entry]),row]));
+    }
+    for(const args of rows){
+      bytes.set(packNativeIntegerArena(wasm,args));
+      const before=Buffer.from(bytes),expected=runNativeProgram(p,name,args);
+      assert.equal(f(wasm.arena.words),1);
+      assert.ok(nativeEqual(unpackNativeIntegerArena(wasm,bytes),expected),name);
+      record(before,Buffer.from(bytes),1);
+    }
+    if(name==="report"){
+      const a=wasm.arena.result.coordinates.find(c=>c.path.join(".")==="duplicate").slot,
+        b=wasm.arena.result.coordinates.find(c=>c.path.join(".")==="total").slot;
+      assert.equal(a.offset,b.offset,"identical result coordinates must share a live slot");
+    }
+    if(!isRecord){
+      // Raw invalid tag must be rejected even when the bits fit the
+      // allocated tag word. The machine leaves the workspace intact.
+      bytes.set(packNativeIntegerArena(wasm,rows[0]));
+      const tag=wasm.arena.parameters.find(p=>p.argument==="x"&&p.path[0]==="$tag"),view=new DataView(memory.buffer);
+      view.setUint16(2*(tag.offset+1),tag.maxTag+1,true);
+      const before=Buffer.from(bytes);
+      assert.equal(f(wasm.arena.words),0);assert.deepEqual(Buffer.from(bytes),before);
+      record(before,before,0);
+    }
+    if(name==="same"){
+      // Active equality is insensitive to canonical but unselected
+      // payload coordinates in the raw physical representation.
+      const args={x:{tag:"ok",value:r0},y:{tag:"ok",value:r0}};
+      bytes.set(packNativeIntegerArena(wasm,args));
+      const inactive=wasm.arena.parameters.find(p=>p.argument==="x"&&p.path.join(".")==="$case.error");
+      new DataView(memory.buffer).setUint16(2*(inactive.offset+1),41,true);
+      const before=Buffer.from(bytes);assert.equal(f(wasm.arena.words),1);assert.equal(unpackNativeIntegerArena(wasm,bytes),true);
+      record(before,Buffer.from(bytes),1);
+    }
+    execute(dir,name+"-wide-coordinates",c);
+  }
+  const prepared=prepareNativeIntegerArena(p,"normalize",{x:{tag:"ok",value:r0}},{target:"wasm"}),slots=prepared.artifact.arena.parameters;
+  assert.equal(slots.find(p=>p.path.join(".")==="$case.ok.price").bits,1024);
+  assert.equal(slots.find(p=>p.path.join(".")==="$case.ok.quantity").bits,512);
+  assert.equal(slots.find(p=>p.path.join(".")==="$case.error").bits,0);
+  const a=compileNativeIntegerArena(p,"amount",{argumentBits:{x:recordBits},target:"wasm"});
+  assert.throws(()=>packNativeIntegerArena(a,{x:{...r0,price:1n<<1024n}}),/capacity/);
+});
+
 test("guarded demand schedules evaluate only initialized dependencies across shared Boolean DAGs",async()=>{
   const {machineDemandSchedule}=await import("../src/native-machine-schedule.mjs");
   let seed=17;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};

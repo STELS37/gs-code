@@ -2558,9 +2558,43 @@ performance claim. The test suite compares the direct machine,
 WASM, schoolbook and exact interpreter for signed, sparse, dense,
 unbalanced and odd-width inputs through 16384 bits.
 
-General heap allocation for arbitrary-precision values inside recursive
-typed collections, and branch-specific physical capacity reduction,
-remain separate physical lowering work.
+#### Fixed structured exact integer coordinates
+
+The exact arena accepts fixed records and alternatives containing
+integer and Boolean leaves, with no source-language changes. It
+reuses the packed record compiler's canonical type-coordinate
+enumeration and admitted-value coordinate reader. Each integer leaf
+can have its own bit capacity; a choice uses the same canonical tag
+ordinal and case coordinates. Packing uses native argument admission,
+zeros inactive payloads and validates physical bit capacities.
+The machine checks all slot encodings and tag ordinals, not merely
+whether the tag fits a word.
+
+A physical projection carries canonical scalar expression roots for
+the coordinates of a structured value. Record construction and field
+selection change only the coordinate references. Choice construction,
+matching, conditional results and equality lower to the existing
+scalar graph; equality observes the active payload only. Total named
+functions compose these projections, and all result roots are
+interned together. The shared guarded scheduler and value-lifetime
+allocator retain every distinct result root until publication.
+Two output fields denoting the same mathematical expression share
+one live slot; no duplicate packed result is required. Unpacking
+reconstructs the original native record or choice value.
+
+`prepareNativeIntegerArena` derives capacities from the actual
+admitted leaf magnitudes, including zero for inactive integer
+payloads. An explicit capacity map can instead admit multiple
+values and alternative tags through the same artifact. This permits
+a single declaration to read, compare, transform and return records
+containing exact integers wider than a machine word. Direct x86-64
+and WASM are compared with the interpreter, including malformed
+tags, inactive payloads and aliased output coordinates.
+
+Dynamically sized sequence or text coordinates containing wide
+integers, general heap allocation for arbitrary-precision values
+and branch-specific physical capacity reduction remain separate
+physical lowering work.
 
 #### Recursive physical equality, streaming and result arenas
 

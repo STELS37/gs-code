@@ -156,7 +156,24 @@ export function nativeOwnedScalarCut(fn){
 }
 // Physical coordinates are derived from the canonical named product.
 // The existing layout remains the sole authority for storage widths.
-function typedRecordCoordinates(type,path=[]){
+export function typedRecordCoordinate(value,type,path){
+  let at=0;
+  while(at<path.length){
+    const key=path[at++];
+    if(key==="$tag")return BigInt(nativeChoiceCases(type).findIndex(f=>f.name===value.tag));
+    if(key==="$case"){
+      const tag=path[at++],payload=nativeChoiceCases(type).find(f=>f.name===tag);
+      if(value.tag!==tag)return undefined;
+      type=payload.type;value=value.value;continue;
+    }
+    if(key==="$offset"||key==="$length")return value;
+    const field=nativeRecordFields(type)?.find(f=>f.name===key);
+    if(!field)fail("invalid packed field path");
+    value=value[key];type=field.type;
+  }
+  return value;
+}
+export function typedRecordCoordinates(type,path=[]){
   if(type==="int"||type==="bool")return [{path,type}];
   if(type==="text"||nativeSequenceElementType(type))return [
     {path:[...path,"$offset"],type:"int",spanType:type,spanRole:"offset"},
@@ -1506,23 +1523,6 @@ export function packNativeRecordRegion(artifact,input){
   const base=reserve(first,admitted);
   // Iterate the finite value graph; no recursive host allocation and no
   // temporary full packed snapshots. A tag selects only its active payload.
-  function coordinate(value,type,path){
-    let at=0;
-    while(at<path.length){
-      const key=path[at++];
-      if(key==="$tag")return BigInt(nativeChoiceCases(type).findIndex(f=>f.name===value.tag));
-      if(key==="$case"){
-        const tag=path[at++],payload=nativeChoiceCases(type).find(f=>f.name===tag);
-        if(value.tag!==tag)return undefined;
-        type=payload.type;value=value.value;continue;
-      }
-      if(key==="$offset"||key==="$length")return value;
-      const field=nativeRecordFields(type)?.find(f=>f.name===key);
-      if(!field)fail("invalid packed field path");
-      value=value[key];type=field.type;
-    }
-    return value;
-  }
   for(let bi=0;bi<blocks.length;bi++){
     const block=blocks[bi],{d,storage,count}=block,element=nativeSequenceElementType(d.type);
     if(d.type==="text")continue;
@@ -1530,7 +1530,7 @@ export function packNativeRecordRegion(artifact,input){
       const value=storage[i];
       for(let f=0;f<d.coordinates.length;f++){
         const c=d.coordinates[f];if(c.spanRole!=="offset")continue;
-        const nested=coordinate(value,element,c.path);
+        const nested=typedRecordCoordinate(value,element,c.path);
         if(nested===undefined)continue;
         const child=descriptors.get(c.spanType);
         if(!child)fail("missing nested packed layout");
@@ -1559,7 +1559,7 @@ export function packNativeRecordRegion(artifact,input){
         const child=block.spans.get(i+":"+(c.spanRole==="offset"?j:j-1));
         if(!child)continue;
         v=c.spanRole==="offset"?child.offset:child.count;
-      }else v=d.type==="text"?storage.charCodeAt(i):coordinate(storage[i],element,c.path);
+      }else v=d.type==="text"?storage.charCodeAt(i):typedRecordCoordinate(storage[i],element,c.path);
       if(v!==undefined)write(f,offset+count*f.base+i*f.stride+f.offset,v);
     }
   }
