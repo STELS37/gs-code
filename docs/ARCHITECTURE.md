@@ -4121,6 +4121,66 @@ sources, ordinary direct reads and zero retention. Other shapes,
 including opaque sequence-bearing scalar results, retain their
 ordinary exact execution.
 
+#### Field-sensitive observed record coordinates
+
+The canonical total scalar execution DAG now transports demanded
+record paths backward through field access, reconstructed products and
+conditional alternatives. Whole-value use dominates narrower paths;
+bounded demand sets conservatively widen rather than omit a field.
+An admitted keyed equality query additionally transports its exact
+capture demand from the scalar query expression to the outer argument.
+Consequently a second-hop key can depend on a field of a preceding
+record lookup without depending on the rest of that record.
+
+A specialized record read observes a virtual field-product coordinate
+of the existing source. There is no materialized column or second
+index: the original source ID, immutable root, ordinal geometry and
+impact history remain authoritative. The observation namespace retains
+the exact selected paths. An individual integer field uses the normal
+packed integer representation; other scalar products use exact
+canonical encodings, with absence distinct from a present value.
+The same sealed read incidence and repair algebra verifies these
+coordinates against a changed source. Whole escaping records and
+unrecognized operations retain ordinary complete observations.
+Oversized evidence widens conservatively. Static demand is a union
+over possible lazy alternatives, so an inactive branch may still
+contribute a field; this does not establish a minimal dynamic
+dependency for every row. Driver block edits still use ordinary
+immutable storage geometry.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 8192 5 8 --field-observations
+compared 8,192 driver rows, 2,048 record entries and 64 distinct
+queried keys. Each report returns a price sum, nested code projection
+and active-row filter. Both variants used the same existing index,
+observed outer repair and 32 MiB retention budget; a separate count
+request admitted the index. With 512-character irrelevant labels,
+five-trial median update times were 383.501 and 22.050 ms (17.39x);
+first report times were 383.933 and 325.705 ms. The previous route's
+whole-record evidence exceeded the bounded leaf observation allowance
+and repeated 24,576 keyed observations per revision. The specialized
+route needed zero for label-only edits and 128 for each relevant
+field edit. Logical retained bytes were 2,176,247 and 2,188,177.
+With --short-field-payload (8-character labels), the previous
+route retained exact leaf incidence and required 384 row repairs
+per edit. Field observation again needed zero or 128. Median
+update times were 38.783 and 17.717 ms (2.19x), first report times
+412.931 and 473.929 ms, and retained bytes 2,196,197 and 2,188,177.
+The shorter-record case therefore trades some cold evaluation cost
+for cheaper revisions. Index input reads remained 128 per edit
+in both experiments, and the specialized route performed 192
+field-fact validation checks per revision. All results were
+independently verified. Timings and logical retention are local
+measurements, not physical traffic or RSS.
+
+Regression coverage includes both source schemas, exact nested
+paths, simultaneous whole and narrow consumers, conditional
+demand unions, independently changed price and code fields, multiple
+read coordinates sharing one index, changed code and key identities,
+absent values, zero retention and multi-hop query captures whose
+unrelated fields change. The second-hop regression verifies that
+changes to an unused price or tariff note need no outer search, and
+that changing a tier retires the obsolete tariff dependency.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

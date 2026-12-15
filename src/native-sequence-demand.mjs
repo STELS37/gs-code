@@ -20,7 +20,7 @@ import {nativeFoldAbsorption} from "./native-semantics.mjs";
 import {nativeCollectionPlans,nativeResidentStreamShape,nativeEqualityFoldPlan} from "./native-collection-opt.mjs";
 import {createNativeChunkMembership} from "./native-chunk-membership.mjs";
 import {nativeScalarRegionTerm} from "./native-pointwise-graph.mjs";
-import {nativeRegionScalarExpression} from "./native-owned-graph.mjs";
+import {nativeRegionScalarExpression,nativeRecordReadPaths,nativeRecordVariablePaths} from "./native-owned-graph.mjs";
 import {createNativeSequenceObservations,mergeNativeObservationCoverage,nativeObservationImpact,nativeObservationDifferences,
   packNativeObservation,packNativeObservationRows,unpackNativeObservationRows,mergeNativePackedObservation,
   nativePackedObservationInfo,nativePackedObservationEntries,nativePackedObservationIntersects,
@@ -342,9 +342,9 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   residentAlignedSourceReads:0,residentAlignedSecondaryReads:0,residentAlignedFixedReads:0,
   keyedFoldDemands:0,keyedFoldProbes:0,keyedFoldIndexBuilds:0,keyedFoldIndexUpdates:0,
   keyedFoldIndexHits:0,keyedFoldLoadedCells:0,keyedFoldLoadedBlocks:0,keyedFoldAffectedKeys:0,
-  keyedFoldRetentionMisses:0,keyedOuterDemands:0,keyedOuterEvaluatedRows:0,keyedOuterReusedRows:0,keyedOuterLookups:0,keyedOuterChecks:0});
+  keyedFoldRetentionMisses:0,keyedOuterDemands:0,keyedOuterEvaluatedRows:0,keyedOuterReusedRows:0,keyedOuterLookups:0,keyedOuterChecks:0,observedFieldReads:0,observedFieldChecks:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,observedPullFeedback=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,observedPullFeedback=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true,fieldObservations=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[],sharedReadRelations=new WeakSet();
   // Store only sparse changed values, never old input roots or programs.
@@ -1005,7 +1005,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       }
       return cursor===token?coverage.ranges:null;
     }
-    function observedBlockBinding(fn,captures,first,mode,pull,keyed){
+    function observedBlockBinding(fn,captures,first,mode,pull,keyed,body){
       const implementation=fn[observedMomentIdentity],captured=new Map(),byId=new Map(),graph=[],views=new Map();
       function bind(v,type){
         if(nativeSequenceElementType(type)===undefined)return observedScalarBinding(type,v);
@@ -1035,18 +1035,54 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         if(scope.valueBytes(value,limit)>limit)return oversized;
         return JSON.stringify(encodeNativeValue(value));
       }
+      // Field paths are virtual observations over the original source,
+      // not materialized columns. The same ordinal geometry and delta
+      // lineage applies; only the exact point value differs.
+      const fieldReads=new Map(),fieldIds=[];
+      if(fieldObservations&&body){
+        const params=new Map(fn.parameters.slice(first).map((p,i)=>[p.name,captures[i]])),
+          views=new Map();
+        for(const [node,paths] of nativeRecordReadPaths(body,keyed?.argumentDemands)){
+          if(node.args[0].op!=="var")continue;
+          const source=captured.get(params.get(node.args[0].name));
+          if(!source||source.type==="ints")continue;
+          const id="field:"+JSON.stringify([source.id,paths]);
+          let view=views.get(id);
+          if(!view){
+            if(2*id.length+256>limit)continue;
+            const project=value=>{
+              if(value===undefined)return undefined;
+              if(paths.length===1){
+                const leaf=paths[0].reduce((v,k)=>v[k],value);
+                if(typeof leaf==="bigint")return leaf;
+                return typedObservation(leaf);
+              }
+              const selected=paths.map(path=>path.reduce((v,k)=>v[k],value));
+              if(scope.valueBytes(selected,limit)>limit)return oversized;
+              return JSON.stringify(selected.map(encodeNativeValue));
+            };
+            view={...source,project,readPoint(value,index){
+              metrics.observedFieldChecks++;
+              return project(nativeCollectionAt(value,index));
+            }};
+            views.set(id,view);byId.set(id,view);fieldIds.push(id);
+          }
+          fieldReads.set(node,{id,view});
+        }
+      }
       // A complete semantic namespace is retained once in the existing
       // bounded summary table, rather than embedded in every block key.
       // An evicted namespace is assigned a fresh never-recycled ID.
       const namespace="observed-namespace:"+JSON.stringify([implementation??scope.implementation(fn.name),binding,mode,
-        ...(graph.length?[graph]:[]),...(keyed?[[...keyed.sources.keys()]]:[])]);
+        ...(graph.length?[graph]:[]),...(keyed?[[...keyed.sources.keys()]]:[]),
+        ...(fieldIds.length?[fieldIds]:[])]);
       if(2*namespace.length+256>limit)return;
-      return {captured,byId,namespace,limit,typedObservation,oversized};
+      return {captured,byId,namespace,limit,typedObservation,oversized,fieldReads};
     }
-    function observedBlockContext(fn,captures,first,mode,indexed,pull,keyed){
-      const binding=observedBlockBinding(fn,captures,first,mode,pull,keyed);
+    function observedBlockContext(fn,captures,first,mode,indexed,pull,keyed,body){
+      const binding=observedBlockBinding(fn,captures,first,mode,pull,keyed,body);
       if(!binding)return;
-      const {captured,byId,namespace,limit,typedObservation,oversized}=binding,work={};
+      const {captured,byId,namespace,limit,typedObservation,oversized,fieldReads}=binding,work={};
       let namespaceId=scope.summary.get(namespace);
       if(namespaceId===undefined){
         namespaceId=++nextNamespace;
@@ -1123,8 +1159,19 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             incidenceFor(fact,observations.observeKey(fact.reads,key,value));
           });
         }}:{}),
-        observe(op,values,step){
+        observe(op,values,step,node){
           if(keyed&&(op==="fold"||op==="seq_fold")&&keyed.has(step,values[0]))return;
+          const field=fieldReads.get(node);
+          if(field){
+            const {id,view}=field,fact=factFor(id);
+            metrics.observedFieldReads++;
+            incidenceFor(fact,observations.observe(fact.reads,view.value,op,values,v=>{
+              const encoded=view.project(v);
+              if(encoded===oversized){observations.whole(fact.reads,true);return undefined;}
+              return encoded;
+            }));
+            return;
+          }
           const visited=new Set();
           for(const value of values){
             const source=captured.get(value);
@@ -1253,7 +1300,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             checks=sharedReadRelations.has(evidence)?pull?.alignedEvidence?.validation:undefined,
             known=checks?.get(evidence);
           let valid,changedRows=0n;
-          if(known&&known.source===source.value&&known.id===source.id&&known.current===source.token&&
+          if(known&&known.source===source.value&&known.id===id&&known.current===source.token&&
             known.token===fact.token&&known.detailed===detailed){
             ({valid,changedRows}=known);metrics.observedPullEvidenceValidationHits++;
           }else{
@@ -1275,7 +1322,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
               }else if(!lengthChanged&&!affected)valid=true;
               else if(c.exact)valid=validNativePackedObservation(evidence,source.value,()=>metrics.observedPointChecks++,changed,source.readPoint);
             }
-            checks?.set(evidence,{source:source.value,id:source.id,current:source.token,token:fact.token,detailed,valid,changedRows});
+            checks?.set(evidence,{source:source.value,id,current:source.token,token:fact.token,detailed,valid,changedRows});
           }
           mask|=changedRows;
           if(!valid){metrics.observedInvalidatedBlocks++;return;}
@@ -1415,7 +1462,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       }
       if(!plan)return;
       try{
-      const context=keyed||typedRegion?observedBlockContext(fn,captures,3,"affine",plan.indexed,undefined,keyed):
+      const context=keyed||typedRegion?observedBlockContext(fn,captures,3,"affine",plan.indexed,undefined,keyed,plan.body):
         observedFoldContext(fn,captures,plan,pull);
       if(!context){
         const direct=scalarPlan(fn,plan.body);
@@ -1971,7 +2018,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       if(!scalar&&!keyed&&!(region&&!hasCalls))return;
       try{
       const compiled=keyed||typed?undefined:scalarPlan(fn,body),slots=[0n,0n,...captures],
-        context=!singleSnapshot&&scope.budget?observedBlockContext(fn,captures,2,filter?"filter":"projection",transitionUsesIndex(fn,1),undefined,keyed):undefined;
+        context=!singleSnapshot&&scope.budget?observedBlockContext(fn,captures,2,filter?"filter":"projection",transitionUsesIndex(fn,1),undefined,keyed,typed?body:undefined):undefined;
       if(!context){
         if(!compiled)return;
         metrics.observedDirectDemands++;
@@ -2574,6 +2621,14 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         }
         admitted=true;
         return {sources,close,has:(step,value)=>steps.get(step)?.has(value)??false,
+          argumentDemands(node){
+            const step=functions.get(node.callee),values=steps.get(step);
+            if(!values||node.args[0]?.op!=="var")return;
+            const admitted=values.get(binding.get(node.args[0].name));
+            if(!admitted)return;
+            const paths=nativeRecordVariablePaths(admitted.state.plan.query);
+            return [[[]],[[]],...step.parameters.slice(3).map(p=>paths.get(p.name)??[[]])];
+          },
           lookup(step,[input,seed,...cs],observe){
             const admitted=steps.get(step)?.get(input);
             if(!admitted)throw Error("Missing admitted GS key observation");

@@ -1436,7 +1436,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
   }
   if(Object.hasOwn(nativePrimitives,e.op)){
     const values=e.args.map(read);
-    memo.observe?.(e.op,values);
+    memo.observe?.(e.op,values,undefined,e);
     return nativeRuntimePrimitives[e.op](...values);
   }
   fail("unknown IR operator "+e.op);

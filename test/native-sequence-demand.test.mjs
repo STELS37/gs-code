@@ -2723,6 +2723,111 @@ test("typed compound-key observations repair multi-table joins and additive outp
   }
 });
 
+test("record field observations preserve independent consumers across nested reads, whole values and key changes",()=>{
+  const meta="record(code:int,label:text)",item="record(active:bool,id:int,meta:"+meta+",price:int)",items="seq("+item+")",
+    source=[
+      "fn lookup(rows:"+items+",k:int)->"+item+"=seq_get(rows,find_index(rows,fn(v)=>v.id==k),record(active:false,id:k,meta:record(code:-1,label:\"absent\"),price:0));",
+      "fn warm(keys:ints,rows:"+items+")->int=sum(keys,fn(k)=>count(rows,fn(v)=>v.id==k));",
+      "fn amount(keys:ints,rows:"+items+")->int=sum(keys,fn(k)=>let v=lookup(rows,k) in v.price);",
+      "fn codes(keys:ints,rows:"+items+")->ints=map(keys,fn(k)=>let v=lookup(rows,k) in v.meta.code);",
+      "fn selected(keys:ints,rows:"+items+")->ints=filter(keys,fn(k)=>let v=lookup(rows,k) in v.active);",
+      "fn all_fields(keys:ints,rows:"+items+")->"+items+"=map(keys,fn(k)=>lookup(rows,k));",
+      "fn branch(keys:ints,rows:"+items+")->int=sum(keys,fn(k)=>let v=lookup(rows,k) in v.active?v.meta.code:v.price);",
+      "fn projected(keys:ints,rows:"+items+")->ints=map(keys,fn(k)=>let v=lookup(rows,k),r=record(a:v.meta,b:v.price) in r.a.code);",
+      "fn pair(keys:ints,rows:"+items+")->int=sum(keys,fn(k)=>let a=lookup(rows,k),b=lookup(rows,k+1) in a.price+b.meta.code);",
+      "fn report(keys:ints,rows:"+items+")=record(amount:amount(keys,rows),codes:codes(keys,rows),selected:selected(keys,rows),branch:branch(keys,rows),projected:projected(keys,rows),pair:pair(keys,rows));"
+    ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),n=2048,base=10n**40n,
+      keys=Array.from({length:n},(_,i)=>String(base+BigInt(i%64))),
+      rows=Array.from({length:1024},(_,i)=>({active:i%2===0,id:String(base+BigInt(i)),meta:{code:String(i*7),label:"中文"+i},price:String(i*11)})),
+      bindings={keys:"keys",rows:"rows"},req=[namedRequest("report",bindings)],whole=[namedRequest("all_fields",bindings)],
+      d=createNativeRevisionDemand({resources:false,maxMemoBytes:16*1024*1024});
+    function oracle(){
+      const byKey=new Map();
+      for(const v of rows)if(!byKey.has(v.id))byKey.set(v.id,v);
+      const lookup=k=>byKey.get(k)??{active:false,id:k,meta:{code:"-1",label:"absent"},price:"0"},
+        matched=keys.map(lookup),sum=f=>String(matched.reduce((s,v,i)=>s+f(v,i),0n));
+      return {report:[{amount:sum(v=>BigInt(v.price)),codes:matched.map(v=>v.meta.code),
+        selected:keys.filter((_,i)=>matched[i].active),branch:sum(v=>BigInt(v.active?v.meta.code:v.price)),
+        projected:matched.map(v=>v.meta.code),pair:sum((v,i)=>BigInt(v.price)+BigInt(lookup(String(BigInt(keys[i])+1n)).meta.code))}],
+        whole:[matched]};
+    }
+    const check=(r,which="report")=>assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle()[which]);
+    try{
+      const warm=d.run(p,[namedRequest("warm",bindings)],{initial:{keys,rows:{type:items,values:rows}}});
+      let r=d.run(p,req,{baseSequenceRevision:warm.sequenceRevision});check(r);
+      assert.equal(r.execution.keyedOuterDemands,6);
+      assert.ok(r.execution.observedFieldReads>0);
+      const all=d.run(p,whole,{baseSequenceRevision:r.sequenceRevision});check(all,"whole");
+      function change(at,record){
+        rows[at]=record;
+        r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{rows:{length:rows.length,edits:[[at,1,[record]]]}}]});
+        check(r);return r.execution;
+      }
+      const label=change(7,{...rows[7],meta:{...rows[7].meta,label:"new label"}});
+      assert.equal(label.keyedOuterLookups,0);
+      assert.equal(label.observedPatchedRows,0);
+      assert.ok(label.observedFieldChecks>0);
+      const wholeAfter=d.run(p,whole,{baseSequenceRevision:r.sequenceRevision});check(wholeAfter,"whole");
+      assert.equal(wholeAfter.execution.observedPatchedRows,32);
+      const price=change(7,{...rows[7],price:"9999"});
+      // amount, branch, pair: only the matching 32 driver rows each.
+      assert.equal(price.observedPatchedRows,96);
+      const code=change(7,{...rows[7],meta:{...rows[7].meta,code:"777"}});
+      // codes, projected, pair, and conservative conditional union.
+      assert.equal(code.observedPatchedRows,128);
+      change(7,{...rows[7],active:true});
+      change(7,{...rows[7],id:String(base+10000n)});
+      change(7,{...rows[7],id:String(base+7n)});
+      const modified=compileNative(source.replace("in v.price);","in v.meta.code);"),{schema});
+      const next=d.run(modified,[namedRequest("amount",bindings)],{baseSequenceRevision:r.sequenceRevision});
+      assert.equal(String(next.epochs[0].values[0]),String(oracle().report[0].codes.reduce((s,v)=>s+BigInt(v),0n)));
+      check(d.run(p,req,{baseSequenceRevision:r.sequenceRevision}));
+      d.resize(0);
+      const small={keys:keys.slice(0,21),rows:{type:items,values:rows.slice(0,70)}};
+      parity(runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:16*1024*1024}),
+        runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:0}).epochs.map(e=>e.values));
+    }finally{d.close();}
+  }
+});
+
+test("field demand follows admitted equality queries across multi-hop record captures",()=>{
+  const item="record(id:int,price:int,tier:int)",rate="record(fee:int,note:text,tier:int)",
+    it="seq("+item+")",rt="seq("+rate+")",source=[
+      "fn item_for(rows:"+it+",k:int)->"+item+"=seq_get(rows,find_index(rows,fn(v)=>v.id==k),record(id:k,price:0,tier:-1));",
+      "fn rate_for(rates:"+rt+",item:"+item+")->"+rate+"=seq_get(rates,find_index(rates,fn(v)=>v.tier==item.tier),record(fee:0,note:\"missing\",tier:item.tier));",
+      "fn warm(keys:ints,rows:"+it+",rates:"+rt+")->int=sum(keys,fn(k)=>count(rows,fn(v)=>v.id==k)+count(rates,fn(v)=>v.tier==k));",
+      "fn fee_only(keys:ints,rows:"+it+",rates:"+rt+")->int=sum(keys,fn(k)=>let p=item_for(rows,k),r=rate_for(rates,p) in r.fee);"
+    ].join("\n"),p=graph(source),n=2048,
+    keys=Array.from({length:n},(_,i)=>String(i%64)),
+    rows=Array.from({length:1024},(_,i)=>({id:String(i),price:String(i*10),tier:String(i%64)})),
+    rates=Array.from({length:1024},(_,i)=>({fee:String(i*7),note:"rate"+i,tier:String(i)})),
+    bindings={keys:"keys",rows:"rows",rates:"rates"},req=[namedRequest("fee_only",bindings)],
+    d=createNativeRevisionDemand({resources:false,maxMemoBytes:16*1024*1024});
+  const oracle=()=>keys.reduce((sum,k)=>sum+BigInt(rates.find(v=>v.tier===rows.find(r=>r.id===k)?.tier)?.fee??0),0n);
+  try{
+    const warm=d.run(p,[namedRequest("warm",bindings)],{initial:{keys,rows:{type:it,values:rows},rates:{type:rt,values:rates}}});
+    let r=d.run(p,req,{baseSequenceRevision:warm.sequenceRevision});
+    assert.equal(r.epochs[0].values[0],oracle());
+    assert.equal(r.execution.keyedOuterDemands,1);
+    function change(name,at,value){
+      const values=name==="rows"?rows:rates;values[at]=value;
+      r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{[name]:{length:values.length,edits:[[at,1,[value]]]}}]});
+      assert.equal(r.epochs[0].values[0],oracle());return r.execution;
+    }
+    assert.equal(change("rows",7,{...rows[7],price:"99999"}).keyedOuterLookups,0);
+    assert.equal(change("rates",7,{...rates[7],note:"irrelevant"}).keyedOuterLookups,0);
+    const moved=change("rows",7,{...rows[7],tier:"31"});
+    assert.equal(moved.observedPatchedRows,32);
+    assert.equal(moved.keyedOuterLookups,64);
+    assert.equal(change("rates",7,{...rates[7],fee:"999"}).keyedOuterLookups,0);
+    const fee=change("rates",31,{...rates[31],fee:"777"});
+    assert.equal(fee.observedPatchedRows,64);
+    assert.equal(fee.keyedOuterLookups,128);
+  }finally{d.close();}
+});
+
 test("typed direct reads preserve exact missing values and record equality across repairs",()=>{
   const item="record(active:bool,id:int,tag:text)",items="seq("+item+")",
     p=graph("fn rows(keys:ints,items:"+items+")->"+items+"=map(keys,fn(k)=>seq_get(items,k,record(active:false,id:k,tag:\"missing\"))); "+
@@ -2749,7 +2854,10 @@ test("typed direct reads preserve exact missing values and record equality acros
     const appeared=update(510,0,[{active:true,id:"999",tag:"😀"}]);
     assert.equal(appeared.observedPatchedRows,8);
     const changed=update(31,1,[{...state.items[31],tag:"changed"}]);
-    assert.equal(changed.observedPatchedRows,8);
+    // Only the escaping record projection observes tag. The additive
+    // consumer observes the exact active/id product.
+    assert.equal(changed.observedPatchedRows,4);
+    assert.ok(changed.observedFieldChecks>0);
     update(510,1,[]);
     update(0,0,[{active:true,id:"-1",tag:"shift"}]);
     update(0,1,[]);

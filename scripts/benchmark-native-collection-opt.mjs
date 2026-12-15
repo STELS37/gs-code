@@ -8,7 +8,58 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
   modules=process.argv.includes("--modules"),products=modules||process.argv.includes("--products");
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
-if(process.argv.includes("--typed-joins")){
+if(process.argv.includes("--field-observations")){
+  const meta="record(code:int,label:text)",item="record(active:bool,id:int,meta:"+meta+",price:int)",it="seq("+item+")",
+    program=compileNative([
+      "fn lookup(rows:"+it+",k:int)->"+item+"=seq_get(rows,find_index(rows,fn(v)=>v.id==k),record(active:false,id:k,meta:record(code:-1,label:\"missing\"),price:0));",
+      "fn warm(keys:ints,rows:"+it+")->int=sum(keys,fn(k)=>count(rows,fn(v)=>v.id==k));",
+      "fn report(keys:ints,rows:"+it+")=record(amount:sum(keys,fn(k)=>let v=lookup(rows,k) in v.price),codes:map(keys,fn(k)=>let v=lookup(rows,k) in v.meta.code),selected:filter(keys,fn(k)=>let v=lookup(rows,k) in v.active));"
+    ].join("\n"),{schema:"gs-code/native-v1"});
+  const tableSize=Math.max(128,Math.floor(count/4)),distinct=64,
+    labelSize=process.argv.includes("--short-field-payload")?8:512,
+    keys=Array.from({length:count},(_,i)=>String(i%distinct)),
+    rows=Array.from({length:tableSize},(_,i)=>({active:i%2===0,id:String(i),meta:{code:String(i*7),label:"label-"+i+"-"+("x".repeat(labelSize))},price:String(i*11)})),
+    initial={keys,rows:{type:it,values:rows.slice()}},sequenceBindings={keys:"keys",rows:"rows"},
+    requests=[{function:"report",sequenceBindings,arguments:{}}],
+    warm=[{function:"warm",sequenceBindings,arguments:{}}];
+  function oracle(){
+    const byId=new Map(rows.map(v=>[v.id,v])),matched=keys.map(k=>byId.get(k));
+    return [{amount:String(matched.reduce((s,v)=>s+BigInt(v.price),0n)),
+      codes:matched.map(v=>v.meta.code),selected:keys.filter((_,i)=>matched[i].active)}];
+  }
+  const expected=[oracle()],patches=[];
+  for(let i=0;i<repeats;i++){
+    const at=(7+i*13)%distinct,prior=rows[at],next=i%4===0?{...prior,meta:{...prior.meta,label:"new label "+i+"-"+"y".repeat(labelSize)}}:
+      i%4===1?{...prior,price:String(10000+i)}:
+      i%4===2?{...prior,meta:{...prior.meta,code:String(9000+i)}}:{...prior,active:!prior.active};
+    rows[at]=next;patches.push({rows:{length:rows.length,edits:[[at,1,[next]]]}});
+    expected.push(oracle());
+  }
+  const budget=32*1024*1024,trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+  for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
+    const d=createNativeRevisionDemand({resources:false,maxMemoBytes:budget,fieldObservations:Boolean(i)});
+    try{
+      const w=d.run(program,warm,{initial});let t=performance.now(),r=d.run(program,requests,{baseSequenceRevision:w.sequenceRevision});
+      const coldMs=performance.now()-t,updates=[],work=[];
+      assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),expected[0]);
+      for(const [j,patch] of patches.entries()){
+        t=performance.now();r=d.run(program,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});
+        updates.push(performance.now()-t);
+        assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),expected[j+1]);
+        const e=r.execution;
+        work.push({outerLookups:e.keyedOuterLookups,patchedRows:e.observedPatchedRows,
+          fieldReads:e.observedFieldReads,fieldChecks:e.observedFieldChecks,
+          loadedCells:e.keyedFoldLoadedCells,retainedBytes:e.retainedBytes});
+      }
+      trials[i].push({coldMs,updateMs:median(updates),work});
+    }finally{d.close();}
+  }
+  const summary=rows=>({coldMs:median(rows.map(r=>r.coldMs)),updateMs:median(rows.map(r=>r.updateMs)),work:rows[0].work}),
+    baseline=summary(trials[0]),optimized=summary(trials[1]);
+  console.log(JSON.stringify({elements:count,tableSize,distinct,labelSize,rounds,edits:repeats,budget,
+    baseline,optimized,updateSpeedup:baseline.updateMs/optimized.updateMs,
+    scope:"Both variants use the same equality index, observed outer repair and retention budget. Only field observation specialization differs. Warm count query admits the shared index. All results checked by independent oracle. Retention is logical accounting, not RSS."},null,2));
+}else if(process.argv.includes("--typed-joins")){
   const key="record(id:int,region:text)",item="record(id:int,price:int,region:text,tier:int)",
     rate="record(fee:int,region:text,tier:int)",quote="record(amount:int,item:"+item+",rate:"+rate+")",
     kt="seq("+key+")",it="seq("+item+")",rt="seq("+rate+")",qt="seq("+quote+")";

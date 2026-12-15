@@ -96,6 +96,69 @@ export function nativeRegionScalarExpression(root,program,functions,allScalar=fa
   catch(error){if(!(error instanceof Unsupported))throw error;}
 }
 
+// Compute the demanded record coordinates over the canonical execution
+// DAG. A whole-value consumer dominates narrower paths; reconstructions
+// and conditional alternatives transport their output demand backwards.
+// The plan is a conservative observation cut, not a source rewrite.
+const recordReadPlans=new WeakMap();
+function recordDemandPlan(root,invocation){
+  if(!invocation&&recordReadPlans.has(root))return recordReadPlans.get(root);
+  const ordered=[],demands=new Map(),reads=new Map(),variables=new Map();
+  mapNativeExpressionGraph([root],e=>{ordered.push(e);});
+  function add(e,path){
+    let paths=demands.get(e);
+    if(!paths){paths=new Map();demands.set(e,paths);}
+    if(paths.has("[]"))return;
+    const key=JSON.stringify(path);
+    if(!path.length||paths.size>=32||path.length>64){paths.clear();paths.set("[]",[]);}
+    else paths.set(key,path);
+  }
+  add(root,[]);
+  for(let i=ordered.length-1;i>=0;i--){
+    const e=ordered[i],paths=demands.get(e);
+    if(!paths)continue;
+    const args=e.args??[],whole=paths.has("[]");
+    if(e.op==="var"){
+      // Interned variables normally share one node; retain the union
+      // even when an execution graph supplies distinct occurrences.
+      let known=variables.get(e.name);
+      if(!known)variables.set(e.name,known=new Map());
+      for(const [key,path] of paths)known.set(key,path);
+      if(known.has("[]"))variables.set(e.name,new Map([["[]",[]]]));
+    }else if(e.op==="field"&&args[1]?.op==="literal"){
+      for(const path of paths.values())add(args[0],[args[1].value,...path]);
+    }else if(e.op==="record"&&!whole){
+      for(let j=0;j<args.length;j+=2)
+        for(const path of paths.values())if(path[0]===args[j].value)add(args[j+1],path.slice(1));
+    }else if(e.op==="if"){
+      add(args[0],[]);
+      for(const path of paths.values()){add(args[1],path);add(args[2],path);}
+    }else if(e.op==="seq_get"&&!whole&&nativeScalarProductType(e.type)){
+      const sorted=[...paths.values()].sort((a,b)=>a.length-b.length||(JSON.stringify(a)<JSON.stringify(b)?-1:1)),
+        minimal=[];
+      for(const path of sorted)if(!minimal.some(p=>p.every((name,j)=>name===path[j])))minimal.push(path);
+      reads.set(e,minimal.sort((a,b)=>JSON.stringify(a)<JSON.stringify(b)?-1:1));
+      add(args[0],[]);add(args[1],[]);
+      for(const path of minimal)add(args[2],path);
+    }else{
+      const admitted=invocation?.(e);
+      if(admitted)for(let j=0;j<args.length;j++){
+        // Only an admitted invocation supplies a narrower exact
+        // argument demand. Unrecognized operands keep whole demand.
+        const needed=admitted[j];
+        if(needed===undefined)add(args[j],[]);
+        else for(const path of needed)add(args[j],path);
+      }
+      else for(const arg of args)add(arg,[]);
+    }
+  }
+  const result={reads,variables:new Map([...variables].map(([name,paths])=>[name,[...paths.values()]]))};
+  if(!invocation)recordReadPlans.set(root,result);
+  return result;
+}
+export const nativeRecordReadPaths=(root,invocation)=>recordDemandPlan(root,invocation).reads;
+export const nativeRecordVariablePaths=root=>recordDemandPlan(root).variables;
+
 // Replace the maximal demanded collections of a scalar expression with
 // region parameters. Lazy non-variable collections must be demanded
 // on every alternative; a pure but optional long recurrence is not hoisted.
