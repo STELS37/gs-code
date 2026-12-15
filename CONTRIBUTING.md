@@ -51,7 +51,7 @@ The [Evolution Protocol](docs/EVOLUTION.md) is the machine-readable path for sha
 The public software license is described in [LICENSE](LICENSE) and the
 [README](README.md). Contributors retain applicable ownership. For new
 original material intended for inclusion in the canonical project, the
-[GS Code Contributor License Agreement, version 1.0](CLA.md) provides
+[GS Code Contributor License Agreement, version 1.1](CLA.md) provides
 the Project Steward with transferable commercial and sublicensing rights
 while preserving the contributor's own rights.
 

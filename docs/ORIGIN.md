@@ -43,12 +43,12 @@ found in the LICENSE associated with each source version.
 
 ## Founder and rights provenance
 
-The project identifies Иван Кропотких (Ivan Kropotkikh, STELS37) as the
+The project identifies Иван Владимирович Крутских (Ivan Kropotkikh, STELS37) as the
 founder and originator of the GS Code project concept. This attribution
 records the project's stated origin; it is not a declaration that the
 founder authored every line of code or owns all third-party contributions.
 
-GlobalSystem is the personal project brand of Иван Кропотких (STELS37),
+GlobalSystem is the personal project brand of Иван Владимирович Крутских (STELS37),
 not a separate legal entity. Where the copyright notice identifies
 GlobalSystem as the licensor of rights personally held by him, it refers
 to him as an individual. This clarification does not establish ownership
