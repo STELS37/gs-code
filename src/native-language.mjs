@@ -15,6 +15,8 @@ import {createNativeExpressionParser} from "./native-parser.mjs";
 import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
 import {shareNativeExpressionRoots,nativeExpressionReferenceStats,evaluateNativeGraph,everyNativeGraph,mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema,nativeFunctionObject,nativeFunctionIndex,nativeProgramRoot,isNativeProgramGraph,importNativeProgramGraph} from "./native-program-codec.mjs";
+import {nativeRuntimePrimitives,nativeRuntimeIterationPrimitives,nativeEqual} from "./native-values.mjs";
+import {isNativePersistentSequence,persistentNativeSequence,knownNativeSequence} from "./native-persistent-sequence.mjs";
 
 const reserved=new Set(["fn","int","bool","text","requires","ensures","true","false","result",...Object.keys(nativePrimitives),...Object.keys(iterationPrimitives)]);
 const types=new Set(nativeTypes);
@@ -918,7 +920,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     };
     if((e.op==="iterate"||e.op==="fold")&&functionInfo.has(fn)){
       const append=nativeSequenceBuilderPlan(fn);
-      if(append?.inline)return executeNativeAppend(append,e.op,values[0],values[1],values.slice(2),(term,local)=>evaluateNative(term,local,functions,memo));
+      if(append?.inline&&!values.some(isNativePersistentSequence))return executeNativeAppend(append,e.op,values[0],values[1],values.slice(2),(term,local)=>evaluateNative(term,local,functions,memo));
     }
     if(e.op==="iterate"){
       const [count,seed,...captures]=values;
@@ -933,7 +935,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
         return seed+numerator/recurrence.denominator;
       }
     }
-    if(isNativeIteration(e))return iterationPrimitives[e.op](invoke,...values);
+    if(isNativeIteration(e))return nativeRuntimeIterationPrimitives[e.op](invoke,...values);
     return nativeMemoInvoke(memo,e.callee,values,invoke);
   }
   const read=childEvaluator??(arg=>evaluateNative(arg,env,functions,memo));
@@ -946,15 +948,19 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
   if(rule){
     const a=read(e.args[0]);
     if(typeof rule==="function")return rule.length===1?rule(a):rule(a,read(e.args[1]));
-    const evaluate=rule[e.args[0].type??nativeValueType(a)]??rule.int;
-    return evaluate(a,read(e.args[1]));
+    const type=e.args[0].type??nativeValueType(a),b=read(e.args[1]);
+    if(type==="ints"&&(e.op==="eq"||e.op==="ne")&&(isNativePersistentSequence(a)||isNativePersistentSequence(b))){
+      const same=nativeEqual(a,b);return e.op==="eq"?same:!same;
+    }
+    const evaluate=rule[type]??rule.int;
+    return evaluate(a,b);
   }
-  if(Object.hasOwn(nativePrimitives,e.op))return nativePrimitives[e.op](...e.args.map(read));
+  if(Object.hasOwn(nativePrimitives,e.op))return nativeRuntimePrimitives[e.op](...e.args.map(read));
   fail("unknown IR operator "+e.op);
 }
 export class NativeArgumentError extends Error {}
 const argumentError=message=>{throw new NativeArgumentError("GS "+message);};
-export function nativeArguments(fn,args){
+export function nativeArguments(fn,args,{persistentSequences=false}={}){
   if(!args||typeof args!=="object"||Array.isArray(args)||Object.keys(args).length!==fn.parameters.length)argumentError("argument shape mismatch");
   return new Map(fn.parameters.map(({name,type})=>{
     if(!Object.hasOwn(args,name))argumentError("missing argument "+name);
@@ -962,13 +968,16 @@ export function nativeArguments(fn,args){
     if(type==="bool"&&typeof v==="boolean"||type==="text"&&typeof v==="string")return [name,v];
     if(type==="int"&&(typeof v==="bigint"||Number.isSafeInteger(v)||(typeof v==="string"&&/^-?\d+$/.test(v))))return [name,BigInt(v)];
     if(type==="ints"&&Array.isArray(v)){
+      if(persistentSequences){
+        const retained=knownNativeSequence(v);if(retained)return [name,retained];
+      }
       const values=[];
       for(const x of v){
         if(typeof x!=="bigint"&&!Number.isSafeInteger(x)&&!(typeof x==="string"&&/^-?\d+$/.test(x)))
           argumentError("invalid ints element in "+name);
         values.push(BigInt(x));
       }
-      return [name,Object.freeze(values)];
+      return [name,persistentSequences?persistentNativeSequence(values):Object.freeze(values)];
     }
     argumentError("invalid "+type+" argument "+name);
   }));

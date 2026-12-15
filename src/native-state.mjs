@@ -1,4 +1,5 @@
 import {nativeTypes,encodeNativeValue,nativeEqual} from "./native-values.mjs";
+import {persistentNativeSequence} from "./native-persistent-sequence.mjs";
 // Native state is a deterministic transition relation over typed values.
 // One canonical relation supplies both the mathematical proof and the runtime.
 import {parseNativeStateSource,validateNativeProgram,nativeArguments,evaluateNative} from "./native-language.mjs";
@@ -137,7 +138,7 @@ export function compileNativeState(input){
   plans.set(model,{program,runtime});return model;
 }
 function initialValues(model,state){
-  const raw=nativeArguments({parameters:model.fields},state);
+  const raw=nativeArguments({parameters:model.fields},state,{persistentSequences:true});
   return new Map(model.fields.map((f,i)=>["s"+i,raw.get(f.name)]));
 }
 function view(model,env,prefix="s"){
@@ -152,13 +153,16 @@ function transitionValues(model,current,operation,args,stats,verified){
   const plan=plans.get(model).runtime.get(operation);
   if(!plan)fail("unknown operation "+operation);
   const {op,updates,relevant}=plan;
-  const values=nativeArguments(op,args),argumentsMap=new Map(op.parameters.map((p,i)=>["a"+i,values.get(p.name)]));
+  const values=nativeArguments(op,args,{persistentSequences:true}),argumentsMap=new Map(op.parameters.map((p,i)=>["a"+i,values.get(p.name)]));
   const input={get:name=>argumentsMap.has(name)?argumentsMap.get(name):current.get(name)};
   const blocked=violations(op.requires,input,"precondition");
   if(blocked.length)return {status:"rejected",reason:"precondition",before:view(model,current),violations:blocked};
   // Every RHS sees the old state. Only after validating the complete patch
   // may the caller install it into its transaction-local mutable state.
-  const patch=new Map(updates.map(u=>[u.slot,evaluateNative(u.expression,input)]));
+  const patch=new Map(updates.map(u=>{
+    const value=evaluateNative(u.expression,input);
+    return [u.slot,Array.isArray(value)?persistentNativeSequence(value):value];
+  }));
   const next={get:name=>patch.has(name)?patch.get(name):current.get(name)};
   const output={get:name=>name.startsWith("n")?next.get("s"+name.slice(1)):input.get(name)};
   // Only an internally minted proof plan may discharge runtime obligations.

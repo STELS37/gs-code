@@ -918,6 +918,22 @@
             "test/native-sequence-delta.test.mjs"
           ],
           "docs": "docs/ARCHITECTURE.md#compact-sequence-transitions"
+        },
+        "persistentSequence": {
+          "source": "src/native-persistent-sequence.mjs",
+          "test": [
+            "node",
+            "--test",
+            "test/native-persistent-sequence.test.mjs"
+          ],
+          "benchmark": [
+            "node",
+            "scripts/benchmark-native-persistent-sequence.mjs",
+            "100000",
+            "100",
+            "7"
+          ],
+          "docs": "docs/ARCHITECTURE.md#persistent-sequence-values"
         }
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
@@ -984,5 +1000,5 @@
       ]
     ]
   },
-  "identity": "285fda8ee445460903fc563927e6d49c2af57fa93351e78c49450c378ea7f353"
+  "identity": "de457014b061e8ac915786759b4ba5f2555bfd96b1898e707cbd5ab484ac3f5c"
 }

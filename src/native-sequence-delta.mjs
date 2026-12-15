@@ -2,6 +2,7 @@
 // Offsets refer to the original sequence, not the progressively edited one.
 // A compact representation is chosen by actual JSON value length; recovery
 // is independent of the planning heuristic and of the original operation.
+import {isNativeSequence,knownNativeSequence,nativeSequenceValues,nativeSequenceCommonEdge} from "./native-persistent-sequence.mjs";
 const fail=m=>{throw new Error("GS sequence delta: "+m);};
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const decimal=x=>typeof x==="string"&&/^(0|-?[1-9][0-9]*)$/.test(x);
@@ -9,7 +10,8 @@ const exact=(x,keys)=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.k
 const encoded=x=>typeof x==="bigint"?x.toString():x;
 function arrayBytes(values,start=0,end=values.length){
   let bytes=2+Math.max(0,end-start-1);
-  for(let i=start;i<end;i++)bytes+=encoded(values[i]).length+2;
+  if(Array.isArray(values)){for(let i=start;i<end;i++)bytes+=encoded(values[i]).length+2;}
+  else for(const value of nativeSequenceValues(values,start,end))bytes+=encoded(value).length+2;
   return bytes;
 }
 // Descriptor [original start, remove count, new start, new end].
@@ -20,25 +22,36 @@ const patchBytes=(before,ranges,after)=>22+String(before.length).length+
 // the common prefix and suffix. For positional edits of equal length,
 // preserve every unchanged island when this reduces the encoded cost.
 export function planNativeSequenceDelta(before,after,{journal=false}={}){
-  if(!Array.isArray(before)||!Array.isArray(after))fail("expected sequences");
+  if(!isNativeSequence(before)||!isNativeSequence(after))fail("expected sequences");
   if(before===after)return null;
-  let lo=0,a=before.length,b=after.length;
-  while(lo<a&&lo<b&&before[lo]===after[lo])lo++;
+  // Canonical wire arrays produced by these roots can share their exact
+  // typed identity. Use it only when both sides have private provenance.
+  const x=knownNativeSequence(before),y=knownNativeSequence(after);
+  if(x&&y){before=x;after=y;}
+  let a=before.length,b=after.length;
+  const lo=nativeSequenceCommonEdge(before,after);
   if(lo===a&&lo===b)return null;
-  while(a>lo&&b>lo&&before[a-1]===after[b-1]){a--;b--;}
+  const suffix=nativeSequenceCommonEdge(before,after,true,Math.min(a,b)-lo);
+  a-=suffix;b-=suffix;
   const one=[lo,a-lo,lo,b],oneBytes=rangeBytes(after,one);
   let ranges=[one];
   if(a===b&&a>lo){
-    const sparse=[];let bytes=0,i=lo;
-    while(i<a){
-      if(before[i]===after[i]){i++;continue;}
-      const start=i++;
-      while(i<a&&before[i]!==after[i])i++;
+    const sparse=[];let bytes=0,i=lo,start=-1;
+    const right=nativeSequenceValues(after,lo,b);
+    for(const value of nativeSequenceValues(before,lo,a)){
+      const changed=value!==right.next().value;
+      if(changed&&start<0)start=i;
+      if(!changed&&start>=0){
+        const r=[start,i-start,start,i];
+        bytes+=rangeBytes(after,r)+(sparse.length?1:0);
+        if(bytes>=oneBytes)break;
+        sparse.push(r);start=-1;
+      }
+      i++;
+    }
+    if(i===a&&start>=0){
       const r=[start,i-start,start,i];
-      bytes+=rangeBytes(after,r)+(sparse.length?1:0);
-      // No remaining edit can lower the size of this candidate.
-      if(bytes>=oneBytes)break;
-      sparse.push(r);
+      bytes+=rangeBytes(after,r)+(sparse.length?1:0);sparse.push(r);
     }
     if(i===a&&bytes<oneBytes&&sparse.length)ranges=sparse;
   }
@@ -53,8 +66,7 @@ export function planNativeSequenceDelta(before,after,{journal=false}={}){
     if(cost>=full)return null;
   }
   return {length:before.length,edits:ranges.map(([at,remove,start,end])=>{
-    const insert=new Array(end-start);
-    for(let i=start;i<end;i++)insert[i-start]=encoded(after[i]);
+    const insert=Array.from(nativeSequenceValues(after,start,end),encoded);
     return [at,remove,insert];
   })};
 }

@@ -814,6 +814,11 @@ presentation. Retained keys keep their interactive occurrences and
 new keys receive the current bound state. See
 [dynamic keyed presentation](docs/ARCHITECTURE.md#dynamic-keyed-presentation)
 and [the executable example](examples/native-keyed-app.gs).
+Large integer sequences in native state and projections now use
+immutable balanced blocks behind the existing ints type. Point edits
+share unchanged subtrees; external state and generated module formats
+remain flat. See [persistent sequence values](docs/ARCHITECTURE.md#persistent-sequence-values).
+
 Add `viewport 480` to a repeat declaration for demand-based
 materialization. The browser provides measured continuous scrolling and
 ordinal seeking; Tk and terminal provide addressable item windows.

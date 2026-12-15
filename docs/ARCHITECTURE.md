@@ -3576,11 +3576,70 @@ payload measurements, not a measurement of entire database size or
 universal execution speed. A browser integration also exercised a
 real compact append and ordinal seeking to the inserted item.
 The tests cover malformed edits, sparse positional changes, duplicate
+### Persistent sequence values
+
+The existing ints type has an internal immutable sequence storage
+representation for large state and projection values. A balanced
+binary tree contains leaf blocks of at most 128 integer cells.
+The initial selection threshold is 1,024 elements; ordinary small
+arrays avoid tree overhead. The host interpreter's admitted state
+and projection paths can reuse this representation while the
+standalone generated module ABI and ordinary flat interpreter
+entry points retain their existing array interfaces.
+
+Indexed reads descend by subtree length. A point update copies one
+leaf and the ancestor path; an unchanged or out-of-range update
+returns the same value. Concatenation joins balanced trees and can
+coalesce adjacent small leaf blocks. Old roots retain their exact
+values and share unchanged immutable nodes. Physical tree shape is
+not part of the program or state identity.
+
+The exact equality and compact sequence planner descend through
+corresponding nodes, skipping reference-identical subtrees. Different
+tree shapes still compare by their exact ordered values, including
+duplicates and arbitrary-size integers. No probabilistic fingerprint
+is used to substitute for equality. Canonical external encoding
+materializes decimal-string arrays when needed and caches encoded
+leaves through weak references. Private provenance allows the
+admission boundary to reuse a known immutable typed value when
+receiving its canonical encoded array in the same process. Mutable
+external input is always admitted independently. State hashes,
+operation contracts, journal recovery and generated code formats
+are unchanged.
+
+Reproduce:
+
+~~~sh
+node --test test/native-persistent-sequence.test.mjs
+node scripts/benchmark-native-persistent-sequence.mjs 100000 100 7
+~~~
+
+The experiment executes the same compiled GS point-update expression
+over the same 100,000 values and 100-update trace with flat and
+persistent values. Seven alternating timing rounds gave median
+486.62 ms and 0.955 ms, respectively, excluding initial admission,
+serialization and diagnostic traversal. All final values were
+compared exactly. Retaining all 101 versions requires 10,100,000
+flat array cells versus 109,767 unique persistent leaf cells, plus
+the tree metadata (3,147 unique nodes including leaves). This is
+an isolated execution and cell-count comparison, not a claim about
+whole-process memory or end-to-end application latency. Tests check
+balanced geometry, 1,500 concatenation/update operations against a
+flat oracle, unequal tree shapes, identity and exact canonical
+encoding, real state transitions, projection propagation, compact
+deltas and generated module parity.
+
+This representation is currently implemented in the reference host
+runtime. Initial network snapshots, SQLite fields, native journal
+fingerprints and explicit flat API receipts still require complete
+logical values. Sparse retrieval and persistent client/storage
+boundaries remain additional work.
+
 keys, legacy records, concurrent readers, checkpoints and replica
-atomicity. Initial snapshots, SQLite field persistence and the
-interpreter's in-memory sequence values still use complete arrays.
-General persistent sequence structures, sparse initial retrieval
-and more general multi-range insertion/deletion planning are further
+atomicity. Initial snapshots and SQLite field persistence still use complete
+arrays. Large admitted native state and projection sequences now
+retain persistent internal values. Sparse initial retrieval and
+more general multi-range insertion/deletion planning remain further
 development.
 
 ## Compatibility

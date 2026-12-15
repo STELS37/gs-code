@@ -14,7 +14,8 @@ import {executeEventRecurrence,eventAffineFlip} from "./native-recurrence-event.
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {applyArithmeticFeedback} from "./native-arithmetic-feedback.mjs";
-import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,nativeEqual} from "./native-values.mjs";
+import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration} from "./native-values.mjs";
+import {nativeFlatEqual as nativeEqual} from "./native-value-equality.mjs";
 
 import {nativeFunctions as emitter} from "./generated/native-emitter.mjs";
 import {nativeOperatorSyntax} from "./native-syntax.mjs";

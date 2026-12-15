@@ -2,14 +2,16 @@
 // Text is an immutable sequence of UTF-16 code units. Integer collections
 // have value semantics; their host ABI uses read-only arrays of BigInts.
 import {nativeSignaturePlans} from "./native-semantics.mjs";
+import {isNativeSequence,isNativePersistentSequence,encodeNativePersistentSequence,persistentNativeSequence,nativeSequenceAt,nativeSequenceConcat,nativeSequenceSet} from "./native-persistent-sequence.mjs";
 export const nativeScalarTypes=Object.freeze(["int","bool","text"]);
 export const nativeTypes=Object.freeze([...nativeScalarTypes,"ints"]);
 
 const nativeTypeCodes=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(nativeTypes.map((type,i)=>[type,BigInt(i+1)]))));
 export const nativeTypeCode=type=>nativeTypeCodes[type]??0n;
 export const nativeTypeName=code=>nativeTypes[Number(code)-1];
-export const nativeValueType=value=>typeof value==="bigint"?"int":typeof value==="boolean"?"bool":typeof value==="string"?"text":Array.isArray(value)?"ints":undefined;
-export const encodeNativeValue=value=>typeof value==="bigint"?value.toString():Array.isArray(value)?value.map(v=>v.toString()):value;
+export const nativeValueType=value=>typeof value==="bigint"?"int":typeof value==="boolean"?"bool":typeof value==="string"?"text":isNativeSequence(value)?"ints":undefined;
+export const encodeNativeValue=value=>typeof value==="bigint"?value.toString():isNativePersistentSequence(value)?
+  encodeNativePersistentSequence(value):Array.isArray(value)?value.map(v=>v.toString()):value;
 export function decodeNativeValue(type,value){
   if(type==="int")return BigInt(value);
   if(type==="ints")return Object.freeze(value.map(v=>BigInt(v)));
@@ -62,6 +64,12 @@ function fold(step,values,seed,...captures){
 }
 export const collectionPrimitives=Object.freeze({ints,ints_len,ints_get,ints_concat,ints_set});
 export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrimitives});
+// The standalone emitter retains its flat ABI. The interpreter additionally
+// accepts compiler-owned persistent values for state and projection.
+export const nativeRuntimePrimitives=Object.freeze({...nativePrimitives,
+  ints_get:(values,index,fallback)=>nativeSequenceAt(values,Number(index))??fallback,
+  ints_concat:nativeSequenceConcat,ints_set:nativeSequenceSet
+});
 // Count is an exact integer; a nonpositive count is the empty iteration.
 // Captures and seed are evaluated eagerly, exactly as for fold.
 function iterate(step,count,seed,...captures){
@@ -70,6 +78,20 @@ function iterate(step,count,seed,...captures){
   return result;
 }
 export const iterationPrimitives=Object.freeze({map_ints,fold,iterate});
+export const nativeRuntimeIterationPrimitives=Object.freeze({...iterationPrimitives,
+  map_ints(step,values,...captures){
+    if(!isNativePersistentSequence(values))return map_ints(step,values,...captures);
+    const result=[];let i=0n;
+    for(const value of values)result.push(step(value,i++,...captures));
+    return persistentNativeSequence(result);
+  },
+  fold(step,values,seed,...captures){
+    if(!isNativePersistentSequence(values))return fold(step,values,seed,...captures);
+    let result=seed,i=0n;
+    for(const value of values)result=step(result,value,i++,...captures);
+    return result;
+  }
+});
 export const isNativeIteration=e=>Object.hasOwn(iterationPrimitives,e.op);
 export const isNativeInvocation=e=>e.op==="call"||isNativeIteration(e);
 // Arguments of a loop step are determined by the sequence and seed types.
