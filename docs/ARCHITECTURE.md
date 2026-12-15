@@ -5367,6 +5367,69 @@ For paired comparison, export the two source modules from 0026dd4
 using the procedure above. The first seed frame, reference
 rendering, readback and display are excluded from timing.
 
+Packed gradient execution improves the general material route even
+when independent phases prevent composition. The four RGBA bytes
+are separated into two pairs of independent 16-bit lanes. The
+source terms, including the rounding bias, are compiled for the
+256 palette phases. For each lane, the source-over numerator is at
+most 65,152; the integer identity floor(n/255) =
+floor((n+1+floor(n/256))/256) holds over this domain. The two-lane
+correction and shift therefore preserve the original channel
+rounding without carry between lanes. The words are constructed
+in native byte order and written into the existing sample buffer.
+Opaque palettes need only packed source words.
+
+The weighted palette coefficients are shared by equal material
+programs within a flush, independently of axis and geometry. An
+experiment comparing preweighted terms with a smaller source-word
+representation gave mixed timing results. Another experiment
+compared persistent shared entries with flush-local coefficients.
+The latter retains no additional shared gradient-operator facts
+and avoids filling the shared pool with one-use animated
+opacities. Its estimated working set is admitted against the
+surface's spare allocation budget, up to 64 KiB; a deferred
+operator uses the unchanged scalar route. The coefficients do
+not survive the flush. This is a physical execution optimization,
+not a new color model or a change to the GS semantic kernel.
+
+On DE3, against 6ac4b2c and its original material module, seven
+paired trials of twelve 192-by-128 frames gave the following
+aggregate median flush times (previous versus current):
+changing backdrop with narrow suffix 162.33 versus 137.70 ms;
+segmented phases 172.50 versus 124.94 ms; independent stable axes
+245.41 versus 156.09 ms; independent moving axes 342.53 versus
+245.05 ms; wide translucent suffix 250.80 versus 195.43 ms;
+and animated opacity 262.92 versus 204.36 ms. All six workloads
+retained the same estimated shared fact bytes. The largest
+flush-local operator set was 12,864 estimated bytes, with 72
+constructions and 1,656 reuses across twelve frames in each
+six-material independent-axis workload. Each processed 7,077,888
+samples using the packed route. All reference frames were
+byte-identical. The narrow-suffix setup-plus-flush control was
+approximately 17.6 percent slower in this run despite its
+faster flush; the other five setup-plus-flush controls improved.
+Shared-server timing varies, so these are workload-specific
+observations rather than universal speed guarantees.
+
+The arithmetic was checked exhaustively over all 256 source,
+destination and opacity byte values (16,777,216 triples), with
+four independently populated lanes and comparison to the exact
+rounded scalar formula. The raster test also checks reuse across
+different axes and tiles, animated opacity, cache eviction, and
+the minimal allocation budget where packed execution is deferred.
+The expanded 128 kernel/application tests, 58 browser scenarios
+and 48 desktop scenarios passed.
+
+Reproduce the six comparative animation workloads with:
+
+~~~sh
+node scripts/benchmark-native-raster.mjs --incremental-effects 12 7
+~~~
+
+For paired comparison, supply temporary modules from 6ac4b2c
+using the preceding procedure. Setup, flush and retained fact
+estimates are reported separately.
+
 ### Semantic materials
 
 A primitive declares either an RGB color or a linear gradient with

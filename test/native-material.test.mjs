@@ -7,7 +7,7 @@ import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {createNativeMaterial,createNativeGradientRamp,createNativeGradientAxis,materialKernelHash,
-  nativeTransferRange,createNativePhaseTransfer} from "../src/native-material.mjs";
+  nativeTransferRange,createNativePhaseTransfer,createNativePackedGradient,applyNativePackedGradient} from "../src/native-material.mjs";
 import {createNativeRasterSurface} from "../src/native-raster.mjs";
 import {createNativeRasterPresentation} from "../src/native-raster-scene.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
@@ -209,6 +209,26 @@ test("compact monotone gradient transfers preserve every byte input and phase in
         if(actual!==expected)assert.equal(actual,expected,"phase "+t+" channel "+c+" destination "+d);
         if(d)assert.ok(actual===last||actual===last+1);
         last=actual;
+      }
+    }
+  }
+});
+
+test("packed RGBA blending is exact over every source, destination and opacity byte",()=>{
+  const ramp=new Uint8Array(256*3),input=new Uint32Array(1),bytes=new Uint8Array(input.buffer),
+    output=new Uint32Array(1),actual=new Uint8Array(output.buffer);
+  for(let t=0;t<256;t++){
+    ramp[t*3]=t;ramp[t*3+1]=255-t;ramp[t*3+2]=(73*t+31)&255;
+  }
+  for(let a=0;a<256;a++){
+    const operator=createNativePackedGradient(ramp,a);
+    for(let t=0;t<256;t++)for(let d=0;d<256;d++){
+      bytes[0]=d;bytes[1]=255-d;bytes[2]=(37*d+19)&255;bytes[3]=(79*d+11)&255;
+      output[0]=applyNativePackedGradient(operator,t,input[0]);
+      for(let c=0;c<4;c++){
+        const source=c===3?255:ramp[t*3+c],
+          expected=Math.floor((source*a+bytes[c]*(255-a)+127)/255);
+        if(actual[c]!==expected)assert.equal(actual[c],expected,"channel "+c+" phase "+t+" destination "+d+" opacity "+a);
       }
     }
   }

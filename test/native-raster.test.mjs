@@ -1195,3 +1195,42 @@ test("packed recurrent phase fields preserve positive and negative deltas, satur
     }
   }finally{pool.close();}
 });
+
+test("packed gradient operators reuse coefficients without persistent palette facts",async()=>{
+  const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
+  const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
+  const pool=createNativeRasterFactPool({resources:false}),w=64,h=32;
+  try{
+    const a=createNativeRasterSurface({width:w,height:h,sharedFacts:pool}),
+      b=createNativeRasterSurface({width:w,height:h,memoryBudget:Number(rasterFrameBytes(w,h))});
+    const commands=[
+      {kind:"rect",coords:[0,0,w,h],visible:true,opacity:131,
+        gradient:{coords:[0,0,w,h],from:"#c2573e",to:"#3279d1"}},
+      {kind:"rect",coords:[0,0,w,h],visible:true,opacity:131,
+        gradient:{coords:[w,0,0,h],from:"#c2573e",to:"#3279d1"}},
+      {kind:"rect",coords:[0,0,w,h],visible:true,opacity:207,
+        gradient:{coords:[0,1,w,1],from:"#c2573e",to:"#3279d1"}}
+    ];
+    const check=()=>{
+      commands.forEach((c,i)=>{a.set("s"+i,c);b.set("s"+i,c);});
+      const r=a.flush(),minimal=b.flush(),expected=reference(w,h,commands);
+      assert.deepEqual(a.pixels(),expected);assert.deepEqual(b.pixels(),expected);
+      assert.equal(minimal.packedGradientSamples,0);
+      assert.equal(minimal.gradientOperatorPeakBytes,0);
+      assert.ok(r.packedGradientSamples>0);
+      assert.ok(r.gradientOperatorReuses>0);
+      assert.ok(r.gradientOperatorPeakBytes<=65536);
+      assert.equal(pool.stats().kinds["gradient-operator"],undefined);
+      return r;
+    };
+    const first=check();assert.equal(first.gradientOperatorBuilds,2);
+    for(const opacity of [51,190,244]){
+      commands[0]={...commands[0],opacity};
+      commands[1]={...commands[1],opacity};
+      check();
+    }
+    pool.clear();a.invalidateAll();b.invalidateAll();check();
+    pool.setBudget(0);a.invalidateAll();b.invalidateAll();check();
+    assert.equal(pool.stats().estimatedBytes,0);
+  }finally{pool.close();}
+});

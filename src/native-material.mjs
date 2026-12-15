@@ -39,6 +39,41 @@ export function createNativeGradientRamp(from,to){
   for(let t=0;t<256;t++)for(let c=0;c<3;c++)ramp[t*3+c]=Number((blend.raster_over(b[c],a[c],BigInt(t))+127n)/255n);
   return ramp;
 }
+// Packed exact source-over. Two byte channels are widened into
+// separate 16-bit lanes. Their numerators (including rounding bias)
+// never exceed 65152, so the arithmetic cannot carry across lanes.
+// The biased division identity holds for every n in this domain:
+// floor(n/255) = (n+1+floor(n/256))/256 rounded down.
+const byteLanes=0x00ff00ff,laneOnes=0x00010001;
+function divideLanes255(n){
+  return ((n+laneOnes+((n>>>8)&byteLanes))>>>8)&byteLanes;
+}
+export function createNativePackedGradient(ramp,a){
+  // Use native byte order so the result can be written directly to
+  // the same Uint32 view as the RGBA scratch buffer.
+  const words=new Uint32Array(256),bytes=new Uint8Array(words.buffer);
+  for(let i=0;i<256;i++){
+    const offset=i*4;
+    bytes[offset]=ramp[i*3];bytes[offset+1]=ramp[i*3+1];
+    bytes[offset+2]=ramp[i*3+2];bytes[offset+3]=255;
+  }
+  if(a===255)return {a,words,bytes:words.byteLength+96};
+  const terms=new Uint32Array(512),bias=127*laneOnes;
+  for(let i=0;i<256;i++){
+    const src=words[i];
+    terms[i*2]=(src&byteLanes)*a+bias;
+    terms[i*2+1]=((src>>>8)&byteLanes)*a+bias;
+  }
+  return {a,remaining:255-a,terms,bytes:terms.byteLength+96};
+}
+export function applyNativePackedGradient(operator,phase,dst){
+  if(operator.a===255)return operator.words[phase];
+  const i=phase*2,k=operator.remaining,
+    even=(dst&byteLanes)*k+operator.terms[i],
+    odd=((dst>>>8)&byteLanes)*k+operator.terms[i+1];
+  return (divideLanes255(even)|(divideLanes255(odd)<<8))>>>0;
+}
+
 // Every rounded source-over channel is monotone and advances by at
 // most one when its input advances by one. Composition preserves both
 // properties. The bound is independent of source colors and phases.

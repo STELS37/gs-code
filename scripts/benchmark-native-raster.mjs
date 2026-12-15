@@ -308,9 +308,10 @@ async function gradientEffects(){
       }else{
         for(let j=0;j<6;j++){
           const shift=moving?i*.5:0;
-          s.set("g"+j,{kind:"rect",coords:[0,0,w,h],visible:true,opacity:103+j*23,
+          s.set("g"+j,{kind:"rect",coords:[0,0,w,h],visible:true,
+            opacity:mode==="opacityMotion"?40+(j*23+i*11)%190:103+j*23,
             gradient:{coords:[shift+j*4,1+j*7,w-shift-j*3,h-1-j*2],
-              from:rgb(0x195b79+j*94157+(j===0?i*673:0)),to:rgb(0xd8a12c-j*7109)}});
+              from:rgb(0x195b79+j*94157+(j===0&&mode!=="opacityMotion"?i*673:0)),to:rgb(0xd8a12c-j*7109)}});
         }
       }
       s.set("top",{kind:"rect",coords:[0,0,w,h],visible:true,color:"#213b6d",opacity:57});
@@ -331,7 +332,8 @@ async function gradientEffects(){
     const pool=module.createNativeRasterFactPool({resources:false}),
       s=module.createNativeRasterSurface({width:w,height:h,sharedFacts:pool});
     let setupMs=0,flushMs=0,pixels=0,sampleWrites=0,frameHits=0,rampHits=0,rampBuilds=0,rampEvaluations=0,elided=0,
-      phaseHits=0,phaseBuilds=0,phaseEntries=0,fieldHits=0,fieldBuilds=0,fieldReads=0;
+      phaseHits=0,phaseBuilds=0,phaseEntries=0,fieldHits=0,fieldBuilds=0,fieldReads=0,
+      operatorBuilds=0,operatorHits=0,operatorPeakBytes=0,packedSamples=0;
     try{
       update(s,mode,0);s.flush();assert.deepEqual(s.pixels(),expected[0]);
       for(let i=1;i<=count;i++){
@@ -342,6 +344,10 @@ async function gradientEffects(){
         rampEvaluations+=r.rampTransferEvaluations??0;elided+=r.composedSampleElisions??0;
         phaseHits+=r.sharedPhaseTransferHits??0;phaseBuilds+=r.phaseTransferBuilds??0;phaseEntries+=r.phaseTransferEntries??0;
         fieldHits+=r.sharedPhaseFieldHits??0;fieldBuilds+=r.phaseFieldBuilds??0;fieldReads+=r.phaseFieldReads??0;
+        operatorBuilds+=r.gradientOperatorBuilds??0;
+        operatorHits+=r.gradientOperatorReuses??r.sharedGradientOperatorHits??0;
+        operatorPeakBytes=Math.max(operatorPeakBytes,r.gradientOperatorPeakBytes??0);
+        packedSamples+=r.packedGradientSamples??0;
         assert.deepEqual(s.pixels(),expected[i],mode+" frame "+i);
       }
       const memory=pool.stats();
@@ -350,11 +356,13 @@ async function gradientEffects(){
         rampEstimatedBytes:memory.kinds["ramp-transfer"]?.estimatedBytes??0,
         phaseHits,phaseBuilds,phaseEntries,fieldHits,fieldBuilds,fieldReads,
         phaseEstimatedBytes:memory.kinds["phase-transfer"]?.estimatedBytes??0,
-        fieldEstimatedBytes:memory.kinds["phase-field"]?.estimatedBytes??0};
+        fieldEstimatedBytes:memory.kinds["phase-field"]?.estimatedBytes??0,
+        operatorBuilds,operatorHits,operatorPeakBytes,packedSamples,
+        operatorEstimatedBytes:memory.kinds["gradient-operator"]?.estimatedBytes??0};
     }finally{pool.close();}
   }
   const results=[];
-  for(const mode of incremental?["suffix","segmented","stableAxes","movingAxes","wideSuffix"]:["aligned","motion","opaque","unique","different","single"]){
+  for(const mode of incremental?["suffix","segmented","stableAxes","movingAxes","wideSuffix","opacityMotion"]:["aligned","motion","opaque","unique","different","single"]){
     const expected=Array.from({length:count+1},(_,i)=>{
       const s=baseline.createNativeRasterSurface({width:w,height:h});update(s,mode,i);s.flush();return s.pixels();
     }),a=[],b=[];
