@@ -208,3 +208,11 @@ fn storage_tile_index(lane:int,pitch:int,index:int)->int
   requires lane>=0 && pitch>0 && index>=0 && index<pitch
   ensures result>=lane*pitch && result<(lane+1)*pitch
   = lane*pitch+index;
+
+
+// Persistent scalar state follows every planar output lane, and stays
+// live across successive tiles of the same logical traversal.
+fn storage_stream_slot(lanes:int,pitch:int,slots:int,index:int)->int
+  requires lanes>=0 && pitch>0 && slots>0 && index>=0 && index<slots
+  ensures result>=lanes*pitch && result<lanes*pitch+slots
+  = lanes*pitch+index;

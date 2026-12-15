@@ -862,3 +862,99 @@ test("fanout normalizes an exclusive common arithmetic prefix once per row",()=>
   assert.equal(e.fanoutFusion.machineIterations,String(n));
   assert.equal(e.versionGraph.stages,1);
 });
+
+
+test("mixed GS consumers share ordered folds, hidden samples and final collection lanes",()=>{
+  const p=compileNative([
+    "fn cell(x:int,i:int,k:int)->int=x+k;",
+    "fn stage(s:ints,k:int)->ints=map_ints(cell,s,k);",
+    "fn branch(s:ints,k:int)->ints=stage(stage(s,3),k);",
+    "fn add(a:int,v:int,i:int)->int=a+v;",
+    "fn total(s:ints)->int=fold(add,s,7);",
+    "fn alternate(a:int,v:int,i:int)->int=v-a;",
+    "fn positive(a:bool,v:int,i:int)->bool=a&&v>0;",
+    "fn weighted(a:int,v:int,i:int,w:ints)->int=a+v*ints_get(w,i,0);",
+    "fn report(s:ints,k:int,j:int)->int=total(branch(s,k))+ints_get(stage(s,3),j,-77);",
+    "fn report_again(s:ints,k:int,j:int)->int=total(branch(s,k))+ints_get(branch(s,k),j,-77)+ints_len(branch(s,k));",
+    "fn ordered(s:ints,k:int)->int=fold(alternate,branch(s,k),19);",
+    "fn all(s:ints,k:int)->bool=fold(positive,branch(s,k),true);",
+    "fn dot(s:ints,w:ints,k:int)->int=fold(weighted,branch(s,k),5,stage(w,2));"
+  ].join("\n")),n=10001,s=Array.from({length:n},(_,i)=>BigInt(i%19-9)),
+    w=Array.from({length:n},(_,i)=>BigInt(i%13-6)),args={s,k:4},j=n-2,
+    requests=[{function:"report",arguments:{...args,j}},
+      {function:"branch",arguments:args},{function:"report_again",arguments:{...args,j}},
+      {function:"ordered",arguments:args},{function:"all",arguments:args},
+      {function:"dot",arguments:{...args,w}},{function:"branch",arguments:args}],
+    resources=createNativeResourcePool({maxBytes:8*1024*1024});
+  const a=s.map(v=>v+7n),sum=a.reduce((x,v)=>x+v,7n),dot=a.reduce((x,v,i)=>x+v*(w[i]+2n),5n),
+    expected=[sum+s[j]+3n,a,sum+a[j]+BigInt(n),a.reduce((x,v)=>v-x,19n),a.every(v=>v>0n),dot,a];
+  const r=runNativeBatch(p,requests,{resources}),e=r.execution.ownedRegion;
+  assert.deepEqual(r.values,expected);
+  assert.deepEqual(r.values,runNativeBatch(p,requests,{physicalRegions:false}).values);
+  assert.equal(r.values[1],r.values[6]);assert.ok(Object.isFrozen(r.values[1]));
+  assert.equal(e.fanoutFusion.outputs,1);assert.equal(e.fanoutFusion.scalarConsumers,5);
+  assert.equal(e.fanoutFusion.reductionSlots,4);assert.equal(e.fanoutFusion.sampleSlots,1);
+  assert.equal(e.fanoutFusion.scalarCaptureEdges,1);assert.equal(e.fanoutFusion.stateBytes,20);
+  assert.equal(e.fanoutFusion.reductionIterations,String(4*n));
+  assert.equal(e.fanoutFusion.machineIterations,String(n));assert.ok(e.fanoutFusion.tiles>1);
+  assert.equal(e.materializedElements,n);assert.equal(e.intermediateMaterializedElements,0);
+  assert.equal(resources.stats().pinnedBytes,0);
+  const warm=runNativeBatch(p,requests,{resources});
+  assert.deepEqual(warm.values,expected);assert.equal(warm.execution.ownedRegion.cached,true);
+});
+
+test("aggregate-only streaming uses constant state, handles raw captures and preserves exact order",()=>{
+  const p=compileNative([
+    "fn cell(x:int,i:int,k:int)->int=x+k;",
+    "fn stage(s:ints,k:int)->ints=map_ints(cell,s,k);",
+    "fn step(a:int,v:int,i:int,w:ints)->int=v*ints_get(w,i-1,3)-a;",
+    "fn calc(s:ints,w:ints)->int=fold(step,stage(s,4),11,w);"
+  ].join("\n")),n=8193,s=Array.from({length:n},(_,i)=>BigInt(i%17-8)),w=[2n,-3n,4n],
+    args={s,w},expected=s.reduce((a,v,i)=>(v+4n)*(w[i-1]??3n)-a,11n),
+    resources=createNativeResourcePool({maxBytes:1024*1024});
+  const r=project(p,"calc",args,{resources});
+  assert.equal(r.value,expected);assert.equal(r.execution.fanoutFusion.outputs,0);
+  assert.equal(r.execution.fanoutFusion.reductionSlots,1);
+  assert.equal(r.execution.fanoutFusion.tileBytes,4);
+  assert.equal(r.execution.fanoutFusion.tiles,1);
+  assert.equal(r.execution.materializedElements,0);
+  assert.equal(r.execution.fanoutFusion.estimatedFinalOutputBytes,0);
+  assert.equal(runNativeProgram(p,"calc",args,{physicalRegions:false}),expected);
+  assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("mixed streaming retries accumulator widths atomically and preserves unbounded integer results",()=>{
+  const p=compileNative([
+    "fn cell(x:int,i:int)->int=x+1;",
+    "fn stage(s:ints)->ints=map_ints(cell,s);",
+    "fn sumstep(a:int,v:int,i:int)->int=a+v;",
+    "fn total(s:ints,k:int)->int=fold(sumstep,stage(s),k);"
+  ].join("\n")),n=10001,s=Array(n).fill(0n),resources=createNativeResourcePool({maxBytes:4*1024*1024});
+  s[n-1]=2147483646n;
+  const requests=k=>[{function:"stage",arguments:{s}},{function:"total",arguments:{s,k}}];
+  const wide=runNativeBatch(p,requests(0),{resources});
+  assert.equal(wide.execution.ownedRegion.format,"safe64");
+  assert.ok(wide.execution.ownedRegion.fanoutFusion.tiles>1);
+  assert.equal(wide.values[1],BigInt(n-1)+2147483647n);
+  assert.equal(wide.values[0][n-1],2147483647n);
+  const max=9007199254740991n,exact=runNativeBatch(p,requests(max),{resources});
+  assert.equal(exact.values[1],max+wide.values[1]);
+  assert.deepEqual(exact.values[0],wide.values[0]);
+  assert.equal(exact.execution.ownedRegion?.fanoutFusion,undefined);
+  assert.equal(s[n-1],2147483646n);assert.equal(resources.stats().pinnedBytes,0);
+});
+
+test("mixed stream leaves optional folds and shifted derived captures to the original evaluator",()=>{
+  const p=compileNative([
+    "fn cell(x:int,i:int)->int=x+1;",
+    "fn stage(s:ints)->ints=map_ints(cell,s);",
+    "fn sumstep(a:int,v:int,i:int)->int=a+v;",
+    "fn optional(s:ints,b:bool)->int=b?fold(sumstep,s,0):7;",
+    "fn shifted(a:int,v:int,i:int,w:ints)->int=a+v*ints_get(w,i-1,0);",
+    "fn dot(s:ints)->int=fold(shifted,stage(s),0,stage(s));"
+  ].join("\n")),s=Array.from({length:8193},(_,i)=>BigInt(i%7-3)),a=s.map(v=>v+1n),
+    requests=[{function:"stage",arguments:{s}},{function:"optional",arguments:{s,b:false}},
+      {function:"dot",arguments:{s}}],r=runNativeBatch(p,requests);
+  assert.deepEqual(r.values,[a,7n,a.reduce((x,v,i)=>x+v*(a[i-1]??0n),0n)]);
+  assert.equal(r.execution.ownedRegion?.fanoutFusion,undefined);
+});

@@ -17,7 +17,7 @@ function time(fn){
   const start=performance.now(),value=fn();
   return {ms:performance.now()-start,value};
 }
-if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout"))for(const [name,source,n,length,base] of [
+if(!process.argv.includes("--demand")&&!process.argv.includes("--versions")&&!process.argv.includes("--graph")&&!process.argv.includes("--dag")&&!process.argv.includes("--pointwise")&&!process.argv.includes("--dense")&&!process.argv.includes("--fanout")&&!process.argv.includes("--mixed-stream"))for(const [name,source,n,length,base] of [
   ["dependent",pair,512,513,0n],["dependent",pair,2048,2049,0n],
   ["wide-dependent",pair,2048,2049,2n**45n],
   ["single",single,2048,4,0n],["single",single,20000,4,0n]
@@ -304,5 +304,51 @@ if(process.argv.includes("--dense")||process.argv.includes("--fanout")){
       before:old.execution.ownedRegion.versionGraph,after:e.versionGraph,
       selected:fanout&&e.fanoutFusion?"fanout":"dense",fusion:e.fanoutFusion??e.denseFusion,
       materializedElements:e.materializedElements,checked:true}));
+  }
+}
+
+
+// Compare the ordinary previous mixed-demand evaluator with a single
+// streamed kernel. Keep reduction order, admission and output creation.
+if(process.argv.includes("--mixed-stream")){
+  const p=compileNative([
+    "fn inc(x:int,i:int,k:int)->int=x+k;",
+    "fn stage(s:ints,k:int)->ints=map_ints(inc,s,k);",
+    "fn base(s:ints)->ints=stage(stage(stage(s,1),2),3);",
+    "fn branch(s:ints,k:int)->ints=stage(base(s),k);",
+    "fn add(a:int,v:int,i:int)->int=a+v;",
+    "fn alternate(a:int,v:int,i:int)->int=v-a;",
+    "fn weighted(a:int,v:int,i:int,w:ints)->int=a+v*ints_get(w,i,0);",
+    "fn total(s:ints,k:int)->int=fold(add,branch(s,k),7);",
+    "fn ordered(s:ints,k:int)->int=fold(alternate,branch(s,k),19);",
+    "fn dot(s:ints,w:ints,k:int)->int=fold(weighted,branch(s,k),5,stage(w,2));"
+  ].join("\n")),entry=p.functions.find(f=>f.name==="dot");
+  for(const n of [8193,32769,65536]){
+    const env=nativeArguments(entry,{s:Array.from({length:n},(_,i)=>BigInt(i%17-8)),
+      w:Array.from({length:n},(_,i)=>BigInt(i%13-6)),k:4}),
+      s=env.get("s"),w=env.get("w"),k=4,args={s,k},
+      a=s.map(v=>v+10n),
+      scalar=[a.reduce((x,v)=>x+v,7n),a.reduce((x,v)=>v-x,19n),
+        a.reduce((x,v,i)=>x+v*(w[i]+2n),5n)],
+      reductions=[{function:"total",arguments:args},{function:"ordered",arguments:args},
+        {function:"dot",arguments:{...args,w}}];
+    for(const output of [false,true]){
+      const requests=output?[{function:"branch",arguments:args},...reductions]:reductions,
+        expected=output?[a,...scalar]:scalar,
+        previous=()=>runNativeBatch(p,requests,{fanoutFusion:false}),
+        streamed=()=>runNativeBatch(p,requests);
+      const before=previous(),after=streamed(),e=after.execution.ownedRegion;
+      assert.deepEqual(before.values,expected);assert.deepEqual(after.values,expected);
+      assert.equal(e.fanoutFusion.outputs,Number(output));assert.equal(e.fanoutFusion.reductionSlots,3);
+      const routes=[["previous",previous],["streamed",streamed]],times={previous:[],streamed:[]};
+      for(let i=-2;i<7;i++)for(const [name,fn] of i%2?routes.slice().reverse():routes){
+        const r=time(fn);assert.deepEqual(r.value.values,expected);
+        if(i>=0)times[name].push(r.ms);
+      }
+      console.log(JSON.stringify({workload:"mixed-stream",length:n,collectionOutput:output,
+        previousMs:median(times.previous),streamedMs:median(times.streamed),
+        speedup:median(times.previous)/median(times.streamed),before:before.execution.ownedRegion,
+        after:e,checked:true}));
+    }
   }
 }

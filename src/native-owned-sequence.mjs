@@ -10,7 +10,7 @@ import {planStorageTransfers,storageBranchRequirement} from "./native-storage-li
 import {nativeMultiRegionCandidate,prepareNativeMultiGraph,nativeMultiGraphEvents} from "./native-owned-graph.mjs";
 
 import {nativePointwiseCandidate,executeNativePointwiseGraph} from "./native-pointwise-graph.mjs";
-import {prepareNativeDenseGraph,prepareNativeFanoutGraph} from "./native-dense-fusion.mjs";
+import {prepareNativeDenseGraph,prepareNativeFanoutGraph,finishNativeFanoutConsumers} from "./native-dense-fusion.mjs";
 import {nativeFunctions as storageLaws} from "./generated/native-storage.mjs";
 
 const SAFE=9007199254740991n,U32=4294967295n,S32_MIN=-2147483648n,S32_MAX=2147483647n;
@@ -258,15 +258,16 @@ const multiPrograms=new WeakMap();
 // only its immutable inputs and one bounded planar output tile. All
 // result arrays remain private until every tile has succeeded.
 function executeFanoutGraph(fanout,kind,plan,resources,workspace,stats,snapshotBytes){
-  const {fn,inputs,length,outputs,args,demandLanes}=fanout,lanes=outputs.length,
-    resultCells=length*lanes;
+  const {fn,inputs,length,outputs,args,slots,consumers}=fanout,lanes=outputs.length,
+    resultCells=length*lanes,consumerCount=consumers.length;
   const reservation=reserveNativeWorkspace(resources,"native-fanout-final-outputs",32*lanes+16*resultCells);
   if(reservation.status!=="reserved")return;
   try{
     for(const selected of kind==="safe64"?["safe64"]:[kind,"safe64"]){
       const format=formats[selected],tileBudget=Math.min(65536,length*format.bytes),
-        pitch=Math.min(length,Math.max(1,2**Math.floor(Math.log2(tileBudget/(lanes*format.bytes))))),
-        tileCells=pitch*lanes,geometry=inputs.map((n,i)=>({write:i,bytes:Math.max(1,n.length*format.bytes)}));
+        pitch=lanes?Math.min(length,Math.max(1,2**Math.floor(Math.log2(Math.max(lanes,tileBudget/format.bytes-slots.length)/lanes)))):length,
+        tileCells=pitch*lanes+slots.length,geometry=inputs.map((n,i)=>({write:i,bytes:Math.max(1,n.length*format.bytes)}));
+      if(slots.some(s=>typeof s.seed==="bigint"&&(s.seed<format.min||s.seed>format.max)))continue;
       geometry.push({write:inputs.length,bytes:tileCells*format.bytes});
       geometry.push({reads:geometry.map(e=>e.write)});
       let layout;
@@ -293,6 +294,12 @@ function executeFanoutGraph(fanout,kind,plan,resources,workspace,stats,snapshotB
           run=exports[fn.name+"$word"],values=outputs.map(()=>Array(length)),
           tiles=outputs.map((_,lane)=>new format.Array(memory.buffer,
             tileBase+Number(storageLaws.storage_tile_index(BigInt(lane),BigInt(pitch),0n))*format.bytes,pitch));
+        const stateOffset=slots.length?Number(storageLaws.storage_stream_slot(BigInt(lanes),BigInt(pitch),BigInt(slots.length),0n)):pitch*lanes,
+          state=new format.Array(memory.buffer,tileBase+stateOffset*format.bytes,slots.length);
+        for(let i=0;i<slots.length;i++){
+          const v=typeof slots[i].seed==="boolean"?BigInt(slots[i].seed):slots[i].seed;
+          state[i]=selected==="safe64"?v:Number(v);
+        }
         if(signature.regions!==inputs.length+1)throw Error("GS fanout: invalid region arity");
         let calls=0;
         for(let start=0;start<length;){
@@ -307,14 +314,17 @@ function executeFanoutGraph(fanout,kind,plan,resources,workspace,stats,snapshotB
           start+=count;
         }
         for(const value of values)Object.freeze(value);
-        return {value:demandLanes.map(i=>values[i]),execution:{
+        return {value:finishNativeFanoutConsumers(fanout,values,Array.from(state,BigInt)),execution:{
           schema:"gs-code/native-owned-dag-v1",backend:"wasm",format:selected,
-          groups:demandLanes.length,consumers:demandLanes.length,producerExecutions:calls,
+          groups:consumerCount,consumers:consumerCount,producerExecutions:calls,
           fallbackRequests:0,hostCalls:calls,materializedElements:resultCells,
-          collectionOutputs:demandLanes.length,intermediateMaterializedElements:0,
+          collectionOutputs:consumers.filter(c=>c.lane!==undefined).length,intermediateMaterializedElements:0,
           cached:variant.cached,compileNs:variant.cached?0:variant.compileNs,compiledBytes:variant.bytes,
           snapshots:inputs.length,peakSnapshotBytes:snapshotBytes,workspace:stats,
           fanoutFusion:{outputs:lanes,logicalStages:fanout.stages,sharedVersions:fanout.sharedVersions,
+            scalarConsumers:consumers.filter(c=>c.lane===undefined).length,
+            reductionSlots:slots.filter(s=>s.kind==="fold").length,sampleSlots:slots.filter(s=>s.kind==="sample").length,
+            reductionIterations:String(fanout.reductionIterations),stateBytes:slots.length*format.bytes,
             scalarCaptureEdges:fanout.scalarCaptureEdges,algebraicChains:fanout.algebraicChains,tiles:calls,pitch,
             tileBytes:tileCells*format.bytes,sourceIterations:String(fanout.sourceIterations),
             machineIterations:String(length),eliminatedIterations:String(fanout.sourceIterations-BigInt(length)),
@@ -396,11 +406,12 @@ function tryMultiGraph(program,requests,resources,admitted=false,pointwiseDemand
     // Exact sparse and dense projections share the same graph. A
     // failed fused kernel leaves the prior physical route available.
     const prior=requests.some(r=>nativeMultiRegionCandidate(program,requestFunction(r))),
-      outputNodes=new Set(graph.demands.map(d=>d.node)),
-      length=graph.demands[0]?.node?.length??0,
+      outputNodes=new Set(graph.demands.filter(d=>d.node).map(d=>d.node)),
+      mixed=graph.demands.some(d=>!d.node),
+      length=[...outputNodes][0]?.length??graph.nodes.find(n=>!n.input)?.length??0,
       // Small terminal batches often favor the already compiled dense
       // route. Admission is a cost estimate, not a semantic limitation.
-      worthwhileFanout=outputNodes.size>1&&(length>=8192||length*outputNodes.size>=65536),
+      worthwhileFanout=(outputNodes.size>1||mixed)&&(length>=8192||length*outputNodes.size>=65536),
       fanout=allowPointwise&&denseFusion&&fanoutFusion&&worthwhileFanout?prepareNativeFanoutGraph(graph):undefined;
     if(!fanout&&!prior&&!allowPointwise)return;
     for(const bucket of snapshots.values())for(const source of bucket){

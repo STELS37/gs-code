@@ -327,6 +327,49 @@ test("direct x86-64 record kernels execute the same GS transitions without a WAS
     execute(dir,kind+"-fanout",x);
     execute(dir,kind+"-fanout-stack",{machine:x.baseline,records:x.baselineRecords});
   }
+  // Ordered scalar consumers carry their state across output tiles in
+  // the same record region. Exercise both machine register strategies.
+  const mixedSource=compileNative([
+    "fn inc(x:int,i:int,k:int)->int=x+k;",
+    "fn stage(s:ints,k:int)->ints=map_ints(inc,s,k);",
+    "fn alternate(a:int,v:int,i:int)->int=v-a;",
+    "fn weighted(a:int,v:int,i:int,w:ints)->int=a+v+ints_get(w,i,0);",
+    "fn ordered(s:ints)->int=fold(alternate,stage(s,3),19);",
+    "fn dot(s:ints)->int=fold(weighted,stage(s,3),7,stage(s,5));",
+    "fn output(s:ints)->ints=stage(s,3);"
+  ].join("\n")),mw={input:Array(2048).fill(0n)},
+    mg=prepareNativeMultiGraph(mixedSource,["output","ordered","dot"].map(name=>{
+      const fn=mixedSource.functions.find(f=>f.name===name);
+      return {fn,env:nativeArguments(fn,{s:mw.input})};
+    }),{snapshot:()=>mw,admitScalar:()=>true,allowPointwise:true}),
+    mixed=prepareNativeFanoutGraph(mg);
+  assert.equal(mixed.outputs.length,1);assert.equal(mixed.slots.length,2);
+  assert.equal(mixed.scalarCaptureEdges,1);
+  for(const kind of ["s32","safe64"]){
+    const width=kind==="s32"?4:8,args=[0n,8n,8n,29n,...mixed.args],name=mixed.fn.name,
+      domains=Object.fromEntries(mixed.fn.parameters.filter(p=>p.type==="int").map((p,i)=>
+        [p.name,i===0?[0,29]:i===1?[1,8]:[args[i],args[i]]])),
+      x=compileCases(mixed.executable,{fields:[{base:0,stride:width,offset:0,kind}],
+        entries:[name],entryDomains:{[name]:domains},relocatable:true,multiRegion:true,wordABI:true}),
+      view=kind==="s32"?new Int32Array(x.memory.buffer,0,x.cap):new BigInt64Array(x.memory.buffer,0,x.cap),
+      word=v=>kind==="s32"?Number(v):BigInt(v),input=Array.from({length:29},(_,i)=>BigInt(i-14));
+    view.fill(word(-99));view.set(input.map(word),0);
+    const seeds=mixed.slots.map(s=>s.seed);view.set(seeds.map(word),72);
+    let ordered=19n,dot=7n;
+    for(let start=0;start<29;start+=8){
+      const count=Math.min(8,29-start);
+      x.check(name,[10,64*width,29,0,BigInt(start),BigInt(count),...args.slice(2)]);
+      for(let i=start;i<start+count;i++){ordered=input[i]+3n-ordered;dot+=input[i]+3n+input[i]+5n;}
+      assert.deepEqual([...view.slice(64,64+count)],input.slice(start,start+count).map(v=>word(v+3n)));
+      assert.deepEqual([...view.slice(72,74)],[ordered,dot].map(word));
+    }
+    assert.deepEqual([...view.slice(0,29)],input.map(word));
+    assert.equal(view[74],word(-99));assert.ok(x.machine.optimization.sharedScalarReads>0);
+    x.check(name,[10,0,29,0,...args],{trap:true});
+    x.check(name,[10,64*width,29,0,...args],{span:73*width,trap:true});
+    execute(dir,kind+"-mixed-stream",x);
+    execute(dir,kind+"-mixed-stream-stack",{machine:x.baseline,records:x.baselineRecords});
+  }
   execute(dir,"scalar",c);
   execute(dir,"scalar-stack",{machine:c.baseline,records:c.baselineRecords});
 });

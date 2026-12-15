@@ -1,9 +1,9 @@
 // Lower independently indexed GS stages to one scalar pipeline and
 // one owned record traversal. The pointwise analysis is shared with
 // sparse demand: no second definition of independence is introduced.
-import {nativePointwiseStage} from "./native-pointwise-graph.mjs";
+import {nativePointwiseStage,nativeScalarRegionTerm} from "./native-pointwise-graph.mjs";
 import {nativeRegionScalarBinding} from "./native-owned-graph.mjs";
-import {validateNativeProgram} from "./native-language.mjs";
+import {validateNativeProgram,nativeFunctionTotal,evaluateNative} from "./native-language.mjs";
 import {mapNativeExpressionGraph,encodeNativeExpressionGraph,shareNativeExpressionRoots,nativeExpressionGraphStats} from "./native-expression-graph.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
 import {hashObject} from "./snapshot.mjs";
@@ -269,8 +269,8 @@ export function prepareNativeDenseGraph(graph){
 // A captured derived version can become a scalar only if all its
 // element reads select the current index. Its length remains invariant.
 // The caller establishes equal logical lengths before applying this law.
-function localCapture(step,position){
-  const name=step.parameters[position+2].name,clock=step.parameters[1].name,
+function localCapture(step,position,first=2,clockPosition=1){
+  const name=step.parameters[position+first].name,clock=step.parameters[clockPosition].name,
     seen=new Set(),pending=[step.body];
   while(pending.length){
     const e=pending.pop();if(seen.has(e))continue;seen.add(e);
@@ -281,19 +281,155 @@ function localCapture(step,position){
   return true;
 }
 
+// Scalar consumers describe observations of the same immutable version
+// graph. A fold is an ordered state transition, not an assumed associative
+// reduction. Extract only admitted seeds/indices and scalar captures.
+const scalarType=t=>t==="int"||t==="bool";
+const literal=v=>typeof v==="boolean"?{op:"literal",type:"bool",value:v}:int(v);
+const scalarKey=v=>typeof v+":"+String(v);
+class UnsupportedStream extends Error {}
+const declineStream=()=>{throw new UnsupportedStream();};
+// Total scalar wrappers are transparent to this demand cut. Keep
+// collection producers and iteration declarations in their ordinary
+// canonical form; substitute only scalar calls consuming regions.
+function streamExpression(root,program,functions){
+  const expanded=new Map();
+  let work=0;
+  const tick=()=>{if(++work>8192)declineStream();};
+  function expand(body,depth){
+    if(depth>64)declineStream();
+    return mapNativeExpressionGraph([body],(e,args)=>{
+      tick();
+      if(e.op==="call"&&scalarType(e.type)&&e.args.some(a=>a.type==="ints")){
+        const fn=functions.get(e.callee);
+        if(!fn||fn.requires.length||!nativeFunctionTotal(program,fn.name)||
+          fn.parameters.some(p=>p.type!=="ints"&&!scalarType(p.type)))declineStream();
+        let template=expanded.get(fn.name);
+        if(!template){template=expand(fn.body,depth+1);expanded.set(fn.name,template);}
+        const bindings=new Map(fn.parameters.map((p,i)=>[p.name,args[i]]));
+        return mapNativeExpressionGraph([template],(node,children)=>{
+          tick();return node.op==="var"?bindings.get(node.name):children?{...node,args:children}:node;
+        })[0];
+      }
+      return args?{...e,args}:e;
+    })[0];
+  }
+  return shareNativeExpressionRoots([expand(root,0)])[0];
+}
+
+function streamConsumers(graph,outputs){
+  const program=graph.executable,functions=new Map(program.functions.map(f=>[f.name,f])),
+    lanes=new Map(outputs.map((n,i)=>[n,i])),slots=[],intern=new Map(),consumers=[];
+  function observe(key,description){
+    let slot=intern.get(key);
+    if(!slot){slot={...description,slot:slots.length};slots.push(slot);intern.set(key,slot);}
+    return slot;
+  }
+  try{
+    for(const d of graph.demands){
+      if(d.node){consumers.push({lane:lanes.get(d.node)});continue;}
+      let a=0,b=0;
+      const env=new Map(d.fn.parameters.map(p=>[p.name,p.type==="ints"?d.deps[a++]:d.args[b++]])),
+        names=new Set(env.keys()),observations=[];
+      const binding=e=>{
+        const v=nativeRegionScalarBinding(e,env,functions);
+        if(typeof v!=="bigint"&&typeof v!=="boolean")declineStream();
+        return v;
+      };
+      const collection=e=>{
+        const n=e?.op==="var"?env.get(e.name):undefined;
+        if(!n||typeof n!=="object"||!Number.isSafeInteger(n.length))declineStream();
+        return n;
+      };
+      const reference=o=>{
+        let name="gs_stream_"+observations.length;
+        while(names.has(name))name+="_";
+        names.add(name);observations.push({name,...o});
+        return variable(name,o.type);
+      };
+      // Do not hoist a potentially expensive optional reduction out of
+      // a lazy scalar branch. The ordinary evaluator keeps that demand.
+      const root=streamExpression(d.fn.body,program,functions),
+        mandatory=mapNativeExpressionGraph([root],(e,args)=>{
+        const result=new Set(e.op==="fold"?[e]:[]);
+        if(!args?.length)return result;
+        for(const x of args[0])result.add(x);
+        if(e.op==="if"){for(const x of args[1])if(args[2].has(x))result.add(x);}
+        else if(e.op!=="and"&&e.op!=="or")for(const arg of args.slice(1))for(const x of arg)result.add(x);
+        return result;
+      })[0];
+      const residual=mapNativeExpressionGraph([root],(e,args)=>{
+        if(e.type==="ints")return undefined;
+        if(!scalarType(e.type))declineStream();
+        if(e.op==="ints_len")return int(collection(e.args[0]).length);
+        if(e.op==="ints_get"){
+          const node=collection(e.args[0]),index=binding(e.args[1]);
+          if(typeof index!=="bigint")declineStream();
+          if(index<0n||index>=BigInt(node.length))return literal(binding(e.args[2]));
+          // Strict fallback is total and cheaply admitted even when unused.
+          binding(e.args[2]);
+          if(node.input)return literal(node.input.input[Number(index)]);
+          if(lanes.has(node))return reference({lane:lanes.get(node),index:Number(index),type:"int"});
+          const slot=observe(JSON.stringify(["sample",node.id,String(index)]),{kind:"sample",node,index,seed:0n,type:"int"});
+          return reference({slot:slot.slot,type:"int"});
+        }
+        if(e.op==="fold"){
+          if(!mandatory.has(e))declineStream();
+          const node=collection(e.args[0]),step=functions.get(e.callee),seed=binding(e.args[1]),
+            captures=e.args.slice(2).map(a=>a.type==="ints"?collection(a):binding(a));
+          if(!step||!nativeFunctionTotal(program,step.name)||step.requires.length||
+            step.parameters[0]?.type!==e.type||step.resultType!==e.type||
+            step.parameters[1]?.type!=="int"||step.parameters[2]?.type!=="int"||
+            step.parameters.slice(3).some(p=>p.type!=="ints"&&!scalarType(p.type)))declineStream();
+          if(!node.length)return literal(seed);
+          const slot=observe(JSON.stringify(["fold",node.id,step.name,scalarKey(seed),
+            captures.map((v,i)=>step.parameters[i+3].type==="ints"?["node",v.id]:scalarKey(v))]),
+            {kind:"fold",node,step,seed,captures,type:e.type});
+          return reference({slot:slot.slot,type:e.type});
+        }
+        if(args?.some(a=>!a)||e.op==="var"&&typeof env.get(e.name)==="object")declineStream();
+        return args?{...e,args}:e;
+      })[0];
+      consumers.push({residual,env,observations});
+    }
+    if(slots.length>64)return;
+    return {slots,consumers,functions,roots:[...outputs,...slots.flatMap(s=>[s.node,
+      ...(s.captures??[]).filter((v,i)=>s.step.parameters[i+3].type==="ints")])],
+      reductionIterations:slots.reduce((n,s)=>n+(s.kind==="fold"?BigInt(s.node.length):0n),0n)};
+  }catch(error){if(!(error instanceof UnsupportedStream))throw error;}
+}
+
+export function finishNativeFanoutConsumers(fanout,arrays,slots){
+  const memo=new Map();
+  return fanout.consumers.map(c=>{
+    if(c.lane!==undefined)return arrays[c.lane];
+    const env=new Map(c.env);
+    for(const o of c.observations){
+      const v=o.lane===undefined?slots[o.slot]:arrays[o.lane][o.index];
+      env.set(o.name,o.type==="bool"?v!==0n:v);
+    }
+    return evaluateNative(c.residual,env,fanout.functions,memo);
+  });
+}
+
 // Fuse the complete demanded pointwise subgraph, rather than one
 // predecessor chain. The scalar DAG for one row is shared across every
 // output field. A tile owns a compact planar vector of final results;
 // raw source regions remain read-only and keep their own lengths.
 export function prepareNativeFanoutGraph(graph){
-  if(graph.demands.some(d=>!d.node))return;
-  const outputs=[...new Set(graph.demands.map(d=>d.node))],length=outputs[0]?.length;
-  if(outputs.length<2||outputs.length>32||!length||
-    outputs.some(n=>n.length!==length)||length*outputs.length<4096)return;
-  const program=graph.executable,functions=new Map(program.functions.map(f=>[f.name,f])),
-    descriptions=new Map(),reachable=new Set(),uses=new Map(),pending=outputs.slice();
+  const outputs=[...new Set(graph.demands.filter(d=>d.node).map(d=>d.node))],
+    stream=streamConsumers(graph,outputs);
+  if(!stream)return;
+  const length=outputs[0]?.length??stream.roots.find(n=>!n.input)?.length??stream.roots[0]?.length,
+    {slots,roots,reductionIterations}=stream;
+  if(outputs.length>32||!length||outputs.some(n=>n.length!==length)||
+    slots.some(s=>s.node.length>length)||(!outputs.length&&!reductionIterations)||
+    outputs.length<2&&!slots.length&&graph.demands.every(d=>d.node)||
+    length*Math.max(1,outputs.length+slots.length)<4096)return;
+  const program=graph.executable,functions=stream.functions,
+    descriptions=new Map(),reachable=new Set(),uses=new Map(),pending=roots.slice();
   const use=n=>uses.set(n,(uses.get(n)??0)+1);
-  for(const n of outputs)use(n);
+  for(const n of roots)use(n);
   let sourceIterations=0n;
   while(pending.length){
     const n=pending.pop();if(reachable.has(n))continue;
@@ -314,8 +450,8 @@ export function prepareNativeFanoutGraph(graph){
     sourceIterations+=d.count>0n?d.count:0n;
     for(const dep of d.deps){use(dep);pending.push(dep);}
   }
-  if(!descriptions.size||sourceIterations<BigInt(length)||
-    ![...uses.values()].some(n=>n>1))return;
+  if(!descriptions.size||sourceIterations+reductionIterations<BigInt(length)||
+    !reductionIterations&&![...uses.values()].some(n=>n>1))return;
   const nodes=graph.nodes.filter(n=>reachable.has(n)),inputs=nodes.filter(n=>n.input),
     stages=nodes.filter(n=>!n.input),ids=new Map(nodes.map((n,i)=>[n,i])),
     inputParams=inputs.map((_,i)=>parameter("r"+i,"ints")),
@@ -337,11 +473,35 @@ export function prepareNativeFanoutGraph(graph){
     }
     bindings.set(n,args);
   }
+  // Ordered folds may capture raw regions, or consume same-index values
+  // of derived versions. The latter uses the same structural locality
+  // witness as a normal pointwise transition.
+  const foldLocal=new Map();
+  for(const s of slots)if(s.kind==="fold"){
+    const local=new Set();
+    for(let i=0;i<s.captures.length;i++){
+      if(s.step.parameters[i+3].type!=="ints"||s.captures[i].input)continue;
+      if(s.captures[i].length!==length||!nativeScalarRegionTerm(program,s.step)||
+        !localCapture(s.step,i,3,2))return;
+      local.add(i);
+    }
+    foldLocal.set(s,local);
+  }
+  const slotBindings=slots.map(s=>s.kind==="sample"?{index:capture("int",s.index)}:{
+    args:s.captures.map((v,i)=>{
+      const type=s.step.parameters[i+3].type;
+      return type!=="ints"?{value:capture(type,v)}:foldLocal.get(s).has(i)?{node:v}:{value:raw.get(v)};
+    }),
+    extent:s.node.length===length?undefined:capture("int",BigInt(s.node.length))});
   const shape=JSON.stringify(["fanout",inputs.map(n=>ids.get(n)),stages.map(n=>{
     const d=descriptions.get(n);
     return [ids.get(n),d.law.step.name,d.law.map,d.complete,ids.get(d.deps[0]),[...d.scalarCaptures],
       bindings.get(n).map(a=>a.node?["node",ids.get(a.node)]:["var",a.value.name,a.value.type])];
-  }),outputs.map(n=>ids.get(n))]);
+  }),outputs.map(n=>ids.get(n)),slots.map((s,i)=>{
+    const b=slotBindings[i];
+    return [s.kind,s.type,ids.get(s.node),s.step?.name,b.index?.name,
+      b.args?.map(a=>a.node?["node",ids.get(a.node)]:["var",a.value.name,a.value.type]),b.extent?.name];
+  })]);
   const registry=declarations(program),absorbed=new Set();
   for(const [n,d] of descriptions){
     const parent=d.deps[0];
@@ -383,17 +543,49 @@ export function prepareNativeFanoutGraph(graph){
       const position=lane?op("add","int",j,op("mul","int",pv,int(lane))):j;
       body=op("ints_set","ints",body,position,value(outputs[lane]));
     }
+    for(let i=0;i<slots.length;i++){
+      const s=slots[i],b=slotBindings[i],position=op("add","int",op("mul","int",pv,int(outputs.length)),int(i)),
+        previous=op("ints_get","int",ov,position,int(0)),cell=value(s.node);
+      let next;
+      if(s.kind==="sample")next=op("if","int",op("eq","bool",ix,b.index),cell,previous);
+      else{
+        const state=s.type==="bool"?op("ne","bool",previous,int(0)):previous,
+          local=foldLocal.get(s),captures=b.args.map(a=>a.node?value(a.node):a.value);
+        let step=s.step,extra=[];
+        if(local.size){
+          const names=new Set([...local].map(i=>step.parameters[i+3].name)),
+            lengthName=step.parameters.some(p=>p.name==="gs_length")?"gs_length_":"gs_length";
+          let name=lengthName;
+          while(step.parameters.some(p=>p.name===name))name+="_";
+          const body=mapNativeExpressionGraph([step.body],(e,args)=>{
+            if(e.op==="var"&&names.has(e.name))return variable(e.name);
+            if(e.op==="ints_get"&&names.has(e.args[0].name))return variable(e.args[0].name);
+            if(e.op==="ints_len"&&names.has(e.args[0].name))return variable(name);
+            return args?{...e,args}:e;
+          })[0];
+          step=define("fold_cell",[...step.parameters.map((p,i)=>local.has(i-3)?parameter(p.name):p),parameter(name)],
+            s.type,body);
+          extra=[len];
+        }
+        const result=call(step,s.type,state,cell,ix,...captures,...extra);
+        next=s.type==="bool"?op("if","int",result,int(1),int(0)):result;
+        if(b.extent)next=op("if","int",op("lt","bool",ix,b.extent),next,previous);
+      }
+      body=op("ints_set","ints",body,position,next);
+    }
     const stepParams=[owner,clock,...inputParams,offset,pitch,size,...parameters],
       step=define("fanout_step",stepParams,"ints",body);
     return {fn:define("fanout",[owner,...inputParams,offset,count,pitch,size,...parameters],"ints",
       {op:"iterate",type:"ints",callee:step.name,args:[variable("count"),ov,...vars(inputParams),
         variable("offset"),pv,len,...vars(parameters)]}),algebraicChains};
   });
-  const executable=registry.finish(),validated=executable.functions.find(f=>f.name===fn.name),
-    lanes=new Map(outputs.map((n,i)=>[n,i]));
+  const executable=registry.finish(),validated=executable.functions.find(f=>f.name===fn.name);
   return {executable,fn:validated,inputs,outputs,length,args:actual,
-    demandLanes:graph.demands.map(d=>lanes.get(d.node)),
-    sourceIterations,stages:stages.length,sharedVersions:stages.filter(n=>uses.get(n)>1).length,
+    consumers:stream.consumers,functions,slots,reductionIterations,
+    demandLanes:stream.consumers.map(c=>c.lane),
+    sourceIterations:sourceIterations+reductionIterations,stages:stages.length,
+    sharedVersions:stages.filter(n=>uses.get(n)>1).length,
     algebraicChains,logicalLengths:nodes.map(n=>n.length),sharedStages:graph.sharedStages,avoidedIterations:graph.avoidedIterations,
-    scalarCaptureEdges:[...descriptions.values()].reduce((n,d)=>n+d.scalarCaptures.size,0)};
+    scalarCaptureEdges:[...descriptions.values()].reduce((n,d)=>n+d.scalarCaptures.size,0)+
+      [...foldLocal.values()].reduce((n,s)=>n+s.size,0)};
 }

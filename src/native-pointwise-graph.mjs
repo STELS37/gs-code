@@ -42,6 +42,12 @@ function scalarTerm(root,arrays,state,clock,functions){
   }
   return true;
 }
+// The same scalar-region analysis is used when an ordered reduction
+// turns a captured pointwise version into a current-cell operand.
+export function nativeScalarRegionTerm(program,fn){
+  return !!fn&&scalarTerm(fn.body,new Set(fn.parameters.filter(p=>p.type==="ints").map(p=>p.name)),
+    undefined,undefined,context(program).functions);
+}
 function pointwiseStep(program,step,map){
   if(!step)return false;
   const c=context(program),key=step.name+":"+map;
