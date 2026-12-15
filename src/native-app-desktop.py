@@ -65,7 +65,7 @@ class Layout:
             self.items[ident]["root"].grid_remove()
         # A track-count change can also change the last-column padding of
         # otherwise stable placements, so refresh those native geometry hints.
-        places = self.plan.previous.values() if delta["tracksChanged"] else delta["placements"]
+        places = self.plan.snapshot() if delta["tracksChanged"] else delta["placements"]
         for p in places:
             row, col, span = p["row"], p["column"], p["span"]
             self.items[p["id"]]["root"].grid(row=row, column=col, columnspan=span, sticky="nsew",

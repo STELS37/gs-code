@@ -41,6 +41,9 @@ class GridLayout:
             self.dirty.add(item["index"])
         return True
 
+    def snapshot(self):
+        return [dict(item["place"]) for item in self.ordered if item["place"] is not None]
+
     def reflow(self, width):
         if type(width) is not int or width < 0:
             raise ValueError("Invalid grid width")
