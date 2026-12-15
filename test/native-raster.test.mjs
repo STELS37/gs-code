@@ -1196,7 +1196,7 @@ test("packed recurrent phase fields preserve positive and negative deltas, satur
   }finally{pool.close();}
 });
 
-test("packed gradient operators reuse coefficients without persistent palette facts",async()=>{
+test("GS pixel machine executes with and without optional raster fact budgets",async()=>{
   const {createNativeRasterFactPool}=await import("../src/native-raster.mjs");
   const {rasterFrameBytes}=await import("../src/native-raster-resolution.mjs");
   const pool=createNativeRasterFactPool({resources:false}),w=64,h=32;
@@ -1215,15 +1215,19 @@ test("packed gradient operators reuse coefficients without persistent palette fa
       commands.forEach((c,i)=>{a.set("s"+i,c);b.set("s"+i,c);});
       const r=a.flush(),minimal=b.flush(),expected=reference(w,h,commands);
       assert.deepEqual(a.pixels(),expected);assert.deepEqual(b.pixels(),expected);
-      assert.equal(minimal.packedGradientSamples,0);
-      assert.equal(minimal.gradientOperatorPeakBytes,0);
-      assert.ok(r.packedGradientSamples>0);
-      assert.ok(r.gradientOperatorReuses>0);
-      assert.ok(r.gradientOperatorPeakBytes<=65536);
+      assert.ok(minimal.nativeGradientSamples>0);
+      assert.equal(minimal.nativePixelSamples,minimal.sampleWrites);
+      assert.ok(r.nativeGradientSamples>0);
+      assert.equal(r.nativePixelSamples,r.sampleWrites);
+      assert.ok(r.nativeResolvedPixels>0);
+      assert.ok(r.nativePhaseSamples>0);
+      assert.equal(r.widePhaseSamples,0);
+      assert.ok(r.nativePixelBatches>0&&r.nativePixelBatches<r.nativePixelSpans);
+      assert.equal(a.stats().sharedPixelWorkspaceBytes,65536);
       assert.equal(pool.stats().kinds["gradient-operator"],undefined);
       return r;
     };
-    const first=check();assert.equal(first.gradientOperatorBuilds,2);
+    check();
     for(const opacity of [51,190,244]){
       commands[0]={...commands[0],opacity};
       commands[1]={...commands[1],opacity};
@@ -1233,4 +1237,101 @@ test("packed gradient operators reuse coefficients without persistent palette fa
     pool.setBudget(0);a.invalidateAll();b.invalidateAll();check();
     assert.equal(pool.stats().estimatedBytes,0);
   }finally{pool.close();}
+});
+
+test("GS pixel program executes all operations in the same standalone Linux and WebAssembly kernel",async()=>{
+  const {kernelHex,semanticHash}=await import("../src/generated/native-raster-pixels.mjs"),
+    {manifest}=await import("../src/generated/native-raster-pixels-linux.mjs"),
+    {bootstrapTargets,emitBootstrapTarget}=await import("../src/selfhost/bootstrap-targets.mjs"),
+    {readSelfhostSource}=await import("../src/selfhost/modules.mjs"),
+    {verifyNativeLinuxExecutable}=await import("../src/native-machine-linux-verify.mjs"),
+    {spawnSync}=await import("node:child_process"),
+    {fileURLToPath}=await import("node:url");
+  const targets=bootstrapTargets.filter(t=>t.source==="selfhost/raster-pixels.gs");
+  assert.equal(targets.length,3);
+  const p=compileNative(readSelfhostSource(targets[0]));
+  assert.equal(p.semanticHash,semanticHash);
+  for(const t of targets){
+    const path=new URL("../src/"+t.output,import.meta.url),actual=readFileSync(path,t.binary?undefined:"utf8");
+    assert.deepEqual(emitBootstrapTarget(p,t),actual);
+  }
+  const linuxOptions=targets.find(t=>t.target==="linux-image").linuxOptions,
+    file=new URL("../src/generated/native-raster-pixels-linux.elf",import.meta.url);
+  assert.deepEqual(verifyNativeLinuxExecutable(p,"rp_tile",readFileSync(file),{isolate:true,regionOptions:linuxOptions}),manifest);
+  assert.equal(manifest.runtime.interpreter,false);
+  assert.equal(manifest.runtime.dynamicLinker,false);
+  assert.equal(manifest.runtime.libc,false);
+  const memory=new WebAssembly.Memory({initial:1,maximum:1}),words=new Uint32Array(memory.buffer),
+    run=new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(kernelHex,"hex")),{env:{memory}}).exports;
+  const pack=rgba=>rgba.reduce((a,v,c)=>(a|(v<<(8*c)))>>>0,0),
+    byte=(v,c)=>(v>>>(8*c))&255,round=(n,d)=>Math.floor((n+d/2)/d),
+    w=17,h=11,count=4*w*h,initial=Uint32Array.from({length:count},(_,i)=>pack([i%99,i%87,i%75,155+i%90]));
+  const n=6,header=n*7,solid=header,palette=solid+1024,threshold=palette+256,phase=threshold+3072,
+    program=new Uint32Array(phase+count);
+  for(let c=0;c<4;c++)for(let d=0;d<256;d++)program[solid+c*256+d]=round([145,203,87,255][c]*123+d*132,255);
+  for(let t=0;t<256;t++){
+    program[palette+t]=pack([t,255-t,(t*37)&255,255]);
+    for(let c=0;c<4;c++){
+      const i=threshold+(t*4+c)*3;
+      program[i]=c===3?253:((t*3+c*71)%235);
+      program[i+1]=t;program[i+2]=Math.min(256,t+73);
+    }
+  }
+  for(let i=0;i<count;i++)program[phase+i]=(i*43+29)&255;
+  const commands=[[0,0,81,pack([25,40,67,150]),0,0,0],
+    [1,13,390,solid,0,0,0],[2,5,count-5,palette,phase,149,0],
+    [3,67,500,threshold,phase+33,0,3],[2,2,63,palette,phase+20,255,0],
+    [0,count-3,3,pack([0,0,0,0]),0,0,0]];
+  commands.forEach((v,i)=>program.set(v,i*7));
+  const expected=initial.slice();
+  for(const [op,start,len,src,ph,a,stride] of commands)for(let i=0;i<len;i++){
+    const dst=expected[start+i],t=program[ph+i];
+    expected[start+i]=op===0?src:pack(Array.from({length:4},(_,c)=>{
+      const d=byte(dst,c);
+      if(op===1)return program[src+c*256+d];
+      if(op===2)return round(byte(program[src+t],c)*a+d*(255-a),255);
+      const j=src+(4*t+c)*stride;
+      return program[j]+Number(d>=program[j+1])+Number(d>=program[j+2]);
+    }));
+  }
+  const beforeResolve=expected.slice();
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=4*w*y+2*x,indices=[i,i+1,i+2*w,i+2*w+1],sum=c=>indices.reduce((v,j)=>v+byte(beforeResolve[j],c),0),
+      alpha=sum(3),a=round(alpha,4);
+    expected[y*w+x]=pack([0,1,2].map(c=>a?Math.min(255,round(sum(c)*255,alpha)):0).concat(a));
+  }
+  function execute(program,expected,accepted=true){
+    words.set(initial,0);words.set(program,4096);
+    assert.equal(run["rp_tile$word"](initial.length,0,program.length,16384,n,w,h),accepted?1:0);
+    assert.deepEqual(words.slice(0,initial.length),expected);
+    if(process.platform==="linux"&&process.arch==="x64"){
+      const input=Buffer.alloc(40+4*(initial.length+program.length));
+      [initial.length,program.length,n,w,h].forEach((v,i)=>input.writeBigUInt64LE(BigInt(v),8*i));
+      for(const [i,v] of [...initial,...program].entries())input.writeUInt32LE(v,40+4*i);
+      const result=spawnSync(fileURLToPath(file),[],{input,env:{PATH:""},timeout:5000});
+      assert.equal(result.status,0,result.error?.message??result.stderr.toString());
+      assert.equal(result.stdout.length,expected.byteLength);
+      assert.deepEqual(result.stdout,Buffer.from(expected.buffer,expected.byteOffset,expected.byteLength));
+    }
+  }
+  execute(program,expected);
+  // A malformed later operation must not commit an earlier valid one.
+  for(const [at,value] of [[5*7,4],[5*7+1,count],[4*7+4,program.length],[3*7+6,6]]){
+    const invalid=program.slice();invalid[at]=value;execute(invalid,initial,false);
+  }
+  // Exact physical phase rows, including half-way rounding, saturation,
+  // negative slopes and the upper end of the admitted denominator.
+  let seed=127991;
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};
+  for(let i=0;i<256;i++){
+    const den=[0n,1n,128n,35184372088831n,BigInt(rand())][i%5],
+      projection=i%3===0?-BigInt(rand()):i%3===1?den/2n:BigInt(rand())+den,
+      delta=BigInt((rand()%1520000001)-760000000);
+    assert.equal(run.rp_phase_row(4096,0,0n,64n,projection,delta,den),1);
+    for(let j=0;j<64;j++){
+      const v=projection+BigInt(j)*delta,
+        exact=den===0n||v<=0n?0:v>=den?255:Number((v*255n+den/2n)/den);
+      assert.equal(words[j],exact,"projection "+i+" sample "+j);
+    }
+  }
 });

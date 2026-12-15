@@ -7,7 +7,7 @@ import {compileNativeApplicationModel} from "../src/native-projection.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {emitNativeModule} from "../src/native-codegen.mjs";
 import {createNativeMaterial,createNativeGradientRamp,createNativeGradientAxis,materialKernelHash,
-  nativeTransferRange,createNativePhaseTransfer,createNativePackedGradient,applyNativePackedGradient} from "../src/native-material.mjs";
+  nativeTransferRange,createNativePhaseTransfer} from "../src/native-material.mjs";
 import {createNativeRasterSurface} from "../src/native-raster.mjs";
 import {createNativeRasterPresentation} from "../src/native-raster-scene.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
@@ -214,21 +214,27 @@ test("compact monotone gradient transfers preserve every byte input and phase in
   }
 });
 
-test("packed RGBA blending is exact over every source, destination and opacity byte",()=>{
-  const ramp=new Uint8Array(256*3),input=new Uint32Array(1),bytes=new Uint8Array(input.buffer),
-    output=new Uint32Array(1),actual=new Uint8Array(output.buffer);
+test("GS machine RGBA blending is exact over every source, destination and opacity byte",async()=>{
+  const {kernelHex}=await import("../src/generated/native-raster-pixels.mjs"),
+    memory=new WebAssembly.Memory({initial:1,maximum:1}),
+    run=new WebAssembly.Instance(new WebAssembly.Module(Buffer.from(kernelHex,"hex")),{env:{memory}}).exports,
+    samples=new Uint32Array(memory.buffer,0,4096),bytes=new Uint8Array(memory.buffer,0,16384),
+    palette=new Uint8Array(memory.buffer,16384,1024),phases=new Uint32Array(memory.buffer,32768,4096);
   for(let t=0;t<256;t++){
-    ramp[t*3]=t;ramp[t*3+1]=255-t;ramp[t*3+2]=(73*t+31)&255;
+    palette[t*4]=t;palette[t*4+1]=255-t;palette[t*4+2]=(73*t+31)&255;palette[t*4+3]=255;
   }
-  for(let a=0;a<256;a++){
-    const operator=createNativePackedGradient(ramp,a);
-    for(let t=0;t<256;t++)for(let d=0;d<256;d++){
-      bytes[0]=d;bytes[1]=255-d;bytes[2]=(37*d+19)&255;bytes[3]=(79*d+11)&255;
-      output[0]=applyNativePackedGradient(operator,t,input[0]);
+  for(let a=0;a<256;a++)for(let base=0;base<256;base+=16){
+    for(let i=0;i<4096;i++){
+      const d=i&255;
+      phases[i]=base+(i>>>8);
+      bytes[i*4]=d;bytes[i*4+1]=255-d;bytes[i*4+2]=(37*d+19)&255;bytes[i*4+3]=(79*d+11)&255;
+    }
+    assert.equal(run["rp_gradient$word"](4096,0,256,16384,4096,32768,0,4096,a),1);
+    for(let i=0;i<4096;i++){
+      const d=i&255,t=phases[i],v=[d,255-d,(37*d+19)&255,(79*d+11)&255];
       for(let c=0;c<4;c++){
-        const source=c===3?255:ramp[t*3+c],
-          expected=Math.floor((source*a+bytes[c]*(255-a)+127)/255);
-        if(actual[c]!==expected)assert.equal(actual[c],expected,"channel "+c+" phase "+t+" destination "+d+" opacity "+a);
+        const expected=Math.floor((palette[t*4+c]*a+v[c]*(255-a)+127)/255);
+        if(bytes[i*4+c]!==expected)assert.equal(bytes[i*4+c],expected,"phase "+t+" destination "+d+" channel "+c+" opacity "+a);
       }
     }
   }

@@ -1,6 +1,6 @@
 // Canonical scene-space material semantics, shared by all framebuffer targets.
 import {nativeFunctions as k,semanticHash} from "./generated/native-material.mjs";
-import {nativeFunctions as blend} from "./generated/native-raster.mjs";
+import {buildRasterGradientRamp} from "./native-raster-pixels.mjs";
 import {boundedVectorCoordinate} from "./native-vector.mjs";
 export const materialKernelHash=semanticHash;
 export const gradientSlots=Object.freeze(["gx1","gy1","gx2","gy2"]);
@@ -34,46 +34,10 @@ export function createNativeMaterial(scene,spec,read){
 // A palette is independent of the axis, visibility, geometry and opacity.
 export function createNativeGradientRamp(from,to){
   if(!rgbColor(from)||!rgbColor(to))throw new Error("Invalid gradient color");
-  const a=[1,3,5].map(i=>BigInt(parseInt(from.slice(i,i+2),16))),b=[1,3,5].map(i=>BigInt(parseInt(to.slice(i,i+2),16)));
-  const ramp=new Uint8Array(256*3);
-  for(let t=0;t<256;t++)for(let c=0;c<3;c++)ramp[t*3+c]=Number((blend.raster_over(b[c],a[c],BigInt(t))+127n)/255n);
-  return ramp;
+  const word=color=>(0xff000000|parseInt(color.slice(1,3),16)|
+    parseInt(color.slice(3,5),16)<<8|parseInt(color.slice(5,7),16)<<16)>>>0;
+  return buildRasterGradientRamp(word(from),word(to));
 }
-// Packed exact source-over. Two byte channels are widened into
-// separate 16-bit lanes. Their numerators (including rounding bias)
-// never exceed 65152, so the arithmetic cannot carry across lanes.
-// The biased division identity holds for every n in this domain:
-// floor(n/255) = (n+1+floor(n/256))/256 rounded down.
-const byteLanes=0x00ff00ff,laneOnes=0x00010001;
-function divideLanes255(n){
-  return ((n+laneOnes+((n>>>8)&byteLanes))>>>8)&byteLanes;
-}
-export function createNativePackedGradient(ramp,a){
-  // Use native byte order so the result can be written directly to
-  // the same Uint32 view as the RGBA scratch buffer.
-  const words=new Uint32Array(256),bytes=new Uint8Array(words.buffer);
-  for(let i=0;i<256;i++){
-    const offset=i*4;
-    bytes[offset]=ramp[i*3];bytes[offset+1]=ramp[i*3+1];
-    bytes[offset+2]=ramp[i*3+2];bytes[offset+3]=255;
-  }
-  if(a===255)return {a,words,bytes:words.byteLength+96};
-  const terms=new Uint32Array(512),bias=127*laneOnes;
-  for(let i=0;i<256;i++){
-    const src=words[i];
-    terms[i*2]=(src&byteLanes)*a+bias;
-    terms[i*2+1]=((src>>>8)&byteLanes)*a+bias;
-  }
-  return {a,remaining:255-a,terms,bytes:terms.byteLength+96};
-}
-export function applyNativePackedGradient(operator,phase,dst){
-  if(operator.a===255)return operator.words[phase];
-  const i=phase*2,k=operator.remaining,
-    even=(dst&byteLanes)*k+operator.terms[i],
-    odd=((dst>>>8)&byteLanes)*k+operator.terms[i+1];
-  return (divideLanes255(even)|(divideLanes255(odd)<<8))>>>0;
-}
-
 // Every rounded source-over channel is monotone and advances by at
 // most one when its input advances by one. Composition preserves both
 // properties. The bound is independent of source colors and phases.
@@ -143,6 +107,13 @@ export function createNativeGradientAxis(coords,fit){
       return den===0n?"0":[dx,dy,den,k.gradient_project(BigInt(sx)*128n+64n,BigInt(sy)*128n+64n,x0,y0,dx,dy)].join(",");
     },
     horizontal:dy===0n,vertical:dx===0n,
+    rowProjection(sx,sy){
+      if(den===0n)return {projection:0n,delta:0n,d:0n};
+      if(!numeric)return;
+      const projection=k.gradient_project(BigInt(sx)*128n+64n,BigInt(sy)*128n+64n,x0,y0,dx,dy);
+      if(projection < -safe||projection > safe||step < -760000000n||step > 760000000n)return;
+      return {projection,delta:step,d:den};
+    },
     row(sx,sy){
       let n=k.gradient_project(BigInt(sx)*128n+64n,BigInt(sy)*128n+64n,x0,y0,dx,dy);
       if(dx===0n){const fixed=phase(n);return ()=>fixed;}

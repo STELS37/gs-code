@@ -30,6 +30,8 @@ const assets={
   "/generated/native-affine.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-affine.mjs",import.meta.url))},
   "/native-raster-scene.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-raster-scene.mjs",import.meta.url))},
   "/native-raster.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-raster.mjs",import.meta.url))},
+  "/native-raster-pixels.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-raster-pixels.mjs",import.meta.url))},
+  "/generated/native-raster-pixels.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-raster-pixels.mjs",import.meta.url))},
   "/native-resources.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-resources.mjs",import.meta.url))},
   "/native-path.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("native-path.mjs",import.meta.url))},
   "/generated/native-path.mjs":{type:"text/javascript; charset=utf-8",body:readFileSync(new URL("generated/native-path.mjs",import.meta.url))},
@@ -45,7 +47,9 @@ function send(res,status,type,body,headers={}){
   const bytes=Buffer.isBuffer(body)?body:Buffer.from(body);
   res.writeHead(status,{"Content-Type":type,"Content-Length":bytes.length,
     "Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
-    "Content-Security-Policy":"default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+    "Content-Security-Policy":type.startsWith("text/html")?
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'":
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
     ...headers});
   res.end(bytes);
 }

@@ -5683,6 +5683,83 @@ For paired comparison, supply temporary modules from 6ac4b2c
 using the preceding procedure. Setup, flush and retained fact
 estimates are reported separately.
 
+### Source-owned pixel machine and standalone tile programs
+
+The RGBA sample executor is authored in selfhost/raster-pixels.gs.
+Both the WebAssembly record projection and a standalone Linux
+x86-64 ELF tile entry are generated from this source, with checked
+physical region lowering. The packed source-over operation, solid
+transfer application, common-phase palette application, monotone
+threshold transfer, and premultiplied four-sample resolution no
+longer use the previous host pixel loops. Palette interpolation and
+bounded diagonal/horizontal/vertical gradient phase rows also execute
+in GS. Phase selection uses exact integer comparisons; the arbitrary
+precision coordinate path remains available through the host until
+the corresponding wide physical lowering is supported.
+
+The renderer borrows one shared 64 KiB WebAssembly memory page per
+synchronous flush, with 16 KiB of sample words and bounded command,
+material and phase storage. Sequential surfaces reuse the page; a
+nested borrow receives separate storage. Ordered seven-word span
+records refer to immutable material tables and phase coordinates.
+The GS program validates the command structure before stores. Batches
+are submitted on material changes or arena exhaustion and before
+observing a retained prefix or resolving the tile. The same canonical
+operations are available as direct entries. HTML responses permit
+WebAssembly compilation without enabling general JavaScript eval.
+
+The generated standalone native-raster-pixels-linux.elf executes
+rp_tile with a little-endian region frame containing two u64 counts
+(sample and program words), the u64 command count, width and height,
+and the two u32 regions. Its returned sample region has the resolved
+pixel words at the beginning. Structurally invalid programs leave
+the incoming region unchanged. The checked WebAssembly entry reports
+rejection by its result flag; the Linux region transport returns the
+unchanged region. The ELF is 17,937 bytes and runs without Node,
+a dynamic linker, libc or a script interpreter. It is an executable
+tile processor, not yet a standalone scene/window renderer.
+Scene geometry, cache ownership, construction of some composite
+material facts, and presentation remain in the transitional host.
+The current compiler bootstrap also still uses JavaScript.
+
+On DE3, five paired trials of eight 192-by-128 frames against
+d14618c established exact RGBA parity across all six incremental
+animation workloads. The stable independent-axis workload submitted
+86,016 spans in 1,344 GS pixel batches, a 64-fold reduction in
+color-operation boundary calls, and processed 5,505,024 sample
+contributions. Each of the six workloads had the same 64:1
+span-to-batch ratio. No tested workload needed the wide phase path.
+The aggregate median flush times (previous versus source-owned
+pixel machine, in ms) were 84.93 versus 140.48 for the narrow suffix,
+77.33 versus 180.88 for segmented phases, 148.35 versus 163.04
+for stable axes, 134.01 versus 248.36 for moving axes, 116.08 versus
+219.45 for the wide suffix, and 91.57 versus 135.64 for animated
+opacity. This is a migration milestone, not a performance gain:
+the tested route is slower than the previous optimized host code.
+The next execution work should eliminate the remaining host
+arithmetic and improve the generated region code rather than
+reintroducing host pixel implementations.
+
+The generated artifacts reproduce byte for byte. Tests execute
+the same mixed-operation tile in WebAssembly and directly as a
+Linux process with an empty PATH, compare it to independent exact
+RGBA arithmetic, check atomic rejection of malformed commands,
+and compare 16,384 bounded phase samples against BigInt arithmetic.
+The exhaustive 16,777,216 source/destination/opacity combinations
+now exercise the GS WebAssembly kernel rather than a JavaScript
+blend function. The expanded 131 kernel/application checks,
+58 Chromium scenarios and 48 desktop scenarios passed.
+
+Reproduce the paired animation workloads with:
+
+~~~sh
+node scripts/benchmark-native-raster.mjs --incremental-effects 8 5
+~~~
+
+Supply the two temporary baseline modules from d14618c using the
+preceding comparison procedure. The report now includes native
+sample, span, batch, phase and resolved-pixel counts.
+
 ### Semantic materials
 
 A primitive declares either an RGB color or a linear gradient with

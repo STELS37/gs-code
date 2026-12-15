@@ -2,7 +2,8 @@
 // Coverage: 2x2 sample grid; geometry quantized to 1/256 device pixel.
 // Color: RGBA8 premultiplied per sample, ordered source-over, straight RGBA output.
 import {nativeFunctions as k,semanticHash} from "./generated/native-raster.mjs";
-import {createNativeGradientRamp,createNativeGradientAxis,rgbColor,nativeTransferRange,createNativePhaseTransfer,createNativePackedGradient,applyNativePackedGradient} from "./native-material.mjs";
+import {createNativeGradientRamp,createNativeGradientAxis,rgbColor,nativeTransferRange,createNativePhaseTransfer} from "./native-material.mjs";
+import {withRasterPixelWorkspace,rasterPixelWorkspaceBytes} from "./native-raster-pixels.mjs";
 import {rasterFrameBytes,defaultRasterMemoryBudget} from "./native-raster-resolution.mjs";
 import {projectNativeCurve,projectNativePath} from "./native-curve.mjs";
 import {nativePathTopology,pathFillRules} from "./native-path.mjs";
@@ -327,7 +328,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   if(sharedFacts!==false&&!shared)throw new Error("Invalid raster fact pool");
   const fit={logicalWidth,logicalHeight,scale:Math.min(width/logicalWidth,height/logicalHeight)};
   fit.x=(width-logicalWidth*fit.scale)/2;fit.y=(height-logicalHeight*fit.scale)/2;
-  const scratch=new Uint8Array(TILE*TILE*16);
+  let pixelWorkspace,scratchWords;
   const columns=Math.ceil(width/TILE),rows=Math.ceil(height/TILE),count=columns*rows,
     frames=new Array(count);
   const zeroFrame=zeroRasterFrame;
@@ -336,8 +337,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
   const entries=new Map(),buckets=new Map(),dirty=new Set(),dirtyRanks=new Map();
   const paintCache=new Map(),paletteCache=new Map(),opaqueRanks=new WeakMap();
   const bg=makePaint(color(background),255).premul;
-  const scratchWords=new Uint32Array(scratch.buffer),
-    packBytes=new Uint8Array(4),packWord=new Uint32Array(packBytes.buffer);
+  const packBytes=new Uint8Array(4),packWord=new Uint32Array(packBytes.buffer);
   const word=rgba=>{packBytes.set(rgba);return packWord[0];};
   const bgWord=word(bg),backgroundWord=word([...bg.slice(0,3).map(v=>bg[3]?Math.min(255,divRound(v*255,bg[3])):0),bg[3]]),
     projectionKey=JSON.stringify([width,height,logicalWidth,logicalHeight]);
@@ -886,7 +886,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
     stats.visibleIdentityBytes+=key.length*2;
     return key;
   }
-  function drawTile(index,rowCache,stats,gradientOperators){
+  function drawTile(index,rowCache,stats){
     const tile=region(index),{x,y,width:w,height:h}=tile,sw=w*2,sh=h*2;
     const samples=sw*sh,bucket=buckets.get(index),items=[...(bucket??[])].sort((a,b)=>a.rank-b.rank),
       keyBase=shared&&items.length?w+","+h+",":undefined,
@@ -1078,6 +1078,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       save=false;stats.partialPrefixDeferrals++;
     }
     function rememberPrefix(){
+      pixelWorkspace.flush();
       const fact=sampleFact(scratchWords,sw,sh,sw,0,prefixKey===undefined?coverageBudget:Infinity);
       if(!fact)return;
       const old=prefixes.get(index);if(old)dropFact(old);
@@ -1275,8 +1276,8 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       }else{
         data=new Uint8Array(sw*sh);
         for(let j=0;j<sh;j++){
-          const phase=axis.row(x*2,y*2+j),offset=j*sw;
-          for(let i=0;i<sw;i++)data[offset+i]=phase();
+          if(pixelWorkspace.projectRow(axis,x*2,y*2+j,sw,data,j*sw))stats.nativePhaseSamples+=sw;
+          else stats.widePhaseSamples+=sw;
         }
         stats.phaseFieldBuilds++;stats.phaseFieldSamples+=data.length;
         const fact=packPhaseField(data);
@@ -1286,78 +1287,17 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       phaseFields.set(axis,data);phaseFieldBytes+=data.byteLength;
       return data;
     }
-    function packedGradient(p){
-      const local=gradientOperators.get(p.rampKey);
-      if(local!==undefined){stats.gradientOperatorReuses++;return local;}
-      // Compiling 256 phase terms is cheap relative to their repeated
-      // application. Keep the coefficients for this flush, not forever:
-      // animated opacity and colors must not fill the shared fact pool.
-      const bytes=(p.a===255?1024:2048)+96;
-      if(stats.gradientOperatorPeakBytes+bytes>Math.min(65536,coverageBudget)){
-        stats.gradientOperatorDeferrals++;return;
-      }
-      const operator=createNativePackedGradient(p.ramp,p.a);
-      stats.gradientOperatorBuilds++;
-      stats.gradientOperatorPeakBytes+=operator.bytes;
-      gradientOperators.set(p.rampKey,operator);
-      return operator;
-    }
-    function paintSpan(p,horizontal,sy,start,end,field,operator){
-      stats.sampleWrites+=end-start;
-      let offset=((sy-y*2)*sw+start-x*2)*4;
-      if(!p.axis){
-        if(p.a===255)scratchWords.fill(p.word,offset/4,offset/4+end-start);
-        else for(let sx=start;sx<end;sx++,offset+=4)
-          for(let c=0;c<4;c++)scratch[offset+c]=p.tables[c][scratch[offset+c]];
-        return;
-      }
-      const phaseData=field??horizontal,phaseOffset=field?(sy-y*2)*sw:0;
-      if(field)stats.phaseFieldReads+=end-start;
-      if(p.wordRamp){
-        const phase=phaseData?null:p.axis.row(start,sy);
-        for(let sx=start;sx<end;sx++,offset+=4)scratchWords[offset/4]=p.wordRamp[phaseData?phaseData[phaseOffset+sx-x*2]:phase()];
-      }else if(p.phaseTransfer){
-        const phase=phaseData?null:p.axis.row(start,sy),{stride,table}=p.phaseTransfer;
-        if(stride===2){
-          for(let sx=start;sx<end;sx++,offset+=4){
-            const t=(phaseData?phaseData[phaseOffset+sx-x*2]:phase())*8;
-            for(let c=0;c<4;c++){
-              const i=t+c*2;
-              scratch[offset+c]=table[i]+(scratch[offset+c]>=table[i+1]?1:0);
-            }
-          }
-        }else for(let sx=start;sx<end;sx++,offset+=4){
-          let i=(phaseData?phaseData[phaseOffset+sx-x*2]:phase())*4*stride;
-          for(let c=0;c<4;c++,i+=stride){
-            const d=scratch[offset+c];
-            let k=1;
-            while(k<stride&&d>=table[i+k])k++;
-            scratch[offset+c]=table[i]+k-1;
-          }
-        }
-      }else if(operator){
-        const phase=phaseData?null:p.axis.row(start,sy),wordOffset=offset/4;
-        if(operator.a===255){
-          const words=operator.words;
-          if(phaseData)for(let i=0;i<end-start;i++)scratchWords[wordOffset+i]=words[phaseData[phaseOffset+start-x*2+i]];
-          else for(let i=0;i<end-start;i++)scratchWords[wordOffset+i]=words[phase()];
-        }else if(phaseData){
-          for(let i=0;i<end-start;i++)scratchWords[wordOffset+i]=
-            applyNativePackedGradient(operator,phaseData[phaseOffset+start-x*2+i],scratchWords[wordOffset+i]);
-        }else for(let i=0;i<end-start;i++)scratchWords[wordOffset+i]=applyNativePackedGradient(operator,phase(),scratchWords[wordOffset+i]);
-        stats.packedGradientSamples+=end-start;
-      }else{
-        const phase=phaseData?null:p.axis.row(start,sy);
-        for(let sx=start;sx<end;sx++,offset+=4){
-          const index=(phaseData?phaseData[phaseOffset+sx-x*2]:phase())*3;
-          if(p.a===255){
-            scratch[offset]=p.ramp[index];scratch[offset+1]=p.ramp[index+1];scratch[offset+2]=p.ramp[index+2];scratch[offset+3]=255;
-          }else{
-            for(let c=0;c<3;c++)scratch[offset+c]=Math.floor((p.ramp[index+c]*p.a+scratch[offset+c]*(255-p.a)+127)/255);
-            scratch[offset+3]=Math.floor((255*p.a+scratch[offset+3]*(255-p.a)+127)/255);
-          }
-        }
-      }
+    function paintSpan(p,horizontal,sy,start,end,field){
+      const count=end-start,offset=(sy-y*2)*sw+start-x*2;
+      stats.sampleWrites+=count;
+      stats.nativePixelSamples+=count;
+      stats.nativePixelSpans++;
+      if(!p.axis){pixelWorkspace.solid(p,offset,count);return;}
+      const phaseData=field??horizontal,phaseOffset=(field?(sy-y*2)*sw:0)+start-x*2;
+      if(field)stats.phaseFieldReads+=count;
+      if(pixelWorkspace.gradient(p,offset,count,phaseData,phaseOffset,start,sy))stats.nativePhaseSamples+=count;
+      else if(!phaseData)stats.widePhaseSamples+=count;
+      stats.nativeGradientSamples+=count;
     }
     function paintRange(begin,end){
       if(begin>=end)return;
@@ -1421,15 +1361,16 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
             else if(incoming===undefined&&p.a!==255)deferredPhaseUntil=j;
           }
         }
-        const horizontal=p.axis?.horizontal?Uint8Array.from({length:sw},p.axis.row(x*2,y*2)):null,
-          field=p.axis?phaseField(p.axis,g):undefined,
-          support=p.axis&&p.rampKey?sampleSupport(g):undefined,
-          operator=support&&Math.max(0,Math.min(x*2+sw,support[2])-Math.max(x*2,support[0]))*
-            Math.max(0,Math.min(y*2+sh,support[3])-Math.max(y*2,support[1]))>=256?
-            packedGradient(p):undefined,
+        let horizontal=null;
+        if(p.axis?.horizontal){
+          horizontal=new Uint8Array(sw);
+          if(pixelWorkspace.projectRow(p.axis,x*2,y*2,sw,horizontal,0))stats.nativePhaseSamples+=sw;
+          else stats.widePhaseSamples+=sw;
+        }
+        const field=p.axis?phaseField(p.axis,g):undefined,
           rowSpan=g.sampleRect?[[g.sampleRect[0],g.sampleRect[2]]]:undefined,
           minY=Math.max(y*2,g.sampleRect?.[1]??g.bounds.t*2),maxY=Math.min((y+h)*2,g.sampleRect?.[3]??g.bounds.b*2);
-        if(partial){layers.push({g,p,horizontal,field,operator,rowSpan,minY,maxY,compositionLength,painted:false});continue;}
+        if(partial){layers.push({g,p,horizontal,field,rowSpan,minY,maxY,compositionLength,painted:false});continue;}
         for(let sy=minY;sy<maxY;sy++){
           const span=rowSpan??spanAt(g,sy,rowCache,stats);
           if(!span)continue;
@@ -1437,7 +1378,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
             const start=Math.max(x*2,lo),end=Math.min((x+w)*2,hi);
             if(start<end){
               if(compositionLength>1)stats.composedSampleElisions+=(compositionLength-1)*(end-start);
-              paintSpan(p,horizontal,sy,start,end,field,operator);
+              paintSpan(p,horizontal,sy,start,end,field);
             }
           }
         }
@@ -1484,23 +1425,16 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
           const layer=layers[schedule[i]];
           layer.painted=true;
           if(layer.compositionLength>1)stats.composedSampleElisions+=(layer.compositionLength-1)*(schedule[i+2]-schedule[i+1]);
-          paintSpan(layer.p,layer.horizontal,sy,schedule[i+1],schedule[i+2],layer.field,layer.operator);
+          paintSpan(layer.p,layer.horizontal,sy,schedule[i+1],schedule[i+2],layer.field);
         }
       }
       stats.partialElidedLayers+=layers.reduce((n,layer)=>n+(layer.painted?0:layer.compositionLength),0);
     }
     if(save){paintRange(first,cutIndex);rememberPrefix();paintRange(cutIndex,items.length);}
     else paintRange(first,items.length);
-    // Downsample in the existing workspace. The output word for pixel
-    // (px,py) precedes its first 2x2 source sample, so no unread sample
-    // is overwritten. This needs no second frame or output scratch.
-    for(let py=0;py<h;py++)for(let px=0;px<w;px++){
-      const a=(py*2*sw+px*2)*4,b=a+sw*4,o=(py*w+px)*4;
-      const sum=c=>scratch[a+c]+scratch[a+4+c]+scratch[b+c]+scratch[b+4+c];
-      const alpha=sum(3),outAlpha=divRound(alpha,4);
-      scratch[o+3]=outAlpha;
-      for(let c=0;c<3;c++)scratch[o+c]=outAlpha?Math.min(255,divRound(sum(c)*255,alpha)):0;
-    }
+    // Resolve the four-sample premultiplied buffer in place in GS.
+    pixelWorkspace.resolve(w,h);
+    stats.nativeResolvedPixels+=w*h;
     stats.pixels+=w*h;
     return finishFrame(sampleFact(scratchWords,w,h,w,0,Infinity));
   }
@@ -1512,7 +1446,9 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       remove(old);releasePaint(old.paint);forgetCoverage(old.geometry);entries.delete(id);return true;
     },
     flush(){
-      const run=()=>{
+      const run=()=>withRasterPixelWorkspace(workspace=>{
+      pixelWorkspace=workspace;scratchWords=workspace.samples;
+      try{
       flushGeneration++;
       const stats={shapeVisits:0,scanlines:0,pixels:0,coverageHits:0,occludedShapes:0,constantTiles:0,unchangedTiles:0,
         prefixHits:0,prefixElidedLayers:0,prefixStores:0,compactPrefixStores:0,sharedRowHits:0,sharedFrameHits:0,
@@ -1527,17 +1463,18 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
         composedPhaseTransfers:0,phaseTransferBuilds:0,sharedPhaseTransferHits:0,phaseTransferEntries:0,
         phaseFieldBuilds:0,phaseFieldSamples:0,sharedPhaseFieldHits:0,phaseSamplesReused:0,phaseFieldReads:0,
         compactPhaseFieldBuilds:0,phaseFieldExpandedSamples:0,
-        gradientOperatorBuilds:0,gradientOperatorReuses:0,gradientOperatorDeferrals:0,
-        gradientOperatorPeakBytes:0,packedGradientSamples:0},cache=new Map(),tiles=[],gradientOperators=new Map();
+        nativePixelSamples:0,nativePixelSpans:0,nativeGradientSamples:0,nativeResolvedPixels:0,nativePhaseSamples:0,widePhaseSamples:0,nativePixelBatches:0},cache=new Map(),tiles=[];
       let row=-1;
       for(const i of [...dirty].sort((a,b)=>a-b)){
         const nextRow=Math.floor(i/columns);
         if(nextRow!==row){cache.clear();row=nextRow;}
-        const {tile,changed}=drawTile(i,cache,stats,gradientOperators);
+        const {tile,changed}=drawTile(i,cache,stats);
         if(forceAll||changed)tiles.push(tile);else stats.unchangedTiles++;
       }
+      stats.nativePixelBatches=workspace.batches;
       dirty.clear();dirtyRanks.clear();forceAll=false;committed=true;return {tiles,...stats};
-      };
+      }finally{pixelWorkspace=undefined;scratchWords=undefined;}
+      });
       return shared?shared.run(run):run();
     },
     invalidateAll(){forceAll=true;for(let i=0;i<count;i++)dirty.add(i);},
@@ -1552,7 +1489,7 @@ export function createNativeRasterSurface({width,height,logicalWidth=width,logic
       const unique=new Set(frames.filter(Boolean));
       let uniqueFramePayloadBytes=0;
       for(const fact of unique)uniqueFramePayloadBytes+=payloadBytes(fact);
-      return {shapes:entries.size,geometryBuilds,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,paletteEntries:paletteCache.size,frameBytes:width*height*4,scratchBytes:scratch.byteLength,
+      return {shapes:entries.size,geometryBuilds,dirtyTiles:dirty.size,totalTiles:count,paintEntries:paintCache.size,paletteEntries:paletteCache.size,frameBytes:width*height*4,scratchBytes:TILE*TILE*16,sharedPixelWorkspaceBytes:rasterPixelWorkspaceBytes,
         framePayloadBytes,frameEstimatedBytes,residentFrameTiles,uniqueFrameFacts:unique.size,uniqueFramePayloadBytes,
         frameFactBuilds,sharedFrameAdoptions,contentFrameAdoptions,tileTextBuilds,tileTextHits,
         coverageEntries:rowCount,coverageEstimatedBytes:coverageBytes,coverageBudget,coveredUpdates,partialCoveredUpdates,reusedContourRows,
