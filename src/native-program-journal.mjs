@@ -533,6 +533,14 @@ export function openNativeProgramJournal(directory,{reuseFunctions=true,autoComp
         if(revision>=rows.length)refresh();
         return rows[revision]?.semanticHash;
       },
+      programHistoryAt:revision=>{
+        if(revision>=rows.length)refresh();
+        if(!Number.isSafeInteger(revision)||revision<0||revision>=rows.length)return undefined;
+        // The exact record hash commits the preceding immutable chain.
+        if(revision===0)return journal.genesis.recordHash;
+        if(revision===head.revision)return head.recordHash;
+        return journal.read(revision)?.recordHash;
+      },
       handoffSnapshot:()=>{
         refresh();const revision=head.revision;
         return {revision,state:handoffState,taskState,changesSince:after=>changedHandoffs(after,revision),

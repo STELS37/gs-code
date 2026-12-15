@@ -859,3 +859,55 @@ test("shared secondary groups retain exact ranges pairs and sparse ordinals with
     finally{opened.reader.close();}
   }finally{smaller.discard();keys.clear();fragments.clear();nodes.clear();}
 });
+
+test("summary history certification independently rejects invalid semantic relations during publication",t=>{
+  const dir=fixture(t),baseline=hashObject("history baseline"),projectIdentity=hashObject("history project"),
+    goalsHash=hashObject("history goals"),taskId=nativeTaskId(1,baseline,goalsHash),handoffId=hashObject("history handoff");
+  let epoch=0,baselineChecks=0;
+  const history={projectIdentity,revisionHash:()=>{baselineChecks++;return baseline;},
+    recordHash:revision=>hashObject(["program record",epoch,revision])},
+    codec=createNativeSharedMemoryIndexCodec(dir,{minObjects:1,authenticatedPages:true,history}),
+    fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3),keys=createNativeProgramLocations();
+  const rows=[{kind:"task",id:taskId,revision:1,baseline,goalsHash,functions:["f"],goalCount:1},
+    {kind:"handoff",id:handoffId,revision:2,baseline,goalsHash,taskId,candidate:hashObject("candidate"),
+      functions:[],operationCount:0}];
+  for(const row of rows)keys.appendVerified(row.id);
+  const snapshot={summaries:rows,pagedSummaries:true,sharedSelections:true,primary:keys.sortedSource(),
+    fragments:{stats:{},locations:fragments.sortedSource()},expressions:{stats:{},locations:nodes.sortedSource()}};
+  try{
+    const stage=codec.stageDirect(snapshot,1);
+    try{stage.publish();}finally{stage.discard();}
+    assert.equal(baselineChecks,2);
+    baselineChecks=0;
+    const opened=codec.open(stage.descriptor,1);
+    try{
+      assert.equal(opened.readers.summaries.historyValidation.through,2);
+      assert.equal(opened.readers.summaries.stats().openingDecodedRows,0);
+      assert.equal(baselineChecks,0);
+      const groups=opened.readers.selections.domain("byRevision");
+      const query=[2,1,0,2,1,3,4,5,6,7,8,9,2];
+      assert.deepEqual(groups.getMany(query).map(group=>[...group]),query.map(n=>n===1?[1]:n===2?[2]:[]));
+      assert.equal(opened.readers.selections.stats().groupBatches,1);
+      const hits=opened.readers.selections.stats().groupHits;
+      assert.deepEqual(groups.getMany(query).map(group=>[...group]),query.map(n=>n===1?[1]:n===2?[2]:[]));
+      assert.ok(opened.readers.selections.stats().groupHits>=hits+query.length);
+      assert.ok(Object.isFrozen(groups.get(1)));
+    }finally{opened.reader.close();}
+    const withoutHistory=createNativeSharedMemoryIndexCodec(dir,{minObjects:1,authenticatedPages:true})
+      .open(stage.descriptor,1);
+    try{assert.equal(withoutHistory.readers.summaries.historyValidation,undefined);}
+    finally{withoutHistory.reader.close();}
+    epoch++;
+    assert.throws(()=>codec.open(stage.descriptor,1),/summary program history commitment mismatch/);
+    epoch--;
+    for(const [bad,pattern] of [
+      [{...rows[1],goalsHash:hashObject("wrong goals")},/invalid indexed handoff goal identity/],
+      [{...rows[1],taskId:hashObject("missing task")},/missing or incompatible referenced task/],
+      [{...rows[1],baseline:hashObject("wrong baseline")},/record baseline differs from program history/]
+    ]){
+      const invalid=codec.stageDirect({...snapshot,summaries:[rows[0],bad]},2);
+      try{assert.throws(()=>invalid.publish(),pattern);}
+      finally{invalid.discard();}
+    }
+  }finally{keys.clear();fragments.clear();nodes.clear();}
+});

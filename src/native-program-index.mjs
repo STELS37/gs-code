@@ -9,7 +9,7 @@ import {syncDirectory} from "./native-journal.mjs";
 import {deflateRawSync,inflateRawSync} from "node:zlib";
 import {hashObject} from "./snapshot.mjs";
 import {emptyNativePostingGroup,createNativeMemoryPostings,nativeMemorySelectionDomains,
-  nativeMemorySelectionKeys,nativeMemorySelectionKey} from "./native-memory-postings.mjs";
+  nativeMemorySelectionKeys,nativeMemorySelectionKey,validateNativeMemorySummary} from "./native-memory-postings.mjs";
 import {nativeVerifiedBlockBytes,readNativeVerifiedBlock} from "./native-journal-pack.mjs";
 import {nativeObjectPageSize,nativeObjectRecordStream,writeNativeObjectRecordStream,readNativeObjectRecordStream,
   readVerifiedNativeObjectPage,openNativeObjectPageDirectory} from "./native-journal-object-pages.mjs";
@@ -990,7 +990,8 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
     const findTuple=value=>tupleResult(find(value));
     function findMany(values,wantTuples=false){
       if(fd===undefined)fail("closed shared index");
-      if(values.length<8||values.length*32<count)return values.map(wantTuples?findTuple:find);
+      if(values.length<8||values.length<64&&values.length*32<count)
+        return values.map(wantTuples?findTuple:find);
       if(values.length>65536){
         const result=[];
         for(let at=0;at<values.length;at+=65536)
@@ -998,7 +999,8 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
         return result;
       }
       batches++;
-      const result=new Array(values.length).fill(undefined),order=new Uint32Array(values.length);
+      const result=new Array(values.length).fill(undefined),order=new Float64Array(values.length),
+        ends=new Uint32Array(values.length),bridge=Math.floor(4096/sharedEntry);
       let selectedCount=0;
       for(let i=0;i<values.length;i++){
         const value=values[i];
@@ -1006,33 +1008,31 @@ export function openNativeSharedProgramIndex(file,descriptor,{discriminate=true,
         key.write(value,0,32,"hex");
         const prior=cached();
         if(prior!==undefined){result[i]=wantTuples?tupleResult(prior):prior;continue;}
-        const p=prefixOf(key,0);
-        const first=narrowedStart(p);
-        if(first===directory[p+1]||discriminators&&discriminators[first]!==key[discriminatorAt]){
-          prefixMisses++;continue;
-        }
-        order[selectedCount++]=p*65536+i;
+        const p=prefixOf(key,0),first=narrowedStart(p),end=narrowedEnd(p,first);
+        if(first===end){prefixMisses++;continue;}
+        // Exact candidate ordinals, not merely their 16-bit prefixes.
+        // The 32-bit ordinal and 16-bit input index fit exactly in a
+        // Float64 integer, so native typed-array sorting needs no comparator.
+        order[selectedCount++]=first*65536+i;ends[i]=end;
       }
-      // Native integer sorting of (prefix,index) pairs avoids an O(n log n)
-      // JavaScript comparator and preserves the original result positions.
       order.subarray(0,selectedCount).sort();
       for(let i=0;i<selectedCount;){
-        const p=order[i]>>>16,first=directory[p],end=directory[p+1];
-        let j=i+1,through=end;
-        if(end-first<=blockEntries)while(j<selectedCount){
-          const p=order[j]>>>16,next=directory[p+1];
-          // Do not bridge arbitrary gaps: the extra bytes must fit a
-          // small fraction of one file-cache page. Dense demands naturally
-          // coalesce long contiguous ranges; sparse demands stay local.
-          if(next-first>blockEntries||directory[p]-through>Math.floor(1024/sharedEntry))break;
-          through=next;j++;
+        const first=Math.floor(order[i]/65536);
+        let j=i+1,through=ends[order[i]%65536];
+        if(through-first<=blockEntries)while(j<selectedCount){
+          const next=Math.floor(order[j]/65536),end=ends[order[j]%65536];
+          const union=Math.max(through,end);
+          // Pay at most one page-sized intervening gap to eliminate an
+          // additional positioned read. Never inflate a sparse range
+          // beyond the existing bounded read buffer.
+          if(union-first>blockEntries||next-through>bridge)break;
+          through=union;j++;
         }
         if(j>i+1&&(first<loadedStart||through>loadedEnd))readRange(first,through);
         for(;i<j;i++){
-          const n=order[i]&65535,p=order[i]>>>16;
+          const n=order[i]%65536,from=Math.floor(order[i]/65536);
           key.write(values[n],0,32,"hex");
-          const prior=cached();
-          const found=prior!==undefined?prior:searchPrefix(p);
+          const prior=cached(),found=prior!==undefined?prior:search(from,ends[n]);
           result[n]=wantTuples?tupleResult(found):found;
         }
       }
@@ -1349,8 +1349,9 @@ function openSharedSelections(file,descriptor,base,fileBytes,projection){
     descriptor.bytes!==directory.bytes+values.bytes||base+descriptor.bytes!==fileBytes||
     descriptor.digest!==selectionIdentity(descriptor))fail("invalid selection section descriptor");
   let opened,fd,closed=false;
-  const cache=new Map(),capacity=8;
-  let reads=0,hits=0,used=0;
+  const cache=new Map(),capacity=8,groupCacheSize=128,
+    groupCaches=Object.fromEntries(nativeMemorySelectionDomains.map(domain=>[domain,new Map()]));
+  let reads=0,hits=0,used=0,groupHits=0,groupMisses=0,groupBatches=0,groupEntries=0,groupBytes=0;
   function validateTuple(tuple){
     const [first,count,offset]=tuple;
     if(!natural(first)||!first||first>records||!natural(count)||!count||count>records||
@@ -1384,22 +1385,22 @@ function openSharedSelections(file,descriptor,base,fileBytes,projection){
       cache.set(page,bytes);used+=bytes.length;return bytes;
     }
     const cells=nativeVerifiedBlockBytes/4;
-    function at(ordinal){
-      const value=block(Math.floor(ordinal/cells)).readUInt32LE(ordinal%cells*4);
-      if(!value||value>records)fail("invalid selection ordinal");return value;
-    }
     function view(tuple){
       if(tuple===undefined)return emptyNativePostingGroup;
       validateTuple(tuple);
       const [first,size,offset]=tuple;
-      if(offset===-1)return {size,has:n=>natural(n)&&n>=first&&n<first+size,
-        *[Symbol.iterator](){for(let n=first;n<first+size;n++)yield n;}};
-      if(size===2)return {size,has:n=>n===first||n===offset,*[Symbol.iterator](){yield first;yield offset;}};
-      return {size,has(n){
+      if(offset===-1)return Object.freeze({size,has:n=>natural(n)&&n>=first&&n<first+size,
+        *[Symbol.iterator](){for(let n=first;n<first+size;n++)yield n;}});
+      if(size===2)return Object.freeze({size,has:n=>n===first||n===offset,*[Symbol.iterator](){yield first;yield offset;}});
+      return Object.freeze({size,has(n){
         if(!natural(n)||n<first||n>records)return false;
-        let lo=0,hi=size;
+        // Keep the already verified block while the search remains in it.
+        let lo=0,hi=size,page=-1,bytes;
         while(lo<hi){
-          const mid=lo+Math.floor((hi-lo)/2),value=at(offset+mid);
+          const mid=lo+Math.floor((hi-lo)/2),ordinal=offset+mid,next=Math.floor(ordinal/cells);
+          if(next!==page){page=next;bytes=block(page);}
+          const value=bytes.readUInt32LE(ordinal%cells*4);
+          if(!value||value>records)fail("invalid selection ordinal");
           if(value===n)return true;
           if(value<n)lo=mid+1;else hi=mid;
         }
@@ -1414,7 +1415,7 @@ function openSharedSelections(file,descriptor,base,fileBytes,projection){
             previous=value;yield value;
           }
         }
-      }};
+      }});
     }
     if(projection){
       if(projection.records!==records||hashObject(projection.stats())!==hashObject(domains))
@@ -1434,22 +1435,83 @@ function openSharedSelections(file,descriptor,base,fileBytes,projection){
       }
       if(groups!==directory.objects||externalValues!==values.count)fail("incomplete selection projection");
     }
+    function domainReader(name){
+      const groups=groupCaches[name];
+      function cached(key){
+        if(closed)fail("closed shared selections");
+        const entry=groups.get(key);
+        if(entry===undefined)return undefined;
+        groupHits++;groups.delete(key);groups.set(key,entry);return entry.group;
+      }
+      function remember(key,group){
+        // Store only immutable scalar keys and immutable tuple views.
+        // The cache never retains physical value blocks.
+        if(typeof key!=="string"&&typeof key!=="number")return group;
+        const bytes=typeof key==="string"?key.length*2:8;
+        if(bytes>2048)return group;
+        if(groups.has(key)){
+          const old=groups.get(key);groupBytes-=old.bytes;groupEntries--;groups.delete(key);
+        }
+        if(groups.size===groupCacheSize){
+          const oldest=groups.keys().next().value;groupBytes-=groups.get(oldest).bytes;
+          groups.delete(oldest);groupEntries--;
+        }
+        groups.set(key,{group,bytes:bytes+160});groupBytes+=bytes+160;groupEntries++;
+        return group;
+      }
+      function get(key){
+        if(closed)fail("closed shared selections");
+        if(key===undefined)return emptyNativePostingGroup;
+        const prior=cached(key);if(prior!==undefined)return prior;
+        groupMisses++;
+        return remember(key,view(opened.reader.findTuple(nativeMemorySelectionKey(name,key))));
+      }
+      return Object.freeze({get,
+        getMany(keys){
+          if(closed)fail("closed shared selections");
+          if(keys.length<8)return keys.map(get);
+          const result=new Array(keys.length),pending=new Map(),unique=[],hashes=[];
+          for(let i=0;i<keys.length;i++){
+            const key=keys[i];
+            if(key===undefined){result[i]=emptyNativePostingGroup;continue;}
+            const prior=cached(key);
+            if(prior!==undefined){result[i]=prior;continue;}
+            let positions=pending.get(key);
+            if(!positions){
+              positions=[];pending.set(key,positions);unique.push(key);
+              hashes.push(nativeMemorySelectionKey(name,key));groupMisses++;
+            }
+            positions.push(i);
+          }
+          if(hashes.length){
+            groupBatches++;
+            const tuples=opened.reader.findTuples(hashes);
+            for(let i=0;i<unique.length;i++){
+              const key=unique[i],group=remember(key,view(tuples[i]));
+              for(const position of pending.get(key))result[position]=group;
+            }
+          }
+          return result;
+        },
+        stats:()=>({...domains[name]})});
+    }
+    const readers=Object.fromEntries(nativeMemorySelectionDomains.map(name=>[name,domainReader(name)]));
     return Object.freeze({records,
       domain(name){
         if(!nativeMemorySelectionDomains.includes(name))fail("invalid selection domain");
-        return Object.freeze({get:key=>key===undefined?emptyNativePostingGroup:
-          view(opened.reader.findTuple(nativeMemorySelectionKey(name,key))),
-          stats:()=>({...domains[name]})});
+        return readers[name];
       },
       stats(){
         const keys=opened.reader.stats();
         return {records,groups:directory.objects,values:values.count,fileBytes:descriptor.bytes,
           allocatedBytes:keys.allocatedBytes+digests.length+used,directory:keys,
-          valueReads:reads,valueHits:hits,valueCacheBytes:used,valueDirectoryBytes:digests.length};
+          valueReads:reads,valueHits:hits,valueCacheBytes:used,valueDirectoryBytes:digests.length,
+          groupCacheEntries:groupEntries,groupCacheEstimatedBytes:groupBytes,groupHits,groupMisses,groupBatches};
       },
       close(){
         if(closed)return;closed=true;opened.reader.close();
         if(fd!==undefined){closeSync(fd);fd=undefined;}cache.clear();used=0;
+        for(const groups of Object.values(groupCaches))groups.clear();groupBytes=groupEntries=0;
       }});
   }catch(error){opened?.reader.close();if(fd!==undefined)closeSync(fd);throw error;}
 }
@@ -1457,24 +1519,43 @@ function catalogIdentity(sections){return hashObject([catalogSchema,sections]);}
 // Summary pages reuse the journal's authenticated ordered object format.
 // Verification scans the logical rows once, retaining only page hashes
 // and a temporary numeric shape projection for tuple validation.
-function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false,collectSelections=false}={}){
+const summaryHistorySchema="gs-code/native-memory-summary-history-v1";
+function summaryHistoryCertificate(history,through){
+  const {projectIdentity}=history,recordHash=history.recordHash(through);
+  if(!hash(projectIdentity)||!natural(through)||!hash(recordHash))fail("invalid summary program history");
+  return {schema:summaryHistorySchema,projectIdentity,through,recordHash};
+}
+function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false,collectSelections=false,history}={}){
   if(descriptor?.schema!==summarySchema||!natural(descriptor.revision)||!natural(descriptor.records)||
     !descriptor.records||descriptor.records>0xffffffff||!natural(descriptor.bytes)||!descriptor.bytes||
     !hash(descriptor.recordHash)||base+descriptor.bytes>fileBytes)fail("invalid summary pages descriptor");
-  const pageSize=descriptor.pageSize??nativeObjectPageSize,proof=descriptor.proof,
+  const pageSize=descriptor.pageSize??nativeObjectPageSize,proof=descriptor.proof,validation=proof?.validation,
     pages=Math.ceil(descriptor.records/pageSize),shapeBytes=Math.ceil(descriptor.records/8),
     contentBytes=proof?proof.contentBytes:descriptor.bytes;
   if(!natural(pageSize)||pageSize<1||pageSize>nativeObjectPageSize||
     !natural(contentBytes)||!contentBytes||proof&&(!hash(proof.headerHash)||!hash(proof.directoryHash)||
       !natural(proof.occurrences)||contentBytes+pages*32+shapeBytes!==descriptor.bytes))
     fail("invalid summary page size or proof");
+  let historyValidation;
+  if(validation){
+    if(validation.schema!==summaryHistorySchema||!hash(validation.projectIdentity)||!natural(validation.through)||
+      !hash(validation.recordHash))fail("invalid summary history certificate");
+    if(history){
+      const current=summaryHistoryCertificate(history,validation.through);
+      if(current.projectIdentity!==validation.projectIdentity||current.recordHash!==validation.recordHash)
+        fail("summary program history commitment mismatch");
+      historyValidation=Object.freeze(current);
+    }
+  }
   let fd=openSync(file,"r");
   try{
     const initial=fstatSync(fd,{bigint:true});
     if(initial.size!==BigInt(fileBytes)||pages*24>=contentBytes)fail("summary file size mismatch");
     let prefix,kinds,keys,verified,proofVerified,openingBytes=0,occurrences=0,
       handoffBits=new Uint8Array(shapeBytes),checkedRows=0,
-      selectionProjection=collectSelections?createSelectionProjection():undefined;
+      selectionProjection=collectSelections?createSelectionProjection():undefined,
+      taskFacts=validation&&verifyAll?new Map():undefined;
+    let latestRevision=0;
     if(proof){
       const directory=Buffer.allocUnsafe(pages*32+shapeBytes);
       readExact(fd,directory,0,directory.length,base+contentBytes);
@@ -1499,12 +1580,22 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false,
             prefix[at+1]=prefix[at]+count;kinds[at]=row.kind==="task"?1:2;
             if(row.kind==="handoff")handoffBits[Math.floor(at/8)]|=1<<(at%8);
             keys.write(row.id,at*32,32,"hex");
+            if(taskFacts){
+              validateNativeMemorySummary(row,{revisionHash:history?.revisionHash,taskOf:id=>taskFacts.get(id),
+                restored:true,sharedRow:true});
+              if(row.kind==="task")taskFacts.set(row.id,{kind:"task",revision:row.revision,goalsHash:row.goalsHash});
+              latestRevision=Math.max(latestRevision,row.revision);
+            }
             selectionProjection?.append(row);
           }
         }});
       verified=entry?.[nativeObjectRecordStream];occurrences=prefix[descriptor.records];openingBytes+=contentBytes;
       if(entry?.recordHash!==descriptor.recordHash||verified?.count!==descriptor.records||checkedRows!==descriptor.records)
         fail("summary page fingerprint mismatch");
+      if(taskFacts){
+        if(latestRevision!==validation.through)fail("summary history coverage mismatch");
+        taskFacts.clear();
+      }
       if(proof){
         for(let page=0;page<pages;page++)if(proofVerified.physicalPages.digestAt(page)!==verified.physicalPages.digestAt(page))
           fail("summary proof page mismatch");
@@ -1594,6 +1685,7 @@ function openSharedSummaryPages(file,descriptor,base,fileBytes,{verifyAll=false,
       return result;
     }
     const reader=Object.freeze({length:descriptor.records,at,getMany,shape,pageSize,
+      ...(historyValidation?{historyValidation}:{}),
       pageDigest:page=>verified.physicalPages.digestAt(page),
       *[Symbol.iterator](){
         for(let i=0;i<descriptor.records;i+=pageSize){
@@ -1616,7 +1708,7 @@ function pagedCatalogIdentity(sections,primary,summaries){return hashObject([pag
 const authenticatedCatalogIdentity=(sections,primary,summaries,postings)=>
   postings?hashObject([selectionCatalogSchema,sections,primary,summaries,postings]):
     hashObject([authenticatedCatalogSchema,sections,primary??null,summaries??null]);
-function openSharedMemoryIndex(file,descriptor,{verifyAll=false}={}){
+function openSharedMemoryIndex(file,descriptor,{verifyAll=false,history}={}){
   const sections=descriptor?.sections,sharedSelections=descriptor?.schema===selectionCatalogSchema,
     authenticated=descriptor?.schema===authenticatedCatalogSchema||sharedSelections,
     summaryDescriptor=descriptor?.summaries,primaryDescriptor=descriptor?.primary,selectionDescriptor=descriptor?.postings,
@@ -1643,7 +1735,7 @@ function openSharedMemoryIndex(file,descriptor,{verifyAll=false}={}){
     if(paged){
       const base=sections[0].bytes+sections[1].bytes,
         opened=openSharedSummaryPages(file,summaryDescriptor,base+primaryDescriptor.bytes,descriptor.bytes,
-          {verifyAll:!authenticated||verifyAll,collectSelections:sharedSelections&&verifyAll});
+          {verifyAll:!authenticated||verifyAll,collectSelections:sharedSelections&&verifyAll,history});
       summaryPages=opened.reader;prefix=opened.prefix;kinds=opened.kinds;
       selectionProjection=opened.selectionProjection;opened.selectionProjection=undefined;
       // Verify that the sorted exact-key directory is a bijection to
@@ -1706,8 +1798,10 @@ function openSharedMemoryIndex(file,descriptor,{verifyAll=false}={}){
     selectionProjection?.clear();throw error;
   }
 }
-export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,authenticatedPages=false}={}){
+export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,authenticatedPages=false,history}={}){
   if(!natural(minObjects)||minObjects<1)fail("invalid shared memory index threshold");
+  if(history&&(!hash(history.projectIdentity)||typeof history.revisionHash!=="function"||typeof history.recordHash!=="function"))
+    fail("invalid shared summary history authority");
   return Object.freeze({
     stage(raw,revision){
       // Every location has a 64-character key. Small snapshots cannot
@@ -1745,7 +1839,7 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
         let summaryBytes=0,summaryDescriptor,summaryMetrics,primaryDescriptor,selectionDescriptor;
         if(pagedSummaries){
           primaryDescriptor=streamKeySection(primary,write,authenticatedPages);
-          let emitted=0,occurrences=0;
+          let emitted=0,occurrences=0,latestRevision=0;
           selectionProjection=sharedSelections?createSelectionProjection():undefined;
           const handoffs=authenticatedPages?Buffer.alloc(Math.ceil(summaries.length/8)):undefined,
             summaryBase=base+primaryDescriptor.bytes;
@@ -1759,6 +1853,7 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
                 occurrences+=count;
                 if(row.kind==="handoff")handoffs[emitted>>>3]|=1<<(emitted&7);
               }
+              if(history)latestRevision=Math.max(latestRevision,row.revision);
               selectionProjection?.append(row);
               summaryBytes+=Buffer.byteLength(JSON.stringify(row))+(emitted++?1:0);yield row;
             }
@@ -1767,7 +1862,8 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
           let proof,storedBytes=written.metrics.storedBytes;
           if(written.proof){
             const directory=Buffer.concat([written.proof.pageDigests,handoffs]);
-            proof={contentBytes:storedBytes,headerHash:written.proof.headerHash,directoryHash:shaBytes(directory),occurrences};
+            proof={contentBytes:storedBytes,headerHash:written.proof.headerHash,directoryHash:shaBytes(directory),occurrences,
+              ...(history?{validation:summaryHistoryCertificate(history,latestRevision)}:{})};
             writeExact(fd,directory,summaryBase+storedBytes);storedBytes+=directory.length;
           }
           summaryDescriptor={schema:summarySchema,revision,records:summaries.length,bytes:storedBytes,
@@ -1812,13 +1908,13 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
             // Keep the independently verified descriptor open when the
             // caller is about to adopt this exact immutable generation.
             // Linking the file changes its name/link count, not the bytes.
-            let opened=openSharedMemoryIndex(temporary,descriptor,{verifyAll:true});
+            let opened=openSharedMemoryIndex(temporary,descriptor,{verifyAll:true,history});
             try{
               const file=path.join(directory,fileName(revision,descriptor.digest));
               try{linkSync(temporary,file);}
               catch(error){
                 if(error.code!=="EEXIST")throw error;
-                const existing=openSharedMemoryIndex(file,descriptor,{verifyAll:true});
+                const existing=openSharedMemoryIndex(file,descriptor,{verifyAll:true,history});
                 opened.reader.close();opened=existing;
               }
               syncDirectory(directory);discard();
@@ -1832,7 +1928,7 @@ export function createNativeSharedMemoryIndexCodec(directory,{minObjects=32768,a
     },
     open(descriptor,revision,options){
       if(!hash(descriptor?.digest)||!natural(revision))fail("invalid shared memory checkpoint");
-      return openSharedMemoryIndex(path.join(directory,fileName(revision,descriptor.digest)),descriptor,options);
+      return openSharedMemoryIndex(path.join(directory,fileName(revision,descriptor.digest)),descriptor,{...options,history});
     }
   });
 }

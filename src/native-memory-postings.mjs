@@ -1,10 +1,47 @@
 // Exact semantic selection projection and its mutable ordinal tail.
 // Shared snapshots use this same projection, not a separate query language.
 import {hashObject} from "./snapshot.mjs";
+import {createHash} from "node:crypto";
 const rev=n=>Number.isSafeInteger(n)&&n>=0;
 const fail=message=>{throw new Error("GS agent memory "+message);};
+// A single semantic summary contract serves replay and publication.
+const hash=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
+export const nativeTaskId=(revision,baseline,goalsHash)=>hashObject(["gs-code/native-task-v1",revision,baseline,goalsHash]);
+export function validateNativeMemorySummary(summary,{revisionHash,taskOf,restored=false,sharedRow=false}={}){
+  const {kind,revision,baseline,taskId,functions}=summary??{};
+  if(!rev(revision)||!hash(baseline)||!Array.isArray(functions)||
+    functions.some(n=>typeof n!=="string")||new Set(functions).size!==functions.length)
+    fail("invalid index summary");
+  if(kind==="task"){
+    if(!hash(summary.goalsHash)||!rev(summary.goalCount)||summary.goalCount<1||
+      summary.goalCount<functions.length||!functions.length||taskId!==undefined)fail("invalid task index summary");
+    if(restored){
+      const derived=nativeTaskId(revision,baseline,summary.goalsHash);
+      if((sharedRow||summary.id!==undefined)&&summary.id!==derived)fail("invalid indexed task identity");
+      if(!sharedRow)summary.id=derived;
+    }
+  }else if(kind==="handoff"){
+    if(!hash(summary.candidate)||!rev(summary.operationCount)||summary.operationCount<functions.length||
+      taskId!==undefined&&!hash(taskId))fail("invalid handoff index summary");
+  }else fail("unknown index summary kind");
+  if(!hash(summary.id))fail("invalid index identity");
+  if(revisionHash&&revisionHash(revision)!==baseline)fail("record baseline differs from program history");
+  const task=taskId===undefined?undefined:taskOf?.(taskId);
+  if(taskId!==undefined&&(task?.kind!=="task"||task.revision>revision))fail("missing or incompatible referenced task");
+  if(kind==="handoff"){
+    if(restored&&(sharedRow||summary.goalsHash!==undefined)&&summary.goalsHash!==task?.goalsHash)
+      fail("invalid indexed handoff goal identity");
+    if(task&&!sharedRow)summary.goalsHash=task.goalsHash;
+  }
+  return summary;
+}
 export const nativeMemorySelectionDomains=Object.freeze(["byRevision","byFunction","byGoal","byTask"]);
-export const nativeMemorySelectionKey=(domain,key)=>hashObject(["gs-code/native-memory-selection-key-v1",domain,key]);
+export const nativeMemorySelectionKey=(domain,key)=>{
+  const value=["gs-code/native-memory-selection-key-v1",domain,key];
+  // JSON scalar arrays already have canonical byte order.
+  return typeof domain==="string"&&(typeof key==="string"||typeof key==="number"&&Number.isFinite(key))?
+    createHash("sha256").update(JSON.stringify(value)).digest("hex"):hashObject(value);
+};
 export function* nativeMemorySelectionKeys(summary){
   yield ["byRevision",summary.revision];
   for(const name of summary.functions)yield ["byFunction",name];
@@ -148,6 +185,11 @@ export function createNativeMemoryPostings(){
     shared=undefined;prefixCount=0;
   }
   return Object.freeze({append,get,
+    getMany(keys){
+      if(!shared)return keys.map(local);
+      const prefix=typeof shared.getMany==="function"?shared.getMany(keys):keys.map(key=>shared.get(key));
+      return keys.map((key,i)=>mergeNativePostingGroups(prefix[i],local(key)));
+    },
     // Construction owns only the local groups. A new shared generation
     // is derived from the canonical primary summaries, never from a
     // potentially partial local projection.

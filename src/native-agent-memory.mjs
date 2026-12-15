@@ -11,8 +11,8 @@ import {createNativeMemoryFragments,createMemoryReplayCache} from "./native-memo
 import {nativeObjectPageSize,nativeObjectRecordStream} from "./native-journal-object-pages.mjs";
 import {nativeResourceClient} from "./native-resources.mjs";
 import {createNativeMemoryPostings,nativeMemorySelectionKeys,mergeNativePostingGroups,
-  singletonNativePosting} from "./native-memory-postings.mjs";
-export {createNativeMemoryPostings} from "./native-memory-postings.mjs";
+  singletonNativePosting,nativeTaskId,validateNativeMemorySummary} from "./native-memory-postings.mjs";
+export {createNativeMemoryPostings,nativeTaskId} from "./native-memory-postings.mjs";
 
 const indexSchema="gs-code/native-agent-memory-index-v1";
 const retentionSchema="gs-code/native-agent-memory-retained-v1";
@@ -20,7 +20,6 @@ const hash=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
 const rev=n=>Number.isSafeInteger(n)&&n>=0;
 const fail=message=>{throw new Error("GS agent memory "+message);};
 const exists=file=>{try{return statSync(file);}catch(e){if(e.code==="ENOENT")return undefined;throw e;}};
-export const nativeTaskId=(revision,baseline,goalsHash)=>hashObject(["gs-code/native-task-v1",revision,baseline,goalsHash]);
 function describe(record){
   const {kind,id,revision,baseline}=record;
   if(kind==="task")return {kind,id,revision,baseline,goalsHash:record.goalsHash,
@@ -118,6 +117,10 @@ export function createNativeMemoryRows(){
         identities?.count!==reader.length)fail("invalid shared summary attachment");
       locations.attachShared(identities);shared=reader;
     },
+    exposeValidatedPrefix(count){
+      if(!shared||count!==shared.length||locations.size||tail.length)fail("invalid validated shared prefix");
+      locations.appendShared(count);
+    },
     adoptShared(reader,identities){
       if(reader.length!==locations.size||identities?.count!==reader.length)fail("shared summary adoption count mismatch");
       locations.adoptEncodedShared(identities);shared?.close();shared=reader;tail.length=0;
@@ -134,7 +137,7 @@ export function createNativeMemoryRows(){
     clear(){shared?.close();shared=undefined;tail.length=0;locations.clear();}
   });
 }
-export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5,sharedIndexMinObjects=32768,
+export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,programHistoryAt,handoffSnapshot,autoCompact=true,deduplicateFragments=true,deduplicateExpressions=true,programObjects,shareProgramExpressions=true,indexCheckpoints=true,indexCheckpointMinRecords=256,indexCheckpointMaxRatio=0.5,sharedIndexMinObjects=32768,
   sharedSummaryMinRecords=Math.min(4096,sharedIndexMinObjects),sharedSummaryPageSize=16,
   sharedSelectionMinRecords=Math.max(4096,sharedSummaryMinRecords),authenticatedIndexPages=true,authenticatedSourceMinBytes=1024*1024,resources}){
   const root=path.resolve(directory),identity=hashObject(["gs-code/native-agent-memory-v1",projectIdentity]);
@@ -166,46 +169,24 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
     !rev(sharedSummaryPageSize)||sharedSummaryPageSize<1||sharedSummaryPageSize>nativeObjectPageSize||
     !rev(sharedSelectionMinRecords)||sharedSelectionMinRecords<1)
     fail("invalid index checkpoint configuration");
-  const sharedIndex=createNativeSharedMemoryIndexCodec(path.join(root,"checkpoints"),{minObjects:sharedIndexMinObjects,
-    authenticatedPages:authenticatedIndexPages});
-  let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache,pendingProjection,lifecycleProjection,lastPrefixComparison;
+  const history=typeof programHistoryAt==="function"?{projectIdentity,revisionHash,recordHash:programHistoryAt}:undefined,
+    sharedIndex=createNativeSharedMemoryIndexCodec(path.join(root,"checkpoints"),{minObjects:sharedIndexMinObjects,
+      authenticatedPages:authenticatedIndexPages,history});
+  let journal,head,closed=false,poisoned=false,lastReplay,indexRecovery,restoredPrefix,publicationCache,pendingProjection,lifecycleProjection,lastPrefixComparison,
+    summaryValidation;
   function clearIndexes(){
     index.clear();byRevision.clear();byFunction.clear();byKind.clear();byGoal.clear();byTask.clear();forgottenTaskHandoffs.clear();
     selectionReader?.close();selectionReader=undefined;
     fragments.reset();catalogResident=false;catalogStats=undefined;restoredPrefix=undefined;
-    publicationCache?.clear();publicationCache=undefined;pendingProjection=lifecycleProjection=lastPrefixComparison=undefined;
+    publicationCache?.clear();publicationCache=undefined;pendingProjection=lifecycleProjection=lastPrefixComparison=summaryValidation=undefined;
     retentionHead=undefined;retainedCount=0;retainedPageHashes=[];
   }
   function indexSummary(summary,sequence,restored=false,sharedRow=false){
-    const {kind,revision,baseline,taskId,functions}=summary;
-    if(!rev(revision)||!hash(baseline)||!Array.isArray(functions)||
-      functions.some(n=>typeof n!=="string")||new Set(functions).size!==functions.length||
-      sequence!==index.size+1)fail("invalid index summary");
-    if(kind==="task"){
-      if(!hash(summary.goalsHash)||!rev(summary.goalCount)||summary.goalCount<1||
-        summary.goalCount<functions.length||!functions.length||taskId!==undefined)fail("invalid task index summary");
-      if(restored){
-        const derived=nativeTaskId(revision,baseline,summary.goalsHash);
-        if((sharedRow||summary.id!==undefined)&&summary.id!==derived)fail("invalid indexed task identity");
-        if(!sharedRow)summary.id=derived;
-      }
-    }else if(kind==="handoff"){
-      if(!hash(summary.candidate)||!rev(summary.operationCount)||summary.operationCount<functions.length||
-        taskId!==undefined&&!hash(taskId))fail("invalid handoff index summary");
-    }else fail("unknown index summary kind");
-    const id=summary.id;
-    if(!hash(id))fail("invalid index identity");
-    if(revisionHash(revision)!==baseline)fail("record baseline differs from program history");
-    // Shared prefix keys were checked as a bijection to the ordered
-    // summary rows before adoption. Local rows still prove uniqueness.
+    if(sequence!==index.size+1)fail("invalid index summary sequence");
+    validateNativeMemorySummary(summary,{revisionHash,taskOf:id=>index.get(id)?.summary,restored,sharedRow});
+    const {id,kind}=summary;
+    // The ordered identity directory proves the shared prefix bijection.
     if((!sharedRow&&index.has(id))||forgottenTaskHandoffs.has(id))fail("duplicate durable record");
-    const task=taskId===undefined?undefined:index.get(taskId)?.summary;
-    if(taskId!==undefined&&(task?.kind!=="task"||task.revision>revision))fail("missing or incompatible referenced task");
-    if(kind==="handoff"){
-      if(restored&&(sharedRow||summary.goalsHash!==undefined)&&summary.goalsHash!==task?.goalsHash)
-        fail("invalid indexed handoff goal identity");
-      if(task&&!sharedRow)summary.goalsHash=task.goalsHash;
-    }
     index.set(id,{sequence,summary});
     if(!sharedRow)byKind.append(kind,sequence);
     if(kind==="handoff"&&pendingProjection)pendingProjection.unseen.add(sequence);
@@ -230,8 +211,18 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
       fail("invalid index checkpoint rows");
     if(sharedRows){index.attachShared(sharedRows,raw.readers.identities);attachKind(sharedRows.shape);}
     if(raw.readers?.selections)attachSelections(raw.readers.selections);
-    let sequence=0;
-    for(const summary of summaries)indexSummary(summary,++sequence,true,!!sharedRows);
+    const validation=sharedRows?.historyValidation;
+    if(validation&&raw.readers?.selections){
+      // The publisher checked the same semantic contract on every row.
+      // The current program cursor matches the committed history root.
+      index.exposeValidatedPrefix(summaries.length);
+      summaryValidation={mode:"history-commitment",reusedRows:summaries.length,validatedRows:0,
+        through:validation.through,recordHash:validation.recordHash};
+    }else{
+      let sequence=0;
+      for(const summary of summaries)indexSummary(summary,++sequence,true,!!sharedRows);
+      summaryValidation={mode:"rows",reusedRows:0,validatedRows:sequence};
+    }
     // A shared catalog needs only its routing buffers even during cold
     // replay. Adopt it temporarily for the suffix and release it for
     // read-only sessions at the existing operation boundary.
@@ -801,12 +792,15 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         }
         positions.length=sequences.length=0;
       }
-      for(const taskId of ids){
-        if(result.has(taskId))continue;
-        const selected=[];result.set(taskId,selected);
-        for(const sequence of byTask.get(taskId))if(handoffs.has(sequence)){
-          positions.push(selected);sequences.push(sequence);
-          if(sequences.length===4096)flush();
+      for(let start=0;start<ids.length;start+=4096){
+        const keys=ids.slice(start,start+4096),groups=byTask.getMany(keys);
+        for(let i=0;i<keys.length;i++){
+          const taskId=keys[i];if(result.has(taskId))continue;
+          const selected=[];result.set(taskId,selected);
+          for(const sequence of groups[i])if(handoffs.has(sequence)){
+            positions.push(selected);sequences.push(sequence);
+            if(sequences.length===4096)flush();
+          }
         }
       }
       if(sequences.length)flush();
@@ -886,6 +880,7 @@ export function openNativeAgentMemory(directory,{projectIdentity,revisionHash,ha
         .map(([name,postings])=>[name,postings.stats()]));
       return {records:index.size,primary:index.stats(),indexes,
         ...(lastPrefixComparison?{prefixComparison:lastPrefixComparison}:{}),
+        ...(summaryValidation?{summaryValidation:{...summaryValidation}}:{}),
         ...(lifecycleProjection?{lifecycle:{exceptions:lifecycleProjection.states.size,revision:lifecycleProjection.revision,
           ...lifecycleProjection.last}}:{}),
         ...(selectionReader?{sharedSelections:selectionReader.stats()}:{}),

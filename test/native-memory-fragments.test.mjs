@@ -822,3 +822,56 @@ test("lifecycle exception selections count and filter shared ordinals without lo
     assert.equal(memory.list({state:"retired",limit:0}).total,1);
   }finally{memory.close();}
 });
+
+test("validated program history exposes a complete shared memory prefix without decoding any summary",t=>{
+  const dir=fixture(t),tasks=[],handoffs=[];
+  let epoch=0,baselineChecks=0,historyChecks=0;
+  const config={...opts,indexCheckpointMinRecords:16,indexCheckpointMaxRatio:16,sharedIndexMinObjects:1,
+    sharedSelectionMinRecords:1,authenticatedSourceMinBytes:1,
+    revisionHash:()=>{baselineChecks++;return program.semanticHash;},
+    programHistoryAt:revision=>{historyChecks++;return hashObject(["memory-history-test",epoch,revision]);}};
+  let memory=openNativeAgentMemory(dir,config);
+  try{
+    for(let i=0;i<64;i++){
+      const record=task(i,common);tasks.push(record);memory.putTask(record);
+      handoffs.push(memory.putHandoff({revision:i,baseline:program.semanticHash,
+        candidate:hashObject(["history-handoff",i]),taskId:record.id,operations:[]}));
+    }
+    memory.close();memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list({limit:0}).total,128);
+    assert.equal(memory.fragmentStats().indexRecovery.status,"created");
+    memory.close();baselineChecks=historyChecks=0;
+    memory=openNativeAgentMemory(dir,config);
+    assert.equal(memory.list({limit:0}).total,128);
+    const cold=memory.selectionStorage();
+    assert.equal(cold.summaryValidation.mode,"history-commitment");
+    assert.equal(cold.summaryValidation.reusedRows,128);
+    assert.equal(cold.summaryValidation.validatedRows,0);
+    assert.equal(cold.summaryValidation.through,63);
+    assert.equal(cold.primary.sharedRecords,128);
+    assert.equal(cold.primary.sharedPages.openingDecodedRows,0);
+    assert.equal(cold.primary.sharedPages.reads,0);
+    assert.equal(baselineChecks,0);assert.equal(historyChecks,1);
+    const order=Array.from({length:64},(_,i)=>(i*37)%64);
+    assert.deepEqual([...memory.taskDependents(order.map(i=>tasks[i].id))],
+      order.map(i=>[tasks[i].id,[handoffs[i]]]));
+    assert.equal(memory.list({kind:"task",functionName:"g",limit:0}).total,64);
+    assert.deepEqual(memory.get(tasks[63].id),tasks[63]);
+    const extra=task(64,common);
+    memory.putTask(extra);
+    assert.equal(memory.list({taskId:extra.id,limit:0}).total,1);
+    assert.equal(memory.selectionStorage().primary.localRecords,1);
+    assert.ok(baselineChecks>0);
+    memory.close();baselineChecks=historyChecks=0;epoch++;
+    memory=openNativeAgentMemory(dir,config);
+    // A different program chain cannot reuse the old semantic proof,
+    // even if all of the current semantic baseline values happen to agree.
+    assert.equal(memory.list({limit:0}).total,129);
+    const recovery=memory.fragmentStats().indexRecovery;
+    assert.equal(recovery.status,"rejected",JSON.stringify(recovery));
+    assert.match(recovery.reason,/summary program history commitment mismatch/);
+    assert.ok(baselineChecks>=129);
+    assert.deepEqual(memory.get(tasks[0].id),tasks[0]);
+    assert.deepEqual(memory.get(extra.id),extra);
+  }finally{memory.close();}
+});

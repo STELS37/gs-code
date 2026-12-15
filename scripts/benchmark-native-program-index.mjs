@@ -397,34 +397,55 @@ async function primaryBenchmark(){
       })),scope:"Independent processes load identical synthetic task/handoff summaries from the old full metadata attachment or the paged primary attachment. Includes either full or demand verification and constructing the primary lookup; attachmentOpenMs separately measures opening the attachment before reconstructing the primary lookup. Excludes secondary selection indexes, journal replay and model work. Resident incremental heapUsed plus arrayBuffers and PSS sampled after two GCs; PSS excludes the kernel file cache. File creation untimed. Exact random lookup and full sequential scan checksums agree."},null,2));
   }finally{locations.clear();fragments.clear();nodes.clear();rmSync(root,{recursive:true,force:true});}
 }
+const selectionHistory={projectIdentity:key(-2000000000),revisionHash:()=>primaryBaseline,
+  recordHash:revision=>key(-3000000000-revision)};
 function sharedSelectionWorker(mode,count,root,descriptor){
-  const before=collect(),start=performance.now(),codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1}),
+  const before=collect(),start=performance.now(),codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1,
+      ...(mode==="validated"?{history:selectionHistory}:{})}),
     opened=codec.open(descriptor,0),primary=createNativeMemoryRows(),selection=opened.readers.selections,
     domains=Object.fromEntries(nativeMemorySelectionDomains.map(name=>[name,
-      mode==="shared"?selection.domain(name):createNativeMemoryPostings()]));
+      mode==="local"?createNativeMemoryPostings():selection.domain(name)]));
   try{
     primary.attachShared(opened.readers.summaries,opened.readers.identities);
     let sequence=0;
-    for(const summary of opened.metadata.summaries){
+    if(mode==="validated"){
+      assert.ok(opened.readers.summaries.historyValidation);
+      primary.exposeValidatedPrefix(count);sequence=count;
+    }else for(const summary of opened.metadata.summaries){
       primary.set(summary.id,{sequence:++sequence,summary});
       if(mode==="local")for(const [domain,value] of nativeMemorySelectionKeys(summary))domains[domain].append(value,sequence);
     }
     assert.equal(sequence,count);
+    const summaryPagesRead=opened.readers.summaries.stats().reads;
     opened.readers.fragments.close();opened.readers.expressions.close();
     globalThis.selectionCatalogRoots={primary,domains,selection};
-    const buildMs=performance.now()-start,after=collect(),at=performance.now();
+    const buildMs=performance.now()-start,after=collect(),queries=Array.from({length:2048},(_,i)=>
+      primaryRow((Math.imul(i+1,2654435761)>>>0)%count)),at=performance.now();
     let checksum=0;
-    for(let i=0;i<2048;i++){
-      const ordinal=(Math.imul(i+1,2654435761)>>>0)%count,row=primaryRow(ordinal);
+    for(const row of queries){
       const revision=domains.byRevision.get(row.revision),fn=domains.byFunction.get(row.functions[0]),
         goal=domains.byGoal.get(row.goalsHash),task=domains.byTask.get(row.taskId??row.id);
       for(const n of revision)if(fn.has(n)&&goal.has(n))checksum+=n;
       for(const n of task)if(goal.has(n))checksum+=n;
       checksum+=fn.size+goal.size+task.size;
     }
-    return {buildMs,queryMs:performance.now()-at,checksum,
+    const queryMs=performance.now()-at,pointStorage=selection?.stats(),batchAt=performance.now(),
+      revisionGroups=domains.byRevision.getMany(queries.map(row=>row.revision)),
+      functionGroups=domains.byFunction.getMany(queries.map(row=>row.functions[0])),
+      goalGroups=domains.byGoal.getMany(queries.map(row=>row.goalsHash)),
+      taskGroups=domains.byTask.getMany(queries.map(row=>row.taskId??row.id));
+    let batchChecksum=0;
+    for(let i=0;i<queries.length;i++){
+      const revision=revisionGroups[i],fn=functionGroups[i],goal=goalGroups[i],task=taskGroups[i];
+      for(const n of revision)if(fn.has(n)&&goal.has(n))batchChecksum+=n;
+      for(const n of task)if(goal.has(n))batchChecksum+=n;
+      batchChecksum+=fn.size+goal.size+task.size;
+    }
+    const batchMs=performance.now()-batchAt;
+    assert.equal(batchChecksum,checksum);
+    return {buildMs,queryMs,batchMs,checksum,summaryPagesRead,
       delta:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-before[k]])),
-      ...(selection?{shared:selection.stats()}:{}),
+      ...(selection?{shared:selection.stats(),pointStorage}:{}),
       groups:Object.fromEntries(nativeMemorySelectionDomains.map(name=>[name,domains[name].stats()]))};
   }finally{opened.reader.close();primary.clear();}
 }
@@ -432,9 +453,9 @@ async function sharedSelectionBenchmark(){
   const count=Number(args[1]??100000),agents=Number(args[2]??4),repeats=Number(args[3]??3);
   if(![count,agents,repeats].every(n=>Number.isSafeInteger(n)&&n>0))throw new Error("Invalid shared selection benchmark dimensions");
   const root=mkdtempSync(path.join(tmpdir(),"gs-selection-catalog-bench-")),exec=promisify(execFile),script=fileURLToPath(import.meta.url),
-    codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1,authenticatedPages:true}),
+    codec=createNativeSharedMemoryIndexCodec(root,{minObjects:1,authenticatedPages:true,history:selectionHistory}),
     keys=createNativeProgramLocations(),fragments=createNativeHashTupleIndex(2),nodes=createNativeHashTupleIndex(3),
-    descriptors={},runs={local:[],shared:[]};
+    descriptors={},runs={local:[],shared:[],validated:[]};
   try{
     const summaries=Array.from({length:count},(_,i)=>primaryRow(i));
     for(const row of summaries)keys.appendVerified(row.id);
@@ -444,8 +465,9 @@ async function sharedSelectionBenchmark(){
       const staged=codec.stageDirect({...snapshot,sharedSelections:mode==="shared"},0);
       try{staged.publish();descriptors[mode]=staged.descriptor;}finally{staged.discard();}
     }
-    summaries.length=0;keys.clear();
-    for(let i=0;i<repeats;i++)for(const mode of i%2?["shared","local"]:["local","shared"]){
+    descriptors.validated=descriptors.shared;summaries.length=0;keys.clear();
+    const modes=Object.keys(runs);
+    for(let i=0;i<repeats;i++)for(const mode of i%2?modes.slice().reverse():modes){
       const batch=await Promise.all(Array.from({length:agents},()=>exec(process.execPath,["--expose-gc",script,
         "--shared-selection-worker",mode,String(count),root,JSON.stringify(descriptors[mode])])));
       runs[mode].push(batch.map(({stdout})=>JSON.parse(stdout)));
@@ -456,9 +478,10 @@ async function sharedSelectionBenchmark(){
       result:Object.fromEntries(Object.entries(runs).map(([mode,batches])=>{
         const rows=batches.flat(),sum=(batch,k)=>batch.reduce((n,r)=>n+r.delta[k],0);
         return [mode,{buildMs:median(rows.map(r=>r.buildMs)),queryMs:median(rows.map(r=>r.queryMs)),
+          batchMs:median(rows.map(r=>r.batchMs)),summaryPagesRead:median(rows.map(r=>r.summaryPagesRead)),
           memory:median(batches.map(b=>sum(b,"accounted"))),pss:median(batches.map(b=>sum(b,"pss"))),
-          fileBytes:descriptors[mode].bytes,groups:rows[0].groups,...(rows[0].shared?{shared:rows[0].shared}:{})}];
-      })),scope:"Same authenticated primary summary catalog and record sequence reconstruction in independent workers; local adaptive secondary groups versus shared authenticated groups. Includes secondary setup, excludes model, journal replay and program-baseline validation. Memory is summed incremental heapUsed plus arrayBuffers after two GCs; PSS excludes kernel file cache. Query checksums agree. File creation untimed."},null,2));
+          fileBytes:descriptors[mode].bytes,groups:rows[0].groups,...(rows[0].shared?{shared:rows[0].shared,pointStorage:rows[0].pointStorage}:{})}];
+      })),scope:"Identical synthetic summaries and exact mixed filters in independent workers: local groups, shared groups with row reconstruction, and the same shared groups with an authenticated synthetic program-history commitment. Excludes model and journal replay. Memory is summed incremental heapUsed plus arrayBuffers after two GCs; PSS excludes kernel file cache. Both point and batch timings exclude demand construction; batch demand follows the identical point queries. Checksums agree. File creation untimed."},null,2));
   }finally{keys.clear();fragments.clear();nodes.clear();rmSync(root,{recursive:true,force:true});}
 }
 if(args[0]==="--shared-selection-worker"){
