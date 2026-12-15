@@ -5,6 +5,7 @@ import {compileNative,validateNativeProgram,nativeFunctionTotal,nativeArguments}
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {compileNativeRecordBuffer} from "./native-record-buffer.mjs";
 import {machineValueArena} from "./native-machine-storage.mjs";
+import {machineDemandSchedule} from "./native-machine-schedule.mjs";
 import {readSelfhostSource,integerArenaModule} from "./selfhost/modules.mjs";
 import {hashObject} from "./snapshot.mjs";
 
@@ -54,7 +55,7 @@ function inlineGraph(program,fn,parameters){
   }
   return expand(fn,parameters);
 }
-function planIntegerArena(program,fn,capacities,reuse){
+function planIntegerArena(program,fn,capacities,reuse,lazy){
   const parameters=shareNativeExpressionRoots(capacities.map(p=>({op:"var",type:p.type,name:p.name}))),
     root=inlineGraph(program,fn,parameters),nodes=[],ids=new Map();
   for(const [i,p] of parameters.entries()){
@@ -77,10 +78,16 @@ function planIntegerArena(program,fn,capacities,reuse){
     nodes.push({op:e.op,type:e.type,bits,limbs,words:limbs+1,inputs,...(e.op==="literal"?{value:e.value}:{})});
     ids.set(e,id);return id;
   })[0];
-  const storage=machineValueArena(nodes,result,{prefix:1,reuse});
+  const schedule=machineDemandSchedule(nodes,result,{lazy}),
+    remap=new Map(schedule.order.map((old,i)=>[old,i])),
+    ordered=schedule.order.map(i=>({...nodes[i],inputs:nodes[i].inputs.map(j=>remap.get(j)),
+      guard:nodes[i].initial?1:schedule.demand[i]})),
+    lifetimes=ordered.map((n,i)=>({...n,inputs:[...new Set([...n.inputs,...schedule.extra[schedule.order[i]].map(j=>remap.get(j))])]})),
+    output=remap.get(result),storage=machineValueArena(lifetimes,output,{prefix:1,reuse});
   if(storage.words>2147483648)fail("integer arena exceeds the 32-bit byte address domain");
-  const values=nodes.map((n,i)=>Object.freeze({...n,offset:storage.offsets[i]}));
-  return {values,result,storage};
+  const values=ordered.map((n,i)=>Object.freeze({...n,offset:storage.offsets[i]})),
+    guards=schedule.guards.map(g=>g.kind==="ref"?{...g,a:remap.get(g.a)}:g);
+  return {values,result:output,storage,guards,promoted:schedule.promoted};
 }
 function encodeWords(n,limbs){
   n=BigInt(n);const words=[n<0n?1:0];if(n<0n)n=-n;
@@ -88,25 +95,46 @@ function encodeWords(n,limbs){
   if(n!==0n)fail("integer exceeds physical limb capacity");
   return words;
 }
-function emitArenaSource(plan,fn){
-  const {values}=plan,steps=[];
+function emitArenaSource(plan){
+  const {values,guards}=plan,steps=[],declarations=[];
+  function guardSource(root){
+    if(root<2)return root===1?"true":"false";
+    const seen=new Set(),pending=[root];
+    while(pending.length){
+      const id=pending.pop();if(id<2||seen.has(id))continue;seen.add(id);
+      const g=guards[id];if(g.kind!=="ref")pending.push(g.a,...(g.b===undefined?[]:[g.b]));
+    }
+    const name=id=>id===0?"false":id===1?"true":"g"+id;
+    const definitions=[...seen].sort((a,b)=>a-b).map(id=>{
+      const g=guards[id],expr=g.kind==="ref"?"bi_truth(s,"+values[g.a].offset+")":
+        g.kind==="not"?"!"+name(g.a):name(g.a)+(g.kind==="and"?"&&":"||")+name(g.b);
+      return name(id)+"="+expr;
+    });
+    return "(let "+definitions.join(",")+" in "+name(root)+")";
+  }
   // A bounded declaration chain prevents a large source DAG from
   // becoming a single deeply nested mutable call expression.
   for(const v of values){
     if(v.initial)continue;
     const d=v.offset,n=v.limbs,args=v.inputs.map(i=>values[i]),
-      [a,b,c]=args,slot=x=>x.offset+","+x.limbs;
+      [a,b,c]=args,slot=x=>x.offset+","+x.limbs,local=[];
     if(v.op==="literal"){
       const words=encodeWords(v.type==="bool"?BigInt(v.value):v.value,n);
-      for(const [i,w] of words.entries())steps.push(s=>"ints_set("+s+","+(d+i)+","+w+")");
-    }else if(v.op==="add"||v.op==="sub")steps.push(s=>"bi_add("+s+","+d+","+n+","+slot(a)+","+slot(b)+","+(v.op==="sub")+")");
-    else if(v.op==="mul")steps.push(s=>"bi_mul("+s+","+d+","+n+","+slot(a)+","+slot(b)+")");
-    else if(v.op==="neg")steps.push(s=>"bi_neg("+s+","+d+","+n+","+slot(a)+")");
-    else if(v.op==="if")steps.push(s=>"bi_choose("+s+","+d+","+n+","+a.offset+","+slot(b)+","+slot(c)+")");
-    else if(Object.hasOwn(comparison,v.op))steps.push(s=>"bi_compare("+s+","+d+","+slot(a)+","+slot(b)+","+comparison[v.op]+")");
-    else if(Object.hasOwn(logic,v.op))steps.push(s=>"bi_logic("+s+","+d+","+a.offset+","+(b??a).offset+","+logic[v.op]+")");
+      for(const [i,w] of words.entries())local.push(s=>"ints_set("+s+","+(d+i)+","+w+")");
+    }else if(v.op==="add"||v.op==="sub")local.push(s=>"bi_add("+s+","+d+","+n+","+slot(a)+","+slot(b)+","+(v.op==="sub")+")");
+    else if(v.op==="mul")local.push(s=>"bi_mul("+s+","+d+","+n+","+slot(a)+","+slot(b)+")");
+    else if(v.op==="neg")local.push(s=>"bi_neg("+s+","+d+","+n+","+slot(a)+")");
+    else if(v.op==="if")local.push(s=>"bi_choose("+s+","+d+","+n+","+a.offset+","+slot(b)+","+slot(c)+")");
+    else if(Object.hasOwn(comparison,v.op))local.push(s=>"bi_compare("+s+","+d+","+slot(a)+","+slot(b)+","+comparison[v.op]+")");
+    else if(Object.hasOwn(logic,v.op))local.push(s=>"bi_logic("+s+","+d+","+a.offset+","+(b??a).offset+","+logic[v.op]+")");
+    if(v.guard===1)steps.push(...local);
+    else if(v.guard!==0){
+      const name="bi_guarded_"+declarations.length,body=local.reduce((s,step)=>step(s),"s");
+      declarations.push("fn "+name+"(s:ints)->ints="+guardSource(v.guard)+"?"+body+":s;");
+      steps.push(s=>name+"("+s+")");
+    }
   }
-  const declarations=[],chunks=[];
+  const chunks=[];
   for(let i=0;i<steps.length;i+=32){
     const name="bi_execute_"+chunks.length,body=steps.slice(i,i+32).reduce((s,step)=>step(s),"s");
     declarations.push("fn "+name+"(s:ints)->ints="+body+";");chunks.push(name);
@@ -119,15 +147,17 @@ function emitArenaSource(plan,fn){
   declarations.push("fn bi_execute(s:ints)->ints="+valid+"?ints_set("+body+",0,1):s;");
   return declarations.join("\n");
 }
-export function compileNativeIntegerArena(input,name,{argumentBits,reuse=true,target="x86_64-sysv",registerAllocation=true}={}){
+export function compileNativeIntegerArena(input,name,{argumentBits,reuse=true,lazy=true,target="x86_64-sysv",registerAllocation=true}={}){
   const {program,fn}=sourceFunction(input,name),capacities=argumentCapacity(fn,argumentBits),
-    plan=planIntegerArena(program,fn,capacities,reuse),source=emitArenaSource(plan,fn),
+    plan=planIntegerArena(program,fn,capacities,reuse,lazy),source=emitArenaSource(plan),
     projected=compileNative(kernelSource()+"\n"+source,{schema:program.schema}),
     machine=compileNativeRecordBuffer(projected,{target,registerAllocation,entries:["bi_execute"],
       fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.storage.words,maximumRecords:plan.storage.words});
   const arena=Object.freeze({words:plan.storage.words,bytes:plan.storage.words*2,
     parameters:Object.freeze(plan.values.filter(v=>v.initial)),result:plan.values[plan.result],
-    values:Object.freeze(plan.values),peakLiveWords:plan.storage.peakLiveWords,reusedWords:plan.storage.reusedWords,
+    values:Object.freeze(plan.values),guards:Object.freeze(plan.guards),promotedDemands:plan.promoted,
+    guardedOperations:plan.values.filter(v=>!v.initial&&v.guard!==1).length,
+    peakLiveWords:plan.storage.peakLiveWords,reusedWords:plan.storage.reusedWords,
     operationCount:plan.values.filter(v=>!v.initial&&v.op!=="literal").length});
   return {...machine,schema:"gs-code/native-integer-arena-v1",semanticHash:program.semanticHash,
     functionName:name,functionSemanticHash:fn.semanticHash,projectionHash:projected.semanticHash,

@@ -2492,11 +2492,23 @@ certificate for the wide-integer algorithm.
 The new ABI specializes a caller-owned finite arena; it does not
 change existing word-returning machine interfaces. The current
 projection executes total scalar arithmetic DAGs, including conditional
-and Boolean values. Its total branch dependencies are currently
-scheduled eagerly. It uses schoolbook multiplication and static
-last-use lifetimes, rather than arbitrary-precision heap allocation
-for every recursive typed collection or a dynamically branching
-allocation schedule.
+and Boolean values. Demand is propagated backward through the shared
+graph, with short-circuit gates for conditional and logical operands.
+The machine schedule places condition values before guarded effects
+and counts their last uses in the same arena allocator. A cycle
+introduced by shared guard dependencies is resolved by conservatively
+promoting a blocked data-ready total value to unconditional demand;
+the original mathematical result remains unchanged. Unselected guarded
+transitions do not write their destination. The `lazy:false` option
+retains the eager total schedule for comparison. Direct machine tests
+use nonzero sentinel bytes to establish omitted branch writes, and
+80 generated shared Boolean DAGs over all 16 input assignments check
+that every actually read dependency was initialized.
+
+The arena uses schoolbook multiplication and static last-use lifetimes.
+General heap allocation for arbitrary-precision values inside recursive
+typed collections, and branch-specific physical capacity reduction,
+remain separate physical lowering work.
 
 #### Recursive physical equality, streaming and result arenas
 

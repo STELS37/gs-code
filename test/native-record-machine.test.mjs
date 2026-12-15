@@ -885,3 +885,73 @@ test("GS integer limb source establishes shape contracts and the exact carry law
     assert.equal(proof.functions.find(x=>x.name==="bi_high").status,"proven");
   }finally{await solver.close();}
 });
+
+test("wide integer machine demands omit unselected branch writes and preserve shared conditions",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {compileNativeIntegerArena,packNativeIntegerArena,unpackNativeIntegerArena}=await import("../src/native-integer-arena.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-wide-demand-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const p=compileNative([
+    "fn lazy(x:int,y:int,c:bool)=c?let z=x*y in z*z:x-y;",
+    "fn shared(x:int,y:int,c:bool,d:bool)=let z=x*y,q=z>x in (c&&q)?(d?z+x:y-z):(d?x-y:z);",
+    "fn decision(x:int,y:int,c:bool,d:bool)=let z=x*y,q=z>x in (c||q)&&(d||!q);"
+  ].join("\n"));
+  for(const name of ["lazy","shared","decision"]){
+    const options={argumentBits:129,reuse:false},wasm=compileNativeIntegerArena(p,name,{...options,target:"wasm"}),
+      machine=compileNativeIntegerArena(p,name,options),eager=compileNativeIntegerArena(p,name,{...options,lazy:false,target:"wasm"});
+    assert.ok(wasm.arena.guardedOperations>0,name);
+    const c={machine,records:[]},size=wasm.arena.bytes,memory=new WebAssembly.Memory({initial:1}),
+      bytes=new Uint8Array(memory.buffer,0,size),
+      run=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports[wasm.entry],
+      em=new WebAssembly.Memory({initial:1}),er=new Uint8Array(em.buffer,0,eager.arena.bytes),
+      ef=new WebAssembly.Instance(new WebAssembly.Module(eager.bytes),{env:{memory:em}}).exports[eager.entry];
+    for(const x of [0n,1n,-1n,(1n<<128n)-1n])for(const y of [-3n,0n,5n])for(const flag of [false,true])for(const d of name==="lazy"?[null]:[false,true]){
+      const args={x,y,c:flag,...(d===null?{}:{d})},want=runNativeProgram(p,name,args);
+      bytes.set(packNativeIntegerArena(wasm,args));er.set(packNativeIntegerArena(eager,args));
+      // Non-live destinations start with nonzero garbage, not accidental
+      // default values. A skipped multiply must leave every byte intact.
+      for(const v of wasm.arena.values)if(!v.initial)bytes.fill(0x6b,2*v.offset,2*(v.offset+v.words));
+      const before=Buffer.from(bytes);
+      assert.equal(run(wasm.arena.words),1);assert.equal(ef(eager.arena.words),1);
+      assert.equal(unpackNativeIntegerArena(wasm,bytes),want);assert.equal(unpackNativeIntegerArena(eager,er),want);
+      if(name==="lazy"&&!flag)for(const v of wasm.arena.values.filter(v=>v.op==="mul")){
+        assert.deepEqual(Buffer.from(bytes.slice(2*v.offset,2*(v.offset+v.words))),before.subarray(2*v.offset,2*(v.offset+v.words)));
+      }
+      const row=Buffer.concat([u32(size),u32(1),u64(size),u64(1),u64(0),u64(wasm.arena.words),before,Buffer.from(bytes)]);
+      c.records.push(Buffer.concat([u32(machine.entrypoints[machine.entry]),row]));
+    }
+    execute(dir,name+"-demand",c);
+  }
+});
+
+test("guarded demand schedules evaluate only initialized dependencies across shared Boolean DAGs",async()=>{
+  const {machineDemandSchedule}=await import("../src/native-machine-schedule.mjs");
+  let seed=17;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};
+  for(let graph=0;graph<80;graph++){
+    const nodes=Array.from({length:4},()=>({op:"var",type:"bool",initial:true,inputs:[]}));
+    for(let i=4;i<24;i++){
+      const op=["if","and","or","not","eq"][random(5)],arity=op==="if"?3:op==="not"?1:2;
+      nodes.push({op,type:"bool",inputs:Array.from({length:arity},()=>random(i))});
+    }
+    const output=nodes.length-1,plan=machineDemandSchedule(nodes,output);
+    assert.equal(new Set(plan.order).size,nodes.length);
+    function evaluate(n,read){
+      const a=n.inputs[0],b=n.inputs[1],c=n.inputs[2];
+      return n.op==="if"?read(a)?read(b):read(c):n.op==="and"?read(a)&&read(b):
+        n.op==="or"?read(a)||read(b):n.op==="not"?!read(a):read(a)===read(b);
+    }
+    for(let mask=0;mask<16;mask++){
+      const initial=Array.from({length:4},(_,i)=>!!(mask&(1<<i))),eager=initial.slice();
+      for(let i=4;i<nodes.length;i++)eager[i]=evaluate(nodes[i],j=>eager[j]);
+      const actual=new Map(initial.map((x,i)=>[i,x])),read=i=>{assert.ok(actual.has(i),"uninitialized value "+i);return actual.get(i);};
+      function guard(id){
+        const g=plan.guards[id];
+        return g.kind==="true"?true:g.kind==="false"?false:g.kind==="ref"?read(g.a):
+          g.kind==="not"?!guard(g.a):g.kind==="and"?guard(g.a)&&guard(g.b):guard(g.a)||guard(g.b);
+      }
+      for(const i of plan.order)if(!nodes[i].initial&&guard(plan.demand[i]))actual.set(i,evaluate(nodes[i],read));
+      assert.equal(read(output),eager[output]);
+    }
+  }
+});

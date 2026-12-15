@@ -130,6 +130,92 @@ export function machineScheduleNamed(order,result,name,{maxStates=32768}={}){
     name==="minimum-peak"?exactOrder(order,result,maxStates):undefined;
   return nodes?{name,order:nodes,...machineSchedulePressure(nodes,result)}:undefined;
 }
+// Guarded demand over a pure, total expression DAG. A condition is
+// evaluated before any operation whose demand refers to it. When a
+// shared value introduces a guard dependency cycle, its demand can be
+// widened to unconditional: exact totality makes that widening safe.
+// Guards form their own shared DAG, not an enumeration of branch paths.
+export function machineDemandSchedule(nodes,result,{lazy=true}={}){
+  const guards=[{kind:"false"},{kind:"true"}],intern=new Map(),forced=new Set();
+  function make(kind,a,b){
+    if(kind==="ref"&&nodes[a].op==="literal"&&nodes[a].type==="bool")return nodes[a].value?1:0;
+    if(kind==="not"){
+      if(a<2)return 1-a;
+      if(guards[a].kind==="not")return guards[a].a;
+    }
+    const complementary=(x,y)=>guards[x].kind==="not"&&guards[x].a===y||
+      guards[y].kind==="not"&&guards[y].a===x;
+    if(kind==="and"){
+      if(a===0||b===0)return 0;
+      if(a===1)return b;if(b===1||a===b)return a;
+      if(complementary(a,b))return 0;
+    }
+    if(kind==="or"){
+      if(a===1||b===1)return 1;
+      if(a===0)return b;if(b===0||a===b)return a;
+      if(complementary(a,b))return 1;
+      const x=guards[a],y=guards[b];
+      if(x.kind==="and"&&y.kind==="and"&&x.a===y.a&&complementary(x.b,y.b))return x.a;
+      // A demand already present at a dominator absorbs a narrower use.
+      if(guards[a].kind==="and"&&(guards[a].a===b||guards[a].b===b))return b;
+      if(guards[b].kind==="and"&&(guards[b].a===a||guards[b].b===a))return a;
+    }
+    const key=kind+":"+a+":"+b;
+    if(!intern.has(key)){intern.set(key,guards.length);guards.push({kind,a,...(b===undefined?{}:{b})});}
+    return intern.get(key);
+  }
+  function dependencies(id){
+    const seen=new Set(),refs=new Set(),pending=[id];
+    while(pending.length){
+      const g=pending.pop();if(seen.has(g))continue;seen.add(g);
+      const n=guards[g];
+      if(n.kind==="ref")refs.add(n.a);
+      else if(n.kind==="not")pending.push(n.a);
+      else if(n.kind==="and"||n.kind==="or")pending.push(n.a,n.b);
+    }
+    return [...refs];
+  }
+  for(;;){
+    const demand=nodes.map(()=>lazy?0:1);demand[result]=1;
+    for(const i of forced)demand[i]=1;
+    for(let i=nodes.length-1;i>=0;i--){
+      const n=nodes[i],g=demand[i];
+      for(const [j,child] of n.inputs.entries()){
+        let use=g;
+        if(n.op==="if"&&j>0||["and","or"].includes(n.op)&&j===1){
+          const c=make("ref",n.inputs[0]),positive=n.op==="if"?j===1:n.op==="and";
+          use=make("and",g,positive?c:make("not",c));
+        }
+        demand[child]=make("or",demand[child],use);
+      }
+    }
+    const extra=nodes.map((n,i)=>n.initial?[]:dependencies(demand[i])),
+      prerequisites=nodes.map((n,i)=>[...new Set([...n.inputs,...extra[i]])]),
+      remaining=prerequisites.map(xs=>xs.length),users=nodes.map(()=>[]);
+    for(const [i,xs] of prerequisites.entries())for(const x of xs)users[x].push(i);
+    const order=[],ready=[];
+    function release(i){
+      order.push(i);for(const j of users[i])if(!--remaining[j])ready.push(j);
+    }
+    // Arguments are admitted together, before any effect.
+    for(let i=0;i<nodes.length;i++)if(nodes[i].initial)release(i);
+    for(let i=0;i<nodes.length;i++)if(!nodes[i].initial&&!prerequisites[i].length)ready.push(i);
+    while(ready.length){
+      ready.sort((a,b)=>b-a);
+      const i=ready.pop();if(!nodes[i].initial)release(i);
+    }
+    if(order.length===nodes.length)return {order,guards,demand,extra,promoted:forced.size};
+    const done=new Set(order);
+    // Widen only the earliest blocked data-ready value. Its ordinary
+    // operands are already available, so the next schedule progresses
+    // without unnecessarily promoting unrelated lazy alternatives.
+    const candidate=nodes.findIndex((n,i)=>!done.has(i)&&!forced.has(i)&&
+      n.inputs.every(j=>done.has(j))&&extra[i].some(j=>!done.has(j)));
+    if(candidate<0)throw Error("Invalid machine demand dependency graph");
+    forced.add(candidate);
+  }
+}
+
 export function machineScheduleCandidates(order,result,{registers,maxStates=32768}={}){
   const variants=[],keys=new Set();
   const add=(name,nodes)=>{
