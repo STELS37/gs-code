@@ -103,13 +103,16 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
 // and fallback evaluation and report the exact physical value once.
 // The occurrence budget bounds expanded execution of shared subtrees;
 // complex graphs remain on the ordinary evaluator.
-export function compileNativeObservedTerm(root,parameters){
+export function compileNativeObservedTerm(root,parameters,resolveLeaf){
   const slots=new Map(parameters.map((p,i)=>[p.name,i])),plans=new Map();
   let work=0;
   function lower(e,depth=0){
     if(depth>128||++work>2048)return;
     if(plans.has(e))return plans.get(e);
-    let run,cost=1;
+    let run=resolveLeaf?.(e),cost=1;
+    if(run){
+      const plan={run,cost};plans.set(e,plan);return plan;
+    }
     if(e.op==="literal"&&["int","bool"].includes(e.type)){
       const v=e.type==="int"?BigInt(e.value):e.value;run=()=>v;
     }else if(e.op==="var"&&slots.has(e.name)){

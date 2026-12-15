@@ -2304,7 +2304,7 @@ test("observed projections carry data-defined dependencies through derived captu
     t=Array.from({length:n},(_,i)=>String(i%2048)),u=Array.from({length:n},(_,i)=>String(i%19-9)),
     state={s,t,u},req=["f","g"].map(fn=>namedRequest(fn,{s:"s",t:"t",u:"u"})),
     resources=createNativeResourcePool({maxBytes:24*1024*1024}),
-    demand=createNativeRevisionDemand({resources,maxMemoBytes:20*1024*1024});
+    demand=createNativeRevisionDemand({resources,maxMemoBytes:20*1024*1024,observedPull:false});
   const get=(a,x,f)=>BigInt(a[Number(x)]??f);
   function check(r){
     const derived=t.map(v=>get(u,v,-1n)),expected=[
@@ -2653,4 +2653,170 @@ test("pull capture selection preserves eager partial-map failures and nonlinear 
   ].join("\n"));
   t[n-1]="-1"; // never selected by the consuming fold, but eager partial map must fail
   assert.throws(()=>runNativeSequenceDemand(partial,req,{initial},options),/precondition/i);
+});
+
+test("one epoch shares exact virtual coordinates between roots, compound scalar demands and direct reads",()=>{
+  const source=offset=>[
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1)+"+offset+";",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i;",
+    "fn step2(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*(i+1);",
+    "fn first(s:ints,t:ints,u:ints)->int=fold(step,s,7,lookup(t,u));",
+    "fn second(s:ints,t:ints,u:ints)->int=fold(step2,s,11,lookup(t,u));",
+    "fn peek(t:ints,u:ints,j:int)->int=ints_get(lookup(t,u),j,-7);",
+    "fn size(t:ints,u:ints)->int=ints_len(lookup(t,u));",
+    "fn compound(s:ints,t:ints,u:ints,flag:bool)->int=first(s,t,u)+(flag?second(s,t,u):size(t,u));",
+    "fn lazy(s:ints,t:ints,u:ints,flag:bool)->int=flag?first(s,t,u):size(t,u);"
+  ].join("\n");
+  let p=graph(source("0"));
+  const n=4096,m=8192,
+    s=Array.from({length:n},(_,i)=>String(i%64)),
+    q=Array.from({length:n},(_,i)=>String(i%64+32)),
+    t=Array.from({length:m},(_,i)=>String(i%2048)),
+    u=Array.from({length:m},(_,i)=>String(i%19-9)),
+    initial={s,q,t,u},req=[
+      namedRequest("peek",{t:"t",u:"u"},{j:17}),
+      namedRequest("first",{s:"s",t:"t",u:"u"}),
+      namedRequest("second",{s:"q",t:"t",u:"u"}),
+      namedRequest("compound",{s:"s",t:"t",u:"u"},{flag:false})
+    ],options={resources:false,maxMemoBytes:4*1024*1024};
+  let offset=0n;
+  const cell=i=>BigInt(u[Number(t[i])]??-1)+offset,
+    first=()=>s.reduce((a,v,i)=>a+cell(Number(v))*BigInt(i),7n),
+    second=()=>q.reduce((a,v,i)=>a+cell(Number(v))*BigInt(i+1),11n),
+    expected=()=>[cell(17),first(),second(),first()+BigInt(t.length)];
+  let r=runNativeSequenceDemand(p,req,{initial},options);
+  assert.deepEqual(r.epochs[0].values,expected());
+  assert.equal(r.execution.observedPullDemands,4);
+  assert.equal(r.execution.observedPullFolds,2);
+  assert.equal(r.execution.observedPullFoldHits,1);
+  assert.equal(r.execution.observedPullProjectedRows,96);
+  assert.ok(r.execution.observedPullSharedViews>=3);
+  assert.ok(r.execution.observedPullSharedHits>=96);
+  assert.equal(r.execution.observedPhysicalReads,192);
+  assert.equal(r.execution.observedPackedPoints,0);
+  const lazyReq=[namedRequest("lazy",{s:"s",t:"t",u:"u"},{flag:false})];
+  r=runNativeSequenceDemand(p,lazyReq,{initial},options);
+  assert.deepEqual(r.epochs[0].values,[BigInt(m)]);
+  assert.equal(r.execution.observedPullDemands,1);
+  assert.equal(r.execution.observedPullFolds,0);
+  assert.equal(r.execution.observedPullProjectedRows,0);
+  assert.equal(r.execution.observedPullWorkspaceBytes,0);
+  const d=createNativeRevisionDemand(options);
+  try{
+    r=d.run(p,req,{initial});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullProjectedRows,96);
+    assert.equal(r.execution.observedPhysicalReads,192);
+    assert.ok(r.execution.observedPullSharedHits>0);
+    assert.ok(r.execution.observedPullEvidenceReplays>0);
+    u[17]="123";
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{u:{length:m,edits:[[17,1,["123"]]]}}]});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullProjectedRows,1);
+    assert.equal(r.execution.observedPatchedRows,n/64);
+    assert.equal(r.execution.observedPhysicalReads,2);
+    u[m-1]="87";
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{u:{length:m,edits:[[m-1,1,["87"]]]}}]});
+    assert.deepEqual(r.epochs[0].values,expected());
+    // The direct scalar read has no persistent block; the folds reuse
+    // their established original-source certificates without any row work.
+    assert.equal(r.execution.observedStepEvaluations,0);
+    assert.equal(r.execution.observedPullProjectedRows,1);
+    assert.ok(r.execution.observedPullWorkspaceBytes<=4096);
+    p=graph(source("9"));offset=9n;
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullProjectedRows,96);
+    d.resize(0);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(r.epochs[0].values,expected());
+    assert.equal(r.execution.observedPullCacheHits,0);
+    assert.equal(r.execution.observedPullWorkspaceBytes,0);
+    assert.equal(r.execution.retainedBytes,0);
+  }finally{d.close();}
+});
+
+test("equal-valued distinct source identities cannot alias in the shared pull graph",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0);",
+    "fn sum(s:ints,t:ints,u:ints)->int=fold(step,s,0,lookup(t,u));"
+  ].join("\n")),n=2048,s=Array.from({length:n},(_,i)=>String(i%32)),
+    t=Array.from({length:n},(_,i)=>String(i%64)),raw=Array.from({length:n},(_,i)=>String(i%13)),
+    initial={s,t,u:raw,v:raw},req=[
+      namedRequest("sum",{s:"s",t:"t",u:"u"}),namedRequest("sum",{s:"s",t:"t",u:"v"})
+    ],d=createNativeRevisionDemand({resources:false,maxMemoBytes:4*1024*1024});
+  const expected=s.reduce((a,x)=>a+BigInt(raw[Number(t[Number(x)])]),0n);
+  try{
+    let r=d.run(p,req,{initial});
+    assert.deepEqual(r.epochs[0].values,[expected,expected]);
+    assert.equal(r.execution.observedPullProjectedRows,64);
+    assert.equal(r.execution.observedPullSharedHits,0);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{u:{length:n,edits:[[7,1,["101"]]]}}]});
+    assert.deepEqual(r.epochs[0].values,[expected+BigInt(n/32)*(101n-BigInt(raw[7])),expected]);
+    assert.equal(r.execution.observedPullProjectedRows,1);
+    assert.equal(r.execution.observedPatchedRows,n/32);
+  }finally{d.close();}
+});
+
+test("cold projection coordinates earn retention on reuse without accumulating a dense stream",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0);",
+    "fn total(s:ints,t:ints,u:ints)->int=fold(step,s,0,lookup(t,u));"
+  ].join("\n")),n=8192,
+    t=Array.from({length:n},(_,i)=>String(i)),u=t.map((_,i)=>String(i%23)),
+    req=[namedRequest("total",{s:"s",t:"t",u:"u"})],
+    options={resources:false,maxMemoBytes:4*1024*1024};
+  const dense={s:t,t,u};
+  const a=runNativeSequenceDemand(p,req,{initial:dense},options),
+    b=runNativeSequenceDemand(p,req,{initial:dense},{...options,observedPullAdaptive:false});
+  assert.deepEqual(a.epochs[0].values,b.epochs[0].values);
+  assert.equal(a.execution.observedPullProjectedRows,n);
+  assert.equal(b.execution.observedPullProjectedRows,n);
+  assert.equal(a.execution.observedPullCacheHits,0);
+  assert.equal(a.execution.observedPullProbationNodes,1);
+  assert.equal(a.execution.observedPullProbationBytes,0);
+  assert.ok(a.execution.observedPullMemoBytes<b.execution.observedPullMemoBytes/2);
+  assert.ok(a.execution.observedPullMemoSkips>n/2);
+  const mixed={s:t.slice(0,2048).concat(Array(n-2048).fill("1500")),t,u},
+    r=runNativeSequenceDemand(p,req,{initial:mixed},options);
+  assert.equal(r.epochs[0].values[0],mixed.s.reduce((sum,i)=>sum+BigInt(u[Number(i)]),0n));
+  assert.equal(r.execution.observedPullProjectedRows,2049);
+  assert.equal(r.execution.observedPullCacheHits,n-2049);
+  const scattered={s:t.slice(0,1024).concat(["4096","6144","3072"],Array(n-1027).fill("3072")),t,u},
+    other=runNativeSequenceDemand(p,req,{initial:scattered},options);
+  assert.equal(other.epochs[0].values[0],scattered.s.reduce((sum,i)=>sum+BigInt(u[Number(i)]),0n));
+  assert.ok(other.execution.observedPullProbationBytes>0);
+  assert.equal(other.execution.observedPullProjectedRows,1028);
+});
+
+test("a later partial request releases a previously admitted shared pull workspace on failure",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0);",
+    "fn first(s:ints,t:ints,u:ints)->int=fold(step,s,0,lookup(t,u));",
+    "fn partial(x:int,i:int,t:ints)->int requires x>=0=ints_get(t,x,-1);",
+    "fn invalid(s:ints,t:ints)->ints=map_ints(partial,s,t);"
+  ].join("\n")),n=2048,
+    s=Array.from({length:n},(_,i)=>String(i%32)),t=s.slice(),u=s.slice(),bad=s.slice(),
+    resources=createNativeResourcePool({maxBytes:8*1024*1024}),
+    d=createNativeRevisionDemand({resources,maxMemoBytes:4*1024*1024});
+  bad[n-1]="-1";
+  try{
+    assert.throws(()=>d.run(p,[
+      namedRequest("first",{s:"s",t:"t",u:"u"}),
+      namedRequest("invalid",{s:"bad",t:"u"})
+    ],{initial:{s,t,u,bad}}),/precondition/i);
+    assert.equal(resources.stats().pinnedBytes,0);
+    const r=d.run(p,[namedRequest("first",{s:"s",t:"t",u:"u"})],{initial:{s,t,u}});
+    assert.equal(r.epochs[0].values[0],s.reduce((a,v)=>a+BigInt(v),0n));
+    assert.ok(r.execution.observedPullWorkspaceBytes>0);
+    assert.equal(resources.stats().pinnedBytes,0);
+  }finally{d.close();}
+  assert.equal(resources.stats().estimatedBytes,0);
 });

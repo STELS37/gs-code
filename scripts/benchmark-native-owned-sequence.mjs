@@ -580,7 +580,7 @@ if(process.argv.includes("--affine-windows")){
 // Complete revision sessions for data-dependent reads. The prior route
 // has the same algebraic planner and retention budget; only observed
 // block/row refinement is disabled. Every result is checked independently.
-if(process.argv.includes("--observed-graph")){
+if(process.argv.includes("--observed-graph")&&!process.argv.includes("--observed-pull-multi-compare")){
   const p=compileNative([
     "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
     "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
@@ -675,5 +675,74 @@ if(process.argv.includes("--observed-graph")){
     console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:1,budgetMiB,comparePlans,comparePull,observed,
       ...(previous?{previous,unusedSpeedup:previous.unusedMs/observed.unusedMs,usedSpeedup:previous.usedMs/observed.usedMs}:{}),
       ...(snapshot?{snapshot}:{}),checked:true}));
+  }
+}
+
+// Cross-root virtual projection demand and adaptive memo admission.
+// All variants compute the same GS program and are independently checked.
+if(process.argv.includes("--observed-graph")&&process.argv.includes("--observed-pull-multi-compare")){
+  const option=name=>process.argv.find(a=>a.startsWith(name+"="))?.slice(name.length+1),
+    n=Number(option("--observed-length")??65536),budgetMiB=Number(option("--observed-budget-mib")??48);
+  if(!Number.isSafeInteger(n)||n<4096||!Number.isFinite(budgetMiB)||budgetMiB<=0)
+    throw new Error("Invalid observed multi-root benchmark options");
+  const p=compileNative([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i;",
+    "fn step2(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*(i+1);",
+    "fn first(s:ints,t:ints,u:ints)->int=fold(step,s,7,lookup(t,u));",
+    "fn second(s:ints,t:ints,u:ints)->int=fold(step2,s,11,lookup(t,u));",
+    "fn peek(t:ints,u:ints,j:int)->int=ints_get(lookup(t,u),j,-7);",
+    "fn compound(s:ints,t:ints,u:ints)->int=first(s,t,u)+ints_len(lookup(t,u));"
+  ].join("\n")),opts={resources:false,maxMemoBytes:Math.floor(budgetMiB*1024*1024)};
+  for(const workload of ["sparse-multi","dense-multi","dense-single"]){
+    const dense=workload!=="sparse-multi",multi=workload!=="dense-single",
+      s=Array.from({length:n},(_,i)=>String(dense?i:i%512)),
+      q=Array.from({length:n},(_,i)=>String(dense?i:i%512+256)),
+      t=Array.from({length:n},(_,i)=>String(i%2048)),
+      u=Array.from({length:n},(_,i)=>String(i%19-9)),
+      req=(name,bindings,args={})=>({function:name,sequenceBindings:bindings,arguments:args}),
+      first=req("first",{s:"s",t:"t",u:"u"}),
+      requests=multi?[req("peek",{t:"t",u:"u"},{j:17}),first,
+        req("second",{s:"q",t:"t",u:"u"}),req("compound",{s:"s",t:"t",u:"u"})]:[first],
+      routes=multi?[["eager",{observedPull:false}],["shared",{}]]:
+        [["first-hit",{observedPullAdaptive:false}],["adaptive",{}]],
+      samples=Object.fromEntries(routes.map(([name])=>[name,[]]));
+    function expected(state){
+      const get=i=>BigInt(state.u[Number(state.t[i])]??-1),
+        a=state.s.reduce((a,v,i)=>a+get(Number(v))*BigInt(i),7n);
+      if(!multi)return [a];
+      const b=state.q.reduce((a,v,i)=>a+get(Number(v))*BigInt(i+1),11n);
+      return [get(17),a,b,a+BigInt(state.t.length)];
+    }
+    function trial(config){
+      const state={s:s.slice(),q:q.slice(),t:t.slice(),u:u.slice()},
+        d=createNativeRevisionDemand({...opts,...config});
+      const stats=r=>{
+        assert.deepEqual(r.value.epochs[0].values,expected(state));
+        const e=r.value.epochs[0].execution;
+        return {ms:r.ms,rows:e.observedPullProjectedRows,folds:e.observedPullFolds,foldHits:e.observedPullFoldHits,
+          sourceReads:e.observedPhysicalReads,sharedHits:e.observedPullSharedHits,steps:e.observedStepEvaluations,
+          memoBytes:e.observedPullMemoBytes,probationBytes:e.observedPullProbationBytes,
+          workspaceBytes:e.observedPullWorkspaceBytes,skippedAdmissions:e.observedPullMemoSkips,
+          retainedBytes:r.value.execution.retainedBytes};
+      };
+      try{
+        let r=time(()=>d.run(p,requests,{initial:state}));
+        const cold=stats(r),sequence=r.value.sequenceRevision;
+        state.u[n-1]="97";
+        r=time(()=>d.run(p,requests,{baseSequenceRevision:sequence,deltas:[{u:{length:n,edits:[[n-1,1,["97"]]]}}]}));
+        const unused=stats(r),next=r.value.sequenceRevision;
+        state.u[17]="99";
+        r=time(()=>d.run(p,requests,{baseSequenceRevision:next,deltas:[{u:{length:n,edits:[[17,1,["99"]]]}}]}));
+        const used=stats(r),once=stats(time(()=>runNativeSequenceDemand(p,requests,{initial:state},{...opts,...config})));
+        return {cold,unused,used,once};
+      }finally{d.close();}
+    }
+    for(let round=0;round<3;round++)
+      for(const [name,config] of round%2?routes.slice().reverse():routes)samples[name].push(trial(config));
+    const results=Object.fromEntries(Object.entries(samples).map(([name,rows])=>[name,
+      Object.fromEntries(["cold","unused","used","once"].map(k=>[k,{...rows[0][k],ms:median(rows.map(r=>r[k].ms))}]))]));
+    console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:requests.length,budgetMiB,results,checked:true}));
   }
 }
