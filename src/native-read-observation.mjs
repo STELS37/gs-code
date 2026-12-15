@@ -125,13 +125,13 @@ export function compileNativeObservedTerm(root,parameters){
           const values=a(s,observe),index=Number(b(s,observe)),fallback=c(s,observe);
           if(observe?.get)return observe.get(values,index)??fallback;
           const value=nativeSequenceAt(values,index);
-          observe?.point(values,index,value);
+          observe?.point?.(values,index,value);
           return value??fallback;
         };
       }else if(e.op==="ints_len"&&children.length===1){
         run=(s,observe)=>{
           const values=a(s,observe),length=values.length;
-          observe?.length(values,length);return BigInt(length);
+          observe?.length?.(values,length);return BigInt(length);
         };
       }else if(nativeLazyOperators[e.op]&&children.length>=2){
         const selection=nativeLazyOperators[e.op];

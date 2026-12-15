@@ -7,7 +7,7 @@ import {isNativeSequence,isNativePersistentSequence,isNativePersistentStorage,na
 import {createNativeSequenceObservations,visitNativeValueObjects,equalNativeObservationPayload} from "./native-read-observation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
-import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
+import {nativeResources,nativeResourceClient,reserveNativeWorkspace} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
 import {nativeFunctions as costModel} from "./generated/native-optimization.mjs";
 import {digest} from "./snapshot.mjs";
@@ -671,6 +671,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
   };
   return {
     memo,summary,get budget(){return budget;},valueBytes,implementation:computationIdentity,
+    reserveWorkspace(kind,bytes){return reserveNativeWorkspace(resources,kind,bytes,{maxEvictedUtilityNs:0});},
     resize(limit){
       if(closed)throw new Error("Native demand scope closed");
       if(!revisionReuse)throw new Error("Native demand scope has a fixed request budget");
@@ -773,7 +774,7 @@ export function createNativeRevisionDemand(options={}){
       try{
         let result,count=requests.length;
         if(sequence!==undefined){
-          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0,retainHistory:true,jointMoments:options.jointMoments!==false,observedBlocks:options.observedBlocks!==false,residentStreams:options.residentStreams!==false,observedScalarPlans:options.observedScalarPlans!==false});
+          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0,retainHistory:true,jointMoments:options.jointMoments!==false,observedBlocks:options.observedBlocks!==false,residentStreams:options.residentStreams!==false,observedScalarPlans:options.observedScalarPlans!==false,observedPull:options.observedPull!==false,positionalGuards:options.positionalGuards!==false});
           result=sequences.run(program,requests,sequence);
           count*=result.epochs.length;
         }else result={values:evaluateNativeEntries(program,requests,scope.memo)};

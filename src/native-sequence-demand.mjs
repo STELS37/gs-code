@@ -304,6 +304,8 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   observedPackedPoints:0,observedPackedPayloadBytes:0,observedPackedRows:0,
   observedCoverageOnlyRetentions:0,observedScalarPlans:0,observedScalarPlanRows:0,
   observedPhysicalReads:0,observedDirectDemands:0,observedDirectRows:0,
+  observedPullDemands:0,observedPullProjectedRows:0,observedPullCacheHits:0,
+  observedPullEvidenceReplays:0,observedPullMemoBytes:0,
   residentStreamDemands:0,residentStreamGroups:0,residentStreamProducerStages:0,
   residentStreamInputReads:0,residentStreamStageEvaluations:0,residentStreamSinkEvaluations:0,
   residentStreamEvaluatedBlocks:0,residentStreamEvaluatedRows:0,residentStreamReusedBlocks:0,
@@ -311,7 +313,7 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   residentStreamRetentionMisses:0,residentOrdinalDemands:0,residentOrdinalEliminatedStages:0,
   residentOrdinalMomentUpdates:0,residentOrdinalTranslations:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[];
   // Store only sparse changed values, never old input roots or programs.
@@ -501,6 +503,148 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         readers.set(value,createNativeSequenceReader(value));
       return {get(values,index){const read=readers.get(values);return read?read(index):nativeSequenceAt(values,index);}};
     }
+    // A virtual projection never becomes a GS value or a retained root.
+    // Its reader transports exact underlying point/length observations
+    // to the consumer, including absence and lazy scalar alternatives.
+    function pullScalarAccess(pull,point,length){
+      const readers=new Map(),memo=new Map();
+      let active,bytes=0;
+      function emit(kind,values,index,value,physical=false){
+        if(kind===0){
+          if(physical&&point)metrics.observedPhysicalReads++;
+          point?.(values,index,value);
+        }else length?.(values,index);
+        if(!active)return;
+        const size=64+(kind===0?scope.valueBytes(value,pull.allowance):0);
+        for(let t=active;t;t=t.parent)if(t.events){
+          t.bytes+=size;
+          if(t.bytes>pull.allowance-bytes)t.events=null;
+          else t.events.push([kind,values,index,value]);
+        }
+      }
+      function get(values,index){
+        const node=pull.nodes.get(values);
+        if(!node){
+          let read=readers.get(values);
+          if(!read){read=createNativeSequenceReader(values);readers.set(values,read);}
+          const value=read(index);emit(0,values,index,value,true);return value;
+        }
+        // Even an out-of-range ordinal in the representable domain must
+        // observe the base absence: a future append can make it present.
+        if(!Number.isSafeInteger(index)||index<0||index>=4294967295)return;
+        pull.admit();
+        let cells=memo.get(values);
+        const known=cells?.get(index);
+        if(known){
+          metrics.observedPullCacheHits++;
+          for(const [kind,source,at,value] of known.events??[]){
+            metrics.observedPullEvidenceReplays++;
+            emit(kind,source,at,value);
+          }
+          return known.value;
+        }
+        const parent=active,admit=pull.allowance-bytes>=256,
+          trace=admit&&point?{parent,events:[],bytes:0}:undefined;
+        if(trace)active=trace;
+        let value;
+        try{
+          const input=get(node.input,index);
+          if(input!==undefined){
+            metrics.observedPullProjectedRows++;
+            value=node.run([input,BigInt(index),...node.captures],access);
+          }
+        }finally{active=parent;}
+        if(admit&&(!trace||trace.events)){
+          const size=128+scope.valueBytes(value,pull.allowance)+(trace?.bytes??0);
+          if(size<=pull.allowance-bytes){
+            if(!cells){cells=new Map();memo.set(values,cells);}
+            cells.set(index,{value,events:trace?.events});
+            bytes+=size;metrics.observedPullMemoBytes+=size;
+          }
+        }
+        return value;
+      }
+      const access={get,length(values){
+        let node;while((node=pull.nodes.get(values)))values=node.input;
+        emit(1,values,values.length);
+      }};
+      return access;
+    }
+    // Admit only a total scalar fold with pointwise, length-preserving
+    // captures. Collection-valued wrappers are transparent, but a
+    // projection which escapes or is itself fully consumed stays on the
+    // ordinary stream/materialized route. The graph is constructed
+    // without evaluating any collection elements.
+    function tryObservedPull(fn,env){
+      if(!incremental||!observedBlocks||!observedScalarPlans||!observedPull||
+        requests.length!==1||fn.resultType!=="int"||fn.requires.length||
+        !nativeFunctionTotal(program,fn.name))return;
+      // Check the forwarding chain before expanding anything. Ordinary
+      // scalar requests must not pay the cost of probing a collection plan.
+      let candidate=fn,depth=0;
+      while(candidate.body.op==="call"&&candidate.body.type==="int"&&depth++<32){
+        const next=functions.get(candidate.body.callee);
+        if(!next||next.requires.length)return;
+        candidate=next;
+      }
+      if(candidate.body.op!=="fold")return;
+      const root=fn===candidate?fn.body:nativeRegionScalarExpression(fn.body,program,functions,true);
+      if(root?.op!=="fold"||!root.args.slice(2).some(e=>e.type==="ints"&&e.op!=="var"))return;
+      const step=functions.get(root.callee),plan=step&&observedPlan(step);
+      if(!plan||!scalarPlan(step,plan.body)||
+        plan.affine&&(!scalarPlan(step,plan.affine.offset)||
+          !plan.affine.unitMultiplier&&!scalarPlan(step,plan.affine.multiplier)))return;
+      const pull={nodes:new WeakMap(),allowance:0,count:0,extent:0},mapperPlans=new Map();
+      let work=0;
+      function operand(e,bindings,depth=0){
+        if(!e||++work>1024||depth>32)return;
+        if(e.op==="var")return bindings.get(e.name);
+        if(e.op==="literal"&&["int","bool"].includes(e.type))return e.type==="int"?BigInt(e.value):e.value;
+        if(e.type!=="ints"||!["call","map_ints"].includes(e.op))return;
+        const callee=functions.get(e.callee);
+        if(!callee||callee.requires.length||!nativeFunctionTotal(program,callee.name))return;
+        const args=e.args.map(a=>operand(a,bindings,depth+1));
+        if(args.some(v=>v===undefined))return;
+        if(e.op==="call")
+          return operand(callee.body,new Map(callee.parameters.map((p,i)=>[p.name,args[i]])),depth+1);
+        if(callee.resultType!=="int"||callee.parameters[0]?.type!=="int"||
+          callee.parameters[1]?.type!=="int"||callee.parameters.slice(2).some(p=>!["int","bool","ints"].includes(p.type))||
+          !nativeScalarRegionTerm(program,callee))return;
+        if(!mapperPlans.has(callee)){
+          const body=nativeRegionScalarExpression(callee.body,program,functions,true);
+          mapperPlans.set(callee,body&&scalarPlan(callee,body));
+        }
+        const run=mapperPlans.get(callee);if(!run)return;
+        const view=Object.freeze({length:args[0].length});
+        pull.nodes.set(view,{fn:callee,run,input:args[0],captures:args.slice(1)});
+        pull.count++;pull.extent+=view.length;
+        return view;
+      }
+      const args=root.args.map(e=>operand(e,env));
+      if(args.some(v=>v===undefined))return;
+      const [input,seed,...captures]=args;
+      if(!isNativePersistentSequence(input)||typeof seed!=="bigint"||
+        !captures.some(v=>v&&typeof v==="object"&&pull.nodes.has(v)))return;
+      // Reserve a bounded disposable working memo in the existing
+      // resource pool. No eviction of useful retained evidence is
+      // required for this optimization; without capacity, evaluate
+      // exact points directly. A memo entry is scoped to this demand
+      // and carries both its value and its complete base observations.
+      let lease,attempted=false;
+      pull.admit=()=>{
+        if(attempted)return;
+        attempted=true;
+        const wanted=Math.min(512*1024,Math.floor(scope.budget/8),
+          512*Math.min(pull.extent,input.length*pull.count));
+        lease=wanted>=256?scope.reserveWorkspace("native-observed-pull",wanted):undefined;
+        if(lease?.status==="reserved")pull.allowance=lease.bytes;
+      };
+      try{
+        const result=input.length?observedFold(input,step,seed,captures,pull):seed;
+        if(result!==undefined)metrics.observedPullDemands++;
+        return result;
+      }finally{if(lease?.status==="reserved")lease.release();}
+    }
     function observedPlan(fn){
       if(observedPlans.has(fn))return observedPlans.get(fn);
       let plan;
@@ -581,14 +725,22 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       }
       return cursor===token?coverage.ranges:null;
     }
-    function observedBlockContext(fn,captures,first,mode,indexed){
-      const captured=new Map(),byId=new Map(),binding=captures.map((v,i)=>{
-        if(fn.parameters[i+first].type!=="ints")return [fn.parameters[i+first].type,encodeNativeValue(v)];
+    function observedBlockContext(fn,captures,first,mode,indexed,pull){
+      const captured=new Map(),byId=new Map();
+      function bind(v,type){
+        if(type!=="ints")return [type,encodeNativeValue(v)];
+        const projection=pull?.nodes.get(v);
+        if(projection){
+          const args=[bind(projection.input,"ints"),
+            ...projection.captures.map((value,i)=>bind(value,projection.fn.parameters[i+2].type))];
+          return args.some(a=>a===null)?null:["map",scope.implementation(projection.fn.name),args];
+        }
         const source=observedSource(v);
         if(!source)return null;
         captured.set(v,source);byId.set(source.id,source);
         return ["source",source.id];
-      });
+      }
+      const binding=captures.map((v,i)=>bind(v,fn.parameters[i+first].type));
       if(!captured.size||binding.some(v=>v===null))return;
       const limit=Math.min(64*1024,Math.floor(scope.budget/8));
       if(limit<512)return;
@@ -646,18 +798,21 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
           else if(coordinate==="length")fact.lengthUses|=rowBit;
         }
       }
-      const access=scalarAccess(captures),observer={
+      function point(values,index,value){
+        const source=captured.get(values);
+        if(source){const fact=factFor(source.id);incidenceFor(fact,observations.observePoint(fact.reads,index,value));}
+      }
+      function length(values,length){
+        const source=captured.get(values);if(!source)return;
+        const fact=factFor(source.id);
+        incidenceFor(fact,observations.observeLength(fact.reads,length));
+      }
+      const access=!pull&&scalarAccess(captures),observer=pull?pullScalarAccess(pull,point,length):{
         get(values,index){
           const value=access.get(values,index);metrics.observedPhysicalReads++;
-          const source=captured.get(values);
-          if(source){const fact=factFor(source.id);incidenceFor(fact,observations.observePoint(fact.reads,index,value));}
-          return value;
+          point(values,index,value);return value;
         },
-        length(values,length){
-          const source=captured.get(values);if(!source)return;
-          const fact=factFor(source.id);
-          incidenceFor(fact,observations.observeLength(fact.reads,length));
-        }
+        length
       };
       // Scalar-only calls cannot transport a collection reference. Avoid
       // global invocation retention inside the already memoized block.
@@ -797,10 +952,10 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       }
       return {memo,observer,begin,row,finish,combineFacts,read,write,work};
     }
-    function observedFold(input,fn,seed,captures){
+    function observedFold(input,fn,seed,captures,pull){
       if(!incremental||!observedBlocks||!isNativePersistentSequence(input)||!input.length||typeof seed!=="bigint")return;
       const plan=observedPlan(fn);if(!plan)return;
-      const context=!singleSnapshot&&scope.budget?observedBlockContext(fn,captures,3,plan.affine?"affine":"transition",plan.indexed):undefined;
+      const context=!singleSnapshot&&scope.budget?observedBlockContext(fn,captures,3,plan.affine?"affine":"transition",plan.indexed,pull):undefined;
       const slots=[seed,0n,0n,...captures];
       if(!context){
         // There is no future owner for the dependency graph, or the
@@ -809,7 +964,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         const direct=scalarPlan(fn,plan.body);
         if(!direct)return;
         metrics.observedDirectDemands++;
-        let index=0;const access=scalarAccess(captures);
+        let index=0;const access=pull?pullScalarAccess(pull):scalarAccess(captures);
         for(const value of nativeSequenceValues(input)){
           slots[1]=value;slots[2]=BigInt(index++);slots[0]=direct(slots,access);
         }
@@ -1610,7 +1765,8 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         const values=prepared.map(({fn,env},index)=>{
           // The storage root is already immutable. Returning it does not
           // require an epoch snapshot, even when old values stay visible.
-          return projected.has(index)?projected.get(index):evaluateNativeEntry(fn,env,functions,scope.memo);
+          return projected.has(index)?projected.get(index):
+            tryObservedPull(fn,env)??evaluateNativeEntry(fn,env,functions,scope.memo);
         });
         for(const key of Object.keys(totals))totals[key]+=metrics[key];
         const work=scope.work();
