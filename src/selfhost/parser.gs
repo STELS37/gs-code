@@ -2,14 +2,15 @@
 // token cursors, semantic values and the continuation stack. GS owns which
 // production is selected, when operands are read and when a frame returns.
 // Head classes: 0 ordinary, 1 group, 2 prefix, 3 decimal, 4 quoted,
-// 5 explicit integer keyword, 6 boolean. Call facts: 0 not callable
+// 5 explicit integer keyword, 6 boolean, 7 contextual lexical definition.
+// Call facts: 0 not callable
 // spelling, 1 iteration, 2 primitive, 3 simple identifier.
 // Productions: 0 binding, 1 group, 2 prefix, 3 decimal, 4 quoted,
-// 5 explicit integer, 6 boolean, 7 iteration, 8 primitive, 9 direct.
+// 5 explicit integer, 6 boolean, 7 iteration, 8 primitive, 9 direct, 10 lexical definition.
 
 fn parser_atom(head:int, paren:bool, callable:int) -> int
-  ensures result >= 0 && result <= 9
-  = head >= 1 && head <= 4 ? head :
+  ensures result >= 0 && result <= 10
+  = head == 7 ? 10 : head >= 1 && head <= 4 ? head :
     head == 5 && paren ? 5 :
     head == 6 ? 6 :
     paren && callable >= 1 && callable <= 3 ? callable+6 : 0;

@@ -62,8 +62,8 @@ function checkedInvocation(op,callee,args,signature,pos){
 }
 function nativeParser(source,variableName){
   if(typeof source!=="string")fail("expected source text");
-  const ts=lexNative(source);let i=0;
-  const peek=()=>ts[Math.min(i,ts.length-1)].s;
+  const ts=lexNative(source);let i=0,usedBinding=false;
+  const peek=(offset=0)=>ts[Math.min(i+offset,ts.length-1)].s;
   const take=()=>ts[Math.min(i++,ts.length-1)];
   const match=s=>peek()===s?(take(),true):false;
   const need=s=>{const t=take();if(t.s!==s)fail("expected "+JSON.stringify(s)+", got "+JSON.stringify(t.s),t.pos);};
@@ -71,8 +71,9 @@ function nativeParser(source,variableName){
   const type=()=>{const t=take();if(!types.has(t.s))fail("expected native type",t.pos);return t.s;};
   const signatures=new Map();
   const expr=createNativeExpressionParser({peek,take,match,need,ident,signatures,variableName,
-    peekPosition:()=>ts[Math.min(i,ts.length-1)].pos,checked,checkedInvocation,int,bool,text,fail});
-  return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;},reset:()=>{i=0;},position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos};
+    peekPosition:()=>ts[Math.min(i,ts.length-1)].pos,checked,checkedInvocation,int,bool,text,fail,
+    noteBinding:()=>{usedBinding=true;}});
+  return {peek,take,match,need,ident,type,expr,signatures,mark:()=>i,restore:offset=>{i=offset;usedBinding=false;},reset:()=>{i=0;usedBinding=false;},bindingUsed:()=>usedBinding,position:()=>ts[Math.max(0,Math.min(i-1,ts.length-1))].pos};
 }
 // An agent can state a result directly against the baseline signature. Parse
 // one GS expression in contract scope, then use the ordinary task compiler.
@@ -227,7 +228,7 @@ export function compileNativeDelta(input,source){
 }
 function compileNativeDeclarations(source,version,baseline){
   if(version!==schema&&version!==nativeGraphSchema)fail("unknown native program schema");
-  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position}=nativeParser(source);
+  const {peek,take,match,need,ident,type,expr,signatures,mark,restore,position,bindingUsed}=nativeParser(source);
   const existing=new Map((baseline?.functions??[]).map(f=>[f.name,f])),changed=new Set();
   for(const f of existing.values())signatures.set(f.name,{parameterTypes:f.parameters.map(p=>p.type),resultType:f.resultType});
   // Discover each signature once. Body offsets retain forward references
@@ -261,11 +262,22 @@ function compileNativeDeclarations(source,version,baseline){
     need(";");
   }
   const functions=[],replacements=new Map();
+  function admitBindings(roots){
+    if(!bindingUsed())return;
+    // Native-v0 hashes an expanded legacy tree; do not expand a compact
+    // source graph beyond the existing repair materialization envelope.
+    if(version===schema&&nativeExpressionReferenceStats(roots).occurrences>262144)
+      fail("compact source requires the native-v1 graph schema");
+    // Typed source bindings are already checked in their lexical scope.
+    // Cache the expression facts before a delta's normal signature check.
+    for(const root of roots)registerExpression(root);
+  }
   for(const {name,fn,parameters,resultType,env,duplicate,bodyStart} of declarations){
     if(fn){
       restore(bodyStart);
       const body=expr(new Map(fn.parameters.map(p=>[p.name,p.type])),0,0,true);need(";");
       if(body.type!==fn.resultType)fail("body type differs from result type of "+name);
+      admitBindings([body]);
       const {semanticHash,...descriptor}=fn;
       replacements.set(name,{...descriptor,body});continue;
     }
@@ -286,6 +298,7 @@ function compileNativeDeclarations(source,version,baseline){
     }else need("=");
     need(";");
     if(body.type!==resultType)fail("body type differs from result type of "+name);
+    admitBindings([body,...requires,...ensures]);
     const declaration={name,parameters,resultType,requires,ensures,body};
     functions.push(baseline?declaration:canonicalFunction(declaration,version));
   }

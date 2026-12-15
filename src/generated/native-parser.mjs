@@ -1,11 +1,11 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="671b269411ad9e15282e317dddc3381b444cfe5a0e5a69fc116af41b9c2c09eb";
+export const semanticHash="d7ceb8e24c0a118f0f37356808029f5bca83cb1be7b972cd454e217408c00b31";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
 function ints(...values){return Object.freeze(values);}
 function f0(p0,p1,p2){
-  return (((p0>=(1n))&&(p0<=(4n)))?p0:(((p0===(5n))&&p1)?(5n):((p0===(6n))?(6n):(((p1&&(p2>=(1n)))&&(p2<=(3n)))?(p2+(6n)):(0n)))));
+  return ((p0===(7n))?(10n):(((p0>=(1n))&&(p0<=(4n)))?p0:(((p0===(5n))&&p1)?(5n):((p0===(6n))?(6n):(((p1&&(p2>=(1n)))&&(p2<=(3n)))?(p2+(6n)):(0n))))));
 }
 function f1(p0,p1){
   return (p1>=p0);

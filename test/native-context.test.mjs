@@ -315,9 +315,9 @@ test("selected GS source views preserve exact declarations and never expand a la
   const large=create(t,p).store;
   try{
     const result=large.context({names:["shared"],transport:"source"});
-    assert.equal(result.transport,"dag");
-    assert.equal(result.source,undefined);
-    assert.ok(result.graph.nodes.length<=31);
-    validateContext(result,p);
+    assert.equal(result.transport,"source");
+    assert.match(result.source,/let v/);
+    assert.equal(compileNative(result.source,{schema}).semanticHash,p.semanticHash);
+    assert.equal(result.graph,undefined);
   }finally{large.close();}
 });

@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {compileNative} from "../src/native-language.mjs";
+import {compileNative,compileNativeDelta,runNativeProgram} from "../src/native-language.mjs";
 import {renderNativeSource} from "../src/native-source.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {createNativeVerifier} from "../src/native-proof.mjs";
 import {nativeFunctions as parser} from "../src/generated/native-parser.mjs";
 
 test("native parser decisions cover all finite lexical and continuation states",()=>{
-  for(let head=0;head<7;head++)for(const paren of [false,true])for(let call=0;call<4;call++){
-    const expected=head>=1&&head<=4?head:head===5&&paren?5:head===6?6:paren&&call?call+6:0;
+  for(let head=0;head<8;head++)for(const paren of [false,true])for(let call=0;call<4;call++){
+    const expected=head===7?10:head>=1&&head<=4?head:head===5&&paren?5:head===6?6:paren&&call?call+6:0;
     assert.equal(parser.parser_atom(BigInt(head),paren,BigInt(call)),BigInt(expected));
   }
   for(let state=0;state<2;state++)for(let next=0;next<3;next++){
@@ -131,4 +131,62 @@ test("the live continuation parser compiles and verifies its own GS control modu
     assert.equal(report.functions.length,8);
     assert.ok(report.functions.every(f=>f.status==="proven"));
   }finally{await verifier.close();}
+});
+
+test("lexical definitions preserve the canonical typed program, scopes and lazy branches",async()=>{
+  const source=[
+    "fn let(in:int)->int=in+1;",
+    "fn partial(x:int)->int requires x>=0 ensures result==x = x;",
+    "fn f(x:int)->int requires let a=x+1 in a>0 ensures result>=0 = let q=x*x, t=q+1 in t+q;",
+    "fn guarded(x:int)->int ensures result>=0 = let v=partial(x) in x>=0?v:0;",
+    "fn unsafe(x:int)->int = let v=partial(x) in x>=0?v:v;",
+    "fn shadow(x:int)->int = let x=x+1, x=x*2 in x;",
+    "fn keyword(let:int)->int = let a=let in a+1;",
+    "fn use(x:int)->int=let(x);"
+  ].join("\n");
+  const expanded=[
+    "fn let(in:int)->int=in+1;",
+    "fn partial(x:int)->int requires x>=0 ensures result==x = x;",
+    "fn f(x:int)->int requires x+1>0 ensures result>=0 = x*x+1+x*x;",
+    "fn guarded(x:int)->int ensures result>=0 = x>=0?partial(x):0;",
+    "fn unsafe(x:int)->int = x>=0?partial(x):partial(x);",
+    "fn shadow(x:int)->int = (x+1)*2;",
+    "fn keyword(let:int)->int = let+1;",
+    "fn use(x:int)->int=let(x);"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),q=compileNative(expanded,{schema});
+    assert.equal(p.semanticHash,q.semanticHash);
+    assert.equal(runNativeProgram(p,"f",{x:3}),19n);
+    assert.equal(runNativeProgram(p,"guarded",{x:-1}),0n);
+    assert.throws(()=>runNativeProgram(p,"unsafe",{x:-1}),/precondition failed/);
+    assert.equal(runNativeProgram(p,"shadow",{x:3}),8n);
+    assert.equal(runNativeProgram(p,"keyword",{let:7}),8n);
+    assert.equal(runNativeProgram(p,"use",{x:5}),6n);
+    const edited=compileNativeDelta(p,"shadow = let a=x+1 in a*2;");
+    assert.equal(edited.semanticHash,p.semanticHash);
+    const verifier=await createNativeVerifier({solver:"native"});
+    try{
+      const proof=await verifier.checkProgram(p);
+      assert.equal(proof.functions.find(f=>f.name==="guarded").status,"proven");
+      assert.equal(proof.functions.find(f=>f.name==="unsafe").status,"failed");
+    }finally{await verifier.close();}
+  }
+  for(const bad of ["let a=a in a","let a=1","let a=1,b=a in true","let a=1 in a(2)"])
+    assert.throws(()=>compileNative("fn f(x:int)->int="+bad+";"),/GS /);
+});
+
+test("flat source definitions round-trip highly shared graphs without expanded trees",()=>{
+  const source="fn f(x:int)->int=let "+Array.from({length:80},(_,i)=>{
+    const prior=i?"a"+(i-1):"x";return "a"+i+"="+prior+"+"+prior;
+  }).join(",")+" in a79;";
+  const p=compileNative(source,{schema:nativeGraphSchema});
+  const compact=renderNativeSource(p);
+  assert.match(compact,/let v/);
+  assert.ok(compact.length<2000,compact.length);
+  assert.equal(compileNative(compact,{schema:nativeGraphSchema}).semanticHash,p.semanticHash);
+  assert.equal(runNativeProgram(p,"f",{x:3}),3n*(1n<<80n));
+  assert.throws(()=>compileNative(source),/native-v1 graph schema/);
+  const many="fn f(x:int)->int=let "+Array.from({length:500},(_,i)=>"a"+i+"=x").join(",")+" in a499;";
+  assert.equal(compileNative(many).semanticHash,compileNative("fn f(x:int)->int=x;").semanticHash);
 });

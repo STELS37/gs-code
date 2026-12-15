@@ -5,8 +5,8 @@ import {nativeFunctions as kernel} from "./generated/native-parser.mjs";
 import {nativePrefix,nativeFollowing} from "./native-syntax.mjs";
 import {nativePrimitives,iterationPrimitives} from "./native-values.mjs";
 
-const atomTable=new Uint8Array(7*8),fixedAtoms=new Int8Array(7).fill(-1);
-for(let head=0;head<7;head++){
+const atomTable=new Uint8Array(8*8),fixedAtoms=new Int8Array(8).fill(-1);
+for(let head=0;head<8;head++){
   for(let paren=0;paren<2;paren++)for(let callable=0;callable<4;callable++)
     atomTable[head*8+paren*4+callable]=Number(kernel.parser_atom(BigInt(head),!!paren,BigInt(callable)));
   const row=atomTable.subarray(head*8,head*8+8);
@@ -33,7 +33,7 @@ const heads=Object.assign(Object.create(null),{"(":1,int:5,true:6,false:6});
 for(const token of Object.keys(nativePrefix))heads[token]=2;
 Object.freeze(heads);
 function atom(s,peek){
-  let head=heads[s];
+  let head=s==="let"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(peek())&&peek(1)==="="?7:heads[s];
   if(head===undefined){
     const c=s.charCodeAt(0);
     head=c>=48&&c<=57?3:c===34?4:0;
@@ -53,18 +53,18 @@ function startProduction(f,rule,left,operatorPos){
   f.operatorPos=operatorPos;f.pc=0;
 }
 export function createNativeExpressionParser({peek,take,match,need,ident,peekPosition,signatures,variableName,
-  checked,checkedInvocation,int,bool,text,fail}){
+  checked,checkedInvocation,int,bool,text,fail,noteBinding}){
   // Frames belong to this source cursor and are recycled at each depth.
   // Returned nodes are owned by the semantic tree, not retained by the pool.
   const frames=[];
-  function enter(level,minimum){
+  function enter(level,minimum,scope){
     const f=frames[level]??(frames[level]={minimum:0,tail:null,origin:undefined,left:undefined,
       rule:null,call:null,args:null,operatorPos:0,pc:0,state:0,op:null,callee:null,signature:null});
-    f.minimum=minimum;f.tail=tails[0][minimum];f.origin=undefined;
+    f.minimum=minimum;f.tail=tails[0][minimum];f.origin=undefined;f.scope=scope;f.binding=null;
     return f;
   }
   function clearProduction(f){
-    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;
+    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;
   }
   function beginCall(f,mode,token,env,allowCalls){
     const plan=callPlans[mode-7];
@@ -84,7 +84,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,peekPos
     f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
   }
   return function expr(env,min=0,depth=0,allowCalls=false){
-    let level=0,current=enter(0,min);
+    let level=0,current=enter(0,min,env);
     for(;;){
       if(current.origin===undefined){
         // Preserve the existing source-depth contract independently of the
@@ -104,15 +104,32 @@ export function createNativeExpressionParser({peek,take,match,need,ident,peekPos
             need(")");current.left=int((negative?"-":"")+digits.s);break;
           }
           case 6:current.left=bool(s==="true");break;
-          case 7:case 8:case 9:beginCall(current,mode,token,env,allowCalls);break;
+          case 7:case 8:case 9:beginCall(current,mode,token,current.scope,allowCalls);break;
+          case 10:
+            noteBinding?.();
+            current.binding={name:ident(),scope:new Map(current.scope),body:false};need("=");current.args=[];break;
           default:
-            if(env.has(s))current.left={op:"var",type:env.get(s),name:variableName?variableName(s):s};
+            if(current.scope.has(s)){
+              const value=current.scope.get(s);
+              current.left=typeof value==="string"?{op:"var",type:value,name:variableName?variableName(s):s}:value;
+            }
             else fail("unknown expression or variable "+JSON.stringify(s),token.pos);
         }
       }
-      if(current.call||current.rule){
-        let binding;
-        if(current.call){
+      if(current.call||current.rule||current.binding){
+        let binding,scope=current.scope;
+        if(current.binding){
+          const definition=current.binding;scope=definition.scope;
+          if(!current.args.length)binding=groupBinding;
+          else if(!definition.body){
+            definition.scope.set(definition.name,current.args.pop());
+            if(match(",")){definition.name=ident();need("=");}
+            else {need("in");definition.body=true;}
+            binding=groupBinding;
+          }else{
+            current.left=current.args[0];current.tail=tails[1][current.minimum];
+          }
+        }else if(current.call){
           const next=peek(),action=argumentTable[current.state][next===")"?1:next===","?2:0];
           if(action){
             if(action===2)need(",");
@@ -137,7 +154,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,peekPos
           }
         }
         if(binding!==undefined){
-          current=enter(++level,binding);continue;
+          current=enter(++level,binding,scope);continue;
         }
         clearProduction(current);
       }
@@ -147,7 +164,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,peekPos
         continue;
       }
       const value=current.left;
-      current.left=undefined;
+      current.left=undefined;current.scope=undefined;
       if(!level)return value;
       current=frames[--level];current.args.push(value);
     }

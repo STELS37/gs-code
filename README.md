@@ -4,6 +4,8 @@
 
 Official upstream: [STELS37/gs-code](https://github.com/STELS37/gs-code). See the [original source and publication record](docs/ORIGIN.md) and [citation information](CITATION.cff).
 
+GS Code is a standalone language and compiler for programs authored by AI agents, humans or other programs. Existing AI clients and development tools consume GS Code through its portable source, semantic graph and standard interfaces. The language is the primary product; the interfaces expose the same semantics independently of any model or editor.
+
 The goal is to reduce unintended regressions: changing one part of a program should not silently break another. Rather than asking an AI to remember an entire repository or trust stale Markdown, GS Code aims to derive machine-readable semantics, dependencies and evidence from the actual code and its execution.
 
 ## Build the language with us
@@ -545,6 +547,15 @@ The compiler creates the same typed declaration as the explicit body `= x*x`. Ot
 ```
 
 The delta is parsed against the exact existing signatures. It retains existing contracts, supports forward references to new declarations, and produces the same canonical proposal as structured edits. Use `brief:true` for a compact successful proof report where the existing brief-evidence conditions hold; complete diagnostics remain available. The ordinary acceptance and multi-agent composition paths are unchanged.
+
+### Shared lexical definitions
+
+```gs
+fn invoice(x:int,rate:int,fee:int)->int
+  = let net=x*rate, total=net+fee in total+net;
+```
+
+A `let name=expression, ... in expression` definition names a typed computation in the existing semantic graph. Later definitions can reference earlier ones. Names are lexical aliases, not eager assignments: unused or unselected computations retain GS's ordinary demand semantics. The same expressions may be used in contracts and source deltas. Export of graph-native programs can introduce these names when this makes the source smaller without changing the canonical program identity.
 
 ### Constructive result relations
 
