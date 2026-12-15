@@ -169,6 +169,12 @@ fn bi_logic(s:ints,d:int,a:int,b:int,op:int)->ints
 // the same region. The caller admits the actual count before mutation.
 fn bi_size(s:ints,a:int)->int
   = ints_get(s,a,0)+65536*ints_get(s,a+1,0);
+// Directory offsets are relative to their own immutable input
+// region. A compact row therefore has no machine-address identity.
+fn bi_directory_offset(s:ints,a:int,i:int)->int
+  = bi_size(s,a+2+2*i);
+fn bi_directory_row(s:ints,a:int,i:int,header:int)->int
+  = a+header+bi_directory_offset(s,a,i);
 fn bi_store_size(s:ints,d:int,n:int)->ints
   ensures ints_len(result)==ints_len(s)
   = let hi=bi_high(n) in ints_set(ints_set(s,d,n-65536*hi),d+1,hi);

@@ -40,13 +40,47 @@ export function fixedExactShape(type,widths){
   });
   return {type,coordinates:rows,words:Math.max(1,words)};
 }
-export function exactSequenceShape(type,element,maxCount){
+// A borrowed ragged sequence has a relative offset directory followed
+// by contiguous actual rows. Each row keeps its existing counted
+// fixed-coordinate ABI; no pointer or address survives relocation.
+export function compactExactInputType(type){
+  const row=nativeSequenceElementType(type),element=row&&exactSequenceElement(row);
+  return !!element&&hasFixedCoordinates(element);
+}
+export function exactSequenceShape(type,element,maxCount,payloadWords){
   if(type==="text"){
     // UTF-16 is already a canonical unsigned 16-bit coordinate. Do
     // not allocate a sign lane for every character in a text span.
     element={type:"int",coordinates:[{path:[],type:"int",bits:16,limbs:1,words:1,offset:0,codeUnit:true}],words:1};
   }
-  return {type,kind:"sequence",element,maxCount,words:physicalExtent(2+physicalExtent(maxCount)*element.words)};
+  physicalExtent(maxCount);
+  if(payloadWords!==undefined){
+    if(!compactExactInputType(type)||element.kind!=="sequence"||!element.element.coordinates)
+      fail("compact input requires a sequence of counted fixed-coordinate rows");
+    const directoryWords=physicalExtent(2+2*(maxCount+1));
+    return {type,kind:"sequence",element,maxCount,
+      compact:{directoryWords,payloadWords:physicalExtent(payloadWords)},
+      words:physicalExtent(directoryWords+payloadWords)};
+  }
+  return {type,kind:"sequence",element,maxCount,words:physicalExtent(2+maxCount*element.words)};
+}
+// Tight upper bound on the aggregate number of elements in a
+// compact directory: every occupied row needs a two-word count.
+// Binary search solves the monotone integer capacity inequality
+// without multiplying independent maxima into a rectangular area.
+export function compactAggregateCount(shape){
+  if(!shape.compact)return;
+  const width=BigInt(shape.element.element.words),length=BigInt(shape.element.maxCount),
+    rows=BigInt(shape.maxCount),budget=BigInt(shape.compact.payloadWords);
+  if(!length||!rows)return 0;
+  let lo=0n,hi=rows*length;
+  if(hi>budget/width)hi=budget/width;
+  while(lo<hi){
+    const mid=(lo+hi+1n)/2n,headers=(mid+length-1n)/length;
+    if(mid*width+2n*headers<=budget)lo=mid;
+    else hi=mid-1n;
+  }
+  return Number(lo);
 }
 export function exactRecordShape(type,children){
   let words=0;
@@ -67,7 +101,7 @@ function checkSpec(spec,label){
   if(spec!==undefined&&typeof spec!=="number"&&(!spec||typeof spec!=="object"||Array.isArray(spec)))fail("invalid "+label+" capacity");
   if(typeof spec==="number"&&(!Number.isSafeInteger(spec)||spec<0))fail("invalid "+label+" capacity");
 }
-function shapeBuilder(type,bitSpec,countSpec,{defaultBits=64,defaultCount=64,rootSequenceBits=true}={}){
+function shapeBuilder(type,bitSpec,countSpec,{defaultBits=64,defaultCount=64,rootSequenceBits=true,payloadWords}={}){
   checkSpec(bitSpec,"bit");checkSpec(countSpec,"length");
   const usedBits=new Set(),usedCounts=new Set();
   function setting(spec,path,used,otherwise){
@@ -82,7 +116,7 @@ function shapeBuilder(type,bitSpec,countSpec,{defaultBits=64,defaultCount=64,roo
     if(element){
       const n=setting(countSpec,cp,usedCounts,defaultCount);
       const child=t==="text"?fixedExactShape("int",[16]):walk(element,root&&rootSequenceBits?bp:[...bp,"$item"],[...cp,"$item"]);
-      return exactSequenceShape(t,child,n);
+      return exactSequenceShape(t,child,n,root?payloadWords:undefined);
     }
     const fields=nativeRecordFields(t);
     if(fields)return exactRecordShape(t,fields.map(f=>walk(f.type,[...bp,f.name],[...cp,f.name])));
@@ -95,7 +129,24 @@ function shapeBuilder(type,bitSpec,countSpec,{defaultBits=64,defaultCount=64,roo
     if(spec&&typeof spec==="object"&&Object.keys(spec).some(k=>!used.has(k)))fail("unknown "+label+" capacity coordinate");
   return result;
 }
-export const exactArgumentShape=(type,bits,lengths)=>shapeBuilder(type,bits,lengths);
+export const exactArgumentShape=(type,bits,lengths,payloadWords)=>{
+  if(payloadWords!==undefined&&!compactExactInputType(type))fail("unsupported compact input type");
+  return shapeBuilder(type,bits,lengths,{payloadWords});
+};
+// Observe aggregate actual payload independently of the rectangular
+// upper bound. This also works when the padded product cannot fit
+// the physical address domain at all.
+export function exactCompactPayload(type,bits,lengths,value){
+  if(!compactExactInputType(type))return;
+  const shape=exactArgumentShape(type,bits,lengths,0),row=shape.element;
+  let words=0;
+  for(const item of nativeCollectionStorage(value)){
+    const n=row.type==="text"?item.length:nativeCollectionStorage(item).length;
+    words=physicalExtent(words+2+n*row.element.words);
+  }
+  return {words,directoryWords:shape.compact.directoryWords,
+    paddedWords:2n+BigInt(shape.maxCount)*BigInt(row.words)};
+}
 export const emptyExactShape=type=>shapeBuilder(type,0,0,{defaultBits:0,defaultCount:0});
 export function mergeExactShapes(type,shapes){
   if(!shapes.length)return emptyExactShape(type);
@@ -142,6 +193,19 @@ export function packExactValue(shape,value,offset,writeSlot,writeCount,name){
     const items=shape.type==="text"?value:nativeCollectionStorage(value);
     if(items.length>shape.maxCount)throw new ExactArenaCapacityError("GS exact layout: argument exceeds physical collection capacity: "+name);
     writeCount(offset,items.length);
+    if(shape.compact){
+      const {directoryWords,payloadWords}=shape.compact,row=shape.element;
+      let used=0,i=0;
+      writeCount(offset+2,0);
+      for(const item of items){
+        const count=row.type==="text"?item.length:nativeCollectionStorage(item).length,
+          extent=2+count*row.element.words;
+        if(used+extent>payloadWords)throw new ExactArenaCapacityError("GS exact layout: argument exceeds compact payload capacity: "+name);
+        packExactValue(row,item,offset+directoryWords+used,writeSlot,writeCount,name);
+        used+=extent;writeCount(offset+2+2*++i,used);
+      }
+      return;
+    }
     if(shape.type==="text"){
       for(let i=0;i<items.length;i++)packExactValue(shape.element,BigInt(items.charCodeAt(i)),offset+2+i*shape.element.words,writeSlot,writeCount,name);
     }else{
@@ -173,7 +237,19 @@ export function unpackExactValue(shape,offset,readSlot,readCount){
   if(shape.kind==="sequence"){
     const n=readCount(offset);
     if(n>shape.maxCount)fail("invalid packed result count");
-    const values=Array.from({length:n},(_,i)=>unpackExactValue(shape.element,offset+2+i*shape.element.words,readSlot,readCount));
+    let values;
+    if(shape.compact){
+      const {directoryWords,payloadWords}=shape.compact,row=shape.element;
+      let start=readCount(offset+2);if(start!==0)fail("invalid compact result directory");
+      values=[];
+      for(let i=0;i<n;i++){
+        const end=readCount(offset+2+2*(i+1)),a=offset+directoryWords+start;
+        if(end<start+2||end>payloadWords)fail("invalid compact result span");
+        const count=readCount(a);
+        if(count>row.maxCount||end-start!==2+count*row.element.words)fail("invalid compact result row extent");
+        values.push(unpackExactValue(row,a,readSlot,readCount));start=end;
+      }
+    }else values=Array.from({length:n},(_,i)=>unpackExactValue(shape.element,offset+2+i*shape.element.words,readSlot,readCount));
     if(shape.type==="text"){
       const chunks=[];for(let i=0;i<n;i+=4096)chunks.push(String.fromCharCode(...values.slice(i,i+4096).map(Number)));
       return chunks.join("");

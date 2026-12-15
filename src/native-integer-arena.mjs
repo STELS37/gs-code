@@ -8,7 +8,7 @@ import {typedRecordCoordinate} from "./native-value-coordinates.mjs";
 import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeRecordType} from "./native-values.mjs";
 import {nativeSequenceBuilderPlan,nativeConcatBuilderPlan} from "./native-append.mjs";
-import {exactValueType as collectionValue,exactSequenceElement as sequenceElement,fixedExactShape,magnitudeBits as bitLength,exactLimbCount as limbCount,exactArgumentShape,exactSequenceShape,exactRecordShape,exactChoiceShape,emptyExactShape,mergeExactShapes,exactValueCapacities,packExactValue,unpackExactValue,physicalExtent,own,ExactArenaCapacityError} from "./native-exact-layout.mjs";
+import {exactValueType as collectionValue,exactSequenceElement as sequenceElement,fixedExactShape,magnitudeBits as bitLength,exactLimbCount as limbCount,exactArgumentShape,exactSequenceShape,exactRecordShape,exactChoiceShape,emptyExactShape,mergeExactShapes,exactValueCapacities,exactCompactPayload,compactAggregateCount,packExactValue,unpackExactValue,physicalExtent,own,ExactArenaCapacityError} from "./native-exact-layout.mjs";
 import {machineValueArena} from "./native-machine-storage.mjs";
 import {machineDemandSchedule} from "./native-machine-schedule.mjs";
 import {readSelfhostSource,integerArenaModule} from "./selfhost/modules.mjs";
@@ -272,10 +272,11 @@ function shapeFromSpec(type,spec){
 }
 const mergeShapes=mergeExactShapes;
 function fullShape(v){
-  return v.maxCount===undefined?v.shape:exactSequenceShape(v.type,v.shape,v.maxCount);
+  return v.maxCount===undefined?v.shape:exactSequenceShape(v.type,v.shape,v.maxCount,v.compact?.payloadWords);
 }
 function shapedNode(type,shape,fields){
-  return shape.kind==="sequence"?{type,shape:shape.element,maxCount:shape.maxCount,...fields}:{type,shape,...fields};
+  return shape.kind==="sequence"?{type,shape:shape.element,maxCount:shape.maxCount,
+    ...(shape.compact?{compact:shape.compact,aggregateCount:compactAggregateCount(shape)}:{}),...fields}:{type,shape,...fields};
 }
 function kernelCapacities(fn,shapes){
   return argumentCapacity(fn,Object.fromEntries(fn.parameters.map((p,i)=>[p.name,shapeSpec(shapes[i])])));
@@ -354,7 +355,8 @@ function foldCapacity(program,step,seed,others,count){
 function planIntegerCollections(program,fn,options,parameterShapes){
   if(!parameterShapes)for(const [label,value,allowed] of [
     ["argumentBits",options.argumentBits,fn.parameters.map(p=>p.name)],
-    ["collectionLengths",options.collectionLengths,fn.parameters.filter(p=>!fixedCoordinates(p.type)).map(p=>p.name)]
+    ["collectionLengths",options.collectionLengths,fn.parameters.filter(p=>!fixedCoordinates(p.type)).map(p=>p.name)],
+    ["compactInputs",options.compactInputs,fn.parameters.map(p=>p.name)]
   ]){
     if(value!==undefined&&typeof value!=="number"&&(!value||typeof value!=="object"||Array.isArray(value)))
       fail("invalid "+label);
@@ -369,8 +371,12 @@ function planIntegerCollections(program,fn,options,parameterShapes){
   }
   function add(node){
     if(node.type==="text"&&node.maxCount!==undefined)node={...node,shape:exactSequenceShape("text",node.shape,node.maxCount).element};
-    const id=nodes.length,extent=node.maxCount===undefined?node.shape.words:2+node.maxCount*node.shape.words;
-    nodes.push({...node,id,words:physicalExtent(extent)});
+    const id=nodes.length,extent=node.compact?BigInt(node.compact.directoryWords+node.compact.payloadWords):
+      node.maxCount===undefined?BigInt(node.shape.words):2n+BigInt(node.maxCount)*BigInt(node.shape.words);
+    // A producer that will be eliminated by demand fusion has no
+    // physical rectangular extent. Defer the address-domain check
+    // until dead stages and virtual rows have been resolved.
+    nodes.push({...node,id,words:Number(extent>2147483648n?2147483649n:extent)});
     return id;
   }
   function ref(id){
@@ -403,6 +409,22 @@ function planIntegerCollections(program,fn,options,parameterShapes){
     if(!plan){nested=true;plan=planIntegerCollections(p,f,options,shapes);}
     const k={id:kernels.length,fn:f,program:p,plan,nested,shape:nested?fullShape(plan.values[plan.result]):resultShape(f,plan),inputs:shapes};
     kernels.push(k);cache.set(key,k);return k;
+  }
+  // Does the sequence returned by a transition contain no more
+  // items than its row parameter? This is a property of its lowered
+  // demand DAG, not of the source name or the maximum row width.
+  function rowLengthNonIncreasing(k){
+    if(!k.nested||!sequenceElement(k.fn.resultType))return false;
+    const rows=k.plan.values,source=rows.find(v=>v.initial&&v.name===k.fn.parameters[0].name)?.id;
+    if(source===undefined||rows[source].maxCount===undefined)return false;
+    const bounded=rows.map(()=>false);
+    for(const v of rows){
+      bounded[v.id]=v.id===source||v.maxCount===0||
+        (["map","filter","set","slice"].includes(v.kind)&&bounded[v.source])||
+        (["select","value-select"].includes(v.kind)&&v.inputs.slice(1).every(i=>bounded[i]))||
+        (v.kind==="concat"&&v.inputs.some(i=>bounded[i])&&v.inputs.some(i=>rows[i].maxCount===0));
+    }
+    return !!bounded[k.plan.result];
   }
   function fixed(v){
     if(v.id!==undefined)return v.id;
@@ -480,7 +502,7 @@ function planIntegerCollections(program,fn,options,parameterShapes){
     if(!collectionValue(p.type))fail("unsupported exact collection argument "+p.type);
     const spec=typeof options.argumentBits==="number"?options.argumentBits:own(options.argumentBits,p.name),
       countSpec=typeof options.collectionLengths==="number"?options.collectionLengths:own(options.collectionLengths,p.name),
-      shape=parameterShapes?.[i]??exactArgumentShape(p.type,spec,countSpec);
+      shape=parameterShapes?.[i]??exactArgumentShape(p.type,spec,countSpec,own(options.compactInputs,p.name));
     return register(add(shapedNode(p.type,shape,{kind:"argument",name:p.name,initial:true,inputs:[]})));
   });
   const identities=new WeakMap();let identitySerial=0;
@@ -509,7 +531,9 @@ function planIntegerCollections(program,fn,options,parameterShapes){
               take=builder.guard?(builder.when?builder.guard:collectionTerm("not","bool",builder.guard)):collectionBool(true),
               d=derived(step.parameters.slice(1),e.type,collectionTerm("if",e.type,take,builder.suffix,empty)),
               k=kernel(d.program,d.fn,other),shape=mergeShapes(sequenceElement(e.type),[nodes[seed].shape,k.shape.element]);
-            return ref(add({kind:"concat-fold",type:e.type,shape,maxCount:physicalExtent(nodes[seed].maxCount+src.maxCount*k.shape.maxCount),
+            const bound=src.aggregateCount!==undefined&&rowLengthNonIncreasing(k)?
+              Math.min(src.aggregateCount,src.maxCount*k.shape.maxCount):src.maxCount*k.shape.maxCount;
+            return ref(add({kind:"concat-fold",type:e.type,shape,maxCount:physicalExtent(nodes[seed].maxCount+bound),
               source,seed,captures,kernel:k,inputs:[source,seed,...captures]}));
           }
           const seed=sequence(children[1]),take=append.guard?(append.when?append.guard:collectionTerm("not","bool",append.guard)):collectionBool(true);
@@ -534,8 +558,9 @@ function planIntegerCollections(program,fn,options,parameterShapes){
           return fixedRef(add(shapedNode(e.type,shape,{kind:"fold",source,seed,captures,kernel:k,inputs:[source,seed,...captures]})));
         }
         const k=kernel(program,step,other),filter=e.op==="filter"||e.op==="seq_filter",shape=filter?src.shape:k.shape;
+        const aggregateCount=src.aggregateCount!==undefined&&(filter||rowLengthNonIncreasing(k))?src.aggregateCount:undefined;
         return ref(add({kind:filter?"filter":"map",type:e.type,shape,maxCount:src.maxCount,
-          source,captures,kernel:k,inputs:[source,...captures]}));
+          ...(aggregateCount===undefined?{}:{aggregateCount}),source,captures,kernel:k,inputs:[source,...captures]}));
       }
       if(e.op==="ints"||e.op==="seq"){
         const items=children.slice(e.op==="seq"?1:0).map(fixed),shape=mergeShapes(sequenceElement(e.type),items.map(i=>fullShape(nodes[i])));
@@ -622,10 +647,11 @@ function planIntegerCollections(program,fn,options,parameterShapes){
   const usedKernels=new Set(nodes.map(v=>v.kernel).filter(Boolean));
   for(let i=kernels.length-1;i>=0;i--)if(!usedKernels.has(kernels[i]))kernels.splice(i,1);
   if(options.fuseCollections!==false)fuseIntegerCollectionStages(nodes,result);
+  for(const node of nodes)physicalExtent(node.words);
   // Only a terminal owned collection can be moved to a lazy tail:
   // no earlier stage or nested kernel has a live reference to it.
   const tail=!!options.growMemory&&!parameterShapes&&!nodes[result].initial&&
-      nodes[result].maxCount!==undefined&&nodes[result].words>32768,
+      !nodes[result].compact&&nodes[result].maxCount!==undefined&&nodes[result].words>32768,
     storage=machineValueArena(tail?nodes.map((v,i)=>i===result?{...v,words:1}:v):nodes,result,{prefix:1,reuse}),
     scratchWords=Math.max(0,...kernels.map(k=>k.plan.words)),workspaceWords=physicalExtent(storage.words+scratchWords),
     words=physicalExtent(workspaceWords+(tail?nodes[result].words:0)),
@@ -660,7 +686,8 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
   const call=(name,s,...args)=>name+"("+[s,...args].join(",")+")",
     at=(base,offset)=>offset?"("+base+"+"+offset+")":String(base),
     rowAt=(a,i,shape)=>"("+a+"+2+("+i+")*"+shape.words+")",
-    row=(v,i)=>rowAt(v.offset,v.virtual?"0":i,v.shape),
+    sourceRow=(a,i,shape)=>shape.compact?call("bi_directory_row","s",a,i,shape.compact.directoryWords):rowAt(a,i,shape.element),
+    row=(v,i)=>v.compact?call("bi_directory_row","s",v.offset,i,v.compact.directoryWords):rowAt(v.offset,v.virtual?"0":i,v.shape),
     size=a=>"bi_size(s,"+a+")",length=v=>size(v.offset),
     tagAt=(s,a,shape)=>call("bi_index",s,a,shape.tag.limbs);
   function fn(name,params,type,body){decls.push("fn "+name+"("+params+")->"+type+"="+body+";");return name;}
@@ -690,6 +717,15 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
       if(sameFixed(ds,as))return call("bi_move",s,d,a,ds.words);
       return ds.coordinates.reduce((state,c,i)=>assignCoordinate(state,at(d,c.offset),c,at(a,as.coordinates[i].offset),as.coordinates[i]),s);
     }
+    if(ds.compact){
+      // A copied directory retains its relative offsets even at a
+      // different region address. Copy only its active table and
+      // actual payload; inactive reserved words have no meaning.
+      if(!as.compact||hashObject(ds)!==hashObject(as))fail("incompatible compact value copy");
+      const table=call("bi_move",s,d,a,"4+2*"+size(a)),
+        used=call("bi_directory_offset","s",a,size(a));
+      return call("bi_move",table,at(d,ds.compact.directoryWords),at(a,as.compact.directoryWords),used);
+    }
     const key=hashObject([ds,as]);
     let name=copies.get(key);
     if(!name){
@@ -697,9 +733,9 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
       let body;
       if(ds.kind==="sequence"){
         let contents;
-        if(sameFixed(ds.element,as.element))contents=call("bi_move","s","d+2","a+2",size("a")+"*"+as.element.words);
+        if(!as.compact&&sameFixed(ds.element,as.element))contents=call("bi_move","s","d+2","a+2",size("a")+"*"+as.element.words);
         else{
-          const step=mutable(name+"_row","i:int,d:int,a:int",copy("s",rowAt("d","i",ds.element),ds.element,rowAt("a","i",as.element),as.element));
+          const step=mutable(name+"_row","i:int,d:int,a:int",copy("s",rowAt("d","i",ds.element),ds.element,sourceRow("a","i",as),as.element));
           contents="iterate("+step+","+size("a")+",s,d,a)";
         }
         body=call("bi_store_size",contents,"d",size("a"));
@@ -752,7 +788,7 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
       name=prefix+"bi_value_equal_"+equalities.size;equalities.set(key,name);
       let body;
       if(as.kind==="sequence"){
-        const step=fn(name+"_row","ok:bool,i:int,s:ints,a:int,b:int","bool","ok&&("+equal(as.element,bs.element,rowAt("a","i",as.element),rowAt("b","i",bs.element))+")");
+        const step=fn(name+"_row","ok:bool,i:int,s:ints,a:int,b:int","bool","ok&&("+equal(as.element,bs.element,sourceRow("a","i",as),sourceRow("b","i",bs))+")");
         body=size("a")+"=="+size("b")+"&&iterate("+step+","+size("a")+",true,s,a,b)";
       }else if(as.kind==="record"){
         body=as.fields.map((f,i)=>"("+equal(f.shape,bs.fields[i].shape,at("a",f.offset),at("b",bs.fields[i].offset))+")").join("&&")||"true";
@@ -771,9 +807,18 @@ function emitIntegerCollections(plan,{base:region=0,prefix="",entry="bi_execute"
       name=prefix+"bi_value_admit_"+admissions.size;admissions.set(key,name);
       let body;
       if(shape.kind==="sequence"){
-        const check=admit(shape.element,rowAt("a","i",shape.element));
+        const check=admit(shape.element,sourceRow("a","i",shape));
         body=size("a")+"<="+shape.maxCount;
-        if(check!=="true"){
+        if(shape.compact){
+          const {directoryWords,payloadWords}=shape.compact,
+            off=i=>call("bi_directory_offset","s","a",i),
+            start=off("i"),end=off("i+1"),address="a+"+directoryWords+"+p",
+            span="let p="+start+",q="+end+" in p+2<=q&&q<="+payloadWords+
+              "&&q-p==2+"+size(address)+"*"+shape.element.element.words+"&&("+check+")",
+            step=fn(name+"_row","ok:bool,i:int,s:ints,a:int","bool","ok&&("+span+")");
+          body+="&&"+off("0")+"==0&&"+off(size("a"))+"<="+payloadWords+
+            "&&iterate("+step+","+size("a")+",true,s,a)";
+        }else if(check!=="true"){
           const step=fn(name+"_row","ok:bool,i:int,s:ints,a:int","bool","ok&&("+check+")");
           body+="&&iterate("+step+","+size("a")+",true,s,a)";
         }
@@ -993,11 +1038,14 @@ function compileIntegerCollections(program,fn,options){
     machine=compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
       fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words,
       growMemory:growingWorkspace(plan,growMemory)});
-  const descriptor=v=>Object.freeze({type:v.type,offset:v.offset,shape:v.shape,...(v.maxCount===undefined?{}:{maxCount:v.maxCount})}),
+  const descriptor=v=>Object.freeze({type:v.type,offset:v.offset,shape:v.shape,...(v.compact?{compact:v.compact}:{}),
+      ...(v.aggregateCount===undefined?{}:{aggregateCount:v.aggregateCount}),
+      ...(v.maxCount===undefined?{}:{maxCount:v.maxCount})}),
     arena=Object.freeze({words:plan.words,bytes:plan.words*2,
       ...(growMemory?{inputBytes:inputExtent(plan)*2}:{}),
       ...(plan.workspaceWords===undefined?{}:{workspaceBytes:plan.workspaceWords*2}),
-      collectionLayout:plan.values.some(v=>v.shape.kind||v.type==="text")?"gs-code/packed-exact-sequences-v2":"gs-code/packed-exact-sequences-v1",
+      collectionLayout:plan.values.some(v=>v.compact)?"gs-code/packed-exact-sequences-v3":
+        plan.values.some(v=>v.shape.kind||v.type==="text")?"gs-code/packed-exact-sequences-v2":"gs-code/packed-exact-sequences-v1",
       fusedProducers:plan.values.filter(v=>v.virtual).length,
       arguments:Object.freeze(fn.parameters.map(p=>Object.freeze({name:p.name,type:p.type}))),
       parameters:Object.freeze(plan.values.filter(v=>v.initial).map(v=>Object.freeze({name:v.name,...descriptor(v)}))),
@@ -1010,14 +1058,17 @@ function compileIntegerCollections(program,fn,options){
     functionName:fn.name,functionSemanticHash:fn.semanticHash,projectionHash:projected.semanticHash,
     arena,arenaHash:hashObject(arena),entry:"bi_execute"};
 }
-export function compileNativeIntegerArena(input,name,{argumentBits,collectionLengths,fuseCollections=true,reuse=true,lazy=true,multiplication="auto",karatsubaThreshold=16,target="x86_64-sysv",registerAllocation=true,growMemory=false}={}){
+export function compileNativeIntegerArena(input,name,{argumentBits,collectionLengths,compactInputs,fuseCollections=true,reuse=true,lazy=true,multiplication="auto",karatsubaThreshold=16,target="x86_64-sysv",registerAllocation=true,growMemory=false}={}){
   if(typeof growMemory!=="boolean"||growMemory&&target!=="wasm")fail("invalid growing workspace target");
   if(!["auto","schoolbook"].includes(multiplication)||!Number.isSafeInteger(karatsubaThreshold)||karatsubaThreshold<4)
     fail("invalid multiplication plan");
   const {program,fn}=sourceFunction(input,name),
-    collectionOptions={argumentBits,collectionLengths,fuseCollections,reuse,lazy,multiplication,karatsubaThreshold,target,registerAllocation,growMemory},
+    collectionOptions={argumentBits,collectionLengths,compactInputs,fuseCollections,reuse,lazy,multiplication,karatsubaThreshold,target,registerAllocation,growMemory},
     dynamicSignature=!fixedCoordinates(fn.resultType)||fn.parameters.some(p=>!fixedCoordinates(p.type));
+  if(compactInputs!==undefined&&(!compactInputs||typeof compactInputs!=="object"||Array.isArray(compactInputs)))
+    fail("invalid compactInputs capacity map");
   if(dynamicSignature)return compileIntegerCollections(program,fn,collectionOptions);
+  if(compactInputs&&Object.keys(compactInputs).length)fail("compactInputs requires a sequence argument");
   const capacities=argumentCapacity(fn,argumentBits);
   let plan;
   try{
@@ -1120,6 +1171,26 @@ function unpackAdmittedArena(arena,bytes){
 }
 // Specialize the physical ABI to actual coordinate magnitudes without
 // introducing any mathematical limit in the source declaration.
+function compactCapacities(fn,values,capacity,previous){
+  const result=Object.create(null);
+  for(const p of fn.parameters){
+    const observed=exactCompactPayload(p.type,capacity.argumentBits[p.name],capacity.collectionLengths[p.name],values.get(p.name));
+    if(!observed)continue;
+    let words=observed.words;
+    const old=own(previous,p.name);
+    if(old!==undefined&&words>old){
+      const slack=Math.max(words,Math.ceil(old*1.5));
+      if(slack<=2147483648-observed.directoryWords&&
+        4n*BigInt(observed.directoryWords+slack)<=3n*observed.paddedWords)words=slack;
+    }
+    // The directory costs additional reads. Prefer it for a
+    // substantial saving, or when the rectangle is not addressable.
+    const extent=observed.directoryWords+words;
+    if(extent<=2147483648&&(observed.paddedWords>2147483648n||
+      4n*BigInt(extent)<=3n*observed.paddedWords))result[p.name]=words;
+  }
+  return result;
+}
 function admittedCapacities(fn,values){
   const argumentBits=Object.create(null),collectionLengths=Object.create(null);
   for(const p of fn.parameters){
@@ -1130,12 +1201,14 @@ function admittedCapacities(fn,values){
       const keys=Object.keys(lengths);collectionLengths[p.name]=keys.length===1&&keys[0]===""?lengths[""]:lengths;
     }
   }
-  return {argumentBits,collectionLengths};
+  const capacity={argumentBits,collectionLengths};
+  return {...capacity,compactInputs:compactCapacities(fn,values,capacity)};
 }
 export function prepareNativeIntegerArena(input,name,args,options={}){
   const {program,fn}=sourceFunction(input,name),values=nativeArguments(fn,args),capacity=admittedCapacities(fn,values),
     artifact=compileNativeIntegerArena(program,name,{...options,argumentBits:options.argumentBits??capacity.argumentBits,
-      collectionLengths:options.collectionLengths??capacity.collectionLengths});
+      collectionLengths:options.collectionLengths??capacity.collectionLengths,
+      compactInputs:options.compactInputs??(options.argumentBits===undefined&&options.collectionLengths===undefined?capacity.compactInputs:undefined)});
   if(options.inputOnly&&!artifact.arena.inputBytes)fail("artifact has no growing workspace");
   return {artifact,bytes:packAdmittedArena(artifact.arena,values,new Uint8Array(
     options.inputOnly?artifact.arena.inputBytes:artifact.arena.bytes))};
@@ -1159,12 +1232,12 @@ function growCapacity(current,previous){
   return result;
 }
 const wasmPageBytes=65536;
-export function createNativeIntegerExecutor(input,name,{argumentBits,collectionLengths,cacheEntries=2,target="wasm",growMemory=true,...options}={}){
+export function createNativeIntegerExecutor(input,name,{argumentBits,collectionLengths,compactInputs,cacheEntries=2,target="wasm",growMemory=true,...options}={}){
   if(target!=="wasm")fail("resident executor requires the WASM target");
   if(!Number.isSafeInteger(cacheEntries)||cacheEntries<1)fail("invalid resident specialization cache size");
   const {program,fn}=sourceFunction(input,name);
   let memory,cache=[],lastCapacity,activeBytes=0,smallRuns=0,
-    initialHint=argumentBits!==undefined||collectionLengths!==undefined;
+    initialHint=argumentBits!==undefined||collectionLengths!==undefined||compactInputs!==undefined;
   const counters={calls:0,executions:0,compilations:0,instances:0,cacheHits:0,capacityMisses:0,
     memoryGrowths:0,machineGrowths:0,memoryTrims:0,exactFallbacks:0};
   function region(bytes){
@@ -1243,14 +1316,17 @@ export function createNativeIntegerExecutor(input,name,{argumentBits,collectionL
     }:exact;
     const hinted=initialHint;
     if(hinted){
-      desired={argumentBits:argumentBits??exact.argumentBits,collectionLengths:collectionLengths??exact.collectionLengths};
+      desired={argumentBits:argumentBits??exact.argumentBits,collectionLengths:collectionLengths??exact.collectionLengths,
+        compactInputs:compactInputs??Object.create(null)};
     }else if(lastCapacity){
       // Bound the aggregate cost of optional headroom in the canonical
-      // recursive layout, including the product of nested dimensions.
+      // recursive layout, including compact actual payloads.
       const words=capacity=>fn.parameters.reduce((sum,p)=>sum+exactArgumentShape(p.type,
-        capacity.argumentBits[p.name],capacity.collectionLengths[p.name]).words,0);
-      try{if(words(desired)>2*words(exact))desired=exact;}
-      catch{desired=exact;}
+        capacity.argumentBits[p.name],capacity.collectionLengths[p.name],own(capacity.compactInputs,p.name)).words,0);
+      try{
+        desired.compactInputs=compactCapacities(fn,values,desired,lastCapacity.compactInputs);
+        if(words(desired)>2*words(exact))desired=exact;
+      }catch{desired=exact;}
     }
     const hasSlack=hashObject(desired)!==hashObject(exact);
     let candidate,bytes;

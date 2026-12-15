@@ -3095,6 +3095,72 @@ the preallocated path. The generated modules were 5784/6192 bytes.
 These are workload-specific measurements of linear memory and
 machine execution, not process RSS or a universal speed claim.
 
+#### Compact borrowed ragged directories
+
+A top-level sequence of counted fixed-coordinate rows can use a
+compact physical representation (descriptor
+`gs-code/packed-exact-sequences-v3`). Its count is followed by a
+directory of 32-bit relative word offsets, including an exclusive
+end offset. The directory capacity is based on the admitted outer
+count; actual row payloads are contiguous after the directory.
+Each row retains its ordinary counted exact representation, including
+unsigned UTF-16 code units and fixed typed coordinates.
+
+The GS-owned directory address calculation is used by the same
+machine copy, lookup, equality and traversal paths. Entry admission
+checks the outer count, the zero first offset, every monotone span,
+the aggregate payload extent, the exact counted row extent and
+the canonical active coordinate values before arithmetic writes.
+A span cannot refer into the directory, another argument or
+scratch. Copies of an identical compact layout retain relative
+offsets and move only the active directory and actual payload.
+Ordinary materialized destinations continue to use the existing
+layout conversion. This is relocation of immutable values, not
+arbitrary relocation of live mutable heap objects.
+
+For a payload budget P in words, row element stride W, maximum
+row length L and maximum row count N, the aggregate number M
+of stored row elements obeys M <= N*L and
+W*M + 2*ceil(M/L) <= P (with the zero-length case handled separately).
+The compiler finds the largest feasible M by monotone integer
+binary search. A filter preserves this upper bound. A map preserves
+it when the lowered row transition cannot increase row length
+(identity, counted map/filter, replacement, slicing or a selection
+of such values). A flattening append fold with a non-increasing
+suffix uses this aggregate bound instead of N*L. The inequality
+is exhaustively checked against small capacity cases. Address-domain
+checks for intermediate rectangular extents occur only after
+eliminating dead stages and virtual fused producers; a nonexistent
+intermediate array does not consume the physical address domain.
+
+The existing preparation and resident specialization code observes
+actual row lengths and coordinate magnitudes and chooses the
+directory when it saves at least one quarter of the input extent,
+or when the rectangle is not addressable but the compact extent is.
+This is a physical optimization heuristic; it does not change GS
+values. Explicit capacity hints can supply an aggregate compact
+payload budget, and a resident payload miss triggers ordinary
+physical respecialization. A one-layer compact directory can be
+embedded in a copied record or captured region. Independently
+growing owned ragged payloads and deeper compact input directories
+are further physical lowering work.
+
+On DE3, 1024 outer rows with maximum length 1024 contained 1092
+actual integers (up to 127 magnitude bits). With the same input
+and exact results, the rectangular/compact input extents were
+18878468/27856 bytes. The total reduction arena was
+18897076/46464 bytes; the flatten arena was 37789734/88496 bytes.
+Eleven alternating WASM machine-only timings after four warmups
+gave medians 1.390/1.491 ms for nested sum and 0.352/0.365 ms
+for flatten. Input encoding and result reconstruction are excluded.
+The directory saves memory, not necessarily arithmetic latency.
+The flatten output capacity decreased from 1048576 to 1319 items.
+The machine harness cross-checks direct x86-64 and WASM on
+14 declarations including malformed directories and relocated
+structured values. A fused pipeline with logical maxima
+65536 by 65536 and a 128-word compact payload budget executes
+without allocating its impossible rectangular intermediates.
+
 Arbitrary live heap relocation, growth of state-dependent shapes
 beyond their compiled mathematical capacity, non-total transitions
 and dependent shape-changing recurrences remain separate lowering

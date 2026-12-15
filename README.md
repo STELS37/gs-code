@@ -1016,6 +1016,19 @@ its old buffer. For lazy-tail artifacts, unpack the committed extent
 (up to the descriptor's logical arena size), not a fabricated padded
 result. The existing fixed-buffer x86-64 interface is unchanged.
 
+For ragged inputs such as `seq(ints)`, `seq(text)` and sequences
+of fixed-coordinate record rows, preparation from actual arguments
+can choose a compact relative-offset directory. This stores the
+actual row payloads instead of reserving the longest row for every
+element. The same machine representation works on x86-64 and WASM.
+The explicit `compactInputs:{rows:payloadWords}` option supplies
+an aggregate payload capacity in u16 words when preparing reusable
+physical artifacts; the individual length and bit capacities still
+describe the admitted row types. `compactInputs:{}` selects the
+ordinary rectangular comparison route. Relative directories can be
+copied into records or captured machine regions without rebasing
+their offsets, and flattening can use the aggregate item bound.
+
 ### Typed alternatives and exhaustive matching
 
 ```gs
