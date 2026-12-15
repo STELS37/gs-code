@@ -66,6 +66,41 @@ test("incremental membership exactly matches the flat oracle through edits, move
   index.replace([],load);assert.equal(index.keys.length,0);
   assert.deepEqual(index.keys.slice(0,0),[]);assert.equal(index.positions.get("0"),undefined);
 });
+test("the shared key directory preserves raw first ordinals and multiplicities across block moves and repeated identities",()=>{
+  const index=createNativeChunkMembership({raw:true,keyValid:k=>typeof k==="string"}),bodies=new Map();
+  let seed=12345;
+  const rand=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  const ref=values=>{const hash=hashObject(values);bodies.set(hash,values);return {hash,length:values.length};},
+    read=r=>bodies.get(r.hash);
+  const possible=["a","b","c","中文","\u0000","90071992547409931234567890123456789",""];
+  let blocks=Array.from({length:9},()=>ref(Array.from({length:rand(15)+1},()=>possible[rand(possible.length)])));
+  function verify(){
+    const values=blocks.flatMap(read),distinct=[...new Set(values)];
+    assert.deepEqual(index.keys.slice(0,index.keys.length),distinct);
+    for(const key of [...possible,"missing"]){
+      assert.deepEqual(index.observe(key),{first:values.indexOf(key),count:values.filter(v=>v===key).length});
+      assert.equal(index.positions.get(key),distinct.includes(key)?distinct.indexOf(key):undefined);
+    }
+  }
+  index.replace(blocks,read);verify();
+  for(let i=0;i<200;i++){
+    const next=blocks.slice(),at=rand(next.length+1);
+    if(i%4===0)next.splice(at,0,ref(Array.from({length:rand(9)+1},()=>possible[rand(possible.length)])));
+    else if(i%4===1&&next.length)next.splice(rand(next.length),1);
+    else if(i%4===2&&next.length)next.splice(at,0,next[rand(next.length)]);
+    else next.reverse();
+    if(next.length>20)next.splice(2,next.length-17);
+    index.replace(next,read);blocks=next;verify();
+  }
+  const bytes=index.retainedBytes();
+  assert.ok(bytes>0);
+  const result=index.replace([...blocks,ref(["new key"])],read,{maxBytes:1});
+  assert.equal(result.admitted,false);assert.equal(index.retainedBytes(),bytes);verify();
+  assert.throws(()=>index.replace([...blocks,{hash:"missing",length:1}],()=>{throw Error("missing body");}),/missing body/);
+  verify();
+  index.replace([],read);blocks=[];verify();
+});
+
 test("real durable application reuses unordered membership blocks through point edits and duplicate retirement",async t=>{
   const dir=mkdtempSync(path.join(tmpdir(),"gs-chunk-membership-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const model='state keys:ints; view entities:ints = state.keys; op edit(i:int,v:int) set keys = ints_set(before.keys,arg.i,arg.v); screen "Entities"; repeat entities "Items" view.entities viewport 480; value key "Key" item.key; end; end;';

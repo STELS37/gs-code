@@ -5,37 +5,62 @@ import {planNativeKeyedChange,validNativeKey} from "./native-keyed-presentation.
 import {nativeFunctions as geometry} from "./generated/native-state-directory.mjs";
 import {knownNativeSequence,nativeSequenceLeafReferences,reduceNativeSequenceBlocks} from "./native-persistent-sequence.mjs";
 const fail=m=>{throw new Error("GS chunk membership: "+m);};
-export function createNativeChunkMembership(){
-  let chunks=[],ends=[],ranks=new Map(),size=0,nextId=0n;
+class IndexAdmission extends Error {}
+export function createNativeChunkMembership({raw=false,keyValid=validNativeKey}={}){
+  let chunks=[],ends=[],rawEnds=[],ranks=new Map(),size=0,nextId=0n,bytes=0;
   const entries=new Map();
   const stats={revisions:0,loadedBlocks:0,loadedCells:0,affectedKeys:0,rebuiltChunks:0,retainedChunks:0};
-  function replace(refs,read){
+  function replace(refs,read,{maxBytes=Infinity}={}){
     // Plan and authenticate all new block bodies before altering any
     // existing membership. An unsuccessful read leaves the old index intact.
     const queues=new Map(),bodies=new Map(),cursors=new Map();
     for(const chunk of chunks){
       if(!queues.has(chunk.hash))queues.set(chunk.hash,[]);
-      queues.get(chunk.hash).push(chunk);bodies.set(chunk.hash,{items:chunk.items,length:chunk.length});
+      queues.get(chunk.hash).push(chunk);bodies.set(chunk.hash,{items:chunk.items,length:chunk.length,raw:chunk.raw,bytes:chunk.bytes});
     }
-    let loadedBlocks=0,loadedCells=0;
-    const next=refs.map(ref=>{
+    let loadedBlocks=0,loadedCells=0,upperBytes=256,next;
+    const admit=chunk=>{
+      if(raw&&(upperBytes+=chunk.bytes+192+128*chunk.items.length)>maxBytes)throw new IndexAdmission();
+      return chunk;
+    };
+    try{next=refs.map(ref=>{
       const queue=queues.get(ref.hash),at=cursors.get(ref.hash)??0;
       cursors.set(ref.hash,at+1);
       if(queue?.[at]){
         const chunk=queue[at];
         if(chunk.length!==ref.length)fail("inconsistent block reference");
-        return chunk;
+        return admit(chunk);
       }
       let body=bodies.get(ref.hash);
       if(body&&body.length!==ref.length)fail("inconsistent block body");
       if(!body){
         const values=read(ref);
-        if(!Array.isArray(values)||values.length!==ref.length||values.some(v=>!validNativeKey(v)))fail("invalid integer block");
-        body={items:Object.freeze([...new Set(values)]),length:ref.length};
-        bodies.set(ref.hash,body);loadedBlocks++;loadedCells+=values.length;
+        if(raw){
+          // Consume the typed key projection directly. No array of
+          // duplicated keys is required, even for a flat source.
+          if(!values?.[Symbol.iterator])fail("invalid key block");
+          const positions=new Map();let count=0,bodyBytes=256;
+          for(const key of values){
+            if(count>=ref.length||!keyValid(key))fail("invalid key block");
+            const entry=positions.get(key);
+            if(entry)entry.count++;
+            else{
+              bodyBytes+=192+2*key.length;
+              if(upperBytes+bodyBytes+192+128*(positions.size+1)>maxBytes)throw new IndexAdmission();
+              positions.set(key,{first:count,count:1});
+            }
+            count++;
+          }
+          if(count!==ref.length)fail("invalid key block");
+          body={items:Object.freeze([...positions.keys()]),length:ref.length,raw:positions,bytes:bodyBytes};
+        }else{
+          if(!Array.isArray(values)||values.length!==ref.length||values.some(v=>!keyValid(v)))fail("invalid integer block");
+          body={items:Object.freeze([...new Set(values)]),length:ref.length,bytes:0};
+        }
+        bodies.set(ref.hash,body);loadedBlocks++;loadedCells+=ref.length;
       }
-      return {id:String(nextId++),hash:ref.hash,length:ref.length,items:body.items,firsts:new Set(),keys:[],local:new Map()};
-    });
+      return admit({id:String(nextId++),hash:ref.hash,length:ref.length,items:body.items,raw:body.raw,bytes:body.bytes,firsts:new Set(),keys:[],local:new Map()});
+    });}catch(e){if(e instanceof IndexAdmission)return {admitted:false};throw e;}
     const byId=new Map([...chunks,...next].map(c=>[c.id,c]));
     const plan=planNativeKeyedChange(chunks.map(c=>c.id),next.map(c=>c.id));
     const moved=plan.placements.filter(p=>p.kind==="move").map(p=>p.key);
@@ -45,7 +70,8 @@ export function createNativeChunkMembership(){
     function add(chunk,key){
       affected.add(key);
       let entry=entries.get(key);
-      if(!entry){entries.set(key,{first:undefined,at:chunk});return;}
+      if(!entry){entries.set(key,{first:undefined,at:chunk,...(raw?{count:chunk.raw.get(key).count}:{})});return;}
+      if(raw)entry.count+=chunk.raw.get(key).count;
       if(entry.at===undefined)entry.at=chunk;
       else if(entry.at instanceof Set)entry.at.add(chunk);
       else if(entry.at!==chunk)entry.at=new Set([entry.at,chunk]);
@@ -54,6 +80,7 @@ export function createNativeChunkMembership(){
       affected.add(key);
       const entry=entries.get(key);
       if(!entry)fail("missing indexed occurrence");
+      if(raw)entry.count-=chunk.raw.get(key).count;
       if(entry.at instanceof Set){
         if(!entry.at.delete(chunk))fail("missing indexed block");
         if(entry.at.size===1)entry.at=entry.at.values().next().value;
@@ -92,6 +119,12 @@ export function createNativeChunkMembership(){
     }
     chunks=next;ranks=order;size=0;
     ends=chunks.map(chunk=>size+=chunk.keys.length);
+    if(raw){
+      let length=0;rawEnds=chunks.map(chunk=>length+=chunk.length);
+      // Conservative logical accounting includes each occurrence body,
+      // posting entry, prefix directory and distinct projection metadata.
+      bytes=256+chunks.reduce((n,c)=>n+c.bytes+192,0)+entries.size*128;
+    }
     stats.revisions++;stats.loadedBlocks+=loadedBlocks;stats.loadedCells+=loadedCells;
     stats.affectedKeys+=affected.size;stats.rebuiltChunks+=dirty.size;stats.retainedChunks+=chunks.length-added.length;
     return {loadedBlocks,loadedCells,affectedKeys:affected.size,rebuiltChunks:dirty.size,retainedChunks:chunks.length-added.length};
@@ -124,8 +157,16 @@ export function createNativeChunkMembership(){
     if(i===undefined||local===undefined)fail("invalid first occurrence");
     return (i?ends[i-1]:0)+local;
   }
+  function observe(key){
+    const entry=entries.get(key);
+    if(!entry)return {first:-1,count:0};
+    const chunk=entry.first,i=ranks.get(chunk),local=chunk.raw.get(key);
+    if(i===undefined||!local)fail("invalid raw occurrence");
+    return {first:(i?rawEnds[i-1]:0)+local.first,count:entry.count};
+  }
   return Object.freeze({replace,keys:Object.freeze({get length(){return size;},slice}),
-    positions:Object.freeze({get:locate}),metrics:()=>({...stats,keys:size,chunks:chunks.length})});
+    positions:Object.freeze({get:locate}),...(raw?{observe,retainedBytes:()=>bytes}:{}),
+    metrics:()=>({...stats,keys:size,chunks:chunks.length})});
 }
 
 // The disk and resident paths use the same exact first-occurrence index.

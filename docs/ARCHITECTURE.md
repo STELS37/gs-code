@@ -3896,6 +3896,56 @@ dormant derived consumers, lazy branches, absent-to-present
 coordinates, code revisions, request reordering, partial predicates
 and zero retention.
 
+#### Shared keyed equality observations
+
+A total equality fold admits a typed key projection from a source
+row and a row-independent query. The existing collection planner
+recognizes first-match, unit counting and absorbing Boolean folds.
+Canonical scalar leaf paths also describe product keys: constructing
+the same record explicitly does not create a different index.
+Exact equality keys preserve integer magnitude, Boolean values and
+text, without conversion to floating point or a lossy hash.
+
+The resident interpreter uses the existing chunk membership directory,
+which already tracks the exact ordered occurrences of immutable
+blocks. Its raw observation mode additionally retains per-block first
+positions and multiplicities, and an original-length prefix directory.
+One entry answers first position, count, existence and universal
+equality (or the corresponding disequality observations), independently
+of the fold seed. A source edit replaces only changed block bodies;
+reordered and repeated block occurrences retain their individual
+geometry. Typed key projections stream directly into the directory.
+
+The directory is promoted after four distinct queries and accumulated
+ordinary fold work of at least one source traversal. This is a cost
+admission heuristic, not a semantic premise. An isolated early
+search retains its ordinary short-circuit route. Index construction
+reserves workspace in the existing resource pool, checks a conservative
+logical byte allowance before changing the directory, and retains
+the completed index in the ordinary demand summary table. Numeric
+immutable node identities avoid keeping obsolete source roots alive.
+The current root identity is checked before every lookup; eviction,
+reinitialization, rejected admission or a different projection cannot
+produce a stale result. Partial folds and other non-admitted shapes
+keep ordinary exact execution.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 1024 3 6 --keyed-folds
+compared 512 queries over 1,024 elements, computing first position,
+multiplicity and existence. With the same retention budget and all
+other optimizers, three-trial median cold times were 1,609.613 and
+39.270 ms; median update times were 412.038 and 20.078 ms. After
+six revisions, retained logical bytes were 8,388,431 and 970,299.
+The indexed path served all 1,536 inner observations on each
+revision with 128--129 newly loaded source cells and no sequential
+inner fold steps. The outer query collection still has to be
+visited; these measurements do not claim constant-time end-to-end
+joins or acceleration of every native machine backend. Independent
+oracles check all results. Regression coverage includes both source
+schemas, canonical composite keys, arbitrary integers, Unicode,
+duplicate blocks, moves, insertion/deletion, partial predicates,
+small-budget fallback and resource eviction. Retention is estimated
+logical accounting, not process RSS.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

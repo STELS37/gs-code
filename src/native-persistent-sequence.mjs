@@ -460,7 +460,7 @@ export function* nativeSequenceValues(values,start=0,end=values.length){
 // second allocation of its values. Index consumers may retain identities
 // and decode only newly encountered leaves.
 export function nativeSequenceLeafReferences(values){
-  if(!isNativeSequence(values)||!Object.isFrozen(values))fail("expected immutable integer sequence");
+  if(!isStorage(values)||!Object.isFrozen(values))fail("expected immutable sequence storage");
   const refs=[];
   function visit(node){
     if(!node)return;
@@ -468,7 +468,7 @@ export function nativeSequenceLeafReferences(values){
       refs.push({hash:node,length:node.length,read:()=>node.values});
     }else{visit(node.left);visit(node.right);}
   }
-  if(isNativePersistentSequence(values))visit(roots.get(values));
+  if(isNativePersistentStorage(values))visit(roots.get(values));
   else if(values.length)refs.push({hash:values,length:values.length,read:()=>values});
   return refs;
 }

@@ -2,7 +2,7 @@
 // remains unchanged. Only producers with total element transformations
 // may be virtualized; an eager partial producer remains an operand.
 import {nativeDependencies,nativeFunctionTotal} from "./native-language.mjs";
-import {isNativeGenericSequenceType} from "./native-values.mjs";
+import {isNativeGenericSequenceType,nativeRecordFields} from "./native-values.mjs";
 import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {countedRecurrence,countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
@@ -13,6 +13,84 @@ import {nativeExpressionObjectHash,mapNativeExpressionGraph,nativeExpressionRefe
 import {composeNativeTotalCalls} from "./native-link.mjs";
 import {nativeComponentIndex} from "./native-components.mjs";
 import {nativeFoldAbsorption} from "./native-semantics.mjs";
+
+// An equality reduction can be answered by one shared exact key
+// directory, independently of its seed, query and reduction kind.
+// Admit typed paths/products, not arbitrary textual key encodings.
+const keyedFoldPlans=new WeakMap();
+export function nativeEqualityFoldPlan(fn){
+  if(!fn||fn.parameters.length<3)return;
+  if(keyedFoldPlans.has(fn))return keyedFoldPlans.get(fn);
+  function describe(){
+    const [acc,row,index]=fn.parameters,body=fn.body,
+      variable=(e,p)=>e.op==="var"&&e.name===p.name&&e.type===p.type,
+      literal=(e,value)=>e.op==="literal"&&e.type==="int"&&e.value===String(value);
+    let kind,predicate;
+    if(acc.type==="bool"&&["and","or"].includes(body.op)&&body.args.some(e=>variable(e,acc))){
+      kind=body.op==="and"?"all":"any";predicate=body.args.find(e=>!variable(e,acc));
+    }else if(acc.type==="int"&&body.op==="add"&&body.args.some(e=>variable(e,acc))){
+      const term=body.args.find(e=>!variable(e,acc));
+      if(term?.op==="if"&&literal(term.args[1],1)&&literal(term.args[2],0)){
+        kind="count";predicate=term.args[0];
+      }
+    }else if(acc.type==="int"&&body.op==="if"&&variable(body.args[1],index)&&variable(body.args[2],acc)){
+      const guard=body.args[0],gate=e=>
+        e.op==="lt"&&variable(e.args[0],acc)&&literal(e.args[1],0)||
+        e.op==="gt"&&literal(e.args[0],0)&&variable(e.args[1],acc);
+      if(guard.op==="and"&&guard.args.some(gate)){
+        kind="first";predicate=guard.args.find(e=>!gate(e));
+      }
+    }
+    if(!predicate||!["eq","ne"].includes(predicate.op)||kind==="first"&&predicate.op!=="eq")return;
+    const keyType=predicate.args[0].type;
+    function leaves(type,prefix=[]){
+      if(["int","bool","text"].includes(type))return [{type,path:prefix}];
+      const fields=nativeRecordFields(type);
+      if(!fields)return;
+      const parts=[];
+      for(const field of fields){
+        const child=leaves(field.type,[...prefix,field.name]);if(!child)return;
+        parts.push(...child);
+      }
+      return parts;
+    }
+    const queryLeaves=leaves(keyType);if(!queryLeaves)return;
+    function path(e){
+      if(variable(e,row))return [];
+      if(e.op==="field"){
+        const p=path(e.args[0]);
+        if(p)return [...p,e.args[1].value];
+      }
+    }
+    function projection(e){
+      const p=path(e);
+      if(p)return leaves(e.type,p);
+      if(e.op!=="record")return;
+      const fields=new Map(),parts=[];
+      for(let i=0;i<e.args.length;i+=2)fields.set(e.args[i].value,e.args[i+1]);
+      for(const field of nativeRecordFields(e.type)??[]){
+        const child=projection(fields.get(field.name));if(!child)return;
+        parts.push(...child);
+      }
+      return parts;
+    }
+    const keyEncoder=parts=>v=>JSON.stringify(parts.map(({type,path})=>{
+      const cell=path.reduce((a,k)=>a[k],v);
+      return type==="int"?String(cell):cell;
+    }));
+    const independent=e=>!mapNativeExpressionGraph([e],(n,args)=>
+      n.op==="var"&&[acc,row,index].some(p=>n.name===p.name)||!!args?.some(Boolean))[0];
+    for(const [key,query] of [predicate.args,[predicate.args[1],predicate.args[0]]]){
+      const p=projection(key);
+      if(!p||!independent(query))continue;
+      // Canonical typed leaf paths erase equivalent record construction
+      // geometry without materializing a temporary product per row.
+      return {kind,complement:predicate.op==="ne",query,keyOf:keyEncoder(queryLeaves),project:keyEncoder(p),
+        identity:JSON.stringify([row.type,keyType,p])};
+    }
+  }
+  const plan=describe();keyedFoldPlans.set(fn,plan);return plan;
+}
 
 const programCache=new WeakMap(),localProgramCache=new WeakMap(),functionCache=new WeakMap(),localFunctionCache=new WeakMap(),foldDependencies=new WeakMap();
 const collectionOperations=new Set(["map_ints","map","filter","fold","seq_fold","iterate","ints_len","ints_get","ints_concat","seq_len","seq_get","seq_concat"]);

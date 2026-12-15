@@ -16,14 +16,15 @@ import {validateNativeSequenceDelta,validateNativeEditCoordinates,applyNativeVal
 import {encodeNativeValue,nativeRecordFields,nativeFieldName,nativeSequenceElementType,nativeGenericSequenceType,persistentNativeSequenceValue,nativeCollectionStorage,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
 import {nativeFoldAbsorption} from "./native-semantics.mjs";
-import {nativeCollectionPlans,nativeResidentStreamShape} from "./native-collection-opt.mjs";
+import {nativeCollectionPlans,nativeResidentStreamShape,nativeEqualityFoldPlan} from "./native-collection-opt.mjs";
+import {createNativeChunkMembership} from "./native-chunk-membership.mjs";
 import {nativeScalarRegionTerm} from "./native-pointwise-graph.mjs";
 import {nativeRegionScalarExpression} from "./native-owned-graph.mjs";
 import {createNativeSequenceObservations,mergeNativeObservationCoverage,nativeObservationImpact,nativeObservationDifferences,
   packNativeObservation,packNativeObservationRows,unpackNativeObservationRows,mergeNativePackedObservation,
   nativePackedObservationInfo,nativePackedObservationEntries,nativePackedObservationIntersects,
   validNativePackedObservation,stripNativeObservationIncidence,repairNativePackedObservation,compileNativeObservedTerm,createNativeObservedReadLaws} from "./native-read-observation.mjs";
-import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,reduceNativeAlignedSequenceBlocks,projectNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices,nativeSequenceWeakWitness,restoreNativeSequenceWeakWitness,nativeSequenceSameRoot,nativeProjectionNodeValues,createNativeSequenceReader} from "./native-persistent-sequence.mjs";
+import {nativeSequenceAt,nativeSequenceValues,nativeSequenceLeafReferences,nativeSequenceSplices,reduceNativeSequenceBlocks,reduceNativeAlignedSequenceBlocks,projectNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices,nativeSequenceWeakWitness,restoreNativeSequenceWeakWitness,nativeSequenceSameRoot,nativeProjectionNodeValues,createNativeSequenceReader} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
 const has=(o,k)=>Object.hasOwn(o,k);
@@ -324,9 +325,12 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   positionalGuardDemands:0,positionalGuardChecks:0,positionalGuardReusedRows:0,
   positionalGuardInvalidatedBlocks:0,positionalGuardCompositions:0,positionalGuardDerivedRows:0,
   residentAlignedDemands:0,residentAlignedGroups:0,residentAlignedPartitions:0,
-  residentAlignedSourceReads:0,residentAlignedSecondaryReads:0,residentAlignedFixedReads:0});
+  residentAlignedSourceReads:0,residentAlignedSecondaryReads:0,residentAlignedFixedReads:0,
+  keyedFoldDemands:0,keyedFoldProbes:0,keyedFoldIndexBuilds:0,keyedFoldIndexUpdates:0,
+  keyedFoldIndexHits:0,keyedFoldLoadedCells:0,keyedFoldLoadedBlocks:0,keyedFoldAffectedKeys:0,
+  keyedFoldRetentionMisses:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,positionalGuards=true,alignedStreams=true,observedFilters=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[],sharedReadRelations=new WeakSet();
   // Store only sparse changed values, never old input roots or programs.
@@ -420,7 +424,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       return prepareSequenceBindings(fn,args,bindings,sources);
     });
     const initialLengths=lengthsOf(sources),totals=counters(),epochs=[],previous=new Map();
-    let metrics=counters(),sourceByValue=new Map(),observedImpacts=new Map(),observedDerived=new Map(),derivedStates=new Map();
+    let metrics=counters(),sourceByValue=new Map(),observedImpacts=new Map(),observedDerived=new Map(),derivedStates=new Map(),keyedProbation=new Map();
     function changesSince(source,from){
       const {id,token}=source,prior=previous.get(id);
       if(from===token)return [];
@@ -1865,7 +1869,88 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       metrics.firstMatchCompositions+=work.compositions??0;
       return summary.first<0?seed:BigInt(summary.first);
     }
-    scope.memo.fold=(fn,values,invoke)=>{
+    // Repeated equality observations share the same indexed projection,
+    // regardless of requested key, seed or reduction. The directory
+    // uses only numeric immutable leaf identities, never retained old
+    // source roots. It lives in the ordinary bounded summary table.
+    function keyedFold(fn,input,seed,captures,probe){
+      if(!incremental||!keyedFolds||!scope.budget||!nativeFunctionTotal(program,fn.name))return;
+      const plan=nativeEqualityFoldPlan(fn);if(!plan)return;
+      const storage=nativeCollectionStorage(input);
+      if(!isNativePersistentStorage(storage)&&!(Array.isArray(storage)&&Object.isFrozen(storage)))return;
+      if(!storage.length||plan.kind==="first"&&seed>=0n||
+        plan.kind==="any"&&seed===true||plan.kind==="all"&&seed===false)return;
+      const allowance=Math.floor(scope.budget/2);
+      if(allowance<1024)return;
+      const idOf=v=>{
+        let id=nodeIds.get(v);
+        if(id===undefined){id=++nextNode;nodeIds.set(v,id);}
+        return id;
+      };
+      const source=sourceByValue.get(input)??observedDerived.get(input),
+        root=idOf(storage),identity=source?["source",source.id]:["value",root],
+        key="keyed-fold:"+JSON.stringify([identity,plan.identity]);
+      if(2*key.length+512>allowance||keyedProbation.get(key)?.rejected)return;
+      const env=new Map(fn.parameters.slice(3).map((p,i)=>[p.name,captures[i]])),
+        query=plan.keyOf(evaluateNative(plan.query,env,functions,scope.memo));
+      if(2*query.length+128>allowance)return;
+      metrics.keyedFoldProbes++;
+      let retained=scope.summary.get(key);
+      if(!retained){
+        // A single early search need not read the entire source. A
+        // bounded probation promotes only repeated distinct probes.
+        // Failed admissions keep the ordinary exact execution path.
+        let entry=keyedProbation.get(key);
+        if(!entry){
+          if(keyedProbation.size>=128)return;
+          keyedProbation.set(key,entry={keys:new Set(),bytes:0,work:0});
+        }
+        if(entry.rejected)return;
+        if(!entry.keys.has(query)&&entry.keys.size<4){
+          entry.bytes+=2*query.length+64;
+          if(entry.bytes>Math.min(8192,allowance/16)){entry.rejected=true;entry.keys.clear();return;}
+          entry.keys.add(query);
+        }
+        if(entry.keys.size<4||entry.work<storage.length){probe.entry=entry;probe.length=storage.length;return;}
+      }
+      if(!retained||retained.root!==root){
+        const lease=scope.reserveWorkspace("native-keyed-fold-index",allowance);
+        if(lease.status!=="reserved"){
+          metrics.keyedFoldRetentionMisses++;keyedProbation.set(key,{rejected:true});return;
+        }
+        let index=retained?.index??createNativeChunkMembership({raw:true,keyValid:k=>typeof k==="string"});
+        try{
+          // Remove the old accounting before mutating its disposable
+          // directory. An aborted transaction has a different root ID
+          // and can never mistake a speculative index for its own.
+          if(retained)scope.summary.delete(key);
+          const refs=nativeSequenceLeafReferences(storage).map(ref=>({...ref,hash:idOf(ref.hash)})),
+            work=index.replace(refs,function* (ref){for(const row of ref.read())yield plan.project(row);},
+              {maxBytes:allowance-2*key.length-256});
+          if(work.admitted===false){
+            metrics.keyedFoldRetentionMisses++;
+            keyedProbation.set(key,{rejected:true});return;
+          }
+          metrics[retained?"keyedFoldIndexUpdates":"keyedFoldIndexBuilds"]++;
+          metrics.keyedFoldLoadedCells+=work.loadedCells;metrics.keyedFoldLoadedBlocks+=work.loadedBlocks;
+          metrics.keyedFoldAffectedKeys+=work.affectedKeys;
+          retained={root,index};
+        }finally{lease.release();}
+        if(!scope.summary.put(key,retained,retained.index.retainedBytes()+64)){
+          metrics.keyedFoldRetentionMisses++;
+          keyedProbation.set(key,{rejected:true});return;
+        }
+        keyedProbation.delete(key);
+      }else metrics.keyedFoldIndexHits++;
+      const observation=retained.index.observe(query),
+        count=plan.complement?storage.length-observation.count:observation.count;
+      metrics.keyedFoldDemands++;
+      if(plan.kind==="first")return observation.first<0?seed:BigInt(observation.first);
+      if(plan.kind==="count")return seed+BigInt(count);
+      if(plan.kind==="any")return seed||count>0;
+      return seed&&count===storage.length;
+    }
+    function ordinaryFold(fn,values,invoke){
       const [input,seed,...captures]=values,source=sourceByValue.get(input),
         match=firstMatch(fn,input,seed,captures,invoke);
       if(match!==undefined){if(source)metrics.foldDemands++;else metrics.derivedFoldDemands++;return match;}
@@ -1959,6 +2044,20 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       metrics.summaryBuilds++;
       retain(key,{total,token});
       return plan.result(total,seed,sequence.length);
+    }
+    const foldWork=()=>metrics.firstMatchStepEvaluations+metrics.orderedStepEvaluations+
+      metrics.transitionEvaluatedElements+metrics.observedStepEvaluations+
+      metrics.initialOffsetEvaluations+metrics.deltaOffsetEvaluations+metrics.momentElementEvaluations;
+    scope.memo.fold=(fn,values,invoke)=>{
+      const [input,seed,...captures]=values,source=sourceByValue.get(input),probe={},
+        keyed=keyedFold(fn,input,seed,captures,probe);
+      if(keyed!==undefined){if(source)metrics.foldDemands++;else metrics.derivedFoldDemands++;return keyed;}
+      if(!probe.entry)return ordinaryFold(fn,values,invoke);
+      const before=foldWork(),result=ordinaryFold(fn,values,invoke);
+      // The probation is a cost estimate only. Ordinary fallbacks are
+      // conservatively charged one traversal; no estimate is evidence.
+      probe.entry.work+=result===undefined?probe.length:Math.max(0,foldWork()-before);
+      return result;
     };
     // The compiler already describes total producer graphs. Execute only
     // the demanded scalar observations on resident storage, with one
@@ -2503,7 +2602,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       // not a redundant calculation of the previous input under new code.
       const firstEpoch=initialize||!deltas.length?0:1;
       for(let epoch=firstEpoch;epoch<=deltas.length;epoch++){
-        metrics=counters();observedImpacts=new Map();observedDerived=new Map();derivedStates=new Map();
+        metrics=counters();observedImpacts=new Map();observedDerived=new Map();derivedStates=new Map();keyedProbation=new Map();
         const start=process.hrtime.bigint(),prior=scope.work();
         if(epoch)advance(deltas[epoch-1]);
         sourceByValue=new Map([...sources.values()].map(state=>[state.value,state]));

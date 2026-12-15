@@ -2438,6 +2438,127 @@ test("observed ordered transitions reuse only exact incoming states and retain c
   }finally{demand.close();}
 });
 
+test("nested equality searches and counts share one exact incremental key index",()=>{
+  const source=[
+    "fn locate(xs:ints,k:int)->int=find_index(xs,fn(v)=>v==k);",
+    "fn hits(xs:ints,k:int)->int=count(xs,fn(v)=>v==k);",
+    "fn missing(xs:ints,k:int)->bool=all(xs,fn(v)=>v!=k);",
+    "fn total_except(xs:ints,k:int)->int=count(xs,fn(v)=>v!=k);",
+    "fn seeded(xs:ints,k:int,s:int)->int=fold(xs,s,fn(a,v,i)=>a<0&&v==k?i:a);",
+    "fn matched(keys:ints,xs:ints)=record(pos:map(keys,fn(k)=>locate(xs,k)),counts:map(keys,fn(k)=>hits(xs,k)),present:count(keys,fn(k)=>any(xs,fn(v)=>v==k)),absent:count(keys,fn(k)=>missing(xs,k)),other:map(keys,fn(k)=>total_except(xs,k)),seeded:map(keys,fn(k)=>seeded(xs,k,-17)));"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),n=1024,q=128,
+      keys=Array.from({length:q},(_,i)=>String(i-12)),xs=Array.from({length:n},(_,i)=>String((i*17)%103)),
+      state={keys,xs},req=[namedRequest("matched",{keys:"keys",xs:"xs"})],
+      demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+    const oracle=()=>{
+      const pos=[],counts=[],other=[],seeded=[];let present=0n,absent=0n;
+      const table=state.xs.map(BigInt);
+      for(const k of state.keys.map(BigInt)){
+        const i=table.indexOf(k),n=BigInt(table.filter(v=>v===k).length);
+        pos.push(BigInt(i));counts.push(n);other.push(BigInt(table.length)-n);
+        seeded.push(i<0?-17n:BigInt(i));
+        if(i<0)absent++;else present++;
+      }
+      return [{pos,counts,present,absent,other,seeded}];
+    };
+    function check(r){assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle().map(encodeNativeValue));}
+    try{
+      let r=demand.run(p,req,{initial:state});check(r);
+      assert.equal(r.execution.keyedFoldIndexBuilds,1);
+      assert.equal(r.execution.keyedFoldLoadedCells,n);
+      assert.ok(r.execution.keyedFoldDemands>=q*6-3);
+      const update=(name,edits)=>{
+        const patch={length:state[name].length,edits};
+        state[name]=applyNativeSequenceDelta(state[name],patch);
+        r=demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{[name]:patch}]});
+        check(r);return r.execution;
+      };
+      const point=update("xs",[[77,1,["-11"]]]);
+      assert.equal(point.keyedFoldIndexUpdates,1);
+      assert.equal(point.keyedFoldLoadedCells,128);
+      assert.ok(point.keyedFoldDemands>=q*6-3);
+      const insert=update("xs",[[0,0,["17","17","-12"]]]);
+      assert.equal(insert.keyedFoldIndexUpdates,1);
+      assert.ok(insert.keyedFoldLoadedCells<=256);
+      const changedKeys=update("keys",[[1,1,["100000000000000000000000000000"]]]);
+      assert.equal(changedKeys.keyedFoldLoadedCells,0);
+      assert.equal(changedKeys.keyedFoldIndexBuilds,0);
+      update("xs",[[0,3,[]]]);
+      demand.resize(0);
+      const small={keys:state.keys.slice(0,12),xs:state.xs.slice(0,33)},
+        normal=runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:0}),
+        optimized=runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:8*1024*1024});
+      parity(optimized,normal.epochs.map(e=>e.values));
+    }finally{demand.close();}
+  }
+});
+
+test("equality index admission preserves cheap early probes and bounded fallback",()=>{
+  const p=graph("fn locate(xs:ints,k:int)->int=find_index(xs,fn(v)=>v==k); "+
+    "fn matched(keys:ints,xs:ints)->ints=map(keys,fn(k)=>locate(xs,k));"),
+    n=8192,xs=Array.from({length:n},(_,i)=>String(i)),req=[namedRequest("matched",{xs:"x",keys:"k"})];
+  const early=runNativeSequenceDemand(p,req,{initial:{x:xs,k:["0","1","2","3","4","5"]}},
+    {resources:false,maxMemoBytes:8*1024*1024});
+  assert.deepEqual(encodeNativeValue(early.epochs[0].values[0]),["0","1","2","3","4","5"]);
+  assert.equal(early.execution.keyedFoldIndexBuilds,0);
+  assert.equal(early.execution.firstMatchStepEvaluations,21);
+  const keys=["-1","-2","-3","-4","-5","-6","-7","-8"],
+    low=runNativeSequenceDemand(p,req,{initial:{x:xs,k:keys}},{resources:false,maxMemoBytes:16*1024});
+  assert.deepEqual(encodeNativeValue(low.epochs[0].values[0]),keys.map(()=>"-1"));
+  assert.equal(low.execution.keyedFoldIndexBuilds,0);
+  assert.equal(low.execution.keyedFoldRetentionMisses,1);
+  assert.ok(low.execution.retainedBytes<=16*1024);
+  const resources=createNativeResourcePool({maxBytes:8*1024*1024}),
+    demand=createNativeRevisionDemand({resources,maxMemoBytes:4*1024*1024}),
+    compact=Array.from({length:4096},(_,i)=>String(i%83));
+  try{
+    const r=demand.run(p,req,{initial:{x:compact,k:keys}});
+    assert.deepEqual(encodeNativeValue(r.epochs[0].values[0]),keys.map(()=>"-1"));
+    assert.equal(r.execution.keyedFoldIndexBuilds,1);
+    demand.resize(0);
+    const next=demand.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.deepEqual(encodeNativeValue(next.epochs[0].values[0]),keys.map(()=>"-1"));
+    assert.equal(next.execution.retainedBytes,0);
+    assert.equal(next.execution.keyedFoldIndexBuilds,0);
+  }finally{demand.close();}
+});
+
+test("typed composite keys use canonical field paths and preserve exact text and large integers",()=>{
+  const type="record(active:bool,id:int,tag:text)",seq="seq("+type+")",
+    p=graph([
+      "fn locate(rows:"+seq+",k:"+type+")->int=find_index(rows,fn(v)=>v==k);",
+      "fn hits(rows:"+seq+",k:"+type+")->int=count(rows,fn(v)=>record(tag:v.tag,active:v.active,id:v.id)==k);",
+      "fn matched(rows:"+seq+",keys:"+seq+")=record(pos:map(keys,fn(k)=>locate(rows,k)),counts:map(keys,fn(k)=>hits(rows,k)));",
+      "fn partial(k:int)->int requires k>=0=k;",
+      "fn rejected(rows:ints,keys:ints)->ints=map(keys,fn(k)=>find_index(rows,fn(v)=>partial(v)==k));"
+    ].join("\n")),base=10n**60n,n=4096,
+    make=i=>({id:String(base+BigInt(i%13)),tag:["a","中文","\u0000","😀"][i%4],active:i%3===0}),
+    rows=Array.from({length:n},(_,i)=>make(i)),
+    keys=Array.from({length:36},(_,i)=>make(i*17)),
+    state={rows:{type:seq,values:rows},keys:{type:seq,values:keys}},
+    req=[namedRequest("matched",{rows:"rows",keys:"keys"})],
+    d=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+  keys.push({id:String(base+999n),tag:"none",active:false});
+  const equal=(a,b)=>a.id===b.id&&a.tag===b.tag&&a.active===b.active;
+  const oracle=()=>[{pos:keys.map(k=>BigInt(rows.findIndex(v=>equal(v,k)))),counts:keys.map(k=>BigInt(rows.filter(v=>equal(v,k)).length))}];
+  try{
+    let r=d.run(p,req,{initial:state});
+    assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle().map(encodeNativeValue));
+    assert.equal(r.execution.keyedFoldIndexBuilds,1);
+    assert.equal(r.execution.keyedFoldLoadedCells,n);
+    const edit={rows:{length:n,edits:[[77,1,[keys.at(-1)]]]}};
+    rows[77]=keys.at(-1);
+    r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[edit]});
+    assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle().map(encodeNativeValue));
+    assert.equal(r.execution.keyedFoldIndexUpdates,1);
+    assert.ok(r.execution.keyedFoldLoadedCells<=128);
+    assert.throws(()=>runNativeSequenceDemand(p,[namedRequest("rejected",{rows:"rows",keys:"keys"})],
+      {initial:{rows:["1","-1"],keys:["2","3","4","5"]}},{resources:false,maxMemoBytes:8*1024*1024}),/precondition/);
+  }finally{d.close();}
+});
+
 test("data-defined filters repair only dependent decisions and preserve unchanged output ancestors",()=>{
   const source=[
     "fn visible(k:int,table:ints)->bool=ints_get(table,k,0)>0;",
