@@ -8,6 +8,10 @@ import {engine} from "../src/graph.mjs";
 import {openSnapshotStore} from "../src/snapshot-store.mjs";
 import {openSharedCapture,openSharedCapturePool} from "../src/shared-capture.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
+import {createAgentSession} from "../src/agent-session.mjs";
+import {DatabaseSync} from "node:sqlite";
+import {inflateRawSync} from "node:zlib";
+import {compareAccess} from "../src/change.mjs";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {captureKey} from "../src/capture-receipt.mjs";
@@ -410,4 +414,179 @@ test("incremental reverse dependency rows replace removed imports and preserve n
     assert.equal(f.reverseIndexMode,"reused");assert.equal(f.analyzedSemanticFiles,3);
     assert.equal(attached.analysis.persistentSnapshot.reusedFragments,2);
   }finally{store.close();}
+});
+
+test("shared store owns immutable ordered-pair reviews and evicts reports without losing pinned roots",t=>{
+  const {dir,m,db}=fixture(t,{"a.ts":"export const a=1;","b.ts":'import {a} from "./a";export const b=a+1;'});
+  const resources=createNativeResourcePool({maxBytes:128*1024**2});
+  const store=openSnapshotStore(db,{sharedViews:true,resources,cacheBytes:0});
+  try{
+    const session=capture(store,m),a=session.captureAccess(m).access;
+    writeFileSync(path.join(dir,"a.ts"),"export const a=2;");
+    const b=session.captureAccess(m).access;
+    const state=store.stats(),report=store.review(a,b),built=store.stats();
+    assert.deepEqual(report,compareAccess(a,b));
+    // The independent comparison above reads records; establish the
+    // read baseline only after it finishes.
+    const compared=store.stats();
+    assert.equal(built.reviews.builds,1);
+    assert.equal(built.reviews.entries,1);
+    assert.ok(built.reviews.estimatedBytes>0);
+    assert.equal(resources.stats().kinds["snapshot-review"].estimatedBytes,built.reviews.estimatedBytes);
+    assert.equal(built.snapshots,state.snapshots);
+    assert.equal(built.objects,state.objects);
+    assert.ok(built.objectsRead>state.objectsRead);
+    const a2=store.open(a.snapshotHash),b2=store.open(b.snapshotHash);
+    assert.strictEqual(store.review(a2,b2),report);
+    assert.equal(store.stats().objectsRead,compared.objectsRead);
+    assert.equal(store.stats().reviews.hits,1);
+    assert.ok(Object.isFrozen(report)&&Object.isFrozen(report.modifiedNodes[0].after));
+    assert.throws(()=>{report.modifiedNodes[0].after.name="poison";},TypeError);
+    assert.throws(()=>{report.verificationFiles.push("invented.ts");},TypeError);
+    const independent=openSnapshotStore(db,{cacheBytes:0});
+    try{assert.throws(()=>store.review(independent.open(a.snapshotHash),b),/views from this store/);}
+    finally{independent.close();}
+    const reverse=store.review(b,a);
+    assert.equal(reverse.before,b.snapshotHash);
+    assert.equal(reverse.after,a.snapshotHash);
+    assert.notStrictEqual(reverse,report);
+    assert.equal(store.stats().reviews.builds,2);
+    assert.equal(store.stats().reviews.entries,2);
+    const noChange=store.review(a,a);
+    assert.equal(noChange.before,noChange.after);
+    assert.deepEqual(noChange.changedFiles,[]);
+    resources.setBudget(0);
+    assert.equal(store.stats().reviews.entries,0);
+    assert.equal(store.stats().reviews.evictions,3);
+    assert.equal(resources.stats().estimatedBytes,0);
+    const cold=store.review(a,b),again=store.review(a2,b2);
+    assert.deepEqual(cold,report);
+    assert.deepEqual(again,report);
+    assert.notStrictEqual(cold,again);
+    assert.equal(store.stats().reviews.bypasses,2);
+    assert.equal(store.stats().reviews.entries,0);
+    assert.equal(a.source("a.ts"),"export const a=1;");
+    assert.equal(b.source("a.ts"),"export const a=2;");
+    resources.setBudget(128*1024**2);
+    assert.deepEqual(store.review(a,b),report);
+    assert.equal(store.stats().reviews.entries,1);
+    assert.equal(store.verify(a.snapshotHash).status,"verified");
+  }finally{store.close();}
+  assert.equal(resources.stats().clients,0);
+  assert.equal(resources.stats().estimatedBytes,0);
+});
+
+test("MCP agents share one review across project aliases and equal semantic roots, retaining independent baselines",
+  {skip:process.platform==="win32"},async t=>{
+  const a=fixture(t),b=fixture(t),resources=createNativeResourcePool({maxBytes:1024**3});
+  const pool=await openSharedCapturePool({projects:[{id:"a",manifest:a.m},{id:"alias",manifest:a.m},{id:"b",manifest:b.m}],
+    socketDirectory:a.dir,snapshotStore:a.db,resources,cacheBytes:0});
+  const peers=[];
+  try{
+    for(const id of ["a","alias","b","alias"])peers.push(await connect(pool.projects.find(p=>p.id===id).address));
+    const initial=await Promise.all(peers.map(p=>p.call("gs_status")));
+    assert.ok(initial.every(s=>s.current.snapshot===initial[0].current.snapshot));
+    for(const f of [a,b]){
+      const file=path.join(f.dir,"view.ts");
+      writeFileSync(file,readFileSync(file,"utf8")+"\nexport const reviewShared=42;");
+    }
+    const edited=await Promise.all(peers.map((p,i)=>p.call("gs_refresh",{expectedCurrent:initial[i].current.snapshot,review:false})));
+    assert.ok(edited.every(s=>s.current.snapshot===edited[0].current.snapshot));
+    const pair={expectedBaseline:initial[0].current.snapshot,expectedCurrent:edited[0].current.snapshot};
+    const before=pool.stats(),reports=await Promise.all(peers.map(p=>p.call("gs_review",pair))),after=pool.stats();
+    assert.ok(reports[0].counts.addedNodes>0);
+    for(const report of reports)assert.deepEqual(report,reports[0]);
+    assert.equal(after.storage.reviews.builds-before.storage.reviews.builds,1);
+    assert.equal(after.storage.reviews.hits-before.storage.reviews.hits,3);
+    assert.equal(after.storage.reviews.entries,1);
+    assert.ok(after.resources.kinds["snapshot-review"].estimatedBytes>0);
+    const pages=await Promise.all(peers.map(p=>p.call("gs_changes",{...pair,section:"added-nodes",limit:20})));
+    for(const page of pages)assert.deepEqual(page,pages[0]);
+    const paged=pool.stats();
+    assert.equal(paged.storage.reviews.builds,after.storage.reviews.builds);
+    assert.equal(paged.storage.objectsRead,after.storage.objectsRead);
+    assert.equal(paged.storage.objects,before.storage.objects);
+    const checkpoint=await peers[0].call("gs_checkpoint",pair);
+    assert.equal(checkpoint.baseline.snapshot,pair.expectedCurrent);
+    assert.equal((await peers[1].call("gs_status")).baseline.snapshot,pair.expectedBaseline);
+    pool.setBudget(0);
+    assert.equal(pool.stats().storage.reviews.entries,0);
+    const misses=pool.stats().storage.reviews.builds;
+    assert.deepEqual(await peers[1].call("gs_review",pair),reports[0]);
+    assert.deepEqual(await peers[2].call("gs_review",pair),reports[0]);
+    assert.equal(pool.stats().storage.reviews.builds-misses,2);
+    assert.equal(pool.stats().storage.reviews.entries,0);
+    assert.equal(pool.stats().resources.estimatedBytes,0);
+    assert.equal((await peers[3].call("gs_status")).baseline.snapshot,pair.expectedBaseline);
+  }finally{
+    await Promise.allSettled(peers.map(p=>p.client.close()));await pool.close();
+  }
+  assert.equal(resources.stats().clients,0);
+});
+
+test("shared reviews also preserve Merkle session semantics and detached in-process pages",t=>{
+  const {dir,m,db}=fixture(t,{"a.ts":"export function f(n:number){return n+1;}"});
+  const resources=createNativeResourcePool({maxBytes:128*1024**2});
+  const store=openSnapshotStore(db,{sharedViews:true,resources,cacheBytes:0});
+  try{
+    const analyzer=engine.createCaptureSession({identity:"merkle",immutableSnapshots:true,snapshotStore:store});
+    const a=createAgentSession({engine,manifest:m,snapshotStore:store,captureSession:analyzer,identity:"merkle"});
+    const b=createAgentSession({engine,manifest:m,snapshotStore:store,captureSession:analyzer,identity:"merkle"});
+    const old=a.status(),alsoOld=b.status();
+    assert.equal(old.current.snapshot,alsoOld.current.snapshot);
+    writeFileSync(path.join(dir,"a.ts"),"export function f(n:number){return n+2;}");
+    const next=a.refresh({expectedCurrent:old.current.snapshot,review:false});
+    b.refresh({expectedCurrent:old.current.snapshot,review:false});
+    const pair={expectedBaseline:old.current.snapshot,expectedCurrent:next.current.snapshot};
+    const first=a.changes({...pair,section:"modified-nodes"}),second=b.changes({...pair,section:"modified-nodes"});
+    assert.ok(first.items.length>0);
+    assert.deepEqual(first,second);
+    first.items[0].after.name="mutated";
+    assert.deepEqual(b.changes({...pair,section:"modified-nodes"}),second);
+    assert.equal(store.stats().reviews.builds,1);
+    assert.equal(store.stats().reviews.hits,2);
+    resources.setBudget(0);
+    assert.equal(store.stats().reviews.entries,0);
+    assert.deepEqual(a.changes({...pair,section:"modified-nodes"}),second);
+    assert.equal(store.stats().reviews.builds,2);
+  }finally{store.close();}
+  assert.equal(resources.stats().clients,0);
+});
+
+test("failed shared review is not admitted and can be recomputed from repaired immutable storage",t=>{
+  const {dir,m,db}=fixture(t,{"a.ts":"export const a=1;"});
+  const resources=createNativeResourcePool({maxBytes:128*1024**2});
+  let store=openSnapshotStore(db,{sharedViews:true,resources,cacheBytes:0}),old,next;
+  try{
+    const session=capture(store,m);
+    old=session.captureAccess(m).access.snapshotHash;
+    writeFileSync(path.join(dir,"a.ts"),"export const a=2;");
+    next=session.captureAccess(m).access.snapshotHash;
+  }finally{store.close();}
+  const sql=new DatabaseSync(db);
+  let hash,data;
+  try{
+    const root=sql.prepare("SELECT directory FROM gs_snapshot_roots WHERE snapshot=?").get(old).directory;
+    const directory=JSON.parse(inflateRawSync(sql.prepare("SELECT data FROM gs_snapshot_objects WHERE hash=?").get(root).data).toString("utf8"));
+    hash=directory.fragments[0].impactTopology;
+    data=sql.prepare("SELECT data FROM gs_snapshot_objects WHERE hash=?").get(hash).data;
+    sql.prepare("UPDATE gs_snapshot_objects SET data=? WHERE hash=?").run(Buffer.from("damaged review topology"),hash);
+    store=openSnapshotStore(db,{sharedViews:true,resources,cacheBytes:0});
+    const a=store.open(old),b=store.open(next);
+    assert.throws(()=>store.review(a,b),/decompression failed|fingerprint mismatch/);
+    assert.equal(store.stats().reviews.failures,1);
+    assert.equal(store.stats().reviews.entries,0);
+    assert.equal(store.stats().reviews.builds,0);
+    sql.prepare("UPDATE gs_snapshot_objects SET data=? WHERE hash=?").run(data,hash);
+    const report=store.review(a,b);
+    assert.deepEqual(report,compareAccess(a,b));
+    assert.equal(store.stats().reviews.builds,1);
+    assert.equal(store.stats().reviews.misses,2);
+    assert.equal(store.stats().reviews.entries,1);
+  }finally{
+    store.close();
+    if(hash&&data)sql.prepare("UPDATE gs_snapshot_objects SET data=? WHERE hash=?").run(data,hash);
+    sql.close();
+  }
+  assert.equal(resources.stats().clients,0);
 });

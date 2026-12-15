@@ -13,7 +13,8 @@ import {assertFlow,flowChangesFromRecords} from "./flow-model.mjs";
 import {fragmentTopology,validateFragmentTopology,indexFragmentTopology,createFragmentImpactDomain} from "./fragment-impact.mjs";
 import {assertInterfaces} from "./interfaces.mjs";
 import {boundaryRouting,validateBoundaryRouting,createFragmentRouter} from "./fragment-routing.mjs";
-import {nativeResourceClient} from "./native-resources.mjs";
+import {nativeResourceClient,nativeResources} from "./native-resources.mjs";
+import {createSnapshotReviewCache} from "./snapshot-review.mjs";
 
 const schema="gs-code/snapshot-block-directory-v1",hashRE=/^[a-f0-9]{64}$/;
 // The semantic identity is unchanged. Pages are a physical representation
@@ -59,7 +60,7 @@ function routing(collection,records){
   for(const [field,values] of keys)for(const key of values)bits(buffer,pair(field,key),true);
   return buffer.toString("base64");
 }
-export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=false,resources=false}={}){
+export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=false,resources=sharedViews?nativeResources:false}={}){
   if(!Number.isSafeInteger(cacheBytes)||cacheBytes<0)fail("invalid cache budget");
   // Source snapshots may contain private application data. Preserve an
   // existing file's permissions; a new local database is owner-private.
@@ -129,6 +130,8 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
   // pool as compiler owners when a pool is supplied. Raw byte size is
   // the existing cache weight, not a measurement of JS object heap.
   const decodeResource=nativeResourceClient(resources,"snapshot-decode",reclaimDecoded);
+  const reviewCache=sharedViews&&resources!==false?createSnapshotReviewCache(resources??nativeResources):undefined;
+  const ownedViews=new WeakSet();
   const counters={objectsRead:0,rawBytesRead:0,storedBytesRead:0,cacheHits:0,viewBuilds:0,viewHits:0,
     materializationBuilds:0,materializationHits:0,directoryObjectsRead:0,directoryRawBytesRead:0,fragmentRouteBuilds:0,fragmentRouteHits:0,impactTopologyReads:0,impactTopologyBytes:0,impactTopologyBuilds:0,impactTopologyHits:0,impactLegacyBuilds:0,impactAdjacencyBuilds:0,impactWitnessReads:0,impactWitnessBytes:0,
     boundaryRoutingReads:0,boundaryRoutingBytes:0,flowRoutedEdgeBlocks:0,flowRoutedPortBlocks:0,flowSharedCandidateRows:0,flowOwnerSearchBlocks:0,impactOwnerSearchBlocks:0,
@@ -767,7 +770,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
     fragmentViews.set(access,domain);
     return access;
   }
-  function open(snapshot){return openView(snapshot,false);}
+  function open(snapshot){const view=openView(snapshot,false);ownedViews.add(view);return view;}
   function openView(snapshot,fresh){
     assertOpen();
     if(typeof snapshot!=="string"||!hashRE.test(snapshot))fail("invalid snapshot identity");
@@ -886,6 +889,11 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
       sources:()=>new Map([...refs.keys()].map(file=>[file,source(file)])),materialize});
   }
   return Object.freeze({save,saveFragments,open,readCapture,rememberCapture,
+    ...(reviewCache?{review(before,after){
+      assertOpen();
+      if(!ownedViews.has(before)||!ownedViews.has(after))fail("expected pinned review views from this store");
+      return reviewCache.review(before,after);
+    }}:{}),
     verify(snapshot){
       // Verification does not substitute a previously materialized graph
       // for the ordinary block-reading and identity verification path.
@@ -906,7 +914,7 @@ export function openSnapshotStore(filename,{cacheBytes=16*1024*1024,sharedViews=
     list(){assertOpen();return db.prepare("SELECT snapshot,directory FROM gs_snapshot_roots ORDER BY snapshot").all();},
     stats(){assertOpen();return {...db.prepare("SELECT count(*) AS objects,coalesce(sum(raw_bytes),0) AS rawBytes,coalesce(sum(length(data)),0) AS storedBytes FROM gs_snapshot_objects").get(),
       snapshots:db.prepare("SELECT count(*) AS count FROM gs_snapshot_roots").get().count,
-      captureReceipts:db.prepare("SELECT count(*) AS count FROM gs_snapshot_capture_cache").get().count,...counters,cachedBytes,liveViews:[...views.values()].filter(e=>e.ref.deref()).length};},
-    close(){if(!closed){closed=true;decodeResource.close();cache.clear();views.clear();pageViews.clear();db.close();}}
+      captureReceipts:db.prepare("SELECT count(*) AS count FROM gs_snapshot_capture_cache").get().count,...counters,cachedBytes,...(reviewCache?{reviews:reviewCache.stats()}:{}),liveViews:[...views.values()].filter(e=>e.ref.deref()).length};},
+    close(){if(!closed){closed=true;reviewCache?.close();decodeResource.close();cache.clear();views.clear();pageViews.clear();db.close();}}
   });
 }

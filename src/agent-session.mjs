@@ -92,6 +92,9 @@ export function createAgentSession({engine,manifest,snapshotStore,resumeSnapshot
   }
   function getReview() {
     ensure();
+    // A resource-managed shared store owns the ordered-pair report.
+    // Do not retain a second session-local reference after eviction.
+    if(snapshotStore?.review)return snapshotStore.review(baseline.access,current.access);
     if(!review)review=current.access.reviewDomains&&current.access.canCompare?.(baseline.access)?
       compareAccess(baseline.access,current.access):compare(baseline.graph,current.graph);
     return review;
