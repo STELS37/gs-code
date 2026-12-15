@@ -28,7 +28,7 @@ const goal=z.union([z.string().min(1).describe("function = GS expression over pa
   z.strictObject({function:name,domain:z.enum(["baseline","inputs"]).optional(),graph:obj})]);
 const brief=z.boolean().optional().describe("Summarize proven task results. Keep full diagnostics on failure.");
 const pagination={offset:z.number().int().min(0).optional(),limit:z.number().int().min(0).optional()};
-const goalChanges=z.strictObject({activate:z.array(hash).optional(),retire:z.array(hash).optional()});
+const goalChanges=z.strictObject({activate:z.array(hash).optional(),retire:z.array(hash).optional(),forget:z.array(hash).optional()});
 const handoffChanges=z.strictObject({retire:z.array(hash).optional(),restore:z.array(hash).optional(),forget:z.array(hash).optional()});
 const lifecycleFields={goalChanges:goalChanges.optional(),handoffChanges:handoffChanges.optional()};
 export function createNativeMcpServer(session,{research}={}){
@@ -81,10 +81,10 @@ export function createNativeMcpServer(session,{research}={}){
       expectedRevision:revision,id:hash},session.checkpoint,true);
     register("gs_native_resume","Restore a durable handoff as a pending preview. Merge disjoint changes with the current session head and verify against the original task baseline.",{
       expectedRevision:revision,handoffId:hash,...pagination},session.resume,true);
-    register("gs_native_storage","Measure unique physical journal inodes and bytes for program and agent memory. Sealed ranges are automatically packed; compact:true also repairs incomplete packing, completes reclamation of explicitly forgotten handoffs and compacts old full ranges without changing retained logical history.",{
+    register("gs_native_storage","Measure unique physical journal inodes and bytes for program and agent memory. Sealed ranges are automatically packed; compact:true also repairs incomplete packing, completes reclamation of explicitly forgotten task and handoff records and compacts old full ranges without changing retained logical history.",{
       compact:z.boolean().optional()},session.storage,true);
     register("gs_native_active_goals","Read explicitly active mathematical tasks, their original domains and last verified revisions.",pagination,session.activeGoals);
-    register("gs_native_goal_update","Activate already defined mathematical goals or retire active goals atomically on the current head. Preview verifies without publication. Completed tasks are not automatically active.",{
+    register("gs_native_goal_update","Activate or retire ongoing mathematical goals atomically. Explicit forget removes task definitions with no remaining active, accepted or handoff references; combine with retire and handoffChanges.forget to release dependencies in one revision. Preview reports retained dependencies without publication.",{
       expectedRevision:revision,goalChanges,handoffChanges:handoffChanges.optional(),previewOnly:z.boolean().optional()},session.updateGoals,true);
     register("gs_native_handoff_update","Retire or restore proposals without changing program code. The optional forget list permanently removes selected pending or retired proposal bodies; shared fragments, original tasks and accepted history remain. Optional goalChanges updates ongoing tasks in the same atomic revision; previewOnly makes no publication.",{
       expectedRevision:revision,handoffChanges,goalChanges:goalChanges.optional(),previewOnly:z.boolean().optional()},session.updateHandoffs,true);

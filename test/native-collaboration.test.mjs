@@ -645,3 +645,100 @@ test("task-only volatile sessions retain their authoritative definitions under r
     assert.equal(status.taskResidency.evictions,0);
   }finally{await a.close();}
 });
+
+test("task forgetting follows the dependency closure and atomically reclaims retired goals and proposals",async t=>{
+  const f=fixture(t,pair+" fn g(x:int)->int ensures result == x = x;"),a=await f.open(),b=await connect(f);
+  try{
+    const free=await a.defineTask({expectedRevision:0,goals:["f=before.result+8"]});
+    const pending=await a.defineTask({expectedRevision:0,goals:["f=before.result+4"]});
+    const accepted=await a.defineTask({expectedRevision:0,goals:["f=before.result+1"]});
+    const active=await a.defineTask({expectedRevision:0,goals:["g=before.result"]});
+    const p=await proposal(a,"f",[0],5,{taskId:pending.taskId,intendedChanges:["f"]});
+    const q=await proposal(a,"f",[0],2,{taskId:accepted.taskId,intendedChanges:["f"]});
+    const integrated=await b.call("gs_native_integrate",{handoffId:q.handoffId,goalChanges:{activate:[active.taskId]}});
+    assert.equal(integrated.status,"merged",JSON.stringify(integrated));assert.equal(integrated.revision,1);
+    const destination=path.join(f.dir,"task-retention-migration");
+    assert.equal(migrateNativeStore(f.storePath,destination).memoryRecords,6);
+    const forget=[free.taskId,pending.taskId,accepted.taskId,active.taskId];
+    const plan=await b.call("gs_native_goal_update",{expectedRevision:1,goalChanges:{forget},previewOnly:true});
+    assert.equal(plan.status,"goal-preview");assert.deepEqual(plan.taskRetention.forgotten,[free.taskId]);
+    const retained=new Map(plan.taskRetention.retained.map(item=>[item.taskId,item]));
+    assert.deepEqual(retained.get(pending.taskId).handoffs,[p.handoffId]);
+    assert.equal(retained.get(accepted.taskId).acceptedReceipts,1);
+    assert.equal(retained.get(active.taskId).active,true);
+    assert.equal((await b.call("gs_native_memory",{kind:"task",limit:0})).total,4);
+    const result=await b.call("gs_native_goal_update",{expectedRevision:1,goalChanges:{forget,retire:[active.taskId]},
+      handoffChanges:{forget:[p.handoffId]}});
+    assert.equal(result.status,"handoffs-updated",JSON.stringify(result));assert.equal(result.revision,2);
+    assert.deepEqual(result.taskRetention.forgotten,[free.taskId,pending.taskId,active.taskId].sort());
+    assert.deepEqual(result.taskRetention.retained,[{taskId:accepted.taskId,acceptedReceipts:1,handoffs:[q.handoffId]}]);
+    assert.equal(result.reclamation.status,"reclaimed",JSON.stringify(result));
+    assert.equal(result.reclamation.removed,4);assert.equal(result.reclamation.removedTasks,3);
+    assert.equal(result.reclamation.retained,2);
+    for(const id of [free.taskId,pending.taskId,active.taskId]){
+      const record=await b.call("gs_native_memory",{id});
+      assert.equal(record.kind,"task");assert.equal(record.state,"forgotten");
+      assert.equal(record.forgottenRevision,2);assert.equal(record.total,0);assert.equal(record.goals,undefined);
+    }
+    assert.equal((await b.call("gs_native_memory",{id:p.handoffId})).state,"forgotten");
+    assert.equal((await b.call("gs_native_memory",{id:q.handoffId})).state,"integrated");
+    assert.equal((await b.call("gs_native_active_goals")).total,0);
+    assert.equal((await b.call("gs_native_memory",{kind:"task",limit:0})).total,1);
+    const stale=await a.status({limit:0,includeResources:true});
+    assert.deepEqual(stale.tasks.map(item=>item.taskId),[accepted.taskId]);
+    assert.equal(stale.taskResidency.handles,1);
+    assert.ok(!stale.pending.some(item=>item.handoffId===p.handoffId));
+    await assert.rejects(()=>a.defineTask({expectedRevision:0,taskId:free.taskId}),/task not found/i);
+    await assert.rejects(()=>a.defineTask({expectedRevision:0,goals:["f=before.result+8"]}),/forgotten task/i);
+    const retry=await b.call("gs_native_goal_update",{expectedRevision:2,goalChanges:{forget}});
+    assert.equal(retry.status,"unchanged");
+    assert.equal(retry.taskRetention.alreadyForgotten.length,3);
+    const store=openNativeStore(f.storePath);
+    try{
+      assert.equal(store.revisionReceipt(2).schema,"gs-code/native-goal-lifecycle-v4");
+      assert.deepEqual([...store.agentMemory().records()].map(record=>record.id),[accepted.taskId,q.handoffId]);
+      assert.throws(()=>store.commit(2,store.head().program,{taskId:free.taskId,baselineRevision:0,
+        baseline:free.baseline,goalsHash:free.goalsHash,programStatus:"proven",behaviorStatus:"preserved",taskStatus:"proven"}),/forgotten native task/);
+    }finally{store.close();}
+    const copied=migrateNativeStore(f.storePath,destination);
+    assert.equal(copied.memoryRecords,2);assert.equal(copied.reclamation.removedTasks,3);
+    const migrated=await createNativeEditSession({store:openNativeStore(destination)});
+    try{
+      assert.equal((await migrated.memory({id:free.taskId})).state,"forgotten");
+      assert.equal((await migrated.memory({id:accepted.taskId})).kind,"task");
+      assert.equal((await migrated.run({expectedRevision:2,function:"f",arguments:{x:0}})).value,"4");
+    }finally{await migrated.close();}
+  }finally{await a.close();await b.close();}
+});
+
+test("late dependent handoff identity survives physical task reclamation and migration",async t=>{
+  const f=fixture(t,pair),a=await f.open();
+  try{
+    const task=await a.defineTask({expectedRevision:0,goals:["f=before.result+4"]});
+    const proposalId=(await proposal(a,"f",[0],5,{taskId:task.taskId,intendedChanges:["f"]})).handoffId;
+    const store=openNativeStore(f.storePath);
+    try{
+      const baseline=store.head().program;
+      // This is the exact state of a concurrent handoff that reached
+      // the memory journal after the forgetting author's dependency scan.
+      store.commit(0,baseline,{schema:"gs-code/native-goal-lifecycle-v4",parentRevision:0,candidate:baseline.semanticHash,
+        activate:[],retire:[],rechecked:[],forgetTasks:[task.taskId]});
+      assert.equal(store.handoffStates([proposalId]).get(proposalId).state,"forgotten");
+      assert.equal(store.agentMemory().list({state:"pending",limit:0}).total,0);
+      assert.equal(store.agentMemory().reclaim().removed,2);
+      assert.deepEqual(store.agentMemory().forgottenHandoffLinks(),[[proposalId,task.taskId]]);
+      assert.deepEqual(store.handoffStates([proposalId]).get(proposalId),{state:"forgotten",forgottenRevision:1});
+    }finally{store.close();}
+    const destination=path.join(f.dir,"late-handoff-migration"),copied=migrateNativeStore(f.storePath,destination);
+    assert.equal(copied.memoryRecords,0);assert.equal(copied.reclamation.status,"reclaimed");
+    for(const directory of [f.storePath,destination]){
+      const reopened=await createNativeEditSession({store:openNativeStore(directory)});
+      try{
+        assert.equal((await reopened.memory({id:task.taskId})).state,"forgotten");
+        assert.equal((await reopened.memory({id:proposalId})).state,"forgotten");
+        assert.equal((await reopened.integrate({handoffId:proposalId})).status,"forgotten-handoff");
+      }finally{await reopened.close();}
+    }
+    assert.equal(migrateNativeStore(f.storePath,destination).reclamation,undefined);
+  }finally{await a.close();}
+});
