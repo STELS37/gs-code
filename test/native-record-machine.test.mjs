@@ -1292,6 +1292,93 @@ test("recursive exact arenas share nested GS collection kernels and preserve act
   assert.ok(wide.bytes.length<small.bytes.length*2);
 });
 
+test("resident exact GS execution grows, reclaims and regrows one region without recompilation",async()=>{
+  const {createNativeIntegerExecutor}=await import("../src/native-machine.mjs");
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const p=compileNative("fn square(xs:ints)=map_ints(xs,fn(v)=>v*v);"),e=createNativeIntegerExecutor(p,"square");
+  const small=[3n,-5n],large=Array.from({length:16384},(_,i)=>BigInt(i%2?-i:i)*((1n<<128n)+1n));
+  const saved=e.run({xs:small}),expected=runNativeProgram(p,"square",{xs:large});
+  assert.deepEqual(saved,[9n,25n]);
+  assert.deepEqual(e.run({xs:large}),expected);
+  const high=e.stats;
+  assert.equal(high.compilations,2);assert.ok(high.memoryBytes>65536*4);
+  assert.equal(high.cachedSpecializations,2);
+  for(let i=0;i<8;i++)assert.deepEqual(e.run({xs:small}),saved);
+  const low=e.stats;
+  assert.equal(low.memoryBytes,65536);assert.equal(low.memoryTrims,1);
+  assert.equal(low.compilations,high.compilations);assert.equal(low.cacheHits,8);
+  assert.deepEqual(e.run({xs:large}),expected);
+  assert.equal(e.stats.compilations,high.compilations);
+  assert.equal(e.stats.memoryBytes,high.memoryBytes);assert.equal(e.stats.instances,3);
+  assert.deepEqual(saved,[9n,25n]);
+  // The returned logical value never aliases subsequently reused memory.
+  assert.deepEqual(e.run({xs:[]}),[]);assert.deepEqual(saved,[9n,25n]);
+  const before=e.stats;
+  assert.throws(()=>e.run({xs:[1n,"not an integer"]}));
+  assert.equal(e.stats.executions,before.executions);
+  assert.equal(e.stats.compilations,before.compilations);
+  assert.deepEqual(e.run({xs:small}),saved);
+  e.release();
+  assert.equal(e.stats.memoryBytes,0);assert.equal(e.stats.cachedSpecializations,0);
+  assert.equal(e.stats.cachedCodeBytes,0);
+  assert.deepEqual(e.run({xs:small}),saved);
+});
+
+test("resident exact admission handles evolving ragged shapes, choices and insufficient hints",async()=>{
+  const {createNativeIntegerExecutor,compileNativeIntegerArena,packNativeIntegerArena}=await import("../src/native-integer-arena.mjs");
+  const {ExactArenaCapacityError}=await import("../src/native-exact-layout.mjs");
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {nativeEqual}=await import("../src/native-values.mjs");
+  const p=compileNative([
+    "fn total(rows:seq(ints))=sum(rows,fn(r)=>sum(r,fn(v)=>v));",
+    "fn choose(x:choice(error:text,ok:seq(ints)))=match(x,error(t):text_len(t),ok(r):total(r));",
+    "fn wide(x:int,y:int,c:bool)=c?x*x+y:x-y;",
+    "fn echo(x:choice(error:text,ok:seq(ints)))=x;"
+  ].join("\n"));
+  const rowsA=Array.from({length:512},(_,i)=>[BigInt(i)]),
+    rowsB=[Array.from({length:512},(_,i)=>-BigInt(i))],e=createNativeIntegerExecutor(p,"total");
+  for(const rows of [rowsA,rowsB,[],[[7n]],rowsA,rowsB]){
+    assert.equal(e.run({rows}),runNativeProgram(p,"total",{rows}));
+    // Orthogonal length maxima must not create a 512-by-512 arena.
+    assert.ok(e.stats.arenaBytes<50000);
+  }
+  assert.equal(e.stats.compilations,2);
+  const B=1n<<230n,choices=[
+    {tag:"error",value:"\u0000中文\ud800"},
+    {tag:"ok",value:[[B,-3n],[],[-B,17n]]},
+    {tag:"error",value:"x"},
+    {tag:"ok",value:[[],[0n]]},
+    {tag:"error",value:""},
+    {tag:"ok",value:[[B,-3n],[],[-B,17n]]}
+  ];
+  for(const name of ["choose","echo"]){
+    const session=createNativeIntegerExecutor(p,name),retained=[];
+    for(let i=0;i<4;i++)for(const x of choices){
+      const actual=session.run({x}),expected=runNativeProgram(p,name,{x});
+      assert.ok(nativeEqual(actual,expected),name);
+      retained.push({actual,expected});
+    }
+    assert.equal(session.stats.compilations,2,name);
+    assert.ok(retained.every(r=>nativeEqual(r.actual,r.expected)));
+    assert.equal(session.stats.executions,24);
+  }
+  const narrow=compileNativeIntegerArena(p,"total",{target:"wasm",argumentBits:1,collectionLengths:1});
+  assert.throws(()=>packNativeIntegerArena(narrow,{rows:[[0n],[0n]]}),ExactArenaCapacityError);
+  assert.throws(()=>packNativeIntegerArena(narrow,{rows:[[B]]}),ExactArenaCapacityError);
+  const hinted=createNativeIntegerExecutor(p,"total",{argumentBits:1,collectionLengths:1});
+  assert.equal(hinted.run({rows:[[B,-B,7n]]}),7n);
+  assert.equal(hinted.stats.exactFallbacks,1);
+  assert.equal(hinted.stats.compilations,2);
+  const invalid=createNativeIntegerExecutor(p,"total",{collectionLengths:{unknown:1}});
+  assert.throws(()=>invalid.run({rows:[]}),/unknown collectionLengths/);
+  const wide=createNativeIntegerExecutor(p,"wide",{cacheEntries:1});
+  for(const [x,y,c] of [[0n,0n,false],[B,-B,true],[1n,-2n,false],[B,-B,false],[B,-B,true]]){
+    const args={x,y,c};
+    assert.equal(wide.run(args),runNativeProgram(p,"wide",args));
+  }
+  assert.equal(wide.stats.cachedSpecializations,1);
+});
+
 test("guarded demand schedules evaluate only initialized dependencies across shared Boolean DAGs",async()=>{
   const {machineDemandSchedule}=await import("../src/native-machine-schedule.mjs");
   let seed=17;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};

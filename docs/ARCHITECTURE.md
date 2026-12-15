@@ -2804,8 +2804,54 @@ size-dependent. The regression exercises nested arithmetic, variable
 records and choices, flattened builders, UTF-16 edge values, shape
 inference, malformed inputs and native/WASM result equivalence.
 
+#### Resident exact machine memory
+
+The resident executor exported by the existing machine API uses
+`createNativeIntegerExecutor(program, name)` for repeated WASM
+invocations. It owns a private linear memory and a bounded cache of
+immutable compiled physical specializations (two by default). Each
+call admits the canonical GS arguments once and tries the smallest
+fitting retained arena. It encodes directly into that memory, with
+no second full packed region and no host arithmetic evaluating the
+program. A typed physical capacity miss is distinct from an invalid
+mathematical argument. The publication lane is reset before writing
+any input; machine success and publication are checked before
+reconstructing the logical result. Returned values do not alias the
+reusable machine workspace.
+
+On a capacity miss, the existing recursive layout derives the exact
+observed shape. Optional geometric headroom is added only to growing
+coordinates, with the aggregate input extent checked against the
+exact shape to avoid compounding unrelated ragged dimensions. If
+speculative specialization or allocation fails, the exact observed
+shape can be tried instead. Initial explicit capacity hints are
+validated through the same compiler. Machine traps and invalid
+results are not retried as shape misses. A larger arena expands
+linear memory at the invocation boundary; existing compiled modules
+and instances remain valid across WASM memory growth.
+
+After eight consecutive successful invocations requiring at most
+one quarter of the allocated pages, the executor may replace the
+linear memory with a smaller one. This is an allocation heuristic,
+not a language rule. There is no live packed result at that boundary;
+the previous memory and bound instances are released, and the
+compiled modules can bind to the new memory without recompilation.
+An explicit `release()` drops the retained region and modules;
+the executor can prepare again on the next invocation. Statistics
+distinguish successful execution, compilation, cache reuse, growth,
+reclamation and exact-shape fallback.
+
+On DE3, mapping exact squares over 16384 signed large integers
+expanded resident memory to 983040 bytes. Eight subsequent two-item
+invocations reclaimed it to 65536 bytes; repeating the large call
+regrew it with the original two compiled specializations. All
+results matched the exact interpreter. Alternating 512 one-item
+rows with one 512-item row used about 4.2 KiB of arena in either
+case instead of combining both historical maxima.
+
 The current physical representation reserves each admitted
-recursive capacity before invocation. General runtime heap growth,
+recursive capacity before a machine invocation, with automatic
+growth and reclamation between invocations. General runtime heap growth,
 non-total transitions and dependent shape-changing recurrences
 remain separate lowering work. Total collection branches can be
 materialized eagerly; individual scalar kernels retain guarded

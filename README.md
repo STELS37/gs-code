@@ -902,6 +902,29 @@ with a sequence field `lines`, the length path is `lines` and the
 element bit path is `lines.$item`. Preparation from actual arguments
 requires no such capacity declarations.
 
+For repeated invocations, the machine API can retain a resident exact
+executor rather than preparing a fresh arena and machine module for
+every call:
+
+```js
+import {compileNative} from "./src/native-language.mjs";
+import {createNativeIntegerExecutor} from "./src/native-machine.mjs";
+
+const program = compileNative("fn squares(xs:ints)=map_ints(xs,fn(v)=>v*v);");
+const executor = createNativeIntegerExecutor(program, "squares");
+executor.run({xs:[3n,5n]}); // [9n,25n]
+executor.run({xs:[1n << 256n]});
+console.log(executor.stats);
+executor.release();
+```
+
+The WASM executor selects a fitting compiled specialization, grows a
+shared private linear memory when necessary, and writes admitted inputs
+directly into it. It can reclaim excess memory after sustained smaller
+invocations while retaining the compiled modules for later reuse.
+Initial physical capacities are optional hints; the mathematical GS
+declaration and its exact result do not change.
+
 ### Typed alternatives and exhaustive matching
 
 ```gs

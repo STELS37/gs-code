@@ -18,6 +18,7 @@ import {verifyNativeMachine,verifyMachineLeaf} from "./native-machine-verify.mjs
 import {createHash} from "node:crypto";
 import {compileNativeSelfhostMachine} from "./native-machine-selfhost.mjs";
 import {compileNativeIntegerArena} from "./native-integer-arena.mjs";
+export {createNativeIntegerExecutor} from "./native-integer-arena.mjs";
 import {applyMachineTimingFeedback,machineScheduleFootprint,checkedMachineConstructionRecipe,machineFragmentIdentity,machineFragmentLookup,checkedMachineFragment,positionalMachineFragmentRoot,bindMachineFragmentRoot,packMachineFragments} from "./native-machine-feedback.mjs";
 const commutative=new Set(["add","mul"]);
 const cache=new WeakMap();

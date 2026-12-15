@@ -8,7 +8,7 @@ import {typedRecordCoordinate} from "./native-value-coordinates.mjs";
 import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeRecordType} from "./native-values.mjs";
 import {nativeSequenceBuilderPlan,nativeConcatBuilderPlan} from "./native-append.mjs";
-import {exactValueType as collectionValue,exactSequenceElement as sequenceElement,fixedExactShape,magnitudeBits as bitLength,exactLimbCount as limbCount,exactArgumentShape,exactSequenceShape,exactRecordShape,exactChoiceShape,emptyExactShape,mergeExactShapes,exactValueCapacities,packExactValue,unpackExactValue,physicalExtent,own} from "./native-exact-layout.mjs";
+import {exactValueType as collectionValue,exactSequenceElement as sequenceElement,fixedExactShape,magnitudeBits as bitLength,exactLimbCount as limbCount,exactArgumentShape,exactSequenceShape,exactRecordShape,exactChoiceShape,emptyExactShape,mergeExactShapes,exactValueCapacities,packExactValue,unpackExactValue,physicalExtent,own,ExactArenaCapacityError} from "./native-exact-layout.mjs";
 import {machineValueArena} from "./native-machine-storage.mjs";
 import {machineDemandSchedule} from "./native-machine-schedule.mjs";
 import {readSelfhostSource,integerArenaModule} from "./selfhost/modules.mjs";
@@ -1039,14 +1039,31 @@ function checkedArena(artifact){
     fail("invalid machine integer arena descriptor");
   return artifact.arena;
 }
+// The public packer still owns a fresh region. Resident execution uses
+// the same admission/encoding path directly in its private machine
+// memory, without allocating or copying a second complete arena.
 export function packNativeIntegerArena(artifact,args){
-  const arena=checkedArena(artifact),signature=arena.arguments??arena.parameters,values=nativeArguments({parameters:signature},args),
-    types=new Map(signature.map(p=>[p.name,p.type])),bytes=new Uint8Array(arena.bytes),view=new DataView(bytes.buffer);
+  const arena=checkedArena(artifact),signature=arena.arguments??arena.parameters;
+  return packAdmittedArena(arena,nativeArguments({parameters:signature},args),new Uint8Array(arena.bytes));
+}
+function packAdmittedArena(arena,values,bytes){
+  if(!(bytes instanceof Uint8Array)||bytes.byteLength!==arena.bytes)fail("invalid integer arena extent");
+  const signature=arena.arguments??arena.parameters,types=new Map(signature.map(p=>[p.name,p.type])),
+    view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  // Invalidate the old publication before writing any input. Every
+  // active input lane is rewritten; dormant scratch is private and
+  // every generated transition initializes the destinations it reads.
+  view.setUint16(0,0,true);
   function write(p,offset,value,name){
-    const n=BigInt(value??0n);
-    if(bitLength(n)>p.bits)fail("argument exceeds physical bit capacity: "+name);
-    if(p.codeUnit){if(n<0n)fail("noncanonical text code unit");view.setUint16(2*offset,Number(n),true);return;}
-    for(const [i,w] of encodeWords(n,p.limbs).entries())view.setUint16(2*(offset+i),w,true);
+    const n=BigInt(value??0n),negative=n<0n;
+    let magnitude=negative?-n:n;
+    if(magnitude>>BigInt(p.bits))throw new ExactArenaCapacityError("GS integer arena: argument exceeds physical bit capacity: "+name);
+    if(p.codeUnit){if(negative)fail("noncanonical text code unit");view.setUint16(2*offset,Number(n),true);return;}
+    view.setUint16(2*offset,negative?1:0,true);
+    for(let i=1;i<=p.limbs;i++){
+      view.setUint16(2*(offset+i),Number(magnitude&65535n),true);
+      magnitude>>=16n;
+    }
   }
   if(arena.collectionLayout){
     for(const p of arena.parameters)packExactValue(fullShape(p),values.get(p.name),p.offset,write,
@@ -1058,7 +1075,9 @@ export function packNativeIntegerArena(artifact,args){
   return bytes;
 }
 export function unpackNativeIntegerArena(artifact,bytes){
-  const arena=checkedArena(artifact);
+  return unpackAdmittedArena(checkedArena(artifact),bytes);
+}
+function unpackAdmittedArena(arena,bytes){
   if(!(bytes instanceof Uint8Array)||bytes.byteLength!==arena.bytes)fail("invalid integer arena extent");
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   if(view.getUint16(0,true)!==1)fail("integer arena result was not published");
@@ -1077,8 +1096,8 @@ export function unpackNativeIntegerArena(artifact,bytes){
 }
 // Specialize the physical ABI to actual coordinate magnitudes without
 // introducing any mathematical limit in the source declaration.
-export function prepareNativeIntegerArena(input,name,args,options={}){
-  const {program,fn}=sourceFunction(input,name),values=nativeArguments(fn,args),argumentBits=Object.create(null),collectionLengths=Object.create(null);
+function admittedCapacities(fn,values){
+  const argumentBits=Object.create(null),collectionLengths=Object.create(null);
   for(const p of fn.parameters){
     const {bits,lengths}=exactValueCapacities(p.type,values.get(p.name));
     argumentBits[p.name]=bits;
@@ -1087,7 +1106,146 @@ export function prepareNativeIntegerArena(input,name,args,options={}){
       const keys=Object.keys(lengths);collectionLengths[p.name]=keys.length===1&&keys[0]===""?lengths[""]:lengths;
     }
   }
-  const artifact=compileNativeIntegerArena(program,name,{...options,argumentBits:options.argumentBits??argumentBits,
-    collectionLengths:options.collectionLengths??collectionLengths});
-  return {artifact,bytes:packNativeIntegerArena(artifact,args)};
+  return {argumentBits,collectionLengths};
+}
+export function prepareNativeIntegerArena(input,name,args,options={}){
+  const {program,fn}=sourceFunction(input,name),values=nativeArguments(fn,args),capacity=admittedCapacities(fn,values),
+    artifact=compileNativeIntegerArena(program,name,{...options,argumentBits:options.argumentBits??capacity.argumentBits,
+      collectionLengths:options.collectionLengths??capacity.collectionLengths});
+  return {artifact,bytes:packAdmittedArena(artifact.arena,values,new Uint8Array(artifact.arena.bytes))};
+}
+
+// Physical specializations are immutable; only their admission envelope
+// and the shared resident memory evolve between invocations. Growth is
+// optional slack, never a source-level restriction on an exact value.
+function growCapacity(current,previous){
+  if(typeof current==="number"){
+    if(typeof previous!=="number")return current;
+    // On a new specialization retain headroom only for axes that
+    // actually overflowed. The previous module already serves its old
+    // shape. Unioning unrelated ragged maxima can multiply storage.
+    if(current<=previous)return current;
+    return Math.max(current,Math.min(Number.MAX_SAFE_INTEGER,Math.ceil(previous*1.5)));
+  }
+  const result=Object.create(null);
+  for(const key of Object.keys(current))result[key]=growCapacity(current[key],
+    typeof previous==="number"?previous:own(previous,key));
+  return result;
+}
+const wasmPageBytes=65536;
+export function createNativeIntegerExecutor(input,name,{argumentBits,collectionLengths,cacheEntries=2,target="wasm",...options}={}){
+  if(target!=="wasm")fail("resident executor requires the WASM target");
+  if(!Number.isSafeInteger(cacheEntries)||cacheEntries<1)fail("invalid resident specialization cache size");
+  const {program,fn}=sourceFunction(input,name);
+  let memory,cache=[],lastCapacity,activeBytes=0,smallRuns=0,
+    initialHint=argumentBits!==undefined||collectionLengths!==undefined;
+  const counters={calls:0,executions:0,compilations:0,instances:0,cacheHits:0,capacityMisses:0,
+    memoryGrowths:0,memoryTrims:0,exactFallbacks:0};
+  function region(bytes){
+    memory??=new WebAssembly.Memory({initial:0});
+    const pages=Math.ceil(bytes/wasmPageBytes),present=memory.buffer.byteLength/wasmPageBytes;
+    if(pages>present){
+      memory.grow(pages-present);counters.memoryGrowths++;
+    }
+    // memory.grow detaches the old view. No view survives an invocation
+    // or a growth boundary.
+    return new Uint8Array(memory.buffer,0,bytes);
+  }
+  function compile(capacity){
+    const artifact=compileNativeIntegerArena(program,name,{...options,...capacity,target}),
+      arena=checkedArena(artifact),module=new WebAssembly.Module(artifact.bytes);
+    counters.compilations++;
+    return {arena,module,entry:artifact.entry,capacity,codeBytes:artifact.bytes.length};
+  }
+  function bind(candidate){
+    if(!candidate.execute){
+      candidate.execute=new WebAssembly.Instance(candidate.module,{env:{memory}}).exports[candidate.entry];
+      if(typeof candidate.execute!=="function")fail("missing resident machine entry");
+      counters.instances++;
+    }
+    return candidate.execute;
+  }
+  function reclaim(){
+    const usedPages=Math.ceil(activeBytes/wasmPageBytes),allocatedPages=memory.buffer.byteLength/wasmPageBytes;
+    // Hysteresis avoids replacing the memory on occasional small calls.
+    // At an invocation boundary no live packed value must be preserved.
+    if(allocatedPages<4*Math.max(1,usedPages)){smallRuns=0;return;}
+    if(++smallRuns<8)return;
+    let replacement;
+    try{replacement=new WebAssembly.Memory({initial:usedPages});}
+    catch(error){if(!(error instanceof RangeError))throw error;smallRuns=0;return;}
+    for(const c of cache)c.execute=undefined;
+    memory=replacement;smallRuns=0;counters.memoryTrims++;
+  }
+  function publish(candidate,bytes){
+    const {arena}=candidate,execute=bind(candidate);
+    // Native status and the publication lane are both checked. A trap,
+    // failed admission or invalid result cannot return an earlier value.
+    if(execute(arena.words)!==1)fail("resident machine rejected admitted arguments");
+    const result=unpackAdmittedArena(arena,bytes);
+    activeBytes=arena.bytes;counters.executions++;
+    cache=[candidate,...cache.filter(c=>c!==candidate)].slice(0,cacheEntries);
+    lastCapacity=candidate.capacity;
+    reclaim();
+    return result;
+  }
+  function run(args){
+    counters.calls++;
+    const values=nativeArguments(fn,args);
+    // Favor the smallest fitting resident arena, not necessarily the
+    // most recently used (which may be a large exceptional workload).
+    for(const candidate of [...cache].sort((a,b)=>a.arena.bytes-b.arena.bytes)){
+      const bytes=region(candidate.arena.bytes);
+      try{packAdmittedArena(candidate.arena,values,bytes);}
+      catch(error){
+        if(!(error instanceof ExactArenaCapacityError))throw error;
+        counters.capacityMisses++;continue;
+      }
+      counters.cacheHits++;
+      return publish(candidate,bytes);
+    }
+    const exact=admittedCapacities(fn,values);
+    let desired=lastCapacity?{
+      argumentBits:growCapacity(exact.argumentBits,lastCapacity.argumentBits),
+      collectionLengths:growCapacity(exact.collectionLengths,lastCapacity.collectionLengths)
+    }:exact;
+    const hinted=initialHint;
+    if(hinted){
+      desired={argumentBits:argumentBits??exact.argumentBits,collectionLengths:collectionLengths??exact.collectionLengths};
+    }else if(lastCapacity){
+      // Bound the aggregate cost of optional headroom in the canonical
+      // recursive layout, including the product of nested dimensions.
+      const words=capacity=>fn.parameters.reduce((sum,p)=>sum+exactArgumentShape(p.type,
+        capacity.argumentBits[p.name],capacity.collectionLengths[p.name]).words,0);
+      try{if(words(desired)>2*words(exact))desired=exact;}
+      catch{desired=exact;}
+    }
+    const hasSlack=hashObject(desired)!==hashObject(exact);
+    let candidate,bytes;
+    // Explicit malformed hints are configuration errors. A valid but
+    // too small hint is only a physical miss and can still grow.
+    if(hinted){candidate=compile(desired);initialHint=false;}
+    try{
+      candidate??=compile(desired);bytes=region(candidate.arena.bytes);
+      packAdmittedArena(candidate.arena,values,bytes);
+    }catch(error){
+      // A larger envelope can exceed a physical/compiler resource
+      // domain even though the actual invocation fits. Retry the exact
+      // observed shape, but never retry a failed machine execution.
+      if(!hasSlack)throw error;
+      counters.exactFallbacks++;
+      candidate=compile(exact);bytes=region(candidate.arena.bytes);
+      packAdmittedArena(candidate.arena,values,bytes);
+    }
+    return publish(candidate,bytes);
+  }
+  return Object.freeze({
+    run,
+    // Drop all references to the physical region and compiled instances.
+    // The next invocation can acquire a smaller region again.
+    release(){cache=[];memory=undefined;lastCapacity=undefined;activeBytes=0;smallRuns=0;},
+    get stats(){return Object.freeze({...counters,arenaBytes:activeBytes,
+      memoryBytes:memory?.buffer.byteLength??0,cachedSpecializations:cache.length,
+      cachedCodeBytes:cache.reduce((n,c)=>n+c.codeBytes,0)});}
+  });
 }

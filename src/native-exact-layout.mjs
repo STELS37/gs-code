@@ -6,6 +6,11 @@ import {typedRecordCoordinate} from "./native-value-coordinates.mjs";
 import {nativeRecordFields,nativeChoiceCases,nativeSequenceElementType,nativeSequenceValue,nativeCollectionStorage,variant} from "./native-values.mjs";
 
 const fail=m=>{throw Error("GS exact layout: "+m);};
+// A physical capacity miss is not a mathematical admission failure.
+// The resident executor may safely choose another admitted layout.
+export class ExactArenaCapacityError extends RangeError {
+  constructor(message){super(message);this.name="ExactArenaCapacityError";}
+}
 const scalar=t=>t==="int"||t==="bool";
 export const magnitudeBits=n=>{n=BigInt(n??0);return n===0n?0:(n<0n?-n:n).toString(2).length;};
 export const exactLimbCount=bits=>Math.max(1,Math.ceil(bits/16));
@@ -135,7 +140,7 @@ export function packExactValue(shape,value,offset,writeSlot,writeCount,name){
     for(const c of shape.coordinates)writeSlot(c,offset+c.offset,typedRecordCoordinate(value,shape.type,c.path),name+"."+c.path.join("."));
   }else if(shape.kind==="sequence"){
     const items=shape.type==="text"?value:nativeCollectionStorage(value);
-    if(items.length>shape.maxCount)fail("argument exceeds physical collection capacity: "+name);
+    if(items.length>shape.maxCount)throw new ExactArenaCapacityError("GS exact layout: argument exceeds physical collection capacity: "+name);
     writeCount(offset,items.length);
     if(shape.type==="text"){
       for(let i=0;i<items.length;i++)packExactValue(shape.element,BigInt(items.charCodeAt(i)),offset+2+i*shape.element.words,writeSlot,writeCount,name);
