@@ -1,5 +1,5 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="c4f9581b1a8285f6fe11a940e2d9c22a511093da05326c7f55f9c960d23d2458";
+export const semanticHash="9d7f6585a6325e36cd7dd33bb07033e3db3ea349bb0f90e8cb5b9a0e99e591d9";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
@@ -143,4 +143,13 @@ function f44(){
 function f45(p0){
   return ints((72n),(193n),(226n),((p0===(8n))?(3n):(1n)));
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["record_frame",f0],["record_header",f1],["record_init",f2],["record_load",f3],["record_store",f4],["record_region",f5],["record_first",f6],["record_bool",f7],["record_map",f8],["record_payload",f9],["record_empty",f10],["record_fd",f11],["record_io",f12],["record_call",f13],["record_admit",f14],["record_result",f15],["record_plan",f16],["record_affine",f17],["record_immediate",f18],["record_limit",f19],["record_slot_limit",f20],["record_total",f21],["record_add_slot",f22],["record_sub_slot",f23],["record_select_region",f24],["record_view",f25],["record_view_fixed",f26],["record_embed",f27],["record_word",f28],["record_not_one",f29],["record_positive",f30],["record_jump",f31],["record_frontend_plan",f32],["record_slice_bounds",f33],["record_slice_byte",f34],["record_slice_end",f35],["record_read_tail",f36],["record_register_lane",f37],["record_register_call",f38],["record_stream_header",f39],["record_stream_zero",f40],["record_stream_cursor",f41],["record_stream_cell",f42],["record_stream_advance",f43],["record_stream_flush",f44],["record_stream_direct",f45]])));
+function f46(){
+  return ints((72n),(57n),(208n),(15n),(135n),(-2n),(72n),(41n),(194n),(72n),(139n),(140n),(36n),(-1n),(72n),(57n),(209n),(15n),(135n),(-2n),(72n),(1n),(140n),(36n),(-1n));
+}
+function f47(){
+  return ints((72n),(139n),(132n),(36n),(-1n),(72n),(59n),(132n),(36n),(-1n),(15n),(133n),(-2n));
+}
+function f48(p0){
+  return ints((72n),(141n),(52n),((p0===(8n))?(198n):(70n)));
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["record_frame",f0],["record_header",f1],["record_init",f2],["record_load",f3],["record_store",f4],["record_region",f5],["record_first",f6],["record_bool",f7],["record_map",f8],["record_payload",f9],["record_empty",f10],["record_fd",f11],["record_io",f12],["record_call",f13],["record_admit",f14],["record_result",f15],["record_plan",f16],["record_affine",f17],["record_immediate",f18],["record_limit",f19],["record_slot_limit",f20],["record_total",f21],["record_add_slot",f22],["record_sub_slot",f23],["record_select_region",f24],["record_view",f25],["record_view_fixed",f26],["record_embed",f27],["record_word",f28],["record_not_one",f29],["record_positive",f30],["record_jump",f31],["record_frontend_plan",f32],["record_slice_bounds",f33],["record_slice_byte",f34],["record_slice_end",f35],["record_read_tail",f36],["record_register_lane",f37],["record_register_call",f38],["record_stream_header",f39],["record_stream_zero",f40],["record_stream_cursor",f41],["record_stream_cell",f42],["record_stream_advance",f43],["record_stream_flush",f44],["record_stream_direct",f45],["record_stream_span_check",f46],["record_stream_span_total",f47],["record_stream_span_address",f48]])));

@@ -33,8 +33,32 @@ export function linkLinuxRegionPlan(plan,options={}){
     }else emit(gs.record_call(),headerBytes,label,reject);
   }
   function streamResult(){
+    if(stream.kind==="spans"){
+      emit(gs.record_store(),stream.countOffset);
+      emit(gs.record_stream_zero(),stream.usedOffset);
+      for(const span of stream.spans){
+        const region=regions[span.region],count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
+        invoke(span.startName);emit(gs.record_store(),span.startOffset);
+        if(span.countName){invoke(span.countName);emit(gs.record_store(),span.lengthOffset);}
+        emit(gs.record_register_lane(0n,false),span.startOffset);
+        emit(gs.record_register_lane(2n,false),count.offset);
+        emit(gs.record_stream_span_check(),reject,span.lengthOffset,reject,stream.usedOffset);
+      }
+      emit(gs.record_stream_span_total(),stream.countOffset,stream.usedOffset,reject);
+    }
     emit(gs.record_stream_header(),reject,stream.countOffset,stream.countOffset);
     transfer(1,false);
+    if(stream.kind==="spans"){
+      for(const span of stream.spans){
+        const region=regions[span.region],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer);
+        emit(gs.record_register_lane(6n,true),ptr.offset);
+        emit(gs.record_register_lane(0n,false),span.startOffset);
+        emit(gs.record_register_lane(2n,false),span.lengthOffset);
+        emit(gs.record_stream_span_address(BigInt(stream.width)));
+        emit(gs.record_stream_direct(BigInt(stream.width)));transfer(1,true);
+      }
+      return;
+    }
     if(stream.kind!=="stream"){
       for(const index of stream.segments){
         const region=regions[index],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer),
@@ -101,6 +125,7 @@ export function linkLinuxRegionPlan(plan,options={}){
   if(guardName)mark("guard",kernel.entrypoints[guardName]);
   mark("kernel",kernel.entrypoints[fn.name]);
   if(stream?.kind==="stream")mark("element",kernel.entrypoints[stream.elementName]);
+  if(stream?.kind==="spans")for(const demand of stream.demandNames.slice(1))mark(demand,kernel.entrypoints[demand]);
   link.append(kernel.bytes);
   return buildNativeLinuxElf(link.finish(),{isolate:options.isolate,memory:true});
 }

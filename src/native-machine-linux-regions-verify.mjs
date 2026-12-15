@@ -100,6 +100,26 @@ export function checkLinuxRegionImage(plan,image){
   if(guardName){invoke(guardName);take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x84));}
   invoke(fn.name);
   if(stream){
+    if(stream.kind==="spans"){
+      take(0x48,0x89,0x84,0x24);imm(stream.countOffset);
+      take(0x48,0xc7,0x84,0x24);imm(stream.usedOffset);imm(0);
+      for(const span of stream.spans){
+        const region=regions[span.region],count=borrowed.lanes.find(l=>l.parameter===region.name&&l.kind==="count");
+        invoke(span.startName);take(0x48,0x89,0x84,0x24);imm(span.startOffset);
+        if(span.countName){invoke(span.countName);take(0x48,0x89,0x84,0x24);imm(span.lengthOffset);}
+        registerLane(0,span.startOffset,false);registerLane(2,count.offset,false);
+        // Unsigned start <= count, then length <= count-start.
+        // Each span is bounded by its original input, so the sum of
+        // at most 16 admitted counts cannot overflow a machine word.
+        take(0x48,0x39,0xd0);rejections.push(relative(0x0f,0x87));
+        take(0x48,0x29,0xc2,0x48,0x8b,0x8c,0x24);imm(span.lengthOffset);
+        take(0x48,0x39,0xd1);rejections.push(relative(0x0f,0x87));
+        take(0x48,0x01,0x8c,0x24);imm(stream.usedOffset);
+      }
+      take(0x48,0x8b,0x84,0x24);imm(stream.countOffset);
+      take(0x48,0x3b,0x84,0x24);imm(stream.usedOffset);
+      rejections.push(relative(0x0f,0x85));
+    }
     // Inductive output geometry: index and used bytes start at zero.
     // Each iteration admits index<count, writes one complete cell in
     // the page, and advances by its width. Only a full page or the
@@ -107,7 +127,15 @@ export function checkLinuxRegionImage(plan,image){
     take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x88));
     take(0x48,0x89,0x84,0x24);imm(stream.countOffset);
     take(0x48,0x8d,0xb4,0x24);imm(stream.countOffset);take(0xba);imm(8);transfer(1,false);
-    if(stream.kind!=="stream"){
+    if(stream.kind==="spans"){
+      for(const span of stream.spans){
+        const region=regions[span.region],ptr=borrowed.lanes.find(l=>l.parameter===region.name&&l.pointer);
+        registerLane(6,ptr.offset,true);registerLane(0,span.startOffset,false);
+        registerLane(2,span.lengthOffset,false);
+        take(0x48,0x8d,0x34,stream.width===8?0xc6:0x46);
+        take(0x48,0xc1,0xe2,stream.width===8?3:1);transfer(1,true);
+      }
+    }else if(stream.kind!=="stream"){
       // The plan reconstructs the exact ordered source concatenation.
       // Decode every transfer against the declared pointer/count pair.
       // With no output stores, no intermediate buffer is addressable.
@@ -161,14 +189,17 @@ export function checkLinuxRegionImage(plan,image){
   if(errors.some(x=>x!==io)||rejections.some(x=>x!==reject)||allocations.some(x=>x!==allocation))
     invalid("error branch target");
   if(borrowed){
-    const computationAt=calls[guardName?1:0].target,admissionAt=guardName?calls[0].target:undefined,
-      elementAt=stream?.kind==="stream"?calls.at(-1).target:b.length;
-    if((guardName?admissionAt!==p||computationAt<=p:computationAt!==p)||elementAt<=computationAt)
-      invalid("borrowed kernel entry relocation");
-    const verifyOptions={allowScalar:!!stream},
-      admission=guardName?verifyNativeRegionMachine(borrowed.guardProgram,guardName,b.subarray(admissionAt,computationAt),verifyOptions):null,
-      computation=verifyNativeRegionMachine(stream?.program??program,stream?.lengthName??fn.name,b.subarray(computationAt,elementAt),verifyOptions),
-      element=stream?.kind==="stream"?verifyNativeRegionMachine(stream.program,stream.elementName,b.subarray(elementAt),verifyOptions):null;
+    const expected=[...(guardName?[{call:guardName,name:guardName,program:borrowed.guardProgram}]:[]),
+      {call:fn.name,name:stream?.lengthName??fn.name,program:stream?.program??program},
+      ...(stream?.demandNames.slice(1).map(name=>({call:name,name,program:stream.program}))??[])];
+    if(calls.length!==expected.length||calls[0].target!==p||calls.some((c,i)=>
+      c.name!==expected[i].call||i>0&&c.target<=calls[i-1].target))invalid("borrowed kernel entry relocation");
+    const receipts=expected.map(({name,program},i)=>{
+      const offset=calls[i].target,end=calls[i+1]?.target??b.length;
+      return {offset,bytes:end-offset,evidence:verifyNativeRegionMachine(program,name,b.subarray(offset,end),{allowScalar:!!stream})};
+    });
+    const admission=guardName?receipts.shift():null,computation=receipts.shift(),
+      element=stream?.kind==="stream"?receipts[0]:null;
     return {schema:"gs-code/native-linux-regions-v1",status:"verified",target:"linux-x86_64-elf",
       semanticHash:program.semanticHash,function:fn.name,imageHash:digest(b),bytes:b.length,
       entry:{offset:entry,bytes:p-entry,verification:"independent-protocol-decoder"},
@@ -178,12 +209,13 @@ export function checkLinuxRegionImage(plan,image){
         lanes:borrowed.layout.lanes},
       output:stream?{type:fn.resultType,encoding:stream.width===8?"i64-le":"u16-le",
         header:"u64-le element count",mode:stream.kind,...(stream.kind==="stream"?{bufferBytes:stream.bufferBytes}:
-          stream.kind==="segments"?{segments:stream.segments.map(i=>regions[i].name),law:"ordered-borrowed-concatenation-v1"}:{})}:
+          stream.kind==="segments"?{segments:stream.segments.map(i=>regions[i].name),law:"ordered-borrowed-concatenation-v1"}:
+          stream.kind==="spans"?{spans:stream.spans.map(s=>regions[s.region].name),law:"ordered-borrowed-intersection-v1"}:{})}:
         {type:"int",encoding:"i64-le",bytes:8},
       exitCodes:{success:0,io:2,admissionOrRepresentation:3,allocation:4},
-      admission:admission?{offset:admissionAt,bytes:computationAt-admissionAt,evidence:admission}:null,
-      computation:{offset:computationAt,bytes:elementAt-computationAt,evidence:computation},
-      ...(element?{element:{offset:elementAt,bytes:b.length-elementAt,evidence:element}}:{}),
+      admission,computation,
+      ...(element?{element}:{}),
+      ...(stream?.kind==="spans"?{coordinates:receipts.map((r,i)=>({name:stream.demandNames[i+1],...r}))}:{}),
       options:{backend:"source"},
       runtime:{interpreter:false,dynamicLinker:false,libc:false,
         systemCalls:[...(headerBytes?["read"]:[]),...(regions.length?["mmap"]:[]),"write","exit"],
@@ -218,7 +250,16 @@ export function verifyNativeLinuxRegions(input,name,image,options={}){
   if(backend!==undefined&&backend!=="source")invalid("unknown region backend");
   if(backend==="source"){
     if(Object.keys(physical).some(k=>k!=="isolate"&&physical[k]!==undefined))invalid("incompatible source region options");
-    const result=checkLinuxRegionImage(linuxBorrowedRegionPlan(input,name),image,{isolate:physical.isolate});
+    const plan=linuxBorrowedRegionPlan(input,name);
+    let result;
+    try{result=checkLinuxRegionImage(plan,image,{isolate:physical.isolate});}
+    catch(error){
+      // Previously emitted element-stream images are still independently
+      // checkable. A different transport is not a different GS result.
+      if(plan.borrowed.output?.kind!=="spans")throw error;
+      try{result=checkLinuxRegionImage(linuxBorrowedRegionPlan(input,name,{enableSpans:false}),image,{isolate:physical.isolate});}
+      catch{throw error;}
+    }
     if(physical.isolate&&!result.runtime.isolation)invalid("requested effect boundary was not established");
     return result;
   }

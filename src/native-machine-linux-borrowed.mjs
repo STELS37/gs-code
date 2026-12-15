@@ -24,13 +24,13 @@ function sourceRequest(source,ordinal,maximum){
   for(let i=0;i<source.length;i++)input.writeInt32LE(source.charCodeAt(i),16+4*i);
   return input;
 }
-export function compileNativeLinuxBorrowed(input,name,{isolate=false,compilerImage,source:originalSource}={}){
+export function compileNativeLinuxBorrowed(input,name,{isolate=false,compilerImage,source:originalSource,enableSpans=true}={}){
   if(typeof isolate!=="boolean")fail("invalid isolation option");
   const original=typeof input==="string"?compileNative(input):validateNativeProgram(input),
     source=originalSource??(typeof input==="string"?input:renderNativeSource(original));
   if(typeof source!=="string"||compileNative(source,{schema:original.schema}).semanticHash!==original.semanticHash)
     fail("source transport differs from the original program");
-  const plan=linuxBorrowedRegionPlan(original,name),
+  const plan=linuxBorrowedRegionPlan(original,name,{enableSpans}),
     {program,fn,guardName,borrowed}=plan,index=indexNativeModule(source),
     ordinal=index.declarations.findIndex(d=>d.name===name);
   if(ordinal<0)fail("missing source declaration");
@@ -53,7 +53,7 @@ export function compileNativeLinuxBorrowed(input,name,{isolate=false,compilerIma
   if(output){
     // Project the exact typed result, rather than invoking the source
     // function anew with a different contract or guessing its shape.
-    const names=[output.lengthName,...(output.kind==="stream"?[output.elementName]:[])];
+    const names=output.demandNames;
     const declarations=names.map(n=>output.program.functions.find(f=>f.name===n));
     const clauses=index.declarations[ordinal].clauses,
       body=clauses.find(c=>c.kind==="body");
@@ -62,7 +62,7 @@ export function compileNativeLinuxBorrowed(input,name,{isolate=false,compilerIma
     // payloads and lose source constructs the freestanding compiler
     // already handles. The typed hash still checks every projection.
     const render=f=>{
-      if(!body)return renderNativeDeclaration(f,{bindings:true});
+      if(!body||f.name!==output.lengthName&&f.name!==output.elementName)return renderNativeDeclaration(f,{bindings:true});
       const expression="("+source.slice(body.sourceStart,body.sourceEnd)+")",
         requires=clauses.filter(c=>c.kind==="requires").map(c=>
           " requires "+source.slice(c.sourceStart,c.sourceEnd)).join("");
@@ -94,13 +94,15 @@ export function compileNativeLinuxBorrowed(input,name,{isolate=false,compilerIma
       return result.stdout;
     };
     const admission=guardName?run(guardSource,index.declarations.length):Buffer.alloc(0),
-      computation=output?run(outputSource,index.declarations.length):run(source,ordinal),
-      element=output?.kind==="stream"?run(outputSource,index.declarations.length+1):Buffer.alloc(0);
-    // Link only independently checked demands; the entry decoder
-    // discovers their boundaries from actual call instructions.
-    const kernel={bytes:Buffer.concat([admission,computation,element]),
-      entrypoints:{...(guardName?{[guardName]:0}:{}),[name]:admission.length,
-        ...(output?.kind==="stream"?{[output.elementName]:admission.length+computation.length}:{})}};
+      parts=[admission],entrypoints={...(guardName?{[guardName]:0}:{})};
+    let at=admission.length;
+    const names=output?.demandNames??[name];
+    for(const [i,demand] of names.entries()){
+      const bytes=output?run(outputSource,index.declarations.length+i):run(source,ordinal);
+      entrypoints[i===0?name:demand]=at;parts.push(bytes);at+=bytes.length;
+    }
+    // The independent decoder derives all actual call boundaries.
+    const kernel={bytes:Buffer.concat(parts),entrypoints};
     const image=linkLinuxRegionPlan({...plan,kernel},{isolate});
     const manifest=checkLinuxRegionImage(plan,image,{isolate});
     if(isolate&&!manifest.runtime.isolation)fail("requested effect boundary was not established");

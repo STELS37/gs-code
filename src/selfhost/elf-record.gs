@@ -108,3 +108,16 @@ fn record_stream_flush() -> ints ensures result==ints(
   72,141,180,36,-1,72,139,148,36,-1);
 fn record_stream_direct(width:int) -> ints ensures result==ints(
   72,193,226,width==8?3:1);
+
+// RAX=start, RDX=actual region count. Unsigned checks reject both
+// negative coordinates and an extent beyond the original region.
+// Accumulate the checked lengths before emitting any output.
+fn record_stream_span_check() -> ints ensures result==ints(
+  72,57,208,15,135,-2,72,41,194,
+  72,139,140,36,-1,72,57,209,15,135,-2,
+  72,1,140,36,-1);
+fn record_stream_span_total() -> ints ensures result==ints(
+  72,139,132,36,-1,72,59,132,36,-1,15,133,-2);
+// RSI=original region pointer, RAX=checked start.
+fn record_stream_span_address(width:int) -> ints ensures result==ints(
+  72,141,52,width==8?198:70);

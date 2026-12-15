@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeLinuxExecutable} from "../src/native-machine-linux.mjs";
+import {compileNativeLinuxBorrowed} from "../src/native-machine-linux-borrowed.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {machineConditionalInterval} from "../src/native-machine-control.mjs";
 import {nativeGraphSchema} from "../src/native-program-codec.mjs";
@@ -91,19 +92,78 @@ test("GS text output preserves UTF-16 code units across direct, concatenated, co
   cases(dir,"fn f(a:text)->text=a;",texts.map(a=>({a})),"borrowed");
   cases(dir,'fn f()->text="";',[{}],"segments");
   cases(dir,'fn f(a:text)->text=text_concat(a,"");',texts.map(a=>({a})),"borrowed");
-  cases(dir,'fn f(a:text,c:bool)->text=c?a:"";',texts.flatMap(a=>[false,true].map(c=>({a,c}))));
+  cases(dir,'fn f(a:text,c:bool)->text=c?a:"";',texts.flatMap(a=>[false,true].map(c=>({a,c}))),"spans");
   const concat=cases(dir,"fn f(a:text,b:text)->text=text_concat(a,b);",
     texts.flatMap(a=>["","\u0000\udfff"].map(b=>({a,b}))),"segments");
   assert.deepEqual(concat.a.manifest.output.segments,["a","b"]);
   cases(dir,"fn f(a:text,b:text,c:text)->text=text_concat(text_concat(c,a),b);",
     texts.map(a=>({a,b:"\u0000",c:"\udfff"})),"segments");
   cases(dir,"fn f(a:text,b:text,c:bool)->text=c?a:b;",
-    texts.flatMap(a=>[true,false].map(c=>({a,b:"\u0000\uffff",c}))));
+    texts.flatMap(a=>[true,false].map(c=>({a,b:"\u0000\uffff",c}))),"spans");
   cases(dir,"fn f(a:text,i:int,j:int)->text=text_slice(a,i,j);",
     ["","a","a\u0000\ud800\udfff\uffff"].flatMap(a=>edges.flatMap(i=>edges.map(j=>({a,i,j}))))
-      .concat(texts.slice(3).map(a=>({a,i:1n,j:hi}))));
+      .concat(texts.slice(3).map(a=>({a,i:1n,j:hi}))),"spans");
   cases(dir,"fn f(a:text,b:text,i:int)->text=text_slice(text_concat(a,b),i,text_len(text_concat(a,b)));",
-    edges.map(i=>({a:"a\ud800",b:"\u0000\uffff",i})));
+    edges.map(i=>({a:"a\ud800",b:"\u0000\uffff",i})),"spans");
+}));
+test("ordered borrowed spans intersect nested views and select immutable regions without element kernels",{skip:!linux},()=>temp(dir=>{
+  const texts=["","a","a\u0000\ud800\udfff\uffff","中😀".repeat(1400)],
+    pairs=texts.flatMap(a=>texts.map(b=>({a,b})));
+  const joined=cases(dir,"fn f(a:text,b:text,i:int,j:int)->text=text_slice(text_concat(a,b),i,j);",
+    pairs.flatMap(({a,b})=>edges.flatMap(i=>edges.map(j=>({a,b,i,j})))),"spans");
+  assert.deepEqual(joined.a.manifest.output.spans,["a","b"]);
+  assert.equal(joined.a.manifest.output.bufferBytes,undefined);
+  assert.equal(joined.a.manifest.coordinates.length,4);
+  assert.ok(joined.a.manifest.coordinates.every(c=>c.evidence.status==="verified"));
+  assert.equal(joined.a.manifest.input.lanes.length,6);
+  const nested=cases(dir,"fn f(a:text,i:int,j:int,k:int,l:int)->text=text_slice(text_slice(a,i,j),k,l);",
+    texts.flatMap(a=>edges.flatMap(i=>edges.map(j=>({a,i,j,k:1n,l:hi}))))
+      .concat(texts.flatMap(a=>edges.flatMap(k=>edges.map(l=>({a,i:lo,j:hi,k,l}))))),"spans");
+  assert.deepEqual(nested.a.manifest.output.spans,["a"]);
+  assert.equal(nested.a.manifest.coordinates.length,1);
+  // The wire ABI and previously emitted, fully verified element streams
+  // remain compatible with the more economical direct-span projection.
+  const legacySource="fn f(a:text,i:int,j:int)->text=text_slice(a,i,j);",
+    legacyProgram=compileNative(legacySource),
+    legacy=compileNativeLinuxBorrowed(legacyProgram,"f",{source:legacySource,enableSpans:false});
+  assert.equal(legacy.manifest.output.mode,"stream");
+  assert.deepEqual(verifyNativeLinuxExecutable(legacyProgram,"f",legacy.image,{selfhost:true}),legacy.manifest);
+  assert.equal(output("text",execute(dir,legacy.image,input(legacyProgram,"f",{a:"abc",i:1n,j:hi}))),"bc");
+  const badLegacy=Buffer.from(legacy.image);badLegacy[legacy.manifest.element.offset]=0xc3;
+  assert.throws(()=>verifyNativeLinuxExecutable(legacyProgram,"f",badLegacy,{selfhost:true}));
+  cases(dir,"fn f(a:text,i:int,j:int)->text=text_slice(text_concat(a,a),i,j);",
+    texts.flatMap(a=>edges.flatMap(i=>edges.map(j=>({a,i,j})))),"spans");
+  cases(dir,"fn f(a:text,b:text,c:bool,i:int)->text=c?text_slice(a,i,text_len(a)):text_slice(b,0,i);",
+    pairs.flatMap(({a,b})=>edges.flatMap(i=>[false,true].map(c=>({a,b,i,c})))),"spans");
+  cases(dir,"fn f(a:text,i:int,c:bool)->text=c?text_slice(a,0,i):text_slice(a,i,text_len(a));",
+    texts.flatMap(a=>edges.flatMap(i=>[false,true].map(c=>({a,i,c})))),"spans");
+  cases(dir,"fn f(a:text,b:text,c:text)->text=text_slice(text_concat(c,text_concat(b,a)),2,5000);",
+    pairs.map(({a,b})=>({a,b,c:"\ud800abc"})),"spans");
+  cases(dir,"fn f(a:text,i:int,j:int)->text=clip(a,i,j); fn clip(t:text,x:int,y:int)->text=text_slice(t,x,y);",
+    texts.flatMap(a=>edges.flatMap(i=>edges.map(j=>({a,i,j})))),"spans",nativeGraphSchema);
+  cases(dir,"fn f(a:ints,b:ints,c:bool)->ints=c?a:b;",
+    [[],[lo,hi],Array.from({length:1025},(_,i)=>BigInt(i))].flatMap(a=>
+      [[],[9n,0n]].flatMap(b=>[false,true].map(c=>({a,b,c})))),"spans");
+  // All coordinates, bounds and the complete count are admitted before
+  // the first result byte is written, including on precondition failure.
+  const source="fn f(a:text,i:int,j:int)->text requires i>=0=text_slice(a,i,j);",
+    {p,a}=build(source),failed=execute(dir,a.image,input(p,"f",{a:"abc",i:-1n,j:1n}));
+  assert.equal(failed.status,3);assert.equal(failed.stdout.length,0);
+  const entry=joined.a.image.subarray(joined.a.manifest.entry.offset,joined.a.manifest.entry.offset+joined.a.manifest.entry.bytes);
+  for(const [pattern,at,value] of [
+    [[0x48,0x39,0xd0,0x0f,0x87],4,0x86],
+    [[0x48,0x39,0xd1,0x0f,0x87],4,0x86],
+    [[0x48,0x01,0x8c,0x24],1,0x29],
+    [[0x48,0x8d,0x34,0x46],3,0xc6]
+  ]){
+    const i=entry.indexOf(Buffer.from(pattern));assert.ok(i>=0);
+    const bad=Buffer.from(joined.a.image);bad[joined.a.manifest.entry.offset+i+at]=value;
+    assert.throws(()=>verifyNativeLinuxExecutable(joined.p,"f",bad,{selfhost:true}));
+  }
+  for(const coordinate of joined.a.manifest.coordinates){
+    const bad=Buffer.from(joined.a.image);bad[coordinate.offset]=0xc3;
+    assert.throws(()=>verifyNativeLinuxExecutable(joined.p,"f",bad,{selfhost:true}));
+  }
 }));
 test("nested dynamic local values share text and integer regions through records, sequences and active alternatives",{skip:!linux},()=>temp(dir=>{
   const text="A\u0000\ud800\uffff",long="中\udfff".repeat(2050);

@@ -467,8 +467,11 @@ little-endian element count precedes the result payload (i64-le for
 integers, u16-le for text). Returning an input region writes that
 region directly. Concatenations of unchanged input regions use ordered
 bulk transfers from those regions, including repeated regions and empty
-segments, without an output page or element kernel. Other results use
-independently verified length and element demands with one reusable
+segments, without an output page or element kernel. Text slices of
+borrowed views, nested slices, slices crossing concatenation boundaries,
+and conditional selections of borrowed text or integer regions use
+the same direct transport with checked start/count coordinates. Other
+results use independently verified length and element demands with one reusable
 4096-byte output page. Local nested records, sequences and tagged
 alternatives share text and integer collection views; empty text is an
 ordinary typed value. Scalar-only constructors need no input arena.

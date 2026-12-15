@@ -1906,6 +1906,35 @@ does not emit an element kernel or reserve an output page, and can
 therefore use all six incoming register lanes. Longer shared graphs
 retain the general bounded-page path instead of expanding an
 unbounded machine instruction list.
+
+An immutable borrowed view is an ordered list of source-region
+coordinates. Whole-region concatenation and dynamic span transfer
+share the same constructive decomposition. For a slice, clamp both
+endpoints to the logical parent extent before subtracting each span's
+prefix. Intersect with that span's extent; the resulting absolute
+start is the original start plus the clipped relative start, and the
+count is the nonnegative difference of clipped endpoints. Conditional
+selection uses zero-length inactive spans, or selects the coordinates
+directly when both branches share a single source region. These laws
+compose across nested slices, repeated regions, and helper calls.
+The compiler emits independently verified scalar coordinate demands
+and the GS-owned entry templates check each unsigned start against
+its original count and each length against the remaining extent.
+The sum must agree with the independently verified result length
+before the header is written. Payload transfer uses the checked
+original pointer plus the scaled start. No element kernel or output
+page is needed; the physical frame keeps only the span coordinates.
+The wire format is unchanged and earlier element-stream executables
+remain independently verifiable.
+
+A DE3 experiment selected 3,145,728 UTF-16 units (6 MiB) from two
+regions totaling 8 MiB. Seven alternating measurements after two
+warmups gave 34.65 ms for direct spans and 57.96 ms for the element
+stream, including launch and pipe I/O; SHA-256 matched all output.
+The images were 1,988 and 1,538 bytes respectively. The extra
+coordinate code trades executable size for avoiding per-cell work.
+This is a workload-specific result, not a general speed guarantee.
+
 Other results use one 4096-byte stack page. The checked loop starts
 with zero cursor and occupied bytes, demands exactly one element
 while cursor is below count, writes one complete cell, and flushes
