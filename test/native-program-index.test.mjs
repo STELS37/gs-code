@@ -349,3 +349,22 @@ test("shared checkpoints restore historical goals, accept concurrent tail change
     assert.deepEqual(c.head().program,p);
   }finally{a.close();b?.close();c?.close();}
 });
+
+test("eight independent readers share one exact file-backed checkpoint generation",async t=>{
+  const dir=fixture(t),expected=build(dir,64),module=new URL("../src/native-program-journal.mjs",import.meta.url).href;
+  const code="import {openNativeProgramJournal} from "+JSON.stringify(module)+";\n"+
+    "const store=openNativeProgramJournal(process.argv[1],{indexCheckpointMinRecords:32,sharedIndexMinObjects:1,indexCheckpointMaxRatio:4});\n"+
+    "try{console.log(JSON.stringify({head:store.stats().headRevision,root:store.head().program.semanticHash,old:store.checkout(0).program.semanticHash,index:store.storage().programIndex}));}finally{store.close();}";
+  const exec=promisify(execFile),results=await Promise.all(Array.from({length:8},()=>
+    exec(process.execPath,["--input-type=module","-e",code,dir])));
+  for(const result of results){
+    const data=JSON.parse(result.stdout);
+    assert.equal(data.head,64);assert.equal(data.root,expected.history[64].semanticHash);
+    assert.equal(data.old,expected.history[0].semanticHash);
+    assert.ok(["created","reused"].includes(data.index.recovery.status),JSON.stringify(data));
+    assert.equal(data.index.locations.format,"shared-file-prefix");
+  }
+  const files=readdirSync(path.join(dir,"checkpoints"));
+  assert.equal(files.filter(n=>n.startsWith(".index-")).length,1);
+  assert.equal(files.filter(n=>n.endsWith(".json")).length,1);
+});
