@@ -604,3 +604,44 @@ test("racing forgetting and integration cannot delete an accepted proposal or pu
     }finally{s.close();}
   }finally{await a.close();await b.close();}
 });
+
+test("durable task definitions release their resident bodies without losing meaning or handles",async t=>{
+  const f=fixture(t,pair),pool=createNativeResourcePool({maxBytes:16*1024*1024});
+  const a=await createNativeEditSession({store:openNativeStore(f.storePath),resources:pool});
+  try{
+    const tasks=[];
+    for(let n=1;n<=12;n++)tasks.push(await a.defineTask({expectedRevision:0,goals:["f=before.result+"+n]}));
+    const warm=await a.status({limit:0,includeResources:true});
+    assert.equal(warm.taskResidency.handles,12);assert.equal(warm.taskResidency.resident,12);
+    assert.ok(warm.taskResidency.estimatedBytes>0);
+    assert.equal(pool.stats().kinds["edit-tasks"].estimatedBytes,warm.taskResidency.estimatedBytes);
+    pool.setBudget(0);
+    const cold=await a.status({limit:0,includeResources:true});
+    assert.deepEqual(cold.tasks,warm.tasks);
+    assert.equal(cold.taskResidency.resident,0);assert.equal(cold.taskResidency.estimatedBytes,0);
+    assert.equal(cold.taskResidency.evictions,12);
+    assert.deepEqual(await a.defineTask({expectedRevision:0,taskId:tasks[3].taskId}),tasks[3]);
+    assert.equal((await a.status({limit:0,includeResources:true})).taskResidency.reloads,1);
+    const edited=await proposal(a,"f",[0],5,{taskId:tasks[3].taskId,intendedChanges:["f"]});
+    assert.equal(edited.taskGoals.status,"proven");
+    await a.accept({expectedRevision:0,id:edited.id});
+    const restored=await a.defineTask({expectedRevision:1,taskId:tasks[3].taskId});
+    assert.equal(restored.baselineRevision,0);
+    assert.equal(restored.baseline,tasks[3].baseline);
+    assert.deepEqual(restored.definition,tasks[3].definition);
+    assert.equal((await a.status({limit:0,includeResources:true})).taskResidency.handles,0);
+    assert.equal((await a.memory({kind:"task",limit:0})).total,12);
+  }finally{await a.close();}
+  assert.equal(pool.stats().kinds["edit-tasks"],undefined);
+});
+
+test("task-only volatile sessions retain their authoritative definitions under resource pressure",async()=>{
+  const pool=createNativeResourcePool({maxBytes:0}),a=await createNativeEditSession({source:pair,resources:pool});
+  try{
+    const task=await a.defineTask({expectedRevision:0,goals:["f=before.result+4"]});
+    assert.deepEqual(await a.defineTask({expectedRevision:0,taskId:task.taskId}),task);
+    const status=await a.status({limit:0,includeResources:true});
+    assert.equal(status.taskResidency.handles,1);assert.equal(status.taskResidency.resident,1);
+    assert.equal(status.taskResidency.evictions,0);
+  }finally{await a.close();}
+});
