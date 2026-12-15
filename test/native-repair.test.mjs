@@ -443,3 +443,37 @@ test("Boolean witness synthesis does not certify infeasible relations",async()=>
     assert.equal((await s.status({limit:0})).pending.length,0);
   }finally{await s.close();}
 });
+
+test("component goals synthesize guarded product edits and keep independent coordinates",async()=>{
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const initial=compileNative("fn pair(x:int,y:int)->ints requires x>=0 ensures ints_len(result)==2=ints(x,y); fn stable(x:int)->int ensures result==x;",{schema});
+    const s=await createNativeEditSession({program:initial,solver:"native"});
+    try{
+      const r=await request(s,[
+        "pair when x>0: ints_get(result,0,0)==x+1",
+        "pair: ints_get(result,1,0)==y"
+      ],{maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+      assert.equal(r.candidatesTried,1);assert.equal(r.candidateSites,0);
+      assert.equal(r.attempts[0].kind,"constructive-relation");
+      assert.equal(r.preview.taskGoals.status,"proven");
+      assert.equal(r.preview.behaviorImpact.status,"changed");
+      assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+      assert.equal(r.preview.behaviorImpact.functions[0].status,"changed");
+      await s.accept({expectedRevision:0,id:r.preview.id});
+      for(const [x,y,want] of [[0,9,["0","9"]],[3,-7,["4","-7"]],[100,7,["101","7"]]])
+        assert.deepEqual((await s.run({expectedRevision:1,function:"pair",arguments:{x,y}})).value,want);
+    }finally{await s.close();}
+    const coupled=await createNativeEditSession({program:initial,solver:"native"});
+    try{
+      const r=await request(coupled,[
+        "pair: ints_get(result,0,0)+ints_get(result,1,0)==x",
+        "pair: 2*ints_get(result,0,0)+ints_get(result,1,0)==y"
+      ],{maxCandidates:1,reuseResearch:false});
+      assert.equal(r.status,"solution",JSON.stringify(r.attempts));
+      assert.equal(r.candidateSites,0);assert.equal(r.preview.taskGoals.status,"proven");
+      await coupled.accept({expectedRevision:0,id:r.preview.id});
+      assert.deepEqual((await coupled.run({expectedRevision:1,function:"pair",arguments:{x:9,y:14}})).value,["5","4"]);
+    }finally{await coupled.close();}
+  }
+});

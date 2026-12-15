@@ -8,6 +8,7 @@ import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
 import {synthesizeVectorFold} from "./native-vector-fold.mjs";
 
 import {nativeSequenceBuilderPlan} from "./native-append.mjs";
+import {nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 
 const programCache=new WeakMap(),functionCache=new WeakMap(),foldDependencies=new WeakMap();
 class PlanBudget extends Error {}
@@ -33,8 +34,29 @@ function usedFolds(fn){
   return foldDependencies.get(fn);
 }
 
+// Independent total transitions commute across the same admitted source.
+// A closed-form or composed transition keeps its existing cheaper route;
+// a partial transition must retain the original complete evaluation order.
+function foldProduct(root,isTotal,recurrenceFor){
+  if(root.op!=="ints"||root.args.length<2)return;
+  const groups=new Map();
+  for(const [index,e] of root.args.entries()){
+    if(e.op!=="fold"||e.type!=="int"||!isTotal(e.callee)||
+      recurrenceFor(e.callee,"fold")||
+      e.args[0].op==="var"&&recurrenceFor(e.callee,"fold-count"))continue;
+    const key=nativeExpressionObjectHash(e.args[0]);
+    let group=groups.get(key);if(!group)groups.set(key,group=[]);
+    group.push(index);
+  }
+  const selected=new Map();let serial=0;
+  for(const group of groups.values())if(group.length>1){
+    for(const index of group)selected.set(index,serial);
+    serial++;
+  }
+  if(selected.size)return selected;
+}
 function extract(root,isTotal,recurrenceFor,appendFor){
-  const op=root.op;
+  const op=root.op,product=foldProduct(root,isTotal,recurrenceFor);
   const streamAppend=e=>{
     if(e.op!=="fold"||e.args[1].op!=="ints"||e.args[1].args.length||!isTotal(e.callee))return;
     const append=appendFor(e.callee);
@@ -62,11 +84,11 @@ function extract(root,isTotal,recurrenceFor,appendFor){
       demand:"counted-polynomial",removedMaterializations:0,removedFullPasses:1,finalMaterialization:false});
   }
   if(op==="iterate")return;
-  if(!["map_ints","fold","ints_len","ints_get","ints_concat"].includes(op))return;
+  if(!product&&!["map_ints","fold","ints_len","ints_get","ints_concat"].includes(op))return;
   const candidate=op==="fold"&&!builder?recurrenceFor(root.callee,op):undefined;
   const vectorComposition=candidate?.schema==="gs-code/affine-vector-fold-v1"?candidate:undefined;
   const composition=vectorComposition??(candidate?.schema==="gs-code/affine-fold-v1"?candidate:undefined),recurrence=composition?undefined:candidate;
-  if(root.args[0].type!=="ints"&&!((rootStream||recurrence||composition)&&root.args[0].type==="text"))return builder;
+  if(!product&&root.args[0].type!=="ints"&&!((rootStream||recurrence||composition)&&root.args[0].type==="text"))return builder;
   const operands=[],nodes=[];
   let removed=0,work=0;
   const tick=()=>{if(++work>192)throw new PlanBudget();};
@@ -98,6 +120,30 @@ function extract(root,isTotal,recurrenceFor,appendFor){
   }
   try{
     let input,sink;
+    if(product){
+      const outputs=[],groups=[];
+      for(const [index,e] of root.args.entries()){
+        const group=product.get(index);
+        if(group===undefined){outputs.push(Object.freeze({operand:operand(e)}));continue;}
+        const entry=groups[group]??(groups[group]={input:producer(e.args[0]),folds:[],identities:new Map()});
+        const identity=nativeExpressionObjectHash(e);
+        if(!entry.identities.has(identity)){
+          entry.identities.set(identity,entry.folds.length);
+          entry.folds.push(Object.freeze({step:e.callee,seed:operand(e.args[1]),captures:Object.freeze(e.args.slice(2).map(operand))}));
+        }
+        outputs.push(Object.freeze({group,fold:entry.identities.get(identity)}));
+      }
+      // Preserve the eager left-to-right admission of every seed, capture
+      // and independent output. Repeated identical source admission is
+      // redundant in the pure IR; all delayed transitions are total.
+      if(operands.length>64)return;
+      const steps=[...nodes.filter(n=>n.kind==="map").map(n=>n.step),...groups.flatMap(g=>g.folds.map(f=>f.step))];
+      const streams=groups.map(g=>Object.freeze({input:g.input,folds:Object.freeze(g.folds)}));
+      return Object.freeze({sink:Object.freeze({kind:"product-fold",outputs:Object.freeze(outputs),groups:Object.freeze(streams)}),
+        operands:Object.freeze(operands),nodes:Object.freeze(nodes),steps:Object.freeze(steps),
+        demand:"product-fold",dynamic:true,removedMaterializations:removed,
+        removedFullPasses:removed+product.size-streams.length,finalMaterialization:true});
+    }
     if(op==="ints_concat"||rootStream){
       // The outer producer is the final materialization, not an eliminated
       // array. Flatten only when there is an intermediate array to avoid.
@@ -157,7 +203,9 @@ function functionPlan(fn,isTotal,recurrenceFor,appendFor){
           {strategy:"private-guarded-append",maxAppendWidth:plan.sink.append.width}:
           {strategy:"private-linear-append",appendWidth:plan.sink.append.width}:
           plan.demand==="indexed-builder"?{strategy:plan.sink.append.guard?"private-guarded-update":"private-indexed-update"}:{}),
-        ...(plan.dynamic?{strategy:"stream-guarded-append",guardedProducers:plan.nodes.filter(n=>n.kind==="guarded-append").length}:{}),
+        ...(plan.dynamic?{strategy:plan.demand==="product-fold"?"stream-product-fold":"stream-guarded-append",
+          guardedProducers:plan.nodes.filter(n=>n.kind==="guarded-append").length,
+          ...(plan.demand==="product-fold"?{sharedFolds:plan.sink.groups.reduce((n,g)=>n+g.folds.length,0),sourceGroups:plan.sink.groups.length}: {})}:{}),
         finalMaterialization:plan.finalMaterialization,...(plan.sink.fromLength?{source:"length-only"}:{}),
         ...(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition"?{composition:plan.sink.composition.evidence.proof,planHash:plan.sink.composition.key,
           fixedMultiplier:plan.sink.composition.fixedMultiplier,zeroOffset:plan.sink.composition.zeroOffset,
@@ -272,7 +320,22 @@ function renderDynamicCollection(plan,{expression,stepCall,appendExpression}){
       lines.push("}");
     },true);
   }
-  if(sink.kind==="affine-fold"&&sink.recurrence.zeroBase&&sink.recurrence.zeroSlope)
+  if(sink.kind==="product-fold"){
+    const accumulators=sink.groups.map(group=>{
+      const names=group.folds.map(fold=>{
+        const name=fresh("r");lines.push("let "+name+"="+q(fold.seed)+";");return name;
+      });
+      const j=fresh("j");lines.push("let "+j+"=0n;");
+      walk(group.input,v=>{
+        const index=fresh("t");lines.push("const "+index+"="+j+"++;");
+        group.folds.forEach((fold,i)=>lines.push(names[i]+"="+stepCall(fold.step,
+          [names[i],v,index,...captures(fold)])+";"));
+      },true);
+      return names;
+    });
+    lines.push("return Object.freeze(["+sink.outputs.map(output=>
+      output.fold!==undefined?accumulators[output.group][output.fold]:q(output.operand)).join(",")+"]);");
+  }else if(sink.kind==="affine-fold"&&sink.recurrence.zeroBase&&sink.recurrence.zeroSlope)
     lines.push("return "+q(sink.seed)+";");
   else{
     if(sink.kind==="get")lines.push("if("+q(sink.index)+"<0n)return "+q(sink.fallback)+";");

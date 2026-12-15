@@ -669,6 +669,39 @@ fn flag(x:int)->bool ensures (x>=0 && result) || (x<0 && !result);
 
 For new integer and Boolean witnesses the deterministic starting values are zero and false; repair retains its original result wherever all active relations hold. Alternative integer witnesses are derived from comparison boundaries and neighboring integers, rather than searching source edits or expanding every combination of alternatives. The existing verifier establishes feasibility and contracts; an unsupported or infeasible relation is not a verified program. Compact source projection can omit generated bodies while preserving the canonical semantic identity.
 
+### Constructive products and shared aggregate passes
+
+A fixed integer product can be defined by simultaneous relations on its
+components, without explicitly implementing the solution:
+
+```gs
+fn split(x:int,y:int)
+  ensures ints_len(result)==2
+  ensures ints_get(result,0,0)+ints_get(result,1,0)==x
+  ensures 2*ints_get(result,0,0)+ints_get(result,1,0)==y;
+```
+
+The constructive path eliminates unit pivots using the existing exact
+integer algebra and shares solved expressions. Component goals use this
+same mechanism for verified edits. Fixed product contracts, task predicates
+and behavioral comparisons over scalar inputs can use ordinary scalar
+proof certificates, including nontrivial input domains.
+
+Independent total integer reductions in an `ints(...)` result can share
+their input traversal automatically:
+
+```gs
+fn statistics(xs:ints)
+  = ints(sum(xs,fn(v)=>v),
+         count(xs,fn(v)=>v>0),
+         sum(xs,fn(v)=>v*v));
+```
+
+Identical reductions share one accumulator. Different inputs are grouped
+independently, and existing closed forms keep their cheaper route. The
+streaming plan preserves each source's indexing and eager evaluation of
+potentially partial operands.
+
 ### Collaborative native development without working copies
 
 Initialize one shared directory store and connect independent agents to it:

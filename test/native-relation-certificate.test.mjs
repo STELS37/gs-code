@@ -108,3 +108,31 @@ test("shared logical premises collapse to one live arithmetic branch",async()=>{
     assert.equal(checked.steps,count);
   }finally{await v.close();}
 });
+
+test("fixed-product behavioral and guarded task certificates share exact scalar lowering",async()=>{
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const old=compileNative("fn f(x:int)->ints requires x>=0=ints(x,x+1);",{schema});
+    const same=compileNative("fn f(x:int)->ints requires x>=0=ints(x+0,1+x);",{schema});
+    const next=compileNative("fn f(x:int)->ints requires x>=0=ints(x>0?x+1:x,x+1);",{schema});
+    const other=compileNative("fn f(x:int)->ints requires x>=0=ints(x,x+1,0);",{schema});
+    const goal="f when x>0: ints_get(result,0,0)==x+1";
+    const v=await createNativeVerifier({solver:"native",computationIdentity:false});
+    try{
+      const report=await v.compareBehavior(old,same);
+      assert.equal(report.status,"preserved",JSON.stringify(report));
+      const behavior={kind:"behavior",function:"f"};
+      const proof=await v.relationCertificate(old,same,behavior);
+      assert.equal(proof.status,"available",JSON.stringify(proof));
+      assert.equal(verifyNativeRelationCertificate(old,same,behavior,proof.certificate).status,"verified");
+      assert.equal((await v.compareBehavior(old,next)).status,"changed");
+      assert.equal((await v.compareBehavior(old,other)).status,"changed");
+      const g=await v.verifyGoals(old,next,[goal]);
+      assert.equal(g.status,"proven",JSON.stringify(g));
+      const selector={kind:"goal",goal};
+      const goalProof=await v.relationCertificate(old,next,selector);
+      assert.equal(goalProof.status,"available",JSON.stringify(goalProof));
+      assert.equal(verifyNativeRelationCertificate(old,next,selector,goalProof.certificate).status,"verified");
+      assert.equal(verifyNativeRelationCertificate(old,other,selector,goalProof.certificate).status,"rejected");
+    }finally{await v.close();}
+  }
+});

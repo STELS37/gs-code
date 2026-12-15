@@ -81,7 +81,7 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
 export function renderNativeDeclaration(f,{mode="implementation",compact=false,maxCharacters=Infinity,bindings=compact,stepSource,inferReturn=compact}={}){
   const signature="fn "+f.name+"("+f.parameters.map(p=>p.name+":"+p.type).join(", ")+")";
   if(mode==="signatures")return signature+" -> "+f.resultType;
-  const exact=mode==="implementation"&&compact?nativeConstructiveBody(f.ensures,f.body.op==="if"?f.resultType:undefined):undefined;
+  const exact=mode==="implementation"&&compact?nativeConstructiveBody(f.ensures,["if","ints"].includes(f.body.op)?f.resultType:undefined):undefined;
   const omitBody=exact&&nativeExpressionObjectHash(exact)===nativeExpressionObjectHash(f.body);
   const inferred=mode==="implementation"&&inferReturn&&
     (!omitBody||nativeContractResultTypes(f.ensures).length===1);

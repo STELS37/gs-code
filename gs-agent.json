@@ -58,11 +58,11 @@
         },
         {
           "tool": "gs_native_repair",
-          "purpose": "State exact results or relations (for example limit when high>=0: result>=0 && result<=high); reuse portable identities, isolate integer equations, intersect guarded bounds and construct feasible alternatives before searching new source sites; independently verify every candidate"
+          "purpose": "State exact results or relations (for example limit when high>=0: result>=0 && result<=high); reuse portable identities, isolate integer equations, solve fixed-shape component relations, intersect guarded bounds and construct feasible alternatives before searching new source sites; independently verify every candidate"
         },
         {
           "tool": "gs_native_preview",
-          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use sum(xs,fn(v)=>v*rate), count/all/any/filter_ints or input-first fold steps for inferred types and lexical captures; omit unused trailing step parameters. Inline goals remain independent; the same canonical proofs and handoffs apply."
+          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use sum(xs,fn(v)=>v*rate), count/all/any/filter_ints or input-first fold steps for inferred types and lexical captures; omit unused trailing step parameters. Independent total integer reductions in ints(...) share source traversal automatically; fixed products may be defined by relations on their components. Inline goals remain independent; the same canonical proofs and handoffs apply."
         },
         {
           "tool": "gs_native_accept",
@@ -1056,5 +1056,5 @@
       ]
     ]
   },
-  "identity": "302ccd9c7a30260cf609b002dcbee915ed02b03becea0a3c92ce5f90cc5a35a5"
+  "identity": "5727fe8f296263b97898b25c4652bc1c6e0e339dc773edef274914c52a27a2f6"
 }

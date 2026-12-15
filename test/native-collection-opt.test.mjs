@@ -329,3 +329,53 @@ test("a length-only fold lowering invalidates its caller plan when the step acqu
   assert.equal(fn.f(xs),runNativeProgram(q,"f",{xs}));
   assert.notEqual(fn.f(xs),(await load(first)).f(xs));
 });
+
+test("independent integer aggregates share one traversal per source without changing eager failures",async()=>{
+  const p=compileNative([
+    "fn checked(k:int)->int requires k>0=k;",
+    "fn partial(a:int,v:int,i:int)->int requires v>=0=a+v;",
+    "fn stats(xs:ints,k:int)=ints(sum(xs,fn(v)=>v*k),count(xs,fn(v)=>v>0),sum(xs,fn(v)=>v*v),sum(xs,fn(v,i)=>i));",
+    "fn filtered(xs:ints,k:int)=let ys=filter_ints(xs,fn(v)=>v>0) in ints(sum(ys,fn(v)=>v*k),count(ys,fn(v)=>v>k),sum(ys,fn(v,i)=>v*v+i));",
+    "fn mapped(xs:ints)=let ys=map_ints(xs,fn(v,i)=>v+i) in ints(sum(ys,fn(v)=>v),sum(ys,fn(v)=>v*v));",
+    "fn chars(s:text)=ints(sum(s,fn(v)=>v),count(s,fn(v)=>v>64));",
+    "fn groups(xs:ints,ys:ints)=ints(sum(xs,fn(v)=>v),sum(ys,fn(v)=>v),count(xs,fn(v)=>v>0),count(ys,fn(v)=>v>0),sum(xs,fn(v)=>v));",
+    "fn error_order(xs:ints,k:int)=ints(sum(xs,fn(v)=>v),fold(partial,xs,0),sum(xs,checked(k),fn(v,i,c)=>v*c));",
+    "fn eager(xs:ints,k:int)=ints(sum(xs,checked(k),fn(v,i,c)=>v*c),fold(partial,xs,0),sum(xs,fn(v)=>v));"
+  ].join("\n"));
+  const compiled=compileNativeModule(p),a=await load(compiled),b=await load(compileNativeModule(p,{collections:false}));
+  const rows=new Map(compiled.optimization.changes.filter(r=>r.strategy==="stream-product-fold").map(r=>[r.function,r]));
+  for(const name of ["stats","filtered","mapped","chars","groups","error_order","eager"])
+    assert.ok(rows.has(name),name);
+  assert.equal(rows.get("stats").sharedFolds,3);
+  assert.equal(rows.get("filtered").guardedProducers,1);
+  assert.equal(rows.get("groups").sourceGroups,2);
+  assert.equal(rows.get("groups").sharedFolds,4);
+  assert.equal(rows.get("groups").removedFullPasses,3);
+  const samples=[[],[0n],[-7n,3n,10n**80n],[4n,3n,2n,1n]];
+  const sum=xs=>xs.reduce((n,v)=>n+v,0n),count=xs=>BigInt(xs.filter(v=>v>0n).length);
+  for(const xs of samples){
+    for(const k of [-3n,0n,7n]){
+      const ys=xs.filter(v=>v>0n),mapped=xs.map((v,i)=>v+BigInt(i)),cases=[
+        ["stats",{xs,k},[sum(xs)*k,count(xs),sum(xs.map(v=>v*v)),BigInt(xs.length*(xs.length-1)/2)]],
+        ["filtered",{xs,k},[sum(ys)*k,BigInt(ys.filter(v=>v>k).length),sum(ys.map((v,i)=>v*v+BigInt(i)))]],
+        ["mapped",{xs},[sum(mapped),sum(mapped.map(v=>v*v))]]
+      ];
+      for(const ys of samples)cases.push(["groups",{xs,ys},[sum(xs),sum(ys),count(xs),count(ys),sum(xs)]]);
+      for(const [name,args,want] of cases){
+        assert.deepEqual(a[name](...Object.values(args)),want,name);
+        assert.deepEqual(b[name](...Object.values(args)),want,name);
+        assert.deepEqual(runNativeProgram(p,name,args),want,name);
+      }
+    }
+  }
+  for(const s of ["","GS","A\ud83d\ude00","\u0000\ud800"]){
+    const xs=s.split("").map(c=>BigInt(c.charCodeAt(0))),want=[sum(xs),BigInt(xs.filter(v=>v>64n).length)];
+    assert.deepEqual(a.chars(s),want);assert.deepEqual(b.chars(s),want);
+  }
+  for(const m of [a,b]){
+    assert.throws(()=>m.error_order([-1n],0n),e=>e.callee==="partial");
+    assert.throws(()=>m.eager([-1n],0n),e=>e.callee==="checked");
+    assert.throws(()=>m.error_order([],0n),e=>e.callee==="checked");
+    assert.deepEqual(m.error_order([1n,2n],3n),[3n,3n,9n]);
+  }
+});

@@ -2108,6 +2108,55 @@ for this scalar consumer. These are workload-specific measurements under
 the shared DE3 load, not universal speedup guarantees or measured token
 counts.
 
+#### Constructive finite products and shared aggregate passes
+
+For an integer collection with an explicitly fixed shape, the constructive
+result kernel recognizes static component projections, flattens conjunctions
+and maps each coordinate to an internal scalar variable. The same unit-affine
+isolator used for scalar results eliminates exact equations on a sparse
+incidence graph. Definitions are kept as shared expressions and resolved
+in reverse elimination order. The scalar witness constructor handles
+remaining independent component bounds; repair starts from the existing
+coordinate values and retains guards. Dense construction is selected
+when its shape is supported by the baseline and observed component terms.
+Opaque lengths, unsupported pivots and residual obligations remain the
+responsibility of existing search and independent verification. General
+nonunit simultaneous integer systems are not claimed to be solved.
+
+The verifier can project call-free fixed integer products over scalar
+inputs into exact scalar formulas. The graph projection reduces component
+access, fixed-shape selection and indexed updates, and turns product
+equality into component equality. Dynamic indices retain both fallback
+boundaries. Contract, task and behavior obligation lowering share this
+projection and the existing scalar algebra, feasibility checks and
+certificate replay; there is no second solver. Calls are not erased
+by this projection. Existing proof paths remain available when the
+projection cannot economically represent an expression.
+
+For a strict integer product expression, the collection planner groups
+total scalar folds by the canonical identity of their input expression.
+It excludes folds already eligible for counted or closed-form
+recurrences and composed transfers. Each group uses the existing
+producer traversal, with one independent scalar accumulator per distinct
+fold and one common output coordinate. Equal folds share one accumulator.
+Operands of all groups and ungrouped outputs are admitted in their
+original order; total transitions may be interleaved after admission.
+Partial steps remain ordinary eager expressions. Multiple input groups
+retain independent traversals, and total filters and maps can be
+virtualized by the same producer plan.
+
+A DE3 Node.js experiment compared three separately optimized filtered
+reductions with a shared traversal: sum of positive elements, count
+of selected values above 25, and sum of squares plus selected index.
+Inputs were (i*97)%101-50, with three warm-ups and nine alternating
+timed samples; every result was checked against an independent exact
+calculation. Median elapsed times for 4,096 inputs were 0.528 ms and
+0.196 ms, for 16,384 inputs 0.863 ms and 0.314 ms, and for 262,144
+inputs 25.228 ms and 9.966 ms respectively. The fused plan records
+three scalar accumulators, one guarded producer and one source group.
+These measurements are workload-specific and include the contemporaneous
+shared-server load; they do not establish a universal performance ratio.
+
 #### Ordered mathematical relations
 
 Ordered comparison rules in the GS-owned syntax module declare their chaining property. The existing continuation parser retains the preceding right operand within the current expression frame and folds adjacent relations into a left-associated lazy conjunction. No additional IR operator, proof theory or backend is required. Grouped expressions and nonordered operators end the chain; existing Boolean equality remains unchanged. The source projection recovers an ordered chain only when adjacent operands are identical typed expressions and the conjunction has the corresponding grouping, preserving semantic identity on recompilation. This applies equally to function bodies, contracts, and parsed task goals. Tests exercise all sixteen adjacent ordered-operator combinations over exact integers, partial calls, grouping, both native program schemas, and synthesis of a bounded result from the compact goal `0<=result<=high`.

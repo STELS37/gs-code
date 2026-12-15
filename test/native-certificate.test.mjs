@@ -78,3 +78,20 @@ test("agent exports a certificate without changing a revision or invoking proof 
     assert.equal((await s.status({limit:0})).revision,0);
   }finally{await s.close();}
 });
+
+test("fixed-product contracts lower to portable scalar certificates without losing domain checks",()=>{
+  const source="fn f(x:int,i:int)->ints requires x>=0 && 0<=i<2 ensures ints_get(result,i,0)>=0=ints(x,x+1);";
+  const r=createNativeCertificate(source,"f");
+  assert.equal(r.status,"proven",JSON.stringify(r));
+  assert.equal(verifyNativeCertificate(source,"f",r.certificate).status,"verified");
+  assert.equal(verifyNativeCertificate(source.replace("x,x+1","x,x-1"),"f",r.certificate).status,"rejected");
+  const failed=createNativeCertificate(source.replace("x,x+1","x,x-1"),"f");
+  assert.equal(failed.status,"failed");
+  const set="fn f(x:int,i:int)->ints requires 0<=i<2 ensures ints_get(result,i,0)==x=ints_set(ints(0,0),i,x);";
+  const update=createNativeCertificate(set,"f");
+  assert.equal(update.status,"proven",JSON.stringify(update));
+  assert.equal(verifyNativeCertificate(set,"f",update.certificate).status,"verified");
+  const unreachable=createNativeCertificate(source.replace("x>=0","x>=0 && x<0"),"f");
+  assert.equal(unreachable.status,"unreachable");
+  assert.equal(verifyNativeCertificate(source.replace("x>=0","x>=0 && x<0"),"f",unreachable.certificate).status,"verified");
+});

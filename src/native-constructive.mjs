@@ -306,11 +306,155 @@ function booleanResult(options){
   // Otherwise use an ordered decision tree, not a deeper source limit.
   return depth<=128?body:conditional(preserved,baseline,orderedChoices(choices,baseline));
 }
+// Construct a fixed-shape integer product from its component relations.
+// The existing integer isolator is a unit-pivot elimination kernel. Work
+// on a sparse incidence graph and keep solved definitions as shared terms;
+// do not enumerate possible vectors or construct a second numeric theory.
+function fixedVectorResult({baseline,rows,resultName,isolate,force}){
+  if(baseline.type!=="ints")return;
+  const zero={op:"literal",type:"int",value:"0"},
+    integer=n=>({op:"literal",type:"int",value:String(n)}),
+    literal=n=>n?.op==="literal"&&n.type==="int"?BigInt(n.value):undefined,
+    result=n=>n?.op==="var"&&n.name===resultName,
+    projection=(n,op)=>n?.op===op&&result(n.args[0]);
+  const clauses=[],observed=new Set();
+  let shape,taskShape=false,taskField=false;
+  for(const row of rows){
+    const stack=row.predicates.slice().reverse(),seen=new Set();
+    while(stack.length){
+      const e=stack.pop();
+      if(seen.has(e))continue;
+      seen.add(e);
+      if(e.op==="and"){stack.push(e.args[1],e.args[0]);continue;}
+      if(isTrue(row.guard)&&e.op==="eq"){
+        const [a,b]=e.args;
+        const n=projection(a,"ints_len")?literal(b):projection(b,"ints_len")?literal(a):undefined;
+        if(n!==undefined){
+          if(n<0n||shape!==undefined&&shape!==n)return;
+          shape=n;if(!row.contract)taskShape=true;
+        }
+      }
+      clauses.push({guard:row.guard,predicate:e,contract:row.contract});
+    }
+  }
+  const baseWidth=baseline.op==="ints"?baseline.args.length:undefined;
+  // An explicit constant shape or an existing literal product determines
+  // the finite set of coordinates. Do not invent a length for an opaque
+  // collection or allocate an enormous vector from a lone length literal.
+  if(shape===undefined){
+    if(force||baseWidth===undefined)return;
+    shape=BigInt(baseWidth);
+  }
+  mapNativeExpressionGraph(clauses.map(c=>c.predicate),n=>{
+    if(projection(n,"ints_get")){
+      const i=literal(n.args[1]);
+      if(i!==undefined&&i>=0n&&i<shape)observed.add(i);
+    }
+  });
+  // Dense materialization must be supported by actual component terms or
+  // the baseline product. Sparse/opaque shapes retain the ordinary search.
+  if(shape>BigInt((baseWidth??0)+observed.size))return;
+  const width=Number(shape),fields=Array.from({length:width},(_,i)=>
+    ({op:"var",type:"int",name:"$field_"+i})),fieldSet=new Set(fields.map(f=>f.name));
+  const definitions=new Map(),incidence=new Map(),entries=[],queue=[],queued=new Set();
+  function dependencies(root){
+    const names=new Set();
+    mapNativeExpressionGraph([root],n=>{if(n.op==="var"&&fieldSet.has(n.name))names.add(n.name);});
+    return names;
+  }
+  const replace=(root,values)=>mapNativeExpressionGraph([root],(n,args)=>{
+    if(n.op==="var"&&values.has(n.name))return values.get(n.name);
+    return args===undefined||args.every((v,i)=>v===n.args[i])?n:{...n,args};
+  })[0];
+  // Rewrite only projections at statically known coordinates. Raw result
+  // uses and dynamic indices remain obligations for the final verifier.
+  function project(root){
+    return mapNativeExpressionGraph([root],(n,args)=>{
+      if(result(n))return null;
+      if(projection(n,"ints_len"))return integer(shape);
+      if(projection(n,"ints_get")){
+        const i=literal(n.args[1]);
+        if(i===undefined)return null;
+        return i>=0n&&i<shape?fields[Number(i)]:args[2];
+      }
+      return args?.includes(null)?null:args===undefined?n:{...n,args};
+    })[0];
+  }
+  function enqueue(entry){
+    if(entry.deps.size&&entry.predicate.op==="eq"&&isTrue(entry.guard)&&!queued.has(entry)){
+      queued.add(entry);queue.push(entry);
+    }
+  }
+  function attach(entry){
+    entry.deps=dependencies(entry.predicate);
+    for(const name of entry.deps){
+      let adjacent=incidence.get(name);if(!adjacent)incidence.set(name,adjacent=new Set());
+      adjacent.add(entry);
+    }
+  }
+  for(const clause of clauses){
+    const predicate=project(clause.predicate);
+    if(!predicate)continue;
+    const entry={...clause,predicate};attach(entry);entries.push(entry);
+    if(!entry.contract&&entry.deps.size)taskField=true;
+  }
+  if(!taskShape&&!taskField)return;
+  // Prefer already isolated equations. Substitution can expose further
+  // exact equations, including systems with unit pivots but no initially
+  // isolated component. Only incident relations are rebuilt.
+  for(const entry of entries.slice().sort((a,b)=>a.deps.size-b.deps.size))enqueue(entry);
+  let cursor=0,constructed=false;
+  function define(name,value){
+    definitions.set(name,value);
+    const affected=[...(incidence.get(name)??[])],replacement=new Map([[name,value]]);
+    for(const entry of affected){
+      for(const dependency of entry.deps)incidence.get(dependency).delete(entry);
+      entry.predicate=replace(entry.predicate,replacement);
+      attach(entry);enqueue(entry);
+    }
+  }
+  function eliminate(){
+    while(cursor<queue.length){
+      const entry=queue[cursor++];queued.delete(entry);
+      for(const name of entry.deps){
+        const bound=isolate(entry.predicate,name);
+        if(bound?.kind!=="exact")continue;
+        if(dependencies(bound.expression).has(name))continue;
+        define(name,bound.expression);constructed=true;break;
+      }
+    }
+  }
+  eliminate();
+  const base=i=>baseWidth!==undefined?(baseline.args[i]??zero):
+    {op:"ints_get",type:"int",args:[baseline,integer(i),zero]};
+  for(const [i,field] of fields.entries()){
+    if(definitions.has(field.name))continue;
+    const local=[...(incidence.get(field.name)??[])].filter(e=>e.deps.size===1);
+    const scalarRows=local.map(e=>({guard:e.guard,predicates:[e.predicate],contract:e.contract}));
+    const candidate=scalarRows.some(r=>!r.contract)?nativeConstructiveResults({
+      baseline:base(i),rows:scalarRows,resultName:field.name,isolate,force:true
+    }).next().value:undefined;
+    if(candidate&&!dependencies(candidate).size){
+      define(field.name,candidate);constructed=true;
+    }else define(field.name,base(i));
+    eliminate();
+  }
+  if(!constructed&&!(taskShape&&shape!==BigInt(baseWidth??-1)))return;
+  // Reverse elimination resolves free coordinates first. Earlier symbolic
+  // definitions reference only later coordinates and retain shared nodes.
+  const solved=new Map();
+  for(const [name,value] of [...definitions].reverse())
+    solved.set(name,replace(value,solved));
+  const body={op:"ints",type:"ints",args:fields.map(f=>solved.get(f.name))};
+  return body;
+}
 export function* nativeConstructiveResults(options){
   const functional=functionalResult(options);
   if(functional)yield functional;
   const finite=finiteResult(options);
   if(finite)yield finite;
+  const vector=fixedVectorResult(options);
+  if(vector)yield vector;
   const boolean=booleanResult(options);
   if(boolean)yield boolean;
   const interval=intervalResult(options);

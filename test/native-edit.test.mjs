@@ -273,3 +273,35 @@ test("declarations construct integer and Boolean witnesses from alternative goal
     assert.equal(failed.status,"failed");
   }finally{await s.close();}
 });
+
+test("fixed products are constructed by eliminating simultaneous component relations",async()=>{
+  const source=[
+    "fn split(x:int,y:int) ensures ints_len(result)==2 ensures ints_get(result,0,0)+ints_get(result,1,0)==x ensures 2*ints_get(result,0,0)+ints_get(result,1,0)==y;",
+    "fn chain(x:int,y:int) ensures ints_len(result)==3 ensures ints_get(result,2,0)+ints_get(result,1,0)==y ensures ints_get(result,1,0)==ints_get(result,0,0)+x ensures ints_get(result,0,0)==x;",
+    "fn bounded(x:int) requires x>=0 ensures ints_len(result)==2 ensures ints_get(result,0,0)==x ensures 0<=ints_get(result,1,0)<=x;",
+    "fn one(x:int) ensures ints_len(result)==1 ensures ints_get(result,0,7)==x;"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema});
+    assert.ok(p.functions.every(f=>f.body.op==="ints"));
+    const s=await createNativeEditSession({program:p,solver:"native"});
+    try{assert.equal((await s.status()).status,"proven");}finally{await s.close();}
+    const text=p.functions.map(f=>renderNativeDeclaration(f,{compact:true})).join("\n");
+    assert.doesNotMatch(text,/\n  = |->/);
+    assert.equal(compileNative(text,{schema}).semanticHash,p.semanticHash);
+    for(const x of [-10n,0n,3n,10n**70n])for(const y of [-17n,0n,12n,10n**75n]){
+      assert.deepEqual(runNativeProgram(p,"split",{x,y}),[y-x,2n*x-y]);
+      assert.deepEqual(runNativeProgram(p,"chain",{x,y}),[x,2n*x,y-2n*x]);
+      assert.deepEqual(runNativeProgram(p,"one",{x}),[x]);
+      if(x>=0n)assert.deepEqual(runNativeProgram(p,"bounded",{x}),[x,0n]);
+    }
+    const wrong=compileNative("fn f(x:int) ensures ints_len(result)==1 ensures 2*ints_get(result,0,0)==x;",{schema});
+    const impossible=await createNativeEditSession({program:wrong,solver:"native"});
+    try{assert.notEqual((await impossible.status()).status,"proven");}finally{await impossible.close();}
+  }
+  assert.throws(()=>compileNative("fn f(x:int) ensures ints_len(result)==1 && ints_len(result)==2 ensures ints_get(result,0,0)==x;"),/constructive result/);
+  const width=48,sourceWide="fn f(x:int) ensures ints_len(result)=="+width+" "+
+    Array.from({length:width},(_,i)=>"ensures ints_get(result,"+i+",0)==x+"+i).join(" ")+";";
+  const wide=compileNative(sourceWide,{schema:nativeGraphSchema});
+  assert.deepEqual(runNativeProgram(wide,"f",{x:9}),Array.from({length:width},(_,i)=>BigInt(9+i)));
+});

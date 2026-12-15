@@ -311,6 +311,87 @@ function normalizeCollection(e,appendFor){
   return out;
 }
 function usesCollection(e){return anyExpression(e,n=>n.type==="ints");}
+// A call-free finite integer product can be lowered to the existing
+// scalar theory without introducing a collection variable or another
+// solver. Rewrite the shared graph, not its expanded tree. Erasing an
+// unselected component is sound only for total (here call-free) terms.
+// Contracts, relational goals and behavior certificates use this same
+// projection, including feasibility and concrete counterexample checks.
+function scalarProductPredicates(roots){
+  if(roots.some(e=>anyExpression(e,isNativeInvocation)))return;
+  const exhausted=Symbol("finite product projection budget");
+  let work=0;
+  const tick=(n=1)=>{if((work+=n)>100000)throw exhausted;};
+  const node=(op,type,...args)=>{tick();return {op,type,args};},bool=value=>({op:"literal",type:"bool",value});
+  const product=args=>{tick(args.length);return {op:"ints",type:"ints",args};};
+  const vector=e=>e?.op==="ints";
+  function equal(a,b){
+    if(a.args.length!==b.args.length)return bool(false);
+    let level=a.args.map((v,i)=>node("eq","bool",v,b.args[i]));
+    while(level.length>1){
+      const next=[];
+      for(let i=0;i<level.length;i+=2)next.push(i+1<level.length?node("and","bool",level[i],level[i+1]):level[i]);
+      level=next;
+    }
+    return level[0]??bool(true);
+  }
+  try{
+    const terms=mapNativeExpressionGraph(roots,(e,args)=>{
+      tick();
+      if(args===undefined)return e;
+      const [a,b,c]=args;
+      if(e.op==="ints_concat"&&vector(a)&&vector(b)){
+        tick(a.args.length+b.args.length);
+        return {op:"ints",type:"ints",args:a.args.concat(b.args)};
+      }
+      if(e.op==="if"&&vector(b)&&vector(c)&&b.args.length===c.args.length)
+        return product(b.args.map((v,i)=>node("if","int",a,v,c.args[i])));
+      if(e.op==="ints_len"&&vector(a))return intTerm(a.args.length);
+      if(e.op==="ints_get"&&vector(a)){
+        const i=exactInt(b),n=BigInt(a.args.length);
+        if(i!==undefined)return i<0n||i>=n?c:a.args[Number(i)];
+        if(!a.args.length)return c;
+        // Balanced indexed selection is exact, including both fallback
+        // boundaries. No per-component variable or integer domain guess.
+        function select(lo,hi){
+          if(hi-lo===1)return a.args[lo];
+          const mid=lo+Math.floor((hi-lo)/2);
+          return node("if","int",node("lt","bool",b,intTerm(mid)),select(lo,mid),select(mid,hi));
+        }
+        return node("if","int",node("and","bool",node("gte","bool",b,intTerm(0)),
+          node("lt","bool",b,intTerm(n))),select(0,a.args.length),c);
+      }
+      if(e.op==="ints_set"&&vector(a)){
+        const i=exactInt(b);
+        if(i!==undefined){
+          if(i<0n||i>=BigInt(a.args.length))return a;
+          tick(a.args.length);
+          const values=a.args.slice();values[Number(i)]=c;return {...a,args:values};
+        }
+        return product(a.args.map((v,i)=>node("if","int",node("eq","bool",b,intTerm(i)),c,v)));
+      }
+      if((e.op==="eq"||e.op==="ne")&&vector(a)&&vector(b)){
+        const equality=equal(a,b);
+        return e.op==="eq"?equality:node("not","bool",equality);
+      }
+      return args.every((v,i)=>v===e.args[i])?e:{...e,args};
+    });
+    if(terms.some(e=>anyExpression(e,n=>n.type!=="int"&&n.type!=="bool")))return;
+    return terms;
+  }catch(error){if(error!==exhausted)throw error;}
+}
+function productObligationTerms(old,current,goal){
+  if(old.resultType!=="ints"||current.resultType!=="ints"||
+    old.parameters.some(p=>p.type!=="int"&&p.type!=="bool")||
+    [old.body,current.body].some(e=>anyExpression(e,isNativeInvocation)))return;
+  const posts=goal?mapNativeExpressionGraph(goal.ensures,(e,args)=>
+    e.op==="var"&&e.name==="$before"?old.body:e.op==="var"&&e.name==="$after"?current.body:
+      args===undefined?e:{...e,args}):[{op:"eq",type:"bool",args:[old.body,current.body]}];
+  const prefix=goal?[goal.when]:[],terms=scalarProductPredicates([...prefix,...old.requires,...current.requires,...posts]);
+  if(!terms)return;
+  const from=prefix.length,mid=from+old.requires.length,end=mid+current.requires.length;
+  return {guard:goal?terms[0]:undefined,old:terms.slice(from,mid),current:terms.slice(mid,end),posts:terms.slice(end)};
+}
 // A guarded append adds either zero or exactly width elements at each
 // admitted iteration. Induction gives bounds, not equality. Only use
 // them in the positive direction of an ordered comparison, never as a
@@ -649,10 +730,14 @@ function lowerContractObligation(algebra,p,functions){
   const fn={...p.execution,ensures:p.ensures};
   const env=new Map(fn.parameters.map(({name,type})=>[name,algebra.variable(type,name)])),memo=new Map();
   const all=xs=>xs.length?algebra.and(...xs):algebra.constant("bool",true);
-  const pre=all(fn.requires.map(e=>lower(algebra,e,env,functions,memo).value));
+  const projection=!p.hasCalls&&fn.resultType==="ints"&&fn.parameters.every(p=>p.type==="int"||p.type==="bool")?
+    scalarProductPredicates([...fn.requires,...fn.ensures.map(e=>substituteResult(e,fn.body))]):undefined;
+  const pre=all((projection?.slice(0,fn.requires.length)??fn.requires).map(e=>lower(algebra,e,env,functions,memo).value));
   const consequent=()=>{
     // Keep context-dependent simplifications out of the premise memo.
-    const local=new Map(),body=lower(algebra,fn.body,env,functions,local);
+    const local=new Map();
+    if(projection)return all(projection.slice(fn.requires.length).map(e=>lower(algebra,e,env,functions,local).value));
+    const body=lower(algebra,fn.body,env,functions,local);
     const postEnv=new Map(env);postEnv.set("result",body.value);
     const posts=fn.ensures.map(e=>lower(algebra,e,postEnv,functions,local).value);
     return all([...(body.safe===null?[]:[body.safe]),...posts]);
@@ -765,6 +850,12 @@ function relationEvidence(kind,key,claim,refutation,domainWitness){
 }
 function lowerBehaviorObligation(algebra,old,next,functions){
   const env=new Map(old.parameters.map(({name,type})=>[name,algebra.variable(type,name)])),memo=new Map();
+  const projection=productObligationTerms(old,next);
+  if(projection){
+    const all=terms=>terms.length?algebra.and(...terms.map(e=>lower(algebra,e,env,functions,memo).value)):algebra.constant("bool",true);
+    const domain=all(projection.old),holds=all([...projection.current,...projection.posts]);
+    return {domain,violation:algebra.and(domain,algebra.not(holds))};
+  }
   const a=lowerExecution(algebra,old,env,functions,memo),b=lowerExecution(algebra,next,env,functions,memo);
   return {domain:a.domain,violation:algebra.and(a.domain,
     algebra.or(algebra.not(b.domain),algebra.binary("ne",a.value,b.value)))};
@@ -1069,6 +1160,14 @@ function evaluateGoalPredicates(roots,env,goal,functions){
 function lowerGoalObligation(algebra,old,current,functions,goal){
   const env=new Map(old.parameters.map(p=>[p.name,algebra.variable(p.type,p.name)])),memo=new Map();
   const all=xs=>algebra.and(...xs);
+  const projection=productObligationTerms(old,current,goal);
+  if(projection){
+    const values=terms=>terms.map(e=>lower(algebra,e,env,functions,memo).value),
+      guard=values([projection.guard])[0],oldDomain=values(projection.old),currentDomain=values(projection.current);
+    const domain=goal.domain==="baseline"?all([guard,...oldDomain]):guard;
+    const obligation=all([...(goal.usesBefore?oldDomain:[]),...currentDomain,...values(projection.posts)]);
+    return {domain,violation:all([domain,algebra.not(obligation)])};
+  }
   const [guard]=lowerGoalPredicates(algebra,[goal.when],env,functions,goal,memo);
   const needOld=goal.domain==="baseline"||goal.usesBefore;
   const a=needOld?lowerExecution(algebra,old,env,functions,memo):undefined;
@@ -1228,8 +1327,9 @@ function inspectGoalSample(old,current,goal,canonicalArgs,oldFunctions,newFuncti
 // a scalar solver. Nontrivial domains retain the ordinary relation path.
 function constructConditionalGoal(old,current,goal){
   const terms=[...old.requires,old.body,...current.requires,current.body,goal.when,...goal.ensures];
-  if(!terms.some(e=>usesText(e)||usesCollection(e))||
-    !terms.some(e=>anyExpression(e,n=>n.op==="if"))||terms.some(e=>anyExpression(e,isNativeInvocation)))return;
+  const conditional=terms.some(e=>anyExpression(e,n=>n.op==="if"));
+  if(!(terms.some(usesCollection)||conditional&&terms.some(usesText))||
+    terms.some(e=>anyExpression(e,isNativeInvocation)))return;
   const needsOld=goal.domain==="baseline"||goal.usesBefore;
   if(!establishTypedTotal(goal.when)||needsOld&&!old.requires.every(establishTypedTotal)||
     !current.requires.every(establishTypedTotal))return;
@@ -1238,7 +1338,7 @@ function constructConditionalGoal(old,current,goal){
     if(node.op==="var"&&node.name==="$after")return current.body;
     return args===undefined?node:{...node,args};
   });
-  if(predicates.every(establishTypedTotal))return {status:"proven",method:"conditional-equational-construction"};
+  if(predicates.every(establishTypedTotal))return {status:"proven",method:conditional?"conditional-equational-construction":"collection-equational-construction"};
 }
 function constructTextGoal(old,current,goal,functions){
   // The legacy word-normalization algorithm consumes trees. Compact goals
