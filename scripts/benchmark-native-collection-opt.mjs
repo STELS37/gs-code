@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createNativeRevisionDemand} from "../src/native-computation.mjs";
 import {performance} from "node:perf_hooks";
 import {compileNative} from "../src/native-language.mjs";
 import {compileNativeModule} from "../src/native-codegen.mjs";
@@ -6,6 +7,49 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
   modules=process.argv.includes("--modules"),products=modules||process.argv.includes("--products");
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
+if(process.argv.includes("--revisions")){
+  const program=compileNative("fn mapped(xs:ints,k:int)->ints=map(xs,fn(v)=>v*k); "+
+    "fn selected(xs:ints,k:int)->ints=filter(mapped(xs,k),fn(v)=>v>=0); "+
+    "fn total(xs:ints,k:int)->int=sum(selected(xs,k),fn(v)=>v); "+
+    "fn first(xs:ints,k:int)->int=find_index(selected(xs,k),fn(v)=>v==14);",{schema:"gs-code/native-v1"});
+  const requests=["total","first"].map(name=>({function:name,sequenceParameter:"xs",arguments:{k:2}})),
+    initial=Array.from({length:count},(_,i)=>String(i%19-7)),values=initial.map(BigInt),
+    patches=Array.from({length:repeats},(_,i)=>{
+      const at=(3+i*997)%count,insert=String(101+i);
+      return {length:count,edits:[[at,1,[insert]]]};
+    }),
+    oracle=()=>{
+      const selected=values.map(v=>v*2n).filter(v=>v>=0n);
+      return [selected.reduce((a,b)=>a+b,0n),BigInt(selected.findIndex(v=>v===14n))];
+    },expected=[oracle()];
+  for(const patch of patches){const [at,,insert]=patch.edits[0];values[at]=BigInt(insert[0]);expected.push(oracle());}
+  const budget=Math.min(64*1024*1024,Math.max(8*1024*1024,count*1024)),
+    trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+  for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
+    const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:i?budget:0});
+    try{
+      let t=performance.now(),r=demand.run(program,requests,{initial});
+      const coldMs=performance.now()-t,updates=[],work=[];
+      assert.deepEqual(r.epochs[0].values,expected[0]);
+      for(let j=0;j<patches.length;j++){
+        t=performance.now();r=demand.run(program,requests,{baseSequenceRevision:j,deltas:[patches[j]]});
+        updates.push(performance.now()-t);
+        assert.deepEqual(r.epochs[0].values,expected[j+1]);
+        const e=r.epochs[0].execution;
+        work.push({projectionEvaluatedElements:e.projectionEvaluatedElements,projectionReusedElements:e.projectionReusedElements,
+          orderedEvaluatedElements:e.orderedEvaluatedElements,orderedReusedElements:e.orderedReusedElements,
+          firstMatchStepEvaluations:e.firstMatchStepEvaluations,retainedBytes:r.execution.retainedBytes});
+      }
+      trials[i].push({coldMs,updateMs:median(updates),work});
+    }finally{demand.close();}
+  }
+  const summary=rows=>({coldMs:median(rows.map(r=>r.coldMs)),updateMs:median(rows.map(r=>r.updateMs)),
+    work:rows[0].work});
+  const baseline=summary(trials[0]),optimized=summary(trials[1]);
+  console.log(JSON.stringify({elements:count,rounds,edits:repeats,budget,baseline,optimized,
+    updateSpeedup:baseline.updateMs/optimized.updateMs,
+    scope:"Independent revision-demand calls, same interpreter and exact input edits. Baseline has zero retained bytes; optimized reuses the ordinary bounded revision scope. Timing includes revision admission and evaluation, excludes oracle construction and checking. Work counts refer to projection and ordered block evaluation, not physical memory traffic."},null,2));
+}else{
 const source=`
 fn map_step(v:int,i:int,k:int)->int=v*k+i;
 fn sum_step(a:int,v:int,i:int)->int=a+v+i;
@@ -79,3 +123,4 @@ for(const name of modules?["modular"]:products?["branch","first","pair"]:["strea
 }
 console.log(JSON.stringify({elements:count,rounds,baselineCompileMs,optimizedCompileMs,samples,
  scope:(modules?"Generated JS: identical other optimizers and local collection plans, interprocedural collection composition disabled in the baseline. ":"Generated JS modules in one process, identical other optimizers. ")+"Inputs are allocated before timing. Medians per call, different batch sizes for constant-time cases to limit timing noise. Logical intermediate array slots refer to the baseline execution, not measured heap bytes. Compilation and module loading excluded from execution timings."},null,2));
+}

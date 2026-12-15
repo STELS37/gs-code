@@ -13,7 +13,8 @@ import {mapNativeExpressionGraph} from "./native-expression-graph.mjs";
 import {validateNativeSequenceDelta,validateNativeEditCoordinates,applyNativeValueDelta} from "./native-sequence-delta.mjs";
 import {encodeNativeValue,nativeRecordFields,nativeFieldName,nativeSequenceElementType,nativeGenericSequenceType,persistentNativeSequenceValue,nativeCollectionStorage,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
 import {nativeEqual} from "./native-value-equality.mjs";
-import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices} from "./native-persistent-sequence.mjs";
+import {nativeFoldAbsorption} from "./native-semantics.mjs";
+import {nativeSequenceAt,nativeSequenceValues,nativeSequenceSplices,reduceNativeSequenceBlocks,projectNativeSequenceBlocks,scanNativeSequenceBlocks,isNativePersistentSequence,aliasNativeSequence,aliasNativeStorage,isNativePersistentStorage,nativeTypedStorageSplices} from "./native-persistent-sequence.mjs";
 
 const fail=message=>{throw new Error("GS sequence demand: "+message);};
 const has=(o,k)=>Object.hasOwn(o,k);
@@ -212,15 +213,19 @@ function orderedPlan(program,functions,fn,captures,metrics,preferRelative){
 }
 
 const transitionIndexDependencies=new WeakMap();
-function transitionUsesIndex(fn){
-  if(transitionIndexDependencies.has(fn))return transitionIndexDependencies.get(fn);
+function transitionUsesIndex(fn,position=2){
+  const prior=transitionIndexDependencies.get(fn);
+  if(prior?.has(position))return prior.get(position);
   // Named invocations have no implicit caller environment. If the
   // index is absent from every executed expression, no transitive call
   // can receive it. Preconditions count as executed expressions.
-  const name=fn.parameters[2].name,
+  const name=fn.parameters[position].name,
     sensitive=mapNativeExpressionGraph([fn.body,...fn.requires],(n,args)=>
       n.op==="var"&&n.name===name||Boolean(args?.some(Boolean))).some(Boolean);
-  if(Object.isFrozen(fn))transitionIndexDependencies.set(fn,sensitive);
+  if(Object.isFrozen(fn)){
+    const indices=prior??new Map();
+    indices.set(position,sensitive);transitionIndexDependencies.set(fn,indices);
+  }
   return sensitive;
 }
 
@@ -271,7 +276,10 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   lengthOnlyStepEvaluations:0,lengthOnlyMatrixProducts:0,composedMomentDemands:0,changedSources:0,
   transitionFoldDemands:0,transitionEvaluatedBlocks:0,transitionReusedBlocks:0,transitionEvaluatedElements:0,
   transitionReusedElements:0,transitionCompositions:0,transitionStateMisses:0,transitionRetentionMisses:0,
-  derivedFoldDemands:0});
+  derivedFoldDemands:0,projectedSequenceDemands:0,projectionEvaluatedBlocks:0,projectionReusedBlocks:0,
+  projectionEvaluatedElements:0,projectionReusedElements:0,projectionCompositions:0,projectionRetentionMisses:0,
+  firstMatchDemands:0,firstMatchStepEvaluations:0,firstMatchReusedElements:0,firstMatchSkippedElements:0,
+  firstMatchCompositions:0,firstMatchRetentionMisses:0});
 
 export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false}={}){
   let committed,serial=0,nextSource=0,nextNode=0,closed=false,lineageBytes=0;
@@ -620,8 +628,103 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       metrics.composedMomentDemands++;
       return momentSum(source,plan);
     };
+    scope.memo.project=(op,type,fn,values,invoke)=>{
+      if(!incremental||!scope.budget||!nativeFunctionTotal(program,fn.name))return;
+      const [input,...captures]=values,storage=nativeCollectionStorage(input);
+      if(!isNativePersistentStorage(storage)||!storage.length)return;
+      // Small exact scalar specializations are independent of source
+      // capabilities. Structured captures retain their ordinary semantics;
+      // their future observational summaries belong to the same scope.
+      if(captures.some(v=>!["bigint","boolean","string"].includes(typeof v)))return;
+      const limit=Math.min(64*1024,Math.floor(scope.budget/8));
+      if(scope.valueBytes(captures,limit)>limit)return;
+      const identity=JSON.stringify([op,type,scope.implementation(fn.name),captures.map(encodeNativeValue)]),
+        prefix="projection:"+identity+":",indexed=transitionUsesIndex(fn,1),work={};
+      if(2*prefix.length+256>limit)return;
+      metrics.projectedSequenceDemands++;
+      const key=(node,index,create=false)=>{
+        let id=nodeIds.get(node);
+        if(id===undefined&&create){id=++nextNode;nodeIds.set(node,id);}
+        return id===undefined?undefined:prefix+id+(indexed?":"+index:"");
+      };
+      const result=projectNativeSequenceBlocks(storage,{
+        typed:type!=="ints",
+        project(items,index){
+          const result=[];
+          for(let i=0;i<items.length;i++){
+            const item=items[i],value=invoke(item,BigInt(index+i),...captures);
+            if(op==="filter"){if(value)result.push(item);}
+            else result.push(value);
+          }
+          return result;
+        },
+        measure:items=>scope.valueBytes(items,scope.budget),
+        read(node,index){
+          const k=key(node,index);
+          return k===undefined?undefined:scope.summary.get(k);
+        },
+        write(node,index,record){
+          if(!scope.summary.put(key(node,index,true),record,64,{root:record.root,upperBytes:record.bytes}))
+            metrics.projectionRetentionMisses++;
+        }
+      },work);
+      for(const [from,to] of [["evaluatedBlocks","projectionEvaluatedBlocks"],["reusedBlocks","projectionReusedBlocks"],
+        ["evaluatedElements","projectionEvaluatedElements"],["reusedElements","projectionReusedElements"],
+        ["compositions","projectionCompositions"]])metrics[to]+=work[from]??0;
+      return persistentNativeSequenceValue(type,result);
+    };
+    function firstMatch(fn,input,seed,captures,invoke){
+      if(!incremental||!scope.budget||typeof seed!=="bigint"||
+        !nativeFunctionTotal(program,fn.name))return;
+      const law=nativeFoldAbsorption(fn),storage=nativeCollectionStorage(input);
+      if(!law?.firstMatch||!isNativePersistentStorage(storage))return;
+      if(captures.some(v=>!["bigint","boolean","string"].includes(typeof v)))return;
+      const limit=Math.min(64*1024,Math.floor(scope.budget/8));
+      if(scope.valueBytes(captures,limit)>limit)return;
+      const identity=JSON.stringify([scope.implementation(fn.name),captures.map(encodeNativeValue)]),
+        prefix="first-match:"+identity+":",work={};
+      if(2*prefix.length+256>limit)return;
+      metrics.firstMatchDemands++;
+      // All nonnegative accumulators are absorbing; all negative seeds
+      // have identical selection predicates. The absent result is the
+      // actual caller's seed, not necessarily the conventional -1.
+      if(seed>=0n){metrics.firstMatchSkippedElements+=storage.length;return seed;}
+      const key=(node,index,create=false)=>{
+        let id=nodeIds.get(node);
+        if(id===undefined&&create){id=++nextNode;nodeIds.set(node,id);}
+        return id===undefined?undefined:prefix+id+(law.indexSensitive?":"+index:"");
+      };
+      const summary=reduceNativeSequenceBlocks(storage,{
+        empty:()=>({length:0,first:-1}),
+        block(items,index){
+          for(let i=0;i<items.length;i++){
+            metrics.firstMatchStepEvaluations++;
+            if(invoke(-1n,items[i],BigInt(index+i),...captures)>=0n){
+              metrics.firstMatchSkippedElements+=items.length-i-1;
+              return {length:items.length,first:i};
+            }
+          }
+          return {length:items.length,first:-1};
+        },
+        shortCircuit:(left,length)=>left.first>=0?{length,first:left.first}:undefined,
+        combine:(left,right)=>({length:left.length+right.length,first:right.first<0?-1:left.length+right.first}),
+        read(node,index){
+          const k=key(node,index);
+          return k===undefined?undefined:scope.summary.get(k);
+        },
+        write(node,index,summary){
+          if(!scope.summary.put(key(node,index,true),summary,64))metrics.firstMatchRetentionMisses++;
+        }
+      },work);
+      metrics.firstMatchReusedElements+=work.reusedElements??0;
+      metrics.firstMatchSkippedElements+=work.skippedElements??0;
+      metrics.firstMatchCompositions+=work.compositions??0;
+      return summary.first<0?seed:BigInt(summary.first);
+    }
     scope.memo.fold=(fn,values,invoke)=>{
-      const [input,seed,...captures]=values,source=sourceByValue.get(input);
+      const [input,seed,...captures]=values,source=sourceByValue.get(input),
+        match=firstMatch(fn,input,seed,captures,invoke);
+      if(match!==undefined){if(source)metrics.foldDemands++;else metrics.derivedFoldDemands++;return match;}
       // Noninteger elements have no implicit numerical laws. The same
       // exact block transitions apply to arbitrary admitted GS values.
       if(nativeGenericSequenceType(input)){
@@ -788,7 +891,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       if(!succeeded)discardHistory(entry=>entry.to>startingSerial);
       for(const {items,env} of prepared)for(const {name} of items)env.delete(name);
       sourceByValue.clear();previous.clear();
-      delete scope.memo.fold;delete scope.memo.moment;scope.endSequence();
+      delete scope.memo.fold;delete scope.memo.moment;delete scope.memo.project;scope.endSequence();
     }
   }
   return {run,close(){closed=true;committed=undefined;lineage.length=0;lineageBytes=0;}};

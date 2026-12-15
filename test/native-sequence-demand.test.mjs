@@ -1570,6 +1570,120 @@ test("typed named sources work through the existing stdio tool with nested bindi
   }finally{await client.close();}
 });
 
+test("modular map filter sum and first-match demands retain shared output blocks across input and code revisions",()=>{
+  const source="fn mapped(xs:ints,k:int)->ints=map(xs,fn(v)=>v*k); "+
+    "fn selected(xs:ints,k:int)->ints=filter(mapped(xs,k),fn(v)=>v>=0); "+
+    "fn total(xs:ints,k:int)->int=sum(selected(xs,k),fn(v)=>v); "+
+    "fn first(xs:ints,k:int)->int=find_index(selected(xs,k),fn(v)=>v==14);";
+  const p=graph(source),n=8192,initial=Array.from({length:n},(_,i)=>String(i%19-7)),
+    req=[request("total","xs",{k:2}),request("first","xs",{k:2})],
+    sequence={initial,deltas:[{length:n,edits:[[3,1,["7"]]]},{length:n,edits:[[7000,1,["-99"]]]}]};
+  let values=initial.map(BigInt);
+  const expected=()=>{
+    const selected=values.map(v=>v*2n).filter(v=>v>=0n);
+    return [selected.reduce((a,v)=>a+v,0n),BigInt(selected.findIndex(v=>v===14n))];
+  };
+  const oracle=[expected()];
+  for(const patch of sequence.deltas){
+    values=applyNativeSequenceDelta(values.map(String),patch).map(BigInt);oracle.push(expected());
+  }
+  const r=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:8*1024*1024});
+  assert.deepEqual(r.epochs.map(e=>e.values),oracle);
+  assert.equal(r.epochs[0].execution.projectionEvaluatedElements,2*n);
+  for(const e of r.epochs.slice(1)){
+    assert.ok(e.execution.projectionEvaluatedElements<=256);
+    assert.ok(e.execution.projectionReusedElements>=2*n-256);
+    assert.ok(e.execution.orderedEvaluatedElements<=128);
+    assert.ok(e.execution.orderedReusedElements>=5000);
+  }
+  assert.deepEqual(r.epochs.map(e=>e.execution.firstMatchStepEvaluations),[8,1,0]);
+  assert.ok(r.epochs[2].execution.firstMatchReusedElements>0);
+  assert.ok(r.execution.retainedBytes<=8*1024*1024);
+  parity(runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:0}),oracle);
+  const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:16*1024*1024});
+  try{
+    demand.run(p,req,{initial});
+    const next=demand.run(p,req,{baseSequenceRevision:0,deltas:[sequence.deltas[0]]});
+    assert.deepEqual(next.epochs[0].values,oracle[1]);
+    assert.ok(next.execution.projectionEvaluatedElements<=256);
+    const modified=graph(source.replace("v*k);","v*k+1);"));
+    const changed=demand.run(modified,req,{baseSequenceRevision:1});
+    const actual=initial.map(BigInt);actual[3]=7n;
+    const selected=actual.map(v=>v*2n+1n).filter(v=>v>=0n);
+    assert.deepEqual(changed.epochs[0].values,[selected.reduce((a,v)=>a+v,0n),-1n]);
+    assert.ok(changed.execution.projectionEvaluatedElements>=n);
+    const restored=demand.run(p,req,{baseSequenceRevision:1});
+    assert.deepEqual(restored.epochs[0].values,oracle[1]);
+    demand.resize(0);
+    assert.deepEqual(demand.run(p,req,{baseSequenceRevision:1}).epochs[0].values,oracle[1]);
+  }finally{demand.close();}
+});
+
+test("projection summaries account shared node ownership once and reclaim it with the existing scope",async()=>{
+  const {createNativeDemandScope}=await import("../src/native-computation.mjs"),
+    {persistentNativeSequence,projectNativeSequenceBlocks}=await import("../src/native-persistent-sequence.mjs");
+  const pool=createNativeResourcePool({maxBytes:1024*1024}),
+    scope=createNativeDemandScope(graph("fn f(x:int)->int=x;"),{resources:pool,maxMemoBytes:1024*1024,revisionReuse:true}),
+    input=persistentNativeSequence(Array.from({length:4096},(_,i)=>BigInt(i)));
+  try{
+    let id=0,parent,inclusiveBytes=0;
+    const output=projectNativeSequenceBlocks(input,{
+      project:items=>items.map(v=>v+1n),
+      measure:items=>scope.valueBytes(items),
+      write(_node,_index,record){
+        parent=record;inclusiveBytes+=record.bytes;
+        assert.ok(scope.summary.put("projection:"+(id++),record,64,{root:record.root,upperBytes:record.bytes}));
+      }
+    });
+    assert.equal(output.length,4096);
+    const before=scope.report(0);
+    assert.ok(before.sharedStorageNodes>0);
+    assert.equal(before.sharedStorageBytes,parent.bytes);
+    assert.ok(before.sharedStorageBytes<inclusiveBytes);
+    const nodes=before.sharedStorageNodes;
+    // An additional owner of the exact same tree only retains its entry.
+    assert.ok(scope.summary.put("extra",parent,64,{root:parent.root,upperBytes:parent.bytes}));
+    const duplicate=scope.report(0);
+    assert.equal(duplicate.sharedStorageNodes,nodes);
+    assert.equal(duplicate.sharedStorageBytes,before.sharedStorageBytes);
+    for(let i=0;i<id;i++)scope.summary.delete("projection:"+i);
+    assert.equal(scope.report(0).sharedStorageBytes,before.sharedStorageBytes);
+    scope.summary.delete("extra");
+    assert.equal(scope.report(0).retainedBytes,0);
+    assert.equal(scope.report(0).sharedStorageNodes,undefined);
+    assert.ok(scope.summary.put("again",parent,64,{root:parent.root,upperBytes:parent.bytes}));
+    scope.resize(0);
+    assert.equal(scope.report(0).retainedBytes,0);
+    assert.equal(scope.report(0).sharedStorageNodes,undefined);
+  }finally{scope.close();}
+});
+
+test("typed projections and relative first-match summaries preserve exact semantics on shifts and partial transitions",()=>{
+  const type="seq(record(n:int,tag:text))",n=4096,
+    source="fn mapped(rows:"+type+",k:int)->"+type+"=map(rows,fn(v)=>record(n:v.n+k,tag:v.tag)); "+
+    "fn selected(rows:"+type+",k:int)->"+type+"=filter(mapped(rows,k),fn(v)=>v.tag==\"ok\"); "+
+    "fn first(rows:"+type+",k:int,seed:int)->int=fold(selected(rows,k),seed,fn(a,v,i)=>a<0&&v.n==1001?i:a); "+
+    "fn indexed(rows:"+type+")->ints=map(rows,fn(v,i)=>v.n+i); "+
+    "fn depends_on_seed(rows:"+type+",seed:int)->int=fold(rows,seed,fn(a,v,i)=>a<0&&a== -5&&v.n==1000?i:a); "+
+    "fn checked(v:int)->int requires v>=0=v; "+
+    "fn partial(rows:"+type+")->ints=map(rows,fn(v)=>checked(v.n));";
+  const p=graph(source),rows=Array.from({length:n},(_,i)=>({n:String(i),tag:i%2===0?"ok":"no"})),
+    req=[namedRequest("selected",{rows:"r"},{k:1}),namedRequest("first",{rows:"r"},{k:1,seed:-7}),
+      namedRequest("first",{rows:"r"},{k:1,seed:13}),namedRequest("indexed",{rows:"r"}),
+      namedRequest("depends_on_seed",{rows:"r"},{seed:-7})],
+    insertion={length:n,edits:[[0,0,[{n:"-1",tag:"ok"}]]]},sequence={
+      initial:{r:{type,values:rows}},deltas:[{r:insertion},{r:{length:n+1,edits:[[0,1,[]]]}}]};
+  const r=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:24*1024*1024}),
+    oracle=runNativeSequenceDemand(p,req,sequence,{resources:false,maxMemoBytes:0});
+  parity(r,oracle.epochs.map(e=>e.values));
+  assert.deepEqual(r.epochs.map(e=>e.values.slice(1,3)),[[500n,13n],[501n,13n],[500n,13n]]);
+  assert.ok(r.epochs[1].execution.projectionReusedElements>n);
+  assert.ok(r.epochs[1].execution.firstMatchReusedElements>0);
+  assert.equal(r.epochs[1].values[4],-7n);
+  assert.throws(()=>runNativeSequenceDemand(p,[namedRequest("partial",{rows:"r"})],
+    {initial:sequence.initial,deltas:[{r:insertion}]},{resources:false,maxMemoBytes:8*1024*1024}),/precondition/);
+});
+
 test("resident recursive patches edit nested typed roots without copying and preserve exact numeric lineage",async()=>{
   const {nativeCollectionAt}=await import("../src/native-values.mjs");
   const type="seq(record(id:int,values:ints))",n=65536,size=4096,

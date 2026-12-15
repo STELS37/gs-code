@@ -1318,6 +1318,10 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
         throw new NativePreconditionError(e.callee,local);
       return evaluateNativeFunctionBody(fn,local,functions,memo);
     };
+    if((e.op==="map"||e.op==="map_ints"||e.op==="filter")&&typeof memo.project==="function"){
+      const projected=memo.project(e.op,e.type,fn,values,invoke);
+      if(projected!==undefined)return projected;
+    }
     if((e.op==="fold"||e.op==="seq_fold")&&typeof memo.fold==="function"){
       // The scope receives the eagerly admitted operands, never a
       // speculative branch. Undefined delegates to ordinary evaluation.

@@ -3,7 +3,7 @@
 // compiler-owned code reaches this index.
 import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNativeEntries} from "./native-language.mjs";
 import {isNativeInvocation,encodeNativeValue,nativeRecordValueObject,nativeGenericSequenceType,nativeSequenceElementType,persistentNativeSequenceValue,nativeCollectionAt} from "./native-values.mjs";
-import {isNativeSequence,isNativePersistentSequence,isNativePersistentStorage} from "./native-persistent-sequence.mjs";
+import {isNativeSequence,isNativePersistentSequence,isNativePersistentStorage,nativeProjectionNodeOwnership} from "./native-persistent-sequence.mjs";
 import {createNativeSequenceObservations,visitNativeValueObjects} from "./native-read-observation.mjs";
 import {countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
@@ -256,7 +256,8 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     revisionStats={crossEpochReuses:0,exactEpochReuses:0,observationalReuses:0,
       observationChecks:0,invalidatedInvocations:0,wholeSequenceDependencies:0,collapsedObservations:0,
       structuredArgumentBindings:0,structuredResultRebindings:0,boundedArgumentBypasses:0};
-  let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sources=new Map(),sourceIds=new Map(),
+  const storageOwners=new Map();
+  let sharedStorageBytes=0,bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sources=new Map(),sourceIds=new Map(),
     arrayTuples=new WeakMap(),epoch=0,epochToken,trace;
   const observations=createNativeSequenceObservations({maxBytes:()=>Math.min(budget,64*1024),valueBytes,
     onCollapse:()=>revisionStats.collapsedObservations++,onCheck:()=>revisionStats.observationChecks++});
@@ -363,11 +364,31 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     for(const [id,entry] of target.facts)entry.token=sources.get(id).token;
     return true;
   }
+  // Projection trees share exact physical nodes. Count each reachable
+  // node once in the same retention budget, including nodes whose
+  // independent summary has been evicted but whose parent is retained.
+  function retainStorage(node){
+    if(!node)return;
+    const prior=storageOwners.get(node);
+    if(prior){prior.refs++;return;}
+    const entry={...nativeProjectionNodeOwnership(node,valueBytes),refs:1};
+    storageOwners.set(node,entry);
+    bytes+=entry.bytes;summaryBytes+=entry.bytes;sharedStorageBytes+=entry.bytes;
+    for(const child of entry.children)retainStorage(child);
+  }
+  function releaseStorage(node){
+    if(!node)return;
+    const entry=storageOwners.get(node);
+    if(--entry.refs)return;
+    storageOwners.delete(node);
+    bytes-=entry.bytes;summaryBytes-=entry.bytes;sharedStorageBytes-=entry.bytes;
+    for(const child of entry.children)releaseStorage(child);
+  }
   function remove(entry,eviction=true){
     if(!entries.delete(entry))return;
     bytes-=entry.bytes;if(eviction)stats.evictions++;
     if(entry.summary){
-      summaries.delete(entry.key);summaryBytes-=entry.bytes;return;
+      summaries.delete(entry.key);summaryBytes-=entry.bytes;releaseStorage(entry.storage);return;
     }
     resultEntries.delete(entry);
     const tuple=entry.tuple;
@@ -591,12 +612,17 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       if(!entry)return;
       entries.delete(entry);entries.add(entry);return entry.value;
     },
-    put(key,value,payloadBytes){
+    put(key,value,payloadBytes,ownership){
       const prior=summaries.get(key);if(prior)remove(prior,false);
       const size=128+2*key.length+payloadBytes;
-      if(size>budget){client.update(bytes);return false;}
+      if(size+(ownership?.upperBytes??0)>budget){client.update(bytes);return false;}
+      const storage=ownership?.root;
+      // Reserve the new owner's edges before eviction. Releasing another
+      // summary cannot reclaim a descendant still owned by this result.
+      retainStorage(storage);
       while(bytes+size>budget&&entries.size)remove(entries.values().next().value);
-      const entry={summary:true,key,value,bytes:size};
+      if(bytes+size>budget){releaseStorage(storage);client.update(bytes);return false;}
+      const entry={summary:true,key,value,bytes:size,storage};
       summaries.set(key,entry);entries.add(entry);bytes+=size;summaryBytes+=size;
       client.update(bytes);stats.peakMemoBytes=Math.max(stats.peakMemoBytes,bytes);
       return summaries.has(key);
@@ -656,13 +682,14 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
       return {schema:"gs-code/native-demand-scope-v1",semanticHash:programHash,
         requests,...stats,...(track?revisionStats:{}),...(revisionReuse?{...codeStats,scopeRequests:requestEpoch}:{}),retainedEntries:entries.size-summaries.size,retainedArgumentTuples:tuples.size,argumentTupleBytes:tupleBytes,
         ...(summaries.size?{retainedSummaries:summaries.size,summaryBytes}:{}),
+        ...(storageOwners.size?{sharedStorageNodes:storageOwners.size,sharedStorageBytes}:{}),
         retainedBytes:bytes,memoBudgetBytes:budget,wallNs:Number(process.hrtime.bigint()-start),
         scope:revisionReuse?"Session-local exact computation/declaration identities and typed values across accepted programs. Measured invocation times are inclusive; memory accounting is estimated, not physical RSS.":
           "Exact same-program demand; measured invocation times are inclusive and may overlap. Memory accounting is estimated, not physical RSS."};
     },
     close(){
       if(closed)return;
-      closed=true;entries.clear();resultEntries.clear();tuples.clear();liveTuples.clear();summaries.clear();
+      closed=true;entries.clear();resultEntries.clear();tuples.clear();liveTuples.clear();summaries.clear();storageOwners.clear();
       sources.clear();sourceIds.clear();program=undefined;plan=undefined;computationIndex=undefined;componentIndex=undefined;
       identities.clear();arrayTuples=new WeakMap();client.close();
     }
@@ -708,7 +735,7 @@ export function createNativeRevisionDemand(options={}){
       try{
         let result,count=requests.length;
         if(sequence!==undefined){
-          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0,retainHistory:true});
+          sequences??=createNativeSequenceExecution(scope,{incremental:options.incremental!==false,initialRevision:options.initialSequenceRevision??0,retainHistory:true,jointMoments:options.jointMoments!==false});
           result=sequences.run(program,requests,sequence);
           count*=result.epochs.length;
         }else result={values:evaluateNativeEntries(program,requests,scope.memo)};

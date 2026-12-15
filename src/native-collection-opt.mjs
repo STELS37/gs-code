@@ -12,6 +12,7 @@ import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {nativeExpressionObjectHash,mapNativeExpressionGraph,nativeExpressionReferenceStats} from "./native-expression-graph.mjs";
 import {composeNativeTotalCalls} from "./native-link.mjs";
 import {nativeComponentIndex} from "./native-components.mjs";
+import {nativeFoldAbsorption} from "./native-semantics.mjs";
 
 const programCache=new WeakMap(),localProgramCache=new WeakMap(),functionCache=new WeakMap(),localFunctionCache=new WeakMap(),foldDependencies=new WeakMap();
 const collectionOperations=new Set(["map_ints","map","filter","fold","seq_fold","iterate","ints_len","ints_get","ints_concat","seq_len","seq_get","seq_concat"]);
@@ -70,28 +71,6 @@ function foldProduct(root,isTotal,recurrenceFor){
     serial++;
   }
   if(selected.size)return selected;
-}
-// An absorbing state is an identity of the actual total transition,
-// independent of the source spelling or the input element. Once reached,
-// every subsequent application preserves the accumulator.
-function absorbingFold(fn){
-  if(!fn||fn.parameters.length<3)return;
-  const [acc,,index]=fn.parameters,body=fn.body;
-  const variable=(e,p)=>e.op==="var"&&e.name===p.name&&e.type===p.type;
-  if(acc.type==="bool"&&["and","or"].includes(body.op)&&body.args.some(e=>variable(e,acc)))
-    return body.op==="and"?"false":"true";
-  if(acc.type!=="int"||index.type!=="int"||body.op!=="if"||
-    !variable(body.args[1],index)||!variable(body.args[2],acc))return;
-  const zero=e=>e.op==="literal"&&e.type==="int"&&e.value==="0",
-    pending=[body.args[0]],seen=new Set();
-  while(pending.length){
-    const e=pending.pop();
-    if(seen.has(e))continue;
-    seen.add(e);
-    if(e.op==="and"){pending.push(...e.args);continue;}
-    if(e.op==="lt"&&variable(e.args[0],acc)&&zero(e.args[1])||
-      e.op==="gt"&&zero(e.args[0])&&variable(e.args[1],acc))return "nonnegative";
-  }
 }
 function extract(root,isTotal,recurrenceFor,appendFor,absorptionFor){
   const op=root.op,product=foldProduct(root,isTotal,recurrenceFor),
@@ -361,7 +340,7 @@ export function nativeCollectionPlans(program,{interprocedural=true}={}){
   }
 
   const appendFor=name=>{const plan=nativeSequenceBuilderPlan(byName.get(name));return plan?.inline?plan:undefined;};
-  const absorptionFor=name=>isTotal(name)?absorbingFold(byName.get(name)):undefined;
+  const absorptionFor=name=>isTotal(name)?nativeFoldAbsorption(byName.get(name))?.kind:undefined;
   const recurrenceFor=(name,op)=>{
     if(!isTotal(name))return;
     const fn=byName.get(name);

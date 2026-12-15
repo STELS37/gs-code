@@ -3206,6 +3206,47 @@ round trips through linked units, exact named dependency changes,
 large signed inputs, partial ignored arguments, partial siblings,
 and comparison with the original interpreter and local-only plans.
 
+#### Resident projection composition and first-match demand
+
+The existing immutable sequence algebra projects total map and filter
+operations blockwise. A retained output block is keyed by the exact
+source node, typed transition closure, scalar captures and, when
+needed, input ordinal. Joining projected trees preserves surviving
+output identities. Downstream folds reuse their existing ordered
+transfer summaries over the derived root. Partial transitions retain
+ordinary evaluation, including eager input and capture admission.
+Changes to code identity or index-sensitive positions select different
+summaries.
+
+The compiler and resident interpreter share structural absorption
+analysis. For a total integer search transition retaining nonnegative
+accumulators and with selection independent of the negative seed,
+the block transfer is its first relative matching index or absence.
+An established left match terminates ordered reduction; absent results
+retain the caller's seed. Absolute-index dependence belongs to the
+key only when the predicate uses that index.
+
+Projection summaries account unique immutable storage nodes through
+reference-counted ownership edges in the existing demand resource
+table. A parent keeps children owned after independent summary
+eviction, and releasing the final owner reclaims the corresponding
+estimated bytes. Other results may still be conservatively counted
+separately. This is logical retention accounting, not process RSS.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 8192 5 8 --revisions
+compared eight independent point-edit demands over modular map/filter,
+sum and first-match functions. Five-trial medians were 173.09 ms per
+update with zero retention versus 17.94 ms with an 8 MiB allowance.
+Each retained update evaluated 256 of 16,384 projection inputs and
+reused 16,128; downstream ordered folds evaluated 79--82 elements
+and reused at least 5,091. After the first edit the search executed
+zero steps on the seven remaining edits. Shared ownership reduced
+estimated retained bytes after eight updates from 8,267,602 to
+1,448,208 versus inclusive accounting. The benchmark independently
+computes expected results. Regression cases cover nested records,
+index shifts, changed code, partial transitions, negative and
+nonnegative seeds, duplicate owners, eviction and zero retention.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

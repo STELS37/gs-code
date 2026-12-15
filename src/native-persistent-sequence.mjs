@@ -238,6 +238,38 @@ function spliceStorage(values,edits,metrics,typed){
 export function reduceNativeSequenceBlocks(values,algebra,metrics){
   return traverseNativeSequenceBlocks(values,undefined,algebra,metrics);
 }
+// Projection results use these immutable physical ownership edges in the
+// shared demand resource table. A retained parent owns child references;
+// each live node contributes its own estimated bytes only once.
+export function nativeProjectionNodeOwnership(node,measure){
+  return node.height===1?{bytes:96+measure(node.values),children:[]}:
+    {bytes:96,children:[node.left,node.right]};
+}
+// A total element projection owns output blocks in the existing immutable
+// storage algebra. The caller retains only completed projections using
+// its existing resource table. Branches join output roots, never flatten
+// their elements; an unchanged admitted input block can therefore retain
+// its output identity through arbitrarily many downstream demands.
+export function projectNativeSequenceBlocks(values,{typed=false,project,measure,read,write},metrics){
+  const empty=()=>({root:null,bytes:64});
+  const result=reduceNativeSequenceBlocks(values,{
+    empty,
+    block(items,index){
+      const output=project(items,index);
+      if(!output.length)return empty();
+      return {root:build(output,undefined,typed),bytes:96+measure(output)};
+    },
+    combine(left,right){
+      if(!left.root)return right;
+      if(!right.root)return left;
+      // Conservative inclusive ownership: a retained parent owns its
+      // descendants even when their independent cache entries are gone.
+      return {root:join(left.root,right.root),bytes:96+left.bytes+right.bytes};
+    },
+    read,write
+  },metrics);
+  return wrap(result.root,typed);
+}
 // The same immutable storage geometry also supports dependent, ordered
 // transitions. The right child's input is the actual result of the
 // left child. A read hit certifies an exact (block, incoming state)
@@ -246,7 +278,7 @@ export function scanNativeSequenceBlocks(values,seed,{block,read,write},metrics)
   return traverseNativeSequenceBlocks(values,seed,{empty:state=>state,block,read,write,
     rightInput:(_state,left)=>left,combine:(_left,right)=>right},metrics);
 }
-function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,write,rightInput},metrics){
+function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,write,rightInput,shortCircuit},metrics){
   if(!isStorage(values)||!Object.isFrozen(values))fail("expected immutable sequence reduction");
   if(!values.length)return empty(seed);
   function visit(node,index,state,flat=false){
@@ -260,10 +292,15 @@ function traverseNativeSequenceBlocks(values,seed,{empty,block,combine,read,writ
       if(metrics){metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;metrics.evaluatedElements=(metrics.evaluatedElements??0)+node.length;}
       result=block(flat?node:node.values,index,state);
     }else{
-      const left=visit(node.left,index,state),
-        right=visit(node.right,index+node.left.length,rightInput?rightInput(state,left):state);
-      if(metrics)metrics.compositions=(metrics.compositions??0)+1;
-      result=combine(left,right);
+      const left=visit(node.left,index,state),done=shortCircuit?.(left,node.length);
+      if(done!==undefined){
+        result=done;
+        if(metrics)metrics.skippedElements=(metrics.skippedElements??0)+node.right.length;
+      }else{
+        const right=visit(node.right,index+node.left.length,rightInput?rightInput(state,left):state);
+        if(metrics)metrics.compositions=(metrics.compositions??0)+1;
+        result=combine(left,right);
+      }
     }
     write?.(node,index,result,state);
     return result;

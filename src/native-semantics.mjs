@@ -87,6 +87,42 @@ export function nativeSequenceObservationMatches(read,expected,identity){
 
 // One structural lowering serves both the typed parser and lossless source
 // recognition. The constructors emit the existing IR, never runtime operators.
+// Structural absorption is a theorem about an admitted total transition,
+// not a property of its name. A first-match transfer also requires all
+// remaining guard operands to be independent of the negative seed.
+export function nativeFoldAbsorption(fn){
+  if(!fn||fn.parameters.length<3)return;
+  const [acc,,index]=fn.parameters,body=fn.body;
+  const variable=(e,p)=>e.op==="var"&&e.name===p.name&&e.type===p.type;
+  if(acc.type==="bool"&&["and","or"].includes(body.op)&&body.args.some(e=>variable(e,acc)))
+    return {kind:body.op==="and"?"false":"true"};
+  if(acc.type!=="int"||index.type!=="int"||body.op!=="if"||
+    !variable(body.args[1],index)||!variable(body.args[2],acc))return;
+  const zero=e=>e.op==="literal"&&e.type==="int"&&e.value==="0",
+    pending=[body.args[0]],seen=new Set(),predicates=[];
+  let gate=false;
+  while(pending.length){
+    const e=pending.pop();
+    if(seen.has(e))continue;
+    seen.add(e);
+    if(e.op==="and"){pending.push(...e.args);continue;}
+    if(e.op==="lt"&&variable(e.args[0],acc)&&zero(e.args[1])||
+      e.op==="gt"&&zero(e.args[0])&&variable(e.args[1],acc)){gate=true;continue;}
+    predicates.push(e);
+  }
+  if(!gate)return;
+  let firstMatch=true,indexSensitive=false;
+  seen.clear();
+  while(predicates.length){
+    const e=predicates.pop();
+    if(seen.has(e))continue;
+    seen.add(e);
+    if(variable(e,acc))firstMatch=false;
+    if(variable(e,index))indexSensitive=true;
+    predicates.push(...(e.args??[]));
+  }
+  return {kind:"nonnegative",firstMatch,indexSensitive};
+}
 const reductionInteger=value=>({op:"literal",type:"int",value:String(value)});
 export function nativeReductionSeed(form){
   return form.seedType===1?reductionInteger(form.seedValue):
