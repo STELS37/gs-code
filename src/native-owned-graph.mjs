@@ -101,8 +101,8 @@ export function nativeRegionScalarExpression(root,program,functions,allScalar=fa
 // and conditional alternatives transport their output demand backwards.
 // The plan is a conservative observation cut, not a source rewrite.
 const recordReadPlans=new WeakMap();
-function recordDemandPlan(root,invocation){
-  if(!invocation&&recordReadPlans.has(root))return recordReadPlans.get(root);
+function recordDemandPlan(root,invocation,select){
+  if(!invocation&&!select&&recordReadPlans.has(root))return recordReadPlans.get(root);
   const ordered=[],demands=new Map(),reads=new Map(),variables=new Map();
   mapNativeExpressionGraph([root],e=>{ordered.push(e);});
   function add(e,path){
@@ -132,7 +132,15 @@ function recordDemandPlan(root,invocation){
         for(const path of paths.values())if(path[0]===args[j].value)add(args[j+1],path.slice(1));
     }else if(e.op==="if"){
       add(args[0],[]);
-      for(const path of paths.values()){add(args[1],path);add(args[2],path);}
+      const choice=select?.(args[0]);
+      for(const path of paths.values()){
+        if(choice!==false)add(args[1],path);
+        if(choice!==true)add(args[2],path);
+      }
+    }else if(e.op==="and"||e.op==="or"){
+      add(args[0],[]);
+      const choice=select?.(args[0]);
+      if(choice===undefined||choice===(e.op==="and"))add(args[1],[]);
     }else if(e.op==="seq_get"&&!whole&&nativeScalarProductType(e.type)){
       const sorted=[...paths.values()].sort((a,b)=>a.length-b.length||(JSON.stringify(a)<JSON.stringify(b)?-1:1)),
         minimal=[];
@@ -153,10 +161,10 @@ function recordDemandPlan(root,invocation){
     }
   }
   const result={reads,variables:new Map([...variables].map(([name,paths])=>[name,[...paths.values()]]))};
-  if(!invocation)recordReadPlans.set(root,result);
+  if(!invocation&&!select)recordReadPlans.set(root,result);
   return result;
 }
-export const nativeRecordReadPaths=(root,invocation)=>recordDemandPlan(root,invocation).reads;
+export const nativeRecordReadPaths=(root,invocation,select)=>recordDemandPlan(root,invocation,select).reads;
 export const nativeRecordVariablePaths=root=>recordDemandPlan(root).variables;
 
 // Replace the maximal demanded collections of a scalar expression with

@@ -366,9 +366,11 @@ const counters=()=>({foldDemands:0,summaryHits:0,summaryBuilds:0,updatedSummarie
   residentAlignedSourceReads:0,residentAlignedSecondaryReads:0,residentAlignedFixedReads:0,
   keyedFoldDemands:0,keyedFoldProbes:0,keyedFoldIndexBuilds:0,keyedFoldIndexUpdates:0,
   keyedFoldIndexHits:0,keyedFoldLoadedCells:0,keyedFoldLoadedBlocks:0,keyedFoldAffectedKeys:0,
-  keyedFoldRetentionMisses:0,keyedOuterDemands:0,keyedOuterEvaluatedRows:0,keyedOuterReusedRows:0,keyedOuterLookups:0,keyedOuterChecks:0,observedFieldReads:0,observedFieldChecks:0});
+  keyedFoldRetentionMisses:0,keyedOuterDemands:0,keyedOuterEvaluatedRows:0,keyedOuterReusedRows:0,keyedOuterLookups:0,keyedOuterChecks:0,observedFieldReads:0,observedFieldChecks:0,
+  observedDynamicFieldRows:0,observedDynamicFieldOmissions:0,
+  observedFieldFactHits:0,observedFieldFactEvaluations:0});
 
-export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,observedPullFeedback=true,observedSparseRepair=true,observedProofReuse=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true,fieldObservations=true}={}){
+export function createNativeSequenceExecution(scope,{incremental=true,initialRevision=0,retainHistory=false,jointMoments=true,observedBlocks=true,residentStreams=true,observedScalarPlans=true,observedPull=true,observedPullAdaptive=true,observedPullAligned=true,observedPullReadLaws=true,observedPullMoments=true,observedPullSpan=true,observedPullEconomy=true,observedPullFeedback=true,observedSparseRepair=true,observedProofReuse=true,positionalGuards=true,alignedStreams=true,observedFilters=true,keyedFolds=true,keyedOuter=true,fieldObservations=true,dynamicFields=true,sharedFieldFacts=true}={}){
   let committed,serial=0,nextSource=0,nextNode=0,nextNamespace=0,closed=false,lineageBytes=0;
   const nodeIds=new WeakMap(),lineage=[],sharedReadRelations=new WeakSet(),repeatedProofRelations=new WeakSet();
   // Store only sparse changed values, never old input roots or programs.
@@ -465,10 +467,52 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
     let metrics=counters(),sourceByValue=new Map(),observedImpacts=new Map(),observedDerived=new Map(),derivedStates=new Map(),keyedProbation=new Map();
     // One bounded revision-local ledger for already interned shared
     // evidence. It owns neither an input root nor a persistent proof.
-    let validationLease,validationLedger,validationEntries=0,validationCapacity=0,validationAttempted=false;
+    let validationLease,validationLedger,validationEntries=0,validationCapacity=0,validationAttempted=false,
+      fieldFacts,fieldFactBytes=0,fieldFactLimit=0;
     function releaseValidation(){
       validationLease?.release();validationLease=undefined;validationLedger=undefined;
       validationEntries=0;validationCapacity=0;validationAttempted=false;
+      fieldFacts=undefined;fieldFactBytes=fieldFactLimit=0;
+    }
+    function observationWorkspace(){
+      if(validationAttempted)return;
+      validationAttempted=true;
+      const bytes=Math.min(32768,Math.floor(scope.budget/64));
+      if(bytes<1024)return;
+      const lease=scope.reserveWorkspace("native-observed-validation",bytes);
+      if(lease.status!=="reserved")return;
+      validationLease=lease;validationCapacity=Math.floor(lease.bytes/256);
+      validationLedger=new WeakMap();
+      metrics.observedProofValidationWorkspaceBytes+=lease.bytes;
+    }
+    // The already admitted revision workspace also shares exact scalar
+    // field facts, independently of the incidence of any one sink.
+    // Owners are weak current source objects; no obsolete root survives.
+    function currentFieldFact(owner,id,index,evaluate){
+      if(sharedFieldFacts){
+        observationWorkspace();
+        if(validationLease&&!fieldFacts){
+          // Numeric-only proof consumers keep the entire original
+          // workspace. Partition it only when field facts are demanded.
+          fieldFactLimit=Math.floor(validationLease.bytes/2);
+          validationCapacity=Math.floor((validationLease.bytes-fieldFactLimit)/256);
+          if(validationEntries>validationCapacity){validationLedger=new WeakMap();validationEntries=0;}
+          fieldFacts=new WeakMap();
+        }
+      }
+      let domains=fieldFacts?.get(owner),points=domains?.get(id);
+      if(points?.has(index)){metrics.observedFieldFactHits++;return points.get(index);}
+      metrics.observedFieldFactEvaluations++;
+      const value=evaluate();
+      if(fieldFacts&&typeof value!=="symbol"){
+        const bytes=128+(!domains?128:0)+(!points?128+2*id.length:0)+scope.valueBytes(value,fieldFactLimit);
+        if(fieldFactBytes+bytes<=fieldFactLimit){
+          if(!domains)fieldFacts.set(owner,domains=new Map());
+          if(!points)domains.set(id,points=new Map());
+          points.set(index,value);fieldFactBytes+=bytes;
+        }
+      }
+      return value;
     }
     function validationFor(evidence,pull){
       if(!sharedReadRelations.has(evidence))return;
@@ -476,18 +520,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       // serves forwarded evidence. Allocate revision workspace only
       // for independently interned repeated relations.
       if(observedProofReuse&&repeatedProofRelations.has(evidence)){
-        if(!validationAttempted){
-          validationAttempted=true;
-          const bytes=Math.min(32768,Math.floor(scope.budget/64));
-          if(bytes>=1024){
-            const lease=scope.reserveWorkspace("native-observed-validation",bytes);
-            if(lease.status==="reserved"){
-              validationLease=lease;validationCapacity=Math.floor(lease.bytes/256);
-              validationLedger=new WeakMap();
-              metrics.observedProofValidationWorkspaceBytes+=lease.bytes;
-            }
-          }
-        }
+        observationWorkspace();
         if(validationLedger)return validationLedger;
       }
       return pull?.alignedEvidence?.validation;
@@ -1101,18 +1134,20 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       // Field paths are virtual observations over the original source,
       // not materialized columns. The same ordinal geometry and delta
       // lineage applies; only the exact point value differs.
-      const fieldReads=new Map(),fieldIds=[];
+      const fieldReads=new Map(),fieldIds=[],selectors=[];
+      let sourceFor=id=>byId.get(id);
       if(fieldObservations&&body){
         const params=new Map(fn.parameters.slice(first).map((p,i)=>[p.name,captures[i]])),
-          views=new Map();
-        for(const [node,paths] of nativeRecordReadPaths(body,keyed?.argumentDemands)){
-          if(node.args[0].op!=="var")continue;
-          const source=captured.get(params.get(node.args[0].name));
-          if(!source||source.type==="ints")continue;
+          views=new Map(),guards=new Set(),definitions=new Map();
+        if(dynamicFields)mapNativeExpressionGraph([body],e=>{
+          if(["if","and","or"].includes(e.op))guards.add(e.args[0]);
+        });
+        if(guards.size<=32)selectors.push(...guards);
+        function fieldView(source,paths){
           const id="field:"+JSON.stringify([source.id,paths]);
           let view=views.get(id);
           if(!view){
-            if(2*id.length+256>limit)continue;
+            if(2*id.length+256>limit)return;
             const project=value=>{
               if(value===undefined)return undefined;
               if(paths.length===1){
@@ -1126,26 +1161,55 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             };
             view={...source,project,readPoint(value,index){
               metrics.observedFieldChecks++;
-              return project(nativeCollectionAt(value,index));
+              return currentFieldFact(value,id,index,()=>project(nativeCollectionAt(value,index)));
             }};
-            views.set(id,view);byId.set(id,view);fieldIds.push(id);
+            views.set(id,view);byId.set(id,view);
           }
-          fieldReads.set(node,{id,view});
+          return {id,view,paths};
         }
+        for(const [node,paths] of nativeRecordReadPaths(body,keyed?.argumentDemands)){
+          if(node.args[0].op!=="var")continue;
+          const source=captured.get(params.get(node.args[0].name));
+          if(!source||source.type==="ints")continue;
+          // A dynamic alternative is one exact product, not one fact
+          // wrapper per field. The static union admits every possible
+          // subset; old dynamic products are reconstructed on demand.
+          const group=fieldView(source,paths);if(!group)continue;
+          const dynamic=selectors.length>0&&paths.length>1;
+          if(!fieldIds.includes(group.id))fieldIds.push(group.id);
+          fieldReads.set(node,{...group,source,dynamic,select:selected=>fieldView(source,selected)});
+          if(dynamic){
+            let sets=definitions.get(source.id);
+            if(!sets)definitions.set(source.id,sets=[]);
+            sets.push({source,paths:new Set(paths.map(p=>JSON.stringify(p)))});
+          }
+        }
+        sourceFor=id=>{
+          const known=byId.get(id);if(known)return known;
+          if(typeof id!=="string"||!id.startsWith("field:"))return;
+          let parts;try{parts=JSON.parse(id.slice(6));}catch{return;}
+          if(!Array.isArray(parts)||parts.length!==2)return;
+          const [sourceId,paths]=parts,sets=definitions.get(sourceId);
+          if(!sets||!Array.isArray(paths)||!paths.length)return;
+          const definition=sets.find(d=>paths.every(p=>d.paths.has(JSON.stringify(p))));
+          return definition?fieldView(definition.source,paths)?.view:undefined;
+        };
       }
       // A complete semantic namespace is retained once in the existing
       // bounded summary table, rather than embedded in every block key.
       // An evicted namespace is assigned a fresh never-recycled ID.
+      const dynamic=selectors.length&&[...fieldReads.values()].some(f=>f.dynamic);
       const namespace="observed-namespace:"+JSON.stringify([implementation??scope.implementation(fn.name),binding,mode,
         ...(graph.length?[graph]:[]),...(keyed?[[...keyed.sources.keys()]]:[]),
-        ...(fieldIds.length?[fieldIds]:[])]);
+        ...(fieldIds.length?[fieldIds]:[]),...(dynamic?["dynamic-field-products"]:[])]);
       if(2*namespace.length+256>limit)return;
-      return {captured,byId,namespace,limit,typedObservation,oversized,fieldReads};
+      return {captured,byId,sourceFor,namespace,limit,typedObservation,oversized,fieldReads,
+        selectors:dynamic?selectors:[]};
     }
     function observedBlockContext(fn,captures,first,mode,indexed,pull,keyed,body){
       const binding=observedBlockBinding(fn,captures,first,mode,pull,keyed,body);
       if(!binding)return;
-      const {captured,byId,namespace,limit,typedObservation,oversized,fieldReads}=binding,work={};
+      const {captured,byId,sourceFor,namespace,limit,typedObservation,oversized,fieldReads,selectors}=binding,work={};
       let namespaceId=scope.summary.get(namespace);
       if(namespaceId===undefined){
         namespaceId=++nextNamespace;
@@ -1227,6 +1291,50 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
       };
       // Scalar-only calls cannot transport a collection reference. Avoid
       // global invocation retention inside the already memoized block.
+      const deferredFields=[],branchPlans=new Map();
+      function observeField(field,op,values,actual){
+        const {id,view}=field,fact=factFor(id),index=Number(values[1]);
+        metrics.observedFieldReads++;
+        if(!Number.isSafeInteger(index)||index<0||index>=4294967295)return;
+        if(!fact.reads.whole&&!fact.reads.points.has(index)){
+          const encoded=currentFieldFact(view.value,id,index,()=>view.project(actual?actual.value:nativeCollectionAt(view.value,index)));
+          if(encoded===oversized)observations.whole(fact.reads,true);
+          else observations.observePoint(fact.reads,index,encoded);
+        }
+        incidenceFor(fact,fact.reads.whole?"whole":index);
+      }
+      // Reuse a bounded execution-local specialization for actual lazy
+      // branch choices. Missing guard values (including skipped graph
+      // nodes) are unknown, never guessed. No retained plan holds rows.
+      const completed=selectors.length?(_root,values)=>{
+        if(!deferredFields.length)return;
+        let signature=0;
+        for(const e of selectors){const choice=values.get(e);signature=signature*3+(choice===true?1:choice===false?2:0);}
+        let plan=branchPlans.get(signature);
+        if(!plan&&branchPlans.size<32){
+          const demands=nativeRecordReadPaths(body,keyed?.argumentDemands,e=>values.get(e));
+          plan=new Map();
+          for(const [node,field] of fieldReads)if(field.dynamic){
+            const needed=demands.get(node);
+            // A static parent path covers all dynamic subpaths. If the
+            // chosen cut cannot be represented, retain the static union.
+            if(needed&&needed.every(path=>field.paths.some(p=>p.every((k,i)=>path[i]===k)))){
+              const selected=field.paths.filter(p=>needed.some(path=>p.every((k,i)=>path[i]===k)));
+              if(selected.length&&selected.length<field.paths.length){
+                const group=field.select(selected);if(group)plan.set(node,group);
+              }
+            }
+          }
+          branchPlans.set(signature,plan);
+        }
+        metrics.observedDynamicFieldRows++;
+        for(const {node,op,args,field,actual} of deferredFields){
+          const selected=plan?.get(node)??field;
+          metrics.observedDynamicFieldOmissions+=field.paths.length-selected.paths.length;
+          observeField(selected,op,args,actual);
+        }
+        deferredFields.length=0;
+      }:undefined;
       const memo={invoke:(_name,_values,evaluate)=>evaluate(),
         ...(keyed?{fold(step,values){
           return keyed.lookup(step,values,(source,key,value)=>{
@@ -1234,17 +1342,19 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             incidenceFor(fact,observations.observeKey(fact.reads,key,value));
           });
         }}:{}),
-        observe(op,values,step,node){
+        ...(fieldReads.size?{observeRead(node,values,result){
+          const index=Number(values[1]);
+          // The ordinary primitive has already read the cell. Presence
+          // is decided independently of its fallback value.
+          const present=Number.isSafeInteger(index)&&index>=0&&index<nativeCollectionLength(values[0]);
+          memo.observe(node.op,values,undefined,node,{value:present?result:undefined});
+        }}:{}),
+        observe(op,values,step,node,actual){
           if(keyed&&(op==="fold"||op==="seq_fold")&&keyed.has(step,values[0]))return;
           const field=fieldReads.get(node);
           if(field){
-            const {id,view}=field,fact=factFor(id);
-            metrics.observedFieldReads++;
-            incidenceFor(fact,observations.observe(fact.reads,view.value,op,values,v=>{
-              const encoded=view.project(v);
-              if(encoded===oversized){observations.whole(fact.reads,true);return undefined;}
-              return encoded;
-            }));
+            if(field.dynamic)deferredFields.push({node,op,args:values,field,actual});
+            else observeField(field,op,values,actual);
             return;
           }
           const visited=new Set();
@@ -1313,7 +1423,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             }
             metrics.observedPackedPoints+=fact?.reads.points.size??0;
             metrics.observedPackedPayloadBytes+=evidence.bytes;
-            facts.set(id,{token:byId.get(id).token,evidence});
+            facts.set(id,{token:sourceFor(id).token,evidence});
           }
         }
         observed=undefined;activeRepair=undefined;
@@ -1345,7 +1455,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
             }
             shared?.set(id,{a,b,evidence});
           }
-          facts.set(id,{token:byId.get(id).token,evidence});
+          facts.set(id,{token:sourceFor(id).token,evidence});
         }
         return facts;
       }
@@ -1375,7 +1485,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         if(projection&&prior.children)priorProjections.set(node,prior);
         let mask=0n;
         for(const [id,fact] of prior.facts){
-          const source=byId.get(id);
+          const source=sourceFor(id);
           if(!source){metrics.observedInvalidatedBlocks++;return;}
           if(fact.token===source.token)continue;
           const evidence=fact.evidence,detailed=!!prior.rows,
@@ -1415,7 +1525,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         }
         // Advance the witness only after every dependency was checked.
         // The token is never recycled, even on a failed transaction.
-        for(const [id,fact] of prior.facts)fact.token=byId.get(id).token;
+        for(const [id,fact] of prior.facts)fact.token=sourceFor(id).token;
         previous(node);return prior;
       }
       function write(node,index,result,incoming,span){
@@ -1445,7 +1555,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         if(!scope.summary.put(key(node,index,true,span),{...stored,...(mode==="transition"?{input:incoming}:{})},bytes,ownership))
           metrics.observedRetentionMisses++;
       }
-      return {memo,observer,begin,row,finish,combineFacts,read,write,work,previous};
+      return {memo,observer,begin,row,finish,combineFacts,read,write,work,previous,completed};
     }
     function observedFoldContext(fn,captures,plan,pull){
       return !singleSnapshot&&(!pull||pull.retainEvidence)&&scope.budget?
@@ -1460,7 +1570,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
         offset=plan.affine?scalarPlan(fn,plan.affine.offset):undefined,
         transition=!plan.affine?scalarPlan(fn,plan.body):undefined,
         compiled=plan.affine?!!offset&&(plan.affine.unitMultiplier||!!multiplier):!!transition,
-        term=e=>plan.graph?evaluateNativeGraph([e],env,functions,context.memo)[0]:
+        term=e=>plan.graph?evaluateNativeGraph([e],env,functions,context.memo,context.completed)[0]:
           evaluateNative(e,env,functions,context.memo),facts=new Map();
       if(!context&&!compiled)return;
       if(context){
@@ -2195,7 +2305,7 @@ export function createNativeSequenceExecution(scope,{incremental=true,initialRev
               value=compiled(slots,observer);
             }else{
               env.set(v,items[j]);env.set(i,BigInt(index+j));
-              value=typed||keyed?evaluateNativeGraph([body],env,functions,memo)[0]:evaluateNative(body,env,functions,memo);
+              value=typed||keyed?evaluateNativeGraph([body],env,functions,memo,context.completed)[0]:evaluateNative(body,env,functions,memo);
             }
             if(filter){
               const bit=1n<<BigInt(j);

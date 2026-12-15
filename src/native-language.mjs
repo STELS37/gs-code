@@ -1436,6 +1436,10 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
   }
   if(Object.hasOwn(nativePrimitives,e.op)){
     const values=e.args.map(read);
+    if(memo.observeRead&&(e.op==="seq_get"||e.op==="ints_get")){
+      const result=nativeRuntimePrimitives[e.op](...values);
+      memo.observeRead(e,values,result);return result;
+    }
     memo.observe?.(e.op,values,undefined,e);
     return nativeRuntimePrimitives[e.op](...values);
   }

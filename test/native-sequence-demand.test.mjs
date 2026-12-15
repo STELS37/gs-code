@@ -2776,9 +2776,13 @@ test("record field observations preserve independent consumers across nested rea
       // amount, branch, pair: only the matching 32 driver rows each.
       assert.equal(price.observedPatchedRows,96);
       const code=change(7,{...rows[7],meta:{...rows[7].meta,code:"777"}});
-      // codes, projected, pair, and conservative conditional union.
-      assert.equal(code.observedPatchedRows,128);
-      change(7,{...rows[7],active:true});
+      // codes, projected and pair. The branch currently reads price,
+      // not code. Changing the guard establishes the new dependency.
+      assert.equal(code.observedPatchedRows,96);
+      const switched=change(7,{...rows[7],active:true});
+      assert.ok(switched.observedDynamicFieldOmissions>0);
+      assert.equal(change(7,{...rows[7],price:"12345"}).observedPatchedRows,64);
+      assert.equal(change(7,{...rows[7],meta:{...rows[7].meta,code:"888"}}).observedPatchedRows,128);
       change(7,{...rows[7],id:String(base+10000n)});
       change(7,{...rows[7],id:String(base+7n)});
       const modified=compileNative(source.replace("in v.price);","in v.meta.code);"),{schema});
@@ -2788,6 +2792,54 @@ test("record field observations preserve independent consumers across nested rea
       d.resize(0);
       const small={keys:keys.slice(0,21),rows:{type:items,values:rows.slice(0,70)}};
       parity(runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:16*1024*1024}),
+        runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:0}).epochs.map(e=>e.values));
+    }finally{d.close();}
+  }
+});
+
+test("dynamic field incidence follows actual conditional and short-circuit choices",()=>{
+  const item="record(active:bool,id:int,left:int,right:int)",items="seq("+item+")",
+    source=[
+      "fn lookup(rows:"+items+",k:int)->"+item+"=seq_get(rows,find_index(rows,fn(v)=>v.id==k),record(active:false,id:k,left:0,right:0));",
+      "fn warm(keys:ints,rows:"+items+")->int=sum(keys,fn(k)=>count(rows,fn(v)=>v.id==k));",
+      "fn choice(rows:"+items+",k:int)->int=let v=lookup(rows,k) in v.active?v.left:v.right;",
+      "fn sum_choice(keys:ints,rows:"+items+")->int=sum(keys,fn(k)=>choice(rows,k));",
+      "fn map_choice(keys:ints,rows:"+items+")->ints=map(keys,fn(k)=>choice(rows,k));",
+      "fn enabled(keys:ints,rows:"+items+")->ints=filter(keys,fn(k)=>let v=lookup(rows,k) in v.active&&v.left>0);",
+      "fn report(keys:ints,rows:"+items+")=record(total:sum_choice(keys,rows),values:map_choice(keys,rows),enabled:enabled(keys,rows));"
+    ].join("\n"),n=2048,keys=Array.from({length:n},(_,i)=>String(i%32)),
+    initialRows=Array.from({length:1024},(_,i)=>({active:i%2===0,id:String(i),left:String(i+1),right:String(i*3)})),
+    bindings={keys:"keys",rows:"rows"},req=[namedRequest("report",bindings)];
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),rows=initialRows.slice(),
+      d=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+    function oracle(){
+      const matched=keys.map(k=>rows[Number(k)]),
+        values=matched.map(v=>BigInt(v.active?v.left:v.right));
+      return [{total:String(values.reduce((a,b)=>a+b,0n)),values:values.map(String),
+        enabled:keys.filter((_,i)=>matched[i].active&&BigInt(matched[i].left)>0n)}];
+    }
+    const check=r=>assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),oracle());
+    try{
+      const warm=d.run(p,[namedRequest("warm",bindings)],{initial:{keys,rows:{type:items,values:rows}}});
+      let r=d.run(p,req,{baseSequenceRevision:warm.sequenceRevision});check(r);
+      assert.equal(r.execution.keyedOuterDemands,3);
+      assert.ok(r.execution.observedDynamicFieldOmissions>0);
+      assert.ok(r.execution.observedFieldFactHits>0);
+      function change(patch){
+        rows[7]={...rows[7],...patch};
+        r=d.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{rows:{length:rows.length,edits:[[7,1,[rows[7]]]]}}]});
+        check(r);return r.execution;
+      }
+      assert.equal(change({left:"777"}).keyedOuterLookups,0);
+      assert.equal(change({right:"333"}).observedPatchedRows,128);
+      assert.equal(change({active:true}).observedPatchedRows,192);
+      assert.equal(change({right:"999"}).keyedOuterLookups,0);
+      assert.equal(change({left:"-1"}).observedPatchedRows,192);
+      assert.equal(change({active:false}).observedPatchedRows,192);
+      assert.equal(change({left:"555"}).keyedOuterLookups,0);
+      const small={keys:keys.slice(0,40),rows:{type:items,values:rows.slice(0,64)}};
+      parity(runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:8*1024*1024}),
         runNativeSequenceDemand(p,req,{initial:small},{resources:false,maxMemoBytes:0}).epochs.map(e=>e.values));
     }finally{d.close();}
   }

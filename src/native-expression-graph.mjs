@@ -290,7 +290,7 @@ function graphEvaluator(env,functions,calls,metrics){
   };
   // Demand stack, not recursive expansion. Only the selected conditional
   // branch and necessary short-circuit operand become live dependencies.
-  return root=>{
+  return (root,completed)=>{
     const stack=[{node:root,next:0}];
     while(stack.length){
       const frame=stack.at(-1),{node}=frame,args=node.args??[];
@@ -326,6 +326,7 @@ function graphEvaluator(env,functions,calls,metrics){
       stack.pop();
     }
     if(metrics)metrics.visited=values.size;
+    if(typeof completed==="function")completed(root,values);
     return resolve(root);
   };
 }
@@ -375,12 +376,13 @@ function hotGraphResult(root,env,functions,calls){
   }else entry.uses=-128;
   return [value];
 }
-export function evaluateNativeGraph(roots,env,functions=new Map(),calls=new Map()){
-  if(roots.length===1){
+export function evaluateNativeGraph(roots,env,functions=new Map(),calls=new Map(),completed){
+  if(roots.length===1&&!completed){
     const packed=hotGraphResult(roots[0],env,functions,calls);
     if(packed)return packed;
   }
-  return roots.map(graphEvaluator(env,functions,calls));
+  const evaluate=graphEvaluator(env,functions,calls);
+  return roots.map(root=>evaluate(root,completed));
 }
 export function everyNativeGraph(roots,env,functions=new Map(),calls=new Map()){
   return roots.every(graphEvaluator(env,functions,calls));

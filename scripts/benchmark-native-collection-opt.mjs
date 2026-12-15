@@ -8,7 +8,58 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
   modules=process.argv.includes("--modules"),products=modules||process.argv.includes("--products");
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
-if(process.argv.includes("--field-observations")){
+if(process.argv.includes("--dynamic-fields")||process.argv.includes("--shared-field-facts")){
+  const sharing=process.argv.includes("--shared-field-facts"),
+    item="record(active:bool,id:int,left:int,right:int)",it="seq("+item+")",
+    program=compileNative([
+      "fn lookup(rows:"+it+",k:int)->"+item+"=seq_get(rows,find_index(rows,fn(v)=>v.id==k),record(active:false,id:k,left:0,right:0));",
+      "fn warm(keys:ints,rows:"+it+")->int=sum(keys,fn(k)=>count(rows,fn(v)=>v.id==k));",
+      "fn choice(rows:"+it+",k:int)->int=let v=lookup(rows,k) in v.active?v.left:v.right;",
+      "fn report(keys:ints,rows:"+it+")=record(total:sum(keys,fn(k)=>choice(rows,k)),values:map(keys,fn(k)=>choice(rows,k)),enabled:filter(keys,fn(k)=>let v=lookup(rows,k) in v.active&&v.left>0));"
+    ].join("\n"),{schema:"gs-code/native-v1"});
+  const tableSize=Math.max(128,Math.floor(count/4)),distinct=32,
+    keys=Array.from({length:count},(_,i)=>String(i%distinct)),
+    rows=Array.from({length:tableSize},(_,i)=>({active:i%2===0,id:String(i),left:String(i+1),right:String(i*3)})),
+    initial={keys,rows:{type:it,values:rows.slice()}},sequenceBindings={keys:"keys",rows:"rows"},
+    requests=[{function:"report",sequenceBindings,arguments:{}}],warm=[{function:"warm",sequenceBindings,arguments:{}}];
+  function oracle(){
+    const matched=keys.map(k=>rows[Number(k)]),values=matched.map(v=>BigInt(v.active?v.left:v.right));
+    return [{total:String(values.reduce((a,b)=>a+b,0n)),values:values.map(String),
+      enabled:keys.filter((_,i)=>matched[i].active&&BigInt(matched[i].left)>0n)}];
+  }
+  const expected=[oracle()],patches=[];
+  for(let i=0;i<repeats;i++){
+    const at=7,prior=rows[at],next=i%3===2?{...prior,active:!prior.active}:
+      (i%3===0)===prior.active?{...prior,right:String(1000+i)}:{...prior,left:String(1000+i)};
+    rows[at]=next;patches.push({rows:{length:rows.length,edits:[[at,1,[next]]]}});
+    expected.push(oracle());
+  }
+  const budget=32*1024*1024,trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+  for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
+    const d=createNativeRevisionDemand({resources:false,maxMemoBytes:budget,dynamicFields:sharing||Boolean(i),
+      sharedFieldFacts:!sharing||Boolean(i)});
+    try{
+      const w=d.run(program,warm,{initial});let t=performance.now(),r=d.run(program,requests,{baseSequenceRevision:w.sequenceRevision});
+      const coldMs=performance.now()-t,coldWork={hits:r.execution.observedFieldFactHits,evaluated:r.execution.observedFieldFactEvaluations},updates=[],work=[];
+      assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),expected[0]);
+      for(const [j,patch] of patches.entries()){
+        t=performance.now();r=d.run(program,requests,{baseSequenceRevision:r.sequenceRevision,deltas:[patch]});
+        updates.push(performance.now()-t);
+        assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),expected[j+1]);
+        const e=r.execution;
+        work.push({outerLookups:e.keyedOuterLookups,patchedRows:e.observedPatchedRows,
+          dynamicOmissions:e.observedDynamicFieldOmissions,fieldChecks:e.observedFieldChecks,
+          factHits:e.observedFieldFactHits,factEvaluations:e.observedFieldFactEvaluations,retainedBytes:e.retainedBytes});
+      }
+      trials[i].push({coldMs,coldWork,updateMs:median(updates),work});
+    }finally{d.close();}
+  }
+  const summary=rows=>({coldMs:median(rows.map(r=>r.coldMs)),updateMs:median(rows.map(r=>r.updateMs)),coldWork:rows[0].coldWork,work:rows[0].work}),
+    baseline=summary(trials[0]),optimized=summary(trials[1]);
+  console.log(JSON.stringify({elements:count,tableSize,distinct,rounds,edits:repeats,budget,baseline,optimized,
+    updateSpeedup:baseline.updateMs/optimized.updateMs,
+    scope:"Same GS source, retained index, existing field observations, and resource budget. Only "+(sharing?"shared revision field facts":"dynamic branch field demand")+" differs. Independent oracle verifies all results. Logical retention is not RSS."},null,2));
+}else if(process.argv.includes("--field-observations")){
   const meta="record(code:int,label:text)",item="record(active:bool,id:int,meta:"+meta+",price:int)",it="seq("+item+")",
     program=compileNative([
       "fn lookup(rows:"+it+",k:int)->"+item+"=seq_get(rows,find_index(rows,fn(v)=>v.id==k),record(active:false,id:k,meta:record(code:-1,label:\"missing\"),price:0));",

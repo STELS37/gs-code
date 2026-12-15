@@ -4373,6 +4373,67 @@ unrelated fields change. The second-hop regression verifies that
 changes to an unused price or tariff note need no outer search, and
 that changing a tier retires the obsolete tariff dependency.
 
+#### Executed branch field products and shared current facts
+
+For an admitted record lookup with several statically required paths,
+the execution DAG supplies the actual lazy guard choices after each
+row evaluation. A bounded execution-local specialization narrows the
+static product to the paths required by the selected conditional
+alternatives and short-circuit operands. Unknown guard values keep
+the static union. Narrowed paths are grouped into one exact product,
+rather than adding an independent wrapper for each field. Canonical
+source/path identities reconstruct old products during validation,
+and the observation namespace separates the dynamic law from ordinary
+static field observation. When a guard changes, the existing repair
+mask removes the old row incidence and seals the new one. Whole
+escaping values and unsupported cuts keep conservative observations.
+This law does not assume that every possible dynamic dependency
+can be reduced to a scalar field product.
+
+The existing bounded revision-validation workspace also admits exact
+current field values. It retains weak current source owners, exact
+path identities and ordinal coordinates, independently of any sink's
+row incidence. Each consumer still seals its own dependency masks.
+A successful ordinary collection read supplies its value directly to
+the observer; absence is determined independently of the fallback,
+so the observer need not repeat the physical lookup. Validation and
+execution can share a current encoded field fact without retaining
+another source revision. The workspace partitions only when field
+facts are needed, leaving numerical-only proof admission unchanged.
+Budget exhaustion keeps ordinary exact execution. No new durable
+cache or second index is required.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 8192 5 8 --dynamic-fields
+compared 8,192 driver rows over 2,048 records with 32 distinct queried
+keys, a conditional sum, map and short-circuit filter. The same
+32 MiB retention budget, equality index, current field fact sharing
+and static field laws were enabled in both variants. Five-trial
+median revision times were 29.071 and 28.968 ms: the measured
+overall time difference is negligible. First report medians were
+241.741 and 241.032 ms. Dynamic branch incidence reduced actual
+outer lookups over eight edits from 5,376 to 3,328 and eliminated
+all lookups in three revisions. Logical retained bytes were
+2,220,724 and 2,247,257 after eight edits. An initial per-field
+wrapper design was slower and was replaced by the grouped product.
+
+The same benchmark with --shared-field-facts keeps dynamic field
+products enabled in both variants and changes only revision-local
+field fact sharing. First report evaluations of exact field
+products fell from 6,144 to 48, with 6,096 hits; median first report
+times were 302.039 and 275.624 ms. Median revision times were
+34.758 and 28.725 ms (1.21x). Logical retained bytes after eight
+edits were identical at 2,247,257, excluding the existing transient
+validation workspace. All reported outputs were checked by an
+independent oracle. These local timings and estimated logical
+bytes are not machine-backend speedups or physical RSS.
+
+Regression coverage checks both source schemas, conditional and
+short-circuit paths, changed guards, independent consumers, newly
+inactive fields, missing keys, nested record paths, multi-hop
+captures, code changes and zero retention. The old static-union
+regression now verifies that an inactive branch does not repair
+rows merely because another consumer observes its field.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.
