@@ -3,7 +3,8 @@
 // compiler-owned code reaches this index.
 import {nativeDependencies,nativeFunctionTotal,validateNativeProgram,evaluateNativeEntries} from "./native-language.mjs";
 import {isNativeInvocation,encodeNativeValue} from "./native-values.mjs";
-import {isNativePersistentSequence,nativeSequenceAt} from "./native-persistent-sequence.mjs";
+import {isNativePersistentSequence} from "./native-persistent-sequence.mjs";
+import {createNativeSequenceObservations} from "./native-read-observation.mjs";
 import {evaluateNativeOwnedBatch} from "./native-owned-sequence.mjs";
 import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 import {isNativeArithmeticRegion,createNativeIntegerBasis} from "./native-polynomial.mjs";
@@ -251,43 +252,9 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     revisionStats={crossEpochReuses:0,exactEpochReuses:0,observationalReuses:0,
       observationChecks:0,invalidatedInvocations:0,wholeSequenceDependencies:0,collapsedObservations:0};
   let bytes=0,tupleBytes=0,nextTuple=0,summaryBytes=0,sequence,arrayTuples=new WeakMap(),epoch=0,epochToken,trace;
-  // A point footprint is an optimization, not a condition of execution.
-  // Bound transient metadata even for a function reading every element:
-  // a whole-root dependency is always a sound, constant-size fallback.
-  const traceBudget=Math.min(budget,64*1024);
-  function newTrace(){return {whole:false,length:undefined,points:new Map(),bytes:96};}
-  function dependOnWhole(t,collapsed=false){
-    if(t.whole)return;
-    t.whole=true;t.length=undefined;t.points.clear();t.bytes=96;
-    if(collapsed)revisionStats.collapsedObservations++;
-  }
-  function rememberPoint(t,index,value){
-    if(t.whole||t.points.has(index))return;
-    const size=48+valueBytes(value);
-    if(t.bytes+size>traceBudget){dependOnWhole(t,true);return;}
-    t.points.set(index,value);t.bytes+=size;
-  }
-  function mergeTrace(target,source){
-    if(!target||!source||target.whole)return;
-    if(source.whole){dependOnWhole(target);return;}
-    if(source.length!==undefined)target.length=source.length;
-    for(const [index,value] of source.points){
-      rememberPoint(target,index,value);
-      if(target.whole)break;
-    }
-  }
-  function validTrace(t){
-    if(t.whole)return false;
-    if(t.length!==undefined){
-      revisionStats.observationChecks++;
-      if(sequence.length!==t.length)return false;
-    }
-    for(const [index,value] of t.points){
-      revisionStats.observationChecks++;
-      if(nativeSequenceAt(sequence,index)!==value)return false;
-    }
-    return true;
-  }
+  const observations=createNativeSequenceObservations({maxBytes:Math.min(budget,64*1024),valueBytes,
+    onCollapse:()=>revisionStats.collapsedObservations++,onCheck:()=>revisionStats.observationChecks++}),
+    {create:newTrace,whole:dependOnWhole,merge:mergeTrace}=observations;
   function remove(entry,eviction=true){
     if(!entries.delete(entry))return;
     bytes-=entry.bytes;if(eviction)stats.evictions++;
@@ -339,7 +306,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
         {key,tuple:initial,array}=findTuple(values);
       let known=initial?.results.get(representative);
       if(known&&track&&known.epoch!==epoch){
-        if(known.trace&&!validTrace(known.trace)){
+        if(known.trace&&!observations.valid(known.trace,sequence)){
           remove(known,false);client.update(bytes);known=undefined;
           revisionStats.invalidatedInvocations++;
         }else{
@@ -402,20 +369,7 @@ export function createNativeDemandScope(input,{resources=nativeResources,maxMemo
     }
   };
   if(track)memo.observe=(op,values)=>{
-    const t=trace;
-    if(!t||t.whole||sequence===undefined)return;
-    if(op==="ints_len"&&values[0]===sequence){
-      t.length=sequence.length;return;
-    }
-    if(op==="ints_get"&&values[0]===sequence){
-      const index=Number(values[1]);
-      // Outside the representable collection domain, fallback is
-      // independent of every possible revision of this input.
-      if(Number.isSafeInteger(index)&&index>=0&&index<4294967295)
-        rememberPoint(t,index,nativeSequenceAt(sequence,index));
-      return;
-    }
-    if(values.includes(sequence))dependOnWhole(t);
+    if(trace&&sequence!==undefined)observations.observe(trace,sequence,op,values);
   };
   // Derived summaries and ordinary result entries compete in the same
   // bounded scope. A summary owns no input array or previous revision.

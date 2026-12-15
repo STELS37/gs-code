@@ -7,6 +7,7 @@ import {parseNativeStateSource} from "../src/native-language.mjs";
 import {compileNativeApplicationModel,createNativeProjection} from "../src/native-projection.mjs";
 import {createNativeApplication} from "../src/native-application.mjs";
 import {createNativeHttpServer} from "../src/native-http.mjs";
+import {createNativeResourcePool} from "../src/native-resources.mjs";
 
 const source=[
   "state x:int; state y:int; state frozen:bool;",
@@ -140,4 +141,139 @@ test("HTTP exposes exact revision-bound reactive deltas and retains the full res
     const stale=await send("apply",at({contract},before,"inc",{v:1}));
     assert.equal(stale.status,409);
   }finally{await app.close();}
+});
+
+const observedSource=[
+  "state xs:ints; state select:bool; state y:int;",
+  "view picked:int = state.select ? ints_get(state.xs,0,17) : ints_get(state.xs,5,17);",
+  "view size:int = ints_len(state.xs);",
+  "view twice:int = view.picked*2;",
+  "view choice:int = state.select ? state.y : 0;",
+  "view entire:ints = state.xs;",
+  "view absent:int = ints_get(state.xs,4096,19);",
+  "op edit(i:int,v:int) set xs=ints_set(before.xs,arg.i,arg.v);",
+  "op select(v:bool) set select=arg.v;",
+  "op change(v:int) set y=arg.v;"
+].join("\n");
+
+test("application views reuse exact point and length observations and refresh actual branches even when the output is unchanged",()=>{
+  const {graph}=compileNativeApplicationModel(observedSource),xs=Array(2048).fill("7"),initial={xs,select:true,y:"3"},
+    pool=createNativeResourcePool({maxBytes:64*1024}),p=createNativeProjection(graph,initial,{resources:pool});
+  let state={...initial};
+  const check=patch=>{
+    state={...state,...patch};
+    const result=p.apply(patch),reference=createNativeProjection(graph,state,{maxObservationBytes:0,resources:false});
+    try{assert.deepEqual(p.snapshot(),reference.snapshot());}finally{reference.close();}
+    return result;
+  };
+  try{
+    assert.equal(p.observations().retainedViews,3);
+    const changed=xs.slice();changed[100]="123";
+    const unrelated=check({xs:changed});
+    assert.equal(unrelated.evaluated,1); // only the full sequence view
+    assert.equal(unrelated.observationReuses,3);
+    assert.deepEqual(Object.keys(unrelated.views),["entire"]);
+    const switched=check({select:false});
+    assert.equal(switched.evaluated,2);
+    assert.equal(switched.views.picked,undefined);
+    const first=changed.slice();first[0]="31";
+    assert.equal(check({xs:first}).evaluated,1); // first coordinate is no longer observed
+    const fifth=first.slice();fifth[5]="55";
+    const relevant=check({xs:fifth});
+    assert.equal(relevant.evaluated,3);assert.equal(relevant.views.picked,"55");assert.equal(relevant.views.twice,"110");
+    const preview=p.preview({select:true});
+    assert.equal(preview.views.picked,"31");assert.equal(p.snapshot().picked,"55");
+    const again=fifth.slice();again[0]="37";
+    assert.equal(check({xs:again}).evaluated,1); // preview did not install speculative facts
+    const scalar=check({y:"123"});
+    assert.equal(scalar.evaluated,0);assert.equal(scalar.observationReuses,1);
+    const grown=again.concat(Array(2048+1).fill("9"));
+    const growth=check({xs:grown});
+    assert.equal(growth.views.size,"4097");assert.equal(growth.views.absent,"9");
+    assert.equal(growth.views.picked,undefined);
+    pool.withBudget(0,()=>assert.equal(p.observations().retainedViews,0));
+    const evicted=grown.slice();evicted[100]="-5";
+    const cold=check({xs:evicted});
+    assert.equal(cold.evaluated,4);assert.equal(cold.observationReuses,undefined);
+    assert.ok(p.observations().estimatedBytes<=64*1024);
+    const before=p.snapshot();
+    assert.throws(()=>p.apply({xs:["bad"],y:"999"}),/invalid ints/);
+    assert.deepEqual(p.snapshot(),before);
+  }finally{p.close();}
+  assert.equal(pool.stats().clients,0);assert.equal(pool.stats().estimatedBytes,0);
+});
+
+test("sequence observation retention shares one resource budget across many reactive views",()=>{
+  const source=["state xs:ints;",...Array.from({length:128},(_,i)=>"view v"+i+":int=ints_get(state.xs,"+i+",0);"),
+    "op put(i:int,v:int) set xs=ints_set(before.xs,arg.i,arg.v);"].join("\n");
+  const {graph}=compileNativeApplicationModel(source),initial={xs:Array.from({length:2048},(_,i)=>String(i))},
+    pool=createNativeResourcePool({maxBytes:16*1024}),p=createNativeProjection(graph,initial,{resources:pool,maxObservationBytes:4096});
+  try{
+    assert.ok(p.observations().retainedViews<128);assert.ok(p.observations().evictions>0);
+    assert.ok(p.observations().estimatedBytes<=4096);
+    const xs=initial.xs.slice();xs[12]="-19";xs[200]="-31";
+    p.apply({xs});
+    const reference=createNativeProjection(graph,{xs},{resources:false,maxObservationBytes:0});
+    try{assert.deepEqual(p.snapshot(),reference.snapshot());}finally{reference.close();}
+    assert.ok(pool.stats().estimatedBytes<=4096);
+  }finally{p.close();}
+  assert.equal(pool.stats().clients,0);assert.equal(pool.stats().estimatedBytes,0);
+});
+
+test("observed state dependencies remain exact after independent application commits, previews and sparse responses",async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),"gs-observed-state-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=path.join(dir,"state.sqlite"),pool=createNativeResourcePool({maxBytes:256*1024}),
+    initial={xs:Array(2048).fill("7"),select:true,y:"3"};
+  const a=await createNativeApplication({model:observedSource,storePath:file,initialState:initial,solver:"native",resources:pool});
+  let b;
+  try{
+    b=await createNativeApplication({model:observedSource,storePath:file,solver:"native",resources:pool});
+    const head=a.snapshot(),preview=a.invoke("preview",at(a,head,"edit",{i:"100",v:"3"},"full"));
+    assert.equal(preview.projection.evaluated,1);assert.equal(preview.projection.observationReuses,3);
+    assert.deepEqual(a.snapshot(),head);
+    const committed=b.invoke("apply",at(b,head,"edit",{i:"100",v:"3"},"sequence-delta"));
+    assert.equal(committed.projection.evaluated,1);
+    assert.equal(committed.projection.observationReuses,3);
+    assert.ok(committed.delta.sequences.state.xs);assert.ok(committed.delta.sequences.views.entire);
+    assert.equal(committed.delta.views.picked,undefined);
+    const newHead=b.snapshot(),changed=a.invoke("apply",at(a,newHead,"edit",{i:"0",v:"9"},"sequence-delta"));
+    assert.equal(changed.projection.resynchronized,true);
+    assert.equal(changed.projection.catchUpEvaluated,1);
+    assert.equal(changed.projection.evaluated,3);assert.equal(changed.projection.observationReuses,2);
+    assert.equal(changed.delta.views.picked,"9");assert.equal(changed.delta.views.twice,"18");
+    assert.deepEqual(a.snapshot(),b.snapshot());
+  }finally{b?.close();a.close();}
+  assert.equal(pool.stats().kinds["projection-read-observations"],undefined);
+});
+
+test("random multi-field projection updates agree with a fresh exact graph under changing read footprints",()=>{
+  const source="state a:ints; state b:ints; state index:int; state flag:bool; "+
+    "view selected:ints=state.flag?state.a:state.b; "+
+    "view first:int=ints_get(view.selected,state.index,13); "+
+    "view mix:int=state.flag?ints_get(state.b,0,9):ints_get(state.a,1,8); "+
+    "view shape:int=ints_len(view.selected)+view.first; "+
+    "view final:int=view.shape+view.mix; "+
+    "op toggle(v:bool) set flag=arg.v;";
+  const {graph}=compileNativeApplicationModel(source),pool=createNativeResourcePool({maxBytes:32*1024});
+  let state={a:["1","2","3"],b:["3","2","1"],index:"0",flag:true},seed=713;
+  const random=n=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)%n;
+  const p=createNativeProjection(graph,state,{resources:pool,maxObservationBytes:8192});
+  try{
+    for(let i=0;i<120;i++){
+      const patch={};
+      if(random(3)!==0){
+        const field=random(2)?"a":"b",xs=state[field].slice(),at=random(xs.length+1),remove=Math.min(random(3),xs.length-at);
+        xs.splice(at,remove,...Array.from({length:random(3)},()=>String(random(11)-5)));
+        patch[field]=xs;
+      }
+      if(random(3)===0)patch.flag=!state.flag;
+      if(random(4)===0)patch.index=String(random(25)-5);
+      if(random(5)===0)p.preview({flag:!state.flag,index:"99"});
+      state={...state,...patch};p.apply(patch);
+      const cold=createNativeProjection(graph,state,{resources:false,maxObservationBytes:0});
+      try{assert.deepEqual(p.snapshot(),cold.snapshot());}finally{cold.close();}
+      if(i%13===0)pool.withBudget(0,()=>assert.equal(p.observations().retainedViews,0));
+    }
+  }finally{p.close();}
+  assert.equal(pool.stats().clients,0);
 });

@@ -27,7 +27,7 @@ function exact(value,required,optional=[]){
     Object.keys(value).some(k=>!required.includes(k)&&!optional.includes(k)))
     invalid("Invalid application request envelope");
 }
-export async function createNativeApplication({model,storePath,initialState,solver,proofCacheDir,proofSpace=proofCacheDir===undefined}){
+export async function createNativeApplication({model,storePath,initialState,solver,proofCacheDir,proofSpace=proofCacheDir===undefined,resources,maxObservationBytes}){
   const compiled=compileNativeApplicationModel(model);
   const execution=await compileVerifiedNativeState(compiled.state,{solver,proofCacheDir,proofSpace});
   const descriptor=describeNativeState(execution);
@@ -51,7 +51,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
   }
   try{
     remember(initialState!==undefined?store.initialize(initialState):store.snapshot());
-    if(contract.views.length)projection=createNativeProjection(compiled.graph,head.state);
+    if(contract.views.length)projection=createNativeProjection(compiled.graph,head.state,{resources,maxObservationBytes});
   }catch(error){store.close();throw error;}
   function reconcile(snapshot){
     let evaluated=0;
@@ -89,7 +89,8 @@ export async function createNativeApplication({model,storePath,initialState,solv
     remember(result);
     return {delta:{state:patch,views:changes.views,
       ...(Object.keys(sequences.state).length||Object.keys(sequences.views).length?{sequences}:{})},
-      projection:{evaluated:changes.evaluated,reused:changes.reused,resynchronized,catchUpEvaluated}};
+      projection:{evaluated:changes.evaluated,reused:changes.reused,resynchronized,catchUpEvaluated,
+        ...(changes.observationReuses?{observationReuses:changes.observationReuses}:{})}};
   }
   function step(value){
     exact(value,["operation","arguments"]);
@@ -133,7 +134,8 @@ export async function createNativeApplication({model,storePath,initialState,solv
       if(mode==="preview"&&result.status==="ok"&&projection){
         reconcile({revision:result.revision,stateHash:hashObject([contract.modelHash,result.before]),state:result.before});
         const change=projection.preview(statePatch(result));
-        return {...result,viewChanges:change.views,projection:{evaluated:change.evaluated,reused:change.reused}};
+        return {...result,viewChanges:change.views,projection:{evaluated:change.evaluated,reused:change.reused,
+          ...(change.observationReuses?{observationReuses:change.observationReuses}:{})}};
       }
       if(mode!=="apply"||result.status!=="applied")return result;
       const update=advance(result,req,response==="sequence-delta");
@@ -145,7 +147,7 @@ export async function createNativeApplication({model,storePath,initialState,solv
       }
       return {...result,...(projection?{views:projection.snapshot(),viewChanges:update.delta.views,projection:update.projection}:{})};
     },
-    close:()=>store.close()
+    close(){try{projection?.close();}finally{store.close();}}
   });
 }
 export function classifyNativeApplicationError(error){

@@ -7,7 +7,9 @@ import {parseNativeStateSource,validateNativeExpression,nativeArguments,evaluate
 import {compileNativeState} from "./native-state.mjs";
 import {hashObject} from "./snapshot.mjs";
 import {planNativeSequenceDelta} from "./native-sequence-delta.mjs";
-import {persistentNativeSequence} from "./native-persistent-sequence.mjs";
+import {persistentNativeSequence,isNativeSequence} from "./native-persistent-sequence.mjs";
+import {createNativeSequenceObservations} from "./native-read-observation.mjs";
+import {nativeResources,nativeResourceClient} from "./native-resources.mjs";
 const retain=value=>Array.isArray(value)?persistentNativeSequence(value):value;
 
 const plans=new WeakMap();
@@ -73,18 +75,96 @@ export function compileNativeProjection(state,declarations){
   plans.set(graph,{fields,nodes,consumers,ordered,rank});
   return graph;
 }
-export function createNativeProjection(graph,initialState){
+export function createNativeProjection(graph,initialState,{resources=nativeResources,maxObservationBytes}={}){
   const plan=plans.get(graph);
   if(!plan)fail("expected compiler-owned projection graph");
   const {fields,nodes,consumers,ordered,rank}=plan,fieldMap=new Map(fields.map(f=>[f.name,f]));
   const values=new Map([...nativeArguments({parameters:fields},initialState,{persistentSequences:true})].map(([name,value])=>["state."+name,value]));
-  for(const node of ordered)values.set(node.key,retain(evaluateNative(node.expression,values)));
+  if(maxObservationBytes!==undefined&&(!Number.isSafeInteger(maxObservationBytes)||maxObservationBytes<0))
+    fail("invalid observation budget");
+  const budget=Math.min(maxObservationBytes??Number.MAX_SAFE_INTEGER,resources===false?Number.MAX_SAFE_INTEGER:resources.budget()),
+    perView=Math.min(budget,64*1024),facts=new Map();
+  let retainedBytes=0,evicted=0,closed=false;
+  const observations=createNativeSequenceObservations({maxBytes:perView});
+  function forget(key,eviction=false){
+    const prior=facts.get(key);if(!prior)return;
+    facts.delete(key);retainedBytes-=prior.bytes;if(eviction)evicted++;
+  }
+  const resource=nativeResourceClient(resources,"projection-read-observations",target=>{
+    while(retainedBytes>target&&facts.size)forget(facts.keys().next().value,true);
+    return retainedBytes;
+  });
+  function remember(key,record){
+    forget(key);
+    if(record&&record.bytes<=budget){
+      while(retainedBytes+record.bytes>budget&&facts.size)forget(facts.keys().next().value,true);
+      facts.set(key,record);retainedBytes+=record.bytes;
+    }
+    resource.update(retainedBytes);
+  }
+  // Observe the actual selected branch and sequence operations. A
+  // scalar binding is a full dependency; an integer sequence can
+  // instead carry exact length/point observations. No input root is
+  // kept in the record. Aliased roots conservatively share observations.
+  function evaluate(node,env){
+    if(!perView||!node.descriptor.dependencies.length)return {value:retain(evaluateNative(node.expression,env))};
+    const reads=new Map(),byValue=new Map();
+    let bytes=96,collapsed=false;
+    const binding={get(key){
+      const value=env.get(key);
+      if(collapsed||reads.has(key))return value;
+      const trace=isNativeSequence(value)?observations.create():null;
+      bytes+=64+2*key.length+(trace?.bytes??0);
+      if(bytes>perView){collapsed=true;reads.clear();byValue.clear();return value;}
+      reads.set(key,trace);
+      if(trace){
+        let aliases=byValue.get(value);
+        if(!aliases){aliases=[];byValue.set(value,aliases);}
+        aliases.push(trace);
+      }
+      return value;
+    }};
+    const memo={observe(op,args){
+      if(collapsed)return;
+      for(const value of args){
+        const aliases=byValue.get(value);
+        if(!aliases)continue;
+        for(const trace of aliases){
+          const before=trace.bytes;observations.observe(trace,value,op,args);bytes+=trace.bytes-before;
+          if(bytes>perView){collapsed=true;reads.clear();byValue.clear();return;}
+        }
+      }
+    }};
+    const value=retain(evaluateNative(node.expression,binding,new Map(),memo));
+    if(collapsed)return {value};
+    // A view returning a state sequence exposes all of its contents.
+    // It must not treat the bare binding as an empty read footprint.
+    for(const trace of byValue.get(value)??[]){
+      const before=trace.bytes;observations.whole(trace);bytes+=trace.bytes-before;
+    }
+    const useful=reads.size<node.descriptor.dependencies.length||[...reads.values()].some(trace=>trace&&!trace.whole);
+    return {value,record:useful?{reads,bytes}:undefined};
+  }
+  function valid(record,next){
+    for(const [key,trace] of record.reads){
+      if(!next.has(key))continue;
+      if(!trace||!observations.valid(trace,next.get(key)))return false;
+    }
+    return true;
+  }
+  try{
+    for(const node of ordered){
+      const {value,record}=evaluate(node,values);values.set(node.key,value);
+      if(record)remember(node.key,record);
+    }
+  }catch(error){facts.clear();resource.close();throw error;}
   function propagate(patch,commit,{compactSequences=false}={}){
+    if(closed)fail("projection closed");
     if(!isObject(patch))fail("expected state patch");
     const parameters=Object.keys(patch).map(name=>{
       const field=fieldMap.get(name);if(!field)fail("unknown state field "+name);return field;
     });
-    const next=new Map(),queue=createDataflowQueue(rank),stateChanges=[],viewChanges=[],sequenceChanges=[];
+    const next=new Map(),stagedFacts=new Set(),queue=createDataflowQueue(rank),stateChanges=[],viewChanges=[],sequenceChanges=[];
     const env={get:key=>next.has(key)?next.get(key):values.get(key)};
     const enqueue=key=>{
       for(const consumer of consumers.get(key)??[])queue.add(consumer);
@@ -94,25 +174,50 @@ export function createNativeProjection(graph,initialState){
       if(nativeEqual(values.get(key),value))continue;
       next.set(key,value);stateChanges.push([name,encoded(value)]);enqueue(key);
     }
-    let evaluated=0;
-    while(queue.size){
-      const key=queue.pop(),node=nodes.get(key),value=retain(evaluateNative(node.expression,env));
-      evaluated++;
-      if(nativeEqual(values.get(key),value))continue;
-      const sequence=compactSequences&&node.descriptor.type==="ints"?planNativeSequenceDelta(values.get(key),value):null;
-      next.set(key,value);
-      if(sequence)sequenceChanges.push([node.descriptor.name,sequence]);
-      else viewChanges.push([node.descriptor.name,encoded(value)]);
-      enqueue(key);
+    let evaluated=0,observationReuses=0;
+    try{
+      while(queue.size){
+        const key=queue.pop(),node=nodes.get(key),prior=facts.get(key);
+        if(prior&&valid(prior,next)){
+          observationReuses++;
+          if(commit){facts.delete(key);facts.set(key,prior);}
+          continue;
+        }
+        const {value,record}=evaluate(node,env);
+        if(commit){
+          // Facts are reconstructible. Admit each speculative record
+          // to the same bounded table immediately, rather than retain
+          // a second unaccounted table until the transaction finishes.
+          stagedFacts.add(key);remember(key,record);
+        }
+        evaluated++;
+        if(nativeEqual(values.get(key),value))continue;
+        const sequence=compactSequences&&node.descriptor.type==="ints"?planNativeSequenceDelta(values.get(key),value):null;
+        next.set(key,value);
+        if(sequence)sequenceChanges.push([node.descriptor.name,sequence]);
+        else viewChanges.push([node.descriptor.name,encoded(value)]);
+        enqueue(key);
+      }
+    }catch(error){
+      // The committed values remain untouched. Drop speculative facts;
+      // losing old disposable records is preferable to retaining a
+      // dependency from a state that never became visible.
+      if(commit){
+        for(const key of stagedFacts)forget(key);
+        resource.update(retainedBytes);
+      }
+      throw error;
     }
     if(commit)for(const [key,value] of next)values.set(key,value);
     return {state:Object.fromEntries(stateChanges),views:Object.fromEntries(viewChanges),
       ...(sequenceChanges.length?{sequences:Object.fromEntries(sequenceChanges)}:{}),
-      evaluated,reused:ordered.length-evaluated};
+      evaluated,reused:ordered.length-evaluated,...(observationReuses?{observationReuses}:{})};
   }
   return Object.freeze({
     snapshot:()=>Object.fromEntries(ordered.map(node=>[node.descriptor.name,encoded(values.get(node.key))])),
     preview:patch=>propagate(patch,false),
-    apply:(patch,options)=>propagate(patch,true,options)
+    apply:(patch,options)=>propagate(patch,true,options),
+    observations:()=>({retainedViews:facts.size,estimatedBytes:retainedBytes,evictions:evicted}),
+    close(){if(!closed){closed=true;facts.clear();values.clear();retainedBytes=0;resource.close();}}
   });
 }
