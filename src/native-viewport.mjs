@@ -2,7 +2,7 @@
 // No occurrence is materialized by this index. Default row extent is an
 // estimate; exact measured deviations are kept in a bounded sparse Fenwick
 // tree, so a seek never walks the preceding items.
-import {nativeCollectionKeys,createNativeKeyedProjection,validNativeKey} from "./native-keyed-presentation.mjs";
+import {nativeCollectionKeys,createNativeKeyedProjection,validNativeKey,nativePresentationDemandPlan} from "./native-keyed-presentation.mjs";
 const fail=m=>{throw new Error("GS viewport "+m);};
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
@@ -28,6 +28,22 @@ export function validateNativeCollectionWindow(w){
     tracked.add(k);if(i!==null)positions.set(i,k);
   }
   return w;
+}
+// All presentation transports validate the same revision-bound window
+// directory before publishing any collection or ordinary slot.
+export function checkedNativeDemandWindows(snapshot,contract,requested){
+  if(snapshot?.schema!=="gs-code/native-application-demand-v1"||
+    snapshot.contractHash!==contract.contractHash||snapshot.modelHash!==contract.modelHash||
+    !Array.isArray(snapshot.windows))fail("invalid demand snapshot");
+  const remote=nativePresentationDemandPlan(contract).remote,
+    expected=requested===undefined?new Set(remote.keys()):new Set(requested),windows=new Map();
+  for(const w of snapshot.windows){
+    validateNativeCollectionWindow(w);
+    if(!remote.has(w.id)||!expected.has(w.id)||windows.has(w.id))fail("invalid demand collection identity");
+    windows.set(w.id,w);
+  }
+  if(windows.size!==expected.size)fail("incomplete demand snapshot");
+  return windows;
 }
 export function createNativeViewportIndex({estimate=nativeViewportEstimate,gap=0,measurements=4096,sparse=false}={}){
   if(!integer(estimate)||!estimate||!integer(gap)||!integer(measurements))fail("invalid geometry");

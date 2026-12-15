@@ -3,6 +3,7 @@
 // a sequence can contain the same block more than once.
 import {planNativeKeyedChange,validNativeKey} from "./native-keyed-presentation.mjs";
 import {nativeFunctions as geometry} from "./generated/native-state-directory.mjs";
+import {knownNativeSequence,nativeSequenceLeafReferences,reduceNativeSequenceBlocks} from "./native-persistent-sequence.mjs";
 const fail=m=>{throw new Error("GS chunk membership: "+m);};
 export function createNativeChunkMembership(){
   let chunks=[],ends=[],ranks=new Map(),size=0,nextId=0n;
@@ -125,4 +126,41 @@ export function createNativeChunkMembership(){
   }
   return Object.freeze({replace,keys:Object.freeze({get length(){return size;},slice}),
     positions:Object.freeze({get:locate}),metrics:()=>({...stats,keys:size,chunks:chunks.length})});
+}
+
+// The disk and resident paths use the same exact first-occurrence index.
+// Orderedness is an associative certificate over the existing immutable
+// storage nodes; a sparse edit need only inspect new physical leaves.
+export function createNativeResidentMembership(){
+  const facts=new WeakMap(),indexes=new WeakSet();
+  function order(value){
+    const storage=knownNativeSequence(value)??value;
+    if(!Object.isFrozen(storage))return;
+    const fact=reduceNativeSequenceBlocks(storage,{
+      empty:()=>({order:"ascending"}),
+      block(values){
+        const first=BigInt(values[0]),last=BigInt(values[values.length-1]);
+        let asc=true,desc=true,prev=first;
+        for(let i=1;i<values.length&&(asc||desc);i++){
+          const v=BigInt(values[i]);asc&&=prev<v;desc&&=prev>v;prev=v;
+        }
+        return {first,last,order:asc?"ascending":desc?"descending":"unordered",length:values.length};
+      },
+      combine(a,b){
+        const asc=(a.length===1||a.order==="ascending")&&(b.length===1||b.order==="ascending")&&a.last<b.first,
+          desc=(a.length===1||a.order==="descending")&&(b.length===1||b.order==="descending")&&a.last>b.first;
+        return {first:a.first,last:b.last,order:asc?"ascending":desc?"descending":"unordered",length:a.length+b.length};
+      },
+      read:node=>facts.get(node),write:(node,_at,result)=>facts.set(node,result)
+    });
+    return fact.order;
+  }
+  function indexed(value,previous){
+    const storage=knownNativeSequence(value)??value;
+    if(!Object.isFrozen(storage))return;
+    const index=indexes.has(previous)?previous:createNativeChunkMembership();
+    index.replace(nativeSequenceLeafReferences(storage),ref=>Array.from(ref.read(),String));
+    indexes.add(index);return index;
+  }
+  return Object.freeze({order,indexed});
 }

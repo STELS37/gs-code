@@ -275,6 +275,22 @@ export function* nativeSequenceValues(values,start=0,end=values.length){
   if(isNativePersistentStorage(values))yield* visit(roots.get(values),start,end);
   else for(let i=start;i<end;i++)yield values[i];
 }
+// A resident leaf reference is an exact immutable identity, not a
+// second allocation of its values. Index consumers may retain identities
+// and decode only newly encountered leaves.
+export function nativeSequenceLeafReferences(values){
+  if(!isNativeSequence(values)||!Object.isFrozen(values))fail("expected immutable integer sequence");
+  const refs=[];
+  function visit(node){
+    if(!node)return;
+    if(node.height===1){
+      refs.push({hash:node,length:node.length,read:()=>node.values});
+    }else{visit(node.left);visit(node.right);}
+  }
+  if(isNativePersistentSequence(values))visit(roots.get(values));
+  else if(values.length)refs.push({hash:values,length:values.length,read:()=>values});
+  return refs;
+}
 export function encodeNativePersistentSequence(values){
   if(!isNativePersistentSequence(values))fail("expected persistent integer sequence");
   let result=encoded.get(values);

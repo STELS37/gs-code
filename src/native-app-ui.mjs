@@ -1,8 +1,8 @@
 // Browser target for the portable GS presentation graph. Business semantics
 // and argument types are supplied by the application contract.
 import {createNativeAppReplica} from "/app-client.mjs";
-import {createNativeKeyedProjection,nativeBoundArguments,nativePresentationDemandPlan} from "/native-keyed-presentation.mjs";
-import {createNativeDemandProjection,planNativeScrollSegment,validateNativeCollectionWindow} from "/native-viewport.mjs";
+import {createNativeKeyedProjection,nativeBoundArguments} from "/native-keyed-presentation.mjs";
+import {createNativeDemandProjection,planNativeScrollSegment,checkedNativeDemandWindows} from "/native-viewport.mjs";
 import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
 import {resolveNativeComposition} from "/native-visual-composition.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
@@ -236,19 +236,7 @@ function applyRemoteWindow(group,window,revision){
   for(const key of change.retired)group.drafts.delete(key);
   renderViewport(group,{anchor,top:index.anchored(anchor)});
 }
-function checkedDemandWindows(snapshot,nextContract){
-  if(snapshot.schema!=="gs-code/native-application-demand-v1"||!Array.isArray(snapshot.windows))
-    throw new Error("Invalid demand snapshot");
-  const expected=nativePresentationDemandPlan(nextContract).remote,windows=new Map();
-  for(const w of snapshot.windows){
-    validateNativeCollectionWindow(w);
-    if(!expected.has(w.id)||windows.has(w.id))throw new Error("Invalid demand collection identity");
-    windows.set(w.id,w);
-  }
-  if(windows.size!==expected.size)throw new Error("Incomplete demand snapshot");
-  return windows;
-}
-function replaceDemandSnapshot(snapshot,windows=checkedDemandWindows(snapshot,contract)){
+function replaceDemandSnapshot(snapshot,windows=checkedNativeDemandWindows(snapshot,contract)){
   const updates=replica.replace(snapshot);
   for(const [id,w] of windows)applyRemoteWindow(collections.get(id),w,snapshot.revision);
   updateSlots(updates);
@@ -745,7 +733,7 @@ async function refresh(){
       await fetchJSON("/api/state"));
     if(next.modelHash!==nextContract.modelHash||next.contractHash!==nextContract.contractHash)
       throw new Error("Model changed during refresh");
-    const windows=sparse?checkedDemandWindows(next,nextContract):undefined;
+    const windows=sparse?checkedNativeDemandWindows(next,nextContract):undefined;
     if(rebuild){
       const nextReplica=createNativeAppReplica(nextContract,next,{presentationDemand:sparse,demand:id=>collections.get(id)?.projection.keys()??[]});
       contract=nextContract;replica=nextReplica;remoteDemand=sparse;initialWindows=windows;

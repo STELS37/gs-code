@@ -115,3 +115,80 @@ test("visual review verifies the demanded keys from the typed snapshot without e
     assert.ok(missing.findings.some(f=>f.code==="missing-occurrence"&&f.id==="choose:9999"));
   }finally{app.close();}
 });
+
+test("resident membership shares exact leaf facts and preserves first occurrences across sparse revisions",async()=>{
+  const {createNativeResidentMembership}=await import("../src/native-chunk-membership.mjs");
+  const {persistentNativeSequence,nativeSequenceSplices}=await import("../src/native-persistent-sequence.mjs");
+  const n=32768,resident=createNativeResidentMembership(),flat=Array.from({length:n},(_,i)=>BigInt(i));
+  const sorted=persistentNativeSequence(flat);
+  assert.equal(resident.order(sorted),"ascending");
+  const changed=nativeSequenceSplices(sorted,[{at:12001,remove:1,insert:[3n]}]);
+  assert.equal(resident.order(changed),"unordered");
+  let index=resident.indexed(changed);
+  assert.equal(index.keys.length,n-1);assert.equal(index.positions.get("3"),3);
+  assert.equal(index.positions.get("12002"),12001);
+  const before=index.metrics();
+  const next=nativeSequenceSplices(changed,[{at:3,remove:1,insert:[12001n]},{at:17003,remove:1,insert:[99999999999999999999n]}]);
+  assert.equal(resident.order(next),"unordered");
+  const actual=resident.indexed(next,index),after=actual.metrics();
+  assert.equal(actual,index);
+  assert.ok(after.loadedCells-before.loadedCells<=256,JSON.stringify(after));
+  assert.ok(after.affectedKeys-before.affectedKeys<=512);
+  const expected=Array.from(new Set(Array.from(next,String)));
+  assert.equal(actual.keys.length,expected.length);
+  for(const [start,end] of [[0,15],[11990,12012],[17000,17007],[expected.length-10,expected.length]]){
+    assert.deepEqual(actual.keys.slice(start,end),expected.slice(start,end));
+    for(let i=start;i<end;i++)assert.equal(actual.positions.get(expected[i]),i);
+  }
+  assert.equal(actual.positions.get("17003"),undefined);
+  assert.equal(resident.order(nativeSequenceSplices(sorted,[{at:n-1,remove:1,insert:[99999999999999999999n]}])),"ascending");
+});
+
+test("cold native renderer uses pinned bounded windows, not full snapshots, across seeks and mutations",async t=>{
+  const {mkdtempSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
+  const dir=mkdtempSync(join(tmpdir(),"gs-local-cold-viewport-"));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const n=65536,options={model,storePath:dir,solver:"native",stateBackend:"tree"};
+  const initial=await createNativeApplication({...options,initialState:init(Array.from({length:n},(_,i)=>String(i)))});
+  initial.close();
+  const app=await createNativeApplication(options);
+  let queries=0,bytes=0,maxReply=0,snapshots=0;
+  const measure=result=>{const size=Buffer.byteLength(JSON.stringify(result));bytes+=size;maxReply=Math.max(maxReply,size);return result;};
+  const facade={...app,demand:request=>{queries++;return measure(app.demand(request));},
+    snapshot(){snapshots++;throw new Error("Unexpected full renderer snapshot");},
+    invoke:(mode,request)=>measure(app.invoke(mode,request))};
+  try{
+    const session=createNativeLocalAppSession(facade);
+    const initialMetrics=app.storageMetrics();
+    assert.equal(session.collectionWindow("entities").count,n);
+    assert.equal(session.collectionInstances("entities").length,3);
+    assert.ok(initialMetrics.decodedCells<n/8,JSON.stringify(initialMetrics));
+    const first=session.collectionInstances("entities")[0];
+    const seek=session.demandWindow("entities",n-3);
+    assert.deepEqual(seek.keys,[String(n-3),String(n-2),String(n-1)]);
+    assert.equal(session.actionVisible(first.children.find(c=>c.id.startsWith("choose:"))?.id??"choose:0"),false);
+    assert.equal(session.value("state.keys",[n-1]),String(n-1));
+    assert.equal(session.value("state.keys",[n]),undefined);
+    const selected=session.invoke("apply","choose:"+(n-1),{amount:"17"});
+    assert.equal(selected.result.status,"applied");
+    assert.equal(selected.result.snapshot.state.keys,undefined);
+    assert.deepEqual(selected.updates.filter(u=>u.id.startsWith("total_copy:")).map(u=>u.value),["17","17","17"]);
+    assert.equal(selected.collections.length,0);
+    const before=app.storageMetrics();
+    assert.ok(before.decodedCells<n/4,JSON.stringify(before));
+    const last=session.collectionInstances("entities").at(-1);
+    const changed=session.invoke("apply","edit_keys",{next:[String(n-1),String(n-3),"44",String(n-1)],total:"2"});
+    assert.equal(changed.collections[0].window.count,3);
+    assert.deepEqual(changed.collections[0].keys,[String(n-1),String(n-3),"44"]);
+    assert.equal(session.collectionInstances("entities")[0],last);
+    assert.equal(session.actionVisible("choose:"+(n-2)),false);
+    assert.equal(session.value("state.keys",[3]),String(n-1));
+    // A concurrent revision cannot be mixed with a pinned window request.
+    app.invoke("apply",{...baseFor(changed.result),operation:"replace",arguments:{next:["8","9","10","11"],total:"0"}});
+    assert.throws(()=>session.demandWindow("entities",0),/Stale native application demand/);
+    const refreshed=session.refresh();
+    assert.deepEqual(refreshed.collections[0].keys,["8","9","10"]);
+    assert.equal(snapshots,0);assert.ok(maxReply<6000,JSON.stringify({queries,bytes,maxReply}));
+    t.diagnostic(JSON.stringify({elements:n,initialDecoded:initialMetrics.decodedCells,beforeMutationDecoded:before.decodedCells,queries,totalReplyBytes:bytes,maxReplyBytes:maxReply,fullSnapshots:snapshots}));
+  }finally{app.close();}
+  function baseFor(result){return {contractHash:result.contractHash,expectedRevision:result.revision,expectedStateHash:result.stateHash};}
+});

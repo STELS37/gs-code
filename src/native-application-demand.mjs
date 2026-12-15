@@ -3,6 +3,7 @@
 // revision. The full wire ABI remains available for non-demand clients.
 import {nativePresentationDemandPlan,validNativeKey} from "./native-keyed-presentation.mjs";
 import {nativeSequenceValues,isNativeSequence,nativeSequenceAt} from "./native-persistent-sequence.mjs";
+import {createNativeResidentMembership} from "./native-chunk-membership.mjs";
 import {encodeNativeValue,nativeSequenceElementType,nativeGenericSequenceType,nativeCollectionLength,nativeCollectionValues} from "./native-values.mjs";
 const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
@@ -11,7 +12,7 @@ const exact=(value,required,optional=[])=>object(value)&&required.every(k=>Objec
 export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=>undefined,keyLocator=()=>undefined,indexedMembership=()=>undefined}={}){
   const plan=nativePresentationDemandPlan(contract);
   const types=new Map([...contract.fields.map(f=>["state."+f.name,f.type]),...contract.views.map(v=>["view."+v.name,v.type])]);
-  const members=new Map(),current=new Map();
+  const members=new Map(),current=new Map(),resident=createNativeResidentMembership();
   function membership(binding){
     const value=read(binding);
     if(!isNativeSequence(value))invalid("Expected collection sequence");
@@ -20,7 +21,7 @@ export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=
     const old=previous===undefined?undefined:members.get(previous);
     let index=members.get(value);
     if(!index){
-      const order=orderOf(value);
+      const order=orderOf(value)??resident.order(value);
       // An established exclusive unordered index can update directly;
       // repeating a speculative uniqueness proof would reread unrelated leaves.
       const direct=old?.users===1&&old.chunkIndex&&order==="unordered"?undefined:keyLocator(value);
@@ -39,7 +40,8 @@ export function createNativeApplicationDemand(contract,read,invalid,{orderOf=()=
           positions:{get:locate},users:0};
         members.set(value,index);
       }else{
-        const chunkIndex=indexedMembership(value,old?.users===1?old.chunkIndex:undefined);
+        const prior=old?.users===1?old.chunkIndex:undefined,
+          chunkIndex=indexedMembership(value,prior)??resident.indexed(value,prior);
         if(chunkIndex)index={keys:chunkIndex.keys,positions:chunkIndex.positions,chunkIndex,users:0};
         else{
           const keys=[],positions=new Map();
