@@ -78,3 +78,12 @@ fn record_slice_end() -> ints ensures result==ints(76,137,238);
 // A zero-owned region is anonymous memory, not an input payload.
 // Read only subsequent regions; the same region vector is passed.
 fn record_read_tail() -> ints ensures result==ints(76,137,238,76,1,246,76,137,226,76,41,242);
+
+// Load a physical register lane from the checked record vector. Pointer
+// lanes hold offsets until the whole input extent has been admitted and
+// mapped. Adding the retained arena base here does not copy the payload.
+fn record_register_lane(register:int,pointer:bool) -> ints
+  ensures result==(let low=register>=8 ? register-8 : register,
+    load=ints(register>=8 ? 76 : 72,139,132+8*low,36,-1) in
+    pointer ? ints_concat(load,ints(register>=8 ? 77 : 76,1,232+low)) : load);
+fn record_register_call() -> ints ensures result==ints(232,-2);

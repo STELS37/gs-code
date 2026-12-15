@@ -19,11 +19,11 @@ function checkKernel(program,name,bytes,proofCacheDir,observation){
   }
   invalid("unverified kernel "+name+": "+failures.join("; "));
 }
-export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regionOptions,observation}={}){
+export function verifyNativeLinuxExecutable(input,name,image,{proofCacheDir,regionOptions,observation,selfhost=false,isolate}={}){
   const validated=validateNativeProgram(input);
   if(linuxUsesRegions(validated,name)){
     if(observation!==undefined)invalid("scalar observation needs fixed input coordinates");
-    return verifyNativeLinuxRegions(validated,name,image,regionOptions);
+    return verifyNativeLinuxRegions(validated,name,image,{...regionOptions,...(selfhost?{backend:"source"}:{}),isolate});
   }
   if(regionOptions!==undefined)throw new Error("Region options require a collection or text entry");
   const {program,fn,guard,guardName,fixedProjection}=linuxExecutableDomain(validated,name,{observation});

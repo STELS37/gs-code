@@ -4,6 +4,8 @@
 import {createHash} from "node:crypto";
 import {checkNativeLinuxElfHeader} from "./native-machine-linux-header-verify.mjs";
 import {linuxRegionPlan} from "./native-machine-linux-regions-domain.mjs";
+import {verifyNativeRegionMachine} from "./native-machine-region-verify.mjs";
+import {linuxBorrowedRegionPlan} from "./native-machine-linux-borrowed-domain.mjs";
 
 const invalid=m=>{throw new Error("GS Linux regions image: "+m);};
 const digest=b=>createHash("sha256").update(b).digest("hex");
@@ -12,7 +14,7 @@ export function checkLinuxRegionImage(plan,image){
   if(!(image instanceof Uint8Array))invalid("expected executable bytes");
   const b=Buffer.from(image),entry=176;
   checkNativeLinuxElfHeader(b);
-  const {program,fn,projected,guardName,regions,scalars,kind,width,domains,kernel,headerBytes,frameBytes,outputSlice,zeroOwned}=plan;
+  const {program,fn,projected,guardName,regions,scalars,kind,width,domains,kernel,headerBytes,frameBytes,borrowed,outputSlice,zeroOwned}=plan;
   let p=entry;
   function take(...words){
     const bytes=Buffer.from(words);
@@ -56,7 +58,7 @@ export function checkLinuxRegionImage(plan,image){
     take(0x48,0x39,0xc8);rejections.push(relative(0x0f,0x87));
     take(0x48,0x89,0x84,0x24);imm(headerBytes+i*16);
     take(0x4c,0x89,0xa4,0x24);imm(headerBytes+i*16+8);
-    take(0x48,0xc1,0xe0,Math.log2(width),0x49,0x01,0xc4,0x49,0x39,0xcc);
+    take(0x48,0xc1,0xe0,Math.log2(borrowed?regions[i].width:width),0x49,0x01,0xc4,0x49,0x39,0xcc);
     rejections.push(relative(0x0f,0x87));
     if(!i)take(0x4d,0x89,0xe6);
   }
@@ -77,9 +79,18 @@ export function checkLinuxRegionImage(plan,image){
   else take(0x4c,0x89,0xee,0x4c,0x89,0xe2);
   transfer(0,true);
   function invoke(name){
-    take(0x4c,0x89,0xef,0x4c,0x89,0xe6,0x48,0x8d,0x94,0x24);imm(headerBytes);
-    calls.push({name,target:relative(0xe8)});
-    take(0x48,0x85,0xd2);rejections.push(relative(0x0f,0x85));
+    if(borrowed){
+      for(const {register,offset,pointer} of borrowed.lanes){
+        const low=register&7;
+        take(register>=8?0x4c:0x48,0x8b,0x84|low<<3,0x24);imm(offset);
+        if(pointer)take(register>=8?0x4d:0x4c,0x01,0xe8|low);
+      }
+      calls.push({name,target:relative(0xe8)});
+    }else{
+      take(0x4c,0x89,0xef,0x4c,0x89,0xe6,0x48,0x8d,0x94,0x24);imm(headerBytes);
+      calls.push({name,target:relative(0xe8)});
+      take(0x48,0x85,0xd2);rejections.push(relative(0x0f,0x85));
+    }
   }
   if(guardName){invoke(guardName);take(0x48,0x85,0xc0);rejections.push(relative(0x0f,0x84));}
   invoke(fn.name);
@@ -105,6 +116,27 @@ export function checkLinuxRegionImage(plan,image){
   const io=p;exit(2);const reject=p;exit(3);const allocation=p;exit(4);
   if(errors.some(x=>x!==io)||rejections.some(x=>x!==reject)||allocations.some(x=>x!==allocation))
     invalid("error branch target");
+  if(borrowed){
+    const computationAt=calls.at(-1).target,admissionAt=guardName?calls[0].target:undefined;
+    if(guardName?admissionAt!==p||computationAt<=p:computationAt!==p)
+      invalid("borrowed kernel entry relocation");
+    const admission=guardName?verifyNativeRegionMachine(borrowed.guardProgram,guardName,b.subarray(admissionAt,computationAt)):null,
+      computation=verifyNativeRegionMachine(program,fn.name,b.subarray(computationAt));
+    return {schema:"gs-code/native-linux-regions-v1",status:"verified",target:"linux-x86_64-elf",
+      semanticHash:program.semanticHash,function:fn.name,imageHash:digest(b),bytes:b.length,
+      entry:{offset:entry,bytes:p-entry,verification:"independent-protocol-decoder"},
+      input:{header:"u64-le",regions:regions.map(r=>({name:r.name,type:r.type,encoding:r.kind+"-le"})),
+        scalars:scalars.map(s=>({name:s.name,type:s.type,encoding:s.type==="bool"?"u64-0-or-1":"i64-le"})),
+        layout:"region counts, scalar words, contiguous region payloads",maximumRegionBytes:0xffffffff,
+        lanes:borrowed.layout.lanes},
+      output:{type:"int",encoding:"i64-le",bytes:8},
+      exitCodes:{success:0,io:2,admissionOrRepresentation:3,allocation:4},
+      admission:admission?{offset:admissionAt,bytes:computationAt-admissionAt,evidence:admission}:null,
+      computation:{offset:computationAt,bytes:b.length-computationAt,evidence:computation},
+      options:{backend:"source"},
+      runtime:{interpreter:false,dynamicLinker:false,libc:false,systemCalls:["read","mmap","write","exit"],
+        arenaMappings:1,intermediateCopies:0}};
+  }
   if(calls.some(c=>c.target!==p+kernel.entrypoints[c.name]))invalid("kernel entry relocation");
   if(!b.subarray(p).equals(Buffer.from(kernel.bytes)))invalid("record body differs from canonical lowering");
   return {
@@ -129,5 +161,13 @@ export function checkLinuxRegionImage(plan,image){
   };
 }
 export function verifyNativeLinuxRegions(input,name,image,options={}){
-  return checkLinuxRegionImage(linuxRegionPlan(input,name,options),image);
+  const {backend,...physical}=options;
+  if(backend!==undefined&&backend!=="source")invalid("unknown region backend");
+  if(backend==="source"){
+    if(Object.keys(physical).some(k=>k!=="isolate"&&physical[k]!==undefined))invalid("incompatible source region options");
+    const result=checkLinuxRegionImage(linuxBorrowedRegionPlan(input,name),image,{isolate:physical.isolate});
+    if(physical.isolate&&!result.runtime.isolation)invalid("requested effect boundary was not established");
+    return result;
+  }
+  return checkLinuxRegionImage(linuxRegionPlan(input,name,options),image,{isolate:options.isolate});
 }

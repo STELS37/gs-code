@@ -7,8 +7,13 @@ import {buildNativeLinuxElf,createLinuxTemplateLinker} from "./native-machine-li
 import {checkLinuxRegionImage} from "./native-machine-linux-regions-verify.mjs";
 
 export function compileNativeLinuxRegions(input,name,options={}){
-  const plan=linuxRegionPlan(input,name,options);
-  const {fn,guardName,regions,scalars,width,kernel,headerBytes,frameBytes,outputSlice,zeroOwned}=plan;
+  const plan=linuxRegionPlan(input,name,options),image=linkLinuxRegionPlan(plan,options);
+  return {image,manifest:checkLinuxRegionImage(plan,image,{isolate:options.isolate})};
+}
+
+// One physical transport and memory owner for both machine projections.
+export function linkLinuxRegionPlan(plan,options={}){
+  const {fn,guardName,regions,scalars,width,kernel,headerBytes,frameBytes,borrowed,outputSlice,zeroOwned}=plan;
   const link=createLinuxTemplateLinker(),{emit,mark}=link;
   const reject="reject",ioFailure="io",allocationFailure="allocation";
   function transfer(fd,dynamic){
@@ -18,13 +23,20 @@ export function compileNativeLinuxRegions(input,name,options={}){
     emit(gs.record_io(),fd,loop,ioFailure,loop);
     if(dynamic)mark(done);
   }
+  function invoke(label){
+    if(borrowed){
+      for(const lane of borrowed.lanes)
+        emit(gs.record_register_lane(BigInt(lane.register),lane.pointer),lane.offset);
+      emit(gs.record_register_call(),label);
+    }else emit(gs.record_call(),headerBytes,label,reject);
+  }
   const stages=[
     ()=>{emit(gs.record_frame(),frameBytes);emit(gs.record_header(),headerBytes);transfer(0,false);},
     ()=>{
       emit(gs.record_init());
       for(let i=0;i<regions.length;i++){
         emit(gs.record_load(),i*8);
-        emit(gs.record_region(),reject,headerBytes+i*16,headerBytes+i*16+8,Math.log2(width),reject);
+        emit(gs.record_region(),reject,headerBytes+i*16,headerBytes+i*16+8,Math.log2(borrowed?regions[i].width:width),reject);
         if(!i)emit(gs.record_first());
       }
       for(let i=0;i<scalars.length;i++){
@@ -36,8 +48,8 @@ export function compileNativeLinuxRegions(input,name,options={}){
     ()=>emit(gs.record_map(),allocationFailure),
     ()=>{emit(zeroOwned?gs.record_read_tail():gs.record_payload(false));transfer(0,true);},
     ()=>{
-      if(guardName){emit(gs.record_call(),headerBytes,"guard",reject);emit(gs.record_admit(),reject);}
-      emit(gs.record_call(),headerBytes,"kernel",reject);
+      if(guardName){invoke("guard");emit(gs.record_admit(),reject);}
+      invoke("kernel");
     },
     ()=>{
       if(outputSlice){
@@ -60,8 +72,6 @@ export function compileNativeLinuxRegions(input,name,options={}){
     stage();
   }
   if(guardName)mark("guard",kernel.entrypoints[guardName]);
-  mark("kernel",kernel.entrypoints[name]);link.append(kernel.bytes);
-  const image=buildNativeLinuxElf(link.finish());
-  const manifest=checkLinuxRegionImage(plan,image);
-  return {image,manifest};
+  mark("kernel",kernel.entrypoints[fn.name]);link.append(kernel.bytes);
+  return buildNativeLinuxElf(link.finish(),{isolate:options.isolate,memory:true});
 }

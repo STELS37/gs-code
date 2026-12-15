@@ -676,7 +676,36 @@
                 "node",
                 "--test",
                 "test/native-machine-region.test.mjs"
-              ]
+              ],
+              "executable": {
+                "compile": [
+                  "node",
+                  "src/cli.mjs",
+                  "native-linux",
+                  "source.gs",
+                  "f",
+                  "gs-app",
+                  "--selfhost"
+                ],
+                "verify": [
+                  "node",
+                  "src/cli.mjs",
+                  "native-linux-check",
+                  "source.gs",
+                  "f",
+                  "gs-app",
+                  "--selfhost"
+                ],
+                "regionOptions": {
+                  "backend": "source"
+                },
+                "input": "u64-le counts, scalar words, mixed i64-le and u16-le region payloads",
+                "test": [
+                  "node",
+                  "--test",
+                  "test/native-machine-linux-borrowed.test.mjs"
+                ]
+              }
             },
             "entries": [
               "frontend_tokens",
@@ -1277,5 +1306,5 @@
       ]
     ]
   },
-  "identity": "ff710e2be7ea1d35233017c648c6588dc9646cc6f2b5f45a9c2f26df4d3710a5"
+  "identity": "90b782aa3b6aae60c50aff150a7621b472fe7603b8ac0f21f15732b7d579fc4a"
 }

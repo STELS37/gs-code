@@ -9,12 +9,18 @@ import {compileNativeSelfhostImage} from "./native-machine-selfhost.mjs";
 import {validateNativeProgram} from "./native-language.mjs";
 import {linuxUsesRegions} from "./native-machine-linux-regions-domain.mjs";
 import {compileNativeLinuxRegions} from "./native-machine-linux-regions.mjs";
+import {compileNativeLinuxBorrowed} from "./native-machine-linux-borrowed.mjs";
 
-export function compileNativeLinuxExecutable(input,name,{proofCacheDir,optimize=true,objective="latency",rewrites,regionOptions,selfhost=false}={}){
+export function compileNativeLinuxExecutable(input,name,{proofCacheDir,optimize=true,objective="latency",rewrites,regionOptions,selfhost=false,isolate=false,source}={}){
   if(typeof selfhost!=="boolean")throw new Error("Invalid self-host machine selection");
   const validated=validateNativeProgram(input);
   if(linuxUsesRegions(validated,name)){
-    if(selfhost)throw new Error("Self-host machine emission currently expects a scalar integer entry");
+    const {backend,...physical}=regionOptions??{};
+    if(backend!==undefined&&backend!=="source")throw new Error("Unknown Linux region backend");
+    if(selfhost||backend==="source"){
+      if(Object.values(physical).some(v=>v!==undefined))throw new Error("Incompatible source region options");
+      return compileNativeLinuxBorrowed(validated,name,{isolate,source});
+    }
     return compileNativeLinuxRegions(validated,name,regionOptions);
   }
   if(regionOptions!==undefined)throw new Error("Region options require a collection or text entry");

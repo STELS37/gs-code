@@ -443,8 +443,24 @@ count before reading memory. Empty and out-of-range observations
 return the source fallback (minus one for text). The independent
 decoder verifies the physical branch, element width, pointer/count
 pair and exact scalar refinement. Raw register entry requires the
-caller to supply readable extents and satisfy source preconditions;
-it is not the existing stdin/stdout region ELF transport.
+caller to supply readable extents and satisfy source preconditions.
+
+The same kernel and a separately verified native admission guard can
+now be deployed through the existing Linux region transport:
+
+```sh
+node src/cli.mjs native-linux source.gs f /tmp/gs-app --selfhost
+node src/cli.mjs native-linux-check source.gs f /tmp/gs-app --selfhost
+```
+
+The source backend also accepts region options `{"backend":"source"}`.
+The input has u64-le region counts in declaration order, then scalar
+words in declaration order, then contiguous region payloads in the
+same region order (i64-le integers, u16-le text). Its one mapped
+arena supplies the native pointer/count lanes without another copy.
+Source requirements are compiled as a separate total guard and
+checked before computation. The ELF decoder independently establishes
+the transport, guard and computation against the original program.
 
 The module projection adds declaration ranges, exact symbol interning and
 the function-name index in the same native arena:

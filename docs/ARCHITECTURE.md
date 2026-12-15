@@ -1852,8 +1852,33 @@ obligations for every machine index and comparison are checked,
 including inactive arithmetic paths. The caller supplies readable
 immutable extents and satisfies the original source preconditions;
 this raw register ABI does not itself allocate or own external
-regions. Dynamic structured region layouts and collection-valued
-results remain subsequent physical projections.
+regions.
+
+The autonomous Linux source backend is a projection of the existing
+region entry protocol, not a second IO runtime. It retains actual
+element counts and byte offsets in the shared record vector, using
+each region's own element width. After the cumulative extent check
+and one mapping, the source payload is read directly into its final
+extent. At invocation the register lanes are loaded in logical
+declaration order, with arena-relative offsets resolved to pointers.
+The GS byte fragments generate the lane loads; the independent
+entry decoder reconstructs them from the source type layout.
+
+The source's original requirements become a separate total integer
+guard. The native source compiler emits its bytes from the original
+requirement spans; canonical typed guard identity is independently
+established before linking. The guard's proof does not assume the
+requirements it is intended to establish. At verification, the
+decoder discovers both kernel boundaries from checked call targets,
+then proves each actual body by bounded-region refinement. It does
+not replay or compare against a preferred machine emission. The
+standard executable compiler and checker select this projection with
+`selfhost` or `regionOptions.backend = "source"`. Typed IR export
+uses the existing lossless source renderer and checks the round-trip
+semantic hash before native compilation.
+
+Dynamic structured region layouts and collection-valued results
+remain subsequent physical projections.
 
 The observation compiler adds one result-coordinate ordinal to the
 source input header. It uses the same signature tree, appends a demand

@@ -1,9 +1,10 @@
 // Generated from canonical GS Code IR. Regenerate from the GS source.
-export const semanticHash="6d1152d6f5b7ddd5bcbe5bfcf66076c518bf38a44fedc10df64a4cceb188cb86";
+export const semanticHash="947ac8ff261670138c91ac36e31d994b2043a0843908eb65a477112492cbe12d";
 export class NativeCompiledPreconditionError extends Error {
   constructor(callee,values){super("GS precondition failed for "+callee);this.name="NativeCompiledPreconditionError";this.callee=callee;this.argumentsMap=values;}
 }
 function ints(...values){return Object.freeze(values);}
+function ints_concat(a,b){return Object.freeze(a.concat(b));}
 function f0(){
   return ints((72n),(129n),(236n),(-1n));
 }
@@ -115,4 +116,10 @@ function f35(){
 function f36(){
   return ints((76n),(137n),(238n),(76n),(1n),(246n),(76n),(137n),(226n),(76n),(41n),(242n));
 }
-export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["record_frame",f0],["record_header",f1],["record_init",f2],["record_load",f3],["record_store",f4],["record_region",f5],["record_first",f6],["record_bool",f7],["record_map",f8],["record_payload",f9],["record_empty",f10],["record_fd",f11],["record_io",f12],["record_call",f13],["record_admit",f14],["record_result",f15],["record_plan",f16],["record_affine",f17],["record_immediate",f18],["record_limit",f19],["record_slot_limit",f20],["record_total",f21],["record_add_slot",f22],["record_sub_slot",f23],["record_select_region",f24],["record_view",f25],["record_view_fixed",f26],["record_embed",f27],["record_word",f28],["record_not_one",f29],["record_positive",f30],["record_jump",f31],["record_frontend_plan",f32],["record_slice_bounds",f33],["record_slice_byte",f34],["record_slice_end",f35],["record_read_tail",f36]])));
+function f37(p0,p1){
+  return (p1?ints_concat(ints(((p0>=(8n))?(76n):(72n)),(139n),((132n)+((8n)*((p0>=(8n))?(p0-(8n)):p0))),(36n),(-1n)),ints(((p0>=(8n))?(77n):(76n)),(1n),((232n)+((p0>=(8n))?(p0-(8n)):p0)))):ints(((p0>=(8n))?(76n):(72n)),(139n),((132n)+((8n)*((p0>=(8n))?(p0-(8n)):p0))),(36n),(-1n)));
+}
+function f38(){
+  return ints((232n),(-2n));
+}
+export const nativeFunctions=Object.freeze(Object.assign(Object.create(null),Object.fromEntries([["record_frame",f0],["record_header",f1],["record_init",f2],["record_load",f3],["record_store",f4],["record_region",f5],["record_first",f6],["record_bool",f7],["record_map",f8],["record_payload",f9],["record_empty",f10],["record_fd",f11],["record_io",f12],["record_call",f13],["record_admit",f14],["record_result",f15],["record_plan",f16],["record_affine",f17],["record_immediate",f18],["record_limit",f19],["record_slot_limit",f20],["record_total",f21],["record_add_slot",f22],["record_sub_slot",f23],["record_select_region",f24],["record_view",f25],["record_view_fixed",f26],["record_embed",f27],["record_word",f28],["record_not_one",f29],["record_positive",f30],["record_jump",f31],["record_frontend_plan",f32],["record_slice_bounds",f33],["record_slice_byte",f34],["record_slice_end",f35],["record_read_tail",f36],["record_register_lane",f37],["record_register_call",f38]])));
