@@ -2,6 +2,7 @@
 // owns when these operators are actually reached; this algebra owns only
 // the facts needed to reuse their results. No old sequence is retained.
 import {createHash} from "node:crypto";
+import {nativeLazyOperators,nativeStrictOperators} from "./native-semantics.mjs";
 import {isNativeSequence,nativeSequenceAt,visitNativeSequenceDifferences} from "./native-persistent-sequence.mjs";
 import {nativeRecordValueObject,nativeGenericSequenceType,nativeSequenceElementType,nativeEqual,nativeCollectionLength,nativeCollectionAt} from "./native-values.mjs";
 
@@ -65,9 +66,21 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
     }
     return true;
   }
+  // The scalar evaluator can pass the exact result of the physical
+  // lookup, including absence. Recording it does not read the cell again.
+  function observePoint(trace,index,value){
+    if(trace.whole)return "whole";
+    if(Number.isSafeInteger(index)&&index>=0&&index<4294967295){
+      point(trace,index,value);return trace.whole?"whole":index;
+    }
+  }
+  function observeLength(trace,length){
+    if(trace.whole)return "whole";
+    trace.length=length;return "length";
+  }
   function observe(trace,sequence,op,values){
     if(trace.whole)return "whole";
-    if((op==="ints_len"||op==="seq_len")&&values[0]===sequence){trace.length=nativeCollectionLength(sequence);return "length";}
+    if((op==="ints_len"||op==="seq_len")&&values[0]===sequence)return observeLength(trace,nativeCollectionLength(sequence));
     if((op==="ints_get"||op==="seq_get")&&values[0]===sequence){
       const index=Number(values[1]);
       // Outside the representable domain, fallback is independent of
@@ -80,7 +93,65 @@ export function createNativeSequenceObservations({maxBytes=64*1024,valueBytes,on
     }
     if(values.includes(sequence)){whole(trace);return "whole";}
   }
-  return Object.freeze({create,whole,merge,valid,observe});
+  return Object.freeze({create,whole,merge,valid,observe,observePoint,observeLength});
+}
+
+// Lower the already expanded, total typed scalar graph once to
+// positional continuations. This is a transitional host execution plan,
+// not a second arithmetic language: strict/lazy operators are the
+// generated GS semantic kernel. Collection reads preserve eager index
+// and fallback evaluation and report the exact physical value once.
+// The occurrence budget bounds expanded execution of shared subtrees;
+// complex graphs remain on the ordinary evaluator.
+export function compileNativeObservedTerm(root,parameters){
+  const slots=new Map(parameters.map((p,i)=>[p.name,i])),plans=new Map();
+  let work=0;
+  function lower(e,depth=0){
+    if(depth>128||++work>2048)return;
+    if(plans.has(e))return plans.get(e);
+    let run,cost=1;
+    if(e.op==="literal"&&["int","bool"].includes(e.type)){
+      const v=e.type==="int"?BigInt(e.value):e.value;run=()=>v;
+    }else if(e.op==="var"&&slots.has(e.name)){
+      const i=slots.get(e.name);run=state=>state[i];
+    }else{
+      const children=(e.args??[]).map(a=>lower(a,depth+1));
+      if(children.some(p=>!p))return;
+      cost+=children.reduce((n,p)=>n+p.cost,0);
+      if(cost>4096)return;
+      const [a,b,c]=children.map(p=>p.run);
+      if(e.op==="ints_get"&&children.length===3){
+        run=(s,observe)=>{
+          const values=a(s,observe),index=Number(b(s,observe)),fallback=c(s,observe);
+          if(observe?.get)return observe.get(values,index)??fallback;
+          const value=nativeSequenceAt(values,index);
+          observe?.point(values,index,value);
+          return value??fallback;
+        };
+      }else if(e.op==="ints_len"&&children.length===1){
+        run=(s,observe)=>{
+          const values=a(s,observe),length=values.length;
+          observe?.length(values,length);return BigInt(length);
+        };
+      }else if(nativeLazyOperators[e.op]&&children.length>=2){
+        const selection=nativeLazyOperators[e.op];
+        run=(s,observe)=>{
+          const guard=a(s,observe),next=selection[guard?1:0];
+          return next===0?guard:children[next].run(s,observe);
+        };
+      }else{
+        const rule=nativeStrictOperators[e.op];
+        if(!rule||!e.args.every(x=>["int","bool"].includes(x.type)))return;
+        const fn=typeof rule==="function"?rule:rule[e.args[0].type];
+        if(!fn||fn.length!==children.length)return;
+        if(children.length===1)run=(s,observe)=>fn(a(s,observe));
+        else if(children.length===2)run=(s,observe)=>fn(a(s,observe),b(s,observe));
+        else return;
+      }
+    }
+    const plan={run,cost};plans.set(e,plan);return plan;
+  }
+  return lower(root)?.run;
 }
 
 // Compact hierarchical coverage of observed ordinal points. The

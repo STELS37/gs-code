@@ -2302,3 +2302,86 @@ test("shared packed evidence respects a tight budget while retaining exact repea
   }finally{demand.close();}
   assert.equal(resources.stats().estimatedBytes,0);
 });
+
+test("prepared observed scalar plans preserve strict reads, lazy branches and arbitrary integer values",async()=>{
+  const {compileNativeObservedTerm}=await import("../src/native-read-observation.mjs");
+  const {nativeArguments,evaluateNative}=await import("../src/native-language.mjs");
+  const p=graph([
+    "fn f(v:int,i:int,t:ints,u:ints,k:int)->int=(v<0 || i<0)?ints_get(t,v,ints_get(u,i,7)):(v==0 && k!=0?ints_len(t):-(ints_get(t,ints_get(u,v,-1),k)*k)+v-i);"
+  ].join("\n")),fn=p.functions[0],run=compileNativeObservedTerm(fn.body,fn.parameters);
+  assert.equal(typeof run,"function");
+  const wide=1n<<210n,values=[-wide,-7n,-1n,0n,1n,3n,5n,wide],t=[wide,0n,-wide,17n],u=[3n,2n,-1n,wide],
+    functions=new Map(p.functions.map(f=>[f.name,f]));
+  for(const v of values)for(const i of [-1n,0n,3n,wide])for(const k of [0n,-7n,wide]){
+    const env=nativeArguments(fn,{v,i,t,u,k}),read=[],ordinary=[];
+    const expected=evaluateNative(fn.body,env,functions,{observe(op,args){
+      if(op==="ints_get")ordinary.push(["point",args[0],Number(args[1]),args[0][Number(args[1])]]);
+      else if(op==="ints_len")ordinary.push(["length",args[0],args[0].length]);
+    }});
+    const actual=run([...env.values()],{
+      point:(s,i,v)=>read.push(["point",s,i,v]),
+      length:(s,n)=>read.push(["length",s,n])
+    });
+    assert.equal(actual,expected);
+    assert.deepEqual(read,ordinary);
+    assert.equal(run([...env.values()]),expected);
+  }
+});
+
+test("resident prepared plans and one-shot direct execution select evidence only for a useful owner",()=>{
+  const p=graph([
+    "fn gather(x:int,i:int,t:ints)->int=ints_get(t,x,-1);",
+    "fn lookup(s:ints,t:ints)->ints=map_ints(gather,s,t);",
+    "fn step(a:int,v:int,i:int,t:ints)->int=a+ints_get(t,v,0)*i;",
+    "fn direct(s:ints,t:ints)->int=fold(step,s,7,t);",
+    "fn chain(s:ints,t:ints,u:ints)->int=fold(step,s,11,lookup(t,u));"
+  ].join("\n")),n=4096,
+    s=Array.from({length:n},(_,i)=>String(i%512)),
+    t=Array.from({length:n},(_,i)=>String(i%1024)),
+    u=Array.from({length:n},(_,i)=>String(i%19-9)),
+    initial={s,t,u},req=[namedRequest("chain",{s:"s",t:"t",u:"u"})],
+    reference=()=>s.reduce((a,v,i)=>a+BigInt(u[Number(t[Number(v)])]??0)*BigInt(i),11n);
+  const options={resources:false,maxMemoBytes:4*1024*1024};
+  const direct=runNativeSequenceDemand(p,req,{initial},options),e=direct.epochs[0].execution;
+  assert.equal(direct.epochs[0].values[0],reference());
+  assert.equal(e.observedDirectDemands,2);assert.equal(e.observedDirectRows,2*n);
+  assert.equal(e.observedPackedPoints,0);assert.equal(direct.execution.sharedEvidenceBytes??0,0);
+  const previous=runNativeSequenceDemand(p,req,{initial},{...options,observedScalarPlans:false});
+  assert.deepEqual(previous.epochs[0].values,direct.epochs[0].values);
+  assert.equal(previous.epochs[0].execution.observedStepEvaluations,2*n);
+  const demand=createNativeRevisionDemand(options);
+  try{
+    let r=demand.run(p,req,{initial});
+    assert.equal(r.epochs[0].values[0],reference());
+    assert.equal(r.epochs[0].execution.observedScalarPlanRows,2*n);
+    assert.equal(r.epochs[0].execution.observedPhysicalReads,2*n);
+    assert.ok(r.execution.sharedEvidenceBytes>0);
+    u[17]="99";
+    r=demand.run(p,req,{baseSequenceRevision:r.sequenceRevision,deltas:[{u:{length:n,edits:[[17,1,["99"]]]}}]});
+    assert.equal(r.epochs[0].values[0],reference());
+    assert.equal(r.epochs[0].execution.observedScalarPlanRows,12);
+    assert.equal(r.epochs[0].execution.observedPhysicalReads,12);
+    demand.resize(0);
+    r=demand.run(p,req,{baseSequenceRevision:r.sequenceRevision});
+    assert.equal(r.epochs[0].values[0],reference());
+    assert.equal(r.epochs[0].execution.observedDirectRows,2*n);
+    assert.equal(r.execution.retainedBytes,0);
+  }finally{demand.close();}
+});
+
+test("request-local immutable cursors read exact values across leaf boundaries and revisions",async()=>{
+  const {createNativeSequenceReader,persistentNativeSequence,nativeSequenceAt,nativeSequenceSplice,lazyNativeSequence}
+    =await import("../src/native-persistent-sequence.mjs");
+  const raw=Array.from({length:4167},(_,i)=>i%73===0?1n<<190n:BigInt(i-1000));
+  const base=persistentNativeSequence(raw),
+    next=nativeSequenceSplice(base,127,257,[17n,-19n,1n<<256n]),
+    lazy=lazyNativeSequence(raw.length,(start,count)=>raw.slice(start,start+count));
+  for(const value of [base,next,lazy,Object.freeze([1n,2n]),persistentNativeSequence([])]){
+    const read=createNativeSequenceReader(value);
+    let seed=0x127e73d5;
+    const indices=[-1,NaN,Infinity,0,127,128,129,255,256,257,value.length-1,value.length,4294967295,
+      ...Array.from({length:1500},()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%(value.length+3)-1;})];
+    for(const index of indices)assert.equal(read(index),nativeSequenceAt(value,index));
+    for(let index=value.length-1;index>=0;index--)assert.equal(read(index),nativeSequenceAt(value,index));
+  }
+});

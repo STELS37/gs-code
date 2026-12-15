@@ -163,6 +163,26 @@ export function nativeSequenceAt(values,index){
   if(!Number.isSafeInteger(index)||index<0||index>=values.length)return undefined;
   return isNativePersistentStorage(values)?at(roots.get(values),index):values[index];
 }
+// A request-local physical cursor retains only an already owned leaf
+// reference and its ordinal interval. Lazy leaf values remain under
+// their original owner's cache; no cell buffer is duplicated or pinned.
+export function createNativeSequenceReader(values){
+  if(!isNativePersistentStorage(values))return index=>nativeSequenceAt(values,index);
+  const root=roots.get(values),size=values.length;
+  let leaf=null,start=0,end=0;
+  return index=>{
+    if(!Number.isSafeInteger(index)||index<0||index>=size)return undefined;
+    if(leaf&&index>=start&&index<end)return at(leaf,index-start);
+    let node=root,offset=index;
+    while(node.height!==1){
+      const left=node.left,n=left.length;
+      if(offset<n)node=left;
+      else{offset-=n;node=node.right;}
+    }
+    leaf=node;start=index-offset;end=start+node.length;
+    return at(node,offset);
+  };
+}
 export function nativeSequenceSet(values,index,value){
   return setStorage(values,index,value,false);
 }

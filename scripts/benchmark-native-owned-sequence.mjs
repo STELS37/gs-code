@@ -5,6 +5,7 @@ import {performance} from "node:perf_hooks";
 import {compileNative,runNativeProgram,nativeArguments} from "../src/native-language.mjs";
 import {tryNativeOwnedRegion} from "../src/native-owned-sequence.mjs";
 import {runNativeBatch,createNativeRevisionDemand} from "../src/native-computation.mjs";
+import {runNativeSequenceDemand} from "../src/native-sequence-demand.mjs";
 import {createNativeResourcePool} from "../src/native-resources.mjs";
 
 const pair=[
@@ -589,7 +590,8 @@ if(process.argv.includes("--observed-graph")){
   ].join("\n"));
   const option=name=>process.argv.find(a=>a.startsWith(name+"="))?.slice(name.length+1);
   const budgetMiB=Number(option("--observed-budget-mib")??48),length=option("--observed-length"),
-    only=process.argv.includes("--observed-only"),measureHeap=process.argv.includes("--observed-heap");
+    only=process.argv.includes("--observed-only"),measureHeap=process.argv.includes("--observed-heap"),
+    comparePlans=process.argv.includes("--observed-scalar-compare");
   if(!Number.isFinite(budgetMiB)||budgetMiB<=0||length&&(!Number.isSafeInteger(Number(length))||Number(length)<4096)||
     measureHeap&&!global.gc)throw new Error("Invalid observed benchmark options; heap measurement requires --expose-gc");
   const memory=()=>{global.gc();global.gc();const m=process.memoryUsage();return m.heapUsed+m.arrayBuffers;};
@@ -601,7 +603,8 @@ if(process.argv.includes("--observed-graph")){
         {function:"chain",sequenceBindings:{s:"s",t:"t",u:"u"},arguments:{}}];
     function trial(observedBlocks){
       const resources=createNativeResourcePool({maxBytes:Math.max(64,budgetMiB)*1024*1024}),
-        demand=createNativeRevisionDemand({resources,maxMemoBytes:Math.floor(budgetMiB*1024*1024),observedBlocks}),
+        demand=createNativeRevisionDemand({resources,maxMemoBytes:Math.floor(budgetMiB*1024*1024),
+          observedBlocks:comparePlans||observedBlocks,observedScalarPlans:comparePlans?observedBlocks:true}),
         state={s:s.slice(),t:initial.slice(),u:data.slice()},unused=[],used=[];
       const expected=()=>state.s.reduce((a,x,i)=>{
         const j=Number(x),v=workload==="direct"?state.u[j]:state.u[Number(state.t[j])];
@@ -611,7 +614,8 @@ if(process.argv.includes("--observed-graph")){
       function measure(r){
         const e=r.value.epochs[0].execution;
         return {ms:r.ms,steps:e.observedStepEvaluations,points:e.observedPointChecks,
-          repaired:e.observedPatchedRows,reused:e.observedReusedRows+e.observedProjectionReusedRows};
+          repaired:e.observedPatchedRows,reused:e.observedReusedRows+e.observedProjectionReusedRows,
+          compiled:e.observedScalarPlanRows??0,physicalReads:e.observedPhysicalReads??0};
       }
       try{
         const before=measureHeap?memory():undefined;
@@ -635,11 +639,32 @@ if(process.argv.includes("--observed-graph")){
       unusedMs:median(xs.flatMap(x=>x.unused.map(e=>e.ms))),unusedSteps:xs[0].unused.map(e=>e.steps),
       usedMs:median(xs.flatMap(x=>x.used.map(e=>e.ms))),usedSteps:xs[0].used.map(e=>e.steps),
       usedPointChecks:xs[0].used.map(e=>e.points),usedRepairs:xs[0].used.map(e=>e.repaired),
+      compiledRows:xs[0].cold.compiled,physicalReads:xs[0].cold.physicalReads,
       retainedBytes:median(xs.map(x=>x.bytes)),evidenceBytes:median(xs.map(x=>x.evidenceBytes)),
       evidenceNodes:median(xs.map(x=>x.evidenceNodes)),evidenceHits:median(xs.map(x=>x.evidenceHits)),
       ...(measureHeap?{heapAndBuffersDelta:median(xs.map(x=>x.heapDelta))}:{})});
     const observed=summarize(samples.observed),previous=only?undefined:summarize(samples.previous);
-    console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:1,budgetMiB,observed,
-      ...(previous?{previous,unusedSpeedup:previous.unusedMs/observed.unusedMs,usedSpeedup:previous.usedMs/observed.usedMs}:{}),checked:true}));
+    let snapshot;
+    if(comparePlans&&!only){
+      const measurements={previous:[],direct:[]};
+      const expected=s.reduce((a,x,i)=>{
+        const j=Number(x),v=workload==="direct"?data[j]:data[Number(initial[j])];
+        return a+BigInt(v??0)*BigInt(i);
+      },workload==="direct"?7n:11n);
+      for(let round=0;round<5;round++)for(const enabled of round%2?[true,false]:[false,true]){
+        const measured=time(()=>runNativeSequenceDemand(p,requests,{initial:{s,t:initial,u:data}},
+          {resources:false,maxMemoBytes:Math.floor(budgetMiB*1024*1024),observedScalarPlans:enabled}));
+        const e=measured.value.epochs[0];
+        assert.equal(e.values[0],expected);
+        measurements[enabled?"direct":"previous"].push({ms:measured.ms,steps:e.execution.observedDirectRows,
+          bytes:measured.value.execution.sharedEvidenceBytes??0});
+      }
+      const stats=xs=>({ms:median(xs.map(x=>x.ms)),directRows:xs[0].steps,evidenceBytes:median(xs.map(x=>x.bytes))});
+      snapshot={previous:stats(measurements.previous),direct:stats(measurements.direct)};
+      snapshot.speedup=snapshot.previous.ms/snapshot.direct.ms;
+    }
+    console.log(JSON.stringify({workload:"observed-"+workload,length:n,requests:1,budgetMiB,comparePlans,observed,
+      ...(previous?{previous,unusedSpeedup:previous.unusedMs/observed.unusedMs,usedSpeedup:previous.usedMs/observed.usedMs}:{}),
+      ...(snapshot?{snapshot}:{}),checked:true}));
   }
 }
