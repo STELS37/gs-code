@@ -48,9 +48,14 @@ founder and originator of the GS Code project concept. This attribution
 records the project's stated origin; it is not a declaration that the
 founder authored every line of code or owns all third-party contributions.
 
-The copyright notice identifies GlobalSystem. Legal title to pre-existing
-rights is determined by applicable law and actual assignments or agreements,
-not by the repository account, a notice, or an attribution entry. The
+GlobalSystem is the personal project brand of Иван Кропотких (STELS37),
+not a separate legal entity. Where the copyright notice identifies
+GlobalSystem as the licensor of rights personally held by him, it refers
+to him as an individual. This clarification does not establish ownership
+of material whose rights are held by others, or alter prior grants.
+Legal title to pre-existing rights is determined by applicable law and
+actual assignments or agreements, not by the repository account, a notice,
+or an attribution entry. The
 [contributor agreement](../CLA.md) establishes a separate prospective
 mechanism for voluntary grants to the designated project steward and its
 lawful successors. Previous license grants remain unchanged.
