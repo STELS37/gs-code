@@ -5,7 +5,8 @@ import {evaluateNativeGraph,nativeExpressionObjectHash,shareNativeExpressionRoot
 import {countedRecurrence,polynomialStateRecurrence} from "./native-recurrence-state.mjs";
 import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
 import {hashObject} from "./snapshot.mjs";
-import {composeNativeTotalCalls} from "./native-link.mjs";
+import {composeNativeAdmittedCalls} from "./native-call-admission.mjs";
+import {projectFixedNativeExpressions,projection,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
 
 import {machineTarget} from "./native-machine-targets.mjs";
 export {machineArguments,machineRegisters,machineTargets,machineTarget} from "./native-machine-targets.mjs";
@@ -74,26 +75,61 @@ function machineCalls(program,source){
   }
   let result={fn:source};
   if(hasCalls){
-    const composed=composeNativeTotalCalls(program,source.name,{allowIterations:true});
+    const composed=composeNativeAdmittedCalls(program,source.name,{allowIterations:true});
     if(composed.status!=="equivalent")unsupported("Machine call composition: "+composed.reason);
     result={fn:Object.freeze({...source,body:composed.body,requires:Object.freeze(composed.requires)}),
-      callComposition:Object.freeze({method:"total-typed-dag-substitution-v1",specializations:composed.calls,
+      callComposition:Object.freeze({method:composed.admission?"admitted-typed-dag-substitution-v1":"total-typed-dag-substitution-v1",
+        ...(composed.admission?{admission:composed.admission}:{}),specializations:composed.calls,
         reused:composed.reused,dependencies:Object.freeze(composed.dependencies.map(Object.freeze)),
         executionHash:composed.executionHash})};
   }
   Object.freeze(result);entries.set(source,result);return result;
+}
+const fixedLowerings=new WeakMap(),fixedOperators=new Set(["record","field","variant","is_case","case_get","ints","seq","ints_len","seq_len",
+  "ints_get","seq_get","ints_concat","seq_concat","ints_set","seq_set"]);
+function machineFixedValues(fn){
+  if(fixedLowerings.has(fn))return fixedLowerings.get(fn);
+  let result={fn};
+  if(fn.resultType==="int"&&fn.parameters.every(p=>p.type==="int")&&
+    ![fn.body,...fn.requires].every(isMachineControlRegion)){
+    const seen=new Set(),pending=[fn.body,...fn.requires];
+    let structures=0;
+    while(pending.length){
+      const e=pending.pop();if(seen.has(e))continue;seen.add(e);
+      if(fixedOperators.has(e.op))structures++;
+      pending.push(...(e.args??[]));
+    }
+    if(structures){
+      try{
+        const bindings=new Map(fn.parameters.map(p=>[p.name,projection(p.type,[{op:"var",type:p.type,name:p.name}])])),
+          values=projectFixedNativeExpressions([fn.body,...fn.requires],bindings),
+          [body,...requires]=values.map(v=>v.leaves[0]);
+        if(body?.type==="int"&&requires.every(e=>e?.type==="bool")&&
+          [body,...requires].every(isMachineControlRegion)){
+          const executionHash=hashObject(["gs-code/fixed-machine-coordinates-v1",[body,...requires].map(nativeExpressionObjectHash)]);
+          result={fn:Object.freeze({...fn,body,requires:Object.freeze(requires)}),
+            fixedProjection:Object.freeze({method:"fixed-coordinate-substitution-v1",structuralNodes:structures,executionHash})};
+        }
+      }catch(error){
+        if(!(error instanceof NativeFixedProjectionUnsupported)&&!(error instanceof RangeError&&/Maximum call stack/.test(error.message)))throw error;
+      }
+    }
+  }
+  Object.freeze(result);fixedLowerings.set(fn,result);return result;
 }
 export function machineFunction(input,name,target="x86_64-sysv"){
   const abi=machineTarget(target);
   const program=validateNativeProgram(input),source=program.functions.find(f=>f.name===name);
   if(!source)throw new Error("Unknown GS function "+name);
   const {fn:composed,callComposition}=machineCalls(program,source),
-    {fn,iterations,executionHash:recurrenceHash,scale=1n}=isMachineControlRegion(composed.body)?{fn:composed}:lowerIterations(program,composed);
-  const executionHash=callComposition?hashObject(["gs-code/machine-composition-v1",callComposition.executionHash,recurrenceHash??null]):recurrenceHash;
+    {fn:scalar,fixedProjection}=machineFixedValues(composed),
+    {fn,iterations,executionHash:recurrenceHash,scale=1n}=isMachineControlRegion(scalar.body)?{fn:scalar}:lowerIterations(program,scalar);
+  const composedHash=callComposition?hashObject(["gs-code/machine-composition-v1",callComposition.executionHash,recurrenceHash??null]):recurrenceHash;
+  const executionHash=fixedProjection?hashObject(["gs-code/machine-fixed-composition-v1",composedHash??null,fixedProjection.executionHash]):composedHash;
   if(fn.resultType!=="int"||fn.parameters.some(p=>p.type!=="int")||fn.parameters.length>abi.arguments.length||
      !isMachineControlRegion(fn.body))
     unsupported("Machine lowering currently supports pure integer ring, conditional and proved polynomial recurrence functions with up to "+abi.arguments.length+" register arguments for "+abi.id);
-  return {program,fn,iterations,executionHash,scale,callComposition};
+  return {program,fn,iterations,executionHash,scale,callComposition,fixedProjection};
 }
 
 // The domain is a conservative box over representable ABI inputs. Each

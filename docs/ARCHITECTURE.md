@@ -1637,9 +1637,10 @@ regions. No intermediate serialization or host parser occurs during
 native compilation. The final code view is compacted in place through
 the existing checked record protocol. The selected declaration may
 use a direct constructive result equation instead of an explicit
-scalar body; full contract-driven synthesis, calls requiring additional
-precondition proofs, structural types and mathematical decision extraction
-still use the canonical reference frontend.
+scalar body. Direct source emission accepts scalar helper bodies with
+requirements as candidates; their execution domain is established by
+the independent verifier. Structural source parsing and full
+contract-driven synthesis still use the canonical reference frontend.
 
 The source-owned linker keeps each reachable scalar declaration as one
 template with positional formal parameters. A reverse demand pass erases
@@ -1654,6 +1655,28 @@ verification boundary re-derives total call substitution from the
 original typed program on all scalar targets. Its proof identity includes
 the reachable helper implementations, so changing a helper invalidates
 a cached result even when the caller's source hash is unchanged.
+
+When structural totality is insufficient, scalar machine composition
+constructs a call-safety obligation from the reachable original bodies
+and requirements, independently of their declared postconditions.
+The native certificate checker establishes the obligation before a
+private residual entry specializes those calls. The entry requirements
+are preserved; dependency identities and the checked obligation enter
+the machine proof identity. Both ordinary and self-host scalar
+emission use this same admission boundary.
+
+Fixed product and tagged-sum coordinates are shared by packed records,
+the wide integer arena and scalar extraction. The existing structural
+projection supplies a field or active payload directly from its
+expression graph. Finite local sequence construction, concatenation,
+selection and replacement retain immutable views; length and element
+observations materialize only the required scalar decisions. Identical
+uniform views compose into one interval and one value, even if the
+logical collection is much larger than available memory. Tests compare
+small views with the reference semantics and execute a 2^40-element
+uniform view as a scalar machine kernel using the native-v1 DAG.
+These are coordinate substitutions over already admitted pure values;
+the ordinary independent machine decoder checks their physical output.
 
 The scalar projection now accepts pure boolean comparisons, logical
 operations and conditional values inside arithmetic and lexical let

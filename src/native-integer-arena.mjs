@@ -3,7 +3,9 @@
 // and emits a canonical GS program; it never evaluates an arithmetic node.
 import {compileNative,validateNativeProgram,nativeFunctionTotal,nativeArguments} from "./native-language.mjs";
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
-import {compileNativeRecordBuffer,typedRecordCoordinates,typedRecordCoordinate} from "./native-record-buffer.mjs";
+import {compileNativeRecordBuffer} from "./native-record-buffer.mjs";
+import {typedRecordCoordinate} from "./native-value-coordinates.mjs";
+import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode} from "./native-fixed-projection.mjs";
 import {nativeRecordFields,nativeChoiceCases,variant} from "./native-values.mjs";
 import {machineValueArena} from "./native-machine-storage.mjs";
 import {machineDemandSchedule} from "./native-machine-schedule.mjs";
@@ -17,58 +19,6 @@ const limbCount=bits=>Math.max(1,Math.ceil(bits/16));
 const comparison=Object.freeze({eq:0,ne:1,lt:2,lte:3,gt:4,gte:5});
 const logic=Object.freeze({and:0,or:1,not:2});
 const kernelSource=()=>readSelfhostSource(integerArenaModule);
-// Fixed structured values use the very same canonical physical
-// coordinates as packed record regions. Only the representation of an
-// integer coordinate differs: a signed, finite limb slot.
-const coordinateCache=new Map();
-const pathKey=path=>JSON.stringify(path);
-function fixedCoordinates(type){
-  if(coordinateCache.has(type))return coordinateCache.get(type);
-  const rows=typedRecordCoordinates(type),result=rows?.every(c=>scalar(c.type)&&!c.spanRole)?
-    {rows,index:new Map(rows.map((c,i)=>[pathKey(c.path),i]))}:undefined;
-  if(coordinateCache.size>=256)coordinateCache.delete(coordinateCache.keys().next().value);
-  coordinateCache.set(type,result);return result;
-}
-function coordinates(type){
-  const plan=fixedCoordinates(type);if(!plan)fail("no fixed integer coordinates for "+type);
-  return plan.rows;
-}
-const projection=(type,leaves)=>({type,leaves});
-const scalarProjection=e=>projection(e.type,[e]);
-const term=(op,type,...args)=>({op,type,args});
-const int=n=>({op:"literal",type:"int",value:String(n)});
-const bool=value=>({op:"literal",type:"bool",value});
-const defaultLeaf=type=>type==="int"?int(0):bool(false);
-function expression(v){
-  if(!scalar(v.type))fail("expected scalar integer projection");
-  return v.leaves[0];
-}
-function coordinate(v,path){
-  const i=fixedCoordinates(v.type)?.index.get(pathKey(path));
-  if(i===undefined)fail("unknown fixed value coordinate");
-  return v.leaves[i];
-}
-function part(v,prefix,type){
-  return projection(type,coordinates(type).map(c=>coordinate(v,[...prefix,...c.path])));
-}
-function select(c,a,b){
-  if(a.type!==b.type)fail("inconsistent fixed value selection");
-  return projection(a.type,a.leaves.map((x,i)=>x===b.leaves[i]?x:term("if",x.type,c,x,b.leaves[i])));
-}
-function tagTest(value,name){
-  const ordinal=nativeChoiceCases(value.type)?.findIndex(c=>c.name===name);
-  if(ordinal===undefined||ordinal<0)fail("unknown fixed choice tag");
-  return term("eq","bool",coordinate(value,["$tag"]),int(ordinal));
-}
-function equalProjection(a,b){
-  if(scalar(a.type))return term("eq","bool",expression(a),expression(b));
-  const fields=nativeRecordFields(a.type),and=xs=>xs.reduce((x,y)=>term("and","bool",x,y),bool(true));
-  if(fields)return and(fields.map(f=>equalProjection(part(a,[f.name],f.type),part(b,[f.name],f.type))));
-  const cases=nativeChoiceCases(a.type);
-  return and([term("eq","bool",coordinate(a,["$tag"]),coordinate(b,["$tag"])),...cases.map(c=>
-    term("or","bool",term("not","bool",tagTest(a,c.name)),
-      equalProjection(part(a,["$case",c.name],c.type),part(b,["$case",c.name],c.type))))]);
-}
 function sourceFunction(input,name){
   const program=validateNativeProgram(input),fn=program.functions.find(f=>f.name===name);
   if(!fn||!fixedCoordinates(fn.resultType)||fn.parameters.some(p=>!fixedCoordinates(p.type)))
@@ -110,39 +60,12 @@ function inlineGraph(program,fn,parameters){
     const bindings=new Map(f.parameters.map((p,i)=>[p.name,args[i]]));
     const root=mapNativeExpressionGraph([f.body],(e,children)=>{
       if(e.op==="var")return bindings.get(e.name);
-      if(e.op==="literal"){
-        if(e.type==="text")return {type:"text",label:e.value};
-        if(scalar(e.type))return scalarProjection(e);
-        fail("unsupported literal in fixed integer projection");
-      }
       if(e.op==="call"){
         const callee=byName.get(e.callee);
         if(!callee||!fixedCoordinates(callee.resultType)||callee.parameters.some(p=>!fixedCoordinates(p.type)))fail("unsupported fixed value call");
         return expand(callee,children);
       }
-      if(e.op==="record"){
-        const fields=new Map();
-        for(let i=0;i<children.length;i+=2)fields.set(children[i].label,children[i+1]);
-        return projection(e.type,coordinates(e.type).map(c=>coordinate(fields.get(c.path[0]),c.path.slice(1))));
-      }
-      if(e.op==="field")return part(children[0],[children[1].label],e.type);
-      if(e.op==="variant"){
-        const name=children[1].label,payload=children[2],ordinal=nativeChoiceCases(e.type).findIndex(c=>c.name===name);
-        return projection(e.type,coordinates(e.type).map(c=>c.path[0]==="$tag"?int(ordinal):
-          c.path[1]===name?coordinate(payload,c.path.slice(2)):defaultLeaf(c.type)));
-      }
-      if(e.op==="is_case")return scalarProjection(tagTest(children[0],children[1].label));
-      if(e.op==="case_get"){
-        const [v,label,fallback]=children;
-        return select(tagTest(v,label.label),part(v,["$case",label.label],e.type),fallback);
-      }
-      if(e.op==="if")return select(expression(children[0]),children[1],children[2]);
-      if((e.op==="eq"||e.op==="ne")&&!scalar(children[0].type)){
-        const equal=equalProjection(children[0],children[1]);
-        return scalarProjection(e.op==="eq"?equal:term("not","bool",equal));
-      }
-      if(!scalar(e.type))fail("unsupported value in integer arena");
-      return scalarProjection({...e,args:children.map(expression)});
+      return projectFixedNativeNode(e,children);
     })[0];
     const shared=projection(root.type,shareNativeExpressionRoots(root.leaves));
     memo.set(key,shared);return shared;

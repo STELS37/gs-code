@@ -367,15 +367,21 @@ The selected scalar entry is lowered through twelve native entries in one
 arena; source text and intermediate graphs never cross the process
 boundary. Integer parameters, arithmetic, typed boolean comparisons,
 conditional values, lexical let bindings, direct constructive result
-equations and calls to total scalar helpers share the same source
-projection. Only demanded declarations are parsed and specialized;
+equations and calls to scalar helpers share the same source projection.
+Helpers with requirements are admitted by the original caller's
+independently checked call-safety certificate. Only demanded
+declarations are parsed and specialized;
 identical applications and machine rows are interned by exact keys.
 Local values retain their DAG identity and unused computations disappear.
 Independently check
 the emitted candidate with the existing `native-machine-check` command
 and the original source, including its exact result domain; raw kernel
 execution assumes the source admission domain. The ordinary compiler
-continues to handle richer semantic projections.
+also projects fixed records, tagged alternatives and finite local
+sequences into scalar machine coordinates without allocating their
+intermediate values. Use the canonical native-v1 expression DAG for
+very large logically repeated collections, so the source graph itself
+is not expanded by legacy serialization.
 
 The module projection adds declaration ranges, exact symbol interning and
 the function-name index in the same native arena:

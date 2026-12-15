@@ -86,7 +86,8 @@ fn sl_collect(work:ints,template:ints,selection:ints,n:int) -> ints
     ints_get(work,0,2)!=0 || ints_get(template,0,0)!=1 || ints_get(selection,0,0)!=1 ||
     symbol<=1 || symbol>n+1 || ints_get(work,at+2,0)!=1 ||
     ints_get(work,at,0)!=ints_get(selection,1,0) ||
-    ints_get(work,1,0)>0 && ints_get(selection,22,0)!=0 ||
+    // The raw scalar graph is a candidate. The independent source
+    // verifier establishes call admission before an executable is accepted.
     count<1 || root<1 || root>count || arity<0 || arity>6 ||
     count+ints_get(work,3,0)>2*n || from<0 || from+11*count>ints_len(template) ||
     to+11*count>ints_len(work) ? sa_fail(work,symbol) :

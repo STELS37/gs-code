@@ -119,7 +119,7 @@ const portability={
           compile:["node","src/cli.mjs","native-linux-frontend","gs-compiler","--compiler"],
           verify:["node","src/cli.mjs","native-linux-frontend-check","gs-compiler","--compiler"],
           input:"u64-le UTF-16 unit count and declaration ordinal, then s32-le units",
-          output:"raw candidate x86-64 scalar kernel with typed conditions, lexical bindings and total call specialization; independently verify source domain and bytes",
+          output:"raw candidate x86-64 scalar kernel with typed conditions, lexical bindings and call specialization; independently verify call admission, source domain and bytes",
           entries:["frontend_tokens","dm_index","si_index","si_declarations","sl_init","sl_select","pg_parse_window","sa_lower_template","sl_collect","sl_expand_init","sl_expand_chunk","xc_build_scalar_window"],
           test:["node","--test","test/native-source-compiler.test.mjs"]},
         encoding:"u64-le source-unit count, s32-le UTF-16 units; compact token and node records",

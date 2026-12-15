@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
 import {composeNativeTotalCalls,inlineNativeTotalEntry} from "../src/native-link.mjs";
+import {composeNativeAdmittedCalls} from "../src/native-call-admission.mjs";
 import {machineFunction,admitNativeMachineArguments} from "../src/native-machine-domain.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
@@ -70,11 +71,43 @@ test("a proof cache entry cannot survive a changed helper implementation under a
 test("partial helper semantics cannot be silently removed by scalar composition",()=>{
   const p=compileNative("fn f(x:int)->int=partial(x); fn partial(v:int)->int requires v>0=v;");
   assert.equal(composeNativeTotalCalls(p,"f").status,"unknown");
-  for(const target of targets)assert.throws(()=>compileNativeMachine(p,"f",{target}),/partial-callee/);
+  assert.equal(composeNativeAdmittedCalls(p,"f").reason,"call-admission-failed");
+  for(const target of targets)assert.throws(()=>compileNativeMachine(p,"f",{target}),/call-admission-failed/);
 });
 test("call composition and exact recurrence lowering compose before physical target selection",{skip:!linux},()=>temp(dir=>{
   const p=compileNative("fn f(x:int)->int requires 0<=x<=1000 = triangular(x); fn triangular(n:int)->int=iterate(step,n,0); fn step(s:int,i:int)->int=s+i;");
   const a=execute(dir,p,{selfhost:true},[[0],[1],[10],[1000],[-1,undefined,3]]);
   assert.ok(a.manifest.computation.evidence.callComposition);
   assert.equal(a.manifest.computation.evidence.recurrences.scale,"2");
+}));
+
+test("portable call-safety certificates discharge nested helper conditions only on the original admitted domain",{skip:!linux},()=>temp(dir=>{
+  const source="fn f(x:int)->int requires -10<=x<=10 = x<0?outer(-x):outer(x); fn outer(v:int)->int requires v>=0 = inner(v+1); fn inner(w:int)->int requires w>0 = w*w;",
+    p=compileNative(source),composed=composeNativeAdmittedCalls(p,"f");
+  assert.equal(composed.status,"equivalent");
+  assert.equal(composed.admission.claim,"call-safe");
+  assert.ok(Object.isFrozen(composed)&&Object.isFrozen(composed.dependencies)&&Object.isFrozen(composed.requires));
+  assert.throws(()=>{composed.dependencies[0].semanticHash="invalid";},TypeError);
+  for(const target of targets){
+    const a=compileNativeMachine(p,"f",{target});
+    assert.equal(a.evidence.callComposition.method,"admitted-typed-dag-substitution-v1");
+    assert.equal(a.evidence.callComposition.admission.obligationHash,composed.admission.obligationHash);
+  }
+  for(const selfhost of [false,true]){
+    const a=execute(dir,p,{selfhost},[[-10],[-1],[0],[1],[10],[11,undefined,3]]);
+    assert.equal(a.manifest.computation.evidence.callComposition.admission.claim,"call-safe");
+  }
+}));
+test("call admission depends on actual implementations and cannot borrow unchecked postconditions",()=>temp(dir=>{
+  const source="fn f(x:int)->int requires 0<=x<=10 = outer(x); fn outer(v:int)->int requires v>=0 = inner(v+1); fn inner(w:int)->int requires w>0 = w;",
+    p=compileNative(source),a=compileNativeMachine(p,"f",{wordWidth:64,proofCacheDir:dir}),
+    options={width:64,interpretation:"signed",proofCacheDir:dir},bytes=Buffer.from(a.hex,"hex");
+  assert.equal(verifyNativeMachine(p,"f",bytes,options).cacheStatus,"hit");
+  for(const bad of [source.replace("requires w>0","requires w>1"),source.replace("inner(v+1)","inner(v-1)")]){
+    const changed=compileNative(bad);
+    assert.equal(changed.functions[0].semanticHash,p.functions[0].semanticHash);
+    assert.throws(()=>verifyNativeMachine(changed,"f",bytes,options),/call-admission-failed/);
+  }
+  const falsePromise=compileNative("fn f(x:int)->int=guarded(promise(x)); fn promise(v:int)->int ensures result>=0=v; fn guarded(v:int)->int requires v>=0=1;");
+  assert.equal(composeNativeAdmittedCalls(falsePromise,"f").status,"unknown");
 }));

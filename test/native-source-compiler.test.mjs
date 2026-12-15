@@ -251,10 +251,23 @@ test("native source linker rejects unresolved calls, active cycles, arity and ty
     "fn f(x:int)->int=g(x); fn g(v:int,w:int)->int=v;",
     "fn f(x:int)->int=g(x); fn g(v:bool)->int=1;",
     "fn f(x:int)->int=g(x); fn g(v:int)->bool=true;",
-    "fn f(x:int)->int=g(x); fn g(v:int)->int requires v>0=v;",
+    // Partial call bodies can produce a candidate. Their admission
+    // is checked against the original caller at the machine boundary.
     "fn f(x:int)->int=let g=x in g(x); fn g(v:int)->int=v;",
     "fn f(x:int)->int=g(x); fn g(v:int)->ints=ints(v);"
   ]){
     const r=c.run(input(source));assert.equal(r.status,3,source);assert.equal(r.stdout.length,0);
   }
+}));
+
+test("source compiler emits admitted partial helper candidates, verified against the original domain",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),source="fn f(x:int)->int requires -10<=x<=10 = x<0?g(-x):g(x); fn g(v:int)->int requires v>=0=v*v;",
+    p=compileNative(source),r=c.run(input(source));
+  assert.equal(r.status,0);
+  const proof=checked(p,"f",r.stdout);
+  assert.equal(proof.callComposition.admission.claim,"call-safe");
+  executeVerifiedCandidate(dir,p,r.stdout,[[-10],[-1],[0],[1],[10]]);
+  const bad=source.replace("requires v>=0","requires v>0"),raw=c.run(input(bad));
+  assert.equal(raw.status,0);assert.deepEqual(raw.stdout,r.stdout);
+  assert.throws(()=>checked(compileNative(bad),"f",raw.stdout),/call-admission-failed/);
 }));
