@@ -43,8 +43,11 @@ test("affine synthesis separates exact coefficients, proves ordered composition,
 test("portable compiler selects balanced fixed-multiplier composition and preserves exact edge cases",async()=>{
   const report=compileNativeModule(program),fast=await load(report),plain=await load(compileNativeModule(program,{collections:false}));
   assert.deepEqual(report.optimization,describeNativeOptimization(program));
-  assert.equal(report.optimization.composedFolds,2);
+  assert.equal(report.optimization.composedFolds,1);
   assert.ok(report.optimization.changes.some(c=>c.function==="pack"&&c.method==="fold-composition"));
+  // The value-independent scale step has the stronger length-only
+  // counted recurrence. It must not read the collection's elements.
+  assert.ok(report.optimization.changes.some(c=>c.function==="power"&&c.method==="state-recurrence"&&c.source==="length-only"&&c.removedFullPasses===1));
   for(const n of [0,1,2,127,128,255,256,257,511,512,513,1024]){
     const x=seeded(n);
     for(const k of [-3n,-1n,0n,1n,2n,16n,4294967296n]){
