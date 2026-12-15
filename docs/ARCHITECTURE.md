@@ -3642,6 +3642,51 @@ both schemas, multiple composed maps, shared degrees, pure index
 prefixes, insertions/removals, zero and negative coefficients, code
 revisions, and zero-budget execution.
 
+#### Position-dependent guard interval certificates
+
+A total ordinal-dependent predicate can be projected onto its exact
+integer line using the existing signed affine relation normalizer.
+Each supported comparison gives a constant-truth interval containing
+the admitted ordinal, including strict inequalities, equality,
+disequality and negative slopes. Lazy Boolean branches intersect
+the certificates of the evaluated conditions. Scalar captures are
+specialized before normalization; independent terms retain ordinary
+evaluation. Unsupported dependent expressions keep exact evaluation.
+
+Persistent filter projections retain an interval of valid starting
+ordinals beside each output root. Ordered composition translates the
+right interval by the left input length before intersection. An
+unchanged source block is reusable at any origin within that interval.
+Only a missed certificate requires descent or reevaluation.
+
+The scalar stream planner shares this certificate for a first indexed
+filter preceded by total index-invariant length-preserving producers.
+Its dependent aggregates, first-match and filtered ordinal moments
+retain their relative transfers with the same validity interval.
+A completed first-match or Boolean transfer needs only the certificate
+of the inspected prefix. Later independently indexed filters retain
+the ordinary materialized projection route. Index-only predicates
+also partition ranges into constant-truth intervals: counts are
+derived from interval lengths, and empty regions of other demands
+are established without source cell reads. The common aligned block
+reducer distinguishes derived coordinates from retained cache hits.
+
+On DE3, node scripts/benchmark-native-collection-opt.mjs 8192 5 8 --revisions --positional-guards --accumulating-shifts
+compared eight accumulating insertions using the same retention budget
+and other optimizations. Median update times were 19.531 and 1.354 ms;
+logical retained bytes were 2,674,281 and 421,530. The new path read
+133--385 cells per edit without intermediate projections. An earlier
+alternating insert/remove run measured 2.232 versus 2.355 ms and
+804,540 versus 434,999 retained bytes: repeated old origins could
+already be answered by the baseline. Interval retention is not
+universally faster, especially around oscillating boundaries. A
+65,536-cell index-only count required zero cell reads; the aligned
+128-cell window sum read exactly 128 cells. Independent oracles and
+signed comparison interval checks cover negative slopes, compound
+conditions, shifts, typed results, unsupported predicates and
+zero-retention execution. These are local timings and logical
+retention estimates, not physical memory traffic or RSS.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

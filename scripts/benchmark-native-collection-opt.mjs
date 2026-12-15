@@ -8,10 +8,12 @@ const count=Number(process.argv[2]??100000),rounds=Number(process.argv[3]??7),re
 if(!Number.isSafeInteger(count)||count<2||!Number.isSafeInteger(rounds)||rounds<1||!Number.isSafeInteger(repeats)||repeats<1)
   throw new Error("Expected count >= 2, positive rounds and repeats");
 if(process.argv.includes("--revisions")){
-  const ordinal=process.argv.includes("--ordinal-streams"),
+  const accumulating=process.argv.includes("--accumulating-shifts"),
+    positional=process.argv.includes("--positional-guards"),ordinal=positional||process.argv.includes("--ordinal-streams"),
     streams=ordinal||process.argv.includes("--resident-streams");
   const program=compileNative(ordinal?
-    "fn selected(xs:ints)->ints=filter(xs,fn(v)=>v>=0); "+
+    (positional?"fn selected(xs:ints)->ints=filter(xs,fn(v,i)=>v+2*i>="+String(count)+"&&i<"+String(Math.floor(3*count/4))+"); ":
+      "fn selected(xs:ints)->ints=filter(xs,fn(v)=>v>=0); ")+
     "fn mapped(xs:ints,k:int)->ints=map(selected(xs),fn(v,i)=>v*k+i); "+
     "fn total(xs:ints,k:int)->int=sum(mapped(xs,k),fn(v,i)=>v*v+i*v); "+
     "fn weighted(xs:ints,k:int)->int=sum(selected(xs),fn(v,i)=>v*i*k); "+
@@ -26,7 +28,8 @@ if(process.argv.includes("--revisions")){
     initial=Array.from({length:count},(_,i)=>String(i%19-7)),values=initial.map(BigInt),
     patches=Array.from({length:repeats},(_,i)=>{
       if(ordinal){
-        const at=(3+Math.floor(i/2)*7)%count,insert=i%2?[]:[String(101+i)],remove=i%2;
+        const at=accumulating?3:(3+Math.floor(i/2)*7)%count,remove=accumulating?0:i%2,
+          insert=remove?[]:[String(101+i)];
         const patch={length,edits:[[at,remove,insert]]};
         length+=insert.length-remove;return patch;
       }
@@ -35,7 +38,7 @@ if(process.argv.includes("--revisions")){
     }),
     oracle=()=>{
       if(ordinal){
-        const selected=values.filter(v=>v>=0n);
+        const selected=positional?values.filter((v,i)=>v+2n*BigInt(i)>=BigInt(count)&&i<Math.floor(3*count/4)):values.filter(v=>v>=0n);
         return [selected.reduce((a,v,i)=>{const j=BigInt(i),x=v*2n+j;return a+x*x+j*x;},0n),
           selected.reduce((a,v,i)=>a+v*BigInt(i)*2n,0n),selected.reduce((a,_v,i)=>a+BigInt(i)**2n,0n)];
       }
@@ -46,7 +49,7 @@ if(process.argv.includes("--revisions")){
   const budget=Math.min(64*1024*1024,Math.max(8*1024*1024,count*1024)),
     trials=[[],[]],median=xs=>xs.slice().sort((a,b)=>a-b)[Math.floor(xs.length/2)];
   for(let round=0;round<rounds;round++)for(const i of round%2?[1,0]:[0,1]){
-    const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:i||streams?budget:0,residentStreams:streams&&Boolean(i)});
+    const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:i||streams?budget:0,residentStreams:positional||streams&&Boolean(i),positionalGuards:!positional||Boolean(i)});
     try{
       let t=performance.now(),r=demand.run(program,requests,{initial});
       const coldMs=performance.now()-t,updates=[],work=[];
@@ -61,6 +64,7 @@ if(process.argv.includes("--revisions")){
           firstMatchStepEvaluations:e.firstMatchStepEvaluations,retainedBytes:r.execution.retainedBytes,
           ...(streams?{residentStreamInputReads:e.residentStreamInputReads,residentStreamStageEvaluations:e.residentStreamStageEvaluations,
             residentStreamSinkEvaluations:e.residentStreamSinkEvaluations,residentStreamReusedRows:e.residentStreamReusedRows,
+            ...(positional?{positionalGuardChecks:e.positionalGuardChecks,positionalGuardReusedRows:e.positionalGuardReusedRows,positionalGuardInvalidatedBlocks:e.positionalGuardInvalidatedBlocks}: {}),
             ...(ordinal?{residentOrdinalDemands:e.residentOrdinalDemands,residentOrdinalMomentUpdates:e.residentOrdinalMomentUpdates,
               residentOrdinalTranslations:e.residentOrdinalTranslations,residentOrdinalEliminatedStages:e.residentOrdinalEliminatedStages}: {})}: {})});
       }
@@ -70,9 +74,9 @@ if(process.argv.includes("--revisions")){
   const summary=rows=>({coldMs:median(rows.map(r=>r.coldMs)),updateMs:median(rows.map(r=>r.updateMs)),
     work:rows[0].work});
   const baseline=summary(trials[0]),optimized=summary(trials[1]);
-  console.log(JSON.stringify({elements:count,rounds,edits:repeats,budget,...(ordinal?{scenario:"filtered-ordinal-translation"}:{}),baseline,optimized,
+  console.log(JSON.stringify({elements:count,rounds,edits:repeats,budget,...(ordinal?{scenario:positional?"positional-guard-intervals":"filtered-ordinal-translation",accumulating}:{}),baseline,optimized,
     updateSpeedup:baseline.updateMs/optimized.updateMs,
-    scope:"Independent revision-demand calls, same interpreter and exact input edits. "+(streams?"Both variants use the same retention budget; only the scalar resident stream algebra is disabled in the baseline. ":"Baseline has zero retained bytes; optimized reuses the ordinary bounded revision scope without scalar stream fusion. ")+"Timing includes revision admission and evaluation, excludes oracle construction and checking. Work counts refer to logical block/row evaluations and actual interpreter element reads, not physical memory traffic."},null,2));
+    scope:"Independent revision-demand calls, same interpreter and exact input edits. "+(positional?"Both variants use the same retention budget and other optimizations; only positional guard intervals are disabled in the baseline. ":streams?"Both variants use the same retention budget; only the scalar resident stream algebra is disabled in the baseline. ":"Baseline has zero retained bytes; optimized reuses the ordinary bounded revision scope without scalar stream fusion. ")+"Timing includes revision admission and evaluation, excludes oracle construction and checking. Work counts refer to logical block/row evaluations and actual interpreter element reads, not physical memory traffic."},null,2));
 }else{
 const source=`
 fn map_step(v:int,i:int,k:int)->int=v*k+i;

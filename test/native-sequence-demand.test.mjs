@@ -1797,6 +1797,126 @@ test("ordinal stream moments translate filtered indices and share coefficients a
   }
 });
 
+test("exact signed ordinal guard intervals preserve every admitted comparison and lazy Boolean branch",async()=>{
+  const {nativeOrdinalPredicatePlan,evaluateNativeOrdinalPredicate,nativeOrdinalIntervalContains,evaluateNative}=await import("../src/native-language.mjs");
+  const operators=["<","<=",">",">=","==","!="],values=[-11n,-3n,0n,2n,10n],indices=[-9n,-4n,-1n,0n,1n,5n,12n];
+  for(const k of [-7,-3,-1,1,2,6])for(const op of operators){
+    const fn=graph("fn gate(v:int,i:int,t:int)->bool=v+"+k+"*i"+op+"t;").functions[0],
+      plan=nativeOrdinalPredicatePlan(fn.body,"i");
+    assert.ok(plan,k+op);
+    for(const v of values)for(const t of values)for(const i of indices){
+      const env=new Map([["v",v],["t",t],["i",i]]),evidence=evaluateNativeOrdinalPredicate(plan,i,e=>evaluateNative(e,env));
+      assert.equal(evidence.value,evaluateNative(fn.body,env));
+      assert.ok(nativeOrdinalIntervalContains(evidence,i));
+      for(const j of [...indices,i-1n,i+1n,-(10n**40n),10n**40n]){
+        if(!nativeOrdinalIntervalContains(evidence,j))continue;
+        env.set("i",j);assert.equal(evaluateNative(fn.body,env),evidence.value);
+      }
+    }
+  }
+  for(const expression of ["i<v","v<i","i==v","v!=i","i<v&&v>=0","v<0||i>=v",
+    "!(2*i<v)||v==0","v>=0?3*i<=v:i>v","i<0?i>v:v!=2*i"]){
+    const fn=graph("fn gate(v:int,i:int)->bool="+expression+";").functions[0],
+      plan=nativeOrdinalPredicatePlan(fn.body,"i");
+    assert.ok(plan,expression);
+    for(const v of values)for(const i of indices){
+      const env=new Map([["v",v],["i",i]]),evidence=evaluateNativeOrdinalPredicate(plan,i,e=>evaluateNative(e,env));
+      assert.equal(evidence.value,evaluateNative(fn.body,env),expression);
+      assert.ok(nativeOrdinalIntervalContains(evidence,i));
+      for(const j of indices){
+        if(!nativeOrdinalIntervalContains(evidence,j))continue;
+        env.set("i",j);assert.equal(evaluateNative(fn.body,env),evidence.value,expression);
+      }
+    }
+  }
+  const unsupported=graph("fn gate(v:int,i:int)->bool=i*i>=v;").functions[0];
+  assert.equal(nativeOrdinalPredicatePlan(unsupported.body,"i"),undefined);
+});
+
+test("position-dependent filter certificates survive shifts and compose with scalar and materialized demands",()=>{
+  const source=[
+    "fn selected(xs:ints,k:int,c:int)->ints=filter(xs,fn(v,i)=>v+c*i>=k&&i<5000);",
+    "fn total(xs:ints,k:int,c:int)->int=sum(selected(xs,k,c),fn(v)=>v);",
+    "fn stats(xs:ints,k:int,c:int)=record(n:ints_len(selected(xs,k,c)),total:total(xs,k,c),first:find_index(selected(xs,k,c),fn(v)=>v==7),weighted:sum(map(selected(xs,k,c),fn(v,i)=>v+i),fn(v,i)=>v*v+i));",
+    "fn window(xs:ints,a:int,b:int)->ints=filter(xs,fn(v,i)=>i>=a&&i<b);",
+    "fn nested(xs:ints,k:int)->int=sum(filter(filter(xs,fn(v)=>v>=0),fn(v,i)=>v+i>=k),fn(v)=>v);",
+    "fn unsupported(xs:ints)->int=sum(filter(xs,fn(v,i)=>i*i>=v),fn(v)=>v);"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(source,{schema}),n=8192,
+      initial=Array.from({length:n},(_,i)=>String(i%19-7)),
+      requests=[request("stats","xs",{k:4000,c:2}),request("total","xs",{k:4000,c:2})],
+      edits=[{length:n,edits:[[0,0,["8"]]]},{length:n+1,edits:[[0,1,[]]]},
+        {length:n,edits:[[4000,1,["-10000"]]]},{length:n,edits:[[8000,0,["7","8"]]]}];
+    let values=initial;
+    function expected(){
+      const s=values.map(BigInt).filter((v,i)=>v+2n*BigInt(i)>=4000n&&i<5000),
+        total=s.reduce((a,v)=>a+v,0n);
+      return [{n:BigInt(s.length),total,first:BigInt(s.findIndex(v=>v===7n)),
+        weighted:s.reduce((a,v,i)=>a+(v+BigInt(i))**2n+BigInt(i),0n)},total];
+    }
+    const demand=createNativeRevisionDemand({resources:false,maxMemoBytes:8*1024*1024});
+    try{
+      let r=demand.run(p,requests,{initial});
+      assert.deepEqual(r.epochs[0].values,expected());
+      assert.equal(r.execution.residentStreamInputReads,n);
+      assert.equal(r.execution.projectionEvaluatedElements,0);
+      for(const [i,edit] of edits.entries()){
+        values=applyNativeSequenceDelta(values,edit);
+        r=demand.run(p,requests,{baseSequenceRevision:i,deltas:[edit]});
+        assert.deepEqual(r.epochs[0].values,expected());
+        assert.ok(r.execution.residentStreamInputReads<=384);
+        assert.equal(r.execution.projectionEvaluatedElements,0);
+        assert.ok(r.execution.positionalGuardReusedRows>=n-384);
+      }
+      const materialized=[request("selected","xs",{k:4000,c:2}),request("window","xs",{a:2000,b:5000})];
+      r=demand.run(p,materialized,{baseSequenceRevision:4});
+      assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),materialized.map(r=>encodeNativeValue(runNativeProgram(p,r.function,{xs:values,...r.arguments}))));
+      const edit={length:n+2,edits:[[0,0,["17"]]]};values=applyNativeSequenceDelta(values,edit);
+      r=demand.run(p,materialized,{baseSequenceRevision:4,deltas:[edit]});
+      assert.deepEqual(r.epochs[0].values.map(encodeNativeValue),materialized.map(r=>encodeNativeValue(runNativeProgram(p,r.function,{xs:values,...r.arguments}))));
+      assert.ok(r.execution.projectionEvaluatedElements<=1024);
+      assert.ok(r.execution.positionalGuardReusedRows>n);
+      const alternate=[request("stats","xs",{k:-4000,c:-2}),request("nested","xs",{k:100})];
+      r=demand.run(p,alternate,{baseSequenceRevision:5});
+      assert.deepEqual(r.epochs[0].values,alternate.map(r=>runNativeProgram(p,r.function,{xs:values,...r.arguments})));
+      demand.resize(0);
+      assert.deepEqual(demand.run(p,requests,{baseSequenceRevision:5}).epochs[0].values,expected());
+    }finally{demand.close();}
+    const unsupported=runNativeSequenceDemand(p,[request("unsupported")],{initial},{resources:false,maxMemoBytes:1024*1024});
+    assert.equal(unsupported.epochs[0].values[0],runNativeProgram(p,"unsupported",{xs:initial}));
+    assert.equal(unsupported.execution.positionalGuardDemands,0);
+  }
+});
+
+test("index-only filter intervals establish empty regions and lengths without reading source cells",()=>{
+  const p=graph([
+    "fn window(xs:ints,a:int,b:int)->ints=filter(xs,fn(v,i)=>i>=a&&i<b);",
+    "fn length(xs:ints,a:int,b:int)->int=ints_len(window(xs,a,b));",
+    "fn total(xs:ints,a:int,b:int)->int=sum(window(xs,a,b),fn(v)=>v);",
+    "fn stats(xs:ints,a:int,b:int)=record(n:length(xs,a,b),total:total(xs,a,b),first:find_index(window(xs,a,b),fn(v)=>v==7));",
+    "fn periodic(xs:ints)->int=sum(filter(xs,fn(v,i)=>u32_and(i,1)==0),fn(v)=>v);"
+  ].join("\n")),n=65536,initial=Array(n).fill("7"),options={resources:false,maxMemoBytes:8*1024*1024};
+  for(const [a,b,length] of [[16000,16128,128],[-9,7,7],[n-5,n+100,5],[100,10,0],[n+1,n+9,0]]){
+    const l=runNativeSequenceDemand(p,[request("length","xs",{a,b})],{initial},options);
+    assert.equal(l.epochs[0].values[0],BigInt(length));
+    // Exact interval partitioning counts even unaligned windows
+    // without touching a single input value.
+    assert.equal(l.execution.residentStreamInputReads,0);
+    assert.ok(l.execution.positionalGuardChecks<32);
+    const r=runNativeSequenceDemand(p,[request("stats","xs",{a,b})],{initial},options);
+    assert.deepEqual(r.epochs[0].values[0],{n:BigInt(length),total:BigInt(length)*7n,first:length?0n:-1n});
+    assert.ok(r.execution.residentStreamInputReads<=length+256);
+    if(a===16000){
+      assert.equal(l.execution.residentStreamInputReads,0);
+      assert.equal(r.execution.residentStreamInputReads,128);
+    }
+  }
+  const small=["1","2","3","4","5"],fallback=runNativeSequenceDemand(p,[request("periodic")],{initial:small},options);
+  assert.equal(fallback.epochs[0].values[0],9n);
+  assert.equal(fallback.execution.positionalGuardDemands,0);
+});
+
 test("projection summaries account shared node ownership once and reclaim it with the existing scope",async()=>{
   const {createNativeDemandScope}=await import("../src/native-computation.mjs"),
     {persistentNativeSequence,projectNativeSequenceBlocks}=await import("../src/native-persistent-sequence.mjs");

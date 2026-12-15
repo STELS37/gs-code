@@ -337,15 +337,25 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
     }
     return {node,flat,offset,stride};
   }
-  function visit(input,count,requested){
+  function visit(input,count,requested,origin){
     const normalized=input.map(v=>normalize(v,count)),values=new Map(),missing=[];
     for(const d of requested){
-      const prior=algebra.read(d,d.columns.map(c=>normalized[c]),count);
-      if(prior===undefined)missing.push(d);
-      else{
+      const view=d.columns.map(c=>normalized[c]),prior=algebra.read(d,view,count,origin);
+      if(prior!==undefined){
         values.set(d,prior);
         metrics.reusedBlocks=(metrics.reusedBlocks??0)+1;
         metrics.reusedElements=(metrics.reusedElements??0)+count;
+      }else{
+        // A structural transfer may establish a complete interval from
+        // coordinates alone. It is a new proof, not a retained hit.
+        const derived=algebra.derive?.(d,count,origin);
+        if(derived===undefined)missing.push(d);
+        else{
+          algebra.write(d,view,count,derived,origin);
+          values.set(d,derived);
+          metrics.derivedBlocks=(metrics.derivedBlocks??0)+1;
+          metrics.derivedElements=(metrics.derivedElements??0)+count;
+        }
       }
     }
     if(!missing.length)return values;
@@ -366,12 +376,12 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
         const v=normalized[c];
         return [c,{values:v.flat?v.node:v.node.values,offset:v.offset,stride:v.stride}];
       }));
-      computed=algebra.block(missing,columns,count);
+      computed=algebra.block(missing,columns,count,origin);
       metrics.evaluatedBlocks=(metrics.evaluatedBlocks??0)+1;
       metrics.evaluatedElements=(metrics.evaluatedElements??0)+count;
       metrics.sourceReads=(metrics.sourceReads??0)+count*needed.size;
     }else{
-      const left=visit(normalized,cut,missing),remaining=[];
+      const left=visit(normalized,cut,missing,origin),remaining=[];
       computed=new Map();
       for(const d of missing){
         const done=algebra.shortCircuit?.(d,left.get(d),count,cut);
@@ -382,19 +392,19 @@ export function reduceNativeAlignedSequenceBlocks(sources,start,end,demands,alge
         }
       }
       if(remaining.length){
-        const right=visit(normalized.map(v=>({...v,offset:v.offset+v.stride*cut})),count-cut,remaining);
+        const right=visit(normalized.map(v=>({...v,offset:v.offset+v.stride*cut})),count-cut,remaining,origin+cut);
         for(const d of remaining)computed.set(d,algebra.combine(d,left.get(d),right.get(d),cut));
         metrics.compositions=(metrics.compositions??0)+remaining.length;
       }
     }
     for(const d of missing){
       const result=computed.get(d);
-      algebra.write(d,d.columns.map(c=>normalized[c]),count,result);
+      algebra.write(d,d.columns.map(c=>normalized[c]),count,result,origin);
       values.set(d,result);
     }
     return values;
   }
-  return visit(views,end-start,demands);
+  return visit(views,end-start,demands,start);
 }
 
 // The same immutable storage geometry also supports dependent, ordered

@@ -322,6 +322,75 @@ export function nativeIntegerResultBound(predicate,resultName="after.result",{af
     quotient=scaledIntegerExpression(adjusted,divisor,equality?"exact":lower?"ceil":"floor");
   if(quotient)return {kind:equality?"exact":lower?"lower":"upper",expression:quotient};
 }
+// An affine integer comparison partitions the ordinal line exactly.
+// Compound total predicates retain a sufficient interval on the branch
+// actually evaluated. This is a stability certificate, not sampling:
+// every ordinal in the interval yields the same Boolean observation.
+export function nativeOrdinalPredicatePlan(root,ordinal){
+  const depends=new Map(),zero=int(0);
+  mapNativeExpressionGraph([root],(e,args)=>{
+    const dependent=e.op==="var"&&e.name===ordinal||!!args?.some(Boolean);
+    depends.set(e,dependent);return dependent;
+  });
+  return mapNativeExpressionGraph([root],(e,args)=>{
+    let plan;
+    if(e.type==="bool"){
+      if(!depends.get(e))plan={kind:"constant",expression:e};
+      else if(["and","or","not","if"].includes(e.op)&&args.every(Boolean))plan={kind:e.op,args};
+      else if(["lt","lte","gt","gte","eq","ne"].includes(e.op)&&e.args.every(a=>a.type==="int")){
+        // Force the signed left-minus-right relation even if either
+        // operand is the ordinal itself. The equality fast path alone
+        // would not retain the orientation of a right-hand coordinate.
+        const relation={op:"eq",type:"bool",args:[{op:"sub",type:"int",args:e.args},zero]},
+          affine=nativeIntegerResultBound(relation,ordinal,{affine:true});
+        if(affine)plan={kind:"affine",operator:e.op,...affine};
+      }
+    }
+    return plan;
+  })[0];
+}
+export function intersectNativeOrdinalIntervals(left,right,offset=0n){
+  const lo=right.lower===undefined?undefined:right.lower-offset,
+    hi=right.upper===undefined?undefined:right.upper-offset;
+  return {
+    lower:left.lower===undefined?lo:lo===undefined?left.lower:left.lower>lo?left.lower:lo,
+    upper:left.upper===undefined?hi:hi===undefined?left.upper:left.upper<hi?left.upper:hi
+  };
+}
+export function nativeOrdinalIntervalContains(interval,index){
+  return (interval.lower===undefined||index>=interval.lower)&&
+    (interval.upper===undefined||index<=interval.upper);
+}
+export function evaluateNativeOrdinalPredicate(plan,index,evaluateTerm){
+  const floor=(a,b)=>{const q=a/b;return a<0n&&a%b!==0n?q-1n:q;};
+  function visit(p){
+    if(p.kind==="constant")return {value:evaluateTerm(p.expression)};
+    if(p.kind==="not"){const a=visit(p.args[0]);return {...a,value:!a.value};}
+    if(p.kind==="and"||p.kind==="or"||p.kind==="if"){
+      const a=visit(p.args[0]);
+      if(p.kind==="and"&&!a.value||p.kind==="or"&&a.value)return a;
+      const b=visit(p.args[p.kind==="if"&&!a.value?2:1]);
+      return {...intersectNativeOrdinalIntervals(a,b),value:b.value};
+    }
+    let k=p.coefficient,b=evaluateTerm(p.expression),op=p.operator;
+    if(k<0n){
+      k=-k;b=-b;
+      op=({lt:"gt",lte:"gte",gt:"lt",gte:"lte"})[op]??op;
+    }
+    const q=floor(b,k),exact=b%k===0n;
+    if(op==="eq"||op==="ne"){
+      const equal=exact&&index===q,value=op==="eq"?equal:!equal;
+      if(!exact)return {value};
+      return equal?{value,lower:q,upper:q}:index<q?{value,upper:q-1n}:{value,lower:q+1n};
+    }
+    const lower=op==="gt"||op==="gte",
+      boundary=op==="lt"?floor(b-1n,k):op==="lte"?q:op==="gt"?q+1n:exact?q:q+1n,
+      value=lower?index>=boundary:index<=boundary;
+    return lower?(value?{value,lower:boundary}:{value,upper:boundary-1n}):
+      (value?{value,upper:boundary}:{value,lower:boundary+1n});
+  }
+  return visit(plan);
+}
 // An exact result equality supplies a target expression independent of
 // the candidate result. Repair and consistency use the same extraction.
 export function nativeExactGoalResults(e){
