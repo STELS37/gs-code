@@ -1682,6 +1682,30 @@ uniform view as a scalar machine kernel using the native-v1 DAG.
 These are coordinate substitutions over already admitted pure values;
 the ordinary independent machine decoder checks their physical output.
 
+The source-owned specialization graph also retains finite local integer
+sequences as immutable rows in its existing exact interner. Literal
+argument links form a sequence spine with no fixed literal arity.
+Concatenation, replacement and conditional views preserve their input
+identities. Length is a scalar graph reference; uniformity is established
+by exact element identities. Extent addition uses checked signed literal
+byte arithmetic, leaving overflowing arithmetic as a candidate expression.
+An element observation traverses only the requested view through explicit
+continuations. Its view, index and fallback identities share the same
+application memo table as named functions. Repeated views transform the
+index once; uniform views require only an interval observation. Structural
+rows never become executable rows unless a scalar coordinate is demanded.
+The freestanding compiler can specialize integer sequence arguments and
+results of internal helpers, while its public raw scalar kernel ABI stays
+unchanged. For large repeated sequences, the independent source
+verification path consumes the canonical native-v1 DAG.
+
+Scalar refinement normalizes integer equality to its exact two-threshold
+partition when comparing independent decision layouts. If the conservative
+decision hull still leaves nonzero differences, the existing portable
+native contract verifier checks an exact equality certificate under the
+source requirements and physical ABI bounds. No unknown or failed
+certificate establishes refinement.
+
 The scalar projection now accepts pure boolean comparisons, logical
 operations and conditional values inside arithmetic and lexical let
 bindings. Binding links refer to the same interned identifier and

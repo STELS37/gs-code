@@ -367,8 +367,11 @@ The selected scalar entry is lowered through twelve native entries in one
 arena; source text and intermediate graphs never cross the process
 boundary. Integer parameters, arithmetic, typed boolean comparisons,
 conditional values, lexical let bindings, direct constructive result
-equations and calls to scalar helpers share the same source projection.
-Helpers with requirements are admitted by the original caller's
+equations and calls to helpers over scalar values and finite local integer
+sequences share the same source projection. Local sequence construction,
+length, element demand, replacement, concatenation and conditional views
+are compiled by the GS-owned linker without allocating an array of their
+logical elements. Helpers with requirements are admitted by the original caller's
 independently checked call-safety certificate. Only demanded
 declarations are parsed and specialized;
 identical applications and machine rows are interned by exact keys.

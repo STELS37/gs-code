@@ -56,7 +56,7 @@ function topological(root){
   function visit(n){if(seen.has(n))return;seen.add(n);if(n.kind==="branch"){visit(n.no);visit(n.yes);}out.push(n);}
   visit(root);return out.reverse();
 }
-export function machineControlPlan(fn,target){
+export function machineControlPlan(fn,target,{thresholdEquality=false}={}){
   const domain=machineDomain(fn,target),leaves=new Map(),branches=new Map(),memo=new WeakMap(),combinations=new Map();
   let serial=0,work=0;
   const guards=new Map(),discovered=new WeakMap(),priority=new Map();
@@ -118,7 +118,16 @@ export function machineControlPlan(fn,target){
     const affine=vars.every(t=>t.powers.length===2&&t.powers[1]===1);
     if(affine&&vars.length===1){
       const [{powers:[i],coefficient:k}]=vars;
-      if(op==="eq")return (-c)%k===0n?atom("eq",i,constant(-c/k)):no;
+      if(op==="eq"){
+        if((-c)%k!==0n)return no;
+        const value=-c/k;
+        // For comparison of two independently chosen decision layouts,
+        // equality to an integer is exactly one threshold interval.
+        // Use the same partition as ordered tests, without changing the
+        // ordinary emitter's physical equality instruction selection.
+        return thresholdEquality?ite(atom("lt",i,constant(value)),no,
+          atom("lt",i,constant(value+1n))):atom("eq",i,constant(value));
+      }
       return k>0n?atom("lt",i,constant(ceil(-c,k))):ite(atom("lt",i,constant(floor(c,-k)+1n)),no,yes);
     }
     if(affine&&vars.length===2&&c===0n&&vars[0].coefficient===-vars[1].coefficient){

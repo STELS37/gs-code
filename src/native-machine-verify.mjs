@@ -5,6 +5,8 @@
 // independently decoded decisions and those same verified terminal blocks.
 import {createHash} from "node:crypto";
 import {openNativeProofCache} from "./native-proof-cache.mjs";
+import {createNativeCertificate,verifyNativeCertificate} from "./native-proof.mjs";
+import {nativeGraphSchema} from "./native-program-codec.mjs";
 import {isNativeArithmeticRegion} from "./native-polynomial.mjs";
 import {machineControlPlan,machineControlPlanAlternatives} from "./native-machine-control.mjs";
 import {expandMachineObservations,machineObservationScope} from "./native-machine-observation.mjs";
@@ -13,7 +15,7 @@ import {machineScale,machineQuotientRange} from "./native-machine-quotient.mjs";
 import {decodeRiscv} from "./native-machine-riscv-verify.mjs";
 import {decodeThumb} from "./native-machine-thumb-verify.mjs";
 import {createMachineStackState} from "./native-machine-memory.mjs";
-import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineTarget} from "./native-machine-domain.mjs";
+import {machineArguments,machineRegisters,machineFunction,machineDomain,machinePolynomial,polynomialIdentity,machineResultRange,machineResultFits,machineTarget,MachineLoweringUnsupported} from "./native-machine-domain.mjs";
 const regSet=new Set(machineRegisters);
 const lit=value=>({op:"literal",value}),variable=name=>({op:"var",name});
 const op=(name,...args)=>({op:name,args});
@@ -342,12 +344,37 @@ function verifyStraightLineControl(fn,bytes,domain,target,sourcePlan){
   const scalarControl={integer,predicate,flagPredicate,word:c=>operation("if",[c,number(1),number(0)])};
   const decoded=decodeNativeMachine(bytes,fn,64,"signed",{scalarControl});
   if(!decoded.controlInstructions)invalid("not a scalar control kernel");
-  const root=integer(decoded.root),difference=operation("sub",[fn.body,root]),
-    comparison=machineControlPlan({...fn,body:difference},target);
-  if(comparison.leaves.some(n=>polynomialIdentity(n.terms,64)!=="[]"))invalid("scalar control result differs from source");
+  const root=integer(decoded.root),difference=operation("sub",[fn.body,root]);
+  let comparison;
+  try{comparison=machineControlPlan({...fn,body:difference},target,{thresholdEquality:true});}catch(error){
+    if(!(error instanceof MachineLoweringUnsupported))throw error;
+  }
+  let semanticRefutation;
+  if(!comparison||comparison.leaves.some(n=>polynomialIdentity(n.terms,64)!=="[]")){
+    // Interval hulls at a join deliberately forget correlations. A
+    // distinct, independently decoded decision layout may consequently
+    // contain spurious nonzero leaves in this fast overapproximation.
+    // Reuse the portable contract checker on the exact difference in
+    // the admitted ABI domain. Never accept a failed/unknown proof.
+    const bounds=fn.parameters.flatMap(p=>{
+      const [lo,hi]=domain.box.get(p.name),v={op:"var",type:"int",name:p.name};
+      return [operation("gte",[v,number(lo)],"bool"),operation("lte",[v,number(hi)],"bool")];
+    });
+    const obligation={schema:nativeGraphSchema,functions:[{name:"gs_machine_difference",
+      parameters:fn.parameters,resultType:"int",requires:[...fn.requires,...bounds],
+      body:difference,ensures:[operation("eq",[{op:"var",type:"int",name:"result"},number(0)],"bool")]}]};
+    const proof=createNativeCertificate(obligation,"gs_machine_difference",{timeoutMs:Infinity,maxWork:1000000});
+    if(proof.status!=="proven")invalid("scalar control result differs from source or exact equality is unproved ("+proof.status+(proof.reason?": "+proof.reason:"")+")");
+    const checked=verifyNativeCertificate(obligation,"gs_machine_difference",proof.certificate,{timeoutMs:Infinity,maxWork:200000});
+    if(checked.status!=="verified"||checked.claim!=="proven")invalid("scalar control equality certificate");
+    semanticRefutation=Object.freeze({method:"checked-native-control-equality-v1",obligationHash:checked.obligationHash,
+      ...(checked.branches===undefined?{}:{branches:checked.branches}),...(checked.steps===undefined?{}:{steps:checked.steps})});
+  }
   const plan=sourcePlan??machineControlPlan(fn,target);
   return {...decoded,straightLineControl:true,range:plan.range,decisions:plan.decisions.length,
-    leaves:plan.leaves.length,maxPathInstructions:decoded.instructions,comparisonLeaves:comparison.leaves.length};
+    leaves:plan.leaves.length,maxPathInstructions:decoded.instructions,
+    ...(comparison?{comparisonLeaves:comparison.leaves.length}:{}),
+    ...(semanticRefutation?{semanticRefutation}:{})};
 }
 
 function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,functionHash,target,abi,scale=1n}){
@@ -392,7 +419,9 @@ function verifyMachineFresh(program,fn,bytes,{width,interpretation,codeHash,func
   return {status:"verified",semanticHash:program.semanticHash,function:fn.name,functionHash,target,width,interpretation,
     proof:decoded.straightLineControl?"scalar-control-and-integer-polynomial-refinement-v1":
       control?"conditional-dag-and-integer-polynomial-refinement-v1":"integer-polynomial-congruence-and-conservative-exact-range-v1",
-    ...(decoded.straightLineControl?{scalarControl:{instructions:decoded.controlInstructions,comparisonLeaves:decoded.comparisonLeaves}}:{}),
+    ...(decoded.straightLineControl?{scalarControl:{instructions:decoded.controlInstructions,
+      ...(decoded.comparisonLeaves===undefined?{}:{comparisonLeaves:decoded.comparisonLeaves}),
+      ...(decoded.semanticRefutation?{semanticRefutation:decoded.semanticRefutation}:{})}}:{}),
     abi:abi.abi,instructions:decoded.instructions,
     stackBytes:decoded.stackBytes??0,stackReads:decoded.stackReads??0,stackWrites:decoded.stackWrites??0,
     ...(decoded.stackBytes?{stackContract:"exclusive aligned writable frame below entry SP; restored on return"}:{}),

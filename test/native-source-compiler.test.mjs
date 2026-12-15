@@ -7,6 +7,7 @@ import {spawnSync} from "node:child_process";
 import {compileNativeLinuxFrontend} from "../src/native-machine-linux-frontend.mjs";
 import {verifyNativeLinuxFrontend} from "../src/native-machine-linux-frontend-verify.mjs";
 import {compileNative,runNativeProgram} from "../src/native-language.mjs";
+import {nativeGraphSchema} from "../src/native-program-codec.mjs";
 import {verifyNativeMachine} from "../src/native-machine-verify.mjs";
 import {compileNativeMachine} from "../src/native-machine.mjs";
 import {linuxExecutableDomain} from "../src/native-machine-linux-domain.mjs";
@@ -117,7 +118,7 @@ test("existing CLI builds and verifies the standalone native source compiler",{s
   assert.equal(JSON.parse(proof.stdout).status,"verified");
 }));
 
-function executeVerifiedCandidate(dir,p,bytes,samples){
+function executeVerifiedCandidate(dir,p,bytes,samples,reference){
   const {fn,guard,guardName}=linuxExecutableDomain(p,"f"),
     admission=guard?Buffer.from(compileNativeMachine(guard,guardName,{target:"x86_64-sysv"}).hex,"hex"):null,
     image=linkNativeLinuxScalar(fn.parameters.length,bytes,admission);
@@ -127,7 +128,8 @@ function executeVerifiedCandidate(dir,p,bytes,samples){
     const input=Buffer.alloc(8*values.length);values.forEach((v,i)=>input.writeBigInt64LE(BigInt(v),8*i));
     const r=spawnSync(file,[],{input,env:{PATH:""},timeout:5000});
     assert.equal(r.status,0,String(r.signal??r.error));
-    assert.equal(r.stdout.readBigInt64LE(),runNativeProgram(p,"f",Object.fromEntries(fn.parameters.map((q,i)=>[q.name,values[i]]))));
+    assert.equal(r.stdout.readBigInt64LE(),reference?reference(values):
+      runNativeProgram(p,"f",Object.fromEntries(fn.parameters.map((q,i)=>[q.name,values[i]]))));
   }
 }
 test("native source compiler verifies and executes typed scalar control on signed boundaries",{skip:!linux},()=>temp(dir=>{
@@ -254,7 +256,12 @@ test("native source linker rejects unresolved calls, active cycles, arity and ty
     // Partial call bodies can produce a candidate. Their admission
     // is checked against the original caller at the machine boundary.
     "fn f(x:int)->int=let g=x in g(x); fn g(v:int)->int=v;",
-    "fn f(x:int)->int=g(x); fn g(v:int)->ints=ints(v);"
+    "fn f(x:int)->int=g(x); fn g(v:int)->ints=ints(v);",
+    "fn f(x:int)->int=ints_get(ints(x),false,0);",
+    "fn f(x:int)->int=ints_len(ints(true));",
+    "fn f(x:int)->int=ints_len(ints_concat(ints(x),x));",
+    "fn f(x:int)->int=ints_get(ints(x),0);",
+    "fn f(x:int)->int=ints_len(x);"
   ]){
     const r=c.run(input(source));assert.equal(r.status,3,source);assert.equal(r.stdout.length,0);
   }
@@ -270,4 +277,50 @@ test("source compiler emits admitted partial helper candidates, verified against
   const bad=source.replace("requires v>=0","requires v>0"),raw=c.run(input(bad));
   assert.equal(raw.status,0);assert.deepEqual(raw.stdout,r.stdout);
   assert.throws(()=>checked(compileNative(bad),"f",raw.stdout),/call-admission-failed/);
+}));
+
+test("the freestanding GS source compiler specializes local sequence views and scalar element demand",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),edges=[-(1n<<63n),-1n,0n,1n,2n,3n,4n,(1n<<63n)-1n];
+  const cases=[
+    "fn f(x:int)->int=ints_len(ints());",
+    "fn f(x:int)->int=ints_len(ints(x,x+1,2,3,4,5,6,7,8,9));",
+    "fn f(x:int)->int=ints_get(ints(x,2,3),0,99);",
+    "fn f(x:int,i:int)->int=ints_get(ints(x,2,3),i,99);",
+    "fn f(x:int,i:int)->int=ints_get(ints(x),i,99);",
+    "fn f(x:int,i:int)->int=ints_get(ints_concat(ints(x,2),ints(3,4)),i,99);",
+    "fn f(x:int,i:int,j:int)->int=ints_get(ints_set(ints(x,2,3),i,42),j,99);",
+    "fn f(x:int,i:int)->int=ints_get(x<0?ints(x):ints(2,3),i,99);",
+    "fn f(x:int,i:int)->int=read(make(x),i); fn make(v:int)->ints=ints(v,v); fn read(v:ints,i:int)->int=ints_get(v,i,99);",
+    "fn f(x:int,i:int)->int=let a=ints(x,2),b=ints_concat(a,a) in ints_get(b,i,99);",
+    "fn f(x:int,i:int)->int=let a=ints(x),b=ints_set(a,i,7) in ints_get(b,i,99)+ints_get(b,i,99);"
+  ];
+  for(const source of cases){
+    // The final sum has a bounded result even when a stored element
+    // is arbitrary: its selected value is either 7 or 99.
+    const p=compileNative(source,{schema:nativeGraphSchema}),r=c.run(input(source));
+    assert.equal(r.status,0,source);
+    assert.equal(checked(p,"f",r.stdout).status,"verified",source);
+    const arity=p.functions[0].parameters.length,
+      samples=[-5n,0n,42n].flatMap(x=>arity===1?[[x]]:edges.map(i=>arity===2?[x,i]:[x,i,i===1n?0n:1n]));
+    executeVerifiedCandidate(dir,p,r.stdout,samples);
+    if(source.includes("ints_get(ints(x,2,3),0,"))assert.equal(r.stdout.length,4);
+  }
+}));
+test("a native source graph of a trillion logical elements compiles without materializing the collection",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),n=40,body="let s0=ints(x),"+Array.from({length:n},(_,i)=>
+    "s"+(i+1)+"=ints_concat(s"+i+",s"+i+")").join(",")+" in ",count=1n<<BigInt(n);
+  const samples=[-1n,0n,count-1n,count,(1n<<63n)-1n,-(1n<<63n)].map(i=>[42n,i]);
+  for(const [expr,expected] of [["ints_get(s"+n+",i,99)",([x,i])=>i>=0n&&i<count?x:99n],["ints_len(s"+n+")",()=>count]]){
+    const source="fn f(x:int,i:int)->int="+body+expr+";",p=compileNative(source,{schema:nativeGraphSchema}),r=c.run(input(source));
+    assert.equal(r.status,0);assert.equal(checked(p,"f",r.stdout).status,"verified");
+    assert.ok(r.stdout.length<80);
+    executeVerifiedCandidate(dir,p,r.stdout,samples,expected);
+  }
+}));
+test("independent scalar refinement accepts equivalent integer partitions but rejects a different element result",{skip:!linux},()=>temp(dir=>{
+  const c=compiler(dir),source="fn f(x:int,i:int)->int=ints_get(ints(x,2,3),i,99);",
+    equivalent="fn f(x:int,i:int)->int=i==2?3:i==1?2:i==0?x:99;",r=c.run(input(equivalent)),
+    p=compileNative(source);
+  assert.equal(r.status,0);assert.equal(checked(p,"f",r.stdout).status,"verified");
+  assert.throws(()=>checked(compileNative(source.replace(",99)",",98)")),"f",r.stdout),/differs/);
 }));
