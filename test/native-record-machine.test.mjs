@@ -366,3 +366,37 @@ test("control-flow storage joins, loops and call clobbers preserve every live va
   assert.equal(cycles,1);
   assert.deepEqual([1,8,9,2,10].map(r=>registers.get(r)),[88,99,11,123,22]);
 });
+
+test("typed record sequences lower directly to native numeric and Boolean reductions",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-typed-record-machine-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);
+  execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const p=compileNative([
+    "fn len(xs:seq(record(info:record(n:int),ok:bool)))=seq_len(xs);",
+    'fn at(xs:seq(record(info:record(n:int),ok:bool)),i:int)=field(field(seq_get(xs,i,record(info:record(n:99),ok:false)),"info"),"n");',
+    'fn ok(xs:seq(record(info:record(n:int),ok:bool)),i:int)=field(seq_get(xs,i,record(info:record(n:99),ok:false)),"ok");',
+    "fn total(xs:seq(record(info:record(n:int),ok:bool)))=sum(xs,fn(v)=>v.ok?v.info.n:0);",
+    "fn allok(xs:seq(record(info:record(n:int),ok:bool)))=all(xs,fn(v)=>v.ok);",
+    "fn maxval(xs:seq(record(info:record(n:int),ok:bool)))=fold(xs,0,fn(a,v)=>v.info.n>a?v.info.n:a);"
+  ].join("\n"));
+  const fields=[{kind:"u16",base:0,stride:4,offset:0},{kind:"u8",base:0,stride:4,offset:2}],
+    entries=["len","at","ok","total","allok","maxval"];
+  const c=compileCases(p,{fields,entries,entryDomains:{at:{i:[-128,128]},ok:{i:[-128,128]}}});
+  assert.equal(c.machine.semanticHash,p.semanticHash);
+  assert.deepEqual(c.machine.typedRecordLayout.coordinates,[{path:["info","n"],type:"int",field:0},{path:["ok"],type:"bool",field:1}]);
+  const view=new DataView(c.memory.buffer);
+  for(const xs of [[],[{info:{n:65535n},ok:true}],[{info:{n:3n},ok:true},{info:{n:7n},ok:false},{info:{n:19n},ok:true}],
+    Array.from({length:128},(_,i)=>({info:{n:BigInt(i*511)},ok:i%3===0}))]){
+    xs.forEach((v,i)=>{view.setUint16(i*4,Number(v.info.n),true);view.setUint8(i*4+2,+v.ok);});
+    for(const name of entries)for(const i of ["at","ok"].includes(name)?[-1n,0n,1n,BigInt(xs.length),128n]:[null]){
+      const args=i===null?{xs}:{xs,i},expected=BigInt(runNativeProgram(p,name,args));
+      assert.equal(c.check(name,[xs.length,...(i===null?[]:[i])]),expected);
+    }
+  }
+  execute(dir,"typed-records",c);
+  const defaults=compileNativeRecordBuffer(p,{entries:["len","at","ok"]});
+  assert.equal(defaults.fields[0].kind,"safe64");
+  assert.equal(defaults.fields[1].kind,"u8");
+});

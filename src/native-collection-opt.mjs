@@ -2,6 +2,7 @@
 // remains unchanged. Only producers with total element transformations
 // may be virtualized; an eager partial producer remains an operand.
 import {nativeDependencies,nativeFunctionTotal} from "./native-language.mjs";
+import {isNativeGenericSequenceType} from "./native-values.mjs";
 import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {countedRecurrence,countedFoldRecurrence} from "./native-recurrence-state.mjs";
 import {synthesizeAffineFold} from "./native-fold-synthesis.mjs";
@@ -41,9 +42,9 @@ function foldProduct(root,isTotal,recurrenceFor){
   if(!["ints","record"].includes(root.op)||root.args.length<2)return;
   const groups=new Map();
   for(const [index,e] of root.args.entries()){
-    if(e.op!=="fold"||!["int","bool"].includes(e.type)||!isTotal(e.callee)||
-      recurrenceFor(e.callee,"fold")||
-      e.args[0].op==="var"&&recurrenceFor(e.callee,"fold-count"))continue;
+    if(!["fold","seq_fold"].includes(e.op)||!["int","bool"].includes(e.type)||!isTotal(e.callee)||
+      e.op==="fold"&&(recurrenceFor(e.callee,"fold")||
+      e.args[0].op==="var"&&recurrenceFor(e.callee,"fold-count")))continue;
     const key=nativeExpressionObjectHash(e.args[0]);
     let group=groups.get(key);if(!group)groups.set(key,group=[]);
     group.push(index);
@@ -84,11 +85,12 @@ function extract(root,isTotal,recurrenceFor,appendFor){
       demand:"counted-polynomial",removedMaterializations:0,removedFullPasses:1,finalMaterialization:false});
   }
   if(op==="iterate")return;
-  if(!product&&!["map_ints","fold","ints_len","ints_get","ints_concat"].includes(op))return;
+  if(!product&&!["map_ints","map","filter","fold","seq_fold","ints_len","ints_get","ints_concat","seq_len","seq_get","seq_concat"].includes(op))return;
+  if(op==="filter"&&!isTotal(root.callee))return;
   const candidate=op==="fold"&&!builder?recurrenceFor(root.callee,op):undefined;
   const vectorComposition=candidate?.schema==="gs-code/affine-vector-fold-v1"?candidate:undefined;
   const composition=vectorComposition??(candidate?.schema==="gs-code/affine-fold-v1"?candidate:undefined),recurrence=composition?undefined:candidate;
-  if(!product&&root.args[0].type!=="ints"&&!((rootStream||recurrence||composition)&&root.args[0].type==="text"))return builder;
+  if(!product&&root.args[0].type!=="ints"&&!isNativeGenericSequenceType(root.args[0].type)&&!((rootStream||recurrence||composition)&&root.args[0].type==="text"))return builder;
   const operands=[],nodes=[];
   let removed=0,work=0;
   const tick=()=>{if(++work>192)throw new PlanBudget();};
@@ -103,16 +105,16 @@ function extract(root,isTotal,recurrenceFor,appendFor){
   }
   function producer(e){
     tick();
-    if(e.op==="map_ints"&&isTotal(e.callee)){
+    if(["map_ints","map","filter"].includes(e.op)&&isTotal(e.callee)){
       const input=producer(e.args[0]),captures=e.args.slice(1).map(operand);
-      removed++;return node({kind:"map",input,step:e.callee,captures:Object.freeze(captures)});
+      removed++;return node({kind:e.op==="filter"?"filter":"map",input,step:e.callee,captures:Object.freeze(captures)});
     }
     const append=streamAppend(e);
     if(append){
       const input=producer(e.args[0]),captures=e.args.slice(2).map(operand);
       removed++;return node({kind:"guarded-append",input,append,captures:Object.freeze(captures)});
     }
-    if(e.op==="ints_concat"){
+    if(e.op==="ints_concat"||e.op==="seq_concat"){
       const left=producer(e.args[0]),right=producer(e.args[1]);
       removed++;return node({kind:"concat",left,right});
     }
@@ -137,23 +139,23 @@ function extract(root,isTotal,recurrenceFor,appendFor){
       // and independent output. Repeated identical source admission is
       // redundant in the pure IR; all delayed transitions are total.
       if(operands.length>64)return;
-      const steps=[...nodes.filter(n=>n.kind==="map").map(n=>n.step),...groups.flatMap(g=>g.folds.map(f=>f.step))];
+      const steps=[...nodes.filter(n=>n.kind==="map"||n.kind==="filter").map(n=>n.step),...groups.flatMap(g=>g.folds.map(f=>f.step))];
       const streams=groups.map(g=>Object.freeze({input:g.input,folds:Object.freeze(g.folds)}));
       return Object.freeze({sink:Object.freeze({kind:"product-fold",record:op==="record",outputs:Object.freeze(outputs),groups:Object.freeze(streams)}),
         operands:Object.freeze(operands),nodes:Object.freeze(nodes),steps:Object.freeze(steps),
         demand:"product-fold",dynamic:true,removedMaterializations:removed,
         removedFullPasses:removed+product.size-streams.length,finalMaterialization:true});
     }
-    if(op==="ints_concat"||rootStream){
+    if(op==="ints_concat"||op==="seq_concat"||op==="filter"||rootStream){
       // The outer producer is the final materialization, not an eliminated
       // array. Flatten only when there is an intermediate array to avoid.
       input=producer(root);removed--;
-      sink={kind:"copy"};
+      sink={kind:"copy",type:root.type};
     }else{
       input=producer(root.args[0]);
-      if(op==="map_ints")sink={kind:"map",step:root.callee,captures:root.args.slice(1).map(operand)};
-      else if(op==="fold")sink={kind:recurrence?"affine-fold":"fold",step:root.callee,seed:operand(root.args[1]),captures:root.args.slice(2).map(operand),recurrence};
-      else if(op==="ints_get")sink={kind:"get",index:operand(root.args[1]),fallback:operand(root.args[2])};
+      if(op==="map_ints"||op==="map")sink={kind:"map",type:root.type,step:root.callee,captures:root.args.slice(1).map(operand)};
+      else if(op==="fold"||op==="seq_fold")sink={kind:recurrence?"affine-fold":"fold",step:root.callee,seed:operand(root.args[1]),captures:root.args.slice(2).map(operand),recurrence};
+      else if(op==="ints_get"||op==="seq_get")sink={kind:"get",index:operand(root.args[1]),fallback:operand(root.args[2])};
       else sink={kind:"length"};
     }
     // Preserve stream fusion when it already removes materializations.
@@ -167,12 +169,13 @@ function extract(root,isTotal,recurrenceFor,appendFor){
     if(removed<=0&&!recurrence||operands.length>64)return builder;
     if(sink.captures)Object.freeze(sink.captures);
     const demand=sink.kind==="length"?"length":sink.kind==="get"?"element":recurrence?"affine-fold":"stream";
-    const dynamic=nodes.some(n=>n.kind==="guarded-append"),steps=[];
+    const dynamic=nodes.some(n=>n.kind==="guarded-append"||n.kind==="filter"),steps=[];
     function needed(n,values){
       if(n.kind==="map"){
         if(values)steps.push(n.step);
         needed(n.input,values);
-      }else if(n.kind==="guarded-append")needed(n.input,true);
+      }else if(n.kind==="filter"){steps.push(n.step);needed(n.input,true);}
+      else if(n.kind==="guarded-append")needed(n.input,true);
       else if(n.kind==="concat"){needed(n.left,values);needed(n.right,values);}
     }
     if(dynamic){
@@ -293,13 +296,13 @@ function renderDynamicCollection(plan,{expression,stepCall,appendExpression}){
   function walk(n,consume,values){
     if(n.kind==="concat"){walk(n.left,consume,values);walk(n.right,consume,values);return;}
     if(n.kind==="leaf"){
-      const i=fresh("i"),v=fresh("v"),source=q(n.operand);
+      const i=fresh("i"),v=fresh("v"),source=q(n.operand)+(isNativeGenericSequenceType(n.type)?".values":"");
       lines.push("for(let "+i+"=0;"+i+"<"+source+".length;"+i+"++){");
       if(values)lines.push("const "+v+"="+(n.type==="text"?"BigInt("+source+".charCodeAt("+i+"))":source+"["+i+"]")+";");
       consume(values?v:undefined);lines.push("}");return;
     }
     if(n.kind==="map"&&!values){walk(n.input,consume,false);return;}
-    const needsIndex=n.kind==="map"||n.append.reads.includes(n.append.parameters[2]);
+    const needsIndex=n.kind==="map"||n.kind==="filter"||n.append.reads.includes(n.append.parameters[2]);
     const index=needsIndex?fresh("k"):undefined;
     if(needsIndex)lines.push("let "+index+"=0n;");
     walk(n.input,v=>{
@@ -309,6 +312,10 @@ function renderDynamicCollection(plan,{expression,stepCall,appendExpression}){
         const value=fresh("v");
         lines.push("const "+value+"="+stepCall(n.step,[v,at,...captures(n)])+";");
         consume(value);return;
+      }
+      if(n.kind==="filter"){
+        lines.push("if("+stepCall(n.step,[v,at,...captures(n)])+"){");
+        consume(values?v:undefined);lines.push("}");return;
       }
       const {append}=n,names=new Map(append.parameters.slice(1).map((name,i)=>[name,[v,at,...captures(n)][i]]));
       lines.push("if(("+appendExpression(append.guard,names)+")==="+append.when+"){");
@@ -366,7 +373,7 @@ function renderDynamicCollection(plan,{expression,stepCall,appendExpression}){
         "const d="+stepCall(sink.step,["0n","0n","1n",...captures(sink)])+"-"+base+";",
         "return "+seed+(zeroBase?"":"+n*b")+"+(n*(n-1n)/2n)*d;");
       else lines.push("return "+seed+"+n*b;");
-    }else lines.push("return Object.freeze(r);");
+    }else lines.push(isNativeGenericSequenceType(sink.type)?"return nativeSequenceValue("+JSON.stringify(sink.type)+",r);":"return Object.freeze(r);");
   }
   return "(("+plan.operands.map((_,i)=>q(i)).join(",")+")=>{"+lines.join("")+"})("+
     plan.operands.map(expression).join(",")+")";
@@ -428,13 +435,13 @@ export function renderNativeCollection(plan,{expression,stepCall,appendExpressio
   for(const n of nodes){
     if(n.kind==="map"){lengths.set(n,lengths.get(n.input));continue;}
     const name="l"+n.id;
-    lines.push("const "+name+"="+(n.kind==="leaf"?q(n.operand)+".length":lengths.get(n.left)+"+"+lengths.get(n.right))+";");
+    lines.push("const "+name+"="+(n.kind==="leaf"?q(n.operand)+(isNativeGenericSequenceType(n.type)?".values":"")+".length":lengths.get(n.left)+"+"+lengths.get(n.right))+";");
     lengths.set(n,name);
   }
   const length=lengths.get(input);
   const captures=n=>n.captures.map(q);
   function get(n,index){
-    if(n.kind==="leaf")return q(n.operand)+"["+index+"]";
+    if(n.kind==="leaf")return q(n.operand)+(isNativeGenericSequenceType(n.type)?".values":"")+"["+index+"]";
     if(n.kind==="map")return stepCall(n.step,[get(n.input,index),"BigInt("+index+")",...captures(n)]);
     const left=lengths.get(n.left);
     return "("+index+"<"+left+"?"+get(n.left,index)+":"+get(n.right,"("+index+"-"+left+")")+")";
@@ -472,7 +479,7 @@ export function renderNativeCollection(plan,{expression,stepCall,appendExpressio
         walk(n.right,stages,next);return;
       }
       const i="i"+segment++;
-      lines.push("for(let "+i+"=0;"+i+"<"+lengths.get(n)+";"+i+"++,j++){let v="+q(n.operand)+"["+i+"];");
+      lines.push("for(let "+i+"=0;"+i+"<"+lengths.get(n)+";"+i+"++,j++){let v="+q(n.operand)+(isNativeGenericSequenceType(n.type)?".values":"")+"["+i+"];");
       const indices=new Map();
       function indexAt(start){
         const raw=start===offset?i:start==="0"?"j":"(j-"+start+")";
@@ -490,7 +497,7 @@ export function renderNativeCollection(plan,{expression,stepCall,appendExpressio
       lines.push("}");
     }
     walk(input,[],"0");
-    lines.push(sink.kind==="fold"?"return r;":"return Object.freeze(r);");
+    lines.push(sink.kind==="fold"?"return r;":isNativeGenericSequenceType(sink.type)?"return nativeSequenceValue("+JSON.stringify(sink.type)+",r);":"return Object.freeze(r);");
   }
   return "(("+plan.operands.map((_,i)=>q(i)).join(",")+")=>{"+lines.join("")+"})("+
     plan.operands.map(expression).join(",")+")";

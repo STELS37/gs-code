@@ -3,7 +3,8 @@
 // No host recursion is needed for groups, operator operands or call arguments.
 import {nativeFunctions as kernel} from "./generated/native-parser.mjs";
 import {nativePrefix,nativeFollowing} from "./native-syntax.mjs";
-import {nativePrimitives,iterationPrimitives,invocationSignature,nativeTypeName} from "./native-values.mjs";
+import {nativePrimitives,iterationPrimitives,invocationSignature,nativeTypeName,nativeChoiceCases,nativeCaseType} from "./native-values.mjs";
+import {nativeDefaultExpression} from "./native-constructive.mjs";
 import {nativeReductionPlans,nativeReductionSeed,nativeReductionBody} from "./native-semantics.mjs";
 const reduction=(name,scope,signatures)=>!scope.has(name)&&!signatures.has(name)&&nativeReductionPlans[name];
 
@@ -46,7 +47,7 @@ function atom(s,peek,scope,signatures){
   let callable=0;
   if(paren&&head===0){
     const shadowed=(s==="map"||s==="filter")&&(scope.has(s)||signatures.has(s));
-    callable=shadowed?3:Object.hasOwn(iterationPrimitives,s)||reduction(s,scope,signatures)?1:Object.hasOwn(nativePrimitives,s)?2:
+    callable=shadowed?3:Object.hasOwn(iterationPrimitives,s)||reduction(s,scope,signatures)?1:Object.hasOwn(nativePrimitives,s)||s==="match"&&!scope.has(s)&&!signatures.has(s)?2:
       /^[A-Za-z_][A-Za-z_0-9]*$/.test(s)?3:0;
   }
   return atomTable[head*8+(paren?4:0)+callable];
@@ -68,11 +69,11 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
     const f=frames[level]??(frames[level]={minimum:0,tail:null,origin:undefined,left:undefined,
       rule:null,call:null,args:null,operatorPos:0,pc:0,state:0,op:null,callee:null,signature:null});
     f.minimum=minimum;f.tail=tails[0][minimum];f.origin=undefined;f.scope=scope;f.binding=null;
-    f.chainRight=undefined;f.chainPrefix=undefined;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;
+    f.chainRight=undefined;f.chainPrefix=undefined;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;f.choiceMatch=undefined;
     return f;
   }
   function clearProduction(f){
-    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;
+    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;f.choiceMatch=undefined;
   }
   function readInline(f,env,expected){
     if(!inlineStep)fail("inline iteration step requires a function declaration context",f.operatorPos);
@@ -134,7 +135,8 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
     if(!plan.openFirst)need("(");
     f.call=plan;f.op=plan.target===1?"call":token.s;f.callee=callee;f.signature=signature;
     f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
-    if(f.op==="seq"){f.args.push(text(type()));f.state=1;}
+    if(f.op==="seq"||f.op==="variant"){f.args.push(text(type()));f.state=1;}
+    if(f.op==="match")f.choiceMatch=[];
   }
   function reductionArgs(form,args){
     return args.length?[args[0],nativeReductionSeed(form),...args.slice(1)]:[];
@@ -223,6 +225,14 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
               if(current.op==="record"){
                 const label=ident(true);need(":");current.args.push(text(label));
               }
+              if(current.choiceMatch&&current.args.length){
+                const subject=current.args[0],tag=ident(true),payload=nativeCaseType(subject.type,tag);
+                if(!payload||current.choiceMatch.includes(tag))fail("invalid or duplicate match case "+tag,current.operatorPos);
+                need("(");const name=ident();need(")");need(":");
+                current.choiceMatch.push(tag);scope=new Map(current.scope);
+                scope.set(name,checked("case_get",[subject,text(tag),nativeDefaultExpression(payload)],current.operatorPos));
+                noteBinding?.();
+              }
               if(current.trailing&&peek()==="fn"){
                 const form=current.reduction,shape=form?invocationSignature("fold",reductionArgs(form,current.args)):
                   invocationSignature(current.op,current.args);
@@ -241,7 +251,19 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
               need(")");
               if(current.trailing)fail(current.trailing.shadowed?"parameter is not callable "+current.trailing.shadowed:
                 "expected trailing inline step for "+current.op,current.operatorPos);
-              current.left=inline?inlineStep(current.op,inline.parameters,inline.body,current.args,current.operatorPos):
+              if(current.choiceMatch){
+                const [subject,...branches]=current.args,cases=nativeChoiceCases(subject?.type),tags=current.choiceMatch;
+                if(!cases||tags.length!==cases.length||branches.some(b=>b.type!==branches[0].type))
+                  fail("match must cover every case with one result type",current.operatorPos);
+                // A case binding is a typed projection in the original DAG.
+                // Only the selected branch executes. Even a one-case match
+                // admits the subject before entering its branch.
+                const body=tag=>branches[tags.indexOf(tag)],test=tag=>checked("is_case",[subject,text(tag)],current.operatorPos);
+                let result=body(cases.at(-1).name);
+                if(cases.length===1)result=checked("if",[test(cases[0].name),result,result],current.operatorPos);
+                else for(let i=cases.length-2;i>=0;i--)result=checked("if",[test(cases[i].name),body(cases[i].name),result],current.operatorPos);
+                current.left=result;
+              }else current.left=inline?inlineStep(current.op,inline.parameters,inline.body,current.args,current.operatorPos):
                 current.signature?checkedInvocation(current.op,current.callee,current.args,current.signature,current.operatorPos):
                 checked(current.op,current.args,current.operatorPos);
             }

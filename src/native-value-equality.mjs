@@ -12,6 +12,8 @@ export const nativeFlatEqual=function nativeEqual(a,b){
 // and existing flat record modules keep their smaller generated kernel.
 export const nativeStructuralFlatEqual=function nativeEqual(a,b){
   if(a===b)return true;
+  const choice=Symbol.for("gs-code/native-choice-type"),ca=a?.[choice],cb=b?.[choice];
+  if(ca||cb)return ca===cb&&a.tag===b.tag&&nativeEqual(a.value,b.value);
   const brand=Symbol.for("gs-code/native-sequence-type"),ta=a?.[brand],tb=b?.[brand];
   if(ta||tb)return ta===tb&&nativeEqual(a.values,b.values);
   if(Array.isArray(a)||Array.isArray(b))
@@ -22,6 +24,8 @@ export const nativeStructuralFlatEqual=function nativeEqual(a,b){
 };
 export function nativeEqual(a,b){
   if(a===b)return true;
+  const choice=Symbol.for("gs-code/native-choice-type"),ca=a?.[choice],cb=b?.[choice];
+  if(ca||cb)return ca===cb&&a.tag===b.tag&&nativeEqual(a.value,b.value);
   const brand=Symbol.for("gs-code/native-sequence-type"),ta=a?.[brand],tb=b?.[brand];
   if(ta||tb)return ta===tb&&nativeEqual(a.values,b.values);
   const seqA=isNativeSequence(a),seqB=isNativeSequence(b);

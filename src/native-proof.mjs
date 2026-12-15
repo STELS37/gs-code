@@ -1,7 +1,7 @@
 import {additivePolynomialRecurrence} from "./native-recurrence.mjs";
 import {countedRecurrence} from "./native-recurrence-state.mjs";
 import {lowerScaledRecurrences} from "./native-recurrence-scaled.mjs";
-import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual,nativeRecordFields,isNativeRecordType,isNativeGenericSequenceType,nativeSequenceElementType,nativeSequenceValue} from "./native-values.mjs";
+import {NativeTheoryUndecided,requireNumericTheory,textPrimitives,isNativeInvocation,isNativeIteration,encodeNativeValue,decodeNativeValue,nativeEqual,nativeRecordFields,isNativeRecordType,isNativeGenericSequenceType,nativeSequenceElementType,nativeSequenceValue,nativeChoiceCases,isNativeChoiceType,variant} from "./native-values.mjs";
 import {createLinearAlgebra,LinearUndecided} from "./native-linear.mjs";
 
 import {createNativeIntegerBasis} from "./native-polynomial.mjs";
@@ -753,8 +753,10 @@ async function proveComposition(algebra,plan){
 // Structural types use the ordinary exact scalar algebra. The layout
 // flattens named numeric coordinates only for proof; the executable
 // signature, obligation identity and concrete witnesses stay unchanged.
-const proofProduct=Symbol("proof product"),proofOpaque=Symbol("proof opaque field");
+const proofProduct=Symbol("proof product"),proofOpaque=Symbol("proof opaque field"),proofChoice=Symbol("proof choice");
 const defaultProofValue=type=>{
+  const cases=nativeChoiceCases(type);
+  if(cases)return variant(type,cases[0].name,defaultProofValue(cases[0].type));
   if(isNativeGenericSequenceType(type))return nativeSequenceValue(type,[]);
   const fields=nativeRecordFields(type);
   if(fields)return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,defaultProofValue(f.type)])));
@@ -763,6 +765,12 @@ const defaultProofValue=type=>{
 function proofParameterLayout(parameters){
   const flat=[],roots=new Map();
   function layout(name,type){
+    const cases=nativeChoiceCases(type);
+    if(cases){
+      const selectors=cases.slice(1).map((_,i)=>name+".$case"+i);
+      for(const name of selectors)flat.push({name,type:"bool"});
+      return {type,selectors,cases:cases.map(f=>[f.name,layout(name+"."+f.name,f.type)])};
+    }
     const fields=nativeRecordFields(type);
     if(fields)return {type,fields:fields.map(f=>[f.name,layout(name+"."+f.name,f.type)])};
     // Equality over an infinite opaque domain is exactly representable
@@ -777,8 +785,9 @@ function proofParameterLayout(parameters){
 }
 function recordProofAlgebra(base,layout){
   const product=entries=>({[proofProduct]:true,fields:new Map(entries)}),
-    opaque=(type,term)=>({[proofOpaque]:true,type,term});
-  const isProduct=v=>v?.[proofProduct]===true,isOpaque=v=>v?.[proofOpaque]===true;
+    opaque=(type,term)=>({[proofOpaque]:true,type,term}),
+    choice=entries=>({[proofChoice]:true,cases:new Map(entries)});
+  const isProduct=v=>v?.[proofProduct]===true,isOpaque=v=>v?.[proofOpaque]===true,isChoice=v=>v?.[proofChoice]===true;
   const truth=b=>base.constant("bool",b),all=terms=>terms.length?base.and(...terms):truth(true);
   // Distinct literal values get distinct labels, in lowering order.
   // A finite model can always be realized in each infinite source domain.
@@ -812,14 +821,34 @@ function recordProofAlgebra(base,layout){
     model.used.add(key);model.byLabel.set(label,value);return value;
   }
   function fromLayout(node){
+    if(node.cases){
+      let remaining=truth(true);
+      return choice(node.cases.map(([tag,child],i)=>{
+        const test=i<node.selectors.length?base.variable("bool",node.selectors[i]):truth(true);
+        const active=base.and(remaining,test);
+        remaining=base.and(remaining,base.not(test));
+        return [tag,{active,value:fromLayout(child)}];
+      }));
+    }
     if(node.fields)return product(node.fields.map(([name,child])=>[name,fromLayout(child)]));
     return node.opaque?opaque(node.type,base.variable("int",node.name)):base.variable(node.type,node.name);
   }
   function unpack(node,values){
+    if(node.cases){
+      const selected=node.selectors.findIndex(name=>values.get(name)===true),
+        [tag,child]=node.cases[selected<0?node.cases.length-1:selected];
+      return variant(node.type,tag,unpack(child,values));
+    }
     if(node.fields)return Object.freeze(Object.fromEntries(node.fields.map(([name,child])=>[name,unpack(child,values)])));
     return node.opaque?concreteClass(node.type,values.get(node.name)):values.get(node.name);
   }
+  function constructChoice(type,tag,value){
+    return choice(nativeChoiceCases(type).map(f=>[f.name,{active:truth(f.name===tag),
+      value:f.name===tag?value:constant(f.type,defaultProofValue(f.type))}]));
+  }
   function constant(type,value){
+    const cases=nativeChoiceCases(type);
+    if(cases)return constructChoice(type,value.tag,constant(cases.find(f=>f.name===value.tag).type,value.value));
     const fields=nativeRecordFields(type);
     if(fields)return product(fields.map(f=>[f.name,constant(f.type,value[f.name])]));
     if(type==="text"||type==="ints"||isNativeGenericSequenceType(type))return literalClass(type,value);
@@ -827,6 +856,12 @@ function recordProofAlgebra(base,layout){
   }
   function equal(a,b){
     if(a===b)return truth(true);
+    if(isChoice(a)&&isChoice(b)){
+      return all([...a.cases].flatMap(([tag,x])=>{
+        const y=b.cases.get(tag);
+        return [base.binary("eq",x.active,y.active),base.implies(x.active,equal(x.value,y.value))];
+      }));
+    }
     if(isProduct(a)&&isProduct(b)){
       if(a.fields.size!==b.fields.size||[...a.fields.keys()].some(k=>!b.fields.has(k)))return truth(false);
       return all([...a.fields].map(([k,v])=>equal(v,b.fields.get(k))));
@@ -838,6 +873,10 @@ function recordProofAlgebra(base,layout){
     return base.binary("eq",a,b);
   }
   function select(condition,a,b){
+    if(isChoice(a)&&isChoice(b))return choice([...a.cases].map(([tag,x])=>{
+      const y=b.cases.get(tag);
+      return [tag,{active:base.select(condition,x.active,y.active),value:select(condition,x.value,y.value)}];
+    }));
     if(isProduct(a)&&isProduct(b)){
       if(a.fields.size!==b.fields.size||[...a.fields.keys()].some(k=>!b.fields.has(k)))
         throw new NativeTheoryUndecided("Symbolic conditional with different sequence lengths");
@@ -850,6 +889,7 @@ function recordProofAlgebra(base,layout){
     return base.select(condition,a,b);
   }
   function identity(value){
+    if(isChoice(value))return ["choice",[...value.cases].map(([tag,x])=>[tag,base.identity(x.active),identity(x.value)])];
     if(isProduct(value))return ["record",[...value.fields].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>[k,identity(v)])];
     if(isOpaque(value))return ["opaque",value.type,base.identity(value.term)];
     return base.identity(value);
@@ -880,13 +920,16 @@ function recordProofAlgebra(base,layout){
     }
     return select(all([base.binary("gte",index,integer(0)),base.binary("lt",index,integer(n))]),pick(0,n),item);
   }
-  return {...base,proofParameters:layout.parameters,record:product,sequence,sequenceOperation,field(value,name){
+  return {...base,proofParameters:layout.parameters,record:product,sequence,sequenceOperation,constructChoice,
+    choiceTest(value,tag){return value.cases.get(tag).active;},
+    choiceGet(value,tag,fallback){const x=value.cases.get(tag);return select(x.active,x.value,fallback);},
+    field(value,name){
       if(!isProduct(value)||!value.fields.has(name))throw new NativeTheoryUndecided("Invalid symbolic product projection");
       return value.fields.get(name);
     },
     constant,variable(type,name){return fromLayout(layout.roots.get(name)??{type,name});},select,identity,
     binary(op,a,b){
-      if(isProduct(a)||isProduct(b)||isOpaque(a)||isOpaque(b)){
+      if(isProduct(a)||isProduct(b)||isOpaque(a)||isOpaque(b)||isChoice(a)||isChoice(b)){
         if(op==="eq"||op==="ne"){const result=equal(a,b);return op==="eq"?result:base.not(result);}
         throw new NativeTheoryUndecided("Symbolic operator "+op+" over structural value");
       }
@@ -917,6 +960,16 @@ function lower(algebra,e,env,functions,memo){
 }
 function lowerNode(algebra,e,env,functions,memo){
   if(e.op==="literal"&&e.type==="text")return {value:algebra.constant("text",e.value),safe:null};
+  if(e.op==="variant"){
+    const value=lower(algebra,e.args[2],env,functions,memo);
+    return {value:algebra.constructChoice(e.type,e.args[1].value,value.value),safe:value.safe};
+  }
+  if(e.op==="is_case"||e.op==="case_get"){
+    const subject=lower(algebra,e.args[0],env,functions,memo),tag=e.args[1].value;
+    if(e.op==="is_case")return {value:algebra.choiceTest(subject.value,tag),safe:subject.safe};
+    const fallback=lower(algebra,e.args[2],env,functions,memo),safety=[subject.safe,fallback.safe].filter(x=>x!==null);
+    return {value:algebra.choiceGet(subject.value,tag,fallback.value),safe:safety.length?algebra.and(...safety):null};
+  }
   if(e.op==="seq"||["seq_len","seq_get","seq_concat","seq_set"].includes(e.op)){
     const terms=(e.op==="seq"?e.args.slice(1):e.args).map(x=>lower(algebra,x,env,functions,memo));
     const values=terms.map(x=>x.value),safety=terms.map(x=>x.safe).filter(x=>x!==null);
@@ -937,7 +990,7 @@ function lowerNode(algebra,e,env,functions,memo){
     const base=lower(algebra,e.args[0],env,functions,memo);
     return {value:algebra.field(base.value,e.args[1].value),safe:base.safe};
   }
-  if(!isNativeRecordType(e.type)&&!isNativeGenericSequenceType(e.type)&&
+  if(!isNativeRecordType(e.type)&&!isNativeGenericSequenceType(e.type)&&!isNativeChoiceType(e.type)&&
     !(["var","if"].includes(e.op)&&(e.type==="text"||e.type==="ints")))requireNumericTheory(e.type);
   // Resolve an exact finite component before asking the scalar algebra
   // to represent its entire collection. Contract abstraction and explicit

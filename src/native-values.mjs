@@ -15,8 +15,9 @@ export const nativeRecordType=fields=>"record("+fields.slice().sort((a,b)=>a.nam
 // All structural types share a single descriptor parser. Only the
 // spelling of a homogeneous integer sequence aliases the existing ABI.
 export const nativeSequenceType=element=>element==="int"?"ints":"seq("+element+")";
+export const nativeChoiceType=cases=>"choice"+nativeRecordType(cases).slice(6);
 function structuralType(type){
-  if(typeof type!=="string"||!type.startsWith("record(")&&!type.startsWith("seq("))return;
+  if(typeof type!=="string"||!type.startsWith("record(")&&!type.startsWith("seq(")&&!type.startsWith("choice("))return;
   if(recordTypes.has(type))return recordTypes.get(type);
   let i=0;
   const invalid=Symbol("invalid structural type"),identifier=/[A-Za-z_][A-Za-z_0-9]*/y;
@@ -32,9 +33,12 @@ function structuralType(type){
       if(nativeTypes.includes(t))value=t;
       else if(t==="seq"&&type[i++]==="("){
         frames.push({start,sequence:true});continue;
-      }else if(t==="record"&&type[i++]==="("){
-        const frame={start,fields:[],previous:undefined};
-        if(type[i]===")"){i++;value=type.slice(start,i);descriptor={fields:[]};}
+      }else if((t==="record"||t==="choice")&&type[i++]==="("){
+        const frame={start,fields:[],previous:undefined,kind:t};
+        if(type[i]===")"){
+          if(t==="choice")throw invalid;
+          i++;value=type.slice(start,i);descriptor={fields:[]};
+        }
         else{
           frame.name=name();if(type[i++]!==":")throw invalid;
           frames.push(frame);continue;
@@ -43,7 +47,7 @@ function structuralType(type){
       for(;;){
         if(!frames.length){
           if(i!==type.length||value!==type||!descriptor)throw invalid;
-          if(descriptor.fields)descriptor.fields=Object.freeze(descriptor.fields.map(Object.freeze));
+          for(const k of ["fields","cases"])if(descriptor[k])descriptor[k]=Object.freeze(descriptor[k].map(Object.freeze));
           const result=Object.freeze(descriptor);
           recordTypes.set(type,result);
           if(recordTypes.size>512)recordTypes.delete(recordTypes.keys().next().value);
@@ -62,12 +66,16 @@ function structuralType(type){
           break;
         }
         if(separator!==")")throw invalid;
-        frames.pop();value=type.slice(frame.start,i);descriptor={fields:frame.fields};
+        frames.pop();value=type.slice(frame.start,i);descriptor={[frame.kind==="choice"?"cases":"fields"]:frame.fields};
       }
     }
   }catch(error){if(error!==invalid)throw error;}
 }
 export const nativeRecordFields=type=>structuralType(type)?.fields;
+export const nativeChoiceCases=type=>structuralType(type)?.cases;
+export const isNativeChoiceType=type=>nativeChoiceCases(type)!==undefined;
+export const nativeCaseType=(type,tag)=>nativeChoiceCases(type)?.find(f=>f.name===tag)?.type;
+export const nativeVariantType=value=>value?.[Symbol.for("gs-code/native-choice-type")];
 export const nativeSequenceElementType=type=>type==="ints"?"int":structuralType(type)?.element;
 export const isNativeGenericSequenceType=type=>structuralType(type)?.element!==undefined;
 export const isNativeType=type=>nativeTypes.includes(type)||structuralType(type)!==undefined;
@@ -75,7 +83,7 @@ export const isNativeRecordType=type=>nativeRecordFields(type)!==undefined;
 export const nativeGenericSequenceType=value=>value?.[Symbol.for("gs-code/native-sequence-type")];
 export const nativeFieldName=name=>typeof name==="string"&&fieldName.test(name);
 export const nativeFieldType=(type,name)=>nativeRecordFields(type)?.find(f=>f.name===name)?.type;
-export const nativeRecordValueObject=value=>value!==null&&typeof value==="object"&&!isNativeSequence(value)&&!nativeGenericSequenceType(value)&&
+export const nativeRecordValueObject=value=>value!==null&&typeof value==="object"&&!isNativeSequence(value)&&!nativeGenericSequenceType(value)&&!nativeVariantType(value)&&
   (Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
 
 
@@ -83,7 +91,7 @@ const nativeTypeCodes=Object.freeze(Object.assign(Object.create(null),Object.fro
 export const nativeTypeCode=type=>nativeTypeCodes[type]??0n;
 export const nativeTypeName=code=>nativeTypes[Number(code)-1];
 export function nativeValueType(value){
-  const sequence=nativeGenericSequenceType(value);if(sequence)return sequence;
+  const structural=nativeGenericSequenceType(value)??nativeVariantType(value);if(structural)return structural;
   const type=typeof value==="bigint"?"int":typeof value==="boolean"?"bool":typeof value==="string"?"text":isNativeSequence(value)?"ints":undefined;
   if(type!==undefined)return type;
   if(nativeRecordValueObject(value)){
@@ -95,6 +103,7 @@ export function encodeNativeValue(value){
   if(typeof value==="bigint")return value.toString();
   if(isNativePersistentSequence(value))return encodeNativePersistentSequence(value);
   if(nativeGenericSequenceType(value))return Object.freeze(value.values.map(encodeNativeValue));
+  if(nativeVariantType(value))return Object.freeze({tag:value.tag,value:encodeNativeValue(value.value)});
   if(Array.isArray(value))return value.map(v=>v.toString());
   if(nativeRecordValueObject(value))return Object.freeze(Object.fromEntries(Object.keys(value).sort().map(name=>{
     const encoded=encodeNativeValue(value[name]);
@@ -107,6 +116,8 @@ export function decodeNativeValue(type,value){
   if(type==="ints")return Object.freeze(value.map(v=>BigInt(v)));
   const element=nativeSequenceElementType(type);
   if(element)return nativeSequenceValue(type,value.map(v=>decodeNativeValue(element,v)));
+  const cases=nativeChoiceCases(type);
+  if(cases)return variant(type,value.tag,decodeNativeValue(nativeCaseType(type,value.tag),value.value));
   const fields=nativeRecordFields(type);
   if(fields)return Object.freeze(Object.fromEntries(fields.map(({name,type})=>[name,decodeNativeValue(type,value[name])])));
   return value;
@@ -195,7 +206,12 @@ function record(...pairs){
   return Object.freeze(Object.fromEntries(fields));
 }
 function field(value,name){return value[name];}
-export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrimitives,record,field});
+export function variant(type,tag,value){
+  return Object.freeze({[Symbol.for("gs-code/native-choice-type")]:type,tag,value});
+}
+function is_case(value,tag){return value.tag===tag;}
+function case_get(value,tag,fallback){return value.tag===tag?value.value:fallback;}
+export const nativePrimitives=Object.freeze({...textPrimitives,...collectionPrimitives,record,field,variant,is_case,case_get});
 // The standalone emitter retains its flat ABI. The interpreter additionally
 // accepts compiler-owned persistent values for state and projection.
 export const nativeRuntimePrimitives=Object.freeze({...nativePrimitives,

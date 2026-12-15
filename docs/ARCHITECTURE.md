@@ -2249,8 +2249,50 @@ State storage uses the same recursive value codec and journal. The
 integer-shaped page representation remains unchanged; cold typed reads
 distinguish decimal-looking text sequences from integer sequences.
 Noninteger-shaped arrays use the ordinary immutable snapshot value.
-Generic sequence physical lowering and general incremental collection
-fusion are separate next steps, not additional source-level data models.
+The existing demand planner virtualizes total typed maps, filters and
+concatenations and shares independent scalar folds over one source.
+Dynamic stages retain their own input indices. Partial producers remain
+eager operands; unused total map values can disappear from length-only
+demands. The final typed sequence, when required, is materialized once.
+On DE3 a 200,000-element map/filter/three-reduction workload eliminated
+two intermediate materializations and four full passes. After three
+warm-ups and nine alternating timed runs, median execution was 172.7 ms
+with collection plans and 559.0 ms without them (3.24x); the exact results
+matched on every run. These measurements are workload-specific.
+
+#### Named alternatives and physical typed projections
+
+A canonical `choice(name:type,...)` descriptor extends the same recursive
+type parser. A runtime value stores exactly one active tag and payload;
+its immutable wire projection is a pair of tag and value. Exhaustive
+`match(value,tag(binding):expression,...)` elaborates into existing lazy
+conditionals with typed payload projections. Branch order is canonical;
+the subject is admitted even for a one-alternative match. No new branch
+interpreter or duplicate execution graph is introduced.
+
+The proof adapter uses a chain of Boolean selectors for a finite
+alternative set. For every assignment exactly one case is active.
+Equality compares activation and the corresponding active payload;
+inactive payloads do not contribute to the relation. Counterexamples
+reconstruct a valid tagged value. The same recursive codec, structural
+default, certificates and constructive edit path admit choices. Arbitrary
+symbolic sequence operations inside alternative payloads retain the
+ordinary undecided proof fragments.
+
+The packed record backend derives ordered numeric/Boolean leaf
+coordinates from the canonical sequence element type. Its existing
+layout and physical address proof determine storage widths, with a
+default aligned layout when no physical layout is supplied. Typed
+length and scalar field demands lower directly to existing checked
+loads. A scalar fold derives a typed indexed transition and revalidates
+it in the canonical language before using the existing recurrence
+compiler. Boolean states retain their Boolean representation; independent
+additive increments use a finite-horizon interval proof, and other
+integer transitions retain the existing inductive range proof.
+This emits both WASM and direct x86-64 SysV code. The explicit physical
+domain must represent every actual arithmetic intermediate. Arbitrary
+text, alternative-valued and dynamically nested collections are not yet
+covered by this machine projection.
 
 #### Structural records and heterogeneous products
 

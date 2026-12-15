@@ -185,3 +185,39 @@ test("generic sequence journal recovery and cold checkpoints retain types, order
     assert.deepEqual(q.bindings["state.labels"],initial.labels);assert.deepEqual(q.bindings["state.rows"],expected.rows);
   }finally{reader.close();}
 });
+
+test("typed map/filter/fold pipelines and independent reductions share demand without materialization",async()=>{
+  const p=compileNative([
+    "fn total(xs:ints)=sum(filter(map(xs,fn(v,i)=>record(n:v+i)),fn(r,i)=>r.n>i),fn(r,i)=>r.n+i);",
+    "fn records(xs:ints)=map(filter(xs,fn(v,i)=>v>i),fn(v,i)=>record(n:v+i));",
+    "fn nested(xs:seq(record(n:int)))=map(map(xs,fn(v)=>v.n),fn(v)=>record(n:v*2));",
+    "fn length(xs:ints)=seq_len(map(filter(xs,fn(v)=>v>0),fn(v)=>record(n:v)));",
+    "fn stats(xs:seq(record(n:int)))=record(total:sum(xs,fn(v)=>v.n),ok:all(xs,fn(v)=>v.n>=0));",
+    "fn get(xs:ints,i:int)=seq_get(map(filter(xs,fn(v)=>v>0),fn(v,i)=>record(n:v+i)),i,record(n:99));",
+    "fn joined(xs:seq(record(n:int)))=map(seq_concat(xs,xs),fn(v,i)=>record(n:v.n+i));",
+    "fn checked(x:int)->int requires x>0=x;",
+    "fn partial(xs:ints)=seq_len(map(xs,fn(v)=>record(n:checked(v))));",
+    "fn partial_filter(xs:ints)=seq_len(filter(xs,fn(v)=>checked(v)>0));"
+  ].join("\n"));
+  const artifact=compileNativeModule(p),fast=await load(p),slow=await load(p,{optimize:false});
+  const plans=new Map(artifact.optimization.changes.filter(x=>x.section==="body"&&x.path.length===0).map(x=>[x.function,x]));
+  assert.equal(plans.get("total").removedMaterializations,2);
+  assert.equal(plans.get("total").removedFullPasses,2);
+  assert.equal(plans.get("records").removedMaterializations,1);
+  assert.equal(plans.get("stats").strategy,"stream-product-fold");
+  assert.equal(plans.get("stats").sharedFolds,2);
+  assert.equal(plans.has("partial"),false);assert.equal(plans.has("partial_filter"),false);
+  for(const xs of [[],[3n,-1n,7n,0n,8n],[-1n,0n,-2n],[10n**80n,2n,0n,5n]]){
+    const rows=xs.map(n=>({n}));
+    for(const [name,args] of [
+      ["total",{xs}],["records",{xs}],["nested",{xs:rows}],["length",{xs}],["stats",{xs:rows}],
+      ["joined",{xs:rows}],...[-1n,0n,2n,10n**80n].map(i=>["get",{xs,i}])
+    ]){
+      const expected=run(p,name,args);
+      assert.deepEqual(encodeNativeValue(fast[name](...Object.values(args))),expected,name);
+      assert.deepEqual(encodeNativeValue(slow[name](...Object.values(args))),expected,name);
+    }
+  }
+  for(const name of ["partial","partial_filter"])for(const backend of [fast,slow])
+    assert.throws(()=>backend[name]([1n,0n]),/precondition/);
+});

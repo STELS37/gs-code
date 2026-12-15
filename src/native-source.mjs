@@ -22,7 +22,7 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
   function render(e,args){
     if(e.op==="literal")return atom(e.type==="text"?JSON.stringify(e.value):e.type==="int"&&e.value.startsWith("-")?"int("+e.value+")":String(e.value));
     if(e.op==="var")return atom(e.name);
-    if(e.op==="seq")return atom(concat(["seq(",e.args[0].value,...args.slice(1).flatMap(a=>[", ",child(a)]),")"]));
+    if(e.op==="seq"||e.op==="variant")return atom(concat([e.op+"(",e.args[0].value,...args.slice(1).flatMap(a=>[", ",child(a)]),")"]));
     if(e.op==="record"){
       const fields=[];
       for(let i=0;i<args.length;i+=2)fields.push(concat([e.args[i].value,":",child(args[i+1])]));

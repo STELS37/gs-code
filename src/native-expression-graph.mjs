@@ -193,7 +193,7 @@ export function decodeNativeExpressionGraph(graph,bindings){
     // Record labels are compile-time operands, never arbitrary dynamic
     // values. Keep them when checking the local node signature.
     const validated=validateNativeExpression({...n,args:n.args.map((a,i)=>
-      n.op==="record"&&i%2===0||n.op==="field"&&i===1||n.op==="seq"&&i===0?a:{op:"var",type:a.type,name:"$"+i})},local);
+      n.op==="record"&&i%2===0||n.op==="field"&&i===1||n.op==="seq"&&i===0||n.op==="variant"&&i<2||["is_case","case_get"].includes(n.op)&&i===1?a:{op:"var",type:a.type,name:"$"+i})},local);
     const args=n.op==="record"?validated.args.map(a=>a.op==="var"?n.args[Number(a.name.slice(1))]:a):n.args;
     return intern(validated,args);
   });

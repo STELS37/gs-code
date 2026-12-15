@@ -14,7 +14,7 @@ import {executeEventRecurrence,eventAffineFlip} from "./native-recurrence-event.
 import {nativeProgramArithmeticPlans,nativeFunctionArithmeticPlan,renderNativeArithmetic} from "./native-arithmetic-opt.mjs";
 import {normalizeArithmeticProfile} from "./native-arithmetic-cost.mjs";
 import {applyArithmeticFeedback} from "./native-arithmetic-feedback.mjs";
-import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,isNativeRecordType,isNativeGenericSequenceType,nativeSequenceElementType,nativeRecordFields,nativeSequenceValue} from "./native-values.mjs";
+import {nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,isNativeRecordType,isNativeGenericSequenceType,nativeSequenceElementType,nativeRecordFields,nativeSequenceValue,nativeChoiceCases,isNativeChoiceType} from "./native-values.mjs";
 import {nativeFlatEqual as nativeEqual,nativeStructuralFlatEqual} from "./native-value-equality.mjs";
 
 import {nativeFunctions as emitter} from "./generated/native-emitter.mjs";
@@ -22,6 +22,8 @@ import {nativeOperatorSyntax} from "./native-syntax.mjs";
 const operators=Object.freeze(Object.assign(Object.create(null),Object.fromEntries(Object.keys(nativeOperatorSyntax).map(op=>[op,emitter["js_"+op]]))));
 // One rendering path for pure operators in ordinary and specialized loops.
 function hostSequenceLayout(type){
+  const cases=nativeChoiceCases(type);
+  if(cases)return {type,cases:cases.map(f=>[f.name,hostSequenceLayout(f.type)])};
   if(isNativeGenericSequenceType(type))return {type,element:hostSequenceLayout(nativeSequenceElementType(type))};
   const fields=nativeRecordFields(type);
   if(fields){
@@ -32,6 +34,11 @@ function hostSequenceLayout(type){
 }
 function hostSequenceArgument(layout,value){
   if(!layout)return value;
+  if(layout.cases){
+    const entry=layout.cases.find(([tag])=>tag===value?.tag);
+    if(!entry||!Object.hasOwn(value,"value"))throw new TypeError("Expected GS choice "+layout.type);
+    return variant(layout.type,value.tag,hostSequenceArgument(entry[1],value.value));
+  }
   if(layout.type){
     const items=value?.[Symbol.for("gs-code/native-sequence-type")]===layout.type?value.values:value;
     if(!Array.isArray(items))throw new TypeError("Expected GS sequence "+layout.type);
@@ -43,7 +50,7 @@ function literalExpression(e){
   return e.type==="int"?emitter.js_int(e.value):e.type==="text"?JSON.stringify(e.value):String(e.value);
 }
 function pureExpression(e,args){
-  if((e.op==="eq"||e.op==="ne")&&(e.args[0].type==="ints"||isNativeRecordType(e.args[0].type)||isNativeGenericSequenceType(e.args[0].type)))
+  if((e.op==="eq"||e.op==="ne")&&(e.args[0].type==="ints"||isNativeRecordType(e.args[0].type)||isNativeGenericSequenceType(e.args[0].type)||isNativeChoiceType(e.args[0].type)))
     return emitter["js_"+e.op+"_ints"](...args);
   if(Object.hasOwn(nativePrimitives,e.op))return emitter.emit_call(e.op,args.join(","));
   const render=operators[e.op];
@@ -58,9 +65,9 @@ function appendExpression(e,names){
 function recordPrimitive(e,primitives){
   if(Object.hasOwn(nativePrimitives,e.op)||isNativeIteration(e))primitives.add(e.op);
   if(e.op==="seq_fold")primitives.add("fold");
-  if((e.op==="eq"||e.op==="ne")&&(e.args[0].type==="ints"||isNativeRecordType(e.args[0].type)||isNativeGenericSequenceType(e.args[0].type))){
+  if((e.op==="eq"||e.op==="ne")&&(e.args[0].type==="ints"||isNativeRecordType(e.args[0].type)||isNativeGenericSequenceType(e.args[0].type)||isNativeChoiceType(e.args[0].type))){
     primitives.add("nativeEqual");
-    if(e.args[0].type.includes("seq("))primitives.add("nativeStructuralEqual");
+    if(e.args[0].type.includes("seq(")||e.args[0].type.includes("choice("))primitives.add("nativeStructuralEqual");
   }
 }
 function appendPrimitives(plan,primitives){
@@ -176,6 +183,7 @@ function emit(original,options,link){
       }
       const sequence=collection?.get(e);
       if(sequence){
+        if(isNativeGenericSequenceType(sequence.sink.type))primitives.add("nativeSequenceValue");
 
         if(sequence.demand==="append-builder"||sequence.demand==="indexed-builder")appendPrimitives(sequence.sink.append,primitives);
         for(const node of sequence.nodes)if(node.kind==="guarded-append")appendPrimitives(node.append,primitives);
@@ -240,8 +248,12 @@ function emit(original,options,link){
   ];
   const hostLayouts=new Map(program.functions.map(fn=>[fn.name,fn.parameters.map(p=>hostSequenceLayout(p.type))]));
   const hostSequences=[...hostLayouts.values()].some(layouts=>layouts.some(Boolean));
-  if(hostSequences||["seq","seq_concat","seq_set","map","filter"].some(op=>primitives.has(op)))lines.push(nativeSequenceValue.toString());
-  if(hostSequences)lines.push(hostSequenceArgument.toString());
+  const structuralMaterialization=primitives.delete("nativeSequenceValue");
+  if(hostSequences||structuralMaterialization||["seq","seq_concat","seq_set","map","filter"].some(op=>primitives.has(op)))lines.push(nativeSequenceValue.toString());
+  if(hostSequences){
+    lines.push(hostSequenceArgument.toString());
+    if(program.functions.some(fn=>fn.parameters.some(p=>p.type.includes("choice("))))primitives.add("variant");
+  }
   const structuralEquality=primitives.delete("nativeStructuralEqual");
   for(const op of [...primitives].sort())lines.push((op==="nativeEqual"?(structuralEquality?nativeStructuralFlatEqual:nativeEqual):op==="executeStateRecurrence"?executeStateRecurrence:op==="executeEventRecurrence"?executeEventRecurrence:op==="eventAffineFlip"?eventAffineFlip:affineFoldRuntime[op]??vectorFoldRuntime[op]??exactMatrixRuntime[op]??nativePrimitives[op]??iterationPrimitives[op]).toString());
   for(const {name,plan} of statePlans.values())lines.push("const "+name+"="+JSON.stringify(plan)+";");
@@ -286,7 +298,7 @@ function emit(original,options,link){
     const memo=memoized.has(fn.name);
     if(memo){
       const id=JSON.stringify(functions.get(fn.name));
-      const key=fn.parameters.some(p=>isNativeRecordType(p.type)||isNativeGenericSequenceType(p.type))?
+      const key=fn.parameters.some(p=>isNativeRecordType(p.type)||isNativeGenericSequenceType(p.type)||isNativeChoiceType(p.type))?
         "JSON.stringify(["+args.join(",")+"],(k,v)=>typeof v===\"bigint\"?v.toString():v)":
         args.length===0?'""':args.length===1?args[0]:
         fn.parameters.some(p=>p.type==="text"||p.type==="ints")?"JSON.stringify(["+args.map(arg=>"String("+arg+")").join(",")+"])" :

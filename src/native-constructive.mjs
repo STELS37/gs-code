@@ -2,7 +2,7 @@
 // The caller supplies the exact algebraic isolator and owns verification.
 // Both declaration authoring and repair use this same semantic constructor.
 import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
-import {nativeRecordFields,isNativeGenericSequenceType,nativeSequenceElementType} from "./native-values.mjs";
+import {nativeRecordFields,isNativeGenericSequenceType,nativeSequenceElementType,nativeChoiceCases,isNativeChoiceType} from "./native-values.mjs";
 
 const yes={op:"literal",type:"bool",value:true},one={op:"literal",type:"int",value:"1"};
 const isTrue=e=>e.op==="literal"&&e.value===true;
@@ -832,6 +832,8 @@ function fieldNode(value,name,type){
   return {op:"field",type,args:[value,label(name)]};
 }
 export function nativeDefaultExpression(type){
+  const cases=nativeChoiceCases(type);
+  if(cases)return {op:"variant",type,args:[label(type),label(cases[0].name),nativeDefaultExpression(cases[0].type)]};
   if(isNativeGenericSequenceType(type))return {op:"seq",type,args:[label(nativeSequenceElementType(type))]};
   const fields=nativeRecordFields(type);
   if(fields)return recordNode(type,fields.map(f=>[f.name,nativeDefaultExpression(f.type)]));
@@ -884,8 +886,8 @@ function fixedRecordResult({baseline,rows,resultName,isolate}){
     compose:(solved,replace)=>replace(product,solved)});
 }
 
-function exactSequenceResult({baseline,rows,resultName,isolate}){
-  if(!isNativeGenericSequenceType(baseline.type))return;
+function exactStructuralResult({baseline,rows,resultName,isolate}){
+  if(!isNativeGenericSequenceType(baseline.type)&&!isNativeChoiceType(baseline.type))return;
   let value=baseline,changed=false;
   for(const {predicate,guard,contract} of productClauses(rows,resultName)){
     if(contract)continue;
@@ -895,8 +897,8 @@ function exactSequenceResult({baseline,rows,resultName,isolate}){
   if(changed)return value;
 }
 export function* nativeConstructiveResults(options){
-  const sequence=exactSequenceResult(options);
-  if(sequence)yield sequence;
+  const structural=exactStructuralResult(options);
+  if(structural)yield structural;
   const functional=functionalResult(options);
   if(functional)yield functional;
   const finite=finiteResult(options);

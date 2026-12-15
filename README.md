@@ -753,6 +753,28 @@ sequence operations. The existing `ints` physical optimizations remain
 available. `map` and `filter` are contextual names; the lossless
 export also uses their unambiguous `seq_map` and `seq_filter` spellings.
 
+### Typed alternatives and exhaustive matching
+
+```gs
+fn amount(r:choice(ok:int,error:text))
+  = match(r,ok(v):v,error(e):0);
+fn success(x:int)
+  = variant(choice(ok:int,error:text),"ok",x);
+```
+
+A choice contains exactly one named alternative and its typed payload.
+Alternative order is canonical. Match covers every alternative with one
+result type, using local payload bindings and lazy branches. It lowers to
+ordinary conditional and projection nodes. Choices can be nested in
+records and sequences, transported as `{tag,value}`, and verified using
+the existing exact algebra. `is_case` and `case_get` expose the underlying
+total tag test and fallback projection.
+
+Universal map/filter/fold pipelines can share a traversal, including
+multiple reductions over the same producer. The physical record compiler
+also accepts numeric/Boolean nested record sequences directly for scalar
+reads and reductions; field coordinates follow the canonical type.
+
 ### Named structural products
 
 GS records are immutable structural values with named, recursively typed

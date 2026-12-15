@@ -5,7 +5,7 @@ import {pathSegmentArity,pathCoordinateKey,nativePathTopology} from "./native-pa
 import {nativeCompositionBindings} from "./native-visual-composition.mjs";
 import {canonical,hashObject} from "./snapshot.mjs";
 import {nativeFunctions as typeKernel} from "./generated/native-types.mjs";
-import {nativeTypes,isNativeType,isNativeRecordType,nativeRecordFields,nativeRecordType,nativeSequenceType,nativeSequenceElementType,isNativeGenericSequenceType,nativeGenericSequenceType,nativeSequenceValue,nativeFieldName,nativeFieldType,nativeRecordValueObject,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
+import {nativeTypes,isNativeType,isNativeRecordType,nativeRecordFields,nativeRecordType,nativeSequenceType,nativeSequenceElementType,isNativeGenericSequenceType,nativeGenericSequenceType,nativeSequenceValue,nativeChoiceType,nativeChoiceCases,nativeCaseType,isNativeChoiceType,nativeVariantType,variant,nativeFieldName,nativeFieldType,nativeRecordValueObject,nativeTypeCode as typeCode,nativeTypeName,nativeValueType,nativePrimitives,iterationPrimitives,isNativeInvocation,isNativeIteration,invocationSignature,encodeNativeValue} from "./native-values.mjs";
 import {countedRecurrence,countedFoldRecurrence,executeStateRecurrence} from "./native-recurrence-state.mjs";
 import {nativePolynomialDemandPlan,createNativePolynomialAdmission,admitNativePolynomialOperand,executeNativePolynomialDemand} from "./native-polynomial-demand.mjs";
 import {recurrencePolynomialTerms,termExpression} from "./native-recurrence.mjs";
@@ -41,6 +41,18 @@ const operatorRules=Object.freeze({
   ints_len:typeKernel.type_ints_len,ints_get:typeKernel.type_ints_get,ints_concat:typeKernel.type_ints_concat,ints_set:typeKernel.type_ints_set
 });
 function checked(op,args,pos){
+  if(op==="variant"){
+    const [label,tag,value]=args,type=label?.op==="literal"&&label.type==="text"?label.value:undefined;
+    if(args.length!==3||tag?.op!=="literal"||tag.type!=="text"||
+      nativeCaseType(type,tag.value)!==value?.type||!value)fail("invalid choice constructor",pos);
+    return {op,type,args};
+  }
+  if(op==="is_case"||op==="case_get"){
+    const [value,tag,fallback]=args,payload=tag?.op==="literal"&&tag.type==="text"?nativeCaseType(value?.type,tag.value):undefined;
+    if(!payload||(op==="is_case"?args.length!==2:args.length!==3||fallback.type!==payload))
+      fail("incompatible choice projection "+op,pos);
+    return {op,type:op==="is_case"?"bool":payload,args};
+  }
   if(op==="seq"){
     const [label,...values]=args,element=label?.op==="literal"&&label.type==="text"?label.value:undefined;
     if(!isNativeType(element)||values.some(v=>v.type!==element))fail("incompatible sequence element types",pos);
@@ -86,9 +98,9 @@ function checked(op,args,pos){
   }
   // Structural equality and selection use the exact canonical type, not
   // a lossy numeric code for all record shapes.
-  if((op==="eq"||op==="ne")&&args.length===2&&(isNativeRecordType(args[0].type)||isNativeGenericSequenceType(args[0].type))&&args[0].type===args[1].type)
+  if((op==="eq"||op==="ne")&&args.length===2&&(isNativeRecordType(args[0].type)||isNativeGenericSequenceType(args[0].type)||isNativeChoiceType(args[0].type))&&args[0].type===args[1].type)
     return {op,type:"bool",args};
-  if(op==="if"&&args.length===3&&args[0].type==="bool"&&(isNativeRecordType(args[1].type)||isNativeGenericSequenceType(args[1].type))&&args[1].type===args[2].type)
+  if(op==="if"&&args.length===3&&args[0].type==="bool"&&(isNativeRecordType(args[1].type)||isNativeGenericSequenceType(args[1].type)||isNativeChoiceType(args[1].type))&&args[1].type===args[2].type)
     return {op,type:args[1].type,args};
   if(op==="ints"){
     if(args.some(a=>a.type!=="int"))fail("incompatible operands for ints",pos);
@@ -142,14 +154,16 @@ function nativeParser(source,variableName,inlineStep,{tokens,signatures=new Map(
   function type(){
     const t=take();
     if(t.s==="seq"){need("(");const element=type();need(")");return nativeSequenceType(element);}
-    if(t.s==="record"){
+    if(t.s==="record"||t.s==="choice"){
       need("(");const fields=[],names=new Set();
       if(peek()!==")")do{
         const name=ident(true);
         if(names.has(name))fail("duplicate record type field "+name,t.pos);
         names.add(name);need(":");fields.push({name,type:type()});
       }while(match(","));
-      need(")");return nativeRecordType(fields);
+      need(")");
+      if(t.s==="choice"&&!fields.length)fail("expected inhabited choice type",t.pos);
+      return t.s==="choice"?nativeChoiceType(fields):nativeRecordType(fields);
     }
     if(!types.has(t.s))fail("expected native type",t.pos);
     return t.s;
@@ -439,13 +453,13 @@ function compileNativeDeclarations(source,version,baseline){
         // contract-only declaration can also mention a record type via a
         // known parameter or a result-independent record constructor.
         const candidates=new Set(nativeTypes);
-        for(const t of d.env.values())if(isNativeRecordType(t)||isNativeGenericSequenceType(t))candidates.add(t);
+        for(const t of d.env.values())if(isNativeRecordType(t)||isNativeGenericSequenceType(t)||isNativeChoiceType(t))candidates.add(t);
         const probe=fork(stepType,true);probe.restore(bodyStart);
         let separator;
         while(probe.peek()!==";"&&probe.peek()!==""){
-          if(["record","seq"].includes(probe.peek())&&probe.peek(1)==="("){
+          if(["record","seq","variant"].includes(probe.peek())&&probe.peek(1)==="("){
             const p=fork(stepType,true);p.restore(probe.mark());
-            try{const e=p.expr(d.env);if(isNativeRecordType(e.type)||isNativeGenericSequenceType(e.type))candidates.add(e.type);}
+            try{const e=p.expr(d.env);if(isNativeRecordType(e.type)||isNativeGenericSequenceType(e.type)||isNativeChoiceType(e.type))candidates.add(e.type);}
             catch(error){if(!String(error.message).startsWith("GS "))throw error;}
           }
           if(probe.peek()==="="){
@@ -1116,7 +1130,7 @@ function checkExpression(e,env,signatures,allowCalls,stats,depth=0,validated=new
     out=checkedInvocation(e.op,e.callee,args,{parameterTypes:sig.parameters.map(p=>p.type),resultType:sig.resultType});
   }else{
     shape(e,["op","args"],["type"]);
-    if(!Array.isArray(e.args)||!["ints","record","field","seq","seq_len","seq_get","seq_concat","seq_set"].includes(e.op)&&(!arity.has(e.op)||e.args.length!==arity.get(e.op)))
+    if(!Array.isArray(e.args)||!["ints","record","field","seq","seq_len","seq_get","seq_concat","seq_set","variant","is_case","case_get"].includes(e.op)&&(!arity.has(e.op)||e.args.length!==arity.get(e.op)))
       fail("unknown operator or invalid arity "+e.op);
     out=checked(e.op,e.args.map(sub));
   }
@@ -1311,7 +1325,7 @@ export function evaluateNative(e,env,functions=new Map(),memo=new Map(),childEva
     const a=read(e.args[0]);
     if(typeof rule==="function")return rule.length===1?rule(a):rule(a,read(e.args[1]));
     const type=e.args[0].type??nativeValueType(a),b=read(e.args[1]);
-    if((isNativeRecordType(type)||isNativeGenericSequenceType(type))&&(e.op==="eq"||e.op==="ne")){
+    if((isNativeRecordType(type)||isNativeGenericSequenceType(type)||isNativeChoiceType(type))&&(e.op==="eq"||e.op==="ne")){
       memo.observe?.(e.op,[a,b]);
       const same=nativeEqual(a,b);return e.op==="eq"?same:!same;
     }
@@ -1360,6 +1374,13 @@ export function nativeArguments(fn,args,{persistentSequences=false,sequenceWitne
   function admit(type,v,name){
     if(type==="bool"&&typeof v==="boolean"||type==="text"&&typeof v==="string")return v;
     if(type==="int"&&(typeof v==="bigint"||Number.isSafeInteger(v)||(typeof v==="string"&&/^-?\d+$/.test(v))))return BigInt(v);
+    const cases=nativeChoiceCases(type);
+    if(cases){
+      const payload=nativeCaseType(type,v?.tag);
+      if(!payload||!v||typeof v!=="object"||Object.keys(v).length!==2||!Object.hasOwn(v,"tag")||!Object.hasOwn(v,"value")||
+        nativeVariantType(v)&&nativeVariantType(v)!==type)argumentError("invalid choice argument "+name);
+      return variant(type,v.tag,admit(payload,v.value,name+"."+v.tag));
+    }
     const element=isNativeGenericSequenceType(type)?nativeSequenceElementType(type):undefined;
     if(element){
       const input=nativeGenericSequenceType(v)===type?v.values:v;
