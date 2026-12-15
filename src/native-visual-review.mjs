@@ -58,7 +58,7 @@ export function prepareNativeVisualReview(model,compositionId,{alternatives=true
 
 // Expectations come from the typed application contract and snapshot,
 // not from whichever elements the browser happened to render.
-export function expectedNativeVisual(contract,snapshot){
+export function expectedNativeVisual(contract,snapshot,{windows=[]}={}){
   if(contract.modelHash!==snapshot.modelHash||contract.contractHash!==snapshot.contractHash)
     fail("snapshot does not match contract");
   const operations=new Map(contract.operations.map(o=>[o.name,o]));
@@ -69,11 +69,11 @@ export function expectedNativeVisual(contract,snapshot){
     if(!values||!Object.hasOwn(values,key))fail("missing expected binding "+b);
     return values[key];
   };
-  const nodes=[];
-  function walk(items,parentVisible){
+  const nodes=[],demand=new Map(windows.map(w=>[w.id,w]));
+  function walk(items,parentVisible,viewportId){
     for(const spec of items){
       const visible=parentVisible&&(spec.when===undefined||value(spec.when)===true);
-      const item={id:spec.id,kind:spec.kind,label:spec.label,visible};
+      const item={id:spec.id,kind:spec.kind,label:spec.label,visible,...(spec.templateId?{templateId:spec.templateId}:{}),...(viewportId?{viewportId}:{})};
       if(spec.kind==="value"){const v=value(spec.binding);item.value=Array.isArray(v)?JSON.stringify(v):String(v);}
       if(spec.kind==="action"){
         item.operation=spec.operation;
@@ -81,8 +81,19 @@ export function expectedNativeVisual(contract,snapshot){
           {key:"button:preview",type:"button",label:"Preview"},{key:"button:apply",type:"submit",label:"Apply"}];
       }
       nodes.push(item);
-      if(spec.kind==="repeat")for(const key of nativeCollectionKeys(value(spec.binding)))walk(materializeNativeOccurrence(spec,key).children,visible);
-      else if(spec.kind!=="scene"&&spec.children)walk(spec.children,visible);
+      if(spec.kind==="repeat"){
+        let keys=nativeCollectionKeys(value(spec.binding));
+        if(spec.viewport){
+          const w=demand.get(spec.id);
+          if(!w||w.count!==keys.length||!Number.isSafeInteger(w.start)||!Number.isSafeInteger(w.end)||
+             w.start<0||w.end<w.start||w.end>keys.length||visible&&keys.length&&w.start===w.end)
+            fail("invalid observed viewport demand "+spec.id);
+          const selected=keys.slice(w.start,w.end);
+          if(!Array.isArray(w.keys)||hashObject(w.keys)!==hashObject(selected))fail("viewport membership mismatch "+spec.id);
+          item.window={start:w.start,end:w.end,count:w.count};keys=selected;
+        }
+        for(const key of keys)walk(materializeNativeOccurrence(spec,key).children,visible,spec.viewport?spec.id:viewportId);
+      }else if(spec.kind!=="scene"&&spec.children)walk(spec.children,visible,viewportId);
     }
   }
   walk(contract.presentation.children,true);
@@ -105,9 +116,12 @@ export function assessNativeVisualObservation(expected,observation,{compositionI
   if(!observation.stable)add("unstable-frame");
   if(observation.documentWidth>observation.viewport.width+1)add("horizontal-overflow",undefined,{pixels:observation.documentWidth-observation.viewport.width});
   if(compositionId!==undefined){
-    const composition=byId.get(compositionId);
-    if(!expected.find(e=>e.id===compositionId)?.visible)add("composition-not-visible",compositionId);
-    else if(composition?.arrangement==null||composition.arrangement==="unresolved")add("unresolved-composition",compositionId);
+    const compositions=expected.filter(e=>(e.id===compositionId||e.templateId===compositionId)&&e.visible);
+    if(!compositions.length)add("composition-not-visible",compositionId);
+    for(const e of compositions){
+      const composition=byId.get(e.id);
+      if(composition?.arrangement==null||composition.arrangement==="unresolved")add("unresolved-composition",e.id);
+    }
   }
   for(const e of expected){
     if(e.visible)metrics.expectedVisible++;
@@ -128,6 +142,7 @@ export function assessNativeVisualObservation(expected,observation,{compositionI
     if(e.label.trim()&&!(n.text??[]).some(t=>t.role==="label"))add("missing-label-text",e.id);
     if(e.kind==="value"&&e.value.trim()&&!(n.text??[]).some(t=>t.role==="value"))add("missing-value-text",e.id);
     for(const text of n.text??[]){
+      if(e.viewportId&&text.viewportDeferred){metrics.viewportDeferredSamples=(metrics.viewportDeferredSamples??0)+1;continue;}
       metrics.textSamples++;
       if(!text.hit||text.clipped){
         metrics.obscuredTextSamples++;
@@ -147,6 +162,7 @@ export function assessNativeVisualObservation(expected,observation,{compositionI
       const before=findings.length;
       if(a.label!==c.label||a.type!==c.type)add("control-semantics-mismatch",e.id,{control:c.key,expected:c,actual:{label:a.label,type:a.type}});
       if(!positive(a.rect)||a.disabled||a.tabIndex<0)add("control-not-focusable",e.id,{control:c.key,rect:a.rect,disabled:a.disabled,tabIndex:a.tabIndex});
+      if(e.viewportId&&a.viewportDeferred){metrics.viewportDeferredSamples=(metrics.viewportDeferredSamples??0)+1;continue;}
       if(!a.hits?.length||a.hits.some(h=>!h.hit))add("control-obscured",e.id,{control:c.key,rect:a.rect,hits:a.hits??[]});
       if(findings.length===before)metrics.reachableControls++;
     }

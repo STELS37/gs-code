@@ -2,6 +2,7 @@
 // and argument types are supplied by the application contract.
 import {createNativeAppReplica} from "/app-client.mjs";
 import {createNativeKeyedProjection,nativeBoundArguments} from "/native-keyed-presentation.mjs";
+import {createNativeDemandProjection,planNativeScrollSegment} from "/native-viewport.mjs";
 import {createNativeGridLayout,layoutKernelHash} from "/native-layout.mjs";
 import {resolveNativeComposition} from "/native-visual-composition.mjs";
 import {createNativeVectorShape,vectorKernelHash} from "/native-vector.mjs";
@@ -14,7 +15,8 @@ const $=id=>document.getElementById(id);
 let contract,replica,busy=false,ready=false;
 const targets=new Map(),grids=new Map(),parents=new Map(),byContent=new Map();
 const compositions=new Map(),compositionByContent=new Map(),compositionByChild=new Map();
-const collections=new Map();
+const collections=new Map(),viewportElements=new Map(),viewportRows=new Map(),virtualTemplates=new Set();
+const pendingViewports=new Set();let viewportFrame=null;
 let resizeObserver;
 function reflow(grid){
   const width=grid.content.clientWidth;
@@ -123,29 +125,149 @@ function observeOccurrence(instance){
   }
   for(const child of instance.children)observe(child);
 }
-function reconcileCollection(group,values){
+function saveDraft(group,item){
+  if(!group.virtual||!group.projection.index.has(item.instance.key))return;
+  const values=[];
+  for(const input of item.root.querySelectorAll("form[data-node] input")){
+    const checkbox=input.type==="checkbox",value=checkbox?input.checked:input.value;
+    if(value===(checkbox?input.defaultChecked:input.defaultValue))continue;
+    values.push({id:input.form.dataset.node,name:input.name,value,
+      selection:input.selectionStart==null?null:[input.selectionStart,input.selectionEnd,input.selectionDirection]});
+  }
+  if(values.length)group.drafts.set(item.instance.key,values);else group.drafts.delete(item.instance.key);
+}
+function restoreDraft(group,item){
+  const values=group.drafts.get(item.instance.key);if(!values)return;
+  const forms=new Map([...item.root.querySelectorAll("form[data-node]")].map(f=>[f.dataset.node,f]));
+  for(const v of values){
+    const input=forms.get(v.id)?.elements.namedItem(v.name);if(!input)continue;
+    if(input.type==="checkbox")input.checked=v.value;else input.value=v.value;
+    if(v.selection)input.setSelectionRange(...v.selection);
+  }
+}
+function applyCollectionChange(group,change){
   const active=document.activeElement,selection=active?.selectionStart==null?null:[active.selectionStart,active.selectionEnd,active.selectionDirection];
-  const change=group.projection.reconcile(values);
+  let evictedFocus=false;
   for(const key of change.removed){
-    const item=group.rows.get(key);disposeOccurrence(item.instance);item.root.remove();group.rows.delete(key);
+    const item=group.rows.get(key);saveDraft(group,item);
+    if(group.virtual){
+      if(item.root.contains(active))evictedFocus=true;
+      resizeObserver?.unobserve(item.root);viewportRows.delete(item.root);
+    }
+    disposeOccurrence(item.instance);item.root.remove();group.rows.delete(key);
   }
   for(const key of change.added){
     const instance=group.projection.get(key),root=node("div",undefined,"collection-item");
     root.dataset.key=key;
+    if(group.virtual){root.setAttribute("role","listitem");root.style.position="absolute";root.style.left="0";root.style.right="0";}
     for(const child of instance.children)root.append(group.render(child));
-    group.rows.set(key,{instance,root});
+    const item={instance,root};group.rows.set(key,item);
+    if(group.virtual){
+      viewportRows.set(root,group);restoreDraft(group,item);
+      for(const button of root.querySelectorAll("button[data-mode]"))button.disabled=busy||!ready;
+    }
   }
+  const mount=group.mount??group.content;
   for(const {key,before,kind} of change.placements){
     const root=group.rows.get(key).root,anchor=before===null?null:group.rows.get(before).root;
-    if(kind==="move"&&typeof group.content.moveBefore==="function"&&root.isConnected&&group.content.isConnected)group.content.moveBefore(root,anchor);
-    else group.content.insertBefore(root,anchor);
+    if(kind==="move"&&typeof mount.moveBefore==="function"&&root.isConnected&&mount.isConnected)mount.moveBefore(root,anchor);
+    else mount.insertBefore(root,anchor);
   }
-  if(active?.isConnected&&group.content.contains(active)&&document.activeElement!==active){
+  if(active?.isConnected&&mount.contains(active)&&document.activeElement!==active){
     active.focus({preventScroll:true});if(selection)active.setSelectionRange(...selection);
+  }else if(evictedFocus&&group.content.isConnected)group.content.focus({preventScroll:true});
+  for(const key of change.added){
+    const item=group.rows.get(key);observeOccurrence(item.instance);
+    if(group.virtual)resizeObserver?.observe(item.root);
   }
-  for(const key of change.added)observeOccurrence(group.rows.get(key).instance);
-  group.content.dataset.count=String(change.keys.length);
+  if(!group.virtual)group.content.dataset.count=String(change.keys.length);
   scheduleMotion();
+  if(change.added.length||change.removed.length)reconcileDensity();
+}
+function queueViewport(group){
+  pendingViewports.add(group);
+  if(viewportFrame===null)viewportFrame=requestAnimationFrame(()=>{
+    viewportFrame=null;const work=[...pendingViewports];pendingViewports.clear();
+    for(const group of work)renderViewport(group);
+  });
+}
+function logicalTop(group){return group.origin+group.content.scrollTop;}
+function renderViewport(group,{top,reset=false,anchor}={}){
+  const {content,mount,projection}=group,index=projection.index;
+  const width=content.clientWidth,extent=Math.max(1,content.clientHeight||group.spec.viewport);
+  if(content.isConnected&&!width)return;
+  const current=top??logicalTop(group),preserved=anchor??index.anchor(current);
+  if(reset||width&&width!==group.width){index.clearMeasurements();group.width=width;}
+  if(width)for(const [key,item] of group.rows){
+    const h=item.root.getBoundingClientRect().height;
+    if(h>0)index.measure(key,Math.max(1,Math.ceil(h)));
+  }
+  function segmentAtAnchor(){
+    const wanted=preserved?index.anchored(preserved):current;
+    const segment=planNativeScrollSegment({total:index.total(),extent,top:wanted,origin:group.origin,capacity:Math.max(1048576,extent*4)});
+    group.origin=segment.origin;
+    const height=segment.height+"px";if(mount.style.height!==height)mount.style.height=height;
+    if(Math.abs(content.scrollTop-segment.scrollTop)>=1)content.scrollTop=segment.scrollTop;
+    return segment;
+  }
+  let segment=segmentAtAnchor(),range=index.range(segment.top,extent);
+  const change=projection.demand(range.start,range.end);
+  applyCollectionChange(group,change);
+  // Measure new natural content before positioning it for paint. The
+  // next demand may differ; existing rows use the corrected offsets now.
+  let measured=false;
+  if(width)for(const key of change.added){
+    const h=group.rows.get(key).root.getBoundingClientRect().height;
+    if(h>0&&index.measure(key,Math.max(1,Math.ceil(h))))measured=true;
+  }
+  if(measured){
+    segment=segmentAtAnchor();
+    const next=index.range(segment.top,extent);
+    if(next.start!==range.start||next.end!==range.end)queueViewport(group);
+  }
+  for(let i=range.start;i<range.end;i++){
+    const key=index.at(i),item=group.rows.get(key),y=index.offset(i)-group.origin+"px";
+    if(item.root.style.top!==y)item.root.style.top=y;
+    item.root.setAttribute("aria-posinset",String(i+1));item.root.setAttribute("aria-setsize",String(index.count()));
+  }
+  content.dataset.count=String(index.count());content.dataset.start=String(range.start);content.dataset.end=String(range.end);
+  content.dataset.logicalTop=String(segment.top);content.dataset.origin=String(group.origin);
+  const first=index.locate(segment.top);
+  const last=index.locate(segment.top+extent-1);
+  group.status.textContent=index.count()?String(first+1)+"–"+String(last+1)+" / "+index.count():"0 items";
+  group.jump.max=String(Math.max(1,index.count()));group.jump.disabled=!index.count();
+  group.go.disabled=!index.count();
+  if(document.activeElement!==group.jump)group.jump.value=String(Math.max(1,first+1));
+}
+function reconcileCollection(group,values){
+  if(!group.virtual){applyCollectionChange(group,group.projection.reconcile(values));return;}
+  const index=group.projection.index,anchor=index.anchor(logicalTop(group));
+  const change=group.projection.replace(values);
+  for(const key of change.retired)group.drafts.delete(key);
+  renderViewport(group,{anchor,top:index.anchored(anchor)});
+}
+function createViewportGroup(spec,content,render){
+  const projection=createNativeDemandProjection(spec);
+  const mount=node("div",undefined,"viewport-surface");mount.setAttribute("role","list");content.append(mount);
+  const status=node("span",undefined,"viewport-status"),jump=node("input"),go=node("button","Go to item");
+  jump.type="number";jump.min="1";jump.step="1";jump.value="1";jump.setAttribute("aria-label","Item number");
+  go.type="button";
+  const navigation=node("div",undefined,"viewport-navigation");navigation.append(status,jump,go);
+  const group={virtual:true,spec,projection,content,mount,rows:new Map(),drafts:new Map(),render,status,jump,go,origin:0,width:0};
+  content.classList.add("virtual-viewport");content.style.height=spec.viewport+"px";
+  content.tabIndex=0;content.setAttribute("role","region");content.setAttribute("aria-label",spec.label+" viewport");
+  const seek=()=>{
+    const i=Number(jump.value)-1;
+    if(!Number.isSafeInteger(i)||i<0||i>=projection.index.count())return;
+    renderViewport(group,{top:projection.index.offset(i)});content.focus({preventScroll:true});
+  };
+  go.addEventListener("click",seek);
+  jump.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();seek();}});
+  content.addEventListener("scroll",()=>queueViewport(group),{passive:true});
+  viewportElements.set(content,group);
+  function visit(node){virtualTemplates.add(node.id);for(const child of node.children??[])visit(child);}
+  for(const child of spec.children)visit(child);
+  return {group,navigation};
 }
 function node(tag,text,className){
   const e=document.createElement(tag);
@@ -308,11 +430,15 @@ function renderScene(spec){
   figure.append(svg);return figure;
 }
 function updateSlots(updates){
-  const dirty=new Set(),dirtyCompositions=new Set(),shapes=new Set(),rasterUpdates=new Map();
+  const dirty=new Set(),dirtyCompositions=new Set(),dirtyViewports=new Set(),shapes=new Set(),rasterUpdates=new Map();
   for(const {id,slot,value} of updates)if(slot==="items")reconcileCollection(collections.get(id),value);
   for(const {id,slot,value} of updates){
     if(slot==="items")continue;
     const target=targets.get(id);
+    if(!target){
+      if(virtualTemplates.has(id.split(":")[0]))continue;
+      throw new Error("Missing presentation occurrence "+id);
+    }
     if(target.raster){
       let batch=rasterUpdates.get(target.raster);
       if(!batch)rasterUpdates.set(target.raster,batch=[]);
@@ -330,9 +456,12 @@ function updateSlots(updates){
     }else if(slot==="value")updateText(target.value,value);
     const composition=compositionByChild.get(target.root);
     if(composition)dirtyCompositions.add(composition);
+    const viewport=viewportRows.get(target.root.closest(".collection-item"));
+    if(viewport)dirtyViewports.add(viewport);
   }
   for(const grid of dirty)reflow(grid);
   for(const composition of dirtyCompositions)reflowComposition(composition);
+  for(const viewport of dirtyViewports)renderViewport(viewport,{reset:true});
   if(shapes.size||rasterUpdates.size){
     const now=Math.floor(performance.now());
     for(const target of shapes)updateVector(target,now);
@@ -385,6 +514,7 @@ function operationForm(spec,operation,proven){
     if(parameter.type==="bool")input.type="checkbox";
     else if(parameter.type==="int"){input.type="text";input.inputMode="numeric";input.required=true;input.value="0";}
     else{input.type="text";input.value=parameter.type==="ints"?"[]":"";}
+    if(input.type==="checkbox")input.defaultChecked=input.checked;else input.defaultValue=input.value;
     label.append(input);form.append(label);return {parameter,input};
   });
   const actions=node("div",undefined,"actions");
@@ -400,6 +530,8 @@ function buildPresentation(){
   motionFrame=null;motionIndex.clear();rasterViews.clear();rasterActive.clear();rasterResizePending.clear();rasterByCanvas.clear();
   targets.clear();grids.clear();parents.clear();byContent.clear();
   compositions.clear();compositionByContent.clear();compositionByChild.clear();collections.clear();
+  viewportElements.clear();viewportRows.clear();virtualTemplates.clear();pendingViewports.clear();
+  if(viewportFrame!==null)cancelAnimationFrame(viewportFrame);viewportFrame=null;
   const presentation=contract.presentation;
   if(presentation.layoutKernel!==layoutKernelHash)throw new Error("Incompatible GS layout kernel");
   if(presentation.vectorKernel!==undefined&&presentation.vectorKernel!==vectorKernelHash)throw new Error("Incompatible GS vector kernel");
@@ -423,7 +555,11 @@ function buildPresentation(){
       const content=node("div",undefined,"layout-content collection-content");
       content.style.gap=spec.gap+"px";
       root.append(heading,content);
-      const group={projection:createNativeKeyedProjection(spec),content,rows:new Map(),render:child=>render(child,level+1)};
+      let group;
+      if(spec.viewport){
+        const virtual=createViewportGroup(spec,content,child=>render(child,level+1));
+        group=virtual.group;root.insertBefore(virtual.navigation,content);
+      }else group={projection:createNativeKeyedProjection(spec),content,rows:new Map(),render:child=>render(child,level+1)};
       collections.set(spec.id,group);reconcileCollection(group,replica.value(spec.binding));
     }else if(spec.kind==="section"||spec.kind==="grid"){
       root=node("section",undefined,"layout "+spec.kind);
@@ -482,6 +618,7 @@ function buildPresentation(){
       const composition=compositionByContent.get(entry.target)??compositionByChild.get(entry.target);
       if(composition)changedCompositions.add(composition);
       const view=rasterByCanvas.get(entry.target);if(view)queueRasterResize(view);
+      const viewport=viewportElements.get(entry.target)??viewportRows.get(entry.target);if(viewport)queueViewport(viewport);
     }
     for(const composition of changedCompositions)reflowComposition(composition);
   });
@@ -495,6 +632,11 @@ function buildPresentation(){
     catch{resizeObserver.observe(view.canvas);}
     queueRasterResize(view);
   }
+  for(const group of viewportElements.values()){
+    resizeObserver.observe(group.content);
+    for(const item of group.rows.values())resizeObserver.observe(item.root);
+    queueViewport(group);
+  }
   reconcileDensity();
 }
 async function refresh(){
@@ -506,7 +648,7 @@ async function refresh(){
       throw new Error("Model changed during refresh");
     const rebuild=contract?.contractHash!==nextContract.contractHash;
     if(rebuild){
-      const nextReplica=createNativeAppReplica(nextContract,next);
+      const nextReplica=createNativeAppReplica(nextContract,next,{demand:id=>collections.get(id)?.projection.keys()??[]});
       contract=nextContract;replica=nextReplica;
       try{buildPresentation();}catch(error){contract=undefined;throw error;}
     }else updateSlots(replica.replace(next));

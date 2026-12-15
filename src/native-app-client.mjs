@@ -8,7 +8,7 @@ const fail=m=>{throw new Error("GS application replica: "+m);};
 const fingerprint=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
 const validValue=(type,value)=>type==="int"?typeof value==="string"&&/^(0|-?[1-9]\d*)$/.test(value):
   type==="bool"?typeof value==="boolean":type==="text"?typeof value==="string":type==="ints"?Array.isArray(value)&&Array.from(value).every(v=>validValue("int",v)):false;
-export function createNativeAppReplica(contract,initial){
+export function createNativeAppReplica(contract,initial,{demand=()=>[]}={}){
   const definitions={state:new Map(contract.fields.map(f=>[f.name,f.type])),view:new Map(contract.views.map(v=>[v.name,v.type]))};
   const index=new Map(contract.presentation.bindings.map(b=>[b.binding,b.targets]));
   const repeats=nativeRepeatNodes(contract.presentation);
@@ -29,9 +29,21 @@ export function createNativeAppReplica(contract,initial){
     const retained=new Map();
     function keys(id){
       if(!retained.has(id)){
-        const binding=repeats.get(id).binding,[scope,key]=binding.split(".");
-        const old=head?.[scope].get(key)??[],next=new Set(nativeCollectionKeys(patch[scope].get(key)??old));
-        retained.set(id,nativeCollectionKeys(old).filter(k=>next.has(k)));
+        const spec=repeats.get(id),[scope,key]=spec.binding.split(".");
+        const old=head?.[scope].get(key)??[],next=patch[scope].get(key);
+        if(spec.viewport){
+          const mounted=demand(id);
+          // A global slot update with unchanged membership is bounded by
+          // mounted demand, not by the length of the domain sequence.
+          if(next===undefined||nativeEqual(old,next))retained.set(id,mounted);
+          else{
+            const membership=new Set(next);
+            retained.set(id,mounted.filter(k=>membership.has(k)));
+          }
+        }else{
+          const membership=new Set(nativeCollectionKeys(next??old));
+          retained.set(id,nativeCollectionKeys(old).filter(k=>membership.has(k)));
+        }
       }
       return retained.get(id);
     }

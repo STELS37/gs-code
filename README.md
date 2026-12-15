@@ -804,6 +804,10 @@ presentation. Retained keys keep their interactive occurrences and
 new keys receive the current bound state. See
 [dynamic keyed presentation](docs/ARCHITECTURE.md#dynamic-keyed-presentation)
 and [the executable example](examples/native-keyed-app.gs).
+Add `viewport 480` to a repeat declaration for demand-based
+materialization. The browser provides measured continuous scrolling and
+ordinal seeking; Tk and terminal provide addressable item windows.
+See [virtualized presentation](docs/ARCHITECTURE.md#virtualized-keyed-presentation).
 
 ## Design and development
 

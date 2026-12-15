@@ -319,7 +319,7 @@ export function parseNativeStateSource(source,{withViews=false}={}){
         else if(kind==="value"||kind==="repeat")item.binding=binding();
         else if(kind==="action")item.operation=ident(true);
         else if(kind!=="section"&&kind!=="text"&&kind!=="compose")fail("unknown presentation node "+kind);
-        while(["when","tone","min","gap","span","layer","bind"].includes(peek())){
+        while(["when","tone","min","gap","span","layer","bind","viewport","estimate"].includes(peek())){
           const clause=take().s,key=clause==="min"?"minWidth":clause;
           if(clause==="bind"){
             if(kind!=="action")fail("only actions bind parameters");

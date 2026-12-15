@@ -113,7 +113,7 @@ export function compileNativePresentation(state,graph,input){
       const {kind,id}=item;
       const specifics=kind==="repeat"?["binding","children"]:kind==="grid"?["columns","children"]:(kind==="section"||kind==="compose")?["children"]:kind==="scene"?["width","height","children"]:kind==="value"?["binding"]:kind==="action"?["operation"]:kind==="text"?[]:null;
       if(!specifics)fail("unknown node kind "+kind);
-      shape(item,["kind","id","label",...specifics],["when","tone",...(kind==="action"?["bound"]:[]),...(kind==="repeat"?["gap"]:[]),...(kind==="grid"?["minWidth","gap"]:kind==="compose"?["gap","arrangements"]:[]),...(parentColumns!==undefined?["span"]:[]),...(parentComposition?["layer"]:[])]);
+      shape(item,["kind","id","label",...specifics],["when","tone",...(kind==="action"?["bound"]:[]),...(kind==="repeat"?["gap","viewport","estimate"]:[]),...(kind==="grid"?["minWidth","gap"]:kind==="compose"?["gap","arrangements"]:[]),...(parentColumns!==undefined?["span"]:[]),...(parentComposition?["layer"]:[])]);
       identity(id);
       const node={kind,id,label:label(item.label,"node label")};
       if(own(item,"when")){link(item.when,id,"visible","bool",repeat);node.when=item.when;}
@@ -140,6 +140,10 @@ export function compileNativePresentation(state,graph,input){
         node.binding=item.binding;link(item.binding,id,"items","ints");
         node.gap=item.gap??gridDefaults.gap;
         if(!Number.isSafeInteger(node.gap)||node.gap<0)fail("invalid collection gap");
+        if(own(item,"viewport")){
+          if(!positive(item.viewport)||own(item,"estimate")&&!positive(item.estimate))fail("invalid viewport geometry");
+          node.viewport=item.viewport;node.estimate=item.estimate??128;
+        }else if(own(item,"estimate"))fail("viewport estimate requires viewport");
       }
       if(kind==="grid"||kind==="section"||kind==="compose"||kind==="repeat")node.children=children(item.children,depth+1,kind==="grid"?node.columns:undefined,kind==="compose",kind==="repeat"?id:repeat);
       if(kind==="compose")node.composition=compileNativeComposition(node.children,item.arrangements??[],item.gap??gridDefaults.gap);

@@ -892,7 +892,23 @@
           "node",
           "integration/native-app/keyed.mjs"
         ],
-        "docs": "docs/ARCHITECTURE.md#dynamic-keyed-presentation"
+        "docs": "docs/ARCHITECTURE.md#dynamic-keyed-presentation",
+        "viewport": {
+          "source": "src/native-viewport.mjs",
+          "syntax": "repeat id label binding viewport 480 estimate 220;",
+          "test": [
+            "node",
+            "--test",
+            "test/native-viewport.test.mjs"
+          ],
+          "integration": [
+            "xvfb-run",
+            "-a",
+            "node",
+            "integration/native-app/viewport.mjs"
+          ],
+          "docs": "docs/ARCHITECTURE.md#virtualized-keyed-presentation"
+        }
       },
       "docs": "docs/ARCHITECTURE.md#portable-semantic-presentation"
     },
@@ -958,5 +974,5 @@
       ]
     ]
   },
-  "identity": "de22c5af46411dc0a57278f938ce3d3384428a4537589070039c2c7fca981502"
+  "identity": "fadb766c9ee265f0cb13660fb17eb3c2bbc94a7575d34d5670e29ad5040af268"
 }

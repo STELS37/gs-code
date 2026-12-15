@@ -16,7 +16,8 @@ export function createNativeTerminalSession(app){
       if(node.when!==undefined&&!session.value(node.when))return;
       const prefix="  ".repeat(depth),label=safe(node.label);
       if(node.kind==="repeat"){
-        lines.push(prefix+label);
+        const window=session.collectionWindow(node.id);
+        lines.push(prefix+label+(window?" ["+(window.count?window.start+1:0)+"–"+Math.min(window.count,window.start+window.size)+" / "+window.count+"; window "+node.id+" <item-number>]":""));
         for(const instance of session.collectionInstances(node.id))for(const child of instance.children)visit(child,depth+1);
       }else if(node.kind==="grid"||node.kind==="section"||node.kind==="compose"){
         lines.push(prefix+label);
@@ -48,6 +49,7 @@ export function createNativeTerminalSession(app){
   }
   return Object.freeze({
     render,
+    window(id,start){session.demandWindow(id,start);return render();},
     refresh(){session.refresh();return render();},
     invoke(mode,id,args){
       return session.invoke(mode,id,args).result;
@@ -58,7 +60,7 @@ export async function runNativeTerminal(app,{input=process.stdin,output=process.
   const session=createNativeTerminalSession(app),lines=createInterface({input,output,terminal:!!input.isTTY&&!!output.isTTY});
   const print=text=>output.write(text+"\n");
   print(session.render());
-  print("Commands: preview <action-id> <JSON arguments>, apply <action-id> <JSON arguments>, refresh, quit");
+  print("Commands: preview <action-id> <JSON arguments>, apply <action-id> <JSON arguments>, window <collection-id> <item-number>, refresh, quit");
   try{
     if(input.isTTY)lines.prompt();
     for await(const line of lines){
@@ -66,7 +68,11 @@ export async function runNativeTerminal(app,{input=process.stdin,output=process.
       if(command==="quit")break;
       try{
         if(command==="refresh")print(session.refresh());
-        else if(command){
+        else if(command.startsWith("window ")){
+          const target=/^window\s+([A-Za-z_][A-Za-z_0-9]*)\s+([1-9][0-9]*)$/.exec(command);
+          if(!target)throw new Error("Expected window <collection-id> <item-number>");
+          print(session.window(target[1],Number(target[2])-1));
+        }else if(command){
           const match=/^(preview|apply)\s+([A-Za-z_][A-Za-z_0-9]*(?::-?(?:0|[1-9][0-9]*))?)(?:\s+(.+))?$/.exec(command);
           if(!match)throw new Error("Unknown command");
           const result=session.invoke(match[1],match[2],JSON.parse(match[3]??"{}"));

@@ -444,6 +444,53 @@ def run_keyed():
     check(not collection.keys and not collection.rows and not view.raster_scenes and view.revision==5,"empty native collection")
     print(json.dumps({"status":"passed","target":"native-tk-keyed","scenarios":["exact keys and reorder","retained native draft and scene","shared state and bound operation","retirement and fresh lifetime","empty collection"],"scenariosPassed":5}),file=sys.stderr)
 
+def run_viewport():
+    root.geometry("850x760")
+    view.set_reduced_motion(True)
+    settle()
+    group=view.collections["entities"]
+    check(group.window["count"]==10000 and group.keys==["0","1","2"],"bounded initial native demand")
+    first=view.nodes["choose:0"]
+    first["controls"]["amount"].set("19")
+    def response(status):
+        reply=receive()
+        while reply["type"]=="raster-frame":
+            reply=receive()
+        check(reply["status"]==status,"viewport operation: "+str(reply))
+        return reply
+    def seek(index):
+        group.jump.set(str(index+1))
+        group.go.invoke()
+        return response("window")
+    seek(9997)
+    check(group.keys==["9997","9998","9999"] and len(view.raster_scenes)==3,"far native window")
+    check(not first["root"].winfo_exists() and view.revision==0,"retired visual occurrence without state mutation")
+    seek(0)
+    check(view.nodes["choose:0"]["controls"]["amount"].get()=="19","restored native draft")
+    seek(9997)
+    action=view.nodes["choose:9999"]
+    action["controls"]["amount"].set("7")
+    action["preview"].invoke()
+    response("preview")
+    check(view.revision==0,"native preview isolation")
+    action["apply"].invoke()
+    response("applied")
+    check(view.nodes["chosen"]["variable"].get()=="9999","exact far native action")
+    edit=view.nodes["edit_keys"]
+    edit["controls"]["next"].set(json.dumps(["9999","0","1","2"]))
+    edit["controls"]["total"].set("12")
+    edit["apply"].invoke()
+    response("applied")
+    check(group.window["count"]==4 and len(group.keys)==3 and len(view.raster_scenes)==3,"bounded window after membership change")
+    print(json.dumps({"status":"passed","target":"native-tk-viewport","logicalItems":10000,"mounted":len(group.keys),"scenarios":["bounded native demand","far seek and restored draft","exact preview and apply","membership refresh"],"scenariosPassed":4}),file=sys.stderr)
+
+if sys.argv[1:]==["viewport"]:
+    try:
+        run_viewport()
+    finally:
+        root.destroy()
+    sys.exit(0)
+
 if sys.argv[1:]==["keyed"]:
     try:
         run_keyed()

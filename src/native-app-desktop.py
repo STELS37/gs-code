@@ -165,11 +165,54 @@ class CompositionLayout:
 
 class CollectionLayout:
     """Retain each native widget tree by the host's exact occurrence key."""
-    def __init__(self, frame, gap, driver):
+    def __init__(self, frame, gap, driver, ident=None, window=None):
         self.frame,self.gap,self.driver = frame,gap,driver
         self.rows = {}
         self.keys = []
+        self.ident,self.window = ident,window
+        self.drafts = {}
         frame.grid_columnconfigure(0,weight=1)
+        if window is not None:
+            navigation=driver.frame(frame.master,"background")
+            navigation.pack(fill="x",before=frame,pady=(0,8))
+            self.status=driver.label(navigation,"","muted","background")
+            self.status.pack(side="left")
+            self.jump=tk.StringVar(driver.root,"1")
+            entry=ttk.Entry(navigation,width=8,textvariable=self.jump)
+            entry.pack(side="left",padx=4)
+            self.go=ttk.Button(navigation,text="Go",command=self.seek)
+            self.previous=ttk.Button(navigation,text="Previous",command=lambda:self.request_window(max(0,self.window["start"]-self.window["size"])))
+            self.following=ttk.Button(navigation,text="Next",command=lambda:self.request_window(self.window["start"]+self.window["size"]))
+            for button in (self.go,self.previous,self.following):
+                button.pack(side="left",padx=2)
+            entry.bind("<Return>",lambda _:self.seek())
+            self.update_window()
+
+    def seek(self):
+        try:
+            start=int(self.jump.get())-1
+        except ValueError:
+            return
+        if 0<=start<self.window["count"]:
+            self.request_window(start)
+
+    def request_window(self,start):
+        if self.driver.pending is None and not self.driver.refresh_required:
+            self.driver.request({"type":"collection-window","revision":self.driver.revision,"collection":self.ident,"start":start})
+
+    def update_window(self):
+        w=self.window
+        self.status.configure(text=f'{w["start"]+1 if w["count"] else 0}–{min(w["count"],w["start"]+w["size"])} / {w["count"]}')
+        self.jump.set(str(w["start"]+1))
+        self.set_busy()
+
+    def set_busy(self):
+        if self.window is None:
+            return
+        w=self.window
+        blocked=self.driver.pending is not None or self.driver.refresh_required
+        for button,enabled in ((self.go,w["count"]>0),(self.previous,w["start"]>0),(self.following,w["start"]+w["size"]<w["count"])):
+            button.configure(state="normal" if enabled and not blocked else "disabled")
 
     def add(self, instance):
         key = instance["key"]
@@ -188,10 +231,32 @@ class CollectionLayout:
             self.driver.build(spec,layout)
         layout.reflow()
         self.rows[key] = dict(root=row,ids=ids,slot_keys=[(slot["id"],slot["slot"]) for slot in instance["slots"]],position=None)
+        for ident,values in self.drafts.get(key,{}).items():
+            for name,value in values.items():
+                self.driver.nodes[ident]["controls"][name].set(value)
 
-    def remove(self,key):
+    def remove(self,key,preserve=False):
         row = self.rows.pop(key)
         retired = set(row["ids"])
+        if preserve:
+            draft={}
+            for ident in retired:
+                item=self.driver.nodes[ident]
+                if "controls" not in item:
+                    continue
+                values={}
+                for name,control in item["controls"].items():
+                    ptype=item["parameter_types"][name]
+                    default=False if ptype=="bool" else "0" if ptype=="int" else "[]" if ptype=="ints" else ""
+                    value=control.get()
+                    if value!=default:
+                        values[name]=value
+                if values:
+                    draft[ident]=values
+            if draft:
+                self.drafts[key]=draft
+            else:
+                self.drafts.pop(key,None)
         for ident in retired:
             item = self.driver.nodes.pop(ident)
             child_layout = item.get("children")
@@ -218,11 +283,17 @@ class CollectionLayout:
         self.arrange([i["key"] for i in instances])
 
     def apply(self,change):
+        retired=set(change.get("retired",[]))
+        for key in retired:
+            self.drafts.pop(key,None)
         for key in change["removed"]:
-            self.remove(key)
+            self.remove(key,self.window is not None and key not in retired)
         for instance in change["added"]:
             self.add(instance)
         self.arrange(change["keys"])
+        if self.window is not None:
+            self.window=change["window"]
+            self.update_window()
 
 
 class CanvasScene:
@@ -406,7 +477,7 @@ class DesktopView:
             root.configure(menu=menu)
         self.operations = {o["name"]: o for o in init["operations"]}
         self.slots = {(s["id"], s["slot"]): s["value"] for s in init["slots"]}
-        self.initial_collections = {c["id"]:c["instances"] for c in init.get("collections",[])}
+        self.initial_collections = {c["id"]:c for c in init.get("collections",[])}
         self.collections = {}
         self.revision = init["revision"]
         self.contract_hash = init["contractHash"]
@@ -529,10 +600,11 @@ class DesktopView:
             content = self.frame(root, role)
             content.pack(fill="x")
             if kind=="repeat":
-                child_layout=CollectionLayout(content,spec["gap"],self)
+                initial=self.initial_collections.pop(ident)
+                child_layout=CollectionLayout(content,spec["gap"],self,ident,initial.get("window"))
                 self.collections[ident]=child_layout
                 item["children"]=child_layout
-                child_layout.initialize(self.initial_collections.pop(ident))
+                child_layout.initialize(initial["instances"])
                 return
             if kind=="compose":
                 notice=self.label(root,"","muted",role,wrap=True)
@@ -662,7 +734,7 @@ class DesktopView:
 
     def schedule_raster(self):
         needed = self.raster_preference_dirty or bool(self.raster_sizes) or any(scene.active for scene in self.raster_scenes.values())
-        if self.raster_pending is None and needed and self.raster_timer is None:
+        if self.pending is None and self.raster_pending is None and needed and self.raster_timer is None:
             self.raster_timer = self.root.after(16,self.raster_frame)
         elif not needed and self.raster_timer is not None:
             self.root.after_cancel(self.raster_timer)
@@ -670,7 +742,7 @@ class DesktopView:
 
     def raster_frame(self):
         self.raster_timer = None
-        if self.raster_pending is not None:
+        if self.pending is not None or self.raster_pending is not None:
             return
         self.request_id += 1
         self.raster_pending = self.request_id
@@ -714,6 +786,8 @@ class DesktopView:
         state = "disabled" if self.pending is not None or self.refresh_required else "normal"
         for button in self.buttons:
             button.configure(state=state)
+        for group in self.collections.values():
+            group.set_busy()
         self.refresh_button.configure(state="disabled" if self.pending is not None else "normal")
         self.details_button.configure(state="normal" if self.pending is None and self.detail_available else "disabled")
 
@@ -821,6 +895,7 @@ class DesktopView:
         self.refresh_required = message["refreshRequired"]
         self.detail_available = message["detailAvailable"]
         self.set_busy()
+        self.schedule_raster()
         if kind == "details" and message["status"] == "details":
             self.details = message["receipt"]
             self.show_receipt()
@@ -829,6 +904,7 @@ class DesktopView:
                   "applied": "Applied successfully.",
                   "rejected": "Operation rejected; saved state unchanged.",
                   "refreshed": "Application refreshed.",
+                  "window": "Collection window changed.",
                   "conflict": "State changed. Refresh before retrying."}
         caption = status.get(message["status"], message.get("message", "Request failed"))
         if message["status"] == "preview":

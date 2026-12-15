@@ -207,6 +207,7 @@ export function compareNativeVisualRevisions(before,after,revision){
     const b=after.cases[i],x=a.trials[0],y=b.trials[0];
     if(!["id","width","height","density","theme"].every(k=>a[k]===b[k])||
       x.stateHash!==y.stateHash||x.revision!==y.revision||x.renderer!==y.renderer||
+      x.observation.sampleScope!==y.observation.sampleScope||
       !x.stateUnchanged||!y.stateUnchanged)fail("incomparable case "+a.id);
     const old=counts(x),next=counts(y);
     let removed=0,added=0;

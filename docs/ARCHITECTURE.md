@@ -3369,14 +3369,68 @@ operation-count result, not an end-to-end rendering-speed comparison.
 
 This slice supports one keyed collection scope with arbitrary
 non-collection child composition and exact integer identities. Nested
-collections, general structured record keys, virtualized viewport
-materialization and semantic per-item durable deltas remain further
-development. Sequence-valued state changes currently carry the entire
+collections, general structured record keys and semantic per-item
+durable deltas remain further development. Sequence-valued state changes currently carry the entire
 changed sequence; native Tk may update multiple retained grid positions
 on reorder. The browser's minimum-move guarantee concerns DOM
 occurrences, not all renderer work. Platform validation here is real
 Chromium and Linux Tk; Windows and mobile native targets have not
 been independently exercised.
+
+### Virtualized keyed presentation
+
+A repeat may declare viewport height and an optional initial estimated
+item height (for example, viewport 480 estimate 220). Its logical
+membership index does not instantiate the repeated subtree. The
+demand projection shares the existing keyed reconciliation and
+materializes only the requested ordinal interval.
+
+The browser measures natural row heights, stores sparse corrections
+to the estimated prefix sums, and seeks through a Fenwick index.
+Measurements are bounded by an implementation cache and cleared on
+width changes. A scroll anchor preserves the logical key and position
+during measurement and membership changes. Physical scroll segments
+are rebased around the current logical coordinate, normally within
+1,048,576 pixels, with explicit ordinal seeking for distant positions.
+Overscan provides surrounding occurrences. Exiting demand releases
+widget and graphic resources; non-default form input and selection
+are retained as small per-key drafts. Domain deletion also retires
+such drafts. Mounted occurrence lifetimes remain distinct after
+eviction and reinsertion. Unmounted instances do not receive global
+binding updates; they read the current snapshot when mounted.
+
+The local application session uses ordinal windows derived from the
+declared geometry. A revision-bound collection-window renderer
+request changes demand without a domain transaction. It transmits
+only added instances, current order, retired membership identities
+and window metadata; native Tk provides previous, next and ordinal
+navigation. Terminal uses the same demand API. The browser currently
+receives the complete logical sequence, while the local renderer
+does not need that sequence when it is used only for virtual
+membership. Review expectations independently compare mounted
+membership to the typed snapshot. Samples outside the scroll region
+are reported as deferred, not tested for visual hit reachability.
+Revision comparison requires matching sampled scope.
+
+Reproduce:
+
+~~~sh
+node --test test/native-viewport.test.mjs
+xvfb-run -a node integration/native-app/viewport.mjs
+~~~
+
+The million-key demand test materializes ten final occurrences without
+constructing the preceding 999,990. The Chromium experiment exercises
+100,000 logical items, retaining two or three mounted instances in
+the reported sampled states, including far seeking and a logical
+offset of roughly 23.2 million pixels. The Tk experiment uses 10,000
+logical keys and three mounted instances. Tests exercise measured
+offsets against an independent prefix-sum oracle, draft restoration,
+retirement, exact far-item operations, narrow viewport and sparse
+mounted updates. These results measure materialization, not total
+resident memory: the full membership index and domain arrays still
+occupy space. Browser scrolling and native ordinal paging are
+distinct target implementations.
 
 ## Compatibility
 

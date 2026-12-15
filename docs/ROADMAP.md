@@ -158,8 +158,10 @@ validating the current render and resuming ordinary search when
 needed. Dynamic keyed presentation now retains arbitrary composed
 item occurrences across insertion, removal and reorder, binds exact
 integer identities to ordinary operations and shares the canonical
-layout plan. Extend the collection model to structured and nested
-data, virtualized projection and sparse durable collection deltas.
+layout plan. Demand-based projection now virtualizes browser
+scrolling and native/terminal ordinal windows. Extend the collection
+model to structured and nested data and sparse durable collection
+deltas.
 Continue broader creative and structural proposals, multi-round
 evidence reuse, visual preference evaluation, more general
 optimization and coherent event/frame identities.

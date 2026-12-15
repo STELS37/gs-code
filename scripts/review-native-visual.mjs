@@ -64,12 +64,20 @@ export async function runNativeVisualReview({model,compositionId,cases,imageSink
         try{
           await new Promise((resolve,reject)=>{app.server.once("error",reject);app.server.listen(0,"127.0.0.1",resolve);});
           const origin="http://127.0.0.1:"+app.server.address().port;
-          const before=await json(origin+"/api/state"),expected=expectedNativeVisual(app.contract,before);
+          const before=await json(origin+"/api/state");
           if(app.contract.presentation.presentationHash!==variant.presentationHash||before.modelHash!==plan.modelHash)fail("runtime identity changed");
           await browser.command("Page.navigate",{url:origin+"/"});
           await browser.wait("location.origin==="+JSON.stringify(origin)+"&&document.getElementById('status')?.textContent==='Application loaded'");
           await browser.evaluate("(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))));return true})()");
+          const windows=await browser.evaluate("Array.from(document.querySelectorAll('.virtual-viewport'),v=>({id:v.parentElement.dataset.node,start:Number(v.dataset.start),end:Number(v.dataset.end),count:Number(v.dataset.count),keys:Array.from(v.querySelectorAll('.collection-item'),r=>r.dataset.key)}))");
+          const expected=expectedNativeVisual(app.contract,before,{windows});
           const observation=await browser.evaluate("("+observeNativeVisual.toString()+")("+JSON.stringify(expected)+")");
+          if(windows.length){
+            observation.windows=windows;
+            const sampled=new Set(expected.filter(e=>e.viewportId).map(e=>e.id));
+            observation.sampleScope=hashObject([windows,observation.nodes.filter(n=>sampled.has(n.id)).map(n=>
+              [n.id,(n.text??[]).map(t=>[t.role,!!t.viewportDeferred]),(n.controls??[]).map(c=>[c.key,!!c.viewportDeferred])])]);
+          }
           const assessment=assessNativeVisualObservation(expected,observation,{compositionId});
           const screenshot=await browser.command("Page.captureScreenshot",{format:"png",fromSurface:true,captureBeyondViewport:false});
           const png=Buffer.from(screenshot.data,"base64");
@@ -97,8 +105,7 @@ export async function runNativeVisualReview({model,compositionId,cases,imageSink
       // from the observed recommendation. The compiler's ranking order
       // is retained in trials; no live presentation is overwritten.
       const mathematical=trials.find(t=>{
-        const n=t.observation.nodes.find(n=>n.id===compositionId);
-        return n?.visible&&n.arrangement!=null&&n.arrangement!=="unresolved";
+        return t.observation.nodes.some(n=>(n.id===compositionId||n.id.startsWith(compositionId+":"))&&n.visible&&n.arrangement!=null&&n.arrangement!=="unresolved");
       });
       const recommendation=recommendNativeVisualCandidate(trials);
       results.push({id:c.id,width:c.width,height:c.height,density:c.density,theme:c.theme,

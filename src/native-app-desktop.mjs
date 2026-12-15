@@ -36,6 +36,14 @@ export function createNativeRendererProtocol(app,{reduced=process.env.GS_CODE_RE
         }
       }
       try{
+        if(message.type==="collection-window"&&exact(message,["id","type","revision","collection","start"])){
+          if(refreshRequired||message.revision!==session.revision()){
+            refreshRequired=true;return reply("conflict",{message:"Refresh the current application state before retrying"});
+          }
+          if(typeof message.collection!=="string"||!session.collectionWindow(message.collection)||
+             !Number.isSafeInteger(message.start)||message.start<0)return reply("invalid",{message:"Invalid collection window"});
+          return reply("window",{...frames([],[session.demandWindow(message.collection,message.start)])});
+        }
         if(message.type==="details"&&exact(message,["id","type"]))
           return reply("details",{receipt:lastReceipt??null});
         if(message.type==="refresh"&&exact(message,["id","type"])){

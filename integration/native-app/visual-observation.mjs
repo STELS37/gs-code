@@ -25,6 +25,12 @@ export function observeNativeVisual(expected){
       e.tagName==="FORM"?[...e.querySelectorAll("input,button")].map(c=>[box(c),c.disabled,c.type,c.name,c.value,c.checked]):null]));
   }
   const before=fingerprint();
+  function viewportDeferred(r,element){
+    const p=element.closest(".virtual-viewport");
+    if(!p)return false;
+    const b=box(p),top=b.y+p.clientTop;
+    return r.y<top-1||r.y+r.height>top+p.clientHeight+1;
+  }
   function clipped(r,element){
     if(r.x<-1||r.x+r.width>viewport.width+1)return true;
     for(let p=element;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){
@@ -65,7 +71,8 @@ export function observeNativeVisual(expected){
         samples.push({owner:p,role:label?.contains(p)?"label":value?.contains(p)?"value":"other",text:n.data.trim().slice(0,160),rect:r});
       }
     }
-    return samples.map(({owner,role,text,rect:r})=>({role,text,rect:r,clipped:clipped(r,owner),...probe(r,owner,.5,.5)}));
+    return samples.map(({owner,role,text,rect:r})=>viewportDeferred(r,owner)?
+      {role,text,rect:r,viewportDeferred:true}:{role,text,rect:r,clipped:clipped(r,owner),...probe(r,owner,.5,.5)});
   }
   const nodes=[];
   try{
@@ -87,8 +94,10 @@ export function observeNativeVisual(expected){
           entry.controls=[...e.querySelectorAll("input,button,select,textarea")].map(c=>{
             const r=box(c),key=c.tagName==="BUTTON"?"button:"+(c.dataset.mode??c.name):"input:"+c.name;
             const label=c.tagName==="BUTTON"?c.textContent.trim():[...c.labels??[]].map(l=>l.textContent.trim()).join(" ");
+            const deferred=viewportDeferred(r,c);
             return {key,type:c.type,label,rect:r,disabled:c.disabled,tabIndex:c.tabIndex,
-              hits:r.width>0&&r.height>0?[[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]].map(([x,y])=>probe(r,c,x,y)):[]};
+              ...(deferred?{viewportDeferred:true}:{}),
+              hits:!deferred&&r.width>0&&r.height>0?[[.5,.5],[.25,.25],[.75,.25],[.25,.75],[.75,.75]].map(([x,y])=>probe(r,c,x,y)):[]};
           });
         }
       }
