@@ -862,6 +862,24 @@ with per-field capacities if desired. For a parameter `order`, an
 specializes the two fields independently. The ordinary scalar machine
 ABI is unchanged.
 
+The same exact arena accepts dynamically sized sequences of fixed
+integer/Boolean records and choices:
+
+```gs
+fn revenue(xs:seq(record(price:int,quantity:int,active:bool)))
+  = sum(filter(xs,fn(r)=>r.active),fn(r)=>r.price*r.quantity);
+```
+
+Set the physical `collectionLengths` capacity per sequence argument
+when calling `compileNativeIntegerArena` or
+`compileNativeMachine(...,{integerArena:{argumentBits,collectionLengths}})`.
+The capacity is a packed-memory bound, not a source type or a
+required actual sequence length. `prepareNativeIntegerArena` infers
+both lengths and per-coordinate magnitudes from admitted values.
+The native kernel traverses the actual length, derives finite
+accumulator capacities, and streams private map/filter chains into
+their consumer without allocating whole intermediate collections.
+
 ### Typed alternatives and exhaustive matching
 
 ```gs

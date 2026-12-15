@@ -5,9 +5,11 @@
 // Every admitted operand read precedes mutation.
 import {isNativeInvocation} from "./native-values.mjs";
 const cache=new WeakMap();
-export function nativeSequenceBuilderPlan(fn){
+export function nativeSequenceBuilderPlan(fn,{totalCall}={}){
   if(!fn)return;
-  const immutable=Object.isFrozen(fn);
+  // Contextual total-call evidence belongs to the caller's program,
+  // not to a function-only cached recognizer.
+  const immutable=Object.isFrozen(fn)&&!totalCall;
   if(immutable&&cache.has(fn))return cache.get(fn);
   let plan;
   const {body,parameters,requires,resultType}=fn;
@@ -34,7 +36,7 @@ export function nativeSequenceBuilderPlan(fn){
           seen.add(e);
           if(e.op==="var")reads.add(e.name);
           if(isPrefix(e))independent=false;
-          if(isNativeInvocation(e)){pure=false;break;}
+          if(isNativeInvocation(e)&&!(e.op==="call"&&totalCall?.(e.callee))){pure=false;break;}
           for(let i=0;i<(e.args?.length??0);i++){
             const a=e.args[i];
             if(a.op==="var"&&a.name===parameters[0].name&&

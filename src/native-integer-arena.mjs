@@ -5,8 +5,9 @@ import {compileNative,validateNativeProgram,nativeFunctionTotal,nativeArguments}
 import {mapNativeExpressionGraph,shareNativeExpressionRoots} from "./native-expression-graph.mjs";
 import {compileNativeRecordBuffer} from "./native-record-buffer.mjs";
 import {typedRecordCoordinate} from "./native-value-coordinates.mjs";
-import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode} from "./native-fixed-projection.mjs";
-import {nativeRecordFields,nativeChoiceCases,variant} from "./native-values.mjs";
+import {hasFixedCoordinates as fixedCoordinates,coordinates,projection,pathKey,projectFixedNativeNode,NativeFixedProjectionUnsupported} from "./native-fixed-projection.mjs";
+import {nativeRecordFields,nativeChoiceCases,variant,nativeSequenceElementType,nativeSequenceValue,nativeCollectionStorage,nativeRecordType} from "./native-values.mjs";
+import {nativeSequenceBuilderPlan} from "./native-append.mjs";
 import {machineValueArena} from "./native-machine-storage.mjs";
 import {machineDemandSchedule} from "./native-machine-schedule.mjs";
 import {readSelfhostSource,integerArenaModule} from "./selfhost/modules.mjs";
@@ -18,11 +19,14 @@ const bitLength=n=>{const v=n<0n?-n:n;return v===0n?0:v.toString(2).length;};
 const limbCount=bits=>Math.max(1,Math.ceil(bits/16));
 const comparison=Object.freeze({eq:0,ne:1,lt:2,lte:3,gt:4,gte:5});
 const logic=Object.freeze({and:0,or:1,not:2});
+const collectionTerm=(op,type,...args)=>({op,type,args});
+const collectionInt=n=>({op:"literal",type:"int",value:String(n)});
+const collectionBool=value=>({op:"literal",type:"bool",value});
 const kernelSource=()=>readSelfhostSource(integerArenaModule);
 function sourceFunction(input,name){
   const program=validateNativeProgram(input),fn=program.functions.find(f=>f.name===name);
-  if(!fn||!fixedCoordinates(fn.resultType)||fn.parameters.some(p=>!fixedCoordinates(p.type)))
-    fail("expected fixed integer/Boolean coordinates");
+  if(!fn||!collectionValue(fn.resultType)||fn.parameters.some(p=>!collectionValue(p.type)))
+    fail("expected integer/Boolean coordinates or sequences of those values");
   return {program,fn};
 }
 function argumentCapacity(fn,argumentBits){
@@ -103,13 +107,13 @@ function multiplicationPlans(values,threshold,enabled){
   }
   return {plans,selected,scratchWords,threshold};
 }
-function emitMultiplicationPlans(multiplication){
+function emitMultiplicationPlans(multiplication,prefix=""){
   const out=[],threshold=multiplication.threshold;
   for(const p of multiplication.plans.values()){
-    const {name,na,nb,k,ha,hb,low,high,difference,widths,offsets,localWords}=p,
+    const {na,nb,k,ha,hb,low,high,difference,widths,offsets,localWords}=p,name=prefix+p.name,
       ref=i=>"w+"+offsets[i],child="w+"+localWords,
       sub=(s,chosen,d,nd,a,ca,b,cb)=>chosen?
-        chosen.name+"("+[s,d,nd,a,b,child].join(",")+")":
+        prefix+chosen.name+"("+[s,d,nd,a,b,child].join(",")+")":
         "bi_mul_magnitude("+[s,d,nd,a,ca,b,cb].join(",")+")",
       slot=i=>ref(i)+","+widths[i],steps=[
         sub("s",low,ref(0),widths[0],"a",k,"b",k),
@@ -135,26 +139,31 @@ function emitMultiplicationPlans(multiplication){
   }
   return out;
 }
-function planIntegerArena(program,fn,capacities,reuse,lazy,threshold,karatsuba){
+function fixedGraph(program,fn,capacities){
   const parameters=shareNativeExpressionRoots(capacities.map(p=>({op:"var",type:p.type,name:p.name}))),
     argumentsByName=new Map(fn.parameters.map(p=>[p.name,[]]));
   for(const [i,p] of capacities.entries())argumentsByName.get(p.argument).push(parameters[i]);
-  const root=inlineGraph(program,fn,fn.parameters.map(p=>projection(p.type,argumentsByName.get(p.name)))),nodes=[],ids=new Map();
+  const root=inlineGraph(program,fn,fn.parameters.map(p=>projection(p.type,argumentsByName.get(p.name))));
+  return {parameters,root};
+}
+function integerNodeBits(e,children){
+  if(e.op==="literal")return e.type==="bool"?1:bitLength(BigInt(e.value));
+  if(e.op==="add"||e.op==="sub")return Math.max(...children)+1;
+  if(e.op==="mul")return children[0]+children[1];
+  if(e.op==="neg")return children[0];
+  if(e.op==="if")return Math.max(children[1],children[2]);
+  if(Object.hasOwn(comparison,e.op)||Object.hasOwn(logic,e.op))return 1;
+  fail("no exact machine projection for "+e.op);
+}
+function planIntegerArena(program,fn,capacities,reuse,lazy,threshold,karatsuba){
+  const {parameters,root}=fixedGraph(program,fn,capacities),nodes=[],ids=new Map();
   for(const [i,p] of parameters.entries()){
     const cap=capacities[i],limbs=limbCount(cap.bits);
     ids.set(p,nodes.length);nodes.push({...cap,op:"var",limbs,words:limbs+1,inputs:[],initial:true});
   }
   const result=mapNativeExpressionGraph(root.leaves,(e,inputs=[])=>{
     if(ids.has(e))return ids.get(e);
-    const children=inputs.map(i=>nodes[i]);
-    let bits;
-    if(e.op==="literal")bits=e.type==="bool"?1:bitLength(BigInt(e.value));
-    else if(e.op==="add"||e.op==="sub")bits=Math.max(...children.map(v=>v.bits))+1;
-    else if(e.op==="mul")bits=children[0].bits+children[1].bits;
-    else if(e.op==="neg")bits=children[0].bits;
-    else if(e.op==="if")bits=Math.max(children[1].bits,children[2].bits);
-    else if(Object.hasOwn(comparison,e.op)||Object.hasOwn(logic,e.op))bits=1;
-    else fail("no exact machine projection for "+e.op);
+    const bits=integerNodeBits(e,inputs.map(i=>nodes[i].bits));
     if(!Number.isSafeInteger(bits))fail("physical bit extent overflow");
     const limbs=limbCount(bits),id=nodes.length;
     nodes.push({op:e.op,type:e.type,bits,limbs,words:limbs+1,inputs,...(e.op==="literal"?{value:e.value}:{})});
@@ -179,8 +188,23 @@ function encodeWords(n,limbs){
   if(n!==0n)fail("integer exceeds physical limb capacity");
   return words;
 }
-function emitArenaSource(plan){
-  const {values,guards,multiplication}=plan,steps=[],declarations=emitMultiplicationPlans(multiplication);
+function slotAdmission(v,offset){
+  const top=v.bits===0?0:2**(v.bits-16*(v.limbs-1))-1,tag=v.maxTag!==undefined;
+  let valid="bi_input(s,"+offset+","+v.limbs+","+top+","+(v.type==="bool"||tag)+")";
+  if(tag){
+    const words=encodeWords(BigInt(v.maxTag),v.limbs).slice(1);
+    let upper="true";
+    for(let i=0;i<words.length;i++){
+      const at="bi_limb(s,"+offset+","+v.limbs+","+i+")";
+      upper="("+at+"<"+words[i]+"||("+at+"=="+words[i]+"&&"+upper+"))";
+    }
+    valid+="&&"+upper;
+  }
+  return "("+valid+")";
+}
+function emitArenaSource(plan,{base=0,prefix="",entry="bi_execute",internal=false}={}){
+  const {guards,multiplication}=plan,values=base?plan.values.map(v=>({...v,offset:v.offset+base})):plan.values,
+    steps=[],declarations=emitMultiplicationPlans(multiplication,prefix);
   function guardSource(root){
     if(root<2)return root===1?"true":"false";
     const seen=new Set(),pending=[root];
@@ -208,7 +232,7 @@ function emitArenaSource(plan){
     }else if(v.op==="add"||v.op==="sub")local.push(s=>"bi_add("+s+","+d+","+n+","+slot(a)+","+slot(b)+","+(v.op==="sub")+")");
     else if(v.op==="mul"){
       const candidate=multiplication.selected.get(id);
-      local.push(s=>candidate?candidate.name+"_signed("+[s,d,n,a.offset,b.offset,plan.storage.words].join(",")+")":
+      local.push(s=>candidate?prefix+candidate.name+"_signed("+[s,d,n,a.offset,b.offset,base+plan.storage.words].join(",")+")":
         "bi_mul("+s+","+d+","+n+","+slot(a)+","+slot(b)+")");
     }
     else if(v.op==="neg")local.push(s=>"bi_neg("+s+","+d+","+n+","+slot(a)+")");
@@ -217,39 +241,545 @@ function emitArenaSource(plan){
     else if(Object.hasOwn(logic,v.op))local.push(s=>"bi_logic("+s+","+d+","+a.offset+","+(b??a).offset+","+logic[v.op]+")");
     if(v.guard===1)steps.push(...local);
     else if(v.guard!==0){
-      const name="bi_guarded_"+declarations.length,body=local.reduce((s,step)=>step(s),"s");
+      const name=prefix+"bi_guarded_"+declarations.length,body=local.reduce((s,step)=>step(s),"s");
       declarations.push("fn "+name+"(s:ints)->ints="+guardSource(v.guard)+"?"+body+":s;");
       steps.push(s=>name+"("+s+")");
     }
   }
   const chunks=[];
   for(let i=0;i<steps.length;i+=32){
-    const name="bi_execute_"+chunks.length,body=steps.slice(i,i+32).reduce((s,step)=>step(s),"s");
+    const name=prefix+"bi_execute_"+chunks.length,body=steps.slice(i,i+32).reduce((s,step)=>step(s),"s");
     declarations.push("fn "+name+"(s:ints)->ints="+body+";");chunks.push(name);
   }
-  const valid=values.filter(v=>v.initial).map(v=>{
-    const top=v.bits===0?0:2**(v.bits-16*(v.limbs-1))-1,tag=v.maxTag!==undefined;
-    let valid="bi_input(s,"+v.offset+","+v.limbs+","+top+","+(v.type==="bool"||tag)+")";
-    if(tag){
-      const words=encodeWords(BigInt(v.maxTag),v.limbs).slice(1);
-      let upper="true";
-      for(let i=0;i<words.length;i++){
-        const at="bi_limb(s,"+v.offset+","+v.limbs+","+i+")";
-        upper="("+at+"<"+words[i]+"||("+at+"=="+words[i]+"&&"+upper+"))";
-      }
-      valid+="&&"+upper;
-    }
-    return "("+valid+")";
-  }).join("&&")||"true";
+  const valid=values.filter(v=>v.initial).map(v=>slotAdmission(v,String(v.offset))).join("&&")||"true";
   const body=chunks.reduce((s,name)=>name+"("+s+")","s");
-  declarations.push("fn bi_execute(s:ints)->ints="+valid+"?ints_set("+body+",0,1):s;");
+  declarations.push("fn "+entry+"(s:ints)->ints="+(internal?body:valid+"?ints_set("+body+",0,1):s")+";");
   return declarations.join("\n");
 }
-export function compileNativeIntegerArena(input,name,{argumentBits,reuse=true,lazy=true,multiplication="auto",karatsubaThreshold=16,target="x86_64-sysv",registerAllocation=true}={}){
+// Sequence rows and scalar kernels are projections of the same native
+// coordinates. A sequence reserves a count header and a homogeneous
+// array of rows; only the admitted actual count is traversed.
+const sequenceElement=type=>{
+  const e=nativeSequenceElementType(type);return e&&fixedCoordinates(e)?e:undefined;
+};
+const collectionValue=type=>fixedCoordinates(type)||sequenceElement(type);
+const own=(value,key)=>value&&Object.hasOwn(value,key)?value[key]:undefined;
+function rowShape(type,widths){
+  let words=0;
+  const fields=coordinates(type).map((c,i)=>{
+    const bits=c.maxTag!==undefined?bitLength(BigInt(c.maxTag)):c.type==="bool"?1:widths[i],limbs=limbCount(bits);
+    if(!Number.isSafeInteger(bits)||bits<0)fail("invalid collection coordinate capacity");
+    const v={...c,bits,limbs,words:limbs+1,offset:words};words+=v.words;return v;
+  });
+  return {type,coordinates:fields,words:Math.max(1,words)};
+}
+function shapeSpec(shape){
+  return scalar(shape.type)?shape.coordinates[0].bits:
+    Object.fromEntries(shape.coordinates.filter(c=>c.type==="int"&&c.maxTag===undefined).map(c=>[c.path.join("."),c.bits]));
+}
+function shapeFromSpec(type,spec){
+  const p=argumentCapacity({parameters:[{name:"row",type}]},spec===undefined?undefined:{row:spec});
+  return rowShape(type,p.map(c=>c.bits));
+}
+function mergeShapes(type,shapes){
+  return rowShape(type,coordinates(type).map((c,i)=>shapes.reduce((b,s)=>Math.max(b,s.coordinates[i].bits),0)));
+}
+function physicalExtent(n){
+  if(!Number.isSafeInteger(n)||n<0||n>2147483648)fail("collection exceeds the packed byte address domain");
+  return n;
+}
+function collectionCapacity(options,name){
+  const values=options.collectionLengths,n=typeof values==="number"?values:own(values,name)??64;
+  return physicalExtent(n);
+}
+function kernelCapacities(fn,shapes){
+  return argumentCapacity(fn,Object.fromEntries(fn.parameters.map((p,i)=>[p.name,shapeSpec(shapes[i])])));
+}
+function resultShape(fn,plan){
+  return rowShape(fn.resultType,plan.result.map(i=>plan.values[i].bits));
+}
+// Finite horizon over the existing exact scalar graph. For an additive
+// or selecting coordinate prove |next| <= max(|old|,B)+D, then charge D
+// only once per iteration. Other recurrences use a saturated affine
+// majorant of magnitude bit length, exponentiated in O(log count).
+function foldCapacity(program,step,seed,others,count){
+  if(!count)return seed;
+  const caps=kernelCapacities(step,[seed,...others]),{parameters,root}=fixedGraph(program,step,caps),
+    inputs=new Map(parameters.map((p,i)=>[p.name,caps[i]])),
+    accumulator=new Set(caps.filter(c=>c.argument===step.parameters[0].name&&c.type==="int"&&c.maxTag===undefined).map(c=>c.name)),
+    cap=34359738369n,clamp=n=>n>cap?cap:n,
+    plus=(a,b)=>!a||!b?Math.max(a,b):Math.max(a,b)+1;
+  const stats=new Map();
+  mapNativeExpressionGraph(root.leaves,(e,children=[])=>{
+    let pair;
+    if(e.op==="var"){
+      const p=inputs.get(e.name);pair=accumulator.has(e.name)?{a:1n,b:0n}:{a:0n,b:BigInt(p.bits)};
+    }else if(e.op==="literal")pair={a:0n,b:BigInt(integerNodeBits(e,[]))};
+    else if(e.op==="if")pair={a:children[1].a>children[2].a?children[1].a:children[2].a,b:children[1].b>children[2].b?children[1].b:children[2].b};
+    else if(e.op==="neg")pair=children[0];
+    else if(e.op==="mul")pair={a:clamp(children[0].a+children[1].a),b:clamp(children[0].b+children[1].b)};
+    else if(e.op==="add"||e.op==="sub")pair={a:children[0].a>children[1].a?children[0].a:children[1].a,
+      b:clamp((children[0].b>children[1].b?children[0].b:children[1].b)+1n)};
+    else if(Object.hasOwn(comparison,e.op)||Object.hasOwn(logic,e.op))pair={a:0n,b:1n};
+    else fail("unsupported exact recurrence "+e.op);
+    stats.set(e,pair);return pair;
+  });
+  const accCaps=caps.filter(c=>c.argument===step.parameters[0].name),widths=[],unresolved=[];
+  for(const [i,leaf] of root.leaves.entries()){
+    const c=accCaps[i];
+    if(c.type==="bool"||c.maxTag!==undefined){widths[i]=c.bits;continue;}
+    const form=mapNativeExpressionGraph([leaf],(e,children=[])=>{
+      const p=stats.get(e);
+      if(p.a===0n)return {base:Number(p.b),delta:0,dependent:false};
+      if(e.op==="var"&&e.name===c.name)return {base:0,delta:0,dependent:true};
+      if(e.op==="neg")return children[0];
+      if(e.op==="if"){
+        const a=children[1],b=children[2];if(!a||!b)return;
+        return {base:Math.max(a.base,b.base),delta:Math.max(a.delta,b.delta),dependent:a.dependent||b.dependent};
+      }
+      if(e.op==="add"||e.op==="sub"){
+        const [a,b]=children;if(!a||!b||a.dependent===b.dependent)return;
+        const x=a.dependent?a:b,y=a.dependent?b:a;
+        return {...x,delta:plus(x.delta,y.base)};
+      }
+    })[0];
+    if(!form){unresolved.push(i);continue;}
+    const base=Math.max(c.bits,form.base);
+    widths[i]=form.delta?plus(base,form.delta+bitLength(BigInt(count-1))):base;
+  }
+  if(unresolved.length){
+    let a=0n,b=0n;
+    for(const [i,leaf] of root.leaves.entries())if(accCaps[i].type==="int"&&accCaps[i].maxTag===undefined){
+      const p=stats.get(leaf);if(p.a>a)a=p.a;if(p.b>b)b=p.b;
+    }
+    let n=BigInt(count),m=BigInt(Math.max(0,...seed.coordinates.map(c=>c.bits))),initial=m;
+    while(n){
+      if(n&1n)m=clamp(a*m+b);
+      n>>=1n;if(n){b=clamp(a*b+b);a=clamp(a*a);}
+    }
+    const bound=Number(m>initial?m:initial);
+    if(bound>=Number(cap))fail("recurrence exceeds physical address domain");
+    // Cross-coordinate reads can depend on any accumulator coordinate.
+    // A global bound therefore applies to every integer accumulator.
+    for(const [i,c] of accCaps.entries())if(c.type==="int"&&c.maxTag===undefined)widths[i]=bound;
+  }
+  return rowShape(seed.type,widths);
+}
+
+function planIntegerCollections(program,fn,options){
+  for(const [label,value,allowed] of [
+    ["argumentBits",options.argumentBits,fn.parameters.map(p=>p.name)],
+    ["collectionLengths",options.collectionLengths,fn.parameters.filter(p=>sequenceElement(p.type)).map(p=>p.name)]
+  ]){
+    if(value!==undefined&&typeof value!=="number"&&(!value||typeof value!=="object"||Array.isArray(value)))
+      fail("invalid "+label);
+    if(value&&typeof value==="object"&&Object.keys(value).some(k=>!allowed.includes(k)))fail("unknown "+label+" coordinate");
+  }
+  const byName=new Map(program.functions.map(f=>[f.name,f])),names=new Set(byName.keys()),
+    nodes=[],kernels=[],cache=new Map(),fixedCache=new WeakMap(),memo=new Map(),refs=new Map();
+  const {reuse=true,lazy=true,karatsubaThreshold:threshold=16,multiplication="auto"}=options;
+  let serial=0;
+  function fresh(){
+    let name;do{name="gs_collection_expr_"+serial++;}while(names.has(name));names.add(name);return name;
+  }
+  function add(node){
+    const id=nodes.length,extent=node.maxCount===undefined?node.shape.words:2+node.maxCount*node.shape.words;
+    nodes.push({...node,id,words:physicalExtent(extent)});
+    return id;
+  }
+  function ref(id){
+    const n=nodes[id];if(n.maxCount!==undefined)return {type:n.type,id};
+    let e=refs.get(id);if(!e){e={op:"var",type:n.type,name:fresh()};refs.set(id,e);}
+    return {type:n.type,expr:e,id};
+  }
+  const scalarInputs=new Map();
+  function register(id){
+    const v=ref(id);if(v.expr)scalarInputs.set(v.expr.name,id);return v;
+  }
+  function derived(parameters,resultType,body){
+    const name=fresh(),p=validateNativeProgram({schema:program.schema,functions:[...program.functions,
+      {name,parameters,resultType,body,requires:[],ensures:[]}]});
+    return {program:p,fn:p.functions.find(f=>f.name===name)};
+  }
+  function kernel(p,f,shapes){
+    const caps=kernelCapacities(f,shapes),key=hashObject([f.semanticHash,caps.map(c=>c.bits)]);
+    if(cache.has(key))return cache.get(key);
+    const plan=planIntegerArena(p,f,caps,reuse,lazy,threshold,multiplication==="auto"),
+      k={id:kernels.length,fn:f,plan,shape:resultShape(f,plan),inputs:shapes};
+    kernels.push(k);cache.set(key,k);return k;
+  }
+  function fixed(v){
+    if(v.id!==undefined&&nodes[v.id].maxCount===undefined)return v.id;
+    if(!fixedCoordinates(v.type)||!v.expr)fail("expected fixed collection operand");
+    const expr=shareNativeExpressionRoots([v.expr])[0];
+    if(fixedCache.has(expr))return fixedCache.get(expr);
+    const ids=new Set(),parameters=[];
+    mapNativeExpressionGraph([expr],e=>{
+      if(e.op==="var"&&!ids.has(e.name)){
+        if(!scalarInputs.has(e.name))fail("unknown exact collection dependency");
+        ids.add(e.name);parameters.push({name:e.name,type:e.type});
+      }
+    });
+    const inputs=parameters.map(p=>scalarInputs.get(p.name)),d=derived(parameters,v.type,expr),
+      k=kernel(d.program,d.fn,inputs.map(i=>nodes[i].shape)),
+      id=add({kind:"fixed",type:v.type,shape:k.shape,kernel:k,inputs});
+    fixedCache.set(expr,id);return id;
+  }
+  function sequence(v){
+    if(v.id===undefined||nodes[v.id].maxCount===undefined)fail("expected exact sequence operand");
+    return v.id;
+  }
+  function fixedRef(id){return register(id);}
+  const args=fn.parameters.map(p=>{
+    if(!collectionValue(p.type))fail("unsupported exact collection argument "+p.type);
+    const spec=typeof options.argumentBits==="number"?options.argumentBits:own(options.argumentBits,p.name),
+      element=sequenceElement(p.type),shape=shapeFromSpec(element??p.type,spec);
+    return register(add({kind:"argument",type:p.type,name:p.name,shape,initial:true,inputs:[],
+      ...(element?{maxCount:collectionCapacity(options,p.name)}:{})}));
+  });
+  const identities=new WeakMap();let identitySerial=0;
+  const identity=v=>{const key=v.expr??v;if(!identities.has(key))identities.set(key,++identitySerial);return identities.get(key);};
+  function expand(f,args){
+    if(!nativeFunctionTotal(program,f.name))fail("call does not establish totality: "+f.name);
+    const key=f.name+":"+args.map(identity).join(",");
+    if(memo.has(key))return memo.get(key);
+    const bindings=new Map(f.parameters.map((p,i)=>[p.name,args[i]]));
+    const root=mapNativeExpressionGraph([f.body],(e,children=[])=>{
+      if(e.op==="var")return bindings.get(e.name);
+      if(e.op==="literal")return {type:e.type,expr:e};
+      if(e.op==="call")return expand(byName.get(e.callee),children);
+      if(["map","seq_map","map_ints","filter","seq_filter","fold","seq_fold"].includes(e.op)){
+        const source=sequence(children[0]),src=nodes[source],step=byName.get(e.callee),
+          isFold=e.op==="fold"||e.op==="seq_fold",captures=children.slice(isFold?2:1).map(fixed),
+          index=shapeFromSpec("int",32),other=[src.shape,index,...captures.map(i=>nodes[i].shape)];
+        if(!nativeFunctionTotal(program,step.name))fail("collection transition must establish totality");
+        if(isFold&&sequenceElement(e.type)){
+          const append=nativeSequenceBuilderPlan(step,{totalCall:name=>nativeFunctionTotal(program,name)});
+          if(!append||append.kind!=="append"||!append.independent)fail("no finite append projection for "+step.name);
+          const seed=sequence(children[1]),take=append.guard?(append.when?append.guard:collectionTerm("not","bool",append.guard)):collectionBool(true);
+          if(nodes[seed].maxCount===0&&src.shape.type==="int"&&append.width===1&&
+            append.suffix[0].op==="var"&&append.suffix[0].name===step.parameters[1].name){
+            const d=derived(step.parameters.slice(1),"bool",take),k=kernel(d.program,d.fn,other);
+            return ref(add({kind:"filter",type:"ints",shape:src.shape,maxCount:src.maxCount,source,captures,kernel:k,inputs:[source,...captures]}));
+          }
+          const fields=[{name:"take",type:"bool"},...append.suffix.map((_,i)=>({name:"v"+i,type:"int"}))],
+            type=nativeRecordType(fields),body=collectionTerm("record",type,
+              {op:"literal",type:"text",value:"take"},take,...append.suffix.flatMap((v,i)=>
+                [{op:"literal",type:"text",value:"v"+i},collectionTerm("if","int",take,v,collectionInt(0))])),
+            d=derived(step.parameters.slice(1),type,body),k=kernel(d.program,d.fn,other),
+            shape=shapeFromSpec("int",Math.max(nodes[seed].shape.coordinates[0].bits,
+              ...k.shape.coordinates.filter(c=>c.path[0]!=="take").map(c=>c.bits)));
+          return ref(add({kind:"append",type:e.type,shape,maxCount:physicalExtent(nodes[seed].maxCount+src.maxCount*append.width),
+            source,seed,captures,kernel:k,width:append.width,inputs:[source,seed,...captures]}));
+        }
+        if(isFold){
+          const seed=fixed(children[1]),shape=foldCapacity(program,step,nodes[seed].shape,other,src.maxCount),
+            k=kernel(program,step,[shape,...other]);
+          return fixedRef(add({kind:"fold",type:e.type,shape,source,seed,captures,kernel:k,inputs:[source,seed,...captures]}));
+        }
+        const k=kernel(program,step,other),filter=e.op==="filter"||e.op==="seq_filter",shape=filter?src.shape:k.shape;
+        return ref(add({kind:filter?"filter":"map",type:e.type,shape,maxCount:src.maxCount,
+          source,captures,kernel:k,inputs:[source,...captures]}));
+      }
+      if(e.op==="ints"||e.op==="seq"){
+        const items=children.slice(e.op==="seq"?1:0).map(fixed),shape=mergeShapes(sequenceElement(e.type),items.map(i=>nodes[i].shape));
+        return ref(add({kind:"items",type:e.type,shape,maxCount:items.length,items,inputs:items}));
+      }
+      if(e.op==="seq_concat"||e.op==="ints_concat"){
+        const a=sequence(children[0]),b=sequence(children[1]),shape=mergeShapes(sequenceElement(e.type),[nodes[a].shape,nodes[b].shape]);
+        return ref(add({kind:"concat",type:e.type,shape,maxCount:physicalExtent(nodes[a].maxCount+nodes[b].maxCount),inputs:[a,b]}));
+      }
+      if((e.op==="eq"||e.op==="ne")&&sequenceElement(children[0].type)){
+        const a=sequence(children[0]),b=sequence(children[1]),type=nodes[a].shape.type,
+          parameters=[{name:"left",type},{name:"right",type}],
+          expr=collectionTerm("eq","bool",...parameters.map(p=>({op:"var",...p}))),
+          d=derived(parameters,"bool",expr),k=kernel(d.program,d.fn,[nodes[a].shape,nodes[b].shape]);
+        return fixedRef(add({kind:"equal",type:"bool",shape:shapeFromSpec("bool",1),kernel:k,negate:e.op==="ne",inputs:[a,b]}));
+      }
+      if(e.op==="seq_len"||e.op==="ints_len"){
+        const source=sequence(children[0]),shape=shapeFromSpec("int",32);
+        return fixedRef(add({kind:"length",type:"int",shape,source,inputs:[source]}));
+      }
+      if(e.op==="seq_get"||e.op==="ints_get"){
+        const source=sequence(children[0]),index=fixed(children[1]),fallback=fixed(children[2]),
+          shape=mergeShapes(e.type,[nodes[source].shape,nodes[fallback].shape]);
+        return fixedRef(add({kind:"get",type:e.type,shape,source,index,fallback,inputs:[source,index,fallback]}));
+      }
+      if(e.op==="seq_set"||e.op==="ints_set"){
+        const source=sequence(children[0]),index=fixed(children[1]),item=fixed(children[2]),
+          shape=mergeShapes(sequenceElement(e.type),[nodes[source].shape,nodes[item].shape]);
+        return ref(add({kind:"set",type:e.type,shape,maxCount:nodes[source].maxCount,source,index,item,inputs:[source,index,item]}));
+      }
+      if(e.op==="if"&&sequenceElement(e.type)){
+        const condition=fixed(children[0]),a=sequence(children[1]),b=sequence(children[2]),
+          shape=mergeShapes(sequenceElement(e.type),[nodes[a].shape,nodes[b].shape]);
+        return ref(add({kind:"select",type:e.type,shape,maxCount:Math.max(nodes[a].maxCount,nodes[b].maxCount),inputs:[condition,a,b]}));
+      }
+      if(!fixedCoordinates(e.type)||children.some(c=>!c.expr))fail("no exact collection projection for "+e.op);
+      return {type:e.type,expr:{...e,args:children.map(c=>c.expr)}};
+    })[0];
+    memo.set(key,root);return root;
+  }
+  const output=expand(fn,args);
+  let result=sequenceElement(output.type)?sequence(output):fixed(output);
+  // Discard construction stages with no semantic consumer. Retain all
+  // public argument extents, which are admitted together at entry.
+  const needed=new Set(),pending=[result];
+  while(pending.length){
+    const i=pending.pop();if(needed.has(i))continue;needed.add(i);pending.push(...nodes[i].inputs);
+  }
+  for(const v of nodes)if(v.initial)needed.add(v.id);
+  const retained=nodes.filter(v=>needed.has(v.id)),remap=new Map(retained.map((v,i)=>[v.id,i]));
+  for(const [i,v] of retained.entries()){
+    v.id=i;v.inputs=v.inputs.map(j=>remap.get(j));
+    for(const key of ["source","seed","index","item","fallback"])if(v[key]!==undefined)v[key]=remap.get(v[key]);
+    for(const key of ["captures","items"])if(v[key])v[key]=v[key].map(j=>remap.get(j));
+  }
+  nodes.length=0;for(const v of retained)nodes.push(v);
+  result=remap.get(result);
+  const usedKernels=new Set(nodes.map(v=>v.kernel).filter(Boolean));
+  for(let i=kernels.length-1;i>=0;i--)if(!usedKernels.has(kernels[i]))kernels.splice(i,1);
+  if(options.fuseCollections!==false)fuseIntegerCollectionStages(nodes,result);
+  const storage=machineValueArena(nodes,result,{prefix:1,reuse}),
+    scratchWords=Math.max(0,...kernels.map(k=>k.plan.words)),words=physicalExtent(storage.words+scratchWords);
+  const values=nodes.map((n,i)=>({...n,offset:storage.offsets[i]}));
+  return {values,kernels,result,storage,words,scratchWords};
+}
+// A private single-consumer producer can be traversed directly by its
+// downstream stage. Preserve its own logical index, but retain only
+// one row and a count instead of its maximum materialized extent.
+function fuseIntegerCollectionStages(nodes,result){
+  const uses=nodes.map(()=>0);uses[result]++;
+  for(const v of nodes)for(const i of v.inputs)uses[i]++;
+  const streamable=v=>["map","filter","fold","append"].includes(v.kind),
+    producer=v=>v.kind==="map"||v.kind==="filter"||v.kind==="append"&&v.width===1&&nodes[v.seed].maxCount===0;
+  for(let i=nodes.length-1;i>=0;i--){
+    const sink=nodes[i];
+    if(sink.virtual||!streamable(sink))continue;
+    const chain=[];let source=sink.source;
+    while(source!==undefined&&uses[source]===1&&!nodes[source].virtual&&producer(nodes[source])){
+      const p=nodes[source];chain.unshift(source);p.virtual=true;p.words=p.kind==="filter"?2:2+p.shape.words;source=p.source;
+    }
+    if(chain.length){
+      sink.stream=chain;sink.leafSource=source;
+      sink.inputs=[...new Set([...sink.inputs,...chain.flatMap(j=>[j,...nodes[j].inputs])])];
+    }
+  }
+}
+function emitIntegerCollections(plan){
+  const {values,kernels,storage}=plan,base=storage.words,decls=[],stages=[];
+  const call=(name,s,...args)=>name+"("+[s,...args].join(",")+")",
+    at=(base,offset)=>offset?"("+base+"+"+offset+")":String(base),
+    row=(v,i)=>"("+v.offset+"+2+("+(v.virtual?"0":i)+")*"+v.shape.words+")",
+    length=v=>"bi_size(s,"+v.offset+")";
+  function fn(name,params,type,body){decls.push("fn "+name+"("+params+")->"+type+"="+body+";");return name;}
+  const mutable=(name,params,body)=>fn(name,"s:ints"+(params?","+params:""),"ints",body);
+  function assign(s,d,a,nd,na){
+    return nd===na?call("bi_move",s,d,a,nd+1):call("bi_assign",s,d,nd,a,na);
+  }
+  function copy(s,d,ds,a,as){
+    if(ds.coordinates.length!==as.coordinates.length)fail("inconsistent collection coordinates");
+    if(ds.words===as.words&&ds.coordinates.every((c,i)=>c.limbs===as.coordinates[i].limbs))
+      return call("bi_move",s,d,a,ds.words);
+    return ds.coordinates.reduce((state,c,i)=>assign(state,at(d,c.offset),at(a,as.coordinates[i].offset),c.limbs,as.coordinates[i].limbs),s);
+  }
+  function copySequence(name,d,a){
+    if(d.shape.words===a.shape.words&&d.shape.coordinates.every((c,i)=>c.limbs===a.shape.coordinates[i].limbs))
+      return mutable(name,"start:int",call("bi_move","s",row(d,"start"),row(a,"0"),length(a)+"*"+a.shape.words));
+    const step=mutable(name+"_row","i:int,start:int",copy("s",row(d,"start+i"),d.shape,row(a,"i"),a.shape));
+    return mutable(name,"start:int","iterate("+step+","+length(a)+",s,start)");
+  }
+  function kernelName(k){return "bi_collection_kernel_"+k.id;}
+  for(const k of kernels)decls.push(emitArenaSource(k.plan,{base,prefix:kernelName(k)+"_",entry:kernelName(k),internal:true}));
+  function invokeKernel(k,s,args){
+    const params=k.plan.values.filter(v=>v.initial);
+    for(const [i,p] of k.fn.parameters.entries()){
+      const slots=params.filter(v=>v.argument===p.name),a=args[i];
+      if(a.index!==undefined){
+        if(slots.length!==1||slots[0].limbs!==2)fail("invalid physical loop index");
+        s=call("bi_index_slot",s,base+slots[0].offset,a.index);continue;
+      }
+      for(const [j,v] of slots.entries()){
+        const c=a.shape.coordinates[j];
+        s=assign(s,base+v.offset,at(a.base,c.offset),v.limbs,c.limbs);
+      }
+    }
+    return call(kernelName(k),s);
+  }
+  function outputSlots(k){
+    return k.plan.result.map(i=>({...k.plan.values[i],offset:base+k.plan.values[i].offset}));
+  }
+  function storeKernel(k,s,d,shape){
+    const slots=outputSlots(k);
+    return shape.coordinates.reduce((state,c,i)=>assign(state,at(d,c.offset),slots[i].offset,c.limbs,slots[i].limbs),s);
+  }
+  const fixedOperand=v=>({base:v.offset,shape:v.shape});
+  for(const v of values){
+    if(v.initial||v.virtual)continue;
+    const name="bi_collection_stage_"+v.id,d=String(v.offset),src=v.source===undefined?undefined:values[v.source],k=v.kernel;
+    let body;
+    if(v.kind==="fixed"){
+      const store=mutable(name+"_store","",storeKernel(k,"s",d,v.shape));
+      body=call(store,invokeKernel(k,"s",v.inputs.map(i=>fixedOperand(values[i]))));
+    }else if(v.kind==="length")body=call("bi_index_slot","s",d,length(src));
+    else if(v.kind==="items"){
+      const contents=v.items.reduce((state,id,i)=>copy(state,row(v,String(i)),v.shape,String(values[id].offset),values[id].shape),"s");
+      body=call("bi_store_size",contents,d,v.items.length);
+    }else if(v.kind==="concat"){
+      const a=values[v.inputs[0]],b=values[v.inputs[1]],left=copySequence(name+"_left",v,a),right=copySequence(name+"_right",v,b);
+      body=call("bi_store_size",call(right,call(left,"s",0),length(a)),d,length(a)+"+"+length(b));
+    }else if(v.kind==="select"){
+      const [c,a,b]=v.inputs.map(i=>values[i]),left=copySequence(name+"_left",v,a),right=copySequence(name+"_right",v,b);
+      body="bi_truth(s,"+c.offset+")?"+call("bi_store_size",call(left,"s",0),d,length(a))+":"+
+        call("bi_store_size",call(right,"s",0),d,length(b));
+    }else if(v.kind==="equal"){
+      const [a,b]=v.inputs.map(i=>values[i]),k=v.kernel,
+        write=mutable(name+"_store","",storeKernel(k,"s",d,v.shape)),
+        compared=invokeKernel(k,"s",[{base:row(a,"i"),shape:a.shape},{base:row(b,"i"),shape:b.shape}]),
+        step=mutable(name+"_step","i:int","bi_truth(s,"+d+")?"+call(write,compared)+":s"),
+        initial=call("bi_bool","s",d,length(a)+"=="+length(b));
+      body="iterate("+step+",("+length(a)+"=="+length(b)+"?"+length(a)+":0),"+initial+")";
+      if(v.negate){
+        const invert=mutable(name+"_invert","",call("bi_bool","s",d,"!bi_truth(s,"+d+")"));
+        body=call(invert,body);
+      }
+    }else if(v.kind==="get"||v.kind==="set"){
+      const index=values[v.index],read="bi_index(s,"+index.offset+","+index.shape.coordinates[0].limbs+")";
+      if(v.kind==="get"){
+        const fallback=values[v.fallback],get=mutable(name+"_get","i:int","0<=i&&i<"+length(src)+"?"+
+          copy("s",d,v.shape,row(src,"i"),src.shape)+":"+copy("s",d,v.shape,String(fallback.offset),fallback.shape));
+        body=call(get,"s",read);
+      }else{
+        const item=values[v.item],all=copySequence(name+"_copy",v,src),
+          update=mutable(name+"_update","i:int","0<=i&&i<"+length(v)+"?"+
+            copy("s",row(v,"i"),v.shape,String(item.offset),item.shape)+":s");
+        body=call(update,call("bi_store_size",call(all,"s",0),d,length(src)),read);
+      }
+    }else{
+      function logicalLength(v){
+        while(v.virtual&&v.kind==="map")v=values[v.source];
+        return length(v);
+      }
+      function iterationStage(v,name,next){
+        const d=String(v.offset),src=values[v.source],k=v.kernel,
+          index={index:"i"},captures=v.captures.map(i=>fixedOperand(values[i])),
+          operands=[{base:"a",shape:src.shape},index,...captures];
+        const forward=(s,j,address,width=1)=>call("bi_store_size",next?call(next,s,j,address):s,d,j+"+"+width);
+        let step,initial=s=>s;
+        if(v.kind==="fold"){
+          const seed=values[v.seed],write=mutable(name+"_store","",storeKernel(k,"s",d,v.shape));
+          step=mutable(name+"_step","i:int,a:int",call(write,invokeKernel(k,"s",[fixedOperand(v),...operands])));
+          initial=s=>copy(s,d,v.shape,String(seed.offset),seed.shape);
+        }else if(v.kind==="map"){
+          const address=row(v,"i"),stored=storeKernel(k,"s",address,v.shape),
+            write=mutable(name+"_store","i:int",next?call(next,stored,"i",address):stored);
+          step=mutable(name+"_step","i:int,a:int",call(write,invokeKernel(k,"s",operands),"i"));
+        }else if(v.kind==="filter"){
+          const slot=outputSlots(k)[0],
+            selected=next?"s":copy("s",row(v,"j"),v.shape,"a",src.shape),
+            append=mutable(name+"_append","a:int,j:int",forward(selected,"j","a")),
+            take=mutable(name+"_take","a:int","bi_truth(s,"+slot.offset+")?"+call(append,"s","a",length(v))+":s");
+          step=mutable(name+"_step","i:int,a:int",call(take,invokeKernel(k,"s",operands),"a"));
+          initial=s=>call("bi_store_size",s,d,0);
+        }else if(v.kind==="append"){
+          const seed=values[v.seed],all=v.virtual?undefined:copySequence(name+"_seed",v,seed),slots=outputSlots(k),
+            byPath=new Map(k.shape.coordinates.map((c,i)=>[c.path[0],slots[i]])),target=v.shape.coordinates[0],
+            contents=Array.from({length:v.width},(_,i)=>i).reduce((s,i)=>{
+              const x=byPath.get("v"+i);return assign(s,row(v,"j+"+i),x.offset,target.limbs,x.limbs);
+            },"s"),
+            append=mutable(name+"_append","j:int",forward(contents,"j",row(v,"j"),v.width)),
+            take=mutable(name+"_take","","bi_truth(s,"+byPath.get("take").offset+")?"+call(append,"s",length(v))+":s");
+          step=mutable(name+"_step","i:int,a:int",call(take,invokeKernel(k,"s",operands)));
+          initial=s=>v.virtual?call("bi_store_size",s,d,0):call("bi_store_size",call(all,s,0),d,length(seed));
+        }else fail("unknown exact collection stage "+v.kind);
+        return {step,initial};
+      }
+      const sink=iterationStage(v,name),initializers=[sink.initial];
+      let next=sink.step;
+      for(const id of [...(v.stream??[])].reverse()){
+        const producer=iterationStage(values[id],name+"_stream_"+id,next);
+        next=producer.step;initializers.push(producer.initial);
+      }
+      const leaf=values[v.leafSource??v.source],initial=initializers.reduce((s,init)=>init(s),"s"),
+        drive=mutable(name+"_drive","i:int",call(next,"s","i",row(leaf,"i")));
+      body="iterate("+drive+","+length(leaf)+","+initial+")";
+      if(v.kind==="map"){
+        const finish=mutable(name+"_finish","",call("bi_store_size","s",d,logicalLength(src)));
+        body=call(finish,body);
+      }
+    }
+    stages.push(mutable(name,"",body));
+  }
+  const valid=[];
+  for(const v of values.filter(v=>v.initial)){
+    const check=base=>v.shape.coordinates.map(c=>slotAdmission(c,at(base,c.offset))).join("&&")||"true";
+    if(v.maxCount===undefined)valid.push(check(String(v.offset)));
+    else{
+      const step=fn("bi_collection_admit_"+v.id,"ok:bool,i:int,s:ints","bool","ok&&"+check(row(v,"i")));
+      valid.push("("+length(v)+"<="+v.maxCount+"&&iterate("+step+","+length(v)+",true,s))");
+    }
+  }
+  const chunks=[];
+  for(let i=0;i<stages.length;i+=24)chunks.push(mutable("bi_collection_batch_"+chunks.length,"",
+    stages.slice(i,i+24).reduce((s,name)=>call(name,s),"s")));
+  const body=chunks.reduce((s,name)=>call(name,s),"s");
+  mutable("bi_execute","",(valid.join("&&")||"true")+"?ints_set("+body+",0,1):s");
+  return decls.join("\n");
+}
+function needsCollectionProjection(program,fn){
+  const byName=new Map(program.functions.map(f=>[f.name,f])),seen=new Set(),pending=[fn];
+  while(pending.length){
+    const f=pending.pop();if(!f||seen.has(f.name))continue;seen.add(f.name);
+    if(nativeSequenceElementType(f.resultType)||f.parameters.some(p=>nativeSequenceElementType(p.type)))return true;
+    let found=false;
+    mapNativeExpressionGraph([f.body],e=>{
+      if(nativeSequenceElementType(e.type))found=true;
+      if(e.callee)pending.push(byName.get(e.callee));
+    });
+    if(found)return true;
+  }
+  return false;
+}
+function compileIntegerCollections(program,fn,options){
+  const {target="x86_64-sysv",registerAllocation=true}=options,
+    plan=planIntegerCollections(program,fn,options),
+    projected=compileNative(kernelSource()+"\n"+emitIntegerCollections(plan),{schema:program.schema}),
+    machine=compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
+      fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words});
+  const descriptor=v=>Object.freeze({type:v.type,offset:v.offset,shape:v.shape,...(v.maxCount===undefined?{}:{maxCount:v.maxCount})}),
+    arena=Object.freeze({words:plan.words,bytes:plan.words*2,collectionLayout:"gs-code/packed-exact-sequences-v1",
+      fusedProducers:plan.values.filter(v=>v.virtual).length,
+      arguments:Object.freeze(fn.parameters.map(p=>Object.freeze({name:p.name,type:p.type}))),
+      parameters:Object.freeze(plan.values.filter(v=>v.initial).map(v=>Object.freeze({name:v.name,...descriptor(v)}))),
+      result:descriptor(plan.values[plan.result]),
+      stages:Object.freeze(plan.values.map(v=>Object.freeze({kind:v.kind,inputs:v.inputs,...descriptor(v),...(v.virtual?{virtual:true}:{})}))),
+      kernels:plan.kernels.length,scratchWords:plan.scratchWords,peakLiveWords:plan.storage.peakLiveWords,
+      reusedWords:plan.storage.reusedWords,operationCount:plan.values.filter(v=>!v.initial).length});
+  return {...machine,schema:"gs-code/native-integer-arena-v1",semanticHash:program.semanticHash,
+    functionName:fn.name,functionSemanticHash:fn.semanticHash,projectionHash:projected.semanticHash,
+    arena,arenaHash:hashObject(arena),entry:"bi_execute"};
+}
+export function compileNativeIntegerArena(input,name,{argumentBits,collectionLengths,fuseCollections=true,reuse=true,lazy=true,multiplication="auto",karatsubaThreshold=16,target="x86_64-sysv",registerAllocation=true}={}){
   if(!["auto","schoolbook"].includes(multiplication)||!Number.isSafeInteger(karatsubaThreshold)||karatsubaThreshold<4)
     fail("invalid multiplication plan");
-  const {program,fn}=sourceFunction(input,name),capacities=argumentCapacity(fn,argumentBits),
-    plan=planIntegerArena(program,fn,capacities,reuse,lazy,karatsubaThreshold,multiplication==="auto"),source=emitArenaSource(plan),
+  const {program,fn}=sourceFunction(input,name),
+    collectionOptions={argumentBits,collectionLengths,fuseCollections,reuse,lazy,multiplication,karatsubaThreshold,target,registerAllocation},
+    dynamicSignature=sequenceElement(fn.resultType)||fn.parameters.some(p=>sequenceElement(p.type));
+  if(dynamicSignature)return compileIntegerCollections(program,fn,collectionOptions);
+  const capacities=argumentCapacity(fn,argumentBits);
+  let plan;
+  try{
+    // Local finite sequence demand can already disappear in the shared
+    // fixed-coordinate projection. Keep that cheaper route.
+    plan=planIntegerArena(program,fn,capacities,reuse,lazy,karatsubaThreshold,multiplication==="auto");
+  }catch(error){
+    const unsupported=error instanceof NativeFixedProjectionUnsupported||
+      String(error.message).startsWith("GS integer arena: unsupported fixed value call")||
+      String(error.message).startsWith("GS integer arena: no exact machine projection");
+    if(!unsupported||!needsCollectionProjection(program,fn))throw error;
+    return compileIntegerCollections(program,fn,collectionOptions);
+  }
+  const source=emitArenaSource(plan),
     projected=compileNative(kernelSource()+"\n"+source,{schema:program.schema}),
     machine=compileNativeRecordBuffer(projected,{target,registerAllocation,preciseDomains:true,entries:["bi_execute"],
       fields:[{kind:"u16",base:0,stride:2,offset:0}],minimumRecords:plan.words,maximumRecords:plan.words});
@@ -278,10 +808,24 @@ function checkedArena(artifact){
 export function packNativeIntegerArena(artifact,args){
   const arena=checkedArena(artifact),signature=arena.arguments??arena.parameters,values=nativeArguments({parameters:signature},args),
     types=new Map(signature.map(p=>[p.name,p.type])),bytes=new Uint8Array(arena.bytes),view=new DataView(bytes.buffer);
-  for(const p of arena.parameters){
-    const name=p.argument??p.name,n=BigInt(typedRecordCoordinate(values.get(name),types.get(name),p.path??[])??0n);
-    if(bitLength(n)>p.bits)fail("argument exceeds physical bit capacity: "+name+"."+((p.path??[]).join(".")));
-    for(const [i,w] of encodeWords(n,p.limbs).entries())view.setUint16(2*(p.offset+i),w,true);
+  function write(p,offset,value,name){
+    const n=BigInt(value??0n);
+    if(bitLength(n)>p.bits)fail("argument exceeds physical bit capacity: "+name);
+    for(const [i,w] of encodeWords(n,p.limbs).entries())view.setUint16(2*(offset+i),w,true);
+  }
+  if(arena.collectionLayout){
+    for(const p of arena.parameters){
+      const value=values.get(p.name),row=(item,offset)=>p.shape.coordinates.forEach(c=>
+        write(c,offset+c.offset,typedRecordCoordinate(item,p.shape.type,c.path),p.name+"."+c.path.join(".")));
+      if(p.maxCount===undefined){row(value,p.offset);continue;}
+      const items=nativeCollectionStorage(value);
+      if(items.length>p.maxCount)fail("argument exceeds physical collection capacity: "+p.name);
+      view.setUint32(2*p.offset,items.length,true);
+      let i=0;for(const item of items)row(item,p.offset+2+i++*p.shape.words);
+    }
+  }else for(const p of arena.parameters){
+    const name=p.argument??p.name;
+    write(p,p.offset,typedRecordCoordinate(values.get(name),types.get(name),p.path??[]),name+"."+((p.path??[]).join(".")));
   }
   return bytes;
 }
@@ -297,27 +841,44 @@ export function unpackNativeIntegerArena(artifact,bytes){
     if(bitLength(n)>r.bits||sign>1||sign&&n===0n||r.type==="bool"&&(n>1n||sign))fail("noncanonical integer arena result");
     return r.type==="bool"?n===1n:sign?-n:n;
   }
-  const result=arena.result;
-  if(scalar(result.type))return read(result);
-  const rows=new Map(result.coordinates.map(c=>[pathKey(c.path),c.slot]));
-  function construct(type,path){
+  function construct(rows,type,path){
     if(scalar(type))return read(rows.get(pathKey(path)));
     const fields=nativeRecordFields(type);
-    if(fields)return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,construct(f.type,[...path,f.name])])));
+    if(fields)return Object.freeze(Object.fromEntries(fields.map(f=>[f.name,construct(rows,f.type,[...path,f.name])])));
     const cases=nativeChoiceCases(type),tag=read(rows.get(pathKey([...path,"$tag"]))),active=cases?.[Number(tag)];
     if(tag<0n||!active)fail("invalid packed choice result tag");
-    return variant(type,active.name,construct(active.type,[...path,"$case",active.name]));
+    return variant(type,active.name,construct(rows,active.type,[...path,"$case",active.name]));
   }
-  return construct(result.type,[]);
+  const result=arena.result;
+  if(arena.collectionLayout){
+    const row=offset=>construct(new Map(result.shape.coordinates.map(c=>[pathKey(c.path),{...c,offset:offset+c.offset}])),result.shape.type,[]);
+    if(result.maxCount===undefined)return row(result.offset);
+    const count=view.getUint32(2*result.offset,true);
+    if(count>result.maxCount)fail("invalid packed result count");
+    return nativeSequenceValue(result.type,Array.from({length:count},(_,i)=>row(result.offset+2+i*result.shape.words)));
+  }
+  if(scalar(result.type))return read(result);
+  return construct(new Map(result.coordinates.map(c=>[pathKey(c.path),c.slot])),result.type,[]);
 }
 // Specialize the physical ABI to actual coordinate magnitudes without
 // introducing any mathematical limit in the source declaration.
 export function prepareNativeIntegerArena(input,name,args,options={}){
-  const {program,fn}=sourceFunction(input,name),values=nativeArguments(fn,args),
-    argumentBits=Object.fromEntries(fn.parameters.map(p=>[p.name,scalar(p.type)?
-      (p.type==="int"?bitLength(values.get(p.name)):1):
-      Object.fromEntries(coordinates(p.type).filter(c=>c.type==="int"&&c.maxTag===undefined).map(c=>
-        [c.path.join("."),bitLength(typedRecordCoordinate(values.get(p.name),p.type,c.path)??0n)]))])),
-    artifact=compileNativeIntegerArena(program,name,{...options,argumentBits:options.argumentBits??argumentBits});
+  const {program,fn}=sourceFunction(input,name),values=nativeArguments(fn,args),argumentBits=Object.create(null),collectionLengths=Object.create(null);
+  for(const p of fn.parameters){
+    const value=values.get(p.name),element=sequenceElement(p.type),type=element??p.type,rows=coordinates(type),
+      widths=rows.map(()=>0);
+    function observe(item){
+      for(const [i,c] of rows.entries())if(c.type==="int"&&c.maxTag===undefined)
+        widths[i]=Math.max(widths[i],bitLength(typedRecordCoordinate(item,type,c.path)??0n));
+    }
+    if(element){
+      const items=nativeCollectionStorage(value);collectionLengths[p.name]=items.length;
+      for(const item of items)observe(item);
+    }else observe(value);
+    argumentBits[p.name]=scalar(type)?widths[0]:Object.fromEntries(rows.filter(c=>c.type==="int"&&c.maxTag===undefined).map(c=>
+      [c.path.join("."),widths[rows.indexOf(c)]]));
+  }
+  const artifact=compileNativeIntegerArena(program,name,{...options,argumentBits:options.argumentBits??argumentBits,
+    collectionLengths:options.collectionLengths??collectionLengths});
   return {artifact,bytes:packNativeIntegerArena(artifact,args)};
 }

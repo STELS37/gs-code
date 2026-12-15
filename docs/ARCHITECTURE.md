@@ -2624,10 +2624,77 @@ containing exact integers wider than a machine word. Direct x86-64
 and WASM are compared with the interpreter, including malformed
 tags, inactive payloads and aliased output coordinates.
 
-Dynamically sized sequence or text coordinates containing wide
-integers, general heap allocation for arbitrary-precision values
-and branch-specific physical capacity reduction remain separate
-physical lowering work.
+#### Exact dynamic collection arenas
+
+A sequence of fixed integer/Boolean coordinates uses an unsigned
+two-limb actual count followed by homogeneous rows in the same
+u16 region as the exact scalar slots. Each field retains its own
+magnitude capacity. The artifact selects a finite maximum row
+count through `collectionLengths` (default 64); the caller may
+supply any smaller actual count. Argument admission checks every
+actual row and its canonical tag encodings before the first
+arithmetic write. The result uses the same value-coordinate
+representation and native argument/result adapters.
+
+The planner decomposes total collection declarations into shared
+typed stages and fixed-coordinate kernels. Each kernel is generated
+by the existing wide integer graph planner and source-owned limb
+module, with an explicit scratch base. A single maximum scratch
+extent is reused across all scalar transitions. Stage extents are
+allocated by the same last-use allocator as scalar values. The
+generated GS counted loops traverse actual rows; increasing the
+admitted collection length does not unroll their code. Map, filter,
+independent append folds, scalar and fixed structured folds,
+constructors, concatenation, indexed replacement, lookup, length,
+conditional selection and structural equality use this projection.
+An index wider than the physical count is interpreted as out of
+range, rather than narrowed modulo a machine word. The existing
+finite local sequence projection retains priority where it can
+eliminate the collection entirely.
+
+For a selecting or additive accumulator coordinate, the planner
+establishes the magnitude majorant
+`|next| <= max(|old|,B)+D` from its scalar expression graph.
+The horizon bound is `max(|seed|,B)+N*D`, encoded conservatively
+as a bit capacity. General fixed-coordinate recurrences instead
+derive a nonnegative affine majorant of magnitude bit length and
+compose it by exponentiation in logarithmic horizon work.
+Cross-coordinate dependencies share a conservative bound.
+The machine transition is specialized once to the resulting
+finite capacity. No host arithmetic evaluates collection items.
+
+Private single-consumer map/filter chains may be fused into their
+downstream traversal. A virtual filter borrows the accepted row
+address and advances only its own output counter. A virtual map
+retains one transformed row and forwards the correct logical
+index. The allocator extends the source and capture lifetimes
+through the fused sink. Independent integer append folds with
+empty seed and a single unchanged element use the same filter
+route. Shared producers remain materialized when more than one
+consumer needs their value. `fuseCollections:false` selects the
+materialized comparison route.
+
+In a DE3 direct x86-64 experiment, a 128-bit integer pipeline
+(filter, index-dependent map, index-dependent sum) returned the
+same exact result in every call. Three warm-ups and nine
+alternating measurements gave 0.561/0.597 ms (fused/materialized)
+at 1024 rows, and 10.161/10.558 ms at 16384 rows.
+At 16384 rows the complete caller arena occupied 295038 bytes
+instead of 917586 and the code occupied 24525 instead of 26609
+bytes. This is a measured whole-arena reduction of about 68%,
+not a general time-complexity claim. The direct machine harness
+compares full region bytes, guards against out-of-region writes,
+and cross-checks native results against the exact interpreter.
+
+The projection currently uses fixed rows containing integer and
+Boolean leaves, including nested records and choices. Dynamic
+collections inside rows, text spans, non-total transitions,
+runtime growth beyond the admitted physical capacity, general
+heap allocation, and branch-specific extent reduction remain
+separate lowering work. Total collection branches can be
+materialized eagerly; individual scalar kernels retain guarded
+demand. The finite-horizon majorants are compiler analyses, not
+a standalone whole-machine equivalence certificate.
 
 #### Recursive physical equality, streaming and result arenas
 

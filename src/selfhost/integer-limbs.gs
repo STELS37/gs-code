@@ -164,3 +164,26 @@ fn bi_logic(s:ints,d:int,a:int,b:int,op:int)->ints
   ensures ints_len(result)==ints_len(s)
   = bi_bool(s,d,op==0 ? bi_truth(s,a)&&bi_truth(s,b) :
     op==1 ? bi_truth(s,a)||bi_truth(s,b) : !bi_truth(s,a));
+
+// Physical collection lengths are unsigned two-limb coordinates in
+// the same region. The caller admits the actual count before mutation.
+fn bi_size(s:ints,a:int)->int
+  = ints_get(s,a,0)+65536*ints_get(s,a+1,0);
+fn bi_store_size(s:ints,d:int,n:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = let hi=bi_high(n) in ints_set(ints_set(s,d,n-65536*hi),d+1,hi);
+fn bi_index_slot(s:ints,d:int,n:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = bi_store_size(ints_set(s,d,0),d+1,n);
+fn bi_index(s:ints,a:int,n:int)->int
+  = bi_negative(s,a,n) || bi_used(s,a,n)>2 ? -1 :
+    bi_limb(s,a,n,0)+65536*bi_limb(s,a,n,1);
+fn bi_move_word(s:ints,i:int,d:int,a:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = ints_set(s,d+i,ints_get(s,a+i,0));
+fn bi_move(s:ints,d:int,a:int,n:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = iterate(bi_move_word,n,s,d,a);
+fn bi_assign(s:ints,d:int,nd:int,a:int,na:int)->ints
+  ensures ints_len(result)==ints_len(s)
+  = bi_copy(s,d,nd,a,na,bi_negative(s,a,na));

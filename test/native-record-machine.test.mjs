@@ -1068,6 +1068,119 @@ test("wide integer coordinate projection preserves nested records and active cho
   assert.throws(()=>packNativeIntegerArena(a,{x:{...r0,price:1n<<1024n}}),/capacity/);
 });
 
+test("exact wide collections execute variable-length typed pipelines and finite-horizon folds in one arena",{skip:!canRun},async t=>{
+  const {runNativeProgram}=await import("../src/native-language.mjs");
+  const {nativeEqual}=await import("../src/native-values.mjs");
+  const {compileNativeMachine}=await import("../src/native-machine.mjs");
+  const {compileNativeIntegerArena,prepareNativeIntegerArena,packNativeIntegerArena,unpackNativeIntegerArena}=await import("../src/native-integer-arena.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"gs-wide-collections-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,"check.c"),harness);execFileSync("gcc",["-O2",join(dir,"check.c"),"-o",join(dir,"check")]);
+  const R="record(n:int,m:int,flag:bool)",C="choice(error:int,ok:"+R+",retry:int)";
+  const p=compileNative([
+    "fn eligible(v:int)=v>=0;",
+    "fn selected(xs:ints)=filter_ints(xs,fn(v)=>eligible(v));",
+    "fn pipeline(xs:ints)=sum(filter_ints(map_ints(selected(xs),fn(v,i)=>v*v+i),fn(v,i)=>v>i),fn(v,i)=>v+i);",
+    "fn products(xs:ints)=map_ints(selected(xs),fn(v,i)=>v*v-i);",
+    "fn pair(xs:ints)=fold(xs,record(total:0,maximum:0),fn(a,v)=>record(total:a.total+v,maximum:v>a.maximum?v:a.maximum));",
+    "fn recurrence(xs:ints)=fold(xs,1,fn(a,v)=>a*v+1);",
+    "fn transfer(xs:ints)=fold(xs,record(a:1,b:2),fn(s,v)=>record(a:s.b+v,b:s.a+s.b));",
+    "fn sums(xs:ints)=record(n:count(xs,fn(v)=>v>0),total:sum(xs,fn(v)=>v));",
+    "fn join_values(xs:ints,ys:ints)=ints_concat(xs,ys);",
+    "fn replace(xs:ints,i:int,v:int)=ints_set(xs,i,v);",
+    "fn pick(xs:ints,i:int)=ints_get(xs,i,-7);",
+    "fn compare(xs:ints,ys:ints)=xs==ys;",
+    "fn different(xs:ints,ys:ints)=xs!=ys;",
+    "fn choose(xs:ints,ys:ints,c:bool)=c?xs:ys;",
+    "fn has(xs:ints)=any(xs,fn(v)=>v<0);",
+    "fn records(xs:seq("+R+"),k:int)=map(filter(xs,fn(r)=>r.flag),fn(r,i)=>record(n:r.n*k+i,m:r.m,flag:!r.flag));",
+    "fn score(xs:seq("+R+"),k:int)=sum(map(filter(xs,fn(r)=>r.flag),fn(r,i)=>r.n*r.m*k+i),fn(v,i)=>v+i);",
+    "fn events(xs:seq("+C+"))=map(xs,fn(r)=>match(r,error(e):-e,ok(v):v.n+v.m,retry(e):e));",
+    "fn equal_events(xs:seq("+C+"),ys:seq("+C+"))=xs==ys;",
+    "fn keep(xs:ints)=xs;",
+    "fn local_value(x:int,i:int)=ints_get(ints_set(ints(x,7),1,x*x),i,9);"
+  ].join("\n"));
+  const B=(1n<<129n)-1n,values=[0n,-B,B,65535n,-65536n,1n<<100n,-3n,5n],
+    lists=[[],[0n],[B],values,values.slice(1,5),[-B,-1n,-5n]],
+    rows=values.map((n,i)=>({n,m:n-3n,flag:i%3!==1})),
+    events=[{tag:"error",value:B},{tag:"ok",value:rows[1]},{tag:"retry",value:-B},{tag:"ok",value:rows[2]}],
+    tests=[
+      ["pipeline",lists.map(xs=>({xs}))],["products",lists.map(xs=>({xs}))],
+      ["pair",lists.map(xs=>({xs}))],["recurrence",lists.map(xs=>({xs}))],
+      ["transfer",lists.map(xs=>({xs}))],["sums",lists.map(xs=>({xs}))],
+      ["join_values",lists.map((xs,i)=>({xs,ys:lists[(i+1)%lists.length]}))],
+      ["replace",[-(1n<<139n),-1n,0n,3n,7n,8n,1n<<139n].flatMap(i=>[{xs:values,i,v:1n<<140n},{xs:[],i,v:1n<<140n}])],
+      ["pick",[-(1n<<139n),-1n,0n,3n,7n,8n,1n<<139n].flatMap(i=>[{xs:values,i},{xs:[],i}])],
+      ["compare",lists.flatMap(xs=>lists.map(ys=>({xs,ys})))],
+      ["different",lists.flatMap(xs=>lists.map(ys=>({xs,ys})))],
+      ["choose",lists.map((xs,i)=>({xs,ys:lists[(i+1)%lists.length],c:i%2===0}))],
+      ["has",lists.map(xs=>({xs}))],
+      ["records",[[],rows,rows.slice(1,3)].map(xs=>({xs,k:-(1n<<130n)}))],
+      ["score",[[],rows,rows.slice(1,3)].map(xs=>({xs,k:-(1n<<130n)}))],
+      ["events",[[],events,events.slice(1)].map(xs=>({xs}))],
+      ["equal_events",[[],events,events.slice(1)].flatMap(xs=>[[],events,events.slice(1)].map(ys=>({xs,ys})))],
+      ["keep",lists.map(xs=>({xs}))]
+    ];
+  for(const [name,inputs] of tests){
+    const options={argumentBits:144,collectionLengths:12},
+      wasm=compileNativeIntegerArena(p,name,{...options,target:"wasm"}),
+      machine=compileNativeMachine(p,name,{integerArena:options}),
+      memory=new WebAssembly.Memory({initial:Math.max(1,Math.ceil(wasm.arena.bytes/65536))}),
+      bytes=new Uint8Array(memory.buffer,0,wasm.arena.bytes),
+      run=new WebAssembly.Instance(new WebAssembly.Module(wasm.bytes),{env:{memory}}).exports[wasm.entry],
+      c={machine,records:[]},size=wasm.arena.bytes;
+    assert.equal(wasm.arena.collectionLayout,"gs-code/packed-exact-sequences-v1");
+    assert.deepEqual(machine.arena,wasm.arena);
+    function record(before,after,value,status=0,span=size){
+      const data=Buffer.concat([u32(size),u32(1),u64(span),u64(value),u64(status),u64(wasm.arena.words),before,after]);
+      c.records.push(Buffer.concat([u32(machine.entrypoints[machine.entry]),data]));
+    }
+    for(const args of inputs){
+      bytes.set(packNativeIntegerArena(wasm,args));
+      const before=Buffer.from(bytes);
+      assert.equal(run(wasm.arena.words),1,name);
+      assert.ok(nativeEqual(unpackNativeIntegerArena(wasm,bytes),runNativeProgram(p,name,args)),name);
+      record(before,Buffer.from(bytes),1);
+    }
+    const argument=wasm.arena.parameters.find(p=>p.maxCount!==undefined),bad=packNativeIntegerArena(wasm,inputs[0]);
+    new DataView(bad.buffer).setUint32(2*argument.offset,argument.maxCount+1,true);
+    bytes.set(bad);assert.equal(run(wasm.arena.words),0);assert.deepEqual(bytes,bad);
+    record(Buffer.from(bad),Buffer.from(bad),0);
+    record(Buffer.from(bad),Buffer.from(bad),0,1,size-1);
+    if(argument.shape.coordinates.some(c=>c.maxTag!==undefined)){
+      const good=inputs.find(a=>a[argument.name].length>0),raw=packNativeIntegerArena(wasm,good),
+        tag=argument.shape.coordinates.find(c=>c.maxTag!==undefined);
+      new DataView(raw.buffer).setUint16(2*(argument.offset+2+tag.offset+1),tag.maxTag+1,true);
+      bytes.set(raw);assert.equal(run(wasm.arena.words),0);assert.deepEqual(bytes,raw);record(Buffer.from(raw),Buffer.from(raw),0);
+    }
+    execute(dir,name+"-wide-collection",c);
+    if(["pipeline","products","score"].includes(name)){
+      const plain=compileNativeIntegerArena(p,name,{...options,fuseCollections:false,target:"wasm"}),
+        pm=new WebAssembly.Memory({initial:Math.max(1,Math.ceil(plain.arena.bytes/65536))}),
+        pb=new Uint8Array(pm.buffer,0,plain.arena.bytes),pr=new WebAssembly.Instance(new WebAssembly.Module(plain.bytes),{env:{memory:pm}}).exports[plain.entry];
+      assert.ok(wasm.arena.fusedProducers>0);assert.equal(plain.arena.fusedProducers,0);
+      for(const args of inputs){
+        pb.set(packNativeIntegerArena(plain,args));assert.equal(pr(plain.arena.words),1);
+        assert.ok(nativeEqual(unpackNativeIntegerArena(plain,pb),runNativeProgram(p,name,args)));
+      }
+    }
+  }
+  const prepared=prepareNativeIntegerArena(p,"score",{xs:rows,k:1n<<150n},{target:"wasm"});
+  assert.equal(prepared.artifact.arena.parameters.find(p=>p.name==="xs").maxCount,rows.length);
+  const narrow=compileNativeIntegerArena(p,"keep",{argumentBits:128,collectionLengths:2,target:"wasm"});
+  assert.throws(()=>packNativeIntegerArena(narrow,{xs:[B]}),/bit capacity/);
+  assert.throws(()=>packNativeIntegerArena(narrow,{xs:[0n,0n,0n]}),/collection capacity/);
+  const small=compileNativeIntegerArena(p,"pipeline",{argumentBits:144,collectionLengths:16,target:"wasm"}),
+    large=compileNativeIntegerArena(p,"pipeline",{argumentBits:144,collectionLengths:16384,target:"wasm"}),
+    largePlain=compileNativeIntegerArena(p,"pipeline",{argumentBits:144,collectionLengths:16384,fuseCollections:false,target:"wasm"});
+  assert.equal(small.arena.kernels,large.arena.kernels);
+  assert.equal(small.arena.stages.length,large.arena.stages.length);
+  assert.ok(large.bytes.length<small.bytes.length*2);
+  assert.ok(large.arena.bytes<largePlain.arena.bytes/2);
+  const local=compileNativeIntegerArena(p,"local_value",{argumentBits:144,target:"wasm"});
+  assert.equal(local.arena.collectionLayout,undefined,"finite local view must retain fixed projection");
+});
+
 test("guarded demand schedules evaluate only initialized dependencies across shared Boolean DAGs",async()=>{
   const {machineDemandSchedule}=await import("../src/native-machine-schedule.mjs");
   let seed=17;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};
