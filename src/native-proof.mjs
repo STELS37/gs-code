@@ -280,7 +280,7 @@ function normalizeCollection(e,appendFor){
     // each admitted step adds exactly width elements, regardless of values.
     if((a.op==="fold"||a.op==="iterate")&&typeof appendFor==="function"){
       const plan=appendFor(a.callee);
-      if(plan){
+      if(plan&&(!plan.guard||plan.kind==="set")){
         const [source,seed]=a.args,op=(op,type,...args)=>({op,type,args});
         if(plan.kind==="set")return normalizeCollection(op("ints_len","int",seed),appendFor);
         const iterations=a.op==="fold"?op(source.type==="text"?"text_len":"ints_len","int",source):
@@ -311,9 +311,39 @@ function normalizeCollection(e,appendFor){
   return out;
 }
 function usesCollection(e){return anyExpression(e,n=>n.type==="ints");}
+// A guarded append adds either zero or exactly width elements at each
+// admitted iteration. Induction gives bounds, not equality. Only use
+// them in the positive direction of an ordered comparison, never as a
+// substitution inside an arbitrary Boolean expression.
+function guardedLengthExtreme(e,upper,appendFor){
+  if(e.op!=="ints_len")return e;
+  const loop=e.args[0];
+  if(loop.op!=="fold"&&loop.op!=="iterate")return e;
+  const plan=appendFor(loop.callee);
+  if(plan?.kind!=="append"||!plan.guard)return e;
+  const [source,seed]=loop.args,op=(op,type,...args)=>({op,type,args});
+  const base=normalizeCollection(op("ints_len","int",seed),appendFor);
+  if(!upper)return base;
+  const iterations=loop.op==="fold"?op(source.type==="text"?"text_len":"ints_len","int",source):
+    op("if","int",op("gt","bool",source,intTerm(0)),source,intTerm(0));
+  const added=plan.width===1?iterations:op("mul","int",intTerm(plan.width),iterations);
+  return normalizeCollection(exactInt(base)===0n?added:op("add","int",base,added),appendFor);
+}
+function establishGuardedLengthBound(e,appendFor){
+  if(e.op==="and")return e.args.every(a=>establishTotal(a,appendFor));
+  if(e.op==="or")return e.args.some(a=>establishTotal(a,appendFor));
+  if(!["lt","lte","gt","gte"].includes(e.op))return false;
+  const increasing=e.op==="lt"||e.op==="lte",[a,b]=e.args;
+  const left=guardedLengthExtreme(a,increasing,appendFor),right=guardedLengthExtreme(b,!increasing,appendFor);
+  if(left===a&&right===b)return false;
+  const relation=normalizeCollection({...e,args:[left,right]},appendFor);
+  return structurallyTrue(relation,true)||
+    ((e.op==="lte"||e.op==="gte")&&sameTotalIntegerRing(...relation.args));
+}
 function establishTotal(e,appendFor){
   return structurallyTrue(e)||(usesText(e)&&structurallyTrue(normalizeText(e),true))||
-    (usesCollection(e)&&structurallyTrue(normalizeCollection(e,appendFor),true));
+    (usesCollection(e)&&(structurallyTrue(normalizeCollection(e,appendFor),true)||
+      typeof appendFor==="function"&&establishGuardedLengthBound(e,appendFor)));
 }
 // Case splitting on an identical typed Boolean decision is valid for
 // total, call-free terms of every value type. Specialize all shared
@@ -376,15 +406,17 @@ function constructPureProof(p){
 function constructCollectionProof(p,fn,prepared,established){
   if(!usesCollection(p.execution.body)||!p.hasCalls||!p.ensures.length||
     !p.execution.requires.every(establishTotal))return;
-  // Every invocation in the body must have an established, total dependency.
-  // A proved contract with a nontrivial requires cannot justify arbitrary steps.
+  // Execution totality is independent of a callee's postconditions.
+  // A call-free body with tautological requirements is structurally total
+  // even if no postcondition was declared. For other dependencies retain
+  // the established proof requirement and reject nontrivial preconditions.
   for(const dep of nativeDependencies(fn)){
     const proof=established.get(dep),callee=prepared.byName.get(dep);
-    if(!proof||!callee.execution.requires.every(establishTotal))return;
+    if(!callee.execution.requires.every(establishTotal)||(!proof&&callee.hasCalls))return;
   }
   const appendFor=name=>nativeSequenceBuilderPlan(prepared.byExecution.get(name));
   if(!p.ensures.every(e=>establishTotal(substituteResult(e,p.execution.body),appendFor)))return;
-  const backend=nativeDependencies(fn).some(name=>established.get(name).proofBackend==="z3")?"z3":"native";
+  const backend=nativeDependencies(fn).some(name=>established.get(name)?.proofBackend==="z3")?"z3":"native";
   return {postconditions:p.ensures.length,status:"proven",callSafety:"proven",proofMethod:"collection-construction",
     obligationHash:p.proofHash,proofBackend:backend};
 }

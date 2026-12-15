@@ -35,12 +35,17 @@ function usedFolds(fn){
 
 function extract(root,isTotal,recurrenceFor,appendFor){
   const op=root.op;
-  if(op==="fold"||op==="iterate"){
-    const append=appendFor(root.callee);
-    if(append)return Object.freeze({sink:Object.freeze({kind:"append-builder",op,append}),
-      operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([]),
-      demand:append.kind==="set"?"indexed-builder":"append-builder",removedMaterializations:1,removedFullPasses:0,finalMaterialization:true});
-  }
+  const streamAppend=e=>{
+    if(e.op!=="fold"||e.args[1].op!=="ints"||e.args[1].args.length||!isTotal(e.callee))return;
+    const append=appendFor(e.callee);
+    if(append?.kind==="append"&&append.guard&&append.independent)return append;
+  };
+  const append=op==="fold"||op==="iterate"?appendFor(root.callee):undefined;
+  const builder=append?Object.freeze({sink:Object.freeze({kind:"append-builder",op,append}),
+    operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([]),
+    demand:append.kind==="set"?"indexed-builder":"append-builder",removedMaterializations:1,removedFullPasses:0,finalMaterialization:true}):undefined;
+  const rootStream=append&&streamAppend(root);
+  if(builder&&!rootStream)return builder;
   if(op==="iterate"){
     const recurrence=recurrenceFor(root.callee,op);
     if(!recurrence)return;
@@ -54,10 +59,10 @@ function extract(root,isTotal,recurrenceFor,appendFor){
       demand:"counted-polynomial",removedMaterializations:0,removedFullPasses:1,finalMaterialization:false});
   }
   if(!["map_ints","fold","ints_len","ints_get","ints_concat"].includes(op))return;
-  const candidate=op==="fold"?recurrenceFor(root.callee,op):undefined;
+  const candidate=op==="fold"&&!builder?recurrenceFor(root.callee,op):undefined;
   const vectorComposition=candidate?.schema==="gs-code/affine-vector-fold-v1"?candidate:undefined;
   const composition=vectorComposition??(candidate?.schema==="gs-code/affine-fold-v1"?candidate:undefined),recurrence=composition?undefined:candidate;
-  if(root.args[0].type!=="ints"&&!((recurrence||composition)&&root.args[0].type==="text"))return;
+  if(root.args[0].type!=="ints"&&!((rootStream||recurrence||composition)&&root.args[0].type==="text"))return builder;
   const operands=[],nodes=[];
   let removed=0,work=0;
   const tick=()=>{if(++work>192)throw new PlanBudget();};
@@ -76,16 +81,21 @@ function extract(root,isTotal,recurrenceFor,appendFor){
       const input=producer(e.args[0]),captures=e.args.slice(1).map(operand);
       removed++;return node({kind:"map",input,step:e.callee,captures:Object.freeze(captures)});
     }
+    const append=streamAppend(e);
+    if(append){
+      const input=producer(e.args[0]),captures=e.args.slice(2).map(operand);
+      removed++;return node({kind:"guarded-append",input,append,captures:Object.freeze(captures)});
+    }
     if(e.op==="ints_concat"){
       const left=producer(e.args[0]),right=producer(e.args[1]);
       removed++;return node({kind:"concat",left,right});
     }
-    return node({kind:"leaf",operand:operand(e)});
+    return node({kind:"leaf",operand:operand(e),type:e.type});
   }
   try{
     let input,sink;
-    if(op==="ints_concat"){
-      // The outer concat is the final materialization, not an eliminated
+    if(op==="ints_concat"||rootStream){
+      // The outer producer is the final materialization, not an eliminated
       // array. Flatten only when there is an intermediate array to avoid.
       input=producer(root);removed--;
       sink={kind:"copy"};
@@ -104,15 +114,27 @@ function extract(root,isTotal,recurrenceFor,appendFor){
         operands:Object.freeze(root.args.slice()),nodes:Object.freeze([]),steps:Object.freeze([root.callee]),
         demand:kind,removedMaterializations:0,removedFullPasses:0,finalMaterialization:Boolean(vectorComposition)});
     }
-    if(removed<=0&&!recurrence||operands.length>64)return;
+    if(removed<=0&&!recurrence||operands.length>64)return builder;
     if(sink.captures)Object.freeze(sink.captures);
     const demand=sink.kind==="length"?"length":sink.kind==="get"?"element":recurrence?"affine-fold":"stream";
-    const steps=demand==="length"||recurrence?[]:nodes.filter(n=>n.kind==="map").map(n=>n.step);
+    const dynamic=nodes.some(n=>n.kind==="guarded-append"),steps=[];
+    function needed(n,values){
+      if(n.kind==="map"){
+        if(values)steps.push(n.step);
+        needed(n.input,values);
+      }else if(n.kind==="guarded-append")needed(n.input,true);
+      else if(n.kind==="concat"){needed(n.left,values);needed(n.right,values);}
+    }
+    if(dynamic){
+      if(!recurrence||!recurrence.zeroBase||!recurrence.zeroSlope)
+        needed(input,demand!=="length"&&!recurrence);
+    }else if(demand!=="length"&&!recurrence)steps.push(...nodes.filter(n=>n.kind==="map").map(n=>n.step));
     if(sink.step&&(!recurrence||!recurrence.zeroBase||!recurrence.zeroSlope))steps.push(sink.step);
     return Object.freeze({input,sink:Object.freeze(sink),operands:Object.freeze(operands),nodes:Object.freeze(nodes),
-      steps:Object.freeze(steps),demand,removedMaterializations:removed,
-      removedFullPasses:removed+(recurrence?1:0),finalMaterialization:sink.kind==="copy"||sink.kind==="map"});
-  }catch(error){if(!(error instanceof PlanBudget))throw error;}
+      steps:Object.freeze(steps),demand,dynamic,removedMaterializations:removed,
+      removedFullPasses:dynamic&&(demand==="length"||demand==="element"||recurrence)?Math.max(0,removed-1):removed+(recurrence?1:0),
+      finalMaterialization:sink.kind==="copy"||sink.kind==="map"});
+  }catch(error){if(!(error instanceof PlanBudget))throw error;return builder;}
 }
 
 function functionPlan(fn,isTotal,recurrenceFor,appendFor){
@@ -127,7 +149,11 @@ function functionPlan(fn,isTotal,recurrenceFor,appendFor){
         operation:e.op,demand:plan.demand,beforeCost:0,afterCost:0,beforeOperations:0,afterOperations:0,
         removedMaterializations:plan.removedMaterializations,removedFullPasses:plan.removedFullPasses,
 
-        ...(plan.demand==="append-builder"?{strategy:"private-linear-append",appendWidth:plan.sink.append.width}:plan.demand==="indexed-builder"?{strategy:"private-indexed-update"}:{}),
+        ...(plan.demand==="append-builder"?plan.sink.append.guard?
+          {strategy:"private-guarded-append",maxAppendWidth:plan.sink.append.width}:
+          {strategy:"private-linear-append",appendWidth:plan.sink.append.width}:
+          plan.demand==="indexed-builder"?{strategy:plan.sink.append.guard?"private-guarded-update":"private-indexed-update"}:{}),
+        ...(plan.dynamic?{strategy:"stream-guarded-append",guardedProducers:plan.nodes.filter(n=>n.kind==="guarded-append").length}:{}),
         finalMaterialization:plan.finalMaterialization,
         ...(plan.demand==="affine-composition"||plan.demand==="vector-affine-composition"?{composition:plan.sink.composition.evidence.proof,planHash:plan.sink.composition.key,
           fixedMultiplier:plan.sink.composition.fixedMultiplier,zeroOffset:plan.sink.composition.zeroOffset,
@@ -193,18 +219,93 @@ export function nativeCollectionPlans(program){
   programCache.set(program,result);return result;
 }
 
+// Dynamic producers do not have a length until their guards run. Emit
+// one traversal of the same producer graph, giving each stage its own
+// input index and the sink its output index. No intermediate sequence or
+// per-element iterator object is allocated. Total unused values can be
+// omitted, but guards remain demanded even for a length-only consumer.
+function renderDynamicCollection(plan,{expression,stepCall,appendExpression}){
+  const {input,sink}=plan,q=i=>"q"+i,lines=[];
+  const captures=n=>n.captures.map(q);
+  let serial=0;
+  const fresh=prefix=>prefix+serial++;
+  function walk(n,consume,values){
+    if(n.kind==="concat"){walk(n.left,consume,values);walk(n.right,consume,values);return;}
+    if(n.kind==="leaf"){
+      const i=fresh("i"),v=fresh("v"),source=q(n.operand);
+      lines.push("for(let "+i+"=0;"+i+"<"+source+".length;"+i+"++){");
+      if(values)lines.push("const "+v+"="+(n.type==="text"?"BigInt("+source+".charCodeAt("+i+"))":source+"["+i+"]")+";");
+      consume(values?v:undefined);lines.push("}");return;
+    }
+    if(n.kind==="map"&&!values){walk(n.input,consume,false);return;}
+    const needsIndex=n.kind==="map"||n.append.reads.includes(n.append.parameters[2]);
+    const index=needsIndex?fresh("k"):undefined;
+    if(needsIndex)lines.push("let "+index+"=0n;");
+    walk(n.input,v=>{
+      const at=needsIndex?fresh("t"):"0n";
+      if(needsIndex)lines.push("const "+at+"="+index+"++;");
+      if(n.kind==="map"){
+        const value=fresh("v");
+        lines.push("const "+value+"="+stepCall(n.step,[v,at,...captures(n)])+";");
+        consume(value);return;
+      }
+      const {append}=n,names=new Map(append.parameters.slice(1).map((name,i)=>[name,[v,at,...captures(n)][i]]));
+      lines.push("if(("+appendExpression(append.guard,names)+")==="+append.when+"){");
+      for(const term of append.suffix){
+        const value=fresh("v");
+        if(values)lines.push("const "+value+"="+appendExpression(term,names)+";");
+        consume(values?value:undefined);
+      }
+      lines.push("}");
+    },true);
+  }
+  if(sink.kind==="affine-fold"&&sink.recurrence.zeroBase&&sink.recurrence.zeroSlope)
+    lines.push("return "+q(sink.seed)+";");
+  else{
+    if(sink.kind==="get")lines.push("if("+q(sink.index)+"<0n)return "+q(sink.fallback)+";");
+    if(sink.kind==="fold")lines.push("let r="+q(sink.seed)+";");
+    if(sink.kind==="map"||sink.kind==="copy")lines.push("const r=[];");
+    if(sink.kind!=="copy")lines.push("let j=0n;");
+    const lengthOnly=sink.kind==="length"||sink.kind==="affine-fold";
+    walk(input,v=>{
+      if(lengthOnly)lines.push("j++;");
+      else if(sink.kind==="get")lines.push("if(j++==="+q(sink.index)+")return "+v+";");
+      else if(sink.kind==="fold")lines.push("r="+stepCall(sink.step,["r",v,"j++",...captures(sink)])+";");
+      else if(sink.kind==="map")lines.push("r.push("+stepCall(sink.step,[v,"j++",...captures(sink)])+");");
+      else lines.push("r.push("+v+");");
+    },!lengthOnly);
+    if(sink.kind==="length")lines.push("return j;");
+    else if(sink.kind==="get")lines.push("return "+q(sink.fallback)+";");
+    else if(sink.kind==="fold")lines.push("return r;");
+    else if(sink.kind==="affine-fold"){
+      const seed=q(sink.seed),{zeroBase,zeroSlope}=sink.recurrence;
+      lines.push("const n=j;if(n===0n)return "+seed+";");
+      if(!zeroBase)lines.push("const b="+stepCall(sink.step,["0n","0n","0n",...captures(sink)])+";");
+      const base=zeroBase?"0n":"b";
+      if(!zeroSlope)lines.push("if(n===1n)return "+seed+"+"+base+";",
+        "const d="+stepCall(sink.step,["0n","0n","1n",...captures(sink)])+"-"+base+";",
+        "return "+seed+(zeroBase?"":"+n*b")+"+(n*(n-1n)/2n)*d;");
+      else lines.push("return "+seed+"+n*b;");
+    }else lines.push("return Object.freeze(r);");
+  }
+  return "(("+plan.operands.map((_,i)=>q(i)).join(",")+")=>{"+lines.join("")+"})("+
+    plan.operands.map(expression).join(",")+")";
+}
+
 // The entire operand list is evaluated eagerly, once, and in source order
 // before any delayed total transformation. This includes ignored captures,
 // a fold seed and an indexed access fallback. No lazy expression escapes.
 export function renderNativeCollection(plan,{expression,stepCall,appendExpression,statePlan=JSON.stringify}){
+  if(plan.dynamic)return renderDynamicCollection(plan,{expression,stepCall,appendExpression});
   if(plan.sink.kind==="append-builder"){
     const {op,append}=plan.sink,counted=op==="iterate",args=plan.operands.map((_,i)=>"q"+i);
     const names=new Map(append.parameters.map((name,i)=>[name,["r",...(counted?["i"]:["v","i"]),...args.slice(2)][i]]));
     const suffix=append.suffix.map(e=>appendExpression(e,names));
     const loop=counted?"for(let i=0n;i<q0;i++){":"for(let j=0;j<q0.length;j++){const i=BigInt(j),v=typeof q0===\"string\"?BigInt(q0.charCodeAt(j)):q0[j];";
-    const update=append.kind==="set"?
+    let update=append.kind==="set"?
       "const at="+suffix[0]+",item="+suffix[1]+";if(at>=0n&&at<BigInt(r.length))r[Number(at)]=item;":
       "r.push("+suffix.join(",")+");";
+    if(append.guard)update="if(("+appendExpression(append.guard,names)+")==="+append.when+"){"+update+"}";
     return "(("+args.join(",")+")=>{if("+(counted?"q0<=0n":"q0.length===0")+")return q1;const r=q1.slice();"+
       loop+update+"}return Object.freeze(r);})("+plan.operands.map(expression).join(",")+")";
   }

@@ -3,7 +3,9 @@
 // No host recursion is needed for groups, operator operands or call arguments.
 import {nativeFunctions as kernel} from "./generated/native-parser.mjs";
 import {nativePrefix,nativeFollowing} from "./native-syntax.mjs";
-import {nativePrimitives,iterationPrimitives,invocationSignature} from "./native-values.mjs";
+import {nativePrimitives,iterationPrimitives,invocationSignature,nativeTypeName} from "./native-values.mjs";
+import {nativeReductionPlans,nativeReductionSeed,nativeReductionBody} from "./native-semantics.mjs";
+const reduction=(name,scope,signatures)=>!scope.has(name)&&!signatures.has(name)&&nativeReductionPlans[name];
 
 const atomTable=new Uint8Array(8*8),fixedAtoms=new Int8Array(8).fill(-1);
 for(let head=0;head<8;head++){
@@ -32,7 +34,7 @@ const tails=Array.from({length:2},(_,finished)=>Array.from({length:maximumBindin
 const heads=Object.assign(Object.create(null),{"(":1,int:5,true:6,false:6});
 for(const token of Object.keys(nativePrefix))heads[token]=2;
 Object.freeze(heads);
-function atom(s,peek){
+function atom(s,peek,scope,signatures){
   let head=s==="let"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(peek())&&peek(1)==="="?7:heads[s];
   if(head===undefined){
     const c=s.charCodeAt(0);
@@ -43,7 +45,7 @@ function atom(s,peek){
   const paren=peek()==="(";
   let callable=0;
   if(paren&&head===0){
-    callable=Object.hasOwn(iterationPrimitives,s)?1:Object.hasOwn(nativePrimitives,s)?2:
+    callable=Object.hasOwn(iterationPrimitives,s)||reduction(s,scope,signatures)?1:Object.hasOwn(nativePrimitives,s)?2:
       /^[A-Za-z_][A-Za-z_0-9]*$/.test(s)?3:0;
   }
   return atomTable[head*8+(paren?4:0)+callable];
@@ -65,11 +67,11 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
     const f=frames[level]??(frames[level]={minimum:0,tail:null,origin:undefined,left:undefined,
       rule:null,call:null,args:null,operatorPos:0,pc:0,state:0,op:null,callee:null,signature:null});
     f.minimum=minimum;f.tail=tails[0][minimum];f.origin=undefined;f.scope=scope;f.binding=null;
-    f.chainRight=undefined;f.chainPrefix=undefined;f.inline=undefined;f.trailing=undefined;
+    f.chainRight=undefined;f.chainPrefix=undefined;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;
     return f;
   }
   function clearProduction(f){
-    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;f.inline=undefined;f.trailing=undefined;
+    f.rule=null;f.call=null;f.args=null;f.op=null;f.callee=null;f.signature=null;f.binding=null;f.inline=undefined;f.trailing=undefined;f.reduction=undefined;
   }
   function readInline(f,env,expected){
     if(!inlineStep)fail("inline iteration step requires a function declaration context",f.operatorPos);
@@ -88,7 +90,11 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
       parameters.push(variable);scope.set(name,variable);
     }while(match(","));
     need(")");need("=>");
-    if(expected&&parameters.length!==expected.length)fail("inline parameter count differs from operand signature",f.operatorPos);
+    if(expected)while(parameters.length<expected.length){
+      // Omitted trailing parameters occupy their original ABI slots, but
+      // introduce no lexical bindings. Names and types remain canonical.
+      parameters.push({op:"var",name:"$inline_"+parameterSerial++,type:expected[parameters.length]});
+    }
     return {scope,parameters,body:undefined,pending:true,trailing:expected!==undefined};
   }
   function beginCall(f,mode,token,env,allowCalls){
@@ -97,6 +103,11 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
       fail(plan.restriction===1?"iteration in contracts is not implemented in this fragment":
         "function calls in contracts are not implemented in this fragment",token.pos);
     if(plan.openFirst)need("(");
+    const form=plan.trailing&&reduction(token.s,env,signatures);
+    if(form){
+      f.call=plan;f.op=token.s;f.args=[];f.state=0;f.operatorPos=token.pos;
+      f.trailing={};f.reduction=form;return;
+    }
     if(plan.inline&&peek()==="fn"){
       f.call=plan;f.op=token.s;f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
       f.inline=readInline(f,env);return;
@@ -123,6 +134,18 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
     f.call=plan;f.op=plan.target===1?"call":token.s;f.callee=callee;f.signature=signature;
     f.args=[];f.state=plan.initial;f.operatorPos=token.pos;
   }
+  function reductionArgs(form,args){
+    return args.length?[args[0],nativeReductionSeed(form),...args.slice(1)]:[];
+  }
+  function finishReduction(f,locals,value,args){
+    const form=f.reduction,pos=f.operatorPos,seed=nativeReductionSeed(form);
+    if(value.type!==nativeTypeName(form.projectionType))
+      fail("projection type differs from "+f.op+" result contract",pos);
+    const a={op:"var",name:"$inline_"+parameterSerial++,type:seed.type};
+    const node=(op,...args)=>checked(op,args,pos);
+    const body=nativeReductionBody(form,a,locals[0],value,node);
+    return inlineStep("fold",[a,...locals],body,reductionArgs(form,args),pos);
+  }
   return function expr(env,min=0,depth=0,allowCalls=false,paused){
     let level=paused?.level??0,current=paused?.current??enter(0,min,env);
     for(;;){
@@ -132,7 +155,7 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
         if(depth+level>384)fail("source expression nesting exceeds 384",peekPosition());
         const token=take(),s=token.s;
         current.origin=token.pos;
-        const mode=atom(s,peek);
+        const mode=atom(s,peek,current.scope,signatures);
         switch(mode){
           case 1:startProduction(current,group,undefined,token.pos);break;
           case 2:startProduction(current,nativePrefix[s],undefined,token.pos);break;
@@ -175,7 +198,8 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
             inline.pending=false;binding=current.call.binding;scope=inline.scope;
           }else if(inline?.trailing){
             const body=current.args.pop();need(")");
-            current.left=inlineStep(current.op,inline.parameters,body,current.args,current.operatorPos);
+            current.left=current.reduction?finishReduction(current,inline.parameters,body,current.args):
+              inlineStep(current.op,inline.parameters,body,current.args,current.operatorPos);
           }else{
             if(inline&&!inline.body)inline.body=current.args.pop();
             const next=peek(),action=argumentTable[current.state][next===")"?1:next===","?2:0];
@@ -183,9 +207,10 @@ export function createNativeExpressionParser({peek,take,match,need,ident,type,pe
               if(action===2)need(",");
               current.state=1;binding=current.call.binding;
               if(current.trailing&&peek()==="fn"){
-                const shape=invocationSignature(current.op,current.args);
+                const form=current.reduction,shape=form?invocationSignature("fold",reductionArgs(form,current.args)):
+                  invocationSignature(current.op,current.args);
                 if(!shape)fail("inline iteration operands do not match "+current.op,current.operatorPos);
-                const step=current.inline=readInline(current,current.scope,shape.parameters);
+                const step=current.inline=readInline(current,current.scope,form?shape.parameters.slice(1):shape.parameters);
                 step.pending=false;scope=step.scope;
               }
             }else{

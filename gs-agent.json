@@ -62,7 +62,7 @@
         },
         {
           "tool": "gs_native_preview",
-          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use input-first steps such as fold(xs,0,fn(a,v,i)=>a+v*rate) for inferred parameter types and lexical captures. Inline goals remain independent; the same canonical proofs and handoffs apply."
+          "purpose": "Submit only a GS source delta against the revision: existing function = expression; and new fn declarations. Exact result contracts can define functions without repeating their bodies or uniquely determined result types; use sum(xs,fn(v)=>v*rate), count/all/any/filter_ints or input-first fold steps for inferred types and lexical captures; omit unused trailing step parameters. Inline goals remain independent; the same canonical proofs and handoffs apply."
         },
         {
           "tool": "gs_native_accept",
@@ -1028,5 +1028,5 @@
       ]
     ]
   },
-  "identity": "7f8e29d0c45b8323fd12e28d29c088fc8607817b7ac8d02ea19b41d70f530477"
+  "identity": "c8bd016899dde1c8dbf52207a7ef6b78b186a9f58b7d7e3137a87e756fc3e8e8"
 }

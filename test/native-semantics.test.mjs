@@ -104,7 +104,9 @@ test("the live compiler establishes its own native semantic module contracts",as
   try{
     const result=await verifier.checkProgram(p);
     assert.equal(result.status,"proven");
-    assert.equal(result.functions.length,27);
+    assert.equal(result.functions.length,32);
+    for(const name of ["sum","count","all","any","filter_ints"])
+      assert.ok(result.functions.some(f=>f.name==="reduction_"+name&&f.status==="proven"));
     assert.ok(result.functions.every(f=>f.status==="proven"));
   }finally{await verifier.close();}
 });

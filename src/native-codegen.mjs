@@ -42,7 +42,7 @@ function recordPrimitive(e,primitives){
   if((e.op==="eq"||e.op==="ne")&&e.args[0].type==="ints")primitives.add("nativeEqual");
 }
 function appendPrimitives(plan,primitives){
-  const pending=plan.suffix.slice(),seen=new Set();
+  const pending=plan.guard?[plan.guard,...plan.suffix]:plan.suffix.slice(),seen=new Set();
   while(pending.length){
     const e=pending.pop();
     if(seen.has(e))continue;
@@ -156,6 +156,7 @@ function emit(original,options,link){
       if(sequence){
 
         if(sequence.demand==="append-builder"||sequence.demand==="indexed-builder")appendPrimitives(sequence.sink.append,primitives);
+        for(const node of sequence.nodes)if(node.kind==="guarded-append")appendPrimitives(node.append,primitives);
         if(sequence.demand==="affine-composition")for(const name of Object.keys(affineFoldRuntime))primitives.add(name);
         if(sequence.demand==="vector-affine-composition"){
           for(const name of [...Object.keys(vectorFoldRuntime),...Object.keys(exactMatrixRuntime)])primitives.add(name);

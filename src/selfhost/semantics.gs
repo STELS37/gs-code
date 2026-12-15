@@ -42,6 +42,14 @@ fn signature_fold() -> ints
   ensures result == ints(2,3,4,-1,-1,-1,1,1)
   = ints(2,3,4,-1,-1,-1,1,1);
 
+// Source-level reductions lower to the ordinary typed fold.
+// [seed type, seed value, projection type, combination].
+fn reduction_sum() -> ints ensures result==ints(1,0,1,1);
+fn reduction_count() -> ints ensures result==ints(1,0,2,2);
+fn reduction_all() -> ints ensures result==ints(2,1,2,3);
+fn reduction_any() -> ints ensures result==ints(2,0,2,4);
+fn reduction_filter_ints() -> ints ensures result==ints(4,0,2,5);
+
 fn select_if(guard:bool) -> int
   ensures result == (guard ? 1 : 2)
   = guard ? 1 : 2;

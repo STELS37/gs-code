@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {compileNative,validateNativeProgram,runNativeProgram} from "../src/native-language.mjs";
 import {compileNativeModule,describeNativeOptimization} from "../src/native-codegen.mjs";
 import {nativeCollectionPlans} from "../src/native-collection-opt.mjs";
+import {createNativeVerifier} from "../src/native-proof.mjs";
 
 const load=async compiled=>(await import("data:text/javascript,"+encodeURIComponent(compiled.source))).nativeFunctions;
 const source=`
@@ -166,4 +167,110 @@ test("a change in recurrence semantics invalidates only the dependent closed-for
   assert.equal(nativeCollectionPlans(c).get(c.functions[2]),unrelated);
   assert.equal((await load(compileNativeModule(c))).f([100n,100n,100n]),300n);
   assert.equal((await load(compileNativeModule(a))).f([100n,100n,100n]),3n);
+});
+
+test("guarded collection producers fuse without changing input and output indices or eager failures",async()=>{
+  const p=compileNative([
+    "fn checked(k:int)->int requires k>0=k;",
+    "fn partial(v:int,i:int)->int requires v>=0=v;",
+    "fn positive(xs:ints)=filter_ints(xs,fn(v)=>v>0);",
+    "fn total(xs:ints)=sum(filter_ints(xs,fn(v)=>v>0),fn(v,i)=>v+i);",
+    "fn length(xs:ints)=ints_len(filter_ints(map_ints(xs,fn(v,i)=>v+i),fn(v,i)=>v>i));",
+    "fn nth(xs:ints,i:int)=ints_get(filter_ints(xs,fn(v)=>v>0),i,99);",
+    "fn selected(xs:ints)=map_ints(filter_ints(xs,fn(v)=>v>0),fn(v,i)=>v+i);",
+    "fn nested(xs:ints)=filter_ints(filter_ints(xs,fn(v)=>v>0),fn(v,i)=>i<2);",
+    "fn joined(xs:ints,ys:ints)=sum(ints_concat(filter_ints(xs,fn(v)=>v>0),filter_ints(ys,fn(v)=>v>0)),fn(v,i)=>v+i);",
+    "fn index_sum(xs:ints)=sum(filter_ints(xs,fn(v)=>v>0),fn(v,i)=>i);",
+    "fn text_filter(s:text)=sum(filter_ints(s,fn(v)=>v>64),fn(v,i)=>v+i);",
+    "fn wide(a:ints,v:int,i:int,k:int)=v>k?ints_concat(a,ints(v,i)):a;",
+    "fn wide_sum(xs:ints,k:int)=sum(fold(wide,xs,ints(),k),fn(v,i)=>v-i);",
+    "fn reverse(a:ints,v:int,i:int)=v<=0||i<0?a:ints_concat(a,ints(v));",
+    "fn reverse_filter(xs:ints)=fold(reverse,xs,ints());",
+    "fn reverse_sum(xs:ints)=sum(fold(reverse,xs,ints()),fn(v)=>v);",
+    "fn dependent(a:ints,v:int,i:int)=ints_len(a)<2&&v>0?ints_concat(a,ints(v)):a;",
+    "fn dependent_sum(xs:ints)=sum(fold(dependent,xs,ints()),fn(v)=>v);",
+    "fn guarded_set(a:ints,v:int,i:int)=v>0?ints_set(a,i,v):a;",
+    "fn updated(xs:ints,seed:ints)=fold(guarded_set,xs,seed);",
+    "fn explicit(xs:ints,k:int)=sum(filter_ints(xs,checked(k),fn(v,i,c)=>v>c),fn(v)=>v);",
+    "fn fallback(xs:ints,k:int)=ints_get(filter_ints(xs,fn(v)=>v>0),0,checked(k));",
+    "fn invalid(xs:ints)=sum(filter_ints(xs,fn(v,i)=>partial(v,i)>0),fn(v)=>v);",
+    "fn eager(xs:ints,k:int)=sum(filter_ints(map_ints(partial,xs),fn(v)=>v>0),checked(k),fn(v,i,c)=>v*c);",
+    "fn every(xs:ints)=all(xs,fn(v,i)=>v!=0&&partial(v,i)>0);",
+    "fn some(xs:ints)=any(xs,fn(v,i)=>v==0||partial(v,i)>0);"
+  ].join("\n"));
+  const compiled=compileNativeModule(p),a=await load(compiled),b=await load(compileNativeModule(p,{collections:false}));
+  const rows=compiled.optimization.changes.filter(r=>r.strategy==="stream-guarded-append");
+  for(const name of ["total","length","nth","selected","nested","joined","index_sum","text_filter","wide_sum","reverse_sum","explicit","fallback"])
+    assert.ok(rows.some(r=>r.function===name),name);
+  assert.equal(rows.some(r=>r.function==="dependent_sum"),false);
+  assert.equal(rows.some(r=>r.function==="invalid"),false);
+  assert.ok(compiled.optimization.changes.some(r=>r.function==="positive"&&r.strategy==="private-guarded-append"));
+  assert.ok(compiled.optimization.changes.some(r=>r.function==="updated"&&r.strategy==="private-guarded-update"));
+  const values=[[],[0n],[-9n,3n,-2n,8n,10n**70n],[3n,2n,1n,0n]];
+  for(const xs of values){
+    const positive=xs.filter(v=>v>0n);
+    const cases=[
+      ["positive",{xs},positive],
+      ["total",{xs},positive.reduce((n,v,i)=>n+v+BigInt(i),0n)],
+      ["length",{xs},BigInt(positive.length)],
+      ["selected",{xs},positive.map((v,i)=>v+BigInt(i))],
+      ["nested",{xs},positive.slice(0,2)],
+      ["index_sum",{xs},BigInt(positive.length*(positive.length-1)/2)],
+      ["wide_sum",{xs,k:2n},xs.flatMap((v,i)=>v>2n?[v,BigInt(i)]:[]).reduce((n,v,i)=>n+v-BigInt(i),0n)],
+      ["reverse_filter",{xs},positive],
+      ["reverse_sum",{xs},positive.reduce((n,v)=>n+v,0n)],
+      ["dependent_sum",{xs},positive.slice(0,2).reduce((n,v)=>n+v,0n)],
+      ["updated",{xs,seed:Object.freeze([0n,0n,0n])},[0n,0n,0n].map((v,i)=>xs[i]>0n?xs[i]:v)]
+    ];
+    for(const ys of values){
+      const both=[...positive,...ys.filter(v=>v>0n)];
+      cases.push(["joined",{xs,ys},both.reduce((n,v,i)=>n+v+BigInt(i),0n)]);
+    }
+    for(const i of [-1n,0n,2n,9n,10n**70n])cases.push(["nth",{xs,i},i>=0n&&i<BigInt(positive.length)?positive[Number(i)]:99n]);
+    for(const [name,args,expected] of cases){
+      assert.deepEqual(a[name](...Object.values(args)),expected,name);
+      assert.deepEqual(b[name](...Object.values(args)),expected,name);
+      assert.deepEqual(runNativeProgram(p,name,args),expected,name);
+    }
+  }
+  for(const m of [a,b]){
+    assert.equal(m.every([]),true);assert.equal(m.some([]),false);
+    assert.equal(m.every([0n,-1n]),false);assert.equal(m.some([0n,-1n]),true);
+    assert.throws(()=>m.every([-1n,0n]),e=>e.callee==="partial");
+    assert.throws(()=>m.some([-1n,0n]),e=>e.callee==="partial");
+    assert.throws(()=>m.explicit([],0n),e=>e.callee==="checked");
+    assert.throws(()=>m.fallback([4n],0n),e=>e.callee==="checked");
+    assert.throws(()=>m.invalid([-1n,4n]),e=>e.callee==="partial");
+    assert.throws(()=>m.eager([-1n],0n),e=>e.callee==="partial");
+    assert.throws(()=>m.eager([],0n),e=>e.callee==="checked");
+  }
+  assert.equal(a.text_filter("aZ!\ud83d\ude00"),b.text_filter("aZ!\ud83d\ude00"));
+  const direct=compileNative("fn pick(a:ints,v:int,i:int)=v>0?ints_concat(a,ints(v)):a; fn sum_selected(xs:ints)=sum(fold(pick,xs,ints()),fn(v)=>v);");
+  const before=nativeCollectionPlans(direct).get(direct.functions[1]);
+  const updated=compileNative("fn pick(a:ints,v:int,i:int)=v<0?ints_concat(a,ints(v)):a; fn sum_selected(xs:ints)=sum(fold(pick,xs,ints()),fn(v)=>v);");
+  const changed=validateNativeProgram({schema:direct.schema,functions:[updated.functions[0],...direct.functions.slice(1)]});
+  assert.notEqual(nativeCollectionPlans(changed).get(changed.functions[1]),before);
+  assert.equal((await load(compileNativeModule(changed))).sum_selected([-4n,3n]),-4n);
+});
+
+test("guarded append establishes length bounds but never substitutes a false fixed length",async()=>{
+  const p=compileNative([
+    "fn filter(xs:ints)->ints ensures 0<=ints_len(result)<=ints_len(xs)=filter_ints(xs,fn(v)=>v>0);",
+    "fn wide(a:ints,v:int,i:int)=v>0?ints_concat(a,ints(v,i)):a;",
+    "fn seeded(xs:ints,seed:ints)->ints ensures ints_len(seed)<=ints_len(result) ensures ints_len(result)<=ints_len(seed)+2*ints_len(xs)=fold(wide,xs,seed);",
+    "fn update(a:ints,v:int,i:int)=v>0?ints_set(a,i,v):a;",
+    "fn fixed(xs:ints,seed:ints)->ints ensures ints_len(result)==ints_len(seed)=fold(update,xs,seed);",
+    "fn chars(s:text)->ints ensures ints_len(result)<=text_len(s)=filter_ints(s,fn(v)=>v>64);",
+    "fn false_exact(xs:ints)->ints ensures ints_len(result)==ints_len(xs)=filter_ints(xs,fn(v)=>v>0);",
+    "fn false_bound(xs:ints)->ints ensures ints_len(result)>=ints_len(xs)=filter_ints(xs,fn(v)=>v>0);",
+    "fn false_negation(xs:ints)->ints ensures !(ints_len(result)<=ints_len(xs))=filter_ints(xs,fn(v)=>v>0);"
+  ].join("\n"));
+  const verifier=await createNativeVerifier({solver:"native"});
+  try{
+    const report=await verifier.checkProgram(p),byName=new Map(report.functions.map(f=>[f.name,f]));
+    for(const name of ["filter","seeded","fixed","chars"])
+      assert.equal(byName.get(name).status,"proven",JSON.stringify(byName.get(name)));
+    for(const name of ["false_exact","false_bound","false_negation"])
+      assert.notEqual(byName.get(name).status,"proven",JSON.stringify(byName.get(name)));
+  }finally{await verifier.close();}
 });

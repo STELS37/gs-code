@@ -299,7 +299,7 @@ test("input-first iteration derives step types and captures from ordinary operan
     }
   }
   for(const bad of [
-    "fn f(xs:ints)=map_ints(xs,fn(v)=>v);",
+    "fn f(xs:ints)=map_ints(xs,fn(v,i,j)=>v);",
     "fn f(xs:ints)=map_ints(xs,fn(v:bool,i)=>1);",
     "fn f(xs:ints)=fold(xs,0,fn(a,v,i)=>true);",
     "fn f(xs:ints)=map_ints(xs,fn(v,v)=>v);",
@@ -388,7 +388,7 @@ test("inline step source projection stays compact and preserves explicit depende
     const p=compileNative("fn total(xs:ints,rate:int)->int=fold(fn(a:int,v:int,i:int)=>a+v*rate,xs,0);",{schema});
     const explicit=p.functions.map(f=>renderNativeDeclaration(f)).join("\n\n")+"\n";
     const compact=renderNativeSource(p);
-    assert.match(compact,/fold\(xs, 0, fn\(a,v,i\)=>a \+ v \* rate\)/);
+    assert.match(compact,/sum\(xs, fn\(v\)=>v \* rate\)/);
     assert.doesNotMatch(compact,/->/);
     assert.doesNotMatch(compact,/gs_step_/);
     assert.ok(compact.length<explicit.length);
@@ -493,4 +493,72 @@ test("flat source definitions round-trip highly shared graphs without expanded t
   assert.throws(()=>compileNative(source),/native-v1 graph schema/);
   const many="fn f(x:int)->int=let "+Array.from({length:500},(_,i)=>"a"+i+"=x").join(",")+" in a499;";
   assert.equal(compileNative(many).semanticHash,compileNative("fn f(x:int)->int=x;").semanticHash);
+});
+
+test("collection reductions and omitted parameters lower to identical typed fold declarations",async()=>{
+  const short=[
+    "fn total(xs:ints,k:int)=sum(xs,fn(v)=>v*k);",
+    "fn occurrences(xs:ints,k:int)=count(xs,fn(v)=>v==k);",
+    "fn valid(xs:ints)=all(xs,fn(v)=>v>=0);",
+    "fn any_valid(xs:ints)=any(xs,fn(v)=>v>=0);",
+    "fn chosen(xs:ints)=filter_ints(xs,fn(v,i)=>v>i);",
+    "fn constant(xs:ints)=sum(xs,fn()=>3);",
+    "fn indexed(xs:ints)=map_ints(xs,fn(v)=>2*v);",
+    "fn nested(xs:ints)=sum(filter_ints(xs,fn(v)=>v>0),fn(v,i)=>v+i);",
+    "fn chars(s:text)=filter_ints(s,fn(v)=>v>64);"
+  ].join("\n");
+  const expanded=[
+    "fn total(xs:ints,k:int)->int=fold(xs,0,fn(a:int,v:int,i:int)=>a+v*k);",
+    "fn occurrences(xs:ints,k:int)->int=fold(xs,0,fn(a:int,v:int,i:int)=>a+(v==k?1:0));",
+    "fn valid(xs:ints)->bool=fold(xs,true,fn(a:bool,v:int,i:int)=>a&&v>=0);",
+    "fn any_valid(xs:ints)->bool=fold(xs,false,fn(a:bool,v:int,i:int)=>a||v>=0);",
+    "fn chosen(xs:ints)->ints=fold(xs,ints(),fn(a:ints,v:int,i:int)=>v>i?ints_concat(a,ints(v)):a);",
+    "fn constant(xs:ints)->int=fold(xs,0,fn(a:int,v:int,i:int)=>a+3);",
+    "fn indexed(xs:ints)->ints=map_ints(xs,fn(v:int,i:int)=>2*v);",
+    "fn nested(xs:ints)->int=fold(fold(xs,ints(),fn(a:ints,v:int,i:int)=>v>0?ints_concat(a,ints(v)):a),0,fn(a:int,v:int,i:int)=>a+(v+i));",
+    "fn chars(s:text)->ints=fold(s,ints(),fn(a:ints,v:int,i:int)=>v>64?ints_concat(a,ints(v)):a);"
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0",nativeGraphSchema]){
+    const p=compileNative(short,{schema}),q=compileNative(expanded,{schema});
+    assert.equal(p.semanticHash,q.semanticHash);
+    const text=renderNativeSource(p);
+    for(const name of ["sum","count","all","any","filter_ints"])assert.ok(text.includes(name+"("),text);
+    assert.equal(compileNative(text,{schema}).semanticHash,p.semanticHash);
+    const js=(await import("data:text/javascript,"+encodeURIComponent(compileNativeModule(p).source))).nativeFunctions;
+    for(const xs of [[],[0n],[-8n,2n,3n,0n,10n**80n]]){
+      const k=2n,expected=[
+        ["total",{xs,k},xs.reduce((a,v)=>a+v*k,0n)],
+        ["occurrences",{xs,k},BigInt(xs.filter(v=>v===k).length)],
+        ["valid",{xs},xs.every(v=>v>=0n)],
+        ["any_valid",{xs},xs.some(v=>v>=0n)],
+        ["chosen",{xs},xs.filter((v,i)=>v>BigInt(i))],
+        ["constant",{xs},3n*BigInt(xs.length)],
+        ["indexed",{xs},xs.map(v=>2n*v)],
+        ["nested",{xs},xs.filter(v=>v>0n).reduce((a,v,i)=>a+v+BigInt(i),0n)]
+      ];
+      for(const [name,args,value] of expected){
+        assert.deepEqual(runNativeProgram(p,name,args),value,name);
+        assert.deepEqual(js[name](...Object.values(args)),value,name);
+      }
+    }
+    for(const s of ["","aZ!\ud83d\ude00","\u0000\ud800"]){
+      const expected=s.split("").map(v=>BigInt(v.charCodeAt(0))).filter(v=>v>64n);
+      assert.deepEqual(js.chars(s),expected);
+      assert.deepEqual(runNativeProgram(p,"chars",{s}),expected);
+    }
+    assert.equal(compileNativeDelta(p,"total=sum(xs,fn(v,i)=>v*k);").semanticHash,p.semanticHash);
+    const contextual=compileNative("fn sum(x:int)=x+1; fn use(x:int)=sum(x); fn own(all:int)=all+1;",{schema});
+    assert.equal(runNativeProgram(contextual,"use",{x:7}),8n);
+    assert.equal(runNativeProgram(contextual,"own",{all:7}),8n);
+  }
+  for(const source of [
+    "fn f(xs:ints)=sum(xs,fn(v)=>true);",
+    "fn f(xs:ints)=count(xs,fn(v)=>v);",
+    "fn f(xs:ints)=all(xs,fn(v)=>v);",
+    "fn f(xs:ints)=any(xs,fn(v:bool)=>v);",
+    "fn f(xs:ints)=filter_ints(xs,fn(v)=>v);",
+    "fn f(xs:ints)=sum(xs,fn(v,i,k)=>v);",
+    "fn f(xs:ints)=sum(xs);",
+    "fn f(x:int)=sum(x,fn(v)=>v);"
+  ])assert.throws(()=>compileNative(source),/GS /,source);
 });

@@ -1,8 +1,8 @@
 // Lossless semantic source projection. Comments and whitespace are not part
 // of canonical IR; parenthesize expressions so reparsing preserves the tree.
 import {validateNativeProgram,compileNative,nativeConstructiveBody,nativeInlineStepName,nativeContractResultTypes} from "./native-language.mjs";
-import {nativePrimitives,isNativeIteration} from "./native-values.mjs";
-import {nativeSignaturePlans} from "./native-semantics.mjs";
+import {nativePrimitives,isNativeIteration,nativeTypeName} from "./native-values.mjs";
+import {nativeSignaturePlans,nativeReductionPlans,nativeReductionSeed,nativeReductionBody} from "./native-semantics.mjs";
 import {nativeOperatorSyntax} from "./native-syntax.mjs";
 import {mapNativeExpressionGraph,nativeExpressionObjectHash} from "./native-expression-graph.mjs";
 import {nativeGraphSchema} from "./native-program-codec.mjs";
@@ -23,10 +23,10 @@ function expressions(roots,maxCharacters=Infinity,bindings=false,stepSource){
     if(e.op==="literal")return atom(e.type==="text"?JSON.stringify(e.value):e.type==="int"&&e.value.startsWith("-")?"int("+e.value+")":String(e.value));
     if(e.op==="var")return atom(e.name);
     if(isNativeIteration(e)||e.op==="call"||Object.hasOwn(nativePrimitives,e.op)){
-      const iteration=isNativeIteration(e),call=iteration?e.op:e.callee??e.op;
-      const operands=args.map(a=>child(a)),step=iteration?stepSource?.(e):undefined;
+      const iteration=isNativeIteration(e),operands=args.map(a=>child(a)),step=iteration?stepSource?.(e):undefined;
+      const call=iteration?step?.call??e.op:e.callee??e.op;
       const parameters=!iteration?operands:typeof step==="object"?
-        [...operands.slice(0,step.argumentCount),step.text]:[step??e.callee,...operands];
+        [...operands.slice(0,step.argumentCount).filter((_,i)=>!step.skipSeed||i!==1),step.text]:[step??e.callee,...operands];
       const parts=[call,"("];for(let i=0;i<parameters.length;i++){if(i)parts.push(", ");parts.push(parameters[i]);}
       parts.push(")");return atom(concat(parts));
     }
@@ -100,6 +100,33 @@ export function renderNativeDeclaration(f,{mode="implementation",compact=false,m
   if(length>maxCharacters)throw new NativeSourceProjectionOverflow();
   return lines.join("\n");
 }
+// Recognize the exact lowered reduction template, not merely an
+// algebraically similar step. Only a literal identity seed can disappear.
+function reductionProjection(e,f,declared){
+  if(e.op!=="fold")return;
+  const variable=p=>({op:"var",type:p.type,name:p.name});
+  const a=variable(f.parameters[0]),v=variable(f.parameters[1]),wildcard={};
+  const seedHash=nativeExpressionObjectHash(e.args[1]);
+  // Count is also a sum of indicators; prefer its more direct projection.
+  const names=["count",...Object.keys(nativeReductionPlans).filter(name=>name!=="count")];
+  for(const name of names){
+    const form=nativeReductionPlans[name];
+    if(!form||declared.has(name)||nativeExpressionObjectHash(nativeReductionSeed(form))!==seedHash)continue;
+    let projected;
+    function match(pattern,node){
+      if(pattern===wildcard){projected=node;return node.type===nativeTypeName(form.projectionType);}
+      if(pattern.op!==node.op)return false;
+      if(pattern.op==="var"||pattern.op==="literal")return pattern.type===node.type&&
+        (pattern.op==="var"?pattern.name===node.name:pattern.value===node.value);
+      return pattern.args.length===node.args?.length&&pattern.args.every((p,i)=>match(p,node.args[i]));
+    }
+    const pattern=nativeReductionBody(form,a,v,wildcard,(op,...args)=>({op,args}));
+    if(!match(pattern,f.body))continue;
+    let usesAccumulator=false;
+    mapNativeExpressionGraph([projected],n=>{if(n.op==="var"&&n.name===a.name)usesAccumulator=true;});
+    if(!usesAccumulator)return {name,body:projected};
+  }
+}
 export function renderNativeSource(input){
   const program=validateNativeProgram(input),bindings=program.schema===nativeGraphSchema;
   const explicit=program.functions.map(f=>renderNativeDeclaration(f,{bindings,inferReturn:true})).join("\n\n")+"\n";
@@ -122,14 +149,16 @@ export function renderNativeSource(input){
     if(e.op==="call"&&steps.has(e.callee))directReference=true;
   });
   if(directReference)return explicit;
-  const budget=explicit.length;
-  function projectSteps(trailing,recoverCaptures){
+  const budget=explicit.length,declared=new Set(program.functions.map(f=>f.name));
+  function projectSteps(trailing,recoverCaptures,reductions=false){
     const memo=new Map();
     function stepSource(e){
       const f=steps.get(e.callee);
       if(!f)return e.callee;
+      const reduction=trailing&&reductions?reductionProjection(e,f,declared):undefined;
+      const root=reduction?.body??f.body;
       const names=new Set(),slots=new Map(),firstUse=new Set();
-      mapNativeExpressionGraph([f.body],n=>{
+      mapNativeExpressionGraph([root],n=>{
         if(n.callee)names.add(n.callee);
         if(n.op==="var")firstUse.add(n.name);
       });
@@ -147,20 +176,23 @@ export function renderNativeSource(input){
           captured=suffix;
         }
       }
-      const key=JSON.stringify([f.name,e.op,captured.map(v=>v.name)]);
+      const key=JSON.stringify([f.name,e.op,reduction?.name,captured.map(v=>v.name)]);
       if(memo.has(key))return memo.get(key);
       const localCount=f.parameters.length-captured.length;
       captured.forEach((v,i)=>{names.add(v.name);slots.set(f.parameters[localCount+i].name,v.name);});
-      const role=e.op==="map_ints"?["v","i"]:e.op==="fold"?["a","v","i"]:["a","i"];
-      const parameters=f.parameters.slice(0,localCount).map((p,i)=>{
+      const role=reduction||e.op==="map_ints"?["v","i"]:e.op==="fold"?["a","v","i"]:["a","i"];
+      const locals=f.parameters.slice(reduction?1:0,localCount);
+      const parameters=locals.map((p,i)=>{
         let name=role[i]??"c"+(i-role.length);while(names.has(name))name+="_";
         names.add(name);slots.set(p.name,name);return trailing?name:name+":"+p.type;
       });
-      const [body]=mapNativeExpressionGraph([f.body],(n,args)=>
+      const [body]=mapNativeExpressionGraph([root],(n,args)=>
         n.op==="var"?{...n,name:slots.get(n.name)}:args===undefined?n:{...n,args});
-      const text="fn("+parameters.join(",")+")=>"+expressions([body],budget,bindings,stepSource)[0];
+      // Input-first types determine the omitted trailing ABI parameters.
+      const arity=trailing?locals.findLastIndex(p=>firstUse.has(p.name))+1:parameters.length;
+      const text="fn("+parameters.slice(0,arity).join(",")+")=>"+expressions([body],budget,bindings,stepSource)[0];
       if(text.length>budget)throw new NativeSourceProjectionOverflow();
-      const value=trailing?{text,argumentCount:e.args.length-captured.length}:text;
+      const value=trailing?{text,argumentCount:e.args.length-captured.length,...(reduction?{call:reduction.name,skipSeed:true}:{})}:text;
       memo.set(key,value);return value;
     }
     try{
@@ -183,5 +215,5 @@ export function renderNativeSource(input){
   // Input-first notation can change the encounter order of nested step
   // declarations. Preserve the exact historical graph with the explicit
   // projection whenever that order or a lexical capture cannot be recovered.
-  return projectSteps(true,true)??projectSteps(true,false)??projectSteps(false,false)??explicit;
+  return projectSteps(true,true,true)??projectSteps(true,true)??projectSteps(true,false)??projectSteps(false,false)??explicit;
 }

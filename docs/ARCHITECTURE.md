@@ -2017,6 +2017,60 @@ captures, forward declarations and a 160-function dependency chain plus
 160 distinct forward dependencies in one balanced expression. These are
 source-size and semantic-identity measurements, not model-token benchmarks.
 
+#### Derived collection reductions and guarded streaming
+
+The GS-owned semantic module supplies typed reduction plans for sum,
+count, universal and existential predicates, and integer filtering. One
+structural lowering is shared by typed parsing and reverse source projection.
+Every form becomes the existing fold invocation with a typed identity seed
+and ordinary step declaration; no additional runtime operation or IR format
+is required. Omitting an unused trailing step parameter leaves its original
+ABI slot and canonical identity intact. Reverse projection matches the exact
+lowered step, verifies the identity seed and excludes accumulator-dependent
+projections, then confirms the complete recompiled program identity.
+Explicit capture operands and lazy predicate branches preserve their
+ordinary evaluation semantics.
+
+The shared sequence-builder recognizer now admits a pure conditional
+append or indexed update whose other branch returns the unchanged prefix.
+All required operands are evaluated before updating the private buffer.
+Guarded append has a maximum rather than fixed growth per iteration.
+The collection proof establishes the lower and upper length by induction:
+from a seed of length s, n admitted iterations and maximum append width w,
+the final length is between s and s+n*w. These bounds are used only in
+the appropriate direction of a positive ordered comparison, never as
+an equality replacement inside arbitrary Boolean expressions. A guarded
+indexed update preserves length. Totality of a call-free body with
+tautological preconditions does not require a declared postcondition.
+
+A zero-seed guarded append independent of its accumulator can also be a
+virtual producer in the existing collection plan. The dynamic producer
+path emits one traversal with separate exact indices for each stage and
+the consumer. Total maps whose values are unused can be omitted; guards
+remain demanded even for a length-only sink. Index calculations absent
+from the admitted guard and suffix are removed. Eager source operands,
+captures, seeds and fallbacks are admitted before virtual execution;
+partial producers and accumulator-dependent transitions retain their
+ordinary evaluation. Tests compare the independent interpreter, compiled
+reference and optimized module across empty and large-integer collections,
+UTF-16 text, nested filters, concatenation, multiple output elements,
+partial calls, index boundaries and guarded updates. False length
+equalities and negated bounds are not accepted as proofs.
+
+On DE3, the scaled-elements example round-trips from 243 expanded source
+characters to 58 with the same semantic hash in both native schemas.
+In a local Node.js benchmark of filter then sum with index (input values
+(i*97)%101-50, three warm-ups and seven alternating timed samples per
+route), 16,384 inputs and 8,112 selected values gave medians of 214.544 ms
+with collection optimization disabled, 0.514 ms with a private intermediate
+builder, and 0.267 ms with fused traversal. For 262,144 inputs and 129,774
+selected values, the builder and fused medians were 14.727 and 6.488 ms.
+Every timed result matched an independent exact calculation. The fused
+plan removes one intermediate collection and retains no final collection
+for this scalar consumer. These are workload-specific measurements under
+the shared DE3 load, not universal speedup guarantees or measured token
+counts.
+
 #### Ordered mathematical relations
 
 Ordered comparison rules in the GS-owned syntax module declare their chaining property. The existing continuation parser retains the preceding right operand within the current expression frame and folds adjacent relations into a left-associated lazy conjunction. No additional IR operator, proof theory or backend is required. Grouped expressions and nonordered operators end the chain; existing Boolean equality remains unchanged. The source projection recovers an ordered chain only when adjacent operands are identical typed expressions and the conjunction has the corresponding grouping, preserving semantic identity on recompilation. This applies equally to function bodies, contracts, and parsed task goals. Tests exercise all sixteen adjacent ordered-operator combinations over exact integers, partial calls, grouping, both native program schemas, and synthesis of a bounded result from the compact goal `0<=result<=high`.

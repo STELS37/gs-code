@@ -584,6 +584,34 @@ Source export can recover inferred types and lexical captures while
 preserving the exact canonical program. An ambiguous contract-only result
 requires an explicit type, rather than an arbitrary type choice.
 
+### Collection goals and streaming composition
+
+```gs
+fn invoice_total(xs:ints,rate:int)
+  = sum(xs,fn(v)=>v*rate);
+fn accepted(xs:ints)
+  = filter_ints(xs,fn(v)=>v>0)
+  ensures 0<=ints_len(result)<=ints_len(xs);
+fn accepted_total(xs:ints)
+  = sum(filter_ints(xs,fn(v)=>v>0),fn(v)=>v);
+```
+
+The contextual forms `sum`, `count`, `all`, `any` and `filter_ints` lower to
+the existing typed fold. They supply the accumulator and its identity,
+and infer the projection or predicate parameters from the input. Unused
+trailing parameters may be omitted; explicit types and named steps remain
+available. Text inputs are read as UTF-16 code units, and `filter_ints`
+returns an integer collection. Existing declarations with these names
+retain their ordinary meaning.
+
+The compiler recognizes guarded sequence construction and can use a private
+buffer or fuse a total, accumulator-independent producer into its consumer.
+Each stage retains its own indices, and input operands retain their eager
+evaluation order. The same induction establishes bounds on the result
+length without assuming that every element passes the predicate. Source
+export reconstructs the compact aggregate only when its canonical program
+identity is preserved.
+
 ### Ordered mathematical relations
 
 ```gs
