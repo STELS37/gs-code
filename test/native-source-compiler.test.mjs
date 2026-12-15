@@ -17,6 +17,7 @@ import {parseNativeExpressionGraph} from "../src/native-parser-graph.mjs";
 import {linkNativeLinuxScalar} from "../src/native-machine-linux-container.mjs";
 import {verifyNativeLinuxExecutable} from "../src/native-machine-linux-verify.mjs";
 import {selfhostModules,readSelfhostSource} from "../src/selfhost/modules.mjs";
+import {compileNativeLinuxSourceScalar} from "../src/native-machine-linux-source.mjs";
 const linux=process.platform==="linux"&&process.arch==="x64";
 function temp(fn){
   const dir=mkdtempSync(join(tmpdir(),"gs-source-compiler-"));
@@ -39,6 +40,79 @@ function compiler(dir){
 function checked(p,name,bytes){
   return verifyNativeMachine(p,name,bytes,{width:64,interpretation:"signed"});
 }
+test("direct GS source compilation links and verifies complete Linux executables",{skip:!linux},()=>temp(dir=>{
+  const cases=[
+    {source:"fn answer()->int=42;",name:"answer",samples:[{}]},
+    {source:"fn z(x:int)->int=x; fn a(x:int)->int=z(x);",name:"a",samples:[{x:-(1n<<63n)},{x:7n},{x:(1n<<63n)-1n}]},
+    {source:"fn square(x:int)->int requires -100<=x<=100 = x*x;",name:"square",samples:[{x:-100n},{x:0n},{x:100n}],reject:[[-101n],[101n]]},
+    {source:"fn choose(b:bool,x:int)->int=b?x:0;",name:"choose",samples:[{b:true,x:17n},{b:false,x:17n}],reject:[[-1n,17n],[2n,17n]]},
+    {source:"fn field_value(r:record(b:int,a:int))->int=r.a;",name:"field_value",samples:[{r:{a:19n,b:31n}}]}
+  ];
+  for(const {source,name,samples,reject=[]} of cases){
+    const p=compileNative(source),artifact=compileNativeLinuxSourceScalar(p,name,{source});
+    assert.deepEqual(verifyNativeLinuxExecutable(p,name,artifact.image),artifact.manifest);
+    assert.equal(artifact.manifest.runtime.interpreter,false);
+    assert.equal(artifact.manifest.runtime.dynamicLinker,false);
+    const file=join(dir,name);
+    writeFileSync(file,artifact.image,{mode:0o700});
+    const run=lanes=>{
+      const data=Buffer.alloc(8*lanes.length);
+      lanes.forEach((v,i)=>data.writeBigInt64LE(BigInt(v),8*i));
+      return spawnSync(file,[],{input:data,timeout:5000});
+    };
+    for(const args of samples){
+      const result=run(packNativeMachineArguments(p,name,args).lanes);
+      assert.equal(result.status,0,source);
+      assert.equal(result.stdout.readBigInt64LE(),runNativeProgram(p,name,args));
+    }
+    for(const lanes of reject){
+      const result=run(lanes);assert.equal(result.status,3,source);
+      assert.equal(result.stdout.length,0);
+    }
+  }
+  const source="fn f(x:int)->int=x;";
+  assert.throws(()=>compileNativeLinuxSourceScalar(compileNative(source),"f",
+    {source:"fn f(x:int)->int=x-x;"}),/source transport differs/);
+  assert.throws(()=>compileNativeLinuxSourceScalar(source,"absent"),/Unknown GS function/);
+  assert.throws(()=>compileNativeLinuxSourceScalar("fn f(x:int)->int=x+1;","f"),/exact result does not fit/);
+}));
+
+test("direct GS source compilation builds only the requested typed result coordinate",{skip:!linux},()=>temp(dir=>{
+  const cases=[
+    {source:"fn f(b:bool,x:int,y:int)->record(a:int,b:int)=record(a:b?x:0,b:y*y);",
+      selected:[0],samples:[{b:true,x:7n,y:1n<<62n},{b:false,x:-9n,y:1n<<62n}],reject:[2n,7n,0n]},
+    {source:"fn f(x:int)->record(a:int,b:bool)=record(a:x,b:x<0);",
+      selected:[0,1],samples:[{x:-(1n<<63n)},{x:0n},{x:(1n<<63n)-1n}]},
+    {source:'fn f(x:int)->choice(b:int,a:int)=x<0?variant(choice(b:int,a:int),"a",x):variant(choice(b:int,a:int),"b",x);',
+      selected:[0,1,2],samples:[{x:-7n},{x:9n}]}
+  ];
+  for(const {source,selected,samples,reject} of cases){
+    const p=compileNative(source),f=p.functions[0],layout=nativeMachineOutputLayout(f);
+    for(const observation of selected){
+      const {image,manifest}=compileNativeLinuxSourceScalar(p,"f",{source,observation});
+      assert.deepEqual(manifest.output.coordinate,layout[observation]);
+      assert.deepEqual(verifyNativeLinuxExecutable(p,"f",image,{observation}),manifest);
+      const file=join(dir,"observe");writeFileSync(file,image,{mode:0o700});
+      const run=lanes=>{
+        const data=Buffer.alloc(8*lanes.length);
+        lanes.forEach((v,i)=>data.writeBigInt64LE(BigInt(v),8*i));
+        return spawnSync(file,[],{input:data,timeout:5000});
+      };
+      for(const args of samples){
+        const result=run(packNativeMachineArguments(p,"f",args).lanes);
+        assert.equal(result.status,0,source);
+        assert.equal(result.stdout.readBigInt64LE(),
+          BigInt(typedRecordCoordinate(runNativeProgram(p,"f",args),f.resultType,layout[observation].path)??0));
+      }
+      if(reject){
+        const result=run(reject);assert.equal(result.status,3);assert.equal(result.stdout.length,0);
+      }
+    }
+  }
+  const source="fn f(x:int,y:int)->record(a:int,b:int)=record(a:x,b:y*y);";
+  assert.throws(()=>compileNativeLinuxSourceScalar(source,"f",{observation:1}),/exact result does not fit/);
+}));
+
 test("one native GS compiler turns original source units into independently verified arithmetic code",{skip:!linux},()=>temp(dir=>{
   const c=compiler(dir);
   assert.equal(c.manifest.runtime.recordEntries,12);
