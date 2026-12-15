@@ -5,6 +5,40 @@ import {createNativeEditSession} from "../src/native-edit-session.mjs";
 const count=Number(process.argv[2]??1000),rounds=Number(process.argv[3]??11);
 if(!Number.isSafeInteger(count)||count<3||!Number.isSafeInteger(rounds)||rounds<1)
   throw new Error("Expected at least three functions and one round");
+if(process.argv.includes("--constructive")){
+  const {compileNative,runNativeProgram}=await import("../src/native-language.mjs");
+  const {encodeNativeExpressionGraph,nativeExpressionGraphStats}=await import("../src/native-expression-graph.mjs");
+  const or=terms=>terms.length===1?terms[0]:"("+or(terms.slice(0,terms.length>>1))+" || "+or(terms.slice(terms.length>>1))+")";
+  const median=values=>values.slice().sort((a,b)=>a-b)[Math.floor(values.length/2)];
+  const fixtures=[
+    {name:"piecewise",source:"fn f(x:int,h:int)->int ensures (x>=0 && result==x+h) || (x<0 && result==x-h);",
+      input:x=>({x,h:9n}),expected:x=>x>=0n?x+9n:x-9n},
+    {name:"conditional",source:"fn f(x:int,h:int)->int ensures x>=0 ? result+h==x : result-h==x;",
+      input:x=>({x,h:9n}),expected:x=>x>=0n?x-9n:x+9n},
+    ...[...new Set([12,32,48,96,count])].map(n=>({name:"finite-"+n,
+      source:"fn f(x:int)->int ensures "+or(Array.from({length:n},(_,i)=>"result==x+"+(2*i+1)))+";",
+      input:x=>({x}),expected:x=>x<0n&&x>=-BigInt(2*n-1)&&(-x)%2n===1n?0n:x+1n}))
+  ];
+  const results=[];
+  for(const fixture of fixtures){
+    const compile=[],verify=[];let stats;
+    for(let i=0;i<rounds;i++){
+      const start=performance.now(),program=compileNative(fixture.source,{schema:"gs-code/native-v1"});
+      compile.push(performance.now()-start);
+      const begin=performance.now(),session=await createNativeEditSession({program});
+      try{assert.equal((await session.status()).status,"proven");verify.push(performance.now()-begin);}
+      finally{await session.close();}
+      const next=nativeExpressionGraphStats(encodeNativeExpressionGraph([program.functions[0].body]));
+      if(stats)assert.deepEqual(next,stats);
+      stats=next;
+      for(const x of [-100000000000000000000n,-193n,-191n,-3n,-1n,0n,1n,100000000000000000000n])
+        assert.equal(runNativeProgram(program,"f",fixture.input(x)),fixture.expected(x),fixture.name);
+    }
+    results.push({fixture:fixture.name,...stats,compileMedianMs:median(compile),verificationSessionMedianMs:median(verify),proof:"proven"});
+  }
+  console.log(JSON.stringify({rounds,results,scope:"Body-free native-v1 declarations, exact graph size, independent contract verification and interpreter reference checks; no model token or application latency measurement."},null,2));
+  process.exit(0);
+}
 const lit=value=>({op:"literal",value}),v=name=>({op:"var",name}),op=(op,...args)=>({op,args});
 const after=v("after.result"),x=v("arg.x"),y=v("arg.y");
 const coefficient="123456789012345678901234567890";

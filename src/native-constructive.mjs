@@ -59,6 +59,147 @@ function intervalResult({baseline,rows,resultName,isolate,force}){
   }
   return body;
 }
+// Result-dependence is a structural fact shared by the constructive paths.
+const resultVariable=(node,name)=>node.op==="var"&&node.name===name;
+const sameExpression=(a,b)=>a===b||nativeExpressionObjectHash(a)===nativeExpressionObjectHash(b);
+const integerComparison=e=>["eq","ne","lt","lte","gt","gte"].includes(e.op)&&
+  e.args?.length===2&&e.args.every(a=>a.type==="int");
+function resultDependence(roots,resultName){
+  const facts=new Map();
+  mapNativeExpressionGraph(roots,(node,children)=>{
+    const dependent=resultVariable(node,resultName)||!!children?.some(Boolean);
+    facts.set(node,dependent);return dependent;
+  });
+  return facts;
+}
+function exactValue(node,resultName,isolate,dependent){
+  if(node.op!=="eq")return;
+  const [a,b]=node.args;
+  if(resultVariable(a,resultName)&&!dependent.get(b))return b;
+  if(resultVariable(b,resultName)&&!dependent.get(a))return a;
+  const bound=isolate(node,resultName);
+  if(bound?.kind==="exact")return bound.expression;
+}
+// Specialize all occurrences of one shared decision in a comparison.
+// This exposes ordinary affine boundaries without distributing unrelated
+// decisions into a Cartesian product. The original relation is still proved.
+function splitResultComparison(predicate,resultName,isolate,dependent=resultDependence([predicate],resultName)){
+  if(!integerComparison(predicate)||!dependent.get(predicate))return;
+  const stack=predicate.args.slice().reverse(),seen=new Set();
+  let decision;
+  while(stack.length){
+    const node=stack.pop();
+    if(seen.has(node)||!dependent.get(node))continue;
+    seen.add(node);
+    if(node.op==="if"&&node.type==="int"){decision=node.args[0];break;}
+    for(let i=(node.args?.length??0)-1;i>=0;i--)stack.push(node.args[i]);
+  }
+  if(!decision)return;
+  const identity=nativeExpressionObjectHash(decision);
+  const bounds=[1,2].map(branch=>{
+    const [specialized]=mapNativeExpressionGraph([predicate],(node,args)=>{
+      if(node.op==="if"&&node.type==="int"&&nativeExpressionObjectHash(node.args[0])===identity)
+        return args[branch];
+      return args===undefined||args.every((a,i)=>a===node.args[i])?node:{...node,args};
+    });
+    return isolate(specialized.op==="ne"?{...specialized,op:"eq"}:specialized,resultName);
+  });
+  if(bounds.some(Boolean))return {decision,independent:!dependent.get(decision),bounds};
+}
+const opposite=Object.freeze({eq:"ne",ne:"eq",lt:"gte",gte:"lt",lte:"gt",gt:"lte"});
+function complementary(a,b){
+  return a.op==="not"&&sameExpression(a.args[0],b)||b.op==="not"&&sameExpression(a,b.args[0])||
+    Object.hasOwn(opposite,a.op)&&opposite[a.op]===b.op&&
+    a.args.every((arg,i)=>sameExpression(arg,b.args[i]));
+}
+// A partition of inputs with a uniquely determined result in each part
+// is already executable. Construct the decision directly rather than
+// enumerate boundary witnesses and retest the complete relation.
+function functionalResult({baseline,rows,resultName,isolate}){
+  const tasks=rows.filter(row=>!row.contract);
+  if(tasks.length!==1)return;
+  const {guard,predicates}=tasks[0],dependent=resultDependence(predicates,resultName);
+  if(![...dependent].some(([node,value])=>value&&(node.op==="or"||node.op==="if")))return;
+  const exact=value=>({value,piecewise:false}),piecewise=(condition,a,b)=>
+    ({value:conditional(condition,a.value,b.value),piecewise:true});
+  const facts=mapNativeExpressionGraph(predicates,(node,children)=>{
+    if(!dependent.get(node)||node.type!=="bool")return;
+    const args=node.args??[];
+    if(resultVariable(node,resultName))return exact(yes);
+    if(node.op==="not"&&resultVariable(args[0],resultName))
+      return exact({op:"literal",type:"bool",value:false});
+    if(node.op==="eq"){
+      const value=exactValue(node,resultName,isolate,dependent);
+      if(value)return exact(value);
+      const split=splitResultComparison(node,resultName,isolate,dependent);
+      if(split?.independent&&split.bounds.every(b=>b?.kind==="exact"))
+        return piecewise(split.decision,...split.bounds.map(b=>exact(b.expression)));
+    }
+    if(node.op==="and")return children[0]??children[1];
+    if(node.op==="if"&&!dependent.get(args[0])&&children[1]&&children[2])
+      return piecewise(args[0],children[1],children[2]);
+    if(node.op==="or"&&children.every(Boolean)&&args.every(a=>a.op==="and"&&!dependent.get(a.args[0]))&&
+      complementary(args[0].args[0],args[1].args[0]))
+      return piecewise(args[0].args[0],children[0],children[1]);
+  });
+  const solution=facts.find(f=>f?.piecewise);
+  if(solution)return conditional(guard,solution.value,baseline);
+}
+// Substitute the requested result into the shared relation graph. Retain
+// every result-independent vertex, including expensive input expressions.
+function relationTester(rows,resultName){
+  const roots=rows.flatMap(row=>row.predicates),dependent=resultDependence(roots,resultName);
+  return value=>{
+    const mapped=mapNativeExpressionGraph(roots,(node,args)=>
+      resultVariable(node,resultName)?value:args===undefined?node:{...node,args},
+      node=>!dependent.get(node));
+    let offset=0;
+    return reduce(rows.map(({guard,predicates})=>{
+      const terms=mapped.slice(offset,offset+predicates.length);offset+=predicates.length;
+      return conditional(guard,reduce(terms,both),yes);
+    }),both);
+  };
+}
+function orderedChoices(choices,fallback){
+  if(!choices.length)return fallback;
+  const choice=reduce(choices,(a,b)=>({
+    condition:either(a.condition,b.condition),
+    value:conditional(a.condition,a.value,b.value)
+  }));
+  return conditional(choice.condition,choice.value,fallback);
+}
+// A disjunction of exact (possibly guarded) equalities has a finite
+// witness set. Its own equality is established by construction, so only
+// remaining obligations need to be tested for each alternative.
+function finiteResult({baseline,rows,resultName,isolate}){
+  if(baseline.type==="bool")return;
+  const tasks=rows.filter(row=>!row.contract);
+  if(tasks.length!==1)return;
+  const task=tasks[0],predicate=task.predicates.find(e=>e.op==="or");
+  if(!predicate)return;
+  const dependent=resultDependence([predicate],resultName),alternatives=[],seen=new Set(),stack=[predicate];
+  while(stack.length){
+    let node=stack.pop(),guard=yes;
+    if(seen.has(node))continue;
+    seen.add(node);
+    if(node.op==="or"){stack.push(node.args[1],node.args[0]);continue;}
+    while(node.op==="and"){
+      const [left,right]=node.args;
+      if(!dependent.get(left)){guard=both(guard,left);node=right;}
+      else if(!dependent.get(right)){guard=both(guard,right);node=left;}
+      else break;
+    }
+    const value=exactValue(node,resultName,isolate,dependent);
+    if(!value)return;
+    alternatives.push({guard,value});
+  }
+  if(!alternatives.length)return;
+  const remaining=rows.map(row=>row===task?{...row,predicates:row.predicates.filter(e=>e!==predicate)}:row)
+    .filter(row=>row.predicates.length);
+  const admissible=relationTester(remaining,resultName),valid=relationTester(rows,resultName);
+  const choices=alternatives.map(({guard,value})=>({condition:both(guard,admissible(value)),value}));
+  return conditional(valid(baseline),baseline,conditional(task.guard,orderedChoices(choices,baseline),baseline));
+}
 // For fixed inputs, a Boolean combination of isolated integer comparisons
 // is constant between consecutive boundaries. A feasible integer is the
 // baseline or a boundary/adjacent integer. Boolean outputs have just two
@@ -70,7 +211,7 @@ function booleanResult(options){
   if(type!=="int"&&type!=="bool")return;
   const endpoints=new Map();
   let complex=false,mentionsResult=false,taskHasRange=false;
-  const nonConvex=e=>e.type==="bool"&&(["or","not","ne","if"].includes(e.op)||
+  const nonConvex=e=>e.op==="if"||e.type==="bool"&&(["or","not","ne"].includes(e.op)||
     e.op==="eq"&&e.args[0].type==="bool");
   function addEndpoint(expression,guard){
     const key=nativeExpressionObjectHash(expression),prior=endpoints.get(key);
@@ -81,6 +222,14 @@ function booleanResult(options){
   }
   function collect(predicates,guard,taskGoal){
     const seen=new Set(),stack=predicates.slice().reverse();
+    let dependent;
+    function addBound(bound,domain){
+      addEndpoint(bound.expression,domain);
+      // Strict bounds have already been shifted by the isolator.
+      // Include complementary regions on the other side.
+      if(bound.kind!=="upper")addEndpoint({op:"sub",type:"int",args:[bound.expression,one]},domain);
+      if(bound.kind!=="lower")addEndpoint({op:"add",type:"int",args:[bound.expression,one]},domain);
+    }
     while(stack.length){
       const e=stack.pop();
       if(seen.has(e))continue;
@@ -102,12 +251,17 @@ function booleanResult(options){
         const bound=isolate(e.op==="ne"?{...e,op:"eq"}:e,resultName);
         if(bound){
           if(taskGoal){mentionsResult=true;if(bound.kind!=="exact")taskHasRange=true;}
-          addEndpoint(bound.expression,guard);
-          // Strict bounds have already been shifted by the isolator.
-          // Include complementary regions on the other side.
-          if(bound.kind!=="upper")addEndpoint({op:"sub",type:"int",args:[bound.expression,one]},guard);
-          if(bound.kind!=="lower")addEndpoint({op:"add",type:"int",args:[bound.expression,one]},guard);
+          addBound(bound,guard);
           continue;
+        }
+        if(integerComparison(e)){
+          dependent??=resultDependence(predicates,resultName);
+          const split=splitResultComparison(e,resultName,isolate,dependent);
+          if(split){
+            if(taskGoal){mentionsResult=true;complex=true;}
+            for(const [i,bound] of split.bounds.entries())if(bound)
+              addBound(bound,split.independent?both(guard,i===0?split.decision:negate(split.decision)):guard);
+          }
         }
       }
       for(const child of e.args??[])stack.push(child);
@@ -130,28 +284,33 @@ function booleanResult(options){
     if(!contractComplex)return;
   }
   for(const {guard,predicates} of contracts)collect(predicates,guard,false);
-  function valid(value){
-    return reduce(rows.map(({guard,predicates})=>{
-      const substituted=mapNativeExpressionGraph(predicates,(e,args)=>
-        e.op==="var"&&e.name===resultName?value:args===undefined?e:{...e,args});
-      return conditional(guard,reduce(substituted,both),yes);
-    }),both);
-  }
+  const valid=relationTester(rows,resultName);
   if(type==="bool")return conditional(valid(baseline),baseline,negate(baseline));
   if(!endpoints.size)return;
-  let body=baseline;
-  for(const {expression,guard} of [...endpoints.values()].reverse())
-    body=conditional(both(guard,valid(expression)),expression,body);
+  const choices=[...endpoints.values()].map(({expression,guard})=>
+    ({condition:both(guard,valid(expression)),value:expression}));
   // When only the contract is disjunctive, retain the ordinary interval
   // projection whenever it is admissible. Search boundaries only when
   // the new interval and the old contract require a different witness.
   if(!taskComplex){
     const preferred=intervalResult(options);
-    if(preferred)body=conditional(valid(preferred),preferred,body);
+    if(preferred)choices.unshift({condition:valid(preferred),value:preferred});
   }
-  return conditional(valid(baseline),baseline,body);
+  const preserved=valid(baseline);
+  let body=baseline;
+  for(let i=choices.length-1;i>=0;i--)body=conditional(choices[i].condition,choices[i].value,body);
+  body=conditional(preserved,baseline,body);
+  const [depth]=mapNativeExpressionGraph([body],(_node,children)=>
+    children?.length?1+Math.max(...children):0);
+  // Preserve existing compact straight-line choices when they fit.
+  // Otherwise use an ordered decision tree, not a deeper source limit.
+  return depth<=128?body:conditional(preserved,baseline,orderedChoices(choices,baseline));
 }
 export function* nativeConstructiveResults(options){
+  const functional=functionalResult(options);
+  if(functional)yield functional;
+  const finite=finiteResult(options);
+  if(finite)yield finite;
   const boolean=booleanResult(options);
   if(boolean)yield boolean;
   const interval=intervalResult(options);

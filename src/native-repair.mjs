@@ -86,7 +86,6 @@ function* goalClauses(fn,goal,origin=fn){
 // Map historical goals and current contracts to a single result
 // coordinate, then use the same witness constructor as declarations.
 function* relationalGoalExpressions(fn,task,construction,graph){
-  if(fn.resultType!=="int"&&fn.resultType!=="bool")return;
   const result={op:"var",type:fn.resultType,name:"$result"},rows=[];
   for(const [index,goal] of task.goals.entries()){
     if(goal.function!==fn.name)continue;

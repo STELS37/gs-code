@@ -1980,6 +1980,68 @@ The construction is a sufficient candidate mechanism for the supported fragment 
 
 Regression coverage includes six integer repair scenarios with overlapping guards, negation, disequality, disjunction, existing contracts, and arbitrary-size integers; each is established with one candidate and no enumerated source-edit sites. A Boolean repair and an infeasible alternative are checked separately. Five body-free declarations are verified in both native schemas and round-trip through compact source with the same semantic hash. These are mathematical and implementation checks; actual model-token and application-level performance remain to be measured.
 
+A new convex result constraint is not necessarily convex after intersection
+with an existing contract. The shared witness constructor now detects
+result-dependent Boolean alternatives in the old contract before choosing
+the construction. It retains the starting result when feasible, then
+tries the ordinary interval projection, then tests boundaries from both
+the new goals and the existing contract. Input-only Boolean conditions
+do not activate the more expensive construction; an ordinary interval
+repair retains its previous canonical implementation. All proposed
+witnesses continue through independent task, program and behavior proof.
+
+In a controlled DE3 comparison with commit 3fc6345, four simple range
+goals over contracts with excluded integer points or separated admissible
+intervals exhausted a one-candidate repair search before this change.
+After the change, all four were independently proven on the first
+candidate, with zero enumerated source-edit sites and research reuse
+disabled. The regression test adds guarded and nearest-projection cases,
+checks both native schemas, exercises large integers, and rejects a
+goal contained entirely inside an excluded interval. This is an increase
+in constructive coverage, not a general solution for nonlinear or
+arbitrary result relations.
+
+A partition of the input space into complementary guards with an exact
+result in each part now constructs the conditional body directly. For an
+integer comparison containing a result-dependent conditional operand, the
+constructor specializes all occurrences of the same decision before
+isolating the affine result. Independent decisions are not expanded into
+a Cartesian product. When the decision itself depends on the result,
+isolated branch boundaries become candidates for the original relation.
+
+A finite disjunction of guarded exact equations supplies its own witness
+set. Test the remaining obligations against each witness rather than
+retesting the entire disjunction at every adjacent integer. Preserve an
+admissible baseline, and use an ordered balanced decision graph for
+alternative selection. General boundary synthesis shares
+result-independent predicate subgraphs and uses an ordered decision tree
+when a linear selection chain would exceed the existing expression
+depth. These paths retain the ordinary independent proof and publication
+semantics.
+
+The same exact conditional and finite witness construction supports
+text and immutable integer collections. For total call-free expressions,
+the verifier can split on a shared typed Boolean decision, specialize
+all identical occurrences, and prove the two resulting equational
+obligations without enumerating text or sequence values. Declaration
+proof and unconditional task proof share the rule. Other domains and
+unresolved obligations retain their existing verification mechanisms.
+
+On DE3, the former witness constructor at the beginning of this
+experiment produced 54 nodes for each of two conditional integer
+declarations; the direct constructor produces 7 and 8. Finite equality
+disjunctions with 12 and 32 alternatives shrink from 938 and 6,338
+nodes to 50 and 130. The former linear choice exceeded the expression
+depth on 48, 64 and 96 alternatives. The new constructor independently
+proves 48, 96 and 256 alternatives using 194, 386 and 1,026 nodes,
+respectively, with depths 9, 10 and 11. Reproduce the new path with
+`node scripts/benchmark-native-repair.mjs 256 3 --constructive`.
+Regression coverage includes exact integer reference values, compact
+source round trips in both schemas, generated JS, text and collection
+declarations and repairs, and an incorrect collection implementation.
+These graph-size measurements concern the implementation, not model
+tokens or whole-application delivery time.
+
 ### Behavioral deltas and semantic projection
 
 A conditional postcondition constrains only the inputs where its condition holds. It does not establish preservation on the complement. The existing exact-result goal can express both parts with one relation, for example `fee=x>=100?x+5:before.result`. In the regression in `test/native-task-goals.test.mjs`, a candidate that reduces the fee for every input satisfies the conditional goal but fails the exact-result goal; the verifier produces an input outside the change region. With three dependent observations, fee, invoice and screen, a goal on fee alone cannot establish a single-site repair preserving the other two. Exact-result goals on all three permit one shared edit to fee, with all three goals and program contracts proven. This is a small pure-function experiment, not evidence for automatic intent inference across arbitrary state, effects or interfaces.

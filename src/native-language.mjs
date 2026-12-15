@@ -211,7 +211,8 @@ export function nativeConstructiveBody(ensures,resultType){
   }
   // A missing implementation is a deterministic witness request.
   // Exact equations retain their historical canonical identities.
-  const baseline=resultType==="int"?int(0):resultType==="bool"?{op:"literal",type:"bool",value:false}:undefined;
+  const baseline=resultType==="int"?int(0):resultType==="bool"?bool(false):
+    resultType==="text"?text(""):resultType==="ints"?{op:"ints",type:"ints",args:[]}:undefined;
   if(!baseline)return;
   return nativeConstructiveResults({baseline,rows:[{guard:{op:"literal",type:"bool",value:true},predicates:ensures}],
     resultName:"result",isolate:nativeIntegerResultBound,force:true}).next().value;

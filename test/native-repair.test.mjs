@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createNativeEditSession} from "../src/native-edit-session.mjs";
-import {compileNative} from "../src/native-language.mjs";
+import {compileNative,runNativeProgram} from "../src/native-language.mjs";
+import {renderNativeDeclaration} from "../src/native-source.mjs";
+import {emitNativeModule} from "../src/native-codegen.mjs";
+import {encodeNativeExpressionGraph,nativeExpressionGraphStats} from "../src/native-expression-graph.mjs";
 import {Client} from "@modelcontextprotocol/client";
 import {StdioClientTransport} from "../scripts/stdio-fixture.mjs";
 import {fileURLToPath} from "node:url";
@@ -311,6 +314,125 @@ test("Boolean result synthesis needs no enumeration of implementation expression
     for(const x of [-100,-1,0,1,100])
       assert.equal((await s.run({expectedRevision:1,function:"f",arguments:{x}})).value,x<0);
   }finally{await s.close();}
+});
+
+test("piecewise exact contracts and shared conditional comparisons synthesize executable branches",async()=>{
+  const cases=[
+    {name:"piecewise",declaration:"fn piecewise(x:int,h:int)->int ensures (x>=0 && result==x+h) || (x<0 && result==x-h);",
+      expected:(x,h,flag)=>x>=0n?x+h:x-h},
+    {name:"conditional",declaration:"fn conditional(x:int,h:int)->int ensures x>=0 ? result+h==x : result-h==x;",
+      expected:(x,h,flag)=>x>=0n?x-h:x+h},
+    {name:"inverse",declaration:"fn inverse(x:int,h:int,flag:bool)->int ensures (flag?result+h:result-h)==x;",
+      expected:(x,h,flag)=>flag?x-h:x+h},
+    {name:"nested",declaration:"fn nested(x:int,h:int,flag:bool)->int ensures 7+(flag?result+h:result-h)==x;",
+      expected:(x,h,flag)=>flag?x-7n-h:x-7n+h},
+    {name:"zip",declaration:"fn zip(x:int,h:int,flag:bool)->int ensures (flag?result+h:result-h)==(flag?x:x+1);",
+      expected:(x,h,flag)=>flag?x-h:x+1n+h},
+    {name:"absolute",declaration:"fn absolute(x:int)->int requires x>=0 ensures (result>=0?result:-result)==x;",
+      expected:x=>x},
+    {name:"flag",declaration:"fn flag(x:int)->bool ensures (x>=0&&result)||(x<0&&!result);",
+      expected:x=>x>=0n}
+  ];
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const p=compileNative(cases.map(c=>c.declaration).join("\n"),{schema});
+    const session=await createNativeEditSession({program:p});
+    try{assert.equal((await session.status()).status,"proven");}finally{await session.close();}
+    const compact=p.functions.map(f=>renderNativeDeclaration(f,{compact:true})).join("\n");
+    assert.equal(compileNative(compact,{schema}).semanticHash,p.semanticHash);
+    const js=(await import("data:text/javascript,"+encodeURIComponent(emitNativeModule(p)))).nativeFunctions;
+    for(const c of cases){
+      const f=p.functions.find(f=>f.name===c.name);
+      if(c.name!=="absolute")assert.ok(nativeExpressionGraphStats(encodeNativeExpressionGraph([f.body])).nodes<=12,c.name);
+      for(const x of [-100000000000000000000n,-1n,0n,1n,100000000000000000000n]){
+        if(c.name==="absolute"&&x<0n)continue;
+        for(const h of [-7n,0n,9n])for(const flag of [false,true]){
+          const args={x,h,flag},input=Object.fromEntries(f.parameters.map(p=>[p.name,args[p.name]]));
+          const actual=runNativeProgram(p,c.name,input);
+          assert.equal(actual,c.expected(x,h,flag),c.name);
+          assert.equal(js[c.name](...f.parameters.map(p=>input[p.name])),actual,c.name);
+        }
+      }
+    }
+  }
+});
+
+test("finite result alternatives avoid quadratic candidate tests and preserve admissible baseline",async()=>{
+  const count=96,or=terms=>terms.length===1?terms[0]:
+    "("+or(terms.slice(0,terms.length>>1))+" || "+or(terms.slice(terms.length>>1))+")";
+  const relation=or(Array.from({length:count},(_,i)=>"result==x+"+(2*i+1)));
+  const p=compileNative("fn select(x:int)->int ensures "+relation+";",{schema:"gs-code/native-v1"});
+  const stats=nativeExpressionGraphStats(encodeNativeExpressionGraph([p.functions[0].body]));
+  assert.ok(stats.nodes<=5*count+10,JSON.stringify(stats));
+  assert.ok(stats.depth<20,JSON.stringify(stats));
+  const session=await createNativeEditSession({program:p});
+  try{
+    assert.equal((await session.status()).status,"proven");
+    for(const x of [-100000000000000000000n,-193n,-191n,-2n,-1n,0n,1n,100000000000000000000n]){
+      const expected=x<0n&&x>=-BigInt(2*count-1)&&(-x)%2n===1n?0n:x+1n;
+      assert.equal(runNativeProgram(p,"select",{x}),expected);
+    }
+  }finally{await session.close();}
+  const s=await createNativeEditSession({source:"fn f(x:int,h:int)->int requires h>=0 ensures result>=x=x;"});
+  try{
+    const r=await request(s,["f: (h==0 && result==x+1) || (h>=0 && result==x+2)"],{maxCandidates:1,reuseResearch:false});
+    assert.equal(r.status,"solution");assert.equal(r.candidateSites,0);
+    assert.equal(r.preview.taskGoals.status,"proven");
+    await s.accept({expectedRevision:0,id:r.preview.id});
+    for(const h of [0,1,100])assert.equal((await s.run({expectedRevision:1,function:"f",arguments:{x:4,h}})).value,h===0?"5":"6");
+  }finally{await s.close();}
+});
+
+test("general boundary synthesis balances deep witness chains without changing result preference",()=>{
+  const count=48,and=terms=>terms.length===1?terms[0]:
+    "("+and(terms.slice(0,terms.length>>1))+" && "+and(terms.slice(terms.length>>1))+")";
+  const relation=and(Array.from({length:count},(_,i)=>"result!=x+"+(i+1)));
+  const program=compileNative("fn f(x:int)->int ensures "+relation+";",{schema:"gs-code/native-v1"});
+  const stats=nativeExpressionGraphStats(encodeNativeExpressionGraph([program.functions[0].body]));
+  assert.ok(stats.depth<32,JSON.stringify(stats));
+  for(let x=-60n;x<=10n;x++){
+    const value=runNativeProgram(program,"f",{x});
+    for(let i=1n;i<=BigInt(count);i++)assert.notEqual(value,x+i);
+    if(x>=0n||x < -BigInt(count))assert.equal(value,0n);
+  }
+});
+
+test("conditional construction and independent proof share typed text and collection results",async()=>{
+  const code=[
+    'fn label(s:text,keep:bool)->text ensures keep ? result==s : result=="OPEN";',
+    'fn nonempty(s:text)->text ensures result==s || result=="OPEN" ensures result!="";',
+    'fn items(s:ints,keep:bool)->ints ensures keep ? result==s : result==ints(0);',
+    'fn alternative(s:ints)->ints ensures result==s || result==ints(0);'
+  ].join("\n");
+  for(const schema of ["gs-code/native-v0","gs-code/native-v1"]){
+    const program=compileNative(code,{schema}),s=await createNativeEditSession({program});
+    try{assert.equal((await s.status()).status,"proven");}finally{await s.close();}
+    const compact=program.functions.map(f=>renderNativeDeclaration(f,{compact:true})).join("\n");
+    assert.equal(compileNative(compact,{schema}).semanticHash,program.semanticHash);
+    const js=(await import("data:text/javascript,"+encodeURIComponent(emitNativeModule(program)))).nativeFunctions;
+    for(const keep of [true,false]){
+      const label=keep?"GS":"OPEN",items=keep?[1n,2n]:[0n];
+      assert.equal(runNativeProgram(program,"label",{s:"GS",keep}),label);
+      assert.equal(js.label("GS",keep),label);
+      assert.deepEqual(runNativeProgram(program,"items",{s:[1n,2n],keep}),items);
+      assert.deepEqual(js.items([1n,2n],keep),items);
+    }
+    assert.equal(runNativeProgram(program,"nonempty",{s:""}),"OPEN");
+    for(const [type,alternative,input,expected] of [["text",'"OPEN"',"GS","OPEN"],["ints","ints(0)",[1,2],["0"]]]){
+      const initial=compileNative("fn f(s:"+type+",keep:bool)->"+type+" ensures true=s;",{schema});
+      const edit=await createNativeEditSession({program:initial});
+      try{
+        const r=await request(edit,["f: keep ? result==s : result=="+alternative],{maxCandidates:1,reuseResearch:false});
+        assert.equal(r.status,"solution",JSON.stringify(r));
+        assert.equal(r.candidateSites,0);assert.equal(r.candidatesTried,1);
+        assert.equal(r.preview.taskGoals.status,"proven");
+        assert.equal(r.preview.behaviorImpact.unexpectedChanges,0);
+        await edit.accept({expectedRevision:0,id:r.preview.id});
+        assert.deepEqual((await edit.run({expectedRevision:1,function:"f",arguments:{s:input,keep:false}})).value,expected);
+      }finally{await edit.close();}
+    }
+  }
+  const wrong=await createNativeEditSession({source:"fn f(s:ints,keep:bool)->ints ensures keep ? result==s : result==ints(0)=keep?ints(0):s;"});
+  try{assert.notEqual((await wrong.status()).status,"proven");}finally{await wrong.close();}
 });
 
 test("Boolean witness synthesis does not certify infeasible relations",async()=>{

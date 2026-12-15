@@ -315,11 +315,61 @@ function establishTotal(e,appendFor){
   return structurallyTrue(e)||(usesText(e)&&structurallyTrue(normalizeText(e),true))||
     (usesCollection(e)&&structurallyTrue(normalizeCollection(e,appendFor),true));
 }
+// Case splitting on an identical typed Boolean decision is valid for
+// total, call-free terms of every value type. Specialize all shared
+// occurrences together; do not enumerate the values of text or sequences.
+function establishConditionalTotal(root){
+  if(!anyExpression(root,e=>e.op==="if")||anyExpression(root,isNativeInvocation))return false;
+  const memo=new Map(),exhausted=Symbol("conditional proof effort");
+  let work=0;
+  function tick(){if(++work>100000)throw exhausted;}
+  function prove(e){
+    const identity=nativeExpressionObjectHash(e);
+    if(memo.has(identity))return memo.get(identity);
+    if(establishTotal(e)){memo.set(identity,true);return true;}
+    const pending=[e],seen=new Set();
+    let decision;
+    while(pending.length){
+      const node=pending.pop();
+      if(seen.has(node))continue;
+      seen.add(node);tick();
+      if(node.op==="if"){decision=node.args[0];break;}
+      for(let i=(node.args?.length??0)-1;i>=0;i--)pending.push(node.args[i]);
+    }
+    if(!decision){memo.set(identity,false);return false;}
+    const key=nativeExpressionObjectHash(decision),literal=value=>({op:"literal",type:"bool",value}),
+      truth=n=>n?.op==="literal"&&n.type==="bool"?n.value:undefined;
+    function specialize(value){
+      return mapNativeExpressionGraph([e],(node,args)=>{
+        tick();
+        if(node.type==="bool"&&nativeExpressionObjectHash(node)===key)return literal(value);
+        if(args===undefined)return node;
+        const [a,b,c]=args,t=truth(a);
+        if(node.op==="if"&&t!==undefined)return t?b:c;
+        if(node.op==="not"&&t!==undefined)return literal(!t);
+        if(node.op==="and"||node.op==="or"){
+          const u=truth(b);
+          if(t!==undefined)return node.op==="and"?(t?b:a):(t?a:b);
+          if(u!==undefined)return node.op==="and"?(u?a:b):(u?b:a);
+        }
+        if(["eq","ne","lt","lte","gt","gte"].includes(node.op)&&sameExpression(a,b))
+          return literal(["eq","lte","gte"].includes(node.op));
+        const rewritten=args.every((a,i)=>a===node.args[i])?node:{...node,args};
+        return rewritten.type==="bool"&&nativeExpressionObjectHash(rewritten)===key?literal(value):rewritten;
+      })[0];
+    }
+    const left=specialize(true),right=specialize(false);
+    const proven=prove(left)&&prove(right);memo.set(identity,proven);return proven;
+  }
+  try{return prove(root);}catch(error){if(error===exhausted)return false;throw error;}
+}
+const establishTypedTotal=e=>establishTotal(e)||
+  (usesText(e)||usesCollection(e))&&establishConditionalTotal(e);
 function constructPureProof(p){
   // All operators in the call-free scalar fragment are total. A tautological
   // precondition also establishes that the typed input domain is nonempty.
   if(p.hasCalls||!p.ensures.length||!p.execution.requires.every(establishTotal))return;
-  if(!p.ensures.every(e=>establishTotal(substituteResult(e,p.execution.body))))return;
+  if(!p.ensures.every(e=>establishTypedTotal(substituteResult(e,p.execution.body))))return;
   return {postconditions:p.ensures.length,status:"proven",proofMethod:"structural-construction",
     obligationHash:p.proofHash,proofBackend:"native"};
 }
@@ -1140,6 +1190,24 @@ function inspectGoalSample(old,current,goal,canonicalArgs,oldFunctions,newFuncti
 // A goal is itself an immutable relation. Substitute the two total bodies
 // rather than creating synthetic source or asking a numeric solver to model
 // strings. Distinct free words construct a concrete counterexample directly.
+// An unconditional typed task over total bodies is the same equational
+// obligation as a declaration after substituting both pinned results.
+// In particular, a collection result need not be encoded as integers in
+// a scalar solver. Nontrivial domains retain the ordinary relation path.
+function constructConditionalGoal(old,current,goal){
+  const terms=[...old.requires,old.body,...current.requires,current.body,goal.when,...goal.ensures];
+  if(!terms.some(e=>usesText(e)||usesCollection(e))||
+    !terms.some(e=>anyExpression(e,n=>n.op==="if"))||terms.some(e=>anyExpression(e,isNativeInvocation)))return;
+  const needsOld=goal.domain==="baseline"||goal.usesBefore;
+  if(!establishTypedTotal(goal.when)||needsOld&&!old.requires.every(establishTypedTotal)||
+    !current.requires.every(establishTypedTotal))return;
+  const predicates=mapNativeExpressionGraph(goal.ensures,(node,args)=>{
+    if(node.op==="var"&&node.name==="$before")return old.body;
+    if(node.op==="var"&&node.name==="$after")return current.body;
+    return args===undefined?node:{...node,args};
+  });
+  if(predicates.every(establishTypedTotal))return {status:"proven",method:"conditional-equational-construction"};
+}
 function constructTextGoal(old,current,goal,functions){
   // The legacy word-normalization algorithm consumes trees. Compact goals
   // use symbolic graph lowering; unsupported theories remain undecided.
@@ -2027,7 +2095,7 @@ export async function createNativeVerifier({timeoutMs=2000,proofCacheDir,proofSp
       else{
         checked++;
         const oldExecution=a.byExecution.get(left),newExecution=b.byExecution.get(right);
-        result=constructTextGoal(oldExecution,newExecution,goal);
+        result=constructConditionalGoal(oldExecution,newExecution,goal)??constructTextGoal(oldExecution,newExecution,goal);
         if(result){constructionChecked++;persistent.remember("native",key,result);}
         else{
           const solved=await solveRelation(oldExecution.parameters,algebra=>
